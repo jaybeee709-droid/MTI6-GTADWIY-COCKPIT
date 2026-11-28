@@ -86,7 +86,7 @@ const ROUTES = [
   ['Accounts & Finance', 'Our Accounts'],
   ['Web — Bot Work', 'Web — Bot Work Window'],
   ['Data Analytics', 'Data Analytics'],
-  ['Crypto Workspaces', 'Crypto Workspaces — All 56'],
+  ['Crypto Workspaces', 'Crypto Workspaces — All 58'],
 ];
 
 const FABRICATED = ['$2,842,610', 'EXECUTE READY', 'Harvested 1,240 USDC', '$95,240', '14 gwei', 'Subsea cable failover', 'Transit corridor congestion'];

@@ -60,7 +60,7 @@ surface in the app where execution looks available. Reason recorded on the stage
 | Bound to | Source file | How |
 |---|---|---|
 | 60 Major Activities | `src/encyclopedia-data.ts` → `CANONICAL_60` | `id` referenced, never re-declared |
-| 56 Workspaces | `src/crypto-workspaces-data.ts` → `CRYPTO_WORKSPACES` | `id` referenced |
+| 58 Workspaces | `src/crypto-workspaces-data.ts` → `CRYPTO_WORKSPACES` | `id` referenced |
 | 28 Families | `ENCYCLOPEDIA_FAMILIES` | `id` referenced |
 | 12 Cost kinds | `src/cost-risk-data.ts` → `COST_KINDS` | `kind` strings referenced |
 | 19 Risk dimensions | `src/cost-risk-data.ts` → `RISK_DIMENSIONS` | strings referenced |
@@ -94,7 +94,7 @@ canonical lists and reports mismatches on screen rather than shipping silently.
 
 Sixty Major Activities occupy **twenty** canonical workspace homes.
 
-### 5.1 Validated mappings — 40 registry workspaces
+### 5.1 Validated mappings — 42 registry workspaces
 
 | Registry workspace | Canonical home |
 |---|---|
@@ -108,6 +108,7 @@ Sixty Major Activities occupy **twenty** canonical workspace homes.
 | `cross-chain-routing` | `CROSS_CHAIN_CENTER` |
 | `bridge` | `CROSS_CHAIN_CENTER` |
 | `arbitrage` | `ARBITRAGE_CENTER` |
+| `flash-loans` | `LENDING_STRUCTURED_CREDIT` |
 | `liquidity` | `LIQUIDITY_LAB` |
 | `yield-farming` | `FARMING_YIELD_LAB` |
 | `staking` | `STAKING_RESTAKING_CENTER` |
@@ -115,6 +116,7 @@ Sixty Major Activities occupy **twenty** canonical workspace homes.
 | `restaking` | `STAKING_RESTAKING_CENTER` |
 | `lending` | `LENDING_STRUCTURED_CREDIT` |
 | `borrowing` | `LENDING_STRUCTURED_CREDIT` |
+| `liquidations` | `LENDING_STRUCTURED_CREDIT` |
 | `vaults` | `VAULT_AUTOMATION_LAB` |
 | `yield-aggregation` | `VAULT_AUTOMATION_LAB` |
 | `yield-trading` | `VAULT_AUTOMATION_LAB` |
@@ -166,8 +168,8 @@ borrowed to fill them.
 ```text
 Canonical majors ...................... 60
 Canonical workspace homes ............. 20
-Registry workspaces ................... 56
-  mapped .............................. 40
+Registry workspaces ................... 58
+  mapped .............................. 42
   unmapped (honest) ................... 16
 Mapping mismatches .................... 0
 Values not in the authoritative set ... 0
@@ -177,7 +179,7 @@ Values not in the authoritative set ... 0
 
 ## 6. Architecture finding (carried from the gap map §1A)
 
-The **56-Workspace Registry** and the **Canonical 60** are related but distinct
+The **58-Workspace Registry** and the **Canonical 60** are related but distinct
 systems:
 
 ```text
@@ -209,7 +211,7 @@ and **Multi-mapped** honestly, and must never fabricate a canonical home.
 |---|---|
 | Cost kinds referenced | ✅ 0 mismatches |
 | Risk dimensions referenced | ✅ 0 mismatches |
-| Workspace mapping | ✅ 0 mismatches (40 mapped) |
+| Workspace mapping | ✅ 0 mismatches (42 mapped) |
 | Invented identifiers in table | ✅ 0 |
 | Unmapped workspaces recorded | ✅ 16 |
 | `tsc` / build / smoke test | ⏳ **not yet run** — must run in the clone |

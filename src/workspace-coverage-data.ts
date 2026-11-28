@@ -850,6 +850,56 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
   "panelsNote": "FULL",
   "simulatorTemplate": "Arbitrage"
  },
+ "flash-loans": {
+  "majors": [
+   "major-atomic-flash-credit"
+  ],
+  "secondaryMajors": [
+   "major-flash-capital-arbitrage"
+  ],
+  "families": [
+   "family-lending-borrowing"
+  ],
+  "entityKinds": [
+   "networks",
+   "assets",
+   "protocols"
+  ],
+  "botRoles": [
+   "YLD",
+   "RSK",
+   "VAL"
+  ],
+  "status": "NOT IMPLEMENTED",
+  "worldLayer": "YIELD",
+  "defaultView": "STANDARD",
+  "frame": "full",
+  "ladderTop": "SIMULATE",
+  "gated": false,
+  "costClasses": [
+   "PF",
+   "BC",
+   "NF"
+  ],
+  "riskDimensions": [
+   "PR",
+   "LQ",
+   "LV",
+   "CP",
+   "DP"
+  ],
+  "actions": [
+   "star",
+   "compare",
+   "world",
+   "encyclopedia",
+   "graph",
+   "source",
+   "simulator"
+  ],
+  "panelsNote": "FULL",
+  "simulatorTemplate": "Lending"
+ },
  "cross-chain-routing": {
   "majors": [
    "major-cross-chain-liquidity-provision",
@@ -1208,10 +1258,8 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
  "lending": {
   "majors": [
    "major-asset-lending",
-   "major-atomic-flash-credit",
    "major-credit-delegation-undercollateralized-credit",
-   "major-leveraged-recursive-lending",
-   "major-liquidations"
+   "major-leveraged-recursive-lending"
   ],
   "secondaryMajors": [
    "major-btcfi",
@@ -1219,7 +1267,9 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "major-flash-capital-arbitrage",
    "major-isolated-market-borrowing",
    "major-nft-fi",
-   "major-yield-fixed-rate-trading"
+   "major-yield-fixed-rate-trading",
+   "major-atomic-flash-credit",
+   "major-liquidations"
   ],
   "families": [
    "family-lending-borrowing"
@@ -1314,6 +1364,57 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
   ],
   "panelsNote": "FULL",
   "simulatorTemplate": "Borrowing"
+ },
+ "liquidations": {
+  "majors": [
+   "major-liquidations"
+  ],
+  "secondaryMajors": [
+   "major-collateralized-borrowing",
+   "major-isolated-market-borrowing"
+  ],
+  "families": [
+   "family-lending-borrowing"
+  ],
+  "entityKinds": [
+   "networks",
+   "assets",
+   "protocols"
+  ],
+  "botRoles": [
+   "YLD",
+   "RSK",
+   "VAL"
+  ],
+  "status": "NOT IMPLEMENTED",
+  "worldLayer": "YIELD",
+  "defaultView": "STANDARD",
+  "frame": "full",
+  "ladderTop": "MONITOR",
+  "gated": false,
+  "costClasses": [
+   "PF",
+   "BC",
+   "NF"
+  ],
+  "riskDimensions": [
+   "PR",
+   "LQ",
+   "LV",
+   "CP",
+   "DP"
+  ],
+  "actions": [
+   "star",
+   "compare",
+   "world",
+   "encyclopedia",
+   "graph",
+   "source",
+   "simulator"
+  ],
+  "panelsNote": "FULL",
+  "simulatorTemplate": "Lending"
  },
  "vaults": {
   "majors": [

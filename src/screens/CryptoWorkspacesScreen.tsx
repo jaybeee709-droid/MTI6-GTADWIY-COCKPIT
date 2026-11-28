@@ -1,4 +1,4 @@
-// Crypto Workspaces index — the 56 workspaces from
+// Crypto Workspaces index — the 58 workspaces from
 // js/crypto-workspace-registry.js (CW-2), grouped by the registry's
 // 7 groups. Each row shows its honest state as the registry records
 // it (status111), its highest ladder rung, and whether it is an
@@ -333,7 +333,7 @@ export const CryptoWorkspacesScreen: React.FC<{
     <div className="space-y-5 text-white">
       <ScreenHeader
         icon={Layers}
-        title="Crypto Workspaces — All 56"
+        title="Crypto Workspaces — All 58"
         subtitle="Index of every Crypto World workspace from the CW-2 registry, grouped by the registry's 7 groups"
         note="A workspace is a working surface over the canonical records, never a new record. Execution is DISABLED on every row — no workspace here can execute anything."
       />

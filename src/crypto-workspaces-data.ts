@@ -14,10 +14,10 @@
 // canonical registry only, never duplicated here.
 //
 // Honest-state reading of the registry (verified 2026-11-22):
-// 56 workspaces — Core 14, Trading 5, Routing 2, Yield/Capital 11,
+// 58 workspaces — Core 14, Trading 6, Routing 2, Yield/Capital 12,
 // Derivatives 5, Infrastructure 8, Specialized 11.
 // status111: PARTIAL 13, EXISTS 1 (Crypto Encyclopedia), NOT
-// IMPLEMENTED 36, NOT IMPLEMENTED · NO CANONICAL FEED 1 (CEX
+// IMPLEMENTED 38, NOT IMPLEMENTED · NO CANONICAL FEED 1 (CEX
 // Intelligence), OWNER-GATED SEAT 5 (AI / Compute, Modular,
 // Identity, GameFi, SocialFi).
 // executionCapability is EXECUTION DISABLED on every registry row and
@@ -72,16 +72,17 @@ export const CRYPTO_WORKSPACES: CryptoWorkspaceRow[] = [
   { id: 'encyclopedia', title: 'Crypto Encyclopedia', group: 'core', status: 'EXISTS', ladderTop: 'MONITOR', gated: false, frame: 'lite' },
   { id: 'live-data', title: 'Crypto Live Data / Activity', group: 'core', status: 'PARTIAL', ladderTop: 'MONITOR', gated: false, frame: 'full' },
   { id: 'bot-ops', title: 'Crypto Bot Operations', group: 'core', status: 'PARTIAL', ladderTop: 'MONITOR', gated: false, frame: 'full' },
-  // Trading (5)
+  // Trading (6)
   { id: 'trading', title: 'Trading Command Center', group: 'trading', status: 'NOT IMPLEMENTED', ladderTop: 'SIMULATE', gated: false, frame: 'full' },
   { id: 'swap', title: 'Swap Center', group: 'trading', status: 'NOT IMPLEMENTED', ladderTop: 'SIMULATE', gated: false, frame: 'full' },
   { id: 'dex-aggregation', title: 'DEX Aggregation', group: 'trading', status: 'NOT IMPLEMENTED', ladderTop: 'SIMULATE', gated: false, frame: 'full' },
   { id: 'cex-intelligence', title: 'CEX Intelligence', group: 'trading', status: 'NOT IMPLEMENTED · NO CANONICAL FEED', ladderTop: 'MONITOR', gated: false, frame: 'lite' },
   { id: 'arbitrage', title: 'Arbitrage Command Center', group: 'trading', status: 'NOT IMPLEMENTED', ladderTop: 'SIMULATE', gated: false, frame: 'full' },
+  { id: 'flash-loans', title: 'Flash Loans', group: 'trading', status: 'NOT IMPLEMENTED', ladderTop: 'SIMULATE', gated: false, frame: 'full' },
   // Routing / Bridges (2)
   { id: 'cross-chain-routing', title: 'Cross-Chain / Routing Center', group: 'routing', status: 'NOT IMPLEMENTED', ladderTop: 'SIMULATE', gated: false, frame: 'full' },
   { id: 'bridge', title: 'Bridge Center', group: 'routing', status: 'NOT IMPLEMENTED', ladderTop: 'SIMULATE', gated: false, frame: 'full' },
-  // Yield / Capital (11)
+  // Yield / Capital (12)
   { id: 'liquidity', title: 'Liquidity Center', group: 'yield', status: 'NOT IMPLEMENTED', ladderTop: 'SIMULATE', gated: false, frame: 'full' },
   { id: 'yield-farming', title: 'Yield Farming', group: 'yield', status: 'NOT IMPLEMENTED', ladderTop: 'RECOMMEND', gated: false, frame: 'full' },
   { id: 'staking', title: 'Staking Center', group: 'yield', status: 'NOT IMPLEMENTED', ladderTop: 'RECOMMEND', gated: false, frame: 'full' },
@@ -89,6 +90,7 @@ export const CRYPTO_WORKSPACES: CryptoWorkspaceRow[] = [
   { id: 'restaking', title: 'Restaking', group: 'yield', status: 'NOT IMPLEMENTED', ladderTop: 'RECOMMEND', gated: false, frame: 'full' },
   { id: 'lending', title: 'Lending Center', group: 'yield', status: 'NOT IMPLEMENTED', ladderTop: 'RECOMMEND', gated: false, frame: 'full' },
   { id: 'borrowing', title: 'Borrowing Center', group: 'yield', status: 'NOT IMPLEMENTED', ladderTop: 'SIMULATE', gated: false, frame: 'full' },
+  { id: 'liquidations', title: 'Liquidations', group: 'yield', status: 'NOT IMPLEMENTED', ladderTop: 'MONITOR', gated: false, frame: 'full' },
   { id: 'vaults', title: 'Vault Automation', group: 'yield', status: 'NOT IMPLEMENTED', ladderTop: 'RECOMMEND', gated: false, frame: 'full' },
   { id: 'yield-aggregation', title: 'Yield Aggregation', group: 'yield', status: 'NOT IMPLEMENTED', ladderTop: 'RECOMMEND', gated: false, frame: 'full' },
   { id: 'yield-trading', title: 'Yield Trading', group: 'yield', status: 'NOT IMPLEMENTED', ladderTop: 'SIMULATE', gated: false, frame: 'full' },

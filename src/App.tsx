@@ -294,7 +294,7 @@ const MENU_WORLD_IDS: WorldId[] = [
 
 const MENU_DESC: Record<WorldId, string> = {
   globe: 'The master surface — flat map, layers, real geography',
-  crypto: '24 contents · 56 workspaces — feeds NOT_CONNECTED',
+  crypto: '24 contents · 58 workspaces — feeds NOT_CONNECTED',
   earnings: '20 earning categories — catalogue, nothing live',
   bots: 'STAR + 12 Tribe principals — propose-only',
   wallet: 'Currencies & rails — no wallet connected',
@@ -314,7 +314,7 @@ const MENU_DESC: Record<WorldId, string> = {
   'accounts-finance': 'Accounts, rails & finance profile',
   'web-bot-work': 'Web work queue for bots',
   'data-analytics': 'Charts & analysis',
-  'crypto-workspaces': 'All 56 crypto workspaces',
+  'crypto-workspaces': 'All 58 crypto workspaces',
 };
 
 /* v247 — Big Screen popout: the Bot Theater rendered alone in a
@@ -975,7 +975,7 @@ export function App() {
   };
 
   // Workspace tap-through (v149, CW-0 Gap 12): the screens scope also
-  // searches the 56 registry workspaces by title; choosing one lands
+  // searches the 58 registry workspaces by title; choosing one lands
   // on the Crypto Workspaces screen with that row expanded.
   const [workspaceFocus, setWorkspaceFocus] = useState<string | null>(null);
   const workspaceResults = useMemo(() => {

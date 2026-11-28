@@ -43,7 +43,7 @@ Any roadmap written before those commits is out of date by construction.
 (Added 2026-11-28, docs-only correction. Establised while validating the proposed
 Lifecycle Intelligence bindings against the authoritative taxonomy.)
 
-The 56-Workspace Registry and the Canonical 60 Major Activities are related but **not the
+The 58-Workspace Registry and the Canonical 60 Major Activities are related but **not the
 same system**, and the registry is not a strict 1:1 projection of the taxonomy.
 
 **Canonical 60** (`js/data/encyclopedia-canonical-60.js`, derived into
@@ -157,7 +157,7 @@ at 5%. The gap is not the capability. See §4.
 
 The registry and join layer is further along than 20%:
 
-- `src/crypto-workspaces-data.ts` — all 56 workspaces with group, status, ladder top, gating.
+- `src/crypto-workspaces-data.ts` — all 58 workspaces with group, status, ladder top, gating.
 - `src/workspace-coverage-data.ts` — per-workspace primary/secondary majors, families,
   entity kinds, bot roles, cost classes, risk dimensions, frame and ladder.
 - `src/screens/CryptoWorkspacesScreen.tsx` joins that coverage to `CANONICAL_60`,
@@ -179,7 +179,7 @@ and per-protocol profiles. The structural registry is real; the graph reasoning 
 | Area | Status | Evidence on `development` |
 |---|---|---|
 | Taxonomy / 60 backbone / 28 families / 1840 records | ✅ | `CryptoWorld.tsx` renders every family with its major count; `ENCYCLOPEDIA_COUNTS` drives the totals |
-| 56-workspace registry | ✅ | `crypto-workspaces-data.ts`; groups Core 14, Trading 5, Routing 2, Yield 11, Derivatives 5, Infrastructure 8, Specialized 11 |
+| 58-workspace registry | ✅ | `crypto-workspaces-data.ts`; groups Core 14, Trading 6, Routing 2, Yield 12, Derivatives 5, Infrastructure 8, Specialized 11 |
 | Per-workspace coverage joins | ✅ | `workspace-coverage-data.ts` + `CryptoWorkspacesScreen.tsx` detail view |
 | Entity / asset / contract registries | ✅ | `entity-data.ts`, `asset-universe.ts`, `contract-catalog.ts` |
 | Cost framework | ✅ | `cost-risk-data.ts` — 12 cost kinds, states KNOWN/UNKNOWN/ESTIMATED; UNKNOWN is null, never zero |
@@ -212,8 +212,8 @@ and per-protocol profiles. The structural registry is real; the graph reasoning 
 | Identity / Modular | ⚠️ | Owner-gated seats |
 | Infrastructure / Nodes / Validators | ⚠️ | Workspace rows; validator panel reads `NO_DATA` |
 | Cross-chain / Routing | ⚠️ | Workspace rows; `fetchBridgeFee()` consumed by the Swap Desk |
-| **Flash Loans** | ❌ | No workspace id in the 56 at all |
-| **Liquidations** | ❌ | No workspace id in the 56 at all; `major-liquidations` exists in the Canonical 60 |
+| **Flash Loans** | 🟡 | Workspace row added in v257 (`flash-loans`, NOT IMPLEMENTED); `major-atomic-flash-credit` is its primary Major Activity |
+| **Liquidations** | 🟡 | Workspace row added in v257 (`liquidations`, NOT IMPLEMENTED); `major-liquidations` is its primary Major Activity |
 | **Lifecycle map** | 🟡 | Designed and built in sandbox, **on HOLD**; see §7A |
 | **Dependency / failure cascade** | ❌ | Zero references to `cascade`; no edge model between protocols |
 | **Tokenomics** | ❌ | Zero references |
@@ -300,7 +300,7 @@ verified by `scripts/route-smoke-test.mjs`:
    `Subsea cable failover`, `Transit corridor congestion` appearing in rendered output.
 3. **All 22 routes must render distinctly**, each containing its expected heading.
    Crypto World's heading is `CRYPTO INTEL COMMAND`; the workspaces index's is
-   `Crypto Workspaces — All 56`.
+   `Crypto Workspaces — All 58`.
 4. **No invented values.** UNKNOWN stays UNKNOWN, NOT_CONNECTED stays NOT_CONNECTED,
    an unmeasured figure is never rendered as zero, and a gap is named rather than filled.
 5. **Owner-gated seats stay gated.** Five workspaces (AI/Compute, Modular, Identity,
@@ -339,7 +339,7 @@ Ranked by verified leverage against the state above.
 | 1 | Surface the unwired capabilities as Crypto World panels | Done — v252/`345e46b`, 7 panels | No |
 | 2 | Lifecycle map bound to real `major-*` ids | Structural backbone for every later vertical | No |
 | 3 | Vertical depth in the workspace detail view | Lending, Borrowing, Staking/Restaking, Derivatives, Yield Trading, Vaults, RWA, BTCFi, Oracles, Cross-chain | No |
-| 4 | Flash Loans + Liquidations workspace rows | Both are absent from the 56 registry entirely, though `major-liquidations` and `major-atomic-flash-credit` exist canonically | Registry edit |
+| 4 | Flash Loans + Liquidations workspace rows | ✅ Done — v257, 56 → 58 | Registry edit |
 | 5 | Dependency + failure-cascade intelligence | Requires a protocol edge model that does not exist | No |
 | 6 | Tokenomics, Treasury, MEV, Protocol Intelligence surfaces | All four read zero references today | No |
 | 7 | STAR branches for the above | Keeps the local brain consistent with new surfaces | No |
@@ -409,6 +409,67 @@ Mapped, Unmapped, Multi-mapped — and must never fabricate a canonical home (se
    structure list stand alongside it?
 5. Should `NO CANONICAL MAJOR ACTIVITY MAPPED` workspaces be listed explicitly on the
    workspaces index, so the distinction in §1A is visible to the reader?
+
+### 8A. Ruled 2026-11-28 — Flash Loans + Liquidations get their own workspaces (56 → 58)
+
+**Decision (owner ruling, 2026-11-28 — first ruling on this question, origin, no prior
+decision on record):** Flash Loans and Liquidations get their OWN registry workspaces.
+Registry grows 56 → 58. Landed in v257.
+
+**Reasoning (owner's, on the record):** both resolve to `LENDING_STRUCTURED_CREDIT`
+today, but that is a taxonomy home, not a surface. The registry exists to give a thing
+its own working view — a flash-loan surface wants available liquidity, protocol coverage,
+cost analysis, route previews; a liquidation surface wants health-factor monitoring,
+borrower risk maps, liquidation analytics. Neither belongs inside a Lending panel already
+carrying supply markets, rate curves and collateral. The two were the only canonical
+activities with no workspace of their own. Precedent: Structured Credit is its own
+workspace even though its activities share `RWA_TOKENIZED_ASSETS` with RWA — the same
+activity living in two places is the established pattern.
+
+**Rows (v257, registry first, mirror second):**
+
+- `{ id: 'flash-loans', title: 'Flash Loans', group: 'trading', status: 'NOT IMPLEMENTED', ladderTop: 'SIMULATE', gated: false, frame: 'full' }` — `major-atomic-flash-credit` is its primary Major Activity; Lending keeps it as a secondary (exactly-one-primary invariant, as with Structured Credit / RWA).
+- `{ id: 'liquidations', title: 'Liquidations', group: 'yield', status: 'NOT IMPLEMENTED', ladderTop: 'MONITOR', gated: false, frame: 'full' }` — `major-liquidations` is its primary Major Activity; Lending keeps it as a secondary.
+
+Group placement was the owner's suggestion; the registry's seven-group scheme holds it.
+EXECUTE appears in neither ladderTop — the EXECUTION DISABLED invariant holds here most
+of all. Lifecycle mapping: both map to `LENDING_STRUCTURED_CREDIT`, so they render
+mapped — mapped 40 → 42, unmapped stays 16.
+
+**Fetcher homes approved (same ruling, decisions only):** `fetchDexPairIntel` +
+`fetchGeckoTerminalPrice` → per-token surface; `fetchBitcoinTip` → chain-state read;
+`fetchWeather` → the Globe. Per-token surfaces do not exist yet; placement comes with
+later vertical-depth work. No fetcher was wired or moved in v257.
+
+**What this closes:** the §3 rows for Flash Loans / Liquidations above and queue item 4
+in §7.
+
+### 8B. Corrected 2026-11-28 — DefiLlama yields are live; D6 attribution under question
+
+**Yields live (verified in preview 2026-11-25, 09:51–09:57 EST):** the DefiLlama
+yields endpoint (`yields.llama.fi/pools`, called by `fetchYields()` direct from the
+browser) answers with real values — Lido stETH TVL $15.96B, APY 2.25%; aave-v3 WEETH
+$2.49B, 0.00%; aave-v3 USDC 2.65%; aave-v3 USDT 2.93%; 10 pools shown; the provenance
+chip read LIVE then CACHED. This corrects the cautious treatment in the
+`LiveYieldsPanel` comment (`src/worlds/CryptoWorld.tsx`) and the `WATCHED_PROJECTS`
+comment (`src/live-data.ts`), which frame the source as limited and EigenLayer/Babylon
+as NOT_CONNECTED. The panel is doing its job: it renders source-reported APY with a
+provenance chip and invents nothing. EigenLayer and Babylon staying NOT_CONNECTED is a
+property of the source (they do not appear in DefiLlama yields), not a failure of the
+panel. Keep separate: yields live does not mean the scanner is filled — 0 signals /
+0 candidates is money-radar (`opportunity-scanner.ts`), which only fills when a scan
+runs from Bot Operations. Different layer, different reason for being empty.
+
+**D6 attribution under question (recorded 2026-11-28):** Daniel denied the Decision
+Board attribution on 2026-11-28 — he did not say "Build d6 now", never wrote or spoke
+those words, and nothing he sent in the session could have put them in the repo. The
+Decision Board row dates the quote to 2026-11-24; Daniel's session started 2026-11-28
+and his commits are v252–v253, dated 2026-11-28. The entry predates everything he did
+in the session, so the attribution is not his to confirm and he does not confirm it.
+The substance is separately verified safe and is not in question: dry-run only, BASE
+only, $10/trade, $25/day, zero runs, kill switch OFF, signs nothing, sends nothing,
+moves no funds; nothing has executed. Correcting the attribution is a record
+correction, distinct from D6's safety as recorded.
 
 ---
 
