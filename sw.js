@@ -3,7 +3,7 @@
  * All user data lives in IndexedDB on the device, never touched by this file.
  */
 
-const CACHE_VERSION = "mti6-gtadwiy-cockpit-v257";
+const CACHE_VERSION = "mti6-gtadwiy-cockpit-v258";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -168,12 +168,24 @@ self.addEventListener("message", (event) => {
   }
 });
 
-// Cache-first for the app shell, with a network update-in-background for
-// same-origin GET requests. Cross-origin GETs (public APIs such as
-// CoinGecko, GitHub, Hacker News, Wikipedia, Open-Meteo) are NOT cached:
-// the handler below returns early for them and lets the network answer.
-// Page navigations that can't be served from cache AND fail on the network
-// fall back to offline.html.
+// Fetch strategy.
+//
+// v258 — FIRST-LOAD STALENESS FIX. The previous strategy was cache-first for
+// everything: a returning visitor was served the CACHED build while the new
+// one downloaded behind it and landed in cache for NEXT time. That is why a
+// deploy always needed a reload to become visible — reported repeatedly across
+// preview checks.
+//
+// Now: a NAVIGATION is network-first, with the cache as its fallback, so a new
+// deploy is visible on the FIRST load. Everything else (hashed assets, icons)
+// stays cache-first — those are immutable per build, so cache-first there is
+// both faster and harmless.
+//
+// Offline behaviour is unchanged and still the promise this shell makes:
+// if the network rejects and nothing is cached, `networkFetch` falls back to
+// the cached copy, then offline.html for a navigation, then index.html.
+// Cross-origin GETs (public APIs such as CoinGecko, GitHub, Hacker News,
+// Wikipedia, Open-Meteo) return early and are never cached by this worker.
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
@@ -197,6 +209,9 @@ self.addEventListener("fetch", (event) => {
           if (isNavigation) return caches.match("./offline.html");
           return caches.match("./index.html");
         });
+      // v258: a navigation goes to the network first — the cache is the
+      // fallback, not the default — so a fresh deploy shows on first load.
+      if (isNavigation) return networkFetch.catch(() => cached);
       return cached || networkFetch;
     })
   );
