@@ -1,0 +1,159 @@
+// Split from src/App.tsx (v265) — move-only refactor, no behaviour change.
+// The public API is unchanged: see src/App.tsx (barrel).
+import { Send, X } from 'lucide-react';
+import { STAR_EXPRESSIONS, STAR_PORTRAIT } from './star-avatar-data';
+import { type AppState } from './app-core';
+
+export function StarOrb({ app }: { app: AppState }) {
+  const { activeWorld, executionMode, sendStar, setStarCorrection, setStarFeedbackFor, setStarInput, setStarOrbOpen, starBusy, starConfigured, starCorrection, starFeedbackFor, starInput, starLastReply, starModel, starOrbOpen, starThread, submitStarCorrection } = app;
+  return (
+    <>
+      {/* Persistent Lower-Right STAR Orb */}
+      <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-2">
+        {starOrbOpen && (
+          <div className="mti6-star-panel w-80 max-w-[calc(100vw-2.5rem)] rounded-2xl border border-[#00B7FF]/40 bg-[#101010] p-4 shadow-2xl text-xs">
+            <div className="flex items-center justify-between border-b border-white/10 pb-2 mb-2">
+              <span className="font-semibold text-[#00B7FF] flex items-center gap-1.5">
+                {/* STAR's face is the owner's designated portrait
+                    (2026-11-16 rulings). Expression mirrors real UI
+                    state only: thinking while a reply is in flight,
+                    smile while the panel is open and idle — never
+                    faked timing (Embodiment Build 1 honesty bound). */}
+                <img
+                  src={starBusy ? STAR_EXPRESSIONS.thinking : STAR_EXPRESSIONS.smile}
+                  alt="STAR"
+                  className="h-8 w-8 rounded-full border border-[#8B5CFF]/60 object-cover"
+                />{' '}
+                STAR Core Assistant
+              </span>
+              <button onClick={() => setStarOrbOpen(false)} className="text-[#B8B8B8] hover:text-white">
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            <p className="text-[#B8B8B8]">
+              Active World: <strong className="text-white">{activeWorld}</strong> · Mode:{' '}
+              <strong className="text-[#8B5CFF]">{executionMode}</strong>.{' '}
+              {starConfigured === null
+                ? 'STAR — checking the gateway… Execution disabled by design.'
+                : starConfigured
+                  ? `STAR — CONNECTED · ${starModel ?? 'model unknown'} · via the MTI6 gateway. Execution disabled by design.`
+                  : 'STAR demo / NOT_CONNECTED — no provider key is configured on the server. Execution disabled by design.'}
+            </p>
+            {starThread.length > 0 && (
+              <div className="mt-2 max-h-64 space-y-2 overflow-y-auto border-t border-white/10 pt-2 pr-1">
+                {starThread.map((m, i) => (
+                  <div
+                    key={i}
+                    className={`rounded-lg px-2.5 py-2 leading-relaxed ${
+                      m.role === 'user'
+                        ? 'ml-5 border border-[#00B7FF]/40 bg-[#00B7FF]/10'
+                        : m.kind === 'error'
+                          ? 'mr-5 border border-[#FFB020]/50 bg-[#FFB020]/10'
+                          : m.kind === 'demo'
+                            ? 'mr-5 border border-white/15 bg-[#151515] text-[#B8B8B8]'
+                            : 'mr-5 border border-[#8B5CFF]/40 bg-[#8B5CFF]/10'
+                    }`}
+                  >
+                    <div className="mb-0.5 font-mono text-[9px] text-[#B8B8B8]">
+                      {m.role === 'user' ? 'YOU' : 'STAR'}
+                      {m.kind === 'demo' ? ' · DEMO' : ''}
+                      {m.kind === 'error' ? ' · ERROR' : ''}
+                    </div>
+                    <div className="whitespace-pre-wrap text-white">{m.content}</div>
+                    {/* v247 direction #9 — the owner flags a wrong
+                        answer with the correction; an instant lesson
+                        + owner alert are recorded at once. */}
+                    {m.role === 'assistant' && (
+                      <div className="mt-1.5">
+                        {starFeedbackFor === i ? (
+                          <span className="flex items-center gap-2">
+                            <input
+                              value={starCorrection}
+                              onChange={(e) => setStarCorrection(e.target.value)}
+                              placeholder="What is the correct answer?"
+                              aria-label="Correct answer for STAR"
+                              className="h-7 min-w-0 flex-1 rounded border border-white/20 bg-[#050505] px-2 text-[11px] text-white outline-none placeholder:text-[#B8B8B8]/70"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => submitStarCorrection(i)}
+                              className="h-7 shrink-0 rounded bg-[#8B5CFF] px-2 font-mono text-[10px] font-bold text-white"
+                            >
+                              RECORD CORRECTION
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setStarFeedbackFor(null);
+                                setStarCorrection('');
+                              }}
+                              className="h-7 shrink-0 rounded border border-white/20 px-2 font-mono text-[10px] text-[#B8B8B8]"
+                            >
+                              Cancel
+                            </button>
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setStarFeedbackFor(i);
+                              setStarCorrection('');
+                            }}
+                            className="font-mono text-[10px] text-[#B8B8B8] underline"
+                          >
+                            This answer was wrong
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                ))}
+                {starBusy && (
+                  <p className="font-mono text-[10px] text-[#B8B8B8]">STAR IS THINKING…</p>
+                )}
+              </div>
+            )}
+            {/* v247 direction #8 — the last reply's measured
+                provider + round-trip ms (never invented). */}
+            {starLastReply && (
+              <p className="mt-2 font-mono text-[10px] text-[#B8B8B8]">
+                Last reply: {starLastReply.provider} · {starLastReply.ms} ms
+                {starLastReply.provider === 'local' ? ' — local brain is instant' : ''}
+              </p>
+            )}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                sendStar(starInput);
+              }}
+              className="mt-2 flex items-center gap-2 border-t border-white/10 pt-2"
+            >
+              <input
+                value={starInput}
+                onChange={(e) => setStarInput(e.target.value)}
+                placeholder="Ask STAR…"
+                aria-label="Message STAR"
+                className="h-9 min-w-0 flex-1 rounded-lg border border-[#8B5CFF]/40 bg-[#050505] px-2.5 text-xs text-white outline-none placeholder:text-[#B8B8B8]/70 focus:border-[#8B5CFF]"
+              />
+              <button
+                type="submit"
+                disabled={starBusy || starInput.trim().length === 0}
+                aria-label="Send to STAR"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#8B5CFF] text-white transition hover:opacity-90 disabled:opacity-40"
+              >
+                <Send className="h-4 w-4" />
+              </button>
+            </form>
+          </div>
+        )}
+        <button
+          onClick={() => setStarOrbOpen((v) => !v)}
+          aria-label="STAR Orb"
+          className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-full border border-[#00B7FF]/60 bg-[#101010] shadow-[0_0_25px_rgba(0,183,255,0.45)] transition hover:scale-105"
+        >
+          <img src={STAR_PORTRAIT} alt="STAR" className="h-full w-full object-cover" />
+        </button>
+      </div>
+    </>
+  );
+}

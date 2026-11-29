@@ -1,0 +1,277 @@
+// Split from src/App.tsx (v265) — move-only refactor, no behaviour change.
+// The public API is unchanged: see src/App.tsx (barrel).
+import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
+import { fetchStarStatus, recordLocalReply, starChat, StarError } from './star-client';
+import { buildStarSystemPrompt } from './star-context';
+import { answerLocally } from './star-local';
+import { reportWrongAnswer } from './instant-lessons';
+import { executorById, runAdHocTask, runtimeCommandFor } from './worker-runtime';
+import { loadTasks } from './worker-tasks';
+import { clearPendingProposal, confirmPendingProposal, createTaskFromChat, getPendingProposal, isChatConfirmation, isChatDecline, parseChatTaskRequest, principalDisplayName, proposeTaskFromChat } from './star-tasks';
+
+export function useStarChat(args: {
+  setStarOrbOpen: Dispatch<SetStateAction<boolean>>;
+}) {
+  const { setStarOrbOpen } = args;
+  // v224 — World Conversation Mode, first step: a place on the
+  // globe asks STAR about itself. The orb opens with the question
+  // prefilled; Daniel sends it.
+  useEffect(() => {
+    const onAskStar = (e: Event) => {
+      const detail = (e as CustomEvent<{ text?: string }>).detail;
+      if (!detail?.text) return;
+      setStarInput(detail.text);
+      setStarOrbOpen(true);
+    };
+    window.addEventListener('mti6:ask-star', onAskStar);
+    return () => window.removeEventListener('mti6:ask-star', onAskStar);
+  }, []);
+
+  // STAR brain (2026-11-23): the panel is a real chat when the
+  // gateway reports a configured provider key; until then every
+  // answer is a labelled demo reply. starConfigured starts null
+  // (checking) and resolves from gateway.status on mount.
+  const [starConfigured, setStarConfigured] = useState<boolean | null>(null);
+  const [starModel, setStarModel] = useState<string | null>(null);
+  const [starThread, setStarThread] = useState<
+    { role: 'user' | 'assistant'; content: string; kind: 'chat' | 'demo' | 'error' }[]
+  >([]);
+  const [starInput, setStarInput] = useState<string>('');
+  const [starBusy, setStarBusy] = useState<boolean>(false);
+  // v247 direction #8/#9 — STAR response time (measured provider +
+  // round-trip ms, never invented) and wrong-answer feedback (the
+  // owner flags a wrong answer with the correction; an instant
+  // lesson + owner alert are recorded at once).
+  const [starLastReply, setStarLastReply] = useState<{ provider: string; ms: number } | null>(null);
+  const [starFeedbackFor, setStarFeedbackFor] = useState<number | null>(null);
+  const [starCorrection, setStarCorrection] = useState('');
+
+  // v247 direction #9 — the owner corrects a wrong STAR answer:
+  // the question is the nearest user message before it, the
+  // correction is what he typed. Records an instant WRONG_ANSWER
+  // lesson (ACTIVE for STAR's next answer) + an owner alert.
+  const submitStarCorrection = (index: number) => {
+    const answer = starThread[index];
+    if (!answer || answer.role !== 'assistant') return;
+    const question =
+      [...starThread.slice(0, index)].reverse().find((m) => m.role === 'user')?.content ?? '';
+    const lesson = reportWrongAnswer(question, answer.content, starCorrection);
+    setStarFeedbackFor(null);
+    setStarCorrection('');
+    setStarThread((prev) => [
+      ...prev,
+      {
+        role: 'assistant',
+        content: lesson
+          ? `Noted — lesson recorded at once: "${lesson.title}". It is ACTIVE for my very next answer, and an owner alert was raised with it.`
+          : 'I could not record that correction — the question, my answer, or the correction was missing. Nothing was recorded.',
+        kind: 'demo',
+      },
+    ]);
+  };
+
+  useEffect(() => {
+    let live = true;
+    fetchStarStatus()
+      .then((s) => {
+        if (live) {
+          setStarConfigured(s.configured);
+          setStarModel(s.model);
+        }
+      })
+      .catch(() => {
+        if (live) setStarConfigured(false);
+      });
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  const sendStar = (raw: string) => {
+    const text = raw.trim();
+    if (!text || starBusy) return;
+    const userMsg = { role: 'user' as const, content: text, kind: 'chat' as const };
+    const threadWithUser = [...starThread, userMsg];
+    setStarThread(threadWithUser);
+    setStarInput('');
+    // Worker-runtime commands (v172): "run a price check" and
+    // its kin execute locally through the runtime — a real task
+    // is recorded in Bot Operations, run, and completed with
+    // its own evidence, whichever STAR mode is active.
+    const cmd = runtimeCommandFor(text);
+    if (cmd) {
+      const label = executorById(cmd)?.label ?? cmd;
+      setStarBusy(true);
+      runAdHocTask(cmd, `STAR command — ${label}`)
+        .then((rec) => {
+          setStarThread((prev) => [
+            ...prev,
+            {
+              role: 'assistant',
+              content:
+                rec.outcome === 'COMPLETE'
+                  ? `Done — I ran ${label} through the worker runtime. ${rec.evidence} The run is recorded in Bot Operations, and it wrote its Bot Memory record.`
+                  : `The ${label} run failed: ${rec.evidence} The failure is recorded on its task in Bot Operations. Nothing else was acted on.`,
+              kind: 'chat',
+            },
+          ]);
+        })
+        .catch(() => {
+          setStarThread((prev) => [
+            ...prev,
+            { role: 'assistant', content: 'The runtime run could not start. Nothing was acted on.', kind: 'error' },
+          ]);
+        })
+        .finally(() => setStarBusy(false));
+      return;
+    }
+    // v251 (F4) — STAR task creation from chat. Runs after the
+    // runtime-command check and before either brain, so it works
+    // in both STAR modes. A task is created ONLY from the owner's
+    // explicit words here (a direct request, or "yes" confirming
+    // a proposal STAR just made) — never unprompted, never from
+    // STAR's own initiative, and a bare "yes" with no pending
+    // proposal creates nothing.
+    const pending = getPendingProposal();
+    if (pending) {
+      if (isChatConfirmation(text)) {
+        const res = confirmPendingProposal(loadTasks());
+        setStarThread([
+          ...threadWithUser,
+          {
+            role: 'assistant',
+            content: res?.created
+              ? `Created — "${res.task?.title}" is now an UNASSIGNED task in Bot Operations (${res.task?.role} · ${principalDisplayName(res.task?.principal ?? null)}). Approval is still required before anything runs; nothing has been executed.`
+              : res?.duplicate
+                ? `That task already exists in Bot Operations — "${res.task?.title}" (${res.task?.state}). I didn't create a second one.`
+                : 'I could not create that task — the title was missing. Nothing was recorded.',
+            kind: 'chat',
+          },
+        ]);
+        return;
+      }
+      if (isChatDecline(text)) {
+        clearPendingProposal();
+        setStarThread([
+          ...threadWithUser,
+          { role: 'assistant', content: 'Understood — I won\'t create that task. Nothing was recorded.', kind: 'chat' },
+        ]);
+        return;
+      }
+      // Any other message is a change of topic: the proposal lapses.
+      clearPendingProposal();
+    }
+    const chatTask = parseChatTaskRequest(text);
+    if (chatTask) {
+      if (chatTask.proposal) {
+        proposeTaskFromChat(chatTask, text);
+        setStarThread([
+          ...threadWithUser,
+          {
+            role: 'assistant',
+            content: `Here's the task I'd create: "${chatTask.title}" — ${chatTask.role} · ${principalDisplayName(chatTask.principal)}. Say "yes" to create it, or "no" to drop it. Nothing is recorded until you confirm.`,
+            kind: 'chat',
+          },
+        ]);
+        return;
+      }
+      const res = createTaskFromChat(loadTasks(), {
+        title: chatTask.title,
+        role: chatTask.role,
+        principal: chatTask.principal,
+        ownerMessage: text,
+      });
+      setStarThread([
+        ...threadWithUser,
+        {
+          role: 'assistant',
+          content: res.created
+            ? `Created — "${res.task?.title}" is now an UNASSIGNED task in Bot Operations (${res.task?.role} · ${principalDisplayName(res.task?.principal ?? null)}). Approval is still required before anything runs; nothing has been executed.`
+            : res.duplicate
+              ? `That task already exists in Bot Operations — "${res.task?.title}" (${res.task?.state}). I didn't create a second one.`
+              : 'I could not create that task — the title was missing. Nothing was recorded.',
+          kind: 'chat',
+        },
+      ]);
+      return;
+    }
+    if (starConfigured !== true) {
+      // Local brain first (v146): deterministic answers from the
+      // platform's own records, still labelled DEMO; the canned
+      // reply remains the fallback for anything off-records.
+      // v247 — the local brain is instant: measure it and record
+      // the measured ms (never an invented figure).
+      const localStart = typeof performance !== 'undefined' ? performance.now() : 0;
+      const local = answerLocally(text);
+      const localMs = localStart ? Math.max(0, Math.round(performance.now() - localStart)) : 0;
+      const lastLocal = recordLocalReply(localMs);
+      setStarLastReply({ provider: lastLocal.provider, ms: lastLocal.ms });
+      setStarThread([
+        ...threadWithUser,
+        {
+          role: 'assistant',
+          content:
+            local ??
+            'Demo reply — no AI backend is configured on the server yet, and that is outside what my local brain can answer from the records. Once the provider key is added in Netlify (MTI6_STAR_API_KEY), I come fully online. Nothing was acted on; execution is disabled by design.',
+          kind: 'demo',
+        },
+      ]);
+      return;
+    }
+    setStarBusy(true);
+    const history = threadWithUser
+      .filter((m) => m.kind === 'chat')
+      .slice(-10)
+      .map((m) => ({ role: m.role, content: m.content }));
+    starChat([{ role: 'system', content: buildStarSystemPrompt() }, ...history])
+      .then(({ reply, model, provider, ms }) => {
+        setStarModel(model);
+        // v247 direction #8 — the measured provider + round-trip
+        // ms for this reply (the proxy reports the provider; the
+        // ms is measured around the gateway call).
+        setStarLastReply({ provider, ms });
+        setStarThread((prev) => [...prev, { role: 'assistant', content: reply, kind: 'chat' }]);
+      })
+      .catch((err) => {
+        const code = err instanceof StarError ? err.code : 'UPSTREAM_ERROR';
+        if (code === 'NOT_CONFIGURED') {
+          setStarConfigured(false);
+          setStarThread((prev) => [
+            ...prev,
+            {
+              role: 'assistant',
+              content: `I could not answer (${code}). Nothing was acted on.`,
+              kind: 'error',
+            },
+          ]);
+          return;
+        }
+        // v242 — the live brain failed, STAR does not go silent:
+        // answer from the platform's own records instead, labelled
+        // DEMO, and say the live path failed (with the upstream
+        // status when the gateway reports one). The key stays
+        // configured — this is a provider failure, not a missing key.
+        const upstream = err instanceof StarError && err.upstreamStatus ? `, upstream ${err.upstreamStatus}` : '';
+        // v247 — the fallback local answer is measured the same
+        // way as the configured local path (instant, measured ms).
+        const localStart = typeof performance !== 'undefined' ? performance.now() : 0;
+        const local = answerLocally(text);
+        const localMs = localStart ? Math.max(0, Math.round(performance.now() - localStart)) : 0;
+        const lastLocal = recordLocalReply(localMs);
+        setStarLastReply({ provider: lastLocal.provider, ms: lastLocal.ms });
+        setStarThread((prev) => [
+          ...prev,
+          {
+            role: 'assistant',
+            content: local
+              ? `Live brain unreachable (${code}${upstream}) — answering from the platform's own records instead: ${local}`
+              : `Live brain unreachable (${code}${upstream}) — and that is outside what my local brain can answer from the records. Nothing was acted on.`,
+            kind: local ? 'demo' : 'error',
+          },
+        ]);
+      })
+      .finally(() => setStarBusy(false));
+  };
+
+  return { starConfigured, starModel, starThread, starInput, setStarInput, starBusy, starLastReply, starFeedbackFor, setStarFeedbackFor, starCorrection, setStarCorrection, submitStarCorrection, sendStar };
+}

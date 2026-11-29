@@ -1,0 +1,136 @@
+// Split from src/App.tsx (v265) — move-only refactor, no behaviour change.
+// The public API is unchanged: see src/App.tsx (barrel).
+import { MTI6_COLORS } from './tokens';
+import { SPACE_BG } from './worlds/CryptoWorld';
+import { NetlifyPanel } from './worlds/NetlifyPanel';
+import { PinnedPanels } from './worlds/PinnedPanels';
+import { useAppShellState } from './app-shell-state';
+import { useStarChat } from './app-star';
+import { useAppSearch } from './app-search-state';
+import { WorldContent } from './app-worlds';
+import { AppTopBar } from './app-topbar';
+import { WebTabStrip, FloatingWindows } from './app-strips';
+import { NetlifyOverlay, WalletSlideOver } from './app-overlays';
+import { StarOrb } from './app-star-orb';
+import { BigScreenPopout, OwnerLockScreen } from './app-popouts';
+
+export type AppState = ReturnType<typeof useAppShellState> &
+  ReturnType<typeof useStarChat> &
+  ReturnType<typeof useAppSearch>;
+
+export function App() {
+  const shell = useAppShellState();
+  const star = useStarChat({ setStarOrbOpen: shell.setStarOrbOpen });
+  const search = useAppSearch({
+    setActiveWorld: shell.setActiveWorld,
+    setViewMode: shell.setViewMode,
+    visibleWorlds: shell.visibleWorlds,
+    sendStar: star.sendStar,
+    setStarOrbOpen: shell.setStarOrbOpen,
+  });
+  const app: AppState = { ...shell, ...star, ...search };
+  // The lock gate / particle layer / viewport below were written against
+  // App-scope locals in the original; here those names live on `app`.
+  const { activeWorld, lockState, lockUnreachable, mood, particleCount, setLockState } = app;
+  // v248 part 1 — owner lock gate. While the lock state is being
+  // checked, show a bare loading screen (never the app shell); while
+  // locked, the lock screen is the whole app. 'not-set-up' and
+  // 'unlocked' fall through and the app opens as today. The gate
+  // sits before the ?panel= pop-outs too: no window of the app runs
+  // without both checks once the lock is configured.
+  if (lockState === 'checking') {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#050505] text-white">
+        <p className="font-mono text-xs text-[#B8B8B8]">Checking the owner lock…</p>
+      </div>
+    );
+  }
+  if (lockState === 'locked') {
+    return (
+      <OwnerLockScreen
+        unreachable={lockUnreachable}
+        onUnlocked={() => setLockState('unlocked')}
+      />
+    );
+  }
+
+  // v247 — ?panel= contract (pinning system): a pop-out window loads
+  // the app with ?panel=<id> and renders just that panel alone.
+  // 'netlify' renders the Netlify panel; 'big-screen' renders the Bot
+  // Theater (display copy — live run state lives in the main window).
+  // Unknown ids render an honest message, never a guessed panel.
+  const panelParam =
+    typeof window !== 'undefined'
+      ? new URLSearchParams(window.location.search).get('panel')
+      : null;
+  if (panelParam === 'netlify') {
+    return (
+      <div className="min-h-screen bg-[#050505] p-4 text-white">
+        <NetlifyPanel />
+      </div>
+    );
+  }
+  if (panelParam === 'big-screen') {
+    return <BigScreenPopout />;
+  }
+  if (panelParam) {
+    return (
+      <div className="min-h-screen bg-[#050505] p-4 font-mono text-[12px] text-white">
+        Unknown panel &ldquo;{panelParam}&rdquo; — panels available: netlify, big-screen.
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className="min-h-screen text-white flex flex-col"
+      style={{ backgroundColor: MTI6_COLORS.bgVoid, ...SPACE_BG }}
+      data-mti6-mood={mood}
+    >
+      {/* v223 — particle layer: pure CSS dots, count from the
+          effects level. Zero data behind them; disable in the Studio. */}
+      {particleCount > 0 && (
+        <div className="mti6-particles" aria-hidden="true">
+          {Array.from({ length: particleCount }, (_, i) => (
+            <span
+              key={i}
+              style={{
+                left: `${(i * 37 + 11) % 100}%`,
+                width: `${2 + (i % 3)}px`,
+                height: `${2 + (i % 3)}px`,
+                animationDuration: `${9 + (i % 5) * 3}s`,
+                animationDelay: `${(i * 1.7) % 12}s`,
+              }}
+            />
+          ))}
+        </div>
+      )}
+      {/* Phase 2 Top Bar — REPLACES the Phase 1 dock (owner directive
+          2026-11-23). One row, left to right: ☰ (the logo AND the menu
+          control — one control, two jobs), the search bar (scope named
+          in the UI: Screens), the black card glyph (opens Accounts
+          Center), the asset amount (NO DATA — never $0.00; hidden on
+          phone, never shrunk to fit), and the screens rail below the
+          bar: horizontally scrollable, never wrapping, active screen
+          centred. The rail keeps its own row at every tier — the
+          directive moves it inline on ultra-wide only if all 22 screens
+          fit, and 22 do not fit a 1600px bar, so that condition is
+          never met. */}
+    <AppTopBar app={app} />
+    <WebTabStrip app={app} />
+      {/* Main World Viewport */}
+      <main className="mx-auto w-full max-w-[1600px] flex-1 p-4 md:p-6">
+        <WorldContent app={app} id={activeWorld} />
+      </main>
+    <FloatingWindows app={app} />
+      {/* Pinned panels layer (v247) — mounted once at the app root;
+          renders open pinned panels whose source screen is not mounted. */}
+      <PinnedPanels />
+    <NetlifyOverlay app={app} />
+    <WalletSlideOver app={app} />
+    <StarOrb app={app} />
+    </div>
+  );
+}
+
+export default App;

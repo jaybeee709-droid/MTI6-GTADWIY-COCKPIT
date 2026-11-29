@@ -1,0 +1,134 @@
+// Split from src/App.tsx (v265) — move-only refactor, no behaviour change.
+// The public API is unchanged: see src/App.tsx (barrel).
+import { ChevronLeft, ChevronRight, Maximize2, Minimize2, Pin, Search, X } from 'lucide-react';
+import { type AppState } from './app-core';
+import { WorldContent } from './app-worlds';
+
+export function WebTabStrip({ app }: { app: AppState }) {
+  const { closeWebTab, moveWebTab, reopenWebTab, togglePinTab, webTabs } = app;
+  return (
+    <>
+      {/* Web tab strip — the cockpit's kept browser tabs (owner
+          revision, 2026-11-23). Shown only when web tabs exist.
+          Clicking a tab re-opens its page in a real browser tab;
+          pinning keeps it across sessions. */}
+      {webTabs.length > 0 && (
+        <div className="border-b border-white/10 bg-[#0b0b0b]">
+          <div className="mx-auto flex w-full max-w-[1600px] items-center gap-1.5 overflow-x-auto px-4 py-1.5">
+            <span className="shrink-0 font-mono text-[9px] tracking-widest text-[#B8B8B8]">
+              WEB TABS
+              {webTabs.some((t) => t.pinned)
+                ? ` · ${webTabs.filter((t) => t.pinned).length} pinned`
+                : ''}
+            </span>
+            {webTabs.map((tab) => (
+              <div
+                key={tab.id}
+                className={`flex shrink-0 items-center gap-1 rounded-lg border px-1.5 py-1 text-[11px] ${
+                  tab.pinned
+                    ? 'border-[#8B5CFF]/60 bg-[#8B5CFF]/10 text-white'
+                    : 'border-white/10 bg-[#121212] text-[#B8B8B8]'
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => moveWebTab(tab.id, -1)}
+                  aria-label={`Move tab ${tab.title} left`}
+                  title="Move left"
+                  className="text-[#B8B8B8] hover:text-white"
+                >
+                  <ChevronLeft className="h-3 w-3" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => moveWebTab(tab.id, 1)}
+                  aria-label={`Move tab ${tab.title} right`}
+                  title="Move right"
+                  className="text-[#B8B8B8] hover:text-white"
+                >
+                  <ChevronRight className="h-3 w-3" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => togglePinTab(tab.id)}
+                  aria-label={tab.pinned ? `Unpin tab ${tab.title}` : `Pin tab ${tab.title}`}
+                  title={tab.pinned ? 'Pinned — tap to unpin' : 'Pin this tab'}
+                  className={tab.pinned ? 'text-[#8B5CFF]' : 'text-[#B8B8B8] hover:text-white'}
+                >
+                  <Pin className="h-3 w-3" />
+                </button>
+                {tab.kind === 'search' && (
+                  <Search className="h-3 w-3 shrink-0 text-[#B8B8B8]" aria-hidden="true" />
+                )}
+                <button
+                  type="button"
+                  onClick={() => reopenWebTab(tab)}
+                  className="max-w-[160px] truncate hover:text-white"
+                  title={
+                    tab.kind === 'search' ? `Search: ${tab.query}` : tab.url
+                  }
+                >
+                  {tab.title}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => closeWebTab(tab.id)}
+                  aria-label={`Close tab ${tab.title}`}
+                  className="text-[#B8B8B8] hover:text-white"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+export function FloatingWindows({ app }: { app: AppState }) {
+  const { closeFloatingWindow, floatingWindows, toggleMinimizeWindow } = app;
+  return (
+    <>
+      {/* Floating Window Manager */}
+      {floatingWindows.length > 0 && (
+        <div className="fixed bottom-20 left-4 z-40 flex flex-wrap gap-3 max-w-[90vw]">
+          {floatingWindows.map((win) => (
+            <div
+              key={win.id}
+              className="mti6-float-win w-[380px] rounded-2xl border border-white/20 bg-[#101010] shadow-2xl overflow-hidden"
+            >
+              <div className="flex items-center justify-between border-b border-white/10 bg-[#181818] px-3 py-2">
+                <span className="text-xs font-semibold text-white">{win.title} · Floating</span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    onClick={() => toggleMinimizeWindow(win.id)}
+                    className="rounded p-1 text-[#B8B8B8] hover:bg-white/10 hover:text-white"
+                  >
+                    {win.minimized ? (
+                      <Maximize2 className="h-3.5 w-3.5" />
+                    ) : (
+                      <Minimize2 className="h-3.5 w-3.5" />
+                    )}
+                  </button>
+                  <button
+                    onClick={() => closeFloatingWindow(win.id)}
+                    className="rounded p-1 text-[#B8B8B8] hover:bg-[#FF3B30]/20 hover:text-[#FF3B30]"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+              {!win.minimized && (
+                <div className="max-h-[320px] overflow-y-auto p-3">
+                  <WorldContent app={app} id={win.id} />
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
