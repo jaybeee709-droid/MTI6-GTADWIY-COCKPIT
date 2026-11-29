@@ -1,0 +1,125 @@
+/* World Globe — map-view selector + Globe Designer bridge (split from WorldGlobe.tsx, v262).
+ * Owns viewSel (persisted to localStorage), floorMode / routeColor / markerPulse
+ * (Appearance Studio presets) and the appearance-change listener. */
+import { useEffect, useState } from 'react';
+import type { MapBaseStyle } from '../world-data';
+import type { MapTerrainMode } from './WorldMapEngine';
+import { GLOBE_ROUTE_COLORS, MAP_VIEW_SEL_KEY, globeTypeToMap, loadAppearance } from '../appearance';
+import type { MapLens, ViewSel } from './WorldGlobe-data';
+
+export function useGlobeView() {
+  const readViewSel = (): ViewSel => {
+    try {
+      const raw = localStorage.getItem(MAP_VIEW_SEL_KEY);
+      if (!raw) return { base: 'streets', terrain: 'off', lens: 'world', night: true, places: false, flights: false, weather: false, cameras: false, quakes: false, disasters: false, streams: false, timeTravel: false, cinematic: false, simTime: null, tilt: 0, yaw: 0 };
+      const parsed = JSON.parse(raw) as Partial<{ base: string; terrain: string; lens: string; night: unknown; places: unknown; flights: unknown; weather: unknown; cameras: unknown; quakes: unknown; disasters: unknown; streams: unknown; timeTravel: unknown; cinematic: unknown; simTime: unknown; tilt: unknown; yaw: unknown }>;
+      return {
+        base: parsed.base === 'satellite' || parsed.base === 'floor' ? (parsed.base as MapBaseStyle) : 'streets',
+        terrain: parsed.terrain === 'hillshade' ? 'hillshade' : 'off',
+        lens: ['world', 'crypto', 'earnings', 'security', 'transit', 'coverage'].includes(parsed.lens ?? '')
+          ? (parsed.lens as MapLens)
+          : 'world',
+        // v224 — day/night terminator, on by default. An old saved
+        // selection without the key reads ON.
+        night: parsed.night === false ? false : true,
+        // v226 — POI/business layer, off by default. An old saved
+        // selection without the key reads OFF.
+        places: parsed.places === true,
+        // v227 — flights + weather, off by default.
+        flights: parsed.flights === true,
+        weather: parsed.weather === true,
+        // v233 — cameras + quakes, off by default.
+        cameras: parsed.cameras === true,
+        quakes: parsed.quakes === true,
+        // v234 — disasters, off by default.
+        disasters: parsed.disasters === true,
+        // v237 — social live streams (YouTube), off by default.
+        streams: parsed.streams === true,
+        // v228 — time travel + cinematic, off by default; a
+        // persisted simulated time survives reloads.
+        timeTravel: parsed.timeTravel === true,
+        cinematic: parsed.cinematic === true,
+        simTime: typeof parsed.simTime === 'number' && Number.isFinite(parsed.simTime) ? parsed.simTime : null,
+        // v239 — tilt/orbit, top-down by default. An old saved
+        // selection without the keys reads 0.
+        tilt: typeof parsed.tilt === 'number' && Number.isFinite(parsed.tilt) ? Math.max(0, Math.min(75, parsed.tilt)) : 0,
+        yaw: typeof parsed.yaw === 'number' && Number.isFinite(parsed.yaw) ? ((parsed.yaw % 360) + 360) % 360 : 0,
+      };
+    } catch {
+      return { base: 'streets', terrain: 'off', lens: 'world', night: true, places: false, flights: false, weather: false, cameras: false, quakes: false, disasters: false, streams: false, timeTravel: false, cinematic: false, simTime: null, tilt: 0, yaw: 0 };
+    }
+  };
+
+  const [viewSel, setViewSelState] = useState(readViewSel);
+
+  const setViewSel = (next: Partial<ViewSel>) => {
+    setViewSelState((prev) => {
+      const merged = { ...prev, ...next };
+      try {
+        localStorage.setItem(MAP_VIEW_SEL_KEY, JSON.stringify(merged));
+      } catch {
+        // Persistence is a nicety — the selection still applies.
+      }
+      return merged;
+    });
+  };
+
+  // v223 — Globe Designer bridge: the Appearance Studio's globe
+  // type is a preset over these same controls. When the Studio
+  // applies one, this listener re-reads the appearance settings
+  // and retargets the map (base + terrain + floor mode + route
+  // colour / pulse). The MAP VIEW bar stays the live source of
+  // truth — changing BASE or TERRAIN there does not rewrite the
+  // Studio's stored globe type.
+  const [floorMode, setFloorMode] = useState<'filled' | 'wireframe'>(() => {
+    try {
+      return globeTypeToMap(loadAppearance().globeType).floorMode;
+    } catch {
+      return 'filled';
+    }
+  });
+
+  const [routeColor, setRouteColor] = useState<string>(() => {
+    try {
+      return GLOBE_ROUTE_COLORS[loadAppearance().globeRoute];
+    } catch {
+      return '#00B7FF';
+    }
+  });
+
+  const [markerPulse, setMarkerPulse] = useState<boolean>(() => {
+    try {
+      return loadAppearance().routeStyle === 'pulse';
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    const onAppearance = () => {
+      try {
+        const a = loadAppearance();
+        const m = globeTypeToMap(a.globeType);
+        setFloorMode(m.floorMode);
+        setRouteColor(GLOBE_ROUTE_COLORS[a.globeRoute]);
+        setMarkerPulse(a.routeStyle === 'pulse');
+        setViewSelState((prev) => {
+          const merged = { ...prev, base: m.base as MapBaseStyle, terrain: m.terrain as MapTerrainMode };
+          try {
+            localStorage.setItem(MAP_VIEW_SEL_KEY, JSON.stringify(merged));
+          } catch {
+            // Persistence is a nicety.
+          }
+          return merged;
+        });
+      } catch {
+        // Appearance read failure leaves the map as-is.
+      }
+    };
+    window.addEventListener('mti6:appearance', onAppearance);
+    return () => window.removeEventListener('mti6:appearance', onAppearance);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  return { viewSel, setViewSel, floorMode, routeColor, markerPulse };
+}

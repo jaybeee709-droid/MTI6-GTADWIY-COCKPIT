@@ -1,0 +1,373 @@
+/* World Globe — core component (split from WorldGlobe.tsx, v262).
+ *
+ * WorldGlobe.tsx was 244,455 bytes — too large for the other chat's tools.
+ * It is now modules, each readable on its own (see the barrel for the map).
+ * This file holds the component itself: state wiring, the focus memos,
+ * time travel + cinematic tour, layer toggling, the derived labels, the
+ * { ctx } assembly and the JSX shell that renders the Globe* panels.
+ * Existing importers keep importing from './WorldGlobe' — the public API
+ * (WorldGlobe + WorldGlobeProps) is unchanged.
+ */
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Train } from 'lucide-react';
+import { useCockpitDb } from '../hooks/useCockpitDb';
+import { SPACE_BG } from './CryptoWorld';
+import type { MapEngineStatus, MapMarker, MapViewReport } from './WorldMapEngine';
+import { useProvenanceLog } from '../live-data';
+import { loadAngelStore } from '../angel-security';
+import { loadRawArchive } from '../raw-archive';
+import { DOMAIN_RADARS, LAYERS, TOUR_START, haversineM, type LayerId, type MapLens, type WorldGlobeProps } from './WorldGlobe-data';
+import { useGlobeView } from './useGlobeView';
+import { useGlobeTransit } from './useGlobeTransit';
+import { useGlobePoi } from './useGlobePoi';
+import { useGlobeFlights } from './useGlobeFlights';
+import { useGlobeWeather } from './useGlobeWeather';
+import { useGlobeCameras } from './useGlobeCameras';
+import { useGlobeStreams } from './useGlobeStreams';
+import { useGlobeQuakes } from './useGlobeQuakes';
+import { useGlobeDisasters } from './useGlobeDisasters';
+import { useGlobePlace } from './useGlobePlace';
+import type { WorldGlobeCtx } from './WorldGlobe-context';
+import { GlobeHeader } from './GlobeHeader';
+import { GlobeMapColumnHead } from './GlobeMapColumnHead';
+import { GlobeCoverageBar, GlobeMapViewBar, GlobeTiltBar } from './GlobeMapViewBar';
+import { GlobeMapContainer } from './GlobeMapContainer';
+import { GlobeGoToPlace, GlobeProviderContracts, GlobeStatusCard } from './GlobeSidebar-1';
+import { GlobePlaceIntel } from './GlobePlaceIntel';
+import { GlobeActivityCard, GlobeCockpitHealth, GlobeCoverageCard, GlobeProvenanceCard, GlobeWeatherCard } from './GlobeSidebar-2';
+
+export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
+
+  const cockpitDb = useCockpitDb();
+
+  const [activeLayers, setActiveLayers] = useState<LayerId[]>(['base']);
+
+  const [focusedLayer, setFocusedLayer] = useState<LayerId>('base');
+
+  const [sphereOpen, setSphereOpen] = useState<boolean>(false);
+
+  const { viewSel, setViewSel, floorMode, routeColor, markerPulse } = useGlobeView();
+
+  const provenance = useProvenanceLog();
+
+  const [mapFocus, setMapFocus] = useState<{ lon: number; lat: number; nonce: number } | null>(null);
+
+  // Log lines are UI events only (the engine initialized, a layer was
+  // toggled, the zoom level changed). No line claims a live feed, a
+  // latency, or an alert.
+  const [activityLog, setActivityLog] = useState<string[]>([
+    '[SYNC] Flat map engine initialized — Natural Earth vector floor',
+    '[STATUS] Base imagery: keyless chain — OSM raster over the vector floor',
+    '[STATUS] No live feed connected — map layers NOT_CONNECTED',
+  ]);
+
+  const [mapView, setMapView] = useState<MapViewReport>({
+    lon: 0,
+    lat: 18.6,
+    zoom: 1.15,
+    level: 'World',
+    tilt: 0,
+    yaw: 0,
+  });
+
+  const [engineStatus, setEngineStatus] = useState<MapEngineStatus>({
+    base: 'FLOOR',
+    tileZoom: 0,
+    tilesLoaded: 0,
+    tilesFailed: 0,
+    overZoom: false,
+    nativeTileZoom: 19,
+    terrain: 'OFF',
+    shadeTiles: 0,
+    night: true,
+    simTime: null,
+    cinematic: false,
+  });
+
+  const lastLevelRef = useRef<string>('World');
+
+  const { transitStops, setTransitStops, transitQuery, selectedStop, setSelectedStop, stopKeys, departures, setDepartures, departuresDay, setDeparturesDay, queryDepartures, queryTransitStops } = useGlobeTransit({ mapView });
+
+  const { poiMarkers, setPoiMarkers, poiRecords, setPoiRecords, selectedPoi, setSelectedPoi, poiQuery, queryPlaces } = useGlobePoi({ mapView });
+
+  const { flightMarkers, setFlightMarkers, flightRecords, setFlightRecords, selectedFlight, setSelectedFlight, flightQuery, queryFlights } = useGlobeFlights({ mapView });
+
+  const { weatherData, weatherQuery, queryWeather } = useGlobeWeather({ mapView });
+
+  const { cameraMarkers, setCameraMarkers, cameraRecords, setCameraRecords, selectedCamera, setSelectedCamera, camImgNonce, setCamImgNonce, cameraQuery, queryCameras } = useGlobeCameras({ mapView });
+
+  const { streamMarkers, selectedStream, setSelectedStream, twitchMarkers, selectedTwitch, setSelectedTwitch, twitchLive, twitchLiveQuery, queryTwitchLive } = useGlobeStreams();
+
+  const { quakeMarkers, setQuakeMarkers, quakeRecords, setQuakeRecords, selectedQuake, setSelectedQuake, quakeQuery, queryQuakes } = useGlobeQuakes();
+
+  const { disasterMarkers, setDisasterMarkers, disasterRecords, setDisasterRecords, selectedDisaster, setSelectedDisaster, disasterQuery, queryDisasters } = useGlobeDisasters({ mapView });
+
+  const { placeText, setPlaceText, placeSearch, placeMarker, setPlaceMarker, tappedPoint, setTappedPoint, tapNamed, searchPlace, choosePlace, handleMapTap } = useGlobePlace({ setMapFocus, setSelectedStop, setSelectedPoi, setSelectedFlight, setDepartures, setDeparturesDay });
+
+  // v225 — Place Intelligence: the focus is the selected transit
+  // stop, else the placed place. Nearby nodes are transit stops
+  // within 1 km, measured by haversine over real coordinates;
+  // the map draws a link line from the focus to each one. Alerts
+  // match only when an alert's recorded area names this place —
+  // area is null unless the owner sets it at intake.
+  const streamFocus: MapMarker | null = selectedStream
+    ? { id: selectedStream.id, lat: selectedStream.lat, lon: selectedStream.lon, label: `STREAM — ${selectedStream.title}`, color: '#00B7FF' }
+    : null;
+
+  // v238 — Twitch focus: only the channel with a verified
+  // current city (robcdee, Tokyo) pins and focuses. The
+  // others carry no coordinates and focus nothing — their
+  // player renders in the STREAMS card, not here, so no
+  // invented location ever enters the focus chain.
+  const twitchFocus: MapMarker | null = selectedTwitch && selectedTwitch.lat !== null && selectedTwitch.lon !== null && selectedTwitch.place !== null
+    ? { id: selectedTwitch.id, lat: selectedTwitch.lat, lon: selectedTwitch.lon, label: `TWITCH — ${selectedTwitch.channel.toUpperCase()} (${selectedTwitch.place.toUpperCase()})`, color: '#00B7FF' }
+    : null;
+
+  const focusPoint = selectedStop ?? selectedPoi ?? selectedFlight ?? selectedCamera ?? selectedQuake ?? selectedDisaster ?? streamFocus ?? twitchFocus ?? tappedPoint ?? placeMarker;
+
+  const nearbyStops = useMemo(() => {
+    if (!focusPoint) return [];
+    return transitStops
+      .filter((s) => s.id !== focusPoint.id)
+      .map((s) => ({ stop: s, dist: haversineM(focusPoint.lat, focusPoint.lon, s.lat, s.lon) }))
+      .filter((d) => d.dist <= 1000)
+      .sort((a, b) => a.dist - b.dist)
+      .slice(0, 8);
+  }, [focusPoint, transitStops]);
+
+  // v231 — nearby places: the same 1 km haversine over the
+  // queried POI records, so the answer panel lists businesses
+  // near the focus, not only transit stops.
+  const nearbyPois = useMemo(() => {
+    if (!focusPoint) return [];
+    return Object.values(poiRecords)
+      .filter((p) => p.id !== focusPoint.id)
+      .map((p) => ({ poi: p, dist: haversineM(focusPoint.lat, focusPoint.lon, p.lat, p.lon) }))
+      .filter((d) => d.dist <= 1000)
+      .sort((a, b) => a.dist - b.dist)
+      .slice(0, 8);
+  }, [focusPoint, poiRecords]);
+
+  const focusLinks = useMemo(
+    () =>
+      focusPoint
+        ? nearbyStops.map((n) => ({
+            id: `link-${n.stop.id}`,
+            from: { lon: focusPoint.lon, lat: focusPoint.lat },
+            to: { lon: n.stop.lon, lat: n.stop.lat },
+          }))
+        : [],
+    [focusPoint, nearbyStops],
+  );
+
+  const areaAlerts = useMemo(() => {
+    if (!focusPoint) return [];
+    const label = focusPoint.label.toLowerCase();
+    return loadAngelStore().alerts.filter(
+      (a) =>
+        typeof a.area === 'string' &&
+        (label.includes(a.area.toLowerCase()) || a.area.toLowerCase().includes(label)),
+    );
+  }, [focusPoint]);
+
+  // v228 — Time travel + cinematic. The simulated time is a UTC
+  // date + hour (the terminator is solar math, so UTC is the
+  // honest frame); the inputs edit local state and SET TIME
+  // commits them. The archive readout is the app's own fetch
+  // history (max 300 entries, this device only) as of the
+  // chosen time — live layers never pretend to have history.
+  const [simDate, setSimDate] = useState(() => {
+    const d = viewSel.simTime !== null ? new Date(viewSel.simTime) : new Date();
+    return d.toISOString().slice(0, 10);
+  });
+
+  const [simHour, setSimHour] = useState(() => {
+    const d = viewSel.simTime !== null ? new Date(viewSel.simTime) : new Date();
+    return d.getUTCHours();
+  });
+
+  const archiveAsOf = useMemo(() => {
+    const all = loadRawArchive();
+    const cutoff = viewSel.simTime ?? Date.now();
+    const entries = all
+      .filter((e) => e.at <= cutoff)
+      .sort((a, b) => b.at - a.at);
+    return { total: all.length, asOf: entries.length, latest: entries.slice(0, 3) };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [viewSel.simTime, viewSel.timeTravel]);
+
+  // v228 — Cinematic tour: the start address (2773 Reservoir Ave, Bronx)
+  // then the current focus, 3 s per stop, gliding while cinematic is on.
+  // A drag, a marker tap, or cinematic switching off stops the tour.
+
+  const [tourActive, setTourActive] = useState(false);
+
+  const tourTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!viewSel.cinematic) setTourActive(false);
+  }, [viewSel.cinematic]);
+
+  useEffect(() => {
+    if (!tourActive) return;
+    const stops = [
+      TOUR_START,
+      ...(focusPoint ? [{ lon: focusPoint.lon, lat: focusPoint.lat, label: focusPoint.label }] : []),
+    ];
+    let i = 0;
+    let cancelled = false;
+    const step = () => {
+      if (cancelled) return;
+      if (i >= stops.length) {
+        setTourActive(false);
+        return;
+      }
+      const s = stops[i];
+      setMapFocus((f) => ({ lon: s.lon, lat: s.lat, nonce: (f?.nonce ?? 0) + 1 }));
+      i += 1;
+      tourTimerRef.current = window.setTimeout(step, 3000);
+    };
+    step();
+    return () => {
+      cancelled = true;
+      if (tourTimerRef.current !== null) window.clearTimeout(tourTimerRef.current);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tourActive]);
+
+  const applyLens = (lens: MapLens) => {
+    setViewSel({ lens });
+    if (lens === 'world' || lens === 'coverage') {
+      setFocusedLayer('base');
+      return;
+    }
+    const id = lens as LayerId;
+    if (!activeLayers.includes(id)) setActiveLayers([...activeLayers, id]);
+    setFocusedLayer(id);
+  };
+
+  const toggleLayer = (id: LayerId) => {
+    if (id === 'base') {
+      setFocusedLayer('base');
+      return; // base is always on — it cannot be toggled off
+    }
+    const on = !activeLayers.includes(id);
+    setActiveLayers(on ? [...activeLayers, id] : activeLayers.filter((item) => item !== id));
+    setFocusedLayer(on ? id : 'base');
+    const meta = LAYERS.find((l) => l.id === id);
+    setActivityLog((log) =>
+      [
+        `[LAYER] ${meta?.label} ${on ? 'ON' : 'OFF'} — ${on ? meta?.statusText : 'layer hidden'}`,
+        ...log,
+      ].slice(0, 8),
+    );
+  };
+
+  const handleViewChange = (report: MapViewReport) => {
+    setMapView(report);
+    if (report.level !== lastLevelRef.current) {
+      lastLevelRef.current = report.level;
+      setActivityLog((prev) =>
+        [`[ZOOM] Level: ${report.level} (z${report.zoom.toFixed(1)})`, ...prev].slice(0, 8),
+      );
+    }
+  };
+
+  const focusedMeta = LAYERS.find((l) => l.id === focusedLayer) ?? LAYERS[0];
+
+  const cryptoOn = activeLayers.includes('crypto');
+
+  const transitOn = activeLayers.includes('transit');
+
+  const baseLabel =
+    engineStatus.base === 'ENGINE_UNAVAILABLE'
+      ? 'ENGINE UNAVAILABLE'
+      : viewSel.base === 'satellite'
+        ? 'ESRI SATELLITE'
+        : viewSel.base === 'floor'
+          ? 'VECTOR FLOOR'
+          : 'OSM RASTER';
+
+  const ctx: WorldGlobeCtx = {
+    onSelectWorld,
+    cockpitDb,
+    provenance,
+    activeLayers, setActiveLayers, focusedLayer, setFocusedLayer,
+    sphereOpen, setSphereOpen,
+    mapView, engineStatus, setEngineStatus, activityLog,
+    focusPoint, nearbyStops, nearbyPois, focusLinks, areaAlerts,
+    mapFocus, setMapFocus,
+    simDate, setSimDate, simHour, setSimHour, archiveAsOf,
+    tourActive, setTourActive,
+    applyLens, toggleLayer, handleViewChange,
+    focusedMeta, cryptoOn, transitOn, baseLabel,
+    viewSel, setViewSel, floorMode, routeColor, markerPulse,
+    transitStops, setTransitStops, transitQuery, selectedStop, setSelectedStop, stopKeys, departures, setDepartures, departuresDay, setDeparturesDay, queryDepartures, queryTransitStops,
+    poiMarkers, setPoiMarkers, poiRecords, setPoiRecords, selectedPoi, setSelectedPoi, poiQuery, queryPlaces,
+    flightMarkers, setFlightMarkers, flightRecords, setFlightRecords, selectedFlight, setSelectedFlight, flightQuery, queryFlights,
+    weatherData, weatherQuery, queryWeather,
+    cameraMarkers, setCameraMarkers, cameraRecords, setCameraRecords, selectedCamera, setSelectedCamera, camImgNonce, setCamImgNonce, cameraQuery, queryCameras,
+    streamMarkers, selectedStream, setSelectedStream, twitchMarkers, selectedTwitch, setSelectedTwitch, twitchLive, twitchLiveQuery, queryTwitchLive,
+    quakeMarkers, setQuakeMarkers, quakeRecords, setQuakeRecords, selectedQuake, setSelectedQuake, quakeQuery, queryQuakes,
+    disasterMarkers, setDisasterMarkers, disasterRecords, setDisasterRecords, selectedDisaster, setSelectedDisaster, disasterQuery, queryDisasters,
+    placeText, setPlaceText, placeSearch, placeMarker, setPlaceMarker, tappedPoint, setTappedPoint, tapNamed, searchPlace, choosePlace, handleMapTap,
+  };
+
+  return (
+    <div className="min-h-screen bg-[#050505] text-white p-4 md:p-6 space-y-5" style={SPACE_BG}>
+      <GlobeHeader ctx={ctx} />
+      <div className="grid grid-cols-1 xl:grid-cols-4 gap-4">
+        <div className="xl:col-span-3 rounded-xl border border-[#00B7FF]/25 bg-[#050505] overflow-hidden flex flex-col">
+          <GlobeMapColumnHead ctx={ctx} />
+          <GlobeMapViewBar ctx={ctx} />
+          <GlobeTiltBar ctx={ctx} />
+          <GlobeCoverageBar ctx={ctx} />
+          <GlobeMapContainer ctx={ctx} />
+        </div>
+        <div className="space-y-4">
+          <GlobeStatusCard ctx={ctx} />
+          <GlobeProviderContracts ctx={ctx} />
+          <GlobeGoToPlace ctx={ctx} />
+          <GlobePlaceIntel ctx={ctx} />
+          <GlobeWeatherCard ctx={ctx} />
+          <GlobeProvenanceCard ctx={ctx} />
+          <GlobeCoverageCard ctx={ctx} />
+          <GlobeCockpitHealth ctx={ctx} />
+          <GlobeActivityCard ctx={ctx} />
+        </div>
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        {DOMAIN_RADARS.map((radar) => (
+          <button
+            key={radar.id}
+            type="button"
+            onClick={() => onSelectWorld?.(radar.world)}
+            className="text-left rounded-xl border border-white/10 bg-[#101010] hover:border-[#00B7FF]/60 p-3 transition space-y-1"
+          >
+            <div className="text-xs font-semibold text-white">{radar.label}</div>
+            <div className="text-[10px] font-mono text-[#B8B8B8]">{radar.status}</div>
+          </button>
+        ))}
+      </div>
+      <div className="rounded-xl border border-white/10 bg-[#101010] p-4 space-y-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2 text-sm font-semibold">
+            <Train className="h-4 w-4 text-[#00B7FF]" />
+            <span>Transitland Stop Departures</span>
+          </div>
+          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#151515] border border-white/15 text-[#B8B8B8]">
+            NOT_CONNECTED
+          </span>
+        </div>
+        <div className="rounded-lg border border-white/10 bg-[#151515] p-3 space-y-1">
+          <p className="text-xs text-[#B8B8B8]">
+            No transit feed is connected in this build. No departures, stops, routes, or arrival times are
+            shown — no stop IDs or minutes-away figures are claimed.
+          </p>
+          <p className="text-[11px] font-mono text-white/40">DEPARTURES: NO_DATA · PROVIDER: NOT_CONNECTED</p>
+        </div>
+      </div>
+    </div>
+  );
+
+};
