@@ -1,9 +1,10 @@
-# Build authorization — any Muse chat may build (owner directive)
+# Build authorization — any AI chat may build (owner directive)
 
 - Owner: Daniel. Date: 2026-11-28 (~9:15 PM EST). Head at time of writing: development @ 82af859b (v258).
 - Directive (his words): any chat can help build whatever at anytime.
-- Meaning: any Muse session working with Daniel may build on the development branch at any time, without waiting for the other chat to finish or hand over. Either chat can pick up the work, verify it, and push to development.
-- This chat (the verifying/repairing session) closed its work as of this commit so the other chat builder can build without conflict. The clone's local branch v259-proxy-leg holds no uncommitted work.
+- Amended same night (~9:19 PM EST): not just Muse — any AI chat or coworker, including GitHub Copilot and any other AI assistant Daniel uses.
+- Meaning: any AI working with Daniel — Muse sessions, GitHub Copilot, any other AI chat or coworker — may build on the development branch at any time, without waiting for another chat to finish or hand over. Any of them can pick up the work, verify it, and push to development.
+- Update (~9:19 PM EST): Daniel directed building to resume in this chat (Foundation Spec: 7-level taxonomy + candidate pipeline stage). The earlier close-out is superseded — the work is open to every chat at once, and the gates below are the only things that wait for Daniel.
 
 ## Standing workflow (unchanged)
 
@@ -26,4 +27,4 @@ A blanket build authorization does NOT lift these. Each needs his own words for 
 
 ## Why this exists
 
-The two Muse sessions kept blocking on each other — one holding files the other could not read, work stopping while a handoff was awaited. This record removes that friction: the work is the repo's, either chat can do it, and the gates above are the only things that wait for Daniel.
+The Muse sessions kept blocking on each other — one holding files the other could not read, work stopping while a handoff was awaited. This record removes that friction: the work is the repo's, any AI can do it — Muse, Copilot, or any other chat Daniel brings in — and the gates above are the only things that wait for Daniel.
