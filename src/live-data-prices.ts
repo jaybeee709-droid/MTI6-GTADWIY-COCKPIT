@@ -1,0 +1,430 @@
+/* Split from live-data.ts (v261) — move-only refactor, no behaviour change. See the barrel src/live-data.ts. */
+/* Price chain (PRICE_SOURCES / PRICE_CHAIN / COINGECKO_IDS) +
+ * fetchPrice / fetchHistory + DEX pair intel + Bitcoin tip.
+ * The P9 keyed-proxy CoinGecko leg lives here (gatewayPost).
+ * COINGECKO_IDS stays module-internal, as in the original. */
+import { gatewayPost, StarError } from './star-client';
+import { governed, governedCoinGecko, COINGECKO_TTL, fetchJson, fetchText, isRecord, num, type Observation } from './live-data-core';
+
+/* ---------------- prices ---------------- */
+
+export interface PriceValue {
+  price: number;
+  change24h: number | null;
+}
+
+export const PRICE_CHAIN = [
+  'CoinGecko', 'Coinbase', 'CoinPaprika',
+  'Kraken', 'OKX', 'KuCoin', 'Binance US', 'CoinLore',
+  'Bitstamp', 'Bitfinex', 'Gemini', 'Gate.io', 'MEXC', 'Bitget',
+  'Blockchain.com',
+];
+
+const COINGECKO_IDS: Record<string, string> = {
+  BTC: 'bitcoin',
+  ETH: 'ethereum',
+  SOL: 'solana',
+  DOGE: 'dogecoin',
+  XRP: 'ripple',
+  LTC: 'litecoin',
+  ADA: 'cardano',
+};
+
+const COINPAPRIKA_IDS: Record<string, string> = {
+  BTC: 'btc-bitcoin',
+  ETH: 'eth-ethereum',
+  SOL: 'sol-solana',
+  DOGE: 'doge-dogecoin',
+  XRP: 'xrp-xrp',
+  LTC: 'ltc-litecoin',
+  ADA: 'ada-cardano',
+};
+
+/* CoinGecko leg — the keyed proxy ONLY (P9, U2). The browser never
+ * calls CoinGecko directly and there is no keyless fallback:
+ * gatewayPost throws StarError (AUTH_REQUIRED when no
+ * MTI6_COINGECKO_API_KEY is configured on the server) and the
+ * fetchPrice fetcher turns that into an honest observation note
+ * while the chain continues to the next provider. */
+async function priceFromCoinGecko(sym: string): Promise<PriceValue | null> {
+  const id = COINGECKO_IDS[sym];
+  if (!id) return null;
+  const data = (await gatewayPost('crypto.simplePrice', { ids: [id] })) as {
+    prices?: Record<string, { usd?: unknown; change24h?: unknown }>;
+  } | null;
+  if (!isRecord(data) || !isRecord(data.prices) || !isRecord(data.prices[id])) return null;
+  const price = num(data.prices[id].usd);
+  if (price === null) return null;
+  return { price, change24h: num(data.prices[id].change24h) };
+}
+
+async function priceFromCoinbase(sym: string): Promise<PriceValue | null> {
+  const data = await fetchJson(
+    `https://api.exchange.coinbase.com/products/${sym}-USD/stats`,
+  );
+  if (!isRecord(data)) return null;
+  const last = num(typeof data.last === 'string' ? Number(data.last) : data.last);
+  const open = num(typeof data.open === 'string' ? Number(data.open) : data.open);
+  if (last === null) return null;
+  return {
+    price: last,
+    change24h: open !== null && open > 0 ? ((last - open) / open) * 100 : null,
+  };
+}
+
+async function priceFromCoinPaprika(sym: string): Promise<PriceValue | null> {
+  const id = COINPAPRIKA_IDS[sym];
+  if (!id) return null;
+  const data = await fetchJson(`https://api.coinpaprika.com/v1/tickers/${id}`);
+  if (!isRecord(data) || !isRecord(data.quotes) || !isRecord(data.quotes.USD)) return null;
+  const price = num(data.quotes.USD.price);
+  if (price === null) return null;
+  return { price, change24h: num(data.quotes.USD.percent_change_24h) };
+}
+
+/* ---- keyless exchange price leg (v220) ----
+ * Web-searched and probed live 2026-11-25 from the build host.
+ * Every fetcher below answered its public market endpoint with
+ * NO key, NO account, NO sign-in. Two famous names did NOT:
+ * Binance (global) returns 451 to US IPs and Bybit 403s behind
+ * CloudFront geo-blocking — both recorded in the keyless paper,
+ * neither wired. Each fetcher returns null for symbols it does
+ * not list, so the chain falls through to the next source. */
+function pctFromOpen(last: number | null, open: number | null): number | null {
+  if (last === null || open === null || open <= 0) return null;
+  return ((last - open) / open) * 100;
+}
+
+const KRAKEN_PAIRS: Record<string, string> = {
+  BTC: 'XBTUSD', ETH: 'ETHUSD', SOL: 'SOLUSD', XRP: 'XRPUSD',
+  DOGE: 'DOGEUSD', LTC: 'LTCUSD', ADA: 'ADAUSD',
+};
+
+async function priceFromKraken(sym: string): Promise<PriceValue | null> {
+  const pair = KRAKEN_PAIRS[sym];
+  if (!pair) return null;
+  const data = await fetchJson(`https://api.kraken.com/0/public/Ticker?pair=${pair}`);
+  if (!isRecord(data) || !isRecord(data.result)) return null;
+  const first = Object.values(data.result)[0];
+  if (!isRecord(first) || !Array.isArray(first.c)) return null;
+  const last = num(typeof first.c[0] === 'string' ? Number(first.c[0]) : first.c[0]);
+  const open = num(typeof first.o === 'string' ? Number(first.o) : first.o);
+  if (last === null) return null;
+  return { price: last, change24h: pctFromOpen(last, open) };
+}
+
+async function priceFromOkx(sym: string): Promise<PriceValue | null> {
+  const data = await fetchJson(`https://www.okx.com/api/v5/market/ticker?instId=${sym}-USDT`);
+  if (!isRecord(data) || !Array.isArray(data.data) || !isRecord(data.data[0])) return null;
+  const row = data.data[0];
+  const last = num(typeof row.last === 'string' ? Number(row.last) : row.last);
+  const open = num(typeof row.open24h === 'string' ? Number(row.open24h) : row.open24h);
+  if (last === null) return null;
+  return { price: last, change24h: pctFromOpen(last, open) };
+}
+
+async function priceFromKuCoin(sym: string): Promise<PriceValue | null> {
+  const data = await fetchJson(`https://api.kucoin.com/api/v1/market/stats?symbol=${sym}-USDT`);
+  if (isRecord(data) && isRecord(data.data)) {
+    const row = data.data;
+    const last = num(typeof row.last === 'string' ? Number(row.last) : row.last);
+    const rate = num(typeof row.changeRate === 'string' ? Number(row.changeRate) : row.changeRate);
+    if (last !== null) return { price: last, change24h: rate === null ? null : rate * 100 };
+  }
+  /* Stats is the strictest endpoint in the chain (it 429s under
+   * load); the lighter level-1 book answers the same price when
+   * stats is throttled, with no 24h change attached. */
+  const book = await fetchJson(`https://api.kucoin.com/api/v1/market/orderbook/level1?symbol=${sym}-USDT`);
+  if (!isRecord(book) || !isRecord(book.data)) return null;
+  const price = num(typeof book.data.price === 'string' ? Number(book.data.price) : book.data.price);
+  if (price === null) return null;
+  return { price, change24h: null };
+}
+
+async function priceFromBinanceUs(sym: string): Promise<PriceValue | null> {
+  const data = await fetchJson(`https://api.binance.us/api/v3/ticker/24hr?symbol=${sym}USDT`);
+  if (!isRecord(data)) return null;
+  const last = num(typeof data.lastPrice === 'string' ? Number(data.lastPrice) : data.lastPrice);
+  const pct = num(typeof data.priceChangePercent === 'string' ? Number(data.priceChangePercent) : data.priceChangePercent);
+  if (last === null) return null;
+  return { price: last, change24h: pct };
+}
+
+const COINLORE_IDS: Record<string, string> = {
+  BTC: '90', ETH: '80', SOL: '48543', XRP: '58', DOGE: '2', ADA: '257',
+};
+
+async function priceFromCoinLore(sym: string): Promise<PriceValue | null> {
+  const id = COINLORE_IDS[sym];
+  if (!id) return null;
+  const data = await fetchJson(`https://api.coinlore.net/api/ticker/?id=${id}`);
+  if (!Array.isArray(data) || !isRecord(data[0])) return null;
+  const row = data[0];
+  const price = num(typeof row.price_usd === 'string' ? Number(row.price_usd) : row.price_usd);
+  const pct = num(typeof row.percent_change_24h === 'string' ? Number(row.percent_change_24h) : row.percent_change_24h);
+  if (price === null) return null;
+  return { price, change24h: pct };
+}
+
+async function priceFromBitstamp(sym: string): Promise<PriceValue | null> {
+  const data = await fetchJson(`https://www.bitstamp.net/api/v2/ticker/${sym.toLowerCase()}usd`);
+  if (!isRecord(data)) return null;
+  const last = num(typeof data.last === 'string' ? Number(data.last) : data.last);
+  const open = num(typeof data.open === 'string' ? Number(data.open) : data.open);
+  if (last === null) return null;
+  return { price: last, change24h: pctFromOpen(last, open) };
+}
+
+async function priceFromBitfinex(sym: string): Promise<PriceValue | null> {
+  const data = await fetchJson(`https://api-pub.bitfinex.com/v2/ticker/t${sym}USD`);
+  if (!Array.isArray(data) || data.length < 7) return null;
+  const last = num(data[6]);
+  const dailyFrac = num(data[5]);
+  if (last === null) return null;
+  return { price: last, change24h: dailyFrac === null ? null : dailyFrac * 100 };
+}
+
+async function priceFromGemini(sym: string): Promise<PriceValue | null> {
+  const data = await fetchJson(`https://api.gemini.com/v1/pubticker/${sym.toLowerCase()}usd`);
+  if (!isRecord(data)) return null;
+  const last = num(typeof data.last === 'string' ? Number(data.last) : data.last);
+  if (last === null) return null;
+  return { price: last, change24h: null };
+}
+
+async function priceFromGateIo(sym: string): Promise<PriceValue | null> {
+  const data = await fetchJson(`https://api.gateio.ws/api/v4/spot/tickers?currency_pair=${sym}_USDT`);
+  if (!Array.isArray(data) || !isRecord(data[0])) return null;
+  const row = data[0];
+  const last = num(typeof row.last === 'string' ? Number(row.last) : row.last);
+  const pct = num(typeof row.change_percentage === 'string' ? Number(row.change_percentage) : row.change_percentage);
+  if (last === null) return null;
+  return { price: last, change24h: pct };
+}
+
+async function priceFromMexc(sym: string): Promise<PriceValue | null> {
+  const data = await fetchJson(`https://api.mexc.com/api/v3/ticker/24hr?symbol=${sym}USDT`);
+  if (!isRecord(data)) return null;
+  const last = num(typeof data.lastPrice === 'string' ? Number(data.lastPrice) : data.lastPrice);
+  const pct = num(typeof data.priceChangePercent === 'string' ? Number(data.priceChangePercent) : data.priceChangePercent);
+  if (last === null) return null;
+  return { price: last, change24h: pct };
+}
+
+async function priceFromBitget(sym: string): Promise<PriceValue | null> {
+  const data = await fetchJson(`https://api.bitget.com/api/v2/spot/market/tickers?symbol=${sym}USDT`);
+  if (!isRecord(data) || !Array.isArray(data.data) || !isRecord(data.data[0])) return null;
+  const row = data.data[0];
+  const last = num(typeof row.lastPr === 'string' ? Number(row.lastPr) : row.lastPr);
+  const open = num(typeof row.open === 'string' ? Number(row.open) : row.open);
+  if (last === null) return null;
+  return { price: last, change24h: pctFromOpen(last, open) };
+}
+
+async function priceFromBlockchainCom(sym: string): Promise<PriceValue | null> {
+  if (sym !== 'BTC') return null;
+  const data = await fetchJson('https://blockchain.info/ticker');
+  if (!isRecord(data) || !isRecord(data.USD)) return null;
+  const last = num(data.USD.last);
+  if (last === null) return null;
+  return { price: last, change24h: null };
+}
+
+/* Testable map of the whole price leg. The CoinGecko entry is the
+ * keyed-proxy leg (gatewayPost); every other entry is a keyless
+ * public endpoint. No node probe imports this map at v255
+ * (scripts/route-smoke-test.mjs renders screens only), so the
+ * CoinGecko leg is exercised through the live gateway, not a probe
+ * — and a CoinGecko AUTH_REQUIRED is an expected honest outcome
+ * when the key is absent, not a failure. */
+export const PRICE_SOURCES: Record<string, (sym: string) => Promise<PriceValue | null>> = {
+  CoinGecko: priceFromCoinGecko,
+  Coinbase: priceFromCoinbase,
+  CoinPaprika: priceFromCoinPaprika,
+  Kraken: priceFromKraken,
+  OKX: priceFromOkx,
+  KuCoin: priceFromKuCoin,
+  'Binance US': priceFromBinanceUs,
+  CoinLore: priceFromCoinLore,
+  Bitstamp: priceFromBitstamp,
+  Bitfinex: priceFromBitfinex,
+  Gemini: priceFromGemini,
+  'Gate.io': priceFromGateIo,
+  MEXC: priceFromMexc,
+  Bitget: priceFromBitget,
+  'Blockchain.com': priceFromBlockchainCom,
+};
+
+export function fetchPrice(sym: string): Promise<Observation<PriceValue>> {
+  // Wired to the ruled CoinGecko governor in P9 (P3 promise):
+  // monthly budget, 50/min window and 1200 ms min-interval apply
+  // to the CoinGecko leg; on exhaustion it serves cache / STALE /
+  // NO_DATA with the QUOTA_EXHAUSTED note and makes zero network
+  // attempts. The 5-min TTL is the PROPOSED U10 price TTL.
+  return governedCoinGecko<PriceValue>(`price:${sym}`, COINGECKO_TTL.prices, PRICE_CHAIN, async () => {
+    let coinGeckoAuthRequired = false;
+    for (const [source, fn] of Object.entries(PRICE_SOURCES)) {
+      try {
+        const value = await fn(sym);
+        if (value) {
+          if (source === 'CoinGecko') {
+            return {
+              value,
+              source,
+              note: 'Fetched just now from CoinGecko via the keyed proxy. Powered by CoinGecko.',
+            };
+          }
+          if (coinGeckoAuthRequired) {
+            return {
+              value,
+              source,
+              note: `CoinGecko (keyed proxy) answered AUTH_REQUIRED — no MTI6_COINGECKO_API_KEY on the server. Prices continued via ${source} (a separate provider, not a CoinGecko fallback).`,
+            };
+          }
+          return { value, source };
+        }
+      } catch (err) {
+        // The CoinGecko rung reports AUTH_REQUIRED honestly and the
+        // chain continues to the next provider — a SEPARATE provider,
+        // never a CoinGecko keyless fallback. Remember it and surface
+        // it in the observation note.
+        if (source === 'CoinGecko' && err instanceof StarError && err.code === 'AUTH_REQUIRED') {
+          coinGeckoAuthRequired = true;
+        }
+        /* fall through the chain */
+      }
+    }
+    return null;
+  });
+}
+
+/* ------------- DEX pair intel + Bitcoin chain (keyless — v220) --------
+ * DexScreener (pair discovery: top pool by liquidity, pair count)
+ * and GeckoTerminal (independent token-price cross-check) both
+ * answer keyless, probed live 2026-11-25. Blockstream Esplora
+ * answers the Bitcoin tip height as plain text — hence the
+ * fetchText helper next to fetchJson. These are intelligence
+ * observations: the executor attaches pair intel to its dry-run
+ * decisions, and the radar reads the tip as chain health. */
+export interface DexPairIntel {
+  chainId: string;
+  dexId: string;
+  pairAddress: string;
+  priceUsd: number | null;
+  liquidityUsd: number | null;
+  volume24h: number | null;
+  pairCount: number;
+}
+
+export function fetchDexPairIntel(address: string): Promise<Observation<DexPairIntel>> {
+  return governed<DexPairIntel>(`pairintel:dexscreener:${address.toLowerCase()}`, 120_000, ['DexScreener'], async () => {
+    const data = await fetchJson(`https://api.dexscreener.com/latest/dex/tokens/${address}`);
+    if (!isRecord(data) || !Array.isArray(data.pairs) || data.pairs.length === 0) return null;
+    const rows = (data.pairs as Record<string, unknown>[]).filter((r) => isRecord(r));
+    rows.sort((a, b) => {
+      const la = isRecord(a.liquidity) ? num(a.liquidity.usd) ?? 0 : 0;
+      const lb = isRecord(b.liquidity) ? num(b.liquidity.usd) ?? 0 : 0;
+      return lb - la;
+    });
+    const top = rows[0];
+    if (!isRecord(top)) return null;
+    const vol = isRecord(top.volume) ? num(top.volume.h24) : null;
+    const liq = isRecord(top.liquidity) ? num(top.liquidity.usd) : null;
+    const price = num(typeof top.priceUsd === 'string' ? Number(top.priceUsd) : top.priceUsd);
+    return {
+      value: {
+        chainId: typeof top.chainId === 'string' ? top.chainId : 'unknown',
+        dexId: typeof top.dexId === 'string' ? top.dexId : 'unknown',
+        pairAddress: typeof top.pairAddress === 'string' ? top.pairAddress : '',
+        priceUsd: price,
+        liquidityUsd: liq,
+        volume24h: vol,
+        pairCount: rows.length,
+      },
+      source: 'DexScreener',
+    };
+  });
+}
+
+export function fetchGeckoTerminalPrice(address: string): Promise<Observation<{ priceUsd: number }>> {
+  return governed<{ priceUsd: number }>(`geckoterminal:${address.toLowerCase()}`, 120_000, ['GeckoTerminal'], async () => {
+    const data = await fetchJson(
+      `https://api.geckoterminal.com/api/v2/simple/networks/eth/token_price/${address.toLowerCase()}`,
+    );
+    if (!isRecord(data) || !isRecord(data.data) || !isRecord(data.data.attributes)) return null;
+    const prices = data.data.attributes.token_prices;
+    if (!isRecord(prices)) return null;
+    const raw = prices[address.toLowerCase()];
+    const price = num(typeof raw === 'string' ? Number(raw) : raw);
+    if (price === null) return null;
+    return { value: { priceUsd: price }, source: 'GeckoTerminal' };
+  });
+}
+
+export function fetchBitcoinTip(): Promise<Observation<{ height: number }>> {
+  return governed<{ height: number }>('btc:tip:blockstream', 120_000, ['Blockstream Esplora'], async () => {
+    const text = await fetchText('https://blockstream.info/api/blocks/tip/height');
+    const height = Number(text.trim());
+    if (!Number.isInteger(height) || height <= 0) return null;
+    return { value: { height }, source: 'Blockstream Esplora' };
+  });
+}
+
+/* ---------------- price history (chart) ---------------- */
+
+export interface HistoryValue {
+  points: { t: number; p: number }[];
+}
+
+export const HISTORY_CHAIN = ['CoinGecko', 'Coinbase'];
+
+export function fetchHistory(
+  sym: string,
+  range: '1d' | '7d' | '30d',
+): Promise<Observation<HistoryValue>> {
+  // Wired to the ruled CoinGecko governor in P9 (P3 promise) — see
+  // fetchPrice. The 2-h TTL is the PROPOSED U10 chart TTL.
+  return governedCoinGecko<HistoryValue>(`history:${sym}:${range}`, COINGECKO_TTL.charts, HISTORY_CHAIN, async () => {
+    // CoinGecko market_chart first — keyed proxy, no keyless fallback.
+    try {
+      const id = COINGECKO_IDS[sym];
+      if (id) {
+        const days = range === '1d' ? 1 : range === '7d' ? 7 : 30;
+        const data = (await gatewayPost('crypto.marketChart', { id, days })) as {
+          points?: unknown;
+        } | null;
+        if (isRecord(data) && Array.isArray(data.points)) {
+          const points = data.points
+            .filter((pt): pt is { t: number; p: number } => isRecord(pt) && typeof pt.t === 'number' && typeof pt.p === 'number')
+            .map(({ t, p }) => ({ t, p }));
+          if (points.length > 1) {
+            return {
+              value: { points },
+              source: 'CoinGecko',
+              note: 'Fetched just now from CoinGecko via the keyed proxy. Powered by CoinGecko.',
+            };
+          }
+        }
+      }
+    } catch {
+      /* fall through to Coinbase */
+    }
+    // Coinbase candles.
+    try {
+      const granularity = range === '1d' ? 3600 : range === '7d' ? 21600 : 86400;
+      const data = await fetchJson(
+        `https://api.exchange.coinbase.com/products/${sym}-USD/candles?granularity=${granularity}`,
+      );
+      if (Array.isArray(data)) {
+        const points = data
+          .filter((c): c is number[] => Array.isArray(c) && typeof c[0] === 'number' && typeof c[4] === 'number')
+          .map((c) => ({ t: c[0] * 1000, p: c[4] }))
+          .sort((a, b) => a.t - b.t);
+        if (points.length > 1) return { value: { points }, source: 'Coinbase' };
+      }
+    } catch {
+      /* fall through */
+    }
+    return null;
+  });
+}

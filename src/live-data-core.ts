@@ -1,0 +1,429 @@
+
+/* Live data + provenance (owner direction 2026-11-23: "Light up live
+ * data, build the provenance explorer").
+ *
+ * Every live figure in the app is an OBSERVATION: a value plus its
+ * provenance — which source served it, when it was fetched, whether
+ * it is LIVE (just fetched), CACHED (inside its TTL), STALE (last
+ * known, refetch failed — never relabelled current) or NO_DATA
+ * (nothing has ever been fetched). The provenance explorer is not a
+ * separate database: any figure can be tapped to reveal the
+ * observation that produced it.
+ *
+ * Most sources are keyless and public, reached directly from the
+ * client — no secrets exist in this layer for those legs. CoinGecko
+ * is the exception: it is reached ONLY through the keyed proxy
+ * (/api/mti6 crypto.* actions, MTI6_COINGECKO_API_KEY server-side);
+ * the browser never calls CoinGecko directly and there is no keyless
+ * fallback. Chains follow the platform's fallback discipline (the
+ * vanilla PriceScout order for prices): first success wins, every
+ * failure falls through, and the governor below dedupes in-flight
+ * requests and enforces TTLs so no screen can storm a provider.
+ * CoinGecko figures carry the "Powered by CoinGecko" attribution.
+ */
+
+/* Split from live-data.ts (v261) — move-only refactor, no behaviour change. See the barrel src/live-data.ts. */
+import { useEffect, useState } from 'react';
+import { recordRawArchive } from './raw-archive';
+import { COINGECKO_QUOTA } from './quota-config';
+
+/* CoinGecko TTLs (P9, U10 PROPOSED — unruled by the owner at
+ * v255): prices 5 min, charts 2 h, search 24 h. Single named
+ * constants so the ruling, when it lands, changes one place. */
+export const COINGECKO_TTL = {
+  prices: 5 * 60 * 1000,
+  charts: 2 * 60 * 60 * 1000,
+  search: 24 * 60 * 60 * 1000,
+} as const;
+
+export type ObsStatus = 'LIVE' | 'CACHED' | 'STALE' | 'NO_DATA';
+
+export interface Observation<T> {
+  value: T | null;
+  status: ObsStatus;
+  /** Provider that served the value, e.g. 'CoinGecko'. Null when NO_DATA. */
+  source: string | null;
+  /** Epoch ms of the successful fetch. Null when NO_DATA. */
+  fetchedAt: number | null;
+  /** The fallback chain for this capability, in order. */
+  chain: string[];
+  note: string;
+}
+
+export function noData<T>(chain: string[], note: string): Observation<T> {
+  return { value: null, status: 'NO_DATA', source: null, fetchedAt: null, chain, note };
+}
+
+/* ---------------- session provenance registry ----------------
+ * Every observation the governor serves is recorded here, so the
+ * provenance explorer can show the whole session in one place: what
+ * was fetched, from where, when, and with what status — failures
+ * included. Session-only, newest first, one entry per key. */
+
+export interface ProvenanceRecord {
+  key: string;
+  label: string;
+  source: string | null;
+  status: ObsStatus;
+  fetchedAt: number | null;
+  chain: string[];
+  recordedAt: number;
+}
+
+const provenanceLog: ProvenanceRecord[] = [];
+const provenanceListeners = new Set<() => void>();
+
+function labelForKey(key: string): string {
+  const [kind, a, b] = key.split(':');
+  if (kind === 'price') return `Price · ${a}`;
+  if (kind === 'history') return `History · ${a} · ${b}`;
+  if (kind === 'yields') return 'Yields · watched pools';
+  return key;
+}
+
+function recordProvenance<T>(key: string, obs: Observation<T>): void {
+  const rec: ProvenanceRecord = {
+    key,
+    label: labelForKey(key),
+    source: obs.source,
+    status: obs.status,
+    fetchedAt: obs.fetchedAt,
+    chain: obs.chain,
+    recordedAt: Date.now(),
+  };
+  const existing = provenanceLog.findIndex((r) => r.key === key);
+  if (existing >= 0) provenanceLog.splice(existing, 1);
+  provenanceLog.unshift(rec);
+  if (provenanceLog.length > 100) provenanceLog.length = 100;
+  provenanceListeners.forEach((fn) => fn());
+}
+
+export function getProvenanceLog(): ProvenanceRecord[] {
+  return [...provenanceLog];
+}
+
+export function useProvenanceLog(): ProvenanceRecord[] {
+  const [log, setLog] = useState<ProvenanceRecord[]>(() => getProvenanceLog());
+  useEffect(() => {
+    const fn = () => setLog(getProvenanceLog());
+    provenanceListeners.add(fn);
+    return () => {
+      provenanceListeners.delete(fn);
+    };
+  }, []);
+  return log;
+}
+
+/* ---------------- governor ---------------- */
+
+interface CacheEntry {
+  value: unknown;
+  source: string;
+  fetchedAt: number;
+  /** Fetcher-supplied observation note, e.g. the CoinGecko
+   * AUTH_REQUIRED honesty note or the "Powered by CoinGecko"
+   * attribution — carried so CACHED observations keep it too. */
+  note?: string;
+}
+
+const cache = new Map<string, CacheEntry>();
+const inflight = new Map<string, Promise<CacheEntry | null>>();
+
+export async function governed<T>(
+  key: string,
+  ttlMs: number,
+  chain: string[],
+  fetcher: () => Promise<{ value: T; source: string; note?: string } | null>,
+): Promise<Observation<T>> {
+  const hit = cache.get(key) as CacheEntry | undefined;
+  if (hit && Date.now() - hit.fetchedAt < ttlMs) {
+    const obs: Observation<T> = {
+      value: hit.value as T,
+      status: 'CACHED',
+      source: hit.source,
+      fetchedAt: hit.fetchedAt,
+      chain,
+      note: hit.note ?? 'Served from the governor cache inside its TTL.',
+    };
+    recordProvenance(key, obs);
+    return obs;
+  }
+  let flight = inflight.get(key) as Promise<CacheEntry | null> | undefined;
+  if (!flight) {
+    flight = (async () => {
+      try {
+        const result = await fetcher();
+        if (result) {
+          const entry: CacheEntry = {
+            value: result.value,
+            source: result.source,
+            fetchedAt: Date.now(),
+            note: result.note,
+          };
+          cache.set(key, entry);
+          return entry;
+        }
+      } catch {
+        /* fall through to last-known / NO_DATA */
+      }
+      return null;
+    })();
+    inflight.set(key, flight);
+    flight.finally(() => inflight.delete(key));
+  }
+  const entry = await flight;
+  if (entry) {
+    const obs: Observation<T> = {
+      value: entry.value as T,
+      status: 'LIVE',
+      source: entry.source,
+      fetchedAt: entry.fetchedAt,
+      chain,
+      note: entry.note ?? 'Fetched just now from the named source.',
+    };
+    recordProvenance(key, obs);
+    return obs;
+  }
+  if (hit) {
+    const obs: Observation<T> = {
+      value: hit.value as T,
+      status: 'STALE',
+      source: hit.source,
+      fetchedAt: hit.fetchedAt,
+      chain,
+      note: 'Refetch failed — showing the last known value, labelled STALE, never as current.',
+    };
+    recordProvenance(key, obs);
+    return obs;
+  }
+  const obs = noData<T>(chain, 'Every source in the chain failed or is unreachable. Nothing is invented.');
+  recordProvenance(key, obs);
+  return obs;
+}
+
+/* ---------------- CoinGecko governor (P3, U3(a)) ----------------
+ * governedCoinGecko() wraps governed() with the ruled CoinGecko
+ * governor: min-interval 1200 ms between calls, sliding-window
+ * 50/min, monthly-budget check (8,000 credits, 2,000 reserve never
+ * spent). Counts are this device only, backed by a localStorage
+ * usage ledger (key mti6_coingecko_usage_v1, shape { month,
+ * monthCalls, recent: [timestamps] }) — the CoinGecko dashboard is
+ * authoritative. On monthly-budget exhaustion it serves the cached /
+ * STALE observation or NO_DATA with note QUOTA_EXHAUSTED — never a
+ * network attempt, never a zero. Only successful (LIVE) fetches are
+ * recorded in the ledger; failed attempts never reached CoinGecko
+ * and are not counted against the budget.
+ * Thresholds come from src/quota-config.ts (COINGECKO_QUOTA).
+ * P9 wired fetchPrice/fetchHistory to this wrapper — the ruled
+ * governor now applies to the live React price path.
+ */
+
+const COINGECKO_USAGE_KEY = 'mti6_coingecko_usage_v1';
+
+interface CoinGeckoUsageLedger {
+  month: string;
+  monthCalls: number;
+  recent: number[];
+}
+
+function coinGeckoMonthKey(now: Date): string {
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function readCoinGeckoLedger(): CoinGeckoUsageLedger {
+  try {
+    const raw = localStorage.getItem(COINGECKO_USAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<CoinGeckoUsageLedger>;
+      if (
+        parsed &&
+        typeof parsed.month === 'string' &&
+        typeof parsed.monthCalls === 'number' &&
+        Array.isArray(parsed.recent)
+      ) {
+        return {
+          month: parsed.month,
+          monthCalls: parsed.monthCalls,
+          recent: parsed.recent.filter((t) => typeof t === 'number'),
+        };
+      }
+    }
+  } catch {
+    /* A corrupted ledger reads as empty — never blocks a lookup. */
+  }
+  return { month: coinGeckoMonthKey(new Date()), monthCalls: 0, recent: [] };
+}
+
+function writeCoinGeckoLedger(ledger: CoinGeckoUsageLedger): void {
+  try {
+    localStorage.setItem(COINGECKO_USAGE_KEY, JSON.stringify(ledger));
+  } catch {
+    /* Cache failure must not break a lookup. */
+  }
+}
+
+let lastCoinGeckoCallAt = 0;
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((res) => setTimeout(res, ms));
+}
+
+export async function governedCoinGecko<T>(
+  key: string,
+  ttlMs: number,
+  chain: string[],
+  fetcher: () => Promise<{ value: T; source: string; note?: string } | null>,
+): Promise<Observation<T>> {
+  const now = Date.now();
+  const month = coinGeckoMonthKey(new Date(now));
+  let ledger = readCoinGeckoLedger();
+  if (ledger.month !== month) ledger = { month, monthCalls: 0, recent: [] };
+  ledger.recent = ledger.recent.filter((t) => now - t < 60_000);
+
+  // Monthly budget exhausted: serve cache / STALE / NO_DATA, never fetch.
+  // (A null monthlyBudget would mean no monthly cap — CoinGecko's is
+  // 8,000, so the check applies; the null branch keeps the type honest.)
+  const monthlyBudget = COINGECKO_QUOTA.monthlyBudget;
+  if (monthlyBudget !== null && ledger.monthCalls >= monthlyBudget) {
+    const hit = cache.get(key) as CacheEntry | undefined;
+    if (hit) {
+      const obs: Observation<T> = {
+        value: hit.value as T,
+        status: Date.now() - hit.fetchedAt < ttlMs ? 'CACHED' : 'STALE',
+        source: hit.source,
+        fetchedAt: hit.fetchedAt,
+        chain,
+        note: 'CoinGecko monthly budget exhausted (QUOTA_EXHAUSTED) — serving the last known value. This device only; the CoinGecko dashboard is authoritative.',
+      };
+      recordProvenance(key, obs);
+      return obs;
+    }
+    const obs = noData<T>(
+      chain,
+      'CoinGecko monthly budget exhausted (QUOTA_EXHAUSTED) — no MTI6 CoinGecko call was made. This device only; the CoinGecko dashboard is authoritative.',
+    );
+    recordProvenance(key, obs);
+    return obs;
+  }
+
+  // Per-minute window full: same serve-from-cache discipline, no fetch.
+  if (ledger.recent.length >= (COINGECKO_QUOTA.perMinute ?? 50)) {
+    const hit = cache.get(key) as CacheEntry | undefined;
+    if (hit) {
+      const obs: Observation<T> = {
+        value: hit.value as T,
+        status: Date.now() - hit.fetchedAt < ttlMs ? 'CACHED' : 'STALE',
+        source: hit.source,
+        fetchedAt: hit.fetchedAt,
+        chain,
+        note: 'CoinGecko 50/min governor window is full — serving the last known value instead of calling the provider.',
+      };
+      recordProvenance(key, obs);
+      return obs;
+    }
+    const obs = noData<T>(
+      chain,
+      'CoinGecko 50/min governor window is full — no MTI6 CoinGecko call was made.',
+    );
+    recordProvenance(key, obs);
+    return obs;
+  }
+
+  // Min-interval 1200 ms between CoinGecko calls.
+  const wait = Math.max(0, lastCoinGeckoCallAt + 1200 - Date.now());
+  if (wait > 0) await sleep(wait);
+
+  const obs = await governed<T>(key, ttlMs, chain, fetcher);
+  if (obs.status === 'LIVE') {
+    lastCoinGeckoCallAt = Date.now();
+    const fresh = readCoinGeckoLedger();
+    const current: CoinGeckoUsageLedger =
+      fresh.month === month ? fresh : { month, monthCalls: 0, recent: [] };
+    current.recent = current.recent.filter((t) => Date.now() - t < 60_000);
+    current.recent.push(Date.now());
+    current.monthCalls += 1;
+    writeCoinGeckoLedger(current);
+  }
+  return obs;
+}
+
+/* ---------------- fetch helper ---------------- */
+
+export async function fetchJson(url: string, timeoutMs = 12000): Promise<unknown> {
+  if (typeof fetch !== 'function') throw new Error('fetch unavailable');
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { signal: controller.signal, headers: { Accept: 'application/json' } });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    /* Raw Archive Layer (Fabric Layer 2): every governed fetch
+     * is archived as received — source, endpoint, timestamp,
+     * bounded payload excerpt — in its own store, never in
+     * CockpitDB. recordRawArchive never throws. */
+    try {
+      recordRawArchive(new URL(url).hostname, url, JSON.stringify(data) ?? '');
+    } catch {
+      /* archiving yields; the fetch never does */
+    }
+    return data;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/* Plain-text twin of fetchJson, for endpoints that answer a bare
+ * value instead of JSON (Blockstream Esplora's tip height). Same
+ * timeout discipline, same archive rule, no JSON assumption. */
+export async function fetchText(url: string, timeoutMs = 12000): Promise<string> {
+  if (typeof fetch !== 'function') throw new Error('fetch unavailable');
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { signal: controller.signal, headers: { Accept: 'text/plain' } });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const text = await res.text();
+    try {
+      recordRawArchive(new URL(url).hostname, url, text.slice(0, 200));
+    } catch {
+      /* archiving yields; the fetch never does */
+    }
+    return text;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export function isRecord(v: unknown): v is Record<string, unknown> {
+  return v !== null && typeof v === 'object' && !Array.isArray(v);
+}
+
+export function num(v: unknown): number | null {
+  return typeof v === 'number' && Number.isFinite(v) ? v : null;
+}
+
+/** POST sibling of fetchJson — same timeout discipline and the
+ * same Raw Archive record, for GraphQL endpoints. */
+export async function fetchJsonPost(url: string, body: unknown, timeoutMs = 15000): Promise<unknown> {
+  if (typeof fetch !== 'function') throw new Error('fetch unavailable');
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      signal: controller.signal,
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    try {
+      recordRawArchive(new URL(url).hostname, url, JSON.stringify(data) ?? '');
+    } catch {
+      /* archiving yields; the fetch never does */
+    }
+    return data;
+  } finally {
+    clearTimeout(timer);
+  }
+}
