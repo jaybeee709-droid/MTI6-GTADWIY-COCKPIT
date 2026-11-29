@@ -1,0 +1,144 @@
+// Split from src/worlds/OtherWorlds.tsx (v266): SettingsWorld — move-only, no behaviour change.
+import React, { useState } from 'react';
+import {
+  Accessibility,
+  Bell,
+  Layout,
+  Monitor,
+  Sparkles,
+  Volume2,
+} from 'lucide-react';
+import { type AppearanceSettings } from '../appearance';
+import { DevicesPanel } from './DevicesPanel';
+import { OwnerLockPanel } from './OwnerLockPanel';
+import { AppearanceStudio } from './OtherWorlds-appearance';
+
+/* ============================================================================
+ * 5. SettingsWorld — local UI preferences only; no live claims.
+ * ============================================================================ */
+const SETTINGS_TABS = [
+  'Appearance Studio',
+  'Voice',
+  'Notifications',
+  'Layout Controls',
+  'Accessibility',
+] as const;
+type SettingsTab = (typeof SETTINGS_TABS)[number];
+
+
+export const SettingsWorld: React.FC<{
+  appearance: AppearanceSettings;
+  onAppearanceChange: (next: AppearanceSettings) => void;
+}> = ({ appearance, onAppearanceChange }) => {
+  const [tab, setTab] = useState<SettingsTab>('Appearance Studio');
+  const [voiceEnabled, setVoiceEnabled] = useState<boolean>(true);
+  const [reducedMotion, setReducedMotion] = useState<boolean>(false);
+
+  return (
+    <div className="space-y-5 text-white">
+      <div className="rounded-2xl border border-white/10 bg-[#101010] p-5">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#00B7FF]/15 text-[#00B7FF] border border-[#00B7FF]/30">
+            <Sparkles className="h-5 w-5" />
+          </div>
+          <div>
+            <h2 className="text-lg font-semibold">Settings &amp; Appearance Studio</h2>
+            <p className="text-xs text-[#B8B8B8]">
+              Appearance Studio, Voice, Notifications, Layout Controls &amp; Accessibility
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-4 flex gap-1.5 overflow-x-auto pb-1">
+          {SETTINGS_TABS.map((t) => (
+            <button
+              key={t}
+              onClick={() => setTab(t)}
+              className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+                tab === t
+                  ? 'bg-[#00B7FF] text-black font-semibold'
+                  : 'bg-[#151515] text-[#B8B8B8] hover:bg-[#202020] hover:text-white'
+              }`}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="rounded-2xl border border-white/10 bg-[#101010] p-5 text-xs">
+        {tab === 'Appearance Studio' && (
+          <AppearanceStudio appearance={appearance} onAppearanceChange={onAppearanceChange} />
+        )}
+
+        {tab === 'Voice' && (
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Volume2 className="h-4 w-4 text-[#00B7FF]" />
+              <span>STAR Neural Voice Briefings</span>
+            </div>
+            <button
+              onClick={() => setVoiceEnabled((v) => !v)}
+              className={`rounded-lg px-3 py-1.5 font-semibold ${
+                voiceEnabled ? 'bg-[#32D74B]/20 text-[#32D74B]' : 'bg-[#202020] text-[#B8B8B8]'
+              }`}
+            >
+              {voiceEnabled ? 'Enabled' : 'Muted'}
+            </button>
+          </div>
+        )}
+
+        {tab === 'Notifications' && (
+          <div className="flex items-center gap-2 text-[#B8B8B8]">
+            <Bell className="h-4 w-4 text-[#FFB800]" /> Critical Alerts (#FF3B30): Push + In-Cockpit Toast.
+          </div>
+        )}
+
+        {tab === 'Layout Controls' && (
+          <div className="flex items-center gap-2 text-[#B8B8B8]">
+            <Layout className="h-4 w-4 text-[#00B7FF]" /> Persistent OS Shell with Floating Window Manager &amp; View Modes (Standard | Advanced | All).
+          </div>
+        )}
+
+        {tab === 'Accessibility' && (
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Accessibility className="h-4 w-4 text-[#00B7FF]" />
+              <span>Reduced Motion &amp; High-Contrast Borders</span>
+            </div>
+            <button
+              onClick={() => setReducedMotion((v) => !v)}
+              className={`rounded-lg px-3 py-1.5 font-semibold ${
+                reducedMotion ? 'bg-[#00B7FF] text-black' : 'bg-[#202020] text-[#B8B8B8]'
+              }`}
+            >
+              {reducedMotion ? 'Active' : 'Standard'}
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* DEVICES (v247 part 6, owner refinement #5, 2026-11-25): every
+          connected screen/monitor/display, how it is connected, and
+          which panels are cast or pinned to each — with the cast/pin
+          controls surfaced here, so all screens are managed from
+          Settings. The panel itself reports honestly what the
+          Window Management API can and cannot see. */}
+      <div className="rounded-2xl border border-white/10 bg-[#101010] p-5">
+        <div className="mb-1 flex items-center gap-2">
+          <Monitor className="h-4 w-4 text-[#00B7FF]" />
+          <h3 className="text-sm font-semibold uppercase tracking-wider">Devices</h3>
+        </div>
+        <p className="mb-3 text-xs text-[#B8B8B8]">
+          Connected screens, monitors &amp; displays — what is connected, how it is connected, and
+          which panels are cast or pinned to each screen.
+        </p>
+        <DevicesPanel />
+        {/* v248 part 1 — owner lock status + setup steps, next to the
+            Devices panel it gates. Read-only: the password is set via
+            the Secure Vault form, never here. */}
+        <OwnerLockPanel />
+      </div>
+    </div>
+  );
+};
