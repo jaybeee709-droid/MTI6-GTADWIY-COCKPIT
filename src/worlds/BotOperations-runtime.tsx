@@ -1,0 +1,115 @@
+/* WorkerRuntimeSection — JSX section moved verbatim from BotOperations.tsx (v263 split).
+ * Receives the whole operations state as `ops` and destructures only
+ * the names this section references. No JSX, wording, or behaviour change. */
+import type { BotOpsState } from './BotOperations-core';
+import { SPACE_BG } from './CryptoWorld';
+import { EXECUTORS, executorById } from '../worker-runtime';
+
+export function WorkerRuntimeSection({ ops }: { ops: BotOpsState }) {
+  const { runningIds, runLog, doRunAll, completedRuns, autoDispatch, setAutoDispatch, continuousDiscovery, setContinuousDiscovery, discoveryMsg } = ops;
+  return (
+    <>
+      {/* WORKER RUNTIME (v171) — the in-page engine, phase 1.
+          It executes the executor kinds below against the
+          platform's own data and pipelines, in this page, only
+          while the page is open. Runs are real: the evidence on
+          a completed task is the run's own output, and each
+          completed run writes one governed Bot Memory record. */}
+      <div className="rounded-xl border border-white/10 p-4 space-y-3" style={SPACE_BG}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="font-mono text-xs text-[#8B5CFF]">WORKER RUNTIME — IN-PAGE ENGINE</span>
+          <span className="font-mono text-[10px] text-[#B8B8B8]">
+            ENGINE: LOADED · RUNS ONLY WHILE THIS PAGE IS OPEN · ACTIVE NOW: {runningIds.length} ·
+            RUNS THIS SESSION: {runLog.length}
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void doRunAll()}
+            disabled={runningIds.length > 0}
+            className="flex min-h-[44px] items-center rounded border border-[#8B5CFF]/60 px-3 font-mono text-[10px] text-white disabled:opacity-50"
+          >
+            ▶ RUN ALL QUEUED RUNTIME TASKS
+          </button>
+          <span className="font-mono text-[9px] text-[#B8B8B8]">
+            OR ASK STAR: “RUN A PRICE CHECK” — HE RECORDS AND RUNS THE TASK HIMSELF.
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setAutoDispatch((v) => !v)}
+            className="flex min-h-[44px] items-center rounded border px-3 font-mono text-[10px] text-white"
+            style={{ borderColor: autoDispatch ? '#32D74B' : 'rgba(255,255,255,0.2)' }}
+          >
+            AUTO-DISPATCH: {autoDispatch ? 'ON' : 'OFF'}
+          </button>
+          <span className="font-mono text-[9px] text-[#B8B8B8]">
+            WHILE ON AND THIS PAGE IS OPEN, QUEUED RUNTIME TASKS RUN ON THEIR OWN — CHECKED
+            EVERY MINUTE. CLOSING THE PAGE STOPS IT. IT NEVER RUNS FINANCIAL ACTIONS.
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setContinuousDiscovery((v) => !v)}
+            className="flex min-h-[44px] items-center rounded border px-3 font-mono text-[10px] text-white"
+            style={{ borderColor: continuousDiscovery ? '#32D74B' : 'rgba(255,255,255,0.2)' }}
+          >
+            CONTINUOUS DISCOVERY: {continuousDiscovery ? 'ON' : 'OFF'}
+          </button>
+          <span className="font-mono text-[9px] text-[#B8B8B8]">
+            WHILE ON AND THIS PAGE IS OPEN, THE DISCOVERY SCANS ROTATE ON THEIR OWN — MONEY
+            RADAR → DEX → BRIDGE → POOL+VAULT → OPPORTUNITY → CATALOGUE → DRY-RUN, ONE EVERY FIVE
+            MINUTES, EACH RECORDED AS A TASK WITH EVIDENCE. CLOSING THE PAGE STOPS IT.
+          </span>
+        </div>
+        {discoveryMsg && (
+          <p className="font-mono text-[9px] leading-relaxed text-[#B8B8B8]">
+            LATEST ROTATION RUN: {discoveryMsg}
+          </p>
+        )}
+        <div className="grid gap-2 md:grid-cols-2">
+          {EXECUTORS.map((e) => (
+            <div key={e.id} className="rounded border border-white/10 bg-[#050505] px-3 py-2">
+              <p className="font-mono text-[11px] text-white">{e.label}</p>
+              <p className="font-mono text-[9px] leading-relaxed text-[#B8B8B8]">{e.does}</p>
+            </div>
+          ))}
+        </div>
+        <p className="font-mono text-[10px] leading-relaxed text-[#B8B8B8]">
+          COMPLETED RUNS — ALL TIME, FROM THE TASK STORE: {completedRuns.length}
+          {completedRuns.length > 0 && completedRuns[0].completionEvidence
+            ? ` · LATEST: ${completedRuns[0].title} — ${completedRuns[0].completionEvidence}`
+            : ''}
+        </p>
+        {runLog.length === 0 ? (
+          <p className="font-mono text-[10px] text-[#B8B8B8]">
+            NO RUNS YET THIS SESSION — record a task with a runtime executor above and press RUN.
+            NOTHING RUNS ON ITS OWN, AND NOTHING RUNS WHILE THE PAGE IS CLOSED.
+          </p>
+        ) : (
+          <div className="space-y-1.5">
+            {runLog.map((r, i) => (
+              <div key={i} className="rounded border border-white/10 bg-[#050505] px-3 py-2">
+                <p className="font-mono text-[10px] text-white">
+                  {r.outcome === 'COMPLETE' ? '✓' : '✗'} {r.title} ·{' '}
+                  {executorById(r.executor)?.label ?? r.executor} · {r.outcome} ·{' '}
+                  {new Date(r.finishedAt).toLocaleTimeString('en-US', { hour12: false })}
+                </p>
+                <p className="font-mono text-[9px] leading-relaxed text-[#B8B8B8]">{r.evidence}</p>
+              </div>
+            ))}
+          </div>
+        )}
+        <p className="font-mono text-[9px] leading-relaxed text-[#B8B8B8]">
+          EVERY COMPLETED RUN WRITES ONE BOT MEMORY RECORD (ASSIGNMENT_OUTCOME, UNVERIFIED,
+          SOURCE: WORKER-RUNTIME) — THE MEMORY LAYER'S FIRST GOVERNED PRODUCER. THE ENGINE
+          PERFORMS RESEARCH AND CHECKS ONLY; IT SIGNS NOTHING, SENDS NOTHING, AND MOVES NO
+          FUNDS — THE LADDER STILL ENDS AT PREPARED.
+        </p>
+      </div>
+    </>
+  );
+}
