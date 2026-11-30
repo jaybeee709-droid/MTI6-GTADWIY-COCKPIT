@@ -3,7 +3,7 @@
  * All user data lives in IndexedDB on the device, never touched by this file.
  */
 
-const CACHE_VERSION = "mti6-gtadwiy-cockpit-v270";
+const CACHE_VERSION = "mti6-gtadwiy-cockpit-v271";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -112,6 +112,15 @@ const APP_SHELL = [
   "./js/globe-engine.js",
   "./js/star-world.js",
   "./js/screens-nav.js",
+  "./js/modules/globe-core.js",
+  "./js/modules/globe-stage.js",
+  "./js/modules/globe-live.js",
+  "./js/modules/globe-places.js",
+  "./js/modules/globe-explore.js",
+  "./js/modules/globe-lens.js",
+  "./js/modules/globe-routes.js",
+  "./js/modules/globe-transit.js",
+  "./js/modules/globe-shell.js",
   "./js/modules/globe.js",
   "./js/modules/crypto.js",
   "./js/modules/accounts.js",
