@@ -1,5 +1,12 @@
 # MTI6 — FUTURE WORK
 
+> **NOTICE — authorization superseded.** Build-authorization language in this
+> document is superseded by `docs/BUILD-AUTHORIZATION-2026-11-28.md`. Where the
+> two differ, the newer document governs. The "Workforce build gate: CLOSED"
+> line under OPEN DECISIONS is historical, dated 2026-11-22; authorization was
+> opened to any AI chat on 2026-11-28. Reserved owner gates are unchanged and
+> are listed in that document.
+
 Saved 2026-11-22 ~23:36 EST, on Daniel's "Save as we go and future stuff we
 have to do". Living list: add items as they are decided, remove them only
 when done or when Daniel says so. Nothing here is authorized to build until
