@@ -3,7 +3,7 @@
  * All user data lives in IndexedDB on the device, never touched by this file.
  */
 
-const CACHE_VERSION = "mti6-gtadwiy-cockpit-v272";
+const CACHE_VERSION = "mti6-gtadwiy-cockpit-v273";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -96,6 +96,11 @@ const APP_SHELL = [
   "./js/modules/api-health.js",
   "./js/modules/scouts.js",
   "./js/modules/devcenter.js",
+  "./js/modules/crypto-world-core.js",
+  "./js/modules/crypto-world-builders.js",
+  "./js/modules/crypto-world-pipeline.js",
+  "./js/modules/crypto-world-drilldown.js",
+  "./js/modules/crypto-world-render.js",
   "./js/modules/crypto-world.js",
   "./js/crypto-workspace-registry.js",
   "./js/crypto-workspace.js",
