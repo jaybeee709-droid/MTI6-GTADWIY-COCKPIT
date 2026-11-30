@@ -1,0 +1,91 @@
+/* STAR local brain — intent matchers (split from star-local.ts, Tier A 2026-11-30).
+ *
+ * star-local-intents.ts — the small per-intent helpers answerLocally
+ * dispatches to: handsIssueFromChat (Local Hands commands from chat)
+ * and workspaceWhy (§69 — the recorded chain behind a workspace).
+ * FROM_RECORDS lives here because every helper below uses it; the
+ * router (star-local-core.ts) and the answer builders
+ * (star-local-answers.ts) import it from here.
+ */
+import { CRYPTO_WORKSPACES } from './crypto-workspaces-data';
+import { WORKSPACE_COVERAGE } from './workspace-coverage-data';
+import { issueHandsCommand, loadHandsDevices } from './local-hands';
+
+export const FROM_RECORDS = 'From the platform\u2019s own records: ';
+
+// v248 part 2 — Local Hands: STAR issues device commands from chat
+// into the PENDING queue only. Nothing executes without the owner's
+// per-action approval tap in Settings > Devices. The command's
+// target must be in the owner's scope allowlist and its device
+// registered; the device's READY state is checked at handoff, not
+// at issue — a command may wait PENDING while the owner installs
+// the companion.
+const HANDS_SCREENS: Record<string, string> = {
+  'crypto world': 'Crypto World',
+  globe: 'World Globe',
+  'world globe': 'World Globe',
+  settings: 'Settings',
+  'bot operations': 'Bot Operations',
+  opportunities: 'Opportunities',
+  earnings: 'Earnings',
+  encyclopedia: 'Encyclopedia',
+  security: 'Security',
+  accounts: 'Accounts',
+  positions: 'Positions',
+  devices: 'Devices',
+};
+
+export function handsIssueFromChat(q: string): string | null {
+  const openMatch = q.match(/open\s+(.+?)\s+on my\s+(phone|device|pc|computer|tablet)\b/);
+  const tapMatch = q.match(/tap\s+(.+?)\s+on my\s+(phone|device|pc|computer|tablet)\b/);
+  const settingMatch = q.match(/change\s+(.+?)\s+on my\s+(phone|device|pc|computer|tablet)\b/);
+  const match = openMatch ?? tapMatch ?? settingMatch;
+  if (!match) return null;
+  const spoken = match[1].trim();
+  const devices = loadHandsDevices();
+  if (devices.length === 0) {
+    return `${FROM_RECORDS}I cannot do that yet — no device has a local-hands companion registered. A web page cannot reach outside the browser sandbox, so the hands must live on the device: install the companion on the device, grant its permissions there, and register it in Settings > Devices > Local Hands first. Nothing was queued.`;
+  }
+  // If the owner named a device, use it; otherwise the single
+  // registered device; more than one unnamed means ask.
+  const named = devices.find((d) => q.includes(d.label.toLowerCase()));
+  const device = named ?? (devices.length === 1 ? devices[0] : null);
+  if (!device) {
+    return `${FROM_RECORDS}you have ${devices.length} devices registered for local hands (${devices.map((d) => d.label).join(', ')}) — say which one, e.g. "open ${spoken} on my ${devices[0].label}". Nothing was queued.`;
+  }
+  let kind: 'open-app' | 'open-screen' | 'tap' | 'change-setting' = 'open-app';
+  let target = spoken;
+  if (openMatch) {
+    const screen = HANDS_SCREENS[spoken.toLowerCase()];
+    if (screen) {
+      kind = 'open-screen';
+      target = screen;
+    }
+  } else if (tapMatch) {
+    kind = 'tap';
+  } else {
+    kind = 'change-setting';
+  }
+  const result = issueHandsCommand({
+    principal: 'STAR',
+    targetDeviceId: device.id,
+    kind,
+    target,
+  });
+  if (!result.ok) {
+    return `${FROM_RECORDS}that command was refused and recorded: ${result.detail} Nothing was queued, nothing executed.`;
+  }
+  return `${FROM_RECORDS}queued as PENDING for ${device.label} — "${kind === 'open-screen' ? 'open screen' : kind} ${target}". It waits for your approval in Settings > Devices > Local Hands; nothing executes without your tap, and the device must be READY (companion installed + permissions granted) before the handoff.`;
+}
+
+// §69 WHY? for a named workspace: the recorded chain behind what
+// the workspace shows, from the registry + coverage records only.
+export function workspaceWhy(q: string): string | null {
+  if (!/(why|shown|showing|see this)/.test(q)) return null;
+  const hit = CRYPTO_WORKSPACES.find((w) => q.includes(w.title.toLowerCase()));
+  if (!hit) return null;
+  const cov = WORKSPACE_COVERAGE[hit.id];
+  if (!cov) return null;
+  return `${FROM_RECORDS}${hit.title} is shown because the CW-2 registry records it with status ${hit.status}${hit.gated ? ' (an owner-gated seat)' : ''}. Its content derives one way only: registry record \u2192 CW-1 resolver coverage \u2192 ${cov.majors.length} primary and ${cov.secondaryMajors.length} secondary backbone majors \u2192 their recorded types and strategies. Its ladder tops out at ${cov.ladderTop || hit.ladderTop} and execution is disabled. If a section of it reads empty, that is the record's true state — nothing is filled in.`;
+}
+
