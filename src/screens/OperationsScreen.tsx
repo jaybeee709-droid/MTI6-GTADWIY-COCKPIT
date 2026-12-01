@@ -14,6 +14,7 @@
 import React from 'react';
 import { Settings } from 'lucide-react';
 import { EmptyState, MonoLine, Panel, ScreenHeader, StatusPill } from './shared';
+import { MissionTelemetryPanel } from './MissionTelemetryPanel';
 
 export const OperationsScreen: React.FC = () => {
   const online = typeof navigator !== 'undefined' ? navigator.onLine : false;
@@ -29,13 +30,15 @@ export const OperationsScreen: React.FC = () => {
 
       <Panel title="Mission Control">
         <p className="text-xs text-[#B8B8B8]">
-          Tasks and Projects live here. Missions and Activity are planned — not built.
+          Tasks and Projects live here. The four mission executors run from Bot Operations; every
+          run is recorded below. The Missions project UI itself is planned — not built.
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           <span className="rounded-lg bg-[#151515] px-3 py-1.5 text-xs text-[#B8B8B8]">Tasks</span>
           <span className="rounded-lg bg-[#151515] px-3 py-1.5 text-xs text-[#B8B8B8]">Projects</span>
         </div>
-        <p className="mt-3 text-xs text-[#B8B8B8]">Missions: planned — not built · Activity: planned — not built</p>
+        <p className="mt-3 text-xs text-[#B8B8B8]">Missions project UI: planned — not built · Activity: planned — not built</p>
+        <MissionTelemetryPanel />
       </Panel>
 
       <Panel title="Resource Tracker">

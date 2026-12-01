@@ -31,6 +31,7 @@ import { recordMemory, recordRunFailureLesson } from './bot-memory';
 import { consultLessons } from './bot-lessons';
 import { mistakeAlertForLesson } from './mistake-alerts';
 import { createTask, loadTasks, transitionTask, type WorkerTask } from './worker-tasks';
+import { parseEvidenceSummary, recordTelemetryRun } from './mission-telemetry';
 
 export interface RuntimeExecutor {
   id: string;
@@ -477,12 +478,26 @@ export async function runRuntimeTask(
     } catch {
       /* memory write is best-effort; the task record stands */
     }
+    // Mission telemetry (Phase 1): every run through this
+    // function is recorded — RUN, RUN ALL, auto-dispatch, STAR
+    // ad-hoc runs, continuous discovery — so a run cannot happen
+    // without a record. The hook reads the run's own evidence;
+    // it changes nothing about the run or its evidence.
+    const finishedAt = new Date().toISOString();
+    recordTelemetryRun({
+      executorId,
+      startedAt,
+      finishedAt,
+      durationMs: Math.max(0, Date.parse(finishedAt) - Date.parse(startedAt)),
+      status: 'success',
+      summary: parseEvidenceSummary(evidence),
+    });
     return {
       taskId,
       title: task.title,
       executor: executorId,
       startedAt,
-      finishedAt: new Date().toISOString(),
+      finishedAt,
       outcome: 'COMPLETE',
       evidence: handedOver
         ? `${evidence} — handed to Daniel mid-run (task ${cur.find((t) => t.id === taskId)?.state ?? 'BLOCKED'} by takeover); no further bot action.`
@@ -509,12 +524,25 @@ export async function runRuntimeTask(
       cur = r.tasks;
       apply(cur);
     }
+    // Mission telemetry (Phase 1): a failed run is recorded
+    // too, with its reason — a missing record would look like
+    // a run that never happened.
+    const finishedAt = new Date().toISOString();
+    recordTelemetryRun({
+      executorId,
+      startedAt,
+      finishedAt,
+      durationMs: Math.max(0, Date.parse(finishedAt) - Date.parse(startedAt)),
+      status: 'error',
+      summary: [],
+      error: reason,
+    });
     return {
       taskId,
       title: task.title,
       executor: executorId,
       startedAt,
-      finishedAt: new Date().toISOString(),
+      finishedAt,
       outcome: 'FAILED',
       evidence: `${modeLine} ${reason}`,
     };

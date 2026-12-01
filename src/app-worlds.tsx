@@ -60,6 +60,7 @@ export function WorldContent({ app, id }: { app: AppState; id: WorldId }) {
           <CryptoWorkspacesScreen
             focusId={workspaceFocus}
             onFocusHandled={() => setWorkspaceFocus(null)}
+            onOpenWorld={setActiveWorld}
           />
         );
       default:

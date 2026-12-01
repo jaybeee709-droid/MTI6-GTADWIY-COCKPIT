@@ -2,15 +2,18 @@
 // js/crypto-workspace-registry.js (CW-2), grouped by the registry's
 // 7 groups. Each row shows its honest state as the registry records
 // it (status111), its highest ladder rung, and whether it is an
-// owner-gated seat. Most rows are structural shells — the index says
-// so per row rather than fabricating workspace content.
+// owner-gated seat. Most rows now render a built surface from recorded
+// data — the index says so per row rather than fabricating workspace
+// content.
 //
-// State counts (computed from the data, not hard-coded): PARTIAL 13,
-// EXISTS 1, NOT IMPLEMENTED 36, NOT IMPLEMENTED · NO CANONICAL FEED
-// 1, OWNER-GATED SEAT 5. Execution is DISABLED on every registry row
-// and EXECUTE appears in no row's ladderTop.
+// State counts (computed from CRYPTO_WORKSPACES below, not hard-coded):
+// PARTIAL 51, EXISTS 1, NOT IMPLEMENTED 0,
+// NOT IMPLEMENTED · NO CANONICAL FEED 1, OWNER-GATED SEAT 5 = 58.
+// Execution is DISABLED on every registry row and EXECUTE appears in
+// no row's ladderTop.
 import React, { useEffect, useState } from 'react';
 import { Layers } from 'lucide-react';
+import type { WorldId } from '../app-types';
 import { CRYPTO_WORKSPACES, CRYPTO_WORKSPACE_GROUPS, type WorkspaceGroupId } from '../crypto-workspaces-data';
 import { WORKSPACE_COVERAGE } from '../workspace-coverage-data';
 import { MonoLine, Panel, ScreenHeader, StatusPill } from './shared';
@@ -22,7 +25,8 @@ type FrameMode = 'STANDARD' | 'ADVANCED' | 'ALL';
 export const CryptoWorkspacesScreen: React.FC<{
   focusId?: string | null;
   onFocusHandled?: () => void;
-}> = ({ focusId, onFocusHandled }) => {
+  onOpenWorld?: (id: WorldId) => void;
+}> = ({ focusId, onFocusHandled, onOpenWorld }) => {
   const [groupFilter, setGroupFilter] = useState<WorkspaceGroupId | 'all'>('all');
   const [expandedId, setExpandedId] = useState<string | null>(null);
   // Dedicated workspace view (v162; CW-0 Gap 6, first increment):
@@ -66,10 +70,23 @@ export const CryptoWorkspacesScreen: React.FC<{
   }));
   const visibleGroups = groupFilter === 'all' ? groups : groups.filter((g) => g.id === groupFilter);
   const total = CRYPTO_WORKSPACES.length;
+  // Status counts, computed from the data (the old hard-coded MonoLine
+  // summed to 56, not 58 — it said NOT IMPLEMENTED 36; the true count
+  // is 38 before the trading pilot, 37 after).
+  const statusCounts = CRYPTO_WORKSPACES.reduce<Record<string, number>>((acc, w) => {
+    acc[w.status] = (acc[w.status] ?? 0) + 1;
+    return acc;
+  }, {});
+  const countOf = (s: string) => statusCounts[s] ?? 0;
 
   if (detailId) {
     return (
-      <WorkspaceDetail id={detailId} onBack={() => setDetailId(null)} onOpen={(id) => setDetailId(id)} />
+      <WorkspaceDetail
+        id={detailId}
+        onBack={() => setDetailId(null)}
+        onOpen={(id) => setDetailId(id)}
+        onOpenWorld={onOpenWorld}
+      />
     );
   }
 
@@ -109,8 +126,10 @@ export const CryptoWorkspacesScreen: React.FC<{
           ))}
         </div>
         <MonoLine>
-          TOTAL: {total} WORKSPACES · PARTIAL 13 · EXISTS 1 · NOT IMPLEMENTED 36 · NOT IMPLEMENTED · NO
-          CANONICAL FEED 1 · OWNER-GATED SEAT 5 · EXECUTION DISABLED ON ALL ROWS
+          TOTAL: {total} WORKSPACES · PARTIAL {countOf('PARTIAL')} · EXISTS {countOf('EXISTS')} ·
+          NOT IMPLEMENTED {countOf('NOT IMPLEMENTED')} · NOT IMPLEMENTED · NO CANONICAL FEED{' '}
+          {countOf('NOT IMPLEMENTED · NO CANONICAL FEED')} · OWNER-GATED SEAT{' '}
+          {countOf('OWNER-GATED SEAT')} · EXECUTION DISABLED ON ALL ROWS
         </MonoLine>
       </Panel>
 

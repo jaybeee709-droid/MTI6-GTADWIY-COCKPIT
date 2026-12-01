@@ -44,19 +44,24 @@ const strategies = batchBRaw.filter((r) => r.level === 'STRATEGY');
 const actions = batchCRaw.filter((r) => r.level === 'ACTION');
 
 const index = [
-  ...families.map((f) => ({ id: f.id, title: f.title, level: 'FAMILY', parent: '' })),
-  ...majors.map((m) => ({ id: m.id, title: m.title, level: 'MAJOR_ACTIVITY', parent: m.family })),
+  ...families.map((f) => ({ id: f.id, title: f.title, level: 'FAMILY', parent: '', definition: '' })),
+  ...majors.map((m) => ({ id: m.id, title: m.title, level: 'MAJOR_ACTIVITY', parent: m.family, definition: m.definition ?? '' })),
   ...batchBRaw.map((r) => ({
     id: r.id,
     title: r.title,
     level: r.level,
     parent: r.parentRef ?? '',
+    // Phase 2 foundation: carry the frozen Batch B definition through —
+    // the React mirror previously dropped it, so no surface could show a
+    // TYPE/STRATEGY definition. Copied verbatim, never retyped.
+    definition: r.definition ?? '',
   })),
   ...batchCRaw.map((r) => ({
     id: r.id,
     title: r.title,
     level: r.level,
     parent: r.parentRef ?? '',
+    definition: r.definition ?? '',
   })),
 ];
 
@@ -76,6 +81,8 @@ const unresolvedActionParents = batchCRaw.filter((r) => r.parentRef && !allIds.h
 if (unresolvedActionParents.length) {
   problems.push(`batch C parentRef unresolved: ${unresolvedActionParents.length}`);
 }
+const missingDefs = [...batchBRaw, ...batchCRaw].filter((r) => !r.definition);
+if (missingDefs.length) problems.push(`records without a frozen definition: ${missingDefs.length}`);
 console.log(`families=${families.length} majors=${majors.length} types=${types.length} strategies=${strategies.length} actions=${actions.length} index=${index.length}`);
 console.log(`batch B parentRef unresolved: ${unresolvedParents.length}`);
 if (problems.length) {
@@ -100,7 +107,7 @@ export interface EncyclopediaFamily { id: string; title: string }
 export interface CanonicalMajor {
   id: string; title: string; definition: string; family: string; workspace: string;
 }
-export interface EncyclopediaIndexEntry { id: string; title: string; level: string; parent: string }
+export interface EncyclopediaIndexEntry { id: string; title: string; level: string; parent: string; definition: string }
 
 export const ENCYCLOPEDIA_FAMILIES: EncyclopediaFamily[] = ${JSON.stringify(families, null, 1)};
 

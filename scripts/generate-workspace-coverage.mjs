@@ -23,10 +23,12 @@ function load(file) {
 const registry = load('js/crypto-workspace-registry.js').CryptoWorkspaceRegistry;
 const canonical60 = load('js/data/encyclopedia-canonical-60.js').EncyclopediaCanonical60;
 const batchA = load('js/data/encyclopedia-batch-a.js').EncyclopediaBatchA;
+const batchB = load('js/data/encyclopedia-batch-b.js').EncyclopediaBatchB;
 
 if (!registry?.WORKSPACES) throw new Error('CryptoWorkspaceRegistry.WORKSPACES missing');
 const majorIds = new Set((canonical60?.records ?? []).map((r) => r.id));
 const familyIds = new Set((batchA?.records ?? []).map((r) => r.id));
+const typeIds = new Set((batchB?.records ?? []).filter((r) => r.level === 'TYPE').map((r) => r.id));
 if (majorIds.size !== 60) throw new Error(`canonical-60 holds ${majorIds.size} majors, expected 60`);
 
 let primaryLinks = 0;
@@ -47,6 +49,26 @@ for (const w of registry.WORKSPACES) {
     if (familyIds.has(id)) familiesResolved += 1;
     return id;
   });
+  // typeScope / sharedMajorIds (Phase 2 foundation): carried mechanically,
+  // exactly as recorded. typeScope keys must be canonical majors and every
+  // listed id must be a frozen Batch B TYPE; sharedMajorIds must resolve
+  // against the canonical-60. Anything unresolvable fails the run — the
+  // surface never silently drops a recorded scope entry.
+  const typeScope = {};
+  for (const [majorId, typeList] of Object.entries(w.typeScope ?? {})) {
+    if (!majorIds.has(majorId))
+      throw new Error(`workspace ${w.workspaceId} typeScope key ${majorId} is not a canonical major`);
+    for (const tid of typeList ?? []) {
+      if (!typeIds.has(tid))
+        throw new Error(`workspace ${w.workspaceId} typeScope lists unresolved TYPE ${tid}`);
+    }
+    typeScope[majorId] = [...(typeList ?? [])];
+  }
+  const sharedMajorIds = [...(w.sharedMajorIds ?? [])];
+  for (const id of sharedMajorIds) {
+    if (!majorIds.has(id))
+      throw new Error(`workspace ${w.workspaceId} sharedMajorIds lists unresolved major ${id}`);
+  }
   coverage[w.workspaceId] = {
     majors,
     secondaryMajors: secondary,
@@ -64,6 +86,8 @@ for (const w of registry.WORKSPACES) {
     actions: w.actions ?? [],
     panelsNote: w.panelsNote ?? '',
     simulatorTemplate: w.simulatorTemplate ?? 'NONE',
+    typeScope,
+    sharedMajorIds,
   };
 }
 console.log(
@@ -76,6 +100,11 @@ const body = `/* GENERATED 2026-11-23 by scripts/generate-workspace-coverage.mjs
  * which backbone Major Activities (primary + secondary), families,
  * entity kinds and bot-role codes each workspace carries — exactly
  * as recorded in the canonical registry (CW-1 resolver data).
+ * Phase 2 foundation: also carries 'typeScope' (the registry's
+ * recorded per-major TYPE subset, prediction/oracle rows) and
+ * 'sharedMajorIds' (majors this workspace shares with another
+ * workspace's backbone, recorded on the oracle row) — both
+ * validated against the frozen canonical-60 / Batch B TYPE set.
  * DO NOT HAND-EDIT — regenerate instead. */
 
 export interface WorkspaceCoverage {
@@ -95,6 +124,8 @@ export interface WorkspaceCoverage {
   actions: string[];
   panelsNote: string;
   simulatorTemplate: string;
+  typeScope: Record<string, string[]>;
+  sharedMajorIds: string[];
 }
 
 export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = ${JSON.stringify(coverage, null, 1)};

@@ -4,6 +4,11 @@
  * which backbone Major Activities (primary + secondary), families,
  * entity kinds and bot-role codes each workspace carries — exactly
  * as recorded in the canonical registry (CW-1 resolver data).
+ * Phase 2 foundation: also carries 'typeScope' (the registry's
+ * recorded per-major TYPE subset, prediction/oracle rows) and
+ * 'sharedMajorIds' (majors this workspace shares with another
+ * workspace's backbone, recorded on the oracle row) — both
+ * validated against the frozen canonical-60 / Batch B TYPE set.
  * DO NOT HAND-EDIT — regenerate instead. */
 
 export interface WorkspaceCoverage {
@@ -23,6 +28,8 @@ export interface WorkspaceCoverage {
   actions: string[];
   panelsNote: string;
   simulatorTemplate: string;
+  typeScope: Record<string, string[]>;
+  sharedMajorIds: string[];
 }
 
 export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
@@ -63,7 +70,9 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "source"
   ],
   "panelsNote": "FULL − Simulator action (health/entry surface, §5/§104)",
-  "simulatorTemplate": "NONE"
+  "simulatorTemplate": "NONE",
+  "typeScope": {},
+  "sharedMajorIds": []
  },
  "globe": {
   "majors": [],
@@ -100,7 +109,9 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "simulator"
   ],
   "panelsNote": "FULL − Costs/Risks panels render as layer state only",
-  "simulatorTemplate": "NONE"
+  "simulatorTemplate": "NONE",
+  "typeScope": {},
+  "sharedMajorIds": []
  },
  "markets-assets": {
   "majors": [
@@ -156,7 +167,9 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "simulator"
   ],
   "panelsNote": "FULL",
-  "simulatorTemplate": "NONE"
+  "simulatorTemplate": "NONE",
+  "typeScope": {},
+  "sharedMajorIds": []
  },
  "networks": {
   "majors": [],
@@ -204,7 +217,9 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "simulator"
   ],
   "panelsNote": "FULL",
-  "simulatorTemplate": "NONE"
+  "simulatorTemplate": "NONE",
+  "typeScope": {},
+  "sharedMajorIds": []
  },
  "protocols": {
   "majors": [],
@@ -252,7 +267,9 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "simulator"
   ],
   "panelsNote": "FULL",
-  "simulatorTemplate": "NONE"
+  "simulatorTemplate": "NONE",
+  "typeScope": {},
+  "sharedMajorIds": []
  },
  "opportunities": {
   "majors": [],
@@ -294,7 +311,9 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "simulator"
   ],
   "panelsNote": "FULL",
-  "simulatorTemplate": "ALL"
+  "simulatorTemplate": "ALL",
+  "typeScope": {},
+  "sharedMajorIds": []
  },
  "positions": {
   "majors": [],
@@ -334,7 +353,9 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "source"
   ],
   "panelsNote": "FULL − Simulator action",
-  "simulatorTemplate": "NONE"
+  "simulatorTemplate": "NONE",
+  "typeScope": {},
+  "sharedMajorIds": []
  },
  "portfolio": {
   "majors": [
@@ -379,7 +400,9 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "source"
   ],
   "panelsNote": "FULL − Simulator action",
-  "simulatorTemplate": "NONE"
+  "simulatorTemplate": "NONE",
+  "typeScope": {},
+  "sharedMajorIds": []
  },
  "intelligence": {
   "majors": [],
@@ -416,7 +439,9 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "source"
   ],
   "panelsNote": "FULL − Simulator, Compare actions",
-  "simulatorTemplate": "NONE"
+  "simulatorTemplate": "NONE",
+  "typeScope": {},
+  "sharedMajorIds": []
  },
  "risk": {
   "majors": [],
@@ -456,7 +481,9 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "source"
   ],
   "panelsNote": "FULL − Simulator action",
-  "simulatorTemplate": "NONE"
+  "simulatorTemplate": "NONE",
+  "typeScope": {},
+  "sharedMajorIds": []
  },
  "security": {
   "majors": [
@@ -499,7 +526,9 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "source"
   ],
   "panelsNote": "FULL − Simulator action",
-  "simulatorTemplate": "NONE"
+  "simulatorTemplate": "NONE",
+  "typeScope": {},
+  "sharedMajorIds": []
  },
  "encyclopedia": {
   "majors": [],
@@ -532,7 +561,9 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "source"
   ],
   "panelsNote": "Frame-lite: Header + Primary + Context + Intelligence[Sources, Freshness] + Actions[World, Graph, Source] (catalog surface, §72)",
-  "simulatorTemplate": "NONE"
+  "simulatorTemplate": "NONE",
+  "typeScope": {},
+  "sharedMajorIds": []
  },
  "live-data": {
   "majors": [],
@@ -568,7 +599,9 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "source"
   ],
   "panelsNote": "FULL − Simulator, Compare actions",
-  "simulatorTemplate": "NONE"
+  "simulatorTemplate": "NONE",
+  "typeScope": {},
+  "sharedMajorIds": []
  },
  "bot-ops": {
   "majors": [],
@@ -598,7 +631,9 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "source"
   ],
   "panelsNote": "FULL − Simulator, World actions",
-  "simulatorTemplate": "NONE"
+  "simulatorTemplate": "NONE",
+  "typeScope": {},
+  "sharedMajorIds": []
  },
  "trading": {
   "majors": [
@@ -622,7 +657,7 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "AST",
    "VAL"
   ],
-  "status": "NOT IMPLEMENTED",
+  "status": "PARTIAL",
   "worldLayer": "MARKET",
   "defaultView": "STANDARD",
   "frame": "full",
@@ -650,7 +685,9 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "simulator"
   ],
   "panelsNote": "FULL",
-  "simulatorTemplate": "Derivative Position"
+  "simulatorTemplate": "Derivative Position",
+  "typeScope": {},
+  "sharedMajorIds": []
  },
  "swap": {
   "majors": [
@@ -675,7 +712,7 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "RTE",
    "VAL"
   ],
-  "status": "NOT IMPLEMENTED",
+  "status": "PARTIAL",
   "worldLayer": "MARKET",
   "defaultView": "STANDARD",
   "frame": "full",
@@ -704,7 +741,9 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "simulator"
   ],
   "panelsNote": "FULL",
-  "simulatorTemplate": "Swap"
+  "simulatorTemplate": "Swap",
+  "typeScope": {},
+  "sharedMajorIds": []
  },
  "dex-aggregation": {
   "majors": [
@@ -730,7 +769,7 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "SRD",
    "COD"
   ],
-  "status": "NOT IMPLEMENTED",
+  "status": "PARTIAL",
   "worldLayer": "MARKET",
   "defaultView": "STANDARD",
   "frame": "full",
@@ -758,7 +797,9 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "simulator"
   ],
   "panelsNote": "FULL",
-  "simulatorTemplate": "Swap"
+  "simulatorTemplate": "Swap",
+  "typeScope": {},
+  "sharedMajorIds": []
  },
  "cex-intelligence": {
   "majors": [],
@@ -789,7 +830,9 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "source"
   ],
   "panelsNote": "Frame-lite: Header + Primary + Intelligence[Sources, Freshness, Alerts] + Actions[Source]",
-  "simulatorTemplate": "NONE"
+  "simulatorTemplate": "NONE",
+  "typeScope": {},
+  "sharedMajorIds": []
  },
  "arbitrage": {
   "majors": [
@@ -816,7 +859,7 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "RTE",
    "VAL"
   ],
-  "status": "NOT IMPLEMENTED",
+  "status": "PARTIAL",
   "worldLayer": "MARKET",
   "defaultView": "STANDARD",
   "frame": "full",
@@ -848,7 +891,9 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "simulator"
   ],
   "panelsNote": "FULL",
-  "simulatorTemplate": "Arbitrage"
+  "simulatorTemplate": "Arbitrage",
+  "typeScope": {},
+  "sharedMajorIds": []
  },
  "flash-loans": {
   "majors": [
@@ -870,7 +915,7 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "RSK",
    "VAL"
   ],
-  "status": "NOT IMPLEMENTED",
+  "status": "PARTIAL",
   "worldLayer": "YIELD",
   "defaultView": "STANDARD",
   "frame": "full",
@@ -898,7 +943,9 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "simulator"
   ],
   "panelsNote": "FULL",
-  "simulatorTemplate": "Lending"
+  "simulatorTemplate": "Lending",
+  "typeScope": {},
+  "sharedMajorIds": []
  },
  "cross-chain-routing": {
   "majors": [
@@ -923,7 +970,7 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "NET",
    "VAL"
   ],
-  "status": "NOT IMPLEMENTED",
+  "status": "PARTIAL",
   "worldLayer": "NETWORK",
   "defaultView": "STANDARD",
   "frame": "full",
@@ -950,7 +997,9 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "simulator"
   ],
   "panelsNote": "FULL",
-  "simulatorTemplate": "Bridge"
+  "simulatorTemplate": "Bridge",
+  "typeScope": {},
+  "sharedMajorIds": []
  },
  "bridge": {
   "majors": [
@@ -973,7 +1022,7 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "SEC",
    "VAL"
   ],
-  "status": "NOT IMPLEMENTED",
+  "status": "PARTIAL",
   "worldLayer": "NETWORK",
   "defaultView": "STANDARD",
   "frame": "full",
@@ -999,7 +1048,9 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "simulator"
   ],
   "panelsNote": "FULL",
-  "simulatorTemplate": "Bridge"
+  "simulatorTemplate": "Bridge",
+  "typeScope": {},
+  "sharedMajorIds": []
  },
  "liquidity": {
   "majors": [
@@ -1028,7 +1079,7 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "MKT",
    "VAL"
   ],
-  "status": "NOT IMPLEMENTED",
+  "status": "PARTIAL",
   "worldLayer": "MARKET",
   "defaultView": "STANDARD",
   "frame": "full",
@@ -1056,7 +1107,9 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "simulator"
   ],
   "panelsNote": "FULL",
-  "simulatorTemplate": "Liquidity"
+  "simulatorTemplate": "Liquidity",
+  "typeScope": {},
+  "sharedMajorIds": []
  },
  "yield-farming": {
   "majors": [
@@ -1079,7 +1132,7 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "YLD",
    "VAL"
   ],
-  "status": "NOT IMPLEMENTED",
+  "status": "PARTIAL",
   "worldLayer": "YIELD",
   "defaultView": "STANDARD",
   "frame": "full",
@@ -1106,7 +1159,9 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "simulator"
   ],
   "panelsNote": "FULL",
-  "simulatorTemplate": "Liquidity"
+  "simulatorTemplate": "Liquidity",
+  "typeScope": {},
+  "sharedMajorIds": []
  },
  "staking": {
   "majors": [
@@ -1132,7 +1187,7 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "NET",
    "VAL"
   ],
-  "status": "NOT IMPLEMENTED",
+  "status": "PARTIAL",
   "worldLayer": "YIELD",
   "defaultView": "STANDARD",
   "frame": "full",
@@ -1159,7 +1214,9 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "simulator"
   ],
   "panelsNote": "FULL",
-  "simulatorTemplate": "Staking"
+  "simulatorTemplate": "Staking",
+  "typeScope": {},
+  "sharedMajorIds": []
  },
  "liquid-staking": {
   "majors": [
@@ -1180,7 +1237,7 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "YLD",
    "VAL"
   ],
-  "status": "NOT IMPLEMENTED",
+  "status": "PARTIAL",
   "worldLayer": "YIELD",
   "defaultView": "STANDARD",
   "frame": "full",
@@ -1206,7 +1263,9 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "simulator"
   ],
   "panelsNote": "FULL",
-  "simulatorTemplate": "Staking"
+  "simulatorTemplate": "Staking",
+  "typeScope": {},
+  "sharedMajorIds": []
  },
  "restaking": {
   "majors": [
@@ -1227,7 +1286,7 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "RSK",
    "VAL"
   ],
-  "status": "NOT IMPLEMENTED",
+  "status": "PARTIAL",
   "worldLayer": "YIELD",
   "defaultView": "STANDARD",
   "frame": "full",
@@ -1253,7 +1312,9 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "simulator"
   ],
   "panelsNote": "FULL",
-  "simulatorTemplate": "Staking"
+  "simulatorTemplate": "Staking",
+  "typeScope": {},
+  "sharedMajorIds": []
  },
  "lending": {
   "majors": [
@@ -1284,7 +1345,7 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "RSK",
    "VAL"
   ],
-  "status": "NOT IMPLEMENTED",
+  "status": "PARTIAL",
   "worldLayer": "YIELD",
   "defaultView": "STANDARD",
   "frame": "full",
@@ -1312,7 +1373,9 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "simulator"
   ],
   "panelsNote": "FULL",
-  "simulatorTemplate": "Lending"
+  "simulatorTemplate": "Lending",
+  "typeScope": {},
+  "sharedMajorIds": []
  },
  "borrowing": {
   "majors": [
@@ -1336,7 +1399,7 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "RSK",
    "VAL"
   ],
-  "status": "NOT IMPLEMENTED",
+  "status": "PARTIAL",
   "worldLayer": "YIELD",
   "defaultView": "STANDARD",
   "frame": "full",
@@ -1363,7 +1426,9 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "simulator"
   ],
   "panelsNote": "FULL",
-  "simulatorTemplate": "Borrowing"
+  "simulatorTemplate": "Borrowing",
+  "typeScope": {},
+  "sharedMajorIds": []
  },
  "liquidations": {
   "majors": [
@@ -1386,7 +1451,7 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "RSK",
    "VAL"
   ],
-  "status": "NOT IMPLEMENTED",
+  "status": "PARTIAL",
   "worldLayer": "YIELD",
   "defaultView": "STANDARD",
   "frame": "full",
@@ -1414,7 +1479,9 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "simulator"
   ],
   "panelsNote": "FULL",
-  "simulatorTemplate": "Lending"
+  "simulatorTemplate": "Lending",
+  "typeScope": {},
+  "sharedMajorIds": []
  },
  "vaults": {
   "majors": [
@@ -1439,7 +1506,7 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "YLD",
    "VAL"
   ],
-  "status": "NOT IMPLEMENTED",
+  "status": "PARTIAL",
   "worldLayer": "YIELD",
   "defaultView": "STANDARD",
   "frame": "full",
@@ -1466,7 +1533,9 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "simulator"
   ],
   "panelsNote": "FULL",
-  "simulatorTemplate": "Vault"
+  "simulatorTemplate": "Vault",
+  "typeScope": {},
+  "sharedMajorIds": []
  },
  "yield-aggregation": {
   "majors": [
@@ -1490,7 +1559,7 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "YLD",
    "VAL"
   ],
-  "status": "NOT IMPLEMENTED",
+  "status": "PARTIAL",
   "worldLayer": "YIELD",
   "defaultView": "STANDARD",
   "frame": "full",
@@ -1517,7 +1586,9 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "simulator"
   ],
   "panelsNote": "FULL",
-  "simulatorTemplate": "Vault"
+  "simulatorTemplate": "Vault",
+  "typeScope": {},
+  "sharedMajorIds": []
  },
  "yield-trading": {
   "majors": [
@@ -1540,7 +1611,7 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "MKT",
    "VAL"
   ],
-  "status": "NOT IMPLEMENTED",
+  "status": "PARTIAL",
   "worldLayer": "YIELD",
   "defaultView": "STANDARD",
   "frame": "full",
@@ -1567,7 +1638,9 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "simulator"
   ],
   "panelsNote": "FULL",
-  "simulatorTemplate": "Derivative Position"
+  "simulatorTemplate": "Derivative Position",
+  "typeScope": {},
+  "sharedMajorIds": []
  },
  "structured-credit": {
   "majors": [
@@ -1592,7 +1665,7 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "RSK",
    "VAL"
   ],
-  "status": "NOT IMPLEMENTED",
+  "status": "PARTIAL",
   "worldLayer": "ECONOMY",
   "defaultView": "STANDARD",
   "frame": "full",
@@ -1619,7 +1692,9 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "simulator"
   ],
   "panelsNote": "FULL",
-  "simulatorTemplate": "Lending"
+  "simulatorTemplate": "Lending",
+  "typeScope": {},
+  "sharedMajorIds": []
  },
  "perpetuals": {
   "majors": [
@@ -1639,7 +1714,7 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "RSK",
    "VAL"
   ],
-  "status": "NOT IMPLEMENTED",
+  "status": "PARTIAL",
   "worldLayer": "MARKET",
   "defaultView": "STANDARD",
   "frame": "full",
@@ -1666,7 +1741,9 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "simulator"
   ],
   "panelsNote": "FULL",
-  "simulatorTemplate": "Derivative Position"
+  "simulatorTemplate": "Derivative Position",
+  "typeScope": {},
+  "sharedMajorIds": []
  },
  "futures": {
   "majors": [
@@ -1685,7 +1762,7 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "MKT",
    "VAL"
   ],
-  "status": "NOT IMPLEMENTED",
+  "status": "PARTIAL",
   "worldLayer": "MARKET",
   "defaultView": "STANDARD",
   "frame": "full",
@@ -1712,7 +1789,9 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "simulator"
   ],
   "panelsNote": "FULL",
-  "simulatorTemplate": "Derivative Position"
+  "simulatorTemplate": "Derivative Position",
+  "typeScope": {},
+  "sharedMajorIds": []
  },
  "options": {
   "majors": [
@@ -1731,7 +1810,7 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "MKT",
    "VAL"
   ],
-  "status": "NOT IMPLEMENTED",
+  "status": "PARTIAL",
   "worldLayer": "MARKET",
   "defaultView": "STANDARD",
   "frame": "full",
@@ -1757,7 +1836,9 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "simulator"
   ],
   "panelsNote": "FULL",
-  "simulatorTemplate": "Derivative Position"
+  "simulatorTemplate": "Derivative Position",
+  "typeScope": {},
+  "sharedMajorIds": []
  },
  "synthetics-cdp": {
   "majors": [
@@ -1777,7 +1858,7 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "RSK",
    "VAL"
   ],
-  "status": "NOT IMPLEMENTED",
+  "status": "PARTIAL",
   "worldLayer": "MARKET",
   "defaultView": "STANDARD",
   "frame": "full",
@@ -1805,7 +1886,9 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "simulator"
   ],
   "panelsNote": "FULL",
-  "simulatorTemplate": "Derivative Position"
+  "simulatorTemplate": "Derivative Position",
+  "typeScope": {},
+  "sharedMajorIds": []
  },
  "margin-leverage": {
   "majors": [],
@@ -1830,7 +1913,7 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "RSK",
    "VAL"
   ],
-  "status": "NOT IMPLEMENTED",
+  "status": "PARTIAL",
   "worldLayer": "NONE",
   "defaultView": "STANDARD",
   "frame": "full",
@@ -1857,7 +1940,9 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "simulator"
   ],
   "panelsNote": "FULL − own Primary is an aggregation view",
-  "simulatorTemplate": "Derivative Position / Borrowing"
+  "simulatorTemplate": "Derivative Position / Borrowing",
+  "typeScope": {},
+  "sharedMajorIds": []
  },
  "mining": {
   "majors": [
@@ -1876,7 +1961,7 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "NET",
    "VAL"
   ],
-  "status": "NOT IMPLEMENTED",
+  "status": "PARTIAL",
   "worldLayer": "NETWORK",
   "defaultView": "STANDARD",
   "frame": "full",
@@ -1904,7 +1989,9 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "simulator"
   ],
   "panelsNote": "FULL",
-  "simulatorTemplate": "Mining Economics"
+  "simulatorTemplate": "Mining Economics",
+  "typeScope": {},
+  "sharedMajorIds": []
  },
  "validators": {
   "majors": [
@@ -1926,7 +2013,7 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "NET",
    "VAL"
   ],
-  "status": "NOT IMPLEMENTED",
+  "status": "PARTIAL",
   "worldLayer": "NETWORK",
   "defaultView": "STANDARD",
   "frame": "full",
@@ -1954,7 +2041,9 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "simulator"
   ],
   "panelsNote": "FULL",
-  "simulatorTemplate": "Validator Economics"
+  "simulatorTemplate": "Validator Economics",
+  "typeScope": {},
+  "sharedMajorIds": []
  },
  "nodes": {
   "majors": [
@@ -1975,7 +2064,7 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "NET",
    "VAL"
   ],
-  "status": "NOT IMPLEMENTED",
+  "status": "PARTIAL",
   "worldLayer": "NETWORK",
   "defaultView": "STANDARD",
   "frame": "full",
@@ -2003,7 +2092,9 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "simulator"
   ],
   "panelsNote": "FULL",
-  "simulatorTemplate": "NONE"
+  "simulatorTemplate": "NONE",
+  "typeScope": {},
+  "sharedMajorIds": []
  },
  "rpc-infrastructure": {
   "majors": [],
@@ -2022,7 +2113,7 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "COD",
    "VAL"
   ],
-  "status": "NOT IMPLEMENTED",
+  "status": "PARTIAL",
   "worldLayer": "NETWORK",
   "defaultView": "STANDARD",
   "frame": "full",
@@ -2047,7 +2138,9 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "source"
   ],
   "panelsNote": "FULL − Simulator action",
-  "simulatorTemplate": "NONE"
+  "simulatorTemplate": "NONE",
+  "typeScope": {},
+  "sharedMajorIds": []
  },
  "depin": {
   "majors": [
@@ -2067,7 +2160,7 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "NET",
    "SRD"
   ],
-  "status": "NOT IMPLEMENTED",
+  "status": "PARTIAL",
   "worldLayer": "ECONOMY",
   "defaultView": "STANDARD",
   "frame": "full",
@@ -2094,7 +2187,9 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "simulator"
   ],
   "panelsNote": "FULL",
-  "simulatorTemplate": "NONE"
+  "simulatorTemplate": "NONE",
+  "typeScope": {},
+  "sharedMajorIds": []
  },
  "ai-compute": {
   "majors": [],
@@ -2134,7 +2229,9 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "encyclopedia"
   ],
   "panelsNote": "SEAT frame (§3)",
-  "simulatorTemplate": "NONE"
+  "simulatorTemplate": "NONE",
+  "typeScope": {},
+  "sharedMajorIds": []
  },
  "modular": {
   "majors": [],
@@ -2167,7 +2264,9 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "encyclopedia"
   ],
   "panelsNote": "SEAT frame (§3)",
-  "simulatorTemplate": "NONE"
+  "simulatorTemplate": "NONE",
+  "typeScope": {},
+  "sharedMajorIds": []
  },
  "identity": {
   "majors": [],
@@ -2199,7 +2298,9 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "encyclopedia"
   ],
   "panelsNote": "SEAT frame (§3)",
-  "simulatorTemplate": "NONE"
+  "simulatorTemplate": "NONE",
+  "typeScope": {},
+  "sharedMajorIds": []
  },
  "btcfi": {
   "majors": [
@@ -2222,7 +2323,7 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "PRO",
    "VAL"
   ],
-  "status": "NOT IMPLEMENTED",
+  "status": "PARTIAL",
   "worldLayer": "NETWORK",
   "defaultView": "STANDARD",
   "frame": "full",
@@ -2249,7 +2350,9 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "simulator"
   ],
   "panelsNote": "FULL",
-  "simulatorTemplate": "Staking / Lending"
+  "simulatorTemplate": "Staking / Lending",
+  "typeScope": {},
+  "sharedMajorIds": []
  },
  "rwa": {
   "majors": [
@@ -2272,7 +2375,7 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "VAL",
    "SRD"
   ],
-  "status": "NOT IMPLEMENTED",
+  "status": "PARTIAL",
   "worldLayer": "ECONOMY",
   "defaultView": "STANDARD",
   "frame": "full",
@@ -2299,7 +2402,9 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "simulator"
   ],
   "panelsNote": "FULL",
-  "simulatorTemplate": "NONE"
+  "simulatorTemplate": "NONE",
+  "typeScope": {},
+  "sharedMajorIds": []
  },
  "nftfi": {
   "majors": [
@@ -2319,7 +2424,7 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "MKT",
    "VAL"
   ],
-  "status": "NOT IMPLEMENTED",
+  "status": "PARTIAL",
   "worldLayer": "ECONOMY",
   "defaultView": "STANDARD",
   "frame": "full",
@@ -2346,7 +2451,9 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "simulator"
   ],
   "panelsNote": "FULL",
-  "simulatorTemplate": "Lending"
+  "simulatorTemplate": "Lending",
+  "typeScope": {},
+  "sharedMajorIds": []
  },
  "gamefi": {
   "majors": [],
@@ -2375,7 +2482,9 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "encyclopedia"
   ],
   "panelsNote": "SEAT frame (§3)",
-  "simulatorTemplate": "NONE"
+  "simulatorTemplate": "NONE",
+  "typeScope": {},
+  "sharedMajorIds": []
  },
  "socialfi": {
   "majors": [],
@@ -2404,7 +2513,9 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "encyclopedia"
   ],
   "panelsNote": "SEAT frame (§3)",
-  "simulatorTemplate": "NONE"
+  "simulatorTemplate": "NONE",
+  "typeScope": {},
+  "sharedMajorIds": []
  },
  "prediction": {
   "majors": [
@@ -2423,7 +2534,7 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "MKT",
    "VAL"
   ],
-  "status": "NOT IMPLEMENTED",
+  "status": "PARTIAL",
   "worldLayer": "NETWORK",
   "defaultView": "STANDARD",
   "frame": "full",
@@ -2449,7 +2560,16 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "simulator"
   ],
   "panelsNote": "FULL",
-  "simulatorTemplate": "NONE"
+  "simulatorTemplate": "NONE",
+  "typeScope": {
+   "major-prediction-oracle-markets": [
+    "type-prediction-oracle-markets-binary-outcome-prediction-market",
+    "type-prediction-oracle-markets-multi-outcome-prediction-market",
+    "type-prediction-oracle-markets-scalar-prediction-market",
+    "type-prediction-oracle-markets-conditional-prediction-market"
+   ]
+  },
+  "sharedMajorIds": []
  },
  "oracle": {
   "majors": [],
@@ -2471,7 +2591,7 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "VAL",
    "RSK"
   ],
-  "status": "NOT IMPLEMENTED",
+  "status": "PARTIAL",
   "worldLayer": "NETWORK",
   "defaultView": "STANDARD",
   "frame": "full",
@@ -2496,7 +2616,17 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "simulator"
   ],
   "panelsNote": "FULL (Dependency panel is the centerpiece: \"WHAT DEPENDS ON THIS ORACLE?\", §46)",
-  "simulatorTemplate": "NONE"
+  "simulatorTemplate": "NONE",
+  "typeScope": {
+   "major-prediction-oracle-markets": [
+    "type-prediction-oracle-markets-data-feed-oracle-market",
+    "type-prediction-oracle-markets-event-resolution-oracle-market",
+    "type-prediction-oracle-markets-decentralized-oracle-reporting"
+   ]
+  },
+  "sharedMajorIds": [
+   "major-prediction-oracle-markets"
+  ]
  },
  "insurance": {
   "majors": [
@@ -2516,7 +2646,7 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "PRO",
    "VAL"
   ],
-  "status": "NOT IMPLEMENTED",
+  "status": "PARTIAL",
   "worldLayer": "MARKET",
   "defaultView": "STANDARD",
   "frame": "full",
@@ -2542,7 +2672,9 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "simulator"
   ],
   "panelsNote": "FULL",
-  "simulatorTemplate": "NONE"
+  "simulatorTemplate": "NONE",
+  "typeScope": {},
+  "sharedMajorIds": []
  },
  "governance": {
   "majors": [
@@ -2563,7 +2695,7 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "GOV",
    "VAL"
   ],
-  "status": "NOT IMPLEMENTED",
+  "status": "PARTIAL",
   "worldLayer": "ECONOMY",
   "defaultView": "STANDARD",
   "frame": "full",
@@ -2588,7 +2720,9 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "simulator"
   ],
   "panelsNote": "FULL",
-  "simulatorTemplate": "NONE"
+  "simulatorTemplate": "NONE",
+  "typeScope": {},
+  "sharedMajorIds": []
  },
  "gauges": {
   "majors": [
@@ -2610,7 +2744,7 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "YLD",
    "VAL"
   ],
-  "status": "NOT IMPLEMENTED",
+  "status": "PARTIAL",
   "worldLayer": "ECONOMY",
   "defaultView": "STANDARD",
   "frame": "full",
@@ -2635,7 +2769,9 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "simulator"
   ],
   "panelsNote": "FULL",
-  "simulatorTemplate": "NONE"
+  "simulatorTemplate": "NONE",
+  "typeScope": {},
+  "sharedMajorIds": []
  },
  "payments": {
   "majors": [
@@ -2656,7 +2792,7 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "NET",
    "VAL"
   ],
-  "status": "NOT IMPLEMENTED",
+  "status": "PARTIAL",
   "worldLayer": "ECONOMY",
   "defaultView": "STANDARD",
   "frame": "full",
@@ -2682,6 +2818,8 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "simulator"
   ],
   "panelsNote": "FULL",
-  "simulatorTemplate": "NONE"
+  "simulatorTemplate": "NONE",
+  "typeScope": {},
+  "sharedMajorIds": []
  }
 };

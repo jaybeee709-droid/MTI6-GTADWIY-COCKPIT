@@ -13,7 +13,9 @@ import { CRYPTO_WORKSPACES, CRYPTO_WORKSPACE_GROUPS } from '../crypto-workspaces
 import { WORKSPACE_COVERAGE } from '../workspace-coverage-data';
 import { CANONICAL_60, ENCYCLOPEDIA_FAMILIES, ENCYCLOPEDIA_INDEX } from '../encyclopedia-data';
 import { ENTITY_UNIVERSE } from '../entity-data';
+import type { WorldId } from '../app-types';
 import { MonoLine, Panel, ScreenHeader, StatusPill } from './shared';
+import { WorkspaceSurface, isBuiltWorkspace } from './CryptoWorkspaces-surface';
 
 export const majorTitle = (id: string): string =>
   CANONICAL_60.find((m) => m.id === id)?.title ?? id;
@@ -35,13 +37,13 @@ export function statusNote(status: string): string {
   return 'Not implemented — structural shell only; no workspace content is claimed.';
 }
 
-const KIND_TO_REGISTRY: Record<string, string> = {
+export const KIND_TO_REGISTRY: Record<string, string> = {
   networks: 'chains',
   assets: 'assets',
   protocols: 'protocols',
 };
 
-function ownerRecordsFor(majorIds: Set<string>): { opportunities: number; positions: number } {
+export function ownerRecordsFor(majorIds: Set<string>): { opportunities: number; positions: number } {
   let opportunities = 0;
   let positions = 0;
   try {
@@ -60,7 +62,12 @@ function ownerRecordsFor(majorIds: Set<string>): { opportunities: number; positi
   }
   return { opportunities, positions };
 }
-export const WorkspaceDetail: React.FC<{ id: string; onBack: () => void; onOpen: (id: string) => void }> = ({ id, onBack, onOpen }) => {
+export const WorkspaceDetail: React.FC<{
+  id: string;
+  onBack: () => void;
+  onOpen: (id: string) => void;
+  onOpenWorld?: (id: WorldId) => void;
+}> = ({ id, onBack, onOpen, onOpenWorld }) => {
   const w = CRYPTO_WORKSPACES.find((x) => x.id === id);
   const cov = WORKSPACE_COVERAGE[id];
   if (!w || !cov) return null;
@@ -94,6 +101,16 @@ export const WorkspaceDetail: React.FC<{ id: string; onBack: () => void; onOpen:
         note="Everything below is recorded data or a real join over the owner's own records. Sections with nothing recorded say so; nothing is invented to complete the page."
       />
 
+      {/* Phase 2 foundation wiring: built workspaces (registry status PARTIAL)
+          delegate their whole content to the shared WorkspaceSurface, which
+          drills into types/strategies with definitions. cex-intelligence
+          also delegates — the surface renders only its honest no-feed shell
+          and never flips its status. Every other workspace keeps the
+          generic detail below (counts only, no invented content). */}
+      {isBuiltWorkspace(id) || id === 'cex-intelligence' ? (
+        <WorkspaceSurface id={id} onOpen={onOpen} onOpenWorld={onOpenWorld} />
+      ) : (
+        <>
       <Panel title="Workspace frame (recorded)">
         <div className="flex flex-wrap items-center gap-2">
           <StatusPill status={w.status} tone={statusTone(w.status)} />
@@ -265,6 +282,8 @@ export const WorkspaceDetail: React.FC<{ id: string; onBack: () => void; onOpen:
           RECORDS, NOT PLATFORM DATA; THE DISCOVERY FEED AND POSITION FEEDS REMAIN NOT_CONNECTED.
         </MonoLine>
       </Panel>
+        </>
+      )}
     </div>
   );
 };
