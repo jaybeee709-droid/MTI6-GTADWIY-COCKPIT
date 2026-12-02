@@ -78,6 +78,39 @@ Daniel says so, except items already authorized elsewhere.
   design-system.html, MUSE-HANDOFF.md, docs/, react-starter/) is NOT in the
   repo, Drive, or workspace — Daniel must share it.
 
+## WORKFORCE ENGINE — JS/TS DIVERGENCE (recorded 2026-12-02)
+
+This note records a deliberate difference between the two worker engines. It
+is documentation, not a pending decision.
+
+**Today.** The React/TypeScript worker engine (`src/worker-engine*.ts`) and the
+frozen JavaScript reference (`js/worker-engine.js`) already differ where the
+WF-1C port changed things by design:
+
+- vocabularies are imported instead of read through `typeof` guards;
+- `CANONICAL_TRIBE_IDS` is derived from `TRIBE_PRINCIPALS` rather than typed as
+  a literal;
+- the dead naming-pool probes and the in-file permission fallback list are
+  dropped, not carried over.
+
+No workforce feature differs yet, because the next change is specified and not
+applied.
+
+**After WF-1D** (Workforce Manager Hierarchy — design complete, revalidated,
+not applied): STAR and all seven Angels become valid worker parents in `src/`,
+while `js/worker-engine.js` continues to reject STAR and every Angel identity
+as `parentTribeId`. That divergence is designed and revalidated rather than
+hypothetical.
+
+The divergence is expected and does not represent accidental drift. No new
+development should target the JavaScript worker engine. It remains in the
+repository so the TypeScript port can be compared against its source and its
+historical behavior traced when required.
+
+Sibling note: WF-1A-3 (worker persistence) and WF-1D ship together. Persistence
+alone would write `mti6_workers_v1` at version 1 without lineage fields; the two
+are one change set so there is a single migration path.
+
 ## OPEN DECISIONS — awaiting Daniel (no build until ruled)
 
 - Use.ai GitHub access: the app holds live OAuth (read:org, read:user, repo)
@@ -129,5 +162,5 @@ app, which is no longer the deploy target. Revisit only if Daniel asks.
 ## DONE — kept here only until the checkpoint report lands
 
 - Phase 1 unified app: built, verified locally (build green, smoke 35/35),
-  pushed to development 2026-11-22 ~23:20 EST (remote head 0a69392f).
-  Preview verification in progress; checkpoint report to follow.
+  pushed to development 2026-11-22 ~23:20 EST (owner approval). Preview
+  verification in progress; checkpoint report to follow.
