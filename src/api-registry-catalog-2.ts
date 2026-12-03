@@ -68,7 +68,8 @@ export const API_REGISTRY_PART_2: ApiRegistryEntry[] = [
     usageNote: USAGE_UNKNOWN_NOTE,
     costClass: 'FREEMIUM',
     wired: true,
-    wiredNote: 'live-data.ts YIELD_CHAIN ([DefiLlama Yields] only).',
+    wiredNote:
+      'live-data.ts YIELD_CHAIN ([DefiLlama Yields] only). Lending Center live panel (2026-12-03): lending-filtered supply-APY strip via useObservation.',
   },
   {
     id: 'defillama-protocols',
@@ -89,7 +90,8 @@ export const API_REGISTRY_PART_2: ApiRegistryEntry[] = [
     usageNote: USAGE_UNKNOWN_NOTE,
     costClass: 'FREEMIUM',
     wired: true,
-    wiredNote: 'live-data.ts protocol index (chain [DefiLlama Protocols] only).',
+    wiredNote:
+      'live-data.ts protocol index (chain [DefiLlama Protocols] only). Lending Center live panel (2026-12-03): protocol identity slice (aave-v3, aave-v2, compound-v3, kamino-lend).',
   },
   {
     id: 'defillama-chains',
@@ -131,7 +133,8 @@ export const API_REGISTRY_PART_2: ApiRegistryEntry[] = [
     usageNote: USAGE_UNKNOWN_NOTE,
     costClass: 'FREEMIUM',
     wired: true,
-    wiredNote: 'live-data.ts stablecoins (chain [DefiLlama Stablecoins] only).',
+    wiredNote:
+      'live-data.ts stablecoins (chain [DefiLlama Stablecoins] only). Lending Center live panel (2026-12-03): collateral strip (USDC, DAI, USDT).',
   },
   {
     id: 'defillama-fees',
