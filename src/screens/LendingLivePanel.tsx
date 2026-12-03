@@ -15,13 +15,30 @@
  * - Yields arrive in percent, labelled source-reported variable rate,
  *   observed at fetch time — never a promise, never a platform figure.
  *
+ * Phase 2 (2026-12-03; borrow-leg spec §5): a borrow-APY strip below
+ * the supply strip — Morpho Blue + Kamino only, keyless, partial
+ * coverage. Each row carries its own protocol, market, chain, window
+ * ("24H AVG" Morpho, "CURRENT" Kamino) and source; no row is ever
+ * merged into a platform-wide rate. Aave / Compound / Sky / SparkLend
+ * / DefiLlama-borrow / other protocols render as explicit NO DATA rows.
+ * The Phase 1 "BORROW LEG: NO DATA" line in the supply strip is
+ * superseded by this strip and was removed with it.
+ *
  * Rows use flex-wrap + min-w-0 throughout (the Positions money-rows
  * lesson): a row must wrap inside its cell, never stretch the page.
  * Read-only: no supply/borrow action, no wallet connect, no amount
  * entry. Execution DISABLED (ladder top RECOMMEND).
  */
 import React from 'react';
-import { fetchProtocolIndex, fetchStablecoins, fetchYields, fmtUsd, useObservation } from '../live-data';
+import {
+  fetchProtocolIndex,
+  fetchStablecoins,
+  fetchYields,
+  fetchMorphoBorrowApy,
+  fetchKaminoBorrowApy,
+  fmtUsd,
+  useObservation,
+} from '../live-data';
 import { ProvenanceChip } from '../ProvenanceChip';
 import { MonoLine, Panel } from './shared';
 
@@ -34,14 +51,31 @@ const LENDING_PROTOCOL_SLUGS = new Set(['aave-v3', 'aave-v2', 'compound-v3', 'ka
 /** Collateral stablecoins for the strip (spec §4.1 / §4.5). */
 const COLLATERAL_STABLECOINS = new Set(['USDC', 'DAI', 'USDT']);
 
+/** Protocols with no keyless borrow-rate source (Phase 2 spec §3).
+ *  Rendered as explicit NO DATA rows — the gap stays visible, never
+ *  hidden and never filled with a derived figure. */
+const UNCOVERED_BORROW: { protocol: string; reason: string }[] = [
+  { protocol: 'AAVE', reason: 'NO KEYLESS BORROW-RATE SOURCE — THE SUBGRAPH IS KEYED' },
+  { protocol: 'COMPOUND', reason: 'NO KEYLESS BORROW-RATE SOURCE — API UNREACHABLE; V3 HAS NO PUBLIC REST' },
+  { protocol: 'SKY', reason: 'NO KEYLESS BORROW-RATE SOURCE — RATES ARE ON-CHAIN ONLY' },
+  { protocol: 'SPARKLEND', reason: 'NO KEYLESS BORROW-RATE SOURCE — RATES ARE ON-CHAIN ONLY; AGGREGATOR IS KEYED' },
+  { protocol: 'DEFILLAMA BORROW', reason: 'NO BORROW FIELD — THE YIELDS FEED CARRIES NO BORROW-RATE FIELDS' },
+  { protocol: 'OTHER PROTOCOLS', reason: 'NO KEYLESS BORROW-RATE SOURCE' },
+];
+
 export const LendingLivePanel: React.FC = () => {
   const yields = useObservation(() => fetchYields(), []);
   const protocols = useObservation(() => fetchProtocolIndex(), []);
   const stablecoins = useObservation(() => fetchStablecoins(), []);
+  const morphoBorrow = useObservation(() => fetchMorphoBorrowApy(), []);
+  const kaminoBorrow = useObservation(() => fetchKaminoBorrowApy(), []);
 
   const lendingPools = (yields.obs.value ?? []).filter((p) => LENDING_PROJECTS.has(p.project)).slice(0, 8);
   const lendingProtocols = (protocols.obs.value ?? []).filter((p) => LENDING_PROTOCOL_SLUGS.has(p.slug));
   const collateral = (stablecoins.obs.value ?? []).filter((s) => COLLATERAL_STABLECOINS.has(s.symbol));
+  const morphoRows = morphoBorrow.obs.value ?? [];
+  const kaminoRows = kaminoBorrow.obs.value ?? [];
+  const sourcedBorrowRows = [...morphoRows, ...kaminoRows];
 
   return (
     <Panel title="Live — lending rates (supply)">
@@ -90,10 +124,108 @@ export const LendingLivePanel: React.FC = () => {
                 : 'NO DATA — DefiLlama Yields could not be reached, or no lending pool was in the watched top 10. No yield figure is invented.'}
             </p>
           )}
+        </div>
+
+        {/* Borrow-APY strip (Phase 2, borrow-leg spec §5): Morpho Blue +
+            Kamino only — partial coverage, keyless. Each sourced row
+            carries its own protocol / market / chain / window / source;
+            nothing is merged into a platform-wide rate. Uncovered
+            protocols render as explicit NO DATA rows below. */}
+        <div className="space-y-2">
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+            <p className="font-mono text-[11px] font-semibold text-white">
+              BORROW APY — SOURCED MARKETS (MORPHO BLUE · KAMINO)
+            </p>
+            <span className="flex min-w-0 flex-wrap items-center gap-2">
+              <ProvenanceChip obs={morphoBorrow.obs} />
+              <button
+                type="button"
+                onClick={morphoBorrow.refresh}
+                className="rounded border border-white/15 bg-[#151515] px-2 py-1 font-mono text-[10px] text-white hover:border-[#00B7FF]/60"
+              >
+                REFRESH
+              </button>
+              <ProvenanceChip obs={kaminoBorrow.obs} />
+              <button
+                type="button"
+                onClick={kaminoBorrow.refresh}
+                className="rounded border border-white/15 bg-[#151515] px-2 py-1 font-mono text-[10px] text-white hover:border-[#00B7FF]/60"
+              >
+                REFRESH
+              </button>
+            </span>
+          </div>
+          {sourcedBorrowRows.length > 0 ? (
+            <div className="space-y-1.5">
+              {sourcedBorrowRows.map((r) => (
+                <div
+                  key={r.rowId}
+                  className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-lg bg-[#151515] px-3 py-2"
+                >
+                  <span className="min-w-0 font-mono text-xs">
+                    <span className="font-semibold text-white">
+                      {r.protocol === 'morpho-blue' ? 'MORPHO BLUE' : 'KAMINO'}
+                    </span>{' '}
+                    <span className="text-[#B8B8B8]">
+                      {r.market} · {r.chain} · {r.window} · {r.source}
+                    </span>
+                  </span>
+                  <span className="flex min-w-0 flex-wrap items-center gap-3 font-mono text-xs">
+                    <span className="text-[#B8B8B8]">
+                      SUPPLY {r.supplyApyPct === null ? 'NO DATA' : `${r.supplyApyPct.toFixed(2)}%`}
+                    </span>
+                    <span className="font-bold text-white">BORROW {r.borrowApyPct.toFixed(2)}%</span>
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="font-mono text-[11px] text-[#B8B8B8]">
+              {morphoBorrow.loading || kaminoBorrow.loading
+                ? 'FETCHING — the Morpho and Kamino borrow feeds (one fetch per recorded market, governor-cached)…'
+                : 'NO DATA — neither Morpho Read API nor Kamino public API returned a borrow rate. No borrow figure is invented.'}
+            </p>
+          )}
+          {/* Per-source honesty lines: a source that answered without a
+              borrow field, or could not be reached, says so on its own. */}
+          {morphoBorrow.obs.value !== null && morphoRows.length === 0 && !morphoBorrow.loading && (
+            <p className="font-mono text-[11px] text-[#B8B8B8]">
+              NO DATA — Morpho Read API answered, but no recorded market carried a borrow field. No borrow figure is invented.
+            </p>
+          )}
+          {morphoBorrow.obs.value === null && morphoBorrow.obs.status === 'NO_DATA' && !morphoBorrow.loading && (
+            <p className="font-mono text-[11px] text-[#B8B8B8]">
+              NO DATA — Morpho Read API could not be reached. No borrow figure is invented.
+            </p>
+          )}
+          {kaminoBorrow.obs.value !== null && kaminoRows.length === 0 && !kaminoBorrow.loading && (
+            <p className="font-mono text-[11px] text-[#B8B8B8]">
+              NO DATA — Kamino public API answered, but no recorded market carried a borrow field. No borrow figure is invented.
+            </p>
+          )}
+          {kaminoBorrow.obs.value === null && kaminoBorrow.obs.status === 'NO_DATA' && !kaminoBorrow.loading && (
+            <p className="font-mono text-[11px] text-[#B8B8B8]">
+              NO DATA — Kamino public API could not be reached. No borrow figure is invented.
+            </p>
+          )}
+          <div className="space-y-1.5">
+            {UNCOVERED_BORROW.map((u) => (
+              <div
+                key={u.protocol}
+                className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-lg bg-[#151515] px-3 py-2"
+              >
+                <span className="min-w-0 font-mono text-xs">
+                  <span className="font-semibold text-white">{u.protocol}</span>{' '}
+                  <span className="text-[#B8B8B8]">{u.reason}</span>
+                </span>
+                <span className="font-mono text-xs font-bold text-[#B8B8B8]">NO DATA</span>
+              </div>
+            ))}
+          </div>
           <MonoLine>
-            BORROW LEG: NO DATA — BORROW RATES ARE NOT AVAILABLE FROM THE CURRENT SOURCE
-            (DEFILLAMA YIELDS CARRIES NO BORROW-RATE FIELDS). BORROW APYS ARE NEVER DERIVED
-            FROM SUPPLY APYS.
+            BORROW LEG: PARTIAL — BORROW RATES ARE AVAILABLE FOR MORPHO BLUE AND KAMINO ONLY.
+            AAVE, COMPOUND, SKY, AND SPARKLEND HAVE NO KEYLESS BORROW-RATE SOURCE; THEIR BORROW
+            LEGS REMAIN NO DATA. BORROW APYS ARE NEVER DERIVED FROM SUPPLY APYS.
           </MonoLine>
         </div>
 

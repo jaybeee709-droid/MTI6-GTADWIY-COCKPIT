@@ -61,6 +61,15 @@ export type {
   ProtocolFeesEntry,
 } from './live-data-defillama';
 export {
+  fetchMorphoBorrowApy,
+  fetchKaminoBorrowApy,
+  MORPHO_BORROW_MARKETS,
+  KAMINO_BORROW_MARKETS,
+  parseMorphoApyAverages,
+  parseKaminoReserves,
+} from './live-data-borrow';
+export type { BorrowRow, MorphoMarketSelection, KaminoMarketSelection, KaminoReserveRaw } from './live-data-borrow';
+export {
   rawFromHuman,
   humanFromRaw,
   fetchSwapQuote,
