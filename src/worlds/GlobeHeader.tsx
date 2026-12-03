@@ -2,9 +2,13 @@
  * Each panel takes { ctx }: { ctx: WorldGlobeCtx } and renders the same JSX
  * the component rendered inline. No behavior change. */
 import { Globe } from 'lucide-react';
+import { getPosition, useGpsSnapshot } from '../gps/store';
 import type { WorldGlobeCtx } from './WorldGlobe-context';
 
 export function GlobeHeader({ ctx }: { ctx: WorldGlobeCtx }) {
+  // GPS position chip: re-renders on any GPS store change.
+  useGpsSnapshot();
+  const gpsPosition = getPosition();
   const onSelectWorld = ctx.onSelectWorld;
   return (
     <>
@@ -29,6 +33,17 @@ export function GlobeHeader({ ctx }: { ctx: WorldGlobeCtx }) {
         <div className="flex flex-wrap items-center gap-2">
           <span className="px-3 py-1.5 rounded-lg border border-white/15 bg-[#151515] text-[#B8B8B8] text-xs font-mono">
             READ-ONLY · NOT CONNECTED
+          </span>
+          {/* GPS Phase 1: position is UNKNOWN — no live GPS, no
+              device tracked. The chip reads the in-memory GPS
+              store; it never claims a position that does not exist. */}
+          <span
+            className="px-3 py-1.5 rounded-lg border border-[#00B7FF]/40 bg-[#151515] text-[#00B7FF] text-xs font-mono"
+            title="GPS Phase 1 — no live GPS, no tracking; position stays UNKNOWN until an owner opt-in in a later phase."
+          >
+            GPS · {gpsPosition.state === 'KNOWN'
+              ? `KNOWN ${gpsPosition.lat.toFixed(5)}, ${gpsPosition.lon.toFixed(5)}`
+              : 'POSITION UNKNOWN'}
           </span>
           {onSelectWorld && (
             <>

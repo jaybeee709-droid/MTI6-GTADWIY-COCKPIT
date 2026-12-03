@@ -3,6 +3,7 @@
  * the component rendered inline. No behavior change. */
 import { CryptoSphere } from './CryptoSphere';
 import { WorldMapEngine } from './WorldMapEngine';
+import { GlobeGpsPanel } from '../gps/GlobeGpsOverlay';
 import { LIVE_STREAMS, TWITCH_CHANNELS } from './WorldGlobe-streams-data';
 import type { WorldGlobeCtx } from './WorldGlobe-context';
 import { GlobeCamerasPanel, GlobeCryptoNotice, GlobeFlightsPanel, GlobeLayerChips, GlobePoiPanel } from './GlobeLayerPanels-1';
@@ -163,6 +164,7 @@ export function GlobeMapContainer({ ctx }: { ctx: WorldGlobeCtx }) {
             (owner ruling R2). */}
         <div className="absolute top-2 left-2 right-2 z-10 pointer-events-none flex flex-col gap-1.5 2xl:right-auto 2xl:bottom-2 2xl:w-48">
           <GlobeLayerChips ctx={ctx} />
+          <GlobeGpsPanel />
           <GlobeCryptoNotice ctx={ctx} />
           <GlobePoiPanel ctx={ctx} />
           <GlobeFlightsPanel ctx={ctx} />

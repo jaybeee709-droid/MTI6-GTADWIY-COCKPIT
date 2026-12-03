@@ -26,6 +26,14 @@ import {
   PROXY_PROVIDERS,
 } from '../security-posture-data';
 import { RESOURCE_PROVIDERS } from '../resource-catalog-data';
+import {
+  CBOM_ENTRIES,
+  CRYPTO_LAYER_DESCRIPTOR,
+  CURRENT_ALGORITHMS,
+  PQC_ALGORITHM_SLOTS,
+  PQC_READINESS,
+  cbomCounts,
+} from '../security';
 
 /* ============================================================================
  * 4. SecurityWorld — structure kept; every claimed fact replaced with an
@@ -449,6 +457,119 @@ export const SecurityWorld: React.FC = () => {
         <p className="font-mono text-[9px] leading-relaxed text-[#B8B8B8]">
           THIS PANEL READS THE PLATFORM'S OWN DECLARED FACTS. IT IS NOT A SCAN RESULT AND NOT A
           MONITOR: IT CLAIMS NO DETECTION, NO PENETRATION TEST, AND NO LIVE SECURITY FEED.
+        </p>
+      </div>
+
+      {/* CRYPTOGRAPHY CENTER (PQC Phase 1, 2026-12-03) — architecture
+          only. Active algorithms, key inventory, PQC readiness, hybrid
+          status, migration progress, all read from the CBOM registry
+          (src/security/cbom.ts) and the Crypto Layer descriptors
+          (src/security/crypto-layer.ts). Nothing here encrypts, signs,
+          or verifies: the Crypto Layer is NOT wired into any call
+          path, and anything not implemented is labelled
+          "Not Implemented Yet". Secret NAMES only, never values. */}
+      <div className="rounded-2xl border border-white/10 bg-[#101010] p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="flex items-center gap-2 font-mono text-xs text-[#00B7FF]">
+            <Key className="h-4 w-4" /> CRYPTOGRAPHY CENTER — PQC PHASE 1 (ARCHITECTURE ONLY)
+          </span>
+          <span className="font-mono text-[10px] text-[#B8B8B8]">
+            LAYER {CRYPTO_LAYER_DESCRIPTOR.version.toUpperCase()} ·{' '}
+            {CRYPTO_LAYER_DESCRIPTOR.wired ? 'WIRED' : 'NOT WIRED INTO ANY CALL PATH'}
+          </span>
+        </div>
+
+        <div className="space-y-1.5 font-mono text-[10px] text-[#B8B8B8]">
+          <p>
+            ACTIVE ALGORITHMS:{' '}
+            {CURRENT_ALGORITHMS.map((a) => `${a.id} (${a.status})`).join(' · ')}
+          </p>
+          <p>
+            PQC READINESS: {PQC_READINESS.algorithms} · HYBRID STATUS:{' '}
+            {CRYPTO_LAYER_DESCRIPTOR.hybrid.status === 'NOT_IMPLEMENTED'
+              ? 'NOT IMPLEMENTED YET'
+              : CRYPTO_LAYER_DESCRIPTOR.hybrid.status}{' '}
+            ({CRYPTO_LAYER_DESCRIPTOR.hybrid.classical} + {CRYPTO_LAYER_DESCRIPTOR.hybrid.pqc}) ·
+            MIGRATION: {CRYPTO_LAYER_DESCRIPTOR.migration.state.replace('_', ' ')} ·{' '}
+            {CRYPTO_LAYER_DESCRIPTOR.migration.note}
+          </p>
+          <p>
+            KEY INVENTORY: {cbomCounts().ACTIVE} ACTIVE · {cbomCounts().NOT_IMPLEMENTED} NOT
+            IMPLEMENTED YET · {cbomCounts().NOT_DEPLOYED} NOT DEPLOYED · {cbomCounts().NONE_IN_APP}{' '}
+            NONE IN APP — {CBOM_ENTRIES.length} ENTRIES TOTAL. WALLET SIGNING KEYS: NONE IN APP —
+            SIGNING HAPPENS ONLY INSIDE THE USER'S EXTERNAL WALLET; STAR AND TRIBE BOTS NEVER
+            RECEIVE SIGNING-KEY MATERIAL.
+          </p>
+        </div>
+
+        <div className="space-y-2">
+          <p className="font-mono text-[10px] font-semibold text-white">
+            ACTIVE ALGORITHMS — WHAT ACTUALLY RUNS
+          </p>
+          {CURRENT_ALGORITHMS.map((a) => (
+            <div key={a.id} className="rounded border border-white/10 bg-[#050505] px-3 py-2">
+              <p className="font-mono text-[11px] text-white">
+                {a.id} <span className="text-[#32D74B]">· {a.status}</span>
+                {a.standard ? <span className="text-[#B8B8B8]"> · {a.standard}</span> : null}
+              </p>
+              <p className="font-mono text-[9px] leading-relaxed text-[#B8B8B8]">
+                {a.runsAt} — {a.note}
+              </p>
+            </div>
+          ))}
+        </div>
+
+        <div className="space-y-2">
+          <p className="font-mono text-[10px] font-semibold text-white">
+            PQC SLOTS — NOT IMPLEMENTED YET (VOCABULARY ONLY, NO LIBRARY ADDED)
+          </p>
+          {PQC_ALGORITHM_SLOTS.map((a) => (
+            <div key={a.id} className="rounded border border-white/10 bg-[#050505] px-3 py-2">
+              <p className="font-mono text-[11px] text-white">
+                {a.id} <span className="text-[#FFB020]">· NOT IMPLEMENTED YET</span>
+                <span className="text-[#B8B8B8]"> · {a.standard}</span>
+              </p>
+              <p className="font-mono text-[9px] leading-relaxed text-[#B8B8B8]">{a.note}</p>
+            </div>
+          ))}
+        </div>
+
+        <div className="space-y-2">
+          <p className="font-mono text-[10px] font-semibold text-white">
+            KEY &amp; SECRET INVENTORY — NAMES ONLY, NEVER VALUES
+          </p>
+          {CBOM_ENTRIES.map((e) => (
+            <div key={e.id} className="rounded border border-white/10 bg-[#050505] px-3 py-2">
+              <p className="font-mono text-[11px] text-white">
+                {e.name}{' '}
+                <span
+                  className={
+                    e.status === 'ACTIVE'
+                      ? 'text-[#32D74B]'
+                      : e.status === 'NOT_IMPLEMENTED'
+                        ? 'text-[#FFB020]'
+                        : 'text-[#C8CFD8]'
+                  }
+                >
+                  · {e.status === 'NOT_IMPLEMENTED' ? 'NOT IMPLEMENTED YET' : e.status.replace('_', ' ')}
+                </span>
+              </p>
+              <p className="font-mono text-[9px] leading-relaxed text-[#B8B8B8]">
+                {e.category}
+                {e.algorithm ? ` · ${e.algorithm}` : ''} · {e.location} · CUSTODY {e.custody} ·
+                SOURCE {e.source}
+              </p>
+              <p className="font-mono text-[9px] leading-relaxed text-[#B8B8B8]">{e.note}</p>
+            </div>
+          ))}
+        </div>
+
+        <p className="font-mono text-[9px] leading-relaxed text-[#B8B8B8]">
+          AI ISOLATION: THE CRYPTO LAYER HAS NO KEY-MATERIAL TYPE — NO FUNCTION ACCEPTS OR
+          RETURNS RAW KEY BYTES — SO STAR AND TRIBE BOTS CANNOT RECEIVE SIGNING-KEY MATERIAL
+          THROUGH IT. SIGNING LIVES BEHIND THE WALLET BOUNDARY ONLY. FINANCIAL EXECUTION IS
+          DISABLED BY DESIGN (CAN_EXECUTE = FALSE). THIS CENTER IS AN INVENTORY AND A
+          RESERVED ARCHITECTURAL SLOT, NOT A LIVE CRYPTO SYSTEM.
         </p>
       </div>
     </div>

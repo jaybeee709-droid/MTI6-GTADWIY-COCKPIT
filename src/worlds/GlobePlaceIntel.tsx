@@ -1,11 +1,36 @@
 /* World Globe — Place Intelligence card (focus, nearby nodes, alerts). (split from WorldGlobe.tsx, v262).
  * Each panel takes { ctx }: { ctx: WorldGlobeCtx } and renders the same JSX
  * the component rendered inline. No behavior change. */
+import { useMemo } from 'react';
 import { bearingCompass } from './WorldGlobe-data';
+import { formatDistance, haversineMeters } from '../gps/geo';
+import { collectLocatedRecords } from '../gps/located';
+import { getPosition, useGpsSnapshot } from '../gps/store';
 import type { WorldGlobeCtx } from './WorldGlobe-context';
 
 export function GlobePlaceIntel({ ctx }: { ctx: WorldGlobeCtx }) {
   const focusPoint = ctx.focusPoint;
+  // GPS Phase 1: located nodes near the focus, from real records
+  // only. Re-renders on GPS store changes; the counts refresh on
+  // explicit panel refresh, never by polling.
+  const gpsVersion = useGpsSnapshot();
+  const gpsPosition = getPosition();
+  const gpsNearby = useMemo(() => {
+    if (!focusPoint) return { nodes: [] as { id: string; title: string; layer: string; lat: number; lon: number; dist: number }[], totalLocated: 0 };
+    const { records, totalLocated } = collectLocatedRecords();
+    const nodes = records
+      .map((r) => ({
+        id: r.id,
+        title: r.title,
+        layer: r.layer,
+        lat: r.lat,
+        lon: r.lon,
+        dist: haversineMeters(focusPoint.lat, focusPoint.lon, r.lat, r.lon),
+      }))
+      .filter((n) => n.dist <= 1000)
+      .sort((a, b) => a.dist - b.dist);
+    return { nodes, totalLocated };
+  }, [focusPoint, gpsVersion]);
   return (
     <>
       {/* v225 — Place Intelligence: the World Engine relationship
@@ -347,6 +372,41 @@ export function GlobePlaceIntel({ ctx }: { ctx: WorldGlobeCtx }) {
                         {bearingCompass(focusPoint.lat, focusPoint.lon, n.poi.lat, n.poi.lon)}
                       </span>
                     </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          <div>
+            <div className="font-mono text-[10px] text-white">GPS — LOCATED NODES WITHIN 1 KM</div>
+            {gpsPosition.state === 'UNKNOWN' ? (
+              <p className="font-mono text-[10px] leading-relaxed text-[#B8B8B8]">
+                GPS POSITION: UNKNOWN — no live GPS in Phase 1, no device tracked. Distances below
+                are measured from this focus point, not from you.
+              </p>
+            ) : (
+              <p className="font-mono text-[10px] leading-relaxed text-[#B8B8B8]">
+                GPS POSITION: KNOWN ({gpsPosition.lat.toFixed(5)}, {gpsPosition.lon.toFixed(5)} —
+                OWNER-SET REFERENCE, NOT LIVE GPS).
+              </p>
+            )}
+            {gpsNearby.nodes.length === 0 ? (
+              <p className="font-mono text-[10px] leading-relaxed text-[#B8B8B8]">
+                NO LOCATED RECORDS WITHIN 1 KM OF THIS PLACE — {gpsNearby.totalLocated} located
+                record(s) exist in the GPS store in total; the overlay layers show only records
+                that actually carry a location, and none do yet.
+              </p>
+            ) : (
+              <ul className="mt-1 space-y-0.5">
+                {gpsNearby.nodes.map((n) => (
+                  <li key={n.id} className="flex w-full justify-between gap-3 font-mono text-[10px] text-[#B8B8B8]">
+                    <span className="truncate">
+                      {n.title} · {n.layer.toUpperCase()}
+                    </span>
+                    <span className="shrink-0">
+                      {formatDistance(n.dist)} ·{' '}
+                      {bearingCompass(focusPoint.lat, focusPoint.lon, n.lat, n.lon)}
+                    </span>
                   </li>
                 ))}
               </ul>

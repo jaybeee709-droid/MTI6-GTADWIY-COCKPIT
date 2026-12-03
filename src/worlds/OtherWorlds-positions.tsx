@@ -183,11 +183,11 @@ const PositionRecordsSection: React.FC = () => {
 
       <div className="grid gap-2 md:grid-cols-2">
         {MONEY_FIELDS.map(({ key, label }) => (
-          <div key={key} className="flex items-center gap-2">
+          <div key={key} className="flex min-w-0 flex-wrap items-center gap-2">
             <span className="w-24 shrink-0 font-mono text-[10px] text-[#B8B8B8]">{label}</span>
-            <input aria-label={`${label} value`} placeholder="value — blank = UNKNOWN" inputMode="decimal" value={money[key].value} onChange={(e) => setMoney({ ...money, [key]: { ...money[key], value: e.target.value } })} className={`${inputCls} w-28`} />
-            <input aria-label={`${label} currency`} value={money[key].currency} onChange={(e) => setMoney({ ...money, [key]: { ...money[key], currency: e.target.value } })} className={`${inputCls} w-16`} />
-            <input aria-label={`${label} source`} placeholder="source" value={money[key].source} onChange={(e) => setMoney({ ...money, [key]: { ...money[key], source: e.target.value } })} className={`${inputCls} flex-1`} />
+            <input aria-label={`${label} value`} placeholder="value — blank = UNKNOWN" inputMode="decimal" value={money[key].value} onChange={(e) => setMoney({ ...money, [key]: { ...money[key], value: e.target.value } })} className={`${inputCls} w-28 min-w-0`} />
+            <input aria-label={`${label} currency`} value={money[key].currency} onChange={(e) => setMoney({ ...money, [key]: { ...money[key], currency: e.target.value } })} className={`${inputCls} w-16 min-w-0`} />
+            <input aria-label={`${label} source`} placeholder="source" value={money[key].source} onChange={(e) => setMoney({ ...money, [key]: { ...money[key], source: e.target.value } })} className={`${inputCls} min-w-0 flex-1`} />
           </div>
         ))}
       </div>

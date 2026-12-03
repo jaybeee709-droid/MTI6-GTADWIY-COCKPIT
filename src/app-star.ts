@@ -3,6 +3,7 @@
 import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import { fetchStarStatus, recordLocalReply, starChat, StarError } from './star-client';
 import { buildStarSystemPrompt } from './star-context';
+import { answerGpsQuery } from './gps/star-queries';
 import { answerLocally } from './star-local';
 import { reportWrongAnswer } from './instant-lessons';
 import { executorById, runAdHocTask, runtimeCommandFor } from './worker-runtime';
@@ -94,6 +95,20 @@ export function useStarChat(args: {
     const threadWithUser = [...starThread, userMsg];
     setStarThread(threadWithUser);
     setStarInput('');
+    // GPS Phase 1 — read-only location queries over existing
+    // records (INFORMATIONAL + READ_ONLY only; TRANSACTIONAL is
+    // never granted). Runs before either brain, so it works in
+    // both STAR modes. A matched question is answered from the
+    // platform's own records; anything else falls through to the
+    // runtime commands, task creation, and the brains below.
+    const gpsAnswer = answerGpsQuery(text);
+    if (gpsAnswer) {
+      setStarThread([
+        ...threadWithUser,
+        { role: 'assistant', content: gpsAnswer, kind: 'demo' },
+      ]);
+      return;
+    }
     // Worker-runtime commands (v172): "run a price check" and
     // its kin execute locally through the runtime — a real task
     // is recorded in Bot Operations, run, and completed with
