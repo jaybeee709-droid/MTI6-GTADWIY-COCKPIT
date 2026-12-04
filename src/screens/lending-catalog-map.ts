@@ -17,9 +17,12 @@
  *
  * Gaps carried verbatim from the Lane 1 plan — nothing here is
  * filled by invention:
- *   G1  Morpho and SparkLend have NO entity record (0 mentions in
- *       src/entity-data.ts) — entityRef renders NO DATA until the
- *       owner rules on M2.
+ *   G1  CLOSED Dec 4, 2026 (Build 3, entity-batch-3): Morpho and
+ *       SparkLend now HAVE entity records (protocol-morpho,
+ *       protocol-sparklend) — created under the owner's ruled M1
+ *       (every protocol requires an entity, no exceptions) and the
+ *       Dec 4 ~16:36 generator-amendment authorization. Their
+ *       entityRef rows below resolve to the frozen records.
  *   G3  Compound v3 (Comet) borrow leg has no exact type: the
  *       frozen single-collateral/single-loan definition requires
  *       one collateral AND one loan asset; a Comet market has one
@@ -137,9 +140,8 @@ export const LENDING_CATALOG_MAP: CatalogMapRow[] = [
   },
   {
     feedSlug: 'morpho-blue',
-    entityRef: null,
-    entityNote:
-      'NO DATA — no protocol-morpho entity exists (G1). The mapping needs an entity addition (Batch D/E territory — NOT authorized) or an owner ruling on M2.',
+    entityRef: 'protocol-morpho',
+    entityNote: null,
     majorActivityId: 'major-asset-lending',
     typeId: 'type-asset-lending-isolated-lending-market',
     typeNote: null,
@@ -207,9 +209,9 @@ export const LENDING_CATALOG_MAP: CatalogMapRow[] = [
   },
   {
     feedSlug: 'sparklend',
-    entityRef: null,
+    entityRef: 'protocol-sparklend',
     entityNote:
-      'NO DATA — no protocol-sparklend entity exists (G1). Sky is a separate identity; SparkLend is not Sky’s lending market in frozen data. Same gap class as Morpho (M2).',
+      'SparkLend is a separate identity from Sky; it is not Sky’s lending market in frozen data.',
     majorActivityId: 'major-asset-lending',
     typeId: 'type-asset-lending-pooled-lending-market',
     typeNote: null,

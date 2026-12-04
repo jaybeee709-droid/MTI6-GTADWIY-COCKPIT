@@ -494,9 +494,10 @@ export const MoneyRadarScreen: React.FC<{
         </div>
         <p className="font-mono text-[9px] leading-relaxed text-[#B8B8B8]">
           The watched set is owner-governed. Adding a project (aave-v4, morpho-blue, sky-lending,
-          sparklend — spec D-4) is an owner decision, not a UI default. Morpho and SparkLend have NO
-          frozen entity record — they render as NO DATA / no record on the Opportunity dashboard, never
-          as if registered. Kamino concentrated-liquidity vaults are NOT curated lending vaults.
+          sparklend — spec D-4) is an owner decision, not a UI default. Morpho and SparkLend have
+          frozen entity records (entity-batch-3, Dec 4, 2026) — their catalog joins resolve; they
+          stay out of the watched set until the owner's D-4 decision. Kamino concentrated-liquidity
+          vaults are NOT curated lending vaults.
         </p>
       </div>
 
