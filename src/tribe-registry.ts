@@ -158,12 +158,14 @@ export type RegistryRowMap = Record<string, RegistryRecord>;
 export const DEFAULT_PERMISSION_CLASS: Permission[] = ['INFORMATIONAL', 'READ_ONLY'];
 
 /** A permission class is valid when it is a non-empty subset of
- *  PERMISSIONS with no TRANSACTIONAL (spec §8). */
+ *  PERMISSIONS with no TRANSACTIONAL and no UNAVAILABLE (spec §8,
+ *  UQ-4 RULED Dec 4 ~15:24: UNAVAILABLE is a system state, not a
+ *  grant — a stored class containing it is malformed). */
 export function isValidPermissionClass(value: unknown): value is Permission[] {
   return (
     Array.isArray(value) &&
     value.length > 0 &&
-    value.every((p) => isKnownPermission(p) && p !== 'TRANSACTIONAL')
+    value.every((p) => isKnownPermission(p) && p !== 'TRANSACTIONAL' && p !== 'UNAVAILABLE')
   );
 }
 
@@ -249,7 +251,10 @@ function upsertRow(
 
 /** Set a principal's permission class (owner-only UI action).
  *  TRANSACTIONAL is refused always — and the refusal is logged
- *  as a REGISTRY_PERMISSION_SET refusal note, never silent. */
+ *  as a REGISTRY_PERMISSION_SET refusal note, never silent.
+ *  UNAVAILABLE is refused the same way (UQ-4 RULED Dec 4 ~15:24):
+ *  it is a system state, not a grant, so a class containing it is
+ *  malformed and never stored. */
 export function setPermissionClass(
   rows: RegistryRowMap,
   principalId: string,
@@ -270,6 +275,19 @@ export function setPermissionClass(
     return {
       rows,
       error: 'TRANSACTIONAL is refused in a permission class — it is validated, never granted.',
+    };
+  }
+  if (Array.isArray(permissionClass) && permissionClass.includes('UNAVAILABLE' as Permission)) {
+    recordRegistryEvent({
+      kind: 'REGISTRY_PERMISSION_SET',
+      principalId,
+      by,
+      detail: `Refused: UNAVAILABLE cannot be stored in a permission class for ${principalDisplayName(principalId)} — it is a system state, not a grant.`,
+      ...(note ? { note } : {}),
+    });
+    return {
+      rows,
+      error: 'UNAVAILABLE is refused in a permission class — it is a system state, not a grant.',
     };
   }
   if (!isValidPermissionClass(permissionClass))
@@ -434,7 +452,7 @@ export function workersUnder(principalId: string, workers: WorkerRecord[]): Work
   );
 }
 
-function missionQueueFor(principalId: string, missions: Mission[]): PrincipalMissionQueue {
+export function missionQueueFor(principalId: string, missions: Mission[]): PrincipalMissionQueue {
   const held = missions.filter((m) => m.principalId === principalId);
   const queued = held
     .filter((m) => m.state === 'DRAFT' || m.state === 'QUEUED')

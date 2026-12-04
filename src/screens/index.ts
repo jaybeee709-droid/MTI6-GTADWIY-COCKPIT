@@ -22,3 +22,5 @@ export { AccountsFinanceScreen } from './AccountsFinanceScreen';
 export { WebBotWorkScreen } from './WebBotWorkScreen';
 export { DataAnalyticsScreen } from './DataAnalyticsScreen';
 export { CryptoWorkspacesScreen } from './CryptoWorkspacesScreen';
+export { MoneyRadarScreen } from './MoneyRadarScreen';
+export { OpportunityDashboardScreen } from './OpportunityDashboardScreen';

@@ -24,7 +24,8 @@
  * spawning, no Runtime code, no Knowledge Layer reads of its
  * own — ref resolution stays the caller's job, through
  * resolveMissionRefs, and only for missions the viewed principal
- * holds (resolvableRefsFor is the ownership gate).
+ * holds (resolvableRefsFor is the console's pre-check; the
+ * Knowledge Layer enforces ownership).
  */
 import {
   allPrincipalRecords,
@@ -626,16 +627,17 @@ export function currentTaskFor(worker: WorkerRecord, tasks: WorkerTask[]): Worke
 }
 
 /* ------------------------------------------------------------------ */
-/* Refs — ownership gate for resolveMissionRefs                        */
+/* Refs — pre-check for resolveMissionRefs (the layer enforces)  */
 /* ------------------------------------------------------------------ */
 
 /** Refs the console may resolve: the refs of missions the
- *  viewed principal holds, and nothing else. The layer's
- *  mission/task ref steps are ungated coordination reads with
- *  no mission-ownership check (Build 1 deviation 6) — so the
- *  HUD must not resolve another principal's mission refs.
- *  Until the layer's ownership rule is decided, resolve refs
- *  only within the viewed principal's own held missions. */
+ *  viewed principal holds, and nothing else. This is the
+ *  console's pre-check, not enforcement: the Knowledge Layer
+ *  enforces ownership in resolveMissionRefs (step-0 + steps
+ *  3–4, Dec 4 amendment), so if this pre-check and the layer
+ *  ever disagree, the layer wins. The pre-check stays because
+ *  it gives the owner a specific, named refusal instead of the
+ *  layer's deliberately silent empty result. */
 export function resolvableRefsFor(
   record: TribePrincipalRecord,
 ): { missionId: string; refs: string[] }[] {

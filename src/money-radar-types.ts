@@ -109,6 +109,10 @@ export const RADAR_CATEGORY_STATES: { name: string; state: 'ACTIVE' | 'NO_DATA';
 
 export const BASELINE_KEY = 'mti6_money_radar_baseline_v1';
 export const SIGNALS_KEY = 'mti6_money_radar_signals_v1';
+/* Scan lifecycle history (Dec 4, 2026 build) — see
+ * RadarScanHistoryEntry in money-radar-types.ts. */
+export const SCAN_HISTORY_KEY = 'mti6_money_radar_scan_history_v1';
+export const MAX_SCAN_HISTORY = 20;
 export const OPP_KEY = 'mti6_opportunities_v1';
 export const MAX_SIGNALS = 300;
 export const MAX_DISPATCH_PER_SCAN = 6;
@@ -202,6 +206,28 @@ export interface RadarScanResult {
   candidatesCreated: number;
   candidatesExisting: number;
   dispatched: RadarDispatch[];
+}
+
+/* One recorded scan (Money Radar + Opportunity dashboard build,
+ * Dec 4, 2026): scan lifecycle history, not logs. Appended by
+ * runMoneyRadarScan for every scan that runs — including a scan
+ * whose feed answers NO DATA (recorded with outcome NO DATA and
+ * the reason, never carrying forward the previous scan's numbers).
+ * REBASELINE entries record an owner re-baseline with its reason.
+ * History ≠ logs: diagnostics stay in Operations. */
+export interface RadarScanHistoryEntry {
+  kind: 'SCAN' | 'REBASELINE';
+  at: number;
+  status: string;
+  source: string | null;
+  poolsObserved: number;
+  newSignals: number;
+  totalSignals: number;
+  candidatesCreated: number;
+  candidatesExisting: number;
+  dispatched: number;
+  reason: string | null;
+  by: string;
 }
 
 export interface RadarSummary {

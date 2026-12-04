@@ -1,7 +1,7 @@
 // Split from src/App.tsx (v265) — move-only refactor, no behaviour change.
 // The public API is unchanged: see src/App.tsx (barrel).
 import React from 'react';
-import { BookOpen, Bot, ChartColumn, Coins, Compass, Cpu, DollarSign, FolderKanban, Gauge, Globe, Landmark, LayoutGrid, Library, ListChecks, Monitor, PieChart, Settings, Shield, TrendingUp, User, Wallet, Wrench } from 'lucide-react';
+import { BookOpen, Bot, ChartColumn, Coins, Compass, Cpu, DollarSign, FolderKanban, Gauge, Globe, Landmark, LayoutGrid, Library, ListChecks, Monitor, PieChart, Radar, Settings, Shield, Telescope, TrendingUp, User, Wallet, Wrench } from 'lucide-react';
 
 export type ViewMode = 'Standard' | 'Advanced' | 'All';
 export type ExecutionMode = 'Read-Only' | 'Paper / Sim' | 'Guarded Auto';
@@ -28,7 +28,9 @@ export type WorldId =
   | 'accounts-finance'
   | 'web-bot-work'
   | 'data-analytics'
-  | 'crypto-workspaces';
+  | 'crypto-workspaces'
+  | 'money-radar'
+  | 'opportunity-dashboard';
 
 export interface WorldDef {
   id: WorldId;
@@ -151,6 +153,12 @@ export const WORLDS: WorldDef[] = [
   { id: 'web-bot-work', label: 'Web — Bot Work', tier: 'Advanced', accent: '#00B7FF', icon: <Monitor className="h-4 w-4" /> },
   { id: 'data-analytics', label: 'Data Analytics', tier: 'Standard', accent: '#8B5CFF', icon: <ChartColumn className="h-4 w-4" /> },
   { id: 'crypto-workspaces', label: 'Crypto Workspaces', tier: 'Advanced', accent: '#8B5CFF', icon: <LayoutGrid className="h-4 w-4" /> },
+  // Lane 2 build, Dec 4, 2026 — Money Radar + Opportunity dashboard
+  // (spec MTI6-Money-Radar-Opportunity-Dashboard-Spec-Draft-2026-12-04).
+  // Standard tier: everyday command-center screens. Derived views
+  // over existing stores; nothing here executes.
+  { id: 'money-radar', label: 'Money Radar', tier: 'Standard', accent: '#00B7FF', icon: <Radar className="h-4 w-4" /> },
+  { id: 'opportunity-dashboard', label: 'Opportunity Dashboard', tier: 'Standard', accent: '#8B5CFF', icon: <Telescope className="h-4 w-4" /> },
 ];
 
 /* Platform menu content (owner revision, 2026-11-23): the menu inside
@@ -194,4 +202,6 @@ export const MENU_DESC: Record<WorldId, string> = {
   'web-bot-work': 'Web work queue for bots',
   'data-analytics': 'Charts & analysis',
   'crypto-workspaces': 'All 58 crypto workspaces',
+  'money-radar': 'Scan surface — signals vs the stored baseline, feeds NOT_CONNECTED until a scan runs',
+  'opportunity-dashboard': 'Pipeline ends at PREPARED — costs UNKNOWN, no return figures, nothing executes',
 };

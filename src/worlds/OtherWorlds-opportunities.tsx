@@ -12,6 +12,7 @@ import {
   simulate,
   type SimulationRecord,
 } from '../simulator';
+import { recordPipelineEvent } from '../screens/opportunity-dashboard-data';
 
 /* ============================================================================
  * 1. OpportunitiesWorld — honest: the pipeline ends at PREPARED with
@@ -41,7 +42,12 @@ type OppTab = (typeof OPP_TABS)[number];
  * are owner-entered and UNVERIFIED; there is no feed and nothing
  * here executes. */
 const OPP_STORE_KEY = 'mti6_opportunities_v1';
-const OPP_STAGES = [
+/* Shared with the Opportunity dashboard (Dec 4, 2026 build):
+ * the dashboard is a derived view over this SAME store — same
+ * key, same record shape, same 10-stage pipeline ending at
+ * PREPARED. Exported, not duplicated, so the two screens can
+ * never disagree about what a record is. */
+export const OPP_STAGES = [
   'DISCOVERED',
   'IDENTIFIED',
   'DATA_VERIFIED',
@@ -54,7 +60,7 @@ const OPP_STAGES = [
   'PREPARED',
 ] as const;
 
-interface OppRecord {
+export interface OppRecord {
   id: string;
   title: string;
   assetRef: { assetClassId: string; chain: string };
@@ -67,9 +73,23 @@ interface OppRecord {
   pipelineState: string;
   protocolRef?: { name: string; source: string };
   returnSource?: { description: string; source: string };
+  /** Radar review state, carried only on Money Radar candidates
+   *  (written by runMoneyRadarScan): the signal ids behind the
+   *  candidate, its evidence, and the observation's freshness.
+   *  Absent on owner-entered records. */
+  radar?: {
+    type?: string;
+    asset?: string;
+    boardState?: string;
+    signalIds?: string[];
+    evidenceCount?: number;
+    sourceCount?: number;
+    supportStatus?: string;
+    freshness?: string;
+  };
 }
 
-function loadOppRecords(): OppRecord[] {
+export function loadOppRecords(): OppRecord[] {
   try {
     const raw = localStorage.getItem(OPP_STORE_KEY);
     if (!raw) return [];
@@ -80,7 +100,7 @@ function loadOppRecords(): OppRecord[] {
   }
 }
 
-function saveOppRecords(records: OppRecord[]): void {
+export function saveOppRecords(records: OppRecord[]): void {
   try {
     localStorage.setItem(OPP_STORE_KEY, JSON.stringify(records));
   } catch {
@@ -172,6 +192,13 @@ export const OpportunitiesWorld: React.FC = () => {
     const curIdx = OPP_STAGES.indexOf(r.pipelineState as (typeof OPP_STAGES)[number]);
     if (curIdx >= 0 && curIdx < simIdx) {
       persist(records.map((x) => (x.id === r.id ? { ...x, pipelineState: 'SIMULATED' } : x)));
+      recordPipelineEvent({
+        oppId: r.id,
+        from: r.pipelineState,
+        to: 'SIMULATED',
+        note: 'Simulation run by the owner (Opportunities world) — SIMULATED is reached only by running a simulation, never by manual advance.',
+        reason: 'NOT RECORDED',
+      });
     }
     setSimFor('');
     setSimAmount('');
@@ -192,6 +219,13 @@ export const OpportunitiesWorld: React.FC = () => {
         if (r.id !== id) return r;
         const j = OPP_STAGES.indexOf(r.pipelineState as (typeof OPP_STAGES)[number]);
         if (j < 0 || j >= OPP_STAGES.length - 1) return r;
+        recordPipelineEvent({
+          oppId: r.id,
+          from: r.pipelineState,
+          to: OPP_STAGES[j + 1],
+          note: 'Advanced by the owner (Opportunities world) — forward-only; SIMULATED is never reached this way.',
+          reason: 'NOT RECORDED',
+        });
         return { ...r, pipelineState: OPP_STAGES[j + 1] };
       }),
     );

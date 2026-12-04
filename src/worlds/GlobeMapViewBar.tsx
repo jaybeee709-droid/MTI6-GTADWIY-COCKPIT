@@ -262,7 +262,7 @@ export function GlobeMapViewBar({ ctx }: { ctx: WorldGlobeCtx }) {
             </button>
           ))}
         </span>
-        <span className="flex items-center gap-1">
+        <span className="flex min-w-0 flex-wrap items-center gap-1">
           <span className="text-[#B8B8B8]">LENS</span>
           {(['world', 'crypto', 'earnings', 'security', 'transit', 'coverage'] as const).map((l) => (
             <button

@@ -13,6 +13,7 @@ import {
   loadOpps,
   loadSignals,
   principalForRole,
+  recordScanHistory,
   saveBaseline,
   saveSignals,
   scanDexVolumeSignals,
@@ -57,6 +58,23 @@ export async function runMoneyRadarScan(): Promise<RadarScanResult> {
   };
   const obs = await fetchYields();
   if (!obs.value || obs.value.length === 0) {
+    /* A scan whose feed returns NO DATA records the scan with
+     * outcome NO DATA and the reason; it does not carry forward
+     * the previous scan's numbers as if they were fresh. */
+    recordScanHistory({
+      kind: 'SCAN',
+      at: Date.now(),
+      status: obs.status,
+      source: obs.source,
+      poolsObserved: 0,
+      newSignals: 0,
+      totalSignals: loadSignals().length,
+      candidatesCreated: 0,
+      candidatesExisting: 0,
+      dispatched: 0,
+      reason: obs.note || 'The yields feed answered with no pools.',
+      by: 'scan',
+    });
     return { ...empty, status: obs.status, source: obs.source };
   }
   const source = obs.source ?? 'DefiLlama Yields';
@@ -362,6 +380,20 @@ export async function runMoneyRadarScan(): Promise<RadarScanResult> {
   }
 
   saveBaseline({ observedAt, source, status: obs.status, pools: current, prices: priceObs, protocolSlugs, governanceIds, dexVolumes, protocolFees, stablecoinDrift, perpFunding, pendleApy });
+  recordScanHistory({
+    kind: 'SCAN',
+    at: observedAt,
+    status: obs.status,
+    source,
+    poolsObserved: current.length,
+    newSignals: freshSignals.length,
+    totalSignals: loadSignals().length,
+    candidatesCreated,
+    candidatesExisting,
+    dispatched: dispatched.length,
+    reason: null,
+    by: 'scan',
+  });
   return {
     status: obs.status,
     source,
@@ -372,5 +404,83 @@ export async function runMoneyRadarScan(): Promise<RadarScanResult> {
     candidatesCreated,
     candidatesExisting,
     dispatched,
+  };
+}
+
+/* RE-BASELINE (owner action, Dec 4, 2026 build; spec D-6):
+ * record the current governed yields observation as the new
+ * baseline WITHOUT minting signals — the next scan then diffs
+ * against this observation. Owner only, and a reason is
+ * required: the reason is recorded in the scan history with
+ * actor 'owner'. The baseline is never silently re-based by
+ * viewing a screen. A NO DATA observation re-bases nothing and
+ * records the attempt with its outcome. */
+export async function rebaselineRadar(
+  reason: string,
+): Promise<{ ok: boolean; message: string }> {
+  const trimmed = reason.trim();
+  if (!trimmed) return { ok: false, message: 'Not re-based: a reason is required.' };
+  const obs = await fetchYields();
+  if (!obs.value || obs.value.length === 0) {
+    recordScanHistory({
+      kind: 'REBASELINE',
+      at: Date.now(),
+      status: obs.status,
+      source: obs.source,
+      poolsObserved: 0,
+      newSignals: 0,
+      totalSignals: loadSignals().length,
+      candidatesCreated: 0,
+      candidatesExisting: 0,
+      dispatched: 0,
+      reason: `Re-baseline refused — ${obs.note || 'the yields feed answered with no pools.'} Owner reason was: ${trimmed}`,
+      by: 'owner',
+    });
+    return {
+      ok: false,
+      message: `Not re-based: the yields feed answered ${obs.status} with no pools — the previous baseline stands.`,
+    };
+  }
+  const observedAt = obs.fetchedAt ?? Date.now();
+  const previous = loadBaseline();
+  saveBaseline({
+    observedAt,
+    source: obs.source ?? 'DefiLlama Yields',
+    status: obs.status,
+    pools: obs.value.map((p: PoolYield) => ({
+      key: poolKeyOf(p),
+      project: p.project,
+      symbol: p.symbol,
+      chain: p.chain,
+      tvlUsd: p.tvlUsd,
+      apy: p.apy,
+      volumeUsd1d: p.volumeUsd1d,
+    })),
+    prices: previous?.prices,
+    protocolSlugs: previous?.protocolSlugs,
+    governanceIds: previous?.governanceIds,
+    dexVolumes: previous?.dexVolumes,
+    protocolFees: previous?.protocolFees,
+    stablecoinDrift: previous?.stablecoinDrift,
+    perpFunding: previous?.perpFunding,
+    pendleApy: previous?.pendleApy,
+  });
+  recordScanHistory({
+    kind: 'REBASELINE',
+    at: observedAt,
+    status: obs.status,
+    source: obs.source,
+    poolsObserved: obs.value.length,
+    newSignals: 0,
+    totalSignals: loadSignals().length,
+    candidatesCreated: 0,
+    candidatesExisting: 0,
+    dispatched: 0,
+    reason: trimmed,
+    by: 'owner',
+  });
+  return {
+    ok: true,
+    message: `Baseline re-based at ${fmtTime(observedAt)} from ${obs.source ?? 'DefiLlama Yields'} (${obs.value.length} watched pools). Reason recorded.`,
   };
 }

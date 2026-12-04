@@ -109,6 +109,7 @@ import {
   DEFAULT_PERMISSION_CLASS,
   isCanonicalPrincipalId,
   loadRegistryRows,
+  missionQueueFor,
   type KnowledgeAccess,
   type RegistryRowMap,
 } from './tribe-registry';
@@ -1642,23 +1643,120 @@ function coordinationRecord(
  *  ref is a read: the gate applies to the domain the ref names
  *  (steps 1–2 run through knowledgeRead, so a denial is logged
  *  there as KNOWLEDGE_DENIED and the resolution is DENIED).
- *  Each resolution is a knowledge event (KNOWLEDGE_REF_RESOLVED
- *  / KNOWLEDGE_REF_UNRESOLVED, §8.4) with the mission id and the
+ *  Ownership (Dec 4 amendment, D-A1–D-A3) is enforced here, in
+ *  the layer — never by the caller. Step 0: a principal, a worker
+ *  through its parent principal, or STAR onBehalfOf a beneficiary
+ *  resolves refs only for a mission they hold; otherwise the whole
+ *  call returns [] (existence-neutral, identical to a missing
+ *  mission) plus one KNOWLEDGE_DENIED (domain mission, axis
+ *  ownership). Steps 3–4: a ref naming a mission/task the actor
+ *  does not hold is per-ref DENIED ("Not permitted for
+ *  <principal> — ownership denies mission/task.") plus one
+ *  KNOWLEDGE_DENIED — checked before existence, so an unheld
+ *  mission/task is DENIED, never UNRESOLVED. STAR with no
+ *  onBehalfOf is unrestricted. A denial event's detail names the
+ *  domain and the axis, never the sought record id. Each
+ *  resolution is a knowledge event (KNOWLEDGE_REF_RESOLVED /
+ *  KNOWLEDGE_REF_UNRESOLVED, §8.4) with the mission id and the
  *  ref. The mission keeps its refs as strings — a resolution is
  *  a read result, never written back. A mission that does not
  *  exist has no refs to resolve: []. */
+/** Ref-resolution ownership (Dec 4 amendment, D-A2/D-A3).
+ *  A principal holds a mission when the mission's principalId is
+ *  the principal's canonical id — the missionQueueFor()
+ *  derivation, union of the four queue buckets, any state
+ *  including terminal; a mission with principalId null is held by
+ *  no one, and reassignment ends the hold. A principal holds a
+ *  task when task.principal matches, or task.missionId names a
+ *  mission the principal holds; a standalone unowned task is held
+ *  by no one. The held set is read from the stores at read time,
+ *  every read — never cached. */
+function refEffectivePrincipal(
+  actor: KnowledgeActor,
+  onBehalfOf?: string,
+): string | null {
+  // null = unrestricted: STAR with no beneficiary. STAR
+  // onBehalfOf reads against the beneficiary's held set (D14 —
+  // otherwise onBehalfOf would launder another principal's
+  // records); a worker reads through its parent principal.
+  if (actor.kind === 'star') return onBehalfOf ?? null;
+  return actorEventPrincipal(actor);
+}
+
+/** Held mission ids for a principal, from the stores at read
+ *  time (missionQueueFor derivation — the one held-set rule,
+ *  OQ-R2-1 option (a)). */
+function heldMissionIds(principalId: string): Set<string> {
+  const queue = missionQueueFor(principalId, loadMissions());
+  return new Set(
+    [...queue.queued, ...queue.active, ...queue.blocked, ...queue.completed].map(
+      (m) => m.id,
+    ),
+  );
+}
+
+function holdsMission(principalId: string, missionId: string): boolean {
+  return heldMissionIds(principalId).has(missionId);
+}
+
+/** D-A3, either-condition-sufficient: the task's own principal
+ *  match, or a link to a mission the principal holds. */
+function holdsTask(
+  principalId: string,
+  task: { principal: string | null; missionId: string | null },
+): boolean {
+  if (task.principal === principalId) return true;
+  if (task.missionId !== null && holdsMission(principalId, task.missionId)) return true;
+  return false;
+}
+
+/** One KNOWLEDGE_DENIED for an ownership denial. The detail
+ *  names the domain and the axis — never the sought record id
+ *  (at steps 3–4 the sought record id IS the ref). */
+function recordRefOwnershipDenial(
+  principalId: string,
+  domain: 'mission' | 'task',
+  by: 'owner' | 'star' | 'system',
+): void {
+  recordKnowledgeEvent({
+    kind: 'KNOWLEDGE_DENIED',
+    principalId,
+    by,
+    detail: `Ref resolution denied — ownership denies ${domain}.`,
+  });
+}
+
 export async function resolveMissionRefs(
   missionId: string,
   actor: KnowledgeActor,
   by: 'owner' | 'star' | 'system' = 'star',
+  // Optional beneficiary for STAR reads (D14): when STAR resolves
+  // refs onBehalfOf a principal, the beneficiary's held set
+  // governs step 0 and steps 3–4, and denials are attributed to
+  // the beneficiary. No existing caller passes it; a principal
+  // or worker actor ignores it (their own held set governs).
+  onBehalfOf?: string,
 ): Promise<RefResolution[]> {
   const mission = loadMissions().find((m) => m.id === missionId);
   if (!mission) return [];
   const principalId = actorEventPrincipal(actor);
+  // Step 0 — mission-level ownership (D-A1): resolve refs only
+  // for a mission the effective principal holds. Otherwise the
+  // whole call is [], existence-neutral (identical to a missing
+  // mission), plus exactly one KNOWLEDGE_DENIED.
+  const effectivePrincipal = refEffectivePrincipal(actor, onBehalfOf);
+  if (effectivePrincipal !== null && !holdsMission(effectivePrincipal, missionId)) {
+    recordRefOwnershipDenial(effectivePrincipal, 'mission', by);
+    return [];
+  }
+  // Steps 1–2 pass onBehalfOf through (STAR only) so the gate's
+  // no-laundering step checks the beneficiary's table too.
+  const onBehalfOfRead =
+    actor.kind === 'star' && onBehalfOf !== undefined ? { onBehalfOf } : {};
   const resolutions: RefResolution[] = [];
   for (const ref of mission.refs) {
     // Step 1 — Encyclopedia index.
-    const enc = await knowledgeRead({ actor, domain: 'encyclopedia', query: { kind: 'byId', id: ref }, by });
+    const enc = await knowledgeRead({ actor, domain: 'encyclopedia', query: { kind: 'byId', id: ref }, by, ...onBehalfOfRead });
     if (enc.result === 'OK') {
       resolutions.push({ ref, status: 'RESOLVED', domain: 'encyclopedia', record: enc });
       recordKnowledgeEvent({
@@ -1674,7 +1772,7 @@ export async function resolveMissionRefs(
       continue;
     }
     // Step 2 — World Engine graph node.
-    const we = await knowledgeRead({ actor, domain: 'worldEngine', query: { kind: 'node', id: ref }, by });
+    const we = await knowledgeRead({ actor, domain: 'worldEngine', query: { kind: 'node', id: ref }, by, ...onBehalfOfRead });
     if (we.result === 'OK') {
       resolutions.push({ ref, status: 'RESOLVED', domain: 'worldEngine', record: we });
       recordKnowledgeEvent({
@@ -1689,9 +1787,20 @@ export async function resolveMissionRefs(
       resolutions.push({ ref, status: 'DENIED', reason: we.provenance.note });
       continue;
     }
-    // Step 3 — Mission store.
+    // Step 3 — Mission store. Ownership before existence: a ref
+    // naming a mission the effective principal does not hold is
+    // DENIED, never UNRESOLVED, and the record is never built.
     const other = loadMissions().find((m) => m.id === ref);
     if (other) {
+      if (effectivePrincipal !== null && !holdsMission(effectivePrincipal, other.id)) {
+        resolutions.push({
+          ref,
+          status: 'DENIED',
+          reason: `Not permitted for ${effectivePrincipal} — ownership denies mission.`,
+        });
+        recordRefOwnershipDenial(effectivePrincipal, 'mission', by);
+        continue;
+      }
       const record = coordinationRecord(
         'mission',
         {
@@ -1713,9 +1822,18 @@ export async function resolveMissionRefs(
       });
       continue;
     }
-    // Step 4 — Task store.
+    // Step 4 — Task store. Ownership before existence, as step 3.
     const task = loadTasks().find((t) => t.id === ref);
     if (task) {
+      if (effectivePrincipal !== null && !holdsTask(effectivePrincipal, task)) {
+        resolutions.push({
+          ref,
+          status: 'DENIED',
+          reason: `Not permitted for ${effectivePrincipal} — ownership denies task.`,
+        });
+        recordRefOwnershipDenial(effectivePrincipal, 'task', by);
+        continue;
+      }
       const record = coordinationRecord(
         'task',
         {

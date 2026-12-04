@@ -194,8 +194,12 @@ export const YIELD_CHAIN = ['DefiLlama Yields'];
 
 /** Projects the platform watches (owner's yield research, 2026-11-16).
  *  EigenLayer and Babylon do not appear in this source at all — they
- *  stay NOT_CONNECTED and are never listed here. */
-const WATCHED_PROJECTS = new Set([
+ *  stay NOT_CONNECTED and are never listed here. Exported for the
+ *  Money Radar watchlist strip (Dec 4, 2026 build): the strip shows
+ *  the watched set as recorded. Adding a project is an owner
+ *  decision (spec D-4), not a UI default — aave-v4, morpho-blue,
+ *  sky-lending and sparklend are NOT in this set. */
+export const WATCHED_PROJECTS = new Set([
   'aave-v3',
   'aave-v2',
   'compound-v3',

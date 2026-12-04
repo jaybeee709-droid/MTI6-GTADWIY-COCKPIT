@@ -1,7 +1,7 @@
 // Phase 1, package 6 — route smoke test for the unified MTI6 React app.
 //
 // Loads the BUILT app (dist/, served over a local static HTTP server) into
-// jsdom with runScripts enabled, mounts it, then for EACH of the 22 screens
+// jsdom with runScripts enabled, mounts it, then for EACH of the 24 screens
 // clicks its nav entry and asserts the screen renders non-empty content
 // containing its expected heading. Also asserts:
 //   - the nav lists all 22 screens
@@ -87,6 +87,8 @@ const ROUTES = [
   ['Web — Bot Work', 'Web — Bot Work Window'],
   ['Data Analytics', 'Data Analytics'],
   ['Crypto Workspaces', 'Crypto Workspaces — All 58'],
+  ['Money Radar', 'MONEY RADAR'],
+  ['Opportunity Dashboard', 'OPPORTUNITY DASHBOARD'],
 ];
 
 const FABRICATED = ['$2,842,610', 'EXECUTE READY', 'Harvested 1,240 USDC', '$95,240', '14 gwei', 'Subsea cable failover', 'Transit corridor congestion'];
@@ -224,12 +226,12 @@ try {
     'main contains "WORLD MAP · MASTER COMMAND" on first paint',
   );
 
-  // Nav lists all 22 screens.
+  // Nav lists all 24 screens.
   const navLabels = navButtons().map((b) => b.textContent.trim());
   const missingNav = ROUTES.map(([label]) => label).filter((l) => !navLabels.includes(l));
   check(
-    'nav lists all 22 screens',
-    navLabels.length === 22 && missingNav.length === 0,
+    'nav lists all 24 screens',
+    navLabels.length === 24 && missingNav.length === 0,
     `${navLabels.length} nav buttons${missingNav.length ? `; missing: ${missingNav.join(', ')}` : ''}`,
   );
 
@@ -336,8 +338,8 @@ try {
   const hashes = routeTexts.map((t) => crypto.createHash('md5').update(t).digest('hex'));
   const uniqueHashes = new Set(hashes);
   check(
-    'all 22 route renders are distinct',
-    routeTexts.length === 22 && uniqueHashes.size === 22,
+    'all 24 route renders are distinct',
+    routeTexts.length === 24 && uniqueHashes.size === 24,
     `${uniqueHashes.size} distinct renders of ${routeTexts.length} routes`,
   );
 

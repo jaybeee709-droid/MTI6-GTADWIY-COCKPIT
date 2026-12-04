@@ -23,12 +23,15 @@ import { loadAssignments } from './principal-assignments';
 import { TRIBE_PRINCIPALS } from './worlds-data';
 import {
   BASELINE_KEY,
+  MAX_SCAN_HISTORY,
   MAX_SIGNALS,
   OPP_KEY,
+  SCAN_HISTORY_KEY,
   SIGNALS_KEY,
   slug,
   type MoneySignal,
   type RadarBaseline,
+  type RadarScanHistoryEntry,
 } from './money-radar-types';
 
 export function loadBaseline(): RadarBaseline | null {
@@ -71,6 +74,44 @@ export function saveSignals(signals: MoneySignal[]): void {
     localStorage.setItem(SIGNALS_KEY, JSON.stringify(signals.slice(0, MAX_SIGNALS)));
   } catch {
     /* storage unavailable */
+  }
+}
+
+/* DISMISS (owner action, Dec 4, 2026 build): hides one signal
+ * observation from the board by removing it from the stored
+ * list. It is a board action, not a deletion of evidence — the
+ * baseline still holds the pool, so a future scan may surface
+ * the observation again if the move persists. No actor log
+ * exists for signals; the screen states the dismiss plainly
+ * when it happens. */
+export function dismissSignal(id: string): MoneySignal[] {
+  const next = loadSignals().filter((s) => s.id !== id);
+  saveSignals(next);
+  return next;
+}
+
+export function loadScanHistory(): RadarScanHistoryEntry[] {
+  try {
+    const raw = localStorage.getItem(SCAN_HISTORY_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (e): e is RadarScanHistoryEntry =>
+        !!e && typeof e === 'object' && typeof e.at === 'number' && typeof e.kind === 'string',
+    );
+  } catch {
+    return [];
+  }
+}
+
+export function recordScanHistory(entry: RadarScanHistoryEntry): void {
+  try {
+    const next = [entry, ...loadScanHistory()].slice(0, MAX_SCAN_HISTORY);
+    localStorage.setItem(SCAN_HISTORY_KEY, JSON.stringify(next));
+  } catch {
+    /* storage unavailable — the scan still ran; its history
+     * entry is lost, and the screen shows no entry for it */
   }
 }
 

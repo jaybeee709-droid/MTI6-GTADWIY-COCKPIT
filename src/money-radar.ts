@@ -26,9 +26,10 @@ export type {
   RadarScanResult,
   RadarSummary,
   RadarCandidate,
+  RadarScanHistoryEntry,
 } from './money-radar-types';
-export { loadSignals } from './money-radar-signals';
-export { runMoneyRadarScan } from './money-radar-scan';
+export { loadSignals, loadBaseline, loadOpps, dismissSignal, loadScanHistory } from './money-radar-signals';
+export { runMoneyRadarScan, rebaselineRadar } from './money-radar-scan';
 export {
   boardStateAt,
   listRadarCandidates,

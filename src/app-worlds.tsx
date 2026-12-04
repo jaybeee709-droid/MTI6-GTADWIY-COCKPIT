@@ -6,7 +6,8 @@ import { EarningsWorld } from './worlds/EarningsWorld';
 import { BotOperations } from './worlds/BotOperations';
 import { UrbanWallet } from './worlds/UrbanWallet';
 import { OpportunitiesWorld, PositionsAssetsWorld, EncyclopediaWorld, SecurityWorld, SettingsWorld } from './worlds/OtherWorlds';
-import { CockpitStatusScreen, KnowledgeScreen, MissionControlTasksScreen, MissionControlProjectsScreen, ResourceTrackerScreen, CryptoMarketScreen, BotProfileScreen, OperationsScreen, AccountsFinanceScreen, WebBotWorkScreen, DataAnalyticsScreen, CryptoWorkspacesScreen } from './screens';
+import { CockpitStatusScreen, KnowledgeScreen, MissionControlTasksScreen, MissionControlProjectsScreen, ResourceTrackerScreen, CryptoMarketScreen, BotProfileScreen, OperationsScreen, AccountsFinanceScreen, WebBotWorkScreen, DataAnalyticsScreen, CryptoWorkspacesScreen, MoneyRadarScreen, OpportunityDashboardScreen } from './screens';
+import { focusOpportunity } from './screens/opportunity-dashboard-data';
 import { WorldId } from './app-types';
 import { type AppState } from './app-core';
 
@@ -61,6 +62,28 @@ export function WorldContent({ app, id }: { app: AppState; id: WorldId }) {
             focusId={workspaceFocus}
             onFocusHandled={() => setWorkspaceFocus(null)}
             onOpenWorld={setActiveWorld}
+          />
+        );
+      case 'money-radar':
+        return (
+          <MoneyRadarScreen
+            onAskStar={(q) => {
+              app.setStarInput(q);
+              app.setStarOrbOpen(true);
+            }}
+            onViewCandidate={(id) => {
+              focusOpportunity(id);
+              setActiveWorld('opportunity-dashboard');
+            }}
+          />
+        );
+      case 'opportunity-dashboard':
+        return (
+          <OpportunityDashboardScreen
+            onAskStar={(q) => {
+              app.setStarInput(q);
+              app.setStarOrbOpen(true);
+            }}
           />
         );
       default:
