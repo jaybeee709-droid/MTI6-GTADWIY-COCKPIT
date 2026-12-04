@@ -54,8 +54,12 @@ import {
   consoleList,
   dependencyLabel,
   formatAgeMs,
+  listScopes,
+  loadToolDecisions,
+  loadToolGrantEvents,
   principalProfile,
   resolvableRefsFor,
+  toolRouterAggregate,
   workerProfile,
   type ConsoleInputs,
 } from '../command-console';
@@ -104,7 +108,7 @@ export function useBotOpsStateConsole(m: BotOpsStateMissions, r: BotOpsStateRegi
   const [consoleAgeTick, setConsoleAgeTick] = useState(0);
   const [consoleSelectedPrincipalId, setConsoleSelectedPrincipalId] = useState<string | null>(null);
   const [consoleSelectedWorkerId, setConsoleSelectedWorkerId] = useState<string | null>(null);
-  const [consoleLogKind, setConsoleLogKind] = useState<'all' | 'registry' | 'mission' | 'telemetry'>('all');
+  const [consoleLogKind, setConsoleLogKind] = useState<'all' | 'registry' | 'mission' | 'telemetry' | 'tool-router'>('all');
   const [consoleRefResults, setConsoleRefResults] = useState<Record<string, RefResolution[]>>({});
   const [consoleRefError, setConsoleRefError] = useState<string | null>(null);
   const [consoleMsg, setConsoleMsg] = useState<string | null>(null);
@@ -336,7 +340,19 @@ const LOG_KINDS = [
   { key: 'registry', label: 'REGISTRY' },
   { key: 'mission', label: 'MISSION' },
   { key: 'telemetry', label: 'TELEMETRY' },
+  { key: 'tool-router', label: 'TOOL ROUTER' },
 ] as const;
+
+/** Display label for a router actor (mirrors the router's own
+ *  actor labels; kept local — this is presentational). */
+function routerActorLabel(actor: { kind: string; principalId?: string; workerId?: string; parentPrincipalId?: string } | null): string {
+  if (!actor) return 'unknown actor';
+  if (actor.kind === 'owner') return 'owner';
+  if (actor.kind === 'star') return 'star';
+  if (actor.kind === 'principal') return actor.principalId ?? 'unknown principal';
+  if (actor.kind === 'worker') return `worker ${actor.workerId ?? '?'} of ${actor.parentPrincipalId ?? '?'}`;
+  return 'unknown actor';
+}
 
 export function ConsoleSection({ ops }: { ops: BotOpsState }) {
   // The tick is read here so the linter and the reader can see
@@ -370,18 +386,27 @@ export function ConsoleSection({ ops }: { ops: BotOpsState }) {
     )
     .join('|');
   const inputs: ConsoleInputs = useMemo(
-    () => ({
-      records: ops.registryRecords,
-      missions: ops.missions,
-      missionAssignments: ops.missionAssignments,
-      tasks: ops.tasks,
-      missionEvents: loadMissionEvents(),
-      registryEvents: loadRegistryAuditEvents(),
-      knowledgeEvents: loadKnowledgeEvents(),
-      runs: loadTelemetryRuns(),
-      workers: ops.consoleWorkers,
-      readAtMs: ops.consoleReadAtMs,
-    }),
+    () => {
+      const toolDecisions = loadToolDecisions();
+      const toolGrantEvents = loadToolGrantEvents();
+      const toolScopes = listScopes();
+      return {
+        records: ops.registryRecords,
+        missions: ops.missions,
+        missionAssignments: ops.missionAssignments,
+        tasks: ops.tasks,
+        missionEvents: loadMissionEvents(),
+        registryEvents: loadRegistryAuditEvents(),
+        knowledgeEvents: loadKnowledgeEvents(),
+        runs: loadTelemetryRuns(),
+        workers: ops.consoleWorkers,
+        readAtMs: ops.consoleReadAtMs,
+        toolDecisions,
+        toolGrantEvents,
+        toolScopes,
+        toolRouter: toolRouterAggregate(toolDecisions, toolGrantEvents, toolScopes),
+      };
+    },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [recordsFingerprint, ops.missions, ops.missionAssignments, ops.tasks, ops.consoleWorkers, ops.consoleReadAtMs],
   );
@@ -885,6 +910,77 @@ export function ConsoleSection({ ops }: { ops: BotOpsState }) {
                     {run.error ? ` · error: ${run.error}` : ''}
                   </div>
                 ))
+              )}
+            </div>
+          )}
+          {(ops.consoleLogKind === 'all' || ops.consoleLogKind === 'tool-router') && (
+            <div className="mt-2">
+              <div className="font-mono text-[10px] font-bold text-white">
+                TOOL ROUTER — {inputs.toolRouter.totalDecisions} decisions ·{' '}
+                {inputs.toolRouter.inForceScopeCount} in-force scopes ·{' '}
+                {inputs.toolRouter.grantEventCount} grant events
+              </div>
+              <div className="mt-1 font-mono text-[10px] text-[#B8B8B8]">
+                Tool Router decisions are computed, logged, and displayed — not yet enforced in the run
+                path (step 5, Runtime work, blocked on WF-1A-3).
+              </div>
+              <div className="mt-1 font-mono text-[10px] text-[#B8B8B8]">
+                ALLOWED {inputs.toolRouter.allowed} · REQUIRES_APPROVAL{' '}
+                {inputs.toolRouter.requiresApproval} · DENIED {inputs.toolRouter.denied}
+                {Object.entries(inputs.toolRouter.byDeniedBy).map(([k, n]) => ` · ${k} ${n}`).join('')}
+              </div>
+              <div className="mt-2 font-mono text-[10px] font-bold text-white">
+                DECISION LOG — {inputs.toolDecisions.length}
+              </div>
+              {inputs.toolDecisions.length === 0 ? (
+                <div className="mt-1 font-mono text-[10px] text-[#B8B8B8]">
+                  No Tool Router decisions recorded.
+                </div>
+              ) : (
+                inputs.toolDecisions.slice(0, 50).map((d, i) => (
+                  <div key={`${d.at}-${d.toolId}-${i}`} className="mt-1 break-all font-mono text-[10px] leading-relaxed text-[#B8B8B8]">
+                    [{d.decision}] {d.toolId ?? 'unknown tool'} — {d.reason} — actor{' '}
+                    {routerActorLabel(d.actor)}
+                    {d.onBehalfOf ? ` on behalf of ${d.onBehalfOf}` : ''} — scope{' '}
+                    {d.scope ? d.scope.grantId : 'none'} ({d.scopeMatch}) —{' '}
+                    {new Date(d.at).toLocaleString()}
+                  </div>
+                ))
+              )}
+              <div className="mt-2 font-mono text-[10px] font-bold text-white">
+                GRANT EVENTS — {inputs.toolGrantEvents.length}
+              </div>
+              {inputs.toolGrantEvents.length === 0 ? (
+                <div className="mt-1 font-mono text-[10px] text-[#B8B8B8]">
+                  No Tool Router grant events recorded.
+                </div>
+              ) : (
+                inputs.toolGrantEvents.slice(0, 50).map((e, i) => (
+                  <div key={`${e.kind}-${e.scopeId}-${e.at}-${i}`} className="mt-1 break-all font-mono text-[10px] leading-relaxed text-[#B8B8B8]">
+                    [{e.kind}] {e.scopeId} — {e.reason} — {new Date(e.at).toLocaleString()}
+                  </div>
+                ))
+              )}
+              <div className="mt-2 font-mono text-[10px] font-bold text-white">
+                IN-FORCE SCOPES — {inputs.toolScopes.filter((s) => s.status === 'in-force').length}
+              </div>
+              {inputs.toolScopes.filter((s) => s.status === 'in-force').length === 0 ? (
+                <div className="mt-1 font-mono text-[10px] text-[#B8B8B8]">
+                  No in-force scopes — nothing is granted for assisted use.
+                </div>
+              ) : (
+                inputs.toolScopes
+                  .filter((s) => s.status === 'in-force')
+                  .map((s) => (
+                    <div key={s.id} className="mt-1 break-all font-mono text-[10px] leading-relaxed text-[#B8B8B8]">
+                      {s.id} — actor {routerActorLabel(s.actor)} — tools {s.toolIds.join(', ')} —
+                      kinds {s.accessKinds.join(', ')} — mission{' '}
+                      {s.missionId ?? 'none (principal/star-bound)'} — granted{' '}
+                      {s.grantedAt ? new Date(s.grantedAt).toLocaleString() : 'unrecorded'} — ends at
+                      mission terminal{s.missionId ? ` (${s.missionId})` : ''}, when a named tool is
+                      revoked, or by owner revocation.
+                    </div>
+                  ))
               )}
             </div>
           )}

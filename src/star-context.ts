@@ -4,6 +4,7 @@ import { DISPLAY_CURRENCIES } from './currencies';
 import { ENTITY_COUNTS } from './entity-data';
 import { WORKSPACE_COVERAGE } from './workspace-coverage-data';
 import { knowledgeReadSync, provenanceCite, STAR_ACTOR } from './knowledge-layer';
+import { requestKnowledgeRead } from './tool-router-registrations';
 import { gapData } from './star-local-answers';
 import { memorySummary } from './bot-memory';
 import { EXECUTORS, parallelStatus, PARALLEL_POLICY } from './worker-runtime';
@@ -215,6 +216,10 @@ function mistakeAlertsLine(): string {
 // snapshot carries the feed's provenance with it.
 function projectKnowledgeLine(): string {
   try {
+    // Tool Router (Step 4, advisory only): the read is requested
+    // through the router first (K4 + K3) and the decision logged;
+    // the KL gate below remains the ONLY enforcer.
+    requestKnowledgeRead(STAR_ACTOR, 'search', 'search project knowledge');
     const res = knowledgeReadSync({
       actor: STAR_ACTOR,
       domain: 'search',
@@ -274,7 +279,10 @@ export function buildStarSystemPrompt(): string {
   // come through knowledgeReadSync() as actor 'star' — the
   // snapshot's content does not change, its provenance does (it
   // gains it). A layer read that does not return is stated as
-  // unreadable, never replaced with a figure.
+  // unreadable, never replaced with a figure. Each read is first
+  // requested through the Tool Router (Step 4, advisory only —
+  // the KL gate remains the ONLY enforcer).
+  requestKnowledgeRead(STAR_ACTOR, 'encyclopedia', 'encyclopedia counts');
   const countsRes = knowledgeReadSync({
     actor: STAR_ACTOR,
     domain: 'encyclopedia',
@@ -293,6 +301,7 @@ export function buildStarSystemPrompt(): string {
           subActions: number;
         })
       : null;
+  requestKnowledgeRead(STAR_ACTOR, 'worldEngine', 'world engine stats');
   const statsRes = knowledgeReadSync({
     actor: STAR_ACTOR,
     domain: 'worldEngine',
@@ -306,6 +315,9 @@ export function buildStarSystemPrompt(): string {
   const gaps = gapData();
   const zeroStrategy = gaps.ok ? gaps.data.zeroStrategy.map((m) => m.title) : null;
   const emptyFams = gaps.ok ? gaps.data.emptyFams.length : null;
+  // resourceEngine has no domain tool (K4 only): the entry-point
+  // request is the whole of the router's say on this read.
+  requestKnowledgeRead(STAR_ACTOR, 'resourceEngine', 'resource engine status');
   const resourceRes = knowledgeReadSync({
     actor: STAR_ACTOR,
     domain: 'resourceEngine',

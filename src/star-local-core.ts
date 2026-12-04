@@ -15,6 +15,7 @@ import { WORKSPACE_COVERAGE } from './workspace-coverage-data';
 import { CRYPTO_WORLD_CONTENTS, EARNINGS_CATEGORIES, TRIBE_PRINCIPALS } from './worlds-data';
 import { getProvenanceLog } from './live-data';
 import { knowledgeReadSync, provenanceCite, STAR_ACTOR } from './knowledge-layer';
+import { requestKnowledgeRead } from './tool-router-registrations';
 import { memorySummary } from './bot-memory';
 import { contractRegistrySummary } from './contract-registry';
 import { EXECUTORS, PARALLEL_POLICY, parallelStatus, runtimeStoreSummary } from './worker-runtime';
@@ -153,6 +154,12 @@ export function answerLocally(raw: string): string | null {
   }
 
   if (/(encyclopedia|backbone|canonical|activit|how many|records)/.test(q)) {
+    // Tool Router (Step 4, advisory only): the read is requested
+    // through the router first (K4 + K1) and the decision logged;
+    // the KL gate below remains the ONLY enforcer — the read
+    // proceeds regardless of the router decision (the tools are
+    // ungranted, so the router currently denies not-enabled).
+    requestKnowledgeRead(STAR_ACTOR, 'encyclopedia', 'encyclopedia counts');
     const res = knowledgeReadSync({
       actor: STAR_ACTOR,
       domain: 'encyclopedia',
@@ -235,6 +242,7 @@ export function answerLocally(raw: string): string | null {
   // relevance: the most relevant records for the question, not
   // literally everything at once (bounded by storage and context).
   if (/(remember|recall|what do you remember|do you remember)/.test(q)) {
+    requestKnowledgeRead(STAR_ACTOR, 'search', 'search recall');
     const res = knowledgeReadSync({
       actor: STAR_ACTOR,
       domain: 'search',
@@ -286,6 +294,7 @@ export function answerLocally(raw: string): string | null {
   }
 
   if (/(project knowledge|gmail|google drive|drive feed|project feed)/.test(q)) {
+    requestKnowledgeRead(STAR_ACTOR, 'search', 'search project knowledge');
     const res = knowledgeReadSync({
       actor: STAR_ACTOR,
       domain: 'search',
@@ -338,6 +347,7 @@ export function answerLocally(raw: string): string | null {
 
   if (/(status|health|how is|overview)/.test(q)) {
     const log = getProvenanceLog();
+    requestKnowledgeRead(STAR_ACTOR, 'encyclopedia', 'encyclopedia counts');
     const counts = knowledgeReadSync({
       actor: STAR_ACTOR,
       domain: 'encyclopedia',

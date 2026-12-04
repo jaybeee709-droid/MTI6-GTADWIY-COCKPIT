@@ -46,6 +46,21 @@ import { loadMissionEvents, type MissionEvent } from './mission-events';
 import { loadRegistryEvents, type RegistryEvent } from './registry-events';
 import { loadKnowledgeEvents, type KnowledgeEvent } from './knowledge-events';
 import { loadTelemetryRuns, type MissionTelemetryRun } from './mission-telemetry';
+// Tool Router (Step 4): the console audit view reads the router's
+// decision log + grant event stream + in-memory scopes through
+// this module (the console data layer), never directly from the
+// router's stores. The loaders are re-exported below so the
+// console UI and its tests read them from here.
+import { loadToolDecisions, type ToolDecisionEntry } from './tool-router-decide';
+import {
+  listScopes,
+  loadToolGrantEvents,
+  type ToolGrantEvent,
+  type ToolScope,
+} from './tool-router-scope';
+
+export { loadToolDecisions } from './tool-router-decide';
+export { listScopes, loadToolGrantEvents } from './tool-router-scope';
 import {
   aggregateKnowledgeEvents,
   aggregateMissionEvents,
@@ -182,10 +197,64 @@ export interface ConsoleInputs {
   registryEvents: RegistryEvent[];
   knowledgeEvents: KnowledgeEvent[];
   runs: MissionTelemetryRun[];
+  /** Tool Router audit state (Step 4): the persisted decision log
+   *  (newest first, cap 200), the persisted grant event stream
+   *  (newest first, cap 200), the in-memory scopes, and the
+   *  aggregate below. Scopes are in-memory only (SQ-5(a)) — a
+   *  reload loses them; the persisted decision log naming a scope
+   *  id that no longer exists is correct history. */
+  toolDecisions: ToolDecisionEntry[];
+  toolGrantEvents: ToolGrantEvent[];
+  toolScopes: ToolScope[];
+  toolRouter: ToolRouterAggregate;
   /** Worker records handed in by the caller. None exist yet —
    *  the caller passes [] until Priority 6 wires the engine. */
   workers: WorkerRecord[];
   readAtMs: number;
+}
+
+/** Tool Router aggregate (Step 4): counts by decision, by
+ *  deniedBy (only non-null values — an ALLOWED decision has no
+ *  deniedBy), the in-force scope count, and the grant event
+ *  count. Computed from the three audit inputs, never from a
+ *  second read — the counts always describe the same snapshot
+ *  the view renders. */
+export interface ToolRouterAggregate {
+  totalDecisions: number;
+  allowed: number;
+  requiresApproval: number;
+  denied: number;
+  byDeniedBy: Record<string, number>;
+  inForceScopeCount: number;
+  grantEventCount: number;
+}
+
+export function toolRouterAggregate(
+  decisions: ToolDecisionEntry[],
+  grantEvents: ToolGrantEvent[],
+  scopes: ToolScope[],
+): ToolRouterAggregate {
+  const byDeniedBy: Record<string, number> = {};
+  let allowed = 0;
+  let requiresApproval = 0;
+  let denied = 0;
+  for (const d of decisions) {
+    if (d.decision === 'ALLOWED') allowed += 1;
+    else if (d.decision === 'REQUIRES_APPROVAL') requiresApproval += 1;
+    else if (d.decision === 'DENIED') denied += 1;
+    if (d.deniedBy !== null && d.deniedBy !== undefined) {
+      byDeniedBy[d.deniedBy] = (byDeniedBy[d.deniedBy] ?? 0) + 1;
+    }
+  }
+  return {
+    totalDecisions: decisions.length,
+    allowed,
+    requiresApproval,
+    denied,
+    byDeniedBy,
+    inForceScopeCount: scopes.filter((s) => s.status === 'in-force').length,
+    grantEventCount: grantEvents.length,
+  };
 }
 
 /** Read every console source once (the §2 table). Workers are
@@ -205,6 +274,9 @@ export function loadConsoleInputs(
     registryEvents: loadRegistryEvents(),
     workers,
   };
+  const toolDecisions = loadToolDecisions();
+  const toolGrantEvents = loadToolGrantEvents();
+  const toolScopes = listScopes();
   return {
     records: allPrincipalRecords(inputs),
     missions: inputs.missions,
@@ -216,6 +288,10 @@ export function loadConsoleInputs(
     runs: loadTelemetryRuns(),
     workers,
     readAtMs,
+    toolDecisions,
+    toolGrantEvents,
+    toolScopes,
+    toolRouter: toolRouterAggregate(toolDecisions, toolGrantEvents, toolScopes),
   };
 }
 

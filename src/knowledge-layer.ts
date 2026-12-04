@@ -182,7 +182,7 @@ export type KnowledgeActor =
 
 /** STAR's actor value: STAR reads as actor 'star' under the
  *  default table, with no Registry row (D14). */
-export const STAR_ACTOR: KnowledgeActor = { kind: 'star' };
+export const STAR_ACTOR = { kind: 'star' } as const;
 
 /* --- §4.2A The Angel actor (D21–D24, Angel Revision 2026-12-04) --------- */
 

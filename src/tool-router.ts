@@ -22,9 +22,13 @@
  * class catalog. (The js barrel exposed them; the decide/assign
  * slice or a later item can revisit whether the barrel should too.)
  *
- * Decide/assign slice deferred (requestTool, decide,
- * toolsForAssignment, decision log, summary) — lands in these same
- * files later, never as a second copy.
+ * Decide/assign slice LANDED (Tool Router build, Phase 1 — verbatim port
+ * of js/tool-router-decide.js + js/tool-router-assign.js), then made
+ * actor-aware in Phase 2 (decide(actor, …) with the §4.3 order; the
+ * scope consultation in step 11 lands in Phase 3). The js/ files stay
+ * frozen as the reference implementation until the port passes gates
+ * and the freeze; retirement (deletion) is a separate owner decision
+ * after the freeze.
  */
 export {
   registerTool,
@@ -39,6 +43,89 @@ export {
   resetRegistry,
 } from "./tool-router-registry";
 export type { ToolRecord, ToolGrant } from "./tool-router-registry";
+export {
+  DECISIONS,
+  DECISION_LOG_MAX,
+  ROUTER_VERSION,
+  DECIDED_BY,
+  WRITE_RE,
+  SEND_MONEY_RE,
+  EXECUTION_RE,
+  QUESTION_RE,
+  ACTOR_RE,
+  normalizeIntent,
+  decide,
+  appendDecision,
+  requestTool,
+  getDecisionLog,
+  loadToolDecisions,
+  clearDecisionLog,
+  isRouterActor,
+} from "./tool-router-decide";
+export type {
+  ToolDecision,
+  ToolDecisionEntry,
+  ToolDecisionValue,
+  ToolIntent,
+  NormalizedIntent,
+  RouterActor,
+  DecideOptions,
+  DeniedBy,
+  ScopeMatch,
+  ToolScopeSummary,
+} from "./tool-router-decide";
+
+// Scope grants (Phase 3 — G2 §4.1, SQ-1..SQ-7). Scopes are
+// in-memory only (SQ-5(a)); the grant event stream persists
+// (SQ-7(b), localStorage mti6_tool_grants_v1, max 200).
+export {
+  GRANT_STREAM_MAX,
+  createScope,
+  proposeScope,
+  confirmScope,
+  narrowScope,
+  revokeScope,
+  endScopeOnMissionTerminal,
+  endScopesNamingTool,
+  getScope,
+  listScopes,
+  clearScopes,
+  matchScopeForUse,
+  scopeSummaryFor,
+  loadToolGrantEvents,
+  getGrantEvents,
+  clearGrantEvents,
+} from "./tool-router-scope";
+export type {
+  ToolScope,
+  ScopeInput,
+  ScopeProposalInput,
+  NarrowScopeChanges,
+  ScopeMatchResult,
+  ScopeStatus,
+  ScopeEndReason,
+  ScopeProposedBy,
+  ToolGrantEvent,
+  ToolGrantEventKind,
+} from "./tool-router-scope";
+
+// First registrations (Step 4): importing this barrel registers
+// K1–K6 (the registrations module runs registerKnowledgeTools()
+// at module load — the KL's module-load registration pattern).
+// Registered DISABLED / UNAVAILABLE, grant null — NO grant in this
+// step (RQ10(a)).
+import "./tool-router-registrations";
+export {
+  KNOWLEDGE_TOOL_IDS,
+  registerKnowledgeTools,
+  requestKnowledgeRead,
+} from "./tool-router-registrations";
+export { toolsForAssignment, summary } from "./tool-router-assign";
+export type {
+  Assignment,
+  AssignmentToolResult,
+  ToolRouterSummary,
+} from "./tool-router-assign";
 export type {
   ToolClass,
   RiskTier,

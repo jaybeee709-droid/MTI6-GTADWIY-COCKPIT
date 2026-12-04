@@ -25,6 +25,7 @@
 
 import { PERMISSIONS, isKnownPermission } from "./permissions";
 import type { Permission } from "./permissions";
+import { isCanonicalPrincipalId } from "./tribe-registry";
 import {
   ACCESS_KINDS,
   CLASS_ACCESS_KINDS,
@@ -34,6 +35,70 @@ import {
 } from "./tool-router-vocab";
 import type { AccessKind, ToolClass } from "./tool-router-vocab";
 import type { ToolRecord } from "./tool-router-registry";
+
+// ---- Tool Router event-stream keys (Tool Router build, Phase 2) --------
+// The decision log (RQ4(a)) and grant-event stream (SQ-7) keys live
+// here — not in the decide/scope modules — so resetRegistry can
+// clear both streams without importing those modules (which import
+// the registry; an import back would be a cycle). One constant,
+// one spelling, everywhere.
+export const TOOL_DECISIONS_KEY = "mti6_tool_decisions_v1";
+export const TOOL_GRANTS_KEY = "mti6_tool_grants_v1";
+
+// ---- Router actors (shared by decide + scope) ---------------------------
+// The router's actor: the KL's KnowledgeActor plus 'owner' — and
+// MINUS 'angel'. There is no Angel actor kind in the router (RQ5
+// open): an Angel actor value passed to decide() is DENIED
+// unknown-actor at step 2, a closed-by-omission state, not a ruled
+// denial. The owner is a router actor even though the owner is not
+// a KL actor: owner requests are decided (and logged) the same way,
+// and the owner is never denied by the actor check. This lives here
+// (not in decide.ts) so the scope module can validate actors
+// without importing decide.ts — decide imports the scope module,
+// so the reverse import would be a cycle.
+export type RouterActor =
+  | { kind: "star" }
+  | { kind: "principal"; principalId: string }
+  | { kind: "worker"; workerId: string; parentPrincipalId: string }
+  | { kind: "owner" };
+
+/** Is this runtime value a router actor? 'angel' (and anything
+ *  else) is not — an Angel actor is DENIED unknown-actor at step 2
+ *  (RQ5 open; no Angel kind in the router). */
+export function isRouterActor(value: unknown): value is RouterActor {
+  if (!value || typeof value !== "object") return false;
+  const a = value as RouterActor;
+  if (a.kind === "star") return true;
+  if (a.kind === "owner") return true;
+  if (a.kind === "principal") {
+    return typeof a.principalId === "string" && isCanonicalPrincipalId(a.principalId);
+  }
+  if (a.kind === "worker") {
+    return (
+      typeof a.workerId === "string" &&
+      a.workerId.trim() !== "" &&
+      typeof a.parentPrincipalId === "string" &&
+      isCanonicalPrincipalId(a.parentPrincipalId)
+    );
+  }
+  return false;
+}
+
+/** Do two router actors name the same actor? Value equality on
+ *  the identifying fields (kind + principal/worker ids) — the
+ *  five-part scope match (G2 §4.1 part (a)) compares actors this
+ *  way, never by reference. */
+export function actorsEqual(a: RouterActor, b: RouterActor): boolean {
+  if (a.kind !== b.kind) return false;
+  if (a.kind === "star" || a.kind === "owner") return true;
+  if (a.kind === "principal" && b.kind === "principal") {
+    return a.principalId === b.principalId;
+  }
+  if (a.kind === "worker" && b.kind === "worker") {
+    return a.workerId === b.workerId && a.parentPrincipalId === b.parentPrincipalId;
+  }
+  return false;
+}
 
 // findSecretField's canonical home is ./secret-pattern.ts; this
 // re-export preserves the js shape where the registry called
@@ -178,8 +243,15 @@ export function copyTool(tool: ToolRecord | null | undefined): ToolRecord | null
           grantedBy: tool.grant.grantedBy,
           grantedAt: tool.grant.grantedAt,
           scope: tool.grant.scope,
+          ...(tool.grant.proposedBy ? { proposedBy: tool.grant.proposedBy } : {}),
         }
       : null,
+    owner: tool.owner,
+    implementationBinding: tool.implementationBinding,
+    tests: tool.tests,
+    ...(tool.knowledgeDomain !== undefined
+      ? { knowledgeDomain: tool.knowledgeDomain }
+      : {}),
   };
 }
 

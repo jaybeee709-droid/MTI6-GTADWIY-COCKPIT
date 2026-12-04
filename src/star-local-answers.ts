@@ -18,7 +18,8 @@
  */
 import { ENTITY_COUNTS, ENTITY_UNIVERSE } from './entity-data';
 import { FROM_RECORDS } from './star-local-intents';
-import { knowledgeReadSync, provenanceCite } from './knowledge-layer';
+import { knowledgeReadSync, provenanceCite, STAR_ACTOR } from './knowledge-layer';
+import { requestKnowledgeRead } from './tool-router-registrations';
 
 export function opportunitySummary(): string {
   let records: { pipelineState?: string }[] = [];
@@ -58,6 +59,13 @@ export function gapData():
   | { ok: true; data: EncyclopediaGapData }
   | { ok: false; note: string } {
   const star = { kind: 'star' } as const;
+  // Tool Router (Step 4, advisory only): each read below is
+  // requested through the router first (K4 + K1) and the decision
+  // logged; the KL gate remains the ONLY enforcer. gapData performs
+  // many reads (one per family/major/type), so each logs two
+  // decisions — the 200-cap log rolls; that is the accepted cost
+  // of per-read advisory logging in this step.
+  requestKnowledgeRead(STAR_ACTOR, 'encyclopedia', 'encyclopedia counts');
   const countsRes = knowledgeReadSync({
     actor: star,
     domain: 'encyclopedia',
@@ -77,6 +85,7 @@ export function gapData():
   const readChildren = (
     parentId: string,
   ): { ok: true; entries: LayerChildren } | { ok: false; note: string } => {
+    requestKnowledgeRead(STAR_ACTOR, 'encyclopedia', 'encyclopedia children');
     const res = knowledgeReadSync({
       actor: star,
       domain: 'encyclopedia',
@@ -154,6 +163,7 @@ export function entityAnswer(q: string): string | null {
   const titleOf = (id: string) => {
     const fromEntity = ENTITY_UNIVERSE.find((e) => e.id === id)?.title;
     if (fromEntity) return fromEntity;
+    requestKnowledgeRead(STAR_ACTOR, 'encyclopedia', 'encyclopedia byId');
     const enc = knowledgeReadSync({
       actor: { kind: 'star' },
       domain: 'encyclopedia',
