@@ -63,8 +63,9 @@ export interface BorrowRow {
   /** 'morpho-blue' or 'kamino' — the originating protocol. Never merged. */
   protocol: 'morpho-blue' | 'kamino';
   /** Human label: Morpho "COLLATERAL / LOAN" pair (Morpho's own
-   *  naming), Kamino "RESERVE · Market name". A short mint suffix is
-   *  appended only when two rows would otherwise share a label. */
+   *  naming), Kamino "RESERVE · Market name". A short reserve-pubkey
+   *  suffix is appended only when two rows would otherwise share a
+   *  label (see labelKaminoRows). */
   market: string;
   /** Provenance detail: Morpho "<chain_id>:<market_id>" selector, or the
    *  Kamino lending-market pubkey. */
@@ -298,11 +299,8 @@ export const KAMINO_BORROW_MARKETS: KaminoMarketSelection[] = [
 export interface KaminoReserveRaw {
   token: string;
   /** Reserve pubkey — the unique row id (two reserves in one market
-   *  can share a token symbol). */
+   *  can share a token symbol), and the label distinguisher. */
   reserve: string;
-  /** Liquidity-token mint — used only to disambiguate two rows that
-   *  would otherwise share a label. */
-  mint: string;
   borrowApyPct: number;
   supplyApyPct: number | null;
   totalBorrowUsd: number;
@@ -324,7 +322,6 @@ export function parseKaminoReserves(data: unknown): KaminoReserveRaw[] | null {
     out.push({
       token,
       reserve,
-      mint: typeof raw.liquidityTokenMint === 'string' ? raw.liquidityTokenMint : '',
       borrowApyPct: borrow * 100,
       supplyApyPct: (() => {
         const s = numLike(raw.supplyApy);
@@ -334,6 +331,63 @@ export function parseKaminoReserves(data: unknown): KaminoReserveRaw[] | null {
     });
   }
   return out;
+}
+
+/** Pure label builder for Kamino borrow rows.
+ *
+ * Two reserves in one market can share a token symbol — three USDG
+ * reserves in OnRe share one mint (2u1tszSeqZ3qBWF3uNGPFc8TzMk2tdiwknnRMWGWjGWH,
+ * live 2026-12-03), so the mint CANNOT distinguish them; a 4-char mint
+ * prefix made two displayed rows read identically ("USDG · OnRe Market
+ * · 2u1t…"). The distinguisher is the reserve pubkey, which is unique
+ * per row. Rows sharing a base label get a reserve-prefix suffix,
+ * extended by 2 chars until every label in the rendered set is unique
+ * (4 chars already distinguishes the live OnRe pair: 4ooP… vs JBmL…).
+ * A row whose label is unique gets no suffix. */
+export function labelKaminoRows(
+  items: { token: string; marketName: string; reserve: string }[],
+): string[] {
+  const base = items.map((r) => `${r.token} · ${r.marketName}`);
+  const counts = new Map<string, number>();
+  for (const b of base) counts.set(b, (counts.get(b) ?? 0) + 1);
+  const labels = [...base];
+  const groups = new Map<string, number[]>();
+  base.forEach((b, i) => {
+    if ((counts.get(b) ?? 0) > 1) {
+      const g = groups.get(b) ?? [];
+      g.push(i);
+      groups.set(b, g);
+    }
+  });
+  for (const [, idxs] of groups) {
+    let resolved = false;
+    for (let n = 4; n <= 44 && !resolved; n += 2) {
+      const seen = new Set<string>();
+      let collision = false;
+      for (const i of idxs) {
+        const suffix = items[i].reserve.slice(0, n);
+        const label = `${base[i]} · ${suffix}${items[i].reserve.length > n ? '…' : ''}`;
+        if (seen.has(label)) {
+          collision = true;
+          break;
+        }
+        seen.add(label);
+      }
+      if (!collision) {
+        for (const i of idxs) {
+          const suffix = items[i].reserve.slice(0, n);
+          labels[i] = `${base[i]} · ${suffix}${items[i].reserve.length > n ? '…' : ''}`;
+        }
+        resolved = true;
+      }
+    }
+    if (!resolved) {
+      /* Identical reserve strings — impossible, reserves are unique;
+       * fall back to the full pubkey so labels still differ. */
+      for (const i of idxs) labels[i] = `${base[i]} · ${items[i].reserve}`;
+    }
+  }
+  return labels;
 }
 
 export function fetchKaminoBorrowApy(): Promise<Observation<BorrowRow[]>> {
@@ -359,23 +413,11 @@ export function fetchKaminoBorrowApy(): Promise<Observation<BorrowRow[]>> {
     /* Top 8 reserves by total borrow USD across the recorded markets. */
     all.sort((a, b) => b.totalBorrowUsd - a.totalBorrowUsd);
     const top = all.slice(0, 8);
-    /* Two reserves in one market can share a token symbol (two USDG
-     * reserves in OnRe at selection time): disambiguate their labels
-     * with a short mint suffix so no two rows read identically. */
-    const labelCounts = new Map<string, number>();
-    for (const res of top) {
-      const label = `${res.token} · ${res.marketName}`;
-      labelCounts.set(label, (labelCounts.get(label) ?? 0) + 1);
-    }
-    const rows: BorrowRow[] = top.map((res) => {
-      const baseLabel = `${res.token} · ${res.marketName}`;
-      const label =
-        (labelCounts.get(baseLabel) ?? 0) > 1 && res.mint.length > 4
-          ? `${baseLabel} · ${res.mint.slice(0, 4)}…`
-          : baseLabel;
+    const labels = labelKaminoRows(top);
+    const rows: BorrowRow[] = top.map((res, i) => {
       return {
         protocol: 'kamino',
-        market: label,
+        market: labels[i],
         marketId: res.marketPubkey,
         rowId: res.reserve,
         chain: 'Solana',
