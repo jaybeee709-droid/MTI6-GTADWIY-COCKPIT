@@ -167,12 +167,23 @@ function principalRefusal(principalId: string): string {
   return `Unknown principal id: ${principalId}.`;
 }
 
-const slug = (s: string): string =>
-  s
+/** Mission slug (mission ids): the full title slug up to 64 chars;
+ *  longer titles cut back to the last word boundary, never mid-word
+ *  and never with a dangling hyphen — the WF-2 gates flagged ids
+ *  ending "safe-to-" because the old slice(0, 40) cut after the
+ *  edge-hyphen strip. Stored ids are never rewritten, so this only
+ *  affects missions created after the fix. */
+const slug = (s: string): string => {
+  const raw = s
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 40) || 'mission';
+    .replace(/^-+|-+$/g, '');
+  if (raw.length <= 64) return raw || 'mission';
+  const cut = raw.slice(0, 64);
+  const lastHyphen = cut.lastIndexOf('-');
+  const trimmed = lastHyphen > 0 ? cut.slice(0, lastHyphen) : cut;
+  return trimmed.replace(/-+$/g, '') || 'mission';
+};
 
 // --- Validation ------------------------------------------------------------
 

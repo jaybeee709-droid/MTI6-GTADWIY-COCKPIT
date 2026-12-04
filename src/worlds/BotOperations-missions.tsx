@@ -394,7 +394,7 @@ export function MissionsSection({ ops }: { ops: BotOpsState }) {
             )}
           </span>
         </div>
-        <p className="font-mono text-[10px] text-[#B8B8B8]">{mission.id}</p>
+        <p className="font-mono text-[10px] text-[#B8B8B8] break-all">{mission.id}</p>
         <p className="font-mono text-[10px] leading-relaxed text-white">{mission.objective}</p>
         <p className="font-mono text-[10px] text-white">
           {mission.principalId
@@ -461,6 +461,7 @@ export function MissionsSection({ ops }: { ops: BotOpsState }) {
     return (
       <div className="rounded-lg border border-[#8B5CFF]/40 bg-[#050505] p-3 space-y-3">
         <p className="font-mono text-xs font-semibold text-[#8B5CFF]">MISSION DETAIL — {mission.title}</p>
+        <p className="font-mono text-[10px] text-[#B8B8B8] break-all">ID: {mission.id}</p>
         <p className="font-mono text-[10px] leading-relaxed text-white">
           OBJECTIVE: {mission.objective}
         </p>
