@@ -1,10 +1,10 @@
 import { CRYPTO_WORKSPACES } from './crypto-workspaces-data';
 import { CRYPTO_WORLD_CONTENTS, EARNINGS_CATEGORIES } from './worlds-data';
 import { DISPLAY_CURRENCIES } from './currencies';
-import { CANONICAL_60, ENCYCLOPEDIA_COUNTS, ENCYCLOPEDIA_FAMILIES, ENCYCLOPEDIA_INDEX } from './encyclopedia-data';
 import { ENTITY_COUNTS } from './entity-data';
 import { WORKSPACE_COVERAGE } from './workspace-coverage-data';
-import { WORLD_ENGINE_STATS } from './world-engine-data';
+import { knowledgeReadSync, provenanceCite, STAR_ACTOR } from './knowledge-layer';
+import { gapData } from './star-local-answers';
 import { memorySummary } from './bot-memory';
 import { EXECUTORS, parallelStatus, PARALLEL_POLICY } from './worker-runtime';
 import { angelStatus } from './angel-registry';
@@ -30,7 +30,6 @@ import {
   NETLIFY_SITE_NAME,
   NETLIFY_TEAM,
 } from './netlify-knowledge';
-import { projectKnowledgeSummary } from './project-knowledge';
 import { handsSummary, loadHandsDevices } from './local-hands';
 
 /* STAR's grounding context — the platform snapshot STAR answers
@@ -212,11 +211,27 @@ function mistakeAlertsLine(): string {
 }
 
 // v247 — the distilled Gmail/Drive project-knowledge feed.
+// Read through the Knowledge Layer as actor 'star', so the
+// snapshot carries the feed's provenance with it.
 function projectKnowledgeLine(): string {
   try {
-    const s = projectKnowledgeSummary();
+    const res = knowledgeReadSync({
+      actor: STAR_ACTOR,
+      domain: 'search',
+      query: { kind: 'projectKnowledge' },
+      by: 'star',
+    });
+    if (res.result !== 'OK' || !res.record) {
+      return `project knowledge unreadable — ${res.provenance.note}`;
+    }
+    const s = res.record as {
+      total: number;
+      active: number;
+      byKind: Record<string, number>;
+      skippedCount: number;
+    };
     if (s.total === 0) return 'the project-knowledge feed is empty';
-    return `${s.active} active distilled record(s) (${s.byKind.HANDOFF ?? 0} handoffs, ${s.byKind.DIRECTIVE ?? 0} directives, ${s.byKind.KEY_NOTICE ?? 0} key notices, ${s.byKind.DEPLOY_NOTICE ?? 0} deploy notices, ${s.byKind.PAPER ?? 0} papers, ${s.byKind.MANIFEST ?? 0} manifests); ${s.skippedCount} source(s) skipped as ambiguous or excluded; distilled records only, never a live inbox or Drive connection`;
+    return `${s.active} active distilled record(s) (${s.byKind.HANDOFF ?? 0} handoffs, ${s.byKind.DIRECTIVE ?? 0} directives, ${s.byKind.KEY_NOTICE ?? 0} key notices, ${s.byKind.DEPLOY_NOTICE ?? 0} deploy notices, ${s.byKind.PAPER ?? 0} papers, ${s.byKind.MANIFEST ?? 0} manifests); ${s.skippedCount} source(s) skipped as ambiguous or excluded; distilled records only, never a live inbox or Drive connection (${provenanceCite(res)})`;
   } catch {
     return 'project knowledge unreadable this session';
   }
@@ -254,23 +269,62 @@ export function buildStarSystemPrompt(): string {
   const primaryLinks = coverageRows.reduce((n, w) => n + w.majors.length, 0);
   const secondaryLinks = coverageRows.reduce((n, w) => n + w.secondaryMajors.length, 0);
 
-  const childrenOf = (pid: string) => ENCYCLOPEDIA_INDEX.filter((e) => e.parent === pid);
-  const zeroStrategy = CANONICAL_60.filter((m) => {
-    const types = childrenOf(m.id).filter((c) => c.level === 'TYPE');
-    const direct = childrenOf(m.id).filter((c) => c.level === 'STRATEGY').length;
-    const under = types.reduce((n, t) => n + childrenOf(t.id).filter((c) => c.level === 'STRATEGY').length, 0);
-    return direct + under === 0;
-  }).map((m) => m.title);
-  const famsWith = new Set(CANONICAL_60.map((m) => m.family));
-  const emptyFams = ENCYCLOPEDIA_FAMILIES.filter((f) => !famsWith.has(f.id)).length;
+  // Knowledge Layer reads (Priority 3): the snapshot's
+  // encyclopedia counts, World Engine stats, and recorded gaps
+  // come through knowledgeReadSync() as actor 'star' — the
+  // snapshot's content does not change, its provenance does (it
+  // gains it). A layer read that does not return is stated as
+  // unreadable, never replaced with a figure.
+  const countsRes = knowledgeReadSync({
+    actor: STAR_ACTOR,
+    domain: 'encyclopedia',
+    query: { kind: 'counts' },
+    by: 'star',
+  });
+  const counts =
+    countsRes.result === 'OK' && countsRes.record
+      ? (countsRes.record as {
+          total: number;
+          families: number;
+          majors: number;
+          types: number;
+          strategies: number;
+          actions: number;
+          subActions: number;
+        })
+      : null;
+  const statsRes = knowledgeReadSync({
+    actor: STAR_ACTOR,
+    domain: 'worldEngine',
+    query: { kind: 'stats' },
+    by: 'star',
+  });
+  const stats =
+    statsRes.result === 'OK' && statsRes.record
+      ? (statsRes.record as { nodeCount: number; edgeCount: number; unresolvedCount: number })
+      : null;
+  const gaps = gapData();
+  const zeroStrategy = gaps.ok ? gaps.data.zeroStrategy.map((m) => m.title) : null;
+  const emptyFams = gaps.ok ? gaps.data.emptyFams.length : null;
+  const resourceRes = knowledgeReadSync({
+    actor: STAR_ACTOR,
+    domain: 'resourceEngine',
+    query: { kind: 'status' },
+    by: 'star',
+  });
+  const knowledgeLayerLine =
+    counts && stats
+      ? `Knowledge Layer (governed read path — reads checked at read time): Encyclopedia ${counts.total} records ${provenanceCite(countsRes)}; World Engine ${stats.nodeCount} nodes / ${stats.edgeCount} relationships ${provenanceCite(statsRes)}; Lending Intelligence live via the governor (10-minute TTL, base rates only); Search across navigation, recall (budget 8), and web link-out; Resource Engine NOT_CONNECTED — reads return NO_DATA "${resourceRes.provenance.note}"; Financial Execution is PROHIBITED for every principal, always.`
+      : `Knowledge Layer (governed read path): the encyclopedia counts read did not return (${countsRes.provenance.note}); the World Engine stats read did not return (${statsRes.provenance.note}). No figures invented.`;
 
   return [
     'You are STAR, the persistent named assistant inside MTI6-GTADWIY-COCKPIT, a private single-user platform owned by Daniel. The World Map is the home interface; Crypto World and Earnings World are layers and worlds within it. You sit above the 12 Tribe principal bots; task workers are a record system — no standing worker fleet is connected. The in-page runtime engine executes recorded tasks while the app is open (its state is given below).',
     '',
     'PLATFORM STATE (recorded, answer from this — anything not stated here is UNKNOWN to you):',
-    `- World Engine graph (canonical engine run over the frozen records): ${WORLD_ENGINE_STATS.nodeCount} nodes, ${WORLD_ENGINE_STATS.edgeCount} relationships, ${WORLD_ENGINE_STATS.unresolvedCount} unresolved. The live graph also carries intelligence views and owner records as they are recorded; those are session data, not part of the frozen run.`,
-    `- Encyclopedia: ${ENCYCLOPEDIA_COUNTS.total} activity records — ${ENCYCLOPEDIA_COUNTS.families} families, ${ENCYCLOPEDIA_COUNTS.majors} major activities (the canonical 60 backbone), ${ENCYCLOPEDIA_COUNTS.types} types, ${ENCYCLOPEDIA_COUNTS.strategies} strategies, ${ENCYCLOPEDIA_COUNTS.actions} actions and ${ENCYCLOPEDIA_COUNTS.subActions} sub-actions. Entity Universe: ${ENTITY_COUNTS.total} canonical entities (${ENTITY_COUNTS.chains} networks, ${ENTITY_COUNTS.assets} assets, ${ENTITY_COUNTS.protocols} protocols). Every imported record is UNVERIFIED until evidence promotes it.`,
-    `- Recorded knowledge gaps: ${zeroStrategy.join(' and ')} have types but zero strategies; ${emptyFams} families hold no backbone major; the Action level holds ${ENCYCLOPEDIA_COUNTS.actions} records (Batch C, frozen by the owner 2026-11-24 and imported, all UNVERIFIED); the Sub-Action level is empty — its freeze decision has not been taken. Gaps are surfaced, never filled.`,
+    `- World Engine graph (canonical engine run over the frozen records): ${stats ? `${stats.nodeCount} nodes, ${stats.edgeCount} relationships, ${stats.unresolvedCount} unresolved` : `unreadable — ${statsRes.provenance.note}`}. The live graph also carries intelligence views and owner records as they are recorded; those are session data, not part of the frozen run.`,
+    `- Encyclopedia: ${counts ? `${counts.total} activity records — ${counts.families} families, ${counts.majors} major activities (the canonical 60 backbone), ${counts.types} types, ${counts.strategies} strategies, ${counts.actions} actions and ${counts.subActions} sub-actions` : `counts unreadable — ${countsRes.provenance.note}`}. Entity Universe: ${ENTITY_COUNTS.total} canonical entities (${ENTITY_COUNTS.chains} networks, ${ENTITY_COUNTS.assets} assets, ${ENTITY_COUNTS.protocols} protocols). Every imported record is UNVERIFIED until evidence promotes it.`,
+    `- Recorded knowledge gaps: ${gaps.ok ? `${zeroStrategy?.join(' and ')} have types but zero strategies; ${emptyFams} families hold no backbone major; the Action level holds ${gaps.data.actions} records (Batch C, frozen by the owner 2026-11-24 and imported, all UNVERIFIED); the Sub-Action level is empty — its freeze decision has not been taken` : `unreadable — ${gaps.note}`}. Gaps are surfaced, never filled.`,
+    `- ${knowledgeLayerLine}`,
     `- Crypto World: ${CRYPTO_WORLD_CONTENTS.length} canonical contents (${CRYPTO_WORLD_CONTENTS.join(', ')}).`,
     `- Crypto workspaces: ${CRYPTO_WORKSPACES.length} in the registry — ${statusLine}. Their recorded backbone coverage is ${primaryLinks} primary + ${secondaryLinks} secondary major-activity links, every one resolving against the frozen canonical data. Workspace frame modes are STANDARD (the registry default), ADVANCED and ALL; ALL shows the recorded cost-class and risk-dimension codes — cost amounts are UNKNOWN (never zero) and risk is profiled by dimension, never a single score. Execution capability is EXECUTION DISABLED on every registry row.`,
     `- Every workspace opens a dedicated view composed from its recorded frame, backbone coverage, entities in scope, cost/risk codes, simulator template, and the owner's own records against its majors; workspaces can be compared side by side over their recorded coverage, related workspaces are those sharing a recorded major, and each view states WHY it shows what it shows (registry record \u2192 resolver coverage \u2192 backbone).`,

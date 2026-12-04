@@ -709,6 +709,21 @@ export function allPrincipalRecords(inputs: RegistryInputs): TribePrincipalRecor
   );
 }
 
+/** The ACTIVE-mission guard for unassign (Registry §4.2 /
+ *  contract §6): a principal holding an ACTIVE mission cannot be
+ *  unassigned until the mission is released or completed.
+ *  Unassign clears the role and task note only — it never
+ *  releases a mission assignment. Returns the refusal message,
+ *  with the mission named, or null when unassign may proceed.
+ *  One source for the message: the Registry detail handler and
+ *  the console detail handler both call this, so the refusal
+ *  can never drift between the two surfaces. */
+export function unassignRefusalFor(record: TribePrincipalRecord): string | null {
+  const active = (record.missionQueue.active ?? []).filter((mm) => mm.state === 'ACTIVE');
+  if (active.length === 0) return null;
+  return `Cannot unassign — ${record.displayName} holds an ACTIVE mission ("${active[0].title}"). Release or complete the mission first. Unassign clears the role and task note only; it never releases a mission assignment.`;
+}
+
 export interface RegistrySummary {
   assigned: number;
   active: number;

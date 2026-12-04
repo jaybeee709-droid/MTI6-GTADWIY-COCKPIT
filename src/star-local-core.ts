@@ -10,18 +10,18 @@
  * owner's own local records. When the provider key lands, real
  * model replies replace these through the same panel.
  */
-import { ENCYCLOPEDIA_COUNTS } from './encyclopedia-data';
 import { ENTITY_COUNTS, ENTITY_UNIVERSE } from './entity-data';
 import { WORKSPACE_COVERAGE } from './workspace-coverage-data';
 import { CRYPTO_WORLD_CONTENTS, EARNINGS_CATEGORIES, TRIBE_PRINCIPALS } from './worlds-data';
 import { getProvenanceLog } from './live-data';
+import { knowledgeReadSync, provenanceCite, STAR_ACTOR } from './knowledge-layer';
 import { memorySummary } from './bot-memory';
 import { contractRegistrySummary } from './contract-registry';
 import { EXECUTORS, PARALLEL_POLICY, parallelStatus, runtimeStoreSummary } from './worker-runtime';
 import { angelStatus } from './angel-registry';
 import { loadAngelStore } from './angel-security';
 import { learnedFeed, learningSummary } from './bot-learning';
-import { RECALL_BUDGET_NOTE, recallFor } from './bot-recall';
+import { RECALL_BUDGET_NOTE } from './bot-recall';
 import { mistakeAlertsSummaryText, unreadMistakeAlertCount } from './mistake-alerts';
 import { dexRegistrySummary } from './dex-registry';
 import { bridgeRegistrySummary } from './bridge-registry';
@@ -40,7 +40,6 @@ import { getActiveLessons } from './bot-lessons';
 import { getJobForPrincipal } from './principal-jobs';
 import { answerNetlifyQuestion } from './netlify-knowledge';
 import { API_REGISTRY, getNoFallbackEntries, getWiredFallbackEntries } from './api-registry';
-import { getActiveProjectKnowledge, projectKnowledgeSummary } from './project-knowledge';
 import { localHandsSummaryText } from './local-hands';
 import { FROM_RECORDS, handsIssueFromChat, workspaceWhy } from './star-local-intents';
 import { entityAnswer, gapSummary, opportunitySummary } from './star-local-answers';
@@ -153,8 +152,27 @@ export function answerLocally(raw: string): string | null {
     return `${FROM_RECORDS}the Entity Universe holds ${ENTITY_COUNTS.total} entities — ${ENTITY_COUNTS.chains} networks, ${ENTITY_COUNTS.assets} assets, ${ENTITY_COUNTS.protocols} protocols (for example ${names}). Every one is UNVERIFIED: import and freeze are not verification.`;
   }
 
-  if (/(encyclopedia|backbone|canonical|activit|how many|records)/.test(q))
-    return `${FROM_RECORDS}the encyclopedia holds ${ENCYCLOPEDIA_COUNTS.total} activity records — ${ENCYCLOPEDIA_COUNTS.families} families, ${ENCYCLOPEDIA_COUNTS.majors} major activities (the canonical 60 backbone), ${ENCYCLOPEDIA_COUNTS.types} types, ${ENCYCLOPEDIA_COUNTS.strategies} strategies, ${ENCYCLOPEDIA_COUNTS.actions} actions, and ${ENCYCLOPEDIA_COUNTS.subActions} sub-actions. Crypto World has ${CRYPTO_WORLD_CONTENTS.length} canonical contents and Earnings World ${EARNINGS_CATEGORIES.length} categories. All records are UNVERIFIED.`;
+  if (/(encyclopedia|backbone|canonical|activit|how many|records)/.test(q)) {
+    const res = knowledgeReadSync({
+      actor: STAR_ACTOR,
+      domain: 'encyclopedia',
+      query: { kind: 'counts' },
+      by: 'star',
+    });
+    if (res.result !== 'OK' || !res.record) {
+      return `${FROM_RECORDS}I cannot read the encyclopedia counts — ${res.provenance.note} No figures invented.`;
+    }
+    const c = res.record as {
+      total: number;
+      families: number;
+      majors: number;
+      types: number;
+      strategies: number;
+      actions: number;
+      subActions: number;
+    };
+    return `${FROM_RECORDS}the encyclopedia holds ${c.total} activity records — ${c.families} families, ${c.majors} major activities (the canonical 60 backbone), ${c.types} types, ${c.strategies} strategies, ${c.actions} actions, and ${c.subActions} sub-actions. Crypto World has ${CRYPTO_WORLD_CONTENTS.length} canonical contents and Earnings World ${EARNINGS_CATEGORIES.length} categories. All records are UNVERIFIED. ${provenanceCite(res)}.`;
+  }
 
   if (/(ready to build|build queue|build list|what.*build|builds ready|prepared to build)/.test(q))
     return buildQueueSummaryText();
@@ -217,10 +235,20 @@ export function answerLocally(raw: string): string | null {
   // relevance: the most relevant records for the question, not
   // literally everything at once (bounded by storage and context).
   if (/(remember|recall|what do you remember|do you remember)/.test(q)) {
-    const items = recallFor(raw, 5);
-    if (items.length === 0)
+    const res = knowledgeReadSync({
+      actor: STAR_ACTOR,
+      domain: 'search',
+      query: { kind: 'recall', q: raw, budget: 5 },
+      by: 'star',
+    });
+    if (res.result === 'NO_DATA') {
       return `${FROM_RECORDS}I remember nothing matching that — Bot Memory, lessons, project knowledge and open tasks hold no record with those words. ${RECALL_BUDGET_NOTE}`;
-    return `${FROM_RECORDS}from what the bots remember, the most relevant records for that question: ${items.map((r) => `"${r.title}" (${r.source}) — ${r.why}`).join('; ')}. ${RECALL_BUDGET_NOTE}`;
+    }
+    if (res.result !== 'OK' || !res.record) {
+      return `${FROM_RECORDS}I cannot read what the bots remember — ${res.provenance.note} Nothing invented.`;
+    }
+    const items = res.record as { title: string; source: string; why: string }[];
+    return `${FROM_RECORDS}from what the bots remember, the most relevant records for that question: ${items.map((r) => `"${r.title}" (${r.source}) — ${r.why}`).join('; ')}. ${RECALL_BUDGET_NOTE} ${provenanceCite(res)}.`;
   }
 
   // v247 direction #7 — conditional parallel: all 12 principals
@@ -258,14 +286,29 @@ export function answerLocally(raw: string): string | null {
   }
 
   if (/(project knowledge|gmail|google drive|drive feed|project feed)/.test(q)) {
-    const s = projectKnowledgeSummary();
+    const res = knowledgeReadSync({
+      actor: STAR_ACTOR,
+      domain: 'search',
+      query: { kind: 'projectKnowledge' },
+      by: 'star',
+    });
+    if (res.result !== 'OK' || !res.record) {
+      return `${FROM_RECORDS}I cannot read the project-knowledge feed — ${res.provenance.note} Nothing invented.`;
+    }
+    const s = res.record as {
+      total: number;
+      active: number;
+      byKind: Record<string, number>;
+      skippedCount: number;
+      recent: { title: string; kind: string; source: string }[];
+    };
     if (s.total === 0)
       return `${FROM_RECORDS}the project-knowledge feed is empty — no distilled Gmail/Drive records yet.`;
     const kinds = Object.entries(s.byKind)
       .filter(([, n]) => n > 0)
       .map(([k, n]) => `${n} ${k}`)
       .join(', ');
-    return `${FROM_RECORDS}the project-knowledge feed holds ${s.active} active distilled record(s) (${kinds}) from Gmail, Drive, the repo, and builds — distilled summaries with a source reference, never raw inbox or Drive access. ${s.skippedCount} source(s) were left out as ambiguous or excluded. Latest: ${s.recent.slice(0, 3).map((r) => `${r.title} (${r.kind}, ${r.source})`).join('; ')}.`;
+    return `${FROM_RECORDS}the project-knowledge feed holds ${s.active} active distilled record(s) (${kinds}) from Gmail, Drive, the repo, and builds — distilled summaries with a source reference, never raw inbox or Drive access. ${s.skippedCount} source(s) were left out as ambiguous or excluded. Latest: ${s.recent.slice(0, 3).map((r) => `${r.title} (${r.kind}, ${r.source})`).join('; ')}. ${provenanceCite(res)}.`;
   }
 
   if (/(harvest|scout)/.test(q)) {
@@ -295,7 +338,17 @@ export function answerLocally(raw: string): string | null {
 
   if (/(status|health|how is|overview)/.test(q)) {
     const log = getProvenanceLog();
-    return `${FROM_RECORDS}${ENCYCLOPEDIA_COUNTS.total} encyclopedia records, ${ENTITY_COUNTS.total} entities (all UNVERIFIED), ${Object.keys(WORKSPACE_COVERAGE).length} workspaces, ${log.length} live observations this session, workers 0 active / NOT_CONNECTED, execution DISABLED. Health is never claimed beyond what was actually observed.`;
+    const counts = knowledgeReadSync({
+      actor: STAR_ACTOR,
+      domain: 'encyclopedia',
+      query: { kind: 'counts' },
+      by: 'star',
+    });
+    const encyclopediaLine =
+      counts.result === 'OK' && counts.record
+        ? `${(counts.record as { total: number }).total} encyclopedia records`
+        : `encyclopedia records unreadable — ${counts.provenance.note}`;
+    return `${FROM_RECORDS}${encyclopediaLine}, ${ENTITY_COUNTS.total} entities (all UNVERIFIED), ${Object.keys(WORKSPACE_COVERAGE).length} workspaces, ${log.length} live observations this session, workers 0 active / NOT_CONNECTED, execution DISABLED. Health is never claimed beyond what was actually observed.`;
   }
 
   if (/(help|what can you|topics)/.test(q))

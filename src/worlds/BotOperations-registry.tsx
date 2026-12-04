@@ -25,10 +25,10 @@
  * Truth boundary: these are OWNER-RECORDED management states. A
  * principal marked ACTIVE is a record that its mission is ACTIVE
  * — it is NOT a live worker claim. Workers are 0 recorded /
- * NOT_CONNECTED until Priority 6. Knowledge access is defined,
- * not enforced — the Knowledge Layer (Priority 3) enforces it.
- * Nothing here spawns a worker, runs an executor, or executes
- * anything financial.
+ * NOT_CONNECTED until Priority 6. Knowledge access is enforced
+ * by the Knowledge Layer (Priority 3) — every workforce read is
+ * checked at read time. Nothing here spawns a worker, runs an
+ * executor, or executes anything financial.
  */
 import { useEffect, useState } from 'react';
 import {
@@ -47,6 +47,7 @@ import {
   registrySummary,
   setKnowledgeAccess,
   setPermissionClass,
+  unassignRefusalFor,
   type KnowledgeAccess,
   type KnowledgeAccessLevel,
   type RegistrySummary,
@@ -54,6 +55,7 @@ import {
 } from '../tribe-registry';
 import { NONTRANSACTIONALPERMISSIONS, type Permission } from '../permissions';
 import { loadMissionEvents } from '../mission-events';
+import { loadKnowledgeEvents } from '../knowledge-events';
 import { missionProgressLine } from '../missions';
 import type { BotOpsStateA } from './BotOperations-state-a';
 import type { BotOpsStateMissions } from './BotOperations-missions';
@@ -123,11 +125,9 @@ export function useBotOpsStateRegistry(a: BotOpsStateA, m: BotOpsStateMissions) 
 
   const doRegistryUnassign = (principalId: string) => {
     const record = records.find((r) => r.id === principalId);
-    const activeMissions = (record?.missionQueue.active ?? []).filter((mm) => mm.state === 'ACTIVE');
-    if (activeMissions.length > 0) {
-      setRegistryMsg(
-        `Cannot unassign — ${record?.displayName ?? principalId} holds an ACTIVE mission ("${activeMissions[0].title}"). Release or complete the mission first. Unassign clears the role and task note only; it never releases a mission assignment.`,
-      );
+    const refusal = record ? unassignRefusalFor(record) : null;
+    if (refusal) {
+      setRegistryMsg(refusal);
       return;
     }
     const next = unassign(loadAssignments(), principalId, registryNote, 'owner');
@@ -182,6 +182,13 @@ export function useBotOpsStateRegistry(a: BotOpsStateA, m: BotOpsStateMissions) 
     registrySummary: summary,
     registryMsg,
     setRegistryMsg,
+    // Shared state setters, exposed so the console detail's
+    // owner actions (BotOperations-console.tsx) update the same
+    // assignments / Registry rows the Registry section reads —
+    // one state, never a second copy.
+    setAssignments,
+    setRegistryRows,
+    setRegistryEvents,
     selectedRegistryPrincipalId,
     setSelectedRegistryPrincipalId,
     selectedRegistryRecord,
@@ -369,7 +376,7 @@ export function RegistrySection({ ops }: { ops: BotOpsState }) {
           <span className="font-mono text-[10px] text-[#B8B8B8]">· ceiling for workers under {record.displayName}</span>
         </div>
         <div className="mt-1 font-mono text-[10px] text-[#B8B8B8]">
-          KNOWLEDGE: {knowledgeCounts(record)} · Defined — enforced by Priority 3, not yet live.
+          KNOWLEDGE: {knowledgeCounts(record)} · Enforced by the Knowledge Layer — reads checked at read time.
         </div>
         <div className="mt-2 border-t border-white/10 pt-2">
           <div className="font-mono text-[10px] font-bold text-white">HISTORY — LAST 5</div>
@@ -464,8 +471,8 @@ export function RegistrySection({ ops }: { ops: BotOpsState }) {
         <div className="mt-3 border-t border-white/10 pt-3">
           <div className="font-mono text-[10px] font-bold text-white">KNOWLEDGE ACCESS</div>
           <div className="mt-1 font-mono text-[10px] text-[#FFB020]">
-            Defined — enforced by the Knowledge Layer (Priority 3), not yet live. These rows are
-            stored per principal and displayed only; nothing enforces them yet.
+            Enforced by the Knowledge Layer — reads checked at read time. These rows are
+            stored per principal; every workforce read is checked against them.
           </div>
           <div className="mt-2 space-y-1">
             {KNOWLEDGE_DOMAINS.map((d) => {
@@ -646,7 +653,7 @@ export function RegistrySection({ ops }: { ops: BotOpsState }) {
         note, permission class, and knowledge access are owner-recorded and changeable. Status is
         derived from live records — a principal marked ACTIVE holds an ACTIVE mission record; it is
         NOT a live worker claim. Workers: 0 recorded — engine not connected (Priority 6).
-        Knowledge access is defined, not enforced — the Knowledge Layer (Priority 3) enforces it.
+        Knowledge access is enforced by the Knowledge Layer — every workforce read is checked at read time.
       </div>
       {ops.registryMsg ? (
         <div className="mt-2 rounded border border-[#FFB020]/40 bg-[#FFB020]/10 p-2 font-mono text-[10px] text-[#FFB020]">
@@ -657,6 +664,48 @@ export function RegistrySection({ ops }: { ops: BotOpsState }) {
         {records.map((record) => renderRegistryCard(record))}
       </div>
       {selected ? <div className="mt-3">{renderRegistryDetail(selected)}</div> : null}
+      {renderKnowledgeAudit()}
     </div>
   );
 }
+
+/** Knowledge Layer audit view (Knowledge Layer spec §19.2) —
+ *  read-only: the newest 20 knowledge events (denials,
+ *  failures, ref resolutions), each with its actor, domain, and
+ *  reason. It exists so the owner can see the gate working: a
+ *  gate that never denies is either untested or bypassed. The
+ *  view writes nothing and offers no actions. Events are read
+ *  from the store at render time, so opening the section always
+ *  shows the current audit. */
+const renderKnowledgeAudit = () => {
+  const events = loadKnowledgeEvents().slice(-20).reverse();
+  return (
+    <div className="mt-3 rounded border border-white/10 bg-black/40 p-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="font-mono text-xs font-bold tracking-widest text-white">KNOWLEDGE LAYER — AUDIT</span>
+        <span className="font-mono text-[10px] text-[#B8B8B8]">READ-ONLY · NEWEST 20</span>
+      </div>
+      <div className="mt-1 font-mono text-[10px] leading-relaxed text-[#B8B8B8]">
+        Enforced by the Knowledge Layer — reads checked at read time. Denials, failures, and ref
+        resolutions, each with its actor, domain, and reason. This view writes nothing and offers
+        no actions.
+      </div>
+      {events.length === 0 ? (
+        <div className="mt-2 font-mono text-[10px] text-[#B8B8B8]">
+          No knowledge events recorded yet — no denial, failure, or ref resolution has happened in
+          this profile.
+        </div>
+      ) : (
+        events.map((e, i) => (
+          <div
+            key={`${e.kind}-${e.at}-${i}`}
+            className="mt-2 break-all font-mono text-[10px] leading-relaxed text-[#B8B8B8]"
+          >
+            [{e.kind}] {new Date(e.at).toLocaleString()} — {e.detail}
+            {e.note ? ` — ${e.note}` : ''} — actor {e.principalId} · by {e.by}
+          </div>
+        ))
+      )}
+    </div>
+  );
+};

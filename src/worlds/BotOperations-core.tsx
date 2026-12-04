@@ -12,18 +12,21 @@ import { useBotOpsStateA, type BotOpsStateA } from './BotOperations-state-a';
 import { useBotOpsStateB, type BotOpsStateB } from './BotOperations-state-b';
 import { useBotOpsStateMissions, type BotOpsStateMissions } from './BotOperations-missions';
 import { useBotOpsStateRegistry, type BotOpsStateRegistry } from './BotOperations-registry';
+import { useBotOpsStateConsole, type BotOpsStateConsole } from './BotOperations-console';
 
 export { CONSOLE_TABS, type ConsoleTab } from './BotOperations-state-a';
 
 export function useBotOperationsState(): BotOpsStateA &
   BotOpsStateB &
   BotOpsStateMissions &
-  BotOpsStateRegistry {
+  BotOpsStateRegistry &
+  BotOpsStateConsole {
   const a = useBotOpsStateA();
   const b = useBotOpsStateB(a);
   const m = useBotOpsStateMissions(a);
   const r = useBotOpsStateRegistry(a, m);
-  return { ...a, ...b, ...m, ...r };
+  const c = useBotOpsStateConsole(m, r);
+  return { ...a, ...b, ...m, ...r, ...c };
 }
 
 export type BotOpsState = ReturnType<typeof useBotOperationsState>;

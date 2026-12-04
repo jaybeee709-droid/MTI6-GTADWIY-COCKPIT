@@ -36,7 +36,14 @@ export default defineConfig({
         // is a service-worker precache setting, not a code size
         // rule — raised to 3 MiB so the app still installs
         // offline. The bundle itself is unchanged by this.
-        maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
+        // Knowledge Layer (Dec 4, 2026): the World Engine bridge
+        // must bundle the frozen js/data records the spec (D9)
+        // requires it to read (encyclopedia-batch-b.js alone is
+        // 578 KB), taking the bundle from 2.89 MB to 3.48 MB —
+        // past the 3 MiB limit. Raised to 4 MiB on the same
+        // reasoning as v236; the bundle itself is unchanged by
+        // this. Revisit if the bundle approaches 4 MiB.
+        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
       },
     }),
   ],

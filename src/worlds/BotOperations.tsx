@@ -22,6 +22,10 @@
  *   BotOperations-registries1.tsx SOURCE CATALOG + CONTRACT DISCOVERY + DEX REGISTRY
  *   BotOperations-registries2.tsx BRIDGE + POOL/VAULT + APPROVAL PACKAGE +
  *                                 ASSET UNIVERSE + BOT MEMORY
+ *   BotOperations-console.tsx     COMMAND CONSOLE HUD (Priority 4):
+ *                                 principal + worker profiles per the
+ *                                 data contract — read surface only,
+ *                                 no new route, no new store key
  * Existing importers keep importing from './BotOperations' — the public
  * API is unchanged: the only export is BotOperations.
  */
@@ -32,6 +36,7 @@ import { BotOpsHeader } from './BotOperations-header';
 import { TeamLoopSection } from './BotOperations-team';
 import { MissionsSection } from './BotOperations-missions';
 import { RegistrySection } from './BotOperations-registry';
+import { ConsoleSection } from './BotOperations-console';
 import { BuildQueueSection } from './BotOperations-build';
 import { BotBrowserSection } from './BotOperations-browser';
 import { BotPanelsSection } from './BotOperations-panels';
@@ -51,6 +56,7 @@ export const BotOperations: FC = () => {
       <TeamLoopSection ops={ops} />
       <MissionsSection ops={ops} />
       <RegistrySection ops={ops} />
+      <ConsoleSection ops={ops} />
       <BuildQueueSection ops={ops} />
       <BotBrowserSection ops={ops} />
       <BotPanelsSection ops={ops} />
