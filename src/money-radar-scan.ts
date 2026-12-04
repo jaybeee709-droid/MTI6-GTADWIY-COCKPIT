@@ -38,6 +38,37 @@ import {
   type RadarDispatch,
   type RadarScanResult,
 } from './money-radar-types';
+import { resolveCatalogJoin } from './screens/lending-catalog-map';
+
+/* Money Radar lending lane (Dec 4, 2026 spec
+ * MTI6-Money-Radar-Lending-Lane-Spec-2026-12-04.md): the
+ * mint-time typing of a candidate from the adopted catalog
+ * map. The map is the single mapping authority (feed slug ->
+ * entity + taxonomy + feed); the scan writes the row's frozen
+ * ids into the record so the Lending Center join and the
+ * dashboard filter read the record's own fields. Guards: an
+ * excluded row (sky-lending — savings, not lending supply)
+ * never types, and a D4-gated row (aave-v4, morpho-blue —
+ * display set undecided) never types. Anything without a row
+ * (lido, curve-dex, uniswap-v3, yearn-finance) stays untyped,
+ * exactly as before. Formula-agnostic by construction: only
+ * taxonomy ids are written, never rate values — the
+ * annualization ruling changes no line here. */
+export function lendingTypingFor(poolProject: string): {
+  majorActivityId: string;
+  typeId: string;
+  strategyId: string;
+} {
+  const join = resolveCatalogJoin(poolProject);
+  if (!join || join.row.exclusion !== null || join.row.displayGatedD4) {
+    return { majorActivityId: '', typeId: '', strategyId: '' };
+  }
+  return {
+    majorActivityId: join.row.majorActivityId,
+    typeId: join.row.typeId ?? '',
+    strategyId: join.row.strategyId,
+  };
+}
 
 /* One radar scan: fetch the governed yields observation, diff
  * it against the stored baseline, record the signals, generate
@@ -272,14 +303,17 @@ export async function runMoneyRadarScan(): Promise<RadarScanResult> {
     }
     oppIds.add(id);
     candidatesCreated += 1;
+    /* Lending lane: type the candidate from the catalog map
+     * (no row / excluded / D4-gated -> untyped, as before). */
+    const typing = lendingTypingFor(pool.project);
     newOpps.push({
       id,
       title: `${pool.project} ${pool.symbol} pool (${pool.chain}) — Money Radar ${sigs[0].radarType}`,
       assetRef: { assetClassId: '', chain: pool.chain },
       networkRef: { networkId: '' },
-      majorActivityId: '',
-      typeId: '',
-      strategyId: '',
+      majorActivityId: typing.majorActivityId,
+      typeId: typing.typeId,
+      strategyId: typing.strategyId,
       source: 'worker-runtime:money-radar',
       verificationStatus: 'UNVERIFIED',
       pipelineState: 'DISCOVERED',
