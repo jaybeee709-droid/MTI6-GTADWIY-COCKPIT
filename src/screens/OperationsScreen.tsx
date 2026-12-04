@@ -15,9 +15,19 @@ import React from 'react';
 import { Settings } from 'lucide-react';
 import { EmptyState, MonoLine, Panel, ScreenHeader, StatusPill } from './shared';
 import { MissionTelemetryPanel } from './MissionTelemetryPanel';
+import { MISSION_STATES, loadMissions, principalDisplayName, type MissionState } from '../missions';
 
 export const OperationsScreen: React.FC = () => {
   const online = typeof navigator !== 'undefined' ? navigator.onLine : false;
+  // WF-2: the Mission Control panel reads the live mission store
+  // at render — counts by state + the newest mission. A fresh
+  // device shows 0 missions, never a seeded demo.
+  const missions = loadMissions();
+  const missionCounts = (MISSION_STATES as readonly MissionState[]).reduce(
+    (acc, state) => ({ ...acc, [state]: missions.filter((m) => m.state === state).length }),
+    {} as Record<MissionState, number>,
+  );
+  const newestMission = missions[0] ?? null;
 
   return (
     <div className="space-y-5 text-white">
@@ -31,13 +41,26 @@ export const OperationsScreen: React.FC = () => {
       <Panel title="Mission Control">
         <p className="text-xs text-[#B8B8B8]">
           Tasks and Projects live here. The four mission executors run from Bot Operations; every
-          run is recorded below. The Missions project UI itself is planned — not built.
+          run is recorded below. Missions are managed in Bot Operations — the summary below is
+          live, read from the mission store on this device.
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           <span className="rounded-lg bg-[#151515] px-3 py-1.5 text-xs text-[#B8B8B8]">Tasks</span>
           <span className="rounded-lg bg-[#151515] px-3 py-1.5 text-xs text-[#B8B8B8]">Projects</span>
         </div>
-        <p className="mt-3 text-xs text-[#B8B8B8]">Missions project UI: planned — not built · Activity: planned — not built</p>
+        <p className="mt-3 text-xs text-[#B8B8B8]">
+          {missions.length === 0
+            ? 'Missions: 0 — no missions yet. Create one in Bot Operations; nothing is seeded.'
+            : `Missions: ${missions.length} · ${(MISSION_STATES as readonly MissionState[])
+                .map((s) => `${s} ${missionCounts[s] ?? 0}`)
+                .join(' · ')}`}
+        </p>
+        {newestMission && (
+          <p className="mt-1 text-xs text-[#B8B8B8]">
+            Newest: {newestMission.title} ({newestMission.state}
+            {newestMission.principalId ? ` · ${principalDisplayName(newestMission.principalId)}` : ' · UNASSIGNED'})
+          </p>
+        )}
         <MissionTelemetryPanel />
       </Panel>
 

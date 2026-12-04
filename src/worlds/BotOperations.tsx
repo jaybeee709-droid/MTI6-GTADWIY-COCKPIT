@@ -30,6 +30,7 @@ import { SPACE_BG } from './CryptoWorld';
 import { useBotOperationsState } from './BotOperations-core';
 import { BotOpsHeader } from './BotOperations-header';
 import { TeamLoopSection } from './BotOperations-team';
+import { MissionsSection } from './BotOperations-missions';
 import { BuildQueueSection } from './BotOperations-build';
 import { BotBrowserSection } from './BotOperations-browser';
 import { BotPanelsSection } from './BotOperations-panels';
@@ -47,6 +48,7 @@ export const BotOperations: FC = () => {
     <div className="min-h-screen bg-[#050505] text-white p-4 md:p-6 space-y-5" style={SPACE_BG}>
       <BotOpsHeader ops={ops} />
       <TeamLoopSection ops={ops} />
+      <MissionsSection ops={ops} />
       <BuildQueueSection ops={ops} />
       <BotBrowserSection ops={ops} />
       <BotPanelsSection ops={ops} />

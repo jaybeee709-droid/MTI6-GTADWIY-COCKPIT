@@ -10,13 +10,15 @@
  */
 import { useBotOpsStateA, type BotOpsStateA } from './BotOperations-state-a';
 import { useBotOpsStateB, type BotOpsStateB } from './BotOperations-state-b';
+import { useBotOpsStateMissions, type BotOpsStateMissions } from './BotOperations-missions';
 
 export { CONSOLE_TABS, type ConsoleTab } from './BotOperations-state-a';
 
-export function useBotOperationsState(): BotOpsStateA & BotOpsStateB {
+export function useBotOperationsState(): BotOpsStateA & BotOpsStateB & BotOpsStateMissions {
   const a = useBotOpsStateA();
   const b = useBotOpsStateB(a);
-  return { ...a, ...b };
+  const m = useBotOpsStateMissions(a);
+  return { ...a, ...b, ...m };
 }
 
 export type BotOpsState = ReturnType<typeof useBotOperationsState>;

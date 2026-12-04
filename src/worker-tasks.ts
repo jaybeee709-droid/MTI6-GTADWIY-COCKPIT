@@ -73,6 +73,11 @@ export interface WorkerTask {
   completion: string | null;
   createdAt: string;
   updatedAt: string;
+  /** WF-2: the mission this task belongs to, or null for a
+   *  standalone task. A task belongs to at most one mission.
+   *  Existing records load with missionId === null (the loader
+   *  treats a missing field as null; no migration, no rewrite). */
+  missionId: string | null;
 }
 
 export function loadTasks(): WorkerTask[] {
@@ -81,14 +86,18 @@ export function loadTasks(): WorkerTask[] {
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (t): t is WorkerTask =>
-        !!t &&
-        typeof t === 'object' &&
-        typeof t.id === 'string' &&
-        typeof t.title === 'string' &&
-        (TASK_STATES as readonly string[]).includes(t.state),
-    );
+    return parsed
+      .filter(
+        (t): t is WorkerTask =>
+          !!t &&
+          typeof t === 'object' &&
+          typeof t.id === 'string' &&
+          typeof t.title === 'string' &&
+          (TASK_STATES as readonly string[]).includes(t.state),
+      )
+      // WF-2: a missing missionId field is null (pre-WF-2 record),
+      // never undefined — the field is always present after load.
+      .map((t) => ({ ...t, missionId: typeof t.missionId === 'string' ? t.missionId : null }));
   } catch {
     return [];
   }
@@ -149,6 +158,7 @@ export function createTask(
     completion: null,
     createdAt: stamp,
     updatedAt: stamp,
+    missionId: null,
   };
   return saveTasks([task, ...tasks]);
 }

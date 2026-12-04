@@ -9,6 +9,8 @@ import { reportWrongAnswer } from './instant-lessons';
 import { executorById, runAdHocTask, runtimeCommandFor } from './worker-runtime';
 import { loadTasks } from './worker-tasks';
 import { clearPendingProposal, confirmPendingProposal, createTaskFromChat, getPendingProposal, isChatConfirmation, isChatDecline, parseChatTaskRequest, principalDisplayName, proposeTaskFromChat } from './star-tasks';
+import { clearPendingMissionProposal, confirmPendingMissionProposal, createMissionFromChat, getPendingMissionProposal, parseChatMissionRequest, proposeMissionFromChat } from './star-missions';
+import { loadMissionAssignments, loadMissions } from './missions';
 
 export function useStarChat(args: {
   setStarOrbOpen: Dispatch<SetStateAction<boolean>>;
@@ -174,11 +176,14 @@ export function useStarChat(args: {
         return;
       }
       // Any other message is a change of topic: the proposal lapses.
+      // At most one proposal (task or mission) is pending at a time.
       clearPendingProposal();
+      clearPendingMissionProposal();
     }
     const chatTask = parseChatTaskRequest(text);
     if (chatTask) {
       if (chatTask.proposal) {
+        clearPendingMissionProposal();
         proposeTaskFromChat(chatTask, text);
         setStarThread([
           ...threadWithUser,
@@ -190,6 +195,7 @@ export function useStarChat(args: {
         ]);
         return;
       }
+      clearPendingMissionProposal();
       const res = createTaskFromChat(loadTasks(), {
         title: chatTask.title,
         role: chatTask.role,
@@ -205,6 +211,81 @@ export function useStarChat(args: {
             : res.duplicate
               ? `That task already exists in Bot Operations — "${res.task?.title}" (${res.task?.state}). I didn't create a second one.`
               : 'I could not create that task — the title was missing. Nothing was recorded.',
+          kind: 'chat',
+        },
+      ]);
+      return;
+    }
+    // WF-2 — STAR mission creation from chat. Runs after the task
+    // flow and before either brain, so it works in both STAR modes.
+    // Same discipline as the task flow: a mission is created ONLY
+    // from the owner's explicit words (a direct request, or "yes"
+    // confirming a proposal STAR just made) — never unprompted,
+    // never from STAR's own initiative, and a bare "yes" with no
+    // pending proposal creates nothing. A chat-created mission is
+    // DRAFT with approval PENDING; the owner approves it in Bot
+    // Operations before it can be queued.
+    const pendingMission = getPendingMissionProposal();
+    if (pendingMission) {
+      if (isChatConfirmation(text)) {
+        const res = confirmPendingMissionProposal(loadMissions(), loadMissionAssignments());
+        setStarThread([
+          ...threadWithUser,
+          {
+            role: 'assistant',
+            content: res?.created
+              ? `Created — "${res.mission?.title}" is now a DRAFT mission in Bot Operations (${principalDisplayName(res.mission?.principalId ?? null)}${res.mission?.role ? ` · ${res.mission.role}` : ''}). It is PENDING your approval; approve it in Bot Operations before it can be queued. Nothing has been executed.`
+              : res?.duplicate
+                ? `That mission already exists in Bot Operations — "${res.mission?.title}" (${res.mission?.state}). I didn't create a second one.`
+                : `I could not create that mission — ${res?.error ?? 'the title was missing.'} Nothing was recorded.`,
+            kind: 'chat',
+          },
+        ]);
+        return;
+      }
+      if (isChatDecline(text)) {
+        clearPendingMissionProposal();
+        setStarThread([
+          ...threadWithUser,
+          { role: 'assistant', content: 'Understood — I won\'t create that mission. Nothing was recorded.', kind: 'chat' },
+        ]);
+        return;
+      }
+      // Any other message is a change of topic: the proposal lapses.
+      clearPendingMissionProposal();
+    }
+    const chatMission = parseChatMissionRequest(text);
+    if (chatMission) {
+      if (chatMission.proposal) {
+        clearPendingProposal();
+        proposeMissionFromChat(chatMission, text);
+        setStarThread([
+          ...threadWithUser,
+          {
+            role: 'assistant',
+            content: `Here's the mission I'd create: "${chatMission.title}" — ${chatMission.role} · ${principalDisplayName(chatMission.principal)}. Say "yes" to create it, or "no" to drop it. Nothing is recorded until you confirm.`,
+            kind: 'chat',
+          },
+        ]);
+        return;
+      }
+      clearPendingProposal();
+      const res = createMissionFromChat(loadMissions(), loadMissionAssignments(), {
+        title: chatMission.title,
+        objective: chatMission.objective,
+        role: chatMission.role,
+        principal: chatMission.principal,
+        ownerMessage: text,
+      });
+      setStarThread([
+        ...threadWithUser,
+        {
+          role: 'assistant',
+          content: res.created
+            ? `Created — "${res.mission?.title}" is now a DRAFT mission in Bot Operations (${principalDisplayName(res.mission?.principalId ?? null)}${res.mission?.role ? ` · ${res.mission.role}` : ''}). It is PENDING your approval; approve it in Bot Operations before it can be queued. Nothing has been executed.`
+            : res.duplicate
+              ? `That mission already exists in Bot Operations — "${res.mission?.title}" (${res.mission?.state}). I didn't create a second one.`
+              : `I could not create that mission — ${res.error ?? 'the title was missing.'} Nothing was recorded.`,
           kind: 'chat',
         },
       ]);
