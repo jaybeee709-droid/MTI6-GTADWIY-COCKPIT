@@ -248,6 +248,8 @@ export function validateMission(mission: Mission, missions: Mission[]): string[]
       if (!isKnownPermission(p)) errors.push(`Unknown permission: ${String(p)}.`);
       else if (p === 'TRANSACTIONAL')
         errors.push('TRANSACTIONAL is refused in a mission permission class — it is validated, never granted.');
+      else if (p === 'UNAVAILABLE')
+        errors.push('UNAVAILABLE is refused in a mission permission class — it is a system state, not a grant.');
     }
   }
   if (!Array.isArray(mission.dependsOn) || mission.dependsOn.some((d) => typeof d !== 'string'))
@@ -306,7 +308,7 @@ function isStoredMission(raw: unknown): raw is Mission {
   if (
     !Array.isArray(m.permissionClass) ||
     m.permissionClass.length === 0 ||
-    m.permissionClass.some((p) => !isKnownPermission(p) || p === 'TRANSACTIONAL')
+    m.permissionClass.some((p) => !isKnownPermission(p) || p === 'TRANSACTIONAL' || p === 'UNAVAILABLE')
   )
     return false;
   if (!Array.isArray(m.dependsOn) || m.dependsOn.some((d) => typeof d !== 'string')) return false;

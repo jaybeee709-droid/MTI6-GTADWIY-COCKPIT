@@ -53,3 +53,14 @@ export function isTransactional(permission: Permission): boolean {
 export const NONTRANSACTIONALPERMISSIONS = (PERMISSIONS.filter(
   (p) => p !== "TRANSACTIONAL",
 ) as Exclude<Permission, "TRANSACTIONAL">[]);
+
+// GRANTABLE_PERMISSIONS (UQ-4, open-mandate follow-up Dec 4):
+// PERMISSIONS minus TRANSACTIONAL and UNAVAILABLE — the list the
+// three owner pickers offer. UNAVAILABLE is never offered as a
+// tickable option (it is refused at save, never granted), and
+// TRANSACTIONAL is never offered either. The cast is sound for
+// the same reason as NONTRANSACTIONALPERMISSIONS: the predicate
+// guarantees neither value remains.
+export const GRANTABLE_PERMISSIONS = (PERMISSIONS.filter(
+  (p) => p !== "TRANSACTIONAL" && p !== "UNAVAILABLE",
+) as Exclude<Permission, "TRANSACTIONAL" | "UNAVAILABLE">[]);

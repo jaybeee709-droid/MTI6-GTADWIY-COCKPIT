@@ -337,7 +337,7 @@
   // Returns an array of error strings (empty = valid). Never throws.
   // A role is valid when it exists in the registry, has a non-empty
   // label/description, non-empty domains, and requiresPermissions that
-  // are all known permissions — and never TRANSACTIONAL.
+  // are all known permissions — and never TRANSACTIONAL or UNAVAILABLE.
   function validateRole(roleId) {
     var errors = [];
     var role = findRoleInternal(roleId);
@@ -361,6 +361,9 @@
         }
         if (perm === "TRANSACTIONAL") {
           errors.push("Role " + roleId + " must not require TRANSACTIONAL — crypto roles are INFORMATIONAL analysis only.");
+        }
+        if (perm === "UNAVAILABLE") {
+          errors.push("Role " + roleId + " must not require UNAVAILABLE — UNAVAILABLE is a system state, not a grant.");
         }
       }
     }

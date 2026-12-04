@@ -53,7 +53,7 @@ import {
   type RegistrySummary,
   type TribePrincipalRecord,
 } from '../tribe-registry';
-import { NONTRANSACTIONALPERMISSIONS, type Permission } from '../permissions';
+import { GRANTABLE_PERMISSIONS, type Permission } from '../permissions';
 import { loadMissionEvents } from '../mission-events';
 import { loadKnowledgeEvents } from '../knowledge-events';
 import { missionProgressLine } from '../missions';
@@ -540,12 +540,12 @@ export function RegistrySection({ ops }: { ops: BotOpsState }) {
         <div className="mt-3 border-t border-white/10 pt-3">
           <div className="font-mono text-[10px] font-bold text-white">OWNER ACTIONS — PERMISSIONS</div>
           <div className="mt-1 font-mono text-[10px] text-[#B8B8B8]">
-            Owner-only. STAR cannot grant permissions via chat. TRANSACTIONAL is refused always —
-            no option is offered for it. The class is a ceiling for workers spawned under this
+            Owner-only. STAR cannot grant permissions via chat. TRANSACTIONAL and UNAVAILABLE are refused always —
+            no option is offered for either. The class is a ceiling for workers spawned under this
             principal.
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-2">
-            {NONTRANSACTIONALPERMISSIONS.map((p) => (
+            {GRANTABLE_PERMISSIONS.map((p) => (
               <button
                 key={p}
                 type="button"

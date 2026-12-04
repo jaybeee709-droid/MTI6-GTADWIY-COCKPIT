@@ -24,7 +24,7 @@
 import { useState } from 'react';
 import { TRIBE_PRINCIPALS } from '../worlds-data';
 import { ROLE_LABELS } from '../principal-assignments';
-import { NONTRANSACTIONALPERMISSIONS, type Permission } from '../permissions';
+import { GRANTABLE_PERMISSIONS, type Permission } from '../permissions';
 import {
   approveMission,
   assignMission,
@@ -744,10 +744,10 @@ export function MissionsSection({ ops }: { ops: BotOpsState }) {
           )}
           <div className="space-y-1">
             <p className="font-mono text-[10px] text-[#B8B8B8]">
-              PERMISSION CLASS (TRANSACTIONAL is never offered — it is validated, never granted)
+              PERMISSION CLASS (TRANSACTIONAL and UNAVAILABLE are never offered — validated, never granted)
             </p>
             <div className="flex flex-wrap gap-2">
-              {NONTRANSACTIONALPERMISSIONS.map((p) => (
+              {GRANTABLE_PERMISSIONS.map((p) => (
                 <label key={p} className="flex items-center gap-1 font-mono text-[10px] text-white">
                   <input type="checkbox" checked={missionPerms.includes(p)} onChange={() => toggleMissionPerm(p)} />
                   {p}

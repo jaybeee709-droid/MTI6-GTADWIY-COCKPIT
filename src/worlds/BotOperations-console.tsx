@@ -78,7 +78,7 @@ import {
   loadAssignments,
   unassign,
 } from '../principal-assignments';
-import { NONTRANSACTIONALPERMISSIONS, type Permission } from '../permissions';
+import { GRANTABLE_PERMISSIONS, type Permission } from '../permissions';
 import { loadMissionEvents } from '../mission-events';
 import { loadKnowledgeEvents } from '../knowledge-events';
 import { loadTelemetryRuns } from '../mission-telemetry';
@@ -114,8 +114,8 @@ export function useBotOpsStateConsole(m: BotOpsStateMissions, r: BotOpsStateRegi
   // detail syncs these from the selected record on open, and
   // its handlers call the same existing mutating functions the
   // Registry detail calls — no new mutation function, no second
-  // store write path. TRANSACTIONAL is never offered (the
-  // picker lists NONTRANSACTIONALPERMISSIONS only);
+  // store write path. TRANSACTIONAL and UNAVAILABLE are never
+  // offered (the picker lists GRANTABLE_PERMISSIONS only);
   // financialExecution is never offered as a knowledge domain.
   const [consoleRolePick, setConsoleRolePick] = useState<string>(ROLE_LABELS[0]);
   const [consoleTaskText, setConsoleTaskText] = useState('');
@@ -704,12 +704,12 @@ export function ConsoleSection({ ops }: { ops: BotOpsState }) {
           </div>
           <div className="mt-2 font-mono text-[10px] font-bold text-white">OWNER ACTIONS — PERMISSIONS</div>
           <div className="mt-1 font-mono text-[10px] text-[#B8B8B8]">
-            Owner-only — set here by the owner, never via chat. TRANSACTIONAL is refused always —
-            no option is offered for it. The class is a ceiling for workers spawned under this
+            Owner-only — set here by the owner, never via chat. TRANSACTIONAL and UNAVAILABLE are refused always —
+            no option is offered for either. The class is a ceiling for workers spawned under this
             principal.
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-2">
-            {NONTRANSACTIONALPERMISSIONS.map((perm) => (
+            {GRANTABLE_PERMISSIONS.map((perm) => (
               <button
                 key={perm}
                 type="button"

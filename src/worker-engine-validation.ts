@@ -8,8 +8,11 @@
  * (currentTask/currentTaskId, parentPrincipalId/parentTribeId,
  * model/modelAssignment, tools/toolAssignments,
  * permissions/permissionProfile, lastHeartbeat/lastHeartbeatAt);
- * TRANSACTIONAL in permissions is an error (never granted); the
- * secret-field scan; bounds (warnings/errors ≤ 50 entries each).
+ * TRANSACTIONAL in permissions is an error (never granted);
+ * UNAVAILABLE likewise (UQ-4 RULED Dec 4 ~15:24; Dec 4
+ * open-mandate follow-up — NOT in the js original, the TS port
+ * is the stricter authority here); the secret-field scan; bounds
+ * (warnings/errors ≤ 50 entries each).
  *
  * Import, never guard — one canonical authority per vocabulary:
  *   - Permissions: PERMISSIONS + isKnownPermission() from
@@ -24,7 +27,10 @@
  *     guarded by isKnownPermission() so the literal comparison runs
  *     on a value confirmed to be a known Permission — TRANSACTIONAL
  *     is always known, so the guard can never suppress a refusal js
- *     would fire, and can never fire one js would not.
+ *     would fire, and can never fire one js would not. The
+ *     UNAVAILABLE refusal uses the same guard; unlike TRANSACTIONAL
+ *     it fires a refusal js would not — by design (UQ-4: a stored
+ *     class naming UNAVAILABLE is malformed).
  *   - Secret-field scan: findSecretField from ./worker-engine-helpers,
  *     which delegates to the single shared implementation in
  *     ./secret-pattern. No second scanner lives here.
@@ -181,6 +187,11 @@ export function validateWorker(record: WorkerRecord): string[] {
       if (isKnownPermission(permission) && permission === 'TRANSACTIONAL') {
         errors.push(
           'TRANSACTIONAL permission is never granted — no transactional capability exists in this cockpit.',
+        );
+      }
+      if (isKnownPermission(permission) && permission === 'UNAVAILABLE') {
+        errors.push(
+          'UNAVAILABLE permission is never granted — it is a system state, not a grant.',
         );
       }
     }

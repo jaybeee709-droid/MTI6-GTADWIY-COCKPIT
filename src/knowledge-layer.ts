@@ -312,10 +312,12 @@ const REGISTRATION_STATUSES: readonly string[] = ['LIVE', 'PARTIAL', 'NOT_CONNEC
 /** The layer's own validation (§5.2, §20.1): a registration
  *  missing any of the eight required fields is refused at load,
  *  and a registration whose permissionClass includes
- *  TRANSACTIONAL is refused at load — TRANSACTIONAL never
- *  authorizes a read. Returns the refusal reason, or null when
- *  the registration is complete and acceptable. Pure: the
- *  focused test pins it on fabricated registrations. */
+ *  TRANSACTIONAL or UNAVAILABLE is refused at load — TRANSACTIONAL
+ *  never authorizes a read, and UNAVAILABLE is a system state, not
+ *  a grant (UQ-4 RULED Dec 4 ~15:24; extended to this validator by
+ *  the Dec 4 open-mandate follow-up). Returns the refusal reason,
+ *  or null when the registration is complete and acceptable. Pure:
+ *  the focused test pins it on fabricated registrations. */
 export function validateKnowledgeRegistration(
   reg: Partial<KnowledgeSourceRegistration> | null | undefined,
 ): string | null {
@@ -335,6 +337,11 @@ export function validateKnowledgeRegistration(
     (reg.permissionClass as readonly string[]).includes('TRANSACTIONAL')
   )
     return "registration permissionClass includes TRANSACTIONAL — TRANSACTIONAL never authorizes a read";
+  if (
+    Array.isArray(reg.permissionClass) &&
+    (reg.permissionClass as readonly string[]).includes('UNAVAILABLE')
+  )
+    return "registration permissionClass includes UNAVAILABLE — UNAVAILABLE is a system state, not a grant";
   return null;
 }
 
@@ -2102,7 +2109,8 @@ function coordinationRecord(
  *  task when task.principal matches, or task.missionId names a
  *  mission the principal holds; a standalone unowned task is held
  *  by no one. The held set is read from the stores at read time,
- *  every read — never cached. */
+ *  once per resolveMissionRefs call (open-mandate follow-up,
+ *  Dec 4) — never cached across calls. */
 function refEffectivePrincipal(
   actor: KnowledgeActor,
   onBehalfOf?: string,
@@ -2127,8 +2135,8 @@ function heldMissionIds(principalId: string): Set<string> {
   );
 }
 
-function holdsMission(principalId: string, missionId: string): boolean {
-  return heldMissionIds(principalId).has(missionId);
+function holdsMission(principalId: string, missionId: string, held?: Set<string>): boolean {
+  return (held ?? heldMissionIds(principalId)).has(missionId);
 }
 
 /** D-A3, either-condition-sufficient: the task's own principal
@@ -2136,10 +2144,19 @@ function holdsMission(principalId: string, missionId: string): boolean {
 function holdsTask(
   principalId: string,
   task: { principal: string | null; missionId: string | null },
+  held?: Set<string>,
 ): boolean {
   if (task.principal === principalId) return true;
-  if (task.missionId !== null && holdsMission(principalId, task.missionId)) return true;
+  if (task.missionId !== null && holdsMission(principalId, task.missionId, held)) return true;
   return false;
+}
+
+/** Shared denial reason text for steps 3–4 (open-mandate
+ *  follow-up, Dec 4): byte-identical to the strings Build 1
+ *  emitted — `Not permitted for <principal> — ownership denies
+ *  mission.` / `… denies task.` */
+function ownershipDenialReason(principalId: string, domain: 'mission' | 'task'): string {
+  return `Not permitted for ${principalId} — ownership denies ${domain}.`;
 }
 
 /** One KNOWLEDGE_DENIED for an ownership denial. The detail
@@ -2192,7 +2209,12 @@ export async function resolveMissionRefs(
   // whole call is [], existence-neutral (identical to a missing
   // mission), plus exactly one KNOWLEDGE_DENIED.
   const effectivePrincipal = refEffectivePrincipal(actor, onBehalfOf);
-  if (effectivePrincipal !== null && !holdsMission(effectivePrincipal, missionId)) {
+  // Open-mandate follow-up (Dec 4): one held-set derivation per
+  // call, threaded through steps 0/3/4 — never re-derived per ref,
+  // never cached across calls. undefined = unrestricted (STAR with
+  // no beneficiary): the guarded branches below never read it.
+  const held = effectivePrincipal !== null ? heldMissionIds(effectivePrincipal) : undefined;
+  if (effectivePrincipal !== null && !holdsMission(effectivePrincipal, missionId, held)) {
     recordRefOwnershipDenial(effectivePrincipal, 'mission', by);
     return [];
   }
@@ -2239,11 +2261,11 @@ export async function resolveMissionRefs(
     // DENIED, never UNRESOLVED, and the record is never built.
     const other = loadMissions().find((m) => m.id === ref);
     if (other) {
-      if (effectivePrincipal !== null && !holdsMission(effectivePrincipal, other.id)) {
+      if (effectivePrincipal !== null && !holdsMission(effectivePrincipal, other.id, held)) {
         resolutions.push({
           ref,
           status: 'DENIED',
-          reason: `Not permitted for ${effectivePrincipal} — ownership denies mission.`,
+          reason: ownershipDenialReason(effectivePrincipal, 'mission'),
         });
         recordRefOwnershipDenial(effectivePrincipal, 'mission', by);
         continue;
@@ -2272,11 +2294,11 @@ export async function resolveMissionRefs(
     // Step 4 — Task store. Ownership before existence, as step 3.
     const task = loadTasks().find((t) => t.id === ref);
     if (task) {
-      if (effectivePrincipal !== null && !holdsTask(effectivePrincipal, task)) {
+      if (effectivePrincipal !== null && !holdsTask(effectivePrincipal, task, held)) {
         resolutions.push({
           ref,
           status: 'DENIED',
-          reason: `Not permitted for ${effectivePrincipal} — ownership denies task.`,
+          reason: ownershipDenialReason(effectivePrincipal, 'task'),
         });
         recordRefOwnershipDenial(effectivePrincipal, 'task', by);
         continue;
