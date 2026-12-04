@@ -6,16 +6,19 @@
  * HONESTY NOTE (read before believing a card): the code assigns
  * NO fixed role to any principal. All 12 start UNASSIGNED
  * (src/worlds-data.ts); roles come from the closed list in
- * src/principal-assignments.ts (Research, Risk, Yield, Routing,
- * Security, Builder, Analysis, Monitoring) and are OWNER-assigned
- * at runtime. Money Radar routes work orders to whichever
- * principal currently HOLDS a role (src/money-radar.ts
- * principalForRole), or to the UNASSIGNED POOL when nobody holds
- * it. The Builder track assigns role 'Builder' to a principal
- * when a build-queue item is assigned to them
- * (src/worlds/BotOperations.tsx). So every card's `role` is null
- * (UNASSIGNED by default) with a note — inventing a fixed role
- * per principal would be fabrication.
+ * src/principal-assignments.ts — the directive's 12 (Research,
+ * Builder, Knowledge, Intelligence, Yield, Risk, Security,
+ * Routing, Operations, Monitoring, Wallet, Automation) — and are
+ * OWNER-assigned at runtime. 'Analysis' is a LEGACY role only:
+ * loadable from older records, never offered, refused for new
+ * assignments (Registry D2). Money Radar routes work orders to
+ * whichever principal currently HOLDS a role
+ * (src/money-radar.ts principalForRole), or to the UNASSIGNED
+ * POOL when nobody holds it. The Builder track assigns role
+ * 'Builder' to a principal when a build-queue item is assigned
+ * to them (src/worlds/BotOperations.tsx). So every card's `role`
+ * is null (UNASSIGNED by default) with a note — inventing a
+ * fixed role per principal would be fabrication.
  *
  * What IS fixed per principal is the seeded Scout assignment in
  * src/web-harvest.ts (v229/v232/v236): one CORS-verified keyless

@@ -27,6 +27,9 @@ import { Bot, Star } from 'lucide-react';
 import { TRIBE_PRINCIPALS } from '../worlds-data';
 import { loadAssignments } from '../principal-assignments';
 import { loadTasks } from '../worker-tasks';
+import { loadMissions, loadMissionAssignments } from '../missions';
+import { loadMissionEvents } from '../mission-events';
+import { loadRegistryAuditEvents, loadRegistryRows, principalRecordFor } from '../tribe-registry';
 import { executorById, loadKinds } from '../worker-runtime';
 import { EmptyState, MonoLine, Panel, ScreenHeader, StatusPill } from './shared';
 
@@ -41,6 +44,15 @@ export const BotProfileScreen: React.FC = () => {
   // store the owner writes in Bot Operations. Identity still comes
   // from the roster only; an assignment is a record, not activity.
   const [assignments] = useState(() => loadAssignments());
+  // Tribe Registry — the same join Bot Operations uses, read at
+  // render: the selected principal's derived status, worker line,
+  // and merged history. Identity still comes from the roster;
+  // a derived status is a record readout, not live activity.
+  const [registryRows] = useState(() => loadRegistryRows());
+  const [registryEvents] = useState(() => loadRegistryAuditEvents());
+  const [missions] = useState(() => loadMissions());
+  const [missionAssignments] = useState(() => loadMissionAssignments());
+  const [missionEvents] = useState(() => loadMissionEvents());
   // Runtime work (v174) — this principal's runtime tasks, read
   // from the canonical task store + the runtime kind registry.
   const [allTasks] = useState(() => loadTasks());
@@ -51,6 +63,21 @@ export const BotProfileScreen: React.FC = () => {
   const assignedCount = TRIBE_PRINCIPALS.filter(
     (p) => assignments[p.id]?.currentRole || assignments[p.id]?.currentTask,
   ).length;
+  // The selected principal's Registry record — derived at render
+  // from the stores above (must sit after allTasks is declared).
+  const selectedRegistryRecord =
+    selected === 'star'
+      ? null
+      : principalRecordFor(selected, {
+          assignments,
+          registryRows,
+          missions,
+          missionAssignments,
+          tasks: allTasks,
+          missionEvents,
+          registryEvents,
+          workers: [],
+        });
 
   const selectedPrincipal =
     selected === 'star' ? null : TRIBE_PRINCIPALS.find((p) => p.id === selected) ?? null;
@@ -138,12 +165,16 @@ export const BotProfileScreen: React.FC = () => {
               status={
                 selected === 'star'
                   ? 'NOT_CONNECTED'
-                  : selectedAssignment?.currentRole || selectedAssignment?.currentTask
-                    ? 'ASSIGNED'
-                    : 'UNASSIGNED'
+                  : selectedRegistryRecord?.status ?? 'UNASSIGNED'
               }
             />
           </div>
+          {selected !== 'star' && selectedRegistryRecord ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#151515] p-3.5">
+              <span className="text-[#B8B8B8]">Derived from</span>
+              <span className="font-mono text-[11px] text-right">{selectedRegistryRecord.statusDerivation}</span>
+            </div>
+          ) : null}
         </div>
         <p className="mt-3 text-xs text-[#B8B8B8]">
           <strong className="text-white">Why?</strong>{' '}
@@ -156,16 +187,20 @@ export const BotProfileScreen: React.FC = () => {
 
       <Panel title={`What ${selectedName} is doing`}>
         <p className="mb-3 text-xs text-[#B8B8B8]">{CONVERGENCE_LINE}</p>
-        {selected !== 'star' && selectedAssignment && selectedAssignment.history.length > 0 ? (
+        {selected !== 'star' && selectedRegistryRecord && selectedRegistryRecord.history.length > 0 ? (
           <div className="space-y-1.5">
-            {[...selectedAssignment.history].slice(-6).reverse().map((h, i) => (
+            {selectedRegistryRecord.history.slice(0, 6).map((h, i) => (
               <p key={i} className="font-mono text-[11px] text-[#B8B8B8]">
-                <span className="text-white">{h.change}</span> — {h.at.slice(0, 10)} · by {h.by}
+                <span className="text-white">
+                  [{h.source}] {h.change}
+                </span>{' '}
+                — {new Date(h.at).toLocaleString()}
                 {h.note ? ` · ${h.note}` : ''}
+                {h.by ? ` · by ${h.by}` : ''}
               </p>
             ))}
             <p className="pt-1 text-xs text-[#B8B8B8]">
-              Recorded assignment history only — the owner&apos;s assignment record, not live bot activity.
+              Recorded history only — role, registry, and mission records merged, newest first.
               The runtime does not act on assignments; it acts on runtime tasks (next section).
             </p>
           </div>
@@ -182,7 +217,12 @@ export const BotProfileScreen: React.FC = () => {
           </p>
         ) : (
           <p className="mt-3 text-xs text-[#B8B8B8]">
-            Workers under {selectedName}: no workers recorded under this principal yet.
+            Workers under {selectedName}:{' '}
+            {selectedRegistryRecord
+              ? selectedRegistryRecord.workers.count === 0
+                ? '0 workers recorded — engine not connected'
+                : `${selectedRegistryRecord.workers.count} recorded · live ${selectedRegistryRecord.workers.liveCount} (${selectedRegistryRecord.workers.runtimeState}) · ${selectedRegistryRecord.workers.names.join(', ')}`
+              : 'no workers recorded under this principal yet.'}
           </p>
         )}
         {selected !== 'star' && (

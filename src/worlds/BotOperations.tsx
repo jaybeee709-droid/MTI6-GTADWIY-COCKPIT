@@ -31,6 +31,7 @@ import { useBotOperationsState } from './BotOperations-core';
 import { BotOpsHeader } from './BotOperations-header';
 import { TeamLoopSection } from './BotOperations-team';
 import { MissionsSection } from './BotOperations-missions';
+import { RegistrySection } from './BotOperations-registry';
 import { BuildQueueSection } from './BotOperations-build';
 import { BotBrowserSection } from './BotOperations-browser';
 import { BotPanelsSection } from './BotOperations-panels';
@@ -49,6 +50,7 @@ export const BotOperations: FC = () => {
       <BotOpsHeader ops={ops} />
       <TeamLoopSection ops={ops} />
       <MissionsSection ops={ops} />
+      <RegistrySection ops={ops} />
       <BuildQueueSection ops={ops} />
       <BotBrowserSection ops={ops} />
       <BotPanelsSection ops={ops} />

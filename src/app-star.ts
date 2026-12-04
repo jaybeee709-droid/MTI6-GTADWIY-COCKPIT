@@ -10,6 +10,8 @@ import { executorById, runAdHocTask, runtimeCommandFor } from './worker-runtime'
 import { loadTasks } from './worker-tasks';
 import { clearPendingProposal, confirmPendingProposal, createTaskFromChat, getPendingProposal, isChatConfirmation, isChatDecline, parseChatTaskRequest, principalDisplayName, proposeTaskFromChat } from './star-tasks';
 import { clearPendingMissionProposal, confirmPendingMissionProposal, createMissionFromChat, getPendingMissionProposal, parseChatMissionRequest, proposeMissionFromChat } from './star-missions';
+import { applyRoleChangeFromChat, clearPendingRoleChange, confirmPendingRoleChange, getPendingRoleChange, parseChatRoleRequest, proposeRoleChangeFromChat } from './star-registry';
+import { loadAssignments } from './principal-assignments';
 import { loadMissionAssignments, loadMissions } from './missions';
 
 export function useStarChat(args: {
@@ -142,6 +144,88 @@ export function useStarChat(args: {
         .finally(() => setStarBusy(false));
       return;
     }
+    // Tribe Registry — STAR role changes from chat. Runs BEFORE
+    // the task flow: "assign JUDAH to Research" matches the task
+    // parser's `assign <principal> to` pattern and would be
+    // swallowed by it — the role parser is narrower (the role
+    // word must be the last content word or followed only by
+    // "role" or a "for ..." reason), so it runs first and only
+    // claims messages that are really role requests. Same
+    // discipline as the task/mission flows: a role is changed
+    // ONLY from the owner's explicit words (a direct request, or
+    // "yes" confirming a proposal STAR just made) — never
+    // unprompted, never from STAR's own initiative, and a bare
+    // "yes" with no pending proposal changes nothing. The change
+    // is applied with by: 'star' (Registry D7 — the true actor).
+    const pendingRole = getPendingRoleChange();
+    if (pendingRole) {
+      if (isChatConfirmation(text)) {
+        const res = confirmPendingRoleChange(loadAssignments());
+        setStarThread([
+          ...threadWithUser,
+          {
+            role: 'assistant',
+            content: res?.applied
+              ? `Done — ${principalDisplayName(pendingRole.principal)} now carries the ${pendingRole.role} role. The change is recorded in the Tribe Registry in Bot Operations. Nothing has been executed.`
+              : res?.duplicate
+                ? `${principalDisplayName(pendingRole.principal)} already carries the ${pendingRole.role} role. I didn't change anything.`
+                : `I could not change that role — ${res?.error ?? 'the role was not assignable.'} Nothing was recorded.`,
+            kind: 'chat',
+          },
+        ]);
+        return;
+      }
+      if (isChatDecline(text)) {
+        clearPendingRoleChange();
+        setStarThread([
+          ...threadWithUser,
+          { role: 'assistant', content: 'Understood — I won\'t change that role. Nothing was recorded.', kind: 'chat' },
+        ]);
+        return;
+      }
+      // Any other message is a change of topic: the proposal lapses.
+      // At most one proposal (role, task, or mission) is pending at a time.
+      clearPendingRoleChange();
+      clearPendingProposal();
+      clearPendingMissionProposal();
+    }
+    const chatRole = parseChatRoleRequest(text);
+    if (chatRole) {
+      if (chatRole.proposal) {
+        clearPendingProposal();
+        clearPendingMissionProposal();
+        proposeRoleChangeFromChat(chatRole, text);
+        setStarThread([
+          ...threadWithUser,
+          {
+            role: 'assistant',
+            content: `Here's the role change I'd make: ${principalDisplayName(chatRole.principal)} → ${chatRole.role}. Say "yes" to apply it, or "no" to drop it. Nothing is recorded until you confirm.`,
+            kind: 'chat',
+          },
+        ]);
+        return;
+      }
+      clearPendingProposal();
+      clearPendingMissionProposal();
+      const res = applyRoleChangeFromChat(loadAssignments(), {
+        principal: chatRole.principal,
+        role: chatRole.role,
+        ownerMessage: text,
+      });
+      setStarThread([
+        ...threadWithUser,
+        {
+          role: 'assistant',
+          content: res.applied
+            ? `Done — ${principalDisplayName(chatRole.principal)} now carries the ${chatRole.role} role. The change is recorded in the Tribe Registry in Bot Operations. Nothing has been executed.`
+            : res.duplicate
+              ? `${principalDisplayName(chatRole.principal)} already carries the ${chatRole.role} role. I didn't change anything.`
+              : `I could not change that role — ${res.error ?? 'the role was not assignable.'} Nothing was recorded.`,
+          kind: 'chat',
+        },
+      ]);
+      return;
+    }
     // v251 (F4) — STAR task creation from chat. Runs after the
     // runtime-command check and before either brain, so it works
     // in both STAR modes. A task is created ONLY from the owner's
@@ -176,14 +260,16 @@ export function useStarChat(args: {
         return;
       }
       // Any other message is a change of topic: the proposal lapses.
-      // At most one proposal (task or mission) is pending at a time.
+      // At most one proposal (role, task, or mission) is pending at a time.
       clearPendingProposal();
       clearPendingMissionProposal();
+      clearPendingRoleChange();
     }
     const chatTask = parseChatTaskRequest(text);
     if (chatTask) {
       if (chatTask.proposal) {
         clearPendingMissionProposal();
+        clearPendingRoleChange();
         proposeTaskFromChat(chatTask, text);
         setStarThread([
           ...threadWithUser,
@@ -196,6 +282,7 @@ export function useStarChat(args: {
         return;
       }
       clearPendingMissionProposal();
+      clearPendingRoleChange();
       const res = createTaskFromChat(loadTasks(), {
         title: chatTask.title,
         role: chatTask.role,
@@ -253,11 +340,13 @@ export function useStarChat(args: {
       }
       // Any other message is a change of topic: the proposal lapses.
       clearPendingMissionProposal();
+      clearPendingRoleChange();
     }
     const chatMission = parseChatMissionRequest(text);
     if (chatMission) {
       if (chatMission.proposal) {
         clearPendingProposal();
+        clearPendingRoleChange();
         proposeMissionFromChat(chatMission, text);
         setStarThread([
           ...threadWithUser,
@@ -270,6 +359,7 @@ export function useStarChat(args: {
         return;
       }
       clearPendingProposal();
+      clearPendingRoleChange();
       const res = createMissionFromChat(loadMissions(), loadMissionAssignments(), {
         title: chatMission.title,
         objective: chatMission.objective,

@@ -20,14 +20,43 @@ const MAX_PERSISTED_HISTORY = 100;
 
 export const ROLE_LABELS = [
   'Research',
-  'Risk',
-  'Yield',
-  'Routing',
-  'Security',
   'Builder',
-  'Analysis',
+  'Knowledge',
+  'Intelligence',
+  'Yield',
+  'Risk',
+  'Security',
+  'Routing',
+  'Operations',
   'Monitoring',
+  'Wallet',
+  'Automation',
 ] as const;
+export type RoleLabel = (typeof ROLE_LABELS)[number];
+
+/** Legacy value: loadable, never offered, never accepted for a
+ *  NEW assignment (Registry D2). Pre-Registry records may carry
+ *  it; deleting it outright would silently drop them on load. */
+export const LEGACY_ROLE_LABELS = ['Analysis'] as const;
+
+/** Everything a loader may accept: the 12 assignable roles +
+ *  the legacy value. */
+export const LOADABLE_ROLE_LABELS: readonly string[] = [
+  ...ROLE_LABELS,
+  ...LEGACY_ROLE_LABELS,
+];
+
+/** Exact refusal for a new 'Analysis' assignment (Registry §4.2). */
+export const LEGACY_ROLE_REFUSAL =
+  'Analysis is a legacy role — reassign to one of the 12 current roles.';
+
+export function isAssignableRole(value: unknown): value is RoleLabel {
+  return typeof value === 'string' && (ROLE_LABELS as readonly string[]).includes(value);
+}
+
+export function isLoadableRole(value: unknown): boolean {
+  return typeof value === 'string' && LOADABLE_ROLE_LABELS.includes(value);
+}
 
 export interface AssignmentHistoryEntry {
   at: string;
@@ -75,7 +104,13 @@ export function loadAssignments(): AssignmentMap {
         : [];
       map[saved.id] = {
         id: saved.id,
-        currentRole: typeof saved.currentRole === 'string' && saved.currentRole ? saved.currentRole : null,
+        // Registry D2: a stored role outside the loader-valid set
+        // is not a role the app can honour — the row keeps its
+        // history and task note, the role reads as unassigned.
+        currentRole:
+          typeof saved.currentRole === 'string' && saved.currentRole && isLoadableRole(saved.currentRole)
+            ? saved.currentRole
+            : null,
         currentTask: typeof saved.currentTask === 'string' && saved.currentTask ? saved.currentTask : null,
         history,
       };
@@ -103,13 +138,17 @@ function withEntry(
   change: string,
   note: string,
   apply: (a: PrincipalAssignment) => PrincipalAssignment,
+  by: 'owner' | 'star' | 'system' = 'owner',
 ): AssignmentMap {
   if (!canonicalIds.has(id)) return map;
   const current: PrincipalAssignment =
     map[id] ?? { id, currentRole: null, currentTask: null, history: [] };
   const entry: AssignmentHistoryEntry = {
     at: new Date().toISOString(),
-    by: 'owner',
+    // Registry D7: the true actor, not a hardcoded 'owner' — the
+    // Builder track's system-initiated auto-assign used to be
+    // recorded as the owner's act.
+    by,
     change,
     note: note.trim(),
   };
@@ -119,17 +158,34 @@ function withEntry(
   return out;
 }
 
-export function assignRole(map: AssignmentMap, id: string, role: string, note: string): AssignmentMap {
+export function assignRole(
+  map: AssignmentMap,
+  id: string,
+  role: string,
+  note: string,
+  by: 'owner' | 'star' | 'system' = 'owner',
+): AssignmentMap {
   if (!(ROLE_LABELS as readonly string[]).includes(role)) return map;
-  return withEntry(map, id, `ROLE → ${role}`, note, (a) => ({ ...a, currentRole: role }));
+  return withEntry(map, id, `ROLE → ${role}`, note, (a) => ({ ...a, currentRole: role }), by);
 }
 
-export function assignTask(map: AssignmentMap, id: string, task: string, note: string): AssignmentMap {
+export function assignTask(
+  map: AssignmentMap,
+  id: string,
+  task: string,
+  note: string,
+  by: 'owner' | 'star' | 'system' = 'owner',
+): AssignmentMap {
   const t = task.trim();
   if (!t) return map;
-  return withEntry(map, id, `TASK → ${t}`, note, (a) => ({ ...a, currentTask: t }));
+  return withEntry(map, id, `TASK → ${t}`, note, (a) => ({ ...a, currentTask: t }), by);
 }
 
-export function unassign(map: AssignmentMap, id: string, note: string): AssignmentMap {
-  return withEntry(map, id, 'UNASSIGNED', note, (a) => ({ ...a, currentRole: null, currentTask: null }));
+export function unassign(
+  map: AssignmentMap,
+  id: string,
+  note: string,
+  by: 'owner' | 'star' | 'system' = 'owner',
+): AssignmentMap {
+  return withEntry(map, id, 'UNASSIGNED', note, (a) => ({ ...a, currentRole: null, currentTask: null }), by);
 }

@@ -52,7 +52,7 @@
  * ACTIVE mission would destroy the manager's own record.
  */
 import { TRIBE_PRINCIPALS } from './worlds-data';
-import { ROLE_LABELS } from './principal-assignments';
+import { LEGACY_ROLE_LABELS, LEGACY_ROLE_REFUSAL, LOADABLE_ROLE_LABELS, ROLE_LABELS } from './principal-assignments';
 import { isKnownPermission, type Permission } from './permissions';
 import { findSecretField } from './secret-pattern';
 import { isAngelId } from './worker-engine-helpers';
@@ -302,7 +302,7 @@ function isStoredMission(raw: unknown): raw is Mission {
   if (m.createdBy !== 'owner' && m.createdBy !== 'star' && m.createdBy !== 'system') return false;
   if (m.principalId !== null && (typeof m.principalId !== 'string' || !CANONICAL_TRIBE_IDS.has(m.principalId)))
     return false;
-  if (m.role !== null && !(ROLE_LABELS as readonly string[]).includes(m.role)) return false;
+  if (m.role !== null && !LOADABLE_ROLE_LABELS.includes(m.role)) return false;
   if (
     !Array.isArray(m.permissionClass) ||
     m.permissionClass.length === 0 ||
@@ -358,7 +358,7 @@ function isStoredAssignment(raw: unknown, missionIds: Set<string>): raw is Missi
   if (typeof a.id !== 'string' || !a.id) return false;
   if (typeof a.missionId !== 'string' || !missionIds.has(a.missionId)) return false;
   if (typeof a.principalId !== 'string' || !CANONICAL_TRIBE_IDS.has(a.principalId)) return false;
-  if (typeof a.role !== 'string' || !(ROLE_LABELS as readonly string[]).includes(a.role)) return false;
+  if (typeof a.role !== 'string' || !LOADABLE_ROLE_LABELS.includes(a.role)) return false;
   if (a.workerId !== null) return false; // WF-2: workerId is always null (D5)
   if (!(ASSIGNMENT_STATES as readonly string[]).includes(a.state)) return false;
   if (a.assignedBy !== 'owner' && a.assignedBy !== 'star') return false;
@@ -652,6 +652,11 @@ export function assignMission(
     return { missions, assignments, assignment: null, error: 'A terminal mission cannot be assigned.' };
   if (!CANONICAL_TRIBE_IDS.has(input.principalId))
     return { missions, assignments, assignment: null, error: principalRefusal(input.principalId) };
+  // Registry D2: the assign gate accepts the 12 current roles
+  // only. A legacy 'Analysis' assignment is refused with the
+  // legacy message — it is a known role, not an unknown one.
+  if ((LEGACY_ROLE_LABELS as readonly string[]).includes(input.role))
+    return { missions, assignments, assignment: null, error: LEGACY_ROLE_REFUSAL };
   if (!(ROLE_LABELS as readonly string[]).includes(input.role))
     return { missions, assignments, assignment: null, error: `Unknown role: ${input.role}.` };
   const stamp = new Date().toISOString();

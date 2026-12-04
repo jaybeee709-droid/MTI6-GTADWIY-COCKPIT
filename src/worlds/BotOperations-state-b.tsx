@@ -159,7 +159,13 @@ export function useBotOpsStateB(a: BotOpsStateA) {
       return;
     }
     setAssignments((m) =>
-      assignRole(m, item.principalId as string, 'Builder', `BUILDER track — assigned to build work: ${item.title}`),
+      assignRole(
+        m,
+        item.principalId as string,
+        'Builder',
+        `BUILDER track — assigned to build work: ${item.title}`,
+        'system',
+      ),
     );
     setBuildMsg(
       `${principalName(item.principalId)} now carries the BUILDER role for "${item.title}".`,

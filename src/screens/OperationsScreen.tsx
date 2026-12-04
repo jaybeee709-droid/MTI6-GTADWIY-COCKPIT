@@ -15,7 +15,11 @@ import React from 'react';
 import { Settings } from 'lucide-react';
 import { EmptyState, MonoLine, Panel, ScreenHeader, StatusPill } from './shared';
 import { MissionTelemetryPanel } from './MissionTelemetryPanel';
-import { MISSION_STATES, loadMissions, principalDisplayName, type MissionState } from '../missions';
+import { MISSION_STATES, loadMissionAssignments, loadMissions, principalDisplayName, type MissionState } from '../missions';
+import { loadAssignments } from '../principal-assignments';
+import { loadTasks } from '../worker-tasks';
+import { loadMissionEvents } from '../mission-events';
+import { allPrincipalRecords, loadRegistryAuditEvents, loadRegistryRows, registrySummary } from '../tribe-registry';
 
 export const OperationsScreen: React.FC = () => {
   const online = typeof navigator !== 'undefined' ? navigator.onLine : false;
@@ -28,6 +32,24 @@ export const OperationsScreen: React.FC = () => {
     {} as Record<MissionState, number>,
   );
   const newestMission = missions[0] ?? null;
+  // Tribe Registry — one summary line, read live from the same
+  // join Bot Operations uses (assignments + registry rows +
+  // missions + tasks + events). A fresh device shows 12 unassigned.
+  const registrySummaryLine = (() => {
+    const s = registrySummary(
+      allPrincipalRecords({
+        assignments: loadAssignments(),
+        registryRows: loadRegistryRows(),
+        missions,
+        missionAssignments: loadMissionAssignments(),
+        tasks: loadTasks(),
+        missionEvents: loadMissionEvents(),
+        registryEvents: loadRegistryAuditEvents(),
+        workers: [],
+      }),
+    );
+    return `TRIBE REGISTRY — ${s.countsLine} — ${s.holdingMissions} principals hold missions`;
+  })();
 
   return (
     <div className="space-y-5 text-white">
@@ -61,6 +83,7 @@ export const OperationsScreen: React.FC = () => {
             {newestMission.principalId ? ` · ${principalDisplayName(newestMission.principalId)}` : ' · UNASSIGNED'})
           </p>
         )}
+        <p className="mt-3 text-xs text-[#B8B8B8]">{registrySummaryLine}</p>
         <MissionTelemetryPanel />
       </Panel>
 
