@@ -103,7 +103,18 @@ import { CRYPTO_WORKSPACES } from './crypto-workspaces-data';
 import { recallFor, type RecallItem } from './bot-recall';
 import { projectKnowledgeSummary, type ProjectKnowledgeSummary } from './project-knowledge';
 import { loadMissions, missionProgressLine } from './missions';
+import type { Mission } from './missions';
 import { loadTasks } from './worker-tasks';
+import type { WorkerTask } from './worker-tasks';
+import { loadTelemetryRuns } from './mission-telemetry';
+import type { MissionTelemetryRun } from './mission-telemetry';
+import { loadMissionEvents } from './mission-events';
+import type { MissionEvent } from './mission-events';
+import { loadRegistryEvents } from './registry-events';
+import type { RegistryEvent } from './registry-events';
+import { loadAngelStore } from './angel-security';
+import { getAngel, isApprovedAngel } from './angel-registry';
+import { TRIBE_PRINCIPALS } from './worlds-data';
 import {
   DEFAULT_KNOWLEDGE_ACCESS,
   DEFAULT_PERMISSION_CLASS,
@@ -114,7 +125,8 @@ import {
   type RegistryRowMap,
 } from './tribe-registry';
 import type { Permission } from './permissions';
-import { recordKnowledgeEvent } from './knowledge-events';
+import { recordKnowledgeEvent, loadKnowledgeEvents } from './knowledge-events';
+import type { KnowledgeEvent } from './knowledge-events';
 import {
   WORLD_ENGINE_RUN_DATE,
   WorldEngineBridgeError,
@@ -164,11 +176,58 @@ export type KnowledgeDomain =
 export type KnowledgeActor =
   | { kind: 'star' }
   | { kind: 'principal'; principalId: string }
-  | { kind: 'worker'; workerId: string; parentPrincipalId: string };
+  | { kind: 'worker'; workerId: string; parentPrincipalId: string }
+  | { kind: 'angel'; angelId: string };
 
 /** STAR's actor value: STAR reads as actor 'star' under the
  *  default table, with no Registry row (D14). */
 export const STAR_ACTOR: KnowledgeActor = { kind: 'star' };
+
+/* --- §4.2A The Angel actor (D21–D24, Angel Revision 2026-12-04) --------- */
+
+/** The Angel class (D22, RULED default): a distinct const from
+ *  the principal default — same contents, separate value, so it
+ *  can be tightened for Angels alone without touching any
+ *  principal's class. */
+export const DEFAULT_ANGEL_PERMISSION_CLASS: Permission[] = ['INFORMATIONAL', 'READ_ONLY'];
+
+/** The five ruled Angel rows (D23) — operational sources /
+ *  coordination surfaces, NOT D6 domains. */
+export type AngelSource = 'telemetry' | 'registry' | 'knowledgeLayer' | 'missions' | 'security';
+export const ANGEL_SOURCES: AngelSource[] = [
+  'telemetry',
+  'registry',
+  'knowledgeLayer',
+  'missions',
+  'security',
+];
+
+/** The Angel table (D23, RULED): all five rows READ. Uniform
+ *  default for all four approved Angels. Lives in code, next
+ *  to DEFAULT_KNOWLEDGE_ACCESS — never in
+ *  mti6_tribe_registry_v1 (Registry §5 refuses Angel rows). */
+export const DEFAULT_ANGEL_TABLE: Record<AngelSource, 'READ'> = {
+  telemetry: 'READ',
+  registry: 'READ',
+  knowledgeLayer: 'READ',
+  missions: 'READ',
+  security: 'READ',
+};
+
+/** The Angel D6 rows for the gate (A-OQ-3, RULED Dec 4 ~16:26–
+ *  16:29 EST: all four domains READ). Resource Engine is READ
+ *  (NOT_CONNECTED for everyone — reads return NO_DATA, never a
+ *  denial). Financial Execution is PROHIBITED always. There is
+ *  NO settings key (G1-OQ-3 OPEN — Angels have no Settings row;
+ *  a read against it is refused as unregistered-for-this-actor). */
+export const DEFAULT_ANGEL_KNOWLEDGE_ACCESS: KnowledgeAccess = {
+  worldEngine: 'READ',
+  encyclopedia: 'READ',
+  lendingIntelligence: 'READ',
+  search: 'READ',
+  resourceEngine: 'READ',
+  financialExecution: 'PROHIBITED',
+};
 
 export type EncyclopediaQuery =
   | { kind: 'byId'; id: string }
@@ -215,8 +274,9 @@ export interface KnowledgeReadRequest {
   domain: KnowledgeDomain;
   query: KnowledgeQuery;
   /** True actor for telemetry: 'star' for STAR reads, 'system'
-   *  for worker/runtime reads, 'owner' for owner-initiated reads. */
-  by: 'owner' | 'star' | 'system';
+   *  for worker/runtime reads, 'owner' for owner-initiated reads,
+   *  'angel' for Angel reads (A-OQ-9 — Actor: ANGEL). */
+  by: 'owner' | 'star' | 'system' | 'angel';
 }
 
 /* --- §4.3 The registration (D8) ----------------------------------------- */
@@ -445,6 +505,21 @@ export function resolveActorAccess(
       defaultsApplied: false,
     };
   }
+  if (actor.kind === 'angel') {
+    // D21: validated by isApprovedAngel(). A non-string/empty
+    // id, an id naming no entry, or an UNVERIFIED Angel all
+    // return null — the gate's step 2 turns that into DENIED
+    // (an UNVERIFIED Angel is distinguished there as "Angel not
+    // approved", A-OQ-12). An approved Angel reads under the
+    // Angel class (D22) and the Angel table (D23).
+    if (typeof actor.angelId !== 'string' || actor.angelId.trim() === '') return null;
+    if (!isApprovedAngel(actor.angelId)) return null;
+    return {
+      permissionClass: [...DEFAULT_ANGEL_PERMISSION_CLASS],
+      knowledgeAccess: { ...DEFAULT_ANGEL_KNOWLEDGE_ACCESS },
+      defaultsApplied: false,
+    };
+  }
   return null;
 }
 
@@ -460,6 +535,7 @@ export function actorLabel(actor: KnowledgeActor): string {
   if (!actor || typeof actor !== 'object') return 'unknown actor';
   if (actor.kind === 'star') return 'star';
   if (actor.kind === 'principal') return actor.principalId;
+  if (actor.kind === 'angel') return getAngel(actor.angelId)?.name ?? actor.angelId;
   return `worker ${actor.workerId} of ${actor.parentPrincipalId}`;
 }
 
@@ -481,7 +557,22 @@ export function checkAccess(
   if (refusal)
     return { verdict: 'NOT_REGISTERED', reason: `registration refused — ${refusal}` };
 
-  // Step 2 — Actor.
+  // Step 2 — Actor. An Angel id naming an UNVERIFIED entry is
+  // denied as "Angel not approved" (A-OQ-12 — the denial names
+  // the Angel and the reason); "unknown actor" remains only for
+  // ids naming no entry at all, and for empty ids.
+  if (request.actor.kind === 'angel') {
+    const entry =
+      typeof request.actor.angelId === 'string' ? getAngel(request.actor.angelId) : null;
+    if (entry !== null && !isApprovedAngel(request.actor.angelId)) {
+      return {
+        verdict: 'DENIED',
+        axis: 'actor',
+        reason: 'Angel not approved',
+        deniedFor: entry.name,
+      };
+    }
+  }
   const access = resolveActorAccess(request.actor, rows);
   if (!access) {
     return {
@@ -503,19 +594,34 @@ export function checkAccess(
   }
 
   // Step 4 — Axis 2: knowledgeAccess[domain] must be READ. On a
-  // knowledge domain only READ allows a record read (D20).
+  // knowledge domain only READ allows a record read (D20). A
+  // missing row (undefined — Angels have no Settings row, G1-OQ-3)
+  // denies as unregistered-for-this-actor, never as a level.
   const level = access.knowledgeAccess[request.domain as keyof KnowledgeAccess];
   if (level !== 'READ') {
     return {
       verdict: 'DENIED',
       axis: 'knowledgeAccess',
-      reason: `${request.domain} is ${level}`,
+      reason:
+        level === undefined
+          ? `${request.domain} has no row for this actor`
+          : `${request.domain} is ${level}`,
       deniedFor: actorLabel(request.actor),
     };
   }
 
   // Step 5 — No laundering (STAR only): an onBehalfOf read is
   // checked against BOTH tables — the stricter wins (D14).
+  // Angel actors never act onBehalfOf a principal (A-OQ-10):
+  // the gate refuses one if offered.
+  if (request.actor.kind === 'angel' && request.onBehalfOf !== undefined) {
+    return {
+      verdict: 'DENIED',
+      axis: 'noLaundering',
+      reason: 'Angels do not act onBehalfOf',
+      deniedFor: actorLabel(request.actor),
+    };
+  }
   if (request.onBehalfOf !== undefined) {
     if (!isCanonicalPrincipalId(request.onBehalfOf)) {
       return {
@@ -582,12 +688,23 @@ export function denialNote(
 
 /** The principal id an actor's events are attributed to (spec
  *  §18, O5): 'star' for STAR reads, the principal id for a
- *  principal, the parent principal for a worker. */
+ *  principal, the parent principal for a worker, 'angel' for an
+ *  Angel (the category marker — an Angel id cannot honestly sit
+ *  in principalId; the specific Angel rides in `angelId`). */
 export function actorEventPrincipal(actor: KnowledgeActor): string {
   if (!actor || typeof actor !== 'object') return 'unknown actor';
   if (actor.kind === 'star') return 'star';
   if (actor.kind === 'principal') return actor.principalId;
+  if (actor.kind === 'angel') return 'angel';
   return actor.parentPrincipalId;
+}
+
+/** The Angel id an event is attributed to, when the actor is an
+ *  Angel (A-OQ-9 — Actor: ANGEL, ActorId: the approved Angel);
+ *  undefined for every other actor. */
+export function angelIdOf(actor: KnowledgeActor): string | undefined {
+  if (!actor || typeof actor !== 'object') return undefined;
+  return actor.kind === 'angel' ? actor.angelId : undefined;
 }
 
 /** The principal id a read event is attributed to (spec §18,
@@ -599,6 +716,13 @@ export function eventPrincipalId(
   if (deniedFor && request.onBehalfOf !== undefined && deniedFor === request.onBehalfOf)
     return request.onBehalfOf;
   return actorEventPrincipal(request.actor);
+}
+
+/** The Angel id a read event is attributed to (A-OQ-9):
+ *  the actor's Angel id when the actor is an Angel, undefined
+ *  otherwise. Paired with eventPrincipalId at every event site. */
+export function eventAngelId(request: KnowledgeReadRequest): string | undefined {
+  return angelIdOf(request.actor);
 }
 
 /* --- Record builders (provenance on every return, §15) ------------------ */
@@ -731,6 +855,13 @@ function denialRecord(
           ? 'RESTRICTED'
           : undefined
       : undefined;
+  // UNVERIFIED Angel (A-OQ-12): the note names the Angel and the
+  // reason — never "unknown actor" for an Angel the registry
+  // knows. Actor, Domain, Reason every time.
+  const note =
+    gate.axis === 'actor' && gate.reason === 'Angel not approved'
+      ? `Not permitted for ${gate.deniedFor} — Angel not approved for ${request.domain}.`
+      : denialNote(gate.deniedFor, gate.axis, request.domain, level);
   return {
     domain: request.domain,
     record: null,
@@ -741,7 +872,7 @@ function denialRecord(
       fetchedAt: null,
       freshness: 'UNKNOWN',
       truth: 'NO_DATA',
-      note: denialNote(gate.deniedFor, gate.axis, request.domain, level),
+      note,
     },
   };
 }
@@ -1349,6 +1480,7 @@ function gateAndPrepare(
     recordKnowledgeEvent({
       kind: 'KNOWLEDGE_DENIED',
       principalId: eventPrincipalId(request, gate.deniedFor),
+      angelId: eventAngelId(request),
       by: request.by,
       detail: `Read denied — domain ${request.domain}, axis ${gate.axis}, actor ${gate.deniedFor}.`,
     });
@@ -1371,6 +1503,7 @@ function gateAndPrepare(
     recordKnowledgeEvent({
       kind: 'KNOWLEDGE_FAILED',
       principalId: eventPrincipalId(request),
+      angelId: eventAngelId(request),
       by: request.by,
       detail: `Read failed — domain ${request.domain}: empty query.`,
     });
@@ -1400,6 +1533,7 @@ function finishRead(
     recordKnowledgeEvent({
       kind: 'KNOWLEDGE_FAILED',
       principalId: eventPrincipalId(request),
+      angelId: eventAngelId(request),
       by: request.by,
       detail: `Read failed — domain ${request.domain}: ${rec.provenance.note}`,
     });
@@ -1422,6 +1556,7 @@ function failedWithCause(
   recordKnowledgeEvent({
     kind: 'KNOWLEDGE_FAILED',
     principalId: eventPrincipalId(request),
+    angelId: eventAngelId(request),
     by: request.by,
     detail: `Read failed — domain ${request.domain}: ${cause}.`,
   });
@@ -1571,6 +1706,303 @@ export function knowledgeReadSync(request: KnowledgeReadRequest): KnowledgeRecor
       `read failed — ${e instanceof Error ? e.message : String(e)}`,
     );
   }
+}
+
+/* --- §7A Angel reads of the five ruled rows (D24, mechanism (b)) ------- */
+
+/** The return of an Angel call-site read: 'OK' the row was
+ *  read, 'DENIED' the table refused the read — never NO_DATA
+ *  (a denial is not an absence, D5). Every return carries the
+ *  four-field provenance + note (G1-OQ-1), the same shape as a
+ *  KnowledgeRecord's provenance. The rows are not knowledge
+ *  domains, so the return names its `row`, not a `domain`. */
+export interface AngelReadResult<T> {
+  result: 'OK' | 'DENIED';
+  row: AngelSource;
+  data: T | null;
+  provenance: KnowledgeProvenance;
+}
+
+/** The Angel-table check verdict. A knowledgeAccess denial
+ *  carries the `level` the row holds (RESTRICTED / PROHIBITED),
+ *  so the denial note can name it — parallel to the gate's
+ *  denial notes (A-OQ-12). */
+export type AngelTableCheck =
+  | { verdict: 'ALLOWED' }
+  | {
+      verdict: 'DENIED';
+      axis: 'actor' | 'permissionClass' | 'knowledgeAccess';
+      reason: string;
+      deniedFor: string;
+      level?: 'RESTRICTED' | 'PROHIBITED';
+    };
+
+export type AngelTable = Partial<
+  Record<AngelSource, 'READ' | 'RESTRICTED' | 'PROHIBITED'>
+>;
+
+/** The shared Angel-table check (D22–D24): pure, exported for
+ *  the pins. Checks, in order: (1) the id names an Angel at
+ *  all; (2) the Angel is approved; (3) the Angel class includes
+ *  READ_ONLY; (4) the table row for the source is READ. The
+ *  check reads the table at read time, every time — it never
+ *  caches a verdict, so a mid-session tightening denies the
+ *  next read. The optional `table` / `permissionClass`
+ *  overrides exist so a tightened table can be pinned as a pure
+ *  function (same pattern as checkAccess's optional `rows`). */
+export function angelTableCheck(
+  angelId: string,
+  row: AngelSource,
+  table: AngelTable = DEFAULT_ANGEL_TABLE,
+  permissionClass: Permission[] = DEFAULT_ANGEL_PERMISSION_CLASS,
+): AngelTableCheck {
+  const label = getAngel(angelId)?.name ?? angelId;
+  if (typeof angelId !== 'string' || angelId.trim() === '') {
+    return { verdict: 'DENIED', axis: 'actor', reason: 'unknown actor', deniedFor: 'unknown actor' };
+  }
+  const entry = getAngel(angelId);
+  if (!entry) {
+    return { verdict: 'DENIED', axis: 'actor', reason: 'unknown actor', deniedFor: 'unknown actor' };
+  }
+  if (!isApprovedAngel(angelId)) {
+    return { verdict: 'DENIED', axis: 'actor', reason: 'Angel not approved', deniedFor: entry.name };
+  }
+  if (!permissionClass.includes('READ_ONLY')) {
+    return {
+      verdict: 'DENIED',
+      axis: 'permissionClass',
+      reason: 'permission class does not include READ_ONLY',
+      deniedFor: entry.name,
+    };
+  }
+  const level = table[row];
+  if (level !== 'READ') {
+    return {
+      verdict: 'DENIED',
+      axis: 'knowledgeAccess',
+      reason:
+        level === undefined
+          ? `${row} has no row for this actor`
+          : `${row} is ${level}`,
+      deniedFor: entry.name,
+      ...(level === undefined ? {} : { level }),
+    };
+  }
+  return { verdict: 'ALLOWED' };
+}
+
+/** Build the DENIED return for a caller-side Angel denial, and
+ *  record the matching KNOWLEDGE_DENIED event — attributed to
+ *  the Angel (principalId 'angel', by 'angel', angelId the
+ *  Angel). The note names the actor, the source, the axis — and
+ *  the level, when the axis is knowledgeAccess — parallel to
+ *  the gate's denial notes (A-OQ-12); never a sought record id. */
+function angelDeniedResult<T>(
+  angelId: string,
+  row: AngelSource,
+  check: Extract<AngelTableCheck, { verdict: 'DENIED' }>,
+): AngelReadResult<T> {
+  const label = getAngel(angelId)?.name ?? angelId;
+  recordKnowledgeEvent({
+    kind: 'KNOWLEDGE_DENIED',
+    principalId: 'angel',
+    angelId,
+    by: 'angel',
+    detail: `Read denied — ${row}, axis ${check.axis}, actor ${label}.`,
+  });
+  return {
+    result: 'DENIED',
+    row,
+    data: null,
+    provenance: {
+      source: row,
+      sourceRef: row,
+      fetchedAt: null,
+      freshness: 'UNKNOWN',
+      truth: 'NO_DATA',
+      note: `Not permitted for ${label} — ${check.axis} denies ${row}${check.level ? ` (${check.level})` : ''}.`,
+    },
+  };
+}
+
+/** Build the OK return for a caller-side Angel read. */
+function angelOkResult<T>(
+  row: AngelSource,
+  data: T,
+  truth: 'VERIFIED' | 'UNVERIFIED',
+  note: string,
+): AngelReadResult<T> {
+  return {
+    result: 'OK',
+    row,
+    data,
+    provenance: {
+      source: row,
+      sourceRef: row,
+      fetchedAt: new Date().toISOString(),
+      freshness: 'LIVE',
+      truth,
+      note,
+    },
+  };
+}
+
+/** Telemetry row data: runs, mission events and registry events
+ *  as stored. Truth UNVERIFIED — the returned objects describe
+ *  activity whose external claims are not verified (same as the
+ *  coordinationRecord precedent). */
+export interface AngelTelemetryData {
+  runs: MissionTelemetryRun[];
+  missionEvents: MissionEvent[];
+  registryEvents: RegistryEvent[];
+}
+
+/** Registry row data: all 12 principals' rows — permission
+ *  class + knowledge-access table (stored row, or the defaults
+ *  where no row is stored). NOT the full principalRecordFor
+ *  join: roles/tasks/queues are not part of the ruled
+ *  Registry-row content. Truth VERIFIED — the rows ARE the
+ *  authoritative stored records. */
+export interface AngelRegistryRow {
+  principalId: string;
+  displayName: string;
+  permissionClass: Permission[];
+  knowledgeAccess: KnowledgeAccess;
+  defaultsApplied: boolean;
+}
+
+/** Knowledge Layer row data: source registrations, the audit
+ *  view (newest 20 events), and the gate outcomes for this
+ *  Angel's reads (KNOWLEDGE_DENIED events with a matching
+ *  angelId). Truth VERIFIED — registrations and audit events as
+ *  stored. */
+export interface AngelKnowledgeData {
+  registrations: KnowledgeSourceRegistration[];
+  auditView: KnowledgeEvent[];
+  gateOutcomes: KnowledgeEvent[];
+}
+
+/** Missions row data: all missions (scope (a)) with a progress
+ *  line each. Truth UNVERIFIED — mission records describe
+ *  activity whose external claims are not verified. */
+export interface AngelMissionData {
+  missions: Array<{ mission: Mission; progress: string }>;
+}
+
+/** Angel Telemetry READ (A-OQ-6 is the Knowledge row; the
+ *  Telemetry row is D23). The loaders are unchanged and
+ *  ungated — the check happens here, at the caller, before
+ *  them (D24). */
+export function angelReadTelemetry(
+  angelId: string,
+  table?: AngelTable,
+): AngelReadResult<AngelTelemetryData> {
+  const check = angelTableCheck(angelId, 'telemetry', table);
+  if (check.verdict === 'DENIED') return angelDeniedResult(angelId, 'telemetry', check);
+  const label = getAngel(angelId)?.name ?? angelId;
+  return angelOkResult(
+    'telemetry',
+    {
+      runs: loadTelemetryRuns(),
+      missionEvents: loadMissionEvents(),
+      registryEvents: loadRegistryEvents(),
+    },
+    'UNVERIFIED',
+    `Telemetry as stored — runs, mission events and registry events — read by ${label}.`,
+  );
+}
+
+/** Angel Registry READ (A-OQ-4(a): all 12 principals' rows). */
+export function angelReadRegistry(
+  angelId: string,
+  table?: AngelTable,
+): AngelReadResult<AngelRegistryRow[]> {
+  const check = angelTableCheck(angelId, 'registry', table);
+  if (check.verdict === 'DENIED') return angelDeniedResult(angelId, 'registry', check);
+  const label = getAngel(angelId)?.name ?? angelId;
+  const rows = loadRegistryRows();
+  const data: AngelRegistryRow[] = TRIBE_PRINCIPALS.map((p) => {
+    const row = rows[p.id];
+    return {
+      principalId: p.id,
+      displayName: p.displayName,
+      permissionClass: row ? [...row.permissionClass] : [...DEFAULT_PERMISSION_CLASS],
+      knowledgeAccess: row ? { ...row.knowledgeAccess } : { ...DEFAULT_KNOWLEDGE_ACCESS },
+      defaultsApplied: !row,
+    };
+  });
+  return angelOkResult(
+    'registry',
+    data,
+    'VERIFIED',
+    `Registry rows for all 12 principals as stored (defaults where no row is stored) — read by ${label}.`,
+  );
+}
+
+/** Angel Knowledge Layer READ (A-OQ-6(a): all three contents). */
+export function angelReadKnowledge(
+  angelId: string,
+  table?: AngelTable,
+): AngelReadResult<AngelKnowledgeData> {
+  const check = angelTableCheck(angelId, 'knowledgeLayer', table);
+  if (check.verdict === 'DENIED') return angelDeniedResult(angelId, 'knowledgeLayer', check);
+  const label = getAngel(angelId)?.name ?? angelId;
+  const events = loadKnowledgeEvents();
+  return angelOkResult(
+    'knowledgeLayer',
+    {
+      registrations: KNOWLEDGE_SOURCES.map((s) => ({ ...s })),
+      // Newest 20, newest first — the same slice the audit view
+      // renders (loadKnowledgeEvents returns stored order).
+      auditView: events.slice(-20).reverse(),
+      gateOutcomes: events.filter(
+        (e) => e.kind === 'KNOWLEDGE_DENIED' && e.angelId === angelId,
+      ),
+    },
+    'VERIFIED',
+    `Knowledge Layer registrations, audit view and this Angel's gate outcomes as stored — read by ${label}.`,
+  );
+}
+
+/** Angel Missions READ (A-OQ-5(a): all missions — states,
+ *  queues, assignments, history). */
+export function angelReadMissions(
+  angelId: string,
+  table?: AngelTable,
+): AngelReadResult<AngelMissionData> {
+  const check = angelTableCheck(angelId, 'missions', table);
+  if (check.verdict === 'DENIED') return angelDeniedResult(angelId, 'missions', check);
+  const label = getAngel(angelId)?.name ?? angelId;
+  const tasks = loadTasks();
+  return angelOkResult(
+    'missions',
+    {
+      missions: loadMissions().map((m) => ({
+        mission: m,
+        progress: missionProgressLine(m, tasks),
+      })),
+    },
+    'UNVERIFIED',
+    `All missions with progress lines as stored — read by ${label}.`,
+  );
+}
+
+/** Angel Security READ (D23): the Angel Security store as
+ *  loaded — alerts, remediations, holds and history. Truth
+ *  VERIFIED — the store records as stored. */
+export function angelReadSecurity(
+  angelId: string,
+  table?: AngelTable,
+): AngelReadResult<ReturnType<typeof loadAngelStore>> {
+  const check = angelTableCheck(angelId, 'security', table);
+  if (check.verdict === 'DENIED') return angelDeniedResult(angelId, 'security', check);
+  const label = getAngel(angelId)?.name ?? angelId;
+  return angelOkResult(
+    'security',
+    loadAngelStore(),
+    'VERIFIED',
+    `Angel Security store as stored — alerts, remediations, holds and history — read by ${label}.`,
+  );
 }
 
 /* --- §8 Ref resolution for WF-2 missions ---------------------------------- */
@@ -1739,6 +2171,21 @@ export async function resolveMissionRefs(
 ): Promise<RefResolution[]> {
   const mission = loadMissions().find((m) => m.id === missionId);
   if (!mission) return [];
+  // A-OQ-7 (OPEN): Angels are never mission assignees, and
+  // whether an Angel may resolve a mission's refs is undecided.
+  // Until ruled, Angel actors are denied — existence-neutral,
+  // identical to a missing mission, plus exactly one
+  // KNOWLEDGE_DENIED attributed to the Angel.
+  if (actor.kind === 'angel') {
+    recordKnowledgeEvent({
+      kind: 'KNOWLEDGE_DENIED',
+      principalId: 'angel',
+      angelId: actor.angelId,
+      by: 'angel',
+      detail: 'Ref resolution denied — Angels do not resolve mission refs (A-OQ-7 open).',
+    });
+    return [];
+  }
   const principalId = actorEventPrincipal(actor);
   // Step 0 — mission-level ownership (D-A1): resolve refs only
   // for a mission the effective principal holds. Otherwise the

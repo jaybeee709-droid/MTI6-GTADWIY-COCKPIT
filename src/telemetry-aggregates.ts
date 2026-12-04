@@ -696,7 +696,12 @@ export interface KnowledgeEvent {
   kind: KnowledgeEventKind;
   at: string;
   principalId: string;
-  by: 'owner' | 'star' | 'system';
+  /** The Angel whose read produced the event, when the actor is
+   *  an Angel (A-OQ-9) — mirrors knowledge-events.ts; the
+   *  aggregates count by `by`, so 'angel' is a first-class
+   *  actor here too. */
+  angelId?: string;
+  by: 'owner' | 'star' | 'system' | 'angel';
   /** Names the domain and the axis (denial), the domain and the
    *  cause (failure), or the mission id and the ref (resolution)
    *  — never the record id sought (KL §18.1). */

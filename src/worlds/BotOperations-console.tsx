@@ -762,7 +762,7 @@ export function ConsoleSection({ ops }: { ops: BotOpsState }) {
               onChange={(e) => {
                 const key = e.target.value as keyof KnowledgeAccess;
                 ops.setConsoleKnowledgeDomain(key);
-                ops.setConsoleKnowledgeLevel(record.knowledgeAccess[key]);
+                ops.setConsoleKnowledgeLevel(record.knowledgeAccess[key] ?? 'RESTRICTED');
               }}
               aria-label="Knowledge domain"
             >

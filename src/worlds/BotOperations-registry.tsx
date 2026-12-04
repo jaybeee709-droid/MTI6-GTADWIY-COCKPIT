@@ -579,7 +579,7 @@ export function RegistrySection({ ops }: { ops: BotOpsState }) {
               onChange={(e) => {
                 const key = e.target.value as keyof KnowledgeAccess;
                 ops.setRegistryKnowledgeDomain(key);
-                ops.setRegistryKnowledgeLevel(record.knowledgeAccess[key]);
+                ops.setRegistryKnowledgeLevel(record.knowledgeAccess[key] ?? 'RESTRICTED');
               }}
               aria-label="Knowledge domain"
             >
@@ -702,7 +702,8 @@ const renderKnowledgeAudit = () => {
             className="mt-2 break-all font-mono text-[10px] leading-relaxed text-[#B8B8B8]"
           >
             [{e.kind}] {new Date(e.at).toLocaleString()} — {e.detail}
-            {e.note ? ` — ${e.note}` : ''} — actor {e.principalId} · by {e.by}
+            {e.note ? ` — ${e.note}` : ''} — actor{' '}
+            {e.angelId ? `ANGEL ${e.angelId}` : e.principalId} · by {e.by}
           </div>
         ))
       )}

@@ -50,9 +50,18 @@ export interface KnowledgeEvent {
   at: string; // ISO timestamp
   /** Canonical principal id, or 'star' for STAR reads (spec O5:
    *  the actor is who performed the read). Worker reads are
-   *  attributed to the parent principal. */
+   *  attributed to the parent principal. Angel reads use
+   *  principalId 'angel' (the category marker, same precedent
+   *  as 'star') with the specific Angel in `angelId` — an Angel
+   *  id cannot honestly sit in `principalId` (it is not a
+   *  principal). */
   principalId: string;
-  by: 'owner' | 'star' | 'system';
+  /** The Angel whose read produced the event, when the actor is
+   *  an Angel (A-OQ-9, ruled Dec 4 ~15:10 — Actor: ANGEL,
+   *  ActorId: the approved Angel). Additive; absent for every
+   *  non-Angel event. */
+  angelId?: string;
+  by: 'owner' | 'star' | 'system' | 'angel';
   detail: string; // what happened, in words — never a sought record id on a denial
   note?: string; // owner note, if any
 }
@@ -92,7 +101,8 @@ function saveKnowledgeEvents(events: KnowledgeEvent[]): void {
 export function recordKnowledgeEvent(input: {
   kind: KnowledgeEventKind;
   principalId: string;
-  by: 'owner' | 'star' | 'system';
+  angelId?: string;
+  by: 'owner' | 'star' | 'system' | 'angel';
   detail: string;
   note?: string;
 }): void {
@@ -100,6 +110,7 @@ export function recordKnowledgeEvent(input: {
     kind: input.kind,
     at: new Date().toISOString(),
     principalId: input.principalId,
+    ...(input.angelId ? { angelId: input.angelId } : {}),
     by: input.by,
     detail: input.detail,
     ...(input.note ? { note: input.note } : {}),

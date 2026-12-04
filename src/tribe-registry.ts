@@ -118,7 +118,11 @@ export interface KnowledgeAccess {
    *  a live permission (added Dec 3 ~22:52 EST at the owner's
    *  direction). */
   resourceEngine: KnowledgeAccessLevel;
-  settings: KnowledgeAccessLevel;
+  /** Absent for Angels (G1-OQ-3 OPEN — Angels have no Settings
+   *  row; a read against it is refused as unregistered-for-this-
+   *  actor). Stored Registry rows always carry all seven keys;
+   *  isValidKnowledgeAccess still requires them. */
+  settings?: KnowledgeAccessLevel;
   financialExecution: KnowledgeAccessLevel;
 }
 
