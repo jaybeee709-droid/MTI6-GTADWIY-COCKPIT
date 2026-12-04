@@ -51,11 +51,17 @@ export interface MissionTelemetryRun {
   startedAt: string;
   finishedAt: string;
   durationMs: number;
-  status: 'success' | 'error';
+  status: 'success' | 'error' | 'denied';
   /** Counts parsed out of the run's evidence string, in order. */
   summary: MissionTelemetryCount[];
-  /** Present only when status is 'error'. */
+  /** Present when status is 'error' (the failure cause) or
+   *  'denied' (the denial reason, named). */
   error?: string;
+  /** WF-3 (Runtime §9.3, additive, optional): which worker ran it.
+   *  Absent when the run has no worker — never a placeholder id. */
+  workerId?: string;
+  /** WF-3 (Runtime §9.3, additive, optional): which mission it served. */
+  missionId?: string;
 }
 
 /** The four mission executors this telemetry exists for. The
@@ -111,7 +117,9 @@ export function loadTelemetryRuns(): MissionTelemetryRun[] {
         typeof (r as MissionTelemetryRun).startedAt === 'string' &&
         typeof (r as MissionTelemetryRun).finishedAt === 'string' &&
         typeof (r as MissionTelemetryRun).durationMs === 'number' &&
-        ((r as MissionTelemetryRun).status === 'success' || (r as MissionTelemetryRun).status === 'error') &&
+        ((r as MissionTelemetryRun).status === 'success' ||
+          (r as MissionTelemetryRun).status === 'error' ||
+          (r as MissionTelemetryRun).status === 'denied') &&
         Array.isArray((r as MissionTelemetryRun).summary),
     );
   } catch {
