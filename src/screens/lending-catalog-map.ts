@@ -83,7 +83,7 @@ export interface CatalogMapRow {
 
 /* The eight feed slugs from the Lane 1 plan §3 / §6.3. Taxonomy and
  * entity ids below were verified in ENCYCLOPEDIA_INDEX (1,840
- * entries) and ENTITY_UNIVERSE (48 entities) for the plan; the
+ * entries) and ENTITY_UNIVERSE (50 entities) for the plan; the
  * resolver re-verifies them at render time. */
 export const LENDING_CATALOG_MAP: CatalogMapRow[] = [
   {

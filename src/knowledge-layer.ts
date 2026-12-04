@@ -303,7 +303,7 @@ export const KNOWLEDGE_SOURCES: KnowledgeSourceRegistration[] = [
     permissionClass: ['READ_ONLY'],
     freshnessPolicy: 'frozen run — no TTL (live collection out of v1)',
     provenancePolicy:
-      'source world-engine/resolver; fetchedAt = frozen run date 2026-11-29; freshness FROZEN; truth carried from the source record (UNVERIFIED in v1)',
+      'source world-engine/resolver; fetchedAt = frozen run date 2026-12-04; freshness FROZEN; truth carried from the source record (UNVERIFIED in v1)',
     readAdapter:
       'worldEngineNode / worldEngineRelated / worldEngineStats (src/world-engine-bridge.ts)',
     tests: 'knowledge-test.mjs — frozen graph, node/related/stats',

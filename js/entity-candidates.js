@@ -423,7 +423,7 @@
       var kind = r.registry === "assets" ? "ASSET" : (r.registry === "protocols" ? "PROTOCOL" : "NETWORK");
       addEntity(r.id, [r.title, r.name].concat(r.aliases || []), r.formerName, anchors, r.symbol, r.networkRef, kind);
     });
-    [["EncyclopediaEntityBatch1"], ["EncyclopediaEntityBatch2"]].forEach(function (g) {
+    [["EncyclopediaEntityBatch1"], ["EncyclopediaEntityBatch2"], ["EncyclopediaEntityBatch3"]].forEach(function (g) {
       var batch = global[g[0]];
       if (!batch) return;
       (batch.networks || []).forEach(function (n) { addEntity(n.id || n.networkId, [n.name, n.canonicalName].concat(n.aliases || []), n.formerName, [], null, null, "NETWORK"); });

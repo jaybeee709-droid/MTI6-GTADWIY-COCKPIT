@@ -1,6 +1,8 @@
-/* GENERATED 2026-11-23 by scripts/generate-entity-data.mjs from the
- * frozen entity batch files js/data/entity-batch-1.js and
- * js/data/entity-batch-2.js. DO NOT HAND-EDIT — regenerate instead.
+/* GENERATED 2026-12-04 by scripts/generate-entity-data.mjs from the
+ * frozen entity batch files js/data/entity-batch-1.js,
+ * js/data/entity-batch-2.js and js/data/entity-batch-3.js (batch 3
+ * added under the owner's Dec 4 ~16:36 EST generator-amendment
+ * authorization). DO NOT HAND-EDIT — regenerate instead.
  * The frozen sources are unchanged. Every entity is UNVERIFIED;
  * identity fields are exactly what the frozen records carry — a
  * field a record does not carry is absent, never filled in. */
@@ -565,12 +567,62 @@ export const ENTITY_UNIVERSE: CanonicalEntity[] = [
   "networkRefs": [
    "dydx-mainnet"
   ]
+ },
+ {
+  "id": "protocol-morpho",
+  "title": "Morpho",
+  "registry": "protocols",
+  "definition": "Morpho is an open credit network for overcollateralized lending and borrowing, built around isolated lending markets and vaults. Curator-managed vaults allocate supplied assets across isolated markets, each pairing a single collateral asset with a single loan asset.",
+  "batch": "entity-batch-3",
+  "activityRefs": [
+   "type-asset-lending-curated-lending-vault",
+   "strategy-asset-lending-curated-lending-vault-curator-managed-lending-allocation",
+   "strategy-asset-lending-curated-lending-vault-multi-market-lending-allocation",
+   "strategy-asset-lending-curated-lending-vault-lending-vault-reallocation",
+   "type-asset-lending-stablecoin-lending",
+   "strategy-asset-lending-stablecoin-lending-diversified-stablecoin-lending",
+   "type-btcfi-bitcoin-linked-lending-market",
+   "strategy-btcfi-bitcoin-linked-lending-market-bitcoin-lending-allocation",
+   "strategy-asset-lending-pooled-lending-market-variable-rate-supply",
+   "strategy-collateralized-borrowing-pooled-overcollateralized-borrowing-variable-rate-borrowing"
+  ],
+  "networkRefs": [
+   "ethereum-mainnet",
+   "base-mainnet"
+  ]
+ },
+ {
+  "id": "protocol-sparklend",
+  "title": "SparkLend",
+  "registry": "protocols",
+  "definition": "SparkLend is Spark's permissionless lending market for supplying assets, borrowing against collateral, and managing lending positions, integrated with the Spark/Sky ecosystem.",
+  "batch": "entity-batch-3",
+  "activityRefs": [
+   "type-asset-lending-stablecoin-lending",
+   "type-asset-lending-pooled-lending-market",
+   "strategy-asset-lending-stablecoin-lending-diversified-stablecoin-lending",
+   "strategy-asset-lending-pooled-lending-market-utilization-aware-lending",
+   "major-collateralized-borrowing",
+   "type-collateralized-borrowing-multi-collateral-borrowing",
+   "type-collateralized-borrowing-pooled-overcollateralized-borrowing",
+   "type-collateralized-borrowing-efficiency-mode-borrowing",
+   "strategy-collateralized-borrowing-pooled-overcollateralized-borrowing-conservative-ltv-borrowing",
+   "strategy-collateralized-borrowing-pooled-overcollateralized-borrowing-variable-rate-borrowing",
+   "strategy-collateralized-borrowing-multi-collateral-borrowing-health-factor-buffer-management",
+   "type-btcfi-bitcoin-linked-lending-market",
+   "strategy-btcfi-bitcoin-linked-lending-market-bitcoin-lending-allocation",
+   "strategy-collateralized-borrowing-multi-collateral-borrowing-collateral-allocation",
+   "strategy-collateralized-borrowing-pooled-overcollateralized-borrowing-collateral-diversification"
+  ],
+  "networkRefs": [
+   "ethereum-mainnet"
+  ]
  }
 ];
 
 export const ENTITY_COUNTS = {
-  total: 48,
+  total: 50,
   chains: 11,
   assets: 18,
-  protocols: 19,
+  protocols: 21,
 } as const;

@@ -116,6 +116,7 @@
     if (global.EncyclopediaBatchB) list.push(global.EncyclopediaBatchB);
     if (global.EncyclopediaEntityBatch1) list.push(global.EncyclopediaEntityBatch1);
     if (global.EncyclopediaEntityBatch2) list.push(global.EncyclopediaEntityBatch2);
+    if (global.EncyclopediaEntityBatch3) list.push(global.EncyclopediaEntityBatch3);
     return list;
   }
 
@@ -128,7 +129,8 @@
   // failed, not blocked): wiring and import are separate owner steps.
   NS.ENTITY_BATCH_ENABLED = {
     "entity-batch-1": true,
-    "entity-batch-2": true
+    "entity-batch-2": true,
+    "entity-batch-3": true
   };
   NS.entityBatchEnabled = function entityBatchEnabled(batch) {
     if (!batch) return false;
