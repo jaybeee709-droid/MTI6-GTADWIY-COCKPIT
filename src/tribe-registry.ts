@@ -75,6 +75,11 @@ import {
   recordRegistryEvent,
   type RegistryEvent,
 } from './registry-events';
+import {
+  recordAuditEvent,
+  type AuditActor,
+  type AuditApproval,
+} from './audit-trail';
 import type { WorkerRecord } from './worker-engine-types';
 
 // Re-export the single role authority (principal-assignments.ts).
@@ -222,6 +227,48 @@ export function saveRegistryRows(rows: RegistryRowMap): void {
 }
 
 // --- Permission + knowledge setters (§7) -----------------------------------
+// Audit-trail wiring (P3 Audit Trail, OQ-P3-2–OQ-P3-5 RULED Dec 4
+// ~17:20): every Registry change writes ONE audit record in the
+// same function that performs the change (the WF-2 §7 "written
+// together" rule). The RegistryEvent and the audit record are
+// two records of the same change in two stores — the audit
+// record is the one that carries the approval (P3 §1.9).
+// The REGISTRY_ROW_CREATED side effect (upsertRow) writes NO
+// separate audit record: one recording per change, and the row
+// creation is part of the same change.
+
+/** The audit actor for a Registry change: the `by` param is
+ *  the performer ('owner' | 'star' | 'system' are all audit
+ *  actor kinds). */
+function registryChangeActor(by: 'owner' | 'star' | 'system'): AuditActor {
+  return { kind: by };
+}
+
+/** Build the approval carried on an audit record for an
+ *  owner-only Registry change (P3 §1.9). The owner performing
+ *  the change IS the approver — the approval is the owner's
+ *  decision in the console / Registry section, scope + reason
+ *  from the change. Channel is 'UNKNOWN': the approval
+ *  happened in-app, which is neither a chat approval nor an
+ *  approval card, and the spec's channel union has no value
+ *  for it — never guessed. Only the owner approves; a change
+ *  performed by anyone else carries approval null (the record
+ *  still stands — a STAR permission change would be a trail
+ *  defect to surface, not a silent null). */
+function registryChangeApproval(
+  by: 'owner' | 'star' | 'system',
+  scope: string,
+  note?: string,
+): AuditApproval | null {
+  if (by !== 'owner') return null;
+  return {
+    approvedBy: 'owner',
+    approvedAt: Date.now(),
+    scope,
+    reason: note && note.trim() ? note.trim() : 'UNKNOWN',
+    channel: 'UNKNOWN',
+  };
+}
 
 export interface RegistrySetResult {
   rows: RegistryRowMap;
@@ -276,6 +323,22 @@ export function setPermissionClass(
       detail: `Refused: TRANSACTIONAL cannot be granted to ${principalDisplayName(principalId)}.`,
       ...(note ? { note } : {}),
     });
+    // Refused attempt at an approval-gated action (P3 §5.2):
+    // result REFUSED, approval null — the change never happened.
+    recordAuditEvent({
+      actor: registryChangeActor(by),
+      target: { kind: 'principal', principalId },
+      action: 'REGISTRY_PERMISSION_SET',
+      inputs: {
+        before: [...(rows[principalId]?.permissionClass ?? DEFAULT_PERMISSION_CLASS)],
+        after: [...permissionClass],
+      },
+      outputs: { resultingClass: [...(rows[principalId]?.permissionClass ?? DEFAULT_PERMISSION_CLASS)] },
+      result: 'REFUSED',
+      reason: 'TRANSACTIONAL is refused always — never granted, never enabled.',
+      approval: null,
+      gateType: 'Approval',
+    });
     return {
       rows,
       error: 'TRANSACTIONAL is refused in a permission class — it is validated, never granted.',
@@ -288,6 +351,20 @@ export function setPermissionClass(
       by,
       detail: `Refused: UNAVAILABLE cannot be stored in a permission class for ${principalDisplayName(principalId)} — it is a system state, not a grant.`,
       ...(note ? { note } : {}),
+    });
+    recordAuditEvent({
+      actor: registryChangeActor(by),
+      target: { kind: 'principal', principalId },
+      action: 'REGISTRY_PERMISSION_SET',
+      inputs: {
+        before: [...(rows[principalId]?.permissionClass ?? DEFAULT_PERMISSION_CLASS)],
+        after: [...permissionClass],
+      },
+      outputs: { resultingClass: [...(rows[principalId]?.permissionClass ?? DEFAULT_PERMISSION_CLASS)] },
+      result: 'REFUSED',
+      reason: 'UNAVAILABLE is refused in a permission class — it is a system state, not a grant.',
+      approval: null,
+      gateType: 'Approval',
     });
     return {
       rows,
@@ -314,6 +391,24 @@ export function setPermissionClass(
     by,
     detail: `Permissions: ${oldClass.join(', ')} → ${permissionClass.join(', ')}.`,
     ...(note ? { note } : {}),
+  });
+  recordAuditEvent({
+    actor: registryChangeActor(by),
+    target: { kind: 'principal', principalId },
+    action: 'REGISTRY_PERMISSION_SET',
+    inputs: { before: [...oldClass], after: [...permissionClass] },
+    outputs: { resultingClass: [...permissionClass] },
+    result: 'SUCCESS',
+    reason:
+      note && note.trim()
+        ? note.trim()
+        : `Permissions: ${oldClass.join(', ')} → ${permissionClass.join(', ')}.`,
+    approval: registryChangeApproval(
+      by,
+      `Set ${principalDisplayName(principalId)} permission class to ${permissionClass.join(', ')} (owner Registry action)`,
+      note,
+    ),
+    gateType: 'Approval',
   });
   return { rows: nextRows, error: null };
 }
@@ -357,6 +452,21 @@ export function setKnowledgeAccess(
     by,
     detail: `Knowledge: ${label} ${oldLevel} → ${level}.`,
     ...(note ? { note } : {}),
+  });
+  recordAuditEvent({
+    actor: registryChangeActor(by),
+    target: { kind: 'principal', principalId },
+    action: 'REGISTRY_KNOWLEDGE_SET',
+    inputs: { domain, before: oldLevel, after: level },
+    outputs: { resultingLevel: level },
+    result: 'SUCCESS',
+    reason: note && note.trim() ? note.trim() : `Knowledge: ${label} ${oldLevel} → ${level}.`,
+    approval: registryChangeApproval(
+      by,
+      `Set ${principalDisplayName(principalId)} knowledge access — ${label} ${oldLevel} → ${level} (owner Registry action)`,
+      note,
+    ),
+    gateType: 'Approval',
   });
   return { rows: nextRows, error: null };
 }
@@ -403,7 +513,11 @@ export interface PrincipalWorkerSummary {
 export interface RegistryHistoryEntry {
   at: string;
   source: 'ROLE' | 'REGISTRY' | 'MISSION';
-  by: 'owner' | 'star' | 'system' | null;
+  // 'angel' joined the union with OQ-P3-5 (additive `angelId`
+  // + 'angel' in `by` on the mission and registry event
+  // shapes): an Angel-attributed event renders as the Angel
+  // in history, never coerced to 'owner'.
+  by: 'owner' | 'star' | 'system' | 'angel' | null;
   change: string;
   note: string;
 }

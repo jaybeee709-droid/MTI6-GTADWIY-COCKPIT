@@ -127,6 +127,7 @@ import {
 import type { Permission } from './permissions';
 import { recordKnowledgeEvent, loadKnowledgeEvents } from './knowledge-events';
 import type { KnowledgeEvent } from './knowledge-events';
+import { loadAuditEvents, type AuditAction, type AuditActor, type AuditGateType } from './audit-trail';
 import {
   WORLD_ENGINE_RUN_DATE,
   WorldEngineBridgeError,
@@ -2009,6 +2010,64 @@ export function angelReadSecurity(
     loadAngelStore(),
     'VERIFIED',
     `Angel Security store as stored — alerts, remediations, holds and history — read by ${label}.`,
+  );
+}
+
+/** One audit-trail view row for an Angel read: the view
+ *  surface is actor / action / reason (the KL §19.2
+ *  precedent), plus the record id, the timestamp, and the
+ *  gate type. Inputs and outputs are NOT part of the view —
+ *  the view is the surface, and it carries what the audit
+ *  needs. */
+export interface AngelAuditTrailRow {
+  recordId: string;
+  at: number;
+  actor: AuditActor;
+  action: AuditAction;
+  reason: string;
+  gateType: AuditGateType;
+}
+
+/** Angel audit-trail READ (OQ-P3-4, option (a), reconciled
+ *  with A-OQ-6(a)): the audit trail's read-only view —
+ *  newest 20 records, actor/action/reason — is the Angel's
+ *  audit surface. It is part of the Knowledge Layer READ
+ *  row's audit-view content, so the check is the
+ *  knowledgeLayer row. Financial-target records are never
+ *  readable by Angels: they are excluded, not redacted
+ *  (P3 §6). Registrations are covered by A-OQ-6(a) — "all
+ *  three contents" — and already returned by
+ *  angelReadKnowledge; the catalog stays excluded (a planning
+ *  document, in neither ruling's scope). Truth VERIFIED —
+ *  the records as stored. */
+export interface AngelAuditTrailData {
+  auditView: AngelAuditTrailRow[];
+}
+
+export function angelReadAuditTrail(
+  angelId: string,
+  table?: AngelTable,
+): AngelReadResult<AngelAuditTrailData> {
+  const check = angelTableCheck(angelId, 'knowledgeLayer', table);
+  if (check.verdict === 'DENIED') return angelDeniedResult(angelId, 'knowledgeLayer', check);
+  const label = getAngel(angelId)?.name ?? angelId;
+  const auditView: AngelAuditTrailRow[] = loadAuditEvents()
+    .filter((e) => e.target.kind !== 'financial')
+    .slice(-20)
+    .reverse()
+    .map((e) => ({
+      recordId: e.recordId,
+      at: e.at,
+      actor: e.actor,
+      action: e.action,
+      reason: e.reason,
+      gateType: e.gateType,
+    }));
+  return angelOkResult(
+    'knowledgeLayer',
+    { auditView },
+    'VERIFIED',
+    `Audit trail view as stored — newest 20 non-financial records, actor/action/reason — read by ${label}. Financial-target records are never readable by Angels and are excluded, not redacted.`,
   );
 }
 

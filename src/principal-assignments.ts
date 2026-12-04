@@ -14,6 +14,7 @@
  * runtime exists, and workers stay 0 active / NOT_CONNECTED.
  */
 import { TRIBE_PRINCIPALS } from './worlds-data';
+import { recordAuditEvent } from './audit-trail';
 
 export const ASSIGNMENT_STORE_KEY = 'mti6_principal_assignments_v1';
 const MAX_PERSISTED_HISTORY = 100;
@@ -166,7 +167,27 @@ export function assignRole(
   by: 'owner' | 'star' | 'system' = 'owner',
 ): AssignmentMap {
   if (!(ROLE_LABELS as readonly string[]).includes(role)) return map;
-  return withEntry(map, id, `ROLE → ${role}`, note, (a) => ({ ...a, currentRole: role }), by);
+  if (!canonicalIds.has(id)) return map;
+  const before = map[id]?.currentRole ?? null;
+  const next = withEntry(map, id, `ROLE → ${role}`, note, (a) => ({ ...a, currentRole: role }), by);
+  // Audit trail (P3): the role assignment is a
+  // Confirmation-gate change — the confirm IS the decision
+  // (P1 §6), so there is no separate approval record beyond
+  // the confirm itself. The audit record carries approval
+  // null and is protected as approval evidence (Ruling 3
+  // lists role changes) via its action kind.
+  recordAuditEvent({
+    actor: { kind: by },
+    target: { kind: 'principal', principalId: id },
+    action: 'REGISTRY_ROLE_SET',
+    inputs: { before, after: role },
+    outputs: { resultingRole: role },
+    result: 'SUCCESS',
+    reason: note.trim() ? note.trim() : `Role set to ${role}.`,
+    approval: null,
+    gateType: 'Confirmation',
+  });
+  return next;
 }
 
 export function assignTask(
@@ -178,6 +199,13 @@ export function assignTask(
 ): AssignmentMap {
   const t = task.trim();
   if (!t) return map;
+  // No audit record here: a principal task NOTE has no kind
+  // in the audit action vocabulary (P3 §1.4), and a kind is
+  // added only by a frozen-spec amendment or an owner ruling,
+  // never by a build inventing one. The task note is recorded
+  // in the assignment snapshot history (above), which is the
+  // Registry's own record for it (Registry §4.7: role/task
+  // changes write snapshot history, not events).
   return withEntry(map, id, `TASK → ${t}`, note, (a) => ({ ...a, currentTask: t }), by);
 }
 
@@ -187,5 +215,22 @@ export function unassign(
   note: string,
   by: 'owner' | 'star' | 'system' = 'owner',
 ): AssignmentMap {
-  return withEntry(map, id, 'UNASSIGNED', note, (a) => ({ ...a, currentRole: null, currentTask: null }), by);
+  if (!canonicalIds.has(id)) return map;
+  const before = map[id]?.currentRole ?? null;
+  const next = withEntry(map, id, 'UNASSIGNED', note, (a) => ({ ...a, currentRole: null, currentTask: null }), by);
+  // Audit trail (P3): same Confirmation-gate shape as
+  // assignRole — the confirm is the decision, approval null,
+  // protected via the REGISTRY_ROLE_SET action kind.
+  recordAuditEvent({
+    actor: { kind: by },
+    target: { kind: 'principal', principalId: id },
+    action: 'REGISTRY_ROLE_SET',
+    inputs: { before, after: null },
+    outputs: { resultingRole: null },
+    result: 'SUCCESS',
+    reason: note.trim() ? note.trim() : 'Principal unassigned (role and task note cleared).',
+    approval: null,
+    gateType: 'Confirmation',
+  });
+  return next;
 }

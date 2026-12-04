@@ -56,6 +56,7 @@ import {
 import { GRANTABLE_PERMISSIONS, type Permission } from '../permissions';
 import { loadMissionEvents } from '../mission-events';
 import { loadKnowledgeEvents } from '../knowledge-events';
+import { auditActorLabel, auditTrailCounts, loadAuditEvents, loadAuditView } from '../audit-trail';
 import { missionProgressLine } from '../missions';
 import type { BotOpsStateA } from './BotOperations-state-a';
 import type { BotOpsStateMissions } from './BotOperations-missions';
@@ -665,6 +666,7 @@ export function RegistrySection({ ops }: { ops: BotOpsState }) {
       </div>
       {selected ? <div className="mt-3">{renderRegistryDetail(selected)}</div> : null}
       {renderKnowledgeAudit()}
+      {renderAuditTrail()}
     </div>
   );
 }
@@ -704,6 +706,71 @@ const renderKnowledgeAudit = () => {
             [{e.kind}] {new Date(e.at).toLocaleString()} — {e.detail}
             {e.note ? ` — ${e.note}` : ''} — actor{' '}
             {e.angelId ? `ANGEL ${e.angelId}` : e.principalId} · by {e.by}
+          </div>
+        ))
+      )}
+    </div>
+  );
+};
+
+/** Audit trail view (P3 Audit Trail Design §3.3; OQ-P3-2–OQ-P3-5
+ *  RULED Dec 4 ~17:20) — read-only: the newest 20 audit
+ *  records, each with its actor, action, gate, and reason, plus
+ *  the approval where one applies. Modelled on the KL §19.2
+ *  audit view above: this view writes nothing and offers no
+ *  actions. It exists so the owner can answer "who approved
+ *  what, when, why" after the fact. The counts are stated
+ *  honestly: protected approval records are never evicted
+ *  (Ruling 3), operational records rotate under the 200-cap,
+ *  and the store may grow past 200 on protected records
+ *  alone. When the operational list is at its cap, the oldest
+ *  operational records are dropped first — the counts make
+ *  that rotation visible; no record is selectively removed. */
+const renderAuditTrail = () => {
+  // The view is the newest 20; the counts cover the whole
+  // store, so the rotation is visible even when the view is
+  // only a slice of it.
+  const view = loadAuditView();
+  const counts = auditTrailCounts(loadAuditEvents());
+  return (
+    <div className="mt-3 rounded border border-white/10 bg-black/40 p-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="font-mono text-xs font-bold tracking-widest text-white">AUDIT TRAIL</span>
+        <span className="font-mono text-[10px] text-[#B8B8B8]">READ-ONLY · NEWEST 20</span>
+      </div>
+      <div className="mt-1 font-mono text-[10px] leading-relaxed text-[#B8B8B8]">
+        One record per auditable action — who approved what, when, why. Approval records are
+        protected from silent eviction; operational records rotate under the 200-cap, oldest
+        first. This view writes nothing and offers no actions.
+      </div>
+      <div className="mt-1 font-mono text-[10px] leading-relaxed text-[#B8B8B8]">
+        {counts.total} record{counts.total === 1 ? '' : 's'} — {counts.protectedCount} protected
+        approval{counts.protectedCount === 1 ? '' : 's'} retained · {counts.operationalCount}{' '}
+        operational (cap {counts.operationalCap})
+        {counts.total > counts.operationalCap
+          ? ' — store past 200 on protected approvals alone'
+          : ''}
+        {counts.operationalCount >= counts.operationalCap
+          ? ' — operational records are at the cap; the oldest operational records are dropped first, approval records never.'
+          : ''}
+      </div>
+      {view.length === 0 ? (
+        <div className="mt-2 font-mono text-[10px] text-[#B8B8B8]">
+          No audit events recorded yet — no approval-gated action has been recorded in this
+          profile. An empty trail is an absent record, not a clean one.
+        </div>
+      ) : (
+        view.map((e) => (
+          <div
+            key={e.recordId}
+            className="mt-2 break-all font-mono text-[10px] leading-relaxed text-[#B8B8B8]"
+          >
+            [{e.action}] {new Date(e.at).toLocaleString()} — {e.reason} — actor{' '}
+            {auditActorLabel(e.actor)} · gate {e.gateType}
+            {e.retention === 'protected' ? ' · protected' : ''}
+            {e.approval
+              ? ` — approved by owner: ${e.approval.scope} (${e.approval.channel})`
+              : ''}
           </div>
         ))
       )}

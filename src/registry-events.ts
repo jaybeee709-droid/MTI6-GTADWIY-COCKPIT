@@ -44,7 +44,14 @@ export interface RegistryEvent {
   kind: RegistryEventKind;
   at: string; // ISO timestamp
   principalId: string; // canonical roster id
-  by: 'owner' | 'star' | 'system';
+  /** The Angel whose action produced the event, when the actor
+   *  is an Angel (A-OQ-9, ruled Dec 4 ~15:10 — Actor: ANGEL,
+   *  ActorId: the approved Angel; OQ-P3-5, option (c) — additive
+   *  fields on the existing frozen event shapes). Additive;
+   *  absent for every non-Angel event. An Angel id cannot
+   *  honestly sit in `principalId` (it is not a principal). */
+  angelId?: string;
+  by: 'owner' | 'star' | 'system' | 'angel';
   detail: string; // what changed, in words
   note?: string; // owner note, if any
 }
@@ -84,7 +91,8 @@ function saveRegistryEvents(events: RegistryEvent[]): void {
 export function recordRegistryEvent(input: {
   kind: RegistryEventKind;
   principalId: string;
-  by: 'owner' | 'star' | 'system';
+  angelId?: string;
+  by: 'owner' | 'star' | 'system' | 'angel';
   detail: string;
   note?: string;
 }): void {
@@ -92,6 +100,7 @@ export function recordRegistryEvent(input: {
     kind: input.kind,
     at: new Date().toISOString(),
     principalId: input.principalId,
+    ...(input.angelId ? { angelId: input.angelId } : {}),
     by: input.by,
     detail: input.detail,
     ...(input.note ? { note: input.note } : {}),

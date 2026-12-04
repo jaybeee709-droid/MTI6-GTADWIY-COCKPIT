@@ -47,7 +47,14 @@ export interface MissionEvent {
   missionId: string;
   kind: MissionEventKind;
   at: string; // ISO timestamp
-  by: 'owner' | 'star' | 'system';
+  /** The Angel whose action produced the event, when the actor
+   *  is an Angel (A-OQ-9, ruled Dec 4 ~15:10 — Actor: ANGEL,
+   *  ActorId: the approved Angel; OQ-P3-5, option (c) — additive
+   *  fields on the existing frozen event shapes). Additive;
+   *  absent for every non-Angel event. An Angel id cannot
+   *  honestly sit in `principalId` (it is not a principal). */
+  angelId?: string;
+  by: 'owner' | 'star' | 'system' | 'angel';
   from: string | null; // previous state, or null
   to: string; // new state, or the new value
   note: string; // what changed and why, in words
@@ -92,7 +99,8 @@ function saveMissionEvents(events: MissionEvent[]): void {
 export function recordMissionEvent(input: {
   missionId: string;
   kind: MissionEventKind;
-  by: 'owner' | 'star' | 'system';
+  angelId?: string;
+  by: 'owner' | 'star' | 'system' | 'angel';
   from: string | null;
   to: string;
   note: string;
@@ -104,6 +112,7 @@ export function recordMissionEvent(input: {
     missionId: input.missionId,
     kind: input.kind,
     at: new Date().toISOString(),
+    ...(input.angelId ? { angelId: input.angelId } : {}),
     by: input.by,
     from: input.from,
     to: input.to,
