@@ -81,6 +81,16 @@ export const MISSION_EXECUTOR_IDS = [
  * already preserved verbatim on the run's task record. */
 const COUNT_SEGMENT = /^([\d,]+)\s+(.+)$/;
 
+// A lesson-consulted run carries a prose note before the first
+// count — "Lessons consulted (N): <titles>. <first count>" —
+// glued with ". ", not " · ", on runs stored before the builder
+// was fixed (worker-runtime-core.ts). The note itself carries no
+// count; match the count after the note's closing sentence
+// boundary. Greedy, so a period inside a lesson title cannot
+// steal the match: the count must follow the LAST ". " that
+// precedes a number-led count.
+const LESSON_NOTE_COUNT = /^Lessons consulted \(\d+\): .*\. ([\d,]+)\s+(.+)$/;
+
 export function parseEvidenceSummary(evidence: string, maxCounts = 8): MissionTelemetryCount[] {
   // Runs carry a leading "[ROTATION — …]" / "[PARALLEL — …]" mode
   // line (worker-runtime-core.ts) before the executor's own
@@ -90,7 +100,16 @@ export function parseEvidenceSummary(evidence: string, maxCounts = 8): MissionTe
   const out: MissionTelemetryCount[] = [];
   for (const segment of cleaned.split(' · ')) {
     if (out.length >= maxCounts) break;
-    const m = COUNT_SEGMENT.exec(segment.trim());
+    let text = segment.trim();
+    // A lesson note hides the first count mid-segment (see
+    // LESSON_NOTE_COUNT). Extract the count; the note itself is
+    // skipped — it is preserved verbatim on the task record.
+    if (text.startsWith('Lessons consulted (')) {
+      const mNote = LESSON_NOTE_COUNT.exec(text);
+      if (!mNote) continue;
+      text = `${mNote[1]} ${mNote[2]}`;
+    }
+    const m = COUNT_SEGMENT.exec(text);
     if (!m) continue;
     const value = Number(m[1].replace(/,/g, ''));
     if (!Number.isFinite(value)) continue;

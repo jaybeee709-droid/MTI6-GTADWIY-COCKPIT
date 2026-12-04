@@ -435,12 +435,18 @@ export async function runRuntimeTask(
     // provider call). Matching lessons are named in the run's
     // evidence so the consultation is visible, not silent.
     const lessons = consultLessons(`${executor.id} ${executor.label} ${task.title}`);
+    // The note is its own ' · '-separated segment, not a sentence
+    // glued to the first count with ". " — the glued form hid the
+    // first count from parseEvidenceSummary on every
+    // lesson-consulted run (Gate B, Dec 4). The parser now handles
+    // the old glued form for already-stored runs; new runs are
+    // written clean.
     const lessonNote =
       lessons.length > 0
-        ? `Lessons consulted (${lessons.length}): ${lessons.map((l) => l.title).join(' | ')}.`
+        ? `Lessons consulted (${lessons.length}): ${lessons.map((l) => l.title).join(' | ')}`
         : '';
     const runEvidence = await executor.run();
-    const evidence = `${modeLine} ${lessonNote ? `${lessonNote} ` : ''}${runEvidence}`;
+    const evidence = `${modeLine} ${lessonNote ? `${lessonNote} · ` : ''}${runEvidence}`;
     const r = transitionTask(cur, taskId, 'COMPLETE', {
       note: `Completed by the worker runtime (${executor.label}).`,
       evidence,
