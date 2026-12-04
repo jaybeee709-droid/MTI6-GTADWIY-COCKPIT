@@ -257,6 +257,31 @@ export function toolRouterAggregate(
   };
 }
 
+/** Fingerprint of the Tool Router's three audit inputs (Step 4
+ *  fix, Dec 4): the decision log, the grant event stream, and
+ *  the in-memory scopes. The Console's inputs useMemo is keyed
+ *  on the registry/mission fingerprint and the Console's own
+ *  mutation state — none of which moves when STAR logs a
+ *  decision (the router log's writer is STAR, outside the
+ *  Console). Without this fingerprint the Tool Router section
+ *  shows the log as of the Console's first render in the
+ *  session, however many decisions STAR has logged since
+ *  (proved by the Dec 4 gate: 200 decisions stored, the view
+ *  still showed 0 after a re-open). The fingerprint changes on
+ *  every append (newest `at` moves) and on every cap rollover
+ *  (oldest `at` moves while the length stays 200), and on every
+ *  scope change (id + status). Pure: reads the three stores,
+ *  writes nothing. A string, so it is a stable memo dep. */
+export function toolRouterStoreFingerprint(): string {
+  const decisions = loadToolDecisions();
+  const grants = loadToolGrantEvents();
+  const scopes = listScopes();
+  const decPart = `${decisions.length}:${decisions[0]?.at ?? 0}:${decisions.length > 0 ? decisions[decisions.length - 1].at : 0}`;
+  const grantPart = `${grants.length}:${grants[0]?.at ?? 0}:${grants.length > 0 ? grants[grants.length - 1].at : 0}`;
+  const scopePart = scopes.map((s) => `${s.id}:${s.status}`).join(',');
+  return `${decPart}|${grantPart}|${scopePart}`;
+}
+
 /** Read every console source once (the §2 table). Workers are
  *  passed in, never loaded here — there is no canonical worker
  *  key to read yet, and this module never picks one. */

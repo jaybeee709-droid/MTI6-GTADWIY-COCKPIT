@@ -60,6 +60,7 @@ import {
   principalProfile,
   resolvableRefsFor,
   toolRouterAggregate,
+  toolRouterStoreFingerprint,
   workerProfile,
   type ConsoleInputs,
 } from '../command-console';
@@ -385,6 +386,18 @@ export function ConsoleSection({ ops }: { ops: BotOpsState }) {
         ].join('~'),
     )
     .join('|');
+  // Tool Router fingerprint (Step 4 fix, Dec 4): the router log's
+  // writer is STAR, outside the Console's own mutations, so none
+  // of the memo's existing deps moves when STAR logs a decision.
+  // Without this dep the Tool Router section shows the log as of
+  // the Console's first render in the session (proved by the
+  // Dec 4 gate: 200 decisions stored, the view still showed 0
+  // after a re-open). The fingerprint is a plain string — a stable
+  // memo dep, like recordsFingerprint — and it changes on every
+  // decision/grant append, cap rollover, and scope change, so the
+  // next render after a log change rebuilds the inputs (the 30s
+  // tick re-renders at most 30s later even if nothing else does).
+  const toolRouterFingerprint = toolRouterStoreFingerprint();
   const inputs: ConsoleInputs = useMemo(
     () => {
       const toolDecisions = loadToolDecisions();
@@ -408,7 +421,7 @@ export function ConsoleSection({ ops }: { ops: BotOpsState }) {
       };
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [recordsFingerprint, ops.missions, ops.missionAssignments, ops.tasks, ops.consoleWorkers, ops.consoleReadAtMs],
+    [recordsFingerprint, toolRouterFingerprint, ops.missions, ops.missionAssignments, ops.tasks, ops.consoleWorkers, ops.consoleReadAtMs],
   );
 
   const header = consoleHeader(inputs);
