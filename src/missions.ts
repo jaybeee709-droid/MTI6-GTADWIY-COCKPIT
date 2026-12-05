@@ -57,6 +57,7 @@ import { isKnownPermission, type Permission } from './permissions';
 import { findSecretField } from './secret-pattern';
 import { isAngelId } from './worker-engine-helpers';
 import { recordMissionEvent } from './mission-events';
+import { recordAuditEvent } from './audit-trail';
 import { saveTasks, type WorkerTask } from './worker-tasks';
 
 export const MISSION_STORE_KEY = 'mti6_missions_v1';
@@ -464,8 +465,33 @@ export interface CreateMissionInput {
   dependsOn?: string[];
   permissionClass?: Permission[];
   refs?: string[];
+  /** Refs classification, computed by the caller with
+   *  classifyRefs (command-console.ts) — the caller already
+   *  classifies for the preview/proposal, so the store layer
+   *  does not re-derive it (and cannot: the classifier lives
+   *  in the presentation layer, per Ruling 4). Carries the
+   *  WF-2 note summary, the audit-record classification, and
+   *  the duplicates-removed count. Absent only for direct
+   *  callers that pass refs without classifying; the audit
+   *  record then says so honestly (classification null). */
+  refsMeta?: {
+    summary: string;
+    classification: RefClassificationCounts;
+    duplicatesRemoved: number;
+  };
   createdBy?: 'owner' | 'star' | 'system';
   note?: string;
+}
+
+/** Per-kind counts of a classified refs list (spec §5). One
+ *  definition, owned here: the audit record's inputs carry it,
+ *  and the classifier (command-console.ts) produces it. */
+export interface RefClassificationCounts {
+  encyclopedia: number;
+  worldEngine: number;
+  mission: number;
+  task: number;
+  unresolved: number;
 }
 
 export interface CreateMissionResult {
@@ -500,9 +526,20 @@ export function createMission(missions: Mission[], input: CreateMissionInput): C
   for (const d of dependsOn) {
     if (!ids.has(d)) return { missions, mission: null, error: `Unknown dependency mission: ${d}.` };
   }
-  const refs = input.refs ?? [];
-  if (refs.some((r) => typeof r !== 'string' || !r.trim()))
+  const rawRefs = input.refs ?? [];
+  if (rawRefs.some((r) => typeof r !== 'string' || !r.trim()))
     return { missions, mission: null, error: 'Mission refs must be an array of non-empty record ids.' };
+  // Dedupe preserving first occurrence (D-MR-2(a) storage
+  // hygiene — a duplicated ref would resolve twice and emit
+  // two events). The caller already deduped (parseRefsInput);
+  // this is defense in depth for direct callers, and the
+  // count is folded into the audit record's duplicatesRemoved.
+  const refs: string[] = [];
+  let internalDuplicates = 0;
+  for (const r of rawRefs) {
+    if (refs.includes(r)) internalDuplicates += 1;
+    else refs.push(r);
+  }
   const stamp = new Date().toISOString();
   const base = `mission-${slug(title)}`;
   let id = base;
@@ -541,6 +578,13 @@ export function createMission(missions: Mission[], input: CreateMissionInput): C
         error: 'Mission store is full — complete or cancel a mission first.',
       };
   }
+  const baseNote = input.note?.trim() || 'Mission created.';
+  // WF-2 note carries the refs summary (spec §5) — the caller
+  // computed it with classifyRefs; without it the note stays
+  // the base note (a direct caller that passes refs without
+  // classifying gets no summary, never a fabricated one).
+  const eventNote =
+    refs.length > 0 && input.refsMeta ? `${baseNote} ${input.refsMeta.summary}` : baseNote;
   const next = saveMissions([candidate, ...missions]);
   recordMissionEvent({
     missionId: candidate.id,
@@ -548,8 +592,40 @@ export function createMission(missions: Mission[], input: CreateMissionInput): C
     by: createdBy,
     from: null,
     to: 'DRAFT',
-    note: input.note?.trim() || 'Mission created.',
+    note: eventNote,
   });
+  // Audit-trail record for the refs-writing act (spec §5/§6,
+  // OQ-MR-3 (a)): only creations that attach ≥1 ref. One
+  // record per creation-with-refs; the audit record evidences
+  // the writing act, it does not duplicate every creation.
+  // Best-effort (recordAuditEvent never fails the change).
+  if (refs.length > 0) {
+    recordAuditEvent({
+      actor:
+        createdBy === 'star'
+          ? { kind: 'star' }
+          : createdBy === 'system'
+            ? { kind: 'system' }
+            : { kind: 'owner' },
+      target: { kind: 'mission', missionId: candidate.id },
+      action: 'MISSION_CREATED',
+      inputs: {
+        title: candidate.title,
+        refs: [...refs],
+        refClassification: input.refsMeta?.classification ?? null,
+        classified: input.refsMeta !== undefined,
+      },
+      outputs: {
+        missionId: candidate.id,
+        refsStored: refs.length,
+        duplicatesRemoved: (input.refsMeta?.duplicatesRemoved ?? 0) + internalDuplicates,
+      },
+      result: 'SUCCESS',
+      reason: 'Mission created with refs.',
+      approval: null,
+      gateType: 'Confirmation',
+    });
+  }
   return { missions: next, mission: candidate, error: null };
 }
 
@@ -587,6 +663,34 @@ export function approveMission(
     from: mission.state,
     to: mission.state,
     note: 'Mission approved.',
+  });
+  // Audit-trail record (spec §5/§6): the approval IS the
+  // decision (P1 §6), so the record is protected approval
+  // evidence (MISSION_APPROVED is in
+  // APPROVAL_EVIDENCE_ACTIONS). Channel 'UNKNOWN' — the
+  // approval happens in the Bot Operations UI, neither chat
+  // nor an approval card. The approval is non-null only when
+  // the owner approved; approveMission is owner-called in v1.
+  recordAuditEvent({
+    actor:
+      by === 'star' ? { kind: 'star' } : by === 'system' ? { kind: 'system' } : { kind: 'owner' },
+    target: { kind: 'mission', missionId: id },
+    action: 'MISSION_APPROVED',
+    inputs: { missionId: id, title: mission.title },
+    outputs: { missionId: id, approvalStatus: 'APPROVED' },
+    result: 'SUCCESS',
+    reason: 'Mission approved.',
+    approval:
+      by === 'owner'
+        ? {
+            approvedBy: 'owner',
+            approvedAt: Date.now(),
+            scope: `Approve mission ${id}`,
+            reason: 'UNKNOWN',
+            channel: 'UNKNOWN',
+          }
+        : null,
+    gateType: 'Confirmation',
   });
   return { missions: next, error: null };
 }

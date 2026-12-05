@@ -38,8 +38,10 @@ import {
   loadMissionAssignments,
   loadMissions,
   missionProgressLine,
+  principalDisplayName,
   type Mission,
   type MissionAssignment,
+  type RefClassificationCounts,
 } from './missions';
 import { loadTasks, type WorkerTask } from './worker-tasks';
 import { loadMissionEvents, type MissionEvent } from './mission-events';
@@ -78,6 +80,8 @@ import { HEARTBEAT_STALE_MS } from './worker-engine-vocab';
 import type { WorkerRecord } from './worker-engine-types';
 import type { KnowledgeAccess } from './tribe-registry';
 import { loadAssignments } from './principal-assignments';
+import { ENCYCLOPEDIA_INDEX } from './encyclopedia-data';
+import { worldEngineNode } from './world-engine-bridge';
 import { loadRegistryRows } from './tribe-registry';
 
 /** The heartbeat-age timer (contract §10 Decision 1): 30 seconds.
@@ -745,6 +749,177 @@ export function resolvableRefsFor(
   return heldMissionsFor(record)
     .filter((m) => m.refs.length > 0)
     .map((m) => ({ missionId: m.id, refs: [...m.refs] }));
+}
+
+/* ------------------------------------------------------------------ */
+/* Refs — entry-time classification preview (Mission Refs Input,    */
+/* Dec 4, spec D-MR-2). The preview is display-only: it classifies  */
+/* a ref string by id space, in the frozen resolution order, as a   */
+/* lookup only — no knowledgeRead, no resolveMissionRefs, no gate  */
+/* evaluation, no events of any kind. The Knowledge Layer remains  */
+/* the only enforcer; the preview can be wrong or stale and the    */
+/* layer still denies at read time. It never claims "this will    */
+/* resolve" — its wording is classification, never a promise.     */
+/* ------------------------------------------------------------------ */
+
+/** The five classification outcomes, in frozen resolution order. */
+export type RefPreviewKind = 'encyclopedia' | 'worldEngine' | 'mission' | 'task' | 'UNRESOLVED';
+
+export interface RefPreviewEntry {
+  ref: string;
+  kind: RefPreviewKind;
+  /** Canonical principal id holding the named mission/task, or null when unassigned/unheld. */
+  holderId: string | null;
+  /** Display name of the holder, or null. */
+  holderName: string | null;
+  /** Cross-holder warning, or null. Names the holder and the consequence. */
+  warning: string | null;
+  /** One display line for the preview. */
+  line: string;
+}
+
+export type { RefClassificationCounts } from './missions';
+
+/** Parse a refs textarea (form) or a refs clause (STAR chat):
+ *  split on lines/commas, trim, drop empties, dedupe preserving
+ *  first occurrence. Returns the refs and how many duplicates
+ *  were removed. A blank line is not a ref — it is dropped here,
+ *  never passed to createMission (which still refuses a literal
+ *  empty-string ref, MR-3). */
+export function parseRefsInput(text: string): { refs: string[]; duplicatesRemoved: number } {
+  const seen = new Set<string>();
+  const refs: string[] = [];
+  let duplicatesRemoved = 0;
+  for (const part of text.split(/[\n,]+/)) {
+    const token = part.trim();
+    if (!token) continue;
+    if (seen.has(token)) {
+      duplicatesRemoved += 1;
+      continue;
+    }
+    seen.add(token);
+    refs.push(token);
+  }
+  return { refs, duplicatesRemoved };
+}
+
+/** Holder of a mission ref, by the D-A2 notion: the mission's
+ *  principalId, or null when unassigned. This is the same
+ *  derivation the layer uses (missionQueueFor) — the preview
+ *  invents no second ownership notion (D-MR-6). */
+function holderOfMissionRef(missions: Mission[], missionId: string): string | null {
+  return missions.find((m) => m.id === missionId)?.principalId ?? null;
+}
+
+/** Holder of a task ref, by the D-A3 notion: the task's own
+ *  principal, or the holder of its mission, or null. */
+function holderOfTaskRef(missions: Mission[], task: WorkerTask): string | null {
+  if (task.principal) return task.principal;
+  if (task.missionId) return holderOfMissionRef(missions, task.missionId);
+  return null;
+}
+
+/** World Engine lookup, guarded: the preview is advisory, so a
+ *  bridge failure means "cannot classify as a World Engine
+ *  node" — never a denial, never an event. */
+function isWorldEngineNode(id: string): boolean {
+  try {
+    return worldEngineNode(id) !== null;
+  } catch {
+    return false;
+  }
+}
+
+/** Classify refs for the entry preview. `intendedHolderId` is
+ *  the principal the mission being created is for (the form's
+ *  principal pick, or the STAR-parsed principal) — null when
+ *  none is chosen yet, in which case no "will DENY" consequence
+ *  can be stated. `stores` is an optional snapshot for tests;
+ *  by default the stores are read at call time. Pure: reads
+ *  stores, writes nothing, emits no events. */
+export function classifyRefs(
+  refs: string[],
+  intendedHolderId: string | null,
+  stores?: { missions: Mission[]; tasks: WorkerTask[] },
+): RefPreviewEntry[] {
+  const missions = stores?.missions ?? loadMissions();
+  const tasks = stores?.tasks ?? loadTasks();
+  const intendedName = intendedHolderId ? principalDisplayName(intendedHolderId) : null;
+  return refs.map((ref) => {
+    let kind: RefPreviewKind;
+    let holderId: string | null = null;
+    if (ENCYCLOPEDIA_INDEX.some((e) => e.id === ref)) {
+      kind = 'encyclopedia';
+    } else if (isWorldEngineNode(ref)) {
+      kind = 'worldEngine';
+    } else if (missions.some((m) => m.id === ref)) {
+      kind = 'mission';
+      holderId = holderOfMissionRef(missions, ref);
+    } else {
+      const task = tasks.find((t) => t.id === ref);
+      if (task) {
+        kind = 'task';
+        holderId = holderOfTaskRef(missions, task);
+      } else {
+        kind = 'UNRESOLVED';
+      }
+    }
+    const holderName = holderId ? principalDisplayName(holderId) : null;
+    let warning: string | null = null;
+    if (holderId !== null && intendedHolderId !== null && holderId !== intendedHolderId && intendedName) {
+      warning = `held by ${holderName} — will DENY for ${intendedName}`;
+    }
+    const kindLabel = kind === 'worldEngine' ? 'World Engine' : kind;
+    let line: string;
+    if (warning) {
+      line = `${ref} — ${kindLabel} · ${warning}`;
+    } else if (kind === 'mission' || kind === 'task') {
+      line = holderId
+        ? `${ref} — ${kindLabel} · held by ${holderName}`
+        : `${ref} — ${kindLabel} · unassigned — held by no one`;
+    } else if (kind === 'UNRESOLVED') {
+      line = `${ref} — UNRESOLVED · names nothing yet`;
+    } else {
+      line = `${ref} — ${kindLabel}`;
+    }
+    return { ref, kind, holderId, holderName, warning, line };
+  });
+}
+
+/** Count a classified preview by kind. */
+export function summarizeRefClassifications(
+  entries: RefPreviewEntry[],
+): { counts: RefClassificationCounts; total: number } {
+  const counts: RefClassificationCounts = {
+    encyclopedia: 0,
+    worldEngine: 0,
+    mission: 0,
+    task: 0,
+    unresolved: 0,
+  };
+  for (const e of entries) {
+    if (e.kind === 'UNRESOLVED') counts.unresolved += 1;
+    else counts[e.kind] += 1;
+  }
+  return { counts, total: entries.length };
+}
+
+/** The WF-2 creation-note summary (spec §5): no "stored", no
+ *  duplicates slot. */
+export function refsSummaryText(entries: RefPreviewEntry[]): string {
+  const { counts, total } = summarizeRefClassifications(entries);
+  return `Refs: ${total} (${counts.encyclopedia} encyclopedia, ${counts.worldEngine} world-engine, ${counts.mission} mission, ${counts.task} task, ${counts.unresolved} unresolved).`;
+}
+
+/** The submit/creation message outcome (spec §3/§4): "stored",
+ *  with the duplicates-removed clause only when any were. */
+export function refsOutcomeText(entries: RefPreviewEntry[], duplicatesRemoved: number): string {
+  const { counts, total } = summarizeRefClassifications(entries);
+  const dup =
+    duplicatesRemoved > 0
+      ? `; ${duplicatesRemoved} duplicate${duplicatesRemoved === 1 ? '' : 's'} removed`
+      : '';
+  return `Refs: ${total} stored (${counts.encyclopedia} encyclopedia, ${counts.worldEngine} world-engine, ${counts.mission} mission, ${counts.task} task, ${counts.unresolved} unresolved${dup}).`;
 }
 
 /* ------------------------------------------------------------------ */

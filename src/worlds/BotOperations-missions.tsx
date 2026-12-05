@@ -21,7 +21,7 @@
  * ACTIVE — it is NOT a live worker claim. Nothing here spawns a
  * worker, runs an executor, or executes anything financial.
  */
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { TRIBE_PRINCIPALS } from '../worlds-data';
 import { ROLE_LABELS } from '../principal-assignments';
 import { GRANTABLE_PERMISSIONS, type Permission } from '../permissions';
@@ -50,6 +50,13 @@ import {
   type MissionState,
 } from '../missions';
 import { loadTasks } from '../worker-tasks';
+import {
+  classifyRefs,
+  parseRefsInput,
+  refsOutcomeText,
+  refsSummaryText,
+  summarizeRefClassifications,
+} from '../command-console';
 import type { BotOpsStateA } from './BotOperations-state-a';
 import type { BotOpsState } from './BotOperations-core';
 
@@ -81,6 +88,10 @@ export function useBotOpsStateMissions(a: BotOpsStateA) {
   const [missionPriority, setMissionPriority] = useState<MissionPriority>('Medium');
   const [missionDeps, setMissionDeps] = useState<string[]>([]);
   const [missionPerms, setMissionPerms] = useState<Permission[]>(['INFORMATIONAL', 'READ_ONLY']);
+  // Refs input (Mission Refs Input, Dec 4): raw textarea text.
+  // The preview below derives from it — live, display-only,
+  // no events, no resolution (spec D-MR-2).
+  const [missionRefsText, setMissionRefsText] = useState('');
 
   // Detail-view inputs (evidence to complete, reason to fail,
   // assignment controls, task linking).
@@ -104,13 +115,44 @@ export function useBotOpsStateMissions(a: BotOpsStateA) {
     ? currentAssignment(missionAssignments, selectedMission.id)
     : null;
 
+  // Refs preview (live, display-only): parse the textarea,
+  // then classify against the live stores. The intended holder
+  // is the principal pick — null while none is chosen, in
+  // which case no "will DENY" consequence can be stated.
+  const missionRefsParsed = useMemo(() => parseRefsInput(missionRefsText), [missionRefsText]);
+  const missionRefsPreview = useMemo(
+    () =>
+      missionRefsParsed.refs.length > 0
+        ? classifyRefs(missionRefsParsed.refs, missionPrincipal || null)
+        : [],
+    [missionRefsParsed, missionPrincipal],
+  );
+
   const doCreateMission = () => {
+    // Recompute at submit time (fresh stores, not the render
+    // memo): parse, classify, then pass refs + meta to the
+    // existing CreateMissionInput.refs field — no createMission
+    // signature change.
+    const parsed = parseRefsInput(missionRefsText);
+    const preview =
+      parsed.refs.length > 0 ? classifyRefs(parsed.refs, missionPrincipal || null) : [];
+    const refs = parsed.refs;
+    const refsMeta =
+      refs.length > 0
+        ? {
+            summary: refsSummaryText(preview),
+            classification: summarizeRefClassifications(preview).counts,
+            duplicatesRemoved: parsed.duplicatesRemoved,
+          }
+        : undefined;
     const res = createMission(loadMissions(), {
       title: missionTitle,
       objective: missionObjective,
       priority: missionPriority,
       dependsOn: missionDeps,
       permissionClass: missionPerms,
+      refs,
+      refsMeta,
       createdBy: 'owner',
     });
     if (res.error || !res.mission) {
@@ -138,11 +180,14 @@ export function useBotOpsStateMissions(a: BotOpsStateA) {
     setMissionTitle('');
     setMissionObjective('');
     setMissionPrincipal('');
+    setMissionRefsText('');
     setMissionDeps([]);
     setMissionMsg(
       assignError
         ? `Created "${res.mission.title}" as DRAFT, but assignment failed: ${assignError}`
-        : `Created — "${res.mission.title}" is now a DRAFT mission.`,
+        : refs.length > 0
+          ? `Created — "${res.mission.title}" is now a DRAFT mission. ${refsOutcomeText(preview, parsed.duplicatesRemoved)}`
+          : `Created — "${res.mission.title}" is now a DRAFT mission.`,
     );
   };
 
@@ -270,6 +315,10 @@ export function useBotOpsStateMissions(a: BotOpsStateA) {
     toggleMissionDep,
     missionPerms,
     toggleMissionPerm,
+    missionRefsText,
+    setMissionRefsText,
+    missionRefsParsed,
+    missionRefsPreview,
     assignPrincipal,
     setAssignPrincipal,
     assignRole,
@@ -336,6 +385,10 @@ export function MissionsSection({ ops }: { ops: BotOpsState }) {
     toggleMissionDep,
     missionPerms,
     toggleMissionPerm,
+    missionRefsText,
+    setMissionRefsText,
+    missionRefsParsed,
+    missionRefsPreview,
     assignPrincipal,
     setAssignPrincipal,
     assignRole,
@@ -742,6 +795,49 @@ export function MissionsSection({ ops }: { ops: BotOpsState }) {
               </div>
             </div>
           )}
+          <div className="space-y-1">
+            <p className="font-mono text-[10px] text-[#B8B8B8]">
+              REFS (optional — record ids, one per line; encyclopedia, World Engine, mission, or task)
+            </p>
+            <textarea
+              className={`${inputCls} min-w-0`}
+              value={missionRefsText}
+              onChange={(e) => setMissionRefsText(e.target.value)}
+              placeholder="family-lending-borrowing, mission-… (one per line)"
+              aria-label="Mission refs"
+              rows={3}
+            />
+            {missionRefsText.trim() !== '' && (
+              <div className="space-y-0.5">
+                {missionRefsParsed.refs.length === 0 ? (
+                  <p className="break-all font-mono text-[10px] leading-relaxed text-[#B8B8B8]">
+                    No record ids entered yet.
+                  </p>
+                ) : (
+                  missionRefsPreview.map((entry) => (
+                    <p
+                      key={entry.ref}
+                      className={`break-all font-mono text-[10px] leading-relaxed ${
+                        entry.warning ? 'text-[#FFB020]' : 'text-[#B8B8B8]'
+                      }`}
+                    >
+                      • {entry.line}
+                    </p>
+                  ))
+                )}
+                {missionRefsParsed.duplicatesRemoved > 0 && (
+                  <p className="break-all font-mono text-[10px] leading-relaxed text-[#FFB020]">
+                    {missionRefsParsed.duplicatesRemoved} duplicate
+                    {missionRefsParsed.duplicatesRemoved === 1 ? '' : 's'} removed.
+                  </p>
+                )}
+              </div>
+            )}
+            <p className="break-all font-mono text-[10px] leading-relaxed text-[#B8B8B8]">
+              Refs are stored as written and resolved by the Knowledge Layer at read time. A ref to another
+              principal&apos;s mission will deny for this mission&apos;s holder. Refs cannot be edited after creation.
+            </p>
+          </div>
           <div className="space-y-1">
             <p className="font-mono text-[10px] text-[#B8B8B8]">
               PERMISSION CLASS (TRANSACTIONAL and UNAVAILABLE are never offered — validated, never granted)

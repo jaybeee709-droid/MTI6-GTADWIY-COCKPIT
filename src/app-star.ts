@@ -9,7 +9,7 @@ import { reportWrongAnswer } from './instant-lessons';
 import { executorById, runAdHocTask, runtimeCommandFor } from './worker-runtime';
 import { loadTasks } from './worker-tasks';
 import { clearPendingProposal, confirmPendingProposal, createTaskFromChat, getPendingProposal, isChatConfirmation, isChatDecline, parseChatTaskRequest, principalDisplayName, proposeTaskFromChat } from './star-tasks';
-import { clearPendingMissionProposal, confirmPendingMissionProposal, createMissionFromChat, getPendingMissionProposal, parseChatMissionRequest, proposeMissionFromChat } from './star-missions';
+import { clearPendingMissionProposal, confirmPendingMissionProposal, createMissionFromChat, filterProposalRefs, getPendingMissionProposal, parseChatMissionRequest, proposeMissionFromChat } from './star-missions';
 import { applyRoleChangeFromChat, clearPendingRoleChange, confirmPendingRoleChange, getPendingRoleChange, parseChatRoleRequest, proposeRoleChangeFromChat } from './star-registry';
 import { loadAssignments } from './principal-assignments';
 import { loadMissionAssignments, loadMissions } from './missions';
@@ -321,7 +321,7 @@ export function useStarChat(args: {
           {
             role: 'assistant',
             content: res?.created
-              ? `Created — "${res.mission?.title}" is now a DRAFT mission in Bot Operations (${principalDisplayName(res.mission?.principalId ?? null)}${res.mission?.role ? ` · ${res.mission.role}` : ''}). It is PENDING your approval; approve it in Bot Operations before it can be queued. Nothing has been executed.`
+              ? `Created — "${res.mission?.title}" is now a DRAFT mission in Bot Operations (${principalDisplayName(res.mission?.principalId ?? null)}${res.mission?.role ? ` · ${res.mission.role}` : ''}).${res.refsOutcome ? ` ${res.refsOutcome}` : ''} It is PENDING your approval; approve it in Bot Operations before it can be queued. Nothing has been executed.`
               : res?.duplicate
                 ? `That mission already exists in Bot Operations — "${res.mission?.title}" (${res.mission?.state}). I didn't create a second one.`
                 : `I could not create that mission — ${res?.error ?? 'the title was missing.'} Nothing was recorded.`,
@@ -348,11 +348,24 @@ export function useStarChat(args: {
         clearPendingProposal();
         clearPendingRoleChange();
         proposeMissionFromChat(chatMission, text);
+        // The proposal lists the refs with classifications;
+        // STAR-proposed UNRESOLVED refs were dropped, never
+        // stored (D-MR-3) — the owner is told so here.
+        const proposalRefs = filterProposalRefs(chatMission.refs, chatMission.principal);
+        const refsBlock =
+          chatMission.refs.length > 0
+            ? `\nRefs:\n${proposalRefs.lines.map((l) => `• ${l}`).join('\n')}${
+                proposalRefs.dropped.length > 0
+                  ? `\nDropped — names no record: ${proposalRefs.dropped.join(', ')}.`
+                  : ''
+              }`
+            : '';
+        const refsNoteBlock = chatMission.refsNote ? `\n${chatMission.refsNote}` : '';
         setStarThread([
           ...threadWithUser,
           {
             role: 'assistant',
-            content: `Here's the mission I'd create: "${chatMission.title}" — ${chatMission.role} · ${principalDisplayName(chatMission.principal)}. Say "yes" to create it, or "no" to drop it. Nothing is recorded until you confirm.`,
+            content: `Here's the mission I'd create: "${chatMission.title}" — ${chatMission.role} · ${principalDisplayName(chatMission.principal)}.${refsBlock}${refsNoteBlock} Say "yes" to create it, or "no" to drop it. Nothing is recorded until you confirm.`,
             kind: 'chat',
           },
         ]);
@@ -366,13 +379,16 @@ export function useStarChat(args: {
         role: chatMission.role,
         principal: chatMission.principal,
         ownerMessage: text,
+        refs: chatMission.refs,
+        refsNote: chatMission.refsNote,
+        refsDuplicatesRemoved: chatMission.refsDuplicatesRemoved,
       });
       setStarThread([
         ...threadWithUser,
         {
           role: 'assistant',
           content: res.created
-            ? `Created — "${res.mission?.title}" is now a DRAFT mission in Bot Operations (${principalDisplayName(res.mission?.principalId ?? null)}${res.mission?.role ? ` · ${res.mission.role}` : ''}). It is PENDING your approval; approve it in Bot Operations before it can be queued. Nothing has been executed.`
+            ? `Created — "${res.mission?.title}" is now a DRAFT mission in Bot Operations (${principalDisplayName(res.mission?.principalId ?? null)}${res.mission?.role ? ` · ${res.mission.role}` : ''}).${res.refsOutcome ? ` ${res.refsOutcome}` : ''}${res.refsNote ? ` ${res.refsNote}` : ''} It is PENDING your approval; approve it in Bot Operations before it can be queued. Nothing has been executed.`
             : res.duplicate
               ? `That mission already exists in Bot Operations — "${res.mission?.title}" (${res.mission?.state}). I didn't create a second one.`
               : `I could not create that mission — ${res.error ?? 'the title was missing.'} Nothing was recorded.`,

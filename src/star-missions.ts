@@ -47,6 +47,14 @@ import {
   type MissionAssignment,
 } from './missions';
 import { STAR_CHAT_NOTE } from './star-tasks';
+import {
+  classifyRefs,
+  parseRefsInput,
+  refsOutcomeText,
+  refsSummaryText,
+  summarizeRefClassifications,
+  type RefPreviewEntry,
+} from './command-console';
 
 export { principalDisplayName } from './missions';
 
@@ -62,6 +70,72 @@ export interface ParsedChatMission {
   principal: string | null;
   /** True when the owner asked STAR to propose, not to create yet. */
   proposal: boolean;
+  /** Refs named after a `refs:` marker (valid id-shape tokens
+   *  only, deduped, first occurrence). Empty when none named. */
+  refs: string[];
+  /** Note about refs tokens left out (non-id shape), or null.
+   *  Shown to the owner — never silently dropped. */
+  refsNote: string | null;
+  /** Duplicates removed while parsing the refs clause. */
+  refsDuplicatesRemoved: number;
+}
+
+const REF_ID_SHAPE = /^[a-z0-9][a-z0-9\-]*$/;
+
+/** Split the trailing `refs:` clause off a chat message.
+ *  Returns the text without the clause, the valid id-shape
+ *  refs (deduped, first occurrence), the tokens left out
+ *  (non-id shape), and how many duplicates were removed.
+ *  When no `refs:` marker is present, the text is untouched.
+ *  The clause is the text after the LAST `refs:` marker —
+ *  refs are named at the end of the message; words after the
+ *  refs list are treated as ref tokens and dropped with a
+ *  note, so the owner can rephrase. */
+function extractRefsClause(text: string): {
+  text: string;
+  refs: string[];
+  dropped: string[];
+  duplicatesRemoved: number;
+} {
+  const marker = text.toLowerCase().lastIndexOf('refs:');
+  if (marker < 0) return { text, refs: [], dropped: [], duplicatesRemoved: 0 };
+  // Strip the clause and any trailing comma/space it hung
+  // from, so the job text never ends in a dangling comma.
+  const head = text.slice(0, marker).replace(/[,\s]+$/, '').trim();
+  const clause = text.slice(marker + 5);
+  const valid: string[] = [];
+  const dropped: string[] = [];
+  const seen = new Set<string>();
+  let duplicatesRemoved = 0;
+  for (const raw of clause.split(/[\n,\s]+/)) {
+    const token = raw.replace(/[.!?]+$/, '').trim();
+    if (!token) continue;
+    if (REF_ID_SHAPE.test(token)) {
+      if (seen.has(token)) duplicatesRemoved += 1;
+      else {
+        seen.add(token);
+        valid.push(token);
+      }
+    } else {
+      dropped.push(token);
+    }
+  }
+  return { text: head, refs: valid, dropped, duplicatesRemoved };
+}
+
+/** Classify refs for a STAR proposal: UNRESOLVED refs are
+ *  dropped (never stored — a STAR-proposed id naming nothing
+ *  is STAR inventing an id, D-MR-3). Returns the kept
+ *  classifications, the dropped ref strings, and the display
+ *  lines for the proposal message. Pure: no events. */
+export function filterProposalRefs(
+  refs: string[],
+  principalId: string | null,
+): { kept: RefPreviewEntry[]; dropped: string[]; lines: string[] } {
+  const entries = classifyRefs(refs, principalId);
+  const kept = entries.filter((e) => e.kind !== 'UNRESOLVED');
+  const dropped = entries.filter((e) => e.kind === 'UNRESOLVED').map((e) => e.ref);
+  return { kept, dropped, lines: kept.map((e) => e.line) };
 }
 
 function resolvePrincipal(text: string): string | null {
@@ -151,21 +225,40 @@ const PRINCIPAL_ALT = PRINCIPAL_NAMES.join('|');
 export function parseChatMissionRequest(text: string): ParsedChatMission | null {
   const q = text.trim();
   if (!q) return null;
-  const lower = q.toLowerCase();
+  // Refs ride after a trailing `refs:` marker (§4). Strip the
+  // clause before parsing the job, so the refs never leak into
+  // the title/objective — and a mission id naming "mission"
+  // cannot itself satisfy the mission-word check.
+  const refsClause = extractRefsClause(q);
+  const body = refsClause.text;
+  const lower = body.toLowerCase();
   const hasCreateVerb = /\b(create|make|add|open|assign|set\s+up)\b/.test(lower);
   const hasMissionWord = /\bmission\b/.test(lower);
-  const assignPrincipal = new RegExp(`\\bassign\\s+(${PRINCIPAL_ALT})\\s+to\\b`, 'i').test(q);
+  const assignPrincipal = new RegExp(`\\bassign\\s+(${PRINCIPAL_ALT})\\s+to\\b`, 'i').test(body);
   if (!assignPrincipal && !(hasCreateVerb && hasMissionWord)) return null;
 
   const proposal =
-    /\bshould\s+(we|i|you)\b/i.test(q) ||
-    /\bhow\s+about\b/i.test(q) ||
-    /\bwhat\s+about\b/i.test(q);
-  const principal = resolvePrincipal(q);
-  const job = extractJob(q);
-  const role = resolveRole(job || q);
-  const objective = job.trim() ? job.trim() : q.trim();
-  return { title: cleanTitle(job, principal), objective, role, principal, proposal };
+    /\bshould\s+(we|i|you)\b/i.test(body) ||
+    /\bhow\s+about\b/i.test(body) ||
+    /\bwhat\s+about\b/i.test(body);
+  const principal = resolvePrincipal(body);
+  const job = extractJob(body);
+  const role = resolveRole(job || body);
+  const objective = job.trim() ? job.trim() : body.trim();
+  const refsNote =
+    refsClause.dropped.length > 0
+      ? `Left out of refs: ${refsClause.dropped.join(', ')} (not record-id shape).`
+      : null;
+  return {
+    title: cleanTitle(job, principal),
+    objective,
+    role,
+    principal,
+    proposal,
+    refs: refsClause.refs,
+    refsNote,
+    refsDuplicatesRemoved: refsClause.duplicatesRemoved,
+  };
 }
 
 export interface ChatMissionResult {
@@ -175,6 +268,13 @@ export interface ChatMissionResult {
   created: boolean;
   duplicate: boolean;
   error: string | null;
+  /** Refs stored on the created mission ([] when none). */
+  refs: string[];
+  /** Formatted refs outcome for the STAR reply, or null when
+   *  no refs were stored. */
+  refsOutcome: string | null;
+  /** Note about refs tokens left out, or null. */
+  refsNote: string | null;
 }
 
 function findOpenDuplicate(missions: Mission[], title: string): Mission | undefined {
@@ -207,31 +307,64 @@ function findCreated(missions: Mission[], title: string): Mission | null {
 export function createMissionFromChat(
   missions: Mission[],
   assignments: MissionAssignment[],
-  input: { title: string; objective: string; role: string; principal: string | null; ownerMessage: string },
+  input: {
+    title: string;
+    objective: string;
+    role: string;
+    principal: string | null;
+    ownerMessage: string;
+    refs?: string[];
+    refsNote?: string | null;
+    refsDuplicatesRemoved?: number;
+  },
 ): ChatMissionResult {
   const title = input.title.trim();
   const role = (ROLE_LABELS as readonly string[]).includes(input.role) ? input.role : 'Research';
   const principal = input.principal;
-  if (!title) return { missions, assignments, mission: null, created: false, duplicate: false, error: 'Mission title is missing.' };
+  const refsNote = input.refsNote ?? null;
+  const empty: ChatMissionResult = {
+    missions,
+    assignments,
+    mission: null,
+    created: false,
+    duplicate: false,
+    error: null,
+    refs: [],
+    refsOutcome: null,
+    refsNote,
+  };
+  if (!title) return { ...empty, error: 'Mission title is missing.' };
   const existing = findOpenDuplicate(missions, title);
   if (existing)
-    return { missions, assignments, mission: existing, created: false, duplicate: true, error: null };
+    return { ...empty, missions, assignments, mission: existing, duplicate: true };
+  // Refs ride in as parsed (already deduped); parse again for
+  // defense and classify for the note/audit meta (§4/§5).
+  // Owner-named UNRESOLVED refs are stored (D-MR-3) — only
+  // STAR-proposed UNRESOLVED refs are dropped, at proposal
+  // time (filterProposalRefs), never here.
+  const parsedRefs = parseRefsInput((input.refs ?? []).join('\n'));
+  const refs = parsedRefs.refs;
+  const entries = refs.length > 0 ? classifyRefs(refs, principal) : [];
+  const { counts } = summarizeRefClassifications(entries);
+  const duplicatesRemoved = (input.refsDuplicatesRemoved ?? 0) + parsedRefs.duplicatesRemoved;
   const note = `${STAR_CHAT_NOTE} — "${input.ownerMessage.trim()}"`;
   const created = createMission(missions, {
     title,
     objective: input.objective.trim() || title,
     createdBy: 'star',
     note,
+    refs,
+    refsMeta:
+      refs.length > 0
+        ? { summary: refsSummaryText(entries), classification: counts, duplicatesRemoved }
+        : undefined,
   });
   if (created.error || !created.mission)
     return {
-      missions,
-      assignments,
-      mission: null,
-      created: false,
-      duplicate: false,
+      ...empty,
       error: created.error ?? 'Mission could not be created.',
     };
+  const refsOutcome = refs.length > 0 ? refsOutcomeText(entries, duplicatesRemoved) : null;
   let nextMissions = created.missions;
   let nextAssignments = assignments;
   if (principal) {
@@ -252,6 +385,9 @@ export function createMissionFromChat(
         created: true,
         duplicate: false,
         error: `Mission created, but assignment failed: ${assigned.error}`,
+        refs,
+        refsOutcome,
+        refsNote,
       };
     }
     nextMissions = assigned.missions;
@@ -265,6 +401,9 @@ export function createMissionFromChat(
     created: mission !== null,
     duplicate: false,
     error: null,
+    refs,
+    refsOutcome,
+    refsNote,
   };
 }
 
@@ -279,15 +418,22 @@ let pendingMissionProposal: {
   role: string;
   principal: string | null;
   ownerMessage: string;
+  /** Refs kept for the proposal — STAR-proposed UNRESOLVED
+   *  refs are dropped here, never stored (D-MR-3). */
+  refs: string[];
+  refsDuplicatesRemoved: number;
 } | null = null;
 
 export function proposeMissionFromChat(parsed: ParsedChatMission, ownerMessage: string): void {
+  const { kept } = filterProposalRefs(parsed.refs, parsed.principal);
   pendingMissionProposal = {
     title: parsed.title,
     objective: parsed.objective,
     role: parsed.role,
     principal: parsed.principal,
     ownerMessage,
+    refs: kept.map((e) => e.ref),
+    refsDuplicatesRemoved: parsed.refsDuplicatesRemoved,
   };
 }
 
@@ -297,6 +443,8 @@ export function getPendingMissionProposal(): {
   role: string;
   principal: string | null;
   ownerMessage: string;
+  refs: string[];
+  refsDuplicatesRemoved: number;
 } | null {
   return pendingMissionProposal;
 }
