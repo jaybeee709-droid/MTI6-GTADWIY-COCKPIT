@@ -33,6 +33,11 @@
  */
 
 import { learnFromMistakeNow } from './instant-lessons';
+import {
+  auditTimestampToMs,
+  loadAuditEvents,
+  recordAuditEvent,
+} from './audit-trail';
 
 export const BOT_BROWSER_REPO = 'jaybeee709-droid/MTI6-GTADWIY-COCKPIT';
 export const BOT_BROWSER_REPO_URL = `https://github.com/${BOT_BROWSER_REPO}`;
@@ -50,8 +55,9 @@ export interface BotBrowserSession {
   state: BotBrowserSessionState;
   /** Owner-attested: set only when Daniel taps "I signed in" after
    * signing in to GitHub in the browser. The app cannot verify a
-   * GitHub session cross-origin — the panel labels it as such. */
-  signedInAt: string | null;
+   * GitHub session cross-origin — the panel labels it as such.
+   * F3 Part 1 — ms since epoch (canonical audit timestamp). */
+  signedInAt: number | null;
   /** Build item ids Daniel approved for browser work. */
   approvedBuildIds: string[];
 }
@@ -65,7 +71,8 @@ export type BotBrowserActionResult =
 
 export interface BotBrowserAction {
   id: string;
-  at: string;
+  /** F3 Part 1 — ms since epoch (canonical audit timestamp). */
+  at: number;
   principalId: string | null;
   buildItemId: string | null;
   action: string;
@@ -91,9 +98,10 @@ export function loadBotBrowserSession(): BotBrowserSession {
     const raw = localStorage.getItem(BOT_BROWSER_SESSION_KEY);
     if (!raw) return { ...EMPTY_SESSION, approvedBuildIds: [] };
     const parsed = JSON.parse(raw) as Partial<BotBrowserSession>;
+    const signedInAtMs = auditTimestampToMs(parsed.signedInAt);
     return {
       state: parsed.state === 'SIGNED_IN' ? 'SIGNED_IN' : 'NOT_SIGNED_IN',
-      signedInAt: typeof parsed.signedInAt === 'string' ? parsed.signedInAt : null,
+      signedInAt: Number.isFinite(signedInAtMs) ? signedInAtMs : null,
       approvedBuildIds: Array.isArray(parsed.approvedBuildIds)
         ? parsed.approvedBuildIds.filter((x): x is string => typeof x === 'string')
         : [],
@@ -117,7 +125,7 @@ export function saveBotBrowserSession(session: BotBrowserSession): BotBrowserSes
  * verify it, and the panel labels it as such. */
 export function markBotBrowserSignedIn(): BotBrowserSession {
   const s = loadBotBrowserSession();
-  return saveBotBrowserSession({ ...s, state: 'SIGNED_IN', signedInAt: stamp() });
+  return saveBotBrowserSession({ ...s, state: 'SIGNED_IN', signedInAt: Date.now() });
 }
 
 export function endBotBrowserSession(): BotBrowserSession {
@@ -128,6 +136,28 @@ export function endBotBrowserSession(): BotBrowserSession {
 export function approveBuildForBrowser(buildItemId: string): BotBrowserSession {
   const s = loadBotBrowserSession();
   if (s.approvedBuildIds.includes(buildItemId)) return s;
+  // F3 Part 1 — the owner approval for browser work is an audit
+  // event: the audit trail is where owner approvals outside the
+  // mission lifecycle live. Channel UNKNOWN: the approval happens
+  // in the Bot Browser panel, not on an approval card (the
+  // missions.ts approveMission precedent).
+  recordAuditEvent({
+    actor: { kind: 'owner' },
+    target: { kind: 'system' },
+    action: 'APPROVAL_GRANTED',
+    inputs: { browserApproval: true, buildItemId },
+    outputs: { approvedBuildIds: [...s.approvedBuildIds, buildItemId] },
+    result: 'SUCCESS',
+    reason: `Owner approved build item ${buildItemId} for browser work in the Bot Browser panel.`,
+    approval: {
+      approvedBy: 'owner',
+      approvedAt: Date.now(),
+      scope: `Browser work for build item ${buildItemId}`,
+      reason: 'Owner approved the build item for browser work in the Bot Browser panel',
+      channel: 'UNKNOWN',
+    },
+    gateType: 'Approval',
+  });
   return saveBotBrowserSession({
     ...s,
     approvedBuildIds: [...s.approvedBuildIds, buildItemId],
@@ -136,38 +166,145 @@ export function approveBuildForBrowser(buildItemId: string): BotBrowserSession {
 
 export function revokeBuildForBrowser(buildItemId: string): BotBrowserSession {
   const s = loadBotBrowserSession();
+  if (!s.approvedBuildIds.includes(buildItemId)) return s;
+  recordAuditEvent({
+    actor: { kind: 'owner' },
+    target: { kind: 'system' },
+    action: 'APPROVAL_REVOKED',
+    inputs: { browserApproval: true, buildItemId },
+    outputs: { approvedBuildIds: s.approvedBuildIds.filter((id) => id !== buildItemId) },
+    result: 'SUCCESS',
+    reason: `Owner revoked browser-work approval for build item ${buildItemId}.`,
+    approval: null,
+    gateType: 'Approval',
+  });
   return saveBotBrowserSession({
     ...s,
     approvedBuildIds: s.approvedBuildIds.filter((id) => id !== buildItemId),
   });
 }
 
+/** F3 Part 1 — the audit trail is the single store for
+ *  bot-browser actions now. loadBrowserLog reads three
+ *  sources, newest first, capped at MAX_BROWSER_LOG:
+ *  (1) the audit trail (records whose inputs carry
+ *  browserAction: true — the live store, written by
+ *  recordBrowserAction), (2) the legacy
+ *  mti6_bot_browser_log_v1 key (pre-F3 entries, read-only —
+ *  never written again, never rewritten into the trail:
+ *  rewriting history into the chain would fabricate chain
+ *  links for events that were never chained), and (3) the
+ *  in-memory pending buffer below (entries whose async audit
+ *  write has not landed in storage yet). */
 export function loadBrowserLog(): BotBrowserAction[] {
+  const fromTrail: BotBrowserAction[] = loadAuditEvents()
+    .filter((e) => e.inputs.browserAction === true)
+    .map((e) => {
+      const inputs = e.inputs as Record<string, unknown>;
+      return {
+        id:
+          typeof inputs.browserActionId === 'string'
+            ? inputs.browserActionId
+            : e.recordId,
+        at: e.at,
+        principalId: typeof inputs.principalId === 'string' ? inputs.principalId : null,
+        buildItemId: typeof inputs.buildItemId === 'string' ? inputs.buildItemId : null,
+        action: typeof inputs.action === 'string' ? inputs.action : '',
+        page: typeof inputs.page === 'string' ? inputs.page : '',
+        result: (typeof inputs.browserResult === 'string'
+          ? inputs.browserResult
+          : 'REFUSED_OUT_OF_SCOPE') as BotBrowserActionResult,
+        detail: e.reason,
+      } satisfies BotBrowserAction;
+    });
+  let legacy: BotBrowserAction[] = [];
   try {
     const raw = localStorage.getItem(BOT_BROWSER_LOG_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (a): a is BotBrowserAction =>
-        !!a && typeof a === 'object' && typeof a.id === 'string' && typeof a.result === 'string',
-    );
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        legacy = parsed
+          .filter(
+            (a): a is BotBrowserAction =>
+              !!a &&
+              typeof a === 'object' &&
+              typeof (a as BotBrowserAction).id === 'string' &&
+              typeof (a as BotBrowserAction).result === 'string',
+          )
+          .map((a) => ({ ...a, at: auditTimestampToMs(a.at) }))
+          .filter((a) => Number.isFinite(a.at));
+      }
+    }
   } catch {
-    return [];
+    legacy = [];
   }
+  const now = Date.now();
+  const storedIds = new Set([...fromTrail, ...legacy].map((a) => a.id));
+  pendingBrowserActions = pendingBrowserActions.filter(
+    (a) => !storedIds.has(a.id) && now - a.at <= PENDING_BROWSER_ACTION_MAX_AGE_MS,
+  );
+  const seen = new Set<string>();
+  const merged: BotBrowserAction[] = [];
+  for (const a of [...pendingBrowserActions, ...fromTrail, ...legacy]) {
+    if (seen.has(a.id)) continue;
+    seen.add(a.id);
+    merged.push(a);
+  }
+  return merged.sort((a, b) => b.at - a.at).slice(0, MAX_BROWSER_LOG);
 }
+
+/** Entries written to the audit trail but not yet observable
+ *  in storage (recordAuditEvent hashes async, so the write
+ *  lands a microtask later). loadBrowserLog merges these in
+ *  so the panel never misses the newest entry; entries
+ *  already in storage, or older than 5s (landed or lost —
+ *  the stored trail is the truth after that), drop out of
+ *  the buffer. */
+let pendingBrowserActions: BotBrowserAction[] = [];
+const PENDING_BROWSER_ACTION_MAX_AGE_MS = 5000;
 
 export function recordBrowserAction(
   entry: Omit<BotBrowserAction, 'id' | 'at'>,
 ): BotBrowserAction[] {
-  const rec: BotBrowserAction = { ...entry, id: uid(), at: stamp() };
-  const next = [rec, ...loadBrowserLog()].slice(0, MAX_BROWSER_LOG);
-  try {
-    localStorage.setItem(BOT_BROWSER_LOG_KEY, JSON.stringify(next));
-  } catch {
-    /* storage unavailable — the log stays in memory this run */
-  }
-  return next;
+  const rec: BotBrowserAction = { ...entry, id: uid(), at: Date.now() };
+  pendingBrowserActions = [rec, ...pendingBrowserActions].slice(0, MAX_BROWSER_LOG);
+  // F3 Part 1 — the audit trail is the single store for
+  // bot-browser actions. The scope gate grants or denies the
+  // requested page-open, so the audit action is
+  // APPROVAL_GRANTED (opened) / APPROVAL_DENIED (refused),
+  // gateType Confirmation, target system (no URL/page target
+  // kind exists — browser work is out of scope for F3), with
+  // the full browser detail in inputs. The owner authorization
+  // for an open is the separate build-item APPROVAL_GRANTED
+  // record (approveBuildForBrowser), linked by buildItemId;
+  // the page-open itself carries approval null because no
+  // per-open approval object exists. APPROVAL_GRANTED /
+  // APPROVAL_DENIED are approval-evidence actions, so these
+  // records are retention-protected and never evicted —
+  // bot-browser actions are low-volume, and each one IS a
+  // grant/denial decision.
+  recordAuditEvent({
+    actor: entry.principalId
+      ? { kind: 'principal', principalId: entry.principalId }
+      : { kind: 'system' },
+    target: { kind: 'system' },
+    action: entry.result === 'OPENED_FOR_OWNER' ? 'APPROVAL_GRANTED' : 'APPROVAL_DENIED',
+    inputs: {
+      browserAction: true,
+      browserActionId: rec.id,
+      browserResult: entry.result,
+      action: entry.action,
+      page: entry.page,
+      buildItemId: entry.buildItemId,
+      principalId: entry.principalId,
+    },
+    outputs: { page: entry.page },
+    result: entry.result === 'OPENED_FOR_OWNER' ? 'SUCCESS' : 'DENIED',
+    reason: entry.detail,
+    approval: null,
+    gateType: 'Confirmation',
+  });
+  return loadBrowserLog();
 }
 
 /* --- Scope: github.com, this repo, development branch only. ---
@@ -345,7 +482,7 @@ export function requestBrowserAction(req: BrowserActionRequest): BrowserActionVe
 
 export function botBrowserSummary(): {
   state: BotBrowserSessionState;
-  signedInAt: string | null;
+  signedInAt: number | null;
   approved: number;
   logCount: number;
   refused: number;

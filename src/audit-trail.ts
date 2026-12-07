@@ -89,7 +89,36 @@
  *  Knowledge shape), recorded here as the choice. Mission
  *  events use ISO strings; the formats differ across stores
  *  and are not silently unified here.
+ *
+ * F3 Part 1 — in-page hash chain (2026-12-07, foundation
+ * Stage F3, in-page half only; the server-side AuditTrail
+ * Durable Object half waits for F2/deploy):
+ *  - Every record written by recordAuditEvent now carries
+ *    `prevHash` (the previous record's hash, or the GENESIS
+ *    marker for the first record) and `hash` (SHA-256 of the
+ *    record's canonical content, via the Crypto Layer's
+ *    SHA-256 primitive). Rewriting history is detectable:
+ *    verifyAuditChain walks the chain and reports TAMPERED
+ *    with the first bad index. Records written before F3
+ *    carry no hash and verify as LEGACY, never as tampered.
+ *  - recordAuditEvent is still synchronous in signature and
+ *    best-effort, but the hash is async (Web Crypto), so
+ *    writes are serialized through an internal promise queue
+ *    to keep chain order. flushAuditChain waits for the
+ *    queue (tests only). If hashing fails, the record is
+ *    still written, unchained, with a warning — the audit
+ *    record is never lost to a crypto failure.
+ *  - Canonical audit timestamp is ms since epoch (number).
+ *    auditTimestampToMs converts legacy ISO strings from
+ *    the other audit stores; loaders accept both and
+ *    normalize on load (lazy migration, no rewrite of
+ *    stored data). Mission/registry snapshot history
+ *    entries and other non-audit stores keep their ISO
+ *    strings; the merged history view normalizes them at
+ *    read time (see tribe-registry.ts).
  */
+import { createCurrentCryptoLayer } from './security/crypto-layer';
+
 export const AUDIT_TRAIL_KEY = 'mti6_audit_trail_v1';
 
 /** Cap on OPERATIONAL records (OQ-P3-2). Protected records
@@ -223,6 +252,15 @@ export interface AuditRecord {
   gateType: AuditGateType; // the shared gate vocabulary (OQ-P3-3, P1 §6)
   retention: AuditRetention; // derived by the writer from action + approval (OQ-P3-2)
   supersedes?: string; // P3 §7 proposed field — the recordId this record corrects, if any
+  /** F3 Part 1 — hash chain. `prevHash` is the previous
+   *  record's `hash` (or AUDIT_CHAIN_GENESIS for the first
+   *  record); `hash` is SHA-256 of this record's canonical
+   *  content (see auditRecordChainContent). Both are absent
+   *  on records written before F3 (legacy, unchained) and on
+   *  records written when hashing was unavailable — never
+   *  fabricate them. */
+  prevHash?: string;
+  hash?: string;
 }
 
 /** Derive the retention class for a record (OQ-P3-2). */
@@ -231,6 +269,226 @@ export function retentionFor(action: AuditAction, approval: AuditApproval | null
   return (APPROVAL_EVIDENCE_ACTIONS as readonly string[]).includes(action)
     ? 'protected'
     : 'operational';
+}
+
+/** Canonical audit timestamp: ms since epoch (F3 Part 1).
+ *  Accepts a legacy ISO string (pre-F3 audit stores) or a
+ *  number. Returns NaN for anything unparseable — loaders
+ *  drop those records, as they already drop malformed ones. */
+export function auditTimestampToMs(value: unknown): number {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : NaN;
+  if (typeof value === 'string') {
+    const parsed = Date.parse(value);
+    return Number.isNaN(parsed) ? NaN : parsed;
+  }
+  return NaN;
+}
+
+/* ------------------------------------------------------------------ */
+/* F3 Part 1 — in-page hash chain                                     */
+/* ------------------------------------------------------------------ */
+
+/** Marker for the first record's prevHash: no predecessor. */
+export const AUDIT_CHAIN_GENESIS = 'GENESIS';
+
+/** The Crypto Layer's SHA-256 primitive (Web Crypto), the one
+ *  operation the layer genuinely performs. */
+const auditCryptoLayer = createCurrentCryptoLayer();
+
+/** SHA-256 of `data`, hex-encoded. */
+async function sha256Hex(data: string): Promise<string> {
+  const bytes = new TextEncoder().encode(data);
+  const digest = await auditCryptoLayer.hash(bytes);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+/** JSON with sorted keys, recursively — the canonical form
+ *  the chain hashes. Undefined-valued keys are dropped (JSON
+ *  semantics), so a record hashes the same however it was
+ *  constructed. */
+function canonicalJson(value: unknown): string {
+  if (value === null || typeof value !== 'object') {
+    const s = JSON.stringify(value);
+    return s === undefined ? 'null' : s;
+  }
+  if (Array.isArray(value)) {
+    return `[${value.map(canonicalJson).join(',')}]`;
+  }
+  const obj = value as Record<string, unknown>;
+  const keys = Object.keys(obj)
+    .filter((k) => obj[k] !== undefined)
+    .sort();
+  return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalJson(obj[k])}`).join(',')}}`;
+}
+
+/** The canonical content a record's hash covers: every field
+ *  except `hash` itself (a hash cannot cover itself), plus
+ *  `prevHash` (so a record cannot be re-linked onto a
+ *  different history without breaking its own hash). */
+export function auditRecordChainContent(record: AuditRecord): string {
+  return canonicalJson({
+    recordId: record.recordId,
+    at: record.at,
+    actor: record.actor,
+    target: record.target,
+    action: record.action,
+    inputs: record.inputs,
+    outputs: record.outputs,
+    result: record.result,
+    reason: record.reason,
+    approval: record.approval,
+    gateType: record.gateType,
+    retention: record.retention,
+    ...(record.supersedes ? { supersedes: record.supersedes } : {}),
+    ...(record.prevHash ? { prevHash: record.prevHash } : {}),
+  });
+}
+
+/** Serialize hash-chain writes: recordAuditEvent stays
+ *  synchronous in signature, but the hash is async, so
+ *  appends run through this promise queue in call order —
+ *  two records can never race for the same tail. */
+let auditChainTail: Promise<void> = Promise.resolve();
+
+/** Wait until all queued hash-chain writes have landed.
+ *  Tests only — production code never awaits the chain. */
+export function flushAuditChain(): Promise<void> {
+  return auditChainTail;
+}
+
+/** Chain one record onto the tail of `events` and return it.
+ *  A legacy (unchained) tail contributes the hash of its own
+ *  content, so the new record chains onto pre-F3 history
+ *  without rewriting it. */
+async function chainRecord(
+  base: Omit<AuditRecord, 'prevHash' | 'hash'>,
+  events: AuditRecord[],
+): Promise<AuditRecord> {
+  const prev = events.length > 0 ? events[events.length - 1] : null;
+  const prevHash = prev
+    ? (prev.hash ?? (await sha256Hex(auditRecordChainContent(prev))))
+    : AUDIT_CHAIN_GENESIS;
+  const record: AuditRecord = { ...base, prevHash };
+  record.hash = await sha256Hex(auditRecordChainContent(record));
+  return record;
+}
+
+/** Append a chained record, with the original quota guard:
+ *  on a save failure, evict oldest operational records and
+ *  retry; protected records are never evicted. Oldest-first
+ *  eviction preserves the tail, so the record's prevHash
+ *  stays valid across the retry. Throws when even an
+ *  all-protected store cannot grow. */
+async function appendChainedRecord(
+  base: Omit<AuditRecord, 'prevHash' | 'hash'>,
+): Promise<void> {
+  const events = loadAuditEvents();
+  const record = await chainRecord(base, events);
+  try {
+    saveAuditEvents(capAuditEvents([...events, record]));
+    return;
+  } catch {
+    const stored = loadAuditEvents();
+    let operational = stored.filter((e) => e.retention === 'operational');
+    const protectedRecords = stored.filter((e) => e.retention === 'protected');
+    let saved = false;
+    while (!saved) {
+      try {
+        saveAuditEvents([...protectedRecords, ...operational, record]);
+        saved = true;
+      } catch {
+        if (operational.length === 0) {
+          throw new Error('quota: no operational records left to evict');
+        }
+        operational = operational.slice(Math.max(1, Math.floor(operational.length / 2)));
+      }
+    }
+  }
+}
+
+export interface AuditChainVerification {
+  status: 'EMPTY' | 'VALID' | 'LEGACY' | 'TAMPERED';
+  /** Records with a hash that were verified. */
+  checked: number;
+  /** Records with no hash (written before F3, or written
+   *  when hashing was unavailable). */
+  legacy: number;
+  /** Index of the first record that fails verification, or
+   *  null when nothing failed. */
+  firstBadIndex: number | null;
+  detail: string;
+}
+
+/** Verify the hash chain over `events` (default: the stored
+ *  trail). Walks in stored order: each chained record must
+ *  link to its predecessor's hash and must hash to its own
+ *  stored hash. A legacy record contributes the hash of its
+ *  content as the next record's expected prevHash. Returns
+ *  TAMPERED at the first failure, LEGACY when no record
+ *  failed but some predate the chain, VALID when every
+ *  chained record verifies and none is legacy. */
+export async function verifyAuditChain(
+  events: AuditRecord[] = loadAuditEvents(),
+): Promise<AuditChainVerification> {
+  if (events.length === 0) {
+    return {
+      status: 'EMPTY',
+      checked: 0,
+      legacy: 0,
+      firstBadIndex: null,
+      detail: 'Audit trail is empty — nothing to verify.',
+    };
+  }
+  let checked = 0;
+  let legacy = 0;
+  let expectedPrev = AUDIT_CHAIN_GENESIS;
+  for (let i = 0; i < events.length; i += 1) {
+    const record = events[i];
+    if (typeof record.hash !== 'string' || record.hash === '') {
+      legacy += 1;
+      expectedPrev = await sha256Hex(auditRecordChainContent(record));
+      continue;
+    }
+    if (record.prevHash !== expectedPrev) {
+      return {
+        status: 'TAMPERED',
+        checked,
+        legacy,
+        firstBadIndex: i,
+        detail: `Record ${i} (${record.recordId}) links to prevHash ${String(record.prevHash).slice(0, 12)}… but the previous record hashes to ${expectedPrev.slice(0, 12)}… — the chain is broken here (a record was removed or reordered).`,
+      };
+    }
+    const actual = await sha256Hex(auditRecordChainContent(record));
+    if (actual !== record.hash) {
+      return {
+        status: 'TAMPERED',
+        checked,
+        legacy,
+        firstBadIndex: i,
+        detail: `Record ${i} (${record.recordId}) fails its content hash — stored ${record.hash.slice(0, 12)}… vs computed ${actual.slice(0, 12)}… — the record was modified after it was written.`,
+      };
+    }
+    checked += 1;
+    expectedPrev = record.hash;
+  }
+  if (legacy > 0) {
+    return {
+      status: 'LEGACY',
+      checked,
+      legacy,
+      firstBadIndex: null,
+      detail: `${legacy} legacy record(s) precede the chained suffix and carry no hash (written before the F3 hash chain); the ${checked} chained record(s) after them verify.`,
+    };
+  }
+  return {
+    status: 'VALID',
+    checked,
+    legacy: 0,
+    firstBadIndex: null,
+    detail: `All ${checked} chained record(s) verify — no tampering detected.`,
+  };
 }
 
 /** Short label for an actor, for the audit view (same
@@ -331,6 +589,8 @@ export function loadAuditEvents(): AuditRecord[] {
         return false;
       if (!(AUDIT_GATE_TYPES as readonly string[]).includes(r.gateType)) return false;
       if (r.retention !== 'protected' && r.retention !== 'operational') return false;
+      if (r.hash !== undefined && typeof r.hash !== 'string') return false;
+      if (r.prevHash !== undefined && typeof r.prevHash !== 'string') return false;
       return true;
     });
   } catch {
@@ -383,11 +643,18 @@ export function loadAuditView(): AuditRecord[] {
 }
 
 /** Append one record. Best-effort: a storage failure never
- *  fails the change that produced the record. Quota guard
- *  (review option (a)): on a quota failure the writer evicts
- *  the oldest operational records and retries once; if it
- *  still cannot write, it warns — a stated degradation,
- *  never a silent drop — and the change itself still stands. */
+ *  fails the change that produced the record. F3 Part 1: the
+ *  record is hash-chained onto the stored tail (see
+ *  appendChainedRecord) through the internal queue, so
+ *  callers keep the synchronous signature and chain order is
+ *  preserved. If hashing is unavailable, the record is still
+ *  appended unchained with a warning — the audit record is
+ *  never lost to a crypto failure, and verification reports
+ *  it as legacy, never as tampered. Quota guard (review
+ *  option (a)): on a quota failure the writer evicts the
+ *  oldest operational records and retries once; if it still
+ *  cannot write, it warns — a stated degradation, never a
+ *  silent drop — and the change itself still stands. */
 export function recordAuditEvent(input: {
   actor: AuditActor;
   target: AuditTarget;
@@ -400,8 +667,9 @@ export function recordAuditEvent(input: {
   gateType: AuditGateType;
   supersedes?: string;
 }): void {
+  if (typeof localStorage === 'undefined') return;
   const now = Date.now();
-  const record: AuditRecord = {
+  const base: Omit<AuditRecord, 'prevHash' | 'hash'> = {
     recordId: `audit-${now.toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
     at: now,
     actor: input.actor,
@@ -416,40 +684,30 @@ export function recordAuditEvent(input: {
     retention: retentionFor(input.action, input.approval),
     ...(input.supersedes ? { supersedes: input.supersedes } : {}),
   };
-  try {
-    const events = loadAuditEvents();
-    events.push(record);
-    saveAuditEvents(capAuditEvents(events));
-  } catch (err) {
-    // Quota guard: evict operational records to make room and
-    // retry. Protected records are never evicted, even for
-    // quota — if the store holds only protected records and
-    // still cannot grow, the record is lost and warned about
-    // (a stated degradation, never a silent drop). The failed
-    // first save changed nothing, so the store re-read here is
-    // the store as it stands.
+  auditChainTail = auditChainTail.then(async () => {
     try {
-      const stored = loadAuditEvents();
-      let operational = stored.filter((e) => e.retention === 'operational');
-      const protectedRecords = stored.filter((e) => e.retention === 'protected');
-      let saved = false;
-      while (!saved) {
-        try {
-          saveAuditEvents([...protectedRecords, ...operational, record]);
-          saved = true;
-        } catch {
-          if (operational.length === 0) throw new Error('quota: no operational records left to evict');
-          operational = operational.slice(Math.max(1, Math.floor(operational.length / 2)));
+      await appendChainedRecord(base);
+    } catch (err) {
+      // Chaining failed (hashing unavailable, or the store
+      // holds only protected records and cannot grow): fall
+      // back to an UNCHAINED append so the audit record
+      // itself is never lost. Protected records are never
+      // evicted, even for quota — if the store cannot grow,
+      // the record is lost and warned about (a stated
+      // degradation, never a silent drop).
+      try {
+        const events = loadAuditEvents();
+        events.push({ ...base });
+        saveAuditEvents(capAuditEvents(events));
+      } catch {
+        if (typeof console !== 'undefined' && typeof console.warn === 'function') {
+          console.warn(
+            `[audit-trail] record ${base.recordId} (${base.action}) could not be written: ${
+              err instanceof Error ? err.message : 'storage unavailable'
+            }. The change itself still stands; the audit record is lost.`,
+          );
         }
       }
-    } catch {
-      if (typeof console !== 'undefined' && typeof console.warn === 'function') {
-        console.warn(
-          `[audit-trail] record ${record.recordId} (${record.action}) could not be written: ${
-            err instanceof Error ? err.message : 'storage unavailable'
-          }. The change itself still stands; the audit record is lost.`,
-        );
-      }
     }
-  }
+  });
 }

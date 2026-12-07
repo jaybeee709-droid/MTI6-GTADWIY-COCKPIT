@@ -43,6 +43,7 @@
  */
 
 import type { Permission } from "./permissions";
+import { auditTimestampToMs } from "./audit-trail";
 import { ACCESS_KINDS } from "./tool-router-vocab";
 import type { AccessKind, ToolAvailability } from "./tool-router-vocab";
 import {
@@ -196,7 +197,8 @@ export interface ToolDecision {
   availability: ToolAvailability;
   accessKinds: AccessKind[];
   requestedAccessKinds: AccessKind[];
-  at: string;
+  /** F3 Part 1 — canonical audit timestamp: ms since epoch. */
+  at: number;
   actor: RouterActor | null;
   onBehalfOf?: string | null;
   deniedBy: DeniedBy | null;
@@ -207,10 +209,13 @@ export interface ToolDecision {
 
 /** One decision-log entry (RQ4(a)): the js/ appendDecision shape
  *  plus actor / onBehalfOf / deniedBy / decidedBy / scope /
- *  scopeMatch. NOT an approval record — no protection exemption;
- *  oldest evicted at the 200 cap. */
+ *  scopeMatch. F3 Part 1: a decision made under a granted scope
+ *  (scope !== null) is approval evidence and is protected from
+ *  cap eviction (see capDecisionLog); scopeless decisions rotate
+ *  under the 200 cap. */
 export interface ToolDecisionEntry {
-  at: string;
+  /** F3 Part 1 — canonical audit timestamp: ms since epoch. */
+  at: number;
   toolId: string | null;
   classId: string | null;
   intent: string;
@@ -365,7 +370,7 @@ export function decide(
     availability: tool ? tool.availability : "UNAVAILABLE",
     accessKinds: toolKinds.slice(),
     requestedAccessKinds: requestedKinds.slice(),
-    at: nowIso(),
+    at: Date.now(),
     actor: recordedActor,
     ...(onBehalfOf ? { onBehalfOf } : {}),
     deniedBy,
@@ -911,7 +916,7 @@ function isStoredDecisionEntry(raw: unknown): raw is ToolDecisionEntry {
   if (!raw || typeof raw !== "object") return false;
   const e = raw as ToolDecisionEntry;
   return (
-    typeof e.at === "string" &&
+    !Number.isNaN(auditTimestampToMs(e.at)) &&
     (typeof e.toolId === "string" || e.toolId === null) &&
     typeof e.intent === "string" &&
     typeof e.decision === "string" &&
@@ -922,7 +927,10 @@ function isStoredDecisionEntry(raw: unknown): raw is ToolDecisionEntry {
 
 /** Read the persisted decision log (newest first, cap 200).
  *  Mirror of loadKnowledgeEvents: a corrupt or absent key reads
- *  as an empty log, never a throw. */
+ *  as an empty log, never a throw. F3 Part 1: `at` is ms since
+ *  epoch (legacy ISO strings normalize on load); the cap
+ *  protects decisions made under a granted scope (see
+ *  capDecisionLog) instead of a plain newest-200 slice. */
 export function loadToolDecisions(): ToolDecisionEntry[] {
   try {
     if (typeof localStorage === "undefined") return [];
@@ -930,10 +938,28 @@ export function loadToolDecisions(): ToolDecisionEntry[] {
     if (!raw) return [];
     const parsed = JSON.parse(raw) as unknown;
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter(isStoredDecisionEntry).slice(0, DECISION_LOG_MAX);
+    return capDecisionLog(
+      parsed
+        .filter(isStoredDecisionEntry)
+        .map((e) => ({ ...e, at: auditTimestampToMs(e.at) })),
+    );
   } catch {
     return [];
   }
+}
+
+/** Enforce the decision-log cap (F3 Part 1, mirror of
+ *  capAuditEvents): decisions made under a granted scope
+ *  (scope !== null) are approval evidence — the decision is
+ *  the record that a granted scope was exercised — and are
+ *  never evicted; scopeless decisions rotate newest-first
+ *  under DECISION_LOG_MAX. Stored order is newest first. */
+export function capDecisionLog(entries: ToolDecisionEntry[]): ToolDecisionEntry[] {
+  const protectedEntries = entries.filter((e) => e.scope !== null);
+  const others = entries.filter((e) => e.scope === null);
+  const keptOthers = others.slice(0, DECISION_LOG_MAX);
+  const kept = new Set([...protectedEntries, ...keptOthers]);
+  return entries.filter((e) => kept.has(e));
 }
 
 function saveToolDecisions(entries: ToolDecisionEntry[]): void {
@@ -999,7 +1025,7 @@ export function appendDecision(decision: ToolDecision): void {
   };
   const entries = loadToolDecisions();
   entries.unshift(entry);
-  saveToolDecisions(entries.slice(0, DECISION_LOG_MAX));
+  saveToolDecisions(capDecisionLog(entries));
 }
 
 // The public entry point. The decision itself is computed purely by
@@ -1026,7 +1052,24 @@ export function getDecisionLog(): ToolDecisionEntry[] {
   return loadToolDecisions().map(copyDecisionEntry);
 }
 
+/** F3 Part 1 — append-only: the production clear is REFUSED.
+ *  Decision history is append-only; silently erasing it would
+ *  destroy the audit record of what the router decided. Use
+ *  clearDecisionLogForTests() (TEST-ONLY) when a harness needs
+ *  a clean log. Returns false: nothing was cleared. */
 export function clearDecisionLog(): boolean {
+  if (typeof console !== "undefined" && typeof console.warn === "function") {
+    console.warn(
+      "[tool-router] clearDecisionLog refused: decision history is append-only (F3). Use clearDecisionLogForTests in a test harness.",
+    );
+  }
+  return false;
+}
+
+/** TEST-ONLY: actually remove the persisted decision log.
+ *  Never call from production code — it erases audit history.
+ *  Kept so the test harness can reset between runs. */
+export function clearDecisionLogForTests(): boolean {
   try {
     if (typeof localStorage !== "undefined") {
       localStorage.removeItem(TOOL_DECISIONS_KEY);

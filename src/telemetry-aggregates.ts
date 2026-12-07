@@ -304,8 +304,10 @@ const TERMINAL_STATES = new Set(['COMPLETE', 'FAILED', 'CANCELED']);
 
 export interface MissionLifetime {
   missionId: string;
-  createdAt: string | null;
-  completedAt: string | null;
+  /** F3 Part 1 — ms since epoch (mission event `at` is now
+   *  canonical ms, not ISO). */
+  createdAt: number | null;
+  completedAt: number | null;
   /** MISSION_COMPLETED − MISSION_CREATED, ms; null when either end is missing. */
   lifetimeMs: number | null;
   /** Completed state intervals only, ms per state. The state the
@@ -314,7 +316,7 @@ export interface MissionLifetime {
   timeInState: Record<string, number>;
   /** The state the mission is currently in, or null when terminal
    *  (a terminal mission has no open interval). */
-  openState: { state: string; since: string } | null;
+  openState: { state: string; since: number } | null;
   /** Total time spent BLOCKED (completed intervals only), ms. */
   blockedMs: number;
   blockedEpisodes: number;
@@ -370,6 +372,15 @@ function roleFromAssignmentNote(note: string): string {
   return m ? m[1] : 'unknown';
 }
 
+/** Mission-event timestamp in ms (F3 Part 1). Mission events
+ *  now store `at` as ms since epoch; the loader normalizes
+ *  legacy ISO strings, so `at` is a number here — the
+ *  string branch only covers events constructed outside the
+ *  loader (defensive, never expected in practice). */
+function eventAtMs(at: string | number): number {
+  return typeof at === 'number' ? at : Date.parse(at);
+}
+
 export function aggregateMissionEvents(events: MissionEvent[]): MissionEventAggregate {
   const byMission = new Map<string, MissionEvent[]>();
   for (const event of events) {
@@ -394,8 +405,8 @@ export function aggregateMissionEvents(events: MissionEvent[]): MissionEventAggr
       .filter((e) => STATE_POINT_KINDS.has(e.kind))
       .map((e, i) => ({ e, i }))
       .sort((a, b) => {
-        const ta = Date.parse(a.e.at);
-        const tb = Date.parse(b.e.at);
+        const ta = eventAtMs(a.e.at);
+        const tb = eventAtMs(b.e.at);
         if (ta !== tb) return ta - tb;
         return a.i - b.i;
       })
@@ -408,8 +419,8 @@ export function aggregateMissionEvents(events: MissionEvent[]): MissionEventAggr
     for (let i = 0; i + 1 < points.length; i += 1) {
       const from = points[i];
       const to = points[i + 1];
-      const start = Date.parse(from.at);
-      const end = Date.parse(to.at);
+      const start = eventAtMs(from.at);
+      const end = eventAtMs(to.at);
       if (Number.isNaN(start) || Number.isNaN(end) || end < start) continue;
       const state = from.to;
       timeInState[state] = (timeInState[state] ?? 0) + (end - start);
@@ -423,8 +434,8 @@ export function aggregateMissionEvents(events: MissionEvent[]): MissionEventAggr
       lastPoint && !TERMINAL_STATES.has(lastPoint.to)
         ? { state: lastPoint.to, since: lastPoint.at }
         : null;
-    const createdMs = created ? Date.parse(created.at) : NaN;
-    const completedMs = completed ? Date.parse(completed.at) : NaN;
+    const createdMs = created ? eventAtMs(created.at) : NaN;
+    const completedMs = completed ? eventAtMs(completed.at) : NaN;
     missions[missionId] = {
       missionId,
       createdAt: created ? created.at : null,
@@ -684,7 +695,9 @@ export function aggregateRoleChanges(
 /** Knowledge event shape (frozen Knowledge Layer spec §18.1 — same
  *  shape as registry events). No module exists yet; the writer
  *  belongs to the Knowledge Layer build. Defined here so WF-3's
- *  aggregation functions exist before the store does. */
+ *  aggregation functions exist before the store does.
+ *  F3 Part 1 — `at` is ms since epoch (canonical audit
+ *  timestamp), mirroring knowledge-events.ts. */
 export type KnowledgeEventKind =
   | 'KNOWLEDGE_DENIED'
   | 'KNOWLEDGE_FAILED'
@@ -694,7 +707,7 @@ export type KnowledgeEventKind =
 
 export interface KnowledgeEvent {
   kind: KnowledgeEventKind;
-  at: string;
+  at: number;
   principalId: string;
   /** The Angel whose read produced the event, when the actor is
    *  an Angel (A-OQ-9) — mirrors knowledge-events.ts; the
@@ -731,7 +744,7 @@ export interface KnowledgeEventAggregate {
     byMission: Record<string, { resolved: number; unresolved: number }>;
     unresolvedMissions: string[];
   };
-  registrations: { at: string; domain: string; detail: string }[];
+  registrations: { at: number; domain: string; detail: string }[];
 }
 
 /** The denial axis, from the detail (KL §18.1: the detail names
@@ -762,7 +775,7 @@ export function aggregateKnowledgeEvents(events: KnowledgeEvent[]): KnowledgeEve
     byMission: {} as Record<string, { resolved: number; unresolved: number }>,
     unresolvedMissions: [] as string[],
   };
-  const registrations: { at: string; domain: string; detail: string }[] = [];
+  const registrations: { at: number; domain: string; detail: string }[] = [];
   for (const event of events) {
     if (event.kind === 'KNOWLEDGE_DENIED') {
       denials.total += 1;

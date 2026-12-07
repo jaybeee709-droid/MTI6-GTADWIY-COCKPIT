@@ -76,6 +76,7 @@ import {
   type RegistryEvent,
 } from './registry-events';
 import {
+  auditTimestampToMs,
   recordAuditEvent,
   type AuditActor,
   type AuditApproval,
@@ -511,7 +512,12 @@ export interface PrincipalWorkerSummary {
 }
 
 export interface RegistryHistoryEntry {
-  at: string;
+  /** F3 Part 1 — ms since epoch (canonical audit timestamp).
+   *  Event sources already emit ms; snapshot/mission history
+   *  entries (ISO strings in their own stores) are normalized
+   *  to ms at construction in mergedHistoryFor, so the sort
+   *  below always compares numbers. */
+  at: number;
   source: 'ROLE' | 'REGISTRY' | 'MISSION';
   // 'angel' joined the union with OQ-P3-5 (additive `angelId`
   // + 'angel' in `by` on the mission and registry event
@@ -652,7 +658,7 @@ function mergedHistoryFor(principalId: string, inputs: RegistryInputs): Registry
   if (snapshot) {
     for (const h of snapshot.history) {
       entries.push({
-        at: h.at,
+        at: auditTimestampToMs(h.at),
         source: 'ROLE',
         by: h.by === 'star' ? 'star' : h.by === 'system' ? 'system' : 'owner',
         change: h.change,
@@ -673,7 +679,7 @@ function mergedHistoryFor(principalId: string, inputs: RegistryInputs): Registry
     if (!held.has(m.id)) continue;
     for (const h of m.history) {
       entries.push({
-        at: h.at,
+        at: auditTimestampToMs(h.at),
         source: 'MISSION',
         // Mission history entries carry no actor — the actor is
         // not recorded, so it reads as unrecorded, never guessed.

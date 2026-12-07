@@ -23,6 +23,12 @@
  *    failure/cancel rates.
  *  - MissionTelemetryRun (mission-telemetry.ts) is UNTOUCHED.
  */
+/* F3 Part 1 — `at` is ms since epoch (canonical audit
+ * timestamp); the loader accepts legacy ISO strings and
+ * normalizes them on load (lazy migration, no rewrite of
+ * stored data). See auditTimestampToMs in audit-trail.ts. */
+import { auditTimestampToMs } from './audit-trail';
+
 export const MISSION_EVENTS_KEY = 'mti6_mission_events_v1';
 
 /** Audit bound, matching AUDIT_MAX (worker-engine-vocab.ts). */
@@ -46,7 +52,10 @@ export interface MissionEvent {
   eventId: string; // evt-<base36 timestamp>-<random>
   missionId: string;
   kind: MissionEventKind;
-  at: string; // ISO timestamp
+  /** F3 Part 1 — canonical audit timestamp: ms since epoch.
+   *  Writers emit Date.now(); the loader accepts a legacy
+   *  ISO string and normalizes it (lazy migration). */
+  at: number;
   /** The Angel whose action produced the event, when the actor
    *  is an Angel (A-OQ-9, ruled Dec 4 ~15:10 — Actor: ANGEL,
    *  ActorId: the approved Angel; OQ-P3-5, option (c) — additive
@@ -69,17 +78,19 @@ export function loadMissionEvents(): MissionEvent[] {
     if (!raw) return [];
     const parsed = JSON.parse(raw) as unknown;
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (e): e is MissionEvent =>
-        !!e &&
-        typeof e === 'object' &&
-        typeof (e as MissionEvent).eventId === 'string' &&
-        typeof (e as MissionEvent).missionId === 'string' &&
-        (MISSION_EVENT_KINDS as readonly string[]).includes((e as MissionEvent).kind) &&
-        typeof (e as MissionEvent).at === 'string' &&
-        typeof (e as MissionEvent).to === 'string' &&
-        typeof (e as MissionEvent).note === 'string',
-    );
+    return parsed
+      .filter(
+        (e): e is MissionEvent =>
+          !!e &&
+          typeof e === 'object' &&
+          typeof (e as MissionEvent).eventId === 'string' &&
+          typeof (e as MissionEvent).missionId === 'string' &&
+          (MISSION_EVENT_KINDS as readonly string[]).includes((e as MissionEvent).kind) &&
+          !Number.isNaN(auditTimestampToMs((e as MissionEvent).at)) &&
+          typeof (e as MissionEvent).to === 'string' &&
+          typeof (e as MissionEvent).note === 'string',
+      )
+      .map((e) => ({ ...e, at: auditTimestampToMs(e.at) }));
   } catch {
     return [];
   }
@@ -111,7 +122,7 @@ export function recordMissionEvent(input: {
     eventId: `evt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
     missionId: input.missionId,
     kind: input.kind,
-    at: new Date().toISOString(),
+    at: Date.now(),
     ...(input.angelId ? { angelId: input.angelId } : {}),
     by: input.by,
     from: input.from,

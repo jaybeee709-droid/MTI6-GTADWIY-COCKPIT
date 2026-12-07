@@ -27,6 +27,12 @@
  *    REGISTRY_PERMISSION_SET refusal note — never silent
  *    (spec §8).
  */
+/* F3 Part 1 — `at` is ms since epoch (canonical audit
+ * timestamp); the loader accepts legacy ISO strings and
+ * normalizes them on load (lazy migration, no rewrite of
+ * stored data). See auditTimestampToMs in audit-trail.ts. */
+import { auditTimestampToMs } from './audit-trail';
+
 export const REGISTRY_EVENTS_KEY = 'mti6_registry_events_v1';
 
 /** Audit bound, matching AUDIT_MAX (worker-engine-vocab.ts) and MISSION_EVENTS_MAX. */
@@ -42,7 +48,10 @@ export type RegistryEventKind = (typeof REGISTRY_EVENT_KINDS)[number];
 
 export interface RegistryEvent {
   kind: RegistryEventKind;
-  at: string; // ISO timestamp
+  /** F3 Part 1 — canonical audit timestamp: ms since epoch.
+   *  Writers emit Date.now(); the loader accepts a legacy
+   *  ISO string and normalizes it (lazy migration). */
+  at: number;
   principalId: string; // canonical roster id
   /** The Angel whose action produced the event, when the actor
    *  is an Angel (A-OQ-9, ruled Dec 4 ~15:10 — Actor: ANGEL,
@@ -63,15 +72,17 @@ export function loadRegistryEvents(): RegistryEvent[] {
     if (!raw) return [];
     const parsed = JSON.parse(raw) as unknown;
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (e): e is RegistryEvent =>
-        !!e &&
-        typeof e === 'object' &&
-        (REGISTRY_EVENT_KINDS as readonly string[]).includes((e as RegistryEvent).kind) &&
-        typeof (e as RegistryEvent).at === 'string' &&
-        typeof (e as RegistryEvent).principalId === 'string' &&
-        typeof (e as RegistryEvent).detail === 'string',
-    );
+    return parsed
+      .filter(
+        (e): e is RegistryEvent =>
+          !!e &&
+          typeof e === 'object' &&
+          (REGISTRY_EVENT_KINDS as readonly string[]).includes((e as RegistryEvent).kind) &&
+          !Number.isNaN(auditTimestampToMs((e as RegistryEvent).at)) &&
+          typeof (e as RegistryEvent).principalId === 'string' &&
+          typeof (e as RegistryEvent).detail === 'string',
+      )
+      .map((e) => ({ ...e, at: auditTimestampToMs(e.at) }));
   } catch {
     return [];
   }
@@ -98,7 +109,7 @@ export function recordRegistryEvent(input: {
 }): void {
   const event: RegistryEvent = {
     kind: input.kind,
-    at: new Date().toISOString(),
+    at: Date.now(),
     principalId: input.principalId,
     ...(input.angelId ? { angelId: input.angelId } : {}),
     by: input.by,

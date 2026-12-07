@@ -41,6 +41,9 @@ export {
   listClasses,
   validateGrant,
   resetRegistry,
+  // TEST-ONLY (F3): the full reset, for harnesses. The
+  // production resetRegistry refuses (append-only history).
+  resetRegistryForTests,
 } from "./tool-router-registry";
 export type { ToolRecord, ToolGrant } from "./tool-router-registry";
 export {
@@ -60,6 +63,9 @@ export {
   getDecisionLog,
   loadToolDecisions,
   clearDecisionLog,
+  // TEST-ONLY (F3): actually clears the log, for harnesses.
+  // The production clearDecisionLog refuses (append-only).
+  clearDecisionLogForTests,
   isRouterActor,
 } from "./tool-router-decide";
 export type {
@@ -95,6 +101,9 @@ export {
   loadToolGrantEvents,
   getGrantEvents,
   clearGrantEvents,
+  // TEST-ONLY (F3): actually clears the stream, for harnesses.
+  // The production clearGrantEvents refuses (append-only).
+  clearGrantEventsForTests,
 } from "./tool-router-scope";
 export type {
   ToolScope,

@@ -600,7 +600,28 @@ export function listClasses(): ToolClass[] {
 // the decision log) plus the grant stream (SQ-7) and the scope
 // store (SQ-5(a)). Scopes are in-memory, so clearing the store is
 // the whole of it; the persisted grant stream key is removed too.
+//
+// F3 Part 1 — append-only: the production reset is REFUSED.
+// resetRegistry erased the decision log and the grant event
+// stream — audit history — alongside the registry state. Use
+// resetRegistryForTests() (TEST-ONLY) when a harness needs a
+// full reset. An owner-directed reset in production now needs
+// a governed path (future F5 work); there is no silent reset.
 export function resetRegistry(): boolean {
+  if (typeof console !== "undefined" && typeof console.warn === "function") {
+    console.warn(
+      "[tool-router] resetRegistry refused: the decision log and grant event stream are append-only (F3). Use resetRegistryForTests in a test harness.",
+    );
+  }
+  return false;
+}
+
+/** TEST-ONLY: the full reset (tools + in-memory scopes +
+ *  decision log + grant event stream), exactly as the old
+ *  resetRegistry behaved. Never call from production code —
+ *  it erases audit history. Kept so the test harness can
+ *  reset between runs. */
+export function resetRegistryForTests(): boolean {
   tools = {};
   clearScopes();
   try {

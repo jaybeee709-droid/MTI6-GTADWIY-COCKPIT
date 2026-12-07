@@ -58,6 +58,7 @@
  */
 
 import { TOOL_GRANTS_KEY } from "./tool-router-helpers";
+import { auditTimestampToMs } from "./audit-trail";
 import type { AccessKind } from "./tool-router-vocab";
 import {
   actorsEqual,
@@ -188,7 +189,8 @@ export type ToolGrantEventKind =
   | "SCOPE_ENDED";
 
 export interface ToolGrantEvent {
-  at: string;
+  /** F3 Part 1 — canonical audit timestamp: ms since epoch. */
+  at: number;
   kind: ToolGrantEventKind;
   scopeId: string;
   actor: RouterActor;
@@ -200,8 +202,21 @@ export interface ToolGrantEvent {
   reason: string;
 }
 
-/** Same cap as the decision log (SQ-7(b)): 200, oldest evicted. */
+/** Same cap as the decision log (SQ-7(b)): 200, oldest evicted —
+ *  except the grant-evidence kinds (F3 Part 1), which are never
+ *  evicted (see capGrantEvents). */
 export const GRANT_STREAM_MAX = 200;
+
+/** Grant-event kinds that ARE approval evidence (F3 Part 1):
+ *  the grant, its narrowing, and its revocation are the full
+ *  story of a granted scope. SCOPE_PROPOSED (a proposal, not
+ *  a grant) and SCOPE_ENDED (derivable from mission state)
+ *  rotate under the cap. */
+export const GRANT_EVIDENCE_KINDS: readonly ToolGrantEventKind[] = [
+  "SCOPE_GRANTED",
+  "SCOPE_NARROWED",
+  "SCOPE_REVOKED",
+];
 
 const GRANT_EVENT_KINDS: readonly string[] = [
   "SCOPE_PROPOSED",
@@ -215,7 +230,7 @@ function isStoredGrantEvent(raw: unknown): raw is ToolGrantEvent {
   if (!raw || typeof raw !== "object") return false;
   const e = raw as ToolGrantEvent;
   return (
-    typeof e.at === "string" &&
+    !Number.isNaN(auditTimestampToMs(e.at)) &&
     typeof e.kind === "string" &&
     GRANT_EVENT_KINDS.includes(e.kind) &&
     typeof e.scopeId === "string" &&
@@ -229,7 +244,10 @@ function isStoredGrantEvent(raw: unknown): raw is ToolGrantEvent {
 
 /** Read the persisted grant event stream (newest first, cap 200).
  *  Mirror of loadToolDecisions: a corrupt or absent key reads as
- *  an empty stream, never a throw. */
+ *  an empty stream, never a throw. F3 Part 1: `at` is ms since
+ *  epoch (legacy ISO strings normalize on load); the cap
+ *  protects grant-evidence kinds (see capGrantEvents) instead
+ *  of a plain newest-200 slice. */
 export function loadToolGrantEvents(): ToolGrantEvent[] {
   try {
     if (typeof localStorage === "undefined") return [];
@@ -237,10 +255,27 @@ export function loadToolGrantEvents(): ToolGrantEvent[] {
     if (!raw) return [];
     const parsed = JSON.parse(raw) as unknown;
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter(isStoredGrantEvent).slice(0, GRANT_STREAM_MAX);
+    return capGrantEvents(
+      parsed
+        .filter(isStoredGrantEvent)
+        .map((e) => ({ ...e, at: auditTimestampToMs(e.at) })),
+    );
   } catch {
     return [];
   }
+}
+
+/** Enforce the grant-stream cap (F3 Part 1, mirror of
+ *  capAuditEvents): grant-evidence kinds (GRANTED, NARROWED,
+ *  REVOKED — the full story of a granted scope) are never
+ *  evicted; PROPOSED and ENDED rotate newest-first under
+ *  GRANT_STREAM_MAX. Stored order is newest first. */
+export function capGrantEvents(entries: ToolGrantEvent[]): ToolGrantEvent[] {
+  const protectedEvents = entries.filter((e) => GRANT_EVIDENCE_KINDS.includes(e.kind));
+  const others = entries.filter((e) => !GRANT_EVIDENCE_KINDS.includes(e.kind));
+  const keptOthers = others.slice(0, GRANT_STREAM_MAX);
+  const kept = new Set([...protectedEvents, ...keptOthers]);
+  return entries.filter((e) => kept.has(e));
 }
 
 function saveGrantEvents(entries: ToolGrantEvent[]): void {
@@ -274,7 +309,7 @@ function appendGrantEvent(
   reason: string,
 ): void {
   const event: ToolGrantEvent = {
-    at: nowIso(),
+    at: Date.now(),
     kind,
     scopeId: scope.id,
     actor: { ...(scope.actor as RouterActor) },
@@ -287,14 +322,32 @@ function appendGrantEvent(
   };
   const entries = loadToolGrantEvents();
   entries.unshift(event);
-  saveGrantEvents(entries.slice(0, GRANT_STREAM_MAX));
+  saveGrantEvents(capGrantEvents(entries));
 }
 
 export function getGrantEvents(): ToolGrantEvent[] {
   return loadToolGrantEvents().map(copyGrantEvent);
 }
 
+/** F3 Part 1 — append-only: the production clear is REFUSED.
+ *  The grant event stream is approval evidence (grants,
+ *  narrowings, revocations); silently erasing it would destroy
+ *  the record of what the owner granted. Use
+ *  clearGrantEventsForTests() (TEST-ONLY) when a harness needs
+ *  a clean stream. Returns false: nothing was cleared. */
 export function clearGrantEvents(): boolean {
+  if (typeof console !== "undefined" && typeof console.warn === "function") {
+    console.warn(
+      "[tool-router] clearGrantEvents refused: grant history is append-only (F3). Use clearGrantEventsForTests in a test harness.",
+    );
+  }
+  return false;
+}
+
+/** TEST-ONLY: actually remove the persisted grant event
+ *  stream. Never call from production code — it erases audit
+ *  history. Kept so the test harness can reset between runs. */
+export function clearGrantEventsForTests(): boolean {
   try {
     if (typeof localStorage !== "undefined") {
       localStorage.removeItem(TOOL_GRANTS_KEY);

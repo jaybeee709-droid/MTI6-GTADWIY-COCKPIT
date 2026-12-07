@@ -31,6 +31,12 @@
  *    principal / axis; failed reads by domain; ref resolutions
  *    by mission) as counts, never a score.
  */
+/* F3 Part 1 — `at` is ms since epoch (canonical audit
+ * timestamp); the loader accepts legacy ISO strings and
+ * normalizes them on load (lazy migration, no rewrite of
+ * stored data). See auditTimestampToMs in audit-trail.ts. */
+import { auditTimestampToMs } from './audit-trail';
+
 export const KNOWLEDGE_EVENTS_KEY = 'mti6_knowledge_events_v1';
 
 /** Audit bound, matching REGISTRY_EVENTS_MAX and MISSION_EVENTS_MAX. */
@@ -47,7 +53,10 @@ export type KnowledgeEventKind = (typeof KNOWLEDGE_EVENT_KINDS)[number];
 
 export interface KnowledgeEvent {
   kind: KnowledgeEventKind;
-  at: string; // ISO timestamp
+  /** F3 Part 1 — canonical audit timestamp: ms since epoch.
+   *  Writers emit Date.now(); the loader accepts a legacy
+   *  ISO string and normalizes it (lazy migration). */
+  at: number;
   /** Canonical principal id, or 'star' for STAR reads (spec O5:
    *  the actor is who performed the read). Worker reads are
    *  attributed to the parent principal. Angel reads use
@@ -73,15 +82,17 @@ export function loadKnowledgeEvents(): KnowledgeEvent[] {
     if (!raw) return [];
     const parsed = JSON.parse(raw) as unknown;
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (e): e is KnowledgeEvent =>
-        !!e &&
-        typeof e === 'object' &&
-        (KNOWLEDGE_EVENT_KINDS as readonly string[]).includes((e as KnowledgeEvent).kind) &&
-        typeof (e as KnowledgeEvent).at === 'string' &&
-        typeof (e as KnowledgeEvent).principalId === 'string' &&
-        typeof (e as KnowledgeEvent).detail === 'string',
-    );
+    return parsed
+      .filter(
+        (e): e is KnowledgeEvent =>
+          !!e &&
+          typeof e === 'object' &&
+          (KNOWLEDGE_EVENT_KINDS as readonly string[]).includes((e as KnowledgeEvent).kind) &&
+          !Number.isNaN(auditTimestampToMs((e as KnowledgeEvent).at)) &&
+          typeof (e as KnowledgeEvent).principalId === 'string' &&
+          typeof (e as KnowledgeEvent).detail === 'string',
+      )
+      .map((e) => ({ ...e, at: auditTimestampToMs(e.at) }));
   } catch {
     return [];
   }
@@ -108,7 +119,7 @@ export function recordKnowledgeEvent(input: {
 }): void {
   const event: KnowledgeEvent = {
     kind: input.kind,
-    at: new Date().toISOString(),
+    at: Date.now(),
     principalId: input.principalId,
     ...(input.angelId ? { angelId: input.angelId } : {}),
     by: input.by,
