@@ -24,9 +24,12 @@
  *   candidate registries are ungated executor-internal stores and
  *   are NOT covered by this registration.
  * - K6: steps 1–2 are KL-gated; steps 3–4 (mission/task store
- *   reads) are ungated today — this registration covers the tool
- *   but does not close that gap (ownership amendment pending,
- *   Lane A Q2).
+ *   reads) run a narrower ownership check — the held-set in
+ *   resolveMissionRefs (src/knowledge-layer.ts:2188-2400) — not
+ *   the full 7-step Knowledge Layer gate, which never runs on
+ *   mission/task store reads. The residual gap is the missing
+ *   KL-gate coverage, not an open read. This registration covers
+ *   the tool but does not close that gap.
  * - K2: frozen-run only in v1.
  *
  * registerKnowledgeTools() validates all six first, then registers

@@ -1,11 +1,16 @@
 # MTI6 — FUTURE WORK
 
 > **NOTICE — authorization superseded.** Build-authorization language in this
-> document is superseded by `docs/BUILD-AUTHORIZATION-2026-11-28.md`. Where the
-> two differ, the newer document governs. The "Workforce build gate: CLOSED"
-> line under OPEN DECISIONS is historical, dated 2026-11-22; authorization was
-> opened to any AI chat on 2026-11-28. Reserved owner gates are unchanged and
-> are listed in that document.
+> document is superseded by `docs/BUILD-AUTHORIZATION-2026-11-28.md` and by
+> Daniel's blanket ruling of 2026-11-29 ("Blanket authorization lifts the gate
+> — build whatever at anytime covers P1–P15"). Where the documents differ, the
+> newest ruling governs. The "Workforce build gate: CLOSED" line under OPEN
+> DECISIONS is historical, dated 2026-11-22; the gate was lifted for P1–P15
+> plus P-T1 on 2026-11-29. MAP-first still applies and Daniel's review of each
+> MAP still applies; the blanket is the AUTHORIZE step for those packages.
+> Reserved owner gates are unchanged: main / PR #1, production, money,
+> secrets, repo visibility, destructive ops, Batch C freeze-scope, IndexedDB
+> migration.
 
 Saved 2026-11-22 ~23:36 EST, on Daniel's "Save as we go and future stuff we
 have to do". Living list: add items as they are decided, remove them only
@@ -117,7 +122,14 @@ are one change set so there is a single migration path.
   and pushed 19 commits on 2026-11-22 without per-push approval. Building on
   top of its shell is authorized; whether the app itself may keep writing
   code was never answered in words.
-- Workforce build gate: CLOSED. Packages P1–P15 + P-T1 unauthorized.
+- Workforce build gate: LIFTED for P1–P15 + P-T1 by Daniel's blanket ruling
+  2026-11-29 ("Blanket authorization lifts the gate — build whatever at
+  anytime covers P1–P15"). MAP-first still applies and Daniel's review of
+  each MAP still applies; the blanket is the AUTHORIZE step for those
+  packages. Reserved gates unchanged: main / PR #1, production, money,
+  secrets, repo visibility, destructive ops, Batch C freeze-scope, IndexedDB
+  migration. NOT covered by the blanket: the Living Universe package and the
+  API/DEX one-shot — each still needs its own go-ahead.
   Earliest chain: P1 → P3 → P9 CoinGecko boundary proof.
 - U-decisions still open: U1, U4–U23, U27 (22 of them).
 - Key-wiring U4–U13 (CoinGecko endpoints, DefiLlama extensions, yields gap,
