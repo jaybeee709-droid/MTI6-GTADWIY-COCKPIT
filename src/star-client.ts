@@ -8,6 +8,7 @@
  */
 
 import { recordLesson } from './bot-lessons';
+import { getSessionToken } from './identity/session';
 
 export interface StarMessage {
   role: 'system' | 'user' | 'assistant';
@@ -41,11 +42,20 @@ export async function gatewayPost(action: string, payload: unknown): Promise<unk
   if (typeof fetch !== 'function') {
     throw new StarError('UNREACHABLE', 'No fetch in this environment.');
   }
+  // F1: attach the Control Plane session token when one is live, so
+  // the client proves it can pass the gate. The gate is OFF
+  // server-side, so the header is ignored today (shadow only) — the
+  // routing switch to the Control Plane happens at deploy time.
+  // This is the single choke point: every gateway call (STAR chat,
+  // gateway status, CoinGecko legs) carries the token from here.
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  const sessionToken = getSessionToken();
+  if (sessionToken) headers['Authorization'] = `Bearer ${sessionToken}`;
   let res: Response;
   try {
     res = await fetch('/api/mti6', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers,
       body: JSON.stringify({ action, payload }),
     });
   } catch {

@@ -2,7 +2,7 @@
 // The public API is unchanged: see src/App.tsx (barrel).
 import React, { useEffect, useRef, useState } from 'react';
 import { LockKeyhole, ShieldCheck } from 'lucide-react';
-import { OWNER_EMAIL, googleClientId, loadGoogleIdentity, markUnlocked, renderGoogleButton, verifyGoogleEmail, verifyPassword } from './owner-lock';
+import { OWNER_EMAIL, googleClientId, loadGoogleIdentity, markUnlocked, mintControlPlaneSession, renderGoogleButton, verifyGoogleEmail, verifyPassword } from './owner-lock';
 import { loadKinds, type RuntimeKindMap } from './worker-runtime';
 import { BotTheater } from './worlds/BotTheater';
 import { TRIBE_PRINCIPALS } from './worlds-data';
@@ -103,6 +103,11 @@ export function OwnerLockScreen({
   const [busy, setBusy] = useState(false);
   const googleBtnRef = useRef<HTMLDivElement | null>(null);
   const googleRenderedRef = useRef(false);
+  // F1: the password, held only between the password check and the
+  // mint step (cleared there). The Worker must verify the password
+  // server-side itself before minting a session — the proxy check
+  // alone is not enough to mint.
+  const passwordForMintRef = useRef<string>('');
 
   useEffect(() => {
     if (!clientId || googleRenderedRef.current) return;
@@ -113,16 +118,16 @@ export function OwnerLockScreen({
         if (!live) return;
         try {
           if (googleBtnRef.current) {
-            renderGoogleButton(googleBtnRef.current, (email) => {
+            renderGoogleButton(googleBtnRef.current, (result) => {
               if (!live) return;
-              if (verifyGoogleEmail(email)) {
+              if (result.ok && verifyGoogleEmail(result.email)) {
                 setGoogleDone(true);
                 setGoogleError(null);
               } else {
                 setGoogleError(
-                  email
+                  result.ok
                     ? `That Google account is not the owner's account. Sign in with ${OWNER_EMAIL}.`
-                    : 'Google did not return an account email. Try again.',
+                    : `Google sign-in could not be verified (${result.reason}). Try again.`,
                 );
               }
             });
@@ -144,12 +149,34 @@ export function OwnerLockScreen({
     };
   }, [clientId]);
 
-  // Both steps passed in this tab: mark the session unlocked and open the app.
+  // Both steps passed in this tab: mint the Control Plane session
+  // (when one is configured), then mark the session unlocked and
+  // open the app. When the Control Plane IS configured and minting
+  // fails, fail closed — stay locked. When no Control Plane is
+  // configured (Worker not deployed), mint reports
+  // CONTROL_PLANE_NOT_CONFIGURED and the ceremony proceeds on the
+  // legacy path.
   useEffect(() => {
-    if (googleDone && passwordOk) {
+    if (!(googleDone && passwordOk)) return;
+    let live = true;
+    void (async () => {
+      const mint = await mintControlPlaneSession(passwordForMintRef.current);
+      passwordForMintRef.current = '';
+      if (!live) return;
+      if (!mint.ok && mint.reason !== 'CONTROL_PLANE_NOT_CONFIGURED') {
+        setGoogleDone(false);
+        setPasswordOk(false);
+        setGoogleError(
+          `A session could not be started (${mint.reason}). Sign in again.`,
+        );
+        return;
+      }
       markUnlocked();
       onUnlocked();
-    }
+    })();
+    return () => {
+      live = false;
+    };
   }, [googleDone, passwordOk, onUnlocked]);
 
   const submitPassword = async (e: React.FormEvent) => {
@@ -159,6 +186,11 @@ export function OwnerLockScreen({
     setPasswordError(null);
     const ok = await verifyPassword(password);
     setBusy(false);
+    if (ok) {
+      // Held in the ref only until the mint step runs (cleared
+      // there); the Worker verifies it server-side before minting.
+      passwordForMintRef.current = password;
+    }
     setPassword('');
     if (ok) {
       setPasswordOk(true);

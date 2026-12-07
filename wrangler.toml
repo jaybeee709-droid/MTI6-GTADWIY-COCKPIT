@@ -41,10 +41,33 @@ class_name = "ResourceState"
 name = "AUDIT_TRAIL"
 class_name = "AuditTrail"
 
+# F1 (2026-12-07): the session store — one SessionStore object per
+# session, addressed by session id. The session row is the revocation
+# mechanism (a JWT alone cannot be revoked).
+[[durable_objects.bindings]]
+name = "SESSION_STORE"
+class_name = "SessionStore"
+
 [[queues.producers]]
 binding = "WORKER_JOBS"
 queue = "mti6-worker-jobs"
 
 [[migrations]]
 tag = "v1"
-new_sqlite_classes = ["WorkLedger", "ResourceState", "AuditTrail"]
+# F1 adds SessionStore to the v1 list. v1 was never deployed (the
+# Worker is still undeployed scaffolding), so editing the list is
+# safe — nothing in production has applied it.
+new_sqlite_classes = ["WorkLedger", "ResourceState", "AuditTrail", "SessionStore"]
+
+# F1 identity configuration (Cloudflare dashboard, entered by Daniel
+# as encrypted variables/secrets — never in this file):
+#   GOOGLE_JWT_AUDIENCE — the MTI6 Google OAuth client ID; must match
+#     VITE_MTI6_GOOGLE_CLIENT_ID in the app build.
+#   MTI6_SESSION_SECRET — HMAC secret signing Control Plane session
+#     tokens (HS256). Long random value, dashboard secret only.
+#   MTI6_PROXY_URL — full Netlify gateway URL (e.g.
+#     https://<site>.netlify.app/api/mti6) for the server-side
+#     app-password check at mint time.
+# The JWKS URL and issuers are pinned in code
+# (src/identity/verify-google-jwt.ts) — never from the environment,
+# never from a token.

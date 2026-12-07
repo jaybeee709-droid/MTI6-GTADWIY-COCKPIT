@@ -179,6 +179,15 @@ const STAR_DEFAULT_MODEL = "nvidia/nemotron-3.5-lightning:free";
 // proven to pass the gate), the seam verifies the Bearer JWT and
 // denies with AUTH_REQUIRED when it is missing or unverifiable —
 // fail-closed, never an unverified allow.
+//
+// F1 (2026-12-07): the Worker gate and this proxy gate must flip IN
+// STEP. One enforced gate rejects traffic the other end still sends
+// unauthenticated — flipping either one alone breaks STAR and
+// Transitland. The Transitland leg (server-to-server from this proxy,
+// no user token) has no identity decision yet: Control Plane service
+// token vs a server-side-only allowlisted path is an OPEN DECISION
+// (Foundation MAP §8 / Knowledge Pack §1.4 step 3). Do not enforce
+// before it is settled.
 const CONTROL_PLANE_AUTH_ENFORCED = false;
 async function requireControlPlaneAuth(req) {
   if (!CONTROL_PLANE_AUTH_ENFORCED) {
@@ -359,6 +368,13 @@ export default async (req) => {
   }
 
   const authGate = await requireControlPlaneAuth(req);
+  // F1 shadow / observe: log Authorization header presence per action
+  // (never the token value) so the client proving it can pass the
+  // gate is observable before any enforcement flip. The gate stays
+  // OFF — this line changes no behaviour. Remove it when the flag
+  // and the unenforced code path are removed.
+  const __authHeader = req && req.headers ? (req.headers.get("Authorization") || "") : "";
+  console.log(JSON.stringify({ source: "mti6-proxy", shadow: true, action, authPresent: __authHeader.startsWith("Bearer ") && __authHeader.length > 7, authEnforced: CONTROL_PLANE_AUTH_ENFORCED, decision: authGate.decision }));
   if (!authGate.allowed) return fail(authGate.code || "AUTH_REQUIRED", "Control Plane authentication failed.", 401);
 
   // Explicit allowlist. Anything not listed here is rejected before

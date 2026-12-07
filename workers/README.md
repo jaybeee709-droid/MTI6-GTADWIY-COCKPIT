@@ -1,22 +1,32 @@
-# MTI6 Control Plane — Cloudflare Worker (P1 scaffolding)
+# MTI6 Control Plane — Cloudflare Worker (P1 scaffolding, F1 identity)
 
-STATUS: APPLIED in v252 (P1, 2026-11-25) as inert scaffolding.
-Nothing here is deployed. No agent performed any step below; every
-step is Daniel-side (or parent-arranged).
+STATUS: F1 implemented 2026-12-07 (local commit only, NOT pushed).
+The Worker is still NOT deployed. The gate is still OFF
+(`CONTROL_PLANE_AUTH_ENFORCED = false`): the verifier and the
+session issuer are implemented in code, and every request logs its
+would-be verdict (shadow / observe), but nothing is denied yet.
+No agent performed any step below; every step is Daniel-side (or
+parent-arranged).
 
 ## What this is
 
-The inert scaffolding for the Cloudflare Control Plane:
+The Cloudflare Control Plane:
 
 - `wrangler.toml` — Workers Free plan, pinned `compatibility_date`,
   Durable Object bindings (`WORK_LEDGER`, `RESOURCE_STATE`,
-  `AUDIT_TRAIL`), Queue binding (`WORKER_JOBS`). No secrets in the file.
+  `AUDIT_TRAIL`, `SESSION_STORE`), Queue binding (`WORKER_JOBS`).
+  No secrets in the file.
 - `workers/control-plane.ts` — entry: JWT gate → capability routing →
-  quota routing → provider proxying. The gate is DESIGNED, not live:
-  it reports `NOT_PROVISIONED` until Google identity is provisioned.
-  The Durable Object classes are schema-only in P1. No provider is
-  wired; the Netlify proxy remains the only gateway until a later
-  package deploys this Worker AND enforces AND tests the gate.
+  quota routing → provider proxying. F1 implements the identity half:
+  `verifyGoogleJwt()` (hand-rolled Web Crypto RS256 verification
+  against the pinned Google JWKS), session issuance (30-minute,
+  scope-bound HS256 tokens, `src/identity/session-token.ts`), and the
+  `SessionStore` Durable Object (one object per session — the session
+  row is the revocation mechanism). The Durable Object classes for
+  Work Ledger / Resource State / Audit Trail are still schema-only.
+  No provider is wired; the Netlify proxy remains the only gateway
+  until a later package deploys this Worker AND enforces AND tests
+  the gate.
 
 Decisions behind it (ruled, not re-decided here):
 
@@ -31,6 +41,12 @@ Decisions behind it (ruled, not re-decided here):
   contract so the Cloudflare port is a re-host, not a redesign);
   Daniel may reverse D-alpha to Cloudflare-first, in which case P9
   waits for the provisioning below.
+- F1 (Daniel, 2026-12-07 ~05:03 EST, foundation build authorized;
+  A/B choice delegated to Muse's best judgment — Option A taken):
+  session-token lifetime 30 minutes (inside the brief's 15 min–1 h
+  default); library hand-rolled Web Crypto (zero-dependency, the
+  proven Workers path); session token in JavaScript memory only,
+  never localStorage/sessionStorage.
 
 ## What Daniel must do in Cloudflare (later — NOT required for P9)
 
@@ -44,10 +60,16 @@ it. P9 does not need it.
    in the dashboard. No agent runs `wrangler login`.
 4. In the Worker → Settings → Variables / Secrets, add ONLY the
    identity configuration (no provider keys yet):
-   - `GOOGLE_JWKS_URL` — the Google JWKS endpoint.
-   - `GOOGLE_JWT_ISSUER` — expected `iss` (e.g.
-     `https://accounts.google.com`).
-   - `GOOGLE_JWT_AUDIENCE` — expected `aud` (the MTI6 client ID).
+   - `GOOGLE_JWT_AUDIENCE` — the MTI6 Google OAuth client ID; must
+     match `VITE_MTI6_GOOGLE_CLIENT_ID` in the app build. (The JWKS
+     URL and issuers are pinned in code now —
+     `src/identity/verify-google-jwt.ts` — not provisioned.)
+   - `MTI6_SESSION_SECRET` — long random HMAC secret signing the
+     Control Plane session tokens. Dashboard secret only.
+   - `MTI6_PROXY_URL` — full Netlify gateway URL (e.g.
+     `https://<site>.netlify.app/api/mti6`) so the Worker can verify
+     the app password server-side (via the proxy's `appLock.verify`)
+     before minting a session.
    Paste ONLY into the encrypted secret fields — never into chat,
    GitHub, source code, screenshots, or messages.
 5. Create the Durable Object classes and the `mti6-worker-jobs`
@@ -57,6 +79,40 @@ it. P9 does not need it.
    `false` until a later package implements live JWT verification
    AND proves a client can pass the gate. Flipping it early would
    brick Transitland + STAR (no client could satisfy the boundary).
+
+## Staged gate flip (F1 — the procedure, not yet executed)
+
+Deploy dark → client proves it can pass the gate → shadow/observe
+→ enforce per route → enforce everywhere, fail closed. The Worker
+gate and the Netlify proxy gate flip IN STEP — one enforced gate
+rejects traffic the other end still sends unauthenticated.
+
+- Phase 0 (done in code, not deployed): verifier + session issuer
+  ship with the flag off. Nothing changes behaviourally.
+- Phase 1: the app sends the Authorization bearer header with the
+  session token on every gateway call; the server stays unenforced
+  and logs header presence/absence per route. The Transitland leg
+  is server-to-server from the Netlify proxy and carries no user
+  token — its identity (Control Plane service token vs a
+  server-side-only allowlisted path) is an OPEN DECISION, not yet
+  settled. Do not enforce before it is.
+- Phase 2 (wired in code, exit criterion PENDING real use): the
+  gate computes the would-be verdict and logs allow/deny + reason,
+  but allows everything. Exit criterion: zero unexplained
+  would-deny verdicts across real STAR and Transitland traffic over
+  several days of real use, including a fresh login, a tab reload,
+  and a token-expiry boundary. Every would-deny gets a named fix.
+- Phase 3: enforce per route (gateway status first, then STAR chat,
+  then proxy actions) via the `ENFORCED_ROUTES` set — each route
+  independently reversible. Never flip the global flag first.
+- Phase 4: enforce everywhere, fail closed. Keep the flag as an
+  instant kill-switch until the enforced state has run clean for a
+  full observation window; only then remove the flag and the
+  unenforced code path.
+- Rollback (rehearse before Phase 3): set the flag off (per route,
+  then global if needed). One step, no redeploy, no data migration.
+  The app-password lock remains the fallback gate throughout and is
+  never removed by this work.
 
 ## Spending limits / fail-safe
 
