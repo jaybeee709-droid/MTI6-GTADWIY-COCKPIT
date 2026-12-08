@@ -3,7 +3,7 @@
  * All user data lives in IndexedDB on the device, never touched by this file.
  */
 
-const CACHE_VERSION = "mti6-gtadwiy-cockpit-v275";
+const CACHE_VERSION = "mti6-gtadwiy-cockpit-v276";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -230,6 +230,12 @@ const APP_SHELL = [
   "./js/modules/tasks.js",
   "./js/modules/expenses.js",
   "./js/modules/projects.js",
+  "./js/modules/settings-shared.js",
+  "./js/modules/settings-fields.js",
+  "./js/modules/settings-sections.js",
+  "./js/modules/settings-dialogs.js",
+  "./js/modules/settings-status.js",
+  "./js/modules/settings-render.js",
   "./js/modules/settings.js",
   "./js/modules/bot-ops-core.js",
   "./js/modules/bot-ops-principals.js",
