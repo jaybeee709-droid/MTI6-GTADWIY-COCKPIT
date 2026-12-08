@@ -62,7 +62,7 @@ export function Registries1Section({ ops }: { ops: BotOpsState }) {
                     {p.domain} · {p.capabilities.join(', ') || 'no capability recorded'} · COST {p.costState} · KEY {p.credentialState}
                   </p>
                 </div>
-                <span className="rounded border border-white/15 px-2 py-0.5 font-mono text-[9px] text-white">{p.stage}</span>
+                <span className="rounded border border-white/15 px-2 py-0.5 font-mono text-[9px] text-white">STAGE · {p.stage}</span>
               </div>
             ))}
             {catalogMatches.length > 15 && (
