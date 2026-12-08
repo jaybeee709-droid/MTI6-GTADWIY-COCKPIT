@@ -45,11 +45,13 @@
  *
  * Tool Router: `browser-fetch` class READ_ONLY/NAVIGATIONAL
  * registered DISABLED / UNAVAILABLE with grant null — enabled
- * only by Daniel's ruling for Stage 0. F5 Approval Matrix
- * currently refuses browser operation outright — that refusal
- * must be revised by an F2 ruling for Stage 0 reads before any
- * Stage 0 fetch runs; building Stage 0 does not itself lift the
- * refusal.
+ * only by Daniel's ruling for Stage 0. The F2 Matrix revision
+ * (Daniel, 2026-12-08) permits Stage 0 governed read-only
+ * browser.fetch under this gate, seed allowlist only;
+ * NAVIGATE/CLICK/TYPE, sign-in, forms, and submissions remain
+ * refused outright. The revision does not enable the class:
+ * Stage 0 client stays disabled until Daniel separately rules
+ * shadow/observe on.
  *
  * Ledger + Audit: every fetch (allowed, denied, deferred,
  * failed) is a Work Ledger entry (browser subtask IS a Work
@@ -133,18 +135,20 @@ export const ALLOWLIST_NEVER_WITHOUT_RULING = [
  *  exact cap value is a build detail Daniel confirms at review. */
 export const BROWSER_FETCH_RESPONSE_CAP_CHARS = 1500;
 
-/** Rate limits — PROPOSED, illustrative, for Daniel to rule at
- *  the Stage 0 exit review. The shape is fixed; the numbers are
- *  his. Carried as ruled, configurable values — not as constants
- *  invented in code. */
+/** Rate limits — RULED by Daniel, 2026-12-08, accepting the
+ *  proposed numbers from the Browser Manager activation review
+ *  §5. Counters are caller-supplied ESTIMATES until Resource
+ *  State measures them server-side: governance shape, not
+ *  enforcement proof, and never presented as measured. */
 export const BROWSER_FETCH_RATE_LIMITS = {
-  status: 'PROPOSED — awaiting Daniel\'s ruling at the Stage 0 exit review',
+  status: 'RULED — Daniel, 2026-12-08 (activation review §5 numbers accepted)',
   perMissionPerHour: 20,
   perActorPerDay: 100,
   perHostPerHour: 60,
   responseCapChars: BROWSER_FETCH_RESPONSE_CAP_CHARS,
   perFetchRecordCap: 200,
   retry: 'No silent retry. A failed fetch is recorded as failed with its reason. A retry is a new fetch request through the gate.',
+  counterBasis: 'ESTIMATE — caller-supplied counters, not measured (Resource State dormant)',
 } as const;
 
 /** Tool Router registration — `browser-fetch`, class
@@ -156,7 +160,7 @@ export const BROWSER_FETCH_TOOL_CLASS = {
   permissionClass: 'READ_ONLY / NAVIGATIONAL',
   status: 'DISABLED / UNAVAILABLE',
   grant: null,
-  note: 'Registered disabled-first. The F5 Approval Matrix currently refuses browser operation outright — that refusal must be revised by an F2 ruling for Stage 0 reads before any Stage 0 fetch runs; building Stage 0 does not itself lift the refusal.',
+  note: 'Registered disabled-first. The F2 Matrix revision (Daniel, 2026-12-08) permits Stage 0 governed read-only browser.fetch under the 7-step gate; the class itself stays DISABLED / UNAVAILABLE until Daniel separately rules Stage 0 shadow/observe on.',
 } as const;
 
 /** Runtime enablement of the browser-fetch class. False until
@@ -371,7 +375,7 @@ export function runBrowserFetchGate(
     decisionRecord: {
       step,
       stepName: GATE_STEP_NAMES[step - 1],
-      inputs: { actor: input.actor.id, url: input.url, missionWorkId: input.missionWorkId },
+      inputs: { actor: input.actor.id, url: input.url, missionWorkId: input.missionWorkId, counters: input.counters, counterBasis: BROWSER_FETCH_RATE_LIMITS.counterBasis },
       allowlistVersion,
     },
   });
@@ -387,17 +391,17 @@ export function runBrowserFetchGate(
     // the governed path — and Stage 0 is not enabled (step 2).
   }
 
-  // Step 2 — Permission (READ for Browser Automation). The
+  // Step 2 — Permission (READ for Browser Automation). The F2
+  // Matrix revision permits this Stage 0 read shape, but the
   // browser-fetch class is DISABLED / UNAVAILABLE with grant
-  // null until Daniel enables it; the F5 Matrix refuses browser
-  // operation outright until an F2 ruling revises it. A DENIED
-  // here blocks the fetch. The class check is binding: even a
-  // permission ALLOW does not lift a DISABLED class.
+  // null until Daniel separately rules shadow/observe on. A
+  // DENIED here blocks the fetch. The class check is binding:
+  // even a permission ALLOW does not lift a DISABLED class.
   if (!isBrowserFetchEnabled()) {
     return refuse(
       2,
       'REFUSED_NO_PERMISSION',
-      'No permission — the browser-fetch class is DISABLED / UNAVAILABLE (grant null) until Daniel enables it for Stage 0, and the F5 Matrix refusal must be revised by an F2 ruling first. Building Stage 0 does not itself lift the refusal.',
+      'No permission — the browser-fetch class is DISABLED / UNAVAILABLE (grant null) until Daniel separately rules Stage 0 shadow/observe on. The F2 Matrix revision permits the Stage 0 read shape; it does not enable the class.',
     );
   }
   const decision = permission.decide({
@@ -447,15 +451,15 @@ export function runBrowserFetchGate(
   if (s.notAfter !== null && Date.now() > s.notAfter) return refuse(5, 'REFUSED_OUT_OF_SCOPE', 'Scope expired — a scope that expired mid-mission ends the fetch.');
   if (s.notBefore !== null && Date.now() < s.notBefore) return refuse(5, 'REFUSED_OUT_OF_SCOPE', 'Scope not yet live.');
 
-  // Step 6 — Rate/quota (proposed values, for Daniel to rule).
+  // Step 6 — Rate/quota (ruled values; counters are estimates).
   if (input.counters.missionFetchesThisHour >= BROWSER_FETCH_RATE_LIMITS.perMissionPerHour) {
-    return refuse(6, 'REFUSED_QUOTA', `Quota — mission cap reached (${BROWSER_FETCH_RATE_LIMITS.perMissionPerHour}/mission/hour, proposed value awaiting Daniel's ruling). No silent retry, never auto-upgrade.`);
+    return refuse(6, 'REFUSED_QUOTA', `Quota — mission cap reached (${BROWSER_FETCH_RATE_LIMITS.perMissionPerHour}/mission/hour, ruled 2026-12-08; counter is an estimate, not measured). No silent retry, never auto-upgrade.`);
   }
   if (input.counters.actorFetchesToday >= BROWSER_FETCH_RATE_LIMITS.perActorPerDay) {
-    return refuse(6, 'REFUSED_QUOTA', `Quota — actor cap reached (${BROWSER_FETCH_RATE_LIMITS.perActorPerDay}/actor/day, proposed value awaiting Daniel's ruling).`);
+    return refuse(6, 'REFUSED_QUOTA', `Quota — actor cap reached (${BROWSER_FETCH_RATE_LIMITS.perActorPerDay}/actor/day, ruled 2026-12-08; counter is an estimate, not measured).`);
   }
   if (input.counters.hostFetchesThisHour >= BROWSER_FETCH_RATE_LIMITS.perHostPerHour) {
-    return refuse(6, 'REFUSED_QUOTA', `Quota — host cap reached (${BROWSER_FETCH_RATE_LIMITS.perHostPerHour}/host/hour, proposed value awaiting Daniel's ruling).`);
+    return refuse(6, 'REFUSED_QUOTA', `Quota — host cap reached (${BROWSER_FETCH_RATE_LIMITS.perHostPerHour}/host/hour, ruled 2026-12-08; counter is an estimate, not measured).`);
   }
 
   // Step 7 — Provenance and return. The fetch runs; the return
@@ -471,7 +475,7 @@ export function runBrowserFetchGate(
     decisionRecord: {
       step: 7,
       stepName: 'Provenance and return',
-      inputs: { actor: input.actor.id, url: input.url, missionWorkId: input.missionWorkId, question: input.question },
+      inputs: { actor: input.actor.id, url: input.url, missionWorkId: input.missionWorkId, question: input.question, counters: input.counters, counterBasis: BROWSER_FETCH_RATE_LIMITS.counterBasis },
       allowlistVersion,
     },
   };
@@ -649,7 +653,7 @@ export function enableBrowserFetchClass(
   if (!approval || approval.approvedBy !== 'owner') {
     return {
       enabled: false,
-      reason: 'browser-fetch stays DISABLED / UNAVAILABLE — enabling requires Daniel\'s ruling for Stage 0 (AuditApproval, owner, in his own chat turn) plus the F2 ruling revising the F5 Matrix browser refusal. Building Stage 0 does not itself lift the refusal.',
+      reason: 'browser-fetch stays DISABLED / UNAVAILABLE — enabling requires Daniel\'s separate Stage 0 shadow/observe ruling (AuditApproval, owner, in his own chat turn). The F2 Matrix revision permits the read shape; it does not enable the class.',
     };
   }
   browserFetchEnabled = true;

@@ -116,6 +116,43 @@ export const DOMAIN_DEFAULT_LEVEL: Record<PermissionDomain, PermissionLevel> = {
   'money-movement': 'OWNER_ONLY',
 };
 
+/** The one browser capability the F2 Matrix revision permits
+ *  (Daniel, 2026-12-08): Stage 0 governed read-only
+ *  `browser.fetch` under the Browser Manager 7-step gate.
+ *  NAVIGATE / CLICK / TYPE, sign-in, forms, and submissions
+ *  remain refused outright (Stage 1/2, F6). This is a policy
+ *  shape, not an enablement: the browser-fetch class stays
+ *  DISABLED / UNAVAILABLE until Daniel separately rules
+ *  Stage 0 shadow/observe on. */
+export const STAGE_0_BROWSER_FETCH_CAPABILITY = 'browser-fetch' as const;
+
+/** Exact Stage 0 check shape. Anything browser-shaped that
+ *  does not match every part — actor, verb, domain, resource,
+ *  five-part scope, mission binding, calling component — is
+ *  not the permitted read and is refused. The gate presents
+ *  owner/star; a browser-session actor is admitted only on
+ *  this same path, never with authority of its own. */
+export function isStage0BrowserFetchCheck(
+  input: PermissionCheckInput,
+  capabilityName?: string,
+): boolean {
+  if (!['owner', 'star', 'browser-session'].includes(input.actor.kind)) return false;
+  if (!input.actor.id || !input.actor.id.trim()) return false;
+  if (input.verb !== 'READ' || input.domain !== 'browser-automation') return false;
+  if (capabilityName !== undefined && capabilityName !== STAGE_0_BROWSER_FETCH_CAPABILITY) return false;
+  if (input.resource?.kind !== STAGE_0_BROWSER_FETCH_CAPABILITY || !input.resource.id.trim()) return false;
+  if (input.context?.callingComponent !== 'Browser Manager') return false;
+  const scope = input.scope;
+  if (!scope) return false;
+  if (scope.actor.kind !== input.actor.kind || (scope.actor.id ?? null) !== input.actor.id) return false;
+  if (!scope.toolSet.includes(STAGE_0_BROWSER_FETCH_CAPABILITY)) return false;
+  if (!scope.accessKinds.includes('READ')) return false;
+  if (scope.accessKinds.includes('WRITE') || scope.accessKinds.includes('EXECUTE')) return false;
+  const bound = input.context?.missionId ?? input.context?.workId ?? null;
+  if (!scope.missionBinding || scope.missionBinding !== bound) return false;
+  return true;
+}
+
 export const WRITE_CATEGORIES = ['knowledge', 'infrastructure', 'account', 'financial'] as const;
 export type WriteCategory = (typeof WRITE_CATEGORIES)[number];
 
@@ -759,6 +796,17 @@ export function validateGrantForRecording(grant: PermissionGrant): GrantRecordin
   if (grant.actor.kind === 'angel') {
     return { ok: false, reason: 'angel-actor-unruled', detail: 'Angels hold no capability until Daniel rules (RQ5). No grant is recorded for an Angel actor.' };
   }
+  if (
+    grant.actor.kind === 'browser-session' &&
+    !(
+      grant.verb === 'READ' &&
+      grant.domain === 'browser-automation' &&
+      grant.resource?.kind === STAGE_0_BROWSER_FETCH_CAPABILITY &&
+      PERMISSION_LEVEL_RANK[grant.level] <= PERMISSION_LEVEL_RANK.READ
+    )
+  ) {
+    return { ok: false, reason: 'owner-gated-class', detail: 'A browser-session grant may name only the Stage 0 governed read-only browser.fetch path. NAVIGATE / CLICK / TYPE, sign-in, forms, and submissions remain refused outright.' };
+  }
   return { ok: true, grant };
 }
 
@@ -946,8 +994,21 @@ export function decide(
   // exit criteria. The Engine itself denies only when the
   // actor kind cannot be resolved at all (above); the
   // session binding is enforced by the gate (F1), not here.
-  if (input.actor.kind === 'browser-session') {
-    return fail('owner-gated-class', 'The F5 Approval Matrix refuses browser operation outright today. That refusal stands until F6 lands and Daniel authorizes the governed browser path.', DOMAIN_DEFAULT_LEVEL[input.domain], { ownerGatedClass: null });
+  // F2 Matrix revision (Daniel, 2026-12-08): Stage 0 governed
+  // read-only browser.fetch is permitted under the Browser
+  // Manager 7-step gate, seed allowlist only. Every other
+  // browser-shaped check — NAVIGATE / CLICK / TYPE, sign-in,
+  // forms, submissions, or a Stage 0 claim missing any part of
+  // its exact shape — remains refused outright (Stage 1/2, F6).
+  // Permitting the shape does not enable the class: the
+  // browser-fetch class stays DISABLED until Daniel separately
+  // rules Stage 0 shadow/observe on, and the gate refuses at
+  // its permission step while disabled.
+  if (
+    (input.actor.kind === 'browser-session' || input.domain === 'browser-automation') &&
+    !isStage0BrowserFetchCheck(input, opts.capabilityName)
+  ) {
+    return fail('owner-gated-class', 'Browser operation beyond Stage 0 governed read-only browser.fetch is refused outright. NAVIGATE / CLICK / TYPE, sign-in, forms, and submissions remain Stage 1/2 (F6), each needing its own authorization.', DOMAIN_DEFAULT_LEVEL[input.domain], { ownerGatedClass: null });
   }
 
   // --- 3. Owner-gated class. Short and final: refuse, record,

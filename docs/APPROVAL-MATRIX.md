@@ -1,6 +1,8 @@
 # MTI6 — Per-Action Approval Matrix
 
-> **DRAFT — pending Daniel's review.** Written 2026-12-07 at head
+> **DRAFT — pending Daniel's review, with one ruled revision:**
+> the Browser Stage 0 revision below (Daniel, 2026-12-08) is ruled;
+> everything else in this matrix remains DRAFT. Written 2026-12-07 at head
 > `ab9f3bb` (Stage F5 governance housekeeping, Foundation Architecture MAP
 > §2.5 requirement 3). This matrix is a written-down decision surface. It
 > enforces nothing: the Tool Router stays advisory on its only live path, the
@@ -61,6 +63,7 @@
 | market-data | READ_ONLY | AVAILABLE | No (R0) | No | n/a — already available | Trade — data only, never a trade |
 | wallet-data | READ_ONLY | UNAVAILABLE | Yes — grant to enable (R1) | No | Yes | Signing / execution — no such capability |
 | web | ASSISTED | UNAVAILABLE | Yes — grant to enable (R1) | No | Yes | Bot browsing — K3 returns a link for the owner to open, never granted to a bot |
+| browser-fetch (Stage 0) | READ_ONLY | UNAVAILABLE | Yes — grant to enable shadow/observe (R1, separate ruling) | No | Yes | NAVIGATE / CLICK / TYPE, sign-in, forms, submissions — refused outright (Stage 1/2, F6) |
 | files | ASSISTED | UNAVAILABLE | Yes — grant; card per WRITE use (R1 + R2 proposed) | No | Yes | — |
 | rpc-network | ASSISTED | UNAVAILABLE | Yes — grant to enable (R1) | No | Yes | — |
 | security | ASSISTED | UNAVAILABLE | Yes — grant to enable (R1) | No | Yes | Threat knowledge never becomes transactional |
@@ -102,14 +105,45 @@ not the full 7-step gate; see the corrected header in
 - **Any action by an Angel actor.** No Angel actor kind exists in the router;
   an Angel actor is DENIED unknown-actor (RQ5 open — admit with a ceiling,
   or record a ruled denial).
-- **Any browser operation.** No NAVIGATE / CLICK / TYPE vocabulary exists and
-  no scope shape names a target site. Browser capability is Stage F6,
-  deferred — this matrix does not approve it.
+- **Any browser operation beyond Stage 0 governed read-only
+  `browser.fetch`.** NAVIGATE / CLICK / TYPE, sign-in, forms, and
+  submissions remain refused outright (Stage 1/2, F6), each needing
+  its own authorization. See the ruled revision below.
 - **Any grant not from the owner.** STAR may propose, never grant; scopes and
   approvals require `grantedBy === 'owner'` / `approvedBy: 'owner'`.
 - **Any action outside its scope.** Five-part scope match (actor, tool set,
   access kinds, mission/task binding, time bound); scopes end at mission
   terminal and narrow tighten-only.
+
+## Ruled revision — Browser Stage 0 (Daniel, 2026-12-08)
+
+Scope: **Stage 0 governed read-only `browser.fetch` permitted** under
+the Browser Manager 7-step gate, seed allowlist only (this repo,
+development context only). Reason: the activation-review sequence —
+gateway hardened first (owner session required regardless of the
+global gate), then this narrow Matrix revision plus ruled rate
+limits, then a separate decision to enable Stage 0 shadow/observe.
+This revision does **not** enable the browser-fetch class: it stays
+DISABLED / UNAVAILABLE with grant null, the client gate refuses at
+its permission step, and enforcement stays OFF. A `browser-session`
+actor is admitted by the Permission Engine only on the exact Stage 0
+check shape (READ, browser-automation, `browser-fetch` resource,
+five-part scope naming the mission, Browser Manager caller); every
+other browser-shaped check is refused outright.
+
+Rate limits ruled 2026-12-08 (activation review §5 numbers accepted):
+
+| Limit | Ruled value |
+|---|---|
+| Per mission | 20 fetches/hour |
+| Per actor | 100 fetches/day |
+| Per host | 60 fetches/hour |
+| Response cap | 1,500 chars (per-fetch record cap 200) |
+| Retry | No silent retry; a retry is a new gated request |
+
+Counters are caller-supplied **estimates**, not measured (Resource
+State dormant) — governance shape, not enforcement proof, and never
+presented as measured in UI or audit records.
 
 ## Open questions for Daniel's review of this matrix
 

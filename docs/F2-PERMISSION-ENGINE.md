@@ -116,10 +116,15 @@ complete, and the value is one line to change.
   narrower held-set ownership check, not the full 7-step gate
   (OQ-7). The Engine treats a K6 read as a check like any other;
   the narrower check is flagged here until Daniel rules.
-- **F2-OPEN-3 — F5 browser refusal.** The Engine enforces the
-  matrix's browser-operation refusal for `browser-session`
-  actors. It stands until F6 lands and Daniel authorizes the
-  governed browser path.
+- **F2-OPEN-3 — F5 browser refusal: RESOLVED narrowly
+  (Daniel, 2026-12-08).** The Matrix revision permits Stage 0
+  governed read-only `browser.fetch` under the Browser Manager
+  7-step gate, seed allowlist only; the Engine admits a
+  `browser-session` actor only on that exact check shape.
+  NAVIGATE / CLICK / TYPE, sign-in, forms, and submissions
+  remain refused outright (Stage 1/2, F6). The browser-fetch
+  class stays DISABLED until Daniel separately rules Stage 0
+  shadow/observe on; enforcement stays OFF.
 
 ## What this build does NOT do
 

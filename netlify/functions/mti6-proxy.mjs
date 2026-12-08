@@ -560,11 +560,12 @@ export default async (req) => {
     // governed read-only browser.fetch. The gateway action is
     // allowlist-checked server-side, SSRF-guarded, response-
     // capped. The browser-fetch Tool Router class is registered
-    // DISABLED / UNAVAILABLE with grant null, and the F5 Matrix
-    // refuses browser operation outright until an F2 ruling
-    // revises it — building Stage 0 does not itself lift the
-    // refusal, and no Stage 0 fetch runs until Daniel enables
-    // the class. No Stage 1/2, no provider pick, no vault.
+    // DISABLED / UNAVAILABLE with grant null. The F2 Matrix
+    // revision (Daniel, 2026-12-08) permits Stage 0 governed
+    // read-only browser.fetch under the 7-step gate, but does
+    // not enable the class — no Stage 0 fetch runs until Daniel
+    // separately rules shadow/observe on. No Stage 1/2, no
+    // provider pick, no vault.
     case "browser.fetch": {
       const session = await requireOwnerSessionForBrowserFetch(req);
       if (!session.allowed) return fail(session.code, session.reason, 401, "browser");

@@ -102,7 +102,23 @@ check('gate passes all 7 steps when the class is enabled by Daniel\'s ruling', (
   return g.allowed === true && g.stepFailed === null;
 })());
 check('enabling without an owner approval is refused', browser.enableBrowserFetchClass(null).enabled === false);
-check('rate limits are PROPOSED, awaiting Daniel\'s ruling', browser.BROWSER_FETCH_RATE_LIMITS.status.includes('PROPOSED'));
+check('rate limits are RULED (Daniel, 2026-12-08)', browser.BROWSER_FETCH_RATE_LIMITS.status.includes('RULED'));
+check('ruled rate limits are 20/mission/hr, 100/actor/day, 60/host/hr, 1500 cap', browser.BROWSER_FETCH_RATE_LIMITS.perMissionPerHour === 20 && browser.BROWSER_FETCH_RATE_LIMITS.perActorPerDay === 100 && browser.BROWSER_FETCH_RATE_LIMITS.perHostPerHour === 60 && browser.BROWSER_FETCH_RATE_LIMITS.responseCapChars === 1500);
+check('no silent retry is the ruled retry policy', browser.BROWSER_FETCH_RATE_LIMITS.retry.includes('No silent retry'));
+check('counters are labelled ESTIMATE, not measured', browser.BROWSER_FETCH_RATE_LIMITS.counterBasis.includes('ESTIMATE') && browser.BROWSER_FETCH_RATE_LIMITS.counterBasis.includes('not measured'));
+check('gate refuses over actor quota (step 6)', (() => {
+  browser.enableBrowserFetchClass({ approvedBy: 'owner', scope: 'Stage 0 test', reason: 'test', channel: 'chat', approvedAt: Date.now() });
+  const g = browser.runBrowserFetchGate({ ...baseGateInput, counters: { missionFetchesThisHour: 0, actorFetchesToday: 100, hostFetchesThisHour: 0 } }, permission);
+  browser.disableBrowserFetchClass();
+  return g.stepFailed === 6 && g.refusalCode === 'REFUSED_QUOTA' && g.decisionRecord.inputs.counterBasis.includes('ESTIMATE');
+})());
+check('gate refuses over host quota (step 6)', (() => {
+  browser.enableBrowserFetchClass({ approvedBy: 'owner', scope: 'Stage 0 test', reason: 'test', channel: 'chat', approvedAt: Date.now() });
+  const g = browser.runBrowserFetchGate({ ...baseGateInput, counters: { missionFetchesThisHour: 0, actorFetchesToday: 0, hostFetchesThisHour: 60 } }, permission);
+  browser.disableBrowserFetchClass();
+  return g.stepFailed === 6 && g.refusalCode === 'REFUSED_QUOTA';
+})());
+check('class returns to DISABLED after test enablement (shadow not enabled)', browser.isBrowserFetchEnabled() === false);
 
 // requestBrowserFetch: every fetch (incl. refusals) → Ledger + Audit.
 const auditBefore = audit.entries.length;

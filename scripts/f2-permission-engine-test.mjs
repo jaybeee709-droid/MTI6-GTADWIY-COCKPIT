@@ -62,6 +62,7 @@ const {
   observeWindowReadyForFlip,
   DOMAIN_DEFAULT_LEVEL,
   OWNER_GATED_CLASSES,
+  isStage0BrowserFetchCheck,
 } = engine;
 
 // In-memory localStorage shim (same pattern as the F3 test).
@@ -297,7 +298,46 @@ check('H8 Automations actor denied (unplaced)', v.verdict === 'WOULD-DENY' && v.
 v = decide(baseCheck({ verb: 'WRITE', writeCategory: null }), [], OBSERVE);
 check('H9 WRITE without category refused', v.verdict === 'WOULD-DENY' && v.reason === 'malformed-check', `${v.verdict} ${v.reason}`);
 v = decide(baseCheck({ actor: { kind: 'browser-session', id: 'sess-1' } }), [], OBSERVE);
-check('H10 browser session refused (F5 matrix)', v.verdict === 'WOULD-DENY' && v.reason === 'owner-gated-class', `${v.verdict} ${v.reason}`);
+check('H10 browser session outside Stage 0 shape refused (F2 matrix revision)', v.verdict === 'WOULD-DENY' && v.reason === 'owner-gated-class', `${v.verdict} ${v.reason}`);
+// Stage 0 exact shape (Daniel, 2026-12-08): READ browser-fetch under
+// the Browser Manager gate, five-part scope naming the mission.
+const stage0Scope = {
+  scopeId: 'scope-stage0-1',
+  actor: { kind: 'browser-session', id: 'sess-1' },
+  toolSet: ['browser-fetch'],
+  accessKinds: ['READ'],
+  missionBinding: 'mission-1',
+  notBeforeMs: NOW - 1000,
+  notAfterMs: NOW + 3600000,
+};
+const stage0Check = (overrides = {}) => baseCheck({
+  actor: { kind: 'browser-session', id: 'sess-1' },
+  verb: 'READ',
+  domain: 'browser-automation',
+  resource: { kind: 'browser-fetch', id: 'https://github.com/jaybeee709-droid/MTI6-GTADWIY-COCKPIT/tree/development' },
+  scope: stage0Scope,
+  context: { missionId: 'mission-1', callingComponent: 'Browser Manager' },
+  ...overrides,
+});
+check('H11 Stage 0 shape recognised', isStage0BrowserFetchCheck(stage0Check(), 'browser-fetch') === true);
+v = decide(stage0Check(), [], OBSERVE, { capabilityName: 'browser-fetch' });
+check('H12 browser-session Stage 0 READ allowed by matrix revision', v.verdict === 'ALLOW', `${v.verdict} ${v.reason} ${v.detail}`);
+v = decide(stage0Check({ verb: 'WRITE', writeCategory: 'account' }), [], OBSERVE, { capabilityName: 'browser-fetch' });
+check('H13 browser-session WRITE (TYPE/form shape) refused outright', v.verdict === 'WOULD-DENY' && v.reason === 'owner-gated-class', `${v.verdict} ${v.reason}`);
+v = decide(stage0Check({ verb: 'EXECUTE' }), [], OBSERVE, { capabilityName: 'browser-fetch' });
+check('H14 browser-session EXECUTE (submit shape) refused outright', v.verdict === 'WOULD-DENY' && v.reason === 'owner-gated-class', `${v.verdict} ${v.reason}`);
+v = decide(stage0Check({ scope: null }), [], OBSERVE, { capabilityName: 'browser-fetch' });
+check('H15 Stage 0 claim without scope refused', v.verdict === 'WOULD-DENY' && v.reason === 'owner-gated-class', `${v.verdict} ${v.reason}`);
+v = decide(stage0Check({ resource: { kind: 'browser-navigate', id: 'page-1' } }), [], OBSERVE, { capabilityName: 'browser-fetch' });
+check('H16 NAVIGATE-shaped resource refused outright', v.verdict === 'WOULD-DENY' && v.reason === 'owner-gated-class', `${v.verdict} ${v.reason}`);
+v = decide(stage0Check({ actor: worker, scope: { ...stage0Scope, actor: worker } }), [], OBSERVE, { capabilityName: 'browser-fetch' });
+check('H17 worker actor on browser domain refused (gate presents owner/star/browser-session only)', v.verdict === 'WOULD-DENY' && v.reason === 'owner-gated-class', `${v.verdict} ${v.reason}`);
+v = decide(stage0Check({ actor: star, scope: { ...stage0Scope, actor: star } }), [], OBSERVE, { capabilityName: 'browser-fetch' });
+check('H18 STAR Stage 0 READ allowed (gate actor kind reconciled)', v.verdict === 'ALLOW', `${v.verdict} ${v.reason}`);
+v = decide(stage0Check({ context: { missionId: 'mission-1', callingComponent: 'Mission Engine' } }), [], OBSERVE, { capabilityName: 'browser-fetch' });
+check('H19 Stage 0 shape outside Browser Manager caller refused', v.verdict === 'WOULD-DENY' && v.reason === 'owner-gated-class', `${v.verdict} ${v.reason}`);
+check('H20 browser-session Stage 0 grant records', validateGrantForRecording(grant({ actor: { kind: 'browser-session', id: 'sess-1' }, domain: 'browser-automation', resource: { kind: 'browser-fetch', id: 'repo' } })).ok === true);
+check('H21 browser-session WRITE grant refused at recording', validateGrantForRecording(grant({ actor: { kind: 'browser-session', id: 'sess-1' }, verb: 'WRITE', domain: 'browser-automation', resource: { kind: 'browser-fetch', id: 'repo' }, level: 'READ_WRITE' })).ok === false);
 
 /* --- I. Determinism --- */
 function stripVolatile(verdict) {
