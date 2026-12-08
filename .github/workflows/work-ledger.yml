@@ -1,0 +1,69 @@
+# MTI6 — Work Ledger (W4 / F4) CI gate (MAP §9).
+#
+# The deterministic checks that gate the Ledger, run on every change
+# touching the Ledger paths. AI "looks good" is never a PASS.
+# - tsc + vite build: the app still compiles with the Ledger modules.
+# - scripts/f4-work-ledger-test.mjs: schema validation, transition
+#   allowlist, evidence table, version/concurrency refusal,
+#   dependency-cycle refusal, queue order, audit-chain verification
+#   (VALID / LEGACY / TAMPERED), migration dry-run, shadow/observe
+#   permission evaluation, no-live-claim rule, view contract, backup
+#   export + rehearsed restore, and the WorkLedger Durable Object
+#   adapter. 146 checks; exit 1 on any failure.
+#
+# What blocks a merge (MAP §9.2): any check failing; a Work Item
+# field added/removed/renamed without updating MAP §2 (or its
+# successor build doc) and the schema validation; a migration change
+# that deletes, rewrites, or silently fills a gap in existing task
+# data; a change that writes to the Ledger outside the Control Plane
+# Worker; a change that presents an estimate as measured, a LEGACY
+# chain as VALID, or a null-workerId ACTIVE mission as live work;
+# a change touching main, PR #1, production, money, secrets, repo
+# visibility, or IndexedDB.
+name: Work Ledger (F4)
+
+on:
+  push:
+    branches: [development]
+    paths:
+      - 'src/work-ledger*.ts'
+      - 'src/missions.ts'
+      - 'src/worker-tasks.ts'
+      - 'src/audit-trail.ts'
+      - 'workers/control-plane.ts'
+      - 'workers/cloudflare-types.d.ts'
+      - 'scripts/f4-work-ledger-test.mjs'
+      - 'package.json'
+      - '.github/workflows/work-ledger.yml'
+  pull_request:
+    branches: [development]
+    paths:
+      - 'src/work-ledger*.ts'
+      - 'src/missions.ts'
+      - 'src/worker-tasks.ts'
+      - 'src/audit-trail.ts'
+      - 'workers/control-plane.ts'
+      - 'workers/cloudflare-types.d.ts'
+      - 'scripts/f4-work-ledger-test.mjs'
+      - 'package.json'
+      - '.github/workflows/work-ledger.yml'
+
+jobs:
+  work-ledger-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-audit --no-fund
+      - run: npm run build
+      - run: node scripts/f4-work-ledger-test.mjs
+      - name: Secret scan (Ledger paths)
+        run: |
+          # No secret, key, token value, or credential in code,
+          # fixtures, or exports on a Ledger path.
+          if grep -RInE '(sk-live|sk-proj|api[_-]?key\s*=\s*["'\''][^"'\'']{8,}|password\s*=\s*["'\''][^"'\'']+|-----BEGIN .*PRIVATE KEY-----)' src/work-ledger*.ts workers/control-plane.ts scripts/f4-work-ledger-test.mjs; then
+            echo "Secret-shaped value found on a Ledger path." >&2
+            exit 1
+          fi
