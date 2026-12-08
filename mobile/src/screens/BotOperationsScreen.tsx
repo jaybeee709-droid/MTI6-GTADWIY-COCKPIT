@@ -4,7 +4,7 @@ import SectionShell, { shellStyles } from '../components/SectionShell';
 import TruthBlock from '../components/TruthBlock';
 import StatusPill from '../components/StatusPill';
 import { sectionById } from '../data/sections';
-import { tribePrincipals } from '../data/tribes';
+import { TRIBE_PRINCIPALS as tribePrincipals } from '../../../packages/knowledge-data/src/worlds-data';
 
 /**
  * Bot Operations shell: STAR (demo), the 12 persistent Tribe

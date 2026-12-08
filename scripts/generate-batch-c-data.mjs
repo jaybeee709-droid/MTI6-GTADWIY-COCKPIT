@@ -40,5 +40,5 @@ export const BATCH_C_COUNT = ${batchC.records.length};
 export const BATCH_C_SHA256 = '${sha}';
 export const BATCH_C_SAMPLES: { title: string; strategy: string }[] = ${JSON.stringify(samples, null, 2)};
 `;
-writeFileSync(new URL('../src/batch-c-data.ts', import.meta.url), out);
+writeFileSync(new URL('../packages/knowledge-data/src/batch-c-data.ts', import.meta.url), out);
 console.log(`batch-c-data.ts: ${batchC.records.length} actions · sha ${sha.slice(0, 12)}…`);

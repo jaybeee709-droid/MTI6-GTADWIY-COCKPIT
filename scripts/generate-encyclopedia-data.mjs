@@ -1,4 +1,4 @@
-/* Generates src/encyclopedia-data.ts MECHANICALLY from the frozen
+/* Generates packages/knowledge-data/src/encyclopedia-data.ts MECHANICALLY from the frozen
  * canonical data files (js/data/encyclopedia-batch-a.js,
  * encyclopedia-canonical-60.js, encyclopedia-batch-b.js).
  *
@@ -126,5 +126,5 @@ export const ENCYCLOPEDIA_COUNTS = {
 } as const;
 `;
 
-writeFileSync('src/encyclopedia-data.ts', body);
-console.log(`wrote src/encyclopedia-data.ts (${body.length} bytes)`);
+writeFileSync('packages/knowledge-data/src/encyclopedia-data.ts', body);
+console.log(`wrote packages/knowledge-data/src/encyclopedia-data.ts (${body.length} bytes)`);

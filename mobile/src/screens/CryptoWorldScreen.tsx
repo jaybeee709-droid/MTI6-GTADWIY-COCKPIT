@@ -41,13 +41,12 @@ export default function CryptoWorldScreen() {
       <View style={shellStyles.card}>
         <Text style={shellStyles.heading}>On the web cockpit (build record)</Text>
         <Text style={shellStyles.bodyText}>
-          826 imported activity records — 28 families, the canonical 60 major activities, and 738
-          types/strategies — plus 48 canonical entities (Batch 1: 26, Batch 2: 22). Every one is
-          UNVERIFIED; import status is not verification.
+          1,840 canonical records — 28 families, 60 majors, 334 types, 404 strategies, 1,014
+          actions — shared with mobile through @mti6/knowledge-data. Every one is UNVERIFIED;
+          import status is not verification.
         </Text>
         <Text style={shellStyles.caption}>
-          Static reference from the 2026-11-16 build record — not live data, and not mirrored
-          into this shell.
+          Frozen canonical counts — not live data; records themselves live in the Encyclopedia section.
         </Text>
       </View>
     </SectionShell>

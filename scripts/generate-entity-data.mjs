@@ -1,4 +1,4 @@
-/* Generates src/entity-data.ts MECHANICALLY from the frozen entity
+/* Generates packages/knowledge-data/src/entity-data.ts MECHANICALLY from the frozen entity
  * batch files (js/data/entity-batch-1.js, entity-batch-2.js,
  * entity-batch-3.js — batch 3 added under the owner's Dec 4 ~16:36
  * EST generator-amendment authorization).
@@ -93,5 +93,5 @@ export const ENTITY_COUNTS = {
 } as const;
 `;
 
-writeFileSync('src/entity-data.ts', body);
-console.log(`wrote src/entity-data.ts (${body.length} bytes)`);
+writeFileSync('packages/knowledge-data/src/entity-data.ts', body);
+console.log(`wrote packages/knowledge-data/src/entity-data.ts (${body.length} bytes)`);

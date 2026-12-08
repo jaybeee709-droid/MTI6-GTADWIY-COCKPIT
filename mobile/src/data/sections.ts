@@ -81,7 +81,7 @@ export const sections: SectionDef[] = [
     subtitle: 'Canonical knowledge backbone',
     glyph: '📚',
     target: { kind: 'stack', screen: 'Encyclopedia' },
-    state: 'NOT_CONNECTED',
+    state: 'UNVERIFIED',
   },
   {
     id: 'operations',

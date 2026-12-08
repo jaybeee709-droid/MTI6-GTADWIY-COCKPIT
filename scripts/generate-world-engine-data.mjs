@@ -1,4 +1,4 @@
-/* Generates src/world-engine-data.ts by RUNNING the canonical
+/* Generates packages/knowledge-data/src/world-engine-data.ts by RUNNING the canonical
  * World Engine (js/world-engine.js, buildGraph) over a snapshot
  * assembled from the frozen sources:
  *   cryptoRecords — the 826 encyclopedia records (Batch A families,
@@ -95,7 +95,7 @@ export const WORLD_ENGINE_STATS = ${JSON.stringify(
 export const WORLD_ENGINE_UNRESOLVED_SAMPLE: { from: string; ref: string; type: string }[] = ${JSON.stringify(unresolvedSample, null, 1)};
 `;
 
-writeFileSync('src/world-engine-data.ts', out);
+writeFileSync('packages/knowledge-data/src/world-engine-data.ts', out);
 console.log(
   `world-engine-data.ts: ${stats.nodeCount} nodes, ${stats.edgeCount} edges, ${stats.unresolvedCount} unresolved; kinds ${JSON.stringify(stats.byKind)}; edges ${JSON.stringify(stats.byEdgeType)}`,
 );
