@@ -3,6 +3,7 @@
 import { Send, X } from 'lucide-react';
 import { STAR_EXPRESSIONS, STAR_PORTRAIT } from './star-avatar-data';
 import { type AppState } from './app-core';
+import { StarBrowserSurface } from './app-star-browser';
 
 export function StarOrb({ app }: { app: AppState }) {
   const { activeWorld, executionMode, sendStar, setStarCorrection, setStarFeedbackFor, setStarInput, setStarOrbOpen, starBusy, starConfigured, starCorrection, starFeedbackFor, starInput, starLastReply, starModel, starOrbOpen, starThread, submitStarCorrection } = app;
@@ -11,7 +12,7 @@ export function StarOrb({ app }: { app: AppState }) {
       {/* Persistent Lower-Right STAR Orb */}
       <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-2">
         {starOrbOpen && (
-          <div className="mti6-star-panel w-80 max-w-[calc(100vw-2.5rem)] rounded-2xl border border-[#00B7FF]/40 bg-[#101010] p-4 shadow-2xl text-xs">
+          <div className="mti6-star-panel max-h-[calc(100dvh-7rem)] w-80 max-w-[calc(100vw-2.5rem)] overflow-y-auto rounded-2xl border border-[#00B7FF]/40 bg-[#101010] p-4 shadow-2xl text-xs">
             <div className="flex items-center justify-between border-b border-white/10 pb-2 mb-2">
               <span className="font-semibold text-[#00B7FF] flex items-center gap-1.5">
                 {/* STAR's face is the owner's designated portrait
@@ -39,6 +40,7 @@ export function StarOrb({ app }: { app: AppState }) {
                   ? `STAR — CONNECTED · ${starModel ?? 'model unknown'} · via the MTI6 gateway. Execution disabled by design.`
                   : 'STAR demo / NOT_CONNECTED — no provider key is configured on the server. Execution disabled by design.'}
             </p>
+            <StarBrowserSurface />
             {starThread.length > 0 && (
               <div className="mt-2 max-h-64 space-y-2 overflow-y-auto border-t border-white/10 pt-2 pr-1">
                 {starThread.map((m, i) => (

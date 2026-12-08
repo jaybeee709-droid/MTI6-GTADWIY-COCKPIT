@@ -172,3 +172,17 @@ export {
   type BrowserFetchClassMode,
   type BrowserFetchGrant,
 } from './browser-manager';
+export {
+  BROWSER_CHAT_ACTOR,
+  createBrowserReadProposal,
+  decideBrowserReadProposal,
+  createF2Stage0PermissionPort,
+  browserChatCounters,
+  recordBrowserChatDecision,
+  type BrowserReadProposal,
+  type BrowserReadProposalState,
+  type BrowserReadDecision,
+  type BrowserChatPorts,
+  type BrowserChatCounters,
+  type BrowserChatSession,
+} from './browser-chat-surface';
