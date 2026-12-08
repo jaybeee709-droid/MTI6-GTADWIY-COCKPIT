@@ -188,6 +188,13 @@ export const AUDIT_ACTIONS = [
   'FINANCIAL_EXECUTION_APPROVED',
   'FINANCIAL_EXECUTED',
   'FINANCIAL_REFUSED',
+  // Permission Engine verdicts (F2 Authority). One audit entry
+  // per check, carrying the 8-field envelope (MAP §4.2).
+  // WOULD-DENY is its own action so the shadow log is
+  // queryable as shadow, not mixed into enforcement DENYs.
+  'PERMISSION_ALLOWED',
+  'PERMISSION_DENIED',
+  'PERMISSION_WOULD_DENY',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
