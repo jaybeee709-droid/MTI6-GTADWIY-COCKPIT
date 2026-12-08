@@ -36,11 +36,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import crypto from 'node:crypto';
 
-// jsdom lives in the shared scratch install, not in this worktree.
-// (v220: the old ~/workspace/mti6/jsdomtest path was wiped by a
-// VM/service restart — the persistent install is
-// ~/workspace/tools/jsdomtest; see AGENTS.md.)
-const require = createRequire('/home/hatch/workspace/tools/jsdomtest/package.json');
+// jsdom is a devDependency installed by npm install; resolve it from
+// this repository so the smoke test also runs in CI.
+const require = createRequire(import.meta.url);
 const { JSDOM, VirtualConsole } = require('jsdom');
 
 const WORKTREE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
