@@ -202,6 +202,47 @@ async function requireControlPlaneAuth(req) {
   return { enforced: true, allowed: false, code: "AUTH_REQUIRED", decision: "DENY_NOT_PROVISIONED", reason: "JWT verification is designed but not yet implemented for this proxy." };
 }
 
+// Browser-fetch hardening (2026-12-08): browser.fetch ALWAYS
+// requires a valid owner session, regardless of the global gate
+// above — same shape as F4 R1 ledger hardening. The proxy holds no
+// session secret; it verifies the bearer server-to-server against
+// the Control Plane auth.status (signature + live session row +
+// revocation decided there). Fail-closed on every path: no token,
+// no Control Plane URL configured, unreachable, or not
+// authenticated all deny. Stage 0 stays disabled client-side;
+// this only closes the gateway bypass.
+function readControlPlaneUrl() {
+  const env = typeof process !== "undefined" && process.env ? process.env : {};
+  const v = env.MTI6_CONTROL_PLANE_URL || env.VITE_MTI6_CONTROL_PLANE_URL;
+  return typeof v === "string" && v.length > 0 ? v.replace(/\/+$/, "") : null;
+}
+
+export async function requireOwnerSessionForBrowserFetch(req, deps = {}) {
+  const auth = req && req.headers ? (req.headers.get("Authorization") || "") : "";
+  const token = auth.startsWith("Bearer ") ? auth.slice("Bearer ".length) : "";
+  if (!token) return { allowed: false, code: "AUTH_REQUIRED", reason: "browser.fetch requires a valid owner session." };
+  const cpUrl = deps.controlPlaneUrl !== undefined ? deps.controlPlaneUrl : readControlPlaneUrl();
+  if (!cpUrl) return { allowed: false, code: "AUTH_REQUIRED", reason: "Control Plane is not configured for session verification." };
+  const fetchImpl = deps.fetchImpl ?? globalThis.fetch;
+  let res;
+  try {
+    res = await fetchImpl(cpUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+      body: JSON.stringify({ action: "auth.status" }),
+      signal: AbortSignal.timeout(8000),
+    });
+  } catch {
+    return { allowed: false, code: "AUTH_REQUIRED", reason: "Owner session could not be verified." };
+  }
+  let data = null;
+  try { data = await res.json(); } catch { data = null; }
+  if (!res.ok || !data || data.ok !== true || !data.data || data.data.authenticated !== true) {
+    return { allowed: false, code: "AUTH_REQUIRED", reason: "Owner session is not valid." };
+  }
+  return { allowed: true };
+}
+
 function readTransitlandKey() {
   const v = typeof process !== "undefined" && process.env
     ? process.env.TRANSITLAND_API_KEY
@@ -525,6 +566,8 @@ export default async (req) => {
     // refusal, and no Stage 0 fetch runs until Daniel enables
     // the class. No Stage 1/2, no provider pick, no vault.
     case "browser.fetch": {
+      const session = await requireOwnerSessionForBrowserFetch(req);
+      if (!session.allowed) return fail(session.code, session.reason, 401, "browser");
       const payload = body.payload === undefined ? {} : body.payload;
       return handleBrowserFetch(payload);
     }
