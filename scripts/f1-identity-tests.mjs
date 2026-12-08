@@ -116,6 +116,9 @@ function makeFakeDO(SessionStoreClass) {
         get: async (key) => store.get(key),
         put: async (key, value) => { store.set(key, value); },
         delete: async (key) => store.delete(key),
+        list: async (opts = {}) => new Map(
+          [...store.entries()].filter(([k]) => !opts.prefix || k.startsWith(opts.prefix)),
+        ),
       },
     };
   }
@@ -454,6 +457,58 @@ let mintedSessionId = null;
   const gotAfter = await store.fetch(new Request('https://session-store/get?sid=ses_local'));
   const gotAfterBody = await gotAfter.json();
   check('worker: SessionStore row stays revoked on re-read', gotAfterBody.ok === true && gotAfterBody.row?.revoked === true, JSON.stringify(gotAfterBody));
+}
+
+/* ------------------------------------------------------------------ */
+/* 4. R1 hardening: ledger.* always requires a valid owner session,   */
+/*    even while the global gate stays OFF. Non-ledger routes are     */
+/*    unchanged (shadow/observe).                                     */
+/* ------------------------------------------------------------------ */
+
+{
+  const ledgerEnv = { ...env, WORK_LEDGER: makeFakeDO(worker.WorkLedger) };
+  async function ledgerCall(action, payload, bearer) {
+    const headers = { 'Content-Type': 'application/json' };
+    if (bearer) headers.Authorization = `Bearer ${bearer}`;
+    const req = new Request('https://worker.test/', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ action, payload }),
+    });
+    const res = await worker.default.fetch(req, ledgerEnv);
+    return { status: res.status, body: await res.json() };
+  }
+
+  const unauthList = await ledgerCall('ledger.list', {});
+  check('r1: unauthenticated ledger.list denied 401', unauthList.status === 401 && unauthList.body.error?.code === 'AUTH_REQUIRED', JSON.stringify(unauthList));
+
+  const unauthCreate = await ledgerCall('ledger.create', { ownerAuthorized: true, input: {} });
+  check('r1: self-asserted ownerAuthorized without session denied 401', unauthCreate.status === 401 && unauthCreate.body.error?.code === 'AUTH_REQUIRED', JSON.stringify(unauthCreate));
+
+  const unauthExport = await ledgerCall('ledger.export', {});
+  check('r1: unauthenticated ledger.export denied 401', unauthExport.status === 401, JSON.stringify(unauthExport));
+
+  const badToken = await ledgerCall('ledger.list', {}, craftSessionToken({ sid: 'ses_nope2', jti: 'jti_nope2' }));
+  check('r1: ledger.list with unknown session denied 401', badToken.status === 401, JSON.stringify(badToken));
+
+  const revokedToken = await ledgerCall('ledger.list', {}, mintedToken);
+  check('r1: ledger.list with revoked session denied 401', revokedToken.status === 401, JSON.stringify(revokedToken));
+
+  // Fresh live session (the earlier minted token was revoked above).
+  proxyPasswordOk = true;
+  const mint2 = await workerCall('auth.mint', { idToken: signGoogleToken(), appPassword: 'correct-horse' });
+  const liveToken = mint2.body.data?.sessionToken ?? null;
+  check('r1: fresh session minted for ledger harness', mint2.status === 200 && typeof liveToken === 'string', JSON.stringify(mint2));
+
+  const authList = await ledgerCall('ledger.list', {}, liveToken);
+  check('r1: authenticated ledger.list succeeds (empty store)', authList.status === 200 && authList.body.ok === true && Array.isArray(authList.body.data?.items) && authList.body.data.items.length === 0, JSON.stringify(authList));
+
+  const authChain = await ledgerCall('ledger.verify-chain', {}, liveToken);
+  check('r1: authenticated ledger.verify-chain succeeds', authChain.status === 200 && authChain.body.ok === true, JSON.stringify(authChain));
+
+  // Non-ledger route unchanged: still allowed while global gate OFF.
+  const scaffolding = await workerCall('unknown.action', {});
+  check('r1: non-ledger unauthenticated route unchanged (gate OFF)', scaffolding.status === 200 && scaffolding.body.data?.authEnforced === false, JSON.stringify(scaffolding));
 }
 
 /* ------------------------------------------------------------------ */

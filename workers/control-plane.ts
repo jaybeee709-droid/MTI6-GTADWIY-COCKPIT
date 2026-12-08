@@ -449,7 +449,14 @@ export const CONTROL_PLANE_AUTH_ENFORCED = false;
 /** Per-route enforcement set — the Phase 3 mechanism. Empty in F1:
  *  no route enforces yet. Routes are added here only by the flip
  *  package, one low-risk route at a time, each independently
- *  reversible. */
+ *  reversible.
+ *
+ *  R1 hardening exception: every ledger.* route ALWAYS requires a
+ *  valid owner session, regardless of the global gate. The Ledger
+ *  is the canonical record; a write that merely self-asserts
+ *  ownerAuthorized must never reach it unauthenticated. This does
+ *  not flip CONTROL_PLANE_AUTH_ENFORCED and does not change any
+ *  non-ledger route, which stays shadow/observe while OFF. */
 const ENFORCED_ROUTES: ReadonlySet<string> = new Set<string>([]);
 
 export interface AuthGateResult {
@@ -471,7 +478,8 @@ export async function requireControlPlaneAuth(
   env: Env,
   action = "",
 ): Promise<AuthGateResult> {
-  const enforceThisRoute = CONTROL_PLANE_AUTH_ENFORCED || ENFORCED_ROUTES.has(action);
+  const enforceThisRoute =
+    CONTROL_PLANE_AUTH_ENFORCED || ENFORCED_ROUTES.has(action) || action.startsWith("ledger.");
   const auth = request.headers.get("Authorization") ?? "";
   const token = auth.startsWith("Bearer ") ? auth.slice("Bearer ".length) : "";
   const noToken: AuthGateResult = {
@@ -756,10 +764,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 /* ------------------------------------------------------------------ */
 /* F4 — Ledger routes.                                                 */
-/* The actor on a Ledger write is the F1 session when one exists      */
-/* (gate.sub — the owner); anything else arrives as an                */
-/* unauthenticated cockpit screen, which the Ledger's shadow          */
-/* evaluation treats as WOULD-DENY for writes. STAR does not call     */
+/* The actor on a Ledger write is the F1 session (gate.sub — the     */
+/* owner): R1 hardening denies unauthenticated ledger.* calls at     */
+/* the gate before they reach here. STAR does not call                */
 /* the Control Plane yet (it still posts to /api/mti6); when it       */
 /* does, its calls will carry a STAR actor through this same seam.    */
 /* ------------------------------------------------------------------ */
@@ -922,13 +929,13 @@ async function handleControlPlaneRequest(request: Request, env: Env): Promise<Re
 
     // F4 — Work Ledger routes (W4). All Ledger traffic passes this
     // gate; the browser never holds a Durable Object binding and
-    // never calls WORK_LEDGER directly. Enforcement is OFF: the
-    // gate's would-be verdict is shadow-logged above, and the
-    // Ledger's own permission evaluation runs in shadow / observe
-    // mode inside the store (a WOULD-DENY write proceeds only when
-    // Daniel explicitly authorized that specific write — the caller
-    // passes ownerAuthorized: true, and the claim is recorded in
-    // the shadow log, never taken on trust).
+    // never calls WORK_LEDGER directly. R1 hardening: ledger.*
+    // always requires a valid owner session (see ENFORCED_ROUTES
+    // note), even while the global gate stays OFF — an
+    // unauthenticated caller is denied above before reaching here,
+    // so a self-asserted ownerAuthorized claim alone grants
+    // nothing. Inside the store, the Ledger's own permission
+    // evaluation still runs in shadow / observe mode.
     if (action.startsWith("ledger.")) {
       return handleLedgerAction(action, body, gate, env);
     }
