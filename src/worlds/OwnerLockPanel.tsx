@@ -1,27 +1,43 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { KeyRound, Lock, LockKeyhole, ShieldCheck } from 'lucide-react';
 import {
   OWNER_EMAIL,
   checkLockStatus,
   googleClientId,
+  loadGoogleIdentity,
   lockNow,
+  renderGoogleButton,
+  verifyGoogleEmail,
   type LockState,
 } from '../owner-lock';
+import { MTI6_BUILD_ID } from '../build-identity';
 
 /* Owner lock panel — Settings > Devices (v248 part 1).
  *
- * READ-ONLY status + setup steps. This panel never accepts, sets,
- * or stores a password: the password is set by Daniel via the Secure
- * Vault form and only its SHA-256 hash lands in the Netlify env var
+ * Status + setup steps. This panel never accepts, sets, or stores a
+ * password: the password is set by Daniel via the Secure Vault form
+ * and only its SHA-256 hash lands in the Netlify env var
  * MTI6_APP_LOCK_HASH. The Google step needs a Google Cloud OAuth
  * client ID in VITE_MTI6_GOOGLE_CLIENT_ID (Netlify env, redeploy).
  * Until BOTH are set, the lock is honestly "not set up yet" and the
- * app opens as before — the panel says exactly what is missing. */
+ * app opens as before — the panel says exactly what is missing.
+ *
+ * When Google is configured but the app password is not set yet, the
+ * panel renders a clearly labelled TEST sign-in button. It verifies
+ * the owner account only; it does not unlock the app, mark the tab
+ * unlocked, or mint a Control Plane session. The real lock screen
+ * still requires both Google and the app password. */
 
 export function OwnerLockPanel() {
   const [state, setState] = useState<LockState>('checking');
   const [configured, setConfigured] = useState<boolean | null>(null);
   const [unreachable, setUnreachable] = useState(false);
+  const [googleTestState, setGoogleTestState] = useState<
+    'idle' | 'loading' | 'ready' | 'verified' | 'failed'
+  >('idle');
+  const [googleTestError, setGoogleTestError] = useState<string | null>(null);
+  const googleTestButtonRef = useRef<HTMLDivElement | null>(null);
+  const googleTestRenderedRef = useRef(false);
   const clientId = googleClientId();
 
   useEffect(() => {
@@ -40,6 +56,49 @@ export function OwnerLockPanel() {
   const passwordSet = configured === true;
   const googleReady = clientId !== null;
   const lockEngaged = passwordSet && googleReady;
+  const showGoogleTest = googleReady && configured === false;
+
+  useEffect(() => {
+    if (!showGoogleTest || googleTestRenderedRef.current) return;
+    let live = true;
+    setGoogleTestState('loading');
+    loadGoogleIdentity()
+      .then(() => {
+        if (!live) return;
+        try {
+          if (!googleTestButtonRef.current) {
+            throw new Error('Google sign-in button container is missing.');
+          }
+          renderGoogleButton(googleTestButtonRef.current, (result) => {
+            if (!live) return;
+            if (result.ok && verifyGoogleEmail(result.email)) {
+              setGoogleTestState('verified');
+              setGoogleTestError(null);
+            } else {
+              setGoogleTestState('failed');
+              setGoogleTestError(
+                result.ok
+                  ? `That Google account is not the owner's account. Sign in with ${OWNER_EMAIL}.`
+                  : `Google sign-in could not be verified (${result.reason}). Try again.`,
+              );
+            }
+          });
+          googleTestRenderedRef.current = true;
+          setGoogleTestState('ready');
+        } catch {
+          setGoogleTestState('failed');
+          setGoogleTestError('Google sign-in button could not be rendered.');
+        }
+      })
+      .catch(() => {
+        if (!live) return;
+        setGoogleTestState('failed');
+        setGoogleTestError('Google sign-in could not be loaded — check the connection and try again.');
+      });
+    return () => {
+      live = false;
+    };
+  }, [showGoogleTest]);
 
   return (
     <div className="mt-4 rounded-xl border border-white/10 bg-[#0A0A0A] p-4">
@@ -71,6 +130,9 @@ export function OwnerLockPanel() {
         in to {OWNER_EMAIL}, and the fresh app password. Nothing runs without both once the
         lock is set up.
       </p>
+      <p className="mb-3 font-mono text-[10px] text-[#777]">
+        Build {MTI6_BUILD_ID === 'local' ? 'local' : MTI6_BUILD_ID.slice(0, 12)}
+      </p>
 
       <div className="space-y-2 text-xs">
         <div className="flex items-start gap-2">
@@ -81,7 +143,9 @@ export function OwnerLockPanel() {
             <span className="font-semibold text-white">Step 1 — Google sign-in: </span>
             {googleReady ? (
               <span className="text-[#B8B8B8]">
-                ready — the sign-in button checks the account against {OWNER_EMAIL}.
+                {passwordSet
+                  ? `ready — the lock screen sign-in button checks the account against ${OWNER_EMAIL}.`
+                  : `client ID configured — use the test sign-in below to verify ${OWNER_EMAIL}; the lock screen button appears after the app password is set.`}
               </span>
             ) : (
               <span className="text-[#FFB020]">
@@ -112,6 +176,30 @@ export function OwnerLockPanel() {
             The gateway could not be reached, so the lock state could not be checked. The app
             stays locked rather than opening by default.
           </p>
+        )}
+        {showGoogleTest && (
+          <div className="rounded-lg border border-[#00B7FF]/30 bg-[#00B7FF]/5 p-3">
+            <p className="mb-2 font-semibold text-white">Test Google sign-in</p>
+            <p className="mb-2 leading-relaxed text-[#B8B8B8]">
+              Test only — this verifies the owner account. It does not unlock the app or mint
+              a Control Plane session; both still require the app password on the lock screen.
+            </p>
+            <div ref={googleTestButtonRef} />
+            {googleTestState === 'loading' && (
+              <p className="text-[#B8B8B8]">Loading Google sign-in…</p>
+            )}
+            {googleTestState === 'verified' && (
+              <p className="mt-2 text-[#32D74B]">
+                Google test verified for {OWNER_EMAIL}. Set the app password to exercise the
+                full lock and session mint.
+              </p>
+            )}
+            {googleTestError && (
+              <p className="mt-2 rounded-lg bg-[#FF3B30]/10 px-3 py-2 text-[#FF6B61]">
+                {googleTestError}
+              </p>
+            )}
+          </div>
         )}
       </div>
 

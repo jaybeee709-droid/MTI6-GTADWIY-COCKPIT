@@ -3,6 +3,12 @@ import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
+  define: {
+    // Netlify provides COMMIT_REF for the exact commit being built.
+    // Local builds identify themselves honestly as local instead of
+    // borrowing a deployed commit ID.
+    __MTI6_BUILD_ID__: JSON.stringify(process.env.COMMIT_REF ?? 'local'),
+  },
   plugins: [
     react(),
     VitePWA({
