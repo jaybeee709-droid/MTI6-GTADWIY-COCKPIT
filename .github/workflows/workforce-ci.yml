@@ -1,0 +1,52 @@
+# Workforce CI gate (MAP-BUILDER §7.3; Workstream D, 2026-12-08).
+#
+# The GitHub half of the CI gate: the same gates run as GitHub
+# checks on the PR. A PR whose checks are red is not reviewable —
+# not "reviewable with notes", not reviewable.
+#
+# Development branch only. NO auto-merge. No deploy, no main,
+# no production, no secrets. The local half (harness suite +
+# lint + scans) runs in the worker's workspace before the PR is
+# opened; the results are evidence on the Ledger record.
+#
+# AI "looks good" is NOT a pass. A gate that did not run is
+# UNMEASURED, not passed.
+
+name: workforce-ci
+
+on:
+  push:
+    branches: [development]
+  pull_request:
+    branches: [development]
+
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Install dependencies
+        # No package-lock.json is tracked at the repo root, so
+        # `npm ci` cannot run here — install matches the local
+        # build. If a root lockfile is ever committed, switch
+        # this step to `npm ci`.
+        run: npm install --no-audit --no-fund
+      - name: Type check (tsc --noEmit)
+        run: npx tsc --noEmit
+      - name: Build (vite build)
+        run: npm run build
+      - name: Workforce test harnesses
+        run: |
+          node scripts/workforce-tribes-test.mjs
+          node scripts/workforce-registry-test.mjs
+          node scripts/workforce-capability-test.mjs
+          node scripts/workforce-mission-test.mjs
+          node scripts/workforce-builder-test.mjs
+          node scripts/workforce-knowledge-test.mjs
+          node scripts/workforce-browser-test.mjs
+      - name: Route smoke test
+        run: node scripts/route-smoke-test.mjs
