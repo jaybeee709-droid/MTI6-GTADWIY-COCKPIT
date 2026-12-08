@@ -217,7 +217,15 @@ try {
   const main = () => document.querySelector('main');
   const navButtons = () => [...document.querySelectorAll('header nav button')];
 
-  // Default route = World Map.
+  // The app shell can mount before <main> renders; wait for the default
+// route instead of assuming first paint is complete.
+await waitFor(
+  () => main()?.textContent.includes('WORLD MAP · MASTER COMMAND'),
+  15000,
+  'default World Map route to render in main',
+);
+
+// Default route = World Map.
   check(
     'default route is World Map',
     main().textContent.includes('WORLD MAP · MASTER COMMAND'),
@@ -303,12 +311,12 @@ try {
     let prev = null;
     const deadline = Date.now() + 5000;
     while (Date.now() < deadline) {
-      const t = main().textContent;
+      const t = main()?.textContent ?? '';
       if (t === prev) return t;
       prev = t;
       await sleep(150);
     }
-    return main().textContent;
+    return main()?.textContent ?? '';
   }
   for (const [label, heading] of ROUTES) {
     const btn = navButtons().find((b) => b.textContent.trim() === label);
