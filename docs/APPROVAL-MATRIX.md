@@ -63,7 +63,7 @@
 | market-data | READ_ONLY | AVAILABLE | No (R0) | No | n/a — already available | Trade — data only, never a trade |
 | wallet-data | READ_ONLY | UNAVAILABLE | Yes — grant to enable (R1) | No | Yes | Signing / execution — no such capability |
 | web | ASSISTED | UNAVAILABLE | Yes — grant to enable (R1) | No | Yes | Bot browsing — K3 returns a link for the owner to open, never granted to a bot |
-| browser-fetch (Stage 0) | READ_ONLY | UNAVAILABLE | Yes — grant to enable shadow/observe (R1, separate ruling) | No | Yes | NAVIGATE / CLICK / TYPE, sign-in, forms, submissions — refused outright (Stage 1/2, F6) |
+| browser-fetch (Stage 0) | READ_ONLY | SHADOW / OBSERVE (execution withheld) | Granted — Daniel, 2026-12-08 08:34 EST (R1) | No | Yes | NAVIGATE / CLICK / TYPE, sign-in, forms, submissions — refused outright (Stage 1/2, F6) |
 | files | ASSISTED | UNAVAILABLE | Yes — grant; card per WRITE use (R1 + R2 proposed) | No | Yes | — |
 | rpc-network | ASSISTED | UNAVAILABLE | Yes — grant to enable (R1) | No | Yes | — |
 | security | ASSISTED | UNAVAILABLE | Yes — grant to enable (R1) | No | Yes | Threat knowledge never becomes transactional |
@@ -123,10 +123,14 @@ development context only). Reason: the activation-review sequence —
 gateway hardened first (owner session required regardless of the
 global gate), then this narrow Matrix revision plus ruled rate
 limits, then a separate decision to enable Stage 0 shadow/observe.
-This revision does **not** enable the browser-fetch class: it stays
-DISABLED / UNAVAILABLE with grant null, the client gate refuses at
-its permission step, and enforcement stays OFF. A `browser-session`
-actor is admitted by the Permission Engine only on the exact Stage 0
+That revision alone did not enable the class. Daniel then enabled
+Stage 0 **shadow/observe** on 2026-12-08 08:34 EST: the class state
+is SHADOW / OBSERVE under his grant, the gate evaluates fully and
+records WOULD_ALLOW / WOULD_DENY verdicts, and execution is
+withheld — no fetch plan is issued and no live fetch runs. Leaving
+shadow for live fetch needs a separate Daniel ruling. Enforcement
+stays OFF. A `browser-session` actor
+is admitted by the Permission Engine only on the exact Stage 0
 check shape (READ, browser-automation, `browser-fetch` resource,
 five-part scope naming the mission, Browser Manager caller); every
 other browser-shaped check is refused outright.

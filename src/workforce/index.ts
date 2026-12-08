@@ -156,7 +156,9 @@ export {
   runBrowserFetchGate,
   capFetchReturn,
   requestBrowserFetch,
-  isBrowserFetchEnabled,
+  getBrowserFetchClassState,
+  isBrowserFetchShadowEnabled,
+  BROWSER_FETCH_SHADOW_GRANT,
   enableBrowserFetchClass,
   disableBrowserFetchClass,
   type AllowlistEntry,
@@ -167,4 +169,6 @@ export {
   type BrowserFetchGateResult,
   type BrowserFetchRequest,
   type BrowserFetchRequestResult,
+  type BrowserFetchClassMode,
+  type BrowserFetchGrant,
 } from './browser-manager';

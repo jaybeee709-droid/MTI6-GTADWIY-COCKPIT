@@ -120,10 +120,9 @@ export const DOMAIN_DEFAULT_LEVEL: Record<PermissionDomain, PermissionLevel> = {
  *  (Daniel, 2026-12-08): Stage 0 governed read-only
  *  `browser.fetch` under the Browser Manager 7-step gate.
  *  NAVIGATE / CLICK / TYPE, sign-in, forms, and submissions
- *  remain refused outright (Stage 1/2, F6). This is a policy
- *  shape, not an enablement: the browser-fetch class stays
- *  DISABLED / UNAVAILABLE until Daniel separately rules
- *  Stage 0 shadow/observe on. */
+ *  remain refused outright (Stage 1/2, F6). Daniel enabled
+ *  the class in SHADOW / OBSERVE only (2026-12-08 08:34 EST):
+ *  verdicts recorded, execution withheld, no live fetch. */
 export const STAGE_0_BROWSER_FETCH_CAPABILITY = 'browser-fetch' as const;
 
 /** Exact Stage 0 check shape. Anything browser-shaped that
@@ -1000,10 +999,10 @@ export function decide(
   // browser-shaped check — NAVIGATE / CLICK / TYPE, sign-in,
   // forms, submissions, or a Stage 0 claim missing any part of
   // its exact shape — remains refused outright (Stage 1/2, F6).
-  // Permitting the shape does not enable the class: the
-  // browser-fetch class stays DISABLED until Daniel separately
-  // rules Stage 0 shadow/observe on, and the gate refuses at
-  // its permission step while disabled.
+  // Daniel enabled the class in SHADOW / OBSERVE only
+  // (2026-12-08): the gate records WOULD_ALLOW / WOULD_DENY
+  // verdicts and withholds execution. This Engine's shape
+  // check is unchanged by that enablement.
   if (
     (input.actor.kind === 'browser-session' || input.domain === 'browser-automation') &&
     !isStage0BrowserFetchCheck(input, opts.capabilityName)

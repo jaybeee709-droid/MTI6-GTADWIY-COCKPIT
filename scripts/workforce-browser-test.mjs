@@ -62,10 +62,13 @@ const baseGateInput = {
   counters: { missionFetchesThisHour: 0, actorFetchesToday: 0, hostFetchesThisHour: 0 },
   question: 'What does the README say?',
 };
-check('browser-fetch class is DISABLED / UNAVAILABLE with grant null', browser.BROWSER_FETCH_TOOL_CLASS.status === 'DISABLED / UNAVAILABLE' && browser.BROWSER_FETCH_TOOL_CLASS.grant === null);
-check('gate refuses at step 2 while the class is disabled (binding)', (() => {
+check('browser-fetch class is SHADOW / OBSERVE under Daniel\'s grant', browser.BROWSER_FETCH_TOOL_CLASS.status === 'SHADOW / OBSERVE' && browser.BROWSER_FETCH_TOOL_CLASS.grant?.approvedBy === 'owner');
+check('runtime class state starts SHADOW_OBSERVE, execution withheld', (() => { const st = browser.getBrowserFetchClassState(); return st.mode === 'SHADOW_OBSERVE' && st.execution === 'WITHHELD_SHADOW' && st.grant?.approvedBy === 'owner'; })());
+check('gate refuses at step 2 while rolled back to DISABLED (binding)', (() => {
+  browser.disableBrowserFetchClass();
   const g = browser.runBrowserFetchGate(baseGateInput, permission);
-  return g.allowed === false && g.stepFailed === 2 && g.refusalCode === 'REFUSED_NO_PERMISSION';
+  browser.enableBrowserFetchClass(browser.BROWSER_FETCH_SHADOW_GRANT);
+  return g.allowed === false && g.verdict === 'WOULD_DENY' && g.execution === 'REFUSED_DISABLED' && g.stepFailed === 2 && g.refusalCode === 'REFUSED_NO_PERMISSION';
 })());
 check('gate refuses with no actor (step 1, frozen order first)', (() => {
   const g = browser.runBrowserFetchGate({ ...baseGateInput, actor: { kind: 'owner', id: '', verifiedIdentity: false } }, permission);
@@ -95,11 +98,16 @@ check('gate refuses over quota (step 6)', (() => {
   browser.disableBrowserFetchClass();
   return g.stepFailed === 6 && g.refusalCode === 'REFUSED_QUOTA';
 })());
-check('gate passes all 7 steps when the class is enabled by Daniel\'s ruling', (() => {
+check('gate passes all 7 steps in shadow: WOULD_ALLOW, execution withheld', (() => {
   browser.enableBrowserFetchClass({ approvedBy: 'owner', scope: 'Stage 0 test', reason: 'test', channel: 'chat', approvedAt: Date.now() });
   const g = browser.runBrowserFetchGate(baseGateInput, permission);
   browser.disableBrowserFetchClass();
-  return g.allowed === true && g.stepFailed === null;
+  return g.allowed === false && g.gatePassed === true && g.verdict === 'WOULD_ALLOW' && g.execution === 'WITHHELD_SHADOW' && g.stepFailed === null && g.decisionRecord.inputs.verdict === 'WOULD_ALLOW';
+})());
+check('shadow refusals record WOULD_DENY verdicts', (() => {
+  browser.enableBrowserFetchClass(browser.BROWSER_FETCH_SHADOW_GRANT);
+  const g = browser.runBrowserFetchGate({ ...baseGateInput, url: 'https://example.com/page' }, permission);
+  return g.allowed === false && g.gatePassed === false && g.verdict === 'WOULD_DENY' && g.mode === 'SHADOW_OBSERVE';
 })());
 check('enabling without an owner approval is refused', browser.enableBrowserFetchClass(null).enabled === false);
 check('rate limits are RULED (Daniel, 2026-12-08)', browser.BROWSER_FETCH_RATE_LIMITS.status.includes('RULED'));
@@ -118,12 +126,15 @@ check('gate refuses over host quota (step 6)', (() => {
   browser.disableBrowserFetchClass();
   return g.stepFailed === 6 && g.refusalCode === 'REFUSED_QUOTA';
 })());
-check('class returns to DISABLED after test enablement (shadow not enabled)', browser.isBrowserFetchEnabled() === false);
+check('class returns to DISABLED after rollback in tests', browser.isBrowserFetchShadowEnabled() === false && browser.getBrowserFetchClassState().grant === null);
+// Restore Daniel's shadow grant for the request checks below.
+browser.enableBrowserFetchClass(browser.BROWSER_FETCH_SHADOW_GRANT);
 
 // requestBrowserFetch: every fetch (incl. refusals) → Ledger + Audit.
 const auditBefore = audit.entries.length;
 const refused = browser.requestBrowserFetch(ledger, audit, permission, {
   ...baseGateInput,
+  url: 'https://example.com/page',
   originatingInstruction: 'Fetch the README',
   instructionSource: 'DANIEL_DIRECT',
 });
@@ -132,19 +143,14 @@ check('refused fetch still produces a Ledger SUBTASK entry', (() => {
   return sub !== null && sub.kind === 'SUBTASK' && sub.capabilitiesRequired.includes('browser-fetch');
 })());
 check('refused fetch produces a BROWSER_FETCH audit entry', audit.entries.length > auditBefore && audit.entries.some((e) => e.action === 'BROWSER_FETCH' && e.result === 'DENIED'));
-check('refused fetch has no fetch plan', refused.allowed === false && refused.fetchPlan === null);
-const allowedReq = (() => {
-  browser.enableBrowserFetchClass({ approvedBy: 'owner', scope: 'Stage 0 test', reason: 'test', channel: 'chat', approvedAt: Date.now() });
-  const r = browser.requestBrowserFetch(ledger, audit, permission, {
-    ...baseGateInput,
-    originatingInstruction: 'Fetch the README',
-    instructionSource: 'DANIEL_DIRECT',
-  });
-  browser.disableBrowserFetchClass();
-  return r;
-})();
-check('allowed fetch produces a fetch plan with allowlist version + cap', allowedReq.allowed === true && allowedReq.fetchPlan !== null && allowedReq.fetchPlan.allowlistVersion === 1 && allowedReq.fetchPlan.capChars === 1500);
-check('allowed fetch produces a BROWSER_FETCH audit entry (SUCCESS)', audit.entries.some((e) => e.action === 'BROWSER_FETCH' && e.result === 'SUCCESS'));
+check('refused fetch records WOULD_DENY and has no fetch plan', refused.allowed === false && refused.verdict === 'WOULD_DENY' && refused.fetchPlan === null);
+const shadowReq = browser.requestBrowserFetch(ledger, audit, permission, {
+  ...baseGateInput,
+  originatingInstruction: 'Fetch the README',
+  instructionSource: 'DANIEL_DIRECT',
+});
+check('shadow WOULD_ALLOW issues no fetch plan and no execution permission', shadowReq.allowed === false && shadowReq.verdict === 'WOULD_ALLOW' && shadowReq.execution === 'WITHHELD_SHADOW' && shadowReq.fetchPlan === null);
+check('shadow WOULD_ALLOW produces a BROWSER_FETCH audit entry recording withheld execution', audit.entries.some((e) => e.action === 'BROWSER_FETCH' && e.result === 'SUCCESS' && JSON.stringify(e).includes('WOULD_ALLOW') && JSON.stringify(e).includes('execution withheld')));
 
 // capFetchReturn: capped, raw/UNVERIFIED, secret-shaped refused.
 check('fetch return is capped at 1,500 chars', browser.capFetchReturn('x'.repeat(5000), 'https://github.com/x', 'work-1', 'q?', Date.now()).excerpt.length === 1500);

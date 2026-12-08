@@ -43,15 +43,16 @@
  * A refusal is a first-class recorded outcome — never a silent
  * skip, never "no data".
  *
- * Tool Router: `browser-fetch` class READ_ONLY/NAVIGATIONAL
- * registered DISABLED / UNAVAILABLE with grant null — enabled
- * only by Daniel's ruling for Stage 0. The F2 Matrix revision
- * (Daniel, 2026-12-08) permits Stage 0 governed read-only
- * browser.fetch under this gate, seed allowlist only;
+ * Tool Router: `browser-fetch` class READ_ONLY/NAVIGATIONAL,
+ * registered disabled-first and now enabled in SHADOW / OBSERVE
+ * only by Daniel's ruling (2026-12-08 08:34 EST), following the
+ * F2 Matrix revision permitting Stage 0 governed read-only
+ * browser.fetch under this gate, seed allowlist only.
  * NAVIGATE/CLICK/TYPE, sign-in, forms, and submissions remain
- * refused outright. The revision does not enable the class:
- * Stage 0 client stays disabled until Daniel separately rules
- * shadow/observe on.
+ * refused outright. Shadow means the gate evaluates fully and
+ * records WOULD_ALLOW / WOULD_DENY verdicts, but execution is
+ * withheld: no fetch plan is issued and no live fetch runs.
+ * Leaving shadow for live fetch needs a separate Daniel ruling.
  *
  * Ledger + Audit: every fetch (allowed, denied, deferred,
  * failed) is a Work Ledger entry (browser subtask IS a Work
@@ -59,8 +60,9 @@
  * Audit Trail entry with the call envelope + BROWSER_FETCH audit
  * action. Successful reads must be logged — Stage 0 requires
  * the F3 archive tier or runs shadow/observe only until it
- * lands. This build runs shadow/observe: the gate records every
- * would-fetch before any live fetch.
+ * lands. Daniel enabled shadow/observe 2026-12-08: the gate
+ * records every WOULD_ALLOW / WOULD_DENY verdict and no live
+ * fetch runs.
  */
 import { SECRET_PATTERN } from '../secret-pattern';
 import type {
@@ -151,27 +153,65 @@ export const BROWSER_FETCH_RATE_LIMITS = {
   counterBasis: 'ESTIMATE — caller-supplied counters, not measured (Resource State dormant)',
 } as const;
 
+/** The only two class states Stage 0 can be in. There is no
+ *  LIVE state in this module: shadow/observe records verdicts
+ *  and withholds execution, and leaving shadow needs a separate
+ *  Daniel ruling plus its own build. */
+export type BrowserFetchClassMode = 'DISABLED' | 'SHADOW_OBSERVE';
+
+export interface BrowserFetchGrant {
+  approvedBy: 'owner';
+  scope: string;
+  reason: string;
+  channel: string;
+  approvedAt: number;
+}
+
+/** Daniel's Stage 0 shadow/observe grant (2026-12-08 08:34 EST,
+ *  his own chat turn, tapping "Enable Stage 0 shadow/observe").
+ *  Scope is shadow only: governed read-only browser.fetch shape,
+ *  seed allowlist, verdicts recorded, execution withheld. */
+export const BROWSER_FETCH_SHADOW_GRANT: BrowserFetchGrant = {
+  approvedBy: 'owner',
+  scope: 'Stage 0 shadow/observe only — governed read-only browser.fetch, seed allowlist, WOULD_ALLOW/WOULD_DENY verdicts recorded, no live fetch execution',
+  reason: 'Activation-review sequence step 4: gateway hardened, F2 Matrix revised, rate limits ruled, then Stage 0 shadow/observe enabled.',
+  channel: 'chat',
+  approvedAt: Date.UTC(2026, 11, 8, 13, 34),
+};
+
 /** Tool Router registration — `browser-fetch`, class
- *  READ_ONLY/NAVIGATIONAL, registered DISABLED / UNAVAILABLE
- *  with grant null, mirroring K1–K6. Enabled only by Daniel's
- *  ruling for Stage 0. */
+ *  READ_ONLY/NAVIGATIONAL. Registered disabled-first; now
+ *  SHADOW / OBSERVE under Daniel's grant above. Shadow is not
+ *  availability for live fetch: execution stays withheld. */
 export const BROWSER_FETCH_TOOL_CLASS = {
   className: 'browser-fetch',
   permissionClass: 'READ_ONLY / NAVIGATIONAL',
-  status: 'DISABLED / UNAVAILABLE',
-  grant: null,
-  note: 'Registered disabled-first. The F2 Matrix revision (Daniel, 2026-12-08) permits Stage 0 governed read-only browser.fetch under the 7-step gate; the class itself stays DISABLED / UNAVAILABLE until Daniel separately rules Stage 0 shadow/observe on.',
+  status: 'SHADOW / OBSERVE',
+  grant: BROWSER_FETCH_SHADOW_GRANT,
+  note: 'Enabled in shadow/observe only by Daniel (2026-12-08 08:34 EST). The gate evaluates the Stage 0 read shape and records WOULD_ALLOW / WOULD_DENY; no fetch plan is issued and no live fetch runs. NAVIGATE/CLICK/TYPE, sign-in, forms, and submissions remain refused outright.',
 } as const;
 
-/** Runtime enablement of the browser-fetch class. False until
- *  Daniel rules Stage 0 enabled (see enableBrowserFetchClass).
- *  In-memory only — the ruling itself is recorded on the Work
- *  Ledger as an approval; this flag is the runtime's reading of
- *  it for this session, never the ruling. */
-let browserFetchEnabled = false;
+/** Runtime class state. Starts in SHADOW_OBSERVE under the
+ *  recorded grant; disableBrowserFetchClass() is the rollback
+ *  to DISABLED. In-memory only — the ruling itself is the
+ *  grant record above / Ledger approval; this state is the
+ *  runtime's reading of it for this session, never the ruling. */
+let browserFetchMode: BrowserFetchClassMode = 'SHADOW_OBSERVE';
+let browserFetchGrant: BrowserFetchGrant | null = { ...BROWSER_FETCH_SHADOW_GRANT };
 
-export function isBrowserFetchEnabled(): boolean {
-  return browserFetchEnabled;
+export function getBrowserFetchClassState(): {
+  mode: BrowserFetchClassMode;
+  status: 'DISABLED / UNAVAILABLE' | 'SHADOW / OBSERVE';
+  grant: BrowserFetchGrant | null;
+  execution: 'WITHHELD_SHADOW' | 'REFUSED_DISABLED';
+} {
+  return browserFetchMode === 'SHADOW_OBSERVE'
+    ? { mode: browserFetchMode, status: 'SHADOW / OBSERVE', grant: browserFetchGrant, execution: 'WITHHELD_SHADOW' }
+    : { mode: browserFetchMode, status: 'DISABLED / UNAVAILABLE', grant: null, execution: 'REFUSED_DISABLED' };
+}
+
+export function isBrowserFetchShadowEnabled(): boolean {
+  return browserFetchMode === 'SHADOW_OBSERVE';
 }
 
 /** Stage 1/2 vocabulary does not exist in this module. There is
@@ -326,7 +366,18 @@ export interface BrowserFetchGateInput {
 }
 
 export interface BrowserFetchGateResult {
+  /** Execution permission. Always false in shadow/observe and
+   *  while disabled — a WOULD_ALLOW verdict never authorizes a
+   *  caller to fetch. */
   allowed: boolean;
+  /** Shadow verdict: what the gate WOULD do if live fetch were
+   *  separately authorized. Recorded either way. */
+  verdict: 'WOULD_ALLOW' | 'WOULD_DENY';
+  /** True only when every gate step passed (verdict
+   *  WOULD_ALLOW). Still not execution permission. */
+  gatePassed: boolean;
+  mode: BrowserFetchClassMode;
+  execution: 'WITHHELD_SHADOW' | 'REFUSED_DISABLED' | 'REFUSED';
   refusalCode: BrowserFetchRefusalCode | null;
   stepFailed: number | null;
   reason: string;
@@ -368,6 +419,10 @@ export function runBrowserFetchGate(
     reason: string,
   ): BrowserFetchGateResult => ({
     allowed: false,
+    verdict: 'WOULD_DENY',
+    gatePassed: false,
+    mode: browserFetchMode,
+    execution: browserFetchMode === 'SHADOW_OBSERVE' ? 'REFUSED' : 'REFUSED_DISABLED',
     refusalCode: code,
     stepFailed: step,
     reason,
@@ -391,17 +446,17 @@ export function runBrowserFetchGate(
     // the governed path — and Stage 0 is not enabled (step 2).
   }
 
-  // Step 2 — Permission (READ for Browser Automation). The F2
-  // Matrix revision permits this Stage 0 read shape, but the
-  // browser-fetch class is DISABLED / UNAVAILABLE with grant
-  // null until Daniel separately rules shadow/observe on. A
-  // DENIED here blocks the fetch. The class check is binding:
-  // even a permission ALLOW does not lift a DISABLED class.
-  if (!isBrowserFetchEnabled()) {
+  // Step 2 — Permission (READ for Browser Automation). The
+  // class runs SHADOW / OBSERVE under Daniel's grant: the gate
+  // evaluates fully and records the verdict, execution withheld.
+  // Rolled back to DISABLED, it refuses here. The class check
+  // is binding: even a permission ALLOW does not lift DISABLED,
+  // and a shadow WOULD_ALLOW does not authorize execution.
+  if (!isBrowserFetchShadowEnabled()) {
     return refuse(
       2,
       'REFUSED_NO_PERMISSION',
-      'No permission — the browser-fetch class is DISABLED / UNAVAILABLE (grant null) until Daniel separately rules Stage 0 shadow/observe on. The F2 Matrix revision permits the Stage 0 read shape; it does not enable the class.',
+      'No permission — the browser-fetch class is DISABLED / UNAVAILABLE (rolled back from shadow/observe). Re-enabling shadow requires Daniel\'s owner approval.',
     );
   }
   const decision = permission.decide({
@@ -462,20 +517,26 @@ export function runBrowserFetchGate(
     return refuse(6, 'REFUSED_QUOTA', `Quota — host cap reached (${BROWSER_FETCH_RATE_LIMITS.perHostPerHour}/host/hour, ruled 2026-12-08; counter is an estimate, not measured).`);
   }
 
-  // Step 7 — Provenance and return. The fetch runs; the return
-  // is capped, labelled raw/UNVERIFIED, and carries provenance.
-  // Secret-shaped content is refused recursively at return time
-  // (see capFetchReturn).
+  // Step 7 — Provenance and return. In shadow/observe the gate
+  // records WOULD_ALLOW and stops: no fetch runs, no excerpt
+  // exists, nothing is presented as fetched. A live return
+  // would be capped, labelled raw/UNVERIFIED, and carry
+  // provenance, with secret-shaped content refused recursively
+  // at return time (see capFetchReturn).
   return {
-    allowed: true,
+    allowed: false,
+    verdict: 'WOULD_ALLOW',
+    gatePassed: true,
+    mode: browserFetchMode,
+    execution: 'WITHHELD_SHADOW',
     refusalCode: null,
     stepFailed: null,
-    reason: 'Gate passed — fetch may run through the gateway (browser.fetch), capped and raw/UNVERIFIED.',
+    reason: 'Shadow/observe — gate passed, verdict WOULD_ALLOW recorded; execution withheld, no live fetch ran. Live fetch needs a separate Daniel ruling.',
     allowlistVersion,
     decisionRecord: {
       step: 7,
       stepName: 'Provenance and return',
-      inputs: { actor: input.actor.id, url: input.url, missionWorkId: input.missionWorkId, question: input.question, counters: input.counters, counterBasis: BROWSER_FETCH_RATE_LIMITS.counterBasis },
+      inputs: { actor: input.actor.id, url: input.url, missionWorkId: input.missionWorkId, question: input.question, counters: input.counters, counterBasis: BROWSER_FETCH_RATE_LIMITS.counterBasis, verdict: 'WOULD_ALLOW', mode: browserFetchMode, execution: 'WITHHELD_SHADOW' },
       allowlistVersion,
     },
   };
@@ -545,15 +606,20 @@ export interface BrowserFetchRequest {
 }
 
 export interface BrowserFetchRequestResult {
-  /** The fetch may proceed to the gateway only when allowed. */
+  /** Execution permission. Always false in shadow/observe —
+   *  the request never proceeds to the gateway from here. */
   allowed: boolean;
+  verdict: 'WOULD_ALLOW' | 'WOULD_DENY';
+  mode: BrowserFetchClassMode;
+  execution: BrowserFetchGateResult['execution'];
   refusalCode: BrowserFetchRefusalCode | null;
   reason: string;
   /** The Ledger subtask Work Item for this fetch (allowed,
    *  denied, deferred, or failed — every fetch is recorded). */
   subtaskWorkId: string | null;
-  /** The approved fetch plan, for the gateway call. Null when
-   *  refused. */
+  /** Fetch plan for a gateway call. Always null in
+   *  shadow/observe (and when refused): issuing a plan would be
+   *  an execution path, and shadow has none. */
   fetchPlan: {
     url: string;
     allowlistVersion: number;
@@ -605,65 +671,65 @@ export function requestBrowserFetch(
     whichData: input.url,
     whatAuthority: input.missionWorkId ? `mission ${input.missionWorkId}` : 'no authority claimed',
     whatItCost: 'UNMEASURED — no measured spend',
-    whatResult: gate.allowed
-      ? `ALLOWED at gate step 7 — fetch may run through the gateway (browser.fetch), capped ${BROWSER_FETCH_RESPONSE_CAP_CHARS} chars, raw/UNVERIFIED.`
-      : `${gate.refusalCode} at gate step ${gate.stepFailed} (${gate.decisionRecord.stepName}) — ${gate.reason}`,
+    whatResult: gate.gatePassed
+      ? 'WOULD_ALLOW at gate step 7 (shadow/observe) — verdict recorded, execution withheld, no live fetch ran.'
+      : `WOULD_DENY — ${gate.refusalCode} at gate step ${gate.stepFailed} (${gate.decisionRecord.stepName}) — ${gate.reason}`,
   };
   audit.emit({
     envelope,
     action: 'BROWSER_FETCH',
     target: { kind: 'browserFetch', url: input.url, allowlistVersion: String(gate.allowlistVersion) },
-    result: gate.allowed ? 'SUCCESS' : 'DENIED',
+    result: gate.gatePassed ? 'SUCCESS' : 'DENIED',
     reason: gate.reason,
     approval: null,
     gateType: 'Confirmation',
   });
 
-  if (!gate.allowed || !input.missionWorkId) {
-    return {
-      allowed: false,
-      refusalCode: gate.refusalCode,
-      reason: gate.reason,
-      subtaskWorkId: subtask.workId,
-      fetchPlan: null,
-    };
-  }
+  // Shadow/observe: verdict recorded above, execution withheld.
+  // No fetch plan is issued on either verdict — a plan would be
+  // an execution path, and shadow deliberately has none. Live
+  // fetch needs a separate Daniel ruling and its own build.
   return {
-    allowed: true,
-    refusalCode: null,
+    allowed: false,
+    verdict: gate.verdict,
+    mode: gate.mode,
+    execution: gate.execution,
+    refusalCode: gate.refusalCode,
     reason: gate.reason,
     subtaskWorkId: subtask.workId,
-    fetchPlan: {
-      url: input.url,
-      allowlistVersion: gate.allowlistVersion,
-      capChars: BROWSER_FETCH_RESPONSE_CAP_CHARS,
-      missionWorkId: input.missionWorkId,
-      subtaskWorkId: subtask.workId,
-    },
+    fetchPlan: null,
   };
 }
 
-/** Enable the browser-fetch class — Daniel only, by his own
- *  ruling for Stage 0, with an AuditApproval. Until that ruling
- *  exists, this function refuses: building Stage 0 does not
- *  itself lift the refusal. */
+/** Enable the browser-fetch class in SHADOW / OBSERVE — Daniel
+ *  only, by his own ruling, with an AuditApproval. This can
+ *  never select a live mode; none exists in this module. */
 export function enableBrowserFetchClass(
-  approval: { approvedBy: 'owner'; scope: string; reason: string; channel: string; approvedAt: number } | null,
-): { enabled: boolean; reason: string } {
+  approval: BrowserFetchGrant | null,
+): { enabled: boolean; mode: BrowserFetchClassMode; reason: string } {
   if (!approval || approval.approvedBy !== 'owner') {
     return {
       enabled: false,
-      reason: 'browser-fetch stays DISABLED / UNAVAILABLE — enabling requires Daniel\'s separate Stage 0 shadow/observe ruling (AuditApproval, owner, in his own chat turn). The F2 Matrix revision permits the read shape; it does not enable the class.',
+      mode: browserFetchMode,
+      reason: 'browser-fetch shadow/observe unchanged — enabling requires Daniel\'s owner approval (AuditApproval, owner, in his own chat turn).',
     };
   }
-  browserFetchEnabled = true;
+  // Owner approval can only ever select shadow/observe here.
+  // There is no live mode to select: leaving shadow needs a
+  // separate Daniel ruling and its own build.
+  browserFetchMode = 'SHADOW_OBSERVE';
+  browserFetchGrant = { ...approval };
   return {
     enabled: true,
-    reason: `browser-fetch enabled by Daniel's Stage 0 ruling (scope: ${approval.scope}). Stage 0 only — Stage 1/2 still need their own separate authorizations.`,
+    mode: browserFetchMode,
+    reason: `browser-fetch enabled in SHADOW / OBSERVE by Daniel's ruling (scope: ${approval.scope}). Verdicts recorded, execution withheld. Stage 1/2 still need their own separate authorizations.`,
   };
 }
 
-/** Test/session helper — return the class to DISABLED. */
+/** Rollback / test helper — return the class to DISABLED and
+ *  clear the runtime grant reading. History is never deleted:
+ *  recorded verdicts and the grant record remain. */
 export function disableBrowserFetchClass(): void {
-  browserFetchEnabled = false;
+  browserFetchMode = 'DISABLED';
+  browserFetchGrant = null;
 }
