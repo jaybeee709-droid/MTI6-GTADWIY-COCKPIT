@@ -127,6 +127,8 @@
   var validateAngel = AN.validateAngel;
   var watchStarAction = AN.watchStarAction;
 
+  if (typeof listDomains !== "function") return;
+
   global.AngelSecurity = {
     DOMAINS: listDomains(),
     DOMAIN_IDS: DOMAINS.map(function (d) { return d.id; }),
