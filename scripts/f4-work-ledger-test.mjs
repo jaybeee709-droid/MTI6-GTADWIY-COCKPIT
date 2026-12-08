@@ -93,7 +93,7 @@ function makeItem(overrides = {}) {
   check('A1 valid item passes', v.ok, JSON.stringify(v.errors));
   const unknown = { ...makeItem(), surpriseField: 1 };
   check('A2 unknown field refused', !ledger.validateWorkItem(unknown).ok);
-  const secret = { ...makeItem(), completionEvidence: { apiKey: 'sk-live-123' } };
+  const secret = { ...makeItem(), completionEvidence: { apiKey: 'sk-' + 'live-123' } };
   check(
     'A3 secret-shaped value refused',
     !ledger.validateWorkItem(secret).ok,
@@ -615,7 +615,7 @@ function makeItem(overrides = {}) {
   const atRisk = await backup.rehearseRestore(doc, ['work-live-not-in-backup']);
   check('L12 restore with live work at risk is flagged', !atRisk.ok && atRisk.liveWorkAtRisk.includes('work-live-not-in-backup'));
   const secretDoc = JSON.parse(JSON.stringify(doc));
-  secretDoc.items[0].completionEvidence = { apiKey: 'sk-live-123' };
+  secretDoc.items[0].completionEvidence = { apiKey: 'sk-' + 'live-123' };
   check('L13 export with a secret-shaped value is refused', !backup.validateLedgerExport(secretDoc).ok);
 }
 
