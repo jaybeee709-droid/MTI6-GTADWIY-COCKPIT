@@ -179,9 +179,12 @@
         }
         args.limit = opts.limit;
       }
+      var cacheKey = "transitDepartures:" + key + ":" +
+        (args.relativeDate || "DEFAULT") + ":" +
+        (args.limit !== undefined ? args.limit : "DEFAULT");
       var q = G.transitQuota();
       if (q.quotaState === "QUOTA_EXHAUSTED") {
-        var entry = G.cacheGet("transitDepartures:" + key);
+        var entry = G.cacheGet(cacheKey);
         if (entry && entry.result) {
           return Promise.resolve(G.attachTransitState(
             G.cachedResult(entry, G.CAPABILITY_POLICIES.transitDepartures.ttlMs, "LAST_KNOWN"), "transitDepartures"));
@@ -189,7 +192,7 @@
         return Promise.resolve(G.quotaBlockedResult("transitDepartures", key, q));
       }
       var steps = G.transitChainSteps("transitDepartures", args);
-      return G.runChain("transitDepartures", key, "transitDepartures:" + key, steps,
+      return G.runChain("transitDepartures", key, cacheKey, steps,
         G.CAPABILITY_POLICIES.transitDepartures, opts).then(function (r) {
           return G.attachTransitState(r, "transitDepartures");
         });

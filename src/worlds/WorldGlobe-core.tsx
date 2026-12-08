@@ -16,6 +16,7 @@ import type { MapEngineStatus, MapMarker, MapViewReport } from './WorldMapEngine
 import { useProvenanceLog } from '../live-data';
 import { loadAngelStore } from '../angel-security';
 import { loadRawArchive } from '../raw-archive';
+import { fetchStarStatus } from '../star-client';
 import { DOMAIN_RADARS, LAYERS, TOUR_START, haversineM, type LayerId, type MapLens, type WorldGlobeProps } from './WorldGlobe-data';
 import { useGlobeView } from './useGlobeView';
 import { useGlobeTransit } from './useGlobeTransit';
@@ -39,6 +40,17 @@ import { GlobeActivityCard, GlobeCockpitHealth, GlobeCoverageCard, GlobeProvenan
 export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
 
   const cockpitDb = useCockpitDb();
+
+  // Measured STAR gateway state for the status chips — same
+  // gateway.status read the STAR panel uses. null = checking.
+  const [starConfigured, setStarConfigured] = useState<boolean | null>(null);
+  useEffect(() => {
+    let live = true;
+    fetchStarStatus()
+      .then((s) => { if (live) setStarConfigured(s.configured); })
+      .catch(() => { if (live) setStarConfigured(false); });
+    return () => { live = false; };
+  }, []);
 
   const [activeLayers, setActiveLayers] = useState<LayerId[]>(['base']);
 
@@ -300,7 +312,7 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
     simDate, setSimDate, simHour, setSimHour, archiveAsOf,
     tourActive, setTourActive,
     applyLens, toggleLayer, handleViewChange,
-    focusedMeta, cryptoOn, transitOn, baseLabel,
+    focusedMeta, cryptoOn, transitOn, baseLabel, starConfigured,
     viewSel, setViewSel, floorMode, routeColor, markerPulse,
     transitStops, setTransitStops, transitQuery, selectedStop, setSelectedStop, stopKeys, departures, setDepartures, departuresDay, setDeparturesDay, queryDepartures, queryTransitStops,
     poiMarkers, setPoiMarkers, poiRecords, setPoiRecords, selectedPoi, setSelectedPoi, poiQuery, queryPlaces,
@@ -356,15 +368,35 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
             <span>Transitland Stop Departures</span>
           </div>
           <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#151515] border border-white/15 text-[#B8B8B8]">
-            NOT_CONNECTED
+            {departures.state === 'ok'
+              ? 'CONNECTED'
+              : departures.state === 'loading'
+                ? 'QUERYING…'
+                : departures.state === 'error'
+                  ? 'QUERY FAILED'
+                  : transitQuery.state === 'ok'
+                    ? 'READY · SELECT A STOP'
+                    : 'READY (Not Polled)'}
           </span>
         </div>
         <div className="rounded-lg border border-white/10 bg-[#151515] p-3 space-y-1">
-          <p className="text-xs text-[#B8B8B8]">
-            No transit feed is connected in this build. No departures, stops, routes, or arrival times are
-            shown — no stop IDs or minutes-away figures are claimed.
+          {departures.state === 'ok' && departures.rows.length > 0 ? (
+            <>
+              <p className="text-xs text-[#B8B8B8]">{departures.message}</p>
+              {departures.rows.map((r, i) => (
+                <p key={i} className="text-[11px] font-mono text-white/70">{r.time} · {r.label}</p>
+              ))}
+            </>
+          ) : (
+            <p className="text-xs text-[#B8B8B8]">
+              {departures.state === 'idle'
+                ? 'Transitland is reachable through the proxy; departures have not been queried yet. Turn on the Transit layer, load stops, and select a stop — no departures are claimed until then.'
+                : departures.message}
+            </p>
+          )}
+          <p className="text-[11px] font-mono text-white/40">
+            DEPARTURES: {departures.state === 'ok' ? `${departures.rows.length} ROWS` : 'NO_DATA'} · PROVIDER: TRANSITLAND VIA PROXY
           </p>
-          <p className="text-[11px] font-mono text-white/40">DEPARTURES: NO_DATA · PROVIDER: NOT_CONNECTED</p>
         </div>
       </div>
     </div>

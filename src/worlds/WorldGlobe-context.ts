@@ -61,6 +61,9 @@ export interface WorldGlobeCoreCtx {
   cryptoOn: boolean;
   transitOn: boolean;
   baseLabel: string;
+  /** Measured STAR gateway state: null = checking (unmeasured),
+   *  true = gateway reports a configured provider, false = not. */
+  starConfigured: boolean | null;
 }
 
 /** Everything a panel can read: core fields + every hook's return. */

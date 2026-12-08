@@ -30,7 +30,7 @@ export function GlobeMapColumnHead({ ctx }: { ctx: WorldGlobeCtx }) {
           Base: {ctx.baseLabel}
         </span>
         <span className="px-2 py-0.5 rounded border border-amber-500/40 bg-amber-500/10 text-amber-300">
-          STAR Backend: NOT CONNECTED
+          STAR Backend: {ctx.starConfigured === null ? 'CHECKING…' : ctx.starConfigured ? 'CONNECTED VIA GATEWAY' : 'NOT CONNECTED'}
         </span>
         <span className="px-2 py-0.5 rounded border border-rose-500/40 bg-rose-500/10 text-rose-300">
           Crypto RPC: NOT CONNECTED

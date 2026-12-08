@@ -147,6 +147,7 @@ export function GlobeCoverageCard({ ctx }: { ctx: WorldGlobeCtx }) {
               .join(', ')}
           </div>
           <div>Data Coverage: NO DATA / PARTIAL</div>
+          <div>Transit: {ctx.transitQuery.state === 'ok' ? `${ctx.transitStops.length} STOPS LOADED` : ctx.transitQuery.state === 'error' ? 'QUERY FAILED' : ctx.transitQuery.state === 'loading' ? 'QUERYING…' : 'READY (Not Polled)'}</div>
           <div>Live Telemetry: UNMEASURED</div>
         </div>
       </div>
@@ -161,7 +162,7 @@ export function GlobeCockpitHealth({ ctx }: { ctx: WorldGlobeCtx }) {
         <div className="text-xs font-mono text-[#00B7FF]">COCKPIT HEALTH</div>
         <div className="text-xs text-[#B8B8B8] space-y-1 font-mono">
           <div>System Health: PARTIAL</div>
-          <div>STAR Status: DISCONNECTED</div>
+          <div>STAR Status: {ctx.starConfigured === null ? 'CHECKING…' : ctx.starConfigured ? 'CONNECTED VIA GATEWAY' : 'DISCONNECTED'}</div>
           <div>Bot Status: PROPOSE-ONLY</div>
           <div>Data Status: {ctx.cockpitDb.status} ({ctx.cockpitDb.storeCount} stores)</div>
           <div>Security Status: UNMEASURED</div>
