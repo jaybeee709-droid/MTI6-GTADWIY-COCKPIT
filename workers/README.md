@@ -1,4 +1,4 @@
-# MTI6 Control Plane — Cloudflare Worker (P1 scaffolding, F1 identity)
+# MTI6 Control Plane — Cloudflare Worker (P1 scaffolding, F1 identity, F4 Work Ledger)
 
 STATUS: F1 implemented 2026-12-07 (local commit only, NOT pushed).
 The Worker is still NOT deployed. The gate is still OFF
@@ -7,6 +7,17 @@ session issuer are implemented in code, and every request logs its
 would-be verdict (shadow / observe), but nothing is denied yet.
 No agent performed any step below; every step is Daniel-side (or
 parent-arranged).
+
+STATUS F4 (2026-12-08, local commit only, NOT pushed): the WorkLedger
+Durable Object is implemented (`ledger.*` routes, canonical Work Item
+record, read-only bridge in the app, shadow/observe permissions —
+enforcement still OFF). The Ledger is built and verified locally
+(`node scripts/f4-work-ledger-test.mjs`, 146/146); it is NOT live,
+NOT deployed, and NOT connected until Daniel deploys the Worker and
+the `ledger.*` routes are verified live. Full record:
+`docs/WORK-LEDGER-F4-BUILD.md`. Migration is Phase 1 (read-only
+bridge) only — dual-write and retirement need Daniel's approval per
+step; IndexedDB is untouched.
 
 ## What this is
 

@@ -3,7 +3,10 @@
  *
  * STATUS: F1 (Identity) implemented 2026-12-07, gate still OFF, NOT
  * deployed. P1 (v252, 2026-11-25) was inert scaffolding; F1 makes the
- * identity half real in code:
+ * identity half real in code; F4 (2026-12-08) implements the
+ * WorkLedger Durable Object and the ledger.* routes (canonical Work
+ * Item record, read-only bridge in the app, shadow/observe
+ * permissions — enforcement still OFF, gate still OFF).
  * - verifyGoogleJwt() is IMPLEMENTED (hand-rolled Web Crypto RS256
  *   verification against the pinned Google JWKS — see
  *   src/identity/verify-google-jwt.ts). The Google ID token is proof
@@ -48,6 +51,15 @@ import {
   newTokenId,
   verifySessionToken,
 } from '../src/identity/session-token';
+import { WorkLedgerStore } from '../src/work-ledger-store';
+import { exportLedger } from '../src/work-ledger-backup';
+import {
+  type CreateWorkItemInput,
+  type LedgerView,
+  type LedgerWriteCheck,
+  type TransitionRequest,
+  type WorkItem,
+} from '../src/work-ledger';
 
 export interface Env {
   WORK_LEDGER: DurableObjectNamespace;
@@ -530,25 +542,144 @@ export async function requireControlPlaneAuth(
 }
 
 /* ------------------------------------------------------------------ */
-/* Durable Objects — schema only in P1 (U24(a): SQLite-backed DOs).    */
-/* SessionStore above is the F1 exception: it is implemented, because  */
-/* F1 needs the session row to exist. WorkLedger / ResourceState /     */
-/* AuditTrail stay schema-only until their stages (F2–F4).             */
+/* Durable Objects — WorkLedger implemented in F4 (W4); ResourceState */
+/* / AuditTrail stay schema-only until their stages (F2/F3 server     */
+/* half). SessionStore above is the F1 exception: it is implemented,  */
+/* because F1 needs the session row to exist.                         */
 /* ------------------------------------------------------------------ */
 
-/** Work Ledger (canonical MTI6 Work Item store — P2 territory; schema only here). */
+/**
+ * The single canonical Work Ledger object. The Worker addresses it
+ * by the fixed name 'singleton' — one object, one store, not one
+ * object per mission (per-mission objects would fragment the joins
+ * the Ledger exists to provide).
+ *
+ * The DO speaks only to the Control Plane Worker: Durable Objects
+ * are reachable only through bindings, and every route additionally
+ * requires the internal caller header the Worker sets. A direct
+ * browser call can never reach this object.
+ *
+ * Storage: the DO's SQLite-backed storage API, keyed on workId with
+ * Mission Control indexes, append-only history rows, and
+ * optimistic-concurrency versions (see src/work-ledger-store.ts).
+ * The F3 server-side AuditTrail store has NOT landed, so the
+ * Ledger's chain status is LEGACY until it does (MAP §7.4) — the
+ * DO never labels its own chain VALID.
+ */
 export class WorkLedger {
   private state: DurableObjectState;
+  private store: WorkLedgerStore;
   constructor(state: DurableObjectState) {
     this.state = state;
+    // DurableObjectStorage satisfies the LedgerStorage surface
+    // (get/put/delete/list) — the same store class the Node tests
+    // run over an in-memory Map.
+    this.store = new WorkLedgerStore(state.storage);
   }
+
   async fetch(request: Request): Promise<Response> {
-    // Schema note (P1): work items carry work ID, parent work ID,
-    // Daniel originating instruction, STAR interpretation, Tribe,
-    // worker(s), status, dependencies, artifacts, evidence, branch,
-    // test/security results, provenance, cost, approval status.
-    // No work-item logic ships in P1.
-    return Response.json({ ok: false, error: { code: "NOT_CONFIGURED", message: "Work Ledger logic ships with P2." } }, { status: 503 });
+    if (request.headers.get('x-mti6-internal') !== 'control-plane') {
+      return Response.json(
+        { ok: false, error: { code: 'AUTH_REQUIRED', message: 'The Work Ledger accepts writes only from the Control Plane Worker.' } },
+        { status: 401 },
+      );
+    }
+    const body = (await request.json().catch(() => null)) as {
+      op?: unknown;
+      input?: unknown;
+      check?: unknown;
+      workId?: unknown;
+      expectedVersion?: unknown;
+      patch?: unknown;
+      note?: unknown;
+      req?: unknown;
+      view?: unknown;
+      params?: unknown;
+      cadence?: unknown;
+      exportedBy?: unknown;
+      reason?: unknown;
+      nowMs?: unknown;
+    } | null;
+    if (!body || typeof body.op !== 'string') {
+      return Response.json({ ok: false, error: { code: 'INVALID_REQUEST', message: 'Missing op.' } }, { status: 400 });
+    }
+    const check = body.check as LedgerWriteCheck;
+    try {
+      switch (body.op) {
+        case 'create': {
+          const result = await this.store.create(body.input as CreateWorkItemInput, check);
+          return Response.json({ ok: result.ok, item: result.item, refusal: result.refusal, shadow: result.shadow }, { status: result.ok ? 200 : 403 });
+        }
+        case 'get': {
+          const item = await this.store.get(String(body.workId ?? ''));
+          if (!item) {
+            return Response.json({ ok: false, error: { code: 'NOT_FOUND', message: `No Work Item ${String(body.workId ?? '')}.` } }, { status: 404 });
+          }
+          return Response.json({ ok: true, item }, { status: 200 });
+        }
+        case 'list': {
+          const items = await this.store.listAll();
+          return Response.json({ ok: true, items }, { status: 200 });
+        }
+        case 'update': {
+          const result = await this.store.update(
+            String(body.workId ?? ''),
+            Number(body.expectedVersion),
+            (body.patch ?? {}) as Partial<WorkItem>,
+            String(body.note ?? ''),
+            check,
+          );
+          return Response.json({ ok: result.ok, item: result.item, refusal: result.refusal, shadow: result.shadow }, { status: result.ok ? 200 : 403 });
+        }
+        case 'transition': {
+          const result = await this.store.transition(
+            String(body.workId ?? ''),
+            body.req as TransitionRequest,
+            check,
+          );
+          return Response.json(
+            { ok: result.ok, item: result.item, refusal: result.refusal, shadow: result.shadow, dispatch: result.dispatch },
+            { status: result.ok ? 200 : 403 },
+          );
+        }
+        case 'view': {
+          const items = await this.store.queryView(
+            body.view as LedgerView,
+            (body.params ?? {}) as Record<string, unknown>,
+          );
+          return Response.json({ ok: true, items }, { status: 200 });
+        }
+        case 'verify-chain': {
+          const verification = await this.store.verifyChain();
+          return Response.json({ ok: true, verification }, { status: 200 });
+        }
+        case 'mark-starved': {
+          const marked = await this.store.markStarved(
+            typeof body.nowMs === 'number' ? body.nowMs : Date.now(),
+          );
+          return Response.json({ ok: true, marked }, { status: 200 });
+        }
+        case 'export': {
+          const doc = await exportLedger(this.store, {
+            cadence: (body.cadence as 'daily' | 'milestone' | 'pre-migration') ?? 'daily',
+            exportedBy: String(body.exportedBy ?? 'control-plane'),
+            reason: String(body.reason ?? ''),
+          });
+          return Response.json({ ok: true, export: doc }, { status: 200 });
+        }
+        case 'shadow': {
+          const shadow = await this.store.listShadow();
+          return Response.json({ ok: true, shadow }, { status: 200 });
+        }
+        default:
+          return Response.json({ ok: false, error: { code: 'UNSUPPORTED_ACTION', message: `Unknown WorkLedger op: ${body.op}.` } }, { status: 400 });
+      }
+    } catch (err) {
+      return Response.json(
+        { ok: false, error: { code: 'UPSTREAM_ERROR', message: err instanceof Error ? err.message : 'Work Ledger error.' } },
+        { status: 500 },
+      );
+    }
   }
 }
 
@@ -589,6 +720,106 @@ export class AuditTrail {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/* ------------------------------------------------------------------ */
+/* F4 — Ledger routes.                                                 */
+/* The actor on a Ledger write is the F1 session when one exists      */
+/* (gate.sub — the owner); anything else arrives as an                */
+/* unauthenticated cockpit screen, which the Ledger's shadow          */
+/* evaluation treats as WOULD-DENY for writes. STAR does not call     */
+/* the Control Plane yet (it still posts to /api/mti6); when it       */
+/* does, its calls will carry a STAR actor through this same seam.    */
+/* ------------------------------------------------------------------ */
+
+function workLedgerStub(env: Env): DurableObjectStub {
+  return env.WORK_LEDGER.get(env.WORK_LEDGER.idFromName("singleton"));
+}
+
+async function callWorkLedger(
+  env: Env,
+  op: string,
+  fields: Record<string, unknown>,
+): Promise<{ status: number; body: Record<string, unknown> }> {
+  const res = await workLedgerStub(env).fetch("https://work-ledger/", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-mti6-internal": "control-plane" },
+    body: JSON.stringify({ op, ...fields }),
+  });
+  const body = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+  return { status: res.status, body: body ?? { ok: false, error: { code: "UPSTREAM_ERROR", message: "No response from the Work Ledger." } } };
+}
+
+async function handleLedgerAction(
+  action: string,
+  body: Record<string, unknown>,
+  gate: AuthGateResult,
+  env: Env,
+): Promise<Response> {
+  const payload = isRecord(body.payload) ? body.payload : {};
+  // ownerAuthorized is a CLAIM recorded in the shadow log: the app
+  // must set it only when Daniel explicitly authorized that
+  // specific write in his own chat turn. It is never taken on
+  // trust, and it never grants anything on its own.
+  const ownerAuthorized = payload.ownerAuthorized === true;
+  const check: LedgerWriteCheck = {
+    actorKind: gate.sub ? "owner" : "screen",
+    actorId: gate.sub ?? "unauthenticated-cockpit",
+    action: "create",
+    workId: null,
+    scopeId: typeof payload.scopeId === "string" ? payload.scopeId : null,
+    ownerAuthorized,
+  };
+  const op = action.slice("ledger.".length);
+  const knownOps = [
+    "create",
+    "get",
+    "list",
+    "update",
+    "transition",
+    "view",
+    "verify-chain",
+    "mark-starved",
+    "export",
+    "shadow",
+  ];
+  if (!knownOps.includes(op)) {
+    return fail("UNSUPPORTED_ACTION", `Unknown Ledger action: ${action}.`, 400);
+  }
+  const { status, body: result } = await callWorkLedger(env, op, { ...payload, check });
+  if (op === "transition" && result.ok === true) {
+    // Dispatch (QUEUED → ACTIVE) produces a WORKER_JOBS queue
+    // message carrying only workId, version, and scope ref — never
+    // the Work Item body, never a credential (MAP §3.4). The queue
+    // consumer is empty in P1 (a build on top of the Ledger, not
+    // inside it). A queue failure does not fail the write — the
+    // write landed; the dispatch is reported as unqueued.
+    const dispatch = result.dispatch as { workId?: unknown; version?: unknown; scopeRef?: unknown } | null;
+    let dispatchQueued = false;
+    if (dispatch && typeof dispatch.workId === "string") {
+      try {
+        await env.WORKER_JOBS.send({
+          kind: "ledger-dispatch",
+          workId: dispatch.workId,
+          version: dispatch.version,
+          scopeRef: dispatch.scopeRef ?? null,
+        });
+        dispatchQueued = true;
+      } catch {
+        dispatchQueued = false;
+      }
+    }
+    return envelope({ ...result, dispatchQueued });
+  }
+  return Response.json(
+    {
+      ok: result.ok === true,
+      source: "control-plane",
+      timestamp: new Date().toISOString(),
+      data: result,
+    },
+    { status },
+  );
 }
 
 export default {
@@ -657,6 +888,20 @@ export default {
     if (!gate.allowed) {
       return fail(gate.code ?? "AUTH_REQUIRED", "Control Plane authentication failed.", 401);
     }
+
+    // F4 — Work Ledger routes (W4). All Ledger traffic passes this
+    // gate; the browser never holds a Durable Object binding and
+    // never calls WORK_LEDGER directly. Enforcement is OFF: the
+    // gate's would-be verdict is shadow-logged above, and the
+    // Ledger's own permission evaluation runs in shadow / observe
+    // mode inside the store (a WOULD-DENY write proceeds only when
+    // Daniel explicitly authorized that specific write — the caller
+    // passes ownerAuthorized: true, and the claim is recorded in
+    // the shadow log, never taken on trust).
+    if (action.startsWith("ledger.")) {
+      return handleLedgerAction(action, body, gate, env);
+    }
+
     // F1 stops here: capability routing, quota routing and provider
     // proxying re-host the Netlify allowlist in a later package, once
     // the Worker is deployed and the gate is enforced and tested.
@@ -671,7 +916,7 @@ export default {
           authEnforced: gate.enforced,
           authPresent: gate.authPresent,
           wouldDeny: gate.wouldDeny,
-          note: "F1: identity implemented (Google JWT verification + sessions). No provider is wired; the Netlify proxy remains the gateway.",
+          note: "F1: identity implemented (Google JWT verification + sessions). F4: Work Ledger implemented (ledger.* routes). No provider is wired; the Netlify proxy remains the gateway.",
         },
       },
       { status: 200 },
