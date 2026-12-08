@@ -155,6 +155,7 @@ import { handleMarketPrices, handleSimplePrice, handleCoinMarkets, handleCoin, h
 import { handleFlightsNearby, handleDisastersGdacs } from "./mti6-proxy-flights.mjs";
 import { handleCamerasNyc, handleCamerasCalifornia, handleCamerasMaryland, handleCamerasLouisiana, handleCamerasUtah } from "./mti6-proxy-cameras.mjs";
 import { handleCamerasWindy, handleStreamsTwitch } from "./mti6-proxy-windy-twitch.mjs";
+import { handleBrowserFetch } from "./mti6-proxy-browser.mjs";
 
 const STAR_DEFAULT_BASE_URL = "https://openrouter.ai/api/v1";
 // v244 (2026-11-25): v242's default google/gemma-4-31b-it:free
@@ -388,7 +389,7 @@ export default async (req) => {
       const star = readStarConfig();
       return envelope(true, "gateway", {
         providers: ["transitland", "star", "coingecko", "geoapify", "locationiq", "adsb.lol", "nycdot", "gdacs", "caltrans", "maryland", "louisiana", "utah", "windy", "twitch"],
-        actions: ["gateway.status", "gateway.ping", "transit.stopsNear", "transit.departures", "star.chat", "star.providers", "market.prices", "geo.geocode", "flights.nearby", "cameras.nyc", "disasters.gdacs", "cameras.california", "cameras.maryland", "cameras.louisiana", "cameras.utah", "cameras.windy", "streams.twitch", "crypto.simplePrice", "crypto.coinMarkets", "crypto.coin", "crypto.marketChart", "crypto.search", "appLock.status", "appLock.verify"],
+        actions: ["gateway.status", "gateway.ping", "transit.stopsNear", "transit.departures", "star.chat", "star.providers", "market.prices", "geo.geocode", "flights.nearby", "cameras.nyc", "disasters.gdacs", "cameras.california", "cameras.maryland", "cameras.louisiana", "cameras.utah", "cameras.windy", "streams.twitch", "crypto.simplePrice", "crypto.coinMarkets", "crypto.coin", "crypto.marketChart", "crypto.search", "appLock.status", "appLock.verify", "browser.fetch"],
         providersConfigured: {
           transitland: readTransitlandKey() !== null,
           star: star.configured,
@@ -513,6 +514,19 @@ export default async (req) => {
     case "crypto.search": {
       const payload = body.payload === undefined ? {} : body.payload;
       return handleSearch(payload, readPipelineKeys().coingecko);
+    }
+    // Workstream D (2026-12-08) — Browser Manager Stage 0 ONLY:
+    // governed read-only browser.fetch. The gateway action is
+    // allowlist-checked server-side, SSRF-guarded, response-
+    // capped. The browser-fetch Tool Router class is registered
+    // DISABLED / UNAVAILABLE with grant null, and the F5 Matrix
+    // refuses browser operation outright until an F2 ruling
+    // revises it — building Stage 0 does not itself lift the
+    // refusal, and no Stage 0 fetch runs until Daniel enables
+    // the class. No Stage 1/2, no provider pick, no vault.
+    case "browser.fetch": {
+      const payload = body.payload === undefined ? {} : body.payload;
+      return handleBrowserFetch(payload);
     }
     default:
       return fail("UNSUPPORTED_ACTION", "That MTI6 action is not enabled.", 400);

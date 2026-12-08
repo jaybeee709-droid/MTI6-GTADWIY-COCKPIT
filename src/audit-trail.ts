@@ -147,7 +147,9 @@ export type AuditTarget =
   | { kind: 'deployment'; commit: string }
   | { kind: 'financial'; wallet: string } // wallet identifier only — never a key
   | { kind: 'security'; alertId?: string }
-  | { kind: 'system' }; // no single target (e.g. a cap eviction)
+  | { kind: 'system' } // no single target (e.g. a cap eviction)
+  | { kind: 'browserFetch'; url: string; allowlistVersion: string } // Stage 0 browser.fetch — the fetched URL + the allowlist version it was checked against (Workstream D)
+  | { kind: 'workforce'; component: string }; // a Workforce OS component (worker-registry, capability-registry, knowledge-registration — Workstream D)
 
 export const AUDIT_ACTIONS = [
   // From mti6_mission_events_v1 (WF-2 §7) — already recorded there
@@ -195,6 +197,12 @@ export const AUDIT_ACTIONS = [
   'PERMISSION_ALLOWED',
   'PERMISSION_DENIED',
   'PERMISSION_WOULD_DENY',
+  // Workforce OS (Workstream D, 2026-12-08) — the AuditPort needs
+  // actions for browser fetches and registry changes. The F3
+  // build confirms these kinds; they are additive and change no
+  // existing action's meaning.
+  'BROWSER_FETCH',
+  'WORKFORCE_REGISTRY_CHANGE',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
@@ -557,6 +565,10 @@ function isValidTarget(value: unknown): value is AuditTarget {
     case 'registry':
     case 'system':
       return true;
+    case 'browserFetch':
+      return typeof t.url === 'string' && typeof t.allowlistVersion === 'string';
+    case 'workforce':
+      return typeof t.component === 'string';
     case 'knowledge':
       return typeof t.domain === 'string';
     case 'deployment':

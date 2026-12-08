@@ -96,6 +96,69 @@ export {
 
 export const REGISTRY_STORE_KEY = 'mti6_tribe_registry_v1';
 
+/* --- Manasseh → Dan reconciliation (Workstream D, 2026-12-08) ------
+ * Constitution v1.2 §22.1 item 19 (ruled: keep Dan; "Twelve Means
+ * Twelve") + MAP-WORKFORCE-REGISTRY §2.2. Recorded HERE as the
+ * reviewed change, before any Tribe profile is filled from the
+ * code roster:
+ *   1. Code roster entry MANASSEH ↔ canonical Tribe DAN
+ *      (Sentinel + Verification Function, Sentinel Division).
+ *      Every field the code roster holds for Manasseh is re-keyed
+ *      to Dan in the record below, with the old key preserved as
+ *      a SUPERSEDED ALIAS, never deleted.
+ *   2. Manasseh is reserved as its own Registry entry: kind
+ *      AUXILIARY_HOUSE_CANDIDATE, status RESERVED, no Tribe seat,
+ *      no Division, no workers, no permissions. It is NOT a
+ *      thirteenth Tribe.
+ * The canonical twelve live in src/workforce/tribes.ts (the
+ * Workforce Registry). The code roster itself (src/worlds-data.ts
+ * TRIBE_PRINCIPALS, js/tribe-principals.js) is NOT silently edited
+ * here: stored snapshots key on `tribe-manasseh`, and the roster
+ * is the verbatim mirror of js/tribe-principals.js — the roster
+ * re-key is a separate, Daniel-reviewed change. This record is
+ * the bridge: workforce lookups translate `tribe-manasseh` to
+ * `tribe-dan` via reconcileCodeRosterId, and a query for
+ * Manasseh returns the RESERVED entry, not a Tribe. */
+export const MANASSEH_DAN_RECONCILIATION = {
+  codeRosterId: 'tribe-manasseh',
+  codeRosterDisplayName: 'MANASSEH',
+  codeRosterOrder: 6,
+  canonicalTribeId: 'tribe-dan',
+  canonicalTribeName: 'DAN',
+  canonicalFunction: 'Sentinel + Verification Function',
+  canonicalDivision: 'sentinel',
+  supersededAlias: 'tribe-manasseh',
+  supersededAliasStatus: 'SUPERSEDED — preserved, never deleted, never a Tribe seat',
+  ruling: 'Constitution v1.2 §22.1 item 19 — keep Dan; "Twelve Means Twelve" (Daniel, 2026-12-07 22:34 EST).',
+  rekeyedFields: [
+    { field: 'id', from: 'tribe-manasseh', to: 'tribe-dan' },
+    { field: 'displayName', from: 'MANASSEH', to: 'DAN' },
+    { field: 'order', from: 6, to: 4 },
+  ],
+} as const;
+
+export const RESERVED_MANASSEH_ENTRY = {
+  id: 'reserved-manasseh',
+  name: 'Manasseh',
+  kind: 'AUXILIARY_HOUSE_CANDIDATE',
+  status: 'RESERVED',
+  tribeSeat: null,
+  division: null,
+  workers: [],
+  permissions: [],
+  note: 'Reserved as a possible future Auxiliary House / Expansion House / Sub-Order (Constitution v1.2 §22.1 item 19). Not a Tribe. Not a Division. No workers. No permissions.',
+} as const;
+
+/** Translate a code-roster principal id to its canonical Tribe
+ *  id. `tribe-manasseh` reconciles to `tribe-dan`; other
+ *  canonical code-roster ids pass through unchanged. Unknown ids
+ *  return null — never guessed. */
+export function reconcileCodeRosterId(codeRosterId: string): string | null {
+  if (codeRosterId === 'tribe-manasseh') return 'tribe-dan';
+  if (isCanonicalPrincipalId(codeRosterId)) return codeRosterId;
+  return null;
+}
+
 const canonicalIds = new Set(TRIBE_PRINCIPALS.map((p) => p.id));
 
 export function isCanonicalPrincipalId(value: unknown): value is string {
