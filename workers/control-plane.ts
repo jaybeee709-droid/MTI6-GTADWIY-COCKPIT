@@ -118,6 +118,38 @@ function envelope(data: unknown): Response {
   );
 }
 
+/** Browser origins allowed to call the Control Plane directly.
+ * Exact MTI6 origins only; no wildcard. CORS is transport access,
+ * not authentication or authorization. */
+const ALLOWED_CORS_ORIGINS = new Set([
+  "https://deploy-preview-1--mti6-gtadwiy-cockpit.netlify.app",
+  "https://mti6-gtadwiy-cockpit.netlify.app",
+]);
+
+function corsHeaders(request: Request): Headers | null {
+  const origin = request.headers.get("Origin");
+  if (!origin || !ALLOWED_CORS_ORIGINS.has(origin)) return null;
+  return new Headers({
+    "Access-Control-Allow-Origin": origin,
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization",
+    "Access-Control-Max-Age": "86400",
+    Vary: "Origin",
+  });
+}
+
+function withCors(response: Response, request: Request): Response {
+  const headers = corsHeaders(request);
+  if (!headers) return response;
+  const merged = new Headers(response.headers);
+  headers.forEach((value, key) => merged.set(key, value));
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers: merged,
+  });
+}
+
 /* ------------------------------------------------------------------ */
 /* Google signed-JWT verification (U25 option (c)) — F1: implemented.  */
 /* ------------------------------------------------------------------ */
@@ -822,8 +854,7 @@ async function handleLedgerAction(
   );
 }
 
-export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+async function handleControlPlaneRequest(request: Request, env: Env): Promise<Response> {
     if (request.method !== "POST") {
       return fail("INVALID_REQUEST", "POST required.", 405);
     }
@@ -921,6 +952,16 @@ export default {
       },
       { status: 200 },
     );
+}
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    if (request.method === "OPTIONS") {
+      const headers = corsHeaders(request);
+      if (!headers) return fail("AUTH_REQUIRED", "Origin not allowed.", 403);
+      return new Response(null, { status: 204, headers });
+    }
+    return withCors(await handleControlPlaneRequest(request, env), request);
   },
 
   /** Queues consumer stub (WORKER_JOBS) — no jobs are produced or consumed in P1. */
