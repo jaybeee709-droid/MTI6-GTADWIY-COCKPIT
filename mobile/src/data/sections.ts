@@ -41,7 +41,7 @@ export const sections: SectionDef[] = [
     subtitle: 'Activities, entities, intelligence',
     glyph: '₿',
     target: { kind: 'tab', tab: 'CryptoWorld' },
-    state: 'NOT_CONNECTED',
+    state: 'UNVERIFIED',
   },
   {
     id: 'bot-ops',
@@ -49,7 +49,7 @@ export const sections: SectionDef[] = [
     subtitle: 'STAR · Tribes · workers',
     glyph: '🤖',
     target: { kind: 'tab', tab: 'BotOperations' },
-    state: 'NOT_CONNECTED',
+    state: 'UNVERIFIED',
   },
   {
     id: 'opportunities',
@@ -89,7 +89,7 @@ export const sections: SectionDef[] = [
     subtitle: 'Platform status and build record',
     glyph: '🛰',
     target: { kind: 'stack', screen: 'Operations' },
-    state: 'UNKNOWN',
+    state: 'UNVERIFIED',
   },
   {
     id: 'accounts',
@@ -105,7 +105,7 @@ export const sections: SectionDef[] = [
     subtitle: 'Angel Security',
     glyph: '🛡',
     target: { kind: 'stack', screen: 'Security' },
-    state: 'UNAVAILABLE',
+    state: 'UNVERIFIED',
   },
   {
     id: 'settings',

@@ -12,7 +12,8 @@ import { sectionById } from '../data/sections';
  * disabled unless separately designed, secured, owner-approved,
  * implemented and verified.
  */
-const LADDER = ['MONITOR', 'ANALYZE', 'RECOMMEND', 'PREPARE', 'OWNER APPROVAL', 'EXECUTE'];
+import { CAPABILITY_LADDER } from '../data/registry';
+const LADDER = CAPABILITY_LADDER;
 
 export default function AccountsScreen() {
   const section = sectionById('accounts');
@@ -56,7 +57,7 @@ export default function AccountsScreen() {
           ))}
         </View>
         <Text style={shellStyles.caption}>
-          The retained permission progression. EXECUTE is disabled — on the platform,
+          Recorded per workspace as ladderTop; EXECUTE appears in no workspace row and is disabled — on the platform,
           canExecuteTransaction() always returns false today.
         </Text>
       </View>

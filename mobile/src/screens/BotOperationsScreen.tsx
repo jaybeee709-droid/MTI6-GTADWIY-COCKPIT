@@ -4,62 +4,53 @@ import SectionShell, { shellStyles } from '../components/SectionShell';
 import TruthBlock from '../components/TruthBlock';
 import StatusPill from '../components/StatusPill';
 import { sectionById } from '../data/sections';
-import { TRIBE_PRINCIPALS as tribePrincipals } from '../../../packages/knowledge-data/src/worlds-data';
+import { readApiRegistry, readAssignments } from '../data/registry';
 
-/**
- * Bot Operations shell: STAR (demo), the 12 persistent Tribe
- * principals (identities from the canonical roster), and the worker
- * layer — which is a record system only on the platform today, with
- * no runtime. Workers active is "—", never a fabricated number.
- */
+/** Bot Operations — Registry Layer 2: canonical principals and
+ *  API registry counts. Assignments NOT mirrored, workers "—". */
 export default function BotOperationsScreen() {
   const section = sectionById('bot-ops');
+  const assignments = readAssignments();
+  const api = readApiRegistry();
   return (
-    <SectionShell
-      glyph={section.glyph}
-      title={section.title}
-      subtitle={section.subtitle}
-      state={section.state}
-    >
+    <SectionShell glyph={section.glyph} title={section.title} subtitle={section.subtitle} state={section.state}>
       <View style={shellStyles.card}>
         <View style={shellStyles.rowBetween}>
           <Text style={shellStyles.heading}>✨ STAR</Text>
           <StatusPill state="DEMO" />
         </View>
-        <Text style={shellStyles.bodyText}>
-          The main persistent assistant, above the Tribe principals. On this shell STAR is the
-          demo panel behind the purple launcher — backend not connected.
-        </Text>
+        <Text style={shellStyles.bodyText}>Local brain on this device (DEMO). Gateway NOT_CONNECTED, Runtime HOLD.</Text>
       </View>
-
-      <View style={shellStyles.card}>
-        <Text style={shellStyles.heading}>Tribe principals</Text>
-        <Text style={shellStyles.caption}>
-          The 12 persistent principals — permanent identities. Roles are assignments, never
-          identity replacements.
-        </Text>
-        <View style={shellStyles.chipRow}>
-          {tribePrincipals.map((p) => (
-            <View key={p.id} style={shellStyles.chip}>
-              <Text style={shellStyles.chipText}>{p.displayName}</Text>
+      {!assignments.ok || !assignments.data ? (
+        <TruthBlock state="UNAVAILABLE" note={assignments.refusal ?? 'Registry read refused by the gate.'} />
+      ) : (
+        <>
+          <View style={shellStyles.card}>
+            <Text style={shellStyles.heading}>Tribe principals</Text>
+            <Text style={shellStyles.caption}>The 12 persistent principals — permanent identities from the canonical roster.</Text>
+            <View style={shellStyles.chipRow}>
+              {assignments.data.principals.map((p) => (
+                <View key={p.id} style={shellStyles.chip}><Text style={shellStyles.chipText}>{p.displayName}</Text></View>
+              ))}
             </View>
-          ))}
+          </View>
+          <TruthBlock state="NOT_CONNECTED" note={assignments.data.note}>
+            <View style={shellStyles.rowBetween}><Text style={shellStyles.rowLabel}>Workers active</Text><Text style={shellStyles.rowValue}>—</Text></View>
+            <View style={shellStyles.rowBetween}><Text style={shellStyles.rowLabel}>Assignments</Text><Text style={shellStyles.rowValue}>NOT_CONNECTED</Text></View>
+            <View style={shellStyles.rowBetween}><Text style={shellStyles.rowLabel}>Workers recorded</Text><Text style={shellStyles.rowValue}>{assignments.data.workersRecorded}</Text></View>
+          </TruthBlock>
+        </>
+      )}
+      {api.ok && api.data ? (
+        <View style={shellStyles.card}>
+          <Text style={shellStyles.heading}>API registry</Text>
+          <View style={shellStyles.rowBetween}><Text style={shellStyles.rowLabel}>Catalog entries</Text><Text style={shellStyles.rowValue}>{api.data.total}</Text></View>
+          <View style={shellStyles.rowBetween}><Text style={shellStyles.rowLabel}>Wired</Text><Text style={shellStyles.rowValue}>{api.data.wired}</Text></View>
+          <View style={shellStyles.rowBetween}><Text style={shellStyles.rowLabel}>Wired fallback / no fallback</Text><Text style={shellStyles.rowValue}>{api.data.wiredFallback} / {api.data.noFallback}</Text></View>
+          <View style={shellStyles.rowBetween}><Text style={shellStyles.rowLabel}>Usage</Text><Text style={shellStyles.rowValue}>UNKNOWN</Text></View>
+          <Text style={shellStyles.caption}>Catalog record only — key names, never values; no provider is called from mobile. UNVERIFIED.</Text>
         </View>
-      </View>
-
-      <TruthBlock
-        state="NOT_CONNECTED"
-        note="Worker runtime is not connected. Bot Operations on the platform is a truthful record system today — assignments can be recorded, but no worker executes them."
-      >
-        <View style={shellStyles.rowBetween}>
-          <Text style={shellStyles.rowLabel}>Workers active</Text>
-          <Text style={shellStyles.rowValue}>—</Text>
-        </View>
-        <View style={shellStyles.rowBetween}>
-          <Text style={shellStyles.rowLabel}>Assignments</Text>
-          <Text style={shellStyles.rowValue}>Not mirrored</Text>
-        </View>
-      </TruthBlock>
+      ) : null}
     </SectionShell>
   );
 }
