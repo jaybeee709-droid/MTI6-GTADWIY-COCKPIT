@@ -16,8 +16,9 @@
  * Candidates are a derived read view only, DISCOVERED /
  * UNVERIFIED in wording: no pipeline record, no return/APY,
  * no dispatch (0 by design, Runtime HOLD), no execution path.
- * State lives through the Lane B adapter seam and is
- * SESSION_ONLY_NOT_PERSISTED today — restart re-baselines.
+ * State lives through the Lane B adapter seam (records):
+ * PERSISTED_NATIVE where expo-sqlite opened on-device, honest
+ * SESSION_ONLY_NOT_PERSISTED fallback where it did not.
  *
  * Named debt: signal/board type shapes mirror the canonical web
  * vocabulary (src/money-radar-types.ts) locally because that

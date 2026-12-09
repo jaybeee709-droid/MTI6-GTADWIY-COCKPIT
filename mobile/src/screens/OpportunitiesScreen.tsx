@@ -14,14 +14,14 @@ import {
 } from '../data/opportunities';
 
 /**
- * Opportunities Layer 4-A — session pipeline records.
+ * Opportunities Layer 4-A — pipeline records.
  *
  * Candidates come from the B1 Money Radar scan; a candidate is
  * not an opportunity until Daniel taps to record it. Records
  * advance by hand to at most FRESHNESS_CHECKED and stay
  * UNVERIFIED beside every stage. No return/APY figures, no
  * score, no execution affordance — observation only. Records
- * and history are SESSION_ONLY_NOT_PERSISTED today.
+ * and history carry the measured Lane B storage state.
  */
 export default function OpportunitiesScreen() {
   const section = sectionById('opportunities');
@@ -95,7 +95,7 @@ export default function OpportunitiesScreen() {
             <Text style={shellStyles.heading}>Session records</Text>
             {state.records.length === 0 ? (
               <Text style={shellStyles.bodyText}>
-                No session records yet — not a measured zero. Records live only in this session.
+                No records yet — not a measured zero.
               </Text>
             ) : (
               state.records.map((r) => (
@@ -153,9 +153,9 @@ export default function OpportunitiesScreen() {
               ))
             )}
             <Text style={shellStyles.caption}>
-              Stage counts from session records only:{' '}
+              Stage counts from stored records only:{' '}
               {L4A_STAGES.map((s) => `${s} ${state.counts[s]}`).join(' · ')}. Records/history{' '}
-              {state.storageState} — restart clears them. Dispatch 0, execution DISABLED, no
+              {state.storageState}. Dispatch 0, execution DISABLED, no
               return/APY figures ever.
             </Text>
           </View>

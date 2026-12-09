@@ -75,7 +75,7 @@ check('cap refuses SIMULATED step with reason, state unchanged',
   capped.record.pipelineState === 'FRESHNESS_CHECKED');
 
 const missing = opp.advanceOpportunity('opp-nope-0', t0 + 100_000);
-check('unknown record id refused honestly', !missing.ok && /session-only/.test(missing.refusal));
+check('unknown record id refused honestly', !missing.ok && /No record with that id/.test(missing.refusal));
 
 const state = opp.readOpportunities(t0 + 101_000);
 check('counts derive only from session records',

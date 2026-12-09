@@ -16,7 +16,7 @@ interface Turn {
 }
 
 /** Thread lives in the Lane B session store: in-memory only,
- * SESSION_ONLY_NOT_PERSISTED until MMKV/Zustand land. */
+ * SESSION_ONLY_NOT_PERSISTED until MMKV persist lands (slice 2). */
 const threadStore = createSessionStore<Turn[]>([
   {
     role: 'star',

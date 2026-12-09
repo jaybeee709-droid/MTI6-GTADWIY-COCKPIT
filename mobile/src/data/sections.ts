@@ -54,7 +54,7 @@ export const sections: SectionDef[] = [
   {
     id: 'opportunities',
     title: 'Opportunities',
-    subtitle: 'Session pipeline — observation only',
+    subtitle: 'Pipeline records — observation only',
     glyph: '🎯',
     target: { kind: 'tab', tab: 'Opportunities' },
     state: 'UNVERIFIED',

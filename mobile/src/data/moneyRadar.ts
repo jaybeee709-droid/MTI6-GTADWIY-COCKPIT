@@ -11,9 +11,11 @@
  *
  * Freshness vocabulary mirrors web: LIVE / CACHED / STALE /
  * NO_DATA, with fetched-at attestation on every value. Cache and
- * quota counters go through the Lane B adapter seam and are
- * SESSION_ONLY_NOT_PERSISTED today (native packages not
- * installed), so quota counts are this-session estimates, not a
+ * quota counters go through the Lane B adapter seam: the price
+ * cache (records) persists natively where expo-sqlite opened,
+ * quota counters (kv) stay SESSION_ONLY_NOT_PERSISTED until
+ * MMKV lands in slice 2, so quota counts are this-session
+ * estimates, not a
  * monthly ledger — the CoinGecko dashboard stays authoritative.
  * Manual/visible-screen fetch only; no background polling.
  *

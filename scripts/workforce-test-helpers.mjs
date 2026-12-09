@@ -40,12 +40,24 @@ export function installLocalStorageShim() {
   return store;
 }
 
-/** Bundle one src entry to a temp .mjs file and return its path. */
+/** Bundle one src entry to a temp .mjs file and return its path.
+ * expo-sqlite / expo-secure-store are native modules: externalize
+ * them so Node bundles load and the Lane B adapter's guarded
+ * require falls back honestly (session-only / secrets refused),
+ * exactly as on web export. On-device they resolve via Metro. */
 export function bundle(entry, name) {
   const out = path.join(TMP, `${name}.mjs`);
   execFileSync(
     ESBUILD,
-    [path.join(WORKTREE, entry), '--bundle', '--format=esm', '--platform=node', `--outfile=${out}`],
+    [
+      path.join(WORKTREE, entry),
+      '--bundle',
+      '--format=esm',
+      '--platform=node',
+      '--external:expo-sqlite',
+      '--external:expo-secure-store',
+      `--outfile=${out}`,
+    ],
     { stdio: 'pipe' },
   );
   return out;

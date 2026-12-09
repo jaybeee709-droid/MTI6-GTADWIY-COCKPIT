@@ -159,7 +159,7 @@ export function readBuildRecord() {
       ['Encyclopedia records', `${ENCYCLOPEDIA_COUNTS.total} · UNVERIFIED · frozen`],
       ['Crypto workspaces', `${CRYPTO_WORKSPACES.length} · coverage recorded, not live`],
       ['Web head / cache', 'UNKNOWN from mobile — not polled, never guessed'],
-      ['Storage (Lane B)', `${REACTIVE_LAYER.technology} + ${LANE_B_LAYERS.map((l) => l.technology).join(' + ')} · session-only until native packages land`],
+      ['Storage (Lane B)', `${REACTIVE_LAYER.technology} + ${LANE_B_LAYERS.map((l) => `${l.technology} ${l.state}`).join(' + ')}`],
       ['Financial execution', 'DISABLED'],
       ['STAR backend', 'NOT_CONNECTED (local brain DEMO)'],
       ['Runtime / workers', 'HOLD · workers active —'],

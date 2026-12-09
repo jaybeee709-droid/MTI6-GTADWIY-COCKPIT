@@ -34,9 +34,9 @@ check('kv set session-only', store.storageSet('kv', 'theme', 'dark').state === '
 check('kv get round-trip', store.storageGet('kv', 'theme') === 'dark');
 check('secret-shaped key refused in kv', store.storageSet('kv', 'apiKey', 'x').ok === false);
 const secret = store.storageSet('secrets', 'sessionToken', 'x');
-check('secrets refused until secure-store', secret.ok === false && secret.state === 'UNAVAILABLE_NOT_INSTALLED');
+check('secrets refused when native module unavailable (Node)', secret.ok === false && secret.state === 'UNAVAILABLE_NATIVE_MODULE');
 check('secrets never readable', store.storageGet('secrets', 'sessionToken') === null);
-check('records session-only', store.storageSet('records', 'row1', '{}').state === 'SESSION_ONLY_NOT_PERSISTED');
+check('records honest fallback in Node (no native sqlite)', store.storageSet('records', 'row1', '{}').state === 'SESSION_ONLY_NOT_PERSISTED');
 check('all layers honest states', store.LANE_B_LAYERS.every((l) => l.state !== 'PERSISTED'));
 
 const s = store.createSessionStore([1]);

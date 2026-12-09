@@ -68,7 +68,7 @@ export default function BotOperationsScreen() {
           </View>
         ))}
         <Text style={shellStyles.caption}>
-          {scan.attribution}. Signals/history {scan.storageState} — restart re-baselines. Observation only, execution DISABLED.
+          {scan.attribution}. Signals/history {scan.storageState}. Observation only, execution DISABLED.
         </Text>
         <Pressable onPress={runScan} disabled={scanning} style={shellStyles.chip} accessibilityRole="button">
           <Text style={shellStyles.chipText}>{scanning ? 'SCANNING…' : 'RUN MANUAL SCAN'}</Text>

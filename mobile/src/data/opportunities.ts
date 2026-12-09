@@ -1,5 +1,5 @@
 /**
- * Mobile Opportunities Layer 4-A — session pipeline records.
+ * Mobile Opportunities Layer 4-A — pipeline records (Lane B records store).
  *
  * A B1 candidate is not an opportunity until Daniel taps to
  * record it. Records are born DISCOVERED / UNVERIFIED from the
@@ -19,11 +19,10 @@
  * Stage words are process states, not verification claims: every
  * record stays UNVERIFIED beside its stage.
  *
- * State goes through the Lane B adapter seam and is
- * SESSION_ONLY_NOT_PERSISTED today (native packages not
- * installed): records, stage state, and history die with the
- * app process. That session-only ruling is labelled on screen,
- * never papered over with a workaround store.
+ * State goes through the Lane B adapter seam (records):
+ * PERSISTED_NATIVE where expo-sqlite opened on-device, honest
+ * SESSION_ONLY_NOT_PERSISTED fallback where it did not. The
+ * measured state is labelled on screen, never assumed.
  *
  * Vocabulary: risk dimensions and cost kinds read from the
  * shared @mti6/knowledge-data cost-risk module through the
@@ -117,7 +116,7 @@ export interface OpportunitiesState {
   hasScanInput: boolean;
   records: OpportunityRecord[];
   history: PipelineHistoryEntry[];
-  /** Per-stage counts from real session records only. */
+  /** Per-stage counts from real stored records only. */
   counts: Record<L4AStage, number>;
   storageState: string;
   execution: 'DISABLED';
@@ -284,7 +283,7 @@ export function advanceOpportunity(id: string, now: number = Date.now()): Advanc
     return {
       ok: false,
       record: null,
-      refusal: 'No session record with that id (records are session-only; a restart clears them).',
+      refusal: 'No record with that id in the current store.',
       state: readOpportunities(now),
     };
   }
