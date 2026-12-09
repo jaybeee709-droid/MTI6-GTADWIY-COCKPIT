@@ -1,10 +1,11 @@
-import React from 'react';
-import { Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
 import SectionShell, { shellStyles } from '../components/SectionShell';
 import TruthBlock from '../components/TruthBlock';
 import StatusPill from '../components/StatusPill';
 import { sectionById } from '../data/sections';
 import { readApiRegistry, readAssignments } from '../data/registry';
+import { boardStateAt, dismissSignal, readScanState, runManualScan, type ScanState } from '../data/moneyRadarScan';
 
 /** Bot Operations — Registry Layer 2: canonical principals and
  *  API registry counts. Assignments NOT mirrored, workers "—". */
@@ -12,6 +13,12 @@ export default function BotOperationsScreen() {
   const section = sectionById('bot-ops');
   const assignments = readAssignments();
   const api = readApiRegistry();
+  const [scan, setScan] = useState<ScanState>(() => readScanState());
+  const [scanning, setScanning] = useState(false);
+  const runScan = () => {
+    setScanning(true);
+    runManualScan().then(setScan).finally(() => setScanning(false));
+  };
   return (
     <SectionShell glyph={section.glyph} title={section.title} subtitle={section.subtitle} state={section.state}>
       <View style={shellStyles.card}>
@@ -41,6 +48,32 @@ export default function BotOperationsScreen() {
           </TruthBlock>
         </>
       )}
+
+      <View style={shellStyles.card}>
+        <View style={shellStyles.rowBetween}>
+          <Text style={shellStyles.heading}>Money Radar scan</Text>
+          <Text style={shellStyles.caption}>{scan.lastScan ? scan.lastScan.freshness : 'NO SCAN YET'}</Text>
+        </View>
+        <Text style={shellStyles.bodyText}>
+          {scan.lastScan
+            ? `${scan.lastScan.note} Signals ${scan.signals.length}, candidates ${scan.candidates.length} (DISCOVERED / UNVERIFIED), dispatched 0.`
+            : 'No scan run yet — no results claimed. One tap runs one manual BTC/ETH/SOL price-signal scan.'}
+        </Text>
+        {scan.signals.map((sig) => (
+          <View key={sig.id} style={shellStyles.rowBetween}>
+            <Text style={[shellStyles.rowLabel, { flex: 1 }]}>{sig.asset} {sig.signalType} · {boardStateAt(sig, Date.now())} · {sig.freshness}</Text>
+            <Pressable onPress={() => setScan(dismissSignal(sig.id))} style={shellStyles.chip} accessibilityRole="button">
+              <Text style={shellStyles.chipText}>DISMISS</Text>
+            </Pressable>
+          </View>
+        ))}
+        <Text style={shellStyles.caption}>
+          {scan.attribution}. Signals/history {scan.storageState} — restart re-baselines. Observation only, execution DISABLED.
+        </Text>
+        <Pressable onPress={runScan} disabled={scanning} style={shellStyles.chip} accessibilityRole="button">
+          <Text style={shellStyles.chipText}>{scanning ? 'SCANNING…' : 'RUN MANUAL SCAN'}</Text>
+        </Pressable>
+      </View>
       {api.ok && api.data ? (
         <View style={shellStyles.card}>
           <Text style={shellStyles.heading}>API registry</Text>
