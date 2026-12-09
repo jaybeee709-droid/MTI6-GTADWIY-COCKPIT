@@ -1,22 +1,49 @@
-import React from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { colors, fontSize, radius, spacing } from '../theme/tokens';
 import StatusPill from './StatusPill';
+import { answerLocallyMobile } from '../star/localBrain';
+import { createSessionStore, LANE_B_LAYERS } from '../storage/adapter';
 
 interface Props {
   visible: boolean;
   onClose: () => void;
 }
 
-/**
- * The STAR panel — an honest demo presentation, mirroring the web
- * cockpit: STAR's backend is demo-only (star-backend V1, no endpoint
- * configured), so this panel says so, offers no fabricated answers,
- * and keeps its input, microphone and camera disabled with truthful
- * labels — the same states the web shell shows.
- */
+interface Turn {
+  role: 'owner' | 'star';
+  text: string;
+}
+
+/** Thread lives in the Lane B session store: in-memory only,
+ * SESSION_ONLY_NOT_PERSISTED until MMKV/Zustand land. */
+const threadStore = createSessionStore<Turn[]>([
+  {
+    role: 'star',
+    text: 'STAR local brain (DEMO) on this device: deterministic answers from the canonical records, no AI model, no gateway, no Runtime, execution disabled. Ask about the Encyclopedia, World Engine, Tribes, Crypto World, or search a title.',
+  },
+]);
+
 export default function StarPanel({ visible, onClose }: Props) {
+  const [turns, setTurns] = useState<Turn[]>(threadStore.get());
+  const [draft, setDraft] = useState('');
+
+  useEffect(() => threadStore.subscribe(setTurns), []);
+
   if (!visible) return null;
+
+  const send = () => {
+    const q = draft.trim();
+    if (!q) return;
+    const reply = answerLocallyMobile(q);
+    threadStore.set([
+      ...threadStore.get(),
+      { role: 'owner', text: q },
+      { role: 'star', text: reply.text },
+    ]);
+    setDraft('');
+  };
+
   return (
     <View style={styles.overlay} accessibilityViewIsModal>
       <View style={styles.sheet}>
@@ -24,7 +51,7 @@ export default function StarPanel({ visible, onClose }: Props) {
           <Text style={styles.starGlyph}>✨</Text>
           <View style={styles.headerBody}>
             <Text style={styles.title}>STAR</Text>
-            <Text style={styles.subtitle}>Main persistent assistant</Text>
+            <Text style={styles.subtitle}>Local brain on this device</Text>
           </View>
           <StatusPill state="DEMO" />
           <Pressable
@@ -37,23 +64,39 @@ export default function StarPanel({ visible, onClose }: Props) {
           </Pressable>
         </View>
 
-        <View style={styles.message}>
-          <Text style={styles.messageText}>
-            STAR is in demo presentation mode. My live backend is not connected, so from this
-            mobile shell I can't run commands, do research, or reach the World Engine yet —
-            and I won't pretend otherwise.
-          </Text>
-          <Text style={styles.demoFooter}>STAR demo — no live AI connected.</Text>
-        </View>
+        <ScrollView style={styles.thread} contentContainerStyle={styles.threadBody}>
+          {turns.map((turn, i) => (
+            <View
+              key={i}
+              style={[styles.message, turn.role === 'owner' ? styles.ownerMessage : styles.starMessage]}
+            >
+              <Text style={styles.messageText}>{turn.text}</Text>
+              {turn.role === 'star' ? (
+                <Text style={styles.demoFooter}>STAR local brain — DEMO, no live AI connected.</Text>
+              ) : null}
+            </View>
+          ))}
+        </ScrollView>
 
         <View style={styles.inputRow}>
           <TextInput
             style={styles.input}
-            editable={false}
-            placeholder="STAR backend not connected"
+            value={draft}
+            onChangeText={setDraft}
+            onSubmitEditing={send}
+            placeholder="Ask the records…"
             placeholderTextColor={colors.textMuted}
-            accessibilityLabel="Message STAR — disabled, backend not connected"
+            accessibilityLabel="Message STAR local brain"
+            returnKeyType="send"
           />
+          <Pressable
+            onPress={send}
+            accessibilityRole="button"
+            accessibilityLabel="Send to STAR local brain"
+            style={styles.sendBtn}
+          >
+            <Text style={styles.sendGlyph}>➤</Text>
+          </Pressable>
           <Pressable
             disabled
             accessibilityLabel="Voice input is not connected yet"
@@ -70,7 +113,8 @@ export default function StarPanel({ visible, onClose }: Props) {
           </Pressable>
         </View>
         <Text style={styles.caption}>
-          Voice input and camera stay off until they are genuinely built and you turn them on.
+          Storage: {LANE_B_LAYERS.map((l) => `${l.technology} ${l.state}`).join(' · ')}. Thread is
+          session-only, not persisted. Voice and camera stay off until genuinely built.
         </Text>
       </View>
     </View>
@@ -86,7 +130,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     backgroundColor: colors.overlay,
     justifyContent: 'flex-end',
-    zIndex: 200, // web --z-modal
+    zIndex: 200,
   },
   sheet: {
     backgroundColor: colors.panel,
@@ -96,96 +140,45 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     padding: spacing.s4,
     gap: spacing.s4,
+    maxHeight: '85%',
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.s3,
-  },
-  starGlyph: {
-    fontSize: 24,
-  },
-  headerBody: {
-    flex: 1,
-    gap: 2,
-  },
-  title: {
-    color: colors.textPrimary,
-    fontSize: fontSize.title,
-    fontWeight: '800',
-    letterSpacing: 1,
-  },
-  subtitle: {
-    color: colors.textMuted,
-    fontSize: fontSize.caption,
-  },
+  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.s3 },
+  starGlyph: { fontSize: 24 },
+  headerBody: { flex: 1, gap: 2 },
+  title: { color: colors.textPrimary, fontSize: fontSize.title, fontWeight: '800', letterSpacing: 1 },
+  subtitle: { color: colors.textMuted, fontSize: fontSize.caption },
   closeBtn: {
-    width: 36,
-    height: 36,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: colors.border,
+    width: 36, height: 36, alignItems: 'center', justifyContent: 'center',
+    borderRadius: 18, borderWidth: 1, borderColor: colors.border,
   },
-  closeGlyph: {
-    color: colors.textSecondary,
-    fontSize: 14,
-    fontWeight: '700',
-  },
+  closeGlyph: { color: colors.textSecondary, fontSize: 14, fontWeight: '700' },
+  thread: { flexGrow: 0 },
+  threadBody: { gap: spacing.s2 },
   message: {
-    backgroundColor: colors.panelRaised,
-    borderWidth: 1,
-    borderColor: colors.purpleAi,
-    borderRadius: radius.card,
-    padding: spacing.s4,
-    gap: spacing.s2,
+    backgroundColor: colors.panelRaised, borderWidth: 1,
+    borderRadius: radius.card, padding: spacing.s4, gap: spacing.s2,
   },
-  messageText: {
-    color: colors.textPrimary,
-    fontSize: fontSize.body,
-    lineHeight: 21,
-  },
-  demoFooter: {
-    color: colors.purpleAi,
-    fontSize: fontSize.caption,
-    fontWeight: '700',
-  },
-  inputRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.s2,
-  },
+  starMessage: { borderColor: colors.purpleAi },
+  ownerMessage: { borderColor: colors.borderActive, marginLeft: spacing.s4 },
+  messageText: { color: colors.textPrimary, fontSize: fontSize.body, lineHeight: 21 },
+  demoFooter: { color: colors.purpleAi, fontSize: fontSize.caption, fontWeight: '700' },
+  inputRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.s2 },
   input: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 10,
-    backgroundColor: colors.bgVoid,
-    color: colors.textMuted,
-    paddingHorizontal: spacing.s3,
-    minHeight: 44,
-    fontSize: fontSize.body,
+    flex: 1, borderWidth: 1, borderColor: colors.border, borderRadius: 10,
+    backgroundColor: colors.bgVoid, color: colors.textPrimary,
+    paddingHorizontal: spacing.s3, minHeight: 44, fontSize: fontSize.body,
   },
-  toolBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
+  sendBtn: {
+    width: 44, height: 44, borderRadius: 10, borderWidth: 1,
+    borderColor: colors.borderActive, alignItems: 'center', justifyContent: 'center',
     backgroundColor: colors.panelRaised,
   },
-  toolBtnDisabled: {
-    opacity: 0.45,
+  sendGlyph: { color: colors.blueElectric, fontSize: 17, fontWeight: '700' },
+  toolBtn: {
+    width: 44, height: 44, borderRadius: 10, borderWidth: 1, borderColor: colors.border,
+    alignItems: 'center', justifyContent: 'center', backgroundColor: colors.panelRaised,
   },
-  toolGlyph: {
-    fontSize: 17,
-  },
-  caption: {
-    color: colors.textMuted,
-    fontSize: fontSize.caption,
-    lineHeight: 17,
-  },
+  toolBtnDisabled: { opacity: 0.45 },
+  toolGlyph: { fontSize: 17 },
+  caption: { color: colors.textMuted, fontSize: fontSize.caption, lineHeight: 17 },
 });
