@@ -30,6 +30,8 @@ import { ENTITY_UNIVERSE } from '../entity-data';
 import type { WorldId } from '../app-types';
 import { MonoLine, Panel, StatusPill } from './shared';
 import { LendingLivePanel } from './LendingLivePanel';
+import { Cw6DepthPanel } from './Cw6DepthPanel';
+import { cw6DepthFor } from '../cw6-routing-derivatives';
 import {
   KIND_TO_REGISTRY,
   familyTitle,
@@ -126,6 +128,7 @@ export const WorkspaceSurface: React.FC<{
       ) : (
         <>
           {id === 'lending' ? <LendingLivePanel /> : null}
+          {cw6DepthFor(id) ? <Cw6DepthPanel id={id} /> : null}
           <Panel title="Why this workspace (§69 — the recorded chain)">
             <div className="space-y-1.5">
               <MonoLine>

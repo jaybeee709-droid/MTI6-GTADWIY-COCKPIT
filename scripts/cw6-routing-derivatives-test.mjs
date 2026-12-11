@@ -1,0 +1,25 @@
+import { loadBundled, makeChecks } from './workforce-test-helpers.mjs';
+const { CW6_DEPTH, CW6_WORKSPACE_IDS, cw6DepthFor, cw6Summary, cw6HonestyViolations } =
+  await loadBundled('src/cw6-routing-derivatives.ts', 'cw6-routing-derivatives');
+const { check, report } = makeChecks('CW-6 Routing + Derivatives');
+
+check('exactly seven CW-6 workspaces', CW6_WORKSPACE_IDS.length === 7);
+check('routing group is cross-chain-routing + bridge',
+  ['cross-chain-routing', 'bridge'].every((id) => cw6DepthFor(id)?.group === 'routing'));
+check('derivatives group is the five registry workspaces',
+  ['perpetuals', 'futures', 'options', 'synthetics-cdp', 'margin-leverage']
+    .every((id) => cw6DepthFor(id)?.group === 'derivatives'));
+check('unknown workspace returns null, never invented depth', cw6DepthFor('nope') === null);
+const s = cw6Summary();
+check('summary counts measured legs', s.workspaces === 7 && s.liveCapable === 5 && s.localRecords === 2 && s.notConnected >= 6 && s.notImplemented === 1);
+check('every leg names a source or honest reason',
+  Object.values(CW6_DEPTH).every((d) => d.legs.every((l) => l.source.trim().length > 0)));
+check('no execution/APY/return claim anywhere', cw6HonestyViolations().length === 0);
+check('every checklist stops at prepare/simulate',
+  Object.values(CW6_DEPTH).every((d) => d.prepareChecklist.some((x) => x.startsWith('STOP'))));
+check('futures/options feeds honestly NOT_CONNECTED',
+  ['futures', 'options'].every((id) => cw6DepthFor(id).legs.every((l) => l.state === 'NOT_CONNECTED')));
+check('perp funding leg names Hyperliquid, bridge fee names Across',
+  cw6DepthFor('perpetuals').legs[0].source.includes('Hyperliquid') &&
+  cw6DepthFor('bridge').legs[0].source.includes('Across'));
+report();
