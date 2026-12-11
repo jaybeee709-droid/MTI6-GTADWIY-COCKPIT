@@ -20,7 +20,8 @@
     try { if (global.ApiRegistry) global.ApiRegistry.record(apiId, !!ok, ok ? 200 : null); } catch (e) {}
   };
 
-  // ---- UNIVERSAL SEARCH — PHASE 1 (manual search only) ----------------
+  // ---- UNIVERSAL SEARCH — PHASE 1 (manual search only; Phase 2 BOT
+  // RESEARCH lives in the React app: src/bot-research.ts + Bot Ops panel) -
   // Pure helpers at module scope so tests can drive them without a DOM.
   // Phases 2, 3 and 4 are NOT built here: the only later-phase content
   // in this file is an honest "not built yet" note. Sessions are plain
@@ -38,7 +39,7 @@
     if (!m) return { source: null, query: q, prefix: null, blocked: false, reason: "" };
     var p = m[1].toLowerCase();
     if (p === "bot") return { source: null, query: m[2], prefix: "bot:", blocked: true,
-      reason: "Bot research is Phase 2 — not built yet. This is a manual search; nothing was sent to a bot." };
+      reason: "Bot research is Phase 2 — built in Bot Operations (BOT RESEARCH panel, shadow gate). This manual search sent nothing to a bot; use bot: in the React top bar or plan it in Bot Operations." };
     if (p === "onion") return { source: null, query: m[2], prefix: "onion:", blocked: true,
       reason: "Onion/Tor work is Phase 4 — not built yet. The address was not fetched and not sent to any search provider." };
     if (G.PREFIX_SOURCES[p]) return { source: G.PREFIX_SOURCES[p], query: m[2], prefix: p + ":", blocked: false, reason: "" };

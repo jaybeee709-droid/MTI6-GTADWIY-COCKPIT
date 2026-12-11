@@ -2,6 +2,7 @@
 // The public API is unchanged: see src/App.tsx (barrel).
 import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import { CRYPTO_WORKSPACES } from './crypto-workspaces-data';
+import { createBotResearchRequest, loadBotResearch, parseSearchOrigin, saveBotResearch } from './bot-research';
 import { ViewMode, WorldId, WorldDef, WebTab, AmountPanel, MAX_WEB_TABS, webSearchUrl, sortWebTabs, loadWebTabs, loadDisplayCurrency, WORLDS } from './app-types';
 
 export function useAppSearch(args: {
@@ -81,6 +82,23 @@ export function useAppSearch(args: {
   const openWebTab = (raw: string) => {
     const q = raw.trim();
     if (!q) return;
+    // Universal Search Phase 2: `bot:` is the explicit BOT RESEARCH
+    // opt-in — it plans a governed research request and lands on Bot
+    // Operations. It never opens a web tab and a plain query never
+    // becomes bot research. `onion:` stays blocked (Phase 4).
+    const parsed = parseSearchOrigin(q);
+    if (parsed.prefix === 'bot:' || parsed.blocked) {
+      if (parsed.prefix === 'bot:' && parsed.query) {
+        const { request } = createBotResearchRequest({ question: parsed.query, requestedBy: 'owner' });
+        if (request) saveBotResearch([request, ...loadBotResearch()]);
+      }
+      if (!visibleWorlds.some((w) => w.id === 'bots')) setViewMode('All');
+      setActiveWorld('bots');
+      setSearchQuery('');
+      setSearchFocus(false);
+      setPhoneSearchOpen(false);
+      return;
+    }
     const looksLikeUrl =
       /^https?:\/\//i.test(q) || (!q.includes(' ') && /^[^\s]+\.[a-z]{2,}/i.test(q));
     const kind: WebTab['kind'] = looksLikeUrl ? 'page' : 'search';
