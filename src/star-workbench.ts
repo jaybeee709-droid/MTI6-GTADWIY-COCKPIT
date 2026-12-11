@@ -13,7 +13,7 @@
 import type { Mission } from './missions';
 import type { AssignmentMap } from './principal-assignments';
 import { TRIBE_PRINCIPALS } from './worlds-data';
-import type { WorkerTask } from './worker-tasks';
+import { saveTasks, transitionTask, type WorkerTask } from './worker-tasks';
 import type { RunRecord, RuntimeKindMap } from './worker-runtime';
 
 export const WORKBENCH_LANES = [
@@ -31,6 +31,36 @@ export interface WorkbenchAssignment {
   status: WorkerTask['state']; priority: string; startedAt: string | null;
   progress: string; evidence: string | null; result: string;
   executor: string | null; missionId: string | null; live: boolean;
+  blockedBy: string[]; unlocks: string[]; updatedAt: string;
+}
+/* Slice 2 persistence overlay: canonical tasks/missions/kinds
+ * already persist in localStorage. This small overlay only
+ * preserves Workbench display fields across reload. It is NOT
+ * IndexedDB and changes no CockpitDB version/schema (v3 gate). */
+export const WORKBENCH_STORE_KEY = 'mti6_star_workbench_v1';
+export interface WorkbenchOverlayEntry { priority?: string; startedAt?: string | null; progress?: string; evidence?: string | null; result?: string; updatedAt: string; }
+export type WorkbenchOverlay = Record<string, WorkbenchOverlayEntry>;
+export function loadWorkbenchOverlay(): WorkbenchOverlay {
+  try { const raw = localStorage.getItem(WORKBENCH_STORE_KEY); const parsed = raw ? JSON.parse(raw) : {}; return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}; } catch { return {}; }
+}
+export function saveWorkbenchOverlay(assignments: WorkbenchAssignment[]): WorkbenchOverlay {
+  const overlay: WorkbenchOverlay = {};
+  for (const a of assignments.slice(0, 100)) overlay[a.id] = { priority: a.priority, startedAt: a.startedAt, progress: a.progress, evidence: a.evidence, result: a.result, updatedAt: a.updatedAt };
+  try { localStorage.setItem(WORKBENCH_STORE_KEY, JSON.stringify(overlay)); } catch { /* session-only fallback */ }
+  return overlay;
+}
+/** Reload recovery: a runtime task recorded ACTIVE with no live
+ * run in this page was interrupted by reload/close. Pause it
+ * with evidence in history; never claim it kept executing. */
+export function recoverInterruptedTasks(tasks: WorkerTask[], kinds: RuntimeKindMap, runningIds: string[] = []): { tasks: WorkerTask[]; recovered: string[] } {
+  let current = tasks; const recovered: string[] = [];
+  for (const task of tasks) {
+    if (task.state === 'ACTIVE' && kinds[task.id] && !runningIds.includes(task.id)) {
+      const r = transitionTask(current, task.id, 'PAUSED', { note: 'STAR Workbench recovery: page reload/close interrupted this page-open run; execution did not continue. Re-queue deliberately to run again.' });
+      if (!r.error) { current = r.tasks; recovered.push(task.id); }
+    }
+  }
+  return { tasks: current, recovered };
 }
 export interface WorkbenchLane {
   id: WorkbenchLaneId; label: string; state: 'RUNNING' | 'QUEUED' | 'WATCHING' | 'IDLE';
@@ -49,7 +79,7 @@ function progressFor(task: WorkerTask, live: boolean): string {
 }
 export function buildWorkbench(input: {
   tasks: WorkerTask[]; missions: Mission[]; assignments: AssignmentMap;
-  kinds: RuntimeKindMap; runningIds: string[]; runLog: RunRecord[];
+  kinds: RuntimeKindMap; runningIds: string[]; runLog: RunRecord[]; overlay?: WorkbenchOverlay;
 }): { lanes: WorkbenchLane[]; assignments: WorkbenchAssignment[]; liveCount: number; openCount: number } {
   const missionById = new Map(input.missions.map((m) => [m.id, m]));
   const runByTask = new Map(input.runLog.map((r) => [r.taskId, r]));
@@ -58,14 +88,20 @@ export function buildWorkbench(input: {
     const live = input.runningIds.includes(task.id);
     const run = runByTask.get(task.id);
     const started = run?.startedAt ?? [...task.history].reverse().find((h) => h.to === 'ACTIVE')?.at ?? null;
-    const evidence = task.completionEvidence ?? task.evidence ?? run?.evidence ?? null;
+    const saved = input.overlay?.[task.id];
+    const evidence = task.completionEvidence ?? task.evidence ?? run?.evidence ?? saved?.evidence ?? null;
+    const priority = task.missionId ? (missionById.get(task.missionId)?.priority ?? saved?.priority ?? 'UNKNOWN') : (saved?.priority ?? 'UNKNOWN');
     return {
       id: task.id, title: task.title, lane: laneForTask(task, executor),
-      owner: task.principal ?? 'UNASSIGNED', status: task.state,
-      priority: task.missionId ? (missionById.get(task.missionId)?.priority ?? 'UNKNOWN') : 'UNKNOWN',
-      startedAt: started, progress: progressFor(task, live), evidence,
-      result: task.state === 'COMPLETE' ? (evidence ?? 'COMPLETE — evidence missing') : task.state === 'FAILED' ? (evidence ?? task.history[task.history.length-1]?.note ?? 'FAILED') : 'NO RESULT YET',
+      owner: task.principal ?? 'UNASSIGNED', status: task.state, priority,
+      startedAt: started ?? saved?.startedAt ?? null,
+      progress: live ? progressFor(task, live) : (saved?.progress && task.state !== 'COMPLETE' ? `${progressFor(task, live)} · RESTORED: ${saved.progress}` : progressFor(task, live)),
+      evidence,
+      result: task.state === 'COMPLETE' ? (evidence ?? 'COMPLETE — evidence missing') : task.state === 'FAILED' ? (evidence ?? task.history[task.history.length-1]?.note ?? 'FAILED') : (saved?.result && saved.result !== 'NO RESULT YET' ? saved.result : 'NO RESULT YET'),
       executor, missionId: task.missionId, live,
+      blockedBy: task.dependencies.filter((d) => { const dep = input.tasks.find((t) => t.id === d); return !dep || dep.state !== 'COMPLETE' || !dep.completionEvidence; }),
+      unlocks: input.tasks.filter((t) => t.dependencies.includes(task.id)).map((t) => t.id),
+      updatedAt: task.updatedAt,
     };
   });
   const lanes = WORKBENCH_LANES.map((lane): WorkbenchLane => {
@@ -95,6 +131,7 @@ export function selectParallelBatch(tasks: WorkerTask[], kinds: RuntimeKindMap):
   for (const task of tasks) {
     const executor = kinds[task.id];
     if (!executor || !['UNASSIGNED', 'QUEUED'].includes(task.state)) continue;
+    if (task.dependencies.some((d) => { const dep = tasks.find((t) => t.id === d); return !dep || dep.state !== 'COMPLETE' || !dep.completionEvidence; })) continue;
     const principal = task.principal ?? 'unassigned';
     if (executors.has(executor) || principals.has(principal)) continue;
     if (task.dependencies.some((d) => selected.some((s) => s.id === d))) continue;
@@ -103,4 +140,80 @@ export function selectParallelBatch(tasks: WorkerTask[], kinds: RuntimeKindMap):
     if (selected.length === 12) break;
   }
   return selected;
+}
+
+/* Slice 3 — dependency graph over existing WorkerTask.dependencies. */
+export function dependencyGraph(tasks: WorkerTask[]) {
+  return tasks.map((task) => ({
+    id: task.id, title: task.title, status: task.state,
+    blockedBy: task.dependencies.filter((d) => { const dep = tasks.find((t) => t.id === d); return !dep || dep.state !== 'COMPLETE' || !dep.completionEvidence; }),
+    unlocks: tasks.filter((t) => t.dependencies.includes(task.id)).map((t) => t.id),
+    ready: task.dependencies.every((d) => { const dep = tasks.find((t) => t.id === d); return dep?.state === 'COMPLETE' && !!dep.completionEvidence; }),
+  }));
+}
+export function addTaskDependency(tasks: WorkerTask[], id: string, dependencyId: string): { tasks: WorkerTask[]; error: string | null } {
+  const task = tasks.find((t) => t.id === id); const dep = tasks.find((t) => t.id === dependencyId);
+  if (!task || !dep) return { tasks, error: 'Task or dependency not found.' };
+  if (id === dependencyId) return { tasks, error: 'A task cannot depend on itself.' };
+  if (task.dependencies.includes(dependencyId)) return { tasks, error: 'Dependency already recorded.' };
+  const seen = new Set<string>(); const stack = [dependencyId];
+  while (stack.length) { const cur = stack.pop()!; if (cur === id) return { tasks, error: 'Dependency would create a cycle — refused.' }; if (seen.has(cur)) continue; seen.add(cur); stack.push(...(tasks.find((t) => t.id === cur)?.dependencies ?? [])); }
+  const stamp = new Date().toISOString();
+  return { tasks: saveTasks(tasks.map((t) => t.id === id ? { ...t, dependencies: [...t.dependencies, dependencyId], updatedAt: stamp, history: [...t.history, { at: stamp, from: t.state, to: t.state, note: `Dependency added: blocked by ${dependencyId}.` }] } : t)), error: null };
+}
+/** Auto-unlock: BLOCKED dependent whose prerequisites are all
+ * COMPLETE with evidence returns to WAITING (ready queue). */
+export function autoUnlockDependencies(tasks: WorkerTask[]): { tasks: WorkerTask[]; unlocked: string[] } {
+  let current = tasks; const unlocked: string[] = [];
+  for (const task of tasks) {
+    if (task.state !== 'BLOCKED' || task.dependencies.length === 0) continue;
+    const ready = task.dependencies.every((d) => { const dep = current.find((t) => t.id === d); return dep?.state === 'COMPLETE' && !!dep.completionEvidence; });
+    if (!ready) continue;
+    const r = transitionTask(current, task.id, 'WAITING', { note: 'STAR Workbench: all prerequisites COMPLETE with evidence — auto-unlocked to WAITING.' });
+    if (!r.error) { current = r.tasks; unlocked.push(task.id); }
+  }
+  return { tasks: current, unlocked };
+}
+
+/* Slice 4 — deterministic Supervisor Mode. Recommendations are
+ * records only; reassignment is never fabricated. */
+export interface SupervisorAlert { kind: 'STALLED' | 'DUPLICATE' | 'BLOCKER' | 'REDISTRIBUTE'; taskId: string; message: string; }
+export function supervisorReport(input: { tasks: WorkerTask[]; kinds: RuntimeKindMap; runningIds: string[]; assignments: AssignmentMap; now?: number }): { alerts: SupervisorAlert[]; summary: string[] } {
+  const now = input.now ?? Date.now(); const alerts: SupervisorAlert[] = [];
+  const open = input.tasks.filter((t) => !['COMPLETE', 'FAILED', 'CANCELED'].includes(t.state));
+  for (const task of open) {
+    const ageMin = Math.floor((now - Date.parse(task.updatedAt)) / 60000);
+    if (!input.runningIds.includes(task.id) && ['ACTIVE', 'WAITING', 'QUEUED'].includes(task.state) && ageMin >= 30)
+      alerts.push({ kind: 'STALLED', taskId: task.id, message: `${task.title} stalled ${ageMin}m in ${task.state} with no live page run.` });
+    const blockedBy = task.dependencies.filter((d) => { const dep = input.tasks.find((t) => t.id === d); return !dep || dep.state !== 'COMPLETE' || !dep.completionEvidence; });
+    if (task.state === 'BLOCKED' || blockedBy.length)
+      alerts.push({ kind: 'BLOCKER', taskId: task.id, message: `${task.title} blocked${task.blockerReason ? `: ${task.blockerReason}` : ''}${blockedBy.length ? ` · waiting on ${blockedBy.join(', ')}` : ''}.` });
+  }
+  const groups = new Map<string, WorkerTask[]>();
+  for (const task of open) { const key = `${task.title.trim().toLowerCase()}|${input.kinds[task.id] ?? task.role}`; groups.set(key, [...(groups.get(key) ?? []), task]); }
+  for (const group of groups.values()) if (group.length > 1)
+    for (const dup of group.slice(1)) alerts.push({ kind: 'DUPLICATE', taskId: dup.id, message: `Duplicate assignment: ${dup.title} duplicates ${group[0].id}; pause or cancel the later copy.` });
+  const busy = new Set(open.filter((t) => t.principal).map((t) => t.principal as string));
+  const idle = TRIBE_PRINCIPALS.filter((p) => !busy.has(p.displayName) && input.assignments[p.id]?.currentRole);
+  for (const task of open.filter((t) => !t.principal || t.state === 'BLOCKED').slice(0, 4))
+    if (idle[0]) alerts.push({ kind: 'REDISTRIBUTE', taskId: task.id, message: `Recommend ${idle[0].displayName} (${input.assignments[idle[0].id]?.currentRole}) review ${task.title}; owner/STAR must record any reassignment.` });
+  const summary = WORKBENCH_LANES.map((lane) => {
+    const rows = open.filter((t) => laneForTask(t, input.kinds[t.id] ?? null) === lane.id);
+    const blocked = rows.filter((t) => t.state === 'BLOCKED').length;
+    return `${lane.label}: ${rows.length} open${blocked ? ` · ${blocked} blocked` : ''}${rows.length === 0 ? ' · ready' : ''}`;
+  });
+  return { alerts, summary };
+}
+export function pauseDuplicateAssignments(tasks: WorkerTask[], kinds: RuntimeKindMap): { tasks: WorkerTask[]; paused: string[] } {
+  let current = tasks; const paused: string[] = []; const seen = new Set<string>();
+  for (const task of tasks) {
+    if (['COMPLETE', 'FAILED', 'CANCELED'].includes(task.state)) continue;
+    const key = `${task.title.trim().toLowerCase()}|${kinds[task.id] ?? task.role}`;
+    if (!seen.has(key)) { seen.add(key); continue; }
+    if (['ACTIVE', 'WAITING'].includes(task.state)) {
+      const r = transitionTask(current, task.id, 'PAUSED', { note: 'STAR Supervisor: duplicate assignment paused; original kept.' });
+      if (!r.error) { current = r.tasks; paused.push(task.id); }
+    }
+  }
+  return { tasks: current, paused };
 }

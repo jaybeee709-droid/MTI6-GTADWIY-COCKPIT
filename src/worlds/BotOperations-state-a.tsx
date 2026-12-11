@@ -13,7 +13,7 @@ import { ROLE_LABELS, loadAssignments, type AssignmentMap } from '../principal-a
 import { loadTasks, type WorkerTask } from '../worker-tasks';
 import { RESOURCE_PROVIDERS } from '../resource-catalog-data';
 import { CONTINUOUS_DISCOVERY_ROTATION, decideExecutionMode, loadKinds, runAdHocTask, runParallelBatch, runRuntimeTask, type ParallelBatchTask, type RunRecord, type RuntimeKindMap } from '../worker-runtime';
-import { selectParallelBatch } from '../star-workbench';
+import { autoUnlockDependencies, loadWorkbenchOverlay, pauseDuplicateAssignments, recoverInterruptedTasks, selectParallelBatch } from '../star-workbench';
 import { moneyRadarSummary } from '../money-radar';
 import { runDryRunCycle } from '../executor';
 import { fetchStarStatus } from '../star-client';
@@ -65,7 +65,7 @@ export function useBotOpsStateA() {
   const selectedAssignment = assignments[selectedTribe];
   // Bot work queue (v151) — canonical worker-task store
   // (mti6_worker_tasks_v1). Owner-recorded workflow states only.
-  const [tasks, setTasks] = useState<WorkerTask[]>(() => loadTasks());
+  const [tasks, setTasks] = useState<WorkerTask[]>(() => autoUnlockDependencies(recoverInterruptedTasks(loadTasks(), loadKinds()).tasks).tasks);
   // Source catalog (v152) — read-only view over the generated
   // governed catalog; search + stage filter are local UI state.
   const [catalogQuery, setCatalogQuery] = useState('');
@@ -120,6 +120,12 @@ export function useBotOpsStateA() {
     }
   };
   const [workbenchMsg, setWorkbenchMsg] = useState<string | null>(null);
+  const [workbenchOverlay, setWorkbenchOverlay] = useState(() => loadWorkbenchOverlay());
+  const doPauseDuplicates = () => {
+    const r = pauseDuplicateAssignments(loadTasks(), kinds);
+    setTasks(r.tasks);
+    setWorkbenchMsg(r.paused.length ? `STAR Supervisor paused duplicate assignment(s): ${r.paused.join(', ')}.` : 'STAR Supervisor found no pausable duplicate assignments.');
+  };
   const doRunParallel = async () => {
     if (runningIds.length > 0) return;
     const current = loadTasks();
@@ -140,7 +146,7 @@ export function useBotOpsStateA() {
       setRunLog((log) => [...records, ...log].slice(0, 10));
       setWorkbenchMsg(`Parallel batch finished: ${records.filter((r) => r.outcome === 'COMPLETE').length} complete, ${records.filter((r) => r.outcome === 'FAILED').length} failed. Evidence is on each task.`);
     } finally {
-      setRunningIds([]); setRunStarts({}); setTasks(loadTasks());
+      setRunningIds([]); setRunStarts({}); setTasks(autoUnlockDependencies(loadTasks()).tasks);
     }
   };
   // All-time completed runtime runs, derived from the task
@@ -399,6 +405,8 @@ export function useBotOpsStateA() {
     doRunAll,
     doRunParallel,
     workbenchMsg,
+    workbenchOverlay,
+    doPauseDuplicates,
     completedRuns,
     autoDispatch,
     setAutoDispatch,

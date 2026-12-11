@@ -1,12 +1,16 @@
 /* STAR Workbench — commander + worker lanes over existing stores. */
 import type { BotOpsState } from './BotOperations-core';
 import { SPACE_BG } from './CryptoWorld';
-import { buildWorkbench } from '../star-workbench';
+import { useEffect } from 'react';
+import { buildWorkbench, dependencyGraph, saveWorkbenchOverlay, supervisorReport } from '../star-workbench';
 import { parallelStatus } from '../worker-runtime';
 
 export function WorkbenchSection({ ops }: { ops: BotOpsState }) {
-  const { tasks, missions, assignments, kinds, runningIds, runLog, doRunParallel, workbenchMsg } = ops;
-  const bench = buildWorkbench({ tasks, missions, assignments, kinds, runningIds, runLog });
+  const { tasks, missions, assignments, kinds, runningIds, runLog, doRunParallel, workbenchMsg, workbenchOverlay, doPauseDuplicates } = ops;
+  const bench = buildWorkbench({ tasks, missions, assignments, kinds, runningIds, runLog, overlay: workbenchOverlay });
+  const graph = dependencyGraph(tasks).filter((g) => g.blockedBy.length || g.unlocks.length);
+  const supervisor = supervisorReport({ tasks, kinds, runningIds, assignments });
+  useEffect(() => { saveWorkbenchOverlay(bench.assignments); }, [bench.assignments]);
   const parallel = parallelStatus();
   return (
     <div className="rounded-xl border border-[#8B5CFF]/40 p-4 space-y-3" style={SPACE_BG}>
@@ -19,7 +23,8 @@ export function WorkbenchSection({ ops }: { ops: BotOpsState }) {
       <p className="font-mono text-[10px] leading-relaxed text-[#B8B8B8]">
         STAR DELEGATES; WORKER LANES CARRY THE WORK. LANES MAP EXISTING ROLES, PRINCIPALS,
         MISSIONS, TASKS AND EXECUTORS — NO SECOND TASK STORE. RUNNING MEANS A REAL IN-FLIGHT
-        RUN IN THIS OPEN PAGE ONLY. CLOSING THE PAGE STOPS WORK. FINANCIAL EXECUTION IS DISABLED.
+        RUN IN THIS OPEN PAGE ONLY. CLOSING THE PAGE STOPS WORK; RECORDED STATE RESTORES ON RELOAD
+        AND INTERRUPTED RUNTIME TASKS RECOVER AS PAUSED. FINANCIAL EXECUTION IS DISABLED.
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" onClick={() => void doRunParallel()} disabled={runningIds.length > 0}
@@ -29,6 +34,10 @@ export function WorkbenchSection({ ops }: { ops: BotOpsState }) {
         <span className="font-mono text-[9px] text-[#B8B8B8]">
           MODE: {parallel.mode} · {parallel.reason}
         </span>
+        <button type="button" onClick={doPauseDuplicates}
+          className="flex min-h-[44px] items-center rounded border border-white/20 px-3 font-mono text-[10px] text-white">
+          SUPERVISOR: PAUSE DUPLICATES
+        </button>
       </div>
       {workbenchMsg && <p className="font-mono text-[10px] text-white">{workbenchMsg}</p>}
       <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
@@ -50,6 +59,7 @@ export function WorkbenchSection({ ops }: { ops: BotOpsState }) {
                 </p>
                 <p className="font-mono text-[9px] leading-relaxed text-[#B8B8B8]">
                   STARTED {a.startedAt ? new Date(a.startedAt).toLocaleString('en-US', { hour12: false }) : 'NOT STARTED'} · {a.progress}
+                  {a.blockedBy.length ? ` · BLOCKED BY ${a.blockedBy.join(', ')}` : ''}{a.unlocks.length ? ` · UNLOCKS ${a.unlocks.join(', ')}` : ''}
                 </p>
                 <p className="font-mono text-[9px] leading-relaxed text-[#B8B8B8]">RESULT: {a.result}</p>
               </div>
@@ -58,6 +68,31 @@ export function WorkbenchSection({ ops }: { ops: BotOpsState }) {
           </div>
         ))}
       </div>
+      <div className="grid gap-2 md:grid-cols-2">
+        <div className="rounded border border-white/10 bg-[#050505] px-3 py-2 space-y-1">
+          <p className="font-mono text-[11px] text-white">DEPENDENCY GRAPH</p>
+          {graph.length === 0 && <p className="font-mono text-[9px] text-[#B8B8B8]">NO TASK DEPENDENCIES RECORDED.</p>}
+          {graph.slice(0, 12).map((g) => (
+            <p key={g.id} className="font-mono text-[9px] leading-relaxed text-[#B8B8B8]">
+              {g.title} [{g.status}] {g.blockedBy.length ? `← BLOCKED BY ${g.blockedBy.join(', ')}` : '· READY'}{g.unlocks.length ? ` → UNLOCKS ${g.unlocks.join(', ')}` : ''}
+            </p>
+          ))}
+          <p className="font-mono text-[9px] text-[#B8B8B8]">CYCLES ARE REFUSED. BLOCKED WORK AUTO-UNLOCKS TO WAITING WHEN PREREQUISITES COMPLETE WITH EVIDENCE.</p>
+        </div>
+        <div className="rounded border border-white/10 bg-[#050505] px-3 py-2 space-y-1">
+          <p className="font-mono text-[11px] text-white">STAR SUPERVISOR</p>
+          {supervisor.summary.map((line) => <p key={line} className="font-mono text-[9px] text-[#B8B8B8]">{line}</p>)}
+          {supervisor.alerts.length === 0 && <p className="font-mono text-[9px] text-[#B8B8B8]">NO STALLED, DUPLICATE, OR BLOCKED ASSIGNMENTS DETECTED.</p>}
+          {supervisor.alerts.slice(0, 12).map((a, i) => (
+            <p key={`${a.kind}-${a.taskId}-${i}`} className="font-mono text-[9px] leading-relaxed" style={{ color: a.kind === 'BLOCKER' ? '#FFB020' : '#B8B8B8' }}>
+              {a.kind}: {a.message}
+            </p>
+          ))}
+        </div>
+      </div>
+      <p className="font-mono text-[9px] text-[#B8B8B8]">
+        PERSISTENCE: CANONICAL TASKS/MISSIONS/KINDS + WORKBENCH OVERLAY IN LOCALSTORAGE. COCKPITDB INDEXEDDB VERSION/SCHEMA UNCHANGED.
+      </p>
     </div>
   );
 }
