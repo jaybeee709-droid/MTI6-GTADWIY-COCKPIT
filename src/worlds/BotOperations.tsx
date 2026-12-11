@@ -50,6 +50,7 @@ import { TheaterRadarSection } from './BotOperations-theater';
 import { Registries1Section } from './BotOperations-registries1';
 import { Registries2Section } from './BotOperations-registries2';
 import { CandidateDiscoverySection } from './BotOperations-candidate-discovery';
+import { BotKnowledgeSection } from './BotOperations-knowledge';
 
 export const BotOperations: FC = () => {
   const ops = useBotOperationsState();
@@ -73,6 +74,7 @@ export const BotOperations: FC = () => {
       <Registries1Section ops={ops} />
       <Registries2Section ops={ops} />
       <CandidateDiscoverySection />
+      <BotKnowledgeSection />
     </div>
   );
 };
