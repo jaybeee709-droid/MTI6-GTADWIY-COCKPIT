@@ -43,7 +43,7 @@ const COINPAPRIKA_IDS: Record<string, string> = {
 /* CoinGecko leg — the keyed proxy ONLY (P9, U2). The browser never
  * calls CoinGecko directly and there is no keyless fallback:
  * gatewayPost throws StarError (AUTH_REQUIRED when no
- * MTI6_COINGECKO_API_KEY is configured on the server) and the
+ * MTI6_COINGECKO_API_KEY / COINGECKO_API_KEY is configured on the server) and the
  * fetchPrice fetcher turns that into an honest observation note
  * while the chain continues to the next provider. */
 async function priceFromCoinGecko(sym: string): Promise<PriceValue | null> {
@@ -278,7 +278,7 @@ export function fetchPrice(sym: string): Promise<Observation<PriceValue>> {
             return {
               value,
               source,
-              note: `CoinGecko (keyed proxy) answered AUTH_REQUIRED — no MTI6_COINGECKO_API_KEY on the server. Prices continued via ${source} (a separate provider, not a CoinGecko fallback).`,
+              note: `CoinGecko (keyed proxy) answered AUTH_REQUIRED — no MTI6_COINGECKO_API_KEY / COINGECKO_API_KEY on the server. Prices continued via ${source} (a separate provider, not a CoinGecko fallback).`,
             };
           }
           return { value, source };

@@ -36,7 +36,8 @@
 // PIPELINES (added 2026-11-23, owner's "make the pipelines, get the
 // APIs" direction): two more narrowly scoped actions behind the
 // same discipline — market.prices and the five crypto.* actions
-// (CoinGecko: the owner's Demo key from MTI6_COINGECKO_API_KEY,
+// (CoinGecko: the owner's Demo key from MTI6_COINGECKO_API_KEY first,
+// falling back to the existing COINGECKO_API_KEY Netlify variable,
 // required — there is no keyless fallback; the key travels only in
 // the server-to-server x-cg-demo-api-key header) and geo.geocode
 // (a fallback CHAIN:
@@ -357,7 +358,7 @@ function readPipelineKeys() {
   const env = typeof process !== "undefined" && process.env ? process.env : {};
   const pick = (v) => (typeof v === "string" && v.length > 0 ? v : null);
   return {
-    coingecko: pick(env.MTI6_COINGECKO_API_KEY),
+    coingecko: pick(env.MTI6_COINGECKO_API_KEY) || pick(env.COINGECKO_API_KEY),
     geoapify: pick(env.MTI6_GEOAPIFY_KEY),
     locationiq: pick(env.MTI6_LOCATIONIQ_KEY)
   };
@@ -452,7 +453,7 @@ export default async (req) => {
         },
         star: { configured: star.configured, model: star.configured ? star.model : null },
         controlPlane: { authEnforced: CONTROL_PLANE_AUTH_ENFORCED, jwtRequired: CONTROL_PLANE_AUTH_ENFORCED },
-        note: "Providers sit behind the proxy as Capability Router providers; configured means the server's Netlify variable exists (presence only, never a value). CoinGecko is keyed-only via MTI6_COINGECKO_API_KEY (Demo plan, 10,000 credits/month; no keyless fallback). STAR chat is available when star.configured is true; otherwise STAR remains in demo mode. Powered by CoinGecko."
+        note: "Providers sit behind the proxy as Capability Router providers; configured means the server's Netlify variable exists (presence only, never a value). CoinGecko is keyed-only via MTI6_COINGECKO_API_KEY or COINGECKO_API_KEY (Demo plan, 10,000 credits/month; no keyless fallback). STAR chat is available when star.configured is true; otherwise STAR remains in demo mode. Powered by CoinGecko."
       }, null, 200);
     }
     case "gateway.ping":

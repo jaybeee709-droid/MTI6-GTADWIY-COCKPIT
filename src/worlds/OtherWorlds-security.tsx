@@ -382,7 +382,7 @@ export const SecurityWorld: React.FC = () => {
         {[
           { id: 'star', name: 'STAR BRAIN (OPENROUTER)', unlocks: "STAR's live model answers, grounded in the platform's records", env: 'MTI6_STAR_API_KEY', cost: 'FREE_WITH_LIMITS' },
           { id: 'transitland', name: 'TRANSITLAND', unlocks: 'Transit stops + departures on the World Map', env: 'TRANSITLAND_API_KEY', cost: 'FREE_WITH_LIMITS' },
-          { id: 'coingecko', name: 'COINGECKO (DEMO KEY)', unlocks: 'Keyed price pipeline through the gateway — higher limits; prices also flow keyless at public limits', env: 'MTI6_COINGECKO_API_KEY', cost: 'FREE_WITH_LIMITS' },
+          { id: 'coingecko', name: 'COINGECKO (DEMO KEY)', unlocks: 'Keyed price pipeline through the gateway — higher limits; prices also flow keyless at public limits', env: 'MTI6_COINGECKO_API_KEY / COINGECKO_API_KEY', cost: 'FREE_WITH_LIMITS' },
           { id: 'geoapify', name: 'GEOAPIFY', unlocks: 'Geocoding primary — GO TO PLACE on the World Map', env: 'MTI6_GEOAPIFY_KEY', cost: 'FREE_WITH_LIMITS' },
           { id: 'locationiq', name: 'LOCATIONIQ', unlocks: 'Geocoding fallback in the same chain', env: 'MTI6_LOCATIONIQ_KEY', cost: 'FREE_WITH_LIMITS' },
         ].map((p) => {

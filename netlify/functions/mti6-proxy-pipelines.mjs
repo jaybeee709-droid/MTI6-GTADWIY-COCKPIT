@@ -44,7 +44,7 @@ export async function handleMarketPrices(payload, apiKey) {
 // ------------------------------------------------------------------
 
 function coinGeckoMissingKey() {
-  return pipelineFail("coingecko", "AUTH_REQUIRED", "No CoinGecko Demo key is configured on the server (Netlify MTI6_COINGECKO_API_KEY).", 401);
+  return pipelineFail("coingecko", "AUTH_REQUIRED", "No CoinGecko Demo key is configured on the server (Netlify MTI6_COINGECKO_API_KEY or COINGECKO_API_KEY).", 401);
 }
 
 async function callCoinGecko(path, searchParams, apiKey) {
@@ -70,7 +70,7 @@ async function callCoinGecko(path, searchParams, apiKey) {
     data = null;
   }
   if (res.status === 401 || res.status === 403) {
-    return { error: pipelineFail("coingecko", "AUTH_REQUIRED", "CoinGecko rejected the API key. Check the MTI6_COINGECKO_API_KEY Netlify variable.", 401) };
+    return { error: pipelineFail("coingecko", "AUTH_REQUIRED", "CoinGecko rejected the API key. Check the MTI6_COINGECKO_API_KEY / COINGECKO_API_KEY Netlify variable.", 401) };
   }
   if (res.status === 429) {
     const retryAfter = res.headers ? res.headers.get("retry-after") : null;

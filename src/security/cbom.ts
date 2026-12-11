@@ -16,7 +16,7 @@
  *   - netlify/functions/mti6-proxy.mjs — server-side SHA-256 owner-lock
  *     verification (node:crypto createHash + timingSafeEqual).
  *   - src/security-posture-data.ts (generated from the proxy) —
- *     PROXY_ENV_NAMES: the 14 server env-var NAMES the proxy reads.
+ *     PROXY_ENV_NAMES: the 17 server env-var NAMES the proxy reads.
  *   - src/owner-lock.ts — Google ID token email-claim decode, the
  *     sessionStorage unlocked flag, VITE_MTI6_GOOGLE_CLIENT_ID.
  *   - src/injected-wallets.ts — wallet detection only; no signing,
@@ -131,7 +131,7 @@ export const CBOM_ENTRIES: CbomEntry[] = [
     status: 'ACTIVE',
     custody: 'SERVER',
     source: 'src/security-posture-data.ts + src/api-registry-catalog-1.ts',
-    note: 'Name mismatch recorded in the catalog: the proxy reads MTI6_COINGECKO_API_KEY but Netlify holds COINGECKO_API_KEY (existing Demo key). The gateway reports coingecko false; keyless public prices still flow. Name only.',
+    note: 'Proxy reads MTI6_COINGECKO_API_KEY first and falls back to COINGECKO_API_KEY, the existing Demo key in Netlify. Name only; value server-side only.',
   },
   {
     id: 'cbom-geoapify-key',

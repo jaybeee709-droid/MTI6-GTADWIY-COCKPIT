@@ -5,8 +5,8 @@
  * holds no key: one transport posts {action, payload} to the
  * Deploy Preview /api/mti6 proxy, action restricted to the six
  * already-allowlisted price actions. The CoinGecko key lives
- * server-side (MTI6_COINGECKO_API_KEY); until Daniel creates that
- * exact Netlify variable, AUTH_REQUIRED -> NO_DATA is the honest
+ * server-side (MTI6_COINGECKO_API_KEY, falling back to
+ * COINGECKO_API_KEY); with neither configured, AUTH_REQUIRED -> NO_DATA is the honest
  * outcome, never a fabricated or zero price.
  *
  * Freshness vocabulary mirrors web: LIVE / CACHED / STALE /
@@ -275,7 +275,7 @@ export async function fetchPrices(options: FetchPricesOptions = {}): Promise<Mon
       code,
       note:
         code === 'AUTH_REQUIRED'
-          ? 'AUTH_REQUIRED — no MTI6_COINGECKO_API_KEY configured on the server yet. NO_DATA until Daniel completes that Netlify step.'
+          ? 'AUTH_REQUIRED — no MTI6_COINGECKO_API_KEY / COINGECKO_API_KEY configured on the server. NO_DATA.'
           : `${message} NO_DATA.`,
     });
   }

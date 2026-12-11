@@ -26,9 +26,9 @@
  *
  * KEY STATUS RULE: CONFIGURED means the exact env name the code
  * reads is present in Netlify per the Nov 25 dashboard check.
- * A key present under a DIFFERENT name does NOT count — see the
- * CoinGecko name mismatch (proxy reads MTI6_COINGECKO_API_KEY;
- * Netlify holds COINGECKO_API_KEY), recorded on that entry.
+ * A key present under a DIFFERENT name counts only when the code
+ * explicitly reads that name — CoinGecko reads
+ * MTI6_COINGECKO_API_KEY first, then COINGECKO_API_KEY.
  *
  * USAGE RULE: usage is 'UNKNOWN' on every entry. There is no
  * usage metering anywhere in the app — no call counter, no

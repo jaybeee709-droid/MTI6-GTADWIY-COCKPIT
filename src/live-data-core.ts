@@ -13,7 +13,7 @@
  * Most sources are keyless and public, reached directly from the
  * client — no secrets exist in this layer for those legs. CoinGecko
  * is the exception: it is reached ONLY through the keyed proxy
- * (/api/mti6 crypto.* actions, MTI6_COINGECKO_API_KEY server-side);
+ * (/api/mti6 crypto.* actions, MTI6_COINGECKO_API_KEY / COINGECKO_API_KEY server-side);
  * the browser never calls CoinGecko directly and there is no keyless
  * fallback. Chains follow the platform's fallback discipline (the
  * vanilla PriceScout order for prices): first success wins, every
