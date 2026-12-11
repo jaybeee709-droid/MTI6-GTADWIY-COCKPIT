@@ -1,0 +1,18 @@
+import { installLocalStorageShim, loadBundled, makeChecks } from './workforce-test-helpers.mjs';
+installLocalStorageShim();
+const { buildWorkbench, laneForTask, selectParallelBatch, WORKBENCH_LANES } = await loadBundled('src/star-workbench.ts', 'star-workbench');
+const { check, report } = makeChecks('STAR Workbench');
+const task = (id, role, principal, state='QUEUED', extra={}) => ({ id, title:id, role, tribeId:null, principal, state, status:state, dependencies:[], approvalRequired:true, approvalStatus:'PENDING', inputs:[], outputs:[], blockerReason:null, history:[{at:'2026-12-11T00:00:00Z',from:null,to:'UNASSIGNED',note:'created'}], completionEvidence:null, evidence:null, completion:null, createdAt:'2026-12-11T00:00:00Z', updatedAt:'2026-12-11T00:00:00Z', missionId:null, ...extra });
+const tasks=[task('t1','Research','JUDAH'),task('t2','Monitoring','LEVI'),task('t3','Monitoring','JUDAH'),task('t4','Knowledge','JOSEPH','COMPLETE',{completionEvidence:'records checked',missionId:'m1'})];
+const kinds={t1:'price-check',t2:'provider-status',t3:'provider-status',t4:'universe-check'};
+check('six lanes', WORKBENCH_LANES.length===6);
+check('executor maps provider lane', laneForTask(tasks[1], kinds.t2)==='provider-health');
+check('role maps encyclopedia lane', laneForTask(tasks[3], null)==='encyclopedia');
+const bench=buildWorkbench({tasks,missions:[{id:'m1',priority:'High'}],assignments:{},kinds,runningIds:['t1'],runLog:[]});
+check('live count from in-flight only', bench.liveCount===1 && bench.lanes.find(l=>l.id==='research').state==='RUNNING');
+check('priority from mission, unknown otherwise', bench.assignments.find(a=>a.id==='t4').priority==='High' && bench.assignments.find(a=>a.id==='t1').priority==='UNKNOWN');
+check('evidence becomes result', bench.assignments.find(a=>a.id==='t4').result==='records checked');
+const batch=selectParallelBatch(tasks,kinds);
+check('parallel batch independent only', batch.map(t=>t.id).join(',')==='t1,t2');
+check('security watching not fabricated running', bench.lanes.find(l=>l.id==='security').state==='WATCHING');
+report();

@@ -12,7 +12,8 @@ import { TRIBE_PRINCIPALS } from '../worlds-data';
 import { ROLE_LABELS, loadAssignments, type AssignmentMap } from '../principal-assignments';
 import { loadTasks, type WorkerTask } from '../worker-tasks';
 import { RESOURCE_PROVIDERS } from '../resource-catalog-data';
-import { CONTINUOUS_DISCOVERY_ROTATION, decideExecutionMode, loadKinds, runAdHocTask, runRuntimeTask, type ParallelBatchTask, type RunRecord, type RuntimeKindMap } from '../worker-runtime';
+import { CONTINUOUS_DISCOVERY_ROTATION, decideExecutionMode, loadKinds, runAdHocTask, runParallelBatch, runRuntimeTask, type ParallelBatchTask, type RunRecord, type RuntimeKindMap } from '../worker-runtime';
+import { selectParallelBatch } from '../star-workbench';
 import { moneyRadarSummary } from '../money-radar';
 import { runDryRunCycle } from '../executor';
 import { fetchStarStatus } from '../star-client';
@@ -116,6 +117,30 @@ export function useBotOpsStateA() {
     );
     for (const t of runnable) {
       await doRun(t);
+    }
+  };
+  const [workbenchMsg, setWorkbenchMsg] = useState<string | null>(null);
+  const doRunParallel = async () => {
+    if (runningIds.length > 0) return;
+    const current = loadTasks();
+    const selected = selectParallelBatch(current, kinds);
+    if (selected.length < 2) {
+      setWorkbenchMsg('PARALLEL NOT STARTED — need at least 2 queued runtime tasks with different executors and different principals. Queue independent work first; rotation remains available.');
+      return;
+    }
+    const now = Date.now();
+    setRunningIds(selected.map((t) => t.id));
+    setRunStarts(Object.fromEntries(selected.map((t) => [t.id, now])));
+    setWorkbenchMsg(`STAR dispatched ${selected.length} independent assignments in parallel in this page.`);
+    try {
+      const records = await runParallelBatch(current, selected.map((task) => ({
+        task, executor: kinds[task.id] as string, needsParallel: true,
+        parallelReason: 'owner pressed STAR Workbench parallel dispatch',
+      })), (t) => setTasks(t));
+      setRunLog((log) => [...records, ...log].slice(0, 10));
+      setWorkbenchMsg(`Parallel batch finished: ${records.filter((r) => r.outcome === 'COMPLETE').length} complete, ${records.filter((r) => r.outcome === 'FAILED').length} failed. Evidence is on each task.`);
+    } finally {
+      setRunningIds([]); setRunStarts({}); setTasks(loadTasks());
     }
   };
   // All-time completed runtime runs, derived from the task
@@ -372,6 +397,8 @@ export function useBotOpsStateA() {
     setRunStarts,
     doRun,
     doRunAll,
+    doRunParallel,
+    workbenchMsg,
     completedRuns,
     autoDispatch,
     setAutoDispatch,
