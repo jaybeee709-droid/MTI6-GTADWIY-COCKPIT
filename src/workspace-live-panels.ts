@@ -1,6 +1,6 @@
 /* Workspace live-panel mounts (2026-12-12, Crypto World package 2).
  *
- * Audit finding: only 8 of 58 workspace details mounted a live panel
+ * Audit finding: only 8 of 58 workspace details mounted a live panel (27/58 after the first mount package; this file now mounts 27, total 35/58 with lending + CW-6)
  * (lending + the seven CW-6 routing/derivatives panels), while
  * governed keyless feeds already existed adjacent — DefiLlama
  * yields/fees/volumes/stablecoins/protocol index, Pendle, Snapshot
@@ -35,6 +35,8 @@ export type LivePanelKind =
   | 'protocol-index' // ProtocolIndexPanel (DefiLlama Protocols)
   | 'stablecoins' // StablecoinsPanel (DefiLlama Stablecoins)
   | 'lending' // LendingLivePanel (supply + Morpho/Kamino borrow)
+  | 'bitcoin-tip' // fetchBitcoinTip (Blockstream Esplora, keyless)
+  | 'server-bots' // fetchServerBotStatus (bots.serverStatus gateway)
   | 'live-surfaces'; // CryptoLiveSurfaces bundle (all seven panels)
 
 export interface WorkspaceLivePanelMount {
@@ -235,6 +237,85 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
     ],
     notConnectedLegs: [
       { id: 'onchain-governance', title: 'On-chain voting / delegation observation', state: 'NOT_CONNECTED', reason: 'No on-chain governance source is wired and no wallet is on record; Snapshot proposals are never relabelled as on-chain votes.' },
+    ],
+  },
+  /* ---- Package 2 rest (2026-12-12): remaining workspaces where an
+   * existing governed feed genuinely observes the subject. Every
+   * other remaining workspace gets a structured honest panel
+   * (src/workspace-structured-panels.ts) — never a relabelled feed. */
+  home: {
+    workspaceId: 'home',
+    panels: [
+      { kind: 'live-surfaces', note: 'Command-center observation: every governed live surface in one place — the same bundle as Crypto World home. One governed call per panel; the governor dedupes and TTL-caches.' },
+    ],
+    notConnectedLegs: [
+      { id: 'owner-summary', title: 'Owner balance / earnings summary', state: 'NOT_CONNECTED', reason: 'No wallet address is on record; no balance, earnings or profit figure is shown or invented.' },
+    ],
+  },
+  swap: {
+    workspaceId: 'swap',
+    panels: [
+      { kind: 'dex-volumes', note: 'The venues a swap would route across: 24h DEX volume observation (DefiLlama DEX Overview, keyless). Volume is not a quote and not a best-route claim.' },
+      { kind: 'protocol-fees', note: 'Venue fee observation (DefiLlama Fees Overview, keyless) — a cost input, never owner earnings.' },
+    ],
+    notConnectedLegs: [
+      { id: 'swap-quote-here', title: 'Swap quote inside this detail', state: 'NOT_CONNECTED', reason: 'Quote observation lives on the Swap Desk (keyless quote chain, quote-only); no quote is mounted here and nothing here signs or sends.' },
+    ],
+  },
+  networks: {
+    workspaceId: 'networks',
+    panels: [
+      { kind: 'bitcoin-tip', note: 'Bitcoin network observation: current block height (Blockstream Esplora public read API, keyless, read-only). One network only — never relabelled as multi-chain state.' },
+      { kind: 'protocol-index', note: 'Protocol identity and audit-evidence observation across chains (DefiLlama Protocols, keyless). Identity evidence only.' },
+    ],
+    notConnectedLegs: [
+      { id: 'solana-network', title: 'Solana network observation (Helius)', state: 'NOT_CONNECTED', reason: 'Helius key is AUTH_REJECTED (401/403 surfaced honestly by the gateway); Solana reads stay NOT_CONNECTED until a working key is placed.' },
+      { id: 'other-chains', title: 'Per-chain height / gas / finality observation', state: 'NOT_CONNECTED', reason: 'No per-chain source beyond the Bitcoin tip is wired here; no chain figure is derived from another chain.' },
+    ],
+  },
+  mining: {
+    workspaceId: 'mining',
+    panels: [
+      { kind: 'bitcoin-tip', note: 'Proof-of-work network observation: Bitcoin block height (Blockstream Esplora, keyless, read-only). Height is not hashrate, difficulty, or mining income.' },
+    ],
+    notConnectedLegs: [
+      { id: 'hashrate-difficulty', title: 'Hashrate / difficulty / miner revenue observation', state: 'NOT_CONNECTED', reason: 'No hashrate, difficulty or miner-revenue source is wired; none is derived from block height.' },
+    ],
+  },
+  btcfi: {
+    workspaceId: 'btcfi',
+    panels: [
+      { kind: 'bitcoin-tip', note: 'Underlying-network context only: Bitcoin block height (Blockstream Esplora, keyless). This is NOT a BTCFi protocol, yield, or bridge figure.' },
+    ],
+    notConnectedLegs: [
+      { id: 'btcfi-protocols', title: 'BTCFi protocol / wrapped-BTC observation', state: 'NOT_CONNECTED', reason: 'No BTCFi protocol source is wired; no protocol, reserve or rate figure is invented.' },
+    ],
+  },
+  payments: {
+    workspaceId: 'payments',
+    panels: [
+      { kind: 'stablecoins', note: 'Settlement-asset context: stablecoin peg and circulating-supply observation (DefiLlama Stablecoins, keyless). Peg state is not payment volume.' },
+    ],
+    notConnectedLegs: [
+      { id: 'payment-volume', title: 'Payment / settlement volume observation', state: 'NOT_CONNECTED', reason: 'No payments-volume source is wired; no settlement figure is derived from peg or supply data.' },
+    ],
+  },
+  gauges: {
+    workspaceId: 'gauges',
+    panels: [
+      { kind: 'yields', projects: ['curve-dex'], note: `Gauge-adjacent context only: Curve pools in the watched set. A pool rate is NOT a gauge vote, bribe, or incentive figure. ${YIELDS_SOURCE_NOTE}` },
+    ],
+    notConnectedLegs: [
+      { id: 'gauge-votes', title: 'Gauge vote / bribe / incentive observation', state: 'NOT_CONNECTED', reason: 'No gauge-vote or bribe-market source is wired; nothing is derived from pool APY.' },
+    ],
+  },
+  'bot-ops': {
+    workspaceId: 'bot-ops',
+    panels: [
+      { kind: 'server-bots', note: 'Server bot runtime observation: STAR supervising rotating Tribe principals on the Netlify scheduled tick (bots.serverStatus gateway). Practice/research only — execution DISABLED, no earnings claimed. NOT_YET_RUN / STALE / DATA_UNAVAILABLE render as-is.' },
+    ],
+    notConnectedLegs: [
+      { id: 'worker-runtime', title: 'Always-on worker runtime', state: 'NOT_CONNECTED', reason: 'The in-page worker runtime runs only while the page is open; server ticks are the recorded practice/research runs above, nothing more.' },
     ],
   },
 };

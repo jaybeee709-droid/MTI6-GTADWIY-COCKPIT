@@ -32,6 +32,7 @@ import { MonoLine, Panel, StatusPill } from './shared';
 import { LendingLivePanel } from './LendingLivePanel';
 import { Cw6DepthPanel } from './Cw6DepthPanel';
 import { WorkspaceLivePanels } from './WorkspaceLivePanels';
+import { WorkspaceStructuredPanel } from './WorkspaceStructuredPanel';
 import { cw6DepthFor } from '../cw6-routing-derivatives';
 import {
   KIND_TO_REGISTRY,
@@ -106,6 +107,7 @@ export const WorkspaceSurface: React.FC<{
       </Panel>
 
       {isNoFeed ? (
+        <>
         <Panel title="Honest shell — no canonical feed">
           <MonoLine>
             NO CANONICAL FEED EXISTS FOR THIS WORKSPACE. NOTHING IS SHOWN BELOW BECAUSE THERE IS
@@ -126,6 +128,8 @@ export const WorkspaceSurface: React.FC<{
             · NOT_CONNECTED.
           </MonoLine>
         </Panel>
+        <WorkspaceStructuredPanel id={id} />
+        </>
       ) : (
         <>
           {id === 'lending' ? <LendingLivePanel /> : null}
@@ -136,6 +140,10 @@ export const WorkspaceSurface: React.FC<{
               Gated seats and cex-intelligence never reach here with
               a mount (cex renders the honest shell above). */}
           <WorkspaceLivePanels id={id} />
+          {/* Package 2 rest: structured honest panel where no
+              governed source exists (23 workspaces) — renders
+              nothing for live-mounted workspaces. */}
+          <WorkspaceStructuredPanel id={id} />
           <Panel title="Why this workspace (§69 — the recorded chain)">
             <div className="space-y-1.5">
               <MonoLine>

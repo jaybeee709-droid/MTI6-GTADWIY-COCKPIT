@@ -17,6 +17,7 @@ import type { WorldId } from '../app-types';
 import { MonoLine, Panel, ScreenHeader, StatusPill } from './shared';
 import { WorkspaceSurface, isBuiltWorkspace } from './CryptoWorkspaces-surface';
 import { DexPracticePanel } from './DexPracticePanel';
+import { WorkspaceStructuredPanel } from './WorkspaceStructuredPanel';
 
 export const majorTitle = (id: string): string =>
   CANONICAL_60.find((m) => m.id === id)?.title ?? id;
@@ -289,6 +290,13 @@ export const WorkspaceDetail: React.FC<{
           generic, gated seats and CEX no-feed alike) — practice
           mode at the recorded ladderTop, page-open sessions,
           outcomes only from owner-pressed runs. */}
+      {/* Package 2 rest: structured honest panel for workspaces
+          with no governed live source (gated seats, encyclopedia,
+          CEX shell via surface, and built structured workspaces
+          via WorkspaceSurface). Renders nothing elsewhere. */}
+      {!(isBuiltWorkspace(id) || id === 'cex-intelligence') ? (
+        <WorkspaceStructuredPanel id={id} />
+      ) : null}
       <DexPracticePanel workspaceId={id} />
     </div>
   );

@@ -73,12 +73,23 @@ check('every yields project filter stays inside the watched set',
     m.panels.every((p) => !p.projects || p.projects.every((x) => watched.has(x)))));
 
 const s = workspaceLiveSummary();
-check('summary: 19 newly mounted, 27/58 with a live panel',
-  s.mountedHere === 19 && s.totalWithLivePanel === 27,
+check('summary: 27 mounted here, 35/58 with a live panel',
+  s.mountedHere === 27 && s.totalWithLivePanel === 35,
   JSON.stringify(s));
 check('summary counts panels and NOT_CONNECTED legs',
-  s.panels >= 19 && s.notConnectedLegs >= 10, JSON.stringify(s));
+  s.panels >= 27 && s.notConnectedLegs >= 15, JSON.stringify(s));
 check('honesty guard clean', workspaceLiveHonestyViolations().length === 0,
   workspaceLiveHonestyViolations().join(','));
+
+check('package-2 rest mounts: home/swap/networks/mining/btcfi/payments/gauges/bot-ops',
+  ['home','swap','networks','mining','btcfi','payments','gauges','bot-ops']
+    .every((id) => workspaceLiveMountFor(id)));
+check('networks/mining/btcfi mount bitcoin-tip; bot-ops mounts server-bots',
+  ['networks','mining','btcfi'].every((id) =>
+    workspaceLiveMountFor(id)?.panels.some((p) => p.kind === 'bitcoin-tip')) &&
+  workspaceLiveMountFor('bot-ops')?.panels.some((p) => p.kind === 'server-bots'));
+check('networks records Helius AUTH_REJECTED honestly',
+  workspaceLiveMountFor('networks')?.notConnectedLegs.some(
+    (l) => /Helius/.test(l.title) && /AUTH_REJECTED/.test(l.reason)));
 
 report();

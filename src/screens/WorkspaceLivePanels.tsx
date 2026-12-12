@@ -13,7 +13,8 @@
  * Nothing here writes, signs, trades, or moves funds.
  */
 import React from 'react';
-import { fetchYields, fmtUsd, useObservation } from '../live-data';
+import { fetchBitcoinTip, fetchYields, fmtUsd, useObservation } from '../live-data';
+import { fetchServerBotStatus } from '../server-bot-runtime';
 import { ProvenanceChip } from '../ProvenanceChip';
 import { MonoLine, Panel } from './shared';
 import { LendingLivePanel } from './LendingLivePanel';
@@ -93,6 +94,67 @@ const YieldsStrip: React.FC<{ projects?: string[] }> = ({ projects }) => {
   );
 };
 
+/** Bitcoin tip strip over the existing fetchBitcoinTip fetcher
+ *  (Blockstream Esplora public read API, keyless, read-only). */
+const BitcoinTipStrip: React.FC = () => {
+  const tip = useObservation(() => fetchBitcoinTip(), []);
+  return (
+    <div className="rounded-xl border border-white/10 bg-[#101010] p-4 space-y-2">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+        <p className="font-mono text-[11px] font-semibold text-[#00B7FF]">
+          LIVE DATA — BITCOIN BLOCK HEIGHT · BLOCKSTREAM ESPLORA
+        </p>
+        <span className="flex items-center gap-2">
+          <ProvenanceChip obs={tip.obs} compact />
+          <button type="button" onClick={tip.refresh} disabled={tip.loading}
+            className="rounded border border-white/15 bg-[#151515] px-2 py-1 font-mono text-[10px] text-white hover:border-[#00B7FF]/60 disabled:opacity-50">
+            {tip.loading ? 'LOADING…' : 'REFRESH'}
+          </button>
+        </span>
+      </div>
+      <p className="font-mono text-xs text-white">
+        {tip.obs.value
+          ? `BLOCK HEIGHT ${tip.obs.value.height.toLocaleString('en-US')} — observed at fetch time, read-only.`
+          : tip.loading
+            ? 'FETCHING — Blockstream Esplora tip height…'
+            : 'NO DATA — Blockstream Esplora could not be reached. No height is invented.'}
+      </p>
+    </div>
+  );
+};
+
+/** Server bot status strip over the existing bots.serverStatus
+ *  gateway read. State renders exactly as the server records it. */
+const ServerBotsStrip: React.FC = () => {
+  const [status, setStatus] = React.useState<Awaited<ReturnType<typeof fetchServerBotStatus>> | null>(null);
+  const load = React.useCallback(() => { void fetchServerBotStatus().then(setStatus); }, []);
+  React.useEffect(load, [load]);
+  return (
+    <div className="rounded-xl border border-white/10 bg-[#101010] p-4 space-y-2">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+        <p className="font-mono text-[11px] font-semibold text-[#00B7FF]">
+          LIVE DATA — SERVER BOT RUNTIME · STAR + ROTATING TRIBE PRINCIPALS
+        </p>
+        <button type="button" onClick={load}
+          className="rounded border border-white/15 bg-[#151515] px-2 py-1 font-mono text-[10px] text-white hover:border-[#00B7FF]/60">
+          REFRESH
+        </button>
+      </div>
+      {status === null ? (
+        <p className="font-mono text-[11px] text-[#B8B8B8]">QUERYING bots.serverStatus…</p>
+      ) : (
+        <div className="space-y-1 font-mono text-[11px] text-[#B8B8B8]">
+          <p><span className="font-semibold text-white">{status.state}</span> · schedule {status.scheduleCron} · ticks recorded: {status.tickCount ?? 'UNKNOWN'} · last run: {status.lastRunAt ?? 'NOT RECORDED'}</p>
+          {status.latest && (
+            <p>LATEST RUN {status.latest.id}: {status.latest.tasks.map((t) => `${t.principal} ${t.kind}=${t.state}`).join(' · ') || 'NO TASKS RECORDED'}</p>
+          )}
+          <p>EXECUTION DISABLED — PRACTICE/RESEARCH ONLY, NO EARNINGS CLAIMED.{status.note ? ` ${status.note}` : ''}</p>
+        </div>
+      )}
+    </div>
+  );
+};
+
 function renderPanel(mount: WorkspaceLivePanelMount): React.ReactNode {
   switch (mount.kind) {
     case 'yields':
@@ -111,6 +173,10 @@ function renderPanel(mount: WorkspaceLivePanelMount): React.ReactNode {
       return <StablecoinsPanel />;
     case 'lending':
       return <LendingLivePanel />;
+    case 'bitcoin-tip':
+      return <BitcoinTipStrip />;
+    case 'server-bots':
+      return <ServerBotsStrip />;
     case 'live-surfaces':
       return <CryptoLiveSurfaces />;
   }
