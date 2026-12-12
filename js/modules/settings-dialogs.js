@@ -16,7 +16,7 @@
     const confirmInput = el("input", { class: "input", type: "password", placeholder: "Confirm passphrase" });
     const box = el("div", { class: "modal-box" }, [
       el("h2", {}, "Export Encrypted Backup"),
-      el("p", { class: "about-text" }, "Your backup file is encrypted with this passphrase. Keep it safe — without it, the backup cannot be restored."),
+      el("p", { class: "about-text" }, "Your backup file is encrypted with this passphrase and includes CockpitDB plus eligible MTI6 local records. Live unlock/permission authority is never backed up or restored. Keep the passphrase safe — without it, the backup cannot be restored."),
       el("label", { class: "field-label" }, "Passphrase"),
       passInput,
       el("label", { class: "field-label" }, "Confirm"),

@@ -164,7 +164,7 @@ export function GlobeCockpitHealth({ ctx }: { ctx: WorldGlobeCtx }) {
           <div>System Health: PARTIAL</div>
           <div>STAR Status: {ctx.starConfigured === null ? 'CHECKING…' : ctx.starConfigured ? 'CONNECTED VIA GATEWAY' : 'DISCONNECTED'}</div>
           <div>Bot Status: PROPOSE-ONLY</div>
-          <div>Data Status: {ctx.cockpitDb.status} ({ctx.cockpitDb.storeCount} stores)</div>
+          <div title={ctx.cockpitDb.error ?? undefined}>Data Status: {ctx.cockpitDb.status}{ctx.cockpitDb.version ? ` v${ctx.cockpitDb.version}` : ''} ({ctx.cockpitDb.storeCount ?? 'UNKNOWN'} stores){ctx.cockpitDb.error ? ` — ${ctx.cockpitDb.error}` : ''}</div>
           <div>Security Status: UNMEASURED</div>
           <div>Alerts: UNMEASURED</div>
         </div>

@@ -35,7 +35,7 @@ export function GlobeMapColumnHead({ ctx }: { ctx: WorldGlobeCtx }) {
         <span className="px-2 py-0.5 rounded border border-rose-500/40 bg-rose-500/10 text-rose-300">
           Crypto RPC: NOT CONNECTED
         </span>
-        <span className="px-2 py-0.5 rounded border border-[#00B7FF]/40 bg-[#00B7FF]/10 text-[#00B7FF]">CockpitDB: {ctx.cockpitDb.status} ({ctx.cockpitDb.storeCount} stores)</span>
+        <span title={ctx.cockpitDb.error ?? undefined} className={ctx.cockpitDb.status === 'BLOCKED' ? "px-2 py-0.5 rounded border border-[#FFB020]/50 bg-[#FFB020]/10 text-[#FFB020]" : "px-2 py-0.5 rounded border border-[#00B7FF]/40 bg-[#00B7FF]/10 text-[#00B7FF]"}>CockpitDB: {ctx.cockpitDb.status}{ctx.cockpitDb.version ? ` v${ctx.cockpitDb.version}` : ''} ({ctx.cockpitDb.storeCount ?? 'UNKNOWN'} stores){ctx.cockpitDb.status === 'BLOCKED' ? ' — close other MTI6 tabs' : ''}</span>
       </div>
     </>
   );

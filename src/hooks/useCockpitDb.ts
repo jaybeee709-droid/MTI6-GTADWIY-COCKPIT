@@ -1,26 +1,33 @@
 import { useEffect, useState } from 'react';
 
-export type CockpitDbStatus = 'CONNECTED' | 'NO DATA' | 'DISCONNECTED';
+export type CockpitDbStatus = 'CONNECTED' | 'NO DATA' | 'DISCONNECTED' | 'BLOCKED';
 
 export interface CockpitDbState {
   status: CockpitDbStatus;
   storeCount: number | null;
   error: string | null;
+  version: number | null;
 }
 
 const DB_NAME = 'mti6_gtadwiy_cockpit';
-const EXPECTED_VERSION = 3;
+const CURRENT_VERSION = 3;
+// Reader tolerance for a future additive v4: opening without a version
+// reads v3 or v4 without requesting an upgrade. v4 is designed but NOT
+// approved/live; this probe must never create or migrate it.
+const SUPPORTED_VERSIONS = new Set([3, 4]);
 
 export function useCockpitDb(): CockpitDbState {
   const [state, setState] = useState<CockpitDbState>({
     status: 'DISCONNECTED',
     storeCount: null,
     error: null,
+    version: null,
   });
 
   useEffect(() => {
     let cancelled = false;
     let dbInstance: IDBDatabase | null = null;
+    let blockedTimer: number | null = null;
 
     const closeDb = () => {
       if (dbInstance) {
@@ -40,6 +47,7 @@ export function useCockpitDb(): CockpitDbState {
             status: 'DISCONNECTED',
             storeCount: null,
             error: 'IndexedDB is unavailable in this environment.',
+            version: null,
           });
         }
         return;
@@ -55,6 +63,7 @@ export function useCockpitDb(): CockpitDbState {
                 status: 'NO DATA',
                 storeCount: 0,
                 error: null,
+                version: null,
               });
             }
             return;
@@ -77,6 +86,7 @@ export function useCockpitDb(): CockpitDbState {
               status: 'NO DATA',
               storeCount: 0,
               error: null,
+              version: null,
             });
           }
         };
@@ -88,6 +98,7 @@ export function useCockpitDb(): CockpitDbState {
             return;
           }
 
+          if (blockedTimer !== null) { window.clearTimeout(blockedTimer); blockedTimer = null; }
           dbInstance = db;
           db.onversionchange = () => {
             closeDb();
@@ -98,9 +109,10 @@ export function useCockpitDb(): CockpitDbState {
             setState({
               status: 'NO DATA',
               storeCount: 0,
-              error: db.version !== EXPECTED_VERSION
-                ? `Database version ${db.version} has no stores (expected v${EXPECTED_VERSION}).`
+              error: !SUPPORTED_VERSIONS.has(db.version)
+                ? `Database version ${db.version} has no stores (supported v3/v4 reader).`
                 : null,
+              version: db.version,
             });
             return;
           }
@@ -108,9 +120,10 @@ export function useCockpitDb(): CockpitDbState {
           setState({
             status: 'CONNECTED',
             storeCount: count,
-            error: db.version !== EXPECTED_VERSION
-              ? `Connected to v${db.version} (expected v${EXPECTED_VERSION}).`
-              : null,
+            error: SUPPORTED_VERSIONS.has(db.version)
+              ? null
+              : `Connected read-only to future v${db.version}; current writer remains v${CURRENT_VERSION}.`,
+            version: db.version,
           });
         };
 
@@ -122,23 +135,37 @@ export function useCockpitDb(): CockpitDbState {
               status: 'NO DATA',
               storeCount: 0,
               error: null,
+              version: null,
             });
           } else {
             setState({
               status: 'DISCONNECTED',
               storeCount: null,
               error: errMsg,
+              version: null,
             });
           }
         };
 
         request.onblocked = () => {
-          if (!cancelled) {
-            setState({
-              status: 'DISCONNECTED',
-              storeCount: null,
-              error: 'IndexedDB connection blocked.',
-            });
+          if (cancelled) return;
+          setState({
+            status: 'BLOCKED',
+            storeCount: null,
+            error: 'IndexedDB blocked by another MTI6 tab. Close other MTI6 tabs, then reload.',
+            version: null,
+          });
+          if (blockedTimer === null) {
+            blockedTimer = window.setTimeout(() => {
+              if (!cancelled) {
+                setState({
+                  status: 'BLOCKED',
+                  storeCount: null,
+                  error: 'IndexedDB is still blocked after 10 seconds. Close other MTI6 tabs, then reload.',
+                  version: null,
+                });
+              }
+            }, 10000);
           }
         };
       } catch (err) {
@@ -147,6 +174,7 @@ export function useCockpitDb(): CockpitDbState {
             status: 'DISCONNECTED',
             storeCount: null,
             error: err instanceof Error ? err.message : 'Unknown IndexedDB error.',
+            version: null,
           });
         }
       }
@@ -156,6 +184,7 @@ export function useCockpitDb(): CockpitDbState {
 
     return () => {
       cancelled = true;
+      if (blockedTimer !== null) window.clearTimeout(blockedTimer);
       closeDb();
     };
   }, []);
