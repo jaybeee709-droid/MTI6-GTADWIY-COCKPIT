@@ -40,15 +40,37 @@ export const REALITY_RULES = [
   'Presence is this device only (visibility/focus/idle/online) — no location tracking invented',
 ] as const;
 
-export type SummonAction = 'open-tab' | 'talk' | 'mode' | 'cinematic' | 'collapse' | 'unknown';
+export type SummonAction = 'open-tab' | 'talk' | 'mode' | 'cinematic' | 'collapse' | 'show-bot' | 'show-workspace' | 'unknown';
 export interface SummonIntent {
   action: SummonAction;
   tab?: string;
   mode?: LivingMode;
   botName?: string;
   role?: RoleLabel;
+  /** Themed living workspace id (living-workspaces.ts). */
+  workspace?: string;
+  /** Roles named in an assemble command — assignment labels only. */
+  roles?: RoleLabel[];
   raw: string;
 }
+/* Themed rooms + role words. "Show me Research" / "what is
+ * Security doing" / "open the trading floor" open the ROOM;
+ * the bot shown is its recorded assignment holder, never a
+ * renamed "Research Bot". */
+const WORKSPACE_WORDS: [RegExp, string, RoleLabel][] = [
+  [/research|library|archive|investigat/, 'research', 'Research'],
+  [/builder|engineering|workshop|construction/, 'builder', 'Builder'],
+  [/trading floor|trading workspace|market operations/, 'trading', 'Yield'],
+  [/security|bunker|defense|defence/, 'security', 'Security'],
+  [/grocery|fulfillment|warehouse|delivery workspace/, 'grocery', 'Operations'],
+];
+const ROLE_WORDS: [RegExp, RoleLabel][] = [
+  [/\bresearch\b/, 'Research'], [/\bbuilder\b/, 'Builder'], [/\byield\b/, 'Yield'],
+  [/\brisk\b/, 'Risk'], [/\brouting\b/, 'Routing'], [/\bsecurity\b/, 'Security'],
+  [/\bknowledge\b/, 'Knowledge'], [/\bintelligence\b/, 'Intelligence'],
+  [/\boperations\b/, 'Operations'], [/\bmonitoring\b/, 'Monitoring'],
+  [/\bwallet\b/, 'Wallet'], [/\bautomation\b/, 'Automation'],
+];
 const TAB_WORDS: [RegExp, string, RoleLabel][] = [
   [/layer/, 'layers', 'Monitoring'],
   [/intel|place|what'?s here/, 'intelligence', 'Intelligence'],
@@ -69,6 +91,21 @@ export function parseSummon(text: string): SummonIntent {
   if (/immersive|cinematic|tour/.test(t)) return { action: 'cinematic', mode: 'immersive', botName: bot?.displayName, raw };
   if (/activity/.test(t)) return { action: 'mode', mode: 'activity', botName: bot?.displayName, raw };
   if (/collapse|close all|clear/.test(t)) return { action: 'collapse', raw };
+  const roles = ROLE_WORDS.filter(([re]) => re.test(t)).map(([, r]) => r);
+  if (/assemble|bring in|gather/.test(t) && roles.length) {
+    const ws = WORKSPACE_WORDS.find(([re]) => re.test(t));
+    return { action: 'show-workspace', workspace: ws?.[1] ?? 'research', role: roles[0], roles, botName: bot?.displayName, raw };
+  }
+  if (/show|what is|what'?s|doing|open|take me|enter|visit/.test(t)) {
+    const ws = WORKSPACE_WORDS.find(([re]) => re.test(t));
+    if (ws && !bot) return { action: 'show-workspace', workspace: ws[1], role: ws[2], roles, raw };
+    if (bot) return { action: 'show-bot', botName: bot.displayName, workspace: ws?.[1], role: ws?.[2], raw };
+    if (/\bstar\b/.test(t)) return { action: 'show-bot', botName: 'STAR', raw };
+    if (roles.length) {
+      const room = WORKSPACE_WORDS.find(([, , r]) => r === roles[0]);
+      return { action: 'show-workspace', workspace: room?.[1] ?? 'research', role: roles[0], roles, raw };
+    }
+  }
   if (/talk|speak|summon|star/.test(t) && !TAB_WORDS.some(([re]) => re.test(t.replace(/star/g, '')))) {
     return { action: 'talk', botName: bot?.displayName ?? 'STAR', raw };
   }
@@ -89,6 +126,9 @@ export function holderOfRole(assignments: AssignmentMap, role?: RoleLabel): stri
 export function orchestratorPlan(intent: SummonIntent, assignments: AssignmentMap): WorkStep[] {
   const worker = intent.botName && intent.botName !== 'STAR' ? intent.botName : holderOfRole(assignments, intent.role);
   const target = intent.action === 'open-tab' ? `Open ${intent.tab} workspace`
+    : intent.action === 'show-bot' ? `Show ${intent.botName ?? 'STAR'} — recorded assignment only`
+    : intent.action === 'show-workspace'
+      ? `Enter ${intent.workspace} living workspace${intent.roles?.length ? ` · assemble roles: ${intent.roles.join(' + ')} (holders from recorded assignments)` : ''}`
     : intent.action === 'talk' ? `Summon ${intent.botName ?? 'STAR'} full screen`
     : intent.action === 'cinematic' ? 'Start cinematic immersive layer'
     : intent.action === 'mode' ? `Switch living layer to ${intent.mode}`

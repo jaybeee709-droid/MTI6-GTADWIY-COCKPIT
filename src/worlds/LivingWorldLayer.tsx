@@ -7,6 +7,7 @@ import {
   type LivingMode, type PresenceState, type WorkStep,
 } from '../living-world';
 import { loadAssignments } from '../principal-assignments';
+import { ThemedWorkspaces, type ShowTarget } from './ThemedWorkspaces';
 
 export interface LivingWorldProps {
   activeLayers: string[];
@@ -29,6 +30,7 @@ export const LivingWorldLayer: React.FC<LivingWorldProps> = (props) => {
   const [command, setCommand] = React.useState('');
   const [work, setWork] = React.useState<WorkStep[]>([]);
   const [lastHeard, setLastHeard] = React.useState<string | null>(null);
+  const [showTarget, setShowTarget] = React.useState<ShowTarget | null>(null);
   const lastActiveRef = React.useRef(Date.now());
 
   React.useEffect(() => {
@@ -66,7 +68,11 @@ export const LivingWorldLayer: React.FC<LivingWorldProps> = (props) => {
     setLastHeard(text.trim());
     const intent = parseSummon(text);
     const plan = orchestratorPlan(intent, loadAssignments());
-    if (intent.action === 'open-tab' && intent.tab) props.onOpenTab(intent.tab);
+    if (intent.action === 'show-bot' || intent.action === 'show-workspace') {
+      if (mode === 'minimal') applyMode('activity');
+      setShowTarget({ workspace: intent.workspace, botName: intent.botName, nonce: Date.now() });
+    }
+    else if (intent.action === 'open-tab' && intent.tab) props.onOpenTab(intent.tab);
     else if (intent.action === 'talk') props.onTalk();
     else if (intent.action === 'collapse') props.onCollapse();
     else if (intent.action === 'cinematic') applyMode('immersive');
@@ -100,7 +106,7 @@ export const LivingWorldLayer: React.FC<LivingWorldProps> = (props) => {
   const spaces = livingWorkspaces({ ...props, presence });
   return (
     <section aria-label="Living World layer"
-      className="absolute bottom-14 left-2 z-40 w-[min(330px,84vw)] rounded-2xl border border-[#8B5CFF]/45 bg-[#050505]/90 p-2.5 shadow-[0_0_26px_rgba(139,92,255,.3)] backdrop-blur">
+      className="absolute bottom-14 left-2 z-40 max-h-[72dvh] w-[min(330px,84vw)] overflow-y-auto rounded-2xl border border-[#8B5CFF]/45 bg-[#050505]/90 p-2.5 shadow-[0_0_26px_rgba(139,92,255,.3)] backdrop-blur">
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="font-mono text-[10px] font-bold text-white">🌍 LIVING WORLD</span>
         <span aria-label={`Presence ${presence}`} className="rounded border border-white/20 px-1.5 py-0.5 font-mono text-[9px] text-[#d7f3ff]">
@@ -122,7 +128,7 @@ export const LivingWorldLayer: React.FC<LivingWorldProps> = (props) => {
           🎙 {voice === 'listening' ? 'LISTENING…' : 'SUMMON STAR'}
         </button>
         <input value={command} onChange={(e) => setCommand(e.target.value)}
-          placeholder="“show alerts” · “talk to Judah” · “immersive”"
+          placeholder="“show me Research” · “what is Security doing” · “show Judah”"
           aria-label="Living World command"
           className="h-[44px] min-w-0 flex-1 rounded-lg border border-white/20 bg-[#101010] px-2 font-mono text-[10px] text-white outline-none placeholder:text-[#B8B8B8]/70" />
         <button type="submit" aria-label="Run Living World command"
@@ -152,6 +158,11 @@ export const LivingWorldLayer: React.FC<LivingWorldProps> = (props) => {
               ))}
             {lastHeard && <p className="font-mono text-[8px] text-[#B8B8B8]">LAST SUMMON: “{lastHeard}”</p>}
           </div>
+          <ThemedWorkspaces
+            showTarget={showTarget}
+            collaboratorCount={new Set(work.map((s) => s.assignee).filter((a) => a !== 'STAR')).size}
+            onOpenTab={props.onOpenTab}
+          />
           {mode === 'activity' && props.activityLog.length > 0 && (
             <div aria-label="Recent recorded activity">
               {props.activityLog.slice(0, 3).map((l, i) => (
