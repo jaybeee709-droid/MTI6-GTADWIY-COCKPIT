@@ -8,6 +8,7 @@ import {
 } from '../living-world';
 import { loadAssignments } from '../principal-assignments';
 import { ThemedWorkspaces, type ShowTarget } from './ThemedWorkspaces';
+import { LivingWorld2Panel } from './LivingWorld2Panel';
 
 export interface LivingWorldProps {
   activeLayers: string[];
@@ -21,6 +22,7 @@ export interface LivingWorldProps {
   onCollapse: () => void;
   onCinematic: (on: boolean) => void;
   onBubbles: (on: boolean) => void;
+  confirmedActiveAlert?: boolean;
 }
 
 export const LivingWorldLayer: React.FC<LivingWorldProps> = (props) => {
@@ -163,6 +165,7 @@ export const LivingWorldLayer: React.FC<LivingWorldProps> = (props) => {
             collaboratorCount={new Set(work.map((s) => s.assignee).filter((a) => a !== 'STAR')).size}
             onOpenTab={props.onOpenTab}
           />
+          <LivingWorld2Panel confirmedActiveAlert={props.confirmedActiveAlert === true} />
           {mode === 'activity' && props.activityLog.length > 0 && (
             <div aria-label="Recent recorded activity">
               {props.activityLog.slice(0, 3).map((l, i) => (

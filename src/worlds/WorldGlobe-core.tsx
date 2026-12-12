@@ -485,7 +485,7 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
           onOpenTab={(tab) => setOpenTab(tab as Parameters<typeof setOpenTab>[0])}
           onTalk={openTalk} onCollapse={collapseAll}
           onCinematic={(on) => setViewSel({ cinematic: on })}
-          onBubbles={setBubblesOn}
+          onBubbles={setBubblesOn} confirmedActiveAlert={urgentAlerts.length > 0}
         />
       )}
       {talkOpen && <BotTalkFullScreen onClose={closeTalk} />}
