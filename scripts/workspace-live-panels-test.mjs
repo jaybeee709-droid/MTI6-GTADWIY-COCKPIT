@@ -58,9 +58,8 @@ check('arbitrage records spread NOT_CONNECTED (volume is not a spread)',
     (l) => l.id === 'cross-venue-spread'));
 
 const gated = CRYPTO_WORKSPACES.filter((w) => w.gated).map((w) => w.id);
-check('no gated seat is mounted', gated.every((id) => workspaceLiveMountFor(id) === null));
-check('cex-intelligence is not mounted (NO CANONICAL FEED unchanged)',
-  workspaceLiveMountFor('cex-intelligence') === null);
+check('kept-A gated seats not mounted; ai/modular lens B mounted', ['identity','gamefi','socialfi'].every((id) => workspaceLiveMountFor(id) === null) && ['ai-compute','modular'].every((id) => workspaceLiveMountFor(id)));
+check('cex observation-only mounted', workspaceLiveMountFor('cex-intelligence')?.panels.some(p=>p.ungate==='cex'));
 check('unknown workspace returns null, never invented panels',
   workspaceLiveMountFor('nope') === null);
 
@@ -73,8 +72,8 @@ check('every yields project filter stays inside the watched set',
     m.panels.every((p) => !p.projects || p.projects.every((x) => watched.has(x)))));
 
 const s = workspaceLiveSummary();
-check('summary: 27 mounted here, 35/58 with a live panel',
-  s.mountedHere === 27 && s.totalWithLivePanel === 35,
+check('summary: 43 mounted here, 51/58 with a live panel',
+  s.mountedHere === 43 && s.totalWithLivePanel === 51,
   JSON.stringify(s));
 check('summary counts panels and NOT_CONNECTED legs',
   s.panels >= 27 && s.notConnectedLegs >= 15, JSON.stringify(s));

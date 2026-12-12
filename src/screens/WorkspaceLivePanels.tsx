@@ -13,7 +13,9 @@
  * Nothing here writes, signs, trades, or moves funds.
  */
 import React from 'react';
-import { fetchBitcoinTip, fetchYields, fmtUsd, useObservation } from '../live-data';
+import { fetchAddressBalances, fetchBitcoinTip, fetchYields, fmtUsd, useObservation } from '../live-data';
+import { fetchUngate, type UngateKind } from '../live-data-ungate';
+import { loadWatchWallet } from '../swap-desk';
 import { fetchServerBotStatus } from '../server-bot-runtime';
 import { ProvenanceChip } from '../ProvenanceChip';
 import { MonoLine, Panel } from './shared';
@@ -155,6 +157,34 @@ const ServerBotsStrip: React.FC = () => {
   );
 };
 
+
+const UngateStrip: React.FC<{ kind: string }> = ({ kind }) => {
+  const obs = useObservation(() => fetchUngate(kind as UngateKind), [kind]);
+  const rows = obs.obs.value ?? [];
+  return (
+    <div className="rounded-xl border border-white/10 bg-[#101010] p-4 space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="font-mono text-[11px] font-semibold text-[#00B7FF]">LIVE DATA — {kind.toUpperCase()} · KEYLESS READ-ONLY</p>
+        <span className="flex items-center gap-2"><ProvenanceChip obs={obs.obs} compact />
+        <button type="button" onClick={obs.refresh} disabled={obs.loading} className="rounded border border-white/15 bg-[#151515] px-2 py-1 font-mono text-[10px] text-white disabled:opacity-50">{obs.loading ? 'LOADING…' : 'REFRESH'}</button></span>
+      </div>
+      {rows.length ? rows.map((r,i)=>(<div key={i} className="flex flex-wrap justify-between gap-2 rounded-lg bg-[#151515] px-3 py-2 font-mono text-[11px]"><span className="min-w-0"><span className="font-semibold text-white">{r.label}</span>{r.detail && <span className="block text-[10px] text-[#B8B8B8]">{r.detail}</span>}</span><span className="font-bold text-white">{r.value}</span></div>))
+      : <p className="font-mono text-[11px] text-[#B8B8B8]">{obs.loading ? 'FETCHING keyless source…' : 'NO DATA — source could not be read. Nothing invented, UNKNOWN never zero.'}</p>}
+    </div>
+  );
+};
+
+const WalletStrip: React.FC = () => {
+  const watch = loadWatchWallet();
+  const obs = useObservation(() => watch ? fetchAddressBalances(watch.address) : Promise.resolve({ value: null, status: 'NO_DATA' as const, source: null, fetchedAt: null, chain: ['watch wallet'], note: 'No address recorded.' }), []);
+  if (!watch) return <div className="rounded-xl border border-white/10 bg-[#101010] p-4 font-mono text-[11px] text-[#B8B8B8]">NO DATA — no wallet connected and no public watch address recorded. Connect in preview or record a public address (never seed/private key). No balance invented.</div>;
+  const v = obs.obs.value;
+  return <div className="rounded-xl border border-white/10 bg-[#101010] p-4 space-y-2 font-mono text-[11px] text-[#B8B8B8]">
+    <p className="text-[#00B7FF] font-semibold">WATCH WALLET {watch.address.slice(0,6)}…{watch.address.slice(-4)} · READ-ONLY</p>
+    {v ? <><p>ETH: <span className="text-white font-bold">{v.eth ?? 'UNKNOWN'}</span></p>{v.tokens.map(tk=><p key={tk.address}>{tk.symbol}: <span className="text-white">{tk.amount}</span></p>)}</> : <p>{obs.loading ? 'FETCHING balances…' : 'NO DATA — balances could not be read.'}</p>}
+  </div>;
+};
+
 function renderPanel(mount: WorkspaceLivePanelMount): React.ReactNode {
   switch (mount.kind) {
     case 'yields':
@@ -179,6 +209,10 @@ function renderPanel(mount: WorkspaceLivePanelMount): React.ReactNode {
       return <ServerBotsStrip />;
     case 'live-surfaces':
       return <CryptoLiveSurfaces />;
+    case 'ungate':
+      return <UngateStrip kind={mount.ungate ?? ''} />;
+    case 'wallet':
+      return <WalletStrip />;
   }
 }
 

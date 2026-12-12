@@ -37,12 +37,16 @@ export type LivePanelKind =
   | 'lending' // LendingLivePanel (supply + Morpho/Kamino borrow)
   | 'bitcoin-tip' // fetchBitcoinTip (Blockstream Esplora, keyless)
   | 'server-bots' // fetchServerBotStatus (bots.serverStatus gateway)
-  | 'live-surfaces'; // CryptoLiveSurfaces bundle (all seven panels)
+  | 'live-surfaces' // CryptoLiveSurfaces bundle (all seven panels)
+  | 'ungate' // fetchUngate keyless observation (2026-12-12 ungate ruling)
+  | 'wallet'; // read-only watch-wallet balances (no address = NO_DATA)
 
 export interface WorkspaceLivePanelMount {
   kind: LivePanelKind;
   /** yields only: watched-project filter. Absent = every watched pool. */
   projects?: string[];
+  /** ungate only: which keyless observation. */
+  ungate?: string;
   /** Why this panel belongs in this workspace, shown above it. */
   note: string;
 }
@@ -318,6 +322,89 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
       { id: 'worker-runtime', title: 'Always-on worker runtime', state: 'NOT_CONNECTED', reason: 'The in-page worker runtime runs only while the page is open; server ticks are the recorded practice/research runs above, nothing more.' },
     ],
   },
+  /* ---- Ungate 2026-12-12 (Daniel: proceed despite check; CEX
+   * observation only; ai/modular lens B; identity/gamefi/socialfi
+   * keep gated A; wallet read-only) ---- */
+  'prediction': {
+    workspaceId: 'prediction',
+    panels: [{ kind: 'ungate', ungate: 'prediction', note: 'Polymarket Gamma keyless market observation. Market price is not probability truth.' }],
+    notConnectedLegs: [],
+  },
+  'oracle': {
+    workspaceId: 'oracle',
+    panels: [{ kind: 'ungate', ungate: 'oracle', note: 'Chainlink ETH/USD latestRoundData via public RPC eth_call, age shown. One feed only.' }],
+    notConnectedLegs: [],
+  },
+  'insurance': {
+    workspaceId: 'insurance',
+    panels: [{ kind: 'ungate', ungate: 'insurance', note: 'Nexus Mutual public capacity. Capacity is not eligibility; buying is KYC, observation only.' }],
+    notConnectedLegs: [],
+  },
+  'rwa': {
+    workspaceId: 'rwa',
+    panels: [{ kind: 'ungate', ungate: 'rwa', note: 'DefiLlama RWA category context. TVL is protocol-reported, not reserve proof.' }],
+    notConnectedLegs: [],
+  },
+  'nftfi': {
+    workspaceId: 'nftfi',
+    panels: [{ kind: 'ungate', ungate: 'nftfi', note: 'DefiLlama NFT Lending category context. TVL is not floor or loan health.' }],
+    notConnectedLegs: [],
+  },
+  'depin': {
+    workspaceId: 'depin',
+    panels: [{ kind: 'ungate', ungate: 'depin', note: 'DefiLlama DePIN category context. Registered/protocol TVL is not online-device proof.' }],
+    notConnectedLegs: [],
+  },
+  'validators': {
+    workspaceId: 'validators',
+    panels: [{ kind: 'ungate', ungate: 'validators', note: 'PublicNode Beacon finality checkpoints. No per-validator uptime or slashing claim.' }],
+    notConnectedLegs: [],
+  },
+  'nodes': {
+    workspaceId: 'nodes',
+    panels: [{ kind: 'ungate', ungate: 'nodes', note: 'Measured public RPC probes from this device. Dimensions only, no score; platform operates no node.' }],
+    notConnectedLegs: [],
+  },
+  'rpc-infrastructure': {
+    workspaceId: 'rpc-infrastructure',
+    panels: [{ kind: 'ungate', ungate: 'rpc', note: 'Measured public RPC probes (block height + latency this device). No score.' }],
+    notConnectedLegs: [],
+  },
+  'security': {
+    workspaceId: 'security',
+    panels: [{ kind: 'ungate', ungate: 'security', note: 'GoPlus flags for a watched contract, individually. Null is UNKNOWN, never a SAFE verdict.' }],
+    notConnectedLegs: [],
+  },
+  'flash-loans': {
+    workspaceId: 'flash-loans',
+    panels: [{ kind: 'ungate', ungate: 'flash-loans', note: 'Balancer Vault WETH balance context via eth_call. flashLoan never called; execution never in ladder.' }],
+    notConnectedLegs: [],
+  },
+  'cex-intelligence': {
+    workspaceId: 'cex-intelligence',
+    panels: [{ kind: 'ungate', ungate: 'cex', note: 'CEX OBSERVATION ONLY ruling: Coinbase/Kraken/Binance public tickers. No account, key, order; DEX-only execution unchanged.' }],
+    notConnectedLegs: [],
+  },
+  'ai-compute': {
+    workspaceId: 'ai-compute',
+    panels: [{ kind: 'ungate', ungate: 'ai-lens', note: 'Ruling B lens over DePIN major. No canonical major invented; lens context only.' }],
+    notConnectedLegs: [],
+  },
+  'modular': {
+    workspaceId: 'modular',
+    panels: [{ kind: 'ungate', ungate: 'modular-lens', note: 'Ruling B L2/modular lens. Architecture property, not a canonical major.' }],
+    notConnectedLegs: [],
+  },
+  'positions': {
+    workspaceId: 'positions',
+    panels: [{ kind: 'wallet', note: 'Read-only watch-wallet balances from the recorded public address only. No address on record reads NO_DATA, never zero. No seed, signing or execution.' }],
+    notConnectedLegs: [{ id: 'wallet-address', title: 'Owner wallet address / connect', state: 'NOT_CONNECTED', reason: 'Until Daniel connects a wallet or records a public watch address, no position or holdings figure exists.' }],
+  },
+  'portfolio': {
+    workspaceId: 'portfolio',
+    panels: [{ kind: 'wallet', note: 'Read-only watch-wallet balances from the recorded public address only. No address on record reads NO_DATA, never zero. No seed, signing or execution.' }],
+    notConnectedLegs: [{ id: 'wallet-address', title: 'Owner wallet address / connect', state: 'NOT_CONNECTED', reason: 'Until Daniel connects a wallet or records a public watch address, no position or holdings figure exists.' }],
+  },
 };
 
 export const WORKSPACE_LIVE_IDS = Object.keys(WORKSPACE_LIVE_MOUNTS);
@@ -351,8 +438,7 @@ export function workspaceLiveSummary(): {
 export function workspaceLiveHonestyViolations(): string[] {
   const bad: string[] = [];
   const forbidden = new Set([
-    'ai-compute', 'modular', 'identity', 'gamefi', 'socialfi', // gated seats
-    'cex-intelligence', // NO CANONICAL FEED
+    'identity', 'gamefi', 'socialfi', // gated seats kept A (2026-12-12 ruling)
     'lending', // already mounts LendingLivePanel directly
     'cross-chain-routing', 'bridge', 'perpetuals', 'futures',
     'options', 'synthetics-cdp', 'margin-leverage', // CW-6 panels
