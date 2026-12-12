@@ -31,7 +31,8 @@ import type { WorldId } from '../app-types';
 import { MonoLine, Panel, StatusPill } from './shared';
 import { LendingLivePanel } from './LendingLivePanel';
 import { Cw6DepthPanel } from './Cw6DepthPanel';
-import { WorkspaceLivePanels } from './WorkspaceLivePanels';
+import { WorkspaceLivePanels, DexDepthStrip, WorkspaceModeBar } from './WorkspaceLivePanels';
+import { DEXDEPTH_CW6 } from '../live-data-dexdepth';
 import { WorkspaceStructuredPanel } from './WorkspaceStructuredPanel';
 import { cw6DepthFor } from '../cw6-routing-derivatives';
 import {
@@ -132,8 +133,10 @@ export const WorkspaceSurface: React.FC<{
         </>
       ) : (
         <>
+          <WorkspaceModeBar id={id} />
           {id === 'lending' ? <LendingLivePanel /> : null}
           {cw6DepthFor(id) ? <Cw6DepthPanel id={id} /> : null}
+          {DEXDEPTH_CW6[id] ? <DexDepthStrip kind={DEXDEPTH_CW6[id]} /> : null}
           {/* Package 2 (2026-12-12): existing governed live panels
               mounted into the workspace details they belong to —
               recorded mapping in src/workspace-live-panels.ts.

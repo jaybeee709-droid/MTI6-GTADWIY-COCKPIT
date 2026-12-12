@@ -39,7 +39,8 @@ export type LivePanelKind =
   | 'server-bots' // fetchServerBotStatus (bots.serverStatus gateway)
   | 'live-surfaces' // CryptoLiveSurfaces bundle (all seven panels)
   | 'ungate' // fetchUngate keyless observation (2026-12-12 ungate ruling)
-  | 'wallet'; // read-only watch-wallet balances (no address = NO_DATA)
+  | 'wallet' // read-only watch-wallet balances (no address = NO_DATA)
+  | 'dexdepth'; // fetchDexDepth keyless DEX depth (2026-12-12)
 
 export interface WorkspaceLivePanelMount {
   kind: LivePanelKind;
@@ -47,6 +48,8 @@ export interface WorkspaceLivePanelMount {
   projects?: string[];
   /** ungate only: which keyless observation. */
   ungate?: string;
+  /** dexdepth only: which DEX depth observation. */
+  dexdepth?: string;
   /** Why this panel belongs in this workspace, shown above it. */
   note: string;
 }
@@ -74,15 +77,18 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
     panels: [
       { kind: 'dex-volumes', note: 'Where liquidity is actually traded: 24h DEX volume observation (DefiLlama DEX Overview, keyless). Volume is not a liquidity-depth or slippage figure.' },
       { kind: 'yields', projects: ['curve-dex', 'uniswap-v3'], note: `LP pools in the watched set (Curve, Uniswap v3). ${YIELDS_SOURCE_NOTE}` },
+          { kind: 'dexdepth', dexdepth: 'pairs', note: 'DEX depth: Base WETH pairs by source-reported liquidity (DexScreener, keyless). Liquidity is not a slippage guarantee for any size.' },
+      { kind: 'dexdepth', dexdepth: 'pools', note: 'DEX depth: Base pools by reserve (GeckoTerminal, keyless). Reserve is not executable depth.' },
     ],
     notConnectedLegs: [
-      { id: 'pool-depth', title: 'Pool depth / slippage observation', state: 'NOT_CONNECTED', reason: 'No pool-depth source is wired in the live-data layer; volume is never relabelled as depth.' },
+      { id: 'pool-depth', title: 'Pool depth / slippage observation', state: 'NOT_CONNECTED', reason: 'Executable slippage for a given trade size is not simulated here; source-reported liquidity/reserve above is never relabelled as a fill guarantee.' },
     ],
   },
   'yield-farming': {
     workspaceId: 'yield-farming',
     panels: [
       { kind: 'yields', projects: ['curve-dex', 'uniswap-v3', 'yearn-finance'], note: `Farming-relevant pools in the watched set (Curve, Uniswap v3, Yearn). ${YIELDS_SOURCE_NOTE}` },
+          { kind: 'dexdepth', dexdepth: 'pools', note: 'DEX depth: Base pool reserves/volume context (GeckoTerminal, keyless). Reserve/volume is not a farming return.' },
     ],
     notConnectedLegs: [
       { id: 'incentive-emissions', title: 'Incentive emission / reward-token observation', state: 'NOT_CONNECTED', reason: 'The yields feed carries no reward-emission fields here; no reward rate is derived from pool APY.' },
@@ -101,6 +107,7 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
     workspaceId: 'liquid-staking',
     panels: [
       { kind: 'yields', projects: ['lido'], note: `Liquid-staking pools in the watched set (Lido). ${YIELDS_SOURCE_NOTE}` },
+          { kind: 'dexdepth', dexdepth: 'curve', note: 'DEX depth: Curve main pools incl. ETH/stETH pool state (keyless). Pool total/coin prices are source-reported, not a peg or redemption guarantee.' },
     ],
     notConnectedLegs: [
       { id: 'lst-peg', title: 'LST peg / redemption-queue observation', state: 'NOT_CONNECTED', reason: 'No LST peg or withdrawal-queue source is wired; pool APY says nothing about peg state.' },
@@ -177,6 +184,7 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
     panels: [
       { kind: 'dex-volumes', note: 'Market activity observation: 24h DEX volume by venue (DefiLlama DEX Overview, keyless).' },
       { kind: 'stablecoins', note: 'Stablecoin peg and circulating-supply observation (DefiLlama Stablecoins, keyless).' },
+          { kind: 'dexdepth', dexdepth: 'pairs', note: 'DEX depth: Base WETH pairs, liquidity/volume/txns (DexScreener, keyless).' },
     ],
     notConnectedLegs: [],
   },
@@ -192,6 +200,7 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
     panels: [
       { kind: 'protocol-index', note: 'Protocol identity and audit-evidence observation (DefiLlama Protocols, keyless). Identity evidence only — no TVL or market-cap figure is carried.' },
       { kind: 'protocol-fees', note: 'Protocol fee observation (DefiLlama Fees Overview, keyless). A fee collected by a protocol is not owner income and not a token-holder return.' },
+          { kind: 'dexdepth', dexdepth: 'pairs', note: 'DEX depth: pair-level liquidity/volume intelligence, Base WETH (DexScreener, keyless). Observation, not a signal.' },
     ],
     notConnectedLegs: [],
   },
@@ -209,6 +218,8 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
     panels: [
       { kind: 'dex-volumes', note: 'Where trading volume actually sits: 24h DEX volume observation (DefiLlama DEX Overview, keyless). High volume is not a recommendation.' },
       { kind: 'protocol-fees', note: 'Protocol fee observation (DefiLlama Fees Overview, keyless) — the venues\u2019 own fee lines, never owner earnings.' },
+          { kind: 'dexdepth', dexdepth: 'pairs', note: 'DEX depth: Base WETH pairs by liquidity (DexScreener, keyless).' },
+      { kind: 'dexdepth', dexdepth: 'dydx', note: 'DEX depth: dYdX perpetual markets, oracle/volume/open interest/funding (indexer, keyless). Funding is not a return; no position held.' },
     ],
     notConnectedLegs: [],
   },
@@ -217,9 +228,10 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
     panels: [
       { kind: 'dex-volumes', note: 'The venues an aggregator would route across: 24h DEX volume observation (DefiLlama DEX Overview, keyless).' },
       { kind: 'protocol-fees', note: 'Venue fee observation (DefiLlama Fees Overview, keyless).' },
+          { kind: 'dexdepth', dexdepth: 'quotes', note: 'DEX depth: all four quote lanes compared, Base 10 USDC to WETH (Paraswap/KyberSwap/CoW/Velora, keyless, quote-only). Range is arithmetic across quotes, no lane recommended.' },
     ],
     notConnectedLegs: [
-      { id: 'aggregator-quotes', title: 'Aggregator quote comparison in this detail', state: 'NOT_CONNECTED', reason: 'Quote observation lives on the Swap Desk; no aggregator quote comparison is mounted here and no best-route claim is made from volume data.' },
+      { id: 'best-route-claim', title: 'Best-route / execution claim', state: 'NOT_CONNECTED', reason: 'Quotes above are compared as observations only; no best-route recommendation is made and nothing executes here.' },
     ],
   },
   arbitrage: {
@@ -227,9 +239,10 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
     panels: [
       { kind: 'dex-volumes', note: 'Venue activity context only: 24h DEX volume observation (DefiLlama DEX Overview, keyless). Volume is not a spread and not an arbitrage signal.' },
       { kind: 'protocol-fees', note: 'Venue fee context (DefiLlama Fees Overview, keyless) — a cost input, never a profit figure.' },
+          { kind: 'dexdepth', dexdepth: 'quotes', note: 'DEX depth: simultaneous aggregator quotes, Base 10 USDC to WETH, with observed quote range in bps. A quote range is not an executable spread or arbitrage profit.' },
     ],
     notConnectedLegs: [
-      { id: 'cross-venue-spread', title: 'Cross-venue spread observation', state: 'NOT_CONNECTED', reason: 'No spread feed is wired in the live-data layer; no spread is derived from volume or fee data.' },
+      { id: 'cross-venue-spread', title: 'Cross-venue spread observation', state: 'NOT_CONNECTED', reason: 'Executable cross-venue spread (after fees, gas, slippage, latency) is not observed; the quote range above is arithmetic across quotes only, never profit.' },
     ],
   },
 
@@ -261,9 +274,11 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
     panels: [
       { kind: 'dex-volumes', note: 'The venues a swap would route across: 24h DEX volume observation (DefiLlama DEX Overview, keyless). Volume is not a quote and not a best-route claim.' },
       { kind: 'protocol-fees', note: 'Venue fee observation (DefiLlama Fees Overview, keyless) — a cost input, never owner earnings.' },
+          { kind: 'dexdepth', dexdepth: 'quotes', note: 'DEX depth: all four quote lanes, Base 10 USDC to WETH (keyless, quote-only). Nothing here signs or sends; the Swap Desk remains the prepare/handoff surface.' },
+      { kind: 'dexdepth', dexdepth: 'solana', note: 'DEX depth: Jupiter 10 USDC to SOL quote + Raydium pool context (keyless, quote-only, no transaction built).' },
     ],
     notConnectedLegs: [
-      { id: 'swap-quote-here', title: 'Swap quote inside this detail', state: 'NOT_CONNECTED', reason: 'Quote observation lives on the Swap Desk (keyless quote chain, quote-only); no quote is mounted here and nothing here signs or sends.' },
+      { id: 'swap-execution-here', title: 'Swap execution inside this detail', state: 'NOT_CONNECTED', reason: 'Quotes above are quote-only observations; signing/sending stays in the owner wallet via the Swap Desk handoff, never here.' },
     ],
   },
   networks: {
@@ -271,10 +286,11 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
     panels: [
       { kind: 'bitcoin-tip', note: 'Bitcoin network observation: current block height (Blockstream Esplora public read API, keyless, read-only). One network only — never relabelled as multi-chain state.' },
       { kind: 'protocol-index', note: 'Protocol identity and audit-evidence observation across chains (DefiLlama Protocols, keyless). Identity evidence only.' },
+          { kind: 'dexdepth', dexdepth: 'gas', note: 'DEX depth: Ethereum/Base gas price + block height via public RPC (keyless). Gas price is a network observation, not a cost quote.' },
     ],
     notConnectedLegs: [
       { id: 'solana-network', title: 'Solana network observation (Helius)', state: 'NOT_CONNECTED', reason: 'Helius key is AUTH_REJECTED (401/403 surfaced honestly by the gateway); Solana reads stay NOT_CONNECTED until a working key is placed.' },
-      { id: 'other-chains', title: 'Per-chain height / gas / finality observation', state: 'NOT_CONNECTED', reason: 'No per-chain source beyond the Bitcoin tip is wired here; no chain figure is derived from another chain.' },
+      { id: 'other-chains', title: 'Per-chain height / gas / finality observation', state: 'NOT_CONNECTED', reason: 'Finality and other chains beyond Ethereum/Base gas+height above are not wired here; no chain figure is derived from another chain.' },
     ],
   },
   mining: {
@@ -299,6 +315,7 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
     workspaceId: 'payments',
     panels: [
       { kind: 'stablecoins', note: 'Settlement-asset context: stablecoin peg and circulating-supply observation (DefiLlama Stablecoins, keyless). Peg state is not payment volume.' },
+          { kind: 'dexdepth', dexdepth: 'curve', note: 'DEX depth: Curve stable pools and coin prices (keyless). Pool state is not payment/settlement volume.' },
     ],
     notConnectedLegs: [
       { id: 'payment-volume', title: 'Payment / settlement volume observation', state: 'NOT_CONNECTED', reason: 'No payments-volume source is wired; no settlement figure is derived from peg or supply data.' },
@@ -308,6 +325,7 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
     workspaceId: 'gauges',
     panels: [
       { kind: 'yields', projects: ['curve-dex'], note: `Gauge-adjacent context only: Curve pools in the watched set. A pool rate is NOT a gauge vote, bribe, or incentive figure. ${YIELDS_SOURCE_NOTE}` },
+          { kind: 'dexdepth', dexdepth: 'curve', note: 'DEX depth: Curve main pool totals/coin prices (keyless). Pool state is not a gauge vote, bribe, or incentive figure.' },
     ],
     notConnectedLegs: [
       { id: 'gauge-votes', title: 'Gauge vote / bribe / incentive observation', state: 'NOT_CONNECTED', reason: 'No gauge-vote or bribe-market source is wired; nothing is derived from pool APY.' },
@@ -317,6 +335,7 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
     workspaceId: 'bot-ops',
     panels: [
       { kind: 'server-bots', note: 'Server bot runtime observation: STAR supervising rotating Tribe principals on the Netlify scheduled tick (bots.serverStatus gateway). Practice/research only — execution DISABLED, no earnings claimed. NOT_YET_RUN / STALE / DATA_UNAVAILABLE render as-is.' },
+          { kind: 'dexdepth', dexdepth: 'quotes', note: 'DEX depth: the quote lanes bots practice against, Base 10 USDC to WETH (keyless, quote-only). Practice observation, execution disabled.' },
     ],
     notConnectedLegs: [
       { id: 'worker-runtime', title: 'Always-on worker runtime', state: 'NOT_CONNECTED', reason: 'The in-page worker runtime runs only while the page is open; server ticks are the recorded practice/research runs above, nothing more.' },
@@ -372,7 +391,9 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
   },
   'security': {
     workspaceId: 'security',
-    panels: [{ kind: 'ungate', ungate: 'security', note: 'GoPlus flags for a watched contract, individually. Null is UNKNOWN, never a SAFE verdict.' }],
+    panels: [{ kind: 'ungate', ungate: 'security', note: 'GoPlus flags for a watched contract, individually. Null is UNKNOWN, never a SAFE verdict.' },
+      { kind: 'dexdepth', dexdepth: 'safety', note: 'DEX depth: Honeypot.is buy/sell simulation for Base WETH/USDC (keyless). A simulation observation, never a SAFE verdict.' },
+    ],
     notConnectedLegs: [],
   },
   'flash-loans': {

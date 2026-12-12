@@ -15,6 +15,11 @@
 import React from 'react';
 import { fetchAddressBalances, fetchBitcoinTip, fetchYields, fmtUsd, useObservation } from '../live-data';
 import { fetchUngate, type UngateKind } from '../live-data-ungate';
+import { fetchDexDepth, type DexDepthKind } from '../live-data-dexdepth';
+import {
+  WORKSPACE_MODES, assignedMode, botAssistPlan, loadModes, modeFor, modeRationale, modeSuitable, resetMode, setMode,
+  type WorkspaceMode,
+} from '../workspace-modes';
 import { loadWatchWallet } from '../swap-desk';
 import { fetchServerBotStatus } from '../server-bot-runtime';
 import { ProvenanceChip } from '../ProvenanceChip';
@@ -174,6 +179,78 @@ const UngateStrip: React.FC<{ kind: string }> = ({ kind }) => {
   );
 };
 
+export const DexDepthStrip: React.FC<{ kind: string }> = ({ kind }) => {
+  const obs = useObservation(() => fetchDexDepth(kind as DexDepthKind), [kind]);
+  const rows = obs.obs.value ?? [];
+  return (
+    <div className="rounded-xl border border-white/10 bg-[#101010] p-4 space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="font-mono text-[11px] font-semibold text-[#00B7FF]">DEX DEPTH — {kind.toUpperCase()} · KEYLESS READ-ONLY</p>
+        <span className="flex items-center gap-2"><ProvenanceChip obs={obs.obs} compact />
+        <button type="button" onClick={obs.refresh} disabled={obs.loading} className="rounded border border-white/15 bg-[#151515] px-2 py-1 font-mono text-[10px] text-white disabled:opacity-50">{obs.loading ? 'LOADING…' : 'REFRESH'}</button></span>
+      </div>
+      {rows.length ? rows.map((r,i)=>(<div key={i} className="flex flex-wrap justify-between gap-2 rounded-lg bg-[#151515] px-3 py-2 font-mono text-[11px]"><span className="min-w-0"><span className="font-semibold text-white">{r.label}</span>{r.detail && <span className="block text-[10px] text-[#B8B8B8]">{r.detail}</span>}</span><span className="font-bold text-white">{r.value}</span></div>))
+      : <p className="font-mono text-[11px] text-[#B8B8B8]">{obs.loading ? 'FETCHING keyless DEX source…' : 'NO DATA — source could not be read. Nothing invented, UNKNOWN never zero.'}</p>}
+    </div>
+  );
+};
+
+/** Automatic / Manual / Manual+Bot Assist segmented control
+ *  (Daniel 2026-12-12: gamified, professional, easy). Persisted
+ *  per workspace on this device. Automatic and Bot Assist are
+ *  observation/practice/prepare-only — execution disabled in
+ *  every mode, owner signs in his own wallet. */
+export const WorkspaceModeBar: React.FC<{ id: string }> = ({ id }) => {
+  const [mode, setModeState] = React.useState<WorkspaceMode>(() => modeFor(id, loadModes()));
+  if (!modeSuitable(id)) return null;
+  const active = WORKSPACE_MODES.find((m) => m.id === mode);
+  const choose = (m: WorkspaceMode) => { setMode(id, m); setModeState(m); };
+  const recommended = assignedMode(id);
+  return (
+    <div className="rounded-xl border border-white/10 bg-[#101010] p-4 space-y-3">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+        <p className="font-mono text-[11px] font-semibold text-[#8B5CFF]">OPERATING MODE</p>
+        <p className="font-mono text-[9px] text-[#B8B8B8]">SAVED ON THIS DEVICE · EXECUTION DISABLED IN EVERY MODE</p>
+      </div>
+      <div className="grid grid-cols-3 gap-2" role="group" aria-label="Operating mode">
+        {WORKSPACE_MODES.map((m) => (
+          <button
+            key={m.id}
+            type="button"
+            aria-pressed={mode === m.id}
+            onClick={() => choose(m.id)}
+            className={mode === m.id
+              ? 'rounded-lg border border-[#8B5CFF] bg-[#8B5CFF]/20 px-2 py-2.5 font-mono text-[11px] font-bold text-white'
+              : 'rounded-lg border border-white/15 bg-[#151515] px-2 py-2.5 font-mono text-[11px] text-[#B8B8B8] hover:border-[#8B5CFF]/60 hover:text-white'}
+          >
+            {m.label.toUpperCase()}
+          </button>
+        ))}
+      </div>
+      <p className="font-mono text-[11px] leading-relaxed text-[#B8B8B8]">{active?.blurb}</p>
+      <p className="font-mono text-[10px] leading-relaxed text-[#B8B8B8]">
+        RECOMMENDED FOR THIS SCREEN: <span className="font-bold text-white">{WORKSPACE_MODES.find((m) => m.id === recommended)?.label.toUpperCase()}</span>
+        {' — '}{modeRationale(id)}
+        {mode !== recommended && (
+          <button type="button" onClick={() => { resetMode(id); setModeState(recommended); }}
+            className="ml-2 rounded border border-white/15 bg-[#151515] px-2 py-0.5 text-[9px] text-white hover:border-[#8B5CFF]/60">
+            RESET TO RECOMMENDED
+          </button>
+        )}
+      </p>
+      {mode !== 'MANUAL' && (
+        <div className="space-y-1">
+          {botAssistPlan(id, mode).map((step, i) => (
+            <p key={i} className="rounded-lg bg-[#151515] px-3 py-1.5 font-mono text-[10px] text-[#B8B8B8]">
+              <span className="font-bold text-[#00B7FF]">{i + 1}.</span> {step}
+            </p>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
 const WalletStrip: React.FC = () => {
   const watch = loadWatchWallet();
   const obs = useObservation(() => watch ? fetchAddressBalances(watch.address) : Promise.resolve({ value: null, status: 'NO_DATA' as const, source: null, fetchedAt: null, chain: ['watch wallet'], note: 'No address recorded.' }), []);
@@ -213,6 +290,8 @@ function renderPanel(mount: WorkspaceLivePanelMount): React.ReactNode {
       return <UngateStrip kind={mount.ungate ?? ''} />;
     case 'wallet':
       return <WalletStrip />;
+    case 'dexdepth':
+      return <DexDepthStrip kind={mount.dexdepth ?? ''} />;
   }
 }
 
