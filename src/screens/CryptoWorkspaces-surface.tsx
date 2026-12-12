@@ -31,6 +31,7 @@ import type { WorldId } from '../app-types';
 import { MonoLine, Panel, StatusPill } from './shared';
 import { LendingLivePanel } from './LendingLivePanel';
 import { Cw6DepthPanel } from './Cw6DepthPanel';
+import { WorkspaceLivePanels } from './WorkspaceLivePanels';
 import { cw6DepthFor } from '../cw6-routing-derivatives';
 import {
   KIND_TO_REGISTRY,
@@ -129,6 +130,12 @@ export const WorkspaceSurface: React.FC<{
         <>
           {id === 'lending' ? <LendingLivePanel /> : null}
           {cw6DepthFor(id) ? <Cw6DepthPanel id={id} /> : null}
+          {/* Package 2 (2026-12-12): existing governed live panels
+              mounted into the workspace details they belong to —
+              recorded mapping in src/workspace-live-panels.ts.
+              Gated seats and cex-intelligence never reach here with
+              a mount (cex renders the honest shell above). */}
+          <WorkspaceLivePanels id={id} />
           <Panel title="Why this workspace (§69 — the recorded chain)">
             <div className="space-y-1.5">
               <MonoLine>

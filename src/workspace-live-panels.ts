@@ -1,0 +1,295 @@
+/* Workspace live-panel mounts (2026-12-12, Crypto World package 2).
+ *
+ * Audit finding: only 8 of 58 workspace details mounted a live panel
+ * (lending + the seven CW-6 routing/derivatives panels), while
+ * governed keyless feeds already existed adjacent — DefiLlama
+ * yields/fees/volumes/stablecoins/protocol index, Pendle, Snapshot
+ * governance, Hyperliquid — surfaced on Crypto World home but not
+ * inside the workspace details they belong to.
+ *
+ * This module is the ONE recorded mapping from workspace id to the
+ * existing live read-only panels mounted in its detail. It adds NO
+ * new source, key, or fetch path: every panel kind below is an
+ * already-governed component/fetcher (CryptoLiveSurfaces,
+ * LiveYieldsPanel pattern via fetchYields, LendingLivePanel).
+ *
+ * Honesty rules, same as CW-6:
+ *  - A panel is mounted only where its feed genuinely observes that
+ *    workspace's subject. Context panels say so in their note.
+ *  - Legs with no wired source are recorded as NOT_CONNECTED with
+ *    the reason — never filled, never relabelled from another feed.
+ *  - Gated seats (ai-compute, modular, identity, gamefi, socialfi)
+ *    and cex-intelligence (NO CANONICAL FEED) are deliberately
+ *    absent: their honest shells are unchanged.
+ *  - No execution, no score, no invented APY: sourced APY renders
+ *    only as the existing panels already show it. UNKNOWN is never
+ *    zero; absence renders NO_DATA.
+ */
+
+export type LivePanelKind =
+  | 'yields' // fetchYields (DefiLlama Yields, watched projects, top 10 by TVL)
+  | 'pendle' // PendleMarketsPanel
+  | 'governance' // GovernancePanel (Snapshot)
+  | 'dex-volumes' // DexVolumesPanel (DefiLlama DEX Overview)
+  | 'protocol-fees' // ProtocolFeesPanel (DefiLlama Fees Overview)
+  | 'protocol-index' // ProtocolIndexPanel (DefiLlama Protocols)
+  | 'stablecoins' // StablecoinsPanel (DefiLlama Stablecoins)
+  | 'lending' // LendingLivePanel (supply + Morpho/Kamino borrow)
+  | 'live-surfaces'; // CryptoLiveSurfaces bundle (all seven panels)
+
+export interface WorkspaceLivePanelMount {
+  kind: LivePanelKind;
+  /** yields only: watched-project filter. Absent = every watched pool. */
+  projects?: string[];
+  /** Why this panel belongs in this workspace, shown above it. */
+  note: string;
+}
+
+export interface WorkspaceLiveLeg {
+  id: string;
+  title: string;
+  state: 'NOT_CONNECTED';
+  reason: string;
+}
+
+export interface WorkspaceLiveMount {
+  workspaceId: string;
+  panels: WorkspaceLivePanelMount[];
+  notConnectedLegs: WorkspaceLiveLeg[];
+}
+
+const YIELDS_SOURCE_NOTE =
+  'DefiLlama Yields, keyless and governed — watched projects only, top 10 by TVL. APY is source-reported in percent, variable, observed at fetch time: not a promise and not a platform figure.';
+
+export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
+  /* ---- Yield / Capital: the 11 workspaces beside lending -------- */
+  liquidity: {
+    workspaceId: 'liquidity',
+    panels: [
+      { kind: 'dex-volumes', note: 'Where liquidity is actually traded: 24h DEX volume observation (DefiLlama DEX Overview, keyless). Volume is not a liquidity-depth or slippage figure.' },
+      { kind: 'yields', projects: ['curve-dex', 'uniswap-v3'], note: `LP pools in the watched set (Curve, Uniswap v3). ${YIELDS_SOURCE_NOTE}` },
+    ],
+    notConnectedLegs: [
+      { id: 'pool-depth', title: 'Pool depth / slippage observation', state: 'NOT_CONNECTED', reason: 'No pool-depth source is wired in the live-data layer; volume is never relabelled as depth.' },
+    ],
+  },
+  'yield-farming': {
+    workspaceId: 'yield-farming',
+    panels: [
+      { kind: 'yields', projects: ['curve-dex', 'uniswap-v3', 'yearn-finance'], note: `Farming-relevant pools in the watched set (Curve, Uniswap v3, Yearn). ${YIELDS_SOURCE_NOTE}` },
+    ],
+    notConnectedLegs: [
+      { id: 'incentive-emissions', title: 'Incentive emission / reward-token observation', state: 'NOT_CONNECTED', reason: 'The yields feed carries no reward-emission fields here; no reward rate is derived from pool APY.' },
+    ],
+  },
+  staking: {
+    workspaceId: 'staking',
+    panels: [
+      { kind: 'yields', projects: ['lido'], note: `Staking pools in the watched set (Lido). A liquid-staking pool rate is context for staking, not a native validator rate. ${YIELDS_SOURCE_NOTE}` },
+    ],
+    notConnectedLegs: [
+      { id: 'native-staking-rates', title: 'Native validator staking rates', state: 'NOT_CONNECTED', reason: 'No native staking-rate source is wired; the Lido pool figure is never relabelled as one.' },
+    ],
+  },
+  'liquid-staking': {
+    workspaceId: 'liquid-staking',
+    panels: [
+      { kind: 'yields', projects: ['lido'], note: `Liquid-staking pools in the watched set (Lido). ${YIELDS_SOURCE_NOTE}` },
+    ],
+    notConnectedLegs: [
+      { id: 'lst-peg', title: 'LST peg / redemption-queue observation', state: 'NOT_CONNECTED', reason: 'No LST peg or withdrawal-queue source is wired; pool APY says nothing about peg state.' },
+    ],
+  },
+  restaking: {
+    workspaceId: 'restaking',
+    panels: [
+      { kind: 'yields', projects: ['lido'], note: `Underlying liquid-staking context only (Lido pools) — this is NOT a restaking rate. ${YIELDS_SOURCE_NOTE}` },
+    ],
+    notConnectedLegs: [
+      { id: 'restaking-protocols', title: 'Restaking protocol observation (EigenLayer, Babylon)', state: 'NOT_CONNECTED', reason: 'EigenLayer and Babylon do not appear in the DefiLlama Yields source at all (recorded on the yields panel); they remain NOT_CONNECTED and are never listed with a borrowed figure.' },
+    ],
+  },
+  borrowing: {
+    workspaceId: 'borrowing',
+    panels: [
+      { kind: 'lending', note: 'The same governed lending panel as the Lending Center: supply pools plus sourced Morpho Blue / Kamino borrow rates. Borrow APYs are never derived from supply APYs; uncovered protocols read NO DATA.' },
+    ],
+    notConnectedLegs: [
+      { id: 'borrow-position', title: 'Borrow position / health-factor observation', state: 'NOT_CONNECTED', reason: 'No wallet address is on record and no position feed is wired. This workspace holds no positions.' },
+    ],
+  },
+  liquidations: {
+    workspaceId: 'liquidations',
+    panels: [
+      { kind: 'stablecoins', note: 'Collateral context only: stablecoin peg observation (DefiLlama Stablecoins, keyless). Peg state is not liquidation state.' },
+    ],
+    notConnectedLegs: [
+      { id: 'liquidation-feed', title: 'Liquidation event / auction observation', state: 'NOT_CONNECTED', reason: 'No keyless liquidation feed is wired in the live-data layer; no liquidation figure is invented or derived from peg data.' },
+      { id: 'position-health', title: 'Position health / liquidation-distance observation', state: 'NOT_CONNECTED', reason: 'No wallet address is on record and no position feed is wired.' },
+    ],
+  },
+  vaults: {
+    workspaceId: 'vaults',
+    panels: [
+      { kind: 'yields', projects: ['yearn-finance'], note: `Vault pools in the watched set (Yearn). ${YIELDS_SOURCE_NOTE}` },
+    ],
+    notConnectedLegs: [
+      { id: 'vault-state', title: 'Vault strategy / share-price observation', state: 'NOT_CONNECTED', reason: 'No vault-state source is wired; a pool APY is not a vault share price or strategy record.' },
+    ],
+  },
+  'yield-aggregation': {
+    workspaceId: 'yield-aggregation',
+    panels: [
+      { kind: 'yields', note: `Every watched pool, aggregated in one observation. ${YIELDS_SOURCE_NOTE}` },
+    ],
+    notConnectedLegs: [
+      { id: 'aggregator-routing', title: 'Aggregator routing / auto-compound observation', state: 'NOT_CONNECTED', reason: 'No aggregator source is wired; this panel observes pool rates, it does not route capital.' },
+    ],
+  },
+  'yield-trading': {
+    workspaceId: 'yield-trading',
+    panels: [
+      { kind: 'pendle', note: 'Yield-trading markets (Pendle, Ethereum/Base, keyless). Implied APY is the market\u2019s own observed figure — a market price, not a promise of yield.' },
+    ],
+    notConnectedLegs: [
+      { id: 'pt-yt-pricing', title: 'PT / YT instrument pricing', state: 'NOT_CONNECTED', reason: 'The Pendle markets feed wired here carries implied APY and expiry only; PT/YT instruments are not priced.' },
+    ],
+  },
+  'structured-credit': {
+    workspaceId: 'structured-credit',
+    panels: [
+      { kind: 'yields', projects: ['aave-v3', 'aave-v2', 'compound-v3', 'kamino'], note: `Credit-market context only: lending pools in the watched set (Aave, Compound, Kamino). A lending pool rate is not a structured-credit tranche rate. ${YIELDS_SOURCE_NOTE}` },
+    ],
+    notConnectedLegs: [
+      { id: 'structured-products', title: 'Structured-credit product / tranche observation', state: 'NOT_CONNECTED', reason: 'No structured-credit source is wired; no tranche, seniority, or credit figure is invented.' },
+    ],
+  },
+
+  /* ---- Core: markets / live data / intelligence / protocols ----- */
+  'markets-assets': {
+    workspaceId: 'markets-assets',
+    panels: [
+      { kind: 'dex-volumes', note: 'Market activity observation: 24h DEX volume by venue (DefiLlama DEX Overview, keyless).' },
+      { kind: 'stablecoins', note: 'Stablecoin peg and circulating-supply observation (DefiLlama Stablecoins, keyless).' },
+    ],
+    notConnectedLegs: [],
+  },
+  'live-data': {
+    workspaceId: 'live-data',
+    panels: [
+      { kind: 'live-surfaces', note: 'Every governed live surface in one place — the same bundle as Crypto World home, mounted here where live data is the subject. One governed call per panel; the governor dedupes and TTL-caches.' },
+    ],
+    notConnectedLegs: [],
+  },
+  intelligence: {
+    workspaceId: 'intelligence',
+    panels: [
+      { kind: 'protocol-index', note: 'Protocol identity and audit-evidence observation (DefiLlama Protocols, keyless). Identity evidence only — no TVL or market-cap figure is carried.' },
+      { kind: 'protocol-fees', note: 'Protocol fee observation (DefiLlama Fees Overview, keyless). A fee collected by a protocol is not owner income and not a token-holder return.' },
+    ],
+    notConnectedLegs: [],
+  },
+  protocols: {
+    workspaceId: 'protocols',
+    panels: [
+      { kind: 'protocol-index', note: 'Protocol identity and audit-evidence observation (DefiLlama Protocols, keyless). "Not recorded" means the source did not say, not that no audit exists.' },
+    ],
+    notConnectedLegs: [],
+  },
+
+  /* ---- Trading: DEX volumes / fees ------------------------------ */
+  trading: {
+    workspaceId: 'trading',
+    panels: [
+      { kind: 'dex-volumes', note: 'Where trading volume actually sits: 24h DEX volume observation (DefiLlama DEX Overview, keyless). High volume is not a recommendation.' },
+      { kind: 'protocol-fees', note: 'Protocol fee observation (DefiLlama Fees Overview, keyless) — the venues\u2019 own fee lines, never owner earnings.' },
+    ],
+    notConnectedLegs: [],
+  },
+  'dex-aggregation': {
+    workspaceId: 'dex-aggregation',
+    panels: [
+      { kind: 'dex-volumes', note: 'The venues an aggregator would route across: 24h DEX volume observation (DefiLlama DEX Overview, keyless).' },
+      { kind: 'protocol-fees', note: 'Venue fee observation (DefiLlama Fees Overview, keyless).' },
+    ],
+    notConnectedLegs: [
+      { id: 'aggregator-quotes', title: 'Aggregator quote comparison in this detail', state: 'NOT_CONNECTED', reason: 'Quote observation lives on the Swap Desk; no aggregator quote comparison is mounted here and no best-route claim is made from volume data.' },
+    ],
+  },
+  arbitrage: {
+    workspaceId: 'arbitrage',
+    panels: [
+      { kind: 'dex-volumes', note: 'Venue activity context only: 24h DEX volume observation (DefiLlama DEX Overview, keyless). Volume is not a spread and not an arbitrage signal.' },
+      { kind: 'protocol-fees', note: 'Venue fee context (DefiLlama Fees Overview, keyless) — a cost input, never a profit figure.' },
+    ],
+    notConnectedLegs: [
+      { id: 'cross-venue-spread', title: 'Cross-venue spread observation', state: 'NOT_CONNECTED', reason: 'No spread feed is wired in the live-data layer; no spread is derived from volume or fee data.' },
+    ],
+  },
+
+  /* ---- Specialized: governance ----------------------------------- */
+  governance: {
+    workspaceId: 'governance',
+    panels: [
+      { kind: 'governance', note: 'Governance proposals in watched Snapshot spaces (keyless GraphQL). Read-only: this panel holds no voting power, casts no vote, and represents no delegation.' },
+    ],
+    notConnectedLegs: [
+      { id: 'onchain-governance', title: 'On-chain voting / delegation observation', state: 'NOT_CONNECTED', reason: 'No on-chain governance source is wired and no wallet is on record; Snapshot proposals are never relabelled as on-chain votes.' },
+    ],
+  },
+};
+
+export const WORKSPACE_LIVE_IDS = Object.keys(WORKSPACE_LIVE_MOUNTS);
+
+export function workspaceLiveMountFor(id: string): WorkspaceLiveMount | null {
+  return WORKSPACE_LIVE_MOUNTS[id] ?? null;
+}
+
+/** Workspaces whose detail mounted a live panel before this package:
+ *  lending (LendingLivePanel) + the seven CW-6 panels. */
+export const LIVE_PANEL_WORKSPACES_BEFORE = 8;
+
+export function workspaceLiveSummary(): {
+  mountedHere: number;
+  panels: number;
+  notConnectedLegs: number;
+  totalWithLivePanel: number;
+} {
+  const mounts = Object.values(WORKSPACE_LIVE_MOUNTS);
+  return {
+    mountedHere: mounts.length,
+    panels: mounts.reduce((n, m) => n + m.panels.length, 0),
+    notConnectedLegs: mounts.reduce((n, m) => n + m.notConnectedLegs.length, 0),
+    totalWithLivePanel: LIVE_PANEL_WORKSPACES_BEFORE + mounts.length,
+  };
+}
+
+/** Honesty guard: the mapping must never carry an execution claim,
+ *  mount a gated/CEX seat, duplicate an already-live workspace, or
+ *  leave a panel/leg without its recorded note/reason. */
+export function workspaceLiveHonestyViolations(): string[] {
+  const bad: string[] = [];
+  const forbidden = new Set([
+    'ai-compute', 'modular', 'identity', 'gamefi', 'socialfi', // gated seats
+    'cex-intelligence', // NO CANONICAL FEED
+    'lending', // already mounts LendingLivePanel directly
+    'cross-chain-routing', 'bridge', 'perpetuals', 'futures',
+    'options', 'synthetics-cdp', 'margin-leverage', // CW-6 panels
+  ]);
+  for (const m of Object.values(WORKSPACE_LIVE_MOUNTS)) {
+    if (forbidden.has(m.workspaceId)) bad.push(`${m.workspaceId}:forbidden-mount`);
+    if (m.panels.length === 0) bad.push(`${m.workspaceId}:no-panels`);
+    for (const p of m.panels) {
+      if (!p.note.trim()) bad.push(`${m.workspaceId}/${p.kind}:missing-note`);
+      if (/\bEXECUTE\b|guaranteed|risk score|confidence score/i.test(p.note))
+        bad.push(`${m.workspaceId}/${p.kind}:claim`);
+      if (p.projects && p.projects.length === 0)
+        bad.push(`${m.workspaceId}/${p.kind}:empty-project-filter`);
+    }
+    for (const leg of m.notConnectedLegs) {
+      if (!leg.reason.trim()) bad.push(`${m.workspaceId}/${leg.id}:missing-reason`);
+      if (leg.state !== 'NOT_CONNECTED') bad.push(`${m.workspaceId}/${leg.id}:bad-state`);
+    }
+  }
+  return bad;
+}

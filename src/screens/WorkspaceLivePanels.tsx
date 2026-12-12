@@ -1,0 +1,154 @@
+/* Workspace live panels — mount component (2026-12-12, package 2).
+ *
+ * Renders the recorded mapping in src/workspace-live-panels.ts inside
+ * a workspace detail: existing governed read-only panels only
+ * (CryptoLiveSurfaces panels, LendingLivePanel) plus a yields strip
+ * over the existing fetchYields fetcher, filtered to the projects
+ * recorded for that workspace. No new source, key, or fetch path.
+ *
+ * Honesty: a yields feed that answered but carries no pool for the
+ * recorded filter reads NO ROWS (absence in the watched top 10 is
+ * not absence in the market); a feed that could not be read reads
+ * NO DATA. NOT_CONNECTED legs render with their recorded reason.
+ * Nothing here writes, signs, trades, or moves funds.
+ */
+import React from 'react';
+import { fetchYields, fmtUsd, useObservation } from '../live-data';
+import { ProvenanceChip } from '../ProvenanceChip';
+import { MonoLine, Panel } from './shared';
+import { LendingLivePanel } from './LendingLivePanel';
+import {
+  CryptoLiveSurfaces,
+  DexVolumesPanel,
+  GovernancePanel,
+  PendleMarketsPanel,
+  ProtocolFeesPanel,
+  ProtocolIndexPanel,
+  StablecoinsPanel,
+} from '../worlds/CryptoLiveSurfaces';
+import {
+  workspaceLiveMountFor,
+  type WorkspaceLivePanelMount,
+} from '../workspace-live-panels';
+
+/** Yields strip over fetchYields, filtered to the recorded projects
+ *  (absent filter = every watched pool). Same row shape and APY
+ *  labelling as LendingLivePanel / LiveYieldsPanel. */
+const YieldsStrip: React.FC<{ projects?: string[] }> = ({ projects }) => {
+  const yields = useObservation(() => fetchYields(), []);
+  const all = yields.obs.value ?? [];
+  const rows = (projects ? all.filter((p) => projects.includes(p.project)) : all).slice(0, 8);
+  return (
+    <div className="rounded-xl border border-white/10 bg-[#101010] p-4 space-y-3">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+        <p className="font-mono text-[11px] font-semibold text-[#00B7FF]">
+          LIVE DATA — YIELDS · {projects ? projects.join(' · ').toUpperCase() : 'TOP WATCHED POOLS BY TVL'}
+        </p>
+        <span className="flex items-center gap-2">
+          <ProvenanceChip obs={yields.obs} compact />
+          <button
+            type="button"
+            onClick={yields.refresh}
+            disabled={yields.loading}
+            className="rounded border border-white/15 bg-[#151515] px-2 py-1 font-mono text-[10px] text-white hover:border-[#00B7FF]/60 disabled:opacity-50"
+          >
+            {yields.loading ? 'LOADING…' : 'REFRESH'}
+          </button>
+        </span>
+      </div>
+      {rows.length > 0 ? (
+        <div className="space-y-1.5">
+          {rows.map((p, i) => (
+            <div
+              key={`${p.project}-${p.symbol}-${p.chain}-${i}`}
+              className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-lg bg-[#151515] px-3 py-2"
+            >
+              <span className="min-w-0 font-mono text-xs">
+                <span className="font-semibold text-white">{p.project}</span>{' '}
+                <span className="text-[#B8B8B8]">
+                  {p.symbol} · {p.chain}
+                </span>
+              </span>
+              <span className="flex min-w-0 flex-wrap items-center gap-3 font-mono text-xs">
+                <span className="text-[#B8B8B8]">TVL {fmtUsd(p.tvlUsd)}</span>
+                <span className="font-bold text-white">{p.apy.toFixed(2)}%</span>
+              </span>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className="font-mono text-[11px] leading-relaxed text-[#B8B8B8]">
+          {yields.loading
+            ? 'FETCHING — the DefiLlama pool index (one fetch, governor-cached)…'
+            : yields.obs.value !== null
+              ? `NO ROWS — DefiLlama Yields answered, but no ${projects ? projects.join(' / ') : 'watched'} pool is in the watched top 10 by TVL right now. Absence here is not absence in the market, and no figure is invented to fill it.`
+              : 'NO DATA — DefiLlama Yields could not be reached. No yield figure is invented.'}
+        </p>
+      )}
+      <p className="font-mono text-[9px] leading-relaxed text-[#B8B8B8]">
+        APY IS SOURCE-REPORTED IN PERCENT, VARIABLE, OBSERVED AT FETCH TIME — NOT A PROMISE AND
+        NOT A PLATFORM FIGURE. UNKNOWN IS NEVER SHOWN AS ZERO.
+      </p>
+    </div>
+  );
+};
+
+function renderPanel(mount: WorkspaceLivePanelMount): React.ReactNode {
+  switch (mount.kind) {
+    case 'yields':
+      return <YieldsStrip projects={mount.projects} />;
+    case 'pendle':
+      return <PendleMarketsPanel />;
+    case 'governance':
+      return <GovernancePanel />;
+    case 'dex-volumes':
+      return <DexVolumesPanel />;
+    case 'protocol-fees':
+      return <ProtocolFeesPanel />;
+    case 'protocol-index':
+      return <ProtocolIndexPanel />;
+    case 'stablecoins':
+      return <StablecoinsPanel />;
+    case 'lending':
+      return <LendingLivePanel />;
+    case 'live-surfaces':
+      return <CryptoLiveSurfaces />;
+  }
+}
+
+export const WorkspaceLivePanels: React.FC<{ id: string }> = ({ id }) => {
+  const mount = workspaceLiveMountFor(id);
+  if (!mount) return null;
+  return (
+    <Panel title="Live — governed read-only observation (existing feeds, mounted here)">
+      <div className="space-y-4">
+        {mount.panels.map((p, i) => (
+          <div key={`${p.kind}-${i}`} className="space-y-2">
+            <MonoLine>{p.note.toUpperCase()}</MonoLine>
+            {renderPanel(p)}
+          </div>
+        ))}
+        {mount.notConnectedLegs.length > 0 && (
+          <div className="space-y-1.5">
+            {mount.notConnectedLegs.map((leg) => (
+              <div
+                key={leg.id}
+                className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-lg bg-[#151515] px-3 py-2 font-mono text-[11px]"
+              >
+                <span className="min-w-0">
+                  <span className="font-semibold text-white">{leg.title}</span>
+                  <span className="block text-[10px] text-[#B8B8B8]">{leg.reason}</span>
+                </span>
+                <span className="shrink-0 font-semibold text-[#FFB020]">{leg.state}</span>
+              </div>
+            ))}
+          </div>
+        )}
+        <MonoLine>
+          READ-ONLY OBSERVATION — NO EXECUTION, NO WALLET ACTION, NO SCORE. EVERY FIGURE CARRIES
+          ITS PROVENANCE CHIP; NO_DATA IS SHOWN AS NO_DATA, NEVER AS ZERO.
+        </MonoLine>
+      </div>
+    </Panel>
+  );
+};
