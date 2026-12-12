@@ -14,6 +14,7 @@ import { DISPLAY_CURRENCIES } from './currencies';
 import { CAPITAL_ASSETS, CAPITAL_BOT_COVERAGE, CAPITAL_COMPARISON, FX_SUPPORTED, capitalAssetOf, capitalIntelligenceOf, type CapitalAsset } from './capital-hub';
 import { loadFxReference, formatFxRate, type FxReference } from './fx-rates';
 import { fetchJupiterQuote, formatBaseUnits, SOL_MINT, USDC_MINT, USDC_DECIMALS, type JupiterQuote } from './jupiter-quote';
+import { fetchSolanaNetworkStatus, type SolanaNetworkStatus } from './helius-solana';
 import { MTI6_AMOUNT } from './tokens';
 import { loadWatchWallet } from './swap-desk';
 import { loadAngelStore } from './angel-security';
@@ -75,6 +76,27 @@ export function MoneyBoxMenu({
       .then((q) => { if (alive) setJup(q); });
     return () => { alive = false; };
   }, [open, detail]);
+
+  /* Helius read-only Solana network status, SOL detail only:
+   * slot/health/epoch observation via the gateway (key stays
+   * in Netlify server env). Unmeasured fields read UNKNOWN —
+   * never a guessed "ok". */
+  const [solNet, setSolNet] = useState<SolanaNetworkStatus | null>(null);
+  useEffect(() => {
+    if (!open || detail?.code !== 'SOL' || detail.mode !== 'info') return;
+    let alive = true;
+    setSolNet(null);
+    fetchSolanaNetworkStatus().then((n) => { if (alive) setSolNet(n); });
+    return () => { alive = false; };
+  }, [open, detail]);
+
+  const solNetLine = (): string => {
+    if (!solNet) return 'DATA UNAVAILABLE — reading Solana network via Helius…';
+    if (solNet.state !== 'KNOWN' || solNet.slot === null) return 'DATA UNAVAILABLE (Helius read failed; nothing invented)';
+    const health = solNet.health ?? 'UNKNOWN';
+    const epoch = solNet.epoch !== null ? ` · epoch ${solNet.epoch}` : '';
+    return `slot ${solNet.slot} · health ${health}${epoch} · Helius read-only observation`;
+  };
 
   const jupLine = (): string => {
     if (!jup) return 'DATA UNAVAILABLE — reading Jupiter quote…';
@@ -301,6 +323,9 @@ export function MoneyBoxMenu({
                     {' '}· EXCHANGE RATE: {detailAsset.kind === 'fiat' ? fxLine(detailAsset.code) : detailAsset.code === 'SOL' ? jupLine() : 'crypto — see Crypto World prices'}
                     {detailAsset.kind === 'crypto' && <> · ADDRESS: {watchAddress ?? 'NOT CONNECTED'} · COST BASIS: NO DATA · LAST UPDATED: {watchAddress ? 'DATA UNAVAILABLE here' : 'NOT CONNECTED'}</>}
                   </p>
+                  {detailAsset.code === 'SOL' && (
+                    <p className="font-mono text-[10px]">SOLANA NETWORK: {solNetLine()}</p>
+                  )}
                 </div>
               )}
               {detail.mode === 'earns' && (
