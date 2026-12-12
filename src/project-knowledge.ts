@@ -52,7 +52,7 @@
 export const PROJECT_KNOWLEDGE_STORE_KEY = 'mti6_project_knowledge_v1';
 export const PROJECT_KNOWLEDGE_SKIPPED_KEY = 'mti6_project_knowledge_skipped_v1';
 export const PROJECT_KNOWLEDGE_SEED_VERSION_KEY = 'mti6_project_knowledge_seed_version';
-export const PROJECT_KNOWLEDGE_SEED_VERSION = 2;
+export const PROJECT_KNOWLEDGE_SEED_VERSION = 3;
 export const MAX_PROJECT_KNOWLEDGE = 200;
 export const MAX_SKIPPED_SOURCES = 200;
 export const MAX_SUMMARY_CHARS = 500;
@@ -701,6 +701,20 @@ const REFRESH_SEEDS_V2: SeedDraft[] = [
   },
 ];
 
+const REFRESH_SEEDS_V3: SeedDraft[] = [
+  {
+    kind: 'PAPER',
+    title: 'Sub-Action Option B earning-core — 944 records imported',
+    summary:
+      'Daniel authorized Sub-Action Option B 2026-12-12. Frozen artifact c9d805be holds 944 scaffold-grade SUB_ACTION records, exactly two governed steps under each of 472 earning-core actions (liquidity, yield farming, staking/restaking, lending/credit, trading terminal). Encyclopedia census is now 2,784 records; with 50 entities, knowledge census is 2,834, 0 VERIFIED. Every sub-action is UNVERIFIED/PENDING, parent ACTION, no return/APY/execution fields.',
+    source: 'build',
+    sourceRef: 'docs/SUBACTION-B-FREEZE-2026-12-12.md',
+    recordedAt: '2026-12-12T05:44:59.000Z',
+    reviewAfter: '2026-12-26T05:44:59.000Z',
+    supersedesTitles: ['Batch C freeze (Option A) + import — 1,014 Action records'],
+  },
+];
+
 /**
  * Versioned, idempotent seeding. Empty stores receive the base
  * seeds; existing stores receive only newer refresh seeds and
@@ -716,7 +730,11 @@ export function seedProjectKnowledge(): ProjectKnowledgeRecord[] {
   if (seedVersion >= PROJECT_KNOWLEDGE_SEED_VERSION) return loadProjectKnowledge();
 
   const existing = loadProjectKnowledge();
-  const seeds = existing.length === 0 ? [...SEEDS, ...REFRESH_SEEDS_V2] : REFRESH_SEEDS_V2;
+  const seeds = existing.length === 0
+    ? [...SEEDS, ...REFRESH_SEEDS_V2, ...REFRESH_SEEDS_V3]
+    : seedVersion < 2
+      ? [...REFRESH_SEEDS_V2, ...REFRESH_SEEDS_V3]
+      : REFRESH_SEEDS_V3;
   for (const seed of seeds) {
     const exclusion = checkProjectKnowledgeExclusion(seed);
     if (exclusion) {

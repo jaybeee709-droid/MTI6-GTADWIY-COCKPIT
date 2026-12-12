@@ -7,7 +7,7 @@
  * Bot Research (shadow gate, answers UNKNOWN), Candidate Discovery
  * (UNVERIFIED index), Job Cards + principal assignments, Worker
  * Tasks / STAR Workbench, Recall, and the canonical Encyclopedia
- * (1,840 records, UNVERIFIED) behind the Knowledge Layer gate.
+ * (2,784 records, UNVERIFIED) behind the Knowledge Layer gate.
  *
  * What was missing was ONE governed framework tying them together
  * per bot: who knows what, on what evidence, with what truth state,

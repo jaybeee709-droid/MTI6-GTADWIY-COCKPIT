@@ -545,7 +545,7 @@ export function encyclopediaSearchTitle(q: string): KnowledgeRecord<Encyclopedia
 
 /** The generated counts, verbatim — 28 families, 60 majors,
  *  334 types, 404 strategies, 1,014 actions, 0 sub-actions,
- *  total 1,840. (Extension for the §9.2 STAR migration; see the
+ *  total 2,784. (Extension for the §9.2 STAR migration; see the
  *  module header.) */
 export function encyclopediaCounts(): KnowledgeRecord<typeof ENCYCLOPEDIA_COUNTS> {
   const c = ENCYCLOPEDIA_COUNTS;

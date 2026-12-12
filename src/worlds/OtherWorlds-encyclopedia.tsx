@@ -21,17 +21,23 @@ import {
   BATCH_C_SAMPLES,
   BATCH_C_SHA256,
 } from '../batch-c-data';
+import {
+  SUBACTION_B_COUNT,
+  SUBACTION_B_PARENT_ACTIONS,
+  SUBACTION_B_SAMPLES,
+  SUBACTION_B_SHA256,
+} from '../subaction-b-data';
 
 /* ============================================================================
  * 3. EncyclopediaWorld — the canonical taxonomy, surfaced (v136,
  * 2026-11-23, owner: "do all" on the 60-backbone audit). The records
  * below are generated mechanically from the frozen canonical data
  * files (src/encyclopedia-data.ts) — nothing retyped, nothing
- * invented. All 1,840 records are UNVERIFIED (TAXONOMY_IMPORTED is
+ * invented. All 2,784 records are UNVERIFIED (TAXONOMY_IMPORTED is
  * an import status, not verification). The Action level holds the
  * 1,014 Batch C records (owner freeze Option A, imported
- * 2026-11-24); Sub-Action honestly holds ZERO — that depth does
- * not exist yet.
+ * 2026-11-24); Sub-Action Option B earning-core holds 944
+ * scaffold-grade records under 472 actions (imported 2026-12-12).
  * ============================================================================ */
 const DRILL_LEVELS: { label: string; count: number; note: string }[] = [
   { label: 'Family', count: ENCYCLOPEDIA_COUNTS.families, note: 'BATCH A · IMPORTED' },
@@ -39,7 +45,7 @@ const DRILL_LEVELS: { label: string; count: number; note: string }[] = [
   { label: 'Type', count: ENCYCLOPEDIA_COUNTS.types, note: 'BATCH B · IMPORTED' },
   { label: 'Strategy', count: ENCYCLOPEDIA_COUNTS.strategies, note: 'BATCH B · IMPORTED' },
   { label: 'Action', count: ENCYCLOPEDIA_COUNTS.actions, note: 'BATCH C · IMPORTED' },
-  { label: 'Sub-Action', count: ENCYCLOPEDIA_COUNTS.subActions, note: 'NO RECORDS EXIST AT THIS DEPTH YET' },
+  { label: 'Sub-Action', count: ENCYCLOPEDIA_COUNTS.subActions, note: 'OPTION B EARNING-CORE · IMPORTED' },
 ];
 
 const LEVEL_LABEL: Record<string, string> = {
@@ -48,6 +54,7 @@ const LEVEL_LABEL: Record<string, string> = {
   TYPE: 'TYPE',
   STRATEGY: 'STRATEGY',
   ACTION: 'ACTION',
+  SUB_ACTION: 'SUB-ACTION',
 };
 
 const ENTITY_REGISTRY_LABEL: Record<string, string> = {
@@ -175,7 +182,7 @@ export const EncyclopediaWorld: React.FC = () => {
 
       {/* BATCH C — the Action layer (owner freeze Option A,
           2026-11-24), IMPORTED into the canonical index above:
-          the counts now total 1,840 and the Action level is real.
+          the counts now total 2,784 with Sub-Action Option B imported.
           The frozen artifact and its provenance stay on record. */}
       <div className="space-y-3 rounded-2xl border border-white/10 bg-[#101010] p-5">
         <div>
@@ -196,6 +203,28 @@ export const EncyclopediaWorld: React.FC = () => {
           {BATCH_C_SAMPLES.map((s) => (
             <p key={s.title} className="font-mono text-[10px] text-[#B8B8B8]">
               <span className="text-white">{s.title}</span> · under {s.strategy}
+            </p>
+          ))}
+        </div>
+      </div>
+
+      <div className="space-y-3 rounded-2xl border border-white/10 bg-[#101010] p-5">
+        <div>
+          <h3 className="text-sm font-semibold">SUB-ACTION — OPTION B EARNING-CORE · IMPORTED</h3>
+          <p className="mt-0.5 font-mono text-[10px] text-[#B8B8B8]">
+            OWNER AUTHORIZED 2026-12-12 · {SUBACTION_B_COUNT} SCAFFOLD-GRADE RECORDS UNDER {SUBACTION_B_PARENT_ACTIONS} ACTIONS ·
+            ARTIFACT SHA-256 {SUBACTION_B_SHA256.slice(0, 16)}… · ALL UNVERIFIED/PENDING
+          </p>
+        </div>
+        <p className="text-xs leading-relaxed text-[#B8B8B8]">
+          Liquidity, yield farming, staking/restaking, lending/credit and trading-terminal actions each
+          carry two governed preparation/evidence steps. No return, APY or execution fields; owner signs
+          any real action. Sample:
+        </p>
+        <div className="grid grid-cols-1 gap-1.5 md:grid-cols-2">
+          {SUBACTION_B_SAMPLES.map((s) => (
+            <p key={s.title} className="font-mono text-[10px] text-[#B8B8B8]">
+              <span className="text-white">{s.title}</span> · under {s.action}
             </p>
           ))}
         </div>
@@ -402,7 +431,7 @@ export const EncyclopediaWorld: React.FC = () => {
               <p>
                 ACTION LEVEL: {ENCYCLOPEDIA_COUNTS.actions} RECORDS · SUB-ACTION LEVEL:{' '}
                 {ENCYCLOPEDIA_COUNTS.subActions} RECORDS — BATCH C FROZEN/IMPORTED 2026-11-24;
-                SUB-ACTION IS A FUTURE OWNER FREEZE, NOT TAKEN.
+                SUB-ACTION OPTION B EARNING-CORE FROZEN/IMPORTED 2026-12-12.
               </p>
               <p className="text-white/60">
                 GAPS ARE SURFACED, NEVER FILLED. NOTHING IN THIS PANEL AUTHORIZES NEW RECORDS.

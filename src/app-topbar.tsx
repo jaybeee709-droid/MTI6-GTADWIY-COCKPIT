@@ -318,7 +318,7 @@ export function AppTopBar({ app }: { app: AppState }) {
                 </div>
               </div>
               <div className="font-mono text-[10px] text-[#B8B8B8]">
-                WORLD ENGINE 957 NODES · ENCYCLOPEDIA 1,840 · ENTITIES 50 · STAR{' '}
+                WORLD ENGINE 957 NODES · ENCYCLOPEDIA 2,784 · ENTITIES 50 · STAR{' '}
                   {starConfigured ? 'CONNECTED' : 'DEMO / NOT_CONNECTED'}
               </div>
             </div>

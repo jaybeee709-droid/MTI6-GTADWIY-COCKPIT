@@ -8,14 +8,14 @@ const now = Date.parse('2026-12-12T06:00:00Z');
 
 const seeded = m.seedProjectKnowledge();
 check('fresh seed includes base + Dec 11 refresh', seeded.length >= 21);
-check('seed version recorded', localStorage.getItem(m.PROJECT_KNOWLEDGE_SEED_VERSION_KEY) === '2');
+check('seed version recorded', localStorage.getItem(m.PROJECT_KNOWLEDGE_SEED_VERSION_KEY) === '3');
 check('refresh supersedes v230 manifest', seeded.find(r => r.title.startsWith('Backup v230'))?.status === 'SUPERSEDED');
 check('refresh supersedes stale key inventory', seeded.find(r => r.title.startsWith('Keys-needed inventory'))?.status === 'SUPERSEDED');
 check('Dec 11 provider record current', m.getCurrentProjectKnowledge(now).some(r => r.title.includes('Gemini verified')));
 check('old handoff superseded not current', !m.getCurrentProjectKnowledge(now).some(r => r.title.startsWith('v242')));
 const summary = m.projectKnowledgeSummary(now);
 check('summary current/stale/capacity', summary.current > 0 && summary.capacity === 200 && summary.skippedCapacity === 200);
-check('summary latest is Dec 11 backup', summary.latestRecordedAt === '2026-12-12T05:18:25.000Z');
+check('summary latest is Sub-Action Option B', summary.latestRecordedAt === '2026-12-12T05:44:59.000Z');
 check('seed idempotent', m.seedProjectKnowledge().length === seeded.length);
 
 const stale = {

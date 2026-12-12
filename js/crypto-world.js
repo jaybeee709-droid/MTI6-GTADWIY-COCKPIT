@@ -101,12 +101,9 @@
   // ---- Batch B pre-import gate (Nov 10, 2026) — shared constants ----
   // Taxonomy levels. FAMILY / MAJOR_ACTIVITY are roots (no parentRef);
   // TYPE parents to a canonical Major Activity; STRATEGY parents to a Type.
-  // ACTION (added Nov 14, 2026, World Engine Depth Package Item 2,
-  // owner-authorized) parents to a Strategy. SUB_ACTION is deliberately
-  // NOT an accepted level yet: it stays rejected until the owner
-  // separately authorizes that depth, exactly as ACTION was rejected
-  // until this change.
-  var LEVELS = ["FAMILY", "MAJOR_ACTIVITY", "TYPE", "STRATEGY", "ACTION"];
+  // ACTION parents to a Strategy. SUB_ACTION (Option B earning-core,
+  // owner-authorized/imported 2026-12-12) parents to an Action.
+  var LEVELS = ["FAMILY", "MAJOR_ACTIVITY", "TYPE", "STRATEGY", "ACTION", "SUB_ACTION"];
   var ID_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
   var MAJOR_ID_PATTERN = /^major-[a-z0-9-]+$/;
 
@@ -329,8 +326,8 @@
     var errors = [];
     if (rec.level !== undefined) {
       if (LEVELS.indexOf(rec.level) === -1) {
-        errors.push("level must be one of FAMILY, MAJOR_ACTIVITY, TYPE, STRATEGY, ACTION.");
-      } else if (rec.level === "TYPE" || rec.level === "STRATEGY" || rec.level === "ACTION") {
+        errors.push("level must be one of FAMILY, MAJOR_ACTIVITY, TYPE, STRATEGY, ACTION, SUB_ACTION.");
+      } else if (rec.level === "TYPE" || rec.level === "STRATEGY" || rec.level === "ACTION" || rec.level === "SUB_ACTION") {
         if (typeof rec.parentRef !== "string" || !rec.parentRef.trim()) {
           errors.push(rec.level + " records must name a parentRef.");
         } else if (!ID_PATTERN.test(rec.parentRef)) {
@@ -341,6 +338,8 @@
           errors.push("STRATEGY parentRef must name a Type (type-*).");
         } else if (rec.level === "ACTION" && rec.parentRef.indexOf("strategy-") !== 0) {
           errors.push("ACTION parentRef must name a Strategy (strategy-*).");
+        } else if (rec.level === "SUB_ACTION" && rec.parentRef.indexOf("action-") !== 0) {
+          errors.push("SUB_ACTION parentRef must name an Action (action-*).");
         }
       } else if (rec.parentRef !== undefined) {
         // FAMILY / MAJOR_ACTIVITY are roots: they carry no structural parent.
@@ -520,7 +519,7 @@
         reasons = reasons.concat(levelFormatErrors(rec));
         reasons = reasons.concat(threatWallErrors(rec));
       }
-      if ((rec.level === "TYPE" || rec.level === "STRATEGY" || rec.level === "ACTION") && typeof rec.parentRef === "string" && rec.parentRef) {
+      if ((rec.level === "TYPE" || rec.level === "STRATEGY" || rec.level === "ACTION" || rec.level === "SUB_ACTION") && typeof rec.parentRef === "string" && rec.parentRef) {
         var parent = index[rec.parentRef];
         if (!parent) {
           reasons.push(rec.level + " parent \"" + rec.parentRef + "\" does not exist in the restore candidate or the existing store.");
@@ -530,6 +529,8 @@
           reasons.push("STRATEGY parent \"" + rec.parentRef + "\" is a " + (parent.level || "(no level)") + ", not a Type.");
         } else if (rec.level === "ACTION" && parent.level !== "STRATEGY") {
           reasons.push("ACTION parent \"" + rec.parentRef + "\" is a " + (parent.level || "(no level)") + ", not a Strategy.");
+        } else if (rec.level === "SUB_ACTION" && parent.level !== "ACTION") {
+          reasons.push("SUB_ACTION parent \"" + rec.parentRef + "\" is a " + (parent.level || "(no level)") + ", not an Action.");
         }
       }
       (rec.relatedActivities || []).forEach(function (target) {

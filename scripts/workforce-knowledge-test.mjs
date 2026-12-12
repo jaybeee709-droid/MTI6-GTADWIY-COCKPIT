@@ -119,7 +119,7 @@ check('unknown thing kind is refused', registry.register({
 }).error !== null);
 
 // Verification pipeline.
-check('verification census is 0 of 1,890 VERIFIED (recorded, not a goal)', km.KNOWLEDGE_VERIFICATION_CENSUS.verified === 0 && km.KNOWLEDGE_VERIFICATION_CENSUS.totalRecords === 1890);
+check('verification census is 0 of 2,834 VERIFIED (recorded, not a goal)', km.KNOWLEDGE_VERIFICATION_CENSUS.verified === 0 && km.KNOWLEDGE_VERIFICATION_CENSUS.totalRecords === 2834);
 const fullEvidence = {
   sourceChecked: 'encyclopedia',
   matchResultPerField: [{ field: 'title', matches: true, detail: 'matches' }],

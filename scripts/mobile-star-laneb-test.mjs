@@ -9,7 +9,7 @@ const store = await loadBundled('mobile/src/storage/adapter.ts', 'mobile-storage
 const { check, report } = makeChecks('mobile-star-laneb');
 
 const enc = brain.answerLocallyMobile('how many records in the encyclopedia?');
-check('encyclopedia counts from records', enc.fromRecords && enc.text.includes('1840') && enc.text.includes('UNVERIFIED'), enc.text);
+check('encyclopedia counts from records', enc.fromRecords && enc.text.includes('2784') && enc.text.includes('UNVERIFIED'), enc.text);
 check('label always DEMO', enc.label === 'DEMO');
 
 const we = brain.answerLocallyMobile('world engine nodes');

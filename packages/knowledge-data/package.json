@@ -15,7 +15,8 @@
     "./api-registry-catalog-1": "./src/api-registry-catalog-1.ts",
     "./api-registry-catalog-2": "./src/api-registry-catalog-2.ts",
     "./api-registry-catalog-3": "./src/api-registry-catalog-3.ts",
-    "./api-registry-core": "./src/api-registry-core.ts"
+    "./api-registry-core": "./src/api-registry-core.ts",
+    "./subaction-b-data": "./src/subaction-b-data.ts"
   },
   "name": "@mti6/knowledge-data",
   "private": true,

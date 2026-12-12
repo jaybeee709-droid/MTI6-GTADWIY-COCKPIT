@@ -48,8 +48,9 @@ export default defineConfig({
         // 578 KB), taking the bundle from 2.89 MB to 3.48 MB —
         // past the 3 MiB limit. Raised to 4 MiB on the same
         // reasoning as v236; the bundle itself is unchanged by
-        // this. Revisit if the bundle approaches 4 MiB.
-        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
+        // this. Sub-Action Option B (Dec 12, 2026) imported 944
+        // records, taking bundle to 4.26 MB; raised to 5 MiB.
+        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
       },
     }),
   ],

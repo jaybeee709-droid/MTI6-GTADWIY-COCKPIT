@@ -10,7 +10,7 @@
  * - Opportunity Scanner entries (ScannerEntry) have no lat/lon.
  * - Money Radar signals (MoneySignal) have no location field.
  * - Canonical entities (CanonicalEntity) have no location field.
- * - Encyclopedia records (1,840) and entities (50) carry no
+ * - Encyclopedia records (2,784) and entities (50) carry no
  *   location — the Place Intelligence card already states this.
  * So every adapter honestly returns zero located records, and
  * the overlay says "No located records yet" instead of pinning

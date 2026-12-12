@@ -187,7 +187,7 @@ export const MENU_DESC: Record<WorldId, string> = {
   wallet: 'Currencies & rails — no wallet connected',
   opportunities: 'Pipeline ends at PREPARED — none live',
   positions: 'Holdings UNAVAILABLE — nothing connected',
-  encyclopedia: '1,840 activity records — all UNVERIFIED',
+  encyclopedia: '2,784 activity records — all UNVERIFIED',
   security: 'AngelSecurity — alerts UNMEASURED in this build',
   settings: 'Cockpit preferences & shell options',
   'cockpit-status': 'Shell, data & connection status',

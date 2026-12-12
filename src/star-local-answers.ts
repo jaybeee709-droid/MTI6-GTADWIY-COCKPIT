@@ -148,7 +148,7 @@ export function gapSummary(): string {
     return `${FROM_RECORDS}I cannot read the recorded knowledge gaps — ${data.note} No gap figures invented.`;
   }
   const { zeroStrategy, emptyFams, actions, subActions, countsCite } = data.data;
-  return `${FROM_RECORDS}the recorded knowledge gaps are: ${zeroStrategy.map((m) => `${m.title} (types recorded, 0 strategies)`).join('; ')}; ${emptyFams.length} families hold no backbone major (${emptyFams.map((f) => f.title).join(', ')}); the Action level holds ${actions} records (Batch C — frozen by the owner 2026-11-24 and imported, all UNVERIFIED); the Sub-Action level holds ${subActions} records — the next frontier, whose freeze decision has not been taken. Gaps are surfaced, never filled. ${countsCite}.`;
+  return `${FROM_RECORDS}the recorded knowledge gaps are: ${zeroStrategy.map((m) => `${m.title} (types recorded, 0 strategies)`).join('; ')}; ${emptyFams.length} families hold no backbone major (${emptyFams.map((f) => f.title).join(', ')}); the Action level holds ${actions} records (Batch C — frozen by the owner 2026-11-24 and imported, all UNVERIFIED); the Sub-Action level holds ${subActions} Option B earning-core records under 472 actions (owner authorized/imported 2026-12-12, scaffold-grade, UNVERIFIED/PENDING); non-earning-core actions remain without sub-actions. Gaps are surfaced, never filled. ${countsCite}.`;
 }
 
 /* Per-entity intent (v161; CW-9 — STAR shares structured World

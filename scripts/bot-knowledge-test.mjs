@@ -25,7 +25,7 @@ check('stale memory derived STALE with gap', idx.entries.find(e => e.id === 'mem
 check('lesson SHARED with attribution gap named', idx.entries.find(e => e.id === 'lesson-1').gaps.includes('NO_PER_BOT_ATTRIBUTION_IN_LESSON_STORE'));
 check('research scoped to REUBEN, answer UNKNOWN', idx.entries.find(e => e.id === 'res-1').scope === 'tribe-reuben' && idx.entries.find(e => e.id === 'res-1').summary.includes('UNKNOWN'));
 check('task evidence scoped with evidence ref', idx.entries.find(e => e.id === 'task-1').scope === 'tribe-judah' && idx.entries.find(e => e.id === 'task-1').evidence.length === 1);
-check('encyclopedia referenced not copied, UNVERIFIED 1840', idx.summary.encyclopediaTotal === 1840 && idx.entries.filter(e => e.sourceKind === 'ENCYCLOPEDIA_REF').length === 1);
+check('encyclopedia referenced not copied, UNVERIFIED 2784', idx.summary.encyclopediaTotal === 2784 && idx.entries.filter(e => e.sourceKind === 'ENCYCLOPEDIA_REF').length === 1);
 check('unassigned roles honest', idx.scopes.filter(s => s.role === 'UNASSIGNED').length === 12);
 check('UNKNOWN gaps named incl runtime HOLD', idx.unknownGaps.some(g => g.includes('HOLD')));
 const hit = m.retrieveBotKnowledge('bridge fee', 'tribe-judah');

@@ -28,7 +28,7 @@
  * Verification pipeline — VERIFIED (checked against stated
  * source, match recorded, evidence attached, verification itself
  * auditable/chained), UNVERIFIED (default for every record; 0 of
- * 1,890 knowledge records VERIFIED today — say so), DISPUTED
+ * 2,834 knowledge records VERIFIED today — say so), DISPUTED
  * (does not match source, or sources contradict; not returned as
  * knowledge until resolved), STALE (was VERIFIED, source changed
  * or window passed — measured, not UNVERIFIED), NOT_APPLICABLE
@@ -290,12 +290,12 @@ export function createKnowledgeRegistry(deps: { ledger: WorkLedgerPort; audit: A
 
 export type VerificationState = 'VERIFIED' | 'UNVERIFIED' | 'DISPUTED' | 'STALE' | 'NOT_APPLICABLE';
 
-/** 0 of 1,890 knowledge records VERIFIED today — say so. The
+/** 0 of 2,834 knowledge records VERIFIED today — say so. The
  *  census is a recorded count, not a goal. */
 export const KNOWLEDGE_VERIFICATION_CENSUS = {
-  totalRecords: 1890,
+  totalRecords: 2834,
   verified: 0,
-  note: '0 of 1,890 knowledge records VERIFIED today. Census reconciled 2026-12-12: 1,840 encyclopedia records + 50 canonical entities = 1,890. Verification-rate target remains OPEN (O-KM-1).',
+  note: '0 of 2,834 knowledge records VERIFIED today. Census reconciled 2026-12-12: 2,784 encyclopedia records + 50 canonical entities = 2,834. Verification-rate target remains OPEN (O-KM-1).',
 } as const;
 
 export interface VerificationEvidence {
