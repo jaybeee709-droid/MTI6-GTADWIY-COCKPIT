@@ -1,15 +1,19 @@
 /**
- * Mobile Opportunities Layer 4-A — pipeline records (Lane B records store).
+ * Mobile Opportunities Layer 4-A + L4-B — pipeline records
+ * (Lane B records store). L4-B completes the tail SIMULATED →
+ * RANKED → RECOMMENDED → PREPARED under the same truth locks:
+ * UNVERIFIED beside every stage, PREPARED terminal, no
+ * execution stage or affordance, no return/APY/score.
  *
  * A B1 candidate is not an opportunity until Daniel taps to
  * record it. Records are born DISCOVERED / UNVERIFIED from the
  * derived candidate view only (no auto-promotion, no scan/STAR/
  * worker advance) and move forward one stage per owner tap,
- * capped at FRESHNESS_CHECKED. The next canonical step,
- * SIMULATED, is reachable only by running a simulation, which
- * is not in this slice — manual advance refuses it with that
- * reason. No simulator, ranking, or pipeline tail lives here,
- * and there is no execution stage or affordance at all.
+ * Manual advance caps at FRESHNESS_CHECKED. SIMULATED is
+ * reachable only by running a simulation (opportunitySimulator);
+ * RANKED only by the deterministic evidence-dimension ordering;
+ * RECOMMENDED and PREPARED only by Daniel's own taps. STAR,
+ * workers, and scans advance nothing (Runtime HOLD, dispatch 0).
  *
  * Boundaries: no return/APY figure or field (B1 candidates carry
  * no sourced return description, so the field is omitted, not
@@ -31,8 +35,10 @@
  * kinds; the web opportunity constants list 14. Mobile shows
  * the shared list it actually reads, all UNKNOWN either way.
  * Stage names mirror the recorded 10-stage pipeline locally
- * (named debt, as B1 named its signal-shape debt); only the
- * first six are reachable in L4-A.
+ * (named debt, as B1 named its signal-shape debt). Storage is
+ * versioned v2 with read-migration from v1: v1 records load
+ * unchanged, writes go to v2 only, nothing is rewritten
+ * destructively.
  */
 import {
   COST_KINDS,
@@ -45,29 +51,65 @@ import {
 } from '../../../packages/knowledge-data/src/knowledge-gate';
 import { layerStatus, storageDelete, storageGet, storageSet } from '../storage/adapter';
 import { readScanState, type RadarCandidateView } from './moneyRadarScan';
+import {
+  clearSimulations,
+  createSimulation,
+  loadSimulations,
+  saveSimulation,
+  type MobileSimulationRecord,
+} from './opportunitySimulator';
 
-export const L4A_STAGES = [
+export type { MobileSimulationRecord } from './opportunitySimulator';
+
+/** Canonical 10-stage pipeline. It ends at PREPARED; there is
+ * no stage beyond it in this system. */
+export const PIPELINE_STAGES = [
   'DISCOVERED',
   'IDENTIFIED',
   'DATA_VERIFIED',
   'RISK_ANALYZED',
   'DEPENDENCIES_CHECKED',
   'FRESHNESS_CHECKED',
+  'SIMULATED',
+  'RANKED',
+  'RECOMMENDED',
+  'PREPARED',
 ] as const;
+export type OpportunityStage = (typeof PIPELINE_STAGES)[number];
+
+/** L4-A reachable stages (manual advance cap). */
+export const L4A_STAGES = PIPELINE_STAGES.slice(0, 6);
 export type L4AStage = (typeof L4A_STAGES)[number];
 
 export const L4A_CAP: L4AStage = 'FRESHNESS_CHECKED';
-/** Canonical next step after the cap; refused, never jumped. */
+export const PIPELINE_TERMINAL: OpportunityStage = 'PREPARED';
+/** Canonical next step after the manual cap; refused by manual
+ * advance, reachable only by running a simulation. */
 export const NEXT_STAGE_BEYOND_CAP = 'SIMULATED';
+
+/** Printed on screen wherever the ranked list appears. Ranking
+ * orders attention by evidence dimensions; it is not a score
+ * and does not certify quality. */
+export const RANKING_RULE =
+  'Attention order by evidence dimensions only, in this order: freshness ' +
+  '(LIVE before CACHED before STALE before NO_DATA), evidence count ' +
+  '(more first), source count (more first), board state, not-stale-at-' +
+  'record before stale, fewer UNKNOWN fields first. Ties keep record ' +
+  'order. There is no numeric score, weight, rating, or probability; ' +
+  'ranking orders attention, it does not certify quality.';
 export const DISPATCH_PER_RECORD = 0;
 
-export const STAGE_CLAIMS: Record<L4AStage, string> = {
+export const STAGE_CLAIMS: Record<OpportunityStage, string> = {
   DISCOVERED: 'Owner recorded a B1 candidate. Evidence is single-source and UNVERIFIED.',
   IDENTIFIED: 'Owner named it worth tracking. Nothing about the evidence changed.',
   DATA_VERIFIED: 'Evidence re-read against the signal record; still single-source, still UNVERIFIED.',
   RISK_ANALYZED: 'Canonical risk dimensions listed, each UNKNOWN. No score exists.',
   DEPENDENCIES_CHECKED: 'Named dependencies listed with their states; none is claimed healthy.',
   FRESHNESS_CHECKED: 'Observation age re-derived at tap time; stale evidence stays labelled stale.',
+  SIMULATED: 'A SIMULATION_ONLY record exists with UNKNOWN prices, costs, and outcome. Not a forecast, NOT EXECUTED.',
+  RANKED: 'Ordered for attention by evidence dimensions only. No score exists; quality is not certified.',
+  RECOMMENDED: 'Daniel marked it recommended by his own tap, with dimensions and unknowns shown. A record, not system advice.',
+  PREPARED: 'Terminal preparation summary only. Nothing here executes; anything beyond is Daniel\'s separate decision elsewhere.',
 };
 
 export interface OpportunityRecord {
@@ -75,7 +117,7 @@ export interface OpportunityRecord {
   title: string;
   source: 'money-radar-b1';
   verificationStatus: 'UNVERIFIED';
-  pipelineState: L4AStage;
+  pipelineState: OpportunityStage;
   createdAt: number;
   updatedAt: number;
   radar: {
@@ -98,12 +140,55 @@ export interface OpportunityRecord {
   risks: { dimension: string; state: 'UNKNOWN' }[];
   dependencies: { name: string; state: string }[];
   lastAdvanceNote: string | null;
+  /** L4-B tail fields; absent on v1 records until reached. */
+  simulationId?: string;
+  /** Attention-order position from the last ranking run (1-based).
+   * An ordering, never a score. */
+  rankPosition?: number;
+  rankedAt?: number;
+  recommendedAt?: number;
+  preparedAt?: number;
+  preparationSummary?: string;
+}
+
+/** Evidence dimensions the ranking orders by — shown, never
+ * collapsed into a score. */
+export interface EvidenceDimensions {
+  freshness: string;
+  evidenceCount: number;
+  sourceCount: number;
+  boardState: string;
+  staleAtRecord: boolean;
+  unknownFieldCount: number;
+}
+
+export function evidenceDimensions(record: OpportunityRecord): EvidenceDimensions {
+  return {
+    freshness: record.radar.freshness,
+    evidenceCount: record.radar.evidenceCount,
+    sourceCount: record.radar.sourceCount,
+    boardState: record.radar.boardState,
+    staleAtRecord: record.radar.staleAtRecord,
+    unknownFieldCount:
+      4 + // chain, network, protocol, strategy
+      record.costs.filter((c) => c.state === 'UNKNOWN').length +
+      record.risks.filter((r) => r.state === 'UNKNOWN').length,
+  };
+}
+
+export function dimensionsNote(record: OpportunityRecord): string {
+  const d = evidenceDimensions(record);
+  return (
+    `freshness ${d.freshness}, evidence ${d.evidenceCount}, sources ${d.sourceCount}, ` +
+    `board ${d.boardState}, stale-at-record ${d.staleAtRecord ? 'yes' : 'no'}, ` +
+    `UNKNOWN fields ${d.unknownFieldCount} (chain/network/protocol/strategy, all costs, all risk dimensions)`
+  );
 }
 
 export interface PipelineHistoryEntry {
   recordId: string;
   from: string | null;
-  to: L4AStage;
+  to: OpportunityStage;
   at: number;
   /** Never invented: NOT RECORDED unless Daniel supplies one. */
   reason: 'NOT RECORDED';
@@ -117,7 +202,11 @@ export interface OpportunitiesState {
   records: OpportunityRecord[];
   history: PipelineHistoryEntry[];
   /** Per-stage counts from real stored records only. */
-  counts: Record<L4AStage, number>;
+  counts: Record<OpportunityStage, number>;
+  simulations: MobileSimulationRecord[];
+  /** Records at RANKED or beyond, in attention order. */
+  ranked: OpportunityRecord[];
+  rankingRule: string;
   storageState: string;
   execution: 'DISABLED';
   dispatched: 0;
@@ -139,8 +228,10 @@ export interface AdvanceResult {
   state: OpportunitiesState;
 }
 
-const RECORDS_KEY = 'opportunities:records:v1';
-const HISTORY_KEY = 'opportunities:history:v1';
+const RECORDS_KEY = 'opportunities:records:v2';
+const RECORDS_KEY_V1 = 'opportunities:records:v1';
+const HISTORY_KEY = 'opportunities:history:v2';
+const HISTORY_KEY_V1 = 'opportunities:history:v1';
 
 function readJson<T>(key: string): T | null {
   try {
@@ -169,20 +260,39 @@ function gateRefusal(): string | null {
 }
 
 function loadRecords(): OpportunityRecord[] {
-  const parsed = readJson<OpportunityRecord[]>(RECORDS_KEY);
+  // Read-migration: v2 first, v1 records load unchanged.
+  const parsed =
+    readJson<OpportunityRecord[]>(RECORDS_KEY) ??
+    readJson<OpportunityRecord[]>(RECORDS_KEY_V1);
   return Array.isArray(parsed)
-    ? parsed.filter((r) => r && typeof r.id === 'string' && (L4A_STAGES as readonly string[]).includes(r.pipelineState))
+    ? parsed.filter(
+        (r) =>
+          r &&
+          typeof r.id === 'string' &&
+          (PIPELINE_STAGES as readonly string[]).includes(r.pipelineState),
+      )
     : [];
 }
 function loadHistory(): PipelineHistoryEntry[] {
-  const parsed = readJson<PipelineHistoryEntry[]>(HISTORY_KEY);
+  const parsed =
+    readJson<PipelineHistoryEntry[]>(HISTORY_KEY) ??
+    readJson<PipelineHistoryEntry[]>(HISTORY_KEY_V1);
   return Array.isArray(parsed) ? parsed.filter((e) => e && typeof e.at === 'number') : [];
+}
+
+function saveRecords(records: OpportunityRecord[]): void {
+  writeJson(RECORDS_KEY, records);
+}
+function appendHistory(entry: PipelineHistoryEntry): void {
+  writeJson(HISTORY_KEY, [entry, ...loadHistory()]);
 }
 
 export function readOpportunities(now: number = Date.now()): OpportunitiesState {
   const scan = readScanState(now);
   const records = loadRecords();
-  const counts = Object.fromEntries(L4A_STAGES.map((s) => [s, 0])) as Record<L4AStage, number>;
+  const counts = Object.fromEntries(
+    PIPELINE_STAGES.map((s) => [s, 0]),
+  ) as Record<OpportunityStage, number>;
   for (const r of records) counts[r.pipelineState] += 1;
   return {
     candidates: scan.candidates,
@@ -190,6 +300,13 @@ export function readOpportunities(now: number = Date.now()): OpportunitiesState 
     records,
     history: loadHistory(),
     counts,
+    simulations: loadSimulations(),
+    ranked: records
+      .filter((r) =>
+        ['RANKED', 'RECOMMENDED', 'PREPARED'].includes(r.pipelineState),
+      )
+      .sort((a, b) => (a.rankPosition ?? 999) - (b.rankPosition ?? 999)),
+    rankingRule: RANKING_RULE,
     storageState: layerStatus('records').state,
     execution: 'DISABLED',
     dispatched: 0,
@@ -260,7 +377,7 @@ export function recordCandidate(
     ],
     lastAdvanceNote: null,
   };
-  writeJson(RECORDS_KEY, [record, ...loadRecords()]);
+  saveRecords([record, ...loadRecords()]);
   const entry: PipelineHistoryEntry = {
     recordId: record.id,
     from: null,
@@ -269,13 +386,13 @@ export function recordCandidate(
     reason: 'NOT RECORDED',
     note: `Owner recorded ${candidate.asset} candidate (${candidate.boardState} board, ${candidate.freshness} observation).`,
   };
-  writeJson(HISTORY_KEY, [entry, ...loadHistory()]);
+  appendHistory(entry);
   return { ok: true, created: true, record, refusal: null, state: readOpportunities(now) };
 }
 
-/** Owner tap only: advance one stage, forward-only, capped at
- * FRESHNESS_CHECKED. At the cap the SIMULATED step is refused
- * with its reason — never skipped, never silently jumped. */
+/** Owner tap only: advance one stage, forward-only, manual cap
+ * FRESHNESS_CHECKED. Tail steps refuse here with the action that
+ * actually reaches them — never skipped, never silently jumped. */
 export function advanceOpportunity(id: string, now: number = Date.now()): AdvanceResult {
   const records = loadRecords();
   const record = records.find((r) => r.id === id) ?? null;
@@ -287,17 +404,50 @@ export function advanceOpportunity(id: string, now: number = Date.now()): Advanc
       state: readOpportunities(now),
     };
   }
-  const idx = L4A_STAGES.indexOf(record.pipelineState);
+  if (record.pipelineState === 'PREPARED') {
+    return {
+      ok: false,
+      record,
+      refusal:
+        'PREPARED is terminal. There is no further stage in this system and nothing here executes.',
+      state: readOpportunities(now),
+    };
+  }
   if (record.pipelineState === L4A_CAP) {
     return {
       ok: false,
       record,
       refusal:
-        `${NEXT_STAGE_BEYOND_CAP} is reachable only by running a simulation, ` +
-        'which is not in this slice. The record caps at FRESHNESS_CHECKED.',
+        `${NEXT_STAGE_BEYOND_CAP} is reachable only by running a simulation. ` +
+        'Use SIMULATE with your amount/currency assumptions.',
       state: readOpportunities(now),
     };
   }
+  if (record.pipelineState === 'SIMULATED') {
+    return {
+      ok: false,
+      record,
+      refusal: 'RANKED is reachable only by running the evidence-dimension ranking (RANK).',
+      state: readOpportunities(now),
+    };
+  }
+  if (record.pipelineState === 'RANKED') {
+    return {
+      ok: false,
+      record,
+      refusal: 'RECOMMENDED is Daniel\'s own tap (RECOMMEND), with dimensions and unknowns shown.',
+      state: readOpportunities(now),
+    };
+  }
+  if (record.pipelineState === 'RECOMMENDED') {
+    return {
+      ok: false,
+      record,
+      refusal: 'PREPARED is Daniel\'s own tap (PREPARE). It is the terminal summary; nothing executes.',
+      state: readOpportunities(now),
+    };
+  }
+  const idx = L4A_STAGES.indexOf(record.pipelineState as L4AStage);
   const next = L4A_STAGES[idx + 1];
   let note = STAGE_CLAIMS[next];
   if (next === 'FRESHNESS_CHECKED') {
@@ -319,20 +469,208 @@ export function advanceOpportunity(id: string, now: number = Date.now()): Advanc
     updatedAt: now,
     lastAdvanceNote: note,
   };
-  writeJson(RECORDS_KEY, records.map((r) => (r.id === id ? updated : r)));
-  const entry: PipelineHistoryEntry = {
+  saveRecords(records.map((r) => (r.id === id ? updated : r)));
+  appendHistory({
     recordId: id,
     from: record.pipelineState,
     to: next,
     at: now,
     reason: 'NOT RECORDED',
     note,
+  });
+  return { ok: true, record: updated, refusal: null, state: readOpportunities(now) };
+}
+
+export interface SimulateResult extends AdvanceResult {
+  simulation: MobileSimulationRecord | null;
+}
+
+/** Owner tap only: run a simulation at FRESHNESS_CHECKED. The
+ * ONLY route to SIMULATED. Amount/currency are Daniel's labelled
+ * ASSUMPTIONS; prices, costs, and outcome stay UNKNOWN. */
+export function simulateOpportunity(
+  id: string,
+  amountRaw: string,
+  currencyRaw: string,
+  now: number = Date.now(),
+): SimulateResult {
+  const records = loadRecords();
+  const record = records.find((r) => r.id === id) ?? null;
+  if (!record) {
+    return {
+      ok: false, record: null, simulation: null,
+      refusal: 'No record with that id in the current store.',
+      state: readOpportunities(now),
+    };
+  }
+  if (record.pipelineState !== L4A_CAP) {
+    return {
+      ok: false, record, simulation: null,
+      refusal:
+        `Simulation runs only at FRESHNESS_CHECKED; this record is ${record.pipelineState}. ` +
+        'No stage is skipped.',
+      state: readOpportunities(now),
+    };
+  }
+  const simulation = createSimulation(record, amountRaw, currencyRaw, now);
+  saveSimulation(simulation);
+  const note =
+    `Simulation ${simulation.id}: SIMULATION_ONLY, NOT EXECUTED. Amount/currency are ` +
+    `owner ASSUMPTIONS (${simulation.inputs.amountAssumption} ${simulation.inputs.currencyAssumption}); ` +
+    'prices, costs, and expected outcome UNKNOWN. Not a forecast.';
+  const updated: OpportunityRecord = {
+    ...record,
+    pipelineState: 'SIMULATED',
+    simulationId: simulation.id,
+    updatedAt: now,
+    lastAdvanceNote: note,
   };
-  writeJson(HISTORY_KEY, [entry, ...loadHistory()]);
+  saveRecords(records.map((r) => (r.id === id ? updated : r)));
+  appendHistory({
+    recordId: id, from: record.pipelineState, to: 'SIMULATED',
+    at: now, reason: 'NOT RECORDED', note,
+  });
+  return { ok: true, record: updated, simulation, refusal: null, state: readOpportunities(now) };
+}
+
+const FRESHNESS_ORDER: Record<string, number> = { LIVE: 0, CACHED: 1, STALE: 2, NO_DATA: 3 };
+const BOARD_ORDER: Record<string, number> = { HOT: 0, GROWING: 1, DECLINING: 2, STALE: 3, EXPIRED: 4 };
+
+/** Deterministic evidence-dimension comparator. Lexicographic,
+ * no weights, no score; ties keep record order (stable sort). */
+export function compareByEvidence(a: OpportunityRecord, b: OpportunityRecord): number {
+  const da = evidenceDimensions(a);
+  const db = evidenceDimensions(b);
+  const steps: [number, number][] = [
+    [FRESHNESS_ORDER[da.freshness] ?? 9, FRESHNESS_ORDER[db.freshness] ?? 9],
+    [-da.evidenceCount, -db.evidenceCount],
+    [-da.sourceCount, -db.sourceCount],
+    [BOARD_ORDER[da.boardState] ?? 9, BOARD_ORDER[db.boardState] ?? 9],
+    [da.staleAtRecord ? 1 : 0, db.staleAtRecord ? 1 : 0],
+    [da.unknownFieldCount, db.unknownFieldCount],
+  ];
+  for (const [x, y] of steps) {
+    if (x !== y) return x - y;
+  }
+  return 0;
+}
+
+export interface RankResult {
+  ok: boolean;
+  ranked: OpportunityRecord[];
+  refusal: string | null;
+  state: OpportunitiesState;
+}
+
+/** Owner tap only: order every SIMULATED (and already RANKED)
+ * record by evidence dimensions and move SIMULATED → RANKED.
+ * Records beyond RANKED keep their stage and position. */
+export function rankOpportunities(now: number = Date.now()): RankResult {
+  const records = loadRecords();
+  const eligible = records.filter(
+    (r) => r.pipelineState === 'SIMULATED' || r.pipelineState === 'RANKED',
+  );
+  if (eligible.length === 0) {
+    return {
+      ok: false, ranked: [],
+      refusal: 'Nothing to rank: no record is at SIMULATED or RANKED. Ranking never promotes past a simulation.',
+      state: readOpportunities(now),
+    };
+  }
+  const ordered = [...eligible].sort(compareByEvidence);
+  const position = new Map(ordered.map((r, i) => [r.id, i + 1]));
+  const next = records.map((r) => {
+    const pos = position.get(r.id);
+    if (pos === undefined) return r;
+    return {
+      ...r,
+      pipelineState: 'RANKED' as OpportunityStage,
+      rankPosition: pos,
+      rankedAt: now,
+      updatedAt: now,
+      lastAdvanceNote:
+        `Attention order ${pos} of ${ordered.length} by evidence dimensions ` +
+        `(${dimensionsNote(r)}). No score; quality not certified.`,
+    };
+  });
+  saveRecords(next);
+  for (const r of ordered) {
+    if (r.pipelineState === 'SIMULATED') {
+      appendHistory({
+        recordId: r.id, from: 'SIMULATED', to: 'RANKED', at: now,
+        reason: 'NOT RECORDED',
+        note: `Ranked by evidence dimensions (${dimensionsNote(r)}). ${RANKING_RULE}`,
+      });
+    }
+  }
+  const state = readOpportunities(now);
+  return { ok: true, ranked: state.ranked, refusal: null, state };
+}
+
+/** Owner tap only: RANKED → RECOMMENDED. A recommendation
+ * record by Daniel's hand, not advice from the system. */
+export function recommendOpportunity(id: string, now: number = Date.now()): AdvanceResult {
+  const records = loadRecords();
+  const record = records.find((r) => r.id === id) ?? null;
+  if (!record) {
+    return { ok: false, record: null, refusal: 'No record with that id in the current store.', state: readOpportunities(now) };
+  }
+  if (record.pipelineState !== 'RANKED') {
+    return {
+      ok: false, record,
+      refusal: `RECOMMENDED is reachable only from RANKED; this record is ${record.pipelineState}.`,
+      state: readOpportunities(now),
+    };
+  }
+  const note =
+    `Daniel marked RECOMMENDED by his own tap. Dimensions at tap time: ${dimensionsNote(record)}. ` +
+    'Record stays UNVERIFIED; this is a record, not system advice.';
+  const updated: OpportunityRecord = {
+    ...record, pipelineState: 'RECOMMENDED', recommendedAt: now,
+    updatedAt: now, lastAdvanceNote: note,
+  };
+  saveRecords(records.map((r) => (r.id === id ? updated : r)));
+  appendHistory({ recordId: id, from: 'RANKED', to: 'RECOMMENDED', at: now, reason: 'NOT RECORDED', note });
+  return { ok: true, record: updated, refusal: null, state: readOpportunities(now) };
+}
+
+/** Owner tap only: RECOMMENDED → PREPARED, the terminal
+ * preparation summary. No execute/sign/send affordance, no
+ * wallet address, no handoff link is created. */
+export function prepareOpportunity(id: string, now: number = Date.now()): AdvanceResult {
+  const records = loadRecords();
+  const record = records.find((r) => r.id === id) ?? null;
+  if (!record) {
+    return { ok: false, record: null, refusal: 'No record with that id in the current store.', state: readOpportunities(now) };
+  }
+  if (record.pipelineState !== 'RECOMMENDED') {
+    return {
+      ok: false, record,
+      refusal: `PREPARED is reachable only from RECOMMENDED; this record is ${record.pipelineState}.`,
+      state: readOpportunities(now),
+    };
+  }
+  const sim = loadSimulations().find((s) => s.id === record.simulationId) ?? null;
+  const summary =
+    `PREPARED / UNVERIFIED terminal summary. Record ${record.id} (${record.title}); ` +
+    `simulation ${sim ? `${sim.id} SIMULATION_ONLY, NOT EXECUTED, assumptions ` +
+      `${sim.inputs.amountAssumption} ${sim.inputs.currencyAssumption}, outcome UNKNOWN` : 'UNKNOWN'}; ` +
+    `dimensions: ${dimensionsNote(record)}; dependencies: ` +
+    `${record.dependencies.map((d) => `${d.name} ${d.state}`).join(' · ')}. ` +
+    'Execution is Daniel\'s own hand elsewhere, under a separate decision. Nothing here executes, signs, or hands off.';
+  const updated: OpportunityRecord = {
+    ...record, pipelineState: 'PREPARED', preparedAt: now,
+    preparationSummary: summary, updatedAt: now, lastAdvanceNote: summary,
+  };
+  saveRecords(records.map((r) => (r.id === id ? updated : r)));
+  appendHistory({ recordId: id, from: 'RECOMMENDED', to: 'PREPARED', at: now, reason: 'NOT RECORDED', note: summary });
   return { ok: true, record: updated, refusal: null, state: readOpportunities(now) };
 }
 
 export function clearOpportunitiesSession(): void {
   storageDelete('records', RECORDS_KEY);
+  storageDelete('records', RECORDS_KEY_V1);
   storageDelete('records', HISTORY_KEY);
+  storageDelete('records', HISTORY_KEY_V1);
+  clearSimulations();
 }

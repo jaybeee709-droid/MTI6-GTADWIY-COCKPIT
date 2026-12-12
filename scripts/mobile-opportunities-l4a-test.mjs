@@ -85,14 +85,15 @@ check('history append-only per transition, reason NOT RECORDED',
   state.history.filter((h) => h.recordId === current.id).length === 6 &&
   state.history.every((h) => h.reason === 'NOT RECORDED'));
 
-// Source audit: no tail stages, no execution path, no trade affordance.
+// Source audit: L4-B tail exists but no execution path or trade
+// affordance; EXECUTED appears only inside 'NOT EXECUTED'.
 const src = readFileSync('mobile/src/data/opportunities.ts', 'utf8');
-check('no tail/execution stage tokens or transaction import in module',
-  !src.includes('EXECUTED') && !src.includes('RECOMMENDED') && !src.includes('PREPARED') &&
-  !src.includes('RANKED') && !src.includes('transaction-preparation') && !src.includes('canExecute'));
+check('no execution stage/path or transaction import in module',
+  !/'EXECUTED'/.test(src) && src.includes('NOT EXECUTED') &&
+  !src.includes('transaction-preparation') && !src.includes('canExecute'));
 const screen = readFileSync('mobile/src/screens/OpportunitiesScreen.tsx', 'utf8');
 check('screen owner-tap RECORD/ADVANCE, UNVERIFIED beside stage, no trade affordance',
   screen.includes('RECORD') && screen.includes('ADVANCE') && screen.includes('/ UNVERIFIED') &&
-  !/\b(BUY|SELL|TRADE|SEND)\b/.test(screen) && !screen.includes('EXECUTED'));
+  !/\b(BUY|SELL|TRADE|SEND)\b/.test(screen) && !/'EXECUTED'/.test(screen));
 
 finish(report);

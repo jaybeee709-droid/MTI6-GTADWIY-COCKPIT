@@ -1,32 +1,107 @@
 import React, { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 import SectionShell, { shellStyles } from '../components/SectionShell';
 import TruthBlock from '../components/TruthBlock';
 import { sectionById } from '../data/sections';
 import {
   L4A_CAP,
-  L4A_STAGES,
+  PIPELINE_STAGES,
   STAGE_CLAIMS,
   advanceOpportunity,
+  dimensionsNote,
+  prepareOpportunity,
+  rankOpportunities,
   readOpportunities,
+  recommendOpportunity,
   recordCandidate,
+  simulateOpportunity,
   type OpportunitiesState,
+  type OpportunityRecord,
 } from '../data/opportunities';
 
 /**
- * Opportunities Layer 4-A — pipeline records.
+ * Opportunities Layer 4-A + L4-B — pipeline records.
  *
  * Candidates come from the B1 Money Radar scan; a candidate is
- * not an opportunity until Daniel taps to record it. Records
- * advance by hand to at most FRESHNESS_CHECKED and stay
- * UNVERIFIED beside every stage. No return/APY figures, no
- * score, no execution affordance — observation only. Records
- * and history carry the measured Lane B storage state.
+ * not an opportunity until Daniel taps to record it. Manual
+ * advance caps at FRESHNESS_CHECKED; SIMULATED only by running
+ * a simulation, RANKED only by evidence-dimension ordering,
+ * RECOMMENDED/PREPARED only by Daniel's taps. UNVERIFIED beside
+ * every stage. No return/APY figures, no score, no execution
+ * affordance — PREPARED is terminal. Records, simulations, and
+ * history carry the measured Lane B storage state.
  */
 export default function OpportunitiesScreen() {
   const section = sectionById('opportunities');
   const [state, setState] = useState<OpportunitiesState>(() => readOpportunities());
   const [notice, setNotice] = useState<string | null>(null);
+  const [amount, setAmount] = useState('');
+  const [currency, setCurrency] = useState('USD');
+
+  const act = (
+    result: { ok: boolean; refusal: string | null; state: OpportunitiesState },
+    okText: string,
+  ) => {
+    setState(result.state);
+    setNotice(result.ok ? okText : result.refusal);
+  };
+
+  const tailButton = (r: OpportunityRecord) => {
+    if (r.pipelineState === L4A_CAP) {
+      return {
+        label: 'SIMULATE',
+        onPress: () =>
+          act(
+            simulateOpportunity(r.id, amount, currency),
+            `${r.radar.asset} SIMULATED / UNVERIFIED — SIMULATION_ONLY, NOT EXECUTED, outcome UNKNOWN.`,
+          ),
+      };
+    }
+    if (r.pipelineState === 'SIMULATED') {
+      return {
+        label: 'RANK',
+        onPress: () =>
+          act(rankOpportunities(), 'Ranked by evidence dimensions only — no score, quality not certified.'),
+      };
+    }
+    if (r.pipelineState === 'RANKED') {
+      return {
+        label: 'RECOMMEND',
+        onPress: () =>
+          act(
+            recommendOpportunity(r.id),
+            `${r.radar.asset} RECOMMENDED / UNVERIFIED by your tap. Dimensions: ${dimensionsNote(r)}.`,
+          ),
+      };
+    }
+    if (r.pipelineState === 'RECOMMENDED') {
+      return {
+        label: 'PREPARE',
+        onPress: () =>
+          act(
+            prepareOpportunity(r.id),
+            `${r.radar.asset} PREPARED / UNVERIFIED — terminal summary. Nothing here executes.`,
+          ),
+      };
+    }
+    if (r.pipelineState === 'PREPARED') {
+      return {
+        label: 'PREPARED · TERMINAL',
+        onPress: () =>
+          act(advanceOpportunity(r.id), ''),
+      };
+    }
+    return {
+      label: 'ADVANCE',
+      onPress: () => {
+        const result = advanceOpportunity(r.id);
+        act(
+          result,
+          `${r.radar.asset} advanced to ${result.record?.pipelineState} / UNVERIFIED.`,
+        );
+      },
+    };
+  };
 
   const recordedKeys = new Set(
     state.records.map((r) => `${r.radar.asset}|${[...r.radar.signalIds].sort().join(',')}`),
@@ -106,25 +181,15 @@ export default function OpportunitiesScreen() {
                       {r.radar.staleAtRecord ? ' · STALE at record' : ''}
                     </Text>
                     <Pressable
-                      onPress={() => {
-                        const result = advanceOpportunity(r.id);
-                        setState(result.state);
-                        setNotice(
-                          result.ok
-                            ? `${r.radar.asset} advanced to ${result.record?.pipelineState} / UNVERIFIED.`
-                            : result.refusal,
-                        );
-                      }}
+                      onPress={tailButton(r).onPress}
                       style={shellStyles.chip}
                       accessibilityRole="button"
                     >
-                      <Text style={shellStyles.chipText}>
-                        {r.pipelineState === L4A_CAP ? 'AT CAP' : 'ADVANCE'}
-                      </Text>
+                      <Text style={shellStyles.chipText}>{tailButton(r).label}</Text>
                     </Pressable>
                   </View>
                   <View style={shellStyles.chipRow}>
-                    {L4A_STAGES.map((stage) => (
+                    {PIPELINE_STAGES.map((stage) => (
                       <View key={stage} style={shellStyles.chip}>
                         <Text style={shellStyles.chipText}>
                           {stage === r.pipelineState ? `● ${stage}` : stage}
@@ -133,6 +198,13 @@ export default function OpportunitiesScreen() {
                     ))}
                   </View>
                   <Text style={shellStyles.caption}>{STAGE_CLAIMS[r.pipelineState]}</Text>
+                  <Text style={shellStyles.caption}>
+                    Evidence dimensions: {dimensionsNote(r)}.
+                    {r.rankPosition ? ` Attention order ${r.rankPosition}.` : ''}
+                  </Text>
+                  {r.preparationSummary ? (
+                    <Text style={shellStyles.caption}>{r.preparationSummary}</Text>
+                  ) : null}
                   {r.lastAdvanceNote ? (
                     <Text style={shellStyles.caption}>{r.lastAdvanceNote}</Text>
                   ) : null}
@@ -154,24 +226,76 @@ export default function OpportunitiesScreen() {
             )}
             <Text style={shellStyles.caption}>
               Stage counts from stored records only:{' '}
-              {L4A_STAGES.map((s) => `${s} ${state.counts[s]}`).join(' · ')}. Records/history{' '}
-              {state.storageState}. Dispatch 0, execution DISABLED, no
-              return/APY figures ever.
+              {PIPELINE_STAGES.map((s) => `${s} ${state.counts[s]}`).join(' · ')}.
+              Records/simulations/history {state.storageState}. Dispatch 0, execution
+              DISABLED, no return/APY figures ever, no score.
             </Text>
           </View>
         </>
       )}
+      <View style={shellStyles.card}>
+        <Text style={shellStyles.heading}>Simulation assumptions</Text>
+        <Text style={shellStyles.caption}>
+          Amount and currency below are your ASSUMPTIONS for SIMULATE, not sourced
+          figures. Prices, costs, and expected outcome stay UNKNOWN; a simulation
+          is SIMULATION_ONLY and NOT EXECUTED, never a forecast.
+        </Text>
+        <TextInput
+          value={amount}
+          onChangeText={setAmount}
+          placeholder="Amount assumption (optional)"
+          keyboardType="numeric"
+          placeholderTextColor="#8a94a6"
+          style={{ color: '#e8ecf4', fontSize: 16, paddingVertical: 6 }}
+          accessibilityLabel="Simulation amount assumption"
+        />
+        <TextInput
+          value={currency}
+          onChangeText={setCurrency}
+          placeholder="Currency assumption"
+          autoCapitalize="characters"
+          placeholderTextColor="#8a94a6"
+          style={{ color: '#e8ecf4', fontSize: 16, paddingVertical: 6 }}
+          accessibilityLabel="Simulation currency assumption"
+        />
+      </View>
+      <View style={shellStyles.card}>
+        <Text style={shellStyles.heading}>Ranked — attention order</Text>
+        <Text style={shellStyles.caption}>{state.rankingRule}</Text>
+        {state.ranked.length === 0 ? (
+          <Text style={shellStyles.bodyText}>
+            Nothing ranked yet — simulate a record at FRESHNESS_CHECKED, then RANK.
+          </Text>
+        ) : (
+          state.ranked.map((r) => (
+            <Text key={r.id} style={shellStyles.caption}>
+              {r.rankPosition ?? '—'}. {r.title} · {r.pipelineState} / UNVERIFIED ·{' '}
+              {dimensionsNote(r)}
+            </Text>
+          ))
+        )}
+        <Pressable
+          onPress={() =>
+            act(rankOpportunities(), 'Ranked by evidence dimensions only — no score.')
+          }
+          style={shellStyles.chip}
+          accessibilityRole="button"
+        >
+          <Text style={shellStyles.chipText}>RANK SIMULATED RECORDS</Text>
+        </Pressable>
+      </View>
       {notice ? (
         <View style={shellStyles.card}>
           <Text style={shellStyles.bodyText}>{notice}</Text>
         </View>
       ) : null}
       <View style={shellStyles.card}>
-        <Text style={shellStyles.heading}>Pipeline cap</Text>
+        <Text style={shellStyles.heading}>Pipeline end</Text>
         <Text style={shellStyles.caption}>
-          Manual advance caps at FRESHNESS_CHECKED in this slice. The next canonical step is
-          reachable only by running a simulation, which is a separate later decision. Nothing
-          here executes a financial action.
+          Manual advance caps at FRESHNESS_CHECKED. SIMULATED only by simulation,
+          RANKED only by evidence dimensions, RECOMMENDED and PREPARED only by your
+          taps. PREPARED is terminal: execution is your own hand elsewhere, under a
+          separate decision. Nothing here executes, signs, or hands off.
         </Text>
       </View>
     </SectionShell>
