@@ -11,7 +11,7 @@
  * strip prepares a swap from a Money Radar candidate
  * (prepareFromCandidate in src/swap-desk.ts) — same ladder,
  * same approval, same handoff gate. */
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   SWAP_DESK_LAW,
   DESK_CAPITAL_BOUNDARY_USD,
@@ -42,6 +42,7 @@ import {
 } from '../live-data';
 import { detectInjectedWallets, type InjectedWallet } from '../injected-wallets';
 import { CapabilityLadderPanel } from './CapabilityLadderPanel';
+import { MONEY_BOX_EVENT, loadMoneyBox, moneyBoxContextLabel, type MoneyBoxSelection } from '../money-box';
 import { ExecutorPanel } from './ExecutorPanel';
 import { SwapDeskWatch, btn, micro } from './SwapDesk-watch';
 import { SwapDeskPrepare } from './SwapDesk-prepare';
@@ -81,6 +82,17 @@ export const SwapDeskPanel: React.FC = () => {
   const [handoffBusy, setHandoffBusy] = useState<string | null>(null);
   const [handoffBox, setHandoffBox] = useState<{ swap: PreparedSwap; link: string } | null>(null);
   const [network, setNetwork] = useState<DeskNetwork>('base');
+  /* Money box context: PAPER selection is labelled here and is
+   * NEVER used to prepare/approve/sign — desk defaults stay real. */
+  const [moneyBox, setMoneyBox] = useState<MoneyBoxSelection>(() => loadMoneyBox());
+  useEffect(() => {
+    const onMoneyBox = (e: Event) => {
+      const m = (e as CustomEvent<MoneyBoxSelection>).detail;
+      if (m) setMoneyBox(m);
+    };
+    window.addEventListener(MONEY_BOX_EVENT, onMoneyBox);
+    return () => window.removeEventListener(MONEY_BOX_EVENT, onMoneyBox);
+  }, []);
   const tokensOn = swappableOn(network);
 
   const switchNetwork = (n: DeskNetwork) => {
@@ -269,6 +281,13 @@ export const SwapDeskPanel: React.FC = () => {
         onBridge={doBridge}
         network={network}
       />
+
+      <p className={micro} style={moneyBox.source === 'PAPER' ? { color: '#FFB020' } : undefined}>
+        MONEY BOX: {moneyBoxContextLabel(moneyBox)}
+        {moneyBox.source === 'PAPER'
+          ? ' — PAPER CANNOT PREPARE, APPROVE, OR SIGN HERE; SWITCH THE TOP BOX TO REAL FOR THE DESK.'
+          : ''}
+      </p>
 
       <SwapDeskPrepare
         network={network}

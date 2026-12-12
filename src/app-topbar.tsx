@@ -1,16 +1,16 @@
 // Split from src/App.tsx (v265) — move-only refactor, no behaviour change.
 // The public API is unchanged: see src/App.tsx (barrel).
-import { Activity, BookOpen, CreditCard, Pin, Search, Settings, TrendingUp } from 'lucide-react';
+import { Activity, CreditCard, Search } from 'lucide-react';
 import { TopBarClock, TopBarWeather } from './TopBarWidgets';
-import { MTI6_AMOUNT, MTI6_RAIL, MTI6_TOPBAR, MTI6_WORLD_OS } from './tokens';
-import { DISPLAY_CURRENCIES, currencyOf } from './currencies';
+import { MTI6_RAIL, MTI6_TOPBAR, MTI6_WORLD_OS } from './tokens';
+import { MoneyBoxMenu } from './MoneyBoxMenu';
 import { PinnedList } from './worlds/PinnedPanels';
 import { ViewMode, ExecutionMode, WORLDS, MENU_WORLD_IDS, MENU_DESC } from './app-types';
 import { type AppState } from './app-core';
 import { SearchField } from './app-search-field';
 
 export function AppTopBar({ app }: { app: AppState }) {
-  const { activeRailBtnRef, activeWorld, amountPanel, executionMode, menuOpen, openFloatingWindow, phoneSearchOpen, pinnedCurrency, selectFromMenu, setAccountsOpen, setActiveWorld, setAmountPanel, setExecutionMode, setMenuOpen, setNetlifyOpen, setPhoneSearchOpen, setPinnedCurrency, setViewMode, starConfigured, viewMode, visibleWorlds } = app;
+  const { activeRailBtnRef, activeWorld, executionMode, menuOpen, openFloatingWindow, phoneSearchOpen, pinnedCurrency, selectFromMenu, setAccountsOpen, setActiveWorld, setExecutionMode, setMenuOpen, setNetlifyOpen, setPhoneSearchOpen, setPinnedCurrency, setViewMode, starConfigured, viewMode, visibleWorlds } = app;
   return (
       <header
         className="sticky top-0 z-30 border-b"
@@ -70,154 +70,15 @@ export function AppTopBar({ app }: { app: AppState }) {
             <CreditCard className="h-5 w-5 text-[#B8B8B8]" />
           </button>
 
-          {/* 4 — asset amount: NO DATA with nothing connected, never
-              $0.00. Hidden on phone — it does not shrink. Tappable
-              (owner revision, 2026-11-23): opens the currency selector;
-              choosing a currency offers Pin / Info / How it earns. */}
-          <div className="relative hidden shrink-0 md:block">
-            <button
-              type="button"
-              onClick={() => setAmountPanel((p) => (p ? null : { mode: 'list' }))}
-              aria-label={`Display currency: ${pinnedCurrency}. Tap to select a currency.`}
-              className="flex flex-col items-end leading-tight"
-            >
-              <span className="font-mono text-[9px] tracking-widest text-[#B8B8B8]">
-                ASSETS · {pinnedCurrency}
-              </span>
-              <span className="text-sm font-semibold" style={{ color: MTI6_AMOUNT.noData }}>
-                NO DATA
-              </span>
-            </button>
-            {amountPanel && (
-              <div className="absolute right-0 top-full z-40 mt-2 w-72 rounded-xl border border-white/15 bg-[#101010] p-3 text-xs shadow-2xl">
-                {amountPanel.mode === 'list' && (
-                  <>
-                    <div className="mb-2 font-mono text-[10px] tracking-widest text-[#B8B8B8]">
-                      DISPLAY CURRENCY — SELECT
-                    </div>
-                    <div className="max-h-64 space-y-1 overflow-y-auto">
-                      {DISPLAY_CURRENCIES.map((c) => (
-                        <button
-                          key={c.code}
-                          type="button"
-                          onClick={() => setAmountPanel({ mode: 'actions', code: c.code })}
-                          className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left hover:bg-[#202020]"
-                        >
-                          <span className="font-semibold text-white">
-                            {c.code}
-                            <span className="ml-2 font-normal text-[#B8B8B8]">{c.name}</span>
-                          </span>
-                          <span className="flex items-center gap-1.5">
-                            {c.code === pinnedCurrency && (
-                              <Pin className="h-3 w-3 text-[#00B7FF]" />
-                            )}
-                            <span className="rounded border border-white/15 px-1 py-0.5 font-mono text-[9px] uppercase text-[#B8B8B8]">
-                              {c.kind}
-                            </span>
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-                  </>
-                )}
-                {amountPanel.mode === 'actions' && (
-                  <>
-                    <div className="mb-1 font-semibold text-white">
-                      {amountPanel.code} · {currencyOf(amountPanel.code).name}
-                    </div>
-                    <div className="mb-2 text-[11px] text-[#B8B8B8]">
-                      What do you want to do with this currency?
-                    </div>
-                    <div className="space-y-1">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setPinnedCurrency(amountPanel.code);
-                          setAmountPanel(null);
-                        }}
-                        className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-white hover:bg-[#202020]"
-                      >
-                        <Pin className="h-3.5 w-3.5 text-[#00B7FF]" /> Pin as the display currency
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setAmountPanel({ mode: 'info', code: amountPanel.code })}
-                        className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-white hover:bg-[#202020]"
-                      >
-                        <BookOpen className="h-3.5 w-3.5 text-[#00B7FF]" /> Currency info
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setAmountPanel({ mode: 'earns', code: amountPanel.code })}
-                        className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-white hover:bg-[#202020]"
-                      >
-                        <TrendingUp className="h-3.5 w-3.5 text-[#00B7FF]" /> How {amountPanel.code} earns on MTI6
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setAmountPanel({ mode: 'list' })}
-                        className="w-full rounded-lg px-2 py-1.5 text-left text-[#B8B8B8] hover:bg-[#202020]"
-                      >
-                        ← All currencies
-                      </button>
-                    </div>
-                  </>
-                )}
-                {amountPanel.mode === 'info' && (
-                  <>
-                    <div className="mb-1 font-semibold text-white">
-                      {amountPanel.code} · {currencyOf(amountPanel.code).name}
-                    </div>
-                    <p className="text-[11px] leading-relaxed text-[#B8B8B8]">
-                      {currencyOf(amountPanel.code).info}
-                    </p>
-                    <p className="mt-2 font-mono text-[10px] text-[#B8B8B8]">
-                      HOLDINGS: UNAVAILABLE — no wallet connected
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => setAmountPanel({ mode: 'actions', code: amountPanel.code })}
-                      className="mt-2 w-full rounded-lg px-2 py-1.5 text-left text-[#B8B8B8] hover:bg-[#202020]"
-                    >
-                      ← Back
-                    </button>
-                  </>
-                )}
-                {amountPanel.mode === 'earns' && (
-                  <>
-                    <div className="mb-1 font-semibold text-white">
-                      How {amountPanel.code} earns on MTI6
-                    </div>
-                    <div className="mb-2 text-[11px] text-[#B8B8B8]">
-                      Catalogue routes in {currencyOf(amountPanel.code).earnWorld}:
-                    </div>
-                    <div className="flex flex-wrap gap-1">
-                      {currencyOf(amountPanel.code).earnRoutes.map((r) => (
-                        <span
-                          key={r}
-                          className="rounded border border-white/15 bg-[#151515] px-1.5 py-0.5 text-[10px] text-white"
-                        >
-                          {r}
-                        </span>
-                      ))}
-                    </div>
-                    <p className="mt-2 text-[10px] leading-relaxed text-[#B8B8B8]">
-                      Routes are catalogue entries — nothing is live. Feeds are
-                      NOT_CONNECTED and execution is DISABLED, so no earnings are
-                      claimed for {amountPanel.code} yet.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => setAmountPanel({ mode: 'actions', code: amountPanel.code })}
-                      className="mt-1 w-full rounded-lg px-2 py-1.5 text-left text-[#B8B8B8] hover:bg-[#202020]"
-                    >
-                      ← Back
-                    </button>
-                  </>
-                )}
-              </div>
-            )}
-          </div>
+          {/* 4 — money box (owner direction 2026-12-12): click the
+              dollar box → REAL CRYPTO section (watch / NO DATA)
+              separate from FAKE/PAPER (set amount + any crypto,
+              simulation only). */}
+          <MoneyBoxMenu
+            pinnedCurrency={pinnedCurrency}
+            setPinnedCurrency={setPinnedCurrency}
+            setAccountsOpen={setAccountsOpen}
+          />
           {/* 5 — screens rail (v212, owner spec 2026-11-24):
               IN the one top line now — the flexible tail after
               the asset amount; scrollable, never wraps, active

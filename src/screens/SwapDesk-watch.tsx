@@ -111,12 +111,23 @@ export const SwapDeskWatch: React.FC<{
             </button>
           </div>
         )}
+        {!watch && (
+          <div className={micro}>
+            BALANCES: NOT CONNECTED — NO WATCH WALLET SAVED (NOT $0.00, NOT INVENTED)
+          </div>
+        )}
+        {watch && !balances && !balBusy && (
+          <div className={micro}>
+            BALANCES: DATA UNAVAILABLE — WATCH WALLET SAVED, NOT READ YET. PRESS LOAD BALANCES.
+          </div>
+        )}
         {balances && (
           <div className="space-y-1">
             {balances.value ? (
               <>
+                <div className={micro}>BALANCES: KNOWN — MEASURED ON {network.toUpperCase()}</div>
                 <div className="font-mono text-[11px] text-[#E8EAF0]">
-                  ETH {balances.value.eth ?? '—'}
+                  ETH {balances.value.eth ?? 'DATA UNAVAILABLE'}
                   {heldCatalogued.map((t) => (
                     <span key={t.address}> · {t.symbol} {t.amount}</span>
                   ))}
@@ -128,7 +139,7 @@ export const SwapDeskWatch: React.FC<{
                 )}
               </>
             ) : (
-              <div className={micro}>BALANCES: NO_DATA — {network === 'base' ? 'THE BASE RPC' : 'BLOCKSCOUT'} DID NOT ANSWER</div>
+              <div className={micro}>BALANCES: DATA UNAVAILABLE — READ ATTEMPTED, {network === 'base' ? 'THE BASE RPC' : 'BLOCKSCOUT'} DID NOT ANSWER (NOT $0.00)</div>
             )}
             <ProvenanceChip obs={balances} compact />
           </div>

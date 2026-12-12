@@ -51,6 +51,7 @@ import {
   simulate,
   type SimulationRecord,
 } from '../simulator';
+import { MONEY_BOX_EVENT, loadMoneyBox, type MoneyBoxSelection } from '../money-box';
 import {
   COST_KINDS_14,
   ELIGIBILITY_STATES,
@@ -92,8 +93,27 @@ export const OpportunityDashboardScreen: React.FC<{
   const [sort, setSort] = useState<'recorded' | 'stage' | 'freshness'>('recorded');
   const [detailId, setDetailId] = useState<string | null>(null);
   const [simFor, setSimFor] = useState('');
-  const [simAmount, setSimAmount] = useState('');
-  const [simCurrency, setSimCurrency] = useState('USD');
+  /* Money box: FAKE/PAPER selection pre-fills the simulation
+   * amount/currency ASSUMPTIONS (simulation only, never real). */
+  const [simAmount, setSimAmount] = useState(() => {
+    const m = loadMoneyBox();
+    return m.source === 'PAPER' ? String(m.paperAmount) : '';
+  });
+  const [simCurrency, setSimCurrency] = useState(() => {
+    const m = loadMoneyBox();
+    return m.source === 'PAPER' ? m.paperAsset : 'USD';
+  });
+  useEffect(() => {
+    const onMoneyBox = (e: Event) => {
+      const m = (e as CustomEvent<MoneyBoxSelection>).detail;
+      if (m?.source === 'PAPER') {
+        setSimAmount(String(m.paperAmount));
+        setSimCurrency(m.paperAsset);
+      }
+    };
+    window.addEventListener(MONEY_BOX_EVENT, onMoneyBox);
+    return () => window.removeEventListener(MONEY_BOX_EVENT, onMoneyBox);
+  }, []);
   const [simGateMsg, setSimGateMsg] = useState('');
   const [actionMsg, setActionMsg] = useState('');
   const [showRiskVocab, setShowRiskVocab] = useState(false);
