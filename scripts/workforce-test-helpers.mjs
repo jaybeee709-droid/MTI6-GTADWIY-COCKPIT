@@ -41,7 +41,8 @@ export function installLocalStorageShim() {
 }
 
 /** Bundle one src entry to a temp .mjs file and return its path.
- * expo-sqlite / expo-secure-store are native modules: externalize
+ * expo-sqlite / expo-secure-store / expo-crypto /
+ * react-native-mmkv are native modules: externalize
  * them so Node bundles load and the Lane B adapter's guarded
  * require falls back honestly (session-only / secrets refused),
  * exactly as on web export. On-device they resolve via Metro. */
@@ -56,6 +57,9 @@ export function bundle(entry, name) {
       '--platform=node',
       '--external:expo-sqlite',
       '--external:expo-secure-store',
+      '--external:expo-crypto',
+      '--external:react-native-mmkv',
+      '--external:react-native-nitro-modules',
       `--outfile=${out}`,
     ],
     { stdio: 'pipe' },

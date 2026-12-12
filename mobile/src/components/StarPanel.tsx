@@ -15,14 +15,17 @@ interface Turn {
   text: string;
 }
 
-/** Thread lives in the Lane B session store: in-memory only,
- * SESSION_ONLY_NOT_PERSISTED until MMKV persist lands (slice 2). */
+/** Thread lives in the Lane B reactive store with Zustand
+ * persist over the kv seam: it survives restart only inside a
+ * development build where encrypted MMKV truly opened
+ * (PERSISTED_NATIVE); in Expo Go / web it stays session-only,
+ * and the caption below says which, measured. */
 const threadStore = createSessionStore<Turn[]>([
   {
     role: 'star',
     text: 'STAR local brain (DEMO) on this device: deterministic answers from the canonical records, no AI model, no gateway, no Runtime, execution disabled. Ask about the Encyclopedia, World Engine, Tribes, Crypto World, or search a title.',
   },
-]);
+], { persistKey: 'star-thread-v1' });
 
 export default function StarPanel({ visible, onClose }: Props) {
   const [turns, setTurns] = useState<Turn[]>(threadStore.get());
@@ -113,8 +116,11 @@ export default function StarPanel({ visible, onClose }: Props) {
           </Pressable>
         </View>
         <Text style={styles.caption}>
-          Storage: {LANE_B_LAYERS.map((l) => `${l.technology} ${l.state}`).join(' · ')}. Thread is
-          session-only, not persisted. Voice and camera stay off until genuinely built.
+          Storage: {LANE_B_LAYERS.map((l) => `${l.technology} ${l.state}`).join(' · ')}. Thread{' '}
+          {threadStore.state === 'PERSISTED_NATIVE'
+            ? 'persists in encrypted MMKV on this device (restart proof pending).'
+            : 'is session-only here, not persisted (development build required).'}{' '}
+          Voice and camera stay off until genuinely built.
         </Text>
       </View>
     </View>

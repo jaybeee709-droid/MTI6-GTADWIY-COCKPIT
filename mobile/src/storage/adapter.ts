@@ -6,9 +6,14 @@
  * Slice 1 installed zustand, expo-sqlite and expo-secure-store
  * (all Expo Go-safe) and flipped records -> expo-sqlite,
  * secrets -> expo-secure-store and the reactive store ->
- * Zustand behind this seam. kv stays SESSION_ONLY_NOT_PERSISTED:
- * MMKV is not in Expo Go and lands in slice 2 with the first
- * development build.
+ * Zustand behind this seam. Slice 2 (Daniel GO 2026-12-11:
+ * EAS route, com.mti6.cockpit, encrypted) installs MMKV +
+ * expo-dev-client and flips kv -> encrypted MMKV behind the
+ * same seam, with Zustand persist riding the kv seam. MMKV is
+ * not in Expo Go, so kv only persists inside a development
+ * build; Expo Go / web / Node keep the honest session fallback.
+ * The EAS build, Daniel's Expo sign-in, Galaxy install and the
+ * restart proof are still pending — nothing here claims them.
  *
  * MEASURED STATE, NOT ASSUMED STATE: a layer reports
  * PERSISTED_NATIVE only after its native backend actually
@@ -25,11 +30,19 @@
  * A secret-shaped key is refused outside the secrets namespace,
  * verbatim as before. SecureStore availability is not a reason
  * to park provider keys on-device: its tenant class is
- * session-token material only, and it holds nothing today.
+ * session-token material only, never provider keys. Its one
+ * slice-2 tenant is the device-generated MMKV encryption key
+ * (created on-device, stored only in SecureStore, never in
+ * chat/git/logs); losing it makes kv unreadable, which is
+ * acceptable — kv holds settings/quota/thread, all
+ * re-creatable, and records stay in SQLite. If SecureStore is
+ * unavailable there is NO unencrypted MMKV fallback: kv stays
+ * session-only rather than silently downgrading encryption.
  * Canonical data still reads from the shared package through
  * the Knowledge gate, never a SQLite copy.
  */
 import { createStore } from 'zustand/vanilla';
+import { persist } from 'zustand/middleware';
 
 declare function require(name: string): unknown;
 
@@ -133,16 +146,139 @@ function openSecureStore(): SecureStoreModule | null {
   return secureStore;
 }
 
+/* --- kv backend: encrypted MMKV, guarded + measured (slice 2) --- */
+
+interface MmkvInstance {
+  readonly isEncrypted: boolean;
+  set: (key: string, value: string) => void;
+  getString: (key: string) => string | undefined;
+  remove: (key: string) => boolean;
+}
+
+/** SecureStore tenant for the device-generated MMKV key. This
+ * is the only secret-class value slice 2 stores; it is not a
+ * provider key and never leaves the device. */
+const MMKV_KEY_NAME = 'mti6.mmkv.kv.encryptionKey.v1';
+const MMKV_ID = 'mti6-lane-b-kv';
+const MMKV_SCHEMA_KEY = '__meta:storage_schema_version';
+const MMKV_PROBE_KEY = '__meta:probe';
+/** 32 ASCII chars = the exact 32-byte AES-256 key MMKV wants. */
+const MMKV_KEY_SHAPE = /^[A-Za-z0-9_-]{32}$/;
+const MMKV_KEY_ALPHABET =
+  'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+
+let mmkv: MmkvInstance | null | undefined; // undefined = unprobed
+
+function generateMmkvKey(): string | null {
+  try {
+    const crypto = require('expo-crypto') as {
+      getRandomBytes: (byteCount: number) => Uint8Array;
+    };
+    const bytes = crypto.getRandomBytes(32);
+    if (!bytes || bytes.length !== 32) return null;
+    // 6 bits of entropy per char (192 bits total), ASCII so the
+    // string is exactly 32 bytes for AES-256.
+    return Array.from(bytes, (b) => MMKV_KEY_ALPHABET[b & 63]).join('');
+  } catch {
+    return null;
+  }
+}
+
+function openKvMmkv(): MmkvInstance | null {
+  if (mmkv !== undefined) return mmkv;
+  try {
+    // Web has an MMKV shim over browser storage; that is not
+    // native persistence and must never read PERSISTED_NATIVE.
+    if (typeof document !== 'undefined') {
+      mmkv = null;
+      return mmkv;
+    }
+    const store = openSecureStore();
+    if (!store) {
+      // No SecureStore -> no key custody -> no unencrypted
+      // downgrade. kv stays session-only.
+      mmkv = null;
+      return mmkv;
+    }
+    let key = store.getItem(MMKV_KEY_NAME);
+    if (key === null) {
+      key = generateMmkvKey();
+      if (key === null || !MMKV_KEY_SHAPE.test(key)) {
+        mmkv = null;
+        return mmkv;
+      }
+      store.setItem(MMKV_KEY_NAME, key);
+      if (store.getItem(MMKV_KEY_NAME) !== key) {
+        mmkv = null;
+        return mmkv;
+      }
+    } else if (!MMKV_KEY_SHAPE.test(key)) {
+      // A malformed stored key is never overwritten blindly:
+      // overwriting could orphan an existing encrypted kv.
+      mmkv = null;
+      return mmkv;
+    }
+    const mod = require('react-native-mmkv') as {
+      createMMKV: (config: {
+        id: string;
+        encryptionKey: string;
+        encryptionType: 'AES-256';
+      }) => MmkvInstance;
+    };
+    const instance = mod.createMMKV({
+      id: MMKV_ID,
+      encryptionKey: key,
+      encryptionType: 'AES-256',
+    });
+    if (!instance || instance.isEncrypted !== true) {
+      mmkv = null;
+      return mmkv;
+    }
+    const schema = instance.getString(MMKV_SCHEMA_KEY);
+    if (schema === undefined) {
+      instance.set(MMKV_SCHEMA_KEY, String(STORAGE_SCHEMA_VERSION));
+    } else if (Number(schema) !== STORAGE_SCHEMA_VERSION) {
+      mmkv = null;
+      return mmkv;
+    }
+    // Measured probe: write, read back, remove. Only a kv that
+    // survives this may report PERSISTED_NATIVE.
+    instance.set(MMKV_PROBE_KEY, '1');
+    const probed = instance.getString(MMKV_PROBE_KEY) === '1';
+    instance.remove(MMKV_PROBE_KEY);
+    mmkv = probed ? instance : null;
+  } catch {
+    // Expo Go (no MMKV native module), Node harness, wrong/lost
+    // key, native failure: honest session fallback.
+    mmkv = null;
+  }
+  return mmkv;
+}
+
+/** A native kv failure after a good probe flips the layer back
+ * to session-only for the rest of the session instead of
+ * splitting writes across backends silently. */
+function markKvBroken(): void {
+  mmkv = null;
+}
+
 /* --- layer status: measured at call time --- */
 
 export function layerStatus(ns: StorageNamespace): LayerStatus {
   if (ns === 'kv') {
-    return {
-      namespace: 'kv',
-      technology: 'MMKV (encrypted)',
-      state: 'SESSION_ONLY_NOT_PERSISTED',
-      note: 'MMKV not installed yet (slice 2, needs a development build); small values live in memory for this session only.',
-    };
+    return openKvMmkv()
+      ? {
+          namespace: 'kv',
+          technology: 'MMKV (encrypted)',
+          state: 'PERSISTED_NATIVE',
+          note: 'Encrypted MMKV opened and probed on this device (AES-256, key in expo-secure-store); small values survive restart (die on uninstall, no backup until sync exists). Galaxy restart proof still pending.',
+        }
+      : {
+          namespace: 'kv',
+          technology: 'MMKV (encrypted)',
+          state: 'SESSION_ONLY_NOT_PERSISTED',
+          note: 'Encrypted MMKV unavailable here (Expo Go / web / Node, or SecureStore key custody unavailable — never downgraded to unencrypted); small values live in memory for this session only. A development build is required.',
+        };
   }
   if (ns === 'records') {
     return openRecordsDb()
@@ -164,13 +300,13 @@ export function layerStatus(ns: StorageNamespace): LayerStatus {
         namespace: 'secrets',
         technology: 'expo-secure-store',
         state: 'PERSISTED_NATIVE',
-        note: 'expo-secure-store available on this device; holds nothing today and authenticates nothing. Session-token-class material only, never provider keys.',
+        note: 'expo-secure-store available on this device; holds only the device-generated MMKV encryption key and authenticates nothing. Session-token-class material only, never provider keys.',
       }
     : {
         namespace: 'secrets',
         technology: 'expo-secure-store',
         state: 'UNAVAILABLE_NATIVE_MODULE',
-        note: 'expo-secure-store native module unavailable here; secret storage is refused outright. Nothing secret is held.',
+        note: 'expo-secure-store native module unavailable here; secret storage is refused outright and encrypted MMKV cannot open. Nothing secret is held.',
       };
 }
 
@@ -178,14 +314,28 @@ export const LANE_B_LAYERS: LayerStatus[] = (
   ['kv', 'records', 'secrets'] as StorageNamespace[]
 ).map(layerStatus);
 
-/** Zustand is installed and backs the reactive store below.
- * The thread itself is not persisted (that waits on MMKV
- * persist in slice 2), so the honest state stays session-only. */
-export const REACTIVE_LAYER = {
-  technology: 'Zustand',
-  state: 'SESSION_ONLY_NOT_PERSISTED' as BackendState,
-  note: 'Zustand installed and live as the reactive store; values are in-memory only until MMKV persist lands in slice 2.',
-};
+/** Zustand backs the reactive store below; a store created
+ * with a persistKey rides Zustand persist over the kv seam,
+ * so its measured state is exactly the kv layer's state —
+ * PERSISTED_NATIVE only inside a development build where
+ * encrypted MMKV truly opened, session-only everywhere else. */
+export function reactiveLayerStatus(): {
+  technology: string;
+  state: BackendState;
+  note: string;
+} {
+  const kv = layerStatus('kv');
+  return {
+    technology: 'Zustand',
+    state: kv.state,
+    note:
+      kv.state === 'PERSISTED_NATIVE'
+        ? 'Zustand persist over encrypted MMKV; persisted stores (STAR thread) survive restart. Galaxy restart proof still pending.'
+        : 'Zustand live as the reactive store; persist rides the kv seam, which is session-only here (Expo Go / web / Node), so values are in-memory only.',
+  };
+}
+
+export const REACTIVE_LAYER = reactiveLayerStatus();
 
 export type StorageResult =
   | { ok: true; state: BackendState }
@@ -239,8 +389,18 @@ export function storageSet(ns: StorageNamespace, key: string, value: string): St
     recordFallback.set(key, value);
     return { ok: true, state: layer.state };
   }
+  const kv = openKvMmkv();
+  if (kv) {
+    try {
+      kv.set(key, value);
+      kvStore.delete(key);
+      return { ok: true, state: 'PERSISTED_NATIVE' };
+    } catch {
+      markKvBroken();
+    }
+  }
   kvStore.set(key, value);
-  return { ok: true, state: layer.state };
+  return { ok: true, state: 'SESSION_ONLY_NOT_PERSISTED' };
 }
 
 export function storageGet(ns: StorageNamespace, key: string): string | null {
@@ -269,7 +429,20 @@ export function storageGet(ns: StorageNamespace, key: string): string | null {
     }
     return recordFallback.get(key) ?? null;
   }
-  return kvStore.get(key) ?? null;
+  // Session shadow first: a value written while MMKV was
+  // unavailable/broken this session is the newest truth.
+  const session = kvStore.get(key);
+  if (session !== undefined) return session;
+  const kv = openKvMmkv();
+  if (kv) {
+    try {
+      return kv.getString(key) ?? null;
+    } catch {
+      markKvBroken();
+      return null;
+    }
+  }
+  return null;
 }
 
 export function storageDelete(ns: StorageNamespace, key: string): StorageResult {
@@ -298,12 +471,25 @@ export function storageDelete(ns: StorageNamespace, key: string): StorageResult 
     return { ok: true, state: layer.state };
   }
   kvStore.delete(key);
-  return { ok: true, state: layer.state };
+  const kv = openKvMmkv();
+  if (kv) {
+    try {
+      kv.remove(key);
+      return { ok: true, state: 'PERSISTED_NATIVE' };
+    } catch {
+      markKvBroken();
+    }
+  }
+  return { ok: true, state: 'SESSION_ONLY_NOT_PERSISTED' };
 }
 
-/** Reactive session store, now backed by a real Zustand store.
- * Same get/set/subscribe seam; values stay in-memory until
- * MMKV persist (slice 2). */
+/** Reactive store backed by a real Zustand store. Same
+ * get/set/subscribe seam. With a persistKey it uses Zustand
+ * persist over the kv seam (encrypted MMKV in a development
+ * build, honest session fallback elsewhere); without one it
+ * stays in-memory. A secret-shaped persistKey is refused by
+ * the kv seam like any other secret-shaped kv key, so such a
+ * store simply never persists — it never parks a secret. */
 export interface SessionStore<T> {
   get: () => T;
   set: (next: T) => void;
@@ -311,12 +497,59 @@ export interface SessionStore<T> {
   state: BackendState;
 }
 
-export function createSessionStore<T>(initial: T): SessionStore<T> {
-  const store = createStore<{ value: T }>(() => ({ value: initial }));
+export interface SessionStoreOptions {
+  persistKey?: string;
+}
+
+const kvStateStorage: {
+  getItem: (name: string) => string | null;
+  setItem: (name: string, value: string) => void;
+  removeItem: (name: string) => void;
+} = {
+  getItem: (name) => storageGet('kv', name),
+  setItem: (name, value) => {
+    storageSet('kv', name, value);
+  },
+  removeItem: (name) => {
+    storageDelete('kv', name);
+  },
+};
+
+export function createSessionStore<T>(
+  initial: T,
+  options?: SessionStoreOptions,
+): SessionStore<T> {
+  const persistKey = options?.persistKey;
+  if (!persistKey) {
+    const store = createStore<{ value: T }>(() => ({ value: initial }));
+    return {
+      get: () => store.getState().value,
+      set: (next) => store.setState({ value: next }),
+      subscribe: (fn) => store.subscribe((state) => fn(state.value)),
+      state: 'SESSION_ONLY_NOT_PERSISTED',
+    };
+  }
+  const store = createStore<{ value: T }>()(
+    persist(() => ({ value: initial }), {
+      name: `zustand:${persistKey}`,
+      version: STORAGE_SCHEMA_VERSION,
+      storage: {
+        getItem: (name) => {
+          const raw = kvStateStorage.getItem(name);
+          return raw === null ? null : JSON.parse(raw);
+        },
+        setItem: (name, value) => {
+          kvStateStorage.setItem(name, JSON.stringify(value));
+        },
+        removeItem: (name) => kvStateStorage.removeItem(name),
+      },
+      partialize: (state) => ({ value: state.value }),
+    }),
+  );
   return {
     get: () => store.getState().value,
     set: (next) => store.setState({ value: next }),
     subscribe: (fn) => store.subscribe((state) => fn(state.value)),
-    state: 'SESSION_ONLY_NOT_PERSISTED',
+    state: layerStatus('kv').state,
   };
 }

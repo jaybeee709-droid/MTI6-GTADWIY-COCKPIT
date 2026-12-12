@@ -10,17 +10,19 @@ const store = await loadBundled('mobile/src/storage/adapter.ts', 'mobile-lane-b-
 const radar = await loadBundled('mobile/src/data/moneyRadar.ts', 'mobile-lane-b-slice1-radar');
 const { check, report } = makeChecks('mobile-lane-b-slice1');
 
-// Installed set: slice 1 only, no MMKV / dev-client yet.
+// Installed set: slice 1 base (MMKV / dev-client landed in
+// slice 2; see mobile-lane-b-slice2-test.mjs).
 const pkg = JSON.parse(readFileSync('mobile/package.json', 'utf8'));
 check('zustand installed', typeof pkg.dependencies.zustand === 'string');
 check('expo-sqlite installed', typeof pkg.dependencies['expo-sqlite'] === 'string');
 check('expo-secure-store installed', typeof pkg.dependencies['expo-secure-store'] === 'string');
-check('MMKV not installed (slice 2)', !('react-native-mmkv' in pkg.dependencies));
-check('expo-dev-client not installed (slice 2)', !('expo-dev-client' in pkg.dependencies));
+check('MMKV installed (slice 2)', typeof pkg.dependencies['react-native-mmkv'] === 'string');
+check('expo-dev-client installed (slice 2)', typeof pkg.dependencies['expo-dev-client'] === 'string');
 
-// Measured states in Node: kv session-only (MMKV pending),
+// Measured states in Node: kv session-only (MMKV native
+// unavailable here, development build required),
 // records honest fallback, secrets unavailable + refused.
-check('kv stays session-only until MMKV slice 2',
+check('kv session-only in Node (MMKV native unavailable here)',
   store.layerStatus('kv').state === 'SESSION_ONLY_NOT_PERSISTED');
 check('records fallback labelled, never claimed persisted in Node',
   store.layerStatus('records').state === 'SESSION_ONLY_NOT_PERSISTED');
@@ -43,8 +45,9 @@ const secret = store.storageSet('secrets', 'sessionToken', 'x');
 check('secrets refused when backend unavailable, never parked',
   secret.ok === false && store.storageGet('secrets', 'sessionToken') === null);
 
-// Reactive layer is a real Zustand store, still session-only.
-check('reactive layer is Zustand, session-only labelled',
+// Reactive layer is a real Zustand store; in Node its persist
+// seam is session-only, so the label stays session-only here.
+check('reactive layer is Zustand, session-only labelled in Node',
   store.REACTIVE_LAYER.technology === 'Zustand' && store.REACTIVE_LAYER.state === 'SESSION_ONLY_NOT_PERSISTED');
 const s = store.createSessionStore([1]);
 let seen = null;
@@ -76,7 +79,7 @@ const aged = await radar.fetchPrices({ fetcher: failFetcher, now: 5_000_000 + ra
 check('aged cache is STALE, never resurrects LIVE', aged.freshness === 'STALE' && aged.fetchedAt === 5_000_000);
 
 // Source audits: guarded native loads, measured flip, table
-// shape, schema-version key, no canonical copy, no MMKV yet.
+// shape, schema-version key, no canonical copy.
 const src = readFileSync('mobile/src/storage/adapter.ts', 'utf8');
 check('native modules loaded guarded (require in try)',
   src.includes("require('expo-sqlite')") && src.includes("require('expo-secure-store')"));
@@ -85,7 +88,7 @@ check('PERSISTED_NATIVE only behind measured open/probe',
 check('records table is (namespace, key, value, updated_at)',
   src.includes('namespace TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL') && src.includes('updated_at INTEGER NOT NULL'));
 check('schema-version key written on open', src.includes('storage_schema_version'));
-check('no MMKV import yet (slice 2)', !src.includes('react-native-mmkv'));
+check('MMKV loaded guarded (slice 2)', src.includes("require('react-native-mmkv')"));
 check('zustand vanilla store backs reactive layer', src.includes("from 'zustand/vanilla'"));
 check('no canonical data copied into storage', !src.includes('knowledge-data') && !src.includes('encyclopedia'));
 
