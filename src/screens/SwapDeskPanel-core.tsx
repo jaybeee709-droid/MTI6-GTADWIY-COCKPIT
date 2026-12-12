@@ -58,9 +58,11 @@ export const SwapDeskPanel: React.FC = () => {
   /* Bridge fee (v221): Across quote for the $50 funding leg. */
   const [bridge, setBridge] = useState<Observation<BridgeFeeObs> | null>(null);
   const [bridgeBusy, setBridgeBusy] = useState(false);
+  /* Manual defaults match D3/D6: Base leg, 10 USDC (inside the
+   * $50 boundary and the $10/trade D6 cap). Preparation only. */
   const [fromSym, setFromSym] = useState('USDC');
   const [toSym, setToSym] = useState('WETH');
-  const [amount, setAmount] = useState('100');
+  const [amount, setAmount] = useState('10');
   const [quote, setQuote] = useState<Observation<SwapQuote> | null>(null);
   const [quoteBusy, setQuoteBusy] = useState(false);
   const [prepBusy, setPrepBusy] = useState(false);
@@ -78,7 +80,7 @@ export const SwapDeskPanel: React.FC = () => {
   const [swaps, setSwaps] = useState<PreparedSwap[]>(() => loadPreparedSwaps());
   const [handoffBusy, setHandoffBusy] = useState<string | null>(null);
   const [handoffBox, setHandoffBox] = useState<{ swap: PreparedSwap; link: string } | null>(null);
-  const [network, setNetwork] = useState<DeskNetwork>('ethereum');
+  const [network, setNetwork] = useState<DeskNetwork>('base');
   const tokensOn = swappableOn(network);
 
   const switchNetwork = (n: DeskNetwork) => {

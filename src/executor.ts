@@ -1,8 +1,8 @@
 /* D6 AUTONOMOUS EXECUTOR — DRY-RUN STAGE ONLY (v219).
  *
  * Decision: D6 ACCEPTED WITH CONSTRAINTS, 2026-11-24
- * (Daniel: "Build d6 now" — the build authorized is the
- * paper's §6 dry-run stage). This file is the full decision
+ * (attribution wording disputed by Daniel 2026-11-28;
+ * substance stands — the build is the paper's §6 dry-run stage). This file is the full decision
  * path: read radar candidates → evaluate the paper's gates
  * → log the would-be trade. IT SIGNS NOTHING.
  *

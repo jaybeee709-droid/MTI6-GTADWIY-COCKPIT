@@ -22,7 +22,7 @@ export const DECISION_BOARD_ROWS: BoardRow[] = [
     owner: 'Daniel',
     status: 'ACCEPTED WITH CONSTRAINTS — dry-run live; live pilot gated',
     blocking: 'Live pilot only',
-    evidence: 'D6 decision 2026-11-24 (Daniel: "Build d6 now"). Dry-run stage authorized; the live flip needs his separate decision after he reviews the dry-run log, plus a hot wallet he creates/funds and a key he places in Netlify himself.',
+    evidence: 'D6 decision recorded 2026-11-24 (attribution wording disputed by Daniel 2026-11-28; substance not disowned). Dry-run stage only; the live flip needs his separate decision after he reviews the dry-run log, plus a hot wallet he creates/funds and a key he places in Netlify himself.',
   },
   {
     item: 'STAR Provider Key',

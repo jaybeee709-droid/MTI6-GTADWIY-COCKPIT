@@ -491,7 +491,7 @@ const SEEDS: SeedDraft[] = [
     kind: 'DIRECTIVE',
     title: 'D6 — Dry-run gate only (accepted with constraints)',
     summary:
-      'Owner decision 2026-11-24 ~11:40 PM ("Build d6 now"): ACCEPTED WITH CONSTRAINTS — dry-run stage only. The executor decides and logs and signs nothing. Caps: $10/trade, $25/day, one open position, 20% loss stop, Base only, DEX only, catalogue only. Live pilot, wallet creation, key placement, and the scheduled function are NOT built and NOT authorized.',
+      'Owner decision recorded 2026-11-24 (attribution wording disputed by Daniel 2026-11-28; substance not disowned): ACCEPTED WITH CONSTRAINTS — dry-run stage only. The executor decides and logs and signs nothing. Caps: $10/trade, $25/day, one open position, 20% loss stop, Base only, DEX only, catalogue only. Live pilot, wallet creation, key placement, and the scheduled function are NOT built and NOT authorized.',
     source: 'drive',
     sourceRef: 'D6-DECISION-2026-11-24.md (goal papers)',
     recordedAt: '2026-11-25T04:40:00.000Z',
