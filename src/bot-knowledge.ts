@@ -21,7 +21,10 @@
  */
 import { loadMemories, isStale } from './bot-memory';
 import { loadLessons } from './bot-lessons';
-import { getActiveProjectKnowledge } from './project-knowledge';
+import {
+  getActiveProjectKnowledge,
+  projectKnowledgeDisplayState,
+} from './project-knowledge';
 import { loadBotResearch } from './bot-research';
 import { buildCandidateDiscoveryIndex } from './candidate-discovery';
 import { PRINCIPAL_JOBS } from './principal-jobs';
@@ -138,7 +141,11 @@ export function buildBotKnowledgeIndex(now = Date.now()): BotKnowledgeIndex {
       key: `PROJECT_KNOWLEDGE:${p.id}`, scope: 'SHARED', sourceKind: 'PROJECT_KNOWLEDGE',
       id: p.id, title: p.title, summary: p.summary, truthState: 'UNVERIFIED', status: p.status,
       provenance: { source: p.source, recordedBy: 'project-knowledge-feed', recordedAt: p.recordedAt },
-      evidence: [p.sourceRef], gaps: [],
+      evidence: [p.sourceRef],
+      gaps:
+        projectKnowledgeDisplayState(p, now) === 'STALE'
+          ? ['STALE_PROJECT_KNOWLEDGE_REVIEW']
+          : [],
     });
   }
 

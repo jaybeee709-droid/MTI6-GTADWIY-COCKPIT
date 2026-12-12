@@ -51,6 +51,8 @@
 
 export const PROJECT_KNOWLEDGE_STORE_KEY = 'mti6_project_knowledge_v1';
 export const PROJECT_KNOWLEDGE_SKIPPED_KEY = 'mti6_project_knowledge_skipped_v1';
+export const PROJECT_KNOWLEDGE_SEED_VERSION_KEY = 'mti6_project_knowledge_seed_version';
+export const PROJECT_KNOWLEDGE_SEED_VERSION = 2;
 export const MAX_PROJECT_KNOWLEDGE = 200;
 export const MAX_SKIPPED_SOURCES = 200;
 export const MAX_SUMMARY_CHARS = 500;
@@ -69,6 +71,7 @@ export const PROJECT_KNOWLEDGE_SOURCES = ['gmail', 'drive', 'repo', 'build'] as 
 export type ProjectKnowledgeSource = (typeof PROJECT_KNOWLEDGE_SOURCES)[number];
 
 export type ProjectKnowledgeStatus = 'ACTIVE' | 'SUPERSEDED';
+export type ProjectKnowledgeDisplayState = 'CURRENT' | 'STALE' | 'SUPERSEDED';
 
 export interface ProjectKnowledgeRecord {
   id: string;
@@ -81,6 +84,8 @@ export interface ProjectKnowledgeRecord {
   sourceRef: string;
   recordedAt: string;
   status: ProjectKnowledgeStatus;
+  reviewAfter?: string;
+  supersededBy?: string;
 }
 
 export type ProjectKnowledgeDraft = Omit<ProjectKnowledgeRecord, 'id' | 'recordedAt' | 'status'> & {
@@ -164,7 +169,9 @@ function isProjectKnowledgeRecord(r: unknown): r is ProjectKnowledgeRecord {
     (PROJECT_KNOWLEDGE_SOURCES as readonly string[]).includes(rec.source) &&
     typeof rec.sourceRef === 'string' &&
     typeof rec.recordedAt === 'string' &&
-    (rec.status === 'ACTIVE' || rec.status === 'SUPERSEDED')
+    (rec.status === 'ACTIVE' || rec.status === 'SUPERSEDED') &&
+    (rec.reviewAfter === undefined || typeof rec.reviewAfter === 'string') &&
+    (rec.supersededBy === undefined || typeof rec.supersededBy === 'string')
   );
 }
 
@@ -191,6 +198,63 @@ function saveProjectKnowledge(records: ProjectKnowledgeRecord[]): void {
 
 export function getActiveProjectKnowledge(): ProjectKnowledgeRecord[] {
   return loadProjectKnowledge().filter((r) => r.status === 'ACTIVE');
+}
+
+const REVIEW_WINDOW_DAYS: Record<ProjectKnowledgeKind, number> = {
+  HANDOFF: 14,
+  MANIFEST: 14,
+  KEY_NOTICE: 14,
+  DEPLOY_NOTICE: 14,
+  PAPER: 90,
+  DIRECTIVE: 90,
+};
+
+export function projectKnowledgeReviewAfter(record: ProjectKnowledgeRecord): string {
+  if (record.reviewAfter) return record.reviewAfter;
+  const recorded = Date.parse(record.recordedAt);
+  if (!Number.isFinite(recorded)) return record.recordedAt;
+  return new Date(recorded + REVIEW_WINDOW_DAYS[record.kind] * 86400000).toISOString();
+}
+
+export function projectKnowledgeDisplayState(
+  record: ProjectKnowledgeRecord,
+  now = Date.now(),
+): ProjectKnowledgeDisplayState {
+  if (record.status === 'SUPERSEDED') return 'SUPERSEDED';
+  return Date.parse(projectKnowledgeReviewAfter(record)) < now ? 'STALE' : 'CURRENT';
+}
+
+export function getCurrentProjectKnowledge(now = Date.now()): ProjectKnowledgeRecord[] {
+  return getActiveProjectKnowledge().filter(
+    (r) => projectKnowledgeDisplayState(r, now) === 'CURRENT',
+  );
+}
+
+export interface ProjectKnowledgeDuplicateGroup {
+  key: string;
+  reason: string;
+  records: ProjectKnowledgeRecord[];
+}
+
+/** Near-duplicates are grouped for owner review, never silently merged. */
+export function projectKnowledgeDuplicateGroups(
+  records = loadProjectKnowledge(),
+): ProjectKnowledgeDuplicateGroup[] {
+  const groups = new Map<string, ProjectKnowledgeDuplicateGroup>();
+  const add = (key: string, reason: string, record: ProjectKnowledgeRecord) => {
+    const group = groups.get(key) ?? { key, reason, records: [] };
+    if (!group.records.some((r) => r.id === record.id)) group.records.push(record);
+    groups.set(key, group);
+  };
+  for (const record of records.filter((r) => r.status === 'ACTIVE')) {
+    add(`title:${normTitle(record.title)}`, 'same normalized title', record);
+    add(
+      `ref:${record.kind}:${record.source}:${normTitle(record.sourceRef)}`,
+      'same kind, source, and source reference',
+      record,
+    );
+  }
+  return [...groups.values()].filter((g) => g.records.length > 1);
 }
 
 /* --- Skip log --------------------------------------------------------- */
@@ -281,7 +345,18 @@ export function addProjectKnowledge(draft: ProjectKnowledgeDraft): AddProjectKno
   }
 
   const records = loadProjectKnowledge();
-  const existing = records.find((r) => normTitle(r.title) === normTitle(title));
+  const eventId = (value: string) =>
+    value.toLowerCase().match(/\b(?:[0-9a-f]{7,40}|v\d{3,})\b/)?.[0] ?? null;
+  const draftEventId = eventId(`${title} ${sourceRef}`);
+  const existing = records.find(
+    (r) =>
+      normTitle(r.title) === normTitle(title) ||
+      (draftEventId !== null &&
+        r.kind === draft.kind &&
+        r.source === draft.source &&
+        eventId(`${r.title} ${r.sourceRef}`) === draftEventId &&
+        normTitle(r.summary) === normTitle(summary)),
+  );
   if (existing) return { ok: true, record: existing, deduped: true };
 
   const at = draft.recordedAt ?? new Date().toISOString();
@@ -294,18 +369,23 @@ export function addProjectKnowledge(draft: ProjectKnowledgeDraft): AddProjectKno
     sourceRef,
     recordedAt: at,
     status: 'ACTIVE',
+    ...(draft.reviewAfter ? { reviewAfter: draft.reviewAfter } : {}),
   };
   saveProjectKnowledge([record, ...records]);
   return { ok: true, record };
 }
 
 /** Owner act: mark a record SUPERSEDED. It stays readable as history. */
-export function supersedeProjectKnowledge(id: string): boolean {
+export function supersedeProjectKnowledge(id: string, supersededBy?: string): boolean {
   const records = loadProjectKnowledge();
   const target = records.find((r) => r.id === id);
   if (!target || target.status !== 'ACTIVE') return false;
   saveProjectKnowledge(
-    records.map((r) => (r.id === id ? { ...r, status: 'SUPERSEDED' as const } : r)),
+    records.map((r) =>
+      r.id === id
+        ? { ...r, status: 'SUPERSEDED' as const, ...(supersededBy ? { supersededBy } : {}) }
+        : r,
+    ),
   );
   return true;
 }
@@ -315,14 +395,22 @@ export function supersedeProjectKnowledge(id: string): boolean {
 export interface ProjectKnowledgeSummary {
   total: number;
   active: number;
+  current: number;
+  stale: number;
   supersededCount: number;
   byKind: Record<string, number>;
   bySource: Record<string, number>;
   skippedCount: number;
+  duplicateGroupCount: number;
+  latestRecordedAt: string | null;
+  capacity: number;
+  skippedCapacity: number;
+  seedVersion: number;
+  clean: boolean;
   recent: { id: string; kind: string; title: string; source: string; sourceRef: string }[];
 }
 
-export function projectKnowledgeSummary(): ProjectKnowledgeSummary {
+export function projectKnowledgeSummary(now = Date.now()): ProjectKnowledgeSummary {
   const list = loadProjectKnowledge();
   const byKind: Record<string, number> = {};
   PROJECT_KNOWLEDGE_KINDS.forEach((k) => {
@@ -333,6 +421,8 @@ export function projectKnowledgeSummary(): ProjectKnowledgeSummary {
     bySource[s] = 0;
   });
   let active = 0;
+  let current = 0;
+  let stale = 0;
   let supersededCount = 0;
   for (const r of list) {
     if (r.status === 'SUPERSEDED') {
@@ -340,30 +430,49 @@ export function projectKnowledgeSummary(): ProjectKnowledgeSummary {
       continue;
     }
     active += 1;
+    if (projectKnowledgeDisplayState(r, now) === 'CURRENT') current += 1;
+    else stale += 1;
     if (byKind[r.kind] !== undefined) byKind[r.kind] += 1;
     if (bySource[r.source] !== undefined) bySource[r.source] += 1;
   }
   const recent = list
-    .filter((r) => r.status === 'ACTIVE')
+    .filter((r) => projectKnowledgeDisplayState(r, now) === 'CURRENT')
     .sort((a, b) => Date.parse(b.recordedAt) - Date.parse(a.recordedAt))
     .slice(0, 5)
     .map((r) => ({ id: r.id, kind: r.kind, title: r.title, source: r.source, sourceRef: r.sourceRef }));
+  const duplicateGroupCount = projectKnowledgeDuplicateGroups(list).length;
+  const latestRecordedAt =
+    list.map((r) => r.recordedAt).sort((a, b) => Date.parse(b) - Date.parse(a))[0] ?? null;
+  let seedVersion = 0;
+  try {
+    seedVersion = Number(localStorage.getItem(PROJECT_KNOWLEDGE_SEED_VERSION_KEY) ?? 0) || 0;
+  } catch {
+    seedVersion = 0;
+  }
   return {
     total: list.length,
     active,
+    current,
+    stale,
     supersededCount,
     byKind,
     bySource,
     skippedCount: loadSkippedSources().length,
+    duplicateGroupCount,
+    latestRecordedAt,
+    capacity: MAX_PROJECT_KNOWLEDGE,
+    skippedCapacity: MAX_SKIPPED_SOURCES,
+    seedVersion,
+    clean: stale === 0 && duplicateGroupCount === 0 && current > 0,
     recent,
   };
 }
 
-/** Distilled text block for STAR / Bot Memory context. Active records only. */
+/** Distilled text block for STAR / Bot Memory context. Current records only. */
 export function projectKnowledgeText(): string {
-  const active = getActiveProjectKnowledge();
+  const active = getCurrentProjectKnowledge();
   if (active.length === 0) {
-    return 'Project knowledge: no distilled records yet. This is a curated store, not a live inbox or Drive connection.';
+    return 'Project knowledge: no current distilled records. Older records may be STALE or SUPERSEDED history. This is a curated store, not a live inbox or Drive connection.';
   }
   const lines = active.map(
     (r) => `- [${r.kind}] ${r.title}: ${r.summary} (source: ${r.source} — ${r.sourceRef})`,
@@ -376,7 +485,10 @@ export function projectKnowledgeText(): string {
 
 /* --- Seed: REAL distilled project knowledge only ---------------------- */
 
-type SeedDraft = ProjectKnowledgeDraft & { recordedAt: string };
+type SeedDraft = ProjectKnowledgeDraft & {
+  recordedAt: string;
+  supersedesTitles?: string[];
+};
 
 const SEEDS: SeedDraft[] = [
   {
@@ -534,24 +646,100 @@ const SEEDS: SeedDraft[] = [
   },
 ];
 
+const REFRESH_SEEDS_V2: SeedDraft[] = [
+  {
+    kind: 'HANDOFF',
+    title: 'Development 98139e8c — Workbench, CW-6, search, candidates, knowledge, mobile',
+    summary:
+      'Dec 11, 2026 development reached 98139e8c with main untouched: STAR Workbench slices 1-4, CW-6 Routing + Derivatives, Universal Search Phase 2, Candidate Discovery, Bot Knowledge, Lane B slice 2 encrypted MMKV, Opportunities L4-B to PREPARED, Gemini fix, and Swap Desk Base + $10 defaults. Server worker runtime remains HOLD; financial execution disabled.',
+    source: 'build',
+    sourceRef: 'development 98139e8c (2026-12-11)',
+    recordedAt: '2026-12-12T02:28:53.000Z',
+    reviewAfter: '2026-12-26T02:28:53.000Z',
+    supersedesTitles: [
+      'v242 — Bot team loop',
+      'v243 — Builder track / build queue',
+      'v244 — STAR model fallback',
+      'v245 — Bot browser session',
+      'v246 — STAR fallback chain (Claude first, then Gemini)',
+    ],
+  },
+  {
+    kind: 'KEY_NOTICE',
+    title: 'Provider status 2026-12-11 — CoinGecko, LocationIQ, Geoapify, Gemini verified',
+    summary:
+      'Gateway providers all configured true Dec 11, 2026. CoinGecko keyed prices verified live, LocationIQ configured with fresh token, Geoapify answering geocode first, and Gemini fallback verified live answering GEMINI OK via gemini-3.8-flash. Anthropic key installed but account unfunded ($0 credits), so Claude fallback remains unproven. Key names only, never values.',
+    source: 'build',
+    sourceRef: 'Deploy Preview gateway checks 2026-12-11',
+    recordedAt: '2026-12-12T02:28:38.000Z',
+    reviewAfter: '2026-12-26T02:28:38.000Z',
+    supersedesTitles: [
+      'Keys-needed inventory — Netlify dashboard check 2026-11-25 5:37 PM EST',
+      'STAR live check 2026-11-25 17:27 EST — configured, rate-limited',
+    ],
+  },
+  {
+    kind: 'MANIFEST',
+    title: 'Backup 98139e8c set — Drive Current, email landed',
+    summary:
+      'Dec 11, 2026 backup for development 98139e8c: bundle, source, papers, manifest, and handoff verified locally and uploaded to Drive Current; manifest + handoff emailed with no new bounce. One prior 8bd1277a source archive move approval expired and awaited retry at record time. Older sets retained as recovery points.',
+    source: 'drive',
+    sourceRef: 'BACKUP-MANIFEST-2026-12-11-98139e8c.md',
+    recordedAt: '2026-12-12T05:18:25.000Z',
+    reviewAfter: '2026-12-26T05:18:25.000Z',
+    supersedesTitles: ['Backup v230 set — Drive Current, email sent, no new bounce'],
+  },
+  {
+    kind: 'DEPLOY_NOTICE',
+    title: 'Deploy Preview restored 2026-12-11 — OpenRouter primary, Gemini fallback',
+    summary:
+      'Deploy Preview PR #1 restored at development 98139e8c after forced Gemini verification; STAR answered via OpenRouter Nemotron primary. Production main remains untouched and the gateway remains preview-only.',
+    source: 'build',
+    sourceRef: 'Deploy Preview PR #1, development 98139e8c (2026-12-11)',
+    recordedAt: '2026-12-12T02:31:54.000Z',
+    reviewAfter: '2026-12-26T02:31:54.000Z',
+  },
+];
+
 /**
- * Seeds the store with the real distilled records above — only
- * when the store is empty. Each seed still passes the exclusion
- * guard; a seed that failed it would be recorded as skipped
- * instead of ingested (none of the verified seeds does).
+ * Versioned, idempotent seeding. Empty stores receive the base
+ * seeds; existing stores receive only newer refresh seeds and
+ * explicit supersessions. Nothing is deleted.
  */
 export function seedProjectKnowledge(): ProjectKnowledgeRecord[] {
+  let seedVersion = 0;
+  try {
+    seedVersion = Number(localStorage.getItem(PROJECT_KNOWLEDGE_SEED_VERSION_KEY) ?? 0) || 0;
+  } catch {
+    seedVersion = 0;
+  }
+  if (seedVersion >= PROJECT_KNOWLEDGE_SEED_VERSION) return loadProjectKnowledge();
+
   const existing = loadProjectKnowledge();
-  if (existing.length > 0) return existing;
-  const seeded: ProjectKnowledgeRecord[] = [];
-  for (const seed of SEEDS) {
+  const seeds = existing.length === 0 ? [...SEEDS, ...REFRESH_SEEDS_V2] : REFRESH_SEEDS_V2;
+  for (const seed of seeds) {
     const exclusion = checkProjectKnowledgeExclusion(seed);
     if (exclusion) {
       recordSkippedSource(exclusion, seed.sourceRef || seed.title);
       continue;
     }
     const result = addProjectKnowledge(seed);
-    if (result.ok && result.record) seeded.push(result.record);
+    if (result.ok && seed.supersedesTitles) {
+      for (const title of seed.supersedesTitles) {
+        const old = loadProjectKnowledge().find(
+          (r) => normTitle(r.title) === normTitle(title) && r.id !== result.record.id,
+        );
+        if (old) supersedeProjectKnowledge(old.id, result.record.id);
+      }
+    }
+  }
+  try {
+    localStorage.setItem(
+      PROJECT_KNOWLEDGE_SEED_VERSION_KEY,
+      String(PROJECT_KNOWLEDGE_SEED_VERSION),
+    );
+  } catch {
+    /* storage blocked; dedupe keeps a later retry idempotent */
   }
   return loadProjectKnowledge();
 }
