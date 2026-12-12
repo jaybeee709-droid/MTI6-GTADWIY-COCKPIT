@@ -16,6 +16,7 @@ import { ENTITY_UNIVERSE } from '../entity-data';
 import type { WorldId } from '../app-types';
 import { MonoLine, Panel, ScreenHeader, StatusPill } from './shared';
 import { WorkspaceSurface, isBuiltWorkspace } from './CryptoWorkspaces-surface';
+import { DexPracticePanel } from './DexPracticePanel';
 
 export const majorTitle = (id: string): string =>
   CANONICAL_60.find((m) => m.id === id)?.title ?? id;
@@ -284,6 +285,11 @@ export const WorkspaceDetail: React.FC<{
       </Panel>
         </>
       )}
+      {/* DEX Practice on EVERY workspace detail (all 58: built,
+          generic, gated seats and CEX no-feed alike) — practice
+          mode at the recorded ladderTop, page-open sessions,
+          outcomes only from owner-pressed runs. */}
+      <DexPracticePanel workspaceId={id} />
     </div>
   );
 };
