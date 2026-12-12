@@ -20,7 +20,7 @@ export type AppState = ReturnType<typeof useAppShellState> &
 
 export function App() {
   const shell = useAppShellState();
-  const star = useStarChat({ setStarOrbOpen: shell.setStarOrbOpen });
+  const star = useStarChat({ setStarOrbOpen: shell.setStarOrbOpen, onCryptoRoute: () => shell.setActiveWorld('globe') });
   const search = useAppSearch({
     setActiveWorld: shell.setActiveWorld,
     setViewMode: shell.setViewMode,

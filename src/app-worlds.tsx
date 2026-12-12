@@ -17,7 +17,7 @@ export function WorldContent({ app, id }: { app: AppState; id: WorldId }) {
       case 'globe':
         return <WorldGlobe onSelectWorld={handleSelectWorld} viewMode={viewMode} />;
       case 'crypto':
-        return <CryptoWorld onOpenWorkspaces={() => setActiveWorld('crypto-workspaces')} />;
+        return <CryptoWorld onOpenWorkspaces={() => setActiveWorld('crypto-workspaces')} onOpenWorld={setActiveWorld} />;
       case 'earnings':
         return <EarningsWorld />;
       case 'bots':

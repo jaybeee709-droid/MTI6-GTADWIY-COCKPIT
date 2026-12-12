@@ -8,6 +8,7 @@ import { LIVE_STREAMS, TWITCH_CHANNELS } from './WorldGlobe-streams-data';
 import type { WorldGlobeCtx } from './WorldGlobe-context';
 import { GlobeCamerasPanel, GlobeCryptoNotice, GlobeFlightsPanel, GlobeLayerChips, GlobePoiPanel } from './GlobeLayerPanels-1';
 import { GlobeCinematicPanel, GlobeDisastersPanel, GlobeQuakesPanel, GlobeStreamsPanel, GlobeTimeTravelPanel, GlobeTransitPanel } from './GlobeLayerPanels-2';
+import { GlobeCryptoOverlay } from './GlobeCryptoOverlay';
 
 export function GlobeMapContainer({ ctx }: { ctx: WorldGlobeCtx }) {
   const selectedStop = ctx.selectedStop;
@@ -258,6 +259,9 @@ export function GlobeMapContainer({ ctx }: { ctx: WorldGlobeCtx }) {
         {ctx.sphereOpen && ctx.cryptoOn && (
           <CryptoSphere onClose={() => ctx.setSphereOpen(false)} />
         )}
+        {/* Package 2: Crypto categories rail + workspace overlay
+            sheet; Globe stays visible behind it (D6: no pins). */}
+        <GlobeCryptoOverlay cryptoOn={ctx.cryptoOn} onOpenWorld={ctx.onSelectWorld} />
       </div>
     </>
   );

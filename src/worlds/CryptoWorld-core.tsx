@@ -29,6 +29,8 @@ import {
   WorldEnginePanel,
 } from './CryptoWorld-panels';
 import { CryptoHealthStrip, EntityRegistriesPanel } from './CryptoWorld-registries';
+import { CryptoGlobe58 } from './CryptoGlobe58';
+import type { WorldId } from '../app-types';
 
 /** Gemini-adopted background treatment (owner, 2026-11-23): the
  *  concept set's deep-space tint, rendered ONLY in the platform's
@@ -63,6 +65,7 @@ export type CryptoSectionId =
 
 export interface CryptoWorldProps {
   onOpenWorkspaces?: () => void;
+  onOpenWorld?: (id: WorldId) => void;
 }
 
 const VALIDATOR_METRICS = [
@@ -92,7 +95,17 @@ const CRYPTO_EVENT_LOG = [
 // canonical classification — it only filters the grid.
 const GROUPS: CryptoGroup[] = ['Markets', 'Yield & Credit', 'Infrastructure', 'Assets & Sectors'];
 
-export const CryptoWorld: React.FC<CryptoWorldProps> = ({ onOpenWorkspaces }) => {
+export const CryptoWorld: React.FC<CryptoWorldProps> = ({ onOpenWorkspaces, onOpenWorld }) => {
+  // Daniel design (2026-12-12): Crypto World opens on the big
+  // Crypto Globe with all 58 selections surrounding it; the
+  // classic panels stay one toggle away (session-persisted).
+  const [globe58, setGlobe58] = useState<boolean>(() => {
+    try { return sessionStorage.getItem('mti6_crypto_view') !== 'classic'; } catch { return true; }
+  });
+  const pickView = (g: boolean) => {
+    setGlobe58(g);
+    try { sessionStorage.setItem('mti6_crypto_view', g ? 'globe58' : 'classic'); } catch { /* session only */ }
+  };
   const [selectedGroup, setSelectedGroup] = useState<CryptoGroup | 'All'>('All');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -165,6 +178,24 @@ export const CryptoWorld: React.FC<CryptoWorldProps> = ({ onOpenWorkspaces }) =>
         ))}
       </div>
 
+      <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Crypto World view">
+        <button type="button" role="tab" aria-selected={globe58} onClick={() => pickView(true)}
+          className={`min-h-[44px] rounded-full border px-4 font-mono text-[11px] ${globe58 ? 'bg-[#8B5CFF] font-bold text-white' : 'border-white/20 bg-[#101010] text-white'}`}>
+          CRYPTO GLOBE · 58 SCREENS
+        </button>
+        <button type="button" role="tab" aria-selected={!globe58} onClick={() => pickView(false)}
+          className={`min-h-[44px] rounded-full border px-4 font-mono text-[11px] ${!globe58 ? 'bg-[#00B7FF] font-bold text-black' : 'border-white/20 bg-[#101010] text-white'}`}>
+          CLASSIC PANELS
+        </button>
+        {onOpenWorkspaces && (
+          <button type="button" onClick={onOpenWorkspaces}
+            className="min-h-[44px] rounded-full border border-white/20 bg-[#101010] px-4 font-mono text-[11px] text-white">
+            WORKSPACE INDEX →
+          </button>
+        )}
+      </div>
+
+      {globe58 ? <CryptoGlobe58 onOpenWorld={onOpenWorld} /> : (<>
       <LiveYieldsPanel />
 
       {/* Priority 1 (v252) — the orphaned live-data capabilities, surfaced */}
@@ -397,6 +428,7 @@ export const CryptoWorld: React.FC<CryptoWorldProps> = ({ onOpenWorkspaces }) =>
           ))}
         </div>
       </div>
+      </>)}
     </div>
   );
 };

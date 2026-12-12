@@ -13,11 +13,13 @@ import { clearPendingMissionProposal, confirmPendingMissionProposal, createMissi
 import { applyRoleChangeFromChat, clearPendingRoleChange, confirmPendingRoleChange, getPendingRoleChange, parseChatRoleRequest, proposeRoleChangeFromChat } from './star-registry';
 import { loadAssignments } from './principal-assignments';
 import { loadMissionAssignments, loadMissions } from './missions';
+import { parseCryptoRoute, storePendingRoute } from './crypto-routing';
 
 export function useStarChat(args: {
   setStarOrbOpen: Dispatch<SetStateAction<boolean>>;
+  onCryptoRoute?: () => void;
 }) {
-  const { setStarOrbOpen } = args;
+  const { setStarOrbOpen, onCryptoRoute } = args;
   // v224 — World Conversation Mode, first step: a place on the
   // globe asks STAR about itself. The orb opens with the question
   // prefilled; Daniel sends it.
@@ -105,6 +107,20 @@ export function useStarChat(args: {
     // both STAR modes. A matched question is answered from the
     // platform's own records; anything else falls through to the
     // runtime commands, task creation, and the brains below.
+    // Package 2 — STAR crypto routing: "show derivatives /
+    // open staking / go to yield" opens the correct category /
+    // workspace panel on the Globe overlay. Navigation only;
+    // nothing is executed, signed, or sent.
+    const cryptoRoute = parseCryptoRoute(text);
+    if (cryptoRoute) {
+      storePendingRoute(cryptoRoute);
+      onCryptoRoute?.();
+      setStarThread([
+        ...threadWithUser,
+        { role: 'assistant', content: cryptoRoute.reply, kind: 'chat' },
+      ]);
+      return;
+    }
     const gpsAnswer = answerGpsQuery(text);
     if (gpsAnswer) {
       setStarThread([

@@ -19,6 +19,8 @@ import { WORKSPACE_COVERAGE } from '../workspace-coverage-data';
 import { MonoLine, Panel, ScreenHeader, StatusPill } from './shared';
 import { WorkspaceDetail, familyTitle, majorTitle, statusNote, statusTone } from './CryptoWorkspaces-detail';
 import { WorkspaceCompare } from './CryptoWorkspaces-compare';
+import { CryptoCommandStrip } from '../worlds/CryptoGlobe58';
+import { CRYPTO_CATEGORIES } from '../crypto-categories';
 
 type FrameMode = 'STANDARD' | 'ADVANCED' | 'ALL';
 
@@ -98,6 +100,29 @@ export const CryptoWorkspacesScreen: React.FC<{
         subtitle="Index of every Crypto World workspace from the CW-2 registry, grouped by the registry's 7 groups"
         note="A workspace is a working surface over the canonical records, never a new record. Execution is DISABLED on every row — no workspace here can execute anything."
       />
+
+      {/* Gamified command center: level/XP/missions from recorded
+          progress only + toggle/select navigation to all 58. */}
+      <CryptoCommandStrip />
+      <Panel title="Select a screen — all 58">
+        <label className="flex flex-wrap items-center gap-2 font-mono text-[10px] text-[#B8B8B8]">
+          TOGGLE / SELECT
+          <select aria-label="Select one of the 58 crypto screens" value=""
+            onChange={(e) => { if (e.target.value) setDetailId(e.target.value); }}
+            className="min-h-[44px] flex-1 rounded-lg border border-[#8B5CFF]/50 bg-[#050505] px-2 font-mono text-[11px] text-white">
+            <option value="">— choose a screen (58) —</option>
+            {CRYPTO_CATEGORIES.map((c) => (
+              <optgroup key={c.id} label={`${c.label} (${c.workspaceIds.length})`}>
+                {c.workspaceIds.map((id) => {
+                  const w = CRYPTO_WORKSPACES.find((x) => x.id === id)!;
+                  return <option key={id} value={id}>{w.title} — {w.status}</option>;
+                })}
+              </optgroup>
+            ))}
+          </select>
+        </label>
+        <MonoLine>EVERY SCREEN SHOWS REAL GOVERNED DATA OR ITS HONEST NO_DATA / NOT_CONNECTED PANEL WITH MISSION + EVIDENCE NEEDED. 35 LIVE · 23 STRUCTURED-HONEST · 58 TOTAL.</MonoLine>
+      </Panel>
 
       <Panel title="Index summary">
         <div className="flex flex-wrap gap-2">

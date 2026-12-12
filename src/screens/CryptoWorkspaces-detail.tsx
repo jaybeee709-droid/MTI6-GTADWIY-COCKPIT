@@ -7,7 +7,7 @@
  * statusTone / statusNote, which the index and compare modules import
  * from here. KIND_TO_REGISTRY and ownerRecordsFor are detail-only.
  */
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Layers } from 'lucide-react';
 import { CRYPTO_WORKSPACES, CRYPTO_WORKSPACE_GROUPS } from '../crypto-workspaces-data';
 import { WORKSPACE_COVERAGE } from '../workspace-coverage-data';
@@ -18,6 +18,7 @@ import { MonoLine, Panel, ScreenHeader, StatusPill } from './shared';
 import { WorkspaceSurface, isBuiltWorkspace } from './CryptoWorkspaces-surface';
 import { DexPracticePanel } from './DexPracticePanel';
 import { WorkspaceStructuredPanel } from './WorkspaceStructuredPanel';
+import { recordWorkspaceVisit } from '../crypto-progress';
 
 export const majorTitle = (id: string): string =>
   CANONICAL_60.find((m) => m.id === id)?.title ?? id;
@@ -70,6 +71,8 @@ export const WorkspaceDetail: React.FC<{
   onOpen: (id: string) => void;
   onOpenWorld?: (id: WorldId) => void;
 }> = ({ id, onBack, onOpen, onOpenWorld }) => {
+  // Recorded discovery for gamified progress (real visit only).
+  useEffect(() => { recordWorkspaceVisit(id); }, [id]);
   const w = CRYPTO_WORKSPACES.find((x) => x.id === id);
   const cov = WORKSPACE_COVERAGE[id];
   if (!w || !cov) return null;

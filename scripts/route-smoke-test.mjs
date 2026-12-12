@@ -506,14 +506,29 @@ await waitFor(
     'NOT_CONNECTED present across visited routes',
   );
   const cryptoText = routeTexts[ROUTES.findIndex(([l]) => l === 'Crypto World')] ?? '';
+  // Package 2: Crypto World opens on the Crypto Globe 58 (sphere +
+  // 58 selections + gamified command strip); classic panels are
+  // one toggle away and lifecycle lives there now.
+  check('crypto globe 58 default on Crypto World',
+    cryptoText.includes('CRYPTO GLOBE') && cryptoText.includes('58 SCREENS') &&
+    cryptoText.includes('LEVEL') && cryptoText.includes('MISSIONS'),
+    'sphere + 58 selections + recorded-progress command strip render');
+  check('crypto globe 58 category rail present',
+    cryptoText.includes('DERIVATIVES') && cryptoText.includes('YIELD / CAPITAL') &&
+    cryptoText.includes('SELECT SCREEN'),
+    '8 master categories + 58 select render');
+  navButtons().find((b) => b.textContent.trim() === 'Crypto World')?.click();
+  await settledMainText();
+  [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'CLASSIC PANELS')?.click();
+  const classicText = await settledMainText();
   check('lifecycle panel mounted on Crypto World',
-    cryptoText.includes('LIFECYCLE INTELLIGENCE — WHERE AM I IN THIS ACTIVITY?'),
+    classicText.includes('LIFECYCLE INTELLIGENCE — WHERE AM I IN THIS ACTIVITY?'),
     'stage ladder + per-workspace readings render');
   check('lifecycle EXECUTE visible but disabled',
-    cryptoText.includes('EXECUTE — DISABLED'),
+    classicText.includes('EXECUTE — DISABLED'),
     'the stage is shown and struck through, never offered as reachable');
   check('lifecycle unmapped workspaces named honestly',
-    cryptoText.includes('NO CANONICAL MAJOR ACTIVITY IS MAPPED TO THIS WORKSPACE'),
+    classicText.includes('NO CANONICAL MAJOR ACTIVITY IS MAPPED TO THIS WORKSPACE'),
     'surfaces with no canonical home say so rather than borrowing one');
   for (const s of FABRICATED) {
     check(
