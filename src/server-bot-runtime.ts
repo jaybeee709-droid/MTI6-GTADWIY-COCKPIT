@@ -1,0 +1,98 @@
+/* Server bot runtime client (2026-12-12, Daniel: "Server bots
+ * now"). The bots run server-side in a Netlify Function
+ * (STAR supervising rotating Tribe principals): DEX practice
+ * quote observation, DEX pair research, market research —
+ * practice/research only, execution DISABLED, no keys, no
+ * signing, no earnings claimed.
+ *
+ * Honest trigger state: the Netlify schedule (every 15 min)
+ * fires only on the published production deploy. Deploy
+ * Preview ticks are driven through bots.tick by the Muse
+ * scheduled worker or the manual button in Bot Operations,
+ * rate-limited server-side to one tick per 5 minutes. State
+ * shown here is the server's own record (Netlify Blobs) —
+ * NOT_YET_RUN / STALE are shown as-is, never dressed up. */
+
+export interface ServerBotTask {
+  principal: string;
+  kind: string;
+  label: string;
+  state: string;
+  evidence: string;
+  execution: 'DISABLED';
+  quoteUsdc?: number | null;
+  practiceSignal?: string;
+  practiceNote?: string;
+}
+
+export interface ServerBotRun {
+  id: string;
+  tickIndex: number;
+  trigger: string;
+  deployContext: string;
+  supervisor: string;
+  startedAt: string;
+  finishedAt: string;
+  tasks: ServerBotTask[];
+  execution: 'DISABLED';
+  note: string;
+}
+
+export interface ServerBotStatus {
+  state: 'NOT_YET_RUN' | 'RUNNING_ON_SCHEDULE' | 'STALE' | 'STORE_UNAVAILABLE' | 'DATA_UNAVAILABLE';
+  runtime: string;
+  scheduleCron: string;
+  scheduleNote?: string;
+  tickCount: number | null;
+  lastRunAt: string | null;
+  lastTrigger?: string;
+  nextAllowedAt?: string;
+  latest: ServerBotRun | null;
+  execution: 'DISABLED';
+  note?: string;
+}
+
+async function gateway<T>(action: string, payload: Record<string, unknown>): Promise<T | null> {
+  try {
+    const res = await fetch('/api/mti6', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, payload }),
+    });
+    const body = await res.json();
+    if (!res.ok || !body?.ok || !body.data) return null;
+    return body.data as T;
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchServerBotStatus(): Promise<ServerBotStatus> {
+  const data = await gateway<ServerBotStatus>('bots.serverStatus', {});
+  if (!data) {
+    return {
+      state: 'DATA_UNAVAILABLE',
+      runtime: 'NETLIFY_FUNCTION',
+      scheduleCron: '*/15 * * * *',
+      tickCount: null,
+      lastRunAt: null,
+      latest: null,
+      execution: 'DISABLED',
+      note: 'Gateway unreachable — server bot state is UNKNOWN, never invented.',
+    };
+  }
+  return data;
+}
+
+export interface ServerBotTickResult {
+  ran: boolean;
+  reason?: string;
+  lastRunAt?: string;
+  nextAllowedAt?: string;
+  tickCount?: number;
+  run?: ServerBotRun;
+}
+
+export async function runServerBotTickNow(): Promise<ServerBotTickResult | null> {
+  return gateway<ServerBotTickResult>('bots.tick', { trigger: 'app' });
+}

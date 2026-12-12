@@ -1,0 +1,323 @@
+// MTI6 server bot runtime — core tick engine (2026-12-12,
+// Daniel: "Server bots now").
+//
+// WHAT THIS IS: the first server-side bot runtime. A tick runs
+// STAR-supervised Tribe tasks on the server (Netlify Function),
+// not in the page: DEX practice (Jupiter quote-only observation),
+// DEX pair research (DexScreener keyless), and market research
+// (CoinGecko keyed when configured). Each tick writes one honest
+// run record to durable storage (Netlify Blobs, via the store
+// adapter) so the app can show what the bots did while the page
+// was closed.
+//
+// WHAT THIS IS NOT: execution. There is no signing, sending,
+// swapping, or fund movement anywhere in this module — the
+// ladder still ends at PREPARED. A quote is an observation, a
+// practice signal is WOULD_WATCH / WOULD_SKIP, never a trade.
+// No earnings, balances, or fills are claimed; unmeasured reads
+// UNKNOWN / NO_DATA, never zero.
+//
+// TRIGGERS (honest): Netlify scheduled functions fire only on
+// the published production deploy — Deploy Preview #1 does NOT
+// auto-run the schedule. Until a production/VPS ruling, preview
+// ticks are driven by the governed gateway action bots.tick
+// (Muse scheduled worker / manual app button), rate-limited
+// here to one tick per MIN_TICK_INTERVAL_MS. The scheduled
+// function ships in the same package so production/VPS cutover
+// needs no code change.
+import { envelope, isPlainObject, unknownKey, UPSTREAM_TIMEOUT_MS } from "./mti6-proxy-shared.mjs";
+import { handleJupiterQuote } from "./mti6-proxy-jupiter.mjs";
+
+export const MIN_TICK_INTERVAL_MS = 5 * 60 * 1000;
+export const HISTORY_CAP = 48;
+export const SCHEDULE_CRON = "*/15 * * * *";
+
+const SOL_MINT = "So11111111111111111111111111111111111111112";
+const USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
+
+/* Canonical Tribe principals (owner ruling 2026-11-14).
+ * Identity permanent; the assignments below are task roles only,
+ * rotating per tick so every principal works the practice book. */
+export const TRIBE_PRINCIPALS = [
+  "JUDAH", "REUBEN", "GAD", "ASHER", "NAPHTALI", "MANASSEH",
+  "SIMEON", "LEVI", "ISSACHAR", "ZEBULUN", "JOSEPH", "BENJAMIN",
+];
+
+const TASK_KINDS = [
+  { kind: "DEX_PRACTICE_QUOTE", label: "DEX practice — Jupiter quote observation (1 SOL → USDC, quote-only)" },
+  { kind: "DEX_PAIR_RESEARCH", label: "DEX research — DexScreener SOL pair liquidity/volume observation" },
+  { kind: "MARKET_RESEARCH", label: "Market research — CoinGecko BTC/ETH/SOL price observation" },
+];
+
+function fail(code, message, status) {
+  return envelope(false, "bots", null, { code, message }, status);
+}
+
+function numOrNull(v) {
+  return typeof v === "number" && Number.isFinite(v) ? v : null;
+}
+
+async function dexPracticeQuote(deps) {
+  const res = await handleJupiterQuote(
+    { inputMint: SOL_MINT, outputMint: USDC_MINT, amount: "1000000000", slippageBps: 50 },
+    deps,
+  );
+  let body = null;
+  try { body = await res.json(); } catch { body = null; }
+  const d = body && body.ok ? body.data : null;
+  if (!d || d.state !== "QUOTE") {
+    return { state: "NO_DATA", evidence: "Jupiter returned no usable quote this tick; nothing invented.", quoteUsdc: null };
+  }
+  const quoteUsdc = Number(d.outAmount) / 1e6;
+  return {
+    state: "OBSERVED",
+    quoteUsdc,
+    evidence: `1 SOL ≈ ${quoteUsdc.toFixed(6)} USDC (Jupiter quote-only${d.cached ? ', cached ≤10s' : ''}, router ${d.router ?? "UNKNOWN"}, hops ${d.routeHops ?? "UNKNOWN"}). Observation only — no taker sent, no transaction exists.`,
+  };
+}
+
+async function dexPairResearch(deps) {
+  const fetchImpl = deps.fetchImpl ?? globalThis.fetch;
+  let res;
+  try {
+    res = await fetchImpl(`https://api.dexscreener.com/latest/dex/tokens/${SOL_MINT}`, {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+    });
+  } catch {
+    return { state: "NO_DATA", evidence: "DexScreener unreachable this tick; nothing invented." };
+  }
+  let data = null;
+  try { data = await res.json(); } catch { data = null; }
+  const pairs = data && Array.isArray(data.pairs) ? data.pairs : [];
+  const solana = pairs.filter((p) => p && p.chainId === "solana");
+  if (!res.ok || solana.length === 0) {
+    return { state: "NO_DATA", evidence: "DexScreener returned no Solana pairs this tick; nothing invented." };
+  }
+  const top = [...solana].sort(
+    (a, b) => (numOrNull(b.liquidity?.usd) ?? 0) - (numOrNull(a.liquidity?.usd) ?? 0),
+  )[0];
+  const liq = numOrNull(top.liquidity?.usd);
+  const vol = numOrNull(top.volume?.h24);
+  const dex = typeof top.dexId === "string" ? top.dexId : "UNKNOWN";
+  return {
+    state: "OBSERVED",
+    evidence: `${solana.length} Solana pairs observed; deepest on ${dex}, liquidity ${liq === null ? "UNKNOWN" : "$" + Math.round(liq).toLocaleString("en-US")}, 24h volume ${vol === null ? "UNKNOWN" : "$" + Math.round(vol).toLocaleString("en-US")} (DexScreener). Research only.`,
+  };
+}
+
+async function marketResearch(deps) {
+  if (!deps.coingeckoKey) {
+    return { state: "NOT_CONFIGURED", evidence: "CoinGecko key not configured server-side; market leg reads NOT_CONFIGURED, never invented." };
+  }
+  const fetchImpl = deps.fetchImpl ?? globalThis.fetch;
+  let res;
+  try {
+    res = await fetchImpl(
+      "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana&vs_currencies=usd",
+      {
+        headers: { Accept: "application/json", "x-cg-demo-api-key": deps.coingeckoKey },
+        signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+      },
+    );
+  } catch {
+    return { state: "NO_DATA", evidence: "CoinGecko unreachable this tick; nothing invented." };
+  }
+  let data = null;
+  try { data = await res.json(); } catch { data = null; }
+  const btc = numOrNull(data?.bitcoin?.usd);
+  const eth = numOrNull(data?.ethereum?.usd);
+  const sol = numOrNull(data?.solana?.usd);
+  if (!res.ok || btc === null || eth === null || sol === null) {
+    return { state: "NO_DATA", evidence: "CoinGecko returned no usable prices this tick; nothing invented." };
+  }
+  return {
+    state: "OBSERVED",
+    evidence: `BTC $${btc.toLocaleString("en-US")} · ETH $${eth.toLocaleString("en-US")} · SOL $${sol.toLocaleString("en-US")} (CoinGecko). Research only.`,
+  };
+}
+
+const RUNNERS = {
+  DEX_PRACTICE_QUOTE: dexPracticeQuote,
+  DEX_PAIR_RESEARCH: dexPairResearch,
+  MARKET_RESEARCH: marketResearch,
+};
+
+/* One server tick. store: { getJSON(key), setJSON(key, value) }.
+ * deps: { fetchImpl, coingeckoKey, now, sleep } for tests. */
+export async function runServerBotTick({ store, trigger, deployContext, deps = {} }) {
+  const now = deps.now ?? Date.now();
+  const prevState = (await store.getJSON("state")) ?? null;
+  if (prevState && typeof prevState.lastRunAt === "number" && now - prevState.lastRunAt < MIN_TICK_INTERVAL_MS) {
+    return {
+      ran: false,
+      reason: "TOO_SOON",
+      lastRunAt: new Date(prevState.lastRunAt).toISOString(),
+      nextAllowedAt: new Date(prevState.lastRunAt + MIN_TICK_INTERVAL_MS).toISOString(),
+      tickCount: prevState.tickCount ?? 0,
+    };
+  }
+  const tickIndex = (prevState?.tickCount ?? 0) + 1;
+  const startedAt = new Date(now).toISOString();
+  const tasks = [];
+  for (let i = 0; i < TASK_KINDS.length; i++) {
+    const principal = TRIBE_PRINCIPALS[(tickIndex * TASK_KINDS.length + i) % TRIBE_PRINCIPALS.length];
+    const { kind, label } = TASK_KINDS[i];
+    let outcome;
+    try {
+      outcome = await RUNNERS[kind](deps);
+    } catch {
+      outcome = { state: "NO_DATA", evidence: "Task failed server-side this tick; nothing invented." };
+    }
+    const task = {
+      principal,
+      kind,
+      label,
+      state: outcome.state,
+      evidence: outcome.evidence,
+      execution: "DISABLED",
+    };
+    if (kind === "DEX_PRACTICE_QUOTE") {
+      const prevQuote = prevState?.lastQuoteUsdc ?? null;
+      task.quoteUsdc = outcome.quoteUsdc ?? null;
+      if (outcome.quoteUsdc != null && typeof prevQuote === "number" && prevQuote > 0) {
+        const deltaPct = ((outcome.quoteUsdc - prevQuote) / prevQuote) * 100;
+        task.practiceSignal = Math.abs(deltaPct) >= 0.5 ? "WOULD_WATCH" : "WOULD_SKIP";
+        task.practiceNote = `Practice only: quote moved ${deltaPct >= 0 ? "+" : ""}${deltaPct.toFixed(3)}% since last tick — ${task.practiceSignal}. No order placed, no fill, no P&L claimed.`;
+      } else {
+        task.practiceSignal = "WOULD_SKIP";
+        task.practiceNote = "Practice only: first quote on record, no comparison yet — WOULD_SKIP. No order placed.";
+      }
+    }
+    tasks.push(task);
+  }
+  const finishedAt = new Date(deps.now ?? Date.now()).toISOString();
+  const run = {
+    id: `server-tick-${tickIndex}`,
+    tickIndex,
+    trigger,
+    deployContext: deployContext ?? "UNKNOWN",
+    supervisor: "STAR",
+    startedAt,
+    finishedAt,
+    tasks,
+    execution: "DISABLED",
+    note: "Server-side practice/research tick. Bots observed and recorded; nothing signed, sent, swapped, or earned.",
+  };
+  const history = (await store.getJSON("history")) ?? [];
+  const nextHistory = [run, ...(Array.isArray(history) ? history : [])].slice(0, HISTORY_CAP);
+  const quoteTask = tasks.find((t) => t.kind === "DEX_PRACTICE_QUOTE");
+  await store.setJSON("history", nextHistory);
+  await store.setJSON("latest", run);
+  await store.setJSON("state", {
+    tickCount: tickIndex,
+    lastRunAt: now,
+    lastTrigger: trigger,
+    lastQuoteUsdc: quoteTask?.quoteUsdc ?? prevState?.lastQuoteUsdc ?? null,
+  });
+  return { ran: true, run };
+}
+
+export async function readServerBotStatus({ store, now = Date.now() }) {
+  const state = (await store.getJSON("state")) ?? null;
+  const latest = (await store.getJSON("latest")) ?? null;
+  if (!state || !latest) {
+    return {
+      state: "NOT_YET_RUN",
+      runtime: "NETLIFY_FUNCTION",
+      scheduleCron: SCHEDULE_CRON,
+      scheduleNote: "Netlify scheduled functions fire only on the published production deploy. Deploy Preview ticks are driven by bots.tick (Muse scheduled worker / manual) until a production or VPS ruling.",
+      tickCount: 0,
+      lastRunAt: null,
+      latest: null,
+      execution: "DISABLED",
+    };
+  }
+  const ageMs = now - state.lastRunAt;
+  return {
+    state: ageMs <= 30 * 60 * 1000 ? "RUNNING_ON_SCHEDULE" : "STALE",
+    runtime: "NETLIFY_FUNCTION",
+    scheduleCron: SCHEDULE_CRON,
+    scheduleNote: "Netlify scheduled functions fire only on the published production deploy. Deploy Preview ticks are driven by bots.tick (Muse scheduled worker / manual) until a production or VPS ruling.",
+    tickCount: state.tickCount,
+    lastRunAt: new Date(state.lastRunAt).toISOString(),
+    lastTrigger: state.lastTrigger ?? "UNKNOWN",
+    nextAllowedAt: new Date(state.lastRunAt + MIN_TICK_INTERVAL_MS).toISOString(),
+    latest,
+    execution: "DISABLED",
+  };
+}
+
+/* Gateway handlers (bots.*). storeFactory injected by entry so
+ * tests never touch Netlify Blobs. */
+export async function handleBotsTick(payload, { storeFactory, deployContext, deps = {} }) {
+  if (!isPlainObject(payload)) return fail("INVALID_REQUEST", "bots.tick payload must be an object.", 400);
+  for (const banned of ["privateKey", "seedPhrase", "mnemonic", "signedTransaction"]) {
+    if (Object.prototype.hasOwnProperty.call(payload, banned)) {
+      return fail("READ_ONLY", "bots.tick is practice/research only: \"" + banned + "\" is refused. The server runtime holds no keys and never executes.", 400);
+    }
+  }
+  const bad = unknownKey(payload, new Set(["trigger"]));
+  if (bad) return fail("INVALID_REQUEST", "Unknown parameter \"" + bad + "\" for bots.tick.", 400);
+  const trigger = payload.trigger ?? "manual";
+  if (!["manual", "muse-cron", "app"].includes(trigger)) {
+    return fail("INVALID_REQUEST", "trigger must be manual, muse-cron, or app.", 400);
+  }
+  let store;
+  try {
+    store = storeFactory();
+  } catch {
+    return fail("STORE_UNAVAILABLE", "Server bot store (Netlify Blobs) is unavailable in this context; no tick ran.", 503);
+  }
+  try {
+    const result = await runServerBotTick({ store, trigger, deployContext, deps });
+    return envelope(true, "bots", result, null, 200);
+  } catch {
+    return fail("TICK_FAILED", "Server bot tick failed; nothing was recorded as done.", 502);
+  }
+}
+
+export async function handleBotsServerStatus(payload, { storeFactory }) {
+  if (!isPlainObject(payload)) return fail("INVALID_REQUEST", "bots.serverStatus payload must be an object.", 400);
+  const bad = unknownKey(payload, new Set([]));
+  if (bad) return fail("INVALID_REQUEST", "Unknown parameter \"" + bad + "\" for bots.serverStatus.", 400);
+  let store;
+  try {
+    store = storeFactory();
+  } catch {
+    return envelope(true, "bots", {
+      state: "STORE_UNAVAILABLE",
+      runtime: "NETLIFY_FUNCTION",
+      scheduleCron: SCHEDULE_CRON,
+      tickCount: null,
+      lastRunAt: null,
+      latest: null,
+      execution: "DISABLED",
+      note: "Netlify Blobs store unavailable in this context; server runtime state is UNKNOWN, never invented.",
+    }, null, 200);
+  }
+  const status = await readServerBotStatus({ store });
+  return envelope(true, "bots", status, null, 200);
+}
+
+export async function handleBotsServerRuns(payload, { storeFactory }) {
+  if (!isPlainObject(payload)) return fail("INVALID_REQUEST", "bots.serverRuns payload must be an object.", 400);
+  const bad = unknownKey(payload, new Set(["limit"]));
+  if (bad) return fail("INVALID_REQUEST", "Unknown parameter \"" + bad + "\" for bots.serverRuns.", 400);
+  const limit = payload.limit === undefined ? 12 : payload.limit;
+  if (!Number.isInteger(limit) || limit < 1 || limit > HISTORY_CAP) {
+    return fail("INVALID_REQUEST", `limit must be an integer 1-${HISTORY_CAP}.`, 400);
+  }
+  let store;
+  try {
+    store = storeFactory();
+  } catch {
+    return envelope(true, "bots", { state: "STORE_UNAVAILABLE", runs: [], execution: "DISABLED" }, null, 200);
+  }
+  const history = (await store.getJSON("history")) ?? [];
+  return envelope(true, "bots", {
+    state: Array.isArray(history) && history.length > 0 ? "RECORDED" : "NOT_YET_RUN",
+    runs: (Array.isArray(history) ? history : []).slice(0, limit),
+    execution: "DISABLED",
+  }, null, 200);
+}

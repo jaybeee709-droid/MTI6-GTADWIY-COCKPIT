@@ -1,0 +1,112 @@
+/* Server bot runtime tests — mock fetch + in-memory store.
+ * No network, no Netlify Blobs, no keys. */
+import {
+  runServerBotTick, readServerBotStatus,
+  handleBotsTick, handleBotsServerStatus, handleBotsServerRuns,
+  TRIBE_PRINCIPALS, MIN_TICK_INTERVAL_MS,
+} from '../netlify/functions/mti6-bot-runtime-core.mjs';
+
+let passed = 0, failed = 0;
+function check(name, cond) {
+  if (cond) { passed++; } else { failed++; console.log('FAIL:', name); }
+}
+
+function memStore() {
+  const m = new Map();
+  return {
+    async getJSON(k) { return m.has(k) ? structuredClone(m.get(k)) : null; },
+    async setJSON(k, v) { m.set(k, structuredClone(v)); },
+    _map: m,
+  };
+}
+
+let quoteOut = '57838594';
+const fetchImpl = async (url) => {
+  const u = String(url);
+  if (u.includes('api.jup.ag')) {
+    return Response.json({ outAmount: quoteOut, inAmount: '1000000000', otherAmountThreshold: '57549401', slippageBps: 50, router: 'metis', mode: 'ultra', routePlan: [{}] });
+  }
+  if (u.includes('dexscreener')) {
+    return Response.json({ pairs: [
+      { chainId: 'solana', dexId: 'raydium', liquidity: { usd: 5000000 }, volume: { h24: 900000 } },
+      { chainId: 'ethereum', dexId: 'uniswap', liquidity: { usd: 99000000 }, volume: { h24: 1 } },
+    ] });
+  }
+  if (u.includes('coingecko')) {
+    return Response.json({ bitcoin: { usd: 97000 }, ethereum: { usd: 3400 }, solana: { usd: 57.8 } });
+  }
+  throw new Error('unexpected url ' + u);
+};
+const deps = (now) => ({ fetchImpl, coingeckoKey: 'test-key-not-real', now, sleep: async () => {} });
+
+const store = memStore();
+const t0 = Date.parse('2026-12-12T08:35:00Z');
+
+/* status before any tick: honest NOT_YET_RUN */
+let status = await readServerBotStatus({ store, now: t0 });
+check('pre-tick NOT_YET_RUN', status.state === 'NOT_YET_RUN' && status.tickCount === 0 && status.latest === null);
+check('schedule honesty note', /published production/.test(status.scheduleNote));
+check('execution disabled', status.execution === 'DISABLED');
+
+/* first tick */
+const r1 = await runServerBotTick({ store, trigger: 'muse-cron', deployContext: 'deploy-preview', deps: deps(t0) });
+check('tick1 ran', r1.ran === true && r1.run.tickIndex === 1);
+check('tick1 supervisor STAR', r1.run.supervisor === 'STAR');
+check('tick1 3 tasks', r1.run.tasks.length === 3);
+check('principals canonical', r1.run.tasks.every((t) => TRIBE_PRINCIPALS.includes(t.principal)));
+check('quote observed', r1.run.tasks[0].state === 'OBSERVED' && Math.abs(r1.run.tasks[0].quoteUsdc - 57.838594) < 1e-9);
+check('first quote WOULD_SKIP', r1.run.tasks[0].practiceSignal === 'WOULD_SKIP');
+check('dex research solana only', /1 Solana pairs/.test(r1.run.tasks[1].evidence) && /raydium/.test(r1.run.tasks[1].evidence));
+check('market observed', /BTC \$97,000/.test(r1.run.tasks[2].evidence));
+check('no execution anywhere', JSON.stringify(r1.run).includes('"execution":"DISABLED"') && !/EXECUTED|signedTransaction|privateKey/.test(JSON.stringify(r1.run)));
+
+/* rate limit */
+const rSoon = await runServerBotTick({ store, trigger: 'app', deployContext: 'deploy-preview', deps: deps(t0 + 60_000) });
+check('too soon refused', rSoon.ran === false && rSoon.reason === 'TOO_SOON');
+
+/* second tick after interval, quote moved >0.5% -> WOULD_WATCH */
+quoteOut = '58500000';
+const r2 = await runServerBotTick({ store, trigger: 'muse-cron', deployContext: 'deploy-preview', deps: deps(t0 + MIN_TICK_INTERVAL_MS + 1000) });
+check('tick2 ran', r2.ran === true && r2.run.tickIndex === 2);
+check('moved quote WOULD_WATCH', r2.run.tasks[0].practiceSignal === 'WOULD_WATCH');
+check('rotation changes principals', r2.run.tasks[0].principal !== r1.run.tasks[0].principal);
+
+/* status after ticks */
+status = await readServerBotStatus({ store, now: t0 + MIN_TICK_INTERVAL_MS + 2000 });
+check('status RUNNING_ON_SCHEDULE', status.state === 'RUNNING_ON_SCHEDULE' && status.tickCount === 2);
+status = await readServerBotStatus({ store, now: t0 + 3 * 60 * 60 * 1000 });
+check('status STALE when old', status.state === 'STALE');
+
+/* gateway handlers */
+const storeFactory = () => store;
+let res = await handleBotsTick({ trigger: 'bogus' }, { storeFactory, deployContext: 'deploy-preview', deps: deps(t0 + 2 * MIN_TICK_INTERVAL_MS) });
+check('bad trigger 400', res.status === 400);
+res = await handleBotsTick({ seedPhrase: 'x' }, { storeFactory, deployContext: 'deploy-preview', deps: deps(t0) });
+let body = await res.json();
+check('seed refused READ_ONLY', res.status === 400 && body.error.code === 'READ_ONLY');
+res = await handleBotsServerStatus({}, { storeFactory });
+body = await res.json();
+check('status handler ok', body.ok && body.data.tickCount === 2);
+res = await handleBotsServerRuns({ limit: 1 }, { storeFactory });
+body = await res.json();
+check('runs handler limit', body.ok && body.data.runs.length === 1 && body.data.runs[0].tickIndex === 2);
+res = await handleBotsServerRuns({ limit: 999 }, { storeFactory });
+check('runs bad limit 400', res.status === 400);
+
+/* store unavailable honesty */
+res = await handleBotsServerStatus({}, { storeFactory: () => { throw new Error('no blobs'); } });
+body = await res.json();
+check('store unavailable honest', body.ok && body.data.state === 'STORE_UNAVAILABLE' && body.data.tickCount === null);
+res = await handleBotsTick({ trigger: 'app' }, { storeFactory: () => { throw new Error('no blobs'); }, deployContext: 'x', deps: deps(t0) });
+check('tick store unavailable 503', res.status === 503);
+
+/* upstream failure invents nothing */
+const deadStore = memStore();
+const dead = await runServerBotTick({
+  store: deadStore, trigger: 'manual', deployContext: 'deploy-preview',
+  deps: { fetchImpl: async () => { throw new Error('down'); }, coingeckoKey: null, now: t0, sleep: async () => {} },
+});
+check('dead upstream honest (cached quote labelled, rest NO_DATA/NOT_CONFIGURED)', /cached/.test(dead.run.tasks[0].evidence) && ['NO_DATA','NOT_CONFIGURED'].includes(dead.run.tasks[1].state) && dead.run.tasks[2].state === 'NOT_CONFIGURED');
+
+console.log(`server-bot-runtime: ${passed}/${passed + failed} checks passed`);
+if (failed > 0) process.exit(1);

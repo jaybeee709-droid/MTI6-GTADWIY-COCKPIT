@@ -12,6 +12,7 @@
     "prebuild": "node scripts/build-walletconnect.mjs"
   },
   "dependencies": {
+    "@netlify/blobs": "^8.1.0",
     "@walletconnect/ethereum-provider": "^2.17.5",
     "lucide-react": "^0.453.0",
     "react": "^18.3.1",
