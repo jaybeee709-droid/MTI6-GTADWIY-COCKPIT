@@ -41,6 +41,7 @@ import {
   type BridgeFeeObs,
 } from '../live-data';
 import { detectInjectedWallets, type InjectedWallet } from '../injected-wallets';
+import { connectWalletReadOnly, reownStatus } from '../reown-walletconnect';
 import { CapabilityLadderPanel } from './CapabilityLadderPanel';
 import { MONEY_BOX_EVENT, loadMoneyBox, moneyBoxContextLabel, type MoneyBoxSelection } from '../money-box';
 import { ExecutorPanel } from './ExecutorPanel';
@@ -56,6 +57,10 @@ export const SwapDeskPanel: React.FC = () => {
   /* Injected wallets (v220): detected, never connected. */
   const [detected, setDetected] = useState<InjectedWallet[] | null>(null);
   const [scanBusy, setScanBusy] = useState(false);
+  /* WalletConnect (Reown): read-only public-address capture into
+   * the watch wallet; session disconnects immediately. */
+  const [wcBusy, setWcBusy] = useState(false);
+  const [wcMsg, setWcMsg] = useState<string | null>(null);
   /* Bridge fee (v221): Across quote for the $50 funding leg. */
   const [bridge, setBridge] = useState<Observation<BridgeFeeObs> | null>(null);
   const [bridgeBusy, setBridgeBusy] = useState(false);
@@ -144,6 +149,25 @@ export const SwapDeskPanel: React.FC = () => {
       setDetected(await detectInjectedWallets());
     } finally {
       setScanBusy(false);
+    }
+  };
+
+  const doConnectWalletConnect = async () => {
+    if (wcBusy) return;
+    setWcBusy(true);
+    setWcMsg(null);
+    try {
+      const result = await connectWalletReadOnly();
+      if (result.status === 'ADDRESS_CAPTURED' && result.address) {
+        const w = saveWatchWallet(result.address);
+        if (w) {
+          setWatch(w);
+          setBalances(null);
+        }
+      }
+      setWcMsg(result.message);
+    } finally {
+      setWcBusy(false);
     }
   };
 
@@ -276,6 +300,10 @@ export const SwapDeskPanel: React.FC = () => {
         detected={detected}
         scanBusy={scanBusy}
         onScanWallets={doScanWallets}
+        wcConfigured={reownStatus() === 'READY'}
+        wcBusy={wcBusy}
+        wcMsg={wcMsg}
+        onConnectWalletConnect={doConnectWalletConnect}
         bridge={bridge}
         bridgeBusy={bridgeBusy}
         onBridge={doBridge}

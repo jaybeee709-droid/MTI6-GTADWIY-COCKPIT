@@ -62,8 +62,8 @@ export const DECISION_BOARD_ROWS: BoardRow[] = [
   {
     item: 'WalletConnect Project ID',
     owner: 'Daniel',
-    status: 'OPEN — free registration, no KYC, but a project ID is required',
-    blocking: 'WalletConnect-based connections only (injected-wallet detection already live, no key)',
-    evidence: 'Probed 2026-11-25: WalletConnect v2 is a connection protocol, not a data API — it needs a project ID from cloud.walletconnect.com. The desk detects installed wallets (MetaMask, Coinbase Wallet, …) keyless via EIP-6963; that path needs nothing from Daniel.',
+    status: 'WIRED — read-only address capture; live once VITE_MTI6_REOWN_PROJECT_ID is set in Netlify and preview redeploys',
+    blocking: 'Nothing in code; the public project ID value in Netlify is the remaining step',
+    evidence: 'Reown project created 2026-12-12 (free Starter, preview/production domains allowlisted). src/reown-walletconnect.ts requests read-only methods only, captures the public address into the watch wallet, and disconnects; no seed, no signing. Injected-wallet detection (EIP-6963) remains keyless alongside it.',
   },
 ];

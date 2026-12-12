@@ -16,10 +16,9 @@
  * eth_requestAccounts, nothing asks the user to approve
  * anything, and no address is read — the watch wallet (a
  * public address Daniel pastes) stays the only address the
- * desk ever holds. WalletConnect v2 is NOT in this module:
- * it needs a free project ID from cloud.walletconnect.com
- * (no KYC, but a registration) — Daniel's step, on the
- * Decision Board. */
+ * desk ever holds. WalletConnect (Reown) lives separately in
+ * src/reown-walletconnect.ts: read-only public-address capture
+ * gated on the public VITE_MTI6_REOWN_PROJECT_ID. */
 
 export interface InjectedWallet {
   name: string;

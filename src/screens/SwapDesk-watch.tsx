@@ -30,6 +30,10 @@ export const SwapDeskWatch: React.FC<{
   detected: InjectedWallet[] | null;
   scanBusy: boolean;
   onScanWallets: () => void;
+  wcConfigured: boolean;
+  wcBusy: boolean;
+  wcMsg: string | null;
+  onConnectWalletConnect: () => void;
   bridge: Observation<BridgeFeeObs> | null;
   bridgeBusy: boolean;
   onBridge: () => void;
@@ -46,6 +50,10 @@ export const SwapDeskWatch: React.FC<{
   detected,
   scanBusy,
   onScanWallets,
+  wcConfigured,
+  wcBusy,
+  wcMsg,
+  onConnectWalletConnect,
   bridge,
   bridgeBusy,
   onBridge,
@@ -167,9 +175,34 @@ export const SwapDeskWatch: React.FC<{
             ))}
         </div>
         <div className={micro}>
-          WALLETCONNECT NEEDS A FREE PROJECT ID (NO KYC) — SEE THE DECISION BOARD. SIGNING ALWAYS HAPPENS IN YOUR
-          OWN WALLET.
+          DETECTION ONLY — NOTHING CONNECTS, NOTHING IS READ. SIGNING ALWAYS HAPPENS IN YOUR OWN WALLET.
         </div>
+      </div>
+
+      {/* WalletConnect (Reown) — read-only address capture */}
+      <div className="space-y-1.5">
+        <div className={micro}>WALLETCONNECT — MAJOR WALLETS (READ-ONLY ADDRESS)</div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            className={btn}
+            onClick={onConnectWalletConnect}
+            disabled={wcBusy || !wcConfigured}
+          >
+            {wcBusy ? 'CONNECTING…' : 'CONNECT WALLET — READ-ONLY'}
+          </button>
+          {!wcConfigured && (
+            <span className={micro}>
+              NOT_CONFIGURED — VITE_MTI6_REOWN_PROJECT_ID IS NOT SET IN NETLIFY YET
+            </span>
+          )}
+        </div>
+        <div className={micro}>
+          METAMASK · COINBASE WALLET · TRUST · RAINBOW AND OTHER WALLETCONNECT WALLETS VIA QR OR DEEP LINK. THE
+          SESSION REQUESTS READ-ONLY METHODS ONLY, CAPTURES YOUR PUBLIC ADDRESS INTO THE WATCH WALLET, THEN
+          DISCONNECTS. NO SEED PHRASE, NO PRIVATE KEY, NO SIGNING.
+        </div>
+        {wcMsg && <div className={micro}>{wcMsg}</div>}
       </div>
     </>
   );

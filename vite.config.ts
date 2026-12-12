@@ -37,6 +37,11 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
+        // WalletConnect SDK is a lazy chunk loaded only when
+        // Daniel taps CONNECT WALLET; keep it out of the offline
+        // precache so install weight does not grow for a
+        // network-only action.
+        globIgnores: ['**/walletconnect-provider.js'],
         // v236: the app bundle passed the 2 MiB default precache
         // limit (2.1 MB) as the camera registry grew. The limit
         // is a service-worker precache setting, not a code size
