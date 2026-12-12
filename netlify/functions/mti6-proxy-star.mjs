@@ -26,7 +26,24 @@ const ANTHROPIC_MODEL = "claude-sonnet-5-5";
 const ANTHROPIC_MAX_TOKENS = 1024;
 const GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta";
 const GEMINI_MODEL = "gemini-3.8-flash";
+// 2026-12-11 AI Studio check: free-tier quota was NOT exhausted
+// (2/20 RPD) and gemini-3.8-flash was available; the forced
+// fallback failure was a Google-side 503 (capacity). So the
+// Gemini leg retries 503 with bounded backoff, then falls to a
+// lighter free-tier model before giving up. No billing or key
+// change is involved; every attempt is counted and reported.
+const GEMINI_FALLBACK_MODEL = "gemini-3.5-flash-lite";
+export const GEMINI_MODELS = [GEMINI_MODEL, GEMINI_FALLBACK_MODEL];
 const GEMINI_MAX_OUTPUT_TOKENS = 1024;
+// Bounded Gemini leg: per-attempt timeout, whole-leg deadline
+// (backoff included), and a hard attempt cap per model. Only
+// 503 (capacity) is retried on the same model; any other
+// failure moves straight to the fallback model, and a failure
+// there ends the leg honestly.
+export const GEMINI_ATTEMPT_TIMEOUT_MS = 8000;
+export const GEMINI_BUDGET_MS = 20000;
+export const GEMINI_MAX_ATTEMPTS = [3, 2];
+export const GEMINI_BACKOFF_MS = [500, 1500];
 const STAR_TIMEOUT_MS = 30000;
 const STAR_MAX_MESSAGES = 12;
 const STAR_MAX_CONTENT_CHARS = 2000;
@@ -234,15 +251,13 @@ function toGeminiContents(messages) {
   };
 }
 
-async function callGemini(apiKey, messages) {
-  const converted = toGeminiContents(messages);
-  if (!converted) return { ok: false, status: null };
-  const url = GEMINI_BASE_URL + "/models/" + GEMINI_MODEL + ":generateContent?key=" + encodeURIComponent(apiKey);
+async function callGeminiModel(apiKey, converted, model, timeoutMs, fetchImpl) {
+  const url = GEMINI_BASE_URL + "/models/" + model + ":generateContent?key=" + encodeURIComponent(apiKey);
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), STAR_TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   let res;
   try {
-    res = await fetch(url, {
+    res = await fetchImpl(url, {
       method: "POST",
       signal: controller.signal,
       headers: { "Content-Type": "application/json", Accept: "application/json" },
@@ -270,14 +285,51 @@ async function callGemini(apiKey, messages) {
   let reply = "";
   const first = candidates.length > 0 ? candidates[0] : null;
   const parts = first && first.content && Array.isArray(first.content.parts) ? first.content.parts : [];
-  for (const p of parts) {
-    if (p && typeof p.text === "string") reply += p.text;
+  for (const part of parts) {
+    if (part && typeof part.text === "string") reply += part.text;
   }
   if (reply.length === 0) {
     return { ok: false, status: res.status };
   }
-  const model = data && typeof data.modelVersion === "string" && data.modelVersion.length > 0 ? data.modelVersion : GEMINI_MODEL;
-  return { ok: true, reply, model };
+  // Honest model reporting: the version Google says answered,
+  // else the exact model this attempt requested — never the
+  // primary's name when the fallback model served the reply.
+  const answeredModel = data && typeof data.modelVersion === "string" && data.modelVersion.length > 0 ? data.modelVersion : model;
+  return { ok: true, reply, model: answeredModel, requestedModel: model };
+}
+
+// Gemini leg with bounded 503 retry/backoff and a fallback
+// model. opts exists for the harness (fake fetch/clock/sleep);
+// production calls use the defaults. Result carries the real
+// attempt count either way; failure status is the last
+// upstream status seen (null for network/timeout).
+export async function callGemini(apiKey, messages, opts = {}) {
+  const converted = toGeminiContents(messages);
+  if (!converted) return { ok: false, status: null, attempts: 0 };
+  const fetchImpl = opts.fetchImpl || fetch;
+  const sleep = opts.sleep || ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
+  const now = opts.now || Date.now;
+  const budgetMs = typeof opts.budgetMs === "number" ? opts.budgetMs : GEMINI_BUDGET_MS;
+  const deadline = now() + budgetMs;
+  let attempts = 0;
+  let lastStatus = null;
+  for (let m = 0; m < GEMINI_MODELS.length; m++) {
+    const model = GEMINI_MODELS[m];
+    for (let attempt = 0; attempt < GEMINI_MAX_ATTEMPTS[m]; attempt++) {
+      const remaining = deadline - now();
+      if (remaining <= 0) return { ok: false, status: lastStatus, attempts };
+      attempts++;
+      const result = await callGeminiModel(apiKey, converted, model, Math.min(GEMINI_ATTEMPT_TIMEOUT_MS, remaining), fetchImpl);
+      if (result.ok) return { ...result, attempts, modelFallback: m > 0 };
+      lastStatus = result.status;
+      const retryable = result.status === 503 && attempt < GEMINI_MAX_ATTEMPTS[m] - 1;
+      if (!retryable) break;
+      const backoff = GEMINI_BACKOFF_MS[Math.min(attempt, GEMINI_BACKOFF_MS.length - 1)];
+      if (now() + backoff >= deadline) return { ok: false, status: lastStatus, attempts };
+      await sleep(backoff);
+    }
+  }
+  return { ok: false, status: lastStatus, attempts };
 }
 
 // The STAR fallback chain (v246): OpenRouter first (current
@@ -321,7 +373,7 @@ export async function handleStarChat(payload, keys, config) {
   if (keys.gemini) {
     const result = await callGemini(keys.gemini, validated.messages);
     if (result.ok) {
-      return envelope(true, "star", { reply: result.reply, model: result.model, provider: "gemini" }, null, 200);
+      return envelope(true, "star", { reply: result.reply, model: result.model, provider: "gemini", attempts: result.attempts, modelFallback: result.modelFallback }, null, 200);
     }
     lastStatus = result.status;
   }
