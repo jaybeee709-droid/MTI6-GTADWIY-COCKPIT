@@ -1,14 +1,22 @@
-/* Top dollar box + money menu (owner direction 2026-12-12).
- * Click the box → menu with a REAL CRYPTO section (watch
- * wallet / NO DATA, kept distinct) and a FAKE/PAPER section
- * (set any amount of any crypto for simulation). Paper is
- * labelled PAPER in amber everywhere; it never renders as a
- * real balance and cannot prepare or sign anything. */
-import React, { useState } from 'react';
-import { BookOpen, TrendingUp } from 'lucide-react';
-import { DISPLAY_CURRENCIES, currencyOf } from './currencies';
+/* Top dollar box + Capital Intelligence Command Center
+ * (owner direction 2026-12-12). Sections A REAL MONEY,
+ * B PAPER CAPITAL, C CURRENCY INFO, D HOW IT EARNS,
+ * E STRATEGY, F RISK, G COMPARISON, H BOT COVERAGE,
+ * I WORLD GLOBE · J RISK COMMAND (36 FAMILIES) — kept
+ * separate. Every asset carries Currency info / How it earns /
+ * Strategy / Risk & Loss. No exchange rate, balance or APY is
+ * invented: FX is the Frankfurter ECB daily reference via the
+ * gateway (unsupported fiat reads NO_DATA), balances follow the truth
+ * hierarchy, paper is amber PAPER and cannot prepare/sign. */
+import React, { useEffect, useState } from 'react';
+import { BookOpen, TrendingUp, ShieldAlert, Compass } from 'lucide-react';
+import { DISPLAY_CURRENCIES } from './currencies';
+import { CAPITAL_ASSETS, CAPITAL_BOT_COVERAGE, CAPITAL_COMPARISON, FX_SUPPORTED, capitalAssetOf, capitalIntelligenceOf, type CapitalAsset } from './capital-hub';
+import { loadFxReference, formatFxRate, type FxReference } from './fx-rates';
 import { MTI6_AMOUNT } from './tokens';
 import { loadWatchWallet } from './swap-desk';
+import { loadAngelStore } from './angel-security';
+import { RISK_FAMILIES, botOwnership, commanderSummaryOf, concentrationOf, confirmedAlerts, dataQualityOf, dependencyMapOf, failurePathsOf, riskDimensionsOf } from './risk-command';
 import {
   PAPER_QUICK_ASSETS,
   formatPaperAmount,
@@ -22,6 +30,7 @@ import {
 } from './money-box';
 
 const micro = 'font-mono text-[10px] tracking-widest';
+type DetailMode = 'info' | 'earns' | 'strategy' | 'risk' | 'riskcmd' | 'compare' | 'bots' | 'globe';
 
 export function MoneyBoxMenu({
   pinnedCurrency,
@@ -37,49 +46,115 @@ export function MoneyBoxMenu({
   const [assetInput, setAssetInput] = useState(sel.paperAsset);
   const [amountInput, setAmountInput] = useState(String(sel.paperAmount));
   const [msg, setMsg] = useState<string | null>(null);
-  /* Restored owner actions (2026-11-23 panel): Currency info /
-   * How it earns, inside this menu for any real currency. */
-  const [detail, setDetail] = useState<{ mode: 'info' | 'earns'; code: string } | null>(null);
+  const [detail, setDetail] = useState<{ mode: DetailMode; code: string } | null>(null);
+  const [query, setQuery] = useState('');
+  const [botsOpen, setBotsOpen] = useState(false);
   const [watchAddress, setWatchAddress] = useState<string | null>(
     () => loadWatchWallet()?.address ?? null,
   );
+  const [fx, setFx] = useState<FxReference | null>(null);
+
+  useEffect(() => {
+    if (!open || fx) return;
+    let alive = true;
+    const fiat = CAPITAL_ASSETS.filter((a) => a.kind === 'fiat').map((a) => a.code);
+    loadFxReference(fiat).then((data) => { if (alive) setFx(data); });
+    return () => { alive = false; };
+  }, [open, fx]);
+
+  const fxLine = (code: string): string => {
+    if (!FX_SUPPORTED.includes(code)) return 'NO DATA (outside ECB reference set)';
+    if (code === 'USD') return 'settlement currency';
+    if (!fx) return 'DATA UNAVAILABLE — reading reference rate…';
+    if (fx.state !== 'REFERENCE' || typeof fx.rates[code] !== 'number') return 'DATA UNAVAILABLE';
+    return `1 USD = ${formatFxRate(fx.rates[code])} ${code} · ECB reference ${fx.date ?? 'date unknown'} · Frankfurter`;
+  };
 
   const apply = (next: MoneyBoxSelection) => setSel(saveMoneyBox(next));
+  const realCode = sel.realAsset || pinnedCurrency;
+  const realAsset = capitalAssetOf(realCode);
 
   const selectReal = (code: string) => {
-    setPinnedCurrency(code);
-    apply({ ...sel, source: 'REAL' });
-    setMsg(`REAL ${code} selected — balance state: ${BALANCE_TRUTH_LABEL[balanceTruth({ code, kind: currencyOf(code).kind, watchSaved: !!watchAddress })]}.`);
+    /* Display pin only moves for catalogue display currencies;
+     * the hub selection itself accepts every world asset. */
+    if (DISPLAY_CURRENCIES.some((c) => c.code === code)) setPinnedCurrency(code);
+    apply({ ...sel, source: 'REAL', realAsset: code });
+    const a = capitalAssetOf(code);
+    setMsg(
+      `REAL ${code} selected — balance state: ${BALANCE_TRUTH_LABEL[balanceTruth({ code, kind: a?.kind ?? 'crypto', watchSaved: !!watchAddress })]}. Exchange rate: ${a?.kind === 'fiat' ? fxLine(code) : 'crypto — see Crypto World prices'}.`,
+    );
   };
 
   const usePaper = () => {
     const asset = normalizePaperAsset(assetInput);
     const amount = normalizePaperAmount(amountInput);
     if (!asset) {
-      setMsg('Paper asset must be a crypto symbol (2–12 letters/digits, e.g. USDC, ETH, PEPE).');
+      setMsg('Paper asset must be a symbol (2–12 letters/digits, e.g. USDC, ETH, PEPE).');
       return;
     }
     if (amount === null) {
       setMsg('Paper amount must be a positive number.');
       return;
     }
-    /* Paper never overwrites the REAL display currency pin. */
-    apply({ source: 'PAPER', paperAsset: asset, paperAmount: amount, updatedAt: Date.now() });
+    apply({ ...sel, source: 'PAPER', paperAsset: asset, paperAmount: amount, updatedAt: Date.now() });
     setMsg(
       `FAKE/PAPER ${formatPaperAmount(amount)} ${asset} selected for SIMULATION only — not a balance, cannot be spent or signed.`,
     );
   };
 
   const paper = sel.source === 'PAPER';
-  const topLabel = paper ? `PAPER · ${sel.paperAsset}` : `REAL · ${pinnedCurrency}`;
+  const topLabel = paper ? `PAPER · ${sel.paperAsset}` : `REAL · ${realCode}`;
   const topTruth = balanceTruth({
-    code: pinnedCurrency,
-    kind: currencyOf(pinnedCurrency).kind,
+    code: realCode,
+    kind: realAsset?.kind ?? 'crypto',
     watchSaved: !!watchAddress,
   });
   const topValue = paper
     ? `${formatPaperAmount(sel.paperAmount)} PAPER`
     : BALANCE_TRUTH_LABEL[topTruth];
+
+  const q = query.trim().toUpperCase();
+  const match = (a: CapitalAsset) =>
+    !q || a.code.includes(q) || a.name.toUpperCase().includes(q) || a.region.toUpperCase().includes(q);
+
+  const assetRow = (a: CapitalAsset) => (
+    <div key={a.code} className="flex items-center gap-1 rounded-lg px-1 hover:bg-[#202020]">
+      <button
+        type="button"
+        onClick={() => selectReal(a.code)}
+        className="flex min-w-0 flex-1 items-center justify-between rounded-lg px-1 py-1.5 text-left"
+      >
+        <span className="truncate font-semibold text-white">
+          {a.code}
+          <span className="ml-2 font-normal text-[#B8B8B8]">{a.name}</span>
+        </span>
+        <span className="shrink-0 font-mono text-[9px] uppercase text-[#B8B8B8]">
+          {!paper && realCode === a.code ? 'SELECTED · ' : ''}
+          {BALANCE_TRUTH_LABEL[balanceTruth({ code: a.code, kind: a.kind, watchSaved: !!watchAddress })]}
+        </span>
+      </button>
+      {(
+        [
+          ['info', 'INFO', BookOpen, `Currency info for ${a.code}`],
+          ['earns', 'EARNS', TrendingUp, `How ${a.code} earns on MTI6`],
+          ['strategy', 'STRAT', Compass, `Strategy analysis for ${a.code}`],
+          ['risk', 'RISK', ShieldAlert, `Risk and loss analysis for ${a.code}`],
+        ] as Array<[DetailMode, string, typeof BookOpen, string]>
+      ).map(([mode, label, Icon, aria]) => (
+        <button
+          key={mode}
+          type="button"
+          aria-label={aria}
+          onClick={() => setDetail({ mode, code: a.code })}
+          className="flex shrink-0 items-center gap-1 rounded border border-white/15 px-1.5 py-1 font-mono text-[9px] text-[#00B7FF] hover:bg-[#151515]"
+        >
+          <Icon className="h-3 w-3" /> {label}
+        </button>
+      ))}
+    </div>
+  );
+
+  const detailAsset = detail ? capitalAssetOf(detail.code) : null;
 
   return (
     <div className="relative shrink-0">
@@ -89,128 +164,252 @@ export function MoneyBoxMenu({
           setWatchAddress(loadWatchWallet()?.address ?? null);
           setOpen((v) => !v);
         }}
-        aria-label={`Money box: ${topLabel}, ${topValue}. Tap to select real or fake paper money.`}
+        aria-label={`Money box: ${topLabel}, ${topValue}. Tap to open the Capital Intelligence Command Center.`}
         aria-expanded={open}
         className="flex flex-col items-end rounded-lg border border-white/10 bg-[#151515] px-2 py-1 leading-tight"
       >
         <span className="font-mono text-[9px] tracking-widest text-[#B8B8B8]">{topLabel}</span>
-        <span
-          className="text-sm font-semibold"
-          style={{ color: paper ? '#FFB020' : MTI6_AMOUNT.noData }}
-        >
+        <span className="text-sm font-semibold" style={{ color: paper ? '#FFB020' : MTI6_AMOUNT.noData }}>
           {topValue}
         </span>
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full z-40 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-white/15 bg-[#101010] p-3 text-xs shadow-2xl">
-          {/* REAL CRYPTO */}
-          <div className={`${micro} text-[#00B7FF]`}>REAL CRYPTO</div>
+        <div className="absolute right-0 top-full z-40 mt-2 max-h-[80vh] w-96 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl border border-white/15 bg-[#101010] p-3 text-xs shadow-2xl">
+          <div className={`${micro} text-white`}>CAPITAL INTELLIGENCE COMMAND CENTER</div>
           <p className="mt-1 text-[11px] leading-snug text-[#B8B8B8]">
-            {watchAddress
-              ? `Watch wallet ${watchAddress.slice(0, 6)}…${watchAddress.slice(-4)} saved (read-only). ETH/USDC/USDT: DATA UNAVAILABLE here — balances are read on the Swap Desk. BTC/SOL: NO DATA — the EVM watch wallet does not cover them. Never $0.00 for an absence.`
-              : 'No watch wallet saved — real crypto is NOT CONNECTED, never $0.00 and never invented. Add only your PUBLIC address on the Swap Desk.'}
+            A REAL MONEY · B PAPER CAPITAL · C CURRENCY INFO · D HOW IT EARNS · E STRATEGY · F RISK · G COMPARISON · H BOT COVERAGE · I WORLD GLOBE · J RISK COMMAND (36 FAMILIES) — kept separate. Exchange
+            rates: Frankfurter ECB daily reference via the gateway (keyless; reference only,
+            not a tradable quote; fiat outside the ECB set reads NO DATA). Balances follow
+            the truth hierarchy, never $0.00 for an absence.
           </p>
           <p className="mt-1 font-mono text-[9px] leading-snug text-[#B8B8B8]">
             KNOWN = measured · DATA UNAVAILABLE = covered, unread/failed · NO DATA = asset not
             covered · NOT CONNECTED = no wallet/account
           </p>
-          <div className="mt-2 max-h-40 space-y-1 overflow-y-auto">
-            {DISPLAY_CURRENCIES.filter((c) => c.kind === 'crypto').map((c) => (
-              <div key={c.code} className="flex items-center gap-1 rounded-lg px-1 hover:bg-[#202020]">
-                <button
-                  type="button"
-                  onClick={() => selectReal(c.code)}
-                  className="flex min-w-0 flex-1 items-center justify-between rounded-lg px-1 py-1.5 text-left"
-                >
-                  <span className="font-semibold text-white">
-                    {c.code}
-                    <span className="ml-2 font-normal text-[#B8B8B8]">{c.name}</span>
-                  </span>
-                  <span className="font-mono text-[9px] uppercase text-[#B8B8B8]">
-                    {!paper && pinnedCurrency === c.code ? 'SELECTED · ' : ''}
-                    {BALANCE_TRUTH_LABEL[balanceTruth({ code: c.code, kind: c.kind, watchSaved: !!watchAddress })]}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  aria-label={`Currency info for ${c.code}`}
-                  onClick={() => setDetail({ mode: 'info', code: c.code })}
-                  className="flex shrink-0 items-center gap-1 rounded border border-white/15 px-1.5 py-1 font-mono text-[9px] text-[#00B7FF] hover:bg-[#151515]"
-                >
-                  <BookOpen className="h-3 w-3" /> INFO
-                </button>
-                <button
-                  type="button"
-                  aria-label={`How ${c.code} earns on MTI6`}
-                  onClick={() => setDetail({ mode: 'earns', code: c.code })}
-                  className="flex shrink-0 items-center gap-1 rounded border border-white/15 px-1.5 py-1 font-mono text-[9px] text-[#00B7FF] hover:bg-[#151515]"
-                >
-                  <TrendingUp className="h-3 w-3" /> EARNS
-                </button>
-              </div>
-            ))}
-          </div>
-          <div className="mt-1 flex flex-wrap gap-1">
-            {DISPLAY_CURRENCIES.filter((c) => c.kind === 'fiat').map((c) => (
-              <button
-                key={c.code}
-                type="button"
-                onClick={() => selectReal(c.code)}
-                className="rounded border border-white/15 px-1.5 py-0.5 font-mono text-[10px] text-[#B8B8B8] hover:bg-[#202020]"
-              >
-                {c.code}
-              </button>
-            ))}
-            <button
-              type="button"
-              onClick={() => {
-                setAccountsOpen(true);
-                setOpen(false);
-              }}
-              className="rounded border border-[#00B7FF]/40 px-1.5 py-0.5 font-mono text-[10px] text-[#00B7FF] hover:bg-[#202020]"
-            >
-              WALLET / ACCOUNTS
-            </button>
+          <input
+            aria-label="Search currencies and assets"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search code, name or country…"
+            className="mt-2 h-9 w-full rounded-lg border border-white/15 bg-[#050505] px-2.5 text-xs text-white outline-none placeholder:text-[#B8B8B8]/60"
+          />
+
+          {/* REAL MONEY — FIAT */}
+          <div className={`${micro} mt-4 text-[#00B7FF]`}>A · REAL MONEY — FIAT CURRENCIES</div>
+          <p className="mt-1 text-[11px] leading-snug text-[#B8B8B8]">
+            No fiat account is connected, so every fiat balance reads NOT CONNECTED — never
+            invented. Info / Earns / Strategy / Risk explain each currency qualitatively; no
+            APY or rate is claimed.
+          </p>
+          <div className="mt-2 max-h-44 space-y-1 overflow-y-auto">
+            {CAPITAL_ASSETS.filter((a) => a.kind === 'fiat' && match(a)).map(assetRow)}
           </div>
 
-          <div className="mt-2 flex gap-1">
-            <button
-              type="button"
-              onClick={() => setDetail({ mode: 'info', code: pinnedCurrency })}
-              className="flex items-center gap-1.5 rounded-lg border border-white/15 px-2 py-1.5 text-[11px] text-white hover:bg-[#202020]"
-            >
-              <BookOpen className="h-3.5 w-3.5 text-[#00B7FF]" /> Currency info
-            </button>
-            <button
-              type="button"
-              onClick={() => setDetail({ mode: 'earns', code: pinnedCurrency })}
-              className="flex items-center gap-1.5 rounded-lg border border-white/15 px-2 py-1.5 text-[11px] text-white hover:bg-[#202020]"
-            >
-              <TrendingUp className="h-3.5 w-3.5 text-[#00B7FF]" /> How {pinnedCurrency} earns on MTI6
-            </button>
+          {/* CRYPTO ASSETS */}
+          <div className={`${micro} mt-4 text-[#00B7FF]`}>A · REAL CRYPTO ASSETS</div>
+          <p className="mt-1 text-[11px] leading-snug text-[#B8B8B8]">
+            {watchAddress
+              ? `Watch wallet ${watchAddress.slice(0, 6)}…${watchAddress.slice(-4)} saved (read-only). ETH/USDC/USDT: DATA UNAVAILABLE here — balances read on the Swap Desk. Other crypto: NO DATA — the EVM watch wallet does not cover them.`
+              : 'No watch wallet saved — real crypto is NOT CONNECTED. Add only your PUBLIC address on the Swap Desk.'}
+          </p>
+          <p className="mt-1 font-mono text-[9px] leading-snug text-[#B8B8B8]">
+            ADDRESS: {watchAddress ?? 'NOT CONNECTED'} · NETWORK: EVM watch (Ethereum/Base reads on Swap Desk) ·
+            COST BASIS: NO DATA (never estimated) · LAST UPDATED: {watchAddress ? 'DATA UNAVAILABLE here — measured on Swap Desk' : 'NOT CONNECTED'}
+          </p>
+          <div className="mt-2 max-h-44 space-y-1 overflow-y-auto">
+            {CAPITAL_ASSETS.filter((a) => a.kind === 'crypto' && match(a)).map(assetRow)}
           </div>
-          {detail && detail.mode === 'info' && (
-            <div className="mt-2 rounded-lg border border-white/15 bg-[#151515] p-2.5">
+          <button
+            type="button"
+            onClick={() => {
+              setAccountsOpen(true);
+              setOpen(false);
+            }}
+            className="mt-2 rounded border border-[#00B7FF]/40 px-1.5 py-0.5 font-mono text-[10px] text-[#00B7FF] hover:bg-[#202020]"
+          >
+            WALLET / ACCOUNTS
+          </button>
+
+          {/* Detail: info / earns / strategy / risk-loss */}
+          {detail && detailAsset && (
+            <div className="mt-3 rounded-lg border border-white/15 bg-[#151515] p-2.5">
               <div className="mb-1 font-semibold text-white">
-                {detail.code} · {currencyOf(detail.code).name}
+                {detailAsset.code} · {detailAsset.name}
+                <span className="ml-2 font-normal text-[#B8B8B8]">{detailAsset.region}</span>
               </div>
-              <p className="text-[11px] leading-relaxed text-[#B8B8B8]">
-                {currencyOf(detail.code).info}
-              </p>
-              <p className="mt-2 font-mono text-[10px] text-[#B8B8B8]">
-                HOLDINGS:{' '}
-                {BALANCE_TRUTH_LABEL[
-                  balanceTruth({
-                    code: detail.code,
-                    kind: currencyOf(detail.code).kind,
-                    watchSaved: !!watchAddress,
-                  })
-                ]}
-                {watchAddress && currencyOf(detail.code).kind === 'crypto'
-                  ? ' — watch-wallet balances read on the Swap Desk'
-                  : ''}
-              </p>
+              <div className="mb-2 flex flex-wrap gap-1">
+                {(
+                  [
+                    ['info', 'C · Currency info'],
+                    ['earns', `D · How ${detailAsset.code} earns`],
+                    ['strategy', 'E · Strategy'],
+                    ['risk', 'F · Risk & Loss'],
+                    ['riskcmd', 'J · Risk Command (36)'],
+                    ['compare', 'G · Compare'],
+                    ['bots', 'H · Bots'],
+                    ['globe', 'I · Globe'],
+                  ] as Array<[DetailMode, string]>
+                ).map(([mode, label]) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => setDetail({ mode, code: detailAsset.code })}
+                    className={`rounded border px-1.5 py-0.5 font-mono text-[9px] hover:bg-[#202020] ${
+                      detail.mode === mode
+                        ? 'border-[#00B7FF] text-[#00B7FF]'
+                        : 'border-white/15 text-[#B8B8B8]'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              {(() => { const intel = capitalIntelligenceOf(detailAsset); return (<>
+              {detail.mode === 'info' && (
+                <div className="space-y-2 text-[11px] leading-relaxed text-[#B8B8B8]">
+                  <p>{detailAsset.profile}</p>
+                  <p><span className="font-semibold text-white">Identity:</span> {intel.identity.join(' · ')}</p>
+                  <p><span className="font-semibold text-white">{detailAsset.kind === 'fiat' ? 'Central bank' : 'Network'}:</span> {intel.centralBankOrNetwork} · <span className="font-semibold text-white">Global usage:</span> {intel.globalUsage}</p>
+                  <p><span className="font-semibold text-white">Function:</span> {intel.functions.join(' · ')}</p>
+                  <p><span className="font-semibold text-white">Ecosystem:</span> {intel.ecosystem.join(' · ')}</p>
+                  <p><span className="font-semibold text-white">Market:</span> {intel.market.join(' · ')}</p>
+                  <p><span className="font-semibold text-white">Risk overview:</span> {intel.riskOverview.join(' · ')}</p>
+                  <p className="font-mono text-[10px]">
+                    HOLDINGS: {BALANCE_TRUTH_LABEL[balanceTruth({ code: detailAsset.code, kind: detailAsset.kind, watchSaved: !!watchAddress })]}
+                    {' '}· EXCHANGE RATE: {detailAsset.kind === 'fiat' ? fxLine(detailAsset.code) : 'crypto — see Crypto World prices'}
+                    {detailAsset.kind === 'crypto' && <> · ADDRESS: {watchAddress ?? 'NOT CONNECTED'} · COST BASIS: NO DATA · LAST UPDATED: {watchAddress ? 'DATA UNAVAILABLE here' : 'NOT CONNECTED'}</>}
+                  </p>
+                </div>
+              )}
+              {detail.mode === 'earns' && (
+                <div className="space-y-2 text-[11px] leading-relaxed text-[#B8B8B8]">
+                  <div className="font-semibold text-white">Where does the return come from? (not “what is the APY?”)</div>
+                  {intel.earnSources.map((e) => (
+                    <p key={e.route}><span className="font-semibold text-white">{e.route}:</span> source — {e.source}; why — {e.why}; who pays — {e.whoPays}; risks — {e.risks}.</p>
+                  ))}
+                  <p className="text-[10px]">Routes are catalogue entries — nothing is live. Feeds are NOT_CONNECTED and execution is DISABLED, so no earnings or APY are claimed for {detailAsset.code} yet.</p>
+                </div>
+              )}
+              {detail.mode === 'strategy' && (
+                <div className="space-y-3 text-[11px] leading-relaxed text-[#B8B8B8]">
+                  {intel.strategies.map((st) => (
+                    <div key={st.name}>
+                      <div className="font-semibold text-white">{st.name}</div>
+                      <p>Capital: {st.capital} · Horizon: {st.horizon} · Complexity: {st.complexity}</p>
+                      <p>What: {st.what} How: {st.how} Required: {st.required}</p>
+                      <p>Creates returns: {st.creates} Destroys returns: {st.destroys} What can go wrong: {st.wrong}</p>
+                      <p>Who benefits: {st.benefits} Appropriate when: {st.appropriate}</p>
+                    </div>
+                  ))}
+                  <ul className="list-disc space-y-1 pl-4">{detailAsset.strategy.map((x) => <li key={x}>{x}</li>)}</ul>
+                </div>
+              )}
+              {detail.mode === 'risk' && (
+                <div className="space-y-2 text-[11px] leading-relaxed text-[#B8B8B8]">
+                  <div className="font-semibold text-white">What can make me lose money?</div>
+                  <p>{intel.riskCategories.join(' · ')}</p>
+                  <ul className="list-disc space-y-1 pl-4">{detailAsset.riskLoss.map((x) => <li key={x}>{x}</li>)}</ul>
+                  <p><span className="font-semibold text-white">Best case:</span> {intel.cases.best}</p>
+                  <p><span className="font-semibold text-white">Expected case:</span> {intel.cases.expected}</p>
+                  <p><span className="font-semibold text-white">Stress case:</span> {intel.cases.stress}</p>
+                  <p><span className="font-semibold text-white">Failure case:</span> {intel.cases.failure}</p>
+                </div>
+              )}
+              {detail.mode === 'riskcmd' && (() => {
+                const alerts = loadAngelStore().alerts;
+                const confirmed = confirmedAlerts(alerts);
+                const conc = concentrationOf({ watchSaved: !!watchAddress, paperAsset: sel.paperAsset, paperAmount: sel.paperAmount });
+                return (
+                <div className="space-y-3 text-[11px] leading-relaxed text-[#B8B8B8]">
+                  <div className="font-semibold text-white">J · Risk Command Dashboard — {detailAsset.code} · {RISK_FAMILIES.length} families, no single number</div>
+                  <div>
+                    <div className="font-semibold text-white">Commander summary (qualitative)</div>
+                    {commanderSummaryOf(detailAsset, alerts).map((x) => <p key={x}>{x}</p>)}
+                  </div>
+                  <div>
+                    <div className="font-semibold text-white">Core dimensions — state, never a score</div>
+                    <div className="mt-1 max-h-56 space-y-1 overflow-y-auto">
+                      {riskDimensionsOf(detailAsset).map((d) => (
+                        <p key={d.id}><span className="font-semibold text-white">{d.name}</span> <span className="font-mono text-[9px] text-[#FFB020]">{d.state}</span> · owner {d.owner} · {d.what} Impact: {d.impact} <span className="text-[10px]">{d.note}</span></p>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="font-semibold text-white">Dependency map (each node can break everything above it)</div>
+                    <p className="font-mono text-[10px]">{dependencyMapOf(detailAsset).join(' → ')}</p>
+                  </div>
+                  <div>
+                    <div className="font-semibold text-white">Failure paths — what can break?</div>
+                    {failurePathsOf(detailAsset).map((fp) => (
+                      <p key={fp.name}><span className="font-semibold text-white">{fp.name}:</span> {fp.steps.join(' → ')}</p>
+                    ))}
+                  </div>
+                  <div>
+                    <div className="font-semibold text-white">Concentration monitor (measured or PAPER only)</div>
+                    <p>Real: {conc.real}</p>
+                    <p className="text-[#FFB020]">{conc.paper}</p>
+                  </div>
+                  <div>
+                    <div className="font-semibold text-white">Loss scenarios (qualitative)</div>
+                    <p>Best: {intel.cases.best} Expected: {intel.cases.expected}</p>
+                    <p>Stress: {intel.cases.stress} Failure: {intel.cases.failure}</p>
+                  </div>
+                  <div>
+                    <div className="font-semibold text-white">Bot ownership (assignment roles — page-open, server HOLD)</div>
+                    {botOwnership().map((b) => (
+                      <p key={b.role}><span className="font-semibold text-white">{b.role}:</span> {b.families.join(' · ')}</p>
+                    ))}
+                  </div>
+                  <div>
+                    <div className="font-semibold text-white">Data quality — never hide uncertainty</div>
+                    {dataQualityOf(detailAsset, !!watchAddress).map((d) => (
+                      <p key={d.source}><span className="font-semibold text-white">{d.source}:</span> {d.state}</p>
+                    ))}
+                  </div>
+                  <div>
+                    <div className="font-semibold text-white">Alert layer — CONFIRMED only</div>
+                    {confirmed.length === 0
+                      ? <p>No confirmed alerts on file. Unconfirmed intake (DETECTED/VERIFYING) is never shown as a threat; no detector feed exists.</p>
+                      : confirmed.map((a) => <p key={a.id}><span className="font-mono text-[9px] text-[#FF453A]">{a.state}</span> {a.title} · {a.severity} · source {a.source}</p>)}
+                  </div>
+                  <p className="text-[10px]">World Globe: geographic/network/protocol linkage in the I · Globe tab; live risk hotspots and concentration layers are NOT_CONNECTED — never invented pins.</p>
+                </div>
+                );
+              })()}
+              {detail.mode === 'compare' && (
+                <div className="text-[11px] leading-relaxed text-[#B8B8B8]">
+                  <div className="mb-1 font-semibold text-white">Strategy comparison — analysis only, not recommendations</div>
+                  <table className="w-full text-left">
+                    <thead><tr className="text-white"><th className="py-1 pr-2">Factor</th><th className="py-1 pr-2">BTC Hold</th><th className="py-1 pr-2">ETH Stake</th><th className="py-1">Stablecoin Lending</th></tr></thead>
+                    <tbody>{CAPITAL_COMPARISON.map((r) => (
+                      <tr key={r.factor} className="border-t border-white/10"><td className="py-1 pr-2 font-semibold text-white">{r.factor}</td><td className="py-1 pr-2">{r.btcHold}</td><td className="py-1 pr-2">{r.ethStake}</td><td className="py-1">{r.stableLending}</td></tr>
+                    ))}</tbody>
+                  </table>
+                  <p className="mt-1 text-[10px]">Qualitative bands only — no score, no APY, no recommendation.</p>
+                </div>
+              )}
+              {detail.mode === 'bots' && (
+                <div className="space-y-1 text-[11px] leading-relaxed text-[#B8B8B8]">
+                  <div className="font-semibold text-white">Bot coverage for {detailAsset.code}</div>
+                  {CAPITAL_BOT_COVERAGE.map((b) => (
+                    <p key={b.role}><span className="font-semibold text-white">{b.role}:</span> {b.watches}</p>
+                  ))}
+                  <p className="text-[10px]">Roles are assignments on Tribe principals, not bot identities. Design map — bots work page-open, server runtime stays HOLD, nothing here claims a bot is live.</p>
+                </div>
+              )}
+              {detail.mode === 'globe' && (
+                <div className="space-y-1 text-[11px] leading-relaxed text-[#B8B8B8]">
+                  <div className="font-semibold text-white">World Globe linkage — {detailAsset.code}</div>
+                  <p>Geographic layer: {intel.globe.geographic}</p>
+                  <p>Network layer: {intel.globe.network}</p>
+                  <p>Protocol layer: {intel.globe.protocol}</p>
+                  <p>Risk layer: {intel.globe.risk}</p>
+                  <p>Opportunity layer: {intel.globe.opportunity}</p>
+                  <p className="text-[10px]">Open the World Map from the top bar to view geographic layers; live concentration/opportunity data stays NOT_CONNECTED until a governed source is wired — never invented pins.</p>
+                </div>
+              )}
+              </>); })()}
               <button
                 type="button"
                 onClick={() => setDetail(null)}
@@ -220,43 +419,35 @@ export function MoneyBoxMenu({
               </button>
             </div>
           )}
-          {detail && detail.mode === 'earns' && (
-            <div className="mt-2 rounded-lg border border-white/15 bg-[#151515] p-2.5">
-              <div className="mb-1 font-semibold text-white">
-                How {detail.code} earns on MTI6
-              </div>
-              <div className="mb-2 text-[11px] text-[#B8B8B8]">
-                Catalogue routes in {currencyOf(detail.code).earnWorld}:
-              </div>
-              <div className="flex flex-wrap gap-1">
-                {currencyOf(detail.code).earnRoutes.map((r) => (
-                  <span
-                    key={r}
-                    className="rounded border border-white/15 bg-[#101010] px-1.5 py-0.5 text-[10px] text-white"
-                  >
-                    {r}
-                  </span>
-                ))}
-              </div>
-              <p className="mt-2 text-[10px] leading-relaxed text-[#B8B8B8]">
-                Routes are catalogue entries — nothing is live. Feeds are NOT_CONNECTED and
-                execution is DISABLED, so no earnings are claimed for {detail.code} yet.
+
+          {/* BOT COVERAGE */}
+          <button
+            type="button"
+            onClick={() => setBotsOpen((v) => !v)}
+            aria-expanded={botsOpen}
+            className={`${micro} mt-4 block text-[#8B5CFF]`}
+          >
+            H · BOT COVERAGE {botsOpen ? '▾' : '▸'}
+          </button>
+          {botsOpen && (
+            <div className="mt-1 space-y-1">
+              {CAPITAL_BOT_COVERAGE.map((b) => (
+                <p key={b.role} className="text-[11px] leading-snug text-[#B8B8B8]">
+                  <span className="font-semibold text-white">{b.role}:</span> {b.watches}
+                </p>
+              ))}
+              <p className="text-[10px] leading-snug text-[#B8B8B8]">
+                Roles are assignments on Tribe principals, not bot identities. Coverage is a
+                design map — bots work page-open, server runtime stays HOLD, nothing here
+                claims a bot is live.
               </p>
-              <button
-                type="button"
-                onClick={() => setDetail(null)}
-                className="mt-1 w-full rounded-lg px-2 py-1.5 text-left text-[#B8B8B8] hover:bg-[#202020]"
-              >
-                ← Back
-              </button>
             </div>
           )}
 
           {/* FAKE / PAPER */}
-          <div className={`${micro} mt-4 text-[#FFB020]`}>FAKE MONEY — PAPER / SIMULATION</div>
+          <div className={`${micro} mt-4 text-[#FFB020]`}>B · PAPER CAPITAL — FAKE MONEY / SIMULATION 🟠 PAPER</div>
           <p className="mt-1 text-[11px] leading-snug text-[#B8B8B8]">
-            Set any amount of any crypto. Feeds the simulator only — labelled PAPER, never a
-            balance, never spendable, execution stays disabled.
+            Simulated cash, crypto, portfolios and strategies. Permanent 🟠 PAPER badge. Restrictions: no signing, no execution, no broadcasting, no wallet interaction. Set any amount of any crypto; feeds the simulator only, never a balance.
           </p>
           <div className="mt-2 flex flex-wrap gap-1">
             {PAPER_QUICK_ASSETS.map((a) => (
@@ -301,7 +492,7 @@ export function MoneyBoxMenu({
             </button>
             <button
               type="button"
-              onClick={() => selectReal(pinnedCurrency)}
+              onClick={() => selectReal(realCode)}
               className="flex min-h-[40px] items-center justify-center rounded-lg border border-white/15 px-3 font-mono text-[10px] text-white hover:bg-[#202020]"
             >
               USE REAL

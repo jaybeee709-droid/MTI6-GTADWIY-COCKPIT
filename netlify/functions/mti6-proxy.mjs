@@ -157,6 +157,7 @@ import { handleFlightsNearby, handleDisastersGdacs } from "./mti6-proxy-flights.
 import { handleCamerasNyc, handleCamerasCalifornia, handleCamerasMaryland, handleCamerasLouisiana, handleCamerasUtah } from "./mti6-proxy-cameras.mjs";
 import { handleCamerasWindy, handleStreamsTwitch } from "./mti6-proxy-windy-twitch.mjs";
 import { handleBrowserFetch } from "./mti6-proxy-browser.mjs";
+import { handleFxRates, handleNativeBalance } from "./mti6-proxy-fx-onchain.mjs";
 
 const STAR_DEFAULT_BASE_URL = "https://openrouter.ai/api/v1";
 // v244 (2026-11-25): v242's default google/gemma-4-31b-it:free
@@ -374,6 +375,18 @@ function readWindyKey() {
   return typeof v === "string" && v.length > 0 ? v : null;
 }
 
+// Literal env reads for the read-only on-chain leg (Alchemy
+// primary, Etherscan fallback). Presence only in gateway.status;
+// values travel only server-to-server inside the handler.
+function readOnchainKeys() {
+  const env = typeof process !== "undefined" && process.env ? process.env : {};
+  const pick = (v) => (typeof v === "string" && v.length > 0 ? v : null);
+  return {
+    alchemy: pick(env.ALCHEMY_API_KEY),
+    etherscan: pick(env.ETHERSCAN_API_KEY)
+  };
+}
+
 function readTwitchKeys() {
   const env = typeof process !== "undefined" && process.env ? process.env : {};
   const pick = (v) => (typeof v === "string" && v.length > 0 ? v : null);
@@ -430,8 +443,8 @@ export default async (req) => {
     case "gateway.status": {
       const star = readStarConfig();
       return envelope(true, "gateway", {
-        providers: ["transitland", "star", "coingecko", "geoapify", "locationiq", "adsb.lol", "nycdot", "gdacs", "caltrans", "maryland", "louisiana", "utah", "windy", "twitch"],
-        actions: ["gateway.status", "gateway.ping", "transit.stopsNear", "transit.departures", "star.chat", "star.providers", "market.prices", "geo.geocode", "flights.nearby", "cameras.nyc", "disasters.gdacs", "cameras.california", "cameras.maryland", "cameras.louisiana", "cameras.utah", "cameras.windy", "streams.twitch", "crypto.simplePrice", "crypto.coinMarkets", "crypto.coin", "crypto.marketChart", "crypto.search", "appLock.status", "appLock.verify", "browser.fetch"],
+        providers: ["transitland", "star", "coingecko", "geoapify", "locationiq", "adsb.lol", "nycdot", "gdacs", "caltrans", "maryland", "louisiana", "utah", "windy", "twitch", "frankfurter", "alchemy", "etherscan"],
+        actions: ["gateway.status", "gateway.ping", "transit.stopsNear", "transit.departures", "star.chat", "star.providers", "market.prices", "geo.geocode", "flights.nearby", "cameras.nyc", "disasters.gdacs", "cameras.california", "cameras.maryland", "cameras.louisiana", "cameras.utah", "cameras.windy", "streams.twitch", "crypto.simplePrice", "crypto.coinMarkets", "crypto.coin", "crypto.marketChart", "crypto.search", "appLock.status", "appLock.verify", "browser.fetch", "fx.rates", "onchain.nativeBalance"],
         providersConfigured: {
           transitland: readTransitlandKey() !== null,
           star: star.configured,
@@ -449,11 +462,14 @@ export default async (req) => {
           louisiana: true,
           utah: true,
           windy: readWindyKey() !== null,
-          twitch: readTwitchKeys().clientId !== null && readTwitchKeys().clientSecret !== null
+          twitch: readTwitchKeys().clientId !== null && readTwitchKeys().clientSecret !== null,
+          frankfurter: true,
+          alchemy: readOnchainKeys().alchemy !== null,
+          etherscan: readOnchainKeys().etherscan !== null
         },
         star: { configured: star.configured, model: star.configured ? star.model : null },
         controlPlane: { authEnforced: CONTROL_PLANE_AUTH_ENFORCED, jwtRequired: CONTROL_PLANE_AUTH_ENFORCED },
-        note: "Providers sit behind the proxy as Capability Router providers; configured means the server's Netlify variable exists (presence only, never a value). CoinGecko is keyed-only via MTI6_COINGECKO_API_KEY or COINGECKO_API_KEY (Demo plan, 10,000 credits/month; no keyless fallback). STAR chat is available when star.configured is true; otherwise STAR remains in demo mode. Powered by CoinGecko."
+        note: "Providers sit behind the proxy as Capability Router providers; configured means the server's Netlify variable exists (presence only, never a value). CoinGecko is keyed-only via MTI6_COINGECKO_API_KEY or COINGECKO_API_KEY (Demo plan, 10,000 credits/month; no keyless fallback). STAR chat is available when star.configured is true; otherwise STAR remains in demo mode. Powered by CoinGecko. fx.rates is Frankfurter keyless ECB daily reference (not a tradable quote). onchain.nativeBalance is read-only public-address balance via Alchemy/Etherscan; no signing or broadcasting exists."
       }, null, 200);
     }
     case "gateway.ping":
@@ -572,6 +588,14 @@ export default async (req) => {
       if (!session.allowed) return fail(session.code, session.reason, 401, "browser");
       const payload = body.payload === undefined ? {} : body.payload;
       return handleBrowserFetch(payload);
+    }
+    case "fx.rates": {
+      const payload = body.payload === undefined ? {} : body.payload;
+      return handleFxRates(payload);
+    }
+    case "onchain.nativeBalance": {
+      const payload = body.payload === undefined ? {} : body.payload;
+      return handleNativeBalance(payload, readOnchainKeys());
     }
     default:
       return fail("UNSUPPORTED_ACTION", "That MTI6 action is not enabled.", 400);

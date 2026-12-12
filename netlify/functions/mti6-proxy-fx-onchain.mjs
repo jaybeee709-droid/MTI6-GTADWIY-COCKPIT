@@ -1,0 +1,241 @@
+// MTI6 proxy — FX (Frankfurter, keyless ECB daily reference) +
+// on-chain native balance (Alchemy primary, Etherscan fallback).
+// Read-only only: fx.rates reads public reference rates;
+// onchain.nativeBalance reads a PUBLIC address balance via
+// eth_getBalance / account balance. No signing, broadcasting,
+// transaction, or private-key method exists in this module.
+// Keys arrive as parameters from the entry file (Netlify env),
+// travel only server-to-server, and are never logged or echoed;
+// upstream bodies are normalized, never returned raw.
+import { envelope, isPlainObject, unknownKey, UPSTREAM_TIMEOUT_MS } from "./mti6-proxy-shared.mjs";
+
+function fail(source, code, message, status) {
+  return envelope(false, source, null, { code, message }, status);
+}
+
+/* Frankfurter v1 serves ECB reference currencies only (~30).
+ * Anything outside this set is honestly NO_DATA — never
+ * approximated from another currency. */
+export const FX_SUPPORTED = [
+  "AUD", "BGN", "BRL", "CAD", "CHF", "CNY", "CZK", "DKK", "EUR",
+  "GBP", "HKD", "HUF", "IDR", "ILS", "INR", "ISK", "JPY", "KRW",
+  "MXN", "MYR", "NOK", "NZD", "PHP", "PLN", "RON", "SEK", "SGD",
+  "THB", "TRY", "USD", "ZAR",
+];
+const FX_SET = new Set(FX_SUPPORTED);
+const CODE_RE = /^[A-Z]{3}$/;
+
+const fxCache = new Map(); // key -> { at, data }
+const FX_CACHE_MS = 60 * 60 * 1000;
+
+function validateFx(payload) {
+  if (!isPlainObject(payload)) {
+    return { error: fail("frankfurter", "INVALID_REQUEST", "fx.rates payload must be an object.", 400) };
+  }
+  const bad = unknownKey(payload, new Set(["base", "symbols"]));
+  if (bad) {
+    return { error: fail("frankfurter", "INVALID_REQUEST", "Unknown parameter \"" + bad + "\" for fx.rates.", 400) };
+  }
+  const base = payload.base === undefined ? "USD" : payload.base;
+  if (typeof base !== "string" || !CODE_RE.test(base)) {
+    return { error: fail("frankfurter", "INVALID_REQUEST", "base must be a 3-letter currency code.", 400) };
+  }
+  let symbols = payload.symbols;
+  if (symbols !== undefined) {
+    if (!Array.isArray(symbols) || symbols.length < 1 || symbols.length > 42 ||
+        symbols.some((s) => typeof s !== "string" || !CODE_RE.test(s))) {
+      return { error: fail("frankfurter", "INVALID_REQUEST", "symbols must be an array of 1 to 42 currency codes.", 400) };
+    }
+    symbols = [...new Set(symbols)];
+  }
+  return { base, symbols };
+}
+
+export async function handleFxRates(payload, deps = {}) {
+  const v = validateFx(payload);
+  if (v.error) return v.error;
+  const fetchImpl = deps.fetchImpl ?? globalThis.fetch;
+  const now = deps.now ?? Date.now();
+
+  if (!FX_SET.has(v.base)) {
+    return envelope(true, "frankfurter", {
+      state: "NO_DATA", base: v.base, rates: {}, date: null,
+      unsupported: [v.base], source: "frankfurter", reference: "ECB daily reference",
+      keyed: false, cached: false,
+      note: "Base currency is outside the ECB reference set; no rate is approximated.",
+    }, null, 200);
+  }
+
+  const requested = v.symbols ?? FX_SUPPORTED.filter((c) => c !== v.base);
+  const supported = requested.filter((c) => FX_SET.has(c) && c !== v.base);
+  const unsupported = requested.filter((c) => !FX_SET.has(c));
+
+  if (supported.length === 0) {
+    return envelope(true, "frankfurter", {
+      state: "NO_DATA", base: v.base, rates: {}, date: null,
+      unsupported, source: "frankfurter", reference: "ECB daily reference",
+      keyed: false, cached: false,
+      note: "Requested currencies are outside the ECB reference set; no rate is approximated.",
+    }, null, 200);
+  }
+
+  const cacheKey = v.base + ":" + supported.join(",");
+  const hit = fxCache.get(cacheKey);
+  if (hit && now - hit.at < FX_CACHE_MS) {
+    return envelope(true, "frankfurter", { ...hit.data, unsupported, cached: true }, null, 200);
+  }
+
+  const url = new URL("https://api.frankfurter.dev/v1/latest");
+  url.searchParams.set("base", v.base);
+  url.searchParams.set("symbols", supported.join(","));
+  let res;
+  try {
+    res = await fetchImpl(url.toString(), {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+    });
+  } catch {
+    return fail("frankfurter", "UPSTREAM_ERROR", "Frankfurter could not be reached.", 502);
+  }
+  let data = null;
+  try { data = await res.json(); } catch { data = null; }
+  if (res.status === 429) {
+    return fail("frankfurter", "RATE_LIMITED", "Frankfurter rate limit reached; serve the cached reference rate.", 429);
+  }
+  if (!res.ok || !data || typeof data !== "object" || !isPlainObject(data.rates)) {
+    return fail("frankfurter", "UPSTREAM_ERROR", "Frankfurter returned an unexpected error.", 502);
+  }
+  const rates = {};
+  for (const code of supported) {
+    const r = data.rates[code];
+    if (typeof r === "number" && Number.isFinite(r) && r > 0) rates[code] = r;
+  }
+  if (Object.keys(rates).length === 0) {
+    return fail("frankfurter", "UPSTREAM_ERROR", "Frankfurter returned no usable rates.", 502);
+  }
+  const out = {
+    state: "REFERENCE",
+    base: v.base,
+    rates,
+    date: typeof data.date === "string" ? data.date : null,
+    unsupported,
+    source: "frankfurter",
+    reference: "ECB daily reference",
+    keyed: false,
+    cached: false,
+    note: "Daily ECB reference rate, not a tradable quote; no bid/ask.",
+  };
+  fxCache.set(cacheKey, { at: now, data: out });
+  return envelope(true, "frankfurter", out, null, 200);
+}
+
+/* ---------------- On-chain native balance (read-only) ---------------- */
+
+const ADDRESS_RE = /^0x[0-9a-fA-F]{40}$/;
+const NETWORKS = {
+  ethereum: { chainId: 1, alchemyHost: "eth-mainnet.g.alchemy.com", native: "ETH" },
+  base: { chainId: 8453, alchemyHost: "base-mainnet.g.alchemy.com", native: "ETH" },
+};
+const balanceCache = new Map();
+const BALANCE_CACHE_MS = 60 * 1000;
+
+function weiToEther(wei) {
+  const s = wei.toString().padStart(19, "0");
+  const whole = s.slice(0, -18);
+  const frac = s.slice(-18).replace(/0+$/, "");
+  return frac ? whole + "." + frac : whole;
+}
+
+async function alchemyBalance(network, address, apiKey, fetchImpl) {
+  const url = "https://" + NETWORKS[network].alchemyHost + "/v2/" + apiKey;
+  const res = await fetchImpl(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_getBalance", params: [address, "latest"] }),
+    signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+  });
+  let data = null;
+  try { data = await res.json(); } catch { data = null; }
+  if (!res.ok || !data || typeof data.result !== "string" || !/^0x[0-9a-fA-F]+$/.test(data.result)) {
+    throw new Error("alchemy_unusable");
+  }
+  return BigInt(data.result);
+}
+
+async function etherscanBalance(network, address, apiKey, fetchImpl) {
+  const url = new URL("https://api.etherscan.io/v2/api");
+  url.searchParams.set("chainid", String(NETWORKS[network].chainId));
+  url.searchParams.set("module", "account");
+  url.searchParams.set("action", "balance");
+  url.searchParams.set("address", address);
+  url.searchParams.set("tag", "latest");
+  url.searchParams.set("apikey", apiKey);
+  const res = await fetchImpl(url.toString(), {
+    headers: { Accept: "application/json" },
+    signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+  });
+  let data = null;
+  try { data = await res.json(); } catch { data = null; }
+  if (!res.ok || !data || data.status !== "1" || typeof data.result !== "string" || !/^[0-9]+$/.test(data.result)) {
+    throw new Error("etherscan_unusable");
+  }
+  return BigInt(data.result);
+}
+
+export async function handleNativeBalance(payload, keys, deps = {}) {
+  if (!isPlainObject(payload)) {
+    return fail("onchain", "INVALID_REQUEST", "onchain.nativeBalance payload must be an object.", 400);
+  }
+  const bad = unknownKey(payload, new Set(["address", "network"]));
+  if (bad) {
+    return fail("onchain", "INVALID_REQUEST", "Unknown parameter \"" + bad + "\" for onchain.nativeBalance.", 400);
+  }
+  const address = payload.address;
+  const network = payload.network === undefined ? "base" : payload.network;
+  if (typeof address !== "string" || !ADDRESS_RE.test(address)) {
+    return fail("onchain", "INVALID_REQUEST", "address must be a public 0x address (40 hex characters). Never send a private key or seed phrase.", 400);
+  }
+  if (!Object.prototype.hasOwnProperty.call(NETWORKS, network)) {
+    return fail("onchain", "INVALID_REQUEST", "network must be \"ethereum\" or \"base\".", 400);
+  }
+  const alchemyKey = keys && keys.alchemy ? keys.alchemy : null;
+  const etherscanKey = keys && keys.etherscan ? keys.etherscan : null;
+  if (!alchemyKey && !etherscanKey) {
+    return fail("onchain", "NOT_CONFIGURED", "No Alchemy or Etherscan key is configured on the server (Netlify ALCHEMY_API_KEY / ETHERSCAN_API_KEY).", 401);
+  }
+  const fetchImpl = deps.fetchImpl ?? globalThis.fetch;
+  const now = deps.now ?? Date.now();
+  const cacheKey = network + ":" + address.toLowerCase();
+  const hit = balanceCache.get(cacheKey);
+  if (hit && now - hit.at < BALANCE_CACHE_MS) {
+    return envelope(true, "onchain", { ...hit.data, cached: true }, null, 200);
+  }
+
+  const attempts = [];
+  if (alchemyKey) attempts.push(["alchemy", () => alchemyBalance(network, address, alchemyKey, fetchImpl)]);
+  if (etherscanKey) attempts.push(["etherscan", () => etherscanBalance(network, address, etherscanKey, fetchImpl)]);
+
+  for (const [source, run] of attempts) {
+    try {
+      const wei = await run();
+      const out = {
+        state: "KNOWN",
+        network,
+        chainId: NETWORKS[network].chainId,
+        address,
+        native: NETWORKS[network].native,
+        wei: wei.toString(),
+        ether: weiToEther(wei),
+        source,
+        readOnly: true,
+        cached: false,
+      };
+      balanceCache.set(cacheKey, { at: now, data: out });
+      return envelope(true, "onchain", out, null, 200);
+    } catch {
+      /* fall through to the next read-only source; no upstream
+       * body or key material is ever surfaced */
+    }
+  }
+  return fail("onchain", "UPSTREAM_ERROR", "On-chain balance could not be read from Alchemy or Etherscan.", 502);
+}

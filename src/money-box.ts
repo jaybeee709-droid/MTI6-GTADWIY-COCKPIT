@@ -14,6 +14,8 @@ export type MoneySource = 'REAL' | 'PAPER';
 
 export interface MoneyBoxSelection {
   source: MoneySource;
+  /** Selected REAL asset code (fiat or crypto, Capital Hub). */
+  realAsset: string;
   /** Paper asset symbol (any crypto the owner names). */
   paperAsset: string;
   /** Paper amount in that asset — simulation assumption only. */
@@ -28,6 +30,7 @@ export const PAPER_MAX_AMOUNT = 1_000_000_000_000;
 
 export const DEFAULT_MONEY_BOX: MoneyBoxSelection = {
   source: 'REAL',
+  realAsset: 'USD',
   paperAsset: 'USDC',
   paperAmount: 50,
   updatedAt: 0,
@@ -58,6 +61,7 @@ export function loadMoneyBox(): MoneyBoxSelection {
     if (!asset || amount === null) return { ...DEFAULT_MONEY_BOX };
     return {
       source: p.source === 'PAPER' ? 'PAPER' : 'REAL',
+      realAsset: typeof p.realAsset === 'string' && /^[A-Z0-9-]{2,14}$/.test(p.realAsset) ? p.realAsset : 'USD',
       paperAsset: asset,
       paperAmount: amount,
       updatedAt: typeof p.updatedAt === 'number' ? p.updatedAt : 0,
