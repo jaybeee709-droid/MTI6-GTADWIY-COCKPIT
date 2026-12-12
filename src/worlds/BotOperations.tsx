@@ -52,6 +52,7 @@ import { Registries1Section } from './BotOperations-registries1';
 import { Registries2Section } from './BotOperations-registries2';
 import { CandidateDiscoverySection } from './BotOperations-candidate-discovery';
 import { BotKnowledgeSection } from './BotOperations-knowledge';
+import { GithubIntelSection } from './BotOperations-github';
 
 export const BotOperations: FC = () => {
   const ops = useBotOperationsState();
@@ -67,6 +68,7 @@ export const BotOperations: FC = () => {
       <ConsoleSection ops={ops} />
       <BuildQueueSection ops={ops} />
       <BotBrowserSection ops={ops} />
+      <GithubIntelSection />
       <BotPanelsSection ops={ops} />
       <OpsHubSection ops={ops} />
       <WorkQueueSection ops={ops} />

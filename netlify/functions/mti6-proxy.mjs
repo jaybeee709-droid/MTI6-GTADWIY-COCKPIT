@@ -158,6 +158,7 @@ import { handleCamerasNyc, handleCamerasCalifornia, handleCamerasMaryland, handl
 import { handleCamerasWindy, handleStreamsTwitch } from "./mti6-proxy-windy-twitch.mjs";
 import { handleBrowserFetch } from "./mti6-proxy-browser.mjs";
 import { handleFxRates, handleNativeBalance } from "./mti6-proxy-fx-onchain.mjs";
+import { handleGithubRepoIntel } from "./mti6-proxy-github.mjs";
 
 const STAR_DEFAULT_BASE_URL = "https://openrouter.ai/api/v1";
 // v244 (2026-11-25): v242's default google/gemma-4-31b-it:free
@@ -443,8 +444,8 @@ export default async (req) => {
     case "gateway.status": {
       const star = readStarConfig();
       return envelope(true, "gateway", {
-        providers: ["transitland", "star", "coingecko", "geoapify", "locationiq", "adsb.lol", "nycdot", "gdacs", "caltrans", "maryland", "louisiana", "utah", "windy", "twitch", "frankfurter", "alchemy", "etherscan"],
-        actions: ["gateway.status", "gateway.ping", "transit.stopsNear", "transit.departures", "star.chat", "star.providers", "market.prices", "geo.geocode", "flights.nearby", "cameras.nyc", "disasters.gdacs", "cameras.california", "cameras.maryland", "cameras.louisiana", "cameras.utah", "cameras.windy", "streams.twitch", "crypto.simplePrice", "crypto.coinMarkets", "crypto.coin", "crypto.marketChart", "crypto.search", "appLock.status", "appLock.verify", "browser.fetch", "fx.rates", "onchain.nativeBalance"],
+        providers: ["transitland", "star", "coingecko", "geoapify", "locationiq", "adsb.lol", "nycdot", "gdacs", "caltrans", "maryland", "louisiana", "utah", "windy", "twitch", "frankfurter", "alchemy", "etherscan", "github"],
+        actions: ["gateway.status", "gateway.ping", "transit.stopsNear", "transit.departures", "star.chat", "star.providers", "market.prices", "geo.geocode", "flights.nearby", "cameras.nyc", "disasters.gdacs", "cameras.california", "cameras.maryland", "cameras.louisiana", "cameras.utah", "cameras.windy", "streams.twitch", "crypto.simplePrice", "crypto.coinMarkets", "crypto.coin", "crypto.marketChart", "crypto.search", "appLock.status", "appLock.verify", "browser.fetch", "fx.rates", "onchain.nativeBalance", "github.repoIntel"],
         providersConfigured: {
           transitland: readTransitlandKey() !== null,
           star: star.configured,
@@ -465,11 +466,12 @@ export default async (req) => {
           twitch: readTwitchKeys().clientId !== null && readTwitchKeys().clientSecret !== null,
           frankfurter: true,
           alchemy: readOnchainKeys().alchemy !== null,
-          etherscan: readOnchainKeys().etherscan !== null
+          etherscan: readOnchainKeys().etherscan !== null,
+          github: true
         },
         star: { configured: star.configured, model: star.configured ? star.model : null },
         controlPlane: { authEnforced: CONTROL_PLANE_AUTH_ENFORCED, jwtRequired: CONTROL_PLANE_AUTH_ENFORCED },
-        note: "Providers sit behind the proxy as Capability Router providers; configured means the server's Netlify variable exists (presence only, never a value). CoinGecko is keyed-only via MTI6_COINGECKO_API_KEY or COINGECKO_API_KEY (Demo plan, 10,000 credits/month; no keyless fallback). STAR chat is available when star.configured is true; otherwise STAR remains in demo mode. Powered by CoinGecko. fx.rates is Frankfurter keyless ECB daily reference (not a tradable quote). onchain.nativeBalance is read-only public-address balance via Alchemy/Etherscan; no signing or broadcasting exists."
+        note: "Providers sit behind the proxy as Capability Router providers; configured means the server's Netlify variable exists (presence only, never a value). CoinGecko is keyed-only via MTI6_COINGECKO_API_KEY or COINGECKO_API_KEY (Demo plan, 10,000 credits/month; no keyless fallback). STAR chat is available when star.configured is true; otherwise STAR remains in demo mode. Powered by CoinGecko. fx.rates is Frankfurter keyless ECB daily reference (not a tradable quote). onchain.nativeBalance is read-only public-address balance via Alchemy/Etherscan; no signing or broadcasting exists. github.repoIntel is fixed-repo development read-only observation; bots propose Build Queue changes, no commit/merge/main action exists."
       }, null, 200);
     }
     case "gateway.ping":
@@ -596,6 +598,10 @@ export default async (req) => {
     case "onchain.nativeBalance": {
       const payload = body.payload === undefined ? {} : body.payload;
       return handleNativeBalance(payload, readOnchainKeys());
+    }
+    case "github.repoIntel": {
+      const payload = body.payload === undefined ? {} : body.payload;
+      return handleGithubRepoIntel(payload);
     }
     default:
       return fail("UNSUPPORTED_ACTION", "That MTI6 action is not enabled.", 400);
