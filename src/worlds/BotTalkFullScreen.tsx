@@ -10,6 +10,12 @@ import { TRIBE_PRINCIPALS } from '../worlds-data';
 import { ANGEL_LOOKS, TRIBE_LOOKS } from '../bot-embodiment';
 import { PRINCIPAL_JOBS } from '../principal-jobs';
 import { AngelFigure, StarFigure, TribeFigure, speakLines } from './BotEmbodiment';
+import {
+  CONVERSATION_LAYOUTS, ENTRY_EXIT_STYLES, PARTICIPATION_LEVELS, canSpeak, entryExitMs,
+  layoutSeats, loadConversationalPrefs, nextLevel, priorityLabel, responseQueue,
+  saveConversationalPrefs, snapDock,
+  type ConversationalPrefs, type ParticipationLevel,
+} from '../conversational-v3';
 
 type BotRef = { kind: 'STAR' | 'TRIBE' | 'ANGEL'; id: string; name: string };
 const BOTS: BotRef[] = [
@@ -46,66 +52,163 @@ function linesFor(bot: BotRef): string[] {
  * (presentation only). Lines are recorded state; role labels
  * like Risk/Yield are assignments, never bot identities. */
 type Dock = 'none' | 'left' | 'right' | 'bottom';
-interface ParticipantWin { id: string; x: number; y: number; w: number; minimized: boolean; expanded: boolean; dock: Dock; closed: boolean }
-const PARTICIPANTS: BotRef[] = [BOTS[0], ...BOTS.slice(1, 4)];
+interface ParticipantWin { id: string; x: number; y: number; w: number; minimized: boolean; expanded: boolean; dock: Dock; closed: boolean; joinedAt: number; leaving: boolean }
+const ROSTER: BotRef[] = BOTS.filter((b) => b.kind !== 'ANGEL');
 function participantColor(bot: BotRef): string {
   if (bot.kind === 'STAR') return '#8B5CFF';
   return TRIBE_LOOKS.find((t) => t.principalId === bot.id)?.robeTrim ?? '#00B7FF';
 }
 const ParticipantWindows: React.FC = () => {
+  const [prefs, setPrefs] = React.useState<ConversationalPrefs>(loadConversationalPrefs);
+  const [joined, setJoined] = React.useState<string[]>(() => ROSTER.slice(0, 4).map((b) => b.id));
+  const stageRef = React.useRef<HTMLDivElement>(null);
   const [wins, setWins] = React.useState<ParticipantWin[]>(() =>
-    PARTICIPANTS.map((b, i) => ({ id: b.id, x: 12 + i * 24, y: 8 + i * 34, w: 280, minimized: false, expanded: true, dock: 'none' as Dock, closed: false })));
+    ROSTER.map((b, i) => ({ id: b.id, x: 12 + i * 24, y: 8 + i * 34, w: 280, minimized: false, expanded: true, dock: 'none' as Dock, closed: false, joinedAt: i, leaving: false })));
   const dragRef = React.useRef<{ id: string; dx: number; dy: number; mode: 'move' | 'resize' } | null>(null);
+  const reducedMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const updatePrefs = (next: ConversationalPrefs) => { setPrefs(next); saveConversationalPrefs(next); };
   const patch = (id: string, p: Partial<ParticipantWin>) => setWins((ws) => ws.map((w) => (w.id === id ? { ...w, ...p } : w)));
+  const levelOf = (bot: BotRef): ParticipationLevel => prefs.levels[bot.name] ?? (bot.kind === 'STAR' ? 'lead' : 'active');
+  const participants = ROSTER.filter((b) => joined.includes(b.id));
+  const queue = responseQueue(participants.map((b, i) => ({
+    name: b.name, level: levelOf(b), rank: i,
+    joinedAt: wins.find((w) => w.id === b.id)?.joinedAt ?? i, urgentAlert: false,
+  })));
+
+  const applyLayout = (layout: ConversationalPrefs['layout'], ids: string[] = joined) => {
+    const stageW = stageRef.current?.clientWidth ?? 900;
+    const seats = layoutSeats(layout, ids.length, stageW);
+    setWins((ws) => ws.map((w) => {
+      const i = ids.indexOf(w.id);
+      return i >= 0 && w.dock === 'none' ? { ...w, x: seats[i].x, y: seats[i].y, w: seats[i].w } : w;
+    }));
+  };
+  React.useEffect(() => { applyLayout(prefs.layout); /* initial seats */ }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const join = (bot: BotRef) => {
+    const ids = [...joined, bot.id];
+    setJoined(ids);
+    patch(bot.id, { closed: false, minimized: false, leaving: false, joinedAt: Date.now(), dock: prefs.dock.defaultDock });
+    window.setTimeout(() => applyLayout(prefs.layout, ids), 30);
+  };
+  const leave = (bot: BotRef) => {
+    const ms = entryExitMs(prefs.entryExit, reducedMotion);
+    if (ms === 0) { setJoined((j) => j.filter((id) => id !== bot.id)); return; }
+    patch(bot.id, { leaving: true });
+    window.setTimeout(() => { setJoined((j) => j.filter((id) => id !== bot.id)); patch(bot.id, { leaving: false }); }, ms);
+  };
+  const cycleLevel = (bot: BotRef) => {
+    const next = nextLevel(levelOf(bot));
+    const levels = { ...prefs.levels };
+    if (next === 'lead') for (const k of Object.keys(levels)) if (levels[k] === 'lead') levels[k] = 'active';
+    levels[bot.name] = next;
+    updatePrefs({ ...prefs, levels });
+  };
   const onPointerMove = (e: React.PointerEvent) => {
     const d = dragRef.current; if (!d) return;
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
     if (d.mode === 'move') patch(d.id, { x: Math.max(0, e.clientX - rect.left - d.dx), y: Math.max(0, e.clientY - rect.top - d.dy), dock: 'none' });
     else patch(d.id, { w: Math.min(520, Math.max(200, e.clientX - rect.left - d.dx)) });
   };
+  const onPointerUp = () => {
+    const d = dragRef.current; dragRef.current = null;
+    if (!d || d.mode !== 'move') return;
+    const stageW = stageRef.current?.clientWidth ?? 900;
+    const w = wins.find((v) => v.id === d.id);
+    if (w) { const dock = snapDock(w.x, stageW, w.w, prefs.dock); if (dock !== 'none') patch(d.id, { dock }); }
+  };
+  const animMs = entryExitMs(prefs.entryExit, reducedMotion);
+  const selCls = 'h-[36px] rounded-md border border-white/20 bg-[#101010] px-1 font-mono text-[9px] font-bold text-white';
   return (
-    <div className="relative mx-3 mb-3 h-[300px] shrink-0 overflow-hidden rounded-2xl border border-white/12 bg-[#050505]/55"
-      aria-label="Multi-bot participant windows" onPointerMove={onPointerMove} onPointerUp={() => { dragRef.current = null; }}>
+    <div className="mx-3 mb-3 shrink-0">
+      <style>{`@keyframes mti6-conv-fade{from{opacity:0}to{opacity:1}}@keyframes mti6-conv-slide{from{opacity:0;transform:translateX(-36px)}to{opacity:1;transform:none}}@keyframes mti6-conv-rise{from{opacity:0;transform:translateY(36px)}to{opacity:1;transform:none}}`}</style>
+      <div aria-label="Conversational v3 settings" className="mb-1.5 flex flex-wrap items-center gap-1.5 rounded-xl border border-[#8B5CFF]/40 bg-[#050505]/85 p-1.5">
+        <span className="font-mono text-[9px] font-bold text-white">CONVERSATIONAL v3</span>
+        <label className="font-mono text-[8px] text-[#B8B8B8]">LAYOUT
+          <select aria-label="Conversation layout" className={selCls} value={prefs.layout}
+            onChange={(e) => { const layout = e.target.value as ConversationalPrefs['layout']; updatePrefs({ ...prefs, layout }); applyLayout(layout); }}>
+            {CONVERSATION_LAYOUTS.map((l) => <option key={l.id} value={l.id} title={l.note}>{l.label}</option>)}
+          </select></label>
+        <label className="font-mono text-[8px] text-[#B8B8B8]">ENTRY/EXIT
+          <select aria-label="Entry exit style" className={selCls} value={prefs.entryExit}
+            onChange={(e) => updatePrefs({ ...prefs, entryExit: e.target.value as ConversationalPrefs['entryExit'] })}>
+            {ENTRY_EXIT_STYLES.map((l) => <option key={l.id} value={l.id} title={l.note}>{l.label}</option>)}
+          </select></label>
+        <label className="font-mono text-[8px] text-[#B8B8B8]">DEFAULT DOCK
+          <select aria-label="Default dock" className={selCls} value={prefs.dock.defaultDock}
+            onChange={(e) => updatePrefs({ ...prefs, dock: { ...prefs.dock, defaultDock: e.target.value as Dock } })}>
+            {(['none', 'left', 'right', 'bottom'] as Dock[]).map((d) => <option key={d} value={d}>{d.toUpperCase()}</option>)}
+          </select></label>
+        <label className="flex min-h-[36px] items-center gap-1 font-mono text-[8px] text-white">
+          <input type="checkbox" checked={prefs.dock.snapToEdge}
+            onChange={(e) => updatePrefs({ ...prefs, dock: { ...prefs.dock, snapToEdge: e.target.checked } })} /> SNAP TO EDGE</label>
+        <label className="flex min-h-[36px] items-center gap-1 font-mono text-[8px] text-white">
+          <input type="checkbox" checked={prefs.dock.autoDockOnMinimize}
+            onChange={(e) => updatePrefs({ ...prefs, dock: { ...prefs.dock, autoDockOnMinimize: e.target.checked } })} /> AUTO-DOCK ON MINIMIZE</label>
+        <span className="font-mono text-[8px] text-[#00B7FF]" aria-label="Response priority queue">
+          RESPONSE ORDER: {queue.length ? queue.map((q) => q.name).join(' → ') : 'NOBODY CAN SPEAK — unmute a participant'}
+        </span>
+      </div>
+      <div aria-label="Participant roster join leave" className="mb-1.5 flex flex-wrap gap-1">
+        {ROSTER.map((b) => {
+          const isIn = joined.includes(b.id);
+          return (
+            <button key={b.id} type="button" aria-pressed={isIn} aria-label={`${isIn ? 'Remove' : 'Invite'} ${b.name} ${isIn ? 'from' : 'to'} conversation`}
+              onClick={() => (isIn ? leave(b) : join(b))}
+              className={`min-h-[36px] rounded-md border px-1.5 font-mono text-[8px] font-bold ${isIn ? 'border-[#8B5CFF] bg-[#8B5CFF]/30 text-white' : 'border-white/20 text-[#B8B8B8]'}`}>
+              {isIn ? '−' : '+'} {b.name}
+            </button>
+          );
+        })}
+      </div>
+    <div ref={stageRef} className="relative h-[300px] overflow-hidden rounded-2xl border border-white/12 bg-[#050505]/55"
+      aria-label="Multi-bot participant windows" onPointerMove={onPointerMove} onPointerUp={onPointerUp}>
       <span className="absolute left-2 top-2 z-10 font-mono text-[9px] font-bold text-[#B8B8B8]">
-        PARTICIPANT WINDOWS · DRAG HEADER · RESIZE CORNER · DOCK / MINIMIZE / CLOSE
+        PARTICIPANT WINDOWS · {prefs.layout.toUpperCase()} · DRAG · RESIZE · DOCK / MINIMIZE / LEAVE
       </span>
-      <span className="absolute right-2 top-2 z-10 flex gap-1">
-        {PARTICIPANTS.filter((b) => wins.find((w) => w.id === b.id)?.closed).map((b) => (
-          <button key={b.id} type="button" onClick={() => patch(b.id, { closed: false, minimized: false })}
-            aria-label={`Reopen ${b.name} window`} className="min-h-[36px] rounded-md border border-white/25 px-2 font-mono text-[9px] text-white">+ {b.name}</button>
-        ))}
-      </span>
-      {PARTICIPANTS.map((bot) => {
+      {participants.map((bot) => {
         const w = wins.find((v) => v.id === bot.id)!;
-        if (w.closed) return null;
         const color = participantColor(bot);
-        const dockStyle: React.CSSProperties = w.dock === 'left' ? { left: 0, top: 28, bottom: 0, width: w.w }
-          : w.dock === 'right' ? { right: 0, top: 28, bottom: 0, width: w.w }
+        const level = levelOf(bot);
+        const dockStyle: React.CSSProperties = w.dock === 'left' ? { left: 0, top: 28, bottom: 0, width: prefs.dock.dockWidth }
+          : w.dock === 'right' ? { right: 0, top: 28, bottom: 0, width: prefs.dock.dockWidth }
           : w.dock === 'bottom' ? { left: 0, right: 0, bottom: 0, width: 'auto' }
           : { left: w.x, top: w.y + 24, width: w.w };
         return (
-          <section key={bot.id} aria-label={`${bot.name} participant window`} data-dock={w.dock}
+          <section key={bot.id} aria-label={`${bot.name} participant window`} data-dock={w.dock} data-level={level}
             className="absolute z-20 overflow-hidden rounded-2xl rounded-bl-sm border bg-[#0b0b12]/96 shadow-2xl"
-            style={{ ...dockStyle, borderColor: color, boxShadow: `0 0 22px ${color}55` }}>
+            style={{ ...dockStyle, borderColor: color, boxShadow: `0 0 22px ${color}55`,
+              opacity: w.leaving ? 0 : level === 'muted' ? 0.55 : 1,
+              transition: animMs ? `opacity ${animMs}ms ease` : undefined,
+              animation: animMs && !w.leaving ? `mti6-conv-${prefs.entryExit} ${animMs}ms ease` : undefined }}>
             <header className="flex min-h-[40px] cursor-grab touch-none items-center gap-1 px-2 active:cursor-grabbing"
               style={{ background: `${color}33` }}
               onPointerDown={(e) => { const r = (e.currentTarget.parentElement as HTMLElement).getBoundingClientRect(); dragRef.current = { id: bot.id, dx: e.clientX - r.left, dy: e.clientY - r.top, mode: 'move' }; }}>
               <span aria-hidden style={{ color }}>●</span>
               <span className="font-mono text-[10px] font-bold text-white">{bot.name}</span>
+              <span className="font-mono text-[7px] font-bold text-[#00B7FF]">{priorityLabel({ name: bot.name, level, rank: 0, joinedAt: w.joinedAt, urgentAlert: false }, queue)}</span>
               <span className="ml-auto flex gap-0.5" onPointerDown={(e) => e.stopPropagation()}>
+                <button type="button" aria-label={`Participation level ${bot.name} ${level}, tap to change`}
+                  title={PARTICIPATION_LEVELS.find((l) => l.id === level)?.note}
+                  onClick={() => cycleLevel(bot)}
+                  className="flex h-8 items-center rounded border border-[#8B5CFF]/60 px-1 font-mono text-[7px] font-bold text-white">{level.toUpperCase()}</button>
                 <button type="button" aria-label={`${w.expanded ? 'Collapse' : 'Expand'} ${bot.name} bubble`} onClick={() => patch(bot.id, { expanded: !w.expanded })} className="flex h-8 w-8 items-center justify-center rounded border border-white/20 font-mono text-[10px] text-white">{w.expanded ? '▾' : '▸'}</button>
-                <button type="button" aria-label={`Minimize ${bot.name} window`} aria-pressed={w.minimized} onClick={() => patch(bot.id, { minimized: !w.minimized })} className="flex h-8 w-8 items-center justify-center rounded border border-white/20 font-mono text-[10px] text-white">—</button>
+                <button type="button" aria-label={`Minimize ${bot.name} window`} aria-pressed={w.minimized}
+                  onClick={() => patch(bot.id, { minimized: !w.minimized, dock: !w.minimized && prefs.dock.autoDockOnMinimize ? 'bottom' : w.dock })}
+                  className="flex h-8 w-8 items-center justify-center rounded border border-white/20 font-mono text-[10px] text-white">—</button>
                 {(['left', 'right', 'bottom'] as Dock[]).map((d) => (
                   <button key={d} type="button" aria-label={`Dock ${bot.name} ${d}`} aria-pressed={w.dock === d}
                     onClick={() => patch(bot.id, { dock: w.dock === d ? 'none' : d, minimized: false })}
                     className="flex h-8 items-center rounded border border-white/20 px-1 font-mono text-[8px] text-white">{d[0].toUpperCase()}</button>
                 ))}
-                <button type="button" aria-label={`Close ${bot.name} window`} onClick={() => patch(bot.id, { closed: true })} className="flex h-8 w-8 items-center justify-center rounded border border-white/20 font-mono text-[10px] text-white">✕</button>
+                <button type="button" aria-label={`${bot.name} leave conversation`} onClick={() => leave(bot)} className="flex h-8 w-8 items-center justify-center rounded border border-white/20 font-mono text-[10px] text-white">✕</button>
               </span>
             </header>
             {!w.minimized && w.expanded && (
               <div className="max-h-[150px] overflow-y-auto p-2.5">
-                {linesFor(bot).slice(0, 2).map((l, i) => <p key={i} className="mb-1 font-mono text-[10px] leading-relaxed text-white">{l}</p>)}
+                {canSpeak(level)
+                  ? linesFor(bot).slice(0, 2).map((l, i) => <p key={i} className="mb-1 font-mono text-[10px] leading-relaxed text-white">{l}</p>)
+                  : <p className="font-mono text-[10px] text-[#B8B8B8]">{level.toUpperCase()} — present, listening. Does not speak until Daniel raises the level.</p>}
               </div>
             )}
             {!w.minimized && (
@@ -119,6 +222,7 @@ const ParticipantWindows: React.FC = () => {
           </section>
         );
       })}
+    </div>
     </div>
   );
 };
