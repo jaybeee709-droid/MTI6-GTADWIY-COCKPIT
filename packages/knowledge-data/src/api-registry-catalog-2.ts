@@ -346,6 +346,27 @@ export const API_REGISTRY_PART_2: ApiRegistryEntry[] = [
     wired: true,
     wiredNote: 'live-data.ts fetchSwapQuote (4th). Probed live on both networks 2026-11-25 (v220).',
   },
+  {
+    id: 'jupiter-quotes',
+    name: 'Jupiter quotes (Solana)',
+    provider: 'Jupiter',
+    category: 'swap',
+    assignedPrincipal: 'tribe-zebulun',
+    keyName: null,
+    keyStatus: 'NOT_CONFIGURED',
+    keyNote: 'Keyless — no key exists or is needed (api.jup.ag 0.5 RPS; optional free key MTI6_JUPITER_API_KEY raises to 1 RPS, later owner step). Quote-only: gateway refuses taker/receiver/payer, never returns transaction/requestId, never calls /execute. A quote is an observation, never a trade.',
+    monthlyLimit: 'UNKNOWN',
+    monthlyLimitSource: null,
+    monthlyLimitNote: 'No monthly cap sourced; keyless ceiling is 0.5 requests/sec, gateway caches 10s and spaces upstream calls.',
+    fallbackOrder: [],
+    fallbackWired: false,
+    fallbackNote: NO_FALLBACK,
+    usage: 'UNKNOWN',
+    usageNote: USAGE_UNKNOWN_NOTE,
+    costClass: 'FREE_KEYLESS',
+    wired: true,
+    wiredNote: 'Gateway solana.jupiterQuote (Swap V2 /order without taker) + Capital Hub SOL detail quote. Keyless price leg probed live 2026-12-12.',
+  },
 
   /* ---------------- On-chain data ---------------- */
   {

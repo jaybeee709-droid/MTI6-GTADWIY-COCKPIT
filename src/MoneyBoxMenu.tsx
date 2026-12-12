@@ -13,6 +13,7 @@ import { BookOpen, TrendingUp, ShieldAlert, Compass } from 'lucide-react';
 import { DISPLAY_CURRENCIES } from './currencies';
 import { CAPITAL_ASSETS, CAPITAL_BOT_COVERAGE, CAPITAL_COMPARISON, FX_SUPPORTED, capitalAssetOf, capitalIntelligenceOf, type CapitalAsset } from './capital-hub';
 import { loadFxReference, formatFxRate, type FxReference } from './fx-rates';
+import { fetchJupiterQuote, formatBaseUnits, SOL_MINT, USDC_MINT, USDC_DECIMALS, type JupiterQuote } from './jupiter-quote';
 import { MTI6_AMOUNT } from './tokens';
 import { loadWatchWallet } from './swap-desk';
 import { loadAngelStore } from './angel-security';
@@ -61,6 +62,26 @@ export function MoneyBoxMenu({
     loadFxReference(fiat).then((data) => { if (alive) setFx(data); });
     return () => { alive = false; };
   }, [open, fx]);
+
+  /* Jupiter keyless quote, SOL detail only: 1 SOL -> USDC,
+   * quote-only observation, never a trade. Fetched when the
+   * SOL info detail opens; failure reads DATA UNAVAILABLE. */
+  const [jup, setJup] = useState<JupiterQuote | null>(null);
+  useEffect(() => {
+    if (!open || detail?.code !== 'SOL' || detail.mode !== 'info') return;
+    let alive = true;
+    setJup(null);
+    fetchJupiterQuote({ inputMint: SOL_MINT, outputMint: USDC_MINT, amount: '1000000000' })
+      .then((q) => { if (alive) setJup(q); });
+    return () => { alive = false; };
+  }, [open, detail]);
+
+  const jupLine = (): string => {
+    if (!jup) return 'DATA UNAVAILABLE — reading Jupiter quote…';
+    if (jup.state !== 'QUOTE' || !jup.outAmount) return jup.state === 'NO_DATA' ? 'NO DATA (no Jupiter route)' : 'DATA UNAVAILABLE';
+    const min = jup.otherAmountThreshold ? ` · min after slippage ${formatBaseUnits(jup.otherAmountThreshold, USDC_DECIMALS)} USDC` : '';
+    return `1 SOL ≈ ${formatBaseUnits(jup.outAmount, USDC_DECIMALS)} USDC${min} · Jupiter keyless quote only, not a trade`;
+  };
 
   const fxLine = (code: string): string => {
     if (!FX_SUPPORTED.includes(code)) return 'NO DATA (outside ECB reference set)';
@@ -277,7 +298,7 @@ export function MoneyBoxMenu({
                   <p><span className="font-semibold text-white">Risk overview:</span> {intel.riskOverview.join(' · ')}</p>
                   <p className="font-mono text-[10px]">
                     HOLDINGS: {BALANCE_TRUTH_LABEL[balanceTruth({ code: detailAsset.code, kind: detailAsset.kind, watchSaved: !!watchAddress })]}
-                    {' '}· EXCHANGE RATE: {detailAsset.kind === 'fiat' ? fxLine(detailAsset.code) : 'crypto — see Crypto World prices'}
+                    {' '}· EXCHANGE RATE: {detailAsset.kind === 'fiat' ? fxLine(detailAsset.code) : detailAsset.code === 'SOL' ? jupLine() : 'crypto — see Crypto World prices'}
                     {detailAsset.kind === 'crypto' && <> · ADDRESS: {watchAddress ?? 'NOT CONNECTED'} · COST BASIS: NO DATA · LAST UPDATED: {watchAddress ? 'DATA UNAVAILABLE here' : 'NOT CONNECTED'}</>}
                   </p>
                 </div>
