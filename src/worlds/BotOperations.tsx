@@ -35,6 +35,7 @@ import { useBotOperationsState } from './BotOperations-core';
 import { BotOpsHeader } from './BotOperations-header';
 import { WorkbenchSection } from './BotOperations-workbench';
 import { BotResearchSection } from './BotOperations-research';
+import { GmailDriveIntakeSection } from './BotOperations-intake';
 import { TeamLoopSection } from './BotOperations-team';
 import { MissionsSection } from './BotOperations-missions';
 import { RegistrySection } from './BotOperations-registry';
@@ -59,6 +60,7 @@ export const BotOperations: FC = () => {
       <BotOpsHeader ops={ops} />
       <WorkbenchSection ops={ops} />
       <BotResearchSection />
+      <GmailDriveIntakeSection />
       <TeamLoopSection ops={ops} />
       <MissionsSection ops={ops} />
       <RegistrySection ops={ops} />
