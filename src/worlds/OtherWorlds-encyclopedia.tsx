@@ -401,8 +401,8 @@ export const EncyclopediaWorld: React.FC = () => {
               </p>
               <p>
                 ACTION LEVEL: {ENCYCLOPEDIA_COUNTS.actions} RECORDS · SUB-ACTION LEVEL:{' '}
-                {ENCYCLOPEDIA_COUNTS.subActions} RECORDS — THE HIERARCHY STOPS AT STRATEGY; BATCH C IS
-                A SEPARATE OWNER FREEZE DECISION, NOT TAKEN.
+                {ENCYCLOPEDIA_COUNTS.subActions} RECORDS — BATCH C FROZEN/IMPORTED 2026-11-24;
+                SUB-ACTION IS A FUTURE OWNER FREEZE, NOT TAKEN.
               </p>
               <p className="text-white/60">
                 GAPS ARE SURFACED, NEVER FILLED. NOTHING IN THIS PANEL AUTHORIZES NEW RECORDS.
@@ -412,8 +412,8 @@ export const EncyclopediaWorld: React.FC = () => {
         })()}
       </div>
 
-      {/* ENTITY UNIVERSE — the 48 canonical entities (owner-frozen
-          Batches 1 + 2), generated from the frozen entity files.
+      {/* ENTITY UNIVERSE — the 50 canonical entities (owner-frozen
+          Batches 1 + 2 + Batch 3), generated from the frozen entity files.
           Identity fields are exactly what the frozen records carry;
           every entity is UNVERIFIED. */}
       <div className="space-y-4 rounded-2xl border border-white/10 bg-[#101010] p-5">

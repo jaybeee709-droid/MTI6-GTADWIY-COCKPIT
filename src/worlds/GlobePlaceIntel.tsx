@@ -432,7 +432,7 @@ export function GlobePlaceIntel({ ctx }: { ctx: WorldGlobeCtx }) {
           <p className="font-mono text-[10px] leading-relaxed text-[#B8B8B8]">
             WORLD ENGINE — canonical graph: 957 nodes · 1,007 relationships · 0 unresolved (live run
             over canonical records). This place has no verified link into it: encyclopedia records
-            (1,840) and entities (48) carry no location, and MTI6 never links by name alone.
+            (1,840) and entities (50) carry no location, and MTI6 never links by name alone.
             Opportunities: radar candidates carry no location — nothing to pin here (D6).
           </p>
           <div className="flex flex-wrap gap-2">

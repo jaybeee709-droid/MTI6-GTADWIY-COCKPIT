@@ -165,7 +165,7 @@ The registry and join layer is further along than 20%:
   dedicated detail view per workspace with a recorded related-workspaces panel.
 - `src/classification.ts` — 20 universal classes, a placement matrix, subclass
   vocabularies, and a 30-dimension DEX checklist with evidence-only coverage scoring.
-- `src/entity-data.ts` — 48 canonical entities (chains/assets/protocols), all UNVERIFIED.
+- `src/entity-data.ts` — 50 canonical entities (chains/assets/protocols), all UNVERIFIED.
 - `src/contract-registry.ts` / `src/contract-catalog.ts` — contract discovery and a
   source-counted catalogue (1 source UNVERIFIED / 2 SUPPORTED / 3+ STRONG).
 

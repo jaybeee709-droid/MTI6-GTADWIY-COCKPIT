@@ -295,7 +295,7 @@ export type VerificationState = 'VERIFIED' | 'UNVERIFIED' | 'DISPUTED' | 'STALE'
 export const KNOWLEDGE_VERIFICATION_CENSUS = {
   totalRecords: 1890,
   verified: 0,
-  note: '0 of 1,890 knowledge records VERIFIED today (recorded census). Verification-rate target and the 1,840 vs 1,890 census reconciliation are OPEN (O-KM-1/O-KM-2) — carried, not settled.',
+  note: '0 of 1,890 knowledge records VERIFIED today. Census reconciled 2026-12-12: 1,840 encyclopedia records + 50 canonical entities = 1,890. Verification-rate target remains OPEN (O-KM-1).',
 } as const;
 
 export interface VerificationEvidence {
