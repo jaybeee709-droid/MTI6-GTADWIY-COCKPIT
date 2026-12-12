@@ -485,6 +485,26 @@ await waitFor(
     botOpsText.includes('RAW, UNVERIFIED'),
     'harvest store is labelled RAW and unverified (v229)',
   );
+  const earningsText = routeTexts[ROUTES.findIndex(([l]) => l === 'Earnings World')] ?? '';
+  check(
+    'earnings world map opens first, honestly zero pins',
+    earningsText.includes('EARNINGS WORLD MAP') && earningsText.includes('0 PINS') &&
+    earningsText.includes('NEVER LOCATION') && earningsText.includes('RECORD A DISCOVERED OPPORTUNITY'),
+    'map + D4 legend + discovery record form render; zero recorded locations = zero pins (pkg3)',
+  );
+  check(
+    'agi capability board on Bot Operations',
+    botOpsText.includes('AGI CAPABILITY BOARD') && botOpsText.includes('PAGE_OPEN') &&
+    botOpsText.includes('EXECUTION: NOT_CONNECTED FOR EVERY BOT') &&
+    botOpsText.includes('PRESENTER / BIG SCREEN'),
+    'capability matrix + embodied presenter render with honest states (pkg3)',
+  );
+  const profileText = routeTexts[ROUTES.findIndex(([l]) => l === 'Bot Profile')] ?? '';
+  check(
+    'bot profile presenter big screen',
+    profileText.includes('PRESENTER / BIG SCREEN') && profileText.includes('RECORDED STATE ONLY'),
+    'embodied presenter stands before the big screen on Bot Profile (pkg3)',
+  );
   check(
     'bot theater on Bot Operations',
     botOpsText.includes('BOT THEATER') && botOpsText.includes('STAR NARRATES'),

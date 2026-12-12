@@ -32,6 +32,8 @@ import { loadMissionEvents } from '../mission-events';
 import { loadRegistryAuditEvents, loadRegistryRows, principalRecordFor } from '../tribe-registry';
 import { executorById, loadKinds } from '../worker-runtime';
 import { EmptyState, MonoLine, Panel, ScreenHeader, StatusPill } from './shared';
+import { BotPresenter, StarFigure, TribeFigure, speakLines } from '../worlds/BotEmbodiment';
+import { getJobForPrincipal } from '../principal-jobs';
 
 type SelectedRef = 'star' | string;
 
@@ -40,6 +42,8 @@ const CONVERGENCE_LINE =
 
 export const BotProfileScreen: React.FC = () => {
   const [selected, setSelected] = useState<SelectedRef>('star');
+  const [speaking, setSpeaking] = useState(false);
+  const [speakNote, setSpeakNote] = useState('');
   // Real assignments (v150): read from the canonical assignment
   // store the owner writes in Bot Operations. Identity still comes
   // from the roster only; an assignment is a record, not activity.
@@ -127,6 +131,43 @@ export const BotProfileScreen: React.FC = () => {
           ))}
         </div>
       </Panel>
+
+      {(() => {
+        const job = selected === 'star' ? null : getJobForPrincipal(selected);
+        const activeNow = allTasks.some(
+          (t) => t.principal === selected && (t.state === 'ACTIVE' || t.state === 'QUEUED'),
+        );
+        const lines = [
+          selected === 'star'
+            ? 'STAR (he/him) — supervisor above the principals; my face is Daniel\u2019s portrait.'
+            : `${selectedName} — Tribe principal; identity permanent, role is an assignment only.`,
+          selected === 'star'
+            ? 'I command from real state: chat, routing, narration. Execution is NOT_CONNECTED — Daniel approves and signs.'
+            : job ? job.job : 'No job card recorded.',
+          selected === 'star'
+            ? 'Server ticks and page-open work are shown on the AGI Capability Board in Bot Operations, measured — never claimed.'
+            : `Assignment: ${selectedAssignment?.currentRole ?? 'UNASSIGNED'}${selectedAssignment?.currentTask ? ` · Task: ${selectedAssignment.currentTask}` : ''} · Runtime work recorded: ${runtimeWork.length}.`,
+          activeNow ? 'A task for me is posted/active in this page right now (recorded state).' : 'Nothing is running for me right now — I will not pretend otherwise.',
+        ];
+        return (
+          <>
+            <BotPresenter
+              name={selectedName}
+              title={`${selectedName} PRESENTS — PROFILE FROM RECORDED STATE`}
+              lines={lines}
+              speaking={speaking}
+              onSpeak={() => {
+                const ok = speakLines(lines, setSpeaking);
+                setSpeakNote(ok ? '' : 'No browser voice available here — text presentation only; no talking animation faked.');
+              }}
+              figure={selected === 'star'
+                ? <StarFigure size={180} speaking={speaking} expression={speaking ? 'talking' : activeNow ? 'thinking' : 'idle'} />
+                : <TribeFigure principalId={selected} size={170} speaking={speaking} expression={speaking ? 'talking' : activeNow ? 'thinking' : 'idle'} />}
+            />
+            {speakNote && <p className="font-mono text-[10px] text-[#FFB020]">{speakNote}</p>}
+          </>
+        );
+      })()}
 
       {/* v223 — presence frame: the Tribe presence treatment
           (hologram / realistic / stylized / tactical / futuristic)

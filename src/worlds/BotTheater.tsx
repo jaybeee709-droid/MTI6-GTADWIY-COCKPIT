@@ -15,6 +15,7 @@ import type { WorkerTask } from '../worker-tasks';
 import type { RunRecord, RuntimeKindMap } from '../worker-runtime';
 import { executorById } from '../worker-runtime';
 import { CastPicker } from './PinnedPanels';
+import { StarFigure } from './BotEmbodiment';
 
 const SCENE_ICON: Record<TheaterScene, React.ReactNode> = {
   LAB: <FlaskConical className="h-5 w-5 text-[#8B5CFF]" />,
@@ -110,13 +111,20 @@ export const BotTheater: React.FC<BotTheaterProps> = ({
       </p>
 
       {/* STAR narrates the floor, from the real state. */}
-      <div className="rounded-lg border border-[#8B5CFF]/40 bg-[#050505] p-3 space-y-1">
+      <div className="flex gap-3 rounded-lg border border-[#8B5CFF]/40 bg-[#050505] p-3">
+        <div className="hidden shrink-0 sm:block">
+          <StarFigure size={92} speaking={false}
+            expression={runningIds.length + (harvestBusy ? 1 : 0) > 0 ? 'thinking' : 'idle'} />
+          <p className="text-center font-mono text-[8px] text-[#B8B8B8]">STAR · TEXT ONLY, NOT SPEAKING</p>
+        </div>
+        <div className="min-w-0 flex-1 space-y-1">
         <p className="font-mono text-[10px] text-[#8B5CFF]">STAR NARRATES — WHAT'S HAPPENING NOW</p>
         {lines.map((l, i) => (
           <p key={i} className="font-mono text-[11px] leading-relaxed text-white">
             {l}
           </p>
         ))}
+        </div>
       </div>
       <p className="font-mono text-[9px] text-[#B8B8B8]">
         SCENES: LAB · DESK · WAREHOUSE · COMMAND — THE SETTING FOLLOWS THE WORK. RESEARCH AND

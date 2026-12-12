@@ -16,6 +16,7 @@ import React, { useEffect, useState } from 'react';
 import { angelStatus, type AngelStatusView } from '../angel-registry';
 import { alertCounts, loadAngelStore, type SecurityAlert } from '../angel-security';
 import { PARALLEL_POLICY, parallelStatus } from '../worker-runtime';
+import { AngelFigure } from './BotEmbodiment';
 
 export function AngelsPanel() {
   const [alerts, setAlerts] = useState<SecurityAlert[]>([]);
@@ -44,6 +45,17 @@ export function AngelsPanel() {
         never auto-verifies anything. The owner remains the recorded actor for owner actions.
       </p>
 
+      <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="Approved Angels — dark shiny metal robots">
+        {approved.map((angel) => (
+          <div key={`fig-${angel.id}`} className="rounded-md border border-[#2a2a3a] bg-[#050505] p-2 text-center">
+            <AngelFigure angelId={angel.id} size={86} active={angel.status === 'ACTIVE'} />
+            <span className="block font-mono text-[10px] font-bold text-white">{angel.name}</span>
+            <span className="block font-mono text-[8px] text-zinc-500">
+              {angel.id === 'angel-raphael' ? 'dark metal · TEAL glow' : 'dark metal · blue glow'} · {angel.status}
+            </span>
+          </div>
+        ))}
+      </div>
       <div className="space-y-3">
         {approved.map((angel) => (
           <div key={angel.id} className="rounded-md border border-[#2a2a3a] bg-[#12121c] p-3">

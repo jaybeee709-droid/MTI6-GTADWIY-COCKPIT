@@ -16,6 +16,12 @@ import {
   MEMBERSHIP_RULE,
 } from '../worlds-data';
 import { SPACE_BG } from './CryptoWorld';
+import { EarningsWorldMap } from './EarningsWorldMap';
+import {
+  computeEarningsSummary, loadEarningsVisits, loadOpportunities,
+  recordCategoryVisit, recordOpportunity, type EarningsOpportunity,
+} from '../earnings-world';
+import { earningsLocationFor } from '../world-data';
 
 const TABS: string[] = ['All 20', ...EARNINGS_CATEGORIES];
 
@@ -24,7 +30,36 @@ const TABS: string[] = ['All 20', ...EARNINGS_CATEGORIES];
 // No earnings feed is connected either: no trend bars are shown.
 
 export const EarningsWorld: React.FC = () => {
+  // Package 3: clicking Earnings World opens the world map view
+  // first (D4 honest pins); the operational hub stays below it.
   const [activeTab, setActiveTab] = useState<string>('All 20');
+  const [records, setRecords] = useState<EarningsOpportunity[]>(() => loadOpportunities());
+  const [visits, setVisits] = useState(() => loadEarningsVisits());
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [form, setForm] = useState({ category: 'Gig Economy Opportunities', title: '', source: '', placeLabel: '', lat: '', lon: '' });
+  const [formMsg, setFormMsg] = useState('');
+  const summary = computeEarningsSummary(records, visits);
+  const selectCategory = (category: string) => {
+    setSelectedCategory(category);
+    setActiveTab(category);
+    setVisits(recordCategoryVisit(category));
+  };
+  const submitRecord = (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = recordOpportunity({
+      category: form.category, title: form.title, source: form.source,
+      placeLabel: form.placeLabel || undefined,
+      lat: form.lat === '' ? undefined : Number(form.lat),
+      lon: form.lon === '' ? undefined : Number(form.lon),
+    });
+    if (res.ok) {
+      setRecords(res.records);
+      setForm({ ...form, title: '', source: '', placeLabel: '', lat: '', lon: '' });
+      setFormMsg('Recorded UNVERIFIED. It pins only if D4 allows the lane and a real location was recorded.');
+    } else {
+      setFormMsg(res.errors.join(' '));
+    }
+  };
   const [query, setQuery] = useState('');
   const [aiInput, setAiInput] = useState('');
   // Demo console only: no AI backend is connected. Entries are logged
@@ -83,6 +118,58 @@ export const EarningsWorld: React.FC = () => {
         </div>
       </div>
 
+      <EarningsWorldMap records={records} summary={summary}
+        selectedCategory={selectedCategory} onSelectCategory={selectCategory} />
+
+      {/* Record a discovered opportunity — the only way a pin is born */}
+      <form onSubmit={submitRecord} className="space-y-2 rounded-xl border border-white/10 bg-[#101010] p-4">
+        <p className="font-mono text-xs text-[#00B7FF]">RECORD A DISCOVERED OPPORTUNITY — UNVERIFIED, SOURCE REQUIRED</p>
+        <p className="font-mono text-[10px] leading-relaxed text-[#B8B8B8]">
+          DISCOVERY RECORDS; IT NEVER INVENTS. NO AMOUNT FIELD EXISTS — EARNINGS ARE NEVER
+          CLAIMED HERE. LOCATION IS STRIPPED FOR THE 12 NEVER LANES (D4).
+        </p>
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          <label className="font-mono text-[10px] text-[#B8B8B8]">CATEGORY
+            <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}
+              className="mt-1 min-h-[44px] w-full rounded bg-[#050505] px-2 text-[11px] text-white border border-white/15">
+              {EARNINGS_CATEGORIES.map((c) => (
+                <option key={c} value={c}>{c} — {earningsLocationFor(c)}</option>
+              ))}
+            </select>
+          </label>
+          <label className="font-mono text-[10px] text-[#B8B8B8]">TITLE (SPECIFIC OPPORTUNITY)
+            <input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })}
+              placeholder="What exactly was found?" className="mt-1 min-h-[44px] w-full rounded bg-[#050505] px-2 text-[11px] text-white border border-white/15" />
+          </label>
+          <label className="font-mono text-[10px] text-[#B8B8B8]">SOURCE (PROVENANCE)
+            <input value={form.source} onChange={(e) => setForm({ ...form, source: e.target.value })}
+              placeholder="Where was it found?" className="mt-1 min-h-[44px] w-full rounded bg-[#050505] px-2 text-[11px] text-white border border-white/15" />
+          </label>
+          <label className="font-mono text-[10px] text-[#B8B8B8]">PLACE IT RESIDES (IF REAL)
+            <input value={form.placeLabel} disabled={earningsLocationFor(form.category) === 'NEVER'}
+              onChange={(e) => setForm({ ...form, placeLabel: e.target.value })}
+              placeholder={earningsLocationFor(form.category) === 'NEVER' ? 'D4: NEVER carries location' : 'City, state / country'}
+              className="mt-1 min-h-[44px] w-full rounded bg-[#050505] px-2 text-[11px] text-white border border-white/15 disabled:opacity-40" />
+          </label>
+          <label className="font-mono text-[10px] text-[#B8B8B8]">LATITUDE
+            <input value={form.lat} disabled={earningsLocationFor(form.category) === 'NEVER'} inputMode="decimal"
+              onChange={(e) => setForm({ ...form, lat: e.target.value })} placeholder="-90 … 90"
+              className="mt-1 min-h-[44px] w-full rounded bg-[#050505] px-2 text-[11px] text-white border border-white/15 disabled:opacity-40" />
+          </label>
+          <label className="font-mono text-[10px] text-[#B8B8B8]">LONGITUDE
+            <input value={form.lon} disabled={earningsLocationFor(form.category) === 'NEVER'} inputMode="decimal"
+              onChange={(e) => setForm({ ...form, lon: e.target.value })} placeholder="-180 … 180"
+              className="mt-1 min-h-[44px] w-full rounded bg-[#050505] px-2 text-[11px] text-white border border-white/15 disabled:opacity-40" />
+          </label>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="submit" className="min-h-[44px] rounded-lg bg-[#00B7FF] px-4 font-mono text-[11px] font-bold text-black">
+            RECORD OPPORTUNITY
+          </button>
+          {formMsg && <p className="font-mono text-[10px] text-[#FFB020]">{formMsg}</p>}
+        </div>
+      </form>
+
       {/* 3-Pane Operational Hub */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
         {/* Left Pane: Non-Crypto Opportunity Scanner + Operational Earnings Chart */}
@@ -139,7 +226,7 @@ export const EarningsWorld: React.FC = () => {
               <button
                 key={tab}
                 type="button"
-                onClick={() => setActiveTab(tab)}
+                onClick={() => (tab === 'All 20' ? (setActiveTab(tab), setSelectedCategory(null)) : selectCategory(tab))}
                 className={`px-2 py-0.5 rounded text-[10px] font-mono ${
                   activeTab === tab
                     ? 'bg-[#00B7FF] text-[#050505] font-semibold'
@@ -152,12 +239,21 @@ export const EarningsWorld: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-64 overflow-y-auto">
-            {visibleCategories.map((name) => (
-              <div key={name} className="p-2.5 rounded-lg bg-[#151515] border border-white/10 space-y-1">
-                <div className="text-xs font-semibold text-white">{name}</div>
-                <p className="text-[11px] text-[#B8B8B8] line-clamp-2">{EARNINGS_DETAILS[name]}</p>
-              </div>
-            ))}
+            {visibleCategories.map((name) => {
+              const cs = summary.categories.find((c) => c.category === name);
+              return (
+                <button key={name} type="button" onClick={() => selectCategory(name)}
+                  aria-pressed={selectedCategory === name}
+                  className={`p-2.5 rounded-lg bg-[#151515] border text-left space-y-1 min-h-[44px] ${selectedCategory === name ? 'border-[#00B7FF]' : 'border-white/10'}`}>
+                  <div className="text-xs font-semibold text-white">{name}</div>
+                  <p className="text-[11px] text-[#B8B8B8] line-clamp-2">{EARNINGS_DETAILS[name]}</p>
+                  <p className="font-mono text-[9px] text-white/50">
+                    {cs?.rule} · {cs?.state} · {cs?.records ?? 0} RECORDED · {cs?.pins ?? 0} PINS
+                    {cs && cs.visits > 0 ? ' · DISCOVERED ✓' : ''}
+                  </p>
+                </button>
+              );
+            })}
           </div>
         </div>
 
