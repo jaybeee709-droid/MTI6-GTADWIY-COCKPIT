@@ -335,13 +335,73 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
   const [edges, setEdges] = useState({ top: false, left: false, right: false, bottom: false });
   const [menu, setMenu] = useState<keyof typeof edges | null>(null);
   const [talkOpen, setTalkOpen] = useState(false);
+  // Daniel globe spec 2026-12-12: named glowing edge tabs inside
+  // the map (left/right), slide-out overlay, auto-collapse.
+  type GlobeTab = 'layers'|'intelligence'|'earnings'|'bots'|'alerts'|'sources'|'filters'|'views'|'analytics'|'missions';
+  const [openTab, setOpenTab] = useState<GlobeTab | null>(null);
+  const savedContextRef = useRef<{edges: typeof edges; openTab: GlobeTab | null; zoom: number; lon: number; lat: number} | null>(null);
+  const openTalk = () => {
+    savedContextRef.current = { edges, openTab, zoom: mapView.zoom, lon: mapView.lon, lat: mapView.lat };
+    collapseAll(); setOpenTab(null); setTalkOpen(true);
+  };
+  const closeTalk = () => {
+    setTalkOpen(false);
+    const saved = savedContextRef.current;
+    if (saved) { setEdges(saved.edges); setOpenTab(saved.openTab); }
+    // Map never unmounted under talk stage: zoom/position/focus exact.
+  };
+  const recordedAlerts = loadAngelStore().alerts;
+  const urgentAlerts = recordedAlerts.filter((a) => a.state === 'CONFIRMED' || a.state === 'ACTIVE');
+  const LEFT_TABS: {id: GlobeTab; icon: string; label: string}[] = [
+    {id:'layers',icon:'🌐',label:'Layers'},{id:'intelligence',icon:'📊',label:'Intelligence'},
+    {id:'earnings',icon:'💰',label:'Earnings'},{id:'bots',icon:'🤖',label:'Bot Activity'},
+    {id:'alerts',icon:'⚠️',label:'Alerts'}];
+  const RIGHT_TABS: {id: GlobeTab; icon: string; label: string}[] = [
+    {id:'sources',icon:'🛰',label:'Data Sources'},{id:'filters',icon:'🔍',label:'Filters'},
+    {id:'views',icon:'🗺',label:'View Modes'},{id:'analytics',icon:'📈',label:'Analytics'},
+    {id:'missions',icon:'🎯',label:'Missions'}];
+  const edgeTab = (t:{id:GlobeTab;icon:string;label:string}, side:'left'|'right') => (
+    <button key={t.id} type="button" aria-pressed={openTab===t.id} aria-label={`${t.label} edge tab`}
+      onClick={() => setOpenTab(openTab===t.id ? null : t.id)}
+      className={`flex min-h-[44px] items-center gap-1 border px-1.5 font-mono text-[9px] font-bold backdrop-blur transition ${side==='left'?'rounded-r-lg border-l-0':'rounded-l-lg border-r-0'} ${t.id==='alerts' && urgentAlerts.length>0 ? 'border-[#FF3B30] bg-[#FF3B30]/25 text-white shadow-[0_0_14px_rgba(255,59,48,.7)]' : openTab===t.id ? 'border-[#00B7FF] bg-[#00B7FF]/25 text-white shadow-[0_0_14px_rgba(0,183,255,.6)]' : 'border-white/25 bg-[#050505]/82 text-[#B8B8B8] shadow-[0_0_8px_rgba(0,183,255,.25)] hover:border-[#00B7FF]/70 hover:text-white'}`}>
+      <span aria-hidden>{t.icon}</span><span className="hidden sm:inline">{t.label}</span>
+      {t.id==='alerts' && urgentAlerts.length>0 && <span>{urgentAlerts.length}</span>}
+    </button>
+  );
+  const tabPanel = () => {
+    if (!openTab) return null;
+    const all=[...LEFT_TABS,...RIGHT_TABS]; const meta=all.find(t=>t.id===openTab)!;
+    const left = LEFT_TABS.some(t=>t.id===openTab);
+    const honest=(t:string)=><p className="font-mono text-[11px] leading-relaxed text-[#B8B8B8]">{t}</p>;
+    return (
+      <div role="dialog" aria-label={`${meta.label} panel`} className={`absolute bottom-14 top-14 z-30 w-[min(340px,86vw)] space-y-4 overflow-y-auto rounded-xl border border-[#00B7FF]/40 bg-[#050505]/96 p-3 shadow-[0_0_30px_rgba(0,183,255,.25)] backdrop-blur ${left?'left-12':'right-12'}`}>
+        <div className="flex items-center justify-between">
+          <span className="font-mono text-[11px] font-bold text-white">{meta.icon} {meta.label.toUpperCase()}</span>
+          <button type="button" onClick={()=>setOpenTab(null)} aria-label={`Collapse ${meta.label}`} className="flex h-9 w-9 items-center justify-center rounded-md border border-white/25 font-mono text-white">✕</button>
+        </div>
+        {openTab==='layers' && <GlobeMapViewBar ctx={ctx} />}
+        {openTab==='intelligence' && <><GlobePlaceIntel ctx={ctx} /><GlobeStatusCard ctx={ctx} /></>}
+        {openTab==='earnings' && <>{honest(LAYERS.find(l=>l.id==='earnings')?.statusText ?? 'Earnings layer status UNKNOWN')}
+          <button type="button" onClick={()=>onSelectWorld?.('earnings')} className="min-h-[44px] w-full rounded-lg border border-[#00B7FF]/50 px-3 font-mono text-[11px] font-bold text-white">OPEN EARNINGS WORLD →</button></>}
+        {openTab==='bots' && <GlobeActivityCard ctx={ctx} />}
+        {openTab==='alerts' && (recordedAlerts.length===0 ? honest('No recorded alerts. Red only when CONFIRMED and active — nothing invented.')
+          : recordedAlerts.slice(0,12).map(a=><p key={a.id} className={`rounded-lg border p-2 font-mono text-[11px] ${a.state==='CONFIRMED'||a.state==='ACTIVE'?'border-[#FF3B30]/70 text-white':'border-white/15 text-[#B8B8B8]'}`}>{a.state} · {a.severity} · {a.title}</p>))}
+        {openTab==='sources' && <GlobeProviderContracts ctx={ctx} />}
+        {openTab==='filters' && <><GlobeGoToPlace ctx={ctx} />{honest(`Focused layer: ${focusedMeta.label} · ${activeLayers.length} layer(s) on. Filters act on recorded map state only.`)}</>}
+        {openTab==='views' && <><GlobeTiltBar ctx={ctx} /><GlobeCoverageBar ctx={ctx} /></>}
+        {openTab==='analytics' && <><GlobeCoverageCard ctx={ctx} /><GlobeProvenanceCard ctx={ctx} /><GlobeCockpitHealth ctx={ctx} /></>}
+        {openTab==='missions' && <>{honest('Recorded missions live in Bot Operations — progress from real recorded work only, never invented XP.')}
+          <button type="button" onClick={()=>onSelectWorld?.('bots')} className="min-h-[44px] w-full rounded-lg border border-[#8B5CFF]/60 px-3 font-mono text-[11px] font-bold text-white">OPEN BOT OPERATIONS →</button></>}
+      </div>
+    );
+  };
   const [bubblesOn, setBubblesOn] = useState(true);
   useEffect(() => {
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => { document.body.style.overflow = prev; };
   }, []);
-  const collapseAll = () => { setEdges({ top: false, left: false, right: false, bottom: false }); setMenu(null); };
+  const collapseAll = () => { setEdges({ top: false, left: false, right: false, bottom: false }); setMenu(null); setOpenTab(null); };
   const EDGE_OPTIONS: Record<keyof typeof edges, string[]> = {
     top: ['Header + worlds', 'Map column', 'Map view / lens'],
     left: ['Status / position', 'Provider contracts', 'Go to place'],
@@ -383,12 +443,13 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
 
   return (
     <div className="relative h-[calc(100dvh-72px)] min-h-[540px] overflow-hidden bg-[#050505] text-white" style={SPACE_BG}>
-      <div className={`absolute inset-0 transition duration-300 ${talkOpen ? 'scale-[1.02] opacity-35 blur-[2px]' : menu || edges.top || edges.left || edges.right || edges.bottom ? 'opacity-80' : 'opacity-100'}`}>
+      <div className={`absolute inset-0 transition duration-300 ${talkOpen ? 'scale-[1.02] opacity-40 blur-[3px]' : menu || edges.top || edges.left || edges.right || edges.bottom ? 'opacity-80' : 'opacity-100'}`}>
         <GlobeMapContainer ctx={ctx} />
       </div>
       {edgeBtn('top', 'TOP', 'left-1/2 top-2 -translate-x-1/2')}
-      {edgeBtn('left', '◂ LEFT', 'left-2 top-1/2 -translate-y-1/2 [writing-mode:vertical-rl]')}
-      {edgeBtn('right', 'RIGHT ▸', 'right-2 top-1/2 -translate-y-1/2 [writing-mode:vertical-rl]')}
+      <span className="absolute left-0 top-1/2 z-40 flex -translate-y-1/2 flex-col gap-1.5" aria-label="Left globe edge tabs">{LEFT_TABS.map(t=>edgeTab(t,'left'))}</span>
+      <span className="absolute right-0 top-1/2 z-40 flex -translate-y-1/2 flex-col items-end gap-1.5" aria-label="Right globe edge tabs">{RIGHT_TABS.map(t=>edgeTab(t,'right'))}</span>
+      {tabPanel()}
       {edgeBtn('bottom', 'BOTTOM', 'bottom-2 left-1/2 -translate-x-1/2')}
       <span className="absolute left-2 top-2 z-40 flex gap-1.5">
         <button type="button" onClick={collapseAll} aria-label="Collapse all panels"
@@ -400,7 +461,7 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
           BUBBLES {bubblesOn ? 'ON' : 'OFF'}
         </button>
       </span>
-      <button type="button" onClick={() => { collapseAll(); setTalkOpen(true); }} aria-label="Talk to STAR or any bot full screen"
+      <button type="button" onClick={openTalk} aria-label="Talk to STAR or any bot full screen"
         className="absolute bottom-2 left-2 z-40 flex h-10 items-center rounded-full border border-[#8B5CFF]/70 bg-[#8B5CFF]/25 px-3 font-mono text-[10px] font-bold text-white backdrop-blur hover:bg-[#8B5CFF]/40">
         🎙 TALK STAR / BOTS
       </button>
@@ -414,7 +475,7 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
         {bubble(starConfigured === null ? 'STAR: CHECKING GATEWAY…' : starConfigured ? 'STAR: CONNECTED VIA GATEWAY' : 'STAR: DEMO / NOT_CONNECTED', 'right-24 bottom-14')}
         {bubble('EXECUTION DISABLED · READ-ONLY OBSERVATION', 'left-1/2 top-12 -translate-x-1/2 hidden md:block')}
       </>)}
-      {talkOpen && <BotTalkFullScreen onClose={() => setTalkOpen(false)} />}
+      {talkOpen && <BotTalkFullScreen onClose={closeTalk} />}
       {edges.top && (
         <div className="absolute inset-x-2 top-11 z-30 max-h-[68dvh] space-y-3 overflow-y-auto rounded-xl border border-[#00B7FF]/30 bg-[#050505]/95 p-3 backdrop-blur">
           <GlobeHeader ctx={ctx} />

@@ -229,14 +229,19 @@ await waitFor(
 // panels behind them. Open TOP drawer for the header checks.
   check(
     'default route is World Map full screen with edge toggles',
-    ['TOP', 'LEFT', 'RIGHT', 'BOTTOM'].every((t) => main().textContent.includes(t)),
-    'top/left/right/bottom toggles on first paint, map full screen',
+    ['TOP', 'BOTTOM', 'Layers', 'Alerts', 'Data Sources', 'Missions'].every((t) => main().textContent.includes(t)),
+    'top/bottom toggles + named left/right edge tabs on first paint',
   );
-  for (const edge of ['TOP', 'LEFT', 'RIGHT', 'BOTTOM']) {
+  for (const edge of ['TOP', 'BOTTOM']) {
     [...main().querySelectorAll('button')]
       .find((b) => b.getAttribute('aria-label') === `Toggle ${edge} panel`)?.click();
     await waitFor(() => main()?.querySelector('[role="menu"]'), 5000, `${edge} dropdown options`);
     main().querySelector('[role="menu"] button')?.click();
+  }
+  for (const tab of ['Analytics', 'Intelligence']) {
+    [...main().querySelectorAll('button')]
+      .find((b) => b.getAttribute('aria-label') === `${tab} edge tab`)?.click();
+    await waitFor(() => main()?.textContent.includes(tab.toUpperCase()), 5000, `${tab} edge tab panel`);
   }
   await waitFor(
     () => main()?.textContent.includes('WORLD MAP · MASTER COMMAND') &&

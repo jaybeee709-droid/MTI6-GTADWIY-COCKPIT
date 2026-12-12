@@ -4,15 +4,22 @@ import { Send, X } from 'lucide-react';
 import { STAR_EXPRESSIONS, STAR_PORTRAIT } from './star-avatar-data';
 import { type AppState } from './app-core';
 import { StarBrowserSurface } from './app-star-browser';
+import { loadAngelStore } from './angel-security';
 
 export function StarOrb({ app }: { app: AppState }) {
   const { activeWorld, executionMode, sendStar, setStarCorrection, setStarFeedbackFor, setStarInput, setStarOrbOpen, starBusy, starConfigured, starCorrection, starFeedbackFor, starInput, starLastReply, starModel, starOrbOpen, starThread, submitStarCorrection } = app;
+  // Floating states (Daniel spec): purple idle, electric blue
+  // listening/talking (open or busy), red ONLY confirmed+active alert.
+  const urgent = loadAngelStore().alerts.some((a) => a.state === 'CONFIRMED' || a.state === 'ACTIVE');
+  const orbState = urgent ? 'urgent' : starBusy || starOrbOpen ? 'active' : 'idle';
+  const orbColor = orbState === 'urgent' ? '#FF3B30' : orbState === 'active' ? '#00B7FF' : '#8B5CFF';
   return (
     <>
       {/* Persistent Lower-Right STAR Orb */}
+      {starOrbOpen && <div aria-hidden className="fixed inset-0 z-[69] bg-black/55 backdrop-blur-[2px]" onClick={() => setStarOrbOpen(false)} />}
       <div className="fixed bottom-5 right-5 z-[70] flex flex-col items-end gap-2">
         {starOrbOpen && (
-          <div className="mti6-star-panel max-h-[calc(100dvh-7rem)] w-80 max-w-[calc(100vw-2.5rem)] overflow-y-auto rounded-2xl border border-[#00B7FF]/40 bg-[#101010] p-4 shadow-2xl text-xs">
+          <div className="mti6-star-panel max-h-[calc(100dvh-7rem)] w-[min(560px,calc(100vw-2.5rem))] overflow-y-auto rounded-2xl border border-[#00B7FF]/40 bg-[#101010] p-4 shadow-2xl text-xs">
             <div className="flex items-center justify-between border-b border-white/10 pb-2 mb-2">
               <span className="font-semibold text-[#00B7FF] flex items-center gap-1.5">
                 {/* STAR's face is the owner's designated portrait
@@ -151,9 +158,13 @@ export function StarOrb({ app }: { app: AppState }) {
         <button
           onClick={() => setStarOrbOpen((v) => !v)}
           aria-label="STAR Orb"
-          className="relative flex h-14 w-14 items-center justify-center overflow-visible rounded-full border border-[#00B7FF]/60 bg-[#101010] shadow-[0_0_25px_rgba(0,183,255,0.45)] transition hover:scale-105"
+          aria-pressed={starOrbOpen}
+          data-orb-state={orbState}
+          title={orbState === 'urgent' ? 'STAR — urgent confirmed alert' : orbState === 'active' ? 'STAR — listening/talking' : 'STAR — idle'}
+          className="relative flex h-14 w-14 items-center justify-center overflow-visible rounded-full border-2 bg-[#101010] transition hover:scale-105"
+          style={{ borderColor: orbColor, boxShadow: `0 0 25px ${orbColor}88` }}
         >
-          <img src={STAR_PORTRAIT} alt="STAR" className="h-full w-full object-cover" /><span className="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded bg-[#8B5CFF] px-1 font-mono text-[8px] font-bold text-white">CHAT</span>
+          <img src={STAR_PORTRAIT} alt="STAR" className="h-full w-full object-cover" /><span className="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded px-1 font-mono text-[8px] font-bold text-white" style={{ background: orbColor }}>✨ CHAT</span>
         </button>
       </div>
     </>
