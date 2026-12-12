@@ -235,6 +235,8 @@ await waitFor(
   for (const edge of ['TOP', 'LEFT', 'RIGHT', 'BOTTOM']) {
     [...main().querySelectorAll('button')]
       .find((b) => b.getAttribute('aria-label') === `Toggle ${edge} panel`)?.click();
+    await waitFor(() => main()?.querySelector('[role="menu"]'), 5000, `${edge} dropdown options`);
+    main().querySelector('[role="menu"] button')?.click();
   }
   await waitFor(
     () => main()?.textContent.includes('WORLD MAP · MASTER COMMAND') &&

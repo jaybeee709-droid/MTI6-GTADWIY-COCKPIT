@@ -36,6 +36,7 @@ import { GlobeMapContainer } from './GlobeMapContainer';
 import { GlobeGoToPlace, GlobeProviderContracts, GlobeStatusCard } from './GlobeSidebar-1';
 import { GlobePlaceIntel } from './GlobePlaceIntel';
 import { GlobeActivityCard, GlobeCockpitHealth, GlobeCoverageCard, GlobeProvenanceCard, GlobeWeatherCard } from './GlobeSidebar-2';
+import { BotTalkFullScreen } from './BotTalkFullScreen';
 
 export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
 
@@ -325,48 +326,111 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
     placeText, setPlaceText, placeSearch, placeMarker, setPlaceMarker, tappedPoint, setTappedPoint, tapNamed, searchPlace, choosePlace, handleMapTap,
   };
 
-  // Full-screen map shell (Daniel 2026-12-12): the map owns the
-  // whole viewport; every panel lives behind an edge toggle —
-  // top / left / right / bottom. Closed by default so the map
-  // is full screen; drawers overlay, never shrink the map.
+  // Full-screen map shell v2 (Daniel 2026-12-12): no scroll
+  // past the map (body locked while globe mounted), SMALL edge
+  // toggles inside the map opening dropdown options, COLLAPSE
+  // ALL, info bubbles, TALK full screen with prior screen
+  // faded behind. Chat = floating STAR orb bottom-right (app
+  // shell, z above drawers). Drawers overlay, never shrink map.
   const [edges, setEdges] = useState({ top: false, left: false, right: false, bottom: false });
-  const toggleEdge = (e: keyof typeof edges) => setEdges((v) => ({ ...v, [e]: !v[e] }));
+  const [menu, setMenu] = useState<keyof typeof edges | null>(null);
+  const [talkOpen, setTalkOpen] = useState(false);
+  const [bubblesOn, setBubblesOn] = useState(true);
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = prev; };
+  }, []);
+  const collapseAll = () => { setEdges({ top: false, left: false, right: false, bottom: false }); setMenu(null); };
+  const EDGE_OPTIONS: Record<keyof typeof edges, string[]> = {
+    top: ['Header + worlds', 'Map column', 'Map view / lens'],
+    left: ['Status / position', 'Provider contracts', 'Go to place'],
+    right: ['Place intel', 'Weather', 'Provenance', 'Coverage', 'Cockpit health', 'Activity'],
+    bottom: ['Tilt / rotate', 'Coverage bar', 'Domain radars', 'Transit departures'],
+  };
   const edgeBtn = (e: keyof typeof edges, label: string, pos: string) => (
-    <button type="button" aria-pressed={edges[e]} aria-label={`Toggle ${e.toUpperCase()} panel`}
-      onClick={() => toggleEdge(e)}
-      className={`absolute z-40 flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border px-2 font-mono text-[10px] font-bold backdrop-blur ${pos} ${edges[e] ? 'border-[#00B7FF] bg-[#00B7FF]/25 text-white' : 'border-white/25 bg-[#050505]/80 text-[#B8B8B8] hover:border-[#00B7FF]/70 hover:text-white'}`}>
-      {label} {edges[e] ? '▾' : '▸'}
-    </button>
+    <span key={e} className={`absolute z-40 ${pos}`}>
+      <button type="button" aria-pressed={edges[e]} aria-haspopup="menu" aria-expanded={menu === e}
+        aria-label={`Toggle ${e.toUpperCase()} panel`}
+        onClick={() => setMenu(menu === e ? null : e)}
+        className={`flex h-8 min-w-8 items-center justify-center rounded-md border px-1.5 font-mono text-[9px] font-bold backdrop-blur ${edges[e] ? 'border-[#00B7FF] bg-[#00B7FF]/25 text-white' : 'border-white/25 bg-[#050505]/80 text-[#B8B8B8] hover:border-[#00B7FF]/70 hover:text-white'}`}>
+        {label} {edges[e] ? '▾' : '▸'}
+      </button>
+      {menu === e && (
+        <span role="menu" aria-label={`${e} dropdown options`}
+          className="absolute left-1/2 top-full z-50 mt-1 flex w-44 -translate-x-1/2 flex-col gap-1 rounded-lg border border-[#00B7FF]/40 bg-[#050505]/96 p-1.5 shadow-2xl">
+          {EDGE_OPTIONS[e].map((opt) => (
+            <button key={opt} type="button" role="menuitem"
+              onClick={() => { setEdges((v) => ({ ...v, [e]: true })); setMenu(null); }}
+              className="min-h-[36px] rounded-md border border-white/12 bg-[#101010] px-2 text-left font-mono text-[10px] text-white hover:border-[#00B7FF]/60">
+              {opt}
+            </button>
+          ))}
+          <button type="button" role="menuitem"
+            onClick={() => { setEdges((v) => ({ ...v, [e]: false })); setMenu(null); }}
+            className="min-h-[36px] rounded-md border border-white/12 px-2 text-left font-mono text-[10px] text-[#B8B8B8]">
+            Collapse {e}
+          </button>
+        </span>
+      )}
+    </span>
+  );
+  const bubble = (text: string, pos: string) => (
+    <span key={text} className={`pointer-events-none absolute z-20 max-w-[220px] rounded-2xl rounded-bl-sm border border-[#00B7FF]/35 bg-[#050505]/82 px-2.5 py-1.5 font-mono text-[9px] leading-snug text-[#d7f3ff] backdrop-blur ${pos}`}>
+      {text}
+    </span>
   );
 
   return (
     <div className="relative h-[calc(100dvh-72px)] min-h-[540px] overflow-hidden bg-[#050505] text-white" style={SPACE_BG}>
-      <div className="absolute inset-0">
+      <div className={`absolute inset-0 transition duration-300 ${talkOpen ? 'scale-[1.02] opacity-35 blur-[2px]' : menu || edges.top || edges.left || edges.right || edges.bottom ? 'opacity-80' : 'opacity-100'}`}>
         <GlobeMapContainer ctx={ctx} />
       </div>
       {edgeBtn('top', 'TOP', 'left-1/2 top-2 -translate-x-1/2')}
       {edgeBtn('left', '◂ LEFT', 'left-2 top-1/2 -translate-y-1/2 [writing-mode:vertical-rl]')}
       {edgeBtn('right', 'RIGHT ▸', 'right-2 top-1/2 -translate-y-1/2 [writing-mode:vertical-rl]')}
       {edgeBtn('bottom', 'BOTTOM', 'bottom-2 left-1/2 -translate-x-1/2')}
-      <p className="pointer-events-none absolute bottom-2 left-2 z-30 hidden rounded bg-[#050505]/75 px-2 py-1 font-mono text-[9px] text-[#B8B8B8] sm:block">
-        DRAG PAN ANYWHERE · SCROLL/PINCH ZOOM ANYWHERE · DBL-CLICK IN · SHIFT+DBL-CLICK OUT
+      <span className="absolute left-2 top-2 z-40 flex gap-1.5">
+        <button type="button" onClick={collapseAll} aria-label="Collapse all panels"
+          className="flex h-8 items-center rounded-md border border-white/25 bg-[#050505]/85 px-2 font-mono text-[9px] font-bold text-white backdrop-blur hover:border-[#00B7FF]/70">
+          COLLAPSE ALL
+        </button>
+        <button type="button" onClick={() => setBubblesOn((b) => !b)} aria-pressed={bubblesOn} aria-label="Toggle info bubbles"
+          className="flex h-8 items-center rounded-md border border-white/25 bg-[#050505]/85 px-2 font-mono text-[9px] font-bold text-white backdrop-blur hover:border-[#00B7FF]/70">
+          BUBBLES {bubblesOn ? 'ON' : 'OFF'}
+        </button>
+      </span>
+      <button type="button" onClick={() => { collapseAll(); setTalkOpen(true); }} aria-label="Talk to STAR or any bot full screen"
+        className="absolute bottom-2 left-2 z-40 flex h-10 items-center rounded-full border border-[#8B5CFF]/70 bg-[#8B5CFF]/25 px-3 font-mono text-[10px] font-bold text-white backdrop-blur hover:bg-[#8B5CFF]/40">
+        🎙 TALK STAR / BOTS
+      </button>
+      <p className="pointer-events-none absolute bottom-2 left-1/2 z-20 hidden -translate-x-1/2 rounded bg-[#050505]/75 px-2 py-1 font-mono text-[9px] text-[#B8B8B8] lg:block">
+        DRAG PAN ANYWHERE · SCROLL/PINCH ZOOM ANYWHERE · CHAT = STAR ORB BOTTOM-RIGHT ↘
       </p>
+      {bubblesOn && !talkOpen && (<>
+        {bubble(`${mapView.level} · z${mapView.zoom.toFixed(1)} · ${baseLabel}`, 'left-14 top-12')}
+        {bubble(`${activeLayers.length} LAYER${activeLayers.length === 1 ? '' : 'S'} ON · ${focusedMeta.label}`, 'right-14 top-12')}
+        {bubble(focusPoint ? `FOCUS: ${focusPoint.label}` : 'TAP ANYWHERE — WHAT\'S HERE?', 'left-14 bottom-14')}
+        {bubble(starConfigured === null ? 'STAR: CHECKING GATEWAY…' : starConfigured ? 'STAR: CONNECTED VIA GATEWAY' : 'STAR: DEMO / NOT_CONNECTED', 'right-24 bottom-14')}
+        {bubble('EXECUTION DISABLED · READ-ONLY OBSERVATION', 'left-1/2 top-12 -translate-x-1/2 hidden md:block')}
+      </>)}
+      {talkOpen && <BotTalkFullScreen onClose={() => setTalkOpen(false)} />}
       {edges.top && (
-        <div className="absolute inset-x-2 top-14 z-30 max-h-[62dvh] space-y-3 overflow-y-auto rounded-xl border border-[#00B7FF]/30 bg-[#050505]/95 p-3 backdrop-blur">
+        <div className="absolute inset-x-2 top-11 z-30 max-h-[68dvh] space-y-3 overflow-y-auto rounded-xl border border-[#00B7FF]/30 bg-[#050505]/95 p-3 backdrop-blur">
           <GlobeHeader ctx={ctx} />
           <GlobeMapColumnHead ctx={ctx} />
           <GlobeMapViewBar ctx={ctx} />
         </div>
       )}
       {edges.left && (
-        <div className="absolute bottom-14 left-14 top-14 z-30 w-[min(340px,86vw)] space-y-4 overflow-y-auto rounded-xl border border-[#00B7FF]/30 bg-[#050505]/95 p-3 backdrop-blur">
+        <div className="absolute bottom-11 left-11 top-11 z-30 w-[min(340px,86vw)] space-y-4 overflow-y-auto rounded-xl border border-[#00B7FF]/30 bg-[#050505]/95 p-3 backdrop-blur">
           <GlobeStatusCard ctx={ctx} />
           <GlobeProviderContracts ctx={ctx} />
           <GlobeGoToPlace ctx={ctx} />
         </div>
       )}
       {edges.right && (
-        <div className="absolute bottom-14 right-14 top-14 z-30 w-[min(340px,86vw)] space-y-4 overflow-y-auto rounded-xl border border-[#00B7FF]/30 bg-[#050505]/95 p-3 backdrop-blur">
+        <div className="absolute bottom-11 right-11 top-11 z-30 w-[min(340px,86vw)] space-y-4 overflow-y-auto rounded-xl border border-[#00B7FF]/30 bg-[#050505]/95 p-3 backdrop-blur">
           <GlobePlaceIntel ctx={ctx} />
           <GlobeWeatherCard ctx={ctx} />
           <GlobeProvenanceCard ctx={ctx} />
@@ -376,7 +440,7 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
         </div>
       )}
       {edges.bottom && (
-        <div className="absolute inset-x-2 bottom-14 z-30 max-h-[62dvh] space-y-3 overflow-y-auto rounded-xl border border-[#00B7FF]/30 bg-[#050505]/95 p-3 backdrop-blur">
+        <div className="absolute inset-x-2 bottom-11 z-30 max-h-[68dvh] space-y-3 overflow-y-auto rounded-xl border border-[#00B7FF]/30 bg-[#050505]/95 p-3 backdrop-blur">
           <GlobeTiltBar ctx={ctx} />
           <GlobeCoverageBar ctx={ctx} />
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">

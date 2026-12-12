@@ -10,7 +10,7 @@ export function StarOrb({ app }: { app: AppState }) {
   return (
     <>
       {/* Persistent Lower-Right STAR Orb */}
-      <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-2">
+      <div className="fixed bottom-5 right-5 z-[70] flex flex-col items-end gap-2">
         {starOrbOpen && (
           <div className="mti6-star-panel max-h-[calc(100dvh-7rem)] w-80 max-w-[calc(100vw-2.5rem)] overflow-y-auto rounded-2xl border border-[#00B7FF]/40 bg-[#101010] p-4 shadow-2xl text-xs">
             <div className="flex items-center justify-between border-b border-white/10 pb-2 mb-2">
@@ -151,9 +151,9 @@ export function StarOrb({ app }: { app: AppState }) {
         <button
           onClick={() => setStarOrbOpen((v) => !v)}
           aria-label="STAR Orb"
-          className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-full border border-[#00B7FF]/60 bg-[#101010] shadow-[0_0_25px_rgba(0,183,255,0.45)] transition hover:scale-105"
+          className="relative flex h-14 w-14 items-center justify-center overflow-visible rounded-full border border-[#00B7FF]/60 bg-[#101010] shadow-[0_0_25px_rgba(0,183,255,0.45)] transition hover:scale-105"
         >
-          <img src={STAR_PORTRAIT} alt="STAR" className="h-full w-full object-cover" />
+          <img src={STAR_PORTRAIT} alt="STAR" className="h-full w-full object-cover" /><span className="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded bg-[#8B5CFF] px-1 font-mono text-[8px] font-bold text-white">CHAT</span>
         </button>
       </div>
     </>
