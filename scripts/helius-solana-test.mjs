@@ -85,6 +85,11 @@ check('429 -> RATE_LIMITED', r.status === 429 && r.body.error.code === 'RATE_LIM
 r = await json(await handleSolanaBalance({ address: '11111111111111111111111111111111' }, KEY, { fetchImpl: async () => { throw new Error('down'); }, now: 700000 }));
 check('network failure -> UPSTREAM_ERROR, nothing invented', r.status === 502 && r.body.error.code === 'UPSTREAM_ERROR');
 
+r = await json(await handleSolanaBalance({ address: '11111111111111111111111111111112' }, KEY, { fetchImpl: async () => mockRes({}, 401), now: 800000 }));
+check('401 -> AUTH_REJECTED, key not echoed', r.status === 502 && r.body.error.code === 'AUTH_REJECTED' && !JSON.stringify(r.body).includes(KEY));
+r = await json(await handleSolanaBalance({ address: '11111111111111111111111111111113' }, KEY, { fetchImpl: async () => mockRes({}, 403), now: 900000 }));
+check('403 -> ACCESS_DENIED, key not echoed', r.status === 502 && r.body.error.code === 'ACCESS_DENIED' && !JSON.stringify(r.body).includes(KEY));
+
 // Source guard: only read methods named, no execution path
 const src = readFileSync(new URL('../netlify/functions/mti6-proxy-helius.mjs', import.meta.url), 'utf8');
 const methods = [...src.matchAll(/rpc\(apiKey, "([A-Za-z]+)"/g)].map((m) => m[1]).sort();

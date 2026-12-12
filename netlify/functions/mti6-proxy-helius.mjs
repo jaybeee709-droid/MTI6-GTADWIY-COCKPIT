@@ -89,6 +89,8 @@ async function rpc(apiKey, method, params, fetchImpl) {
   let data = null;
   try { data = await res.json(); } catch { data = null; }
   if (res.status === 429) throw { code: "RATE_LIMITED" };
+  if (res.status === 401) throw { code: "AUTH_REJECTED" };
+  if (res.status === 403) throw { code: "ACCESS_DENIED" };
   if (!res.ok || !data || typeof data !== "object" || data.error || !("result" in data)) {
     throw { code: "UPSTREAM_ERROR" };
   }
@@ -96,6 +98,12 @@ async function rpc(apiKey, method, params, fetchImpl) {
 }
 
 function rpcFail(err, what) {
+  if (err && err.code === "AUTH_REJECTED") {
+    return fail("AUTH_REJECTED", "Helius rejected the configured server key (401). Re-copy the MTI6 key into Netlify MTI6_HELIUS_API_KEY; no value is invented.", 502);
+  }
+  if (err && err.code === "ACCESS_DENIED") {
+    return fail("ACCESS_DENIED", "Helius refused access (403) — check the key access-control rules in the Helius dashboard; no value is invented.", 502);
+  }
   if (err && err.code === "RATE_LIMITED") {
     return fail("RATE_LIMITED", "Helius free-plan rate limit reached (10 req/s); retry shortly. No value is invented.", 429);
   }

@@ -396,7 +396,8 @@ function readOnchainKeys() {
 function readHeliusKey() {
   const env = typeof process !== "undefined" && process.env ? process.env : {};
   const v = env.MTI6_HELIUS_API_KEY;
-  return typeof v === "string" && v.length > 0 ? v : null;
+  const trimmed = typeof v === "string" ? v.trim() : "";
+  return trimmed.length > 0 ? trimmed : null;
 }
 
 function readTwitchKeys() {
