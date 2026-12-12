@@ -325,21 +325,48 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
     placeText, setPlaceText, placeSearch, placeMarker, setPlaceMarker, tappedPoint, setTappedPoint, tapNamed, searchPlace, choosePlace, handleMapTap,
   };
 
+  // Full-screen map shell (Daniel 2026-12-12): the map owns the
+  // whole viewport; every panel lives behind an edge toggle —
+  // top / left / right / bottom. Closed by default so the map
+  // is full screen; drawers overlay, never shrink the map.
+  const [edges, setEdges] = useState({ top: false, left: false, right: false, bottom: false });
+  const toggleEdge = (e: keyof typeof edges) => setEdges((v) => ({ ...v, [e]: !v[e] }));
+  const edgeBtn = (e: keyof typeof edges, label: string, pos: string) => (
+    <button type="button" aria-pressed={edges[e]} aria-label={`Toggle ${e.toUpperCase()} panel`}
+      onClick={() => toggleEdge(e)}
+      className={`absolute z-40 flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border px-2 font-mono text-[10px] font-bold backdrop-blur ${pos} ${edges[e] ? 'border-[#00B7FF] bg-[#00B7FF]/25 text-white' : 'border-white/25 bg-[#050505]/80 text-[#B8B8B8] hover:border-[#00B7FF]/70 hover:text-white'}`}>
+      {label} {edges[e] ? '▾' : '▸'}
+    </button>
+  );
+
   return (
-    <div className="min-h-screen bg-[#050505] text-white p-4 md:p-6 space-y-5" style={SPACE_BG}>
-      <GlobeHeader ctx={ctx} />
-      <div className="grid grid-cols-1 xl:grid-cols-4 gap-4">
-        <div className="xl:col-span-3 rounded-xl border border-[#00B7FF]/25 bg-[#050505] overflow-hidden flex flex-col">
+    <div className="relative h-[calc(100dvh-72px)] min-h-[540px] overflow-hidden bg-[#050505] text-white" style={SPACE_BG}>
+      <div className="absolute inset-0">
+        <GlobeMapContainer ctx={ctx} />
+      </div>
+      {edgeBtn('top', 'TOP', 'left-1/2 top-2 -translate-x-1/2')}
+      {edgeBtn('left', '◂ LEFT', 'left-2 top-1/2 -translate-y-1/2 [writing-mode:vertical-rl]')}
+      {edgeBtn('right', 'RIGHT ▸', 'right-2 top-1/2 -translate-y-1/2 [writing-mode:vertical-rl]')}
+      {edgeBtn('bottom', 'BOTTOM', 'bottom-2 left-1/2 -translate-x-1/2')}
+      <p className="pointer-events-none absolute bottom-2 left-2 z-30 hidden rounded bg-[#050505]/75 px-2 py-1 font-mono text-[9px] text-[#B8B8B8] sm:block">
+        DRAG PAN ANYWHERE · SCROLL/PINCH ZOOM ANYWHERE · DBL-CLICK IN · SHIFT+DBL-CLICK OUT
+      </p>
+      {edges.top && (
+        <div className="absolute inset-x-2 top-14 z-30 max-h-[62dvh] space-y-3 overflow-y-auto rounded-xl border border-[#00B7FF]/30 bg-[#050505]/95 p-3 backdrop-blur">
+          <GlobeHeader ctx={ctx} />
           <GlobeMapColumnHead ctx={ctx} />
           <GlobeMapViewBar ctx={ctx} />
-          <GlobeTiltBar ctx={ctx} />
-          <GlobeCoverageBar ctx={ctx} />
-          <GlobeMapContainer ctx={ctx} />
         </div>
-        <div className="space-y-4">
+      )}
+      {edges.left && (
+        <div className="absolute bottom-14 left-14 top-14 z-30 w-[min(340px,86vw)] space-y-4 overflow-y-auto rounded-xl border border-[#00B7FF]/30 bg-[#050505]/95 p-3 backdrop-blur">
           <GlobeStatusCard ctx={ctx} />
           <GlobeProviderContracts ctx={ctx} />
           <GlobeGoToPlace ctx={ctx} />
+        </div>
+      )}
+      {edges.right && (
+        <div className="absolute bottom-14 right-14 top-14 z-30 w-[min(340px,86vw)] space-y-4 overflow-y-auto rounded-xl border border-[#00B7FF]/30 bg-[#050505]/95 p-3 backdrop-blur">
           <GlobePlaceIntel ctx={ctx} />
           <GlobeWeatherCard ctx={ctx} />
           <GlobeProvenanceCard ctx={ctx} />
@@ -347,7 +374,11 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
           <GlobeCockpitHealth ctx={ctx} />
           <GlobeActivityCard ctx={ctx} />
         </div>
-      </div>
+      )}
+      {edges.bottom && (
+        <div className="absolute inset-x-2 bottom-14 z-30 max-h-[62dvh] space-y-3 overflow-y-auto rounded-xl border border-[#00B7FF]/30 bg-[#050505]/95 p-3 backdrop-blur">
+          <GlobeTiltBar ctx={ctx} />
+          <GlobeCoverageBar ctx={ctx} />
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
         {DOMAIN_RADARS.map((radar) => (
           <button
@@ -399,6 +430,8 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
           </p>
         </div>
       </div>
+        </div>
+      )}
     </div>
   );
 

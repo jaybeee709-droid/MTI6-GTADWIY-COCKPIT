@@ -404,9 +404,10 @@ export const WorldMapEngine: React.FC<WorldMapEngineProps> = ({
   return (
     <div
       ref={wrapRef}
-      className="relative h-full w-full touch-none select-none overflow-hidden"
+      tabIndex={0}
+      className="relative h-full w-full touch-none select-none overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-[#00B7FF]/70"
       style={{ backgroundColor: MTI6_MAP.oceanDeep }}
-      aria-label="Flat world map. Drag to pan, scroll to zoom. When tilted, drag rotates the view instead."
+      aria-label="Flat world map, full screen. Drag to pan anywhere, scroll or pinch to zoom anywhere, double-click zooms in, shift double-click zooms out, plus/minus and arrow keys work when focused. When tilted, drag rotates the view instead."
     >
       <div ref={glRef} className="absolute inset-0" />
 
@@ -491,13 +492,17 @@ export const WorldMapEngine: React.FC<WorldMapEngineProps> = ({
         {attribution} · Floor: Natural Earth (public domain)
       </div>
 
-      {/* Zoom controls */}
-      <div className="absolute bottom-2 right-2 flex flex-col gap-1">
+      {/* Zoom controls + slider: zoom from anywhere, z0 world to z21 location */}
+      <div className="absolute bottom-2 right-2 flex flex-col items-center gap-1">
+        <input type="range" min={0} max={21} step={0.1} value={view.zoom}
+          aria-label="Zoom level"
+          onChange={(e) => applyView({ ...viewRef.current, zoom: Number(e.target.value) })}
+          className="h-28 w-11 cursor-pointer accent-[#00B7FF] [writing-mode:vertical-lr] [direction:rtl]" />
         <button
           type="button"
           aria-label="Zoom in"
           onClick={() => applyView({ ...viewRef.current, zoom: viewRef.current.zoom + 1 })}
-          className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/15 bg-[#101010]/90 text-white hover:border-[#00B7FF]/60"
+          className="flex h-11 w-11 items-center justify-center rounded-lg border border-white/15 bg-[#101010]/90 text-white hover:border-[#00B7FF]/60"
         >
           <Plus className="h-4 w-4" />
         </button>
@@ -505,7 +510,7 @@ export const WorldMapEngine: React.FC<WorldMapEngineProps> = ({
           type="button"
           aria-label="Zoom out"
           onClick={() => applyView({ ...viewRef.current, zoom: viewRef.current.zoom - 1 })}
-          className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/15 bg-[#101010]/90 text-white hover:border-[#00B7FF]/60"
+          className="flex h-11 w-11 items-center justify-center rounded-lg border border-white/15 bg-[#101010]/90 text-white hover:border-[#00B7FF]/60"
         >
           <Minus className="h-4 w-4" />
         </button>
@@ -517,7 +522,7 @@ export const WorldMapEngine: React.FC<WorldMapEngineProps> = ({
             // v239 — a reset also returns the camera to top-down.
             onTiltChangeRef.current?.(0, 0);
           }}
-          className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/15 bg-[#101010]/90 text-white hover:border-[#00B7FF]/60"
+          className="flex h-11 w-11 items-center justify-center rounded-lg border border-white/15 bg-[#101010]/90 text-white hover:border-[#00B7FF]/60"
         >
           <RotateCcw className="h-4 w-4" />
         </button>

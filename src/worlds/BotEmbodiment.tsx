@@ -15,11 +15,13 @@ import { ANGEL_LOOKS, STAR_LOOK, TRIBE_LOOKS, type BotExpression } from '../bot-
 const STYLE = `
 @keyframes mti6-talk-bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
 @keyframes mti6-talk-mouth { 0%,100% { transform: scaleY(0.35); } 50% { transform: scaleY(1); } }
+@keyframes mti6-blink { 0%,92%,100% { transform: scaleY(1); } 95% { transform: scaleY(.12); } }
+.mti6-eyes { transform-origin: center; transform-box: fill-box; animation: mti6-blink 4.6s ease-in-out infinite; }
 @keyframes mti6-core-pulse { 0%,100% { opacity: .75; } 50% { opacity: 1; } }
 .mti6-speaking { animation: mti6-talk-bob .45s ease-in-out infinite; }
 .mti6-speaking .mti6-mouth { transform-origin: center; transform-box: fill-box; animation: mti6-talk-mouth .28s ease-in-out infinite; }
 .mti6-core { animation: mti6-core-pulse 2.2s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { .mti6-speaking, .mti6-speaking .mti6-mouth, .mti6-core { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .mti6-speaking, .mti6-speaking .mti6-mouth, .mti6-core, .mti6-eyes { animation: none; } }
 `;
 
 function Braids({ x, color = '#17110b', strands = 5, length = 86 }: { x: number; color?: string; strands?: number; length?: number }) {
@@ -83,8 +85,7 @@ export const TribeFigure: React.FC<{
       <ellipse cx="100" cy="48" rx="27" ry="31" fill={look.skin} />
       <path d="M73 42 q4 -30 27 -30 q23 0 27 30 q-27 -12 -54 0 Z" fill="#17110b" />
       <Braids x={100} strands={5} length={30} />
-      <circle cx="90" cy="50" r="3" fill="#120b06" />
-      <circle cx="110" cy="50" r="3" fill="#120b06" />
+      <g className="mti6-eyes"><circle cx="90" cy="50" r="3" fill="#120b06" /><circle cx="110" cy="50" r="3" fill="#120b06" /></g>
       <path d={expression === 'thinking' ? 'M84 42 q6 -3 12 0 M104 42 q6 -3 12 0' : 'M84 43 h12 M104 43 h12'}
         stroke="#120b06" strokeWidth={2.5} strokeLinecap="round" />
       {mouth}

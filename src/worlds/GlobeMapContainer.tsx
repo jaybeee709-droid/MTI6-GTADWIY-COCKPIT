@@ -14,7 +14,7 @@ export function GlobeMapContainer({ ctx }: { ctx: WorldGlobeCtx }) {
   const selectedStop = ctx.selectedStop;
   return (
     <>
-      <div className="relative w-full h-[58dvh] min-h-[340px] md:aspect-[2/1] md:h-auto xl:aspect-none xl:flex-1 xl:min-h-[460px] bg-[#050505]">
+      <div className="relative h-full w-full bg-[#050505]">
         <WorldMapEngine
           baseStyle={ctx.viewSel.base}
           terrain={ctx.viewSel.terrain}
@@ -163,7 +163,7 @@ export function GlobeMapContainer({ ctx }: { ctx: WorldGlobeCtx }) {
             overlay, scrolls horizontally. Tablet/Desktop: overlay,
             wraps. Ultra-wide: the chips move to a LEFT RAIL
             (owner ruling R2). */}
-        <div className="absolute top-2 left-2 right-2 z-10 pointer-events-none flex flex-col gap-1.5 2xl:right-auto 2xl:bottom-2 2xl:w-48">
+        <div className="absolute top-14 left-14 right-14 z-10 pointer-events-none flex flex-col gap-1.5 2xl:right-auto 2xl:bottom-2 2xl:w-48">
           <GlobeLayerChips ctx={ctx} />
           <GlobeGpsPanel />
           <GlobeCryptoNotice ctx={ctx} />

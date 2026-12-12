@@ -178,13 +178,28 @@ export function useMapGestures(ctx: MapGesturesContext): void {
       zoomAt(e.offsetX, e.offsetY, viewRef.current.zoom - e.deltaY * 0.0025);
     };
     const onDblClick = (e: MouseEvent) => {
-      zoomAt(e.offsetX, e.offsetY, viewRef.current.zoom + 1);
+      zoomAt(e.offsetX, e.offsetY, viewRef.current.zoom + (e.shiftKey ? -1 : 1));
     };
 
     wrap.addEventListener('pointerdown', onPointerDown);
     wrap.addEventListener('pointermove', onPointerMove);
     wrap.addEventListener('pointerup', onPointerUp);
     wrap.addEventListener('pointercancel', onPointerUp);
+    const onKey = (e: KeyboardEvent) => {
+      const { w, h } = sizeRef.current;
+      if (w === 0 || h === 0) return;
+      const v = viewRef.current;
+      if (e.key === '+' || e.key === '=') { e.preventDefault(); zoomAt(w / 2, h / 2, v.zoom + 1); }
+      else if (e.key === '-' || e.key === '_') { e.preventDefault(); zoomAt(w / 2, h / 2, v.zoom - 1); }
+      else if (e.key.startsWith('Arrow')) {
+        e.preventDefault();
+        const { halfW, halfH } = halfExtents(v, w, h);
+        const dx = e.key === 'ArrowLeft' ? -0.25 : e.key === 'ArrowRight' ? 0.25 : 0;
+        const dy = e.key === 'ArrowUp' ? 0.25 : e.key === 'ArrowDown' ? -0.25 : 0;
+        applyView({ ...v, cx: v.cx + dx * 2 * halfW, cy: v.cy + dy * 2 * halfH });
+      }
+    };
+    wrap.addEventListener('keydown', onKey);
     wrap.addEventListener('wheel', onWheel, { passive: false });
     wrap.addEventListener('dblclick', onDblClick);
     return () => {
@@ -192,6 +207,7 @@ export function useMapGestures(ctx: MapGesturesContext): void {
       wrap.removeEventListener('pointermove', onPointerMove);
       wrap.removeEventListener('pointerup', onPointerUp);
       wrap.removeEventListener('pointercancel', onPointerUp);
+      wrap.removeEventListener('keydown', onKey);
       wrap.removeEventListener('wheel', onWheel);
       wrap.removeEventListener('dblclick', onDblClick);
     };

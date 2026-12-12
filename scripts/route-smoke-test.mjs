@@ -220,16 +220,27 @@ try {
   // The app shell can mount before <main> renders; wait for the default
 // route instead of assuming first paint is complete.
 await waitFor(
-  () => main()?.textContent.includes('WORLD MAP · MASTER COMMAND'),
+  () => main()?.textContent.includes('ZOOM ANYWHERE'),
   15000,
   'default World Map route to render in main',
 );
 
-// Default route = World Map.
+// Default route = World Map, full screen: edge toggles present,
+// panels behind them. Open TOP drawer for the header checks.
   check(
-    'default route is World Map',
-    main().textContent.includes('WORLD MAP · MASTER COMMAND'),
-    'main contains "WORLD MAP · MASTER COMMAND" on first paint',
+    'default route is World Map full screen with edge toggles',
+    ['TOP', 'LEFT', 'RIGHT', 'BOTTOM'].every((t) => main().textContent.includes(t)),
+    'top/left/right/bottom toggles on first paint, map full screen',
+  );
+  for (const edge of ['TOP', 'LEFT', 'RIGHT', 'BOTTOM']) {
+    [...main().querySelectorAll('button')]
+      .find((b) => b.getAttribute('aria-label') === `Toggle ${edge} panel`)?.click();
+  }
+  await waitFor(
+    () => main()?.textContent.includes('WORLD MAP · MASTER COMMAND') &&
+      main()?.textContent.includes('TERRAIN:'),
+    15000,
+    'edge drawers to open with World Map header + status',
   );
 
   // Nav lists all 24 screens.

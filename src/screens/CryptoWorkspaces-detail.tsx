@@ -18,6 +18,8 @@ import { MonoLine, Panel, ScreenHeader, StatusPill } from './shared';
 import { WorkspaceSurface, isBuiltWorkspace } from './CryptoWorkspaces-surface';
 import { DexPracticePanel } from './DexPracticePanel';
 import { WorkspaceStructuredPanel } from './WorkspaceStructuredPanel';
+import { WorkspaceBotPresenter } from './WorkspaceBotPresenter';
+import { WorkspaceModeBar } from './WorkspaceLivePanels';
 import { recordWorkspaceVisit } from '../crypto-progress';
 
 export const majorTitle = (id: string): string =>
@@ -105,6 +107,11 @@ export const WorkspaceDetail: React.FC<{
         subtitle={`Dedicated workspace view — composed from the registry, the backbone, and the entity universe (${groupLabel} group)`}
         note="Everything below is recorded data or a real join over the owner's own records. Sections with nothing recorded say so; nothing is invented to complete the page."
       />
+
+      {/* AGI presenter on EVERY screen (58/58): STAR supervises,
+          canonical Tribe presents in rotation, Angel support on
+          security screens. Presentation only — no role assigned. */}
+      <WorkspaceBotPresenter id={id} />
 
       {/* Phase 2 foundation wiring: built workspaces (registry status PARTIAL)
           delegate their whole content to the shared WorkspaceSurface, which
@@ -298,7 +305,10 @@ export const WorkspaceDetail: React.FC<{
           CEX shell via surface, and built structured workspaces
           via WorkspaceSurface). Renders nothing elsewhere. */}
       {!(isBuiltWorkspace(id) || id === 'cex-intelligence') ? (
-        <WorkspaceStructuredPanel id={id} />
+        <>
+          <WorkspaceModeBar id={id} />
+          <WorkspaceStructuredPanel id={id} />
+        </>
       ) : null}
       <DexPracticePanel workspaceId={id} />
     </div>
