@@ -37,6 +37,7 @@ import { GlobeGoToPlace, GlobeProviderContracts, GlobeStatusCard } from './Globe
 import { GlobePlaceIntel } from './GlobePlaceIntel';
 import { GlobeActivityCard, GlobeCockpitHealth, GlobeCoverageCard, GlobeProvenanceCard, GlobeWeatherCard } from './GlobeSidebar-2';
 import { BotTalkFullScreen } from './BotTalkFullScreen';
+import { LivingWorldLayer } from './LivingWorldLayer';
 
 export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
 
@@ -475,6 +476,18 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
         {bubble(starConfigured === null ? 'STAR: CHECKING GATEWAY…' : starConfigured ? 'STAR: CONNECTED VIA GATEWAY' : 'STAR: DEMO / NOT_CONNECTED', 'right-24 bottom-14')}
         {bubble('EXECUTION DISABLED · READ-ONLY OBSERVATION', 'left-1/2 top-12 -translate-x-1/2 hidden md:block')}
       </>)}
+      {!talkOpen && (
+        <LivingWorldLayer
+          activeLayers={activeLayers} focusedLabel={focusedMeta.label}
+          level={mapView.level} zoom={mapView.zoom}
+          focusLabel={focusPoint ? focusPoint.label : null}
+          activityLog={activityLog}
+          onOpenTab={(tab) => setOpenTab(tab as Parameters<typeof setOpenTab>[0])}
+          onTalk={openTalk} onCollapse={collapseAll}
+          onCinematic={(on) => setViewSel({ cinematic: on })}
+          onBubbles={setBubblesOn}
+        />
+      )}
       {talkOpen && <BotTalkFullScreen onClose={closeTalk} />}
       {edges.top && (
         <div className="absolute inset-x-2 top-11 z-30 max-h-[68dvh] space-y-3 overflow-y-auto rounded-xl border border-[#00B7FF]/30 bg-[#050505]/95 p-3 backdrop-blur">

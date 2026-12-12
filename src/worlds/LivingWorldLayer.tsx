@@ -1,0 +1,172 @@
+/* Living World layer UI: voice summon, STAR orchestrator
+ * visible work, living workspaces, presence, mode layers. */
+import React from 'react';
+import {
+  LIVING_MODES, LIVING_MODE_KEY, REALITY_RULES, derivePresence, loadLivingMode,
+  livingWorkspaces, orchestratorPlan, parseSummon,
+  type LivingMode, type PresenceState, type WorkStep,
+} from '../living-world';
+import { loadAssignments } from '../principal-assignments';
+
+export interface LivingWorldProps {
+  activeLayers: string[];
+  focusedLabel: string;
+  level: string;
+  zoom: number;
+  focusLabel: string | null;
+  activityLog: string[];
+  onOpenTab: (tab: string) => void;
+  onTalk: () => void;
+  onCollapse: () => void;
+  onCinematic: (on: boolean) => void;
+  onBubbles: (on: boolean) => void;
+}
+
+export const LivingWorldLayer: React.FC<LivingWorldProps> = (props) => {
+  const [mode, setMode] = React.useState<LivingMode>(loadLivingMode);
+  const [presence, setPresence] = React.useState<PresenceState>('ACTIVE');
+  const [voice, setVoice] = React.useState<'idle' | 'listening' | 'unavailable'>('idle');
+  const [command, setCommand] = React.useState('');
+  const [work, setWork] = React.useState<WorkStep[]>([]);
+  const [lastHeard, setLastHeard] = React.useState<string | null>(null);
+  const lastActiveRef = React.useRef(Date.now());
+
+  React.useEffect(() => {
+    const tick = () => setPresence(derivePresence({
+      hidden: document.hidden, focused: document.hasFocus(),
+      idleMs: Date.now() - lastActiveRef.current, online: navigator.onLine,
+    }));
+    const bump = () => { lastActiveRef.current = Date.now(); tick(); };
+    const id = window.setInterval(tick, 5000);
+    window.addEventListener('pointerdown', bump);
+    window.addEventListener('keydown', bump);
+    document.addEventListener('visibilitychange', tick);
+    window.addEventListener('online', tick);
+    window.addEventListener('offline', tick);
+    tick();
+    return () => {
+      window.clearInterval(id);
+      window.removeEventListener('pointerdown', bump);
+      window.removeEventListener('keydown', bump);
+      document.removeEventListener('visibilitychange', tick);
+      window.removeEventListener('online', tick);
+      window.removeEventListener('offline', tick);
+    };
+  }, []);
+
+  const applyMode = (m: LivingMode) => {
+    setMode(m);
+    try { localStorage.setItem(LIVING_MODE_KEY, m); } catch { /* applies anyway */ }
+    props.onBubbles(m !== 'minimal');
+    props.onCinematic(m === 'immersive');
+  };
+
+  const runCommand = (text: string) => {
+    if (!text.trim()) return;
+    setLastHeard(text.trim());
+    const intent = parseSummon(text);
+    const plan = orchestratorPlan(intent, loadAssignments());
+    if (intent.action === 'open-tab' && intent.tab) props.onOpenTab(intent.tab);
+    else if (intent.action === 'talk') props.onTalk();
+    else if (intent.action === 'collapse') props.onCollapse();
+    else if (intent.action === 'cinematic') applyMode('immersive');
+    else if (intent.action === 'mode' && intent.mode) applyMode(intent.mode);
+    setWork(plan.map((s) => (s.state === 'QUEUED' ? { ...s, state: 'DONE' as const } : s)));
+    setCommand('');
+  };
+
+  const summonVoice = () => {
+    const w = window as unknown as {
+      SpeechRecognition?: new () => {
+        lang: string; interimResults: boolean; maxAlternatives: number;
+        onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+        onerror: (() => void) | null; onend: (() => void) | null; start: () => void;
+      };
+      webkitSpeechRecognition?: unknown;
+    };
+    const Ctor = w.SpeechRecognition ?? (w.webkitSpeechRecognition as typeof w.SpeechRecognition | undefined);
+    if (!Ctor) { setVoice('unavailable'); return; }
+    try {
+      const rec = new Ctor();
+      rec.lang = 'en-US'; rec.interimResults = false; rec.maxAlternatives = 1;
+      setVoice('listening');
+      rec.onresult = (e) => { setVoice('idle'); runCommand(e.results?.[0]?.[0]?.transcript ?? ''); };
+      rec.onerror = () => setVoice('idle');
+      rec.onend = () => setVoice('idle');
+      rec.start();
+    } catch { setVoice('unavailable'); }
+  };
+
+  const spaces = livingWorkspaces({ ...props, presence });
+  return (
+    <section aria-label="Living World layer"
+      className="absolute bottom-14 left-2 z-40 w-[min(330px,84vw)] rounded-2xl border border-[#8B5CFF]/45 bg-[#050505]/90 p-2.5 shadow-[0_0_26px_rgba(139,92,255,.3)] backdrop-blur">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="font-mono text-[10px] font-bold text-white">🌍 LIVING WORLD</span>
+        <span aria-label={`Presence ${presence}`} className="rounded border border-white/20 px-1.5 py-0.5 font-mono text-[9px] text-[#d7f3ff]">
+          ● {presence}
+        </span>
+        <span className="ml-auto flex gap-1" role="group" aria-label="Living layer mode">
+          {LIVING_MODES.map((m) => (
+            <button key={m.id} type="button" aria-pressed={mode === m.id} title={m.note}
+              onClick={() => applyMode(m.id)}
+              className={`min-h-[36px] rounded-md border px-1.5 font-mono text-[8px] font-bold ${mode === m.id ? 'border-[#8B5CFF] bg-[#8B5CFF]/30 text-white' : 'border-white/20 text-[#B8B8B8]'}`}>
+              {m.label}
+            </button>
+          ))}
+        </span>
+      </div>
+      <form className="mt-2 flex gap-1.5" onSubmit={(e) => { e.preventDefault(); runCommand(command); }}>
+        <button type="button" onClick={summonVoice} aria-label="Voice summon STAR"
+          className={`flex min-h-[44px] shrink-0 items-center rounded-lg border px-2 font-mono text-[9px] font-bold text-white ${voice === 'listening' ? 'border-[#00B7FF] bg-[#00B7FF]/30' : 'border-[#8B5CFF]/60 bg-[#8B5CFF]/20'}`}>
+          🎙 {voice === 'listening' ? 'LISTENING…' : 'SUMMON STAR'}
+        </button>
+        <input value={command} onChange={(e) => setCommand(e.target.value)}
+          placeholder="“show alerts” · “talk to Judah” · “immersive”"
+          aria-label="Living World command"
+          className="h-[44px] min-w-0 flex-1 rounded-lg border border-white/20 bg-[#101010] px-2 font-mono text-[10px] text-white outline-none placeholder:text-[#B8B8B8]/70" />
+        <button type="submit" aria-label="Run Living World command"
+          className="flex min-h-[44px] shrink-0 items-center rounded-lg bg-[#8B5CFF] px-2.5 font-mono text-[9px] font-bold text-white">GO</button>
+      </form>
+      {voice === 'unavailable' && (
+        <p className="mt-1 font-mono text-[9px] text-[#FFB020]">VOICE NOT_CONNECTED in this browser — type the summon instead. Nothing pretends to listen.</p>
+      )}
+      {mode !== 'minimal' && (
+        <div className="mt-2 space-y-2">
+          <div aria-label="Living workspaces" className="grid grid-cols-2 gap-1.5">
+            {spaces.map((s) => (
+              <div key={s.id} className="rounded-lg border border-white/12 bg-[#101010] p-1.5">
+                <p className="font-mono text-[8px] font-bold text-[#00B7FF]">{s.label.toUpperCase()}</p>
+                <p className="font-mono text-[9px] leading-snug text-white">{s.state}</p>
+              </div>
+            ))}
+          </div>
+          <div aria-label="STAR orchestrator visible work">
+            <p className="font-mono text-[8px] font-bold text-[#8B5CFF]">STAR ORCHESTRATOR — VISIBLE WORK</p>
+            {work.length === 0
+              ? <p className="font-mono text-[9px] text-[#B8B8B8]">No summon yet this session. Work appears here when STAR routes it — never faked activity.</p>
+              : work.map((s, i) => (
+                <p key={i} className="font-mono text-[9px] leading-snug text-white">
+                  [{s.state}] {s.label} <span className="text-[#B8B8B8]">— {s.assignee}</span>
+                </p>
+              ))}
+            {lastHeard && <p className="font-mono text-[8px] text-[#B8B8B8]">LAST SUMMON: “{lastHeard}”</p>}
+          </div>
+          {mode === 'activity' && props.activityLog.length > 0 && (
+            <div aria-label="Recent recorded activity">
+              {props.activityLog.slice(0, 3).map((l, i) => (
+                <p key={i} className="truncate font-mono text-[8px] text-[#B8B8B8]">{l}</p>
+              ))}
+            </div>
+          )}
+          {mode === 'immersive' && (
+            <div aria-label="Cinematic reality rules" className="rounded-lg border border-[#00B7FF]/30 p-1.5">
+              <p className="font-mono text-[8px] font-bold text-[#00B7FF]">🎬 CINEMATIC — REALITY RULES</p>
+              {REALITY_RULES.map((r) => <p key={r} className="font-mono text-[8px] leading-snug text-[#d7f3ff]">· {r}</p>)}
+            </div>
+          )}
+        </div>
+      )}
+    </section>
+  );
+};
