@@ -39,7 +39,7 @@ export interface ServerBotRun {
 }
 
 export interface ServerBotStatus {
-  state: 'NOT_YET_RUN' | 'RUNNING_ON_SCHEDULE' | 'STALE' | 'STORE_UNAVAILABLE' | 'DATA_UNAVAILABLE';
+  state: 'NOT_YET_RUN' | 'RUNNING_ON_SCHEDULE' | 'RUNNING_VIA_DRIVER' | 'STALE' | 'STORE_UNAVAILABLE' | 'DATA_UNAVAILABLE';
   runtime: string;
   scheduleCron: string;
   scheduleNote?: string;

@@ -53,6 +53,26 @@ function fail(code, message, status) {
   return envelope(false, "bots", null, { code, message }, status);
 }
 
+/* Single-record persistence: state+latest+history in ONE Blobs
+ * key ("runtime") so a tick can never half-persist across keys
+ * under eventual consistency (the preview mismatch: tick ran but
+ * status read NOT_YET_RUN because state/latest landed apart).
+ * Legacy three-key records are read once and migrated forward. */
+async function readRuntimeRecord(store) {
+  const rec = await store.getJSON("runtime");
+  if (rec && rec.state && Array.isArray(rec.history)) return rec;
+  const [state, latest, history] = await Promise.all([
+    store.getJSON("state"), store.getJSON("latest"), store.getJSON("history"),
+  ]);
+  if (!state && !latest && !(Array.isArray(history) && history.length)) return null;
+  return {
+    state: state ?? (latest ? { tickCount: latest.tickIndex ?? 0, lastRunAt: Date.parse(latest.startedAt) || 0, lastTrigger: latest.trigger ?? "UNKNOWN", lastQuoteUsdc: null } : null),
+    latest: latest ?? (Array.isArray(history) ? history[0] ?? null : null),
+    history: Array.isArray(history) ? history : (latest ? [latest] : []),
+    migratedFromLegacyKeys: true,
+  };
+}
+
 function numOrNull(v) {
   return typeof v === "number" && Number.isFinite(v) ? v : null;
 }
@@ -147,7 +167,8 @@ const RUNNERS = {
  * deps: { fetchImpl, coingeckoKey, now, sleep } for tests. */
 export async function runServerBotTick({ store, trigger, deployContext, deps = {} }) {
   const now = deps.now ?? Date.now();
-  const prevState = (await store.getJSON("state")) ?? null;
+  const prevRecord = await readRuntimeRecord(store);
+  const prevState = prevRecord?.state ?? null;
   if (prevState && typeof prevState.lastRunAt === "number" && now - prevState.lastRunAt < MIN_TICK_INTERVAL_MS) {
     return {
       ran: false,
@@ -204,23 +225,25 @@ export async function runServerBotTick({ store, trigger, deployContext, deps = {
     execution: "DISABLED",
     note: "Server-side practice/research tick. Bots observed and recorded; nothing signed, sent, swapped, or earned.",
   };
-  const history = (await store.getJSON("history")) ?? [];
-  const nextHistory = [run, ...(Array.isArray(history) ? history : [])].slice(0, HISTORY_CAP);
+  const nextHistory = [run, ...(prevRecord?.history ?? [])].slice(0, HISTORY_CAP);
   const quoteTask = tasks.find((t) => t.kind === "DEX_PRACTICE_QUOTE");
-  await store.setJSON("history", nextHistory);
-  await store.setJSON("latest", run);
-  await store.setJSON("state", {
-    tickCount: tickIndex,
-    lastRunAt: now,
-    lastTrigger: trigger,
-    lastQuoteUsdc: quoteTask?.quoteUsdc ?? prevState?.lastQuoteUsdc ?? null,
+  await store.setJSON("runtime", {
+    state: {
+      tickCount: tickIndex,
+      lastRunAt: now,
+      lastTrigger: trigger,
+      lastQuoteUsdc: quoteTask?.quoteUsdc ?? prevState?.lastQuoteUsdc ?? null,
+    },
+    latest: run,
+    history: nextHistory,
   });
   return { ran: true, run };
 }
 
 export async function readServerBotStatus({ store, now = Date.now() }) {
-  const state = (await store.getJSON("state")) ?? null;
-  const latest = (await store.getJSON("latest")) ?? null;
+  const record = await readRuntimeRecord(store);
+  const state = record?.state ?? null;
+  const latest = record?.latest ?? null;
   if (!state || !latest) {
     return {
       state: "NOT_YET_RUN",
@@ -235,7 +258,7 @@ export async function readServerBotStatus({ store, now = Date.now() }) {
   }
   const ageMs = now - state.lastRunAt;
   return {
-    state: ageMs <= 30 * 60 * 1000 ? "RUNNING_ON_SCHEDULE" : "STALE",
+    state: ageMs > 30 * 60 * 1000 ? "STALE" : (state.lastTrigger === "netlify-schedule" ? "RUNNING_ON_SCHEDULE" : "RUNNING_VIA_DRIVER"),
     runtime: "NETLIFY_FUNCTION",
     scheduleCron: SCHEDULE_CRON,
     scheduleNote: "Netlify scheduled functions fire only on the published production deploy. Deploy Preview ticks are driven by bots.tick (Muse scheduled worker / manual) until a production or VPS ruling.",
@@ -314,7 +337,8 @@ export async function handleBotsServerRuns(payload, { storeFactory }) {
   } catch {
     return envelope(true, "bots", { state: "STORE_UNAVAILABLE", runs: [], execution: "DISABLED" }, null, 200);
   }
-  const history = (await store.getJSON("history")) ?? [];
+  const record = await readRuntimeRecord(store);
+  const history = record?.history ?? [];
   return envelope(true, "bots", {
     state: Array.isArray(history) && history.length > 0 ? "RECORDED" : "NOT_YET_RUN",
     runs: (Array.isArray(history) ? history : []).slice(0, limit),

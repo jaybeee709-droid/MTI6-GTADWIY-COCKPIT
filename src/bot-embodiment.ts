@@ -138,7 +138,7 @@ const ROLE_TO_DOMAIN: Record<string, CapabilityDomain> = {
  *  at all never upgrades a cell. */
 export function serverTickMeasured(status: ServerBotStatus | null | undefined): boolean {
   return !!status && typeof status.tickCount === 'number' && status.tickCount > 0 &&
-    (status.state === 'RUNNING_ON_SCHEDULE' || status.state === 'STALE');
+    (status.state === 'RUNNING_ON_SCHEDULE' || status.state === 'RUNNING_VIA_DRIVER' || status.state === 'STALE');
 }
 
 export function buildCapabilityMatrix(args: {

@@ -73,7 +73,8 @@ check('rotation changes principals', r2.run.tasks[0].principal !== r1.run.tasks[
 
 /* status after ticks */
 status = await readServerBotStatus({ store, now: t0 + MIN_TICK_INTERVAL_MS + 2000 });
-check('status RUNNING_ON_SCHEDULE', status.state === 'RUNNING_ON_SCHEDULE' && status.tickCount === 2);
+check('status RUNNING_VIA_DRIVER (muse-cron, not Netlify schedule)', status.state === 'RUNNING_VIA_DRIVER' && status.tickCount === 2);
+check('single runtime record persisted', !!store._map.get('runtime') && !store._map.has('state') && !store._map.has('latest'));
 status = await readServerBotStatus({ store, now: t0 + 3 * 60 * 60 * 1000 });
 check('status STALE when old', status.state === 'STALE');
 

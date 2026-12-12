@@ -1,5 +1,5 @@
 // MTI6 server bot runtime — Netlify Blobs store adapter.
-// Site-wide store: tick records persist across deploys and are
+// Site-wide store, STRONG consistency: tick records persist across deploys and are
 // readable from Deploy Preview and production alike, which is
 // what lets preview-driven ticks (bots.tick) feed the app while
 // the Netlify schedule itself only fires on published
@@ -8,7 +8,7 @@
 import { getStore } from "@netlify/blobs";
 
 export function botRuntimeStore() {
-  const store = getStore("mti6-bot-runtime");
+  const store = getStore({ name: "mti6-bot-runtime", consistency: "strong" });
   return {
     async getJSON(key) {
       try {
