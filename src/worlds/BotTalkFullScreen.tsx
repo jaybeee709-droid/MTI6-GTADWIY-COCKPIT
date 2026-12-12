@@ -270,7 +270,7 @@ export const BotTalkFullScreen: React.FC<{ onClose: () => void }> = ({ onClose }
       <div className="flex flex-1 flex-col items-center justify-center gap-3 overflow-y-auto px-4 pb-24 sm:flex-row sm:items-end"
         style={{ backgroundImage: 'radial-gradient(720px 420px at 50% 35%, rgba(139,92,255,.28), transparent 65%)' }}>
         <div className="shrink-0">{figure}</div>
-        <div className="w-full max-w-xl rounded-2xl border border-[#00B7FF]/40 bg-[#0b0b12]/92 p-4 shadow-[0_0_50px_rgba(0,183,255,.2)]">
+        <div className="w-full max-w-xl md:max-w-3xl rounded-2xl border border-[#00B7FF]/40 bg-[#0b0b12]/92 p-4 shadow-[0_0_50px_rgba(0,183,255,.2)]">
           {lines.map((l, i) => (
             <p key={i} className="mb-1.5 font-mono text-[12px] leading-relaxed text-white">{l}</p>
           ))}

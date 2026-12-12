@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { colors, touch } from '../theme/tokens';
+import { useResponsive } from '../theme/useResponsive';
 
 interface Props {
   onPress: () => void;
@@ -15,12 +16,17 @@ interface Props {
  * carries the DEMO label.
  */
 export default function StarLauncher({ onPress }: Props) {
+  const layout = useResponsive();
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel="Open STAR"
-      style={({ pressed }) => [styles.launcher, pressed && styles.launcherPressed]}
+      style={({ pressed }) => [
+        styles.launcher,
+        { bottom: layout.isTablet ? 24 : 92, right: layout.isTablet ? 24 : 16 },
+        pressed && styles.launcherPressed,
+      ]}
     >
       <Text style={styles.glyph}>✨</Text>
     </Pressable>

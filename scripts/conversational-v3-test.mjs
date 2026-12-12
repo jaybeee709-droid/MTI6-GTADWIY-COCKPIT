@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { makeChecks } from './workforce-test-helpers.mjs';
 const { check, report } = makeChecks('Conversational v3');
-const logic = readFileSync('src/conversational-v3.ts', 'utf8');
+const logic = readFileSync('packages/knowledge-data/src/conversational-v3.ts', 'utf8');
 const ui = readFileSync('src/worlds/BotTalkFullScreen.tsx', 'utf8');
 
 check('four participation levels', ['lead', 'active', 'observer', 'muted']

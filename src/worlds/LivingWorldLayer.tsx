@@ -108,7 +108,7 @@ export const LivingWorldLayer: React.FC<LivingWorldProps> = (props) => {
   const spaces = livingWorkspaces({ ...props, presence });
   return (
     <section aria-label="Living World layer"
-      className="absolute bottom-14 left-2 z-40 max-h-[72dvh] w-[min(330px,84vw)] overflow-y-auto rounded-2xl border border-[#8B5CFF]/45 bg-[#050505]/90 p-2.5 shadow-[0_0_26px_rgba(139,92,255,.3)] backdrop-blur">
+      className="absolute bottom-14 left-2 z-40 max-h-[72dvh] w-[min(330px,84vw)] md:w-[min(440px,54vw)] xl:w-[min(500px,42vw)] overflow-y-auto rounded-2xl border border-[#8B5CFF]/45 bg-[#050505]/90 p-2.5 shadow-[0_0_26px_rgba(139,92,255,.3)] backdrop-blur">
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="font-mono text-[10px] font-bold text-white">🌍 LIVING WORLD</span>
         <span aria-label={`Presence ${presence}`} className="rounded border border-white/20 px-1.5 py-0.5 font-mono text-[9px] text-[#d7f3ff]">
@@ -141,7 +141,7 @@ export const LivingWorldLayer: React.FC<LivingWorldProps> = (props) => {
       )}
       {mode !== 'minimal' && (
         <div className="mt-2 space-y-2">
-          <div aria-label="Living workspaces" className="grid grid-cols-2 gap-1.5">
+          <div aria-label="Living workspaces" className="grid grid-cols-1 gap-1.5 min-[420px]:grid-cols-2">
             {spaces.map((s) => (
               <div key={s.id} className="rounded-lg border border-white/12 bg-[#101010] p-1.5">
                 <p className="font-mono text-[8px] font-bold text-[#00B7FF]">{s.label.toUpperCase()}</p>

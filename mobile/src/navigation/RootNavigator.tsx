@@ -17,6 +17,7 @@ import OperationsScreen from '../screens/OperationsScreen';
 import AccountsScreen from '../screens/AccountsScreen';
 import SecurityScreen from '../screens/SecurityScreen';
 import SettingsScreen from '../screens/SettingsScreen';
+import { useResponsive } from '../theme/useResponsive';
 
 const Tab = createBottomTabNavigator<DeckTabParamList>();
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -41,16 +42,21 @@ function tabIcon(glyph: string) {
 }
 
 function DeckTabs() {
+  const layout = useResponsive();
+  const rail = layout.tabPosition === 'left';
   return (
     <Tab.Navigator
       screenOptions={{
         headerShown: false,
+        tabBarPosition: layout.tabPosition,
         tabBarStyle: {
           backgroundColor: colors.panel,
           borderTopColor: colors.border,
-          height: 60,
+          borderRightColor: colors.border,
+          height: rail ? undefined : 60,
+          width: rail ? 92 : undefined,
           paddingBottom: 6,
-          paddingTop: 4,
+          paddingTop: rail ? 24 : 4,
         },
         tabBarActiveTintColor: colors.blueElectric,
         tabBarInactiveTintColor: colors.textMuted,

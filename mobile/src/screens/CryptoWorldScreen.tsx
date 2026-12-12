@@ -5,6 +5,22 @@ import TruthBlock from '../components/TruthBlock';
 import { sectionById } from '../data/sections';
 import { readLifecycle, readWorkspaceCoverage } from '../data/registry';
 import { fetchPrices, type MoneyRadarRead } from '../data/moneyRadar';
+import { createSessionStore } from '../storage/adapter';
+import {
+  WORKSPACE_MODES,
+  assignedMode,
+  botAssistPlan,
+  modeRationale,
+  modeSuitable,
+  type ModeStore,
+  type WorkspaceMode,
+} from '../../../packages/knowledge-data/src/workspace-modes';
+
+/** Operating modes — same shared contract as web: Automatic /
+ *  Manual / Manual + Bot Assist on the 31 suitable screens,
+ *  intelligently assigned, owner override persisted on device.
+ *  Automatic never trades/signs; assist stops at OWNER APPROVAL. */
+const modeStore = createSessionStore<ModeStore>({}, { persistKey: 'workspace-modes-mobile-v1' });
 
 /** Crypto World — Money Radar L3 Slice A price strip (observation
  *  only, proxy prices with freshness) above Registry Layer 2
@@ -15,6 +31,9 @@ export default function CryptoWorldScreen() {
   const coverage = readWorkspaceCoverage();
   const lifecycle = readLifecycle();
   const [radar, setRadar] = useState<MoneyRadarRead | null>(null);
+  const [modes, setModes] = useState<ModeStore>(modeStore.get());
+  const [selectedId, setSelectedId] = useState<string>('swap');
+  useEffect(() => modeStore.subscribe(setModes), []);
   const [loading, setLoading] = useState(false);
   const loadPrices = (forceRefresh: boolean) => {
     setLoading(true);
@@ -90,13 +109,78 @@ export default function CryptoWorldScreen() {
             ))}
             <Text style={shellStyles.caption}>Source: {coverage.provenance}. Freshness FROZEN · truth UNVERIFIED.</Text>
           </View>
-          <View style={shellStyles.card}>
-            <Text style={shellStyles.heading}>Workspaces</Text>
-            {coverage.data.rows.map((r) => (
-              <View key={r.id} style={shellStyles.rowBetween}>
-                <Text style={[shellStyles.rowLabel, { flex: 1 }]}>{r.title}</Text>
-                <Text style={shellStyles.caption}>{r.status} · {r.ladderTop}</Text>
+          {(() => {
+            const row = coverage.data.rows.find((r) => r.id === selectedId);
+            if (!row) return null;
+            const suitable = modeSuitable(row.id);
+            const mode: WorkspaceMode = modes[row.id] ?? assignedMode(row.id);
+            return (
+              <View style={shellStyles.card}>
+                <Text style={shellStyles.heading}>{row.title}</Text>
+                <Text style={shellStyles.caption}>
+                  {row.status} · ladder top {row.ladderTop} · execution DISABLED
+                </Text>
+                {suitable ? (
+                  <>
+                    <View style={shellStyles.chipRow}>
+                      {WORKSPACE_MODES.map((m) => (
+                        <Pressable
+                          key={m.id}
+                          onPress={() => modeStore.set({ ...modeStore.get(), [row.id]: m.id })}
+                          accessibilityRole="button"
+                          accessibilityLabel={`${row.title} mode ${m.label}`}
+                          style={[shellStyles.chip, mode === m.id && { borderColor: '#00d4ff' }]}
+                        >
+                          <Text style={shellStyles.chipText}>{m.label}</Text>
+                        </Pressable>
+                      ))}
+                      <Pressable
+                        onPress={() => {
+                          const next = { ...modeStore.get() };
+                          delete next[row.id];
+                          modeStore.set(next);
+                        }}
+                        accessibilityRole="button"
+                        style={shellStyles.chip}
+                      >
+                        <Text style={shellStyles.chipText}>RESET TO RECOMMENDED</Text>
+                      </Pressable>
+                    </View>
+                    <Text style={shellStyles.caption}>
+                      {WORKSPACE_MODES.find((m) => m.id === mode)?.blurb} Recommended:{' '}
+                      {assignedMode(row.id)} — {modeRationale(row.id)}
+                    </Text>
+                    {botAssistPlan(row.id, mode).map((step) => (
+                      <Text key={step} style={shellStyles.bodyText}>• {step}</Text>
+                    ))}
+                  </>
+                ) : (
+                  <Text style={shellStyles.bodyText}>
+                    No operating-mode buttons on this screen — knowledge, gated and pure-record
+                    screens deliberately get none, same as web.
+                  </Text>
+                )}
               </View>
+            );
+          })()}
+          <View style={shellStyles.card}>
+            <Text style={shellStyles.heading}>Workspaces — tap one of the 58</Text>
+            {coverage.data.rows.map((r) => (
+              <Pressable
+                key={r.id}
+                onPress={() => setSelectedId(r.id)}
+                accessibilityRole="button"
+                accessibilityLabel={`Open workspace ${r.title}`}
+                style={[shellStyles.rowBetween, { minHeight: 44 }]}
+              >
+                <Text style={[shellStyles.rowLabel, { flex: 1 }]}>
+                  {selectedId === r.id ? '▸ ' : ''}{r.title}
+                </Text>
+                <Text style={shellStyles.caption}>
+                  {r.status} · {r.ladderTop}
+                  {modeSuitable(r.id) ? ` · ${modes[r.id] ?? assignedMode(r.id)}` : ''}
+                </Text>
+              </Pressable>
             ))}
           </View>
         </>

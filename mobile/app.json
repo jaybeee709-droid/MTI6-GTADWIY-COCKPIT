@@ -3,7 +3,7 @@
     "name": "MTI6 Mobile Cockpit",
     "slug": "mti6-mobile-cockpit",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#05070a",

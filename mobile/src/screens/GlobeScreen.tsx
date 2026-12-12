@@ -8,6 +8,9 @@ import StatusPill from '../components/StatusPill';
 import { sections, sectionById } from '../data/sections';
 import { useOpenSection } from '../navigation/useOpenSection';
 import { shellLayers } from '../components/BubbleRail';
+import LivingWorldPanel from '../components/LivingWorldPanel';
+import { useResponsive } from '../theme/useResponsive';
+import { cellWidth } from '../theme/responsive';
 
 /**
  * World Globe — the mobile home and master entry point, mirroring the
@@ -18,13 +21,24 @@ import { shellLayers } from '../components/BubbleRail';
  * are fabricated — unavailable renders as "—", never as zero.
  */
 export default function GlobeScreen() {
+  const layout = useResponsive();
   const openSection = useOpenSection();
   const deckSections = sections.filter((s) => s.id !== 'globe');
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <CommandBar title="World Globe" onAccounts={() => openSection(sectionById('accounts'))} />
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.content,
+          {
+            padding: layout.contentPadding,
+            maxWidth: layout.contentMaxWidth,
+            width: '100%',
+            alignSelf: 'center',
+          },
+        ]}
+      >
         <View style={styles.banner}>
           <Text style={styles.bannerText}>
             MOBILE SHELL · BUILD 1 — interface preview. Platform data is not connected to this
@@ -33,15 +47,24 @@ export default function GlobeScreen() {
         </View>
 
         <View style={styles.globeWrap}>
-          <View style={styles.globe}>
-            <View style={[styles.meridian, styles.meridianA]} />
-            <View style={[styles.meridian, styles.meridianB]} />
-            <View style={[styles.parallel, styles.parallelA]} />
-            <View style={[styles.parallel, styles.parallelB]} />
+          <View
+            style={[
+              styles.globe,
+              {
+                width: layout.globeSize,
+                height: layout.globeSize,
+                borderRadius: layout.globeSize / 2,
+              },
+            ]}
+          >
+            <View style={[styles.meridian, { width: layout.globeSize * 0.62, height: layout.globeSize, borderRadius: layout.globeSize / 2 }]} />
+            <View style={[styles.meridian, { width: layout.globeSize * 0.28, height: layout.globeSize, borderRadius: layout.globeSize / 2 }]} />
+            <View style={[styles.parallel, { width: layout.globeSize, height: layout.globeSize * 0.62, borderRadius: layout.globeSize / 2 }]} />
+            <View style={[styles.parallel, { width: layout.globeSize, height: layout.globeSize * 0.28, borderRadius: layout.globeSize / 2 }]} />
             <View style={styles.core} />
           </View>
           <Text style={styles.globeCaption}>
-            WORLD GLOBE — visual shell · terrain / map engine not connected
+            WORLD GLOBE — visual shell · terrain / map engine not connected · {layout.band} layout
           </Text>
         </View>
 
@@ -63,11 +86,18 @@ export default function GlobeScreen() {
         </View>
 
         <Text style={styles.heading}>Command deck</Text>
-        <View style={styles.deck}>
+        <View style={[styles.deck, layout.columns > 1 && styles.deckGrid]}>
           {deckSections.map((section) => (
-            <SectionCard key={section.id} section={section} onPress={openSection} />
+            <View
+              key={section.id}
+              style={layout.columns > 1 ? { width: cellWidth(layout, spacing.s3) } : undefined}
+            >
+              <SectionCard section={section} onPress={openSection} />
+            </View>
           ))}
         </View>
+
+        <LivingWorldPanel />
 
         <Text style={styles.caption}>
           STAR is always one tap away — the purple launcher, bottom-right. STAR is in demo mode
@@ -197,6 +227,10 @@ const styles = StyleSheet.create({
   },
   deck: {
     gap: spacing.s3,
+  },
+  deckGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
   },
   caption: {
     color: colors.textMuted,

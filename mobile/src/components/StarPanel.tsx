@@ -4,6 +4,27 @@ import { colors, fontSize, radius, spacing } from '../theme/tokens';
 import StatusPill from './StatusPill';
 import { answerLocallyMobile } from '../star/localBrain';
 import { createSessionStore, LANE_B_LAYERS } from '../storage/adapter';
+import { useResponsive } from '../theme/useResponsive';
+import { BOT_NAMES } from '../../../packages/knowledge-data/src/living-world-2';
+import {
+  CONVERSATION_LAYOUTS,
+  ENTRY_EXIT_STYLES,
+  PARTICIPATION_LEVELS,
+  canSpeak,
+  defaultConversationalPrefs,
+  nextLevel,
+  priorityLabel,
+  responseQueue,
+  type ConversationalPrefs,
+} from '../../../packages/knowledge-data/src/conversational-v3';
+
+/** Conversational v3, same shared contract as web: STAR + 12
+ *  canonical Tribe participants, participation levels (single
+ *  lead), layouts, entry/exit styles, response priority.
+ *  Observer/muted never speak; lines stay recorded/DEMO. */
+const convStore = createSessionStore<ConversationalPrefs>(defaultConversationalPrefs(), {
+  persistKey: 'conversational-v3-mobile-v1',
+});
 
 interface Props {
   visible: boolean;
@@ -28,10 +49,13 @@ const threadStore = createSessionStore<Turn[]>([
 ], { persistKey: 'star-thread-v1' });
 
 export default function StarPanel({ visible, onClose }: Props) {
+  const layout = useResponsive();
   const [turns, setTurns] = useState<Turn[]>(threadStore.get());
   const [draft, setDraft] = useState('');
+  const [conv, setConv] = useState<ConversationalPrefs>(convStore.get());
 
   useEffect(() => threadStore.subscribe(setTurns), []);
+  useEffect(() => convStore.subscribe(setConv), []);
 
   if (!visible) return null;
 
@@ -48,8 +72,26 @@ export default function StarPanel({ visible, onClose }: Props) {
   };
 
   return (
-    <View style={styles.overlay} accessibilityViewIsModal>
-      <View style={styles.sheet}>
+    <View
+      style={[
+        styles.overlay,
+        layout.starSheet === 'right' && styles.overlayRight,
+      ]}
+      accessibilityViewIsModal
+    >
+      <View
+        style={[
+          styles.sheet,
+          layout.starSheet === 'right' && {
+            width: layout.starSheetWidth,
+            maxHeight: '100%',
+            height: '100%',
+            borderTopLeftRadius: 0,
+            borderBottomLeftRadius: radius.sheet,
+            borderLeftWidth: 1,
+          },
+        ]}
+      >
         <View style={styles.header}>
           <Text style={styles.starGlyph}>✨</Text>
           <View style={styles.headerBody}>
@@ -65,6 +107,77 @@ export default function StarPanel({ visible, onClose }: Props) {
           >
             <Text style={styles.closeGlyph}>✕</Text>
           </Pressable>
+        </View>
+
+        <View style={styles.convBlock}>
+          <Text style={styles.convHead}>
+            Command council — tap a participant to cycle LEAD / ACTIVE / OBSERVER / MUTED
+          </Text>
+          <View style={styles.chipRow}>
+            {BOT_NAMES.map((name) => {
+              const level = conv.levels[name] ?? (name === 'STAR' ? 'lead' : 'observer');
+              const queue = responseQueue(
+                BOT_NAMES.map((n, i) => ({
+                  name: n,
+                  level: conv.levels[n] ?? (n === 'STAR' ? 'lead' : 'observer'),
+                  rank: i,
+                  joinedAt: i,
+                  urgentAlert: false,
+                })),
+              );
+              const cand = queue.find((q) => q.name === name);
+              return (
+                <Pressable
+                  key={name}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${name} participation ${level}`}
+                  onPress={() => {
+                    const next = nextLevel(level);
+                    const levels = { ...conv.levels };
+                    if (next === 'lead') {
+                      for (const k of Object.keys(levels)) {
+                        if (levels[k] === 'lead') levels[k] = 'active';
+                      }
+                    }
+                    levels[name] = next;
+                    convStore.set({ ...conv, levels });
+                  }}
+                  style={[styles.convChip, canSpeak(level) && { borderColor: colors.purpleAi }]}
+                >
+                  <Text style={styles.convChipText}>
+                    {name} · {level.toUpperCase()}
+                    {cand ? ` · ${priorityLabel(cand, queue)}` : ''}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <View style={styles.chipRow}>
+            {CONVERSATION_LAYOUTS.map((l) => (
+              <Pressable
+                key={l.id}
+                accessibilityRole="button"
+                onPress={() => convStore.set({ ...conv, layout: l.id })}
+                style={[styles.convChip, conv.layout === l.id && { borderColor: colors.borderActive }]}
+              >
+                <Text style={styles.convChipText}>{l.label}</Text>
+              </Pressable>
+            ))}
+            {ENTRY_EXIT_STYLES.map((e) => (
+              <Pressable
+                key={e.id}
+                accessibilityRole="button"
+                onPress={() => convStore.set({ ...conv, entryExit: e.id })}
+                style={[styles.convChip, conv.entryExit === e.id && { borderColor: colors.borderActive }]}
+              >
+                <Text style={styles.convChipText}>{e.label}</Text>
+              </Pressable>
+            ))}
+          </View>
+          <Text style={styles.caption}>
+            {PARTICIPATION_LEVELS.map((l) => `${l.label}: ${l.note}`).join(' · ')} Layout{' '}
+            {conv.layout}, entry/exit {conv.entryExit}. Observer/muted never speak.
+          </Text>
         </View>
 
         <ScrollView style={styles.thread} contentContainerStyle={styles.threadBody}>
@@ -158,6 +271,19 @@ const styles = StyleSheet.create({
     borderRadius: 18, borderWidth: 1, borderColor: colors.border,
   },
   closeGlyph: { color: colors.textSecondary, fontSize: 14, fontWeight: '700' },
+  overlayRight: { justifyContent: 'flex-start', alignItems: 'flex-end' },
+  convBlock: { gap: spacing.s2 },
+  convHead: {
+    color: colors.textSecondary, fontSize: fontSize.caption,
+    fontWeight: '800', letterSpacing: 0.5, textTransform: 'uppercase',
+  },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.s2 },
+  convChip: {
+    borderWidth: 1, borderColor: colors.border, borderRadius: 999,
+    paddingHorizontal: spacing.s3, minHeight: 44, justifyContent: 'center',
+    backgroundColor: colors.panelRaised,
+  },
+  convChipText: { color: colors.textSecondary, fontSize: fontSize.caption, fontWeight: '700' },
   thread: { flexGrow: 0 },
   threadBody: { gap: spacing.s2 },
   message: {

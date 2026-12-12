@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { makeChecks } from './workforce-test-helpers.mjs';
 const { check, report } = makeChecks('Living World 2.0');
-const logic = readFileSync('src/living-world-2.ts', 'utf8');
+const logic = readFileSync('packages/knowledge-data/src/living-world-2.ts', 'utf8');
 const ui = readFileSync('src/worlds/LivingWorld2Panel.tsx', 'utf8');
 const layer = readFileSync('src/worlds/LivingWorldLayer.tsx', 'utf8');
 

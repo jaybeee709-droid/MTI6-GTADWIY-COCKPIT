@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, fontSize, spacing, type TruthState } from '../theme/tokens';
 import StatusPill from './StatusPill';
+import { useResponsive } from '../theme/useResponsive';
 
 interface Props {
   glyph: string;
@@ -15,9 +16,20 @@ interface Props {
 /** Shared layout for shell section screens: dark deck background,
  *  section header with its honest state, then the section content. */
 export default function SectionShell({ glyph, title, subtitle, state, children }: Props) {
+  const layout = useResponsive();
   return (
     <SafeAreaView style={styles.safe} edges={['left', 'right']}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.content,
+          {
+            padding: layout.contentPadding,
+            maxWidth: layout.contentMaxWidth,
+            width: '100%',
+            alignSelf: 'center',
+          },
+        ]}
+      >
         <View style={styles.header}>
           <Text style={styles.glyph}>{glyph}</Text>
           <View style={styles.headerBody}>
