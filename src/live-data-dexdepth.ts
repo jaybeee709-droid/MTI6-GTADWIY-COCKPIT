@@ -8,9 +8,11 @@
  * or execution. UNKNOWN/NO_DATA honest, never zero-filled. */
 import { governed, fetchJson, fetchJsonPost, type Observation } from './live-data-core';
 import {
-  parseCurvePools, parseDexPairs, parseDydxMarkets, parseGasRows,
-  parseGeckoPools, parseQuoteLanes, parseSafetyRows, parseSolanaDepth,
-  DEXDEPTH_GAS_ENDPOINTS, DEXDEPTH_QUOTE_SIZES_USD,
+  mergeDexChainRows, parseCurvePools, parseDexPairs, parseDydxMarkets,
+  parseGasRows, parseGeckoPools, parseQuoteLanes, parseSafetyRows,
+  parseSolanaDepth,
+  DEXDEPTH_GAS_ENDPOINTS, DEXDEPTH_PAIR_SOURCES, DEXDEPTH_POOL_SOURCES,
+  DEXDEPTH_QUOTE_SIZES_USD,
   type DexDepthGasEntry, type DexDepthKind, type DexDepthRow,
   type DexDepthSafetyEntry,
 } from '../packages/knowledge-data/src/live-data-dexdepth';
@@ -38,13 +40,21 @@ export function fetchDexDepth(kind: DexDepthKind): Promise<Observation<DexDepthR
     let source = '';
 
     if (kind === 'pairs') {
-      source = 'DexScreener Base WETH token-pairs (keyless)';
-      rows = parseDexPairs(
-        await fetchJson(`https://api.dexscreener.com/token-pairs/v1/base/${BASE_WETH}`));
+      /* Slice C: Base + Ethereum, each chain settled on its own
+       * so one chain failing never hides the other; the failed
+       * chain keeps a NO_DATA row. 4 rows per chain. Source +
+       * fetch timestamp ride the Observation (ProvenanceChip). */
+      source = 'DexScreener WETH token-pairs, Base + Ethereum (keyless)';
+      const settled = await Promise.allSettled(
+        DEXDEPTH_PAIR_SOURCES.map((s) => fetchJson(s.url)));
+      rows = mergeDexChainRows('WETH pairs', DEXDEPTH_PAIR_SOURCES.map(
+        (s, i) => ({ chain: s.chain, rows: parseDexPairs(settledValue(settled[i]), s.chain, 4) })));
     } else if (kind === 'pools') {
-      source = 'GeckoTerminal Base pools (keyless)';
-      rows = parseGeckoPools(
-        await fetchJson('https://api.geckoterminal.com/api/v2/networks/base/pools?page=1'));
+      source = 'GeckoTerminal pools, Base + Ethereum (keyless)';
+      const settled = await Promise.allSettled(
+        DEXDEPTH_POOL_SOURCES.map((s) => fetchJson(s.url)));
+      rows = mergeDexChainRows('pools', DEXDEPTH_POOL_SOURCES.map(
+        (s, i) => ({ chain: s.chain, rows: parseGeckoPools(settledValue(settled[i]), s.chain, 4) })));
     } else if (kind === 'quotes') {
       source = 'Paraswap + KyberSwap + CoW + Velora + OpenOcean quote lanes, Base 10/25/100 USDC→WETH (keyless, quote-only)';
       const laneRequests = (amt: string) => [

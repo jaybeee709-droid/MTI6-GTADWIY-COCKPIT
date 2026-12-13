@@ -75,7 +75,7 @@ check('progress honesty guard clean', progressHonestyViolations().length === 0, 
 import { readFileSync } from 'node:fs';
 const cg = readFileSync('src/worlds/CryptoGlobe58.tsx', 'utf8');
 check('tablet md ring scaled (not lg-only)',
-  /min-h-\[620px\] md:block lg:min-h-\[760px\]/.test(cg) &&
+  /min-h-\[680px\] md:block lg:min-h-\[760px\]/.test(cg) &&
   /h-\[300px\] w-\[300px\][^"]*md:block lg:h-\[430px\]/.test(cg));
 check('phone grouped all-58, dimmed not hidden',
   /md:hidden/.test(cg) && /ALL 58 SHOWN/.test(cg) && /opacity-30/.test(cg) &&

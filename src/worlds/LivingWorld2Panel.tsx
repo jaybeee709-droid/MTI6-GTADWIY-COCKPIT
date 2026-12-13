@@ -12,7 +12,7 @@ import {
 } from '../living-world-2';
 
 const chip = (on: boolean, accent: string) =>
-  `min-h-[36px] rounded-md border px-1.5 font-mono text-[8px] font-bold ${on ? 'text-white' : 'border-white/20 text-[#B8B8B8]'}`;
+  `min-h-[44px] rounded-md border px-1.5 font-mono text-[10px] font-bold ${on ? 'text-white' : 'border-white/20 text-[#B8B8B8]'}`;
 const chipStyle = (on: boolean, accent: string): React.CSSProperties =>
   on ? { borderColor: accent, background: `${accent}33` } : {};
 
@@ -41,13 +41,13 @@ export const LivingWorld2Panel: React.FC<{ confirmedActiveAlert: boolean }> = ({
   return (
     <div aria-label="Living World 2.0" className="space-y-2 rounded-xl border p-2"
       style={{ borderColor: `${theme.accent}66`, background: theme.surface, boxShadow: `0 0 18px ${theme.glow}` }}>
-      <p className="font-mono text-[9px] font-bold text-white">
+      <p className="font-mono text-[10px] font-bold text-white">
         🌐 LIVING WORLD 2.0 — {theme.icon} {prefs.theme === 'custom-owner' && prefs.customWorldName ? prefs.customWorldName : theme.label}
       </p>
 
       {/* 1 Adaptive themes */}
       <div aria-label="Adaptive visual themes">
-        <p className="font-mono text-[8px] font-bold" style={{ color: theme.accent }}>ADAPTIVE VISUAL REALITY — THEME</p>
+        <p className="font-mono text-[10px] font-bold" style={{ color: theme.accent }}>ADAPTIVE VISUAL REALITY — THEME</p>
         <div className="mt-1 flex flex-wrap gap-1" role="group" aria-label="World theme">
           {WORLD_THEMES.map((t) => (
             <button key={t.id} type="button" aria-pressed={prefs.theme === t.id} title={`${t.visuals} · Best for: ${t.bestFor}`}
@@ -57,18 +57,18 @@ export const LivingWorld2Panel: React.FC<{ confirmedActiveAlert: boolean }> = ({
             </button>
           ))}
         </div>
-        <p className="mt-1 font-mono text-[8px] leading-snug text-[#d7f3ff]">{theme.visuals}</p>
+        <p className="mt-1 font-mono text-[10px] leading-snug text-[#d7f3ff]">{theme.visuals}</p>
         {prefs.theme === 'custom-owner' && (
           <input value={prefs.customWorldName} aria-label="Custom owner world name"
             placeholder="Name your world — e.g. Futuristic New York"
             onChange={(e) => update({ ...prefs, customWorldName: e.target.value })}
-            className="mt-1 h-[36px] w-full rounded-lg border border-white/20 bg-[#101010] px-2 font-mono text-[10px] text-white outline-none placeholder:text-[#B8B8B8]/70" />
+            className="mt-1 h-[44px] w-full rounded-lg border border-white/20 bg-[#101010] px-2 font-mono text-[10px] text-white outline-none placeholder:text-[#B8B8B8]/70" />
         )}
       </div>
 
       {/* 2 Bot forms */}
       <div aria-label="Bot visual forms">
-        <p className="font-mono text-[8px] font-bold" style={{ color: theme.accent }}>BOT FORM</p>
+        <p className="font-mono text-[10px] font-bold" style={{ color: theme.accent }}>BOT FORM</p>
         <div className="mt-1 flex flex-wrap gap-1" role="group" aria-label="Bot form">
           {BOT_FORMS.map((f) => (
             <button key={f.id} type="button" aria-pressed={prefs.form === f.id} title={f.use}
@@ -78,12 +78,12 @@ export const LivingWorld2Panel: React.FC<{ confirmedActiveAlert: boolean }> = ({
             </button>
           ))}
         </div>
-        <p className="mt-1 font-mono text-[8px] text-[#B8B8B8]">{BOT_FORMS.find((f) => f.id === prefs.form)?.use} · STAR supervises, canonical Tribe only</p>
+        <p className="mt-1 font-mono text-[10px] text-[#B8B8B8]">{BOT_FORMS.find((f) => f.id === prefs.form)?.use} · STAR supervises, canonical Tribe only</p>
       </div>
 
       {/* 4 Digital twin layers */}
       <div aria-label="Digital twin layers">
-        <p className="font-mono text-[8px] font-bold" style={{ color: theme.accent }}>DIGITAL TWIN LAYERS — LIVING DIGITAL EARTH</p>
+        <p className="font-mono text-[10px] font-bold" style={{ color: theme.accent }}>DIGITAL TWIN LAYERS — LIVING DIGITAL EARTH</p>
         <div className="mt-1 flex flex-wrap gap-1" role="group" aria-label="Twin layers">
           {TWIN_LAYERS.map((l) => (
             <button key={l.id} type="button" aria-pressed={prefs.twinLayers[l.id]} title={l.source}
@@ -93,65 +93,65 @@ export const LivingWorld2Panel: React.FC<{ confirmedActiveAlert: boolean }> = ({
             </button>
           ))}
         </div>
-        <p className="mt-1 font-mono text-[8px] leading-snug text-[#B8B8B8]">
+        <p className="mt-1 font-mono text-[10px] leading-snug text-[#B8B8B8]">
           {TWIN_LAYERS.filter((l) => prefs.twinLayers[l.id]).map((l) => l.label).join(' + ') || 'No twin layers on'} — each layer shows only its real source state
         </p>
       </div>
 
       {/* 5 Voice identity per bot, owner-controlled */}
       <div aria-label="Voice identity">
-        <p className="font-mono text-[8px] font-bold" style={{ color: theme.accent }}>VOICE IDENTITY — OWNER-CONTROLLED</p>
+        <p className="font-mono text-[10px] font-bold" style={{ color: theme.accent }}>VOICE IDENTITY — OWNER-CONTROLLED</p>
         <div className="mt-1 flex flex-wrap items-center gap-1">
           <select value={voiceBot} onChange={(e) => setVoiceBot(e.target.value)} aria-label="Bot voice profile"
-            className="h-[36px] rounded-md border border-white/20 bg-[#101010] px-1 font-mono text-[9px] font-bold text-white">
+            className="h-[44px] rounded-md border border-white/20 bg-[#101010] px-1 font-mono text-[10px] font-bold text-white">
             {BOT_NAMES.map((n) => <option key={n} value={n}>{n}</option>)}
           </select>
           <select value={voice.style} aria-label="Voice style"
             onChange={(e) => update({ ...prefs, voices: { ...prefs.voices, [voiceBot]: { ...voice, style: e.target.value as VoiceStyle } } })}
-            className="h-[36px] rounded-md border border-white/20 bg-[#101010] px-1 font-mono text-[9px] text-white">
+            className="h-[44px] rounded-md border border-white/20 bg-[#101010] px-1 font-mono text-[10px] text-white">
             {VOICE_STYLES.map((s) => <option key={s} value={s}>{s}</option>)}
           </select>
           <select value={voice.pack} aria-label="Voice pack"
             onChange={(e) => update({ ...prefs, voices: { ...prefs.voices, [voiceBot]: { ...voice, pack: e.target.value as VoicePack } } })}
-            className="h-[36px] rounded-md border border-white/20 bg-[#101010] px-1 font-mono text-[9px] text-white">
+            className="h-[44px] rounded-md border border-white/20 bg-[#101010] px-1 font-mono text-[10px] text-white">
             {VOICE_PACKS.map((s) => <option key={s} value={s}>{s}</option>)}
           </select>
           <button type="button" onClick={speakSample} aria-label={`Hear ${voiceBot} voice sample`}
-            className="min-h-[36px] rounded-md border px-2 font-mono text-[8px] font-bold text-white"
+            className="min-h-[44px] rounded-md border px-2 font-mono text-[10px] font-bold text-white"
             style={{ borderColor: theme.accent, background: `${theme.accent}33` }}>
             🔊 {speaking === voiceBot ? 'SPEAKING…' : 'HEAR'}
           </button>
         </div>
-        <p className="mt-1 font-mono text-[8px] text-[#B8B8B8]">Style shapes rate/pitch of real speech synthesis; accent packs apply when a provider voice connects — never faked.</p>
+        <p className="mt-1 font-mono text-[10px] text-[#B8B8B8]">Style shapes rate/pitch of real speech synthesis; accent packs apply when a provider voice connects — never faked.</p>
       </div>
 
       {/* 6+7 Mimic / speaker ID — permission + transparent only */}
       <div aria-label="Voice mimic and speaker identification permissions" className="rounded-lg border border-[#FFB020]/40 p-1.5">
-        <p className="font-mono text-[8px] font-bold text-[#FFB020]">🎙 VOICE MIMIC + SPEAKER ID — PERMISSION ONLY</p>
-        <label className="mt-1 flex min-h-[36px] items-center gap-2 font-mono text-[8px] leading-snug text-white">
-          <input type="checkbox" checked={prefs.identity.ownerConsent}
+        <p className="font-mono text-[10px] font-bold text-[#FFB020]">🎙 VOICE MIMIC + SPEAKER ID — PERMISSION ONLY</p>
+        <label className="mt-1 flex min-h-[44px] items-center gap-2 font-mono text-[10px] leading-snug text-white">
+          <input type="checkbox" className="h-5 w-5 shrink-0" checked={prefs.identity.ownerConsent}
             onChange={(e) => update({ ...prefs, identity: { ...prefs.identity, ownerConsent: e.target.checked } })} />
           I, Daniel, consent to a voice profile from MY OWN voice only
         </label>
-        <label className="flex min-h-[36px] items-center gap-2 font-mono text-[8px] leading-snug text-white">
-          <input type="checkbox" checked={prefs.identity.micEnabledByOwner}
+        <label className="flex min-h-[44px] items-center gap-2 font-mono text-[10px] leading-snug text-white">
+          <input type="checkbox" className="h-5 w-5 shrink-0" checked={prefs.identity.micEnabledByOwner}
             onChange={(e) => update({ ...prefs, identity: { ...prefs.identity, micEnabledByOwner: e.target.checked } })} />
           Microphone enabled by me (visibly indicated while on)
         </label>
-        <p className="font-mono text-[8px] leading-snug text-[#d7f3ff]">MIMIC: {identity.mimic}</p>
-        <p className="font-mono text-[8px] leading-snug text-[#d7f3ff]">SPEAKER ID: {identity.speakerId}</p>
+        <p className="font-mono text-[10px] leading-snug text-[#d7f3ff]">MIMIC: {identity.mimic}</p>
+        <p className="font-mono text-[10px] leading-snug text-[#d7f3ff]">SPEAKER ID: {identity.speakerId}</p>
         {VOICE_IDENTITY_RULES.map((r) => (
-          <p key={r} className="font-mono text-[8px] leading-snug text-[#B8B8B8]">· {r}</p>
+          <p key={r} className="font-mono text-[10px] leading-snug text-[#B8B8B8]">· {r}</p>
         ))}
       </div>
 
       {/* 8 Spatial conversation */}
       <div aria-label="Spatial conversation">
-        <p className="font-mono text-[8px] font-bold" style={{ color: theme.accent }}>SPATIAL CONVERSATION — WHO IS WHERE</p>
-        <div className="relative mt-1 h-[110px] rounded-lg border border-white/12 bg-black/40">
+        <p className="font-mono text-[10px] font-bold" style={{ color: theme.accent }}>SPATIAL CONVERSATION — WHO IS WHERE</p>
+        <div className="relative mt-1 h-[132px] rounded-lg border border-white/12 bg-black/40">
           {seats.map((s) => (
             <span key={s.name} title={`${s.name} — ${s.role}`}
-              className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full border px-1.5 py-0.5 font-mono text-[7px] font-bold text-white"
+              className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full border px-1.5 py-0.5 font-mono text-[10px] font-bold text-white"
               style={{
                 left: `${s.x}%`, top: `${s.y}%`,
                 borderColor: speaking === s.name ? '#00B7FF' : theme.accent,
@@ -162,14 +162,14 @@ export const LivingWorld2Panel: React.FC<{ confirmedActiveAlert: boolean }> = ({
             </span>
           ))}
         </div>
-        <p className="mt-1 font-mono text-[8px] text-[#B8B8B8]">Glow = actually speaking (real speech synthesis). {presenceBehaviour({ confirmedActiveAlert, complexTask: false, presenting: speaking !== null })}</p>
+        <p className="mt-1 font-mono text-[10px] text-[#B8B8B8]">Glow = actually speaking (real speech synthesis). {presenceBehaviour({ confirmedActiveAlert, complexTask: false, presenting: speaking !== null })}</p>
       </div>
 
       {/* 10 Reality layers */}
       <div aria-label="Reality layers">
-        <p className="font-mono text-[8px] font-bold" style={{ color: theme.accent }}>REALITY LAYERS — EVERY VALUE LABELLED</p>
+        <p className="font-mono text-[10px] font-bold" style={{ color: theme.accent }}>REALITY LAYERS — EVERY VALUE LABELLED</p>
         {REALITY_LAYERS.map((r) => (
-          <p key={r.id} className="font-mono text-[8px] leading-snug text-[#d7f3ff]">
+          <p key={r.id} className="font-mono text-[10px] leading-snug text-[#d7f3ff]">
             <span className="font-bold" style={{ color: r.color }}>{r.label}</span> — {r.examples}
           </p>
         ))}

@@ -6,7 +6,7 @@
  * flat map (D6 sphere-only stands). STAR routes
  * (mti6:crypto-route / pending session route) open the correct
  * category/workspace here. */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { CRYPTO_WORKSPACES } from '../crypto-workspaces-data';
 import { CRYPTO_CATEGORIES } from '../crypto-categories';
 import { recordWorkspaceVisit, loadCommandProgress } from '../crypto-progress';
@@ -28,6 +28,18 @@ export const GlobeCryptoOverlay: React.FC<{
     setCategory(r.categoryId);
     if (r.workspaceId) { recordWorkspaceVisit(r.workspaceId); setSelected(r.workspaceId); }
   };
+  const sheetCloseRef = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => { if (selected) sheetCloseRef.current?.focus(); }, [selected]);
+  useEffect(() => {
+    if (!selected && !(routeOpen && !cryptoOn)) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (selected) setSelected(null);
+      else { setRouteOpen(false); setSelected(null); }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [selected, routeOpen, cryptoOn]);
   useEffect(() => {
     applyRoute(consumePendingRoute());
     const onRoute = (e: Event) => applyRoute((e as CustomEvent<CryptoRoute>).detail);
@@ -48,10 +60,10 @@ export const GlobeCryptoOverlay: React.FC<{
           </p>
           {routeOpen && !cryptoOn && (
             <button type="button" aria-label="Close crypto rail" onClick={() => { setRouteOpen(false); setSelected(null); }}
-              className="flex h-9 w-9 items-center justify-center rounded border border-white/20 text-white">×</button>
+              className="flex h-11 w-11 items-center justify-center rounded border border-white/20 text-white">×</button>
           )}
         </div>
-        <p className="font-mono text-[9px] text-[#B8B8B8]">
+        <p className="font-mono text-[10px] text-[#B8B8B8]">
           LEVEL {progress.level} · {progress.xp} XP · DISCOVERED {progress.discovered}/{progress.total} ·
           SPHERE-ONLY: NO CRYPTO PINS ON THE FLAT MAP
         </p>
@@ -59,7 +71,7 @@ export const GlobeCryptoOverlay: React.FC<{
           {CRYPTO_CATEGORIES.map((c) => (
             <button key={c.id} type="button" onClick={() => setCategory(category === c.id ? null : c.id)}
               aria-expanded={category === c.id}
-              className={`min-h-[40px] rounded-full border px-2.5 font-mono text-[9px] ${category === c.id ? 'bg-[#8B5CFF] font-bold text-white' : 'border-white/20 text-white'}`}>
+              className={`min-h-[44px] rounded-full border px-2.5 font-mono text-[10px] ${category === c.id ? 'bg-[#8B5CFF] font-bold text-white' : 'border-white/20 text-white'}`}>
               <span style={{ color: category === c.id ? '#fff' : c.accent }}>●</span> {c.label.toUpperCase()} · {c.workspaceIds.length}
             </button>
           ))}
@@ -72,9 +84,9 @@ export const GlobeCryptoOverlay: React.FC<{
               return (
                 <button key={id} type="button"
                   onClick={() => { recordWorkspaceVisit(id); setSelected(id); }}
-                  className="flex min-h-[40px] w-full items-center justify-between gap-2 rounded border border-white/10 bg-[#151515] px-2.5 py-1.5 text-left font-mono text-[10px] text-white hover:border-[#8B5CFF]/60">
+                  className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded border border-white/10 bg-[#151515] px-2.5 py-1.5 text-left font-mono text-[10px] text-white hover:border-[#8B5CFF]/60">
                   <span>{w.title}</span>
-                  <span className="shrink-0 text-[8px] text-[#B8B8B8]">{mastery}</span>
+                  <span className="shrink-0 text-[10px] text-[#B8B8B8]">{mastery}</span>
                 </button>
               );
             })}
@@ -88,8 +100,8 @@ export const GlobeCryptoOverlay: React.FC<{
             <span className="font-mono text-[10px] text-[#B8B8B8]">
               GLOBE STAYS HOME BEHIND THIS PANEL · EXECUTION DISABLED
             </span>
-            <button type="button" aria-label="Close workspace overlay" onClick={() => setSelected(null)}
-              className="flex h-10 w-10 items-center justify-center rounded border border-white/20 text-white">×</button>
+            <button ref={sheetCloseRef} type="button" aria-label="Close workspace overlay" onClick={() => setSelected(null)}
+              className="flex h-11 w-11 items-center justify-center rounded border border-white/20 text-white">×</button>
           </div>
           <div className="overflow-y-auto p-3">
             <WorkspaceDetail id={selected} onBack={() => setSelected(null)}

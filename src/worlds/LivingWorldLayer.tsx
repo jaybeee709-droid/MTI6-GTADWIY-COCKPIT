@@ -38,6 +38,12 @@ export const LivingWorldLayer: React.FC<LivingWorldProps> = (props) => {
   const [collapsed, setCollapsed] = React.useState<boolean>(
     () => typeof window !== 'undefined' && window.matchMedia?.('(max-width: 639px)').matches);
   const lastActiveRef = React.useRef(Date.now());
+  const pillRef = React.useRef<HTMLButtonElement | null>(null);
+  const wasExpanded = React.useRef(false);
+  React.useEffect(() => {
+    if (!collapsed) { wasExpanded.current = true; return; }
+    if (wasExpanded.current) { wasExpanded.current = false; pillRef.current?.focus(); }
+  }, [collapsed]);
 
   React.useEffect(() => {
     const tick = () => setPresence(derivePresence({
@@ -114,7 +120,8 @@ export const LivingWorldLayer: React.FC<LivingWorldProps> = (props) => {
   const spaces = livingWorkspaces({ ...props, presence });
   if (collapsed) {
     return (
-      <button type="button" onClick={() => setCollapsed(false)} aria-expanded={false}
+      <button ref={pillRef} type="button" onClick={() => setCollapsed(false)} aria-expanded={false}
+        aria-controls="mti6-living-world-panel"
         aria-label="Expand Living World panel"
         className="absolute left-[calc(0.5rem+env(safe-area-inset-left))] z-40 flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#8B5CFF]/60 bg-[#050505]/90 px-3 font-mono text-[10px] font-bold text-white shadow-[0_0_18px_rgba(139,92,255,.35)] backdrop-blur"
         style={{ bottom: 'calc(3.5rem + env(safe-area-inset-bottom))' }}>
@@ -123,7 +130,8 @@ export const LivingWorldLayer: React.FC<LivingWorldProps> = (props) => {
     );
   }
   return (
-    <section aria-label="Living World layer"
+    <section id="mti6-living-world-panel" aria-label="Living World layer"
+      onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setCollapsed(true); } }}
       style={{ bottom: 'calc(3.5rem + env(safe-area-inset-bottom))' }}
       className="absolute left-[calc(0.5rem+env(safe-area-inset-left))] z-40 max-h-[72dvh] w-[min(330px,84vw)] md:w-[min(440px,54vw)] xl:w-[min(500px,42vw)] overflow-y-auto rounded-2xl border border-[#8B5CFF]/45 bg-[#050505]/90 p-2.5 shadow-[0_0_26px_rgba(139,92,255,.3)] backdrop-blur">
       <div className="flex flex-wrap items-center gap-1.5">

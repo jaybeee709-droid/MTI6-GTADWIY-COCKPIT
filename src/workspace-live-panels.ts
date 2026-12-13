@@ -91,8 +91,8 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
     panels: [
       { kind: 'dex-volumes', note: 'Where liquidity is actually traded: 24h DEX volume observation (DefiLlama DEX Overview, keyless). Volume is not a liquidity-depth or slippage figure.' },
       { kind: 'yields', projects: ['curve-dex', 'uniswap-v3'], note: `LP pools in the watched set (Curve, Uniswap v3). ${YIELDS_SOURCE_NOTE}` },
-          { kind: 'dexdepth', dexdepth: 'pairs', note: 'DEX depth: Base WETH pairs by source-reported liquidity (DexScreener, keyless). Liquidity is not a slippage guarantee for any size.' },
-      { kind: 'dexdepth', dexdepth: 'pools', note: 'DEX depth: Base pools by reserve (GeckoTerminal, keyless). Reserve is not executable depth.' },
+          { kind: 'dexdepth', dexdepth: 'pairs', note: 'DEX depth: Base + Ethereum WETH pairs by source-reported liquidity (DexScreener, keyless). Liquidity is not a slippage guarantee for any size.' },
+      { kind: 'dexdepth', dexdepth: 'pools', note: 'DEX depth: Base + Ethereum pools by reserve (GeckoTerminal, keyless). Reserve is not executable depth.' },
     ],
     notConnectedLegs: [
       { id: 'pool-depth', title: 'Pool depth / slippage observation', state: 'NOT_CONNECTED', reason: 'Executable slippage for a given trade size is not simulated here; source-reported liquidity/reserve above is never relabelled as a fill guarantee.' },
@@ -102,7 +102,7 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
     workspaceId: 'yield-farming',
     panels: [
       { kind: 'yields', projects: ['curve-dex', 'uniswap-v3', 'yearn-finance'], note: `Farming-relevant pools in the watched set (Curve, Uniswap v3, Yearn). ${YIELDS_SOURCE_NOTE}` },
-          { kind: 'dexdepth', dexdepth: 'pools', note: 'DEX depth: Base pool reserves/volume context (GeckoTerminal, keyless). Reserve/volume is not a farming return.' },
+          { kind: 'dexdepth', dexdepth: 'pools', note: 'DEX depth: Base + Ethereum pool reserves/volume context (GeckoTerminal, keyless). Reserve/volume is not a farming return.' },
     ],
     notConnectedLegs: [
       { id: 'incentive-emissions', title: 'Incentive emission / reward-token observation', state: 'NOT_CONNECTED', reason: 'The yields feed carries no reward-emission fields here; no reward rate is derived from pool APY.' },
@@ -200,7 +200,7 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
     panels: [
       { kind: 'dex-volumes', note: 'Market activity observation: 24h DEX volume by venue (DefiLlama DEX Overview, keyless).' },
       { kind: 'stablecoins', note: 'Stablecoin peg and circulating-supply observation (DefiLlama Stablecoins, keyless).' },
-          { kind: 'dexdepth', dexdepth: 'pairs', note: 'DEX depth: Base WETH pairs, liquidity/volume/txns (DexScreener, keyless).' },
+          { kind: 'dexdepth', dexdepth: 'pairs', note: 'DEX depth: Base + Ethereum WETH pairs, liquidity/volume/txns (DexScreener, keyless).' },
     ],
     notConnectedLegs: [],
   },
@@ -216,7 +216,7 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
     panels: [
       { kind: 'protocol-index', note: 'Protocol identity and audit-evidence observation (DefiLlama Protocols, keyless). Identity evidence only — no TVL or market-cap figure is carried.' },
       { kind: 'protocol-fees', note: 'Protocol fee observation (DefiLlama Fees Overview, keyless). A fee collected by a protocol is not owner income and not a token-holder return.' },
-          { kind: 'dexdepth', dexdepth: 'pairs', note: 'DEX depth: pair-level liquidity/volume intelligence, Base WETH (DexScreener, keyless). Observation, not a signal.' },
+          { kind: 'dexdepth', dexdepth: 'pairs', note: 'DEX depth: pair-level liquidity/volume intelligence, Base + Ethereum WETH (DexScreener, keyless). Observation, not a signal.' },
     ],
     notConnectedLegs: [],
   },
@@ -234,7 +234,7 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
     panels: [
       { kind: 'dex-volumes', note: 'Where trading volume actually sits: 24h DEX volume observation (DefiLlama DEX Overview, keyless). High volume is not a recommendation.' },
       { kind: 'protocol-fees', note: 'Protocol fee observation (DefiLlama Fees Overview, keyless) — the venues\u2019 own fee lines, never owner earnings.' },
-          { kind: 'dexdepth', dexdepth: 'pairs', note: 'DEX depth: Base WETH pairs by liquidity (DexScreener, keyless).' },
+          { kind: 'dexdepth', dexdepth: 'pairs', note: 'DEX depth: Base + Ethereum WETH pairs by liquidity (DexScreener, keyless).' },
       { kind: 'dexdepth', dexdepth: 'dydx', note: 'DEX depth: dYdX perpetual markets, oracle/volume/open interest/funding (indexer, keyless). Funding is not a return; no position held.' },
     ],
     notConnectedLegs: [],

@@ -3,7 +3,8 @@
 // packages/knowledge-data/src/rpc-federation.ts exactly
 // (scripts/rpc-federation-test.mjs pins parity). Read-only
 // probes only: eth_chainId + eth_blockNumber, Solana
-// getHealth + getSlot, REST tip GET. No signing, broadcasting,
+// getHealth + getSlot, NEAR status, Polkadot system_chain,
+// REST tip GET. No signing, broadcasting,
 // send methods, or caller-supplied URL/method exists.
 // Keyed/planned legs are never probed here.
 import { envelope, isPlainObject, unknownKey } from "./mti6-proxy-shared.mjs";
@@ -485,9 +486,9 @@ export const RPC_ENDPOINTS = [
   "chainId": null,
   "tier": "TIER_4_NON_EVM",
   "url": "https://rpc.mainnet.near.org",
-  "state": "RECORDED_UNVERIFIED",
-  "family": "rest-tip",
-  "probe": "rest-tip-get"
+  "state": "PROBE_VERIFIED_2026_12_13",
+  "family": "near",
+  "probe": "near-status"
  },
  {
   "id": "polkadot-official",
@@ -495,9 +496,9 @@ export const RPC_ENDPOINTS = [
   "chainId": null,
   "tier": "TIER_4_NON_EVM",
   "url": "https://rpc.polkadot.io",
-  "state": "RECORDED_UNVERIFIED",
-  "family": "rest-tip",
-  "probe": "rest-tip-get"
+  "state": "PROBE_VERIFIED_2026_12_13",
+  "family": "polkadot",
+  "probe": "polkadot-system_chain"
  },
  {
   "id": "sui-fullnode",
@@ -571,6 +572,24 @@ async function probeOne(ep, fetchImpl) {
       const [health, slot] = await Promise.all([rpcPost(ep.url, "getHealth", fetchImpl), rpcPost(ep.url, "getSlot", fetchImpl)]);
       if (health !== "ok") throw new Error("health-" + String(health));
       blockHeight = typeof slot === "number" ? slot : null;
+    } else if (ep.family === "near") {
+      /* Slice 4: NEAR is JSON-RPC — POST status, never a REST
+       * GET. Read-only; identity is chain_id "mainnet" when the
+       * node reports it, height is sync_info.latest_block_height
+       * when present, otherwise UNKNOWN (null), never zero. */
+      const status = await rpcPost(ep.url, "status", fetchImpl);
+      if (!status || typeof status !== "object") throw new Error("unusable-status");
+      if (status.chain_id !== undefined && status.chain_id !== "mainnet") throw new Error("chain-" + String(status.chain_id).slice(0, 24));
+      const h = status.sync_info && status.sync_info.latest_block_height;
+      blockHeight = typeof h === "number" && h > 0 ? h : null;
+    } else if (ep.family === "polkadot") {
+      /* Slice 4: Polkadot is JSON-RPC — POST system_chain,
+       * never a REST GET. Read-only; the answer must name the
+       * Polkadot chain. It carries no height, so blockHeight
+       * stays UNKNOWN (null), never zero. */
+      const chain = await rpcPost(ep.url, "system_chain", fetchImpl);
+      if (chain !== "Polkadot") throw new Error("chain-" + String(chain).slice(0, 24));
+      blockHeight = null;
     } else {
       const res = await fetchImpl(ep.url, { headers: { Accept: "application/json, text/plain" }, signal: AbortSignal.timeout(TIMEOUT_MS) });
       if (!res.ok) throw new Error("http-" + res.status);

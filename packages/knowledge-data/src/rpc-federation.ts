@@ -10,7 +10,8 @@
  * moment, never a promise: health is re-measured on demand via
  * the gateway rpc.federation action (allowlist only, read-only
  * methods only — eth_chainId/eth_blockNumber/eth_gasPrice,
- * Solana getHealth/getSlot, REST tip GETs). No signing, no
+ * Solana getHealth/getSlot, NEAR status, Polkadot system_chain,
+ * REST tip GETs). No signing, no
  * broadcasting, no eth_sendRawTransaction anywhere in this layer.
  * UNKNOWN is never zero; an unmeasured endpoint is UNMEASURED,
  * a failed probe is UNREACHABLE, neither is a health score. */
@@ -23,7 +24,7 @@ export type RpcTier =
   | 'KEYED_PRIVATE'      // Alchemy/Helius — server env only
   | 'SELF_HOSTED_PLANNED'; // Daniel VPS nodes — not built yet
 
-export type RpcFamily = 'evm' | 'solana' | 'bitcoin-esplora' | 'rest-tip' | 'keyed' | 'planned';
+export type RpcFamily = 'evm' | 'solana' | 'bitcoin-esplora' | 'rest-tip' | 'near' | 'polkadot' | 'keyed' | 'planned';
 export type RpcEndpointState = 'PROBE_VERIFIED_2026_12_13' | 'RECORDED_UNVERIFIED' | 'KEYED_SERVER_ONLY' | 'PLANNED_NOT_CONNECTED';
 
 export interface RpcEndpoint {
@@ -38,7 +39,7 @@ export interface RpcEndpoint {
   role: 'primary' | 'fallback' | 'observation';
   state: RpcEndpointState;
   /** Read-only probe the gateway may run. */
-  probe: 'eth_chainId+eth_blockNumber' | 'solana-getHealth+getSlot' | 'rest-tip-get' | 'none';
+  probe: 'eth_chainId+eth_blockNumber' | 'solana-getHealth+getSlot' | 'rest-tip-get' | 'near-status' | 'polkadot-system_chain' | 'none';
   note: string;
 }
 
@@ -82,7 +83,7 @@ export const RPC_FEDERATION: RpcEndpoint[] = [
   E('hyperevm-official', 'HyperEVM', 999, 'TIER_2_MAJOR_EVM', 'https://rpc.hyperliquid.xyz/evm', 'Hyperliquid', 'observation', 'PROBE_VERIFIED_2026_12_13'),
   /* ---- Tier 3: expansion — recorded, probe did not verify ---- */
   E('scroll-official', 'Scroll', 534352, 'TIER_3_EXPANSION', 'https://rpc.scroll.io', 'Scroll', 'observation', 'RECORDED_UNVERIFIED', 'evm', 'eth_chainId+eth_blockNumber', '403 from probe host 2026-12-13; gateway re-probe decides.'),
-  E('blast-official', 'Blast', 81457, 'TIER_3_EXPANSION', 'https://rpc.blast.io', 'Blast', 'observation', 'RECORDED_UNVERIFIED'),
+  E('blast-official', 'Blast', 81457, 'TIER_3_EXPANSION', 'https://rpc.blast.io', 'Blast', 'observation', 'RECORDED_UNVERIFIED', 'evm', 'eth_chainId+eth_blockNumber', 'UNREACHABLE in the 2026-12-13 gateway audit — stays honest UNREACHABLE/UNKNOWN, never zero, until a measured re-probe answers.'),
   E('cronos-official', 'Cronos', 25, 'TIER_3_EXPANSION', 'https://evm.cronos.org', 'Cronos', 'observation', 'RECORDED_UNVERIFIED'),
   E('moonbeam-official', 'Moonbeam', 1284, 'TIER_3_EXPANSION', 'https://rpc.api.moonbeam.network', 'Moonbeam', 'observation', 'RECORDED_UNVERIFIED'),
   E('abstract-official', 'Abstract', 2741, 'TIER_3_EXPANSION', 'https://api.mainnet.abs.xyz', 'Abstract', 'observation', 'RECORDED_UNVERIFIED'),
@@ -101,8 +102,8 @@ export const RPC_FEDERATION: RpcEndpoint[] = [
   E('hedera-mirror', 'Hedera', null, 'TIER_4_NON_EVM', 'https://mainnet-public.mirrornode.hedera.com/api/v1/network/nodes?limit=1', 'Hedera Mirror', 'observation', 'PROBE_VERIFIED_2026_12_13', 'rest-tip', 'rest-tip-get'),
   E('cardano-koios', 'Cardano', null, 'TIER_4_NON_EVM', 'https://api.koios.rest/api/v1/tip', 'Koios', 'observation', 'PROBE_VERIFIED_2026_12_13', 'rest-tip', 'rest-tip-get'),
   E('ton-center', 'TON', null, 'TIER_4_NON_EVM', 'https://toncenter.com/api/v2/getMasterchainInfo', 'TON Center', 'observation', 'PROBE_VERIFIED_2026_12_13', 'rest-tip', 'rest-tip-get'),
-  E('near-official', 'NEAR', null, 'TIER_4_NON_EVM', 'https://rpc.mainnet.near.org', 'NEAR', 'observation', 'RECORDED_UNVERIFIED', 'rest-tip', 'rest-tip-get', 'Timed out from probe host; JSON-RPC status method.'),
-  E('polkadot-official', 'Polkadot', null, 'TIER_4_NON_EVM', 'https://rpc.polkadot.io', 'Parity', 'observation', 'RECORDED_UNVERIFIED', 'rest-tip', 'rest-tip-get'),
+  E('near-official', 'NEAR', null, 'TIER_4_NON_EVM', 'https://rpc.mainnet.near.org', 'NEAR', 'observation', 'PROBE_VERIFIED_2026_12_13', 'near', 'near-status', 'JSON-RPC POST status (verified live in the 2026-12-13 audit) — a REST-tip GET cannot probe this endpoint. Height from sync_info when present, else UNKNOWN.'),
+  E('polkadot-official', 'Polkadot', null, 'TIER_4_NON_EVM', 'https://rpc.polkadot.io', 'Parity', 'observation', 'PROBE_VERIFIED_2026_12_13', 'polkadot', 'polkadot-system_chain', 'JSON-RPC POST system_chain (verified live in the 2026-12-13 audit) — a REST-tip GET cannot probe this endpoint. system_chain carries no height: blockHeight stays UNKNOWN (null), never zero.'),
   E('sui-fullnode', 'Sui', null, 'TIER_4_NON_EVM', 'https://fullnode.mainnet.sui.io:443', 'Sui', 'observation', 'RECORDED_UNVERIFIED', 'rest-tip', 'rest-tip-get', 'JSON-RPC deprecated upstream; gRPC migration is a later package.'),
   /* ---- Keyed private + self-hosted planned ---- */
   E('alchemy-keyed', 'Ethereum/Base (Alchemy)', null, 'KEYED_PRIVATE', null, 'Alchemy', 'primary', 'KEYED_SERVER_ONLY', 'keyed', 'none', 'Server env only; value never in client, chat, or this record.'),
@@ -183,5 +184,14 @@ export function rpcFederationViolations(): string[] {
     if (e.family === 'evm' && e.state === 'PROBE_VERIFIED_2026_12_13' && e.chainId === null) bad.push(`no-chainid-${e.id}`);
   }
   if (RPC_TIERS.length !== 6) bad.push('tiers-not-6');
+  /* Slice 4 probe fixes: JSON-RPC endpoints must never regress
+   * to a REST-tip GET, and Blast must never be promoted without
+   * a measured probe (its state stays RECORDED_UNVERIFIED). */
+  const near = RPC_FEDERATION.find((e) => e.id === 'near-official');
+  if (!near || near.family !== 'near' || near.probe !== 'near-status') bad.push('near-probe-not-status');
+  const dot = RPC_FEDERATION.find((e) => e.id === 'polkadot-official');
+  if (!dot || dot.family !== 'polkadot' || dot.probe !== 'polkadot-system_chain') bad.push('polkadot-probe-not-system_chain');
+  const blast = RPC_FEDERATION.find((e) => e.id === 'blast-official');
+  if (!blast || blast.state !== 'RECORDED_UNVERIFIED') bad.push('blast-promoted-unmeasured');
   return bad;
 }

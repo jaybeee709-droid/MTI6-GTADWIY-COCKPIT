@@ -38,13 +38,14 @@ export const GlobeDepthBubbles: React.FC<{ bubbles: GlobeBubble[] }> = ({ bubble
               aria-expanded={open}
               aria-label={`${b.text} — ${open ? 'collapse' : 'expand'} recorded detail`}
               onClick={() => setExpanded(open ? null : b.id)}
-              className={`block min-h-[32px] rounded-2xl rounded-bl-sm border px-2.5 py-1.5 text-left font-mono text-[9px] leading-snug backdrop-blur ${TONE_CLASS[b.tone] ?? TONE_CLASS.cyan}`}
+              onKeyDown={(e) => { if (e.key === 'Escape' && open) { e.stopPropagation(); setExpanded(null); } }}
+              className={`block min-h-[44px] rounded-2xl rounded-bl-sm border px-2.5 py-1.5 text-left font-mono text-[10px] leading-snug backdrop-blur ${TONE_CLASS[b.tone] ?? TONE_CLASS.cyan}`}
             >
               {b.text} <span aria-hidden>{open ? '▾' : '▸'}</span>
             </button>
             {open && (
-              <span className="mt-1 block rounded-xl border border-white/20 bg-[#050505]/94 p-2 font-mono text-[9px] leading-snug text-[#d7f3ff] backdrop-blur">
-                <span className="mb-1 inline-block rounded border border-white/25 px-1 py-0.5 text-[8px] font-bold text-white">
+              <span className="mt-1 block rounded-xl border border-white/20 bg-[#050505]/94 p-2 font-mono text-[10px] leading-snug text-[#d7f3ff] backdrop-blur">
+                <span className="mb-1 inline-block rounded border border-white/25 px-1 py-0.5 text-[10px] font-bold text-white">
                   REALITY: {b.reality}
                 </span>
                 {b.detail.map((line, i) => (
@@ -75,14 +76,22 @@ export const GlobeDepthPanel: React.FC<GlobeDepthPanelProps> = ({
   focus, layers, rooms, onToggleLayer, onOpenTab,
 }) => {
   const [open, setOpen] = React.useState(false);
+  const toggleRef = React.useRef<HTMLButtonElement | null>(null);
+  const wasOpen = React.useRef(false);
+  React.useEffect(() => {
+    if (open) { wasOpen.current = true; return; }
+    if (wasOpen.current) { wasOpen.current = false; toggleRef.current?.focus(); }
+  }, [open]);
   if (!open) {
     return (
       <button
+        ref={toggleRef}
         type="button"
         aria-expanded={false}
+        aria-controls="mti6-globe-depth-panel"
         aria-label="Expand Globe depth panel — focus, layers, themed rooms"
         onClick={() => setOpen(true)}
-        className="flex h-8 items-center rounded-md border border-white/25 bg-[#050505]/85 px-2 font-mono text-[9px] font-bold text-white backdrop-blur hover:border-[#00B7FF]/70"
+        className="flex min-h-[44px] min-w-[44px] items-center rounded-md border border-white/25 bg-[#050505]/85 px-2 font-mono text-[10px] font-bold text-white backdrop-blur hover:border-[#00B7FF]/70"
       >
         DEPTH ▸
       </button>
@@ -90,7 +99,9 @@ export const GlobeDepthPanel: React.FC<GlobeDepthPanelProps> = ({
   }
   return (
     <section
+      id="mti6-globe-depth-panel"
       aria-label="Globe depth — focus, layers, themed rooms"
+      onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setOpen(false); } }}
       className="fixed left-2 top-11 z-30 max-h-[68dvh] w-[min(340px,86vw)] space-y-3 overflow-y-auto rounded-xl border border-[#00B7FF]/40 bg-[#050505]/96 p-3 shadow-[0_0_30px_rgba(0,183,255,.25)] backdrop-blur"
     >
       <div className="flex items-center justify-between">
@@ -100,7 +111,7 @@ export const GlobeDepthPanel: React.FC<GlobeDepthPanelProps> = ({
           aria-expanded={true}
           aria-label="Collapse Globe depth panel"
           onClick={() => setOpen(false)}
-          className="flex h-9 w-9 items-center justify-center rounded-md border border-white/25 font-mono text-white"
+          className="flex h-11 w-11 items-center justify-center rounded-md border border-white/25 font-mono text-white"
         >
           ✕
         </button>
@@ -109,7 +120,7 @@ export const GlobeDepthPanel: React.FC<GlobeDepthPanelProps> = ({
       <div aria-label="Focus summary" className={`rounded-lg border p-2 ${TONE_CLASS[focus.tone] ?? TONE_CLASS.cyan}`}>
         <p className="font-mono text-[10px] font-bold text-white">
           FOCUS · {focus.headline}{' '}
-          <span className="rounded border border-white/25 px-1 py-0.5 text-[8px]">{focus.reality}</span>
+          <span className="rounded border border-white/25 px-1 py-0.5 text-[10px]">{focus.reality}</span>
         </p>
         {focus.lines.map((line, i) => (
           <p key={i} className="font-mono text-[10px] leading-snug">{line}</p>
@@ -117,7 +128,7 @@ export const GlobeDepthPanel: React.FC<GlobeDepthPanelProps> = ({
         <button
           type="button"
           onClick={() => onOpenTab('intelligence')}
-          className="mt-1.5 min-h-[40px] w-full rounded-lg border border-[#00B7FF]/50 px-2 font-mono text-[10px] font-bold text-white"
+          className="mt-1.5 min-h-[44px] w-full rounded-lg border border-[#00B7FF]/50 px-2 font-mono text-[10px] font-bold text-white"
         >
           WHAT’S HERE? → INTELLIGENCE
         </button>
@@ -132,7 +143,7 @@ export const GlobeDepthPanel: React.FC<GlobeDepthPanelProps> = ({
             aria-pressed={l.state !== 'OFF'}
             aria-label={`${l.label} layer ${l.state} — toggle`}
             onClick={() => onToggleLayer(l.id)}
-            className={`mt-1 block w-full rounded-lg border p-2 text-left ${
+            className={`mt-1 block min-h-[44px] w-full rounded-lg border p-2 text-left ${
               l.state === 'FOCUSED'
                 ? 'border-[#00B7FF]/70 bg-[#00B7FF]/10'
                 : l.state === 'ON'
@@ -142,9 +153,9 @@ export const GlobeDepthPanel: React.FC<GlobeDepthPanelProps> = ({
           >
             <span className="font-mono text-[10px] font-bold text-white">
               {l.label.toUpperCase()} · {l.state}{' '}
-              <span className="rounded border border-white/25 px-1 py-0.5 text-[8px] text-[#B8B8B8]">{l.reality}</span>
+              <span className="rounded border border-white/25 px-1 py-0.5 text-[10px] text-[#B8B8B8]">{l.reality}</span>
             </span>
-            <span className="block font-mono text-[9px] leading-snug text-[#B8B8B8]">{l.statusText}</span>
+            <span className="block font-mono text-[10px] leading-snug text-[#B8B8B8]">{l.statusText}</span>
           </button>
         ))}
       </div>
@@ -157,20 +168,20 @@ export const GlobeDepthPanel: React.FC<GlobeDepthPanelProps> = ({
             type="button"
             aria-label={`Open ${r.label} room on the Globe`}
             onClick={() => onOpenTab(r.routeTab)}
-            className="mt-1 block w-full rounded-lg border bg-[#101010] p-2 text-left"
+            className="mt-1 block min-h-[44px] w-full rounded-lg border bg-[#101010] p-2 text-left"
             style={{ borderColor: `${r.accent}66` }}
           >
             <span className="font-mono text-[10px] font-bold text-white">
               {r.icon} {r.label.toUpperCase()} · {r.presenceState}{' '}
-              <span className="rounded border border-white/25 px-1 py-0.5 text-[8px] text-[#B8B8B8]">{r.reality}</span>
+              <span className="rounded border border-white/25 px-1 py-0.5 text-[10px] text-[#B8B8B8]">{r.reality}</span>
             </span>
-            <span className="block font-mono text-[9px] leading-snug text-[#d7f3ff]">
+            <span className="block font-mono text-[10px] leading-snug text-[#d7f3ff]">
               {r.holder} — {r.role} assignment · {r.taskLabel}
             </span>
-            <span className="block font-mono text-[9px] leading-snug text-[#B8B8B8]">{r.presenceBasis}</span>
+            <span className="block font-mono text-[10px] leading-snug text-[#B8B8B8]">{r.presenceBasis}</span>
           </button>
         ))}
-        <p className="mt-1 font-mono text-[9px] text-[#B8B8B8]">
+        <p className="mt-1 font-mono text-[10px] text-[#B8B8B8]">
           Rooms are visual identity; only a recorded assignment/task is claimed as activity.
         </p>
       </div>

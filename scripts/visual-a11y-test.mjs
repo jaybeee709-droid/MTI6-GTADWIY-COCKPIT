@@ -89,5 +89,46 @@ check('participant header keyboard move + 44px window controls + resize target',
   talk.includes('Arrow keys move this window') && talk.includes('min-h-[44px] min-w-[44px]') &&
   talk.includes('h-11 w-11') && !talk.includes('h-8'));
 
+/* Slice 1 (2026-12-13): Globe/Living chrome 44px/focus/Esc +
+ * Living text floor (10px). STAR orb expanded tracks the panel
+ * it controls; mini-orbs Esc/focus-return on their own. */
+check('STAR mini-orbs Esc + focus in/return, layout 44px, no 8px orb text',
+  orb.includes("setMiniOpen(false); orbRef.current?.focus()") &&
+  orb.includes('miniRef.current?.querySelector') &&
+  orb.includes('flex min-h-[44px] min-w-[44px] -translate-x-1/2') &&
+  !orb.includes('text-[8px]'));
+
+const viewBar = read('src/worlds/GlobeMapViewBar.tsx');
+check('Globe map-view/tilt chrome 44px (comment promised, h-9 delivered)',
+  !viewBar.includes('h-9 ') &&
+  (viewBar.match(/min-h-\[44px\]/g) || []).length >= 18);
+
+const depth = read('src/worlds/GlobeLivingDepth.tsx');
+check('Globe depth bubbles/panel 44px, Esc, focus return, 10px floor',
+  depth.includes('aria-controls="mti6-globe-depth-panel"') &&
+  depth.includes("e.key === 'Escape'") &&
+  depth.includes('toggleRef.current?.focus()') &&
+  !depth.includes('text-[8px]') && !depth.includes('text-[9px]') &&
+  !depth.includes('min-h-[32px]') && !depth.includes('h-9 w-9'));
+
+const living = read('src/worlds/LivingWorldLayer.tsx');
+const living2 = read('src/worlds/LivingWorld2Panel.tsx');
+const themed = read('src/worlds/ThemedWorkspaces.tsx');
+check('Living panel Esc collapses + focus returns to pill',
+  living.includes('aria-controls="mti6-living-world-panel"') &&
+  living.includes("e.key === 'Escape'") &&
+  living.includes('pillRef.current?.focus()'));
+check('Living 2.0 + themed workspaces 10px floor, 44px controls',
+  !/text-\[[789]px\]/.test(living2) && !/text-\[[789]px\]/.test(themed) &&
+  !living2.includes('min-h-[36px]') && !living2.includes('h-[36px]') &&
+  !themed.includes('min-h-[36px]') && !themed.includes('min-h-[40px]'));
+
+const cryptoRail = read('src/worlds/GlobeCryptoOverlay.tsx');
+check('Globe crypto rail/sheet 44px, Esc topmost, sheet focus, 10px floor',
+  cryptoRail.includes("e.key !== 'Escape'") &&
+  cryptoRail.includes('sheetCloseRef.current?.focus()') &&
+  !cryptoRail.includes('min-h-[40px]') && !cryptoRail.includes('h-9 w-9') &&
+  !cryptoRail.includes('text-[8px]') && !cryptoRail.includes('text-[9px]'));
+
 console.log(`\n${pass}/${pass + fail} checks passed`);
 process.exit(fail ? 1 : 0);

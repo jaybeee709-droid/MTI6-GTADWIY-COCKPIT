@@ -5,13 +5,16 @@
 // are labelled, quote range math is arithmetic-only, a lane
 // that did not answer is NO_DATA, and humanFromRaw parse
 // failure reads UNKNOWN (never '0').
-import { loadBundled, makeChecks } from './workforce-test-helpers.mjs';
+import { readFileSync } from 'node:fs';
+import { finish, loadBundled, makeChecks } from './workforce-test-helpers.mjs';
 
 const { WORKSPACE_LIVE_MOUNTS, workspaceLiveHonestyViolations } =
   await loadBundled('src/workspace-live-panels.ts', 'workspace-live-panels');
 const {
   DEXDEPTH_KINDS, DEXDEPTH_CW6, DEXDEPTH_GAS_ENDPOINTS,
-  DEXDEPTH_QUOTE_SIZES_USD, formatGwei, formatTxns24h, parseDexPairs,
+  DEXDEPTH_PAIR_SOURCES, DEXDEPTH_POOL_SOURCES,
+  DEXDEPTH_QUOTE_SIZES_USD, formatGwei, formatTxns24h,
+  mergeDexChainRows, parseDexPairs,
   parseGasRows, parseGeckoPools, parseQuoteLanes, quoteRangeBps,
 } = await loadBundled('src/live-data-dexdepth.ts', 'live-data-dexdepth');
 const { humanFromRaw } =
@@ -147,4 +150,62 @@ check('quote ladder size labelled, failed lanes NO_DATA, range per size',
   && ladderRows[1].value === 'NO_DATA'
   && ladderRows.at(-1).label.includes('25 USDC'));
 
-report();
+/* --- Slice C (2026-12-13): Ethereum pairs/pools, probe-gated
+ * (live probe 2026-12-13T09:06Z: DexScreener ethereum WETH
+ * pairs HTTP 200/30 pairs, GeckoTerminal eth pools HTTP
+ * 200/20 pools) + harness exit-code masking fix. Counts stay
+ * frozen: same 8 kinds, same 17 mounts, 51 live + 7
+ * structured = 58 — Ethereum rows ride the existing
+ * pairs/pools mounts, no screen changes state. --- */
+check('pair sources Base+Ethereum, keyless DexScreener WETH anchors',
+  DEXDEPTH_PAIR_SOURCES.length === 2
+  && DEXDEPTH_PAIR_SOURCES[0].chain === 'Base'
+  && DEXDEPTH_PAIR_SOURCES[1].chain === 'Ethereum'
+  && DEXDEPTH_PAIR_SOURCES[1].url
+    === 'https://api.dexscreener.com/token-pairs/v1/ethereum/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2');
+check('pool sources Base+Ethereum, keyless GeckoTerminal',
+  DEXDEPTH_POOL_SOURCES.length === 2
+  && DEXDEPTH_POOL_SOURCES[1].chain === 'Ethereum'
+  && DEXDEPTH_POOL_SOURCES[1].url
+    === 'https://api.geckoterminal.com/api/v2/networks/eth/pools?page=1');
+const ethPair = parseDexPairs([{
+  baseToken: { symbol: 'WETH' }, quoteToken: { symbol: 'USDC' },
+  dexId: 'uniswap', liquidity: { usd: 55887043.87 }, priceUsd: '1484.51',
+  volume: { h24: 100 }, txns: { h24: { buys: 1, sells: 2 } },
+  priceChange: { h24: 0.5 },
+}], 'Ethereum', 4)[0];
+check('ethereum pair row chain-labelled, source-reported liquidity',
+  ethPair.label === 'Ethereum \u00b7 WETH/USDC \u00b7 uniswap'
+  && ethPair.detail.includes('not a slippage guarantee'));
+const ethPool = parseGeckoPools({ data: [{ attributes: {
+  name: 'USDC / WETH 0.01%', reserve_in_usd: '3115961.2786',
+  volume_usd: { h24: '900' }, transactions: { h24: { buys: 3, sells: 4 } },
+  price_change_percentage: { h24: '0.1' },
+} }] }, 'Ethereum', 4)[0];
+check('ethereum pool row chain-labelled, reserve not executable depth',
+  ethPool.label === 'Ethereum \u00b7 USDC / WETH 0.01%'
+  && ethPool.detail.includes('not executable depth'));
+check('per-chain limit caps each chain independently',
+  parseDexPairs(Array.from({ length: 6 }, (_, i) => ({
+    baseToken: { symbol: 'WETH' }, quoteToken: { symbol: 'USDC' },
+    dexId: 'uniswap', liquidity: { usd: 1000 - i },
+  })), 'Base', 4).length === 4);
+const mergedOneDown = mergeDexChainRows('WETH pairs', [
+  { chain: 'Base', rows: [ethPair] }, { chain: 'Ethereum', rows: [] },
+]);
+check('failed chain keeps explicit NO_DATA row, never dropped/zero',
+  mergedOneDown.length === 2
+  && mergedOneDown[1].label === 'Ethereum \u00b7 WETH pairs'
+  && mergedOneDown[1].value === 'NO_DATA'
+  && mergedOneDown[1].detail.includes('UNKNOWN, never zero'));
+check('all chains down -> [] so caller reports NO_DATA observation',
+  mergeDexChainRows('pools', [
+    { chain: 'Base', rows: [] }, { chain: 'Ethereum', rows: [] },
+  ]).length === 0);
+const helpersSrc = readFileSync(
+  new URL('./workforce-test-helpers.mjs', import.meta.url), 'utf8');
+check('harness report() records exit code (no masking)',
+  helpersSrc.includes('process.exitCode = failed.length === 0 ? 0 : 1')
+  && helpersSrc.includes("typeof ok === 'function' ? ok() : ok"));
+
+finish(report());

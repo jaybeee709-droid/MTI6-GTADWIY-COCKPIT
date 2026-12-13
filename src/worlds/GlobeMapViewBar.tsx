@@ -21,7 +21,7 @@ export function GlobeMapViewBar({ ctx }: { ctx: WorldGlobeCtx }) {
               type="button"
               onClick={() => ctx.setViewSel({ base: b })}
               aria-pressed={ctx.viewSel.base === b}
-              className={`h-9 px-2.5 rounded border transition ${
+              className={`min-h-[44px] px-2.5 rounded border transition ${
                 ctx.viewSel.base === b
                   ? 'border-[#00B7FF] bg-[#00B7FF]/15 text-white'
                   : 'border-white/15 text-[#B8B8B8] hover:border-white/40'
@@ -39,7 +39,7 @@ export function GlobeMapViewBar({ ctx }: { ctx: WorldGlobeCtx }) {
               type="button"
               onClick={() => ctx.setViewSel({ terrain: t })}
               aria-pressed={ctx.viewSel.terrain === t}
-              className={`h-9 px-2.5 rounded border transition ${
+              className={`min-h-[44px] px-2.5 rounded border transition ${
                 ctx.viewSel.terrain === t
                   ? 'border-[#00B7FF] bg-[#00B7FF]/15 text-white'
                   : 'border-white/15 text-[#B8B8B8] hover:border-white/40'
@@ -59,7 +59,7 @@ export function GlobeMapViewBar({ ctx }: { ctx: WorldGlobeCtx }) {
               type="button"
               onClick={() => ctx.setViewSel({ night: n })}
               aria-pressed={ctx.viewSel.night === n}
-              className={`h-9 px-2.5 rounded border transition ${
+              className={`min-h-[44px] px-2.5 rounded border transition ${
                 ctx.viewSel.night === n
                   ? 'border-[#00B7FF] bg-[#00B7FF]/15 text-white'
                   : 'border-white/15 text-[#B8B8B8] hover:border-white/40'
@@ -80,7 +80,7 @@ export function GlobeMapViewBar({ ctx }: { ctx: WorldGlobeCtx }) {
               type="button"
               onClick={() => ctx.setViewSel({ places: p })}
               aria-pressed={ctx.viewSel.places === p}
-              className={`h-9 px-2.5 rounded border transition ${
+              className={`min-h-[44px] px-2.5 rounded border transition ${
                 ctx.viewSel.places === p
                   ? 'border-[#00B7FF] bg-[#00B7FF]/15 text-white'
                   : 'border-white/15 text-[#B8B8B8] hover:border-white/40'
@@ -100,7 +100,7 @@ export function GlobeMapViewBar({ ctx }: { ctx: WorldGlobeCtx }) {
               type="button"
               onClick={() => ctx.setViewSel({ flights: f })}
               aria-pressed={ctx.viewSel.flights === f}
-              className={`h-9 px-2.5 rounded border transition ${
+              className={`min-h-[44px] px-2.5 rounded border transition ${
                 ctx.viewSel.flights === f
                   ? 'border-[#00B7FF] bg-[#00B7FF]/15 text-white'
                   : 'border-white/15 text-[#B8B8B8] hover:border-white/40'
@@ -121,7 +121,7 @@ export function GlobeMapViewBar({ ctx }: { ctx: WorldGlobeCtx }) {
                 if (w) ctx.queryWeather();
               }}
               aria-pressed={ctx.viewSel.weather === w}
-              className={`h-9 px-2.5 rounded border transition ${
+              className={`min-h-[44px] px-2.5 rounded border transition ${
                 ctx.viewSel.weather === w
                   ? 'border-[#00B7FF] bg-[#00B7FF]/15 text-white'
                   : 'border-white/15 text-[#B8B8B8] hover:border-white/40'
@@ -145,7 +145,7 @@ export function GlobeMapViewBar({ ctx }: { ctx: WorldGlobeCtx }) {
                 if (c) ctx.queryCameras();
               }}
               aria-pressed={ctx.viewSel.cameras === c}
-              className={`h-9 px-2.5 rounded border transition ${
+              className={`min-h-[44px] px-2.5 rounded border transition ${
                 ctx.viewSel.cameras === c
                   ? 'border-[#00B7FF] bg-[#00B7FF]/15 text-white'
                   : 'border-white/15 text-[#B8B8B8] hover:border-white/40'
@@ -166,7 +166,7 @@ export function GlobeMapViewBar({ ctx }: { ctx: WorldGlobeCtx }) {
                 if (q) ctx.queryQuakes();
               }}
               aria-pressed={ctx.viewSel.quakes === q}
-              className={`h-9 px-2.5 rounded border transition ${
+              className={`min-h-[44px] px-2.5 rounded border transition ${
                 ctx.viewSel.quakes === q
                   ? 'border-[#00B7FF] bg-[#00B7FF]/15 text-white'
                   : 'border-white/15 text-[#B8B8B8] hover:border-white/40'
@@ -190,7 +190,7 @@ export function GlobeMapViewBar({ ctx }: { ctx: WorldGlobeCtx }) {
                 if (d) ctx.queryDisasters();
               }}
               aria-pressed={ctx.viewSel.disasters === d}
-              className={`h-9 px-2.5 rounded border transition ${
+              className={`min-h-[44px] px-2.5 rounded border transition ${
                 ctx.viewSel.disasters === d
                   ? 'border-[#00B7FF] bg-[#00B7FF]/15 text-white'
                   : 'border-white/15 text-[#B8B8B8] hover:border-white/40'
@@ -212,7 +212,7 @@ export function GlobeMapViewBar({ ctx }: { ctx: WorldGlobeCtx }) {
               type="button"
               onClick={() => ctx.setViewSel({ streams: s })}
               aria-pressed={ctx.viewSel.streams === s}
-              className={`h-9 px-2.5 rounded border transition ${
+              className={`min-h-[44px] px-2.5 rounded border transition ${
                 ctx.viewSel.streams === s
                   ? 'border-[#00B7FF] bg-[#00B7FF]/15 text-white'
                   : 'border-white/15 text-[#B8B8B8] hover:border-white/40'
@@ -234,7 +234,7 @@ export function GlobeMapViewBar({ ctx }: { ctx: WorldGlobeCtx }) {
               type="button"
               onClick={() => ctx.setViewSel({ timeTravel: t })}
               aria-pressed={ctx.viewSel.timeTravel === t}
-              className={`h-9 px-2.5 rounded border transition ${
+              className={`min-h-[44px] px-2.5 rounded border transition ${
                 ctx.viewSel.timeTravel === t
                   ? 'border-[#00B7FF] bg-[#00B7FF]/15 text-white'
                   : 'border-white/15 text-[#B8B8B8] hover:border-white/40'
@@ -252,7 +252,7 @@ export function GlobeMapViewBar({ ctx }: { ctx: WorldGlobeCtx }) {
               type="button"
               onClick={() => ctx.setViewSel({ cinematic: c })}
               aria-pressed={ctx.viewSel.cinematic === c}
-              className={`h-9 px-2.5 rounded border transition ${
+              className={`min-h-[44px] px-2.5 rounded border transition ${
                 ctx.viewSel.cinematic === c
                   ? 'border-[#00B7FF] bg-[#00B7FF]/15 text-white'
                   : 'border-white/15 text-[#B8B8B8] hover:border-white/40'
@@ -270,7 +270,7 @@ export function GlobeMapViewBar({ ctx }: { ctx: WorldGlobeCtx }) {
               type="button"
               onClick={() => ctx.applyLens(l)}
               aria-pressed={ctx.viewSel.lens === l}
-              className={`h-9 px-2.5 rounded border transition ${
+              className={`min-h-[44px] px-2.5 rounded border transition ${
                 ctx.viewSel.lens === l
                   ? 'border-[#00B7FF] bg-[#00B7FF]/15 text-white'
                   : 'border-white/15 text-[#B8B8B8] hover:border-white/40'
@@ -293,7 +293,7 @@ export function GlobeMapViewBar({ ctx }: { ctx: WorldGlobeCtx }) {
               type="button"
               onClick={() => ctx.setViewSel(t ? { tilt: 45 } : { tilt: 0, yaw: 0 })}
               aria-pressed={(ctx.viewSel.tilt > 0) === t}
-              className={`h-9 px-2.5 rounded border transition ${
+              className={`min-h-[44px] px-2.5 rounded border transition ${
                 (ctx.viewSel.tilt > 0) === t
                   ? 'border-[#00B7FF] bg-[#00B7FF]/15 text-white'
                   : 'border-white/15 text-[#B8B8B8] hover:border-white/40'
@@ -325,7 +325,7 @@ export function GlobeTiltBar({ ctx }: { ctx: WorldGlobeCtx }) {
               value={Math.round(ctx.viewSel.tilt)}
               onChange={(e) => ctx.setViewSel({ tilt: Number(e.target.value) })}
               aria-label="Tilt angle"
-              className="w-32 accent-[#00B7FF]"
+              className="min-h-[44px] w-32 accent-[#00B7FF]"
             />
             <span className="text-white">{Math.round(ctx.viewSel.tilt)}°</span>
           </label>
@@ -333,7 +333,7 @@ export function GlobeTiltBar({ ctx }: { ctx: WorldGlobeCtx }) {
             type="button"
             onClick={() => ctx.setViewSel({ yaw: (ctx.viewSel.yaw - 15 + 360) % 360 })}
             aria-label="Rotate left"
-            className="h-9 px-2.5 rounded border border-white/15 text-[#B8B8B8] hover:border-white/40"
+            className="min-h-[44px] px-2.5 rounded border border-white/15 text-[#B8B8B8] hover:border-white/40"
           >
             ⟲ 15°
           </button>
@@ -341,7 +341,7 @@ export function GlobeTiltBar({ ctx }: { ctx: WorldGlobeCtx }) {
             type="button"
             onClick={() => ctx.setViewSel({ yaw: (ctx.viewSel.yaw + 15) % 360 })}
             aria-label="Rotate right"
-            className="h-9 px-2.5 rounded border border-white/15 text-[#B8B8B8] hover:border-white/40"
+            className="min-h-[44px] px-2.5 rounded border border-white/15 text-[#B8B8B8] hover:border-white/40"
           >
             15° ⟳
           </button>
@@ -353,14 +353,14 @@ export function GlobeTiltBar({ ctx }: { ctx: WorldGlobeCtx }) {
               ctx.setViewSel({ tilt: 70, cinematic: true });
               ctx.setMapFocus((f) => ({ lon: ctx.mapView.lon, lat: ctx.mapView.lat, nonce: (f?.nonce ?? 0) + 1 }));
             }}
-            className="h-9 px-2.5 rounded border border-[#00B7FF] bg-[#00B7FF]/15 text-white"
+            className="min-h-[44px] px-2.5 rounded border border-[#00B7FF] bg-[#00B7FF]/15 text-white"
           >
             WATER LEVEL
           </button>
           <button
             type="button"
             onClick={() => ctx.setViewSel({ tilt: 0, yaw: 0 })}
-            className="h-9 px-2.5 rounded border border-white/15 text-[#B8B8B8] hover:border-white/40"
+            className="min-h-[44px] px-2.5 rounded border border-white/15 text-[#B8B8B8] hover:border-white/40"
           >
             TOP VIEW
           </button>

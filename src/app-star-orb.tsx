@@ -35,6 +35,16 @@ export function StarOrb({ app }: { app: AppState }) {
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [starOrbOpen, setStarOrbOpen]);
+  const miniRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!miniOpen) return;
+    miniRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]')?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { setMiniOpen(false); orbRef.current?.focus(); }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [miniOpen]);
   const miniItems = miniOrbItems({ activeWorld, alertState: urgent ? 'ACTIVE' : confirmed ? 'CONFIRMED' : 'NONE', starBusy, starOpen: starOrbOpen });
   const miniPos = miniOrbPositions(orbLayout, miniItems.length);
   const runMini = (item: MiniOrbItem) => {
@@ -189,11 +199,11 @@ export function StarOrb({ app }: { app: AppState }) {
         )}
 
         {miniOpen && (
-          <div role="menu" aria-label={`STAR mini-orbs ${orbLayout} layout`} className="pointer-events-none absolute bottom-7 right-7">
+          <div ref={miniRef} role="menu" aria-label={`STAR mini-orbs ${orbLayout} layout`} className="pointer-events-none absolute bottom-7 right-7">
             {miniItems.map((item, i) => (
               <button key={item.id} type="button" role="menuitem" aria-label={item.label} title={item.label}
                 onClick={() => runMini(item)}
-                className="pointer-events-auto absolute flex min-h-[44px] min-w-[44px] -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border-2 bg-[#101010] px-1 font-mono text-[8px] font-bold text-white shadow-2xl transition hover:scale-110"
+                className="pointer-events-auto absolute flex min-h-[44px] min-w-[44px] -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border-2 bg-[#101010] px-1 font-mono text-[10px] font-bold text-white shadow-2xl transition hover:scale-110"
                 style={{ left: miniPos[i].x, top: miniPos[i].y, borderColor: item.color, boxShadow: `0 0 16px ${item.color}66`, width: orbLayout === 'wheel' ? 60 : 48, height: orbLayout === 'wheel' ? 60 : 48 }}>
                 <span aria-hidden className="text-sm leading-none">{item.glyph}</span>
                 <span className="max-w-full truncate">{item.label.toUpperCase()}</span>
@@ -201,7 +211,7 @@ export function StarOrb({ app }: { app: AppState }) {
             ))}
             <button type="button" aria-label={`Orb layout ${orbLayout}, tap to change`}
               onClick={() => { const n = nextOrbLayout(orbLayout); setOrbLayout(n); saveOrbLayout(n); }}
-              className="pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/25 bg-[#151515] px-2 py-1 font-mono text-[8px] font-bold text-white"
+              className="pointer-events-auto absolute flex min-h-[44px] min-w-[44px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-[#151515] px-2 font-mono text-[10px] font-bold text-white"
               style={{ left: orbLayout === 'dock' ? 0 : -150, top: orbLayout === 'vertical' ? 0 : -150 }}>
               {ORB_LAYOUTS.find((l) => l.id === orbLayout)?.label.toUpperCase()} ⇄
             </button>
@@ -211,7 +221,7 @@ export function StarOrb({ app }: { app: AppState }) {
           ref={orbRef}
           onClick={() => { if (starOrbOpen) { setStarOrbOpen(false); setMiniOpen(false); } else setMiniOpen((v) => !v); }}
           aria-label="STAR Orb"
-          aria-expanded={starOrbOpen || miniOpen}
+          aria-expanded={starOrbOpen}
           aria-haspopup="dialog"
           aria-controls="mti6-star-panel"
           data-orb-state={orbState}
@@ -219,7 +229,7 @@ export function StarOrb({ app }: { app: AppState }) {
           className="relative flex h-14 w-14 items-center justify-center overflow-visible rounded-full border-2 bg-[#101010] transition hover:scale-105"
           style={{ borderColor: orbColor, boxShadow: `0 0 25px ${orbColor}88` }}
         >
-          <img src={STAR_PORTRAIT} alt="STAR" className="h-full w-full rounded-full object-cover" /><span className="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded px-1 font-mono text-[8px] font-bold text-white" style={{ background: orbColor }}>✨ CHAT</span>
+          <img src={STAR_PORTRAIT} alt="STAR" className="h-full w-full rounded-full object-cover" /><span className="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded px-1 font-mono text-[10px] font-bold text-white" style={{ background: orbColor }}>✨ CHAT</span>
         </button>
       </div>
     </>

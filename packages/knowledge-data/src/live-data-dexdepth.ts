@@ -1,6 +1,7 @@
 /* DEX depth observation — PURE parsers + vocabulary (shared
  * single home, 2026-12-13 Slice A, mirroring the depth2 split):
- * DexScreener token-pairs, GeckoTerminal Base pools,
+ * DexScreener token-pairs + GeckoTerminal pools (Base +
+ * Ethereum, Slice C probe-gated 2026-12-13),
  * Paraswap/KyberSwap/CoW/Velora/OpenOcean quote lanes (all five,
  * compared), Jupiter quote + Raydium pools, Curve main pools,
  * dYdX indexer perpetual markets, public RPC gas, Honeypot.is.
@@ -59,27 +60,63 @@ export function formatTxns24h(buys: unknown, sells: unknown): string {
   return `${bm + sm}`;
 }
 
-/* DexScreener: GET /token-pairs/v1/base/<WETH> -> pair[] */
-export function parseDexPairs(json: unknown): DexDepthRow[] {
+/* Pair/pool chain sources (DEX Slice C, 2026-12-13).
+ * Ethereum legs were probe-gated before wiring: live probe
+ * 2026-12-13T09:06Z, DexScreener token-pairs/v1/ethereum/
+ * <WETH> answered HTTP 200 with 30 pairs (baseToken verified
+ * in-payload: 0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2,
+ * "Wrapped Ether") and GeckoTerminal networks/eth/pools
+ * answered HTTP 200 with 20 pools. Observation only. */
+export const DEXDEPTH_PAIR_SOURCES = [
+  { chain: 'Base', url: 'https://api.dexscreener.com/token-pairs/v1/base/0x4200000000000000000000000000000000000006' },
+  { chain: 'Ethereum', url: 'https://api.dexscreener.com/token-pairs/v1/ethereum/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2' },
+] as const;
+
+export const DEXDEPTH_POOL_SOURCES = [
+  { chain: 'Base', url: 'https://api.geckoterminal.com/api/v2/networks/base/pools?page=1' },
+  { chain: 'Ethereum', url: 'https://api.geckoterminal.com/api/v2/networks/eth/pools?page=1' },
+] as const;
+
+/** Merge per-chain pair/pool legs. A chain that did not
+ * answer keeps an explicit NO_DATA row beside the chain that
+ * did — never silently dropped, never zero-filled. Every leg
+ * empty -> [] so the caller reports a NO_DATA observation. */
+export function mergeDexChainRows(
+  noun: string,
+  legs: readonly { chain: string; rows: DexDepthRow[] }[],
+): DexDepthRow[] {
+  if (legs.every((l) => l.rows.length === 0)) return [];
+  return legs.flatMap((l) => (l.rows.length ? l.rows : [{
+    label: `${l.chain} · ${noun}`,
+    value: 'NO_DATA',
+    detail: 'source did not answer for this chain — UNKNOWN, never zero',
+  }]));
+}
+
+/* DexScreener: GET /token-pairs/v1/<chain>/<WETH> -> pair[].
+ * `chain` labels every row with its chain of origin; `limit`
+ * is per chain so one chain cannot crowd out the other. */
+export function parseDexPairs(json: unknown, chain?: string, limit = 8): DexDepthRow[] {
   if (!Array.isArray(json)) return [];
   return json
     .map((p) => rec(p))
     .filter((p): p is Record<string, unknown> =>
       p !== null && n(rec(p.liquidity)?.usd) !== null)
     .sort((a, b) => (n(rec(b.liquidity)?.usd) ?? 0) - (n(rec(a.liquidity)?.usd) ?? 0))
-    .slice(0, 8)
+    .slice(0, limit)
     .map((p) => {
       const txns = rec(rec(p.txns)?.h24);
       return {
-        label: `${str(rec(p.baseToken)?.symbol) ?? '?'}/${str(rec(p.quoteToken)?.symbol) ?? '?'} · ${str(p.dexId) ?? 'dex UNKNOWN'}`,
+        label: `${chain ? `${chain} · ` : ''}${str(rec(p.baseToken)?.symbol) ?? '?'}/${str(rec(p.quoteToken)?.symbol) ?? '?'} · ${str(p.dexId) ?? 'dex UNKNOWN'}`,
         value: `liq ${usd(n(rec(p.liquidity)?.usd))}`,
         detail: `price ${usd(n(p.priceUsd))} · 24h vol ${usd(n(rec(p.volume)?.h24))} · 24h txns ${formatTxns24h(txns?.buys, txns?.sells)} · 24h ${pct(n(rec(p.priceChange)?.h24))} · source-reported liquidity, not a slippage guarantee`,
       };
     });
 }
 
-/* GeckoTerminal: GET /networks/base/pools?page=1 -> { data[] } */
-export function parseGeckoPools(json: unknown): DexDepthRow[] {
+/* GeckoTerminal: GET /networks/<net>/pools?page=1 -> { data[] }.
+ * `chain` labels every row; `limit` is per chain. */
+export function parseGeckoPools(json: unknown, chain?: string, limit = 8): DexDepthRow[] {
   const list = rec(json)?.data;
   if (!Array.isArray(list)) return [];
   return list
@@ -87,11 +124,11 @@ export function parseGeckoPools(json: unknown): DexDepthRow[] {
     .filter((a): a is Record<string, unknown> =>
       a !== null && n(a.reserve_in_usd) !== null)
     .sort((a, b) => (n(b.reserve_in_usd) ?? 0) - (n(a.reserve_in_usd) ?? 0))
-    .slice(0, 8)
+    .slice(0, limit)
     .map((a) => {
       const txns = rec(rec(a.transactions)?.h24);
       return {
-        label: str(a.name) ?? 'pool',
+        label: `${chain ? `${chain} · ` : ''}${str(a.name) ?? 'pool'}`,
         value: `reserve ${usd(n(a.reserve_in_usd))}`,
         detail: `24h vol ${usd(n(rec(a.volume_usd)?.h24))} · 24h txns ${formatTxns24h(txns?.buys, txns?.sells)} · 24h ${pct(n(rec(a.price_change_percentage)?.h24))} · reserve is not executable depth for a given size`,
       };

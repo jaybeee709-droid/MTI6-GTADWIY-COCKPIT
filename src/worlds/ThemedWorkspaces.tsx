@@ -56,14 +56,14 @@ export const ThemedWorkspaces: React.FC<{
   return (
     <div aria-label="Themed living workspaces" className="space-y-2">
       <style>{WALK_STYLE}</style>
-      <p className="font-mono text-[8px] font-bold text-[#8B5CFF]">
+      <p className="font-mono text-[10px] font-bold text-[#8B5CFF]">
         🏙️ LIVING WORKSPACES — SHOW ME THE BOT
       </p>
       <div className="flex flex-wrap gap-1" role="group" aria-label="Choose living workspace">
         {THEMED_WORKSPACES.map((w) => (
           <button key={w.id} type="button" aria-pressed={selected === w.id}
             onClick={() => { setSelected(w.id); setShowBot(null); setWalkNonce((n) => n + 1); }}
-            className={`min-h-[36px] rounded-md border px-1.5 font-mono text-[8px] font-bold ${selected === w.id ? 'text-white' : 'border-white/20 text-[#B8B8B8]'}`}
+            className={`min-h-[44px] rounded-md border px-1.5 font-mono text-[10px] font-bold ${selected === w.id ? 'text-white' : 'border-white/20 text-[#B8B8B8]'}`}
             style={selected === w.id ? { borderColor: w.accent, background: `${w.accent}33` } : undefined}>
             {w.icon} {w.label.toUpperCase()}
           </button>
@@ -73,11 +73,11 @@ export const ThemedWorkspaces: React.FC<{
       <div aria-label={`${ws.label} workspace scene`}
         className="rounded-xl border p-2"
         style={{ borderColor: `${ws.accent}88`, background: `linear-gradient(160deg, ${ws.accent}26, #050505 62%)` }}>
-        <p className="font-mono text-[9px] font-bold text-white">{ws.icon} {ws.label.toUpperCase()} — {ws.theme}</p>
-        <p className="font-mono text-[8px] text-[#B8B8B8]">
+        <p className="font-mono text-[10px] font-bold text-white">{ws.icon} {ws.label.toUpperCase()} — {ws.theme}</p>
+        <p className="font-mono text-[10px] text-[#B8B8B8]">
           SCENE (visual identity): {ws.scene.join(' · ')}
         </p>
-        <p className="font-mono text-[8px] text-[#B8B8B8]">
+        <p className="font-mono text-[10px] text-[#B8B8B8]">
           ROOM IS FOR: {ws.activities.join(' · ')} — not claimed happening unless recorded below.
         </p>
         <div className="mt-1.5 flex items-end gap-2">
@@ -86,7 +86,7 @@ export const ThemedWorkspaces: React.FC<{
               ? <TribeFigure principalId={staffing.holderId} size={64} expression={staffing.recordedTask ? 'thinking' : 'idle'} />
               : <StarFigure size={64} expression="idle" />}
           </div>
-          <div className="min-w-0 font-mono text-[9px] leading-snug text-white">
+          <div className="min-w-0 font-mono text-[10px] leading-snug text-white">
             <p>
               {staffing.holderId
                 ? <><b>{staffing.holder}</b> holds the recorded {ws.role} assignment</>
@@ -96,25 +96,25 @@ export const ThemedWorkspaces: React.FC<{
               {staffing.recordedTask ? `RECORDED TASK: ${staffing.recordedTask}` : 'NO_TASK_RECORDED — no activity claimed'}
             </p>
             <p>
-              <span className="rounded border px-1 py-0.5 text-[8px] font-bold"
+              <span className="rounded border px-1 py-0.5 text-[10px] font-bold"
                 style={{ borderColor: ws.accent, color: ws.accent }}
                 aria-label={`Bot presence ${staffing.presence.state}`}>
                 ● {staffing.presence.state}
               </span>{' '}
-              <span className="text-[8px] text-[#B8B8B8]">{staffing.presence.basis}</span>
+              <span className="text-[10px] text-[#B8B8B8]">{staffing.presence.basis}</span>
             </p>
           </div>
         </div>
-        <p className="mt-1 font-mono text-[8px] text-[#FFB020]">EVIDENCE NEEDED: {ws.evidenceNeeded}</p>
+        <p className="mt-1 font-mono text-[10px] text-[#FFB020]">EVIDENCE NEEDED: {ws.evidenceNeeded}</p>
         <div className="mt-1.5 flex flex-wrap gap-1.5">
           <button type="button" aria-label={`Show bot ${shownBot}`}
             onClick={() => setShowBot(shownBot)}
-            className="min-h-[40px] rounded-lg border border-[#8B5CFF]/70 bg-[#8B5CFF]/25 px-2 font-mono text-[9px] font-bold text-white">
+            className="min-h-[44px] rounded-lg border border-[#8B5CFF]/70 bg-[#8B5CFF]/25 px-2 font-mono text-[10px] font-bold text-white">
             👁 SHOW {shownBot}
           </button>
           <button type="button" aria-label={`Open ${ws.label} on the Globe`}
             onClick={() => onOpenTab(ws.routeTab)}
-            className="min-h-[40px] rounded-lg border border-white/25 px-2 font-mono text-[9px] font-bold text-white">
+            className="min-h-[44px] rounded-lg border border-white/25 px-2 font-mono text-[10px] font-bold text-white">
             OPEN ON GLOBE →
           </button>
         </div>
@@ -131,12 +131,12 @@ export const ThemedWorkspaces: React.FC<{
               </div>
               <div className="min-w-0">
                 {showBotLines(showBot, assignments).map((l) => (
-                  <p key={l} className="font-mono text-[8px] leading-snug text-[#d7f3ff]">· {l}</p>
+                  <p key={l} className="font-mono text-[10px] leading-snug text-[#d7f3ff]">· {l}</p>
                 ))}
               </div>
             </div>
             <button type="button" onClick={() => setShowBot(null)} aria-label="Close show bot"
-              className="mt-1 min-h-[36px] rounded-md border border-white/25 px-2 font-mono text-[8px] font-bold text-white">
+              className="mt-1 min-h-[44px] rounded-md border border-white/25 px-2 font-mono text-[10px] font-bold text-white">
               CLOSE
             </button>
           </div>
@@ -144,32 +144,32 @@ export const ThemedWorkspaces: React.FC<{
       </div>
 
       <details aria-label="Bot presence states">
-        <summary className="cursor-pointer font-mono text-[8px] font-bold text-[#00B7FF]">
+        <summary className="flex min-h-[44px] cursor-pointer items-center font-mono text-[10px] font-bold text-[#00B7FF]">
           PRESENCE STATES — WALKING · RUNNING · RIDING · FLYING · OPERATING · COLLABORATING
         </summary>
         {BOT_PRESENCE_CATALOG.map((p) => (
-          <p key={p.state} className="font-mono text-[8px] leading-snug text-[#B8B8B8]">
+          <p key={p.state} className="font-mono text-[10px] leading-snug text-[#B8B8B8]">
             <b className="text-white">{p.state}</b> — {p.meaning}. Basis: {p.basis}.
           </p>
         ))}
       </details>
 
       <div aria-label="Real world tracking layer" className="space-y-1.5">
-        <p className="font-mono text-[8px] font-bold text-[#00B7FF]">🛰 REAL-WORLD TRACKING LAYER</p>
+        <p className="font-mono text-[10px] font-bold text-[#00B7FF]">🛰 REAL-WORLD TRACKING LAYER</p>
         {TRACKING_LAYERS.map((t) => (
           <div key={t.id} className="rounded-lg border border-white/15 bg-[#101010] p-1.5">
-            <p className="font-mono text-[9px] font-bold text-white">
+            <p className="font-mono text-[10px] font-bold text-white">
               {t.icon} {t.label.toUpperCase()}{' '}
-              <span className="rounded border border-[#FFB020]/70 px-1 py-0.5 text-[8px] text-[#FFB020]">{t.state}</span>
+              <span className="rounded border border-[#FFB020]/70 px-1 py-0.5 text-[10px] text-[#FFB020]">{t.state}</span>
             </p>
-            <p className="font-mono text-[8px] text-[#B8B8B8]">
+            <p className="font-mono text-[10px] text-[#B8B8B8]">
               {t.fields.map((f) => `${f.label}: ${f.value}`).join(' · ')}
             </p>
-            <p className="font-mono text-[8px] text-[#B8B8B8]">{t.visualization}</p>
-            <p className="font-mono text-[8px] text-[#FFB020]">NEEDS: {t.providerNeeded}</p>
+            <p className="font-mono text-[10px] text-[#B8B8B8]">{t.visualization}</p>
+            <p className="font-mono text-[10px] text-[#FFB020]">NEEDS: {t.providerNeeded}</p>
           </div>
         ))}
-        <p className="font-mono text-[8px] text-[#B8B8B8]">
+        <p className="font-mono text-[10px] text-[#B8B8B8]">
           No fake package locations, driver pins, routes or ETAs — UNKNOWN until a provider connects with Daniel's approval.
         </p>
       </div>

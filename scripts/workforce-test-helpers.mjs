@@ -85,14 +85,25 @@ export function makeChecks(suite) {
     const passed = results.filter((r) => r.pass).length;
     const failed = results.filter((r) => !r.pass);
     console.log(`\n${suite}: ${passed}/${results.length} passed${failed.length > 0 ? ` — ${failed.length} FAILED` : ''}`);
+    /* Exit-code masking fix (DEX Slice C, 2026-12-13): suites
+     * that end with a bare `report();` used to exit 0 even when
+     * checks failed, so `node test.mjs && next-step` chains
+     * flowed past a red suite. report() now records the verdict
+     * in process.exitCode itself; finish(report()) still exits
+     * explicitly with the same verdict. */
+    process.exitCode = failed.length === 0 ? 0 : 1;
     return failed.length === 0;
   };
   return { check, report, results };
 }
 
-/** Exit with 0 only when every check passed. */
+/** Exit with 0 only when every check passed. Accepts the
+ *  boolean from report(), or report itself (`finish(report)`)
+ *  — a bare function is truthy, so the uncalled form used to
+ *  mask every failure as exit 0; it is now invoked. */
 export function finish(ok) {
-  process.exit(ok ? 0 : 1);
+  const verdict = typeof ok === 'function' ? ok() : ok;
+  process.exit(verdict ? 0 : 1);
 }
 
 /** A fresh ports set (stub ledger + shadow permission + in-memory
