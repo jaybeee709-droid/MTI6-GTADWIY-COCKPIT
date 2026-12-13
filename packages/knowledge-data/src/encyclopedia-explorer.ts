@@ -1,0 +1,385 @@
+/* Encyclopedia explorer (2026-12-13) — drill / search / filter /
+ * provenance over the frozen canonical index (2,784 records:
+ * 28 families / 60 majors / 334 types / 404 strategies /
+ * 1,014 Batch C actions / 944 Sub-Action Option B).
+ *
+ * Read-only derivation: this module invents no record, edits no
+ * frozen artifact, and promotes nothing. Every record stays
+ * UNVERIFIED — TAXONOMY_IMPORTED is an import status, not external
+ * verification, and owner approval is approval for inclusion only.
+ * Identity anchors: taxonomy records carry no network-qualified
+ * anchor, so the anchor state is UNKNOWN (omit / verify / add with
+ * provenance — never filled from recollection). A parent reference
+ * that does not resolve is reported as unresolved, never guessed. */
+
+import {
+  ENCYCLOPEDIA_COUNTS,
+  ENCYCLOPEDIA_INDEX,
+  type EncyclopediaIndexEntry,
+} from './encyclopedia-data';
+import { BATCH_C_SHA256 } from './batch-c-data';
+import { SUBACTION_B_SHA256 } from './subaction-b-data';
+
+export const ENCYCLOPEDIA_LEVELS = [
+  'FAMILY',
+  'MAJOR_ACTIVITY',
+  'TYPE',
+  'STRATEGY',
+  'ACTION',
+  'SUB_ACTION',
+] as const;
+export type EncyclopediaLevel = (typeof ENCYCLOPEDIA_LEVELS)[number];
+
+export interface LevelProvenance {
+  level: EncyclopediaLevel;
+  /** Frozen source the generated index was built from. */
+  sourceFile: string;
+  batch: string;
+  importNote: string;
+  /** Frozen-artifact SHA-256 where one is on record, else null. */
+  artifactSha256: string | null;
+  truthState: 'UNVERIFIED';
+  importStatus: 'TAXONOMY_IMPORTED';
+  /** No taxonomy record carries a network-qualified identity anchor. */
+  identityAnchor: 'UNKNOWN';
+}
+
+export const LEVEL_PROVENANCE: Record<EncyclopediaLevel, LevelProvenance> = {
+  FAMILY: {
+    level: 'FAMILY',
+    sourceFile: 'js/data/encyclopedia-batch-a.js',
+    batch: 'BATCH A',
+    importNote: 'Imported canonical taxonomy; import is not verification.',
+    artifactSha256: null,
+    truthState: 'UNVERIFIED',
+    importStatus: 'TAXONOMY_IMPORTED',
+    identityAnchor: 'UNKNOWN',
+  },
+  MAJOR_ACTIVITY: {
+    level: 'MAJOR_ACTIVITY',
+    sourceFile: 'js/data/encyclopedia-canonical-60.js',
+    batch: 'CANONICAL 60 BACKBONE',
+    importNote: 'The preserved 60-major-activity backbone; import is not verification.',
+    artifactSha256: null,
+    truthState: 'UNVERIFIED',
+    importStatus: 'TAXONOMY_IMPORTED',
+    identityAnchor: 'UNKNOWN',
+  },
+  TYPE: {
+    level: 'TYPE',
+    sourceFile: 'js/data/encyclopedia-batch-b.js',
+    batch: 'BATCH B',
+    importNote: 'Imported canonical taxonomy; import is not verification.',
+    artifactSha256: null,
+    truthState: 'UNVERIFIED',
+    importStatus: 'TAXONOMY_IMPORTED',
+    identityAnchor: 'UNKNOWN',
+  },
+  STRATEGY: {
+    level: 'STRATEGY',
+    sourceFile: 'js/data/encyclopedia-batch-b.js',
+    batch: 'BATCH B',
+    importNote: 'Imported canonical taxonomy; import is not verification.',
+    artifactSha256: null,
+    truthState: 'UNVERIFIED',
+    importStatus: 'TAXONOMY_IMPORTED',
+    identityAnchor: 'UNKNOWN',
+  },
+  ACTION: {
+    level: 'ACTION',
+    sourceFile: 'js/data/encyclopedia-batch-c.js',
+    batch: 'BATCH C · OWNER FREEZE OPTION A',
+    importNote: 'Frozen and imported 2026-11-24; freeze is approval for inclusion, not verification.',
+    artifactSha256: BATCH_C_SHA256,
+    truthState: 'UNVERIFIED',
+    importStatus: 'TAXONOMY_IMPORTED',
+    identityAnchor: 'UNKNOWN',
+  },
+  SUB_ACTION: {
+    level: 'SUB_ACTION',
+    sourceFile: 'js/data/encyclopedia-subaction-b.js',
+    batch: 'SUB-ACTION OPTION B EARNING-CORE',
+    importNote: 'Owner authorized/imported 2026-12-12, scaffold-grade; import is not verification.',
+    artifactSha256: SUBACTION_B_SHA256,
+    truthState: 'UNVERIFIED',
+    importStatus: 'TAXONOMY_IMPORTED',
+    identityAnchor: 'UNKNOWN',
+  },
+};
+
+export function provenanceOf(entry: EncyclopediaIndexEntry): LevelProvenance | null {
+  return (LEVEL_PROVENANCE as Record<string, LevelProvenance>)[entry.level] ?? null;
+}
+
+/* --- Index maps (built once, lazily, from the frozen index) --- */
+
+let byIdCache: Map<string, EncyclopediaIndexEntry> | null = null;
+let childrenCache: Map<string, EncyclopediaIndexEntry[]> | null = null;
+
+export function encyclopediaById(): Map<string, EncyclopediaIndexEntry> {
+  if (!byIdCache) {
+    byIdCache = new Map();
+    for (const e of ENCYCLOPEDIA_INDEX) if (!byIdCache.has(e.id)) byIdCache.set(e.id, e);
+  }
+  return byIdCache;
+}
+
+export function encyclopediaChildrenOf(id: string): EncyclopediaIndexEntry[] {
+  if (!childrenCache) {
+    childrenCache = new Map();
+    for (const e of ENCYCLOPEDIA_INDEX) {
+      if (!e.parent) continue;
+      const list = childrenCache.get(e.parent) ?? [];
+      list.push(e);
+      childrenCache.set(e.parent, list);
+    }
+    for (const list of childrenCache.values()) {
+      list.sort((a, b) => a.title.localeCompare(b.title) || a.id.localeCompare(b.id));
+    }
+  }
+  return childrenCache.get(id) ?? [];
+}
+
+export interface Ancestry {
+  /** Root-first chain ending at the record itself; empty if unknown id. */
+  chain: EncyclopediaIndexEntry[];
+  /** Recorded parent id that is not in the index, else null. Never guessed. */
+  unresolvedParent: string | null;
+  cycle: boolean;
+}
+
+export function ancestryOf(id: string): Ancestry {
+  const byId = encyclopediaById();
+  const start = byId.get(id);
+  if (!start) return { chain: [], unresolvedParent: null, cycle: false };
+  const chain: EncyclopediaIndexEntry[] = [];
+  const seen = new Set<string>();
+  let unresolvedParent: string | null = null;
+  let cycle = false;
+  let cur: EncyclopediaIndexEntry | undefined = start;
+  while (cur) {
+    if (seen.has(cur.id)) {
+      cycle = true;
+      break;
+    }
+    seen.add(cur.id);
+    chain.unshift(cur);
+    if (!cur.parent) break;
+    const parent: EncyclopediaIndexEntry | undefined = byId.get(cur.parent);
+    if (!parent) {
+      unresolvedParent = cur.parent;
+      break;
+    }
+    cur = parent;
+  }
+  return { chain, unresolvedParent, cycle };
+}
+
+export interface DescendantCensus {
+  total: number;
+  byLevel: Record<string, number>;
+}
+
+export function descendantCensus(id: string): DescendantCensus {
+  const byLevel: Record<string, number> = {};
+  let total = 0;
+  const seen = new Set<string>([id]);
+  const queue = [...encyclopediaChildrenOf(id)];
+  while (queue.length > 0) {
+    const e = queue.shift() as EncyclopediaIndexEntry;
+    if (seen.has(e.id)) continue;
+    seen.add(e.id);
+    total += 1;
+    byLevel[e.level] = (byLevel[e.level] ?? 0) + 1;
+    queue.push(...encyclopediaChildrenOf(e.id));
+  }
+  return { total, byLevel };
+}
+
+/* --- Search / filter --- */
+
+export interface EncyclopediaSearchResult {
+  entry: EncyclopediaIndexEntry;
+  /** Root-first ancestor titles, excluding the record itself. */
+  ancestorTitles: string[];
+  childCount: number;
+  descendantTotal: number;
+  /** Which recorded fields matched: TITLE / DEFINITION / ID / ANCESTOR. */
+  matchedIn: string[];
+  provenance: LevelProvenance | null;
+}
+
+export interface EncyclopediaSearch {
+  total: number;
+  shown: number;
+  results: EncyclopediaSearchResult[];
+}
+
+/**
+ * Multi-token AND search over recorded fields only (title, definition,
+ * id, ancestor titles), optionally filtered to one level. An empty
+ * query with a level filter browses that level; an empty query with
+ * no filter matches the whole census. Ranking: exact title, title
+ * prefix, all tokens in title, then title — deterministic, no score
+ * is exposed or stored.
+ */
+export function searchEncyclopedia(
+  query: string,
+  opts: { level?: EncyclopediaLevel | 'ALL'; limit?: number } = {},
+): EncyclopediaSearch {
+  const level = opts.level ?? 'ALL';
+  const limit = Math.max(1, Math.min(opts.limit ?? 50, 500));
+  const tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const phrase = query.trim().toLowerCase();
+
+  interface Scored {
+    entry: EncyclopediaIndexEntry;
+    rank: number;
+    matchedIn: string[];
+    ancestorTitles: string[];
+  }
+  const scored: Scored[] = [];
+  for (const entry of ENCYCLOPEDIA_INDEX) {
+    if (level !== 'ALL' && entry.level !== level) continue;
+    const ancestorTitles = ancestryOf(entry.id).chain.slice(0, -1).map((a) => a.title);
+    if (tokens.length === 0) {
+      scored.push({ entry, rank: 4, matchedIn: [], ancestorTitles });
+      continue;
+    }
+    const title = entry.title.toLowerCase();
+    const definition = entry.definition.toLowerCase();
+    const id = entry.id.toLowerCase();
+    const ancestors = ancestorTitles.join(' ').toLowerCase();
+    const haystack = `${title} ${definition} ${id} ${ancestors}`;
+    if (!tokens.every((t) => haystack.includes(t))) continue;
+    const matchedIn: string[] = [];
+    if (tokens.some((t) => title.includes(t))) matchedIn.push('TITLE');
+    if (tokens.some((t) => definition.includes(t))) matchedIn.push('DEFINITION');
+    if (tokens.some((t) => id.includes(t))) matchedIn.push('ID');
+    if (tokens.some((t) => ancestors.includes(t))) matchedIn.push('ANCESTOR');
+    const rank =
+      title === phrase ? 0
+      : title.startsWith(phrase) ? 1
+      : tokens.every((t) => title.includes(t)) ? 2
+      : 3;
+    scored.push({ entry, rank, matchedIn, ancestorTitles });
+  }
+  scored.sort(
+    (a, b) =>
+      a.rank - b.rank ||
+      a.entry.title.localeCompare(b.entry.title) ||
+      a.entry.id.localeCompare(b.entry.id),
+  );
+  const page = scored.slice(0, limit);
+  return {
+    total: scored.length,
+    shown: page.length,
+    results: page.map(({ entry, matchedIn, ancestorTitles }) => ({
+      entry,
+      ancestorTitles,
+      childCount: encyclopediaChildrenOf(entry.id).length,
+      descendantTotal: descendantCensus(entry.id).total,
+      matchedIn,
+      provenance: provenanceOf(entry),
+    })),
+  };
+}
+
+/* --- Census audit: computed from the index, gaps shown as gaps --- */
+
+export interface EncyclopediaCensusAudit {
+  total: number;
+  declaredTotal: number;
+  byLevel: Record<string, number>;
+  declaredByLevel: Record<EncyclopediaLevel, number>;
+  duplicateIds: string[];
+  /** Records whose recorded parent is not in the index. */
+  orphanIds: string[];
+  unknownLevels: string[];
+  roots: number;
+  emptyDefinitionByLevel: Record<string, number>;
+  majorsWithNoDescendants: number;
+  strategiesWithNoActions: number;
+  actionsWithNoSubActions: number;
+  familiesWithNoMajors: number;
+}
+
+export function encyclopediaCensusAudit(): EncyclopediaCensusAudit {
+  const byId = encyclopediaById();
+  const byLevel: Record<string, number> = {};
+  const emptyDefinitionByLevel: Record<string, number> = {};
+  const seen = new Set<string>();
+  const duplicateIds: string[] = [];
+  const orphanIds: string[] = [];
+  const unknownLevels = new Set<string>();
+  let roots = 0;
+  for (const e of ENCYCLOPEDIA_INDEX) {
+    byLevel[e.level] = (byLevel[e.level] ?? 0) + 1;
+    if (!(ENCYCLOPEDIA_LEVELS as readonly string[]).includes(e.level)) unknownLevels.add(e.level);
+    if (seen.has(e.id)) duplicateIds.push(e.id);
+    seen.add(e.id);
+    if (!e.parent) roots += 1;
+    else if (!byId.has(e.parent)) orphanIds.push(e.id);
+    if (!e.definition.trim()) {
+      emptyDefinitionByLevel[e.level] = (emptyDefinitionByLevel[e.level] ?? 0) + 1;
+    }
+  }
+  const count = (level: string, pred: (e: EncyclopediaIndexEntry) => boolean) =>
+    ENCYCLOPEDIA_INDEX.filter((e) => e.level === level && pred(e)).length;
+  return {
+    total: ENCYCLOPEDIA_INDEX.length,
+    declaredTotal: ENCYCLOPEDIA_COUNTS.total,
+    byLevel,
+    declaredByLevel: {
+      FAMILY: ENCYCLOPEDIA_COUNTS.families,
+      MAJOR_ACTIVITY: ENCYCLOPEDIA_COUNTS.majors,
+      TYPE: ENCYCLOPEDIA_COUNTS.types,
+      STRATEGY: ENCYCLOPEDIA_COUNTS.strategies,
+      ACTION: ENCYCLOPEDIA_COUNTS.actions,
+      SUB_ACTION: ENCYCLOPEDIA_COUNTS.subActions,
+    },
+    duplicateIds,
+    orphanIds,
+    unknownLevels: [...unknownLevels].sort(),
+    roots,
+    emptyDefinitionByLevel,
+    majorsWithNoDescendants: count('MAJOR_ACTIVITY', (e) => descendantCensus(e.id).total === 0),
+    strategiesWithNoActions: count(
+      'STRATEGY',
+      (e) => !encyclopediaChildrenOf(e.id).some((c) => c.level === 'ACTION'),
+    ),
+    actionsWithNoSubActions: count(
+      'ACTION',
+      (e) => !encyclopediaChildrenOf(e.id).some((c) => c.level === 'SUB_ACTION'),
+    ),
+    familiesWithNoMajors: count(
+      'FAMILY',
+      (e) => !encyclopediaChildrenOf(e.id).some((c) => c.level === 'MAJOR_ACTIVITY'),
+    ),
+  };
+}
+
+/** Honesty guard: non-empty means the explorer would misstate the census. */
+export function encyclopediaHonestyViolations(): string[] {
+  const violations: string[] = [];
+  const audit = encyclopediaCensusAudit();
+  if (audit.total !== audit.declaredTotal) {
+    violations.push(`census total ${audit.total} != declared ${audit.declaredTotal}`);
+  }
+  for (const level of ENCYCLOPEDIA_LEVELS) {
+    if ((audit.byLevel[level] ?? 0) !== audit.declaredByLevel[level]) {
+      violations.push(
+        `${level} count ${audit.byLevel[level] ?? 0} != declared ${audit.declaredByLevel[level]}`,
+      );
+    }
+    const p = LEVEL_PROVENANCE[level];
+    if (p.truthState !== 'UNVERIFIED') violations.push(`${level} provenance is not UNVERIFIED`);
+    if (p.identityAnchor !== 'UNKNOWN') violations.push(`${level} identity anchor is not UNKNOWN`);
+  }
+  if (audit.duplicateIds.length > 0) violations.push(`duplicate ids: ${audit.duplicateIds.length}`);
+  if (audit.orphanIds.length > 0) violations.push(`orphan records: ${audit.orphanIds.length}`);
+  if (audit.unknownLevels.length > 0) {
+    violations.push(`unknown levels: ${audit.unknownLevels.join(',')}`);
+  }
+  return violations;
+}

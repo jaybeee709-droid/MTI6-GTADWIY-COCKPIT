@@ -19,6 +19,8 @@ import { structuredPanelFor } from '../workspace-structured-panels';
 import { workspaceLiveMountFor } from '../workspace-live-panels';
 import { WorkspaceDetail } from '../screens/CryptoWorkspaces-detail';
 import type { WorldId } from '../app-types';
+// Pop/pin rule single home (shared web + mobile/tablet).
+import { togglePin as sharedTogglePin } from '../parity-surface';
 
 type PopSize = 'S' | 'M' | 'L' | 'XL';
 const SIZE_CLASS: Record<PopSize, string> = {
@@ -143,7 +145,7 @@ export const CryptoGlobe58: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
   }, []);
 
   const togglePin = (id: string) => {
-    const next = pinned.includes(id) ? pinned.filter((x) => x !== id) : [...pinned, id];
+    const next = [...sharedTogglePin({ selectedId: selected, pinnedIds: pinned }, id).pinnedIds];
     setPinned(next); sessionSet('mti6_cg58_pinned', JSON.stringify(next));
   };
   const pickCategory = (id: string) => { setCategory(id); sessionSet('mti6_cg58_category', id); };

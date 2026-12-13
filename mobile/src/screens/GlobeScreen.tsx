@@ -55,7 +55,7 @@ export default function GlobeScreen() {
       style={styles.edgeBtn}
     >
       <Text style={styles.edgeIcon}>{tab.icon}</Text>
-      {layout.isTablet ? <Text style={styles.edgeLabel}>{tab.label}</Text> : null}
+      {layout.edgeTabs === 'rails' ? <Text style={styles.edgeLabel}>{tab.label}</Text> : null}
     </Pressable>
   );
 
@@ -91,7 +91,7 @@ export default function GlobeScreen() {
           <View style={styles.core} />
         </Pressable>
         <Text style={styles.globeCaption}>
-          WORLD GLOBE · {layout.band} · terrain/map engine NOT_CONNECTED · zoom {Math.round(zoom * 100)}%
+          WORLD GLOBE · {layout.band} · deck {layout.globeDeck} · terrain/map engine NOT_CONNECTED · zoom {Math.round(zoom * 100)}%
         </Text>
 
         <View style={[styles.edgeRail, styles.edgeLeft]}>{EDGE_TABS_LEFT.map(edgeButton)}</View>
@@ -137,6 +137,7 @@ export default function GlobeScreen() {
               key={id}
               accessibilityRole="button"
               accessibilityLabel={`${label} sheet`}
+              accessibilityState={{ selected: sheet === id }}
               onPress={() => toggleSheet(id)}
               style={[styles.sheetTab, sheet === id && styles.sheetTabActive]}
             >
@@ -148,7 +149,15 @@ export default function GlobeScreen() {
         {edgeNote ? <Text style={styles.edgeNote}>{edgeNote}</Text> : null}
 
         {sheet ? (
-          <View style={[styles.sheet, layout.isTablet && styles.sheetTablet]}>
+          <View style={[styles.sheet, layout.globeDeck === 'overlay' && styles.sheetTablet]}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Close globe sheet"
+              onPress={() => setSheet(null)}
+              style={styles.sheetClose}
+            >
+              <Text style={styles.sheetCloseText}>✕ Close</Text>
+            </Pressable>
             <ScrollView contentContainerStyle={styles.sheetBody}>
               {sheet === 'layers' ? (
                 <>
@@ -198,6 +207,7 @@ export default function GlobeScreen() {
                         key={mode}
                         accessibilityRole="button"
                         accessibilityLabel={`Travel mode ${mode}`}
+                        accessibilityState={{ selected: transport === mode }}
                         onPress={() => setTransport(mode)}
                         style={[styles.chip, transport === mode && styles.chipActive]}
                       >
@@ -347,6 +357,11 @@ const styles = StyleSheet.create({
     borderRadius: radius.card,
   },
   sheetTablet: { left: undefined, width: 520, right: spacing.s4 },
+  sheetClose: {
+    alignSelf: 'flex-end', minHeight: 44, minWidth: 44,
+    justifyContent: 'center', paddingHorizontal: spacing.s3,
+  },
+  sheetCloseText: { color: colors.textSecondary, fontSize: fontSize.caption, fontWeight: '700' },
   sheetBody: { padding: spacing.s4, gap: spacing.s3 },
   heading: { color: colors.textPrimary, fontSize: fontSize.title, fontWeight: '700' },
   layerRow: {

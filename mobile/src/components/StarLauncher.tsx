@@ -2,22 +2,25 @@ import React from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { colors, touch } from '../theme/tokens';
 import { useResponsive } from '../theme/useResponsive';
-
-export type StarLauncherState = 'idle' | 'active' | 'urgent';
+import {
+  STAR_LAUNCHER_TOKEN,
+  type StarLauncherState,
+} from '../../../packages/knowledge-data/src/parity-surface';
 
 /** Colour law (Daniel 2026-12-12): purple idle, electric blue
  *  active (STAR open/talking), red ONLY for a CONFIRMED +
- *  ACTIVE urgent alert. No confirmed-alert source is connected
- *  on mobile yet, so urgent is unreachable in the app today —
- *  the state exists so wiring a real alert source cannot
- *  accidentally paint red for anything less. */
-export function starLauncherState(args: {
-  panelOpen: boolean;
-  confirmedUrgentAlert: boolean;
-}): StarLauncherState {
-  if (args.confirmedUrgentAlert) return 'urgent';
-  return args.panelOpen ? 'active' : 'idle';
-}
+ *  ACTIVE urgent alert. The state rule itself lives in the
+ *  shared single home (parity-surface starLauncherState) so
+ *  phone/tablet/web cannot drift; this component only maps the
+ *  shared token to the mobile palette. No confirmed-alert
+ *  source is connected on mobile yet, so urgent is unreachable
+ *  in the app today — the state exists so wiring a real alert
+ *  source cannot accidentally paint red for anything less. */
+const TOKEN_PALETTE: Record<string, { border: string; bg: string; shadow: string }> = {
+  'star-violet': { border: colors.purpleAi, bg: colors.starDeepB, shadow: colors.purpleAi },
+  'star-electric-blue': { border: colors.blueElectric, bg: colors.blueDeep, shadow: colors.blueElectric },
+  'alert-red-confirmed-only': { border: colors.redAlarm, bg: '#3a0f16', shadow: colors.redAlarm },
+};
 
 interface Props {
   onPress: () => void;
@@ -33,16 +36,12 @@ interface Props {
  */
 export default function StarLauncher({ onPress, state = 'idle' }: Props) {
   const layout = useResponsive();
-  const palette =
-    state === 'urgent'
-      ? { border: colors.redAlarm, bg: '#3a0f16', shadow: colors.redAlarm }
-      : state === 'active'
-        ? { border: colors.blueElectric, bg: colors.blueDeep, shadow: colors.blueElectric }
-        : { border: colors.purpleAi, bg: colors.starDeepB, shadow: colors.purpleAi };
+  const palette = TOKEN_PALETTE[STAR_LAUNCHER_TOKEN[state]];
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
+      accessibilityState={{ expanded: state === 'active' }}
       accessibilityLabel={
         state === 'active' ? 'Close STAR' : state === 'urgent' ? 'Open STAR — confirmed urgent alert' : 'Open STAR'
       }

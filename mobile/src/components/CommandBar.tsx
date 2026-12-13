@@ -5,6 +5,7 @@ import BubbleRail, { shellLayers } from './BubbleRail';
 import { sections, type SectionDef } from '../data/sections';
 import { CRYPTO_WORKSPACES } from '../../../packages/knowledge-data/src/crypto-workspaces-data';
 import { encyclopediaSearch } from '../../../packages/knowledge-data/src/structured-depth';
+import { searchGate } from '../../../packages/knowledge-data/src/parity-surface';
 
 interface Props {
   title: string;
@@ -65,7 +66,14 @@ export default function CommandBar({ title, onAccounts, onOpenSection }: Props) 
     const t = setInterval(() => setNow(new Date()), 30000);
     return () => clearInterval(t);
   }, []);
-  const hits = useMemo(() => searchLocalRecords(query), [query]);
+  // Governed Universal Search gate (shared parity contract):
+  // manual origin only on mobile; bot:/onion: stay blocked
+  // until their phases, bot research NOT_CONNECTED here.
+  const gate = useMemo(() => searchGate(query, 'manual'), [query]);
+  const hits = useMemo(
+    () => (gate.allowed ? searchLocalRecords(query) : []),
+    [query, gate.allowed],
+  );
   const clock = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone ?? 'local';
 
@@ -115,7 +123,13 @@ export default function CommandBar({ title, onAccounts, onOpenSection }: Props) 
       </View>
       {query.trim() ? (
         <View style={styles.results}>
-          {hits.length === 0 ? (
+          <Text style={styles.resultDetail}>Origin: MANUAL · {gate.reason}</Text>
+          {!gate.allowed ? (
+            <Text style={styles.resultDetail}>
+              Blocked by the Universal Search gate — bot research and onion phases are
+              NOT_CONNECTED on mobile, never fetched normally.
+            </Text>
+          ) : hits.length === 0 ? (
             <Text style={styles.resultDetail}>
               NO_DATA — no recorded section, workspace, or Encyclopedia record matches.
               Web/bot research is not wired on mobile yet.
@@ -239,9 +253,9 @@ const styles = StyleSheet.create({
     flex: 1,
     color: colors.textPrimary,
     fontSize: fontSize.body,
-    minHeight: 36,
+    minHeight: 44,
   },
-  micBtn: { opacity: 0.45, minWidth: 36, minHeight: 36, alignItems: 'center', justifyContent: 'center' },
+  micBtn: { opacity: 0.45, minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   micGlyph: { fontSize: 16 },
   results: {
     borderWidth: 1,

@@ -27,6 +27,17 @@ import {
   SUBACTION_B_SAMPLES,
   SUBACTION_B_SHA256,
 } from '../subaction-b-data';
+import {
+  ENCYCLOPEDIA_LEVELS,
+  ancestryOf,
+  descendantCensus,
+  encyclopediaById,
+  encyclopediaCensusAudit,
+  encyclopediaChildrenOf,
+  provenanceOf,
+  searchEncyclopedia,
+  type EncyclopediaLevel,
+} from '../encyclopedia-explorer';
 
 /* ============================================================================
  * 3. EncyclopediaWorld — the canonical taxonomy, surfaced (v136,
@@ -66,6 +77,9 @@ const ENTITY_REGISTRY_LABEL: Record<string, string> = {
 export const EncyclopediaWorld: React.FC = () => {
   const [backboneQuery, setBackboneQuery] = useState('');
   const [indexQuery, setIndexQuery] = useState('');
+  const [indexLevel, setIndexLevel] = useState<EncyclopediaLevel | 'ALL'>('ALL');
+  const [indexLimit, setIndexLimit] = useState(50);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [entityQuery, setEntityQuery] = useState('');
   const [expandedMajor, setExpandedMajor] = useState<string | null>(null);
 
@@ -74,12 +88,6 @@ export const EncyclopediaWorld: React.FC = () => {
     for (const f of ENCYCLOPEDIA_FAMILIES) map.set(f.id, f.title);
     return map;
   }, []);
-  const entryTitle = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const e of ENCYCLOPEDIA_INDEX) map.set(e.id, e.title);
-    return map;
-  }, []);
-
   const backboneGroups = useMemo(() => {
     const q = backboneQuery.trim().toLowerCase();
     const groups = new Map<string, typeof CANONICAL_60>();
@@ -99,11 +107,19 @@ export const EncyclopediaWorld: React.FC = () => {
   }, [backboneQuery, familyTitle]);
   const backboneShown = backboneGroups.reduce((n, [, list]) => n + list.length, 0);
 
-  const indexMatches = useMemo(() => {
-    const q = indexQuery.trim().toLowerCase();
-    if (!q) return [];
-    return ENCYCLOPEDIA_INDEX.filter((e) => e.title.toLowerCase().includes(q)).slice(0, 50);
-  }, [indexQuery]);
+  // Full-index search/filter (2026-12-13): multi-token AND over the
+  // recorded title/definition/id/ancestor titles, optional level
+  // filter, honest total-vs-shown. Empty query + a level browses it.
+  const indexSearch = useMemo(
+    () => searchEncyclopedia(indexQuery, { level: indexLevel, limit: indexLimit }),
+    [indexQuery, indexLevel, indexLimit],
+  );
+  const censusAudit = useMemo(() => encyclopediaCensusAudit(), []);
+  const selected = selectedId ? (encyclopediaById().get(selectedId) ?? null) : null;
+  const selectedAncestry = selected ? ancestryOf(selected.id) : null;
+  const selectedProvenance = selected ? provenanceOf(selected) : null;
+  const selectedChildren = selected ? encyclopediaChildrenOf(selected.id) : [];
+  const selectedCensus = selected ? descendantCensus(selected.id) : null;
 
   // Drill-down (v139): Batch B records hang beneath the backbone by
   // their recorded parentRef — Types under a major, Strategies under
@@ -290,7 +306,9 @@ export const EncyclopediaWorld: React.FC = () => {
                           className="flex min-h-[44px] w-full items-center justify-between rounded border border-[#00B7FF]/40 bg-[#050505] px-2 font-mono text-[9px] text-white"
                         >
                           <span>
-                            TYPES: {kids.types.length} · STRATEGIES: {kids.strategyTotal}
+                            TYPES: {kids.types.length} · STRATEGIES: {kids.strategyTotal} · ACTIONS:{' '}
+                            {descendantCensus(m.id).byLevel.ACTION ?? 0} · SUB-ACTIONS:{' '}
+                            {descendantCensus(m.id).byLevel.SUB_ACTION ?? 0}
                           </span>
                           <span className="text-[#00B7FF]">{isOpen ? 'HIDE' : 'DRILL DOWN'}</span>
                         </button>
@@ -306,9 +324,18 @@ export const EncyclopediaWorld: React.FC = () => {
                                     <span className="text-[#00B7FF]">TYPE</span> · {t.title}
                                   </p>
                                   {tStrategies.map((s) => (
-                                    <p key={s.id} className="pl-3 font-mono text-[10px] text-[#B8B8B8]">
-                                      <span className="text-[#8B5CFF]">STRATEGY</span> · {s.title}
-                                    </p>
+                                    <button
+                                      key={s.id}
+                                      type="button"
+                                      onClick={() => setSelectedId(s.id)}
+                                      className="flex min-h-[44px] w-full items-center pl-3 text-left font-mono text-[10px] text-[#B8B8B8]"
+                                    >
+                                      <span>
+                                        <span className="text-[#8B5CFF]">STRATEGY</span> · {s.title} · ACTIONS:{' '}
+                                        {descendantCensus(s.id).byLevel.ACTION ?? 0} · SUB-ACTIONS:{' '}
+                                        {descendantCensus(s.id).byLevel.SUB_ACTION ?? 0} — TAP FOR RECORD
+                                      </span>
+                                    </button>
                                   ))}
                                 </div>
                               );
@@ -319,14 +346,23 @@ export const EncyclopediaWorld: React.FC = () => {
                                   STRATEGIES RECORDED DIRECTLY UNDER THIS ACTIVITY
                                 </p>
                                 {kids.directStrategies.map((s) => (
-                                  <p key={s.id} className="pl-3 font-mono text-[10px] text-[#B8B8B8]">
-                                    <span className="text-[#8B5CFF]">STRATEGY</span> · {s.title}
-                                  </p>
+                                  <button
+                                    key={s.id}
+                                    type="button"
+                                    onClick={() => setSelectedId(s.id)}
+                                    className="flex min-h-[44px] w-full items-center pl-3 text-left font-mono text-[10px] text-[#B8B8B8]"
+                                  >
+                                    <span>
+                                      <span className="text-[#8B5CFF]">STRATEGY</span> · {s.title} · ACTIONS:{' '}
+                                      {descendantCensus(s.id).byLevel.ACTION ?? 0} · SUB-ACTIONS:{' '}
+                                      {descendantCensus(s.id).byLevel.SUB_ACTION ?? 0} — TAP FOR RECORD
+                                    </span>
+                                  </button>
                                 ))}
                               </div>
                             )}
                             <p className="font-mono text-[8px] text-[#B8B8B8]">
-                              ALL RECORDS UNVERIFIED · ACTION LEVEL BELOW THIS: 0 RECORDS EXIST
+                              ALL RECORDS UNVERIFIED · TAP A STRATEGY TO DRILL TO ITS ACTIONS AND SUB-ACTIONS
                             </p>
                           </div>
                         )}
@@ -340,13 +376,17 @@ export const EncyclopediaWorld: React.FC = () => {
         ))}
       </div>
 
-      {/* FULL INDEX — search across all canonical records */}
+      {/* FULL INDEX — search/filter across all canonical records
+          (2026-12-13 explorer: multi-token AND over recorded
+          title/definition/id/ancestors, level filter, ancestry and
+          provenance on every result; tap a record for its detail). */}
       <div className="space-y-3 rounded-2xl border border-white/10 bg-[#101010] p-5">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div>
             <h3 className="text-sm font-semibold">FULL INDEX — {ENCYCLOPEDIA_COUNTS.total} RECORDS</h3>
             <p className="mt-0.5 font-mono text-[10px] text-[#B8B8B8]">
-              FAMILIES · MAJOR ACTIVITIES · TYPES · STRATEGIES · ACTIONS — SEARCH BY NAME
+              FAMILIES · MAJOR ACTIVITIES · TYPES · STRATEGIES · ACTIONS · SUB-ACTIONS — SEARCH
+              TITLE, DEFINITION, ID OR ANCESTOR; EVERY RECORD UNVERIFIED
             </p>
           </div>
           <div className="relative w-full md:w-72">
@@ -354,39 +394,196 @@ export const EncyclopediaWorld: React.FC = () => {
             <input
               type="text"
               value={indexQuery}
-              onChange={(e) => setIndexQuery(e.target.value)}
+              onChange={(e) => {
+                setIndexQuery(e.target.value);
+                setIndexLimit(50);
+              }}
               placeholder={`Search all ${ENCYCLOPEDIA_COUNTS.total} records...`}
-              className="w-full rounded-lg border border-white/15 bg-[#050505] py-1.5 pl-8 pr-3 text-xs text-white placeholder-[#B8B8B8]/60 focus:border-[#00B7FF] focus:outline-none"
+              aria-label="Search the encyclopedia index"
+              className="min-h-[44px] w-full rounded-lg border border-white/15 bg-[#050505] py-1.5 pl-8 pr-3 text-xs text-white placeholder-[#B8B8B8]/60 focus:border-[#00B7FF] focus:outline-none"
             />
           </div>
         </div>
-        {indexQuery.trim() === '' ? (
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by level">
+          {(['ALL', ...ENCYCLOPEDIA_LEVELS] as const).map((lvl) => (
+            <button
+              key={lvl}
+              type="button"
+              aria-pressed={indexLevel === lvl}
+              onClick={() => {
+                setIndexLevel(lvl);
+                setIndexLimit(50);
+              }}
+              className={`min-h-[44px] rounded border px-2.5 font-mono text-[9px] ${
+                indexLevel === lvl
+                  ? 'border-[#00B7FF] bg-[#00B7FF]/15 text-white'
+                  : 'border-white/15 bg-[#050505] text-[#B8B8B8]'
+              }`}
+            >
+              {lvl === 'ALL' ? `ALL ${ENCYCLOPEDIA_COUNTS.total}` : `${LEVEL_LABEL[lvl]} ${censusAudit.byLevel[lvl] ?? 0}`}
+            </button>
+          ))}
+        </div>
+        {indexQuery.trim() === '' && indexLevel === 'ALL' ? (
           <p className="font-mono text-[11px] text-[#B8B8B8]">
-            TYPE TO SEARCH — RESULTS SHOW THE RECORD&apos;S LEVEL AND ITS RECORDED PARENT.
+            TYPE TO SEARCH, OR PICK A LEVEL TO BROWSE IT — RESULTS SHOW ANCESTRY, CHILD COUNTS AND
+            PROVENANCE; TAP A RECORD FOR ITS FULL DETAIL.
           </p>
-        ) : indexMatches.length === 0 ? (
+        ) : indexSearch.total === 0 ? (
           <p className="font-mono text-[11px] text-[#B8B8B8]">NO RECORD MATCHES THAT SEARCH.</p>
         ) : (
           <div className="space-y-1.5">
-            {indexMatches.map((e) => (
-              <div
-                key={e.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#151515] px-3 py-2"
+            <p className="font-mono text-[9px] text-[#B8B8B8]">
+              {indexSearch.total} MATCH{indexSearch.total === 1 ? '' : 'ES'} · SHOWING{' '}
+              {indexSearch.shown}
+            </p>
+            {indexSearch.results.map((r) => (
+              <button
+                key={r.entry.id}
+                type="button"
+                onClick={() => setSelectedId(r.entry.id)}
+                aria-label={`Open record ${r.entry.title}`}
+                className="flex min-h-[44px] w-full flex-wrap items-center justify-between gap-2 rounded-lg bg-[#151515] px-3 py-2 text-left"
               >
-                <span className="text-xs font-semibold text-white">{e.title}</span>
-                <span className="flex items-center gap-2 font-mono text-[9px] text-[#B8B8B8]">
+                <span className="min-w-0">
+                  <span className="block text-xs font-semibold text-white">{r.entry.title}</span>
+                  {r.ancestorTitles.length > 0 && (
+                    <span className="block truncate font-mono text-[9px] text-[#B8B8B8]">
+                      {r.ancestorTitles.join(' › ').toUpperCase()}
+                    </span>
+                  )}
+                </span>
+                <span className="flex flex-wrap items-center gap-2 font-mono text-[9px] text-[#B8B8B8]">
                   <span className="rounded border border-white/15 bg-[#050505] px-1.5 py-0.5">
-                    {LEVEL_LABEL[e.level] ?? e.level}
+                    {LEVEL_LABEL[r.entry.level] ?? r.entry.level}
                   </span>
-                  {e.parent && <span>UNDER: {(entryTitle.get(e.parent) ?? e.parent).toUpperCase()}</span>}
+                  <span>CHILDREN: {r.childCount}</span>
+                  <span>DESCENDANTS: {r.descendantTotal}</span>
+                  {r.matchedIn.length > 0 && <span>MATCHED: {r.matchedIn.join('+')}</span>}
                   <span>UNVERIFIED</span>
                 </span>
-              </div>
+              </button>
             ))}
-            <p className="font-mono text-[9px] text-[#B8B8B8]">SHOWING UP TO 50 MATCHES.</p>
+            {indexSearch.shown < indexSearch.total && (
+              <button
+                type="button"
+                onClick={() => setIndexLimit((n) => n + 50)}
+                className="min-h-[44px] w-full rounded border border-[#00B7FF]/40 bg-[#050505] px-2 font-mono text-[10px] text-white"
+              >
+                SHOW MORE ({indexSearch.total - indexSearch.shown} REMAINING)
+              </button>
+            )}
           </div>
         )}
       </div>
+
+      {/* RECORD DETAIL — ancestry, children and provenance for the
+          tapped record, all read from the frozen index. Nothing here
+          verifies the record: UNVERIFIED, TAXONOMY_IMPORTED, identity
+          anchor UNKNOWN until verified against an authoritative
+          source and added with provenance. */}
+      {selected && selectedAncestry && (
+        <div className="space-y-3 rounded-2xl border border-[#8B5CFF]/35 bg-[#101010] p-5">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-semibold">{selected.title}</h3>
+              <p className="mt-0.5 font-mono text-[10px] text-[#B8B8B8]">
+                {LEVEL_LABEL[selected.level] ?? selected.level} · ID: {selected.id} · UNVERIFIED
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSelectedId(null)}
+              aria-label="Close record detail"
+              className="min-h-[44px] shrink-0 rounded border border-white/15 bg-[#050505] px-3 font-mono text-[10px] text-white"
+            >
+              CLOSE
+            </button>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5 font-mono text-[9px] text-[#B8B8B8]">
+            {selectedAncestry.chain.map((a, i) => (
+              <span key={a.id} className="flex items-center gap-1.5">
+                {i > 0 && <span>›</span>}
+                <button
+                  type="button"
+                  onClick={() => setSelectedId(a.id)}
+                  className={`min-h-[44px] rounded border px-2 ${
+                    a.id === selected.id
+                      ? 'border-[#8B5CFF] bg-[#8B5CFF]/15 text-white'
+                      : 'border-white/15 bg-[#050505] text-[#B8B8B8]'
+                  }`}
+                >
+                  {(LEVEL_LABEL[a.level] ?? a.level)}: {a.title.toUpperCase()}
+                </button>
+              </span>
+            ))}
+            {selectedAncestry.unresolvedParent && (
+              <span className="text-[#FFB020]">
+                RECORDED PARENT {selectedAncestry.unresolvedParent} IS NOT IN THE INDEX — UNRESOLVED,
+                NOT GUESSED
+              </span>
+            )}
+          </div>
+          <p className="text-xs leading-relaxed text-[#B8B8B8]">
+            {selected.definition.trim()
+              ? selected.definition
+              : 'NO DEFINITION RECORDED FOR THIS RECORD — THE GAP IS SHOWN, NOT FILLED.'}
+          </p>
+          {selectedCensus && (
+            <p className="font-mono text-[9px] text-[#B8B8B8]">
+              DESCENDANTS: {selectedCensus.total}
+              {ENCYCLOPEDIA_LEVELS.filter((l) => (selectedCensus.byLevel[l] ?? 0) > 0).map(
+                (l) => ` · ${LEVEL_LABEL[l]} ${selectedCensus.byLevel[l]}`,
+              )}
+            </p>
+          )}
+          {selectedChildren.length > 0 ? (
+            <div className="space-y-1.5">
+              <p className="font-mono text-[10px] text-[#00B7FF]">
+                CHILDREN ({selectedChildren.length}) — TAP TO DRILL
+              </p>
+              <div className="grid grid-cols-1 gap-1.5 md:grid-cols-2">
+                {selectedChildren.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => setSelectedId(c.id)}
+                    className="min-h-[44px] rounded-lg bg-[#151515] px-3 py-2 text-left font-mono text-[10px] text-[#B8B8B8]"
+                  >
+                    <span className="text-[#8B5CFF]">{LEVEL_LABEL[c.level] ?? c.level}</span> ·{' '}
+                    <span className="text-white">{c.title}</span> · DESCENDANTS:{' '}
+                    {descendantCensus(c.id).total}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <p className="font-mono text-[10px] text-[#B8B8B8]">
+              NO CHILDREN RECORDED UNDER THIS RECORD.
+            </p>
+          )}
+          {selectedProvenance && (
+            <div className="space-y-1 rounded-lg border border-white/10 bg-[#050505] p-3 font-mono text-[9px] leading-relaxed text-[#B8B8B8]">
+              <p className="text-white">PROVENANCE</p>
+              <p>SOURCE BATCH: {selectedProvenance.batch}</p>
+              <p>FROZEN SOURCE: {selectedProvenance.sourceFile}</p>
+              {selectedProvenance.artifactSha256 && (
+                <p>ARTIFACT SHA-256: {selectedProvenance.artifactSha256}</p>
+              )}
+              <p>
+                TRUTH STATE: UNVERIFIED · IMPORT STATUS: TAXONOMY_IMPORTED (AN IMPORT STATUS, NOT
+                EXTERNAL VERIFICATION)
+              </p>
+              <p>
+                IDENTITY ANCHOR: UNKNOWN — NO NETWORK-QUALIFIED ANCHOR IS RECORDED; OMIT / VERIFY
+                AGAINST AN AUTHORITATIVE SOURCE / ADD WITH PROVENANCE. IDENTITY CONFIRMATION ALONE
+                WOULD NOT PROMOTE THIS RECORD TO VERIFIED.
+              </p>
+              <p>{selectedProvenance.importNote.toUpperCase()}</p>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* KNOWLEDGE GAPS (v144) — the gap surface the Copilot CW-0
           audit called for (§63): computed live from the canonical
@@ -432,6 +629,17 @@ export const EncyclopediaWorld: React.FC = () => {
                 ACTION LEVEL: {ENCYCLOPEDIA_COUNTS.actions} RECORDS · SUB-ACTION LEVEL:{' '}
                 {ENCYCLOPEDIA_COUNTS.subActions} RECORDS — BATCH C FROZEN/IMPORTED 2026-11-24;
                 SUB-ACTION OPTION B EARNING-CORE FROZEN/IMPORTED 2026-12-12.
+              </p>
+              <p>
+                CENSUS INTEGRITY (COUNTED FROM THE INDEX): {censusAudit.total} RECORDS · DUPLICATE
+                IDS: {censusAudit.duplicateIds.length} · ORPHAN PARENTS: {censusAudit.orphanIds.length}{' '}
+                · UNKNOWN LEVELS: {censusAudit.unknownLevels.length} · ROOTS: {censusAudit.roots}
+              </p>
+              <p>
+                STRATEGIES WITH NO ACTIONS: {censusAudit.strategiesWithNoActions} · ACTIONS WITH NO
+                SUB-ACTIONS: {censusAudit.actionsWithNoSubActions} OF {ENCYCLOPEDIA_COUNTS.actions}{' '}
+                (OPTION B COVERS {SUBACTION_B_PARENT_ACTIONS} PARENT ACTIONS) · FAMILIES WITH NO
+                DEFINITION RECORDED: {censusAudit.emptyDefinitionByLevel.FAMILY ?? 0}
               </p>
               <p className="text-white/60">
                 GAPS ARE SURFACED, NEVER FILLED. NOTHING IN THIS PANEL AUTHORIZES NEW RECORDS.

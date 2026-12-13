@@ -13,6 +13,10 @@ import {
   type EarningsOpportunity,
   type EarningsVisit,
 } from '../../../packages/knowledge-data/src/earnings-world';
+import {
+  earningsPinAllowed,
+  earningsPinRule,
+} from '../../../packages/knowledge-data/src/parity-surface';
 
 /** Earnings World on mobile/tablet — same shared contract as
  *  web (packages/knowledge-data earnings-world): 20 canonical
@@ -143,6 +147,7 @@ export default function EarningsScreen() {
             key={c.category}
             accessibilityRole="button"
             accessibilityLabel={`Visit ${c.category}`}
+            accessibilityState={{ selected: selected === c.category }}
             onPress={() => visitCategory(c.category)}
             style={[shellStyles.rowBetween, { minHeight: 44 }]}
           >
@@ -162,6 +167,11 @@ export default function EarningsScreen() {
           Provenance required. Record stays UNVERIFIED. {rule === 'NEVER'
             ? 'D4: this category NEVER carries location — place is stripped.'
             : 'Place label alone does not pin; a pin needs recorded coordinates from discovery.'}
+        </Text>
+        <Text style={shellStyles.caption}>
+          D4 category gate (shared parity contract): {earningsPinRule(selected)} · pin from a
+          recorded location {earningsPinAllowed(selected, placeLabel || null) ? 'allowed by category, still needs recorded coordinates' : 'not allowed yet — no recorded location, or category never pins'}.
+          Map engine NOT_CONNECTED — no pin is drawn from a label.
         </Text>
         <TextInput
           value={title}

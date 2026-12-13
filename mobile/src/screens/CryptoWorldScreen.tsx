@@ -36,6 +36,11 @@ import {
   DEPTH2_LABELS,
   type Depth2Kind,
 } from '../../../packages/knowledge-data/src/live-data-depth2';
+import {
+  cryptoPopViolations,
+  togglePin,
+  type CryptoPopState,
+} from '../../../packages/knowledge-data/src/parity-surface';
 
 /** Operating modes — same shared contract as web: Automatic /
  *  Manual / Manual + Bot Assist on the 31 suitable screens,
@@ -195,6 +200,14 @@ export default function CryptoWorldScreen() {
   const [radar, setRadar] = useState<MoneyRadarRead | null>(null);
   const [modes, setModes] = useState<ModeStore>(modeStore.get());
   const [selectedId, setSelectedId] = useState<string>('swap');
+  // Crypto Globe pop/pin (shared parity-surface contract):
+  // selected pops large, sub-layers pin in-session only —
+  // never persisted, never fake XP/mastery.
+  const [pop, setPop] = useState<CryptoPopState>({ selectedId: 'swap', pinnedIds: [] });
+  const selectWorkspace = (id: string) => {
+    setSelectedId(id);
+    setPop((cur) => ({ ...cur, selectedId: id }));
+  };
   useEffect(() => modeStore.subscribe(setModes), []);
   const [loading, setLoading] = useState(false);
   const loadPrices = (forceRefresh: boolean) => {
@@ -217,7 +230,20 @@ export default function CryptoWorldScreen() {
     const mode: WorkspaceMode = modes[row.id] ?? assignedMode(row.id);
     return (
       <View style={shellStyles.card}>
-        <Text style={shellStyles.heading}>{row.title}</Text>
+        <View style={shellStyles.rowBetween}>
+          <Text style={[shellStyles.heading, { flex: 1 }]}>{row.title}</Text>
+          <Pressable
+            onPress={() => setPop((cur) => togglePin(cur, row.id))}
+            accessibilityRole="button"
+            accessibilityLabel={`${pop.pinnedIds.includes(row.id) ? 'Unpin' : 'Pin'} ${row.title}`}
+            accessibilityState={{ selected: pop.pinnedIds.includes(row.id) }}
+            style={[shellStyles.chip, { minHeight: 44, justifyContent: 'center' }]}
+          >
+            <Text style={shellStyles.chipText}>
+              {pop.pinnedIds.includes(row.id) ? '📌 PINNED' : 'PIN'}
+            </Text>
+          </Pressable>
+        </View>
         <Text style={shellStyles.caption}>
           {row.status} · ladder top {row.ladderTop} · execution DISABLED
         </Text>
@@ -272,13 +298,14 @@ export default function CryptoWorldScreen() {
       {coverage.data.rows.map((r) => (
         <Pressable
           key={r.id}
-          onPress={() => setSelectedId(r.id)}
+          onPress={() => selectWorkspace(r.id)}
           accessibilityRole="button"
           accessibilityLabel={`Open workspace ${r.title}`}
+          accessibilityState={{ selected: selectedId === r.id }}
           style={[shellStyles.rowBetween, { minHeight: 44 }]}
         >
           <Text style={[shellStyles.rowLabel, { flex: 1 }]}>
-            {selectedId === r.id ? '▸ ' : ''}{r.title}
+            {selectedId === r.id ? '▸ ' : ''}{pop.pinnedIds.includes(r.id) ? '📌 ' : ''}{r.title}
           </Text>
           <Text style={shellStyles.caption}>
             {r.status} · {r.ladderTop}
@@ -352,7 +379,34 @@ export default function CryptoWorldScreen() {
             ))}
             <Text style={shellStyles.caption}>Source: {coverage.provenance}. Freshness FROZEN · truth UNVERIFIED.</Text>
           </View>
-          {layout.isTablet ? (
+          {pop.pinnedIds.length > 0 ? (
+            <View style={shellStyles.card}>
+              <Text style={shellStyles.heading}>Pinned this session ({pop.pinnedIds.length})</Text>
+              <View style={shellStyles.chipRow}>
+                {pop.pinnedIds.map((id) => {
+                  const pinnedRow = coverage.data?.rows.find((r) => r.id === id);
+                  return (
+                    <Pressable
+                      key={id}
+                      onPress={() => selectWorkspace(id)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Open pinned workspace ${pinnedRow?.title ?? id}`}
+                      style={[shellStyles.chip, { minHeight: 44, justifyContent: 'center' }]}
+                    >
+                      <Text style={shellStyles.chipText}>📌 {pinnedRow?.title ?? id}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              <Text style={shellStyles.caption}>
+                Pins live in this session only — not persisted, no XP or mastery is claimed.
+              </Text>
+            </View>
+          ) : null}
+          {cryptoPopViolations((coverage.data?.rows ?? []).map((r) => r.id), pop).map((v) => (
+            <TruthBlock key={v} state="UNVERIFIED" note={`Crypto pop/pin contract: ${v}`} />
+          ))}
+          {layout.cryptoPanes === 'two-pane' ? (
             <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
               <View style={{ flex: 1 }}>{list}</View>
               <View style={{ flex: 1.2 }}>{detail}</View>

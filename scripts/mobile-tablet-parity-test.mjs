@@ -186,7 +186,7 @@ check('tablet globe larger than old 340 cap',
   resp.layoutFor(1024, 1366).globeSize > 340);
 check('Crypto intelligence detail + tablet two-pane',
   crypto.includes('WorkspaceIntelligence') && crypto.includes('dependencyForWorkspace') &&
-  crypto.includes('layout.isTablet') && crypto.includes('GATED_SEAT_DEPTH'));
+  crypto.includes("layout.cryptoPanes === 'two-pane'") && crypto.includes('GATED_SEAT_DEPTH'));
 const earningsScreen = read('mobile/src/screens/EarningsScreen.tsx');
 check('Earnings screen shared contract, totals unavailable',
   earningsScreen.includes('computeEarningsSummary') &&
@@ -197,11 +197,38 @@ check('CommandBar wired local search, mic disabled honest',
   commandBar.includes('searchLocalRecords') && commandBar.includes('encyclopediaSearch') &&
   commandBar.includes('not connected yet'));
 const launcher = read('mobile/src/components/StarLauncher.tsx');
-check('STAR launcher purple/blue/red-confirmed-only states',
-  launcher.includes('starLauncherState') && launcher.includes('confirmedUrgentAlert') &&
-  read('mobile/App.tsx').includes('confirmedUrgentAlert: false'));
-check('STAR panel expandable bot bubble + Focus Mode',
-  star.includes('bubbleExpanded') && star.includes('Focus Mode'));
+check('STAR launcher purple/blue/red-confirmed-only states, rule single-homed',
+  launcher.includes('STAR_LAUNCHER_TOKEN') &&
+  launcher.includes('packages/knowledge-data/src/parity-surface') &&
+  !launcher.includes('confirmedUrgentAlert') &&
+  !launcher.includes('export function starLauncherState') &&
+  read('mobile/App.tsx').includes('confirmedActiveAlert: false') &&
+  read('mobile/App.tsx').includes('starLauncherState'));
+check('STAR panel simultaneous multi-bot bubbles + Focus Mode',
+  star.includes('expandedBots') && star.includes('toggleBubble') &&
+  star.includes('bubbleColor') && star.includes('bubbleTablet') &&
+  star.includes('Focus Mode') && !star.includes('bubbleExpanded'));
+check('App Focus preserve/restore via shared contract, workspace faded not unmounted',
+  read('mobile/App.tsx').includes('openFocus') &&
+  read('mobile/App.tsx').includes('closeFocus') &&
+  read('mobile/App.tsx').includes('workspaceFaded'));
+check('Globe deck/rails from shared layout rule',
+  globe.includes("layout.globeDeck === 'overlay'") &&
+  globe.includes("layout.edgeTabs === 'rails'") &&
+  globe.includes('Close globe sheet'));
+check('Crypto pop/pin session wiring from shared contract',
+  crypto.includes('togglePin(cur') && crypto.includes('cryptoPopViolations') &&
+  crypto.includes('Pinned this session') &&
+  crypto.includes('packages/knowledge-data/src/parity-surface'));
+check('Earnings D4 category gate from shared contract',
+  earningsScreen.includes('earningsPinRule(selected)') &&
+  earningsScreen.includes('earningsPinAllowed(selected'));
+check('CommandBar governed search gate, manual origin labelled',
+  commandBar.includes("searchGate(query, 'manual')") &&
+  commandBar.includes('Origin: MANUAL'));
+check('web CryptoGlobe58 pop/pin rule single-homed via shim',
+  read('src/worlds/CryptoGlobe58.tsx').includes('sharedTogglePin') &&
+  read('src/worlds/CryptoGlobe58.tsx').includes("from '../parity-surface'"));
 
 // --- Web responsive ---
 check('web living panel widens on tablet, grid collapses on tiny phone',

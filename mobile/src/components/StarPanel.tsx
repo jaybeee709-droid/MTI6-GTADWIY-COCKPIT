@@ -31,6 +31,16 @@ interface Props {
   onClose: () => void;
 }
 
+/** Colour-coded bot bubbles (Daniel 2026-12-12 Focus Mode):
+ *  STAR primary violet, Tribe bubbles cycle identity colours —
+ *  navigation/identity colour only, never a status claim. */
+const BUBBLE_COLORS = [
+  colors.purpleAi, colors.blueElectric, colors.gold, colors.greenVerified,
+  colors.orangeHigh, colors.silver, colors.blueDim, colors.yellowCaution,
+] as const;
+const bubbleColor = (name: string) =>
+  BUBBLE_COLORS[Math.max(0, BOT_NAMES.indexOf(name)) % BUBBLE_COLORS.length];
+
 interface Turn {
   role: 'owner' | 'star';
   text: string;
@@ -53,8 +63,14 @@ export default function StarPanel({ visible, onClose }: Props) {
   const [turns, setTurns] = useState<Turn[]>(threadStore.get());
   const [draft, setDraft] = useState('');
   const [conv, setConv] = useState<ConversationalPrefs>(convStore.get());
-  const [selectedBot, setSelectedBot] = useState<string>('STAR');
-  const [bubbleExpanded, setBubbleExpanded] = useState(true);
+  // Simultaneous expandable multi-bot bubbles, STAR primary:
+  // several bubbles can stay open at once (tablet two-column,
+  // phone stacked); tapping a council chip toggles its bubble.
+  const [expandedBots, setExpandedBots] = useState<string[]>(['STAR']);
+  const toggleBubble = (name: string) =>
+    setExpandedBots((cur) =>
+      cur.includes(name) ? cur.filter((n) => n !== name) : [...cur, name],
+    );
 
   useEffect(() => threadStore.subscribe(setTurns), []);
   useEffect(() => convStore.subscribe(setConv), []);
@@ -113,7 +129,7 @@ export default function StarPanel({ visible, onClose }: Props) {
 
         <View style={styles.convBlock}>
           <Text style={styles.convHead}>
-            Command council — tap a participant bubble, cycle its level in the bubble
+            Command council — tap participants to open simultaneous bubbles, STAR primary
           </Text>
           <View style={styles.chipRow}>
             {BOT_NAMES.map((name) => {
@@ -133,15 +149,13 @@ export default function StarPanel({ visible, onClose }: Props) {
                   key={name}
                   accessibilityRole="button"
                   accessibilityLabel={`${name} participation ${level}`}
-                  onPress={() => {
-                    setSelectedBot(name);
-                    setBubbleExpanded(true);
-                  }}
+                  onPress={() => toggleBubble(name)}
+                  accessibilityState={{ expanded: expandedBots.includes(name) }}
                   style={[
                     styles.convChip,
                     layout.isTablet && styles.convChipTablet,
                     canSpeak(level) && { borderColor: colors.purpleAi },
-                    selectedBot === name && { borderColor: colors.blueElectric },
+                    expandedBots.includes(name) && { borderColor: bubbleColor(name) },
                   ]}
                 >
                   <Text style={styles.convChipText}>
@@ -152,34 +166,43 @@ export default function StarPanel({ visible, onClose }: Props) {
               );
             })}
           </View>
-          {(() => {
-            const level = conv.levels[selectedBot] ?? (selectedBot === 'STAR' ? 'lead' : 'observer');
-            const queue = responseQueue(
-              BOT_NAMES.map((n, i) => ({
-                name: n,
-                level: conv.levels[n] ?? (n === 'STAR' ? 'lead' : 'observer'),
-                rank: i,
-                joinedAt: i,
-                urgentAlert: false,
-              })),
-            );
-            const cand = queue.find((q) => q.name === selectedBot);
-            return (
-              <View style={[styles.bubble, { borderColor: selectedBot === 'STAR' ? colors.purpleAi : colors.blueDim }]}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`${selectedBot} bubble ${bubbleExpanded ? 'collapse' : 'expand'}`}
-                  onPress={() => setBubbleExpanded((v) => !v)}
-                  style={styles.bubbleHead}
-                >
-                  <Text style={styles.bubbleTitle}>
-                    {selectedBot} · {level.toUpperCase()}
-                    {cand ? ` · ${priorityLabel(cand, queue)}` : ' · does not speak'}
-                  </Text>
-                  <Text style={styles.bubbleToggle}>{bubbleExpanded ? '▾' : '▸'}</Text>
-                </Pressable>
-                {bubbleExpanded ? (
-                  <>
+          <View style={styles.bubbleGrid}>
+            {[...expandedBots]
+              .sort((a, b) => BOT_NAMES.indexOf(a) - BOT_NAMES.indexOf(b))
+              .map((name) => {
+                const level = conv.levels[name] ?? (name === 'STAR' ? 'lead' : 'observer');
+                const queue = responseQueue(
+                  BOT_NAMES.map((n, i) => ({
+                    name: n,
+                    level: conv.levels[n] ?? (n === 'STAR' ? 'lead' : 'observer'),
+                    rank: i,
+                    joinedAt: i,
+                    urgentAlert: false,
+                  })),
+                );
+                const cand = queue.find((q) => q.name === name);
+                return (
+                  <View
+                    key={name}
+                    style={[
+                      styles.bubble,
+                      layout.isTablet && styles.bubbleTablet,
+                      { borderColor: bubbleColor(name) },
+                    ]}
+                  >
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`${name} bubble collapse`}
+                      accessibilityState={{ expanded: true }}
+                      onPress={() => toggleBubble(name)}
+                      style={styles.bubbleHead}
+                    >
+                      <Text style={styles.bubbleTitle}>
+                        {name === 'STAR' ? '★ ' : ''}{name} · {level.toUpperCase()}
+                        {cand ? ` · ${priorityLabel(cand, queue)}` : ' · does not speak'}
+                      </Text>
+                      <Text style={[styles.bubbleToggle, { color: bubbleColor(name) }]}>▾</Text>
+                    </Pressable>
                     <Text style={styles.caption}>
                       {canSpeak(level)
                         ? 'May speak in priority order. No recorded line for this bot in this thread — nothing is invented for it.'
@@ -188,7 +211,7 @@ export default function StarPanel({ visible, onClose }: Props) {
                     </Text>
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel={`Cycle ${selectedBot} participation level`}
+                      accessibilityLabel={`Cycle ${name} participation level`}
                       onPress={() => {
                         const next = nextLevel(level);
                         const levels = { ...conv.levels };
@@ -197,7 +220,7 @@ export default function StarPanel({ visible, onClose }: Props) {
                             if (levels[k] === 'lead') levels[k] = 'active';
                           }
                         }
-                        levels[selectedBot] = next;
+                        levels[name] = next;
                         convStore.set({ ...conv, levels });
                       }}
                       style={styles.convChip}
@@ -206,11 +229,15 @@ export default function StarPanel({ visible, onClose }: Props) {
                         CYCLE LEVEL → {nextLevel(level).toUpperCase()}
                       </Text>
                     </Pressable>
-                  </>
-                ) : null}
-              </View>
-            );
-          })()}
+                  </View>
+                );
+              })}
+          </View>
+          {expandedBots.length === 0 ? (
+            <Text style={styles.caption}>
+              No bot bubble open — tap a council participant above. STAR stays primary when open.
+            </Text>
+          ) : null}
           <View style={styles.chipRow}>
             {CONVERSATION_LAYOUTS.map((l) => (
               <Pressable
@@ -324,10 +351,12 @@ const styles = StyleSheet.create({
     height: '94%',
     maxHeight: '94%',
   },
+  bubbleGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.s2 },
   bubble: {
     borderWidth: 1, borderRadius: radius.card, padding: spacing.s3,
-    gap: spacing.s2, backgroundColor: colors.panelRaised,
+    gap: spacing.s2, backgroundColor: colors.panelRaised, flexBasis: '100%',
   },
+  bubbleTablet: { flexBasis: '48%', flexGrow: 1 },
   bubbleHead: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     minHeight: 44,
@@ -341,8 +370,8 @@ const styles = StyleSheet.create({
   title: { color: colors.textPrimary, fontSize: fontSize.title, fontWeight: '800', letterSpacing: 1 },
   subtitle: { color: colors.textMuted, fontSize: fontSize.caption },
   closeBtn: {
-    width: 36, height: 36, alignItems: 'center', justifyContent: 'center',
-    borderRadius: 18, borderWidth: 1, borderColor: colors.border,
+    width: 44, height: 44, alignItems: 'center', justifyContent: 'center',
+    borderRadius: 22, borderWidth: 1, borderColor: colors.border,
   },
   closeGlyph: { color: colors.textSecondary, fontSize: 14, fontWeight: '700' },
   overlayRight: { justifyContent: 'flex-start', alignItems: 'flex-end' },
