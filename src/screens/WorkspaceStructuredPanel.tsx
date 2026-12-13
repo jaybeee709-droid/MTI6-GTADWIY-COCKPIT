@@ -106,6 +106,11 @@ const StructuredDepth: React.FC<{ id: string }> = ({ id }) => {
         <div className="grid gap-1.5 sm:grid-cols-2">
           {g.byGroup.map((grp) => <Row key={grp.label}>{grp.label}: {grp.count}</Row>)}
         </div>
+        <MonoLine>
+          COVERAGE MEASURED AGAINST THE REGISTRY: UNCOVERED {g.uncovered.length} · LIVE/STRUCTURED
+          OVERLAP {g.overlap.length} · STRAY IDS {g.stray.length} — COUNTS NEVER INFLATED BY A
+          DUPLICATE OR NON-REGISTRY ID.
+        </MonoLine>
         <MonoLine>VERIFIED CRYPTO LOCATIONS: {g.verifiedCryptoLocations} — NO PINS CLAIMED.</MonoLine>
         <MonoLine>{g.d6.toUpperCase()}</MonoLine>
       </div>

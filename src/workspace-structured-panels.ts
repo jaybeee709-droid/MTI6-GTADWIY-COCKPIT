@@ -92,12 +92,28 @@ export const LIVE_ELSEWHERE_IDS = [
 
 export function workspacePanelCoverage(): {
   total: number; live: number; structured: number; uncovered: string[];
+  /** Ids counted in BOTH live and structured (must stay empty). */
+  overlap: string[];
+  /** Mount/elsewhere/structured ids not in the 58 registry. */
+  stray: string[];
 } {
-  const live = new Set([...Object.keys(WORKSPACE_LIVE_MOUNTS), ...LIVE_ELSEWHERE_IDS]);
-  const structured = new Set(STRUCTURED_PANEL_IDS);
-  const uncovered = CRYPTO_WORKSPACES.map((w) => w.id)
-    .filter((id) => !live.has(id) && !structured.has(id));
-  return { total: CRYPTO_WORKSPACES.length, live: live.size, structured: structured.size, uncovered };
+  // Globe coverage fix (2026-12-12): counts are measured against
+  // the registry itself. The old live.size / structured.size
+  // arithmetic could inflate coverage with a stray id, a
+  // duplicate elsewhere entry, or a live/structured overlap —
+  // the Globe panel quoted those numbers as registry truth.
+  const registry = new Set(CRYPTO_WORKSPACES.map((w) => w.id));
+  const liveAll = new Set([...Object.keys(WORKSPACE_LIVE_MOUNTS), ...LIVE_ELSEWHERE_IDS]);
+  const structuredAll = new Set(STRUCTURED_PANEL_IDS);
+  const live = new Set([...liveAll].filter((id) => registry.has(id)));
+  const structured = new Set([...structuredAll].filter((id) => registry.has(id)));
+  const overlap = [...live].filter((id) => structured.has(id));
+  const stray = [...liveAll, ...structuredAll].filter((id) => !registry.has(id));
+  const uncovered = [...registry].filter((id) => !live.has(id) && !structured.has(id));
+  return {
+    total: registry.size, live: live.size, structured: structured.size,
+    uncovered, overlap, stray,
+  };
 }
 
 export function structuredPanelViolations(): string[] {
@@ -118,6 +134,9 @@ export function structuredPanelViolations(): string[] {
   }
   const cov = workspacePanelCoverage();
   if (cov.uncovered.length) bad.push(`uncovered:${cov.uncovered.join(',')}`);
-  if (cov.live + cov.structured !== cov.total) bad.push(`coverage:${cov.live}+${cov.structured}!=${cov.total}`);
+  if (cov.overlap.length) bad.push(`overlap:${cov.overlap.join(',')}`);
+  if (cov.stray.length) bad.push(`stray:${cov.stray.join(',')}`);
+  if (cov.live + cov.structured - cov.overlap.length !== cov.total)
+    bad.push(`coverage:${cov.live}+${cov.structured}-${cov.overlap.length}!=${cov.total}`);
   return bad;
 }

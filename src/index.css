@@ -37,3 +37,22 @@
   background: var(--mti6-border, #1e273b);
   border-radius: 9999px;
 }
+
+/* Responsive polish (2026-12-12): phone / phone-landscape /
+   tablet / desktop parity for shared surfaces. Content never
+   forces horizontal page scroll; wide tables scroll inside
+   their own container; touch targets stay >= 44px. */
+@layer base {
+  img, video, canvas, svg { max-width: 100%; }
+  table { border-collapse: collapse; }
+}
+@media (max-width: 640px) {
+  button, a[role='button'] { touch-action: manipulation; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

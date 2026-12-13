@@ -104,12 +104,14 @@ export const ENCYCLOPEDIA_FAMILY_COUNT = ENCYCLOPEDIA_FAMILIES.length;
 
 export function globeRegistryCounts(): {
   total: number; livePanels: number; structuredPanels: number;
+  uncovered: string[]; overlap: string[]; stray: string[];
   gatedSeats: number; byGroup: { label: string; count: number }[];
   verifiedCryptoLocations: 'NONE_RECORDED'; d6: string;
 } {
   const cov = workspacePanelCoverage();
   return {
     total: cov.total, livePanels: cov.live, structuredPanels: cov.structured,
+    uncovered: cov.uncovered, overlap: cov.overlap, stray: cov.stray,
     gatedSeats: CRYPTO_WORKSPACES.filter((w) => w.gated).length,
     byGroup: CRYPTO_WORKSPACE_GROUPS.map((g) => ({
       label: g.label,
@@ -185,7 +187,11 @@ export function structuredDepthViolations(): string[] {
   if (encyclopediaSearch('', 'VERIFIED').rows.length !== 0) bad.push('encyclopedia-verified-claim');
   const globe = globeRegistryCounts();
   if (globe.byGroup.reduce((n, g) => n + g.count, 0) !== globe.total) bad.push('globe-group-sum');
-  if (globe.livePanels + globe.structuredPanels !== globe.total) bad.push('globe-coverage-sum');
+  if (globe.livePanels + globe.structuredPanels - globe.overlap.length !== globe.total)
+    bad.push('globe-coverage-sum');
+  if (globe.uncovered.length) bad.push(`globe-uncovered:${globe.uncovered.join(',')}`);
+  if (globe.overlap.length) bad.push(`globe-overlap:${globe.overlap.join(',')}`);
+  if (globe.stray.length) bad.push(`globe-stray:${globe.stray.join(',')}`);
   for (const seat of Object.values(GATED_SEAT_DEPTH)) {
     if (seat.state !== 'OWNER_GATED' || seat.mounted !== false) bad.push(`${seat.workspaceId}:ungated`);
     const w = CRYPTO_WORKSPACES.find((x) => x.id === seat.workspaceId);

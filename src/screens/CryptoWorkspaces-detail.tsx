@@ -18,6 +18,7 @@ import { MonoLine, Panel, ScreenHeader, StatusPill } from './shared';
 import { WorkspaceSurface, isBuiltWorkspace } from './CryptoWorkspaces-surface';
 import { DexPracticePanel } from './DexPracticePanel';
 import { WorkspaceStructuredPanel } from './WorkspaceStructuredPanel';
+import { QueuedIntelligencePanel } from './QueuedIntelligencePanel';
 import { WorkspaceBotPresenter } from './WorkspaceBotPresenter';
 import { WorkspaceModeBar } from './WorkspaceLivePanels';
 import { recordWorkspaceVisit } from '../crypto-progress';
@@ -308,6 +309,7 @@ export const WorkspaceDetail: React.FC<{
         <>
           <WorkspaceModeBar id={id} />
           <WorkspaceStructuredPanel id={id} />
+          <QueuedIntelligencePanel id={id} />
         </>
       ) : null}
       <DexPracticePanel workspaceId={id} />

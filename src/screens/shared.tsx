@@ -15,8 +15,8 @@ export const ScreenHeader: React.FC<{
   note?: string;
   accent?: string;
 }> = ({ icon: Icon, title, subtitle, note, accent = '#00B7FF' }) => (
-  <div className="rounded-2xl border border-white/10 bg-[#101010] p-5">
-    <div className="flex items-center gap-3">
+  <div className="min-w-0 rounded-2xl border border-white/10 bg-[#101010] p-3 sm:p-5">
+    <div className="flex min-w-0 items-start gap-3 sm:items-center">
       <div
         className="flex h-10 w-10 items-center justify-center rounded-xl border"
         style={{ backgroundColor: `${accent}26`, color: accent, borderColor: `${accent}4D` }}
@@ -24,7 +24,7 @@ export const ScreenHeader: React.FC<{
         <Icon className="h-5 w-5" />
       </div>
       <div>
-        <h2 className="text-lg font-semibold">{title}</h2>
+        <h2 className="break-words text-base font-semibold sm:text-lg">{title}</h2>
         <p className="text-xs text-[#B8B8B8]">{subtitle}</p>
         {note ? <p className="mt-0.5 text-xs text-[#B8B8B8]">{note}</p> : null}
       </div>
@@ -33,7 +33,7 @@ export const ScreenHeader: React.FC<{
 );
 
 export const Panel: React.FC<{ title?: string; children: React.ReactNode }> = ({ title, children }) => (
-  <div className="rounded-2xl border border-white/10 bg-[#101010] p-5">
+  <div className="min-w-0 rounded-2xl border border-white/10 bg-[#101010] p-3 sm:p-5">
     {title ? <h3 className="mb-3 text-sm font-semibold">{title}</h3> : null}
     {children}
   </div>
@@ -68,7 +68,7 @@ export const TabBar: React.FC<{
       <button
         key={t}
         onClick={() => onSelect(t)}
-        className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+        className={`flex min-h-[44px] shrink-0 items-center rounded-lg px-3 py-1.5 text-xs font-medium transition ${
           active === t
             ? 'bg-[#00B7FF] font-semibold text-black'
             : 'bg-[#151515] text-[#B8B8B8] hover:bg-[#202020] hover:text-white'
@@ -85,5 +85,5 @@ export const EmptyState: React.FC<{ children: React.ReactNode }> = ({ children }
 );
 
 export const MonoLine: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <p className="mt-2 font-mono text-[11px] text-[#B8B8B8]">{children}</p>
+  <p className="mt-2 min-w-0 break-words font-mono text-[11px] leading-relaxed text-[#B8B8B8]">{children}</p>
 );

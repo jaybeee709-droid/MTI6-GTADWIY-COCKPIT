@@ -34,6 +34,7 @@ import { Cw6DepthPanel } from './Cw6DepthPanel';
 import { WorkspaceLivePanels, DexDepthStrip, WorkspaceModeBar } from './WorkspaceLivePanels';
 import { DEXDEPTH_CW6 } from '../live-data-dexdepth';
 import { WorkspaceStructuredPanel } from './WorkspaceStructuredPanel';
+import { QueuedIntelligencePanel } from './QueuedIntelligencePanel';
 import { cw6DepthFor } from '../cw6-routing-derivatives';
 import {
   KIND_TO_REGISTRY,
@@ -147,6 +148,10 @@ export const WorkspaceSurface: React.FC<{
               governed source exists (23 workspaces) — renders
               nothing for live-mounted workspaces. */}
           <WorkspaceStructuredPanel id={id} />
+          {/* Queued packages (2026-12-12): dependency/cascade,
+              tokenomics/treasury/MEV, simulator comparison,
+              per-token — renders only where it belongs. */}
+          <QueuedIntelligencePanel id={id} />
           <Panel title="Why this workspace (§69 — the recorded chain)">
             <div className="space-y-1.5">
               <MonoLine>
