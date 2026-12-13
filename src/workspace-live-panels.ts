@@ -52,7 +52,8 @@ export type LivePanelKind =
   | 'wallet' // read-only watch-wallet balances (no address = NO_DATA)
   | 'dexdepth' // fetchDexDepth keyless DEX depth (2026-12-12)
   | 'depth2' // fetchDepth2 mining/Lido APR/Curve gauges (2026-12-12)
-  | 'rpc-federation'; // RPC Federation tiers/health/workshop (2026-12-13)
+  | 'rpc-federation' // RPC Federation tiers/health/workshop (2026-12-13)
+  | 'federated-data'; // Federated Data Architecture catalog + CMC leg (2026-12-13)
 
 export interface WorkspaceLivePanelMount {
   kind: LivePanelKind;
@@ -399,12 +400,14 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
   },
   'nodes': {
     workspaceId: 'nodes',
-    panels: [{ kind: 'rpc-federation', note: 'RPC Federation workshop: 6 tiers, measured health intelligence, infrastructure rooms. Dimensions only, no score; platform operates no node yet.' }],
+    panels: [{ kind: 'rpc-federation', note: 'RPC Federation workshop: 6 tiers, measured health intelligence, infrastructure rooms. Dimensions only, no score; platform operates no node yet.' },
+      { kind: 'federated-data', note: 'Federated Data Architecture: 30 categories x 5 slots, STAR supervises, Tribe owners. WIRED only where code calls it.' }],
     notConnectedLegs: [],
   },
   'rpc-infrastructure': {
     workspaceId: 'rpc-infrastructure',
-    panels: [{ kind: 'rpc-federation', note: 'RPC Federation: every wired keyless RPC in tiers, gateway allowlist health probes, STAR conversation line. Read-only, no broadcast.' }],
+    panels: [{ kind: 'rpc-federation', note: 'RPC Federation: every wired keyless RPC in tiers, gateway allowlist health probes, STAR conversation line. Read-only, no broadcast.' },
+      { kind: 'federated-data', note: 'Federated Data Architecture + CoinMarketCap Basic gateway leg (cmc.*). No single API controls MTI6.' }],
     notConnectedLegs: [],
   },
   'security': {

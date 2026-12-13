@@ -99,8 +99,8 @@ const reg = await loadBundled('packages/knowledge-data/src/api-registry-core.ts'
 const types = await loadBundled('packages/knowledge-data/src/api-registry-types.ts', 'api-registry-types-outage');
 const all = reg.API_REGISTRY;
 const byId = (id) => all.find((e) => e.id === id);
-check('registry 89 entries / 81 wired (Hop added unwired, nothing else moved)',
-  all.length === 89 && all.filter((e) => e.wired).length === 81,
+check('registry 90 entries / 82 wired (CMC Basic gateway-wired 2026-12-13)',
+  all.length === 90 && all.filter((e) => e.wired).length === 82,
   `${all.length}/${all.filter((e) => e.wired).length}`);
 check('no duplicate registry ids; usage UNKNOWN on every entry',
   new Set(all.map((e) => e.id)).size === all.length

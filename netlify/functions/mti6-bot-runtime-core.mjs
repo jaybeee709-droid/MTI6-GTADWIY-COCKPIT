@@ -89,7 +89,7 @@ export const API_DISCOVERY_CATALOG = [
   { id:"the-graph", domain:"CRYPTO", provider:"The Graph", costClass:"FREEMIUM", envName:"MTI6_THEGRAPH_API_KEY" },
   { id:"cryptocompare", domain:"CRYPTO", provider:"CryptoCompare", costClass:"FREEMIUM", envName:"MTI6_CRYPTOCOMPARE_API_KEY" },
   { id:"relay-key", domain:"CRYPTO", provider:"Relay dashboard key", costClass:"FREE_KEY_REQUIRED", envName:"MTI6_RELAY_API_KEY" },
-  { id:"coinmarketcap-basic", domain:"CRYPTO", provider:"CoinMarketCap Basic", costClass:"FREEMIUM", envName:"MTI6_CMC_API_KEY", note:"No-card free tier per docs; verify at signup." },
+  { id:"coinmarketcap-basic", domain:"CRYPTO", provider:"CoinMarketCap Basic", costClass:"FREEMIUM", envName:"MTI6_CMC_API_KEY", note:"Free Basic account created 2026-12-13; gateway cmc.* wired; key placement in Netlify pending — queue EXISTING_ACCOUNT_CHECK until cmc.keyInfo answers." },
   { id:"ankr", domain:"CRYPTO", provider:"Ankr Freemium", costClass:"FREEMIUM", envName:"MTI6_ANKR_API_KEY", note:"No-card sign-in per docs; governor under free credits." },
   { id:"0x", domain:"CRYPTO", provider:"0x", costClass:"FREE_KEY_REQUIRED", envName:"MTI6_0X_API_KEY", note:"Verify no-card free dashboard key before signup." },
   { id:"remotive", domain:"EARNINGS", provider:"Remotive", costClass:"FREE_KEYLESS", probeUrl:"https://remotive.com/api/remote-jobs?limit=1" },

@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { KeyRound, ShieldCheck, Unplug } from 'lucide-react';
 import { API_REGISTRY, getRegistryForPrincipal, type ApiRegistryEntry } from '../api-registry';
 import { TRIBE_PRINCIPALS } from '../worlds-data';
+import { federatedSummary } from '../federated-data';
 import { SPACE_BG } from './CryptoWorld';
 
 /* API REGISTRY PANEL — v247 part 2 (2026-11-25).
@@ -148,6 +149,14 @@ export function ApiRegistryPanel() {
         {noFallbacks} have NO FALLBACK (single source). Usage is UNKNOWN on every entry: no
         usage metering exists in the app, so no count is invented. Monthly limits are shown only
         where a source names one; everything else reads UNKNOWN.
+      </p>
+
+      <p className="font-mono text-[11px] leading-relaxed text-white/70">
+        FEDERATED DATA: {federatedSummary().categories} categories × 5 slots
+        (PRIMARY → SECONDARY → TERTIARY → FALLBACK → EMERGENCY) — {federatedSummary().wired} WIRED,{' '}
+        {federatedSummary().documented} DOCUMENTED, {federatedSummary().planned} PLANNED,{' '}
+        {federatedSummary().notConnected} NOT_CONNECTED. Full catalog in Crypto World → RPC
+        Infrastructure. No single API controls MTI6.
       </p>
 
       {groups.star.length > 0 ? (

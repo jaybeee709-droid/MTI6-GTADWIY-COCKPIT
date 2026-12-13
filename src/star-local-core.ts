@@ -42,13 +42,15 @@ import { getJobForPrincipal } from './principal-jobs';
 import { answerNetlifyQuestion } from './netlify-knowledge';
 import { API_REGISTRY, getNoFallbackEntries, getWiredFallbackEntries } from './api-registry';
 import { localHandsSummaryText } from './local-hands';
-import { FROM_RECORDS, handsIssueFromChat, rpcFederationAnswer, workspaceWhy } from './star-local-intents';
+import { FROM_RECORDS, federatedDataAnswer, handsIssueFromChat, rpcFederationAnswer, workspaceWhy } from './star-local-intents';
 import { entityAnswer, gapSummary, opportunitySummary } from './star-local-answers';
 
 export function answerLocally(raw: string): string | null {
   const q = raw.toLowerCase();
   const rpcAnswer = rpcFederationAnswer(q);
   if (rpcAnswer) return rpcAnswer;
+  const federatedAnswer = federatedDataAnswer(q);
+  if (federatedAnswer) return federatedAnswer;
 
   if (/(swap desk|prepared swap|swap quote)/.test(q)) {
     return `${FROM_RECORDS}${swapDeskSummaryText()}`;

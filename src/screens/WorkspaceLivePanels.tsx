@@ -19,6 +19,8 @@ import { fetchDexDepth, type DexDepthKind } from '../live-data-dexdepth';
 import { fetchDepth2, type Depth2Kind } from '../live-data-depth2';
 import { fetchRpcFederation } from '../live-data-rpc';
 import { RPC_TIERS, rpcFederationSummary, rpcStarLine, type RpcTier } from '../rpc-federation';
+import { FEDERATED_CATEGORIES, federatedStarLine, federatedSummary, type FederatedWorld } from '../federated-data';
+import { fetchCmcQuotes } from '../live-data-cmc';
 import {
   WORKSPACE_MODES, assignedMode, botAssistPlan, loadModes, modeFor, modeRationale, modeSuitable, resetMode, setMode,
   type WorkspaceMode,
@@ -228,6 +230,66 @@ const RpcFederationStrip: React.FC = () => {
   );
 };
 
+
+/** Federated Data Architecture — 30 categories x 5 slots, bots
+ *  catalog (Daniel 2026-12-13). Recorded catalog renders always;
+ *  the CMC leg reads measured gateway quotes only (NO_DATA until
+ *  MTI6_CMC_API_KEY is placed in Netlify and answers). No score. */
+const FederatedDataStrip: React.FC = () => {
+  const [world, setWorld] = React.useState<FederatedWorld | 'ALL'>('ALL');
+  const cmc = useObservation(() => fetchCmcQuotes(), []);
+  const summary = federatedSummary();
+  const cats = FEDERATED_CATEGORIES.filter((c) => world === 'ALL' || c.world === world);
+  const stateColor = (st: string) => st === 'WIRED' ? 'text-[#00B7FF]' : st === 'PLANNED' ? 'text-[#FFB020]' : st === 'NOT_CONNECTED' ? 'text-[#FF453A]' : 'text-[#B8B8B8]';
+  const quotes = cmc.obs.value?.quotes ?? [];
+  return (
+    <div className="rounded-xl border border-[#8B5CFF]/30 bg-[#101010] p-4 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="font-mono text-[11px] font-semibold text-[#8B5CFF]">FEDERATED DATA ARCHITECTURE · {summary.categories} CATEGORIES × 5 SLOTS · {summary.wired} WIRED / {summary.documented} DOCUMENTED / {summary.planned} PLANNED / {summary.notConnected} NOT_CONNECTED</p>
+        <span className="flex items-center gap-2"><ProvenanceChip obs={cmc.obs} compact />
+        <button type="button" onClick={cmc.refresh} disabled={cmc.loading} className="min-h-[44px] rounded border border-white/15 bg-[#151515] px-2 py-1 font-mono text-[10px] text-white disabled:opacity-50">{cmc.loading ? 'READING…' : 'READ CMC'}</button></span>
+      </div>
+      <p className="font-mono text-[11px] leading-relaxed text-[#B8B8B8]"><span className="font-bold text-[#8B5CFF]">STAR:</span> {federatedStarLine()}</p>
+      <div className="rounded-lg bg-[#151515] px-3 py-2 space-y-1">
+        <p className="font-mono text-[10px] font-bold text-white">COINMARKETCAP BASIC · GATEWAY cmc.quotesLatest · PRICES SECONDARY</p>
+        {quotes.length ? quotes.map((q) => (
+          <p key={q.symbol ?? q.name} className="flex flex-wrap justify-between gap-2 font-mono text-[11px]">
+            <span className="text-white">{q.symbol} <span className="text-[#B8B8B8]">{q.name}</span></span>
+            <span className="text-white">{q.priceUsd !== null ? `$${q.priceUsd.toLocaleString()}` : 'UNKNOWN'}
+              <span className="text-[#B8B8B8]">{q.change24hPct !== null ? ` · 24h ${q.change24hPct.toFixed(2)}%` : ' · 24h UNKNOWN'}</span></span>
+          </p>
+        )) : <p className="font-mono text-[11px] text-[#B8B8B8]">{cmc.loading ? 'READING gateway cmc.quotesLatest…' : 'NO DATA — CMC leg wired but not answering yet (key placement in Netlify pending, or preview not redeployed). Price chain keeps serving; nothing invented, UNKNOWN never zero.'}</p>}
+      </div>
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Federated world filter">
+        {(['ALL', 'CRYPTO', 'EARNINGS', 'GLOBE', 'INFRA', 'STAR'] as const).map((w) => (
+          <button key={w} type="button" aria-pressed={world === w} onClick={() => setWorld(w)}
+            className={world === w ? 'min-h-[44px] rounded border border-[#8B5CFF] bg-[#8B5CFF]/15 px-2.5 py-1 font-mono text-[10px] font-bold text-white' : 'min-h-[44px] rounded border border-white/15 bg-[#151515] px-2.5 py-1 font-mono text-[10px] text-[#B8B8B8] hover:border-[#8B5CFF]/60'}>
+            {w}
+          </button>
+        ))}
+      </div>
+      <div className="max-h-96 space-y-1.5 overflow-y-auto pr-1">
+        {cats.map((c) => (
+          <div key={c.id} className="rounded-lg bg-[#151515] px-3 py-2">
+            <p className="font-mono text-[11px]"><span className="font-semibold text-white">{c.title}</span>
+              <span className="text-[#B8B8B8]"> · {c.world} · owner {c.owner} ({c.workerRole}) · STAR supervises</span></p>
+            <p className="mt-0.5 font-mono text-[10px] leading-relaxed text-[#B8B8B8]">
+              {c.routes.map((r, i) => (
+                <span key={r.slot}>{i > 0 ? ' → ' : ''}<span className="text-white/50">{r.slot}</span>{' '}
+                  <span className="text-white">{r.provider}</span>{' '}
+                  <span className={stateColor(r.state)}>{r.state}</span>
+                  {r.keyName ? <span className="text-white/50"> [{r.keyName}]</span> : null}
+                </span>
+              ))}
+            </p>
+          </div>
+        ))}
+      </div>
+      <p className="font-mono text-[10px] text-[#B8B8B8]">EMERGENCY = recorded/cache or UNKNOWN/NO_DATA, never invented · key NAMES only · health dimensions separate, no score · quote/observation only, execution disabled.</p>
+    </div>
+  );
+};
+
 const Depth2Strip: React.FC<{ kind: string }> = ({ kind }) => {
   const obs = useObservation(() => fetchDepth2(kind as Depth2Kind), [kind]);
   const rows = obs.obs.value ?? [];
@@ -361,6 +423,8 @@ function renderPanel(mount: WorkspaceLivePanelMount): React.ReactNode {
       return <Depth2Strip kind={mount.depth2 ?? ''} />;
     case 'rpc-federation':
       return <RpcFederationStrip />;
+    case 'federated-data':
+      return <FederatedDataStrip />;
   }
 }
 

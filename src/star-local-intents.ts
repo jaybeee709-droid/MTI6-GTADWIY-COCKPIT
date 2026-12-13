@@ -11,6 +11,7 @@ import { CRYPTO_WORKSPACES } from './crypto-workspaces-data';
 import { WORKSPACE_COVERAGE } from './workspace-coverage-data';
 import { issueHandsCommand, loadHandsDevices } from './local-hands';
 import { rpcStarLine } from './rpc-federation';
+import { federatedStarLine } from './federated-data';
 
 export const FROM_RECORDS = 'From the platform\u2019s own records: ';
 
@@ -96,4 +97,11 @@ export function workspaceWhy(q: string): string | null {
 export function rpcFederationAnswer(q: string): string | null {
   if (!/(rpc|node health|every rpc|rpc federation|rpc health|infrastructure layer)/.test(q)) return null;
   return `${FROM_RECORDS}${rpcStarLine()} Open Crypto World → RPC Infrastructure for the workshop tier rooms and measured probe.`;
+}
+
+/** Federated Data conversation: STAR answers from the recorded
+ *  catalog; live health comes from each leg's verify action. */
+export function federatedDataAnswer(q: string): string | null {
+  if (!/(federated|every api|all the apis|coinmarketcap|cmc\b|primary secondary|fallback chain|data architecture)/.test(q)) return null;
+  return `${FROM_RECORDS}${federatedStarLine()} Open Crypto World \u2192 RPC Infrastructure for the full catalog and the CMC read.`;
 }
