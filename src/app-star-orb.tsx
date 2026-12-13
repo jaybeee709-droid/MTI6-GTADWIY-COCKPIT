@@ -1,14 +1,16 @@
 // Split from src/App.tsx (v265) — move-only refactor, no behaviour change.
 // The public API is unchanged: see src/App.tsx (barrel).
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Send, X } from 'lucide-react';
 import { STAR_EXPRESSIONS, STAR_PORTRAIT } from './star-avatar-data';
 import { type AppState } from './app-core';
 import { StarBrowserSurface } from './app-star-browser';
 import { loadAngelStore } from './angel-security';
+import { loadOrbLayout, miniOrbItems, miniOrbPositions, nextOrbLayout, saveOrbLayout, ORB_LAYOUTS, type MiniOrbItem, type OrbLayout } from './orb-mini-orbs';
+import type { WorldId } from './app-types';
 
 export function StarOrb({ app }: { app: AppState }) {
-  const { activeWorld, executionMode, sendStar, setStarCorrection, setStarFeedbackFor, setStarInput, setStarOrbOpen, starBusy, starConfigured, starCorrection, starFeedbackFor, starInput, starLastReply, starModel, starOrbOpen, starThread, submitStarCorrection } = app;
+  const { activeWorld, executionMode, sendStar, setActiveWorld, setStarCorrection, setStarFeedbackFor, setStarInput, setStarOrbOpen, starBusy, starConfigured, starCorrection, starFeedbackFor, starInput, starLastReply, starModel, starOrbOpen, starThread, submitStarCorrection } = app;
   // Floating states (Daniel spec): purple idle, electric blue
   // listening/talking (open or busy), red ONLY an ACTIVE alert,
   // amber for CONFIRMED-but-not-active.
@@ -17,6 +19,8 @@ export function StarOrb({ app }: { app: AppState }) {
   const confirmed = !urgent && alerts.some((a) => a.state === 'CONFIRMED');
   const orbState = urgent ? 'urgent' : confirmed ? 'confirmed' : starBusy || starOrbOpen ? 'active' : 'idle';
   const orbColor = orbState === 'urgent' ? '#FF3B30' : orbState === 'confirmed' ? '#FFB020' : orbState === 'active' ? '#00B7FF' : '#8B5CFF';
+  const [miniOpen, setMiniOpen] = useState(false);
+  const [orbLayout, setOrbLayout] = useState<OrbLayout>(() => loadOrbLayout());
   const orbRef = useRef<HTMLButtonElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const orbWasOpen = useRef(false);
@@ -27,14 +31,23 @@ export function StarOrb({ app }: { app: AppState }) {
     }
     orbWasOpen.current = true;
     inputRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setStarOrbOpen(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setStarOrbOpen(false); setMiniOpen(false); } };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [starOrbOpen, setStarOrbOpen]);
+  const miniItems = miniOrbItems({ activeWorld, alertState: urgent ? 'ACTIVE' : confirmed ? 'CONFIRMED' : 'NONE', starBusy, starOpen: starOrbOpen });
+  const miniPos = miniOrbPositions(orbLayout, miniItems.length);
+  const runMini = (item: MiniOrbItem) => {
+    setMiniOpen(false);
+    if (item.id === 'collapse') return;
+    if (item.id === 'chat') { setStarOrbOpen((v) => !v); return; }
+    if (item.world) { setActiveWorld(item.world as WorldId); return; }
+    if (item.prompt) { setStarOrbOpen(true); sendStar(item.prompt); }
+  };
   return (
     <>
       {/* Persistent Lower-Right STAR Orb */}
-      {starOrbOpen && <div aria-hidden className="fixed inset-0 z-[69] bg-black/65 backdrop-blur-[6px]" onClick={() => setStarOrbOpen(false)} />}
+      {(starOrbOpen || miniOpen) && <div aria-hidden className="fixed inset-0 z-[69] bg-black/65 backdrop-blur-[6px]" onClick={() => { setStarOrbOpen(false); setMiniOpen(false); }} />}
       <div className="fixed z-[70] flex flex-col items-end gap-2" style={{ bottom: 'calc(1.25rem + env(safe-area-inset-bottom))', right: 'calc(1.25rem + env(safe-area-inset-right))' }}>
         {starOrbOpen && (
           <div id="mti6-star-panel" role="dialog" aria-label="STAR quick chat" className="mti6-star-panel max-h-[calc(100dvh-7rem)] w-[min(560px,calc(100vw-2.5rem))] overflow-y-auto rounded-2xl border border-[#00B7FF]/40 bg-[#101010] p-4 shadow-2xl text-xs">
@@ -174,15 +187,35 @@ export function StarOrb({ app }: { app: AppState }) {
             </form>
           </div>
         )}
+
+        {miniOpen && (
+          <div role="menu" aria-label={`STAR mini-orbs ${orbLayout} layout`} className="pointer-events-none absolute bottom-7 right-7">
+            {miniItems.map((item, i) => (
+              <button key={item.id} type="button" role="menuitem" aria-label={item.label} title={item.label}
+                onClick={() => runMini(item)}
+                className="pointer-events-auto absolute flex min-h-[44px] min-w-[44px] -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border-2 bg-[#101010] px-1 font-mono text-[8px] font-bold text-white shadow-2xl transition hover:scale-110"
+                style={{ left: miniPos[i].x, top: miniPos[i].y, borderColor: item.color, boxShadow: `0 0 16px ${item.color}66`, width: orbLayout === 'wheel' ? 60 : 48, height: orbLayout === 'wheel' ? 60 : 48 }}>
+                <span aria-hidden className="text-sm leading-none">{item.glyph}</span>
+                <span className="max-w-full truncate">{item.label.toUpperCase()}</span>
+              </button>
+            ))}
+            <button type="button" aria-label={`Orb layout ${orbLayout}, tap to change`}
+              onClick={() => { const n = nextOrbLayout(orbLayout); setOrbLayout(n); saveOrbLayout(n); }}
+              className="pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/25 bg-[#151515] px-2 py-1 font-mono text-[8px] font-bold text-white"
+              style={{ left: orbLayout === 'dock' ? 0 : -150, top: orbLayout === 'vertical' ? 0 : -150 }}>
+              {ORB_LAYOUTS.find((l) => l.id === orbLayout)?.label.toUpperCase()} ⇄
+            </button>
+          </div>
+        )}
         <button
           ref={orbRef}
-          onClick={() => setStarOrbOpen((v) => !v)}
+          onClick={() => { if (starOrbOpen) { setStarOrbOpen(false); setMiniOpen(false); } else setMiniOpen((v) => !v); }}
           aria-label="STAR Orb"
-          aria-expanded={starOrbOpen}
+          aria-expanded={starOrbOpen || miniOpen}
           aria-haspopup="dialog"
           aria-controls="mti6-star-panel"
           data-orb-state={orbState}
-          title={orbState === 'urgent' ? 'STAR — ACTIVE alert' : orbState === 'confirmed' ? 'STAR — CONFIRMED alert (not active)' : orbState === 'active' ? 'STAR — listening/talking' : 'STAR — idle'}
+          title={`STAR mini-orbs (${orbLayout}) — ${orbState}`}
           className="relative flex h-14 w-14 items-center justify-center overflow-visible rounded-full border-2 bg-[#101010] transition hover:scale-105"
           style={{ borderColor: orbColor, boxShadow: `0 0 25px ${orbColor}88` }}
         >

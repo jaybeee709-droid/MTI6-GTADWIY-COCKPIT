@@ -51,7 +51,8 @@ export type LivePanelKind =
   | 'ungate' // fetchUngate keyless observation (2026-12-12 ungate ruling)
   | 'wallet' // read-only watch-wallet balances (no address = NO_DATA)
   | 'dexdepth' // fetchDexDepth keyless DEX depth (2026-12-12)
-  | 'depth2'; // fetchDepth2 mining/Lido APR/Curve gauges (2026-12-12)
+  | 'depth2' // fetchDepth2 mining/Lido APR/Curve gauges (2026-12-12)
+  | 'rpc-federation'; // RPC Federation tiers/health/workshop (2026-12-13)
 
 export interface WorkspaceLivePanelMount {
   kind: LivePanelKind;
@@ -398,12 +399,12 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
   },
   'nodes': {
     workspaceId: 'nodes',
-    panels: [{ kind: 'ungate', ungate: 'nodes', note: 'Measured public RPC probes from this device. Dimensions only, no score; platform operates no node.' }],
+    panels: [{ kind: 'rpc-federation', note: 'RPC Federation workshop: 6 tiers, measured health intelligence, infrastructure rooms. Dimensions only, no score; platform operates no node yet.' }],
     notConnectedLegs: [],
   },
   'rpc-infrastructure': {
     workspaceId: 'rpc-infrastructure',
-    panels: [{ kind: 'ungate', ungate: 'rpc', note: 'Measured public RPC probes (block height + latency this device). No score.' }],
+    panels: [{ kind: 'rpc-federation', note: 'RPC Federation: every wired keyless RPC in tiers, gateway allowlist health probes, STAR conversation line. Read-only, no broadcast.' }],
     notConnectedLegs: [],
   },
   'security': {

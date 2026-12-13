@@ -161,6 +161,7 @@ import { handleFxRates, handleNativeBalance } from "./mti6-proxy-fx-onchain.mjs"
 import { handleGithubRepoIntel } from "./mti6-proxy-github.mjs";
 import { handleJupiterQuote } from "./mti6-proxy-jupiter.mjs";
 import { handleSolanaBalance, handleSolanaTokenAccounts, handleSolanaNetworkStatus } from "./mti6-proxy-helius.mjs";
+import { handleRpcFederation } from "./mti6-proxy-rpc.mjs";
 import { handleBotsTick, handleBotsServerStatus, handleBotsServerRuns } from "./mti6-bot-runtime-core.mjs";
 import { botRuntimeStore } from "./mti6-bot-runtime-store.mjs";
 
@@ -459,7 +460,7 @@ export default async (req) => {
       const star = readStarConfig();
       return envelope(true, "gateway", {
         providers: ["transitland", "star", "coingecko", "geoapify", "locationiq", "adsb.lol", "nycdot", "gdacs", "caltrans", "maryland", "louisiana", "utah", "windy", "twitch", "frankfurter", "alchemy", "etherscan", "github", "jupiter", "helius", "netlify-blobs"],
-        actions: ["gateway.status", "gateway.ping", "transit.stopsNear", "transit.departures", "star.chat", "star.providers", "market.prices", "geo.geocode", "flights.nearby", "cameras.nyc", "disasters.gdacs", "cameras.california", "cameras.maryland", "cameras.louisiana", "cameras.utah", "cameras.windy", "streams.twitch", "crypto.simplePrice", "crypto.coinMarkets", "crypto.coin", "crypto.marketChart", "crypto.search", "appLock.status", "appLock.verify", "browser.fetch", "fx.rates", "onchain.nativeBalance", "github.repoIntel", "solana.jupiterQuote", "solana.balance", "solana.tokenAccounts", "solana.networkStatus", "bots.tick", "bots.serverStatus", "bots.serverRuns"],
+        actions: ["gateway.status", "gateway.ping", "transit.stopsNear", "transit.departures", "star.chat", "star.providers", "market.prices", "geo.geocode", "flights.nearby", "cameras.nyc", "disasters.gdacs", "cameras.california", "cameras.maryland", "cameras.louisiana", "cameras.utah", "cameras.windy", "streams.twitch", "crypto.simplePrice", "crypto.coinMarkets", "crypto.coin", "crypto.marketChart", "crypto.search", "appLock.status", "appLock.verify", "browser.fetch", "fx.rates", "onchain.nativeBalance", "github.repoIntel", "solana.jupiterQuote", "solana.balance", "solana.tokenAccounts", "solana.networkStatus", "rpc.federation", "bots.tick", "bots.serverStatus", "bots.serverRuns"],
         providersConfigured: {
           transitland: readTransitlandKey() !== null,
           star: star.configured,
@@ -635,6 +636,10 @@ export default async (req) => {
     case "solana.networkStatus": {
       const payload = body.payload === undefined ? {} : body.payload;
       return handleSolanaNetworkStatus(payload, readHeliusKey());
+    }
+    case "rpc.federation": {
+      const payload = body.payload === undefined ? {} : body.payload;
+      return handleRpcFederation(payload);
     }
     case "bots.tick": {
       const payload = body.payload === undefined ? {} : body.payload;

@@ -1,11 +1,12 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, touch } from '../theme/tokens';
 import { useResponsive } from '../theme/useResponsive';
 import {
   STAR_LAUNCHER_TOKEN,
   type StarLauncherState,
 } from '../../../packages/knowledge-data/src/parity-surface';
+import { loadOrbLayout, miniOrbItems, miniOrbPositions, nextOrbLayout, saveOrbLayout, type MiniOrbItem, type OrbLayout } from '../../../packages/knowledge-data/src/orb-mini-orbs';
 
 /** Colour law (Daniel 2026-12-12): purple idle, electric blue
  *  active (STAR open/talking), red ONLY for a CONFIRMED +
@@ -25,6 +26,8 @@ const TOKEN_PALETTE: Record<string, { border: string; bg: string; shadow: string
 interface Props {
   onPress: () => void;
   state?: StarLauncherState;
+  activeWorld?: string;
+  onMiniOrb?: (item: MiniOrbItem) => void;
 }
 
 /**
@@ -34,12 +37,34 @@ interface Props {
  * visible above the panel while active (tap closes STAR), so
  * the workspace behind Focus Mode is never lost.
  */
-export default function StarLauncher({ onPress, state = 'idle' }: Props) {
+export default function StarLauncher({ onPress, state = 'idle', activeWorld = 'globe', onMiniOrb }: Props) {
+  const [miniOpen, setMiniOpen] = React.useState(false);
+  const [orbLayout, setOrbLayout] = React.useState<OrbLayout>(() => loadOrbLayout());
+  const miniItems = miniOrbItems({ activeWorld, alertState: state === 'urgent' ? 'ACTIVE' : 'NONE', starBusy: false, starOpen: state === 'active' });
+  const miniPos = miniOrbPositions(orbLayout, miniItems.length);
   const layout = useResponsive();
   const palette = TOKEN_PALETTE[STAR_LAUNCHER_TOKEN[state]];
   return (
+    <>
+    {miniOpen && (
+      <View pointerEvents="box-none" style={[styles.miniWrap, { bottom: (layout.isTablet ? 24 : 92) + 28, right: (layout.isTablet ? 24 : 16) + 28 }]}>
+        {miniItems.map((item, i) => (
+          <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={item.label}
+            onPress={() => { setMiniOpen(false); if (item.id === 'chat') onPress(); else onMiniOrb?.(item); }}
+            style={[styles.miniOrb, { left: miniPos[i].x - 24, top: miniPos[i].y - 24, borderColor: item.color }]}>
+            <Text style={styles.miniGlyph}>{item.glyph}</Text>
+            <Text style={styles.miniLabel} numberOfLines={1}>{item.label.toUpperCase()}</Text>
+          </Pressable>
+        ))}
+        <Pressable accessibilityRole="button" accessibilityLabel={`Orb layout ${orbLayout}`}
+          onPress={() => { const n = nextOrbLayout(orbLayout); setOrbLayout(n); saveOrbLayout(n); }}
+          style={[styles.layoutBtn, { left: -170, top: -170 }]}>
+          <Text style={styles.miniLabel}>{orbLayout.toUpperCase()} ⇄</Text>
+        </Pressable>
+      </View>
+    )}
     <Pressable
-      onPress={onPress}
+      onPress={() => { if (state === 'active') onPress(); else setMiniOpen((v) => !v); }}
       accessibilityRole="button"
       accessibilityState={{ expanded: state === 'active' }}
       accessibilityLabel={
@@ -60,6 +85,7 @@ export default function StarLauncher({ onPress, state = 'idle' }: Props) {
     >
       <Text style={styles.glyph}>✨</Text>
     </Pressable>
+    </>
   );
 }
 
@@ -86,7 +112,10 @@ const styles = StyleSheet.create({
   launcherPressed: {
     opacity: 0.85,
   },
-  glyph: {
-    fontSize: 24,
-  },
+  glyph: { fontSize: 24 },
+  miniWrap: { position: 'absolute', width: 1, height: 1, zIndex: 140 },
+  miniOrb: { position: 'absolute', width: 48, height: 48, borderRadius: 24, borderWidth: 2, backgroundColor: '#101010', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 },
+  miniGlyph: { fontSize: 14, lineHeight: 16 },
+  miniLabel: { color: '#fff', fontSize: 7, fontWeight: '700' },
+  layoutBtn: { position: 'absolute', borderRadius: 12, borderWidth: 1, borderColor: '#444', backgroundColor: '#151515', paddingHorizontal: 8, paddingVertical: 5 },
 });

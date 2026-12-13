@@ -17,6 +17,8 @@ import { fetchAddressBalances, fetchBitcoinTip, fetchYields, fmtUsd, useObservat
 import { fetchUngate, type UngateKind } from '../live-data-ungate';
 import { fetchDexDepth, type DexDepthKind } from '../live-data-dexdepth';
 import { fetchDepth2, type Depth2Kind } from '../live-data-depth2';
+import { fetchRpcFederation } from '../live-data-rpc';
+import { RPC_TIERS, rpcFederationSummary, rpcStarLine, type RpcTier } from '../rpc-federation';
 import {
   WORKSPACE_MODES, assignedMode, botAssistPlan, loadModes, modeFor, modeRationale, modeSuitable, resetMode, setMode,
   type WorkspaceMode,
@@ -180,6 +182,52 @@ const UngateStrip: React.FC<{ kind: string }> = ({ kind }) => {
   );
 };
 
+/** RPC Federation workshop — tier rooms + measured health
+ *  intelligence. STAR line renders recorded federation; live
+ *  counts only from the measured gateway read. No score. */
+const RpcFederationStrip: React.FC = () => {
+  const [tier, setTier] = React.useState<RpcTier | undefined>(undefined);
+  const obs = useObservation(() => fetchRpcFederation(tier), [tier]);
+  const read = obs.obs.value;
+  const rows = read?.rows ?? [];
+  const summary = rpcFederationSummary(rows.length ? rows : undefined);
+  const stateColor = (st: string) => st === 'LIVE' ? 'text-[#32D74B]' : st === 'CHAIN_MISMATCH' ? 'text-[#FF3B30]' : st === 'UNREACHABLE' ? 'text-[#FFB020]' : 'text-[#B8B8B8]';
+  return (
+    <div className="rounded-xl border border-[#00B7FF]/30 bg-[#101010] p-4 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="font-mono text-[11px] font-semibold text-[#00B7FF]">RPC FEDERATION WORKSHOP · {summary.endpoints} ENDPOINTS · {summary.chains} CHAINS · 6 TIERS</p>
+        <span className="flex items-center gap-2"><ProvenanceChip obs={obs.obs} compact />
+        <button type="button" onClick={obs.refresh} disabled={obs.loading} className="min-h-[44px] rounded border border-white/15 bg-[#151515] px-2 py-1 font-mono text-[10px] text-white disabled:opacity-50">{obs.loading ? 'PROBING…' : 'PROBE HEALTH'}</button></span>
+      </div>
+      <p className="font-mono text-[11px] leading-relaxed text-[#B8B8B8]"><span className="font-bold text-[#8B5CFF]">STAR:</span> {rpcStarLine(rows.length ? rows : undefined)}</p>
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        {summary.byTier.map((t) => (
+          <button key={t.tier} type="button" aria-pressed={tier === t.tier}
+            onClick={() => setTier(tier === t.tier ? undefined : t.tier)}
+            className={tier === t.tier ? 'rounded-lg border border-[#00B7FF] bg-[#00B7FF]/10 p-3 text-left' : 'rounded-lg border border-white/10 bg-[#151515] p-3 text-left hover:border-[#00B7FF]/50'}>
+            <span className="block font-mono text-[11px] font-bold text-white">{t.room.toUpperCase()}</span>
+            <span className="block font-mono text-[10px] text-[#00B7FF]">{t.title} · {t.endpoints} endpoints · {t.verified} verified</span>
+            <span className="mt-1 block text-[10px] leading-snug text-[#B8B8B8]">{t.blurb}</span>
+          </button>
+        ))}
+      </div>
+      {rows.length ? (
+        <div className="max-h-96 space-y-1.5 overflow-y-auto pr-1">
+          {rows.map((r) => (
+            <div key={r.id} className="flex flex-wrap justify-between gap-2 rounded-lg bg-[#151515] px-3 py-2 font-mono text-[11px]">
+              <span className="min-w-0"><span className="font-semibold text-white">{r.chain}</span>
+                <span className="block text-[10px] text-[#B8B8B8]">{r.tier} · {r.detail}</span></span>
+              <span className="text-right"><span className={`font-bold ${stateColor(r.state)}`}>{r.state}</span>
+                <span className="block text-[10px] text-[#B8B8B8]">{r.blockHeight !== null ? `height ${r.blockHeight.toLocaleString()}` : 'height UNKNOWN'}{r.latencyMs !== null ? ` · ${r.latencyMs}ms` : ''}</span></span>
+            </div>
+          ))}
+        </div>
+      ) : <p className="font-mono text-[11px] text-[#B8B8B8]">{obs.loading ? 'PROBING gateway allowlist…' : 'NO DATA — gateway rpc.federation could not be read (preview may not serve it yet). Federation record above stands; no health invented.'}</p>}
+      <p className="font-mono text-[10px] text-[#B8B8B8]">INFRASTRUCTURE LAYER: gateway allowlist probes only · keyed Alchemy/Helius server-only · self-hosted VPS PLANNED · no signing/broadcast · UNKNOWN never zero.</p>
+    </div>
+  );
+};
+
 const Depth2Strip: React.FC<{ kind: string }> = ({ kind }) => {
   const obs = useObservation(() => fetchDepth2(kind as Depth2Kind), [kind]);
   const rows = obs.obs.value ?? [];
@@ -311,6 +359,8 @@ function renderPanel(mount: WorkspaceLivePanelMount): React.ReactNode {
       return <DexDepthStrip kind={mount.dexdepth ?? ''} />;
     case 'depth2':
       return <Depth2Strip kind={mount.depth2 ?? ''} />;
+    case 'rpc-federation':
+      return <RpcFederationStrip />;
   }
 }
 

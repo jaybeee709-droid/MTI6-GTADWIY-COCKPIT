@@ -10,6 +10,7 @@
 import { CRYPTO_WORKSPACES } from './crypto-workspaces-data';
 import { WORKSPACE_COVERAGE } from './workspace-coverage-data';
 import { issueHandsCommand, loadHandsDevices } from './local-hands';
+import { rpcStarLine } from './rpc-federation';
 
 export const FROM_RECORDS = 'From the platform\u2019s own records: ';
 
@@ -89,3 +90,10 @@ export function workspaceWhy(q: string): string | null {
   return `${FROM_RECORDS}${hit.title} is shown because the CW-2 registry records it with status ${hit.status}${hit.gated ? ' (an owner-gated seat)' : ''}. Its content derives one way only: registry record \u2192 CW-1 resolver coverage \u2192 ${cov.majors.length} primary and ${cov.secondaryMajors.length} secondary backbone majors \u2192 their recorded types and strategies. Its ladder tops out at ${cov.ladderTop || hit.ladderTop} and execution is disabled. If a section of it reads empty, that is the record's true state — nothing is filled in.`;
 }
 
+
+/** RPC Federation conversation: STAR answers from the recorded
+ *  federation; measured health lives in the workshop probe. */
+export function rpcFederationAnswer(q: string): string | null {
+  if (!/(rpc|node health|every rpc|rpc federation|rpc health|infrastructure layer)/.test(q)) return null;
+  return `${FROM_RECORDS}${rpcStarLine()} Open Crypto World → RPC Infrastructure for the workshop tier rooms and measured probe.`;
+}
