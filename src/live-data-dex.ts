@@ -15,9 +15,16 @@ export function rawFromHuman(amount: string, decimals: number): string | null {
   return raw > 0n ? raw.toString() : null;
 }
 
+/** Raw integer amount -> human decimal string. UNKNOWN-never-
+ * zero (Slice A 2026-12-13): an unreadable amount (empty,
+ * non-numeric, negative, bad decimals) reads UNKNOWN, never
+ * '0' — only a measured raw 0 renders as zero. Callers use
+ * the result as a display string only, so the type is safe. */
 export function humanFromRaw(raw: string, decimals: number, maxFrac = 6): string {
+  if (!Number.isInteger(decimals) || decimals < 0) return 'UNKNOWN';
+  if (typeof raw !== 'string' || !/^\d+$/.test(raw.trim())) return 'UNKNOWN';
   let v: bigint;
-  try { v = BigInt(raw); } catch { return '0'; }
+  try { v = BigInt(raw.trim()); } catch { return 'UNKNOWN'; }
   const base = 10n ** BigInt(decimals);
   const whole = v / base;
   const rem = v % base;

@@ -243,7 +243,7 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
     panels: [
       { kind: 'dex-volumes', note: 'The venues an aggregator would route across: 24h DEX volume observation (DefiLlama DEX Overview, keyless).' },
       { kind: 'protocol-fees', note: 'Venue fee observation (DefiLlama Fees Overview, keyless).' },
-          { kind: 'dexdepth', dexdepth: 'quotes', note: 'DEX depth: all five quote lanes compared, Base 10 USDC to WETH (Paraswap/KyberSwap/CoW/Velora/OpenOcean, keyless, quote-only). Range is arithmetic across quotes, no lane recommended.' },
+          { kind: 'dexdepth', dexdepth: 'quotes', note: 'DEX depth: all five quote lanes compared, Base 10/25/100 USDC to WETH (Paraswap/KyberSwap/CoW/Velora/OpenOcean, keyless, quote-only). Range is arithmetic across quotes, no lane recommended.' },
     ],
     notConnectedLegs: [
       { id: 'best-route-claim', title: 'Best-route / execution claim', state: 'NOT_CONNECTED', reason: 'Quotes above are compared as observations only; no best-route recommendation is made and nothing executes here.' },
@@ -254,7 +254,7 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
     panels: [
       { kind: 'dex-volumes', note: 'Venue activity context only: 24h DEX volume observation (DefiLlama DEX Overview, keyless). Volume is not a spread and not an arbitrage signal.' },
       { kind: 'protocol-fees', note: 'Venue fee context (DefiLlama Fees Overview, keyless) — a cost input, never a profit figure.' },
-          { kind: 'dexdepth', dexdepth: 'quotes', note: 'DEX depth: simultaneous aggregator quotes, Base 10 USDC to WETH, with observed quote range in bps. A quote range is not an executable spread or arbitrage profit.' },
+          { kind: 'dexdepth', dexdepth: 'quotes', note: 'DEX depth: simultaneous aggregator quotes, Base 10/25/100 USDC to WETH, with observed quote range in bps. A quote range is not an executable spread or arbitrage profit.' },
     ],
     notConnectedLegs: [
       { id: 'cross-venue-spread', title: 'Cross-venue spread observation', state: 'NOT_CONNECTED', reason: 'Executable cross-venue spread (after fees, gas, slippage, latency) is not observed; the quote range above is arithmetic across quotes only, never profit.' },
@@ -289,7 +289,7 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
     panels: [
       { kind: 'dex-volumes', note: 'The venues a swap would route across: 24h DEX volume observation (DefiLlama DEX Overview, keyless). Volume is not a quote and not a best-route claim.' },
       { kind: 'protocol-fees', note: 'Venue fee observation (DefiLlama Fees Overview, keyless) — a cost input, never owner earnings.' },
-          { kind: 'dexdepth', dexdepth: 'quotes', note: 'DEX depth: all five quote lanes, Base 10 USDC to WETH (keyless, quote-only). Nothing here signs or sends; the Swap Desk remains the prepare/handoff surface.' },
+          { kind: 'dexdepth', dexdepth: 'quotes', note: 'DEX depth: all five quote lanes, Base 10/25/100 USDC to WETH (keyless, quote-only). Nothing here signs or sends; the Swap Desk remains the prepare/handoff surface.' },
       { kind: 'dexdepth', dexdepth: 'solana', note: 'DEX depth: Jupiter 10 USDC to SOL quote + Raydium pool context (keyless, quote-only, no transaction built).' },
     ],
     notConnectedLegs: [
@@ -301,11 +301,11 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
     panels: [
       { kind: 'bitcoin-tip', note: 'Bitcoin network observation: current block height (Blockstream Esplora public read API, keyless, read-only). One network only — never relabelled as multi-chain state.' },
       { kind: 'protocol-index', note: 'Protocol identity and audit-evidence observation across chains (DefiLlama Protocols, keyless). Identity evidence only.' },
-          { kind: 'dexdepth', dexdepth: 'gas', note: 'DEX depth: Ethereum/Base gas price + block height via public RPC (keyless). Gas price is a network observation, not a cost quote.' },
+          { kind: 'dexdepth', dexdepth: 'gas', note: 'DEX depth: Ethereum/Base/Arbitrum/Optimism/Polygon gas price + block height via public RPC (keyless). Gas price is a network observation, not a cost quote.' },
     ],
     notConnectedLegs: [
       { id: 'solana-network', title: 'Solana network observation (Helius / public RPC)', state: 'NOT_CONNECTED', reason: 'No Solana panel is mounted in this detail yet. The gateway reads slot/health/epoch via Helius with a keyless Solana public RPC fallback, labelled by actual source; nothing is shown here until a panel mounts it.' },
-      { id: 'other-chains', title: 'Per-chain height / gas / finality observation', state: 'NOT_CONNECTED', reason: 'Finality and other chains beyond Ethereum/Base gas+height above are not wired here; no chain figure is derived from another chain.' },
+      { id: 'other-chains', title: 'Per-chain height / gas / finality observation', state: 'NOT_CONNECTED', reason: 'Finality and chains beyond the six gas+height endpoints above are not wired here; no chain figure is derived from another chain.' },
     ],
   },
   mining: {
@@ -352,7 +352,7 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
     workspaceId: 'bot-ops',
     panels: [
       { kind: 'server-bots', note: 'Server bot runtime observation: STAR supervising rotating Tribe principals on the Netlify scheduled tick (bots.serverStatus gateway). Practice/research only — execution DISABLED, no earnings claimed. NOT_YET_RUN / STALE / DATA_UNAVAILABLE render as-is.' },
-          { kind: 'dexdepth', dexdepth: 'quotes', note: 'DEX depth: the quote lanes bots practice against, Base 10 USDC to WETH (keyless, quote-only). Practice observation, execution disabled.' },
+          { kind: 'dexdepth', dexdepth: 'quotes', note: 'DEX depth: the quote lanes bots practice against, Base 10/25/100 USDC to WETH (keyless, quote-only). Practice observation, execution disabled.' },
     ],
     notConnectedLegs: [
       { id: 'worker-runtime', title: 'Always-on worker runtime', state: 'NOT_CONNECTED', reason: 'The in-page worker runtime runs only while the page is open; server ticks are the recorded practice/research runs above, nothing more.' },
