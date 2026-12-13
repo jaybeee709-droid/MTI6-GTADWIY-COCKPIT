@@ -40,34 +40,50 @@ export const CONVERSATION_LAYOUTS: { id: ConversationLayout; label: string; note
   { id: 'theater', label: 'THEATER', note: 'One presenter center stage, audience row below' },
 ];
 export interface LayoutSeat { x: number; y: number; w: number }
+/* Every seat is clamped inside the stage at any width (phone
+ * included): width never exceeds stage-16, x stays in
+ * [8, stageW-w-8], secondary rows wrap instead of overflowing. */
+export function clampSeat(seat: LayoutSeat, stageW: number): LayoutSeat {
+  const stage = Math.max(120, stageW || 900);
+  const w = Math.max(80, Math.min(seat.w, stage - 16));
+  return { w, y: Math.max(8, seat.y), x: Math.min(Math.max(8, seat.x), Math.max(8, stage - w - 8)) };
+}
 export function layoutSeats(layout: ConversationLayout, count: number, stageW = 900): LayoutSeat[] {
   if (count <= 0) return [];
+  const stage = Math.max(120, stageW || 900);
+  const wrap = (seats: LayoutSeat[]) => seats.map((s) => clampSeat(s, stage));
   if (layout === 'grid') {
-    const cols = Math.min(3, count);
-    return Array.from({ length: count }, (_, i) => ({
-      x: 12 + (i % cols) * Math.floor(stageW / cols), y: 8 + Math.floor(i / cols) * 150, w: Math.min(300, Math.floor(stageW / cols) - 16),
-    }));
+    /* Responsive grid: 1 col phone, 2 col small, 3 col wide. */
+    const cols = Math.min(count, stage < 420 ? 1 : stage < 720 ? 2 : 3);
+    const cellW = Math.floor((stage - 16) / cols);
+    return wrap(Array.from({ length: count }, (_, i) => ({
+      x: 8 + (i % cols) * cellW, y: 8 + Math.floor(i / cols) * 150, w: cellW - 8,
+    })));
   }
-  if (layout === 'focus') {
-    return Array.from({ length: count }, (_, i) => i === 0
-      ? { x: Math.max(12, stageW / 2 - 210), y: 8, w: 420 }
-      : { x: 12 + (i - 1) * 190, y: 190, w: 180 });
+  if (layout === 'focus' || layout === 'theater') {
+    const leadW = layout === 'focus' ? 420 : 340;
+    const subW = layout === 'focus' ? 180 : 150;
+    const perRow = Math.max(1, Math.floor((stage - 16) / (subW + 10)));
+    return wrap(Array.from({ length: count }, (_, i) => i === 0
+      ? { x: stage / 2 - leadW / 2, y: 8, w: leadW }
+      : {
+          x: 8 + ((i - 1) % perRow) * (subW + 10),
+          y: (layout === 'focus' ? 190 : 205) + Math.floor((i - 1) / perRow) * 150,
+          w: subW,
+        }));
   }
-  if (layout === 'theater') {
-    return Array.from({ length: count }, (_, i) => i === 0
-      ? { x: Math.max(12, stageW / 2 - 170), y: 8, w: 340 }
-      : { x: 12 + (i - 1) * 160, y: 205, w: 150 });
-  }
-  /* spatial arc */
-  return Array.from({ length: count }, (_, i) => {
-    if (i === 0) return { x: Math.max(12, stageW / 2 - 150), y: 8, w: 300 };
+  /* spatial arc — arc radius/width shrink with the stage */
+  const leadW = Math.min(300, stage - 16);
+  const subW = Math.min(240, stage - 16);
+  return wrap(Array.from({ length: count }, (_, i) => {
+    if (i === 0) return { x: stage / 2 - leadW / 2, y: 8, w: leadW };
     const rest = count - 1;
     const angle = Math.PI * (0.12 + 0.76 * (rest === 1 ? 0.5 : (i - 1) / (rest - 1)));
     return {
-      x: Math.max(8, stageW / 2 + (stageW / 2 - 170) * Math.cos(angle) - 120),
-      y: 120 - 70 * Math.sin(angle) + 60, w: 240,
+      x: stage / 2 + Math.max(0, stage / 2 - subW / 2 - 8) * Math.cos(angle) - subW / 2,
+      y: 180 - 70 * Math.sin(angle) + Math.floor((i - 1) / 4) * 150, w: subW,
     };
-  });
+  }));
 }
 
 /* Response priority: who speaks next. Urgent confirmed alerts
@@ -100,6 +116,7 @@ export interface DockSettings {
 export const DEFAULT_DOCK: DockSettings = { defaultDock: 'none', autoDockOnMinimize: false, snapToEdge: true, dockWidth: 300 };
 export function snapDock(x: number, stageW: number, winW: number, settings: DockSettings): DockSide {
   if (!settings.snapToEdge) return 'none';
+  if (winW >= stageW - 16) return 'none'; /* too wide to dock beside anything */
   if (x <= 24) return 'left';
   if (x + winW >= stageW - 24) return 'right';
   return 'none';

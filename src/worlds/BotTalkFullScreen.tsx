@@ -60,6 +60,8 @@ function participantColor(bot: BotRef): string {
 }
 const ParticipantWindows: React.FC = () => {
   const [prefs, setPrefs] = React.useState<ConversationalPrefs>(loadConversationalPrefs);
+  const [settingsOpen, setSettingsOpen] = React.useState<boolean>(
+    () => typeof window === 'undefined' || window.innerWidth >= 768);
   const [joined, setJoined] = React.useState<string[]>(() => ROSTER.slice(0, 4).map((b) => b.id));
   const stageRef = React.useRef<HTMLDivElement>(null);
   const [wins, setWins] = React.useState<ParticipantWin[]>(() =>
@@ -84,6 +86,11 @@ const ParticipantWindows: React.FC = () => {
     }));
   };
   React.useEffect(() => { applyLayout(prefs.layout); /* initial seats */ }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => {
+    const onResize = () => applyLayout(prefs.layout);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  });
 
   const join = (bot: BotRef) => {
     const ids = [...joined, bot.id];
@@ -107,8 +114,14 @@ const ParticipantWindows: React.FC = () => {
   const onPointerMove = (e: React.PointerEvent) => {
     const d = dragRef.current; if (!d) return;
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    if (d.mode === 'move') patch(d.id, { x: Math.max(0, e.clientX - rect.left - d.dx), y: Math.max(0, e.clientY - rect.top - d.dy), dock: 'none' });
-    else patch(d.id, { w: Math.min(520, Math.max(200, e.clientX - rect.left - d.dx)) });
+    const win = wins.find((v) => v.id === d.id);
+    const winW = Math.min(win?.w ?? 280, Math.max(120, rect.width - 16));
+    if (d.mode === 'move') patch(d.id, {
+      x: Math.min(Math.max(0, e.clientX - rect.left - d.dx), Math.max(0, rect.width - winW)),
+      y: Math.min(Math.max(0, e.clientY - rect.top - d.dy), Math.max(0, rect.height - 64)),
+      dock: 'none',
+    });
+    else patch(d.id, { w: Math.min(520, Math.max(160, Math.min(e.clientX - rect.left - d.dx, rect.width - 16))) });
   };
   const onPointerUp = () => {
     const d = dragRef.current; dragRef.current = null;
@@ -122,6 +135,13 @@ const ParticipantWindows: React.FC = () => {
   return (
     <div className="mx-3 mb-3 shrink-0">
       <style>{`@keyframes mti6-conv-fade{from{opacity:0}to{opacity:1}}@keyframes mti6-conv-slide{from{opacity:0;transform:translateX(-36px)}to{opacity:1;transform:none}}@keyframes mti6-conv-rise{from{opacity:0;transform:translateY(36px)}to{opacity:1;transform:none}}`}</style>
+      <button type="button" aria-expanded={settingsOpen}
+        aria-label={`${settingsOpen ? 'Collapse' : 'Expand'} conversational settings and roster`}
+        onClick={() => setSettingsOpen((o) => !o)}
+        className="mb-1.5 flex min-h-[44px] w-full items-center justify-between rounded-xl border border-[#8B5CFF]/40 bg-[#050505]/85 px-3 font-mono text-[10px] font-bold text-white sm:w-auto sm:min-w-[280px]">
+        CONVERSATIONAL v3 SETTINGS + ROSTER <span aria-hidden>{settingsOpen ? '▾' : '▸'}</span>
+      </button>
+      {settingsOpen && (<>
       <div aria-label="Conversational v3 settings" className="mb-1.5 flex flex-wrap items-center gap-1.5 rounded-xl border border-[#8B5CFF]/40 bg-[#050505]/85 p-1.5">
         <span className="font-mono text-[9px] font-bold text-white">CONVERSATIONAL v3</span>
         <label className="font-mono text-[8px] text-[#B8B8B8]">LAYOUT
@@ -161,6 +181,7 @@ const ParticipantWindows: React.FC = () => {
           );
         })}
       </div>
+      </>)}
     <div ref={stageRef} className="relative h-[300px] overflow-hidden rounded-2xl border border-white/12 bg-[#050505]/55"
       aria-label="Multi-bot participant windows" onPointerMove={onPointerMove} onPointerUp={onPointerUp}>
       <span className="absolute left-2 top-2 z-10 font-mono text-[9px] font-bold text-[#B8B8B8]">
@@ -170,10 +191,11 @@ const ParticipantWindows: React.FC = () => {
         const w = wins.find((v) => v.id === bot.id)!;
         const color = participantColor(bot);
         const level = levelOf(bot);
-        const dockStyle: React.CSSProperties = w.dock === 'left' ? { left: 0, top: 28, bottom: 0, width: prefs.dock.dockWidth }
-          : w.dock === 'right' ? { right: 0, top: 28, bottom: 0, width: prefs.dock.dockWidth }
-          : w.dock === 'bottom' ? { left: 0, right: 0, bottom: 0, width: 'auto' }
-          : { left: w.x, top: w.y + 24, width: w.w };
+        const dockW = `min(${prefs.dock.dockWidth}px, calc(100% - 16px))`;
+        const dockStyle: React.CSSProperties = w.dock === 'left' ? { left: 0, top: 28, bottom: 0, width: dockW, maxWidth: 'calc(100% - 16px)' }
+          : w.dock === 'right' ? { right: 0, top: 28, bottom: 0, width: dockW, maxWidth: 'calc(100% - 16px)' }
+          : w.dock === 'bottom' ? { left: 0, right: 0, bottom: 0, width: 'auto', maxHeight: '70%' }
+          : { left: w.x, top: w.y + 24, width: w.w, maxWidth: 'calc(100% - 16px)' };
         return (
           <section key={bot.id} aria-label={`${bot.name} participant window`} data-dock={w.dock} data-level={level}
             className="absolute z-20 overflow-hidden rounded-2xl rounded-bl-sm border bg-[#0b0b12]/96 shadow-2xl"
@@ -215,7 +237,7 @@ const ParticipantWindows: React.FC = () => {
               <span role="button" aria-label={`Resize ${bot.name} window`} tabIndex={0}
                 className="absolute bottom-0 right-0 flex h-7 w-7 cursor-nwse-resize touch-none items-end justify-end p-0.5 font-mono text-[10px] text-[#B8B8B8]"
                 onPointerDown={(e) => { e.stopPropagation(); const r = (e.currentTarget.parentElement as HTMLElement).getBoundingClientRect(); dragRef.current = { id: bot.id, dx: r.left - (e.currentTarget.offsetParent as HTMLElement).getBoundingClientRect().left, dy: 0, mode: 'resize' }; }}
-                onKeyDown={(e) => { if (e.key === 'ArrowRight') patch(bot.id, { w: Math.min(520, w.w + 24) }); if (e.key === 'ArrowLeft') patch(bot.id, { w: Math.max(200, w.w - 24) }); }}>
+                onKeyDown={(e) => { const stageW = stageRef.current?.clientWidth ?? 900; if (e.key === 'ArrowRight') patch(bot.id, { w: Math.min(520, stageW - 16, w.w + 24) }); if (e.key === 'ArrowLeft') patch(bot.id, { w: Math.max(160, w.w - 24) }); }}>
                 ⤡
               </span>
             )}
@@ -269,7 +291,7 @@ export const BotTalkFullScreen: React.FC<{ onClose: () => void }> = ({ onClose }
       </div>
       <div className="flex flex-1 flex-col items-center justify-center gap-3 overflow-y-auto px-4 pb-24 sm:flex-row sm:items-end"
         style={{ backgroundImage: 'radial-gradient(720px 420px at 50% 35%, rgba(139,92,255,.28), transparent 65%)' }}>
-        <div className="shrink-0">{figure}</div>
+        <div className="w-[min(72vw,300px)] shrink-0 sm:w-auto [&>div]:!h-auto [&>div]:!w-full [&_svg]:!h-auto [&_svg]:!w-full sm:[&>div]:!w-[300px]">{figure}</div>
         <div className="w-full max-w-xl md:max-w-3xl rounded-2xl border border-[#00B7FF]/40 bg-[#0b0b12]/92 p-4 shadow-[0_0_50px_rgba(0,183,255,.2)]">
           {lines.map((l, i) => (
             <p key={i} className="mb-1.5 font-mono text-[12px] leading-relaxed text-white">{l}</p>

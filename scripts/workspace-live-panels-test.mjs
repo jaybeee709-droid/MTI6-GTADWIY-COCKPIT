@@ -87,8 +87,8 @@ check('networks/mining/btcfi mount bitcoin-tip; bot-ops mounts server-bots',
   ['networks','mining','btcfi'].every((id) =>
     workspaceLiveMountFor(id)?.panels.some((p) => p.kind === 'bitcoin-tip')) &&
   workspaceLiveMountFor('bot-ops')?.panels.some((p) => p.kind === 'server-bots'));
-check('networks records Helius AUTH_REJECTED honestly',
+check('networks records Solana panel not mounted, gateway fallback noted honestly',
   workspaceLiveMountFor('networks')?.notConnectedLegs.some(
-    (l) => /Helius/.test(l.title) && /AUTH_REJECTED/.test(l.reason)));
+    (l) => /Solana/.test(l.title) && /public RPC fallback/.test(l.reason)));
 
 report();

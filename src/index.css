@@ -15,6 +15,15 @@
   }
 }
 
+/* Coarse pointers: 16px form text stops iOS focus zoom. */
+@media (pointer: coarse) {
+  input, select, textarea { font-size: 16px !important; }
+}
+:focus-visible {
+  outline: 2px solid #00B7FF;
+  outline-offset: 2px;
+}
+
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;

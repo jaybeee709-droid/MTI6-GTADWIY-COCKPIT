@@ -17,15 +17,17 @@ export interface CryptoCategory {
 const byGroup = (g: string) => CRYPTO_WORKSPACES.filter((w) => w.group === g).map((w) => w.id);
 const COMMAND_IDS = ['home', 'globe', 'live-data', 'bot-ops', 'encyclopedia'];
 
+/* Accents are navigation colour ONLY, never status: violet /
+ * cyan / grey family — no red, amber, or green (status colours). */
 export const CRYPTO_CATEGORIES: CryptoCategory[] = [
   { id: 'command', label: 'Command Center', accent: '#8B5CFF', workspaceIds: COMMAND_IDS },
   { id: 'core', label: 'Core Intelligence', accent: '#00B7FF', workspaceIds: byGroup('core').filter((id) => !COMMAND_IDS.includes(id)) },
-  { id: 'trading', label: 'Trading', accent: '#FFB020', workspaceIds: byGroup('trading') },
-  { id: 'routing', label: 'Routing / Bridges', accent: '#32D74B', workspaceIds: byGroup('routing') },
-  { id: 'yield', label: 'Yield / Capital', accent: '#00E5A0', workspaceIds: byGroup('yield') },
-  { id: 'derivatives', label: 'Derivatives', accent: '#FF5C8A', workspaceIds: byGroup('derivatives') },
-  { id: 'infrastructure', label: 'Infrastructure / Network Earning', accent: '#5CC8FF', workspaceIds: byGroup('infrastructure') },
-  { id: 'specialized', label: 'Specialized Economies', accent: '#C89BFF', workspaceIds: byGroup('specialized') },
+  { id: 'trading', label: 'Trading', accent: '#C89BFF', workspaceIds: byGroup('trading') },
+  { id: 'routing', label: 'Routing / Bridges', accent: '#5CC8FF', workspaceIds: byGroup('routing') },
+  { id: 'yield', label: 'Yield / Capital', accent: '#B8B8B8', workspaceIds: byGroup('yield') },
+  { id: 'derivatives', label: 'Derivatives', accent: '#7A5CFF', workspaceIds: byGroup('derivatives') },
+  { id: 'infrastructure', label: 'Infrastructure / Network Earning', accent: '#00D4FF', workspaceIds: byGroup('infrastructure') },
+  { id: 'specialized', label: 'Specialized Economies', accent: '#9A9A9A', workspaceIds: byGroup('specialized') },
 ];
 
 export function categoryForWorkspace(id: string): CryptoCategory | null {

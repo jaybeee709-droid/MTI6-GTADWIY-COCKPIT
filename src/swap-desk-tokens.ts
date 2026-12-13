@@ -10,7 +10,7 @@
  *     design, never a key, never a seed) with balances read
  *     from Blockscout.
  *   - Real DEX quotes through the governed aggregator chain
- *     (Paraswap → KyberSwap → CoW Swap → Velora, all keyless).
+ *     (Paraswap → KyberSwap → CoW Swap → Velora → OpenOcean, all keyless).
  *   - Prepared swap records: a pair, an amount, and the quote
  *     observed at preparation time, born PREPARED, advanced
  *     only by the owner's own approval tap to OWNER_APPROVED.

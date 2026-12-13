@@ -16,6 +16,7 @@ import React from 'react';
 import { fetchAddressBalances, fetchBitcoinTip, fetchYields, fmtUsd, useObservation } from '../live-data';
 import { fetchUngate, type UngateKind } from '../live-data-ungate';
 import { fetchDexDepth, type DexDepthKind } from '../live-data-dexdepth';
+import { fetchDepth2, type Depth2Kind } from '../live-data-depth2';
 import {
   WORKSPACE_MODES, assignedMode, botAssistPlan, loadModes, modeFor, modeRationale, modeSuitable, resetMode, setMode,
   type WorkspaceMode,
@@ -179,6 +180,22 @@ const UngateStrip: React.FC<{ kind: string }> = ({ kind }) => {
   );
 };
 
+const Depth2Strip: React.FC<{ kind: string }> = ({ kind }) => {
+  const obs = useObservation(() => fetchDepth2(kind as Depth2Kind), [kind]);
+  const rows = obs.obs.value ?? [];
+  return (
+    <div className="rounded-xl border border-white/10 bg-[#101010] p-4 space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="font-mono text-[11px] font-semibold text-[#00B7FF]">DEPTH — {kind.toUpperCase()} · KEYLESS READ-ONLY</p>
+        <span className="flex items-center gap-2"><ProvenanceChip obs={obs.obs} compact />
+        <button type="button" onClick={obs.refresh} disabled={obs.loading} className="rounded border border-white/15 bg-[#151515] px-2 py-1 font-mono text-[10px] text-white disabled:opacity-50">{obs.loading ? 'LOADING…' : 'REFRESH'}</button></span>
+      </div>
+      {rows.length ? rows.map((r,i)=>(<div key={i} className="flex flex-wrap justify-between gap-2 rounded-lg bg-[#151515] px-3 py-2 font-mono text-[11px]"><span className="min-w-0"><span className="font-semibold text-white">{r.label}</span>{r.detail && <span className="block text-[10px] text-[#B8B8B8]">{r.detail}</span>}</span><span className="font-bold text-white">{r.value}</span></div>))
+      : <p className="font-mono text-[11px] text-[#B8B8B8]">{obs.loading ? 'FETCHING keyless source…' : 'NO DATA — source could not be read. Nothing invented, UNKNOWN never zero.'}</p>}
+    </div>
+  );
+};
+
 export const DexDepthStrip: React.FC<{ kind: string }> = ({ kind }) => {
   const obs = useObservation(() => fetchDexDepth(kind as DexDepthKind), [kind]);
   const rows = obs.obs.value ?? [];
@@ -292,6 +309,8 @@ function renderPanel(mount: WorkspaceLivePanelMount): React.ReactNode {
       return <WalletStrip />;
     case 'dexdepth':
       return <DexDepthStrip kind={mount.dexdepth ?? ''} />;
+    case 'depth2':
+      return <Depth2Strip kind={mount.depth2 ?? ''} />;
   }
 }
 

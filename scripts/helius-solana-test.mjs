@@ -50,8 +50,11 @@ r = await json(await handleSolanaBalance({ address: '0x1234' }, KEY, { fetchImpl
 check('EVM address refused for Solana', r.status === 400 && r.body.error.code === 'INVALID_REQUEST');
 r = await json(await handleSolanaBalance({ address: ADDR, extra: 1 }, KEY, { fetchImpl: spy }));
 check('unknown parameter refused', r.status === 400 && r.body.error.code === 'INVALID_REQUEST');
-r = await json(await handleSolanaBalance({ address: ADDR }, null, { fetchImpl: spy }));
-check('missing key NOT_CONFIGURED', r.status === 401 && r.body.error.code === 'NOT_CONFIGURED');
+// Missing key: keyless Solana public RPC fallback serves, labelled
+let pubUrl = null;
+const pubFetch = async (url) => { pubUrl = url; return mockRes({ result: { context: { slot: 777 }, value: 2000000000 } }); };
+r = await json(await handleSolanaBalance({ address: '11111111111111111111111111111114' }, null, { fetchImpl: pubFetch, now: 350000 }));
+check('missing key -> public RPC fallback labelled', r.body.ok && r.body.data.source === 'solana-public-rpc' && r.body.data.keyed === false && r.body.data.sol === '2' && pubUrl === 'https://api.mainnet-beta.solana.com' && !pubUrl.includes('api-key'));
 
 // Token accounts: zero + malformed rows dropped, cap honored
 const tokenFetch = async () => mockRes({
@@ -79,21 +82,41 @@ check('network slot/epoch measured, health null unmeasured', r.body.ok && r.body
 r = await json(await handleSolanaNetworkStatus({ address: ADDR }, KEY, { fetchImpl: spy }));
 check('networkStatus takes no parameters', r.status === 400 && r.body.error.code === 'INVALID_REQUEST');
 
-// Upstream failures honest, key not echoed
+// Helius failure -> public RPC fallback (same method, banned keys already refused)
+const heliusDownPubUp = async (url) => url.includes('helius')
+  ? mockRes({}, 401)
+  : mockRes({ result: { context: { slot: 888 }, value: 500000000 } });
+r = await json(await handleSolanaBalance({ address: '11111111111111111111111111111115' }, KEY, { fetchImpl: heliusDownPubUp, now: 550000 }));
+check('helius 401 -> public RPC fallback 0.5 SOL keyed false', r.body.ok && r.body.data.sol === '0.5' && r.body.data.source === 'solana-public-rpc' && r.body.data.keyed === false && !JSON.stringify(r.body).includes(KEY));
+r = await json(await handleSolanaBalance({ address: '11111111111111111111111111111116', privateKey: 'x' }, KEY, { fetchImpl: spy, now: 560000 }));
+check('banned key refused before fallback too', r.status === 400 && r.body.error.code === 'READ_ONLY');
+// Network trio falls back as one endpoint (no mixed provenance)
+const netFallback = async (url, opts) => {
+  if (url.includes('helius')) return mockRes({}, 403);
+  const method = JSON.parse(opts.body).method;
+  if (method === 'getSlot') return mockRes({ result: 555 });
+  if (method === 'getHealth') return mockRes({ result: 'ok' });
+  return mockRes({ result: { epoch: 701, slotIndex: 1, slotsInEpoch: 432000, blockHeight: 400001 } });
+};
+r = await json(await handleSolanaNetworkStatus({}, KEY, { fetchImpl: netFallback, now: 570000 }));
+check('network trio public fallback labelled', r.body.ok && r.body.data.slot === 555 && r.body.data.source === 'solana-public-rpc' && r.body.data.keyed === false);
+
+// Upstream failures honest when BOTH legs fail, key not echoed
 r = await json(await handleSolanaBalance({ address: ADDR }, KEY, { fetchImpl: async () => mockRes({}, 429), now: 600000 }));
-check('429 -> RATE_LIMITED', r.status === 429 && r.body.error.code === 'RATE_LIMITED' && !JSON.stringify(r.body).includes(KEY));
+check('429 both legs -> RATE_LIMITED', r.status === 429 && r.body.error.code === 'RATE_LIMITED' && !JSON.stringify(r.body).includes(KEY));
 r = await json(await handleSolanaBalance({ address: '11111111111111111111111111111111' }, KEY, { fetchImpl: async () => { throw new Error('down'); }, now: 700000 }));
-check('network failure -> UPSTREAM_ERROR, nothing invented', r.status === 502 && r.body.error.code === 'UPSTREAM_ERROR');
+check('network failure both legs -> UPSTREAM_ERROR, nothing invented', r.status === 502 && r.body.error.code === 'UPSTREAM_ERROR');
 
 r = await json(await handleSolanaBalance({ address: '11111111111111111111111111111112' }, KEY, { fetchImpl: async () => mockRes({}, 401), now: 800000 }));
-check('401 -> AUTH_REJECTED, key not echoed', r.status === 502 && r.body.error.code === 'AUTH_REJECTED' && !JSON.stringify(r.body).includes(KEY));
+check('401 both legs -> AUTH_REJECTED (primary category kept), key not echoed', r.status === 502 && r.body.error.code === 'AUTH_REJECTED' && !JSON.stringify(r.body).includes(KEY));
 r = await json(await handleSolanaBalance({ address: '11111111111111111111111111111113' }, KEY, { fetchImpl: async () => mockRes({}, 403), now: 900000 }));
-check('403 -> ACCESS_DENIED, key not echoed', r.status === 502 && r.body.error.code === 'ACCESS_DENIED' && !JSON.stringify(r.body).includes(KEY));
+check('403 both legs -> ACCESS_DENIED, key not echoed', r.status === 502 && r.body.error.code === 'ACCESS_DENIED' && !JSON.stringify(r.body).includes(KEY));
 
 // Source guard: only read methods named, no execution path
 const src = readFileSync(new URL('../netlify/functions/mti6-proxy-helius.mjs', import.meta.url), 'utf8');
-const methods = [...src.matchAll(/rpc\(apiKey, "([A-Za-z]+)"/g)].map((m) => m[1]).sort();
+const methods = [...new Set([...src.matchAll(/"(get[A-Za-z]+)"/g)].map((m) => m[1]))].sort();
 check('only five read methods named upstream', JSON.stringify(methods) === JSON.stringify(['getBalance', 'getEpochInfo', 'getHealth', 'getSlot', 'getTokenAccountsByOwner']));
+check('public RPC fallback host pinned', src.includes('https://api.mainnet-beta.solana.com'));
 check('no send/simulate/sign call in module', !/sendTransaction|simulateTransaction|signTransaction/.test(src.replace(/\/\/[^\n]*/g, '')));
 
 console.log(`\n${pass}/${pass + fail} checks passed`);

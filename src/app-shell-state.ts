@@ -19,18 +19,21 @@ export function useAppShellState() {
     saveAppearance(next);
     applyAppearance(next);
   };
-  // Dynamic Living World mood — driven ONLY by real state: a
-  // CONFIRMED-or-ACTIVE CRITICAL alert turns the shell's edge red.
+  // Dynamic Living World mood — driven ONLY by real state: red
+  // ONLY for an ACTIVE CRITICAL alert; CONFIRMED (not yet active)
+  // is amber ('confirmed' mood), never red.
   // Profit mood has no live source and is never faked. Re-checked
   // whenever the user navigates or changes appearance.
   const mood = useMemo(() => {
     if (!appearance.dynamicMood) return 'normal';
     try {
       const store = loadAngelStore();
-      const critical = store.alerts.some(
-        (a) => (a.state === 'CONFIRMED' || a.state === 'ACTIVE') && a.severity === 'CRITICAL',
+      const activeCritical = store.alerts.some(
+        (a) => a.state === 'ACTIVE' && a.severity === 'CRITICAL',
       );
-      return critical ? 'alert' : 'normal';
+      if (activeCritical) return 'alert';
+      const confirmed = store.alerts.some((a) => a.state === 'CONFIRMED');
+      return confirmed ? 'confirmed' : 'normal';
     } catch {
       return 'normal';
     }

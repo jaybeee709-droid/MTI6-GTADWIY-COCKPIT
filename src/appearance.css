@@ -260,11 +260,14 @@ button[aria-label='STAR Orb'] {
   box-shadow: inset 0 0 90px rgba(0, 183, 255, 0.3);
 }
 
-/* ---- dynamic mood: the app reacts to real state. ALERT mood
- * fires only from a CONFIRMED-and-active AngelSecurity alert;
- * profit mood has no live source and is never faked. ---- */
+/* ---- dynamic mood: the app reacts to real state. ALERT (red)
+ * fires ONLY from an ACTIVE AngelSecurity alert; CONFIRMED but
+ * not active is amber. Profit mood has no live source, never faked. ---- */
 [data-mti6-mood='alert'] #root > div > header {
   box-shadow: inset 0 2px 0 var(--mti6-alert-critical);
+}
+[data-mti6-mood='confirmed'] #root > div > header {
+  box-shadow: inset 0 2px 0 #FFB020;
 }
 
 /* ---- route pulse: markers breathe when the route style is

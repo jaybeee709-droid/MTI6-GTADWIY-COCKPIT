@@ -83,7 +83,7 @@ export function App() {
 
   return (
     <div
-      className="min-h-screen text-white flex flex-col"
+      className={`${activeWorld === 'globe' ? 'h-dvh overflow-hidden' : 'min-h-screen'} text-white flex flex-col`}
       style={{ backgroundColor: MTI6_COLORS.bgVoid, ...SPACE_BG }}
       data-mti6-mood={mood}
     >
@@ -119,7 +119,7 @@ export function App() {
     <AppTopBar app={app} />
     <WebTabStrip app={app} />
       {/* Main World Viewport */}
-      <main className="mx-auto w-full max-w-[1600px] flex-1 p-4 md:p-6">
+      <main className={activeWorld === 'globe' ? 'w-full max-w-none flex-1 min-h-0 p-0' : 'mx-auto w-full max-w-[1600px] flex-1 p-4 md:p-6'}>
         <WorldContent app={app} id={activeWorld} />
       </main>
     <FloatingWindows app={app} />

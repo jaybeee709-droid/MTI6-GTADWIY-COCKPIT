@@ -33,6 +33,10 @@ export const LivingWorldLayer: React.FC<LivingWorldProps> = (props) => {
   const [work, setWork] = React.useState<WorkStep[]>([]);
   const [lastHeard, setLastHeard] = React.useState<string | null>(null);
   const [showTarget, setShowTarget] = React.useState<ShowTarget | null>(null);
+  /* Phone: start as a collapsed pill so the globe stays visible;
+   * wider screens start expanded. Toggle works at every size. */
+  const [collapsed, setCollapsed] = React.useState<boolean>(
+    () => typeof window !== 'undefined' && window.matchMedia?.('(max-width: 639px)').matches);
   const lastActiveRef = React.useRef(Date.now());
 
   React.useEffect(() => {
@@ -79,7 +83,9 @@ export const LivingWorldLayer: React.FC<LivingWorldProps> = (props) => {
     else if (intent.action === 'collapse') props.onCollapse();
     else if (intent.action === 'cinematic') applyMode('immersive');
     else if (intent.action === 'mode' && intent.mode) applyMode(intent.mode);
-    setWork(plan.map((s) => (s.state === 'QUEUED' ? { ...s, state: 'DONE' as const } : s)));
+    /* QUEUED stays QUEUED — routing a summon is not completing
+     * the work; nothing is marked DONE without real execution. */
+    setWork(plan);
     setCommand('');
   };
 
@@ -106,11 +112,26 @@ export const LivingWorldLayer: React.FC<LivingWorldProps> = (props) => {
   };
 
   const spaces = livingWorkspaces({ ...props, presence });
+  if (collapsed) {
+    return (
+      <button type="button" onClick={() => setCollapsed(false)} aria-expanded={false}
+        aria-label="Expand Living World panel"
+        className="absolute left-[calc(0.5rem+env(safe-area-inset-left))] z-40 flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#8B5CFF]/60 bg-[#050505]/90 px-3 font-mono text-[10px] font-bold text-white shadow-[0_0_18px_rgba(139,92,255,.35)] backdrop-blur"
+        style={{ bottom: 'calc(3.5rem + env(safe-area-inset-bottom))' }}>
+        🌍 LIVING WORLD <span aria-hidden>▸</span>
+      </button>
+    );
+  }
   return (
     <section aria-label="Living World layer"
-      className="absolute bottom-14 left-2 z-40 max-h-[72dvh] w-[min(330px,84vw)] md:w-[min(440px,54vw)] xl:w-[min(500px,42vw)] overflow-y-auto rounded-2xl border border-[#8B5CFF]/45 bg-[#050505]/90 p-2.5 shadow-[0_0_26px_rgba(139,92,255,.3)] backdrop-blur">
+      style={{ bottom: 'calc(3.5rem + env(safe-area-inset-bottom))' }}
+      className="absolute left-[calc(0.5rem+env(safe-area-inset-left))] z-40 max-h-[72dvh] w-[min(330px,84vw)] md:w-[min(440px,54vw)] xl:w-[min(500px,42vw)] overflow-y-auto rounded-2xl border border-[#8B5CFF]/45 bg-[#050505]/90 p-2.5 shadow-[0_0_26px_rgba(139,92,255,.3)] backdrop-blur">
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="font-mono text-[10px] font-bold text-white">🌍 LIVING WORLD</span>
+        <button type="button" onClick={() => setCollapsed(true)} aria-expanded={true}
+          aria-label="Collapse Living World panel to pill"
+          className="flex min-h-[36px] items-center gap-1 font-mono text-[10px] font-bold text-white">
+          🌍 LIVING WORLD <span aria-hidden>▾</span>
+        </button>
         <span aria-label={`Presence ${presence}`} className="rounded border border-white/20 px-1.5 py-0.5 font-mono text-[9px] text-[#d7f3ff]">
           ● {presence}
         </span>

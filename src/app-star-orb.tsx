@@ -9,15 +9,18 @@ import { loadAngelStore } from './angel-security';
 export function StarOrb({ app }: { app: AppState }) {
   const { activeWorld, executionMode, sendStar, setStarCorrection, setStarFeedbackFor, setStarInput, setStarOrbOpen, starBusy, starConfigured, starCorrection, starFeedbackFor, starInput, starLastReply, starModel, starOrbOpen, starThread, submitStarCorrection } = app;
   // Floating states (Daniel spec): purple idle, electric blue
-  // listening/talking (open or busy), red ONLY confirmed+active alert.
-  const urgent = loadAngelStore().alerts.some((a) => a.state === 'CONFIRMED' || a.state === 'ACTIVE');
-  const orbState = urgent ? 'urgent' : starBusy || starOrbOpen ? 'active' : 'idle';
-  const orbColor = orbState === 'urgent' ? '#FF3B30' : orbState === 'active' ? '#00B7FF' : '#8B5CFF';
+  // listening/talking (open or busy), red ONLY an ACTIVE alert,
+  // amber for CONFIRMED-but-not-active.
+  const alerts = loadAngelStore().alerts;
+  const urgent = alerts.some((a) => a.state === 'ACTIVE');
+  const confirmed = !urgent && alerts.some((a) => a.state === 'CONFIRMED');
+  const orbState = urgent ? 'urgent' : confirmed ? 'confirmed' : starBusy || starOrbOpen ? 'active' : 'idle';
+  const orbColor = orbState === 'urgent' ? '#FF3B30' : orbState === 'confirmed' ? '#FFB020' : orbState === 'active' ? '#00B7FF' : '#8B5CFF';
   return (
     <>
       {/* Persistent Lower-Right STAR Orb */}
       {starOrbOpen && <div aria-hidden className="fixed inset-0 z-[69] bg-black/55 backdrop-blur-[2px]" onClick={() => setStarOrbOpen(false)} />}
-      <div className="fixed bottom-5 right-5 z-[70] flex flex-col items-end gap-2">
+      <div className="fixed z-[70] flex flex-col items-end gap-2" style={{ bottom: 'calc(1.25rem + env(safe-area-inset-bottom))', right: 'calc(1.25rem + env(safe-area-inset-right))' }}>
         {starOrbOpen && (
           <div className="mti6-star-panel max-h-[calc(100dvh-7rem)] w-[min(560px,calc(100vw-2.5rem))] overflow-y-auto rounded-2xl border border-[#00B7FF]/40 bg-[#101010] p-4 shadow-2xl text-xs">
             <div className="flex items-center justify-between border-b border-white/10 pb-2 mb-2">
@@ -160,11 +163,11 @@ export function StarOrb({ app }: { app: AppState }) {
           aria-label="STAR Orb"
           aria-pressed={starOrbOpen}
           data-orb-state={orbState}
-          title={orbState === 'urgent' ? 'STAR — urgent confirmed alert' : orbState === 'active' ? 'STAR — listening/talking' : 'STAR — idle'}
+          title={orbState === 'urgent' ? 'STAR — ACTIVE alert' : orbState === 'confirmed' ? 'STAR — CONFIRMED alert (not active)' : orbState === 'active' ? 'STAR — listening/talking' : 'STAR — idle'}
           className="relative flex h-14 w-14 items-center justify-center overflow-visible rounded-full border-2 bg-[#101010] transition hover:scale-105"
           style={{ borderColor: orbColor, boxShadow: `0 0 25px ${orbColor}88` }}
         >
-          <img src={STAR_PORTRAIT} alt="STAR" className="h-full w-full object-cover" /><span className="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded px-1 font-mono text-[8px] font-bold text-white" style={{ background: orbColor }}>✨ CHAT</span>
+          <img src={STAR_PORTRAIT} alt="STAR" className="h-full w-full rounded-full object-cover" /><span className="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded px-1 font-mono text-[8px] font-bold text-white" style={{ background: orbColor }}>✨ CHAT</span>
         </button>
       </div>
     </>

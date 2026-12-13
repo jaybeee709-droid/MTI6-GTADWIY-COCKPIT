@@ -8,6 +8,12 @@
 // Server contexts, Local empty) arrives as a parameter from
 // the entry file, travels only server-to-server in the
 // upstream URL, and is never logged, echoed, or returned.
+// Outage-proofing (2026-12-12): when Helius is unconfigured or
+// fails, the SAME allowlisted read methods fall back to the
+// Solana public RPC (api.mainnet-beta.solana.com, keyless,
+// rate-limited). The serving source is labelled honestly
+// (helius | solana-public-rpc) with keyed true/false; banned
+// secret/execution keys are refused before either upstream.
 //
 // Read-only by construction: the only upstream JSON-RPC
 // methods this module can name are getBalance,
@@ -71,10 +77,12 @@ function validateEmptyPayload(payload, action) {
   return {};
 }
 
-/* One JSON-RPC read. Throws { code } on any failure; the
- * upstream body and the key-bearing URL never surface. */
-async function rpc(apiKey, method, params, fetchImpl) {
-  const url = "https://mainnet.helius-rpc.com/?api-key=" + encodeURIComponent(apiKey);
+const PUBLIC_RPC_URL = "https://api.mainnet-beta.solana.com";
+
+/* One JSON-RPC read against one endpoint. Throws { code } on
+ * any failure; the upstream body and the key-bearing URL
+ * never surface. Only the five read methods below are named. */
+async function rpc(url, method, params, fetchImpl) {
   let res;
   try {
     res = await fetchImpl(url, {
@@ -97,6 +105,26 @@ async function rpc(apiKey, method, params, fetchImpl) {
   return data.result;
 }
 
+/* Helius first (when a key is configured), then the keyless
+ * Solana public RPC with the identical method/params. If both
+ * fail, the PRIMARY (Helius) error category is reported so an
+ * auth/rate problem is never masked by the fallback. */
+async function rpcChain(apiKey, method, params, fetchImpl) {
+  if (!apiKey) {
+    return { result: await rpc(PUBLIC_RPC_URL, method, params, fetchImpl), source: "solana-public-rpc", keyed: false };
+  }
+  try {
+    const url = "https://mainnet.helius-rpc.com/?api-key=" + encodeURIComponent(apiKey);
+    return { result: await rpc(url, method, params, fetchImpl), source: "helius", keyed: true };
+  } catch (primaryErr) {
+    try {
+      return { result: await rpc(PUBLIC_RPC_URL, method, params, fetchImpl), source: "solana-public-rpc", keyed: false };
+    } catch {
+      throw primaryErr;
+    }
+  }
+}
+
 function rpcFail(err, what) {
   if (err && err.code === "AUTH_REJECTED") {
     return fail("AUTH_REJECTED", "Helius rejected the configured server key (401). Re-copy the MTI6 key into Netlify MTI6_HELIUS_API_KEY; no value is invented.", 502);
@@ -107,11 +135,7 @@ function rpcFail(err, what) {
   if (err && err.code === "RATE_LIMITED") {
     return fail("RATE_LIMITED", "Helius free-plan rate limit reached (10 req/s); retry shortly. No value is invented.", 429);
   }
-  return fail("UPSTREAM_ERROR", what + " could not be read from Helius; no value is invented.", 502);
-}
-
-function notConfigured() {
-  return fail("NOT_CONFIGURED", "No Helius key is configured on the server (Netlify MTI6_HELIUS_API_KEY).", 401);
+  return fail("UPSTREAM_ERROR", what + " could not be read from Helius or the Solana public RPC fallback; no value is invented.", 502);
 }
 
 function lamportsToSol(lamports) {
@@ -124,23 +148,23 @@ function lamportsToSol(lamports) {
 export async function handleSolanaBalance(payload, apiKey, deps = {}) {
   const v = validateAddressPayload(payload, "solana.balance");
   if (v.error) return v.error;
-  if (!apiKey) return notConfigured();
   const fetchImpl = deps.fetchImpl ?? globalThis.fetch;
   const now = deps.now ?? Date.now();
   const cacheKey = "balance:" + v.address;
   const hit = cache.get(cacheKey);
   if (hit && now - hit.at < BALANCE_CACHE_MS) {
-    return envelope(true, "helius", { ...hit.data, cached: true }, null, 200);
+    return envelope(true, hit.data.source, { ...hit.data, cached: true }, null, 200);
   }
-  let result;
+  let result, via;
   try {
-    result = await rpc(apiKey, "getBalance", [v.address, { commitment: "finalized" }], fetchImpl);
+    via = await rpcChain(apiKey, "getBalance", [v.address, { commitment: "finalized" }], fetchImpl);
+    result = via.result;
   } catch (err) {
     return rpcFail(err, "Solana balance");
   }
   const value = result && typeof result === "object" ? result.value : null;
   if (!Number.isInteger(value) || value < 0) {
-    return fail("UPSTREAM_ERROR", "Helius returned an unusable balance; no value is invented.", 502);
+    return fail("UPSTREAM_ERROR", "Solana RPC returned an unusable balance; no value is invented.", 502);
   }
   const lamports = BigInt(value);
   const slot = result.context && Number.isInteger(result.context.slot) ? result.context.slot : null;
@@ -152,41 +176,41 @@ export async function handleSolanaBalance(payload, apiKey, deps = {}) {
     lamports: lamports.toString(),
     sol: lamportsToSol(lamports),
     slot,
-    source: "helius",
+    source: via.source,
     readOnly: true,
     execution: "DISABLED",
-    keyed: true,
+    keyed: via.keyed,
     cached: false,
-    note: "Public-address SOL balance read via Helius RPC (finalized). Observation only — no signing or broadcasting exists.",
+    note: "Public-address SOL balance read via " + (via.keyed ? "Helius RPC" : "Solana public RPC fallback (keyless)") + " (finalized). Observation only — no signing or broadcasting exists.",
   };
   cache.set(cacheKey, { at: now, data: out });
-  return envelope(true, "helius", out, null, 200);
+  return envelope(true, via.source, out, null, 200);
 }
 
 export async function handleSolanaTokenAccounts(payload, apiKey, deps = {}) {
   const v = validateAddressPayload(payload, "solana.tokenAccounts");
   if (v.error) return v.error;
-  if (!apiKey) return notConfigured();
   const fetchImpl = deps.fetchImpl ?? globalThis.fetch;
   const now = deps.now ?? Date.now();
   const cacheKey = "tokens:" + v.address;
   const hit = cache.get(cacheKey);
   if (hit && now - hit.at < BALANCE_CACHE_MS) {
-    return envelope(true, "helius", { ...hit.data, cached: true }, null, 200);
+    return envelope(true, hit.data.source, { ...hit.data, cached: true }, null, 200);
   }
-  let result;
+  let result, via;
   try {
-    result = await rpc(apiKey, "getTokenAccountsByOwner", [
+    via = await rpcChain(apiKey, "getTokenAccountsByOwner", [
       v.address,
       { programId: TOKEN_PROGRAM_ID },
       { encoding: "jsonParsed", commitment: "finalized" },
     ], fetchImpl);
+    result = via.result;
   } catch (err) {
     return rpcFail(err, "Solana token accounts");
   }
   const list = result && typeof result === "object" && Array.isArray(result.value) ? result.value : null;
   if (!list) {
-    return fail("UPSTREAM_ERROR", "Helius returned unusable token accounts; no holdings are invented.", 502);
+    return fail("UPSTREAM_ERROR", "Solana RPC returned unusable token accounts; no holdings are invented.", 502);
   }
   const accounts = [];
   for (const entry of list) {
@@ -217,38 +241,51 @@ export async function handleSolanaTokenAccounts(payload, apiKey, deps = {}) {
     accounts: accounts.slice(0, MAX_TOKEN_ACCOUNTS),
     truncated: accounts.length > MAX_TOKEN_ACCOUNTS,
     slot,
-    source: "helius",
+    source: via.source,
     readOnly: true,
     execution: "DISABLED",
-    keyed: true,
+    keyed: via.keyed,
     cached: false,
-    note: "SPL token accounts (classic Token program) for a public address via Helius RPC. Mint identity is the raw mint address only — no name, price, or value is claimed.",
+    note: "SPL token accounts (classic Token program) for a public address via " + (via.keyed ? "Helius RPC" : "Solana public RPC fallback (keyless)") + ". Mint identity is the raw mint address only — no name, price, or value is claimed.",
   };
   cache.set(cacheKey, { at: now, data: out });
-  return envelope(true, "helius", out, null, 200);
+  return envelope(true, via.source, out, null, 200);
 }
 
 export async function handleSolanaNetworkStatus(payload, apiKey, deps = {}) {
   const v = validateEmptyPayload(payload, "solana.networkStatus");
   if (v.error) return v.error;
-  if (!apiKey) return notConfigured();
   const fetchImpl = deps.fetchImpl ?? globalThis.fetch;
   const now = deps.now ?? Date.now();
   const hit = cache.get("network");
   if (hit && now - hit.at < NETWORK_CACHE_MS) {
-    return envelope(true, "helius", { ...hit.data, cached: true }, null, 200);
+    return envelope(true, hit.data.source, { ...hit.data, cached: true }, null, 200);
   }
   /* Slot is the load-bearing read; health/epoch are reported
    * only when actually measured — unmeasured reads null,
-   * never a guessed "ok". */
-  const [slotR, healthR, epochR] = await Promise.allSettled([
-    rpc(apiKey, "getSlot", [{ commitment: "finalized" }], fetchImpl),
-    rpc(apiKey, "getHealth", [], fetchImpl),
-    rpc(apiKey, "getEpochInfo", [{ commitment: "finalized" }], fetchImpl),
+   * never a guessed "ok". The trio stays on ONE endpoint so
+   * provenance is never mixed: Helius first, then the keyless
+   * Solana public RPC with the same three read methods. */
+  const trio = (url) => Promise.allSettled([
+    rpc(url, "getSlot", [{ commitment: "finalized" }], fetchImpl),
+    rpc(url, "getHealth", [], fetchImpl),
+    rpc(url, "getEpochInfo", [{ commitment: "finalized" }], fetchImpl),
   ]);
-  if (slotR.status !== "fulfilled" || !Number.isInteger(slotR.value) || slotR.value < 0) {
-    return rpcFail(slotR.status === "rejected" ? slotR.reason : null, "Solana network status");
+  const slotOk = (t) => t[0].status === "fulfilled" && Number.isInteger(t[0].value) && t[0].value >= 0;
+  let via = { source: "solana-public-rpc", keyed: false };
+  let settled = null;
+  let primaryErr = null;
+  if (apiKey) {
+    settled = await trio("https://mainnet.helius-rpc.com/?api-key=" + encodeURIComponent(apiKey));
+    if (slotOk(settled)) via = { source: "helius", keyed: true };
+    else primaryErr = settled[0].status === "rejected" ? settled[0].reason : null;
   }
+  if (!slotOk(settled ?? [])) {
+    const pub = await trio(PUBLIC_RPC_URL);
+    if (slotOk(pub)) settled = pub;
+    else return rpcFail(primaryErr ?? (pub[0].status === "rejected" ? pub[0].reason : null), "Solana network status");
+  }
+  const [slotR, healthR, epochR] = settled;
   const epochInfo = epochR.status === "fulfilled" && epochR.value && typeof epochR.value === "object"
     ? epochR.value : null;
   const intOrNull = (x) => (Number.isInteger(x) && x >= 0 ? x : null);
@@ -261,13 +298,13 @@ export async function handleSolanaNetworkStatus(payload, apiKey, deps = {}) {
     slotIndex: epochInfo ? intOrNull(epochInfo.slotIndex) : null,
     slotsInEpoch: epochInfo ? intOrNull(epochInfo.slotsInEpoch) : null,
     blockHeight: epochInfo ? intOrNull(epochInfo.blockHeight) : null,
-    source: "helius",
+    source: via.source,
     readOnly: true,
     execution: "DISABLED",
-    keyed: true,
+    keyed: via.keyed,
     cached: false,
-    note: "Solana mainnet slot/health/epoch read via Helius RPC. A null field was not measured on this read — it is never guessed.",
+    note: "Solana mainnet slot/health/epoch read via " + (via.keyed ? "Helius RPC" : "Solana public RPC fallback (keyless)") + ". A null field was not measured on this read — it is never guessed.",
   };
   cache.set("network", { at: now, data: out });
-  return envelope(true, "helius", out, null, 200);
+  return envelope(true, via.source, out, null, 200);
 }

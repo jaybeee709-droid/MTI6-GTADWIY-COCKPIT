@@ -67,10 +67,12 @@ export function fetchSwapQuote(
    * still 429 code 1005 at first contact — stays excluded.
    * Velora (v220): ParaSwap's successor host (api.velora.xyz),
    * probed LIVE 2026-11-25 on BOTH networks with real
-   * priceRoutes — joins as the 4th lane. OpenOcean answered
-   * 400 to the documented shape twice and Odos 530s behind
-   * Cloudflare from this host; neither joins the chain. */
-  const chain = ['Paraswap', 'KyberSwap Aggregator', 'CoW Swap', 'Velora'];
+   * priceRoutes — joins as the 4th lane. OpenOcean joins as
+   * the 5th lane (2026-12-12 audit): v4 /quote only (never
+   * /swap), amountDecimals carries the RAW amount, no account
+   * and no referrer parameter is sent. Odos 530s behind
+   * Cloudflare from this host; it does not join the chain. */
+  const chain = ['Paraswap', 'KyberSwap Aggregator', 'CoW Swap', 'Velora', 'OpenOcean'];
   return governed<SwapQuote>(
     `swapquote:${network}:${from.address.toLowerCase()}:${to.address.toLowerCase()}:${fromAmountRaw}`,
     30_000,
@@ -147,6 +149,24 @@ export function fetchSwapQuote(
               validTo: null,
             },
             source: 'Velora',
+          };
+        }
+      } catch { /* fall through to OpenOcean */ }
+      try {
+        const j = (await fetchJson(
+          `https://open-api.openocean.finance/v4/${network === 'base' ? 'base' : 'eth'}/quote?inTokenAddress=${from.address}&outTokenAddress=${to.address}&amountDecimals=${fromAmountRaw}`,
+        )) as { data?: { outAmount?: unknown } } | null;
+        const out = j?.data?.outAmount;
+        if (typeof out === 'string' && /^[0-9]+$/.test(out) && BigInt(out) > 0n) {
+          return {
+            value: {
+              fromSymbol: from.symbol, toSymbol: to.symbol, fromAmountRaw,
+              toAmountRaw: out,
+              toAmount: humanFromRaw(out, to.decimals),
+              gasCostUsd: null, // estimatedGas is gas units, not USD — never relabelled
+              validTo: null,
+            },
+            source: 'OpenOcean',
           };
         }
       } catch { /* no source answered */ }

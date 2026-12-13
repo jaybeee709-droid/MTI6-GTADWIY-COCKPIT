@@ -1,7 +1,7 @@
 /* DEX depth observation (Daniel 2026-12-12: keep building 58 DEX
  * screens). Keyless public read-only sources probed live
  * 2026-12-12: DexScreener token-pairs, GeckoTerminal Base pools,
- * Paraswap/KyberSwap/CoW/Velora quote lanes (all four, compared),
+ * Paraswap/KyberSwap/CoW/Velora/OpenOcean quote lanes (all five, compared),
  * Jupiter quote + Raydium pools, Curve main pools, dYdX indexer
  * perpetual markets, public RPC gas, Honeypot.is.
  * Observation only: no account, key, signing, order, or execution.
@@ -78,7 +78,7 @@ export function fetchDexDepth(kind: DexDepthKind): Promise<Observation<DexDepthR
           detail: `24h vol ${usd(n(a.volume_usd?.h24))} · 24h txns ${(n(a.transactions?.h24?.buys) ?? 0) + (n(a.transactions?.h24?.sells) ?? 0)} · 24h ${pct(n(a.price_change_percentage?.h24))} · reserve is not executable depth for a given size`,
         }));
     } else if (kind === 'quotes') {
-      source = 'Paraswap + KyberSwap + CoW + Velora quote lanes, Base 10 USDC→WETH (keyless, quote-only)';
+      source = 'Paraswap + KyberSwap + CoW + Velora + OpenOcean quote lanes, Base 10 USDC→WETH (keyless, quote-only)';
       const amt = '10000000'; // 10 USDC (6dp) — Daniel's $10 default size
       const lanes: { name: string; out: number | null; detail: string }[] = [];
       const settled = await Promise.allSettled([
@@ -91,14 +91,16 @@ export function fetchDexDepth(kind: DexDepthKind): Promise<Observation<DexDepthR
           sellAmountBeforeFee: amt, kind: 'sell', signingScheme: 'eip712',
         }),
         fetchJson(`https://api.velora.xyz/prices?srcToken=${BASE_USDC}&destToken=${BASE_WETH}&amount=${amt}&network=8453`),
+        // OpenOcean v4 /quote only (never /swap); amountDecimals = raw amount; no account/referrer.
+        fetchJson(`https://open-api.openocean.finance/v4/base/quote?inTokenAddress=${BASE_USDC}&outTokenAddress=${BASE_WETH}&amountDecimals=${amt}`),
       ]);
-      const names = ['Paraswap', 'KyberSwap', 'CoW Swap', 'Velora'];
+      const names = ['Paraswap', 'KyberSwap', 'CoW Swap', 'Velora', 'OpenOcean'];
       settled.forEach((r, i) => {
         let out: number | null = null;
         let detail = 'lane did not answer — UNKNOWN, never zero';
         if (r.status === 'fulfilled' && isRecord(r.value)) {
           const v: any = r.value;
-          const raw = v.priceRoute?.destAmount ?? v.data?.routeSummary?.amountOut ?? v.quote?.buyAmount;
+          const raw = v.priceRoute?.destAmount ?? v.data?.routeSummary?.amountOut ?? v.quote?.buyAmount ?? v.data?.outAmount;
           if (typeof raw === 'string') {
             try { out = Number(BigInt(raw)) / 1e18; } catch { out = null; }
           }

@@ -1,5 +1,8 @@
 // MTI6 proxy — FX (Frankfurter, keyless ECB daily reference) +
-// on-chain native balance (Alchemy primary, Etherscan fallback).
+// on-chain native balance (Alchemy primary, Etherscan fallback,
+// then keyless public RPC — mainnet.base.org / PublicNode —
+// outage-proofing 2026-12-12; source label is the actual server,
+// failures log a status category only, never a URL or key).
 // Read-only only: fx.rates reads public reference rates;
 // onchain.nativeBalance reads a PUBLIC address balance via
 // eth_getBalance / account balance. No signing, broadcasting,
@@ -133,9 +136,25 @@ export async function handleFxRates(payload, deps = {}) {
 
 const ADDRESS_RE = /^0x[0-9a-fA-F]{40}$/;
 const NETWORKS = {
-  ethereum: { chainId: 1, alchemyHost: "eth-mainnet.g.alchemy.com", native: "ETH" },
-  base: { chainId: 8453, alchemyHost: "base-mainnet.g.alchemy.com", native: "ETH" },
+  ethereum: { chainId: 1, alchemyHost: "eth-mainnet.g.alchemy.com", native: "ETH",
+    publicRpc: [["ethereum-rpc.publicnode.com", "https://ethereum-rpc.publicnode.com"]] },
+  base: { chainId: 8453, alchemyHost: "base-mainnet.g.alchemy.com", native: "ETH",
+    publicRpc: [["mainnet.base.org", "https://mainnet.base.org"],
+                ["base-rpc.publicnode.com", "https://base-rpc.publicnode.com"]] },
 };
+
+/* Failure category for logs: status class only — never the
+ * upstream body, URL (Alchemy's carries the key), or key. */
+function categoryOf(err, res) {
+  if (res && typeof res.status === "number") return "http-" + Math.floor(res.status / 100) + "xx";
+  if (err && err.category) return err.category;
+  return "network";
+}
+function unusable(res) {
+  const e = new Error("unusable");
+  e.category = res ? categoryOf(null, res) : "unusable-body";
+  return e;
+}
 const balanceCache = new Map();
 const BALANCE_CACHE_MS = 60 * 1000;
 
@@ -157,7 +176,24 @@ async function alchemyBalance(network, address, apiKey, fetchImpl) {
   let data = null;
   try { data = await res.json(); } catch { data = null; }
   if (!res.ok || !data || typeof data.result !== "string" || !/^0x[0-9a-fA-F]+$/.test(data.result)) {
-    throw new Error("alchemy_unusable");
+    throw unusable(res);
+  }
+  return BigInt(data.result);
+}
+
+/* Keyless public JSON-RPC eth_getBalance — same read-only
+ * method, no account, no key, no signing path. */
+async function publicRpcBalance(url, address, fetchImpl) {
+  const res = await fetchImpl(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_getBalance", params: [address, "latest"] }),
+    signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+  });
+  let data = null;
+  try { data = await res.json(); } catch { data = null; }
+  if (!res.ok || !data || typeof data.result !== "string" || !/^0x[0-9a-fA-F]+$/.test(data.result)) {
+    throw unusable(res);
   }
   return BigInt(data.result);
 }
@@ -177,7 +213,7 @@ async function etherscanBalance(network, address, apiKey, fetchImpl) {
   let data = null;
   try { data = await res.json(); } catch { data = null; }
   if (!res.ok || !data || data.status !== "1" || typeof data.result !== "string" || !/^[0-9]+$/.test(data.result)) {
-    throw new Error("etherscan_unusable");
+    throw unusable(res);
   }
   return BigInt(data.result);
 }
@@ -200,9 +236,9 @@ export async function handleNativeBalance(payload, keys, deps = {}) {
   }
   const alchemyKey = keys && keys.alchemy ? keys.alchemy : null;
   const etherscanKey = keys && keys.etherscan ? keys.etherscan : null;
-  if (!alchemyKey && !etherscanKey) {
-    return fail("onchain", "NOT_CONFIGURED", "No Alchemy or Etherscan key is configured on the server (Netlify ALCHEMY_API_KEY / ETHERSCAN_API_KEY).", 401);
-  }
+  /* No key is no longer fatal: the keyless public RPC legs
+   * below still serve the same read-only balance, labelled
+   * by their actual host with keyed:false. */
   const fetchImpl = deps.fetchImpl ?? globalThis.fetch;
   const now = deps.now ?? Date.now();
   const cacheKey = network + ":" + address.toLowerCase();
@@ -212,10 +248,14 @@ export async function handleNativeBalance(payload, keys, deps = {}) {
   }
 
   const attempts = [];
-  if (alchemyKey) attempts.push(["alchemy", () => alchemyBalance(network, address, alchemyKey, fetchImpl)]);
-  if (etherscanKey) attempts.push(["etherscan", () => etherscanBalance(network, address, etherscanKey, fetchImpl)]);
+  if (alchemyKey) attempts.push(["alchemy", true, () => alchemyBalance(network, address, alchemyKey, fetchImpl)]);
+  if (etherscanKey) attempts.push(["etherscan", true, () => etherscanBalance(network, address, etherscanKey, fetchImpl)]);
+  for (const [host, url] of NETWORKS[network].publicRpc) {
+    attempts.push([host, false, () => publicRpcBalance(url, address, fetchImpl)]);
+  }
+  const log = deps.logger ?? ((line) => console.log(line));
 
-  for (const [source, run] of attempts) {
+  for (const [source, keyed, run] of attempts) {
     try {
       const wei = await run();
       const out = {
@@ -227,15 +267,17 @@ export async function handleNativeBalance(payload, keys, deps = {}) {
         wei: wei.toString(),
         ether: weiToEther(wei),
         source,
+        keyed,
         readOnly: true,
         cached: false,
       };
       balanceCache.set(cacheKey, { at: now, data: out });
       return envelope(true, "onchain", out, null, 200);
-    } catch {
-      /* fall through to the next read-only source; no upstream
-       * body or key material is ever surfaced */
+    } catch (err) {
+      /* Fall through to the next read-only source. Log the
+       * status category only — never a URL, body, or key. */
+      try { log("onchain.nativeBalance source=" + source + " status=" + categoryOf(err)); } catch { /* logging yields */ }
     }
   }
-  return fail("onchain", "UPSTREAM_ERROR", "On-chain balance could not be read from Alchemy or Etherscan.", 502);
+  return fail("onchain", "UPSTREAM_ERROR", "On-chain balance could not be read from Alchemy, Etherscan, or the public RPC fallback.", 502);
 }

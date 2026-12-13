@@ -63,9 +63,31 @@ r = await json(await handleNativeBalance({ address: ADDR, network: 'base' }, { a
 check('etherscan fallback 0.5 ether', r.body.ok && r.body.data.ether === '0.5' && r.body.data.source === 'etherscan');
 check('fallback keys never echoed', !JSON.stringify(r.body).includes('k1') && !JSON.stringify(r.body).includes('k2'));
 
-// No keys / bad address / bad network
-r = await json(await handleNativeBalance({ address: ADDR }, { alchemy: null, etherscan: null }, {}));
-check('no keys NOT_CONFIGURED', r.status === 401 && r.body.error.code === 'NOT_CONFIGURED');
+// Public RPC fallback after Alchemy+Etherscan fail; log category only
+const logs = [];
+let pubSeq = 0;
+const pubFallbackFetch = async (url, opts) => {
+  pubSeq++;
+  if (url.includes('alchemy')) return mockRes({ error: {} }, 500);
+  if (url.includes('etherscan')) return mockRes({ status: '0', result: 'err' });
+  check('public rpc is mainnet.base.org eth_getBalance', url === 'https://mainnet.base.org' && JSON.parse(opts.body).method === 'eth_getBalance');
+  return mockRes({ jsonrpc: '2.0', id: 1, result: '0x6f05b59d3b20000' }); // 0.5 ETH
+};
+r = await json(await handleNativeBalance({ address: '0x000000000000000000000000000000000000beef', network: 'base' }, { alchemy: 'k1-secret', etherscan: 'k2-secret' }, { fetchImpl: pubFallbackFetch, now: 600000, logger: (l) => logs.push(l) }));
+check('public RPC fallback 0.5 ether labelled keyed false', r.body.ok && r.body.data.ether === '0.5' && r.body.data.source === 'mainnet.base.org' && r.body.data.keyed === false);
+check('failure logs carry status category only, no key/url', logs.length === 2 && logs.every((l) => /status=(http-\dx|unusable-body|network)/.test(l)) && !logs.join(' ').includes('secret') && !logs.join(' ').includes('https://'));
+
+// No keys: keyless public RPC still serves (ethereum -> PublicNode)
+const noKeyFetch = async (url) => {
+  check('no-key ethereum public rpc host', url === 'https://ethereum-rpc.publicnode.com');
+  return mockRes({ jsonrpc: '2.0', id: 1, result: '0xde0b6b3a7640000' });
+};
+r = await json(await handleNativeBalance({ address: '0x000000000000000000000000000000000000cafe', network: 'ethereum' }, { alchemy: null, etherscan: null }, { fetchImpl: noKeyFetch, now: 700000 }));
+check('no keys -> public RPC 1 ether keyed false', r.body.ok && r.body.data.ether === '1' && r.body.data.source === 'ethereum-rpc.publicnode.com' && r.body.data.keyed === false);
+
+// All legs down: honest 502, nothing invented
+r = await json(await handleNativeBalance({ address: '0x000000000000000000000000000000000000f00d', network: 'base' }, { alchemy: 'k', etherscan: 'k' }, { fetchImpl: async () => { throw new Error('down'); }, now: 800000, logger: () => {} }));
+check('all legs down -> UPSTREAM_ERROR', r.status === 502 && r.body.error.code === 'UPSTREAM_ERROR');
 r = await json(await handleNativeBalance({ address: 'not-an-address' }, { alchemy: 'k' }, {}));
 check('bad address rejected', r.status === 400);
 r = await json(await handleNativeBalance({ address: ADDR, network: 'solana' }, { alchemy: 'k' }, {}));

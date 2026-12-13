@@ -14,7 +14,7 @@ export interface PriceValue {
 }
 
 export const PRICE_CHAIN = [
-  'CoinGecko', 'Coinbase', 'CoinPaprika',
+  'CoinGecko', 'DefiLlama Coins', 'Coinbase', 'CoinPaprika',
   'Kraken', 'OKX', 'KuCoin', 'Binance US', 'CoinLore',
   'Bitstamp', 'Bitfinex', 'Gemini', 'Gate.io', 'MEXC', 'Bitget',
   'Blockchain.com',
@@ -56,6 +56,21 @@ async function priceFromCoinGecko(sym: string): Promise<PriceValue | null> {
   const price = num(data.prices[id].usd);
   if (price === null) return null;
   return { price, change24h: num(data.prices[id].change24h) };
+}
+
+/* DefiLlama Coins leg (2026-12-12 outage-proofing): keyless,
+ * directly after CoinGecko. A SEPARATE provider (its own
+ * aggregation), never a CoinGecko keyless fallback. Carries
+ * price only — no 24h change is derived or invented. */
+async function priceFromDefiLlamaCoins(sym: string): Promise<PriceValue | null> {
+  const id = COINGECKO_IDS[sym];
+  if (!id) return null;
+  const key = `coingecko:${id}`;
+  const data = await fetchJson(`https://coins.llama.fi/prices/current/${key}`);
+  if (!isRecord(data) || !isRecord(data.coins) || !isRecord(data.coins[key])) return null;
+  const price = num(data.coins[key].price);
+  if (price === null || price <= 0) return null;
+  return { price, change24h: null };
 }
 
 async function priceFromCoinbase(sym: string): Promise<PriceValue | null> {
@@ -239,6 +254,7 @@ async function priceFromBlockchainCom(sym: string): Promise<PriceValue | null> {
  * when the key is absent, not a failure. */
 export const PRICE_SOURCES: Record<string, (sym: string) => Promise<PriceValue | null>> = {
   CoinGecko: priceFromCoinGecko,
+  'DefiLlama Coins': priceFromDefiLlamaCoins,
   Coinbase: priceFromCoinbase,
   CoinPaprika: priceFromCoinPaprika,
   Kraken: priceFromKraken,

@@ -352,7 +352,9 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
     // Map never unmounted under talk stage: zoom/position/focus exact.
   };
   const recordedAlerts = loadAngelStore().alerts;
-  const urgentAlerts = recordedAlerts.filter((a) => a.state === 'CONFIRMED' || a.state === 'ACTIVE');
+  // Colour law: red ONLY an ACTIVE alert; CONFIRMED (not active) amber.
+  const urgentAlerts = recordedAlerts.filter((a) => a.state === 'ACTIVE');
+  const confirmedAlerts = recordedAlerts.filter((a) => a.state === 'CONFIRMED');
   const LEFT_TABS: {id: GlobeTab; icon: string; label: string}[] = [
     {id:'layers',icon:'🌐',label:'Layers'},{id:'intelligence',icon:'📊',label:'Intelligence'},
     {id:'earnings',icon:'💰',label:'Earnings'},{id:'bots',icon:'🤖',label:'Bot Activity'},
@@ -364,9 +366,9 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
   const edgeTab = (t:{id:GlobeTab;icon:string;label:string}, side:'left'|'right') => (
     <button key={t.id} type="button" aria-pressed={openTab===t.id} aria-label={`${t.label} edge tab`}
       onClick={() => setOpenTab(openTab===t.id ? null : t.id)}
-      className={`flex min-h-[44px] items-center gap-1 border px-1.5 font-mono text-[9px] font-bold backdrop-blur transition ${side==='left'?'rounded-r-lg border-l-0':'rounded-l-lg border-r-0'} ${t.id==='alerts' && urgentAlerts.length>0 ? 'border-[#FF3B30] bg-[#FF3B30]/25 text-white shadow-[0_0_14px_rgba(255,59,48,.7)]' : openTab===t.id ? 'border-[#00B7FF] bg-[#00B7FF]/25 text-white shadow-[0_0_14px_rgba(0,183,255,.6)]' : 'border-white/25 bg-[#050505]/82 text-[#B8B8B8] shadow-[0_0_8px_rgba(0,183,255,.25)] hover:border-[#00B7FF]/70 hover:text-white'}`}>
+      className={`flex min-h-[44px] items-center gap-1 border px-1.5 font-mono text-[9px] font-bold backdrop-blur transition ${side==='left'?'rounded-r-lg border-l-0':'rounded-l-lg border-r-0'} ${t.id==='alerts' && urgentAlerts.length>0 ? 'border-[#FF3B30] bg-[#FF3B30]/25 text-white shadow-[0_0_14px_rgba(255,59,48,.7)]' : t.id==='alerts' && confirmedAlerts.length>0 ? 'border-[#FFB020] bg-[#FFB020]/25 text-white shadow-[0_0_14px_rgba(255,176,32,.7)]' : openTab===t.id ? 'border-[#00B7FF] bg-[#00B7FF]/25 text-white shadow-[0_0_14px_rgba(0,183,255,.6)]' : 'border-white/25 bg-[#050505]/82 text-[#B8B8B8] shadow-[0_0_8px_rgba(0,183,255,.25)] hover:border-[#00B7FF]/70 hover:text-white'}`}>
       <span aria-hidden>{t.icon}</span><span className="hidden sm:inline">{t.label}</span>
-      {t.id==='alerts' && urgentAlerts.length>0 && <span>{urgentAlerts.length}</span>}
+      {t.id==='alerts' && (urgentAlerts.length>0 || confirmedAlerts.length>0) && <span>{urgentAlerts.length + confirmedAlerts.length}</span>}
     </button>
   );
   const tabPanel = () => {
@@ -385,8 +387,8 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
         {openTab==='earnings' && <>{honest(LAYERS.find(l=>l.id==='earnings')?.statusText ?? 'Earnings layer status UNKNOWN')}
           <button type="button" onClick={()=>onSelectWorld?.('earnings')} className="min-h-[44px] w-full rounded-lg border border-[#00B7FF]/50 px-3 font-mono text-[11px] font-bold text-white">OPEN EARNINGS WORLD →</button></>}
         {openTab==='bots' && <GlobeActivityCard ctx={ctx} />}
-        {openTab==='alerts' && (recordedAlerts.length===0 ? honest('No recorded alerts. Red only when CONFIRMED and active — nothing invented.')
-          : recordedAlerts.slice(0,12).map(a=><p key={a.id} className={`rounded-lg border p-2 font-mono text-[11px] ${a.state==='CONFIRMED'||a.state==='ACTIVE'?'border-[#FF3B30]/70 text-white':'border-white/15 text-[#B8B8B8]'}`}>{a.state} · {a.severity} · {a.title}</p>))}
+        {openTab==='alerts' && (recordedAlerts.length===0 ? honest('No recorded alerts. Red only when ACTIVE; CONFIRMED is amber — nothing invented.')
+          : recordedAlerts.slice(0,12).map(a=><p key={a.id} className={`rounded-lg border p-2 font-mono text-[11px] ${a.state==='ACTIVE'?'border-[#FF3B30]/70 text-white':a.state==='CONFIRMED'?'border-[#FFB020]/70 text-white':'border-white/15 text-[#B8B8B8]'}`}>{a.state} · {a.severity} · {a.title}</p>))}
         {openTab==='sources' && <GlobeProviderContracts ctx={ctx} />}
         {openTab==='filters' && <><GlobeGoToPlace ctx={ctx} />{honest(`Focused layer: ${focusedMeta.label} · ${activeLayers.length} layer(s) on. Filters act on recorded map state only.`)}</>}
         {openTab==='views' && <><GlobeTiltBar ctx={ctx} /><GlobeCoverageBar ctx={ctx} /></>}
@@ -398,9 +400,21 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
   };
   const [bubblesOn, setBubblesOn] = useState(true);
   useEffect(() => {
-    const prev = document.body.style.overflow;
+    const html = document.documentElement;
+    const prev = {
+      htmlOverflow: html.style.overflow, bodyOverflow: document.body.style.overflow,
+      htmlOverscroll: html.style.overscrollBehavior, bodyOverscroll: document.body.style.overscrollBehavior,
+    };
+    html.style.overflow = 'hidden';
     document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = prev; };
+    html.style.overscrollBehavior = 'none';
+    document.body.style.overscrollBehavior = 'none';
+    return () => {
+      html.style.overflow = prev.htmlOverflow;
+      document.body.style.overflow = prev.bodyOverflow;
+      html.style.overscrollBehavior = prev.htmlOverscroll;
+      document.body.style.overscrollBehavior = prev.bodyOverscroll;
+    };
   }, []);
   const collapseAll = () => { setEdges({ top: false, left: false, right: false, bottom: false }); setMenu(null); setOpenTab(null); };
   const EDGE_OPTIONS: Record<keyof typeof edges, string[]> = {
@@ -443,16 +457,16 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
   );
 
   return (
-    <div className="relative h-[calc(100dvh-72px)] min-h-[540px] overflow-hidden bg-[#050505] text-white" style={SPACE_BG}>
+    <div className="relative h-full min-h-0 overflow-hidden bg-[#050505] text-white" style={SPACE_BG}>
       <div className={`absolute inset-0 transition duration-300 ${talkOpen ? 'scale-[1.02] opacity-40 blur-[3px]' : menu || edges.top || edges.left || edges.right || edges.bottom ? 'opacity-80' : 'opacity-100'}`}>
         <GlobeMapContainer ctx={ctx} />
       </div>
-      {edgeBtn('top', 'TOP', 'left-1/2 top-2 -translate-x-1/2')}
+      {edgeBtn('top', 'TOP', 'left-1/2 top-[calc(0.5rem+env(safe-area-inset-top))] -translate-x-1/2')}
       <span className="absolute left-0 top-1/2 z-40 flex -translate-y-1/2 flex-col gap-1.5" aria-label="Left globe edge tabs">{LEFT_TABS.map(t=>edgeTab(t,'left'))}</span>
       <span className="absolute right-0 top-1/2 z-40 flex -translate-y-1/2 flex-col items-end gap-1.5" aria-label="Right globe edge tabs">{RIGHT_TABS.map(t=>edgeTab(t,'right'))}</span>
       {tabPanel()}
-      {edgeBtn('bottom', 'BOTTOM', 'bottom-2 left-1/2 -translate-x-1/2')}
-      <span className="absolute left-2 top-2 z-40 flex gap-1.5">
+      {edgeBtn('bottom', 'BOTTOM', 'bottom-[calc(0.5rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2')}
+      <span className="absolute left-[calc(0.5rem+env(safe-area-inset-left))] top-[calc(0.5rem+env(safe-area-inset-top))] z-40 flex gap-1.5">
         <button type="button" onClick={collapseAll} aria-label="Collapse all panels"
           className="flex h-8 items-center rounded-md border border-white/25 bg-[#050505]/85 px-2 font-mono text-[9px] font-bold text-white backdrop-blur hover:border-[#00B7FF]/70">
           COLLAPSE ALL
@@ -463,10 +477,10 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
         </button>
       </span>
       <button type="button" onClick={openTalk} aria-label="Talk to STAR or any bot full screen"
-        className="absolute bottom-2 left-2 z-40 flex h-10 items-center rounded-full border border-[#8B5CFF]/70 bg-[#8B5CFF]/25 px-3 font-mono text-[10px] font-bold text-white backdrop-blur hover:bg-[#8B5CFF]/40">
+        className="absolute bottom-[calc(0.5rem+env(safe-area-inset-bottom))] left-[calc(0.5rem+env(safe-area-inset-left))] z-40 flex h-10 items-center rounded-full border border-[#8B5CFF]/70 bg-[#8B5CFF]/25 px-3 font-mono text-[10px] font-bold text-white backdrop-blur hover:bg-[#8B5CFF]/40">
         🎙 TALK STAR / BOTS
       </button>
-      <p className="pointer-events-none absolute bottom-2 left-1/2 z-20 hidden -translate-x-1/2 rounded bg-[#050505]/75 px-2 py-1 font-mono text-[9px] text-[#B8B8B8] lg:block">
+      <p className="pointer-events-none absolute bottom-[calc(0.5rem+env(safe-area-inset-bottom))] left-1/2 z-20 hidden -translate-x-1/2 rounded bg-[#050505]/75 px-2 py-1 font-mono text-[9px] text-[#B8B8B8] lg:block">
         DRAG PAN ANYWHERE · SCROLL/PINCH ZOOM ANYWHERE · CHAT = STAR ORB BOTTOM-RIGHT ↘
       </p>
       {bubblesOn && !talkOpen && (<>

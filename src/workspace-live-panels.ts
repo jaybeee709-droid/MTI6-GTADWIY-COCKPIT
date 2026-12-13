@@ -40,7 +40,8 @@ export type LivePanelKind =
   | 'live-surfaces' // CryptoLiveSurfaces bundle (all seven panels)
   | 'ungate' // fetchUngate keyless observation (2026-12-12 ungate ruling)
   | 'wallet' // read-only watch-wallet balances (no address = NO_DATA)
-  | 'dexdepth'; // fetchDexDepth keyless DEX depth (2026-12-12)
+  | 'dexdepth' // fetchDexDepth keyless DEX depth (2026-12-12)
+  | 'depth2'; // fetchDepth2 mining/Lido APR/Curve gauges (2026-12-12)
 
 export interface WorkspaceLivePanelMount {
   kind: LivePanelKind;
@@ -50,6 +51,8 @@ export interface WorkspaceLivePanelMount {
   ungate?: string;
   /** dexdepth only: which DEX depth observation. */
   dexdepth?: string;
+  /** depth2 only: which depth-2 observation. */
+  depth2?: string;
   /** Why this panel belongs in this workspace, shown above it. */
   note: string;
 }
@@ -98,6 +101,7 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
     workspaceId: 'staking',
     panels: [
       { kind: 'yields', projects: ['lido'], note: `Staking pools in the watched set (Lido). A liquid-staking pool rate is context for staking, not a native validator rate. ${YIELDS_SOURCE_NOTE}` },
+      { kind: 'depth2', depth2: 'lido-apr', note: 'Lido-reported stETH APR (7-day SMA + latest daily, keyless). Source-reported and variable — not a promise and not a native validator rate.' },
     ],
     notConnectedLegs: [
       { id: 'native-staking-rates', title: 'Native validator staking rates', state: 'NOT_CONNECTED', reason: 'No native staking-rate source is wired; the Lido pool figure is never relabelled as one.' },
@@ -108,6 +112,7 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
     panels: [
       { kind: 'yields', projects: ['lido'], note: `Liquid-staking pools in the watched set (Lido). ${YIELDS_SOURCE_NOTE}` },
           { kind: 'dexdepth', dexdepth: 'curve', note: 'DEX depth: Curve main pools incl. ETH/stETH pool state (keyless). Pool total/coin prices are source-reported, not a peg or redemption guarantee.' },
+      { kind: 'depth2', depth2: 'lido-apr', note: 'Lido-reported stETH APR (7-day SMA + latest daily, keyless). Source-reported and variable — not a promise; APR says nothing about peg or redemption-queue state.' },
     ],
     notConnectedLegs: [
       { id: 'lst-peg', title: 'LST peg / redemption-queue observation', state: 'NOT_CONNECTED', reason: 'No LST peg or withdrawal-queue source is wired; pool APY says nothing about peg state.' },
@@ -228,7 +233,7 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
     panels: [
       { kind: 'dex-volumes', note: 'The venues an aggregator would route across: 24h DEX volume observation (DefiLlama DEX Overview, keyless).' },
       { kind: 'protocol-fees', note: 'Venue fee observation (DefiLlama Fees Overview, keyless).' },
-          { kind: 'dexdepth', dexdepth: 'quotes', note: 'DEX depth: all four quote lanes compared, Base 10 USDC to WETH (Paraswap/KyberSwap/CoW/Velora, keyless, quote-only). Range is arithmetic across quotes, no lane recommended.' },
+          { kind: 'dexdepth', dexdepth: 'quotes', note: 'DEX depth: all five quote lanes compared, Base 10 USDC to WETH (Paraswap/KyberSwap/CoW/Velora/OpenOcean, keyless, quote-only). Range is arithmetic across quotes, no lane recommended.' },
     ],
     notConnectedLegs: [
       { id: 'best-route-claim', title: 'Best-route / execution claim', state: 'NOT_CONNECTED', reason: 'Quotes above are compared as observations only; no best-route recommendation is made and nothing executes here.' },
@@ -274,7 +279,7 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
     panels: [
       { kind: 'dex-volumes', note: 'The venues a swap would route across: 24h DEX volume observation (DefiLlama DEX Overview, keyless). Volume is not a quote and not a best-route claim.' },
       { kind: 'protocol-fees', note: 'Venue fee observation (DefiLlama Fees Overview, keyless) — a cost input, never owner earnings.' },
-          { kind: 'dexdepth', dexdepth: 'quotes', note: 'DEX depth: all four quote lanes, Base 10 USDC to WETH (keyless, quote-only). Nothing here signs or sends; the Swap Desk remains the prepare/handoff surface.' },
+          { kind: 'dexdepth', dexdepth: 'quotes', note: 'DEX depth: all five quote lanes, Base 10 USDC to WETH (keyless, quote-only). Nothing here signs or sends; the Swap Desk remains the prepare/handoff surface.' },
       { kind: 'dexdepth', dexdepth: 'solana', note: 'DEX depth: Jupiter 10 USDC to SOL quote + Raydium pool context (keyless, quote-only, no transaction built).' },
     ],
     notConnectedLegs: [
@@ -289,7 +294,7 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
           { kind: 'dexdepth', dexdepth: 'gas', note: 'DEX depth: Ethereum/Base gas price + block height via public RPC (keyless). Gas price is a network observation, not a cost quote.' },
     ],
     notConnectedLegs: [
-      { id: 'solana-network', title: 'Solana network observation (Helius)', state: 'NOT_CONNECTED', reason: 'Helius key is AUTH_REJECTED (401/403 surfaced honestly by the gateway); Solana reads stay NOT_CONNECTED until a working key is placed.' },
+      { id: 'solana-network', title: 'Solana network observation (Helius / public RPC)', state: 'NOT_CONNECTED', reason: 'No Solana panel is mounted in this detail yet. The gateway reads slot/health/epoch via Helius with a keyless Solana public RPC fallback, labelled by actual source; nothing is shown here until a panel mounts it.' },
       { id: 'other-chains', title: 'Per-chain height / gas / finality observation', state: 'NOT_CONNECTED', reason: 'Finality and other chains beyond Ethereum/Base gas+height above are not wired here; no chain figure is derived from another chain.' },
     ],
   },
@@ -297,9 +302,10 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
     workspaceId: 'mining',
     panels: [
       { kind: 'bitcoin-tip', note: 'Proof-of-work network observation: Bitcoin block height (Blockstream Esplora, keyless, read-only). Height is not hashrate, difficulty, or mining income.' },
+      { kind: 'depth2', depth2: 'mining', note: 'Mining observation: network hashrate, difficulty, and next-adjustment estimate (mempool.space, keyless). Hashrate/difficulty is not miner revenue or income.' },
     ],
     notConnectedLegs: [
-      { id: 'hashrate-difficulty', title: 'Hashrate / difficulty / miner revenue observation', state: 'NOT_CONNECTED', reason: 'No hashrate, difficulty or miner-revenue source is wired; none is derived from block height.' },
+      { id: 'miner-revenue', title: 'Miner revenue / income observation', state: 'NOT_CONNECTED', reason: 'No miner-revenue source is wired; revenue is never derived from hashrate, difficulty, or block height.' },
     ],
   },
   btcfi: {
@@ -326,9 +332,10 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
     panels: [
       { kind: 'yields', projects: ['curve-dex'], note: `Gauge-adjacent context only: Curve pools in the watched set. A pool rate is NOT a gauge vote, bribe, or incentive figure. ${YIELDS_SOURCE_NOTE}` },
           { kind: 'dexdepth', dexdepth: 'curve', note: 'DEX depth: Curve main pool totals/coin prices (keyless). Pool state is not a gauge vote, bribe, or incentive figure.' },
+      { kind: 'depth2', depth2: 'curve-gauges', note: 'Curve gauge relative weights (keyless, Curve-reported). Weight is not a bribe, incentive, or emission figure; no vote is cast here.' },
     ],
     notConnectedLegs: [
-      { id: 'gauge-votes', title: 'Gauge vote / bribe / incentive observation', state: 'NOT_CONNECTED', reason: 'No gauge-vote or bribe-market source is wired; nothing is derived from pool APY.' },
+      { id: 'gauge-bribes', title: 'Gauge bribe / incentive-market observation', state: 'NOT_CONNECTED', reason: 'No bribe-market or incentive source is wired; nothing is derived from gauge weight or pool APY.' },
     ],
   },
   'bot-ops': {

@@ -71,4 +71,23 @@ check('trading brief empty evidence = NO_DATA, qualitative only',
   !/confidence|win ?rate|risk grade|bullish|bearish|%/i.test(JSON.stringify(brief)));
 check('progress honesty guard clean', progressHonestyViolations().length === 0, progressHonestyViolations().join(','));
 
+// --- package 3: responsive ring/grouping + talk stage (source checks) ---
+import { readFileSync } from 'node:fs';
+const cg = readFileSync('src/worlds/CryptoGlobe58.tsx', 'utf8');
+check('tablet md ring scaled (not lg-only)',
+  /min-h-\[620px\] md:block lg:min-h-\[760px\]/.test(cg) &&
+  /h-\[300px\] w-\[300px\][^"]*md:block lg:h-\[430px\]/.test(cg));
+check('phone grouped all-58, dimmed not hidden',
+  /md:hidden/.test(cg) && /ALL 58 SHOWN/.test(cg) && /opacity-30/.test(cg) &&
+  !/visible\.map/.test(cg));
+check('phone chips + pop controls 44px',
+  /min-h-\[44px\] rounded-full/.test(cg) &&
+  (cg.match(/min-h-\[44px\]/g) || []).length >= 6 &&
+  !/min-h-\[36px\] rounded border/.test(cg));
+const talk = readFileSync('src/worlds/BotTalkFullScreen.tsx', 'utf8');
+check('talk figure clamped on phone',
+  /w-\[min\(72vw,300px\)\]/.test(talk) && /\[!h-auto\]|!h-auto/.test(talk));
+check('talk settings collapse toggle, phone-default collapsed',
+  /settingsOpen/.test(talk) && /aria-expanded=\{settingsOpen\}/.test(talk) &&
+  /window\.innerWidth >= 768/.test(talk));
 report();

@@ -106,8 +106,8 @@ export const SwapDeskPanel: React.FC = () => {
     setBalances(null);
     setMsg(
       n === 'base'
-        ? 'Base — the low-fee leg. Same wallet address, same safety gate; quotes run Paraswap → KyberSwap → CoW Swap → Velora, balances read from the public Base RPC.'
-        : 'Ethereum mainnet — quotes run Paraswap → KyberSwap → CoW Swap → Velora; balances read from Blockscout.',
+        ? 'Base — the low-fee leg. Same wallet address, same safety gate; quotes run Paraswap → KyberSwap → CoW Swap → Velora → OpenOcean, balances read from the public Base RPC.'
+        : 'Ethereum mainnet — quotes run Paraswap → KyberSwap → CoW Swap → Velora → OpenOcean; balances read from Blockscout.',
     );
   };
 

@@ -24,4 +24,10 @@ check('dock settings default snap auto', logic.includes('defaultDock') && logic.
   && ui.includes('SNAP TO EDGE') && ui.includes('AUTO-DOCK ON MINIMIZE'));
 check('prefs persisted validated', logic.includes('mti6_conversational_v3') && logic.includes('conversationalViolations'));
 check('canonical roster no angels as tribe', ui.includes("b.kind !== 'ANGEL'") && !ui.includes('Risk Bot'));
+check('layoutSeats clamped + responsive grid cols',
+  logic.includes('clampSeat') && logic.includes('stage < 420 ? 1 : stage < 720 ? 2 : 3')
+  && logic.includes('stage - w - 8'));
+check('drag/dock clamps inside stage',
+  ui.includes('rect.width - winW') && ui.includes('rect.height - 64')
+  && ui.includes('calc(100% - 16px)') && logic.includes('winW >= stageW - 16'));
 report();

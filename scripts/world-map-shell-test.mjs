@@ -7,7 +7,11 @@ const container = readFileSync('src/worlds/GlobeMapContainer.tsx', 'utf8');
 const gestures = readFileSync('src/worlds/WorldMapEngine-gestures.ts', 'utf8');
 const engine = readFileSync('src/worlds/WorldMapEngine-core.tsx', 'utf8');
 
-check('map full viewport height', core.includes('h-[calc(100dvh-72px)]') && core.includes('absolute inset-0'));
+const appCore = readFileSync('src/app-core.tsx', 'utf8');
+check('globe full-screen shell h-dvh, main p-0 max-w-none, globe h-full min-h-0',
+  appCore.includes("'h-dvh overflow-hidden'") && appCore.includes('max-w-none flex-1 min-h-0 p-0')
+  && core.includes('relative h-full min-h-0') && !core.includes('min-h-[540px]')
+  && core.includes('absolute inset-0'));
 check('edge toggles top/bottom + named left/right tabs',
   core.includes("edgeBtn('top'") && core.includes("edgeBtn('bottom'") && core.includes('LEFT_TABS') && core.includes('RIGHT_TABS'));
 check('drawers closed by default (map full screen)',
@@ -21,7 +25,9 @@ check('shift dblclick zoom out', gestures.includes('e.shiftKey ? -1 : 1'));
 check('keyboard zoom/pan', gestures.includes("e.key === '+'") && gestures.includes('ArrowLeft'));
 check('zoom slider z0-z21 + 44px controls', engine.includes('max={21}') && engine.includes('h-11 w-11'));
 check('zoom cap 21 location level', gestures.includes('Math.min(21'));
-check('no scroll past map (body locked)', core.includes("document.body.style.overflow = 'hidden'"));
+check('no scroll past map (html+body locked, overscroll none, restored)',
+  core.includes("html.style.overflow = 'hidden'") && core.includes("document.body.style.overflow = 'hidden'")
+  && core.includes("overscrollBehavior = 'none'") && core.includes('prev.htmlOverflow'));
 check('small edge toggles + dropdown options', core.includes('h-8 min-w-8') && core.includes('dropdown options') && core.includes('EDGE_OPTIONS'));
 check('collapse all', core.includes('COLLAPSE ALL') && core.includes('collapseAll'));
 check('talk full screen + faded prior', core.includes('BotTalkFullScreen') && core.includes('opacity-40'));
@@ -29,17 +35,41 @@ check('info bubbles recorded', core.includes('BUBBLES') && core.includes('EXECUT
 const talk = readFileSync('src/worlds/BotTalkFullScreen.tsx', 'utf8');
 check('talk any bot STAR+12+4', talk.includes('TRIBE_PRINCIPALS') && talk.includes('ANGEL_LOOKS') && talk.includes('backdrop-blur'));
 const orb = readFileSync('src/app-star-orb.tsx', 'utf8');
-check('chat floating bottom-right above drawers', orb.includes('fixed bottom-5 right-5 z-[70]') && orb.includes('CHAT'));
+check('chat floating bottom-right above drawers, safe-area orb, rounded-full img',
+  orb.includes('fixed z-[70]') && orb.includes('env(safe-area-inset-bottom)')
+  && orb.includes('env(safe-area-inset-right)') && orb.includes('rounded-full object-cover')
+  && orb.includes('CHAT'));
 
 check('named left edge tabs', ['Layers','Intelligence','Earnings','Bot Activity','Alerts'].every(n=>core.includes(`label:'${n}'`)));
 check('named right edge tabs', ['Data Sources','Filters','View Modes','Analytics','Missions'].every(n=>core.includes(`label:'${n}'`)));
 check('edge tab slide-out + auto-collapse', core.includes('tabPanel') && core.includes('setOpenTab(null)'));
-check('alerts red only confirmed/active', core.includes("a.state === 'CONFIRMED' || a.state === 'ACTIVE'"));
+check('alerts red only ACTIVE, CONFIRMED amber (globe+orb+shell)',
+  core.includes("a.state === 'ACTIVE'") && core.includes("a.state==='CONFIRMED'?'border-[#FFB020]")
+  && !core.includes("a.state === 'CONFIRMED' || a.state === 'ACTIVE'")
+  && orb.includes("a.state === 'ACTIVE'") && orb.includes("'confirmed' ? '#FFB020'")
+  && readFileSync('src/app-shell-state.ts', 'utf8').includes("a.state === 'ACTIVE' && a.severity === 'CRITICAL'")
+  && readFileSync('src/appearance.css', 'utf8').includes("[data-mti6-mood='confirmed']"));
 check('talk exact context restore', core.includes('savedContextRef') && core.includes('closeTalk'));
-check('multi-bot participant windows', talk.includes('ParticipantWindows') && talk.includes('PARTICIPANTS'));
+check('multi-bot participant windows', talk.includes('ParticipantWindows') && talk.includes('PARTICIPANT WINDOWS'));
 check('window minimize/resize/dock/close', ['Minimize','Resize','Dock','Close'].every(n=>talk.includes(n)) && talk.includes("dock: 'none'"));
 check('bubble expand/collapse/drag + tribe colour', talk.includes('expanded') && talk.includes('dragRef') && talk.includes('TRIBE_LOOKS'));
 check('canonical names not Risk/Yield bots', !talk.includes('RISK BOT') && !talk.includes('YIELD BOT'));
-check('floating states purple/blue/red', orb.includes('#8B5CFF') && orb.includes('#00B7FF') && orb.includes('#FF3B30') && orb.includes('data-orb-state'));
+check('floating states purple/blue/red + amber confirmed', orb.includes('#8B5CFF') && orb.includes('#00B7FF') && orb.includes('#FF3B30') && orb.includes('#FFB020') && orb.includes('data-orb-state'));
 check('chat fade backdrop restore', orb.includes('backdrop-blur-[2px]'));
+check('safe-area globe top/bottom controls', core.includes('env(safe-area-inset-top)') && core.includes('env(safe-area-inset-bottom)'));
+const living = readFileSync('src/worlds/LivingWorldLayer.tsx', 'utf8');
+check('living panel collapsed pill on phone + QUEUED not DONE',
+  living.includes('(max-width: 639px)') && living.includes('Expand Living World panel')
+  && living.includes('rounded-full') && living.includes('setWork(plan)')
+  && !living.includes("state: 'DONE' as const"));
+const css = readFileSync('src/index.css', 'utf8');
+check('coarse-pointer inputs 16px + focus-visible ring',
+  css.includes('@media (pointer: coarse)') && css.includes('font-size: 16px') && css.includes(':focus-visible'));
+const cats = readFileSync('src/crypto-categories.ts', 'utf8');
+check('crypto category accents non-status violet/cyan/grey',
+  !['#FFB020', '#32D74B', '#00E5A0', '#FF5C8A', '#FF3B30'].some((c) => cats.includes(c)));
+const cg58 = readFileSync('src/worlds/CryptoGlobe58.tsx', 'utf8');
+check('CryptoGlobe58 icons violet/cyan/grey, no status green/amber icons',
+  cg58.includes("m.done ? 'text-[#8B5CFF]' : 'text-[#B8B8B8]'")
+  && cg58.includes("a.earned ? 'text-[#00B7FF]'") && !cg58.includes('text-[#32D74B]'));
 report();

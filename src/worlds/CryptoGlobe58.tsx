@@ -63,7 +63,7 @@ export const CryptoCommandStrip: React.FC<{ compact?: boolean }> = ({ compact })
               <p className="font-mono text-[9px] text-[#00B7FF]">MISSIONS</p>
               {p.missions.map((m) => (
                 <p key={m.id} className="font-mono text-[11px] text-[#B8B8B8]">
-                  <span className={m.done ? 'text-[#32D74B]' : 'text-[#FFB020]'}>{m.done ? '✓' : '○'}</span>{' '}
+                  <span className={m.done ? 'text-[#8B5CFF]' : 'text-[#B8B8B8]'}>{m.done ? '✓' : '○'}</span>{' '}
                   {m.label} <span className="text-white/60">({m.progress})</span>
                 </p>
               ))}
@@ -72,7 +72,7 @@ export const CryptoCommandStrip: React.FC<{ compact?: boolean }> = ({ compact })
               <p className="font-mono text-[9px] text-[#00B7FF]">ACHIEVEMENTS</p>
               {p.achievements.map((a) => (
                 <p key={a.id} className="font-mono text-[11px] text-[#B8B8B8]">
-                  <span className={a.earned ? 'text-[#32D74B]' : 'text-white/40'}>{a.earned ? '★' : '☆'}</span>{' '}
+                  <span className={a.earned ? 'text-[#00B7FF]' : 'text-[#B8B8B8]'}>{a.earned ? '★' : '☆'}</span>{' '}
                   {a.label} <span className="text-white/60">({a.evidence})</span>
                 </p>
               ))}
@@ -137,7 +137,7 @@ export const CryptoGlobe58: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
     return (
       <button key={id} type="button" onClick={() => open(id)} style={style}
         title={`${w.title} — ${cat?.label} — ${mastery}`}
-        className={`min-h-[36px] rounded-full border px-2 py-1 font-mono text-[9px] leading-tight transition hover:scale-105 ${dim ? 'opacity-30' : ''} ${selected === id ? 'bg-[#8B5CFF] text-white' : 'bg-[#0b0b0b]/90 text-white'}`}
+        className={`min-h-[44px] rounded-full border px-2 py-1 md:min-h-[36px] lg:min-h-[40px] font-mono text-[9px] leading-tight transition hover:scale-105 ${dim ? 'opacity-30' : ''} ${selected === id ? 'bg-[#8B5CFF] text-white' : 'bg-[#0b0b0b]/90 text-white'}`}
         // accent border per category (navigation colour, not status)
         ref={undefined}>
         <span style={{ color: selected === id ? '#fff' : cat?.accent }}>●</span> {w.title.replace(/ Center| Command Center/g, '')}
@@ -152,7 +152,7 @@ export const CryptoGlobe58: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
       <CryptoCommandStrip />
       {/* Layer rail: 8 master categories + All (toggle/select) */}
       <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Crypto categories">
-        {[{ id: 'all', label: 'ALL 58', accent: '#ffffff' }, ...CRYPTO_CATEGORIES].map((c) => (
+        {[{ id: 'all', label: 'ALL 58', accent: '#B8B8B8' }, ...CRYPTO_CATEGORIES].map((c) => (
           <button key={c.id} type="button" role="tab" aria-selected={category === c.id}
             onClick={() => pickCategory(c.id)}
             className={`min-h-[44px] rounded-full border px-3 font-mono text-[10px] ${category === c.id ? 'bg-[#00B7FF] font-bold text-black' : 'border-white/20 bg-[#101010] text-white'}`}>
@@ -188,38 +188,46 @@ export const CryptoGlobe58: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
       {/* The big Crypto Globe: sphere center, 58 selections surround */}
       <div className="relative overflow-hidden rounded-2xl border border-[#00B7FF]/30 bg-[#050505] p-4"
         style={{ backgroundImage: 'radial-gradient(700px 420px at 50% 45%, rgba(139,92,255,0.22), transparent 65%), radial-gradient(500px 320px at 50% 45%, rgba(0,183,255,0.14), transparent 60%)' }}>
-        <div className="pointer-events-none absolute left-1/2 top-1/2 hidden h-[430px] w-[430px] -translate-x-1/2 -translate-y-1/2 rounded-full lg:block"
+        <div className="pointer-events-none absolute left-1/2 top-1/2 hidden h-[300px] w-[300px] -translate-x-1/2 -translate-y-1/2 rounded-full md:block lg:h-[430px] lg:w-[430px]"
           style={{
             background: 'radial-gradient(circle at 35% 30%, rgba(0,183,255,0.35), rgba(139,92,255,0.18) 45%, rgba(5,5,5,0.9) 78%)',
             boxShadow: '0 0 90px rgba(0,183,255,0.35), inset 0 0 70px rgba(139,92,255,0.35)',
             border: '1px solid rgba(0,183,255,0.45)',
           }} aria-hidden="true" />
-        <div className="pointer-events-none absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 text-center lg:block" aria-hidden="true">
+        <div className="pointer-events-none absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 text-center md:block" aria-hidden="true">
           <p className="font-mono text-sm font-bold tracking-widest text-white">CRYPTO GLOBE</p>
           <p className="font-mono text-[10px] text-[#B8B8B8]">58 SCREENS · {progress.discovered} DISCOVERED</p>
           <p className="font-mono text-[10px] text-[#8B5CFF]">STAR COMMANDS · EXECUTION DISABLED</p>
         </div>
-        {/* Surrounding ring on large screens */}
-        <div className="relative hidden min-h-[760px] lg:block">
+        {/* Surrounding ring: tablet (md, scaled) + large screens */}
+        <div className="relative hidden min-h-[620px] md:block lg:min-h-[760px]">
           {CRYPTO_WORKSPACES.map((w, i) => {
             const angle = (i / CRYPTO_WORKSPACES.length) * Math.PI * 2 - Math.PI / 2;
             const rx = 46; const ry = 47;
             const x = 50 + rx * Math.cos(angle); const y = 50 + ry * Math.sin(angle);
             return chip(w.id, {
               position: 'absolute', left: `${x}%`, top: `${y}%`,
-              transform: 'translate(-50%,-50%)', maxWidth: '150px',
+              transform: 'translate(-50%,-50%)', maxWidth: '132px',
               borderColor: categoryForWorkspace(w.id)?.accent,
             });
           })}
         </div>
-        {/* Grid fallback: phone/tablet (all 58, same selections) */}
-        <div className="relative flex flex-wrap gap-1.5 lg:hidden">
-          {visible.map((w) => chip(w.id, { borderColor: categoryForWorkspace(w.id)?.accent }))}
-          {category !== 'all' && (
-            <p className="w-full font-mono text-[9px] text-[#B8B8B8]">
-              SHOWING {visible.length} IN THIS CATEGORY — ALL 58 STAY IN THE SELECT ABOVE.
-            </p>
-          )}
+        {/* Phone: all 58 grouped by category — non-selected
+            categories dimmed, never hidden. */}
+        <div className="relative space-y-3 md:hidden">
+          {CRYPTO_CATEGORIES.map((c) => (
+            <div key={c.id} className="space-y-1.5">
+              <p className="font-mono text-[9px] font-bold" style={{ color: c.accent }}>
+                {c.label.toUpperCase()} · {c.workspaceIds.length}
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {c.workspaceIds.map((id) => chip(id, { borderColor: c.accent }))}
+              </div>
+            </div>
+          ))}
+          <p className="font-mono text-[9px] text-[#B8B8B8]">
+            ALL 58 SHOWN — {category === 'all' ? 'NO CATEGORY FILTER' : `${visible.length} IN THE SELECTED CATEGORY, THE REST DIMMED`}.
+          </p>
         </div>
       </div>
 
@@ -235,20 +243,20 @@ export const CryptoGlobe58: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
               <span className="ml-auto flex flex-wrap items-center gap-1">
                 {(['screen', 'mission', 'progress'] as const).map((t) => (
                   <button key={t} type="button" onClick={() => setTab(t)}
-                    className={`min-h-[36px] rounded border px-2 font-mono text-[9px] ${tab === t ? 'bg-[#00B7FF] font-bold text-black' : 'border-white/20 text-white'}`}>
+                    className={`min-h-[44px] rounded border px-2.5 font-mono text-[9px] ${tab === t ? 'bg-[#00B7FF] font-bold text-black' : 'border-white/20 text-white'}`}>
                     {t.toUpperCase()}
                   </button>
                 ))}
                 {(['S', 'M', 'L', 'XL'] as PopSize[]).map((s) => (
                   <button key={s} type="button" onClick={() => pickSize(s)} aria-label={`Resize pop ${s}`}
-                    className={`min-h-[36px] rounded border px-2 font-mono text-[9px] ${size === s ? 'bg-[#8B5CFF] text-white' : 'border-white/20 text-white'}`}>{s}</button>
+                    className={`min-h-[44px] rounded border px-2.5 font-mono text-[9px] ${size === s ? 'bg-[#8B5CFF] text-white' : 'border-white/20 text-white'}`}>{s}</button>
                 ))}
                 <button type="button" onClick={() => togglePin(sel.id)}
-                  className="min-h-[36px] rounded border border-white/20 px-2 font-mono text-[9px] text-white">
+                  className="min-h-[44px] rounded border border-white/20 px-2.5 font-mono text-[9px] text-white">
                   {pinned.includes(sel.id) ? 'UNPIN' : 'PIN'}
                 </button>
                 <button type="button" onClick={() => setSelected(null)} aria-label="Close screen"
-                  className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded border border-white/20 font-mono text-white">×</button>
+                  className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded border border-white/20 font-mono text-white">×</button>
               </span>
             </div>
             <div className="overflow-y-auto p-3">
