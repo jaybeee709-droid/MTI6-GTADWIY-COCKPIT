@@ -249,7 +249,7 @@ export const AGI_UNLOCK_BOARD: UnlockRow[] = [
     unlock: 'Worker runtime service runs on Daniel’s VPS with tasks stored server-side',
     ownerGate: 'VPS provisioning + Daniel approves the service going live',
     evidenceRequired: 'Measured server ticks from the VPS runtime, freshness-stamped like bots.serverStatus' },
-  { id: 'server-tick-rotation', capability: 'Server-tick DEX practice/research rotation (STAR + 3 Tribe)', state: 'SERVER_TICK',
+  { id: 'server-tick-rotation', capability: 'Server-tick DEX practice/research rotation (STAR + ALL 12 Tribe + workers)', state: 'SERVER_TICK',
     unlock: 'Already ticking when measured fresh; production schedule fires on the published deploy',
     ownerGate: 'Production merge stays Daniel’s explicit decision',
     evidenceRequired: 'Fresh bots.serverStatus read (tickCount > 0, last run within two intervals)' },

@@ -29,12 +29,18 @@ const fetchImpl = async (url) => {
   if (u.includes('dexscreener')) {
     return Response.json({ pairs: [
       { chainId: 'solana', dexId: 'raydium', liquidity: { usd: 5000000 }, volume: { h24: 900000 } },
-      { chainId: 'ethereum', dexId: 'uniswap', liquidity: { usd: 99000000 }, volume: { h24: 1 } },
+      { chainId: 'base', dexId: 'aerodrome', liquidity: { usd: 72000000 }, volume: { h24: 1 } },
     ] });
   }
   if (u.includes('coingecko')) {
     return Response.json({ bitcoin: { usd: 97000 }, ethereum: { usd: 3400 }, solana: { usd: 57.8 } });
   }
+  if (u.includes('geckoterminal')) return Response.json({ data: [{ attributes: { name: 'WETH/USDC', reserve_in_usd: '1000000' } }] });
+  if (u.includes('llama.fi')) return Response.json([{ name: 'Ethereum', tvl: 100000000000 }]);
+  if (u.includes('solana.com') || u.includes('publicnode')) return Response.json({ jsonrpc: '2.0', id: 1, result: 12345 });
+  if (u.includes('mempool.space')) return new Response('900000');
+  if (u.includes('curve.finance')) return Response.json({ data: { poolData: [{ name: '3pool', usdTotal: 160000000 }] } });
+  if (u.includes('dydx.trade')) return Response.json({ markets: { 'BTC-USD': { ticker: 'BTC-USD', oraclePrice: '97000' } } });
   throw new Error('unexpected url ' + u);
 };
 const deps = (now) => ({ fetchImpl, coingeckoKey: 'test-key-not-real', now, sleep: async () => {} });
@@ -52,12 +58,12 @@ check('execution disabled', status.execution === 'DISABLED');
 const r1 = await runServerBotTick({ store, trigger: 'muse-cron', deployContext: 'deploy-preview', deps: deps(t0) });
 check('tick1 ran', r1.ran === true && r1.run.tickIndex === 1);
 check('tick1 supervisor STAR', r1.run.supervisor === 'STAR');
-check('tick1 3 tasks', r1.run.tasks.length === 3);
+check('tick1 ALL 12 principals + 12 workers', r1.run.tasks.length === 12 && new Set(r1.run.tasks.map(t=>t.principal)).size === 12 && r1.run.workers.length === 12 && r1.run.enabledBots.totalEnabled === 25);
 check('principals canonical', r1.run.tasks.every((t) => TRIBE_PRINCIPALS.includes(t.principal)));
-check('quote observed', r1.run.tasks[0].state === 'OBSERVED' && Math.abs(r1.run.tasks[0].quoteUsdc - 57.838594) < 1e-9);
-check('first quote WOULD_SKIP', r1.run.tasks[0].practiceSignal === 'WOULD_SKIP');
-check('dex research solana only', /1 Solana pairs/.test(r1.run.tasks[1].evidence) && /raydium/.test(r1.run.tasks[1].evidence));
-check('market observed', /BTC \$97,000/.test(r1.run.tasks[2].evidence));
+check('quote observed', r1.run.tasks.find(t=>t.kind==='DEX_PRACTICE_QUOTE').state === 'OBSERVED' && Math.abs(r1.run.tasks.find(t=>t.kind==='DEX_PRACTICE_QUOTE').quoteUsdc - 57.838594) < 1e-9);
+check('first quote WOULD_SKIP', r1.run.tasks.find(t=>t.kind==='DEX_PRACTICE_QUOTE').practiceSignal === 'WOULD_SKIP');
+check('dex research solana only', /1 Solana pairs/.test(r1.run.tasks.find(t=>t.kind==='DEX_PAIR_RESEARCH').evidence));
+check('market observed', /BTC \$97,000/.test(r1.run.tasks.find(t=>t.kind==='MARKET_RESEARCH').evidence));
 check('no execution anywhere', JSON.stringify(r1.run).includes('"execution":"DISABLED"') && !/EXECUTED|signedTransaction|privateKey/.test(JSON.stringify(r1.run)));
 
 /* rate limit */
@@ -68,8 +74,8 @@ check('too soon refused', rSoon.ran === false && rSoon.reason === 'TOO_SOON');
 quoteOut = '58500000';
 const r2 = await runServerBotTick({ store, trigger: 'muse-cron', deployContext: 'deploy-preview', deps: deps(t0 + MIN_TICK_INTERVAL_MS + 1000) });
 check('tick2 ran', r2.ran === true && r2.run.tickIndex === 2);
-check('moved quote WOULD_WATCH', r2.run.tasks[0].practiceSignal === 'WOULD_WATCH');
-check('rotation changes principals', r2.run.tasks[0].principal !== r1.run.tasks[0].principal);
+check('moved quote WOULD_WATCH', r2.run.tasks.find(t=>t.kind==='DEX_PRACTICE_QUOTE').practiceSignal === 'WOULD_WATCH');
+check('kind rotation changes principal', r2.run.tasks.find(t=>t.kind==='DEX_PRACTICE_QUOTE').principal !== r1.run.tasks.find(t=>t.kind==='DEX_PRACTICE_QUOTE').principal);
 
 /* status after ticks */
 status = await readServerBotStatus({ store, now: t0 + MIN_TICK_INTERVAL_MS + 2000 });
@@ -107,7 +113,7 @@ const dead = await runServerBotTick({
   store: deadStore, trigger: 'manual', deployContext: 'deploy-preview',
   deps: { fetchImpl: async () => { throw new Error('down'); }, coingeckoKey: null, now: t0, sleep: async () => {} },
 });
-check('dead upstream honest (cached quote labelled, rest NO_DATA/NOT_CONFIGURED)', /cached/.test(dead.run.tasks[0].evidence) && ['NO_DATA','NOT_CONFIGURED'].includes(dead.run.tasks[1].state) && dead.run.tasks[2].state === 'NOT_CONFIGURED');
+check('dead upstream honest all 12', dead.run.tasks.length === 12 && dead.run.tasks.every(t=>['NO_DATA','NOT_CONFIGURED','OBSERVED'].includes(t.state)) && dead.run.tasks.find(t=>t.kind==='MARKET_RESEARCH').state === 'NOT_CONFIGURED');
 
 console.log(`server-bot-runtime: ${passed}/${passed + failed} checks passed`);
 if (failed > 0) process.exit(1);

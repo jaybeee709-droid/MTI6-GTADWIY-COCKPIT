@@ -14,7 +14,7 @@
 // with no code change.
 //
 // The tick itself is practice/research only (STAR supervising
-// rotating Tribe principals): Jupiter quote observation,
+// ALL 12 Tribe principals + workers): Jupiter quote observation,
 // DexScreener pair research, CoinGecko market research.
 // Execution is DISABLED by construction — no keys, no signing,
 // no sending, no earnings claimed.

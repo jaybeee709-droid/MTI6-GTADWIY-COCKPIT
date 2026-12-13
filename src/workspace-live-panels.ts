@@ -352,7 +352,7 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
   'bot-ops': {
     workspaceId: 'bot-ops',
     panels: [
-      { kind: 'server-bots', note: 'Server bot runtime observation: STAR supervising rotating Tribe principals on the Netlify scheduled tick (bots.serverStatus gateway). Practice/research only — execution DISABLED, no earnings claimed. NOT_YET_RUN / STALE / DATA_UNAVAILABLE render as-is.' },
+      { kind: 'server-bots', note: 'Server bot runtime observation: STAR supervising ALL 12 Tribe principals + workers on the Netlify scheduled tick (bots.serverStatus gateway). Practice/research only — execution DISABLED, no earnings claimed. NOT_YET_RUN / STALE / DATA_UNAVAILABLE render as-is.' },
           { kind: 'dexdepth', dexdepth: 'quotes', note: 'DEX depth: the quote lanes bots practice against, Base 10/25/100 USDC to WETH (keyless, quote-only). Practice observation, execution disabled.' },
     ],
     notConnectedLegs: [

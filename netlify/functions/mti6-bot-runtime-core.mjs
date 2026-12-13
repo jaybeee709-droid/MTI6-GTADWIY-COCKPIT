@@ -2,7 +2,7 @@
 // Daniel: "Server bots now").
 //
 // WHAT THIS IS: the first server-side bot runtime. A tick runs
-// STAR-supervised Tribe tasks on the server (Netlify Function),
+// STAR-supervised ALL Tribe tasks on the server (Netlify Function),
 // not in the page: DEX practice (Jupiter quote-only observation),
 // DEX pair research (DexScreener keyless), and market research
 // (CoinGecko keyed when configured). Each tick writes one honest
@@ -43,10 +43,30 @@ export const TRIBE_PRINCIPALS = [
   "SIMEON", "LEVI", "ISSACHAR", "ZEBULUN", "JOSEPH", "BENJAMIN",
 ];
 
+/* Daniel 2026-12-13: "Enable them all." Every tick now runs
+ * STAR (supervisor) + ALL 12 canonical Tribe principals, each
+ * spawning one recorded server worker for its practice/research
+ * task. Kinds rotate across principals tick to tick. */
+export const ENABLED_BOTS = {
+  supervisor: "STAR",
+  principals: TRIBE_PRINCIPALS,
+  workersPerPrincipal: 1,
+  totalEnabled: 1 + TRIBE_PRINCIPALS.length * 2,
+  execution: "DISABLED",
+};
 const TASK_KINDS = [
   { kind: "DEX_PRACTICE_QUOTE", label: "DEX practice — Jupiter quote observation (1 SOL → USDC, quote-only)" },
   { kind: "DEX_PAIR_RESEARCH", label: "DEX research — DexScreener SOL pair liquidity/volume observation" },
   { kind: "MARKET_RESEARCH", label: "Market research — CoinGecko BTC/ETH/SOL price observation" },
+  { kind: "BASE_PAIR_RESEARCH", label: "DEX research — DexScreener Base WETH pair observation" },
+  { kind: "BASE_POOL_RESEARCH", label: "Pool research — GeckoTerminal Base pool observation" },
+  { kind: "CHAIN_TVL_RESEARCH", label: "Chain research — DefiLlama chain TVL observation (protocol-reported)" },
+  { kind: "SOLANA_NETWORK_RESEARCH", label: "Network research — Solana public RPC health/slot observation" },
+  { kind: "ETHEREUM_RPC_RESEARCH", label: "RPC research — Ethereum public RPC head/gas observation" },
+  { kind: "BASE_RPC_RESEARCH", label: "RPC research — Base public RPC head/gas observation" },
+  { kind: "BITCOIN_TIP_RESEARCH", label: "Network research — Bitcoin tip height observation (mempool.space)" },
+  { kind: "CURVE_POOL_RESEARCH", label: "Pool research — Curve main pool observation" },
+  { kind: "PERP_MARKET_RESEARCH", label: "Perp research — dYdX market observation (no position)" },
 ];
 
 function fail(code, message, status) {
@@ -157,10 +177,74 @@ async function marketResearch(deps) {
   };
 }
 
+async function fetchJson(deps, url, init = {}) {
+  const fetchImpl = deps.fetchImpl ?? globalThis.fetch;
+  const res = await fetchImpl(url, { ...init, headers: { Accept: "application/json", ...(init.headers ?? {}) }, signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS) });
+  if (!res.ok) return null;
+  return res.json();
+}
+const noData = (what) => ({ state: "NO_DATA", evidence: `${what} returned no usable data this tick; nothing invented.` });
+async function basePairResearch(deps) {
+  const d = await fetchJson(deps, "https://api.dexscreener.com/latest/dex/tokens/0x4200000000000000000000000000000000000006").catch(() => null);
+  const pairs = (d?.pairs ?? []).filter((x) => x?.chainId === "base");
+  if (!pairs.length) return noData("DexScreener Base");
+  const top = [...pairs].sort((a,b)=>(numOrNull(b.liquidity?.usd)??0)-(numOrNull(a.liquidity?.usd)??0))[0];
+  return { state:"OBSERVED", evidence:`${pairs.length} Base WETH pairs observed; deepest on ${top.dexId ?? "UNKNOWN"}, liquidity ${numOrNull(top.liquidity?.usd)===null?"UNKNOWN":"$"+Math.round(top.liquidity.usd).toLocaleString("en-US")} (DexScreener). Research only.` };
+}
+async function basePoolResearch(deps) {
+  const d = await fetchJson(deps, "https://api.geckoterminal.com/api/v2/networks/base/pools?sort=h24_volume_usd_desc&page=1").catch(() => null);
+  const pools = Array.isArray(d?.data) ? d.data : [];
+  if (!pools.length) return noData("GeckoTerminal Base");
+  const a = pools[0]?.attributes ?? {};
+  return { state:"OBSERVED", evidence:`${pools.length} Base pools observed; top ${a.name ?? "UNKNOWN"}, reserve ${a.reserve_in_usd ?? "UNKNOWN"} USD (GeckoTerminal). Research only.` };
+}
+async function chainTvlResearch(deps) {
+  const d = await fetchJson(deps, "https://api.llama.fi/v2/chains").catch(() => null);
+  if (!Array.isArray(d) || !d.length) return noData("DefiLlama chains");
+  const top = [...d].sort((a,b)=>(numOrNull(b.tvl)??0)-(numOrNull(a.tvl)??0))[0];
+  return { state:"OBSERVED", evidence:`${d.length} chains observed; largest protocol-reported TVL ${top.name ?? "UNKNOWN"} ${numOrNull(top.tvl)===null?"UNKNOWN":"$"+Math.round(top.tvl).toLocaleString("en-US")} (DefiLlama). Research only.` };
+}
+async function rpcResearch(deps, url, method, params, what) {
+  const d = await fetchJson(deps, url, { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({jsonrpc:"2.0",id:1,method,params}) }).catch(() => null);
+  if (!d || d.result === undefined) return noData(what);
+  return { state:"OBSERVED", evidence:`${what} ${method} = ${typeof d.result === "object" ? JSON.stringify(d.result).slice(0,120) : d.result}. Read-only observation.` };
+}
+async function bitcoinTipResearch(deps) {
+  const fetchImpl = deps.fetchImpl ?? globalThis.fetch;
+  try {
+    const res = await fetchImpl("https://mempool.space/api/blocks/tip/height", { signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS) });
+    const txt = res.ok ? (await res.text()).trim() : "";
+    if (!/^\d+$/.test(txt)) return noData("mempool.space");
+    return { state:"OBSERVED", evidence:`Bitcoin tip height ${txt} (mempool.space). Observation only — no broadcast capability.` };
+  } catch { return noData("mempool.space"); }
+}
+async function curvePoolResearch(deps) {
+  const d = await fetchJson(deps, "https://api.curve.finance/api/getPools/ethereum/main").catch(() => null);
+  const pools = d?.data?.poolData ?? [];
+  if (!pools.length) return noData("Curve");
+  const top = [...pools].sort((a,b)=>(numOrNull(b.usdTotal)??0)-(numOrNull(a.usdTotal)??0))[0];
+  return { state:"OBSERVED", evidence:`${pools.length} Curve main pools observed; largest ${top.name ?? "UNKNOWN"}, USD total ${numOrNull(top.usdTotal)===null?"UNKNOWN":"$"+Math.round(top.usdTotal).toLocaleString("en-US")} (Curve). Research only.` };
+}
+async function perpMarketResearch(deps) {
+  const d = await fetchJson(deps, "https://indexer.dydx.trade/v4/perpetualMarkets").catch(() => null);
+  const markets = d?.markets ? Object.values(d.markets) : [];
+  if (!markets.length) return noData("dYdX indexer");
+  const btc = markets.find((m) => m?.ticker === "BTC-USD");
+  return { state:"OBSERVED", evidence:`${markets.length} dYdX perp markets observed${btc ? `; BTC-USD oracle ${btc.oraclePrice ?? "UNKNOWN"}` : ""} (dYdX indexer). Observation only — no position.` };
+}
 const RUNNERS = {
   DEX_PRACTICE_QUOTE: dexPracticeQuote,
   DEX_PAIR_RESEARCH: dexPairResearch,
   MARKET_RESEARCH: marketResearch,
+  BASE_PAIR_RESEARCH: basePairResearch,
+  BASE_POOL_RESEARCH: basePoolResearch,
+  CHAIN_TVL_RESEARCH: chainTvlResearch,
+  SOLANA_NETWORK_RESEARCH: (deps) => rpcResearch(deps, "https://api.mainnet-beta.solana.com", "getSlot", [], "Solana public RPC"),
+  ETHEREUM_RPC_RESEARCH: (deps) => rpcResearch(deps, "https://ethereum-rpc.publicnode.com", "eth_blockNumber", [], "Ethereum public RPC"),
+  BASE_RPC_RESEARCH: (deps) => rpcResearch(deps, "https://base-rpc.publicnode.com", "eth_blockNumber", [], "Base public RPC"),
+  BITCOIN_TIP_RESEARCH: bitcoinTipResearch,
+  CURVE_POOL_RESEARCH: curvePoolResearch,
+  PERP_MARKET_RESEARCH: perpMarketResearch,
 };
 
 /* One server tick. store: { getJSON(key), setJSON(key, value) }.
@@ -180,10 +264,8 @@ export async function runServerBotTick({ store, trigger, deployContext, deps = {
   }
   const tickIndex = (prevState?.tickCount ?? 0) + 1;
   const startedAt = new Date(now).toISOString();
-  const tasks = [];
-  for (let i = 0; i < TASK_KINDS.length; i++) {
-    const principal = TRIBE_PRINCIPALS[(tickIndex * TASK_KINDS.length + i) % TRIBE_PRINCIPALS.length];
-    const { kind, label } = TASK_KINDS[i];
+  const tasks = await Promise.all(TRIBE_PRINCIPALS.map(async (principal, i) => {
+    const { kind, label } = TASK_KINDS[(i + tickIndex) % TASK_KINDS.length];
     let outcome;
     try {
       outcome = await RUNNERS[kind](deps);
@@ -192,6 +274,7 @@ export async function runServerBotTick({ store, trigger, deployContext, deps = {
     }
     const task = {
       principal,
+      workerId: `${principal}-W${tickIndex}`,
       kind,
       label,
       state: outcome.state,
@@ -210,8 +293,9 @@ export async function runServerBotTick({ store, trigger, deployContext, deps = {
         task.practiceNote = "Practice only: first quote on record, no comparison yet — WOULD_SKIP. No order placed.";
       }
     }
-    tasks.push(task);
-  }
+    return task;
+  }));
+  const workers = tasks.map((t) => ({ workerId: t.workerId, principal: t.principal, kind: t.kind, state: t.state, execution: "DISABLED" }));
   const finishedAt = new Date(deps.now ?? Date.now()).toISOString();
   const run = {
     id: `server-tick-${tickIndex}`,
@@ -219,6 +303,8 @@ export async function runServerBotTick({ store, trigger, deployContext, deps = {
     trigger,
     deployContext: deployContext ?? "UNKNOWN",
     supervisor: "STAR",
+    enabledBots: ENABLED_BOTS,
+    workers,
     startedAt,
     finishedAt,
     tasks,
@@ -251,6 +337,7 @@ export async function readServerBotStatus({ store, now = Date.now() }) {
       scheduleCron: SCHEDULE_CRON,
       scheduleNote: "Netlify scheduled functions fire only on the published production deploy. Deploy Preview ticks are driven by bots.tick (Muse scheduled worker / manual) until a production or VPS ruling.",
       tickCount: 0,
+      enabledBots: ENABLED_BOTS,
       lastRunAt: null,
       latest: null,
       execution: "DISABLED",
@@ -263,6 +350,7 @@ export async function readServerBotStatus({ store, now = Date.now() }) {
     scheduleCron: SCHEDULE_CRON,
     scheduleNote: "Netlify scheduled functions fire only on the published production deploy. Deploy Preview ticks are driven by bots.tick (Muse scheduled worker / manual) until a production or VPS ruling.",
     tickCount: state.tickCount,
+    enabledBots: ENABLED_BOTS,
     lastRunAt: new Date(state.lastRunAt).toISOString(),
     lastTrigger: state.lastTrigger ?? "UNKNOWN",
     nextAllowedAt: new Date(state.lastRunAt + MIN_TICK_INTERVAL_MS).toISOString(),

@@ -1,6 +1,6 @@
 /* Server bot runtime client (2026-12-12, Daniel: "Server bots
  * now"). The bots run server-side in a Netlify Function
- * (STAR supervising rotating Tribe principals): DEX practice
+ * (STAR supervising ALL 12 Tribe principals + 12 workers): DEX practice
  * quote observation, DEX pair research, market research —
  * practice/research only, execution DISABLED, no keys, no
  * signing, no earnings claimed.
@@ -15,6 +15,7 @@
 
 export interface ServerBotTask {
   principal: string;
+  workerId?: string;
   kind: string;
   label: string;
   state: string;
@@ -31,6 +32,8 @@ export interface ServerBotRun {
   trigger: string;
   deployContext: string;
   supervisor: string;
+  enabledBots?: { supervisor: string; principals: string[]; workersPerPrincipal: number; totalEnabled: number; execution: 'DISABLED' };
+  workers?: { workerId: string; principal: string; kind: string; state: string; execution: 'DISABLED' }[];
   startedAt: string;
   finishedAt: string;
   tasks: ServerBotTask[];
@@ -44,6 +47,7 @@ export interface ServerBotStatus {
   scheduleCron: string;
   scheduleNote?: string;
   tickCount: number | null;
+  enabledBots?: ServerBotRun['enabledBots'];
   lastRunAt: string | null;
   lastTrigger?: string;
   nextAllowedAt?: string;

@@ -166,7 +166,7 @@ export function botAssistPlan(id: string, mode: WorkspaceMode): string[] {
     return [`${title}: manual — you drive, panels observe on demand.`];
   }
   const who = mode === 'AUTOMATIC'
-    ? 'STAR + rotating Tribe principals (automatic practice/research)'
+    ? 'STAR + ALL 12 Tribe principals + workers (automatic practice/research)'
     : 'STAR + assigned Tribe principal (on your request)';
   return [
     `OBSERVE — ${who} watch the live panels on ${title}.`,

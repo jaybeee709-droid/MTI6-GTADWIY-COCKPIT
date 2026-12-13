@@ -40,8 +40,8 @@ function ServerBotRuntimeSection() {
         </span>
       </div>
       <p className="font-mono text-[9px] leading-relaxed text-[#B8B8B8]">
-        STAR SUPERVISES ROTATING TRIBE PRINCIPALS ON THE SERVER — DEX PRACTICE QUOTES,
-        DEX PAIR RESEARCH, MARKET RESEARCH — WHILE THIS PAGE IS CLOSED. SCHEDULE */15
+        STAR SUPERVISES ALL 12 TRIBE PRINCIPALS + 12 WORKERS ON THE SERVER — DEX PRACTICE,
+        PAIR/POOL/RPC/NETWORK/MARKET RESEARCH — WHILE THIS PAGE IS CLOSED. SCHEDULE */15
         FIRES ONLY ON PUBLISHED PRODUCTION (NETLIFY RULE); PREVIEW TICKS ARE DRIVEN BY
         THE MUSE SCHEDULED WORKER OR THE BUTTON BELOW UNTIL A PRODUCTION/VPS RULING.
         PRACTICE SIGNALS ARE WOULD_WATCH / WOULD_SKIP — NO ORDERS, NO FILLS, NO EARNINGS.
@@ -72,7 +72,7 @@ function ServerBotRuntimeSection() {
           {latest.tasks.map((t, i) => (
             <div key={i} className="rounded border border-white/10 bg-[#050505] px-3 py-2">
               <p className="font-mono text-[10px] text-white">
-                {t.principal} · {t.label} · {t.state}
+                {t.principal} · {t.workerId ?? 'WORKER UNKNOWN'} · {t.label} · {t.state}
                 {t.practiceSignal ? ` · ${t.practiceSignal}` : ''}
               </p>
               <p className="font-mono text-[9px] leading-relaxed text-[#B8B8B8]">{t.evidence}</p>
