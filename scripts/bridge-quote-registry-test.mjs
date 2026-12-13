@@ -63,8 +63,8 @@ const reg = await loadBundled('packages/knowledge-data/src/api-registry-core.ts'
 const types = await loadBundled('packages/knowledge-data/src/api-registry-types.ts', 'api-registry-types');
 const all = reg.API_REGISTRY;
 const byId = (id) => all.find((e) => e.id === id);
-check('registry 88 entries / 81 wired after reconciliation',
-  all.length === 88 && all.filter((e) => e.wired).length === 81,
+check('registry 89 entries / 81 wired after reconciliation',
+  all.length === 89 && all.filter((e) => e.wired).length === 81,
   `${all.length}/${all.filter((e) => e.wired).length}`);
 check('no duplicate registry ids', new Set(all.map((e) => e.id)).size === all.length);
 const reconciled = [

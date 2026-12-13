@@ -377,12 +377,38 @@ export function fetchGeckoTerminalPrice(address: string): Promise<Observation<{ 
   });
 }
 
+/** Bitcoin tip-height availability chain (Track 5, 2026-12-13):
+ *  Blockstream Esplora first, mempool.space second — identical
+ *  bare-height semantics, both keyless public read APIs, both
+ *  probed live 2026-12-13 returning height 979940. First success
+ *  wins; both down = NO_DATA. Read-only observation only —
+ *  broadcasting is never exposed as an MTI6 capability. */
+export const BTC_TIP_CHAIN = ['Blockstream Esplora', 'mempool.space'];
+
+const BTC_TIP_LANES: [string, string][] = [
+  ['Blockstream Esplora', 'https://blockstream.info/api/blocks/tip/height'],
+  ['mempool.space', 'https://mempool.space/api/blocks/tip/height'],
+];
+
 export function fetchBitcoinTip(): Promise<Observation<{ height: number }>> {
-  return governed<{ height: number }>('btc:tip:blockstream', 120_000, ['Blockstream Esplora'], async () => {
-    const text = await fetchText('https://blockstream.info/api/blocks/tip/height');
-    const height = Number(text.trim());
-    if (!Number.isInteger(height) || height <= 0) return null;
-    return { value: { height }, source: 'Blockstream Esplora' };
+  return governed<{ height: number }>('btc:tip', 120_000, BTC_TIP_CHAIN, async () => {
+    for (const [source, url] of BTC_TIP_LANES) {
+      try {
+        const height = Number((await fetchText(url)).trim());
+        if (Number.isInteger(height) && height > 0) {
+          return {
+            value: { height },
+            source,
+            note: source === 'mempool.space'
+              ? 'Blockstream Esplora lane failed; tip height served by the mempool.space fallback (keyless, read-only).'
+              : 'Tip height from Blockstream Esplora (keyless, read-only); mempool.space is the wired fallback.',
+          };
+        }
+      } catch {
+        /* lane unreachable — fall through to the next */
+      }
+    }
+    return null;
   });
 }
 

@@ -160,3 +160,17 @@ export const STAR_CHAIN: string[] = [
   'OpenRouter', 'Anthropic Claude', 'Google Gemini',
 ];
 
+
+/* The wired bridge-quote availability chain, verbatim from
+ * BRIDGE_QUOTE_CHAIN in src/live-data-bridge.ts (fetchBridgeQuote:
+ * Across suggested-fees first, deBridge DLN estimation second;
+ * first success wins). Availability fallback only — NOT a route
+ * comparison or best-route selection; each provider's unreported
+ * figures stay null. Both lanes probed live keyless 2026-12-13. */
+export const BRIDGE_QUOTE_CHAIN: string[] = ['Across', 'deBridge DLN'];
+
+/* The wired Bitcoin-tip chain, verbatim from BTC_TIP_CHAIN in
+ * src/live-data-prices.ts (fetchBitcoinTip: Blockstream Esplora
+ * first, mempool.space second; identical tip-height semantics).
+ * Both probed live keyless 2026-12-13 (height 979940 from each). */
+export const BTC_TIP_CHAIN: string[] = ['Blockstream Esplora', 'mempool.space'];

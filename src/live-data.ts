@@ -35,6 +35,7 @@ export {
   fetchDexPairIntel,
   fetchGeckoTerminalPrice,
   fetchBitcoinTip,
+  BTC_TIP_CHAIN,
   HISTORY_CHAIN,
   fetchHistory,
 } from './live-data-prices';
@@ -69,7 +70,7 @@ export {
   parseKaminoReserves,
 } from './live-data-borrow';
 export type { BorrowRow, MorphoMarketSelection, KaminoMarketSelection, KaminoReserveRaw } from './live-data-borrow';
-export { fetchDebridgeBridgeQuote, parseDebridgeEstimation, DEBRIDGE_QUOTE_URL } from './live-data-bridge';
+export { fetchBridgeQuote, fetchDebridgeBridgeQuote, parseAcrossBridgeFee, parseDebridgeEstimation, ACROSS_QUOTE_URL, DEBRIDGE_QUOTE_URL, BRIDGE_QUOTE_CHAIN } from './live-data-bridge';
 export type { BridgeQuoteObs } from './live-data-bridge';
 export {
   rawFromHuman,
