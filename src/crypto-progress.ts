@@ -14,6 +14,12 @@
 import { CRYPTO_WORKSPACES } from './crypto-workspaces-data';
 import { CRYPTO_CATEGORIES } from './crypto-categories';
 import { loadPracticeState, type PracticeOutcome } from './dex-practice';
+/* Level curve single-homed in packages/knowledge-data (shared
+ * with Earnings + mobile/tablet, 2026-12-13); re-exported here
+ * so crypto-progress callers keep their API. */
+import { levelForXp } from './level-curve';
+
+export { levelForXp };
 
 export const PROGRESS_STORE_KEY = 'mti6_crypto_progress_v1';
 export const XP_PER_DISCOVERY = 10;
@@ -68,14 +74,6 @@ export interface CommandProgress {
   serverTicks: number | null;
   perWorkspace: Record<string, WorkspaceProgress>;
   missions: Mission[]; achievements: Achievement[];
-}
-
-/** Level curve: level L needs 100*(L-1) cumulative XP beyond L1
- *  thresholds 0/100/250/450/700/1000... (step grows by 50). */
-export function levelForXp(xp: number): { level: number; xpIntoLevel: number; xpForNextLevel: number } {
-  let level = 1; let floor = 0; let step = 100;
-  while (xp >= floor + step) { floor += step; step += 50; level += 1; }
-  return { level, xpIntoLevel: xp - floor, xpForNextLevel: step };
 }
 
 export function computeProgress(args: {

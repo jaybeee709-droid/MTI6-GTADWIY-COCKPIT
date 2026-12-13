@@ -15,34 +15,13 @@
  * UNVERIFIED until Daniel's gate. The scanner never executes;
  * execution lives only in the Swap Desk's owner-sign flow. */
 import { loadSignals, boardStateAt, type MoneySignal } from './money-radar';
+/* ScannerEntry + SCANNER_NO_DATA_LANES are single-homed in the
+ * shared structured-depth contract (packages/knowledge-data,
+ * mobile/tablet parity 2026-12-13) and re-exported here so
+ * scanner callers keep their API. */
+import { SCANNER_NO_DATA_LANES, type ScannerEntry } from './structured-depth';
 
-export interface ScannerEntry {
-  id: string;
-  kind: 'SIGNAL' | 'CANDIDATE';
-  title: string;
-  lane: string;
-  boardState: string;
-  evidenceCount: number;
-  sourceCount: number;
-  supportStatus: string;
-  freshness: string;
-  observedAt: number;
-  detail: string;
-  /** Recorded pipeline state (candidates) or DISCOVERED (signals:
-   *  observed, nothing more). Clamped to PREPARED by the stage board. */
-  pipelineStage: string;
-}
-
-/** Lanes of the canonical 24 with NO live scanner source yet.
- * Named honestly on the panel — never filled with invented
- * coverage. (Trading, Swaps, Liquidity, Yield Farming,
- * Staking, Lending, Vaults and Governance have sources via
- * the radar, the yields feed and the registries.) */
-export const SCANNER_NO_DATA_LANES: string[] = [
-  'Arbitrage', 'Restaking', 'Borrowing', 'Derivatives', 'BTCFi', 'Cross-Chain',
-  'NFT-Fi', 'Insurance', 'Oracle', 'RWA', 'DePIN', 'AI Tokens',
-  'Nodes', 'Validators', 'Modular Infrastructure', 'Identity Infrastructure',
-];
+export { SCANNER_NO_DATA_LANES, type ScannerEntry };
 
 const PROJECT_LANES: [RegExp, string][] = [
   [/aave|compound|morpho|spark|euler|venus|kamino|marginfi/i, 'Lending'],

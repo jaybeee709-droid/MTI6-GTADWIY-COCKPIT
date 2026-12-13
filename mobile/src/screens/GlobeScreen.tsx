@@ -1,5 +1,5 @@
-import React from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, fontSize, radius, spacing } from '../theme/tokens';
 import CommandBar from '../components/CommandBar';
@@ -8,141 +8,227 @@ import StatusPill from '../components/StatusPill';
 import { sections, sectionById } from '../data/sections';
 import { useOpenSection } from '../navigation/useOpenSection';
 import { shellLayers } from '../components/BubbleRail';
-import LivingWorldPanel from '../components/LivingWorldPanel';
+import LivingWorldPanel, { EDGE_TABS_LEFT, EDGE_TABS_RIGHT } from '../components/LivingWorldPanel';
 import { useResponsive } from '../theme/useResponsive';
 import { cellWidth } from '../theme/responsive';
 
+type GlobeSheet = 'layers' | 'deck' | 'living' | 'explore' | null;
+
+const TRANSPORT_MODES = [
+  'Driving', 'Walking', 'Boat / Ferry', 'Flight', 'Rail', 'Transit', 'Drone',
+] as const;
+
 /**
- * World Globe — the mobile home and master entry point, mirroring the
- * web cockpit where the Globe is home. Build 1 is a polished visual
- * shell: a stylised globe (no terrain/map engine is connected), the
- * five World layers with their honest NOT_CONNECTED states, and the
- * full command deck of 11 sections. No counts, prices, or activity
- * are fabricated — unavailable renders as "—", never as zero.
+ * World Globe — mobile/tablet home, one viewport like web:
+ * the globe fills the surface, controls live INSIDE it as small
+ * auto-collapsing edge toggles (left Layers/Intelligence/
+ * Earnings/Bot Activity/Alerts; right Data Sources/Filters/
+ * View Modes/Analytics/Missions), and the deck / layers /
+ * Living World open as overlay sheets instead of scrolling
+ * below the fold. No terrain/map engine is connected on mobile
+ * yet: zoom magnifies the shell honestly, tap-place reads
+ * NOT_CONNECTED, routing reads NOT_CONNECTED — nothing is
+ * fabricated, unavailable is "—", never zero.
  */
 export default function GlobeScreen() {
   const layout = useResponsive();
   const openSection = useOpenSection();
   const deckSections = sections.filter((s) => s.id !== 'globe');
+  const [sheet, setSheet] = useState<GlobeSheet>(null);
+  const [edgeNote, setEdgeNote] = useState<string | null>(null);
+  const [zoom, setZoom] = useState(1);
+  const [transport, setTransport] = useState<string>('Driving');
+  const globeSize = Math.round(layout.globeSize * zoom);
+
+  const toggleSheet = (next: GlobeSheet) =>
+    setSheet((cur) => (cur === next ? null : next));
+
+  const edgeButton = (tab: { id: string; icon: string; label: string; note: string }) => (
+    <Pressable
+      key={tab.id}
+      accessibilityRole="button"
+      accessibilityLabel={`Globe ${tab.label}`}
+      onPress={() => {
+        setEdgeNote(`${tab.label}: ${tab.note}`);
+        setSheet('living');
+      }}
+      style={styles.edgeBtn}
+    >
+      <Text style={styles.edgeIcon}>{tab.icon}</Text>
+      {layout.isTablet ? <Text style={styles.edgeLabel}>{tab.label}</Text> : null}
+    </Pressable>
+  );
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
-      <CommandBar title="World Globe" onAccounts={() => openSection(sectionById('accounts'))} />
-      <ScrollView
-        contentContainerStyle={[
-          styles.content,
-          {
-            padding: layout.contentPadding,
-            maxWidth: layout.contentMaxWidth,
-            width: '100%',
-            alignSelf: 'center',
-          },
-        ]}
-      >
-        <View style={styles.banner}>
-          <Text style={styles.bannerText}>
-            MOBILE SHELL · BUILD 1 — interface preview. Platform data is not connected to this
-            shell yet.
-          </Text>
-        </View>
-
-        <View style={styles.globeWrap}>
-          <View
-            style={[
-              styles.globe,
-              {
-                width: layout.globeSize,
-                height: layout.globeSize,
-                borderRadius: layout.globeSize / 2,
-              },
-            ]}
-          >
-            <View style={[styles.meridian, { width: layout.globeSize * 0.62, height: layout.globeSize, borderRadius: layout.globeSize / 2 }]} />
-            <View style={[styles.meridian, { width: layout.globeSize * 0.28, height: layout.globeSize, borderRadius: layout.globeSize / 2 }]} />
-            <View style={[styles.parallel, { width: layout.globeSize, height: layout.globeSize * 0.62, borderRadius: layout.globeSize / 2 }]} />
-            <View style={[styles.parallel, { width: layout.globeSize, height: layout.globeSize * 0.28, borderRadius: layout.globeSize / 2 }]} />
-            <View style={styles.core} />
-          </View>
-          <Text style={styles.globeCaption}>
-            WORLD GLOBE — visual shell · terrain / map engine not connected · {layout.band} layout
-          </Text>
-        </View>
-
-        <Text style={styles.heading}>World layers</Text>
-        <View style={styles.card}>
-          {shellLayers.map((layer) => (
-            <View key={layer.id} style={styles.layerRow}>
-              <Text style={styles.layerName}>{layer.short}</Text>
-              <View style={styles.layerRight}>
-                <Text style={styles.layerCount}>{layer.count === null ? '—' : layer.count}</Text>
-                <StatusPill state={layer.state} alarm={layer.alarm} />
-              </View>
-            </View>
-          ))}
-          <Text style={styles.caption}>
-            Counts show "—" because the mobile data layer is not connected. Unavailable is not
-            zero.
-          </Text>
-        </View>
-
-        <Text style={styles.heading}>Command deck</Text>
-        <View style={[styles.deck, layout.columns > 1 && styles.deckGrid]}>
-          {deckSections.map((section) => (
-            <View
-              key={section.id}
-              style={layout.columns > 1 ? { width: cellWidth(layout, spacing.s3) } : undefined}
-            >
-              <SectionCard section={section} onPress={openSection} />
-            </View>
-          ))}
-        </View>
-
-        <LivingWorldPanel />
-
-        <Text style={styles.caption}>
-          STAR is always one tap away — the purple launcher, bottom-right. STAR is in demo mode
-          on this shell.
+      <CommandBar
+        title="World Globe"
+        onAccounts={() => openSection(sectionById('accounts'))}
+        onOpenSection={openSection}
+      />
+      <View style={styles.stage}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Globe — place identification not connected"
+          onPress={() =>
+            setEdgeNote(
+              'Place identification NOT_CONNECTED — no map engine/geocoder on mobile yet, so no place, state, or capital is claimed from a tap.',
+            )
+          }
+          style={[
+            styles.globe,
+            {
+              width: globeSize,
+              height: globeSize,
+              borderRadius: globeSize / 2,
+            },
+          ]}
+        >
+          <View style={[styles.meridian, { width: globeSize * 0.62, height: globeSize, borderRadius: globeSize / 2 }]} />
+          <View style={[styles.meridian, { width: globeSize * 0.28, height: globeSize, borderRadius: globeSize / 2 }]} />
+          <View style={[styles.parallel, { width: globeSize, height: globeSize * 0.62, borderRadius: globeSize / 2 }]} />
+          <View style={[styles.parallel, { width: globeSize, height: globeSize * 0.28, borderRadius: globeSize / 2 }]} />
+          <View style={styles.core} />
+        </Pressable>
+        <Text style={styles.globeCaption}>
+          WORLD GLOBE · {layout.band} · terrain/map engine NOT_CONNECTED · zoom {Math.round(zoom * 100)}%
         </Text>
-      </ScrollView>
+
+        <View style={[styles.edgeRail, styles.edgeLeft]}>{EDGE_TABS_LEFT.map(edgeButton)}</View>
+        <View style={[styles.edgeRail, styles.edgeRight]}>{EDGE_TABS_RIGHT.map(edgeButton)}</View>
+
+        <View style={styles.zoomRow}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Zoom globe out"
+            onPress={() => setZoom((z) => Math.max(0.6, Math.round((z - 0.2) * 10) / 10))}
+            style={styles.zoomBtn}
+          >
+            <Text style={styles.zoomText}>−</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Reset globe zoom"
+            onPress={() => setZoom(1)}
+            style={styles.zoomBtn}
+          >
+            <Text style={styles.zoomText}>⌂</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Zoom globe in"
+            onPress={() => setZoom((z) => Math.min(2.2, Math.round((z + 0.2) * 10) / 10))}
+            style={styles.zoomBtn}
+          >
+            <Text style={styles.zoomText}>+</Text>
+          </Pressable>
+        </View>
+
+        <View style={styles.sheetTabs}>
+          {(
+            [
+              ['layers', 'Layers'],
+              ['deck', 'Command deck'],
+              ['living', 'Living World'],
+              ['explore', 'Explore'],
+            ] as [GlobeSheet, string][]
+          ).map(([id, label]) => (
+            <Pressable
+              key={id}
+              accessibilityRole="button"
+              accessibilityLabel={`${label} sheet`}
+              onPress={() => toggleSheet(id)}
+              style={[styles.sheetTab, sheet === id && styles.sheetTabActive]}
+            >
+              <Text style={styles.sheetTabText}>{label}</Text>
+            </Pressable>
+          ))}
+        </View>
+
+        {edgeNote ? <Text style={styles.edgeNote}>{edgeNote}</Text> : null}
+
+        {sheet ? (
+          <View style={[styles.sheet, layout.isTablet && styles.sheetTablet]}>
+            <ScrollView contentContainerStyle={styles.sheetBody}>
+              {sheet === 'layers' ? (
+                <>
+                  <Text style={styles.heading}>World layers</Text>
+                  {shellLayers.map((layer) => (
+                    <View key={layer.id} style={styles.layerRow}>
+                      <Text style={styles.layerName}>{layer.short}</Text>
+                      <View style={styles.layerRight}>
+                        <Text style={styles.layerCount}>{layer.count === null ? '—' : layer.count}</Text>
+                        <StatusPill state={layer.state} alarm={layer.alarm} />
+                      </View>
+                    </View>
+                  ))}
+                  <Text style={styles.caption}>
+                    Counts show "—" where no governed source is connected. Unavailable is not zero.
+                    Crypto stays sphere-only (D6) — no crypto pins on this globe.
+                  </Text>
+                </>
+              ) : null}
+              {sheet === 'deck' ? (
+                <>
+                  <Text style={styles.heading}>Command deck</Text>
+                  <View style={[styles.deck, layout.columns > 1 && styles.deckGrid]}>
+                    {deckSections.map((section) => (
+                      <View
+                        key={section.id}
+                        style={layout.columns > 1 ? { width: cellWidth(layout, spacing.s3) } : undefined}
+                      >
+                        <SectionCard section={section} onPress={openSection} />
+                      </View>
+                    ))}
+                  </View>
+                </>
+              ) : null}
+              {sheet === 'living' ? <LivingWorldPanel /> : null}
+              {sheet === 'explore' ? (
+                <>
+                  <Text style={styles.heading}>Explore</Text>
+                  <Text style={styles.caption}>
+                    Transportation routes selector — every mode, everywhere. Routing provider
+                    NOT_CONNECTED on mobile, so no route line is drawn and no travel time is claimed.
+                    The chosen mode stays as travel context for STAR.
+                  </Text>
+                  <View style={styles.chipRow}>
+                    {TRANSPORT_MODES.map((mode) => (
+                      <Pressable
+                        key={mode}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Travel mode ${mode}`}
+                        onPress={() => setTransport(mode)}
+                        style={[styles.chip, transport === mode && styles.chipActive]}
+                      >
+                        <Text style={styles.chipText}>{mode}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                  <Text style={styles.caption}>
+                    Travel context: {transport} · route NOT_CONNECTED · live cam / pics
+                    NOT_CONNECTED until a provider connects.
+                  </Text>
+                </>
+              ) : null}
+            </ScrollView>
+          </View>
+        ) : null}
+      </View>
     </SafeAreaView>
   );
 }
 
-const GLOBE_SIZE = 248;
-
 const styles = StyleSheet.create({
-  safe: {
+  safe: { flex: 1, backgroundColor: colors.bgVoid },
+  stage: {
     flex: 1,
-    backgroundColor: colors.bgVoid,
-  },
-  content: {
-    padding: spacing.s4,
-    gap: spacing.s4,
-    paddingBottom: spacing.s6 + 64,
-  },
-  banner: {
-    borderWidth: 1,
-    borderColor: colors.blueDim,
-    borderRadius: radius.card,
-    backgroundColor: colors.panel,
-    padding: spacing.s3,
-  },
-  bannerText: {
-    color: colors.blueMuted,
-    fontSize: fontSize.caption,
-    fontWeight: '700',
-    letterSpacing: 0.4,
-    lineHeight: 17,
-  },
-  globeWrap: {
     alignItems: 'center',
-    gap: spacing.s3,
-    paddingVertical: spacing.s3,
+    justifyContent: 'center',
+    overflow: 'hidden',
+    paddingBottom: 76,
   },
   globe: {
-    width: GLOBE_SIZE,
-    height: GLOBE_SIZE,
-    borderRadius: GLOBE_SIZE / 2,
     borderWidth: 2,
     borderColor: colors.blueDim,
     backgroundColor: colors.panelRaised,
@@ -154,27 +240,11 @@ const styles = StyleSheet.create({
     position: 'absolute',
     borderWidth: 1,
     borderColor: colors.blueDeep,
-    borderRadius: GLOBE_SIZE / 2,
-    height: GLOBE_SIZE,
-  },
-  meridianA: {
-    width: GLOBE_SIZE * 0.62,
-  },
-  meridianB: {
-    width: GLOBE_SIZE * 0.28,
   },
   parallel: {
     position: 'absolute',
     borderWidth: 1,
     borderColor: colors.blueDeep,
-    borderRadius: GLOBE_SIZE / 2,
-    width: GLOBE_SIZE,
-  },
-  parallelA: {
-    height: GLOBE_SIZE * 0.62,
-  },
-  parallelB: {
-    height: GLOBE_SIZE * 0.28,
   },
   core: {
     width: 10,
@@ -188,53 +258,120 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: 0.5,
     textAlign: 'center',
+    marginTop: spacing.s3,
+    paddingHorizontal: 64,
   },
-  heading: {
-    color: colors.textPrimary,
-    fontSize: fontSize.title,
-    fontWeight: '700',
+  edgeRail: {
+    position: 'absolute',
+    top: spacing.s3,
+    gap: spacing.s2,
   },
-  card: {
+  edgeLeft: { left: spacing.s2 },
+  edgeRight: { right: spacing.s2 },
+  edgeBtn: {
+    minWidth: 44,
+    minHeight: 44,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 12,
+    backgroundColor: colors.panel,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.s2,
+    opacity: 0.92,
+  },
+  edgeIcon: { fontSize: 17 },
+  edgeLabel: { color: colors.textMuted, fontSize: 9, fontWeight: '700' },
+  zoomRow: {
+    position: 'absolute',
+    right: spacing.s3,
+    bottom: 128,
+    gap: spacing.s2,
+  },
+  zoomBtn: {
+    width: 44,
+    height: 44,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 22,
+    backgroundColor: colors.panel,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  zoomText: { color: colors.blueElectric, fontSize: fontSize.title, fontWeight: '800' },
+  sheetTabs: {
+    position: 'absolute',
+    left: spacing.s3,
+    right: 76,
+    bottom: 84,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.s2,
+  },
+  sheetTab: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 999,
+    backgroundColor: colors.panel,
+    paddingHorizontal: spacing.s3,
+    minHeight: 44,
+    justifyContent: 'center',
+  },
+  sheetTabActive: { borderColor: colors.blueElectric },
+  sheetTabText: { color: colors.textSecondary, fontSize: fontSize.caption, fontWeight: '700' },
+  edgeNote: {
+    position: 'absolute',
+    left: 64,
+    right: 64,
+    top: spacing.s3,
+    color: colors.textSecondary,
+    fontSize: fontSize.caption,
+    lineHeight: 17,
+    textAlign: 'center',
     backgroundColor: colors.panel,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radius.card,
-    padding: spacing.s4,
-    gap: spacing.s3,
+    padding: spacing.s2,
+    overflow: 'hidden',
   },
+  sheet: {
+    position: 'absolute',
+    left: spacing.s3,
+    right: spacing.s3,
+    bottom: 136,
+    maxHeight: '62%',
+    backgroundColor: colors.panel,
+    borderWidth: 1,
+    borderColor: colors.borderActive,
+    borderRadius: radius.card,
+  },
+  sheetTablet: { left: undefined, width: 520, right: spacing.s4 },
+  sheetBody: { padding: spacing.s4, gap: spacing.s3 },
+  heading: { color: colors.textPrimary, fontSize: fontSize.title, fontWeight: '700' },
   layerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.s3,
+    minHeight: 44,
   },
-  layerName: {
-    color: colors.textSecondary,
-    fontSize: fontSize.body,
-    fontWeight: '600',
+  layerName: { color: colors.textSecondary, fontSize: fontSize.body, fontWeight: '600' },
+  layerRight: { flexDirection: 'row', alignItems: 'center', gap: spacing.s3 },
+  layerCount: { color: colors.textPrimary, fontSize: fontSize.body, fontWeight: '700' },
+  deck: { gap: spacing.s3 },
+  deckGrid: { flexDirection: 'row', flexWrap: 'wrap' },
+  caption: { color: colors.textMuted, fontSize: fontSize.caption, lineHeight: 17 },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.s2 },
+  chip: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 999,
+    paddingHorizontal: spacing.s3,
+    minHeight: 44,
+    justifyContent: 'center',
+    backgroundColor: colors.panelRaised,
   },
-  layerRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.s3,
-  },
-  layerCount: {
-    color: colors.textPrimary,
-    fontSize: fontSize.body,
-    fontWeight: '700',
-    minWidth: 18,
-    textAlign: 'right',
-  },
-  deck: {
-    gap: spacing.s3,
-  },
-  deckGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-  },
-  caption: {
-    color: colors.textMuted,
-    fontSize: fontSize.caption,
-    lineHeight: 17,
-  },
+  chipActive: { borderColor: colors.blueElectric },
+  chipText: { color: colors.textSecondary, fontSize: fontSize.caption, fontWeight: '700' },
 });

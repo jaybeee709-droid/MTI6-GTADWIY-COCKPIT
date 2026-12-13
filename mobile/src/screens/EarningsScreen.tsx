@@ -1,16 +1,92 @@
-import React from 'react';
-import { Text, View } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Pressable, Text, TextInput, View } from 'react-native';
 import SectionShell, { shellStyles } from '../components/SectionShell';
 import TruthBlock from '../components/TruthBlock';
 import { sectionById } from '../data/sections';
+import { createSessionStore } from '../storage/adapter';
+import { colors } from '../theme/tokens';
+import {
+  computeEarningsSummary,
+  earningsLocationFor,
+  pinRefusalReason,
+  validateOpportunityInput,
+  type EarningsOpportunity,
+  type EarningsVisit,
+} from '../../../packages/knowledge-data/src/earnings-world';
 
-/**
- * Earnings shell. Earnings require a connected financial authority;
- * none exists on the platform, so every figure is "—". Unavailable
- * is not zero, and no earnings are ever fabricated.
- */
+/** Earnings World on mobile/tablet — same shared contract as
+ *  web (packages/knowledge-data earnings-world): 20 canonical
+ *  categories, D4 location law (3 PLACE_BOUND / 5
+ *  PIN_FROM_RECORD / 12 NEVER), recorded visits + recorded
+ *  opportunities on this device, XP/missions from recorded
+ *  activity only. Earnings totals stay "—": no connected
+ *  financial authority exists, unavailable is not zero, and no
+ *  amount/rate figure exists in this contract. Records persist
+ *  through the Lane B session store (measured state captioned
+ *  by the store seam), never web localStorage. */
+interface EarningsDeviceState {
+  records: EarningsOpportunity[];
+  visits: Record<string, EarningsVisit>;
+}
+
+const earningsStore = createSessionStore<EarningsDeviceState>(
+  { records: [], visits: {} },
+  { persistKey: 'earnings-world-mobile-v1' },
+);
+
 export default function EarningsScreen() {
   const section = sectionById('earnings');
+  const [state, setState] = useState<EarningsDeviceState>(earningsStore.get());
+  const [selected, setSelected] = useState<string>('Gig Economy Opportunities');
+  const [title, setTitle] = useState('');
+  const [source, setSource] = useState('');
+  const [placeLabel, setPlaceLabel] = useState('');
+  const [message, setMessage] = useState<string | null>(null);
+  useEffect(() => earningsStore.subscribe(setState), []);
+
+  const summary = useMemo(
+    () => computeEarningsSummary(state.records, state.visits),
+    [state],
+  );
+  const rule = earningsLocationFor(selected);
+
+  const visitCategory = (category: string) => {
+    setSelected(category);
+    const cur = earningsStore.get();
+    const prev = cur.visits[category];
+    const now = new Date().toISOString();
+    earningsStore.set({
+      ...cur,
+      visits: {
+        ...cur.visits,
+        [category]: prev
+          ? { count: prev.count + 1, firstAt: prev.firstAt, lastAt: now }
+          : { count: 1, firstAt: now, lastAt: now },
+      },
+    });
+  };
+
+  const record = () => {
+    const v = validateOpportunityInput({
+      category: selected,
+      title,
+      source,
+      placeLabel: rule === 'NEVER' ? undefined : placeLabel || undefined,
+    });
+    if (!v.ok || !v.record) {
+      setMessage(v.errors.join(' '));
+      return;
+    }
+    const cur = earningsStore.get();
+    earningsStore.set({ ...cur, records: [v.record, ...cur.records].slice(0, 500) });
+    setTitle('');
+    setSource('');
+    setPlaceLabel('');
+    setMessage(
+      `Recorded UNVERIFIED. ${pinRefusalReason(v.record) ?? 'Pin eligible from its recorded location.'}`,
+    );
+  };
+
   return (
     <SectionShell
       glyph={section.glyph}
@@ -20,7 +96,7 @@ export default function EarningsScreen() {
     >
       <TruthBlock
         state="UNAVAILABLE"
-        note="The source could not be reached right now — there is no connected financial authority behind this screen, so no totals are shown."
+        note="No connected financial authority behind this screen, so earnings totals are unavailable — a dash, never zero. Categories, D4 rules, and recorded progress below are real recorded state on this device."
       />
       <View style={shellStyles.card}>
         <View style={shellStyles.rowBetween}>
@@ -36,9 +112,115 @@ export default function EarningsScreen() {
           <Text style={shellStyles.rowValue}>—</Text>
         </View>
         <Text style={shellStyles.caption}>
-          A dash means unavailable. It never means zero earnings.
+          Level {summary.level} · {summary.xp} XP ({summary.xpIntoLevel}/{summary.xpForNextLevel}{' '}
+          to next) · discovered {summary.discovered}/{summary.total} categories ·{' '}
+          {summary.totalRecords} recorded opportunit{summary.totalRecords === 1 ? 'y' : 'ies'} ·{' '}
+          {summary.totalPins} honest pin(s). XP is a progress marker, never earnings.
         </Text>
+      </View>
+
+      <View style={shellStyles.card}>
+        <Text style={shellStyles.heading}>Missions — recorded activity only</Text>
+        {summary.missions.map((m) => (
+          <View key={m.id} style={shellStyles.rowBetween}>
+            <Text style={[shellStyles.rowLabel, { flex: 1 }]}>
+              {m.done ? '✓ ' : '○ '}{m.label}
+            </Text>
+            <Text style={shellStyles.caption}>{m.progress}</Text>
+          </View>
+        ))}
+      </View>
+
+      <View style={shellStyles.card}>
+        <Text style={shellStyles.heading}>Earnings categories — tap to visit</Text>
+        <Text style={shellStyles.caption}>
+          D4: PLACE_BOUND and PIN_FROM_RECORD may pin only from a specific recorded opportunity
+          with a real location; NEVER categories never carry location. Map engine NOT_CONNECTED
+          on mobile — pins are counted from records, never drawn from invented places.
+        </Text>
+        {summary.categories.map((c) => (
+          <Pressable
+            key={c.category}
+            accessibilityRole="button"
+            accessibilityLabel={`Visit ${c.category}`}
+            onPress={() => visitCategory(c.category)}
+            style={[shellStyles.rowBetween, { minHeight: 44 }]}
+          >
+            <Text style={[shellStyles.rowLabel, { flex: 1 }]}>
+              {selected === c.category ? '▸ ' : ''}{c.category}
+            </Text>
+            <Text style={shellStyles.caption}>
+              {c.rule} · {c.state} · {c.records} rec · {c.pins} pin · {c.visits} visit
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+
+      <View style={shellStyles.card}>
+        <Text style={shellStyles.heading}>Record an opportunity — {selected}</Text>
+        <Text style={shellStyles.caption}>
+          Provenance required. Record stays UNVERIFIED. {rule === 'NEVER'
+            ? 'D4: this category NEVER carries location — place is stripped.'
+            : 'Place label alone does not pin; a pin needs recorded coordinates from discovery.'}
+        </Text>
+        <TextInput
+          value={title}
+          onChangeText={setTitle}
+          placeholder="Title (required)"
+          placeholderTextColor={colors.textMuted}
+          accessibilityLabel="Opportunity title"
+          style={inputStyle}
+        />
+        <TextInput
+          value={source}
+          onChangeText={setSource}
+          placeholder="Source / provenance (required)"
+          placeholderTextColor={colors.textMuted}
+          accessibilityLabel="Opportunity source"
+          style={inputStyle}
+        />
+        {rule !== 'NEVER' ? (
+          <TextInput
+            value={placeLabel}
+            onChangeText={setPlaceLabel}
+            placeholder="Place label (optional, does not pin by itself)"
+            placeholderTextColor={colors.textMuted}
+            accessibilityLabel="Opportunity place label"
+            style={inputStyle}
+          />
+        ) : null}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Record opportunity"
+          onPress={record}
+          style={[shellStyles.chip, { minHeight: 44, justifyContent: 'center' }]}
+        >
+          <Text style={shellStyles.chipText}>RECORD (UNVERIFIED)</Text>
+        </Pressable>
+        {message ? <Text style={shellStyles.caption}>{message}</Text> : null}
+        {state.records.slice(0, 8).map((r) => (
+          <Text key={r.id} style={shellStyles.caption}>
+            • {r.title} — {r.category} · UNVERIFIED · source: {r.source}
+            {pinRefusalReason(r) ? ` · ${pinRefusalReason(r)}` : ' · pin eligible'}
+          </Text>
+        ))}
+        {state.records.length === 0 ? (
+          <Text style={shellStyles.caption}>
+            NO_DATA — no recorded opportunities on this device yet. Nothing is invented to fill
+            the map.
+          </Text>
+        ) : null}
       </View>
     </SectionShell>
   );
 }
+
+const inputStyle = {
+  borderWidth: 1,
+  borderColor: colors.border,
+  borderRadius: 10,
+  backgroundColor: colors.bgVoid,
+  color: colors.textPrimary,
+  paddingHorizontal: 12,
+  minHeight: 44,
+} as const;

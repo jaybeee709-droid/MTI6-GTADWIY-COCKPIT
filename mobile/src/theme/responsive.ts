@@ -56,7 +56,11 @@ export function layoutFor(width: number, height: number): ResponsiveLayout {
       band === 'large' ? 1180 : band === 'tablet' ? 960 : band === 'compact' ? 720 : undefined,
     contentPadding: isTablet ? 24 : 16,
     globeSize: Math.round(
-      Math.min(band === 'large' ? 420 : isTablet ? 340 : band === 'compact' ? 280 : 248, width * 0.72),
+      Math.min(
+        band === 'large' ? 560 : isTablet ? 500 : band === 'compact' ? 320 : 300,
+        width * 0.78,
+        height * 0.58,
+      ),
     ),
     tabPosition: isTablet ? 'left' : 'bottom',
     starSheet: isTablet ? 'right' : 'bottom',

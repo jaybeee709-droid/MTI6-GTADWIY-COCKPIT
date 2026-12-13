@@ -108,6 +108,101 @@ const shell = read('mobile/src/components/SectionShell.tsx');
 check('section shell content capped + centered on tablet',
   shell.includes('contentMaxWidth') && shell.includes('useResponsive'));
 
+// --- Shared contracts moved 2026-12-13 (queued/structured/
+// earnings/depth2/level-curve): single home, web shims bind ---
+for (const name of ['queued-intelligence', 'structured-depth', 'earnings-world', 'level-curve']) {
+  check(`web src/${name} binds packages single home`,
+    read(`src/${name}.ts`).includes(`packages/knowledge-data/src/${name}`));
+}
+check('web depth2 fetch wires shared parsers',
+  read('src/live-data-depth2.ts').includes('packages/knowledge-data/src/live-data-depth2') &&
+  read('src/live-data-depth2.ts').includes('fetchDepth2'));
+check('scanner lanes single-homed in structured-depth, re-exported',
+  read('src/opportunity-scanner.ts').includes("from './structured-depth'"));
+check('world-data D4 rules re-exported from earnings-world',
+  read('src/world-data.ts').includes("from './earnings-world'"));
+check('crypto-progress level curve re-exported from level-curve',
+  read('src/crypto-progress.ts').includes("from './level-curve'"));
+
+const queued = await loadBundled('packages/knowledge-data/src/queued-intelligence.ts', 'parity-queued');
+const fakeUniverse = [{ symbol: 'USDC', subclass: 'STABLECOIN', tiers: [1], families: [], contract: null }];
+check('queued violations clean with injected universe',
+  queued.queuedIntelligenceViolations(fakeUniverse).length === 0);
+check('queued dependency map watches swap, cascades UNMEASURED',
+  queued.dependencyForWorkspace('swap').nodes.length > 0 &&
+  queued.CASCADE_PATHS.every((c) => c.state === 'UNMEASURED'));
+check('queued evidence rows UNKNOWN/NOT_CONNECTED/NO_DATA only',
+  [...queued.TOKENOMICS_ROWS, ...queued.TREASURY_ROWS, ...queued.MEV_ROWS]
+    .every((r) => ['UNKNOWN', 'NOT_CONNECTED', 'NO_DATA'].includes(r.state)));
+check('simulator comparison empty = NO_DATA, not rankable',
+  queued.compareSimulationPaths([]).verdict === 'NOT_RANKABLE_BY_OUTCOME');
+check('per-token unknown symbol null, contract unknown honest',
+  queued.perTokenSurface('NOT-A-REAL-SYMBOL-XYZ', fakeUniverse) === null &&
+  queued.perTokenSurface('USDC', fakeUniverse).contractState === 'CONTRACT UNKNOWN');
+
+const structured = await loadBundled('packages/knowledge-data/src/structured-depth.ts', 'parity-structured');
+check('structured risk matrix 19 UNKNOWN, no score',
+  structured.riskEvidenceMatrix().length === 19 &&
+  structured.riskEvidenceMatrix().every((r) => r.state === 'UNKNOWN' && !('score' in r)));
+check('structured encyclopedia 60 UNVERIFIED, 0 VERIFIED',
+  structured.encyclopediaSearch('', 'ALL').total === 60 &&
+  structured.encyclopediaSearch('', 'VERIFIED').rows.length === 0);
+check('structured pipeline ends PREPARED, 16 NO_DATA lanes',
+  structured.OPPORTUNITY_PIPELINE.at(-1) === 'PREPARED' &&
+  structured.OPPORTUNITY_NO_DATA_LANES.length === 16);
+check('structured gated seats OWNER_GATED unmounted',
+  Object.values(structured.GATED_SEAT_DEPTH).every((s) => s.state === 'OWNER_GATED' && s.mounted === false));
+check('globe registry summary 58, no verified crypto locations',
+  structured.globeRegistrySummary().total === 58 &&
+  structured.globeRegistrySummary().verifiedCryptoLocations === 'NONE_RECORDED');
+
+const earnings = await loadBundled('packages/knowledge-data/src/earnings-world.ts', 'parity-earnings');
+check('earnings honesty violations clean, D4 3/5/12',
+  earnings.earningsHonestyViolations().length === 0 &&
+  earnings.computeEarningsSummary([], {}).categories.filter((c) => c.rule === 'PLACE_BOUND').length === 3 &&
+  earnings.computeEarningsSummary([], {}).categories.filter((c) => c.rule === 'PIN_FROM_RECORD').length === 5 &&
+  earnings.computeEarningsSummary([], {}).categories.filter((c) => c.rule === 'NEVER').length === 12);
+check('earnings zero state: 0 records/pins/XP, level 1',
+  earnings.computeEarningsSummary([], {}).totalPins === 0 &&
+  earnings.computeEarningsSummary([], {}).xp === 0);
+
+const depth2 = await loadBundled('packages/knowledge-data/src/live-data-depth2.ts', 'parity-depth2');
+check('depth2 parsers NO_DATA on empty, never zero-filled',
+  depth2.parseMempoolMining(null, null).length === 0 &&
+  depth2.parseLidoApr({}).length === 0 &&
+  depth2.parseCurveGauges({}).length === 0 &&
+  depth2.DEPTH2_KINDS.length === 3);
+
+const level = await loadBundled('packages/knowledge-data/src/level-curve.ts', 'parity-level');
+check('level curve 0 XP = L1, 100 XP = L2',
+  level.levelForXp(0).level === 1 && level.levelForXp(100).level === 2);
+
+// --- Mobile parity wiring 2026-12-13 ---
+check('Globe one-viewport: edge rails + sheets + transport, no stale BUILD 1 copy',
+  globe.includes('EDGE_TABS_LEFT') && globe.includes('TRANSPORT_MODES') &&
+  globe.includes('toggleSheet') && !globe.includes('BUILD 1') &&
+  !globe.includes('demo mode on this shell'));
+check('tablet globe larger than old 340 cap',
+  resp.layoutFor(1024, 1366).globeSize > 340);
+check('Crypto intelligence detail + tablet two-pane',
+  crypto.includes('WorkspaceIntelligence') && crypto.includes('dependencyForWorkspace') &&
+  crypto.includes('layout.isTablet') && crypto.includes('GATED_SEAT_DEPTH'));
+const earningsScreen = read('mobile/src/screens/EarningsScreen.tsx');
+check('Earnings screen shared contract, totals unavailable',
+  earningsScreen.includes('computeEarningsSummary') &&
+  earningsScreen.includes('packages/knowledge-data/src/earnings-world') &&
+  earningsScreen.includes('UNAVAILABLE'));
+const commandBar = read('mobile/src/components/CommandBar.tsx');
+check('CommandBar wired local search, mic disabled honest',
+  commandBar.includes('searchLocalRecords') && commandBar.includes('encyclopediaSearch') &&
+  commandBar.includes('not connected yet'));
+const launcher = read('mobile/src/components/StarLauncher.tsx');
+check('STAR launcher purple/blue/red-confirmed-only states',
+  launcher.includes('starLauncherState') && launcher.includes('confirmedUrgentAlert') &&
+  read('mobile/App.tsx').includes('confirmedUrgentAlert: false'));
+check('STAR panel expandable bot bubble + Focus Mode',
+  star.includes('bubbleExpanded') && star.includes('Focus Mode'));
+
 // --- Web responsive ---
 check('web living panel widens on tablet, grid collapses on tiny phone',
   read('src/worlds/LivingWorldLayer.tsx').includes('md:w-[min(440px,54vw)]') &&
