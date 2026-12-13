@@ -13,6 +13,7 @@ import { issueHandsCommand, loadHandsDevices } from './local-hands';
 import { rpcStarLine } from './rpc-federation';
 import { federatedStarLine } from './federated-data';
 import { sovereignStarLine } from './sovereign-federation';
+import { acquisitionStarLine } from './data-acquisition';
 
 export const FROM_RECORDS = 'From the platform\u2019s own records: ';
 
@@ -103,6 +104,6 @@ export function rpcFederationAnswer(q: string): string | null {
 /** Federated Data conversation: STAR answers from the recorded
  *  catalog; live health comes from each leg's verify action. */
 export function federatedDataAnswer(q: string): string | null {
-  if (!/(federated|sovereign|super fallback|every api|all the apis|coinmarketcap|cmc\b|primary secondary|fallback chain|data architecture|gateway cache|lane health)/.test(q)) return null;
-  return `${FROM_RECORDS}${federatedStarLine()} ${sovereignStarLine()} Open Crypto World \u2192 RPC Infrastructure for the full catalog, CMC read, and sovereign super fallback.`;
+  if (!/(federated|sovereign|super fallback|every api|all the apis|coinmarketcap|cmc\b|primary secondary|fallback chain|data architecture|gateway cache|lane health|acquisition|harvester|key vault|vault registry|archive policy)/.test(q)) return null;
+  return `${FROM_RECORDS}${federatedStarLine()} ${sovereignStarLine()} ${acquisitionStarLine()} Open Crypto World \u2192 RPC Infrastructure for the full catalog, CMC read, and sovereign super fallback.`;
 }

@@ -23,6 +23,8 @@ import { FEDERATED_CATEGORIES, federatedStarLine, federatedSummary, privacyFor, 
 import { fetchCmcQuotes } from '../live-data-cmc';
 import { sovereignStarLine } from '../sovereign-federation';
 import { fetchSovereignHealth, fetchSovereignPrices } from '../live-data-sovereign';
+import { acquisitionStarLine } from '../data-acquisition';
+import { fetchAcquisition } from '../live-data-acquisition';
 import {
   WORKSPACE_MODES, assignedMode, botAssistPlan, loadModes, modeFor, modeRationale, modeSuitable, resetMode, setMode,
   type WorkspaceMode,
@@ -282,6 +284,36 @@ const SovereignSection: React.FC = () => {
   );
 };
 
+
+/** Data Acquisition Federation: P1 free-key queue + vault counts
+ *  from the gateway, lawful harvesters + archive law in one line. */
+const AcquisitionSection: React.FC = () => {
+  const acq = useObservation(() => fetchAcquisition(), []);
+  const read = acq.obs.value;
+  return (
+    <div className="rounded-lg border border-[#FFB020]/25 bg-[#181208] px-3 py-2 space-y-1.5">
+      <p className="font-mono text-[10px] font-bold text-[#FFB020]">DATA ACQUISITION FEDERATION · PRIORITY · VAULT · HARVESTERS · ARCHIVE</p>
+      <p className="font-mono text-[10px] leading-relaxed text-[#B8B8B8]">{acquisitionStarLine()}</p>
+      {read ? (
+        <>
+          <p className="font-mono text-[11px] text-white">
+            VAULT: {read.vault.configured} CONFIGURED · {read.vault.rejected} REJECTED · {read.vault.planned} PLANNED · {read.vault.unknown} UNKNOWN
+            <span className="text-[#B8B8B8]"> (key NAMES only, values in Netlify env)</span>
+          </p>
+          <p className="font-mono text-[10px] text-[#B8B8B8]">
+            P1 FREE-KEY QUEUE: {read.p1.length
+              ? read.p1.map((q) => `${q.title} (${q.owner})`).join(' · ')
+              : 'empty — every domain wired or gated.'}
+          </p>
+        </>
+      ) : (
+        <p className="font-mono text-[11px] text-[#B8B8B8]">{acq.loading ? 'READING acquisition queue…' : 'NO DATA — acquisition.* not answering yet (preview redeploy pending). Recorded law above stands.'}</p>
+      )}
+      <p className="font-mono text-[10px] text-[#B8B8B8]">HARVESTERS: STAR + Tribe owners, lawful methods only — no scraping people. ARCHIVE: provenance + recovery points; backup uploads paused until Daniel resumes.</p>
+    </div>
+  );
+};
+
 const FederatedDataStrip: React.FC = () => {
   const [world, setWorld] = React.useState<FederatedWorld | 'ALL'>('ALL');
   const cmc = useObservation(() => fetchCmcQuotes(), []);
@@ -308,6 +340,7 @@ const FederatedDataStrip: React.FC = () => {
         )) : <p className="font-mono text-[11px] text-[#B8B8B8]">{cmc.loading ? 'READING gateway cmc.quotesLatest…' : 'NO DATA — CMC leg not answering this read (preview redeploy or upstream). Price chain keeps serving; nothing invented, UNKNOWN never zero.'}</p>}
       </div>
       <SovereignSection />
+      <AcquisitionSection />
       <div className="flex flex-wrap gap-1.5" role="group" aria-label="Federated world filter">
         {(['ALL', 'CRYPTO', 'EARNINGS', 'GLOBE', 'INFRA', 'STAR'] as const).map((w) => (
           <button key={w} type="button" aria-pressed={world === w} onClick={() => setWorld(w)}
