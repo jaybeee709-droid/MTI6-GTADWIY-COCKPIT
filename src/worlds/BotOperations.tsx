@@ -54,6 +54,7 @@ import { CandidateDiscoverySection } from './BotOperations-candidate-discovery';
 import { BotKnowledgeSection } from './BotOperations-knowledge';
 import { GithubIntelSection } from './BotOperations-github';
 import { BotCapabilityBoard } from './BotCapabilityBoard';
+import { BotPresenceBoard } from './BotPresenceBoard';
 
 export const BotOperations: FC = () => {
   const ops = useBotOperationsState();
@@ -61,6 +62,7 @@ export const BotOperations: FC = () => {
     <div className="min-h-screen bg-[#050505] text-white p-4 md:p-6 space-y-5" style={SPACE_BG}>
       <BotOpsHeader ops={ops} />
       <BotCapabilityBoard />
+      <BotPresenceBoard />
       <WorkbenchSection ops={ops} />
       <BotResearchSection />
       <GmailDriveIntakeSection />
