@@ -27,7 +27,7 @@ import { TRIBE_PRINCIPALS } from '../worlds-data';
 import {
   MEANING_STAR_COLOURS, MEANING_STAR_CONSTELLATION_EXAMPLE,
   MEANING_STAR_DENSITIES, applyMeaningStarDensity,
-  applyMeaningStarFilter, constellationDrawState, meaningStarColour,
+  constellationDrawState, meaningStarColour,
   resolveMeaningStar,
   type MeaningStarDensity, type MeaningStarEvent,
   type MeaningStarFilter, type MeaningStarState,
@@ -40,7 +40,7 @@ import {
   loadMeaningStarsSettings, saveMeaningStarsSettings,
 } from '../meaning-stars-settings';
 import {
-  applyStarQuery, densityCounts, parseStarQuery,
+  densityCounts, parseStarQuery, resolveStarView,
   recordedConstellationsFromGroups, starFreshness, summarizeStarUniverse,
   type RecordedStarGroup, type StarQuery,
 } from '../meaning-stars-depth';
@@ -138,11 +138,10 @@ export const MeaningStarsLayer: React.FC = () => {
 
   const densityView = applyMeaningStarDensity(
     stars.map((s) => s.state), settings.density);
-  const colourFiltered = applyMeaningStarFilter(densityView.visible, settings.filter);
-  const visibleIds = new Set(
-    (query ? applyStarQuery(colourFiltered, query) : colourFiltered)
-      .map((s) => s.starId));
-  const visible = stars.filter((s) => visibleIds.has(s.id));
+  const view = resolveStarView({ states: stars.map((s) => s.state),
+    density: settings.density, filter: settings.filter, query });
+  const byId = new Map(stars.map((s) => [s.id, s]));
+  const visible = view.visible.map((s) => byId.get(s.starId)!).filter(Boolean);
   const summary = summarizeStarUniverse(stars.map((s) => s.state));
   const densities = densityCounts(stars.map((s) => s.state));
   const recordedConstellations = recordedConstellationsFromGroups(groups);
@@ -213,12 +212,17 @@ export const MeaningStarsLayer: React.FC = () => {
               .map((f) => (
                 <button key={f} type="button" className={btn(settings.filter === f)}
                   aria-pressed={settings.filter === f}
-                  onClick={() => update({ filter: f })}>
+                  onClick={() => { setQuery(null); setReply(null); update({ filter: f }); }}>
                   {f === 'all' ? 'ALL' : meaningStarColour(f).label.split(' — ')[0].toUpperCase()}
                 </button>
               ))}
           </div>
           {reply && <p className="font-mono text-[9px] text-[#e6dcff]">STAR: {reply}</p>}
+          {query?.understood && (
+            <button type="button" className={btn(false)}
+              onClick={() => { setQuery(null); setReply(null); }}>
+              CLEAR STAR QUERY ({view.label})
+            </button>)}
           <p className="font-mono text-[9px] text-[#B8B8B8]">
             {visible.length} of {stars.length} recorded star(s) shown
             (measured from recorded alerts + assignments on this device).
@@ -251,8 +255,8 @@ export const MeaningStarsLayer: React.FC = () => {
                 CATEGORY: {state.category} · PRIORITY: {state.priority}<br />
                 FOUND BY: {state.foundBy} · SOURCE: {state.source}<br />
                 TIMESTAMP: {state.timestamp} · FRESHNESS:{' '}
-                {starFreshness(state.timestamp, today).freshness} —{' '}
-                {starFreshness(state.timestamp, today).label}<br />
+                {(() => { const f = starFreshness(state.timestamp, today);
+                  return `${f.freshness} — ${f.label}`; })()}<br />
                 YIELD: {state.recordedAmount
                   ? `${state.recordedAmount.amount} ${state.recordedAmount.unit} (recorded, ${state.recordedAmount.source})`
                   : 'UNKNOWN — no sourced recorded amount'}<br />

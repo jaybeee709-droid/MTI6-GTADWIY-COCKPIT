@@ -63,7 +63,7 @@ export const GlobeXPanel: React.FC<{
   const verbCoverage = globeXVerbCoverage();
   const bots = botLayerRows(assignments);
   const bot = bots.find((b) => b.id === botId);
-  const chain = relationshipChain('Ethereum');
+  const chain = relationshipChain(focusLabel); // root UNKNOWN without provenance; never hardcoded
 
   const saveSession = (next: GlobeXSession) => {
     setSession(next);
@@ -176,10 +176,10 @@ export const GlobeXPanel: React.FC<{
               ))}
             </div>
             <p className={`${body} mt-1.5`}>Assign / Track / Monitor / Research / Investigate / Save / Alert — recorded assignments only; consequential actions await Daniel; Execute DISABLED.</p>
-            {outcome.map((line) => <p key={line} className={`${body} mt-1.5`}>{line}</p>)}
+            {outcome.map((line, i) => <p key={`${i}-${line}`} className={`${body} mt-1.5`}>{line}</p>)}
           </div>
           <div>
-            <p className={head}>Relationship View — Ethereum chain (provenance-gated)</p>
+            <p className={head}>Relationship View — {focusLabel ?? 'UNKNOWN focus'} chain (provenance-gated)</p>
             {chain.map((s) => (
               <p key={s.step} className={body}>
                 {s.step === 'root' ? '⬢' : '→'} {s.label} · {s.state} · reality {s.reality} · {s.provenance}
@@ -234,10 +234,10 @@ export const GlobeXPanel: React.FC<{
             <p className={head}>Travel — Drive / Ride / Walk / Fly / Sail (SIMULATION)</p>
             <div className="mt-1.5 flex flex-wrap gap-1.5">
               {GLOBEX_TRAVEL_VERBS.map((t) => (
-                <button key={t.id} type="button" aria-pressed={session.travelModeId === t.id}
+                <button key={t.id} type="button" aria-pressed={session.travelVerbId === t.id}
                   aria-label={`${t.label} (${t.vehicles}) — simulation only. ${t.note}`}
-                  onClick={() => saveSession({ ...session, travelModeId: session.travelModeId === t.id ? null : t.id })}
-                  className={chip(session.travelModeId === t.id)}>{t.label} · {t.vehicles}</button>
+                  onClick={() => saveSession({ ...session, travelVerbId: session.travelVerbId === t.id ? null : t.id })}
+                  className={chip(session.travelVerbId === t.id)}>{t.label} · {t.vehicles}</button>
               ))}
             </div>
             <p className={`${head} mt-2`}>Transport routes selector (routing NOT_CONNECTED — context only)</p>

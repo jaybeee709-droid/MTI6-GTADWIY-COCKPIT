@@ -31,7 +31,7 @@
  */
 import {
   MEANING_STAR_COLOURS, MEANING_STAR_DENSITIES, MEANING_STAR_FOUND_BY,
-  MEANING_STAR_PRIORITIES, applyMeaningStarDensity, constellationDrawState,
+  MEANING_STAR_PRIORITIES, applyMeaningStarDensity, applyMeaningStarFilter, constellationDrawState,
   constellationViolations, meaningStarColour, meaningStarEventViolations,
   parseMeaningStarFilterCommand,
   type MeaningStarConstellation, type MeaningStarDensity,
@@ -42,6 +42,7 @@ import {
   GLOBEX_COMMAND_ACTIONS, GLOBEX_LAYERS, GLOBEX_MODES, GLOBEX_VERBS,
   type GlobeXLayerId, type GlobeXModeId, type GlobeXState, type GlobeXVerbId,
 } from './world-globe-x';
+import { GLOBEX_SLICE_COMMANDS } from './world-globe-x-slices';
 
 /* ------------------------------------------------ event history */
 export interface StarEventHistory {
@@ -370,7 +371,12 @@ export function globeXVerbCoverage(): {
 }[] {
   return GLOBEX_VERBS.map((v) => ({
     verb: v.id, label: v.label, state: v.state,
-    actionIds: GLOBEX_COMMAND_ACTIONS.filter((a) => a.verb === v.id).map((a) => a.id),
+    // Contract actions + slice commands (Monitor/Investigate/Save/
+    // Alert) — omitting the latter falsely reported Monitor unwired.
+    actionIds: [
+      ...GLOBEX_COMMAND_ACTIONS.filter((a) => a.verb === v.id).map((a) => a.id),
+      ...GLOBEX_SLICE_COMMANDS.filter((a) => a.verb === v.id).map((a) => a.id),
+    ],
     note: v.evidence,
   }));
 }
@@ -403,6 +409,40 @@ export function globeXModeLayerAvailability(
   };
 }
 
+/** Order recorded stars for display: qualitative priority first
+ *  (HIGH_PRIORITY .. WATCHING, UNKNOWN last), then newest recorded
+ *  timestamp. No numeric score is computed or exposed; ties keep
+ *  input order. Unparseable timestamps sort last, never as epoch. */
+export function sortRecordedStars<T extends MeaningStarState>(
+  states: readonly T[],
+): T[] {
+  const rank = (s: T) => s.priority === 'UNKNOWN'
+    ? -1 : MEANING_STAR_PRIORITIES.indexOf(s.priority);
+  const when = (s: T) => { const t = Date.parse(s.timestamp);
+    return Number.isFinite(t) ? t : null; };
+  return states.map((s, i) => ({ s, i })).sort((a, b) =>
+    rank(b.s) - rank(a.s)
+    || ((when(b.s) ?? -Infinity) - (when(a.s) ?? -Infinity))
+    || a.i - b.i).map((x) => x.s);
+}
+
+/** One explicit star-view resolution so a stale STAR compound
+ *  query can never silently override a colour tap (the UI bug this
+ *  fixes): query applies only while active; choosing a colour
+ *  clears it. Returns visible states + an honest label. */
+export function resolveStarView<T extends MeaningStarState>(args: {
+  states: readonly T[]; density: MeaningStarDensity;
+  filter: MeaningStarFilter; query: StarQuery | null;
+}): { visible: T[]; hiddenByDensity: number; label: string } {
+  const d = applyMeaningStarDensity(args.states, args.density);
+  const colour = applyMeaningStarFilter(d.visible, args.filter);
+  const visible = sortRecordedStars(
+    args.query?.understood ? applyStarQuery(colour, args.query) : colour);
+  return { visible, hiddenByDensity: args.states.length - d.visible.length,
+    label: args.query?.understood ? `STAR query: ${args.query.label}`
+      : `Colour filter: ${args.filter}` };
+}
+
 /** Depth contract integrity for tests + sibling tracks. */
 export function meaningStarsDepthViolations(): string[] {
   const v: string[] = [];
@@ -417,6 +457,9 @@ export function meaningStarsDepthViolations(): string[] {
   if (readiness.some((r) => (r.state as string) === 'LIVE')) v.push('readiness-self-declared-live');
   const crypto = readiness.find((r) => r.id === 'crypto');
   if (crypto?.flatMapPins !== 'never') v.push('crypto-pins-not-never');
+  const cov = globeXVerbCoverage();
+  if (cov.some((c) => c.actionIds.length === 0)) v.push('verb-uncovered');
+  if (!cov.find((c) => c.verb === 'monitor')?.actionIds.includes('cmd-monitor')) v.push('monitor-unwired');
   const bad = recordedConstellationsFromGroups([{
     id: 'x', label: 'x', relation: 'r', provenance: '', starIds: ['a', 'b'],
   }]);

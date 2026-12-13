@@ -151,4 +151,44 @@ check('no score field in depth module',
   !/score\s*[:=]/.test(readFileSync(
     'packages/knowledge-data/src/meaning-stars-depth.ts', 'utf8')));
 
+// --- botsfix depth/fixes ---
+const slices2 = await loadBundled(
+  'packages/knowledge-data/src/world-globe-x-slices.ts', 'globex-slices-fix');
+check('chain root UNKNOWN without provenance, RECORDED only with it',
+  slices2.relationshipChain('Ethereum')[0].state === 'UNKNOWN'
+  && slices2.relationshipChain(null)[0].state === 'UNKNOWN'
+  && slices2.relationshipChain('Ethereum', {}, 'entity-data seed')[0].state === 'RECORDED');
+check('panel chain follows focus, not hardcoded Ethereum',
+  panel.includes('relationshipChain(focusLabel)')
+  && !panel.includes("relationshipChain('Ethereum')"));
+check('travel verb (SIMULATION) and transport mode (NOT_CONNECTED) coexist',
+  (() => { const s = slices2.validateGlobeXSession(
+      { travelVerbId: 'travel-sail', travelModeId: 'sel-boat-ferry' });
+    const legacy = slices2.validateGlobeXSession({ travelModeId: 'travel-fly' });
+    return s.travelVerbId === 'travel-sail' && s.travelModeId === 'sel-boat-ferry'
+      && legacy.travelVerbId === 'travel-fly' && legacy.travelModeId === null
+      && slices2.gtadwiyModeLines(s).join(' ').includes('routing NOT_CONNECTED'); })());
+check('every operating verb has a wired action incl. monitor + build',
+  d.globeXVerbCoverage().every((c) => c.actionIds.length > 0)
+  && d.globeXVerbCoverage().find((c) => c.verb === 'monitor').actionIds.includes('cmd-monitor')
+  && d.globeXVerbCoverage().find((c) => c.verb === 'build').actionIds.includes('cmd-build-status'));
+check('sortRecordedStars priority then recency, UNKNOWN last, no score field',
+  (() => { const mk = (starId, priority, timestamp) => ms.resolveMeaningStar(starId,
+      [{ ...ev({}), id: starId, starId, priority, timestamp }], 'research');
+    const sorted = d.sortRecordedStars([
+      mk('a', 'WATCHING', '2026-12-13T12:00:00Z'),
+      mk('b', 'HIGH_PRIORITY', '2026-12-01T00:00:00Z'),
+      mk('c', 'NOTED', 'not-a-date')]);
+    return sorted.map((s) => s.starId).join(',') === 'b,a,c'
+      && !('score' in sorted[0]); })());
+check('resolveStarView: cleared query cannot override colour filter',
+  (() => { const states = [ms.resolveMeaningStar('s1', [ev({})], 'research')];
+    const q = d.parseStarQuery('show only red stars');
+    const withQ = d.resolveStarView({ states, density: 'standard', filter: 'all', query: q });
+    const cleared = d.resolveStarView({ states, density: 'standard', filter: 'intelligence', query: null });
+    return withQ.visible.length === 0 && cleared.visible.length === 1
+      && layer.includes('CLEAR STAR QUERY') && layer.includes('resolveStarView'); })());
+check('crypto globe duplicate-text keys fixed',
+  !readFileSync('src/worlds/CryptoGlobe58.tsx', 'utf8').includes('key={e}'));
+
 finish(report);
