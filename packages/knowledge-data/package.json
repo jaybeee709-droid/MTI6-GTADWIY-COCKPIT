@@ -27,6 +27,7 @@
     "./live-data-dexdepth": "./src/live-data-dexdepth.ts",
     "./living-world-2": "./src/living-world-2.ts",
     "./meaning-stars": "./src/meaning-stars.ts",
+    "./meaning-stars-depth": "./src/meaning-stars-depth.ts",
     "./meaning-stars-victory": "./src/meaning-stars-victory.ts",
     "./opportunity-readiness": "./src/opportunity-readiness.ts",
     "./orb-mini-orbs": "./src/orb-mini-orbs.ts",

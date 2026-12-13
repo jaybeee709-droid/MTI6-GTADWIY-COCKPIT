@@ -147,3 +147,22 @@ PLANNED / NOT_CONNECTED: gold/green/blue/red derivation on Crypto Globe,
 recorded constellation edges, Intelligence Universe extra registries,
 recorded financial-outcome + baseline registry (hence NO_BASELINE today),
 durable mobile settings storage, Expo device proof.
+
+## Depth (2026-12-13, Globe X + Meaning Stars depth track)
+
+`packages/knowledge-data/src/meaning-stars-depth.ts` (shared web +
+Expo, shim `src/meaning-stars-depth.ts`): per-star recorded-event
+history (invalid events reported with violation codes, never hidden
+or allowed to shift a star), qualitative freshness
+(RECORDED_TODAY/RECENT/STALE/UNKNOWN — no score), measured universe
+summary + per-density visible/hidden counts (counted only from
+recorded states handed in), RECORDED constellations built only from
+provenance-carrying recorded groups (hub + 2 recorded members;
+EXAMPLE_STRUCTURE stays shape-only), and STAR compound filtering
+(colour + minimum priority + found-by canonical Tribe/STAR he/him).
+World Globe layer wires all of it: recorded constellations derive
+from recorded alerts sharing a domain and recorded assignments
+sharing a role. Globe X polish in the same module: layer readiness
+from measured counts only (unmeasured = UNKNOWN, never zero, never
+self-declared LIVE; NOT_CONNECTED stays), verb coverage, and
+mode+layer availability. Test: `scripts/globe-meaning-stars-depth-test.mjs`.

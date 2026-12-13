@@ -23,6 +23,9 @@ import {
   validateGlobeXSession, type GlobeXSession,
 } from '../world-globe-x-slices';
 import { loadAssignments } from '../principal-assignments';
+import {
+  globeXLayerReadiness, globeXModeLayerAvailability, globeXVerbCoverage,
+} from '../meaning-stars-depth';
 
 type Slice = 'layers' | 'command' | 'gtadwiy';
 const btn = 'min-h-[44px] rounded-lg border px-2.5 py-1.5 text-left font-mono text-[10px] font-bold transition motion-reduce:transition-none';
@@ -51,9 +54,16 @@ export const GlobeXPanel: React.FC<{
     Object.entries(loadAssignments()).map(([id, a]) => [id, { role: a.currentRole, task: a.currentTask }]),
   ), []);
   const layers = layerRows(toggles, assignments);
+  // Depth: readiness from measured counts only — bot rows are
+  // measured from recorded assignments; every other layer is
+  // UNKNOWN (unmeasured, never zero, never self-declared LIVE).
+  const readiness = globeXLayerReadiness({
+    bot: botLayerRows(assignments).filter((b) => b.state === 'RECORDED').length,
+  });
+  const verbCoverage = globeXVerbCoverage();
   const bots = botLayerRows(assignments);
   const bot = bots.find((b) => b.id === botId);
-  const chain = relationshipChain('Ethereum');
+  const chain = relationshipChain(focusLabel); // root UNKNOWN without provenance; never hardcoded
 
   const saveSession = (next: GlobeXSession) => {
     setSession(next);
@@ -91,6 +101,11 @@ export const GlobeXPanel: React.FC<{
       {slice === 'layers' && (
         <div className="space-y-2">
           <p className={head}>12 Globe layers — toggle to inspect; nothing pins without a recorded source</p>
+          <p className={body}>
+            Layer readiness (measured counts only; unmeasured = UNKNOWN, never zero):{' '}
+            {readiness.map((r) => `${r.label} ${r.readiness}${
+              r.recordedCount === null ? '' : ` (${r.recordedCount})`}`).join(' · ')}
+          </p>
           {layers.map((l) => (
             <div key={l.id} className="rounded-lg border border-white/12 p-2">
               <button type="button" aria-pressed={l.on}
@@ -161,10 +176,10 @@ export const GlobeXPanel: React.FC<{
               ))}
             </div>
             <p className={`${body} mt-1.5`}>Assign / Track / Monitor / Research / Investigate / Save / Alert — recorded assignments only; consequential actions await Daniel; Execute DISABLED.</p>
-            {outcome.map((line) => <p key={line} className={`${body} mt-1.5`}>{line}</p>)}
+            {outcome.map((line, i) => <p key={`${i}-${line}`} className={`${body} mt-1.5`}>{line}</p>)}
           </div>
           <div>
-            <p className={head}>Relationship View — Ethereum chain (provenance-gated)</p>
+            <p className={head}>Relationship View — {focusLabel ?? 'UNKNOWN focus'} chain (provenance-gated)</p>
             {chain.map((s) => (
               <p key={s.step} className={body}>
                 {s.step === 'root' ? '⬢' : '→'} {s.label} · {s.state} · reality {s.reality} · {s.provenance}
@@ -177,6 +192,17 @@ export const GlobeXPanel: React.FC<{
               <p key={c.id} className={body}>{c.label}: {c.rule}.</p>
             ))}
             <p className={body}>Live mode is NOT_CONNECTED until a provider connects — never simulated-as-live, red only CONFIRMED + ACTIVE.</p>
+            <p className={`${head} mt-2`}>Verb coverage — actions serving each operating verb</p>
+            {verbCoverage.map((vc) => (
+              <p key={vc.verb} className={body}>
+                {vc.label} · {vc.state} · actions:{' '}
+                {vc.actionIds.length ? vc.actionIds.join(', ') : 'none wired yet (PLANNED)'}
+              </p>
+            ))}
+            <p className={body}>
+              {globeXModeLayerAvailability('mode-live', 'delivery').line}{' '}
+              {globeXModeLayerAvailability('mode-free-roam', 'crypto').line}
+            </p>
           </div>
         </div>
       )}
@@ -208,10 +234,10 @@ export const GlobeXPanel: React.FC<{
             <p className={head}>Travel — Drive / Ride / Walk / Fly / Sail (SIMULATION)</p>
             <div className="mt-1.5 flex flex-wrap gap-1.5">
               {GLOBEX_TRAVEL_VERBS.map((t) => (
-                <button key={t.id} type="button" aria-pressed={session.travelModeId === t.id}
+                <button key={t.id} type="button" aria-pressed={session.travelVerbId === t.id}
                   aria-label={`${t.label} (${t.vehicles}) — simulation only. ${t.note}`}
-                  onClick={() => saveSession({ ...session, travelModeId: session.travelModeId === t.id ? null : t.id })}
-                  className={chip(session.travelModeId === t.id)}>{t.label} · {t.vehicles}</button>
+                  onClick={() => saveSession({ ...session, travelVerbId: session.travelVerbId === t.id ? null : t.id })}
+                  className={chip(session.travelVerbId === t.id)}>{t.label} · {t.vehicles}</button>
               ))}
             </div>
             <p className={`${head} mt-2`}>Transport routes selector (routing NOT_CONNECTED — context only)</p>

@@ -144,9 +144,9 @@ export default function WorldGlobeXPanel() {
         Travel (SIMULATION): {GLOBEX_TRAVEL_VERBS.map((t) => t.label).join(' / ')}
         {' — fictional archetypes only; living real individuals never targets.'}
       </Text>
-      <Text style={styles.subhead}>Relationship View — Ethereum</Text>
+      <Text style={styles.subhead}>Relationship View — UNKNOWN focus (no recorded root handed in)</Text>
       <Text style={styles.caption}>
-        {relationshipChain('Ethereum').map((s) => `${s.step}: ${s.state}`).join(' → ')}
+        {relationshipChain(null).map((s) => `${s.step}: ${s.state}`).join(' → ')}
         {' '}— provenance-gated, UNKNOWN where unrecorded.
       </Text>
       <Text style={styles.subhead}>GTADWIY vehicles + checkpoints (SIMULATION)</Text>

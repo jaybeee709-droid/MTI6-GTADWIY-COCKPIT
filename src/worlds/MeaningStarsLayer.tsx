@@ -27,8 +27,8 @@ import { TRIBE_PRINCIPALS } from '../worlds-data';
 import {
   MEANING_STAR_COLOURS, MEANING_STAR_CONSTELLATION_EXAMPLE,
   MEANING_STAR_DENSITIES, applyMeaningStarDensity,
-  applyMeaningStarFilter, constellationDrawState, meaningStarColour,
-  parseMeaningStarFilterCommand, resolveMeaningStar,
+  constellationDrawState, meaningStarColour,
+  resolveMeaningStar,
   type MeaningStarDensity, type MeaningStarEvent,
   type MeaningStarFilter, type MeaningStarState,
 } from '../meaning-stars';
@@ -39,11 +39,22 @@ import {
 import {
   loadMeaningStarsSettings, saveMeaningStarsSettings,
 } from '../meaning-stars-settings';
+import {
+  densityCounts, parseStarQuery, resolveStarView,
+  recordedConstellationsFromGroups, starFreshness, summarizeStarUniverse,
+  type RecordedStarGroup, type StarQuery,
+} from '../meaning-stars-depth';
 
 interface NamedStar { id: string; name: string; state: MeaningStarState }
 
-function recordedWorldStars(): NamedStar[] {
+/* Recorded constellation groups (depth): recorded alerts sharing a
+ * recorded domain, recorded assignments sharing a recorded role.
+ * Provenance names the recorded store; groups under hub+2 members
+ * are rejected by the contract, never padded. */
+function recordedWorldStars(): { stars: NamedStar[]; groups: RecordedStarGroup[] } {
   const stars: NamedStar[] = [];
+  const byDomain = new Map<string, string[]>();
+  const byRole = new Map<string, string[]>();
   for (const a of loadAngelStore().alerts) {
     const red = isRedAlert(a);
     const resolved = a.state === 'RESOLVED' || a.state === 'POST_INCIDENT_REVIEW';
@@ -63,6 +74,8 @@ function recordedWorldStars(): NamedStar[] {
       id: event.starId, name: a.title || a.id,
       state: resolveMeaningStar(event.starId, [event], event.category),
     });
+    const domain = a.domain || 'security';
+    byDomain.set(domain, [...(byDomain.get(domain) ?? []), event.starId]);
   }
   const assignments = loadAssignments();
   for (const p of TRIBE_PRINCIPALS) {
@@ -83,8 +96,28 @@ function recordedWorldStars(): NamedStar[] {
       id: event.starId, name: p.displayName,
       state: resolveMeaningStar(event.starId, [event], event.category),
     });
+    if (rec.currentRole) {
+      byRole.set(rec.currentRole,
+        [...(byRole.get(rec.currentRole) ?? []), event.starId]);
+    }
   }
-  return stars;
+  const groups: RecordedStarGroup[] = [
+    ...[...byDomain.entries()].map(([domain, starIds]) => ({
+      id: `constellation-alerts-${domain}`,
+      label: `Recorded ${domain} alerts`,
+      relation: 'recorded-alerts-sharing-domain',
+      provenance: 'recorded alert store on this device (loadAngelStore); grouping by recorded domain only',
+      starIds,
+    })),
+    ...[...byRole.entries()].map(([role, starIds]) => ({
+      id: `constellation-role-${role}`,
+      label: `Recorded assignment role: ${role}`,
+      relation: 'recorded-assignments-sharing-role',
+      provenance: 'mti6_principal_assignments_v1 recorded assignments (this device); role is an assignment, identity stays canonical',
+      starIds,
+    })),
+  ];
+  return { stars, groups };
 }
 
 const btn = (active: boolean) =>
@@ -97,17 +130,21 @@ export const MeaningStarsLayer: React.FC = () => {
   const [settings, setSettings] = useState(loadMeaningStarsSettings);
   const [command, setCommand] = useState('');
   const [reply, setReply] = useState<string | null>(null);
-  const stars = useMemo(recordedWorldStars, [open]);
+  const [query, setQuery] = useState<StarQuery | null>(null);
+  const { stars, groups } = useMemo(recordedWorldStars, [open]);
 
   const update = (patch: Partial<typeof settings>) =>
     setSettings((s) => saveMeaningStarsSettings({ ...s, ...patch }));
 
   const densityView = applyMeaningStarDensity(
     stars.map((s) => s.state), settings.density);
-  const visibleIds = new Set(
-    applyMeaningStarFilter(densityView.visible, settings.filter)
-      .map((s) => s.starId));
-  const visible = stars.filter((s) => visibleIds.has(s.id));
+  const view = resolveStarView({ states: stars.map((s) => s.state),
+    density: settings.density, filter: settings.filter, query });
+  const byId = new Map(stars.map((s) => [s.id, s]));
+  const visible = view.visible.map((s) => byId.get(s.starId)!).filter(Boolean);
+  const summary = summarizeStarUniverse(stars.map((s) => s.state));
+  const densities = densityCounts(stars.map((s) => s.state));
+  const recordedConstellations = recordedConstellationsFromGroups(groups);
 
   const today = new Date();
   const date = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`
@@ -124,9 +161,12 @@ export const MeaningStarsLayer: React.FC = () => {
   const example = MEANING_STAR_CONSTELLATION_EXAMPLE;
 
   const runCommand = () => {
-    const parsed = parseMeaningStarFilterCommand(command);
+    const parsed = parseStarQuery(command);
     setReply(parsed.reply);
-    if (parsed.understood) update({ filter: parsed.filter });
+    if (parsed.understood) {
+      update({ filter: parsed.filter });
+      setQuery(parsed);
+    }
   };
 
   return (
@@ -172,15 +212,30 @@ export const MeaningStarsLayer: React.FC = () => {
               .map((f) => (
                 <button key={f} type="button" className={btn(settings.filter === f)}
                   aria-pressed={settings.filter === f}
-                  onClick={() => update({ filter: f })}>
+                  onClick={() => { setQuery(null); setReply(null); update({ filter: f }); }}>
                   {f === 'all' ? 'ALL' : meaningStarColour(f).label.split(' — ')[0].toUpperCase()}
                 </button>
               ))}
           </div>
           {reply && <p className="font-mono text-[9px] text-[#e6dcff]">STAR: {reply}</p>}
+          {query?.understood && (
+            <button type="button" className={btn(false)}
+              onClick={() => { setQuery(null); setReply(null); }}>
+              CLEAR STAR QUERY ({view.label})
+            </button>)}
           <p className="font-mono text-[9px] text-[#B8B8B8]">
             {visible.length} of {stars.length} recorded star(s) shown
             (measured from recorded alerts + assignments on this device).
+            {query && <> STAR query: {query.label}.</>}
+          </p>
+          <p className="font-mono text-[9px] leading-relaxed text-[#B8B8B8]">
+            MEASURED UNIVERSE: {summary.totalRecordedStars} recorded star(s) ·{' '}
+            {MEANING_STAR_COLOURS.filter((c) => summary.byMeaning[c.meaning] > 0)
+              .map((c) => `${c.label.split(' — ')[0]} ${summary.byMeaning[c.meaning]}`)
+              .join(' · ') || 'no colours recorded yet'}
+            {' '}· with sourced recorded amount: {summary.withRecordedAmount}.<br />
+            DENSITY COUNTS: {densities.map((d) =>
+              `${d.density} ${d.visible} shown/${d.hidden} hidden`).join(' · ')}.
           </p>
 
           {visible.length === 0 ? (
@@ -199,7 +254,9 @@ export const MeaningStarsLayer: React.FC = () => {
                 RECORDED STATUS: {state.status}<br />
                 CATEGORY: {state.category} · PRIORITY: {state.priority}<br />
                 FOUND BY: {state.foundBy} · SOURCE: {state.source}<br />
-                TIMESTAMP: {state.timestamp}<br />
+                TIMESTAMP: {state.timestamp} · FRESHNESS:{' '}
+                {(() => { const f = starFreshness(state.timestamp, today);
+                  return `${f.freshness} — ${f.label}`; })()}<br />
                 YIELD: {state.recordedAmount
                   ? `${state.recordedAmount.amount} ${state.recordedAmount.unit} (recorded, ${state.recordedAmount.source})`
                   : 'UNKNOWN — no sourced recorded amount'}<br />
@@ -215,9 +272,19 @@ export const MeaningStarsLayer: React.FC = () => {
                 {example.label}: {example.hubStarId} → {example.memberStarIds.join(', ')}<br />
                 STATE: EXAMPLE_STRUCTURE — {constellationDrawState(example)}.
                 {example.provenance}<br />
-                Recorded constellations: none wired yet (NOT_CONNECTED) —
-                relationship lines draw as fact only from recorded edges.
+                Recorded constellations draw as fact only from recorded,
+                provenance-carrying groups (hub + 2 recorded members).
               </p>
+              {recordedConstellations.constellations.length === 0 ? (
+                <p className="font-mono text-[9px] text-[#B8B8B8]">
+                  None recorded yet on this device — no grouping is invented.
+                </p>
+              ) : recordedConstellations.constellations.map((c) => (
+                <p key={c.id} className="font-mono text-[9px] leading-relaxed text-[#B8B8B8]">
+                  ★ {c.label}: {c.hubStarId} → {c.memberStarIds.join(', ')}<br />
+                  STATE: RECORDED · {constellationDrawState(c)} · {c.provenance}
+                </p>
+              ))}
             </div>
           )}
 

@@ -167,7 +167,8 @@ check('command verbs assign/track/monitor/research/investigate/save/alert gated'
 check('travel verbs drive/ride/walk/fly/sail SIMULATION + D4 + guardrails',
   slices.GLOBEX_TRAVEL_VERBS.map((t) => t.label).join(',') === 'Drive,Ride,Walk,Fly,Sail' &&
   slices.GLOBEX_TRAVEL_VERBS.every((t) => t.state === 'SIMULATION') &&
-  slices.validateGlobeXSession({ travelModeId: 'travel-sail' }).travelModeId === 'travel-sail' &&
+  slices.validateGlobeXSession({ travelModeId: 'travel-sail' }).travelVerbId === 'travel-sail' &&
+  slices.validateGlobeXSession({ travelModeId: 'travel-sail' }).travelModeId === null &&
   slices.GLOBEX_EARNINGS_PIN_RULES.join(' ').includes('NEVER carry a location') &&
   slices.GLOBEX_GTADWIY_GUARDRAILS.join(' ').includes('never targets') &&
   webPanel.includes('GLOBEX_LIVE_MODES') && webPanel.includes('GLOBEX_TRAVEL_VERBS') &&

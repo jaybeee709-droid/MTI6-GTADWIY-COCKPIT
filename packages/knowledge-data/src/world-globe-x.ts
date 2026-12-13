@@ -189,6 +189,7 @@ export const GLOBEX_COMMAND_ACTIONS: GlobeXCommandAction[] = [
   { id: 'cmd-research-place', label: 'Research this place', verb: 'research', requiresOwnerApproval: true, execution: 'PREPARE_ONLY', state: 'PLANNED', note: 'Governed bot research, origin-labelled; discovery ≠ verification.' },
   { id: 'cmd-track', label: 'Track this', verb: 'track', requiresOwnerApproval: false, execution: 'READ_ONLY', state: 'NOT_CONNECTED', note: 'Tracking only from a connected provider; no fake position.' },
   { id: 'cmd-prepare-opportunity', label: 'Prepare opportunity', verb: 'earn', requiresOwnerApproval: true, execution: 'PREPARE_ONLY', state: 'PLANNED', note: 'Pipeline ends at PREPARED, never EXECUTED; Daniel signs in his own wallet.' },
+  { id: 'cmd-build-status', label: 'Build status', verb: 'build', requiresOwnerApproval: false, execution: 'READ_ONLY', state: 'PLANNED', note: 'Recorded build state only; a plan is never reported as shipped, production stays owner-gated.' },
   { id: 'cmd-execute', label: 'Execute', verb: 'command', requiresOwnerApproval: true, execution: GLOBEX_EXECUTION_STATE, state: 'PLANNED', note: 'Financial execution is DISABLED until separately designed, secured and owner-approved.' },
 ];
 

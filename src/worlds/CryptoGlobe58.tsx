@@ -106,9 +106,9 @@ export const CryptoCommandStrip: React.FC<{ compact?: boolean }> = ({ compact })
           </div>
           <div className="space-y-1 rounded-lg bg-[#151515] p-3">
             <p className="font-mono text-[9px] text-[#00B7FF]">{brief.title.toUpperCase()}</p>
-            {brief.evidence.map((e) => <p key={e} className="font-mono text-[11px] text-white">EVIDENCE: {e}</p>)}
-            {brief.unknowns.map((u) => <p key={u} className="font-mono text-[11px] text-[#B8B8B8]">{u}</p>)}
-            {brief.nextChecks.map((n) => <p key={n} className="font-mono text-[11px] text-[#B8B8B8]">NEXT CHECK: {n}</p>)}
+            {brief.evidence.map((e, i) => <p key={`${i}-${e}`} className="font-mono text-[11px] text-white">EVIDENCE: {e}</p>)}
+            {brief.unknowns.map((u, i) => <p key={`${i}-${u}`} className="font-mono text-[11px] text-[#B8B8B8]">{u}</p>)}
+            {brief.nextChecks.map((n, i) => <p key={`${i}-${n}`} className="font-mono text-[11px] text-[#B8B8B8]">NEXT CHECK: {n}</p>)}
             <p className="font-mono text-[9px] text-[#B8B8B8]">{brief.law.toUpperCase()}</p>
           </div>
         </>
@@ -436,7 +436,7 @@ export const CryptoGlobe58: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
                       <p>STATE: {selStructured.state}</p>
                       <p>WHY NO LIVE FIGURE: {selStructured.gap}</p>
                       <p>MISSION: {selStructured.mission}</p>
-                      {selStructured.evidenceNeeded.map((e) => <p key={e}>EVIDENCE NEEDED: {e}</p>)}
+                      {selStructured.evidenceNeeded.map((e, i) => <p key={`${i}-${e}`}>EVIDENCE NEEDED: {e}</p>)}
                     </>
                   ) : (
                     <>

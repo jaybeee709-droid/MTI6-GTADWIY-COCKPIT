@@ -166,3 +166,12 @@ bot; a reported zero is valid only if actually measured. Bots
 discover, research, rank, explain and prepare — Daniel approves and
 signs in his own wallet. IndexedDB stays v3; production (PR #1 /
 main) is untouched by this doctrine.
+
+## Depth polish (2026-12-13)
+
+Layer readiness (measured recorded counts only; unmeasured layers
+read UNKNOWN, NOT_CONNECTED layers stay NOT_CONNECTED, crypto
+flat-map pins never per D6), operating-verb coverage over command
+actions, and mode+layer availability live in
+`packages/knowledge-data/src/meaning-stars-depth.ts` and render in
+`GlobeXPanel`. No layer declares itself LIVE.

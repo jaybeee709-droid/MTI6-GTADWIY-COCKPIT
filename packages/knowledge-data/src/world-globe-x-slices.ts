@@ -18,7 +18,7 @@ import {
   GLOBEX_COMMAND_ACTIONS, GLOBEX_COMPANIONS, GLOBEX_LAYERS,
   GLOBEX_LIVE_CLASSES, GLOBEX_MODES, GLOBEX_SELECTOR,
   relationshipEdgeViolations,
-  type GlobeXLayerId, type GlobeXRelationshipEdge, type GlobeXState,
+  type GlobeXLayerId, type GlobeXRelationshipEdge, type GlobeXState, type GlobeXVerbId,
 } from './world-globe-x';
 import { TRIBE_PRINCIPALS } from './worlds-data';
 
@@ -140,14 +140,14 @@ export const GLOBEX_LIVE_MODES: GlobeXLiveMode[] = [
  *  save/alert. Recorded assignments only; consequential verbs
  *  stop at owner approval; nothing here executes or sends. */
 export interface GlobeXSliceCommand {
-  id: string; label: string; execution: 'READ_ONLY' | 'PREPARE_ONLY';
+  id: string; label: string; verb: GlobeXVerbId; execution: 'READ_ONLY' | 'PREPARE_ONLY';
   requiresOwnerApproval: boolean; state: GlobeXState; note: string;
 }
 export const GLOBEX_SLICE_COMMANDS: GlobeXSliceCommand[] = [
-  { id: 'cmd-monitor', label: 'Monitor', execution: 'READ_ONLY', requiresOwnerApproval: false, state: 'PLANNED', note: 'Watches recorded state only; change is reported only from a connected provider, red only CONFIRMED + ACTIVE.' },
-  { id: 'cmd-investigate', label: 'Investigate', execution: 'PREPARE_ONLY', requiresOwnerApproval: true, state: 'PLANNED', note: 'Governed bot investigation prepared for Daniel; discovery is not verification, lawful sources only.' },
-  { id: 'cmd-save', label: 'Save', execution: 'READ_ONLY', requiresOwnerApproval: false, state: 'PLANNED', note: 'Saves this session record on this device only (SESSION_RECORDED); no server save claimed, no secret stored.' },
-  { id: 'cmd-alert', label: 'Alert me', execution: 'PREPARE_ONLY', requiresOwnerApproval: true, state: 'PLANNED', note: 'Alert rule prepared for Daniel approval; fires only on CONFIRMED recorded change, never on simulation.' },
+  { id: 'cmd-monitor', verb: 'monitor', label: 'Monitor', execution: 'READ_ONLY', requiresOwnerApproval: false, state: 'PLANNED', note: 'Watches recorded state only; change is reported only from a connected provider, red only CONFIRMED + ACTIVE.' },
+  { id: 'cmd-investigate', verb: 'research', label: 'Investigate', execution: 'PREPARE_ONLY', requiresOwnerApproval: true, state: 'PLANNED', note: 'Governed bot investigation prepared for Daniel; discovery is not verification, lawful sources only.' },
+  { id: 'cmd-save', verb: 'build', label: 'Save', execution: 'READ_ONLY', requiresOwnerApproval: false, state: 'PLANNED', note: 'Saves this session record on this device only (SESSION_RECORDED); no server save claimed, no secret stored.' },
+  { id: 'cmd-alert', verb: 'command', label: 'Alert me', execution: 'PREPARE_ONLY', requiresOwnerApproval: true, state: 'PLANNED', note: 'Alert rule prepared for Daniel approval; fires only on CONFIRMED recorded change, never on simulation.' },
 ];
 export const GLOBEX_COMMAND_VERBS = [
   'assign', 'track', 'monitor', 'research', 'investigate', 'save', 'alert',
@@ -220,13 +220,16 @@ export const GLOBEX_ETHEREUM_CHAIN_STEPS = [
   'protocols', 'assets', 'rpcs', 'validators', 'wallets', 'opportunities',
 ] as const;
 export function relationshipChain(
-  rootLabel: string,
+  rootLabel: string | null,
   recorded: Partial<Record<string, { label: string; edge: GlobeXRelationshipEdge }>> = {},
+  rootProvenance?: string,
 ): GlobeXChainStep[] {
-  const root: GlobeXChainStep = {
-    step: 'root', label: rootLabel, state: 'RECORDED', reality: 'UNKNOWN',
-    provenance: 'Recorded entity (entity-data, UNVERIFIED seed — identity only, not truth promotion).',
-  };
+  const label = rootLabel?.trim() ? rootLabel.trim() : null;
+  const root: GlobeXChainStep = label && rootProvenance?.trim()
+    ? { step: 'root', label, state: 'RECORDED', reality: 'UNKNOWN', provenance: rootProvenance }
+    : { step: 'root', label: label ?? 'UNKNOWN focus — no place/entity selected',
+        state: 'UNKNOWN', reality: 'UNKNOWN',
+        provenance: 'No provenance-bearing recorded root in hand — root not claimed RECORDED.' };
   const steps = GLOBEX_ETHEREUM_CHAIN_STEPS.map((step) => {
     const rec = recorded[step];
     if (rec && relationshipEdgeViolations(rec.edge).length === 0) {
@@ -300,6 +303,10 @@ export interface GlobeXSession {
   companionId: string;
   checkpointPlaceId: string | null;
   travelModeId: string | null;
+  /** GTADWIY travel verb (SIMULATION) — distinct from the
+   *  transport-routes selector travelModeId (routing NOT_CONNECTED).
+   *  They previously shared one field, so picking one erased the other. */
+  travelVerbId: string | null;
   /** Session saves are labelled honestly: this browser/device
    *  session record, not a server save. */
   persistence: 'SESSION_RECORDED';
@@ -308,7 +315,7 @@ export const GLOBEX_SESSION_KEY = 'mti6_globex_session_v1';
 export function defaultGlobeXSession(): GlobeXSession {
   return {
     mode: 'mode-free-roam', vehicleId: null, companionId: 'companion-star',
-    checkpointPlaceId: null, travelModeId: null, persistence: 'SESSION_RECORDED',
+    checkpointPlaceId: null, travelModeId: null, travelVerbId: null, persistence: 'SESSION_RECORDED',
   };
 }
 export function validateGlobeXSession(raw: unknown): GlobeXSession {
@@ -322,8 +329,10 @@ export function validateGlobeXSession(raw: unknown): GlobeXSession {
     vehicleId: pick(r.vehicleId, GLOBEX_VEHICLES.map((v) => v.id), null),
     companionId: pick(r.companionId, GLOBEX_COMPANIONS.map((c) => c.id), 'companion-star')!,
     checkpointPlaceId: pick(r.checkpointPlaceId, GLOBEX_CHECKPOINT_PLACES.map((p) => p.id), null),
-    travelModeId: pick(r.travelModeId,
-      [...GLOBEX_TRAVEL_MODES.map((t) => t.id), ...GLOBEX_TRAVEL_VERBS.map((t) => t.id)], null),
+    // Legacy sessions stored travel verbs in travelModeId: migrate.
+    travelModeId: pick(r.travelModeId, GLOBEX_TRAVEL_MODES.map((t) => t.id), null),
+    travelVerbId: pick(r.travelVerbId ?? r.travelModeId,
+      GLOBEX_TRAVEL_VERBS.map((t) => t.id), null),
     persistence: 'SESSION_RECORDED',
   };
 }
@@ -337,6 +346,10 @@ export function gtadwiyModeLines(session: GlobeXSession): string[] {
     vehicle ? `Vehicle: ${vehicle.label} (SIMULATION spawn).` : 'Vehicle: none spawned (on foot).',
     `Companion: ${companion?.displayName ?? 'STAR'} (${companion?.pronouns ?? 'he/him'}) — assignment duty, identity permanent.`,
     place ? `Checkpoint: ${place.label} (session-recorded save point).` : 'Checkpoint: none reached this session — UNKNOWN, not zero progress claimed.',
+    (() => { const v = GLOBEX_TRAVEL_VERBS.find((t) => t.id === session.travelVerbId);
+      const m = GLOBEX_TRAVEL_MODES.find((t) => t.id === session.travelModeId);
+      return `Travel verb: ${v ? `${v.label} (SIMULATION)` : 'none selected'} · `
+        + `Transport context: ${m ? `${m.label} (routing NOT_CONNECTED)` : 'none selected'}.`; })(),
     'Persistence: SESSION_RECORDED on this device only — no server save claimed.',
   ];
 }
@@ -362,6 +375,10 @@ export function globeXSlicesViolations(): string[] {
   if (dispatchGlobeXCommand('cmd-prepare-opportunity').outcome !== 'AWAITING_OWNER_APPROVAL') v.push('prepare');
   const chain = relationshipChain('Ethereum');
   if (chain.length !== 7 || chain.slice(1).some((s) => s.state !== 'UNKNOWN')) v.push('chain-unknown');
+  if (chain[0].state !== 'UNKNOWN') v.push('chain-root-unprovenanced-recorded');
+  if (relationshipChain(null)[0].state !== 'UNKNOWN') v.push('chain-root-null');
+  const migrated = validateGlobeXSession({ travelModeId: 'travel-sail' });
+  if (migrated.travelVerbId !== 'travel-sail' || migrated.travelModeId !== null) v.push('travel-migration');
   const forged = relationshipChain('Ethereum', {
     assets: { label: 'ETH', edge: { fromKind: 'rel-knowledge', toKind: 'rel-asset', relation: 'native', provenance: '' } },
   });
