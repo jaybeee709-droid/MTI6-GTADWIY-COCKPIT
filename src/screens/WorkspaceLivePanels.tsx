@@ -21,6 +21,8 @@ import { fetchRpcFederation } from '../live-data-rpc';
 import { RPC_TIERS, rpcFederationSummary, rpcStarLine, type RpcTier } from '../rpc-federation';
 import { FEDERATED_CATEGORIES, federatedStarLine, federatedSummary, type FederatedWorld } from '../federated-data';
 import { fetchCmcQuotes } from '../live-data-cmc';
+import { sovereignStarLine } from '../sovereign-federation';
+import { fetchSovereignHealth, fetchSovereignPrices } from '../live-data-sovereign';
 import {
   WORKSPACE_MODES, assignedMode, botAssistPlan, loadModes, modeFor, modeRationale, modeSuitable, resetMode, setMode,
   type WorkspaceMode,
@@ -235,6 +237,51 @@ const RpcFederationStrip: React.FC = () => {
  *  catalog (Daniel 2026-12-13). Recorded catalog renders always;
  *  the CMC leg reads measured gateway quotes only (NO_DATA until
  *  MTI6_CMC_API_KEY is placed in Netlify and answers). No score. */
+
+/** Sovereign layer inside the federated strip: super-fallback
+ *  prices with the serving lane + every measured attempt, last
+ *  measured lane health, and the permission law in one line. */
+const SovereignSection: React.FC = () => {
+  const prices = useObservation(() => fetchSovereignPrices(), []);
+  const health = useObservation(() => fetchSovereignHealth(), []);
+  const read = prices.obs.value;
+  const rows = health.obs.value?.rows ?? [];
+  return (
+    <div className="rounded-lg border border-[#00B7FF]/25 bg-[#101820] px-3 py-2 space-y-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="font-mono text-[10px] font-bold text-[#00B7FF]">SOVEREIGN SUPER FALLBACK · GATEWAY CACHE + HEALTH + PERMISSION</p>
+        <button type="button" onClick={() => { prices.refresh(); health.refresh(); }} disabled={prices.loading}
+          className="min-h-[44px] rounded border border-white/15 bg-[#151515] px-2 py-1 font-mono text-[10px] text-white disabled:opacity-50">
+          {prices.loading ? 'ROUTING…' : 'ROUTE PRICES'}
+        </button>
+      </div>
+      <p className="font-mono text-[10px] leading-relaxed text-[#B8B8B8]">{sovereignStarLine()}</p>
+      {read ? (
+        <>
+          <p className="font-mono text-[11px] text-white">
+            {Object.entries(read.prices).map(([sym, v]) => `${sym} $${v.priceUsd.toLocaleString()}`).join(' · ')}
+            <span className="text-[#B8B8B8]"> · lane {read.lane} · cache {read.cacheState}
+              {read.missing.length ? ` · missing ${read.missing.join(',')} UNKNOWN` : ''}</span>
+          </p>
+          {read.attempts.length ? (
+            <p className="font-mono text-[10px] text-[#B8B8B8]">
+              ATTEMPTS: {read.attempts.map((a) => `${a.provider} ${a.state}${a.latencyMs != null ? ` ${a.latencyMs}ms` : ''}`).join(' → ')}
+            </p>
+          ) : null}
+        </>
+      ) : (
+        <p className="font-mono text-[11px] text-[#B8B8B8]">{prices.loading ? 'ROUTING super fallback lanes…' : 'NO DATA — sovereign.prices not answering yet (preview redeploy pending) or every lane failed. UNKNOWN, never zero.'}</p>
+      )}
+      <p className="font-mono text-[10px] text-[#B8B8B8]">
+        LANE HEALTH: {rows.length
+          ? rows.map((r) => `${r.provider} ${r.state}${r.latencyMs !== null ? ` ${r.latencyMs}ms` : ''}`).join(' · ')
+          : 'UNMEASURED — no lane probed since gateway start.'}
+      </p>
+      <p className="font-mono text-[10px] text-[#B8B8B8]">PERMISSION: Daniel CONFIGURE_KEY + ENABLE_DISABLE · STAR/Tribe ROUTE · workers PROBE · EXECUTE/SIGN/BROADCAST forbidden for every role.</p>
+    </div>
+  );
+};
+
 const FederatedDataStrip: React.FC = () => {
   const [world, setWorld] = React.useState<FederatedWorld | 'ALL'>('ALL');
   const cmc = useObservation(() => fetchCmcQuotes(), []);
@@ -260,6 +307,7 @@ const FederatedDataStrip: React.FC = () => {
           </p>
         )) : <p className="font-mono text-[11px] text-[#B8B8B8]">{cmc.loading ? 'READING gateway cmc.quotesLatest…' : 'NO DATA — CMC leg wired but not answering yet (key placement in Netlify pending, or preview not redeployed). Price chain keeps serving; nothing invented, UNKNOWN never zero.'}</p>}
       </div>
+      <SovereignSection />
       <div className="flex flex-wrap gap-1.5" role="group" aria-label="Federated world filter">
         {(['ALL', 'CRYPTO', 'EARNINGS', 'GLOBE', 'INFRA', 'STAR'] as const).map((w) => (
           <button key={w} type="button" aria-pressed={world === w} onClick={() => setWorld(w)}
