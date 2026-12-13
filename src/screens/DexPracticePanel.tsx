@@ -10,7 +10,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { MonoLine, Panel, StatusPill } from './shared';
 import {
   PRACTICE_CURRICULUM, PRACTICE_LAW, advancePracticeDay, buildPracticeTasks,
-  loadPracticeState, pausePractice, practiceModeFor, practiceSummary,
+  loadPracticeState, pausePractice, practiceDepthKindsFor, practiceEvidenceLedger,
+  practiceModeFor, practiceSummary,
   recoverInterruptedPractice, resumePractice, runAndRecordPracticeTask,
   startPractice, type PracticeState, type PracticeTask,
 } from '../dex-practice';
@@ -35,6 +36,8 @@ export const DexPracticePanel: React.FC<{ workspaceId: string }> = ({ workspaceI
     [state.currentDay, workspaceId],
   );
   const summary = practiceSummary(state);
+  const ledger = practiceEvidenceLedger(state);
+  const depthKinds = practiceDepthKindsFor(workspaceId);
   const myOutcomes = state.outcomes.filter((o) => o.workspaceId === workspaceId).slice(-6).reverse();
   if (!mode) return null;
 
@@ -74,6 +77,12 @@ export const DexPracticePanel: React.FC<{ workspaceId: string }> = ({ workspaceI
       <MonoLine>
         ALLOWED RUNGS: {mode.allowedRungs.join(' → ')} · NO EXECUTE RUNG EXISTS · ALLOWED PRACTICE:{' '}
         {mode.allowedKinds.join(' · ').toUpperCase()}
+      </MonoLine>
+      <MonoLine>
+        DEX DEPTH PRACTICE: {depthKinds.length
+          ? `${depthKinds.join(' + ').toUpperCase()} MOUNTED HERE — DEPTH-CHECK RECORDS MEASURED + NO_DATA ROWS VERBATIM (OBSERVATION, NEVER A SIGNAL)`
+          : 'NO DEPTH MOUNT RECORDED FOR THIS WORKSPACE — NO LEG INVENTED'}
+        {' '}· DEPTH EVIDENCE SO FAR: {ledger.depthOutcomes} OUTCOME(S) ON {ledger.depthWorkspacesPracticed}/{ledger.depthWorkspacesTotal} DEPTH WORKSPACES
       </MonoLine>
       {day && (
         <MonoLine>
@@ -151,6 +160,17 @@ export const DexPracticePanel: React.FC<{ workspaceId: string }> = ({ workspaceI
       {state.sessions.length > 0 && (
         <MonoLine>
           SESSIONS: {state.sessions.slice(-4).map((s) => `DAY ${s.day} ${s.status} ${s.startedAt}`).join(' · ')}
+        </MonoLine>
+      )}
+      {ledger.totalOutcomes > 0 && (
+        <MonoLine>
+          PRACTICE EVIDENCE LEDGER (RECORDED COUNTS ONLY — NO SCORE/WINRATE/RANKING):{' '}
+          {ledger.principals.filter((x) => x.outcomes > 0)
+            .map((x) => `${x.principal} ${x.outcomes} (OBS ${x.byState.OBSERVED} · NO_DATA ${x.byState.NO_DATA} · DEPTH ${x.depthOutcomes})`)
+            .join(' · ')}
+          {ledger.unknownTally.length
+            ? ` · TOP UNKNOWNS: ${ledger.unknownTally.slice(0, 5).map((u) => `${u.unknown} ×${u.count}`).join(' · ')}`
+            : ''}
         </MonoLine>
       )}
       {state.lessonTitles.length > 0 && (

@@ -39,6 +39,33 @@ export interface ServerBotTask {
   recordedTask?: { supervisor: 'STAR'; principal: string; workerId: string; harvestLaneId: string; categoryId: string; outcomeState: string; acquisitionState: string; policyId: string; execution: 'DISABLED' };
 }
 
+export interface PracticeEvidenceSummary {
+  supervisor: 'STAR';
+  tasksRecorded: number;
+  byState: Record<string, number>;
+  byKind: Record<string, number>;
+  wouldWatch: number;
+  wouldSkip: number;
+  quoteUsdc: number | null;
+  quoteDeltaPct: number | null;
+  lessonCandidates: { principal: string; kind: string; state: string; lesson: string; execution: 'DISABLED' }[];
+  note: string;
+  execution: 'DISABLED';
+}
+export interface PracticeEvidenceHistory {
+  supervisor: 'STAR';
+  ticksRecorded: number;
+  tasksRecorded: number;
+  byState: Record<string, number>;
+  wouldWatch: number;
+  wouldSkip: number;
+  quoteObservations: number;
+  lastQuoteUsdc: number | null;
+  lessonKinds: Record<string, number>;
+  note: string;
+  execution: 'DISABLED';
+}
+
 export interface ServerBotRun {
   id: string;
   tickIndex: number;
@@ -49,6 +76,7 @@ export interface ServerBotRun {
   workers?: { workerId: string; principal: string; kind: string; state: string; execution: 'DISABLED' }[];
   apiDiscoverySummary?: { supervisor: 'STAR'; assigned: number; keylessObserved: number; keylessFailed: number; freeKeyQueued: number; domains: Record<string, number>; catalogSize: number; policy: string; execution: 'DISABLED' };
   harvesterSummary?: { supervisor: 'STAR'; assigned: number; lanesCovered: number; laneCount: number; principals: string[]; domains: Record<string, number>; rotation: string; policy: ServerBotTask['collectionPolicy']; note: string; execution: 'DISABLED' };
+  practiceEvidenceSummary?: PracticeEvidenceSummary;
   startedAt: string;
   finishedAt: string;
   tasks: ServerBotTask[];
@@ -63,6 +91,7 @@ export interface ServerBotStatus {
   scheduleNote?: string;
   tickCount: number | null;
   enabledBots?: ServerBotRun['enabledBots'];
+  practiceEvidence?: PracticeEvidenceHistory;
   lastRunAt: string | null;
   lastTrigger?: string;
   nextAllowedAt?: string;

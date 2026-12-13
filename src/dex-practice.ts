@@ -16,6 +16,11 @@
  *     a recorded opportunity, amount UNKNOWN unless recorded
  *   - the D6 dry-run executor (src/executor.ts, DRY_RUN only)
  *   - the registry/coverage record itself (workspace review)
+ *   - DEX depth observation (fetchDexDepth, the already-probed
+ *     keyless legs mounted on 17 workspaces: pairs/pools/quotes/
+ *     solana/curve/dydx/gas/safety) — depth-check records the
+ *     measured rows + NO_DATA rows verbatim as practice evidence;
+ *     a depth row is an observation, never a signal or a trade
  *
  * What this NEVER does: sign, broadcast, hold keys or funds,
  * execute, or fabricate trades/profits/returns/activity. There
@@ -47,6 +52,8 @@ import { simulate, loadSimulations, saveSimulations, type SimulatableOpportunity
 import { runDryRunCycle, executorHalted, type ExecutorRun } from './executor';
 import { cw6DepthFor } from './cw6-routing-derivatives';
 import { recordLesson } from './bot-lessons';
+import { DEXDEPTH_CW6, fetchDexDepth, type DexDepthKind } from './live-data-dexdepth';
+import { WORKSPACE_LIVE_MOUNTS } from './workspace-live-panels';
 
 export const PRACTICE_STORE_KEY = 'mti6_dex_practice_v1';
 export const PRACTICE_LAW =
@@ -58,7 +65,8 @@ const rungIndex = (r: string): number => (PRACTICE_RUNGS as readonly string[]).i
 
 export type PracticeTaskKind =
   | 'workspace-review' | 'radar-review' | 'quote-check' | 'route-compare'
-  | 'risk-profile' | 'simulator' | 'd6-dry-run' | 'prepare-checklist';
+  | 'risk-profile' | 'simulator' | 'd6-dry-run' | 'prepare-checklist'
+  | 'depth-check';
 
 /** Minimum rung each task kind needs. A workspace may only run a
  * kind whose rung is at or below its recorded ladderTop. */
@@ -71,7 +79,27 @@ export const TASK_RUNG: Record<PracticeTaskKind, PracticeRung> = {
   'simulator': 'SIMULATE',
   'd6-dry-run': 'SIMULATE',
   'prepare-checklist': 'PREPARE',
+  /* MONITOR: fetch + record depth rows verbatim. No analysis,
+   * ranking or recommendation is derived from them here, so a
+   * MONITOR-top workspace with a depth mount (bot-ops) may
+   * practice it without exceeding its recorded ladderTop. */
+  'depth-check': 'MONITOR',
 };
+
+/** DEX depth kinds actually mounted for a workspace — the ONE
+ * recorded mount map (workspace-live-panels) plus the CW-6
+ * dydx seats. No mount = no depth-check is ever scheduled and a
+ * hand-built one records NOT_CONNECTED; no leg is invented. */
+export function practiceDepthKindsFor(workspaceId: string): DexDepthKind[] {
+  const kinds = (WORKSPACE_LIVE_MOUNTS[workspaceId]?.panels ?? [])
+    .filter((panel) => panel.kind === 'dexdepth' && panel.dexdepth)
+    .map((panel) => panel.dexdepth as DexDepthKind);
+  const cw6 = DEXDEPTH_CW6[workspaceId];
+  if (cw6 && !kinds.includes(cw6)) kinds.push(cw6);
+  return kinds;
+}
+export const PRACTICE_DEPTH_WORKSPACES: string[] = CRYPTO_WORKSPACES
+  .map((w) => w.id).filter((id) => practiceDepthKindsFor(id).length > 0);
 
 export interface PracticeMode {
   workspaceId: string;
@@ -130,13 +158,13 @@ export const DEX_DEEP_WORKSPACES = [
   'cross-chain-routing', 'bridge', 'opportunities', 'liquidations', 'cex-intelligence',
 ];
 export const PRACTICE_CURRICULUM: PracticeDay[] = [
-  { day: 1, title: 'Core orientation', focus: 'Monitor the core surfaces and read the Money Radar board as recorded.', kinds: ['workspace-review', 'radar-review'], workspaceIds: byGroup('core'), exitCriteria: 'Every core workspace reviewed once; radar state recorded as observed or NO_DATA.' },
-  { day: 2, title: 'Trading & routing feel', focus: 'DEX quotes (quote-only), route comparison, CEX honest no-feed, flash-loan simulation vocabulary.', kinds: ['workspace-review', 'quote-check', 'route-compare'], workspaceIds: [...byGroup('trading'), ...byGroup('routing')], exitCriteria: 'A real quote observation or honest NO_DATA recorded; routes compared from recorded legs only.' },
-  { day: 3, title: 'Yield & capital', focus: 'Risk/cost profiles by dimension (UNKNOWN never zero), radar candidates, simulator from recorded opportunities.', kinds: ['workspace-review', 'risk-profile', 'radar-review', 'simulator'], workspaceIds: byGroup('yield'), exitCriteria: 'Each yield workspace profiled; any simulation is SIMULATION_ONLY from a recorded opportunity or NO_DATA.' },
-  { day: 4, title: 'Derivatives & infrastructure', focus: 'Recorded depth where it exists, NOT_CONNECTED where no feed exists, gated seats reviewed honestly.', kinds: ['workspace-review', 'risk-profile', 'route-compare'], workspaceIds: [...byGroup('derivatives'), ...byGroup('infrastructure')], exitCriteria: 'No feed invented for futures/options or gated seats; every gap recorded as a lesson.' },
-  { day: 5, title: 'Specialized economies', focus: 'BTCFi/RWA/NFT-Fi/prediction/oracle/insurance/governance/gauges/payments plus gated GameFi/SocialFi review.', kinds: ['workspace-review', 'risk-profile'], workspaceIds: byGroup('specialized'), exitCriteria: 'All 58 workspaces have now been practiced at least once across Days 1–5.' },
-  { day: 6, title: 'DEX deep practice + D6 dry-run', focus: 'Repeat quotes/routes/simulator on the DEX seats and run the D6 dry-run cycle (would-trade/would-skip records only).', kinds: ['quote-check', 'route-compare', 'simulator', 'd6-dry-run', 'prepare-checklist'], workspaceIds: DEX_DEEP_WORKSPACES, exitCriteria: 'Dry-run log reviewed by Daniel before any live-pilot discussion; nothing signed or sent.' },
-  { day: 7, title: 'Full sweep & lessons', focus: 'Review all 58 workspaces again, read the session log and lessons, decide what practice proved and what stayed NO_DATA.', kinds: ['workspace-review'], workspaceIds: CRYPTO_WORKSPACES.map((w) => w.id), exitCriteria: 'Session log + lessons reviewed; NO_DATA list is the honest agenda for source wiring.' },
+  { day: 1, title: 'Core orientation', focus: 'Monitor the core surfaces and read the Money Radar board as recorded.', kinds: ['workspace-review', 'radar-review', 'depth-check'], workspaceIds: byGroup('core'), exitCriteria: 'Every core workspace reviewed once; radar state recorded as observed or NO_DATA.' },
+  { day: 2, title: 'Trading & routing feel', focus: 'DEX quotes (quote-only), route comparison, CEX honest no-feed, flash-loan simulation vocabulary.', kinds: ['workspace-review', 'quote-check', 'route-compare', 'depth-check'], workspaceIds: [...byGroup('trading'), ...byGroup('routing')], exitCriteria: 'A real quote observation or honest NO_DATA recorded; routes compared from recorded legs only.' },
+  { day: 3, title: 'Yield & capital', focus: 'Risk/cost profiles by dimension (UNKNOWN never zero), radar candidates, simulator from recorded opportunities.', kinds: ['workspace-review', 'risk-profile', 'radar-review', 'simulator', 'depth-check'], workspaceIds: byGroup('yield'), exitCriteria: 'Each yield workspace profiled; any simulation is SIMULATION_ONLY from a recorded opportunity or NO_DATA.' },
+  { day: 4, title: 'Derivatives & infrastructure', focus: 'Recorded depth where it exists, NOT_CONNECTED where no feed exists, gated seats reviewed honestly.', kinds: ['workspace-review', 'risk-profile', 'route-compare', 'depth-check'], workspaceIds: [...byGroup('derivatives'), ...byGroup('infrastructure')], exitCriteria: 'No feed invented for futures/options or gated seats; every gap recorded as a lesson.' },
+  { day: 5, title: 'Specialized economies', focus: 'BTCFi/RWA/NFT-Fi/prediction/oracle/insurance/governance/gauges/payments plus gated GameFi/SocialFi review.', kinds: ['workspace-review', 'risk-profile', 'depth-check'], workspaceIds: byGroup('specialized'), exitCriteria: 'All 58 workspaces have now been practiced at least once across Days 1–5.' },
+  { day: 6, title: 'DEX deep practice + D6 dry-run', focus: 'Repeat quotes/routes/simulator on the DEX seats and run the D6 dry-run cycle (would-trade/would-skip records only).', kinds: ['quote-check', 'route-compare', 'simulator', 'd6-dry-run', 'prepare-checklist', 'depth-check'], workspaceIds: DEX_DEEP_WORKSPACES, exitCriteria: 'Dry-run log reviewed by Daniel before any live-pilot discussion; nothing signed or sent.' },
+  { day: 7, title: 'Full sweep & lessons', focus: 'Review all 58 workspaces again, read the session log and lessons, decide what practice proved and what stayed NO_DATA.', kinds: ['workspace-review', 'depth-check'], workspaceIds: CRYPTO_WORKSPACES.map((w) => w.id), exitCriteria: 'Session log + lessons reviewed; NO_DATA list is the honest agenda for source wiring.' },
 ];
 
 /* --- Tasks & bot assignment ----------------------------------
@@ -162,6 +190,7 @@ const KIND_LABEL: Record<PracticeTaskKind, string> = {
   'simulator': 'Run simulator from a recorded opportunity',
   'd6-dry-run': 'Run D6 dry-run cycle (records only)',
   'prepare-checklist': 'Prepare checklist — STOP before execution',
+  'depth-check': 'Record DEX depth observation (keyless, rows verbatim)',
 };
 export function principalFor(workspaceId: string, kind: PracticeTaskKind): string {
   const wi = Math.max(0, CRYPTO_WORKSPACES.findIndex((w) => w.id === workspaceId));
@@ -183,6 +212,7 @@ export function buildPracticeTasks(day: number): PracticeTask[] {
       if (kind === 'd6-dry-run' && workspaceId !== 'trading') continue;
       if (kind === 'prepare-checklist' && mode.ladderTop !== 'PREPARE') continue;
       if (kind === 'quote-check' && !['swap', 'dex-aggregation', 'trading', 'arbitrage'].includes(workspaceId)) continue;
+      if (kind === 'depth-check' && practiceDepthKindsFor(workspaceId).length === 0) continue;
       tasks.push({
         id: `practice-d${day}-${workspaceId}-${kind}`,
         day, workspaceId, kind, rung: TASK_RUNG[kind],
@@ -337,6 +367,7 @@ export function addPracticeLesson(state: PracticeState, title: string, detail: s
 export interface PracticeDeps {
   radarSummary?: typeof moneyRadarSummary;
   quote?: typeof fetchSwapQuote;
+  depth?: typeof fetchDexDepth;
   dryRun?: () => Promise<ExecutorRun>;
   opps?: () => unknown[];
 }
@@ -457,6 +488,27 @@ export async function runPracticeTask(task: PracticeTask, deps: PracticeDeps = {
           `D6 dry-run ${run.id}: ${run.decisions.length} decision record(s) — ${would} WOULD_TRADE, ${skip} WOULD_SKIP, would-be volume $${run.wouldBeVolumeUsd}. Dry-run records only: nothing signed, sent, bought or sold; no profit claimed.`,
           'executor dry-run (src/executor.ts)');
       }
+      case 'depth-check': {
+        const kinds = practiceDepthKindsFor(task.workspaceId);
+        if (!kinds.length)
+          return outcome(task, 'NOT_CONNECTED',
+            `${mode.title} has no DEX depth mount recorded — no depth leg is invented for it. Depth practice exists only where a governed mount exists (${PRACTICE_DEPTH_WORKSPACES.length} workspaces).`,
+            'workspace live-panel mount map', ['dex depth mount']);
+        const fetchDepth = deps.depth ?? fetchDexDepth;
+        const legs = await Promise.all(kinds.map(async (kind) => ({ kind, obs: await fetchDepth(kind) })));
+        const measured = legs.flatMap((l) => (l.obs.value ?? []).map((row) => ({ ...row, kind: l.kind })));
+        const noDataRows = measured.filter((r) => r.value === 'NO_DATA' || r.value === 'UNREACHABLE');
+        const answered = legs.filter((l) => l.obs.value && l.obs.value.length > 0);
+        if (!answered.length)
+          return outcome(task, 'NO_DATA',
+            `DEX depth (${kinds.join(' + ')}) answered no rows for ${mode.title} (${legs.map((l) => `${l.kind}:${l.obs.status}`).join(', ')}). Nothing invented; UNKNOWN, never zero.`,
+            'keyless DEX depth legs (fetchDexDepth)', kinds.map((k) => `dexdepth ${k}`));
+        const preview = measured.slice(0, 4).map((r) => `${r.label}=${r.value}`).join('; ');
+        return outcome(task, 'OBSERVED',
+          `DEX depth evidence for ${mode.title}: ${measured.length} row(s) across ${answered.length}/${kinds.length} leg(s) (${kinds.join(' + ')}), ${noDataRows.length} NO_DATA/UNREACHABLE row(s) kept explicit. First rows: ${preview}. Observation only — not a trade, signal or recommendation; liquidity/reserve is source-reported, never a fill guarantee.`,
+          answered.map((l) => l.obs.source ?? `dexdepth ${l.kind}`).join(' + '),
+          noDataRows.map((r) => r.label));
+      }
       case 'prepare-checklist': {
         const opps = recordedOpportunities();
         return outcome(task, 'OBSERVED',
@@ -501,6 +553,67 @@ export function practiceSummary(state: PracticeState): {
   };
 }
 
+/* --- Practice evidence ledger --------------------------------
+ * Measured counts from THIS device's recorded outcomes only,
+ * per canonical principal (all 12 always listed, zero outcomes
+ * is a measured count of records, not a capability claim).
+ * Deliberately NO score, winrate, ranking or return figure:
+ * OBSERVED vs NO_DATA is evidence about sources, not bot skill,
+ * and principals are never ordered by it. */
+export interface PrincipalPracticeEvidence {
+  principal: string;
+  outcomes: number;
+  byState: Record<PracticeOutcomeState, number>;
+  kinds: PracticeTaskKind[];
+  workspaces: string[];
+  depthOutcomes: number;
+  lastOutcomeAt: string | null;
+}
+export interface PracticeEvidenceLedger {
+  principals: PrincipalPracticeEvidence[];
+  totalOutcomes: number;
+  depthOutcomes: number;
+  depthWorkspacesPracticed: number;
+  depthWorkspacesTotal: number;
+  /** Unknown label -> recorded count, most-recorded first. */
+  unknownTally: { unknown: string; count: number }[];
+  execution: 'DISABLED';
+  note: string;
+}
+export function practiceEvidenceLedger(state: PracticeState): PracticeEvidenceLedger {
+  const principals = TRIBE_PRINCIPALS.map((p) => {
+    const mine = state.outcomes.filter((o) => o.principal === p.displayName);
+    const byState: Record<PracticeOutcomeState, number> = {
+      OBSERVED: 0, NO_DATA: 0, NOT_CONNECTED: 0, GATED: 0, BLOCKED_BY_LADDER: 0, FAILED: 0,
+    };
+    for (const o of mine) byState[o.state] += 1;
+    return {
+      principal: p.displayName,
+      outcomes: mine.length,
+      byState,
+      kinds: [...new Set(mine.map((o) => o.kind))],
+      workspaces: [...new Set(mine.map((o) => o.workspaceId))],
+      depthOutcomes: mine.filter((o) => o.kind === 'depth-check').length,
+      lastOutcomeAt: mine.length ? mine.map((o) => o.at).sort()[mine.length - 1] ?? null : null,
+    };
+  });
+  const tally = new Map<string, number>();
+  for (const o of state.outcomes) for (const u of o.unknowns) tally.set(u, (tally.get(u) ?? 0) + 1);
+  const depth = state.outcomes.filter((o) => o.kind === 'depth-check');
+  return {
+    principals,
+    totalOutcomes: state.outcomes.length,
+    depthOutcomes: depth.length,
+    depthWorkspacesPracticed: new Set(depth.map((o) => o.workspaceId)).size,
+    depthWorkspacesTotal: PRACTICE_DEPTH_WORKSPACES.length,
+    unknownTally: [...tally.entries()]
+      .map(([unknown, count]) => ({ unknown, count }))
+      .sort((a, b) => b.count - a.count || a.unknown.localeCompare(b.unknown)),
+    execution: 'DISABLED',
+    note: 'Counts of recorded practice outcomes only — no score, winrate, ranking or return is derived; NO_DATA is evidence about a source, not a bot grade.',
+  };
+}
+
 /** Honesty self-check (cw6 pattern): returns violations, [] = clean. */
 export function practiceHonestyViolations(): string[] {
   const v: string[] = [];
@@ -515,6 +628,15 @@ export function practiceHonestyViolations(): string[] {
   }
   const covered = new Set(PRACTICE_CURRICULUM.filter((d) => d.day <= 5).flatMap((d) => d.workspaceIds));
   for (const w of CRYPTO_WORKSPACES) if (!covered.has(w.id)) v.push(`${w.id} missing from Days 1–5`);
+  for (const id of PRACTICE_DEPTH_WORKSPACES) {
+    const m = practiceModeFor(id);
+    if (!m) v.push(`depth workspace ${id} not in registry`);
+    else if (m.gated || m.noFeed) v.push(`depth mount on gated/no-feed ${id}`);
+  }
+  for (let day = 1; day <= 7; day++)
+    for (const t of buildPracticeTasks(day))
+      if (t.kind === 'depth-check' && practiceDepthKindsFor(t.workspaceId).length === 0)
+        v.push(`day ${day} depth-check scheduled without mount: ${t.workspaceId}`);
   const text = JSON.stringify(PRACTICE_CURRICULUM) + PRACTICE_LAW;
   if (/guaranteed|profit of \$|APY of \d/i.test(text)) v.push('curriculum makes a return claim');
   return v;

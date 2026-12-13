@@ -1,10 +1,18 @@
-/* Earnings World keyless live listings (2026-12-13, track C).
- * Only sources probed live AND browser-fetchable (CORS *) on
- * 2026-12-13 are wired: Remotive, Jobicy, Arbeitnow, Remote OK
- * (jobs) and Grants.gov search2 (federal grant opportunities).
- * Himalayas answered 200 but sends no Access-Control-Allow-Origin
- * (browser-blocked) and The Muse answered 403 — both stay
+/* Earnings World keyless live listings (2026-12-13, track C;
+ * depth wave same day).
+ * Only sources probed live AND browser-fetchable on 2026-12-13
+ * are wired: Remotive, Jobicy, Arbeitnow, Remote OK,
+ * RemoteJobs.org, We Work Remotely (official RSS feed), Hacker
+ * News "Who is hiring?" threads via the Algolia HN API (jobs)
+ * and Grants.gov search2 (federal grant opportunities).
+ * Himalayas and Working Nomads answered 200 but send no
+ * Access-Control-Allow-Origin (browser-blocked), The Muse
+ * answered 403, SBIR solicitations 404/403, World Bank
+ * procurement notices and UK Contracts Finder answered 200
+ * without CORS, USAspending/TED timed out — all stay
  * NOT_CONNECTED below, never scraped, never proxied around.
+ * HN depth is thread-level only: individual hiring posts (and
+ * the "Who wants to be hired?" people thread) are never parsed.
  * Gig/rental marketplaces have no keyless public listing API;
  * they are NOT_CONNECTED by design (no scraping, lawful only).
  *
@@ -19,7 +27,8 @@
  * absent pay is UNKNOWN, never zero, never an earnings claim. */
 
 export type EarningsSourceId =
-  | 'remotive' | 'jobicy' | 'arbeitnow' | 'remoteok' | 'grants-gov';
+  | 'remotive' | 'jobicy' | 'arbeitnow' | 'remoteok' | 'grants-gov'
+  | 'remotejobs' | 'weworkremotely' | 'hn-hiring';
 
 export interface EarningsLiveSource {
   id: EarningsSourceId;
@@ -28,6 +37,8 @@ export interface EarningsLiveSource {
   /** Public API endpoint (keyless). Grants.gov is a POST search. */
   endpoint: string;
   method: 'GET' | 'POST';
+  /** Payload format; RSS sources are fetched as text, not JSON. */
+  format?: 'JSON' | 'RSS';
   attribution: string;
   probedAt: string;
 }
@@ -53,6 +64,18 @@ export const EARNINGS_LIVE_SOURCES: EarningsLiveSource[] = [
     endpoint: 'https://api.grants.gov/v1/api/search2',
     attribution: 'Federal grant opportunities via Grants.gov (official U.S. source).',
     probedAt: '2026-12-13' },
+  { id: 'remotejobs', label: 'RemoteJobs.org', kind: 'JOB', method: 'GET',
+    endpoint: 'https://remotejobs.org/api/v1/jobs?limit=12',
+    attribution: 'Listings via RemoteJobs.org — link back to the source listing.',
+    probedAt: '2026-12-13' },
+  { id: 'weworkremotely', label: 'We Work Remotely', kind: 'JOB', method: 'GET', format: 'RSS',
+    endpoint: 'https://weworkremotely.com/remote-jobs.rss',
+    attribution: 'Listings via the We Work Remotely RSS feed — link back to the source listing.',
+    probedAt: '2026-12-13' },
+  { id: 'hn-hiring', label: 'HN Who is hiring?', kind: 'JOB', method: 'GET',
+    endpoint: 'https://hn.algolia.com/api/v1/search_by_date?tags=story,author_whoishiring&hitsPerPage=6',
+    attribution: 'Monthly hiring threads via Hacker News search (Algolia) — read and apply in the thread.',
+    probedAt: '2026-12-13' },
 ];
 
 /** Deliberately unwired: no keyless lawful listing API, or the
@@ -63,6 +86,10 @@ export const EARNINGS_NOT_CONNECTED: { label: string; lane: string; reason: stri
   { label: 'Upwork / Fiverr / TaskRabbit', lane: 'Gig Economy Opportunities', reason: 'No keyless public listing API. Scraping is not used. NOT_CONNECTED.' },
   { label: 'Airbnb / Turo / rental marketplaces', lane: 'Rental Opportunities', reason: 'No keyless public listing API. Scraping is not used. NOT_CONNECTED.' },
   { label: 'USAJobs / Adzuna', lane: 'Jobs', reason: 'Require a registered API key — keyed phase only, with owner approval.' },
+  { label: 'Working Nomads', lane: 'Jobs', reason: 'API answered 200 on 2026-12-13 but sends no CORS header — browser fetch blocked; not proxied around.' },
+  { label: 'SBIR.gov solicitations', lane: 'Grants', reason: 'Solicitations API answered 404/403 on 2026-12-13 probes — not wired.' },
+  { label: 'World Bank procurement / UK Contracts Finder', lane: 'Grants', reason: 'Both answered 200 on 2026-12-13 but send no CORS header — browser fetch blocked; not proxied around.' },
+  { label: 'USAspending / EU TED', lane: 'Grants', reason: 'Both timed out on the 2026-12-13 probe — excluded honestly, not claimed.' },
 ];
 
 export interface EarningsListing {
@@ -230,9 +257,106 @@ export function parseGrantsGov(json: unknown): { listings: EarningsListing[]; re
   return { listings, reportedTotal: n(root.data?.hitCount) };
 }
 
+
+export function parseRemoteJobs(json: unknown): { listings: EarningsListing[]; reportedTotal: number | null } {
+  const root = (json ?? {}) as { data?: unknown[]; pagination?: { total?: unknown } };
+  const jobs = Array.isArray(root.data) ? root.data : [];
+  const listings = jobs.slice(0, 12).flatMap((raw) => {
+    const j = raw as Record<string, unknown>;
+    const company = (j.company ?? {}) as Record<string, unknown>;
+    const category = (j.category ?? {}) as Record<string, unknown>;
+    const geo = s(j.applicant_location_requirements) || s(j.location);
+    const lo = n(j.salary_min); const hi = n(j.salary_max);
+    // Source-stated salary text wins; bare 0/null means not stated.
+    const pay = s(j.salary_text) || (lo && hi && lo > 0 && hi >= lo
+      ? `${s(j.salary_currency) || 'USD'} ${lo.toLocaleString('en-US')}–${hi.toLocaleString('en-US')}${s(j.salary_period) ? `/${s(j.salary_period)}` : ''} (source-stated)`
+      : null);
+    const one = listing({
+      id: `remotejobs:${s(j.id) || s(j.url)}`, sourceId: 'remotejobs', sourceLabel: 'RemoteJobs.org',
+      kind: 'JOB', title: s(j.title), organization: s(company.name) || 'UNKNOWN',
+      url: httpsUrl(j.url),
+      eligibilityLabel: geo || 'Eligibility geography not stated by source',
+      eligibilityState: geo ? 'SOURCE_STATED' : 'UNKNOWN',
+      payLabel: pay,
+      postedAt: s(j.posted_at) || null, closeDate: null,
+      tags: [s(category.name), s(j.type)].filter(Boolean).slice(0, 6),
+    });
+    return one ? [one] : [];
+  });
+  return { listings, reportedTotal: n(root.pagination?.total) };
+}
+
+const decodeXml = (v: string): string => v
+  .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+  .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"')
+  .replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, '&').trim();
+
+export function parseWeWorkRemotelyRss(xml: unknown): { listings: EarningsListing[]; reportedTotal: number | null } {
+  if (typeof xml !== 'string') return { listings: [], reportedTotal: null };
+  const items = xml.match(/<item>[\s\S]*?<\/item>/g) ?? [];
+  const tag = (item: string, name: string): string => {
+    const m = item.match(new RegExp(`<${name}>([\\s\\S]*?)</${name}>`));
+    return m ? decodeXml(m[1]) : '';
+  };
+  const listings = items.slice(0, 12).flatMap((item) => {
+    const rawTitle = tag(item, 'title');
+    // Feed titles are "Company: Role"; no colon = company UNKNOWN.
+    const colon = rawTitle.indexOf(':');
+    const organization = colon > 0 ? rawTitle.slice(0, colon).trim() : 'UNKNOWN';
+    const title = colon > 0 ? rawTitle.slice(colon + 1).trim() : rawTitle;
+    const url = httpsUrl(tag(item, 'guid')) || httpsUrl(tag(item, 'link'));
+    const region = tag(item, 'region');
+    const pub = tag(item, 'pubDate');
+    const pubMs = pub ? Date.parse(pub) : NaN;
+    const one = listing({
+      id: `weworkremotely:${url}`, sourceId: 'weworkremotely', sourceLabel: 'We Work Remotely',
+      kind: 'JOB', title, organization, url,
+      eligibilityLabel: region || 'Eligibility geography not stated by source',
+      eligibilityState: region ? 'SOURCE_STATED' : 'UNKNOWN',
+      payLabel: null, // RSS feed carries no pay field — UNKNOWN
+      postedAt: Number.isFinite(pubMs) ? new Date(pubMs).toISOString() : null,
+      closeDate: null,
+      tags: [tag(item, 'category'), tag(item, 'type')].filter(Boolean).slice(0, 6),
+    });
+    return one ? [one] : [];
+  });
+  return { listings, reportedTotal: items.length || null };
+}
+
+export function parseHnHiring(json: unknown): { listings: EarningsListing[]; reportedTotal: number | null } {
+  const root = (json ?? {}) as { hits?: unknown[] };
+  const hits = Array.isArray(root.hits) ? root.hits : [];
+  const listings = hits.flatMap((raw) => {
+    const h = raw as Record<string, unknown>;
+    const title = s(h.title);
+    // Hiring threads only — the "Who wants to be hired?" people
+    // thread is deliberately excluded, never parsed for people.
+    if (!/who is hiring\?/i.test(title)) return [];
+    const objectId = s(h.objectID);
+    const comments = n(h.num_comments);
+    const one = listing({
+      id: `hn-hiring:${objectId}`, sourceId: 'hn-hiring', sourceLabel: 'HN Who is hiring?',
+      kind: 'JOB', title, organization: 'Hacker News (whoishiring thread)',
+      url: objectId ? `https://news.ycombinator.com/item?id=${encodeURIComponent(objectId)}` : '',
+      // Per-post location lives inside the thread and is not
+      // parsed — eligibility is UNKNOWN until read at source.
+      eligibilityLabel: 'Per-post location in thread — not parsed, verify at source',
+      eligibilityState: 'UNKNOWN',
+      payLabel: null,
+      postedAt: s(h.created_at) || null, closeDate: null,
+      tags: comments !== null ? [`${comments} posts in thread`] : [],
+    });
+    return one ? [one] : [];
+  });
+  // Thread count is not a job count — reportedTotal stays UNKNOWN.
+  return { listings, reportedTotal: null };
+}
+
 const PARSERS: Record<EarningsSourceId, (j: unknown) => { listings: EarningsListing[]; reportedTotal: number | null }> = {
   remotive: parseRemotive, jobicy: parseJobicy, arbeitnow: parseArbeitnow,
   remoteok: parseRemoteOk, 'grants-gov': parseGrantsGov,
+  remotejobs: parseRemoteJobs, weworkremotely: parseWeWorkRemotelyRss,
+  'hn-hiring': parseHnHiring,
 };
 
 export type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
@@ -255,7 +379,8 @@ export async function fetchEarningsSource(
       : { method: 'GET', signal: ctl.signal, headers: { Accept: 'application/json' } };
     const res = await doFetch(source.endpoint, init);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const { listings, reportedTotal } = PARSERS[source.id](await res.json());
+    const payload = source.format === 'RSS' ? await res.text() : await res.json();
+    const { listings, reportedTotal } = PARSERS[source.id](payload);
     return {
       sourceId: source.id, listings, reportedTotal, fetchedAt,
       state: listings.length > 0 ? 'LIVE' : 'NO_DATA',
@@ -292,7 +417,7 @@ export function earningsLiveHonestyViolations(): string[] {
   if (sample[1]?.payLabel !== null) bad.push('zero-pay-not-unknown');
   if (sample[2]?.eligibilityState !== 'UNKNOWN') bad.push('grant-eligibility-inferred');
   const wired = new Set(EARNINGS_LIVE_SOURCES.map((x) => x.id));
-  if (wired.size !== 5) bad.push('wired-source-count');
+  if (wired.size !== 8) bad.push('wired-source-count');
   if (!EARNINGS_NOT_CONNECTED.some((x) => /TaskRabbit/.test(x.label))) bad.push('gig-marketplace-not-listed');
   if (!EARNINGS_NOT_CONNECTED.some((x) => /Airbnb/.test(x.label))) bad.push('rental-marketplace-not-listed');
   return bad;

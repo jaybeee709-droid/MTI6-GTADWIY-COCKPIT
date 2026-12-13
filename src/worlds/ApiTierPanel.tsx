@@ -3,6 +3,7 @@ import { Activity } from 'lucide-react';
 import {
   TIER1_PROVIDERS,
   TIER2_PROVIDERS,
+  TIER3_PROVIDERS,
   fetchAirQuality,
   fetchBeefyVaults,
   fetchBlockchairStats,
@@ -15,6 +16,12 @@ import {
   fetchMarine,
   fetchMempoolFees,
   fetchTreasuryDebt,
+  fetchBlsLatest,
+  fetchWorldBankGdp,
+  fetchRipeNetworkInfo,
+  fetchTideLevel,
+  fetchSunTimes,
+  fetchGbifOccurrences,
   fmtUsd,
   type Observation,
   type BeefyVaultsValue,
@@ -29,17 +36,27 @@ import {
   type MempoolFees,
   type BlockscoutStats,
   type TreasuryDebt,
+  type BlsValue,
+  type WorldBankGdp,
+  type RipeNetworkInfo,
+  type TideLevel,
+  type SunTimes,
+  type GbifOccurrences,
 } from '../live-data';
 import { ProvenanceChip } from '../ProvenanceChip';
 
-/* API TIER 1 + TIER 2 LIVE PANEL (2026-12-13).
+/* API TIER 1 + TIER 2 + TIER 3 LIVE PANEL (2026-12-13).
  *
  * Tier 1 fetchers (Beefy, Open-Meteo Air Quality / Marine / Flood,
  * NASA EONET, Blockchair) shipped earlier as governed fetchers with
  * no UI mount; Tier 2 (NOAA SWPC Kp, Open-Meteo Geocoding /
  * Elevation, mempool.space fees, Blockscout ETH stats, Treasury
- * Debt-to-the-Penny) lands with them here so both waves are
- * actually reachable on screen.
+ * Debt-to-the-Penny) and Tier 3 (BLS CPI/unemployment, World
+ * Bank GDP, RIPEstat, NOAA CO-OPS tides, Sunrise-Sunset, GBIF)
+ * land with them here so all three waves are reachable on screen.
+ * After a load, a measured health line counts observations by
+ * governor status (LIVE / CACHED / STALE / NO_DATA) — counts
+ * only, never a single health score.
  *
  * Fetch-on-demand by design: nothing is fetched on mount (Beefy's
  * payloads alone are ~500 KB), one explicit LOAD press walks the
@@ -71,6 +88,12 @@ interface TierState {
   fees: Observation<MempoolFees>;
   blockscout: Observation<BlockscoutStats>;
   treasury: Observation<TreasuryDebt>;
+  bls: Observation<BlsValue>;
+  gdp: Observation<WorldBankGdp>;
+  ripe: Observation<RipeNetworkInfo>;
+  tide: Observation<TideLevel>;
+  sun: Observation<SunTimes>;
+  gbif: Observation<GbifOccurrences>;
 }
 
 function Card({
@@ -101,6 +124,9 @@ export function ApiTierPanel() {
   const [lat, setLat] = useState('40.7128');
   const [lon, setLon] = useState('-74.0060');
   const [place, setPlace] = useState('New York');
+  const [country, setCountry] = useState('USA');
+  const [resource, setResource] = useState('8.8.8.8');
+  const [station, setStation] = useState('8518750');
   const [loading, setLoading] = useState(false);
   const [state, setState] = useState<TierState | null>(null);
 
@@ -110,7 +136,7 @@ export function ApiTierPanel() {
     const pointOk = Number.isFinite(la) && Number.isFinite(lo) && Math.abs(la) <= 90 && Math.abs(lo) <= 180;
     setLoading(true);
     try {
-      const [beefy, air, marine, flood, eonet, btc, eth, kp, geocode, elevation, fees, blockscout, treasury] =
+      const [beefy, air, marine, flood, eonet, btc, eth, kp, geocode, elevation, fees, blockscout, treasury, bls, gdp, ripe, tide, sun, gbif] =
         await Promise.all([
           fetchBeefyVaults(),
           pointOk ? fetchAirQuality(la, lo) : Promise.resolve(null),
@@ -125,6 +151,12 @@ export function ApiTierPanel() {
           fetchMempoolFees(),
           fetchBlockscoutStats(),
           fetchTreasuryDebt(),
+          fetchBlsLatest(),
+          fetchWorldBankGdp(country || 'USA'),
+          fetchRipeNetworkInfo(resource || '8.8.8.8'),
+          fetchTideLevel(station || '8518750'),
+          pointOk ? fetchSunTimes(la, lo) : Promise.resolve(null),
+          pointOk ? fetchGbifOccurrences(la, lo) : Promise.resolve(null),
         ]);
       const noPoint = <T,>(chain: string[]): Observation<T> => ({
         value: null,
@@ -148,6 +180,12 @@ export function ApiTierPanel() {
         fees,
         blockscout,
         treasury,
+        bls,
+        gdp,
+        ripe,
+        tide,
+        sun: sun ?? noPoint(['Sunrise-Sunset.org']),
+        gbif: gbif ?? noPoint(['GBIF']),
       });
     } finally {
       setLoading(false);
@@ -160,16 +198,17 @@ export function ApiTierPanel() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs font-mono text-[#00B7FF]">
           <Activity className="h-4 w-4" />
-          <span>KEYLESS API TIERS 1 + 2 — LIVE</span>
+          <span>KEYLESS API TIERS 1 + 2 + 3 — LIVE</span>
         </div>
         <span className="text-[10px] font-mono text-[#B8B8B8]">
-          {TIER1_PROVIDERS.length + TIER2_PROVIDERS.length} GOVERNED KEYLESS PROVIDERS · OBSERVATION ONLY
+          {TIER1_PROVIDERS.length + TIER2_PROVIDERS.length + TIER3_PROVIDERS.length} GOVERNED KEYLESS PROVIDERS · OBSERVATION ONLY
         </span>
       </div>
       <p className="font-mono text-[11px] leading-relaxed text-white/60">
         Tier 1: Beefy · Open-Meteo Air Quality / Marine / Flood · NASA EONET · Blockchair. Tier 2:
         NOAA SWPC Kp · Open-Meteo Geocoding / Elevation · mempool.space fees · Blockscout · Treasury
-        Debt-to-the-Penny. Nothing fetches until LOAD is pressed; point feeds use the reference
+        Debt-to-the-Penny. Tier 3: BLS CPI/unemployment · World Bank GDP · RIPEstat · NOAA CO-OPS
+        tides · Sunrise-Sunset (attribution) · GBIF. Nothing fetches until LOAD is pressed; point feeds use the reference
         point below (default New York City — not your location, no geolocation requested). Missing
         fields are UNKNOWN, failed sources NO_DATA — never zero.
       </p>
@@ -188,6 +227,21 @@ export function ApiTierPanel() {
           <span className="block text-white/45">PLACE (GEOCODING)</span>
           <input value={place} onChange={(e) => setPlace(e.target.value)}
             className="w-40 rounded border border-white/15 bg-[#151515] px-2 py-1 text-white" />
+        </label>
+        <label className="space-y-1">
+          <span className="block text-white/45">COUNTRY ISO3 (GDP)</span>
+          <input value={country} onChange={(e) => setCountry(e.target.value)} maxLength={3}
+            className="w-20 rounded border border-white/15 bg-[#151515] px-2 py-1 text-white" />
+        </label>
+        <label className="space-y-1">
+          <span className="block text-white/45">IP / HOST (RIPESTAT)</span>
+          <input value={resource} onChange={(e) => setResource(e.target.value)}
+            className="w-32 rounded border border-white/15 bg-[#151515] px-2 py-1 text-white" />
+        </label>
+        <label className="space-y-1">
+          <span className="block text-white/45">TIDE STATION (CO-OPS)</span>
+          <input value={station} onChange={(e) => setStation(e.target.value)} inputMode="numeric" maxLength={7}
+            className="w-24 rounded border border-white/15 bg-[#151515] px-2 py-1 text-white" />
         </label>
         <button type="button" onClick={load} disabled={loading}
           className="rounded border border-[#00B7FF]/40 bg-[#00B7FF]/10 px-3 py-1.5 text-[#00B7FF] disabled:opacity-50">
@@ -285,7 +339,57 @@ export function ApiTierPanel() {
             ? <>Total public debt ${s.treasury.value.totalPublicDebtRaw ?? UNKNOWN} · held by public ${s.treasury.value.debtHeldByPublicRaw ?? UNKNOWN} · record {s.treasury.value.recordDate ?? UNKNOWN}</>
             : 'NO_DATA — press LOAD LIVE.'}
         </Card>
+
+        <Card title="BLS CPI + UNEMPLOYMENT" obs={s?.bls ?? null}>
+          {s?.bls.value
+            ? <>CPI {num(s.bls.value.cpi?.value ?? null, 3)} ({s.bls.value.cpi?.periodName ?? UNKNOWN} {s.bls.value.cpi?.year ?? UNKNOWN}) · unemployment {num(s.bls.value.unemployment?.value ?? null, 1)}% ({s.bls.value.unemployment?.periodName ?? UNKNOWN} {s.bls.value.unemployment?.year ?? UNKNOWN})</>
+            : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="WORLD BANK GDP" obs={s?.gdp ?? null}>
+          {s?.gdp.value
+            ? <>{s.gdp.value.countryName ?? s.gdp.value.countryIso3} GDP {s.gdp.value.gdpUsd === null ? UNKNOWN : fmtUsd(s.gdp.value.gdpUsd)} · latest reported year {s.gdp.value.year ?? UNKNOWN}</>
+            : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="RIPESTAT NETWORK-INFO" obs={s?.ripe ?? null}>
+          {s?.ripe.value
+            ? <>{s.ripe.value.resource} · AS{s.ripe.value.asns.join(', AS') || UNKNOWN} · prefix {s.ripe.value.prefix ?? UNKNOWN}</>
+            : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="NOAA CO-OPS TIDE LEVEL" obs={s?.tide ?? null}>
+          {s?.tide.value
+            ? <>{s.tide.value.stationName ?? s.tide.value.stationId} · {num(s.tide.value.waterLevelFt)} ft MLLW · observed {s.tide.value.observedAt ?? UNKNOWN} GMT · quality {s.tide.value.quality ?? UNKNOWN}</>
+            : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="SUN TIMES (SUNRISE-SUNSET.ORG)" obs={s?.sun ?? null}>
+          {s?.sun.value
+            ? <>Sunrise {s.sun.value.sunriseUtc ?? UNKNOWN} · sunset {s.sun.value.sunsetUtc ?? UNKNOWN} · day length {s.sun.value.dayLengthSeconds === null ? UNKNOWN : `${Math.floor(s.sun.value.dayLengthSeconds / 3600)}h ${Math.floor((s.sun.value.dayLengthSeconds % 3600) / 60)}m`}</>
+            : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="GBIF OCCURRENCES WITHIN 5 KM" obs={s?.gbif ?? null}>
+          {s?.gbif.value ? (
+            <>
+              <div>{s.gbif.value.reportedCount === null ? UNKNOWN : s.gbif.value.reportedCount.toLocaleString('en-US')} records reported by GBIF · historical observations, not live presence · coordinates not carried</div>
+              {s.gbif.value.rows.slice(0, 4).map((r, i) => (
+                <div key={r.key ?? i}>{r.scientificName ?? UNKNOWN} · {r.eventDate ?? UNKNOWN} · {r.basisOfRecord ?? UNKNOWN}</div>
+              ))}
+            </>
+          ) : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
       </div>
+      {s && (
+        <p className="font-mono text-[10px] text-white/50">
+          GOVERNOR HEALTH (MEASURED COUNTS, NO SCORE):{' '}
+          {(['LIVE', 'CACHED', 'STALE', 'NO_DATA'] as const)
+            .map((status) => `${status} ${Object.values(s).filter((o) => o.status === status).length}`)
+            .join(' · ')}
+          {' '}OF {Object.values(s).length} OBSERVATIONS THIS LOAD
+        </p>
+      )}
     </div>
   );
 }

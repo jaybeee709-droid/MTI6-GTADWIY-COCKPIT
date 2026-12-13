@@ -356,6 +356,85 @@ const RUNNERS = {
   PERP_MARKET_RESEARCH: perpMarketResearch,
 };
 
+/* Practice evidence depth (2026-12-13): measured counts from the
+ * tick's own task records only. NO score, winrate, ranking or
+ * P&L is derived — OBSERVED vs NO_DATA is evidence about sources,
+ * WOULD_WATCH/WOULD_SKIP are practice signals, and an unmeasured
+ * quote delta is null (UNKNOWN), never 0. NO_DATA/NOT_CONFIGURED
+ * tasks become lesson CANDIDATES recorded in the tick record;
+ * they are not claimed as lessons learned until the owner/bot
+ * lesson store records them. */
+export function practiceEvidenceSummary(tasks, prevQuoteUsdc = null) {
+  const byState = {};
+  const byKind = {};
+  for (const t of tasks) {
+    byState[t.state] = (byState[t.state] ?? 0) + 1;
+    byKind[t.kind] = (byKind[t.kind] ?? 0) + 1;
+  }
+  const quoteTask = tasks.find((t) => t.kind === "DEX_PRACTICE_QUOTE");
+  const quoteUsdc = typeof quoteTask?.quoteUsdc === "number" && Number.isFinite(quoteTask.quoteUsdc)
+    ? quoteTask.quoteUsdc : null;
+  const quoteDeltaPct = quoteUsdc !== null && typeof prevQuoteUsdc === "number" && prevQuoteUsdc > 0
+    ? ((quoteUsdc - prevQuoteUsdc) / prevQuoteUsdc) * 100 : null;
+  const seen = new Set();
+  const lessonCandidates = [];
+  for (const t of tasks) {
+    if (t.state !== "NO_DATA" && t.state !== "NOT_CONFIGURED") continue;
+    const key = `${t.kind}:${t.state}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    lessonCandidates.push({
+      principal: t.principal, kind: t.kind, state: t.state,
+      lesson: `${t.kind} recorded ${t.state} this tick — consult before repeating; wire/verify a governed source before claiming data.`,
+      execution: "DISABLED",
+    });
+  }
+  return {
+    supervisor: "STAR",
+    tasksRecorded: tasks.length,
+    byState, byKind,
+    wouldWatch: tasks.filter((t) => t.practiceSignal === "WOULD_WATCH").length,
+    wouldSkip: tasks.filter((t) => t.practiceSignal === "WOULD_SKIP").length,
+    quoteUsdc, quoteDeltaPct,
+    lessonCandidates,
+    note: "Counts of recorded tick tasks only — no score, winrate, ranking, fill or P&L; quote delta UNKNOWN (null) until two quotes are measured.",
+    execution: "DISABLED",
+  };
+}
+
+/** Cross-tick evidence from recorded history (newest first).
+ * Counts are of records that exist; lastQuoteUsdc is null
+ * (UNKNOWN) when no quote was ever measured — never 0. */
+export function summarizePracticeHistory(history) {
+  const runs = Array.isArray(history) ? history.filter((r) => r && Array.isArray(r.tasks)) : [];
+  const byState = {};
+  let tasksRecorded = 0, wouldWatch = 0, wouldSkip = 0, quoteObservations = 0;
+  let lastQuoteUsdc = null;
+  const lessonKinds = {};
+  for (const run of runs) {
+    for (const t of run.tasks) {
+      tasksRecorded += 1;
+      byState[t.state] = (byState[t.state] ?? 0) + 1;
+      if (t.practiceSignal === "WOULD_WATCH") wouldWatch += 1;
+      if (t.practiceSignal === "WOULD_SKIP") wouldSkip += 1;
+      if (t.kind === "DEX_PRACTICE_QUOTE" && typeof t.quoteUsdc === "number" && Number.isFinite(t.quoteUsdc)) {
+        quoteObservations += 1;
+        if (lastQuoteUsdc === null) lastQuoteUsdc = t.quoteUsdc;
+      }
+    }
+    for (const c of run.practiceEvidenceSummary?.lessonCandidates ?? [])
+      lessonKinds[c.kind] = (lessonKinds[c.kind] ?? 0) + 1;
+  }
+  return {
+    supervisor: "STAR",
+    ticksRecorded: runs.length,
+    tasksRecorded, byState, wouldWatch, wouldSkip,
+    quoteObservations, lastQuoteUsdc, lessonKinds,
+    note: "Recorded server practice/research history only — no score, winrate, fill, earnings or P&L is derived from it.",
+    execution: "DISABLED",
+  };
+}
+
 /* One server tick. store: { getJSON(key), setJSON(key, value) }.
  * deps: { fetchImpl, coingeckoKey, now, sleep } for tests. */
 export async function runServerBotTick({ store, trigger, deployContext, deps = {} }) {
@@ -448,6 +527,7 @@ export async function runServerBotTick({ store, trigger, deployContext, deps = {
       note: "Assignments are recorded tasks supervised by STAR; outcomes are the observed/queued/NO_DATA states in each task record. No activity, data, or earnings beyond those records is claimed.",
       execution: "DISABLED",
     },
+    practiceEvidenceSummary: practiceEvidenceSummary(tasks, prevState?.lastQuoteUsdc ?? null),
     workers,
     startedAt,
     finishedAt,
@@ -482,6 +562,7 @@ export async function readServerBotStatus({ store, now = Date.now() }) {
       scheduleNote: "Netlify scheduled functions fire only on the published production deploy. Deploy Preview ticks are driven by bots.tick (Muse scheduled worker / manual) until a production or VPS ruling.",
       tickCount: 0,
       enabledBots: ENABLED_BOTS,
+      practiceEvidence: summarizePracticeHistory([]),
       lastRunAt: null,
       latest: null,
       execution: "DISABLED",
@@ -495,6 +576,7 @@ export async function readServerBotStatus({ store, now = Date.now() }) {
     scheduleNote: "Netlify scheduled functions fire only on the published production deploy. Deploy Preview ticks are driven by bots.tick (Muse scheduled worker / manual) until a production or VPS ruling.",
     tickCount: state.tickCount,
     enabledBots: ENABLED_BOTS,
+    practiceEvidence: summarizePracticeHistory(record?.history ?? []),
     lastRunAt: new Date(state.lastRunAt).toISOString(),
     lastTrigger: state.lastTrigger ?? "UNKNOWN",
     nextAllowedAt: new Date(state.lastRunAt + MIN_TICK_INTERVAL_MS).toISOString(),

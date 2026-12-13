@@ -230,6 +230,69 @@ check('web CryptoGlobe58 pop/pin rule single-homed via shim',
   read('src/worlds/CryptoGlobe58.tsx').includes('sharedTogglePin') &&
   read('src/worlds/CryptoGlobe58.tsx').includes("from '../parity-surface'"));
 
+
+// --- Federation/acquisition/RPC contracts consumed on mobile/tablet
+// (2026-12-13): latest shared contracts, recorded catalog only ---
+const fed = await loadBundled('mobile/src/data/federation.ts', 'parity-federation');
+const fedOverview = fed.readFederationOverview();
+check('federation facade gate-ok, categories x 5 slots = routes',
+  fedOverview.ok && fedOverview.data.federated.categories > 0 &&
+  fedOverview.data.federated.routes === fedOverview.data.federated.categories * 5);
+check('federation contract violations empty (all 4 contracts)',
+  fedOverview.data.violations.length === 0,
+  JSON.stringify(fedOverview.data.violations));
+check('live health UNKNOWN + RPC liveNow null, never zero',
+  fedOverview.liveHealth === 'UNKNOWN' && fedOverview.data.rpc.liveNow === null &&
+  fedOverview.data.rpc.measuredNow === null);
+check('sovereign forbidden EXECUTE/SIGN/BROADCAST every role',
+  ['EXECUTE', 'SIGN', 'BROADCAST'].every((a) =>
+    fedOverview.data.sovereign.forbiddenActions.includes(a)));
+check('acquisition priorities cover every domain exactly once',
+  fedOverview.data.acquisition.p0 + fedOverview.data.acquisition.p1 +
+  fedOverview.data.acquisition.p2 + fedOverview.data.acquisition.p3 ===
+  fedOverview.data.acquisition.domains);
+const fedDetail = fed.readFederationCategory('crypto-prices');
+check('category detail: 5-slot plan, cache EMPTY/NO_DATA not served',
+  fedDetail.ok && fedDetail.data.plan.attempts.length === 5 &&
+  fedDetail.data.plan.attempts[4].decision === 'EMERGENCY' &&
+  fedDetail.data.cache.state === 'EMPTY' && fedDetail.data.cache.serve === false);
+check('unknown category stays null, no nearest-match invention',
+  fed.readFederationCategory('not-a-real-category-xyz').data === null);
+const fedFacade = read('mobile/src/data/federation.ts');
+check('facade single-homes all 4 contracts, no fetch/provider call',
+  ['federated-data', 'sovereign-federation', 'data-acquisition', 'rpc-federation']
+    .every((n) => fedFacade.includes(`packages/knowledge-data/src/${n}`)) &&
+  !fedFacade.includes('fetch('));
+const fedPanel = read('mobile/src/components/FederationPanel.tsx');
+check('FederationPanel tablet pairs cards, phone stacks, a11y picker',
+  fedPanel.includes("layout.isTablet ? '48%' : '100%'") &&
+  fedPanel.includes('accessibilityState={{ selected: selectedId === c.id }}') &&
+  fedPanel.includes('UNKNOWN — not probed'));
+check('Operations mounts FederationPanel',
+  read('mobile/src/screens/OperationsScreen.tsx').includes('<FederationPanel />'));
+const pkgExports = JSON.parse(read('packages/knowledge-data/package.json')).exports;
+check('package exports cover federation/acquisition/RPC/orb/parity',
+  ['federated-data', 'sovereign-federation', 'data-acquisition',
+   'rpc-federation', 'orb-mini-orbs', 'parity-surface']
+    .every((n) => pkgExports[`./${n}`] === `./src/${n}.ts`));
+
+// --- Sections deck tablet grid + mobile a11y floors (2026-12-13) ---
+const sectionsScreen = read('mobile/src/screens/SectionsScreen.tsx');
+check('Sections deck responsive grid, capped/centred, no stale Build 1',
+  sectionsScreen.includes('useResponsive') && sectionsScreen.includes('cellWidth') &&
+  sectionsScreen.includes('contentMaxWidth') && !sectionsScreen.includes('Build 1'));
+check('deck columns phone1/compact2/tablet3/large4 via shared layout',
+  resp.layoutFor(390, 844).columns === 1 && resp.layoutFor(700, 1000).columns === 2 &&
+  resp.layoutFor(1024, 1366).columns === 3 && resp.layoutFor(1366, 1024).columns === 4);
+check('shared chip style meets 44px touch floor for Pressable chips',
+  shell.includes('minHeight: 44') && shell.includes("justifyContent: 'center'"));
+check('section card + status pill announce truth state to AT',
+  read('mobile/src/components/SectionCard.tsx').includes('State: ${truthLabels[section.state]}') &&
+  read('mobile/src/components/StatusPill.tsx').includes('accessibilityLabel={`State: ${label}`}'));
+check('tab bar AT labels on all 5 tabs + 44px item floor',
+  (nav.match(/tabBarAccessibilityLabel/g) || []).length === 5 &&
+  nav.includes('tabBarItemStyle: { minHeight: 44 }'));
+
 // --- Web responsive ---
 check('web living panel widens on tablet, grid collapses on tiny phone',
   read('src/worlds/LivingWorldLayer.tsx').includes('md:w-[min(440px,54vw)]') &&

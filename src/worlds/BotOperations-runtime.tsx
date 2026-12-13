@@ -69,6 +69,21 @@ function ServerBotRuntimeSection() {
           <p className="font-mono text-[10px] text-white">
             LATEST SERVER TICK #{latest.tickIndex} · {latest.trigger} · {latest.deployContext} · {latest.finishedAt}
           </p>
+          {status?.practiceEvidence && (
+            <p className="font-mono text-[9px] text-[#B8B8B8]">
+              PRACTICE EVIDENCE (RECORDED HISTORY): {status.practiceEvidence.ticksRecorded} TICK(S) · {status.practiceEvidence.tasksRecorded} TASK(S) · WOULD_WATCH {status.practiceEvidence.wouldWatch} · WOULD_SKIP {status.practiceEvidence.wouldSkip} · QUOTE OBSERVATIONS {status.practiceEvidence.quoteObservations} · LAST QUOTE {status.practiceEvidence.lastQuoteUsdc === null ? 'UNKNOWN' : `${status.practiceEvidence.lastQuoteUsdc.toFixed(6)} USDC/SOL`} — COUNTS OF RECORDS ONLY, NO SCORE/WINRATE/P&L.
+            </p>
+          )}
+          {latest.practiceEvidenceSummary && (
+            <p className="font-mono text-[9px] text-[#FFB020]">
+              THIS TICK: {Object.entries(latest.practiceEvidenceSummary.byState).map(([k, v]) => `${k} ${v}`).join(' · ')} · QUOTE DELTA {latest.practiceEvidenceSummary.quoteDeltaPct === null ? 'UNKNOWN (needs two measured quotes)' : `${latest.practiceEvidenceSummary.quoteDeltaPct >= 0 ? '+' : ''}${latest.practiceEvidenceSummary.quoteDeltaPct.toFixed(3)}%`} · {latest.practiceEvidenceSummary.lessonCandidates.length} LESSON CANDIDATE(S) RECORDED (NOT YET LESSONS LEARNED)
+            </p>
+          )}
+          {latest.harvesterSummary && (
+            <p className="font-mono text-[9px] text-[#00B7FF]">
+              HARVESTER ROTATION (STAR SUPERVISES): {latest.harvesterSummary.lanesCovered}/{latest.harvesterSummary.laneCount} LANES COVERED · {latest.harvesterSummary.rotation.toUpperCase()} · LAWFUL PUBLIC ONLY — ASSIGNMENT IS A RECORDED TASK, NOT CLAIMED ACTIVITY.
+            </p>
+          )}
           {latest.apiDiscoverySummary && (
             <p className="font-mono text-[9px] text-[#00B7FF]">
               API DISCOVERY (STAR SUPERVISES): {latest.apiDiscoverySummary.keylessObserved} KEYLESS OBSERVED · {latest.apiDiscoverySummary.freeKeyQueued} FREE-KEY QUEUED · CATALOG {latest.apiDiscoverySummary.catalogSize}
@@ -81,6 +96,11 @@ function ServerBotRuntimeSection() {
                 {t.practiceSignal ? ` · ${t.practiceSignal}` : ''}
               </p>
               <p className="font-mono text-[9px] leading-relaxed text-[#B8B8B8]">{t.evidence}</p>
+              {t.harvester && (
+                <p className="font-mono text-[9px] leading-relaxed text-[#B8B8B8]">
+                  HARVEST {t.harvester.laneId} · {t.harvester.domain} · {t.harvester.collectorRole} (assignment only) · {t.harvester.sourceType} · {t.harvester.refreshTier} — {t.harvester.collects}
+                </p>
+              )}
               {t.apiDiscovery && (
                 <p className="font-mono text-[9px] leading-relaxed text-[#00B7FF]">
                   API {t.apiDiscovery.domain} · {t.apiDiscovery.provider} · {t.apiDiscovery.costClass} · {t.apiDiscovery.acquisitionState} — {t.apiDiscovery.evidence}

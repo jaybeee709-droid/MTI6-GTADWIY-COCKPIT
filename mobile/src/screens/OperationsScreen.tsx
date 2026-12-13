@@ -4,9 +4,10 @@ import SectionShell, { shellStyles } from '../components/SectionShell';
 import TruthBlock from '../components/TruthBlock';
 import { sectionById } from '../data/sections';
 import { readBuildRecord } from '../data/registry';
+import FederationPanel from '../components/FederationPanel';
 
 /** Operations — Registry Layer 2 build record from canonical
- *  counts. Web head/cache UNKNOWN from mobile, never guessed. */
+ *  counts, plus the Sovereign Data Federation panel consuming the shared federation/acquisition/RPC contracts. Web head/cache and live provider health UNKNOWN from mobile, never guessed. */
 export default function OperationsScreen() {
   const section = sectionById('operations');
   const record = readBuildRecord();
@@ -27,6 +28,7 @@ export default function OperationsScreen() {
           </View>
         </>
       )}
+      <FederationPanel />
     </SectionShell>
   );
 }

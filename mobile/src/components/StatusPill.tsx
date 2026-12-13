@@ -14,11 +14,11 @@ export default function StatusPill({ state, alarm = false }: Props) {
   const color = alarm ? colors.redAlarm : stateColors[state];
   const label = alarm ? 'ALARM' : truthLabels[state].toUpperCase();
   return (
-    <View style={[styles.pill, { borderColor: color }, alarm && styles.pillAlarm]}>
+    <View accessible accessibilityLabel={`State: ${label}`} style={[styles.pill, { borderColor: color }, alarm && styles.pillAlarm]}>
       {alarm ? (
         <Text style={[styles.alarmMark, { color }]}>!</Text>
       ) : (
-        <View style={[styles.dot, { backgroundColor: color }]} />
+        <View accessible={false} style={[styles.dot, { backgroundColor: color }]} />
       )}
       <Text style={[styles.label, { color }]}>{label}</Text>
     </View>

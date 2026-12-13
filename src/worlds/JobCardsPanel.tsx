@@ -18,9 +18,11 @@ export function JobCardsPanel() {
       <div className="mb-1 text-sm font-bold tracking-wide text-white">TRIBE JOB CARDS — WHAT EACH PRINCIPAL ACTUALLY DOES</div>
       <p className="mb-3 text-xs leading-relaxed text-zinc-400">
         One card per principal, in Revelation-7 order. Roles are NOT fixed: every principal starts UNASSIGNED and the owner
-        assigns roles at runtime (Research, Risk, Yield, Routing, Security, Builder, Analysis, Monitoring) — Money Radar
-        routes work orders to whoever currently holds a role. Each card&apos;s job is the principal&apos;s real seeded Scout
-        assignment from the governed web-harvest, verified in code.
+        assigns roles at runtime from the closed list (Research, Builder, Knowledge, Intelligence, Yield, Risk, Security,
+        Routing, Operations, Monitoring, Wallet, Automation; Analysis is legacy-only, never offered) — Money Radar routes
+        work orders to whoever currently holds a role. Each card&apos;s job is the principal&apos;s real seeded Scout
+        assignment plus the rotating STAR-supervised server-tick practice/research, harvester-lane and API-discovery
+        assignments every principal carries. Execution is DISABLED everywhere; practice/research records claim no earnings.
       </p>
       <div className="grid gap-3 md:grid-cols-2">
         {PRINCIPAL_JOBS.map((job) => (

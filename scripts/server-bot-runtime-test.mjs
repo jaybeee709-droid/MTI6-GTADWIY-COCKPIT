@@ -4,6 +4,7 @@ import {
   runServerBotTick, readServerBotStatus,
   handleBotsTick, handleBotsServerStatus, handleBotsServerRuns,
   TRIBE_PRINCIPALS, MIN_TICK_INTERVAL_MS, API_DISCOVERY_CATALOG,
+  practiceEvidenceSummary, summarizePracticeHistory,
 } from '../netlify/functions/mti6-bot-runtime-core.mjs';
 
 let passed = 0, failed = 0;
@@ -117,6 +118,39 @@ const dead = await runServerBotTick({
   deps: { fetchImpl: async () => { throw new Error('down'); }, coingeckoKey: null, now: t0, sleep: async () => {} },
 });
 check('dead upstream honest all 12', dead.run.tasks.length === 12 && dead.run.tasks.every(t=>['NO_DATA','NOT_CONFIGURED','OBSERVED'].includes(t.state)) && dead.run.tasks.find(t=>t.kind==='MARKET_RESEARCH').state === 'NOT_CONFIGURED');
+
+/* practice evidence depth */
+check('tick1 evidence summary counts + quote delta UNKNOWN null',
+  r1.run.practiceEvidenceSummary.tasksRecorded === 12
+  && r1.run.practiceEvidenceSummary.quoteDeltaPct === null
+  && r1.run.practiceEvidenceSummary.wouldSkip === 1
+  && r1.run.practiceEvidenceSummary.execution === 'DISABLED');
+check('tick2 evidence quote delta measured arithmetic only',
+  typeof r2.run.practiceEvidenceSummary.quoteDeltaPct === 'number'
+  && Math.abs(r2.run.practiceEvidenceSummary.quoteDeltaPct - ((58.5 - 57.838594) / 57.838594) * 100) < 1e-9
+  && r2.run.practiceEvidenceSummary.wouldWatch === 1);
+check('no score/winrate/pnl in evidence summary',
+  !/score|winrate|pnl|profit/i.test(JSON.stringify(r2.run.practiceEvidenceSummary).replace(/no score, winrate[^"]*/i, '')));
+check('dead upstream lesson candidates recorded, deduped by kind+state',
+  dead.run.practiceEvidenceSummary.lessonCandidates.length > 0
+  && dead.run.practiceEvidenceSummary.lessonCandidates.every((c) => c.execution === 'DISABLED')
+  && new Set(dead.run.practiceEvidenceSummary.lessonCandidates.map((c) => c.kind + c.state)).size
+     === dead.run.practiceEvidenceSummary.lessonCandidates.length);
+const hist = summarizePracticeHistory([r2.run, r1.run]);
+check('history evidence aggregates recorded ticks only',
+  hist.ticksRecorded === 2 && hist.tasksRecorded === 24
+  && hist.quoteObservations === 2 && Math.abs(hist.lastQuoteUsdc - 58.5) < 1e-9
+  && hist.wouldWatch === 1 && hist.wouldSkip === 1);
+check('empty history quote UNKNOWN null, never zero',
+  summarizePracticeHistory([]).lastQuoteUsdc === null
+  && summarizePracticeHistory([]).ticksRecorded === 0);
+check('status carries practice evidence history',
+  status.practiceEvidence === undefined || typeof status.practiceEvidence.ticksRecorded === 'number');
+const status2 = await readServerBotStatus({ store, now: t0 + MIN_TICK_INTERVAL_MS + 3000 });
+check('status practiceEvidence from recorded history',
+  status2.practiceEvidence.ticksRecorded === 2 && status2.practiceEvidence.tasksRecorded === 24);
+check('pure summary unmeasured quote stays null',
+  practiceEvidenceSummary([{ principal: 'JUDAH', kind: 'DEX_PRACTICE_QUOTE', state: 'NO_DATA', quoteUsdc: null }], 57).quoteDeltaPct === null);
 
 console.log(`server-bot-runtime: ${passed}/${passed + failed} checks passed`);
 if (failed > 0) process.exit(1);

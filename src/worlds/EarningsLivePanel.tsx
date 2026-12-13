@@ -66,6 +66,13 @@ export const EarningsLivePanel: React.FC = () => {
 
       {results && (
         <>
+          <p className="font-mono text-[10px] text-white/50">
+            SOURCE HEALTH (MEASURED COUNTS, NO SCORE):{' '}
+            {(['LIVE', 'NO_DATA', 'ERROR'] as const)
+              .map((state) => `${state} ${results.filter((r) => r.state === state).length}`)
+              .join(' · ')}
+            {' '}OF {results.length} SOURCES · {results.reduce((sum, r) => sum + r.listings.length, 0)} LISTINGS RETURNED
+          </p>
           <div className="flex flex-wrap gap-1.5">
             {results.map((r) => {
               const src = EARNINGS_LIVE_SOURCES.find((x) => x.id === r.sourceId);

@@ -37,7 +37,7 @@ const navTheme: Theme = {
 
 function tabIcon(glyph: string) {
   return function TabIcon() {
-    return <Text style={{ fontSize: 19 }}>{glyph}</Text>;
+    return <Text accessible={false} style={{ fontSize: 19 }}>{glyph}</Text>;
   };
 }
 
@@ -60,33 +60,34 @@ function DeckTabs() {
         },
         tabBarActiveTintColor: colors.blueElectric,
         tabBarInactiveTintColor: colors.textMuted,
-        tabBarLabelStyle: { fontSize: 10, fontWeight: '700', letterSpacing: 0.4 },
+        tabBarLabelStyle: { fontSize: 11, fontWeight: '700', letterSpacing: 0.4 },
+        tabBarItemStyle: { minHeight: 44 },
       }}
     >
       <Tab.Screen
         name="Globe"
         component={GlobeScreen}
-        options={{ title: 'Globe', tabBarIcon: tabIcon('🌐') }}
+        options={{ title: 'Globe', tabBarAccessibilityLabel: 'Globe', tabBarIcon: tabIcon('🌐') }}
       />
       <Tab.Screen
         name="CryptoWorld"
         component={CryptoWorldScreen}
-        options={{ title: 'Crypto', tabBarIcon: tabIcon('₿') }}
+        options={{ title: 'Crypto', tabBarAccessibilityLabel: 'Crypto World', tabBarIcon: tabIcon('₿') }}
       />
       <Tab.Screen
         name="BotOperations"
         component={BotOperationsScreen}
-        options={{ title: 'Bots', tabBarIcon: tabIcon('🤖') }}
+        options={{ title: 'Bots', tabBarAccessibilityLabel: 'Bot Operations', tabBarIcon: tabIcon('🤖') }}
       />
       <Tab.Screen
         name="Opportunities"
         component={OpportunitiesScreen}
-        options={{ title: 'Opps', tabBarIcon: tabIcon('🎯') }}
+        options={{ title: 'Opps', tabBarAccessibilityLabel: 'Opportunities', tabBarIcon: tabIcon('🎯') }}
       />
       <Tab.Screen
         name="Sections"
         component={SectionsScreen}
-        options={{ title: 'Deck', tabBarIcon: tabIcon('☰') }}
+        options={{ title: 'Deck', tabBarAccessibilityLabel: 'All Sections deck', tabBarIcon: tabIcon('☰') }}
       />
     </Tab.Navigator>
   );

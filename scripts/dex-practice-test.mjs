@@ -142,4 +142,62 @@ check('no outcome claims profit/return figures',
   s.outcomes.every((o) => !/profit of \$|earned \$|APY of \d/i.test(o.evidence)));
 check('outcomes persist across reload', P.loadPracticeState().outcomes.length === s.outcomes.length);
 
+/* --- Depth-check practice evidence (2026-12-13) --- */
+check('depth mounts on 17 workspaces (14 mounts + 3 CW-6 dydx seats)',
+  P.PRACTICE_DEPTH_WORKSPACES.length === 17, P.PRACTICE_DEPTH_WORKSPACES.join(','));
+check('depth kinds from recorded mounts only',
+  JSON.stringify(P.practiceDepthKindsFor('swap')) === '["quotes","solana"]'
+  && JSON.stringify(P.practiceDepthKindsFor('perpetuals')) === '["dydx"]'
+  && P.practiceDepthKindsFor('cex-intelligence').length === 0
+  && P.practiceDepthKindsFor('gamefi').length === 0);
+check('depth-check is MONITOR rung (bot-ops MONITOR-top may practice)',
+  P.TASK_RUNG['depth-check'] === 'MONITOR'
+  && P.practiceModeFor('bot-ops').allowedKinds.includes('depth-check'));
+let depthTasks = [];
+for (let d = 1; d <= 7; d++) depthTasks = depthTasks.concat(P.buildPracticeTasks(d).filter((t) => t.kind === 'depth-check'));
+check('depth-check scheduled only where a mount exists, across curriculum',
+  depthTasks.length > 0 && depthTasks.every((t) => P.practiceDepthKindsFor(t.workspaceId).length > 0),
+  String(depthTasks.length));
+check('Day 7 depth sweep covers all 17 depth workspaces',
+  new Set(P.buildPracticeTasks(7).filter((t) => t.kind === 'depth-check').map((t) => t.workspaceId)).size === 17);
+r = await P.runAndRecordPracticeTask(s, task('swap', 'depth-check'), {
+  depth: async (kind) => kind === 'quotes'
+    ? { value: [
+        { label: 'Paraswap · 10 USDC', value: '0.004000 WETH' },
+        { label: 'OpenOcean · 10 USDC', value: 'NO_DATA' },
+        { label: 'Observed quote range · 10 USDC (all lanes)', value: '100.0 bps' },
+      ], status: 'LIVE', source: 'stub quote lanes', fetchedAt: Date.now(), chain: ['stub'], note: '' }
+    : { value: null, status: 'NO_DATA', source: null, fetchedAt: null, chain: ['stub'], note: 'stub down' },
+});
+s = r.state;
+check('depth-check OBSERVED keeps NO_DATA rows explicit, no signal claim',
+  r.outcome.state === 'OBSERVED' && /1 NO_DATA/.test(r.outcome.evidence)
+  && /never a signal|not a trade, signal/.test(r.outcome.evidence)
+  && r.outcome.unknowns.includes('OpenOcean · 10 USDC'));
+r = await P.runAndRecordPracticeTask(s, task('liquidity', 'depth-check', 3), {
+  depth: async () => ({ value: null, status: 'NO_DATA', source: null, fetchedAt: null, chain: ['stub'], note: 'down' }),
+});
+s = r.state;
+check('depth-check all legs down is NO_DATA, UNKNOWN never zero',
+  r.outcome.state === 'NO_DATA' && /UNKNOWN, never zero/.test(r.outcome.evidence));
+r = await P.runAndRecordPracticeTask(s, task('bridge', 'depth-check'));
+s = r.state;
+check('depth-check without mount is NOT_CONNECTED, no leg invented',
+  r.outcome.state === 'NOT_CONNECTED' && /no DEX depth mount/.test(r.outcome.evidence));
+
+/* --- Practice evidence ledger --- */
+const ledger = P.practiceEvidenceLedger(s);
+check('ledger lists all 12 canonical principals, counts measured only',
+  ledger.principals.length === 12
+  && ledger.totalOutcomes === s.outcomes.length
+  && ledger.principals.reduce((a, x) => a + x.outcomes, 0) === s.outcomes.length);
+check('ledger depth evidence + unknown tally, no score/winrate/ranking',
+  ledger.depthOutcomes === 3 && ledger.depthWorkspacesTotal === 17
+  && ledger.unknownTally.some((u) => u.unknown === 'OpenOcean · 10 USDC' && u.count === 1)
+  && !('score' in ledger) && !('winrate' in ledger)
+  && ledger.principals.every((x) => !('score' in x) && !('winrate' in x) && !('rank' in x))
+  && ledger.execution === 'DISABLED');
+check('ledger principals in canonical order, never ranked by outcomes',
+  ledger.principals[0].principal === 'JUDAH' && ledger.principals[11].principal === 'BENJAMIN');
+
 finish(report());

@@ -145,3 +145,31 @@ export type {
   BlockscoutStats,
   TreasuryDebt,
 } from './live-data-tier2';
+
+export {
+  TIER3_PROVIDERS,
+  parseBlsSeries,
+  fetchBlsLatest,
+  parseWorldBankGdp,
+  fetchWorldBankGdp,
+  parseRipeNetworkInfo,
+  fetchRipeNetworkInfo,
+  parseTideLevel,
+  fetchTideLevel,
+  parseSunTimes,
+  fetchSunTimes,
+  parseGbifOccurrences,
+  fetchGbifOccurrences,
+} from './live-data-tier3';
+export type {
+  Tier3CostClass,
+  Tier3Provider,
+  BlsReading,
+  BlsValue,
+  WorldBankGdp,
+  RipeNetworkInfo,
+  TideLevel,
+  SunTimes,
+  GbifOccurrenceRow,
+  GbifOccurrences,
+} from './live-data-tier3';

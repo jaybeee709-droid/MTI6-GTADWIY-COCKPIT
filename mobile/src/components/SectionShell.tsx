@@ -31,9 +31,9 @@ export default function SectionShell({ glyph, title, subtitle, state, children }
         ]}
       >
         <View style={styles.header}>
-          <Text style={styles.glyph}>{glyph}</Text>
+          <Text style={styles.glyph} accessible={false}>{glyph}</Text>
           <View style={styles.headerBody}>
-            <Text style={styles.title}>{title}</Text>
+            <Text style={styles.title} accessibilityRole="header">{title}</Text>
             <Text style={styles.subtitle}>{subtitle}</Text>
           </View>
           <StatusPill state={state} />
@@ -75,6 +75,11 @@ export const shellStyles = StyleSheet.create({
     gap: spacing.s2,
   },
   chip: {
+    // 44px touch floor (web --touch-min parity): chips are
+    // Pressables on several screens, so the shared style itself
+    // must meet the target size, not each call site.
+    minHeight: 44,
+    justifyContent: 'center',
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: 999,

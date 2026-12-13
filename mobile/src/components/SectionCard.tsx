@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, fontSize, radius, spacing } from '../theme/tokens';
+import { colors, fontSize, radius, spacing, truthLabels } from '../theme/tokens';
 import type { SectionDef } from '../data/sections';
 import StatusPill from './StatusPill';
 
@@ -15,10 +15,10 @@ export default function SectionCard({ section, onPress }: Props) {
     <Pressable
       onPress={() => onPress(section)}
       accessibilityRole="button"
-      accessibilityLabel={`${section.title} — ${section.subtitle}`}
+      accessibilityLabel={`${section.title} — ${section.subtitle}. State: ${truthLabels[section.state]}`}
       style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
     >
-      <Text style={styles.glyph}>{section.glyph}</Text>
+      <Text style={styles.glyph} accessible={false}>{section.glyph}</Text>
       <View style={styles.body}>
         <Text style={styles.title}>{section.title}</Text>
         <Text style={styles.subtitle} numberOfLines={2}>
