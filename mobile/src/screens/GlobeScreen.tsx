@@ -9,10 +9,11 @@ import { sections, sectionById } from '../data/sections';
 import { useOpenSection } from '../navigation/useOpenSection';
 import { shellLayers } from '../components/BubbleRail';
 import LivingWorldPanel, { EDGE_TABS_LEFT, EDGE_TABS_RIGHT } from '../components/LivingWorldPanel';
+import WorldGlobeXPanel from '../components/WorldGlobeXPanel';
 import { useResponsive } from '../theme/useResponsive';
 import { cellWidth } from '../theme/responsive';
 
-type GlobeSheet = 'layers' | 'deck' | 'living' | 'explore' | null;
+type GlobeSheet = 'layers' | 'deck' | 'living' | 'explore' | 'globex' | null;
 
 const TRANSPORT_MODES = [
   'Driving', 'Walking', 'Boat / Ferry', 'Flight', 'Rail', 'Transit', 'Drone',
@@ -131,6 +132,7 @@ export default function GlobeScreen() {
               ['deck', 'Command deck'],
               ['living', 'Living World'],
               ['explore', 'Explore'],
+              ['globex', 'Globe X'],
             ] as [GlobeSheet, string][]
           ).map(([id, label]) => (
             <Pressable
@@ -193,6 +195,7 @@ export default function GlobeScreen() {
                 </>
               ) : null}
               {sheet === 'living' ? <LivingWorldPanel /> : null}
+              {sheet === 'globex' ? <WorldGlobeXPanel /> : null}
               {sheet === 'explore' ? (
                 <>
                   <Text style={styles.heading}>Explore</Text>
