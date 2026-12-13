@@ -5,6 +5,7 @@ import {
   TIER2_PROVIDERS,
   TIER3_PROVIDERS,
   TIER4_PROVIDERS,
+  TIER5_PROVIDERS,
   fetchAirQuality,
   fetchBeefyVaults,
   fetchBlockchairStats,
@@ -29,6 +30,12 @@ import {
   fetchOpenFoodFactsProduct,
   fetchInternetArchiveSearch,
   fetchOpenLibrarySearch,
+  fetchStellarLedger,
+  fetchHederaSupply,
+  fetchGleifSearch,
+  fetchNwsAlerts,
+  fetchNextHolidays,
+  fetchWikidataSearch,
   fmtUsd,
   type Observation,
   type BeefyVaultsValue,
@@ -55,10 +62,16 @@ import {
   type FoodProduct,
   type ArchiveSearch,
   type OpenLibrarySearch,
+  type StellarLedger,
+  type HederaSupply,
+  type GleifSearch,
+  type NwsAlerts,
+  type NextHolidays,
+  type WikidataSearch,
 } from '../live-data';
 import { ProvenanceChip } from '../ProvenanceChip';
 
-/* API TIER 1 + TIER 2 + TIER 3 + TIER 4 LIVE PANEL (2026-12-13).
+/* API TIER 1 + TIER 2 + TIER 3 + TIER 4 + TIER 5 LIVE PANEL (2026-12-13).
  *
  * Tier 1 fetchers (Beefy, Open-Meteo Air Quality / Marine / Flood,
  * NASA EONET, Blockchair) shipped earlier as governed fetchers with
@@ -67,8 +80,11 @@ import { ProvenanceChip } from '../ProvenanceChip';
  * Debt-to-the-Penny) and Tier 3 (BLS CPI/unemployment, World
  * Bank GDP, RIPEstat, NOAA CO-OPS tides, Sunrise-Sunset, GBIF)
  * and Tier 4 (Crossref, Wikimedia pageviews, iNaturalist, Open
- * Food Facts, Internet Archive, Open Library) land with them
- * here so all four waves are reachable on screen.
+ * Food Facts, Internet Archive, Open Library) and Tier 5
+ * (Stellar Horizon, Hedera Mirror supply, GLEIF LEI search,
+ * NOAA/NWS active alerts, Nager.Date holidays, Wikidata entity
+ * search) land with them here so all five waves are reachable
+ * on screen.
  * After a load, a measured health line counts observations by
  * governor status (LIVE / CACHED / STALE / NO_DATA) — counts
  * only, never a single health score.
@@ -115,6 +131,12 @@ interface TierState {
   food: Observation<FoodProduct>;
   archive: Observation<ArchiveSearch>;
   books: Observation<OpenLibrarySearch>;
+  stellar: Observation<StellarLedger>;
+  hedera: Observation<HederaSupply>;
+  gleif: Observation<GleifSearch>;
+  nws: Observation<NwsAlerts>;
+  holidays: Observation<NextHolidays>;
+  wikidata: Observation<WikidataSearch>;
 }
 
 function Card({
@@ -150,6 +172,9 @@ export function ApiTierPanel() {
   const [station, setStation] = useState('8518750');
   const [topic, setTopic] = useState('bitcoin');
   const [barcode, setBarcode] = useState('3017620422003');
+  const [entity, setEntity] = useState('Coinbase');
+  const [alertArea, setAlertArea] = useState('NY');
+  const [holidayCountry, setHolidayCountry] = useState('US');
   const [loading, setLoading] = useState(false);
   const [state, setState] = useState<TierState | null>(null);
 
@@ -159,7 +184,7 @@ export function ApiTierPanel() {
     const pointOk = Number.isFinite(la) && Number.isFinite(lo) && Math.abs(la) <= 90 && Math.abs(lo) <= 180;
     setLoading(true);
     try {
-      const [beefy, air, marine, flood, eonet, btc, eth, kp, geocode, elevation, fees, blockscout, treasury, bls, gdp, ripe, tide, sun, gbif, crossref, pageviews, inat, food, archive, books] =
+      const [beefy, air, marine, flood, eonet, btc, eth, kp, geocode, elevation, fees, blockscout, treasury, bls, gdp, ripe, tide, sun, gbif, crossref, pageviews, inat, food, archive, books, stellar, hedera, gleif, nws, holidays, wikidata] =
         await Promise.all([
           fetchBeefyVaults(),
           pointOk ? fetchAirQuality(la, lo) : Promise.resolve(null),
@@ -186,6 +211,12 @@ export function ApiTierPanel() {
           fetchOpenFoodFactsProduct(barcode || '3017620422003'),
           fetchInternetArchiveSearch(topic || 'bitcoin'),
           fetchOpenLibrarySearch(topic || 'bitcoin'),
+          fetchStellarLedger(),
+          fetchHederaSupply(),
+          fetchGleifSearch(entity || 'Coinbase'),
+          fetchNwsAlerts(alertArea || 'NY'),
+          fetchNextHolidays(holidayCountry || 'US'),
+          fetchWikidataSearch(topic || 'bitcoin'),
         ]);
       const noPoint = <T,>(chain: string[]): Observation<T> => ({
         value: null,
@@ -221,6 +252,12 @@ export function ApiTierPanel() {
         food,
         archive,
         books,
+        stellar,
+        hedera,
+        gleif,
+        nws,
+        holidays,
+        wikidata,
       });
     } finally {
       setLoading(false);
@@ -233,10 +270,10 @@ export function ApiTierPanel() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs font-mono text-[#00B7FF]">
           <Activity className="h-4 w-4" />
-          <span>KEYLESS API TIERS 1 + 2 + 3 + 4 — LIVE</span>
+          <span>KEYLESS API TIERS 1 + 2 + 3 + 4 + 5 — LIVE</span>
         </div>
         <span className="text-[10px] font-mono text-[#B8B8B8]">
-          {TIER1_PROVIDERS.length + TIER2_PROVIDERS.length + TIER3_PROVIDERS.length + TIER4_PROVIDERS.length} GOVERNED KEYLESS PROVIDERS · OBSERVATION ONLY
+          {TIER1_PROVIDERS.length + TIER2_PROVIDERS.length + TIER3_PROVIDERS.length + TIER4_PROVIDERS.length + TIER5_PROVIDERS.length} GOVERNED KEYLESS PROVIDERS · OBSERVATION ONLY
         </span>
       </div>
       <p className="font-mono text-[11px] leading-relaxed text-white/60">
@@ -244,7 +281,9 @@ export function ApiTierPanel() {
         NOAA SWPC Kp · Open-Meteo Geocoding / Elevation · mempool.space fees · Blockscout · Treasury
         Debt-to-the-Penny. Tier 3: BLS CPI/unemployment · World Bank GDP · RIPEstat · NOAA CO-OPS
         tides · Sunrise-Sunset (attribution) · GBIF. Tier 4: Crossref · Wikimedia pageviews ·
-        iNaturalist · Open Food Facts · Internet Archive · Open Library. Nothing fetches until LOAD is pressed; point feeds use the reference
+        iNaturalist · Open Food Facts · Internet Archive · Open Library. Tier 5: Stellar Horizon ·
+        Hedera Mirror supply · GLEIF LEI search · NOAA/NWS active alerts · Nager.Date holidays ·
+        Wikidata entity search. Nothing fetches until LOAD is pressed; point feeds use the reference
         point below (default New York City — not your location, no geolocation requested). Missing
         fields are UNKNOWN, failed sources NO_DATA — never zero.
       </p>
@@ -288,6 +327,21 @@ export function ApiTierPanel() {
           <span className="block text-white/45">BARCODE (OPEN FOOD FACTS)</span>
           <input value={barcode} onChange={(e) => setBarcode(e.target.value)} inputMode="numeric" maxLength={14}
             className="w-36 rounded border border-white/15 bg-[#151515] px-2 py-1 text-white" />
+        </label>
+        <label className="space-y-1">
+          <span className="block text-white/45">ENTITY NAME (GLEIF LEI)</span>
+          <input value={entity} onChange={(e) => setEntity(e.target.value)}
+            className="w-36 rounded border border-white/15 bg-[#151515] px-2 py-1 text-white" />
+        </label>
+        <label className="space-y-1">
+          <span className="block text-white/45">ALERT AREA (NWS STATE)</span>
+          <input value={alertArea} onChange={(e) => setAlertArea(e.target.value)} maxLength={2}
+            className="w-20 rounded border border-white/15 bg-[#151515] px-2 py-1 text-white" />
+        </label>
+        <label className="space-y-1">
+          <span className="block text-white/45">HOLIDAY COUNTRY ISO2</span>
+          <input value={holidayCountry} onChange={(e) => setHolidayCountry(e.target.value)} maxLength={2}
+            className="w-20 rounded border border-white/15 bg-[#151515] px-2 py-1 text-white" />
         </label>
         <button type="button" onClick={load} disabled={loading}
           className="rounded border border-[#00B7FF]/40 bg-[#00B7FF]/10 px-3 py-1.5 text-[#00B7FF] disabled:opacity-50">
@@ -482,6 +536,61 @@ export function ApiTierPanel() {
                 <div key={i}>{r.title ?? UNKNOWN} · {r.firstAuthor ?? UNKNOWN} · {r.firstPublishYear ?? UNKNOWN}</div>
               ))}
             </>
+          ) : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+        <Card title="STELLAR LATEST LEDGER (HORIZON)" obs={s?.stellar ?? null}>
+          {s?.stellar.value
+            ? <>Ledger {num(s.stellar.value.sequence, 0)} · closed {s.stellar.value.closedAt ?? UNKNOWN} · ok tx {num(s.stellar.value.successfulTransactions, 0)} · failed {num(s.stellar.value.failedTransactions, 0)} · ops {num(s.stellar.value.operationCount, 0)} · base fee {num(s.stellar.value.baseFeeStroops, 0)} stroops · protocol {num(s.stellar.value.protocolVersion, 0)}</>
+            : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="HEDERA NETWORK SUPPLY (MIRROR NODE)" obs={s?.hedera ?? null}>
+          {s?.hedera.value
+            ? <>Released {s.hedera.value.releasedSupplyRaw ?? UNKNOWN} tinybar · total {s.hedera.value.totalSupplyRaw ?? UNKNOWN} tinybar · raw as reported, no conversion applied</>
+            : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="GLEIF LEI ENTITY SEARCH" obs={s?.gleif ?? null}>
+          {s?.gleif.value ? (
+            <>
+              <div>{s.gleif.value.reportedTotal === null ? UNKNOWN : s.gleif.value.reportedTotal.toLocaleString('en-US')} entities reported for “{s.gleif.value.query}” · identity anchor only, not verification · street addresses not carried</div>
+              {s.gleif.value.rows.slice(0, 4).map((r, i) => (
+                <div key={r.lei ?? i}>{r.legalName ?? UNKNOWN} · {r.lei ?? UNKNOWN} · {r.country ?? UNKNOWN}{r.region ? ` / ${r.region}` : ''} · {r.entityStatus ?? UNKNOWN} · reg {r.registrationStatus ?? UNKNOWN}</div>
+              ))}
+            </>
+          ) : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="NWS ACTIVE ALERTS" obs={s?.nws ?? null}>
+          {s?.nws.value ? (
+            s.nws.value.activeCount === 0
+              ? <>Source answered: no active alerts for {s.nws.value.area} · updated {s.nws.value.updated ?? UNKNOWN}</>
+              : <>
+                  <div>{s.nws.value.activeCount} active alerts reported for {s.nws.value.area} · updated {s.nws.value.updated ?? UNKNOWN} · geometry not carried</div>
+                  {s.nws.value.rows.slice(0, 4).map((r, i) => (
+                    <div key={i}>{r.event ?? UNKNOWN} · {r.severity ?? UNKNOWN} · {r.areaDesc ?? UNKNOWN} · expires {r.expires ?? UNKNOWN}</div>
+                  ))}
+                </>
+          ) : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="NEXT PUBLIC HOLIDAYS (NAGER.DATE)" obs={s?.holidays ?? null}>
+          {s?.holidays.value ? (
+            s.holidays.value.rows.length === 0
+              ? <>Source answered: no upcoming holidays listed for {s.holidays.value.countryCode}.</>
+              : s.holidays.value.rows.slice(0, 4).map((r, i) => (
+                  <div key={i}>{r.date ?? UNKNOWN} · {r.name ?? UNKNOWN}{r.localName && r.localName !== r.name ? ` (${r.localName})` : ''} · {r.types.join(', ') || UNKNOWN}</div>
+                ))
+          ) : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="WIKIDATA ENTITY SEARCH" obs={s?.wikidata ?? null}>
+          {s?.wikidata.value ? (
+            s.wikidata.value.rows.length === 0
+              ? <>Source answered: no entity match for “{s.wikidata.value.query}”.</>
+              : s.wikidata.value.rows.slice(0, 4).map((r, i) => (
+                  <div key={r.qid ?? i}>{r.label ?? UNKNOWN} · {r.qid ?? UNKNOWN} · {r.description ?? UNKNOWN}</div>
+                ))
           ) : 'NO_DATA — press LOAD LIVE.'}
         </Card>
       </div>

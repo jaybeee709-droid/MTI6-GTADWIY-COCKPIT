@@ -14,6 +14,10 @@ import {
   GLOBEX_SPAWN_KINDS,
   GLOBEX_VERBS,
 } from '../../../packages/knowledge-data/src/world-globe-x';
+import {
+  GLOBEX_CHECKPOINT_PLACES, GLOBEX_CITY_SYSTEMS, GLOBEX_MAIN_SELECTOR,
+  GLOBEX_VEHICLES, relationshipChain,
+} from '../../../packages/knowledge-data/src/world-globe-x-slices';
 
 /**
  * World Globe X on phone + tablet — same setup as mobile
@@ -119,6 +123,26 @@ export default function WorldGlobeXPanel() {
       <Text style={styles.caption}>
         Companions: {GLOBEX_COMPANIONS.map((c) => c.displayName).join(', ')}. STAR leads
         Command Mode — he is guide and orchestrator.
+      </Text>
+
+      <Text style={styles.subhead}>Main selector</Text>
+      <Text style={styles.caption}>
+        {GLOBEX_MAIN_SELECTOR.map((e) => `${e.label} (${e.state})`).join(' · ')}
+      </Text>
+      <Text style={styles.subhead}>Relationship View — Ethereum</Text>
+      <Text style={styles.caption}>
+        {relationshipChain('Ethereum').map((s) => `${s.step}: ${s.state}`).join(' → ')}
+        {' '}— provenance-gated, UNKNOWN where unrecorded.
+      </Text>
+      <Text style={styles.subhead}>GTADWIY vehicles + checkpoints (SIMULATION)</Text>
+      <Text style={styles.caption}>
+        Spawn: {GLOBEX_VEHICLES.map((v) => v.label).join(' · ')} — fictional only.
+      </Text>
+      <Text style={styles.caption}>
+        Places: {GLOBEX_CHECKPOINT_PLACES.map((p) => p.label).join(' · ')} — session-recorded.
+      </Text>
+      <Text style={styles.caption}>
+        City: {GLOBEX_CITY_SYSTEMS.map((s) => `${s.label} (${s.state})`).join(' · ')}.
       </Text>
 
       <Text style={styles.subhead}>World Engine</Text>

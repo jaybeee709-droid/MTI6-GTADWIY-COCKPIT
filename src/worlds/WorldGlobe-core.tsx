@@ -48,6 +48,7 @@ import { acquisitionSummary } from '../data-acquisition';
 import { GlobeDepthBubbles, GlobeDepthPanel } from './GlobeLivingDepth';
 import { GlobeInfrastructurePanel } from './GlobeInfrastructurePanel';
 import { AgiHeadquarters } from './AgiHeadquarters';
+import { GlobeXPanel } from './GlobeXPanel';
 import type { InfraMeasuredCounts } from '../globe-infrastructure';
 import { loadAssignments } from '../principal-assignments';
 
@@ -350,7 +351,7 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
   const [talkOpen, setTalkOpen] = useState(false);
   // Daniel globe spec 2026-12-12: named glowing edge tabs inside
   // the map (left/right), slide-out overlay, auto-collapse.
-  type GlobeTab = 'layers'|'intelligence'|'earnings'|'bots'|'alerts'|'sources'|'filters'|'views'|'analytics'|'missions'|'infrastructure';
+  type GlobeTab = 'layers'|'intelligence'|'earnings'|'bots'|'alerts'|'sources'|'filters'|'views'|'analytics'|'missions'|'infrastructure'|'globex';
   const [openTab, setOpenTab] = useState<GlobeTab | null>(null);
   // Infrastructure badge state: null = UNMEASURED (panel never
   // opened / gateway unreadable). Only a measured rpc.federation
@@ -453,7 +454,7 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
   const RIGHT_TABS: {id: GlobeTab; icon: string; label: string}[] = [
     {id:'sources',icon:'🛰',label:'Data Sources'},{id:'filters',icon:'🔍',label:'Filters'},
     {id:'views',icon:'🗺',label:'View Modes'},{id:'analytics',icon:'📈',label:'Analytics'},
-    {id:'missions',icon:'🎯',label:'Missions'},{id:'infrastructure',icon:'⚙️',label:'Infrastructure'}];
+    {id:'missions',icon:'🎯',label:'Missions'},{id:'infrastructure',icon:'⚙️',label:'Infrastructure'},{id:'globex',icon:'🌐',label:'Globe X'}];
   const edgeTab = (t:{id:GlobeTab;icon:string;label:string}, side:'left'|'right') => (
     <button key={t.id} ref={(el) => { edgeTabRefs.current[t.id] = el; }} type="button" aria-pressed={openTab===t.id} aria-expanded={openTab===t.id} aria-controls="mti6-globe-edge-panel" aria-label={`${t.label} edge tab`}
       onClick={() => setOpenTab(openTab===t.id ? null : t.id)}
@@ -496,6 +497,7 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
         {openTab==='missions' && <>{honest('Recorded missions live in Bot Operations — progress from real recorded work only, never invented XP.')}
           <button type="button" onClick={()=>onSelectWorld?.('bots')} className="min-h-[44px] w-full rounded-lg border border-[#8B5CFF]/60 px-3 font-mono text-[11px] font-bold text-white">OPEN BOT OPERATIONS →</button></>}
         {openTab==='infrastructure' && <GlobeInfrastructurePanel onMeasured={setInfraMeasured} onOpenCrypto={()=>onSelectWorld?.('crypto')} />}
+        {openTab==='globex' && <GlobeXPanel focusLabel={focusPoint ? focusPoint.label : null} onSelectWorld={(w)=>onSelectWorld?.(w as Parameters<NonNullable<typeof onSelectWorld>>[0])} />}
       </div>
     );
   };

@@ -89,7 +89,7 @@ export function countAlerts(alerts: readonly AlertLike[]): AlertCounts {
 export type GlobeEdgeTabId =
   | 'layers' | 'intelligence' | 'earnings' | 'bots' | 'alerts'
   | 'sources' | 'filters' | 'views' | 'analytics' | 'missions'
-  | 'infrastructure';
+  | 'infrastructure' | 'globex';
 
 export interface EdgeBadge { text: string; tone: AlertTone | 'cyan' | 'violet' }
 
@@ -123,6 +123,7 @@ export function edgeBadges(input: {
     views: null,
     analytics: null,
     missions: null, // recorded missions live in Bot Operations; no count claimed here
+    globex: { text: '12 LAYERS', tone: 'cyan' }, // recorded contract registry count, not live data
     // Infrastructure: badge only from a measured gateway read.
     // Amber when any probed endpoint was UNREACHABLE/mismatched;
     // red stays reserved for CONFIRMED + ACTIVE alerts.

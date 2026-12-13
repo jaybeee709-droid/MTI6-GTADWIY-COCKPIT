@@ -12,6 +12,9 @@ const panel = readFileSync('mobile/src/components/WorldGlobeXPanel.tsx', 'utf8')
 const globeScreen = readFileSync('mobile/src/screens/GlobeScreen.tsx', 'utf8');
 const pkg = JSON.parse(readFileSync('packages/knowledge-data/package.json', 'utf8'));
 const shim = readFileSync('src/world-globe-x.ts', 'utf8');
+const slices = await loadBundled('packages/knowledge-data/src/world-globe-x-slices.ts', 'world-globe-x-slices');
+const webPanel = readFileSync('src/worlds/GlobeXPanel.tsx', 'utf8');
+const core = readFileSync('src/worlds/WorldGlobe-core.tsx', 'utf8');
 
 check('contract integrity violations empty', gx.globeXViolations().length === 0,
   gx.globeXViolations().join(','));
@@ -88,4 +91,67 @@ check('mobile panel consumes shared contract, 44px floors, mounted',
   globeScreen.includes('WorldGlobeXPanel') && globeScreen.includes("'globex'"));
 check('no renamed role bots / no score', !panel.includes('Risk Bot') &&
   !JSON.stringify(gx.GLOBEX_LAYERS).includes('score'));
+// ---- track C slices: layers / command / GTADWIY ----
+check('slices integrity violations empty', slices.globeXSlicesViolations().length === 0,
+  slices.globeXSlicesViolations().join(','));
+check('main selector eight entries in Daniel order',
+  slices.GLOBEX_MAIN_SELECTOR.map((e) => e.label).join(',') ===
+  'World Globe,Crypto,Earnings,Bots,Encyclopedia,Accounts,Operations,GTADWIY' &&
+  slices.GLOBEX_MAIN_SELECTOR.at(-1).world === null);
+check('layer rows: 12 toggleable, UNKNOWN counts, crypto never pins', (() => {
+  const rows = slices.layerRows(slices.defaultLayerToggles(), {});
+  const toggled = slices.toggleGlobeXLayer(slices.defaultLayerToggles(), 'delivery');
+  return rows.length === 12 && rows.every((r) => r.state !== 'LIVE') &&
+    rows.find((r) => r.id === 'crypto').flatMapPins === 'never' &&
+    rows.filter((r) => r.id !== 'bot').every((r) => r.recordedCount === null) &&
+    rows.find((r) => r.id === 'delivery').state === 'NOT_CONNECTED' &&
+    toggled.delivery === true;
+})());
+check('bot layer: STAR he/him + canonical 12, recorded vs UNASSIGNED', (() => {
+  const none = slices.botLayerRows({});
+  const some = slices.botLayerRows({ 'tribe-judah': { role: 'Research', task: 'DEX practice' } });
+  return none.length === 13 && none[0].displayName === 'STAR' && none[0].pronouns === 'he/him' &&
+    none.slice(1).every((b) => b.state === 'UNKNOWN' && b.assignment.includes('UNASSIGNED')) &&
+    some.find((b) => b.displayName === 'JUDAH').state === 'RECORDED';
+})());
+check('command dispatch: execute DISABLED, prepare awaits approval, read-only honest',
+  slices.dispatchGlobeXCommand('cmd-execute').outcome === 'DISABLED' &&
+  slices.dispatchGlobeXCommand('cmd-prepare-opportunity').outcome === 'AWAITING_OWNER_APPROVAL' &&
+  slices.dispatchGlobeXCommand('cmd-assign-bot').outcome === 'AWAITING_OWNER_APPROVAL' &&
+  slices.dispatchGlobeXCommand('cmd-track').outcome === 'NOT_CONNECTED' &&
+  slices.dispatchGlobeXCommand('cmd-whats-here').lines.join(' ').includes('UNKNOWN'));
+check('relationship chain provenance-gated UNKNOWN steps', (() => {
+  const bare = slices.relationshipChain('Ethereum');
+  const forged = slices.relationshipChain('Ethereum', { assets: { label: 'ETH',
+    edge: { fromKind: 'rel-knowledge', toKind: 'rel-asset', relation: 'native', provenance: '' } } });
+  const recorded = slices.relationshipChain('Ethereum', { assets: { label: 'ETH (recorded)',
+    edge: { fromKind: 'rel-knowledge', toKind: 'rel-asset', relation: 'native asset', provenance: 'entity-data seed' } } });
+  return bare.length === 7 && bare.slice(1).every((s) => s.state === 'UNKNOWN' && s.reality === 'UNKNOWN') &&
+    forged.find((s) => s.step === 'assets').state === 'UNKNOWN' &&
+    recorded.find((s) => s.step === 'assets').state === 'RECORDED';
+})());
+check('reality classes VERIFIED/ESTIMATED/SIMULATION/UNKNOWN',
+  slices.GLOBEX_REALITY_CLASSES.map((c) => c.label).join(',') === 'VERIFIED REAL,ESTIMATED,SIMULATION,UNKNOWN' &&
+  slices.realityClassFor({}) === 'UNKNOWN' && slices.realityClassFor({ simulation: true }) === 'SIMULATION' &&
+  slices.realityClassFor({ measured: true }) === 'VERIFIED REAL');
+check('GTADWIY vehicles/checkpoints/city simulation-labelled',
+  slices.GLOBEX_VEHICLES.map((v) => v.label).join(',') === 'Car,Motorcycle,Helicopter,Bicycle,Boat,Jet,Horse' &&
+  slices.GLOBEX_VEHICLES.every((v) => v.state === 'SIMULATION') &&
+  slices.GLOBEX_CHECKPOINT_PLACES.map((p) => p.label).join(',') ===
+    'Apartment,Warehouse,Mission Center,Crypto District,Safe House' &&
+  slices.GLOBEX_CITY_SYSTEMS.every((s) => s.state !== 'LIVE') &&
+  slices.GLOBEX_TRAVEL_MODES.every((t) => t.state === 'NOT_CONNECTED'));
+check('GTADWIY session validation + honest persistence', (() => {
+  const bad = slices.validateGlobeXSession({ companionId: 'companion-nobody', vehicleId: 'vehicle-tank', mode: 'x' });
+  const lines = slices.gtadwiyModeLines(slices.defaultGlobeXSession()).join(' ');
+  return bad.companionId === 'companion-star' && bad.vehicleId === null && bad.mode === 'mode-free-roam' &&
+    lines.includes('SIMULATION') && lines.includes('SESSION_RECORDED') && lines.includes('STAR (he/him)');
+})());
+check('web panel mounted as Globe X edge tab, 44px + reduced-motion',
+  core.includes('GlobeXPanel') && core.includes("'globex'") &&
+  webPanel.includes('min-h-[44px]') && webPanel.includes('motion-reduce:transition-none') &&
+  webPanel.includes('world-globe-x-slices') && webPanel.includes('SIMULATION'));
+check('mobile slices parity + package export',
+  panel.includes('world-globe-x-slices') && panel.includes('Main selector') &&
+  pkg.exports['./world-globe-x-slices'] === './src/world-globe-x-slices.ts');
 report();

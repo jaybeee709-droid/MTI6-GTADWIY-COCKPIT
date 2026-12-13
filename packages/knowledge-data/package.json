@@ -37,6 +37,7 @@
     "./workspace-modes": "./src/workspace-modes.ts",
     "./world-engine-data": "./src/world-engine-data.ts",
     "./world-globe-x": "./src/world-globe-x.ts",
+    "./world-globe-x-slices": "./src/world-globe-x-slices.ts",
     "./worlds-data": "./src/worlds-data.ts"
   },
   "name": "@mti6/knowledge-data",
