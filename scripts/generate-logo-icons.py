@@ -5,18 +5,28 @@ Daniel direction (2026-12-13, his screenshot): near-black navy bg,
 big electric-blue/cyan wireframe globe filling the frame, bright
 glowing rim, thin lat/long grid, glowing nodes, faint swivel/orbit
 rings, little different-colour star/light specks inside (violet,
-green, cyan, blue), dark interior (land mask very subtle), and
+green, cyan, blue), realistic continent land outlines inside (Natural Earth country
+outlines vendored in js/data/world-map.js, orthographic projection
+centred lon -18 / lat 22: Americas, Africa/Europe, Asia at the
+rim), dark interior, and
 "MTI6 GTADWIY" small in the centre-middle, as light/bright as the
 outline (font-size 25, fill #B8F6FF). No red needle, no big M6.
 
 Outputs: icons/icon.svg, favicon.svg, icons/icon-192.png,
 icons/icon-512.png, icons/icon-512-maskable.png (globe in the
-maskable safe zone, full-bleed dark bg). PNGs are rendered
+maskable safe zone, full-bleed dark bg), the base64 prebuild
+source scripts/logo-icons-data.mjs (same PNG bytes), and
+src/mti6-globe-geometry.ts (same land paths + specks for
+src/Mti6GlobeMark.tsx). PNGs are rendered
 programmatically with PIL from the same geometry (glow via blur),
 supersampled 4x and downscaled. Run: python3 scripts/generate-logo-icons.py
 """
+import base64
+import io
+import json
 import math
 import random
+import re
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -30,18 +40,134 @@ TEXT_SIZE = 25          # smaller than the previous 32
 BG = "#01040D"
 SPECK_COLORS = ["#8B5CFF", "#32D74B", "#00F0FF", "#2E7CFF", "#7DEFFF"]
 
-# Old land polygons (512 space, r=170 globe), scaled to r=205 and
-# rendered very subtle/dark so the interior stays near-black.
-LAND_OLD = [
-    [(110,192),(136,150),(176,130),(216,140),(236,166),(220,190),(236,206),(210,226),(186,214),(170,242),(150,230),(136,252),(126,220),(104,210)],
-    [(176,272),(206,260),(226,286),(216,332),(196,376),(180,340),(166,300)],
-    [(254,152),(286,134),(312,150),(300,176),(274,186),(254,174)],
-    [(260,206),(306,196),(330,226),(320,286),(290,332),(270,286),(250,240)],
-    [(314,142),(376,130),(412,160),(396,202),(360,212),(346,242),(330,206),(310,180)],
-    [(364,300),(406,294),(416,324),(386,340),(360,326)],
-]
-LAND = [[(C + (x - C) * R / 170, C + (y - C) * R / 170) for x, y in poly]
-        for poly in LAND_OLD]
+# Realistic continent outlines: Natural Earth country polygons
+# vendored in js/data/world-map.js (public domain, same geography
+# as the World Globe floor), orthographic projection centred at
+# lon -18 / lat 22 so the Americas sit left, Africa/Europe centre-
+# right and Asia reaches the right rim. Rings are clipped to the
+# visible hemisphere (limb crossings interpolated) and simplified
+# Douglas-Peucker simplified (1.5px) in 512 space; tiny
+# island runs are dropped.
+CENTER_LON, CENTER_LAT = -18.0, 22.0
+
+
+def _project(lon, lat):
+    lam = math.radians((lon - CENTER_LON + 180) % 360 - 180)
+    phi, phi0 = math.radians(lat), math.radians(CENTER_LAT)
+    cosc = (math.sin(phi0) * math.sin(phi)
+            + math.cos(phi0) * math.cos(phi) * math.cos(lam))
+    x = C + R * math.cos(phi) * math.sin(lam)
+    y = C - R * (math.cos(phi0) * math.sin(phi)
+                 - math.sin(phi0) * math.cos(phi) * math.cos(lam))
+    return x, y, cosc
+
+
+def _limb_crossing(a, b):
+    """Point on segment a->b (lon/lat) where cosc crosses 0."""
+    lo, hi = 0.0, 1.0
+    dlon = (b[0] - a[0] + 180) % 360 - 180
+    for _ in range(24):
+        mid = (lo + hi) / 2
+        pt = (a[0] + dlon * mid, a[1] + (b[1] - a[1]) * mid)
+        if (_project(*pt)[2] > 0) == (_project(*a)[2] > 0):
+            lo = mid
+        else:
+            hi = mid
+    t = (lo + hi) / 2
+    return (a[0] + dlon * t, a[1] + (b[1] - a[1]) * t)
+
+
+def _visible_runs(ring):
+    pts = [(ring[i], ring[i + 1]) for i in range(0, len(ring) - 1, 2)]
+    if len(pts) < 3:
+        return []
+    runs, run = [], []
+    for i, a in enumerate(pts):
+        b = pts[(i + 1) % len(pts)]
+        a_in, b_in = _project(*a)[2] > 0, _project(*b)[2] > 0
+        if a_in and not run:
+            run = [a]
+        if a_in and b_in:
+            run.append(b)
+        elif a_in and not b_in:
+            run.append(_limb_crossing(a, b))
+            runs.append(run)
+            run = []
+        elif not a_in and b_in:
+            run = [_limb_crossing(a, b), b]
+    if run:
+        # A fully-visible ring comes back as one run wrapping the
+        # start point; a limb-clipped ring may leave a trailing run
+        # that joins the first run across the ring seam.
+        if runs and _project(*pts[0])[2] > 0:
+            runs[0] = run + runs[0][1:]
+        else:
+            runs.append(run)
+    return runs
+
+
+def _simplify(run):
+    """Douglas-Peucker (1.5px tolerance in 512 space) on the
+    projected run: keeps the realistic coastline shape at logo
+    size without carrying every Natural Earth vertex."""
+    xy = [_project(lon, lat)[:2] for lon, lat in run]
+    if len(xy) > 3 and math.dist(xy[0], xy[-1]) < 2.0:
+        # Closed ring: DP chord would be degenerate, so split at
+        # the point farthest from the start and simplify both arcs.
+        m = max(range(len(xy)), key=lambda k: math.dist(xy[0], xy[k]))
+        head = _simplify_xy(xy[:m + 1])
+        tail = _simplify_xy(xy[m:])
+        return head + tail[1:]
+    return _simplify_xy(xy)
+
+
+def _simplify_xy(xy):
+    if len(xy) <= 3:
+        return [(round(x, 1), round(y, 1)) for x, y in xy]
+    keep = [False] * len(xy)
+    keep[0] = keep[-1] = True
+    stack = [(0, len(xy) - 1)]
+    while stack:
+        i, j = stack.pop()
+        if j <= i + 1:
+            continue
+        ax, ay = xy[i]
+        bx, by = xy[j]
+        dx, dy = bx - ax, by - ay
+        norm = math.hypot(dx, dy) or 1.0
+        worst, worst_d = -1, 1.5
+        for k in range(i + 1, j):
+            d = abs(dy * xy[k][0] - dx * xy[k][1] + bx * ay - by * ax) / norm
+            if d > worst_d:
+                worst, worst_d = k, d
+        if worst >= 0:
+            keep[worst] = True
+            stack.append((i, worst))
+            stack.append((worst, j))
+    return [(round(x, 1), round(y, 1))
+            for (x, y), k in zip(xy, keep) if k]
+
+
+def _land_polygons():
+    src = (ROOT / "js" / "data" / "world-map.js").read_text()
+    data = json.loads(re.search(
+        r"global\.WorldMapData = (\{.*\});\s*\}\)", src, re.S).group(1))
+    polys = []
+    for country in data["countries"]:
+        for ring in country["p"]:
+            for run in _visible_runs(ring):
+                poly = _simplify(run)
+                if len(poly) < 3:
+                    continue
+                xs = [q[0] for q in poly]
+                ys = [q[1] for q in poly]
+                if max(xs) - min(xs) < 4 and max(ys) - min(ys) < 4:
+                    continue  # speck-sized island, invisible at logo size
+                polys.append(poly)
+    return polys
+
+
+LAND = _land_polygons()
 
 LAT_DY = [-160, -120, -80, -40, 0, 40, 80, 120, 160]
 LONG_RX = [42, 84, 126, 168]
@@ -55,13 +181,13 @@ def specks():
     kept out of the centre text band so the name stays readable."""
     rng = random.Random(20261213)
     out = []
-    while len(out) < 56:
+    while len(out) < 64:
         a = rng.uniform(0, 2 * math.pi)
         rr = R * 0.94 * math.sqrt(rng.uniform(0.02, 1.0))
         x, y = C + rr * math.cos(a), C + rr * math.sin(a)
         if 238 < y < 278 and 140 < x < 372:
             continue
-        out.append((round(x, 1), round(y, 1), round(rng.uniform(1.8, 4.2), 1),
+        out.append((round(x, 1), round(y, 1), round(rng.uniform(1.2, 3.0), 1),
                     SPECK_COLORS[len(out) % len(SPECK_COLORS)]))
     return out
 
@@ -108,8 +234,9 @@ def svg(width, label):
   </g>
   <circle cx="256" cy="256" r="205" fill="url(#sphere)"/>
   <g clip-path="url(#globe-clip)">
-    <!-- very subtle darker land mask (dark interior, like the pic) -->
-    <g fill="#0B4F8A" stroke="#1E90FF" stroke-width="1.5" opacity="0.32">
+    <!-- realistic Natural Earth continent land mask, orthographic
+         projection (Americas / Africa / Europe / Asia rim) -->
+    <g fill="#0B4F8A" fill-opacity="0.5" stroke="#35B6FF" stroke-opacity="0.85" stroke-width="1.6" stroke-linejoin="round">
 {land}
     </g>
     <!-- thin electric-blue latitude / longitude wireframe grid -->
@@ -193,8 +320,8 @@ def render_png(size, path, geom_scale=1.0):
     d = ImageDraw.Draw(inner)
     for poly in LAND:
         d.polygon([pt(x, y) for x, y in poly],
-                  fill=hex_rgb("#0B4F8A") + (70,),
-                  outline=hex_rgb("#1E90FF") + (80,), width=max(1, round(ln(1.5))))
+                  fill=hex_rgb("#0B4F8A") + (128,),
+                  outline=hex_rgb("#35B6FF") + (215,), width=max(1, round(ln(1.6))))
     grid = hex_rgb(OUTLINE) + (140,)
     gw = max(1, round(ln(1.6)))
     for dy in LAT_DY:
@@ -282,18 +409,84 @@ def render_png(size, path, geom_scale=1.0):
     img = Image.alpha_composite(img, text_layer)
 
     img = img.convert("RGB").resize((size, size), Image.LANCZOS)
-    img.save(path, "PNG")
-    print(f"{path.relative_to(ROOT)} {size}x{size}")
+    img = img.quantize(colors=256, method=Image.MEDIANCUT,
+                       dither=Image.NONE)
+    buf = io.BytesIO()
+    img.save(buf, "PNG", optimize=True)
+    path.write_bytes(buf.getvalue())
+    print(f"{path.relative_to(ROOT)} {size}x{size} {len(buf.getvalue())}B")
+    return buf.getvalue()
+
+
+def _b64_block(name, data):
+    b64 = base64.b64encode(data).decode()
+    chunks = [b64[i:i + 100] for i in range(0, len(b64), 100)]
+    body = " +\n".join(f"  '{c}'" for c in chunks)
+    return f"export const {name} =\n{body};\n"
+
+
+def write_logo_icons_data(pngs):
+    header = """// MTI6 GTADWIY installed-app icons, generated by
+// scripts/generate-logo-icons.py (electric-blue wireframe globe,
+// realistic Natural Earth continent outlines in orthographic
+// projection, swivel rings, multicolour star specks, small bright
+// MTI6 GTADWIY centre) and palette-quantised for size. Stored as
+// base64 text so the icons travel with the source; the prebuild
+// step (scripts/build-logo-icons.mjs) writes the PNGs Netlify
+// serves, so a fresh install shows this globe, not a stale PNG.
+// Do not edit by hand: rerun the generator.
+
+"""
+    text = header + "\n".join([
+        _b64_block("ICON_192_B64", pngs[192]),
+        _b64_block("ICON_512_B64", pngs[512]),
+        _b64_block("ICON_512_MASKABLE_B64", pngs["maskable"]),
+    ])
+    (ROOT / "scripts" / "logo-icons-data.mjs").write_text(text)
+    print("scripts/logo-icons-data.mjs written")
+
+
+def write_ts_geometry():
+    paths = ",\n".join(
+        "  'M" + " L".join(f"{x:g} {y:g}" for x, y in poly) + " Z'"
+        for poly in LAND)
+    specks = ",\n".join(
+        f"  [{x:g}, {y:g}, {r:g}, '{col}']" for x, y, r, col in SPECKS)
+    text = f"""/* Generated by scripts/generate-logo-icons.py — do not edit.
+ * One geometry for the MTI6 globe logo: realistic Natural Earth
+ * continent outlines (vendored js/data/world-map.js) in
+ * orthographic projection centred lon -18 / lat 22 (Americas,
+ * Africa/Europe, Asia at the rim), clipped to the r=205 globe in
+ * 512 space, plus the little different-colour star / light
+ * specks inside. Consumed by src/Mti6GlobeMark.tsx; the same
+ * geometry renders icons/icon.svg, favicon.svg and the PNGs. */
+
+export const MTI6_GLOBE_LAND_PATHS: string[] = [
+{paths},
+];
+
+export const MTI6_GLOBE_SPECKS: Array<[number, number, number, string]> = [
+{specks},
+];
+"""
+    (ROOT / "src" / "mti6-globe-geometry.ts").write_text(text)
+    pts = sum(len(poly) for poly in LAND)
+    print(f"src/mti6-globe-geometry.ts written ({len(LAND)} land paths, {pts} points)")
 
 
 def main():
     (ROOT / "icons" / "icon.svg").write_text(svg(512, "MTI6 GTADWIY globe logo"))
     (ROOT / "favicon.svg").write_text(svg(64, "MTI6 GTADWIY favicon"))
     print("icons/icon.svg + favicon.svg written")
-    render_png(192, ROOT / "icons" / "icon-192.png")
-    render_png(512, ROOT / "icons" / "icon-512.png")
-    # maskable: globe diameter 0.80 * 410 = 328/512 = 64% < 80% safe zone
-    render_png(512, ROOT / "icons" / "icon-512-maskable.png", geom_scale=0.80)
+    pngs = {
+        192: render_png(192, ROOT / "icons" / "icon-192.png"),
+        512: render_png(512, ROOT / "icons" / "icon-512.png"),
+        # maskable: globe diameter 0.80 * 410 = 328/512 = 64% < 80% safe zone
+        "maskable": render_png(512, ROOT / "icons" / "icon-512-maskable.png",
+                               geom_scale=0.80),
+    }
+    write_logo_icons_data(pngs)
+    write_ts_geometry()
 
 
 if __name__ == "__main__":

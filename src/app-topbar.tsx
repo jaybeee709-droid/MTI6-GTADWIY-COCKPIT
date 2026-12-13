@@ -56,10 +56,10 @@ export function AppTopBar({ app }: { app: AppState }) {
             aria-controls="mti6-platform-menu"
             className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-2 rounded-xl border border-[#00B7FF]/35 bg-[#00B7FF]/10 px-2 md:px-2.5"
           >
-            <Mti6GlobeMark className="h-9 w-9 shrink-0 md:h-10 md:w-10" />
-            <span className="hidden text-sm font-bold tracking-wide text-white md:block">
-              MTI6
-            </span>
+            {/* MTI6 writing lives in the CENTRE of the globe
+                mark itself (Daniel 2026-12-13) — no separate
+                top-left wordmark beside it. */}
+            <Mti6GlobeMark className="h-11 w-11 shrink-0 md:h-12 md:w-12" />
           </button>
 
           {/* 1b — world clock + weather (owner spec 2026-11-24):

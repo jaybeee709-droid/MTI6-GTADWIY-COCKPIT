@@ -42,10 +42,11 @@ check('floating window min() width + safe-area, close not red',
   strips.includes('env(safe-area-inset-bottom)') && !strips.includes('#FF3B30'));
 
 const globe = read('src/worlds/CryptoGlobe58.tsx');
-check('crypto phone compact no-text sphere header', globe.includes('w-[200px]') &&
-  globe.includes('showLabel={false}') && !globe.includes('CRYPTO GLOBE'));
+check('crypto phone compact centre-label sphere header', globe.includes('w-[220px]') &&
+  globe.includes('data-cg58-centre-label="MTI6 GTADWIY"') &&
+  globe.includes('<Mti6GlobeMark showLabel') && !globe.includes('CRYPTO GLOBE'));
 check('58 evenly-spaced pins around wireframe sphere, phone chips min-h-44',
-  globe.includes('360 - 90') && globe.includes('500 + 286 * cos') &&
+  globe.includes('360 - 90') && globe.includes('500 + 344 * cos') &&
   globe.includes('min-h-[44px] max-w-[150px]') &&
   !globe.includes('md:min-h-[36px]'));
 check('dialog Esc/backdrop/focus trap/return, size row hidden <sm',
