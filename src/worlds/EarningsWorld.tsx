@@ -22,6 +22,7 @@ import {
   recordCategoryVisit, recordOpportunity, type EarningsOpportunity,
 } from '../earnings-world';
 import { earningsLocationFor } from '../world-data';
+import { EarningsReviewPanel } from './EarningsReviewPanel';
 
 const TABS: string[] = ['All 20', ...EARNINGS_CATEGORIES];
 
@@ -120,6 +121,8 @@ export const EarningsWorld: React.FC = () => {
 
       <EarningsWorldMap records={records} summary={summary}
         selectedCategory={selectedCategory} onSelectCategory={selectCategory} />
+
+      <EarningsReviewPanel records={records} />
 
       {/* Record a discovered opportunity — the only way a pin is born */}
       <form onSubmit={submitRecord} className="space-y-2 rounded-xl border border-white/10 bg-[#101010] p-4">

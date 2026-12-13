@@ -71,6 +71,7 @@ import {
   type PipelinePhaseId,
 } from './opportunity-dashboard-data';
 import { feedSlugForRecord, resolveCatalogJoin } from './lending-catalog-map';
+import { OpportunityReadinessPanel } from './OpportunityReadinessPanel';
 
 const inputCls =
   'h-9 rounded-lg border border-white/15 bg-[#050505] px-2.5 text-xs text-white outline-none placeholder:text-[#B8B8B8]/60 focus:border-[#00B7FF]';
@@ -723,60 +724,15 @@ const DetailView: React.FC<{
         )}
       </div>
 
-      {/* Cost panel — UNKNOWN is never silently zero (spec §3.5) */}
-      <div>
-        <h4 className="text-xs font-semibold">COSTS — EXPECTED NET</h4>
-        <p className="mt-1 font-mono text-[10px] leading-relaxed text-[#B8B8B8]">
-          Expected net: UNKNOWN (gross UNKNOWN; 14 of 14 cost kinds unknown:{' '}
-          {COST_KINDS_14.join(', ')}). No cost kind is omitted, zeroed, or folded into a total.
-        </p>
-        <div className="mt-2 space-y-1">
-          {COST_KINDS_14.map((kind) => (
-            <div
-              key={kind}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-[#151515] px-3 py-1.5"
-            >
-              <span className="font-mono text-[10px] text-white">{kind}</span>
-              <span className="font-mono text-[10px] text-[#B8B8B8]">
-                UNKNOWN · currency — · source —
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Risk panel — dimensions, never a score (spec §3.6) */}
-      <div>
-        <h4 className="text-xs font-semibold">RISK</h4>
-        <p className="mt-1 text-xs text-[#B8B8B8]">
-          Risk is shown as named dimensions with notes. There is no single risk score.
-        </p>
-        <p className="mt-1 font-mono text-[10px] leading-relaxed text-[#B8B8B8]">
-          No risk dimensions recorded for this opportunity — unrecorded dimensions are not shown as
-          “low”; they are simply not recorded. Record dimensions with notes to fill this panel.
-        </p>
-        <button
-          type="button"
-          onClick={onToggleRiskVocab}
-          aria-expanded={showRiskVocab}
-          className="mt-2 rounded-lg border border-white/15 px-3 py-1.5 font-mono text-[10px] text-[#B8B8B8]"
-        >
-          {showRiskVocab ? 'HIDE' : 'SHOW'} CANONICAL RISK VOCABULARY (19 DIMENSIONS — NONE RECORDED
-          FOR THIS RECORD)
-        </button>
-        {showRiskVocab && (
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {RISK_DIMENSIONS_19.map((d) => (
-              <span
-                key={d}
-                className="rounded border border-white/10 px-2 py-1 font-mono text-[9px] text-[#B8B8B8]"
-              >
-                {d} — NOT RECORDED
-              </span>
-            ))}
-          </div>
-        )}
-      </div>
+      {/* Cost / risk / eligibility / freshness recording + readiness
+          gates (Track 8): recorded-only, UNKNOWN cost is null never
+          zero, risk is 19 dimensions never a score, pipeline ends
+          at PREPARED. */}
+      <OpportunityReadinessPanel
+        recordId={r.id}
+        pipelineState={r.pipelineState}
+        simulationRecorded={simulations.length > 0}
+      />
 
       {/* Simulation panel (spec §3.7) */}
       <div>
