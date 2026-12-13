@@ -135,16 +135,17 @@ export const NO_FALLBACK = 'NO FALLBACK — single source';
  * src/live-data.ts (first success wins, every failure falls
  * through, governed by the TTL/dedupe governor). */
 export const PRICE_CHAIN: string[] = [
-  'CoinGecko', 'Coinbase', 'CoinPaprika',
+  'CoinGecko', 'DefiLlama Coins', 'Coinbase', 'CoinPaprika',
   'Kraken', 'OKX', 'KuCoin', 'Binance US', 'CoinLore',
   'Bitstamp', 'Bitfinex', 'Gemini', 'Gate.io', 'MEXC', 'Bitget',
   'Blockchain.com',
 ];
 
 /* The wired swap-quote chain, verbatim from fetchSwapQuote in
- * src/live-data.ts (probed live 2026-11-24/25). */
+ * src/live-data-dex.ts (probed live 2026-11-24/25; OpenOcean
+ * joined as the 5th lane 2026-12-12). */
 export const SWAP_QUOTE_CHAIN: string[] = [
-  'Paraswap', 'KyberSwap Aggregator', 'CoW Swap', 'Velora',
+  'Paraswap', 'KyberSwap Aggregator', 'CoW Swap', 'Velora', 'OpenOcean',
 ];
 
 /* The wired geocoding chain in the proxy (geo.geocode:

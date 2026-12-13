@@ -11,7 +11,7 @@ check('derivatives group is the five registry workspaces',
     .every((id) => cw6DepthFor(id)?.group === 'derivatives'));
 check('unknown workspace returns null, never invented depth', cw6DepthFor('nope') === null);
 const s = cw6Summary();
-check('summary counts measured legs', s.workspaces === 7 && s.liveCapable === 5 && s.localRecords === 2 && s.notConnected >= 6 && s.notImplemented === 1);
+check('summary counts measured legs', s.workspaces === 7 && s.liveCapable === 7 && s.localRecords === 2 && s.notConnected >= 6 && s.notImplemented === 1);
 check('every leg names a source or honest reason',
   Object.values(CW6_DEPTH).every((d) => d.legs.every((l) => l.source.trim().length > 0)));
 check('no execution/APY/return claim anywhere', cw6HonestyViolations().length === 0);
@@ -22,4 +22,12 @@ check('futures/options feeds honestly NOT_CONNECTED',
 check('perp funding leg names Hyperliquid, bridge fee names Across',
   cw6DepthFor('perpetuals').legs[0].source.includes('Hyperliquid') &&
   cw6DepthFor('bridge').legs[0].source.includes('Across'));
+check('deBridge quote leg live-capable + quote-only on both routing workspaces',
+  ['cross-chain-routing', 'bridge'].every((id) => {
+    const leg = cw6DepthFor(id).legs.find((l) => l.id === 'debridge-quote');
+    return leg?.state === 'LIVE_CAPABLE' && /quote-only/.test(leg.source)
+      && /discarded unread/.test(leg.note);
+  }));
+check('route comparison still NOT_CONNECTED, no best-route claim',
+  cw6DepthFor('cross-chain-routing').legs.find((l) => l.id === 'route-comparison')?.state === 'NOT_CONNECTED');
 report();

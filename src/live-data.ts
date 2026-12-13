@@ -69,6 +69,8 @@ export {
   parseKaminoReserves,
 } from './live-data-borrow';
 export type { BorrowRow, MorphoMarketSelection, KaminoMarketSelection, KaminoReserveRaw } from './live-data-borrow';
+export { fetchDebridgeBridgeQuote, parseDebridgeEstimation, DEBRIDGE_QUOTE_URL } from './live-data-bridge';
+export type { BridgeQuoteObs } from './live-data-bridge';
 export {
   rawFromHuman,
   humanFromRaw,

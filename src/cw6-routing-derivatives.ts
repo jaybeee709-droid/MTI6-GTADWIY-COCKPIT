@@ -56,9 +56,10 @@ export const CW6_DEPTH: Record<string, Cw6Depth> = {
     workspaceId: 'cross-chain-routing',
     group: 'routing',
     legs: [
-      { id: 'bridge-fee', title: 'Bridge fee observation ($50 USDC Ethereum → Base)', state: 'LIVE_CAPABLE', source: 'Across suggested-fees (keyless, governed)', note: 'Same governed observation as the Swap Desk funding leg; one route only, not a multi-route comparison.' },
+      { id: 'bridge-fee', title: 'Bridge fee observation ($50 USDC Ethereum → Base)', state: 'LIVE_CAPABLE', source: 'Across suggested-fees (keyless, governed)', note: 'Same governed observation as the Swap Desk funding leg; one route only.' },
+      { id: 'debridge-quote', title: 'Bridge quote observation ($50 USDC Ethereum → Base)', state: 'LIVE_CAPABLE', source: 'deBridge DLN estimation (keyless, governed, quote-only)', note: 'Estimation only: no authority/recipient is sent and any tx payload in the response is discarded unread. Output is the source figure at fetch time; no single total fee or fill time is reported, so neither is shown.' },
       { id: 'bridge-candidates', title: 'Bridge candidate registry (local records)', state: 'LOCAL_RECORDS', source: 'mti6_bridge_registry_v1 (discovery scans on this device)', note: 'Candidates are UNVERIFIED; an empty registry on this device reads 0 recorded, not "no bridges exist".' },
-      { id: 'route-comparison', title: 'Multi-route quote comparison / best-route selection', state: 'NOT_CONNECTED', source: 'No route-aggregator source is wired in the proxy or live-data layer', note: 'No best-route claim is made from a single observed quote.' },
+      { id: 'route-comparison', title: 'Multi-route quote comparison / best-route selection', state: 'NOT_CONNECTED', source: 'Across + deBridge DLN quotes are observed side by side; no route aggregator is wired (LI.FI keyless /quote answered 429 code 1005 on 2026-11-24 and 2026-12-13)', note: 'Two observed quotes on one route are not a best-route selection; no route is recommended.' },
       { id: 'intent-solvers', title: 'Intent / solver fill observation', state: 'NOT_IMPLEMENTED', source: 'Taxonomy records exist; no solver feed is wired', note: 'Recorded types/strategies render below from the encyclopedia only.' },
     ],
     prepareChecklist: ROUTING_PREPARE,
@@ -68,6 +69,7 @@ export const CW6_DEPTH: Record<string, Cw6Depth> = {
     group: 'routing',
     legs: [
       { id: 'bridge-fee', title: 'Bridge fee observation ($50 USDC Ethereum → Base)', state: 'LIVE_CAPABLE', source: 'Across suggested-fees (keyless, governed)', note: 'Fee/output/fill-time are the source\'s own figures at fetch time.' },
+      { id: 'debridge-quote', title: 'Bridge quote observation ($50 USDC Ethereum → Base)', state: 'LIVE_CAPABLE', source: 'deBridge DLN estimation (keyless, governed, quote-only)', note: 'Quote-only; tx payload discarded unread. No best-route claim is made against the Across observation.' },
       { id: 'bridge-candidates', title: 'Bridge candidate registry (local records)', state: 'LOCAL_RECORDS', source: 'mti6_bridge_registry_v1 (discovery scans on this device)', note: 'Chain span is the candidate evidence; truth state UNVERIFIED.' },
       { id: 'bridge-volumes', title: 'Bridge volume / flow observation', state: 'NOT_CONNECTED', source: 'DefiLlama Bridges is a paid plan (probed 2026-11-24, recorded in source registry)', note: 'No volume figure is invented to fill this leg.' },
     ],

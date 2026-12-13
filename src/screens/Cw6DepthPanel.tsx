@@ -2,7 +2,8 @@
  *
  * Mounted inside WorkspaceSurface for exactly the seven CW-6
  * workspaces. Reuses already-governed observations only:
- * fetchBridgeFee (Across), fetchPerpFunding (Hyperliquid),
+ * fetchBridgeFee (Across), fetchDebridgeBridgeQuote (deBridge DLN
+ * quote-only, tx discarded), fetchPerpFunding (Hyperliquid),
  * fetchStablecoins (DefiLlama peg leg), and the local Bridge
  * candidate registry. No new source, key, or fetch path.
  * Legs without a wired source render NOT_CONNECTED /
@@ -12,6 +13,7 @@
 import React from 'react';
 import {
   fetchBridgeFee,
+  fetchDebridgeBridgeQuote,
   fetchPerpFunding,
   fetchStablecoins,
   fmtUsd,
@@ -43,6 +45,7 @@ export const Cw6DepthPanel: React.FC<{ id: string }> = ({ id }) => {
   // Hooks run unconditionally; governed cache dedupes, and only the
   // strips for this workspace render.
   const bridge = useObservation(() => fetchBridgeFee(), []);
+  const debridge = useObservation(() => fetchDebridgeBridgeQuote(), []);
   const perp = useObservation(() => fetchPerpFunding(), []);
   const peg = useObservation(() => fetchStablecoins(), []);
   if (!depth) return null;
@@ -55,6 +58,7 @@ export const Cw6DepthPanel: React.FC<{ id: string }> = ({ id }) => {
   const perpRows = (perp.obs.value ?? []).slice(0, 8);
   const pegRows = (peg.obs.value ?? []).slice(0, 8);
   const fee = bridge.obs.value;
+  const dlQuote = debridge.obs.value;
 
   return (
     <Panel title={`CW-6 depth — ${depth.group === 'routing' ? 'Routing' : 'Derivatives'} (recorded legs, prepare-only)`}>
@@ -99,6 +103,31 @@ export const Cw6DepthPanel: React.FC<{ id: string }> = ({ id }) => {
             ) : (
               <MonoLine>NO DATA — THE BRIDGE FEE COULD NOT BE READ. NOTHING IS INVENTED TO FILL THIS STRIP.</MonoLine>
             )}
+            <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+              <p className="font-mono text-[11px] font-semibold text-white">
+                BRIDGE QUOTE OBSERVATION — $50 USDC ETHEREUM → BASE (DEBRIDGE DLN, QUOTE-ONLY)
+              </p>
+              <span className="flex items-center gap-2">
+                <ProvenanceChip obs={debridge.obs} compact />
+                <button type="button" onClick={debridge.refresh} className="rounded border border-white/15 bg-[#151515] px-2 py-1 font-mono text-[10px] text-white hover:border-[#00B7FF]/60">
+                  REFRESH
+                </button>
+              </span>
+            </div>
+            {dlQuote ? (
+              <Row>
+                <span className="text-white">{dlQuote.token} {dlQuote.fromChain} → {dlQuote.toChain}</span>
+                <span className="flex flex-wrap items-center gap-3 text-[#B8B8B8]">
+                  <span>AMOUNT {fmtUsd(dlQuote.amountUsd)}</span>
+                  <span>OUTPUT {dlQuote.outputUsd === null ? 'NO_DATA' : fmtUsd(dlQuote.outputUsd)}</span>
+                  <span>OPERATING EXPENSE {dlQuote.operatingExpenseUsd === null ? 'NO_DATA' : fmtUsd(dlQuote.operatingExpenseUsd)}</span>
+                  <span>FEE NO_DATA · FILL NO_DATA</span>
+                </span>
+              </Row>
+            ) : (
+              <MonoLine>NO DATA — THE DEBRIDGE QUOTE COULD NOT BE READ. NOTHING IS INVENTED TO FILL THIS STRIP.</MonoLine>
+            )}
+            <MonoLine>QUOTE-ONLY OBSERVATIONS SIDE BY SIDE — NO BEST ROUTE IS SELECTED OR RECOMMENDED, AND NO TRANSACTION IS BUILT, SIGNED, OR SENT.</MonoLine>
             <MonoLine>
               BRIDGE CANDIDATES ON THIS DEVICE: {bridgeSummary.bridgeCount} RECORDED · {bridgeSummary.chainsCovered} CHAINS COVERED · ALL UNVERIFIED
               {bridgeSummary.bridgeCount === 0 ? ' — NO DISCOVERY SCAN HAS RECORDED CANDIDATES HERE YET; THAT IS A LOCAL RECORD STATE, NOT A CLAIM THAT NO BRIDGES EXIST.' : ''}
