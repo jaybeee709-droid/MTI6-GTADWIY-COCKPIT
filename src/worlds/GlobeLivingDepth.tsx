@@ -5,7 +5,7 @@
  * renders, it never invents. Red only confirmed+active (the
  * model decides); absence reads NO_DATA, never green. */
 import React from 'react';
-import type { GlobeBubble, FocusSummary, LayerRow, RoomSummary } from '../globe-living-depth';
+import type { GlobeBubble, FocusSummary, LayerRow, RoomSummary, ExploreMode, TransportRoute, FederationRow } from '../globe-living-depth';
 
 const TONE_CLASS: Record<string, string> = {
   red: 'border-[#FF3B30]/80 bg-[#FF3B30]/20 text-white shadow-[0_0_14px_rgba(255,59,48,.55)]',
@@ -66,6 +66,10 @@ export interface GlobeDepthPanelProps {
   rooms: RoomSummary[];
   onToggleLayer: (id: string) => void;
   onOpenTab: (tab: string) => void;
+  /** Explore selector + transport routes (recorded state only). */
+  explore?: { modes: ExploreMode[]; routes: TransportRoute[]; focusRecorded: boolean };
+  /** Federation / acquisition recorded catalog rows. */
+  federation?: FederationRow[];
 }
 
 /** Collapsible depth panel: focus summary, layer rows with their
@@ -73,8 +77,9 @@ export interface GlobeDepthPanelProps {
  * only from recorded assignments. Closed by default so the map
  * stays full-screen; internal scroll only, never page scroll. */
 export const GlobeDepthPanel: React.FC<GlobeDepthPanelProps> = ({
-  focus, layers, rooms, onToggleLayer, onOpenTab,
+  focus, layers, rooms, onToggleLayer, onOpenTab, explore, federation,
 }) => {
+  const [exploreMode, setExploreMode] = React.useState<string | null>(null);
   const [open, setOpen] = React.useState(false);
   const toggleRef = React.useRef<HTMLButtonElement | null>(null);
   const wasOpen = React.useRef(false);
@@ -159,6 +164,76 @@ export const GlobeDepthPanel: React.FC<GlobeDepthPanelProps> = ({
           </button>
         ))}
       </div>
+
+      {explore && (
+        <div aria-label="Explore selector">
+          <p className="font-mono text-[10px] font-bold text-[#00B7FF]">EXPLORE — RECORDED FOCUS ONLY</p>
+          <div className="mt-1 grid grid-cols-2 gap-1" role="group" aria-label="Explore modes">
+            {explore.modes.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                aria-pressed={exploreMode === m.id}
+                aria-label={`Explore ${m.label} — ${m.state}`}
+                onClick={() => { setExploreMode(exploreMode === m.id ? null : m.id); }}
+                className={`min-h-[44px] rounded-lg border p-1.5 text-left font-mono text-[10px] font-bold text-white ${exploreMode === m.id ? 'border-[#00B7FF]/80 bg-[#00B7FF]/15' : 'border-white/20 bg-[#101010]'}`}
+              >
+                {m.icon} {m.label.toUpperCase()}
+                <span className={`block text-[10px] font-normal ${m.state === 'RECORDED' ? 'text-[#d7f3ff]' : 'text-[#FFB020]'}`}>{m.state}</span>
+              </button>
+            ))}
+          </div>
+          {explore.modes.filter((m) => m.id === exploreMode).map((m) => (
+            <div key={m.id} className="mt-1 rounded-lg border border-white/20 bg-[#0b0b0b] p-2">
+              <p className="font-mono text-[10px] leading-snug text-[#d7f3ff]">{m.basis}</p>
+              <button
+                type="button"
+                onClick={() => onOpenTab(m.routeTab)}
+                className="mt-1.5 min-h-[44px] w-full rounded-lg border border-[#00B7FF]/50 px-2 font-mono text-[10px] font-bold text-white"
+              >
+                OPEN {m.routeTab.toUpperCase()} →
+              </button>
+            </div>
+          ))}
+          <p className="mt-2 font-mono text-[10px] font-bold text-[#00B7FF]">TRANSPORTATION ROUTES — ALL COUNTRIES</p>
+          <div className="mt-1 flex flex-wrap gap-1" role="group" aria-label="Transportation route modes">
+            {explore.routes.map((r) => (
+              <span
+                key={r.id}
+                title={r.basis}
+                aria-label={`${r.label} route — ${r.state}. ${r.basis}`}
+                className={`rounded-md border px-1.5 py-1 font-mono text-[10px] ${r.state === 'RECORDED_STOPS_ONLY' ? 'border-[#00B7FF]/60 text-[#d7f3ff]' : 'border-white/20 text-[#B8B8B8]'}`}
+              >
+                {r.icon} {r.label} · {r.state === 'RECORDED_STOPS_ONLY' ? 'STOPS RECORDED' : 'NOT_CONNECTED'}
+              </span>
+            ))}
+          </div>
+          <p className="mt-1 font-mono text-[10px] text-[#B8B8B8]">
+            Route lines light up only when a routing provider connects — no line is drawn before then.
+          </p>
+        </div>
+      )}
+
+      {federation && (
+        <div aria-label="Federation and acquisition recorded state">
+          <p className="font-mono text-[10px] font-bold text-[#00B7FF]">FEDERATION &amp; ACQUISITION — RECORDED STATE</p>
+          {federation.map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              aria-label={`Open ${f.label} — ${f.state}`}
+              onClick={() => onOpenTab(f.routeTab)}
+              className="mt-1 block min-h-[44px] w-full rounded-lg border border-white/20 bg-[#101010] p-2 text-left"
+            >
+              <span className="font-mono text-[10px] font-bold text-white">
+                {f.label.toUpperCase()} · {f.state}{' '}
+                <span className="rounded border border-white/25 px-1 py-0.5 text-[10px] text-[#B8B8B8]">{f.reality}</span>
+              </span>
+              <span className="block font-mono text-[10px] leading-snug text-[#B8B8B8]">{f.basis}</span>
+            </button>
+          ))}
+        </div>
+      )}
 
       <div aria-label="Themed rooms">
         <p className="font-mono text-[10px] font-bold text-[#8B5CFF]">THEMED ROOMS — RECORDED STAFFING</p>

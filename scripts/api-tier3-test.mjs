@@ -37,8 +37,8 @@ const panel = readFileSync('src/worlds/ApiTierPanel.tsx', 'utf8');
 check('panel mounts every Tier 3 fetcher',
   ['fetchBlsLatest', 'fetchWorldBankGdp', 'fetchRipeNetworkInfo',
    'fetchTideLevel', 'fetchSunTimes', 'fetchGbifOccurrences'].every((f) => panel.includes(f)));
-check('panel counts Tier 1+2+3 providers',
-  panel.includes('TIER1_PROVIDERS.length + TIER2_PROVIDERS.length + TIER3_PROVIDERS.length'));
+check('panel counts Tier 1+2+3+4 providers',
+  panel.includes('TIER1_PROVIDERS.length + TIER2_PROVIDERS.length + TIER3_PROVIDERS.length + TIER4_PROVIDERS.length'));
 check('panel governor health is measured counts, no score',
   panel.includes('GOVERNOR HEALTH (MEASURED COUNTS, NO SCORE)')
   && ['LIVE', 'CACHED', 'STALE', 'NO_DATA'].every((x) => panel.includes(`'${x}'`)));

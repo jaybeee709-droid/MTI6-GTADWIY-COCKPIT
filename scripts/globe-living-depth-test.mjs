@@ -15,7 +15,8 @@ const bundled = execFileSync(ESBUILD, [
 ], { encoding: 'utf8' });
 const depth = await import(`data:text/javascript;base64,${Buffer.from(bundled).toString('base64')}`);
 const { alertTone, isRedAlert, countAlerts, edgeBadges, bubbleModel,
-  focusSummary, layerRows, roomSummaries, shouldAutoCollapse, AUTO_COLLAPSE_MS } = depth;
+  focusSummary, layerRows, roomSummaries, shouldAutoCollapse, AUTO_COLLAPSE_MS,
+  exploreSelector, federationRows, TRANSPORT_ROUTES } = depth;
 
 // Colour law: red only confirmed+active.
 const hist = (...tos) => tos.map((to) => ({ to }));
@@ -132,4 +133,61 @@ check('wired: bubbles expandable with reality label, panel internal scroll only'
   && ui.includes('taskLabel'));
 check('no fake activity / execution claims in depth UI',
   !ui.includes('EXECUTED') && ui.includes('never green'));
+
+// Explore selector: no focus = NO_FOCUS_RECORDED everywhere.
+const noFocus = exploreSelector({ focusLabel: null, level: 'World', zoom: 1,
+  nearbyStopCount: 0, nearbyPoiCount: 0, cameraCount: null });
+check('explore: six modes, no focus recorded, routes all NOT_CONNECTED',
+  noFocus.modes.length === 6 && !noFocus.focusRecorded
+  && noFocus.modes.every((m) => m.state === 'NO_FOCUS_RECORDED')
+  && noFocus.routes.length === 7 && TRANSPORT_ROUTES.length === 7
+  && noFocus.routes.every((r) => r.state === 'NOT_CONNECTED'));
+const deep = exploreSelector({ focusLabel: 'Stop A', level: 'City', zoom: 11,
+  nearbyStopCount: 3, nearbyPoiCount: 0, cameraCount: null });
+check('explore: recorded stops/business absence/city depth honest',
+  deep.modes.find((m) => m.id === 'traffic').state === 'RECORDED'
+  && deep.modes.find((m) => m.id === 'traffic').basis.includes('Live traffic flow: NOT_CONNECTED')
+  && deep.modes.find((m) => m.id === 'business').state === 'NO_DATA'
+  && deep.modes.find((m) => m.id === 'city').state === 'RECORDED'
+  && deep.modes.find((m) => m.id === 'live-cam').state === 'NOT_CONNECTED'
+  && deep.modes.find((m) => m.id === 'pics').state === 'NOT_CONNECTED'
+  && deep.routes.find((r) => r.id === 'transit').state === 'RECORDED_STOPS_ONLY'
+  && deep.routes.filter((r) => r.id !== 'transit').every((r) => r.state === 'NOT_CONNECTED'));
+const shallow = exploreSelector({ focusLabel: 'X', level: 'Country', zoom: 5,
+  nearbyStopCount: 0, nearbyPoiCount: 2, cameraCount: 0 });
+check('explore: shallow zoom city/town NO_DATA, queried-empty cameras NO_DATA',
+  shallow.modes.find((m) => m.id === 'city').state === 'NO_DATA'
+  && shallow.modes.find((m) => m.id === 'town').state === 'NO_DATA'
+  && shallow.modes.find((m) => m.id === 'business').state === 'RECORDED'
+  && shallow.modes.find((m) => m.id === 'live-cam').state === 'NO_DATA');
+
+// Federation rows: unmeasured stays UNMEASURED, never zero/score.
+const fedNull = federationRows({ sovereign: null, acquisition: null, infraMeasured: null });
+check('federation: unmeasured rows UNKNOWN/UNMEASURED, no fake zero',
+  fedNull.length === 3 && fedNull.every((f) => f.state === 'UNMEASURED' && f.reality === 'UNKNOWN'));
+const fed = federationRows({
+  sovereign: { categories: 40, withWiredTry: 12, emergencyOnly: 28 },
+  acquisition: { domains: 40, p0: 12, p1: 5, p2: 20, p3: 3,
+    vaultConfigured: 4, vaultRejected: 1, vaultPlanned: 6, vaultUnknown: 2 },
+  infraMeasured: { live: 3, unreachable: 1, mismatch: 0, measured: 4 },
+});
+check('federation: recorded catalog + measured probe, key names only',
+  fed[0].state.includes('12/40') && fed[0].reality === 'RECORDED'
+  && fed[1].basis.includes('key NAMES only') && fed[1].state.includes('P0 12')
+  && fed[2].state === '3/4 LIVE' && fed[2].reality === 'VERIFIED_REAL'
+  && federationRows({ sovereign: null, acquisition: null,
+      infraMeasured: { live: 0, unreachable: 0, mismatch: 0, measured: 0 } })[2].state === 'NO_DATA');
+
+// Wiring: explore/federation in depth panel + core, summon routing.
+check('wired: explore + federation sections render recorded state',
+  ui.includes('EXPLORE — RECORDED FOCUS ONLY') && ui.includes('TRANSPORTATION ROUTES')
+  && ui.includes('FEDERATION') && ui.includes('aria-pressed={exploreMode === m.id}'));
+check('wired: core passes explore/federation, Escape + focus return, 44px targets',
+  core.includes('exploreSelector(') && core.includes('federationRows(')
+  && core.includes('sovereignSummary()') && core.includes('acquisitionSummary()')
+  && core.includes("e.key !== 'Escape'") && core.includes('edgeTabRefs')
+  && core.includes('mti6-globe-edge-panel') && !/h-[89]\b|h-10\b/.test(core));
+const living = readFileSync('src/living-world.ts', 'utf8');
+check('wired: STAR summon routes infrastructure + explore tabs',
+  living.includes("'infrastructure', 'Monitoring'") && living.includes('explore|traffic'));
 finish(report());

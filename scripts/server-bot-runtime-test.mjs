@@ -152,5 +152,43 @@ check('status practiceEvidence from recorded history',
 check('pure summary unmeasured quote stays null',
   practiceEvidenceSummary([{ principal: 'JUDAH', kind: 'DEX_PRACTICE_QUOTE', state: 'NO_DATA', quoteUsdc: null }], 57).quoteDeltaPct === null);
 
+/* per-principal + lesson-candidate + kind-coverage evidence */
+check('history byPrincipal: 12 canonical order, tasks sum, never ranked fields',
+  hist.byPrincipal.length === 12
+  && hist.byPrincipal[0].principal === 'JUDAH'
+  && hist.byPrincipal[11].principal === 'BENJAMIN'
+  && hist.byPrincipal.reduce((a, x) => a + x.tasks, 0) === 24
+  && hist.byPrincipal.every((x) => x.tasks === 2 && x.lastTickIndex === 2
+    && !('score' in x) && !('winrate' in x) && !('rank' in x) && x.execution === 'DISABLED'));
+check('history byKind + kindCoverage measured from records',
+  Object.values(hist.byKind).reduce((a, b) => a + b, 0) === 24
+  && hist.kindCoverage.totalKinds === 12
+  && hist.kindCoverage.recorded.length + hist.kindCoverage.notYetRecorded.length === 12
+  && hist.kindCoverage.recorded.includes('DEX_PRACTICE_QUOTE'));
+const deadHist = summarizePracticeHistory([dead.run]);
+check('lesson candidate summary aggregates kind+state with principals + tick',
+  deadHist.lessonCandidateSummary.length === dead.run.practiceEvidenceSummary.lessonCandidates.length
+  && deadHist.lessonCandidateSummary.every((c) => c.count >= 1 && c.principals.length >= 1
+    && c.lastTickIndex === 1 && c.execution === 'DISABLED')
+  && deadHist.byPrincipal.reduce((a, x) => a + x.lessonCandidates, 0)
+     === dead.run.practiceEvidenceSummary.lessonCandidates.length);
+const legacyRun = { tickIndex: 7, tasks: [
+  { principal: 'JUDAH', kind: 'MARKET_RESEARCH', state: 'NOT_CONFIGURED' },
+  { principal: 'GAD', kind: 'MARKET_RESEARCH', state: 'NOT_CONFIGURED' },
+  { principal: 'LEVI', kind: 'DEX_PRACTICE_QUOTE', state: 'OBSERVED', quoteUsdc: 50 },
+] };
+const legacyHist = summarizePracticeHistory([legacyRun]);
+check('legacy run without summary derives deduped candidates, quote measured',
+  legacyHist.lessonCandidateSummary.length === 1
+  && legacyHist.lessonCandidateSummary[0].kind === 'MARKET_RESEARCH'
+  && legacyHist.lessonCandidateSummary[0].count === 1
+  && legacyHist.lessonCandidateSummary[0].lastTickIndex === 7
+  && legacyHist.lastQuoteUsdc === 50
+  && legacyHist.kindCoverage.notYetRecorded.length === 10);
+check('empty history per-principal zeros are measured counts, quote UNKNOWN',
+  summarizePracticeHistory([]).byPrincipal.every((x) => x.tasks === 0 && x.lastTickIndex === null)
+  && summarizePracticeHistory([]).lessonCandidateSummary.length === 0
+  && summarizePracticeHistory([]).kindCoverage.recorded.length === 0);
+
 console.log(`server-bot-runtime: ${passed}/${passed + failed} checks passed`);
 if (failed > 0) process.exit(1);

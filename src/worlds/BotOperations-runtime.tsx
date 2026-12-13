@@ -74,6 +74,25 @@ function ServerBotRuntimeSection() {
               PRACTICE EVIDENCE (RECORDED HISTORY): {status.practiceEvidence.ticksRecorded} TICK(S) · {status.practiceEvidence.tasksRecorded} TASK(S) · WOULD_WATCH {status.practiceEvidence.wouldWatch} · WOULD_SKIP {status.practiceEvidence.wouldSkip} · QUOTE OBSERVATIONS {status.practiceEvidence.quoteObservations} · LAST QUOTE {status.practiceEvidence.lastQuoteUsdc === null ? 'UNKNOWN' : `${status.practiceEvidence.lastQuoteUsdc.toFixed(6)} USDC/SOL`} — COUNTS OF RECORDS ONLY, NO SCORE/WINRATE/P&L.
             </p>
           )}
+          {status?.practiceEvidence?.byPrincipal && status.practiceEvidence.tasksRecorded > 0 && (
+            <p className="font-mono text-[9px] text-[#B8B8B8]">
+              PER-PRINCIPAL RECORDED EVIDENCE (CANONICAL ORDER, NEVER RANKED):{' '}
+              {status.practiceEvidence.byPrincipal
+                .map((x) => `${x.principal} ${x.tasks} TASK(S) · OBS ${x.byState.OBSERVED ?? 0} · NO_DATA ${x.byState.NO_DATA ?? 0} · KINDS ${x.kinds.length} · LESSON CANDIDATES ${x.lessonCandidates}`)
+                .join(' · ')}
+              {status.practiceEvidence.kindCoverage
+                ? ` · TASK-KIND COVERAGE ${status.practiceEvidence.kindCoverage.recorded.length}/${status.practiceEvidence.kindCoverage.totalKinds}${status.practiceEvidence.kindCoverage.notYetRecorded.length ? ` · NOT YET RECORDED: ${status.practiceEvidence.kindCoverage.notYetRecorded.join(', ')}` : ''}`
+                : ''}
+            </p>
+          )}
+          {!!status?.practiceEvidence?.lessonCandidateSummary?.length && (
+            <p className="font-mono text-[9px] text-[#FFB020]">
+              LESSON CANDIDATES FROM RECORDED TICKS (NOT YET LESSONS LEARNED):{' '}
+              {status.practiceEvidence.lessonCandidateSummary.slice(0, 6)
+                .map((c) => `${c.kind} ${c.state} ×${c.count} (${c.principals.join('/') || 'PRINCIPAL UNKNOWN'}${c.lastTickIndex !== null ? `, LAST TICK #${c.lastTickIndex}` : ''})`)
+                .join(' · ')}
+            </p>
+          )}
           {latest.practiceEvidenceSummary && (
             <p className="font-mono text-[9px] text-[#FFB020]">
               THIS TICK: {Object.entries(latest.practiceEvidenceSummary.byState).map(([k, v]) => `${k} ${v}`).join(' · ')} · QUOTE DELTA {latest.practiceEvidenceSummary.quoteDeltaPct === null ? 'UNKNOWN (needs two measured quotes)' : `${latest.practiceEvidenceSummary.quoteDeltaPct >= 0 ? '+' : ''}${latest.practiceEvidenceSummary.quoteDeltaPct.toFixed(3)}%`} · {latest.practiceEvidenceSummary.lessonCandidates.length} LESSON CANDIDATE(S) RECORDED (NOT YET LESSONS LEARNED)

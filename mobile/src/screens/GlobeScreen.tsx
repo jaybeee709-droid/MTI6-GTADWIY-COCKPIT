@@ -291,7 +291,7 @@ const styles = StyleSheet.create({
     opacity: 0.92,
   },
   edgeIcon: { fontSize: 17 },
-  edgeLabel: { color: colors.textMuted, fontSize: 9, fontWeight: '700' },
+  edgeLabel: { color: colors.textMuted, fontSize: fontSize.floor, fontWeight: '700' },
   zoomRow: {
     position: 'absolute',
     right: spacing.s3,

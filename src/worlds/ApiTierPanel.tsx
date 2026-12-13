@@ -4,6 +4,7 @@ import {
   TIER1_PROVIDERS,
   TIER2_PROVIDERS,
   TIER3_PROVIDERS,
+  TIER4_PROVIDERS,
   fetchAirQuality,
   fetchBeefyVaults,
   fetchBlockchairStats,
@@ -22,6 +23,12 @@ import {
   fetchTideLevel,
   fetchSunTimes,
   fetchGbifOccurrences,
+  fetchCrossrefWorks,
+  fetchWikipediaPageviews,
+  fetchINaturalistNear,
+  fetchOpenFoodFactsProduct,
+  fetchInternetArchiveSearch,
+  fetchOpenLibrarySearch,
   fmtUsd,
   type Observation,
   type BeefyVaultsValue,
@@ -42,10 +49,16 @@ import {
   type TideLevel,
   type SunTimes,
   type GbifOccurrences,
+  type CrossrefWorks,
+  type Pageviews,
+  type INaturalistNear,
+  type FoodProduct,
+  type ArchiveSearch,
+  type OpenLibrarySearch,
 } from '../live-data';
 import { ProvenanceChip } from '../ProvenanceChip';
 
-/* API TIER 1 + TIER 2 + TIER 3 LIVE PANEL (2026-12-13).
+/* API TIER 1 + TIER 2 + TIER 3 + TIER 4 LIVE PANEL (2026-12-13).
  *
  * Tier 1 fetchers (Beefy, Open-Meteo Air Quality / Marine / Flood,
  * NASA EONET, Blockchair) shipped earlier as governed fetchers with
@@ -53,7 +66,9 @@ import { ProvenanceChip } from '../ProvenanceChip';
  * Elevation, mempool.space fees, Blockscout ETH stats, Treasury
  * Debt-to-the-Penny) and Tier 3 (BLS CPI/unemployment, World
  * Bank GDP, RIPEstat, NOAA CO-OPS tides, Sunrise-Sunset, GBIF)
- * land with them here so all three waves are reachable on screen.
+ * and Tier 4 (Crossref, Wikimedia pageviews, iNaturalist, Open
+ * Food Facts, Internet Archive, Open Library) land with them
+ * here so all four waves are reachable on screen.
  * After a load, a measured health line counts observations by
  * governor status (LIVE / CACHED / STALE / NO_DATA) — counts
  * only, never a single health score.
@@ -94,6 +109,12 @@ interface TierState {
   tide: Observation<TideLevel>;
   sun: Observation<SunTimes>;
   gbif: Observation<GbifOccurrences>;
+  crossref: Observation<CrossrefWorks>;
+  pageviews: Observation<Pageviews>;
+  inat: Observation<INaturalistNear>;
+  food: Observation<FoodProduct>;
+  archive: Observation<ArchiveSearch>;
+  books: Observation<OpenLibrarySearch>;
 }
 
 function Card({
@@ -127,6 +148,8 @@ export function ApiTierPanel() {
   const [country, setCountry] = useState('USA');
   const [resource, setResource] = useState('8.8.8.8');
   const [station, setStation] = useState('8518750');
+  const [topic, setTopic] = useState('bitcoin');
+  const [barcode, setBarcode] = useState('3017620422003');
   const [loading, setLoading] = useState(false);
   const [state, setState] = useState<TierState | null>(null);
 
@@ -136,7 +159,7 @@ export function ApiTierPanel() {
     const pointOk = Number.isFinite(la) && Number.isFinite(lo) && Math.abs(la) <= 90 && Math.abs(lo) <= 180;
     setLoading(true);
     try {
-      const [beefy, air, marine, flood, eonet, btc, eth, kp, geocode, elevation, fees, blockscout, treasury, bls, gdp, ripe, tide, sun, gbif] =
+      const [beefy, air, marine, flood, eonet, btc, eth, kp, geocode, elevation, fees, blockscout, treasury, bls, gdp, ripe, tide, sun, gbif, crossref, pageviews, inat, food, archive, books] =
         await Promise.all([
           fetchBeefyVaults(),
           pointOk ? fetchAirQuality(la, lo) : Promise.resolve(null),
@@ -157,6 +180,12 @@ export function ApiTierPanel() {
           fetchTideLevel(station || '8518750'),
           pointOk ? fetchSunTimes(la, lo) : Promise.resolve(null),
           pointOk ? fetchGbifOccurrences(la, lo) : Promise.resolve(null),
+          fetchCrossrefWorks(topic || 'bitcoin'),
+          fetchWikipediaPageviews(topic || 'Bitcoin'),
+          pointOk ? fetchINaturalistNear(la, lo) : Promise.resolve(null),
+          fetchOpenFoodFactsProduct(barcode || '3017620422003'),
+          fetchInternetArchiveSearch(topic || 'bitcoin'),
+          fetchOpenLibrarySearch(topic || 'bitcoin'),
         ]);
       const noPoint = <T,>(chain: string[]): Observation<T> => ({
         value: null,
@@ -186,6 +215,12 @@ export function ApiTierPanel() {
         tide,
         sun: sun ?? noPoint(['Sunrise-Sunset.org']),
         gbif: gbif ?? noPoint(['GBIF']),
+        crossref,
+        pageviews,
+        inat: inat ?? noPoint(['iNaturalist']),
+        food,
+        archive,
+        books,
       });
     } finally {
       setLoading(false);
@@ -198,17 +233,18 @@ export function ApiTierPanel() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs font-mono text-[#00B7FF]">
           <Activity className="h-4 w-4" />
-          <span>KEYLESS API TIERS 1 + 2 + 3 — LIVE</span>
+          <span>KEYLESS API TIERS 1 + 2 + 3 + 4 — LIVE</span>
         </div>
         <span className="text-[10px] font-mono text-[#B8B8B8]">
-          {TIER1_PROVIDERS.length + TIER2_PROVIDERS.length + TIER3_PROVIDERS.length} GOVERNED KEYLESS PROVIDERS · OBSERVATION ONLY
+          {TIER1_PROVIDERS.length + TIER2_PROVIDERS.length + TIER3_PROVIDERS.length + TIER4_PROVIDERS.length} GOVERNED KEYLESS PROVIDERS · OBSERVATION ONLY
         </span>
       </div>
       <p className="font-mono text-[11px] leading-relaxed text-white/60">
         Tier 1: Beefy · Open-Meteo Air Quality / Marine / Flood · NASA EONET · Blockchair. Tier 2:
         NOAA SWPC Kp · Open-Meteo Geocoding / Elevation · mempool.space fees · Blockscout · Treasury
         Debt-to-the-Penny. Tier 3: BLS CPI/unemployment · World Bank GDP · RIPEstat · NOAA CO-OPS
-        tides · Sunrise-Sunset (attribution) · GBIF. Nothing fetches until LOAD is pressed; point feeds use the reference
+        tides · Sunrise-Sunset (attribution) · GBIF. Tier 4: Crossref · Wikimedia pageviews ·
+        iNaturalist · Open Food Facts · Internet Archive · Open Library. Nothing fetches until LOAD is pressed; point feeds use the reference
         point below (default New York City — not your location, no geolocation requested). Missing
         fields are UNKNOWN, failed sources NO_DATA — never zero.
       </p>
@@ -242,6 +278,16 @@ export function ApiTierPanel() {
           <span className="block text-white/45">TIDE STATION (CO-OPS)</span>
           <input value={station} onChange={(e) => setStation(e.target.value)} inputMode="numeric" maxLength={7}
             className="w-24 rounded border border-white/15 bg-[#151515] px-2 py-1 text-white" />
+        </label>
+        <label className="space-y-1">
+          <span className="block text-white/45">TOPIC (TIER 4 SEARCH)</span>
+          <input value={topic} onChange={(e) => setTopic(e.target.value)}
+            className="w-36 rounded border border-white/15 bg-[#151515] px-2 py-1 text-white" />
+        </label>
+        <label className="space-y-1">
+          <span className="block text-white/45">BARCODE (OPEN FOOD FACTS)</span>
+          <input value={barcode} onChange={(e) => setBarcode(e.target.value)} inputMode="numeric" maxLength={14}
+            className="w-36 rounded border border-white/15 bg-[#151515] px-2 py-1 text-white" />
         </label>
         <button type="button" onClick={load} disabled={loading}
           className="rounded border border-[#00B7FF]/40 bg-[#00B7FF]/10 px-3 py-1.5 text-[#00B7FF] disabled:opacity-50">
@@ -376,6 +422,64 @@ export function ApiTierPanel() {
               <div>{s.gbif.value.reportedCount === null ? UNKNOWN : s.gbif.value.reportedCount.toLocaleString('en-US')} records reported by GBIF · historical observations, not live presence · coordinates not carried</div>
               {s.gbif.value.rows.slice(0, 4).map((r, i) => (
                 <div key={r.key ?? i}>{r.scientificName ?? UNKNOWN} · {r.eventDate ?? UNKNOWN} · {r.basisOfRecord ?? UNKNOWN}</div>
+              ))}
+            </>
+          ) : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="CROSSREF SCHOLARLY WORKS" obs={s?.crossref ?? null}>
+          {s?.crossref.value ? (
+            <>
+              <div>{s.crossref.value.reportedTotal === null ? UNKNOWN : s.crossref.value.reportedTotal.toLocaleString('en-US')} works reported for “{s.crossref.value.query}”</div>
+              {s.crossref.value.rows.slice(0, 4).map((r, i) => (
+                <div key={r.doi ?? i}>{r.title ?? UNKNOWN} · {r.year ?? UNKNOWN} · {r.doi ?? UNKNOWN}</div>
+              ))}
+            </>
+          ) : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="WIKIPEDIA PAGEVIEWS (WIKIMEDIA)" obs={s?.pageviews ?? null}>
+          {s?.pageviews.value
+            ? <>{s.pageviews.value.article} · {num(s.pageviews.value.windowViews, 0)} views over {s.pageviews.value.daysReported} reported days · latest {s.pageviews.value.latestDay ?? UNKNOWN}: {num(s.pageviews.value.latestDayViews, 0)} · attention only, not a signal</>
+            : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="INATURALIST OBSERVATIONS WITHIN 5 KM" obs={s?.inat ?? null}>
+          {s?.inat.value ? (
+            <>
+              <div>{s.inat.value.reportedTotal === null ? UNKNOWN : s.inat.value.reportedTotal.toLocaleString('en-US')} observations reported by iNaturalist · community observations · observer/coords not carried</div>
+              {s.inat.value.rows.slice(0, 4).map((r, i) => (
+                <div key={i}>{r.commonName ?? r.taxonName ?? UNKNOWN} · {r.observedOn ?? UNKNOWN} · {r.qualityGrade ?? UNKNOWN}</div>
+              ))}
+            </>
+          ) : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="OPEN FOOD FACTS PRODUCT" obs={s?.food ?? null}>
+          {s?.food.value
+            ? s.food.value.found
+              ? <>{s.food.value.productName ?? UNKNOWN} · {s.food.value.brands ?? UNKNOWN} · {s.food.value.quantity ?? UNKNOWN} · barcode {s.food.value.barcode} · no grade shown</>
+              : <>Source answered: no product record for barcode {s.food.value.barcode}.</>
+            : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="INTERNET ARCHIVE SEARCH" obs={s?.archive ?? null}>
+          {s?.archive.value ? (
+            <>
+              <div>{s.archive.value.reportedTotal === null ? UNKNOWN : s.archive.value.reportedTotal.toLocaleString('en-US')} items reported for “{s.archive.value.query}”</div>
+              {s.archive.value.rows.slice(0, 4).map((r, i) => (
+                <div key={r.identifier ?? i}>{r.title ?? UNKNOWN} · {r.identifier ?? UNKNOWN}</div>
+              ))}
+            </>
+          ) : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="OPEN LIBRARY BOOKS" obs={s?.books ?? null}>
+          {s?.books.value ? (
+            <>
+              <div>{s.books.value.reportedTotal === null ? UNKNOWN : s.books.value.reportedTotal.toLocaleString('en-US')} books reported for “{s.books.value.query}”</div>
+              {s.books.value.rows.slice(0, 4).map((r, i) => (
+                <div key={i}>{r.title ?? UNKNOWN} · {r.firstAuthor ?? UNKNOWN} · {r.firstPublishYear ?? UNKNOWN}</div>
               ))}
             </>
           ) : 'NO_DATA — press LOAD LIVE.'}

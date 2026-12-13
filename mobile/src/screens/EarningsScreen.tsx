@@ -179,7 +179,7 @@ export default function EarningsScreen() {
           placeholder="Title (required)"
           placeholderTextColor={colors.textMuted}
           accessibilityLabel="Opportunity title"
-          style={inputStyle}
+          style={shellStyles.input}
         />
         <TextInput
           value={source}
@@ -187,7 +187,7 @@ export default function EarningsScreen() {
           placeholder="Source / provenance (required)"
           placeholderTextColor={colors.textMuted}
           accessibilityLabel="Opportunity source"
-          style={inputStyle}
+          style={shellStyles.input}
         />
         {rule !== 'NEVER' ? (
           <TextInput
@@ -196,7 +196,7 @@ export default function EarningsScreen() {
             placeholder="Place label (optional, does not pin by itself)"
             placeholderTextColor={colors.textMuted}
             accessibilityLabel="Opportunity place label"
-            style={inputStyle}
+            style={shellStyles.input}
           />
         ) : null}
         <Pressable
@@ -225,12 +225,3 @@ export default function EarningsScreen() {
   );
 }
 
-const inputStyle = {
-  borderWidth: 1,
-  borderColor: colors.border,
-  borderRadius: 10,
-  backgroundColor: colors.bgVoid,
-  color: colors.textPrimary,
-  paddingHorizontal: 12,
-  minHeight: 44,
-} as const;

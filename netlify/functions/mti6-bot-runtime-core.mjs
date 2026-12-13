@@ -404,33 +404,104 @@ export function practiceEvidenceSummary(tasks, prevQuoteUsdc = null) {
 
 /** Cross-tick evidence from recorded history (newest first).
  * Counts are of records that exist; lastQuoteUsdc is null
- * (UNKNOWN) when no quote was ever measured — never 0. */
+ * (UNKNOWN) when no quote was ever measured — never 0.
+ * Per-principal rows stay in canonical Tribe order and are
+ * never ranked: OBSERVED vs NO_DATA is evidence about sources,
+ * not bot skill. Lesson candidates are aggregated by
+ * kind+state with the principals who recorded them and the
+ * latest tick; runs recorded before practiceEvidenceSummary
+ * existed derive candidates from their own NO_DATA /
+ * NOT_CONFIGURED tasks (deduped per run, same rule as the
+ * per-tick summary) so legacy history is not silently dropped.
+ * Candidates remain candidates — not lessons learned. */
 export function summarizePracticeHistory(history) {
   const runs = Array.isArray(history) ? history.filter((r) => r && Array.isArray(r.tasks)) : [];
   const byState = {};
+  const byKind = {};
   let tasksRecorded = 0, wouldWatch = 0, wouldSkip = 0, quoteObservations = 0;
   let lastQuoteUsdc = null;
   const lessonKinds = {};
+  const principalRows = new Map(TRIBE_PRINCIPALS.map((p) => [p, {
+    principal: p, tasks: 0, byState: {}, kinds: new Set(),
+    wouldWatch: 0, wouldSkip: 0, lessonCandidates: 0, lastTickIndex: null,
+  }]));
+  const candidateRows = new Map();
+  const noteCandidate = (c, tickIndex) => {
+    lessonKinds[c.kind] = (lessonKinds[c.kind] ?? 0) + 1;
+    const key = `${c.kind}:${c.state}`;
+    const row = candidateRows.get(key) ?? {
+      kind: c.kind, state: c.state, count: 0, principals: new Set(), lastTickIndex: null,
+    };
+    row.count += 1;
+    if (c.principal) row.principals.add(c.principal);
+    if (typeof tickIndex === "number" && (row.lastTickIndex === null || tickIndex > row.lastTickIndex))
+      row.lastTickIndex = tickIndex;
+    candidateRows.set(key, row);
+    const pr = principalRows.get(c.principal);
+    if (pr) pr.lessonCandidates += 1;
+  };
   for (const run of runs) {
+    const tickIndex = typeof run.tickIndex === "number" ? run.tickIndex : null;
     for (const t of run.tasks) {
       tasksRecorded += 1;
       byState[t.state] = (byState[t.state] ?? 0) + 1;
+      byKind[t.kind] = (byKind[t.kind] ?? 0) + 1;
       if (t.practiceSignal === "WOULD_WATCH") wouldWatch += 1;
       if (t.practiceSignal === "WOULD_SKIP") wouldSkip += 1;
       if (t.kind === "DEX_PRACTICE_QUOTE" && typeof t.quoteUsdc === "number" && Number.isFinite(t.quoteUsdc)) {
         quoteObservations += 1;
         if (lastQuoteUsdc === null) lastQuoteUsdc = t.quoteUsdc;
       }
+      const pr = principalRows.get(t.principal);
+      if (pr) {
+        pr.tasks += 1;
+        pr.byState[t.state] = (pr.byState[t.state] ?? 0) + 1;
+        pr.kinds.add(t.kind);
+        if (t.practiceSignal === "WOULD_WATCH") pr.wouldWatch += 1;
+        if (t.practiceSignal === "WOULD_SKIP") pr.wouldSkip += 1;
+        if (tickIndex !== null && (pr.lastTickIndex === null || tickIndex > pr.lastTickIndex))
+          pr.lastTickIndex = tickIndex;
+      }
     }
-    for (const c of run.practiceEvidenceSummary?.lessonCandidates ?? [])
-      lessonKinds[c.kind] = (lessonKinds[c.kind] ?? 0) + 1;
+    const recorded = run.practiceEvidenceSummary?.lessonCandidates;
+    if (Array.isArray(recorded)) {
+      for (const c of recorded) noteCandidate(c, tickIndex);
+    } else {
+      const seen = new Set();
+      for (const t of run.tasks) {
+        if (t.state !== "NO_DATA" && t.state !== "NOT_CONFIGURED") continue;
+        const key = `${t.kind}:${t.state}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        noteCandidate({ principal: t.principal, kind: t.kind, state: t.state }, tickIndex);
+      }
+    }
   }
+  const recordedKinds = TASK_KINDS.map((k) => k.kind).filter((k) => byKind[k] > 0);
   return {
     supervisor: "STAR",
     ticksRecorded: runs.length,
-    tasksRecorded, byState, wouldWatch, wouldSkip,
+    tasksRecorded, byState, byKind, wouldWatch, wouldSkip,
     quoteObservations, lastQuoteUsdc, lessonKinds,
-    note: "Recorded server practice/research history only — no score, winrate, fill, earnings or P&L is derived from it.",
+    byPrincipal: [...principalRows.values()].map((pr) => ({
+      principal: pr.principal, tasks: pr.tasks, byState: pr.byState,
+      kinds: [...pr.kinds], wouldWatch: pr.wouldWatch, wouldSkip: pr.wouldSkip,
+      lessonCandidates: pr.lessonCandidates, lastTickIndex: pr.lastTickIndex,
+      execution: "DISABLED",
+    })),
+    lessonCandidateSummary: [...candidateRows.values()]
+      .map((r) => ({
+        kind: r.kind, state: r.state, count: r.count,
+        principals: TRIBE_PRINCIPALS.filter((p) => r.principals.has(p)),
+        lastTickIndex: r.lastTickIndex, execution: "DISABLED",
+      }))
+      .sort((a, b) => b.count - a.count || a.kind.localeCompare(b.kind) || a.state.localeCompare(b.state)),
+    kindCoverage: {
+      recorded: recordedKinds,
+      notYetRecorded: TASK_KINDS.map((k) => k.kind).filter((k) => !(byKind[k] > 0)),
+      totalKinds: TASK_KINDS.length,
+    },
+    note: "Recorded server practice/research history only — no score, winrate, ranking, fill, earnings or P&L is derived from it; lesson candidates are not lessons learned.",
     execution: "DISABLED",
   };
 }

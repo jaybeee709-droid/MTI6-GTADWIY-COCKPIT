@@ -82,6 +82,8 @@ const TAB_WORDS: [RegExp, string, RoleLabel][] = [
   [/view|map mode|terrain/, 'views', 'Monitoring'],
   [/analytic|coverage|health/, 'analytics', 'Intelligence'],
   [/mission|task|job/, 'missions', 'Operations'],
+  [/infrastructure|federation|\brpc\b/, 'infrastructure', 'Monitoring'],
+  [/explore|traffic|live cam/, 'intelligence', 'Intelligence'],
 ];
 export function parseSummon(text: string): SummonIntent {
   const raw = text.trim();

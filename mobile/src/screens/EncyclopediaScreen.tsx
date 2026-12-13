@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
 import SectionShell, { shellStyles } from '../components/SectionShell';
+import { colors } from '../theme/tokens';
 import TruthBlock from '../components/TruthBlock';
 import { sectionById } from '../data/sections';
 import {
@@ -61,8 +62,10 @@ export default function EncyclopediaScreen() {
           value={query}
           onChangeText={setQuery}
           placeholder="Search titles..."
-          placeholderTextColor="#8a94a6"
-          style={{ color: '#e8ecf4', fontSize: 16, paddingVertical: 6 }}
+          placeholderTextColor={colors.textMuted}
+          accessibilityLabel="Search Encyclopedia titles"
+          returnKeyType="search"
+          style={shellStyles.input}
         />
         <Text style={shellStyles.caption}>
           {results.total} matching, showing {results.page.length}

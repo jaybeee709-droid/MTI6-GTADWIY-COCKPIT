@@ -10,7 +10,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { MonoLine, Panel, StatusPill } from './shared';
 import {
   PRACTICE_CURRICULUM, PRACTICE_LAW, advancePracticeDay, buildPracticeTasks,
-  loadPracticeState, pausePractice, practiceDepthKindsFor, practiceEvidenceLedger,
+  loadPracticeState, pausePractice, practiceCurriculumProgress, practiceDepthKindsFor, practiceEvidenceLedger,
   practiceModeFor, practiceSummary,
   recoverInterruptedPractice, resumePractice, runAndRecordPracticeTask,
   startPractice, type PracticeState, type PracticeTask,
@@ -37,6 +37,8 @@ export const DexPracticePanel: React.FC<{ workspaceId: string }> = ({ workspaceI
   );
   const summary = practiceSummary(state);
   const ledger = practiceEvidenceLedger(state);
+  const progress = practiceCurriculumProgress(state);
+  const dayProgress = progress.currentDay;
   const depthKinds = practiceDepthKindsFor(workspaceId);
   const myOutcomes = state.outcomes.filter((o) => o.workspaceId === workspaceId).slice(-6).reverse();
   if (!mode) return null;
@@ -90,8 +92,24 @@ export const DexPracticePanel: React.FC<{ workspaceId: string }> = ({ workspaceI
         </MonoLine>
       )}
       <MonoLine>
-        CURRICULUM: {PRACTICE_CURRICULUM.map((d) => `D${d.day} ${d.title} (${d.workspaceIds.length} ws)`).join(' · ')}
+        CURRICULUM: {PRACTICE_CURRICULUM.map((d) => {
+          const p = progress.days.find((x) => x.day === d.day);
+          return `D${d.day} ${d.title} (${d.workspaceIds.length} ws${p ? `, ${p.recordedTasks}/${p.scheduledTasks} tasks recorded` : ''})`;
+        }).join(' · ')}
       </MonoLine>
+      {dayProgress && (
+        <MonoLine>
+          DAY {dayProgress.day} EXIT EVIDENCE: {dayProgress.exitState.replace(/_/g, ' ')} ·{' '}
+          {dayProgress.recordedTasks}/{dayProgress.scheduledTasks} SCHEDULED TASK(S) RECORDED
+          (REPEAT RUNS DO NOT INFLATE) · {dayProgress.workspacesWithOutcome}/
+          {dayProgress.workspacesScheduled} WORKSPACE(S) WITH AN OUTCOME · OBSERVED{' '}
+          {dayProgress.byState.OBSERVED} · NO_DATA {dayProgress.byState.NO_DATA} · NOT_CONNECTED{' '}
+          {dayProgress.byState.NOT_CONNECTED} · GATED {dayProgress.byState.GATED}
+          {dayProgress.nextRemainingTask
+            ? ` · NEXT UNRECORDED: ${dayProgress.nextRemainingTask.principal} · ${dayProgress.nextRemainingTask.kind} ON ${dayProgress.nextRemainingTask.workspaceId} (${dayProgress.remainingTasks.length} REMAINING; ADVANCING THE DAY IS STILL YOUR CALL)`
+            : ' · NO SCHEDULED TASK LEFT UNRECORDED — NO_DATA RECORDED IS EVIDENCE ABOUT A SOURCE, NOT A PASS'}
+        </MonoLine>
+      )}
       <MonoLine>
         RECORDED SO FAR (MEASURED FROM THIS DEVICE'S PRACTICE LOG): {summary.outcomes} OUTCOME(S) ·{' '}
         {summary.workspacesPracticed}/{summary.workspacesTotal} WORKSPACES PRACTICED · OBSERVED{' '}
@@ -135,7 +153,7 @@ export const DexPracticePanel: React.FC<{ workspaceId: string }> = ({ workspaceI
           <div key={t.id} className="flex flex-wrap items-center gap-2 rounded border border-white/10 bg-[#050505] px-2.5 py-2">
             <span className="min-w-0 flex-1 font-mono text-[11px] text-white">
               {t.principal} · {t.title}
-              <span className="block font-mono text-[9px] text-[#B8B8B8]">RUNG {t.rung} · ASSIGNMENT ONLY — IDENTITY PERMANENT · STAR COMMANDS</span>
+              <span className="block font-mono text-[9px] text-[#B8B8B8]">RUNG {t.rung} · ASSIGNMENT ONLY — IDENTITY PERMANENT · STAR COMMANDS{state.outcomes.some((o) => o.taskId === t.id) ? ` · ALREADY RECORDED (${state.outcomes.filter((o) => o.taskId === t.id).slice(-1)[0]?.state}) — RE-RUN RECORDS FRESH EVIDENCE, COVERAGE COUNTS IT ONCE` : ' · NOT YET RECORDED'}</span>
             </span>
             <button type="button" className={btn} disabled={state.status !== 'ACTIVE' || !!running} onClick={() => run(t)}>
               {running === t.id ? 'RUNNING…' : 'RUN'}

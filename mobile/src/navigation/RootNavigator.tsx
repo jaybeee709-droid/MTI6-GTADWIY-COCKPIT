@@ -17,7 +17,11 @@ import OperationsScreen from '../screens/OperationsScreen';
 import AccountsScreen from '../screens/AccountsScreen';
 import SecurityScreen from '../screens/SecurityScreen';
 import SettingsScreen from '../screens/SettingsScreen';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useResponsive } from '../theme/useResponsive';
+import {
+  tabBarHeightWithInset,
+} from '../../../packages/knowledge-data/src/parity-surface';
 
 const Tab = createBottomTabNavigator<DeckTabParamList>();
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -43,6 +47,7 @@ function tabIcon(glyph: string) {
 
 function DeckTabs() {
   const layout = useResponsive();
+  const insets = useSafeAreaInsets();
   const rail = layout.tabPosition === 'left';
   return (
     <Tab.Navigator
@@ -53,9 +58,9 @@ function DeckTabs() {
           backgroundColor: colors.panel,
           borderTopColor: colors.border,
           borderRightColor: colors.border,
-          height: rail ? undefined : 60,
+          height: rail ? undefined : tabBarHeightWithInset(insets.bottom),
           width: rail ? 92 : undefined,
-          paddingBottom: 6,
+          paddingBottom: rail ? 6 : 6 + insets.bottom,
           paddingTop: rail ? 24 : 4,
         },
         tabBarActiveTintColor: colors.blueElectric,

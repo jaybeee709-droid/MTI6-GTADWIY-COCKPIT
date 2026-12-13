@@ -614,6 +614,91 @@ export function practiceEvidenceLedger(state: PracticeState): PracticeEvidenceLe
   };
 }
 
+/* --- Curriculum progress / exit evidence ----------------------
+ * Measured against the SCHEDULED task list for each day
+ * (buildPracticeTasks): a scheduled task counts as recorded
+ * only when an outcome carries its exact taskId, so repeat runs
+ * of one task never inflate coverage and hand-built/unknown
+ * taskIds never count toward a day. Recording every scheduled
+ * task is ALL_SCHEDULED_TASKS_RECORDED — deliberately not
+ * "passed": a NO_DATA/NOT_CONNECTED outcome is recorded
+ * evidence about a source, and the day's exit criteria text
+ * still governs what Daniel concludes from it. Advancing a day
+ * stays the owner's call; this only shows what is unrecorded. */
+export interface PracticeDayProgress {
+  day: number;
+  title: string;
+  scheduledTasks: number;
+  recordedTasks: number;
+  remainingTasks: PracticeTask[];
+  /** All outcomes stamped with this day, repeats included. */
+  outcomesRecorded: number;
+  byState: Record<PracticeOutcomeState, number>;
+  workspacesScheduled: number;
+  workspacesWithOutcome: number;
+  kindsScheduled: PracticeTaskKind[];
+  kindsRecorded: PracticeTaskKind[];
+  principalsWithRemaining: string[];
+  exitState: 'NOT_STARTED' | 'IN_PROGRESS' | 'ALL_SCHEDULED_TASKS_RECORDED';
+  nextRemainingTask: PracticeTask | null;
+  execution: 'DISABLED';
+}
+export function practiceDayProgress(state: PracticeState, day: number): PracticeDayProgress | null {
+  const d = PRACTICE_CURRICULUM.find((x) => x.day === day);
+  if (!d) return null;
+  const scheduled = buildPracticeTasks(day);
+  const dayOutcomes = state.outcomes.filter((o) => o.day === day);
+  const recordedIds = new Set(dayOutcomes.map((o) => o.taskId));
+  const remainingTasks = scheduled.filter((t) => !recordedIds.has(t.id));
+  const byState: Record<PracticeOutcomeState, number> = {
+    OBSERVED: 0, NO_DATA: 0, NOT_CONNECTED: 0, GATED: 0, BLOCKED_BY_LADDER: 0, FAILED: 0,
+  };
+  for (const o of dayOutcomes) byState[o.state] += 1;
+  const scheduledWs = new Set(scheduled.map((t) => t.workspaceId));
+  const kindsRecorded = [...new Set(scheduled.filter((t) => recordedIds.has(t.id)).map((t) => t.kind))];
+  return {
+    day, title: d.title,
+    scheduledTasks: scheduled.length,
+    recordedTasks: scheduled.length - remainingTasks.length,
+    remainingTasks,
+    outcomesRecorded: dayOutcomes.length,
+    byState,
+    workspacesScheduled: scheduledWs.size,
+    workspacesWithOutcome: new Set(dayOutcomes.filter((o) => scheduledWs.has(o.workspaceId)).map((o) => o.workspaceId)).size,
+    kindsScheduled: [...new Set(scheduled.map((t) => t.kind))],
+    kindsRecorded,
+    principalsWithRemaining: [...new Set(remainingTasks.map((t) => t.principal))],
+    exitState: remainingTasks.length === 0
+      ? 'ALL_SCHEDULED_TASKS_RECORDED'
+      : dayOutcomes.length === 0 ? 'NOT_STARTED' : 'IN_PROGRESS',
+    nextRemainingTask: remainingTasks[0] ?? null,
+    execution: 'DISABLED',
+  };
+}
+export function practiceCurriculumProgress(state: PracticeState): {
+  days: PracticeDayProgress[];
+  currentDay: PracticeDayProgress | null;
+  scheduledTasks: number;
+  recordedTasks: number;
+  remainingTasks: number;
+  note: string;
+  execution: 'DISABLED';
+} {
+  const days = PRACTICE_CURRICULUM
+    .map((d) => practiceDayProgress(state, d.day))
+    .filter((x): x is PracticeDayProgress => x !== null);
+  const scheduledTasks = days.reduce((a, x) => a + x.scheduledTasks, 0);
+  const recordedTasks = days.reduce((a, x) => a + x.recordedTasks, 0);
+  return {
+    days,
+    currentDay: days.find((x) => x.day === state.currentDay) ?? null,
+    scheduledTasks, recordedTasks,
+    remainingTasks: scheduledTasks - recordedTasks,
+    note: 'Distinct scheduled tasks with a recorded outcome, per day. Repeat runs do not inflate coverage; NO_DATA recorded is evidence about a source, not a pass. No score, winrate or ranking.',
+    execution: 'DISABLED',
+  };
+}
+
 /** Honesty self-check (cw6 pattern): returns violations, [] = clean. */
 export function practiceHonestyViolations(): string[] {
   const v: string[] = [];

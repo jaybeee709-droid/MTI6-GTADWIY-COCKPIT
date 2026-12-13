@@ -108,6 +108,18 @@ export const shellStyles = StyleSheet.create({
     fontSize: fontSize.body,
     fontWeight: '700',
   },
+  // Shared text-input floor: 44px target + token colours, so no
+  // screen hand-rolls a sub-44 input with hardcoded hex.
+  input: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 10,
+    backgroundColor: colors.bgVoid,
+    color: colors.textPrimary,
+    fontSize: fontSize.body,
+    paddingHorizontal: spacing.s3,
+    minHeight: 44,
+  },
 });
 
 const styles = StyleSheet.create({

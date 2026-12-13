@@ -300,4 +300,35 @@ check('web living panel widens on tablet, grid collapses on tiny phone',
 check('web talk stage widens on tablet',
   read('src/worlds/BotTalkFullScreen.tsx').includes('md:max-w-3xl'));
 
+// --- Visual/a11y floors + safe-area clearance (2026-12-13) ---
+check('shared floors consumed: launcher clearance + tab bar inset',
+  launcher.includes('launcherClearance(layout, insets.bottom, insets.right)') &&
+  launcher.includes('useSafeAreaInsets') &&
+  nav.includes('tabBarHeightWithInset(insets.bottom)'));
+check('launcher expanded tracks mini-orbs, layout btn 44px, no 7px label',
+  launcher.includes('expanded: miniOpen || state === \'active\'') &&
+  launcher.includes('minWidth: touch.min, minHeight: touch.min') &&
+  !launcher.includes('fontSize: 7'));
+check('mobile text floor: no sub-10 fontSize in launcher/globe edge',
+  launcher.includes('fontSize: fontSize.floor') &&
+  globe.includes('edgeLabel: { color: colors.textMuted, fontSize: fontSize.floor') &&
+  !globe.includes('fontSize: 9'));
+check('shared 44px input single-homed, screens consume it',
+  shell.includes('input: {') && shell.includes('minHeight: 44') &&
+  read('mobile/src/screens/EncyclopediaScreen.tsx').includes('style={shellStyles.input}') &&
+  read('mobile/src/screens/EncyclopediaScreen.tsx').includes('accessibilityLabel="Search Encyclopedia titles"') &&
+  (read('mobile/src/screens/OpportunitiesScreen.tsx').match(/shellStyles\.input/g) || []).length === 2 &&
+  (earningsScreen.match(/shellStyles\.input/g) || []).length === 3 &&
+  !earningsScreen.includes('inputStyle'));
+check('command bar chip 44px + disabled states announced',
+  commandBar.includes('metaChipBtn: { minHeight: touch.min') &&
+  commandBar.includes('accessibilityState={{ disabled: true }}') &&
+  commandBar.includes('accessibilityState={{ disabled: !hit.section || !onOpenSection }}'));
+const tokens = read('mobile/src/theme/tokens.ts');
+check('mobile tokens aligned to web colour law, floor token present',
+  tokens.includes("bgVoid: '#050505'") && tokens.includes("purpleAi: '#8B5CFF'") &&
+  tokens.includes("greenVerified: '#32D74B'") && tokens.includes("blueElectric: '#00B7FF'") &&
+  tokens.includes("redAlarm: '#FF3B30'") && tokens.includes('floor: 10') &&
+  !tokens.includes('#8b5cf6') && !tokens.includes('#05070a'));
+
 finish(report());

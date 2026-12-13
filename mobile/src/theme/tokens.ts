@@ -6,9 +6,12 @@
  * responsive tokens), so the phone interface speaks the same visual
  * language as the desktop/web command deck:
  *  - black/dark command-deck foundation
- *  - electric blue (#00d4ff) = the normal system/command color
- *  - red (#ff5c5c) = genuine alarm states ONLY, never decoration
- *  - purple (#8b5cf6) = STAR identity (at rest)
+ *  - electric blue (#00B7FF) = live/focus/active system color
+ *  - red (#FF3B30) = CONFIRMED active-critical ONLY, never decoration
+ *  - violet (#8B5CFF) = STAR/bot identity, never a status color
+ *  - green (#32D74B) = profits/verified only; amber (#FFB020)
+ *    = warning/paper; dark base #050505 (web React colour law,
+ *    aligned 2026-12-13 so phone/tablet/web cannot drift)
  *  - compact, premium, futuristic cockpit styling; 44px touch targets
  */
 
@@ -40,7 +43,7 @@ export const truthLabels: Record<TruthState, string> = {
 
 export const colors = {
   // Foundation — black command deck
-  bgVoid: '#05070a', // --bg-0 / --mti6-bg-void
+  bgVoid: '#050505', // web React dark base (colour law)
   bgBlack: '#000000', // --mti6-bg-black
   panel: '#0b0f16', // --bg-1 / --mti6-bg-panel
   panelRaised: '#111826', // --bg-2 / --mti6-bg-panel-raised
@@ -49,10 +52,10 @@ export const colors = {
 
   // Lines
   border: '#243043', // --line / --mti6-border
-  borderActive: '#00d4ff', // --mti6-border-active
+  borderActive: '#00B7FF', // focus/live blue (colour law)
 
   // System / command color
-  blueElectric: '#00d4ff', // --cyan / --mti6-blue-electric (operational)
+  blueElectric: '#00B7FF', // live/focus/active (colour law)
   blueDim: '#0a7ea6', // --cyan-dim
   blueDeep: '#0a4a7a', // --mti6-blue-deep
   blueMuted: '#6f8fb0', // --mti6-blue-muted
@@ -64,15 +67,15 @@ export const colors = {
   gold: '#d4a017', // --mti6-gold
 
   // STAR identity
-  purpleAi: '#8b5cf6', // --mti6-purple-ai (STAR at rest)
+  purpleAi: '#8B5CFF', // STAR/bot violet, never status (colour law)
   starDeepA: '#3b2070', // web #star-launcher radial gradient stops
   starDeepB: '#1c0f38',
 
   // State colors — semantics, not decoration
-  greenVerified: '#28d17c', // --green / --mti6-green-verified
+  greenVerified: '#32D74B', // profits/verified only (colour law)
   yellowCaution: '#ffb020', // --amber / --mti6-yellow-caution
   orangeHigh: '#ff8c42', // --mti6-orange-high
-  redAlarm: '#ff5c5c', // --red / --mti6-red-alarm (genuine alarms ONLY)
+  redAlarm: '#FF3B30', // confirmed active-critical ONLY (colour law)
 
   // Text
   textPrimary: '#eaf2fb', // --text-0
@@ -111,8 +114,11 @@ export const radius = {
   pill: 999,
 } as const;
 
-/** Type scale — web --fs-caption/body/title/display */
+/** Type scale — web --fs-caption/body/title/display.
+ *  `floor` is the shared TEXT_SIZE_FLOOR (parity-surface):
+ *  no text on phone/tablet/web renders below 10. */
 export const fontSize = {
+  floor: 10,
   caption: 12,
   body: 14,
   title: 16,

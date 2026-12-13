@@ -65,6 +65,20 @@ check('search gate manual/bot-research/onion',
   && m.searchGate('bitcoin', 'bot-research').allowed === false
   && m.searchGate('x.onion', 'bot-research').allowed === false);
 
+check('a11y floors shared: 44 touch / 10 text / 60 tab bar',
+  m.TOUCH_TARGET_MIN === 44 && m.TEXT_SIZE_FLOOR === 10 && m.TAB_BAR_HEIGHT === 60);
+check('launcher clearance preserves landed offsets at zero inset',
+  m.launcherClearance(phone).bottom === 92 && m.launcherClearance(phone).right === 16
+  && m.launcherClearance(tablet).bottom === 24 && m.launcherClearance(tablet).right === 24
+  && m.launcherClearance(large).bottom === 24);
+check('launcher + tab bar clear safe-area insets, never negative',
+  m.launcherClearance(phone, 34, 0).bottom === 126
+  && m.launcherClearance(tablet, 20, 12).bottom === 44
+  && m.launcherClearance(tablet, 20, 12).right === 36
+  && m.launcherClearance(phone, -5, -5).bottom === 92
+  && m.tabBarHeightWithInset(34) === 94 && m.tabBarHeightWithInset() === 60
+  && m.tabBarHeightWithInset(-1) === 60);
+
 const webShim = readFileSync('src/parity-surface.ts', 'utf8');
 const mobileShim = readFileSync('mobile/src/theme/responsive.ts', 'utf8');
 check('web + mobile shims re-export the single home',

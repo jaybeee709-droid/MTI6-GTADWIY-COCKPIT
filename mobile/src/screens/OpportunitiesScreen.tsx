@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import SectionShell, { shellStyles } from '../components/SectionShell';
+import { colors } from '../theme/tokens';
 import TruthBlock from '../components/TruthBlock';
 import { sectionById } from '../data/sections';
 import {
@@ -245,8 +246,8 @@ export default function OpportunitiesScreen() {
           onChangeText={setAmount}
           placeholder="Amount assumption (optional)"
           keyboardType="numeric"
-          placeholderTextColor="#8a94a6"
-          style={{ color: '#e8ecf4', fontSize: 16, paddingVertical: 6 }}
+          placeholderTextColor={colors.textMuted}
+          style={shellStyles.input}
           accessibilityLabel="Simulation amount assumption"
         />
         <TextInput
@@ -254,8 +255,8 @@ export default function OpportunitiesScreen() {
           onChangeText={setCurrency}
           placeholder="Currency assumption"
           autoCapitalize="characters"
-          placeholderTextColor="#8a94a6"
-          style={{ color: '#e8ecf4', fontSize: 16, paddingVertical: 6 }}
+          placeholderTextColor={colors.textMuted}
+          style={shellStyles.input}
           accessibilityLabel="Simulation currency assumption"
         />
       </View>

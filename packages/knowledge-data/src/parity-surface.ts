@@ -242,3 +242,47 @@ export function searchGate(rawQuery: string, origin: SearchOrigin): SearchGate {
   }
   return { allowed: true, origin, reason: 'governed search' };
 }
+
+// ------------------------------------------- Visual / a11y floors
+// Same setup on phone, tablet and web (Daniel 2026-12-12 tablet
+// parity + 2026-12-13 visual/a11y slices): interactive targets
+// never below 44, text never below 10, and the floating STAR
+// launcher always clears the tab bar / home indicator. These
+// are layout rules only — no state, no data, no live claim.
+
+export const TOUCH_TARGET_MIN = 44;
+export const TEXT_SIZE_FLOOR = 10;
+/** Bottom tab bar height before the device safe-area inset. */
+export const TAB_BAR_HEIGHT = 60;
+
+export interface LauncherClearance {
+  bottom: number;
+  right: number;
+}
+
+/**
+ * STAR launcher offset from the bottom-right corner. Phone:
+ * above the bottom tab bar (60 + 32 gap) plus the bottom
+ * safe-area inset (gesture bar / home indicator), so the orb
+ * never sits under system chrome in portrait or landscape.
+ * Tablet/large: left rail instead of bottom tabs, so a flat
+ * 24 margin plus insets. At zero insets this preserves the
+ * landed offsets exactly (phone 92/16, tablet 24/24).
+ */
+export function launcherClearance(
+  layout: ResponsiveLayout,
+  safeBottom = 0,
+  safeRight = 0,
+): LauncherClearance {
+  const bottomInset = Math.max(0, safeBottom);
+  const rightInset = Math.max(0, safeRight);
+  return layout.isTablet
+    ? { bottom: 24 + bottomInset, right: 24 + rightInset }
+    : { bottom: TAB_BAR_HEIGHT + 32 + bottomInset, right: 16 + rightInset };
+}
+
+/** Bottom tab bar total height including the safe-area inset,
+ *  so tab labels/targets are never crowded by system chrome. */
+export function tabBarHeightWithInset(safeBottom = 0): number {
+  return TAB_BAR_HEIGHT + Math.max(0, safeBottom);
+}

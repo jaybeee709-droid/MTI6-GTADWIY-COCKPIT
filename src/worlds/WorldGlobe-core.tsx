@@ -39,9 +39,12 @@ import { GlobeActivityCard, GlobeCockpitHealth, GlobeCoverageCard, GlobeProvenan
 import { BotTalkFullScreen } from './BotTalkFullScreen';
 import { LivingWorldLayer } from './LivingWorldLayer';
 import {
-  alertTone, bubbleModel, countAlerts, edgeBadges, focusSummary,
-  isRedAlert, layerRows, roomSummaries, shouldAutoCollapse,
+  alertTone, bubbleModel, countAlerts, edgeBadges, exploreSelector,
+  federationRows, focusSummary, isRedAlert, layerRows, roomSummaries,
+  shouldAutoCollapse,
 } from '../globe-living-depth';
+import { sovereignSummary } from '../sovereign-federation';
+import { acquisitionSummary } from '../data-acquisition';
 import { GlobeDepthBubbles, GlobeDepthPanel } from './GlobeLivingDepth';
 import { GlobeInfrastructurePanel } from './GlobeInfrastructurePanel';
 import type { InfraMeasuredCounts } from '../globe-infrastructure';
@@ -388,6 +391,16 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
   const confirmedAlerts = recordedAlerts.filter((a) => a.state === 'CONFIRMED');
   const alertCounts = countAlerts(recordedAlerts);
   const redAlerts = urgentAlerts.filter(isRedAlert);
+  // Recorded federation/acquisition catalog summaries: read once
+  // per mount (catalog state, not a live feed); the measured RPC
+  // probe counts still update via infraMeasured.
+  const federationCatalog = useMemo(() => {
+    const v = sovereignSummary();
+    return {
+      sovereign: { categories: v.categories, withWiredTry: v.withWiredTry, emergencyOnly: v.emergencyOnly.length },
+      acquisition: acquisitionSummary(),
+    };
+  }, []);
   const badges = edgeBadges({
     activeLayerCount: activeLayers.length,
     alertCounts,
@@ -399,6 +412,25 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
   // Edge panels auto-collapse after idle time (map back to full
   // screen) unless pinned; interacting with the panel resets it.
   const [pinnedTab, setPinnedTab] = useState(false);
+  const edgeTabRefs = useRef<Partial<Record<GlobeTab, HTMLButtonElement | null>>>({});
+  const lastOpenTabRef = useRef<GlobeTab | null>(null);
+  useEffect(() => {
+    if (talkOpen) { lastOpenTabRef.current = null; return; }
+    if (openTab) { lastOpenTabRef.current = openTab; return; }
+    const prev = lastOpenTabRef.current;
+    if (prev) { lastOpenTabRef.current = null; edgeTabRefs.current[prev]?.focus(); }
+  }, [openTab, talkOpen]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || talkOpen) return;
+      if (menu) { setMenu(null); return; }
+      if (openTab) { setOpenTab(null); return; }
+      if (edges.top || edges.left || edges.right || edges.bottom)
+        setEdges({ top: false, left: false, right: false, bottom: false });
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [menu, openTab, edges, talkOpen]);
   const tabClockRef = useRef({ openedAt: 0, lastInteractAt: 0 });
   useEffect(() => {
     if (!openTab) { setPinnedTab(false); return; }
@@ -422,7 +454,7 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
     {id:'views',icon:'🗺',label:'View Modes'},{id:'analytics',icon:'📈',label:'Analytics'},
     {id:'missions',icon:'🎯',label:'Missions'},{id:'infrastructure',icon:'⚙️',label:'Infrastructure'}];
   const edgeTab = (t:{id:GlobeTab;icon:string;label:string}, side:'left'|'right') => (
-    <button key={t.id} type="button" aria-pressed={openTab===t.id} aria-label={`${t.label} edge tab`}
+    <button key={t.id} ref={(el) => { edgeTabRefs.current[t.id] = el; }} type="button" aria-pressed={openTab===t.id} aria-expanded={openTab===t.id} aria-controls="mti6-globe-edge-panel" aria-label={`${t.label} edge tab`}
       onClick={() => setOpenTab(openTab===t.id ? null : t.id)}
       className={`flex min-h-[44px] items-center gap-1 border px-1.5 font-mono text-[9px] font-bold backdrop-blur transition ${side==='left'?'rounded-r-lg border-l-0':'rounded-l-lg border-r-0'} ${t.id==='alerts' && redAlerts.length>0 ? 'border-[#FF3B30] bg-[#FF3B30]/25 text-white shadow-[0_0_14px_rgba(255,59,48,.7)]' : t.id==='alerts' && (confirmedAlerts.length>0 || alertCounts.inconsistent>0) ? 'border-[#FFB020] bg-[#FFB020]/25 text-white shadow-[0_0_14px_rgba(255,176,32,.7)]' : openTab===t.id ? 'border-[#00B7FF] bg-[#00B7FF]/25 text-white shadow-[0_0_14px_rgba(0,183,255,.6)]' : 'border-white/25 bg-[#050505]/82 text-[#B8B8B8] shadow-[0_0_8px_rgba(0,183,255,.25)] hover:border-[#00B7FF]/70 hover:text-white'}`}>
       <span aria-hidden>{t.icon}</span><span className="hidden sm:inline">{t.label}</span>
@@ -440,12 +472,12 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
     const left = LEFT_TABS.some(t=>t.id===openTab);
     const honest=(t:string)=><p className="font-mono text-[11px] leading-relaxed text-[#B8B8B8]">{t}</p>;
     return (
-      <div role="dialog" aria-label={`${meta.label} panel`} onPointerDown={()=>{ tabClockRef.current.lastInteractAt = Date.now(); }} className={`absolute bottom-14 top-14 z-30 w-[min(340px,86vw)] space-y-4 overflow-y-auto rounded-xl border border-[#00B7FF]/40 bg-[#050505]/96 p-3 shadow-[0_0_30px_rgba(0,183,255,.25)] backdrop-blur ${left?'left-12':'right-12'}`}>
+      <div id="mti6-globe-edge-panel" role="dialog" aria-label={`${meta.label} panel`} onPointerDown={()=>{ tabClockRef.current.lastInteractAt = Date.now(); }} className={`absolute bottom-14 top-14 z-30 w-[min(340px,86vw)] space-y-4 overflow-y-auto rounded-xl border border-[#00B7FF]/40 bg-[#050505]/96 p-3 shadow-[0_0_30px_rgba(0,183,255,.25)] backdrop-blur ${left?'left-12':'right-12'}`}>
         <div className="flex items-center justify-between gap-1.5">
           <span className="font-mono text-[11px] font-bold text-white">{meta.icon} {meta.label.toUpperCase()}</span>
           <span className="flex gap-1.5">
-            <button type="button" onClick={()=>setPinnedTab(p=>!p)} aria-pressed={pinnedTab} aria-label={pinnedTab ? `Unpin ${meta.label} panel (auto-collapse resumes)` : `Pin ${meta.label} panel (no auto-collapse)`} className={`flex h-9 items-center rounded-md border px-2 font-mono text-[9px] font-bold ${pinnedTab ? 'border-[#00B7FF] bg-[#00B7FF]/25 text-white' : 'border-white/25 text-[#B8B8B8]'}`}>{pinnedTab ? 'PINNED' : 'PIN'}</button>
-            <button type="button" onClick={()=>setOpenTab(null)} aria-label={`Collapse ${meta.label}`} className="flex h-9 w-9 items-center justify-center rounded-md border border-white/25 font-mono text-white">✕</button>
+            <button type="button" onClick={()=>setPinnedTab(p=>!p)} aria-pressed={pinnedTab} aria-label={pinnedTab ? `Unpin ${meta.label} panel (auto-collapse resumes)` : `Pin ${meta.label} panel (no auto-collapse)`} className={`flex min-h-[44px] items-center rounded-md border px-2 font-mono text-[9px] font-bold ${pinnedTab ? 'border-[#00B7FF] bg-[#00B7FF]/25 text-white' : 'border-white/25 text-[#B8B8B8]'}`}>{pinnedTab ? 'PINNED' : 'PIN'}</button>
+            <button type="button" onClick={()=>setOpenTab(null)} aria-label={`Collapse ${meta.label}`} className="flex h-11 w-11 items-center justify-center rounded-md border border-white/25 font-mono text-white">✕</button>
           </span>
         </div>
         {!pinnedTab && <p className="font-mono text-[9px] text-[#B8B8B8]">Auto-collapses after 45s idle so the map returns full-screen — PIN to keep it open.</p>}
@@ -496,7 +528,7 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
       <button type="button" aria-pressed={edges[e]} aria-haspopup="menu" aria-expanded={menu === e}
         aria-label={`Toggle ${e.toUpperCase()} panel`}
         onClick={() => setMenu(menu === e ? null : e)}
-        className={`flex h-8 min-w-8 items-center justify-center rounded-md border px-1.5 font-mono text-[9px] font-bold backdrop-blur ${edges[e] ? 'border-[#00B7FF] bg-[#00B7FF]/25 text-white' : 'border-white/25 bg-[#050505]/80 text-[#B8B8B8] hover:border-[#00B7FF]/70 hover:text-white'}`}>
+        className={`flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border px-1.5 font-mono text-[9px] font-bold backdrop-blur ${edges[e] ? 'border-[#00B7FF] bg-[#00B7FF]/25 text-white' : 'border-white/25 bg-[#050505]/80 text-[#B8B8B8] hover:border-[#00B7FF]/70 hover:text-white'}`}>
         {label} {edges[e] ? '▾' : '▸'}
       </button>
       {menu === e && (
@@ -505,13 +537,13 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
           {EDGE_OPTIONS[e].map((opt) => (
             <button key={opt} type="button" role="menuitem"
               onClick={() => { setEdges((v) => ({ ...v, [e]: true })); setMenu(null); }}
-              className="min-h-[36px] rounded-md border border-white/12 bg-[#101010] px-2 text-left font-mono text-[10px] text-white hover:border-[#00B7FF]/60">
+              className="min-h-[44px] rounded-md border border-white/12 bg-[#101010] px-2 text-left font-mono text-[10px] text-white hover:border-[#00B7FF]/60">
               {opt}
             </button>
           ))}
           <button type="button" role="menuitem"
             onClick={() => { setEdges((v) => ({ ...v, [e]: false })); setMenu(null); }}
-            className="min-h-[36px] rounded-md border border-white/12 px-2 text-left font-mono text-[10px] text-[#B8B8B8]">
+            className="min-h-[44px] rounded-md border border-white/12 px-2 text-left font-mono text-[10px] text-[#B8B8B8]">
             Collapse {e}
           </button>
         </span>
@@ -541,11 +573,11 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
       {edgeBtn('bottom', 'BOTTOM', 'bottom-[calc(0.5rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2')}
       <span className="absolute left-[calc(0.5rem+env(safe-area-inset-left))] top-[calc(0.5rem+env(safe-area-inset-top))] z-40 flex gap-1.5">
         <button type="button" onClick={collapseAll} aria-label="Collapse all panels"
-          className="flex h-8 items-center rounded-md border border-white/25 bg-[#050505]/85 px-2 font-mono text-[9px] font-bold text-white backdrop-blur hover:border-[#00B7FF]/70">
+          className="flex min-h-[44px] items-center rounded-md border border-white/25 bg-[#050505]/85 px-2 font-mono text-[9px] font-bold text-white backdrop-blur hover:border-[#00B7FF]/70">
           COLLAPSE ALL
         </button>
         <button type="button" onClick={() => setBubblesOn((b) => !b)} aria-pressed={bubblesOn} aria-label="Toggle info bubbles"
-          className="flex h-8 items-center rounded-md border border-white/25 bg-[#050505]/85 px-2 font-mono text-[9px] font-bold text-white backdrop-blur hover:border-[#00B7FF]/70">
+          className="flex min-h-[44px] items-center rounded-md border border-white/25 bg-[#050505]/85 px-2 font-mono text-[9px] font-bold text-white backdrop-blur hover:border-[#00B7FF]/70">
           BUBBLES {bubblesOn ? 'ON' : 'OFF'}
         </button>
         <GlobeDepthPanel
@@ -560,10 +592,17 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
           rooms={roomSummaries(loadAssignments(), { confirmedActiveAlert: redAlerts.length > 0 })}
           onToggleLayer={(id) => toggleLayer(id as LayerId)}
           onOpenTab={(tab) => setOpenTab(tab as Parameters<typeof setOpenTab>[0])}
+          explore={exploreSelector({
+            focusLabel: focusPoint ? focusPoint.label : null,
+            level: mapView.level, zoom: mapView.zoom,
+            nearbyStopCount: nearbyStops.length, nearbyPoiCount: nearbyPois.length,
+            cameraCount: cameraQuery.state === 'ok' ? cameraMarkers.length : null,
+          })}
+          federation={federationRows({ ...federationCatalog, infraMeasured })}
         />
       </span>
       <button type="button" onClick={openTalk} aria-label="Talk to STAR or any bot full screen"
-        className="absolute bottom-[calc(0.5rem+env(safe-area-inset-bottom))] left-[calc(0.5rem+env(safe-area-inset-left))] z-40 flex h-10 items-center rounded-full border border-[#8B5CFF]/70 bg-[#8B5CFF]/25 px-3 font-mono text-[10px] font-bold text-white backdrop-blur hover:bg-[#8B5CFF]/40">
+        className="absolute bottom-[calc(0.5rem+env(safe-area-inset-bottom))] left-[calc(0.5rem+env(safe-area-inset-left))] z-40 flex min-h-[44px] items-center rounded-full border border-[#8B5CFF]/70 bg-[#8B5CFF]/25 px-3 font-mono text-[10px] font-bold text-white backdrop-blur hover:bg-[#8B5CFF]/40">
         🎙 TALK STAR / BOTS
       </button>
       <p className="pointer-events-none absolute bottom-[calc(0.5rem+env(safe-area-inset-bottom))] left-1/2 z-20 hidden -translate-x-1/2 rounded bg-[#050505]/75 px-2 py-1 font-mono text-[9px] text-[#B8B8B8] lg:block">

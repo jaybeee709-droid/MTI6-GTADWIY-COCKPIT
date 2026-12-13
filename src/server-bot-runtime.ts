@@ -57,11 +57,24 @@ export interface PracticeEvidenceHistory {
   ticksRecorded: number;
   tasksRecorded: number;
   byState: Record<string, number>;
+  byKind?: Record<string, number>;
   wouldWatch: number;
   wouldSkip: number;
   quoteObservations: number;
   lastQuoteUsdc: number | null;
   lessonKinds: Record<string, number>;
+  /** Canonical Tribe order, never ranked by outcomes. */
+  byPrincipal?: {
+    principal: string; tasks: number; byState: Record<string, number>;
+    kinds: string[]; wouldWatch: number; wouldSkip: number;
+    lessonCandidates: number; lastTickIndex: number | null; execution: 'DISABLED';
+  }[];
+  /** Aggregated candidates only — not lessons learned. */
+  lessonCandidateSummary?: {
+    kind: string; state: string; count: number; principals: string[];
+    lastTickIndex: number | null; execution: 'DISABLED';
+  }[];
+  kindCoverage?: { recorded: string[]; notYetRecorded: string[]; totalKinds: number };
   note: string;
   execution: 'DISABLED';
 }

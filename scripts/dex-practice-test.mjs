@@ -200,4 +200,44 @@ check('ledger depth evidence + unknown tally, no score/winrate/ranking',
 check('ledger principals in canonical order, never ranked by outcomes',
   ledger.principals[0].principal === 'JUDAH' && ledger.principals[11].principal === 'BENJAMIN');
 
+/* --- Curriculum progress / exit evidence --- */
+const emptyProg = P.practiceCurriculumProgress(P.emptyPracticeState());
+check('empty progress: 7 days NOT_STARTED, zero recorded, scheduled > 0',
+  emptyProg.days.length === 7
+  && emptyProg.days.every((d) => d.exitState === 'NOT_STARTED' && d.recordedTasks === 0)
+  && emptyProg.scheduledTasks > 0 && emptyProg.recordedTasks === 0
+  && emptyProg.remainingTasks === emptyProg.scheduledTasks
+  && emptyProg.execution === 'DISABLED');
+const day1Tasks = P.buildPracticeTasks(1);
+const mkOutcome = (t, state = 'OBSERVED') => ({
+  id: `o-${t.id}-${Math.random()}`, at: new Date().toISOString(), day: t.day,
+  taskId: t.id, workspaceId: t.workspaceId, kind: t.kind, rung: t.rung,
+  principal: t.principal, state, evidence: 'fixture', source: 'fixture',
+  unknowns: [], accountingScope: 'PRACTICE_ONLY',
+});
+let ps = P.emptyPracticeState();
+ps = P.recordPracticeOutcome(ps, mkOutcome(day1Tasks[0]));
+ps = P.recordPracticeOutcome(ps, mkOutcome(day1Tasks[0], 'NO_DATA')); // repeat run
+ps = P.recordPracticeOutcome(ps, mkOutcome(day1Tasks[1]));
+ps = P.recordPracticeOutcome(ps, { ...mkOutcome(day1Tasks[2]), taskId: 'hand-built-unknown' });
+const d1 = P.practiceDayProgress(ps, 1);
+check('day progress counts distinct scheduled tasks only (repeats/unknown ids do not inflate)',
+  d1.recordedTasks === 2 && d1.outcomesRecorded === 4
+  && d1.exitState === 'IN_PROGRESS'
+  && d1.nextRemainingTask.id === day1Tasks[2].id
+  && d1.byState.OBSERVED === 3 && d1.byState.NO_DATA === 1
+  && !('score' in d1) && !('winrate' in d1) && d1.execution === 'DISABLED');
+let psAll = P.emptyPracticeState();
+for (const t of day1Tasks) psAll = P.recordPracticeOutcome(psAll, mkOutcome(t, 'NO_DATA'));
+const d1All = P.practiceDayProgress(psAll, 1);
+check('all scheduled recorded (even all NO_DATA) is ALL_SCHEDULED_TASKS_RECORDED, never "passed"',
+  d1All.exitState === 'ALL_SCHEDULED_TASKS_RECORDED'
+  && d1All.recordedTasks === d1All.scheduledTasks
+  && d1All.nextRemainingTask === null
+  && d1All.byState.NO_DATA === day1Tasks.length);
+check('unknown day progress is null, never invented', P.practiceDayProgress(ps, 99) === null);
+check('curriculum progress totals = sum of days, current day tracked',
+  emptyProg.days.reduce((a, d) => a + d.scheduledTasks, 0) === emptyProg.scheduledTasks
+  && P.practiceCurriculumProgress({ ...ps, currentDay: 1 }).currentDay.day === 1);
+
 finish(report());

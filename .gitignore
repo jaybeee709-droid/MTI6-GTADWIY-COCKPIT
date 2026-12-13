@@ -3,3 +3,9 @@ dist/
 package-lock.json
 # Generated at build time by scripts/build-walletconnect.mjs
 public/walletconnect-provider.js
+
+# Generated at build time by scripts/build-logo-icons.mjs
+public/pwa-192x192.png
+public/pwa-512x512.png
+public/apple-touch-icon.png
+public/icons/

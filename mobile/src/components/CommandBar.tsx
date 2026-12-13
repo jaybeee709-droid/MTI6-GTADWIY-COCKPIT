@@ -99,7 +99,7 @@ export default function CommandBar({ title, onAccounts, onOpenSection }: Props) 
       <View style={styles.metaRow}>
         <Text style={styles.metaChip}>{clock} · {zone}</Text>
         <Text style={styles.metaChip}>Weather NOT_CONNECTED</Text>
-        <Pressable onPress={onAccounts} accessibilityRole="button" accessibilityLabel="Money — unavailable, open Accounts">
+        <Pressable onPress={onAccounts} accessibilityRole="button" accessibilityLabel="Money — unavailable, open Accounts" style={styles.metaChipBtn}>
           <Text style={styles.metaChip}>$ — unavailable</Text>
         </Pressable>
       </View>
@@ -115,6 +115,8 @@ export default function CommandBar({ title, onAccounts, onOpenSection }: Props) 
         />
         <Pressable
           disabled
+          accessibilityRole="button"
+          accessibilityState={{ disabled: true }}
           accessibilityLabel="STAR voice search is not connected yet"
           style={styles.micBtn}
         >
@@ -141,6 +143,7 @@ export default function CommandBar({ title, onAccounts, onOpenSection }: Props) 
                 disabled={!hit.section || !onOpenSection}
                 onPress={() => hit.section && onOpenSection?.(hit.section)}
                 accessibilityRole="button"
+                accessibilityState={{ disabled: !hit.section || !onOpenSection }}
                 accessibilityLabel={`${hit.kind} ${hit.label}`}
                 style={styles.resultRow}
               >
@@ -226,7 +229,10 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: 0.5,
   },
-  metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.s2 },
+  metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.s2, alignItems: 'center' },
+  // Pressable chip wrapper meets the 44px touch floor even
+  // though the visual chip inside stays compact.
+  metaChipBtn: { minHeight: touch.min, justifyContent: 'center' },
   metaChip: {
     color: colors.textMuted,
     fontSize: fontSize.caption,

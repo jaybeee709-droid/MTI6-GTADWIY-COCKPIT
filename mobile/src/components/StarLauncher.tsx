@@ -1,9 +1,11 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, touch } from '../theme/tokens';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { colors, fontSize, touch } from '../theme/tokens';
 import { useResponsive } from '../theme/useResponsive';
 import {
   STAR_LAUNCHER_TOKEN,
+  launcherClearance,
   type StarLauncherState,
 } from '../../../packages/knowledge-data/src/parity-surface';
 import { loadOrbLayout, miniOrbItems, miniOrbPositions, nextOrbLayout, saveOrbLayout, type MiniOrbItem, type OrbLayout } from '../../../packages/knowledge-data/src/orb-mini-orbs';
@@ -43,11 +45,13 @@ export default function StarLauncher({ onPress, state = 'idle', activeWorld = 'g
   const miniItems = miniOrbItems({ activeWorld, alertState: state === 'urgent' ? 'ACTIVE' : 'NONE', starBusy: false, starOpen: state === 'active' });
   const miniPos = miniOrbPositions(orbLayout, miniItems.length);
   const layout = useResponsive();
+  const insets = useSafeAreaInsets();
+  const clearance = launcherClearance(layout, insets.bottom, insets.right);
   const palette = TOKEN_PALETTE[STAR_LAUNCHER_TOKEN[state]];
   return (
     <>
     {miniOpen && (
-      <View pointerEvents="box-none" style={[styles.miniWrap, { bottom: (layout.isTablet ? 24 : 92) + 28, right: (layout.isTablet ? 24 : 16) + 28 }]}>
+      <View pointerEvents="box-none" style={[styles.miniWrap, { bottom: clearance.bottom + 28, right: clearance.right + 28 }]}>
         {miniItems.map((item, i) => (
           <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={item.label}
             onPress={() => { setMiniOpen(false); if (item.id === 'chat') onPress(); else onMiniOrb?.(item); }}
@@ -66,15 +70,15 @@ export default function StarLauncher({ onPress, state = 'idle', activeWorld = 'g
     <Pressable
       onPress={() => { if (state === 'active') onPress(); else setMiniOpen((v) => !v); }}
       accessibilityRole="button"
-      accessibilityState={{ expanded: state === 'active' }}
+      accessibilityState={{ expanded: miniOpen || state === 'active' }}
       accessibilityLabel={
         state === 'active' ? 'Close STAR' : state === 'urgent' ? 'Open STAR — confirmed urgent alert' : 'Open STAR'
       }
       style={({ pressed }) => [
         styles.launcher,
         {
-          bottom: layout.isTablet ? 24 : 92,
-          right: layout.isTablet ? 24 : 16,
+          bottom: clearance.bottom,
+          right: clearance.right,
           borderColor: palette.border,
           backgroundColor: palette.bg,
           shadowColor: palette.shadow,
@@ -116,6 +120,6 @@ const styles = StyleSheet.create({
   miniWrap: { position: 'absolute', width: 1, height: 1, zIndex: 140 },
   miniOrb: { position: 'absolute', width: 48, height: 48, borderRadius: 24, borderWidth: 2, backgroundColor: '#101010', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 },
   miniGlyph: { fontSize: 14, lineHeight: 16 },
-  miniLabel: { color: '#fff', fontSize: 7, fontWeight: '700' },
-  layoutBtn: { position: 'absolute', borderRadius: 12, borderWidth: 1, borderColor: '#444', backgroundColor: '#151515', paddingHorizontal: 8, paddingVertical: 5 },
+  miniLabel: { color: '#fff', fontSize: fontSize.floor, fontWeight: '700' },
+  layoutBtn: { position: 'absolute', minWidth: touch.min, minHeight: touch.min, alignItems: 'center', justifyContent: 'center', borderRadius: 12, borderWidth: 1, borderColor: '#444', backgroundColor: '#151515', paddingHorizontal: 8, paddingVertical: 5 },
 });

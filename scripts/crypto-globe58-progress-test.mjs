@@ -84,13 +84,28 @@ for (const [name, svg] of [['icon.svg', icon], ['favicon.svg', favicon]]) {
     /rotate\(-18/.test(svg) && /rotate\(28/.test(svg) &&
     svg.includes('land mask') && svg.includes('glowing nodes') &&
     (svg.match(/<ellipse/g) || []).length >= 9);
-  check(`${name}: small MTI6 GTADWIY centre text in outline colour, no red needle / big M6`,
-    />MTI6 GTADWIY<\/text>/.test(svg) && /font-size="32"[^>]*fill="#00CFFF"/.test(svg) &&
+  check(`${name}: big globe, dark interior, multicolour star specks, glowing rim`,
+    svg.includes('r="205"') && svg.includes('#01040D') &&
+    svg.includes('star / light specks') && svg.includes('glowing rim') &&
+    ['#8B5CFF', '#32D74B', '#00F0FF', '#2E7CFF'].every((c) => svg.includes(c)));
+  check(`${name}: smaller bright MTI6 GTADWIY centre text, no red needle / big M6`,
+    />MTI6 GTADWIY<\/text>/.test(svg) && /font-size="25"[^>]*fill="#B8F6FF"/.test(svg) &&
     !/ff5050/i.test(svg) && !/>M6</.test(svg));
 }
+// Installed-app PNGs must be the new mark at manifest sizes (root cause
+// of the old installed icon: PNGs lagged the SVG). PNG IHDR w/h at 16/20.
+const pngSize = (p) => { const b = readFileSync(p); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
+check('installed icon PNGs regenerated at 192 / 512 / 512-maskable',
+  JSON.stringify(pngSize('icons/icon-192.png')) === '[192,192]' &&
+  JSON.stringify(pngSize('icons/icon-512.png')) === '[512,512]' &&
+  JSON.stringify(pngSize('icons/icon-512-maskable.png')) === '[512,512]' &&
+  readFileSync('manifest.json', 'utf8').includes('icon-512-maskable.png'));
 check('shared globe mark: same colours/geometry, label only when asked',
   mark.includes("MTI6_GLOBE_OUTLINE = '#00CFFF'") &&
   mark.includes("MTI6_GLOBE_LAND = '#0B4F8A'") &&
+  mark.includes("MTI6_GLOBE_TEXT = '#B8F6FF'") &&
+  mark.includes('fontSize="25"') && mark.includes('star / light specks') &&
+  ['#8B5CFF', '#32D74B', '#00F0FF', '#2E7CFF'].every((c) => mark.includes(c)) &&
   /showLabel &&/.test(mark) && mark.includes('MTI6 GTADWIY') &&
   !/ff5050/i.test(mark));
 check('top bar uses the shared globe logo mark',

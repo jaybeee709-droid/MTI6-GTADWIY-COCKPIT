@@ -28,7 +28,7 @@ check('zoom cap 21 location level', gestures.includes('Math.min(21'));
 check('no scroll past map (html+body locked, overscroll none, restored)',
   core.includes("html.style.overflow = 'hidden'") && core.includes("document.body.style.overflow = 'hidden'")
   && core.includes("overscrollBehavior = 'none'") && core.includes('prev.htmlOverflow'));
-check('small edge toggles + dropdown options', core.includes('h-8 min-w-8') && core.includes('dropdown options') && core.includes('EDGE_OPTIONS'));
+check('small edge toggles (44px hit target) + dropdown options', core.includes('min-h-[44px] min-w-[44px]') && core.includes('dropdown options') && core.includes('EDGE_OPTIONS'));
 check('collapse all', core.includes('COLLAPSE ALL') && core.includes('collapseAll'));
 check('talk full screen + faded prior', core.includes('BotTalkFullScreen') && core.includes('opacity-40'));
 check('info bubbles recorded', core.includes('BUBBLES') && core.includes('EXECUTION DISABLED · READ-ONLY'));

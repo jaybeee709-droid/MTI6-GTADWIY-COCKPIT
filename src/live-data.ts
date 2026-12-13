@@ -173,3 +173,33 @@ export type {
   GbifOccurrenceRow,
   GbifOccurrences,
 } from './live-data-tier3';
+
+export {
+  TIER4_PROVIDERS,
+  parseCrossrefWorks,
+  fetchCrossrefWorks,
+  parsePageviews,
+  fetchWikipediaPageviews,
+  parseINaturalistNear,
+  fetchINaturalistNear,
+  parseFoodProduct,
+  fetchOpenFoodFactsProduct,
+  parseArchiveSearch,
+  fetchInternetArchiveSearch,
+  parseOpenLibrarySearch,
+  fetchOpenLibrarySearch,
+} from './live-data-tier4';
+export type {
+  Tier4CostClass,
+  Tier4Provider,
+  CrossrefWorkRow,
+  CrossrefWorks,
+  Pageviews,
+  INaturalistRow,
+  INaturalistNear,
+  FoodProduct,
+  ArchiveRow,
+  ArchiveSearch,
+  OpenLibraryRow,
+  OpenLibrarySearch,
+} from './live-data-tier4';
