@@ -38,6 +38,12 @@ import { GlobePlaceIntel } from './GlobePlaceIntel';
 import { GlobeActivityCard, GlobeCockpitHealth, GlobeCoverageCard, GlobeProvenanceCard, GlobeWeatherCard } from './GlobeSidebar-2';
 import { BotTalkFullScreen } from './BotTalkFullScreen';
 import { LivingWorldLayer } from './LivingWorldLayer';
+import {
+  alertTone, bubbleModel, countAlerts, edgeBadges, focusSummary,
+  isRedAlert, layerRows, roomSummaries, shouldAutoCollapse,
+} from '../globe-living-depth';
+import { GlobeDepthBubbles, GlobeDepthPanel } from './GlobeLivingDepth';
+import { loadAssignments } from '../principal-assignments';
 
 export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
 
@@ -353,8 +359,36 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
   };
   const recordedAlerts = loadAngelStore().alerts;
   // Colour law: red ONLY an ACTIVE alert; CONFIRMED (not active) amber.
+  // Depth model tightens it: red requires CONFIRMED + ACTIVE, with
+  // the recorded history actually containing the CONFIRMED step.
   const urgentAlerts = recordedAlerts.filter((a) => a.state === 'ACTIVE');
   const confirmedAlerts = recordedAlerts.filter((a) => a.state === 'CONFIRMED');
+  const alertCounts = countAlerts(recordedAlerts);
+  const redAlerts = urgentAlerts.filter(isRedAlert);
+  const badges = edgeBadges({
+    activeLayerCount: activeLayers.length,
+    alertCounts,
+    activityCount: activityLog.length,
+    provenanceCount: provenance.length,
+    focusRecorded: focusPoint !== null,
+  });
+  // Edge panels auto-collapse after idle time (map back to full
+  // screen) unless pinned; interacting with the panel resets it.
+  const [pinnedTab, setPinnedTab] = useState(false);
+  const tabClockRef = useRef({ openedAt: 0, lastInteractAt: 0 });
+  useEffect(() => {
+    if (!openTab) { setPinnedTab(false); return; }
+    tabClockRef.current = { openedAt: Date.now(), lastInteractAt: Date.now() };
+    const id = window.setInterval(() => {
+      if (shouldAutoCollapse({
+        open: true, pinned: pinnedTab,
+        openedAt: tabClockRef.current.openedAt,
+        lastInteractAt: tabClockRef.current.lastInteractAt,
+        now: Date.now(),
+      })) setOpenTab(null);
+    }, 5000);
+    return () => window.clearInterval(id);
+  }, [openTab, pinnedTab]);
   const LEFT_TABS: {id: GlobeTab; icon: string; label: string}[] = [
     {id:'layers',icon:'🌐',label:'Layers'},{id:'intelligence',icon:'📊',label:'Intelligence'},
     {id:'earnings',icon:'💰',label:'Earnings'},{id:'bots',icon:'🤖',label:'Bot Activity'},
@@ -366,9 +400,14 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
   const edgeTab = (t:{id:GlobeTab;icon:string;label:string}, side:'left'|'right') => (
     <button key={t.id} type="button" aria-pressed={openTab===t.id} aria-label={`${t.label} edge tab`}
       onClick={() => setOpenTab(openTab===t.id ? null : t.id)}
-      className={`flex min-h-[44px] items-center gap-1 border px-1.5 font-mono text-[9px] font-bold backdrop-blur transition ${side==='left'?'rounded-r-lg border-l-0':'rounded-l-lg border-r-0'} ${t.id==='alerts' && urgentAlerts.length>0 ? 'border-[#FF3B30] bg-[#FF3B30]/25 text-white shadow-[0_0_14px_rgba(255,59,48,.7)]' : t.id==='alerts' && confirmedAlerts.length>0 ? 'border-[#FFB020] bg-[#FFB020]/25 text-white shadow-[0_0_14px_rgba(255,176,32,.7)]' : openTab===t.id ? 'border-[#00B7FF] bg-[#00B7FF]/25 text-white shadow-[0_0_14px_rgba(0,183,255,.6)]' : 'border-white/25 bg-[#050505]/82 text-[#B8B8B8] shadow-[0_0_8px_rgba(0,183,255,.25)] hover:border-[#00B7FF]/70 hover:text-white'}`}>
+      className={`flex min-h-[44px] items-center gap-1 border px-1.5 font-mono text-[9px] font-bold backdrop-blur transition ${side==='left'?'rounded-r-lg border-l-0':'rounded-l-lg border-r-0'} ${t.id==='alerts' && redAlerts.length>0 ? 'border-[#FF3B30] bg-[#FF3B30]/25 text-white shadow-[0_0_14px_rgba(255,59,48,.7)]' : t.id==='alerts' && (confirmedAlerts.length>0 || alertCounts.inconsistent>0) ? 'border-[#FFB020] bg-[#FFB020]/25 text-white shadow-[0_0_14px_rgba(255,176,32,.7)]' : openTab===t.id ? 'border-[#00B7FF] bg-[#00B7FF]/25 text-white shadow-[0_0_14px_rgba(0,183,255,.6)]' : 'border-white/25 bg-[#050505]/82 text-[#B8B8B8] shadow-[0_0_8px_rgba(0,183,255,.25)] hover:border-[#00B7FF]/70 hover:text-white'}`}>
       <span aria-hidden>{t.icon}</span><span className="hidden sm:inline">{t.label}</span>
-      {t.id==='alerts' && (urgentAlerts.length>0 || confirmedAlerts.length>0) && <span>{urgentAlerts.length + confirmedAlerts.length}</span>}
+      {badges[t.id] && (
+        <span aria-label={`${t.label} recorded badge ${badges[t.id]!.text}`}
+          className={`rounded border px-1 py-0.5 text-[8px] ${badges[t.id]!.tone==='red' ? 'border-[#FF3B30] text-white' : badges[t.id]!.tone==='amber' ? 'border-[#FFB020] text-[#FFB020]' : badges[t.id]!.tone==='violet' ? 'border-[#8B5CFF]/70 text-[#e6dcff]' : 'border-[#00B7FF]/60 text-[#d7f3ff]'}`}>
+          {badges[t.id]!.text}
+        </span>
+      )}
     </button>
   );
   const tabPanel = () => {
@@ -377,18 +416,22 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
     const left = LEFT_TABS.some(t=>t.id===openTab);
     const honest=(t:string)=><p className="font-mono text-[11px] leading-relaxed text-[#B8B8B8]">{t}</p>;
     return (
-      <div role="dialog" aria-label={`${meta.label} panel`} className={`absolute bottom-14 top-14 z-30 w-[min(340px,86vw)] space-y-4 overflow-y-auto rounded-xl border border-[#00B7FF]/40 bg-[#050505]/96 p-3 shadow-[0_0_30px_rgba(0,183,255,.25)] backdrop-blur ${left?'left-12':'right-12'}`}>
-        <div className="flex items-center justify-between">
+      <div role="dialog" aria-label={`${meta.label} panel`} onPointerDown={()=>{ tabClockRef.current.lastInteractAt = Date.now(); }} className={`absolute bottom-14 top-14 z-30 w-[min(340px,86vw)] space-y-4 overflow-y-auto rounded-xl border border-[#00B7FF]/40 bg-[#050505]/96 p-3 shadow-[0_0_30px_rgba(0,183,255,.25)] backdrop-blur ${left?'left-12':'right-12'}`}>
+        <div className="flex items-center justify-between gap-1.5">
           <span className="font-mono text-[11px] font-bold text-white">{meta.icon} {meta.label.toUpperCase()}</span>
-          <button type="button" onClick={()=>setOpenTab(null)} aria-label={`Collapse ${meta.label}`} className="flex h-9 w-9 items-center justify-center rounded-md border border-white/25 font-mono text-white">✕</button>
+          <span className="flex gap-1.5">
+            <button type="button" onClick={()=>setPinnedTab(p=>!p)} aria-pressed={pinnedTab} aria-label={pinnedTab ? `Unpin ${meta.label} panel (auto-collapse resumes)` : `Pin ${meta.label} panel (no auto-collapse)`} className={`flex h-9 items-center rounded-md border px-2 font-mono text-[9px] font-bold ${pinnedTab ? 'border-[#00B7FF] bg-[#00B7FF]/25 text-white' : 'border-white/25 text-[#B8B8B8]'}`}>{pinnedTab ? 'PINNED' : 'PIN'}</button>
+            <button type="button" onClick={()=>setOpenTab(null)} aria-label={`Collapse ${meta.label}`} className="flex h-9 w-9 items-center justify-center rounded-md border border-white/25 font-mono text-white">✕</button>
+          </span>
         </div>
+        {!pinnedTab && <p className="font-mono text-[9px] text-[#B8B8B8]">Auto-collapses after 45s idle so the map returns full-screen — PIN to keep it open.</p>}
         {openTab==='layers' && <GlobeMapViewBar ctx={ctx} />}
         {openTab==='intelligence' && <><GlobePlaceIntel ctx={ctx} /><GlobeStatusCard ctx={ctx} /></>}
         {openTab==='earnings' && <>{honest(LAYERS.find(l=>l.id==='earnings')?.statusText ?? 'Earnings layer status UNKNOWN')}
           <button type="button" onClick={()=>onSelectWorld?.('earnings')} className="min-h-[44px] w-full rounded-lg border border-[#00B7FF]/50 px-3 font-mono text-[11px] font-bold text-white">OPEN EARNINGS WORLD →</button></>}
         {openTab==='bots' && <GlobeActivityCard ctx={ctx} />}
-        {openTab==='alerts' && (recordedAlerts.length===0 ? honest('No recorded alerts. Red only when ACTIVE; CONFIRMED is amber — nothing invented.')
-          : recordedAlerts.slice(0,12).map(a=><p key={a.id} className={`rounded-lg border p-2 font-mono text-[11px] ${a.state==='ACTIVE'?'border-[#FF3B30]/70 text-white':a.state==='CONFIRMED'?'border-[#FFB020]/70 text-white':'border-white/15 text-[#B8B8B8]'}`}>{a.state} · {a.severity} · {a.title}</p>))}
+        {openTab==='alerts' && (recordedAlerts.length===0 ? honest('No recorded alerts. Red only when CONFIRMED + ACTIVE; CONFIRMED alone is amber — nothing invented.')
+          : recordedAlerts.slice(0,12).map(a=><p key={a.id} className={`rounded-lg border p-2 font-mono text-[11px] ${isRedAlert(a)?'border-[#FF3B30]/70 text-white':a.state==='CONFIRMED'?'border-[#FFB020]/70 text-white':alertTone(a).inconsistent?'border-[#FFB020]/70 text-[#FFB020]':'border-white/15 text-[#B8B8B8]'}`}>{alertTone(a).label} · {a.severity} · {a.title}</p>))}
         {openTab==='sources' && <GlobeProviderContracts ctx={ctx} />}
         {openTab==='filters' && <><GlobeGoToPlace ctx={ctx} />{honest(`Focused layer: ${focusedMeta.label} · ${activeLayers.length} layer(s) on. Filters act on recorded map state only.`)}</>}
         {openTab==='views' && <><GlobeTiltBar ctx={ctx} /><GlobeCoverageBar ctx={ctx} /></>}
@@ -450,11 +493,16 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
       )}
     </span>
   );
-  const bubble = (text: string, pos: string) => (
-    <span key={text} className={`pointer-events-none absolute z-20 max-w-[220px] rounded-2xl rounded-bl-sm border border-[#00B7FF]/35 bg-[#050505]/82 px-2.5 py-1.5 font-mono text-[9px] leading-snug text-[#d7f3ff] backdrop-blur ${pos}`}>
-      {text}
-    </span>
-  );
+  // Expandable recorded-state bubbles (depth model): each bubble
+  // expands to the recorded lines + reality label behind it.
+  const bubbles = bubbleModel({
+    level: mapView.level, zoom: mapView.zoom, baseLabel,
+    activeLayerCount: activeLayers.length, focusedLayerLabel: focusedMeta.label,
+    focusLabel: focusPoint ? focusPoint.label : null,
+    nearbyStopCount: nearbyStops.length, nearbyPoiCount: nearbyPois.length,
+    areaAlertCounts: countAlerts(areaAlerts),
+    starConfigured,
+  });
 
   return (
     <div className="relative h-full min-h-0 overflow-hidden bg-[#050505] text-white" style={SPACE_BG}>
@@ -475,6 +523,19 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
           className="flex h-8 items-center rounded-md border border-white/25 bg-[#050505]/85 px-2 font-mono text-[9px] font-bold text-white backdrop-blur hover:border-[#00B7FF]/70">
           BUBBLES {bubblesOn ? 'ON' : 'OFF'}
         </button>
+        <GlobeDepthPanel
+          focus={focusSummary({
+            focusLabel: focusPoint ? focusPoint.label : null,
+            lat: focusPoint ? focusPoint.lat : null,
+            lon: focusPoint ? focusPoint.lon : null,
+            nearbyStopCount: nearbyStops.length, nearbyPoiCount: nearbyPois.length,
+            areaAlertCounts: countAlerts(areaAlerts),
+          })}
+          layers={layerRows(LAYERS, activeLayers, focusedLayer)}
+          rooms={roomSummaries(loadAssignments(), { confirmedActiveAlert: redAlerts.length > 0 })}
+          onToggleLayer={(id) => toggleLayer(id as LayerId)}
+          onOpenTab={(tab) => setOpenTab(tab as Parameters<typeof setOpenTab>[0])}
+        />
       </span>
       <button type="button" onClick={openTalk} aria-label="Talk to STAR or any bot full screen"
         className="absolute bottom-[calc(0.5rem+env(safe-area-inset-bottom))] left-[calc(0.5rem+env(safe-area-inset-left))] z-40 flex h-10 items-center rounded-full border border-[#8B5CFF]/70 bg-[#8B5CFF]/25 px-3 font-mono text-[10px] font-bold text-white backdrop-blur hover:bg-[#8B5CFF]/40">
@@ -483,13 +544,11 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
       <p className="pointer-events-none absolute bottom-[calc(0.5rem+env(safe-area-inset-bottom))] left-1/2 z-20 hidden -translate-x-1/2 rounded bg-[#050505]/75 px-2 py-1 font-mono text-[9px] text-[#B8B8B8] lg:block">
         DRAG PAN ANYWHERE · SCROLL/PINCH ZOOM ANYWHERE · CHAT = STAR ORB BOTTOM-RIGHT ↘
       </p>
-      {bubblesOn && !talkOpen && (<>
-        {bubble(`${mapView.level} · z${mapView.zoom.toFixed(1)} · ${baseLabel}`, 'left-14 top-12')}
-        {bubble(`${activeLayers.length} LAYER${activeLayers.length === 1 ? '' : 'S'} ON · ${focusedMeta.label}`, 'right-14 top-12')}
-        {bubble(focusPoint ? `FOCUS: ${focusPoint.label}` : 'TAP ANYWHERE — WHAT\'S HERE?', 'left-14 bottom-14')}
-        {bubble(starConfigured === null ? 'STAR: CHECKING GATEWAY…' : starConfigured ? 'STAR: CONNECTED VIA GATEWAY' : 'STAR: DEMO / NOT_CONNECTED', 'right-24 bottom-14')}
-        {bubble('EXECUTION DISABLED · READ-ONLY OBSERVATION', 'left-1/2 top-12 -translate-x-1/2 hidden md:block')}
-      </>)}
+      {bubblesOn && !talkOpen && (
+        <span aria-label="Info bubbles — EXECUTION DISABLED · READ-ONLY OBSERVATION">
+          <GlobeDepthBubbles bubbles={bubbles} />
+        </span>
+      )}
       {!talkOpen && (
         <LivingWorldLayer
           activeLayers={activeLayers} focusedLabel={focusedMeta.label}
@@ -499,7 +558,7 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
           onOpenTab={(tab) => setOpenTab(tab as Parameters<typeof setOpenTab>[0])}
           onTalk={openTalk} onCollapse={collapseAll}
           onCinematic={(on) => setViewSel({ cinematic: on })}
-          onBubbles={setBubblesOn} confirmedActiveAlert={urgentAlerts.length > 0}
+          onBubbles={setBubblesOn} confirmedActiveAlert={redAlerts.length > 0}
         />
       )}
       {talkOpen && <BotTalkFullScreen onClose={closeTalk} />}

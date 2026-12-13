@@ -1,0 +1,179 @@
+/* Globe / Living World depth UI (Track 2): expandable recorded-
+ * state bubbles + a collapsible depth panel (focus, layers,
+ * themed rooms). All values come from src/globe-living-depth.ts
+ * pure derivations over measured/recorded inputs — this file
+ * renders, it never invents. Red only confirmed+active (the
+ * model decides); absence reads NO_DATA, never green. */
+import React from 'react';
+import type { GlobeBubble, FocusSummary, LayerRow, RoomSummary } from '../globe-living-depth';
+
+const TONE_CLASS: Record<string, string> = {
+  red: 'border-[#FF3B30]/80 bg-[#FF3B30]/20 text-white shadow-[0_0_14px_rgba(255,59,48,.55)]',
+  amber: 'border-[#FFB020]/70 bg-[#050505]/88 text-[#FFB020]',
+  cyan: 'border-[#00B7FF]/35 bg-[#050505]/82 text-[#d7f3ff]',
+  violet: 'border-[#8B5CFF]/50 bg-[#050505]/82 text-[#e6dcff]',
+  neutral: 'border-white/25 bg-[#050505]/82 text-[#B8B8B8]',
+};
+
+const BUBBLE_POS: Record<GlobeBubble['id'], string> = {
+  view: 'left-14 top-12',
+  layers: 'right-14 top-12',
+  focus: 'left-14 bottom-14',
+  star: 'right-24 bottom-14',
+  execution: 'left-1/2 top-12 -translate-x-1/2 hidden md:block',
+};
+
+/** Expandable info bubbles: tap a bubble to see the recorded
+ * lines and reality label behind it; tap again to collapse. */
+export const GlobeDepthBubbles: React.FC<{ bubbles: GlobeBubble[] }> = ({ bubbles }) => {
+  const [expanded, setExpanded] = React.useState<GlobeBubble['id'] | null>(null);
+  return (
+    <>
+      {bubbles.map((b) => {
+        const open = expanded === b.id;
+        return (
+          <span key={b.id} className={`absolute z-20 max-w-[min(260px,72vw)] ${BUBBLE_POS[b.id]}`}>
+            <button
+              type="button"
+              aria-expanded={open}
+              aria-label={`${b.text} — ${open ? 'collapse' : 'expand'} recorded detail`}
+              onClick={() => setExpanded(open ? null : b.id)}
+              className={`block min-h-[32px] rounded-2xl rounded-bl-sm border px-2.5 py-1.5 text-left font-mono text-[9px] leading-snug backdrop-blur ${TONE_CLASS[b.tone] ?? TONE_CLASS.cyan}`}
+            >
+              {b.text} <span aria-hidden>{open ? '▾' : '▸'}</span>
+            </button>
+            {open && (
+              <span className="mt-1 block rounded-xl border border-white/20 bg-[#050505]/94 p-2 font-mono text-[9px] leading-snug text-[#d7f3ff] backdrop-blur">
+                <span className="mb-1 inline-block rounded border border-white/25 px-1 py-0.5 text-[8px] font-bold text-white">
+                  REALITY: {b.reality}
+                </span>
+                {b.detail.map((line, i) => (
+                  <span key={i} className="block">· {line}</span>
+                ))}
+              </span>
+            )}
+          </span>
+        );
+      })}
+    </>
+  );
+};
+
+export interface GlobeDepthPanelProps {
+  focus: FocusSummary;
+  layers: LayerRow[];
+  rooms: RoomSummary[];
+  onToggleLayer: (id: string) => void;
+  onOpenTab: (tab: string) => void;
+}
+
+/** Collapsible depth panel: focus summary, layer rows with their
+ * recorded status contracts, and themed-room summaries staffed
+ * only from recorded assignments. Closed by default so the map
+ * stays full-screen; internal scroll only, never page scroll. */
+export const GlobeDepthPanel: React.FC<GlobeDepthPanelProps> = ({
+  focus, layers, rooms, onToggleLayer, onOpenTab,
+}) => {
+  const [open, setOpen] = React.useState(false);
+  if (!open) {
+    return (
+      <button
+        type="button"
+        aria-expanded={false}
+        aria-label="Expand Globe depth panel — focus, layers, themed rooms"
+        onClick={() => setOpen(true)}
+        className="flex h-8 items-center rounded-md border border-white/25 bg-[#050505]/85 px-2 font-mono text-[9px] font-bold text-white backdrop-blur hover:border-[#00B7FF]/70"
+      >
+        DEPTH ▸
+      </button>
+    );
+  }
+  return (
+    <section
+      aria-label="Globe depth — focus, layers, themed rooms"
+      className="fixed left-2 top-11 z-30 max-h-[68dvh] w-[min(340px,86vw)] space-y-3 overflow-y-auto rounded-xl border border-[#00B7FF]/40 bg-[#050505]/96 p-3 shadow-[0_0_30px_rgba(0,183,255,.25)] backdrop-blur"
+    >
+      <div className="flex items-center justify-between">
+        <span className="font-mono text-[11px] font-bold text-white">🌐 GLOBE DEPTH</span>
+        <button
+          type="button"
+          aria-expanded={true}
+          aria-label="Collapse Globe depth panel"
+          onClick={() => setOpen(false)}
+          className="flex h-9 w-9 items-center justify-center rounded-md border border-white/25 font-mono text-white"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div aria-label="Focus summary" className={`rounded-lg border p-2 ${TONE_CLASS[focus.tone] ?? TONE_CLASS.cyan}`}>
+        <p className="font-mono text-[10px] font-bold text-white">
+          FOCUS · {focus.headline}{' '}
+          <span className="rounded border border-white/25 px-1 py-0.5 text-[8px]">{focus.reality}</span>
+        </p>
+        {focus.lines.map((line, i) => (
+          <p key={i} className="font-mono text-[10px] leading-snug">{line}</p>
+        ))}
+        <button
+          type="button"
+          onClick={() => onOpenTab('intelligence')}
+          className="mt-1.5 min-h-[40px] w-full rounded-lg border border-[#00B7FF]/50 px-2 font-mono text-[10px] font-bold text-white"
+        >
+          WHAT’S HERE? → INTELLIGENCE
+        </button>
+      </div>
+
+      <div aria-label="Layer depth">
+        <p className="font-mono text-[10px] font-bold text-[#00B7FF]">LAYERS — RECORDED STATUS</p>
+        {layers.map((l) => (
+          <button
+            key={l.id}
+            type="button"
+            aria-pressed={l.state !== 'OFF'}
+            aria-label={`${l.label} layer ${l.state} — toggle`}
+            onClick={() => onToggleLayer(l.id)}
+            className={`mt-1 block w-full rounded-lg border p-2 text-left ${
+              l.state === 'FOCUSED'
+                ? 'border-[#00B7FF]/70 bg-[#00B7FF]/10'
+                : l.state === 'ON'
+                  ? 'border-white/30 bg-[#101010]'
+                  : 'border-white/12 bg-[#0b0b0b]'
+            }`}
+          >
+            <span className="font-mono text-[10px] font-bold text-white">
+              {l.label.toUpperCase()} · {l.state}{' '}
+              <span className="rounded border border-white/25 px-1 py-0.5 text-[8px] text-[#B8B8B8]">{l.reality}</span>
+            </span>
+            <span className="block font-mono text-[9px] leading-snug text-[#B8B8B8]">{l.statusText}</span>
+          </button>
+        ))}
+      </div>
+
+      <div aria-label="Themed rooms">
+        <p className="font-mono text-[10px] font-bold text-[#8B5CFF]">THEMED ROOMS — RECORDED STAFFING</p>
+        {rooms.map((r) => (
+          <button
+            key={r.id}
+            type="button"
+            aria-label={`Open ${r.label} room on the Globe`}
+            onClick={() => onOpenTab(r.routeTab)}
+            className="mt-1 block w-full rounded-lg border bg-[#101010] p-2 text-left"
+            style={{ borderColor: `${r.accent}66` }}
+          >
+            <span className="font-mono text-[10px] font-bold text-white">
+              {r.icon} {r.label.toUpperCase()} · {r.presenceState}{' '}
+              <span className="rounded border border-white/25 px-1 py-0.5 text-[8px] text-[#B8B8B8]">{r.reality}</span>
+            </span>
+            <span className="block font-mono text-[9px] leading-snug text-[#d7f3ff]">
+              {r.holder} — {r.role} assignment · {r.taskLabel}
+            </span>
+            <span className="block font-mono text-[9px] leading-snug text-[#B8B8B8]">{r.presenceBasis}</span>
+          </button>
+        ))}
+        <p className="mt-1 font-mono text-[9px] text-[#B8B8B8]">
+          Rooms are visual identity; only a recorded assignment/task is claimed as activity.
+        </p>
+      </div>
+    </section>
+  );
+};
