@@ -69,6 +69,70 @@ const TASK_KINDS = [
   { kind: "PERP_MARKET_RESEARCH", label: "Perp research — dYdX market observation (no position)" },
 ];
 
+
+/* Daniel 2026-12-13: bots grab free APIs for Crypto World,
+ * Earnings World and World Map. STAR supervises; every Tribe
+ * principal also runs ONE recorded API discovery/acquisition
+ * task per tick. Keyless candidates are live-probed read-only.
+ * Free-key candidates are NEVER auto-signed-up server-side and
+ * auth/CAPTCHA is never bypassed: they queue for existing-
+ * account check (incl. second email) -> Secure Vault signup ->
+ * key straight into Netlify env (server-only) -> live verify.
+ * No personal information, card, KYC or paid tier is used. */
+export const API_DISCOVERY_CATALOG = [
+  { id:"deribit-public", domain:"CRYPTO", provider:"Deribit public", costClass:"FREE_WITH_LIMITS", probeUrl:"https://www.deribit.com/api/v2/public/get_index_price?index_name=btc_usd" },
+  { id:"rugcheck", domain:"CRYPTO", provider:"RugCheck", costClass:"FREE_KEYLESS", probeUrl:"https://api.rugcheck.xyz/v1/tokens/EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v/report/summary" },
+  { id:"beefy", domain:"CRYPTO", provider:"Beefy", costClass:"FREE_KEYLESS", probeUrl:"https://api.beefy.finance/vaults" },
+  { id:"blockchair", domain:"CRYPTO", provider:"Blockchair", costClass:"FREE_WITH_LIMITS", probeUrl:"https://api.blockchair.com/bitcoin/stats" },
+  { id:"birdeye", domain:"CRYPTO", provider:"Birdeye", costClass:"FREE_KEY_REQUIRED", envName:"MTI6_BIRDEYE_API_KEY" },
+  { id:"lifi-key", domain:"CRYPTO", provider:"LI.FI Partner key", costClass:"FREE_KEY_REQUIRED", envName:"MTI6_LIFI_API_KEY" },
+  { id:"the-graph", domain:"CRYPTO", provider:"The Graph", costClass:"FREEMIUM", envName:"MTI6_THEGRAPH_API_KEY" },
+  { id:"cryptocompare", domain:"CRYPTO", provider:"CryptoCompare", costClass:"FREEMIUM", envName:"MTI6_CRYPTOCOMPARE_API_KEY" },
+  { id:"relay-key", domain:"CRYPTO", provider:"Relay dashboard key", costClass:"FREE_KEY_REQUIRED", envName:"MTI6_RELAY_API_KEY" },
+  { id:"coinmarketcap-basic", domain:"CRYPTO", provider:"CoinMarketCap Basic", costClass:"FREEMIUM", envName:"MTI6_CMC_API_KEY", note:"No-card free tier per docs; verify at signup." },
+  { id:"ankr", domain:"CRYPTO", provider:"Ankr Freemium", costClass:"FREEMIUM", envName:"MTI6_ANKR_API_KEY", note:"No-card sign-in per docs; governor under free credits." },
+  { id:"0x", domain:"CRYPTO", provider:"0x", costClass:"FREE_KEY_REQUIRED", envName:"MTI6_0X_API_KEY", note:"Verify no-card free dashboard key before signup." },
+  { id:"remotive", domain:"EARNINGS", provider:"Remotive", costClass:"FREE_KEYLESS", probeUrl:"https://remotive.com/api/remote-jobs?limit=1" },
+  { id:"arbeitnow", domain:"EARNINGS", provider:"Arbeitnow", costClass:"FREE_KEYLESS", probeUrl:"https://www.arbeitnow.com/api/job-board-api" },
+  { id:"jobicy", domain:"EARNINGS", provider:"Jobicy", costClass:"FREE_KEYLESS", probeUrl:"https://jobicy.com/api/v2/remote-jobs?count=1" },
+  { id:"himalayas", domain:"EARNINGS", provider:"Himalayas", costClass:"FREE_KEYLESS", probeUrl:"https://himalayas.app/jobs/api?limit=1" },
+  { id:"etsy", domain:"EARNINGS", provider:"Etsy Open API", costClass:"FREE_KEY_REQUIRED", envName:"MTI6_ETSY_API_KEY" },
+  { id:"usajobs", domain:"EARNINGS", provider:"USAJobs", costClass:"FREE_KEY_REQUIRED", envName:"MTI6_USAJOBS_API_KEY" },
+  { id:"jooble", domain:"EARNINGS", provider:"Jooble", costClass:"FREE_KEY_REQUIRED", envName:"MTI6_JOOBLE_API_KEY" },
+  { id:"census-acs", domain:"EARNINGS", provider:"Census ACS", costClass:"FREE_KEY_REQUIRED", envName:"MTI6_CENSUS_API_KEY" },
+  { id:"themuse", domain:"EARNINGS", provider:"The Muse", costClass:"FREE_KEY_REQUIRED", envName:"MTI6_THEMUSE_API_KEY" },
+  { id:"reed", domain:"EARNINGS", provider:"Reed Jobs", costClass:"FREE_KEY_REQUIRED", envName:"MTI6_REED_API_KEY" },
+  { id:"hud-fmr", domain:"EARNINGS", provider:"HUD Fair Market Rent", costClass:"FREE_KEY_REQUIRED", envName:"MTI6_HUD_API_TOKEN" },
+  { id:"youtube-data", domain:"EARNINGS", provider:"YouTube Data API", costClass:"FREE_KEY_REQUIRED", envName:"MTI6_YOUTUBE_API_KEY", note:"Existing Google account check first; content/creator discovery." },
+  { id:"rainviewer", domain:"WORLD", provider:"RainViewer", costClass:"FREE_WITH_LIMITS", probeUrl:"https://api.rainviewer.com/public/weather-maps.json", note:"Non-commercial free terms; attribution required." },
+  { id:"citybikes", domain:"WORLD", provider:"CityBikes", costClass:"FREE_KEYLESS", probeUrl:"https://api.citybik.es/v2/networks?fields=id,name" },
+  { id:"noaa-coops", domain:"WORLD", provider:"NOAA CO-OPS tides", costClass:"FREE_KEYLESS", probeUrl:"https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?date=latest&station=8518750&product=water_level&datum=MLLW&time_zone=gmt&units=english&format=json&application=MTI6" },
+  { id:"nasa-eonet", domain:"WORLD", provider:"NASA EONET", costClass:"FREE_KEYLESS", probeUrl:"https://eonet.gsfc.nasa.gov/api/v3/events?status=open&limit=1" },
+  { id:"nasa-firms", domain:"WORLD", provider:"NASA FIRMS", costClass:"FREE_KEY_REQUIRED", envName:"MTI6_NASA_FIRMS_MAP_KEY" },
+  { id:"openaq", domain:"WORLD", provider:"OpenAQ", costClass:"FREE_KEY_REQUIRED", envName:"MTI6_OPENAQ_API_KEY" },
+  { id:"guardian", domain:"WORLD", provider:"The Guardian Open Platform", costClass:"FREE_KEY_REQUIRED", envName:"MTI6_GUARDIAN_API_KEY", note:"Non-commercial developer tier." },
+  { id:"ticketmaster", domain:"WORLD", provider:"Ticketmaster Discovery", costClass:"FREE_KEY_REQUIRED", envName:"MTI6_TICKETMASTER_API_KEY" },
+  { id:"opensky-account", domain:"WORLD", provider:"OpenSky account", costClass:"FREE_OAUTH", envName:"MTI6_OPENSKY_CLIENT_ID", envName2:"MTI6_OPENSKY_CLIENT_SECRET" },
+  { id:"reliefweb", domain:"WORLD", provider:"ReliefWeb", costClass:"FREE_KEY_REQUIRED", envName:"MTI6_RELIEFWEB_APPNAME", note:"Pre-approved appname required." },
+  { id:"tfl-key", domain:"WORLD", provider:"TfL Unified API key", costClass:"FREE_KEY_REQUIRED", envName:"MTI6_TFL_API_KEY" },
+  { id:"511ny", domain:"WORLD", provider:"511NY", costClass:"FREE_KEY_REQUIRED", envName:"MTI6_511NY_API_KEY", note:"Manual weekly review; attribution required." },
+];
+async function apiDiscoveryTask(deps, candidate) {
+  const base = { candidateId: candidate.id, domain: candidate.domain, provider: candidate.provider, costClass: candidate.costClass, supervisor: "STAR", execution: "DISABLED" };
+  if (!candidate.probeUrl) {
+    return { ...base, state: "QUEUED", acquisitionState: "EXISTING_ACCOUNT_CHECK", envName: candidate.envName ?? null, envName2: candidate.envName2 ?? null,
+      evidence: `${candidate.provider} queued: check existing accounts (incl. second email) first, then Secure Vault free signup only if no card/KYC/paid step, key straight to Netlify env ${candidate.envName ?? "TBD"} (server-only), live-verify before claiming. No auth bypass.${candidate.note ? " " + candidate.note : ""}` };
+  }
+  const fetchImpl = deps.fetchImpl ?? globalThis.fetch;
+  try {
+    const res = await fetchImpl(candidate.probeUrl, { headers: { Accept: "application/json", "User-Agent": "MTI6-Bot-Discovery/1.0" }, signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS) });
+    if (!res.ok) return { ...base, state: "NO_DATA", acquisitionState: "KEYLESS_PROBE_FAILED", evidence: `${candidate.provider} keyless probe HTTP ${res.status}; not claimed live, retry next rotation.${candidate.note ? " " + candidate.note : ""}` };
+    return { ...base, state: "OBSERVED", acquisitionState: "KEYLESS_PROBE_OK", evidence: `${candidate.provider} keyless endpoint answered HTTP ${res.status} read-only; ready to wire/govern, no account or key needed.${candidate.note ? " " + candidate.note : ""}` };
+  } catch {
+    return { ...base, state: "NO_DATA", acquisitionState: "KEYLESS_PROBE_FAILED", evidence: `${candidate.provider} keyless probe unreachable this tick; nothing invented.` };
+  }
+}
+
 function fail(code, message, status) {
   return envelope(false, "bots", null, { code, message }, status);
 }
@@ -272,6 +336,10 @@ export async function runServerBotTick({ store, trigger, deployContext, deps = {
     } catch {
       outcome = { state: "NO_DATA", evidence: "Task failed server-side this tick; nothing invented." };
     }
+    const candidate = API_DISCOVERY_CATALOG[(i % 3) * 12 + ((Math.floor(i / 3) + (tickIndex - 1) * 4) % 12)]; // 4/domain/tick, full 36 over 3 ticks
+    let apiDiscovery;
+    try { apiDiscovery = await apiDiscoveryTask(deps, candidate); }
+    catch { apiDiscovery = { candidateId: candidate.id, domain: candidate.domain, provider: candidate.provider, costClass: candidate.costClass, supervisor: "STAR", state: "NO_DATA", acquisitionState: "KEYLESS_PROBE_FAILED", evidence: "API discovery task failed server-side; nothing invented.", execution: "DISABLED" }; }
     const task = {
       principal,
       workerId: `${principal}-W${tickIndex}`,
@@ -279,6 +347,7 @@ export async function runServerBotTick({ store, trigger, deployContext, deps = {
       label,
       state: outcome.state,
       evidence: outcome.evidence,
+      apiDiscovery,
       execution: "DISABLED",
     };
     if (kind === "DEX_PRACTICE_QUOTE") {
@@ -304,12 +373,23 @@ export async function runServerBotTick({ store, trigger, deployContext, deps = {
     deployContext: deployContext ?? "UNKNOWN",
     supervisor: "STAR",
     enabledBots: ENABLED_BOTS,
+    apiDiscoverySummary: {
+      supervisor: "STAR",
+      assigned: tasks.length,
+      keylessObserved: tasks.filter((t) => t.apiDiscovery?.acquisitionState === "KEYLESS_PROBE_OK").length,
+      keylessFailed: tasks.filter((t) => t.apiDiscovery?.acquisitionState === "KEYLESS_PROBE_FAILED").length,
+      freeKeyQueued: tasks.filter((t) => t.apiDiscovery?.acquisitionState === "EXISTING_ACCOUNT_CHECK").length,
+      domains: { CRYPTO: tasks.filter((t) => t.apiDiscovery?.domain === "CRYPTO").length, EARNINGS: tasks.filter((t) => t.apiDiscovery?.domain === "EARNINGS").length, WORLD: tasks.filter((t) => t.apiDiscovery?.domain === "WORLD").length },
+      catalogSize: API_DISCOVERY_CATALOG.length,
+      policy: "Keyless probe live; free-key queue existing-account check -> Secure Vault signup -> Netlify env server-only -> live verify. No bypass, personal info, card, KYC or paid tier.",
+      execution: "DISABLED",
+    },
     workers,
     startedAt,
     finishedAt,
     tasks,
     execution: "DISABLED",
-    note: "Server-side practice/research tick. Bots observed and recorded; nothing signed, sent, swapped, or earned.",
+    note: "Server-side practice/research + API discovery/acquisition tick supervised by STAR. Bots observed, probed keyless APIs and queued free-key acquisition; nothing signed, sent, swapped, or earned.",
   };
   const nextHistory = [run, ...(prevRecord?.history ?? [])].slice(0, HISTORY_CAP);
   const quoteTask = tasks.find((t) => t.kind === "DEX_PRACTICE_QUOTE");

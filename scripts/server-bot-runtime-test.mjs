@@ -3,7 +3,7 @@
 import {
   runServerBotTick, readServerBotStatus,
   handleBotsTick, handleBotsServerStatus, handleBotsServerRuns,
-  TRIBE_PRINCIPALS, MIN_TICK_INTERVAL_MS,
+  TRIBE_PRINCIPALS, MIN_TICK_INTERVAL_MS, API_DISCOVERY_CATALOG,
 } from '../netlify/functions/mti6-bot-runtime-core.mjs';
 
 let passed = 0, failed = 0;
@@ -41,7 +41,7 @@ const fetchImpl = async (url) => {
   if (u.includes('mempool.space')) return new Response('900000');
   if (u.includes('curve.finance')) return Response.json({ data: { poolData: [{ name: '3pool', usdTotal: 160000000 }] } });
   if (u.includes('dydx.trade')) return Response.json({ markets: { 'BTC-USD': { ticker: 'BTC-USD', oraclePrice: '97000' } } });
-  throw new Error('unexpected url ' + u);
+  return Response.json({ ok: true }); // API discovery keyless probes
 };
 const deps = (now) => ({ fetchImpl, coingeckoKey: 'test-key-not-real', now, sleep: async () => {} });
 
@@ -64,6 +64,9 @@ check('quote observed', r1.run.tasks.find(t=>t.kind==='DEX_PRACTICE_QUOTE').stat
 check('first quote WOULD_SKIP', r1.run.tasks.find(t=>t.kind==='DEX_PRACTICE_QUOTE').practiceSignal === 'WOULD_SKIP');
 check('dex research solana only', /1 Solana pairs/.test(r1.run.tasks.find(t=>t.kind==='DEX_PAIR_RESEARCH').evidence));
 check('market observed', /BTC \$97,000/.test(r1.run.tasks.find(t=>t.kind==='MARKET_RESEARCH').evidence));
+check('api discovery catalog 36 all domains', API_DISCOVERY_CATALOG.length === 36 && ['CRYPTO','EARNINGS','WORLD'].every(d => API_DISCOVERY_CATALOG.some(c => c.domain === d)));
+check('api discovery assigned all 12 STAR supervised', r1.run.tasks.every(t => t.apiDiscovery && t.apiDiscovery.supervisor === 'STAR') && r1.run.apiDiscoverySummary.assigned === 12 && r1.run.apiDiscoverySummary.catalogSize === 36);
+check('api discovery keyless observed + free-key queued honest', r1.run.apiDiscoverySummary.keylessObserved > 0 && r1.run.tasks.filter(t=>t.apiDiscovery.acquisitionState==='EXISTING_ACCOUNT_CHECK').every(t=>/existing accounts/.test(t.apiDiscovery.evidence) && /No auth bypass/.test(t.apiDiscovery.evidence)));
 check('no execution anywhere', JSON.stringify(r1.run).includes('"execution":"DISABLED"') && !/EXECUTED|signedTransaction|privateKey/.test(JSON.stringify(r1.run)));
 
 /* rate limit */

@@ -24,6 +24,11 @@ export interface ServerBotTask {
   quoteUsdc?: number | null;
   practiceSignal?: string;
   practiceNote?: string;
+  apiDiscovery?: {
+    candidateId: string; domain: 'CRYPTO' | 'EARNINGS' | 'WORLD'; provider: string;
+    costClass: string; supervisor: 'STAR'; state: string; acquisitionState: string;
+    envName?: string | null; envName2?: string | null; evidence: string; execution: 'DISABLED';
+  };
 }
 
 export interface ServerBotRun {
@@ -34,6 +39,7 @@ export interface ServerBotRun {
   supervisor: string;
   enabledBots?: { supervisor: string; principals: string[]; workersPerPrincipal: number; totalEnabled: number; execution: 'DISABLED' };
   workers?: { workerId: string; principal: string; kind: string; state: string; execution: 'DISABLED' }[];
+  apiDiscoverySummary?: { supervisor: 'STAR'; assigned: number; keylessObserved: number; keylessFailed: number; freeKeyQueued: number; domains: Record<string, number>; catalogSize: number; policy: string; execution: 'DISABLED' };
   startedAt: string;
   finishedAt: string;
   tasks: ServerBotTask[];

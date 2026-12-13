@@ -44,7 +44,7 @@ function ServerBotRuntimeSection() {
         PAIR/POOL/RPC/NETWORK/MARKET RESEARCH — WHILE THIS PAGE IS CLOSED. SCHEDULE */15
         FIRES ONLY ON PUBLISHED PRODUCTION (NETLIFY RULE); PREVIEW TICKS ARE DRIVEN BY
         THE MUSE SCHEDULED WORKER OR THE BUTTON BELOW UNTIL A PRODUCTION/VPS RULING.
-        PRACTICE SIGNALS ARE WOULD_WATCH / WOULD_SKIP — NO ORDERS, NO FILLS, NO EARNINGS.
+        PRACTICE SIGNALS ARE WOULD_WATCH / WOULD_SKIP — NO ORDERS, NO FILLS, NO EARNINGS. EACH PRINCIPAL ALSO RUNS A RECORDED API DISCOVERY/ACQUISITION TASK (CRYPTO / EARNINGS / WORLD): KEYLESS PROBED LIVE, FREE-KEY QUEUED FOR EXISTING-ACCOUNT CHECK → VAULT SIGNUP → NETLIFY ENV. NO BYPASS, CARD, KYC OR PAID TIER.
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <button
@@ -69,6 +69,11 @@ function ServerBotRuntimeSection() {
           <p className="font-mono text-[10px] text-white">
             LATEST SERVER TICK #{latest.tickIndex} · {latest.trigger} · {latest.deployContext} · {latest.finishedAt}
           </p>
+          {latest.apiDiscoverySummary && (
+            <p className="font-mono text-[9px] text-[#00B7FF]">
+              API DISCOVERY (STAR SUPERVISES): {latest.apiDiscoverySummary.keylessObserved} KEYLESS OBSERVED · {latest.apiDiscoverySummary.freeKeyQueued} FREE-KEY QUEUED · CATALOG {latest.apiDiscoverySummary.catalogSize}
+            </p>
+          )}
           {latest.tasks.map((t, i) => (
             <div key={i} className="rounded border border-white/10 bg-[#050505] px-3 py-2">
               <p className="font-mono text-[10px] text-white">
@@ -76,6 +81,11 @@ function ServerBotRuntimeSection() {
                 {t.practiceSignal ? ` · ${t.practiceSignal}` : ''}
               </p>
               <p className="font-mono text-[9px] leading-relaxed text-[#B8B8B8]">{t.evidence}</p>
+              {t.apiDiscovery && (
+                <p className="font-mono text-[9px] leading-relaxed text-[#00B7FF]">
+                  API {t.apiDiscovery.domain} · {t.apiDiscovery.provider} · {t.apiDiscovery.costClass} · {t.apiDiscovery.acquisitionState} — {t.apiDiscovery.evidence}
+                </p>
+              )}
               {t.practiceNote && (
                 <p className="font-mono text-[9px] leading-relaxed text-[#FFB020]">{t.practiceNote}</p>
               )}
