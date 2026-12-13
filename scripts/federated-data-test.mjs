@@ -21,8 +21,8 @@ const registry = readFileSync('packages/knowledge-data/src/api-registry-catalog-
 
 /* ---- catalog shape (text-level; tsc proves the types) ---- */
 const catIds = [...catalog.matchAll(/\{ id: '([a-z0-9-]+)', title:/g)].map((m) => m[1]);
-ok(catIds.length === 30, `categories ${catIds.length}`);
-ok(new Set(catIds).size === 30, 'unique category ids');
+ok(catIds.length === 48, `categories ${catIds.length}`);
+ok(new Set(catIds).size === 48, 'unique category ids');
 for (const slot of ['PRIMARY', 'SECONDARY', 'TERTIARY', 'FALLBACK']) {
   ok((catalog.match(new RegExp(`R\\('${slot}'`, 'g')) ?? []).length >= 25, `slot ${slot} populated`);
 }
@@ -36,7 +36,7 @@ ok(catalog.includes("'CoinMarketCap Basic', 'WIRED'") && catalog.includes('MTI6_
 for (const planned of ['MTI6_LIFI_API_KEY', 'MTI6_RELAY_API_KEY', 'MTI6_OPENAQ_API_KEY', 'MTI6_NASA_FIRMS_MAP_KEY']) {
   ok(catalog.includes(planned), `planned key name ${planned}`);
 }
-ok(catalog.includes('federatedViolations') && catalog.includes('categories-not-30') && catalog.includes('cmc-route'), 'violation guards');
+ok(catalog.includes('federatedViolations') && catalog.includes('categories-under-40') && catalog.includes('cmc-route'), 'violation guards');
 ok(!/[A-Za-z0-9]{32,}/.test(catalog.replace(/PROBE_VERIFIED_2026_12_13/g, '')), 'no secret-looking token in catalog');
 
 /* ---- wiring surfaces ---- */
@@ -49,7 +49,7 @@ ok(!/console\.log/.test(cmcGw), 'CMC handler never logs');
 ok(panels.includes("'federated-data'") && panels.includes("workspaceId: 'rpc-infrastructure'"), 'strip mounted');
 ok(strip.includes('FederatedDataStrip') && strip.includes('fetchCmcQuotes'), 'strip renders CMC read');
 ok(star.includes('federatedDataAnswer') && catalog.includes('federatedStarLine'), 'STAR conversation');
-ok(registry.includes("id: 'coinmarketcap-basic'") && registry.includes("keyStatus: 'NOT_CONFIGURED'"), 'registry honest key status');
+ok(registry.includes("id: 'coinmarketcap-basic'") && registry.includes("keyStatus: 'CONFIGURED'"), 'registry CMC live-verified key status');
 
 /* ---- gateway behavior, mocked upstream ---- */
 const jsonRes = (status, body) => ({
@@ -130,5 +130,27 @@ res = await handleCmcGlobalMetrics({}, 'test-key', async () => jsonRes(200, {
 }));
 body = await bodyOf(res);
 ok(body.data.totalMarketCapUsd === 3000000000000 && body.data.ethDominancePct === null, 'global metrics normalized');
+
+/* ---- 40+ domains, ultimate fallback, privacy ---- */
+for (const id of ['delivery-packages','food-grocery','charting','explorers','nft','ai-models','threat-intel','device-security','cashback-retail','government-local','jobs-feeds','search-knowledge','social-streams','energy-environment','housing-rentals','sports-events']) {
+  ok(catIds.includes(id), `domain ${id}`);
+}
+ok(catalog.includes('PRIVACY_BY_CATEGORY') && catalog.includes('ultimateFallback'), 'privacy + ultimate exported');
+for (const cls of ['PUBLIC', 'PERSONAL', 'SENSITIVE', 'SECRET']) {
+  ok(catalog.includes(`'${cls}'`), `privacy class ${cls}`);
+}
+ok(catalog.includes("'wallet-positions': 'SECRET'") && catalog.includes("'device-security': 'SECRET'"), 'secret domains classified');
+ok(catalog.includes("terminal: 'NO_DATA'"), 'ultimate terminal NO_DATA');
+ok(catalog.includes('privacy-unclassified') && catalog.includes('ultimate-not-nodata'), 'privacy/ultimate violation guards');
+const gwSov = readFileSync('netlify/functions/mti6-proxy-sovereign.mjs', 'utf8');
+ok(gwSov.includes('"delivery-packages"') && gwSov.includes('"sports-events"'), 'gateway table 48-domain parity');
+ok(gwSov.includes('ultimateFallback') && gwSov.includes('PRIVACY_RULE'), 'gateway privacy/ultimate in route');
+
+/* ---- directory / real estate: lawful public only ---- */
+for (const id of ['public-directory', 'real-estate-public']) ok(catIds.includes(id), `lawful domain ${id}`);
+ok(catalog.includes('LAWFUL_PUBLIC_ONLY') && catalog.includes('scraping people'), 'lawful-public-only law recorded');
+ok(catalog.includes('lawful-banned-wired'), 'banned-source violation guard');
+ok(!/R\('PRIMARY', '(Zillow|Airbnb|Realtor|Redfin)'/.test(catalog), 'no listing-site primary lane');
+ok(catalog.includes("'public-directory': 'PERSONAL'") && catalog.includes("'real-estate-public': 'PERSONAL'"), 'directory/real-estate privacy PERSONAL');
 
 console.log(`federated-data ${n}/${n} checks passed`);

@@ -19,7 +19,7 @@ import { fetchDexDepth, type DexDepthKind } from '../live-data-dexdepth';
 import { fetchDepth2, type Depth2Kind } from '../live-data-depth2';
 import { fetchRpcFederation } from '../live-data-rpc';
 import { RPC_TIERS, rpcFederationSummary, rpcStarLine, type RpcTier } from '../rpc-federation';
-import { FEDERATED_CATEGORIES, federatedStarLine, federatedSummary, type FederatedWorld } from '../federated-data';
+import { FEDERATED_CATEGORIES, federatedStarLine, federatedSummary, privacyFor, type FederatedWorld } from '../federated-data';
 import { fetchCmcQuotes } from '../live-data-cmc';
 import { sovereignStarLine } from '../sovereign-federation';
 import { fetchSovereignHealth, fetchSovereignPrices } from '../live-data-sovereign';
@@ -233,7 +233,7 @@ const RpcFederationStrip: React.FC = () => {
 };
 
 
-/** Federated Data Architecture — 30 categories x 5 slots, bots
+/** Federated Data Architecture — 48 domains x 5 slots, bots
  *  catalog (Daniel 2026-12-13). Recorded catalog renders always;
  *  the CMC leg reads measured gateway quotes only (NO_DATA until
  *  MTI6_CMC_API_KEY is placed in Netlify and answers). No score. */
@@ -305,7 +305,7 @@ const FederatedDataStrip: React.FC = () => {
             <span className="text-white">{q.priceUsd !== null ? `$${q.priceUsd.toLocaleString()}` : 'UNKNOWN'}
               <span className="text-[#B8B8B8]">{q.change24hPct !== null ? ` · 24h ${q.change24hPct.toFixed(2)}%` : ' · 24h UNKNOWN'}</span></span>
           </p>
-        )) : <p className="font-mono text-[11px] text-[#B8B8B8]">{cmc.loading ? 'READING gateway cmc.quotesLatest…' : 'NO DATA — CMC leg wired but not answering yet (key placement in Netlify pending, or preview not redeployed). Price chain keeps serving; nothing invented, UNKNOWN never zero.'}</p>}
+        )) : <p className="font-mono text-[11px] text-[#B8B8B8]">{cmc.loading ? 'READING gateway cmc.quotesLatest…' : 'NO DATA — CMC leg not answering this read (preview redeploy or upstream). Price chain keeps serving; nothing invented, UNKNOWN never zero.'}</p>}
       </div>
       <SovereignSection />
       <div className="flex flex-wrap gap-1.5" role="group" aria-label="Federated world filter">
@@ -320,7 +320,7 @@ const FederatedDataStrip: React.FC = () => {
         {cats.map((c) => (
           <div key={c.id} className="rounded-lg bg-[#151515] px-3 py-2">
             <p className="font-mono text-[11px]"><span className="font-semibold text-white">{c.title}</span>
-              <span className="text-[#B8B8B8]"> · {c.world} · owner {c.owner} ({c.workerRole}) · STAR supervises</span></p>
+              <span className="text-[#B8B8B8]"> · {c.world} · owner {c.owner} ({c.workerRole}) · STAR supervises · privacy {privacyFor(c.id)} · ultimate NO_DATA</span></p>
             <p className="mt-0.5 font-mono text-[10px] leading-relaxed text-[#B8B8B8]">
               {c.routes.map((r, i) => (
                 <span key={r.slot}>{i > 0 ? ' → ' : ''}<span className="text-white/50">{r.slot}</span>{' '}

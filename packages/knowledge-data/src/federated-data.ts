@@ -61,7 +61,7 @@ export const FEDERATED_SLOTS: FederatedSlot[] =
 export const FEDERATED_CATEGORIES: FederatedCategory[] = [
   { id: 'crypto-prices', title: 'Crypto prices', world: 'CRYPTO', owner: 'JUDAH', workerRole: 'price observation', routes: [
     R('PRIMARY', 'CoinGecko', 'WIRED', 'FREEMIUM', 'MTI6_COINGECKO_API_KEY', 'crypto.simplePrice', 'Keyed gateway leg; Demo cap governed client-side.'),
-    R('SECONDARY', 'CoinMarketCap Basic', 'WIRED', 'FREEMIUM', 'MTI6_CMC_API_KEY', 'cmc.quotesLatest', 'Gateway wired 2026-12-13 (cmc.* read-only); key placement in Netlify pending browser leg — NOT_CONFIGURED until cmc.keyInfo answers. Not yet in the client PRICE_CHAIN fallthrough.'),
+    R('SECONDARY', 'CoinMarketCap Basic', 'WIRED', 'FREEMIUM', 'MTI6_CMC_API_KEY', 'cmc.quotesLatest', 'Gateway wired and key LIVE-VERIFIED 2026-12-13 (cmc.keyInfo configured, Basic 15,000 credits/month). Not yet in the client PRICE_CHAIN fallthrough; sovereign.prices super fallback tries it second.'),
     R('TERTIARY', 'DefiLlama Coins', 'WIRED', 'FREE_KEYLESS', null, null, 'PRICE_CHAIN lane.'),
     R('FALLBACK', 'CoinPaprika', 'WIRED', 'FREE_KEYLESS', null, null, 'PRICE_CHAIN lane; full chain carries 16 lanes.'),
     EM('Recorded cache / UNKNOWN', 'Timestamped recorded price or UNKNOWN — never zero, never a fresh claim.'),
@@ -269,12 +269,236 @@ export const FEDERATED_CATEGORIES: FederatedCategory[] = [
     R('FALLBACK', 'Recorded UNVERIFIED', 'DOCUMENTED', 'UNKNOWN', null, null, 'Never promoted without evidence.'),
     EM('NO_DATA', 'No address = NO_DATA, never $0.00 absence. Never seed/key/sign.'),
   ]},
+  { id: 'delivery-packages', title: 'Delivery / package tracking', world: 'GLOBE', owner: 'GAD', workerRole: 'delivery observation', routes: [
+    R('PRIMARY', 'USPS', 'DOCUMENTED', 'FREE_KEY_REQUIRED', null, null, 'Carrier account/API not connected; no tracking number leaves MTI6 without Daniel.'),
+    R('SECONDARY', 'UPS', 'DOCUMENTED', 'FREE_KEY_REQUIRED', null, null, 'Documented route only.'),
+    R('TERTIARY', 'FedEx', 'DOCUMENTED', 'FREE_KEY_REQUIRED', null, null, 'Documented route only.'),
+    R('FALLBACK', 'DHL', 'DOCUMENTED', 'FREE_KEY_REQUIRED', null, null, 'Documented route only.'),
+    R('EMERGENCY', 'NOT_CONNECTED / NO_DATA', 'NOT_CONNECTED', 'UNKNOWN', null, null, 'No fake pins, routes, or ETAs — fields UNKNOWN until a carrier connects.'),
+  ]},
+  { id: 'food-grocery', title: 'Food / grocery delivery', world: 'GLOBE', owner: 'REUBEN', workerRole: 'order observation', routes: [
+    R('PRIMARY', 'DoorDash', 'DOCUMENTED', 'UNKNOWN', null, null, 'Connector exists outside the app; in-app leg NOT_CONNECTED, no order placed by bots.'),
+    R('SECONDARY', 'Instacart', 'DOCUMENTED', 'UNKNOWN', null, null, 'Documented route only.'),
+    R('TERTIARY', 'Uber Eats', 'DOCUMENTED', 'UNKNOWN', null, null, 'Documented route only.'),
+    R('FALLBACK', 'Grubhub', 'DOCUMENTED', 'UNKNOWN', null, null, 'Documented route only.'),
+    R('EMERGENCY', 'NOT_CONNECTED / NO_DATA', 'NOT_CONNECTED', 'UNKNOWN', null, null, 'No fake order status or delivery ETA.'),
+  ]},
+  { id: 'charting', title: 'Charting / technical analysis', world: 'CRYPTO', owner: 'JUDAH', workerRole: 'chart observation', routes: [
+    R('PRIMARY', 'CoinGecko market chart', 'WIRED', 'FREEMIUM', 'MTI6_COINGECKO_API_KEY', 'crypto.marketChart', 'Keyed gateway history.'),
+    R('SECONDARY', 'DexScreener charts', 'WIRED', 'FREE_KEYLESS', null, null, 'Pair chart observation.'),
+    R('TERTIARY', 'TradingView widgets', 'DOCUMENTED', 'FREEMIUM', null, null, 'Widget embed documented; not wired, no account.'),
+    R('FALLBACK', 'Recorded series', 'DOCUMENTED', 'UNKNOWN', null, null, 'Timestamped recorded points.'),
+    EM('NO_DATA', 'No chart invented; gaps stay gaps.'),
+  ]},
+  { id: 'explorers', title: 'Blockchain explorers', world: 'CRYPTO', owner: 'NAPHTALI', workerRole: 'explorer reads', routes: [
+    R('PRIMARY', 'Etherscan', 'WIRED', 'FREEMIUM', 'ETHERSCAN_API_KEY', 'onchain.nativeBalance', 'Read-only.'),
+    R('SECONDARY', 'Blockscout', 'DOCUMENTED', 'FREE_KEYLESS', null, null, 'Multi-chain explorer surface.'),
+    R('TERTIARY', 'Basescan / Arbiscan / Polygonscan', 'DOCUMENTED', 'FREE_KEY_REQUIRED', null, null, 'Per-chain keys are Daniel free-signup decisions.'),
+    R('FALLBACK', 'Solscan', 'DOCUMENTED', 'FREE_KEY_REQUIRED', null, null, 'Solana explorer route.'),
+    EM('UNKNOWN', 'Unverified contract/address stays UNKNOWN — identity anchor rule.'),
+  ]},
+  { id: 'nft', title: 'NFT / collections', world: 'CRYPTO', owner: 'JOSEPH', workerRole: 'collection observation', routes: [
+    R('PRIMARY', 'OpenSea', 'PLANNED', 'FREE_KEY_REQUIRED', 'MTI6_OPENSEA_API_KEY', null, 'Free key signup not yet done; observation only when wired.'),
+    R('SECONDARY', 'Reservoir', 'DOCUMENTED', 'FREE_KEY_REQUIRED', null, null, 'Documented route.'),
+    R('TERTIARY', 'Alchemy NFT', 'DOCUMENTED', 'FREEMIUM', 'ALCHEMY_API_KEY', null, 'Same key family as on-chain leg; endpoint not wired.'),
+    R('FALLBACK', 'Recorded collections', 'DOCUMENTED', 'UNKNOWN', null, null, 'UNVERIFIED until sourced.'),
+    EM('NO_DATA', 'No floor price or ownership invented.'),
+  ]},
+  { id: 'ai-models', title: 'AI model routing', world: 'STAR', owner: 'STAR', workerRole: 'model supervision', routes: [
+    R('PRIMARY', 'OpenRouter', 'WIRED', 'FREEMIUM', 'MTI6_STAR_API_KEY', 'star.chat', 'Nemotron primary answering.'),
+    R('SECONDARY', 'Google Gemini', 'WIRED', 'FREEMIUM', 'GEMINI_API_KEY', 'star.providers', 'Verified fallback.'),
+    R('TERTIARY', 'Anthropic Claude', 'DOCUMENTED', 'PAID', 'ANTHROPIC_API_KEY', 'star.providers', 'Wired-unproven, $0 credits, funding excluded.'),
+    R('FALLBACK', 'Local / open-source models', 'DOCUMENTED', 'SELF_HOSTABLE', null, null, 'VPS-hosted later; no local model claimed today.'),
+    EM('UNKNOWN', 'Honest unavailable; never claim a model answered unmeasured.'),
+  ]},
+  { id: 'threat-intel', title: 'Security threat intelligence', world: 'INFRA', owner: 'BENJAMIN', workerRole: 'threat flags', routes: [
+    R('PRIMARY', 'GoPlus / Honeypot.is', 'WIRED', 'FREE_KEYLESS', null, null, 'Token-safety legs already wired.'),
+    R('SECONDARY', 'AbuseIPDB', 'PLANNED', 'FREE_KEY_REQUIRED', 'MTI6_ABUSEIPDB_API_KEY', null, 'Free key signup queued.'),
+    R('TERTIARY', 'VirusTotal', 'PLANNED', 'FREEMIUM', 'MTI6_VIRUSTOTAL_API_KEY', null, 'Free key signup queued; file/hash privacy: never upload personal files.'),
+    R('FALLBACK', 'Have I Been Pwned', 'DOCUMENTED', 'PAID', null, null, 'Paid API; Daniel decision, email never sent without him.'),
+    EM('UNKNOWN', 'Unknown threat state is UNKNOWN — never SAFE, never green absence.'),
+  ]},
+  { id: 'device-security', title: 'Device security / identity', world: 'INFRA', owner: 'BENJAMIN', workerRole: 'owner lock', routes: [
+    R('PRIMARY', 'Owner lock (appLock)', 'WIRED', 'UNKNOWN', 'MTI6_APP_LOCK_HASH', 'appLock.status', 'Inactive until Daniel finishes building and sets it.'),
+    R('SECONDARY', 'WebAuthn / passkeys', 'DOCUMENTED', 'FREE_KEYLESS', null, null, 'Documented route; no credential created by bots.'),
+    R('TERTIARY', '2FA / Authenticator', 'DOCUMENTED', 'UNKNOWN', null, null, 'Daniel-held factor; codes never in chat/repo.'),
+    R('FALLBACK', 'Biometrics', 'NOT_CONNECTED', 'UNKNOWN', null, null, 'Device capability not wired.'),
+    R('EMERGENCY', 'OWNER_GATED / NO_DATA', 'NOT_CONNECTED', 'UNKNOWN', null, null, 'No identity asserted without Daniel.'),
+  ]},
+  { id: 'cashback-retail', title: 'Cashback / retail / coupons', world: 'EARNINGS', owner: 'ISSACHAR', workerRole: 'deal observation', routes: [
+    R('PRIMARY', 'Rakuten', 'DOCUMENTED', 'UNKNOWN', null, null, 'No affiliate/account leg wired.'),
+    R('SECONDARY', 'TopCashback', 'DOCUMENTED', 'UNKNOWN', null, null, 'Documented route.'),
+    R('TERTIARY', 'Walmart / Target catalogs', 'DOCUMENTED', 'UNKNOWN', null, null, 'Retail observation documented; no purchase by bots.'),
+    R('FALLBACK', 'Deal aggregation', 'DOCUMENTED', 'UNKNOWN', null, null, 'Recorded deals only with source + date.'),
+    EM('NO_DATA', 'No cashback rate or earnings invented.'),
+  ]},
+  { id: 'government-local', title: 'Government / local services', world: 'GLOBE', owner: 'ASHER', workerRole: 'civic data', routes: [
+    R('PRIMARY', 'NYC Open Data', 'DOCUMENTED', 'FREE_KEYLESS', null, null, 'Socrata surface documented.'),
+    R('SECONDARY', 'US Census', 'PLANNED', 'FREE_KEY_REQUIRED', 'MTI6_CENSUS_API_KEY', null, 'Free key in bot acquisition queue.'),
+    R('TERTIARY', 'State open data', 'DOCUMENTED', 'FREE_KEYLESS', null, null, 'Per-state surfaces.'),
+    R('FALLBACK', 'HUD', 'PLANNED', 'FREE_KEY_REQUIRED', 'MTI6_HUD_API_KEY', null, 'Free key in bot acquisition queue.'),
+    EM('UNKNOWN', 'Neighborhood facts sourced or UNKNOWN.'),
+  ]},
+  { id: 'jobs-feeds', title: 'Jobs / grants / contracts feeds', world: 'EARNINGS', owner: 'ISSACHAR', workerRole: 'opportunity feeds', routes: [
+    R('PRIMARY', 'Remotive / Arbeitnow', 'DOCUMENTED', 'FREE_KEYLESS', null, null, 'Bot-probed keyless 2026-12-13; panel mount later. Rate limits respected.'),
+    R('SECONDARY', 'Himalayas / Jobicy', 'DOCUMENTED', 'FREE_KEYLESS', null, null, 'Bot-probed keyless.'),
+    R('TERTIARY', 'USAJobs', 'PLANNED', 'FREE_KEY_REQUIRED', 'MTI6_USAJOBS_API_KEY', null, 'Free key queued.'),
+    R('FALLBACK', 'Grants.gov / SAM.gov', 'DOCUMENTED', 'FREE_KEYLESS', null, null, 'Public feeds documented.'),
+    EM('NO_DATA', 'Eligibility-region listings never get map pins; no job invented.'),
+  ]},
+  { id: 'search-knowledge', title: 'Search / knowledge', world: 'GLOBE', owner: 'LEVI', workerRole: 'research', routes: [
+    R('PRIMARY', 'Universal Search MANUAL', 'WIRED', 'UNKNOWN', null, null, 'Governed manual search; bot research shadow only.'),
+    R('SECONDARY', 'Wikipedia / Wikidata', 'DOCUMENTED', 'FREE_KEYLESS', null, null, 'Documented route with attribution.'),
+    R('TERTIARY', 'Brave Search', 'PLANNED', 'FREEMIUM', 'MTI6_BRAVE_API_KEY', null, 'Free key decision queued.'),
+    R('FALLBACK', 'Recorded Project Knowledge', 'WIRED', 'UNKNOWN', null, null, 'Distilled only — never raw inbox/phone.'),
+    EM('UNKNOWN', 'Unverified stays UNVERIFIED; .onion never fetched normally.'),
+  ]},
+  { id: 'social-streams', title: 'Social / streams', world: 'GLOBE', owner: 'REUBEN', workerRole: 'stream observation', routes: [
+    R('PRIMARY', 'Twitch', 'WIRED', 'FREE_KEY_REQUIRED', 'MTI6_TWITCH_CLIENT_ID', 'streams.twitch', 'Public streams.'),
+    R('SECONDARY', 'Hacker News', 'WIRED', 'FREE_KEYLESS', null, null, 'Public observation.'),
+    R('TERTIARY', 'YouTube Data', 'PLANNED', 'FREE_KEY_REQUIRED', 'MTI6_YOUTUBE_API_KEY', null, 'Free key queued.'),
+    R('FALLBACK', 'Recorded channels', 'DOCUMENTED', 'UNKNOWN', null, null, 'Timestamped record.'),
+    EM('NO_DATA', 'No viewer counts or posts invented; private messages never surfaced.'),
+  ]},
+  { id: 'energy-environment', title: 'Energy / environment', world: 'GLOBE', owner: 'MANASSEH', workerRole: 'environment observation', routes: [
+    R('PRIMARY', 'Open-Meteo', 'DOCUMENTED', 'FREE_KEYLESS', null, null, 'Fetchers wired Tier 1; non-commercial licence note.'),
+    R('SECONDARY', 'NASA POWER / EONET', 'DOCUMENTED', 'FREE_KEYLESS', null, null, 'Documented routes.'),
+    R('TERTIARY', 'EIA', 'PLANNED', 'FREE_KEY_REQUIRED', 'MTI6_EIA_API_KEY', null, 'Free key queued.'),
+    R('FALLBACK', 'Recorded readings', 'DOCUMENTED', 'UNKNOWN', null, null, 'Timestamped.'),
+    EM('UNKNOWN', 'No energy/environment figure invented.'),
+  ]},
+  { id: 'housing-rentals', title: 'Housing / rentals', world: 'EARNINGS', owner: 'GAD', workerRole: 'housing observation', routes: [
+    R('PRIMARY', 'HUD / Census housing', 'PLANNED', 'FREE_KEY_REQUIRED', 'MTI6_HUD_API_KEY', null, 'Aggregate public data only.'),
+    R('SECONDARY', 'Recorded opportunities', 'WIRED', 'UNKNOWN', null, null, 'D4 gate: pin only from a real recorded location.'),
+    R('TERTIARY', 'RentCast', 'DOCUMENTED', 'FREEMIUM', null, null, 'Overage fees recorded — owner decision only, never auto-signup.'),
+    R('FALLBACK', 'NOT_CONNECTED listings', 'NOT_CONNECTED', 'UNKNOWN', null, null, 'No legitimate keyless Zillow/Airbnb API; never scraped.'),
+    R('EMERGENCY', 'NO_DATA', 'NOT_CONNECTED', 'UNKNOWN', null, null, 'No listing, rent, or availability invented.'),
+  ]},
+  { id: 'sports-events', title: 'Sports / events', world: 'GLOBE', owner: 'JOSEPH', workerRole: 'event observation', routes: [
+    R('PRIMARY', 'Ticketmaster', 'PLANNED', 'FREE_KEY_REQUIRED', 'MTI6_TICKETMASTER_API_KEY', null, 'Free key queued; discovery only, no purchase by bots.'),
+    R('SECONDARY', 'Recorded events', 'DOCUMENTED', 'UNKNOWN', null, null, 'Timestamped record.'),
+    R('TERTIARY', 'Open data calendars', 'DOCUMENTED', 'FREE_KEYLESS', null, null, 'Documented route.'),
+    R('FALLBACK', 'UNKNOWN', 'DOCUMENTED', 'UNKNOWN', null, null, 'No score/schedule invented.'),
+    EM('NO_DATA', 'Absence of an event feed is NO_DATA.'),
+  ]},
+  { id: 'public-directory', title: 'Public directory (lawful public only)', world: 'GLOBE', owner: 'ASHER', workerRole: 'directory observation', routes: [
+    R('PRIMARY', 'Government open data directories', 'DOCUMENTED', 'FREE_KEYLESS', null, null, 'Socrata/open-data business and facility directories published for reuse, attribution honoured.'),
+    R('SECONDARY', 'OpenStreetMap POI', 'DOCUMENTED', 'FREE_KEYLESS', null, null, 'Overpass POI for places/businesses only — never people, never personal data harvesting.'),
+    R('TERTIARY', 'State business registries', 'DOCUMENTED', 'FREE_KEYLESS', null, null, 'Official public registry portals used within their terms; no bulk scraping, no bypass.'),
+    R('FALLBACK', 'Recorded directory entries', 'DOCUMENTED', 'UNKNOWN', null, null, 'Entries Daniel records himself, with provenance and date.'),
+    R('EMERGENCY', 'NO_DATA', 'NOT_CONNECTED', 'UNKNOWN', null, null, 'No people-search brokers, no scraping people, no personal profiles — absence is NO_DATA.'),
+  ]},
+  { id: 'real-estate-public', title: 'Real estate (lawful public only)', world: 'EARNINGS', owner: 'GAD', workerRole: 'housing observation', routes: [
+    R('PRIMARY', 'HUD / Census housing aggregates', 'PLANNED', 'FREE_KEY_REQUIRED', 'MTI6_HUD_API_KEY', null, 'Public aggregate statistics only; free key queued.'),
+    R('SECONDARY', 'FHFA House Price Index', 'DOCUMENTED', 'FREE_KEYLESS', null, null, 'Public index data published for reuse.'),
+    R('TERTIARY', 'FRED housing series', 'PLANNED', 'FREE_KEY_REQUIRED', 'MTI6_FRED_API_KEY', null, 'Free key queued; aggregate series only.'),
+    R('FALLBACK', 'County assessor public portals', 'DOCUMENTED', 'FREE_KEYLESS', null, null, 'Official portals within their terms, one property at a time by Daniel direction — no bulk scraping, no people data.'),
+    R('EMERGENCY', 'NO_DATA', 'NOT_CONNECTED', 'UNKNOWN', null, null, 'No Zillow/Airbnb scraping, no listing/price/owner invented — NO_DATA ultimate.'),
+  ]},
 ];
+
+
 
 export const FEDERATED_OWNERS = [
   'STAR', 'JUDAH', 'REUBEN', 'GAD', 'ASHER', 'NAPHTALI', 'MANASSEH',
   'SIMEON', 'LEVI', 'ISSACHAR', 'ZEBULUN', 'JOSEPH', 'BENJAMIN',
 ];
+
+
+/* ---- privacy classification + ultimate fallback ----
+ * Every domain carries a privacy class. PUBLIC data may flow to
+ * any wired lane. PERSONAL data (address, orders, tracking,
+ * location) stays local/recorded unless Daniel connects the
+ * provider himself. SENSITIVE (identity, security, wallet)
+ * never leaves MTI6 except a public address Daniel approves.
+ * SECRET (keys, passwords, seeds) never leaves Netlify env /
+ * Secure Vault / Daniel's wallet — a route that would need a
+ * secret in the client is a violation, not a fallback. */
+export type PrivacyClass = 'PUBLIC' | 'PERSONAL' | 'SENSITIVE' | 'SECRET';
+
+export const PRIVACY_BY_CATEGORY: Record<string, PrivacyClass> = {
+  'crypto-prices': 'PUBLIC', 'swap-quotes': 'PUBLIC', 'bridge-quotes': 'PUBLIC',
+  'solana-dex': 'PUBLIC', 'dex-pairs-pools': 'PUBLIC', 'yields': 'PUBLIC',
+  'protocols-tvl': 'PUBLIC', 'onchain-evm': 'SENSITIVE', 'solana-reads': 'SENSITIVE',
+  'rpc-federation': 'PUBLIC', 'bitcoin-tip': 'PUBLIC', 'perps': 'PUBLIC',
+  'prediction': 'PUBLIC', 'oracles': 'PUBLIC', 'security-token': 'PUBLIC',
+  'fx': 'PUBLIC', 'geocoding': 'PERSONAL', 'maps-tiles': 'PERSONAL',
+  'weather': 'PUBLIC', 'air-quality': 'PUBLIC', 'fire-disasters': 'PUBLIC',
+  'cameras': 'PUBLIC', 'transit': 'PERSONAL', 'flights': 'PUBLIC',
+  'news-knowledge': 'PUBLIC', 'sentiment': 'PUBLIC', 'earnings': 'PERSONAL',
+  'star-brain': 'SENSITIVE', 'gated-seats': 'SENSITIVE', 'wallet-positions': 'SECRET',
+  'delivery-packages': 'PERSONAL', 'food-grocery': 'PERSONAL', 'charting': 'PUBLIC',
+  'explorers': 'SENSITIVE', 'nft': 'PUBLIC', 'ai-models': 'SENSITIVE',
+  'threat-intel': 'SENSITIVE', 'device-security': 'SECRET', 'cashback-retail': 'PERSONAL',
+  'government-local': 'PUBLIC', 'jobs-feeds': 'PUBLIC', 'search-knowledge': 'PERSONAL',
+  'social-streams': 'PUBLIC', 'energy-environment': 'PUBLIC', 'housing-rentals': 'PERSONAL',
+  'sports-events': 'PUBLIC', 'public-directory': 'PERSONAL',
+  'real-estate-public': 'PERSONAL',
+};
+
+export function privacyFor(categoryId: string): PrivacyClass {
+  return PRIVACY_BY_CATEGORY[categoryId] ?? 'SENSITIVE';
+}
+
+export const PRIVACY_RULE: Record<PrivacyClass, string> = {
+  PUBLIC: 'Public data may flow to any WIRED lane; attribution honoured.',
+  PERSONAL: 'Personal data stays local/recorded; sent to a provider only when Daniel connects it himself.',
+  SENSITIVE: 'Sensitive data never leaves MTI6 except a public identifier Daniel approves; distilled records only.',
+  SECRET: 'Secrets never leave Netlify env / Secure Vault / Daniel wallet; never in chat, repo, logs, or frontend.',
+};
+
+export interface UltimateFallback {
+  categoryId: string;
+  terminal: 'NO_DATA';
+  privacy: PrivacyClass;
+  rule: string;
+  message: string;
+}
+
+/** The ultimate fallback for every domain: after PRIMARY ->
+ *  SECONDARY -> TERTIARY -> FALLBACK -> EMERGENCY (recorded /
+ *  labelled-stale cache), the chain terminates at NO_DATA with
+ *  the privacy rule attached. It never invents a value, never
+ *  renders absence as zero/green, and never leaks personal or
+ *  secret data to a provider to fill the gap. */
+export function ultimateFallback(category: FederatedCategory): UltimateFallback {
+  const privacy = privacyFor(category.id);
+  return {
+    categoryId: category.id,
+    terminal: 'NO_DATA',
+    privacy,
+    rule: PRIVACY_RULE[privacy],
+    message: `${category.title}: every lane failed or is unconnected — NO_DATA (UNKNOWN, never zero). ${PRIVACY_RULE[privacy]}`,
+  };
+}
+
+
+/* ---- lawful-public-only law (directory / real estate) ----
+ * Directory and real-estate federation uses ONLY sources that
+ * publish data for lawful reuse: government open data, official
+ * public portals used within their terms, licensed/free APIs,
+ * and entries Daniel records himself. NEVER: scraping people,
+ * people-search/data brokers, personal-profile harvesting,
+ * bulk scraping against terms, auth/CAPTCHA bypass, or
+ * listing-site scraping (Zillow/Airbnb/Realtor). A source that
+ * cannot be used lawfully is NOT_CONNECTED/NO_DATA, full stop. */
+export const LAWFUL_PUBLIC_ONLY = {
+  allowed: [
+    'government open data published for reuse (attribution honoured)',
+    'official public portals used within their terms, human-scale',
+    'licensed or free-key APIs under their terms',
+    'entries Daniel records himself with provenance',
+  ],
+  banned: [
+    'scraping people or personal profiles',
+    'people-search / data-broker sources',
+    'bulk scraping against a site terms of use',
+    'auth, CAPTCHA, or rate-limit bypass',
+    'listing-site scraping (Zillow/Airbnb/Realtor/Redfin)',
+    'inferring owner/occupant identity from public records',
+  ],
+  categories: ['public-directory', 'real-estate-public', 'housing-rentals'],
+} as const;
 
 export function federatedSummary() {
   const routes = FEDERATED_CATEGORIES.flatMap((c) => c.routes);
@@ -288,6 +512,12 @@ export function federatedSummary() {
     planned: byState('PLANNED'),
     notConnected: byState('NOT_CONNECTED'),
     keyedRoutes: routes.filter((r) => r.keyName !== null).length,
+    privacy: {
+      PUBLIC: FEDERATED_CATEGORIES.filter((c) => privacyFor(c.id) === 'PUBLIC').length,
+      PERSONAL: FEDERATED_CATEGORIES.filter((c) => privacyFor(c.id) === 'PERSONAL').length,
+      SENSITIVE: FEDERATED_CATEGORIES.filter((c) => privacyFor(c.id) === 'SENSITIVE').length,
+      SECRET: FEDERATED_CATEGORIES.filter((c) => privacyFor(c.id) === 'SECRET').length,
+    },
     worlds: {
       CRYPTO: byWorld('CRYPTO'), EARNINGS: byWorld('EARNINGS'),
       GLOBE: byWorld('GLOBE'), INFRA: byWorld('INFRA'), STAR: byWorld('STAR'),
@@ -299,7 +529,7 @@ export function federatedSummary() {
  *  health comes from each leg's own measured verify action. */
 export function federatedStarLine(): string {
   const s = federatedSummary();
-  return `Federated Data Architecture: ${s.categories} categories × 5 slots (PRIMARY → SECONDARY → TERTIARY → FALLBACK → EMERGENCY) = ${s.routes} routes — ${s.wired} WIRED, ${s.documented} DOCUMENTED, ${s.planned} PLANNED (free-key signups in flight: LI.FI, Relay, OpenAQ, NASA FIRMS), ${s.notConnected} NOT_CONNECTED honestly. CoinMarketCap Basic is gateway-wired (cmc.*) as the prices SECONDARY; its key answers only once placed in Netlify. No single API controls MTI6; emergency is recorded/UNKNOWN, never invented, and there is no health score.`;
+  return `Federated Data Architecture: ${s.categories} categories × 5 slots (PRIMARY → SECONDARY → TERTIARY → FALLBACK → EMERGENCY) = ${s.routes} routes — ${s.wired} WIRED, ${s.documented} DOCUMENTED, ${s.planned} PLANNED (free-key signups in flight: LI.FI, Relay, OpenAQ, NASA FIRMS), ${s.notConnected} NOT_CONNECTED honestly. CoinMarketCap Basic is gateway-wired (cmc.*) as the prices SECONDARY; its key is live-verified via cmc.keyInfo (Basic, 15,000 credits/month). No single API controls MTI6; ultimate fallback is NO_DATA with its privacy rule (PUBLIC/PERSONAL/SENSITIVE/SECRET), emergency is recorded/UNKNOWN, never invented, and there is no health score.`;
 }
 
 export function federatedViolations(): string[] {
@@ -321,7 +551,19 @@ export function federatedViolations(): string[] {
       bad.push(`emergency-${c.id}`);
     }
   }
-  if (FEDERATED_CATEGORIES.length !== 30) bad.push('categories-not-30');
+  if (FEDERATED_CATEGORIES.length < 40) bad.push('categories-under-40');
+  for (const id of LAWFUL_PUBLIC_ONLY.categories) {
+    const cat = FEDERATED_CATEGORIES.find((c) => c.id === id);
+    if (!cat) bad.push(`lawful-missing-${id}`);
+    else if (cat.routes.some((r) => r.state === 'WIRED' && /zillow|airbnb|realtor|redfin|people.?search|data.?broker/i.test(r.provider))) {
+      bad.push(`lawful-banned-wired-${id}`);
+    }
+  }
+  for (const c of FEDERATED_CATEGORIES) {
+    if (!PRIVACY_BY_CATEGORY[c.id]) bad.push(`privacy-unclassified-${c.id}`);
+    const ult = ultimateFallback(c);
+    if (ult.terminal !== 'NO_DATA') bad.push(`ultimate-not-nodata-${c.id}`);
+  }
   const prices = FEDERATED_CATEGORIES.find((c) => c.id === 'crypto-prices');
   const cmc = prices?.routes.find((r) => r.provider.startsWith('CoinMarketCap'));
   if (!cmc || cmc.state !== 'WIRED' || cmc.keyName !== 'MTI6_CMC_API_KEY' || cmc.verifyAction !== 'cmc.quotesLatest') {

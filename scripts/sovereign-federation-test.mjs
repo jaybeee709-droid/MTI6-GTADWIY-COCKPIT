@@ -20,7 +20,7 @@ const strip = readFileSync('src/screens/WorkspaceLivePanels.tsx', 'utf8');
 
 /* ---- parity: gateway table vs catalog ---- */
 const catIds = [...catalog.matchAll(/\{ id: '([a-z0-9-]+)', title:/g)].map((m) => m[1]);
-ok(catIds.length === 30, 'catalog 30 categories');
+ok(catIds.length === 48, 'catalog 48 domains (40+)');
 for (const id of catIds) ok(gw.includes(`"id": "${id}"`), `gateway parity ${id}`);
 for (const action of ['sovereign.permissions', 'sovereign.route', 'sovereign.health', 'sovereign.cache', 'sovereign.prices']) {
   ok(proxy.includes(`case "${action}"`), `gateway action ${action}`);
@@ -60,6 +60,12 @@ ok(body.data.plan.attempts[2].decision === 'SKIP' && /PLANNED/.test(body.data.pl
 res = await handleSovereignRoute({ categoryId: 'crypto-prices', role: 'WORKER' });
 body = await bodyOf(res);
 ok(body.data.plan.firstTry === null, 'worker cannot route');
+res = await handleSovereignRoute({ categoryId: 'wallet-positions' });
+body = await bodyOf(res);
+ok(body.data.privacy === 'SECRET' && body.data.ultimateFallback.terminal === 'NO_DATA', 'route carries privacy + ultimate NO_DATA');
+res = await handleSovereignRoute({ categoryId: 'delivery-packages' });
+body = await bodyOf(res);
+ok(body.data.privacy === 'PERSONAL' && body.data.plan.firstTry === null, 'delivery honest: personal, no wired lane, NO_DATA ultimate');
 res = await handleSovereignRoute({ categoryId: 'nope' });
 ok(res.status === 400, 'bad category rejected');
 

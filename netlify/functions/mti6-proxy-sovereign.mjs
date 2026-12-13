@@ -972,8 +972,641 @@ const CATEGORIES = [
     "DOCUMENTED"
    ]
   ]
+ },
+ {
+  "id": "delivery-packages",
+  "title": "Delivery / package tracking",
+  "owner": "GAD",
+  "routes": [
+   [
+    "PRIMARY",
+    "USPS",
+    "DOCUMENTED"
+   ],
+   [
+    "SECONDARY",
+    "UPS",
+    "DOCUMENTED"
+   ],
+   [
+    "TERTIARY",
+    "FedEx",
+    "DOCUMENTED"
+   ],
+   [
+    "FALLBACK",
+    "DHL",
+    "DOCUMENTED"
+   ],
+   [
+    "EMERGENCY",
+    "NOT_CONNECTED / NO_DATA",
+    "NOT_CONNECTED"
+   ]
+  ]
+ },
+ {
+  "id": "food-grocery",
+  "title": "Food / grocery delivery",
+  "owner": "REUBEN",
+  "routes": [
+   [
+    "PRIMARY",
+    "DoorDash",
+    "DOCUMENTED"
+   ],
+   [
+    "SECONDARY",
+    "Instacart",
+    "DOCUMENTED"
+   ],
+   [
+    "TERTIARY",
+    "Uber Eats",
+    "DOCUMENTED"
+   ],
+   [
+    "FALLBACK",
+    "Grubhub",
+    "DOCUMENTED"
+   ],
+   [
+    "EMERGENCY",
+    "NOT_CONNECTED / NO_DATA",
+    "NOT_CONNECTED"
+   ]
+  ]
+ },
+ {
+  "id": "charting",
+  "title": "Charting / technical analysis",
+  "owner": "JUDAH",
+  "routes": [
+   [
+    "PRIMARY",
+    "CoinGecko market chart",
+    "WIRED"
+   ],
+   [
+    "SECONDARY",
+    "DexScreener charts",
+    "WIRED"
+   ],
+   [
+    "TERTIARY",
+    "TradingView widgets",
+    "DOCUMENTED"
+   ],
+   [
+    "FALLBACK",
+    "Recorded series",
+    "DOCUMENTED"
+   ],
+   [
+    "EMERGENCY",
+    "NO_DATA",
+    "DOCUMENTED"
+   ]
+  ]
+ },
+ {
+  "id": "explorers",
+  "title": "Blockchain explorers",
+  "owner": "NAPHTALI",
+  "routes": [
+   [
+    "PRIMARY",
+    "Etherscan",
+    "WIRED"
+   ],
+   [
+    "SECONDARY",
+    "Blockscout",
+    "DOCUMENTED"
+   ],
+   [
+    "TERTIARY",
+    "Basescan / Arbiscan / Polygonscan",
+    "DOCUMENTED"
+   ],
+   [
+    "FALLBACK",
+    "Solscan",
+    "DOCUMENTED"
+   ],
+   [
+    "EMERGENCY",
+    "UNKNOWN",
+    "DOCUMENTED"
+   ]
+  ]
+ },
+ {
+  "id": "nft",
+  "title": "NFT / collections",
+  "owner": "JOSEPH",
+  "routes": [
+   [
+    "PRIMARY",
+    "OpenSea",
+    "PLANNED"
+   ],
+   [
+    "SECONDARY",
+    "Reservoir",
+    "DOCUMENTED"
+   ],
+   [
+    "TERTIARY",
+    "Alchemy NFT",
+    "DOCUMENTED"
+   ],
+   [
+    "FALLBACK",
+    "Recorded collections",
+    "DOCUMENTED"
+   ],
+   [
+    "EMERGENCY",
+    "NO_DATA",
+    "DOCUMENTED"
+   ]
+  ]
+ },
+ {
+  "id": "ai-models",
+  "title": "AI model routing",
+  "owner": "STAR",
+  "routes": [
+   [
+    "PRIMARY",
+    "OpenRouter",
+    "WIRED"
+   ],
+   [
+    "SECONDARY",
+    "Google Gemini",
+    "WIRED"
+   ],
+   [
+    "TERTIARY",
+    "Anthropic Claude",
+    "DOCUMENTED"
+   ],
+   [
+    "FALLBACK",
+    "Local / open-source models",
+    "DOCUMENTED"
+   ],
+   [
+    "EMERGENCY",
+    "UNKNOWN",
+    "DOCUMENTED"
+   ]
+  ]
+ },
+ {
+  "id": "threat-intel",
+  "title": "Security threat intelligence",
+  "owner": "BENJAMIN",
+  "routes": [
+   [
+    "PRIMARY",
+    "GoPlus / Honeypot.is",
+    "WIRED"
+   ],
+   [
+    "SECONDARY",
+    "AbuseIPDB",
+    "PLANNED"
+   ],
+   [
+    "TERTIARY",
+    "VirusTotal",
+    "PLANNED"
+   ],
+   [
+    "FALLBACK",
+    "Have I Been Pwned",
+    "DOCUMENTED"
+   ],
+   [
+    "EMERGENCY",
+    "UNKNOWN",
+    "DOCUMENTED"
+   ]
+  ]
+ },
+ {
+  "id": "device-security",
+  "title": "Device security / identity",
+  "owner": "BENJAMIN",
+  "routes": [
+   [
+    "PRIMARY",
+    "Owner lock (appLock)",
+    "WIRED"
+   ],
+   [
+    "SECONDARY",
+    "WebAuthn / passkeys",
+    "DOCUMENTED"
+   ],
+   [
+    "TERTIARY",
+    "2FA / Authenticator",
+    "DOCUMENTED"
+   ],
+   [
+    "FALLBACK",
+    "Biometrics",
+    "NOT_CONNECTED"
+   ],
+   [
+    "EMERGENCY",
+    "OWNER_GATED / NO_DATA",
+    "NOT_CONNECTED"
+   ]
+  ]
+ },
+ {
+  "id": "cashback-retail",
+  "title": "Cashback / retail / coupons",
+  "owner": "ISSACHAR",
+  "routes": [
+   [
+    "PRIMARY",
+    "Rakuten",
+    "DOCUMENTED"
+   ],
+   [
+    "SECONDARY",
+    "TopCashback",
+    "DOCUMENTED"
+   ],
+   [
+    "TERTIARY",
+    "Walmart / Target catalogs",
+    "DOCUMENTED"
+   ],
+   [
+    "FALLBACK",
+    "Deal aggregation",
+    "DOCUMENTED"
+   ],
+   [
+    "EMERGENCY",
+    "NO_DATA",
+    "DOCUMENTED"
+   ]
+  ]
+ },
+ {
+  "id": "government-local",
+  "title": "Government / local services",
+  "owner": "ASHER",
+  "routes": [
+   [
+    "PRIMARY",
+    "NYC Open Data",
+    "DOCUMENTED"
+   ],
+   [
+    "SECONDARY",
+    "US Census",
+    "PLANNED"
+   ],
+   [
+    "TERTIARY",
+    "State open data",
+    "DOCUMENTED"
+   ],
+   [
+    "FALLBACK",
+    "HUD",
+    "PLANNED"
+   ],
+   [
+    "EMERGENCY",
+    "UNKNOWN",
+    "DOCUMENTED"
+   ]
+  ]
+ },
+ {
+  "id": "jobs-feeds",
+  "title": "Jobs / grants / contracts feeds",
+  "owner": "ISSACHAR",
+  "routes": [
+   [
+    "PRIMARY",
+    "Remotive / Arbeitnow",
+    "DOCUMENTED"
+   ],
+   [
+    "SECONDARY",
+    "Himalayas / Jobicy",
+    "DOCUMENTED"
+   ],
+   [
+    "TERTIARY",
+    "USAJobs",
+    "PLANNED"
+   ],
+   [
+    "FALLBACK",
+    "Grants.gov / SAM.gov",
+    "DOCUMENTED"
+   ],
+   [
+    "EMERGENCY",
+    "NO_DATA",
+    "DOCUMENTED"
+   ]
+  ]
+ },
+ {
+  "id": "search-knowledge",
+  "title": "Search / knowledge",
+  "owner": "LEVI",
+  "routes": [
+   [
+    "PRIMARY",
+    "Universal Search MANUAL",
+    "WIRED"
+   ],
+   [
+    "SECONDARY",
+    "Wikipedia / Wikidata",
+    "DOCUMENTED"
+   ],
+   [
+    "TERTIARY",
+    "Brave Search",
+    "PLANNED"
+   ],
+   [
+    "FALLBACK",
+    "Recorded Project Knowledge",
+    "WIRED"
+   ],
+   [
+    "EMERGENCY",
+    "UNKNOWN",
+    "DOCUMENTED"
+   ]
+  ]
+ },
+ {
+  "id": "social-streams",
+  "title": "Social / streams",
+  "owner": "REUBEN",
+  "routes": [
+   [
+    "PRIMARY",
+    "Twitch",
+    "WIRED"
+   ],
+   [
+    "SECONDARY",
+    "Hacker News",
+    "WIRED"
+   ],
+   [
+    "TERTIARY",
+    "YouTube Data",
+    "PLANNED"
+   ],
+   [
+    "FALLBACK",
+    "Recorded channels",
+    "DOCUMENTED"
+   ],
+   [
+    "EMERGENCY",
+    "NO_DATA",
+    "DOCUMENTED"
+   ]
+  ]
+ },
+ {
+  "id": "energy-environment",
+  "title": "Energy / environment",
+  "owner": "MANASSEH",
+  "routes": [
+   [
+    "PRIMARY",
+    "Open-Meteo",
+    "DOCUMENTED"
+   ],
+   [
+    "SECONDARY",
+    "NASA POWER / EONET",
+    "DOCUMENTED"
+   ],
+   [
+    "TERTIARY",
+    "EIA",
+    "PLANNED"
+   ],
+   [
+    "FALLBACK",
+    "Recorded readings",
+    "DOCUMENTED"
+   ],
+   [
+    "EMERGENCY",
+    "UNKNOWN",
+    "DOCUMENTED"
+   ]
+  ]
+ },
+ {
+  "id": "housing-rentals",
+  "title": "Housing / rentals",
+  "owner": "GAD",
+  "routes": [
+   [
+    "PRIMARY",
+    "HUD / Census housing",
+    "PLANNED"
+   ],
+   [
+    "SECONDARY",
+    "Recorded opportunities",
+    "WIRED"
+   ],
+   [
+    "TERTIARY",
+    "RentCast",
+    "DOCUMENTED"
+   ],
+   [
+    "FALLBACK",
+    "NOT_CONNECTED listings",
+    "NOT_CONNECTED"
+   ],
+   [
+    "EMERGENCY",
+    "NO_DATA",
+    "NOT_CONNECTED"
+   ]
+  ]
+ },
+ {
+  "id": "sports-events",
+  "title": "Sports / events",
+  "owner": "JOSEPH",
+  "routes": [
+   [
+    "PRIMARY",
+    "Ticketmaster",
+    "PLANNED"
+   ],
+   [
+    "SECONDARY",
+    "Recorded events",
+    "DOCUMENTED"
+   ],
+   [
+    "TERTIARY",
+    "Open data calendars",
+    "DOCUMENTED"
+   ],
+   [
+    "FALLBACK",
+    "UNKNOWN",
+    "DOCUMENTED"
+   ],
+   [
+    "EMERGENCY",
+    "NO_DATA",
+    "DOCUMENTED"
+   ]
+  ]
+ },
+ {
+  "id": "public-directory",
+  "title": "Public directory (lawful public only)",
+  "owner": "ASHER",
+  "routes": [
+   [
+    "PRIMARY",
+    "Government open data directories",
+    "DOCUMENTED"
+   ],
+   [
+    "SECONDARY",
+    "OpenStreetMap POI",
+    "DOCUMENTED"
+   ],
+   [
+    "TERTIARY",
+    "State business registries",
+    "DOCUMENTED"
+   ],
+   [
+    "FALLBACK",
+    "Recorded directory entries",
+    "DOCUMENTED"
+   ],
+   [
+    "EMERGENCY",
+    "NO_DATA",
+    "NOT_CONNECTED"
+   ]
+  ]
+ },
+ {
+  "id": "real-estate-public",
+  "title": "Real estate (lawful public only)",
+  "owner": "GAD",
+  "routes": [
+   [
+    "PRIMARY",
+    "HUD / Census housing aggregates",
+    "PLANNED"
+   ],
+   [
+    "SECONDARY",
+    "FHFA House Price Index",
+    "DOCUMENTED"
+   ],
+   [
+    "TERTIARY",
+    "FRED housing series",
+    "PLANNED"
+   ],
+   [
+    "FALLBACK",
+    "County assessor public portals",
+    "DOCUMENTED"
+   ],
+   [
+    "EMERGENCY",
+    "NO_DATA",
+    "NOT_CONNECTED"
+   ]
+  ]
  }
 ];
+
+const PRIVACY = {
+ "crypto-prices": "PUBLIC",
+ "swap-quotes": "PUBLIC",
+ "bridge-quotes": "PUBLIC",
+ "solana-dex": "PUBLIC",
+ "dex-pairs-pools": "PUBLIC",
+ "yields": "PUBLIC",
+ "protocols-tvl": "PUBLIC",
+ "onchain-evm": "SENSITIVE",
+ "solana-reads": "SENSITIVE",
+ "rpc-federation": "PUBLIC",
+ "bitcoin-tip": "PUBLIC",
+ "perps": "PUBLIC",
+ "prediction": "PUBLIC",
+ "oracles": "PUBLIC",
+ "security-token": "PUBLIC",
+ "fx": "PUBLIC",
+ "geocoding": "PERSONAL",
+ "maps-tiles": "PERSONAL",
+ "weather": "PUBLIC",
+ "air-quality": "PUBLIC",
+ "fire-disasters": "PUBLIC",
+ "cameras": "PUBLIC",
+ "transit": "PERSONAL",
+ "flights": "PUBLIC",
+ "news-knowledge": "PUBLIC",
+ "sentiment": "PUBLIC",
+ "earnings": "PERSONAL",
+ "star-brain": "SENSITIVE",
+ "gated-seats": "SENSITIVE",
+ "wallet-positions": "SECRET",
+ "delivery-packages": "PERSONAL",
+ "food-grocery": "PERSONAL",
+ "charting": "PUBLIC",
+ "explorers": "SENSITIVE",
+ "nft": "PUBLIC",
+ "ai-models": "SENSITIVE",
+ "threat-intel": "SENSITIVE",
+ "device-security": "SECRET",
+ "cashback-retail": "PERSONAL",
+ "government-local": "PUBLIC",
+ "jobs-feeds": "PUBLIC",
+ "search-knowledge": "PERSONAL",
+ "social-streams": "PUBLIC",
+ "energy-environment": "PUBLIC",
+ "housing-rentals": "PERSONAL",
+ "sports-events": "PUBLIC",
+ "public-directory": "PERSONAL",
+ "real-estate-public": "PERSONAL"
+};
+const PRIVACY_RULE = {
+  PUBLIC: "Public data may flow to any WIRED lane; attribution honoured.",
+  PERSONAL: "Personal data stays local/recorded; sent to a provider only when Daniel connects it himself.",
+  SENSITIVE: "Sensitive data never leaves MTI6 except a public identifier Daniel approves; distilled records only.",
+  SECRET: "Secrets never leave Netlify env / Secure Vault / Daniel wallet; never in chat, repo, logs, or frontend.",
+};
 
 const PERMISSIONS = {
   OWNER:       { READ: true,  PROBE: true,  ROUTE: true,  CONFIGURE_KEY: true,  ENABLE_DISABLE: true,  EXECUTE: false, SIGN: false, BROADCAST: false },
@@ -1084,6 +1717,9 @@ export async function handleSovereignRoute(payload) {
   if (!ROLES.includes(role)) return sovereignFail("INVALID_REQUEST", "role must be one of " + ROLES.join(", ") + ".", 400);
   return envelope(true, "sovereign", {
     plan: planRoute(category, disabled, role),
+    privacy: PRIVACY[category.id] || "SENSITIVE",
+    ultimateFallback: { terminal: "NO_DATA", privacy: PRIVACY[category.id] || "SENSITIVE",
+      rule: PRIVACY_RULE[PRIVACY[category.id] || "SENSITIVE"] },
     cachePolicy: { categoryId: category.id, ...cachePolicy(category.id) },
     note: "Super-fallback plan from the recorded catalog + last measured gateway health. Skips always explained.",
   }, null, 200);
