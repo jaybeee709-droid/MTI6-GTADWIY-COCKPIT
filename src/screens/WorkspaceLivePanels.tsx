@@ -23,7 +23,7 @@ import { FEDERATED_CATEGORIES, federatedStarLine, federatedSummary, privacyFor, 
 import { fetchCmcQuotes } from '../live-data-cmc';
 import { sovereignStarLine } from '../sovereign-federation';
 import { fetchSovereignHealth, fetchSovereignPrices } from '../live-data-sovereign';
-import { acquisitionStarLine } from '../data-acquisition';
+import { acquisitionStarLine, compliantCrawlerStarLine } from '../data-acquisition';
 import { fetchAcquisition } from '../live-data-acquisition';
 import {
   WORKSPACE_MODES, assignedMode, botAssistPlan, loadModes, modeFor, modeRationale, modeSuitable, resetMode, setMode,
@@ -292,8 +292,9 @@ const AcquisitionSection: React.FC = () => {
   const read = acq.obs.value;
   return (
     <div className="rounded-lg border border-[#FFB020]/25 bg-[#181208] px-3 py-2 space-y-1.5">
-      <p className="font-mono text-[10px] font-bold text-[#FFB020]">DATA ACQUISITION FEDERATION · PRIORITY · VAULT · HARVESTERS · ARCHIVE</p>
+      <p className="font-mono text-[10px] font-bold text-[#FFB020]">DATA ACQUISITION FEDERATION · COMPLIANT CRAWLER · CACHE · REFRESH</p>
       <p className="font-mono text-[10px] leading-relaxed text-[#B8B8B8]">{acquisitionStarLine()}</p>
+      <p className="font-mono text-[10px] leading-relaxed text-[#B8B8B8]">{compliantCrawlerStarLine()}</p>
       {read ? (
         <>
           <p className="font-mono text-[11px] text-white">

@@ -1920,3 +1920,95 @@ export async function handleAcquisitionArchive(payload) {
     note: "Archive is provenance + recovery points, not a data lake of personal profiles.",
   }, null, 200);
 }
+
+/* Compliant crawler policy / cache / refresh (Daniel 2026-12-13,
+ * lawful only). Recorded policy + qualitative refresh decision.
+ * No crawling happens here; no bypass of any kind. */
+const SOURCE_ORDER = ["OFFICIAL_API", "OFFICIAL_FEED", "PUBLIC_DATASET", "RSS_FEED", "BLOCKCHAIN_NODE", "OWNER_IMPORTED", "PERMITTED_PUBLIC_PAGE"];
+const BANNED_METHODS = [
+  ...HARVEST_BANNED,
+  "paywall circumvention", "bot-protection circumvention",
+  "CAPTCHA bypass or solving services", "terms-of-service evasion",
+  "private-information harvesting",
+  "scraping with Daniel private credentials / private accounts",
+  "rotating identity/IP to evade rate limits or bans",
+];
+const CACHE_LAYERS = [
+  { id: "L1_FAST", ttl: "seconds to minutes", holds: "prices, gas fees, markets, weather" },
+  { id: "L2_OPERATIONAL", ttl: "hours", holds: "businesses, maps, protocols, listings aggregates" },
+  { id: "L3_HISTORICAL", ttl: "permanent", holds: "knowledge, research, relationships, entity history" },
+  { id: "L4_OWNER", ttl: "never deleted without owner approval", holds: "projects, intelligence, world data; backup uploads paused until Daniel resumes" },
+];
+const REFRESH_TIERS = [
+  { id: "ULTRA_LIVE", minSeconds: 5, maxSeconds: 30, examples: "crypto prices, gas, RPC health, security status" },
+  { id: "LIVE", minSeconds: 60, maxSeconds: 300, examples: "market activity, yields, validators, delivery status" },
+  { id: "ACTIVE", minSeconds: 900, maxSeconds: 3600, examples: "real-estate aggregates, business updates, news, governance" },
+  { id: "STANDARD", minSeconds: 21600, maxSeconds: 86400, examples: "public records, directories, opportunities, store locations" },
+  { id: "SLOW", minSeconds: 86400, maxSeconds: 2592000, examples: "cities, counties, countries, boundaries" },
+  { id: "MANUAL", minSeconds: null, maxSeconds: null, examples: "historical, owner, imported research records" },
+];
+const COLLECTOR_TRIBES = [
+  { role: "Globe Collector", domains: ["geocoding", "maps-tiles", "government-local", "public-directory"] },
+  { role: "Property Collector", domains: ["real-estate-public", "housing-rentals"] },
+  { role: "Commerce Collector", domains: ["cashback-retail", "food-grocery", "public-directory"] },
+  { role: "Crypto Collector", domains: ["crypto-prices", "dex-pairs-pools", "protocols-tvl", "rpc-federation"] },
+  { role: "Security Collector", domains: ["threat-intel", "security-token", "device-security"] },
+  { role: "Opportunity Collector", domains: ["earnings", "jobs-feeds", "cashback-retail"] },
+];
+
+export async function handleAcquisitionPolicy(payload) {
+  const err = validateEmpty(payload, "acquisition.policy");
+  if (err) return err;
+  return envelope(true, "acquisition", {
+    sourceOrder: SOURCE_ORDER,
+    banned: BANNED_METHODS,
+    provenanceRequired: ["source", "sourceType", "collectionMethod", "collectedAt", "lastRefresh", "confidence (qualitative)", "verificationStatus"],
+    truthfulness: "Never invent prices/balances/deliveries/values/market data/bot progress. Unavailable = NO DATA AVAILABLE, UNKNOWN never zero.",
+    pipeline: ["External Sources", "Source Connectors", "Collection Workers", "Validation Engine", "Federation Layer", "Cache Layer", "Knowledge Archive", "World Engine", "STAR"],
+    collectorTribes: COLLECTOR_TRIBES,
+    note: "Lawful only. Permitted public-page collection is last, terms+robots allowing, human-scale, attributed, cached. No paywall/CAPTCHA/bot-protection bypass, no ToS evasion, no private harvesting, no credential scraping.",
+  }, null, 200);
+}
+
+export async function handleAcquisitionCache(payload) {
+  const err = validateEmpty(payload, "acquisition.cache");
+  if (err) return err;
+  return envelope(true, "acquisition", {
+    layers: CACHE_LAYERS,
+    checkOrder: ["knowledge archive", "cache", "federation providers", "approved external source"],
+    note: "Bots do not re-call external sources when good local data exists. L4 owner archive never deleted without Daniel approval.",
+  }, null, 200);
+}
+
+export async function handleAcquisitionRefresh(payload) {
+  if (!isPlainObject(payload)) return acqFail("INVALID_REQUEST", "acquisition.refresh payload must be an object.", 400);
+  const bad = unknownKey(payload, new Set(["tier", "ageSeconds", "usage", "changeLikelihood", "sourceCost", "recentFailures"]));
+  if (bad) return acqFail("INVALID_REQUEST", "Unknown parameter \"" + bad + "\" for acquisition.refresh.", 400);
+  const tier = REFRESH_TIERS.find((t) => t.id === payload.tier);
+  if (!tier) return acqFail("INVALID_REQUEST", "tier must be one of " + REFRESH_TIERS.map((t) => t.id).join(", ") + ".", 400);
+  const enums = { usage: ["HIGH", "NORMAL", "LOW"], changeLikelihood: ["HIGH", "NORMAL", "LOW"], sourceCost: ["FREE", "METERED", "UNKNOWN"], recentFailures: ["NONE", "SOME", "REPEATED"] };
+  for (const [k, vals] of Object.entries(enums)) {
+    if (payload[k] !== undefined && !vals.includes(payload[k]))
+      return acqFail("INVALID_REQUEST", k + " must be one of " + vals.join(", ") + ".", 400);
+  }
+  const age = payload.ageSeconds === undefined ? null : payload.ageSeconds;
+  if (age !== null && (typeof age !== "number" || !Number.isFinite(age) || age < 0))
+    return acqFail("INVALID_REQUEST", "ageSeconds must be a non-negative number or omitted (UNKNOWN).", 400);
+  const checkOrder = ["knowledge archive", "cache", "federation providers", "approved external source"];
+  let decision, reason;
+  if (tier.id === "MANUAL") { decision = "MANUAL_ONLY"; reason = "Manual + validation tier."; }
+  else if (age === null) { decision = "REFRESH"; reason = "Age UNKNOWN — refresh from approved source, record provenance."; }
+  else {
+    let bound = tier.maxSeconds;
+    if (payload.usage === "HIGH" || payload.changeLikelihood === "HIGH") bound = tier.minSeconds;
+    else if ((payload.usage || "NORMAL") === "NORMAL" && (payload.sourceCost || "UNKNOWN") === "FREE")
+      bound = Math.floor((tier.minSeconds + tier.maxSeconds) / 2);
+    if (age < bound) { decision = "USE_CACHE"; reason = "Age " + age + "s within " + tier.id + " bound " + bound + "s — serve cache."; }
+    else if (payload.recentFailures === "REPEATED") { decision = "REFRESH_BACKOFF"; reason = "Stale but repeatedly failing — back off, labelled stale or NO DATA, never bypass limits."; }
+    else { decision = "REFRESH"; reason = "Age " + age + "s past " + tier.id + " bound " + bound + "s — refresh via source order."; }
+  }
+  return envelope(true, "acquisition", {
+    tier: tier.id, decision, reason, checkOrder, tiers: REFRESH_TIERS,
+    note: "Qualitative smart refresh (age + change likelihood + usage + source cost + failure history) — no numeric score.",
+  }, null, 200);
+}

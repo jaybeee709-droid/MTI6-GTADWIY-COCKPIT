@@ -381,7 +381,7 @@ export async function runServerBotTick({ store, trigger, deployContext, deps = {
       freeKeyQueued: tasks.filter((t) => t.apiDiscovery?.acquisitionState === "EXISTING_ACCOUNT_CHECK").length,
       domains: { CRYPTO: tasks.filter((t) => t.apiDiscovery?.domain === "CRYPTO").length, EARNINGS: tasks.filter((t) => t.apiDiscovery?.domain === "EARNINGS").length, WORLD: tasks.filter((t) => t.apiDiscovery?.domain === "WORLD").length },
       catalogSize: API_DISCOVERY_CATALOG.length,
-      policy: "Keyless probe live; free-key queue existing-account check -> Secure Vault signup -> Netlify env server-only -> live verify. No bypass, personal info, card, KYC or paid tier.",
+      policy: "Keyless probe live; free-key queue existing-account check -> Secure Vault signup -> Netlify env server-only -> live verify. Lawful public collection only: official API/feed/dataset/RSS/node/owner-import first, permitted public page last (terms+robots, human-scale, attributed, cached). No paywall/CAPTCHA/bot-protection bypass, ToS evasion, private harvesting, credential scraping, personal info, card, KYC or paid tier.",
       execution: "DISABLED",
     },
     workers,

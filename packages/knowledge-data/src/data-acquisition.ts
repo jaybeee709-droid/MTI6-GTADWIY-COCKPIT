@@ -248,3 +248,171 @@ export function acquisitionViolations(): string[] {
   if (archiveRecordValid(sample).length) bad.push('archive-sample-invalid');
   return bad;
 }
+
+/* ---------------- compliant crawler policy (Daniel 2026-12-13,
+ * lawful only) ----------------
+ * Source order is fixed; permitted public-page collection is
+ * LAST and only where terms/robots/law allow, human-scale,
+ * attributed, cached. The relayed spec listed paywall/bot-
+ * protection/CAPTCHA bypass, ToS evasion, private-information
+ * harvesting and credential scraping as "allowed" — REJECTED
+ * by Daniel's lawful-only ruling; they are banned methods and
+ * a record claiming them is a policy violation. */
+
+export const SOURCE_ORDER = [
+  'OFFICIAL_API', 'OFFICIAL_FEED', 'PUBLIC_DATASET', 'RSS_FEED',
+  'BLOCKCHAIN_NODE', 'OWNER_IMPORTED', 'PERMITTED_PUBLIC_PAGE',
+] as const;
+export type SourceType = (typeof SOURCE_ORDER)[number];
+
+export const ALLOWED_METHODS = [
+  'open API within terms (keyless or free-key)',
+  'official data feed / RSS published for reuse',
+  'government / public dataset published for reuse',
+  'public blockchain node read (observation only)',
+  'OpenStreetMap ecosystem within usage policy + caching',
+  'public protocol documentation',
+  'public business listing where terms permit',
+  'public real-estate / assessor information where permitted',
+  'owner-imported data with provenance',
+  'permitted public page collection: terms + robots allow, human-scale, attributed, cached',
+] as const;
+
+export const BANNED_METHODS = [
+  ...HARVEST_BANNED,
+  'paywall circumvention',
+  'bot-protection circumvention',
+  'CAPTCHA bypass or solving services',
+  'terms-of-service evasion',
+  'private-information harvesting',
+  'scraping with Daniel private credentials / private accounts',
+  'rotating identity/IP to evade rate limits or bans',
+] as const;
+
+export type ConfidenceState = 'VERIFIED' | 'UNVERIFIED' | 'ESTIMATED' | 'UNKNOWN';
+export interface ProvenanceRecord {
+  source: string;
+  sourceType: SourceType;
+  collectionMethod: string;
+  collectedAt: string;
+  lastRefresh: string;
+  /** Qualitative only — never a numeric confidence score. */
+  confidence: ConfidenceState;
+  verificationStatus: 'VERIFIED' | 'UNVERIFIED' | 'NO_DATA';
+}
+
+export function provenanceValid(r: ProvenanceRecord): string[] {
+  const bad: string[] = [];
+  if (!r.source) bad.push('missing-source');
+  if (!SOURCE_ORDER.includes(r.sourceType)) bad.push('bad-source-type');
+  if (!r.collectionMethod) bad.push('missing-method');
+  if (BANNED_METHODS.some((b) => r.collectionMethod.toLowerCase().includes(
+    b.split(' ')[0].toLowerCase()) && /bypass|circumvent|evasion|harvesting people|private/.test(r.collectionMethod.toLowerCase())))
+    bad.push('banned-method');
+  if (Number.isNaN(Date.parse(r.collectedAt))) bad.push('bad-collected-at');
+  if (Number.isNaN(Date.parse(r.lastRefresh))) bad.push('bad-last-refresh');
+  if (Date.parse(r.lastRefresh) < Date.parse(r.collectedAt)) bad.push('refresh-before-collect');
+  if (r.confidence === 'VERIFIED' && r.verificationStatus !== 'VERIFIED') bad.push('confidence-overclaims');
+  return bad;
+}
+
+export const TRUTHFULNESS_RULE =
+  'MTI6 never invents prices, balances, deliveries, property values, market data, or bot progress. Unavailable = NO DATA AVAILABLE, UNKNOWN never zero.';
+
+/* Collector Tribes are assignment roles on canonical owners. */
+export const COLLECTOR_TRIBES = [
+  { role: 'Globe Collector', collects: 'countries, cities, roads, places, boundaries', domains: ['geocoding', 'maps-tiles', 'government-local', 'public-directory'] },
+  { role: 'Property Collector', collects: 'county/assessor records, HUD/Census aggregates (no listing-site scraping)', domains: ['real-estate-public', 'housing-rentals'] },
+  { role: 'Commerce Collector', collects: 'businesses, directories, retail intelligence within terms', domains: ['cashback-retail', 'food-grocery', 'public-directory'] },
+  { role: 'Crypto Collector', collects: 'assets, protocols, pools, networks, DEX data', domains: ['crypto-prices', 'dex-pairs-pools', 'protocols-tvl', 'rpc-federation'] },
+  { role: 'Security Collector', collects: 'threat intelligence, advisories, vulnerability feeds', domains: ['threat-intel', 'security-token', 'device-security'] },
+  { role: 'Opportunity Collector', collects: 'cashback, deals, rewards, jobs/grants feeds', domains: ['earnings', 'jobs-feeds', 'cashback-retail'] },
+] as const;
+
+export const CRAWLER_PIPELINE = [
+  'External Sources', 'Source Connectors', 'Collection Workers',
+  'Validation Engine', 'Federation Layer', 'Cache Layer',
+  'Knowledge Archive', 'World Engine', 'STAR',
+] as const;
+
+export const CACHE_LAYERS = [
+  { id: 'L1_FAST', ttl: 'seconds to minutes', holds: 'prices, gas fees, markets, weather' },
+  { id: 'L2_OPERATIONAL', ttl: 'hours', holds: 'businesses, maps, protocols, listings aggregates' },
+  { id: 'L3_HISTORICAL', ttl: 'permanent', holds: 'knowledge, research, relationships, entity history' },
+  { id: 'L4_OWNER', ttl: 'never deleted without owner approval', holds: 'projects, intelligence, world data; backup uploads paused until Daniel resumes' },
+] as const;
+
+/* ---------------- refresh intervals + smart refresh ---------------- */
+
+export const REFRESH_TIERS = [
+  { id: 'ULTRA_LIVE', minSeconds: 5, maxSeconds: 30, examples: 'crypto prices, gas, RPC health, security status' },
+  { id: 'LIVE', minSeconds: 60, maxSeconds: 300, examples: 'market activity, yields, validators, delivery status' },
+  { id: 'ACTIVE', minSeconds: 900, maxSeconds: 3600, examples: 'real-estate aggregates, business updates, news, governance' },
+  { id: 'STANDARD', minSeconds: 21600, maxSeconds: 86400, examples: 'public records, directories, opportunities, store locations' },
+  { id: 'SLOW', minSeconds: 86400, maxSeconds: 2592000, examples: 'cities, counties, countries, boundaries' },
+  { id: 'MANUAL', minSeconds: null, maxSeconds: null, examples: 'historical, owner, imported research records — refresh on validation only' },
+] as const;
+export type RefreshTierId = (typeof REFRESH_TIERS)[number]['id'];
+
+export interface RefreshInput {
+  tier: RefreshTierId;
+  /** Seconds since last refresh; null = never measured (UNKNOWN). */
+  ageSeconds: number | null;
+  usage: 'HIGH' | 'NORMAL' | 'LOW';
+  changeLikelihood: 'HIGH' | 'NORMAL' | 'LOW';
+  sourceCost: 'FREE' | 'METERED' | 'UNKNOWN';
+  recentFailures: 'NONE' | 'SOME' | 'REPEATED';
+}
+export interface RefreshDecision {
+  decision: 'USE_CACHE' | 'REFRESH' | 'REFRESH_BACKOFF' | 'MANUAL_ONLY' | 'NO_DATA';
+  reason: string;
+  checkOrder: string[];
+}
+
+/** Qualitative smart refresh — no numeric score. STAR checks
+ *  archive -> cache -> federation -> approved external first. */
+export function refreshDecision(input: RefreshInput): RefreshDecision {
+  const checkOrder = ['knowledge archive', 'cache', 'federation providers', 'approved external source'];
+  const tier = REFRESH_TIERS.find((t) => t.id === input.tier);
+  if (!tier) return { decision: 'NO_DATA', reason: 'Unknown refresh tier — NO DATA AVAILABLE.', checkOrder };
+  if (tier.id === 'MANUAL') return { decision: 'MANUAL_ONLY', reason: 'Manual + validation tier; refresh only when Daniel/validation asks.', checkOrder };
+  if (input.ageSeconds === null || !Number.isFinite(input.ageSeconds) || input.ageSeconds < 0)
+    return { decision: 'REFRESH', reason: 'Age UNKNOWN (never measured) — refresh from approved source, record provenance; never assume fresh.', checkOrder };
+  const max = tier.maxSeconds as number;
+  const min = tier.minSeconds as number;
+  // High usage / high change likelihood pulls toward min; metered
+  // cost / low usage pushes toward max. Qualitative bounds only.
+  let bound = max;
+  if (input.usage === 'HIGH' || input.changeLikelihood === 'HIGH') bound = min;
+  else if (input.usage === 'NORMAL' && input.sourceCost === 'FREE') bound = Math.floor((min + max) / 2);
+  if (input.ageSeconds < bound)
+    return { decision: 'USE_CACHE', reason: `Age ${input.ageSeconds}s within ${tier.id} bound ${bound}s — serve cache, no external call.`, checkOrder };
+  if (input.recentFailures === 'REPEATED')
+    return { decision: 'REFRESH_BACKOFF', reason: 'Stale but source repeatedly failing — back off, serve labelled stale cache or NO DATA, never hammer or bypass limits.', checkOrder };
+  return { decision: 'REFRESH', reason: `Age ${input.ageSeconds}s past ${tier.id} bound ${bound}s — refresh via source order, validate, cache, archive.`, checkOrder };
+}
+
+export function compliantCrawlerStarLine(): string {
+  return `Compliant crawler (lawful only): source order ${SOURCE_ORDER.join(' > ')}. Banned: paywall/bot-protection/CAPTCHA bypass, ToS evasion, private-information harvesting, credential scraping, scraping people. Cache L1 fast / L2 operational / L3 historical / L4 owner (never deleted without Daniel). Refresh Ultra-Live 5-30s to Slow 1-30d + Manual; STAR checks archive, cache, federation before any external call. Unavailable = NO DATA AVAILABLE.`;
+}
+
+export function compliantCrawlerViolations(): string[] {
+  const bad: string[] = [];
+  if (SOURCE_ORDER[SOURCE_ORDER.length - 1] !== 'PERMITTED_PUBLIC_PAGE') bad.push('public-page-not-last');
+  for (const needle of ['paywall', 'CAPTCHA', 'terms-of-service evasion', 'private-information', 'scraping people'])
+    if (!BANNED_METHODS.some((b) => b.toLowerCase().includes(needle.toLowerCase()))) bad.push(`ban-missing-${needle}`);
+  if (CACHE_LAYERS.length !== 4) bad.push('cache-layers');
+  if (REFRESH_TIERS.length !== 6) bad.push('refresh-tiers');
+  for (const c of COLLECTOR_TRIBES)
+    for (const d of c.domains)
+      if (!FEDERATED_CATEGORIES.some((f) => f.id === d)) bad.push(`collector-domain-${d}`);
+  const good: ProvenanceRecord = {
+    source: 'CoinGecko', sourceType: 'OFFICIAL_API', collectionMethod: 'open API within terms',
+    collectedAt: '2026-12-13T12:20:00Z', lastRefresh: '2026-12-13T12:20:00Z',
+    confidence: 'UNVERIFIED', verificationStatus: 'UNVERIFIED',
+  };
+  if (provenanceValid(good).length) bad.push('provenance-sample-invalid');
+  if (refreshDecision({ tier: 'ULTRA_LIVE', ageSeconds: 10, usage: 'LOW', changeLikelihood: 'LOW', sourceCost: 'FREE', recentFailures: 'NONE' }).decision !== 'USE_CACHE') bad.push('refresh-cache');
+  if (refreshDecision({ tier: 'SLOW', ageSeconds: 99999999, usage: 'LOW', changeLikelihood: 'LOW', sourceCost: 'FREE', recentFailures: 'REPEATED' }).decision !== 'REFRESH_BACKOFF') bad.push('refresh-backoff');
+  return bad;
+}
