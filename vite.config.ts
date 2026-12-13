@@ -61,7 +61,10 @@ export default defineConfig({
         // reasoning as v236; the bundle itself is unchanged by
         // this. Sub-Action Option B (Dec 12, 2026) imported 944
         // records, taking bundle to 4.26 MB; raised to 5 MiB.
-        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+        // Dec 13 evening integration (Hard Assets + World Engine
+        // Map + Wallet Strategy) took the bundle to 5.26 MB, past
+        // the 5 MiB limit; raised to 6 MiB on the same reasoning.
+        maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
       },
     }),
   ],

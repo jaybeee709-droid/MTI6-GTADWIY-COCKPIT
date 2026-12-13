@@ -24,6 +24,8 @@ import {
 import { earningsLocationFor } from '../world-data';
 import { EarningsReviewPanel } from './EarningsReviewPanel';
 import { EarningsLivePanel } from './EarningsLivePanel';
+import { HardAssetsPanel } from './HardAssetsPanel';
+import { WorldEngineMapPanel } from './WorldEngineMapPanel';
 
 const TABS: string[] = ['All 20', ...EARNINGS_CATEGORIES];
 
@@ -133,6 +135,9 @@ export const EarningsWorld: React.FC = () => {
         }
         return res.ok;
       }} />
+
+      <HardAssetsPanel />
+      <WorldEngineMapPanel surface="hard-assets" />
 
       <EarningsReviewPanel records={records} />
 

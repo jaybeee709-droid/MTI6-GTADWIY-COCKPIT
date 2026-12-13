@@ -16,6 +16,7 @@
 import React, { useState } from 'react';
 import { Briefcase } from 'lucide-react';
 import { EmptyState, MonoLine, Panel, ScreenHeader, StatusPill } from './shared';
+import { WalletStrategyPanel } from './WalletStrategyPanel';
 
 const CHANNELS: { name: string; note: string }[] = [
   {
@@ -67,6 +68,8 @@ export const AccountsFinanceScreen: React.FC = () => {
         subtitle="All of your money in one place — as far as it can honestly be shown today"
         note="No balance is ever guessed. Cockpit expenses live in Resource Tracker; selling-channel balances appear only after you open that seller account yourself and connect it."
       />
+
+      <WalletStrategyPanel />
 
       <Panel title="Selling channels">
         <div className="space-y-3">

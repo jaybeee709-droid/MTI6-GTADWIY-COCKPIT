@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import SectionShell, { shellStyles } from '../components/SectionShell';
 import TruthBlock from '../components/TruthBlock';
+import HardAssetsPanel from '../components/HardAssetsPanel';
+import WorldEngineMapPanel from '../components/WorldEngineMapPanel';
 import { sectionById } from '../data/sections';
 import { createSessionStore } from '../storage/adapter';
 import { colors } from '../theme/tokens';
@@ -123,6 +125,7 @@ export default function EarningsScreen() {
         </Text>
       </View>
 
+      <WorldEngineMapPanel surface="earnings" />
       <View style={shellStyles.card}>
         <Text style={shellStyles.heading}>Missions — recorded activity only</Text>
         {summary.missions.map((m) => (
@@ -221,6 +224,11 @@ export default function EarningsScreen() {
           </Text>
         ) : null}
       </View>
+
+      {/* Hard Assets branch of Earnings (docs/HARD-ASSETS.md):
+          same setup phone/tablet, honest NO_DATA, owner-entered
+          holdings only. No new section/tab/count. */}
+      <HardAssetsPanel />
     </SectionShell>
   );
 }

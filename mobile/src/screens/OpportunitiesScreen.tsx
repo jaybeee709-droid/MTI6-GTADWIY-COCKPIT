@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import WorldEngineMapPanel from '../components/WorldEngineMapPanel';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import SectionShell, { shellStyles } from '../components/SectionShell';
 import { colors } from '../theme/tokens';
@@ -299,6 +300,7 @@ export default function OpportunitiesScreen() {
           separate decision. Nothing here executes, signs, or hands off.
         </Text>
       </View>
+          <WorldEngineMapPanel surface="opportunities" />
     </SectionShell>
   );
 }

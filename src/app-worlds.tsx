@@ -9,6 +9,7 @@ import { OpportunitiesWorld, PositionsAssetsWorld, EncyclopediaWorld, SecurityWo
 import { CockpitStatusScreen, KnowledgeScreen, MissionControlTasksScreen, MissionControlProjectsScreen, ResourceTrackerScreen, CryptoMarketScreen, BotProfileScreen, OperationsScreen, AccountsFinanceScreen, WebBotWorkScreen, DataAnalyticsScreen, CryptoWorkspacesScreen, MoneyRadarScreen, OpportunityDashboardScreen } from './screens';
 import { focusOpportunity } from './screens/opportunity-dashboard-data';
 import { WorldId } from './app-types';
+import { WorldEngineMapPanel } from './worlds/WorldEngineMapPanel';
 import { type AppState } from './app-core';
 
 export function WorldContent({ app, id }: { app: AppState; id: WorldId }) {
@@ -19,15 +20,15 @@ export function WorldContent({ app, id }: { app: AppState; id: WorldId }) {
       case 'crypto':
         return <CryptoWorld onOpenWorkspaces={() => setActiveWorld('crypto-workspaces')} onOpenWorld={setActiveWorld} />;
       case 'earnings':
-        return <EarningsWorld />;
+        return (<><EarningsWorld /><WorldEngineMapPanel surface="earnings" /></>);
       case 'bots':
-        return <BotOperations />;
+        return (<><BotOperations /><WorldEngineMapPanel surface="bot-ops" /></>);
       case 'wallet':
         return <UrbanWallet />;
       case 'opportunities':
-        return <OpportunitiesWorld />;
+        return (<><OpportunitiesWorld /><WorldEngineMapPanel surface="opportunities" /></>);
       case 'positions':
-        return <PositionsAssetsWorld />;
+        return (<><PositionsAssetsWorld /><WorldEngineMapPanel surface="positions" /></>);
       case 'encyclopedia':
         return <EncyclopediaWorld />;
       case 'security':

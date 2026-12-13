@@ -108,6 +108,18 @@ export function WalletSlideOver({ app }: { app: AppState }) {
                 </div>
               </div>
               <div className="rounded-xl bg-[#151515] p-3.5">
+                <div className="font-semibold text-white">Wallet Strategy</div>
+                <div className="mt-1 text-[#B8B8B8]">
+                  Vault (Ledger/Trezor hardware) · Operations (Rabby first / MetaMask on
+                  Ethereum, Base, Arbitrum, Optimism, Polygon, Avalanche, BNB; Phantom/Backpack
+                  on Solana) · Tracking (STAR + 12 Tribe read the same public addresses, no
+                  wallet per bot). Tap-to-Pay prepares an unsigned intent — Daniel tap-signs in
+                  his own wallet; Galaxy counter-tap is NOT_CONNECTED/PLANNED (crypto-card
+                  route). Financial authority defaults LOCKED / OFF — No Authority Granted.
+                  Full panel: Our Accounts → Wallet Strategy.
+                </div>
+              </div>
+              <div className="rounded-xl bg-[#151515] p-3.5">
                 <div className="font-semibold text-white">Transactions</div>
                 <div className="mt-1 font-mono text-[11px] text-[#B8B8B8]">
                   NO DATA — no wallet connected; no transactions are recorded.

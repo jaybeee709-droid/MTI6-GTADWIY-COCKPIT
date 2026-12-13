@@ -1,4 +1,5 @@
 import React from 'react';
+import WorldEngineMapPanel from '../components/WorldEngineMapPanel';
 import { Text, View } from 'react-native';
 import SectionShell, { shellStyles } from '../components/SectionShell';
 import TruthBlock from '../components/TruthBlock';
@@ -36,6 +37,7 @@ export default function PositionsScreen() {
           <Text style={shellStyles.rowValue}>—</Text>
         </View>
       </View>
+          <WorldEngineMapPanel surface="positions" />
     </SectionShell>
   );
 }

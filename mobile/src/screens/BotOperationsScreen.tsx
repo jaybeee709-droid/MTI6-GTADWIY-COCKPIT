@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import WorldEngineMapPanel from '../components/WorldEngineMapPanel';
 import { Pressable, Text, View } from 'react-native';
 import SectionShell, { shellStyles } from '../components/SectionShell';
 import TruthBlock from '../components/TruthBlock';
@@ -84,6 +85,7 @@ export default function BotOperationsScreen() {
           <Text style={shellStyles.caption}>Catalog record only — key names, never values; no provider is called from mobile. UNVERIFIED.</Text>
         </View>
       ) : null}
+          <WorldEngineMapPanel surface="bot-ops" />
     </SectionShell>
   );
 }
