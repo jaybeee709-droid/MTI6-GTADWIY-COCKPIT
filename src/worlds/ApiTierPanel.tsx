@@ -7,6 +7,7 @@ import {
   TIER4_PROVIDERS,
   TIER5_PROVIDERS,
   TIER6_PROVIDERS,
+  TIER7_PROVIDERS,
   fetchAirQuality,
   fetchBeefyVaults,
   fetchBlockchairStats,
@@ -43,6 +44,12 @@ import {
   fetchDevArticles,
   fetchHdxDatasets,
   fetchEurostatUnemployment,
+  fetchFemaDeclarations,
+  fetchCarbonIntensity,
+  fetchClinicalTrialsSearch,
+  fetchFederalRegisterSearch,
+  fetchTflTubeStatus,
+  fetchLidoStethApr,
   fmtUsd,
   type Observation,
   type BeefyVaultsValue,
@@ -81,10 +88,16 @@ import {
   type DevArticles,
   type HdxDatasets,
   type EurostatUnemployment,
+  type FemaDeclarations,
+  type CarbonIntensity,
+  type ClinicalTrialsSearch,
+  type FederalRegisterSearch,
+  type TflTubeStatus,
+  type LidoStethApr,
 } from '../live-data';
 import { ProvenanceChip } from '../ProvenanceChip';
 
-/* API TIER 1 + TIER 2 + TIER 3 + TIER 4 + TIER 5 + TIER 6 LIVE PANEL (2026-12-13).
+/* API TIER 1 + TIER 2 + TIER 3 + TIER 4 + TIER 5 + TIER 6 + TIER 7 LIVE PANEL (2026-12-13).
  *
  * Tier 1 fetchers (Beefy, Open-Meteo Air Quality / Marine / Flood,
  * NASA EONET, Blockchair) shipped earlier as governed fetchers with
@@ -98,7 +111,9 @@ import { ProvenanceChip } from '../ProvenanceChip';
  * NOAA/NWS active alerts, Nager.Date holidays, Wikidata entity
  * search) and Tier 6 (PubMed, openFDA enforcement, Stack
  * Exchange, DEV articles, HDX datasets, Eurostat unemployment)
- * land with them here so all six waves are reachable
+ * and Tier 7 (FEMA disaster declarations, UK Carbon Intensity,
+ * ClinicalTrials.gov, Federal Register, TfL Tube status, Lido
+ * stETH APR) land with them here so all seven waves are reachable
  * on screen.
  * After a load, a measured health line counts observations by
  * governor status (LIVE / CACHED / STALE / NO_DATA) — counts
@@ -158,6 +173,12 @@ interface TierState {
   dev: Observation<DevArticles>;
   hdx: Observation<HdxDatasets>;
   eurostat: Observation<EurostatUnemployment>;
+  fema: Observation<FemaDeclarations>;
+  carbon: Observation<CarbonIntensity>;
+  trials: Observation<ClinicalTrialsSearch>;
+  fedreg: Observation<FederalRegisterSearch>;
+  tfl: Observation<TflTubeStatus>;
+  lido: Observation<LidoStethApr>;
 }
 
 function Card({
@@ -205,7 +226,7 @@ export function ApiTierPanel() {
     const pointOk = Number.isFinite(la) && Number.isFinite(lo) && Math.abs(la) <= 90 && Math.abs(lo) <= 180;
     setLoading(true);
     try {
-      const [beefy, air, marine, flood, eonet, btc, eth, kp, geocode, elevation, fees, blockscout, treasury, bls, gdp, ripe, tide, sun, gbif, crossref, pageviews, inat, food, archive, books, stellar, hedera, gleif, nws, holidays, wikidata, pubmed, fda, stack, dev, hdx, eurostat] =
+      const [beefy, air, marine, flood, eonet, btc, eth, kp, geocode, elevation, fees, blockscout, treasury, bls, gdp, ripe, tide, sun, gbif, crossref, pageviews, inat, food, archive, books, stellar, hedera, gleif, nws, holidays, wikidata, pubmed, fda, stack, dev, hdx, eurostat, fema, carbon, trials, fedreg, tfl, lido] =
         await Promise.all([
           fetchBeefyVaults(),
           pointOk ? fetchAirQuality(la, lo) : Promise.resolve(null),
@@ -244,6 +265,12 @@ export function ApiTierPanel() {
           fetchDevArticles(topic || 'bitcoin'),
           fetchHdxDatasets('population'),
           fetchEurostatUnemployment('DE'),
+          fetchFemaDeclarations(),
+          fetchCarbonIntensity(),
+          fetchClinicalTrialsSearch(topic || 'bitcoin'),
+          fetchFederalRegisterSearch(topic || 'bitcoin'),
+          fetchTflTubeStatus(),
+          fetchLidoStethApr(),
         ]);
       const noPoint = <T,>(chain: string[]): Observation<T> => ({
         value: null,
@@ -291,6 +318,12 @@ export function ApiTierPanel() {
         dev,
         hdx,
         eurostat,
+        fema,
+        carbon,
+        trials,
+        fedreg,
+        tfl,
+        lido,
       });
     } finally {
       setLoading(false);
@@ -303,10 +336,10 @@ export function ApiTierPanel() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs font-mono text-[#00B7FF]">
           <Activity className="h-4 w-4" />
-          <span>KEYLESS API TIERS 1 + 2 + 3 + 4 + 5 + 6 — LIVE</span>
+          <span>KEYLESS API TIERS 1 + 2 + 3 + 4 + 5 + 6 + 7 — LIVE</span>
         </div>
         <span className="text-[10px] font-mono text-[#B8B8B8]">
-          {TIER1_PROVIDERS.length + TIER2_PROVIDERS.length + TIER3_PROVIDERS.length + TIER4_PROVIDERS.length + TIER5_PROVIDERS.length + TIER6_PROVIDERS.length} GOVERNED KEYLESS PROVIDERS · OBSERVATION ONLY
+          {TIER1_PROVIDERS.length + TIER2_PROVIDERS.length + TIER3_PROVIDERS.length + TIER4_PROVIDERS.length + TIER5_PROVIDERS.length + TIER6_PROVIDERS.length + TIER7_PROVIDERS.length} GOVERNED KEYLESS PROVIDERS · OBSERVATION ONLY
         </span>
       </div>
       <p className="font-mono text-[11px] leading-relaxed text-white/60">
@@ -317,7 +350,9 @@ export function ApiTierPanel() {
         iNaturalist · Open Food Facts · Internet Archive · Open Library. Tier 5: Stellar Horizon ·
         Hedera Mirror supply · GLEIF LEI search · NOAA/NWS active alerts · Nager.Date holidays ·
         Wikidata entity search. Tier 6: PubMed · openFDA enforcement · Stack Exchange · DEV
-        articles · HDX datasets · Eurostat unemployment. Nothing fetches until LOAD is pressed; point feeds use the reference
+        articles · HDX datasets · Eurostat unemployment. Tier 7: FEMA disaster declarations ·
+        UK Carbon Intensity · ClinicalTrials.gov · Federal Register · TfL Tube status · Lido
+        stETH APR (variable, as reported). Nothing fetches until LOAD is pressed; point feeds use the reference
         point below (default New York City — not your location, no geolocation requested). Missing
         fields are UNKNOWN, failed sources NO_DATA — never zero.
       </p>
@@ -678,6 +713,62 @@ export function ApiTierPanel() {
         <Card title="EUROSTAT UNEMPLOYMENT" obs={s?.eurostat ?? null}>
           {s?.eurostat.value
             ? <>{s.eurostat.value.geoLabel ?? s.eurostat.value.geo} · {s.eurostat.value.months.map((m) => `${m.month}: ${num(m.ratePct, 1)}%`).join(' · ')} · seasonally adjusted</>
+            : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="FEMA DISASTER DECLARATIONS" obs={s?.fema ?? null}>
+          {s?.fema.value ? (
+            <>
+              <div>{s.fema.value.rows.length} distinct declarations deduped from {s.fema.value.reportedRows} designated-area rows · declaration records, not a live incident feed</div>
+              {s.fema.value.rows.slice(0, 4).map((r, i) => (
+                <div key={i}>DR-{num(r.disasterNumber, 0)} · {r.state ?? UNKNOWN} · {r.incidentType ?? UNKNOWN} · {r.declarationTitle ?? UNKNOWN} · {r.declarationDate?.slice(0, 10) ?? UNKNOWN}</div>
+              ))}
+            </>
+          ) : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="UK GRID CARBON INTENSITY (NESO)" obs={s?.carbon ?? null}>
+          {s?.carbon.value
+            ? <>Forecast {num(s.carbon.value.forecastGco2PerKwh, 0)} gCO₂/kWh · actual {num(s.carbon.value.actualGco2PerKwh, 0)} · index {s.carbon.value.index ?? UNKNOWN} · {s.carbon.value.from ?? UNKNOWN} to {s.carbon.value.to ?? UNKNOWN} · actual UNKNOWN until settled</>
+            : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="CLINICALTRIALS.GOV STUDIES" obs={s?.trials ?? null}>
+          {s?.trials.value ? (
+            <>
+              <div>{s.trials.value.reportedTotal === null ? UNKNOWN : s.trials.value.reportedTotal.toLocaleString('en-US')} studies reported for “{s.trials.value.query}” · registry metadata only · contacts/locations not carried</div>
+              {s.trials.value.rows.slice(0, 4).map((r, i) => (
+                <div key={r.nctId ?? i}>{r.nctId ?? UNKNOWN} · {r.overallStatus ?? UNKNOWN} · {r.phases.join(', ') || UNKNOWN} · {r.title ?? UNKNOWN}</div>
+              ))}
+            </>
+          ) : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="FEDERAL REGISTER DOCUMENTS" obs={s?.fedreg ?? null}>
+          {s?.fedreg.value ? (
+            <>
+              <div>{s.fedreg.value.reportedTotal === null ? UNKNOWN : s.fedreg.value.reportedTotal.toLocaleString('en-US')} documents reported for “{s.fedreg.value.query}”, newest first · metadata only, not legal advice</div>
+              {s.fedreg.value.rows.slice(0, 4).map((r, i) => (
+                <div key={r.documentNumber ?? i}>{r.publicationDate ?? UNKNOWN} · {r.type ?? UNKNOWN} · {r.agencies.join(', ') || UNKNOWN} · {r.title ?? UNKNOWN}</div>
+              ))}
+            </>
+          ) : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="TFL TUBE LINE STATUS" obs={s?.tfl ?? null}>
+          {s?.tfl.value ? (
+            <>
+              <div>{s.tfl.value.goodServiceLines} of {s.tfl.value.linesReported} lines report Good Service · status descriptions only, reason text not carried</div>
+              {s.tfl.value.lines.filter((l) => !(l.statuses.length > 0 && l.statuses.every((x) => x === 'Good Service'))).slice(0, 4).map((l, i) => (
+                <div key={i}>{l.name ?? UNKNOWN} · {l.statuses.join(', ') || UNKNOWN}</div>
+              ))}
+            </>
+          ) : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="LIDO stETH STAKING APR" obs={s?.lido ?? null}>
+          {s?.lido.value
+            ? <>{s.lido.value.symbol ?? UNKNOWN} SMA APR {num(s.lido.value.smaAprPct)}% · latest daily {num(s.lido.value.latestAprPct)}% over {s.lido.value.aprPoints} points · variable as reported, not guaranteed or earned · observation only</>
             : 'NO_DATA — press LOAD LIVE.'}
         </Card>
       </div>
