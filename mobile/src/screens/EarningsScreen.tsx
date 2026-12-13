@@ -4,6 +4,7 @@ import SectionShell, { shellStyles } from '../components/SectionShell';
 import TruthBlock from '../components/TruthBlock';
 import HardAssetsPanel from '../components/HardAssetsPanel';
 import WorldEngineMapPanel from '../components/WorldEngineMapPanel';
+import BotExpansionPanel from '../components/BotExpansionPanel';
 import { sectionById } from '../data/sections';
 import { createSessionStore } from '../storage/adapter';
 import { colors } from '../theme/tokens';
@@ -126,6 +127,7 @@ export default function EarningsScreen() {
       </View>
 
       <WorldEngineMapPanel surface="earnings" />
+      <BotExpansionPanel surface="earnings" />
       <View style={shellStyles.card}>
         <Text style={shellStyles.heading}>Missions — recorded activity only</Text>
         {summary.missions.map((m) => (

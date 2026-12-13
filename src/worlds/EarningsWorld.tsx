@@ -26,6 +26,11 @@ import { EarningsReviewPanel } from './EarningsReviewPanel';
 import { EarningsLivePanel } from './EarningsLivePanel';
 import { HardAssetsPanel } from './HardAssetsPanel';
 import { WorldEngineMapPanel } from './WorldEngineMapPanel';
+import { UniversalDashboardPanel } from './UniversalDashboardPanel';
+import { EarningsSitemapPanel } from './EarningsSitemapPanel';
+import { BotExpansionPanel } from './BotExpansionPanel';
+import { BotVerificationPanel } from './BotVerificationPanel';
+import type { WorldId } from '../app-types';
 
 const TABS: string[] = ['All 20', ...EARNINGS_CATEGORIES];
 
@@ -33,7 +38,7 @@ const TABS: string[] = ['All 20', ...EARNINGS_CATEGORIES];
 // scores are shown. The scanner panel renders an honest empty state.
 // No earnings feed is connected either: no trend bars are shown.
 
-export const EarningsWorld: React.FC = () => {
+export const EarningsWorld: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = ({ onOpenWorld }) => {
   // Package 3: clicking Earnings World opens the world map view
   // first (D4 honest pins); the operational hub stays below it.
   const [activeTab, setActiveTab] = useState<string>('All 20');
@@ -125,6 +130,12 @@ export const EarningsWorld: React.FC = () => {
       <EarningsWorldMap records={records} summary={summary}
         selectedCategory={selectedCategory} onSelectCategory={selectCategory} />
 
+      <EarningsSitemapPanel onOpenWorld={onOpenWorld} onSelectCategory={selectCategory} />
+
+      {/* Universal Dashboard: recorded opportunities adapted honestly;
+          every unconnected registry reads UNKNOWN / NO_DATA. */}
+      <UniversalDashboardPanel earningsRecords={records} />
+
       <EarningsLivePanel onRecordListing={(input) => {
         const res = recordOpportunity(input);
         if (res.ok) {
@@ -138,6 +149,8 @@ export const EarningsWorld: React.FC = () => {
 
       <HardAssetsPanel />
       <WorldEngineMapPanel surface="hard-assets" />
+      <BotExpansionPanel surface="earnings" />
+      <BotVerificationPanel />
 
       <EarningsReviewPanel records={records} />
 

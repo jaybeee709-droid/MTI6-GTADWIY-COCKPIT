@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import WorldEngineMapPanel from '../components/WorldEngineMapPanel';
+import BotExpansionPanel from '../components/BotExpansionPanel';
 import { Pressable, Text, View } from 'react-native';
 import SectionShell, { shellStyles } from '../components/SectionShell';
 import TruthBlock from '../components/TruthBlock';
@@ -86,6 +87,7 @@ export default function BotOperationsScreen() {
         </View>
       ) : null}
           <WorldEngineMapPanel surface="bot-ops" />
+          <BotExpansionPanel surface="bot-ops" />
     </SectionShell>
   );
 }

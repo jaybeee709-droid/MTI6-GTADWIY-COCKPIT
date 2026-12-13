@@ -10,6 +10,7 @@ import { CockpitStatusScreen, KnowledgeScreen, MissionControlTasksScreen, Missio
 import { focusOpportunity } from './screens/opportunity-dashboard-data';
 import { WorldId } from './app-types';
 import { WorldEngineMapPanel } from './worlds/WorldEngineMapPanel';
+import { BotExpansionPanel } from './worlds/BotExpansionPanel';
 import { type AppState } from './app-core';
 
 export function WorldContent({ app, id }: { app: AppState; id: WorldId }) {
@@ -20,9 +21,9 @@ export function WorldContent({ app, id }: { app: AppState; id: WorldId }) {
       case 'crypto':
         return <CryptoWorld onOpenWorkspaces={() => setActiveWorld('crypto-workspaces')} onOpenWorld={setActiveWorld} />;
       case 'earnings':
-        return (<><EarningsWorld /><WorldEngineMapPanel surface="earnings" /></>);
+        return (<><EarningsWorld onOpenWorld={setActiveWorld} /><WorldEngineMapPanel surface="earnings" /></>);
       case 'bots':
-        return (<><BotOperations /><WorldEngineMapPanel surface="bot-ops" /></>);
+        return (<><BotOperations /><WorldEngineMapPanel surface="bot-ops" /><BotExpansionPanel surface="bot-ops" /></>);
       case 'wallet':
         return <UrbanWallet />;
       case 'opportunities':
