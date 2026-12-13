@@ -112,7 +112,46 @@ export function layerRows(
   }));
 }
 
+/** Earnings D4 pin rules (owner ruling 2026-11-23), stated once
+ *  here so every surface renders the same law. */
+export const GLOBEX_EARNINGS_PIN_RULES = [
+  'Place-bound (Gig Economy, Local Money-Making, Rental Opportunities): pin only at the recorded place.',
+  'Recorded-location only (Freelance, Side Hustles, Commerce, Content Creation, AI Service Opportunities): pin only from a specific recorded opportunity location.',
+  'The other 12 Earnings categories NEVER carry a location pin.',
+] as const;
+
 // ------------------------------------------- slice 2: command / relationships
+/** Live modes (Daniel): how the Globe presents. Each value shown
+ *  in any mode still carries its reality class; Live itself is
+ *  NOT_CONNECTED until a measured provider connects. */
+export interface GlobeXLiveMode { id: string; label: string; state: GlobeXState; note: string }
+export const GLOBEX_LIVE_MODES: GlobeXLiveMode[] = [
+  { id: 'live-standard', label: 'Standard', state: 'PLANNED', note: 'Recorded place/layer state; UNKNOWN where unrecorded.' },
+  { id: 'live-intelligence', label: 'Intelligence', state: 'PLANNED', note: 'Recorded relationships + provenance; no single score.' },
+  { id: 'live-digital-twin', label: 'Digital Twin', state: 'PLANNED', note: 'All 12 layers composed; reality class labelled per value.' },
+  { id: 'live-live', label: 'Live', state: 'NOT_CONNECTED', note: 'Only connected, measured providers stream; never simulated-as-live.' },
+  { id: 'live-command', label: 'Command', state: 'PLANNED', note: 'STAR (he/him) prepares; Daniel approves consequential steps; Execute DISABLED.' },
+  { id: 'live-mission', label: 'Mission', state: 'PLANNED', note: 'Recorded missions/checkpoints from real activity only; no fake XP.' },
+];
+
+/** Command verbs Daniel named that extend the contract registry:
+ *  assign/track/research live in GLOBEX_COMMAND_ACTIONS; these
+ *  four complete assign/track/monitor/research/investigate/
+ *  save/alert. Recorded assignments only; consequential verbs
+ *  stop at owner approval; nothing here executes or sends. */
+export interface GlobeXSliceCommand {
+  id: string; label: string; execution: 'READ_ONLY' | 'PREPARE_ONLY';
+  requiresOwnerApproval: boolean; state: GlobeXState; note: string;
+}
+export const GLOBEX_SLICE_COMMANDS: GlobeXSliceCommand[] = [
+  { id: 'cmd-monitor', label: 'Monitor', execution: 'READ_ONLY', requiresOwnerApproval: false, state: 'PLANNED', note: 'Watches recorded state only; change is reported only from a connected provider, red only CONFIRMED + ACTIVE.' },
+  { id: 'cmd-investigate', label: 'Investigate', execution: 'PREPARE_ONLY', requiresOwnerApproval: true, state: 'PLANNED', note: 'Governed bot investigation prepared for Daniel; discovery is not verification, lawful sources only.' },
+  { id: 'cmd-save', label: 'Save', execution: 'READ_ONLY', requiresOwnerApproval: false, state: 'PLANNED', note: 'Saves this session record on this device only (SESSION_RECORDED); no server save claimed, no secret stored.' },
+  { id: 'cmd-alert', label: 'Alert me', execution: 'PREPARE_ONLY', requiresOwnerApproval: true, state: 'PLANNED', note: 'Alert rule prepared for Daniel approval; fires only on CONFIRMED recorded change, never on simulation.' },
+];
+export const GLOBEX_COMMAND_VERBS = [
+  'assign', 'track', 'monitor', 'research', 'investigate', 'save', 'alert',
+] as const;
 export interface GlobeXCommandOutcome {
   actionId: string; lines: string[];
   outcome: 'READ_ONLY' | 'AWAITING_OWNER_APPROVAL' | 'DISABLED' | 'NOT_CONNECTED' | 'UNKNOWN_ACTION';
@@ -123,6 +162,14 @@ export function dispatchGlobeXCommand(
   actionId: string,
   ctx: { focusLabel?: string | null; assignments?: Record<string, GlobeXRecordedAssignment> } = {},
 ): GlobeXCommandOutcome {
+  const slice = GLOBEX_SLICE_COMMANDS.find((a) => a.id === actionId);
+  if (slice) {
+    if (slice.execution === 'PREPARE_ONLY') {
+      return { actionId, outcome: 'AWAITING_OWNER_APPROVAL', lines: [`${slice.label}: prepared for Daniel's approval — ${slice.note} Nothing runs until he approves.`] };
+    }
+    const focus = ctx.focusLabel?.trim() ? ctx.focusLabel : 'UNKNOWN focus (no place selected)';
+    return { actionId, outcome: 'READ_ONLY', lines: [`${slice.label} at ${focus}.`, slice.note] };
+  }
   const action = GLOBEX_COMMAND_ACTIONS.find((a) => a.id === actionId);
   if (!action) return { actionId, outcome: 'UNKNOWN_ACTION', lines: ['Unknown command — nothing run.'] };
   if (action.execution === 'DISABLED') {
@@ -206,6 +253,27 @@ export const GLOBEX_VEHICLES: GlobeXVehicle[] = [
  *  NOT_CONNECTED; mode kept as travel context). */
 export const GLOBEX_TRAVEL_MODES = GLOBEX_SELECTOR.filter((s) => s.group === 'transport');
 
+/** GTADWIY travel verbs (Daniel): drive / ride / walk / fly /
+ *  sail in Free Roam + Story. SIMULATION presentation only —
+ *  distinct from the transport-routes selector above, whose real
+ *  routing stays NOT_CONNECTED. */
+export interface GlobeXTravelVerb { id: string; label: string; vehicles: string; state: GlobeXState; note: string }
+export const GLOBEX_TRAVEL_VERBS: GlobeXTravelVerb[] = [
+  { id: 'travel-drive', label: 'Drive', vehicles: 'Car', state: 'SIMULATION', note: 'Fictional driving in Free Roam; controls no real vehicle.' },
+  { id: 'travel-ride', label: 'Ride', vehicles: 'Motorcycle / Bicycle / Horse', state: 'SIMULATION', note: 'Fictional riding; no real animal or vehicle is touched.' },
+  { id: 'travel-walk', label: 'Walk', vehicles: 'On foot', state: 'SIMULATION', note: 'Explore arrows with STAR (he/him) as guide.' },
+  { id: 'travel-fly', label: 'Fly', vehicles: 'Helicopter / Jet', state: 'SIMULATION', note: 'Fictional flight; no real aircraft, airspace or device control.' },
+  { id: 'travel-sail', label: 'Sail', vehicles: 'Boat', state: 'SIMULATION', note: 'Fictional sailing, islands included; no real vessel or route claimed.' },
+];
+
+/** GTADWIY guardrails: fictional archetypes only. */
+export const GLOBEX_GTADWIY_GUARDRAILS = [
+  'SIMULATION-labelled fiction over recorded state — never fake live data, earnings or telemetry.',
+  'Fictional archetypes only: living real individuals are never targets, characters or tracked persons.',
+  'No real vehicle, device, address, emergency service or law-enforcement contact is touched.',
+  'Progress/XP from real recorded activity only; simulation never prepares, signs or moves money.',
+] as const;
+
 export interface GlobeXCheckpointPlace { id: string; label: string; state: GlobeXState; note: string }
 export const GLOBEX_CHECKPOINT_PLACES: GlobeXCheckpointPlace[] = [
   { id: 'place-apartment', label: 'Apartment', state: 'SIMULATION', note: 'Fictional home base in Free Roam; not a real address.' },
@@ -254,7 +322,8 @@ export function validateGlobeXSession(raw: unknown): GlobeXSession {
     vehicleId: pick(r.vehicleId, GLOBEX_VEHICLES.map((v) => v.id), null),
     companionId: pick(r.companionId, GLOBEX_COMPANIONS.map((c) => c.id), 'companion-star')!,
     checkpointPlaceId: pick(r.checkpointPlaceId, GLOBEX_CHECKPOINT_PLACES.map((p) => p.id), null),
-    travelModeId: pick(r.travelModeId, GLOBEX_TRAVEL_MODES.map((t) => t.id), null),
+    travelModeId: pick(r.travelModeId,
+      [...GLOBEX_TRAVEL_MODES.map((t) => t.id), ...GLOBEX_TRAVEL_VERBS.map((t) => t.id)], null),
     persistence: 'SESSION_RECORDED',
   };
 }
@@ -298,5 +367,18 @@ export function globeXSlicesViolations(): string[] {
   });
   if (forged.find((s) => s.step === 'assets')?.state !== 'UNKNOWN') v.push('chain-provenance-gate');
   if (validateGlobeXSession({ companionId: 'companion-nobody', vehicleId: 'vehicle-tank' }).companionId !== 'companion-star') v.push('session-validate');
+  if (GLOBEX_LIVE_MODES.map((m) => m.label).join(',') !==
+    'Standard,Intelligence,Digital Twin,Live,Command,Mission') v.push('live-modes');
+  if (GLOBEX_LIVE_MODES.some((m) => m.state === 'LIVE') ||
+    GLOBEX_LIVE_MODES.find((m) => m.label === 'Live')?.state !== 'NOT_CONNECTED') v.push('live-mode-state');
+  if (GLOBEX_COMMAND_VERBS.join(',') !== 'assign,track,monitor,research,investigate,save,alert') v.push('command-verbs');
+  if (dispatchGlobeXCommand('cmd-monitor').outcome !== 'READ_ONLY' ||
+    dispatchGlobeXCommand('cmd-save').outcome !== 'READ_ONLY' ||
+    dispatchGlobeXCommand('cmd-investigate').outcome !== 'AWAITING_OWNER_APPROVAL' ||
+    dispatchGlobeXCommand('cmd-alert').outcome !== 'AWAITING_OWNER_APPROVAL') v.push('slice-command-dispatch');
+  if (GLOBEX_TRAVEL_VERBS.map((t) => t.label).join(',') !== 'Drive,Ride,Walk,Fly,Sail' ||
+    GLOBEX_TRAVEL_VERBS.some((t) => t.state !== 'SIMULATION')) v.push('travel-verbs');
+  if (GLOBEX_EARNINGS_PIN_RULES.length !== 3 ||
+    !GLOBEX_GTADWIY_GUARDRAILS.join(' ').includes('never targets')) v.push('d4-guardrails');
   return v;
 }

@@ -19,11 +19,23 @@
  * neatly: a thin electric-blue line straight from each name to
  * a small twinkling category-colour star at the globe edge
  * (prefers-reduced-motion respected). Phone keeps the grouped
- * all-58 list under the same centred-name sphere. */
+ * all-58 list under the same centred-name sphere.
+ * 2026-12-13 Intelligent Meaning Stars: the 58 pin stars start
+ * neutral white/electric-blue and shift colour/twinkle ONLY from
+ * recorded events (visits, DEX Practice outcomes, structured
+ * registry state — src/meaning-star-events.ts over the shared
+ * contract in packages/knowledge-data/src/meaning-stars.ts).
+ * Hover/focus/tap a pin for its glass card: name, category,
+ * recorded status, found-by, provenance; UNKNOWN stays UNKNOWN
+ * and no yield figure renders without a sourced recorded amount
+ * (none reaches this surface yet — gold/green/blue/red wiring is
+ * PLANNED, never faked). Density: Standard (all 58 named). */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CRYPTO_WORKSPACES } from '../crypto-workspaces-data';
 import { CRYPTO_CATEGORIES, categoryForWorkspace } from '../crypto-categories';
-import { loadCommandProgress, buildTradingCommandBrief, recordWorkspaceVisit } from '../crypto-progress';
+import { loadCommandProgress, buildTradingCommandBrief, recordWorkspaceVisit, loadProgress } from '../crypto-progress';
+import { resolveMeaningStar, meaningStarColour, MEANING_STAR_COLOURS, type MeaningStarState } from '../meaning-stars';
+import { meaningStarEventsForWorkspace } from '../meaning-star-events';
 import { loadPracticeState } from '../dex-practice';
 import { consumePendingRoute, type CryptoRoute } from '../crypto-routing';
 import { structuredPanelFor } from '../workspace-structured-panels';
@@ -115,6 +127,27 @@ export const CryptoGlobe58: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
     catch { return []; }
   });
   const progress = useMemo(() => loadCommandProgress(), [selected]);
+  const [starFocus, setStarFocus] = useState<string | null>(null);
+  // Meaning Stars: resolved per workspace from recorded events only.
+  const starStates = useMemo(() => {
+    const visits = loadProgress().visits;
+    const outcomes = loadPracticeState().outcomes;
+    const map: Record<string, MeaningStarState> = {};
+    for (const w of CRYPTO_WORKSPACES) {
+      const cat = categoryForWorkspace(w.id);
+      map[w.id] = resolveMeaningStar(w.id, meaningStarEventsForWorkspace({
+        workspaceId: w.id,
+        category: cat?.label ?? 'UNKNOWN',
+        mastery: progress.perWorkspace[w.id]?.mastery ?? 'UNDISCOVERED',
+        visit: visits[w.id] ?? null,
+        outcomes,
+        structured: structuredPanelFor(w.id),
+      }), cat?.label ?? 'UNKNOWN');
+    }
+    return map;
+  }, [progress]);
+  const focusStar = starFocus ? starStates[starFocus] : null;
+  const focusWs = starFocus ? CRYPTO_WORKSPACES.find((w) => w.id === starFocus) : null;
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const closeRef = useRef<HTMLButtonElement | null>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
@@ -176,12 +209,15 @@ export const CryptoGlobe58: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
     const dim = category !== 'all' && cat?.id !== category;
     return (
       <button key={id} type="button" onClick={() => open(id)} style={style}
-        title={`${w.title} — ${cat?.label} — ${mastery}`}
+        onMouseEnter={() => setStarFocus(id)} onFocus={() => setStarFocus(id)}
+        onMouseLeave={() => setStarFocus((f) => (f === id ? null : f))}
+        onBlur={() => setStarFocus((f) => (f === id ? null : f))}
+        title={`${w.title} — ${cat?.label} — ${mastery} — star: ${meaningStarColour(starStates[id].meaning).label}`}
         className={`rounded-full border px-2 py-1 font-mono leading-tight transition hover:brightness-150 ${ring ? 'z-10 min-h-[30px] w-[92px] text-center text-[9px] lg:min-h-[38px] lg:w-[118px] lg:text-[10px]' : 'min-h-[44px] max-w-[150px] text-[10px] md:max-w-[104px] md:text-[9px] lg:max-w-[132px] lg:text-[10px]'} ${dim ? 'opacity-30' : ''} ${selected === id ? 'bg-[#8B5CFF] text-white' : 'bg-[#0b0b0b]/90 text-white'}`}
         // accent border per category (navigation colour, not status)
         ref={undefined}>
         <span className={ring ? 'line-clamp-2' : undefined}>
-          <span style={{ color: selected === id ? '#fff' : cat?.accent }}>●</span> {w.title.replace(/ Center| Command Center/g, '')}
+          <span style={{ color: selected === id ? '#fff' : starStates[id].fill }}>★</span> {w.title.replace(/ Center| Command Center/g, '')}
           {mastery === 'SEASONED' ? ' ★' : mastery === 'PRACTICED' ? ' ◆' : mastery === 'DISCOVERED' ? ' ✓' : ''}
           {pinned.includes(id) ? ' 📌' : ''}
         </span>
@@ -227,6 +263,42 @@ export const CryptoGlobe58: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
         </div>
       )}
 
+      {/* Meaning Star glass card (hover/focus/tap a pin) + legend.
+          Recorded fields only; UNKNOWN honest; yield omitted
+          unless a sourced recorded amount exists (none yet). */}
+      <div className="rounded-2xl border border-white/15 bg-white/[0.04] p-3 backdrop-blur-md" aria-live="polite">
+        {focusStar && focusWs ? (
+          <div className="space-y-1 font-mono text-[11px] text-[#B8B8B8]">
+            <p className="text-sm font-bold text-white">
+              <span style={{ color: focusStar.fill }}>★</span> {focusWs.title}
+              <span className="ml-2 text-[10px] font-normal" style={{ color: focusStar.fill }}>
+                {meaningStarColour(focusStar.meaning).label.toUpperCase()}
+              </span>
+            </p>
+            <p>CATEGORY: <span className="text-white">{focusStar.category}</span>
+              {' · '}RECORDED STATUS: <span className="text-white">{focusStar.status}</span></p>
+            <p>FOUND BY: <span className="text-white">{focusStar.foundBy}</span>
+              {' · '}PRIORITY: <span className="text-white">{focusStar.priority}</span>
+              {' · '}TWINKLE: <span className="text-white">{focusStar.twinkle}</span></p>
+            <p>SOURCE: <span className="text-white">{focusStar.source}</span>
+              {' · '}RECORDED: <span className="text-white">{focusStar.timestamp}</span></p>
+            <p>YIELD / EARNINGS: <span className="text-white">{focusStar.recordedAmount
+              ? `${focusStar.recordedAmount.amount} ${focusStar.recordedAmount.unit} (recorded ${focusStar.recordedAmount.recordedAt}, source ${focusStar.recordedAmount.source})`
+              : 'UNKNOWN — no sourced recorded amount'}</span></p>
+          </div>
+        ) : (
+          <p className="font-mono text-[11px] text-[#B8B8B8]">
+            ★ MEANING STARS — hover, focus or tap a pin: stars start neutral
+            white/electric-blue and shift only from recorded events. Density: STANDARD (all 58 named).
+          </p>
+        )}
+        <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 font-mono text-[9px] text-[#B8B8B8]">
+          {MEANING_STAR_COLOURS.map((c) => (
+            <span key={c.meaning}><span style={{ color: c.fill }}>★</span> {c.label.toUpperCase()}</span>
+          ))}
+        </div>
+      </div>
+
       {/* The big Crypto Globe = the platform logo: shared MTI6
           wireframe sphere, MTI6 GTADWIY in its centre, all 58
           named screens pinned outside all around it. */}
@@ -246,13 +318,24 @@ export const CryptoGlobe58: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
           <svg viewBox="0 0 1000 1000" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
             <style>{`
               @keyframes cg58-twinkle { 0%,100% { opacity: .35; } 50% { opacity: 1; } }
-              .cg58-star { animation: cg58-twinkle 2.6s ease-in-out infinite; }
-              @media (prefers-reduced-motion: reduce) { .cg58-star { animation: none; } }
+              @keyframes cg58-double { 0%,100% { opacity: .4; } 12% { opacity: 1; } 24% { opacity: .4; } 36% { opacity: 1; } 55% { opacity: .4; } }
+              @keyframes cg58-glow { 0%,100% { opacity: .55; filter: drop-shadow(0 0 1px currentColor); } 50% { opacity: 1; filter: drop-shadow(0 0 6px currentColor); } }
+              @keyframes cg58-rapid { 0%,100% { opacity: .3; } 50% { opacity: 1; } }
+              @keyframes cg58-beacon { 0%,100% { opacity: .5; filter: drop-shadow(0 0 2px currentColor); } 50% { opacity: 1; filter: drop-shadow(0 0 10px currentColor); } }
+              .mstar-twinkle-slow { animation: cg58-twinkle 3.4s ease-in-out infinite; }
+              .mstar-twinkle-double { animation: cg58-double 2.8s ease-in-out infinite; }
+              .mstar-twinkle-glow { animation: cg58-glow 2.2s ease-in-out infinite; }
+              .mstar-twinkle-rapid { animation: cg58-rapid 0.9s ease-in-out infinite; }
+              .mstar-twinkle-beacon { animation: cg58-beacon 1.6s ease-in-out infinite; }
+              @media (prefers-reduced-motion: reduce) {
+                .mstar-twinkle-slow, .mstar-twinkle-double, .mstar-twinkle-glow,
+                .mstar-twinkle-rapid, .mstar-twinkle-beacon { animation: none; }
+              }
             `}</style>
             {CRYPTO_WORKSPACES.map((w, i) => {
               const angle = (i / CRYPTO_WORKSPACES.length) * Math.PI * 2 - Math.PI / 2;
               const cos = Math.cos(angle); const sin = Math.sin(angle);
-              const accent = categoryForWorkspace(w.id)?.accent ?? '#00CFFF';
+              const star = starStates[w.id];
               const dim = category !== 'all' && categoryForWorkspace(w.id)?.id !== category;
               const ex = 500 + 286 * cos; const ey = 500 + 286 * sin;
               return (
@@ -262,11 +345,12 @@ export const CryptoGlobe58: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
                   <line x1={ex} y1={ey}
                     x2={500 + 382 * cos} y2={500 + 382 * sin}
                     stroke="#00CFFF" strokeWidth="1.6" strokeLinecap="round" />
-                  {/* small twinkling category-colour star/dot */}
-                  <path className="cg58-star" fill={accent}
-                    style={{ animationDelay: `${(i % 17) * 0.17}s`, animationDuration: `${2.2 + (i % 5) * 0.4}s` }}
+                  {/* Meaning Star: neutral white/electric-blue until
+                      a recorded event shifts colour + twinkle */}
+                  <path className={star.twinkleClass} fill={star.fill} color={star.fill}
+                    style={{ animationDelay: `${(i % 17) * 0.17}s` }}
                     d={`M${ex} ${ey - 11} L${ex + 3} ${ey - 3} L${ex + 11} ${ey} L${ex + 3} ${ey + 3} L${ex} ${ey + 11} L${ex - 3} ${ey + 3} L${ex - 11} ${ey} L${ex - 3} ${ey - 3} Z`} />
-                  <circle cx={ex} cy={ey} r="2.6" fill="#FFFFFF" />
+                  <circle cx={ex} cy={ey} r="2.6" fill="#FFFFFF" stroke={star.rim} strokeWidth="1" />
                 </g>
               );
             })}

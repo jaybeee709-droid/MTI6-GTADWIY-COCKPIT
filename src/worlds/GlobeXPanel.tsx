@@ -13,8 +13,10 @@ import {
   GLOBEX_NEVER_FAKE_WORK, GLOBEX_VERBS, type GlobeXLayerId,
 } from '../world-globe-x';
 import {
-  GLOBEX_CHECKPOINT_PLACES, GLOBEX_CITY_SYSTEMS, GLOBEX_MAIN_SELECTOR,
-  GLOBEX_REALITY_CLASSES, GLOBEX_SESSION_KEY, GLOBEX_TRAVEL_MODES,
+  GLOBEX_CHECKPOINT_PLACES, GLOBEX_CITY_SYSTEMS, GLOBEX_EARNINGS_PIN_RULES,
+  GLOBEX_GTADWIY_GUARDRAILS, GLOBEX_LIVE_MODES, GLOBEX_MAIN_SELECTOR,
+  GLOBEX_REALITY_CLASSES, GLOBEX_SESSION_KEY, GLOBEX_SLICE_COMMANDS,
+  GLOBEX_TRAVEL_MODES, GLOBEX_TRAVEL_VERBS,
   GLOBEX_VEHICLES, botLayerRows, defaultGlobeXSession,
   defaultLayerToggles, dispatchGlobeXCommand, gtadwiyModeLines,
   layerRows, relationshipChain, toggleGlobeXLayer,
@@ -99,6 +101,9 @@ export const GlobeXPanel: React.FC<{
                 {' · recorded: '}{l.recordedCount === null ? 'UNKNOWN' : l.recordedCount}
               </button>
               {l.on && <p className={`${body} mt-1.5`}>{l.emptyLine}</p>}
+              {l.id === 'earnings' && l.on && GLOBEX_EARNINGS_PIN_RULES.map((r) => (
+                <p key={r} className={`${body} mt-1`}>D4 · {r}</p>
+              ))}
               {l.id === 'bot' && l.on && (
                 <div className="mt-2 space-y-1.5">
                   <p className={body}>Tap a bot — “show me” his workspace. Recorded assignments only; in-app worker runtime NOT_CONNECTED.</p>
@@ -129,6 +134,10 @@ export const GlobeXPanel: React.FC<{
           <div>
             <p className={head}>Modes</p>
             <p className={body}>{GLOBEX_MODES.map((m) => `${m.label} (${m.state})`).join(' · ')}</p>
+            <p className={`${head} mt-2`}>Live modes</p>
+            {GLOBEX_LIVE_MODES.map((m) => (
+              <p key={m.id} className={body}>{m.label} · {m.state} — {m.note}</p>
+            ))}
           </div>
           <div>
             <p className={head}>Command Mode — STAR (he/him) prepares; Daniel approves consequential steps</p>
@@ -142,7 +151,16 @@ export const GlobeXPanel: React.FC<{
                   {a.label} [{a.execution}{a.requiresOwnerApproval ? ' · owner approval' : ''}]
                 </button>
               ))}
+              {GLOBEX_SLICE_COMMANDS.map((a) => (
+                <button key={a.id} type="button"
+                  aria-label={`${a.label} — ${a.execution}${a.requiresOwnerApproval ? ', owner approval required' : ''}. ${a.note}`}
+                  onClick={() => setOutcome(dispatchGlobeXCommand(a.id, { focusLabel, assignments }).lines)}
+                  className={chip(false)}>
+                  {a.label} [{a.execution}{a.requiresOwnerApproval ? ' · owner approval' : ''}]
+                </button>
+              ))}
             </div>
+            <p className={`${body} mt-1.5`}>Assign / Track / Monitor / Research / Investigate / Save / Alert — recorded assignments only; consequential actions await Daniel; Execute DISABLED.</p>
             {outcome.map((line) => <p key={line} className={`${body} mt-1.5`}>{line}</p>)}
           </div>
           <div>
@@ -166,6 +184,7 @@ export const GlobeXPanel: React.FC<{
       {slice === 'gtadwiy' && (
         <div className="space-y-3">
           <p className={body}>GTADWIY Free Roam / Story — SIMULATION, fictional only. No real vehicle, person, address or emergency service is touched.</p>
+          {GLOBEX_GTADWIY_GUARDRAILS.map((g) => <p key={g} className={body}>· {g}</p>)}
           <div className="flex flex-wrap gap-1.5">
             {(['mode-free-roam', 'mode-story'] as const).map((m) => (
               <button key={m} type="button" aria-pressed={session.mode === m}
@@ -186,7 +205,16 @@ export const GlobeXPanel: React.FC<{
             </div>
           </div>
           <div>
-            <p className={head}>Travel mode (routing NOT_CONNECTED — context only)</p>
+            <p className={head}>Travel — Drive / Ride / Walk / Fly / Sail (SIMULATION)</p>
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              {GLOBEX_TRAVEL_VERBS.map((t) => (
+                <button key={t.id} type="button" aria-pressed={session.travelModeId === t.id}
+                  aria-label={`${t.label} (${t.vehicles}) — simulation only. ${t.note}`}
+                  onClick={() => saveSession({ ...session, travelModeId: session.travelModeId === t.id ? null : t.id })}
+                  className={chip(session.travelModeId === t.id)}>{t.label} · {t.vehicles}</button>
+              ))}
+            </div>
+            <p className={`${head} mt-2`}>Transport routes selector (routing NOT_CONNECTED — context only)</p>
             <div className="mt-1.5 flex flex-wrap gap-1.5">
               {GLOBEX_TRAVEL_MODES.map((t) => (
                 <button key={t.id} type="button" aria-pressed={session.travelModeId === t.id}

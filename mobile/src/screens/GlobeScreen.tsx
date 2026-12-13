@@ -11,10 +11,11 @@ import { shellLayers } from '../components/BubbleRail';
 import LivingWorldPanel, { EDGE_TABS_LEFT, EDGE_TABS_RIGHT } from '../components/LivingWorldPanel';
 import AgiDistrictsPanel from '../components/AgiDistrictsPanel';
 import WorldGlobeXPanel from '../components/WorldGlobeXPanel';
+import MeaningStarsPanel from '../components/MeaningStarsPanel';
 import { useResponsive } from '../theme/useResponsive';
 import { cellWidth } from '../theme/responsive';
 
-type GlobeSheet = 'layers' | 'deck' | 'living' | 'districts' | 'explore' | 'globex' | null;
+type GlobeSheet = 'layers' | 'deck' | 'living' | 'districts' | 'explore' | 'globex' | 'stars' | null;
 
 const TRANSPORT_MODES = [
   'Driving', 'Walking', 'Boat / Ferry', 'Flight', 'Rail', 'Transit', 'Drone',
@@ -135,6 +136,7 @@ export default function GlobeScreen() {
               ['districts', 'AGI Districts'],
               ['explore', 'Explore'],
               ['globex', 'Globe X'],
+              ['stars', 'Meaning Stars'],
             ] as [GlobeSheet, string][]
           ).map(([id, label]) => (
             <Pressable
@@ -199,6 +201,7 @@ export default function GlobeScreen() {
               {sheet === 'living' ? <LivingWorldPanel /> : null}
               {sheet === 'districts' ? <AgiDistrictsPanel /> : null}
               {sheet === 'globex' ? <WorldGlobeXPanel /> : null}
+              {sheet === 'stars' ? <MeaningStarsPanel /> : null}
               {sheet === 'explore' ? (
                 <>
                   <Text style={styles.heading}>Explore</Text>

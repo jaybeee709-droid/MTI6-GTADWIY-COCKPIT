@@ -233,3 +233,21 @@ export type {
   WikidataRow,
   WikidataSearch,
 } from './live-data-tier5';
+
+export {
+  TIER6_PROVIDERS,
+  parsePubMedSearch, fetchPubMedSearch,
+  parseFdaEnforcement, fetchFdaEnforcement,
+  parseStackExchangeSearch, fetchStackExchangeSearch,
+  parseDevArticles, fetchDevArticles,
+  parseHdxDatasets, fetchHdxDatasets,
+  parseEurostatUnemployment, fetchEurostatUnemployment,
+} from './live-data-tier6';
+export type {
+  Tier6CostClass, Tier6Provider,
+  PubMedSearch, FdaEnforcementRow, FdaEnforcement,
+  StackExchangeRow, StackExchangeSearch,
+  DevArticleRow, DevArticles,
+  HdxDatasetRow, HdxDatasets,
+  EurostatMonth, EurostatUnemployment,
+} from './live-data-tier6';

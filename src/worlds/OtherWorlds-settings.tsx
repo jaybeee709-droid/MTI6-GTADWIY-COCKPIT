@@ -12,6 +12,7 @@ import { type AppearanceSettings } from '../appearance';
 import { DevicesPanel } from './DevicesPanel';
 import { OwnerLockPanel } from './OwnerLockPanel';
 import { AppearanceStudio } from './OtherWorlds-appearance';
+import { DailyVictoryPanel } from '../DailyVictoryPanel';
 
 /* ============================================================================
  * 5. SettingsWorld — local UI preferences only; no live claims.
@@ -22,6 +23,7 @@ const SETTINGS_TABS = [
   'Notifications',
   'Layout Controls',
   'Accessibility',
+  'Victory System',
 ] as const;
 type SettingsTab = (typeof SETTINGS_TABS)[number];
 
@@ -70,6 +72,8 @@ export const SettingsWorld: React.FC<{
         {tab === 'Appearance Studio' && (
           <AppearanceStudio appearance={appearance} onAppearanceChange={onAppearanceChange} />
         )}
+
+        {tab === 'Victory System' && <DailyVictoryPanel />}
 
         {tab === 'Voice' && (
           <div className="flex items-center justify-between">

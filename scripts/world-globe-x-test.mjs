@@ -151,6 +151,27 @@ check('web panel mounted as Globe X edge tab, 44px + reduced-motion',
   core.includes('GlobeXPanel') && core.includes("'globex'") &&
   webPanel.includes('min-h-[44px]') && webPanel.includes('motion-reduce:transition-none') &&
   webPanel.includes('world-globe-x-slices') && webPanel.includes('SIMULATION'));
+check('live modes Standard/Intelligence/Digital Twin/Live/Command/Mission honest',
+  slices.GLOBEX_LIVE_MODES.map((m) => m.label).join(',') ===
+    'Standard,Intelligence,Digital Twin,Live,Command,Mission' &&
+  slices.GLOBEX_LIVE_MODES.every((m) => m.state !== 'LIVE') &&
+  slices.GLOBEX_LIVE_MODES.find((m) => m.label === 'Live').state === 'NOT_CONNECTED');
+check('command verbs assign/track/monitor/research/investigate/save/alert gated',
+  slices.GLOBEX_COMMAND_VERBS.join(',') === 'assign,track,monitor,research,investigate,save,alert' &&
+  slices.dispatchGlobeXCommand('cmd-monitor').outcome === 'READ_ONLY' &&
+  slices.dispatchGlobeXCommand('cmd-save').lines.join(' ').includes('SESSION_RECORDED') &&
+  slices.dispatchGlobeXCommand('cmd-investigate').outcome === 'AWAITING_OWNER_APPROVAL' &&
+  slices.dispatchGlobeXCommand('cmd-alert').outcome === 'AWAITING_OWNER_APPROVAL' &&
+  slices.dispatchGlobeXCommand('cmd-assign-bot').outcome === 'AWAITING_OWNER_APPROVAL' &&
+  slices.dispatchGlobeXCommand('cmd-track').outcome === 'NOT_CONNECTED');
+check('travel verbs drive/ride/walk/fly/sail SIMULATION + D4 + guardrails',
+  slices.GLOBEX_TRAVEL_VERBS.map((t) => t.label).join(',') === 'Drive,Ride,Walk,Fly,Sail' &&
+  slices.GLOBEX_TRAVEL_VERBS.every((t) => t.state === 'SIMULATION') &&
+  slices.validateGlobeXSession({ travelModeId: 'travel-sail' }).travelModeId === 'travel-sail' &&
+  slices.GLOBEX_EARNINGS_PIN_RULES.join(' ').includes('NEVER carry a location') &&
+  slices.GLOBEX_GTADWIY_GUARDRAILS.join(' ').includes('never targets') &&
+  webPanel.includes('GLOBEX_LIVE_MODES') && webPanel.includes('GLOBEX_TRAVEL_VERBS') &&
+  panel.includes('GLOBEX_LIVE_MODES') && panel.includes('never targets'));
 check('mobile slices parity + package export',
   panel.includes('world-globe-x-slices') && panel.includes('Main selector') &&
   pkg.exports['./world-globe-x-slices'] === './src/world-globe-x-slices.ts');

@@ -132,9 +132,10 @@ check('58 named pins evenly spaced outside globe, thin electric-blue connector l
   cg.includes('w.title.replace') &&
   /borderColor: categoryForWorkspace\(w\.id\)\?\.accent/.test(cg) &&
   /aspect-square w-full max-w-\[680px\] md:block lg:max-w-\[880px\]/.test(cg));
-check('twinkling category-colour stars at globe edge, reduced-motion respected',
-  cg.includes('cg58-star') && cg.includes('cg58-twinkle') &&
-  cg.includes('prefers-reduced-motion') && /fill=\{accent\}/.test(cg));
+check('meaning stars at globe edge: neutral default, recorded-event colour/twinkle, reduced-motion',
+  cg.includes('mstar-twinkle-slow') && cg.includes('cg58-twinkle') &&
+  cg.includes('prefers-reduced-motion') && /fill=\{star\.fill\}/.test(cg) &&
+  cg.includes('resolveMeaningStar'));
 check('pin dimming / pin / mastery preserved',
   /opacity=\{dim \? 0\.15 : 0\.9\}/.test(cg) && /opacity-30/.test(cg) &&
   cg.includes('📌') && cg.includes("' ★'") && cg.includes("' ◆'") && cg.includes("' ✓'"));

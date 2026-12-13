@@ -2,6 +2,7 @@ import React from 'react';
 import { Text, View } from 'react-native';
 import SectionShell, { shellStyles } from '../components/SectionShell';
 import { sectionById } from '../data/sections';
+import DailyVictoryPanel from '../components/DailyVictoryPanel';
 
 /**
  * Settings shell. Informational rows only — Build 1 ships no working
@@ -35,10 +36,12 @@ export default function SettingsScreen() {
           </View>
         ))}
         <Text style={shellStyles.caption}>
-          No toggles are shown in Build 1: a control that isn't wired to anything would be a
-          fake control.
+          No fake toggles: the Victory System controls below are wired to the shared
+          truthful-gains engine and adjust this session's derivation instantly;
+          on-device persistence is PLANNED, not claimed.
         </Text>
       </View>
+      <DailyVictoryPanel />
     </SectionShell>
   );
 }

@@ -6,6 +6,7 @@ import {
   TIER3_PROVIDERS,
   TIER4_PROVIDERS,
   TIER5_PROVIDERS,
+  TIER6_PROVIDERS,
   fetchAirQuality,
   fetchBeefyVaults,
   fetchBlockchairStats,
@@ -36,6 +37,12 @@ import {
   fetchNwsAlerts,
   fetchNextHolidays,
   fetchWikidataSearch,
+  fetchPubMedSearch,
+  fetchFdaEnforcement,
+  fetchStackExchangeSearch,
+  fetchDevArticles,
+  fetchHdxDatasets,
+  fetchEurostatUnemployment,
   fmtUsd,
   type Observation,
   type BeefyVaultsValue,
@@ -68,10 +75,16 @@ import {
   type NwsAlerts,
   type NextHolidays,
   type WikidataSearch,
+  type PubMedSearch,
+  type FdaEnforcement,
+  type StackExchangeSearch,
+  type DevArticles,
+  type HdxDatasets,
+  type EurostatUnemployment,
 } from '../live-data';
 import { ProvenanceChip } from '../ProvenanceChip';
 
-/* API TIER 1 + TIER 2 + TIER 3 + TIER 4 + TIER 5 LIVE PANEL (2026-12-13).
+/* API TIER 1 + TIER 2 + TIER 3 + TIER 4 + TIER 5 + TIER 6 LIVE PANEL (2026-12-13).
  *
  * Tier 1 fetchers (Beefy, Open-Meteo Air Quality / Marine / Flood,
  * NASA EONET, Blockchair) shipped earlier as governed fetchers with
@@ -83,7 +96,9 @@ import { ProvenanceChip } from '../ProvenanceChip';
  * Food Facts, Internet Archive, Open Library) and Tier 5
  * (Stellar Horizon, Hedera Mirror supply, GLEIF LEI search,
  * NOAA/NWS active alerts, Nager.Date holidays, Wikidata entity
- * search) land with them here so all five waves are reachable
+ * search) and Tier 6 (PubMed, openFDA enforcement, Stack
+ * Exchange, DEV articles, HDX datasets, Eurostat unemployment)
+ * land with them here so all six waves are reachable
  * on screen.
  * After a load, a measured health line counts observations by
  * governor status (LIVE / CACHED / STALE / NO_DATA) — counts
@@ -137,6 +152,12 @@ interface TierState {
   nws: Observation<NwsAlerts>;
   holidays: Observation<NextHolidays>;
   wikidata: Observation<WikidataSearch>;
+  pubmed: Observation<PubMedSearch>;
+  fda: Observation<FdaEnforcement>;
+  stack: Observation<StackExchangeSearch>;
+  dev: Observation<DevArticles>;
+  hdx: Observation<HdxDatasets>;
+  eurostat: Observation<EurostatUnemployment>;
 }
 
 function Card({
@@ -184,7 +205,7 @@ export function ApiTierPanel() {
     const pointOk = Number.isFinite(la) && Number.isFinite(lo) && Math.abs(la) <= 90 && Math.abs(lo) <= 180;
     setLoading(true);
     try {
-      const [beefy, air, marine, flood, eonet, btc, eth, kp, geocode, elevation, fees, blockscout, treasury, bls, gdp, ripe, tide, sun, gbif, crossref, pageviews, inat, food, archive, books, stellar, hedera, gleif, nws, holidays, wikidata] =
+      const [beefy, air, marine, flood, eonet, btc, eth, kp, geocode, elevation, fees, blockscout, treasury, bls, gdp, ripe, tide, sun, gbif, crossref, pageviews, inat, food, archive, books, stellar, hedera, gleif, nws, holidays, wikidata, pubmed, fda, stack, dev, hdx, eurostat] =
         await Promise.all([
           fetchBeefyVaults(),
           pointOk ? fetchAirQuality(la, lo) : Promise.resolve(null),
@@ -217,6 +238,12 @@ export function ApiTierPanel() {
           fetchNwsAlerts(alertArea || 'NY'),
           fetchNextHolidays(holidayCountry || 'US'),
           fetchWikidataSearch(topic || 'bitcoin'),
+          fetchPubMedSearch(topic || 'bitcoin'),
+          fetchFdaEnforcement(),
+          fetchStackExchangeSearch(topic || 'bitcoin'),
+          fetchDevArticles(topic || 'bitcoin'),
+          fetchHdxDatasets('population'),
+          fetchEurostatUnemployment('DE'),
         ]);
       const noPoint = <T,>(chain: string[]): Observation<T> => ({
         value: null,
@@ -258,6 +285,12 @@ export function ApiTierPanel() {
         nws,
         holidays,
         wikidata,
+        pubmed,
+        fda,
+        stack,
+        dev,
+        hdx,
+        eurostat,
       });
     } finally {
       setLoading(false);
@@ -270,10 +303,10 @@ export function ApiTierPanel() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs font-mono text-[#00B7FF]">
           <Activity className="h-4 w-4" />
-          <span>KEYLESS API TIERS 1 + 2 + 3 + 4 + 5 — LIVE</span>
+          <span>KEYLESS API TIERS 1 + 2 + 3 + 4 + 5 + 6 — LIVE</span>
         </div>
         <span className="text-[10px] font-mono text-[#B8B8B8]">
-          {TIER1_PROVIDERS.length + TIER2_PROVIDERS.length + TIER3_PROVIDERS.length + TIER4_PROVIDERS.length + TIER5_PROVIDERS.length} GOVERNED KEYLESS PROVIDERS · OBSERVATION ONLY
+          {TIER1_PROVIDERS.length + TIER2_PROVIDERS.length + TIER3_PROVIDERS.length + TIER4_PROVIDERS.length + TIER5_PROVIDERS.length + TIER6_PROVIDERS.length} GOVERNED KEYLESS PROVIDERS · OBSERVATION ONLY
         </span>
       </div>
       <p className="font-mono text-[11px] leading-relaxed text-white/60">
@@ -283,7 +316,8 @@ export function ApiTierPanel() {
         tides · Sunrise-Sunset (attribution) · GBIF. Tier 4: Crossref · Wikimedia pageviews ·
         iNaturalist · Open Food Facts · Internet Archive · Open Library. Tier 5: Stellar Horizon ·
         Hedera Mirror supply · GLEIF LEI search · NOAA/NWS active alerts · Nager.Date holidays ·
-        Wikidata entity search. Nothing fetches until LOAD is pressed; point feeds use the reference
+        Wikidata entity search. Tier 6: PubMed · openFDA enforcement · Stack Exchange · DEV
+        articles · HDX datasets · Eurostat unemployment. Nothing fetches until LOAD is pressed; point feeds use the reference
         point below (default New York City — not your location, no geolocation requested). Missing
         fields are UNKNOWN, failed sources NO_DATA — never zero.
       </p>
@@ -592,6 +626,59 @@ export function ApiTierPanel() {
                   <div key={r.qid ?? i}>{r.label ?? UNKNOWN} · {r.qid ?? UNKNOWN} · {r.description ?? UNKNOWN}</div>
                 ))
           ) : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+<Card title="PUBMED LITERATURE (NCBI)" obs={s?.pubmed ?? null}>
+          {s?.pubmed.value
+            ? <>{s.pubmed.value.reportedTotal === null ? UNKNOWN : s.pubmed.value.reportedTotal.toLocaleString('en-US')} records reported for “{s.pubmed.value.query}” · recent IDs {s.pubmed.value.ids.join(', ') || UNKNOWN}</>
+            : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="OPENFDA DRUG ENFORCEMENT" obs={s?.fda ?? null}>
+          {s?.fda.value ? (
+            <>
+              <div>{s.fda.value.reportedTotal === null ? UNKNOWN : s.fda.value.reportedTotal.toLocaleString('en-US')} reports · source updated {s.fda.value.lastUpdated ?? UNKNOWN} · unvalidated, not medical advice</div>
+              {s.fda.value.rows.slice(0, 4).map((r, i) => (
+                <div key={i}>{r.reportDate ?? UNKNOWN} · {r.classification ?? UNKNOWN} · {r.status ?? UNKNOWN} · {r.recallingFirm ?? UNKNOWN}</div>
+              ))}
+            </>
+          ) : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="STACK OVERFLOW SEARCH" obs={s?.stack ?? null}>
+          {s?.stack.value ? (
+            <>
+              <div>Keyless quota remaining {num(s.stack.value.quotaRemaining, 0)} · asker identity not carried</div>
+              {s.stack.value.rows.slice(0, 4).map((r, i) => (
+                <div key={i}>{r.title ?? UNKNOWN} · answers {num(r.answerCount, 0)}</div>
+              ))}
+            </>
+          ) : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="DEV ARTICLES BY TAG" obs={s?.dev ?? null}>
+          {s?.dev.value ? (
+            s.dev.value.rows.length === 0 ? 'Source answered: no articles for that tag.' :
+            s.dev.value.rows.slice(0, 4).map((r, i) => (
+              <div key={i}>{r.title ?? UNKNOWN} · {r.publishedAt ?? UNKNOWN} · reactions {num(r.reactions, 0)}</div>
+            ))
+          ) : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="HDX HUMANITARIAN DATASETS" obs={s?.hdx ?? null}>
+          {s?.hdx.value ? (
+            <>
+              <div>{s.hdx.value.reportedTotal === null ? UNKNOWN : s.hdx.value.reportedTotal.toLocaleString('en-US')} datasets reported for “{s.hdx.value.query}”</div>
+              {s.hdx.value.rows.slice(0, 4).map((r, i) => (
+                <div key={i}>{r.title ?? UNKNOWN} · {r.organization ?? UNKNOWN}</div>
+              ))}
+            </>
+          ) : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="EUROSTAT UNEMPLOYMENT" obs={s?.eurostat ?? null}>
+          {s?.eurostat.value
+            ? <>{s.eurostat.value.geoLabel ?? s.eurostat.value.geo} · {s.eurostat.value.months.map((m) => `${m.month}: ${num(m.ratePct, 1)}%`).join(' · ')} · seasonally adjusted</>
+            : 'NO_DATA — press LOAD LIVE.'}
         </Card>
       </div>
       {s && (

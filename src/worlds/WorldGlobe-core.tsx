@@ -49,6 +49,7 @@ import { GlobeDepthBubbles, GlobeDepthPanel } from './GlobeLivingDepth';
 import { GlobeInfrastructurePanel } from './GlobeInfrastructurePanel';
 import { AgiHeadquarters } from './AgiHeadquarters';
 import { GlobeXPanel } from './GlobeXPanel';
+import { MeaningStarsLayer } from './MeaningStarsLayer';
 import type { InfraMeasuredCounts } from '../globe-infrastructure';
 import { loadAssignments } from '../principal-assignments';
 
@@ -607,6 +608,7 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
           confirmedActiveAlert={redAlerts.length > 0}
           onOpenTab={(tab) => setOpenTab(tab as Parameters<typeof setOpenTab>[0])}
         />
+        <MeaningStarsLayer />
       </span>
       <button type="button" onClick={openTalk} aria-label="Talk to STAR or any bot full screen"
         className="absolute bottom-[calc(0.5rem+env(safe-area-inset-bottom))] left-[calc(0.5rem+env(safe-area-inset-left))] z-40 flex min-h-[44px] items-center rounded-full border border-[#8B5CFF]/70 bg-[#8B5CFF]/25 px-3 font-mono text-[10px] font-bold text-white backdrop-blur hover:bg-[#8B5CFF]/40">

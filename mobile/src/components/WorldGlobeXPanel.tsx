@@ -15,7 +15,8 @@ import {
   GLOBEX_VERBS,
 } from '../../../packages/knowledge-data/src/world-globe-x';
 import {
-  GLOBEX_CHECKPOINT_PLACES, GLOBEX_CITY_SYSTEMS, GLOBEX_MAIN_SELECTOR,
+  GLOBEX_CHECKPOINT_PLACES, GLOBEX_CITY_SYSTEMS, GLOBEX_LIVE_MODES,
+  GLOBEX_MAIN_SELECTOR, GLOBEX_SLICE_COMMANDS, GLOBEX_TRAVEL_VERBS,
   GLOBEX_VEHICLES, relationshipChain,
 } from '../../../packages/knowledge-data/src/world-globe-x-slices';
 
@@ -128,6 +129,20 @@ export default function WorldGlobeXPanel() {
       <Text style={styles.subhead}>Main selector</Text>
       <Text style={styles.caption}>
         {GLOBEX_MAIN_SELECTOR.map((e) => `${e.label} (${e.state})`).join(' · ')}
+      </Text>
+      <Text style={styles.subhead}>Live modes + Command verbs</Text>
+      <Text style={styles.caption}>
+        {GLOBEX_LIVE_MODES.map((m) => `${m.label} (${m.state})`).join(' · ')}
+        {' — reality class per value; Live NOT_CONNECTED until measured.'}
+      </Text>
+      <Text style={styles.caption}>
+        Assign / Track / Monitor / Research / Investigate / Save / Alert
+        {' ('}{GLOBEX_SLICE_COMMANDS.map((c) => c.label).join(' · ')}{')'}
+        {' — recorded only, consequential await Daniel, Execute DISABLED.'}
+      </Text>
+      <Text style={styles.caption}>
+        Travel (SIMULATION): {GLOBEX_TRAVEL_VERBS.map((t) => t.label).join(' / ')}
+        {' — fictional archetypes only; living real individuals never targets.'}
       </Text>
       <Text style={styles.subhead}>Relationship View — Ethereum</Text>
       <Text style={styles.caption}>
