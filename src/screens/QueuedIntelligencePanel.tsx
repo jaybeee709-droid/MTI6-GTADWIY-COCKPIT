@@ -18,6 +18,7 @@ import {
   perTokenSurface, perTokenSymbols, type EvidenceRow,
 } from '../queued-intelligence';
 import { loadSimulations } from '../simulator';
+import { observeTokenAddress, type TokenObservation } from '../platform-evidence-depth';
 
 const Row: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <p className="min-w-0 break-words rounded bg-[#151515] px-2 py-1.5 font-mono text-[11px] leading-relaxed text-[#B8B8B8]">
@@ -138,6 +139,13 @@ const PerTokenSection: React.FC = () => {
   const symbols = useMemo(perTokenSymbols, []);
   const [symbol, setSymbol] = useState(symbols[0] ?? '');
   const surface = perTokenSurface(symbol);
+  const [address, setAddress] = useState('');
+  const [obs, setObs] = useState<TokenObservation | null>(null);
+  const [observing, setObserving] = useState(false);
+  const runObserve = async (addr: string) => {
+    setObserving(true);
+    try { setObs(await observeTokenAddress(addr)); } finally { setObserving(false); }
+  };
   return (
     <div className="space-y-3">
       <div className="space-y-1.5">
@@ -155,6 +163,41 @@ const PerTokenSection: React.FC = () => {
             <option key={s} value={s}>{s}</option>
           ))}
         </select>
+        <div className="space-y-1.5">
+          <Head>PER-TOKEN OBSERVATION — EXPLICIT ADDRESS ONLY (USER-TYPED OR CATALOGUED CONTRACT); OBSERVATION-ONLY, NO_DATA ON FAILURE, IDENTITY STAYS UNVERIFIED</Head>
+          <div className="flex flex-wrap gap-1.5">
+            <input aria-label="Token contract address" value={address} onChange={(e) => setAddress(e.target.value)}
+              placeholder="0x… contract address (never guessed from symbol)"
+              className="min-h-[44px] min-w-0 flex-1 rounded-lg border border-white/20 bg-[#050505] px-2 font-mono text-[11px] text-white" />
+            <button type="button" disabled={observing}
+              className="min-h-[44px] rounded-lg border border-white/20 px-3 font-mono text-[11px] text-white disabled:opacity-50"
+              onClick={() => void runObserve(address)}>
+              {observing ? 'Observing…' : 'Observe address'}
+            </button>
+            {surface?.contract && (
+              <button type="button" disabled={observing}
+                className="min-h-[44px] rounded-lg border border-white/20 px-3 font-mono text-[11px] text-white disabled:opacity-50"
+                onClick={() => { setAddress(surface.contract!.address); void runObserve(surface.contract!.address); }}>
+                Observe catalogued {surface.symbol} contract
+              </button>
+            )}
+          </div>
+          {obs && (
+            <Row>
+              <span className="text-white">{obs.address || '(empty)'}</span> — {obs.state} · truthState {obs.truthState}
+              <br />
+              DexScreener pair intel: {obs.pairIntel?.value
+                ? `${obs.pairIntel.value.chainId}/${obs.pairIntel.value.dexId} · price ${obs.pairIntel.value.priceUsd ?? 'NO_DATA'} · liquidity ${obs.pairIntel.value.liquidityUsd ?? 'NO_DATA'} · 24h volume ${obs.pairIntel.value.volume24h ?? 'NO_DATA'} · ${obs.pairIntel.value.pairCount} pair(s) · source ${obs.pairIntel.source ?? 'NO_DATA'}`
+                : 'NO_DATA'}
+              <br />
+              GeckoTerminal (Ethereum network) price: {obs.geckoPrice?.value
+                ? `${obs.geckoPrice.value.priceUsd} · source ${obs.geckoPrice.source ?? 'NO_DATA'}`
+                : 'NO_DATA'}
+              <br />
+              {obs.note}
+            </Row>
+          )}
+        </div>
         {surface ? (
           <Row>
             <span className="text-white">{surface.symbol}</span> — {surface.subclass} · tier(s){' '}

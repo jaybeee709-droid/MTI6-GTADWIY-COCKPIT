@@ -1,6 +1,7 @@
 /* Structured honest panel (2026-12-12, package 2 rest) — renders
  * src/workspace-structured-panels.ts inside a workspace detail for
- * the 23 workspaces with no governed live source: honest state,
+ * the 7 workspaces with no governed live source (51/58 live,
+ * measured — see workspacePanelCoverage): honest state,
  * mission, evidence needed, Tribe assignment. Recorded local
  * counts (opportunities/positions) render where they are the
  * owner's own records — measured, never invented. */
@@ -12,8 +13,12 @@ import {
   ENCYCLOPEDIA_FAMILY_COUNT, ENCYCLOPEDIA_TOTALS, ENCYCLOPEDIA_TRUTH_FILTERS,
   GATED_SEAT_DEPTH, OPPORTUNITY_NO_DATA_LANES, OPPORTUNITY_PIPELINE,
   RISK_PENDING_DIMENSIONS, encyclopediaSearch, globeRegistryCounts,
-  opportunitySummaryRows, riskEvidenceMatrix,
 } from '../structured-depth';
+import {
+  ENCYCLOPEDIA_DRILL_LEVELS, encyclopediaDrill, opportunityStageBoard,
+  recordRiskEvidence, riskEvidenceSubjects, riskProfileForSubject,
+} from '../platform-evidence-depth';
+import { RISK_DIMENSIONS } from '../cost-risk-data';
 
 const Row: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <p className="break-words rounded bg-[#151515] px-2 py-1.5 font-mono text-[11px] text-[#B8B8B8]">{children}</p>
@@ -27,33 +32,83 @@ const Head: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 const StructuredDepth: React.FC<{ id: string }> = ({ id }) => {
   const [query, setQuery] = useState('');
   const [truth, setTruth] = useState<string>('ALL');
+  const [drillLevel, setDrillLevel] = useState<string>('ALL');
+  const [riskSubject, setRiskSubject] = useState('');
+  const [riskDimension, setRiskDimension] = useState<string>(RISK_DIMENSIONS[0]);
+  const [riskState, setRiskState] = useState<string>('PRESENT');
+  const [riskEvidence, setRiskEvidence] = useState('');
+  const [riskProvenance, setRiskProvenance] = useState('');
+  const [riskTick, setRiskTick] = useState(0);
+  const [riskMsg, setRiskMsg] = useState('');
   if (id === 'opportunities') {
-    const board = scannerBoard(8);
-    const rows = opportunitySummaryRows(board.entries);
+    const board = scannerBoard(60);
+    const stageBoard = opportunityStageBoard(board.entries);
     return (
       <div className="space-y-1.5">
-        <Head>SCANNER BOARD SUMMARY — {board.signalCount} SIGNAL(S) · {board.candidateCount} CANDIDATE(S) RECORDED; PIPELINE ENDS AT PREPARED, NEVER EXECUTED; NO RETURN FIGURE CARRIED</Head>
-        {rows.length === 0
+        <Head>OPPORTUNITY STAGE BOARD — {board.signalCount} SIGNAL(S) · {board.candidateCount} CANDIDATE(S) RECORDED; PIPELINE ENDS AT PREPARED, NEVER EXECUTED; NO RETURN FIGURE CARRIED</Head>
+        <div className="grid gap-1.5 sm:grid-cols-2">
+          {stageBoard.stages.map((s) => (
+            <Row key={s.stage}><span className="text-white">{s.stage}</span> — {s.count} recorded</Row>
+          ))}
+        </div>
+        {stageBoard.rows.length === 0
           ? <Row>NO_DATA — no recorded signals or candidates yet. Run a Money Radar scan; nothing is invented to fill the board.</Row>
-          : rows.map((r) => (
-            <Row key={`${r.kind}-${r.title}`}>
-              [{r.lane}] {r.title} — {r.boardState} · evidence {r.evidenceCount} · sources {r.sourceCount} · {r.supportStatus} · freshness {r.freshness} · cap {r.pipelineCap}
+          : stageBoard.rows.slice(0, 12).map((r) => (
+            <Row key={r.id}>
+              [{r.lane}] {r.title} — stage {r.stage}
+              {r.nextStage ? ` · next ${r.nextStage} (Daniel's gate)` : ' · at PREPARED cap'}
+              {r.cappedFrom ? ` · recorded state ${r.cappedFrom} capped/flagged, never shown as executed` : ''}
+              {' '}· evidence {r.evidenceCount} · sources {r.sourceCount} · {r.supportStatus} · freshness {r.freshness}
             </Row>
           ))}
+        <MonoLine>{stageBoard.note.toUpperCase()}</MonoLine>
         <MonoLine>PIPELINE: {OPPORTUNITY_PIPELINE.join(' → ')}</MonoLine>
         <MonoLine>NO_DATA LANES (NO SOURCE CONNECTED): {OPPORTUNITY_NO_DATA_LANES.join(', ').toUpperCase()}</MonoLine>
       </div>
     );
   }
   if (id === 'risk') {
-    const matrix = riskEvidenceMatrix();
+    void riskTick;
+    const subjects = riskEvidenceSubjects();
+    const matrix = riskProfileForSubject(riskSubject);
+    const inputCls = 'min-h-[44px] min-w-0 flex-1 rounded-lg border border-white/20 bg-[#050505] px-2 font-mono text-[11px] text-white';
     return (
       <div className="space-y-1.5">
-        <Head>19-DIMENSION EVIDENCE MATRIX — PROFILED BY DIMENSION, NO SINGLE SCORE, NO GRADE</Head>
+        <Head>19-DIMENSION EVIDENCE RECORDER — PER SUBJECT, PROFILED BY DIMENSION, NO SINGLE SCORE, NO GRADE; UNKNOWN UNTIL EVIDENCE + PROVENANCE RECORDED</Head>
+        <div className="flex flex-wrap gap-1.5">
+          <input aria-label="Risk subject" value={riskSubject} onChange={(e) => setRiskSubject(e.target.value)}
+            placeholder="Subject (e.g. protocol / asset / opportunity name)…" className={inputCls} />
+          <select aria-label="Risk dimension" value={riskDimension} onChange={(e) => setRiskDimension(e.target.value)} className={inputCls}>
+            {RISK_DIMENSIONS.map((d) => <option key={d} value={d}>{d}</option>)}
+          </select>
+          <select aria-label="Recorded state" value={riskState} onChange={(e) => setRiskState(e.target.value)} className={inputCls}>
+            <option value="PRESENT">PRESENT</option>
+            <option value="ABSENT">ABSENT</option>
+          </select>
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          <input aria-label="Evidence" value={riskEvidence} onChange={(e) => setRiskEvidence(e.target.value)}
+            placeholder="Evidence observed…" className={inputCls} />
+          <input aria-label="Provenance" value={riskProvenance} onChange={(e) => setRiskProvenance(e.target.value)}
+            placeholder="Provenance (source + when)…" className={inputCls} />
+          <button type="button" className="min-h-[44px] rounded-lg border border-white/20 px-3 font-mono text-[11px] text-white"
+            onClick={() => {
+              const rec = recordRiskEvidence({ subject: riskSubject, dimension: riskDimension, state: riskState, evidence: riskEvidence, provenance: riskProvenance });
+              setRiskMsg(rec ? `Recorded ${rec.dimension} = ${rec.state} for ${rec.subject}.` : 'Refused — subject, known dimension, evidence AND provenance are all required; nothing written.');
+              if (rec) { setRiskEvidence(''); setRiskProvenance(''); setRiskTick((n) => n + 1); }
+            }}>
+            Record evidence
+          </button>
+        </div>
+        {riskMsg && <MonoLine>{riskMsg.toUpperCase()}</MonoLine>}
+        <MonoLine>
+          SUBJECTS WITH RECORDED EVIDENCE ON THIS DEVICE: {subjects.length ? subjects.join(' · ').toUpperCase() : 'NONE YET — EVERY DIMENSION READS UNKNOWN'}
+        </MonoLine>
         <div className="grid gap-1.5 sm:grid-cols-2">
           {matrix.map((r) => (
             <Row key={r.dimension}>
               <span className="text-white">{r.dimension}</span> — {r.state}<br />{r.evidence}
+              <br />Provenance: {r.provenance}
             </Row>
           ))}
         </div>
@@ -91,6 +146,28 @@ const StructuredDepth: React.FC<{ id: string }> = ({ id }) => {
           ))}
           {res.rows.length === 0 && <Row>NO_DATA — no canonical record matches; the backbone is never padded with invented entries.</Row>}
         </div>
+        {(() => {
+          const drill = encyclopediaDrill({ query, level: drillLevel, truthFilter: truth, limit: 24 });
+          return (
+            <div className="space-y-1.5">
+              <Head>DRILL BENEATH THE 60 — TYPES / STRATEGIES / ACTIONS / SUB-ACTIONS, ALL UNVERIFIED</Head>
+              <select aria-label="Filter drill by level" value={drillLevel} onChange={(e) => setDrillLevel(e.target.value)}
+                className="min-h-[44px] rounded-lg border border-white/20 bg-[#050505] px-2 font-mono text-[11px] text-white">
+                <option value="ALL">level: ALL</option>
+                {ENCYCLOPEDIA_DRILL_LEVELS.map((l) => <option key={l} value={l}>level: {l}</option>)}
+              </select>
+              <MonoLine>{drill.rows.length} SHOWN OF {drill.total} MATCHING DRILL RECORDS — {drill.note.toUpperCase()}</MonoLine>
+              <div className="max-h-64 space-y-1.5 overflow-y-auto">
+                {drill.rows.map((r) => (
+                  <Row key={r.id}>
+                    <span className="text-white">{r.title}</span> — {r.level} · truthState {r.truthState} · under {r.majorTitle}<br />{r.definition}
+                  </Row>
+                ))}
+                {drill.rows.length === 0 && <Row>NO_DATA — no drill record matches; nothing is invented beneath the backbone.</Row>}
+              </div>
+            </div>
+          );
+        })()}
       </div>
     );
   }

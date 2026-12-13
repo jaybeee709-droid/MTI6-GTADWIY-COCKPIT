@@ -28,6 +28,9 @@ export interface ScannerEntry {
   freshness: string;
   observedAt: number;
   detail: string;
+  /** Recorded pipeline state (candidates) or DISCOVERED (signals:
+   *  observed, nothing more). Clamped to PREPARED by the stage board. */
+  pipelineStage: string;
 }
 
 /** Lanes of the canonical 24 with NO live scanner source yet.
@@ -116,6 +119,7 @@ export function scannerBoard(limit = 60): {
       freshness: s.freshness,
       observedAt: s.observedAt,
       detail: s.evidence[0] ?? '',
+      pipelineStage: 'DISCOVERED',
     });
   }
   let candidateCount = 0;
@@ -136,6 +140,7 @@ export function scannerBoard(limit = 60): {
       freshness: o.radar.freshness ?? 'UNKNOWN',
       observedAt: now,
       detail: `Pipeline: ${o.pipelineState ?? 'DISCOVERED'} · UNVERIFIED — advances only through Daniel's gate.`,
+      pipelineStage: o.pipelineState ?? 'DISCOVERED',
     });
   }
   entries.sort((a, b) => {

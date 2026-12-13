@@ -1,7 +1,15 @@
-/* Workspace live-panel mounts (2026-12-12, Crypto World package 2).
+/* Workspace live-panel mounts (2026-12-12, Crypto World package 2;
+ * header corrected 2026-12-13 — counts below are MEASURED by
+ * workspacePanelCoverage()/workspaceLiveSummary() and pinned by
+ * scripts/platform-evidence-test.mjs so they cannot drift again).
  *
- * Audit finding: only 8 of 58 workspace details mounted a live panel (27/58 after the first mount package; this file now mounts 27, total 35/58 with lending + CW-6)
- * (lending + the seven CW-6 routing/derivatives panels), while
+ * Current measured coverage: this file mounts 43 workspaces;
+ * with lending + the seven CW-6 panels that is 51/58 with a
+ * governed live panel, and the remaining 7 carry structured
+ * honest panels (src/workspace-structured-panels.ts).
+ * Audit finding at package start: only 8 of 58 workspace details
+ * mounted a live panel (lending + the seven CW-6
+ * routing/derivatives panels), while
  * governed keyless feeds already existed adjacent — DefiLlama
  * yields/fees/volumes/stablecoins/protocol index, Pendle, Snapshot
  * governance, Hyperliquid — surfaced on Crypto World home but not
@@ -18,9 +26,11 @@
  *    workspace's subject. Context panels say so in their note.
  *  - Legs with no wired source are recorded as NOT_CONNECTED with
  *    the reason — never filled, never relabelled from another feed.
- *  - Gated seats (ai-compute, modular, identity, gamefi, socialfi)
- *    and cex-intelligence (NO CANONICAL FEED) are deliberately
- *    absent: their honest shells are unchanged.
+ *  - Gated seats identity/gamefi/socialfi are deliberately absent
+ *    (structured OWNER_GATED panels). ai-compute/modular mount as
+ *    ruling-B lenses and cex-intelligence as CEX observation only
+ *    (2026-12-12 ungate ruling) — no canonical major invented,
+ *    no account/key/order, DEX-only execution unchanged.
  *  - No execution, no score, no invented APY: sourced APY renders
  *    only as the existing panels already show it. UNKNOWN is never
  *    zero; absence renders NO_DATA.
@@ -436,6 +446,12 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
 };
 
 export const WORKSPACE_LIVE_IDS = Object.keys(WORKSPACE_LIVE_MOUNTS);
+
+/** Measured coverage line quoted in the header above. The test
+ *  derives the numbers from workspaceLiveSummary() +
+ *  workspacePanelCoverage() and fails if this string drifts. */
+export const LIVE_COVERAGE_HEADER =
+  'mounts 43 workspaces; 51/58 with a governed live panel; 7 structured';
 
 export function workspaceLiveMountFor(id: string): WorkspaceLiveMount | null {
   return WORKSPACE_LIVE_MOUNTS[id] ?? null;

@@ -1,10 +1,12 @@
 /* Structured honest panels for the remaining Crypto workspaces
- * (2026-12-12, package 2 rest).
+ * (2026-12-12, package 2 rest; header corrected 2026-12-13 —
+ * counts are MEASURED by workspacePanelCoverage() below and
+ * pinned by scripts/platform-evidence-test.mjs).
  *
  * After the live-panel mounts (src/workspace-live-panels.ts:
- * 27 mounted here + lending + 7 CW-6 = 35/58 with a governed live
- * panel), these 23 workspaces have NO existing governed source
- * that genuinely observes their subject. Each gets a structured
+ * 43 mounted there + lending + 7 CW-6 = 51/58 with a governed
+ * live panel), these 7 workspaces have NO existing governed
+ * source that genuinely observes their subject. Each gets a structured
  * panel instead: honest state (NO_DATA / NOT_CONNECTED /
  * OWNER_GATED / RECORDED_ONLY), the mission, the evidence that
  * would be needed before any figure may be shown, and the Tribe
@@ -78,6 +80,11 @@ export const WORKSPACE_STRUCTURED_PANELS: Record<string, StructuredPanel> = {
 };
 
 export const STRUCTURED_PANEL_IDS = Object.keys(WORKSPACE_STRUCTURED_PANELS);
+
+/** Measured coverage line quoted in the header above; the test
+ *  derives it from workspacePanelCoverage() and fails on drift. */
+export const STRUCTURED_COVERAGE_HEADER =
+  '43 mounted there + lending + 7 CW-6 = 51/58; these 7 workspaces';
 
 export function structuredPanelFor(id: string): StructuredPanel | null {
   return WORKSPACE_STRUCTURED_PANELS[id] ?? null;
