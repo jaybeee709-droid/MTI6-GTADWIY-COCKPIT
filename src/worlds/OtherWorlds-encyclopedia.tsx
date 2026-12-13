@@ -34,8 +34,13 @@ import {
   encyclopediaById,
   encyclopediaCensusAudit,
   encyclopediaChildrenOf,
+  citationOf,
   provenanceOf,
+  relatedOf,
   searchEncyclopedia,
+  searchFacets,
+  verificationChecklist,
+  verificationQueue,
   type EncyclopediaLevel,
 } from '../encyclopedia-explorer';
 
@@ -120,6 +125,14 @@ export const EncyclopediaWorld: React.FC = () => {
   const selectedProvenance = selected ? provenanceOf(selected) : null;
   const selectedChildren = selected ? encyclopediaChildrenOf(selected.id) : [];
   const selectedCensus = selected ? descendantCensus(selected.id) : null;
+  const selectedRelated = selected ? relatedOf(selected.id) : null;
+  const selectedChecklist = selected ? verificationChecklist(selected.id) : [];
+  const selectedCitation = selected ? citationOf(selected.id) : null;
+  const queue = useMemo(() => verificationQueue(12), []);
+  const facets = useMemo(
+    () => (indexQuery.trim() ? searchFacets(indexQuery) : null),
+    [indexQuery],
+  );
 
   // Drill-down (v139): Batch B records hang beneath the backbone by
   // their recorded parentRef — Types under a major, Strategies under
@@ -424,6 +437,12 @@ export const EncyclopediaWorld: React.FC = () => {
             </button>
           ))}
         </div>
+        {facets && (
+          <p className="font-mono text-[9px] text-[#B8B8B8]">
+            MATCHES BY LEVEL:{' '}
+            {ENCYCLOPEDIA_LEVELS.map((l) => `${LEVEL_LABEL[l]} ${facets[l]}`).join(' · ')}
+          </p>
+        )}
         {indexQuery.trim() === '' && indexLevel === 'ALL' ? (
           <p className="font-mono text-[11px] text-[#B8B8B8]">
             TYPE TO SEARCH, OR PICK A LEVEL TO BROWSE IT — RESULTS SHOW ANCESTRY, CHILD COUNTS AND
@@ -562,6 +581,35 @@ export const EncyclopediaWorld: React.FC = () => {
               NO CHILDREN RECORDED UNDER THIS RECORD.
             </p>
           )}
+          {selectedRelated && (selectedRelated.siblingTotal > 0 || selectedRelated.cousinTotal > 0) && (
+            <div className="space-y-1.5">
+              <p className="font-mono text-[10px] text-[#00B7FF]">
+                RELATED — SIBLINGS ({selectedRelated.siblingTotal}) · COUSINS ({selectedRelated.cousinTotal}) · TAP TO DRILL
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {[...selectedRelated.siblings, ...selectedRelated.cousins].map((r) => (
+                  <button key={r.id} type="button" onClick={() => setSelectedId(r.id)}
+                    className="min-h-[44px] rounded border border-white/15 bg-[#050505] px-2 font-mono text-[9px] text-[#B8B8B8]">
+                    {r.title.toUpperCase()}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          <div className="space-y-1 rounded-lg border border-white/10 bg-[#050505] p-3">
+            <p className="font-mono text-[10px] text-white">VERIFICATION CHECKLIST — RECORDED ≠ VERIFIED</p>
+            {selectedChecklist.map((item) => (
+              <p key={item.key} className="font-mono text-[9px] leading-relaxed text-[#B8B8B8]">
+                <span className={item.state === 'RECORDED' ? 'text-[#00B7FF]' : 'text-[#FFB020]'}>
+                  {item.state}
+                </span>{' '}
+                · {item.label.toUpperCase()} — {item.note}
+              </p>
+            ))}
+            {selectedCitation && (
+              <pre className="whitespace-pre-wrap pt-1 font-mono text-[9px] leading-relaxed text-white/60">{selectedCitation}</pre>
+            )}
+          </div>
           {selectedProvenance && (
             <div className="space-y-1 rounded-lg border border-white/10 bg-[#050505] p-3 font-mono text-[9px] leading-relaxed text-[#B8B8B8]">
               <p className="text-white">PROVENANCE</p>
@@ -641,8 +689,23 @@ export const EncyclopediaWorld: React.FC = () => {
                 (OPTION B COVERS {SUBACTION_B_PARENT_ACTIONS} PARENT ACTIONS) · FAMILIES WITH NO
                 DEFINITION RECORDED: {censusAudit.emptyDefinitionByLevel.FAMILY ?? 0}
               </p>
+              <p>
+                VERIFICATION QUEUE: {queue.totalWithGaps} RECORDS WITH A CONCRETE RECORDED GAP ·{' '}
+                {Object.entries(queue.byReason).map(([r, n]) => `${r} ${n}`).join(' · ')} — ORDERED
+                BY DESCENDANT COUNT (MEASURED, NOT A SCORE). TAP TO OPEN:
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {queue.items.map((item) => (
+                  <button key={item.entry.id} type="button" onClick={() => setSelectedId(item.entry.id)}
+                    className="min-h-[44px] rounded border border-[#FFB020]/40 bg-[#050505] px-2 text-left font-mono text-[9px] text-[#B8B8B8]">
+                    {(LEVEL_LABEL[item.entry.level] ?? item.entry.level)} · {item.entry.title.toUpperCase()} ·{' '}
+                    {item.reasons.join('+')} · DESCENDANTS {item.descendantTotal}
+                  </button>
+                ))}
+              </div>
               <p className="text-white/60">
-                GAPS ARE SURFACED, NEVER FILLED. NOTHING IN THIS PANEL AUTHORIZES NEW RECORDS.
+                GAPS ARE SURFACED, NEVER FILLED. NOTHING IN THIS PANEL AUTHORIZES NEW RECORDS,
+                EDITING A FROZEN ARTIFACT, OR PROMOTING ANY RECORD PAST UNVERIFIED.
               </p>
             </div>
           );

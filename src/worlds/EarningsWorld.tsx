@@ -123,7 +123,16 @@ export const EarningsWorld: React.FC = () => {
       <EarningsWorldMap records={records} summary={summary}
         selectedCategory={selectedCategory} onSelectCategory={selectCategory} />
 
-      <EarningsLivePanel />
+      <EarningsLivePanel onRecordListing={(input) => {
+        const res = recordOpportunity(input);
+        if (res.ok) {
+          setRecords(res.records);
+          setFormMsg('Listing recorded UNVERIFIED with source provenance. No location was recorded, so it does not pin (D4).');
+        } else {
+          setFormMsg(res.errors.join(' '));
+        }
+        return res.ok;
+      }} />
 
       <EarningsReviewPanel records={records} />
 

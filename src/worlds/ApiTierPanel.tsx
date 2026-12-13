@@ -8,6 +8,7 @@ import {
   TIER5_PROVIDERS,
   TIER6_PROVIDERS,
   TIER7_PROVIDERS,
+  TIER8_PROVIDERS,
   fetchAirQuality,
   fetchBeefyVaults,
   fetchBlockchairStats,
@@ -50,6 +51,12 @@ import {
   fetchFederalRegisterSearch,
   fetchTflTubeStatus,
   fetchLidoStethApr,
+  fetchAptosLedger,
+  fetchNpmDownloads,
+  fetchRorSearch,
+  fetchPubChemCompound,
+  fetchNasaImageSearch,
+  fetchNasaPowerDaily,
   fmtUsd,
   type Observation,
   type BeefyVaultsValue,
@@ -94,10 +101,16 @@ import {
   type FederalRegisterSearch,
   type TflTubeStatus,
   type LidoStethApr,
+  type AptosLedger,
+  type NpmDownloads,
+  type RorSearch,
+  type PubChemCompound,
+  type NasaImageSearch,
+  type NasaPowerDaily,
 } from '../live-data';
 import { ProvenanceChip } from '../ProvenanceChip';
 
-/* API TIER 1 + TIER 2 + TIER 3 + TIER 4 + TIER 5 + TIER 6 + TIER 7 LIVE PANEL (2026-12-13).
+/* API TIER 1 + TIER 2 + TIER 3 + TIER 4 + TIER 5 + TIER 6 + TIER 7 + TIER 8 LIVE PANEL (2026-12-13).
  *
  * Tier 1 fetchers (Beefy, Open-Meteo Air Quality / Marine / Flood,
  * NASA EONET, Blockchair) shipped earlier as governed fetchers with
@@ -113,7 +126,9 @@ import { ProvenanceChip } from '../ProvenanceChip';
  * Exchange, DEV articles, HDX datasets, Eurostat unemployment)
  * and Tier 7 (FEMA disaster declarations, UK Carbon Intensity,
  * ClinicalTrials.gov, Federal Register, TfL Tube status, Lido
- * stETH APR) land with them here so all seven waves are reachable
+ * stETH APR) and Tier 8 (Aptos ledger, npm downloads, ROR,
+ * PubChem, NASA Image Library, NASA POWER) land with them here
+ * so all eight waves are reachable
  * on screen.
  * After a load, a measured health line counts observations by
  * governor status (LIVE / CACHED / STALE / NO_DATA) — counts
@@ -179,6 +194,12 @@ interface TierState {
   fedreg: Observation<FederalRegisterSearch>;
   tfl: Observation<TflTubeStatus>;
   lido: Observation<LidoStethApr>;
+  aptos: Observation<AptosLedger>;
+  npm: Observation<NpmDownloads>;
+  ror: Observation<RorSearch>;
+  pubchem: Observation<PubChemCompound>;
+  nasaImages: Observation<NasaImageSearch>;
+  nasaPower: Observation<NasaPowerDaily>;
 }
 
 function Card({
@@ -217,6 +238,9 @@ export function ApiTierPanel() {
   const [entity, setEntity] = useState('Coinbase');
   const [alertArea, setAlertArea] = useState('NY');
   const [holidayCountry, setHolidayCountry] = useState('US');
+  const [pkg, setPkg] = useState('react');
+  const [org, setOrg] = useState('Harvard University');
+  const [compound, setCompound] = useState('aspirin');
   const [loading, setLoading] = useState(false);
   const [state, setState] = useState<TierState | null>(null);
 
@@ -226,7 +250,7 @@ export function ApiTierPanel() {
     const pointOk = Number.isFinite(la) && Number.isFinite(lo) && Math.abs(la) <= 90 && Math.abs(lo) <= 180;
     setLoading(true);
     try {
-      const [beefy, air, marine, flood, eonet, btc, eth, kp, geocode, elevation, fees, blockscout, treasury, bls, gdp, ripe, tide, sun, gbif, crossref, pageviews, inat, food, archive, books, stellar, hedera, gleif, nws, holidays, wikidata, pubmed, fda, stack, dev, hdx, eurostat, fema, carbon, trials, fedreg, tfl, lido] =
+      const [beefy, air, marine, flood, eonet, btc, eth, kp, geocode, elevation, fees, blockscout, treasury, bls, gdp, ripe, tide, sun, gbif, crossref, pageviews, inat, food, archive, books, stellar, hedera, gleif, nws, holidays, wikidata, pubmed, fda, stack, dev, hdx, eurostat, fema, carbon, trials, fedreg, tfl, lido, aptos, npm, ror, pubchem, nasaImages, nasaPower] =
         await Promise.all([
           fetchBeefyVaults(),
           pointOk ? fetchAirQuality(la, lo) : Promise.resolve(null),
@@ -271,6 +295,12 @@ export function ApiTierPanel() {
           fetchFederalRegisterSearch(topic || 'bitcoin'),
           fetchTflTubeStatus(),
           fetchLidoStethApr(),
+          fetchAptosLedger(),
+          fetchNpmDownloads(pkg || 'react'),
+          fetchRorSearch(org || 'Harvard University'),
+          fetchPubChemCompound(compound || 'aspirin'),
+          fetchNasaImageSearch(topic || 'moon'),
+          pointOk ? fetchNasaPowerDaily(la, lo) : Promise.resolve(null),
         ]);
       const noPoint = <T,>(chain: string[]): Observation<T> => ({
         value: null,
@@ -324,6 +354,12 @@ export function ApiTierPanel() {
         fedreg,
         tfl,
         lido,
+        aptos,
+        npm,
+        ror,
+        pubchem,
+        nasaImages,
+        nasaPower: nasaPower ?? noPoint(['NASA POWER']),
       });
     } finally {
       setLoading(false);
@@ -336,10 +372,10 @@ export function ApiTierPanel() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs font-mono text-[#00B7FF]">
           <Activity className="h-4 w-4" />
-          <span>KEYLESS API TIERS 1 + 2 + 3 + 4 + 5 + 6 + 7 — LIVE</span>
+          <span>KEYLESS API TIERS 1 + 2 + 3 + 4 + 5 + 6 + 7 + 8 — LIVE</span>
         </div>
         <span className="text-[10px] font-mono text-[#B8B8B8]">
-          {TIER1_PROVIDERS.length + TIER2_PROVIDERS.length + TIER3_PROVIDERS.length + TIER4_PROVIDERS.length + TIER5_PROVIDERS.length + TIER6_PROVIDERS.length + TIER7_PROVIDERS.length} GOVERNED KEYLESS PROVIDERS · OBSERVATION ONLY
+          {TIER1_PROVIDERS.length + TIER2_PROVIDERS.length + TIER3_PROVIDERS.length + TIER4_PROVIDERS.length + TIER5_PROVIDERS.length + TIER6_PROVIDERS.length + TIER7_PROVIDERS.length + TIER8_PROVIDERS.length} GOVERNED KEYLESS PROVIDERS · OBSERVATION ONLY
         </span>
       </div>
       <p className="font-mono text-[11px] leading-relaxed text-white/60">
@@ -352,7 +388,9 @@ export function ApiTierPanel() {
         Wikidata entity search. Tier 6: PubMed · openFDA enforcement · Stack Exchange · DEV
         articles · HDX datasets · Eurostat unemployment. Tier 7: FEMA disaster declarations ·
         UK Carbon Intensity · ClinicalTrials.gov · Federal Register · TfL Tube status · Lido
-        stETH APR (variable, as reported). Nothing fetches until LOAD is pressed; point feeds use the reference
+        stETH APR (variable, as reported). Tier 8: Aptos ledger · npm downloads (usage, not
+        earnings) · ROR organizations · PubChem compound · NASA Image Library · NASA POWER
+        solar/temperature. Nothing fetches until LOAD is pressed; point feeds use the reference
         point below (default New York City — not your location, no geolocation requested). Missing
         fields are UNKNOWN, failed sources NO_DATA — never zero.
       </p>
@@ -411,6 +449,21 @@ export function ApiTierPanel() {
           <span className="block text-white/45">HOLIDAY COUNTRY ISO2</span>
           <input value={holidayCountry} onChange={(e) => setHolidayCountry(e.target.value)} maxLength={2}
             className="w-20 rounded border border-white/15 bg-[#151515] px-2 py-1 text-white" />
+        </label>
+        <label className="space-y-1">
+          <span className="block text-white/45">PACKAGE (NPM)</span>
+          <input value={pkg} onChange={(e) => setPkg(e.target.value)}
+            className="w-32 rounded border border-white/15 bg-[#151515] px-2 py-1 text-white" />
+        </label>
+        <label className="space-y-1">
+          <span className="block text-white/45">ORGANIZATION (ROR)</span>
+          <input value={org} onChange={(e) => setOrg(e.target.value)}
+            className="w-44 rounded border border-white/15 bg-[#151515] px-2 py-1 text-white" />
+        </label>
+        <label className="space-y-1">
+          <span className="block text-white/45">COMPOUND (PUBCHEM)</span>
+          <input value={compound} onChange={(e) => setCompound(e.target.value)}
+            className="w-32 rounded border border-white/15 bg-[#151515] px-2 py-1 text-white" />
         </label>
         <button type="button" onClick={load} disabled={loading}
           className="rounded border border-[#00B7FF]/40 bg-[#00B7FF]/10 px-3 py-1.5 text-[#00B7FF] disabled:opacity-50">
@@ -770,6 +823,57 @@ export function ApiTierPanel() {
           {s?.lido.value
             ? <>{s.lido.value.symbol ?? UNKNOWN} SMA APR {num(s.lido.value.smaAprPct)}% · latest daily {num(s.lido.value.latestAprPct)}% over {s.lido.value.aprPoints} points · variable as reported, not guaranteed or earned · observation only</>
             : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="APTOS MAINNET LEDGER" obs={s?.aptos ?? null}>
+          {s?.aptos.value
+            ? <>Chain {num(s.aptos.value.chainId, 0)} · epoch {s.aptos.value.epochRaw ?? UNKNOWN} · ledger version {s.aptos.value.ledgerVersionRaw ?? UNKNOWN} · block height {s.aptos.value.blockHeightRaw ?? UNKNOWN} · {s.aptos.value.nodeRole ?? UNKNOWN} · observation only</>
+            : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="NPM DOWNLOADS (LAST WEEK)" obs={s?.npm ?? null}>
+          {s?.npm.value
+            ? <>{s.npm.value.packageName ?? UNKNOWN} · {num(s.npm.value.downloads, 0)} downloads · {s.npm.value.start ?? UNKNOWN} to {s.npm.value.end ?? UNKNOWN} · usage count, not earnings</>
+            : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="ROR ORGANIZATIONS" obs={s?.ror ?? null}>
+          {s?.ror.value ? (
+            <>
+              <div>{s.ror.value.reportedTotal === null ? UNKNOWN : s.ror.value.reportedTotal.toLocaleString('en-US')} reported for “{s.ror.value.query}” (fuzzy) · identity anchor only · domains/coords not carried</div>
+              {s.ror.value.rows.slice(0, 4).map((r, i) => (
+                <div key={r.rorId ?? i}>{r.displayName ?? UNKNOWN} · {r.city ?? UNKNOWN}, {r.country ?? UNKNOWN} · {r.status ?? UNKNOWN} · est {num(r.established, 0)}</div>
+              ))}
+            </>
+          ) : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="PUBCHEM COMPOUND" obs={s?.pubchem ?? null}>
+          {s?.pubchem.value
+            ? <>{s.pubchem.value.query} · CID {num(s.pubchem.value.cid, 0)} · {s.pubchem.value.molecularFormula ?? UNKNOWN} · MW {s.pubchem.value.molecularWeightRaw ?? UNKNOWN} · {s.pubchem.value.iupacName ?? UNKNOWN} · registry metadata, not medical advice</>
+            : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="NASA IMAGE LIBRARY" obs={s?.nasaImages ?? null}>
+          {s?.nasaImages.value ? (
+            <>
+              <div>{s.nasaImages.value.reportedTotal === null ? UNKNOWN : s.nasaImages.value.reportedTotal.toLocaleString('en-US')} images reported for “{s.nasaImages.value.query}” · catalogue metadata only</div>
+              {s.nasaImages.value.rows.slice(0, 4).map((r, i) => (
+                <div key={r.nasaId ?? i}>{r.title ?? UNKNOWN} · {r.center ?? UNKNOWN} · {r.dateCreated?.slice(0, 10) ?? UNKNOWN}</div>
+              ))}
+            </>
+          ) : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="NASA POWER SOLAR + TEMP (DAILY)" obs={s?.nasaPower ?? null}>
+          {s?.nasaPower.value ? (
+            <>
+              <div>Modelled at {s.nasaPower.value.lat}, {s.nasaPower.value.lon} · window ends a week ago · fill = UNKNOWN · not a yield promise</div>
+              {s.nasaPower.value.days.slice(-3).map((d) => (
+                <div key={d.date}>{d.date} · solar {num(d.solarKwhM2Day)} kW-hr/m²/day · T2M {num(d.temp2mC, 1)} °C</div>
+              ))}
+            </>
+          ) : 'NO_DATA — press LOAD LIVE.'}
         </Card>
       </div>
       {s && (

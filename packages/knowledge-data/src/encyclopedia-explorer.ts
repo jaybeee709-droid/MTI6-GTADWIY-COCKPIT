@@ -383,3 +383,240 @@ export function encyclopediaHonestyViolations(): string[] {
   }
   return violations;
 }
+
+/* --- Depth wave (2026-12-13): siblings / related, verification
+ * checklist + queue, search facets, provenance citation.
+ * Still read-only derivation over the frozen index: a checklist
+ * item marked RECORDED means the frozen record carries that
+ * field — it never verifies the record, and the queue is a
+ * work list for a future owner-gated verification process, not
+ * an authorization to edit a frozen artifact or add records. --- */
+
+export function siblingsOf(id: string, limit = 24): EncyclopediaIndexEntry[] {
+  const self = encyclopediaById().get(id);
+  if (!self || !self.parent) return [];
+  return encyclopediaChildrenOf(self.parent)
+    .filter((e) => e.id !== id)
+    .slice(0, Math.max(1, Math.min(limit, 200)));
+}
+
+export interface RelatedRecords {
+  siblings: EncyclopediaIndexEntry[];
+  siblingTotal: number;
+  /** Same level, shared grandparent, different parent. */
+  cousins: EncyclopediaIndexEntry[];
+  cousinTotal: number;
+}
+
+export function relatedOf(id: string, limit = 12): RelatedRecords {
+  const byId = encyclopediaById();
+  const self = byId.get(id);
+  if (!self) return { siblings: [], siblingTotal: 0, cousins: [], cousinTotal: 0 };
+  const cap = Math.max(1, Math.min(limit, 100));
+  const siblingsAll = self.parent
+    ? encyclopediaChildrenOf(self.parent).filter((e) => e.id !== id)
+    : [];
+  const parent = self.parent ? byId.get(self.parent) : undefined;
+  const cousinsAll: EncyclopediaIndexEntry[] = [];
+  if (parent?.parent) {
+    for (const aunt of encyclopediaChildrenOf(parent.parent)) {
+      if (aunt.id === parent.id) continue;
+      for (const c of encyclopediaChildrenOf(aunt.id)) {
+        if (c.level === self.level) cousinsAll.push(c);
+      }
+    }
+    cousinsAll.sort((a, b) => a.title.localeCompare(b.title) || a.id.localeCompare(b.id));
+  }
+  return {
+    siblings: siblingsAll.slice(0, cap),
+    siblingTotal: siblingsAll.length,
+    cousins: cousinsAll.slice(0, cap),
+    cousinTotal: cousinsAll.length,
+  };
+}
+
+export type ChecklistState = 'RECORDED' | 'MISSING' | 'UNKNOWN';
+export interface VerificationChecklistItem {
+  key: string;
+  label: string;
+  state: ChecklistState;
+  note: string;
+}
+
+const NEXT_LEVEL: Partial<Record<EncyclopediaLevel, EncyclopediaLevel>> = {
+  FAMILY: 'MAJOR_ACTIVITY',
+  MAJOR_ACTIVITY: 'TYPE',
+  TYPE: 'STRATEGY',
+  STRATEGY: 'ACTION',
+  ACTION: 'SUB_ACTION',
+};
+
+export function verificationChecklist(id: string): VerificationChecklistItem[] {
+  const entry = encyclopediaById().get(id);
+  if (!entry) return [];
+  const prov = provenanceOf(entry);
+  const ancestry = ancestryOf(id);
+  const next = NEXT_LEVEL[entry.level as EncyclopediaLevel];
+  const nextCount = next
+    ? encyclopediaChildrenOf(id).filter((c) => c.level === next).length +
+      (entry.level === 'MAJOR_ACTIVITY'
+        ? encyclopediaChildrenOf(id).filter((c) => c.level === 'STRATEGY').length
+        : 0)
+    : 0;
+  return [
+    {
+      key: 'definition',
+      label: 'Definition recorded',
+      state: entry.definition.trim() ? 'RECORDED' : 'MISSING',
+      note: entry.definition.trim()
+        ? 'Carried by the frozen record; presence is not verification.'
+        : 'No definition in the frozen record — gap shown, never filled from recollection.',
+    },
+    {
+      key: 'ancestry',
+      label: 'Ancestry resolves in the index',
+      state: ancestry.unresolvedParent || ancestry.cycle ? 'MISSING' : 'RECORDED',
+      note: ancestry.unresolvedParent
+        ? `Recorded parent ${ancestry.unresolvedParent} is not in the index — unresolved, not guessed.`
+        : ancestry.cycle
+          ? 'Parent chain cycles in the frozen index.'
+          : `${ancestry.chain.length} record(s) root-first, every parent resolved.`,
+    },
+    {
+      key: 'coverage',
+      label: next ? `Next level recorded (${next})` : 'Leaf level (no next level)',
+      state: !next ? 'RECORDED' : nextCount > 0 ? 'RECORDED' : 'MISSING',
+      note: !next
+        ? 'Sub-Action is the deepest imported level.'
+        : nextCount > 0
+          ? `${nextCount} recorded child record(s) at/below the next level.`
+          : 'Nothing recorded beneath this record at the next level — a coverage gap, not proof nothing exists.',
+    },
+    {
+      key: 'provenance',
+      label: 'Import provenance recorded',
+      state: prov ? 'RECORDED' : 'UNKNOWN',
+      note: prov
+        ? `${prov.batch} · ${prov.sourceFile}${prov.artifactSha256 ? ` · SHA-256 ${prov.artifactSha256.slice(0, 16)}…` : ' · no frozen-artifact SHA on record (none invented)'}.`
+        : 'Level not in the provenance table — not guessed.',
+    },
+    {
+      key: 'identity-anchor',
+      label: 'Network-qualified identity anchor',
+      state: 'UNKNOWN',
+      note: 'No taxonomy record carries one. Omit / verify against an authoritative source / add with provenance; identity alone would not promote truthState.',
+    },
+    {
+      key: 'external-verification',
+      label: 'External verification',
+      state: 'MISSING',
+      note: 'None recorded. TAXONOMY_IMPORTED is an import status; truthState stays UNVERIFIED until a separate owner-gated process.',
+    },
+  ];
+}
+
+export interface VerificationQueueItem {
+  entry: EncyclopediaIndexEntry;
+  reasons: string[];
+  descendantTotal: number;
+}
+
+export interface VerificationQueue {
+  totalWithGaps: number;
+  byReason: Record<string, number>;
+  items: VerificationQueueItem[];
+}
+
+/** Records with a concrete recorded gap, ordered by how much of
+ *  the taxonomy sits beneath them (descendant count, a measured
+ *  count — not a score), then drill order, then title. */
+export function verificationQueue(limit = 25): VerificationQueue {
+  const byReason: Record<string, number> = {};
+  const items: VerificationQueueItem[] = [];
+  for (const entry of ENCYCLOPEDIA_INDEX) {
+    const reasons: string[] = [];
+    if (!entry.definition.trim()) reasons.push('NO_DEFINITION_RECORDED');
+    const next = NEXT_LEVEL[entry.level as EncyclopediaLevel];
+    if (next) {
+      const kids = encyclopediaChildrenOf(entry.id);
+      const covered =
+        kids.some((c) => c.level === next) ||
+        (entry.level === 'MAJOR_ACTIVITY' && kids.some((c) => c.level === 'STRATEGY'));
+      if (!covered) reasons.push(`NO_${next}_RECORDED_BENEATH`);
+    }
+    if (reasons.length === 0) continue;
+    for (const r of reasons) byReason[r] = (byReason[r] ?? 0) + 1;
+    items.push({ entry, reasons, descendantTotal: descendantCensus(entry.id).total });
+  }
+  const levelRank = (l: string) => {
+    const i = (ENCYCLOPEDIA_LEVELS as readonly string[]).indexOf(l);
+    return i === -1 ? ENCYCLOPEDIA_LEVELS.length : i;
+  };
+  items.sort(
+    (a, b) =>
+      b.descendantTotal - a.descendantTotal ||
+      levelRank(a.entry.level) - levelRank(b.entry.level) ||
+      a.entry.title.localeCompare(b.entry.title) ||
+      a.entry.id.localeCompare(b.entry.id),
+  );
+  return {
+    totalWithGaps: items.length,
+    byReason,
+    items: items.slice(0, Math.max(1, Math.min(limit, 200))),
+  };
+}
+
+/** Per-level match counts for a query — measured totals from the
+ *  same search, so facets can never disagree with results. */
+export function searchFacets(query: string): Record<EncyclopediaLevel, number> {
+  const out = {} as Record<EncyclopediaLevel, number>;
+  for (const level of ENCYCLOPEDIA_LEVELS) {
+    out[level] = searchEncyclopedia(query, { level, limit: 1 }).total;
+  }
+  return out;
+}
+
+/** Copyable provenance citation. States UNVERIFIED in the text
+ *  itself so a pasted citation can never read as verification. */
+export function citationOf(id: string): string | null {
+  const entry = encyclopediaById().get(id);
+  if (!entry) return null;
+  const prov = provenanceOf(entry);
+  const chain = ancestryOf(id).chain.map((a) => a.title).join(' › ');
+  return [
+    `MTI6 Encyclopedia: ${entry.title} (${entry.level}, id ${entry.id})`,
+    chain ? `Ancestry: ${chain}` : '',
+    prov
+      ? `Source: ${prov.batch} · ${prov.sourceFile}${prov.artifactSha256 ? ` · artifact SHA-256 ${prov.artifactSha256}` : ''}`
+      : 'Source: provenance UNKNOWN for this level',
+    'Truth state: UNVERIFIED · import status TAXONOMY_IMPORTED (not external verification) · identity anchor UNKNOWN',
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
+export function encyclopediaDepthHonestyViolations(): string[] {
+  const bad: string[] = [];
+  const queue = verificationQueue(10);
+  if (queue.totalWithGaps <= 0) bad.push('verification-queue-empty-despite-known-gaps');
+  if ((queue.byReason.NO_DEFINITION_RECORDED ?? 0) !== 28) {
+    bad.push('queue-definition-gap-count-not-28-families');
+  }
+  const family = ENCYCLOPEDIA_INDEX.find((e) => e.level === 'FAMILY');
+  if (family) {
+    const list = verificationChecklist(family.id);
+    const anchor = list.find((i) => i.key === 'identity-anchor');
+    const external = list.find((i) => i.key === 'external-verification');
+    if (anchor?.state !== 'UNKNOWN') bad.push('checklist-anchor-not-unknown');
+    if (external?.state !== 'MISSING') bad.push('checklist-external-verification-claimed');
+    const cite = citationOf(family.id) ?? '';
+    if (!/UNVERIFIED/.test(cite) || !/not external verification/.test(cite)) {
+      bad.push('citation-does-not-state-unverified');
+    }
+    if (siblingsOf(family.id).length !== 0) bad.push('root-family-has-siblings');
+  }
+  const facets = searchFacets('');
+  const facetTotal = ENCYCLOPEDIA_LEVELS.reduce((n, l) => n + facets[l], 0);
+  if (facetTotal !== ENCYCLOPEDIA_COUNTS.total) bad.push('empty-query-facets-do-not-sum-to-census');
+  return bad;
+}

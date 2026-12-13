@@ -136,7 +136,7 @@ check('fetch-all: HTTP failure = ERROR with zero invented listings',
 /* Surface wiring */
 const world = readFileSync('src/worlds/EarningsWorld.tsx', 'utf8');
 const panel = readFileSync('src/worlds/EarningsLivePanel.tsx', 'utf8');
-check('EarningsWorld mounts the live panel', world.includes('<EarningsLivePanel />'));
+check('EarningsWorld mounts the live panel', world.includes('<EarningsLivePanel onRecordListing='));
 check('panel: on-demand fetch only, NO PIN + NOT_CONNECTED copy',
   panel.includes('FETCH LIVE LISTINGS') && panel.includes('NO PIN') && panel.includes('NOT_CONNECTED'));
 check('panel: no auto-fetch on mount', !/useEffect/.test(panel));

@@ -6,6 +6,7 @@ import { Activity, Cpu, Network, Shield } from 'lucide-react';
 import { LessonsPanel } from './LessonsPanel';
 import { JobCardsPanel } from './JobCardsPanel';
 import { AgiOperatingModelPanel } from './AgiOperatingModelPanel';
+import { BotAgiMonitoringPanel } from './BotAgiMonitoringPanel';
 import { ApiRegistryPanel } from './ApiRegistryPanel';
 import { ApiTierPanel } from './ApiTierPanel';
 import { ProjectKnowledgePanel } from './ProjectKnowledgePanel';
@@ -46,6 +47,13 @@ export function BotPanelsSection({ ops }: { ops: BotOpsState }) {
           conversational-v3 level store; persistent assignments
           ACTIVE only on real machinery with evidence in hand. */}
       <AgiOperatingModelPanel />
+
+      {/* BOTS / AGI MONITORING (2026-12-13) — one evidence board
+          joining persistent assignments, server tick evidence,
+          lawful harvester lanes, DEX practice curriculum evidence,
+          job cards and Bot Memory/lessons. Canonical 12 in order,
+          never ranked; UNKNOWN never zero; execution DISABLED. */}
+      <BotAgiMonitoringPanel />
 
       {/* API REGISTRY (v247) — every API the platform needs, per bot:
           provider, key status (name only), monthly limit, fallback

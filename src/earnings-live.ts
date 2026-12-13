@@ -422,3 +422,205 @@ export function earningsLiveHonestyViolations(): string[] {
   if (!EARNINGS_NOT_CONNECTED.some((x) => /Airbnb/.test(x.label))) bad.push('rental-marketplace-not-listed');
   return bad;
 }
+
+/* --- Depth wave (2026-12-13): listing triage + record bridge.
+ * Pure derivation over already-fetched listings: dedupe, filter,
+ * sort, census. No new source is claimed, nothing is scraped,
+ * pay stays source-stated-or-UNKNOWN, and a listing still never
+ * pins — recording one writes provenance only, no location. --- */
+
+const normKey = (v: string): string =>
+  v.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+
+export interface DedupedListings {
+  listings: EarningsListing[];
+  duplicatesRemoved: number;
+}
+
+/** Same listing republished across boards collapses on exact URL
+ *  or identical normalized title+organization. First occurrence
+ *  (source order as fetched) wins; nothing is merged or enriched
+ *  from the duplicate — pay/eligibility stay as first stated. */
+export function dedupeListings(listings: EarningsListing[]): DedupedListings {
+  const seenUrl = new Set<string>();
+  const seenTitleOrg = new Set<string>();
+  const out: EarningsListing[] = [];
+  for (const l of listings) {
+    const urlKey = l.url.replace(/\/+$/, '').toLowerCase();
+    const titleOrgKey = `${normKey(l.title)}|${normKey(l.organization)}`;
+    if (seenUrl.has(urlKey) || (normKey(l.title) && seenTitleOrg.has(titleOrgKey))) continue;
+    seenUrl.add(urlKey);
+    if (normKey(l.title)) seenTitleOrg.add(titleOrgKey);
+    out.push(l);
+  }
+  return { listings: out, duplicatesRemoved: listings.length - out.length };
+}
+
+export type EarningsListingSort = 'SOURCE_ORDER' | 'NEWEST' | 'CLOSING_SOON' | 'TITLE';
+
+export interface EarningsListingFilter {
+  query?: string;
+  kind?: 'ALL' | 'JOB' | 'GRANT';
+  pay?: 'ALL' | 'STATED' | 'UNKNOWN';
+  eligibility?: 'ALL' | 'SOURCE_STATED' | 'UNKNOWN';
+  sourceId?: EarningsSourceId | 'ALL';
+  /** Only listings whose source-stated close date falls within
+   *  this many days from `now`. No close date = excluded, never
+   *  treated as closing soon or as open-ended. */
+  closingWithinDays?: number;
+  now?: Date;
+}
+
+const dateMs = (v: string | null): number | null => {
+  if (!v) return null;
+  const ms = Date.parse(v);
+  return Number.isFinite(ms) ? ms : null;
+};
+
+export function filterListings(
+  listings: EarningsListing[],
+  filter: EarningsListingFilter = {},
+): EarningsListing[] {
+  const tokens = (filter.query ?? '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const nowMs = (filter.now ?? new Date()).getTime();
+  return listings.filter((l) => {
+    if (filter.kind && filter.kind !== 'ALL' && l.kind !== filter.kind) return false;
+    if (filter.pay === 'STATED' && l.payLabel === null) return false;
+    if (filter.pay === 'UNKNOWN' && l.payLabel !== null) return false;
+    if (filter.eligibility && filter.eligibility !== 'ALL' &&
+        l.eligibilityState !== filter.eligibility) return false;
+    if (filter.sourceId && filter.sourceId !== 'ALL' && l.sourceId !== filter.sourceId) return false;
+    if (filter.closingWithinDays !== undefined) {
+      const close = dateMs(l.closeDate);
+      if (close === null) return false;
+      const days = (close - nowMs) / 86_400_000;
+      if (days < 0 || days > filter.closingWithinDays) return false;
+    }
+    if (tokens.length > 0) {
+      const hay = `${l.title} ${l.organization} ${l.eligibilityLabel} ${l.tags.join(' ')}`.toLowerCase();
+      if (!tokens.every((t) => hay.includes(t))) return false;
+    }
+    return true;
+  });
+}
+
+/** Undated listings sort last in date orders — an unknown date is
+ *  never treated as new, old, or closing. Stable otherwise. */
+export function sortListings(
+  listings: EarningsListing[],
+  sort: EarningsListingSort,
+): EarningsListing[] {
+  const out = [...listings];
+  if (sort === 'TITLE') {
+    out.sort((a, b) => a.title.localeCompare(b.title) || a.id.localeCompare(b.id));
+  } else if (sort === 'NEWEST' || sort === 'CLOSING_SOON') {
+    const key = (l: EarningsListing) => dateMs(sort === 'NEWEST' ? l.postedAt : l.closeDate);
+    out.sort((a, b) => {
+      const ka = key(a);
+      const kb = key(b);
+      if (ka === null && kb === null) return a.title.localeCompare(b.title);
+      if (ka === null) return 1;
+      if (kb === null) return -1;
+      return sort === 'NEWEST' ? kb - ka : ka - kb;
+    });
+  }
+  return out;
+}
+
+export interface EarningsListingCensus {
+  total: number;
+  duplicatesRemoved: number;
+  jobs: number;
+  grants: number;
+  payStated: number;
+  payUnknown: number;
+  eligibilityStated: number;
+  eligibilityUnknown: number;
+  withCloseDate: number;
+  closingWithin14Days: number;
+  bySource: Record<string, number>;
+}
+
+/** Measured counts only — no score, no earnings estimate. Pay
+ *  UNKNOWN is counted as unknown, never as zero pay. */
+export function listingCensus(
+  results: EarningsSourceResult[],
+  now = new Date(),
+): EarningsListingCensus {
+  const raw = results.flatMap((r) => r.listings);
+  const { listings, duplicatesRemoved } = dedupeListings(raw);
+  const bySource: Record<string, number> = {};
+  for (const l of listings) bySource[l.sourceLabel] = (bySource[l.sourceLabel] ?? 0) + 1;
+  return {
+    total: listings.length,
+    duplicatesRemoved,
+    jobs: listings.filter((l) => l.kind === 'JOB').length,
+    grants: listings.filter((l) => l.kind === 'GRANT').length,
+    payStated: listings.filter((l) => l.payLabel !== null).length,
+    payUnknown: listings.filter((l) => l.payLabel === null).length,
+    eligibilityStated: listings.filter((l) => l.eligibilityState === 'SOURCE_STATED').length,
+    eligibilityUnknown: listings.filter((l) => l.eligibilityState === 'UNKNOWN').length,
+    withCloseDate: listings.filter((l) => dateMs(l.closeDate) !== null).length,
+    closingWithin14Days: filterListings(listings, { closingWithinDays: 14, now }).length,
+    bySource,
+  };
+}
+
+/** Bridge a fetched listing into the recorded-opportunity store.
+ *  The category is the owner's choice — a job listing is not
+ *  auto-labelled freelance/gig and a grant fits no Earnings lane
+ *  by default. Location fields are never produced: eligibility
+ *  geography is not a place the opportunity resides (D4), so the
+ *  recorded opportunity cannot pin from a listing. Pay is carried
+ *  as provenance text only (source-stated or UNKNOWN). */
+export function listingToRecordInput(
+  listing: EarningsListing,
+  category: string,
+): { category: string; title: string; source: string } {
+  return {
+    category,
+    title: `${listing.title} — ${listing.organization}`.slice(0, 200),
+    source:
+      `${listing.sourceLabel} listing ${listing.url} · ${listing.kind} · ` +
+      `eligibility: ${listing.eligibilityLabel} · ` +
+      `pay: ${listing.payLabel ?? 'UNKNOWN (not stated by source)'} · ` +
+      'fetched keyless listing, UNVERIFIED, no map pin (D4)',
+  };
+}
+
+export function earningsTriageHonestyViolations(): string[] {
+  const bad: string[] = [];
+  const mk = (p: Partial<EarningsListing>): EarningsListing => ({
+    id: 'x', sourceId: 'remotive', sourceLabel: 'Remotive', kind: 'JOB',
+    title: 'Role', organization: 'Org', url: 'https://example.com/1',
+    eligibilityLabel: 'Worldwide', eligibilityState: 'SOURCE_STATED',
+    payLabel: null, postedAt: null, closeDate: null, tags: [],
+    truthState: 'UNVERIFIED', pinEligible: false, ...p,
+  });
+  const dup = dedupeListings([
+    mk({ id: 'a' }),
+    mk({ id: 'b', url: 'https://other.example/2' }),
+    mk({ id: 'c', title: 'Other', url: 'https://example.com/1/' }),
+  ]);
+  if (dup.listings.length !== 1 || dup.duplicatesRemoved !== 2) bad.push('dedupe-failed');
+  const sorted = sortListings(
+    [mk({ id: 'undated' }), mk({ id: 'dated', postedAt: '2026-12-01' })],
+    'NEWEST',
+  );
+  if (sorted[0]?.id !== 'dated') bad.push('undated-not-last-in-newest');
+  const closing = filterListings(
+    [mk({ id: 'soon', closeDate: '2026-12-20' }), mk({ id: 'nodate' })],
+    { closingWithinDays: 14, now: new Date('2026-12-13T00:00:00Z') },
+  );
+  if (closing.length !== 1 || closing[0]?.id !== 'soon') bad.push('closing-filter-invents-date');
+  const input = listingToRecordInput(mk({}), 'Freelance Opportunities');
+  if ('lat' in input || 'lon' in input || 'placeLabel' in input) {
+    bad.push('record-input-carries-location');
+  }
+  if (!/UNKNOWN/.test(input.source) || !/UNVERIFIED/.test(input.source)) {
+    bad.push('record-input-provenance-incomplete');
+  }
+  const census = listingCensus([]);
+  if (census.total !== 0 || census.payUnknown !== 0) bad.push('empty-census-not-zero');
+  return bad;
+}

@@ -270,3 +270,22 @@ export type {
   TflLineRow, TflTubeStatus,
   LidoStethApr,
 } from './live-data-tier7';
+
+export {
+  TIER8_PROVIDERS,
+  parseAptosLedger, fetchAptosLedger,
+  parseNpmDownloads, fetchNpmDownloads,
+  parseRorSearch, fetchRorSearch,
+  parsePubChemCompound, fetchPubChemCompound,
+  parseNasaImageSearch, fetchNasaImageSearch,
+  parseNasaPowerDaily, fetchNasaPowerDaily,
+} from './live-data-tier8';
+export type {
+  Tier8CostClass, Tier8Provider,
+  AptosLedger,
+  NpmDownloads,
+  RorRow, RorSearch,
+  PubChemCompound,
+  NasaImageRow, NasaImageSearch,
+  NasaPowerDay, NasaPowerDaily,
+} from './live-data-tier8';
