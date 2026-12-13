@@ -16,6 +16,11 @@ import { sovereignStarLine } from './sovereign-federation';
 import { acquisitionStarLine, compliantCrawlerStarLine } from './data-acquisition';
 import { harvesterRotationStarLine } from './bot-harvester-rotation';
 import { earningsStarLine } from './earnings-world';
+import {
+  AGI_DISTRICTS, AGI_DOCTRINE, NEVER_FAKE_WORK_RULE,
+  districtSummary, parseShowMeTeamQuery, starShowMeTeamLine,
+} from './agi-districts';
+import { loadAssignments } from './principal-assignments';
 
 export const FROM_RECORDS = 'From the platform\u2019s own records: ';
 
@@ -126,4 +131,32 @@ export function earningsAnswer(q: string): string | null {
 export function federatedDataAnswer(q: string): string | null {
   if (!/(federated|sovereign|super fallback|every api|all the apis|coinmarketcap|cmc\b|primary secondary|fallback chain|data architecture|gateway cache|lane health|cache layer|refresh interval)/.test(q)) return null;
   return `${FROM_RECORDS}${federatedStarLine()} ${sovereignStarLine()} Open Crypto World \u2192 RPC Infrastructure for the full catalog, CMC read, and sovereign super fallback.`;
+}
+
+/** AGI districts / doctrine conversation (2026-12-13):
+ *  "STAR, show me the X team" answers from recorded
+ *  assignments only; doctrine questions answer Traditional
+ *  AI vs MTI6 AGI World with LIVE vs PLANNED honesty.
+ *  Presence is not measured in chat, so it reads UNKNOWN —
+ *  the Globe headquarters overlay measures page/server state. */
+export function agiDistrictAnswer(q: string): string | null {
+  const districtId = parseShowMeTeamQuery(q);
+  if (districtId) {
+    const assignments = loadAssignments();
+    const summary = districtSummary(districtId, {
+      assignments: Object.fromEntries(
+        Object.entries(assignments).map(([id, a]) => [id, a.currentRole])),
+      tasks: Object.fromEntries(
+        Object.entries(assignments).map(([id, a]) => [id, a.currentTask])),
+      presence: null,
+      openTasks: null,
+    });
+    return `${FROM_RECORDS}${starShowMeTeamLine(summary)} Open World Globe → DISTRICTS for the headquarters overlay (no geographic pins, recorded state only).`;
+  }
+  if (/(agi operating model|traditional ai|agi world|never fake work|agi districts|globe districts)/.test(q)) {
+    const rows = AGI_DOCTRINE.map((r) =>
+      `${r.topic} [${r.state}]: Traditional AI — ${r.traditionalAi} MTI6 AGI World — ${r.mti6AgiWorld}`).join(' ');
+    return `${FROM_RECORDS}${NEVER_FAKE_WORK_RULE} Districts: ${AGI_DISTRICTS.map((d) => `${d.label} (${d.state})`).join(', ')}. ${rows} Full doctrine: docs/AGI-OPERATING-MODEL.md. Execution DISABLED; UNKNOWN never zero; no single score.`;
+  }
+  return null;
 }

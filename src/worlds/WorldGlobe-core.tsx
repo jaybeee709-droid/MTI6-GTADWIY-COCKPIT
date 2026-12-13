@@ -47,6 +47,7 @@ import { sovereignSummary } from '../sovereign-federation';
 import { acquisitionSummary } from '../data-acquisition';
 import { GlobeDepthBubbles, GlobeDepthPanel } from './GlobeLivingDepth';
 import { GlobeInfrastructurePanel } from './GlobeInfrastructurePanel';
+import { AgiHeadquarters } from './AgiHeadquarters';
 import type { InfraMeasuredCounts } from '../globe-infrastructure';
 import { loadAssignments } from '../principal-assignments';
 
@@ -599,6 +600,10 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
             cameraCount: cameraQuery.state === 'ok' ? cameraMarkers.length : null,
           })}
           federation={federationRows({ ...federationCatalog, infraMeasured })}
+        />
+        <AgiHeadquarters
+          confirmedActiveAlert={redAlerts.length > 0}
+          onOpenTab={(tab) => setOpenTab(tab as Parameters<typeof setOpenTab>[0])}
         />
       </span>
       <button type="button" onClick={openTalk} aria-label="Talk to STAR or any bot full screen"

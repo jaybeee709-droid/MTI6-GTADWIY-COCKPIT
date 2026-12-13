@@ -1,8 +1,8 @@
 /* MTI6 wireframe globe mark (2026-12-13, Daniel screenshot
  * direction, logo touchup): big electric-blue/cyan wireframe globe
  * filling the frame, bright glowing rim, thin lat/long grid,
- * glowing nodes, faint swivel/orbit rings, smaller
- * different-colour star/light specks inside (violet,
+ * glowing nodes, faint swivel/orbit rings, little different-colour
+ * twinkling stars inside (violet,
  * green, cyan, blue), and realistic continent land outlines inside
  * (Natural Earth, orthographic projection: Americas, Africa/
  * Europe, Asia at the rim; geometry in mti6-globe-geometry.ts,
@@ -14,8 +14,10 @@
  * middle of BOTH the logo globe and the Crypto Globe, realistic
  * orthographic continent outlines inside, and the little
  * different-colour stars twinkle (prefers-reduced-motion off).
- * Static copies of this geometry: icons/icon.svg + favicon.svg +
- * icons/icon-*.png (regenerate: scripts/generate-logo-icons.py). */
+ * Land outlines are real Natural Earth coastlines (orthographic
+ * lon -18 / lat 20) generated into src/mti6-globe-geometry.ts;
+ * static copies: icons/icon.svg + favicon.svg + icons/icon-*.png
+ * (regenerate all: scripts/generate-logo-icons.py). */
 import React, { useId } from 'react';
 import { MTI6_GLOBE_LAND_PATHS, MTI6_GLOBE_SPECKS } from './mti6-globe-geometry';
 
@@ -30,9 +32,6 @@ const NODES: Array<[number, number]> = [
   [340, 336], [128, 396], [384, 396], [256, 461],
 ];
 
-// Smaller different-colour twinkling stars / light specks:
-// MTI6_GLOBE_SPECKS from mti6-globe-geometry.ts (same set the
-// icon generator renders into the PNG/SVG icons).
 
 const LATITUDES: Array<[number, number, number]> = [
   // cy, rx, ry
@@ -74,10 +73,8 @@ export const Mti6GlobeMark: React.FC<{
       </g>
       <circle cx="256" cy="256" r="205" fill={`url(#${gradId})`} />
       <g clipPath={`url(#${clipId})`}>
-        {/* realistic Natural Earth continent land mask, orthographic
-            projection (Americas / Africa / Europe / Asia rim) */}
-        <g fill={MTI6_GLOBE_LAND} fillOpacity="0.5" stroke={MTI6_GLOBE_LAND_EDGE}
-          strokeOpacity="0.85" strokeWidth="1.6" strokeLinejoin="round">
+        {/* realistic continent land outline (orthographic) over the dark interior */}
+        <g fill={MTI6_GLOBE_LAND} stroke={MTI6_GLOBE_LAND_EDGE} strokeWidth="1.6" opacity="0.66" strokeLinejoin="round">
           {MTI6_GLOBE_LAND_PATHS.map((d, i) => <path key={i} d={d} />)}
         </g>
         {/* thin latitude / longitude wireframe grid */}
@@ -91,7 +88,7 @@ export const Mti6GlobeMark: React.FC<{
           <ellipse cx="256" cy="256" rx="168" ry="205" />
           <line x1="256" y1="51" x2="256" y2="461" />
         </g>
-        {/* smaller different-colour star / light specks inside */}
+        {/* little different-colour twinkling stars inside */}
         <g opacity="0.95">
           {MTI6_GLOBE_SPECKS.map(([cx, cy, r, fill], i) => (i % 3 === 0 ? (
             <path key={`${cx}-${cy}`} className="mti6-speck" fill={fill}

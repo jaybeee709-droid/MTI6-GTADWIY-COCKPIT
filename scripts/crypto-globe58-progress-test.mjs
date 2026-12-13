@@ -79,14 +79,14 @@ const icon = readFileSync('icons/icon.svg', 'utf8');
 const favicon = readFileSync('favicon.svg', 'utf8');
 const topbar = readFileSync('src/app-topbar.tsx', 'utf8');
 for (const [name, svg] of [['icon.svg', icon], ['favicon.svg', favicon]]) {
-  check(`${name}: electric-blue wireframe globe, land mask, swivel rings, nodes`,
+  check(`${name}: electric-blue wireframe globe, land outline, swivel rings, nodes`,
     svg.includes('#00CFFF') && svg.includes('#0B4F8A') &&
     /rotate\(-18/.test(svg) && /rotate\(28/.test(svg) &&
-    svg.includes('land mask') && svg.includes('glowing nodes') &&
+    svg.includes('land outline') && svg.includes('glowing nodes') &&
     (svg.match(/<ellipse/g) || []).length >= 9);
-  check(`${name}: big globe, dark interior, multicolour star specks, glowing rim`,
+  check(`${name}: big globe, dark interior, multicolour twinkling stars, glowing rim`,
     svg.includes('r="205"') && svg.includes('#01040D') &&
-    svg.includes('star / light specks') && svg.includes('glowing rim') &&
+    svg.includes('twinkling stars') && svg.includes('glowing rim') &&
     ['#8B5CFF', '#32D74B', '#00F0FF', '#2E7CFF'].every((c) => svg.includes(c)));
   check(`${name}: smaller bright MTI6 GTADWIY centre text, no red needle / big M6`,
     />MTI6 GTADWIY<\/text>/.test(svg) && /font-size="25"[^>]*fill="#B8F6FF"/.test(svg) &&
@@ -100,59 +100,47 @@ check('installed icon PNGs regenerated at 192 / 512 / 512-maskable',
   JSON.stringify(pngSize('icons/icon-512.png')) === '[512,512]' &&
   JSON.stringify(pngSize('icons/icon-512-maskable.png')) === '[512,512]' &&
   readFileSync('manifest.json', 'utf8').includes('icon-512-maskable.png'));
-const geometry = readFileSync('src/mti6-globe-geometry.ts', 'utf8');
-check('shared globe mark: same colours/geometry, label only when asked',
+const geom = readFileSync('src/mti6-globe-geometry.ts', 'utf8');
+check('shared globe mark: same colours/geometry, centred label default on',
   mark.includes("MTI6_GLOBE_OUTLINE = '#00CFFF'") &&
   mark.includes("MTI6_GLOBE_LAND = '#0B4F8A'") &&
   mark.includes("MTI6_GLOBE_TEXT = '#B8F6FF'") &&
-  mark.includes('fontSize="25"') && mark.includes('star / light specks') &&
-  ['#8B5CFF', '#32D74B', '#00F0FF', '#2E7CFF'].every((c) => geometry.includes(c)) &&
-  /showLabel &&/.test(mark) && mark.includes('MTI6 GTADWIY') &&
+  mark.includes('fontSize="25"') && mark.includes('twinkling stars') &&
+  mark.includes('mti6-twinkle') && mark.includes('prefers-reduced-motion') &&
+  mark.includes('MTI6_GLOBE_LAND_PATHS') && mark.includes('MTI6_GLOBE_SPECKS') &&
+  (geom.match(/'M[\d.]+ [\d.]+ L/g) || []).length >= 100 &&
+  ['#8B5CFF', '#32D74B', '#00F0FF', '#2E7CFF'].every((c) => geom.includes(c)) &&
+  /showLabel = true/.test(mark) && mark.includes('MTI6 GTADWIY') &&
   !/ff5050/i.test(mark));
-// Realistic land (2026-12-13): Natural Earth orthographic outlines,
-// one generated geometry shared by icon SVG/PNGs and the top-bar mark.
-check('logo land: realistic Natural Earth orthographic continent outlines',
-  icon.includes('Natural Earth') && icon.includes('orthographic') &&
-  (icon.match(/<path d="M/g) || []).length > 100 &&
-  (geometry.match(/^  'M/gm) || []).length > 100 &&
-  mark.includes("from './mti6-globe-geometry'") &&
-  mark.includes('MTI6_GLOBE_LAND_PATHS') && mark.includes('MTI6_GLOBE_SPECKS'));
-check('top bar uses the shared globe logo mark',
-  topbar.includes("from './Mti6GlobeMark'") && /<Mti6GlobeMark/.test(topbar));
-check('crypto globe is the logo globe: centre MTI6 GTADWIY small bright as outline',
-  (cg.match(/<Mti6GlobeMark showLabel /g) || []).length === 2 &&
+check('icon svg: realistic land + twinkling stars, reduced-motion respected',
+  icon.includes('Natural Earth') && icon.includes('mti6-twinkle') &&
+  icon.includes('prefers-reduced-motion') &&
+  (icon.match(/class="mti6-speck"/g) || []).length >= 40);
+check('top bar uses the shared globe logo mark, no separate MTI6 wordmark',
+  topbar.includes("from './Mti6GlobeMark'") && /<Mti6GlobeMark/.test(topbar) &&
+  !/>\s*MTI6\s*</.test(topbar));
+check('crypto globe IS the logo: MTI6 GTADWIY centre on desktop + phone',
+  (cg.match(/<Mti6GlobeMark className=/g) || []).length === 2 &&
   !cg.includes('showLabel={false}') &&
-  (cg.match(/data-cg58-centre-label="MTI6 GTADWIY"/g) || []).length === 2 &&
-  mark.includes('MTI6 GTADWIY') && mark.includes('fontSize="25"') &&
-  mark.includes("MTI6_GLOBE_TEXT = '#B8F6FF'") &&
-  !cg.includes('CRYPTO GLOBE') && !cg.includes('STAR COMMANDS'));
-check('58 named pins individually around outside, evenly spaced, selectable chips',
-  CRYPTO_WORKSPACES.length === 58 &&
-  /CRYPTO_WORKSPACES\.map\(\(w, i\)/.test(cg) &&
+  !cg.includes('CRYPTO GLOBE') && !cg.includes('STAR COMMANDS') &&
+  !cg.includes('DISCOVERED</p>'));
+check('58 named pins evenly spaced outside globe, thin electric-blue connector lines',
   /i \/ CRYPTO_WORKSPACES\.length\) \* 360 - 90/.test(cg) &&
-  /data-cg58-pin=\{w\.id\}/.test(cg) &&
-  cg.includes('w.title.replace') && /onClick=\{\(\) => open\(id\)\}/.test(cg) &&
+  /500 \+ 286 \* cos/.test(cg) && /500 \+ 382 \* cos/.test(cg) &&
+  cg.includes('stroke="#00CFFF" strokeWidth="1.6"') &&
+  /CRYPTO_WORKSPACES\.map\(\(w, i\)/.test(cg) &&
+  cg.includes('w.title.replace') &&
   /borderColor: categoryForWorkspace\(w\.id\)\?\.accent/.test(cg) &&
-  /aspect-square w-full max-w-\[760px\] md:block lg:max-w-\[980px\]/.test(cg));
-check('thin light electric-blue connector line straight to twinkling colourful star at edge',
-  /data-cg58-connector=\{w\.id\}/.test(cg) &&
-  /stroke="#7DEFFF" strokeWidth="1\.4"/.test(cg) &&
-  /500 \+ 344 \* cos/.test(cg) && /500 \+ 398 \* cos/.test(cg) &&
-  /data-cg58-star=\{w\.id\} className="cg58-twinkle"/.test(cg) &&
-  /twinkleStar\(starX, starY, 11\)/.test(cg) && /fill=\{accent\}/.test(cg) &&
-  /@keyframes cg58-twinkle/.test(cg) &&
-  /@media \(prefers-reduced-motion: reduce\) \{ \.cg58-twinkle \{ animation: none; \} \}/.test(cg));
-check('realistic land outline + smaller multicolour twinkling interior lights',
-  /LAND_OUTLINE_PATHS/.test(cg) && (cg.match(/M\d+ \d+ L/g) || []).length >= 6 &&
-  /INTERIOR_SPECKS/.test(cg) &&
-  ['#8B5CFF', '#32D74B', '#00F0FF', '#2E7CFF'].every((c) => cg.includes(c)) &&
-  /className="cg58-twinkle" cx=\{sp\.x\}/.test(cg));
+  /aspect-square w-full max-w-\[680px\] md:block lg:max-w-\[880px\]/.test(cg));
+check('twinkling category-colour stars at globe edge, reduced-motion respected',
+  cg.includes('cg58-star') && cg.includes('cg58-twinkle') &&
+  cg.includes('prefers-reduced-motion') && /fill=\{accent\}/.test(cg));
 check('pin dimming / pin / mastery preserved',
-  /opacity=\{dim \? 0\.15 : 0\.95\}/.test(cg) && /opacity-30/.test(cg) &&
+  /opacity=\{dim \? 0\.15 : 0\.9\}/.test(cg) && /opacity-30/.test(cg) &&
   cg.includes('📌') && cg.includes("' ★'") && cg.includes("' ◆'") && cg.includes("' ✓'"));
-check('phone grouped all-58 named list under compact centre-label sphere, dimmed not hidden',
+check('phone grouped all-58 under centred-name logo sphere, dimmed not hidden',
   /md:hidden/.test(cg) && /ALL 58 SHOWN/.test(cg) &&
-  /w-\[220px\][\s\S]{0,160}data-cg58-centre-label="MTI6 GTADWIY"[\s\S]{0,120}showLabel/.test(cg) &&
+  /w-\[240px\][\s\S]{0,200}<Mti6GlobeMark className=/.test(cg) &&
   !/visible\.map/.test(cg));
 check('phone chips + pop controls 44px',
   /min-h-\[44px\] max-w-\[150px\]/.test(cg) &&

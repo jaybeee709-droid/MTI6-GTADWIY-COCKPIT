@@ -45,8 +45,9 @@ export function AppTopBar({ app }: { app: AppState }) {
               2026-11-24: click the logo, not a 3-bar button.
               2026-12-13: the mark is the shared electric-blue
               wireframe globe — lat/long grid, glowing nodes,
-              swivel rings, darker land mask, small MTI6 GTADWIY
-              at the centre — same as icons/icon.svg) */}
+              swivel rings, realistic continent outlines, small
+              MTI6 GTADWIY at the centre — same as icons/icon.svg;
+              the Crypto Globe is this same logo) */}
           <button
             ref={logoRef}
             onClick={() => setMenuOpen((v) => !v)}

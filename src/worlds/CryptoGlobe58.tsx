@@ -9,18 +9,17 @@
  * from recorded progress only (src/crypto-progress.ts); every
  * screen shows its real governed panel or honest NO_DATA panel.
  * World Globe home is unchanged — this is Crypto World's surface.
- * 2026-12-13 (Daniel, supersedes the earlier no-centre-text
- * direction): the Crypto Globe IS the platform logo globe —
- * the shared MTI6 electric-blue wireframe mark (realistic land
- * outline inside, lat/long grid, glowing rim/nodes, swivel
- * rings, smaller multicolour twinkling specks inside) with the
- * MTI6 GTADWIY writing nicely in the CENTRE, small and bright
- * as the outline, colours fitting each other. All 58 named
- * screens are individually pinned neatly around the outside,
- * each with a thin light electric-blue line going straight to
- * a small twinkling colourful star (category accent) at the
- * globe edge. Phone keeps the grouped all-58 named list under
- * a compact sphere with the same centre MTI6 GTADWIY. */
+ * 2026-12-13 (Daniel, latest direction supersedes the earlier
+ * no-centre-text one): the Crypto Globe IS the platform logo —
+ * the shared MTI6 electric-blue wireframe globe (realistic
+ * continent outlines, lat/long grid, glowing rim/nodes, swivel
+ * rings, twinkling multicolour stars) with MTI6 GTADWIY small
+ * in the CENTRE, same as the logo globe. All 58 DEX screens are
+ * named individually pinned outside the globe all around
+ * neatly: a thin electric-blue line straight from each name to
+ * a small twinkling category-colour star at the globe edge
+ * (prefers-reduced-motion respected). Phone keeps the grouped
+ * all-58 list under the same centred-name sphere. */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CRYPTO_WORKSPACES } from '../crypto-workspaces-data';
 import { CRYPTO_CATEGORIES, categoryForWorkspace } from '../crypto-categories';
@@ -42,32 +41,6 @@ const SIZE_CLASS: Record<PopSize, string> = {
 };
 const sessionGet = (k: string): string | null => { try { return sessionStorage.getItem(k); } catch { return null; } };
 const sessionSet = (k: string, v: string) => { try { sessionStorage.setItem(k, v); } catch { /* session only */ } };
-
-/* Smaller multicolour interior lights (deterministic; twinkle
- * via .cg58-twinkle, stilled by prefers-reduced-motion). Kept
- * clear of the centre MTI6 GTADWIY writing. Stage coords:
- * centre 500,500, globe rim radius 344 of 1000. */
-const INTERIOR_SPECK_COLORS = ['#8B5CFF', '#32D74B', '#00F0FF', '#2E7CFF', '#7DEFFF', '#C89BFF'];
-const INTERIOR_SPECKS = Array.from({ length: 72 }, (_, i) => {
-  const a = i * 2.399963; // golden angle spread
-  const r = 40 + ((i * 137) % 280);
-  let x = 500 + r * Math.cos(a); let y = 500 + r * Math.sin(a);
-  if (Math.abs(y - 500) < 34 && Math.abs(x - 500) < 150) y += y < 500 ? -52 : 52;
-  return { x, y, r: 1.4 + ((i * 29) % 17) / 10, fill: INTERIOR_SPECK_COLORS[i % INTERIOR_SPECK_COLORS.length], delay: (i % 12) * 0.35 };
-});
-/* Realistic continent land outline inside the globe (same
- * geography as the logo mark's land mask, drawn as an outline
- * in mark coordinates, scaled onto the stage). */
-const LAND_OUTLINE_PATHS = [
-  'M80 179 L96 150 L111 128 L138 112 L160 104 L188 108 L208 116 L224 132 L232 147 L218 164 L213 176 L224 188 L232 196 L214 210 L201 220 L186 212 L172 205 L160 224 L152 239 L140 230 L128 225 L118 240 L111 251 L104 228 L99 213 L84 206 L73 201 L76 188 Z',
-  'M160 275 L178 264 L196 261 L210 276 L220 292 L214 320 L208 348 L196 378 L184 401 L174 378 L164 357 L154 330 L147 309 L150 290 Z',
-  'M254 131 L272 116 L292 109 L310 116 L324 128 L316 146 L309 160 L292 168 L278 172 L264 164 L254 157 L250 143 Z',
-  'M261 196 L288 188 L316 184 L334 200 L345 220 L338 256 L333 292 L314 322 L297 348 L284 320 L273 292 L260 264 L249 237 L252 214 Z',
-  'M326 119 L362 108 L401 104 L426 120 L444 140 L436 166 L425 191 L402 200 L381 203 L372 222 L365 239 L354 216 L345 196 L331 178 L321 164 L320 140 Z',
-  'M386 309 L412 303 L437 302 L446 320 L449 338 L430 350 L413 357 L396 350 L381 340 L380 322 Z',
-];
-const twinkleStar = (cx: number, cy: number, r: number) =>
-  `M${cx} ${cy - r} L${cx + r * 0.28} ${cy - r * 0.28} L${cx + r} ${cy} L${cx + r * 0.28} ${cy + r * 0.28} L${cx} ${cy + r} L${cx - r * 0.28} ${cy + r * 0.28} L${cx - r} ${cy} L${cx - r * 0.28} ${cy - r * 0.28} Z`;
 
 export const CryptoCommandStrip: React.FC<{ compact?: boolean }> = ({ compact }) => {
   const [tick, setTick] = useState(0);
@@ -254,62 +227,46 @@ export const CryptoGlobe58: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
         </div>
       )}
 
-      {/* The big Crypto Globe = the platform logo globe: shared
-          MTI6 wireframe sphere with MTI6 GTADWIY in the centre,
-          all 58 named pins around the outside, thin light
-          electric-blue line straight to a twinkling colourful
-          star at the globe edge for each. */}
-      <style>{`
-        .cg58-twinkle { transform-box: fill-box; transform-origin: center; animation: cg58-twinkle 2.6s ease-in-out infinite; }
-        @keyframes cg58-twinkle { 0%,100% { opacity: .45; transform: scale(.78); } 50% { opacity: 1; transform: scale(1.18); } }
-        @media (prefers-reduced-motion: reduce) { .cg58-twinkle { animation: none; } }
-      `}</style>
+      {/* The big Crypto Globe = the platform logo: shared MTI6
+          wireframe sphere, MTI6 GTADWIY in its centre, all 58
+          named screens pinned outside all around it. */}
       <div className="relative overflow-hidden rounded-2xl border border-[#00CFFF]/30 bg-[#050505] p-4"
         style={{ backgroundImage: 'radial-gradient(700px 520px at 50% 50%, rgba(0,207,255,0.16), transparent 65%)' }}>
         {/* Tablet + large screens: square stage so every pin is
-            the same length. Sphere box is 86% of the stage; the
-            logo rim (r205 of 512) sits at 34.4% of the stage
-            width from the centre (344 of 1000). Each thin light
-            electric-blue connector line runs straight from the
-            twinkling star at that edge out to its named chip,
-            evenly spaced at 360/58 degrees. Chips lie along
-            their pin (radial), flipped on the left half so the
-            text never reads upside down. */}
-        <div className="relative mx-auto hidden aspect-square w-full max-w-[760px] md:block lg:max-w-[980px]">
-          <div className="pointer-events-none absolute left-1/2 top-1/2 w-[86%] -translate-x-1/2 -translate-y-1/2"
-            data-cg58-centre-label="MTI6 GTADWIY">
-            <Mti6GlobeMark showLabel className="h-auto w-full" />
+            the same length. Sphere box is 86% of the stage, so
+            the globe outline sits at 28.6% of the stage width
+            from the centre; pin stems run from that edge out to
+            each chip, evenly spaced at 360/58 degrees. Chips lie
+            along their pin (radial), flipped on the left half so
+            the text never reads upside down. */}
+        <div className="relative mx-auto hidden aspect-square w-full max-w-[680px] md:block lg:max-w-[880px]">
+          <div className="pointer-events-none absolute left-1/2 top-1/2 w-[86%] -translate-x-1/2 -translate-y-1/2" aria-hidden="true">
+            <Mti6GlobeMark className="h-auto w-full" />
           </div>
           <svg viewBox="0 0 1000 1000" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
-            {/* realistic land outline inside the globe */}
-            <g transform="translate(500 500) scale(1.6797) translate(-256 -256)"
-              fill="rgba(11,79,138,0.20)" stroke="#2E9BFF" strokeWidth="1.1" opacity="0.55">
-              {LAND_OUTLINE_PATHS.map((d) => <path key={d} d={d} />)}
-            </g>
-            {/* smaller multicolour twinkling lights inside */}
-            {INTERIOR_SPECKS.map((sp, i) => (
-              <circle key={i} className="cg58-twinkle" cx={sp.x} cy={sp.y} r={sp.r}
-                fill={sp.fill} style={{ animationDelay: `${sp.delay}s` }} />
-            ))}
+            <style>{`
+              @keyframes cg58-twinkle { 0%,100% { opacity: .35; } 50% { opacity: 1; } }
+              .cg58-star { animation: cg58-twinkle 2.6s ease-in-out infinite; }
+              @media (prefers-reduced-motion: reduce) { .cg58-star { animation: none; } }
+            `}</style>
             {CRYPTO_WORKSPACES.map((w, i) => {
               const angle = (i / CRYPTO_WORKSPACES.length) * Math.PI * 2 - Math.PI / 2;
               const cos = Math.cos(angle); const sin = Math.sin(angle);
               const accent = categoryForWorkspace(w.id)?.accent ?? '#00CFFF';
               const dim = category !== 'all' && categoryForWorkspace(w.id)?.id !== category;
-              const starX = 500 + 344 * cos; const starY = 500 + 344 * sin;
+              const ex = 500 + 286 * cos; const ey = 500 + 286 * sin;
               return (
-                <g key={w.id} data-cg58-pin={w.id} opacity={dim ? 0.15 : 0.95}>
-                  {/* thin light electric-blue connector line, straight */}
-                  <line data-cg58-connector={w.id}
-                    x1={starX} y1={starY}
-                    x2={500 + 398 * cos} y2={500 + 398 * sin}
-                    stroke="#7DEFFF" strokeWidth="1.4" strokeLinecap="round" opacity="0.85" />
-                  {/* small twinkling colourful star at the globe edge */}
-                  <path data-cg58-star={w.id} className="cg58-twinkle"
-                    d={twinkleStar(starX, starY, 11)}
-                    fill={accent} stroke="#D8F6FF" strokeWidth="1"
-                    style={{ animationDelay: `${(i % 14) * 0.22}s`, filter: `drop-shadow(0 0 5px ${accent})` }} />
-                  <circle cx={starX} cy={starY} r="2.4" fill="#FFFFFF" />
+                <g key={w.id} opacity={dim ? 0.15 : 0.9}>
+                  {/* thin electric-blue line straight from the
+                      name chip to its star at the globe edge */}
+                  <line x1={ex} y1={ey}
+                    x2={500 + 382 * cos} y2={500 + 382 * sin}
+                    stroke="#00CFFF" strokeWidth="1.6" strokeLinecap="round" />
+                  {/* small twinkling category-colour star/dot */}
+                  <path className="cg58-star" fill={accent}
+                    style={{ animationDelay: `${(i % 17) * 0.17}s`, animationDuration: `${2.2 + (i % 5) * 0.4}s` }}
+                    d={`M${ex} ${ey - 11} L${ex + 3} ${ey - 3} L${ex + 11} ${ey} L${ex + 3} ${ey + 3} L${ex} ${ey + 11} L${ex - 3} ${ey + 3} L${ex - 11} ${ey} L${ex - 3} ${ey - 3} Z`} />
+                  <circle cx={ex} cy={ey} r="2.6" fill="#FFFFFF" />
                 </g>
               );
             })}
@@ -330,11 +287,11 @@ export const CryptoGlobe58: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
         {/* Phone: all 58 grouped by category — non-selected
             categories dimmed, never hidden. */}
         <div className="relative space-y-3 md:hidden">
-          {/* Phone still opens on the Crypto Globe: compact
-              logo sphere with centre MTI6 GTADWIY above the
-              grouped all-58 named list (never chips-only). */}
-          <div className="relative mx-auto w-[220px]" data-cg58-centre-label="MTI6 GTADWIY">
-            <Mti6GlobeMark showLabel className="h-auto w-full" />
+          {/* Phone still opens on the Crypto Globe: the logo
+              sphere with MTI6 GTADWIY in its centre above the
+              grouped 58 (never chips-only). */}
+          <div className="relative mx-auto w-[240px]" aria-hidden="true">
+            <Mti6GlobeMark className="h-auto w-full" />
           </div>
           {CRYPTO_CATEGORIES.map((c) => (
             <div key={c.id} className="space-y-1.5">

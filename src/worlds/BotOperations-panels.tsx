@@ -5,6 +5,7 @@ import type { BotOpsState } from './BotOperations-core';
 import { Activity, Cpu, Network, Shield } from 'lucide-react';
 import { LessonsPanel } from './LessonsPanel';
 import { JobCardsPanel } from './JobCardsPanel';
+import { AgiOperatingModelPanel } from './AgiOperatingModelPanel';
 import { ApiRegistryPanel } from './ApiRegistryPanel';
 import { ApiTierPanel } from './ApiTierPanel';
 import { ProjectKnowledgePanel } from './ProjectKnowledgePanel';
@@ -36,6 +37,15 @@ export function BotPanelsSection({ ops }: { ops: BotOpsState }) {
           limits. Roles are owner-assigned at runtime — no principal
           carries a fixed role in code, and no card invents one. */}
       <JobCardsPanel />
+
+      {/* AGI OPERATING MODEL (2026-12-13) — Daniel -> STAR (he/him,
+          gatekeeper) -> 12 Tribe -> specialists (assignments only)
+          -> recorded workers -> World Engine; held findings from
+          recorded tasks only (NO_FINDINGS said plainly); Solo /
+          Assisted / Collaborative / Council derived from the one
+          conversational-v3 level store; persistent assignments
+          ACTIVE only on real machinery with evidence in hand. */}
+      <AgiOperatingModelPanel />
 
       {/* API REGISTRY (v247) — every API the platform needs, per bot:
           provider, key status (name only), monthly limit, fallback

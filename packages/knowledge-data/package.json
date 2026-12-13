@@ -1,6 +1,7 @@
 {
   "description": "Canonical pure-data modules shared by web cockpit and mobile. Single home, never copied. Records UNVERIFIED.",
   "exports": {
+    "./agi-districts": "./src/agi-districts.ts",
     "./angel-registry": "./src/angel-registry.ts",
     "./api-registry-catalog-1": "./src/api-registry-catalog-1.ts",
     "./api-registry-catalog-2": "./src/api-registry-catalog-2.ts",
@@ -35,7 +36,6 @@
     "./subaction-b-data": "./src/subaction-b-data.ts",
     "./workspace-modes": "./src/workspace-modes.ts",
     "./world-engine-data": "./src/world-engine-data.ts",
-    "./world-globe-x": "./src/world-globe-x.ts",
     "./worlds-data": "./src/worlds-data.ts"
   },
   "name": "@mti6/knowledge-data",
