@@ -42,11 +42,17 @@ import { getJobForPrincipal } from './principal-jobs';
 import { answerNetlifyQuestion } from './netlify-knowledge';
 import { API_REGISTRY, getNoFallbackEntries, getWiredFallbackEntries } from './api-registry';
 import { localHandsSummaryText } from './local-hands';
-import { FROM_RECORDS, federatedDataAnswer, handsIssueFromChat, rpcFederationAnswer, workspaceWhy } from './star-local-intents';
+import { FROM_RECORDS, acquisitionAnswer, earningsAnswer, federatedDataAnswer, handsIssueFromChat, harvesterRotationAnswer, rpcFederationAnswer, workspaceWhy } from './star-local-intents';
 import { entityAnswer, gapSummary, opportunitySummary } from './star-local-answers';
 
 export function answerLocally(raw: string): string | null {
   const q = raw.toLowerCase();
+  const harvesterAnswer = harvesterRotationAnswer(q);
+  if (harvesterAnswer) return harvesterAnswer;
+  const acquisitionAns = acquisitionAnswer(q);
+  if (acquisitionAns) return acquisitionAns;
+  const earningsAns = earningsAnswer(q);
+  if (earningsAns) return earningsAns;
   const rpcAnswer = rpcFederationAnswer(q);
   if (rpcAnswer) return rpcAnswer;
   const federatedAnswer = federatedDataAnswer(q);

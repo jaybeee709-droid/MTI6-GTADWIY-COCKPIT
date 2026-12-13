@@ -1,0 +1,299 @@
+/* Earnings World keyless live listings (2026-12-13, track C).
+ * Only sources probed live AND browser-fetchable (CORS *) on
+ * 2026-12-13 are wired: Remotive, Jobicy, Arbeitnow, Remote OK
+ * (jobs) and Grants.gov search2 (federal grant opportunities).
+ * Himalayas answered 200 but sends no Access-Control-Allow-Origin
+ * (browser-blocked) and The Muse answered 403 — both stay
+ * NOT_CONNECTED below, never scraped, never proxied around.
+ * Gig/rental marketplaces have no keyless public listing API;
+ * they are NOT_CONNECTED by design (no scraping, lawful only).
+ *
+ * Location honesty (D4): a fetched listing NEVER pins. Remote-job
+ * geography ("Worldwide", "USA") is an eligibility constraint,
+ * not a place the opportunity resides; grant listings carry no
+ * place at all. Listings therefore have no lat/lon field, and
+ * pinEligible is hard-false. A pin is born only from a specific
+ * recorded opportunity with a real recorded location
+ * (earnings-world.ts). Salary/award figures are shown only when
+ * the source states them, labelled source-stated + UNVERIFIED;
+ * absent pay is UNKNOWN, never zero, never an earnings claim. */
+
+export type EarningsSourceId =
+  | 'remotive' | 'jobicy' | 'arbeitnow' | 'remoteok' | 'grants-gov';
+
+export interface EarningsLiveSource {
+  id: EarningsSourceId;
+  label: string;
+  kind: 'JOB' | 'GRANT';
+  /** Public API endpoint (keyless). Grants.gov is a POST search. */
+  endpoint: string;
+  method: 'GET' | 'POST';
+  attribution: string;
+  probedAt: string;
+}
+
+export const EARNINGS_LIVE_SOURCES: EarningsLiveSource[] = [
+  { id: 'remotive', label: 'Remotive', kind: 'JOB', method: 'GET',
+    endpoint: 'https://remotive.com/api/remote-jobs?limit=12',
+    attribution: 'Listings via Remotive — link back to the source listing.',
+    probedAt: '2026-12-13' },
+  { id: 'jobicy', label: 'Jobicy', kind: 'JOB', method: 'GET',
+    endpoint: 'https://jobicy.com/api/v2/remote-jobs?count=12',
+    attribution: 'Listings via Jobicy — link back to the source listing.',
+    probedAt: '2026-12-13' },
+  { id: 'arbeitnow', label: 'Arbeitnow', kind: 'JOB', method: 'GET',
+    endpoint: 'https://www.arbeitnow.com/api/job-board-api',
+    attribution: 'Listings via Arbeitnow — link back to the source listing.',
+    probedAt: '2026-12-13' },
+  { id: 'remoteok', label: 'Remote OK', kind: 'JOB', method: 'GET',
+    endpoint: 'https://remoteok.com/api',
+    attribution: 'Listings via Remote OK — source linked per its API terms.',
+    probedAt: '2026-12-13' },
+  { id: 'grants-gov', label: 'Grants.gov', kind: 'GRANT', method: 'POST',
+    endpoint: 'https://api.grants.gov/v1/api/search2',
+    attribution: 'Federal grant opportunities via Grants.gov (official U.S. source).',
+    probedAt: '2026-12-13' },
+];
+
+/** Deliberately unwired: no keyless lawful listing API, or the
+ *  probe failed the browser test. Never scraped. */
+export const EARNINGS_NOT_CONNECTED: { label: string; lane: string; reason: string }[] = [
+  { label: 'Himalayas', lane: 'Jobs', reason: 'API answered 200 on 2026-12-13 but sends no CORS header — browser fetch blocked; not proxied around.' },
+  { label: 'The Muse', lane: 'Jobs', reason: 'Public API answered 403 on 2026-12-13 probe — not wired.' },
+  { label: 'Upwork / Fiverr / TaskRabbit', lane: 'Gig Economy Opportunities', reason: 'No keyless public listing API. Scraping is not used. NOT_CONNECTED.' },
+  { label: 'Airbnb / Turo / rental marketplaces', lane: 'Rental Opportunities', reason: 'No keyless public listing API. Scraping is not used. NOT_CONNECTED.' },
+  { label: 'USAJobs / Adzuna', lane: 'Jobs', reason: 'Require a registered API key — keyed phase only, with owner approval.' },
+];
+
+export interface EarningsListing {
+  id: string;
+  sourceId: EarningsSourceId;
+  sourceLabel: string;
+  kind: 'JOB' | 'GRANT';
+  title: string;
+  organization: string;
+  url: string;
+  /** Eligibility geography exactly as the source states it
+   *  ("Worldwide", "USA", a city for on-site roles). This is an
+   *  eligibility label, NEVER a pin location. */
+  eligibilityLabel: string;
+  eligibilityState: 'SOURCE_STATED' | 'UNKNOWN';
+  /** Source-stated pay text, or null = UNKNOWN (never zero). */
+  payLabel: string | null;
+  postedAt: string | null;
+  closeDate: string | null;
+  tags: string[];
+  truthState: 'UNVERIFIED';
+  /** Hard false: fetched listings never pin (D4). */
+  pinEligible: false;
+}
+
+export interface EarningsSourceResult {
+  sourceId: EarningsSourceId;
+  state: 'LIVE' | 'NO_DATA' | 'ERROR';
+  listings: EarningsListing[];
+  /** Source-reported total when it publishes one, else null. */
+  reportedTotal: number | null;
+  fetchedAt: string;
+  error?: string;
+}
+
+const s = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
+const n = (v: unknown): number | null =>
+  typeof v === 'number' && Number.isFinite(v) ? v : null;
+const strArr = (v: unknown): string[] =>
+  Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').slice(0, 6) : [];
+const httpsUrl = (v: unknown): string => {
+  const u = s(v);
+  return /^https:\/\//i.test(u) ? u : '';
+};
+
+function listing(p: Omit<EarningsListing, 'truthState' | 'pinEligible'>): EarningsListing | null {
+  if (!p.title || !p.url) return null; // unnamed or unlinkable = not a listing
+  return { ...p, truthState: 'UNVERIFIED', pinEligible: false };
+}
+
+export function parseRemotive(json: unknown): { listings: EarningsListing[]; reportedTotal: number | null } {
+  const root = (json ?? {}) as { jobs?: unknown[]; 'job-count'?: unknown };
+  const jobs = Array.isArray(root.jobs) ? root.jobs : [];
+  const listings = jobs.flatMap((raw) => {
+    const j = raw as Record<string, unknown>;
+    const geo = s(j.candidate_required_location);
+    const one = listing({
+      id: `remotive:${s(j.id) || s(j.url)}`, sourceId: 'remotive', sourceLabel: 'Remotive',
+      kind: 'JOB', title: s(j.title), organization: s(j.company_name) || 'UNKNOWN',
+      url: httpsUrl(j.url),
+      eligibilityLabel: geo || 'Eligibility geography not stated by source',
+      eligibilityState: geo ? 'SOURCE_STATED' : 'UNKNOWN',
+      payLabel: s(j.salary) || null,
+      postedAt: s(j.publication_date) || null, closeDate: null,
+      tags: strArr(j.tags),
+    });
+    return one ? [one] : [];
+  });
+  return { listings, reportedTotal: n(root['job-count']) };
+}
+
+export function parseJobicy(json: unknown): { listings: EarningsListing[]; reportedTotal: number | null } {
+  const root = (json ?? {}) as { jobs?: unknown[]; jobCount?: unknown };
+  const jobs = Array.isArray(root.jobs) ? root.jobs : [];
+  const listings = jobs.flatMap((raw) => {
+    const j = raw as Record<string, unknown>;
+    const geo = s(j.jobGeo);
+    const one = listing({
+      id: `jobicy:${s(j.id) || s(j.url)}`, sourceId: 'jobicy', sourceLabel: 'Jobicy',
+      kind: 'JOB', title: s(j.jobTitle), organization: s(j.companyName) || 'UNKNOWN',
+      url: httpsUrl(j.url),
+      eligibilityLabel: geo || 'Eligibility geography not stated by source',
+      eligibilityState: geo ? 'SOURCE_STATED' : 'UNKNOWN',
+      payLabel: null, // Jobicy payload carries no pay field — UNKNOWN
+      postedAt: s(j.pubDate) || null, closeDate: s(j.expiryDate) || null,
+      tags: [...strArr(j.jobIndustry), ...strArr(j.jobType)].slice(0, 6),
+    });
+    return one ? [one] : [];
+  });
+  return { listings, reportedTotal: n(root.jobCount) };
+}
+
+export function parseArbeitnow(json: unknown): { listings: EarningsListing[]; reportedTotal: number | null } {
+  const root = (json ?? {}) as { data?: unknown[] };
+  const jobs = Array.isArray(root.data) ? root.data : [];
+  const listings = jobs.slice(0, 12).flatMap((raw) => {
+    const j = raw as Record<string, unknown>;
+    const place = s(j.location);
+    const remote = j.remote === true;
+    const geo = remote ? (place ? `Remote · listed place: ${place}` : 'Remote')
+      : place ? `On-site / listed place: ${place}` : '';
+    const created = n(j.created_at);
+    const one = listing({
+      id: `arbeitnow:${s(j.slug) || s(j.url)}`, sourceId: 'arbeitnow', sourceLabel: 'Arbeitnow',
+      kind: 'JOB', title: s(j.title), organization: s(j.company_name) || 'UNKNOWN',
+      url: httpsUrl(j.url),
+      eligibilityLabel: geo || 'Eligibility geography not stated by source',
+      eligibilityState: geo ? 'SOURCE_STATED' : 'UNKNOWN',
+      payLabel: null,
+      postedAt: created ? new Date(created * 1000).toISOString() : null, closeDate: null,
+      tags: strArr(j.tags),
+    });
+    return one ? [one] : [];
+  });
+  return { listings, reportedTotal: null };
+}
+
+export function parseRemoteOk(json: unknown): { listings: EarningsListing[]; reportedTotal: number | null } {
+  const rows = Array.isArray(json) ? json : [];
+  // First element is the API terms/legal notice, not a job.
+  const jobs = rows.filter((r) => r && typeof r === 'object' && !('legal' in (r as object)));
+  const listings = jobs.slice(0, 12).flatMap((raw) => {
+    const j = raw as Record<string, unknown>;
+    const geo = s(j.location);
+    const lo = n(j.salary_min); const hi = n(j.salary_max);
+    // 0 in this feed means "not stated" — UNKNOWN, never $0 pay.
+    const pay = lo && hi && lo > 0 && hi >= lo
+      ? `$${lo.toLocaleString('en-US')}–$${hi.toLocaleString('en-US')} (source-stated)`
+      : null;
+    const one = listing({
+      id: `remoteok:${s(j.id) || s(j.slug)}`, sourceId: 'remoteok', sourceLabel: 'Remote OK',
+      kind: 'JOB', title: s(j.position), organization: s(j.company) || 'UNKNOWN',
+      url: httpsUrl(j.url) || httpsUrl(j.apply_url),
+      eligibilityLabel: geo || 'Eligibility geography not stated by source',
+      eligibilityState: geo ? 'SOURCE_STATED' : 'UNKNOWN',
+      payLabel: pay,
+      postedAt: s(j.date) || null, closeDate: null,
+      tags: strArr(j.tags),
+    });
+    return one ? [one] : [];
+  });
+  return { listings, reportedTotal: jobs.length || null };
+}
+
+export function parseGrantsGov(json: unknown): { listings: EarningsListing[]; reportedTotal: number | null } {
+  const root = (json ?? {}) as { data?: { oppHits?: unknown[]; hitCount?: unknown } };
+  const hits = Array.isArray(root.data?.oppHits) ? root.data.oppHits : [];
+  const listings = hits.flatMap((raw) => {
+    const g = raw as Record<string, unknown>;
+    const id = s(g.id);
+    const one = listing({
+      id: `grants-gov:${id || s(g.number)}`, sourceId: 'grants-gov', sourceLabel: 'Grants.gov',
+      kind: 'GRANT', title: s(g.title), organization: s(g.agency) || 'UNKNOWN',
+      url: id ? `https://www.grants.gov/search-results-detail/${encodeURIComponent(id)}` : '',
+      // search2 hits carry no per-opportunity eligibility — UNKNOWN,
+      // verify on the official listing. Never inferred, never pinned.
+      eligibilityLabel: 'Eligibility not in search result — verify on Grants.gov',
+      eligibilityState: 'UNKNOWN',
+      payLabel: null, // award amounts are not in search2 hits
+      postedAt: s(g.openDate) || null, closeDate: s(g.closeDate) || null,
+      tags: [s(g.oppStatus), s(g.number)].filter(Boolean),
+    });
+    return one ? [one] : [];
+  });
+  return { listings, reportedTotal: n(root.data?.hitCount) };
+}
+
+const PARSERS: Record<EarningsSourceId, (j: unknown) => { listings: EarningsListing[]; reportedTotal: number | null }> = {
+  remotive: parseRemotive, jobicy: parseJobicy, arbeitnow: parseArbeitnow,
+  remoteok: parseRemoteOk, 'grants-gov': parseGrantsGov,
+};
+
+export type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
+
+/** Fetch one source. Failure is an honest ERROR/NO_DATA result,
+ *  never fabricated listings and never a thrown UI crash. */
+export async function fetchEarningsSource(
+  source: EarningsLiveSource,
+  opts: { keyword?: string; fetchImpl?: FetchLike; timeoutMs?: number } = {},
+): Promise<EarningsSourceResult> {
+  const fetchedAt = new Date().toISOString();
+  const doFetch = opts.fetchImpl ?? ((u, i) => fetch(u, i));
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), opts.timeoutMs ?? 15000);
+  try {
+    const init: RequestInit = source.method === 'POST'
+      ? { method: 'POST', signal: ctl.signal,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ keyword: (opts.keyword ?? '').slice(0, 80), rows: 12, oppStatuses: 'posted' }) }
+      : { method: 'GET', signal: ctl.signal, headers: { Accept: 'application/json' } };
+    const res = await doFetch(source.endpoint, init);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const { listings, reportedTotal } = PARSERS[source.id](await res.json());
+    return {
+      sourceId: source.id, listings, reportedTotal, fetchedAt,
+      state: listings.length > 0 ? 'LIVE' : 'NO_DATA',
+    };
+  } catch (e) {
+    return {
+      sourceId: source.id, listings: [], reportedTotal: null, fetchedAt,
+      state: 'ERROR', error: e instanceof Error ? e.message : 'fetch failed',
+    };
+  } finally { clearTimeout(timer); }
+}
+
+/** All wired sources in parallel; one failure never hides others. */
+export async function fetchAllEarningsListings(
+  opts: { keyword?: string; fetchImpl?: FetchLike } = {},
+): Promise<EarningsSourceResult[]> {
+  return Promise.all(EARNINGS_LIVE_SOURCES.map((src) => fetchEarningsSource(src, opts)));
+}
+
+export function earningsLiveHonestyViolations(): string[] {
+  const bad: string[] = [];
+  const sample = [
+    ...parseRemotive({ 'job-count': 1, jobs: [{ id: '1', title: 'T', company_name: 'C', url: 'https://remotive.com/x', candidate_required_location: 'Worldwide', salary: '' }] }).listings,
+    ...parseRemoteOk([{ legal: 'terms' }, { id: '2', position: 'P', company: 'C', url: 'https://remoteok.com/x', location: 'US Only', salary_min: 0, salary_max: 0 }]).listings,
+    ...parseGrantsGov({ data: { hitCount: 1, oppHits: [{ id: '9', title: 'G', agency: 'A', oppStatus: 'posted' }] } }).listings,
+  ];
+  if (sample.length !== 3) bad.push('sample-parse-count');
+  for (const l of sample) {
+    if (l.pinEligible !== false) bad.push('listing-pin-eligible');
+    if ('lat' in l || 'lon' in l) bad.push('listing-carries-coordinates');
+    if (l.truthState !== 'UNVERIFIED') bad.push('listing-not-unverified');
+  }
+  if (sample[0]?.payLabel !== null) bad.push('empty-pay-not-unknown');
+  if (sample[1]?.payLabel !== null) bad.push('zero-pay-not-unknown');
+  if (sample[2]?.eligibilityState !== 'UNKNOWN') bad.push('grant-eligibility-inferred');
+  const wired = new Set(EARNINGS_LIVE_SOURCES.map((x) => x.id));
+  if (wired.size !== 5) bad.push('wired-source-count');
+  if (!EARNINGS_NOT_CONNECTED.some((x) => /TaskRabbit/.test(x.label))) bad.push('gig-marketplace-not-listed');
+  if (!EARNINGS_NOT_CONNECTED.some((x) => /Airbnb/.test(x.label))) bad.push('rental-marketplace-not-listed');
+  return bad;
+}

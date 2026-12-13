@@ -43,6 +43,8 @@ import {
   isRedAlert, layerRows, roomSummaries, shouldAutoCollapse,
 } from '../globe-living-depth';
 import { GlobeDepthBubbles, GlobeDepthPanel } from './GlobeLivingDepth';
+import { GlobeInfrastructurePanel } from './GlobeInfrastructurePanel';
+import type { InfraMeasuredCounts } from '../globe-infrastructure';
 import { loadAssignments } from '../principal-assignments';
 
 export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
@@ -344,8 +346,29 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
   const [talkOpen, setTalkOpen] = useState(false);
   // Daniel globe spec 2026-12-12: named glowing edge tabs inside
   // the map (left/right), slide-out overlay, auto-collapse.
-  type GlobeTab = 'layers'|'intelligence'|'earnings'|'bots'|'alerts'|'sources'|'filters'|'views'|'analytics'|'missions';
+  type GlobeTab = 'layers'|'intelligence'|'earnings'|'bots'|'alerts'|'sources'|'filters'|'views'|'analytics'|'missions'|'infrastructure';
   const [openTab, setOpenTab] = useState<GlobeTab | null>(null);
+  // Infrastructure badge state: null = UNMEASURED (panel never
+  // opened / gateway unreadable). Only a measured rpc.federation
+  // read inside the panel lifts counts here — no probe on load.
+  const [infraMeasured, setInfraMeasured] = useState<InfraMeasuredCounts | null>(null);
+  // Layer <-> panel sync (recorded toggle state only): turning
+  // the Infrastructure layer ON opens its panel; opening the
+  // panel turns the layer ON. Closing either never forces the
+  // other off, and neither places a pin.
+  const infraWasOnRef = useRef(false);
+  useEffect(() => {
+    const on = activeLayers.includes('infrastructure');
+    if (on && !infraWasOnRef.current) setOpenTab('infrastructure');
+    infraWasOnRef.current = on;
+  }, [activeLayers]);
+  useEffect(() => {
+    if (openTab === 'infrastructure' && !activeLayers.includes('infrastructure')) {
+      setActiveLayers([...activeLayers, 'infrastructure']);
+      setFocusedLayer('infrastructure');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openTab]);
   const savedContextRef = useRef<{edges: typeof edges; openTab: GlobeTab | null; zoom: number; lon: number; lat: number} | null>(null);
   const openTalk = () => {
     savedContextRef.current = { edges, openTab, zoom: mapView.zoom, lon: mapView.lon, lat: mapView.lat };
@@ -371,6 +394,7 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
     activityCount: activityLog.length,
     provenanceCount: provenance.length,
     focusRecorded: focusPoint !== null,
+    infraMeasured,
   });
   // Edge panels auto-collapse after idle time (map back to full
   // screen) unless pinned; interacting with the panel resets it.
@@ -396,7 +420,7 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
   const RIGHT_TABS: {id: GlobeTab; icon: string; label: string}[] = [
     {id:'sources',icon:'🛰',label:'Data Sources'},{id:'filters',icon:'🔍',label:'Filters'},
     {id:'views',icon:'🗺',label:'View Modes'},{id:'analytics',icon:'📈',label:'Analytics'},
-    {id:'missions',icon:'🎯',label:'Missions'}];
+    {id:'missions',icon:'🎯',label:'Missions'},{id:'infrastructure',icon:'⚙️',label:'Infrastructure'}];
   const edgeTab = (t:{id:GlobeTab;icon:string;label:string}, side:'left'|'right') => (
     <button key={t.id} type="button" aria-pressed={openTab===t.id} aria-label={`${t.label} edge tab`}
       onClick={() => setOpenTab(openTab===t.id ? null : t.id)}
@@ -438,6 +462,7 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
         {openTab==='analytics' && <><GlobeCoverageCard ctx={ctx} /><GlobeProvenanceCard ctx={ctx} /><GlobeCockpitHealth ctx={ctx} /></>}
         {openTab==='missions' && <>{honest('Recorded missions live in Bot Operations — progress from real recorded work only, never invented XP.')}
           <button type="button" onClick={()=>onSelectWorld?.('bots')} className="min-h-[44px] w-full rounded-lg border border-[#8B5CFF]/60 px-3 font-mono text-[11px] font-bold text-white">OPEN BOT OPERATIONS →</button></>}
+        {openTab==='infrastructure' && <GlobeInfrastructurePanel onMeasured={setInfraMeasured} onOpenCrypto={()=>onSelectWorld?.('crypto')} />}
       </div>
     );
   };
@@ -510,8 +535,8 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
         <GlobeMapContainer ctx={ctx} />
       </div>
       {edgeBtn('top', 'TOP', 'left-1/2 top-[calc(0.5rem+env(safe-area-inset-top))] -translate-x-1/2')}
-      <span className="absolute left-0 top-1/2 z-40 flex -translate-y-1/2 flex-col gap-1.5" aria-label="Left globe edge tabs">{LEFT_TABS.map(t=>edgeTab(t,'left'))}</span>
-      <span className="absolute right-0 top-1/2 z-40 flex -translate-y-1/2 flex-col items-end gap-1.5" aria-label="Right globe edge tabs">{RIGHT_TABS.map(t=>edgeTab(t,'right'))}</span>
+      <span className="absolute left-0 top-1/2 z-40 flex max-h-[calc(100dvh-7rem)] -translate-y-1/2 flex-col gap-1.5 overflow-y-auto" aria-label="Left globe edge tabs">{LEFT_TABS.map(t=>edgeTab(t,'left'))}</span>
+      <span className="absolute right-0 top-1/2 z-40 flex max-h-[calc(100dvh-7rem)] -translate-y-1/2 flex-col items-end gap-1.5 overflow-y-auto" aria-label="Right globe edge tabs">{RIGHT_TABS.map(t=>edgeTab(t,'right'))}</span>
       {tabPanel()}
       {edgeBtn('bottom', 'BOTTOM', 'bottom-[calc(0.5rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2')}
       <span className="absolute left-[calc(0.5rem+env(safe-area-inset-left))] top-[calc(0.5rem+env(safe-area-inset-top))] z-40 flex gap-1.5">

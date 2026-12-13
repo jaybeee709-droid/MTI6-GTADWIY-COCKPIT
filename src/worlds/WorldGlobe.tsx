@@ -28,6 +28,7 @@
  *   GlobeSidebar-1.tsx             status, provider contracts, GO TO PLACE cards
  *   GlobePlaceIntel.tsx            Place Intelligence card
  *   GlobeSidebar-2.tsx             weather, provenance, coverage, health, activity cards
+ *   GlobeInfrastructurePanel.tsx   Infrastructure layer panel (RPC federation + acquisition)
  *   WorldGlobe-core.tsx            the component + JSX shell
  * Existing importers keep importing from './WorldGlobe' — the public API
  * (WorldGlobe + WorldGlobeProps) is unchanged.

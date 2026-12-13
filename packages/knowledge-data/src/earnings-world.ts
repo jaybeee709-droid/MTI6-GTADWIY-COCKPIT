@@ -275,3 +275,13 @@ export function earningsHonestyViolations(): string[] {
   if (/guaranteed|win ?rate|apy|expected return/i.test(text)) bad.push('forbidden-claim');
   return bad;
 }
+
+/** STAR earnings line — recorded records only; no amount, rate, or
+ *  earnings is ever claimed. Zero records reads NO_DATA honestly. */
+export function earningsStarLine(): string {
+  const s = computeEarningsSummary(loadOpportunities(), loadEarningsVisits());
+  const placeBound = s.categories.filter((c) => c.rule === 'PLACE_BOUND').length;
+  const pinFromRecord = s.categories.filter((c) => c.rule === 'PIN_FROM_RECORD').length;
+  const never = s.categories.filter((c) => c.rule === 'NEVER').length;
+  return `Earnings World: ${s.total} categories (D4 location law: ${placeBound} place-bound, ${pinFromRecord} pin only from a specific recorded opportunity, ${never} never carry location). Recorded on this device: ${s.totalRecords} opportunit${s.totalRecords === 1 ? 'y' : 'ies'} (UNVERIFIED), ${s.totalPins} honest map pin(s), ${s.discovered}/${s.total} categories discovered${s.totalRecords === 0 ? ' — NO_DATA until a real opportunity is recorded' : ''}. Opportunity/Jobs/Cashback harvest lanes rotate among the Tribe under STAR, lawful feeds only. No earnings amount, rate, or payout is claimed — bots discover and record, Daniel decides and acts; execution is DISABLED.`;
+}

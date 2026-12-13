@@ -14,6 +14,8 @@ import { rpcStarLine } from './rpc-federation';
 import { federatedStarLine } from './federated-data';
 import { sovereignStarLine } from './sovereign-federation';
 import { acquisitionStarLine, compliantCrawlerStarLine } from './data-acquisition';
+import { harvesterRotationStarLine } from './bot-harvester-rotation';
+import { earningsStarLine } from './earnings-world';
 
 export const FROM_RECORDS = 'From the platform\u2019s own records: ';
 
@@ -101,9 +103,27 @@ export function rpcFederationAnswer(q: string): string | null {
   return `${FROM_RECORDS}${rpcStarLine()} Open Crypto World → RPC Infrastructure for the workshop tier rooms and measured probe.`;
 }
 
+/** Bot harvester rotation: who harvests what, under STAR. */
+export function harvesterRotationAnswer(q: string): string | null {
+  if (!/(harvester rotation|bot rotation|who (is )?harvest|which bot|collector (tribe|role|lane)|harvest lane)/.test(q)) return null;
+  return `${FROM_RECORDS}${harvesterRotationStarLine()} Live assignments land in each server tick record (Bot Operations \u2192 server runtime); an assignment without an observed outcome reads NO_DATA/QUEUED, never dressed up.`;
+}
+
+/** Acquisition: priority queue, vault names, harvesters, archive. */
+export function acquisitionAnswer(q: string): string | null {
+  if (!/(acquisition|harvester|crawler|scraping policy|key vault|vault registry|archive policy|priority queue|collect(ion)? policy|lawful collect)/.test(q)) return null;
+  return `${FROM_RECORDS}${acquisitionStarLine()} ${compliantCrawlerStarLine()} ${harvesterRotationStarLine()}`;
+}
+
+/** Earnings World: recorded opportunities only, D4 location law. */
+export function earningsAnswer(q: string): string | null {
+  if (!/(earnings world|earnings categor|gig economy|side hustle|jobs feed|opportunity collector|how much.*(earn|made)|bots? earn)/.test(q)) return null;
+  return `${FROM_RECORDS}${earningsStarLine()} Open Earnings World for the map and recorded opportunities.`;
+}
+
 /** Federated Data conversation: STAR answers from the recorded
  *  catalog; live health comes from each leg's verify action. */
 export function federatedDataAnswer(q: string): string | null {
-  if (!/(federated|sovereign|super fallback|every api|all the apis|coinmarketcap|cmc\b|primary secondary|fallback chain|data architecture|gateway cache|lane health|acquisition|harvester|crawler|scraping policy|cache layer|refresh interval|key vault|vault registry|archive policy)/.test(q)) return null;
-  return `${FROM_RECORDS}${federatedStarLine()} ${sovereignStarLine()} ${acquisitionStarLine()} ${compliantCrawlerStarLine()} Open Crypto World \u2192 RPC Infrastructure for the full catalog, CMC read, and sovereign super fallback.`;
+  if (!/(federated|sovereign|super fallback|every api|all the apis|coinmarketcap|cmc\b|primary secondary|fallback chain|data architecture|gateway cache|lane health|cache layer|refresh interval)/.test(q)) return null;
+  return `${FROM_RECORDS}${federatedStarLine()} ${sovereignStarLine()} Open Crypto World \u2192 RPC Infrastructure for the full catalog, CMC read, and sovereign super fallback.`;
 }

@@ -1,0 +1,291 @@
+import React, { useState } from 'react';
+import { Activity } from 'lucide-react';
+import {
+  TIER1_PROVIDERS,
+  TIER2_PROVIDERS,
+  fetchAirQuality,
+  fetchBeefyVaults,
+  fetchBlockchairStats,
+  fetchBlockscoutStats,
+  fetchElevation,
+  fetchEonetEvents,
+  fetchFlood,
+  fetchGeocode,
+  fetchKpIndex,
+  fetchMarine,
+  fetchMempoolFees,
+  fetchTreasuryDebt,
+  fmtUsd,
+  type Observation,
+  type BeefyVaultsValue,
+  type AirQualityNow,
+  type MarineNow,
+  type FloodForecast,
+  type EonetEvent,
+  type BlockchairStats,
+  type KpValue,
+  type GeocodeResult,
+  type ElevationValue,
+  type MempoolFees,
+  type BlockscoutStats,
+  type TreasuryDebt,
+} from '../live-data';
+import { ProvenanceChip } from '../ProvenanceChip';
+
+/* API TIER 1 + TIER 2 LIVE PANEL (2026-12-13).
+ *
+ * Tier 1 fetchers (Beefy, Open-Meteo Air Quality / Marine / Flood,
+ * NASA EONET, Blockchair) shipped earlier as governed fetchers with
+ * no UI mount; Tier 2 (NOAA SWPC Kp, Open-Meteo Geocoding /
+ * Elevation, mempool.space fees, Blockscout ETH stats, Treasury
+ * Debt-to-the-Penny) lands with them here so both waves are
+ * actually reachable on screen.
+ *
+ * Fetch-on-demand by design: nothing is fetched on mount (Beefy's
+ * payloads alone are ~500 KB), one explicit LOAD press walks the
+ * governed fetchers once, and the governor TTLs dedupe repeats.
+ * Every figure renders with its ProvenanceChip; a missing field is
+ * UNKNOWN, a failed source is NO_DATA / STALE — never zero, never
+ * invented. Observation only: nothing here prepares, signs, or
+ * executes anything.
+ *
+ * Point-based feeds use the lat/lon inputs below (default: New
+ * York City, labelled as a reference point, not the user's
+ * location — no geolocation is requested). */
+
+const UNKNOWN = 'UNKNOWN';
+const num = (v: number | null, digits = 2): string =>
+  v === null ? UNKNOWN : v.toLocaleString('en-US', { maximumFractionDigits: digits });
+
+interface TierState {
+  beefy: Observation<BeefyVaultsValue>;
+  air: Observation<AirQualityNow>;
+  marine: Observation<MarineNow>;
+  flood: Observation<FloodForecast>;
+  eonet: Observation<EonetEvent[]>;
+  btc: Observation<BlockchairStats>;
+  eth: Observation<BlockchairStats>;
+  kp: Observation<KpValue>;
+  geocode: Observation<GeocodeResult[]>;
+  elevation: Observation<ElevationValue>;
+  fees: Observation<MempoolFees>;
+  blockscout: Observation<BlockscoutStats>;
+  treasury: Observation<TreasuryDebt>;
+}
+
+function Card({
+  title,
+  obs,
+  children,
+}: {
+  title: string;
+  obs: Observation<unknown> | null;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="rounded-lg bg-[#151515] px-3 py-2.5 space-y-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="font-mono text-xs font-semibold text-white">{title}</span>
+        {obs ? (
+          <ProvenanceChip obs={obs} compact />
+        ) : (
+          <span className="font-mono text-[10px] text-white/50">NOT FETCHED YET</span>
+        )}
+      </div>
+      <div className="font-mono text-[11px] leading-relaxed text-white/75">{children}</div>
+    </div>
+  );
+}
+
+export function ApiTierPanel() {
+  const [lat, setLat] = useState('40.7128');
+  const [lon, setLon] = useState('-74.0060');
+  const [place, setPlace] = useState('New York');
+  const [loading, setLoading] = useState(false);
+  const [state, setState] = useState<TierState | null>(null);
+
+  const load = async () => {
+    const la = Number.parseFloat(lat);
+    const lo = Number.parseFloat(lon);
+    const pointOk = Number.isFinite(la) && Number.isFinite(lo) && Math.abs(la) <= 90 && Math.abs(lo) <= 180;
+    setLoading(true);
+    try {
+      const [beefy, air, marine, flood, eonet, btc, eth, kp, geocode, elevation, fees, blockscout, treasury] =
+        await Promise.all([
+          fetchBeefyVaults(),
+          pointOk ? fetchAirQuality(la, lo) : Promise.resolve(null),
+          pointOk ? fetchMarine(la, lo) : Promise.resolve(null),
+          pointOk ? fetchFlood(la, lo) : Promise.resolve(null),
+          fetchEonetEvents(10),
+          fetchBlockchairStats('bitcoin'),
+          fetchBlockchairStats('ethereum'),
+          fetchKpIndex(),
+          fetchGeocode(place || 'New York'),
+          pointOk ? fetchElevation(la, lo) : Promise.resolve(null),
+          fetchMempoolFees(),
+          fetchBlockscoutStats(),
+          fetchTreasuryDebt(),
+        ]);
+      const noPoint = <T,>(chain: string[]): Observation<T> => ({
+        value: null,
+        status: 'NO_DATA',
+        source: null,
+        fetchedAt: null,
+        chain,
+        note: 'Invalid lat/lon input — nothing was fetched. Enter latitude -90..90 and longitude -180..180.',
+      });
+      setState({
+        beefy,
+        air: air ?? noPoint(['Open-Meteo Air Quality (CAMS)']),
+        marine: marine ?? noPoint(['Open-Meteo Marine']),
+        flood: flood ?? noPoint(['Open-Meteo Flood (GloFAS)']),
+        eonet,
+        btc,
+        eth,
+        kp,
+        geocode,
+        elevation: elevation ?? noPoint(['Open-Meteo Elevation']),
+        fees,
+        blockscout,
+        treasury,
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const s = state;
+  return (
+    <div className="rounded-xl border border-white/10 bg-[#101010] p-4 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2 text-xs font-mono text-[#00B7FF]">
+          <Activity className="h-4 w-4" />
+          <span>KEYLESS API TIERS 1 + 2 — LIVE</span>
+        </div>
+        <span className="text-[10px] font-mono text-[#B8B8B8]">
+          {TIER1_PROVIDERS.length + TIER2_PROVIDERS.length} GOVERNED KEYLESS PROVIDERS · OBSERVATION ONLY
+        </span>
+      </div>
+      <p className="font-mono text-[11px] leading-relaxed text-white/60">
+        Tier 1: Beefy · Open-Meteo Air Quality / Marine / Flood · NASA EONET · Blockchair. Tier 2:
+        NOAA SWPC Kp · Open-Meteo Geocoding / Elevation · mempool.space fees · Blockscout · Treasury
+        Debt-to-the-Penny. Nothing fetches until LOAD is pressed; point feeds use the reference
+        point below (default New York City — not your location, no geolocation requested). Missing
+        fields are UNKNOWN, failed sources NO_DATA — never zero.
+      </p>
+      <div className="flex flex-wrap items-end gap-2 font-mono text-[11px] text-white/70">
+        <label className="space-y-1">
+          <span className="block text-white/45">LAT</span>
+          <input value={lat} onChange={(e) => setLat(e.target.value)} inputMode="decimal"
+            className="w-24 rounded border border-white/15 bg-[#151515] px-2 py-1 text-white" />
+        </label>
+        <label className="space-y-1">
+          <span className="block text-white/45">LON</span>
+          <input value={lon} onChange={(e) => setLon(e.target.value)} inputMode="decimal"
+            className="w-24 rounded border border-white/15 bg-[#151515] px-2 py-1 text-white" />
+        </label>
+        <label className="space-y-1">
+          <span className="block text-white/45">PLACE (GEOCODING)</span>
+          <input value={place} onChange={(e) => setPlace(e.target.value)}
+            className="w-40 rounded border border-white/15 bg-[#151515] px-2 py-1 text-white" />
+        </label>
+        <button type="button" onClick={load} disabled={loading}
+          className="rounded border border-[#00B7FF]/40 bg-[#00B7FF]/10 px-3 py-1.5 text-[#00B7FF] disabled:opacity-50">
+          {loading ? 'LOADING…' : s ? 'REFRESH (GOVERNED TTL)' : 'LOAD LIVE'}
+        </button>
+      </div>
+
+      <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-3">
+        <Card title="BEEFY VAULTS (APY × TVL)" obs={s?.beefy ?? null}>
+          {s?.beefy.value ? (
+            <>
+              <div>{s.beefy.value.rows.length} shown · {s.beefy.value.excludedGarbageApy} of {s.beefy.value.apyEntries} APY entries excluded as garbage · vault status UNKNOWN</div>
+              {s.beefy.value.rows.slice(0, 5).map((r) => (
+                <div key={r.vaultId}>
+                  {r.vaultId} · APY {num(r.apyPercent)}% · TVL {r.tvlUsd === null ? UNKNOWN : fmtUsd(r.tvlUsd)} · chain {r.chainId ?? UNKNOWN}
+                </div>
+              ))}
+            </>
+          ) : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="AIR QUALITY (CAMS)" obs={s?.air ?? null}>
+          {s?.air.value
+            ? <>PM2.5 {num(s.air.value.pm25, 1)} µg/m³ · PM10 {num(s.air.value.pm10, 1)} · US AQI {num(s.air.value.usAqi, 0)} · EU AQI {num(s.air.value.europeanAqi, 0)} · observed {s.air.value.observedAt ?? UNKNOWN}</>
+            : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="MARINE" obs={s?.marine ?? null}>
+          {s?.marine.value
+            ? <>Wave {num(s.marine.value.waveHeightM)} m · period {num(s.marine.value.wavePeriodS, 1)} s · SST {num(s.marine.value.seaSurfaceTempC, 1)} °C · observed {s.marine.value.observedAt ?? UNKNOWN} · not for navigation</>
+            : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="FLOOD / RIVER DISCHARGE (GloFAS)" obs={s?.flood ?? null}>
+          {s?.flood.value
+            ? s.flood.value.days.slice(0, 3).map((d) => (
+                <div key={d.date}>{d.date} · {num(d.riverDischargeM3s, 1)} m³/s (max {num(d.riverDischargeMaxM3s, 1)})</div>
+              ))
+            : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="NASA EONET EVENTS" obs={s?.eonet ?? null}>
+          {s?.eonet.value ? (
+            s.eonet.value.length === 0 ? 'Source answered: no open events in this window.' :
+            s.eonet.value.slice(0, 5).map((e) => (
+              <div key={e.id}>{e.title} · {e.categories.join(', ') || UNKNOWN} · {e.latestAt ?? UNKNOWN}</div>
+            ))
+          ) : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="BLOCKCHAIR CHAIN STATS" obs={s?.btc ?? null}>
+          {s?.btc.value || s?.eth.value ? (
+            <>
+              {s?.btc.value && <div>BTC height {num(s.btc.value.bestBlockHeight, 0)} · mempool {num(s.btc.value.mempoolTransactions, 0)} tx · {s.btc.value.bestBlockTime ?? UNKNOWN} UTC</div>}
+              {s?.eth.value && <div>ETH height {num(s.eth.value.bestBlockHeight, 0)} · mempool {num(s.eth.value.mempoolTransactions, 0)} tx · {s.eth.value.bestBlockTime ?? UNKNOWN} UTC</div>}
+            </>
+          ) : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="NOAA SWPC PLANETARY Kp" obs={s?.kp ?? null}>
+          {s?.kp.value
+            ? <>Kp {num(s.kp.value.latest.kp)} · observed {s.kp.value.latest.observedAt ?? UNKNOWN} UTC · stations {num(s.kp.value.latest.stationCount, 0)}</>
+            : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="GEOCODING (GEONAMES)" obs={s?.geocode ?? null}>
+          {s?.geocode.value ? (
+            s.geocode.value.length === 0 ? 'Source answered: no match for that place name.' :
+            s.geocode.value.slice(0, 5).map((g, i) => (
+              <div key={`${g.id ?? g.name}-${i}`}>{g.name} · {num(g.lat, 4)}, {num(g.lon, 4)} · {g.admin1 ?? UNKNOWN} · {g.countryCode ?? UNKNOWN} · {g.timezone ?? UNKNOWN}</div>
+            ))
+          ) : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="ELEVATION" obs={s?.elevation ?? null}>
+          {s?.elevation.value
+            ? <>{num(s.elevation.value.elevationM, 1)} m at {s.elevation.value.lat}, {s.elevation.value.lon} (modelled, not surveyed)</>
+            : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="BITCOIN FEES (MEMPOOL.SPACE)" obs={s?.fees ?? null}>
+          {s?.fees.value
+            ? <>Fastest {num(s.fees.value.fastestFee, 0)} · 30m {num(s.fees.value.halfHourFee, 0)} · 1h {num(s.fees.value.hourFee, 0)} · economy {num(s.fees.value.economyFee, 0)} sat/vB · read-only, nothing broadcast</>
+            : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="BLOCKSCOUT ETHEREUM STATS" obs={s?.blockscout ?? null}>
+          {s?.blockscout.value
+            ? <>Gas slow {num(s.blockscout.value.gasSlowGwei)} / avg {num(s.blockscout.value.gasAverageGwei)} / fast {num(s.blockscout.value.gasFastGwei)} gwei · blocks {s.blockscout.value.totalBlocksRaw ?? UNKNOWN} · tx today {s.blockscout.value.transactionsTodayRaw ?? UNKNOWN}</>
+            : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="TREASURY DEBT TO THE PENNY" obs={s?.treasury ?? null}>
+          {s?.treasury.value
+            ? <>Total public debt ${s.treasury.value.totalPublicDebtRaw ?? UNKNOWN} · held by public ${s.treasury.value.debtHeldByPublicRaw ?? UNKNOWN} · record {s.treasury.value.recordDate ?? UNKNOWN}</>
+            : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+      </div>
+    </div>
+  );
+}

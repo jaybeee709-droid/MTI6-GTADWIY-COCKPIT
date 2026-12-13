@@ -54,6 +54,51 @@ export const ENABLED_BOTS = {
   totalEnabled: 1 + TRIBE_PRINCIPALS.length * 2,
   execution: "DISABLED",
 };
+
+/* Track D (2026-12-13): bot harvester rotation. STAR supervises;
+ * only the 12 canonical Tribe principals harvest. Collector roles
+ * are rotating ASSIGNMENTS, never identities. Each tick all 12
+ * lanes are covered exactly once; over 12 ticks each principal
+ * works every lane. Assignment = recorded task only — the outcome
+ * is what the tick observed (probe/queued/NO_DATA), never claimed
+ * activity or earnings. TS mirror: packages/knowledge-data/src/
+ * bot-harvester-rotation.ts (parity-tested). Change both together. */
+export const LAWFUL_COLLECTION_POLICY = {
+  id: "LAWFUL_PUBLIC_ONLY_V1",
+  sourceOrder: ["OFFICIAL_API","OFFICIAL_FEED","PUBLIC_DATASET","RSS_FEED","BLOCKCHAIN_NODE","OWNER_IMPORTED","PERMITTED_PUBLIC_PAGE"],
+  rule: "Official API/feed/dataset/RSS/node/owner-import first; permitted public page last (terms+robots allow, human-scale, attributed, cached).",
+  banned: ["scraping people or personal profiles","people-search / data-broker sources","bulk scraping against terms of use","auth, CAPTCHA, or rate-limit bypass","listing-site scraping (Zillow/Airbnb/Realtor/Redfin)","inferring identity from public records","paywall circumvention","bot-protection circumvention","CAPTCHA bypass or solving services","terms-of-service evasion","private-information harvesting","scraping with Daniel private credentials / private accounts","rotating identity/IP to evade rate limits or bans"],
+  onBlocked: "Record NO_DATA / QUEUED with reason \u2014 never bypass, evade, or improvise a source.",
+  execution: "DISABLED",
+};
+export const HARVEST_LANES = [
+  { id:"lane-crypto-prices", categoryId:"crypto-prices", domain:"CRYPTO", collectorRole:"Crypto Collector", sourceType:"OFFICIAL_API", refreshTier:"ULTRA_LIVE", collects:"asset prices from wired/keyless price APIs" },
+  { id:"lane-dex-pools", categoryId:"dex-pairs-pools", domain:"CRYPTO", collectorRole:"Crypto Collector", sourceType:"OFFICIAL_API", refreshTier:"LIVE", collects:"DEX pairs/pools liquidity and volume observations" },
+  { id:"lane-rpc-federation", categoryId:"rpc-federation", domain:"INFRA", collectorRole:"Crypto Collector", sourceType:"BLOCKCHAIN_NODE", refreshTier:"ULTRA_LIVE", collects:"public RPC head/health reads (observation only, no broadcast)" },
+  { id:"lane-earnings", categoryId:"earnings", domain:"EARNINGS", collectorRole:"Opportunity Collector", sourceType:"OFFICIAL_API", refreshTier:"STANDARD", collects:"earnings opportunity feeds; records stay UNVERIFIED, no amount claimed" },
+  { id:"lane-jobs", categoryId:"jobs-feeds", domain:"EARNINGS", collectorRole:"Opportunity Collector", sourceType:"OFFICIAL_FEED", refreshTier:"STANDARD", collects:"public jobs/grants feeds within terms" },
+  { id:"lane-cashback", categoryId:"cashback-retail", domain:"EARNINGS", collectorRole:"Commerce Collector", sourceType:"OFFICIAL_API", refreshTier:"ACTIVE", collects:"cashback/deals/rewards listings within terms" },
+  { id:"lane-geocoding", categoryId:"geocoding", domain:"WORLD", collectorRole:"Globe Collector", sourceType:"OFFICIAL_API", refreshTier:"SLOW", collects:"places/boundaries via governed geocoding lanes" },
+  { id:"lane-weather", categoryId:"weather", domain:"WORLD", collectorRole:"Globe Collector", sourceType:"OFFICIAL_API", refreshTier:"LIVE", collects:"weather observations from official/keyless lanes" },
+  { id:"lane-transit", categoryId:"transit", domain:"WORLD", collectorRole:"Globe Collector", sourceType:"OFFICIAL_FEED", refreshTier:"LIVE", collects:"transit feeds published for reuse" },
+  { id:"lane-threat-intel", categoryId:"threat-intel", domain:"INFRA", collectorRole:"Security Collector", sourceType:"OFFICIAL_FEED", refreshTier:"ACTIVE", collects:"threat advisories/vulnerability feeds" },
+  { id:"lane-real-estate", categoryId:"real-estate-public", domain:"WORLD", collectorRole:"Property Collector", sourceType:"PUBLIC_DATASET", refreshTier:"STANDARD", collects:"county/assessor + HUD/Census aggregates (no listing-site scraping)" },
+  { id:"lane-news", categoryId:"news-knowledge", domain:"WORLD", collectorRole:"Globe Collector", sourceType:"RSS_FEED", refreshTier:"ACTIVE", collects:"news/knowledge RSS published for reuse, attributed" },
+];
+export function harvesterAssignmentFor(principal, tickIndex) {
+  const i = TRIBE_PRINCIPALS.indexOf(principal);
+  if (i < 0) return null;
+  const tick = Number.isInteger(tickIndex) && tickIndex > 0 ? tickIndex : 1;
+  const lane = HARVEST_LANES[(i + tick) % HARVEST_LANES.length];
+  return { principal, supervisor:"STAR", tickIndex:tick, laneId:lane.id, categoryId:lane.categoryId,
+    domain:lane.domain, collectorRole:lane.collectorRole, sourceType:lane.sourceType,
+    refreshTier:lane.refreshTier, collects:lane.collects,
+    policyId:LAWFUL_COLLECTION_POLICY.id, state:"RECORDED", execution:"DISABLED" };
+}
+export function harvesterRotation(tickIndex) {
+  return TRIBE_PRINCIPALS.map((p) => harvesterAssignmentFor(p, tickIndex));
+}
+
 const TASK_KINDS = [
   { kind: "DEX_PRACTICE_QUOTE", label: "DEX practice — Jupiter quote observation (1 SOL → USDC, quote-only)" },
   { kind: "DEX_PAIR_RESEARCH", label: "DEX research — DexScreener SOL pair liquidity/volume observation" },
@@ -118,7 +163,7 @@ export const API_DISCOVERY_CATALOG = [
   { id:"511ny", domain:"WORLD", provider:"511NY", costClass:"FREE_KEY_REQUIRED", envName:"MTI6_511NY_API_KEY", note:"Manual weekly review; attribution required." },
 ];
 async function apiDiscoveryTask(deps, candidate) {
-  const base = { candidateId: candidate.id, domain: candidate.domain, provider: candidate.provider, costClass: candidate.costClass, supervisor: "STAR", execution: "DISABLED" };
+  const base = { candidateId: candidate.id, domain: candidate.domain, provider: candidate.provider, costClass: candidate.costClass, supervisor: "STAR", policyId: LAWFUL_COLLECTION_POLICY.id, execution: "DISABLED" };
   if (!candidate.probeUrl) {
     return { ...base, state: "QUEUED", acquisitionState: "EXISTING_ACCOUNT_CHECK", envName: candidate.envName ?? null, envName2: candidate.envName2 ?? null,
       evidence: `${candidate.provider} queued: check existing accounts (incl. second email) first, then Secure Vault free signup only if no card/KYC/paid step, key straight to Netlify env ${candidate.envName ?? "TBD"} (server-only), live-verify before claiming. No auth bypass.${candidate.note ? " " + candidate.note : ""}` };
@@ -340,6 +385,7 @@ export async function runServerBotTick({ store, trigger, deployContext, deps = {
     let apiDiscovery;
     try { apiDiscovery = await apiDiscoveryTask(deps, candidate); }
     catch { apiDiscovery = { candidateId: candidate.id, domain: candidate.domain, provider: candidate.provider, costClass: candidate.costClass, supervisor: "STAR", state: "NO_DATA", acquisitionState: "KEYLESS_PROBE_FAILED", evidence: "API discovery task failed server-side; nothing invented.", execution: "DISABLED" }; }
+    const harvester = harvesterAssignmentFor(principal, tickIndex);
     const task = {
       principal,
       workerId: `${principal}-W${tickIndex}`,
@@ -348,6 +394,12 @@ export async function runServerBotTick({ store, trigger, deployContext, deps = {
       state: outcome.state,
       evidence: outcome.evidence,
       apiDiscovery,
+      harvester,
+      collectionPolicy: LAWFUL_COLLECTION_POLICY,
+      recordedTask: { supervisor: "STAR", principal, workerId: `${principal}-W${tickIndex}`,
+        harvestLaneId: harvester.laneId, categoryId: harvester.categoryId,
+        outcomeState: apiDiscovery.state, acquisitionState: apiDiscovery.acquisitionState,
+        policyId: LAWFUL_COLLECTION_POLICY.id, execution: "DISABLED" },
       execution: "DISABLED",
     };
     if (kind === "DEX_PRACTICE_QUOTE") {
@@ -382,6 +434,18 @@ export async function runServerBotTick({ store, trigger, deployContext, deps = {
       domains: { CRYPTO: tasks.filter((t) => t.apiDiscovery?.domain === "CRYPTO").length, EARNINGS: tasks.filter((t) => t.apiDiscovery?.domain === "EARNINGS").length, WORLD: tasks.filter((t) => t.apiDiscovery?.domain === "WORLD").length },
       catalogSize: API_DISCOVERY_CATALOG.length,
       policy: "Keyless probe live; free-key queue existing-account check -> Secure Vault signup -> Netlify env server-only -> live verify. Lawful public collection only: official API/feed/dataset/RSS/node/owner-import first, permitted public page last (terms+robots, human-scale, attributed, cached). No paywall/CAPTCHA/bot-protection bypass, ToS evasion, private harvesting, credential scraping, personal info, card, KYC or paid tier.",
+      execution: "DISABLED",
+    },
+    harvesterSummary: {
+      supervisor: "STAR",
+      assigned: tasks.length,
+      lanesCovered: new Set(tasks.map((t) => t.harvester.laneId)).size,
+      laneCount: HARVEST_LANES.length,
+      principals: tasks.map((t) => t.principal),
+      domains: { CRYPTO: tasks.filter((t) => t.harvester.domain === "CRYPTO").length, EARNINGS: tasks.filter((t) => t.harvester.domain === "EARNINGS").length, WORLD: tasks.filter((t) => t.harvester.domain === "WORLD").length, INFRA: tasks.filter((t) => t.harvester.domain === "INFRA").length },
+      rotation: "lane = (principalIndex + tickIndex) mod 12; each principal works every lane over 12 ticks",
+      policy: LAWFUL_COLLECTION_POLICY,
+      note: "Assignments are recorded tasks supervised by STAR; outcomes are the observed/queued/NO_DATA states in each task record. No activity, data, or earnings beyond those records is claimed.",
       execution: "DISABLED",
     },
     workers,

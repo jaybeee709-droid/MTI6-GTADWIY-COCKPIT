@@ -47,7 +47,11 @@ export interface ViewSel {
  * seven toggle. A layer places a marker ONLY for a record with a
  * verified location — in this build every layer's record set is
  * empty or unconnected, so the map honestly carries zero markers,
- * and each layer's status line says why. */
+ * and each layer's status line says why.
+ * Track B (2026-12-13) adds a ninth, panel-only Infrastructure
+ * layer: RPC federation + data acquisition surfaced in the edge
+ * panel. It places NO markers — endpoints/domains have no
+ * verified geographic location, so no node pin is invented. */
 export type LayerId =
   | 'base'
   | 'crypto'
@@ -56,7 +60,8 @@ export type LayerId =
   | 'positions'
   | 'transit'
   | 'security'
-  | 'intelligence';
+  | 'intelligence'
+  | 'infrastructure';
 
 export interface LayerMeta {
   id: LayerId;
@@ -121,6 +126,13 @@ export const LAYERS: LayerMeta[] = [
     label: 'Intelligence',
     accent: MTI6_LAYER.all,
     statusText: 'UNMEASURED — intelligence layer awaiting STAR backend connection.',
+  },
+  {
+    id: 'infrastructure',
+    label: 'Infrastructure',
+    accent: MTI6_LAYER.all,
+    statusText:
+      'PANEL-ONLY — RPC federation + data acquisition in the Infrastructure edge panel. Health UNMEASURED until the gateway allowlist probe answers (LIVE / UNREACHABLE / UNMEASURED); no map pins, no invented nodes, keyed legs server-only, VPS nodes PLANNED.',
   },
 ];
 

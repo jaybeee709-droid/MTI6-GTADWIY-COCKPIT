@@ -88,7 +88,8 @@ export function countAlerts(alerts: readonly AlertLike[]): AlertCounts {
  * real recorded list may show where it is informative (alerts). */
 export type GlobeEdgeTabId =
   | 'layers' | 'intelligence' | 'earnings' | 'bots' | 'alerts'
-  | 'sources' | 'filters' | 'views' | 'analytics' | 'missions';
+  | 'sources' | 'filters' | 'views' | 'analytics' | 'missions'
+  | 'infrastructure';
 
 export interface EdgeBadge { text: string; tone: AlertTone | 'cyan' | 'violet' }
 
@@ -99,6 +100,10 @@ export function edgeBadges(input: {
   /** null = provenance not measured this session. */
   provenanceCount: number | null;
   focusRecorded: boolean;
+  /** Measured RPC federation counts, lifted from the
+   *  Infrastructure panel after Daniel opens it. Absent/null =
+   *  UNMEASURED: no badge, never a fake 0 LIVE. */
+  infraMeasured?: { live: number; unreachable: number; mismatch: number; measured: number } | null;
 }): Record<GlobeEdgeTabId, EdgeBadge | null> {
   const a = input.alertCounts;
   return {
@@ -118,6 +123,17 @@ export function edgeBadges(input: {
     views: null,
     analytics: null,
     missions: null, // recorded missions live in Bot Operations; no count claimed here
+    // Infrastructure: badge only from a measured gateway read.
+    // Amber when any probed endpoint was UNREACHABLE/mismatched;
+    // red stays reserved for CONFIRMED + ACTIVE alerts.
+    infrastructure: !input.infraMeasured
+      ? null
+      : input.infraMeasured.measured === 0
+        ? { text: 'UNMEASURED', tone: 'amber' }
+        : {
+            text: `${input.infraMeasured.live}/${input.infraMeasured.measured} LIVE`,
+            tone: input.infraMeasured.unreachable > 0 || input.infraMeasured.mismatch > 0 ? 'amber' : 'cyan',
+          },
   };
 }
 

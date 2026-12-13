@@ -27,8 +27,16 @@ export interface ServerBotTask {
   apiDiscovery?: {
     candidateId: string; domain: 'CRYPTO' | 'EARNINGS' | 'WORLD'; provider: string;
     costClass: string; supervisor: 'STAR'; state: string; acquisitionState: string;
-    envName?: string | null; envName2?: string | null; evidence: string; execution: 'DISABLED';
+    envName?: string | null; envName2?: string | null; evidence: string; policyId?: string; execution: 'DISABLED';
   };
+  harvester?: {
+    principal: string; supervisor: 'STAR'; tickIndex: number; laneId: string;
+    categoryId: string; domain: string; collectorRole: string; sourceType: string;
+    refreshTier: string; collects: string; policyId: string; state: 'RECORDED';
+    execution: 'DISABLED';
+  };
+  collectionPolicy?: { id: string; sourceOrder: string[]; rule: string; banned: string[]; onBlocked: string; execution: 'DISABLED' };
+  recordedTask?: { supervisor: 'STAR'; principal: string; workerId: string; harvestLaneId: string; categoryId: string; outcomeState: string; acquisitionState: string; policyId: string; execution: 'DISABLED' };
 }
 
 export interface ServerBotRun {
@@ -40,6 +48,7 @@ export interface ServerBotRun {
   enabledBots?: { supervisor: string; principals: string[]; workersPerPrincipal: number; totalEnabled: number; execution: 'DISABLED' };
   workers?: { workerId: string; principal: string; kind: string; state: string; execution: 'DISABLED' }[];
   apiDiscoverySummary?: { supervisor: 'STAR'; assigned: number; keylessObserved: number; keylessFailed: number; freeKeyQueued: number; domains: Record<string, number>; catalogSize: number; policy: string; execution: 'DISABLED' };
+  harvesterSummary?: { supervisor: 'STAR'; assigned: number; lanesCovered: number; laneCount: number; principals: string[]; domains: Record<string, number>; rotation: string; policy: ServerBotTask['collectionPolicy']; note: string; execution: 'DISABLED' };
   startedAt: string;
   finishedAt: string;
   tasks: ServerBotTask[];

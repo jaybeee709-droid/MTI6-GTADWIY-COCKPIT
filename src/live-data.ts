@@ -119,3 +119,29 @@ export type {
   BlockchairChain,
   BlockchairStats,
 } from './live-data-tier1';
+export {
+  TIER2_PROVIDERS,
+  parseKpIndex,
+  fetchKpIndex,
+  parseGeocode,
+  fetchGeocode,
+  parseElevation,
+  fetchElevation,
+  parseMempoolFees,
+  fetchMempoolFees,
+  parseBlockscoutStats,
+  fetchBlockscoutStats,
+  parseTreasuryDebt,
+  fetchTreasuryDebt,
+} from './live-data-tier2';
+export type {
+  Tier2CostClass,
+  Tier2Provider,
+  KpReading,
+  KpValue,
+  GeocodeResult,
+  ElevationValue,
+  MempoolFees,
+  BlockscoutStats,
+  TreasuryDebt,
+} from './live-data-tier2';

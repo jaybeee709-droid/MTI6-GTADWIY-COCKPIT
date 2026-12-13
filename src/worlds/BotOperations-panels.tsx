@@ -6,6 +6,7 @@ import { Activity, Cpu, Network, Shield } from 'lucide-react';
 import { LessonsPanel } from './LessonsPanel';
 import { JobCardsPanel } from './JobCardsPanel';
 import { ApiRegistryPanel } from './ApiRegistryPanel';
+import { ApiTierPanel } from './ApiTierPanel';
 import { ProjectKnowledgePanel } from './ProjectKnowledgePanel';
 import { AngelsPanel } from './AngelsPanel';
 import { BotIntelligencePanel } from './BotIntelligencePanel';
@@ -40,6 +41,14 @@ export function BotPanelsSection({ ops }: { ops: BotOpsState }) {
           provider, key status (name only), monthly limit, fallback
           order, usage (UNKNOWN unless measured), cost class. */}
       <ApiRegistryPanel />
+
+      {/* KEYLESS API TIERS 1+2 LIVE (2026-12-13) — Tier 1 fetchers
+          (Beefy/Open-Meteo AQ-Marine-Flood/EONET/Blockchair) get
+          their first UI mount here, alongside new Tier 2 fetchers
+          (SWPC Kp/geocoding/elevation/mempool fees/Blockscout/
+          Treasury). Fetch-on-demand, governed, provenance per
+          figure, UNKNOWN never zero, observation only. */}
+      <ApiTierPanel />
 
       {/* PROJECT KNOWLEDGE (v247) — the distilled Gmail/Drive feed:
           backup handoffs, key notices, deploy notifications, papers,

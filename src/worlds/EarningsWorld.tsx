@@ -23,6 +23,7 @@ import {
 } from '../earnings-world';
 import { earningsLocationFor } from '../world-data';
 import { EarningsReviewPanel } from './EarningsReviewPanel';
+import { EarningsLivePanel } from './EarningsLivePanel';
 
 const TABS: string[] = ['All 20', ...EARNINGS_CATEGORIES];
 
@@ -114,13 +115,15 @@ export const EarningsWorld: React.FC = () => {
             READ-ONLY
           </span>
           <span className="px-2.5 py-1 rounded text-[11px] font-mono bg-[#151515] border border-white/20 text-[#B8B8B8]">
-            NOT CONNECTED
+            KEYLESS LISTINGS · ON-DEMAND
           </span>
         </div>
       </div>
 
       <EarningsWorldMap records={records} summary={summary}
         selectedCategory={selectedCategory} onSelectCategory={selectCategory} />
+
+      <EarningsLivePanel />
 
       <EarningsReviewPanel records={records} />
 
@@ -184,7 +187,7 @@ export const EarningsWorld: React.FC = () => {
             </div>
             <div className="space-y-2">
               <div className="p-2.5 rounded-lg bg-[#151515] border border-white/10 space-y-1">
-                <p className="text-xs text-[#B8B8B8]">No scanner feed is connected — no opportunities are shown.</p>
+                <p className="text-xs text-[#B8B8B8]">No recorded-opportunity scanner feed is connected — live keyless listings are in the panel above; they never pin.</p>
                 <p className="text-[10px] font-mono text-white/40">OPPORTUNITIES: NO_DATA · FEED: NOT_CONNECTED</p>
               </div>
             </div>
