@@ -34,7 +34,7 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--mti6-border, #1e273b);
+  background: var(--mti6-border, #202020);
   border-radius: 9999px;
 }
 

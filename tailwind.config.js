@@ -5,10 +5,10 @@ module.exports = {
     extend: {
       colors: {
         cockpit: {
-          bg: '#06070B',
-          surface: '#0C0F17',
-          panel: '#111623',
-          border: '#1E273B',
+          bg: '#050505',
+          surface: '#101010',
+          panel: '#151515',
+          border: '#202020',
           alert: '#FF3B30',
           green: '#32D74B',
           blue: '#00B7FF',

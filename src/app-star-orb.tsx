@@ -1,5 +1,6 @@
 // Split from src/App.tsx (v265) — move-only refactor, no behaviour change.
 // The public API is unchanged: see src/App.tsx (barrel).
+import { useEffect } from 'react';
 import { Send, X } from 'lucide-react';
 import { STAR_EXPRESSIONS, STAR_PORTRAIT } from './star-avatar-data';
 import { type AppState } from './app-core';
@@ -16,10 +17,16 @@ export function StarOrb({ app }: { app: AppState }) {
   const confirmed = !urgent && alerts.some((a) => a.state === 'CONFIRMED');
   const orbState = urgent ? 'urgent' : confirmed ? 'confirmed' : starBusy || starOrbOpen ? 'active' : 'idle';
   const orbColor = orbState === 'urgent' ? '#FF3B30' : orbState === 'confirmed' ? '#FFB020' : orbState === 'active' ? '#00B7FF' : '#8B5CFF';
+  useEffect(() => {
+    if (!starOrbOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setStarOrbOpen(false); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [starOrbOpen, setStarOrbOpen]);
   return (
     <>
       {/* Persistent Lower-Right STAR Orb */}
-      {starOrbOpen && <div aria-hidden className="fixed inset-0 z-[69] bg-black/55 backdrop-blur-[2px]" onClick={() => setStarOrbOpen(false)} />}
+      {starOrbOpen && <div aria-hidden className="fixed inset-0 z-[69] bg-black/65 backdrop-blur-[6px]" onClick={() => setStarOrbOpen(false)} />}
       <div className="fixed z-[70] flex flex-col items-end gap-2" style={{ bottom: 'calc(1.25rem + env(safe-area-inset-bottom))', right: 'calc(1.25rem + env(safe-area-inset-right))' }}>
         {starOrbOpen && (
           <div className="mti6-star-panel max-h-[calc(100dvh-7rem)] w-[min(560px,calc(100vw-2.5rem))] overflow-y-auto rounded-2xl border border-[#00B7FF]/40 bg-[#101010] p-4 shadow-2xl text-xs">
@@ -35,10 +42,10 @@ export function StarOrb({ app }: { app: AppState }) {
                   alt="STAR"
                   className="h-8 w-8 rounded-full border border-[#8B5CFF]/60 object-cover"
                 />{' '}
-                STAR Core Assistant
+                STAR Core Assistant · QUICK CHAT
               </span>
-              <button onClick={() => setStarOrbOpen(false)} className="text-[#B8B8B8] hover:text-white">
-                <X className="h-3.5 w-3.5" />
+              <button onClick={() => setStarOrbOpen(false)} aria-label="Close STAR quick chat" className="flex min-h-[44px] min-w-[44px] items-center justify-center text-[#B8B8B8] hover:text-white">
+                <X className="h-4 w-4" />
               </button>
             </div>
             <p className="text-[#B8B8B8]">
@@ -66,7 +73,7 @@ export function StarOrb({ app }: { app: AppState }) {
                             : 'mr-5 border border-[#8B5CFF]/40 bg-[#8B5CFF]/10'
                     }`}
                   >
-                    <div className="mb-0.5 font-mono text-[9px] text-[#B8B8B8]">
+                    <div className="mb-0.5 font-mono text-[10px] text-[#B8B8B8]">
                       {m.role === 'user' ? 'YOU' : 'STAR'}
                       {m.kind === 'demo' ? ' · DEMO' : ''}
                       {m.kind === 'error' ? ' · ERROR' : ''}
@@ -84,12 +91,12 @@ export function StarOrb({ app }: { app: AppState }) {
                               onChange={(e) => setStarCorrection(e.target.value)}
                               placeholder="What is the correct answer?"
                               aria-label="Correct answer for STAR"
-                              className="h-7 min-w-0 flex-1 rounded border border-white/20 bg-[#050505] px-2 text-[11px] text-white outline-none placeholder:text-[#B8B8B8]/70"
+                              className="min-h-[44px] min-w-0 flex-1 rounded border border-white/20 bg-[#050505] px-2 text-[11px] text-white outline-none placeholder:text-[#B8B8B8]/70"
                             />
                             <button
                               type="button"
                               onClick={() => submitStarCorrection(i)}
-                              className="h-7 shrink-0 rounded bg-[#8B5CFF] px-2 font-mono text-[10px] font-bold text-white"
+                              className="min-h-[44px] shrink-0 rounded bg-[#8B5CFF] px-2 font-mono text-[10px] font-bold text-white"
                             >
                               RECORD CORRECTION
                             </button>
@@ -99,7 +106,7 @@ export function StarOrb({ app }: { app: AppState }) {
                                 setStarFeedbackFor(null);
                                 setStarCorrection('');
                               }}
-                              className="h-7 shrink-0 rounded border border-white/20 px-2 font-mono text-[10px] text-[#B8B8B8]"
+                              className="min-h-[44px] shrink-0 rounded border border-white/20 px-2 font-mono text-[10px] text-[#B8B8B8]"
                             >
                               Cancel
                             </button>
@@ -111,7 +118,7 @@ export function StarOrb({ app }: { app: AppState }) {
                               setStarFeedbackFor(i);
                               setStarCorrection('');
                             }}
-                            className="font-mono text-[10px] text-[#B8B8B8] underline"
+                            className="flex min-h-[44px] items-center font-mono text-[10px] text-[#B8B8B8] underline"
                           >
                             This answer was wrong
                           </button>
@@ -145,13 +152,13 @@ export function StarOrb({ app }: { app: AppState }) {
                 onChange={(e) => setStarInput(e.target.value)}
                 placeholder="Ask STAR…"
                 aria-label="Message STAR"
-                className="h-9 min-w-0 flex-1 rounded-lg border border-[#8B5CFF]/40 bg-[#050505] px-2.5 text-xs text-white outline-none placeholder:text-[#B8B8B8]/70 focus:border-[#8B5CFF]"
+                className="min-h-[44px] min-w-0 flex-1 rounded-lg border border-[#8B5CFF]/40 bg-[#050505] px-2.5 text-xs text-white outline-none placeholder:text-[#B8B8B8]/70 focus:border-[#8B5CFF]"
               />
               <button
                 type="submit"
                 disabled={starBusy || starInput.trim().length === 0}
                 aria-label="Send to STAR"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#8B5CFF] text-white transition hover:opacity-90 disabled:opacity-40"
+                className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg bg-[#8B5CFF] text-white transition hover:opacity-90 disabled:opacity-40"
               >
                 <Send className="h-4 w-4" />
               </button>

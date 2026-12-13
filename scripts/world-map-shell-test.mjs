@@ -55,7 +55,7 @@ check('window minimize/resize/dock/close', ['Minimize','Resize','Dock','Close'].
 check('bubble expand/collapse/drag + tribe colour', talk.includes('expanded') && talk.includes('dragRef') && talk.includes('TRIBE_LOOKS'));
 check('canonical names not Risk/Yield bots', !talk.includes('RISK BOT') && !talk.includes('YIELD BOT'));
 check('floating states purple/blue/red + amber confirmed', orb.includes('#8B5CFF') && orb.includes('#00B7FF') && orb.includes('#FF3B30') && orb.includes('#FFB020') && orb.includes('data-orb-state'));
-check('chat fade backdrop restore', orb.includes('backdrop-blur-[2px]'));
+check('chat fade backdrop restore', orb.includes('backdrop-blur-[6px]'));
 check('safe-area globe top/bottom controls', core.includes('env(safe-area-inset-top)') && core.includes('env(safe-area-inset-bottom)'));
 const living = readFileSync('src/worlds/LivingWorldLayer.tsx', 'utf8');
 check('living panel collapsed pill on phone + QUEUED not DONE',

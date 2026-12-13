@@ -40,9 +40,9 @@ function useClickOutside(onClose: () => void) {
 }
 
 const chipCls =
-  'flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-white/10 bg-[#151515] px-2.5 text-[#E8EAF0] md:h-10';
+  'flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl border border-white/10 bg-[#151515] px-2 text-[#E8EAF0] sm:px-2.5';
 const panelCls =
-  'absolute left-0 top-full z-40 mt-2 w-72 rounded-xl border border-white/15 bg-[#101010] p-3 text-xs shadow-2xl';
+  'absolute left-0 top-full z-40 mt-2 w-[min(18rem,calc(100vw-1rem))] rounded-xl border border-white/15 bg-[#101010] p-3 text-xs shadow-2xl';
 const micro = 'font-mono text-[10px] tracking-widest text-[#B8B8B8]';
 
 /* ------------------------------- clock ------------------------------- */

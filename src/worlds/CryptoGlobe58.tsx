@@ -9,7 +9,7 @@
  * from recorded progress only (src/crypto-progress.ts); every
  * screen shows its real governed panel or honest NO_DATA panel.
  * World Globe home is unchanged — this is Crypto World's surface. */
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CRYPTO_WORKSPACES } from '../crypto-workspaces-data';
 import { CRYPTO_CATEGORIES, categoryForWorkspace } from '../crypto-categories';
 import { loadCommandProgress, buildTradingCommandBrief, recordWorkspaceVisit } from '../crypto-progress';
@@ -101,6 +101,32 @@ export const CryptoGlobe58: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
     catch { return []; }
   });
   const progress = useMemo(() => loadCommandProgress(), [selected]);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const closeRef = useRef<HTMLButtonElement | null>(null);
+  const returnFocusRef = useRef<HTMLElement | null>(null);
+  // Centre pop dialog: Esc closes, focus moves in on open and
+  // returns to the opener on close, Tab stays inside (trap).
+  useEffect(() => {
+    if (!selected) return;
+    returnFocusRef.current = document.activeElement as HTMLElement | null;
+    closeRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { setSelected(null); return; }
+      if (e.key !== 'Tab' || !dialogRef.current) return;
+      const focusables = Array.from(dialogRef.current.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+      )).filter((el) => el.offsetParent !== null);
+      if (focusables.length === 0) return;
+      const first = focusables[0]; const last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      returnFocusRef.current?.focus?.();
+    };
+  }, [selected]);
 
   const open = (id: string) => { recordWorkspaceVisit(id); setSelected(id); setTab('screen'); };
   const applyRoute = (r: CryptoRoute | null) => {
@@ -137,7 +163,7 @@ export const CryptoGlobe58: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
     return (
       <button key={id} type="button" onClick={() => open(id)} style={style}
         title={`${w.title} — ${cat?.label} — ${mastery}`}
-        className={`min-h-[44px] rounded-full border px-2 py-1 md:min-h-[36px] lg:min-h-[40px] font-mono text-[9px] leading-tight transition hover:scale-105 ${dim ? 'opacity-30' : ''} ${selected === id ? 'bg-[#8B5CFF] text-white' : 'bg-[#0b0b0b]/90 text-white'}`}
+        className={`min-h-[44px] max-w-[150px] rounded-full border px-2 py-1 font-mono text-[10px] leading-tight transition hover:brightness-150 md:max-w-[104px] md:text-[9px] lg:max-w-[132px] lg:text-[10px] ${dim ? 'opacity-30' : ''} ${selected === id ? 'bg-[#8B5CFF] text-white' : 'bg-[#0b0b0b]/90 text-white'}`}
         // accent border per category (navigation colour, not status)
         ref={undefined}>
         <span style={{ color: selected === id ? '#fff' : cat?.accent }}>●</span> {w.title.replace(/ Center| Command Center/g, '')}
@@ -200,14 +226,19 @@ export const CryptoGlobe58: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
           <p className="font-mono text-[10px] text-[#8B5CFF]">STAR COMMANDS · EXECUTION DISABLED</p>
         </div>
         {/* Surrounding ring: tablet (md, scaled) + large screens */}
-        <div className="relative hidden min-h-[620px] md:block lg:min-h-[760px]">
+        <div className="relative hidden min-h-[680px] md:block lg:min-h-[760px]">
           {CRYPTO_WORKSPACES.map((w, i) => {
-            const angle = (i / CRYPTO_WORKSPACES.length) * Math.PI * 2 - Math.PI / 2;
-            const rx = 46; const ry = 47;
+            // Two concentric rings (alternating) so 58 chips have
+            // perimeter room at tablet width instead of overlapping
+            // on one ring; each ring carries 29 chips.
+            const ring = i % 2;
+            const slot = Math.floor(i / 2);
+            const angle = (slot / Math.ceil(CRYPTO_WORKSPACES.length / 2)) * Math.PI * 2 - Math.PI / 2 + (ring ? Math.PI / 29 : 0);
+            const rx = ring ? 33 : 46; const ry = ring ? 34 : 47;
             const x = 50 + rx * Math.cos(angle); const y = 50 + ry * Math.sin(angle);
             return chip(w.id, {
               position: 'absolute', left: `${x}%`, top: `${y}%`,
-              transform: 'translate(-50%,-50%)', maxWidth: '132px',
+              transform: 'translate(-50%,-50%)',
               borderColor: categoryForWorkspace(w.id)?.accent,
             });
           })}
@@ -215,9 +246,23 @@ export const CryptoGlobe58: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
         {/* Phone: all 58 grouped by category — non-selected
             categories dimmed, never hidden. */}
         <div className="relative space-y-3 md:hidden">
+          {/* Phone still opens on the Crypto Globe: compact sphere
+              header above the grouped 58 (never chips-only). */}
+          <div className="relative mx-auto flex h-[180px] w-[180px] items-center justify-center rounded-full text-center"
+            style={{
+              background: 'radial-gradient(circle at 35% 30%, rgba(0,183,255,0.35), rgba(139,92,255,0.18) 45%, rgba(5,5,5,0.9) 78%)',
+              boxShadow: '0 0 60px rgba(0,183,255,0.35), inset 0 0 50px rgba(139,92,255,0.35)',
+              border: '1px solid rgba(0,183,255,0.45)',
+            }} aria-hidden="true">
+            <div>
+              <p className="font-mono text-sm font-bold tracking-widest text-white">CRYPTO GLOBE</p>
+              <p className="font-mono text-[10px] text-[#B8B8B8]">58 SCREENS · {progress.discovered} DISCOVERED</p>
+              <p className="font-mono text-[10px] text-[#8B5CFF]">STAR COMMANDS · EXECUTION DISABLED</p>
+            </div>
+          </div>
           {CRYPTO_CATEGORIES.map((c) => (
             <div key={c.id} className="space-y-1.5">
-              <p className="font-mono text-[9px] font-bold" style={{ color: c.accent }}>
+              <p className="font-mono text-[10px] font-bold" style={{ color: c.accent }}>
                 {c.label.toUpperCase()} · {c.workspaceIds.length}
               </p>
               <div className="flex flex-wrap gap-1.5">
@@ -233,8 +278,8 @@ export const CryptoGlobe58: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
 
       {/* Center pop: selected screen large over the sphere */}
       {sel && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/70 p-2 sm:p-4" role="dialog" aria-modal="true" aria-label={sel.title}>
-          <div className={`flex w-full flex-col overflow-hidden rounded-2xl border border-[#8B5CFF]/60 bg-[#0b0b0b] shadow-[0_0_60px_rgba(139,92,255,0.35)] ${SIZE_CLASS[size]}`}>
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/70 p-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:p-4" role="dialog" aria-modal="true" aria-label={sel.title} onClick={(e) => { if (e.target === e.currentTarget) setSelected(null); }}>
+          <div ref={dialogRef} className={`flex w-full flex-col overflow-hidden rounded-2xl border border-[#8B5CFF]/60 bg-[#0b0b0b] shadow-[0_0_60px_rgba(139,92,255,0.35)] ${SIZE_CLASS[size]}`}>
             <div className="flex flex-wrap items-center gap-1.5 border-b border-white/10 p-2.5">
               <span className="mr-1 font-mono text-xs font-bold text-white">{sel.title}</span>
               <span className="font-mono text-[9px] text-[#B8B8B8]">
@@ -247,15 +292,17 @@ export const CryptoGlobe58: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
                     {t.toUpperCase()}
                   </button>
                 ))}
+                <span className="hidden items-center gap-1 sm:flex">
                 {(['S', 'M', 'L', 'XL'] as PopSize[]).map((s) => (
                   <button key={s} type="button" onClick={() => pickSize(s)} aria-label={`Resize pop ${s}`}
-                    className={`min-h-[44px] rounded border px-2.5 font-mono text-[9px] ${size === s ? 'bg-[#8B5CFF] text-white' : 'border-white/20 text-white'}`}>{s}</button>
+                    className={`min-h-[44px] rounded border px-2.5 font-mono text-[10px] ${size === s ? 'bg-[#8B5CFF] text-white' : 'border-white/20 text-white'}`}>{s}</button>
                 ))}
+                </span>
                 <button type="button" onClick={() => togglePin(sel.id)}
                   className="min-h-[44px] rounded border border-white/20 px-2.5 font-mono text-[9px] text-white">
                   {pinned.includes(sel.id) ? 'UNPIN' : 'PIN'}
                 </button>
-                <button type="button" onClick={() => setSelected(null)} aria-label="Close screen"
+                <button ref={closeRef} type="button" onClick={() => setSelected(null)} aria-label="Close screen"
                   className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded border border-white/20 font-mono text-white">×</button>
               </span>
             </div>

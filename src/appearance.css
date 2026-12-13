@@ -14,7 +14,7 @@
   --mti6-muted: #b8b8b8;
   --mti6-border: #202020;
   --mti6-glow: rgba(0, 183, 255, 0.45);
-  --mti6-star-glow: #00b7ff;
+  --mti6-star-glow: #8b5cff;
   --mti6-route: #00b7ff;
   --mti6-alert-normal: #00b7ff;
   --mti6-alert-warning: #ffb020;
@@ -58,23 +58,27 @@ body {
 
 /* ---- STAR orb: glow follows the chosen STAR colour. The portrait
  * inside is canonical and is never touched. ---- */
-button[aria-label='STAR Orb'] {
-  border-color: var(--mti6-star-glow) !important;
-  box-shadow: 0 0 25px var(--mti6-glow) !important;
+/* Colour law: theme glow may shade IDLE only (violet by default).
+ * Active (electric blue), CONFIRMED (amber) and ACTIVE-alert
+ * (red, confirmed-active only) are inline state colours and must
+ * always win — no !important override here. */
+button[aria-label='STAR Orb'][data-orb-state='idle'] {
+  border-color: var(--mti6-star-glow);
+  box-shadow: 0 0 25px color-mix(in srgb, var(--mti6-star-glow) 55%, transparent);
 }
 
-[data-mti6-star-idle='on'] button[aria-label='STAR Orb'] {
+[data-mti6-star-idle='on'] button[aria-label='STAR Orb'][data-orb-state='idle'] {
   animation: mti6-orb-breathe 4s ease-in-out infinite;
 }
 
 @keyframes mti6-orb-breathe {
-  0%, 100% { box-shadow: 0 0 18px var(--mti6-glow); }
-  50% { box-shadow: 0 0 34px var(--mti6-glow); }
+  0%, 100% { box-shadow: 0 0 18px color-mix(in srgb, var(--mti6-star-glow) 50%, transparent); }
+  50% { box-shadow: 0 0 34px color-mix(in srgb, var(--mti6-star-glow) 65%, transparent); }
 }
 
 [data-mti6-star-aura='on'] .mti6-star-panel {
   box-shadow: 0 0 40px var(--mti6-glow);
-  border-color: var(--mti6-star-glow) !important;
+  border-color: var(--mti6-star-glow);
 }
 
 /* ---- floating windows: chrome styles. The window div carries

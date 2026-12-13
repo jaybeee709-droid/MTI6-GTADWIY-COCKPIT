@@ -43,15 +43,20 @@ export const StatusPill: React.FC<{ status: string; tone?: 'neutral' | 'warn' | 
   status,
   tone = 'neutral',
 }) => {
+  // Colour law guard: absence is never green (profit/verified
+  // only) and never red (confirmed-active only), whatever tone a
+  // caller passes for an absent/unavailable state.
+  const absence = /UNAVAILABLE|NO[_ ]DATA|NOT[_ ]CONNECTED|UNKNOWN|DISABLED|NOT[_ ]CONFIGURED/i.test(status);
+  const effectiveTone = absence && (tone === 'ok' || tone === 'bad') ? 'neutral' : tone;
   const tones: Record<string, string> = {
     neutral: 'bg-[#151515] text-[#B8B8B8] border-white/10',
-    warn: 'bg-[#FFB800]/15 text-[#FFB800] border-[#FFB800]/40',
+    warn: 'bg-[#FFB020]/15 text-[#FFB020] border-[#FFB020]/40',
     bad: 'bg-[#FF3B30]/15 text-[#FF3B30] border-[#FF3B30]/40',
     ok: 'bg-[#32D74B]/15 text-[#32D74B] border-[#32D74B]/40',
   };
   return (
     <span
-      className={`inline-block shrink-0 rounded-md border px-2 py-0.5 font-mono text-[11px] font-semibold ${tones[tone]}`}
+      className={`inline-block shrink-0 rounded-md border px-2 py-0.5 font-mono text-[11px] font-semibold ${tones[effectiveTone]}`}
     >
       {status}
     </span>

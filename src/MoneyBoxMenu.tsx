@@ -209,7 +209,7 @@ export function MoneyBoxMenu({
         }}
         aria-label={`Money box: ${topLabel}, ${topValue}. Tap to open the Capital Intelligence Command Center.`}
         aria-expanded={open}
-        className="flex flex-col items-end rounded-lg border border-white/10 bg-[#151515] px-2 py-1 leading-tight"
+        className="flex min-h-[44px] flex-col items-end justify-center rounded-lg border border-white/10 bg-[#151515] px-2 py-1 leading-tight"
       >
         <span className="font-mono text-[9px] tracking-widest text-[#B8B8B8]">{topLabel}</span>
         <span className="text-sm font-semibold" style={{ color: paper ? '#FFB020' : MTI6_AMOUNT.noData }}>

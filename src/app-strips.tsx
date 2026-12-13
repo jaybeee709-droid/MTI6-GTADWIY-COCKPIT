@@ -35,7 +35,7 @@ export function WebTabStrip({ app }: { app: AppState }) {
                   onClick={() => moveWebTab(tab.id, -1)}
                   aria-label={`Move tab ${tab.title} left`}
                   title="Move left"
-                  className="text-[#B8B8B8] hover:text-white"
+                  className="flex min-h-[32px] min-w-[32px] items-center justify-center text-[#B8B8B8] hover:text-white"
                 >
                   <ChevronLeft className="h-3 w-3" />
                 </button>
@@ -44,7 +44,7 @@ export function WebTabStrip({ app }: { app: AppState }) {
                   onClick={() => moveWebTab(tab.id, 1)}
                   aria-label={`Move tab ${tab.title} right`}
                   title="Move right"
-                  className="text-[#B8B8B8] hover:text-white"
+                  className="flex min-h-[32px] min-w-[32px] items-center justify-center text-[#B8B8B8] hover:text-white"
                 >
                   <ChevronRight className="h-3 w-3" />
                 </button>
@@ -53,7 +53,7 @@ export function WebTabStrip({ app }: { app: AppState }) {
                   onClick={() => togglePinTab(tab.id)}
                   aria-label={tab.pinned ? `Unpin tab ${tab.title}` : `Pin tab ${tab.title}`}
                   title={tab.pinned ? 'Pinned — tap to unpin' : 'Pin this tab'}
-                  className={tab.pinned ? 'text-[#8B5CFF]' : 'text-[#B8B8B8] hover:text-white'}
+                  className={`flex min-h-[32px] min-w-[32px] items-center justify-center ${tab.pinned ? 'text-[#8B5CFF]' : 'text-[#B8B8B8] hover:text-white'}`}
                 >
                   <Pin className="h-3 w-3" />
                 </button>
@@ -74,7 +74,7 @@ export function WebTabStrip({ app }: { app: AppState }) {
                   type="button"
                   onClick={() => closeWebTab(tab.id)}
                   aria-label={`Close tab ${tab.title}`}
-                  className="text-[#B8B8B8] hover:text-white"
+                  className="flex min-h-[32px] min-w-[32px] items-center justify-center text-[#B8B8B8] hover:text-white"
                 >
                   <X className="h-3 w-3" />
                 </button>
@@ -93,18 +93,18 @@ export function FloatingWindows({ app }: { app: AppState }) {
     <>
       {/* Floating Window Manager */}
       {floatingWindows.length > 0 && (
-        <div className="fixed bottom-20 left-4 z-40 flex flex-wrap gap-3 max-w-[90vw]">
+        <div className="fixed left-4 right-4 z-40 flex max-h-[calc(100dvh-8rem)] flex-wrap gap-3 overflow-y-auto sm:right-auto" style={{ bottom: 'calc(5.5rem + env(safe-area-inset-bottom))' }}>
           {floatingWindows.map((win) => (
             <div
               key={win.id}
-              className="mti6-float-win w-[380px] rounded-2xl border border-white/20 bg-[#101010] shadow-2xl overflow-hidden"
+              className="mti6-float-win w-[min(380px,calc(100vw-2rem))] max-h-[calc(100dvh-9rem)] overflow-y-auto rounded-2xl border border-white/20 bg-[#101010] shadow-2xl"
             >
               <div className="flex items-center justify-between border-b border-white/10 bg-[#181818] px-3 py-2">
                 <span className="text-xs font-semibold text-white">{win.title} · Floating</span>
                 <div className="flex items-center gap-1.5">
                   <button
                     onClick={() => toggleMinimizeWindow(win.id)}
-                    className="rounded p-1 text-[#B8B8B8] hover:bg-white/10 hover:text-white"
+                    aria-label={win.minimized ? 'Restore window' : 'Minimize window'} className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded text-[#B8B8B8] hover:bg-white/10 hover:text-white"
                   >
                     {win.minimized ? (
                       <Maximize2 className="h-3.5 w-3.5" />
@@ -114,7 +114,7 @@ export function FloatingWindows({ app }: { app: AppState }) {
                   </button>
                   <button
                     onClick={() => closeFloatingWindow(win.id)}
-                    className="rounded p-1 text-[#B8B8B8] hover:bg-[#FF3B30]/20 hover:text-[#FF3B30]"
+                    aria-label="Close window" className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded text-[#B8B8B8] hover:bg-white/10 hover:text-white"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>

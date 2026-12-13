@@ -16,7 +16,7 @@ export function AppTopBar({ app }: { app: AppState }) {
         className="sticky top-0 z-30 border-b"
         style={{ backgroundColor: MTI6_TOPBAR.surface, borderColor: MTI6_TOPBAR.border }}
       >
-        <div className="mx-auto flex min-h-[56px] w-full max-w-[1600px] items-center gap-3 px-4 md:min-h-[64px]">
+        <div className="mx-auto flex min-h-[60px] w-full max-w-[1600px] items-center gap-1.5 px-2 min-[420px]:gap-2 sm:px-4 md:min-h-[64px] md:gap-3">
           {/* 1 — the MTI6 LOGO is the menu control (owner spec
               2026-11-24: click the logo, not a 3-bar button — the
               mark echoes icons/icon.svg's rings with STAR's star
@@ -25,7 +25,7 @@ export function AppTopBar({ app }: { app: AppState }) {
             onClick={() => setMenuOpen((v) => !v)}
             aria-label="MTI6 menu"
             aria-expanded={menuOpen}
-            className="flex h-9 shrink-0 items-center justify-center gap-2 rounded-xl border border-[#00B7FF]/35 bg-[#00B7FF]/10 px-2 md:h-10 md:px-2.5"
+            className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-2 rounded-xl border border-[#00B7FF]/35 bg-[#00B7FF]/10 px-2 md:px-2.5"
           >
             <svg viewBox="0 0 512 512" className="h-5 w-5 md:h-6 md:w-6" aria-hidden="true">
               <circle cx="256" cy="256" r="200" fill="none" stroke="#00d4ff" strokeWidth="30" />
@@ -44,14 +44,15 @@ export function AppTopBar({ app }: { app: AppState }) {
               the time flips down the world time zones; the
               weather flips down home detail + world cities */}
           <TopBarClock />
-          <TopBarWeather />
+          {/* Weather yields first on narrow phones so the rail keeps room */}
+          <div className="hidden min-[420px]:block"><TopBarWeather /></div>
 
           {/* 2 — search: inline from tablet up; icon + sheet on phone */}
           <div className="hidden min-w-0 max-w-md flex-1 md:block"><SearchField app={app} /></div>
           <button
             onClick={() => setPhoneSearchOpen((v) => !v)}
             aria-label="Search screens"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-[#151515] text-[#B8B8B8] md:hidden"
+            className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl border border-white/10 bg-[#151515] text-[#B8B8B8] md:hidden"
           >
             <Search className="h-4 w-4" />
           </button>
@@ -61,7 +62,7 @@ export function AppTopBar({ app }: { app: AppState }) {
           <button
             onClick={() => setAccountsOpen(true)}
             aria-label="Wallet"
-            className="flex h-9 w-11 shrink-0 items-center justify-center rounded-lg border md:h-10 md:w-12"
+            className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg border md:w-12"
             style={{
               backgroundColor: MTI6_TOPBAR.cardGlyph,
               borderColor: MTI6_TOPBAR.cardGlyphEdge,
@@ -84,7 +85,7 @@ export function AppTopBar({ app }: { app: AppState }) {
               the asset amount; scrollable, never wraps, active
               centred */}
         <nav
-          className="flex min-w-0 flex-1 items-center overflow-x-auto py-1"
+          className="flex min-w-[72px] flex-1 items-center overflow-x-auto py-1 [mask-image:linear-gradient(to_right,black_calc(100%-18px),transparent)]"
           style={{ gap: MTI6_RAIL.gapPx }}
         >
           {visibleWorlds.map((w) => {
@@ -94,7 +95,7 @@ export function AppTopBar({ app }: { app: AppState }) {
                 key={w.id}
                 ref={active ? activeRailBtnRef : undefined}
                 onClick={() => setActiveWorld(w.id)}
-                className="flex shrink-0 items-center gap-2 rounded-xl border py-1.5 text-xs font-medium transition"
+                className="flex min-h-[44px] shrink-0 items-center gap-2 rounded-xl border py-1.5 text-xs font-medium transition"
                 style={{
                   paddingInline: MTI6_RAIL.itemPadXPx,
                   backgroundColor: active ? MTI6_RAIL.activeBg : MTI6_RAIL.idleBg,
@@ -162,7 +163,7 @@ export function AppTopBar({ app }: { app: AppState }) {
               type="button"
               onClick={() => setMenuOpen(false)}
               aria-label="Close menu"
-              className="rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 font-mono text-[11px] text-[#E8EAF0]"
+              className="flex min-h-[44px] items-center rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 font-mono text-[11px] text-[#E8EAF0]"
             >
               ✕ CLOSE
             </button>
@@ -187,7 +188,7 @@ export function AppTopBar({ app }: { app: AppState }) {
             {/* Worlds */}
             <div>
               <div className="mb-2 font-mono text-[10px] tracking-widest text-[#00B7FF]">WORLDS</div>
-              <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-5">
+              <div className="grid grid-cols-2 gap-2">
                 {MENU_WORLD_IDS.map((id) => WORLDS.find((w) => w.id === id)!).map((w) => {
                   const active = activeWorld === w.id;
                   return (
@@ -220,7 +221,7 @@ export function AppTopBar({ app }: { app: AppState }) {
             {/* Screens */}
             <div>
               <div className="mb-2 font-mono text-[10px] tracking-widest text-[#00B7FF]">SCREENS</div>
-              <div className="grid grid-cols-2 gap-1.5 md:grid-cols-3 xl:grid-cols-4">
+              <div className="grid grid-cols-2 gap-1.5">
                 {WORLDS.filter((w) => !MENU_WORLD_IDS.includes(w.id)).map((w) => {
                   const active = activeWorld === w.id;
                   return (

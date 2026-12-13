@@ -132,8 +132,8 @@ export interface AppearanceSettings {
 export const DEFAULT_APPEARANCE: AppearanceSettings = {
   themeId: 'electric-blue',
   customTheme: null,
-  starGlow: 'blue',
-  starGlowCustom: '#00B7FF',
+  starGlow: 'purple',
+  starGlowCustom: '#8B5CFF',
   starAura: true,
   starIdle: true,
   starVoice: 'executive',

@@ -56,7 +56,7 @@ export function WalletSlideOver({ app }: { app: AppState }) {
               </div>
               <button
                 onClick={() => setAccountsOpen(false)}
-                className="rounded-lg p-1.5 text-[#B8B8B8] hover:bg-white/10 hover:text-white"
+                aria-label="Close wallet" className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[#B8B8B8] hover:bg-white/10 hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -92,11 +92,11 @@ export function WalletSlideOver({ app }: { app: AppState }) {
               </div>
               <div className="rounded-xl bg-[#151515] p-3.5">
                 <div className="font-semibold text-white">RAIL-A USD/JPY Custody</div>
-                <div className="mt-1 text-[#FF3B30] font-semibold">EXECUTE DISABLED / READ-ONLY</div>
+                <div className="mt-1 text-[#FFB020] font-semibold">EXECUTE DISABLED / READ-ONLY</div>
               </div>
               <div className="rounded-xl bg-[#151515] p-3.5">
                 <div className="font-semibold text-white">RAIL-B EUR &amp; RAIL-C GBP/CAD</div>
-                <div className="mt-1 text-[#FF3B30] font-semibold">READ-ONLY / DISABLED · Balance UNAVAILABLE</div>
+                <div className="mt-1 text-[#FFB020] font-semibold">READ-ONLY / DISABLED · Balance UNAVAILABLE</div>
               </div>
             </div>
           </div>
