@@ -1,6 +1,6 @@
 // Split from src/App.tsx (v265) — move-only refactor, no behaviour change.
 // The public API is unchanged: see src/App.tsx (barrel).
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Send, X } from 'lucide-react';
 import { STAR_EXPRESSIONS, STAR_PORTRAIT } from './star-avatar-data';
 import { type AppState } from './app-core';
@@ -17,8 +17,16 @@ export function StarOrb({ app }: { app: AppState }) {
   const confirmed = !urgent && alerts.some((a) => a.state === 'CONFIRMED');
   const orbState = urgent ? 'urgent' : confirmed ? 'confirmed' : starBusy || starOrbOpen ? 'active' : 'idle';
   const orbColor = orbState === 'urgent' ? '#FF3B30' : orbState === 'confirmed' ? '#FFB020' : orbState === 'active' ? '#00B7FF' : '#8B5CFF';
+  const orbRef = useRef<HTMLButtonElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const orbWasOpen = useRef(false);
   useEffect(() => {
-    if (!starOrbOpen) return;
+    if (!starOrbOpen) {
+      if (orbWasOpen.current) { orbWasOpen.current = false; orbRef.current?.focus(); }
+      return;
+    }
+    orbWasOpen.current = true;
+    inputRef.current?.focus();
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setStarOrbOpen(false); };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
@@ -29,7 +37,7 @@ export function StarOrb({ app }: { app: AppState }) {
       {starOrbOpen && <div aria-hidden className="fixed inset-0 z-[69] bg-black/65 backdrop-blur-[6px]" onClick={() => setStarOrbOpen(false)} />}
       <div className="fixed z-[70] flex flex-col items-end gap-2" style={{ bottom: 'calc(1.25rem + env(safe-area-inset-bottom))', right: 'calc(1.25rem + env(safe-area-inset-right))' }}>
         {starOrbOpen && (
-          <div className="mti6-star-panel max-h-[calc(100dvh-7rem)] w-[min(560px,calc(100vw-2.5rem))] overflow-y-auto rounded-2xl border border-[#00B7FF]/40 bg-[#101010] p-4 shadow-2xl text-xs">
+          <div id="mti6-star-panel" role="dialog" aria-label="STAR quick chat" className="mti6-star-panel max-h-[calc(100dvh-7rem)] w-[min(560px,calc(100vw-2.5rem))] overflow-y-auto rounded-2xl border border-[#00B7FF]/40 bg-[#101010] p-4 shadow-2xl text-xs">
             <div className="flex items-center justify-between border-b border-white/10 pb-2 mb-2">
               <span className="font-semibold text-[#00B7FF] flex items-center gap-1.5">
                 {/* STAR's face is the owner's designated portrait
@@ -59,7 +67,7 @@ export function StarOrb({ app }: { app: AppState }) {
             </p>
             <StarBrowserSurface />
             {starThread.length > 0 && (
-              <div className="mt-2 max-h-64 space-y-2 overflow-y-auto border-t border-white/10 pt-2 pr-1">
+              <div aria-live="polite" aria-label="STAR conversation" className="mt-2 max-h-64 space-y-2 overflow-y-auto border-t border-white/10 pt-2 pr-1">
                 {starThread.map((m, i) => (
                   <div
                     key={i}
@@ -128,7 +136,7 @@ export function StarOrb({ app }: { app: AppState }) {
                   </div>
                 ))}
                 {starBusy && (
-                  <p className="font-mono text-[10px] text-[#B8B8B8]">STAR IS THINKING…</p>
+                  <p role="status" className="font-mono text-[10px] text-[#B8B8B8]">STAR IS THINKING…</p>
                 )}
               </div>
             )}
@@ -148,6 +156,7 @@ export function StarOrb({ app }: { app: AppState }) {
               className="mt-2 flex items-center gap-2 border-t border-white/10 pt-2"
             >
               <input
+                ref={inputRef}
                 value={starInput}
                 onChange={(e) => setStarInput(e.target.value)}
                 placeholder="Ask STAR…"
@@ -166,9 +175,12 @@ export function StarOrb({ app }: { app: AppState }) {
           </div>
         )}
         <button
+          ref={orbRef}
           onClick={() => setStarOrbOpen((v) => !v)}
           aria-label="STAR Orb"
-          aria-pressed={starOrbOpen}
+          aria-expanded={starOrbOpen}
+          aria-haspopup="dialog"
+          aria-controls="mti6-star-panel"
           data-orb-state={orbState}
           title={orbState === 'urgent' ? 'STAR — ACTIVE alert' : orbState === 'confirmed' ? 'STAR — CONFIRMED alert (not active)' : orbState === 'active' ? 'STAR — listening/talking' : 'STAR — idle'}
           className="relative flex h-14 w-14 items-center justify-center overflow-visible rounded-full border-2 bg-[#101010] transition hover:scale-105"

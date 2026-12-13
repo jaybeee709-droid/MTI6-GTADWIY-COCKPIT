@@ -41,7 +41,7 @@ export function App() {
   if (lockState === 'checking') {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#050505] text-white">
-        <p className="font-mono text-xs text-[#B8B8B8]">Checking the owner lock…</p>
+        <p role="status" aria-live="polite" className="font-mono text-xs text-[#B8B8B8]">Checking the owner lock…</p>
       </div>
     );
   }
@@ -116,10 +116,11 @@ export function App() {
           directive moves it inline on ultra-wide only if all 22 screens
           fit, and 22 do not fit a 1600px bar, so that condition is
           never met. */}
+    <a href="#mti6-main" className="mti6-skip-link">Skip to main content</a>
     <AppTopBar app={app} />
     <WebTabStrip app={app} />
       {/* Main World Viewport */}
-      <main className={activeWorld === 'globe' ? 'w-full max-w-none flex-1 min-h-0 p-0' : 'mx-auto w-full max-w-[1600px] flex-1 p-4 md:p-6'}>
+      <main id="mti6-main" tabIndex={-1} aria-label={`${activeWorld} world`} className={activeWorld === 'globe' ? 'w-full max-w-none flex-1 min-h-0 p-0' : 'mx-auto w-full max-w-[1600px] flex-1 p-4 md:p-6'}>
         <WorldContent app={app} id={activeWorld} />
       </main>
     <FloatingWindows app={app} />

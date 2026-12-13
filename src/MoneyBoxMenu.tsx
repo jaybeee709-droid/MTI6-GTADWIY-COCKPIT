@@ -8,7 +8,7 @@
  * invented: FX is the Frankfurter ECB daily reference via the
  * gateway (unsupported fiat reads NO_DATA), balances follow the truth
  * hierarchy, paper is amber PAPER and cannot prepare/sign. */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { BookOpen, TrendingUp, ShieldAlert, Compass } from 'lucide-react';
 import { DISPLAY_CURRENCIES } from './currencies';
 import { CAPITAL_ASSETS, CAPITAL_BOT_COVERAGE, CAPITAL_COMPARISON, FX_SUPPORTED, capitalAssetOf, capitalIntelligenceOf, type CapitalAsset } from './capital-hub';
@@ -55,6 +55,16 @@ export function MoneyBoxMenu({
     () => loadWatchWallet()?.address ?? null,
   );
   const [fx, setFx] = useState<FxReference | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  // Esc closes the money box and returns focus to the dollar box.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { setOpen(false); triggerRef.current?.focus(); }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open]);
 
   useEffect(() => {
     if (!open || fx) return;
@@ -161,17 +171,17 @@ export function MoneyBoxMenu({
     !q || a.code.includes(q) || a.name.toUpperCase().includes(q) || a.region.toUpperCase().includes(q);
 
   const assetRow = (a: CapitalAsset) => (
-    <div key={a.code} className="flex items-center gap-1 rounded-lg px-1 hover:bg-[#202020]">
+    <div key={a.code} className="flex flex-wrap items-center gap-1 rounded-lg px-1 hover:bg-[#202020]">
       <button
         type="button"
         onClick={() => selectReal(a.code)}
-        className="flex min-w-0 flex-1 items-center justify-between rounded-lg px-1 py-1.5 text-left"
+        className="flex min-h-[44px] min-w-0 flex-1 items-center justify-between rounded-lg px-1 py-1.5 text-left"
       >
         <span className="truncate font-semibold text-white">
           {a.code}
           <span className="ml-2 font-normal text-[#B8B8B8]">{a.name}</span>
         </span>
-        <span className="shrink-0 font-mono text-[9px] uppercase text-[#B8B8B8]">
+        <span className="shrink-0 font-mono text-[10px] uppercase text-[#B8B8B8]">
           {!paper && realCode === a.code ? 'SELECTED · ' : ''}
           {BALANCE_TRUTH_LABEL[balanceTruth({ code: a.code, kind: a.kind, watchSaved: !!watchAddress })]}
         </span>
@@ -189,7 +199,7 @@ export function MoneyBoxMenu({
           type="button"
           aria-label={aria}
           onClick={() => setDetail({ mode, code: a.code })}
-          className="flex shrink-0 items-center gap-1 rounded border border-white/15 px-1.5 py-1 font-mono text-[9px] text-[#00B7FF] hover:bg-[#151515]"
+          className="flex min-h-[44px] shrink-0 items-center gap-1 rounded border border-white/15 px-2 py-1 font-mono text-[10px] text-[#00B7FF] hover:bg-[#151515]"
         >
           <Icon className="h-3 w-3" /> {label}
         </button>
@@ -202,6 +212,7 @@ export function MoneyBoxMenu({
   return (
     <div className="relative shrink-0">
       <button
+        ref={triggerRef}
         type="button"
         onClick={() => {
           setWatchAddress(loadWatchWallet()?.address ?? null);
@@ -209,16 +220,17 @@ export function MoneyBoxMenu({
         }}
         aria-label={`Money box: ${topLabel}, ${topValue}. Tap to open the Capital Intelligence Command Center.`}
         aria-expanded={open}
+        aria-haspopup="dialog"
         className="flex min-h-[44px] flex-col items-end justify-center rounded-lg border border-white/10 bg-[#151515] px-2 py-1 leading-tight"
       >
-        <span className="font-mono text-[9px] tracking-widest text-[#B8B8B8]">{topLabel}</span>
+        <span className="font-mono text-[10px] tracking-widest text-[#B8B8B8]">{topLabel}</span>
         <span className="text-sm font-semibold" style={{ color: paper ? '#FFB020' : MTI6_AMOUNT.noData }}>
           {topValue}
         </span>
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full z-40 mt-2 max-h-[80vh] w-96 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl border border-white/15 bg-[#101010] p-3 text-xs shadow-2xl">
+        <div role="dialog" aria-label="Capital Intelligence Command Center" className="absolute right-0 top-full z-40 mt-2 max-h-[80dvh] w-96 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl border border-white/15 bg-[#101010] p-3 text-xs shadow-2xl">
           <div className={`${micro} text-white`}>CAPITAL INTELLIGENCE COMMAND CENTER</div>
           <p className="mt-1 text-[11px] leading-snug text-[#B8B8B8]">
             A REAL MONEY · B PAPER CAPITAL · C CURRENCY INFO · D HOW IT EARNS · E STRATEGY · F RISK · G COMPARISON · H BOT COVERAGE · I WORLD GLOBE · J RISK COMMAND (36 FAMILIES) — kept separate. Exchange
@@ -235,7 +247,7 @@ export function MoneyBoxMenu({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search code, name or country…"
-            className="mt-2 h-9 w-full rounded-lg border border-white/15 bg-[#050505] px-2.5 text-xs text-white outline-none placeholder:text-[#B8B8B8]/60"
+            className="mt-2 min-h-[44px] w-full rounded-lg border border-white/15 bg-[#050505] px-2.5 text-xs text-white outline-none placeholder:text-[#B8B8B8]/60"
           />
 
           {/* REAL MONEY — FIAT */}
@@ -269,7 +281,7 @@ export function MoneyBoxMenu({
               setAccountsOpen(true);
               setOpen(false);
             }}
-            className="mt-2 rounded border border-[#00B7FF]/40 px-1.5 py-0.5 font-mono text-[10px] text-[#00B7FF] hover:bg-[#202020]"
+            className="mt-2 min-h-[44px] rounded border border-[#00B7FF]/40 px-2.5 py-0.5 font-mono text-[10px] text-[#00B7FF] hover:bg-[#202020]"
           >
             WALLET / ACCOUNTS
           </button>
@@ -298,7 +310,8 @@ export function MoneyBoxMenu({
                     key={mode}
                     type="button"
                     onClick={() => setDetail({ mode, code: detailAsset.code })}
-                    className={`rounded border px-1.5 py-0.5 font-mono text-[9px] hover:bg-[#202020] ${
+                    aria-pressed={detail.mode === mode}
+                    className={`min-h-[44px] rounded border px-2 py-0.5 font-mono text-[10px] hover:bg-[#202020] ${
                       detail.mode === mode
                         ? 'border-[#00B7FF] text-[#00B7FF]'
                         : 'border-white/15 text-[#B8B8B8]'
@@ -459,7 +472,7 @@ export function MoneyBoxMenu({
               <button
                 type="button"
                 onClick={() => setDetail(null)}
-                className="mt-2 w-full rounded-lg px-2 py-1.5 text-left text-[#B8B8B8] hover:bg-[#202020]"
+                className="mt-2 min-h-[44px] w-full rounded-lg px-2 py-1.5 text-left text-[#B8B8B8] hover:bg-[#202020]"
               >
                 ← Back
               </button>
@@ -471,7 +484,7 @@ export function MoneyBoxMenu({
             type="button"
             onClick={() => setBotsOpen((v) => !v)}
             aria-expanded={botsOpen}
-            className={`${micro} mt-4 block text-[#8B5CFF]`}
+            className={`${micro} mt-4 flex min-h-[44px] items-center text-[#8B5CFF]`}
           >
             H · BOT COVERAGE {botsOpen ? '▾' : '▸'}
           </button>
@@ -501,7 +514,8 @@ export function MoneyBoxMenu({
                 key={a}
                 type="button"
                 onClick={() => setAssetInput(a)}
-                className={`rounded border px-1.5 py-0.5 font-mono text-[10px] hover:bg-[#202020] ${
+                aria-pressed={assetInput.toUpperCase() === a}
+                className={`min-h-[44px] rounded border px-2.5 py-0.5 font-mono text-[10px] hover:bg-[#202020] ${
                   assetInput.toUpperCase() === a
                     ? 'border-[#FFB020] text-[#FFB020]'
                     : 'border-white/15 text-[#B8B8B8]'
@@ -518,28 +532,28 @@ export function MoneyBoxMenu({
               value={amountInput}
               onChange={(e) => setAmountInput(e.target.value)}
               placeholder="Amount"
-              className="h-9 w-28 rounded-lg border border-white/15 bg-[#050505] px-2.5 text-xs text-white outline-none placeholder:text-[#B8B8B8]/60"
+              className="min-h-[44px] w-28 rounded-lg border border-white/15 bg-[#050505] px-2.5 text-xs text-white outline-none placeholder:text-[#B8B8B8]/60"
             />
             <input
               aria-label="Paper crypto symbol"
               value={assetInput}
               onChange={(e) => setAssetInput(e.target.value.toUpperCase())}
               placeholder="CRYPTO"
-              className="h-9 w-24 rounded-lg border border-white/15 bg-[#050505] px-2.5 font-mono text-xs uppercase text-white outline-none placeholder:text-[#B8B8B8]/60"
+              className="min-h-[44px] w-24 rounded-lg border border-white/15 bg-[#050505] px-2.5 font-mono text-xs uppercase text-white outline-none placeholder:text-[#B8B8B8]/60"
             />
           </div>
           <div className="mt-2 flex gap-2">
             <button
               type="button"
               onClick={usePaper}
-              className="flex min-h-[40px] flex-1 items-center justify-center rounded-lg bg-[#FFB020] px-3 font-mono text-[10px] font-bold text-black"
+              className="flex min-h-[44px] flex-1 items-center justify-center rounded-lg bg-[#FFB020] px-3 font-mono text-[10px] font-bold text-black"
             >
               USE FAKE MONEY (PAPER)
             </button>
             <button
               type="button"
               onClick={() => selectReal(realCode)}
-              className="flex min-h-[40px] items-center justify-center rounded-lg border border-white/15 px-3 font-mono text-[10px] text-white hover:bg-[#202020]"
+              className="flex min-h-[44px] items-center justify-center rounded-lg border border-white/15 px-3 font-mono text-[10px] text-white hover:bg-[#202020]"
             >
               USE REAL
             </button>
@@ -547,8 +561,8 @@ export function MoneyBoxMenu({
           {msg && <p className="mt-2 text-[11px] leading-snug text-[#B8B8B8]">{msg}</p>}
           <button
             type="button"
-            onClick={() => setOpen(false)}
-            className="mt-2 w-full rounded-lg px-2 py-1.5 text-left text-[#B8B8B8] hover:bg-[#202020]"
+            onClick={() => { setOpen(false); triggerRef.current?.focus(); }}
+            className="mt-2 min-h-[44px] w-full rounded-lg px-2 py-1.5 text-left text-[#B8B8B8] hover:bg-[#202020]"
           >
             ✕ Close
           </button>

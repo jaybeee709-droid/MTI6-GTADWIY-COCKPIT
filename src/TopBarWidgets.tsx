@@ -33,8 +33,13 @@ function useClickOutside(onClose: () => void) {
     const handler = (e: MouseEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) onClose();
     };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', handler);
+      document.removeEventListener('keydown', onKey);
+    };
   }, [onClose]);
   return ref;
 }
@@ -104,16 +109,17 @@ export const TopBarClock: React.FC = () => {
         className={chipCls}
         aria-label={`Time in ${zone.city}: ${fmtTime(tz, now)}. Choose a world time zone.`}
         aria-expanded={open}
+        aria-haspopup="dialog"
         onClick={() => setOpen((v) => !v)}
       >
         <span className="font-mono text-xs font-semibold tabular-nums">{fmtTime(tz, now)}</span>
-        <span className="hidden font-mono text-[9px] tracking-widest text-[#B8B8B8] lg:block">
+        <span className="hidden font-mono text-[10px] tracking-widest text-[#B8B8B8] lg:block">
           {zone.city.toUpperCase()}
         </span>
         <ChevronDown className="h-3.5 w-3.5 text-[#B8B8B8]" />
       </button>
       {open && (
-        <div className={panelCls}>
+        <div className={panelCls} role="dialog" aria-label="World time zones">
           <div className={`${micro} mb-2`}>WORLD TIME — TAP A CITY TO PIN IT HERE</div>
           <div className="max-h-72 space-y-1 overflow-y-auto">
             {CLOCK_ZONES.map((z) => (
@@ -125,7 +131,8 @@ export const TopBarClock: React.FC = () => {
                   try { localStorage.setItem(ZONE_KEY, z.tz); } catch { /* choice kept for the session */ }
                   setOpen(false);
                 }}
-                className={`flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left hover:bg-[#202020] ${z.tz === tz ? 'bg-[#00B7FF]/10' : ''}`}
+                aria-pressed={z.tz === tz}
+                className={`flex min-h-[44px] w-full items-center justify-between rounded-lg px-2 py-1.5 text-left hover:bg-[#202020] ${z.tz === tz ? 'bg-[#00B7FF]/10' : ''}`}
               >
                 <span className="font-semibold text-white">
                   {z.city}
@@ -201,6 +208,7 @@ export const TopBarWeather: React.FC = () => {
         className={chipCls}
         aria-label={home?.value ? `Weather in the Bronx: ${Math.round(home.value.tempF)} degrees, ${hw?.label}. Open world weather.` : 'Weather — open world weather.'}
         aria-expanded={open}
+        aria-haspopup="dialog"
         onClick={() => setOpen((v) => !v)}
       >
         <HomeIcon className="h-4 w-4 text-[#FFB020]" />
@@ -210,7 +218,7 @@ export const TopBarWeather: React.FC = () => {
         <ChevronDown className="h-3.5 w-3.5 text-[#B8B8B8]" />
       </button>
       {open && (
-        <div className={panelCls}>
+        <div className={panelCls} role="dialog" aria-label="World weather">
           <div className={`${micro} mb-2`}>WEATHER — OPEN-METEO ({home?.status ?? 'LOADING'})</div>
           {home?.value ? (
             <div className="mb-2 space-y-0.5">

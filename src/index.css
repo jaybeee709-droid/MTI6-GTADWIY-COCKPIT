@@ -49,6 +49,41 @@
 @media (max-width: 640px) {
   button, a[role='button'] { touch-action: manipulation; }
 }
+/* Track 7 visual/a11y polish (2026-12-13). Colour law unchanged:
+   violet #8B5CFF STAR/AI, blue #00B7FF live/focus, green profit/
+   verified only, amber #FFB020 warning/paper, red active-critical
+   only, base #050505. Gamified professional, never casino. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { overscroll-behavior-y: none; }
+::selection { background: rgba(139, 92, 255, 0.45); color: #ffffff; }
+/* Skip link: first tab stop, visible only on keyboard focus. */
+.mti6-skip-link {
+  position: fixed; left: 0.75rem; top: -4rem; z-index: 100;
+  min-height: 44px; display: inline-flex; align-items: center;
+  padding: 0 1rem; border-radius: 0.75rem;
+  background: #101010; color: #ffffff;
+  border: 2px solid #8B5CFF; font: 600 13px/1 Inter, system-ui, sans-serif;
+  transition: top 0.15s ease;
+}
+.mti6-skip-link:focus-visible { top: calc(0.75rem + env(safe-area-inset-top)); }
+/* Focus ring also on programmatic / role-button targets. */
+[tabindex]:focus-visible, summary:focus-visible, a:focus-visible {
+  outline: 2px solid #00B7FF; outline-offset: 2px;
+}
+/* Touch floor utility: 44px coarse (phone/tablet), compact desktop. */
+.mti6-touch { min-height: 36px; }
+@media (pointer: coarse) {
+  .mti6-touch { min-height: 44px; min-width: 44px; }
+  button, a[role='button'], [role='button'] { touch-action: manipulation; }
+  select { min-height: 44px; }
+}
+@media (prefers-contrast: more) {
+  :focus-visible, [tabindex]:focus-visible { outline-width: 3px; }
+}
+@media (forced-colors: active) {
+  :focus-visible, [tabindex]:focus-visible { outline: 2px solid Highlight; }
+  .mti6-skip-link { border-color: Highlight; }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

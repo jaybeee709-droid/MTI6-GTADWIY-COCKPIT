@@ -1,30 +1,54 @@
 // Split from src/App.tsx (v265) — move-only refactor, no behaviour change.
 // The public API is unchanged: see src/App.tsx (barrel).
+import { useEffect, useRef } from 'react';
 import { Wallet, X } from 'lucide-react';
 import { DISPLAY_CURRENCIES } from './currencies';
 import { NetlifyPanel } from './worlds/NetlifyPanel';
 import { PinnablePanel } from './worlds/PinnedPanels';
 import { type AppState } from './app-core';
 
+// Track 7 overlay a11y: Esc closes, focus lands on Close on open
+// and returns to the invoking control on close.
+function useOverlayFocus(open: boolean, onClose: () => void) {
+  const closeRef = useRef<HTMLButtonElement | null>(null);
+  const closeFn = useRef(onClose);
+  closeFn.current = onClose;
+  useEffect(() => {
+    if (!open) return;
+    const returnTo = document.activeElement as HTMLElement | null;
+    closeRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closeFn.current(); };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      returnTo?.focus?.();
+    };
+  }, [open]);
+  return closeRef;
+}
+
 export function NetlifyOverlay({ app }: { app: AppState }) {
   const { netlifyOpen, setNetlifyOpen } = app;
+  const closeRef = useOverlayFocus(netlifyOpen, () => setNetlifyOpen(false));
   return (
     <>
       {/* Netlify pinned screen (v247) — the first pinned screen, opened
           from the menu. Wrapped in PinnablePanel: PIN, open-on-monitor,
           CAST, and close controls live on its title bar. */}
       {netlifyOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-[560px]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/60 p-4 backdrop-blur-sm"
+          onClick={(e) => { if (e.target === e.currentTarget) setNetlifyOpen(false); }}>
+          <div role="dialog" aria-modal="true" aria-labelledby="mti6-netlify-title" className="w-full max-w-[560px]">
             <div className="mb-2 flex items-center justify-between">
-              <span className="font-mono text-[10px] tracking-widest text-white">
+              <span id="mti6-netlify-title" className="font-mono text-[10px] tracking-widest text-white">
                 NETLIFY — PINNED SCREEN
               </span>
               <button
+                ref={closeRef}
                 type="button"
                 onClick={() => setNetlifyOpen(false)}
                 aria-label="Close Netlify screen"
-                className="rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 font-mono text-[11px] text-[#E8EAF0]"
+                className="flex min-h-[44px] items-center rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 font-mono text-[11px] text-[#E8EAF0]"
               >
                 ✕ CLOSE
               </button>
@@ -41,20 +65,23 @@ export function NetlifyOverlay({ app }: { app: AppState }) {
 
 export function WalletSlideOver({ app }: { app: AppState }) {
   const { accountsOpen, executionMode, setAccountsOpen } = app;
+  const closeRef = useOverlayFocus(accountsOpen, () => setAccountsOpen(false));
   return (
     <>
       {/* Wallet Slide-Over (the black card's panel) */}
       {accountsOpen && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-sm">
-          <div className="h-full w-full max-w-md border-l border-white/15 bg-[#101010] p-6 overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-sm"
+          onClick={(e) => { if (e.target === e.currentTarget) setAccountsOpen(false); }}>
+          <div role="dialog" aria-modal="true" aria-labelledby="mti6-wallet-title" className="h-full w-[min(28rem,100vw)] border-l border-white/15 bg-[#101010] p-6 overflow-y-auto" style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom))', paddingRight: 'calc(1.5rem + env(safe-area-inset-right))' }}>
             <div className="flex items-center justify-between border-b border-white/10 pb-4">
               <div>
-                <h3 className="text-base font-semibold">Wallet</h3>
+                <h3 id="mti6-wallet-title" className="text-base font-semibold">Wallet</h3>
                 <div className="text-[11px] text-[#B8B8B8]">
                   Currencies held · transactions · accounts rails
                 </div>
               </div>
               <button
+                ref={closeRef}
                 onClick={() => setAccountsOpen(false)}
                 aria-label="Close wallet" className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[#B8B8B8] hover:bg-white/10 hover:text-white"
               >
@@ -75,7 +102,7 @@ export function WalletSlideOver({ app }: { app: AppState }) {
                       className="flex items-center justify-between rounded-lg bg-[#101010] px-2 py-1.5"
                     >
                       <span className="font-semibold text-white">{c.code}</span>
-                      <span className="font-mono text-[9px] text-[#B8B8B8]">UNAVAILABLE</span>
+                      <span className="font-mono text-[10px] text-[#B8B8B8]">UNAVAILABLE</span>
                     </div>
                   ))}
                 </div>

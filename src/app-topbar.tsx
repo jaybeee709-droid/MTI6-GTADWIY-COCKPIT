@@ -1,5 +1,6 @@
 // Split from src/App.tsx (v265) — move-only refactor, no behaviour change.
 // The public API is unchanged: see src/App.tsx (barrel).
+import { useEffect, useRef } from 'react';
 import { Activity, CreditCard, Search } from 'lucide-react';
 import { TopBarClock, TopBarWeather } from './TopBarWidgets';
 import { MTI6_RAIL, MTI6_TOPBAR, MTI6_WORLD_OS } from './tokens';
@@ -11,6 +12,28 @@ import { SearchField } from './app-search-field';
 
 export function AppTopBar({ app }: { app: AppState }) {
   const { activeRailBtnRef, activeWorld, executionMode, menuOpen, openFloatingWindow, phoneSearchOpen, pinnedCurrency, selectFromMenu, setAccountsOpen, setActiveWorld, setExecutionMode, setMenuOpen, setNetlifyOpen, setPhoneSearchOpen, setPinnedCurrency, setViewMode, starConfigured, viewMode, visibleWorlds } = app;
+  // Drawer a11y (Track 7): a closed drawer must leave the tab order
+  // (inert), Esc closes, focus lands on Close when opened and
+  // returns to the MTI6 logo button when closed.
+  const logoRef = useRef<HTMLButtonElement | null>(null);
+  const menuCloseRef = useRef<HTMLButtonElement | null>(null);
+  const drawerRef = useRef<HTMLElement | null>(null);
+  const menuWasOpen = useRef(false);
+  useEffect(() => {
+    const drawer = drawerRef.current as (HTMLElement & { inert?: boolean }) | null;
+    if (drawer) drawer.inert = !menuOpen;
+    if (menuOpen) {
+      menuWasOpen.current = true;
+      menuCloseRef.current?.focus();
+      const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenuOpen(false); };
+      document.addEventListener('keydown', onKey);
+      return () => document.removeEventListener('keydown', onKey);
+    }
+    if (menuWasOpen.current) {
+      menuWasOpen.current = false;
+      logoRef.current?.focus();
+    }
+  }, [menuOpen, setMenuOpen]);
   return (
       <header
         className="sticky top-0 z-30 border-b"
@@ -22,9 +45,12 @@ export function AppTopBar({ app }: { app: AppState }) {
               mark echoes icons/icon.svg's rings with STAR's star
               at the centre) */}
           <button
+            ref={logoRef}
             onClick={() => setMenuOpen((v) => !v)}
             aria-label="MTI6 menu"
             aria-expanded={menuOpen}
+            aria-haspopup="dialog"
+            aria-controls="mti6-platform-menu"
             className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-2 rounded-xl border border-[#00B7FF]/35 bg-[#00B7FF]/10 px-2 md:px-2.5"
           >
             <svg viewBox="0 0 512 512" className="h-5 w-5 md:h-6 md:w-6" aria-hidden="true">
@@ -52,6 +78,8 @@ export function AppTopBar({ app }: { app: AppState }) {
           <button
             onClick={() => setPhoneSearchOpen((v) => !v)}
             aria-label="Search screens"
+            aria-expanded={phoneSearchOpen}
+            aria-controls="mti6-phone-search"
             className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl border border-white/10 bg-[#151515] text-[#B8B8B8] md:hidden"
           >
             <Search className="h-4 w-4" />
@@ -85,6 +113,7 @@ export function AppTopBar({ app }: { app: AppState }) {
               the asset amount; scrollable, never wraps, active
               centred */}
         <nav
+          aria-label="Screens"
           className="flex min-w-[72px] flex-1 items-center overflow-x-auto py-1 [mask-image:linear-gradient(to_right,black_calc(100%-18px),transparent)]"
           style={{ gap: MTI6_RAIL.gapPx }}
         >
@@ -94,6 +123,7 @@ export function AppTopBar({ app }: { app: AppState }) {
               <button
                 key={w.id}
                 ref={active ? activeRailBtnRef : undefined}
+                aria-current={active ? 'page' : undefined}
                 onClick={() => setActiveWorld(w.id)}
                 className="flex min-h-[44px] shrink-0 items-center gap-2 rounded-xl border py-1.5 text-xs font-medium transition"
                 style={{
@@ -127,7 +157,7 @@ export function AppTopBar({ app }: { app: AppState }) {
 
         {/* Phone search sheet — full width under the bar */}
         {phoneSearchOpen && (
-          <div className="border-t border-white/10 px-4 py-2 md:hidden">
+          <div id="mti6-phone-search" className="border-t border-white/10 px-4 py-2 md:hidden">
             <SearchField app={app} />
           </div>
         )}
@@ -151,6 +181,10 @@ export function AppTopBar({ app }: { app: AppState }) {
           }`}
         />
         <aside
+          ref={drawerRef}
+          id="mti6-platform-menu"
+          role="dialog"
+          aria-modal={menuOpen}
           aria-label="Platform menu"
           aria-hidden={!menuOpen}
           className={`fixed left-0 top-0 z-50 flex h-dvh w-[86vw] max-w-[380px] flex-col overflow-y-auto border-r border-white/10 bg-[#0B0B0B] shadow-2xl transition-transform duration-200 ${
@@ -160,6 +194,7 @@ export function AppTopBar({ app }: { app: AppState }) {
           <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
             <span className="font-mono text-[11px] font-semibold tracking-widest text-white">MTI6 MENU</span>
             <button
+              ref={menuCloseRef}
               type="button"
               onClick={() => setMenuOpen(false)}
               aria-label="Close menu"
@@ -229,7 +264,7 @@ export function AppTopBar({ app }: { app: AppState }) {
                       key={w.id}
                       type="button"
                       onClick={() => selectFromMenu(w.id)}
-                      className={`flex items-center gap-2 rounded-lg border px-2.5 py-2 text-left transition ${
+                      className={`flex min-h-[44px] items-center gap-2 rounded-lg border px-2.5 py-2 text-left transition ${
                         active
                           ? 'border-[#00B7FF] bg-[#00B7FF]/10 text-white'
                           : 'border-white/10 bg-[#101010] text-[#B8B8B8] hover:border-[#00B7FF]/50 hover:text-white'
@@ -243,7 +278,7 @@ export function AppTopBar({ app }: { app: AppState }) {
                       </span>
                       <span className="min-w-0">
                         <span className="block truncate text-[11px] font-semibold">{w.label}</span>
-                        <span className="block truncate text-[9px] text-[#B8B8B8]">
+                        <span className="block truncate text-[10px] text-[#B8B8B8]">
                           {MENU_DESC[w.id]}
                         </span>
                       </span>
@@ -266,10 +301,10 @@ export function AppTopBar({ app }: { app: AppState }) {
                   setNetlifyOpen(true);
                   setMenuOpen(false);
                 }}
-                className="mt-2 flex w-full items-center justify-between rounded-lg border border-[#8B5CFF]/40 bg-[#101010] px-2.5 py-2 text-left hover:border-[#8B5CFF]"
+                className="mt-2 flex min-h-[44px] w-full items-center justify-between rounded-lg border border-[#8B5CFF]/40 bg-[#101010] px-2.5 py-2 text-left hover:border-[#8B5CFF]"
               >
                 <span className="text-[11px] font-semibold text-white">NETLIFY — PINNED SCREEN</span>
-                <span className="text-[9px] text-[#B8B8B8]">DEPLOY · PREVIEW</span>
+                <span className="text-[10px] text-[#B8B8B8]">DEPLOY · PREVIEW</span>
               </button>
               <p className="mt-1.5 text-[10px] leading-snug text-[#B8B8B8]">
                 Pinned panels stay where you put them — drag, cast to a monitor, or unpin from
@@ -285,7 +320,7 @@ export function AppTopBar({ app }: { app: AppState }) {
                   <button
                     key={mode}
                     onClick={() => setViewMode(mode)}
-                    className={`rounded-lg px-3 py-1 text-xs font-medium transition ${
+                    className={`min-h-[44px] rounded-lg px-3 py-1 text-xs font-medium transition ${
                       viewMode === mode
                         ? 'bg-[#00B7FF] text-black font-semibold'
                         : 'text-[#B8B8B8] hover:text-white'
@@ -306,7 +341,7 @@ export function AppTopBar({ app }: { app: AppState }) {
                       <button
                         key={em}
                         onClick={() => setExecutionMode(em)}
-                        className={`rounded-md px-2 py-0.5 text-[11px] font-medium transition ${
+                        className={`min-h-[44px] rounded-md px-2.5 py-0.5 text-[11px] font-medium transition ${
                           executionMode === em
                             ? 'bg-[#8B5CFF] text-white'
                             : 'text-[#B8B8B8] hover:text-white'
@@ -320,7 +355,7 @@ export function AppTopBar({ app }: { app: AppState }) {
 
                 <button
                   onClick={() => openFloatingWindow(activeWorld)}
-                  className="rounded-xl border border-white/15 bg-[#151515] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#202020]"
+                  className="min-h-[44px] rounded-xl border border-white/15 bg-[#151515] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#202020]"
                 >
                   Pop Out World
                 </button>

@@ -131,7 +131,7 @@ const ParticipantWindows: React.FC = () => {
     if (w) { const dock = snapDock(w.x, stageW, w.w, prefs.dock); if (dock !== 'none') patch(d.id, { dock }); }
   };
   const animMs = entryExitMs(prefs.entryExit, reducedMotion);
-  const selCls = 'h-[36px] rounded-md border border-white/20 bg-[#101010] px-1 font-mono text-[9px] font-bold text-white';
+  const selCls = 'min-h-[44px] rounded-md border border-white/20 bg-[#101010] px-1.5 font-mono text-[10px] font-bold text-white';
   return (
     <div className="mx-3 mb-3 shrink-0">
       <style>{`@keyframes mti6-conv-fade{from{opacity:0}to{opacity:1}}@keyframes mti6-conv-slide{from{opacity:0;transform:translateX(-36px)}to{opacity:1;transform:none}}@keyframes mti6-conv-rise{from{opacity:0;transform:translateY(36px)}to{opacity:1;transform:none}}`}</style>
@@ -143,29 +143,29 @@ const ParticipantWindows: React.FC = () => {
       </button>
       {settingsOpen && (<>
       <div aria-label="Conversational v3 settings" className="mb-1.5 flex flex-wrap items-center gap-1.5 rounded-xl border border-[#8B5CFF]/40 bg-[#050505]/85 p-1.5">
-        <span className="font-mono text-[9px] font-bold text-white">CONVERSATIONAL v3</span>
-        <label className="font-mono text-[8px] text-[#B8B8B8]">LAYOUT
+        <span className="font-mono text-[10px] font-bold text-white">CONVERSATIONAL v3</span>
+        <label className="font-mono text-[10px] text-[#B8B8B8]">LAYOUT
           <select aria-label="Conversation layout" className={selCls} value={prefs.layout}
             onChange={(e) => { const layout = e.target.value as ConversationalPrefs['layout']; updatePrefs({ ...prefs, layout }); applyLayout(layout); }}>
             {CONVERSATION_LAYOUTS.map((l) => <option key={l.id} value={l.id} title={l.note}>{l.label}</option>)}
           </select></label>
-        <label className="font-mono text-[8px] text-[#B8B8B8]">ENTRY/EXIT
+        <label className="font-mono text-[10px] text-[#B8B8B8]">ENTRY/EXIT
           <select aria-label="Entry exit style" className={selCls} value={prefs.entryExit}
             onChange={(e) => updatePrefs({ ...prefs, entryExit: e.target.value as ConversationalPrefs['entryExit'] })}>
             {ENTRY_EXIT_STYLES.map((l) => <option key={l.id} value={l.id} title={l.note}>{l.label}</option>)}
           </select></label>
-        <label className="font-mono text-[8px] text-[#B8B8B8]">DEFAULT DOCK
+        <label className="font-mono text-[10px] text-[#B8B8B8]">DEFAULT DOCK
           <select aria-label="Default dock" className={selCls} value={prefs.dock.defaultDock}
             onChange={(e) => updatePrefs({ ...prefs, dock: { ...prefs.dock, defaultDock: e.target.value as Dock } })}>
             {(['none', 'left', 'right', 'bottom'] as Dock[]).map((d) => <option key={d} value={d}>{d.toUpperCase()}</option>)}
           </select></label>
-        <label className="flex min-h-[36px] items-center gap-1 font-mono text-[8px] text-white">
-          <input type="checkbox" checked={prefs.dock.snapToEdge}
+        <label className="flex min-h-[44px] items-center gap-1.5 font-mono text-[10px] text-white">
+          <input type="checkbox" className="h-5 w-5 shrink-0" checked={prefs.dock.snapToEdge}
             onChange={(e) => updatePrefs({ ...prefs, dock: { ...prefs.dock, snapToEdge: e.target.checked } })} /> SNAP TO EDGE</label>
-        <label className="flex min-h-[36px] items-center gap-1 font-mono text-[8px] text-white">
-          <input type="checkbox" checked={prefs.dock.autoDockOnMinimize}
+        <label className="flex min-h-[44px] items-center gap-1.5 font-mono text-[10px] text-white">
+          <input type="checkbox" className="h-5 w-5 shrink-0" checked={prefs.dock.autoDockOnMinimize}
             onChange={(e) => updatePrefs({ ...prefs, dock: { ...prefs.dock, autoDockOnMinimize: e.target.checked } })} /> AUTO-DOCK ON MINIMIZE</label>
-        <span className="font-mono text-[8px] text-[#00B7FF]" aria-label="Response priority queue">
+        <span className="font-mono text-[10px] text-[#00B7FF]" aria-label="Response priority queue">
           RESPONSE ORDER: {queue.length ? queue.map((q) => q.name).join(' → ') : 'NOBODY CAN SPEAK — unmute a participant'}
         </span>
       </div>
@@ -175,17 +175,17 @@ const ParticipantWindows: React.FC = () => {
           return (
             <button key={b.id} type="button" aria-pressed={isIn} aria-label={`${isIn ? 'Remove' : 'Invite'} ${b.name} ${isIn ? 'from' : 'to'} conversation`}
               onClick={() => (isIn ? leave(b) : join(b))}
-              className={`min-h-[36px] rounded-md border px-1.5 font-mono text-[8px] font-bold ${isIn ? 'border-[#8B5CFF] bg-[#8B5CFF]/30 text-white' : 'border-white/20 text-[#B8B8B8]'}`}>
+              className={`min-h-[44px] rounded-md border px-2.5 font-mono text-[10px] font-bold ${isIn ? 'border-[#8B5CFF] bg-[#8B5CFF]/30 text-white' : 'border-white/20 text-[#B8B8B8]'}`}>
               {isIn ? '−' : '+'} {b.name}
             </button>
           );
         })}
       </div>
       </>)}
-    <div ref={stageRef} className="relative h-[300px] overflow-hidden rounded-2xl border border-white/12 bg-[#050505]/55"
+    <div ref={stageRef} className="relative h-[360px] overflow-hidden rounded-2xl border border-white/12 bg-[#050505]/55 sm:h-[320px]"
       aria-label="Multi-bot participant windows" onPointerMove={onPointerMove} onPointerUp={onPointerUp}>
-      <span className="absolute left-2 top-2 z-10 font-mono text-[9px] font-bold text-[#B8B8B8]">
-        PARTICIPANT WINDOWS · {prefs.layout.toUpperCase()} · DRAG · RESIZE · DOCK / MINIMIZE / LEAVE
+      <span className="absolute left-2 top-2 z-10 font-mono text-[10px] font-bold text-[#B8B8B8]">
+        PARTICIPANT WINDOWS · {prefs.layout.toUpperCase()} · DRAG OR ARROW KEYS · RESIZE · DOCK / MINIMIZE / LEAVE
       </span>
       {participants.map((bot) => {
         const w = wins.find((v) => v.id === bot.id)!;
@@ -203,27 +203,35 @@ const ParticipantWindows: React.FC = () => {
               opacity: w.leaving ? 0 : level === 'muted' ? 0.55 : 1,
               transition: animMs ? `opacity ${animMs}ms ease` : undefined,
               animation: animMs && !w.leaving ? `mti6-conv-${prefs.entryExit} ${animMs}ms ease` : undefined }}>
-            <header className="flex min-h-[40px] cursor-grab touch-none items-center gap-1 px-2 active:cursor-grabbing"
+            <header tabIndex={0} aria-label={`${bot.name} window header. Arrow keys move this window.`}
+              className="flex min-h-[44px] cursor-grab touch-none flex-wrap items-center gap-1 px-2 py-1 active:cursor-grabbing"
               style={{ background: `${color}33` }}
+              onKeyDown={(e) => {
+                const step = e.shiftKey ? 24 : 8;
+                if (e.key === 'ArrowLeft') { e.preventDefault(); patch(bot.id, { x: Math.max(0, w.x - step), dock: 'none' }); }
+                if (e.key === 'ArrowRight') { e.preventDefault(); patch(bot.id, { x: w.x + step, dock: 'none' }); }
+                if (e.key === 'ArrowUp') { e.preventDefault(); patch(bot.id, { y: Math.max(0, w.y - step), dock: 'none' }); }
+                if (e.key === 'ArrowDown') { e.preventDefault(); patch(bot.id, { y: w.y + step, dock: 'none' }); }
+              }}
               onPointerDown={(e) => { const r = (e.currentTarget.parentElement as HTMLElement).getBoundingClientRect(); dragRef.current = { id: bot.id, dx: e.clientX - r.left, dy: e.clientY - r.top, mode: 'move' }; }}>
               <span aria-hidden style={{ color }}>●</span>
               <span className="font-mono text-[10px] font-bold text-white">{bot.name}</span>
-              <span className="font-mono text-[7px] font-bold text-[#00B7FF]">{priorityLabel({ name: bot.name, level, rank: 0, joinedAt: w.joinedAt, urgentAlert: false }, queue)}</span>
-              <span className="ml-auto flex gap-0.5" onPointerDown={(e) => e.stopPropagation()}>
+              <span className="font-mono text-[10px] font-bold text-[#00B7FF]">{priorityLabel({ name: bot.name, level, rank: 0, joinedAt: w.joinedAt, urgentAlert: false }, queue)}</span>
+              <span className="ml-auto flex flex-wrap gap-1" onPointerDown={(e) => e.stopPropagation()}>
                 <button type="button" aria-label={`Participation level ${bot.name} ${level}, tap to change`}
                   title={PARTICIPATION_LEVELS.find((l) => l.id === level)?.note}
                   onClick={() => cycleLevel(bot)}
-                  className="flex h-8 items-center rounded border border-[#8B5CFF]/60 px-1 font-mono text-[7px] font-bold text-white">{level.toUpperCase()}</button>
-                <button type="button" aria-label={`${w.expanded ? 'Collapse' : 'Expand'} ${bot.name} bubble`} onClick={() => patch(bot.id, { expanded: !w.expanded })} className="flex h-8 w-8 items-center justify-center rounded border border-white/20 font-mono text-[10px] text-white">{w.expanded ? '▾' : '▸'}</button>
+                  className="flex min-h-[44px] items-center rounded border border-[#8B5CFF]/60 px-2 font-mono text-[10px] font-bold text-white">{level.toUpperCase()}</button>
+                <button type="button" aria-label={`${w.expanded ? 'Collapse' : 'Expand'} ${bot.name} bubble`} aria-expanded={w.expanded} onClick={() => patch(bot.id, { expanded: !w.expanded })} className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded border border-white/20 font-mono text-[10px] text-white">{w.expanded ? '▾' : '▸'}</button>
                 <button type="button" aria-label={`Minimize ${bot.name} window`} aria-pressed={w.minimized}
                   onClick={() => patch(bot.id, { minimized: !w.minimized, dock: !w.minimized && prefs.dock.autoDockOnMinimize ? 'bottom' : w.dock })}
-                  className="flex h-8 w-8 items-center justify-center rounded border border-white/20 font-mono text-[10px] text-white">—</button>
+                  className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded border border-white/20 font-mono text-[10px] text-white">—</button>
                 {(['left', 'right', 'bottom'] as Dock[]).map((d) => (
                   <button key={d} type="button" aria-label={`Dock ${bot.name} ${d}`} aria-pressed={w.dock === d}
                     onClick={() => patch(bot.id, { dock: w.dock === d ? 'none' : d, minimized: false })}
-                    className="flex h-8 items-center rounded border border-white/20 px-1 font-mono text-[8px] text-white">{d[0].toUpperCase()}</button>
+                    className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded border border-white/20 px-1 font-mono text-[10px] text-white">{d[0].toUpperCase()}</button>
                 ))}
-                <button type="button" aria-label={`${bot.name} leave conversation`} onClick={() => leave(bot)} className="flex h-8 w-8 items-center justify-center rounded border border-white/20 font-mono text-[10px] text-white">✕</button>
+                <button type="button" aria-label={`${bot.name} leave conversation`} onClick={() => leave(bot)} className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded border border-white/20 font-mono text-[10px] text-white">✕</button>
               </span>
             </header>
             {!w.minimized && w.expanded && (
@@ -234,8 +242,8 @@ const ParticipantWindows: React.FC = () => {
               </div>
             )}
             {!w.minimized && (
-              <span role="button" aria-label={`Resize ${bot.name} window`} tabIndex={0}
-                className="absolute bottom-0 right-0 flex h-7 w-7 cursor-nwse-resize touch-none items-end justify-end p-0.5 font-mono text-[10px] text-[#B8B8B8]"
+              <span role="button" aria-label={`Resize ${bot.name} window with left and right arrow keys`} tabIndex={0}
+                className="absolute bottom-0 right-0 flex h-11 w-11 cursor-nwse-resize touch-none items-end justify-end p-1 font-mono text-[10px] text-[#B8B8B8]"
                 onPointerDown={(e) => { e.stopPropagation(); const r = (e.currentTarget.parentElement as HTMLElement).getBoundingClientRect(); dragRef.current = { id: bot.id, dx: r.left - (e.currentTarget.offsetParent as HTMLElement).getBoundingClientRect().left, dy: 0, mode: 'resize' }; }}
                 onKeyDown={(e) => { const stageW = stageRef.current?.clientWidth ?? 900; if (e.key === 'ArrowRight') patch(bot.id, { w: Math.min(520, stageW - 16, w.w + 24) }); if (e.key === 'ArrowLeft') patch(bot.id, { w: Math.max(160, w.w - 24) }); }}>
                 ⤡
@@ -250,6 +258,11 @@ const ParticipantWindows: React.FC = () => {
 };
 
 export const BotTalkFullScreen: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+  React.useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose]);
   const [bot, setBot] = React.useState<BotRef>(BOTS[0]);
   const [speaking, setSpeaking] = React.useState(false);
   const lines = linesFor(bot);
@@ -260,7 +273,7 @@ export const BotTalkFullScreen: React.FC<{ onClose: () => void }> = ({ onClose }
       : <TribeFigure principalId={bot.id} size={300} expression={speaking ? 'talking' : 'idle'} speaking={speaking} />;
   return (
     <div className="absolute inset-0 z-50 flex flex-col bg-[#050505]/60 backdrop-blur-md"
-      role="dialog" aria-label={`Talk full screen with ${bot.name}; prior screen faded behind`}>
+      role="dialog" aria-modal="true" aria-label={`Talk full screen with ${bot.name}; prior screen faded behind. Press Escape to close.`}>
       <div className="flex flex-wrap items-center gap-2 px-3 py-2">
         <span className="font-mono text-[11px] font-bold tracking-widest text-white">
           TALK — {bot.name} · FULL SCREEN

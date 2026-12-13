@@ -1,5 +1,6 @@
 // Split from src/App.tsx (v265) — move-only refactor, no behaviour change.
 // The public API is unchanged: see src/App.tsx (barrel).
+import { useEffect } from 'react';
 import { ChevronLeft, ChevronRight, Maximize2, Minimize2, Pin, Search, X } from 'lucide-react';
 import { type AppState } from './app-core';
 import { WorldContent } from './app-worlds';
@@ -14,7 +15,7 @@ export function WebTabStrip({ app }: { app: AppState }) {
           pinning keeps it across sessions. */}
       {webTabs.length > 0 && (
         <div className="border-b border-white/10 bg-[#0b0b0b]">
-          <div className="mx-auto flex w-full max-w-[1600px] items-center gap-1.5 overflow-x-auto px-4 py-1.5">
+          <div role="region" aria-label="Web tabs" className="mx-auto flex w-full max-w-[1600px] items-center gap-1.5 overflow-x-auto px-4 py-1.5">
             <span className="shrink-0 font-mono text-[9px] tracking-widest text-[#B8B8B8]">
               WEB TABS
               {webTabs.some((t) => t.pinned)
@@ -35,7 +36,7 @@ export function WebTabStrip({ app }: { app: AppState }) {
                   onClick={() => moveWebTab(tab.id, -1)}
                   aria-label={`Move tab ${tab.title} left`}
                   title="Move left"
-                  className="flex min-h-[32px] min-w-[32px] items-center justify-center text-[#B8B8B8] hover:text-white"
+                  className="flex min-h-[44px] min-w-[44px] items-center justify-center text-[#B8B8B8] hover:text-white md:min-h-[36px] md:min-w-[36px]"
                 >
                   <ChevronLeft className="h-3 w-3" />
                 </button>
@@ -44,7 +45,7 @@ export function WebTabStrip({ app }: { app: AppState }) {
                   onClick={() => moveWebTab(tab.id, 1)}
                   aria-label={`Move tab ${tab.title} right`}
                   title="Move right"
-                  className="flex min-h-[32px] min-w-[32px] items-center justify-center text-[#B8B8B8] hover:text-white"
+                  className="flex min-h-[44px] min-w-[44px] items-center justify-center text-[#B8B8B8] hover:text-white md:min-h-[36px] md:min-w-[36px]"
                 >
                   <ChevronRight className="h-3 w-3" />
                 </button>
@@ -53,7 +54,7 @@ export function WebTabStrip({ app }: { app: AppState }) {
                   onClick={() => togglePinTab(tab.id)}
                   aria-label={tab.pinned ? `Unpin tab ${tab.title}` : `Pin tab ${tab.title}`}
                   title={tab.pinned ? 'Pinned — tap to unpin' : 'Pin this tab'}
-                  className={`flex min-h-[32px] min-w-[32px] items-center justify-center ${tab.pinned ? 'text-[#8B5CFF]' : 'text-[#B8B8B8] hover:text-white'}`}
+                  className={`flex min-h-[44px] min-w-[44px] items-center justify-center md:min-h-[36px] md:min-w-[36px] ${tab.pinned ? 'text-[#8B5CFF]' : 'text-[#B8B8B8] hover:text-white'}`}
                 >
                   <Pin className="h-3 w-3" />
                 </button>
@@ -63,7 +64,7 @@ export function WebTabStrip({ app }: { app: AppState }) {
                 <button
                   type="button"
                   onClick={() => reopenWebTab(tab)}
-                  className="max-w-[160px] truncate hover:text-white"
+                  className="flex min-h-[44px] max-w-[160px] items-center truncate hover:text-white md:min-h-[36px]"
                   title={
                     tab.kind === 'search' ? `Search: ${tab.query}` : tab.url
                   }
@@ -74,7 +75,7 @@ export function WebTabStrip({ app }: { app: AppState }) {
                   type="button"
                   onClick={() => closeWebTab(tab.id)}
                   aria-label={`Close tab ${tab.title}`}
-                  className="flex min-h-[32px] min-w-[32px] items-center justify-center text-[#B8B8B8] hover:text-white"
+                  className="flex min-h-[44px] min-w-[44px] items-center justify-center text-[#B8B8B8] hover:text-white md:min-h-[36px] md:min-w-[36px]"
                 >
                   <X className="h-3 w-3" />
                 </button>
@@ -89,6 +90,15 @@ export function WebTabStrip({ app }: { app: AppState }) {
 
 export function FloatingWindows({ app }: { app: AppState }) {
   const { closeFloatingWindow, floatingWindows, toggleMinimizeWindow } = app;
+  // Esc closes the most recent floating window (keyboard parity).
+  useEffect(() => {
+    if (floatingWindows.length === 0) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeFloatingWindow(floatingWindows[floatingWindows.length - 1].id);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [floatingWindows, closeFloatingWindow]);
   return (
     <>
       {/* Floating Window Manager */}
@@ -97,6 +107,8 @@ export function FloatingWindows({ app }: { app: AppState }) {
           {floatingWindows.map((win) => (
             <div
               key={win.id}
+              role="region"
+              aria-label={`${win.title} floating window`}
               className="mti6-float-win w-[min(380px,calc(100vw-2rem))] max-h-[calc(100dvh-9rem)] overflow-y-auto rounded-2xl border border-white/20 bg-[#101010] shadow-2xl"
             >
               <div className="flex items-center justify-between border-b border-white/10 bg-[#181818] px-3 py-2">
