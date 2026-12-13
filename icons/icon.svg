@@ -1,23 +1,62 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="MTI6-GTADWIY-COCKPIT logo">
-  <title>MTI6-GTADWIY-COCKPIT</title>
-  <rect width="512" height="512" fill="#0a0e14"/>
-  <circle cx="256" cy="256" r="184" fill="none" stroke="#00d4ff" stroke-width="13"/>
-  <circle cx="256" cy="256" r="143" fill="none" stroke="#0a7ea6" stroke-width="6"/>
-  <g stroke="#00dcff" stroke-width="5">
-    <line x1="256" y1="79"  x2="256" y2="97"/>
-    <line x1="353" y1="103" x2="344" y2="119"/>
-    <line x1="421" y1="171" x2="405" y2="180"/>
-    <line x1="445" y1="256" x2="427" y2="256"/>
-    <line x1="421" y1="341" x2="405" y2="332"/>
-    <line x1="353" y1="409" x2="344" y2="393"/>
-    <line x1="256" y1="433" x2="256" y2="415"/>
-    <line x1="159" y1="409" x2="168" y2="393"/>
-    <line x1="91"  y1="341" x2="107" y2="332"/>
-    <line x1="67"  y1="256" x2="85"  y2="256"/>
-    <line x1="91"  y1="171" x2="107" y2="180"/>
-    <line x1="159" y1="103" x2="168" y2="119"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="MTI6 GTADWIY globe logo">
+  <title>MTI6 GTADWIY</title>
+  <rect width="512" height="512" fill="#020A16"/>
+  <defs>
+    <radialGradient id="sphere" cx="38%" cy="32%" r="78%">
+      <stop offset="0%" stop-color="#0A2A4A"/>
+      <stop offset="55%" stop-color="#04182E"/>
+      <stop offset="100%" stop-color="#020A16"/>
+    </radialGradient>
+    <clipPath id="globe-clip"><circle cx="256" cy="256" r="170"/></clipPath>
+  </defs>
+  <!-- swivel / orbit rings -->
+  <g fill="none" stroke="#00CFFF">
+    <ellipse cx="256" cy="256" rx="232" ry="66" stroke-width="4" opacity="0.85" transform="rotate(-18 256 256)"/>
+    <ellipse cx="256" cy="256" rx="232" ry="66" stroke-width="2.5" opacity="0.5" transform="rotate(28 256 256)"/>
   </g>
-  <line x1="256" y1="256" x2="333" y2="166" stroke="#ff5050" stroke-width="10" stroke-linecap="round"/>
-  <circle cx="256" cy="256" r="13" fill="#ff5050"/>
-  <text x="256" y="345" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="82" fill="#e6f0ff">M6</text>
+  <circle cx="256" cy="256" r="170" fill="url(#sphere)"/>
+  <g clip-path="url(#globe-clip)">
+    <!-- darker electric-blue land mask -->
+    <g fill="#0B4F8A" stroke="#1E90FF" stroke-width="2" opacity="0.92">
+      <path d="M110 192 L136 150 L176 130 L216 140 L236 166 L220 190 L236 206 L210 226 L186 214 L170 242 L150 230 L136 252 L126 220 L104 210 Z"/>
+      <path d="M176 272 L206 260 L226 286 L216 332 L196 376 L180 340 L166 300 Z"/>
+      <path d="M254 152 L286 134 L312 150 L300 176 L274 186 L254 174 Z"/>
+      <path d="M260 206 L306 196 L330 226 L320 286 L290 332 L270 286 L250 240 Z"/>
+      <path d="M314 142 L376 130 L412 160 L396 202 L360 212 L346 242 L330 206 L310 180 Z"/>
+      <path d="M364 300 L406 294 L416 324 L386 340 L360 326 Z"/>
+    </g>
+    <!-- electric-blue latitude / longitude wireframe grid -->
+    <g fill="none" stroke="#00CFFF" stroke-width="2" opacity="0.65">
+      <ellipse cx="256" cy="156" rx="150" ry="18"/>
+      <ellipse cx="256" cy="206" rx="168" ry="22"/>
+      <ellipse cx="256" cy="256" rx="170" ry="24"/>
+      <ellipse cx="256" cy="306" rx="168" ry="22"/>
+      <ellipse cx="256" cy="356" rx="150" ry="18"/>
+      <ellipse cx="256" cy="256" rx="56" ry="170"/>
+      <ellipse cx="256" cy="256" rx="112" ry="170"/>
+      <line x1="256" y1="86" x2="256" y2="426"/>
+      <line x1="86" y1="256" x2="426" y2="256"/>
+    </g>
+  </g>
+  <circle cx="256" cy="256" r="170" fill="none" stroke="#00CFFF" stroke-width="6"/>
+  <!-- glowing nodes -->
+  <g fill="#D8F6FF" stroke="#00CFFF" stroke-width="2">
+      <circle cx="256" cy="86" r="6"/>
+      <circle cx="150" cy="150" r="6"/>
+      <circle cx="256" cy="156" r="6"/>
+      <circle cx="362" cy="150" r="6"/>
+      <circle cx="106" cy="256" r="6"/>
+      <circle cx="186" cy="206" r="6"/>
+      <circle cx="326" cy="206" r="6"/>
+      <circle cx="406" cy="256" r="6"/>
+      <circle cx="186" cy="306" r="6"/>
+      <circle cx="256" cy="356" r="6"/>
+      <circle cx="326" cy="306" r="6"/>
+      <circle cx="150" cy="362" r="6"/>
+      <circle cx="362" cy="362" r="6"/>
+      <circle cx="256" cy="426" r="6"/>
+      <circle cx="476" cy="184" r="7"/>
+      <circle cx="52" cy="366" r="7"/>
+  </g>
+  <text x="256" y="268" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="32" letter-spacing="2" fill="#00CFFF" stroke="#020A16" stroke-width="5" paint-order="stroke">MTI6 GTADWIY</text>
 </svg>

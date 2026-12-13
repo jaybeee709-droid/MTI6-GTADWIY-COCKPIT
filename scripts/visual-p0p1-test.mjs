@@ -42,9 +42,11 @@ check('floating window min() width + safe-area, close not red',
   strips.includes('env(safe-area-inset-bottom)') && !strips.includes('#FF3B30'));
 
 const globe = read('src/worlds/CryptoGlobe58.tsx');
-check('crypto phone sphere header 180px', globe.includes('h-[180px] w-[180px]') && globe.includes('CRYPTO GLOBE'));
-check('tablet two concentric rings, chip min-h-44 all sizes',
-  globe.includes('Two concentric rings') && globe.includes('min-h-[44px] max-w-[150px]') &&
+check('crypto phone compact no-text sphere header', globe.includes('w-[200px]') &&
+  globe.includes('showLabel={false}') && !globe.includes('CRYPTO GLOBE'));
+check('58 evenly-spaced pins around wireframe sphere, phone chips min-h-44',
+  globe.includes('360 - 90') && globe.includes('500 + 286 * cos') &&
+  globe.includes('min-h-[44px] max-w-[150px]') &&
   !globe.includes('md:min-h-[36px]'));
 check('dialog Esc/backdrop/focus trap/return, size row hidden <sm',
   globe.includes("e.key === 'Escape'") && globe.includes('e.target === e.currentTarget') &&

@@ -71,17 +71,49 @@ check('trading brief empty evidence = NO_DATA, qualitative only',
   !/confidence|win ?rate|risk grade|bullish|bearish|%/i.test(JSON.stringify(brief)));
 check('progress honesty guard clean', progressHonestyViolations().length === 0, progressHonestyViolations().join(','));
 
-// --- package 3: responsive ring/grouping + talk stage (source checks) ---
+// --- logo / Crypto Globe pins (2026-12-13, Daniel screenshot) ---
 import { readFileSync } from 'node:fs';
 const cg = readFileSync('src/worlds/CryptoGlobe58.tsx', 'utf8');
-check('tablet md ring scaled (not lg-only)',
-  /min-h-\[680px\] md:block lg:min-h-\[760px\]/.test(cg) &&
-  /h-\[300px\] w-\[300px\][^"]*md:block lg:h-\[430px\]/.test(cg));
-check('phone grouped all-58, dimmed not hidden',
-  /md:hidden/.test(cg) && /ALL 58 SHOWN/.test(cg) && /opacity-30/.test(cg) &&
+const mark = readFileSync('src/Mti6GlobeMark.tsx', 'utf8');
+const icon = readFileSync('icons/icon.svg', 'utf8');
+const favicon = readFileSync('favicon.svg', 'utf8');
+const topbar = readFileSync('src/app-topbar.tsx', 'utf8');
+for (const [name, svg] of [['icon.svg', icon], ['favicon.svg', favicon]]) {
+  check(`${name}: electric-blue wireframe globe, land mask, swivel rings, nodes`,
+    svg.includes('#00CFFF') && svg.includes('#0B4F8A') &&
+    /rotate\(-18/.test(svg) && /rotate\(28/.test(svg) &&
+    svg.includes('land mask') && svg.includes('glowing nodes') &&
+    (svg.match(/<ellipse/g) || []).length >= 9);
+  check(`${name}: small MTI6 GTADWIY centre text in outline colour, no red needle / big M6`,
+    />MTI6 GTADWIY<\/text>/.test(svg) && /font-size="32"[^>]*fill="#00CFFF"/.test(svg) &&
+    !/ff5050/i.test(svg) && !/>M6</.test(svg));
+}
+check('shared globe mark: same colours/geometry, label only when asked',
+  mark.includes("MTI6_GLOBE_OUTLINE = '#00CFFF'") &&
+  mark.includes("MTI6_GLOBE_LAND = '#0B4F8A'") &&
+  /showLabel &&/.test(mark) && mark.includes('MTI6 GTADWIY') &&
+  !/ff5050/i.test(mark));
+check('top bar uses the shared globe logo mark',
+  topbar.includes("from './Mti6GlobeMark'") && /<Mti6GlobeMark/.test(topbar));
+check('crypto sphere is the shared wireframe globe with NO centre text',
+  (cg.match(/<Mti6GlobeMark showLabel=\{false\}/g) || []).length === 2 &&
+  !cg.includes('CRYPTO GLOBE') && !cg.includes('STAR COMMANDS') &&
+  !cg.includes('DISCOVERED</p>'));
+check('58 pins evenly spaced, stem from sphere edge to chip, category accent',
+  /i \/ CRYPTO_WORKSPACES\.length\) \* 360 - 90/.test(cg) &&
+  /500 \+ 286 \* cos/.test(cg) && /500 \+ 382 \* cos/.test(cg) &&
+  /stroke=\{accent\}/.test(cg) &&
+  /borderColor: categoryForWorkspace\(w\.id\)\?\.accent/.test(cg) &&
+  /aspect-square w-full max-w-\[680px\] md:block lg:max-w-\[880px\]/.test(cg));
+check('pin dimming / pin / mastery preserved',
+  /opacity=\{dim \? 0\.15 : 0\.9\}/.test(cg) && /opacity-30/.test(cg) &&
+  cg.includes('📌') && cg.includes("' ★'") && cg.includes("' ◆'") && cg.includes("' ✓'"));
+check('phone grouped all-58 under compact no-text sphere, dimmed not hidden',
+  /md:hidden/.test(cg) && /ALL 58 SHOWN/.test(cg) &&
+  /w-\[200px\][\s\S]{0,200}showLabel=\{false\}/.test(cg) &&
   !/visible\.map/.test(cg));
 check('phone chips + pop controls 44px',
-  /min-h-\[44px\] rounded-full/.test(cg) &&
+  /min-h-\[44px\] max-w-\[150px\]/.test(cg) &&
   (cg.match(/min-h-\[44px\]/g) || []).length >= 6 &&
   !/min-h-\[36px\] rounded border/.test(cg));
 const talk = readFileSync('src/worlds/BotTalkFullScreen.tsx', 'utf8');

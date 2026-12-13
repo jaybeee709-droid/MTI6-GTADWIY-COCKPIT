@@ -9,6 +9,7 @@ import { PinnedList } from './worlds/PinnedPanels';
 import { ViewMode, ExecutionMode, WORLDS, MENU_WORLD_IDS, MENU_DESC } from './app-types';
 import { type AppState } from './app-core';
 import { SearchField } from './app-search-field';
+import { Mti6GlobeMark } from './Mti6GlobeMark';
 
 export function AppTopBar({ app }: { app: AppState }) {
   const { activeRailBtnRef, activeWorld, executionMode, menuOpen, openFloatingWindow, phoneSearchOpen, pinnedCurrency, selectFromMenu, setAccountsOpen, setActiveWorld, setExecutionMode, setMenuOpen, setNetlifyOpen, setPhoneSearchOpen, setPinnedCurrency, setViewMode, starConfigured, viewMode, visibleWorlds } = app;
@@ -41,9 +42,11 @@ export function AppTopBar({ app }: { app: AppState }) {
       >
         <div className="mx-auto flex min-h-[60px] w-full max-w-[1600px] items-center gap-1.5 px-2 min-[420px]:gap-2 sm:px-4 md:min-h-[64px] md:gap-3">
           {/* 1 — the MTI6 LOGO is the menu control (owner spec
-              2026-11-24: click the logo, not a 3-bar button — the
-              mark echoes icons/icon.svg's rings with STAR's star
-              at the centre) */}
+              2026-11-24: click the logo, not a 3-bar button.
+              2026-12-13: the mark is the shared electric-blue
+              wireframe globe — lat/long grid, glowing nodes,
+              swivel rings, darker land mask, small MTI6 GTADWIY
+              at the centre — same as icons/icon.svg) */}
           <button
             ref={logoRef}
             onClick={() => setMenuOpen((v) => !v)}
@@ -53,14 +56,7 @@ export function AppTopBar({ app }: { app: AppState }) {
             aria-controls="mti6-platform-menu"
             className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-2 rounded-xl border border-[#00B7FF]/35 bg-[#00B7FF]/10 px-2 md:px-2.5"
           >
-            <svg viewBox="0 0 512 512" className="h-5 w-5 md:h-6 md:w-6" aria-hidden="true">
-              <circle cx="256" cy="256" r="200" fill="none" stroke="#00d4ff" strokeWidth="30" />
-              <circle cx="256" cy="256" r="128" fill="none" stroke="#0a7ea6" strokeWidth="16" />
-              <path
-                d="M256 176 L276 236 L340 236 L288 272 L308 336 L256 298 L204 336 L224 272 L172 236 L236 236 Z"
-                fill="#00B7FF"
-              />
-            </svg>
+            <Mti6GlobeMark className="h-9 w-9 shrink-0 md:h-10 md:w-10" />
             <span className="hidden text-sm font-bold tracking-wide text-white md:block">
               MTI6
             </span>

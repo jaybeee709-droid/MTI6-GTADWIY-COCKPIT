@@ -8,7 +8,14 @@
  * Gamified look, honest data: level/XP/mastery/missions come
  * from recorded progress only (src/crypto-progress.ts); every
  * screen shows its real governed panel or honest NO_DATA panel.
- * World Globe home is unchanged — this is Crypto World's surface. */
+ * World Globe home is unchanged — this is Crypto World's surface.
+ * 2026-12-13 (Daniel screenshot direction): the sphere is the
+ * shared MTI6 electric-blue wireframe globe (lat/long grid,
+ * glowing nodes, swivel rings, darker land mask) with NO centre
+ * text; the 58 selections are neat pins poking straight out
+ * around the outside — stem from the sphere edge to each chip,
+ * evenly spaced — and phone keeps the grouped list under a
+ * compact no-text sphere. */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CRYPTO_WORKSPACES } from '../crypto-workspaces-data';
 import { CRYPTO_CATEGORIES, categoryForWorkspace } from '../crypto-categories';
@@ -18,6 +25,7 @@ import { consumePendingRoute, type CryptoRoute } from '../crypto-routing';
 import { structuredPanelFor } from '../workspace-structured-panels';
 import { workspaceLiveMountFor } from '../workspace-live-panels';
 import { WorkspaceDetail } from '../screens/CryptoWorkspaces-detail';
+import { Mti6GlobeMark } from '../Mti6GlobeMark';
 import type { WorldId } from '../app-types';
 // Pop/pin rule single home (shared web + mobile/tablet).
 import { togglePin as sharedTogglePin } from '../parity-surface';
@@ -157,7 +165,7 @@ export const CryptoGlobe58: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
   const selStructured = selected ? structuredPanelFor(selected) : null;
   const selLive = selected ? workspaceLiveMountFor(selected) : null;
 
-  const chip = (id: string, style?: React.CSSProperties) => {
+  const chip = (id: string, style?: React.CSSProperties, ring = false) => {
     const w = CRYPTO_WORKSPACES.find((x) => x.id === id)!;
     const cat = categoryForWorkspace(id);
     const mastery = progress.perWorkspace[id]?.mastery ?? 'UNDISCOVERED';
@@ -165,12 +173,14 @@ export const CryptoGlobe58: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
     return (
       <button key={id} type="button" onClick={() => open(id)} style={style}
         title={`${w.title} — ${cat?.label} — ${mastery}`}
-        className={`min-h-[44px] max-w-[150px] rounded-full border px-2 py-1 font-mono text-[10px] leading-tight transition hover:brightness-150 md:max-w-[104px] md:text-[9px] lg:max-w-[132px] lg:text-[10px] ${dim ? 'opacity-30' : ''} ${selected === id ? 'bg-[#8B5CFF] text-white' : 'bg-[#0b0b0b]/90 text-white'}`}
+        className={`rounded-full border px-2 py-1 font-mono leading-tight transition hover:brightness-150 ${ring ? 'z-10 min-h-[30px] w-[92px] text-center text-[9px] lg:min-h-[38px] lg:w-[118px] lg:text-[10px]' : 'min-h-[44px] max-w-[150px] text-[10px] md:max-w-[104px] md:text-[9px] lg:max-w-[132px] lg:text-[10px]'} ${dim ? 'opacity-30' : ''} ${selected === id ? 'bg-[#8B5CFF] text-white' : 'bg-[#0b0b0b]/90 text-white'}`}
         // accent border per category (navigation colour, not status)
         ref={undefined}>
-        <span style={{ color: selected === id ? '#fff' : cat?.accent }}>●</span> {w.title.replace(/ Center| Command Center/g, '')}
-        {mastery === 'SEASONED' ? ' ★' : mastery === 'PRACTICED' ? ' ◆' : mastery === 'DISCOVERED' ? ' ✓' : ''}
-        {pinned.includes(id) ? ' 📌' : ''}
+        <span className={ring ? 'line-clamp-2' : undefined}>
+          <span style={{ color: selected === id ? '#fff' : cat?.accent }}>●</span> {w.title.replace(/ Center| Command Center/g, '')}
+          {mastery === 'SEASONED' ? ' ★' : mastery === 'PRACTICED' ? ' ◆' : mastery === 'DISCOVERED' ? ' ✓' : ''}
+          {pinned.includes(id) ? ' 📌' : ''}
+        </span>
       </button>
     );
   };
@@ -213,54 +223,60 @@ export const CryptoGlobe58: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
         </div>
       )}
 
-      {/* The big Crypto Globe: sphere center, 58 selections surround */}
-      <div className="relative overflow-hidden rounded-2xl border border-[#00B7FF]/30 bg-[#050505] p-4"
-        style={{ backgroundImage: 'radial-gradient(700px 420px at 50% 45%, rgba(139,92,255,0.22), transparent 65%), radial-gradient(500px 320px at 50% 45%, rgba(0,183,255,0.14), transparent 60%)' }}>
-        <div className="pointer-events-none absolute left-1/2 top-1/2 hidden h-[300px] w-[300px] -translate-x-1/2 -translate-y-1/2 rounded-full md:block lg:h-[430px] lg:w-[430px]"
-          style={{
-            background: 'radial-gradient(circle at 35% 30%, rgba(0,183,255,0.35), rgba(139,92,255,0.18) 45%, rgba(5,5,5,0.9) 78%)',
-            boxShadow: '0 0 90px rgba(0,183,255,0.35), inset 0 0 70px rgba(139,92,255,0.35)',
-            border: '1px solid rgba(0,183,255,0.45)',
-          }} aria-hidden="true" />
-        <div className="pointer-events-none absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 text-center md:block" aria-hidden="true">
-          <p className="font-mono text-sm font-bold tracking-widest text-white">CRYPTO GLOBE</p>
-          <p className="font-mono text-[10px] text-[#B8B8B8]">58 SCREENS · {progress.discovered} DISCOVERED</p>
-          <p className="font-mono text-[10px] text-[#8B5CFF]">STAR COMMANDS · EXECUTION DISABLED</p>
-        </div>
-        {/* Surrounding ring: tablet (md, scaled) + large screens */}
-        <div className="relative hidden min-h-[680px] md:block lg:min-h-[760px]">
+      {/* The big Crypto Globe: shared MTI6 wireframe sphere at
+          the centre (no centre text), 58 pin selections poking
+          straight out around the outside. */}
+      <div className="relative overflow-hidden rounded-2xl border border-[#00CFFF]/30 bg-[#050505] p-4"
+        style={{ backgroundImage: 'radial-gradient(700px 520px at 50% 50%, rgba(0,207,255,0.16), transparent 65%)' }}>
+        {/* Tablet + large screens: square stage so every pin is
+            the same length. Sphere box is 86% of the stage, so
+            the globe outline sits at 28.6% of the stage width
+            from the centre; pin stems run from that edge out to
+            each chip, evenly spaced at 360/58 degrees. Chips lie
+            along their pin (radial), flipped on the left half so
+            the text never reads upside down. */}
+        <div className="relative mx-auto hidden aspect-square w-full max-w-[680px] md:block lg:max-w-[880px]">
+          <div className="pointer-events-none absolute left-1/2 top-1/2 w-[86%] -translate-x-1/2 -translate-y-1/2" aria-hidden="true">
+            <Mti6GlobeMark showLabel={false} className="h-auto w-full" />
+          </div>
+          <svg viewBox="0 0 1000 1000" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
+            {CRYPTO_WORKSPACES.map((w, i) => {
+              const angle = (i / CRYPTO_WORKSPACES.length) * Math.PI * 2 - Math.PI / 2;
+              const cos = Math.cos(angle); const sin = Math.sin(angle);
+              const accent = categoryForWorkspace(w.id)?.accent ?? '#00CFFF';
+              const dim = category !== 'all' && categoryForWorkspace(w.id)?.id !== category;
+              return (
+                <g key={w.id} opacity={dim ? 0.15 : 0.9}>
+                  <line x1={500 + 286 * cos} y1={500 + 286 * sin}
+                    x2={500 + 382 * cos} y2={500 + 382 * sin}
+                    stroke={accent} strokeWidth="3" strokeLinecap="round" />
+                  <circle cx={500 + 286 * cos} cy={500 + 286 * sin} r="7"
+                    fill="#D8F6FF" stroke={accent} strokeWidth="2.5" />
+                </g>
+              );
+            })}
+          </svg>
           {CRYPTO_WORKSPACES.map((w, i) => {
-            // Two concentric rings (alternating) so 58 chips have
-            // perimeter room at tablet width instead of overlapping
-            // on one ring; each ring carries 29 chips.
-            const ring = i % 2;
-            const slot = Math.floor(i / 2);
-            const angle = (slot / Math.ceil(CRYPTO_WORKSPACES.length / 2)) * Math.PI * 2 - Math.PI / 2 + (ring ? Math.PI / 29 : 0);
-            const rx = ring ? 33 : 46; const ry = ring ? 34 : 47;
-            const x = 50 + rx * Math.cos(angle); const y = 50 + ry * Math.sin(angle);
+            const angleDeg = (i / CRYPTO_WORKSPACES.length) * 360 - 90;
+            const angle = (angleDeg * Math.PI) / 180;
+            const x = 50 + 44 * Math.cos(angle); const y = 50 + 44 * Math.sin(angle);
+            const flip = angleDeg > 90 || angleDeg < -90;
+            const rotate = flip ? angleDeg + 180 : angleDeg;
             return chip(w.id, {
               position: 'absolute', left: `${x}%`, top: `${y}%`,
-              transform: 'translate(-50%,-50%)',
+              transform: `translate(-50%,-50%) rotate(${rotate}deg)`,
               borderColor: categoryForWorkspace(w.id)?.accent,
-            });
+            }, true);
           })}
         </div>
         {/* Phone: all 58 grouped by category — non-selected
             categories dimmed, never hidden. */}
         <div className="relative space-y-3 md:hidden">
-          {/* Phone still opens on the Crypto Globe: compact sphere
-              header above the grouped 58 (never chips-only). */}
-          <div className="relative mx-auto flex h-[180px] w-[180px] items-center justify-center rounded-full text-center"
-            style={{
-              background: 'radial-gradient(circle at 35% 30%, rgba(0,183,255,0.35), rgba(139,92,255,0.18) 45%, rgba(5,5,5,0.9) 78%)',
-              boxShadow: '0 0 60px rgba(0,183,255,0.35), inset 0 0 50px rgba(139,92,255,0.35)',
-              border: '1px solid rgba(0,183,255,0.45)',
-            }} aria-hidden="true">
-            <div>
-              <p className="font-mono text-sm font-bold tracking-widest text-white">CRYPTO GLOBE</p>
-              <p className="font-mono text-[10px] text-[#B8B8B8]">58 SCREENS · {progress.discovered} DISCOVERED</p>
-              <p className="font-mono text-[10px] text-[#8B5CFF]">STAR COMMANDS · EXECUTION DISABLED</p>
-            </div>
+          {/* Phone still opens on the Crypto Globe: compact
+              no-text wireframe sphere above the grouped 58
+              (never chips-only). */}
+          <div className="relative mx-auto w-[200px]" aria-hidden="true">
+            <Mti6GlobeMark showLabel={false} className="h-auto w-full" />
           </div>
           {CRYPTO_CATEGORIES.map((c) => (
             <div key={c.id} className="space-y-1.5">
