@@ -15,6 +15,7 @@ import {
   recoverInterruptedPractice, resumePractice, runAndRecordPracticeTask,
   startPractice, type PracticeState, type PracticeTask,
 } from '../dex-practice';
+import { practiceEvidenceDepth, workspaceEvidenceDepth } from '../dex-practice-evidence';
 
 const btn = 'flex min-h-[44px] items-center rounded-lg border border-[#00B7FF]/50 px-3 font-mono text-[11px] text-white disabled:opacity-40';
 
@@ -37,6 +38,8 @@ export const DexPracticePanel: React.FC<{ workspaceId: string }> = ({ workspaceI
   );
   const summary = practiceSummary(state);
   const ledger = practiceEvidenceLedger(state);
+  const evidenceDepth = practiceEvidenceDepth(state);
+  const myDepth = workspaceEvidenceDepth(state, workspaceId);
   const progress = practiceCurriculumProgress(state);
   const dayProgress = progress.currentDay;
   const depthKinds = practiceDepthKindsFor(workspaceId);
@@ -191,6 +194,15 @@ export const DexPracticePanel: React.FC<{ workspaceId: string }> = ({ workspaceI
             : ''}
         </MonoLine>
       )}
+      <MonoLine>
+        EVIDENCE DEPTH (QUALITATIVE BANDS, NO SCORE/WINRATE/RANKING):{' '}
+        {myDepth
+          ? `this workspace ${myDepth.depthBand} · recency ${myDepth.recency} · kinds recorded ${myDepth.kindsRecorded.length} · remaining scheduled ${myDepth.remainingScheduledTasks.length}`
+          : 'this workspace UNKNOWN'}
+        {' '}· all {evidenceDepth.workspacesTotal}: NO_EVIDENCE {evidenceDepth.byDepthBand.NO_EVIDENCE} · THIN {evidenceDepth.byDepthBand.THIN} · DEVELOPING {evidenceDepth.byDepthBand.DEVELOPING} · BROAD {evidenceDepth.byDepthBand.BROAD}
+        {' '}· gap-only {evidenceDepth.gapOnlyWorkspaces.length} · ladder violations {evidenceDepth.ladderViolations}
+        {' '}· PREPARE IS THE CAP · EXECUTE DOES NOT EXIST
+      </MonoLine>
       {state.lessonTitles.length > 0 && (
         <MonoLine>LESSONS RECORDED FROM PRACTICE GAPS: {state.lessonTitles.slice(-6).join(' · ')}</MonoLine>
       )}

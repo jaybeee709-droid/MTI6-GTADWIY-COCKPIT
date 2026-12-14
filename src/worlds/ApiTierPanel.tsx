@@ -9,6 +9,7 @@ import {
   TIER6_PROVIDERS,
   TIER7_PROVIDERS,
   TIER8_PROVIDERS,
+  TIER9_PROVIDERS,
   fetchAirQuality,
   fetchBeefyVaults,
   fetchBlockchairStats,
@@ -57,6 +58,12 @@ import {
   fetchPubChemCompound,
   fetchNasaImageSearch,
   fetchNasaPowerDaily,
+  fetchNearStatus,
+  fetchCosmosNodeInfo,
+  fetchEuropePmcSearch,
+  fetchDataCiteSearch,
+  fetchDnsLookup,
+  fetchRdapDomain,
   fmtUsd,
   type Observation,
   type BeefyVaultsValue,
@@ -107,6 +114,12 @@ import {
   type PubChemCompound,
   type NasaImageSearch,
   type NasaPowerDaily,
+  type NearStatus,
+  type CosmosNodeInfo,
+  type EuropePmcSearch,
+  type DataCiteSearch,
+  type DnsLookup,
+  type RdapDomain,
 } from '../live-data';
 import { ProvenanceChip } from '../ProvenanceChip';
 
@@ -200,6 +213,12 @@ interface TierState {
   pubchem: Observation<PubChemCompound>;
   nasaImages: Observation<NasaImageSearch>;
   nasaPower: Observation<NasaPowerDaily>;
+  near: Observation<NearStatus>;
+  cosmos: Observation<CosmosNodeInfo>;
+  europepmc: Observation<EuropePmcSearch>;
+  datacite: Observation<DataCiteSearch>;
+  dns: Observation<DnsLookup>;
+  rdap: Observation<RdapDomain>;
 }
 
 function Card({
@@ -241,6 +260,7 @@ export function ApiTierPanel() {
   const [pkg, setPkg] = useState('react');
   const [org, setOrg] = useState('Harvard University');
   const [compound, setCompound] = useState('aspirin');
+  const [domain, setDomain] = useState('example.com');
   const [loading, setLoading] = useState(false);
   const [state, setState] = useState<TierState | null>(null);
 
@@ -250,7 +270,7 @@ export function ApiTierPanel() {
     const pointOk = Number.isFinite(la) && Number.isFinite(lo) && Math.abs(la) <= 90 && Math.abs(lo) <= 180;
     setLoading(true);
     try {
-      const [beefy, air, marine, flood, eonet, btc, eth, kp, geocode, elevation, fees, blockscout, treasury, bls, gdp, ripe, tide, sun, gbif, crossref, pageviews, inat, food, archive, books, stellar, hedera, gleif, nws, holidays, wikidata, pubmed, fda, stack, dev, hdx, eurostat, fema, carbon, trials, fedreg, tfl, lido, aptos, npm, ror, pubchem, nasaImages, nasaPower] =
+      const [beefy, air, marine, flood, eonet, btc, eth, kp, geocode, elevation, fees, blockscout, treasury, bls, gdp, ripe, tide, sun, gbif, crossref, pageviews, inat, food, archive, books, stellar, hedera, gleif, nws, holidays, wikidata, pubmed, fda, stack, dev, hdx, eurostat, fema, carbon, trials, fedreg, tfl, lido, aptos, npm, ror, pubchem, nasaImages, nasaPower, near, cosmos, europepmc, datacite, dns, rdap] =
         await Promise.all([
           fetchBeefyVaults(),
           pointOk ? fetchAirQuality(la, lo) : Promise.resolve(null),
@@ -301,6 +321,12 @@ export function ApiTierPanel() {
           fetchPubChemCompound(compound || 'aspirin'),
           fetchNasaImageSearch(topic || 'moon'),
           pointOk ? fetchNasaPowerDaily(la, lo) : Promise.resolve(null),
+          fetchNearStatus(),
+          fetchCosmosNodeInfo(),
+          fetchEuropePmcSearch(topic || 'bitcoin'),
+          fetchDataCiteSearch(topic || 'bitcoin'),
+          fetchDnsLookup(domain || 'example.com', 'A'),
+          fetchRdapDomain(domain || 'example.com'),
         ]);
       const noPoint = <T,>(chain: string[]): Observation<T> => ({
         value: null,
@@ -360,6 +386,12 @@ export function ApiTierPanel() {
         pubchem,
         nasaImages,
         nasaPower: nasaPower ?? noPoint(['NASA POWER']),
+        near,
+        cosmos,
+        europepmc,
+        datacite,
+        dns,
+        rdap,
       });
     } finally {
       setLoading(false);
@@ -372,10 +404,10 @@ export function ApiTierPanel() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs font-mono text-[#00B7FF]">
           <Activity className="h-4 w-4" />
-          <span>KEYLESS API TIERS 1 + 2 + 3 + 4 + 5 + 6 + 7 + 8 — LIVE</span>
+          <span>KEYLESS API TIERS 1 + 2 + 3 + 4 + 5 + 6 + 7 + 8 + 9 — LIVE</span>
         </div>
         <span className="text-[10px] font-mono text-[#B8B8B8]">
-          {TIER1_PROVIDERS.length + TIER2_PROVIDERS.length + TIER3_PROVIDERS.length + TIER4_PROVIDERS.length + TIER5_PROVIDERS.length + TIER6_PROVIDERS.length + TIER7_PROVIDERS.length + TIER8_PROVIDERS.length} GOVERNED KEYLESS PROVIDERS · OBSERVATION ONLY
+          {TIER1_PROVIDERS.length + TIER2_PROVIDERS.length + TIER3_PROVIDERS.length + TIER4_PROVIDERS.length + TIER5_PROVIDERS.length + TIER6_PROVIDERS.length + TIER7_PROVIDERS.length + TIER8_PROVIDERS.length + TIER9_PROVIDERS.length} GOVERNED KEYLESS PROVIDERS · OBSERVATION ONLY
         </span>
       </div>
       <p className="font-mono text-[11px] leading-relaxed text-white/60">
@@ -390,7 +422,8 @@ export function ApiTierPanel() {
         UK Carbon Intensity · ClinicalTrials.gov · Federal Register · TfL Tube status · Lido
         stETH APR (variable, as reported). Tier 8: Aptos ledger · npm downloads (usage, not
         earnings) · ROR organizations · PubChem compound · NASA Image Library · NASA POWER
-        solar/temperature. Nothing fetches until LOAD is pressed; point feeds use the reference
+        solar/temperature. Tier 9: NEAR status · Cosmos Hub node info · Europe PMC ·
+        DataCite DOIs · Cloudflare DNS via gateway · Verisign RDAP (.com/.net). Nothing fetches until LOAD is pressed; point feeds use the reference
         point below (default New York City — not your location, no geolocation requested). Missing
         fields are UNKNOWN, failed sources NO_DATA — never zero.
       </p>
@@ -464,6 +497,11 @@ export function ApiTierPanel() {
           <span className="block text-white/45">COMPOUND (PUBCHEM)</span>
           <input value={compound} onChange={(e) => setCompound(e.target.value)}
             className="w-32 rounded border border-white/15 bg-[#151515] px-2 py-1 text-white" />
+        </label>
+        <label className="space-y-1">
+          <span className="block text-white/45">DOMAIN (DNS + RDAP .COM/.NET)</span>
+          <input value={domain} onChange={(e) => setDomain(e.target.value)}
+            className="w-40 rounded border border-white/15 bg-[#151515] px-2 py-1 text-white" />
         </label>
         <button type="button" onClick={load} disabled={loading}
           className="rounded border border-[#00B7FF]/40 bg-[#00B7FF]/10 px-3 py-1.5 text-[#00B7FF] disabled:opacity-50">
@@ -874,6 +912,59 @@ export function ApiTierPanel() {
               ))}
             </>
           ) : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="NEAR MAINNET STATUS" obs={s?.near ?? null}>
+          {s?.near.value
+            ? <>{s.near.value.chainId ?? UNKNOWN} · height {num(s.near.value.latestBlockHeight, 0)} · syncing {s.near.value.syncing === null ? UNKNOWN : String(s.near.value.syncing)} · protocol {num(s.near.value.protocolVersion, 0)} (latest {num(s.near.value.latestProtocolVersion, 0)}) · {s.near.value.latestBlockTime ?? UNKNOWN} · observation only</>
+            : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="COSMOS HUB NODE INFO" obs={s?.cosmos ?? null}>
+          {s?.cosmos.value
+            ? <>{s.cosmos.value.network ?? UNKNOWN} · app {s.cosmos.value.appName ?? UNKNOWN} {s.cosmos.value.appVersion ?? UNKNOWN} · node {s.cosmos.value.nodeVersion ?? UNKNOWN} · p2p protocol {s.cosmos.value.p2pProtocolVersion ?? UNKNOWN} · no height claimed from node_info</>
+            : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="EUROPE PMC LITERATURE" obs={s?.europepmc ?? null}>
+          {s?.europepmc.value ? (
+            <>
+              <div>{s.europepmc.value.reportedTotal === null ? UNKNOWN : s.europepmc.value.reportedTotal.toLocaleString('en-US')} reported for “{s.europepmc.value.query}” · catalogue metadata only, not medical advice · authors not carried</div>
+              {s.europepmc.value.rows.slice(0, 4).map((r, i) => (
+                <div key={r.id ?? i}>{r.title ?? UNKNOWN} · {r.journalTitle ?? UNKNOWN} · {r.pubYear ?? UNKNOWN} · cited {num(r.citedByCount, 0)} · OA {r.isOpenAccess ?? UNKNOWN}</div>
+              ))}
+            </>
+          ) : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="DATACITE DOIS" obs={s?.datacite ?? null}>
+          {s?.datacite.value ? (
+            <>
+              <div>{s.datacite.value.reportedTotal === null ? UNKNOWN : s.datacite.value.reportedTotal.toLocaleString('en-US')} reported for “{s.datacite.value.query}” · creators not carried</div>
+              {s.datacite.value.rows.slice(0, 4).map((r, i) => (
+                <div key={r.doi ?? i}>{r.doi ?? UNKNOWN} · {r.title ?? UNKNOWN} · {r.publisher ?? UNKNOWN} · {num(r.publicationYear, 0)} · {r.resourceType ?? UNKNOWN} · {r.state ?? UNKNOWN}</div>
+              ))}
+            </>
+          ) : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="DNS LOOKUP VIA GATEWAY (CLOUDFLARE DoH)" obs={s?.dns ?? null}>
+          {s?.dns.value ? (
+            <>
+              <div>{s.dns.value.hostname} {s.dns.value.recordType} · status {num(s.dns.value.statusCode, 0)} · AD {s.dns.value.authenticatedData === null ? UNKNOWN : String(s.dns.value.authenticatedData)} · identity evidence, never verification</div>
+              {s.dns.value.answers.length === 0
+                ? <div>Source answered: no {s.dns.value.recordType} answers for that hostname.</div>
+                : s.dns.value.answers.slice(0, 6).map((r, i) => (
+                    <div key={i}>{r.name ?? UNKNOWN} · type {num(r.typeCode, 0)} · TTL {num(r.ttlSeconds, 0)}s · {r.data ?? UNKNOWN}</div>
+                  ))}
+            </>
+          ) : 'NO_DATA — press LOAD LIVE (gateway dns.lookup; NO_DATA until deployed).'}
+        </Card>
+
+        <Card title="RDAP DOMAIN (VERISIGN .COM/.NET)" obs={s?.rdap ?? null}>
+          {s?.rdap.value
+            ? <>{s.rdap.value.ldhName ?? s.rdap.value.domain} · status {s.rdap.value.status.join(', ') || UNKNOWN} · registered {s.rdap.value.registeredAt ?? UNKNOWN} · expires {s.rdap.value.expiresAt ?? UNKNOWN} · nameservers {s.rdap.value.nameservers.join(', ') || UNKNOWN} · DNSSEC {s.rdap.value.dnssecSigned === null ? UNKNOWN : String(s.rdap.value.dnssecSigned)} · contact entities not carried</>
+            : 'NO_DATA — press LOAD LIVE (.com/.net only; other TLDs NO_DATA for this leg).'}
         </Card>
       </div>
       {s && (

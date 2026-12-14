@@ -289,3 +289,20 @@ export type {
   NasaImageRow, NasaImageSearch,
   NasaPowerDay, NasaPowerDaily,
 } from './live-data-tier8';
+
+export {
+  TIER9_PROVIDERS, DNS_RECORD_TYPES, cleanHostname,
+  parseNearStatus, fetchNearStatus,
+  parseCosmosNodeInfo, fetchCosmosNodeInfo,
+  parseEuropePmcSearch, fetchEuropePmcSearch,
+  parseDataCiteSearch, fetchDataCiteSearch,
+  parseDnsLookup, fetchDnsLookup,
+  parseRdapDomain, fetchRdapDomain,
+} from './live-data-tier9';
+export type {
+  Tier9CostClass, Tier9Provider, DnsRecordType,
+  NearStatus, CosmosNodeInfo,
+  EuropePmcRow, EuropePmcSearch,
+  DataCiteRow, DataCiteSearch,
+  DnsAnswerRow, DnsLookup, RdapDomain,
+} from './live-data-tier9';
