@@ -5,6 +5,7 @@ import TruthBlock from '../components/TruthBlock';
 import { sectionById } from '../data/sections';
 import { readBuildRecord } from '../data/registry';
 import FederationPanel from '../components/FederationPanel';
+import MissionControlPanel from '../components/MissionControlPanel';
 
 /** Operations — Registry Layer 2 build record from canonical
  *  counts, plus the Sovereign Data Federation panel consuming the shared federation/acquisition/RPC contracts. Web head/cache and live provider health UNKNOWN from mobile, never guessed. */
@@ -29,6 +30,7 @@ export default function OperationsScreen() {
         </>
       )}
       <FederationPanel />
+      <MissionControlPanel />
     </SectionShell>
   );
 }

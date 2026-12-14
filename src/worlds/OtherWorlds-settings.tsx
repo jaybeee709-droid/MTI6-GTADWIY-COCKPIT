@@ -13,6 +13,7 @@ import { DevicesPanel } from './DevicesPanel';
 import { OwnerLockPanel } from './OwnerLockPanel';
 import { AppearanceStudio } from './OtherWorlds-appearance';
 import { DailyVictoryPanel } from '../DailyVictoryPanel';
+import { MissionControlPanel } from './MissionControlPanel';
 
 /* ============================================================================
  * 5. SettingsWorld — local UI preferences only; no live claims.
@@ -24,6 +25,7 @@ const SETTINGS_TABS = [
   'Layout Controls',
   'Accessibility',
   'Victory System',
+  'Mission Control',
 ] as const;
 type SettingsTab = (typeof SETTINGS_TABS)[number];
 
@@ -56,7 +58,7 @@ export const SettingsWorld: React.FC<{
             <button
               key={t}
               onClick={() => setTab(t)}
-              className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+              className={`min-h-[44px] shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                 tab === t
                   ? 'bg-[#00B7FF] text-black font-semibold'
                   : 'bg-[#151515] text-[#B8B8B8] hover:bg-[#202020] hover:text-white'
@@ -74,6 +76,8 @@ export const SettingsWorld: React.FC<{
         )}
 
         {tab === 'Victory System' && <DailyVictoryPanel />}
+
+        {tab === 'Mission Control' && <MissionControlPanel />}
 
         {tab === 'Voice' && (
           <div className="flex items-center justify-between">
