@@ -30,6 +30,7 @@ import { EarningsScreensPanel } from './EarningsScreensPanel';
 import { WorldEngineMapPanel } from './WorldEngineMapPanel';
 import { UniversalDashboardPanel } from './UniversalDashboardPanel';
 import { EarningsSitemapPanel } from './EarningsSitemapPanel';
+import { EarningsEnginePanel } from './EarningsEnginePanel';
 import { BotExpansionPanel } from './BotExpansionPanel';
 import { BotVerificationPanel } from './BotVerificationPanel';
 import { EarningsVenturesPanel } from './EarningsVenturesPanel';
@@ -139,6 +140,12 @@ export const EarningsWorld: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
 
       <EarningsWorldMap records={records} summary={summary}
         selectedCategory={selectedCategory} onSelectCategory={selectCategory} />
+
+      {/* Track E Earnings World Engine: worldwide opportunity
+          discovery, zoom ladder, scanner/feed, Trust &
+          Verification. Recorded records only — NO_PINS/NO_DATA
+          until sourced discovery exists. */}
+      <EarningsEnginePanel />
 
       <EarningsSitemapPanel onOpenWorld={onOpenWorld} onSelectCategory={selectCategory} />
 

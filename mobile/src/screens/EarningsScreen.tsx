@@ -7,6 +7,7 @@ import EarningsVenturesPanel from '../components/EarningsVenturesPanel';
 import WorldEngineMapPanel from '../components/WorldEngineMapPanel';
 import BotExpansionPanel from '../components/BotExpansionPanel';
 import EarningsImmersivePanel from '../components/EarningsImmersivePanel';
+import EarningsEnginePanel from '../components/EarningsEnginePanel';
 import { sectionById } from '../data/sections';
 import { createSessionStore } from '../storage/adapter';
 import { colors } from '../theme/tokens';
@@ -139,6 +140,9 @@ export default function EarningsScreen() {
 
       <WorldEngineMapPanel surface="earnings" />
       <BotExpansionPanel surface="earnings" />
+      {/* Track E Earnings World Engine: same shared contract,
+          phone = tablet, NO_PINS/NO_DATA until sourced. */}
+      <EarningsEnginePanel />
       <View style={shellStyles.card}>
         <Text style={shellStyles.heading}>Missions — recorded activity only</Text>
         {summary.missions.map((m) => (

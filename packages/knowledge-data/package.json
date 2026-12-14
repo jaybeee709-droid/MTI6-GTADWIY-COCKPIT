@@ -17,6 +17,7 @@
     "./cost-risk-data": "./src/cost-risk-data.ts",
     "./crypto-workspaces-data": "./src/crypto-workspaces-data.ts",
     "./data-acquisition": "./src/data-acquisition.ts",
+    "./earnings-engine": "./src/earnings-engine.ts",
     "./earnings-immersive": "./src/earnings-immersive.ts",
     "./earnings-screens": "./src/earnings-screens.ts",
     "./earnings-sitemap": "./src/earnings-sitemap.ts",
