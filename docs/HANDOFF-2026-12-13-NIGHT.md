@@ -206,3 +206,43 @@ Read the output text itself; do not pipe through `tail` and trust the chain.
 
 *End of night handoff. Next bot: you have everything you need. Build on development, keep main
 untouched, keep the truth discipline, and save everywhere as you go. — Dec 13, 2026 night*
+
+---
+
+## ADDENDUM Dec 13 ~9:42 PM EST — Earnings Immersive bunch A–D LANDED (screens first)
+
+Daniel 9:21 PM: proceed despite check, screens first, show preview before 97%, build/push/save.
+Daniel 9:34 PM expansion (Earnings World Engine bigger: zoom ladder, pin types, discovery
+colours, intelligence bands, ecosystem, scanner, lawful bot discovery; plus upgrade badges /
+build-ourselves / discovery feed / scan list) = **Track E, building in parallel, additive**.
+A–D were NOT delayed for E. At A–D landing, Track E (`~/workspace/trackE-earnings-20261213`)
+was a partial tree (docs/mobile/packages/scripts/src, no git) — **NOT ready, NOT integrated**.
+Integrate E next as a follow push once its track reports verified; re-verify development head first.
+
+**development head now: `29d285c13bf77edf407dd27019e0413515291882`** (main `f785c45` untouched, PR #1 do-not-merge).
+Sequence from `63c4c16`: A `14e9379` shell (26-screen registry, smaller World Engine Map centre,
+stars around, immersive pop; tests 33/33, icons/* 0-byte prebuild artifacts excluded) →
+B `5f44f9b` screens (17 STRUCTURED: Shopify/Amazon/Temu watch UNVERIFIED, Gold/Gems/Diamonds,
+Mobiles, Rentals hub+9; 31/31) → C `ffbca7b` ventures (6 ventures, 12 missions, 68 to-dos; 27/27)
++ merged mounts (EarningsWorld: shell first, then ventures + screens panels; knowledge-data
+exports earnings-immersive/screens/ventures; mobile EarningsScreen immersive+ventures) →
+D `29d285c` mobile (Expo phone=tablet immersive panel + preview/handoff doc; 15/15, mobile tsc clean).
+Each track verified tsc clean / build green / route smoke 88/88 in its own clone before push;
+integration was path-restricted snapshot pushes (fresh-clone copy was EPERM-blocked by the
+execution-risk check — Daniel had already said proceed despite check for this bunch; the
+0-byte `~/workspace/earnimm-20261213-integrate` tree is NOT a usable clone, ignore/delete later).
+Counts preserved: **51/58 live + 7 structured, modes 31, bots 58/58**, canonical 20 untouched,
+NO_PINS unsourced, no scores/fake data/execution/signing/spending.
+
+**Preview navigation (exact taps):** open Deploy Preview #1
+https://deploy-preview-1--mti6-gtadwiy-cockpit.netlify.app/ → tap **Earnings World** →
+smaller World Engine Map in centre with screen stars around it → tap a star/screen → it pops
+large centre (immersive); scroll below for full D4 map, Ventures, Hard Assets, Screens panels.
+Phone/tablet: same preview URL in browser (tablet = same setup as phone), or Expo app →
+Earnings tab → immersive panel under the truth block, tap a grouped star for detail.
+
+**Next:** (1) Track E follow integration when verified. (2) DEX58 held structured-7 (`20af7ad`,
+sibling check-repo) — never overwrite; sequence after re-verifying head. (3) Daniel-only queue:
+preview Google/app-password sign-in, Expo sign-in, Oracle/Google/Azure card steps, Coinbase Card
+setup, OneDrive Microsoft sign-in (vault password outdated — refresh via Secure Vault card),
+Helius clean re-copy, Anthropic funding. Bots prepare; Daniel signs/pays/approves.
