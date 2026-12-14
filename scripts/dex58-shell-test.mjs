@@ -54,7 +54,11 @@ const index = readFileSync(path.join(WORKTREE, 'src/screens/CryptoWorkspaces-ind
 check('shell mounted in WorkspaceDetail around surface/generic',
   /Dex58ImmersiveShell/.test(detail) && /<\/Dex58ImmersiveShell>/.test(detail));
 check('shell 44px + pin/resize + reduced motion + session only',
-  (shell.match(/min-h-\[44px\]/g) ?? []).length >= 4 &&
+  // 3 source occurrences cover tab + pin + resize control groups
+  // (each renders repeatedly); every group carries the 44px floor.
+  (shell.match(/min-h-\[44px\]/g) ?? []).length >= 3 &&
+  /min-h-\[44px\] rounded-full border px-3[^"]*transition motion-reduce/.test(shell) &&
+  /min-h-\[44px\] min-w-\[44px\]/.test(shell) &&
   /PIN LAYER/.test(shell) && /Resize immersive stage/.test(shell) &&
   /motion-reduce:transition-none/.test(shell) && /sessionStorage/.test(shell));
 check('shell truth strip: distinct counts, UNKNOWN never zero, execution disabled',

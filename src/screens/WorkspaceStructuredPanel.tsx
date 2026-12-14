@@ -36,6 +36,10 @@ import {
   recordRiskEvidence, riskEvidenceSubjects, riskProfileForSubject,
 } from '../platform-evidence-depth';
 import { RISK_DIMENSIONS } from '../cost-risk-data';
+import {
+  structuredBridgeFor, structuredBridgeReadiness,
+  type BridgeReadinessInputs,
+} from '../structured-bridges';
 
 const Row: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <p className="break-words rounded bg-[#151515] px-2 py-1.5 font-mono text-[11px] text-[#B8B8B8]">{children}</p>
@@ -320,6 +324,55 @@ export const WorkspaceStructuredPanel: React.FC<{
           UNTIL THAT GATE IS MET THIS SCREEN STAYS {p.state} — STRUCTURED, HONEST, AND NEVER
           RELABELLED LIVE.
         </MonoLine>
+        {(() => {
+          const bridge = structuredBridgeFor(id);
+          if (!bridge) return null;
+          const inputs: BridgeReadinessInputs = {};
+          if (id === 'opportunities') {
+            const board = scannerBoard(60);
+            inputs.recordedSignals = board.signalCount;
+            inputs.recordedCandidates = board.candidateCount;
+          } else if (id === 'risk') {
+            const subjects = riskEvidenceSubjects();
+            inputs.riskSubjects = subjects.length;
+            inputs.riskDimensionsRecorded = new Set(
+              subjects.flatMap((s) => riskProfileForSubject(s)
+                .filter((r) => r.state !== 'UNKNOWN').map((r) => r.dimension)),
+            ).size;
+          } else if (id === 'encyclopedia') {
+            inputs.encyclopediaEntries = ENCYCLOPEDIA_TOTALS.total;
+            inputs.encyclopediaVerified = 0;
+          } else if (id === 'globe') {
+            inputs.registryTotal = globeRegistryCounts().total;
+            inputs.verifiedLocations = 0;
+          }
+          const readiness = structuredBridgeReadiness(id, inputs);
+          return (
+            <div className="space-y-2">
+              <p className="font-mono text-[9px] text-[#00B7FF]">
+                PIPELINE BRIDGE — {bridge.bridgeState.replace(/_/g, ' ')} · READINESS{' '}
+                {readiness?.band.replace(/_/g, ' ')} (QUALITATIVE, NO SCORE)
+              </p>
+              {readiness?.lines.map((line) => (
+                <p key={line} className="font-mono text-[11px] leading-relaxed text-[#B8B8B8]">{line}</p>
+              ))}
+              {bridge.candidates.map((c) => (
+                <Row key={c.provider}>
+                  <span className="text-white">{c.provider}</span> — {c.downState} ON THIS SCREEN
+                  <br />Would observe: {c.observes}
+                  <br />Access {c.access} · cost {c.costClass} · shape: {c.endpointShape}
+                  <br />Provenance per row: {c.provenanceFields.join(' · ')}
+                  <br />Fallback: {c.fallback} · cache TTL {c.cacheTtlSeconds}s
+                  <br />Probe first: {c.probeFirst}
+                </Row>
+              ))}
+              <MonoLine>
+                A NAMED CANDIDATE IS A PIPELINE, NOT COVERAGE — NOTHING MOUNTS UNTIL IT IS
+                REGISTRY-RECORDED FOR THIS WORKSPACE AND PROBED KEYLESS.
+              </MonoLine>
+            </div>
+          );
+        })()}
       </div>
     );
     return (

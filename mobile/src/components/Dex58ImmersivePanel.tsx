@@ -4,6 +4,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { shellStyles } from './SectionShell';
 import { colors } from '../theme/tokens';
 import { useResponsive } from '../theme/useResponsive';
+import {
+  STRUCTURED_BRIDGES, structuredBridgeReadiness,
+} from '../../../packages/knowledge-data/src/structured-bridges';
 
 /**
  * DEX58 immersive parity panel (Track D, 2026-12-13).
@@ -228,6 +231,39 @@ export default function Dex58ImmersivePanel() {
         ))}
         <Text style={shellStyles.caption}>
           Bands describe presentation only — never data quality, returns, or readiness to execute.
+        </Text>
+      </View>
+
+      <View style={shellStyles.card}>
+        <Text style={shellStyles.heading}>Structured-7 pipeline bridges — not mounts</Text>
+        <Text style={shellStyles.caption}>
+          Same shared contract as web: each structured screen names its candidate pipeline,
+          provenance and fallback. A named candidate is NOT_CONNECTED on its screen until
+          registry-recorded and probed keyless; gated seats stay sealed. Counts stay{' '}
+          {DEX58_COUNTS.livePanels}/{DEX58_COUNTS.total} live + {DEX58_COUNTS.structured}{' '}
+          structured.
+        </Text>
+        {Object.values(STRUCTURED_BRIDGES).map((bridge) => {
+          const readiness = structuredBridgeReadiness(bridge.workspaceId);
+          return (
+            <View
+              key={bridge.workspaceId}
+              style={{ gap: 2, minHeight: 44, justifyContent: 'center' }}
+            >
+              <Text style={shellStyles.rowLabel}>
+                {bridge.workspaceId} — {bridge.state} ·{' '}
+                {readiness ? readiness.band.replace(/_/g, ' ') : 'UNKNOWN'}
+              </Text>
+              <Text style={shellStyles.caption}>
+                {bridge.candidates.map((c) => c.provider).join(' · ')} —{' '}
+                {bridge.candidates.map((c) => c.downState).join(' · ')} on this screen.
+              </Text>
+            </View>
+          );
+        })}
+        <Text style={shellStyles.caption}>
+          Readiness is qualitative from recorded evidence only — no score. UNKNOWN is never
+          zero, execution DISABLED on phone and tablet alike.
         </Text>
       </View>
     </View>

@@ -1,0 +1,6 @@
+/* Single home: packages/knowledge-data (shared web + Expo
+ * mobile/tablet). Web wrapper re-exports the structured-7
+ * pipeline bridge contract; mobile imports the package
+ * contract directly. Bridges are pipelines, not mounts —
+ * counts stay 51/58 live + 7 structured. */
+export * from '../packages/knowledge-data/src/structured-bridges';

@@ -134,3 +134,37 @@ Ratings describe presentation only — never data quality or returns.
 - Integration re-ran the contract on the integrated head; results
   are in the integrating commit message. On-device render remains
   NOT claimed until a Galaxy/tablet proof runs.
+
+## 7. Structured-7 pipeline bridges (2026-12-14, Lane 2)
+
+Each structured screen (globe, opportunities, risk,
+encyclopedia RECORDED_ONLY; identity, gamefi, socialfi
+OWNER_GATED kept-A) now carries a named pipeline bridge in the
+shared contract `packages/knowledge-data/src/structured-bridges.ts`
+(web re-export `src/structured-bridges.ts`; mobile imports the
+package directly — phone = tablet, same wording).
+
+- A bridge is a pipeline, not a mount: candidate provider,
+  what it would observe, access/cost class, endpoint shape
+  (never a key or signup), provenance fields per row, fallback
+  chain (primary + 2), cache TTL, down-state truth
+  (NOT_CONNECTED / NO_DATA / OWNER_GATED) and the probe-first
+  registry step. Naming a candidate is never coverage.
+- No screen flipped live in this lane: no candidate genuinely
+  observes its subject under current governance (globe has no
+  verified location dataset; opportunities discovery and risk
+  dimension sources are not registry-recorded for those
+  workspaces; encyclopedia promotion is per-record evidence;
+  gated seats still need the owner decision + canonical Major
+  Activity first). Counts stay **51/58 live + 7 structured,
+  modes 31, bots 58/58**.
+- Readiness is a qualitative band derived only from recorded
+  on-device evidence injected by the panel (scanner board,
+  risk recorder, encyclopedia totals, registry counts, gated
+  checklist): GATED_SEALED / RECORDED_BASE_ONLY /
+  RECORDED_EVIDENCE_GROWING. No score, no ranking.
+- Web renders the bridge in the structured panel's Evidence +
+  Unlock dock layer; mobile renders the same contract as a
+  parity card in `Dex58ImmersivePanel`. Guard:
+  `scripts/structured-bridges-test.mjs` +
+  `structuredBridgeViolations()`.

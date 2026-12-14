@@ -1,10 +1,40 @@
 /* Mission Control — Goals & Milestones + Sovereign Campus Program
  * (Daniel, Dec 13 2026; Track B UI).
  *
- * SEAM FOR INTEGRATOR: Track A's goals/milestones contract was not
- * present in this clone, so the types below are UI-LOCAL and match
- * the Dec 13 spec. When Track A lands, replace these local types
- * with imports from that contract — do not keep two contract files.
+ * SEAM FOR INTEGRATOR — PARTIALLY SWAPPED onto Track A (Dec 14 2026,
+ * lane/mission-seam, base 59e9ac8). Track A's contract HAS landed
+ * (packages/knowledge-data/src/mission-control.ts via the
+ * src/mission-control.ts shim). Swapped to single-source from it:
+ * CANONICAL_TRIBE, CAMPUS_TRIGGER_USD (SOVEREIGN_CAMPUS_THRESHOLD_USD),
+ * COUNTS_LINE (composed from CRYPTO_COUNTS_PRESERVED), and
+ * campusUnlocked (delegates to evaluateSovereignCampusTrigger).
+ *
+ * What remains UI-LOCAL, and exactly why a full swap is not safe yet:
+ * 1. Status vocabulary differs — B: LOCKED/PLANNED/ACTIVE/BLOCKED/
+ *    COMPLETE; A canonical ten: LOCKED/AVAILABLE/RESEARCHING/
+ *    PLANNING/READY/ACTIVE/WAITING/BLOCKED/COMPLETED/ARCHIVED, with
+ *    no aliases for PLANNED or COMPLETE. Remapping is a doctrine
+ *    decision, not a mechanical rename.
+ * 2. Category vocabulary differs — B display strings ('Wealth',
+ *    'Sovereign Campus', 'Food & Fish') vs A canonical-20
+ *    ('Financial', 'Dream Projects', 'Aquaculture', ...). Several B
+ *    categories have no exact A counterpart.
+ * 3. Record shape differs — B MissionGoal (9 fields, assignedTo may
+ *    be 'UNASSIGNED') vs A Mission (27 fields; assignedBot must be
+ *    STAR or a canonical Tribe principal, never UNASSIGNED/Angel).
+ * 4. Wealth model differs — B snapshot of six RecordedMoney fields
+ *    (no truthState) vs A WealthRecord (truthState VERIFIED /
+ *    UNVERIFIED / UNKNOWN). campusUnlocked's adapter therefore
+ *    asserts VERIFIED for the verifiedWealthForCampus field, whose
+ *    name carries that claim in B; storing WealthRecord directly is
+ *    part of the future full swap so UNVERIFIED wealth can exist
+ *    and stay locked (Anti-Fake-Win).
+ * 5. Progress doctrine conflict — B progress % from recorded tasks
+ *    vs A qualitative ProgressBand ("never a percentage"). Needs an
+ *    owner/coordinator ruling before either side changes.
+ * The UI test (scripts/mission-control-ui-test.mjs, 26 checks) pins
+ * this module's surface; a full swap must migrate that test in the
+ * same change, with the rulings above recorded first.
  * The UI reads only recorded state through MissionControlSnapshot;
  * today every wealth/income field is UNKNOWN (null), never $0.
  *
@@ -12,6 +42,12 @@
  * progress % only from recorded task completion, else UNKNOWN) ·
  * no fake wealth/properties/prices · bots never spend, sign, or
  * complete a mission without Daniel · STAR is he/him. */
+import {
+  CRYPTO_COUNTS_PRESERVED,
+  SOVEREIGN_CAMPUS_THRESHOLD_USD,
+  evaluateSovereignCampusTrigger,
+} from './mission-control';
+export { CANONICAL_TRIBE } from './mission-control';
 
 export type RecordedMoney = { amountUsd: number; source: string; recordedAt: string } | null;
 
@@ -67,12 +103,26 @@ export function progressLabel(g: MissionGoal): string {
 }
 
 /* ---- Sovereign Campus Program ---- */
-export const CAMPUS_TRIGGER_USD = 3_000_000;
+/** Single-sourced from Track A contract (SOVEREIGN_CAMPUS_THRESHOLD_USD). */
+export const CAMPUS_TRIGGER_USD = SOVEREIGN_CAMPUS_THRESHOLD_USD;
 
 /** LOCKED until VERIFIED recorded wealth reaches the trigger.
- *  Unknown wealth never unlocks; a plan is not a purchase. */
+ *  Unknown wealth never unlocks; a plan is not a purchase.
+ *  Delegates to Track A's evaluateSovereignCampusTrigger. The
+ *  adapter asserts truthState VERIFIED because B's snapshot field
+ *  (verifiedWealthForCampus) carries that claim by name and
+ *  RecordedMoney cannot express UNVERIFIED — see seam note above.
+ *  Unsourced records (empty source/recordedAt) stay locked. */
 export function campusUnlocked(verified: RecordedMoney): boolean {
-  return verified !== null && verified.amountUsd >= CAMPUS_TRIGGER_USD;
+  if (verified === null)
+    return evaluateSovereignCampusTrigger(null).state === 'UNLOCKED';
+  return evaluateSovereignCampusTrigger({
+    amountUsd: verified.amountUsd,
+    source: verified.source,
+    provenance: verified.source,
+    recordedAt: verified.recordedAt,
+    truthState: 'VERIFIED',
+  }).state === 'UNLOCKED';
 }
 
 export const CAMPUS_REGIONS = [
@@ -140,10 +190,7 @@ export const MISSION_GOALS: MissionGoal[] = [
   { id: 'goal-vehicles', title: 'Vehicles program', category: 'Vehicles', status: 'LOCKED', tasksRecorded: null, tasksComplete: null, unlockCondition: 'Campus phases 1–8 underway', assignedTo: 'UNASSIGNED', provenance: 'Owner spec 2026-12-13' },
 ];
 
-export const CANONICAL_TRIBE = [
-  'JUDAH', 'REUBEN', 'GAD', 'ASHER', 'NAPHTALI', 'MANASSEH',
-  'SIMEON', 'LEVI', 'ISSACHAR', 'ZEBULUN', 'JOSEPH', 'BENJAMIN',
-] as const;
-
+/** Composed from Track A's CRYPTO_COUNTS_PRESERVED — counts are
+ *  single-sourced and never collapsed; wording unchanged. */
 export const COUNTS_LINE =
-  'Crypto workspaces 51/58 live · 7 structured · modes on 31 · bots present 58/58';
+  `Crypto workspaces ${CRYPTO_COUNTS_PRESERVED.liveScreens}/${CRYPTO_COUNTS_PRESERVED.totalScreens} live · ${CRYPTO_COUNTS_PRESERVED.structuredScreens} structured · modes on ${CRYPTO_COUNTS_PRESERVED.modeScreens} · bots present ${CRYPTO_COUNTS_PRESERVED.botPresentScreens}/${CRYPTO_COUNTS_PRESERVED.totalScreens}`;

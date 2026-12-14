@@ -10,6 +10,8 @@ import {
   TIER7_PROVIDERS,
   TIER8_PROVIDERS,
   TIER9_PROVIDERS,
+  TIER10_PROVIDERS,
+  KEYED_SEAMS,
   fetchAirQuality,
   fetchBeefyVaults,
   fetchBlockchairStats,
@@ -64,6 +66,15 @@ import {
   fetchDataCiteSearch,
   fetchDnsLookup,
   fetchRdapDomain,
+  fetchAlgorandStatus,
+  fetchArweaveInfo,
+  fetchUniProtSearch,
+  fetchHnSearch,
+  fetchClevelandSearch,
+  fetchIssPosition,
+  fetchOpenAqLocationsSeam,
+  fetchNasaFirmsAreaSeam,
+  fetchKeyedSeamStatus,
   fmtUsd,
   type Observation,
   type BeefyVaultsValue,
@@ -120,6 +131,16 @@ import {
   type DataCiteSearch,
   type DnsLookup,
   type RdapDomain,
+  type AlgorandStatus,
+  type ArweaveInfo,
+  type UniProtSearch,
+  type HnSearch,
+  type ClevelandSearch,
+  type IssPosition,
+  type SeamResult,
+  type OpenAqLocationsData,
+  type NasaFirmsAreaData,
+  type KeyedSeamStatus,
 } from '../live-data';
 import { ProvenanceChip } from '../ProvenanceChip';
 
@@ -219,6 +240,15 @@ interface TierState {
   datacite: Observation<DataCiteSearch>;
   dns: Observation<DnsLookup>;
   rdap: Observation<RdapDomain>;
+  algorand: Observation<AlgorandStatus>;
+  arweave: Observation<ArweaveInfo>;
+  uniprot: Observation<UniProtSearch>;
+  hn: Observation<HnSearch>;
+  cleveland: Observation<ClevelandSearch>;
+  iss: Observation<IssPosition>;
+  seamStatus: Observation<KeyedSeamStatus>;
+  openaqSeam: Observation<SeamResult<OpenAqLocationsData>>;
+  firmsSeam: Observation<SeamResult<NasaFirmsAreaData>>;
 }
 
 function Card({
@@ -270,7 +300,7 @@ export function ApiTierPanel() {
     const pointOk = Number.isFinite(la) && Number.isFinite(lo) && Math.abs(la) <= 90 && Math.abs(lo) <= 180;
     setLoading(true);
     try {
-      const [beefy, air, marine, flood, eonet, btc, eth, kp, geocode, elevation, fees, blockscout, treasury, bls, gdp, ripe, tide, sun, gbif, crossref, pageviews, inat, food, archive, books, stellar, hedera, gleif, nws, holidays, wikidata, pubmed, fda, stack, dev, hdx, eurostat, fema, carbon, trials, fedreg, tfl, lido, aptos, npm, ror, pubchem, nasaImages, nasaPower, near, cosmos, europepmc, datacite, dns, rdap] =
+      const [beefy, air, marine, flood, eonet, btc, eth, kp, geocode, elevation, fees, blockscout, treasury, bls, gdp, ripe, tide, sun, gbif, crossref, pageviews, inat, food, archive, books, stellar, hedera, gleif, nws, holidays, wikidata, pubmed, fda, stack, dev, hdx, eurostat, fema, carbon, trials, fedreg, tfl, lido, aptos, npm, ror, pubchem, nasaImages, nasaPower, near, cosmos, europepmc, datacite, dns, rdap, algorand, arweave, uniprot, hn, cleveland, iss, seamStatus, openaqSeam, firmsSeam] =
         await Promise.all([
           fetchBeefyVaults(),
           pointOk ? fetchAirQuality(la, lo) : Promise.resolve(null),
@@ -327,6 +357,15 @@ export function ApiTierPanel() {
           fetchDataCiteSearch(topic || 'bitcoin'),
           fetchDnsLookup(domain || 'example.com', 'A'),
           fetchRdapDomain(domain || 'example.com'),
+          fetchAlgorandStatus(),
+          fetchArweaveInfo(),
+          fetchUniProtSearch(topic || 'insulin'),
+          fetchHnSearch(topic || 'bitcoin'),
+          fetchClevelandSearch(topic || 'monet'),
+          fetchIssPosition(),
+          fetchKeyedSeamStatus(),
+          pointOk ? fetchOpenAqLocationsSeam(la, lo) : Promise.resolve(null),
+          pointOk ? fetchNasaFirmsAreaSeam(Math.max(-180, lo - 2), Math.max(-90, la - 2), Math.min(180, lo + 2), Math.min(90, la + 2)) : Promise.resolve(null),
         ]);
       const noPoint = <T,>(chain: string[]): Observation<T> => ({
         value: null,
@@ -392,6 +431,15 @@ export function ApiTierPanel() {
         datacite,
         dns,
         rdap,
+        algorand,
+        arweave,
+        uniprot,
+        hn,
+        cleveland,
+        iss,
+        seamStatus,
+        openaqSeam: openaqSeam ?? noPoint(['MTI6 gateway openaq.locations (OpenAQ)']),
+        firmsSeam: firmsSeam ?? noPoint(['MTI6 gateway nasa.firmsArea (NASA FIRMS)']),
       });
     } finally {
       setLoading(false);
@@ -404,10 +452,10 @@ export function ApiTierPanel() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs font-mono text-[#00B7FF]">
           <Activity className="h-4 w-4" />
-          <span>KEYLESS API TIERS 1 + 2 + 3 + 4 + 5 + 6 + 7 + 8 + 9 — LIVE</span>
+          <span>KEYLESS API TIERS 1 + 2 + 3 + 4 + 5 + 6 + 7 + 8 + 9 + 10 — LIVE</span>
         </div>
         <span className="text-[10px] font-mono text-[#B8B8B8]">
-          {TIER1_PROVIDERS.length + TIER2_PROVIDERS.length + TIER3_PROVIDERS.length + TIER4_PROVIDERS.length + TIER5_PROVIDERS.length + TIER6_PROVIDERS.length + TIER7_PROVIDERS.length + TIER8_PROVIDERS.length + TIER9_PROVIDERS.length} GOVERNED KEYLESS PROVIDERS · OBSERVATION ONLY
+          {TIER1_PROVIDERS.length + TIER2_PROVIDERS.length + TIER3_PROVIDERS.length + TIER4_PROVIDERS.length + TIER5_PROVIDERS.length + TIER6_PROVIDERS.length + TIER7_PROVIDERS.length + TIER8_PROVIDERS.length + TIER9_PROVIDERS.length + TIER10_PROVIDERS.length} GOVERNED KEYLESS PROVIDERS · OBSERVATION ONLY
         </span>
       </div>
       <p className="font-mono text-[11px] leading-relaxed text-white/60">
@@ -423,7 +471,9 @@ export function ApiTierPanel() {
         stETH APR (variable, as reported). Tier 8: Aptos ledger · npm downloads (usage, not
         earnings) · ROR organizations · PubChem compound · NASA Image Library · NASA POWER
         solar/temperature. Tier 9: NEAR status · Cosmos Hub node info · Europe PMC ·
-        DataCite DOIs · Cloudflare DNS via gateway · Verisign RDAP (.com/.net). Nothing fetches until LOAD is pressed; point feeds use the reference
+        DataCite DOIs · Cloudflare DNS via gateway · Verisign RDAP (.com/.net). Tier 10: Algorand
+        AlgoNode status · Arweave network info · UniProt proteins · Hacker News search ·
+        Cleveland Museum Open Access · ISS position. Nothing fetches until LOAD is pressed; point feeds use the reference
         point below (default New York City — not your location, no geolocation requested). Missing
         fields are UNKNOWN, failed sources NO_DATA — never zero.
       </p>
@@ -966,6 +1016,105 @@ export function ApiTierPanel() {
             ? <>{s.rdap.value.ldhName ?? s.rdap.value.domain} · status {s.rdap.value.status.join(', ') || UNKNOWN} · registered {s.rdap.value.registeredAt ?? UNKNOWN} · expires {s.rdap.value.expiresAt ?? UNKNOWN} · nameservers {s.rdap.value.nameservers.join(', ') || UNKNOWN} · DNSSEC {s.rdap.value.dnssecSigned === null ? UNKNOWN : String(s.rdap.value.dnssecSigned)} · contact entities not carried</>
             : 'NO_DATA — press LOAD LIVE (.com/.net only; other TLDs NO_DATA for this leg).'}
         </Card>
+
+        <Card title="ALGORAND NODE STATUS (ALGONODE)" obs={s?.algorand ?? null}>
+          {s?.algorand.value
+            ? <>round {num(s.algorand.value.lastRound, 0)} · version {s.algorand.value.lastVersion ?? UNKNOWN} · next {s.algorand.value.nextVersion ?? UNKNOWN} at round {num(s.algorand.value.nextVersionRound, 0)} · stopped at unsupported {s.algorand.value.stoppedAtUnsupportedRound === null ? UNKNOWN : String(s.algorand.value.stoppedAtUnsupportedRound)} · observation only</>
+            : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="ARWEAVE NETWORK INFO" obs={s?.arweave ?? null}>
+          {s?.arweave.value
+            ? <>{s.arweave.value.network ?? UNKNOWN} · height {num(s.arweave.value.height, 0)} · peers {num(s.arweave.value.peers, 0)} · queue {num(s.arweave.value.queueLength, 0)} · version {num(s.arweave.value.version, 0)} release {num(s.arweave.value.release, 0)} · hashes not carried</>
+            : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="UNIPROT PROTEINS" obs={s?.uniprot ?? null}>
+          {s?.uniprot.value ? (
+            <>
+              <div>reported for “{s.uniprot.value.query}” · catalogue metadata only, not medical advice · sequences not carried</div>
+              {s.uniprot.value.rows.slice(0, 4).map((r, i) => (
+                <div key={r.accession ?? i}>{r.accession ?? UNKNOWN} · {r.proteinName ?? UNKNOWN} · {r.organismScientific ?? UNKNOWN} · length {num(r.sequenceLength, 0)}</div>
+              ))}
+            </>
+          ) : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="HACKER NEWS SEARCH (ALGOLIA)" obs={s?.hn ?? null}>
+          {s?.hn.value ? (
+            <>
+              <div>{s.hn.value.reportedTotal === null ? UNKNOWN : s.hn.value.reportedTotal.toLocaleString('en-US')} stories reported for “{s.hn.value.query}” · community signal only, points as reported · authors not carried</div>
+              {s.hn.value.rows.slice(0, 4).map((r, i) => (
+                <div key={r.objectId ?? i}>{r.title ?? UNKNOWN} · points {num(r.points, 0)} · comments {num(r.numComments, 0)} · {r.createdAt?.slice(0, 10) ?? UNKNOWN}</div>
+              ))}
+            </>
+          ) : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="CLEVELAND MUSEUM OPEN ACCESS" obs={s?.cleveland ?? null}>
+          {s?.cleveland.value ? (
+            <>
+              <div>{s.cleveland.value.reportedTotal === null ? UNKNOWN : s.cleveland.value.reportedTotal.toLocaleString('en-US')} reported for “{s.cleveland.value.query}” · catalogue metadata only · biographies/provenance not carried</div>
+              {s.cleveland.value.rows.slice(0, 4).map((r, i) => (
+                <div key={r.id ?? i}>{r.title ?? UNKNOWN} · {r.creator ?? UNKNOWN} · {r.creationDate ?? UNKNOWN} · {r.department ?? UNKNOWN}</div>
+              ))}
+            </>
+          ) : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="ISS POSITION" obs={s?.iss ?? null}>
+          {s?.iss.value
+            ? <>lat {num(s.iss.value.latitude, 3)} · lon {num(s.iss.value.longitude, 3)} · altitude {num(s.iss.value.altitudeKm, 1)} km · velocity {num(s.iss.value.velocityKmh, 0)} km/h · {s.iss.value.visibility ?? UNKNOWN} · as reported at fetch, never a prediction</>
+            : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+      </div>
+
+      <div className="space-y-2">
+        <p className="font-mono text-[11px] leading-relaxed text-white/60">
+          KEYED SEAMS — CLIENT → MTI6 PROXY → NETLIFY ENV SECRET → PROVIDER. Not counted in the
+          keyless panel total above. Each seam is wired end to end and answers NOT_CONFIGURED until
+          the owner places its env var in Netlify; keys never reach the client. LI.FI / Relay are
+          quote-only (executable material dropped at the gateway) and need a public pricing address
+          — none is on record, so those two are not fetched here.
+        </p>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {KEYED_SEAMS.map((seamDef) => {
+            const configured = s?.seamStatus.value?.configured[seamDef.id];
+            return (
+              <div key={seamDef.id} className="rounded-lg bg-[#151515] px-3 py-2.5 space-y-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-mono text-xs font-semibold text-white">{seamDef.name.toUpperCase()}</span>
+                  <span className="font-mono text-[10px] text-white/50">
+                    {!s ? 'NOT FETCHED YET' : configured === true ? 'KEY PLACED' : configured === false ? 'NOT_CONFIGURED' : UNKNOWN}
+                  </span>
+                </div>
+                <div className="font-mono text-[11px] leading-relaxed text-white/75">
+                  {seamDef.gatewayActions.join(' · ')} · env {seamDef.envVar} · {seamDef.costClass}
+                  {seamDef.quoteOnly ? ' · QUOTE-ONLY, execution DISABLED' : ''} · {seamDef.limitsNote}
+                </div>
+              </div>
+            );
+          })}
+          <Card title="OPENAQ STATIONS (KEYED SEAM)" obs={s?.openaqSeam ?? null}>
+            {s?.openaqSeam.value?.state === 'NOT_CONFIGURED'
+              ? <>NOT_CONFIGURED — place {s.openaqSeam.value.envVar} in Netlify env to activate. Nothing was called upstream.</>
+              : s?.openaqSeam.value?.data ? (
+                <>
+                  <div>{s.openaqSeam.value.data.reportedFound === null ? UNKNOWN : s.openaqSeam.value.data.reportedFound.toLocaleString('en-US')} stations reported near the reference point · metadata only, no measurement claimed</div>
+                  {s.openaqSeam.value.data.locations.slice(0, 4).map((r, i) => (
+                    <div key={r.id ?? i}>{r.name ?? UNKNOWN} · {r.locality ?? UNKNOWN}, {r.countryCode ?? UNKNOWN} · sensors {num(r.sensorCount, 0)} · last {r.datetimeLastUtc?.slice(0, 10) ?? UNKNOWN}</div>
+                  ))}
+                </>
+              ) : 'NO_DATA — press LOAD LIVE.'}
+          </Card>
+          <Card title="NASA FIRMS FIRE DETECTIONS (KEYED SEAM)" obs={s?.firmsSeam ?? null}>
+            {s?.firmsSeam.value?.state === 'NOT_CONFIGURED'
+              ? <>NOT_CONFIGURED — place {s.firmsSeam.value.envVar} in Netlify env to activate. Nothing was called upstream.</>
+              : s?.firmsSeam.value?.data
+                ? <>{num(s.firmsSeam.value.data.detections, 0)} detections in the box · {s.firmsSeam.value.data.source ?? UNKNOWN} · {num(s.firmsSeam.value.data.dayRange, 0)} day range · latest {s.firmsSeam.value.data.latestAcquisition ?? UNKNOWN} · satellite thermal detections, not confirmed fires</>
+                : 'NO_DATA — press LOAD LIVE.'}
+          </Card>
+        </div>
       </div>
       {s && (
         <p className="font-mono text-[10px] text-white/50">
