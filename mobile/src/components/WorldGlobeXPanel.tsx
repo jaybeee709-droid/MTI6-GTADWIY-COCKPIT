@@ -14,6 +14,7 @@ import {
   GLOBEX_SPAWN_KINDS,
   GLOBEX_VERBS,
 } from '../../../packages/knowledge-data/src/world-globe-x';
+import { exploreSelector } from '../../../packages/knowledge-data/src/globe-explore-selector';
 import {
   GLOBEX_CHECKPOINT_PLACES, GLOBEX_CITY_SYSTEMS, GLOBEX_LIVE_MODES,
   GLOBEX_MAIN_SELECTOR, GLOBEX_SLICE_COMMANDS, GLOBEX_TRAVEL_VERBS,
@@ -36,6 +37,15 @@ export default function WorldGlobeXPanel() {
   const layout = useResponsive();
   const [layerId, setLayerId] = useState<string | null>(null);
   const [modeId, setModeId] = useState<string | null>(null);
+  const [exploreId, setExploreId] = useState<string | null>(null);
+  // No recorded map focus is handed to this panel on mobile, so
+  // Explore honestly reads NO_FOCUS_RECORDED / NOT_CONNECTED —
+  // the same shared selector model as web, no pins invented.
+  const explore = exploreSelector({
+    focusLabel: null, level: 'UNKNOWN', zoom: 0,
+    nearbyStopCount: 0, nearbyPoiCount: 0, cameraCount: null,
+  });
+  const exploreMode = explore.modes.find((m) => m.id === exploreId);
   const layer = GLOBEX_LAYERS.find((l) => l.id === layerId);
   const mode = GLOBEX_MODES.find((m) => m.id === modeId);
 
@@ -158,6 +168,29 @@ export default function WorldGlobeXPanel() {
       </Text>
       <Text style={styles.caption}>
         City: {GLOBEX_CITY_SYSTEMS.map((s) => `${s.label} (${s.state})`).join(' · ')}.
+      </Text>
+
+      <Text style={styles.subhead}>Explore selector — NO_FOCUS_RECORDED</Text>
+      <View style={styles.chipRow}>
+        {explore.modes.map((m) =>
+          chip(m.id, `${m.icon} ${m.label}`, exploreId === m.id, () =>
+            setExploreId(exploreId === m.id ? null : m.id),
+          ),
+        )}
+      </View>
+      {exploreMode ? (
+        <Text style={styles.caption}>
+          {exploreMode.label} — {exploreMode.state}: {exploreMode.basis}
+        </Text>
+      ) : (
+        <Text style={styles.caption}>
+          Traffic / Business / City / Town / Live Cam / Pics answer from a recorded
+          focus only; live flow, routing and photo media stay NOT_CONNECTED until
+          a provider connects — nothing drawn to fill a mode.
+        </Text>
+      )}
+      <Text style={styles.caption}>
+        Routes: {explore.routes.map((r) => `${r.icon} ${r.label} (${r.state})`).join(' · ')}
       </Text>
 
       <Text style={styles.subhead}>World Engine</Text>
