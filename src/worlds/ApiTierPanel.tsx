@@ -11,6 +11,7 @@ import {
   TIER8_PROVIDERS,
   TIER9_PROVIDERS,
   TIER10_PROVIDERS,
+  TIER11_PROVIDERS,
   KEYED_SEAMS,
   fetchAirQuality,
   fetchBeefyVaults,
@@ -72,6 +73,12 @@ import {
   fetchHnSearch,
   fetchClevelandSearch,
   fetchIssPosition,
+  fetchPostalLookup,
+  fetchGithubRepoSearch,
+  fetchHfModelSearch,
+  fetchMastodonTrends,
+  fetchRainViewerFrames,
+  fetchKaspaBlockdag,
   fetchOpenAqLocationsSeam,
   fetchNasaFirmsAreaSeam,
   fetchKeyedSeamStatus,
@@ -137,6 +144,12 @@ import {
   type HnSearch,
   type ClevelandSearch,
   type IssPosition,
+  type PostalLookup,
+  type GithubRepoSearch,
+  type HfModelSearch,
+  type MastodonTrends,
+  type RainViewerFrames,
+  type KaspaBlockdag,
   type SeamResult,
   type OpenAqLocationsData,
   type NasaFirmsAreaData,
@@ -246,6 +259,12 @@ interface TierState {
   hn: Observation<HnSearch>;
   cleveland: Observation<ClevelandSearch>;
   iss: Observation<IssPosition>;
+  postal: Observation<PostalLookup>;
+  github: Observation<GithubRepoSearch>;
+  hfModels: Observation<HfModelSearch>;
+  mastodon: Observation<MastodonTrends>;
+  rainviewer: Observation<RainViewerFrames>;
+  kaspa: Observation<KaspaBlockdag>;
   seamStatus: Observation<KeyedSeamStatus>;
   openaqSeam: Observation<SeamResult<OpenAqLocationsData>>;
   firmsSeam: Observation<SeamResult<NasaFirmsAreaData>>;
@@ -300,7 +319,7 @@ export function ApiTierPanel() {
     const pointOk = Number.isFinite(la) && Number.isFinite(lo) && Math.abs(la) <= 90 && Math.abs(lo) <= 180;
     setLoading(true);
     try {
-      const [beefy, air, marine, flood, eonet, btc, eth, kp, geocode, elevation, fees, blockscout, treasury, bls, gdp, ripe, tide, sun, gbif, crossref, pageviews, inat, food, archive, books, stellar, hedera, gleif, nws, holidays, wikidata, pubmed, fda, stack, dev, hdx, eurostat, fema, carbon, trials, fedreg, tfl, lido, aptos, npm, ror, pubchem, nasaImages, nasaPower, near, cosmos, europepmc, datacite, dns, rdap, algorand, arweave, uniprot, hn, cleveland, iss, seamStatus, openaqSeam, firmsSeam] =
+      const [beefy, air, marine, flood, eonet, btc, eth, kp, geocode, elevation, fees, blockscout, treasury, bls, gdp, ripe, tide, sun, gbif, crossref, pageviews, inat, food, archive, books, stellar, hedera, gleif, nws, holidays, wikidata, pubmed, fda, stack, dev, hdx, eurostat, fema, carbon, trials, fedreg, tfl, lido, aptos, npm, ror, pubchem, nasaImages, nasaPower, near, cosmos, europepmc, datacite, dns, rdap, algorand, arweave, uniprot, hn, cleveland, iss, postal, github, hfModels, mastodon, rainviewer, kaspa, seamStatus, openaqSeam, firmsSeam] =
         await Promise.all([
           fetchBeefyVaults(),
           pointOk ? fetchAirQuality(la, lo) : Promise.resolve(null),
@@ -363,6 +382,12 @@ export function ApiTierPanel() {
           fetchHnSearch(topic || 'bitcoin'),
           fetchClevelandSearch(topic || 'monet'),
           fetchIssPosition(),
+          fetchPostalLookup(),
+          fetchGithubRepoSearch(topic || 'bitcoin'),
+          fetchHfModelSearch(topic || 'llama'),
+          fetchMastodonTrends(),
+          fetchRainViewerFrames(),
+          fetchKaspaBlockdag(),
           fetchKeyedSeamStatus(),
           pointOk ? fetchOpenAqLocationsSeam(la, lo) : Promise.resolve(null),
           pointOk ? fetchNasaFirmsAreaSeam(Math.max(-180, lo - 2), Math.max(-90, la - 2), Math.min(180, lo + 2), Math.min(90, la + 2)) : Promise.resolve(null),
@@ -437,6 +462,12 @@ export function ApiTierPanel() {
         hn,
         cleveland,
         iss,
+        postal,
+        github,
+        hfModels,
+        mastodon,
+        rainviewer,
+        kaspa,
         seamStatus,
         openaqSeam: openaqSeam ?? noPoint(['MTI6 gateway openaq.locations (OpenAQ)']),
         firmsSeam: firmsSeam ?? noPoint(['MTI6 gateway nasa.firmsArea (NASA FIRMS)']),
@@ -452,10 +483,10 @@ export function ApiTierPanel() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs font-mono text-[#00B7FF]">
           <Activity className="h-4 w-4" />
-          <span>KEYLESS API TIERS 1 + 2 + 3 + 4 + 5 + 6 + 7 + 8 + 9 + 10 — LIVE</span>
+          <span>KEYLESS API TIERS 1 + 2 + 3 + 4 + 5 + 6 + 7 + 8 + 9 + 10 + 11 — LIVE</span>
         </div>
         <span className="text-[10px] font-mono text-[#B8B8B8]">
-          {TIER1_PROVIDERS.length + TIER2_PROVIDERS.length + TIER3_PROVIDERS.length + TIER4_PROVIDERS.length + TIER5_PROVIDERS.length + TIER6_PROVIDERS.length + TIER7_PROVIDERS.length + TIER8_PROVIDERS.length + TIER9_PROVIDERS.length + TIER10_PROVIDERS.length} GOVERNED KEYLESS PROVIDERS · OBSERVATION ONLY
+          {TIER1_PROVIDERS.length + TIER2_PROVIDERS.length + TIER3_PROVIDERS.length + TIER4_PROVIDERS.length + TIER5_PROVIDERS.length + TIER6_PROVIDERS.length + TIER7_PROVIDERS.length + TIER8_PROVIDERS.length + TIER9_PROVIDERS.length + TIER10_PROVIDERS.length + TIER11_PROVIDERS.length} GOVERNED KEYLESS PROVIDERS · OBSERVATION ONLY
         </span>
       </div>
       <p className="font-mono text-[11px] leading-relaxed text-white/60">
@@ -473,7 +504,7 @@ export function ApiTierPanel() {
         solar/temperature. Tier 9: NEAR status · Cosmos Hub node info · Europe PMC ·
         DataCite DOIs · Cloudflare DNS via gateway · Verisign RDAP (.com/.net). Tier 10: Algorand
         AlgoNode status · Arweave network info · UniProt proteins · Hacker News search ·
-        Cleveland Museum Open Access · ISS position. Nothing fetches until LOAD is pressed; point feeds use the reference
+        Cleveland Museum Open Access · ISS position. Tier 11: Zippopotam postal lookup · GitHub repo search · Hugging Face models · Mastodon trending tags · RainViewer radar frames · Kaspa blockDAG. Nothing fetches until LOAD is pressed; point feeds use the reference
         point below (default New York City — not your location, no geolocation requested). Missing
         fields are UNKNOWN, failed sources NO_DATA — never zero.
       </p>
@@ -1065,6 +1096,62 @@ export function ApiTierPanel() {
         <Card title="ISS POSITION" obs={s?.iss ?? null}>
           {s?.iss.value
             ? <>lat {num(s.iss.value.latitude, 3)} · lon {num(s.iss.value.longitude, 3)} · altitude {num(s.iss.value.altitudeKm, 1)} km · velocity {num(s.iss.value.velocityKmh, 0)} km/h · {s.iss.value.visibility ?? UNKNOWN} · as reported at fetch, never a prediction</>
+            : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="POSTAL LOOKUP (ZIPPOPOTAM)" obs={s?.postal ?? null}>
+          {s?.postal.value ? (
+            <>
+              <div>{s.postal.value.postCode ?? UNKNOWN} · {s.postal.value.country ?? UNKNOWN} · place catalogue only, not a verified address</div>
+              {s.postal.value.places.slice(0, 4).map((r, i) => (
+                <div key={i}>{r.placeName ?? UNKNOWN} · {r.state ?? UNKNOWN} · lat {num(r.latitude, 3)} · lon {num(r.longitude, 3)}</div>
+              ))}
+            </>
+          ) : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="GITHUB REPO SEARCH" obs={s?.github ?? null}>
+          {s?.github.value ? (
+            <>
+              <div>{s.github.value.reportedTotal === null ? UNKNOWN : s.github.value.reportedTotal.toLocaleString('en-US')} repos reported for “{s.github.value.query}” · catalogue metadata only, stars as reported · owner details not carried</div>
+              {s.github.value.rows.slice(0, 4).map((r, i) => (
+                <div key={r.fullName ?? i}>{r.fullName ?? UNKNOWN} · {r.language ?? UNKNOWN} · stars {num(r.stars, 0)} · forks {num(r.forks, 0)} · pushed {r.pushedAt?.slice(0, 10) ?? UNKNOWN}</div>
+              ))}
+            </>
+          ) : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="HUGGING FACE MODELS" obs={s?.hfModels ?? null}>
+          {s?.hfModels.value ? (
+            <>
+              <div>reported for “{s.hfModels.value.query}” · catalogue metadata only, likes/downloads as reported · trending scores not carried</div>
+              {s.hfModels.value.rows.slice(0, 4).map((r, i) => (
+                <div key={r.modelId ?? i}>{r.modelId ?? UNKNOWN} · {r.pipelineTag ?? UNKNOWN} · likes {num(r.likes, 0)} · downloads {num(r.downloads, 0)}</div>
+              ))}
+            </>
+          ) : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="MASTODON TRENDING TAGS" obs={s?.mastodon ?? null}>
+          {s?.mastodon.value ? (
+            <>
+              <div>mastodon.social instance only · community signal, uses as reported · never a whole-network claim</div>
+              {s.mastodon.value.rows.slice(0, 4).map((r, i) => (
+                <div key={r.name ?? i}>#{r.name ?? UNKNOWN} · latest uses {num(r.latestUses, 0)} · accounts {num(r.latestAccounts, 0)} · window uses {num(r.windowUses, 0)}</div>
+              ))}
+            </>
+          ) : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="RAINVIEWER RADAR FRAMES" obs={s?.rainviewer ?? null}>
+          {s?.rainviewer.value
+            ? <>past frames {num(s.rainviewer.value.pastFrameCount, 0)} · latest {s.rainviewer.value.latestPastTime === null ? UNKNOWN : new Date(s.rainviewer.value.latestPastTime * 1000).toISOString().slice(11, 16) + ' UTC'} · nowcast {num(s.rainviewer.value.nowcastFrameCount, 0)} · infrared {num(s.rainviewer.value.infraredFrameCount, 0)} · frame index only, no tiles fetched, no weather claim</>
+            : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="KASPA BLOCKDAG" obs={s?.kaspa ?? null}>
+          {s?.kaspa.value
+            ? <>{s.kaspa.value.networkName ?? UNKNOWN} · blocks {num(s.kaspa.value.blockCount, 0)} · headers {num(s.kaspa.value.headerCount, 0)} · DAA score {num(s.kaspa.value.virtualDaaScore, 0)} · tips {num(s.kaspa.value.tipCount, 0)} · hashes not carried · observation only</>
             : 'NO_DATA — press LOAD LIVE.'}
         </Card>
       </div>

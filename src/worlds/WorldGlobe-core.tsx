@@ -39,7 +39,7 @@ import { GlobeActivityCard, GlobeCockpitHealth, GlobeCoverageCard, GlobeProvenan
 import { BotTalkFullScreen } from './BotTalkFullScreen';
 import { LivingWorldLayer } from './LivingWorldLayer';
 import {
-  alertTone, bubbleModel, countAlerts, edgeBadges, exploreSelector,
+  alertTone, bubbleModel, countAlerts, edgeBadges,
   federationRows, focusSummary, isRedAlert, layerRows, roomSummaries,
   shouldAutoCollapse,
 } from '../globe-living-depth';
@@ -52,6 +52,8 @@ import { GlobeXPanel } from './GlobeXPanel';
 import { MeaningStarsLayer } from './MeaningStarsLayer';
 import type { InfraMeasuredCounts } from '../globe-infrastructure';
 import { loadAssignments } from '../principal-assignments';
+import { exploreFromRecordedFocus, focusHistorySummary, recordGlobeFocus } from '../globe-focus';
+import { loadFocusHistory, saveFocusRecord } from '../globe-focus-store';
 
 export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
 
@@ -554,6 +556,35 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
       )}
     </span>
   );
+  // Recorded focus (Lane W2-5): the session focus is recorded
+  // on-device with provenance + measured evidence, Explore
+  // answers from that record, and bounded history persists in
+  // localStorage (IndexedDB stays v3). No focus = no record.
+  const recordedFocus = useMemo(() => {
+    if (!focusPoint) return null;
+    const now = new Date().toISOString();
+    return recordGlobeFocus({
+      id: focusPoint.id, label: focusPoint.label,
+      lat: focusPoint.lat, lon: focusPoint.lon,
+      level: mapView.level, zoom: mapView.zoom,
+      sourceKind: tappedPoint && focusPoint.id === tappedPoint.id ? 'MAP_TAP' : 'MARKER_PICK',
+      provenance: 'Recorded on-device from the Globe focus the owner produced; counts measured by haversine over recorded layers.',
+      recordedAt: now,
+      evidence: {
+        nearbyStopCount: nearbyStops.length,
+        nearbyPoiCount: nearbyPois.length,
+        cameraCount: cameraQuery.state === 'ok' ? cameraMarkers.length : null,
+        measuredAt: now,
+      },
+    }).record;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusPoint?.id]);
+  const [focusHistory, setFocusHistory] = useState(() => loadFocusHistory());
+  useEffect(() => {
+    if (recordedFocus) setFocusHistory(saveFocusRecord(recordedFocus));
+  }, [recordedFocus]);
+  const recordedExplore = exploreFromRecordedFocus(recordedFocus, new Date());
+
   // Expandable recorded-state bubbles (depth model): each bubble
   // expands to the recorded lines + reality label behind it.
   const bubbles = bubbleModel({
@@ -596,12 +627,11 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
           rooms={roomSummaries(loadAssignments(), { confirmedActiveAlert: redAlerts.length > 0 })}
           onToggleLayer={(id) => toggleLayer(id as LayerId)}
           onOpenTab={(tab) => setOpenTab(tab as Parameters<typeof setOpenTab>[0])}
-          explore={exploreSelector({
-            focusLabel: focusPoint ? focusPoint.label : null,
-            level: mapView.level, zoom: mapView.zoom,
-            nearbyStopCount: nearbyStops.length, nearbyPoiCount: nearbyPois.length,
-            cameraCount: cameraQuery.state === 'ok' ? cameraMarkers.length : null,
-          })}
+          explore={recordedExplore}
+          recordedFocusLines={[
+            recordedExplore.focusLine,
+            ...focusHistorySummary(focusHistory, new Date()).lines.slice(0, 4),
+          ]}
           federation={federationRows({ ...federationCatalog, infraMeasured })}
         />
         <AgiHeadquarters

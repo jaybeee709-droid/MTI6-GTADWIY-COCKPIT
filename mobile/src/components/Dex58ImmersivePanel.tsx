@@ -258,6 +258,14 @@ export default function Dex58ImmersivePanel() {
                 {bridge.candidates.map((c) => c.provider).join(' · ')} —{' '}
                 {bridge.candidates.map((c) => c.downState).join(' · ')} on this screen.
               </Text>
+              {bridge.candidates.map((c) => c.probeRecord ? (
+                <Text key={c.provider} style={shellStyles.caption}>
+                  Probe evidence recorded {c.probeRecord.probedAt}:{' '}
+                  {c.probeRecord.endpoints.map((e) => `${e.label} HTTP ${e.httpStatus}, CORS ${e.cors}`).join('; ')}
+                  {' '}· registry {c.probeRecord.registryIds.join(', ')}. Still not mounted:{' '}
+                  {c.probeRecord.notLiveBecause}
+                </Text>
+              ) : null)}
             </View>
           );
         })}

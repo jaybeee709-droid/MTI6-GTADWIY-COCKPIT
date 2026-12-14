@@ -20,42 +20,57 @@
  * Truth boundary: there are NO detectors behind this surface. An
  * alert exists only because the owner recorded it. Nothing here
  * scans, monitors, or claims a live security feed.
+ *
+ * Lane W2-6 (Dec 14, 2026): domains, lifecycle, evidence gate,
+ * visibility, and safe remediations are single-homed in
+ * packages/knowledge-data/src/angel-security-model.ts (shared
+ * with mobile/tablet) and re-exported here so web imports are
+ * unchanged. CONFIRMED/ACTIVE are evidence-gated; holds
+ * (RAPHAEL) are recorded on the alert and in store.holds.
  */
 
 import { getAngel, isApprovedAngel } from './angel-registry';
+import {
+  ALERT_SEVERITIES,
+  ALERT_STATES,
+  ALERT_TRANSITIONS,
+  SECURITY_DOMAINS,
+  transitionGate,
+  validateEvidenceInput,
+  type AlertEvidence,
+  type AlertState,
+  type EvidenceKind,
+} from '../packages/knowledge-data/src/angel-security-model';
+
+export {
+  ALERT_SEVERITIES,
+  ALERT_STATE_MEANINGS,
+  ALERT_STATES,
+  ALERT_TRANSITIONS,
+  EVIDENCE_KINDS,
+  SAFE_REMEDIATIONS,
+  SECURITY_DOMAINS,
+  alertVisibility,
+  domainSummary,
+  evidenceState,
+  isVerifiedActiveAlert,
+  lifecycleSummary,
+  recordedEvidence,
+  remediationPlan,
+  starSecuritySummary,
+  transitionGate,
+} from '../packages/knowledge-data/src/angel-security-model';
+export type {
+  AlertEvidence,
+  AlertState,
+  AlertVisibility,
+  DomainSummary,
+  EvidenceKind,
+  SafeRemediation,
+} from '../packages/knowledge-data/src/angel-security-model';
 
 export const ANGEL_STORE_KEY = 'mti6_angel_security_v1';
 const MAX_ALERTS = 100;
-
-export const SECURITY_DOMAINS = [
-  { id: 'CYBER_IDENTITY', label: 'Cyber Identity' },
-  { id: 'BLOCKCHAIN_CONTRACT', label: 'Blockchain Contract' },
-  { id: 'FINANCIAL_WALLET', label: 'Financial Wallet' },
-  { id: 'SYSTEM_PROVIDER_INFRASTRUCTURE', label: 'System & Provider Infrastructure' },
-] as const;
-
-export const ALERT_SEVERITIES = ['INFORMATIONAL', 'CAUTION', 'HIGH', 'CRITICAL', 'UNKNOWN'] as const;
-
-export const ALERT_STATES = [
-  'DETECTED',
-  'VERIFYING',
-  'CONFIRMED',
-  'ACTIVE',
-  'MITIGATING',
-  'RESOLVED',
-  'POST_INCIDENT_REVIEW',
-] as const;
-export type AlertState = (typeof ALERT_STATES)[number];
-
-export const ALERT_TRANSITIONS: Record<AlertState, AlertState[]> = {
-  DETECTED: ['VERIFYING'],
-  VERIFYING: ['CONFIRMED', 'DETECTED'],
-  CONFIRMED: ['ACTIVE'],
-  ACTIVE: ['MITIGATING'],
-  MITIGATING: ['RESOLVED'],
-  RESOLVED: ['POST_INCIDENT_REVIEW'],
-  POST_INCIDENT_REVIEW: [],
-};
 
 export interface AlertHistoryEntry {
   from: string | null;
@@ -74,7 +89,7 @@ export interface SecurityAlert {
   state: AlertState;
   detectedAt: string;
   source: string;
-  evidence: unknown[];
+  evidence: AlertEvidence[];
   history: AlertHistoryEntry[];
   relatedAssets: string[];
   relatedNetworks: string[];
@@ -178,7 +193,7 @@ export function createAlert(
         to: 'DETECTED',
         at: stamp,
         by: 'owner',
-        note: 'Alert created at DETECTED with provenance (source + detectedAt + evidence).',
+        note: 'Alert created at DETECTED with provenance (source + detectedAt). No evidence recorded yet — record-only until evidence is attached.',
       },
     ],
     relatedAssets: [],
@@ -199,7 +214,9 @@ export function createAlert(
   return { store: saveAngelStore({ ...store, alerts: [alert, ...store.alerts] }), error: null };
 }
 
-/** Canonical transitionAlert: allowlist only, owner as actor. */
+/** Canonical transitionAlert: allowlist + evidence gate (model),
+ *  owner as actor. CONFIRMED/ACTIVE refuse without recorded
+ *  evidence — an alert without evidence stays a record. */
 export function transitionAlert(
   store: AngelStore,
   id: string,
@@ -208,8 +225,10 @@ export function transitionAlert(
 ): { store: AngelStore; error: string | null } {
   const alert = store.alerts.find((a) => a.id === id);
   if (!alert) return { store, error: 'Alert not found.' };
-  if (!ALERT_TRANSITIONS[alert.state].includes(to))
-    return { store, error: `${alert.state} → ${to} is not an allowed transition.` };
+  if (openHoldFor(store, id))
+    return { store, error: 'This alert is on hold (RAPHAEL) — release the hold before it moves.' };
+  const gate = transitionGate(alert, to);
+  if (!gate.allowed) return { store, error: gate.error };
   const stamp = new Date().toISOString();
   const updated: SecurityAlert = {
     ...alert,
@@ -345,4 +364,156 @@ export function angelWorkSummary(store: AngelStore): Record<string, { open: numb
     summary[alert.assignedAngelId] = entry;
   }
   return summary;
+}
+
+/* Evidence + holds (Lane W2-6, Dec 14, 2026).
+ * Evidence is owner-recorded and sourced; secret-shaped text is
+ * refused before storage. Attaching evidence never moves the
+ * lifecycle state — it only unlocks the CONFIRMED/ACTIVE gate.
+ * Holds (RAPHAEL's work) freeze alert movement in the register:
+ * a held alert refuses transitions until the owner releases the
+ * hold. Holds are recorded on the alert history and in
+ * store.holds; they touch nothing outside the cockpit. */
+
+export interface NewEvidenceInput {
+  kind: EvidenceKind;
+  summary: string;
+  source: string;
+}
+
+export function addEvidence(
+  store: AngelStore,
+  id: string,
+  input: NewEvidenceInput,
+): { store: AngelStore; error: string | null } {
+  const invalid = validateEvidenceInput(input);
+  if (invalid) return { store, error: invalid };
+  const alert = store.alerts.find((a) => a.id === id);
+  if (!alert) return { store, error: 'Alert not found.' };
+  const stamp = new Date().toISOString();
+  const evidence: AlertEvidence = {
+    id: `evidence-${stamp.replace(/[^0-9]/g, '').slice(0, 14)}-${(alert.evidence?.length ?? 0) + 1}`,
+    kind: input.kind,
+    summary: input.summary.trim(),
+    source: input.source.trim(),
+    recordedAt: stamp,
+    recordedBy: 'owner',
+  };
+  const updated: SecurityAlert = {
+    ...alert,
+    evidence: [...(Array.isArray(alert.evidence) ? alert.evidence : []), evidence],
+    updatedAt: stamp,
+    lastUpdated: stamp,
+    history: [
+      ...alert.history,
+      {
+        from: alert.state,
+        to: alert.state,
+        at: stamp,
+        by: 'owner',
+        note: `Evidence recorded (${evidence.kind}, source: ${evidence.source}). State did not move.`,
+      },
+    ],
+  };
+  return {
+    store: saveAngelStore({ ...store, alerts: store.alerts.map((a) => (a.id === id ? updated : a)) }),
+    error: null,
+  };
+}
+
+export interface AlertHold {
+  alertId: string;
+  placedAt: string;
+  placedBy: string;
+  reason: string;
+  releasedAt: string | null;
+}
+
+function holdsOf(store: AngelStore): AlertHold[] {
+  return (store.holds as unknown[]).filter(
+    (h): h is AlertHold =>
+      !!h && typeof h === 'object' && typeof (h as AlertHold).alertId === 'string',
+  );
+}
+
+/** The open hold on an alert, if any. */
+export function openHoldFor(store: AngelStore, id: string): AlertHold | null {
+  return holdsOf(store).find((h) => h.alertId === id && h.releasedAt === null) ?? null;
+}
+
+export function placeHold(
+  store: AngelStore,
+  id: string,
+  reason = '',
+): { store: AngelStore; error: string | null } {
+  const alert = store.alerts.find((a) => a.id === id);
+  if (!alert) return { store, error: 'Alert not found.' };
+  if (openHoldFor(store, id)) return { store, error: 'This alert already has an open hold.' };
+  const stamp = new Date().toISOString();
+  const hold: AlertHold = {
+    alertId: id,
+    placedAt: stamp,
+    placedBy: 'owner',
+    reason: reason.trim(),
+    releasedAt: null,
+  };
+  const updated: SecurityAlert = {
+    ...alert,
+    updatedAt: stamp,
+    lastUpdated: stamp,
+    history: [
+      ...alert.history,
+      {
+        from: alert.state,
+        to: alert.state,
+        at: stamp,
+        by: 'owner',
+        note: `Hold placed (RAPHAEL)${hold.reason ? ` — ${hold.reason}` : ''}. Transitions refuse while held.`,
+      },
+    ],
+  };
+  return {
+    store: saveAngelStore({
+      ...store,
+      alerts: store.alerts.map((a) => (a.id === id ? updated : a)),
+      holds: [...holdsOf(store), hold],
+    }),
+    error: null,
+  };
+}
+
+export function releaseHold(
+  store: AngelStore,
+  id: string,
+  note = '',
+): { store: AngelStore; error: string | null } {
+  const alert = store.alerts.find((a) => a.id === id);
+  if (!alert) return { store, error: 'Alert not found.' };
+  if (!openHoldFor(store, id)) return { store, error: 'No open hold on this alert.' };
+  const stamp = new Date().toISOString();
+  const updated: SecurityAlert = {
+    ...alert,
+    updatedAt: stamp,
+    lastUpdated: stamp,
+    history: [
+      ...alert.history,
+      {
+        from: alert.state,
+        to: alert.state,
+        at: stamp,
+        by: 'owner',
+        note: `Hold released${note.trim() ? ` — ${note.trim()}` : ''}.`,
+      },
+    ],
+  };
+  return {
+    store: saveAngelStore({
+      ...store,
+      alerts: store.alerts.map((a) => (a.id === id ? updated : a)),
+      holds: holdsOf(store).map((h) =>
+        h.alertId === id && h.releasedAt === null ? { ...h, releasedAt: stamp } : h,
+      ),
+    }),
+    error: null,
+  };
 }

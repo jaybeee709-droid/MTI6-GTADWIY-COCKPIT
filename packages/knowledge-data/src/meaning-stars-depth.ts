@@ -469,3 +469,163 @@ export function meaningStarsDepthViolations(): string[] {
 
 export const MEANING_STARS_DEPTH_LAW =
   'Depth counts only recorded stars handed in; freshness is qualitative; constellations are RECORDED only from provenance-carrying recorded groups; STAR compound filters manufacture no colour — red CONFIRMED + ACTIVE only, green sourced recorded only, UNKNOWN never zero, no score, execution DISABLED.' as const;
+
+/* --------------------------------- constellation relationships */
+/** Relationship depth over RECORDED constellations only (Lane
+ *  W2-5). EXAMPLE_STRUCTURE / PLANNED shapes never contribute a
+ *  relationship line, an overlap or a membership — shape is not
+ *  evidence. Members with no recorded state read UNKNOWN and are
+ *  listed, never invented; a shared member is a recorded overlap,
+ *  not a score, and no colour is manufactured by relating. */
+export interface ConstellationOverlap {
+  aId: string; bId: string;
+  /** Star ids recorded in both constellations (hub or member). */
+  sharedStarIds: string[];
+  line: string;
+}
+
+export interface StarMembership {
+  starId: string;
+  constellationIds: string[];
+  asHub: string[];
+  line: string;
+}
+
+function recordedOnly(
+  constellations: readonly MeaningStarConstellation[],
+): MeaningStarConstellation[] {
+  return constellations.filter((c) => c.state === 'RECORDED'
+    && constellationViolations(c).length === 0
+    && constellationDrawState(c) === 'DRAW_RECORDED');
+}
+
+export function constellationOverlaps(
+  constellations: readonly MeaningStarConstellation[],
+): ConstellationOverlap[] {
+  const recorded = recordedOnly(constellations);
+  const out: ConstellationOverlap[] = [];
+  for (let i = 0; i < recorded.length; i += 1) {
+    for (let j = i + 1; j < recorded.length; j += 1) {
+      const a = recorded[i];
+      const b = recorded[j];
+      const aIds = new Set([a.hubStarId, ...a.memberStarIds]);
+      const shared = [b.hubStarId, ...b.memberStarIds]
+        .filter((id) => aIds.has(id));
+      if (shared.length === 0) continue;
+      out.push({
+        aId: a.id, bId: b.id, sharedStarIds: [...new Set(shared)],
+        line: `${a.label} and ${b.label} share recorded star(s): ${[...new Set(shared)].join(', ')} — recorded overlap only, no combined meaning or colour inferred.`,
+      });
+    }
+  }
+  return out;
+}
+
+export function starMemberships(
+  constellations: readonly MeaningStarConstellation[],
+): StarMembership[] {
+  const byStar = new Map<string, { all: string[]; hub: string[] }>();
+  for (const c of recordedOnly(constellations)) {
+    const hub = byStar.get(c.hubStarId) ?? { all: [], hub: [] };
+    hub.all.push(c.id); hub.hub.push(c.id);
+    byStar.set(c.hubStarId, hub);
+    for (const m of c.memberStarIds) {
+      const entry = byStar.get(m) ?? { all: [], hub: [] };
+      entry.all.push(c.id);
+      byStar.set(m, entry);
+    }
+  }
+  return [...byStar.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([starId, e]) => ({
+      starId,
+      constellationIds: e.all,
+      asHub: e.hub,
+      line: e.all.length === 1
+        ? `${starId}: recorded in 1 constellation${e.hub.length ? ' (as hub)' : ''}.`
+        : `${starId}: recorded in ${e.all.length} constellations${e.hub.length ? `, hub of ${e.hub.length}` : ''} — membership is recorded grouping, not importance.`,
+    }));
+}
+
+/** Relationship lines for one star: each recorded constellation
+ *  it belongs to, the relation, provenance, and member meanings
+ *  as recorded (UNKNOWN members named). No recorded membership
+ *  reads NO_DATA — never a suggested constellation. */
+export function starRelationshipLines(
+  starId: string,
+  constellations: readonly MeaningStarConstellation[],
+  states: readonly MeaningStarState[],
+): { lines: string[]; state: 'RECORDED' | 'NO_DATA' } {
+  const mine = recordedOnly(constellations).filter(
+    (c) => c.hubStarId === starId || c.memberStarIds.includes(starId),
+  );
+  if (mine.length === 0) {
+    return {
+      state: 'NO_DATA',
+      lines: [`${starId}: no recorded constellation membership — NO_DATA, no relationship suggested.`],
+    };
+  }
+  const byId = new Map(states.map((s) => [s.starId, s]));
+  const lines = mine.map((c) => {
+    const role = c.hubStarId === starId ? 'hub' : 'member';
+    const others = [c.hubStarId, ...c.memberStarIds]
+      .filter((id) => id !== starId)
+      .map((id) => {
+        const s = byId.get(id);
+        return s ? `${id} (${s.meaning})` : `${id} (UNKNOWN — no recorded state)`;
+      });
+    return `${c.label}: ${starId} is ${role}; relation ${c.relation}; with ${others.join(', ')}. Provenance: ${c.provenance}`;
+  });
+  return { lines, state: 'RECORDED' };
+}
+
+/** Freshness + history display line for one star: winning-event
+ *  freshness, recorded event count (null = UNKNOWN history, never
+ *  zero), rejected events named with codes. Display honesty only;
+ *  an old winning event never recolours the star. */
+export function starHistoryDisplayLine(
+  state: MeaningStarState,
+  events: readonly MeaningStarEvent[],
+  now: Date,
+): { line: string; freshness: StarFreshness } {
+  const history = starEventHistory(state.starId, events);
+  const fresh = starFreshness(state.timestamp, now);
+  const count = history.recordedEventCount === null
+    ? 'recorded history UNKNOWN (nothing handed in — never claimed zero)'
+    : `${history.recordedEventCount} valid recorded event(s)`;
+  const rejected = history.rejected.length > 0
+    ? ` · ${history.rejected.length} rejected event(s) reported, never merged: ${history.rejected.map((r) => `${r.id} [${r.violations.join(', ')}]`).join('; ')}`
+    : '';
+  return {
+    freshness: fresh.freshness,
+    line: `${state.starId}: ${state.meaning} · ${fresh.label} · ${count}${rejected}. Colour stands only from its recorded provenance-carrying event.`,
+  };
+}
+
+/** Relationship-depth integrity for tests + sibling tracks. */
+export function meaningStarsRelationshipViolations(): string[] {
+  const v: string[] = [];
+  const example = [{
+    id: 'ex', label: 'Example', hubStarId: 'a',
+    memberStarIds: ['b', 'c'], relation: 'r',
+    provenance: 'EXAMPLE_STRUCTURE — shape only',
+    state: 'EXAMPLE_STRUCTURE' as const,
+  }];
+  if (constellationOverlaps(example).length !== 0) v.push('example-overlap-recorded');
+  if (starMemberships(example).length !== 0) v.push('example-membership-recorded');
+  if (starRelationshipLines('a', example, []).state !== 'NO_DATA') {
+    v.push('example-relationship-recorded');
+  }
+  const now = new Date('2026-12-14T12:00:00Z');
+  const neutral = {
+    starId: 's', meaning: 'neutral' as const, fill: '', rim: '',
+    twinkle: 'slow' as const, twinkleClass: '', priority: 'UNKNOWN' as const,
+    status: 'UNKNOWN', category: 'UNKNOWN', foundBy: 'UNKNOWN' as const,
+    source: 'UNKNOWN', timestamp: 'UNKNOWN',
+    recordedAmount: null, eventId: null,
+  };
+  const display = starHistoryDisplayLine(neutral, [], now);
+  if (!display.line.includes('UNKNOWN')) v.push('empty-history-not-unknown');
+  if (display.freshness !== 'UNKNOWN') v.push('unknown-timestamp-fresh');
+  return v;
+}

@@ -8,7 +8,6 @@ import {
   MEANING_STAR_DENSITIES,
   constellationDrawState,
   meaningStarColour,
-  parseMeaningStarFilterCommand,
   type MeaningStarDensity,
   type MeaningStarFilter,
 } from '../../../packages/knowledge-data/src/meaning-stars';
@@ -22,6 +21,10 @@ import {
   type CelebrationLevel,
   type MeaningStarsSettings,
 } from '../../../packages/knowledge-data/src/meaning-stars-victory';
+import {
+  constellationOverlaps, parseStarQuery, starMemberships,
+  starRelationshipLines, summarizeStarUniverse,
+} from '../../../packages/knowledge-data/src/meaning-stars-depth';
 
 /**
  * Intelligent Meaning Stars on phone + tablet (same setup, tablet
@@ -111,7 +114,9 @@ export default function MeaningStarsPanel() {
           accessibilityRole="button"
           accessibilityLabel="Apply STAR star filter"
           onPress={() => {
-            const parsed = parseMeaningStarFilterCommand(command);
+            // STAR compound filtering (Lane W2-5 parity): colour
+            // AND priority AND found-by, same shared parse as web.
+            const parsed = parseStarQuery(command);
             setReply(parsed.reply);
             if (parsed.understood) update({ filter: parsed.filter });
           }}
@@ -143,8 +148,21 @@ export default function MeaningStarsPanel() {
             State EXAMPLE_STRUCTURE ({constellationDrawState(example)}) —{' '}
             {example.provenance} Recorded constellations: NOT_CONNECTED.
           </Text>
+          <Text style={styles.caption}>
+            Recorded relationships on mobile: {constellationOverlaps([]).length} overlaps,{' '}
+            {starMemberships([]).length} memberships — measured from the empty recorded
+            set handed in, never from the example shape.{' '}
+            {starRelationshipLines(example.hubStarId, [example], []).lines[0]}
+          </Text>
         </>
       ) : null}
+
+      <Text style={styles.subhead}>Recorded universe</Text>
+      <Text style={styles.caption}>
+        {summarizeStarUniverse([]).totalRecordedStars} recorded stars measured on this
+        surface. {summarizeStarUniverse([]).note} Freshness/history display joins when a
+        recorded registry is wired — UNKNOWN until then, never zero history claimed.
+      </Text>
 
       <Text style={styles.subhead}>
         Daily Victory · {victory.scheduledTime} · {victory.state}

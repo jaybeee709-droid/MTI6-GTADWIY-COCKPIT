@@ -13,9 +13,10 @@ import { Panel, StatusPill, MonoLine } from './shared';
 import { loadRegistry, type RegistryEntry } from '../wallet-strategy';
 import { detectInjectedWallets, type InjectedWallet } from '../injected-wallets';
 import {
-  CAN_EXECUTE, DETECTION_NOTE, EVM_CHAIN_SEAMS, SOLANA_SEAM,
+  CAN_EXECUTE, DETECTION_NOTE, EVM_CHAIN_SEAMS, RECORDED_COLLECTIONS,
+  RECORDED_SPENDERS, SOLANA_SEAM,
   freshnessFor, ladderLabel, readEvmGasPrice, readEvmNativeBalance,
-  readSolanaNativeBalance, splNotConnected, starWalletAccounting,
+  readSolanaNativeBalance, splNotConnected, starWalletAccountingByAddress,
   walletRiskDimensions,
   type GasCostRead, type NativeBalanceRead,
 } from '../wallet-pipeline';
@@ -55,7 +56,8 @@ const ReadCard: React.FC<{ read: NativeBalanceRead }> = ({ read }) => (
 
 export const WalletPipelinePanel: React.FC = () => {
   const [registry, setRegistry] = useState<RegistryEntry[]>(() => loadRegistry());
-  const [reads, setReads] = useState<NativeBalanceRead[]>([]);
+  const [readsByEntry, setReadsByEntry] = useState<Map<string, NativeBalanceRead[]>>(new Map());
+  const reads = useMemo(() => [...readsByEntry.values()].flat(), [readsByEntry]);
   const [gas, setGas] = useState<GasCostRead | null>(null);
   const [busy, setBusy] = useState(false);
   const [detected, setDetected] = useState<InjectedWallet[] | null>(null);
@@ -71,15 +73,19 @@ export const WalletPipelinePanel: React.FC = () => {
     return () => { live = false; clearInterval(t); };
   }, []);
 
-  const accounting = useMemo(() => starWalletAccounting(registry, reads), [registry, reads]);
+  const accounting = useMemo(
+    () => starWalletAccountingByAddress(registry, readsByEntry),
+    [registry, readsByEntry],
+  );
   const risk = useMemo(() => walletRiskDimensions(registry[0] ?? null), [registry]);
   const spl = splNotConnected();
 
   const runReads = async () => {
     setBusy(true);
     try {
-      const out: NativeBalanceRead[] = [];
+      const grouped = new Map<string, NativeBalanceRead[]>();
       for (const entry of registry) {
+        const out: NativeBalanceRead[] = [];
         if (entry.kind === 'SOLANA') {
           out.push(await readSolanaNativeBalance(entry.publicAddress));
         } else {
@@ -87,8 +93,9 @@ export const WalletPipelinePanel: React.FC = () => {
             out.push(await readEvmNativeBalance(seam, entry.publicAddress));
           }
         }
+        grouped.set(entry.id, out);
       }
-      setReads(out);
+      setReadsByEntry(grouped);
     } finally {
       setBusy(false);
     }
@@ -183,14 +190,25 @@ export const WalletPipelinePanel: React.FC = () => {
           </div>
           <p className="mt-1 text-xs text-[#B8B8B8]">{accounting.note}</p>
           <p className="mt-1 font-mono text-[10px] text-[#8a8a8a]">
-            addresses {accounting.registeredAddresses} · measured {accounting.measuredReads} ·
-            unknown {accounting.unknownReads} · not-connected {accounting.notConnectedReads} ·
+            addresses {accounting.aggregate.registeredAddresses} · measured {accounting.aggregate.measuredReads} ·
+            unknown {accounting.aggregate.unknownReads} · not-connected {accounting.aggregate.notConnectedReads} ·
             USD UNKNOWN
           </p>
-          {accounting.measuredBySymbol.map((m) => (
+          {accounting.aggregate.measuredBySymbol.map((m) => (
             <p key={m.symbol} className="mt-1 font-mono text-xs text-white">
-              {m.total} {m.symbol} <span className="text-[#8a8a8a]">({m.reads} measured read{m.reads === 1 ? '' : 's'})</span>
+              {m.total} {m.symbol} <span className="text-[#8a8a8a]">({m.reads} measured read{m.reads === 1 ? '' : 's'} aggregate)</span>
             </p>
+          ))}
+          {accounting.perAddress.map((a) => (
+            <div key={a.entryId} className="mt-2 border-t border-white/10 pt-2">
+              <p className="text-xs font-semibold">{a.label} <span className="font-mono text-[10px] text-[#8a8a8a]">{a.kind}</span></p>
+              <p className="font-mono text-[10px] text-[#8a8a8a]">coverage: {a.coverage} · USD UNKNOWN</p>
+              {a.measuredBySymbol.map((m) => (
+                <p key={m.symbol} className="mt-0.5 font-mono text-xs text-white">
+                  {m.total} {m.symbol} <span className="text-[#8a8a8a]">({m.reads} measured)</span>
+                </p>
+              ))}
+            </div>
           ))}
         </div>
 
@@ -207,6 +225,44 @@ export const WalletPipelinePanel: React.FC = () => {
                 : 'None detected in this browser. Detection never connects anything.'}
           </p>
           <p className="mt-1 text-xs text-[#B8B8B8]">{DETECTION_NOTE}</p>
+        </div>
+      </div>
+
+      <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className={cardCls}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-sm font-semibold">Allowance exposure</span>
+            <StatusPill status={RECORDED_SPENDERS.length === 0 ? 'UNKNOWN' : 'MEASURED'} tone="neutral" />
+          </div>
+          <p className="mt-1 text-xs text-[#B8B8B8]">
+            {RECORDED_SPENDERS.length === 0
+              ? 'No recorded spenders yet, so approvals exposure is UNKNOWN — not assumed safe. Owner records approved spender contracts and allowance(owner, spender) reads measure exposure watch-only; unlimited approvals surface by name. Revoke stays PREPARE-only: the owner signs approve(spender, 0) himself, bots never execute.'
+              : `${RECORDED_SPENDERS.length} recorded spender(s) watched via eth_call allowance. Revoke is PREPARE-only.`}
+          </p>
+        </div>
+
+        <div className={cardCls}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-sm font-semibold">Token metadata</span>
+            <StatusPill status="UNKNOWN" tone="neutral" />
+          </div>
+          <p className="mt-1 text-xs text-[#B8B8B8]">
+            Symbol, name, and decimals read on-chain via eth_call and cached in-session with
+            provenance. Human token amounts render only from measured decimals — raw units
+            stay raw while decimals are UNKNOWN, never dressed up with a guessed scale.
+          </p>
+        </div>
+
+        <div className={cardCls}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-sm font-semibold">NFT ownership</span>
+            <StatusPill status={RECORDED_COLLECTIONS.length === 0 ? 'UNKNOWN' : 'MEASURED'} tone="neutral" />
+          </div>
+          <p className="mt-1 text-xs text-[#B8B8B8]">
+            {RECORDED_COLLECTIONS.length === 0
+              ? 'No recorded collections yet, so NFT ownership is UNKNOWN. Owner records a collection contract and ERC-721 balanceOf measures the count watch-only; tokenURI is recorded UNVERIFIED and metadata behind it is never fetched from untrusted URIs.'
+              : `${RECORDED_COLLECTIONS.length} recorded collection(s) watched via eth_call balanceOf; tokenURI UNVERIFIED, metadata never fetched.`}
+          </p>
         </div>
       </div>
 

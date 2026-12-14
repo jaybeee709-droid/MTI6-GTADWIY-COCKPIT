@@ -1546,6 +1546,65 @@ export function angelReadAuditTrail(
   );
 }
 
+/** Angel OWN-records audit READ (Lane W2-6, Recall Q1/Q2
+ *  rulings: own records only; own audit records only — actor or
+ *  target). Narrower than the A-OQ-6 audit view above: an Angel
+ *  sees only records where it is the actor, or where the target
+ *  is a security alert currently assigned to it. Financial-
+ *  target records are excluded, not redacted. A stored cross-
+ *  holder reference grants no visibility, and a denial reveals
+ *  no record identity (angelDeniedResult names actor/source/
+ *  axis only). Newest 20, actor/action/reason surface. */
+export interface AngelOwnAuditData {
+  auditView: AngelAuditTrailRow[];
+  asActor: number;
+  asTarget: number;
+}
+
+export function angelReadOwnAuditTrail(
+  angelId: string,
+  table?: AngelTable,
+): AngelReadResult<AngelOwnAuditData> {
+  const check = angelTableCheck(angelId, 'knowledgeLayer', table);
+  if (check.verdict === 'DENIED') return angelDeniedResult(angelId, 'knowledgeLayer', check);
+  const label = getAngel(angelId)?.name ?? angelId;
+  const ownAlertIds = new Set(
+    loadAngelStore()
+      .alerts.filter((a) => a.assignedAngelId === angelId)
+      .map((a) => a.id),
+  );
+  const own = loadAuditEvents().filter((e) => {
+    if (e.target.kind === 'financial') return false;
+    if (e.actor.kind === 'angel' && e.actor.angelId === angelId) return true;
+    if (e.target.kind === 'security' && e.target.alertId && ownAlertIds.has(e.target.alertId))
+      return true;
+    return false;
+  });
+  const auditView: AngelAuditTrailRow[] = own
+    .slice(-20)
+    .reverse()
+    .map((e) => ({
+      recordId: e.recordId,
+      at: e.at,
+      actor: e.actor,
+      action: e.action,
+      reason: e.reason,
+      gateType: e.gateType,
+    }));
+  return angelOkResult(
+    'knowledgeLayer',
+    {
+      auditView,
+      asActor: own.filter((e) => e.actor.kind === 'angel' && e.actor.angelId === angelId).length,
+      asTarget: own.filter(
+        (e) => !(e.actor.kind === 'angel' && e.actor.angelId === angelId),
+      ).length,
+    },
+    'VERIFIED',
+    `Own audit records only (Recall Q1/Q2) — records where ${label} is actor, or target is an alert assigned to ${label}; newest 20. Other holders' records are not visible and denials reveal no record identity.`,
+  );
+}
+
 /* --- §8 Ref resolution for WF-2 missions ---------------------------------- */
 
 /** A resolved ref's record. Missions and tasks are workforce

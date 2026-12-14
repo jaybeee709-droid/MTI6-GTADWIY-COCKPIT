@@ -70,11 +70,13 @@ check('mobile encyclopedia no longer title-only substring search',
 
 /* Mobile Globe Explore selector (source contract) */
 const panel = read('mobile/src/components/WorldGlobeXPanel.tsx');
-check('mobile globe panel consumes shared exploreSelector',
-  panel.includes('globe-explore-selector') && panel.includes('exploreSelector({'));
-check('mobile globe explore honest NO_FOCUS_RECORDED heading',
-  panel.includes('Explore selector — NO_FOCUS_RECORDED'));
-check('mobile globe explore passes null focus (no invented pin)',
-  panel.includes('focusLabel: null'));
+check('mobile globe panel consumes shared recorded-focus Explore',
+  panel.includes('globe-focus') && panel.includes('exploreFromRecordedFocus(')
+  && panel.includes('recordGlobeFocus('));
+check('mobile globe explore honest NO_FOCUS_RECORDED until owner records',
+  panel.includes("'NO_FOCUS_RECORDED'") && panel.includes('OWNER_SET'));
+check('mobile globe explore invents no pin (focus only from owner record)',
+  !panel.includes('focusLabel: null')
+  && panel.includes('exploreFromRecordedFocus(focusRecord'));
 
 finish(report());

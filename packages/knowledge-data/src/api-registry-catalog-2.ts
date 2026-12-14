@@ -69,7 +69,7 @@ export const API_REGISTRY_PART_2: ApiRegistryEntry[] = [
     costClass: 'FREEMIUM',
     wired: true,
     wiredNote:
-      'live-data.ts YIELD_CHAIN ([DefiLlama Yields] only). Lending Center live panel (2026-12-03): lending-filtered supply-APY strip via useObservation.',
+      'live-data.ts YIELD_CHAIN ([DefiLlama Yields] only). Lending Center live panel (2026-12-03): lending-filtered supply-APY strip via useObservation. Opportunities workspace discovery use registry-recorded + keyless-probed 2026-12-14 (HTTP 200, CORS *, ~10.5 MB payload, no rate-limit headers, limits UNKNOWN); structured screen NOT mounted, pipeline caps at PREPARED.',
   },
   {
     id: 'defillama-protocols',
@@ -220,7 +220,7 @@ export const API_REGISTRY_PART_2: ApiRegistryEntry[] = [
     usageNote: USAGE_UNKNOWN_NOTE,
     costClass: 'FREEMIUM',
     wired: true,
-    wiredNote: 'live-data.ts DEX volumes (chain [DefiLlama DEX Overview] only).',
+    wiredNote: 'live-data.ts DEX volumes (chain [DefiLlama DEX Overview] only). Opportunities workspace discovery use registry-recorded + keyless-probed 2026-12-14 (HTTP 200, CORS *, 1,758 protocol rows, 2.73 MB, no rate-limit headers, limits UNKNOWN); structured screen NOT mounted.',
   },
   {
     id: 'pendle-markets',
@@ -816,7 +816,7 @@ export const API_REGISTRY_PART_2: ApiRegistryEntry[] = [
     usageNote: USAGE_UNKNOWN_NOTE,
     costClass: 'FREE_KEYLESS',
     wired: true,
-    wiredNote: 'live-data-ungate.ts security leg (api.gopluslabs.io token_security). Flags are shown individually; null is UNKNOWN and never a SAFE verdict or score.',
+    wiredNote: 'live-data-ungate.ts security leg (api.gopluslabs.io token_security). Flags are shown individually; null is UNKNOWN and never a SAFE verdict or score. Risk workspace per-dimension use registry-recorded + keyless-probed 2026-12-14 (HTTP 200, CORS reflected origin, 2,140 B, absent flags read UNKNOWN, no rate-limit headers, limits UNKNOWN); structured screen NOT mounted, one source fills only its dimensions.',
   },
   {
     id: 'nexus-mutual-capacity',

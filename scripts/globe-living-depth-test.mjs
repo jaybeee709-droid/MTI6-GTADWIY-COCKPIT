@@ -183,7 +183,8 @@ check('wired: explore + federation sections render recorded state',
   ui.includes('EXPLORE — RECORDED FOCUS ONLY') && ui.includes('TRANSPORTATION ROUTES')
   && ui.includes('FEDERATION') && ui.includes('aria-pressed={exploreMode === m.id}'));
 check('wired: core passes explore/federation, Escape + focus return, 44px targets',
-  core.includes('exploreSelector(') && core.includes('federationRows(')
+  core.includes('exploreFromRecordedFocus(') && core.includes('recordGlobeFocus(')
+  && core.includes('federationRows(')
   && core.includes('sovereignSummary()') && core.includes('acquisitionSummary()')
   && core.includes("e.key !== 'Escape'") && core.includes('edgeTabRefs')
   && core.includes('mti6-globe-edge-panel') && !/h-[89]\b|h-10\b/.test(core));

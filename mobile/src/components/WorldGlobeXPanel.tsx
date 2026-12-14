@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { colors, fontSize, radius, spacing } from '../theme/tokens';
 import { useResponsive } from '../theme/useResponsive';
 import {
@@ -14,7 +14,10 @@ import {
   GLOBEX_SPAWN_KINDS,
   GLOBEX_VERBS,
 } from '../../../packages/knowledge-data/src/world-globe-x';
-import { exploreSelector } from '../../../packages/knowledge-data/src/globe-explore-selector';
+import {
+  appendFocusHistory, exploreFromRecordedFocus, focusHistorySummary,
+  recordGlobeFocus, type GlobeFocusRecord,
+} from '../../../packages/knowledge-data/src/globe-focus';
 import {
   GLOBEX_CHECKPOINT_PLACES, GLOBEX_CITY_SYSTEMS, GLOBEX_LIVE_MODES,
   GLOBEX_MAIN_SELECTOR, GLOBEX_SLICE_COMMANDS, GLOBEX_TRAVEL_VERBS,
@@ -38,13 +41,37 @@ export default function WorldGlobeXPanel() {
   const [layerId, setLayerId] = useState<string | null>(null);
   const [modeId, setModeId] = useState<string | null>(null);
   const [exploreId, setExploreId] = useState<string | null>(null);
-  // No recorded map focus is handed to this panel on mobile, so
-  // Explore honestly reads NO_FOCUS_RECORDED / NOT_CONNECTED —
-  // the same shared selector model as web, no pins invented.
-  const explore = exploreSelector({
-    focusLabel: null, level: 'UNKNOWN', zoom: 0,
-    nearbyStopCount: 0, nearbyPoiCount: 0, cameraCount: null,
-  });
+  // Recorded-focus seam (Lane W2-5): the owner records a place
+  // here (label + optional coordinates, provenance OWNER_SET);
+  // Explore then answers from that record with UNMEASURED
+  // evidence reading NO_DATA. Session state only — durable
+  // mobile focus storage is PLANNED, never claimed. No record:
+  // NO_FOCUS_RECORDED, exactly as before.
+  const [focusRecord, setFocusRecord] = useState<GlobeFocusRecord | null>(null);
+  const [focusHistory, setFocusHistory] = useState<GlobeFocusRecord[]>([]);
+  const [focusLabelInput, setFocusLabelInput] = useState('');
+  const [focusLatInput, setFocusLatInput] = useState('');
+  const [focusLonInput, setFocusLonInput] = useState('');
+  const [focusError, setFocusError] = useState<string | null>(null);
+  const explore = exploreFromRecordedFocus(focusRecord, new Date());
+  const recordFocus = () => {
+    const lat = focusLatInput.trim() ? Number(focusLatInput) : null;
+    const lon = focusLonInput.trim() ? Number(focusLonInput) : null;
+    const { record, violations } = recordGlobeFocus({
+      id: `mobile-focus-${Date.now()}`,
+      label: focusLabelInput, lat, lon,
+      sourceKind: 'OWNER_SET',
+      provenance: 'Owner recorded this place on mobile (session only; durable storage PLANNED). Evidence UNMEASURED until queried.',
+      recordedAt: new Date().toISOString(),
+    });
+    if (!record) {
+      setFocusError(`Focus refused: ${violations.join(', ')} — nothing recorded, no place repaired.`);
+      return;
+    }
+    setFocusError(null);
+    setFocusRecord(record);
+    setFocusHistory((h) => appendFocusHistory(h, record));
+  };
   const exploreMode = explore.modes.find((m) => m.id === exploreId);
   const layer = GLOBEX_LAYERS.find((l) => l.id === layerId);
   const mode = GLOBEX_MODES.find((m) => m.id === modeId);
@@ -154,9 +181,12 @@ export default function WorldGlobeXPanel() {
         Travel (SIMULATION): {GLOBEX_TRAVEL_VERBS.map((t) => t.label).join(' / ')}
         {' — fictional archetypes only; living real individuals never targets.'}
       </Text>
-      <Text style={styles.subhead}>Relationship View — UNKNOWN focus (no recorded root handed in)</Text>
+      <Text style={styles.subhead}>
+        Relationship View — {focusRecord ? focusRecord.label : 'UNKNOWN focus (no recorded root handed in)'}
+      </Text>
       <Text style={styles.caption}>
-        {relationshipChain(null).map((s) => `${s.step}: ${s.state}`).join(' → ')}
+        {relationshipChain(focusRecord ? focusRecord.label : null)
+          .map((s) => `${s.step}: ${s.state}`).join(' → ')}
         {' '}— provenance-gated, UNKNOWN where unrecorded.
       </Text>
       <Text style={styles.subhead}>GTADWIY vehicles + checkpoints (SIMULATION)</Text>
@@ -170,7 +200,60 @@ export default function WorldGlobeXPanel() {
         City: {GLOBEX_CITY_SYSTEMS.map((s) => `${s.label} (${s.state})`).join(' · ')}.
       </Text>
 
-      <Text style={styles.subhead}>Explore selector — NO_FOCUS_RECORDED</Text>
+      <Text style={styles.subhead}>
+        Explore selector — {explore.focusRecorded ? 'RECORDED FOCUS' : 'NO_FOCUS_RECORDED'}
+      </Text>
+      <Text style={styles.caption}>{explore.focusLine}</Text>
+      <TextInput
+        style={styles.input}
+        value={focusLabelInput}
+        onChangeText={setFocusLabelInput}
+        placeholder="Record a place label (owner-set focus)"
+        placeholderTextColor={colors.textMuted}
+        accessibilityLabel="Recorded focus place label"
+      />
+      <View style={styles.chipRow}>
+        <TextInput
+          style={[styles.input, styles.coordInput]}
+          value={focusLatInput}
+          onChangeText={setFocusLatInput}
+          placeholder="Lat (optional)"
+          placeholderTextColor={colors.textMuted}
+          keyboardType="numeric"
+          accessibilityLabel="Recorded focus latitude, optional"
+        />
+        <TextInput
+          style={[styles.input, styles.coordInput]}
+          value={focusLonInput}
+          onChangeText={setFocusLonInput}
+          placeholder="Lon (optional)"
+          placeholderTextColor={colors.textMuted}
+          keyboardType="numeric"
+          accessibilityLabel="Recorded focus longitude, optional"
+        />
+        <Pressable
+          onPress={recordFocus}
+          accessibilityRole="button"
+          accessibilityLabel="Record focus"
+          style={styles.chip}
+        >
+          <Text style={styles.chipText}>Record focus</Text>
+        </Pressable>
+        {focusRecord ? (
+          <Pressable
+            onPress={() => setFocusRecord(null)}
+            accessibilityRole="button"
+            accessibilityLabel="Clear recorded focus"
+            style={styles.chip}
+          >
+            <Text style={styles.chipText}>Clear focus</Text>
+          </Pressable>
+        ) : null}
+      </View>
+      {focusError ? <Text style={styles.caption}>{focusError}</Text> : null}
+      {focusHistorySummary(focusHistory, new Date()).lines.slice(0, 4).map((line) => (
+        <Text key={line} style={styles.caption}>{line}</Text>
+      ))}
       <View style={styles.chipRow}>
         {explore.modes.map((m) =>
           chip(m.id, `${m.icon} ${m.label}`, exploreId === m.id, () =>
@@ -241,4 +324,11 @@ const styles = StyleSheet.create({
   },
   chipActive: { borderColor: colors.purpleAi },
   chipText: { color: colors.textSecondary, fontSize: fontSize.caption, fontWeight: '700' },
+  input: {
+    borderWidth: 1, borderColor: colors.border, borderRadius: radius.card,
+    paddingHorizontal: spacing.s3, minHeight: 44,
+    color: colors.textPrimary, fontSize: fontSize.body,
+    backgroundColor: colors.panelRaised,
+  },
+  coordInput: { flex: 1, minWidth: 110 },
 });

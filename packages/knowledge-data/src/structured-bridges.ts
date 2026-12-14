@@ -29,6 +29,31 @@ export type BridgeAccess = 'KEYLESS_PUBLIC' | 'OWNER_RECORDS' | 'EVIDENCE_ONLY';
 export type BridgeCostClass = 'FREE' | 'FREE_WITH_LIMITS' | 'UNKNOWN';
 export type BridgeDownState = 'NOT_CONNECTED' | 'NO_DATA' | 'OWNER_GATED';
 
+/** Recorded probe evidence (wave-2 lane W2-1, 2026-12-14): the
+ *  candidate was live-probed keyless and registry-recorded FOR
+ *  THIS WORKSPACE. A probe record is evidence about the source,
+ *  never coverage of the screen: the screen stays structured
+ *  until it genuinely observes its subject under governance. */
+export interface BridgeProbeEndpoint {
+  label: string;
+  httpStatus: number;
+  /** CORS as observed: '*' / reflected origin / none observed. */
+  cors: string;
+  /** Bytes observed in the probe (partial reads say so). */
+  bytesObserved: number;
+  shapeNote: string;
+}
+export interface BridgeProbeRecord {
+  probedAt: string;
+  /** API registry entry ids recording this workspace's use. */
+  registryIds: string[];
+  endpoints: BridgeProbeEndpoint[];
+  /** Rate limits exactly as observed — UNKNOWN unless headers said. */
+  limitsNote: string;
+  /** Why the screen still does not flip live. */
+  notLiveBecause: string;
+}
+
 export interface BridgeCandidate {
   provider: string;
   /** What it would observe — the subject itself, never a lens. */
@@ -46,13 +71,19 @@ export interface BridgeCandidate {
   downState: BridgeDownState;
   /** Probe/registry step required before any mount. */
   probeFirst: string;
+  /** Present only after the probe-first step was executed and
+   *  recorded for this workspace. Never on gated seats. */
+  probeRecord?: BridgeProbeRecord;
 }
 
 export interface StructuredBridge {
   workspaceId: string;
   /** Screen truth state today — a bridge never flips it. */
   state: 'RECORDED_ONLY' | 'OWNER_GATED';
-  bridgeState: 'PIPELINE_DRAFT_NOT_CONNECTED' | 'OWNER_GATED_PIPELINE_DRAFT';
+  bridgeState:
+    | 'PIPELINE_DRAFT_NOT_CONNECTED'
+    | 'REGISTRY_RECORDED_PROBED_NOT_MOUNTED'
+    | 'OWNER_GATED_PIPELINE_DRAFT';
   candidates: BridgeCandidate[];
   /** What recorded evidence already exists on-device. */
   recordedBase: string;
@@ -80,7 +111,7 @@ export const STRUCTURED_BRIDGES: Record<string, StructuredBridge> = {
   },
   opportunities: {
     workspaceId: 'opportunities', state: 'RECORDED_ONLY',
-    bridgeState: 'PIPELINE_DRAFT_NOT_CONNECTED',
+    bridgeState: 'REGISTRY_RECORDED_PROBED_NOT_MOUNTED',
     recordedBase: 'Money Radar scanner board: recorded signals/candidates by stage, capped at PREPARED.',
     candidates: [
       C({
@@ -92,12 +123,30 @@ export const STRUCTURED_BRIDGES: Record<string, StructuredBridge> = {
         fallback: 'Recorded scanner board (owner/bot records) → NO_DATA lanes named, pipeline ends PREPARED',
         cacheTtlSeconds: 300, downState: 'NOT_CONNECTED',
         probeFirst: 'Record discovery use for THIS workspace in the registry; anchor identity before any figure',
+        probeRecord: {
+          probedAt: '2026-12-14T19:36Z',
+          registryIds: ['defillama-yields', 'defillama-dex-volumes'],
+          endpoints: [
+            {
+              label: 'DefiLlama Yields pools', httpStatus: 200, cors: '*',
+              bytesObserved: 5554176,
+              shapeNote: 'status/data[] pool rows (chain/project/symbol/tvlUsd/source-reported yield field); full payload ~10.5 MB, probe read timed out at 30 s after 5.55 MB — heavy, governed leg caches 600 s',
+            },
+            {
+              label: 'DefiLlama DEX Overview', httpStatus: 200, cors: '*',
+              bytesObserved: 2731586,
+              shapeNote: 'protocols[] 1,758 rows (name/slug/total24h/total48hto24h/chains); 2.73 MB in 19.2 s — heavy, governed leg caches 600 s',
+            },
+          ],
+          limitsNote: 'No rate-limit headers observed on either endpoint; limits UNKNOWN, never assumed unlimited.',
+          notLiveBecause: 'Discovery context is not candidate observation: no candidate is identity-anchored from this feed yet, and the pipeline still caps at PREPARED. Screen stays structured.',
+        },
       }),
     ],
   },
   risk: {
     workspaceId: 'risk', state: 'RECORDED_ONLY',
-    bridgeState: 'PIPELINE_DRAFT_NOT_CONNECTED',
+    bridgeState: 'REGISTRY_RECORDED_PROBED_NOT_MOUNTED',
     recordedBase: '19-dimension evidence recorder: PRESENT/ABSENT only where evidence + provenance recorded on-device.',
     candidates: [
       C({
@@ -109,6 +158,19 @@ export const STRUCTURED_BRIDGES: Record<string, StructuredBridge> = {
         fallback: 'Owner-recorded dimension evidence → UNKNOWN per dimension (never zero)',
         cacheTtlSeconds: 900, downState: 'NOT_CONNECTED',
         probeFirst: 'Record each dimension source + provenance rule separately; one source never fills another dimension',
+        probeRecord: {
+          probedAt: '2026-12-14T19:36Z',
+          registryIds: ['goplus-token-security'],
+          endpoints: [
+            {
+              label: 'GoPlus token_security (chain 1, USDC contract)', httpStatus: 200,
+              cors: 'reflected origin', bytesObserved: 2140,
+              shapeNote: 'code/message/result keyed by contract; 19 fields for USDC (is_honeypot/is_proxy/is_open_source present; is_mintable/owner_change_balance absent → UNKNOWN per dimension); 1.3 s',
+            },
+          ],
+          limitsNote: 'No rate-limit headers observed; limits UNKNOWN, never assumed unlimited.',
+          notLiveBecause: 'GoPlus fills only its contract dimensions for a named subject; the other dimensions and subjects still rest on recorded evidence or read UNKNOWN. No blended figure, screen stays structured.',
+        },
       }),
     ],
   },
@@ -253,7 +315,18 @@ export function structuredBridgeReadiness(
     lines.push(`Registry: ${total} workspaces measured; verified crypto locations: ${locs} recorded.`);
     growing = locs > 0;
   }
-  lines.push('Candidate bridge stays NOT_CONNECTED on this screen until registry-recorded and probed.');
+  const probe = bridge.candidates.find((c) => c.probeRecord)?.probeRecord;
+  if (bridge.bridgeState === 'REGISTRY_RECORDED_PROBED_NOT_MOUNTED' && probe) {
+    growing = true;
+    lines.push(
+      `Probe evidence recorded ${probe.probedAt}: ${probe.endpoints
+        .map((e) => `${e.label} HTTP ${e.httpStatus}, CORS ${e.cors}`)
+        .join('; ')}. Registry: ${probe.registryIds.join(', ')}. ${probe.limitsNote}`,
+    );
+    lines.push(`Still not mounted: ${probe.notLiveBecause}`);
+  } else {
+    lines.push('Candidate bridge stays NOT_CONNECTED on this screen until registry-recorded and probed.');
+  }
   return {
     workspaceId: id,
     band: growing ? 'RECORDED_EVIDENCE_GROWING' : 'RECORDED_BASE_ONLY',
@@ -283,7 +356,22 @@ export function structuredBridgeViolations(): string[] {
       if (w.gated && c.downState !== 'OWNER_GATED') bad.push(`${bridge.workspaceId}:gated-downstate`);
       if (/api[_-]?key|secret|password|seed phrase/i.test(c.endpointShape))
         bad.push(`${bridge.workspaceId}:secret-shape`);
+      if (w.gated && c.probeRecord) bad.push(`${bridge.workspaceId}:gated-probe-record`);
+      if (c.probeRecord) {
+        if (bridge.bridgeState !== 'REGISTRY_RECORDED_PROBED_NOT_MOUNTED')
+          bad.push(`${bridge.workspaceId}:probe-record-state`);
+        if (!c.probeRecord.probedAt.trim() || c.probeRecord.registryIds.length === 0)
+          bad.push(`${bridge.workspaceId}:probe-record-incomplete`);
+        if (c.probeRecord.endpoints.length === 0 ||
+          c.probeRecord.endpoints.some((e) => !(e.httpStatus > 0) || !e.shapeNote.trim()))
+          bad.push(`${bridge.workspaceId}:probe-endpoint-incomplete`);
+        if (!c.probeRecord.notLiveBecause.trim())
+          bad.push(`${bridge.workspaceId}:probe-not-live-missing`);
+      }
     }
+    if (bridge.bridgeState === 'REGISTRY_RECORDED_PROBED_NOT_MOUNTED' &&
+      !bridge.candidates.some((c) => c.probeRecord))
+      bad.push(`${bridge.workspaceId}:probed-state-without-record`);
     const readiness = structuredBridgeReadiness(bridge.workspaceId);
     if (!readiness || readiness.execution !== 'DISABLED')
       bad.push(`${bridge.workspaceId}:readiness-execution`);

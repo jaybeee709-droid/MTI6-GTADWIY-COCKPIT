@@ -14,7 +14,15 @@
  */
 import React, { useEffect, useState } from 'react';
 import { angelStatus, type AngelStatusView } from '../angel-registry';
-import { alertCounts, loadAngelStore, type SecurityAlert } from '../angel-security';
+import {
+  SAFE_REMEDIATIONS,
+  alertCounts,
+  domainSummary,
+  lifecycleSummary,
+  loadAngelStore,
+  starSecuritySummary,
+  type SecurityAlert,
+} from '../angel-security';
 import { PARALLEL_POLICY, parallelStatus } from '../worker-runtime';
 import { AngelFigure } from './BotEmbodiment';
 
@@ -29,6 +37,9 @@ export function AngelsPanel() {
 
   const status = angelStatus(alerts);
   const counts = alertCounts(alerts);
+  const domains = domainSummary(alerts);
+  const lifecycle = lifecycleSummary(alerts);
+  const posture = starSecuritySummary(alerts);
   const approved: AngelStatusView[] = status.angels.filter((a) => a.approval === 'APPROVED');
   const unverified: AngelStatusView[] = status.angels.filter((a) => a.approval !== 'APPROVED');
   const openAlerts = alerts.filter((a) => a.state !== 'RESOLVED' && a.state !== 'POST_INCIDENT_REVIEW').length;
@@ -94,6 +105,51 @@ export function AngelsPanel() {
         <p className="mt-1 text-[11px] leading-relaxed text-zinc-500">
           Alerts exist only because the owner recorded them — there are no detectors behind this surface, and nothing
           here invents an alert.
+        </p>
+        <p className="mt-1 text-[11px] leading-relaxed text-zinc-400">
+          Evidence gate: {lifecycle.alarmVisible} alarm-visible (confirmed with evidence) · {lifecycle.recordOnly}{' '}
+          record-only · {lifecycle.inconsistent} inconsistent · {lifecycle.withoutEvidence} without evidence ·{' '}
+          {lifecycle.verifiedActive} verified-active (Globe red). An alert without recorded evidence cannot be
+          CONFIRMED or ACTIVE and never paints the Globe red.
+        </p>
+        <p className="mt-1 text-[11px] leading-relaxed text-zinc-400">
+          <span className="font-semibold text-zinc-200">STAR security summary — {posture.posture}: </span>
+          {posture.line}
+        </p>
+      </div>
+
+      <div className="mt-4">
+        <div className="mb-1 text-xs font-bold tracking-wide text-zinc-200">
+          SECURITY DOMAINS — CATEGORIES, NOT DETECTORS
+        </div>
+        <div className="space-y-2">
+          {domains.map((d) => (
+            <div key={d.id} className="rounded-md border border-[#2a2a3a] bg-[#12121c] p-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-semibold text-white">{d.label}</span>
+                <span className="rounded bg-zinc-700/40 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-zinc-300">
+                  {d.posture === 'QUIET_NO_ALERTS_RECORDED' ? 'QUIET — NO ALERTS RECORDED' : 'RECORDED ALERTS PRESENT'}
+                </span>
+              </div>
+              <p className="mt-1 text-[11px] leading-relaxed text-zinc-400">{d.scope}</p>
+              <p className="mt-1 text-[11px] leading-relaxed text-zinc-500">
+                {d.total} recorded · {d.open} open · {d.alarmVisible} alarm-visible · {d.verifiedActive}{' '}
+                verified-active · {d.withoutEvidence} without evidence. Quiet is a recorded absence, not a measured
+                all-clear — no detector is connected.
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="mt-4">
+        <div className="mb-1 text-xs font-bold tracking-wide text-zinc-200">
+          SAFE REMEDIATIONS — PREPARE-ONLY, OWNER-APPROVED, NOTHING EXECUTES
+        </div>
+        <p className="text-[11px] leading-relaxed text-zinc-400">
+          {SAFE_REMEDIATIONS.map((r) => r.label).join(' · ')}. Every step is reversible and owner-performed where
+          it touches an account or credential; the platform prepares the checklist and records the outcome. Bots
+          prepare, the owner signs.
         </p>
       </div>
 

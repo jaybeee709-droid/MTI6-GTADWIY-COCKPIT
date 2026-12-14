@@ -63,3 +63,40 @@ phone / tablet / desktop (1 / 2 / 3 columns, 44px targets).
 (no network, no wallet): wall, ladder, NOT_CONNECTED zero-traffic,
 secret refusal, measured/zero/failed reads, Solana lamports, ERC-20
 decimals discipline, gas UNKNOWN, STAR accounting, panel wiring.
+
+## Depth seams (Lane W2-3, 2026-12-14 wave 2)
+
+Still watch-only; still ships empty. Four additions behind the same
+registry:
+
+- **ERC-20 allowance reads:** `allowance(owner, spender)` eth_call for
+  owner-recorded spenders (`RECORDED_SPENDERS`, ships empty — MTI6
+  invents no spenders). The risk panel's exposure dimension stays
+  UNKNOWN until at least one allowance is actually measured, then
+  reports measured counts (nonzero / unlimited) with unmeasured reads
+  counted separately. Unlimited (2^256-1) is named, never rendered as
+  a human amount. Revoke exists only as a PREPARE descriptor
+  (`prepareRevokeIntent`, executable=false): the owner signs
+  approve(spender, 0) in his own wallet; bots never execute.
+- **Token metadata:** symbol/name/decimals via eth_call, partial truth
+  kept partial (decimals can be measured while symbol stays UNKNOWN),
+  ABI-string and legacy bytes32 decoding with guards. In-session
+  cache with provenance (endpoint + timestamp); nothing persists.
+  Human token amounts unlock only from measured decimals, and metadata
+  is never applied across contracts or networks.
+- **NFT ownership:** ERC-721 `balanceOf` count for owner-recorded
+  collections (`RECORDED_COLLECTIONS`, ships empty), enumerable
+  token-id read when the extension answers, `tokenURI` recorded
+  **UNVERIFIED** — metadata behind an untrusted URI is never fetched
+  without governance, so no name/image/attributes are claimed.
+- **Multi-address STAR accounting:** per-address measured totals with
+  coverage stated ("1/2 reads measured; unknown counted, never summed
+  as zero") plus the aggregate. USD stays UNKNOWN at every level.
+
+Owner unlock steps, in order: (1) register a public address in Wallet
+Strategy A; (2) record approved spender contracts to measure
+allowance exposure; (3) record collection contracts to measure NFT
+ownership. Token metadata needs no address, only a recorded token.
+
+Verification: `node scripts/wallet-depth-test.mjs` — stubbed-RPC
+contract test for all four seams plus panel honesty copy.

@@ -9,7 +9,7 @@ import { gapData } from './star-local-answers';
 import { memorySummary } from './bot-memory';
 import { EXECUTORS, parallelStatus, PARALLEL_POLICY } from './worker-runtime';
 import { angelStatus } from './angel-registry';
-import { loadAngelStore } from './angel-security';
+import { loadAngelStore, starSecuritySummary } from './angel-security';
 import { learningSummary } from './bot-learning';
 import { mistakeAlertsSummaryText } from './mistake-alerts';
 import { moneyRadarSummary } from './money-radar';
@@ -175,7 +175,7 @@ function angelsLine(): string {
     const store = loadAngelStore();
     const s = angelStatus(store.alerts);
     const active = s.angels.filter((v) => v.status === 'ACTIVE');
-    return `4 approved Angels (MICHAEL, GABRIEL, RAPHAEL, URIEL); ${s.active} ACTIVE on open alert work (${active.map((v) => `${v.name}: ${v.openAlertCount} open`).join(', ') || 'none'}), ${s.standby} STANDBY; RAGUEL, SARIEL, REMIEL are UNVERIFIED and NOT ACTIVATED`;
+    return `4 approved Angels (MICHAEL, GABRIEL, RAPHAEL, URIEL); ${s.active} ACTIVE on open alert work (${active.map((v) => `${v.name}: ${v.openAlertCount} open`).join(', ') || 'none'}), ${s.standby} STANDBY; RAGUEL, SARIEL, REMIEL are UNVERIFIED and NOT ACTIVATED. Security posture: ${starSecuritySummary(store.alerts).line}`;
   } catch {
     return 'Angels unreadable this session';
   }

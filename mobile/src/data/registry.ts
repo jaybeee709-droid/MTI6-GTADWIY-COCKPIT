@@ -29,6 +29,14 @@ import {
 } from '../../../packages/knowledge-data/src/lifecycle-data';
 import { angelStatus } from '../../../packages/knowledge-data/src/angel-registry';
 import {
+  ALERT_STATE_MEANINGS,
+  ALERT_STATES,
+  SAFE_REMEDIATIONS,
+  SECURITY_DOMAINS,
+  domainSummary,
+  starSecuritySummary,
+} from '../../../packages/knowledge-data/src/angel-security-model';
+import {
   API_REGISTRY,
   getNoFallbackEntries,
   getWiredFallbackEntries,
@@ -116,6 +124,21 @@ export function readAngels() {
   // approved Angels read STANDBY, unverified NOT ACTIVATED.
   // Alerts themselves stay UNAVAILABLE (no detector connected).
   return gated('packages/knowledge-data angel-registry; alerts NOT_CONNECTED', () => angelStatus([]));
+}
+
+export function readSecurityModel() {
+  // Shared Angel security model (single home, same as web). No
+  // alert store is mirrored to mobile, so summaries derive over
+  // zero recorded alerts and read QUIET / NOT_CONNECTED — a
+  // recorded absence, never a measured all-clear.
+  return gated('packages/knowledge-data angel-security-model; alerts NOT_CONNECTED', () => ({
+    domains: domainSummary([]),
+    domainCatalog: SECURITY_DOMAINS,
+    states: ALERT_STATES,
+    stateMeanings: ALERT_STATE_MEANINGS,
+    remediations: SAFE_REMEDIATIONS,
+    posture: starSecuritySummary([]),
+  }));
 }
 
 export function readApiRegistry() {

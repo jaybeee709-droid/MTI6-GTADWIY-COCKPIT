@@ -6,6 +6,9 @@ import {
   EARNINGS_ZOOM_RULES, OIS_FLOW, OPPORTUNITY_WORKFLOW, VAULT_SECTIONS,
   scannerCounts, type EarningsEngineRecord, type EarningsZoomLevel,
 } from '../../../packages/knowledge-data/src/earnings-engine';
+import {
+  DISCOVERY_SEAMS, starEarningsSummary,
+} from '../../../packages/knowledge-data/src/earnings-discovery-seams';
 
 /** Earnings World Engine on Expo (Track E mobile seam). Same
  *  shared contract as web — phone = tablet setup, 44px
@@ -53,6 +56,15 @@ export default function EarningsEnginePanel({
       </Text>
       <Text style={shellStyles.bodyText}>
         Vault: {VAULT_SECTIONS.join(' · ')} — permanent provenance.
+      </Text>
+      <Text style={shellStyles.bodyText}>
+        Discovery seams: {DISCOVERY_SEAMS.length} lawful lanes drafted, NOT CONNECTED —{' '}
+        {starEarningsSummary(records, new Date().toISOString().slice(0, 10)).discoverySeams.display}
+      </Text>
+      <Text style={shellStyles.bodyText}>
+        STAR summary: scanner {counts.state === 'NO_DATA' ? 'NO_DATA · NO_PINS' : `${counts.total} recorded`} ·
+        ventures progress {starEarningsSummary(records, new Date().toISOString().slice(0, 10)).ventures.progressBand.replace(/_/g, ' ')} ·
+        bots prepare, Daniel approves and signs.
       </Text>
     </View>
   );

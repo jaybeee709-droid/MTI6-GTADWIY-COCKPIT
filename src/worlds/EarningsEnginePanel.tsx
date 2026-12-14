@@ -12,6 +12,9 @@ import {
   type ConfidenceLevel, type DiscoveryLayer, type EarningsEngineRecord,
   type EarningsZoomLevel,
 } from '../earnings-engine';
+import {
+  DISCOVERY_SEAMS, EARNINGS_SEAM_LAWS, starEarningsSummary,
+} from '../earnings-discovery-seams';
 
 /** Earnings World Engine panel (Track E, screens first).
  *  Worldwide opportunity discovery — not owned-only — over the
@@ -200,6 +203,16 @@ export const EarningsEnginePanel: React.FC<{
         <p className={head}>STAR / EARNINGS BOT SCAN LANES · LAWFUL DISCOVERY</p>
         <p className={dim}>{BOT_SCAN_CATEGORIES.join(' · ').replace(/_/g, ' ')}</p>
         <p className={dim}>{SCAN_LAW}</p>
+        <p className={head}>DISCOVERY PIPELINE SEAMS · NOT CONNECTED</p>
+        <p className={dim}>
+          {starEarningsSummary(records, new Date().toISOString().slice(0, 10)).discoverySeams.display}
+        </p>
+        {DISCOVERY_SEAMS.map((s) => (
+          <p key={s.category} className={dim}>
+            <span className="text-white">{s.category.replace(/_/g, ' ')}</span> · {s.access.replace(/_/g, ' ')} · {s.costClass.replace(/_/g, ' ')} · NOT CONNECTED — {s.candidateSource}
+          </p>
+        ))}
+        {EARNINGS_SEAM_LAWS.map((law) => <p key={law} className={dim}>· {law}</p>)}
         {EARNINGS_ENGINE_LAWS.map((law) => <p key={law} className={dim}>· {law}</p>)}
       </div>
     </div>

@@ -168,3 +168,35 @@ package directly — phone = tablet, same wording).
   parity card in `Dex58ImmersivePanel`. Guard:
   `scripts/structured-bridges-test.mjs` +
   `structuredBridgeViolations()`.
+
+### Probe-first executed for opportunities + risk (2026-12-14, wave-2 lane W2-1)
+
+The two nearest bridges executed their probe-first registry
+step. Live keyless probes from the build machine
+2026-12-14T19:36Z, recorded in the contract as
+`probeRecord` and in the API registry wiredNotes:
+
+- **opportunities** — DefiLlama Yields pools HTTP 200, CORS
+  `*`, ~10.5 MB payload (probe read timed out at 30 s after
+  5.55 MB); DEX Overview HTTP 200, CORS `*`, 1,758 protocol
+  rows, 2.73 MB. No rate-limit headers — limits UNKNOWN.
+  Registry: `defillama-yields`, `defillama-dex-volumes`.
+- **risk** — GoPlus token_security (chain 1, USDC) HTTP 200,
+  CORS reflected origin, 2,140 B, 19 fields; absent flags
+  (`is_mintable`, `owner_change_balance`) read UNKNOWN per
+  dimension. No rate-limit headers — limits UNKNOWN.
+  Registry: `goplus-token-security`.
+
+Bridge state for both is now
+`REGISTRY_RECORDED_PROBED_NOT_MOUNTED`; readiness band rises
+to RECORDED_EVIDENCE_GROWING from the recorded probe
+evidence. **Neither screen flipped live**: opportunities
+discovery is context until a candidate is identity-anchored
+(pipeline still caps at PREPARED); GoPlus fills only its
+contract dimensions for a named subject. Counts stay
+**51/58 live + 7 structured, modes 31, bots 58/58**. Gated
+seats were not probed and stay sealed. Web + mobile render
+the recorded probe evidence; `src/structured-bridge-probe.ts`
+is the explicit re-probe seam (evidence only, 429 hard stop,
+nothing auto-fetches on render — payloads are heavy).
+Guard: `scripts/structured-bridge-probe-test.mjs`.

@@ -364,6 +364,19 @@ export const WorkspaceStructuredPanel: React.FC<{
                   <br />Provenance per row: {c.provenanceFields.join(' · ')}
                   <br />Fallback: {c.fallback} · cache TTL {c.cacheTtlSeconds}s
                   <br />Probe first: {c.probeFirst}
+                  {c.probeRecord && (
+                    <>
+                      <br />Probe evidence recorded {c.probeRecord.probedAt} · registry{' '}
+                      {c.probeRecord.registryIds.join(', ')}
+                      {c.probeRecord.endpoints.map((e) => (
+                        <span key={e.label}>
+                          <br />· {e.label}: HTTP {e.httpStatus}, CORS {e.cors}, {e.bytesObserved.toLocaleString()} B — {e.shapeNote}
+                        </span>
+                      ))}
+                      <br />{c.probeRecord.limitsNote}
+                      <br />Still not mounted: {c.probeRecord.notLiveBecause}
+                    </>
+                  )}
                 </Row>
               ))}
               <MonoLine>

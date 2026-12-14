@@ -70,6 +70,8 @@ export interface GlobeDepthPanelProps {
   explore?: { modes: ExploreMode[]; routes: TransportRoute[]; focusRecorded: boolean };
   /** Federation / acquisition recorded catalog rows. */
   federation?: FederationRow[];
+  /** Recorded-focus provenance + bounded history lines (Lane W2-5). */
+  recordedFocusLines?: string[];
 }
 
 /** Collapsible depth panel: focus summary, layer rows with their
@@ -77,7 +79,7 @@ export interface GlobeDepthPanelProps {
  * only from recorded assignments. Closed by default so the map
  * stays full-screen; internal scroll only, never page scroll. */
 export const GlobeDepthPanel: React.FC<GlobeDepthPanelProps> = ({
-  focus, layers, rooms, onToggleLayer, onOpenTab, explore, federation,
+  focus, layers, rooms, onToggleLayer, onOpenTab, explore, federation, recordedFocusLines,
 }) => {
   const [exploreMode, setExploreMode] = React.useState<string | null>(null);
   const [open, setOpen] = React.useState(false);
@@ -168,6 +170,9 @@ export const GlobeDepthPanel: React.FC<GlobeDepthPanelProps> = ({
       {explore && (
         <div aria-label="Explore selector">
           <p className="font-mono text-[10px] font-bold text-[#00B7FF]">EXPLORE — RECORDED FOCUS ONLY</p>
+          {recordedFocusLines?.map((line) => (
+            <p key={line} className="mt-0.5 font-mono text-[10px] leading-snug text-[#B8B8B8]">{line}</p>
+          ))}
           <div className="mt-1 grid grid-cols-2 gap-1" role="group" aria-label="Explore modes">
             {explore.modes.map((m) => (
               <button

@@ -37,10 +37,14 @@ check('kept-A gated seats OWNER_GATED draft + sealed readiness',
     STRUCTURED_BRIDGES[id].bridgeState === 'OWNER_GATED_PIPELINE_DRAFT' &&
     structuredBridgeReadiness(id).band === 'GATED_SEALED' &&
     structuredBridgeReadiness(id).execution === 'DISABLED'));
-check('recorded-only four stay RECORDED_ONLY draft',
+check('recorded-only four stay RECORDED_ONLY; globe/encyclopedia draft, opportunities/risk probed-not-mounted',
   ['globe', 'opportunities', 'risk', 'encyclopedia'].every((id) =>
-    STRUCTURED_BRIDGES[id].state === 'RECORDED_ONLY' &&
-    STRUCTURED_BRIDGES[id].bridgeState === 'PIPELINE_DRAFT_NOT_CONNECTED'));
+    STRUCTURED_BRIDGES[id].state === 'RECORDED_ONLY') &&
+  ['globe', 'encyclopedia'].every((id) =>
+    STRUCTURED_BRIDGES[id].bridgeState === 'PIPELINE_DRAFT_NOT_CONNECTED') &&
+  ['opportunities', 'risk'].every((id) =>
+    STRUCTURED_BRIDGES[id].bridgeState === 'REGISTRY_RECORDED_PROBED_NOT_MOUNTED' &&
+    STRUCTURED_BRIDGES[id].candidates.every((c) => c.probeRecord)));
 check('every candidate: provenance>=3, fallback, TTL, probe-first, honest down-state',
   Object.values(STRUCTURED_BRIDGES).every((b) => b.candidates.length >= 1 &&
     b.candidates.every((c) =>
@@ -51,9 +55,9 @@ check('no candidate claims LIVE or carries a secret shape',
   !/"LIVE"/.test(JSON.stringify(STRUCTURED_BRIDGES)) &&
   Object.values(STRUCTURED_BRIDGES).every((b) => b.candidates.every((c) =>
     !/api[_-]?key|secret|password|seed phrase/i.test(c.endpointShape))));
-check('readiness base-only with no recorded evidence injected',
-  structuredBridgeReadiness('opportunities', {}).band === 'RECORDED_BASE_ONLY' &&
-  structuredBridgeReadiness('risk', {}).band === 'RECORDED_BASE_ONLY' &&
+check('readiness: probe evidence recorded for opportunities/risk, base-only elsewhere',
+  structuredBridgeReadiness('opportunities', {}).band === 'RECORDED_EVIDENCE_GROWING' &&
+  structuredBridgeReadiness('risk', {}).band === 'RECORDED_EVIDENCE_GROWING' &&
   structuredBridgeReadiness('encyclopedia', { encyclopediaEntries: 2784, encyclopediaVerified: 0 })
     .band === 'RECORDED_BASE_ONLY' &&
   structuredBridgeReadiness('globe', { registryTotal: 58, verifiedLocations: 0 })

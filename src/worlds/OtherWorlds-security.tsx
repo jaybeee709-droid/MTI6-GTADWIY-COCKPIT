@@ -12,12 +12,21 @@ import {
 import {
   ALERT_SEVERITIES,
   ALERT_TRANSITIONS,
+  EVIDENCE_KINDS,
   SECURITY_DOMAINS,
+  addEvidence,
   alertCounts,
+  alertVisibility,
   createAlert,
   loadAngelStore,
+  openHoldFor,
+  placeHold,
+  recordedEvidence,
+  releaseHold,
+  remediationPlan,
   transitionAlert,
   type AlertState,
+  type EvidenceKind,
 } from '../angel-security';
 import {
   PROXY_ACTIONS,
@@ -67,6 +76,7 @@ export const SecurityWorld: React.FC = () => {
   const [alertSystem, setAlertSystem] = useState('');
   const [alertSeverity, setAlertSeverity] = useState<string>('UNKNOWN');
   const [alertMsg, setAlertMsg] = useState('');
+  const [evidenceDraft, setEvidenceDraft] = useState<Record<string, { kind: EvidenceKind; summary: string; source: string }>>({});
   const counts = alertCounts(angelStore.alerts);
   // API connections (v170) — live configured state read from the
   // gateway itself (gateway.status reports env PRESENCE only,
@@ -120,6 +130,22 @@ export const SecurityWorld: React.FC = () => {
   };
   const doTransitionAlert = (id: string, to: AlertState) => {
     const res = transitionAlert(angelStore, id, to);
+    if (res.error) return setAlertMsg(res.error);
+    setAngelStore(res.store);
+    setAlertMsg('');
+  };
+  const doAddEvidence = (id: string) => {
+    const draft = evidenceDraft[id] ?? { kind: 'OWNER_OBSERVATION' as EvidenceKind, summary: '', source: '' };
+    const res = addEvidence(angelStore, id, draft);
+    if (res.error) return setAlertMsg(res.error);
+    setAngelStore(res.store);
+    setEvidenceDraft((prev) => ({ ...prev, [id]: { kind: draft.kind, summary: '', source: '' } }));
+    setAlertMsg('');
+  };
+  const doToggleHold = (id: string) => {
+    const res = openHoldFor(angelStore, id)
+      ? releaseHold(angelStore, id)
+      : placeHold(angelStore, id, 'Owner hold while evidence is gathered');
     if (res.error) return setAlertMsg(res.error);
     setAngelStore(res.store);
     setAlertMsg('');
@@ -333,9 +359,82 @@ export const SecurityWorld: React.FC = () => {
                 <p className="text-[11px] text-[#B8B8B8]">{a.description}</p>
                 <p className="font-mono text-[9px] text-[#B8B8B8]">
                   {SECURITY_DOMAINS.find((d) => d.id === a.domain)?.label ?? a.domain} · SYSTEM {a.affectedSystem} ·
-                  SOURCE {a.source} · DETECTED {a.detectedAt.slice(0, 10)} · {a.history.length} HISTORY ENTRIES
+                  SOURCE {a.source} · DETECTED {a.detectedAt.slice(0, 10)} · {a.history.length} HISTORY ENTRIES ·{' '}
+                  {alertVisibility(a).visibility} — {alertVisibility(a).reason}
+                  {openHoldFor(angelStore, a.id) ? ' · ON HOLD (RAPHAEL)' : ''}
+                </p>
+                {recordedEvidence(a).length === 0 ? (
+                  <p className="font-mono text-[9px] text-[#FFB020]">
+                    NO EVIDENCE RECORDED — CONFIRMED/ACTIVE ARE EVIDENCE-GATED; THIS ALERT STAYS RECORD-ONLY.
+                  </p>
+                ) : (
+                  <div className="space-y-1">
+                    {recordedEvidence(a).map((e) => (
+                      <p key={e.id} className="font-mono text-[9px] text-[#B8B8B8]">
+                        EVIDENCE {e.kind} · {e.summary} · SOURCE {e.source} · {e.recordedAt.slice(0, 10)}
+                      </p>
+                    ))}
+                  </div>
+                )}
+                <div className="grid gap-1.5 md:grid-cols-[auto_1fr_1fr_auto]">
+                  <select
+                    value={(evidenceDraft[a.id]?.kind ?? 'OWNER_OBSERVATION') as EvidenceKind}
+                    onChange={(e) =>
+                      setEvidenceDraft((prev) => ({
+                        ...prev,
+                        [a.id]: { kind: e.target.value as EvidenceKind, summary: prev[a.id]?.summary ?? '', source: prev[a.id]?.source ?? '' },
+                      }))
+                    }
+                    aria-label="Evidence kind"
+                    className="h-9 rounded-lg border border-white/15 bg-[#050505] px-2 text-[11px] text-white outline-none focus:border-[#FF3B30]"
+                  >
+                    {EVIDENCE_KINDS.map((k) => (
+                      <option key={k} value={k}>{k}</option>
+                    ))}
+                  </select>
+                  <input
+                    value={evidenceDraft[a.id]?.summary ?? ''}
+                    onChange={(e) =>
+                      setEvidenceDraft((prev) => ({
+                        ...prev,
+                        [a.id]: { kind: prev[a.id]?.kind ?? 'OWNER_OBSERVATION', summary: e.target.value, source: prev[a.id]?.source ?? '' },
+                      }))
+                    }
+                    placeholder="Evidence summary — what it shows (never a secret)"
+                    aria-label="Evidence summary"
+                    className="h-9 rounded-lg border border-white/15 bg-[#050505] px-2.5 text-[11px] text-white outline-none placeholder:text-[#B8B8B8]/60 focus:border-[#FF3B30]"
+                  />
+                  <input
+                    value={evidenceDraft[a.id]?.source ?? ''}
+                    onChange={(e) =>
+                      setEvidenceDraft((prev) => ({
+                        ...prev,
+                        [a.id]: { kind: prev[a.id]?.kind ?? 'OWNER_OBSERVATION', summary: prev[a.id]?.summary ?? '', source: e.target.value },
+                      }))
+                    }
+                    placeholder="Evidence source (required)"
+                    aria-label="Evidence source"
+                    className="h-9 rounded-lg border border-white/15 bg-[#050505] px-2.5 text-[11px] text-white outline-none placeholder:text-[#B8B8B8]/60 focus:border-[#FF3B30]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => doAddEvidence(a.id)}
+                    className="flex min-h-[44px] items-center rounded border border-white/15 px-2.5 font-mono text-[9px] text-white hover:border-[#FF3B30]"
+                  >
+                    RECORD EVIDENCE
+                  </button>
+                </div>
+                <p className="font-mono text-[9px] leading-relaxed text-[#B8B8B8]">
+                  SAFE REMEDIATION PLAN (PREPARE-ONLY): {remediationPlan(a).map((r) => r.label).join(' · ')}
                 </p>
                 <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => doToggleHold(a.id)}
+                    className="flex min-h-[44px] items-center rounded border border-white/15 px-2.5 font-mono text-[9px] text-[#B8B8B8] hover:text-white"
+                  >
+                    {openHoldFor(angelStore, a.id) ? 'RELEASE HOLD' : 'PLACE HOLD (RAPHAEL)'}
+                  </button>
                   {ALERT_TRANSITIONS[a.state].map((to) => (
                     <button
                       key={to}
