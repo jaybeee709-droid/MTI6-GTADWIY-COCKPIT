@@ -31,16 +31,16 @@ const check = (name, cond, detail = '') => {
 
 const d = await load('src/dex58-immersive.ts');
 const c = d.dex58Counts();
-check('counts 51/58+7 modes31 bots58/58',
-  c.live === 51 && c.structured === 7 && c.total === 58 && c.modes === 31 && c.bots === 58,
+check('counts 53/58+5 modes31 bots58/58',
+  c.live === 53 && c.structured === 5 && c.total === 58 && c.modes === 31 && c.bots === 58,
   JSON.stringify(c));
-check('counts line distinct', d.dex58CountsLine() === '51/58 LIVE + 7 STRUCTURED · MODES 31 · BOTS 58/58',
+check('counts line distinct', d.dex58CountsLine() === '53/58 LIVE + 5 STRUCTURED · MODES 31 · BOTS 58/58',
   d.dex58CountsLine());
 check('screen states', d.dex58ScreenState('identity') === 'STRUCTURED' &&
   d.dex58ScreenState('futures') === 'LIVE_PANEL' &&
   d.dex58ScreenState('nope') === 'UNKNOWN');
-check('weakest notes 12 live only',
-  Object.keys(d.WEAKEST_LIVE_NOTES).length === 12 &&
+check('weakest notes 14 live only',
+  Object.keys(d.WEAKEST_LIVE_NOTES).length === 14 &&
   Object.keys(d.WEAKEST_LIVE_NOTES).every((id) => d.dex58ScreenState(id) === 'LIVE_PANEL'));
 check('pin rule', JSON.stringify(d.toggleDex58Pin(['truth'], 'depth')) === '["truth","depth"]' &&
   JSON.stringify(d.toggleDex58Pin(['truth'], 'nope')) === '["truth"]');
@@ -50,7 +50,7 @@ check('dex58 violations clean', d.dex58ImmersiveViolations().length === 0,
 const s = await load('src/structured-immersive.ts');
 check('structured violations clean', s.structuredImmersiveViolations().length === 0,
   s.structuredImmersiveViolations().join(','));
-check('structured 7 environments', Object.keys(s.STRUCTURED_IMMERSIVE).length === 7);
+check('structured 5 environments', Object.keys(s.STRUCTURED_IMMERSIVE).length === 5);
 check('related recorded joins', Object.keys(s.STRUCTURED_IMMERSIVE)
   .every((id) => s.relatedScreensFor(id).length > 0));
 

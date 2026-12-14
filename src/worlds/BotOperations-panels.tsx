@@ -75,10 +75,9 @@ export function BotPanelsSection({ ops }: { ops: BotOpsState }) {
           archive, never phone messages. */}
       <ProjectKnowledgePanel />
 
-      {/* ANGELS (v247) — the four approved Angels (MICHAEL, GABRIEL,
-          RAPHAEL, URIEL) active on security/alert work alongside the
-          Tribe. Separate registry, never Tribe members. RAGUEL,
-          SARIEL, REMIEL are UNVERIFIED and NOT ACTIVATED. Status is
+      {/* ANGELS (v247) — the seven approved Angels active on
+          security/alert work alongside the Tribe. Separate
+          registry, never Tribe members. Status is
           derived from real alert work — ACTIVE only while holding
           open assigned alerts, otherwise STANDBY. */}
       <AngelsPanel />

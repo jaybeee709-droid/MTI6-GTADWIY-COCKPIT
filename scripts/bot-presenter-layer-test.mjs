@@ -17,10 +17,10 @@ const tribe = new Set(CRYPTO_WORKSPACES.map((w) => presenterFor(w.id)).filter((p
 check('all 12 canonical Tribe present somewhere', tribe.size === 12, [...tribe].join(','));
 check('no invented personas',
   CRYPTO_WORKSPACES.every((w) => !/Atlas|Forge|Sentinel|Mercury|Vanguard|Aegis/.test(presenterFor(w.id).name)));
-check('Angel support only approved four',
+check('Angel support only approved seven',
   CRYPTO_WORKSPACES.every((w) => {
     const a = presenterFor(w.id).supportAngelName;
-    return !a || ['MICHAEL', 'GABRIEL', 'RAPHAEL', 'URIEL'].includes(a);
+    return !a || ['MICHAEL', 'GABRIEL', 'RAPHAEL', 'URIEL', 'RAGUEL', 'SARIEL', 'REMIEL'].includes(a);
   }));
 check('security screen has Angel support', !!presenterFor('security').supportAngelName);
 check('lines: execution disabled + photoreal planned, all screens/modes',

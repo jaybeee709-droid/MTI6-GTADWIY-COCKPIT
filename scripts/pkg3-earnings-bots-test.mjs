@@ -80,8 +80,8 @@ check('12 tribe looks canonical order', bots.TRIBE_LOOKS.length === 12 &&
 check('tribe jewelry distinct, hair braids/twists/plaits',
   new Set(bots.TRIBE_LOOKS.map((l) => l.jewelryKind)).size === 12 &&
   bots.TRIBE_LOOKS.every((l) => ['braids', 'twists', 'plaits'].includes(l.hair)));
-check('4 angels, Raphael teal',
-  bots.ANGEL_LOOKS.length === 4 && bots.ANGEL_LOOKS[2].name === 'RAPHAEL' &&
+check('7 angels, Raphael teal',
+  bots.ANGEL_LOOKS.length === 7 && bots.ANGEL_LOOKS[2].name === 'RAPHAEL' &&
   bots.ANGEL_LOOKS[2].glow === '#2dd4bf');
 
 /* Capability matrix honesty */

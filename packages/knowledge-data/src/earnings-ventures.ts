@@ -26,7 +26,7 @@
  * above the 12 canonical Tribe principals; presenters below are
  * canonical Tribe names, functional labels are assignment roles
  * only, Angels are never assigned. Crypto counts preserved:
- * 51/58 live + 7 structured, modes 31, bots 58/58. IndexedDB
+ * 53/58 live + 5 structured, modes 31, bots 58/58. IndexedDB
  * stays v3; this contract adds no store and no migration.
  */
 import {
@@ -628,7 +628,7 @@ export function venturesSummary() {
     lockedMissions: VENTURE_MISSIONS.filter((m) => m.status === 'LOCKED').length,
     profitsGate: evaluateProfitsGate(UNKNOWN_PROFITS).state,
     sovereignTrigger: ventureSovereignLink().triggerState,
-    cryptoCounts: '51/58 live + 7 structured, modes 31, bots 58/58',
+    cryptoCounts: '53/58 live + 5 structured, modes 31, bots 58/58',
     execution: VENTURES_EXECUTION,
   };
 }

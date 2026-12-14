@@ -64,7 +64,7 @@ check('sitemap LIVE/FRAMEWORK/PLANNED only, expansion FRAMEWORK, discovery PLANN
   m.EXPANSION_SITEMAP.every((s) => ['LIVE', 'FRAMEWORK', 'PLANNED'].includes(s.readiness)) &&
   m.EXPANSION_SITEMAP.find((s) => s.surface.includes('Expansion Engine')).readiness === 'FRAMEWORK' &&
   m.EXPANSION_SITEMAP.find((s) => s.surface.includes('Auto-discovery')).readiness === 'PLANNED' &&
-  m.EXPANSION_SITEMAP.some((s) => s.note.includes('51/58')));
+  m.EXPANSION_SITEMAP.some((s) => s.note.includes('53/58')));
 
 const pkg = JSON.parse(readFileSync('packages/knowledge-data/package.json', 'utf8'));
 check('package exports bot-expansion-engine + world-engine-map',
@@ -85,6 +85,6 @@ for (const f of ['EarningsScreen', 'BotOperationsScreen'])
 const doc = readFileSync('docs/EARNINGS-EXPANSION.md', 'utf8');
 check('doctrine: chain, approval gate, LIVE vs PLANNED, counts distinct',
   /present to Daniel/i.test(doc) && /only after a recorded Daniel/.test(doc) &&
-  /LIVE/.test(doc) && /PLANNED/.test(doc) && doc.includes('51/58') && doc.includes('58/58'));
+  /LIVE/.test(doc) && /PLANNED/.test(doc) && doc.includes('53/58') && doc.includes('58/58'));
 
 finish(report);

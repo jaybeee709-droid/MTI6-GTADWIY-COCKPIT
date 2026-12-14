@@ -19,7 +19,7 @@ import {
  * band changes pane geometry — wording, floors and honest states
  * never change with screen size.
  *
- * Truth law: counts are carried exactly (51/58 live + 7
+ * Truth law: counts are carried exactly (53/58 live + 5
  * structured, modes on 31, bots present 58/58) and never
  * collapsed into "all live". This panel holds no prices,
  * balances, earnings or telemetry; unmeasured reads UNKNOWN,
@@ -54,8 +54,8 @@ export const DEX58_CATEGORY_RATINGS: readonly Dex58CategoryRating[] = [
 
 export const DEX58_COUNTS = {
   total: 58,
-  livePanels: 51,
-  structured: 7,
+  livePanels: 53,
+  structured: 5,
   modeScreens: 31,
   botsPresent: 58,
 } as const;
@@ -235,7 +235,7 @@ export default function Dex58ImmersivePanel() {
       </View>
 
       <View style={shellStyles.card}>
-        <Text style={shellStyles.heading}>Structured-7 pipeline bridges — not mounts</Text>
+        <Text style={shellStyles.heading}>Structured pipeline bridges — not mounts</Text>
         <Text style={shellStyles.caption}>
           Same shared contract as web: each structured screen names its candidate pipeline,
           provenance and fallback. A named candidate is NOT_CONNECTED on its screen until

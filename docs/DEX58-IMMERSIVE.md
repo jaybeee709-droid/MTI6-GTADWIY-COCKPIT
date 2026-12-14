@@ -2,7 +2,7 @@
 
 Track D, 2026-12-13. Staged against `a1ce889`, integrated onto
 development `63c4c16` (Daniel: Proceed). Main untouched.
-Counts carried exactly, never collapsed: **51/58 live + 7 structured,
+Counts carried exactly, never collapsed: **53/58 live + 5 structured (2026-12-14 depth lane; was 51/58 + 7),
 modes on 31, bots present 58/58.** "Live" here means a live panel is
 mounted; it is not a claim of live market data, balances, earnings,
 trades, or telemetry on any screen.
@@ -200,3 +200,41 @@ the recorded probe evidence; `src/structured-bridge-probe.ts`
 is the explicit re-probe seam (evidence only, 429 hard stop,
 nothing auto-fetches on render — payloads are heavy).
 Guard: `scripts/structured-bridge-probe-test.mjs`.
+
+## 8. Structured-7 depth: opportunities + risk mounted (2026-12-14)
+
+Owner ruling same day ("build that too right now") after the
+51/58 + 7 count was reported. Two screens flipped live on
+already-governed legs probed + registry-recorded for those
+workspaces in wave 2; counts now **53/58 live + 5 structured,
+modes 31, bots 58/58**, kept distinct everywhere.
+
+- **opportunities — LIVE (discovery context).** Mounts the
+  governed DefiLlama DEX-volume + yields legs (the same legs
+  Money Radar reads for candidate generation) with context-only
+  notes. Identity-anchored candidate quotes and execution stay
+  NOT_CONNECTED; pipeline caps at PREPARED. The recorded stage
+  board keeps rendering under the live panel.
+- **risk — LIVE (contract dimensions).** Mounts the governed
+  GoPlus leg; each flag fills only its own dimension, null is
+  UNKNOWN, no single score. Remaining dimensions and other
+  subjects stay NOT_CONNECTED / recorded-evidence only. The
+  19-dimension recorder keeps rendering under the live panel.
+- **encyclopedia — still structured, probe recorded.**
+  DefiLlama Protocols index probed keyless 2026-12-14T21:57Z:
+  HTTP 200, CORS `*`, 9,249 rows, 9.89 MB, no rate-limit
+  headers (limits UNKNOWN). Registry `defillama-protocols`.
+  Existence evidence only; records stay UNVERIFIED until a
+  per-record-class promotion ruling.
+- **globe — still structured, probe recorded (closed door).**
+  OSM Overpass count query (NYC bbox, crypto ATMs) probed
+  2026-12-14T21:57Z: HTTP 200 with a permanent-ban error body
+  for this egress, 225 B, CORS `*` — no data, count UNKNOWN.
+  No mirror-hunting to evade the ban; community records would
+  be unverified besides. D6 sphere-only stands until a sourced,
+  verified location dataset is recorded.
+- **identity / gamefi / socialfi — sealed, drafts deepened.**
+  Second candidate added to each gated bridge draft (Snapshot
+  space registry / DefiLlama fees category read). Nothing
+  probed, nothing mounted; owner decision + canonical Major
+  Activity still required first.

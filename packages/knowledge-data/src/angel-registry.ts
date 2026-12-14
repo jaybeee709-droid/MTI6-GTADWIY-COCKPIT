@@ -3,12 +3,13 @@
  * Angels' OWN registry, separate from the Tribe. Angels are
  * NEVER Tribe members and NEVER appear in TRIBE_PRINCIPALS.
  *
- * Only four Angels are approved for security/alert work:
- * MICHAEL and GABRIEL (KJV), RAPHAEL and URIEL (Apocrypha).
- * RAGUEL, SARIEL and REMIEL require verification before use:
- * they are listed here ONLY so they read UNVERIFIED /
- * NOT ACTIVATED — they cannot be assigned work, and
- * isApprovedAngel() returns false for them.
+ * All seven Angels are approved for security/alert work
+ * (owner ruling Dec 14, 2026: "Its supposed to be 7 angels",
+ * "Build them"): MICHAEL and GABRIEL (KJV), RAPHAEL, URIEL,
+ * RAGUEL, SARIEL (alias SARAQAEL — one entry, never two) and
+ * REMIEL (Apocrypha). RAGUEL, SARIEL and REMIEL were
+ * UNVERIFIED candidates until that ruling approved them;
+ * their source book remains UNKNOWN, not asserted.
  *
  * An Angel's live status is DERIVED, never asserted: ACTIVE
  * only while it holds open alert work (an alert assigned to it
@@ -25,6 +26,8 @@ export type AngelLiveStatus = 'ACTIVE' | 'STANDBY' | 'NOT ACTIVATED';
 export interface AngelEntry {
   id: string;
   name: string;
+  /** Alias name for the same Angel (SARIEL/SARAQAEL) — one entry, never two. */
+  alias?: string;
   approval: AngelApproval;
   /** Where the approval comes from: KJV, Apocrypha, or UNVERIFIED (no source). */
   source: 'KJV' | 'Apocrypha' | 'UNVERIFIED';
@@ -69,26 +72,27 @@ export const ANGEL_REGISTRY: AngelEntry[] = [
   {
     id: 'angel-raguel',
     name: 'RAGUEL',
-    approval: 'UNVERIFIED',
-    source: 'UNVERIFIED',
-    role: 'NOT ACTIVATED — requires verification before any security/alert work.',
-    canBeAssigned: false,
+    approval: 'APPROVED',
+    source: 'Apocrypha',
+    role: 'Operations watch — alert intake and triage; routes DETECTED alerts to the Angel who carries them.',
+    canBeAssigned: true,
   },
   {
     id: 'angel-sariel',
     name: 'SARIEL',
-    approval: 'UNVERIFIED',
-    source: 'UNVERIFIED',
-    role: 'NOT ACTIVATED — requires verification before any security/alert work.',
-    canBeAssigned: false,
+    alias: 'SARAQAEL',
+    approval: 'APPROVED',
+    source: 'Apocrypha',
+    role: 'Discovery — gathers recorded evidence for alerts under verification; never invents a source.',
+    canBeAssigned: true,
   },
   {
     id: 'angel-remiel',
     name: 'REMIEL',
-    approval: 'UNVERIFIED',
-    source: 'UNVERIFIED',
-    role: 'NOT ACTIVATED — requires verification before any security/alert work.',
-    canBeAssigned: false,
+    approval: 'APPROVED',
+    source: 'Apocrypha',
+    role: 'Posture reporting — recorded alert trends and readiness lines for STAR; prepares, never executes.',
+    canBeAssigned: true,
   },
 ];
 
@@ -104,8 +108,8 @@ export function getAngel(id: string): AngelEntry | null {
   return ANGEL_REGISTRY.find((a) => a.id === id) ?? null;
 }
 
-/** True only for the four approved Angels. RAGUEL, SARIEL and
- *  REMIEL always return false — they cannot be assigned work. */
+/** True only for the seven approved Angels. Unknown ids
+ *  always return false — they cannot be assigned work. */
 export function isApprovedAngel(id: string): boolean {
   const angel = getAngel(id);
   return angel !== null && angel.approval === 'APPROVED' && angel.canBeAssigned;
@@ -131,6 +135,7 @@ export function isOpenAlertWork(state: string): boolean {
 export interface AngelStatusView {
   id: string;
   name: string;
+  alias?: string;
   approval: AngelApproval;
   source: AngelEntry['source'];
   role: string;
@@ -157,6 +162,7 @@ export function angelStatusFor(angel: AngelEntry, alerts: AngelAlertLike[]): Ang
   return {
     id: angel.id,
     name: angel.name,
+    alias: angel.alias,
     approval: angel.approval,
     source: angel.source,
     role: angel.role,

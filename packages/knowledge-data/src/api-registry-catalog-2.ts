@@ -69,7 +69,7 @@ export const API_REGISTRY_PART_2: ApiRegistryEntry[] = [
     costClass: 'FREEMIUM',
     wired: true,
     wiredNote:
-      'live-data.ts YIELD_CHAIN ([DefiLlama Yields] only). Lending Center live panel (2026-12-03): lending-filtered supply-APY strip via useObservation. Opportunities workspace discovery use registry-recorded + keyless-probed 2026-12-14 (HTTP 200, CORS *, ~10.5 MB payload, no rate-limit headers, limits UNKNOWN); structured screen NOT mounted, pipeline caps at PREPARED.',
+      'live-data.ts YIELD_CHAIN ([DefiLlama Yields] only). Lending Center live panel (2026-12-03): lending-filtered supply-APY strip via useObservation. Opportunities workspace discovery use registry-recorded + keyless-probed 2026-12-14 (HTTP 200, CORS *, ~10.5 MB payload, no rate-limit headers, limits UNKNOWN); mounted as discovery context on the opportunities screen 2026-12-14 (structured-7 depth lane); pipeline still caps at PREPARED, no candidate identity-anchored from this feed.',
   },
   {
     id: 'defillama-protocols',
@@ -91,7 +91,7 @@ export const API_REGISTRY_PART_2: ApiRegistryEntry[] = [
     costClass: 'FREEMIUM',
     wired: true,
     wiredNote:
-      'live-data.ts protocol index (chain [DefiLlama Protocols] only). Lending Center live panel (2026-12-03): protocol identity slice (aave-v3, aave-v2, compound-v3, kamino-lend).',
+      'live-data.ts protocol index (chain [DefiLlama Protocols] only). Lending Center live panel (2026-12-03): protocol identity slice (aave-v3, aave-v2, compound-v3, kamino-lend). Encyclopedia existence-evidence use registry-recorded + keyless-probed 2026-12-14 (HTTP 200, CORS *, 9,249 rows, 9.89 MB, no rate-limit headers, limits UNKNOWN); structured screen NOT mounted, records stay UNVERIFIED pending promotion ruling.',
   },
   {
     id: 'defillama-chains',
@@ -220,7 +220,7 @@ export const API_REGISTRY_PART_2: ApiRegistryEntry[] = [
     usageNote: USAGE_UNKNOWN_NOTE,
     costClass: 'FREEMIUM',
     wired: true,
-    wiredNote: 'live-data.ts DEX volumes (chain [DefiLlama DEX Overview] only). Opportunities workspace discovery use registry-recorded + keyless-probed 2026-12-14 (HTTP 200, CORS *, 1,758 protocol rows, 2.73 MB, no rate-limit headers, limits UNKNOWN); structured screen NOT mounted.',
+    wiredNote: 'live-data.ts DEX volumes (chain [DefiLlama DEX Overview] only). Opportunities workspace discovery use registry-recorded + keyless-probed 2026-12-14 (HTTP 200, CORS *, 1,758 protocol rows, 2.73 MB, no rate-limit headers, limits UNKNOWN); mounted as discovery context on the opportunities screen 2026-12-14 (structured-7 depth lane); context only, not candidate verification.',
   },
   {
     id: 'pendle-markets',
@@ -816,7 +816,7 @@ export const API_REGISTRY_PART_2: ApiRegistryEntry[] = [
     usageNote: USAGE_UNKNOWN_NOTE,
     costClass: 'FREE_KEYLESS',
     wired: true,
-    wiredNote: 'live-data-ungate.ts security leg (api.gopluslabs.io token_security). Flags are shown individually; null is UNKNOWN and never a SAFE verdict or score. Risk workspace per-dimension use registry-recorded + keyless-probed 2026-12-14 (HTTP 200, CORS reflected origin, 2,140 B, absent flags read UNKNOWN, no rate-limit headers, limits UNKNOWN); structured screen NOT mounted, one source fills only its dimensions.',
+    wiredNote: 'live-data-ungate.ts security leg (api.gopluslabs.io token_security). Flags are shown individually; null is UNKNOWN and never a SAFE verdict or score. Risk workspace per-dimension use registry-recorded + keyless-probed 2026-12-14 (HTTP 200, CORS reflected origin, 2,140 B, absent flags read UNKNOWN, no rate-limit headers, limits UNKNOWN); mounted on the risk screen 2026-12-14 (structured-7 depth lane) for contract dimensions only; one source fills only its dimensions, no single score.',
   },
   {
     id: 'nexus-mutual-capacity',
@@ -1025,6 +1025,6 @@ export const API_REGISTRY_PART_2: ApiRegistryEntry[] = [
     usageNote: USAGE_UNKNOWN_NOTE,
     costClass: 'FREE_WITH_LIMITS',
     wired: false,
-    wiredNote: 'Not wired (D2, later follow-on).',
+    wiredNote: 'Not wired (D2, later follow-on). Globe place-record candidate keyless-probed 2026-12-14: overpass-api.de returns a permanent-ban error body for this egress (HTTP 200, 225 B, CORS *), no data returned; structured screen NOT mounted, D6 sphere-only stands.',
   },
 ];

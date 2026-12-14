@@ -8,7 +8,7 @@
  *    timestamp, source and canonical principal): OBSERVED ->
  *    purple intelligence/research; NO_DATA / NOT_CONNECTED /
  *    GATED / BLOCKED_BY_LADDER / FAILED -> orange attention
- *  - structured-panel registry state (the 7 structured of 58,
+ *  - structured-panel registry state (the 5 structured of 58,
  *    recorded 2026-12-12 in src/workspace-structured-panels.ts):
  *    OWNER_GATED -> orange attention; RECORDED_ONLY -> white
  *    watching. Registry date is the provenance timestamp; no

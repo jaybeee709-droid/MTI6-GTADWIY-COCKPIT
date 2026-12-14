@@ -62,7 +62,7 @@ no runtime exists. WORKERS ACTIVE = 0 / NOT_CONNECTED untouched. Counts
 51/58+7, modes 31, bots 58/58 untouched. IndexedDB stays v3 (alert store
 remains localStorage `mti6_angel_security_v1`, same shape). Secret wall:
 evidence refuses secret-shaped text; no credential values anywhere.
-UNVERIFIED Angels never presented as approved and cannot be assigned.
+Unknown angel ids are never presented as approved and cannot be assigned.
 
 ## Coordinator notes
 
@@ -71,3 +71,14 @@ UNVERIFIED Angels never presented as approved and cannot be assigned.
   the Globe lane to adopt — not edited here to avoid lane collision.
 - Mobile tsc not claimed (mobile deps not installed in lane); mobile
   code follows existing patterns and is covered by source-contract checks.
+
+## Addendum — 7 Angels activation (Dec 14, 2026)
+
+Owner ruling Dec 14, 2026: "Its supposed to be 7 angels", "Build them".
+RAGUEL, SARIEL (alias SARAQAEL, one entry) and REMIEL are now APPROVED
+alongside MICHAEL, GABRIEL, RAPHAEL, URIEL — in the TS registry
+(`angel-registry.ts`), `APPROVED_ANGELS` (bot-presence-v4, roster
+1+12+7), the vanilla `js/angel-identities.js`, Angel looks, panels,
+mobile, STAR lines, and the regenerated World Engine graph (ANGEL: 7).
+Source book for the three remains UNKNOWN, not asserted; approval never
+invents a source. Denial paths still refuse genuinely unknown angel ids.

@@ -88,8 +88,8 @@ check('stablecoin per-token carries depeg cascade',
 
 // Globe coverage fix
 const cov = workspacePanelCoverage();
-check('globe coverage 51 live + 7 structured = 58, measured vs registry',
-  cov.total === 58 && cov.live === 51 && cov.structured === 7 &&
+check('globe coverage 53 live + 5 structured = 58, measured vs registry',
+  cov.total === 58 && cov.live === 53 && cov.structured === 5 &&
   cov.uncovered.length === 0 && cov.overlap.length === 0 && cov.stray.length === 0,
   JSON.stringify(cov));
 const globe = globeRegistryCounts();

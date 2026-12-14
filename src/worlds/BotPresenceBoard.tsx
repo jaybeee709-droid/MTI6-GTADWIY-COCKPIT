@@ -1,6 +1,6 @@
 /* Bot Presence v4 board (Track 3, 2026-12-13): measured
  * presence for STAR (he/him, Daniel's portrait) + canonical 12
- * Tribe + 4 approved Angels, the conversational turn queue
+ * Tribe + 7 approved Angels, the conversational turn queue
  * over recorded lines, presence-aware lane picks, and the AGI
  * unlock board. Server presence is claimed only from a fresh
  * measured bots.serverStatus read; page presence only while

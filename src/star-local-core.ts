@@ -220,14 +220,14 @@ export function answerLocally(raw: string): string | null {
   // v247 direction #7 — the Angels, active on security/alert work
   // in their own registry (never Tribe members). Status is derived
   // from real alert work: ACTIVE only while holding open assigned
-  // alerts, otherwise STANDBY. RAGUEL, SARIEL, REMIEL are
-  // UNVERIFIED and NOT ACTIVATED.
+  // alerts, otherwise STANDBY. All seven Angels are approved
+  // (owner ruling Dec 14, 2026).
   if (/(angel|michael|gabriel|raphael|uriel|raguel|sariel|remiel)/.test(q)) {
     const s = angelStatus(loadAngelStore().alerts);
     const lines = s.angels
       .map((a) => `${a.name} — ${a.status}${a.status === 'ACTIVE' ? ` (${a.openAlertCount} open alert${a.openAlertCount === 1 ? '' : 's'})` : ''}: ${a.role}`)
       .join('; ');
-    return `${FROM_RECORDS}the Angels are active on security/alert work alongside the Tribe, in their own registry — never Tribe members. ${s.active} ACTIVE, ${s.standby} STANDBY, ${s.notActivated} NOT ACTIVATED. ${lines}. RAGUEL, SARIEL and REMIEL are UNVERIFIED and NOT ACTIVATED — they cannot be assigned. See them on Bot Operations under ANGELS.`;
+    return `${FROM_RECORDS}the 7 Angels are active on security/alert work alongside the Tribe, in their own registry — never Tribe members. ${s.active} ACTIVE, ${s.standby} STANDBY. ${lines}. See them on Bot Operations under ANGELS.`;
   }
 
   // v247 direction #10 — mistake alerts: the owner is notified on

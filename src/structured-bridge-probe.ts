@@ -8,10 +8,9 @@
  * returns observation evidence ONLY (HTTP status, CORS, shape
  * counts) — never figures mounted on the structured screen,
  * never a score, never execution. Payloads are heavy
- * (DefiLlama yields ~10.5 MB), so nothing here auto-fetches on
- * render; the governed legs (fetchYields / fetchDexVolumes /
- * GoPlus security leg) remain the cached data paths on the
- * screens that already mount them. 429 is a hard stop: record
+ * (DefiLlama protocols ~9.9 MB), so nothing here auto-fetches on
+ * render; governed legs remain the cached data paths on the
+ * screens that mount them (opportunities/risk since 2026-12-14). 429 is a hard stop: record
  * RATE_LIMITED and do not retry inside the TTL. */
 import { structuredBridgeFor } from './structured-bridges';
 
@@ -21,18 +20,12 @@ export interface BridgeReprobeEndpoint {
 }
 
 export const BRIDGE_REPROBE_ENDPOINTS: Record<string, BridgeReprobeEndpoint[]> = {
-  opportunities: [
-    { label: 'DefiLlama Yields pools', url: 'https://yields.llama.fi/pools' },
-    {
-      label: 'DefiLlama DEX Overview',
-      url: 'https://api.llama.fi/overview/dexs?excludeTotalDataChart=true&excludeTotalDataChartBreakdown=true',
-    },
-  ],
-  risk: [
-    {
-      label: 'GoPlus token_security (chain 1, USDC contract)',
-      url: 'https://api.gopluslabs.io/api/v1/token_security/1?contract_addresses=0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
-    },
+  // opportunities/risk mounted live 2026-12-14 on their governed
+  // legs — no re-probe seam needed. globe's Overpass probe hit an
+  // egress ban; re-probing a banned instance is refused here, so
+  // globe deliberately has no endpoint entry.
+  encyclopedia: [
+    { label: 'DefiLlama Protocols index', url: 'https://api.llama.fi/protocols' },
   ],
 };
 

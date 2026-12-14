@@ -121,7 +121,7 @@ export function readLifecycle() {
 
 export function readAngels() {
   // No alert store is mirrored to mobile, so no alerts are passed:
-  // approved Angels read STANDBY, unverified NOT ACTIVATED.
+  // approved Angels read STANDBY (all seven approved Dec 14, 2026).
   // Alerts themselves stay UNAVAILABLE (no detector connected).
   return gated('packages/knowledge-data angel-registry; alerts NOT_CONNECTED', () => angelStatus([]));
 }

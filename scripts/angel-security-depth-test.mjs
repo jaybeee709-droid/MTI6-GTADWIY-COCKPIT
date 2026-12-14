@@ -30,10 +30,14 @@ const registry = await loadBundled(
   'angel-registry-w26',
 );
 
-/* Registry truth: 4 approved, 3 unverified never assignable */
-check('registry: exactly 4 approved Angels', registry.APPROVED_ANGEL_IDS.length === 4);
-check('registry: RAGUEL/SARIEL/REMIEL not approved',
-  ['angel-raguel', 'angel-sariel', 'angel-remiel'].every((id) => !registry.isApprovedAngel(id)));
+/* Registry truth: all 7 approved (owner ruling Dec 14, 2026) */
+check('registry: exactly 7 approved Angels', registry.APPROVED_ANGEL_IDS.length === 7);
+check('registry: RAGUEL/SARIEL/REMIEL approved and assignable',
+  ['angel-raguel', 'angel-sariel', 'angel-remiel'].every((id) => registry.isApprovedAngel(id)));
+check('registry: SARIEL alias SARAQAEL, one entry',
+  registry.getAngel('angel-sariel').alias === 'SARAQAEL' &&
+  registry.ANGEL_REGISTRY.filter((a) => a.name === 'SARIEL' || a.name === 'SARAQAEL').length === 1);
+check('registry: unknown angel id not approved', !registry.isApprovedAngel('angel-nobody'));
 
 /* Domains + lifecycle */
 check('model: 4 security domains with scope',
@@ -121,8 +125,11 @@ res = store.transitionAlert(s, id, 'CONFIRMED');
 check('store: CONFIRMED allowed after evidence + hold release',
   res.error === null && res.store.alerts[0].state === 'CONFIRMED');
 s = res.store;
+res = store.assignAngelToAlert(s, id, 'angel-nobody');
+check('store: unknown Angel assignment refused', res.error !== null && /not an approved Angel/.test(res.error));
 res = store.assignAngelToAlert(s, id, 'angel-raguel');
-check('store: UNVERIFIED Angel assignment refused', res.error !== null && /not an approved Angel/.test(res.error));
+check('store: RAGUEL assignment recorded (approved Dec 14)', res.error === null && res.store.alerts[0].assignedAngelId === 'angel-raguel');
+s = res.store;
 res = store.assignAngelToAlert(s, id, 'angel-michael');
 check('store: approved Angel assignment recorded', res.error === null && res.store.alerts[0].assignedAngelId === 'angel-michael');
 
@@ -132,8 +139,10 @@ const own = kl.angelReadOwnAuditTrail('angel-michael');
 check('kl: own-audit read OK for approved Angel', own.result === 'OK' && Array.isArray(own.data.auditView));
 check('kl: own-audit excludes financial targets',
   own.data.auditView.every((r) => r.actor.kind !== 'financial'));
-const denied = kl.angelReadOwnAuditTrail('angel-raguel');
-check('kl: UNVERIFIED Angel denied, no record identity revealed',
+const raguelOwn = kl.angelReadOwnAuditTrail('angel-raguel');
+check('kl: own-audit read OK for RAGUEL (approved Dec 14)', raguelOwn.result === 'OK');
+const denied = kl.angelReadOwnAuditTrail('angel-nobody');
+check('kl: unknown Angel denied, no record identity revealed',
   denied.result === 'DENIED' && denied.data === null && !/alert-/.test(denied.provenance.note));
 
 /* Source contracts: single home + parity surfaces */

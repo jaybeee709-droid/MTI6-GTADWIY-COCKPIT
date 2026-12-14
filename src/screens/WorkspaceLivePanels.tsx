@@ -47,6 +47,7 @@ import {
   workspaceLiveMountFor,
   type WorkspaceLivePanelMount,
 } from '../workspace-live-panels';
+import { StructuredDepth } from './WorkspaceStructuredPanel';
 
 /** Yields strip over fetchYields, filtered to the recorded projects
  *  (absent filter = every watched pool). Same row shape and APY
@@ -542,6 +543,15 @@ export const WorkspaceLivePanels: React.FC<{ id: string }> = ({ id }) => {
           READ-ONLY OBSERVATION — NO EXECUTION, NO WALLET ACTION, NO SCORE. EVERY FIGURE CARRIES
           ITS PROVENANCE CHIP; NO_DATA IS SHOWN AS NO_DATA, NEVER AS ZERO.
         </MonoLine>
+        {(id === 'opportunities' || id === 'risk') && (
+          <div className="space-y-2">
+            <MonoLine>
+              RECORDED DEPTH — KEPT UNDER THE LIVE PANEL: THE BOARD / RECORDER BELOW IS OWNER+BOT
+              RECORDS, NEVER REPLACED BY THE CONTEXT FEED ABOVE.
+            </MonoLine>
+            <StructuredDepth id={id} />
+          </div>
+        )}
       </div>
     </Panel>
   );

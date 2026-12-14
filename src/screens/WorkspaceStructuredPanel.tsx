@@ -1,6 +1,6 @@
 /* Structured honest panel (2026-12-12, package 2 rest) — renders
  * src/workspace-structured-panels.ts inside a workspace detail for
- * the 7 workspaces with no governed live source (51/58 live,
+ * the 5 workspaces with no governed live source (53/58 live,
  * measured — see workspacePanelCoverage): honest state,
  * mission, evidence needed, Tribe assignment. Recorded local
  * counts (opportunities/positions) render where they are the
@@ -48,9 +48,12 @@ const Head: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <p className="font-mono text-[9px] text-[#00B7FF]">{children}</p>
 );
 
-/** Package-3 depth per structured workspace — recorded/registry
- *  truth only; gated seats stay gated, nothing mounts. */
-const StructuredDepth: React.FC<{ id: string }> = ({ id }) => {
+/** Package-3 depth per workspace — recorded/registry truth only;
+ *  gated seats stay gated, nothing mounts. Exported so the
+ *  opportunities/risk recorded depth (stage board, 19-dimension
+ *  recorder) keeps rendering under their live panels after the
+ *  2026-12-14 mount — live context never replaces recorded depth. */
+export const StructuredDepth: React.FC<{ id: string }> = ({ id }) => {
   const [query, setQuery] = useState('');
   const [truth, setTruth] = useState<string>('ALL');
   const [drillLevel, setDrillLevel] = useState<string>('ALL');
@@ -328,18 +331,7 @@ export const WorkspaceStructuredPanel: React.FC<{
           const bridge = structuredBridgeFor(id);
           if (!bridge) return null;
           const inputs: BridgeReadinessInputs = {};
-          if (id === 'opportunities') {
-            const board = scannerBoard(60);
-            inputs.recordedSignals = board.signalCount;
-            inputs.recordedCandidates = board.candidateCount;
-          } else if (id === 'risk') {
-            const subjects = riskEvidenceSubjects();
-            inputs.riskSubjects = subjects.length;
-            inputs.riskDimensionsRecorded = new Set(
-              subjects.flatMap((s) => riskProfileForSubject(s)
-                .filter((r) => r.state !== 'UNKNOWN').map((r) => r.dimension)),
-            ).size;
-          } else if (id === 'encyclopedia') {
+          if (id === 'encyclopedia') {
             inputs.encyclopediaEntries = ENCYCLOPEDIA_TOTALS.total;
             inputs.encyclopediaVerified = 0;
           } else if (id === 'globe') {

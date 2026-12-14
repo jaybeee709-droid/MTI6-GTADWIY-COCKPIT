@@ -3,10 +3,15 @@
  * workspacePanelCoverage()/workspaceLiveSummary() and pinned by
  * scripts/platform-evidence-test.mjs so they cannot drift again).
  *
- * Current measured coverage: this file mounts 43 workspaces;
- * with lending + the seven CW-6 panels that is 51/58 with a
- * governed live panel, and the remaining 7 carry structured
+ * Current measured coverage: this file mounts 45 workspaces;
+ * with lending + the seven CW-6 panels that is 53/58 with a
+ * governed live panel, and the remaining 5 carry structured
  * honest panels (src/workspace-structured-panels.ts).
+ * 2026-12-14 (owner: build the structured-7 depth): opportunities
+ * and risk mounted here on already-governed legs probed and
+ * registry-recorded for those workspaces in wave 2 — discovery
+ * context and contract-dimension observation respectively, each
+ * with its uncovered remainder recorded NOT_CONNECTED below.
  * Audit finding at package start: only 8 of 58 workspace details
  * mounted a live panel (lending + the seven CW-6
  * routing/derivatives panels), while
@@ -437,6 +442,27 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
     panels: [{ kind: 'ungate', ungate: 'modular-lens', note: 'Ruling B L2/modular lens. Architecture property, not a canonical major.' }],
     notConnectedLegs: [],
   },
+  'opportunities': {
+    workspaceId: 'opportunities',
+    panels: [
+      { kind: 'dex-volumes', note: 'Discovery context only: 24h DEX volume observation (DefiLlama DEX Overview, keyless, registry-recorded for this workspace 2026-12-14). Volume is not a candidate, not verification, and the pipeline still caps at PREPARED.' },
+      { kind: 'yields', note: `Discovery context only: watched-pool yields the Money Radar scanner already reads for candidate generation. A pool row is not an opportunity record until identity-anchored on the board. ${YIELDS_SOURCE_NOTE}` },
+    ],
+    notConnectedLegs: [
+      { id: 'candidate-quotes', title: 'Identity-anchored candidate quote evidence', state: 'NOT_CONNECTED', reason: 'No candidate is identity-anchored from the discovery feeds yet; fresh per-candidate quote evidence is recorded on the board, never derived from context rows.' },
+      { id: 'execution', title: 'Execution', state: 'NOT_CONNECTED', reason: 'Pipeline ends at PREPARED. Bots prepare, Daniel signs; nothing here executes.' },
+    ],
+  },
+  'risk': {
+    workspaceId: 'risk',
+    panels: [
+      { kind: 'ungate', ungate: 'security', note: 'Contract-dimension observation: GoPlus flags for a watched contract, individually (keyless, registry-recorded for this workspace 2026-12-14). Each flag fills only its own dimension; null is UNKNOWN, never a SAFE verdict, never a single score.' },
+    ],
+    notConnectedLegs: [
+      { id: 'other-dimensions', title: 'Remaining risk dimensions (of 19)', state: 'NOT_CONNECTED', reason: 'Dimensions GoPlus does not observe rest on recorded evidence or read UNKNOWN per dimension — one source never fills another dimension.' },
+      { id: 'subject-coverage', title: 'Per-subject dimension evidence', state: 'NOT_CONNECTED', reason: 'Only the watched contract is observed; every other subject needs its own named evidence before any dimension renders.' },
+    ],
+  },
   'positions': {
     workspaceId: 'positions',
     panels: [{ kind: 'wallet', note: 'Read-only watch-wallet balances from the recorded public address only. No address on record reads NO_DATA, never zero. No seed, signing or execution.' }],
@@ -455,7 +481,7 @@ export const WORKSPACE_LIVE_IDS = Object.keys(WORKSPACE_LIVE_MOUNTS);
  *  derives the numbers from workspaceLiveSummary() +
  *  workspacePanelCoverage() and fails if this string drifts. */
 export const LIVE_COVERAGE_HEADER =
-  'mounts 43 workspaces; 51/58 with a governed live panel; 7 structured';
+  'mounts 45 workspaces; 53/58 with a governed live panel; 5 structured';
 
 export function workspaceLiveMountFor(id: string): WorkspaceLiveMount | null {
   return WORKSPACE_LIVE_MOUNTS[id] ?? null;

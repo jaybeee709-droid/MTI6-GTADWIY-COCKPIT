@@ -42,8 +42,8 @@ check('progress % only from recorded tasks', M.missionProgressPercent(
   { ...M.MISSION_GOALS[0], tasksRecorded: 4, tasksComplete: 1 }) === 25);
 check('no goal COMPLETE/ACTIVE faked', M.MISSION_GOALS.every((g) => g.status === 'LOCKED' || g.status === 'PLANNED'));
 check('canonical Tribe 12', M.CANONICAL_TRIBE.length === 12 && M.CANONICAL_TRIBE[0] === 'JUDAH');
-check('counts preserved 51/58+7 modes31 bots58/58', M.COUNTS_LINE.includes('51/58')
-  && M.COUNTS_LINE.includes('7 structured') && M.COUNTS_LINE.includes('31') && M.COUNTS_LINE.includes('58/58'));
+check('counts preserved 53/58+5 modes31 bots58/58', M.COUNTS_LINE.includes('53/58')
+  && M.COUNTS_LINE.includes('5 structured') && M.COUNTS_LINE.includes('31') && M.COUNTS_LINE.includes('58/58'));
 check('mounted via Settings tab, no competing nav', settings.includes("'Mission Control'")
   && settings.includes('<MissionControlPanel />'));
 check('full-screen environment', panel.includes('fixed inset-0') && panel.includes('role="dialog"'));

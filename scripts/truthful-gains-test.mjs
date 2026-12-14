@@ -134,6 +134,6 @@ check('mobile/tablet panel wired in Settings, parity + PLANNED persistence',
   mobilePanel.includes('PLANNED') && mobilePanel.includes('NO_VERIFIED_WIN'));
 check('doctrine: authority, integration point, LIVE vs PLANNED, counts preserved',
   doc.includes('authority') && doc.includes('Meaning Stars') && doc.includes('LIVE vs PLANNED') &&
-  doc.includes('51/58') && doc.includes('IndexedDB stays v3'));
+  doc.includes('53/58') && doc.includes('IndexedDB stays v3'));
 
 report();

@@ -1,6 +1,8 @@
-/* Structured-7 pipeline bridges (2026-12-14, Lane 2 DEX58).
+/* Structured pipeline bridges (2026-12-14, Lane 2 DEX58;
+ * structured-7 depth lane same day mounted opportunities + risk
+ * on their probed governed legs — 53/58 live + 5 structured).
  *
- * The 7 structured screens (51/58 live + 7 structured, modes 31,
+ * The 5 structured screens (53/58 live + 5 structured, modes 31,
  * bots 58/58 — counts never collapse) each get a named pipeline
  * bridge: candidate governed sources that COULD observe the
  * subject, with access class, cost class, provenance fields,
@@ -94,7 +96,7 @@ const C = (x: BridgeCandidate): BridgeCandidate => x;
 export const STRUCTURED_BRIDGES: Record<string, StructuredBridge> = {
   globe: {
     workspaceId: 'globe', state: 'RECORDED_ONLY',
-    bridgeState: 'PIPELINE_DRAFT_NOT_CONNECTED',
+    bridgeState: 'REGISTRY_RECORDED_PROBED_NOT_MOUNTED',
     recordedBase: 'Registry counts measured from the 58-workspace registry; verified crypto locations NONE_RECORDED.',
     candidates: [
       C({
@@ -107,76 +109,34 @@ export const STRUCTURED_BRIDGES: Record<string, StructuredBridge> = {
         cacheTtlSeconds: 86400, downState: 'NO_DATA',
         probeFirst: 'Record dataset + provider in the registry; verify records one by one before any pin renders',
       }),
-    ],
-  },
-  opportunities: {
-    workspaceId: 'opportunities', state: 'RECORDED_ONLY',
-    bridgeState: 'REGISTRY_RECORDED_PROBED_NOT_MOUNTED',
-    recordedBase: 'Money Radar scanner board: recorded signals/candidates by stage, capped at PREPARED.',
-    candidates: [
       C({
-        provider: 'DefiLlama Yields + DEX Overview (already governed on other screens)',
-        observes: 'Discovery context for candidate generation — context only until identity-anchored per candidate',
+        provider: 'OpenStreetMap Overpass API (community place records, candidate)',
+        observes: 'Community-mapped crypto place records (e.g. amenity=atm with currency:XBT) — sourced but UNVERIFIED, never pin truth',
         access: 'KEYLESS_PUBLIC', costClass: 'FREE_WITH_LIMITS',
-        endpointShape: 'GET yields pools / dex overview (keyless, via governed gateway legs)',
-        provenanceFields: ['candidate identity anchor', 'source count', 'observedAt', 'freshness'],
-        fallback: 'Recorded scanner board (owner/bot records) → NO_DATA lanes named, pipeline ends PREPARED',
-        cacheTtlSeconds: 300, downState: 'NOT_CONNECTED',
-        probeFirst: 'Record discovery use for THIS workspace in the registry; anchor identity before any figure',
+        endpointShape: 'POST Overpass QL count/element query over a bounded bbox (keyless)',
+        provenanceFields: ['OSM element id', 'tags as mapped', 'bbox', 'observedAt', 'verification state'],
+        fallback: 'Registry-count sphere (already recorded) → NO_DATA pins, sphere-only (D6)',
+        cacheTtlSeconds: 86400, downState: 'NO_DATA',
+        probeFirst: 'Probe recorded 2026-12-14 (below); a usable instance + per-record verification ruling required before any mount',
         probeRecord: {
-          probedAt: '2026-12-14T19:36Z',
-          registryIds: ['defillama-yields', 'defillama-dex-volumes'],
+          probedAt: '2026-12-14T21:57Z',
+          registryIds: ['overpass-api'],
           endpoints: [
             {
-              label: 'DefiLlama Yields pools', httpStatus: 200, cors: '*',
-              bytesObserved: 5554176,
-              shapeNote: 'status/data[] pool rows (chain/project/symbol/tvlUsd/source-reported yield field); full payload ~10.5 MB, probe read timed out at 30 s after 5.55 MB — heavy, governed leg caches 600 s',
-            },
-            {
-              label: 'DefiLlama DEX Overview', httpStatus: 200, cors: '*',
-              bytesObserved: 2731586,
-              shapeNote: 'protocols[] 1,758 rows (name/slug/total24h/total48hto24h/chains); 2.73 MB in 19.2 s — heavy, governed leg caches 600 s',
+              label: 'Overpass interpreter count query (NYC bbox, crypto ATMs)', httpStatus: 200,
+              cors: '*', bytesObserved: 225,
+              shapeNote: 'HTTP 200 with error body: queries from this egress are permanently banned on overpass-api.de — no element data returned, count UNKNOWN (never zero); 8.9 s',
             },
           ],
-          limitsNote: 'No rate-limit headers observed on either endpoint; limits UNKNOWN, never assumed unlimited.',
-          notLiveBecause: 'Discovery context is not candidate observation: no candidate is identity-anchored from this feed yet, and the pipeline still caps at PREPARED. Screen stays structured.',
-        },
-      }),
-    ],
-  },
-  risk: {
-    workspaceId: 'risk', state: 'RECORDED_ONLY',
-    bridgeState: 'REGISTRY_RECORDED_PROBED_NOT_MOUNTED',
-    recordedBase: '19-dimension evidence recorder: PRESENT/ABSENT only where evidence + provenance recorded on-device.',
-    candidates: [
-      C({
-        provider: 'Per-dimension named sources (e.g. GoPlus token security for contract dimensions, already governed on the security screen)',
-        observes: 'One named risk dimension per source — never a blended figure, never a single score',
-        access: 'KEYLESS_PUBLIC', costClass: 'FREE_WITH_LIMITS',
-        endpointShape: 'Per-dimension keyless read (shape recorded per dimension before mount)',
-        provenanceFields: ['dimension', 'subject identity anchor', 'evidence', 'provenance', 'observedAt'],
-        fallback: 'Owner-recorded dimension evidence → UNKNOWN per dimension (never zero)',
-        cacheTtlSeconds: 900, downState: 'NOT_CONNECTED',
-        probeFirst: 'Record each dimension source + provenance rule separately; one source never fills another dimension',
-        probeRecord: {
-          probedAt: '2026-12-14T19:36Z',
-          registryIds: ['goplus-token-security'],
-          endpoints: [
-            {
-              label: 'GoPlus token_security (chain 1, USDC contract)', httpStatus: 200,
-              cors: 'reflected origin', bytesObserved: 2140,
-              shapeNote: 'code/message/result keyed by contract; 19 fields for USDC (is_honeypot/is_proxy/is_open_source present; is_mintable/owner_change_balance absent → UNKNOWN per dimension); 1.3 s',
-            },
-          ],
-          limitsNote: 'No rate-limit headers observed; limits UNKNOWN, never assumed unlimited.',
-          notLiveBecause: 'GoPlus fills only its contract dimensions for a named subject; the other dimensions and subjects still rest on recorded evidence or read UNKNOWN. No blended figure, screen stays structured.',
+          limitsNote: 'Main instance refuses this egress outright; limits otherwise UNKNOWN, never assumed unlimited. No mirror-hunting to evade the ban.',
+          notLiveBecause: 'The only probed instance returns no data from here, and community-mapped records are unverified besides: D6 keeps crypto sphere-only until a sourced, verified dataset is recorded. Screen stays structured.',
         },
       }),
     ],
   },
   encyclopedia: {
     workspaceId: 'encyclopedia', state: 'RECORDED_ONLY',
-    bridgeState: 'PIPELINE_DRAFT_NOT_CONNECTED',
+    bridgeState: 'REGISTRY_RECORDED_PROBED_NOT_MOUNTED',
     recordedBase: 'Canonical-60 backbone + drill records, all UNVERIFIED imports; VERIFIED filter honestly empty.',
     candidates: [
       C({
@@ -188,6 +148,19 @@ export const STRUCTURED_BRIDGES: Record<string, StructuredBridge> = {
         fallback: 'UNVERIFIED label stands → VERIFIED filter stays NO_DATA',
         cacheTtlSeconds: 86400, downState: 'NO_DATA',
         probeFirst: 'Evidence-promotion ruling per record class; import status alone never promotes truthState',
+        probeRecord: {
+          probedAt: '2026-12-14T21:57Z',
+          registryIds: ['defillama-protocols'],
+          endpoints: [
+            {
+              label: 'DefiLlama Protocols index', httpStatus: 200, cors: '*',
+              bytesObserved: 9888849,
+              shapeNote: 'JSON array 9,249 protocol rows (id/name/slug/category/chains/url listed); 9.89 MB in 5.4 s — heavy, governed leg caches 600 s and trims fields',
+            },
+          ],
+          limitsNote: 'No rate-limit headers observed; limits UNKNOWN, never assumed unlimited.',
+          notLiveBecause: 'A protocol listing is existence evidence for protocol entities only; encyclopedia records stay UNVERIFIED until a per-record-class promotion ruling matches identity anchors one by one. Screen stays structured.',
+        },
       }),
     ],
   },
@@ -202,6 +175,16 @@ export const STRUCTURED_BRIDGES: Record<string, StructuredBridge> = {
         access: 'KEYLESS_PUBLIC', costClass: 'FREE_WITH_LIMITS',
         endpointShape: 'eth_call to ENS registry/resolver via governed public RPC leg (read-only)',
         provenanceFields: ['name identity anchor', 'resolver', 'block number', 'observedAt'],
+        fallback: 'Recorded Snapshot governance space only → NO_DATA identity feed, seat stays sealed',
+        cacheTtlSeconds: 900, downState: 'OWNER_GATED',
+        probeFirst: 'Owner opens seat + canonical Major Activity recorded FIRST; only then probe + registry-record the source',
+      }),
+      C({
+        provider: 'Snapshot space registry read (candidate, behind the gate)',
+        observes: 'Governance-space identity records as recorded by Snapshot — space existence, not personhood',
+        access: 'KEYLESS_PUBLIC', costClass: 'FREE_WITH_LIMITS',
+        endpointShape: 'GraphQL space query via governed Snapshot leg (read-only)',
+        provenanceFields: ['space id', 'ens anchor as recorded', 'observedAt'],
         fallback: 'Recorded Snapshot governance space only → NO_DATA identity feed, seat stays sealed',
         cacheTtlSeconds: 900, downState: 'OWNER_GATED',
         probeFirst: 'Owner opens seat + canonical Major Activity recorded FIRST; only then probe + registry-record the source',
@@ -223,6 +206,16 @@ export const STRUCTURED_BRIDGES: Record<string, StructuredBridge> = {
         cacheTtlSeconds: 900, downState: 'OWNER_GATED',
         probeFirst: 'Owner opens seat + canonical Major Activity recorded FIRST; verify category exists before naming it',
       }),
+      C({
+        provider: 'DefiLlama Fees Overview category read (candidate, behind the gate)',
+        observes: 'Protocol-reported fee context for game-economy protocols — not player activity, not rewards truth',
+        access: 'KEYLESS_PUBLIC', costClass: 'FREE_WITH_LIMITS',
+        endpointShape: 'GET fees overview filtered by recorded category (keyless)',
+        provenanceFields: ['protocol identity anchor', 'category', 'chains', 'observedAt'],
+        fallback: 'Gated checklist only → NO_DATA layer, seat stays sealed',
+        cacheTtlSeconds: 900, downState: 'OWNER_GATED',
+        probeFirst: 'Owner opens seat + canonical Major Activity recorded FIRST; verify category exists before naming it',
+      }),
     ],
   },
   socialfi: {
@@ -240,6 +233,16 @@ export const STRUCTURED_BRIDGES: Record<string, StructuredBridge> = {
         cacheTtlSeconds: 900, downState: 'OWNER_GATED',
         probeFirst: 'Owner opens seat + canonical Major Activity recorded FIRST; verify category exists before naming it',
       }),
+      C({
+        provider: 'Snapshot space registry read (candidate, behind the gate)',
+        observes: 'Governance-space presence for social protocols — not follower counts, not a social feed',
+        access: 'KEYLESS_PUBLIC', costClass: 'FREE_WITH_LIMITS',
+        endpointShape: 'GraphQL space query via governed Snapshot leg (read-only)',
+        provenanceFields: ['protocol identity anchor', 'category', 'chains', 'observedAt'],
+        fallback: 'Gated checklist only → NO_DATA layer, seat stays sealed',
+        cacheTtlSeconds: 900, downState: 'OWNER_GATED',
+        probeFirst: 'Owner opens seat + canonical Major Activity recorded FIRST; verify category exists before naming it',
+      }),
     ],
   },
 };
@@ -250,10 +253,6 @@ export function structuredBridgeFor(id: string): StructuredBridge | null {
 
 /** Recorded-evidence inputs the caller injects (measured, local). */
 export interface BridgeReadinessInputs {
-  /** opportunities: recorded signals + candidates on the board. */
-  recordedSignals?: number;
-  recordedCandidates?: number;
-  /** risk: subjects with evidence + dimensions recorded (of 19). */
   riskSubjects?: number;
   riskDimensionsRecorded?: number;
   /** encyclopedia: recorded entries + externally verified count. */
@@ -294,17 +293,7 @@ export function structuredBridgeReadiness(
   }
   const lines: string[] = [bridge.recordedBase];
   let growing = false;
-  if (id === 'opportunities') {
-    const s = inputs.recordedSignals ?? 0;
-    const c = inputs.recordedCandidates ?? 0;
-    lines.push(`Recorded on this device: ${s} signal(s), ${c} candidate(s); pipeline caps at PREPARED.`);
-    growing = s + c > 0;
-  } else if (id === 'risk') {
-    const subjects = inputs.riskSubjects ?? 0;
-    const dims = inputs.riskDimensionsRecorded ?? 0;
-    lines.push(`Recorded evidence: ${subjects} subject(s), ${dims} of 19 dimensions touched; the rest read UNKNOWN.`);
-    growing = subjects > 0 && dims > 0;
-  } else if (id === 'encyclopedia') {
+  if (id === 'encyclopedia') {
     const entries = inputs.encyclopediaEntries ?? 0;
     const verified = inputs.encyclopediaVerified ?? 0;
     lines.push(`Recorded entries: ${entries}; externally verified: ${verified} — promotion is per record, never wholesale.`);
@@ -317,7 +306,10 @@ export function structuredBridgeReadiness(
   }
   const probe = bridge.candidates.find((c) => c.probeRecord)?.probeRecord;
   if (bridge.bridgeState === 'REGISTRY_RECORDED_PROBED_NOT_MOUNTED' && probe) {
-    growing = true;
+    // A probe that returned no usable data (e.g. globe Overpass
+    // ban body) is evidence of a closed door, not growing cover.
+    if (probe.endpoints.some((e) => e.httpStatus === 200 && !/banned|error body/i.test(e.shapeNote)))
+      growing = true;
     lines.push(
       `Probe evidence recorded ${probe.probedAt}: ${probe.endpoints
         .map((e) => `${e.label} HTTP ${e.httpStatus}, CORS ${e.cors}`)
@@ -337,7 +329,7 @@ export function structuredBridgeReadiness(
 export function structuredBridgeViolations(): string[] {
   const bad: string[] = [];
   const ids = Object.keys(STRUCTURED_BRIDGES).sort();
-  const expected = ['encyclopedia', 'gamefi', 'globe', 'identity', 'opportunities', 'risk', 'socialfi'];
+  const expected = ['encyclopedia', 'gamefi', 'globe', 'identity', 'socialfi'];
   if (JSON.stringify(ids) !== JSON.stringify(expected)) bad.push(`bridge-ids:${ids.join(',')}`);
   for (const bridge of Object.values(STRUCTURED_BRIDGES)) {
     const w = CRYPTO_WORKSPACES.find((x) => x.id === bridge.workspaceId);

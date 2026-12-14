@@ -7,10 +7,9 @@
  * owns meaning. It imports nothing and reads no store.
  *
  * Doctrine (owner laws):
- * - Angels are a SEPARATE registry, never Tribe members; only
- *   MICHAEL, GABRIEL, RAPHAEL, URIEL are approved (see
- *   angel-registry.ts). RAGUEL, SARIEL, REMIEL are UNVERIFIED /
- *   NOT ACTIVATED and are never presented as approved.
+ * - Angels are a SEPARATE registry, never Tribe members; all
+ *   seven are approved (owner ruling Dec 14, 2026; see
+ *   angel-registry.ts).
  * - There are NO detectors behind this surface. An alert exists
  *   only because the owner recorded it. Nothing here scans,
  *   monitors, or claims a live security feed; with no recorded

@@ -17,14 +17,12 @@
  *     allows the OTHER_OWNER_APPROVED_SCRIPTURAL_SOURCE tier for
  *     Uriel; this record keeps the ruling's primary tier APOCRYPHA
  *     and notes the allowance rather than guessing a different book.
- *   - RAGUEL, SARIEL (variant SARAQAEL), REMIEL — REQUIRES_VERIFICATION.
- *     Preserved for source verification before canonical use; never
- *     usable for live work until approved. Their source book is
- *     UNKNOWN and sourceReference is null: no source is asserted that
- *     has not been verified. Their sourceTier records the best-known
- *     candidate tier (APOCRYPHA) and is explicitly unconfirmed — the
- *     summary counts pending identities separately and does NOT fold
- *     them into the approved byTier counts.
+ *   - RAGUEL, SARIEL (variant SARAQAEL), REMIEL — APPROVED by owner
+ *     ruling Dec 14, 2026 ("Its supposed to be 7 angels", "Build
+ *     them"). They were REQUIRES_VERIFICATION candidates until that
+ *     ruling. Their source book is still UNKNOWN and sourceReference
+ *     null: approval does not invent a source. sourceTier records
+ *     APOCRYPHA as recorded for the candidates.
  *
  * Truth rules enforced here (do not weaken them):
  * - Domains are categories, not assignments: every identity starts
@@ -80,8 +78,10 @@
   // private keys / issued tokens, not ordinary words.
   var SECRET_PATTERN = /(api[_-]?key|secret|password|passwd|private[_-]?key|-----BEGIN [A-Z ]*PRIVATE KEY-----|sk-live-[a-z0-9]+|ghp_[a-z0-9]+|github_pat_[a-z0-9_]+|xox[baprs]-[a-z0-9-]+)/i;
 
-  // The only four names the owner ruling approves for canonical use.
-  var APPROVED_NAMES = ["MICHAEL", "GABRIEL", "RAPHAEL", "URIEL"];
+  // The seven names the owner rulings approve for canonical use
+  // (four Nov 14, 2026; RAGUEL/SARIEL/REMIEL added Dec 14, 2026).
+  var APPROVED_NAMES = ["MICHAEL", "GABRIEL", "RAPHAEL", "URIEL",
+    "RAGUEL", "SARIEL", "REMIEL"];
 
   // Exact approved provenance, keyed by canonical display name.
   // Validation rejects APPROVED records whose provenance differs.
@@ -89,7 +89,12 @@
     MICHAEL: { sourceBook: "Daniel", sourceReference: "Daniel 10:13", sourceTier: "KJV" },
     GABRIEL: { sourceBook: "Daniel", sourceReference: "Daniel 8:16", sourceTier: "KJV" },
     RAPHAEL: { sourceBook: "Tobit", sourceReference: "Tobit 12:15", sourceTier: "APOCRYPHA" },
-    URIEL: { sourceBook: "2 Esdras", sourceReference: "2 Esdras 4:1", sourceTier: "APOCRYPHA" }
+    URIEL: { sourceBook: "2 Esdras", sourceReference: "2 Esdras 4:1", sourceTier: "APOCRYPHA" },
+    // Dec 14, 2026 ruling approves the names; source book/reference
+    // remain UNKNOWN/null — approval never invents a source.
+    RAGUEL: { sourceBook: "UNKNOWN", sourceReference: null, sourceTier: "APOCRYPHA" },
+    SARIEL: { sourceBook: "UNKNOWN", sourceReference: null, sourceTier: "APOCRYPHA" },
+    REMIEL: { sourceBook: "UNKNOWN", sourceReference: null, sourceTier: "APOCRYPHA" }
   };
 
   var PENDING_NOTE = "preserve for source verification before canonical use";
@@ -157,10 +162,10 @@
       sourceReference: null,
       alsoReferencedIn: [],
       sourceTier: "APOCRYPHA",
-      approvalState: "REQUIRES_VERIFICATION",
+      approvalState: "APPROVED",
       domains: [],
-      state: "PENDING_VERIFICATION",
-      provenanceNote: "preserve for source verification before canonical use — candidate tier APOCRYPHA is unconfirmed; source book and reference are UNKNOWN, not asserted."
+      state: "ACTIVE",
+      provenanceNote: "Owner ruling Dec 14, 2026 — all 7 Angels approved; source book and reference remain UNKNOWN, not asserted."
     },
     {
       id: "angel-sariel",
@@ -170,10 +175,10 @@
       sourceReference: null,
       alsoReferencedIn: [],
       sourceTier: "APOCRYPHA",
-      approvalState: "REQUIRES_VERIFICATION",
+      approvalState: "APPROVED",
       domains: [],
-      state: "PENDING_VERIFICATION",
-      provenanceNote: "preserve for source verification before canonical use — variant name SARAQAEL noted; candidate tier APOCRYPHA is unconfirmed; source book and reference are UNKNOWN, not asserted."
+      state: "ACTIVE",
+      provenanceNote: "Owner ruling Dec 14, 2026 — all 7 Angels approved; variant name SARAQAEL is an alias of SARIEL, one entry; source book and reference remain UNKNOWN, not asserted."
     },
     {
       id: "angel-remiel",
@@ -183,10 +188,10 @@
       sourceReference: null,
       alsoReferencedIn: [],
       sourceTier: "APOCRYPHA",
-      approvalState: "REQUIRES_VERIFICATION",
+      approvalState: "APPROVED",
       domains: [],
-      state: "PENDING_VERIFICATION",
-      provenanceNote: "preserve for source verification before canonical use — candidate tier APOCRYPHA is unconfirmed; source book and reference are UNKNOWN, not asserted."
+      state: "ACTIVE",
+      provenanceNote: "Owner ruling Dec 14, 2026 — all 7 Angels approved; source book and reference remain UNKNOWN, not asserted."
     }
   ];
 
@@ -333,13 +338,13 @@
         }
       }
     }
-    // Approval is per name: APPROVED is valid only for the four names
-    // in the owner ruling, and only with their exact provenance.
+    // Approval is per name: APPROVED is valid only for the seven names
+    // in the owner rulings, and only with their exact provenance.
     var upperName = isNonEmptyString(identity.displayName)
       ? identity.displayName.trim().toUpperCase() : "";
     if (identity.approvalState === "APPROVED") {
       if (APPROVED_NAMES.indexOf(upperName) === -1) {
-        errors.push("approvalState APPROVED is valid only for the four owner-approved names: " +
+        errors.push("approvalState APPROVED is valid only for the seven owner-approved names: " +
           APPROVED_NAMES.join(", ") + ".");
       } else {
         var expected = APPROVED_PROVENANCE[upperName];
@@ -356,8 +361,8 @@
       if (identity.state !== "ACTIVE") {
         errors.push("state must be ACTIVE for an APPROVED identity.");
       }
-      if (identity.sourceReference === null) {
-        errors.push("sourceReference is required (not null) for an APPROVED identity.");
+      if (identity.sourceReference === null && expected && expected.sourceReference !== null) {
+        errors.push("sourceReference is required (not null) for an APPROVED identity with a recorded source.");
       }
     }
     if (identity.approvalState === "REQUIRES_VERIFICATION") {
@@ -427,9 +432,9 @@
       byApprovalState: byApprovalState,
       byTier: byTier,
       byTierIncludingPending: byTierIncludingPending,
-      note: "byTier counts APPROVED identities only (KJV: 2, APOCRYPHA: 2). " +
-        "The 3 pending identities carry an unconfirmed candidate tier and are counted " +
-        "separately under REQUIRES_VERIFICATION, not in byTier."
+      note: "byTier counts APPROVED identities only (KJV: 2, APOCRYPHA: 5). " +
+        "All 7 Angels are approved (Dec 14, 2026 ruling); RAGUEL, SARIEL and REMIEL " +
+        "carry source book UNKNOWN — approval never invents a source."
     };
   }
 

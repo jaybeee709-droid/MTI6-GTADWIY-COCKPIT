@@ -167,15 +167,15 @@ function netlifyLine(): string {
   return `site ${NETLIFY_SITE_NAME} (${NETLIFY_TEAM}); production ${NETLIFY_PRODUCTION_BRANCH} @ ${NETLIFY_PRODUCTION_COMMIT} (${NETLIFY_PRODUCTION_COMMIT_DATE}); development lives as ${NETLIFY_PREVIEW_LABEL} at ${NETLIFY_PREVIEW_URL}; the gateway carries ${NETLIFY_GATEWAY_ACTIONS.length} actions; ${NETLIFY_ENV_VAR_NAMES.length} env vars by name (never values); no Netlify API token, so no live deploy log`;
 }
 
-// v247 — the Angels active on security/alert work (four approved
-// only: MICHAEL, GABRIEL, RAPHAEL, URIEL). Status is derived from
+// v247 — the Angels active on security/alert work (all seven
+// approved Dec 14, 2026). Status is derived from
 // real alert work — ACTIVE only while holding open assigned alerts.
 function angelsLine(): string {
   try {
     const store = loadAngelStore();
     const s = angelStatus(store.alerts);
     const active = s.angels.filter((v) => v.status === 'ACTIVE');
-    return `4 approved Angels (MICHAEL, GABRIEL, RAPHAEL, URIEL); ${s.active} ACTIVE on open alert work (${active.map((v) => `${v.name}: ${v.openAlertCount} open`).join(', ') || 'none'}), ${s.standby} STANDBY; RAGUEL, SARIEL, REMIEL are UNVERIFIED and NOT ACTIVATED. Security posture: ${starSecuritySummary(store.alerts).line}`;
+    return `7 approved Angels (MICHAEL, GABRIEL, RAPHAEL, URIEL, RAGUEL, SARIEL, REMIEL); ${s.active} ACTIVE on open alert work (${active.map((v) => `${v.name}: ${v.openAlertCount} open`).join(', ') || 'none'}), ${s.standby} STANDBY. Security posture: ${starSecuritySummary(store.alerts).line}`;
   } catch {
     return 'Angels unreadable this session';
   }

@@ -7,7 +7,7 @@
  * — plus the frozen inputs the generator ran it over
  * (scripts/generate-world-engine-data.mjs): the 826 encyclopedia
  * records (Batch A + Canonical 60 + Batch B), the 50 frozen
- * entity records, the 12 canonical principals, and the 4 approved
+ * entity records, the 12 canonical principals, and the 7 approved
  * angel identities. The graph is built lazily on the first read,
  * exactly as the generator built it, and the build self-checks
  * against the generated WORLD_ENGINE_STATS (892 nodes, 960 edges,
@@ -200,10 +200,10 @@ export function loadFrozenGraph(): FrozenGraph {
         `Canonical principals: expected 12, got ${Array.isArray(principals) ? principals.length : 'not a list'} — the inputs are not the frozen inputs, so the frozen graph cannot be determined.`,
       );
     }
-    if (!Array.isArray(angels) || angels.length !== 4) {
+    if (!Array.isArray(angels) || angels.length !== 7) {
       throw new WorldEngineBridgeError(
         'INDETERMINATE',
-        `Approved angels: expected 4, got ${Array.isArray(angels) ? angels.length : 'not a list'} — the inputs are not the frozen inputs, so the frozen graph cannot be determined.`,
+        `Approved angels: expected 7, got ${Array.isArray(angels) ? angels.length : 'not a list'} — the inputs are not the frozen inputs, so the frozen graph cannot be determined.`,
       );
     }
     const buildGraph = engine.buildGraph as (snapshot: unknown) => FrozenGraph;

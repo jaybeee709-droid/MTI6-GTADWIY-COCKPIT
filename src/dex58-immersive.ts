@@ -7,7 +7,7 @@
  * This module is presentation + honesty truth only: it mounts no
  * provider, flips no status and claims no figure. Counts are
  * DERIVED from workspacePanelCoverage() + MODE_SUITABLE_IDS and
- * quoted distinctly — 51/58 live + 7 structured, modes 31,
+ * quoted distinctly — 53/58 live + 5 structured, modes 31,
  * bots 58/58 — never collapsed into "58 live". UNKNOWN is never
  * zero, absence never green, red only for a confirmed active
  * alert (none claimed here), no score, execution/signing DISABLED
@@ -107,6 +107,18 @@ export interface WeakestLiveNote {
  *  leg is real) while refusing to let a thin or context-only leg
  *  read as full subject coverage. */
 export const WEAKEST_LIVE_NOTES: Record<string, WeakestLiveNote> = {
+  opportunities: {
+    workspaceId: 'opportunities',
+    observes: 'Discovery context from the governed DefiLlama yields + DEX-volume legs, registry-recorded for this workspace 2026-12-14 — the same legs the Money Radar scanner reads.',
+    notObserved: 'No candidate is identity-anchored from these feeds; a context row is not an opportunity record and the pipeline still caps at PREPARED.',
+    nextEvidence: 'Per-candidate identity anchors + fresh quote evidence recorded on the board before any candidate figure shows.',
+  },
+  risk: {
+    workspaceId: 'risk',
+    observes: 'Contract-dimension flags from the governed GoPlus leg for a watched contract, each flag filling only its own dimension.',
+    notObserved: 'The remaining dimensions of 19 and every other subject rest on recorded evidence or read UNKNOWN; no single score exists.',
+    nextEvidence: 'Per-dimension named sources recorded one by one in the registry, each with subject anchor and provenance.',
+  },
   futures: {
     workspaceId: 'futures',
     observes: 'Perpetual-market context from the governed dYdX strip mounted on this screen.',
@@ -189,7 +201,7 @@ export function dex58ImmersiveViolations(): string[] {
   const bad: string[] = [];
   const c = dex58Counts();
   if (c.total !== 58) bad.push(`total:${c.total}`);
-  if (c.live !== 51 || c.structured !== 7) bad.push(`live-structured:${c.live}+${c.structured}`);
+  if (c.live !== 53 || c.structured !== 5) bad.push(`live-structured:${c.live}+${c.structured}`);
   if (c.modes !== 31) bad.push(`modes:${c.modes}`);
   if (c.bots !== 58) bad.push(`bots:${c.bots}`);
   for (const [group, accent] of Object.entries(DEX58_GROUP_ACCENT))

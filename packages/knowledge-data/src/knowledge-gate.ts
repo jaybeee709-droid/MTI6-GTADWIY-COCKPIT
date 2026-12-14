@@ -114,7 +114,7 @@ export const ANGEL_SOURCES: AngelSource[] = [
 ];
 
 /** The Angel table (D23, RULED): all five rows READ. Uniform
- *  default for all four approved Angels. Lives in code, next
+ *  default for all seven approved Angels. Lives in code, next
  *  to DEFAULT_KNOWLEDGE_ACCESS — never in
  *  mti6_tribe_registry_v1 (Registry §5 refuses Angel rows). */
 export const DEFAULT_ANGEL_TABLE: Record<AngelSource, 'READ'> = {

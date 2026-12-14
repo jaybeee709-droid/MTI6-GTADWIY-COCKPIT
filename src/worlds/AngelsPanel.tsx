@@ -1,14 +1,14 @@
 /**
- * Angels Panel (v247, owner direction #7, 2026-11-25) — the
- * four approved Angels (MICHAEL, GABRIEL, RAPHAEL, URIEL) with
+ * Angels Panel (v247, owner direction #7, 2026-11-25; all
+ * seven Angels approved Dec 14, 2026) — the seven approved
+ * Angels with
  * their honest active states, the AngelSecurity lifecycle
  * summary, and the conditional parallel-execution policy line.
  *
  * Angels are a SEPARATE registry — never Tribe members. An
  * Angel reads ACTIVE only while it holds open alert work
- * (assigned, before RESOLVED); otherwise STANDBY. RAGUEL,
- * SARIEL and REMIEL read UNVERIFIED / NOT ACTIVATED and cannot
- * be assigned. No alerts are invented here: everything shown
+ * (assigned, before RESOLVED); otherwise STANDBY. No alerts
+ * are invented here: everything shown
  * comes from the AngelSecurity store, which holds only
  * owner-recorded alerts.
  */
@@ -49,8 +49,8 @@ export function AngelsPanel() {
     <div className="rounded-lg border border-[#2a2a3a] bg-[#0b0b12] p-4">
       <div className="mb-1 text-sm font-bold tracking-wide text-white">ANGELS — ACTIVE ON SECURITY &amp; ALERT WORK</div>
       <p className="mb-3 text-xs leading-relaxed text-zinc-400">
-        The Angels are a separate registry — never Tribe members. {status.active} active · {status.standby} on
-        standby · {status.notActivated} not activated. An Angel is ACTIVE only while it holds open alert work;
+        The 7 Angels are a separate registry — never Tribe members. {status.active} active · {status.standby} on
+        standby. An Angel is ACTIVE only while it holds open alert work;
         otherwise it stands by. Angels act only through the existing alert lifecycle (DETECTED → VERIFYING →
         CONFIRMED → ACTIVE → MITIGATING → RESOLVED → POST_INCIDENT_REVIEW); assignment never moves a state and
         never auto-verifies anything. The owner remains the recorded actor for owner actions.
@@ -153,15 +153,17 @@ export function AngelsPanel() {
         </p>
       </div>
 
-      <div className="mt-4">
-        <div className="mb-1 text-xs font-bold tracking-wide text-zinc-200">
-          NOT ACTIVATED — UNVERIFIED, CANNOT BE ASSIGNED
+      {unverified.length > 0 && (
+        <div className="mt-4">
+          <div className="mb-1 text-xs font-bold tracking-wide text-zinc-200">
+            NOT ACTIVATED — UNVERIFIED, CANNOT BE ASSIGNED
+          </div>
+          <p className="text-xs leading-relaxed text-zinc-400">
+            {unverified.map((a) => `${a.name} (UNVERIFIED / NOT ACTIVATED)`).join(' · ')} — these require
+            verification before any use and cannot hold alert work.
+          </p>
         </div>
-        <p className="text-xs leading-relaxed text-zinc-400">
-          {unverified.map((a) => `${a.name} (UNVERIFIED / NOT ACTIVATED)`).join(' · ')} — these three require
-          verification before any use and cannot hold alert work.
-        </p>
-      </div>
+      )}
 
       <p className="mt-4 border-t border-[#2a2a3a] pt-3 text-[11px] leading-relaxed text-zinc-500">
         <span className="font-semibold text-zinc-300">Parallel execution — {mode.mode}: </span>

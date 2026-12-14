@@ -34,7 +34,7 @@ export default function SecurityScreen() {
             .map((a) => (
               <Text key={`role-${a.id}`} style={shellStyles.caption}>{a.name} — {a.role}</Text>
             ))}
-          <Text style={shellStyles.caption}>Angels are a separate registry — never Tribe members. RAGUEL, SARIEL and REMIEL are UNVERIFIED / NOT ACTIVATED and cannot be assigned work.</Text>
+          <Text style={shellStyles.caption}>The 7 Angels are a separate registry — never Tribe members. All seven are approved and assignable to alert work.</Text>
         </View>
       )}
       {!model.ok || !model.data ? (

@@ -19,7 +19,7 @@ check('lifecycle EXECUTE disabled', lc.data.stages.find((s) => s.id === 'EXECUTE
 check('lifecycle counts derived', lc.data.counts.workspaces === 58 && lc.data.counts.gated === 5);
 
 const angels = reg.readAngels();
-check('angels 4 standby 3 not activated 0 active', angels.data.standby === 4 && angels.data.notActivated === 3 && angels.data.active === 0);
+check('angels 7 standby 0 not activated 0 active', angels.data.standby === 7 && angels.data.notActivated === 0 && angels.data.active === 0);
 check('unverified angels cannot be assigned', angels.data.angels.filter((a) => a.approval === 'UNVERIFIED').every((a) => !a.canBeAssigned && a.status === 'NOT ACTIVATED'));
 
 const api = reg.readApiRegistry();

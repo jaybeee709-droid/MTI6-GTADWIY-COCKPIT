@@ -1,5 +1,7 @@
-/* Structured-7 depth (2026-12-12, package 3) — deeper honest
- * surfaces for the 7 workspaces with no governed live source,
+/* Structured depth (2026-12-12, package 3; opportunities +
+ * risk mounted live 2026-12-14, their recorded depth builders
+ * remain the evidence layer under the live panels) — deeper
+ * honest surfaces for the structured workspaces,
  * WITHOUT ungating anything:
  *  - opportunities: scannerBoard summary rows; pipeline ends at
  *    PREPARED; no return/APY/yield figure is ever carried.

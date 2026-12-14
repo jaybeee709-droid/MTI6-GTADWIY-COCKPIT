@@ -12,7 +12,7 @@ check('honesty guard clean', m.missionControlHonestyViolations().length === 0,
 check('canonical Tribe exact, STAR he/him above, Angels separate',
   m.CANONICAL_TRIBE.join(',') === 'JUDAH,REUBEN,GAD,ASHER,NAPHTALI,MANASSEH,SIMEON,LEVI,ISSACHAR,ZEBULUN,JOSEPH,BENJAMIN' &&
   m.STAR_IDENTITY.pronouns === 'he/him' &&
-  m.APPROVED_ANGELS.join(',') === 'MICHAEL,GABRIEL,RAPHAEL,URIEL' &&
+  m.APPROVED_ANGELS.join(',') === 'MICHAEL,GABRIEL,RAPHAEL,URIEL,RAGUEL,SARIEL,REMIEL' &&
   m.MISSION_BOTS.length === 13 && !m.isMissionBot('MICHAEL') && !m.isMissionBot('Property'));
 check('20 goal categories exact', m.GOAL_CATEGORIES.length === 20 &&
   m.GOAL_CATEGORIES[0] === 'Financial' && m.GOAL_CATEGORIES[19] === 'Dream Projects' &&
@@ -22,9 +22,9 @@ check('10 statuses + aliases reconciled',
   m.normalizeMissionStatus('NOT_STARTED') === 'AVAILABLE' &&
   m.normalizeMissionStatus('IN_PROGRESS') === 'ACTIVE' &&
   m.normalizeMissionStatus('DONE') === null);
-check('counts preserved 51/58+7, modes 31, bots 58/58',
-  m.CRYPTO_COUNTS_PRESERVED.label.includes('51/58') &&
-  m.CRYPTO_COUNTS_PRESERVED.structuredScreens === 7 &&
+check('counts preserved 53/58+5, modes 31, bots 58/58',
+  m.CRYPTO_COUNTS_PRESERVED.label.includes('53/58') &&
+  m.CRYPTO_COUNTS_PRESERVED.structuredScreens === 5 &&
   m.CRYPTO_COUNTS_PRESERVED.modeScreens === 31);
 
 const goal = m.validateGoal({

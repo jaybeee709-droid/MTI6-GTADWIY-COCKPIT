@@ -1,8 +1,7 @@
 // Bot Presence v4: measured presence, turn engine, AGI unlock
 // board, presence-aware picks. Runtime assertions over the real
 // bundled logic + surface wiring checks. Identity law: STAR
-// he/him Daniel portrait, canonical 12 Tribe, 4 approved Angels
-// only, roles are assignments never renames, photoreal Phase 2
+// he/him Daniel portrait, canonical 12 Tribe, 7 approved Angels, roles are assignments never renames, photoreal Phase 2
 // PLANNED, voice mimic consent-only own voice, execution off.
 import { readFileSync } from 'node:fs';
 import { finish, makeChecks } from './workforce-test-helpers.mjs';
@@ -14,10 +13,10 @@ const m = await import('../packages/knowledge-data/src/bot-presence-v4.ts');
 const ui = readFileSync('src/worlds/BotPresenceBoard.tsx', 'utf8');
 const ops = readFileSync('src/worlds/BotOperations.tsx', 'utf8');
 
-check('canonical roster 1+12+4 exact', m.CANONICAL_ROSTER.length === 17
+check('canonical roster 1+12+7 exact', m.CANONICAL_ROSTER.length === 20
   && m.rosterViolations(m.CANONICAL_ROSTER).length === 0
   && m.CANONICAL_TRIBE.join(',') === 'JUDAH,REUBEN,GAD,ASHER,NAPHTALI,MANASSEH,SIMEON,LEVI,ISSACHAR,ZEBULUN,JOSEPH,BENJAMIN'
-  && m.APPROVED_ANGELS.join(',') === 'MICHAEL,GABRIEL,RAPHAEL,URIEL');
+  && m.APPROVED_ANGELS.join(',') === 'MICHAEL,GABRIEL,RAPHAEL,URIEL,RAGUEL,SARIEL,REMIEL');
 check('roster guard catches rename/role-name/angel-as-tribe',
   m.rosterViolations(m.CANONICAL_ROSTER.map((r) => r.name === 'GAD' ? { ...r, name: 'Risk Bot' } : r)).length > 0
   && m.rosterViolations(m.CANONICAL_ROSTER.map((r) => r.name === 'GAD' ? { ...r, name: 'MICHAEL' } : r)).length > 0
@@ -26,7 +25,7 @@ check('roster guard catches rename/role-name/angel-as-tribe',
 const cold = m.derivePresence({ pageOpen: false, runningBotIds: [], speakingBotId: null,
   joinedBotIds: [], server: { state: null, tickCount: null, lastRunAt: null, latestPrincipals: [] } });
 check('unmeasured presence claims nothing', cold.every((r) => r.state === 'PLANNED')
-  && m.presenceCounts(cold).PLANNED === 17);
+  && m.presenceCounts(cold).PLANNED === 20);
 const now = Date.now();
 const fresh = m.derivePresence({ pageOpen: true, runningBotIds: ['tribe-gad'],
   speakingBotId: 'star', joinedBotIds: ['star', 'tribe-judah'],

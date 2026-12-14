@@ -22,7 +22,7 @@
  * Map law: World Engine Map is the master map, Earnings is a
  * filter on it, Crypto Globe is separate crypto-only. Pins
  * only from sourced recorded locations, else NO_PINS.
- * Counts law (unchanged elsewhere): Crypto 51/58 live + 7
+ * Counts law (unchanged elsewhere): Crypto 53/58 live + 5
  * structured, modes on 31, bots present 58/58.
  */
 import { TRIBE_PRINCIPALS } from './worlds-data';

@@ -4,8 +4,9 @@
  * pinned by scripts/platform-evidence-test.mjs).
  *
  * After the live-panel mounts (src/workspace-live-panels.ts:
- * 43 mounted there + lending + 7 CW-6 = 51/58 with a governed
- * live panel), these 7 workspaces have NO existing governed
+ * 45 mounted there + lending + 7 CW-6 = 53/58 with a governed
+ * live panel; opportunities + risk mounted 2026-12-14), these
+ * 5 workspaces have NO existing governed
  * source that genuinely observes their subject. Each gets a structured
  * panel instead: honest state (NO_DATA / NOT_CONNECTED /
  * OWNER_GATED / RECORDED_ONLY), the mission, the evidence that
@@ -53,14 +54,6 @@ export const WORKSPACE_STRUCTURED_PANELS: Record<string, StructuredPanel> = {
     'Crypto is sphere-only on the Globe (owner ruling D6): zero verified crypto locations exist, so no crypto pins or place figures are shown.',
     'Keep the Crypto category rail on the Globe honest: categories and workspaces open as overlays; geography is claimed only from a sourced dataset.',
     ['A sourced, verified crypto-location dataset with provenance per record']),
-  opportunities: P('opportunities', 'RECORDED_ONLY', 'REUBEN', 'Opportunity record watch',
-    'No live discovery feed is connected; only opportunity records the owner/bots recorded on this device exist, and the pipeline ends at PREPARED.',
-    'Record, verify and rank opportunities from real observations; never present a discovered candidate as verified or executed.',
-    ['A governed discovery source recorded in the registry', 'Identity anchors + fresh quote evidence per candidate']),
-  risk: P('risk', 'RECORDED_ONLY', 'NAPHTALI', 'Risk dimension watch',
-    'Risk is recorded vocabulary only (19 dimensions, profiled by dimension); no live risk feed is wired and no single score is ever computed.',
-    'Profile every candidate by recorded risk dimensions with evidence per dimension.',
-    ['Per-dimension evidence sources recorded in the registry']),
   encyclopedia: P('encyclopedia', 'RECORDED_ONLY', 'SIMEON', 'Knowledge watch',
     'Recorded knowledge only: canonical-60 backbone records are UNVERIFIED imports, not external verification.',
     'Keep the encyclopedia the recorded truth layer every workspace drills into.',
@@ -84,7 +77,7 @@ export const STRUCTURED_PANEL_IDS = Object.keys(WORKSPACE_STRUCTURED_PANELS);
 /** Measured coverage line quoted in the header above; the test
  *  derives it from workspacePanelCoverage() and fails on drift. */
 export const STRUCTURED_COVERAGE_HEADER =
-  '43 mounted there + lending + 7 CW-6 = 51/58; these 7 workspaces';
+  '45 mounted there + lending + 7 CW-6 = 53/58; these 5 workspaces';
 
 export function structuredPanelFor(id: string): StructuredPanel | null {
   return WORKSPACE_STRUCTURED_PANELS[id] ?? null;

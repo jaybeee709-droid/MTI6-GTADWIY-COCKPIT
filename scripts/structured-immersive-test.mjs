@@ -17,21 +17,21 @@ const {
 const { structuredPanelFor, workspacePanelCoverage } =
   await loadBundled('src/workspace-structured-panels.ts', 'workspace-structured-panels-immersive');
 
-const { check, report } = makeChecks('Structured-7 immersive');
+const { check, report } = makeChecks('Structured immersive');
 const cov = workspacePanelCoverage();
-check('counts stay distinct 51 live + 7 structured = 58',
-  cov.live === 51 && cov.structured === 7 && cov.total === 58, JSON.stringify(cov));
-check('exactly the 7 structured ids have environments',
+check('counts stay distinct 53 live + 5 structured = 58',
+  cov.live === 53 && cov.structured === 5 && cov.total === 58, JSON.stringify(cov));
+check('exactly the 5 structured ids have environments',
   JSON.stringify(Object.keys(STRUCTURED_IMMERSIVE).sort()) ===
-  JSON.stringify(['encyclopedia', 'gamefi', 'globe', 'identity', 'opportunities', 'risk', 'socialfi']));
+  JSON.stringify(['encyclopedia', 'gamefi', 'globe', 'identity', 'socialfi']));
 check('live workspace has no structured environment', structuredImmersiveFor('lending') === null);
 check('kept-A gated seats OWNER_GATED + owner-decision unlock',
   ['identity', 'gamefi', 'socialfi'].every((id) =>
     structuredPanelFor(id).state === 'OWNER_GATED' &&
     STRUCTURED_IMMERSIVE[id].unlock.kind === 'OWNER_DECISION' &&
     /Daniel/.test(STRUCTURED_IMMERSIVE[id].unlock.gate)));
-check('recorded-only four stay RECORDED_ONLY',
-  ['globe', 'opportunities', 'risk', 'encyclopedia'].every((id) =>
+check('recorded-only two stay RECORDED_ONLY',
+  ['globe', 'encyclopedia'].every((id) =>
     structuredPanelFor(id).state === 'RECORDED_ONLY'));
 check('no depth layer claims LIVE, each screen >=3 layers',
   Object.values(STRUCTURED_IMMERSIVE).every((e) =>

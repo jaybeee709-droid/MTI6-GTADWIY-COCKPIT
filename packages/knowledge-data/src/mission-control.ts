@@ -30,7 +30,7 @@
  * Angels (MICHAEL / GABRIEL / RAPHAEL / URIEL) are a separate
  * registry and are never assigned as Tribe. IndexedDB stays
  * v3; this contract adds no store and no migration. Crypto
- * counts are preserved as recorded: 51/58 live + 7 structured,
+ * counts are preserved as recorded: 53/58 live + 5 structured,
  * modes on 31, bots present 58/58.
  */
 import { CANONICAL_TRIBE, APPROVED_ANGELS } from './bot-presence-v4';
@@ -41,9 +41,9 @@ export const MISSION_CONTROL_EXECUTION = 'DISABLED' as const;
 export const MISSION_CONTROL_STATE = 'DRAFT_OWNER_REVIEW' as const;
 /** Preserved recorded counts — never collapsed or upgraded. */
 export const CRYPTO_COUNTS_PRESERVED = {
-  liveScreens: 51, structuredScreens: 7, totalScreens: 58,
+  liveScreens: 53, structuredScreens: 5, totalScreens: 58,
   modeScreens: 31, botPresentScreens: 58,
-  label: '51/58 live + 7 structured, modes 31, bots 58/58',
+  label: '53/58 live + 5 structured, modes 31, bots 58/58',
 } as const;
 export const STAR_IDENTITY = {
   name: 'STAR', pronouns: 'he/him', position: 'ABOVE_PRINCIPALS',
@@ -994,8 +994,8 @@ export function missionControlHonestyViolations(): string[] {
   if (CANONICAL_TRIBE.join(',') !==
     'JUDAH,REUBEN,GAD,ASHER,NAPHTALI,MANASSEH,SIMEON,LEVI,ISSACHAR,ZEBULUN,JOSEPH,BENJAMIN')
     bad.push('tribe-not-canonical-12');
-  if (APPROVED_ANGELS.join(',') !== 'MICHAEL,GABRIEL,RAPHAEL,URIEL')
-    bad.push('angels-not-approved-4');
+  if (APPROVED_ANGELS.join(',') !== 'MICHAEL,GABRIEL,RAPHAEL,URIEL,RAGUEL,SARIEL,REMIEL')
+    bad.push('angels-not-approved-7');
   if (MISSION_BOTS.length !== 13 || MISSION_BOTS[0] !== 'STAR')
     bad.push('mission-bots-not-star-plus-12');
   if (APPROVED_ANGELS.some((a) => isMissionBot(a)))

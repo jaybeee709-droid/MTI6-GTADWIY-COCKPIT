@@ -253,9 +253,9 @@ export function alertCounts(alerts: SecurityAlert[]): Record<string, number> {
   return counts;
 }
 
-/* Angel assignment (v247, owner direction #7, 2026-11-25) —
- * the four approved Angels (MICHAEL, GABRIEL, RAPHAEL, URIEL)
- * take security/alert work alongside the Tribe: alert
+/* Angel assignment (v247, owner direction #7, 2026-11-25;
+ * all seven Angels approved Dec 14, 2026) — the seven
+ * approved Angels take security/alert work alongside the Tribe: alert
  * verification, remediation, and holds. Assignment is recorded
  * on the alert's assignedAngelId and in its history — it is
  * NOT a lifecycle transition, it changes NO state, and it never
@@ -263,8 +263,8 @@ export function alertCounts(alerts: SecurityAlert[]): Record<string, number> {
  * existing allowed transitions (transitionAlert), and the owner
  * remains the recorded actor for owner actions. The lifecycle
  * needed no change to support this: assignedAngelId already
- * exists on the alert record. RAGUEL, SARIEL and REMIEL are
- * refused here — isApprovedAngel() is false for them. */
+ * exists on the alert record. Unknown angel ids are refused
+ * here — isApprovedAngel() is false for them. */
 
 /** Assign an approved Angel to an alert. The assignment is an
  *  owner action (by: 'owner' in history); the alert's state
@@ -279,7 +279,7 @@ export function assignAngelToAlert(
   if (!angel || !isApprovedAngel(angelId)) {
     return {
       store,
-      error: `${angel ? angel.name : angelId} is not an approved Angel and cannot be assigned alert work (RAGUEL, SARIEL and REMIEL are UNVERIFIED / NOT ACTIVATED).`,
+      error: `${angel ? angel.name : angelId} is not an approved Angel and cannot be assigned alert work.`,
     };
   }
   const alert = store.alerts.find((a) => a.id === id);

@@ -12,8 +12,9 @@
  *    ISSACHAR, ZEBULUN, JOSEPH, BENJAMIN. Identity permanent;
  *    role labels (Research, Risk, Builder...) are ASSIGNMENTS
  *    only and never rename a principal.
- *  - Angels are a separate registry, never Tribe members, and
- *    only MICHAEL / GABRIEL / RAPHAEL / URIEL are approved.
+ *  - Angels are a separate registry, never Tribe members; all
+ *    seven are approved (owner ruling Dec 14, 2026): MICHAEL,
+ *    GABRIEL, RAPHAEL, URIEL, RAGUEL, SARIEL, REMIEL.
  *  - Photoreal digital-human Phase 2 is PLANNED, never claimed.
  *  - Voice mimic is consent-only for Daniel's OWN voice; no
  *    cloning or mimicking other people, ever.
@@ -35,7 +36,7 @@ export const CANONICAL_TRIBE = [
   'JUDAH', 'REUBEN', 'GAD', 'ASHER', 'NAPHTALI', 'MANASSEH',
   'SIMEON', 'LEVI', 'ISSACHAR', 'ZEBULUN', 'JOSEPH', 'BENJAMIN',
 ] as const;
-export const APPROVED_ANGELS = ['MICHAEL', 'GABRIEL', 'RAPHAEL', 'URIEL'] as const;
+export const APPROVED_ANGELS = ['MICHAEL', 'GABRIEL', 'RAPHAEL', 'URIEL', 'RAGUEL', 'SARIEL', 'REMIEL'] as const;
 /* Assignment labels that must never appear as a bot's name. */
 export const ROLE_LABELS = [
   'Research', 'Risk', 'Yield', 'Routing', 'Security', 'Builder',
@@ -61,7 +62,7 @@ export function rosterViolations(roster: RosterEntry[]): string[] {
   const tribe = roster.filter((r) => r.kind === 'TRIBE').map((r) => r.name);
   if (JSON.stringify(tribe) !== JSON.stringify([...CANONICAL_TRIBE])) bad.push('tribe-not-canonical-12');
   const angels = roster.filter((r) => r.kind === 'ANGEL').map((r) => r.name);
-  if (JSON.stringify(angels) !== JSON.stringify([...APPROVED_ANGELS])) bad.push('angels-not-approved-4');
+  if (JSON.stringify(angels) !== JSON.stringify([...APPROVED_ANGELS])) bad.push('angels-not-approved-7');
   for (const r of roster) {
     if ((ROLE_LABELS as readonly string[]).includes(r.name)) bad.push(`role-label-as-name-${r.name}`);
     if (r.kind === 'TRIBE' && (APPROVED_ANGELS as readonly string[]).includes(r.name))
@@ -314,7 +315,7 @@ export function presenceHonestyViolations(): string[] {
     pageOpen: false, runningBotIds: [], speakingBotId: null, joinedBotIds: [],
     server: { state: null, tickCount: null, lastRunAt: null, latestPrincipals: [] },
   });
-  if (cold.length !== 17) bad.push(`roster-${cold.length}-not-17`);
+  if (cold.length !== 20) bad.push(`roster-${cold.length}-not-20`);
   for (const r of cold)
     if (r.state === 'LIVE' || r.state === 'SERVER_TICK' || r.state === 'PAGE_OPEN')
       bad.push(`unmeasured-presence-${r.name}-${r.state}`);

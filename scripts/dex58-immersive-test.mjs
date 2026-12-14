@@ -10,10 +10,10 @@ const read = (f) => readFileSync(f, 'utf8');
 const panel = read('mobile/src/components/Dex58ImmersivePanel.tsx');
 const doc = read('docs/DEX58-IMMERSIVE.md');
 
-check('counts exact 51/58 + 7 structured, modes 31, bots 58/58',
-  panel.includes('livePanels: 51') && panel.includes('structured: 7') &&
+check('counts exact 53/58 + 5 structured, modes 31, bots 58/58',
+  panel.includes('livePanels: 53') && panel.includes('structured: 5') &&
   panel.includes('modeScreens: 31') && panel.includes('botsPresent: 58') &&
-  doc.includes('51/58 live + 7 structured'));
+  doc.includes('53/58 live + 5 structured'));
 check('8 categories rated, qualitative bands only',
   (panel.match(/band: '(STAGE|STAGE\+LAYERS|LEDGER|GATED)'/g) || []).length === 8);
 check('no score field anywhere', !/score\s*:/i.test(panel) && doc.includes('No single scores'));

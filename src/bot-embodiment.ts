@@ -13,7 +13,7 @@
  *  - Angels are dark shiny metal robots with bright glowing
  *    lights (blue visor eyes, chest cores, accent lines;
  *    RAPHAEL keeps teal glow; no letters/emblems). Only the
- *    four approved Angels are embodied.
+ *    seven approved Angels are embodied.
  * Figures are CSS/SVG illustration (+ STAR's real portrait) —
  * never claimed photoreal. Expressions/talking animation are
  * driven only by real UI state passed in by the caller.
@@ -94,6 +94,9 @@ export const ANGEL_LOOKS: AngelLook[] = [
   { id: 'angel-gabriel', name: 'GABRIEL', glow: '#60a5fa', note: 'dark shiny metal · blue visor eyes + chest core' },
   { id: 'angel-raphael', name: 'RAPHAEL', glow: '#2dd4bf', note: 'dark shiny metal · TEAL glow (owner ruling)' },
   { id: 'angel-uriel', name: 'URIEL', glow: '#93c5fd', note: 'dark shiny metal · blue visor eyes + chest core' },
+  { id: 'angel-raguel', name: 'RAGUEL', glow: '#7dd3fc', note: 'dark shiny metal · blue visor eyes + chest core' },
+  { id: 'angel-sariel', name: 'SARIEL', glow: '#a5b4fc', note: 'dark shiny metal · blue visor eyes + chest core' },
+  { id: 'angel-remiel', name: 'REMIEL', glow: '#67e8f9', note: 'dark shiny metal · blue visor eyes + chest core' },
 ];
 
 /* ---------------- capability matrix ---------------- */
@@ -234,7 +237,7 @@ export function capabilityHonestyViolations(rows: BotCapabilityRow[]): string[] 
   }
   if (TRIBE_LOOKS.length !== 12) bad.push('tribe-looks-not-12');
   if (new Set(TRIBE_LOOKS.map((l) => l.jewelryKind)).size !== 12) bad.push('jewelry-not-distinct');
-  if (ANGEL_LOOKS.length !== 4 || ANGEL_LOOKS[2].glow !== '#2dd4bf') bad.push('angel-looks');
+  if (ANGEL_LOOKS.length !== 7 || ANGEL_LOOKS[2].glow !== '#2dd4bf') bad.push('angel-looks');
   // Unmeasured server must never produce SERVER_TICK or LIVE.
   const cold = buildCapabilityMatrix({ assignments: {}, serverStatus: null });
   for (const r of cold)

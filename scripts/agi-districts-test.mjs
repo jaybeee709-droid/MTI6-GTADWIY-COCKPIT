@@ -64,7 +64,7 @@ const security = m.districtSummary('security', {
 check('Security seats recorded Tribe + approved Angel registry, never Tribe angels',
   security.team.filter((t) => t.kind === 'TRIBE').map((t) => t.name).join(',') === 'GAD' &&
   security.team.filter((t) => t.kind === 'ANGEL').map((t) => t.name).join(',') ===
-  'MICHAEL,GABRIEL,RAPHAEL,URIEL' &&
+  'MICHAEL,GABRIEL,RAPHAEL,URIEL,RAGUEL,SARIEL,REMIEL' &&
   security.tone !== 'red');
 check('red only Security + CONFIRMED/ACTIVE flag',
   m.districtSummary('security', { assignments: {}, confirmedActiveAlert: true }).tone === 'red' &&

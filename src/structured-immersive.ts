@@ -1,7 +1,8 @@
-/* Structured-7 immersive focus environments (2026-12-13).
+/* Structured immersive focus environments (2026-12-13;
+ * opportunities + risk mounted live 2026-12-14).
  *
- * The 7 workspaces with no governed live source (51/58 live +
- * 7 structured, measured by workspacePanelCoverage) each get a
+ * The 5 workspaces with no governed live source (53/58 live +
+ * 5 structured, measured by workspacePanelCoverage) each get a
  * themed focus environment around their EXISTING recorded
  * depth: atmosphere, depth layers, a sub-layer dock, the named
  * gate that would unlock a live figure, and related screens
@@ -10,7 +11,7 @@
  * This module adds presentation + navigation truth only. It
  * mounts no provider, opens no gated seat, and claims no live
  * figure: identity/gamefi/socialfi stay OWNER_GATED (kept-A),
- * globe/opportunities/risk/encyclopedia stay RECORDED_ONLY.
+ * globe/encyclopedia stay RECORDED_ONLY.
  * Colour law: STAR violet #8B5CFF supervises every environment;
  * per-screen accents are theme/navigation colour only, never a
  * status — absence states never render green, red is reserved
@@ -73,40 +74,6 @@ export const STRUCTURED_IMMERSIVE: Record<string, StructuredImmersive> = {
       steps: ['Record the dataset + provider in the registry', 'Verify each location record with provenance', 'Only then may pins render — never from an unlabelled feed'],
     },
     presenterNote: 'JUDAH carries the globe command watch; STAR supervises and he keeps the sphere honest — no invented geography.',
-  }),
-  opportunities: S({
-    workspaceId: 'opportunities',
-    environment: 'Pipeline Observatory',
-    atmosphere: 'A stage board over recorded signals and candidates — every lane ends at PREPARED, and empty lanes read NO_DATA.',
-    accent: '#00B7FF',
-    depthLayers: [
-      { id: 'stage-board', title: 'Stage board', state: 'RECORDED_ONLY', detail: 'Recorded signals/candidates by pipeline stage, capped at PREPARED — never EXECUTED.' },
-      { id: 'discovery-feed', title: 'Live discovery feed', state: 'NOT_CONNECTED', detail: 'No governed discovery source is connected; nothing is discovered on its own here.' },
-      { id: 'candidate-evidence', title: 'Candidate evidence', state: 'STRUCTURED', detail: 'Identity anchors, source count, support status and freshness per recorded candidate.' },
-    ],
-    unlock: {
-      kind: 'PROVIDER_EVIDENCE',
-      gate: 'A governed discovery source recorded in the registry, plus identity anchors and fresh quote evidence per candidate',
-      steps: ['Record the discovery provider + cost class in the registry', 'Anchor each candidate identity before any figure', 'Pipeline still ends at PREPARED — Daniel approves and signs'],
-    },
-    presenterNote: 'REUBEN carries the opportunity record watch; STAR supervises and he never presents a candidate as verified or executed.',
-  }),
-  risk: S({
-    workspaceId: 'risk',
-    environment: 'Dimension Vault',
-    atmosphere: 'Nineteen recorded risk dimensions, profiled one by one — UNKNOWN until evidence and provenance are recorded.',
-    accent: '#FFB020',
-    depthLayers: [
-      { id: 'evidence-matrix', title: '19-dimension evidence matrix', state: 'RECORDED_ONLY', detail: 'Per-subject PRESENT/ABSENT only where evidence + provenance were recorded on this device.' },
-      { id: 'live-risk-feed', title: 'Live risk feed', state: 'NOT_CONNECTED', detail: 'No live risk provider is wired; no dimension fills itself from another feed.' },
-      { id: 'single-figure', title: 'Single blended figure', state: 'STRUCTURED', detail: 'Deliberately absent: dimensions are profiled one by one, never collapsed into one blended figure.' },
-    ],
-    unlock: {
-      kind: 'PROVIDER_EVIDENCE',
-      gate: 'Per-dimension evidence sources recorded in the registry (one named source per dimension it claims to observe)',
-      steps: ['Record each dimension source + provenance rule', 'Evidence lands per dimension, never as a blended figure', 'No single score is unlocked at any step'],
-    },
-    presenterNote: 'NAPHTALI carries the risk dimension watch; STAR supervises and he reads UNKNOWN as UNKNOWN, never as zero.',
   }),
   encyclopedia: S({
     workspaceId: 'encyclopedia',
@@ -252,7 +219,7 @@ export function toggleDockPin(pinned: readonly string[], layerId: string): strin
 export function structuredImmersiveViolations(): string[] {
   const bad: string[] = [];
   const ids = Object.keys(STRUCTURED_IMMERSIVE);
-  if (ids.length !== 7) bad.push(`immersive-count:${ids.length}`);
+  if (ids.length !== 5) bad.push(`immersive-count:${ids.length}`);
   for (const id of STRUCTURED_PANEL_IDS)
     if (!STRUCTURED_IMMERSIVE[id]) bad.push(`${id}:missing-immersive`);
   for (const env of Object.values(STRUCTURED_IMMERSIVE)) {
