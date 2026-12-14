@@ -3,8 +3,10 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 import SectionShell, { shellStyles } from '../components/SectionShell';
 import TruthBlock from '../components/TruthBlock';
 import HardAssetsPanel from '../components/HardAssetsPanel';
+import EarningsVenturesPanel from '../components/EarningsVenturesPanel';
 import WorldEngineMapPanel from '../components/WorldEngineMapPanel';
 import BotExpansionPanel from '../components/BotExpansionPanel';
+import EarningsImmersivePanel from '../components/EarningsImmersivePanel';
 import { sectionById } from '../data/sections';
 import { createSessionStore } from '../storage/adapter';
 import { colors } from '../theme/tokens';
@@ -104,6 +106,15 @@ export default function EarningsScreen() {
       <TruthBlock
         state="UNAVAILABLE"
         note="No connected financial authority behind this screen, so earnings totals are unavailable — a dash, never zero. Categories, D4 rules, and recorded progress below are real recorded state on this device."
+      />
+      {/* Earnings Immersive: smaller World Engine Map centre, grouped
+          stars around (rentals/platforms/rewards/ventures/metals),
+          tap -> immersive detail, mission to-dos. Phone = tablet. */}
+      <EarningsImmersivePanel
+        categories={summary.categories}
+        missions={summary.missions}
+        selected={selected}
+        onVisit={visitCategory}
       />
       <View style={shellStyles.card}>
         <View style={shellStyles.rowBetween}>
@@ -230,6 +241,7 @@ export default function EarningsScreen() {
       {/* Hard Assets branch of Earnings (docs/HARD-ASSETS.md):
           same setup phone/tablet, honest NO_DATA, owner-entered
           holdings only. No new section/tab/count. */}
+      <EarningsVenturesPanel />
       <HardAssetsPanel />
     </SectionShell>
   );

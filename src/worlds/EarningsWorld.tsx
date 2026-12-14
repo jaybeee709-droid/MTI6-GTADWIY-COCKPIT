@@ -17,6 +17,7 @@ import {
 } from '../worlds-data';
 import { SPACE_BG } from './CryptoWorld';
 import { EarningsWorldMap } from './EarningsWorldMap';
+import { EarningsImmersiveShell } from './EarningsImmersiveShell';
 import {
   computeEarningsSummary, loadEarningsVisits, loadOpportunities,
   recordCategoryVisit, recordOpportunity, type EarningsOpportunity,
@@ -25,11 +26,13 @@ import { earningsLocationFor } from '../world-data';
 import { EarningsReviewPanel } from './EarningsReviewPanel';
 import { EarningsLivePanel } from './EarningsLivePanel';
 import { HardAssetsPanel } from './HardAssetsPanel';
+import { EarningsScreensPanel } from './EarningsScreensPanel';
 import { WorldEngineMapPanel } from './WorldEngineMapPanel';
 import { UniversalDashboardPanel } from './UniversalDashboardPanel';
 import { EarningsSitemapPanel } from './EarningsSitemapPanel';
 import { BotExpansionPanel } from './BotExpansionPanel';
 import { BotVerificationPanel } from './BotVerificationPanel';
+import { EarningsVenturesPanel } from './EarningsVenturesPanel';
 import type { WorldId } from '../app-types';
 
 const TABS: string[] = ['All 20', ...EARNINGS_CATEGORIES];
@@ -127,6 +130,13 @@ export const EarningsWorld: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
         </div>
       </div>
 
+      {/* Daniel Dec 13 9:21 PM: Earnings opens immersive like
+          DEX58 — smaller master World Engine Map centre, screen
+          stars around it, click pops large centre. Full D4 map
+          detail stays below; hub panels unchanged. */}
+      <EarningsImmersiveShell records={records} summary={summary}
+        onOpenWorld={onOpenWorld} onSelectCategory={selectCategory} />
+
       <EarningsWorldMap records={records} summary={summary}
         selectedCategory={selectedCategory} onSelectCategory={selectCategory} />
 
@@ -147,7 +157,12 @@ export const EarningsWorld: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
         return res.ok;
       }} />
 
+      <EarningsVenturesPanel />
       <HardAssetsPanel />
+      {/* Earnings Screens (Track B): Shopify/Amazon/Temu, Gold/Gems/
+          Diamonds, Mobiles, Rentals hub + every rentable sub-screen.
+          STRUCTURED immersive screens; NO_DATA/NOT_CONNECTED data. */}
+      <EarningsScreensPanel />
       <WorldEngineMapPanel surface="hard-assets" />
       <BotExpansionPanel surface="earnings" />
       <BotVerificationPanel />

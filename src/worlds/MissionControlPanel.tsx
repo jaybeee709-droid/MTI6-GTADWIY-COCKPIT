@@ -15,8 +15,9 @@ import {
   LAND_REQUIREMENTS, MISSION_GOALS, MOTOR_TREE, campusUnlocked,
   progressLabel, type MissionStatus,
 } from '../mission-control-data';
+import { EarningsVenturesPanel } from './EarningsVenturesPanel';
 
-const TABS = ['Mission Control', 'Goals & Milestones', 'Sovereign Campus', 'Equipment & Manufacturing'] as const;
+const TABS = ['Mission Control', 'Goals & Milestones', 'Ventures & To-Dos', 'Sovereign Campus', 'Equipment & Manufacturing'] as const;
 type Tab = (typeof TABS)[number];
 
 const chip = 'rounded-full border border-white/15 bg-[#151515] px-2.5 py-1 text-[11px] text-[#B8B8B8]';
@@ -131,6 +132,8 @@ export const MissionControlPanel: React.FC = () => {
             })}
           </section>
         )}
+
+        {tab === 'Ventures & To-Dos' && <EarningsVenturesPanel />}
 
         {tab === 'Sovereign Campus' && (
           <section className="space-y-4" aria-label="Sovereign Campus Program">

@@ -21,6 +21,7 @@ import {
   TARGET_REGIONS,
   type MissionControlSection,
 } from '../data/missionControl';
+import EarningsVenturesPanel from './EarningsVenturesPanel';
 
 /**
  * Mission Control — Master Spec V2 panel (docs/MISSION-CONTROL.md).
@@ -198,6 +199,7 @@ export default function MissionControlPanel() {
           </Text>
         </View>
       ) : null}
+      <EarningsVenturesPanel />
     </View>
   );
 }
