@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import SectionShell, { shellStyles } from '../components/SectionShell';
+import Dex58ImmersivePanel from '../components/Dex58ImmersivePanel';
 import TruthBlock from '../components/TruthBlock';
 import { sectionById } from '../data/sections';
 import { readLifecycle, readWorkspaceCoverage } from '../data/registry';
@@ -417,6 +418,10 @@ export default function CryptoWorldScreen() {
               {list}
             </>
           )}
+          {/* DEX58 immersive parity (Track D): same stage/dock/
+              resize setup phone = tablet; doctrine
+              docs/DEX58-IMMERSIVE.md. In-session layout only. */}
+          <Dex58ImmersivePanel />
         </>
       )}
       {lifecycle.ok && lifecycle.data ? (

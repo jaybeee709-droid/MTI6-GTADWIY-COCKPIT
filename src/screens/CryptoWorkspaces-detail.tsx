@@ -20,6 +20,7 @@ import { DexPracticePanel } from './DexPracticePanel';
 import { WorkspaceStructuredPanel } from './WorkspaceStructuredPanel';
 import { QueuedIntelligencePanel } from './QueuedIntelligencePanel';
 import { WorkspaceBotPresenter } from './WorkspaceBotPresenter';
+import { Dex58ImmersiveShell } from './Dex58ImmersiveShell';
 import { WorkspaceModeBar } from './WorkspaceLivePanels';
 import { recordWorkspaceVisit } from '../crypto-progress';
 
@@ -120,6 +121,12 @@ export const WorkspaceDetail: React.FC<{
           also delegates — the surface renders only its honest no-feed shell
           and never flips its status. Every other workspace keeps the
           generic detail below (counts only, no invented content). */}
+      {/* DEX58 immersive stage (2026-12-13): every screen opens
+          large in the middle of the one shared shell — truth
+          strip with measured counts kept distinct, sub-layer
+          dock pin/resize in-session, thin-leg depth note where
+          recorded. Presentation only; content below unchanged. */}
+      <Dex58ImmersiveShell key={id} id={id} title={w.title}>
       {isBuiltWorkspace(id) || id === 'cex-intelligence' ? (
         <WorkspaceSurface id={id} onOpen={onOpen} onOpenWorld={onOpenWorld} />
       ) : (
@@ -297,6 +304,7 @@ export const WorkspaceDetail: React.FC<{
       </Panel>
         </>
       )}
+      </Dex58ImmersiveShell>
       {/* DEX Practice on EVERY workspace detail (all 58: built,
           generic, gated seats and CEX no-feed alike) — practice
           mode at the recorded ladderTop, page-open sessions,
@@ -308,7 +316,7 @@ export const WorkspaceDetail: React.FC<{
       {!(isBuiltWorkspace(id) || id === 'cex-intelligence') ? (
         <>
           <WorkspaceModeBar id={id} />
-          <WorkspaceStructuredPanel id={id} />
+          <WorkspaceStructuredPanel key={id} id={id} onOpen={onOpen} />
           <QueuedIntelligencePanel id={id} />
         </>
       ) : null}

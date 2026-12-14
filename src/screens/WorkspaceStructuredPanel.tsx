@@ -4,10 +4,27 @@
  * measured — see workspacePanelCoverage): honest state,
  * mission, evidence needed, Tribe assignment. Recorded local
  * counts (opportunities/positions) render where they are the
- * owner's own records — measured, never invented. */
+ * owner's own records — measured, never invented.
+ *
+ * Immersive upgrade (2026-12-13): each structured screen is a
+ * themed focus environment (src/structured-immersive.ts) —
+ * layered depth, presenter ribbon (assignment principal + STAR
+ * supervising, he/him; the embodied presenter stage above stays
+ * the 58/58 figure), mission/progress from recorded state only,
+ * and a sub-layer dock (Recorded Depth / Mission / Evidence +
+ * Unlock / Related) with session pin + resize. Presentation
+ * only: no seat ungated, no live figure claimed, absence never
+ * green, red never used, reduced-motion respected (no ambient
+ * animation; transitions disabled under motion-reduce). */
 import React, { useState } from 'react';
-import { MonoLine, Panel } from './shared';
+import { MonoLine } from './shared';
 import { structuredPanelFor } from '../workspace-structured-panels';
+import {
+  DOCK_SIZE_CLASS, STAR_VIOLET, STRUCTURED_DOCK_LAYERS,
+  relatedScreensFor, structuredImmersiveFor, toggleDockPin,
+  type DockSize, type StructuredDockLayerId,
+} from '../structured-immersive';
+import { loadCommandProgress } from '../crypto-progress';
 import { scannerBoard } from '../opportunity-scanner';
 import {
   ENCYCLOPEDIA_FAMILY_COUNT, ENCYCLOPEDIA_TOTALS, ENCYCLOPEDIA_TRUTH_FILTERS,
@@ -222,27 +239,48 @@ function recordedCounts(): { opportunities: number; positions: number } {
   }
 }
 
-export const WorkspaceStructuredPanel: React.FC<{ id: string }> = ({ id }) => {
+interface DockState { active: StructuredDockLayerId; pinned: string[]; size: DockSize }
+const dockKey = (id: string) => `mti6_structured_dock_${id}`;
+function loadDock(id: string): DockState {
+  const fallback: DockState = { active: 'depth', pinned: [], size: 'M' };
+  try {
+    const raw: unknown = JSON.parse(sessionStorage.getItem(dockKey(id)) ?? 'null');
+    if (!raw || typeof raw !== 'object') return fallback;
+    const r = raw as Partial<DockState>;
+    return {
+      active: STRUCTURED_DOCK_LAYERS.some((l) => l.id === r.active)
+        ? (r.active as StructuredDockLayerId) : 'depth',
+      pinned: Array.isArray(r.pinned)
+        ? r.pinned.filter((x): x is string =>
+            STRUCTURED_DOCK_LAYERS.some((l) => l.id === x)) : [],
+      size: r.size === 'S' || r.size === 'L' ? r.size : 'M',
+    };
+  } catch { return fallback; }
+}
+
+export const WorkspaceStructuredPanel: React.FC<{
+  id: string;
+  onOpen?: (id: string) => void;
+}> = ({ id, onOpen }) => {
   const p = structuredPanelFor(id);
-  if (!p) return null;
+  const env = structuredImmersiveFor(id);
+  const [dock, setDock] = useState<DockState>(() => loadDock(id));
+  if (!p || !env) return null;
   const counts = recordedCounts();
-  return (
-    <Panel title="Structured panel — honest state (no governed live source yet)">
+  const progress = loadCommandProgress().perWorkspace[id];
+  const related = relatedScreensFor(id);
+  const saveDock = (next: DockState) => {
+    setDock(next);
+    try { sessionStorage.setItem(dockKey(id), JSON.stringify(next)); } catch { /* session only */ }
+  };
+  const shownLayers: StructuredDockLayerId[] = [
+    dock.active,
+    ...(dock.pinned.filter((l) => l !== dock.active) as StructuredDockLayerId[]),
+  ];
+
+  const layerBody = (layer: StructuredDockLayerId) => {
+    if (layer === 'depth') return (
       <div className="space-y-2">
-        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-          <span className="font-mono text-[11px] font-semibold text-white">
-            {p.tribe} — {p.assignment} (assignment only; identity permanent)
-          </span>
-          <span className="shrink-0 font-mono text-[11px] font-semibold text-[#FFB020]">{p.state}</span>
-        </div>
-        <MonoLine>WHY NO LIVE FIGURE: {p.gap.toUpperCase()}</MonoLine>
-        <MonoLine>MISSION: {p.mission.toUpperCase()}</MonoLine>
-        <div className="space-y-1">
-          <p className="font-mono text-[9px] text-[#00B7FF]">EVIDENCE NEEDED BEFORE ANY FIGURE MAY SHOW</p>
-          {p.evidenceNeeded.map((e) => (
-            <p key={e} className="font-mono text-[11px] text-[#B8B8B8]">· {e}</p>
-          ))}
-        </div>
         {(id === 'opportunities' || id === 'positions' || id === 'portfolio') && (
           <MonoLine>
             RECORDED ON THIS DEVICE (OWNER RECORDS ONLY): {counts.opportunities} OPPORTUNITY
@@ -251,11 +289,162 @@ export const WorkspaceStructuredPanel: React.FC<{ id: string }> = ({ id }) => {
           </MonoLine>
         )}
         <StructuredDepth id={id} />
+      </div>
+    );
+    if (layer === 'mission') return (
+      <div className="space-y-2">
+        <MonoLine>WHY NO LIVE FIGURE: {p.gap.toUpperCase()}</MonoLine>
+        <MonoLine>MISSION: {p.mission.toUpperCase()}</MonoLine>
         <MonoLine>
-          NO_DATA / NOT_CONNECTED IS SHOWN AS ITSELF, NEVER AS ZERO AND NEVER FILLED FROM
-          ANOTHER FEED. EXECUTION DISABLED.
+          PROGRESS (RECORDED ON THIS DEVICE ONLY): MASTERY {progress?.mastery ?? 'UNKNOWN'} ·
+          RECORDED VISITS {progress?.visits ?? 'UNKNOWN'} · RECORDED PRACTICE OUTCOMES{' '}
+          {progress?.practiceOutcomes ?? 'UNKNOWN'} — GROWS ONLY FROM RECORDED VISITS AND
+          PRACTICE, NEVER FROM TIME PASSING OR FIGURES INVENTED.
         </MonoLine>
       </div>
-    </Panel>
+    );
+    if (layer === 'unlock') return (
+      <div className="space-y-2">
+        <p className="font-mono text-[9px] text-[#00B7FF]">
+          WHAT UNLOCKS LIVE — {env.unlock.kind.replace(/_/g, ' ')} GATE
+        </p>
+        <p className="font-mono text-[11px] leading-relaxed text-white">{env.unlock.gate}</p>
+        {env.unlock.steps.map((s, i) => (
+          <p key={s} className="font-mono text-[11px] text-[#B8B8B8]">{i + 1}. {s}</p>
+        ))}
+        <p className="font-mono text-[9px] text-[#00B7FF]">EVIDENCE NEEDED BEFORE ANY FIGURE MAY SHOW</p>
+        {p.evidenceNeeded.map((e) => (
+          <p key={e} className="font-mono text-[11px] text-[#B8B8B8]">· {e}</p>
+        ))}
+        <MonoLine>
+          UNTIL THAT GATE IS MET THIS SCREEN STAYS {p.state} — STRUCTURED, HONEST, AND NEVER
+          RELABELLED LIVE.
+        </MonoLine>
+      </div>
+    );
+    return (
+      <div className="space-y-1.5">
+        <MonoLine>RELATIONSHIP = A RECORDED REGISTRY/COVERAGE JOIN — NOT A LIVE LINK.</MonoLine>
+        {related.map((r) => (
+          <button key={r.id} type="button" disabled={!onOpen}
+            onClick={() => onOpen?.(r.id)}
+            className="block min-h-[44px] w-full rounded-lg border border-white/10 bg-[#050505]/80 px-3 py-2 text-left transition hover:border-white/30 motion-reduce:transition-none disabled:opacity-70">
+            <span className="font-mono text-[11px] text-white">{r.title}</span>
+            {r.structured && (
+              <span className="ml-2 font-mono text-[9px] text-[#FFB020]">STRUCTURED</span>
+            )}
+            <span className="block font-mono text-[9px] text-[#B8B8B8]">{r.basis}</span>
+          </button>
+        ))}
+      </div>
+    );
+  };
+
+  return (
+    <section
+      aria-label={`${env.environment} — structured focus environment, state ${p.state}`}
+      className="overflow-hidden rounded-3xl border bg-[#050505] shadow-[0_0_50px_rgba(139,92,255,0.18)]"
+      style={{
+        borderColor: `${env.accent}66`,
+        backgroundImage:
+          `radial-gradient(720px 360px at 50% -10%, ${env.accent}2e, transparent 65%),` +
+          `radial-gradient(560px 320px at 85% 110%, ${STAR_VIOLET}26, transparent 60%),` +
+          'radial-gradient(1px 1px at 18% 22%, rgba(255,255,255,.55), transparent 100%),' +
+          'radial-gradient(1px 1px at 72% 14%, rgba(255,255,255,.4), transparent 100%),' +
+          'radial-gradient(1.5px 1.5px at 88% 38%, rgba(255,255,255,.35), transparent 100%),' +
+          'radial-gradient(1px 1px at 34% 64%, rgba(255,255,255,.3), transparent 100%)',
+      }}>
+      <div className="space-y-3 p-3 sm:p-5">
+        <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
+          <div className="min-w-0">
+            <p className="font-mono text-[9px] tracking-[0.25em]" style={{ color: env.accent }}>
+              STRUCTURED FOCUS ENVIRONMENT · NO GOVERNED LIVE SOURCE YET
+            </p>
+            <h3 className="mt-1 break-words text-xl font-bold text-white sm:text-2xl">
+              {env.environment}
+            </h3>
+            <p className="mt-1 max-w-2xl text-xs leading-relaxed text-[#B8B8B8]">
+              {env.atmosphere}
+            </p>
+          </div>
+          <span className="shrink-0 rounded-full border border-[#FFB020]/60 bg-[#FFB020]/10 px-3 py-1.5 font-mono text-[11px] font-semibold text-[#FFB020]">
+            {p.state}
+          </span>
+        </div>
+        <div className="rounded-2xl border bg-[#0b0b12]/90 p-3"
+          style={{ borderColor: `${STAR_VIOLET}66` }}>
+          <p className="font-mono text-[11px] font-semibold text-white">
+            {p.tribe} — {p.assignment} (assignment only; identity permanent) ·{' '}
+            <span style={{ color: STAR_VIOLET }}>STAR SUPERVISES</span>
+          </p>
+          <p className="mt-1 font-mono text-[11px] leading-relaxed text-[#B8B8B8]">
+            {env.presenterNote}
+          </p>
+          <p className="mt-2 font-mono text-[10px] text-[#B8B8B8]">
+            MASTERY {progress?.mastery ?? 'UNKNOWN'} · RECORDED VISITS{' '}
+            {progress?.visits ?? 'UNKNOWN'} · RECORDED PRACTICE{' '}
+            {progress?.practiceOutcomes ?? 'UNKNOWN'} (THIS DEVICE) · EXECUTION DISABLED
+          </p>
+        </div>
+        <div className="grid gap-2 sm:grid-cols-3">
+          {env.depthLayers.map((layer) => (
+            <div key={layer.id}
+              className="rounded-2xl border border-white/10 bg-[#101010]/85 p-3 backdrop-blur-sm">
+              <p className="font-mono text-[11px] font-semibold text-white">{layer.title}</p>
+              <p className="mt-0.5 font-mono text-[9px] font-semibold text-[#FFB020]">
+                {layer.state}
+              </p>
+              <p className="mt-1 text-[11px] leading-relaxed text-[#B8B8B8]">{layer.detail}</p>
+            </div>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5" role="tablist"
+          aria-label="Structured sub-layers">
+          {STRUCTURED_DOCK_LAYERS.map((l) => (
+            <button key={l.id} type="button" role="tab"
+              aria-selected={dock.active === l.id}
+              onClick={() => saveDock({ ...dock, active: l.id })}
+              className={`min-h-[44px] rounded-full border px-3 font-mono text-[10px] transition motion-reduce:transition-none ${
+                dock.active === l.id
+                  ? 'font-bold text-black'
+                  : 'border-white/20 bg-[#101010]/85 text-white'}`}
+              style={dock.active === l.id ? { backgroundColor: env.accent } : undefined}>
+              {l.label}{dock.pinned.includes(l.id) ? ' 📌' : ''}
+            </button>
+          ))}
+          <span className="ml-auto flex flex-wrap items-center gap-1.5">
+            <button type="button"
+              onClick={() => saveDock({ ...dock, pinned: toggleDockPin(dock.pinned, dock.active) })}
+              className="min-h-[44px] rounded-full border border-white/20 bg-[#101010]/85 px-3 font-mono text-[10px] text-white">
+              {dock.pinned.includes(dock.active) ? 'UNPIN LAYER' : 'PIN LAYER'}
+            </button>
+            {(['S', 'M', 'L'] as DockSize[]).map((s) => (
+              <button key={s} type="button" aria-label={`Resize sub-layer dock ${s}`}
+                aria-pressed={dock.size === s}
+                onClick={() => saveDock({ ...dock, size: s })}
+                className={`min-h-[44px] min-w-[44px] rounded-full border px-2.5 font-mono text-[10px] ${
+                  dock.size === s ? 'text-white' : 'border-white/20 bg-[#101010]/85 text-white'}`}
+                style={dock.size === s ? { backgroundColor: STAR_VIOLET } : undefined}>
+                {s}
+              </button>
+            ))}
+          </span>
+        </div>
+        {shownLayers.map((layer) => (
+          <div key={layer}
+            className={`overflow-y-auto rounded-2xl border border-white/10 bg-[#0b0b0b]/90 p-3 ${DOCK_SIZE_CLASS[dock.size]}`}>
+            <p className="mb-2 font-mono text-[9px] tracking-[0.2em] text-[#00B7FF]">
+              {STRUCTURED_DOCK_LAYERS.find((l) => l.id === layer)?.label}
+              {dock.pinned.includes(layer) && layer !== dock.active ? ' · PINNED' : ''}
+            </p>
+            {layerBody(layer)}
+          </div>
+        ))}
+        <MonoLine>
+          NO_DATA / NOT_CONNECTED IS SHOWN AS ITSELF, NEVER AS ZERO AND NEVER FILLED FROM
+          ANOTHER FEED. UNKNOWN IS NEVER ZERO. EXECUTION DISABLED — NOTHING SIGNS HERE.
+        </MonoLine>
+      </div>
+    </section>
   );
 };

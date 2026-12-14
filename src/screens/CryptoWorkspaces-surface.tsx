@@ -130,7 +130,7 @@ export const WorkspaceSurface: React.FC<{
             · NOT_CONNECTED.
           </MonoLine>
         </Panel>
-        <WorkspaceStructuredPanel id={id} />
+        <WorkspaceStructuredPanel key={id} id={id} onOpen={onOpen} />
         </>
       ) : (
         <>
@@ -147,7 +147,7 @@ export const WorkspaceSurface: React.FC<{
           {/* Package 2 rest: structured honest panel where no
               governed source exists (7 structured workspaces; 51/58 live) — renders
               nothing for live-mounted workspaces. */}
-          <WorkspaceStructuredPanel id={id} />
+          <WorkspaceStructuredPanel key={id} id={id} onOpen={onOpen} />
           {/* Queued packages (2026-12-12): dependency/cascade,
               tokenomics/treasury/MEV, simulator comparison,
               per-token — renders only where it belongs. */}

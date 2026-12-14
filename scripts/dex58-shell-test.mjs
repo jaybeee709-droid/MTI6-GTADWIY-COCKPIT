@@ -1,0 +1,66 @@
+// DEX58 shared immersive shell + weakest-live polish (2026-12-13).
+// Verifies measured counts kept distinct, screen-state truth,
+// group accents never green/red, pin rule, thin-leg depth notes
+// only on live screens with observes/not-observed/next-evidence,
+// shell mounted in WorkspaceDetail, stale 35/23 index line gone.
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { loadBundled, makeChecks, installLocalStorageShim, WORKTREE } from './workforce-test-helpers.mjs';
+installLocalStorageShim();
+
+const {
+  dex58Counts, dex58CountsLine, dex58ScreenState, dex58AccentFor,
+  toggleDex58Pin, weakestLiveNoteFor, WEAKEST_LIVE_NOTES,
+  DEX58_SHELL_LAYERS, dex58ImmersiveViolations,
+} = await loadBundled('src/dex58-immersive.ts', 'dex58-immersive');
+
+const { check, report } = makeChecks('DEX58 immersive shell');
+const c = dex58Counts();
+check('counts measured distinct 51/58 live + 7 structured, modes 31, bots 58/58',
+  c.live === 51 && c.structured === 7 && c.total === 58 && c.modes === 31 && c.bots === 58,
+  JSON.stringify(c));
+check('counts line never collapses to 58 live',
+  /51\/58 LIVE \+ 7 STRUCTURED/.test(dex58CountsLine()) && !/58 LIVE(?! \+)/.test(dex58CountsLine().replace('51/58 LIVE', '')));
+check('structured screens read STRUCTURED, live read LIVE_PANEL, stray UNKNOWN',
+  dex58ScreenState('identity') === 'STRUCTURED' &&
+  dex58ScreenState('lending') === 'LIVE_PANEL' &&
+  dex58ScreenState('futures') === 'LIVE_PANEL' &&
+  dex58ScreenState('not-a-screen') === 'UNKNOWN');
+check('accents never green/red',
+  ['lending', 'futures', 'identity', 'globe', 'oracle'].every((id) =>
+    !/^#(32d74b|ff3b30|e5484d|ff0000)$/i.test(dex58AccentFor(id))));
+check('shell dock 3 layers, pin toggles without duplicates, unknown refused',
+  DEX58_SHELL_LAYERS.length === 3 &&
+  JSON.stringify(toggleDex58Pin(['truth'], 'depth')) === '["truth","depth"]' &&
+  JSON.stringify(toggleDex58Pin(['truth'], 'truth')) === '[]' &&
+  JSON.stringify(toggleDex58Pin(['truth'], 'nope')) === '["truth"]');
+check('weakest-live notes: 12 thin live screens, none structured',
+  Object.keys(WEAKEST_LIVE_NOTES).length === 12 &&
+  Object.keys(WEAKEST_LIVE_NOTES).every((id) => dex58ScreenState(id) === 'LIVE_PANEL'));
+check('futures/options notes refuse dated/chain claims',
+  /NOT_CONNECTED/.test(WEAKEST_LIVE_NOTES.futures.notObserved) &&
+  /NOT_CONNECTED/.test(WEAKEST_LIVE_NOTES.options.notObserved));
+check('every note observes + not-observed + next evidence',
+  Object.values(WEAKEST_LIVE_NOTES).every((n) =>
+    n.observes.trim() && n.notObserved.trim() && n.nextEvidence.trim()));
+check('no note on a deep/structured screen',
+  weakestLiveNoteFor('lending') === null && weakestLiveNoteFor('risk') === null);
+check('honesty guard clean', dex58ImmersiveViolations().length === 0,
+  dex58ImmersiveViolations().join(','));
+
+const detail = readFileSync(path.join(WORKTREE, 'src/screens/CryptoWorkspaces-detail.tsx'), 'utf8');
+const shell = readFileSync(path.join(WORKTREE, 'src/screens/Dex58ImmersiveShell.tsx'), 'utf8');
+const index = readFileSync(path.join(WORKTREE, 'src/screens/CryptoWorkspaces-index.tsx'), 'utf8');
+check('shell mounted in WorkspaceDetail around surface/generic',
+  /Dex58ImmersiveShell/.test(detail) && /<\/Dex58ImmersiveShell>/.test(detail));
+check('shell 44px + pin/resize + reduced motion + session only',
+  (shell.match(/min-h-\[44px\]/g) ?? []).length >= 4 &&
+  /PIN LAYER/.test(shell) && /Resize immersive stage/.test(shell) &&
+  /motion-reduce:transition-none/.test(shell) && /sessionStorage/.test(shell));
+check('shell truth strip: distinct counts, UNKNOWN never zero, execution disabled',
+  /NEVER COLLAPSED/.test(shell) && /UNKNOWN IS NEVER/.test(shell) &&
+  /EXECUTION DISABLED/.test(shell) && /DANIEL SIGNS/.test(shell));
+check('stale 35 LIVE / 23 STRUCTURED index line fixed to measured counts',
+  !/35 LIVE/.test(index) && !/23 STRUCTURED/.test(index) &&
+  /51\/58 LIVE \+ 7 STRUCTURED · MODES 31 · BOTS 58\/58/.test(index));
+report();
