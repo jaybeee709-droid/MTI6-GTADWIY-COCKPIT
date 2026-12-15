@@ -59,7 +59,7 @@ Base: development 0522f92. Local lane commit only; coordinator integrates.
 
 No detectors, no fabricated alerts/events/telemetry; ships quiet where
 no runtime exists. WORKERS ACTIVE = 0 / NOT_CONNECTED untouched. Counts
-56/58+2, modes 31, bots 58/58 untouched (updated 2026-12-14). IndexedDB stays v3 (alert store
+52/58+2, modes 31, bots 58/58 untouched (updated 2026-12-14). IndexedDB stays v3 (alert store
 remains localStorage `mti6_angel_security_v1`, same shape). Secret wall:
 evidence refuses secret-shaped text; no credential values anywhere.
 Unknown angel ids are never presented as approved and cannot be assigned.

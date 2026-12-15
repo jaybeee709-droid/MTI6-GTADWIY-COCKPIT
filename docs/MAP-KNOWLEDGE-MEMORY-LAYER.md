@@ -1,5 +1,14 @@
 # MTI6 — Knowledge & Memory Layer Implementation MAP
 
+> **Superseded in part 2026-12-14 (owner ruling):** MANASSEH is the
+> canonical Tribe principal; DAN is a legacy alias auto-resolved
+> DAN → MANASSEH — one permission profile, one audit trail, no
+> duplicate principals. Any "keep Dan / reconcile the code roster
+> to Dan / deny MANASSEH" instruction below is superseded. See
+> `docs/MANASSEH-CANONICAL-RULING-2026-12-14.md`. Historical text
+> below is kept as record.
+
+
 **Date:** 2026-12-07
 **Status:** MAP-phase, READ-ONLY planning document. No code was written, nothing built, deployed, enforced, migrated, or connected by this document. This MAP proposes; Daniel disposes. MAP → REVIEW → AUTHORIZE → BUILD.
 **Governing source:** `MTI6-WORKFORCE-CONSTITUTION-V1-2.md` (v1.2, ratified 2026-12-07 22:09 EST; v1.2 organizational resolutions 2026-12-07 22:34 EST). Where this MAP and the Constitution disagree, the Constitution governs.

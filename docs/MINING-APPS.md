@@ -54,5 +54,5 @@ STAR_SUMMARY (recorded evidence only).
 - Green never renders for unverified apps; amber caution;
   red only the closed warning. 44px targets, 360px-safe.
 
-Counts unchanged: DEX58 56/58+2, modes 31, bots 58/58,
+Counts unchanged: DEX58 52/58+2, modes 31, bots 58/58,
 Angels 7, encyclopedia 2,784, API panel 72+7.

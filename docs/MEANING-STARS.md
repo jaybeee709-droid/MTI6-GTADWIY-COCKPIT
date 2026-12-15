@@ -42,7 +42,7 @@ separate registry and are never a found-by value or badge holder.
 
 - **Crypto Globe 58** (Track 1): all 58 pin stars neutral until recorded
   visits / DEX Practice outcomes / structured-registry state shift them;
-  glass card + legend; counts preserved — 56/58 live + 5
+  glass card + legend; counts preserved — 52/58 live + 5
   structured, modes on 31, bots present 58/58. Gold/green/blue/red
   derivation there is PLANNED (no such recorded events reach it yet).
 - **World Globe** (Track 2): Meaning Stars layer over recorded alerts
@@ -157,7 +157,7 @@ or allowed to shift a star), qualitative freshness
 (RECORDED_TODAY/RECENT/STALE/UNKNOWN — no score), measured universe
 summary + per-density visible/hidden counts (counted only from
 recorded states handed in), RECORDED constellations built only from
-provenance-carrying recorded groups (hub + 2 recorded members;
+provenance-carrying recorded groups (positional hub + 2 recorded members — hub is the first recorded member, a layout anchor only, never a leader/centre/centrality;
 EXAMPLE_STRUCTURE stays shape-only), and STAR compound filtering
 (colour + minimum priority + found-by canonical Tribe/STAR he/him).
 World Globe layer wires all of it: recorded constellations derive
@@ -166,3 +166,30 @@ sharing a role. Globe X polish in the same module: layer readiness
 from measured counts only (unmeasured = UNKNOWN, never zero, never
 self-declared LIVE; NOT_CONNECTED stays), verb coverage, and
 mode+layer availability. Test: `scripts/globe-meaning-stars-depth-test.mjs`.
+
+## Relationship graph depth (2026-12-15, Lane 24)
+
+Direct recorded relationship edges (`recordedRelationshipEdges`),
+recorded neighbours (`starNeighbours`) and the measured graph
+summary (`starRelationshipGraph`: connected / isolated / hubs /
+recorded degree) live in the shared depth contract. Edges exist
+only as hub↔member pairs inside RECORDED, provenance-carrying
+constellations; EXAMPLE_STRUCTURE contributes no edge, neighbour
+or connected claim. Endpoint meanings read from recorded states,
+UNKNOWN when unrecorded. Degree is a measured count of recorded
+groupings — never importance, strength or a score; map layout
+distance still means nothing. Web layer and mobile panel consume
+the same contract (mobile quest counts stay UNKNOWN while its
+registry is NOT_CONNECTED). 360px toggle fix: web chips wrap
+inside a viewport-bounded dialog; mobile header rows wrap and
+titles shrink instead of pushing toggle chips off-screen.
+Test: `scripts/meaning-stars-relationships-test.mjs` (19/19).
+
+Encyclopedia evidence (same lane): the evidence panel now reads
+the DefiLlama protocols index only through the governed
+`fetchProtocolIndex()` — one shared governor cache (600 s) +
+in-flight dedup, provenance recorded — killing the raw
+double-fetch into a private panel cache. A failed governed read
+is NO_DATA/UNKNOWN, never auto-retried, and no HTTP code (429)
+is claimed unobserved. Records stay UNVERIFIED; promotion still
+needs an owner ruling per record class.

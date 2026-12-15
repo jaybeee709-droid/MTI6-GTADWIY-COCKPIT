@@ -1,5 +1,7 @@
 # Earnings World Map Modes + Free Roam Toggle — 2026-12-14 (Lane AA)
 
+> **Historical snapshot — counts superseded 2026-12-15.** Body left as record at its base. Current: DEX58 52 live-leg + 2 structured + 3 gated/no-feed shell + 1 no-live-leg (options) = 58; API panel 78 keyless after Tier 13 + 7 keyed seams (separate); mobile 14 sections (4 tab + 10 stack); web screens 25. See `docs/COUNTS-REFRESH-2026-12-15.md`.
+
 Owner direction: Earnings World feels different from the main
 World Engine. World Engine = PLANET EARTH. Earnings World =
 PLANET OPPORTUNITIES. Crypto World = PLANET CRYPTO. GTADWIY =

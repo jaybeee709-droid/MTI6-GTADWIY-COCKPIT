@@ -10,7 +10,7 @@ Owner: "Make the bot be smart in knowledge to the mining for me top of the line 
 - **Decision rules in order:** profitability → reliability → risk → hardware. UNKNOWN input ⇒ profitability UNKNOWN, never $0, never assumed positive. In-app balance = $0 for planning until a payout lands and is recorded.
 - **What-if calculator seam** `miningWhatIf()`: ESTIMATE label; electricity = watts/1000 × 24 × $/kWh; any missing input ⇒ net null with missing inputs named; negative net verdict says do not mine for income.
 - **STAR advisor** `miningAdvisorAnswer()`: 7 intents (best first move, Honeygain vs Kryptex, best pool — refuses fabricated claim, cloud mining, profitability, scam check, tax/records) + knowledge-search fallback + honest UNKNOWN. Pure function over recorded knowledge.
-- Web panel `src/worlds/MiningStrategyPanel.tsx` mounted in EarningsWorld after HardAssetsPanel (same anchor side as mining-perfection/mining-apps; integrator orders the stack). Mobile parity card after HardAssetsPanel, `touch.min` 44px, no new section/tab/count. Colour law violet/gold #d4a017/amber/cyan; green/red absent.
+- Web panel `src/worlds/MiningStrategyPanel.tsx` mounted in EarningsWorld after HardAssetsPanel (same anchor side as mining-perfection/mining-apps; integrator orders the stack). Mobile parity card after HardAssetsPanel, `touch.min` 44px, no new section/tab/count. Colour law violet/gold #D9A441/amber/cyan; green/red absent.
 
 ## Knowledge Layer wiring — ruling needed
 

@@ -1,5 +1,7 @@
 # Globe Sourced Dataset + Gated-Three Prep — 2026-12-14
 
+> **Historical snapshot — counts superseded 2026-12-15.** Body left as record at its base. Current: DEX58 52 live-leg + 2 structured + 3 gated/no-feed shell + 1 no-live-leg (options) = 58; API panel 78 keyless after Tier 13 + 7 keyed seams (separate); mobile 14 sections (4 tab + 10 stack); web screens 25. See `docs/COUNTS-REFRESH-2026-12-15.md`.
+
 Lane E (owner: "Build all that up and put a few bots on it so it be
 fast"). Counts unchanged: **53/58 live + 5 structured, modes 31,
 bots 58/58**. Nothing in this lane flips a screen live, opens a

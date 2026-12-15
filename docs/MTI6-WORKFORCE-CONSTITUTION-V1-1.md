@@ -1,5 +1,14 @@
 # MTI6 Workforce Constitution v1.1
 
+> **Superseded in part 2026-12-14 (owner ruling):** MANASSEH is the
+> canonical Tribe principal; DAN is a legacy alias auto-resolved
+> DAN → MANASSEH — one permission profile, one audit trail, no
+> duplicate principals. Any "keep Dan / reconcile the code roster
+> to Dan / deny MANASSEH" instruction below is superseded. See
+> `docs/MANASSEH-CANONICAL-RULING-2026-12-14.md`. Historical text
+> below is kept as record.
+
+
 ## Changelog
 
 - **v1.1 — 2026-12-07 22:18 EST.** Merged the two naming systems: Twelve Tribes of Israel as permanent principals, functional names as Divisions. Daniel: "I would merge the two systems, not keep both." The functional personas (Atlas, Logos, Forge, Cipher, Pathfinder, Horizon, Treasury, Sentinel, Nexus, Foundation, Beacon, Compass) work as functional personas, but the permanent leadership is the Twelve Tribes of Israel. The functional names do **not** disappear — they become Named Divisions / Named Offices / Named Commands **inside** the Tribes. v1 is kept intact as `MTI6-WORKFORCE-CONSTITUTION-V1.md`; this file is the amended Constitution. Changes in v1.1: the hierarchy gains a Divisions layer (§1); the Twelve Tribes are now the Twelve Tribes of Israel with their functions and Divisions (§4, §4.1, §4.2, §15.3); the Section → Tribe Assignment Map is re-expressed in Israel Tribe names with Divisions in parentheses (§16); STAR gains a fourth title, Chief Systems Integrator (§15.3); Daniel gains the title Vision Holder (§1, §20); the open-items list gains the merge reconciliations (§22). Open merge items: Horizon and Foundation have no parent Tribe; the code roster has Manasseh where the Israel Tribes have Dan; the World Engine is split across Reuben and Simeon; Benjamin and Levi are new functions with no functional-persona counterpart; Judah's Executive Command vs STAR's coordination.

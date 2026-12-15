@@ -1,7 +1,20 @@
 # MTI6 AGI Readiness — Honest Separation, Roadmap, and Measurable Tests
 
+> **State refresh 2026-12-15:** grounded below at `f37a53f`; since
+> then development reached `e557854` — DEX58 is 56/58 live + 2
+> structured, API panel 72 keyless + 7 keyed seams, screens 25,
+> smoke 89/89, and the Runtime gate is OPEN (governed runtime
+> only). Read "Runtime ON HOLD / WF-1A-3" and the 53/58 / panel-66
+> figures below as the Dec 14 grounding snapshot, not current
+> state. See `docs/START-HERE-2026-12-14.md`.
+
 > **Owner-endorsed Dec 14, 2026. Grounded in verified state at
-> `f37a53f` only.**
+> `f37a53f` only.** Counts refreshed 2026-12-15 (see
+> `docs/COUNTS-REFRESH-2026-12-15.md`): DEX58 render-derived
+> 52 live-leg + 2 structured + 3 gated/no-feed shell + 1 no-live-leg (options) = 58; API panel 78 keyless after Tier 13 + 7 keyed seams
+> (separate, NOT_CONFIGURED); mobile 14 sections (4 tab + 10 stack);
+> web screens 25. Snapshot rows below keep their `f37a53f` values
+> labelled as such.
 >
 > **The current system is NOT AGI.** Nothing in this document claims
 > otherwise. MTI6 today is an Advanced Command Platform with a
@@ -25,7 +38,7 @@ sibling lanes may have landed since `f37a53f`.
 
 | Fact | State at `f37a53f` |
 |---|---|
-| Screens | **53/58 live + 5 structured** (structured is not live) |
+| Screens | At `f37a53f`: 53/58 + 5 structured. Current render-derived: **52 live-leg + 2 structured + 3 gated/no-feed shell + 1 no-live-leg (options) = 58** (structured is not live; prior 56/58 was mount arithmetic) |
 | Interaction modes | On **31** screens |
 | Bots present | **58/58** (presence/record, not live workers) |
 | Angels | **7 approved** (separate registry, not Tribe members) |
@@ -66,10 +79,10 @@ should be described as such.
 
 **Advanced Command Platform**
 
-- 53/58 screens live + 5 structured, interaction modes on 31
+- DEX58 render-derived 52 live-leg + 2 structured + 3 gated/no-feed shell + 1 no-live-leg (options) = 58, interaction modes on 31
   screens, World Globe as the master entry point, persistent top
   bar + universal search + STAR, window-manager shell.
-- API panel of 66 keyless entries + 7 keyed seams. Keyless entries
+- API panel of 78 keyless entries after Tier 13 (72 at Tier 12) + 7 keyed seams (separate, NOT_CONFIGURED). Keyless entries
   are governed panel entries; keyed seams are prepared pipelines
   awaiting owner-placed keys. Neither count is a claim that a bot
   can use those providers as tools (see the Tool test, §4.2).
@@ -295,7 +308,7 @@ Rules for all seven tests:
   empty… every tool starts enabled=false and
   availability=UNAVAILABLE" and "no tool is ever registered
   anywhere in js today" (`src/tool-router-registry.ts`). The API
-  panel (66 keyless + 7 keyed seams) is panel/seam structure, not
+  panel (78 keyless after Tier 13 + 7 keyed seams) is panel/seam structure, not
   bot tool capability, and must not be counted here. The
   fail-closed design is the right foundation for the 0-fake bar,
   and deterministic scripts exist

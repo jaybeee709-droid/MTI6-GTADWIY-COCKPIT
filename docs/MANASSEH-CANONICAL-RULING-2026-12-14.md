@@ -43,5 +43,5 @@ historical documents keep their original text as record.
   record per layer pointing at the single registry
   (`DAN_ALIAS_RECORD`; old names kept as back-compat pointers).
 
-Counts unchanged: DEX58 56/58+2, API panel 72+7, screens 25,
+Counts unchanged: DEX58 52/58+2, API panel 72+7, screens 25,
 smoke 89. IndexedDB v3, CAN_EXECUTE=false untouched.

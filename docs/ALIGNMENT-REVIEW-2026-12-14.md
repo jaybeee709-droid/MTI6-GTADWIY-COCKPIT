@@ -1,5 +1,14 @@
 # MTI6 System Alignment Review — 2026-12-14
 
+> **Superseded in part 2026-12-14 (owner ruling):** MANASSEH is the
+> canonical Tribe principal; DAN is a legacy alias auto-resolved
+> DAN → MANASSEH — one permission profile, one audit trail, no
+> duplicate principals. Any "keep Dan / reconcile the code roster
+> to Dan / deny MANASSEH" instruction below is superseded. See
+> `docs/MANASSEH-CANONICAL-RULING-2026-12-14.md`. Historical text
+> below is kept as record.
+
+
 Owner directive: inspect MTI6 as one governed ecosystem — every capability, worker, bot, screen, engine, route, tool, registry, and intelligence source isolated, disconnected, duplicated, hardcoded, or bypassing governance. Success criteria: zero fake capabilities, zero hidden permissions, zero orphan workers, zero undocumented tool access, zero unverified globe pins; every capability traceable, every action auditable, every worker governed, every tool routed through Tool Router, every execution governed by Permission Law.
 
 **Base reviewed:** development `1727643` (newer than f37a53f; sibling pushes landed). Counts at base: DEX 53/58 live + 5 structured (claimed — see V-3), modes 31, bots 58/58, API panel 66 keyless + 7 keyed seams, encyclopedia 2,784 UNVERIFIED, Angels 7 approved, Tribe JUDAH..BENJAMIN (roles = assignments, owner ruling Dec 14). **In flight, not reviewed here:** 20+ parallel lanes (Earnings design, mining/gift discovery, DEX mining, encyclopedia evidence, globe/gated, API Tier 12 → panel 72, mobile parity, STAR/Bot Ops, wallet depth 2, gated-three opening, search depth, perf, Mission Control doctrine, audit, Meaning Stars, globe visual, docs, test coverage, a11y, analytics, runtime core/UI, Tool Router equip). Several findings below are already targeted by those lanes; each is marked.
@@ -151,3 +160,10 @@ Missing joins, explicitly: principal→worker-ceiling; worker→mission; worker�
 ---
 
 *Lane X, Dec 14 2026. Five worker slices integrated. Review-only; no code changed, nothing pushed. Coordinator: commit this doc; P0 fixes are small/clear and verification-ready.*
+
+## P0 fix pass (2026-12-15, lane/align-p0 on e557854)
+
+- **DEX58 honesty (V-3):** coverage is now render-derived. Honest breakdown: **52 live-leg + 2 structured + 3 gated/no-feed shell (ai-compute, modular, cex-intelligence — mounted but never rendered) + 1 no-live-leg (options) = 58**. Prior "56/58 live" was mount arithmetic and overclaimed by 4; literals/pins/mobile updated. Rendering the 3 shells or wiring an options leg needs an owner ruling.
+- **Tool Router SSoT (V-2/V-13):** earnings-live-read, globe-read, browser-fetch registered (16 tools total, all disabled/grant-null). Runtime-core grants now owner-only + tool must be registered; `authorizeExecution` computes the router verdict internally (caller-supplied verdict ignored). Still open: owner grant UI + persistence ruling, fetch-path enforcement wiring, owner-session binding beyond the 'owner' string.
+- **Knowledge gate (V-6):** 14 ungated adapters de-exported; bot-knowledge counts read through `knowledgeReadSync` (DENIED => named gap, null total). Still open (owner ruling): entity domain, miningKnowledge domain (PROPOSED_NOT_WIRED), full-index audit query kind for executors; mobile gate relabel pending.
+- **Worker models (V-7):** `src/worker-adapter.ts` projects canonical runtime workers into the legacy WorkerRecord view with a visible orphan bucket; Bot Ops registry/console consume it (no hardcoded `workers: []`). Still open: spawn wiring on owner approval, dormant engine/registry spawn deprecation, ceiling authority unification, server-tick stable identity.

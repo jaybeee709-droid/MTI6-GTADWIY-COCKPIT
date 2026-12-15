@@ -2,7 +2,7 @@
 
 Track D, 2026-12-13. Staged against `a1ce889`, integrated onto
 development `63c4c16` (Daniel: Proceed). Main untouched.
-Counts carried exactly, never collapsed: **56/58 live + 2 structured (2026-12-14 depth lane; was 51/58 + 7),
+Counts carried exactly, never collapsed: **52/58 live + 2 structured (2026-12-14 depth lane; was 51/58 + 7),
 modes on 31, bots present 58/58.** "Live" here means a live panel is
 mounted; it is not a claim of live market data, balances, earnings,
 trades, or telemetry on any screen.
@@ -208,7 +208,7 @@ Guard: `scripts/structured-bridge-probe-test.mjs`.
 Owner ruling same day ("build that too right now") after the
 51/58 + 7 count was reported. Two screens flipped live on
 already-governed legs probed + registry-recorded for those
-workspaces in wave 2; counts now **56/58 live + 2 structured,
+workspaces in wave 2; counts now **52/58 live + 2 structured,
 modes 31, bots 58/58**, kept distinct everywhere.
 
 - **opportunities — LIVE (discovery context).** Mounts the
@@ -240,3 +240,5 @@ modes 31, bots 58/58**, kept distinct everywhere.
   space registry / DefiLlama fees category read). Nothing
   probed, nothing mounted; owner decision + canonical Major
   Activity still required first.
+
+> Counts superseded 2026-12-15 (Lane 23, render-derived): 52 live-leg + 2 structured + 3 gated/no-feed + 1 no-live-leg = 58. Earlier 56/58 live wording below is historical record.

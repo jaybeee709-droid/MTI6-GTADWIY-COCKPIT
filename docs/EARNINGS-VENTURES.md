@@ -34,7 +34,7 @@ and only Daniel completes a mission. Execution DISABLED. STAR
 is he/him, above the 12 canonical Tribe principals; venture
 presenters are canonical Tribe names and functional labels are
 assignment roles only; Angels are never assigned. Crypto counts
-preserved exactly: **56/58 live + 2 structured, modes 31, bots
+preserved exactly: **52/58 live + 2 structured, modes 31, bots
 58/58**. IndexedDB stays v3; no new store, no migration.
 
 ## The chains (dependencies, never skipped)

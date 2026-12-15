@@ -1,5 +1,14 @@
 # MTI6 Workforce Constitution v1.2
 
+> **Superseded in part 2026-12-14 (owner ruling):** MANASSEH is the
+> canonical Tribe principal; DAN is a legacy alias auto-resolved
+> DAN → MANASSEH — one permission profile, one audit trail, no
+> duplicate principals. Any "keep Dan / reconcile the code roster
+> to Dan / deny MANASSEH" instruction below is superseded. See
+> `docs/MANASSEH-CANONICAL-RULING-2026-12-14.md`. Historical text
+> below is kept as record.
+
+
 ## Changelog
 
 - **v1.2 — 2026-12-07 22:34 EST.** Resolved the remaining v1.1 organizational open items; organizational architecture declared stable. Daniel's v1.2 Recommendations: Horizon is parented by **Asher** (Asher becomes the Prosperity Tribe: Treasury Division + Horizon Division); Foundation is parented by **Gad** (Gad becomes the Operations & Infrastructure Tribe: Nexus Division + Foundation Division); **keep Dan** (Manasseh reserved as a possible future Auxiliary House / Expansion House / Sub-Order; "Twelve Means Twelve"); the Reuben/Simeon World Engine split is **kept by design** and together they form **World Engine Command**; Judah (authority) is separated from STAR (coordination). The Final Tribe → Division Structure is recorded as canonical (§4.3); the Constitution Principle is added ("Angels oversee. STAR coordinates. Tribes govern domains. Divisions organize specialties. Supervisors manage missions. Workers perform work. Micro Workers scale work. Daniel remains sovereign."); Benjamin and Levi gain named Divisions (Special Operations Division, Governance & Preservation Division). v1 and v1.1 are kept intact as `MTI6-WORKFORCE-CONSTITUTION-V1.md` and `MTI6-WORKFORCE-CONSTITUTION-V1-1.md`; this file is the amended Constitution. Changes in v1.2: the Tribe roster and the Section → Tribe Assignment Map are updated for the Asher and Gad parentage (§4, §15.3, §16); the World Engine split is resolved as World Engine Command (§4, §11, §17); Judah vs STAR is resolved as authority vs coordination (§4, §4.3); the code-roster reconciliation is ruled (keep Dan; Manasseh reserved; reconcile the code roster to Dan before filling any Tribe profile from it — §21, §22); §22 is restructured so the organizational items are marked resolved and the remaining non-organizational items are clearly separated (§22.2). **Open:** the Liquidity Division vs DEX Division question (§4.1, §22.2 item 12) — the v1.2 final structure lists a DEX Division under Zebulun where v1.1 had a Liquidity Division; whether it is a rename, an umbrella, or a replacement is unresolved. **Not authorized:** v1.2 does not authorize building anything — the next step is implementation planning (MAP → REVIEW → AUTHORIZE → BUILD) for Workforce OS, Work Ledger, Mission Engine, and Builder.

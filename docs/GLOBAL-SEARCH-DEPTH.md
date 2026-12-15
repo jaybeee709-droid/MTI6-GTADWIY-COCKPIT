@@ -1,5 +1,9 @@
 # Global Search Depth (Lane K, 2026-12-14)
 
+> **State refresh 2026-12-15:** screens denominator is now 25
+> (GTADWIY added Dec 14 evening, head `e557854`); the 24 below is
+> the lane-time base. See `docs/START-HERE-2026-12-14.md`.
+
 Deep search across the cockpit's own records, from the top bar on
 every screen. Owner: "Add even more bots to help build."
 
@@ -7,13 +11,13 @@ every screen. Owner: "Add even more bots to help build."
 
 | Kind | Denominator | Source registry | Truth state carried |
 |---|---|---|---|
-| Screens | 24 | `WORLDS` (passed in; icons live in TSX) | RECORDED |
+| Screens | 25 | `WORLDS` (passed in; icons live in TSX) | RECORDED |
 | DEX58 workspaces | 58 | `CRYPTO_WORKSPACES` | recorded status / GATED |
 | Encyclopedia | 2,784 | `ENCYCLOPEDIA_INDEX` | UNVERIFIED (never upgraded) |
 | Angels | 7 | `ANGEL_REGISTRY` | APPROVED + source (KJV/Apocrypha) |
 | Tribe principals | 12 | `TRIBE_PRINCIPALS` | RECORDED |
 | Earnings | 23 seams + 20 categories | `DISCOVERY_SEAMS`, `EARNINGS_CATEGORIES` | NOT_CONNECTED / RECORDED |
-| API panel | registry size | `API_REGISTRY` | WIRED / NOT_CONNECTED |
+| API panel | 78 keyless after Tier 13 + 7 keyed seams (separate) | `API_REGISTRY` | WIRED / NOT_CONNECTED |
 
 Module: `packages/knowledge-data/src/global-search.ts`
 (`deepSearch`, `flattenHits`), re-exported at `src/global-search.ts`.

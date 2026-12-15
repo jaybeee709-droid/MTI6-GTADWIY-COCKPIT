@@ -122,5 +122,5 @@ No recorded result ⇒ UNKNOWN, never assumed.
   21:00 push delivery of the report, mobile settings persistence,
   Expo/EAS/device proof. Financial execution remains DISABLED;
   this engine judges recorded results and moves no money.
-- Counts preserved: Crypto World 56/58 live + 2 structured, mode
+- Counts preserved: Crypto World 52/58 live + 2 structured, mode
   buttons 31, bots present 58/58 — untouched by this slice.

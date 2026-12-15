@@ -33,3 +33,30 @@ The project is authorized to use the following modern, free, AI-friendly stack:
 ## 4. Security & Zero-Secrets Policy
 - **Zero Storage of Secrets:** Never store, log, persist, or hardcode private keys, seed phrases, mnemonic phrases, API secrets, or sensitive credentials anywhere in the repository, IndexedDB, `localStorage`, `sessionStorage`, or client state.
 - All external integrations must remain read-only or user-authorized at runtime without persisting secret material.
+
+## 5. Current State (refreshed 2026-12-15, head `e557854`)
+
+Living pickup handoff: `docs/START-HERE-2026-12-14.md` — read it
+before acting; re-verify the live development head first. Preview:
+https://deploy-preview-1--mti6-gtadwiy-cockpit.netlify.app/ (URL
+constant, head changes; Owner lock ACTIVE). Main `f785c45`
+untouched; PR #1 open, unmerged — never merge without the owner.
+
+- **Counts:** DEX58 56/58 live + 2 structured = 58 total
+  (encyclopedia, globe RECORDED_ONLY); app screens 25 (GTADWIY its
+  own nav section); route smoke 89/89; modes 31; bots 58/58;
+  Angels 7; API panel 72 keyless + 7 keyed seams (seam ≠ live);
+  encyclopedia 2,784 records, all UNVERIFIED.
+- **Identity:** STAR 3.0 above 12 Tribe principals; **MANASSEH
+  canonical, DAN legacy alias** auto-resolved DAN → MANASSEH
+  (owner ruling Dec 14, 2026;
+  `docs/MANASSEH-CANONICAL-RULING-2026-12-14.md`).
+- **Runtime gate OPEN** (Dec 14): governed runtime only,
+  `CAN_EXECUTE = false`, WORKERS ACTIVE = fresh heartbeats only.
+- **Mining Store** shelved in both Crypto World and Earnings World
+  (owner ruling — this supersedes the strict-separation note in §3
+  for the Mining Store only): 61 mining sources, 100 earning
+  sources, cloud mining 0 verified. Bots prepare/hunt; the owner
+  joins himself. Earning order: **Honeygain first, Kryptex last**.
+- **Honesty:** UNKNOWN is never zero; DISCOVERED ≠ VERIFIED;
+  never claim LIVE without evidence; no fabricated balances.

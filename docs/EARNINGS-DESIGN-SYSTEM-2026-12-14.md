@@ -22,8 +22,8 @@ may only appear when the state it denotes is actually recorded.
 | `cyan` | `#00B7FF` | Live accent / interactive / quest-open |
 | `electric` | `#2E7CF6` | Electric-blue borders and structure |
 | `violet` | `#8B5CFF` | STAR / AI only |
-| `gold` | `#D4AF37` | Value / treasury trim |
-| `goldBright` | `#FFD76A` | Value tier badges, next-action text |
+| `gold` | `#D9A441` | Value / treasury trim |
+| `goldBright` | `#D9A441` | Value tier badges, next-action text |
 | `amber` | `#FFB020` | Caution / structured / unverified state |
 | `silver` | `#C7CEDA` | Neutral badge / body-on-navy text |
 | `muted` | `#93A0B8` | Secondary / provenance text |

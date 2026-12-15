@@ -1,5 +1,7 @@
 # Globe View Mode Orb — Lane Y (Dec 14, 2026)
 
+> **Historical snapshot — counts superseded 2026-12-15.** Body left as record at its base. Current: DEX58 52 live-leg + 2 structured + 3 gated/no-feed shell + 1 no-live-leg (options) = 58; API panel 78 keyless after Tier 13 + 7 keyed seams (separate); mobile 14 sections (4 tab + 10 stack); web screens 25. See `docs/COUNTS-REFRESH-2026-12-15.md`.
+
 Owner vision: planet-scale intelligence globe, far-right View Mode Orb.
 Registry single-home: `packages/knowledge-data/src/globe-view-modes.ts`
 (web shim `src/globe-view-modes.ts`, mobile imports the package file).
@@ -49,7 +51,9 @@ Expansion (owner, Dec 14): Wealth Pulse, Intelligence Grid, Holographic
 (LIVE), Urban Pulse, Civilization, Opportunity Constellation (PARTIAL);
 Ancient/Future/Cosmic/Energy/Life Earth (FUTURE, never applied).
 Four Earth layers of the main World Map Engine + World Earnings Map
-Engine (not Crypto globe, D6 sphere-only): Physical Earth LIVE;
+Engine (not Crypto globe, D6 sphere-only): Physical Earth PARTIAL
+(corrected Dec 15 Lane 6: derived rollup of the 17 PCC toggle
+groups in globe-layers.ts — only Roads LIVE of Physical's 11);
 Earnings Earth, Tribe Intelligence Earth, Knowledge Earth PARTIAL with
 named NOT_CONNECTED remainders — shown in the orb sheet.
 

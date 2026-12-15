@@ -1,5 +1,7 @@
 # GTADWIY Free Roam Shell — Dec 14, 2026
 
+> **Historical snapshot — counts superseded 2026-12-15.** Body left as record at its base. Current: DEX58 52 live-leg + 2 structured + 3 gated/no-feed shell + 1 no-live-leg (options) = 58; API panel 78 keyless after Tier 13 + 7 keyed seams (separate); mobile 14 sections (4 tab + 10 stack); web screens 25. See `docs/COUNTS-REFRESH-2026-12-15.md`.
+
 Owner ruling: World Engine first (reality layer), GTADWIY Free Roam on
 top (free-roam layer), own major nav section — not hidden, not inside
 Bot Operations.

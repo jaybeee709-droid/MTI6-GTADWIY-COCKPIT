@@ -1,5 +1,14 @@
 # MAP — Mission Engine
 
+> **Superseded in part 2026-12-14 (owner ruling):** MANASSEH is the
+> canonical Tribe principal; DAN is a legacy alias auto-resolved
+> DAN → MANASSEH — one permission profile, one audit trail, no
+> duplicate principals. Any "keep Dan / reconcile the code roster
+> to Dan / deny MANASSEH" instruction below is superseded. See
+> `docs/MANASSEH-CANONICAL-RULING-2026-12-14.md`. Historical text
+> below is kept as record.
+
+
 **Status: PLANNING DOCUMENT ONLY (MAP phase).** This document plans the Mission Engine. It writes no code, builds nothing, implements no enforcement, creates no browser automation, deploys nothing, publishes nothing, touches no secrets, signs up for nothing, and holds no API keys. It is one step in MAP → REVIEW → AUTHORIZE → BUILD. It does **not** authorize the build.
 
 - **Date:** 2026-12-07
