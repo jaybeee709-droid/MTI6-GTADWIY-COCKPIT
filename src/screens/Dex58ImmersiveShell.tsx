@@ -2,9 +2,9 @@
  *
  * Every one of the 58 Crypto Globe screens opens inside this one
  * stage: the selected screen large in the middle (children), a
- * truth strip quoting the measured counts distinctly (53/58 live
- * + 2 structured · modes 31 · bots 58/58), a sub-layer dock with
- * truth strip quoting the measured counts distinctly (53 live-leg + 2 structured + 3 gated/no-feed + 0 no-live-leg · modes 31 · bots 58/58), a sub-layer dock with
+ * truth strip quoting the measured counts distinctly (53/58
+ * live-leg + 2 structured + 3 gated/no-feed + 0 no-live-leg ·
+ * modes 31 · bots 58/58), a sub-layer dock with
  * session pin + S/M/L resize, and — on the thinnest live screens
  * (Track C) — a depth note naming what the live leg does and
  * does not observe. STAR (he/him, violet) supervises; the

@@ -51,16 +51,6 @@ export const DEX58_SEAT_SHELLS: Record<string, Dex58SeatShell> = {
       'Or a governed canonical CEX source recorded with per-venue provenance',
     ],
   },
-  options: {
-    workspaceId: 'options', seatClass: 'NO_LIVE_LEG',
-    headline: 'NO LIVE LEG — both CW-6 options legs NOT_CONNECTED; no strike, expiry, IV, or Greek is invented.',
-    recordedSeam: 'Keyless options legs PROBED 2026-12-15: Deribit DVOL volatility index (200, CORS reflected, ~9 KB), Deribit book summary BTC options (200, ~563 KB, 1,034 contracts, mark_iv/OI/bid/ask — client-side filter to nearest expiry/ATM required), Deribit per-instrument ticker (200, ~882 B, greeks), OKX opt-summary (200, ~986 KB, greeks+markVol for 1,682 contracts). Bybit/Binance-options/Aevo geo/origin-blocked from probe egress. Rate limits UNKNOWN (no headers returned).',
-    gap: 'Probe evidence exists; no governed options fetcher is wired yet, so the seat does not flip on a probe alone.',
-    flipEvidence: [
-      'Governed Deribit DVOL + filtered book-summary fetcher wired with payload budget and provenance per row',
-      'Positions/margin leg stays NOT_CONNECTED until a wallet address is on record',
-    ],
-  },
 };
 
 export function dex58SeatShellFor(id: string): Dex58SeatShell | null {

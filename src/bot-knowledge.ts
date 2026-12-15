@@ -32,7 +32,7 @@ import { loadAssignments } from './principal-assignments';
 import { loadTasks } from './worker-tasks';
 import { recallWords } from './bot-recall';
 import { learnFromMistakeNow, type MistakeReport } from './instant-lessons';
-import { ENCYCLOPEDIA_COUNTS } from './encyclopedia-core';
+import { knowledgeReadSync, STAR_ACTOR } from './knowledge-layer';
 import type { Lesson } from './bot-lessons';
 
 export type KnowledgeSourceKind =
@@ -76,7 +76,7 @@ export interface BotKnowledgeIndex {
     staleMemories: number;
     researchUnknownAnswers: number;
     candidatesWithGaps: number;
-    encyclopediaTotal: number;
+    encyclopediaTotal: number | null;
   };
   /** UNKNOWN gaps, named — never filled by invention. */
   unknownGaps: string[];
@@ -189,10 +189,20 @@ export function buildBotKnowledgeIndex(now = Date.now()): BotKnowledgeIndex {
     });
   }
 
+  const countsRes = knowledgeReadSync({
+    actor: STAR_ACTOR, domain: 'encyclopedia',
+    query: { kind: 'counts' }, by: 'star',
+  });
+  const encCounts = countsRes.result === 'OK' && countsRes.record
+    ? (countsRes.record as { total: number; families: number; majors: number;
+        types: number; strategies: number; actions: number })
+    : null;
   entries.push({
     key: 'ENCYCLOPEDIA_REF:canonical', scope: 'SHARED', sourceKind: 'ENCYCLOPEDIA_REF',
     id: 'encyclopedia-canonical', title: 'Canonical Encyclopedia (reference only — not copied)',
-    summary: `${ENCYCLOPEDIA_COUNTS.total} records: ${ENCYCLOPEDIA_COUNTS.families} families, ${ENCYCLOPEDIA_COUNTS.majors} majors, ${ENCYCLOPEDIA_COUNTS.types} types, ${ENCYCLOPEDIA_COUNTS.strategies} strategies, ${ENCYCLOPEDIA_COUNTS.actions} actions. Read through the Knowledge Layer gate.`,
+    summary: encCounts
+      ? `${encCounts.total} records: ${encCounts.families} families, ${encCounts.majors} majors, ${encCounts.types} types, ${encCounts.strategies} strategies, ${encCounts.actions} actions. Read through the Knowledge Layer gate.`
+      : 'Encyclopedia counts UNKNOWN — Knowledge Layer gate did not return them; never shown as 0.',
     truthState: 'UNVERIFIED', status: 'ACTIVE',
     provenance: { source: 'packages/knowledge-data (canonical-60 backbone)', recordedBy: 'system', recordedAt: null },
     evidence: ['Knowledge Layer governed read path'], gaps: ['ALL_RECORDS_UNVERIFIED'],
@@ -238,7 +248,7 @@ export function buildBotKnowledgeIndex(now = Date.now()): BotKnowledgeIndex {
       staleMemories,
       researchUnknownAnswers: research.length,
       candidatesWithGaps: candidates.summary.withGaps,
-      encyclopediaTotal: ENCYCLOPEDIA_COUNTS.total,
+      encyclopediaTotal: encCounts?.total ?? null,
     },
     unknownGaps,
   };

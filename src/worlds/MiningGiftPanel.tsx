@@ -78,14 +78,14 @@ export const MiningGiftPanel: React.FC = () => {
             className={`space-y-2 rounded-2xl border bg-[#151515] p-3 text-left ${
               entry.type === 'CLOSED_DO_NOT_JOIN' ? 'border-[#FFB020]/60' : 'border-white/10'}`}>
             <span className="flex flex-wrap items-center gap-1.5">
-              <span className="rounded-full border border-[#D9A441]/40 bg-[#D9A441]/10 px-2 py-0.5 font-mono text-[9px] text-white">
+              <span className="rounded-full border border-[#D9A441]/40 bg-[#D9A441]/10 px-2 py-0.5 font-mono text-[10px] text-white">
                 {typeBadge(entry.type)}
               </span>
-              <span className="rounded-full border border-[#8B5CFF]/40 bg-[#8B5CFF]/10 px-2 py-0.5 font-mono text-[9px] text-[#C9B3FF]">
+              <span className="rounded-full border border-[#8B5CFF]/40 bg-[#8B5CFF]/10 px-2 py-0.5 font-mono text-[10px] text-[#C9B3FF]">
                 {entry.type === 'CLOSED_DO_NOT_JOIN' ? 'CLOSED · DO NOT JOIN' : 'PREPARED · DISCOVERED'}
               </span>
               {entry.ownerEligibility === 'REPORTED_EXCLUDED_US' && (
-                <span className="rounded-full border border-[#FFB020]/60 bg-[#FFB020]/10 px-2 py-0.5 font-mono text-[9px] text-[#FFB020]">
+                <span className="rounded-full border border-[#FFB020]/60 bg-[#FFB020]/10 px-2 py-0.5 font-mono text-[10px] text-[#FFB020]">
                   ⚠ US EXCLUSION REPORTED
                 </span>
               )}
@@ -95,7 +95,7 @@ export const MiningGiftPanel: React.FC = () => {
             <span className="block font-mono text-[10px] leading-relaxed" style={{ color: GOLD }}>
               {[...entry.currencies, ...entry.gifts].slice(0, 4).join(' · ') || 'Gift cards / cash'}
             </span>
-            <span className="block font-mono text-[9px] text-white/40">
+            <span className="block font-mono text-[10px] text-[#B8B8B8]">
               {entry.platforms.join(' · ')} · checked {entry.lastChecked}
             </span>
           </button>
@@ -125,7 +125,7 @@ export const MiningGiftPanel: React.FC = () => {
               <div className="space-y-1">
                 <p className="font-mono text-[10px]" style={{ color: GOLD }}>{typeBadge(selected.type)}</p>
                 <h4 className="text-base font-semibold text-white">{selected.name}</h4>
-                <p className="font-mono text-[9px] text-white/40">
+                <p className="font-mono text-[10px] text-[#B8B8B8]">
                   {MINING_GIFT_TYPE_LABELS[selected.type]}
                 </p>
               </div>
@@ -136,21 +136,21 @@ export const MiningGiftPanel: React.FC = () => {
             </div>
             <p className="text-xs leading-relaxed text-[#B8B8B8]">{selected.truth}</p>
             <dl className="space-y-2 text-[11px] leading-relaxed">
-              <div><dt className="font-mono text-[9px] text-white/40">COLLECTS</dt>
+              <div><dt className="font-mono text-[10px] text-[#B8B8B8]">COLLECTS</dt>
                 <dd style={{ color: GOLD }}>{[...selected.currencies, ...selected.gifts].join(' · ') || 'UNKNOWN'}</dd></div>
-              <div><dt className="font-mono text-[9px] text-white/40">PLATFORMS</dt>
+              <div><dt className="font-mono text-[10px] text-[#B8B8B8]">PLATFORMS</dt>
                 <dd className="text-white">{selected.platforms.join(' · ')}</dd></div>
-              <div><dt className="font-mono text-[9px] text-white/40">PAYOUT EVIDENCE — DISCOVERED, NOT VERIFIED</dt>
+              <div><dt className="font-mono text-[10px] text-[#B8B8B8]">PAYOUT EVIDENCE — DISCOVERED, NOT VERIFIED</dt>
                 <dd className="text-[#B8B8B8]">{selected.payoutNote}</dd></div>
-              <div><dt className="font-mono text-[9px] text-white/40">REAL COST</dt>
+              <div><dt className="font-mono text-[10px] text-[#B8B8B8]">REAL COST</dt>
                 <dd className="text-[#B8B8B8]">{selected.costNote}</dd></div>
-              <div><dt className="flex items-center gap-1 font-mono text-[9px]" style={{ color: AMBER }}>
+              <div><dt className="flex items-center gap-1 font-mono text-[10px]" style={{ color: AMBER }}>
                   <ShieldAlert className="h-3 w-3" /> RISK NOTES</dt>
                 <dd><ul className="list-disc space-y-1 pl-4 text-[#B8B8B8]">
                   {selected.riskNotes.map((r) => <li key={r}>{r}</li>)}
                 </ul></dd></div>
             </dl>
-            <p className="font-mono text-[9px] leading-relaxed text-white/40">
+            <p className="font-mono text-[10px] leading-relaxed text-[#B8B8B8]">
               STATE {selected.state} · {selected.joinState} · CHECKED {selected.lastChecked}
             </p>
             {selected.officialUrl ? (
@@ -164,7 +164,7 @@ export const MiningGiftPanel: React.FC = () => {
               </p>
             )}
             <a href={selected.sourceUrl} target="_blank" rel="noopener noreferrer"
-              className="flex min-h-[44px] items-center justify-center break-all text-center font-mono text-[9px] text-white/40 underline">
+              className="flex min-h-[44px] items-center justify-center break-all text-center font-mono text-[10px] text-[#B8B8B8] underline">
               evidence read: {selected.sourceUrl}
             </a>
           </div>

@@ -4,8 +4,10 @@
  * pinned by scripts/platform-evidence-test.mjs).
  *
  * After the live-panel mounts (src/workspace-live-panels.ts:
- * 48 mounted there + lending + 7 CW-6 = 56/58 with a governed
- * live panel; opportunities + risk + identity/gamefi/socialfi
+ * 48 mounted there incl. 3 recorded-but-unmounted gated/no-feed
+ * + lending + 7 CW-6 elsewhere = 53/58 live-leg + 2 structured
+ * + 3 gated/no-feed + 0 no-live-leg; opportunities + risk +
+ * identity/gamefi/socialfi
  * mounted 2026-12-14), these 2 workspaces have NO existing governed
  * source that genuinely observes their subject. Each gets a structured
  * panel instead: honest state (NO_DATA / NOT_CONNECTED /
@@ -88,9 +90,9 @@ export type Dex58SeatClass =
  *  reachable in render: mount records on gated/no-feed seats are
  *  recorded-but-unmounted seams and never counted live; a CW-6
  *  seat whose legs are all NOT_CONNECTED and which mounts no DEX
- *  depth strip is NO_LIVE_LEG (options today — Deribit keyless
- *  options legs probed 2026-12-15, wiring is a separate flip on
- *  evidence, see docs/GRANTS-DEX58-SHELLS-2026-12-15.md). */
+ *  depth strip is NO_LIVE_LEG (none today — options flipped
+ *  LIVE_LEG 2026-12-15 when the governed Deribit leg wired in
+ *  Cw6DepthPanel; see docs/GRANTS-DEX58-SHELLS-2026-12-15.md). */
 export function dex58SeatClass(id: string): Dex58SeatClass {
   const w = CRYPTO_WORKSPACES.find((x) => x.id === id);
   if (!w) return 'UNKNOWN';

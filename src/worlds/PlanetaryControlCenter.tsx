@@ -73,7 +73,7 @@ export function PlanetaryControlCenter({ onSelectWorld, alerts = [] }: {
               {on[l.id] && l.state === 'NOT_CONNECTED' && <p className="mt-1 font-mono text-[10px] text-[#FFB020]">ON ≠ CONNECTED — nothing renders until a source connects.</p>}
             </article>
           ))}
-          {panel === 'views' && <p className="mb-1 font-mono text-[9px] text-[#B8B8B8]">Alias subset of the 28 globe view modes — preview only here; apply modes from the View Mode Orb.</p>}
+          {panel === 'views' && <p className="mb-1 font-mono text-[10px] text-[#B8B8B8]">Alias subset of the 28 globe view modes — preview only here; apply modes from the View Mode Orb.</p>}
           {panel === 'views' && PCC_VIEW_MODES.map((m) => (
             <button key={m.id} type="button" aria-pressed={view === m.id} disabled={m.state === 'NOT_CONNECTED'} onClick={() => setView(m.id)}
               className={`flex min-h-[44px] w-full items-center justify-between gap-2 rounded-lg border p-2 text-left ${view === m.id ? 'border-[#00B7FF] bg-[#00B7FF]/15' : 'border-white/10'} disabled:opacity-50`}>

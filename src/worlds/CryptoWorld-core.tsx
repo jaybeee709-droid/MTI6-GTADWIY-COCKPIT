@@ -332,7 +332,7 @@ export const CryptoWorld: React.FC<CryptoWorldProps> = ({ onOpenWorkspaces, onOp
           <div className="p-3 rounded-lg bg-[#050505] border border-[#00B7FF]/30 space-y-1">
             <div className="text-[11px] font-mono text-[#B8B8B8]">CONNECTED STAKED VALUE</div>
             <div className="text-xl font-bold font-mono text-white">UNAVAILABLE</div>
-            <div className="text-[10px] font-mono text-[#00B7FF]">NOT CONNECTED · READ-ONLY</div>
+            <div className="text-[10px] font-mono text-[#B8B8B8]">NOT CONNECTED · READ-ONLY</div>
           </div>
 
           <div className="space-y-2">

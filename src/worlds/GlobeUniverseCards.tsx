@@ -5,8 +5,9 @@
  * ONLY (not used here — live counts are cyan, never green-for-presence),
  * amber #FFB020 caution / not-connected, red never (no verified active
  * alert is claimed on this strip). No fabricated geography, earnings, or
- * activity: counts quoted are the measured pins (DEX 56/58 live + 2
- * structured, modes 31, bots 58/58, Angels 7 approved, encyclopedia
+ * activity: counts quoted are the measured pins (DEX 53/58 live-leg + 2
+ * structured + 3 gated/no-feed + 0 no-live-leg, modes 31, bots 58/58,
+ * Angels 7 approved, encyclopedia
  * 2,784 records UNVERIFIED, wallet NOT_CONNECTED watch-only). */
 import { BookOpen, Bot, Coins, DollarSign, Shield, Wallet } from 'lucide-react';
 import type { WorldId } from '../app-types';

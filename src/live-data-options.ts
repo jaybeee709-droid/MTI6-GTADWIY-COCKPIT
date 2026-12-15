@@ -1,7 +1,7 @@
 /* Options live leg (2026-12-15, Lane 32) — governed Deribit
  * DVOL + option book-summary observation for the DEX58 options
  * seat, whose CW-6 legs were both NOT_CONNECTED while the seat
- * counted in the 56/58 mount arithmetic (render-derived truth
+ * counted in the old mount arithmetic (render-derived truth
  * was 52 rendered-live + 2 structured + 3 unreachable mounts +
  * 1 options-with-no-live-leg; this leg moves options to
  * subject-observing, render truth 53+2+3+0, quoted counts

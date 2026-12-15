@@ -4,7 +4,7 @@
  * not crypto pins (D6: crypto stays sphere-only). Two recorded
  * sources reach this surface today:
  *  - recorded Angel-registry alerts (loadAngelStore): red ONLY when
- *    CONFIRMED + ACTIVE (isRedAlert), orange attention otherwise,
+ *    verified ACTIVE + CONFIRMED + evidence (isVerifiedActiveAlert), orange attention otherwise,
  *    white watching when resolved. Angels are a separate registry,
  *    so found-by is UNASSIGNED here — never an Angel name.
  *  - recorded Tribe principal assignments (loadAssignments):
@@ -26,8 +26,8 @@
  * constellation quest counts from recorded memberships/overlaps.
  * No relationship, colour or count is suggested or invented. */
 import React, { useMemo, useState } from 'react';
-import { loadAngelStore } from '../angel-security';
-import { isRedAlert, alertTone } from '../globe-living-depth';
+import { isVerifiedActiveAlert, loadAngelStore } from '../angel-security';
+import { alertTone } from '../globe-living-depth';
 import { loadAssignments } from '../principal-assignments';
 import { TRIBE_PRINCIPALS } from '../worlds-data';
 import {
@@ -49,7 +49,8 @@ import {
   constellationOverlaps, densityCounts, parseStarQuery, resolveStarView,
   recordedConstellationsFromGroups, starFreshness, starMemberships,
   POSITIONAL_HUB_LABEL,
-  starRelationshipLines, summarizeStarUniverse,
+  starNeighbours, starRelationshipGraph, starRelationshipLines,
+  summarizeStarUniverse,
   type RecordedStarGroup, type StarQuery,
 } from '../meaning-stars-depth';
 
@@ -64,7 +65,7 @@ function recordedWorldStars(): { stars: NamedStar[]; groups: RecordedStarGroup[]
   const byDomain = new Map<string, string[]>();
   const byRole = new Map<string, string[]>();
   for (const a of loadAngelStore().alerts) {
-    const red = isRedAlert(a);
+    const red = isVerifiedActiveAlert(a);
     const resolved = a.state === 'RESOLVED' || a.state === 'POST_INCIDENT_REVIEW';
     const event: MeaningStarEvent = {
       id: `mstar-alert-${a.id}`, starId: `alert-${a.id}`,
@@ -129,7 +130,7 @@ function recordedWorldStars(): { stars: NamedStar[]; groups: RecordedStarGroup[]
 }
 
 const btn = (active: boolean) =>
-  `min-h-[44px] rounded-md border px-2 font-mono text-[9px] font-bold backdrop-blur ${
+  `min-h-[44px] max-w-full break-words rounded-md border px-2 font-mono text-[10px] font-bold backdrop-blur ${
     active ? 'border-[#00B7FF] bg-[#00B7FF]/25 text-white'
       : 'border-white/25 bg-[#050505]/85 text-[#B8B8B8] hover:border-[#00B7FF]/70 hover:text-white'}`;
 
@@ -166,6 +167,14 @@ export const MeaningStarsLayer: React.FC = () => {
   const selectedRelations = selected
     ? starRelationshipLines(selected.id, recordedConstellations.constellations,
       stars.map((s) => s.state))
+    : null;
+  /* Recorded relationship graph + direct neighbours, shared
+   * contract only: EXAMPLE_STRUCTURE contributes no edge, an
+   * isolated star reads NO_DATA — never a suggested grouping. */
+  const relationshipGraph = starRelationshipGraph(
+    recordedConstellations.constellations, stars.map((s) => s.state));
+  const selectedNeighbours = selected
+    ? starNeighbours(selected.id, recordedConstellations.constellations)
     : null;
   /* Recorded neighbours of the selected star (same recorded
    * constellation only — never a suggested relationship). */
@@ -221,7 +230,7 @@ export const MeaningStarsLayer: React.FC = () => {
       </button>
       {open && (
         <div role="dialog" aria-label="Meaning Stars layer"
-          className="absolute left-2 top-14 z-50 max-h-[76dvh] w-[min(380px,94vw)] space-y-3 overflow-y-auto rounded-xl border border-[#00B7FF]/40 bg-[#050505]/96 p-3 shadow-[0_0_30px_rgba(0,183,255,.25)] backdrop-blur">
+          className="fixed left-2 right-2 top-14 z-50 mx-auto max-h-[76dvh] w-[min(380px,calc(100vw-1rem))] max-w-full space-y-3 overflow-x-hidden overflow-y-auto rounded-xl border border-[#00B7FF]/40 bg-[#050505]/96 p-3 shadow-[0_0_30px_rgba(0,183,255,.25)] backdrop-blur">
           <p className="font-mono text-[11px] font-bold text-white">
             ★ MEANING STARS — WORLD GLOBE
           </p>
@@ -358,6 +367,10 @@ export const MeaningStarsLayer: React.FC = () => {
               drawable (need positional hub + 2 recorded members — never padded).
             </p>
             <p className="font-mono text-[9px] leading-relaxed text-[#B8B8B8]">
+              RECORDED RELATIONSHIP GRAPH · {relationshipGraph.state}:{' '}
+              {relationshipGraph.line}
+            </p>
+            <p className="font-mono text-[9px] leading-relaxed text-[#B8B8B8]">
               RECORDED SKY CHARTED: {stars.length === 0
                 ? 'UNKNOWN — no recorded stars on this device yet (never 0%)'
                 : `${memberships.length}/${stars.length} recorded star(s) in a recorded constellation`}
@@ -427,6 +440,19 @@ export const MeaningStarsLayer: React.FC = () => {
               {selectedRelations.lines.map((l) => (
                 <p key={l} className="font-mono text-[8px] leading-relaxed text-[#e6dcff]">
                   ✦ {l}
+                </p>
+              ))}
+              {selectedNeighbours && (
+                <p className="font-mono text-[8px] leading-relaxed text-[#e6dcff]">
+                  RECORDED NEIGHBOURS · {selectedNeighbours.state}
+                  {selectedNeighbours.state === 'NO_DATA'
+                    ? ' — no recorded edge; no neighbour is suggested.'
+                    : ''}
+                </p>
+              )}
+              {selectedNeighbours?.neighbours.map((n) => (
+                <p key={n.starId} className="font-mono text-[8px] leading-relaxed text-[#e6dcff]">
+                  ✦ {n.line}
                 </p>
               ))}
               {relatedIds.size > 1 && (
@@ -503,7 +529,8 @@ export const MeaningStarsLayer: React.FC = () => {
             </div>
           )}
 
-          <div className="rounded-lg border border-[#32D74B]/40 p-2">
+          <div className={`rounded-lg border p-2 ${
+            victory.state === 'VICTORY' ? 'border-[#32D74B]/60' : 'border-white/15'}`}>
             <p className="font-mono text-[10px] font-bold text-white">
               DAILY VICTORY · {victory.scheduledTime} · {victory.state}
             </p>

@@ -9,7 +9,7 @@
  * ONLY when `speaking` is true (real speech/presentation state
  * from the caller); expression follows real UI state only. */
 import React from 'react';
-import { STAR_EXPRESSIONS, STAR_PORTRAIT } from '../star-avatar-data';
+import { useStarAvatar } from '../star-avatar-data';
 import { ANGEL_LOOKS, STAR_LOOK, TRIBE_LOOKS, type BotExpression } from '../bot-embodiment';
 
 const STYLE = `
@@ -100,9 +100,11 @@ export const TribeFigure: React.FC<{
 export const StarFigure: React.FC<{
   size?: number; expression?: BotExpression; speaking?: boolean;
 }> = ({ size = 170, expression = 'idle', speaking = false }) => {
-  const face = speaking || expression === 'talking'
-    ? STAR_EXPRESSIONS.talking
-    : expression === 'thinking' ? STAR_EXPRESSIONS.thinking : STAR_EXPRESSIONS.smile;
+  const starAvatar = useStarAvatar();
+  const face = !starAvatar ? null
+    : speaking || expression === 'talking'
+      ? starAvatar.expressions.talking
+      : expression === 'thinking' ? starAvatar.expressions.thinking : starAvatar.expressions.smile;
   return (
     <div className={`relative inline-block ${speaking ? 'mti6-speaking' : ''}`}
       style={{ width: size, height: size * 1.1 }} role="img"
@@ -124,16 +126,23 @@ export const StarFigure: React.FC<{
         <circle cx="100" cy="14" r="5" fill="#38bdf8" />
         <circle cx="116" cy="20" r="4" fill="#32d74b" />
       </svg>
-      {/* Daniel's portrait face */}
-      <img src={face} alt="" aria-hidden="true"
+      {/* Daniel's portrait face (lazy chunk; placeholder until loaded) */}
+      {face ? <img src={face} alt="" aria-hidden="true"
         className="absolute rounded-full object-cover"
         style={{
           width: size * 0.34, height: size * 0.34,
           left: size * 0.33, top: size * 0.055,
           border: '2px solid rgba(232,182,76,.85)',
           boxShadow: '0 0 18px rgba(139,92,255,.55)',
-        }} />
-      <img src={STAR_PORTRAIT} alt="" aria-hidden="true" className="hidden" />
+        }} /> : (
+        <span aria-hidden="true" className="absolute flex items-center justify-center rounded-full"
+          style={{
+            width: size * 0.34, height: size * 0.34,
+            left: size * 0.33, top: size * 0.055,
+            border: '2px solid rgba(232,182,76,.85)', background: 'rgba(139,92,255,.2)',
+            color: '#8B5CFF', fontSize: size * 0.16,
+          }}>★</span>
+      )}
     </div>
   );
 };

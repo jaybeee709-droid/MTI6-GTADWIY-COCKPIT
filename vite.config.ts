@@ -74,18 +74,11 @@ export default defineConfig({
               cacheableResponse: { statuses: [0, 200] },
             },
           },
-          {
-            // Lane 30: STAR portrait/expression assets extracted
-            // from base64-in-entry to public/star/*.webp — cache
-            // on first view so the orb works offline after that.
-            urlPattern: /\/star\/[^/]+\.webp$/,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'mti6-star-assets',
-              expiration: { maxEntries: 8, maxAgeSeconds: 30 * 24 * 60 * 60 },
-              cacheableResponse: { statuses: [0, 200] },
-            },
-          },
+          // Fix-forward: STAR avatar ships as a lazy world-*
+          // chunk (base64 data URIs, dynamic import) — covered
+          // by the world-chunk CacheFirst rule above. The old
+          // /star/*.webp public assets never reached the repo
+          // (binary cannot ride the text push route).
           {
             // API/data responses are never SW-cached: cached
             // prices or telemetry would fake freshness.

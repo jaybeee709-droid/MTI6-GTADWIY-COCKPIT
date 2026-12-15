@@ -125,7 +125,7 @@ export const EarningsMapModesPanel: React.FC<{
       {/* City Mode — clusters only where recorded pins cluster,
           same beacon derivation home as Opportunity Mode */}
       <div className="rounded-lg bg-black/60 p-3" aria-label="City Mode beacon clusters">
-        <p className="font-mono text-[9px] text-[#D9A441]">CITY MODE — RECORDED PIN CLUSTERS ONLY</p>
+        <p className="font-mono text-[10px] text-[#D9A441]">CITY MODE — RECORDED PIN CLUSTERS ONLY</p>
         {city.clusters.length === 0 ? (
           <p className="mt-1 font-mono text-[11px] text-[#B8B8B8]">
             NO_DATA — no city mini-world until recorded pins cluster at a recorded place.

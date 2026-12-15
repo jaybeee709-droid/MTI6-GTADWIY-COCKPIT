@@ -385,7 +385,7 @@ export function fetchNasaPowerDaily(lat: number, lon: number): Promise<Observati
       ? {
           value,
           source: 'NASA POWER',
-          note: 'Modelled daily solar resource and 2 m temperature at the reference point as NASA POWER reports them (window ends a week ago; data lags real time). Fill values read UNKNOWN. Not a site survey or a yield promise.',
+          note: 'Modelled daily solar resource and 2 m temperature at the reference point as NASA POWER reports them (window ends a week ago; data lags real time). Fill values read UNKNOWN; not a site survey or a yield promise.',
         }
       : null;
   });

@@ -38,7 +38,6 @@ export function statusTone(status: string): 'neutral' | 'warn' | 'bad' | 'live' 
 
 export function statusNote(status: string): string {
   if (status === 'EXISTS') return 'Exists — the workspace surface is built.';
-  if (status === 'PARTIAL') return 'Partial — structural shell with governed live panels where recorded (53/58 live + 2 structured; identity/gamefi/socialfi opened honest-live 2026-12-14); unmounted legs stay NOT_CONNECTED / NO_DATA.';
   if (status === 'PARTIAL') return 'Partial — structural shell with governed live panels where recorded (53/58 live-leg + 2 structured + 3 gated/no-feed + 0 no-live-leg; identity/gamefi/socialfi opened honest-live 2026-12-14); unmounted legs stay NOT_CONNECTED / NO_DATA.';
   if (status.startsWith('OWNER-GATED')) return 'Owner-gated seat — no canonical Major Activity exists; no activity is invented to fill the seat.';
   if (status.includes('NO CANONICAL FEED')) return 'Not implemented — and no canonical feed exists to drive it.';

@@ -7,7 +7,8 @@
  * This module is presentation + honesty truth only: it mounts no
  * provider, flips no status and claims no figure. Counts are
  * DERIVED from workspacePanelCoverage() + MODE_SUITABLE_IDS and
- * quoted distinctly — 56/58 live + 2 structured, modes 31,
+ * quoted distinctly — 53/58 live-leg + 2 structured +
+ * 3 gated/no-feed + 0 no live leg, modes 31,
  * bots 58/58 — never collapsed into "58 live". UNKNOWN is never
  * zero, absence never green, red only for a confirmed active
  * alert (none claimed here), no score, execution/signing DISABLED
@@ -20,14 +21,20 @@
  * observing the subject. */
 import { CRYPTO_WORKSPACES } from './crypto-workspaces-data';
 import {
-  STRUCTURED_PANEL_IDS, workspacePanelCoverage,
+  dex58SeatClass, workspacePanelCoverage,
 } from './workspace-structured-panels';
 import { MODE_SUITABLE_IDS } from './workspace-modes';
+
+/** Render-derived partition, single home in
+ *  workspace-structured-panels; re-exported for shell consumers. */
+export { dex58Partition } from './workspace-structured-panels';
+export type { Dex58Partition } from './workspace-structured-panels';
 
 export const DEX58_STAR_VIOLET = '#8B5CFF';
 
 export interface Dex58Counts {
   total: number; live: number; structured: number;
+  gatedOrNoFeed: number; noLiveLeg: number;
   modes: number; bots: number;
 }
 
@@ -37,20 +44,29 @@ export function dex58Counts(): Dex58Counts {
   const cov = workspacePanelCoverage();
   return {
     total: cov.total, live: cov.live, structured: cov.structured,
+    gatedOrNoFeed: cov.gatedOrNoFeed, noLiveLeg: cov.noLiveLeg,
     modes: MODE_SUITABLE_IDS.length, bots: cov.total,
   };
 }
 
 export function dex58CountsLine(): string {
   const c = dex58Counts();
-  return `${c.live}/${c.total} LIVE + ${c.structured} STRUCTURED · MODES ${c.modes} · BOTS ${c.bots}/${c.total}`;
+  return `${c.live}/${c.total} LIVE-LEG + ${c.structured} STRUCTURED + ${c.gatedOrNoFeed} GATED/NO-FEED + ${c.noLiveLeg} NO LIVE LEG · MODES ${c.modes} · BOTS ${c.bots}/${c.total}`;
 }
 
-export type Dex58ScreenState = 'LIVE_PANEL' | 'STRUCTURED' | 'UNKNOWN';
+export type Dex58ScreenState =
+  | 'LIVE_PANEL' | 'STRUCTURED' | 'GATED_OR_NO_FEED' | 'NO_LIVE_LEG' | 'UNKNOWN';
 
+/** Render-derived seat class (dex58Partition) mapped to screen
+ *  state: gated/no-feed seats never read LIVE_PANEL. */
 export function dex58ScreenState(id: string): Dex58ScreenState {
-  if (!CRYPTO_WORKSPACES.some((w) => w.id === id)) return 'UNKNOWN';
-  return STRUCTURED_PANEL_IDS.includes(id) ? 'STRUCTURED' : 'LIVE_PANEL';
+  switch (dex58SeatClass(id)) {
+    case 'LIVE_LEG': return 'LIVE_PANEL';
+    case 'STRUCTURED': return 'STRUCTURED';
+    case 'GATED': case 'NO_FEED': return 'GATED_OR_NO_FEED';
+    case 'NO_LIVE_LEG': return 'NO_LIVE_LEG';
+    default: return 'UNKNOWN';
+  }
 }
 
 /** Theme/navigation accent per recorded registry group — never a
@@ -220,13 +236,17 @@ export function dex58ImmersiveViolations(): string[] {
   const bad: string[] = [];
   const c = dex58Counts();
   if (c.total !== 58) bad.push(`total:${c.total}`);
-  if (c.live !== 56 || c.structured !== 2) bad.push(`live-structured:${c.live}+${c.structured}`);
+  if (c.live !== 53 || c.structured !== 2 || c.gatedOrNoFeed !== 3 || c.noLiveLeg !== 0)
+    bad.push(`partition:${c.live}+${c.structured}+${c.gatedOrNoFeed}+${c.noLiveLeg}`);
+  if (c.live + c.structured + c.gatedOrNoFeed + c.noLiveLeg !== c.total)
+    bad.push(`partition-sum:${c.live}+${c.structured}+${c.gatedOrNoFeed}+${c.noLiveLeg}!=${c.total}`);
   if (c.modes !== 31) bad.push(`modes:${c.modes}`);
   if (c.bots !== 58) bad.push(`bots:${c.bots}`);
   for (const [group, accent] of Object.entries(DEX58_GROUP_ACCENT))
     if (/^#(32d74b|ff3b30|e5484d|ff0000)$/i.test(accent)) bad.push(`${group}:status-colour-accent`);
   for (const note of Object.values(WEAKEST_LIVE_NOTES)) {
-    if (dex58ScreenState(note.workspaceId) !== 'LIVE_PANEL')
+    const st = dex58ScreenState(note.workspaceId);
+    if (st !== 'LIVE_PANEL' && st !== 'GATED_OR_NO_FEED')
       bad.push(`${note.workspaceId}:note-on-non-live`);
     if (!note.observes.trim() || !note.notObserved.trim() || !note.nextEvidence.trim())
       bad.push(`${note.workspaceId}:note-incomplete`);

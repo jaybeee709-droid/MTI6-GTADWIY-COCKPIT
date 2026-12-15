@@ -3,10 +3,12 @@
  * workspacePanelCoverage()/workspaceLiveSummary() and pinned by
  * scripts/platform-evidence-test.mjs so they cannot drift again).
  *
- * Current measured coverage: this file mounts 48 workspaces;
- * with lending + the seven CW-6 panels that is 53/58 with a
- * governed live panel, and the remaining 2 carry structured
- * honest panels (src/workspace-structured-panels.ts).
+ * Current measured coverage: this file mounts 48 workspaces
+ * (3 of them recorded-but-unmounted gated/no-feed seats); with
+ * lending + the seven CW-6 panels elsewhere that is 53/58
+ * live-leg + 2 structured + 3 gated/no-feed + 0 no-live-leg;
+ * the 2 structured carry honest panels
+ * (src/workspace-structured-panels.ts).
  * 2026-12-14 (owner: build the structured-7 depth): opportunities
  * and risk mounted here on already-governed legs probed and
  * registry-recorded for those workspaces in wave 2 — discovery
@@ -506,8 +508,7 @@ export const WORKSPACE_LIVE_IDS = Object.keys(WORKSPACE_LIVE_MOUNTS);
  *  derives the numbers from workspaceLiveSummary() +
  *  workspacePanelCoverage() and fails if this string drifts. */
 export const LIVE_COVERAGE_HEADER =
-  'mounts 48 workspaces; 53/58 reachable live-leg; 2 structured; 3 gated/no-feed; 1 no live leg';
-  'mounts 48 workspaces (3 recorded-but-unmounted gated/no-feed); 53/58 live-leg; 2 structured; 3 gated/no-feed; 1 no-live-leg';
+  'mounts 48 workspaces (3 recorded-but-unmounted gated/no-feed); 53/58 live-leg; 2 structured; 3 gated/no-feed; 0 no-live-leg';
 
 export function workspaceLiveMountFor(id: string): WorkspaceLiveMount | null {
   return WORKSPACE_LIVE_MOUNTS[id] ?? null;
@@ -528,9 +529,10 @@ export function workspaceLiveSummary(): {
     mountedHere: mounts.length,
     panels: mounts.reduce((n, m) => n + m.panels.length, 0),
     notConnectedLegs: mounts.reduce((n, m) => n + m.notConnectedLegs.length, 0),
-    // Render-derived (Lane 23): 48 mounts - 3 unreachable gated/no-feed
-    // + 8 elsewhere - 1 options no-live-leg = 53 live-leg.
-    totalWithLivePanel: mounts.length - 3 + LIVE_PANEL_WORKSPACES_BEFORE - 1,
+    // Render-derived (Lane 23): 48 mounts - 3 recorded-but-unmounted
+    // gated/no-feed + 8 elsewhere (lending + 7 CW-6, options now
+    // live on the Deribit leg) = 53 live-leg.
+    totalWithLivePanel: mounts.length - 3 + LIVE_PANEL_WORKSPACES_BEFORE,
   };
 }
 

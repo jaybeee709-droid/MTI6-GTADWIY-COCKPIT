@@ -221,7 +221,7 @@ export const UrbanWallet: React.FC = () => {
         <div className="rounded-2xl border border-white/10 bg-[#101010] p-5 grid grid-cols-1 gap-4 md:grid-cols-3">
           <div className="rounded-xl bg-[#151515] p-4">
             <div className="text-xs text-[#B8B8B8]">Points Balance</div>
-            <div className="mt-1 text-2xl font-bold text-[#00B7FF]">UNAVAILABLE</div>
+            <div className="mt-1 text-2xl font-bold text-[#B8B8B8]">UNAVAILABLE</div>
             <div className="mt-1 text-xs text-[#B8B8B8]">NOT_CONNECTED · NO_DATA</div>
           </div>
           <div className="rounded-xl bg-[#151515] p-4">

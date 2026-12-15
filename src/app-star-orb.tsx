@@ -2,7 +2,7 @@
 // The public API is unchanged: see src/App.tsx (barrel).
 import { useEffect, useRef, useState } from 'react';
 import { Send, X } from 'lucide-react';
-import { STAR_EXPRESSIONS, STAR_PORTRAIT } from './star-avatar-data';
+import { useStarAvatar } from './star-avatar-data';
 import { type AppState } from './app-core';
 import { StarBrowserSurface } from './app-star-browser';
 import { isVerifiedActiveAlert, loadAngelStore } from './angel-security';
@@ -10,6 +10,7 @@ import { loadOrbLayout, miniOrbItems, miniOrbPositions, nextOrbLayout, saveOrbLa
 import type { WorldId } from './app-types';
 
 export function StarOrb({ app }: { app: AppState }) {
+  const starAvatar = useStarAvatar();
   const { activeWorld, executionMode, sendStar, setActiveWorld, setStarCorrection, setStarFeedbackFor, setStarInput, setStarOrbOpen, starBusy, starConfigured, starCorrection, starFeedbackFor, starInput, starLastReply, starModel, starOrbOpen, starThread, submitStarCorrection } = app;
   // Floating states (Daniel spec): purple idle, electric blue
   // listening/talking (open or busy), red ONLY a verified active
@@ -70,11 +71,15 @@ export function StarOrb({ app }: { app: AppState }) {
                     state only: thinking while a reply is in flight,
                     smile while the panel is open and idle — never
                     faked timing (Embodiment Build 1 honesty bound). */}
-                <img
-                  src={starBusy ? STAR_EXPRESSIONS.thinking : STAR_EXPRESSIONS.smile}
-                  alt="STAR"
-                  className="h-8 w-8 rounded-full border border-[#8B5CFF]/60 object-cover"
-                />{' '}
+                {starAvatar ? (
+                  <img
+                    src={starBusy ? starAvatar.expressions.thinking : starAvatar.expressions.smile}
+                    alt="STAR"
+                    className="h-8 w-8 rounded-full border border-[#8B5CFF]/60 object-cover"
+                  />
+                ) : (
+                  <span aria-hidden className="flex h-8 w-8 items-center justify-center rounded-full border border-[#8B5CFF]/60 bg-[#8B5CFF]/20 text-[#8B5CFF]">★</span>
+                )}{' '}
                 STAR Core Assistant · QUICK CHAT
               </span>
               <button onClick={() => setStarOrbOpen(false)} aria-label="Close STAR quick chat" className="flex min-h-[44px] min-w-[44px] items-center justify-center text-[#B8B8B8] hover:text-white">
@@ -231,7 +236,11 @@ export function StarOrb({ app }: { app: AppState }) {
           className="relative flex h-14 w-14 items-center justify-center overflow-visible rounded-full border-2 bg-[#101010] transition hover:scale-105"
           style={{ borderColor: orbColor, boxShadow: `0 0 25px ${orbColor}88` }}
         >
-          <img src={STAR_PORTRAIT} alt="STAR" className="h-full w-full rounded-full object-cover" /><span className="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded px-1 font-mono text-[10px] font-bold text-white" style={{ background: orbColor }}>✨ CHAT</span>
+          {starAvatar ? (
+            <img src={starAvatar.portrait} alt="STAR" className="h-full w-full rounded-full object-cover" />
+          ) : (
+            <span aria-hidden className="flex h-full w-full items-center justify-center rounded-full bg-[#8B5CFF]/20 text-xl text-[#8B5CFF]">★</span>
+          )}<span className="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded px-1 font-mono text-[10px] font-bold text-white" style={{ background: orbColor }}>✨ CHAT</span>
         </button>
       </div>
     </>

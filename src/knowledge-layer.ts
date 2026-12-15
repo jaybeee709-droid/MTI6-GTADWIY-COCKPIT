@@ -457,7 +457,7 @@ function encyclopediaProvenance(
 }
 
 /** The EncyclopediaIndexEntry verbatim, or NO_DATA. */
-export function encyclopediaById(id: string): KnowledgeRecord<EncyclopediaIndexEntry> {
+function encyclopediaById(id: string): KnowledgeRecord<EncyclopediaIndexEntry> {
   if (typeof id !== 'string' || id.trim() === '') {
     return failedRecord('encyclopedia', 'encyclopedia/index', 'encyclopedia:byId:', 'empty query');
   }
@@ -736,7 +736,7 @@ function observationRecord<T>(
 /** The supply strip: top pools by TVL, same recorded selection
  *  as the panel. Supply APY (base rate only) + protocol + chain
  *  + TVL, per row, each with its Observation. */
-export async function lendingYields(): Promise<KnowledgeRecord<PoolYield[]>> {
+async function lendingYields(): Promise<KnowledgeRecord<PoolYield[]>> {
   return observationRecord('lending/defillama-yields', 'yields:defillama', await fetchYields());
 }
 
@@ -776,7 +776,7 @@ export async function lendingBorrowKamino(): Promise<KnowledgeRecord<BorrowRow[]
  *  their governed fetchers; an uncovered protocol returns
  *  NO_DATA with the reason named — never a derived rate, never
  *  a value from another protocol. */
-export async function lendingBorrow(protocol: string): Promise<KnowledgeRecord<BorrowRow[]>> {
+async function lendingBorrow(protocol: string): Promise<KnowledgeRecord<BorrowRow[]>> {
   const name = typeof protocol === 'string' ? protocol.trim().toLowerCase() : '';
   if (name === 'morpho' || name === 'morpho-blue') return lendingBorrowMorpho();
   if (name === 'kamino') return lendingBorrowKamino();
@@ -823,7 +823,7 @@ export interface NavigationTarget {
 /** Navigation targets: worlds by label (max 8) + workspaces by
  *  title (max 5) — the existing caps in src/app-search-state.ts.
  *  Verified by construction (the screens exist). */
-export function searchNavigation(q: string): KnowledgeRecord<NavigationTarget[]> {
+function searchNavigation(q: string): KnowledgeRecord<NavigationTarget[]> {
   if (typeof q !== 'string' || q.trim() === '') {
     return failedRecord('search', 'search/navigation', 'search:navigation:', 'empty query');
   }

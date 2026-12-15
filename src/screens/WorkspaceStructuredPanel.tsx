@@ -1,6 +1,6 @@
 /* Structured honest panel (2026-12-12, package 2 rest) — renders
  * src/workspace-structured-panels.ts inside a workspace detail for
- * the 2 workspaces with no governed live source (53/58 live,
+ * the 2 workspaces with no governed live source (53/58 live-leg + 3 gated/no-feed + 0 no-live-leg,
  * measured — see workspacePanelCoverage): honest state,
  * mission, evidence needed, Tribe assignment. Recorded local
  * counts (opportunities/positions) render where they are the

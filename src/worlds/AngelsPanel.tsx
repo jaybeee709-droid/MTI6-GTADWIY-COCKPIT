@@ -74,7 +74,7 @@ export function AngelsPanel() {
               <span className="text-sm font-semibold text-white">{angel.name}</span>
               <span
                 className={`rounded px-1.5 py-0.5 text-[11px] font-bold tracking-wide ${
-                  angel.status === 'ACTIVE' ? 'bg-[#32D74B]/15 text-[#32D74B]' : 'bg-zinc-700/40 text-zinc-400'
+                  angel.status === 'ACTIVE' ? 'bg-[#00B7FF]/15 text-[#00B7FF]' : 'bg-zinc-700/40 text-zinc-400'
                 }`}
               >
                 {angel.status}

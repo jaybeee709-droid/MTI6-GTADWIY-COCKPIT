@@ -145,7 +145,7 @@ export const WorkspaceSurface: React.FC<{
               a mount (cex renders the honest shell above). */}
           <WorkspaceLivePanels id={id} />
           {/* Package 2 rest: structured honest panel where no
-              governed source exists (2 structured workspaces; 53/58 live) — renders
+              governed source exists (2 structured workspaces; 53/58 live-leg + 3 gated/no-feed + 0 no-live-leg) — renders
               nothing for live-mounted workspaces. */}
           <WorkspaceStructuredPanel key={id} id={id} onOpen={onOpen} />
           {/* Queued packages (2026-12-12): dependency/cascade,

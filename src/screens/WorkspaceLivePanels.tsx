@@ -391,8 +391,8 @@ const Depth2Strip: React.FC<{ kind: string }> = ({ kind }) => {
 };
 
 /** DEX mining turned on (2026-12-14): classy gamified quest
- *  panel — gold value, cyan live, violet STAR/bot, green only
- *  for genuinely live legs, amber caution. Rows are governed
+ *  panel — gold #D9A441 value, cyan #00B7FF live, violet STAR/bot,
+ *  green verified/profit only (none claimed here), amber caution. Rows are governed
  *  keyless observation; the quest ladder caps at PREPARED and
  *  the owner acts himself. 360px-safe: min-w-0 + flex-wrap. */
 const MiningLiveStrip: React.FC = () => {
@@ -404,14 +404,14 @@ const MiningLiveStrip: React.FC = () => {
     : st === 'PREPARED' ? 'border-[#00B7FF]/60 text-[#00B7FF]'
     : 'border-[#FFB020]/60 text-[#FFB020]';
   return (
-    <div className="rounded-xl border border-[#FFD60A]/35 bg-gradient-to-b from-[#14110a] to-[#101010] p-4 space-y-3">
+    <div className="rounded-xl border border-[#D9A441]/35 bg-gradient-to-b from-[#14110a] to-[#101010] p-4 space-y-3">
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-        <p className="font-mono text-[11px] font-bold tracking-wide text-[#FFD60A]">
+        <p className="font-mono text-[11px] font-bold tracking-wide text-[#D9A441]">
           ⛏ MINING QUEST — LIVE NETWORKS · KEYLESS READ-ONLY
         </p>
         <span className="flex items-center gap-2"><ProvenanceChip obs={obs.obs} compact />
         <button type="button" onClick={obs.refresh} disabled={obs.loading}
-          className="min-h-[44px] rounded border border-[#FFD60A]/40 bg-[#151515] px-2 py-1 font-mono text-[10px] text-white hover:border-[#FFD60A] disabled:opacity-50">
+          className="min-h-[44px] rounded border border-[#D9A441]/40 bg-[#151515] px-2 py-1 font-mono text-[10px] text-white hover:border-[#D9A441] disabled:opacity-50">
           {obs.loading ? 'SCANNING…' : 'RESCAN'}
         </button></span>
       </div>
@@ -429,7 +429,7 @@ const MiningLiveStrip: React.FC = () => {
                 <span className="font-semibold text-white">{r.label}</span>
                 <span className="block text-[10px] leading-snug text-[#B8B8B8]">{r.detail}</span>
               </span>
-              <span className="shrink-0 font-bold text-[#FFD60A]">{r.value}</span>
+              <span className="shrink-0 font-bold text-[#D9A441]">{r.value}</span>
             </div>
           ))}
         </div>

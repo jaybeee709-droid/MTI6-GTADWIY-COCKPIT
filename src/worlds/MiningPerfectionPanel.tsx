@@ -57,7 +57,7 @@ export const MiningPerfectionPanel: React.FC = () => {
       ))}
 
       <div>
-        <h4 style={{ margin: '4px 0', color: '#FFB020', fontSize: 13 }}>☁ Cloud Mining Protection — {rankableCloud().length} verified, UNKNOWN never ranked</h4>
+        <h4 style={{ margin: '4px 0', color: '#D9A441', fontSize: 13 }}>☁ Cloud Mining Protection — {rankableCloud().length} verified, UNKNOWN never ranked</h4>
         {CLOUD_PROTECTION.map((r) => (
           <p key={r.id} style={{ margin: '2px 0', fontSize: 12, color: '#B9D6FF' }}>
             <strong>{r.label}</strong> · {r.status} — {r.note}</p>
