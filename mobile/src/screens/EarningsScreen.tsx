@@ -7,6 +7,7 @@ import MiningAppsPanel from '../components/MiningAppsPanel';
 import EarningsVenturesPanel from '../components/EarningsVenturesPanel';
 import EarningsVenturesDepthPanel from '../components/EarningsVenturesDepthPanel';
 import SwagbucksWalkthroughPanel from '../components/SwagbucksWalkthroughPanel';
+import BraveRewardsWalkthroughPanel from '../components/BraveRewardsWalkthroughPanel';
 import MiningGiftPanel from '../components/MiningGiftPanel';
 import MiningSourcesPanel from '../components/MiningSourcesPanel';
 import EarningSourcesPanel from '../components/EarningSourcesPanel';
@@ -296,6 +297,8 @@ export default function EarningsScreen() {
       <EarningsVenturesDepthPanel />
       {/* Walkthrough #2 parity: Swagbucks, same registry. */}
       <SwagbucksWalkthroughPanel />
+      {/* Walkthrough #3 parity: Brave Rewards, same registry. */}
+      <BraveRewardsWalkthroughPanel />
       <CityModePanel />
       <EarningsLedgerReconPanel />
       <IntelFabricPanel />

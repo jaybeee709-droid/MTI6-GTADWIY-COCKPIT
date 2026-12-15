@@ -1,5 +1,7 @@
 # MTI6 Screen Census — 2026-12-14
 
+> **Historical snapshot — counts superseded 2026-12-15 (options leg + API Tier 14).** Body left as record at its base. Current: DEX58 53 live-leg + 2 structured + 3 gated/no-feed shell + 0 no-live-leg = 58; API panel 84 keyless + 7 keyed seams (separate); mobile 14 sections (4 tab + 10 stack); web screens 25. See `docs/COUNTS-REFRESH-2026-12-15.md`.
+
 Owner: "Make sure all screens are in first." Census base: development
 `1727643` (usage-threshold save handoff). Sibling lanes in flight add
 screens on top of this base — noted per section, not counted here.
@@ -172,20 +174,21 @@ contention; integrator reruns combined tsc/build/smoke).
 
 ## COUNTS REFRESH 2026-12-15 (addendum, supersedes count lines above)
 
-- **DEX58 render-derived: 52 live-leg + 2 structured + 3 gated/no-feed shell + 1 no-live-leg (options) = 58.** 52 = render-reachable with
+- **DEX58 render-derived: 53 live-leg + 2 structured + 3 gated/no-feed shell + 0 no-live-leg = 58.** 53 = render-reachable with
   >=1 real live leg (thin/context-only legs labelled, not full subject
-  coverage); 2 structured = globe, encyclopedia (RECORDED_ONLY);
+  coverage; options leg wired Dec 15, so no-live-leg is now 0);
+  2 structured = globe, encyclopedia (RECORDED_ONLY);
   3 gated/no-feed shell = ai-compute, modular, cex-intelligence
-  (mounted, never rendered); 1 no-live-leg = options (legs
-  NOT_CONNECTED). Prior "56/58 live" was mount arithmetic (52+3+1)
-  and overclaimed live by 4 — never cite it as live.
-- **API panel: 78 keyless after Tier 13** (13 tiers x 6; Tier 13 =
-  EMSC SeismicPortal, MBTA alerts, Digitraffic marine AIS, Stacks
-  Hiro status, XRP Ledger server_info, Ensembl gene lookup, all
+  (mounted, never rendered). Prior 52+2+3+1, before that "56/58 live"
+  mount arithmetic — never cite either as current.
+- **API panel: 84 keyless after Tier 14** (14 tiers x 6; Tier 14 =
+  Bright Sky weather, Swiss transport stationboard, TON Center,
+  RCSB PDB, ipwho.is explicit-IP, ECB EXR reference rate, all
   live-probed 2026-12-15) **+ 7 keyed seams separate**
   (LI.FI, Relay, OpenAQ, NASA FIRMS, CoinMarketCap, Helius,
-  LocationIQ; NOT_CONFIGURED until owner places keys; never "85").
-  Not the 90-provider registry / 82-wired count.
+  LocationIQ; NOT_CONFIGURED until owner places keys; keyed seams
+  are never summed with the 84 into one panel total).
+  Panel, registry, and wired are three different denominators.
 - **Mobile: 14 sections (4 tab + 10 stack)** — tab: World Globe,
   Crypto World, Bot Operations, Opportunities; stack: Earnings,
   Positions & Assets, Encyclopedia, Operations, Accounts & Finance,
@@ -193,7 +196,6 @@ contention; integrator reruns combined tsc/build/smoke).
   Sections/Deck containers are not sections.
 - **Web screens 25, smoke 89, modes 31, bots 58/58, Angels 7,
   encyclopedia 2,784 UNVERIFIED** unchanged.
-- Integration caveat: sibling lanes align-p0 / api-tier13 /
-  mobile-parity land these counts in code; until integrated, mobile
-  shared API metadata and mobile DEX58 literal may still read
-  pre-refresh values. Full record: `docs/COUNTS-REFRESH-2026-12-15.md`.
+- These counts are landed in code (shared API tier metadata home,
+  web + mobile derived 84; DEX58 render-derived 53+2+3+0).
+  Full record: `docs/COUNTS-REFRESH-2026-12-15.md`.

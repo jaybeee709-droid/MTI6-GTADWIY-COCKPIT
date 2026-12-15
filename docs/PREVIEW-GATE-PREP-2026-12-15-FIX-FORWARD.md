@@ -1,5 +1,7 @@
 # Preview Gate Prep — Fix-Forward (2026-12-15)
 
+> **Historical snapshot — counts superseded 2026-12-15.** Body left as record at its base. Current: DEX58 53 live-leg + 2 structured + 3 gated/no-feed shell + 0 no-live-leg = 58; API panel 84 keyless after Tier 14 + 7 keyed seams (separate, never summed into one panel total); mobile 14 sections (4 tab + 10 stack); web screens 25. See `docs/COUNTS-REFRESH-2026-12-15.md`.
+
 Base: development `289a399` (overnight stack). Preview (URL never
 changes, only head): https://deploy-preview-1--mti6-gtadwiy-cockpit.netlify.app/
 Main `f785c45` untouched, PR #1 unmerged. After push, resend the

@@ -148,7 +148,7 @@ Real World
 | Surface | State at this contract | What would make it LIVE |
 |---|---|---|
 | Globe shell, edge toggles, Living World panels | Existing web/mobile surfaces (see their own records) | — (already shipped surfaces; this contract adds no claim) |
-| Crypto Globe 58 screens | 52/58 live + 2 structured (2026-12-14; was 51/58 at b8130785) | Per-screen connected legs, labelled per screen |
+| Crypto Globe 58 screens | 53/58 live-leg + 2 structured + 3 gated/no-feed + 0 no-live-leg = 58 (2026-12-15 options leg; was 52+2+3+1, before that 51/58 at b8130785) | Per-screen connected legs, labelled per screen |
 | Globe X layers (Bot/Earnings/Knowledge/Government/Security/Personal/Real Estate/Infrastructure/Digital Twin) | PLANNED as Globe X composition | Sibling UI consuming this contract over recorded/measured sources |
 | Delivery, Inside Buildings, Track, Live mode, Traffic, routing, LIVE CAM/PICS | NOT_CONNECTED | A lawful connected provider, measured per read |
 | Free Roam / Story presentation | SIMULATION (labelled) | Never "live" — progress inputs are real activity only |

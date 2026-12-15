@@ -1,5 +1,7 @@
 # MTI6-GTADWIY-COCKPIT — START HERE 2026-12-14 (SELF-CONTAINED)
 
+> **Counts current as of 2026-12-15 (options leg + API Tier 14; base `43bd19d`, re-verify live head).** Count lines in the dated body/addenda below are superseded where they differ. Current: DEX58 53 live-leg + 2 structured + 3 gated/no-feed shell + 0 no-live-leg = 58; API panel 84 keyless + 7 keyed seams (separate); mobile 14 sections (4 tab + 10 stack); web screens 25. See `docs/COUNTS-REFRESH-2026-12-15.md`.
+
 > **This document is written for a fresh chat / bot with ZERO prior context.**
 > Read it fully before acting. It is the pickup handoff as of 2026-12-14 (refreshed overnight Dec 14–15
 > to head `e557854`),
@@ -232,7 +234,7 @@ and stop at the gates. — Dec 14, 2026*
 
 ## Overnight integration Dec 15, 2026 — pickup state
 
-Counts: DEX58 render truth **53 live-leg + 2 structured + 3 gated/no-feed + 0 no-live-leg = 58** (options leg wired); API panel **78 keyless + 7 keyed seams**; screens **25**; mobile sections **14**; smoke target 89/89; modes 31; bots 58/58; Angels 7; roster 20 (STAR+12 Tribes MANASSEH canonical/DAN alias+7 Angels); encyclopedia 2,784 UNVERIFIED.
+Counts: DEX58 render truth **53 live-leg + 2 structured + 3 gated/no-feed + 0 no-live-leg = 58** (options leg wired); API panel **84 keyless + 7 keyed seams** (Tier 14); screens **25**; mobile sections **14**; smoke target 89/89; modes 31; bots 58/58; Angels 7; roster 20 (STAR+12 Tribes MANASSEH canonical/DAN alias+7 Angels); encyclopedia 2,784 UNVERIFIED.
 
 ### How the work is set up (owner instruction)
 - Parallel bot lanes: ~12 lanes sweet spot (20 chokes builds/OOM); each lane = own clone/branch off development, disjoint files, local commit only, never push.

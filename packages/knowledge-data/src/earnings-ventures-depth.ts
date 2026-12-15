@@ -43,7 +43,8 @@ export const PLAYBOOK_NEVER_LIST: string[] = [...TOP_STRATEGY_EXCLUDED];
 export const PLAYBOOK_SITUATION = OWNER_SITUATION;
 
 // ------------------------------------------------------------ payout-mode picker prep
-export type PayoutModeId = 'PAYPAL' | 'JUMPTASK' | 'GIFT_CARD';
+export type PayoutModeId = 'PAYPAL' | 'JUMPTASK' | 'GIFT_CARD'
+  | 'CUSTODIAL_PAYOUT_ACCOUNT' | 'SELF_CUSTODY';
 
 export interface PayoutModeOption {
   id: PayoutModeId;
@@ -99,7 +100,7 @@ export interface VentureEvidenceRecord {
   amount: number | null;
   currency: string | null;
   /** Destination KIND only — never account numbers or emails. */
-  destination: 'PAYPAL' | 'JUMPTASK' | 'GIFT_CARD' | 'WALLET_I_CONTROL' | 'OTHER' | 'NOT_APPLICABLE' | null;
+  destination: 'PAYPAL' | 'JUMPTASK' | 'GIFT_CARD' | 'CUSTODIAL_PAYOUT_ACCOUNT' | 'WALLET_I_CONTROL' | 'OTHER' | 'NOT_APPLICABLE' | null;
   fees: number | null;
   payoutMode: PayoutModeId | null;
   note: string;
@@ -144,8 +145,10 @@ export function validateVentureEvidence(
   if (fees !== null && (!Number.isFinite(fees) || fees < 0)) errors.push('fees must be a recorded number or UNKNOWN');
   if ((input.type === 'PAYOUT_MODE_RECORDED' || input.type === 'PAYOUT_MODE_CHANGED')
     && input.payoutMode !== 'PAYPAL' && input.payoutMode !== 'JUMPTASK'
-    && input.payoutMode !== 'GIFT_CARD')
-    errors.push('pick a payout mode: PayPal, JumpTask, or gift card');
+    && input.payoutMode !== 'GIFT_CARD'
+    && input.payoutMode !== 'CUSTODIAL_PAYOUT_ACCOUNT'
+    && input.payoutMode !== 'SELF_CUSTODY')
+    errors.push('pick a payout mode: PayPal, JumpTask, gift card, custodial payout account, or self-custody');
   if (input.type === 'PAYOUT_RECEIVED' && !input.destination)
     errors.push('payout destination kind required (PayPal / JumpTask / wallet I control / other)');
   if (input.type === 'SKIPPED' && !(input.note ?? '').trim())

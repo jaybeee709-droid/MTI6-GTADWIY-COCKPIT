@@ -1,6 +1,6 @@
 # HANDOFF — MTI6 usage-threshold save, Dec 14, 2026
 
-> **Historical snapshot — counts superseded 2026-12-15.** Body left as record at its base. Current: DEX58 52 live-leg + 2 structured + 3 gated/no-feed shell + 1 no-live-leg (options) = 58; API panel 78 keyless after Tier 13 + 7 keyed seams (separate); mobile 14 sections (4 tab + 10 stack); web screens 25. See `docs/COUNTS-REFRESH-2026-12-15.md`.
+> **Historical snapshot — counts superseded 2026-12-15 (options leg + API Tier 14).** Body left as record at its base. Current: DEX58 53 live-leg + 2 structured + 3 gated/no-feed shell + 0 no-live-leg = 58; API panel 84 keyless + 7 keyed seams (separate); mobile 14 sections (4 tab + 10 stack); web screens 25. See `docs/COUNTS-REFRESH-2026-12-15.md`.
 
 Self-contained pickup. Written by the save-at-20% watcher (owner instruction Dec 14, 2026: "Save to repo email and drives when my muse account limit reach 20% use"). Triggered at 33% of the weekly limit; weekly limit resets Dec 18, 2026 at 9:19 AM EST. One save per weekly cycle.
 

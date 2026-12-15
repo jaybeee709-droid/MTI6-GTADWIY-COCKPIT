@@ -13,8 +13,8 @@
 
 **Date:** 2026-12-07. **Historical snapshot** — counts herein
 (24 screens, 11 mobile sections) are as of that date; current counts:
-web screens 25, mobile 14 sections, DEX58 52 live-leg + 2 structured + 3 gated/no-feed shell + 1 no-live-leg (options) = 58,
-API panel 78 keyless after Tier 13 + 7 keyed seams. See
+web screens 25, mobile 14 sections, DEX58 53 live-leg + 2 structured + 3 gated/no-feed shell + 0 no-live-leg = 58,
+API panel 84 keyless after Tier 14 + 7 keyed seams. See
 `docs/COUNTS-REFRESH-2026-12-15.md`. Body left as record.
 **Governing source:** `MTI6-WORKFORCE-CONSTITUTION-V1-2.md` (the Constitution, v1.2). This MAP follows it exactly. Where this MAP and the Constitution disagree, the Constitution governs.
 **Direct sources:** `BOT-DEVELOPMENT-WORKFORCE-MAP.md` (the Bot Development Workforce Map, 2026-11-18 — the six required systems); `missions/04-master-build-roadmap.md` (the Builder Tribe Principal's first mission — Master Build Roadmap, head `8788cbd`); `missions/supporting/s08-builder-feature-inventory.md`, `s09-builder-screen-audit.md`, `s10-builder-responsive-layouts.md`, `s11-builder-missing-screens.md` (the Builder supporting docs); `FOUNDATION-ARCHITECTURE-MAP.md` (Foundation stages F1–F5); `CAPABILITY-MODEL.md` (the permission model).

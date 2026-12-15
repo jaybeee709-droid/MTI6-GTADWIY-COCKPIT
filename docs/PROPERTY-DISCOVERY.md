@@ -43,5 +43,6 @@ recorded with evidence).
 ## Map seam
 World Engine Map is the master map; Earnings is a filter on it; Crypto
 Globe is separate crypto-only. Property pins only from sourced recorded
-coordinates, else NO_PINS. Crypto counts: 52/58 live + 5
-structured, modes on 31, bots present 58/58.
+coordinates, else NO_PINS. Crypto counts: 53/58 live-leg + 2
+structured + 3 gated/no-feed + 0 no-live-leg = 58, modes on 31,
+bots present 58/58.
