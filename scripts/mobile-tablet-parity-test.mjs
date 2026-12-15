@@ -193,8 +193,12 @@ check('Earnings screen shared contract, totals unavailable',
   earningsScreen.includes('packages/knowledge-data/src/earnings-world') &&
   earningsScreen.includes('UNAVAILABLE'));
 const commandBar = read('mobile/src/components/CommandBar.tsx');
+// Lane 10 (2026-12-15): CommandBar migrated from canonical-60
+// encyclopediaSearch to the shared deepSearch (full parity);
+// pin updated to the new wiring, same honesty intent.
 check('CommandBar wired local search, mic disabled honest',
-  commandBar.includes('searchLocalRecords') && commandBar.includes('encyclopediaSearch') &&
+  commandBar.includes('searchLocalRecords') && commandBar.includes('deepSearch') &&
+  commandBar.includes('mobileSectionForSearchHit') &&
   commandBar.includes('not connected yet'));
 const launcher = read('mobile/src/components/StarLauncher.tsx');
 check('STAR launcher purple/blue/red-confirmed-only states, rule single-homed',
@@ -320,10 +324,12 @@ check('shared 44px input single-homed, screens consume it',
   (read('mobile/src/screens/OpportunitiesScreen.tsx').match(/shellStyles\.input/g) || []).length === 2 &&
   (earningsScreen.match(/shellStyles\.input/g) || []).length === 3 &&
   !earningsScreen.includes('inputStyle'));
+// Lane 10: hits are enabled (section-resolved); disabled only
+// when no navigation handler is mounted, still announced.
 check('command bar chip 44px + disabled states announced',
   commandBar.includes('metaChipBtn: { minHeight: touch.min') &&
   commandBar.includes('accessibilityState={{ disabled: true }}') &&
-  commandBar.includes('accessibilityState={{ disabled: !hit.section || !onOpenSection }}'));
+  commandBar.includes('accessibilityState={{ disabled: !onOpenSection }}'));
 const tokens = read('mobile/src/theme/tokens.ts');
 check('mobile tokens aligned to web colour law, floor token present',
   tokens.includes("bgVoid: '#050505'") && tokens.includes("purpleAi: '#8B5CFF'") &&

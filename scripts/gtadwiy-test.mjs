@@ -2,7 +2,8 @@
 import { readFileSync } from 'node:fs';
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
-const model = read('src/gtadwiy.ts');
+const model = read('packages/knowledge-data/src/gtadwiy.ts');
+const shim = read('src/gtadwiy.ts');
 const world = read('src/worlds/GtadwiyWorld.tsx');
 const types = read('src/app-types.tsx');
 const worlds = read('src/app-worlds.tsx');
@@ -17,6 +18,7 @@ const check = (name, ok) => {
   else fail++;
 };
 
+check('shared registry single home + web shim', shim.includes("export * from '../packages/knowledge-data/src/gtadwiy'"));
 check('menu exact', ['CONTINUE', 'NEW GAME', 'LOAD CHECKPOINT', 'FREE ROAM', 'SETTINGS', 'EXIT TO COCKPIT'].every((m) => model.includes(`'${m}'`)));
 check('logo line', world.includes('Grand Theft AI: Do What Is Yours'));
 check('conceptual art labelled', model.includes('CONCEPTUAL ART') && model.includes('not photorealistic'));

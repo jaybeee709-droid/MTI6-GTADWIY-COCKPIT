@@ -271,7 +271,7 @@ const priceStub = () => stubFetch((url) => {
 /* panel honesty pins */
 check('panel ships NOT_CONNECTED + UNKNOWN-never-$0 copy, gold accent, detail sheet',
   panel.includes('NOT_CONNECTED') && panel.includes('never $0.00')
-  && panel.includes('#E3B341') && panel.includes('DetailSheet')
+  && panel.includes('#D9A441') && panel.includes('DetailSheet')
   && panel.includes('PREPARE-ONLY'));
 
 finish(report);

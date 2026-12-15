@@ -689,3 +689,198 @@ export function summarizeSeries(series: AnalyticsSeries): SeriesSummary {
     latest: latestPoint(normalized.points),
   };
 }
+
+// ---------------------------------------------------------------------------
+// Depth 2 (Lane 20, Dec 15, 2026): derived analysis, still honest.
+// Derived values are labelled derived by callers; gaps never become
+// zeros, empty input yields null stats (never 0), shares exclude
+// null/negative inputs and say how many were excluded.
+// ---------------------------------------------------------------------------
+
+export interface SeriesStats {
+  count: number;
+  gapCount: number;
+  min: number | null;
+  max: number | null;
+  mean: number | null;
+  median: number | null;
+  /** Population standard deviation of real points; null when none. */
+  stdev: number | null;
+  first: { t: number; v: number } | null;
+  latest: { t: number; v: number } | null;
+  /** (latest-first)/first*100; null when either end missing or first=0. */
+  changePct: number | null;
+}
+
+/** Descriptive stats over real points only. No data => nulls, never 0. */
+export function seriesStats(
+  points: readonly AnalyticsPoint[] | null | undefined,
+): SeriesStats {
+  const normalized = normalizePoints(points);
+  const real = normalized.filter(hasValue);
+  const gapCount = normalized.length - real.length;
+  if (real.length === 0) {
+    return { count: 0, gapCount, min: null, max: null, mean: null, median: null, stdev: null, first: null, latest: null, changePct: null };
+  }
+  const values = real.map((p) => p.v).sort((a, b) => a - b);
+  const mean = values.reduce((s, v) => s + v, 0) / values.length;
+  const mid = Math.floor(values.length / 2);
+  const median = values.length % 2 ? values[mid] : (values[mid - 1] + values[mid]) / 2;
+  const variance = values.reduce((s, v) => s + (v - mean) ** 2, 0) / values.length;
+  const first = real[0];
+  const latest = real[real.length - 1];
+  return {
+    count: real.length,
+    gapCount,
+    min: values[0],
+    max: values[values.length - 1],
+    mean,
+    median,
+    stdev: Math.sqrt(variance),
+    first,
+    latest,
+    changePct: first.v !== 0 ? ((latest.v - first.v) / Math.abs(first.v)) * 100 : null,
+  };
+}
+
+/**
+ * Point-to-point percent change (derived). A point whose predecessor
+ * is a gap or zero yields a gap — never a fabricated 0% move.
+ */
+export function percentChangeSeries(
+  points: readonly AnalyticsPoint[] | null | undefined,
+): AnalyticsPoint[] {
+  const normalized = normalizePoints(points);
+  return normalized.map((point, i) => {
+    if (i === 0 || !hasValue(point)) return { t: point.t, v: null };
+    const prev = normalized[i - 1];
+    if (!hasValue(prev) || prev.v === 0) return { t: point.t, v: null };
+    return { t: point.t, v: ((point.v - prev.v) / Math.abs(prev.v)) * 100 };
+  });
+}
+
+/**
+ * SVG area path: each contiguous run closed down to the plot baseline.
+ * Gaps split the area exactly like the line; all-gap input returns ''.
+ */
+export function buildAreaPath(
+  points: readonly AnalyticsPoint[] | null | undefined,
+  box: PlotBox,
+  options: ProjectionOptions = {},
+): string {
+  const projected = projectPoints(points, box, options);
+  const plot = resolvePlot(box);
+  const subpaths: string[] = [];
+  let run: ProjectedPoint[] = [];
+  const flush = () => {
+    if (run.length === 0) return;
+    const [first, ...rest] = run;
+    let d = `M ${coord(first.x)} ${coord(plot.bottom)} L ${coord(first.x)} ${coord(first.y!)}`;
+    for (const p of rest) d += ` L ${coord(p.x)} ${coord(p.y!)}`;
+    d += ` L ${coord(run[run.length - 1].x)} ${coord(plot.bottom)} Z`;
+    subpaths.push(d);
+    run = [];
+  };
+  for (const point of projected) {
+    if (point.y == null) flush();
+    else run.push(point);
+  }
+  flush();
+  return subpaths.join(' ');
+}
+
+export interface DonutSegment {
+  id: string;
+  label: string;
+  value: number;
+  /** Share of the included total, 0..1. */
+  share: number;
+  /** SVG arc path for a donut centred in a square box of `size`. */
+  path: string;
+}
+
+export interface DonutResult {
+  segments: DonutSegment[];
+  /** Sum of included (finite, positive) values; null when none. */
+  total: number | null;
+  /** Inputs excluded as null/non-finite/non-positive — stated, not hidden. */
+  excludedCount: number;
+}
+
+/**
+ * Donut shares from caller values. Null/negative/non-finite inputs are
+ * excluded and counted; they never become a zero slice. No included
+ * value => total null and no segments (render NO_DATA).
+ */
+export function donutSegments(
+  inputs: readonly { id: string; label: string; value: number | null | undefined }[],
+  size = 120,
+  thicknessRatio = 0.32,
+): DonutResult {
+  const included = inputs.filter(
+    (i): i is { id: string; label: string; value: number } =>
+      i.value != null && Number.isFinite(i.value) && i.value > 0,
+  );
+  const excludedCount = inputs.length - included.length;
+  if (included.length === 0) return { segments: [], total: null, excludedCount };
+  const total = included.reduce((s, i) => s + i.value, 0);
+  const rOuter = size / 2;
+  const rInner = rOuter * (1 - Math.min(0.9, Math.max(0.05, thicknessRatio)));
+  const c = size / 2;
+  let angle = -Math.PI / 2;
+  const segments = included.map((input) => {
+    const share = input.value / total;
+    const sweep = share * Math.PI * 2;
+    const a0 = angle;
+    const a1 = angle + sweep;
+    angle = a1;
+    const large = sweep > Math.PI ? 1 : 0;
+    const pt = (r: number, a: number) => `${coord(c + r * Math.cos(a))} ${coord(c + r * Math.sin(a))}`;
+    const path =
+      share >= 0.9999
+        ? `M ${pt(rOuter, a0)} A ${coord(rOuter)} ${coord(rOuter)} 0 1 1 ${pt(rOuter, a0 + Math.PI)} A ${coord(rOuter)} ${coord(rOuter)} 0 1 1 ${pt(rOuter, a0)} L ${pt(rInner, a0)} A ${coord(rInner)} ${coord(rInner)} 0 1 0 ${pt(rInner, a0 + Math.PI)} A ${coord(rInner)} ${coord(rInner)} 0 1 0 ${pt(rInner, a0)} Z`
+        : `M ${pt(rOuter, a0)} A ${coord(rOuter)} ${coord(rOuter)} 0 ${large} 1 ${pt(rOuter, a1)} L ${pt(rInner, a1)} A ${coord(rInner)} ${coord(rInner)} 0 ${large} 0 ${pt(rInner, a0)} Z`;
+    return { id: input.id, label: input.label, value: input.value, share, path };
+  });
+  return { segments, total, excludedCount };
+}
+
+export interface HistogramBin {
+  lo: number;
+  hi: number;
+  count: number;
+}
+
+/**
+ * Equal-width histogram over real points only. Gaps are ignored and
+ * counted in gapCount by callers via seriesStats; empty => [].
+ */
+export function histogramBins(
+  points: readonly AnalyticsPoint[] | null | undefined,
+  binCount = 8,
+): HistogramBin[] {
+  const real = normalizePoints(points).filter(hasValue);
+  if (real.length === 0) return [];
+  const values = real.map((p) => p.v);
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const n = Math.max(1, Math.floor(binCount));
+  if (min === max) return [{ lo: min, hi: max, count: real.length }];
+  const width = (max - min) / n;
+  const bins: HistogramBin[] = Array.from({ length: n }, (_, i) => ({
+    lo: min + i * width,
+    hi: min + (i + 1) * width,
+    count: 0,
+  }));
+  for (const v of values) {
+    const idx = Math.min(n - 1, Math.floor((v - min) / width));
+    bins[idx].count += 1;
+  }
+  return bins;
+}
+
+/** Compact axis label: 1234567 -> "1.2M"; null -> "No data", never "0". */
+export function formatCompactValue(value: number | null | undefined): string {
+  if (value == null || !Number.isFinite(value)) return 'No data';
+  return new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 2 }).format(value);
+}

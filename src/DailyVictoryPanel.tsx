@@ -124,7 +124,7 @@ export const DailyVictoryPanel: React.FC<{ records?: GainRecord[]; dateLabel?: s
                 (n) => custom({ areaWeights: { ...settings.areaWeights, [r.area as VictoryAreaId]: n } }))}</span>
             ))}
           </div>
-          {violations.length > 0 && <p className="mt-1 text-[#FFB800]">Settings need fixing: {violations.join(', ')}</p>}
+          {violations.length > 0 && <p className="mt-1 text-[#FFB020]">Settings need fixing: {violations.join(', ')}</p>}
         </div>
         <div className="flex flex-wrap gap-1.5" aria-label="Celebration settings">
           {([['fullCelebration', 'Full celebration (verified only)'], ['moderateRecognition', 'Moderate recognition (estimated)'],

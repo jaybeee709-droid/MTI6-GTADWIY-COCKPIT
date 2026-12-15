@@ -24,4 +24,7 @@ check('red only verifiedActive in UI', ui.includes('verifiedActive') && !ui.incl
 check('44px targets', ui.includes('min-h-[44px]'));
 check('mounted in globe core', readFileSync('src/worlds/WorldGlobe-core.tsx', 'utf8').includes('PlanetaryControlCenter'));
 check('mobile parity same registry', readFileSync('mobile/src/components/PlanetaryControlPanel.tsx', 'utf8').includes('planetary-control-center'));
+check('every layer rolls into exactly one Earth layer', m.PCC_LAYERS.every((l) => ['physical-earth','earnings-earth','tribe-intelligence-earth','knowledge-earth'].includes(l.earthLayerId)));
+check('mode vocabulary: one canonical (28), aliases derived, other axes named', m.GLOBE_MODE_VOCABULARY.filter((v) => v.canonical).length === 1 && m.GLOBE_MODE_VOCABULARY[0].count === 28 && m.GLOBE_MODE_VOCABULARY.find((v) => v.id === 'pcc-view-aliases').count === 12 && m.GLOBE_MODE_VOCABULARY.find((v) => v.id === 'globex-modes').count === 8 && m.GLOBE_MODE_VOCABULARY.find((v) => v.id === 'explore-modes').count === 6);
+check('mobile layers sheet single block (no shellLayers double)', !readFileSync('mobile/src/screens/GlobeScreen.tsx', 'utf8').includes('shellLayers'));
 finish(report);

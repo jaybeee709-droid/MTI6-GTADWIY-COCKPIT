@@ -38,7 +38,7 @@ const StageLadder: React.FC = () => (
           title={s.meaning}
           className={`rounded border px-1.5 py-0.5 ${
             s.disabled
-              ? 'border-[#FF3B30]/60 text-[#FF3B30] line-through'
+              ? 'border-[#8E9BB5]/60 text-[#8E9BB5] line-through'
               : 'border-[#00B7FF]/50 text-white'
           }`}
         >
@@ -139,7 +139,7 @@ export const LifecyclePanel: React.FC = () => {
           <span
             key={s.id}
             className={`rounded border px-2 py-1 ${
-              s.disabled ? 'border-[#FF3B30]/50 text-[#FF3B30]' : 'border-white/15 text-[#B8B8B8]'
+              s.disabled ? 'border-[#8E9BB5]/50 text-[#8E9BB5]' : 'border-white/15 text-[#B8B8B8]'
             }`}
           >
             {s.label} {counts.byStage[s.id]}
@@ -227,15 +227,15 @@ export const LifecyclePanel: React.FC = () => {
             return (
               <div key={s.id} className="space-y-1 border-l-2 border-[#00B7FF]/40 pl-3">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className={`font-mono text-[11px] ${s.disabled ? 'text-[#FF3B30] line-through' : 'text-white'}`}>
+                  <span className={`font-mono text-[11px] ${s.disabled ? 'text-[#8E9BB5] line-through' : 'text-white'}`}>
                     {s.label}
                   </span>
-                  {s.disabled && <Lock className="h-3 w-3 text-[#FF3B30]" />}
+                  {s.disabled && <Lock className="h-3 w-3 text-[#8E9BB5]" />}
                 </div>
                 <p className="text-[11px] leading-relaxed text-[#B8B8B8]">{s.meaning}</p>
                 <p className="font-mono text-[9px] text-[#B8B8B8]">PRODUCES: {s.produces}</p>
                 {s.disabled && (
-                  <p className="font-mono text-[9px] leading-relaxed text-[#FF3B30]">
+                  <p className="font-mono text-[9px] leading-relaxed text-[#8E9BB5]">
                     {s.disabledReason}
                   </p>
                 )}

@@ -18,8 +18,19 @@ check('header fields all 14 spec fields', M.HEADER_FIELDS.length === 14
 check('snapshot all UNKNOWN null, never 0', Object.values(M.EMPTY_SNAPSHOT).every((v) => v === null));
 check('no $0 fake wealth in panel', !panel.includes('$0') || panel.includes('never shown as $0'));
 check('campus locked on unknown wealth', M.campusUnlocked(null) === false);
-check('campus locked below $3M verified', M.campusUnlocked({ amountUsd: 2_999_999, source: 't', recordedAt: 't' }) === false);
-check('campus unlocks only at verified $3M', M.campusUnlocked({ amountUsd: 3_000_000, source: 't', recordedAt: 't' }) === true);
+const W = (amountUsd, truthState, extra = {}) => ({ amountUsd, source: 'bank statement', provenance: 'owner-recorded 2026-12-15', recordedAt: '2026-12-15', truthState, ...extra });
+check('campus locked below $3M verified', M.campusUnlocked(W(2_999_999, 'VERIFIED')) === false);
+check('campus unlocks only at verified $3M', M.campusUnlocked(W(3_000_000, 'VERIFIED')) === true);
+check('4A UNVERIFIED $3M stays locked (no adapter assertion)', M.campusUnlocked(W(3_000_000, 'UNVERIFIED')) === false);
+check('4A UNKNOWN truthState stays locked', M.campusUnlocked(W(9_000_000, 'UNKNOWN')) === false);
+check('4A missing provenance stays locked', M.campusUnlocked(W(3_000_000, 'VERIFIED', { provenance: '' })) === false);
+check('4A validateWealthRecord requires provenance', M.validateWealthRecord(W(1, 'UNVERIFIED', { provenance: ' ' })).length > 0
+  && M.validateWealthRecord(W(1, 'UNVERIFIED')).length === 0 && M.validateWealthRecord(null).length === 0);
+check('4A wealthLabel honest states', M.wealthLabel(null) === 'UNKNOWN'
+  && M.wealthLabel(W(5, 'UNVERIFIED')).includes('UNVERIFIED')
+  && M.wealthLabel(W(5, 'VERIFIED')).includes('VERIFIED'));
+check('4A no asserted VERIFIED / fabricated provenance in data module',
+  !data.includes("truthState: 'VERIFIED'") && !data.includes('provenance: verified'));
 check('Florida primary places exact', M.CAMPUS_REGIONS[0].tier === 'PRIMARY'
   && M.CAMPUS_REGIONS[0].places.join() === 'Ocala,Dunnellon,Crystal River,Inverness,High Springs,Rainbow Springs');
 check('Texas secondary places exact', M.CAMPUS_REGIONS[1].tier === 'SECONDARY'
@@ -42,7 +53,7 @@ check('progress % only from recorded tasks', M.missionProgressPercent(
   { ...M.MISSION_GOALS[0], tasksRecorded: 4, tasksComplete: 1 }) === 25);
 check('no goal COMPLETE/ACTIVE faked', M.MISSION_GOALS.every((g) => g.status === 'LOCKED' || g.status === 'PLANNED'));
 check('canonical Tribe 12', M.CANONICAL_TRIBE.length === 12 && M.CANONICAL_TRIBE[0] === 'JUDAH');
-check('counts preserved 56/58+2 modes31 bots58/58', M.COUNTS_LINE.includes('56/58')
+check('counts preserved 53/58+2 modes31 bots58/58', M.COUNTS_LINE.includes('53/58')
   && M.COUNTS_LINE.includes('2 structured') && M.COUNTS_LINE.includes('31') && M.COUNTS_LINE.includes('58/58'));
 check('mounted via Settings tab, no competing nav', settings.includes("'Mission Control'")
   && settings.includes('<MissionControlPanel />'));

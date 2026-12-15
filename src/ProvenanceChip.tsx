@@ -10,8 +10,8 @@ import { fmtTime, type Observation } from './live-data';
  */
 
 const STATUS_COLORS: Record<Observation<unknown>['status'], string> = {
-  LIVE: '#32D74B', // a verified, just-fetched stream — green's legitimate use
-  CACHED: '#00B7FF',
+  LIVE: '#00B7FF', // live accent — freshness is not verification; green is verified/profit only
+  CACHED: '#2E7CF6', // electric blue: served from cache, distinct from live cyan
   STALE: '#FFB020',
   NO_DATA: '#B8B8B8',
 };

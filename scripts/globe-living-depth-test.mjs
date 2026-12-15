@@ -14,16 +14,19 @@ const bundled = execFileSync(ESBUILD, [
   '--bundle', '--format=esm', '--platform=node',
 ], { encoding: 'utf8' });
 const depth = await import(`data:text/javascript;base64,${Buffer.from(bundled).toString('base64')}`);
-const { alertTone, isRedAlert, countAlerts, edgeBadges, bubbleModel,
+const { alertTone, isRedAlert, isVerifiedActiveAlert, countAlerts, edgeBadges, bubbleModel,
   focusSummary, layerRows, roomSummaries, shouldAutoCollapse, AUTO_COLLAPSE_MS,
   exploreSelector, federationRows, TRANSPORT_ROUTES } = depth;
 
 // Colour law: red only confirmed+active.
 const hist = (...tos) => tos.map((to) => ({ to }));
-check('ACTIVE with CONFIRMED in history is red',
-  isRedAlert({ state: 'ACTIVE', history: hist('VERIFYING', 'CONFIRMED', 'ACTIVE') }));
-check('ACTIVE without history record is red (lifecycle implies confirmed)',
-  isRedAlert({ state: 'ACTIVE' }));
+const ev = [{ id: 'e1', kind: 'OWNER_OBSERVATION', summary: 'seen', source: 'provider page', recordedAt: '2026-12-15T00:00:00Z', recordedBy: 'owner' }];
+check('verified ACTIVE (CONFIRMED history + evidence) is red',
+  isVerifiedActiveAlert({ state: 'ACTIVE', history: hist('VERIFYING', 'CONFIRMED', 'ACTIVE'), evidence: ev }) &&
+  isRedAlert({ state: 'ACTIVE', history: hist('VERIFYING', 'CONFIRMED', 'ACTIVE'), evidence: ev }));
+check('ACTIVE without evidence is NOT red (canonical rule, Lane 14b)',
+  !isVerifiedActiveAlert({ state: 'ACTIVE', history: hist('VERIFYING', 'CONFIRMED', 'ACTIVE') }) &&
+  !isRedAlert({ state: 'ACTIVE' }));
 check('ACTIVE with history missing CONFIRMED is NOT red, flagged inconsistent amber',
   (() => { const t = alertTone({ state: 'ACTIVE', history: hist('VERIFYING', 'ACTIVE') });
     return !t.red && t.inconsistent && t.tone === 'amber' && t.label.includes('INCONSISTENT_RECORD'); })());
@@ -35,7 +38,7 @@ check('DETECTED/VERIFYING/RESOLVED never red',
     .every((s) => !isRedAlert({ state: s, history: hist('CONFIRMED', s) })));
 check('countAlerts separates red / confirmed / inconsistent',
   (() => { const c = countAlerts([
-      { state: 'ACTIVE', history: hist('CONFIRMED', 'ACTIVE') },
+      { state: 'ACTIVE', history: hist('CONFIRMED', 'ACTIVE'), evidence: ev },
       { state: 'CONFIRMED' },
       { state: 'ACTIVE', history: hist('ACTIVE') },
       { state: 'DETECTED' }]);
@@ -52,7 +55,7 @@ check('badges: layers measured, absence unbadged (no fake zero)',
   && badges.intelligence === null);
 check('badges: red alert badge only for confirmed+active',
   edgeBadges({ activeLayerCount: 1, activityCount: 2, provenanceCount: 5, focusRecorded: true,
-    alertCounts: countAlerts([{ state: 'ACTIVE', history: hist('CONFIRMED', 'ACTIVE') }]) })
+    alertCounts: countAlerts([{ state: 'ACTIVE', history: hist('CONFIRMED', 'ACTIVE'), evidence: ev }]) })
     .alerts.tone === 'red'
   && edgeBadges({ activeLayerCount: 1, activityCount: 0, provenanceCount: null, focusRecorded: false,
     alertCounts: countAlerts([{ state: 'CONFIRMED' }]) }).alerts.tone === 'amber');

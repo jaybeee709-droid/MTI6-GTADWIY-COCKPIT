@@ -157,11 +157,11 @@ check('invalid settings fall back to defaults with named violations',
 check('package export for victory contract + doctrine present',
   pkg.exports['./meaning-stars-victory'] === './src/meaning-stars-victory.ts' &&
   doc.includes('Anti-Fake-Win') && doc.includes('NO_BASELINE') &&
-  doc.includes('EXAMPLE_STRUCTURE') && doc.includes('56/58') &&
+  doc.includes('EXAMPLE_STRUCTURE') && doc.includes('53/58') &&
   doc.includes('IndexedDB stays v3'));
 check('World Globe layer wired, recorded sources only, D6 noted',
   core.includes('<MeaningStarsLayer />') &&
-  layer.includes('loadAngelStore') && layer.includes('isRedAlert') &&
+  layer.includes('loadAngelStore') && layer.includes('isVerifiedActiveAlert') &&
   layer.includes('loadAssignments') && layer.includes('sphere-only (D6)') &&
   layer.includes('show only green stars') && layer.includes('EXAMPLE_STRUCTURE'));
 check('World Globe Daily Victory honest NO_BASELINE wiring (no outcome registry)',

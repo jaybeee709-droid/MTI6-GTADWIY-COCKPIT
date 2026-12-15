@@ -21,7 +21,7 @@ const { check, report } = makeChecks('tool-router-equip');
 
 // Registration: K1-K6 + 7 seam tools, all disabled, grant null.
 const tools = router.listTools();
-check('13 tools registered (6 knowledge + 7 seam)', tools.length === 13, String(tools.length));
+check('16 tools registered (6 knowledge + 10 seam)', tools.length === 16, String(tools.length));
 check('all tools disabled', tools.every((t) => t.enabled === false));
 check('all grants null (proposals are not grants)', tools.every((t) => t.grant === null));
 for (const id of router.SEAM_TOOL_IDS) {
@@ -45,9 +45,9 @@ check('unknown tool equipment null', router.equipmentFor('nope') === null);
 
 // Actor profiles: capability != identity, truthful availability.
 const star = router.capabilityProfile('star');
-check('STAR proposed 13 tools', star.proposedTools.length === 13);
+check('STAR proposed 16 tools', star.proposedTools.length === 16);
 check('STAR available 0 until owner grants', star.availableTools.length === 0);
-check('STAR unavailable = proposed', star.unavailableTools.length === 13);
+check('STAR unavailable = proposed', star.unavailableTools.length === 16);
 const angel = router.capabilityProfile('angel');
 check('Angel proposal-only note (RQ5)', /RQ5/.test(angel.note));
 check('micro-worker lens encyclopedia only', router.capabilityProfile('micro-worker').knowledgeLens.join() === 'encyclopedia');

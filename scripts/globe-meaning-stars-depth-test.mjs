@@ -188,6 +188,19 @@ check('resolveStarView: cleared query cannot override colour filter',
     const cleared = d.resolveStarView({ states, density: 'standard', filter: 'intelligence', query: null });
     return withQ.visible.length === 0 && cleared.visible.length === 1
       && layer.includes('CLEAR STAR QUERY') && layer.includes('resolveStarView'); })());
+check('positional hub honesty label: contract constant + layer renders it',
+  typeof d.POSITIONAL_HUB_LABEL === 'string'
+  && /positional only/i.test(d.POSITIONAL_HUB_LABEL)
+  && /first recorded member/i.test(d.POSITIONAL_HUB_LABEL)
+  && /not a leader/i.test(d.POSITIONAL_HUB_LABEL)
+  && layer.includes('POSITIONAL_HUB_LABEL')
+  && layer.includes('positional hub + 2 recorded members'));
+check('hub is positional: first recorded member becomes hub, order decides',
+  good.constellations[0].hubStarId === 's1'
+  && d.recordedConstellationsFromGroups([{
+    id: 'c9', label: 'x', relation: 'r', provenance: 'recorded store',
+    starIds: ['s3', 's1', 's2'],
+  }]).constellations[0].hubStarId === 's3');
 check('crypto globe duplicate-text keys fixed',
   !readFileSync('src/worlds/CryptoGlobe58.tsx', 'utf8').includes('key={e}'));
 

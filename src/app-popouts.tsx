@@ -1,10 +1,14 @@
 // Split from src/App.tsx (v265) — move-only refactor, no behaviour change.
 // The public API is unchanged: see src/App.tsx (barrel).
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { LockKeyhole, ShieldCheck } from 'lucide-react';
 import { OWNER_EMAIL, googleClientId, loadGoogleIdentity, markUnlocked, mintControlPlaneSession, renderGoogleButton, verifyGoogleEmail, verifyPassword } from './owner-lock';
-import { loadKinds, type RuntimeKindMap } from './worker-runtime';
-import { BotTheater } from './worlds/BotTheater';
+import type { RuntimeKindMap } from './worker-runtime';
+// Lane 30 lazy perf: BotTheater (big-screen popout only) pulled
+// worker-runtime -> encyclopedia index into entry. Lazy chunk.
+const BotTheater = lazy(() =>
+  import('./worlds/BotTheater').then((m) => ({ default: m.BotTheater })),
+);
 import { TRIBE_PRINCIPALS } from './worlds-data';
 import { loadTasks, type WorkerTask } from './worker-tasks';
 import { loadHarvestAssignments, loadHarvestRecords, type HarvestAssignment, type HarvestRecord } from './web-harvest';
@@ -29,11 +33,13 @@ export function BigScreenPopout() {
     } catch {
       /* store unreadable — the theater renders the empty state honestly */
     }
-    try {
-      setKinds(loadKinds());
-    } catch {
-      /* same */
-    }
+    // Lane 30 lazy perf: worker-runtime statically pulled the
+    // encyclopedia index into entry; the popout only needs the
+    // recorded kinds map, loaded async (empty until it lands,
+    // same honest empty state as an unreadable store).
+    import('./worker-runtime')
+      .then((m) => setKinds(m.loadKinds()))
+      .catch(() => { /* same */ });
     try {
       setHarvestAssignments(loadHarvestAssignments());
     } catch {
@@ -59,6 +65,7 @@ export function BigScreenPopout() {
         (BOT OPERATIONS); RUNS HERE READ AS NOT YET RECORDED BECAUSE THEY ARE NOT SHARED ACROSS
         WINDOWS. TAKE-OVER IS DISABLED IN THIS WINDOW.
       </p>
+      <Suspense fallback={<p className="font-mono text-[10px] tracking-[0.2em] text-cyan-300/80">LOADING WORLD…</p>}>
       <BotTheater
         tasks={tasks}
         kinds={kinds}
@@ -74,6 +81,7 @@ export function BigScreenPopout() {
         onTakeOverTask={() => {}}
         onTakeOverHarvest={() => {}}
       />
+      </Suspense>
     </div>
   );
 }
@@ -255,7 +263,7 @@ export function OwnerLockScreen({
             </>
           )}
           {googleError && (
-            <p role="alert" className="mt-2 rounded-lg bg-[#FF3B30]/10 px-3 py-2 text-xs text-[#FF6B61]">
+            <p role="alert" className="mt-2 rounded-lg bg-[#FFB020]/10 px-3 py-2 text-xs text-[#FFB020]">
               {googleError}
             </p>
           )}
@@ -302,7 +310,7 @@ export function OwnerLockScreen({
             </form>
           )}
           {passwordError && (
-            <p role="alert" className="mt-2 rounded-lg bg-[#FF3B30]/10 px-3 py-2 text-xs text-[#FF6B61]">
+            <p role="alert" className="mt-2 rounded-lg bg-[#FFB020]/10 px-3 py-2 text-xs text-[#FFB020]">
               {passwordError}
             </p>
           )}

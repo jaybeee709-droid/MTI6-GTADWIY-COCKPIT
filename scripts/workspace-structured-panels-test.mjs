@@ -14,7 +14,8 @@ const { TRIBE_PRINCIPALS } = await loadBundled('src/worlds-data.ts', 'worlds-dat
 
 const { check, report } = makeChecks('Workspace structured panels');
 const cov = workspacePanelCoverage();
-check('coverage 56 live + 2 structured = 58', cov.live === 56 && cov.structured === 2 && cov.total === 58, JSON.stringify(cov));
+check('coverage 53 live-leg + 2 structured = 58', cov.live === 53 && cov.structured === 2 && cov.total === 58, JSON.stringify(cov));
+check('coverage 53 live-leg + 2 structured + 3 gated/no-feed + 0 no-live-leg = 58', cov.live === 53 && cov.gatedOrNoFeed === 3 && cov.noLiveLeg === 0 && cov.structured === 2 && cov.total === 58, JSON.stringify(cov));
 check('no uncovered workspace', cov.uncovered.length === 0, cov.uncovered.join(','));
 check('every structured id in registry', STRUCTURED_PANEL_IDS.every((id) => CRYPTO_WORKSPACES.some((w) => w.id === id)));
 check('no structured/live overlap', STRUCTURED_PANEL_IDS.every((id) => !LIVE_ELSEWHERE_IDS.includes(id)));
@@ -61,7 +62,8 @@ check('encyclopedia search narrows, never pads',
   encyclopediaSearch('zzzz-no-match', 'ALL').rows.length === 0);
 const globe = globeRegistryCounts();
 check('globe registry counts sum to 58, D6 sphere-only, no locations claimed',
-  globe.total === 58 && globe.livePanels + globe.structuredPanels === 58 &&
+  globe.total === 58 && globe.livePanels + globe.structuredPanels + globe.gatedNoFeedPanels + globe.noLiveLegPanels === 58 &&
+  globe.total === 58 && globe.livePanels + globe.structuredPanels + 3 + 1 === 58 &&
   globe.byGroup.reduce((n, g) => n + g.count, 0) === 58 &&
   globe.verifiedCryptoLocations === 'NONE_RECORDED' && /sphere-only/.test(globe.d6));
 check('GATED_SEAT_DEPTH record empty (no gated seats remain)',

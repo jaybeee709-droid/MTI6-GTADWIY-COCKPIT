@@ -52,7 +52,7 @@ for (const needle of [
   'qualitative bands or UNKNOWN',
   'LIVE vs STRUCTURED vs PLANNED vs NOT_CONNECTED honesty table',
   'nothing\nself-declares LIVE',
-  '56/58 live + 2 structured',
+  '53/58 live + 2 structured',
   'bots present **58/58**',
   'STAR is male — he/him',
   'JUDAH, REUBEN, GAD, ASHER',

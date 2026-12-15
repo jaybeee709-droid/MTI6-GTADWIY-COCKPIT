@@ -430,7 +430,7 @@ export function MoneyBoxMenu({
                     <div className="font-semibold text-white">Alert layer — CONFIRMED only</div>
                     {confirmed.length === 0
                       ? <p>No confirmed alerts on file. Unconfirmed intake (DETECTED/VERIFYING) is never shown as a threat; no detector feed exists.</p>
-                      : confirmed.map((a) => <p key={a.id}><span className="font-mono text-[9px] text-[#FF453A]">{a.state}</span> {a.title} · {a.severity} · source {a.source}</p>)}
+                      : confirmed.map((a) => <p key={a.id}><span className="font-mono text-[9px] text-[#FFB020]">{a.state}</span> {a.title} · {a.severity} · source {a.source}</p>)}
                   </div>
                   <p className="text-[10px]">World Globe: geographic/network/protocol linkage in the I · Globe tab; live risk hotspots and concentration layers are NOT_CONNECTED — never invented pins.</p>
                 </div>

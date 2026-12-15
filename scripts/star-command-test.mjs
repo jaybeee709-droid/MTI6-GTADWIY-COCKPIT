@@ -1,5 +1,5 @@
 // STAR Command + Bot Ops depth (Lane H): aggregation over real
-// recorded state only — DEX 56/58+2 modes 31 bots 58/58, 7
+// recorded state only — DEX 53/58+2 modes 31 bots 58/58, 7
 // Angels, Earnings seams NOT_CONNECTED, wallet NOT_CONNECTED,
 // Tribe boards UNASSIGNED honesty, read-only mission census,
 // WORKERS ACTIVE = 0 NOT_CONNECTED. No fabricated activity.
@@ -17,8 +17,8 @@ check('workers active zero not-connected', m.WORKERS_ACTIVE.count === 0
 check('honesty audit clean', m.starCommandHonestyViolations().length === 0);
 
 const cold = m.starCommandSummary({ presence: [], assignments: {}, missions: [] });
-check('dex counts preserved 56/58+2 modes31 bots58',
-  cold.dex.live === 56 && cold.dex.structured === 2 && cold.dex.total === 58
+check('dex counts preserved 53/58+2 modes31 bots58',
+  cold.dex.live === 53 && cold.dex.structured === 2 && cold.dex.total === 58
   && cold.dex.modes === 31 && cold.dex.botsPresent === 58);
 check('angels 7 approved separate registry', cold.angels.approved === 7
   && cold.angels.names.join(',') === 'MICHAEL,GABRIEL,RAPHAEL,URIEL,RAGUEL,SARIEL,REMIEL');

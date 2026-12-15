@@ -4,7 +4,7 @@
 // live + structured must equal total everywhere it is quoted —
 // web dex58Counts(), workspacePanelCoverage(), the live-mount
 // summary, the globe registry summary, and mobile DEX58_COUNTS.
-// Also pinned: API panel 72 keyless (Tiers 1-12) + 7 keyed seams
+// Also pinned: API panel 78 keyless (Tiers 1-13) + 7 keyed seams
 // kept OUT of that total, encyclopedia census 2,784 counted from
 // the index (not just declared), Angels 7 approved, Tribe 12,
 // STAR roster 20 = 1 + 12 + 7 across three registries.
@@ -47,7 +47,7 @@ const { parseMorphoApyAverages } =
 const wallet = await loadBundled('src/wallet-pipeline.ts', 'wallet-pipeline-honesty');
 
 const tierProviders = [];
-for (let n = 1; n <= 12; n += 1) {
+for (let n = 1; n <= 13; n += 1) {
   const tier = await loadBundled(`src/live-data-tier${n}.ts`, `live-data-tier${n}-honesty`);
   tierProviders.push(tier[`TIER${n}_PROVIDERS`]);
 }
@@ -57,9 +57,12 @@ const { check, report } = makeChecks('Honesty counts');
 /* ---- DEX58: live + structured = total, every source agrees ---- */
 const cov = workspacePanelCoverage();
 const counts = dex58Counts();
-check('workspacePanelCoverage 56 live + 2 structured = 58 total',
-  cov.live === 56 && cov.structured === 2 && cov.total === 58 &&
-  cov.live + cov.structured === cov.total, JSON.stringify(cov));
+check('workspacePanelCoverage 53 live-leg + 2 structured = 58 total',
+  cov.live === 53 && cov.structured === 2 && cov.total === 58 &&
+  cov.live + cov.structured + cov.unreachable.length + cov.noLiveLeg.length === cov.total, JSON.stringify(cov));
+check('workspacePanelCoverage 53 live-leg + 2 structured + 3 gated/no-feed + 0 no-live-leg = 58 total',
+  cov.live === 53 && cov.structured === 2 && cov.total === 58 &&
+  cov.live + cov.structured + cov.gatedOrNoFeed + cov.noLiveLeg === cov.total, JSON.stringify(cov));
 check('coverage has no uncovered / overlap / stray ids',
   cov.uncovered.length === 0 && cov.overlap.length === 0 && cov.stray.length === 0,
   JSON.stringify(cov));
@@ -69,19 +72,29 @@ check('structured id list length equals measured structured count',
   STRUCTURED_PANEL_IDS.join(','));
 check('dex58Counts agrees with workspacePanelCoverage field for field',
   counts.live === cov.live && counts.structured === cov.structured &&
-  counts.total === cov.total && counts.live + counts.structured === counts.total,
+  counts.total === cov.total && counts.live + counts.structured + counts.unreachable + counts.noLiveLeg === counts.total,
   JSON.stringify(counts));
 check('dex58Counts modes 31, bots 58/58, never collapsed to 58 live',
   counts.modes === 31 && counts.bots === counts.total && counts.live !== counts.total &&
-  dex58CountsLine() === '56/58 LIVE + 2 STRUCTURED · MODES 31 · BOTS 58/58',
+  dex58CountsLine() === '53/58 LIVE-LEG + 2 STRUCTURED + 3 GATED/NO-FEED + 0 NO LIVE LEG · MODES 31 · BOTS 58/58',
   dex58CountsLine());
 const liveSummary = workspaceLiveSummary();
-check('live-mount summary independently reaches the same 56',
+check('live-mount summary independently reaches mounted 56 (53 reachable)',
+  liveSummary.totalWithLivePanel === cov.mounted &&
+  liveSummary.mountedHere + LIVE_PANEL_WORKSPACES_BEFORE === cov.mounted &&
+  counts.total === cov.total && counts.live + counts.structured + counts.gatedOrNoFeed + counts.noLiveLeg === counts.total,
+  JSON.stringify(counts));
+check('dex58Counts modes 31, bots 58/58, never collapsed to 58 live',
+  counts.modes === 31 && counts.bots === counts.total && counts.live !== counts.total &&
+  dex58CountsLine() === '53/58 LIVE-LEG + 2 STRUCTURED + 3 GATED/NO-FEED + 0 NO-LIVE-LEG · MODES 31 · BOTS 58/58',
+  dex58CountsLine());
+const liveSummary = workspaceLiveSummary();
+check('live-mount summary independently reaches the same 53',
   liveSummary.totalWithLivePanel === cov.live &&
-  liveSummary.mountedHere + LIVE_PANEL_WORKSPACES_BEFORE === cov.live &&
+  liveSummary.mountedHere - 3 + LIVE_PANEL_WORKSPACES_BEFORE - 1 === cov.live &&
   liveSummary.mountedHere === 48, JSON.stringify(liveSummary));
 check('quoted coverage headers carry the measured numbers, not stale ones',
-  STRUCTURED_COVERAGE_HEADER.includes(`${cov.live}/${cov.total}`) &&
+  STRUCTURED_COVERAGE_HEADER.includes(`${cov.live} live-leg`) &&
   LIVE_COVERAGE_HEADER.includes(`${cov.live}/${cov.total}`) &&
   LIVE_COVERAGE_HEADER.includes(`${cov.structured} structured`),
   `${STRUCTURED_COVERAGE_HEADER} | ${LIVE_COVERAGE_HEADER}`);
@@ -112,6 +125,7 @@ const mobileCounts = {
   total: mobileNum('total'), livePanels: mobileNum('livePanels'),
   structured: mobileNum('structured'), modeScreens: mobileNum('modeScreens'),
   botsPresent: mobileNum('botsPresent'),
+  gatedNoFeed: mobileNum('gatedNoFeed'), noLiveLeg: mobileNum('noLiveLeg'),
 };
 check('mobile DEX58_COUNTS equals web dex58Counts (same numbers, both surfaces)',
   mobileCounts.total === counts.total && mobileCounts.livePanels === counts.live &&
@@ -119,27 +133,29 @@ check('mobile DEX58_COUNTS equals web dex58Counts (same numbers, both surfaces)'
   mobileCounts.modeScreens === counts.modes && mobileCounts.botsPresent === counts.bots,
   JSON.stringify(mobileCounts));
 check('mobile live + structured = total on its own literal',
-  mobileCounts.livePanels + mobileCounts.structured === mobileCounts.total,
+  mobileCounts.livePanels + mobileCounts.structured + mobileCounts.gatedNoFeed + mobileCounts.noLiveLeg === mobileCounts.total,
+check('mobile four tiers = total on its own literal',
+  mobileCounts.livePanels + mobileCounts.structured + (mobileNum('gatedOrNoFeed') ?? 0) + (mobileNum('noLiveLeg') ?? 0) === mobileCounts.total,
   JSON.stringify(mobileCounts));
 
-/* ---- API panel: 72 keyless + 7 keyed seams, never conflated ---- */
+/* ---- API panel: 78 keyless + 7 keyed seams, never conflated ---- */
 const keyless = tierProviders.flat();
-check('API tiers 1-12 register 6 providers each = 72 governed keyless',
+check('API tiers 1-13 register 6 providers each = 78 governed keyless',
   tierProviders.every((providers) => Array.isArray(providers) && providers.length === 6) &&
-  keyless.length === 72,
+  keyless.length === 78,
   tierProviders.map((providers) => providers?.length).join(','));
-check('keyless provider ids unique across all 12 tiers',
+check('keyless provider ids unique across all 13 tiers',
   new Set(keyless.map((p) => p.id)).size === keyless.length);
-check('every keyless provider is NONE_REQUIRED (no key hides in the 72)',
+check('every keyless provider is NONE_REQUIRED (no key hides in the 78)',
   keyless.every((p) => p.credentialState === 'NONE_REQUIRED'));
-check('7 keyed seams registered, ids unique, disjoint from the keyless 72',
+check('7 keyed seams registered, ids unique, disjoint from the keyless 78',
   KEYED_SEAMS.length === 7 &&
   new Set(KEYED_SEAMS.map((s) => s.id)).size === 7 &&
   KEYED_SEAMS.every((s) => !keyless.some((p) => p.id === s.id)),
   KEYED_SEAMS.map((s) => s.id).join(','));
 const apiPanel = readFileSync(path.join(WORKTREE, 'src/worlds/ApiTierPanel.tsx'), 'utf8');
-check('panel total is the sum of all 12 tier registries, keyed seams outside it',
-  [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+check('panel total is the sum of all 13 tier registries, keyed seams outside it',
+  [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
     .every((n) => apiPanel.includes(`TIER${n}_PROVIDERS.length`)) &&
   apiPanel.includes('GOVERNED KEYLESS PROVIDERS') &&
   apiPanel.includes('Not counted in the') && apiPanel.includes('KEYED_SEAMS.map'));

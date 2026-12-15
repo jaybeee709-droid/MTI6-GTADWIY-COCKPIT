@@ -99,7 +99,7 @@ check('owner revenue + profitability legs NOT_CONNECTED with reasons',
 
 const panel = readFileSync('src/screens/WorkspaceLivePanels.tsx', 'utf8');
 check('panel gamified colour law + quest ladder + 360px-safe wraps',
-  panel.includes('MINING QUEST') && panel.includes('#FFD60A')
+  panel.includes('MINING QUEST') && panel.includes('#D9A441')
   && panel.includes('MINING_PREPARE_PIPELINE') && panel.includes('flex-wrap'));
 const fetcher = readFileSync('src/live-data-mining.ts', 'utf8');
 check('fetcher governed, allSettled, keyless legs only',

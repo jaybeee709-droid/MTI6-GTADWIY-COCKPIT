@@ -88,13 +88,13 @@ check('stablecoin per-token carries depeg cascade',
 
 // Globe coverage fix
 const cov = workspacePanelCoverage();
-check('globe coverage 56 live + 2 structured = 58, measured vs registry',
-  cov.total === 58 && cov.live === 56 && cov.structured === 2 &&
+check('globe coverage 53 live-leg + 2 structured = 58, measured vs registry',
+  cov.total === 58 && cov.live === 53 && cov.structured === 2 &&
   cov.uncovered.length === 0 && cov.overlap.length === 0 && cov.stray.length === 0,
   JSON.stringify(cov));
 const globe = globeRegistryCounts();
 check('globe counts carry uncovered/overlap/stray, D6 sphere-only',
-  globe.livePanels + globe.structuredPanels - globe.overlap.length === globe.total &&
+  globe.livePanels + globe.structuredPanels + globe.gatedNoFeedPanels + globe.noLiveLegPanels - globe.overlap.length === globe.total &&
   globe.uncovered.length === 0 && globe.verifiedCryptoLocations === 'NONE_RECORDED');
 
 check('queued honesty guard clean', queuedIntelligenceViolations().length === 0,

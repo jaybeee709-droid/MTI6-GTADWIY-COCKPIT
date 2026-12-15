@@ -35,6 +35,8 @@ import {
   ALERT_STATES,
   ALERT_TRANSITIONS,
   SECURITY_DOMAINS,
+  normalizeEvidenceList,
+  normalizeHoldList,
   transitionGate,
   validateEvidenceInput,
   type AlertEvidence,
@@ -55,6 +57,10 @@ export {
   evidenceState,
   isVerifiedActiveAlert,
   lifecycleSummary,
+  normalizeEvidenceList,
+  normalizeEvidenceRecord,
+  normalizeHoldList,
+  normalizeHoldRecord,
   recordedEvidence,
   remediationPlan,
   starSecuritySummary,
@@ -66,6 +72,8 @@ export type {
   AlertVisibility,
   DomainSummary,
   EvidenceKind,
+  NormalizedAlertHold,
+  NormalizedList,
   SafeRemediation,
 } from '../packages/knowledge-data/src/angel-security-model';
 
@@ -126,15 +134,17 @@ export function loadAngelStore(): AngelStore {
     if (!parsed || typeof parsed !== 'object') return emptyStore();
     return {
       angels: Array.isArray(parsed.angels) ? parsed.angels : [],
-      alerts: (Array.isArray(parsed.alerts) ? parsed.alerts : []).filter(
-        (a: unknown): a is SecurityAlert =>
-          !!a &&
-          typeof a === 'object' &&
-          typeof (a as SecurityAlert).id === 'string' &&
-          (ALERT_STATES as readonly string[]).includes((a as SecurityAlert).state),
-      ),
+      alerts: (Array.isArray(parsed.alerts) ? parsed.alerts : [])
+        .filter(
+          (a: unknown): a is SecurityAlert =>
+            !!a &&
+            typeof a === 'object' &&
+            typeof (a as SecurityAlert).id === 'string' &&
+            (ALERT_STATES as readonly string[]).includes((a as SecurityAlert).state),
+        )
+        .map((a: SecurityAlert) => ({ ...a, evidence: normalizeEvidenceList(a.evidence).records })),
       remediations: Array.isArray(parsed.remediations) ? parsed.remediations : [],
-      holds: Array.isArray(parsed.holds) ? parsed.holds : [],
+      holds: normalizeHoldList(parsed.holds).records,
     };
   } catch {
     return emptyStore();
@@ -429,11 +439,11 @@ export interface AlertHold {
   releasedAt: string | null;
 }
 
+/** Holds read through the shared normalizer: legacy JS hold
+ *  shapes ({holdId, state, enteredAt, authorizedBy}) resolve to
+ *  the canonical shape; unusable entries drop, never freeze. */
 function holdsOf(store: AngelStore): AlertHold[] {
-  return (store.holds as unknown[]).filter(
-    (h): h is AlertHold =>
-      !!h && typeof h === 'object' && typeof (h as AlertHold).alertId === 'string',
-  );
+  return normalizeHoldList(store.holds).records;
 }
 
 /** The open hold on an alert, if any. */

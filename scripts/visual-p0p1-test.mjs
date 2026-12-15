@@ -42,8 +42,12 @@ check('floating window min() width + safe-area, close not red',
   strips.includes('env(safe-area-inset-bottom)') && !strips.includes('#FF3B30'));
 
 const globe = read('src/worlds/CryptoGlobe58.tsx');
+/* cg58-star was superseded 2026-12-13 by Meaning Stars twinkle classes;
+ * pin the full five-variant contract + dynamic binding instead. */
 check('crypto phone centred-name logo sphere header', globe.includes('w-[240px]') &&
-  !globe.includes('showLabel={false}') && globe.includes('cg58-star') &&
+  !globe.includes('showLabel={false}') &&
+  globe.includes('className={star.twinkleClass}') &&
+  ['slow', 'double', 'glow', 'rapid', 'beacon'].every((t) => globe.includes(`mstar-twinkle-${t}`)) &&
   !globe.includes('CRYPTO GLOBE'));
 check('58 evenly-spaced pins around wireframe sphere, phone chips min-h-44',
   globe.includes('360 - 90') && globe.includes('500 + 286 * cos') &&

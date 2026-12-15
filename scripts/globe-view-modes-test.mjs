@@ -77,10 +77,13 @@ check('mobile: modes sheet mounted, edge tab rewired, 44px, NOT_CONNECTED',
   mobileScreen.includes("tab.id === 'views' ? 'modes'") &&
   mobilePanel.includes('touch.min') && mobilePanel.includes('NOT_CONNECTED'));
 
-check('four Earth layers: physical LIVE, earnings/tribe/knowledge PARTIAL named',
+check('four Earth layers: all PARTIAL rollups (physical corrected LIVE->PARTIAL, only Roads LIVE of 11)',
   GLOBE_EARTH_LAYERS.length === 4 &&
-  GLOBE_EARTH_LAYERS[0].state === 'LIVE' &&
-  GLOBE_EARTH_LAYERS.slice(1).every((l) => l.state === 'PARTIAL') &&
+  GLOBE_EARTH_LAYERS.every((l) => l.state === 'PARTIAL') &&
+  GLOBE_EARTH_LAYERS[0].census.total === 11 && GLOBE_EARTH_LAYERS[0].census.live === 1 &&
+  GLOBE_EARTH_LAYERS.reduce((n, l) => n + l.census.total, 0) === 17 &&
+  GLOBE_EARTH_LAYERS.flatMap((l) => l.layerIds).length === 17 &&
+  new Set(GLOBE_EARTH_LAYERS.flatMap((l) => l.layerIds)).size === 17 &&
   GLOBE_EARTH_LAYERS.map((l) => l.id).join(',') ===
     'physical-earth,earnings-earth,tribe-intelligence-earth,knowledge-earth');
 
@@ -90,7 +93,7 @@ check('earnings pulse legend: green verified-only none recorded, red verified on
   EARNINGS_PULSE_LEGEND.some((l) => l.meaning.includes('Red') && l.state.includes('CONFIRMED+ACTIVE')));
 check('earnings data layers 8, sourced-only states, stream+score rules honest',
   EARNINGS_DATA_LAYERS.length === 8 &&
-  EARNINGS_DATA_LAYERS.every((l) => ['PARTIAL', 'NOT_CONNECTED', 'NO_DATA'].includes(l.state)) &&
+  EARNINGS_DATA_LAYERS.every((l) => ['PARTIAL', 'NOT_CONNECTED', 'NO_DATA'].includes(l.state) && typeof l.pccLayerId === 'string') &&
   EARNINGS_STREAM_RULE.includes('NOT_CONNECTED') &&
   EARNINGS_SCORE_RULE.includes('never one unexplained score'));
 

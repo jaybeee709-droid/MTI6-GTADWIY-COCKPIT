@@ -19,8 +19,8 @@ const { structuredPanelFor, workspacePanelCoverage } =
 
 const { check, report } = makeChecks('Structured immersive');
 const cov = workspacePanelCoverage();
-check('counts stay distinct 56 live + 2 structured = 58',
-  cov.live === 56 && cov.structured === 2 && cov.total === 58, JSON.stringify(cov));
+check('counts stay distinct 53 live-leg + 2 structured = 58',
+  cov.live === 53 && cov.structured === 2 && cov.total === 58, JSON.stringify(cov));
 check('exactly the 2 structured ids have environments',
   JSON.stringify(Object.keys(STRUCTURED_IMMERSIVE).sort()) ===
   JSON.stringify(['encyclopedia', 'globe']));

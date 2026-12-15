@@ -58,23 +58,26 @@ check('stale heartbeat = NOT_CONNECTED, active 0 (never assumed alive)',
   rc.workersActive(T0 + rc.HEARTBEAT_FRESH_MS + 1).count === 0);
 
 // Tool grants: fail-closed, ceiling = parent
-check('no grant = deny', rc.checkToolGrant(live, 'archive-write').ok === false);
+check('no grant = deny', rc.checkToolGrant(live, 'encyclopedia-read').ok === false);
 check('grant beyond parent tool ceiling refused',
-  rc.grantTool(sol.workerId, { toolId: 'archive-write', permissionClass: 'READ_ONLY', grantedBy: 'tribe-judah', parentToolIds: [] }).ok === false);
+  rc.grantTool(sol.workerId, { toolId: 'encyclopedia-read', permissionClass: 'READ_ONLY', grantedBy: 'owner', parentToolIds: [] }).ok === false);
 const grant = rc.grantTool(sol.workerId, {
-  toolId: 'archive-write', permissionClass: 'READ_ONLY', grantedBy: 'tribe-judah',
-  parentToolIds: ['archive-write'], capabilityState: 'AVAILABLE', now: T0,
+  toolId: 'encyclopedia-read', permissionClass: 'READ_ONLY', grantedBy: 'owner',
+  parentToolIds: ['encyclopedia-read'], capabilityState: 'AVAILABLE', now: T0,
 });
 check('grant recorded within ceiling', grant.ok && grant.value.capabilityState === 'AVAILABLE');
 
 // Enforcement chain
-const base = { workerId: sol.workerId, toolId: 'archive-write', permissionClass: 'READ_ONLY', now: T0 + 1000 };
+const base = { workerId: sol.workerId, toolId: 'encyclopedia-read', permissionClass: 'READ_ONLY', now: T0 + 1000 };
 check('enforce: no router verdict = DENY at TOOL_ROUTER (fail-closed)',
   rc.authorizeExecution(base).verdict === 'DENY' && rc.authorizeExecution(base).stage === 'TOOL_ROUTER');
 check('enforce: router deny = DENY',
   rc.authorizeExecution({ ...base, routerDecision: { allowed: false, reason: 'router: no' } }).verdict === 'DENY');
-check('enforce: full chain pass = EXECUTE',
-  rc.authorizeExecution({ ...base, routerDecision: { allowed: true, reason: 'router: granted' } }).verdict === 'EXECUTE');
+check('enforce: forged caller routerDecision ignored = DENY at TOOL_ROUTER (computed verdict, tool ungranted in router)',
+  rc.authorizeExecution({ ...base, routerDecision: { allowed: true, reason: 'router: granted' } }).verdict === 'DENY' &&
+  rc.authorizeExecution({ ...base, routerDecision: { allowed: true, reason: 'x' } }).stage === 'TOOL_ROUTER');
+check('grant by non-owner refused', rc.grantTool(sol.workerId, { toolId: 'search', permissionClass: 'READ_ONLY', grantedBy: 'tribe-judah', parentToolIds: ['search'] }).ok === false);
+check('grant of unregistered tool refused', rc.grantTool(sol.workerId, { toolId: 'archive-write', permissionClass: 'READ_ONLY', grantedBy: 'owner', parentToolIds: ['archive-write'] }).ok === false);
 check('enforce: stale heartbeat = DENY at RUNTIME_CORE',
   rc.authorizeExecution({ ...base, now: T0 + rc.HEARTBEAT_FRESH_MS + 1, routerDecision: { allowed: true, reason: 'x' } }).stage === 'RUNTIME_CORE');
 check('enforce: TRANSACTIONAL = DENY at PERMISSION_LAW',
@@ -111,7 +114,7 @@ check('Bot DNA complete, economy UNKNOWN never zero, accuracy null',
 const rep = rc.recordOutcome(rc.recordOutcome(dna.reputation, 'COMPLETE'), 'FAILED');
 check('reputation from recorded outcomes only', rep.tasksCompleted === 1 && rep.accuracy === 0.5);
 const five = (over) => rc.fiveLayerCheck({
-  worker: rc.getWorker(sol.workerId), toolId: 'archive-write', permissionClass: 'READ_ONLY',
+  worker: rc.getWorker(sol.workerId), toolId: 'encyclopedia-read', permissionClass: 'READ_ONLY',
   auditRecorded: true, now: T0 + 1000, ...over,
 });
 check('5-layer: pass', five({}).allowed === true);

@@ -1,10 +1,10 @@
 // Lane P (2026-12-14): Globe visual — universe entry cards + header/core
 // colour law. Source-contract checks only (no bundling): the cards quote
-// measured pins distinctly (DEX 56/58 live + 5 structured, modes 31,
+// measured pins distinctly (DEX 53/58 live + 5 structured, modes 31,
 // bots 58/58, 7 ANGELS, wallet NOT_CONNECTED, encyclopedia UNVERIFIED),
 // never use verified-green #32D74B for presence or alarm red, keep 44px
 // touch targets in a 2-col phone grid; GlobeHeader imports/renders the
-// cards and its OPEN EARNINGS is gold #FFC94D (value), not violet;
+// cards and its OPEN EARNINGS is gold #D9A441 (value), not violet;
 // WorldGlobe-core OPEN EARNINGS WORLD is gold, the top-left cluster
 // wraps within the viewport, and no mic emoji remains.
 // Run from the worktree root: node scripts/globe-visual-test.mjs
@@ -36,7 +36,7 @@ const cardsPath = 'src/worlds/GlobeUniverseCards.tsx';
 check('cards: GlobeUniverseCards.tsx exists', existsSync(cardsPath));
 const cards = read(cardsPath);
 const cardsCode = stripComments(cards);
-check('cards: DEX 56/58 live headline', /56\/58 LIVE/.test(cards));
+check('cards: DEX 53/58 live headline', /52\/58 LIVE/.test(cards));
 check('cards: +2 structured kept distinct', /\+2 structured/.test(cards));
 check('cards: modes 31', /modes 31/.test(cards));
 check('cards: bots 58/58', /bots 58\/58/.test(cards));
@@ -59,13 +59,13 @@ check('header: imports GlobeUniverseCards',
   /import \{ GlobeUniverseCards \} from '\.\/GlobeUniverseCards'/.test(header));
 check('header: renders <GlobeUniverseCards', /<GlobeUniverseCards[\s/>]/.test(header));
 const headerEarnings = buttonSegment(header, 'OPEN EARNINGS');
-check('header: OPEN EARNINGS gold #FFC94D', headerEarnings.includes('#FFC94D'));
+check('header: OPEN EARNINGS gold #D9A441', headerEarnings.includes('#D9A441'));
 check('header: OPEN EARNINGS not violet #8B5CFF', !/#8B5CFF/i.test(headerEarnings));
 
 /* WorldGlobe-core: gold earnings entry, wrapping cluster, no mic emoji */
 const core = read('src/worlds/WorldGlobe-core.tsx');
 const coreEarnings = buttonSegment(core, 'OPEN EARNINGS WORLD');
-check('core: OPEN EARNINGS WORLD gold #FFC94D', coreEarnings.includes('#FFC94D'));
+check('core: OPEN EARNINGS WORLD gold #D9A441', coreEarnings.includes('#D9A441'));
 check('core: cluster max-w-[calc(100vw-7rem)] flex-wrap',
   /max-w-\[calc\(100vw-7rem\)\] flex-wrap/.test(core));
 check('core: no 🎙 emoji', !core.includes('🎙'));

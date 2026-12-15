@@ -165,5 +165,20 @@ check('contrast floor 2: no white/45, zinc-500 text, or dim placeholders swept',
   !read('src/worlds/ApiTierPanel.tsx').includes('text-white/45') &&
   !read('src/worlds/MistakeAlertsPanel.tsx').includes('zinc-600'));
 
+/* Lane 25 a11y-2 (2026-12-15): new panels (Mining Store, PCC,
+ * Earnings) 10px text floor, contrast floor, 44px targets. */
+const a11y2Files = ['MiningAppsPanel','MiningGiftPanel','MiningPerfectionPanel','MiningSourcesPanel','MiningStrategyPanel','PlanetaryControlCenter','EarningsEnginePanel','EarningsImmersiveShell','EarningsLivePanel','EarningsMapModesPanel','EarningsReviewPanel','EarningsScreensPanel','EarningsSitemapPanel','EarningsVenturesPanel','EarningsWorld','EarningsWorldMap','EarningSourcesPanel','FreeRoamToggle','earnings-design']
+  .map((n) => read(`src/worlds/${n}.tsx`));
+check('a11y2 new panels 10px text floor (no 7/8/9px)',
+  a11y2Files.every((f) => !/text-\[[789]px\]/.test(f)));
+check('a11y2 new panels contrast floor (no white/40 or white/45 text)',
+  a11y2Files.every((f) => !f.includes('text-white/40') && !f.includes('text-white/45')));
+check('a11y2 Earnings note form + map record rows 44px',
+  read('src/worlds/EarningsWorld.tsx').includes('flex min-h-[44px] min-w-[44px] items-center justify-center rounded bg-[#8B5CFF]') &&
+  read('src/worlds/EarningsWorldMap.tsx').includes('block min-h-[44px] w-full py-2'));
+check('a11y2 PCC rail targets 44px labelled',
+  read('src/worlds/PlanetaryControlCenter.tsx').includes('aria-label="Expand toggle wall drawer"') &&
+  read('src/worlds/PlanetaryControlCenter.tsx').includes('min-h-[44px] min-w-[44px]'));
+
 console.log(`\n${pass}/${pass + fail} checks passed`);
 process.exit(fail ? 1 : 0);

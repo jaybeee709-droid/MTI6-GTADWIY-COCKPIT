@@ -202,18 +202,21 @@ check('appearance.css: no severity stripe uses the success (green) var',
 
 /* Canonical status maps in components. */
 const provenance = read('src/ProvenanceChip.tsx');
-check('ProvenanceChip: LIVE green, STALE amber, NO_DATA grey (absence never green/red/blue/violet)',
-  /LIVE:\s*'#32D74B'/.test(provenance)
+check('ProvenanceChip: LIVE cyan, CACHED electric blue, STALE amber, NO_DATA grey (freshness is not verification; green is verified/profit only)',
+  /LIVE:\s*'#00B7FF'/.test(provenance)
+  && /CACHED:\s*'#2E7CF6'/.test(provenance)
   && /STALE:\s*'#FFB020'/.test(provenance)
-  && /NO_DATA:\s*'#B8B8B8'/.test(provenance));
+  && /NO_DATA:\s*'#B8B8B8'/.test(provenance)
+  && !/#32D74B/.test(provenance));
 
 const shared = read('src/screens/shared.tsx');
-check('StatusPill guard: absence status downgrades ok/bad tone to neutral',
+check('StatusPill guard: absence status downgrades ok/bad/live tone to neutral',
   /absence is never green/.test(shared)
   && /UNAVAILABLE\|NO\[_ \]DATA\|NOT\[_ \]CONNECTED\|UNKNOWN/.test(shared)
-  && /absence && \(tone === 'ok' \|\| tone === 'bad'\) \? 'neutral'/.test(shared));
-check('StatusPill tones: ok green, bad red, warn amber, neutral grey',
+  && /absence && \(tone === 'ok' \|\| tone === 'bad' \|\| tone === 'live'\) \? 'neutral'/.test(shared));
+check('StatusPill tones: ok green (verified/profit only), live cyan (presence/freshness), bad red, warn amber, neutral grey',
   /ok:\s*'[^']*#32D74B/.test(shared)
+  && /live:\s*'[^']*#00B7FF/.test(shared)
   && /bad:\s*'[^']*#FF3B30/.test(shared)
   && /warn:\s*'[^']*#FFB020/.test(shared)
   && /neutral:\s*'[^']*#B8B8B8/.test(shared));
@@ -250,7 +253,7 @@ const CALM = /\bidle\b|quiet|\bnormal\b|calm|healthy|success|verified|profit|all
 
 const goodContext = [
   ['green near verified/profit/success naming', hexRe(LAW.green),
-    /verified|profit|success|executed|gain|positive|optimal|healthy|\blive\b|complete|owned|earned|victory/i, 12],
+    /verified|profit|success|executed|gain|positive|optimal|healthy|complete|owned|earned|victory/i, 12],
   ['red near alert/critical naming', hexRe(LAW.red),
     /alert|critical|danger|urgent|alarm|error|fail|loss|negative|blocked|denied|prohibited|violation/i, 8],
   ['violet near STAR/AI/bot naming', hexRe(LAW.violet),
@@ -283,6 +286,8 @@ const direct = [
     /(verified|profit|success|executed)['"]?\s*[:=][^\n]*#FFB020/i],
   ['no danger label directly mapped to green',
     /(critical|danger|loss|negative)['"]?\s*[:=][^\n]*#32D74B/i],
+  ['no LIVE/ACTIVE/RUNNING presence label directly mapped to green (cyan is the live accent)',
+    /(LIVE|ACTIVE|RUNNING)['"]?\s*[:=][^\n]*#32D74B|(LIVE|ACTIVE|RUNNING)['"]?\s*\?\s*['"`][^'"`]*#32D74B/i],
 ];
 for (const [name, re] of direct) {
   const hits = [];
@@ -330,7 +335,7 @@ for (const [name, hex, kw, ceiling] of suspicious) {
 /* Headline window checks (±3 lines, keyword not on the hex line):
  * palette neighbours are expected here; ceiling pins the count. */
 const windowed = [
-  ['green + absence label within ±3 lines (window-only)', hexRe(LAW.green), ABSENCE, 8],
+  ['green + absence label within ±3 lines (window-only)', hexRe(LAW.green), ABSENCE, 5], // ratcheted 8->5 Dec 15 prov-chip sweep (LIVE chips cyan)
   ['red family + calm/idle/normal within ±3 lines (window-only)', RED_FAMILY, CALM, 9],
 ];
 for (const [name, hex, kw, ceiling] of windowed) {

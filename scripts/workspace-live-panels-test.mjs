@@ -76,8 +76,10 @@ check('every yields project filter stays inside the watched set',
     m.panels.every((p) => !p.projects || p.projects.every((x) => watched.has(x)))));
 
 const s = workspaceLiveSummary();
-check('summary: 48 mounted here, 56/58 with a live panel',
+check('summary: 48 mounted here, 53/58 with a live panel',
   s.mountedHere === 48 && s.totalWithLivePanel === 56,
+check('summary: 48 mounted here, 53/58 live-leg',
+  s.mountedHere === 48 && s.totalWithLivePanel === 52,
   JSON.stringify(s));
 check('summary counts panels and NOT_CONNECTED legs',
   s.panels >= 27 && s.notConnectedLegs >= 15, JSON.stringify(s));

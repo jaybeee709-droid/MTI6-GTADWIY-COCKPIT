@@ -27,28 +27,43 @@ const { check, report } = makeChecks('Platform evidence depth');
 // 1. truth-drift: headers derived from measured coverage
 const cov = workspacePanelCoverage();
 const summary = workspaceLiveSummary();
-check('measured coverage 56 live / 2 structured / 58 total',
-  cov.total === 58 && cov.live === 56 && cov.structured === 2 &&
+check('measured coverage 53 live-leg / 2 structured / 58 total',
+  cov.total === 58 && cov.live === 53 && cov.structured === 2 && cov.unreachable.length === 3 && cov.noLiveLeg.length === 1 && cov.live+cov.structured+cov.unreachable.length+cov.noLiveLeg.length === 58 &&
   cov.uncovered.length === 0 && cov.overlap.length === 0 && cov.stray.length === 0,
   JSON.stringify(cov));
 check('live summary agrees with coverage (mountedHere + 8 elsewhere = live)',
-  summary.totalWithLivePanel === cov.live && summary.mountedHere + 8 === cov.live,
+  summary.totalWithLivePanel === cov.mounted && summary.mountedHere + 8 === cov.mounted,
   JSON.stringify(summary));
 check('LIVE_COVERAGE_HEADER matches measured numbers',
   LIVE_COVERAGE_HEADER ===
-    `mounts ${summary.mountedHere} workspaces; ${cov.live}/${cov.total} with a governed live panel; ${cov.structured} structured`,
+    `mounts ${summary.mountedHere} workspaces; ${cov.live}/${cov.total} reachable live-leg; ${cov.structured} structured; ${cov.unreachable.length} gated/no-feed; ${cov.noLiveLeg.length} no live leg`,
   LIVE_COVERAGE_HEADER);
 check('STRUCTURED_COVERAGE_HEADER matches measured numbers',
   STRUCTURED_COVERAGE_HEADER ===
-    `${summary.mountedHere} mounted there + lending + 7 CW-6 = ${cov.live}/${cov.total}; these ${cov.structured} workspaces`,
+    `${cov.live}/${cov.total} reachable live-leg + ${cov.structured} structured + ${cov.unreachable.length} gated/no-feed shell + ${cov.noLiveLeg.length} no-live-leg; these ${cov.structured} workspaces`,
+check('measured coverage 53 live-leg / 2 structured / 3 gated-no-feed / 1 no-live-leg / 58 total',
+  cov.total === 58 && cov.live === 53 && cov.gatedOrNoFeed === 3 && cov.noLiveLeg === 0 && cov.structured === 2 &&
+  cov.uncovered.length === 0 && cov.overlap.length === 0 && cov.stray.length === 0,
+  JSON.stringify(cov));
+check('live summary agrees with coverage (mountedHere + 8 elsewhere = live)',
+  summary.totalWithLivePanel === cov.live && summary.mountedHere - 3 + 8 - 1 === cov.live,
+  JSON.stringify(summary));
+check('LIVE_COVERAGE_HEADER matches measured numbers',
+  LIVE_COVERAGE_HEADER ===
+    `mounts ${summary.mountedHere} workspaces (3 recorded-but-unmounted gated/no-feed); ${cov.live}/${cov.total} live-leg; ${cov.structured} structured; ${cov.gatedOrNoFeed} gated/no-feed; ${cov.noLiveLeg} no-live-leg`,
+  LIVE_COVERAGE_HEADER);
+check('STRUCTURED_COVERAGE_HEADER matches measured numbers',
+  STRUCTURED_COVERAGE_HEADER ===
+    `${cov.live} live-leg + ${cov.structured} structured + ${cov.gatedOrNoFeed} gated/no-feed + ${cov.noLiveLeg} no-live-leg = ${cov.total}; these ${cov.structured} workspaces`,
   STRUCTURED_COVERAGE_HEADER);
 for (const f of ['src/workspace-live-panels.ts', 'src/workspace-structured-panels.ts',
   'src/screens/WorkspaceStructuredPanel.tsx', 'src/screens/CryptoWorkspaces-surface.tsx']) {
   const text = readFileSync(path.join(WORKTREE, f), 'utf8');
   check(`${f} carries no stale coverage claim`,
     !/35\/58|23 workspaces|mounts 27/.test(text));
-  check(`${f} states measured 56/58 or 2 structured`,
+  check(`${f} states measured 53/58 or 2 structured`,
     /56\/58|2 workspaces|2 structured/.test(text));
+    /52\/58|53 live-leg|2 workspaces|2 structured/.test(text));
 }
 check('structured + live honesty guards clean',
   structuredPanelViolations().length === 0 && workspaceLiveHonestyViolations().length === 0,

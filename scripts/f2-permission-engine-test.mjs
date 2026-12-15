@@ -427,11 +427,14 @@ check('M7 withGatePass runs the adapter on a live pass', wrapped.ok === true && 
 const wrappedBad = boundary.withGatePass(null, 'knowledge-systems', 'READ', NOW, () => 'read-ok');
 check('M8 withGatePass refuses a direct call', wrappedBad.ok === false);
 
-/* --- N. Audit-read gate (Q2/Q2a/Q3 unruled) --- */
+/* --- N. Audit-read gate (Recall Q1/Q2/Q2a ruled; Q3 unruled) --- */
 check('N1 owner may read the audit trail', checkAuditRead(owner).allowed === true);
 check('N2 STAR may read the audit trail to report', checkAuditRead(star).allowed === true);
-check('N3 principal self-read denied (deferred)', checkAuditRead(dan).allowed === false && checkAuditRead(dan).reason === 'self-read-deferred');
-check('N4 worker self-read denied (deferred)', checkAuditRead(worker).allowed === false);
+check('N3 principal own audit record allowed (Q2 actor, DAN alias)', checkAuditRead(dan, { actor: { kind: 'principal', principalId: 'manasseh' }, target: { kind: 'registry' } }).allowed === true);
+check('N3b principal own audit record allowed (Q2 target)', checkAuditRead(dan, { actor: { kind: 'star' }, target: { kind: 'principal', principalId: 'dan' } }).allowed === true);
+check('N3c principal other-holder audit record denied, no identity', checkAuditRead(dan, { actor: { kind: 'principal', principalId: 'judah' }, target: { kind: 'principal', principalId: 'levi' } }).allowed === false);
+check('N3d principal audit read without own record denied', checkAuditRead(dan).allowed === false);
+check('N4 worker self-read denied (Q3 unruled)', checkAuditRead(worker, { actor: { kind: 'worker', workerId: 'worker-1' }, target: { kind: 'worker', workerId: 'worker-1', parentPrincipalId: 'dan' } }).allowed === false);
 
 /* --- O. Envelope --- */
 const envVerdict = decide(baseCheck({ verb: 'WRITE', domain: 'github', writeCategory: 'infrastructure', resource: { kind: 'repository', id: 'repo-1' }, authority: { kind: 'approval-card', ref: 'card-9' }, context: { workId: 'work-1', missionId: 'mission-1', callingComponent: 'Mission Engine' } }), [grant({ verb: 'WRITE', domain: 'github', level: 'READ_WRITE_APPROVAL' })], OBSERVE);

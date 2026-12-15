@@ -69,7 +69,7 @@ check('advisor: unknown question answered UNKNOWN honestly',
 
 check('web panel mounted in EarningsWorld, colour law, 44px, no green/red',
   earnings.includes('<MiningStrategyPanel />') && panel.includes('minHeight: 44')
-  && panel.includes('#8B5CFF') && panel.includes('#d4a017') && panel.includes('#FFB020')
+  && panel.includes('#8B5CFF') && panel.includes('#D9A441') && panel.includes('#FFB020')
   && !panel.includes('#32D74B') && !panel.includes('#FF3B30'));
 check('mobile parity mounted, touch.min, same registry, no new section',
   mobileEarnings.includes('<MiningStrategyPanel />') && mobile.includes('touch.min')

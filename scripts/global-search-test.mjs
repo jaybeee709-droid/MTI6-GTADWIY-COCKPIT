@@ -13,13 +13,13 @@ installLocalStorageShim();
 
 // loadBundled joins the entry onto the worktree root, so the
 // packages/ path loads directly — no src/ re-export needed.
-const { deepSearch, flattenHits } =
+const { deepSearch, flattenHits, resolveSearchTarget, mobileSectionForSearchHit, SEARCH_TARGET_MOBILE_SECTION } =
   await loadBundled('packages/knowledge-data/src/global-search.ts', 'global-search');
 
 const { check, report } = makeChecks('Global search');
 
 const SCREENS = [
-  { id: 'earnings', label: 'Earnings', accent: '#D4AF37' },
+  { id: 'earnings', label: 'Earnings', accent: '#D9A441' },
   { id: 'bots', label: 'Bot Ops', accent: '#8B5CFF' },
 ];
 const groupOf = (result, kind) => result.groups.find((g) => g.kind === kind);
@@ -93,7 +93,7 @@ check("seam hit ('franchises') carries truthState NOT_CONNECTED",
 const earningsScreen = groupOf(deepSearch('earnings', SCREENS), 'screen');
 check("passed-in screens are indexed ('earnings' → screen hit, targetWorld = screen id)",
   !!earningsScreen && earningsScreen.hits.some((h) =>
-    h.id === 'screen:earnings' && h.targetWorld === 'earnings' && h.accent === '#D4AF37'),
+    h.id === 'screen:earnings' && h.targetWorld === 'earnings' && h.accent === '#D9A441'),
   JSON.stringify(earningsScreen?.hits));
 
 // --- group cap with honest totals ---
@@ -126,5 +126,35 @@ check('flattenHits order matches groups order exactly',
   JSON.stringify(flatIds) === JSON.stringify(groupIds) && flatIds.length > 0);
 check('flattenHits of NO_DATA / EMPTY_QUERY is empty',
   flattenHits(nonsense).length === 0 && flattenHits(empty).length === 0);
+
+// --- Lane 10: target resolution + mobile parity map ---
+const KNOWN_WORLDS = ['globe','crypto','earnings','bots','wallet','opportunities','positions','encyclopedia','security','settings','cockpit-status','knowledge','mission-tasks','mission-projects','resource-tracker','crypto-market','bot-profile','operations','accounts-finance','web-bot-work','data-analytics','crypto-workspaces','money-radar','opportunity-dashboard','gtadwiy'];
+const known = resolveSearchTarget('encyclopedia', KNOWN_WORLDS);
+check('known target resolves known, no notice',
+  known.known && known.world === 'encyclopedia' && known.notice === null);
+const unknown = resolveSearchTarget('no-such-world', KNOWN_WORLDS);
+check('unknown target → globe + NAMED notice (never silent)',
+  !unknown.known && unknown.world === 'globe' && /UNKNOWN WORLD 'no-such-world'/.test(unknown.notice),
+  JSON.stringify(unknown));
+
+const MOBILE_SECTIONS = ['globe','crypto-world','bot-ops','opportunities','earnings','positions','encyclopedia','operations','accounts','security','settings'];
+check('every one of the 25 web worlds maps to a real mobile section',
+  KNOWN_WORLDS.every((w) => MOBILE_SECTIONS.includes(SEARCH_TARGET_MOBILE_SECTION[w])),
+  JSON.stringify(KNOWN_WORLDS.filter((w) => !MOBILE_SECTIONS.includes(SEARCH_TARGET_MOBILE_SECTION[w]))));
+// Every deepSearch hit kind target resolves on mobile (enabled, not dead):
+const parityHits = ['lending', 'michael', 'judah', 'franchises', 'earnings']
+  .flatMap((q) => flattenHits(deepSearch(q, SCREENS)));
+check('workspace/encyclopedia/angel/tribe/earnings hits all resolve to mobile sections',
+  parityHits.length > 0 && parityHits.every((h) => mobileSectionForSearchHit(h, MOBILE_SECTIONS).known),
+  JSON.stringify(parityHits.map((h) => [h.kind, h.targetWorld])));
+const wsHit = parityHits.find((h) => h.kind === 'workspace');
+check('workspace hit → crypto-world section (CommandBar enabled)',
+  !!wsHit && mobileSectionForSearchHit(wsHit, MOBILE_SECTIONS).world === 'crypto-world');
+const encHit = parityHits.find((h) => h.kind === 'encyclopedia');
+check('encyclopedia hit → encyclopedia section (CommandBar enabled)',
+  !!encHit && mobileSectionForSearchHit(encHit, MOBILE_SECTIONS).world === 'encyclopedia');
+const orphan = mobileSectionForSearchHit({ targetWorld: 'no-such-world' }, MOBILE_SECTIONS);
+check('unhosted target → globe + named notice',
+  !orphan.known && orphan.world === 'globe' && /No mobile section hosts/.test(orphan.notice));
 
 report();

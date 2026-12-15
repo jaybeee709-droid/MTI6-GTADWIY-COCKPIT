@@ -5,7 +5,7 @@
 // candidate names provenance + fallback + TTL + probe-first,
 // no candidate claims LIVE or carries a secret shape, readiness
 // is qualitative from recorded inputs only, counts stay
-// 56/58+2 distinct, and web + mobile render the same contract.
+// 53/58+2 distinct, and web + mobile render the same contract.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { loadBundled, makeChecks, installLocalStorageShim, WORKTREE } from './workforce-test-helpers.mjs';
@@ -22,11 +22,11 @@ const { dex58Counts } =
 
 const { check, report } = makeChecks('Structured bridges');
 const cov = workspacePanelCoverage();
-check('counts stay distinct 56 live + 2 structured = 58',
-  cov.live === 56 && cov.structured === 2 && cov.total === 58, JSON.stringify(cov));
+check('counts stay distinct 53 live-leg + 2 structured = 58',
+  cov.live === 53 && cov.structured === 2 && cov.total === 58, JSON.stringify(cov));
 const counts = dex58Counts();
-check('dex58 counts 56/58+2 modes 31 bots 58/58 never collapsed',
-  counts.live === 56 && counts.structured === 2 && counts.total === 58 &&
+check('dex58 counts 53/58+2 modes 31 bots 58/58 never collapsed',
+  counts.live === 53 && counts.structured === 2 && counts.total === 58 &&
   counts.modes === 31 && counts.bots === 58, JSON.stringify(counts));
 check('exactly the 2 structured ids carry bridges',
   JSON.stringify(Object.keys(STRUCTURED_BRIDGES).sort()) ===
