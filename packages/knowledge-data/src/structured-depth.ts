@@ -25,7 +25,7 @@
  * and labels live/structured split UNKNOWN until the panel
  * mapping itself moves to packages. Scanner lanes/entry shape
  * are single-homed here; src/opportunity-scanner.ts re-exports. */
-import { CANONICAL_60, ENCYCLOPEDIA_COUNTS, ENCYCLOPEDIA_FAMILIES } from './encyclopedia-data';
+import { CANONICAL_60, ENCYCLOPEDIA_COUNTS, ENCYCLOPEDIA_FAMILIES } from './encyclopedia-core';
 import { CRYPTO_WORKSPACE_GROUPS, CRYPTO_WORKSPACES } from './crypto-workspaces-data';
 import { DIMENSION_STATES, PENDING_DIMENSIONS, RISK_DIMENSIONS } from './cost-risk-data';
 
@@ -141,6 +141,7 @@ export const ENCYCLOPEDIA_FAMILY_COUNT = ENCYCLOPEDIA_FAMILIES.length;
 
 export interface WorkspacePanelCoverageLike {
   total: number; live: number; structured: number;
+  gatedOrNoFeed?: number; noLiveLeg?: number;
   uncovered: string[]; overlap: string[]; stray: string[];
 }
 
@@ -229,7 +230,7 @@ export function structuredDepthViolations(coverage: WorkspacePanelCoverageLike):
   if (encyclopediaSearch('', 'VERIFIED').rows.length !== 0) bad.push('encyclopedia-verified-claim');
   const globe = globeRegistryCounts(coverage);
   if (globe.byGroup.reduce((n, g) => n + g.count, 0) !== globe.total) bad.push('globe-group-sum');
-  if (globe.livePanels + globe.structuredPanels - globe.overlap.length !== globe.total)
+  if (globe.livePanels + globe.structuredPanels + (coverage.gatedOrNoFeed ?? 0) + (coverage.noLiveLeg ?? 0) - globe.overlap.length !== globe.total)
     bad.push('globe-coverage-sum');
   if (globe.uncovered.length) bad.push(`globe-uncovered:${globe.uncovered.join(',')}`);
   if (globe.overlap.length) bad.push(`globe-overlap:${globe.overlap.join(',')}`);

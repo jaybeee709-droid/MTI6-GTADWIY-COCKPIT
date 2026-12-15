@@ -30,13 +30,16 @@
  * response. States: LIVE / PAGE_OPEN / SERVER_TICK / PLANNED /
  * NOT_CONNECTED — the same vocabulary as the capability board. */
 
+import { ANGEL_REGISTRY } from './angel-registry';
+
 export type PresenceState = 'LIVE' | 'PAGE_OPEN' | 'SERVER_TICK' | 'PLANNED' | 'NOT_CONNECTED';
 
 export const CANONICAL_TRIBE = [
   'JUDAH', 'REUBEN', 'GAD', 'ASHER', 'NAPHTALI', 'MANASSEH',
   'SIMEON', 'LEVI', 'ISSACHAR', 'ZEBULUN', 'JOSEPH', 'BENJAMIN',
 ] as const;
-export const APPROVED_ANGELS = ['MICHAEL', 'GABRIEL', 'RAPHAEL', 'URIEL', 'RAGUEL', 'SARIEL', 'REMIEL'] as const;
+/** Derived from the Angel registry (Lane 14b) — never hand-kept. */
+export const APPROVED_ANGELS: readonly string[] = ANGEL_REGISTRY.filter((a) => a.approval === 'APPROVED').map((a) => a.name);
 /* Assignment labels that must never appear as a bot's name. */
 export const ROLE_LABELS = [
   'Research', 'Risk', 'Yield', 'Routing', 'Security', 'Builder',

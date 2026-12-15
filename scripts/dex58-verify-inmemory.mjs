@@ -31,10 +31,10 @@ const check = (name, cond, detail = '') => {
 
 const d = await load('src/dex58-immersive.ts');
 const c = d.dex58Counts();
-check('counts 56/58+2 modes31 bots58/58',
-  c.live === 56 && c.structured === 2 && c.total === 58 && c.modes === 31 && c.bots === 58,
+check('counts 53/58+2 modes31 bots58/58',
+  c.live === 53 && c.structured === 2 && c.total === 58 && c.modes === 31 && c.bots === 58,
   JSON.stringify(c));
-check('counts line distinct', d.dex58CountsLine() === '56/58 LIVE + 2 STRUCTURED · MODES 31 · BOTS 58/58',
+check('counts line distinct', d.dex58CountsLine() === '53/58 LIVE-LEG + 2 STRUCTURED + 3 GATED/NO-FEED + 0 NO LIVE LEG · MODES 31 · BOTS 58/58',
   d.dex58CountsLine());
 check('screen states', d.dex58ScreenState('globe') === 'STRUCTURED' &&
   ['identity', 'gamefi', 'socialfi'].every((id) => d.dex58ScreenState(id) === 'LIVE_PANEL') &&

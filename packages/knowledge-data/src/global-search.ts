@@ -85,7 +85,7 @@ const KIND_META: Record<SearchKind, { label: string; accent: string; weight: num
   angel: { label: 'Angels', accent: '#8B5CFF', weight: 2 },
   tribe: { label: 'Tribe Principals', accent: '#8B5CFF', weight: 3 },
   encyclopedia: { label: 'Encyclopedia', accent: '#8B5CFF', weight: 4 },
-  earnings: { label: 'Earnings', accent: '#D4AF37', weight: 5 },
+  earnings: { label: 'Earnings', accent: '#D9A441', weight: 5 },
   api: { label: 'API Panel', accent: '#C8CFD8', weight: 6 },
 };
 
@@ -252,4 +252,85 @@ export function deepSearch(
 /** Flat keyboard order across groups (display order). */
 export function flattenHits(result: DeepSearchResult): SearchHit[] {
   return result.groups.flatMap((g) => g.hits);
+}
+
+/* --- Target resolution (Lane 10, 2026-12-15) ---
+ * A hit's targetWorld is a recorded string, not a guarantee the
+ * shell knows that world. Resolution is explicit: known targets
+ * pass through; unknown targets resolve to the globe home WITH
+ * a named notice — never a silent fallback that pretends the
+ * requested world opened. */
+export interface ResolvedSearchTarget {
+  /** World/section id the shell should actually open. */
+  world: string;
+  /** True when the recorded target is a known destination. */
+  known: boolean;
+  /** Named fallback notice; null when known. */
+  notice: string | null;
+}
+
+export function resolveSearchTarget(
+  targetWorld: string,
+  knownWorldIds: readonly string[],
+  fallbackWorld = 'globe',
+): ResolvedSearchTarget {
+  if (knownWorldIds.includes(targetWorld)) {
+    return { world: targetWorld, known: true, notice: null };
+  }
+  return {
+    world: fallbackWorld,
+    known: false,
+    notice: `UNKNOWN WORLD '${targetWorld}' — no such screen is recorded; showing World Globe instead.`,
+  };
+}
+
+/* Mobile parity: web targetWorld → mobile section id (the 11
+ * canonical sections). Every deepSearch target maps to a real
+ * mobile section, so workspace/encyclopedia/angel/tribe/
+ * earnings/api hits are tappable on mobile exactly as on web —
+ * the section that hosts that record set opens. Targets with
+ * no mobile host resolve to null and the hit must say so
+ * (named, not silently disabled). Screen-kind hits pass their
+ * own id through the same map. */
+export const SEARCH_TARGET_MOBILE_SECTION: Record<string, string> = {
+  globe: 'globe',
+  crypto: 'crypto-world',
+  'crypto-workspaces': 'crypto-world',
+  'crypto-market': 'crypto-world',
+  bots: 'bot-ops',
+  'bot-profile': 'bot-ops',
+  earnings: 'earnings',
+  encyclopedia: 'encyclopedia',
+  knowledge: 'encyclopedia',
+  security: 'security',
+  settings: 'settings',
+  opportunities: 'opportunities',
+  'opportunity-dashboard': 'opportunities',
+  'money-radar': 'opportunities',
+  positions: 'positions',
+  wallet: 'accounts',
+  'accounts-finance': 'accounts',
+  operations: 'operations',
+  'cockpit-status': 'operations',
+  'mission-tasks': 'operations',
+  'mission-projects': 'operations',
+  'resource-tracker': 'operations',
+  'web-bot-work': 'bot-ops',
+  'data-analytics': 'operations',
+  gtadwiy: 'globe',
+};
+
+export function mobileSectionForSearchHit(
+  hit: Pick<SearchHit, 'targetWorld'>,
+  knownSectionIds: readonly string[],
+): ResolvedSearchTarget {
+  const section = SEARCH_TARGET_MOBILE_SECTION[hit.targetWorld];
+  if (section && knownSectionIds.includes(section)) {
+    return { world: section, known: true, notice: null };
+  }
+  return {
+    world: 'globe',
+    known: false,
+    notice: `No mobile section hosts '${hit.targetWorld}' yet — opening World Globe; the record itself is unchanged.`,
+  };
 }

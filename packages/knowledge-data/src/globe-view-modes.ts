@@ -403,35 +403,11 @@ export const GLOBE_VIEW_MODES: GlobeViewMode[] = [
   },
 ];
 
-/** The four Earth layers of the main World Map Engine + World
- *  Earnings Map Engine (owner expansion Dec 14, 2026). Not the
- *  Crypto globe — crypto stays sphere-only (D6). */
-export const GLOBE_EARTH_LAYERS: { id: string; label: string; state: string; detail: string }[] = [
-  {
-    id: 'physical-earth',
-    label: 'Physical Earth',
-    state: 'LIVE',
-    detail: 'Street/satellite/floor bases, hillshade, night terminator, weather, quakes, disasters.',
-  },
-  {
-    id: 'earnings-earth',
-    label: 'Earnings Earth',
-    state: 'PARTIAL',
-    detail: 'Opportunity network lens + location rules; recorded opportunities 0 — NO DATA, no pins.',
-  },
-  {
-    id: 'tribe-intelligence-earth',
-    label: 'Tribe Intelligence Earth',
-    state: 'PARTIAL',
-    detail: 'Security/coverage lenses + recorded alerts; missions/targets/risk/knowledge-gap map layers NOT_CONNECTED.',
-  },
-  {
-    id: 'knowledge-earth',
-    label: 'Knowledge Earth',
-    state: 'PARTIAL',
-    detail: 'Click-anywhere place intelligence + OSM places on tap; encyclopedia 2,784 UNVERIFIED, geo-pins NOT_CONNECTED.',
-  },
-];
+/* The four Earth layers + earnings data layers live in
+ * globe-layers.ts (single home, derived rollup of the 17 PCC
+ * toggle groups) and are re-exported here for existing imports. */
+export { GLOBE_EARTH_LAYERS, EARNINGS_DATA_LAYERS } from './globe-layers';
+export type { GlobeEarthLayer, EarningsDataLayer, EarthLayerId } from './globe-layers';
 
 /** Zoom hierarchy the owner described, with honest coverage today. */
 export const GLOBE_ZOOM_HIERARCHY: { level: string; coverage: string }[] = [
@@ -486,16 +462,6 @@ export const EARNINGS_PULSE_LEGEND: { colour: string; meaning: string; state: st
 export const EARNINGS_STREAM_RULE =
   'Animated streams render only where real flow data exists (live flights, curated place streams). Wealth/trade/money streams are conceptual — NOT_CONNECTED, never animated as if real.';
 
-export const EARNINGS_DATA_LAYERS: { id: string; label: string; state: string; detail: string }[] = [
-  { id: 'business', label: 'Business', state: 'PARTIAL', detail: 'OSM places/businesses on explicit tap (community evidence, never verified pins); business registry NOT_CONNECTED.' },
-  { id: 'ai', label: 'AI', state: 'PARTIAL', detail: 'STAR/security lens + recorded alerts; AI opportunity geo-data NOT_CONNECTED.' },
-  { id: 'commerce', label: 'Commerce', state: 'NOT_CONNECTED', detail: 'No sourced commerce flow dataset wired; streams conceptual only.' },
-  { id: 'real-estate', label: 'Real Estate', state: 'NOT_CONNECTED', detail: 'No parcel/property dataset wired; address does not guarantee a building.' },
-  { id: 'resource', label: 'Resource', state: 'NOT_CONNECTED', detail: 'No sourced resource-location dataset wired to the globe.' },
-  { id: 'education', label: 'Education', state: 'PARTIAL', detail: 'Encyclopedia 2,784 records UNVERIFIED; geo-pinned education entities NOT_CONNECTED.' },
-  { id: 'employment', label: 'Employment', state: 'NOT_CONNECTED', detail: 'No sourced jobs dataset wired; no scores invented.' },
-  { id: 'opportunity', label: 'Opportunity', state: 'NO_DATA', detail: 'Recorded opportunities 0; earnings location rules govern any future pin; green only when verified.' },
-];
 
 export const EARNINGS_SCORE_RULE =
   'Scores only from recorded evidence with dimensions shown; never one unexplained score. No recorded evidence = UNKNOWN, never zero.';

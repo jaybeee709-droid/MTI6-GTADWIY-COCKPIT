@@ -176,13 +176,25 @@ export function densityCounts(states: readonly MeaningStarState[]): {
 }
 
 /* ------------------------------------- recorded constellations */
+
+/** Honesty label for the constellation "hub": the hub is POSITIONAL
+ *  — simply the first recorded member of the group, used as the
+ *  layout anchor lines are drawn from. It is NOT a leader, centre,
+ *  strongest member, or measured centrality; no such measurement
+ *  exists in the recorded data. Every surface that renders a hub
+ *  (lines, "hub -> members" lists, quest copy) carries this label
+ *  so position is never read as importance. */
+export const POSITIONAL_HUB_LABEL =
+  'Hub is positional only — the first recorded member, used as the layout anchor. Not a leader, centre, or measured centrality.';
+
 export interface RecordedStarGroup {
   id: string;
   label: string;
   relation: string;
   /** Provenance of the grouping, from the recorded store. Required. */
   provenance: string;
-  /** Star ids from recorded records; first is the hub. */
+  /** Star ids from recorded records; first is the hub — POSITIONAL
+   *  layout anchor only (see POSITIONAL_HUB_LABEL), never a leader. */
   starIds: string[];
 }
 
@@ -542,8 +554,8 @@ export function starMemberships(
       constellationIds: e.all,
       asHub: e.hub,
       line: e.all.length === 1
-        ? `${starId}: recorded in 1 constellation${e.hub.length ? ' (as hub)' : ''}.`
-        : `${starId}: recorded in ${e.all.length} constellations${e.hub.length ? `, hub of ${e.hub.length}` : ''} — membership is recorded grouping, not importance.`,
+        ? `${starId}: recorded in 1 constellation${e.hub.length ? ' (as positional hub — first recorded member, layout anchor only, not a leader)' : ''} — membership is recorded grouping, not importance.`
+        : `${starId}: recorded in ${e.all.length} constellations${e.hub.length ? `, positional hub of ${e.hub.length} (first recorded member, layout anchor only, not a leader)` : ''} — membership is recorded grouping, not importance.`,
     }));
 }
 
@@ -567,7 +579,7 @@ export function starRelationshipLines(
   }
   const byId = new Map(states.map((s) => [s.starId, s]));
   const lines = mine.map((c) => {
-    const role = c.hubStarId === starId ? 'hub' : 'member';
+    const role = c.hubStarId === starId ? 'positional hub (first recorded member, layout anchor only — not a leader, centre, or stronger star)' : 'member';
     const others = [c.hubStarId, ...c.memberStarIds]
       .filter((id) => id !== starId)
       .map((id) => {
@@ -627,5 +639,187 @@ export function meaningStarsRelationshipViolations(): string[] {
   const display = starHistoryDisplayLine(neutral, [], now);
   if (!display.line.includes('UNKNOWN')) v.push('empty-history-not-unknown');
   if (display.freshness !== 'UNKNOWN') v.push('unknown-timestamp-fresh');
+  return v;
+}
+
+/* -------------------------------- recorded relationship graph */
+/** Direct star-to-star relationship depth (Lane 24, 2026-12-15).
+ *  Edges exist ONLY as hub↔member pairs inside RECORDED,
+ *  provenance-carrying constellations (recordedOnly gate above):
+ *  EXAMPLE_STRUCTURE / PLANNED shapes contribute no edge, no
+ *  neighbour, no connected/isolated claim. An edge carries the
+ *  recorded relation + provenance verbatim; endpoint meanings are
+ *  read from recorded states handed in, UNKNOWN when no recorded
+ *  state exists — never inferred from the relationship. Degree is
+ *  a measured count of recorded edges, not importance, strength
+ *  or a score; layout distance still means nothing. */
+export interface RecordedRelationshipEdge {
+  constellationId: string;
+  constellationLabel: string;
+  relation: string;
+  provenance: string;
+  hubStarId: string;
+  memberStarId: string;
+  hubMeaning: MeaningStarMeaning | 'UNKNOWN';
+  memberMeaning: MeaningStarMeaning | 'UNKNOWN';
+  line: string;
+}
+
+export function recordedRelationshipEdges(
+  constellations: readonly MeaningStarConstellation[],
+  states: readonly MeaningStarState[] = [],
+): RecordedRelationshipEdge[] {
+  const byId = new Map(states.map((s) => [s.starId, s]));
+  const seen = new Set<string>();
+  const edges: RecordedRelationshipEdge[] = [];
+  for (const c of recordedOnly(constellations)) {
+    for (const memberStarId of c.memberStarIds) {
+      if (memberStarId === c.hubStarId) continue;
+      const key = `${c.id}|${c.hubStarId}|${memberStarId}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const hubMeaning = byId.get(c.hubStarId)?.meaning ?? 'UNKNOWN';
+      const memberMeaning = byId.get(memberStarId)?.meaning ?? 'UNKNOWN';
+      edges.push({
+        constellationId: c.id,
+        constellationLabel: c.label,
+        relation: c.relation,
+        provenance: c.provenance,
+        hubStarId: c.hubStarId,
+        memberStarId,
+        hubMeaning,
+        memberMeaning,
+        line: `${c.hubStarId} (${hubMeaning}) — ${memberStarId} (${memberMeaning}): `
+          + `recorded relation ${c.relation} in ${c.label}. Provenance: ${c.provenance}`,
+      });
+    }
+  }
+  return edges.sort((a, b) =>
+    a.constellationId.localeCompare(b.constellationId)
+    || a.memberStarId.localeCompare(b.memberStarId));
+}
+
+export interface StarNeighbour {
+  starId: string;
+  /** Recorded constellations this neighbour is recorded through. */
+  viaConstellationIds: string[];
+  relations: string[];
+  line: string;
+}
+
+/** Recorded neighbours of one star: direct recorded edges only.
+ *  No recorded edge reads NO_DATA — no neighbour is suggested by
+ *  colour, category, proximity on the map or anything else. */
+export function starNeighbours(
+  starId: string,
+  constellations: readonly MeaningStarConstellation[],
+): { neighbours: StarNeighbour[]; state: 'RECORDED' | 'NO_DATA' } {
+  const byNeighbour = new Map<string, { via: string[]; relations: string[] }>();
+  for (const e of recordedRelationshipEdges(constellations)) {
+    const other = e.hubStarId === starId ? e.memberStarId
+      : e.memberStarId === starId ? e.hubStarId : null;
+    if (!other) continue;
+    const entry = byNeighbour.get(other) ?? { via: [], relations: [] };
+    if (!entry.via.includes(e.constellationId)) entry.via.push(e.constellationId);
+    if (!entry.relations.includes(e.relation)) entry.relations.push(e.relation);
+    byNeighbour.set(other, entry);
+  }
+  const neighbours = [...byNeighbour.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([id, e]) => ({
+      starId: id,
+      viaConstellationIds: e.via,
+      relations: e.relations,
+      line: `${id}: recorded neighbour of ${starId} via ${e.via.join(', ')} `
+        + `(relation ${e.relations.join(', ')}) — recorded grouping only, `
+        + 'no strength or importance inferred.',
+    }));
+  return { neighbours, state: neighbours.length ? 'RECORDED' : 'NO_DATA' };
+}
+
+export interface StarRelationshipGraph {
+  state: 'RECORDED' | 'NO_DATA';
+  edges: RecordedRelationshipEdge[];
+  /** Recorded stars with at least one recorded edge. */
+  connectedStarIds: string[];
+  /** Recorded stars handed in with no recorded edge. Isolated is
+   *  a recorded fact about grouping, never a judgement. */
+  isolatedStarIds: string[];
+  hubStarIds: string[];
+  /** Measured recorded-edge count per connected star. A count of
+   *  recorded groupings — never a score or ranking. */
+  recordedDegree: { starId: string; edges: number }[];
+  line: string;
+}
+
+export function starRelationshipGraph(
+  constellations: readonly MeaningStarConstellation[],
+  states: readonly MeaningStarState[] = [],
+): StarRelationshipGraph {
+  const edges = recordedRelationshipEdges(constellations, states);
+  const degree = new Map<string, number>();
+  for (const e of edges) {
+    degree.set(e.hubStarId, (degree.get(e.hubStarId) ?? 0) + 1);
+    degree.set(e.memberStarId, (degree.get(e.memberStarId) ?? 0) + 1);
+  }
+  const connectedStarIds = [...degree.keys()].sort();
+  const connected = new Set(connectedStarIds);
+  const isolatedStarIds = states.map((s) => s.starId)
+    .filter((id) => !connected.has(id)).sort();
+  const hubStarIds = [...new Set(edges.map((e) => e.hubStarId))].sort();
+  const recordedDegree = connectedStarIds.map((starId) => ({
+    starId, edges: degree.get(starId) ?? 0,
+  }));
+  return {
+    state: edges.length ? 'RECORDED' : 'NO_DATA',
+    edges,
+    connectedStarIds,
+    isolatedStarIds,
+    hubStarIds,
+    recordedDegree,
+    line: edges.length
+      ? `${edges.length} recorded relationship edge(s) joining `
+        + `${connectedStarIds.length} recorded star(s) across `
+        + `${hubStarIds.length} recorded hub(s); ${isolatedStarIds.length} `
+        + 'recorded star(s) isolated (no recorded grouping — never '
+        + 'padded into one). Edge counts are measured recorded '
+        + 'groupings, not importance or strength.'
+      : 'NO_DATA — no recorded relationship edges; no grouping is '
+        + 'suggested or invented to connect the sky.',
+  };
+}
+
+/** Graph-depth integrity: example shapes contribute nothing, a
+ *  recorded hub+2 group yields exactly its recorded edges, and an
+ *  unrecorded endpoint reads UNKNOWN. */
+export function meaningStarsGraphViolations(): string[] {
+  const v: string[] = [];
+  const example = [{
+    id: 'ex', label: 'Example', hubStarId: 'a',
+    memberStarIds: ['b', 'c'], relation: 'r',
+    provenance: 'EXAMPLE_STRUCTURE — shape only',
+    state: 'EXAMPLE_STRUCTURE' as const,
+  }];
+  if (recordedRelationshipEdges(example).length !== 0) v.push('example-edge-recorded');
+  if (starNeighbours('a', example).state !== 'NO_DATA') v.push('example-neighbour-recorded');
+  if (starRelationshipGraph(example).state !== 'NO_DATA') v.push('example-graph-recorded');
+  const recorded = [{
+    id: 'rec', label: 'Recorded group', hubStarId: 'a',
+    memberStarIds: ['b', 'c'], relation: 'recorded-relation',
+    provenance: 'recorded store on this device; grouping by recorded field only',
+    state: 'RECORDED' as const,
+  }];
+  const edges = recordedRelationshipEdges(recorded);
+  if (edges.length !== 2) v.push('recorded-edges-miscounted');
+  if (edges.some((e) => e.hubMeaning !== 'UNKNOWN'
+    || e.memberMeaning !== 'UNKNOWN')) v.push('unrecorded-endpoint-not-unknown');
+  const graph = starRelationshipGraph(recorded);
+  if (graph.connectedStarIds.join(',') !== 'a,b,c') v.push('graph-connected-wrong');
+  if (graph.recordedDegree.find((d) => d.starId === 'a')?.edges !== 2) {
+    v.push('graph-degree-wrong');
+  }
+  if (starNeighbours('b', recorded).neighbours[0]?.starId !== 'a') {
+    v.push('neighbour-wrong');
+  }
   return v;
 }

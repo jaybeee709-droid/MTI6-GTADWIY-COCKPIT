@@ -31,7 +31,7 @@
  * copied, so the lifecycle can never drift from the backbone.
  */
 
-import { CANONICAL_60, ENCYCLOPEDIA_FAMILIES } from './encyclopedia-data';
+import { CANONICAL_60, ENCYCLOPEDIA_FAMILIES } from './encyclopedia-core';
 import { CRYPTO_WORKSPACES, CRYPTO_WORKSPACE_GROUPS } from './crypto-workspaces-data';
 import { COST_KINDS, RISK_DIMENSIONS } from './cost-risk-data';
 

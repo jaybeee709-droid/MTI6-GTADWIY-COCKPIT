@@ -322,13 +322,13 @@ export interface ExpansionSitemapEntry {
 /** Universal dashboard sitemap for the expansion chain.
  *  LIVE only where a built surface exists today; FRAMEWORK =
  *  contract/shell; PLANNED = doctrine only. Standing reported
- *  counts (2026-12-14): Crypto 56/58 live + 2 structured,
+ *  counts (2026-12-14): Crypto 53/58 live + 2 structured,
  *  mode buttons on 31 screens, bots present 58/58 — kept
  *  distinct, never collapsed into "all live". */
 export const EXPANSION_SITEMAP: ExpansionSitemapEntry[] = [
   { surface: 'World Globe / World Engine Map', readiness: 'LIVE', note: 'One master map; map engine records NO_DATA/NOT_CONNECTED until recorded businesses pin.' },
   { surface: 'Earnings World (20 categories)', readiness: 'LIVE', note: 'Recorded opportunities only; totals UNKNOWN (dash), never zero.' },
-  { surface: 'Crypto World', readiness: 'LIVE', note: 'Reported 56/58 screens live + 2 structured; modes on 31; bots present 58/58. Separate crypto globe-ball, no local businesses.' },
+  { surface: 'Crypto World', readiness: 'LIVE', note: 'Reported 53/58 screens live + 2 structured; modes on 31; bots present 58/58. Separate crypto globe-ball, no local businesses.' },
   { surface: 'Bot Operations', readiness: 'LIVE', note: 'STAR (he/him) + 12 canonical Tribe principals; workers record-system only, execution DISABLED.' },
   { surface: 'Opportunities / Positions / Hard Assets', readiness: 'LIVE', note: 'Master-map surfaces; recorded records only, pipeline ends at PREPARED.' },
   { surface: 'Knowledge base / Encyclopedia', readiness: 'LIVE', note: 'UNVERIFIED until evidence promotes; provenance on every record.' },

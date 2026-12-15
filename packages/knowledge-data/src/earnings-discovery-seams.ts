@@ -16,7 +16,7 @@
  *  sourced discovery records real finds. No fake listings, no
  *  scraping bypass, no CAPTCHA/auth/paywall evasion, no signups,
  *  no keys. UNKNOWN never zero; qualitative bands only; counts
- *  56/58 live + 2 structured, modes 31, bots 58/58. Bots prepare,
+ *  53/58 live + 2 structured, modes 31, bots 58/58. Bots prepare,
  *  Daniel approves and signs. IndexedDB stays v3. */
 import {
   BOT_SCAN_CATEGORIES, SCAM_CHECKS, VAULT_SECTIONS,

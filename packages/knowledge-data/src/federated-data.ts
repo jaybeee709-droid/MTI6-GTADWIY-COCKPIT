@@ -256,7 +256,7 @@ export const FEDERATED_CATEGORIES: FederatedCategory[] = [
     EM('UNKNOWN', 'Honest unavailable — never claim a provider live unmeasured.'),
   ]},
   { id: 'gated-seats', title: 'Identity / GameFi / SocialFi (opened honest-live 2026-12-14)', world: 'CRYPTO', owner: 'JOSEPH', workerRole: 'observation', routes: [
-    R('PRIMARY', 'DefiLlama categories + Snapshot ENS registry', 'WIRED', 'FREE_KEYLESS', null, null, 'Owner ruling 2026-12-14 opened all three; honest-live on probed keyless legs, counts 56/58+2.'),
+    R('PRIMARY', 'DefiLlama categories + Snapshot ENS registry', 'WIRED', 'FREE_KEYLESS', null, null, 'Owner ruling 2026-12-14 opened all three; honest-live on probed keyless legs, counts 53/58+2.'),
     R('SECONDARY', 'ENS recorded', 'DOCUMENTED', 'FREE_KEYLESS', null, null, 'Recorded, not mounted as identity proof.'),
     R('TERTIARY', 'UNKNOWN', 'DOCUMENTED', 'UNKNOWN', null, null, 'Identity anchor rule: omit/mark unknown, verify, add with provenance.'),
     R('FALLBACK', 'NOT_CONNECTED', 'NOT_CONNECTED', 'UNKNOWN', null, null, 'No provider connected.'),

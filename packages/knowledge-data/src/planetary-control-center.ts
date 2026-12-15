@@ -7,8 +7,15 @@
  * Red/flashing ONLY verified active alerts. Counts derived, never invented.
  */
 import { GLOBE_VIEW_MODES } from './globe-view-modes';
+import { PCC_LAYERS, type GlobeLayerState } from './globe-layers';
+import { GLOBEX_MODES } from './world-globe-x';
+import { exploreSelector } from './globe-explore-selector';
 
-export type PccState = 'LIVE' | 'PARTIAL' | 'NOT_CONNECTED';
+export { PCC_LAYERS } from './globe-layers';
+export type { PccLayer, EarthLayerId } from './globe-layers';
+
+/** Alias of the single-home layer state (globe-layers.ts). */
+export type PccState = GlobeLayerState;
 /** Literal union of real cockpit WorldIds (knowledge-data cannot
  *  import app-types; keep in sync — all 8 are valid WorldIds,
  *  'gtadwiy' included since Lane Z). */
@@ -24,29 +31,8 @@ export const PCC_WORLDS: PccWorld[] = [
   { id: 'security', label: 'Security', worldId: 'security', note: 'Security World — 7 Angels' },
   { id: 'settings', label: 'Settings', worldId: 'settings', note: 'Settings World' },
 ];
-export interface PccLayer {
-  id: string; label: string; icon: string; state: PccState;
-  seam: string; sublayers: string[]; defaultOn: boolean;
-}
-export const PCC_LAYERS: PccLayer[] = [
-  { id: 'weather', label: 'Weather', icon: '☀', state: 'PARTIAL', seam: 'Open-Meteo top bar + Met Norway globe weather (point queries, not a global raster)', sublayers: ['Temperature', 'Conditions', 'Rain', 'Snow', 'Clouds', 'Wind'], defaultOn: true },
-  { id: 'storm', label: 'Storm Alerts', icon: '🌪', state: 'PARTIAL', seam: 'NWS severe alerts at map centre via useGlobeDisasters (query-on-tap)', sublayers: ['Tornadoes', 'Hurricanes', 'Tropical storms', 'Thunderstorms', 'Ice storms', 'Wind events'], defaultOn: false },
-  { id: 'disaster', label: 'Disaster Mode', icon: '🚨', state: 'PARTIAL', seam: 'GDACS global events + USGS earthquakes; NASA FIRMS keyed seam NOT_CONNECTED until key placed', sublayers: ['Floods', 'Wildfires', 'Earthquakes', 'Volcanoes', 'Tsunamis', 'Major storms'], defaultOn: false },
-  { id: 'water', label: 'Water', icon: '🌊', state: 'PARTIAL', seam: 'Base map water rendering; no hydrological dataset connected', sublayers: ['Oceans', 'Rivers', 'Lakes', 'Streams', 'Reservoirs', 'Wetlands', 'Springs'], defaultOn: true },
-  { id: 'terrain', label: 'Terrain', icon: '🏔', state: 'PARTIAL', seam: 'Map terrain style where tile source supports it; elevation data NOT_CONNECTED', sublayers: ['Mountains', 'Elevation', 'Valleys', 'Canyons', 'Hills', 'Cliffs'], defaultOn: false },
-  { id: 'nature', label: 'Nature', icon: '🌳', state: 'NOT_CONNECTED', seam: 'No vegetation/wildlife dataset connected; parks via POI query only', sublayers: ['Forests', 'Trees', 'Grasslands', 'Parks', 'National forests', 'Wildlife areas'], defaultOn: false },
-  { id: 'roads', label: 'Roads', icon: '🚗', state: 'LIVE', seam: 'Base map road rendering', sublayers: ['Streets', 'Highways', 'Interstates'], defaultOn: true },
-  { id: 'rail', label: 'Rail', icon: '🚉', state: 'PARTIAL', seam: 'Transitland stops/departures at focus; rail geometry from base map', sublayers: ['Freight rail', 'Passenger rail', 'Subway systems'], defaultOn: false },
-  { id: 'air', label: 'Air', icon: '✈', state: 'PARTIAL', seam: 'adsb.lol aircraft query; airports/flight routes NOT_CONNECTED', sublayers: ['Airports', 'Flight routes', 'Live aircraft'], defaultOn: false },
-  { id: 'maritime', label: 'Maritime', icon: '🚢', state: 'NOT_CONNECTED', seam: 'No AIS/shipping dataset connected', sublayers: ['Shipping lanes', 'Ports', 'Harbors'], defaultOn: false },
-  { id: 'buildings', label: 'Buildings', icon: '🏢', state: 'PARTIAL', seam: 'Base map footprints + POI query; parcel/zoning NOT_CONNECTED', sublayers: ['Residential', 'Commercial', 'Industrial', 'Government', 'Education', 'Healthcare'], defaultOn: false },
-  { id: 'business', label: 'Businesses', icon: '💼', state: 'PARTIAL', seam: 'Nominatim POI query at focus (community data, unverified)', sublayers: ['Restaurants', 'Stores', 'Hotels', 'Offices', 'Warehouses', 'Service providers'], defaultOn: false },
-  { id: 'earnings', label: 'Earnings', icon: '💰', state: 'PARTIAL', seam: 'Earnings discovery seams recorded; opportunities UNVERIFIED, pipeline caps PREPARED', sublayers: ['Opportunities', 'Businesses', 'Retail', 'Finance', 'Investments', 'Services'], defaultOn: false },
-  { id: 'real-estate', label: 'Real Estate', icon: '🏠', state: 'NOT_CONNECTED', seam: 'Property discovery recorded only; no listings feed connected', sublayers: ['Homes', 'Apartments', 'Commercial sites', 'Vacant land', 'Development sites'], defaultOn: false },
-  { id: 'knowledge', label: 'Knowledge', icon: '📚', state: 'PARTIAL', seam: 'Encyclopedia 2,784 records UNVERIFIED; place intelligence panels', sublayers: ['Historical sites', 'Cultural locations', 'Museums', 'Landmarks', 'Encyclopedia nodes'], defaultOn: false },
-  { id: 'bots', label: 'Bots', icon: '🤖', state: 'PARTIAL', seam: 'STAR + 12 Tribes + 7 Angels presence recorded; workers NOT_CONNECTED until heartbeat evidence', sublayers: ['STAR locations', 'Tribe operations', 'Research missions', 'Security missions', 'Earnings missions'], defaultOn: false },
-  { id: 'activity', label: 'Global Activity', icon: '🌐', state: 'PARTIAL', seam: 'Recorded activity log + streams catalog; population/economic datasets NOT_CONNECTED', sublayers: ['Population centers', 'Economic activity', 'Opportunity clusters', 'Research clusters'], defaultOn: false },
-];
+/* PCC_LAYERS (17 toggle groups) live in globe-layers.ts — the
+ * single home shared with the 4 derived Earth layers. */
 export interface PccViewMode { id: string; label: string; state: PccState; note: string; globeModeId: string }
 /** ONE vocabulary: PCC view modes are an alias subset of the globe
  *  28-mode registry (globe-view-modes.ts) — label/state derive from
@@ -80,6 +66,37 @@ export function pccAlertCounts(alerts: readonly PccAlert[]) {
   for (const a of alerts) { by[a.category] += 1; if (a.verifiedActive) verifiedActive += 1; }
   return { total: alerts.length, verifiedActive, by };
 }
+
+/** Alert Center rows (Lane 14b): only the security category has a
+ *  recorded source (Angel register). Categories with no connected
+ *  source read NOT_CONNECTED with count null — never a fake zero
+ *  that looks measured. A category becomes RECORDED only when
+ *  recorded alerts of that category actually arrive. */
+export interface PccAlertCenterRow {
+  category: PccAlertCategory;
+  state: 'RECORDED' | 'NOT_CONNECTED';
+  count: number | null;
+  note: string;
+}
+const PCC_ALERT_SOURCES: Record<PccAlertCategory, string> = {
+  weather: 'No weather-alert feed connected to the Alert Center (storm layer is query-on-tap).',
+  market: 'No market-alert source connected.',
+  security: 'Angel Security register — owner-recorded alerts only, no detectors.',
+  opportunity: 'No opportunity-alert source connected.',
+  research: 'No research-alert source connected.',
+};
+export function pccAlertCenterRows(alerts: readonly PccAlert[]): PccAlertCenterRow[] {
+  const counts = pccAlertCounts(alerts);
+  return (Object.keys(PCC_ALERT_SOURCES) as PccAlertCategory[]).map((category) => {
+    const recorded = category === 'security' || counts.by[category] > 0;
+    return {
+      category,
+      state: recorded ? 'RECORDED' : 'NOT_CONNECTED',
+      count: recorded ? counts.by[category] : null,
+      note: PCC_ALERT_SOURCES[category],
+    };
+  });
+}
 export function pccLayerCensus() {
   return {
     total: PCC_LAYERS.length,
@@ -88,3 +105,24 @@ export function pccLayerCensus() {
     notConnected: PCC_LAYERS.filter((l) => l.state === 'NOT_CONNECTED').length,
   };
 }
+
+/** Mode vocabularies — final reconcile (Lane 6, Dec 15 2026).
+ * ONE canonical view-mode vocabulary: GLOBE_VIEW_MODES (28).
+ * Every other "mode" list is a different axis, named here with
+ * derived counts so no sixth vocabulary can drift in silently:
+ * PCC aliases derive from the 28; GlobeX modes are inhabitation/
+ * simulation; Explore modes are focus actions; app ViewMode is
+ * shell tier; edge tabs are navigation. None restates view-mode
+ * state. */
+export interface GlobeModeVocabulary {
+  id: string; label: string; axis: string; count: number;
+  canonical: boolean; home: string;
+}
+export const GLOBE_MODE_VOCABULARY: GlobeModeVocabulary[] = [
+  { id: 'globe-view-modes', label: 'Globe view modes', axis: 'map presentation', count: GLOBE_VIEW_MODES.length, canonical: true, home: 'packages/knowledge-data/src/globe-view-modes.ts' },
+  { id: 'pcc-view-aliases', label: 'Planetary Control Center view aliases', axis: 'derived subset of canonical', count: PCC_VIEW_MODES.length, canonical: false, home: 'packages/knowledge-data/src/planetary-control-center.ts (derives state from canonical)' },
+  { id: 'globex-modes', label: 'Globe X inhabitation modes', axis: 'simulation / inhabitation, not map presentation', count: GLOBEX_MODES.length, canonical: false, home: 'packages/knowledge-data/src/world-globe-x.ts' },
+  { id: 'explore-modes', label: 'Explore selector modes', axis: 'recorded-focus actions', count: exploreSelector({ focusLabel: null, level: 'Earth', zoom: 1, nearbyStopCount: 0, nearbyPoiCount: 0, cameraCount: null }).modes.length, canonical: false, home: 'packages/knowledge-data/src/globe-explore-selector.ts' },
+  { id: 'app-view-tiers', label: 'App ViewMode tiers (Standard/Advanced/All)', axis: 'shell density, not globe', count: 3, canonical: false, home: 'src/app-types.tsx' },
+  { id: 'edge-tabs', label: 'Globe edge tabs (5 left + 5 right)', axis: 'navigation, not modes', count: 10, canonical: false, home: 'mobile/src/components/LivingWorldPanel.tsx + web globe edge tabs' },
+];

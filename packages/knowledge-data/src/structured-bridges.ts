@@ -1,9 +1,9 @@
 /* Structured pipeline bridges (2026-12-14, Lane 2 DEX58;
  * structured-7 depth lane mounted opportunities + risk, then
  * owner ruling 2026-12-14 opened identity/gamefi/socialfi on
- * probed keyless legs — 56/58 live + 2 structured).
+ * probed keyless legs — 53/58 live + 2 structured).
  *
- * The 2 structured screens (56/58 live + 2 structured, modes 31,
+ * The 2 structured screens (53/58 live + 2 structured, modes 31,
  * bots 58/58 — counts never collapse) each get a named pipeline
  * bridge: candidate governed sources that COULD observe the
  * subject, with access class, cost class, provenance fields,

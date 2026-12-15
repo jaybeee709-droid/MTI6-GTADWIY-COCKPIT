@@ -28,7 +28,7 @@
  *  - Priority is qualitative (WATCHING / NOTED / ACTION_SUGGESTED /
  *    ATTENTION / HIGH_PRIORITY). There is no numeric score.
  *  - Counts recorded elsewhere are preserved, never collapsed
- *    (Crypto World: 58 screens, 56/58 reported live + 2 structured,
+ *    (Crypto World: 58 screens, 53/58 reported live + 2 structured,
  *    modes on 31, bots present 58/58).
  */
 import { TRIBE_PRINCIPALS } from './worlds-data';
@@ -72,7 +72,7 @@ export interface MeaningStarColour {
 
 export const MEANING_STAR_COLOURS: MeaningStarColour[] = [
   { meaning: 'neutral', label: 'Neutral — nothing recorded yet', fill: '#FFFFFF', rim: '#00B7FF', requires: 'Default resting state; no event needed and none implied.' },
-  { meaning: 'opportunity', label: 'Gold — opportunity', fill: '#FFC400', rim: '#00B7FF', requires: 'Recorded opportunity event with provenance (pipeline caps at PREPARED; never EXECUTED).' },
+  { meaning: 'opportunity', label: 'Gold — opportunity', fill: '#D9A441', rim: '#00B7FF', requires: 'Recorded opportunity event with provenance (pipeline caps at PREPARED; never EXECUTED).' },
   { meaning: 'earnings', label: 'Green — earnings / yield / success', fill: '#32D74B', rim: '#00B7FF', requires: 'Sourced recorded amount or recorded success event; absence is never green.' },
   { meaning: 'infrastructure', label: 'Blue — infrastructure', fill: '#00B7FF', rim: '#00B7FF', requires: 'Recorded infrastructure state event with provenance.' },
   { meaning: 'intelligence', label: 'Purple — intelligence / research', fill: '#8B5CFF', rim: '#00B7FF', requires: 'Recorded research/practice/intelligence event (violet = STAR/AI/bot work).' },

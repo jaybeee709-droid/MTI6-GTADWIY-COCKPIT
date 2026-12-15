@@ -126,7 +126,8 @@ export function miningAppsSummary(records: MiningEarningRecord[] = []) {
     joinable,
     eligibilityFlagged: MINING_APP_CARDS.filter((x) => x.ownerEligibility === 'REPORTED_EXCLUDED_US').length,
     closedWarnings: MINING_APP_CARDS.filter((x) => x.type === 'CLOSED_DO_NOT_JOIN').length,
-    verified: 0,
+    // Derived, never hardcoded.
+    verified: MINING_APP_CARDS.filter((x) => (x.joinState as string) === 'VERIFIED').length,
     recordedCount: records.length,
     recordedByUnit: [...byUnit.entries()].map(([unit, total]) => ({ unit, total })),
     display: records.length === 0

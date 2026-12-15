@@ -11,14 +11,17 @@ check('derivatives group is the five registry workspaces',
     .every((id) => cw6DepthFor(id)?.group === 'derivatives'));
 check('unknown workspace returns null, never invented depth', cw6DepthFor('nope') === null);
 const s = cw6Summary();
-check('summary counts measured legs', s.workspaces === 7 && s.liveCapable === 7 && s.localRecords === 2 && s.notConnected >= 6 && s.notImplemented === 1);
+check('summary counts measured legs', s.workspaces === 7 && s.liveCapable === 8 && s.localRecords === 2 && s.notConnected >= 5 && s.notImplemented === 1);
 check('every leg names a source or honest reason',
   Object.values(CW6_DEPTH).every((d) => d.legs.every((l) => l.source.trim().length > 0)));
 check('no execution/APY/return claim anywhere', cw6HonestyViolations().length === 0);
 check('every checklist stops at prepare/simulate',
   Object.values(CW6_DEPTH).every((d) => d.prepareChecklist.some((x) => x.startsWith('STOP'))));
-check('futures/options feeds honestly NOT_CONNECTED',
-  ['futures', 'options'].every((id) => cw6DepthFor(id).legs.every((l) => l.state === 'NOT_CONNECTED')));
+check('futures feed honestly NOT_CONNECTED; options chain live, positions not',
+  cw6DepthFor('futures').legs.every((l) => l.state === 'NOT_CONNECTED') &&
+  cw6DepthFor('options').legs.find((l) => l.id === 'options-chain')?.state === 'LIVE_CAPABLE' &&
+  cw6DepthFor('options').legs.find((l) => l.id === 'options-chain')?.source.includes('Deribit') &&
+  cw6DepthFor('options').legs.find((l) => l.id === 'options-positions')?.state === 'NOT_CONNECTED');
 check('perp funding leg names Hyperliquid, bridge fee names Across',
   cw6DepthFor('perpetuals').legs[0].source.includes('Hyperliquid') &&
   cw6DepthFor('bridge').legs[0].source.includes('Across'));

@@ -19,7 +19,7 @@
  *  the documented scam shape (FTC: only scammers guarantee
  *  profits); any future candidate must pass the pipeline below
  *  and still stops at PREPARED for Daniel. UNKNOWN stays
- *  UNKNOWN; counts 56/58 live + 2 structured, modes 31,
+ *  UNKNOWN; counts 53/58 live + 2 structured, modes 31,
  *  bots 58/58 unchanged. IndexedDB stays v3. */
 
 export type MiningGiftType =
@@ -49,6 +49,13 @@ export const MINING_GIFT_TYPE_LABELS: Record<MiningGiftType, string> = {
 
 export interface MiningGiftEntry {
   id: string;
+  /** Canonical catalogue id in earning-sources (single home for
+   *  entity identity, Lane mining-refs 2026-12-15). This registry
+   *  is the mining annotation overlay (honest type/truth/eligibility);
+   *  it references, never redefines, the catalogue entity.
+   *  Gift-only entries (rollercoin, kashkick) are their own
+   *  catalogue home until earning-sources catalogues them. */
+  catalogueId: string;
   name: string;
   type: MiningGiftType;
   /** One honest sentence: what it actually is. */
@@ -82,7 +89,8 @@ const e = (
   officialUrl: string | null, sourceUrl: string,
   payoutNote: string, costNote: string, riskNotes: string[],
 ): MiningGiftEntry => ({
-  id, name, type, truth, currencies, gifts, platforms, officialUrl, sourceUrl,
+  id, catalogueId: id === 'freebitcoin-closed' ? 'freebitcoin' : id,
+  name, type, truth, currencies, gifts, platforms, officialUrl, sourceUrl,
   payoutEvidence: 'DISCOVERED', payoutNote, costNote, riskNotes,
   lastChecked: '2026-12-14',
   state: type === 'CLOSED_DO_NOT_JOIN' ? 'CLOSED_WARNING_NOT_JOINABLE' : 'PREPARED_FOR_OWNER_REVIEW',
@@ -289,6 +297,18 @@ export function prepareMiningCandidate(input: MiningCandidateInput): {
       reasons: ['Guaranteed/fixed-return claim — documented scam shape (FTC/SEC/CFTC). Flagged for Daniel, not catalogued as an opportunity.'],
     };
   }
+  if (/[?&](ref|referral|aff|invite)=/i.test(input.officialUrl)) {
+    return {
+      state: 'FLAGGED_NOT_CATALOGUED',
+      reasons: ['Referral link — official homepage only, never a referral URL.'],
+    };
+  }
+  if (input.type === 'CLOSED_DO_NOT_JOIN') {
+    return {
+      state: 'FLAGGED_NOT_CATALOGUED',
+      reasons: ['Closed service — do-not-join warning only, never prepared as joinable.'],
+    };
+  }
   if (input.type === 'CLOUD_MINING_CLAIM') {
     return {
       state: 'FLAGGED_NOT_CATALOGUED',
@@ -311,7 +331,8 @@ export function miningGiftSummary() {
       (x) => x.ownerEligibility === 'REPORTED_EXCLUDED_US').length,
     closedWarnings: byType.CLOSED_DO_NOT_JOIN,
     cloudMiningCatalogued: CLOUD_MINING_STANCE.catalogued,
-    verified: 0,
+    // Derived, never hardcoded: a future VERIFIED entry must move this.
+    verified: MINING_GIFT_ENTRIES.filter((x) => (x.state as string) === 'VERIFIED').length,
     display: `${MINING_GIFT_ENTRIES.length} catalogued · all DISCOVERED, none VERIFIED · none joined · Daniel installs/joins himself`,
   };
 }

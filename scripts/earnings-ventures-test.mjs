@@ -95,8 +95,8 @@ check('progress qualitative band, no percentage/score fields',
   V.VENTURE_MISSIONS.every((m) => m.progress.band === 'NOT_STARTED')
   && !/apy|expectedReturn|confidencePercent|"score"/i.test(JSON.stringify(V.VENTURES)));
 check('violations guard clean', V.ventureViolations().length === 0, V.ventureViolations().join(','));
-check('counts preserved 56/58+2 modes31 bots58/58',
-  s.cryptoCounts.includes('56/58') && s.cryptoCounts.includes('2 structured')
+check('counts preserved 53/58+2 modes31 bots58/58',
+  s.cryptoCounts.includes('53/58') && s.cryptoCounts.includes('2 structured')
   && s.cryptoCounts.includes('31') && s.cryptoCounts.includes('58/58'));
 check('web panel mounted in Earnings + Mission Control Ventures tab',
   earnings.includes('<EarningsVenturesPanel />')

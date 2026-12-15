@@ -15,6 +15,20 @@
  * exist yet — they read NONE_RECORDED, never invented.
  * No fake flows, routes, cities glowing, or opportunities. */
 import { pinForRecord, type EarningsOpportunity } from './earnings-world';
+import { beaconHonestyViolations } from './beacons';
+
+/* Beacon derivation lives in ONE home (./beacons): Opportunity
+ * Mode, City Mode, and Constellation all classify there.
+ * Re-exported here under legacy names for existing consumers. */
+export {
+  BEACON_CLASSES as EARNINGS_BEACON_CLASSES,
+  deriveBeacons, deriveCityBeacons, deriveConstellationBeacons,
+  classifyBeacon,
+} from './beacons';
+export type {
+  BeaconClassId, BeaconClass, BeaconCounts, BeaconRecord,
+  CityBeacons, CityBeaconCluster, ConstellationCluster,
+} from './beacons';
 
 export type EarningsLayerState = 'LIVE' | 'PARTIAL' | 'NOT_CONNECTED' | 'NO_DATA';
 
@@ -64,46 +78,6 @@ export const EARNINGS_MAP_FILTERS: EarningsMapFilter[] = [
   { id: 'bot-discoveries', label: 'Bot Discoveries', state: 'PARTIAL', note: 'Recorded discoveries with source provenance; PREPARED is terminal, owner decides.' },
 ];
 
-export type BeaconClassId = 'verified-active' | 'high-potential' | 'researching' | 'star-recommended' | 'verified-risk';
-
-export interface BeaconClass {
-  id: BeaconClassId; label: string; color: string; evidence: string;
-}
-
-/** Opportunity Mode beacons — colour law: green verified only,
- *  gold recorded high potential, blue researching, purple STAR
- *  recorded recommendation, red verified risk only. */
-export const EARNINGS_BEACON_CLASSES: BeaconClass[] = [
-  { id: 'verified-active', label: 'Verified Active', color: '#32D74B', evidence: 'Requires owner-verified active record — none exists; records are UNVERIFIED.' },
-  { id: 'high-potential', label: 'High Potential', color: '#D9A441', evidence: 'Requires recorded potential assessment with dimensions — not recorded yet.' },
-  { id: 'researching', label: 'Researching', color: '#00B7FF', evidence: 'Recorded opportunity, UNVERIFIED — the only beacon class that can exist today.' },
-  { id: 'star-recommended', label: 'STAR Recommended', color: '#8B5CFF', evidence: 'Requires a recorded STAR recommendation — none recorded yet.' },
-  { id: 'verified-risk', label: 'Verified Risk', color: '#FF3B30', evidence: 'Requires verified active risk evidence — none recorded; red never decorates.' },
-];
-
-export interface BeaconCounts {
-  total: number; pinned: number;
-  byClass: Record<BeaconClassId, number>;
-  /** Classes with zero recorded evidence, named honestly. */
-  noneRecorded: BeaconClassId[];
-}
-
-/** Beacons derive only from recorded opportunities. Every record
- *  is UNVERIFIED, so every beacon is RESEARCHING until recorded
- *  verification/potential/recommendation/risk evidence exists. */
-export function deriveBeacons(records: EarningsOpportunity[]): BeaconCounts {
-  const byClass: Record<BeaconClassId, number> = {
-    'verified-active': 0, 'high-potential': 0, researching: records.length,
-    'star-recommended': 0, 'verified-risk': 0,
-  };
-  return {
-    total: records.length,
-    pinned: records.filter((r) => pinForRecord(r)).length,
-    byClass,
-    noneRecorded: EARNINGS_BEACON_CLASSES.filter((c) => byClass[c.id] === 0).map((c) => c.id),
-  };
-}
-
 export interface EarningsSpecialMode {
   id: string; label: string; state: EarningsLayerState; note: string;
 }
@@ -145,18 +119,7 @@ export function earningsMapModesHonestyViolations(): string[] {
   if (EARNINGS_MAP_STYLES.filter((s) => s.isDefault).length !== 1) bad.push('default-not-1');
   if (EARNINGS_MAP_STYLES.find((s) => s.isDefault)?.id !== 'earnings-command') bad.push('default-not-command');
   if (EARNINGS_MAP_FILTERS.length !== 8) bad.push('filters-not-8');
-  if (EARNINGS_BEACON_CLASSES.length !== 5) bad.push('beacons-not-5');
-  const zero = deriveBeacons([]);
-  if (zero.total !== 0 || zero.pinned !== 0 || zero.byClass.researching !== 0) bad.push('zero-beacons-not-zero');
-  if (!zero.noneRecorded.includes('verified-active') || !zero.noneRecorded.includes('verified-risk'))
-    bad.push('verified-classes-not-none-recorded');
-  const rec: EarningsOpportunity = {
-    id: 't', category: 'Gig Economy Opportunities', title: 'x', source: 'y',
-    recordedAt: '2026-12-14T00:00:00Z', truthState: 'UNVERIFIED', lat: 40, lon: -73,
-  };
-  const one = deriveBeacons([rec]);
-  if (one.byClass.researching !== 1 || one.byClass['verified-active'] !== 0 || one.pinned !== 1)
-    bad.push('unverified-record-not-researching-only');
+  bad.push(...beaconHonestyViolations());
   const text = JSON.stringify([EARNINGS_VIEW_CATEGORIES, EARNINGS_MAP_STYLES, EARNINGS_MAP_FILTERS, EARNINGS_SPECIAL_MODES]);
   if (/guaranteed|expected return|win ?rate/i.test(text)) bad.push('forbidden-claim');
   return bad;

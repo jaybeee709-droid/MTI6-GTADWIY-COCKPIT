@@ -120,9 +120,12 @@ check('DefiLlama Coins price, no invented 24h change',
 // --- source guards ---
 const dexSrc = readFileSync('src/live-data-dex.ts', 'utf8');
 const depthSrc = readFileSync('src/live-data-dexdepth.ts', 'utf8');
+const depthPkgSrc = readFileSync('packages/knowledge-data/src/live-data-dexdepth.ts', 'utf8');
 check('no OpenOcean /swap call anywhere in quote lanes',
   !/openocean[^\n]*\/swap/.test(dexSrc) && !/openocean[^\n]*\/swap/.test(depthSrc));
+/* Labels moved to the shared package in the 2026-12-13 Slice A split
+ * (DEXDEPTH_QUOTE_LANES single home); pin all five in order there. */
 check('dexdepth five lanes labelled', depthSrc.includes('Velora + OpenOcean quote lanes')
-  && depthSrc.includes("'OpenOcean'"));
+  && depthPkgSrc.includes("'Paraswap', 'KyberSwap', 'CoW Swap', 'Velora', 'OpenOcean'"));
 
 report();

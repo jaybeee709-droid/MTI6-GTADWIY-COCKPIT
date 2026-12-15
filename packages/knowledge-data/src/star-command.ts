@@ -5,7 +5,7 @@
  *
  * One honest command reading for STAR (he/him, above the
  * principals, never assigned a lane) aggregating REAL recorded
- * state only: DEX counts as preserved (56/58 live + 2
+ * state only: DEX counts as preserved (53/58 live + 2
  * structured, modes 31, bots present 58/58), the 7 approved
  * Angels (separate registry, never Tribe), Earnings discovery
  * seams (pipelines, NOT_CONNECTED until sourced), wallet
@@ -212,7 +212,7 @@ export function starCommandHonestyViolations(): string[] {
     bad.push('workers-not-zero-not-connected');
   if (STAR_COMMAND_EXECUTION !== 'DISABLED') bad.push('execution-not-disabled');
   const cold = starCommandSummary({ presence: [], assignments: {}, missions: [] });
-  if (cold.dex.live !== 56 || cold.dex.structured !== 2 || cold.dex.modes !== 31
+  if (cold.dex.live !== 53 || cold.dex.structured !== 2 || cold.dex.modes !== 31
     || cold.dex.botsPresent !== 58) bad.push('dex-counts-not-preserved');
   if (cold.angels.approved !== 7) bad.push('angels-not-7');
   if (cold.wallet.state !== 'NOT_CONNECTED') bad.push('wallet-assumed-connected');

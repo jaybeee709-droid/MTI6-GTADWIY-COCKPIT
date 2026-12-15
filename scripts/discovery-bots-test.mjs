@@ -1,13 +1,13 @@
 /* MTI6-GTADWIY-COCKPIT — discovery bots verification.
  * Loads the REAL engines (js/entity-candidates.js,
- * js/resource-engine.js) plus js/discovery-bots.js into a vm
+ * js/resource-engine-*.js split modules + js/resource-engine.js barrel, Nov 30) plus js/discovery-bots.js into a vm
  * with an in-memory CockpitDB stub, then proves the adapter
  * contract end to end:
  *   - a discovered contract (the owner-confirmed EIGEN anchor)
  *     becomes an UNVERIFIED candidate, advances to DEDUPED with
  *     a recorded verdict, and carries the explorer evidence;
  *   - an invalid address is refused as UNCERTAINANCHOR;
- *   - all six keyless sources are proposed to ResourceEngine
+ *   - all 20 keyless sources are proposed to ResourceEngine
  *     and born DISCOVERED / UNVERIFIED, none approved, none
  *     connected.
  * Run: node scripts/discovery-bots-test.mjs */
@@ -28,7 +28,15 @@ const sandbox = {
 };
 sandbox.window = sandbox;
 vm.createContext(sandbox);
-for (const f of ['js/entity-candidates.js', 'js/resource-engine.js', 'js/discovery-bots.js']) {
+/* Load order mirrors sw.js APP_SHELL: the Nov 30 barrel split moved the
+ * engine into six sibling modules the barrel assembles. */
+for (const f of [
+  'js/entity-candidates.js',
+  'js/resource-engine-vocab.js', 'js/resource-engine-store.js',
+  'js/resource-engine-validate.js', 'js/resource-engine-candidates.js',
+  'js/resource-engine-lifecycle.js', 'js/resource-engine-gaps.js',
+  'js/resource-engine.js', 'js/discovery-bots.js',
+]) {
   vm.runInContext(readFileSync(f, 'utf8'), sandbox, { filename: f });
 }
 const B = sandbox.window.MTI6DiscoveryBots;
@@ -66,7 +74,7 @@ if (proposals.length !== 20 || !proposals.every((p) => p.ok)) {
   throw new Error('keyless proposals incomplete');
 }
 const resources = [...store.values()].filter((r) => r.recordKind === 'RESOURCE_CANDIDATE');
-if (resources.length !== 20) throw new Error('expected 15 resource candidates, got ' + resources.length);
+if (resources.length !== 20) throw new Error('expected 20 resource candidates, got ' + resources.length);
 for (const r of resources) {
   if (r.pipelineStage !== 'DISCOVERED' || r.verificationStatus !== 'UNVERIFIED') {
     throw new Error('resource candidate born wrong: ' + r.id + ' ' + r.pipelineStage + '/' + r.verificationStatus);

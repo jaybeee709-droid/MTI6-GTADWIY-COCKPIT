@@ -44,6 +44,12 @@ export type EarningSourceState =
 
 export interface EarningSource {
   id: string;
+  /** Canonical catalogue id (Lane mining-refs, 2026-12-15): this
+   *  registry is the single home for entity identity. Entries
+   *  duplicated in mining-gift-discovery / mining-sources carry
+   *  catalogueId === id here; sibling rows reference this id
+   *  instead of re-defining the entity. Absent = no sibling copy. */
+  catalogueId?: string;
   name: string;
   category: EarningCategory;
   /** Official homepage only — never a referral link. Empty for
@@ -99,6 +105,15 @@ export const FLAGGED_SCAM_SHAPES: { shape: string; why: string }[] = [
 
 const CHECKED = '2026-12-14';
 
+/** Ids duplicated in sibling registries (13 in mining-gift-discovery,
+ *  plus freebitcoin referenced by mining-perfection). These rows are
+ *  the canonical catalogue entries; siblings point here. */
+export const CATALOGUE_CANONICAL_IDS: ReadonlySet<string> = new Set([
+  'nicehash', 'kryptex', 'unmineable', 'salad', 'honeygain',
+  'pi-network', 'brave-rewards', 'cointiply', 'faucetpay',
+  'freecash', 'swagbucks', 'mistplay', 'fetch', 'freebitcoin',
+]);
+
 const src = (
   id: string, name: string, category: EarningCategory,
   officialUrl: string, payouts: string, platform: string,
@@ -108,6 +123,7 @@ const src = (
   id, name, category, officialUrl, payouts, platform, description,
   riskFlags, eligibility, state, evidence: 'DISCOVERED',
   checkedAt: CHECKED,
+  ...(CATALOGUE_CANONICAL_IDS.has(id) ? { catalogueId: id } : {}),
 });
 
 export const EARNING_SOURCES: EarningSource[] = [
@@ -218,7 +234,7 @@ export interface EarningSourcesSummary {
   joinableByOwner: number;
   closedDoNotJoin: number;
   unconfirmed: number;
-  verified: 0;
+  verified: number;
   byCategory: Record<string, number>;
 }
 
@@ -232,7 +248,8 @@ export function earningSourcesSummary(): EarningSourcesSummary {
     joinableByOwner: EARNING_SOURCES.filter((s) => s.state === 'DISCOVERED').length,
     closedDoNotJoin: EARNING_SOURCES.filter((s) => s.state === 'CLOSED_DO_NOT_JOIN').length,
     unconfirmed: EARNING_SOURCES.filter((s) => s.state === 'UNCONFIRMED').length,
-    verified: 0,
+    // Derived, never hardcoded: a future VERIFIED entry must move this.
+    verified: EARNING_SOURCES.filter((s) => (s.state as string) === 'VERIFIED').length,
     byCategory,
   };
 }
