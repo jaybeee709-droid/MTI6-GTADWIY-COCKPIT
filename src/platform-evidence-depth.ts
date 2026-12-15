@@ -21,8 +21,17 @@
  * Execution stays DISABLED everywhere in this file. */
 import { ENCYCLOPEDIA_INDEX } from './encyclopedia-data';
 import { RISK_DIMENSIONS } from './cost-risk-data';
-import { OPPORTUNITY_PIPELINE } from './structured-depth';
-import type { ScannerEntry } from './opportunity-scanner';
+import {
+  OPPORTUNITY_PIPELINE, clampOpportunityStage, deriveRiskEvidenceRows,
+  opportunityStageBoard,
+} from './structured-depth';
+/* Stage board + clamp are single-homed in structured-depth
+ * (Lane C unify, 2026-12-15); re-exported so existing web
+ * consumers keep their import path — derived, never copied. */
+export {
+  clampOpportunityStage, opportunityStageBoard,
+  type OpportunityStage, type OpportunityStageBoard, type OpportunityStageRow,
+} from './structured-depth';
 import {
   fetchDexPairIntel, fetchGeckoTerminalPrice, type DexPairIntel,
 } from './live-data-prices';
@@ -106,26 +115,21 @@ export function recordRiskEvidence(input: {
   return rec;
 }
 
-/** 19-dimension profile for one subject. Unrecorded dimensions
- *  read UNKNOWN with NO_DATA evidence text — never PRESENT,
- *  never ABSENT, never zero, never scored. */
+/** 19-dimension profile for one subject. Derived from the
+ *  single-home deriveRiskEvidenceRows (structured-depth);
+ *  unrecorded dimensions read UNKNOWN with NO_DATA evidence
+ *  text — never PRESENT, never ABSENT, never zero, never scored. */
 export function riskProfileForSubject(
   subject: string,
   records: RiskEvidenceRecord[] = loadRiskEvidence(),
 ): RiskProfileRow[] {
-  const mine = new Map(
-    records.filter((r) => r.subject === subject.trim()).map((r) => [r.dimension, r]),
-  );
-  return RISK_DIMENSIONS.map((dimension) => {
-    const r = mine.get(dimension);
-    return r
-      ? { dimension, state: r.state, evidence: r.evidence, provenance: r.provenance, recordedAt: r.recordedAt }
-      : {
-          dimension, state: 'UNKNOWN' as const,
-          evidence: 'NO_DATA — no evidence recorded for this subject on this dimension',
-          provenance: 'none recorded', recordedAt: null,
-        };
-  });
+  return deriveRiskEvidenceRows(
+    records.filter((r) => r.subject === subject.trim()),
+    'NO_DATA — no evidence recorded for this subject on this dimension',
+  ).map((r) => ({
+    dimension: r.dimension, state: r.state, evidence: r.evidence,
+    provenance: r.provenance, recordedAt: r.recordedAt,
+  }));
 }
 
 export function riskEvidenceSubjects(
@@ -203,68 +207,10 @@ export function encyclopediaLevelCounts(): Record<string, number> {
 }
 
 /* ---------- opportunity stage board ---------- */
-
-export type OpportunityStage = (typeof OPPORTUNITY_PIPELINE)[number];
-
-export interface OpportunityStageRow {
-  id: string; title: string; lane: string; kind: string;
-  stage: OpportunityStage;
-  /** Next pipeline stage, or null at the PREPARED cap. */
-  nextStage: OpportunityStage | null;
-  /** Recorded state past the cap / unrecognized, when capped. */
-  cappedFrom: string | null;
-  evidenceCount: number; sourceCount: number;
-  supportStatus: string; freshness: string;
-  /* Deliberately NO return / APY / yield / score field. */
-}
-
-export interface OpportunityStageBoard {
-  stages: { stage: OpportunityStage; count: number }[];
-  rows: OpportunityStageRow[];
-  cap: 'PREPARED';
-  note: string;
-}
-
-/** Clamp any recorded pipeline state onto the pipeline. A state
- *  past PREPARED (EXECUTED and friends) caps AT PREPARED and is
- *  flagged — the board never displays execution. An
- *  unrecognized state reads DISCOVERED (observed, nothing more)
- *  and is flagged, never promoted. */
-export function clampOpportunityStage(recorded: string | undefined): {
-  stage: OpportunityStage; cappedFrom: string | null;
-} {
-  const s = (recorded ?? 'DISCOVERED').trim().toUpperCase().replace(/ /g, '_');
-  if ((OPPORTUNITY_PIPELINE as readonly string[]).includes(s)) {
-    return { stage: s as OpportunityStage, cappedFrom: null };
-  }
-  if (/EXECUT|SIGN|SENT|SETTLED|FILLED|COMPLETED/.test(s)) {
-    return { stage: 'PREPARED', cappedFrom: s };
-  }
-  return { stage: 'DISCOVERED', cappedFrom: s };
-}
-
-export function opportunityStageBoard(entries: ScannerEntry[]): OpportunityStageBoard {
-  const rows: OpportunityStageRow[] = entries.map((e) => {
-    const { stage, cappedFrom } = clampOpportunityStage(e.pipelineStage);
-    const idx = OPPORTUNITY_PIPELINE.indexOf(stage);
-    return {
-      id: e.id, title: e.title, lane: e.lane, kind: e.kind,
-      stage,
-      nextStage: idx < OPPORTUNITY_PIPELINE.length - 1 ? OPPORTUNITY_PIPELINE[idx + 1] : null,
-      cappedFrom,
-      evidenceCount: e.evidenceCount, sourceCount: e.sourceCount,
-      supportStatus: e.supportStatus, freshness: e.freshness,
-    };
-  });
-  return {
-    stages: OPPORTUNITY_PIPELINE.map((stage) => ({
-      stage, count: rows.filter((r) => r.stage === stage).length,
-    })),
-    rows,
-    cap: 'PREPARED',
-    note: 'Recorded entries only, mapped onto DISCOVERED -> PREPARED. The pipeline ends at PREPARED — never EXECUTED; advancement is through Daniel\u2019s gate, and no return figure is carried.',
-  };
-}
+/* Single home: packages/knowledge-data structured-depth
+ * (OPPORTUNITY_PIPELINE + clampOpportunityStage +
+ * opportunityStageBoard, re-exported at the top of this file).
+ * The board caps at PREPARED and carries no return figure. */
 
 /* ---------- per-token observation (explicit address only) ---------- */
 

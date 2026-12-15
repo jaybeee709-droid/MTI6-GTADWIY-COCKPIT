@@ -179,4 +179,68 @@ check('one leg observed => OBSERVED, identity still UNVERIFIED',
 
 check('platform evidence honesty guard clean',
   platformEvidenceViolations().length === 0, platformEvidenceViolations().join(','));
+
+// 6. Lane C unify: duplicate platform-evidence blocks/registries
+// single-homed, consumers derived (identity, not just equality).
+const structured = await loadBundled('src/structured-depth.ts', 'structured-pe-unify');
+const dashData = await loadBundled('src/screens/opportunity-dashboard-data.ts', 'dash-data-pe');
+const costRisk = await loadBundled('src/cost-risk-data.ts', 'cost-risk-pe');
+// NOTE: separate esbuild bundles are separate module instances,
+// so identity is pinned by source text below; values pinned here.
+check('stage board/clamp agree with the structured-depth single home',
+  JSON.stringify(opportunityStageBoard([entry('7', 'EXECUTED')])) ===
+    JSON.stringify(structured.opportunityStageBoard([entry('7', 'EXECUTED')])) &&
+  clampOpportunityStage('EXECUTED').stage ===
+    structured.clampOpportunityStage('EXECUTED').stage);
+check('RISK_DIMENSIONS_19 equals canonical RISK_DIMENSIONS (19)',
+  JSON.stringify([...dashData.RISK_DIMENSIONS_19]) ===
+    JSON.stringify([...costRisk.RISK_DIMENSIONS]) &&
+  dashData.RISK_DIMENSIONS_19.length === 19);
+check('PIPELINE_STATES_13 exact canonical order, shared 10 = OPPORTUNITY_PIPELINE',
+  JSON.stringify([...dashData.PIPELINE_STATES_13]) === JSON.stringify([
+    'DISCOVERED', 'IDENTIFIED', 'DATA_VERIFIED', 'ELIGIBILITY_CHECKED',
+    'GROSS_ESTIMATED', 'COSTS_ESTIMATED', 'RISK_ANALYZED',
+    'DEPENDENCIES_CHECKED', 'FRESHNESS_CHECKED', 'SIMULATED',
+    'RANKED', 'RECOMMENDED', 'PREPARED']) &&
+  JSON.stringify(dashData.PIPELINE_STATES_13.filter(
+    (s) => structured.OPPORTUNITY_PIPELINE.includes(s))) ===
+    JSON.stringify([...structured.OPPORTUNITY_PIPELINE]));
+const summaryRows = structured.opportunitySummaryRows([entry('9', 'EXECUTED')]);
+check('summary rows derived from stage board (same entry, cap PREPARED)',
+  summaryRows.length === 1 && summaryRows[0].pipelineCap === 'PREPARED' &&
+  summaryRows[0].title === 'Opp 9' && summaryRows[0].evidenceCount === 1);
+const matrix = structured.riskEvidenceMatrix();
+const unknownProfile = riskProfileForSubject('__nobody__', []);
+check('risk matrix and per-subject profile derive the same 19 UNKNOWN rows',
+  matrix.length === 19 && unknownProfile.length === 19 &&
+  matrix.every((r, i) => r.dimension === unknownProfile[i].dimension &&
+    r.state === 'UNKNOWN' && unknownProfile[i].state === 'UNKNOWN' &&
+    unknownProfile[i].recordedAt === null));
+const derived = structured.deriveRiskEvidenceRows([
+  { dimension: 'Market risk', state: 'PRESENT', evidence: 'e', provenance: 'p', recordedAt: 1 },
+  { dimension: 'Liquidity risk', state: 'PRESENT', evidence: '', provenance: 'p', recordedAt: 1 },
+  { dimension: 'Not a dimension', state: 'ABSENT', evidence: 'e', provenance: 'p', recordedAt: 1 },
+], 'NO_DATA');
+check('derived risk rows: recorded honoured, evidence-less/unknown-dim stay UNKNOWN',
+  derived.find((r) => r.dimension === 'Market risk')?.state === 'PRESENT' &&
+  derived.find((r) => r.dimension === 'Liquidity risk')?.state === 'UNKNOWN' &&
+  derived.filter((r) => r.state === 'UNKNOWN').length === 18 &&
+  derived.every((r) => !('score' in r) && !('grade' in r)));
+for (const [f, alias] of [
+  ['src/worlds/OtherWorlds-opportunities.tsx', /export const OPP_STAGES = OPPORTUNITY_PIPELINE;/],
+  ['src/screens/opportunity-dashboard-data.ts', /export const RISK_DIMENSIONS_19: readonly string\[\] = RISK_DIMENSIONS;/],
+  ['src/platform-evidence-depth.ts', /export \{\s*clampOpportunityStage, opportunityStageBoard,/],
+]) {
+  const text = readFileSync(path.join(WORKTREE, f), 'utf8');
+  check(`${f} alias/re-export points at the single home`, alias.test(text));
+}
+for (const [f, banned] of [
+  ['src/worlds/OtherWorlds-opportunities.tsx', /OPP_STAGES = \[/],
+  ['src/worker-runtime-executors-2.ts', /'DISCOVERED', 'IDENTIFIED', 'DATA_VERIFIED', 'RISK_ANALYZED'/],
+  ['src/screens/opportunity-dashboard-data.ts', /'Market risk',\s*\n\s*'Volatility risk'/],
+  ['src/platform-evidence-depth.ts', /export function opportunityStageBoard|export function clampOpportunityStage/],
+]) {
+  const text = readFileSync(path.join(WORKTREE, f), 'utf8');
+  check(`${f} carries no duplicate platform-evidence definition`, !banned.test(text));
+}
 report();

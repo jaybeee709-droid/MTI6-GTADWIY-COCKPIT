@@ -22,6 +22,7 @@ import { QueuedIntelligencePanel } from './QueuedIntelligencePanel';
 import { WorkspaceBotPresenter } from './WorkspaceBotPresenter';
 import { Dex58ImmersiveShell } from './Dex58ImmersiveShell';
 import { WorkspaceModeBar } from './WorkspaceLivePanels';
+import { Dex58GatedLegPanel } from './Dex58GatedLegPanel';
 import { recordWorkspaceVisit } from '../crypto-progress';
 
 export const majorTitle = (id: string): string =>
@@ -305,6 +306,12 @@ export const WorkspaceDetail: React.FC<{
         </>
       )}
       </Dex58ImmersiveShell>
+      {/* Lane F (2026-12-15): keyless observation legs rendered
+          inside the gated/no-feed shells (ai-compute OpenRouter
+          inference pricing, modular Celestia DA, cex 5-venue
+          tickers). Classification/counts unchanged — flip is
+          the owner ruling. Renders nothing on other seats. */}
+      <Dex58GatedLegPanel id={id} />
       {/* DEX Practice on EVERY workspace detail (all 58: built,
           generic, the remaining gated seats ai-compute/modular,
           identity/gamefi/socialfi opened honest-live 2026-12-14,

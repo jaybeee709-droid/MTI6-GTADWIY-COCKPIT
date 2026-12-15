@@ -192,15 +192,15 @@ export const WEAKEST_LIVE_NOTES: Record<string, WeakestLiveNote> = {
   },
   'ai-compute': {
     workspaceId: 'ai-compute',
-    observes: 'DePIN rows through the recorded ruling-B lens — neighbouring infrastructure, labelled as a lens.',
-    notObserved: 'No AI-compute market, GPU price or inference figure is observed by DePIN rows.',
-    nextEvidence: 'A governed AI-compute source recorded in the registry, or the lens label stays — never relabelled coverage.',
+    observes: 'OpenRouter inference list pricing rendered in the gated shell (keyless, governed, probed 2026-12-15) — model count and per-1M-token prices as reported.',
+    notObserved: 'No GPU lease price: Akash/Vast GPU data is CORS-absent and browser-blocked; inference price is not compute-market coverage.',
+    nextEvidence: 'Owner flip ruling on the rendered leg, or a proxy ruling for Akash/Vast-class GPU data.',
   },
   modular: {
     workspaceId: 'modular',
-    observes: 'L2 TVL lens rows — rollup context beside the modular stack.',
-    notObserved: 'No data-availability, sequencing or settlement-layer figure is observed by an L2 TVL lens.',
-    nextEvidence: 'A governed modular-layer source recorded per layer (DA / sequencing / settlement), never one blended figure.',
+    observes: 'Celestia DA head/blob rows via Celenium rendered in the gated shell (keyless, governed, probed 2026-12-15) — DA layer only.',
+    notObserved: 'No sequencing or settlement-layer figure; indexer rows are not a DA proof.',
+    nextEvidence: 'Owner flip ruling on the rendered DA leg; sequencing/settlement sources per layer, never blended.',
   },
   'structured-credit': {
     workspaceId: 'structured-credit',

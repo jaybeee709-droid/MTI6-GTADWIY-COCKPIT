@@ -66,6 +66,69 @@ export const OPPORTUNITY_PIPELINE = [
   'RANKED', 'RECOMMENDED', 'PREPARED',
 ] as const;
 
+export type OpportunityStage = (typeof OPPORTUNITY_PIPELINE)[number];
+
+export interface OpportunityStageRow {
+  id: string; title: string; lane: string; kind: string;
+  stage: OpportunityStage;
+  /** Next pipeline stage, or null at the PREPARED cap. */
+  nextStage: OpportunityStage | null;
+  /** Recorded state past the cap / unrecognized, when capped. */
+  cappedFrom: string | null;
+  evidenceCount: number; sourceCount: number;
+  supportStatus: string; freshness: string;
+  /* Deliberately NO return / APY / yield / score field. */
+}
+
+export interface OpportunityStageBoard {
+  stages: { stage: OpportunityStage; count: number }[];
+  rows: OpportunityStageRow[];
+  cap: 'PREPARED';
+  note: string;
+}
+
+/** Single home for the stage clamp (Lane C, 2026-12-15; moved
+ *  verbatim from src/platform-evidence-depth.ts, which now
+ *  re-exports). A state past PREPARED (EXECUTED and friends)
+ *  caps AT PREPARED and is flagged — the board never displays
+ *  execution. An unrecognized state reads DISCOVERED (observed,
+ *  nothing more) and is flagged, never promoted. */
+export function clampOpportunityStage(recorded: string | undefined): {
+  stage: OpportunityStage; cappedFrom: string | null;
+} {
+  const s = (recorded ?? 'DISCOVERED').trim().toUpperCase().replace(/ /g, '_');
+  if ((OPPORTUNITY_PIPELINE as readonly string[]).includes(s)) {
+    return { stage: s as OpportunityStage, cappedFrom: null };
+  }
+  if (/EXECUT|SIGN|SENT|SETTLED|FILLED|COMPLETED/.test(s)) {
+    return { stage: 'PREPARED', cappedFrom: s };
+  }
+  return { stage: 'DISCOVERED', cappedFrom: s };
+}
+
+export function opportunityStageBoard(entries: ScannerEntry[]): OpportunityStageBoard {
+  const rows: OpportunityStageRow[] = entries.map((e) => {
+    const { stage, cappedFrom } = clampOpportunityStage(e.pipelineStage);
+    const idx = OPPORTUNITY_PIPELINE.indexOf(stage);
+    return {
+      id: e.id, title: e.title, lane: e.lane, kind: e.kind,
+      stage,
+      nextStage: idx < OPPORTUNITY_PIPELINE.length - 1 ? OPPORTUNITY_PIPELINE[idx + 1] : null,
+      cappedFrom,
+      evidenceCount: e.evidenceCount, sourceCount: e.sourceCount,
+      supportStatus: e.supportStatus, freshness: e.freshness,
+    };
+  });
+  return {
+    stages: OPPORTUNITY_PIPELINE.map((stage) => ({
+      stage, count: rows.filter((r) => r.stage === stage).length,
+    })),
+    rows,
+    cap: 'PREPARED',
+    note: 'Recorded entries only, mapped onto DISCOVERED -> PREPARED. The pipeline ends at PREPARED — never EXECUTED; advancement is through Daniel\u2019s gate, and no return figure is carried.',
+  };
+}
+
 export interface OpportunitySummaryRow {
   title: string; lane: string; kind: string; boardState: string;
   evidenceCount: number; sourceCount: number;
@@ -74,12 +137,16 @@ export interface OpportunitySummaryRow {
   pipelineCap: 'PREPARED';
 }
 
+/** Derived consumer of the stage board above — the same recorded
+ *  entries, never a second mapping of them (Lane C unify). */
 export function opportunitySummaryRows(entries: ScannerEntry[]): OpportunitySummaryRow[] {
-  return entries.map((e) => ({
-    title: e.title, lane: e.lane, kind: e.kind, boardState: e.boardState,
-    evidenceCount: e.evidenceCount, sourceCount: e.sourceCount,
-    supportStatus: e.supportStatus, freshness: e.freshness,
-    pipelineCap: 'PREPARED' as const,
+  const board = opportunityStageBoard(entries);
+  return entries.map((e, i) => ({
+    title: board.rows[i].title, lane: board.rows[i].lane, kind: board.rows[i].kind,
+    boardState: e.boardState,
+    evidenceCount: board.rows[i].evidenceCount, sourceCount: board.rows[i].sourceCount,
+    supportStatus: board.rows[i].supportStatus, freshness: board.rows[i].freshness,
+    pipelineCap: board.cap,
   }));
 }
 
@@ -95,12 +162,69 @@ export interface RiskDimensionRow {
   evidenceNeeded: string;
 }
 
+/** One recorded risk-evidence observation, as the web recorder
+ *  (src/platform-evidence-depth.ts) stores it. */
+export interface RiskEvidenceRecorded {
+  dimension: string;
+  state: 'PRESENT' | 'ABSENT';
+  evidence: string;
+  provenance: string;
+  recordedAt: number;
+}
+
+export interface RiskEvidenceDerivedRow {
+  dimension: string;
+  /** UNKNOWN until evidence + provenance recorded. Never zero,
+   *  never scored — no score/grade field exists. */
+  state: 'PRESENT' | 'ABSENT' | 'UNKNOWN';
+  evidence: string;
+  provenance: string;
+  recordedAt: number | null;
+  evidenceNeeded: string;
+}
+
+/** Single home for the 19-dimension evidence derivation
+ *  (Lane C, 2026-12-15). The static matrix below and the web
+ *  per-subject profile are both derived consumers of this one
+ *  mapping; `unknownEvidence` only preserves each surface's
+ *  existing NO_DATA wording. A recorded row is honoured only
+ *  with a known dimension, a PRESENT/ABSENT state, evidence AND
+ *  provenance — anything else reads UNKNOWN, never promoted. */
+export function deriveRiskEvidenceRows(
+  recorded: readonly RiskEvidenceRecorded[],
+  unknownEvidence: string,
+): RiskEvidenceDerivedRow[] {
+  const mine = new Map<string, RiskEvidenceRecorded>();
+  for (const r of recorded) {
+    if (
+      RISK_DIMENSIONS.includes(r.dimension) &&
+      (r.state === 'PRESENT' || r.state === 'ABSENT') &&
+      r.evidence.trim().length > 0 && r.provenance.trim().length > 0
+    ) mine.set(r.dimension, r);
+  }
+  return RISK_DIMENSIONS.map((dimension) => {
+    const r = mine.get(dimension);
+    const evidenceNeeded =
+      `Recorded ${dimension.toLowerCase()} evidence with provenance before PRESENT/ABSENT may be claimed`;
+    return r
+      ? {
+          dimension, state: r.state, evidence: r.evidence,
+          provenance: r.provenance, recordedAt: r.recordedAt, evidenceNeeded,
+        }
+      : {
+          dimension, state: 'UNKNOWN' as const, evidence: unknownEvidence,
+          provenance: 'none recorded', recordedAt: null, evidenceNeeded,
+        };
+  });
+}
+
 export function riskEvidenceMatrix(): RiskDimensionRow[] {
-  return RISK_DIMENSIONS.map((dimension) => ({
-    dimension,
-    state: 'UNKNOWN',
-    evidence: 'NO_DATA — no per-dimension evidence recorded for a subject yet',
-    evidenceNeeded: `Recorded ${dimension.toLowerCase()} evidence with provenance before PRESENT/ABSENT may be claimed`,
+  return deriveRiskEvidenceRows(
+    [],
+    'NO_DATA — no per-dimension evidence recorded for a subject yet',
+  ).map((r) => ({
+    dimension: r.dimension, state: r.state,
+    evidence: r.evidence, evidenceNeeded: r.evidenceNeeded,
   }));
 }
 
@@ -220,6 +344,10 @@ export function structuredDepthViolations(coverage: WorkspacePanelCoverageLike):
     bad.push('pipeline-not-ending-prepared');
   const rows = opportunitySummaryRows([]);
   if (rows.some((r) => r.pipelineCap !== 'PREPARED')) bad.push('row-cap');
+  const board = opportunityStageBoard([]);
+  if (board.cap !== 'PREPARED' || board.stages.length !== OPPORTUNITY_PIPELINE.length)
+    bad.push('stage-board-cap');
+  if (clampOpportunityStage('EXECUTED').stage !== 'PREPARED') bad.push('executed-not-capped');
   const matrix = riskEvidenceMatrix();
   if (matrix.length !== 19) bad.push(`risk-dims:${matrix.length}`);
   if (matrix.some((r) => !DIMENSION_STATES.includes(r.state))) bad.push('risk-state-vocab');

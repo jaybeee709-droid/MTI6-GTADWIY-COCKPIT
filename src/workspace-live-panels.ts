@@ -435,17 +435,17 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
   },
   'cex-intelligence': {
     workspaceId: 'cex-intelligence',
-    panels: [{ kind: 'ungate', ungate: 'cex', note: 'CEX OBSERVATION ONLY ruling: Coinbase/Kraken/Binance public tickers. No account, key, order; DEX-only execution unchanged.' }],
+    panels: [{ kind: 'ungate', ungate: 'cex', note: 'CEX OBSERVATION ONLY: Lane F renders 5-venue public tickers in the no-feed shell (Dex58GatedLegPanel); this mapping record is not counted live. No account, key, order.' }],
     notConnectedLegs: [],
   },
   'ai-compute': {
     workspaceId: 'ai-compute',
-    panels: [{ kind: 'ungate', ungate: 'ai-lens', note: 'Ruling B lens over DePIN major. No canonical major invented; lens context only.' }],
+    panels: [{ kind: 'ungate', ungate: 'ai-lens', note: 'Lane F renders OpenRouter inference pricing in the gated shell (Dex58GatedLegPanel); this lens record is not counted live. No canonical major invented.' }],
     notConnectedLegs: [],
   },
   'modular': {
     workspaceId: 'modular',
-    panels: [{ kind: 'ungate', ungate: 'modular-lens', note: 'Ruling B L2/modular lens. Architecture property, not a canonical major.' }],
+    panels: [{ kind: 'ungate', ungate: 'modular-lens', note: 'Lane F renders Celestia DA (Celenium) in the gated shell (Dex58GatedLegPanel); this lens record is not counted live. Architecture property, not a canonical major.' }],
     notConnectedLegs: [],
   },
   'opportunities': {

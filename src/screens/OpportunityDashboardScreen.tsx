@@ -53,7 +53,6 @@ import {
 } from '../simulator';
 import { MONEY_BOX_EVENT, loadMoneyBox, type MoneyBoxSelection } from '../money-box';
 import {
-  COST_KINDS_14,
   ELIGIBILITY_STATES,
   PIPELINE_PHASES,
   PIPELINE_STATES_13,
@@ -67,7 +66,6 @@ import {
   rankBasisOf,
   recommendationOf,
   recordPipelineEvent,
-  RISK_DIMENSIONS_19,
   type PipelinePhaseId,
 } from './opportunity-dashboard-data';
 import { feedSlugForRecord, resolveCatalogJoin } from './lending-catalog-map';

@@ -84,6 +84,25 @@ body { overscroll-behavior-y: none; }
   :focus-visible, [tabindex]:focus-visible { outline: 2px solid Highlight; }
   .mti6-skip-link { border-color: Highlight; }
 }
+/* Google Sign-In (GSI) button fit: renderGoogleButton adds this
+   class to its container (src/owner-lock.ts). At a 360px viewport
+   the owner-lock card leaves ~250px for the button, and the GSI
+   width param is only a minimum — a personalized button can render
+   a wider iframe (~340px observed at the preview gate) that ran
+   past the edge and was clipped. Cap the wrapper and everything
+   Google inserts into it at the container width so the iframe can
+   never exceed its slot; lock behaviour is untouched. */
+.mti6-gsi-button {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+}
+.mti6-gsi-button > div,
+.mti6-gsi-button iframe {
+  box-sizing: border-box;
+  max-width: 100% !important;
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

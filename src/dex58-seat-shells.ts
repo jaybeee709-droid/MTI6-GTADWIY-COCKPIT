@@ -1,11 +1,11 @@
-/* DEX58 gated / no-feed / no-live-leg seat shells (Lane 23,
- * 2026-12-15). Shell render prep only: these descriptors state
- * honestly what each seat is, what is recorded-but-unmounted,
- * and the evidence that would flip it. Nothing here renders a
- * lens/observation mount on a gated seat — that flip is an
- * owner gate decision. Counts derive from dex58Partition():
- * 53 live-leg + 2 structured + 3 gated/no-feed + 0 no-live-leg
- * = 58. A seat leaves its shell only on wired evidence. */
+/* DEX58 gated / no-feed seat shells (Lane 23 + Lane F,
+ * 2026-12-15). These descriptors state honestly what each seat
+ * is, what keyless leg now renders inside its shell
+ * (Dex58GatedLegPanel, governed fetchers in live-data-gated.ts),
+ * and the ruling that would flip its classification. Rendered
+ * evidence is not the flip: counts derive from
+ * dex58Partition() and stay 53 live-leg + 2 structured +
+ * 3 gated/no-feed + 0 no-live-leg = 58 until the owner rules. */
 import { dex58SeatClass, type Dex58SeatClass } from './workspace-structured-panels';
 
 export interface Dex58SeatShell {
@@ -24,30 +24,30 @@ export const DEX58_SEAT_SHELLS: Record<string, Dex58SeatShell> = {
   'ai-compute': {
     workspaceId: 'ai-compute', seatClass: 'GATED',
     headline: 'OWNER-GATED SEAT — no canonical Major Activity; no activity is invented to fill it.',
-    recordedSeam: 'A ruling-B DePIN lens fetcher is recorded in code but its mount is unreachable in render and is not counted live. DefiLlama Decentralized AI (5) / AI Agents (43) categories probed 2026-12-15 are protocol-TVL context, not GPU price or inference observation. Akash console data is real but CORS-absent on every endpoint probed — browser-blocked.',
-    gap: 'No browser-usable governed AI-compute source observes GPU price, lease, or inference markets.',
+    recordedSeam: 'Lane F leg RENDERED in-shell: OpenRouter public models list (probed 2026-12-15: 200, CORS *, 936,208 B, 470 models, per-token pricing; FREE_WITH_LIMITS, limit UNKNOWN) observes inference list pricing. Akash GPU (200) and Vast.ai bundles (200, rate-limit 30) are real GPU data but CORS-absent — browser-blocked, never wired direct.',
+    gap: 'No browser-usable source observes GPU lease price; inference pricing is not compute-market coverage.',
     flipEvidence: [
-      'Owner ruling opening the seat',
-      'A governed keyless (CORS-clean) AI-compute source probed and recorded, or a proxy ruling for Akash-class data',
+      'Owner ruling opening the seat / flipping classification on the rendered OpenRouter leg',
+      'Or a proxy ruling for Akash/Vast-class GPU data before any GPU figure renders',
     ],
   },
   modular: {
     workspaceId: 'modular', seatClass: 'GATED',
     headline: 'OWNER-GATED SEAT — modular layers are not observed by an L2 TVL lens.',
-    recordedSeam: 'A ruling-B L2-chain TVL lens fetcher is recorded but unmounted and not counted live. Arbitrum/Base public RPC block height probed 2026-12-15 is settlement-chain liveness only. Celestia DA RPC is real DA state but CORS-absent. L2Beat API shut down 2026-12-15 — never wire it.',
-    gap: 'No data-availability, sequencing, or settlement-layer figure is observed.',
+    recordedSeam: 'Lane F leg RENDERED in-shell: Celenium Celestia indexer /v1/head + /v1/blob (probed 2026-12-15: 200, CORS *, 487 B / 4,181 B; FREE_WITH_LIMITS) observes the DA layer; Celestia RPC via PublicNode /status also 200/CORS *. Avail Turing RPC timed out. L2Beat API shut down 2026-12-15 — never wire it.',
+    gap: 'DA layer only: no sequencing or settlement-layer figure is observed, and indexer rows are not a DA proof.',
     flipEvidence: [
-      'Owner ruling opening the seat',
-      'A governed modular-layer source recorded per layer (DA / sequencing / settlement), never one blended figure',
+      'Owner ruling opening the seat / flipping classification on the rendered DA leg',
+      'Sequencing/settlement sources recorded per layer before those figures render, never one blended figure',
     ],
   },
   'cex-intelligence': {
     workspaceId: 'cex-intelligence', seatClass: 'NO_FEED',
     headline: 'NO CANONICAL FEED — observation tickers are not CEX intelligence.',
-    recordedSeam: 'Coinbase + Kraken + Binance public tickers are recorded observation-only seams, unmounted on this seat and not counted live; OKX and Gemini tickers probed 2026-12-15 (200, CORS-clean, small) are same-class additions awaiting a wiring ruling. CoinGecko trust_score is their score — carried only as-reported or dropped.',
-    gap: 'No canonical CEX feed observes venue reserves, flows, or market structure.',
+    recordedSeam: 'Lane F leg RENDERED in-shell: Coinbase + Kraken + Binance + OKX + Gemini public BTC tickers (re-probed 2026-12-15: all 200, CORS-clean, 45-365 B; FREE_WITH_LIMITS), observation-only. CoinGecko /exchanges 200/CORS * but trust_score is their score — not carried.',
+    gap: 'No canonical CEX feed observes venue reserves, flows, or market structure; tickers are not intelligence.',
     flipEvidence: [
-      'Owner ruling that observation tickers may render on this seat, labelled observation-only',
+      'Owner ruling flipping classification on the rendered observation tickers, labelled observation-only',
       'Or a governed canonical CEX source recorded with per-venue provenance',
     ],
   },

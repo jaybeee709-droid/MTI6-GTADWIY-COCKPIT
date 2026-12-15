@@ -40,10 +40,14 @@ export { CANONICAL_TRIBE, APPROVED_ANGELS };
 export const MISSION_CONTROL_EXECUTION = 'DISABLED' as const;
 export const MISSION_CONTROL_STATE = 'DRAFT_OWNER_REVIEW' as const;
 /** Preserved recorded counts — never collapsed or upgraded. */
-export const CRYPTO_COUNTS_PRESERVED = {
+const CRYPTO_COUNTS_FIELDS = {
   liveScreens: 53, structuredScreens: 2, gatedNoFeedScreens: 3, noLiveLegScreens: 0, totalScreens: 58,
   modeScreens: 31, botPresentScreens: 58,
-  label: '53/58 live-leg + 2 structured + 3 gated/no-feed + 1 no live leg, modes 31, bots 58/58',
+} as const;
+export const CRYPTO_COUNTS_PRESERVED = {
+  ...CRYPTO_COUNTS_FIELDS,
+  // Derived from the fields above so the label can never drift from them.
+  label: `${CRYPTO_COUNTS_FIELDS.liveScreens}/${CRYPTO_COUNTS_FIELDS.totalScreens} live-leg + ${CRYPTO_COUNTS_FIELDS.structuredScreens} structured + ${CRYPTO_COUNTS_FIELDS.gatedNoFeedScreens} gated/no-feed + ${CRYPTO_COUNTS_FIELDS.noLiveLegScreens} no live leg, modes ${CRYPTO_COUNTS_FIELDS.modeScreens}, bots ${CRYPTO_COUNTS_FIELDS.botPresentScreens}/${CRYPTO_COUNTS_FIELDS.totalScreens}`,
 } as const;
 export const STAR_IDENTITY = {
   name: 'STAR', pronouns: 'he/him', position: 'ABOVE_PRINCIPALS',

@@ -13,6 +13,7 @@ import {
   type SimulationRecord,
 } from '../simulator';
 import { recordPipelineEvent } from '../screens/opportunity-dashboard-data';
+import { OPPORTUNITY_PIPELINE } from '../structured-depth';
 
 /* ============================================================================
  * 1. OpportunitiesWorld — honest: the pipeline ends at PREPARED with
@@ -47,18 +48,11 @@ const OPP_STORE_KEY = 'mti6_opportunities_v1';
  * key, same record shape, same 10-stage pipeline ending at
  * PREPARED. Exported, not duplicated, so the two screens can
  * never disagree about what a record is. */
-export const OPP_STAGES = [
-  'DISCOVERED',
-  'IDENTIFIED',
-  'DATA_VERIFIED',
-  'RISK_ANALYZED',
-  'DEPENDENCIES_CHECKED',
-  'FRESHNESS_CHECKED',
-  'SIMULATED',
-  'RANKED',
-  'RECOMMENDED',
-  'PREPARED',
-] as const;
+/* Single home: structured-depth OPPORTUNITY_PIPELINE (Lane C
+ * unify, 2026-12-15) — this alias is the same array, so the
+ * intake, dashboard, stage board and worker sweep can never
+ * disagree about the 10 stages or the PREPARED cap. */
+export const OPP_STAGES = OPPORTUNITY_PIPELINE;
 
 export interface OppRecord {
   id: string;

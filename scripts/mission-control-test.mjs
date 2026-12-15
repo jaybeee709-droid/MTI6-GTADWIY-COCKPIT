@@ -23,7 +23,9 @@ check('10 statuses + aliases reconciled',
   m.normalizeMissionStatus('IN_PROGRESS') === 'ACTIVE' &&
   m.normalizeMissionStatus('DONE') === null);
 check('counts preserved 53/58+2, modes 31, bots 58/58',
-  m.CRYPTO_COUNTS_PRESERVED.label.includes('53/58') &&
+  m.CRYPTO_COUNTS_PRESERVED.label === '53/58 live-leg + 2 structured + 3 gated/no-feed + 0 no live leg, modes 31, bots 58/58' &&
+  m.CRYPTO_COUNTS_PRESERVED.noLiveLegScreens === 0 &&
+  m.CRYPTO_COUNTS_PRESERVED.liveScreens + m.CRYPTO_COUNTS_PRESERVED.structuredScreens + m.CRYPTO_COUNTS_PRESERVED.gatedNoFeedScreens + m.CRYPTO_COUNTS_PRESERVED.noLiveLegScreens === m.CRYPTO_COUNTS_PRESERVED.totalScreens &&
   m.CRYPTO_COUNTS_PRESERVED.structuredScreens === 2 &&
   m.CRYPTO_COUNTS_PRESERVED.modeScreens === 31);
 

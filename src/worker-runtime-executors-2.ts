@@ -4,6 +4,7 @@
  * Registers into the shared EXECUTORS array from ./worker-runtime-core.
  * Read-only, evidence-based; adds no new public exports. */
 import { CONTINUOUS_DISCOVERY_ROTATION, EXECUTORS } from './worker-runtime-core';
+import { OPPORTUNITY_PIPELINE } from './structured-depth';
 import { fetchProtocolIndex, fetchSwapQuote, fmtUsd, rawFromHuman } from './live-data';
 import { swappableBySymbol, swapDeskSummary } from './swap-desk';
 import { classifyCategory, dexCoverage, DEX_CHECKLIST, type DexCandidate } from './classification';
@@ -462,7 +463,7 @@ EXECUTORS.push({
       const parsed = raw ? JSON.parse(raw) : [];
       const list = Array.isArray(parsed) ? (parsed as { pipelineState?: string }[]) : [];
       const past = list.filter((r) => {
-        const order = ['DISCOVERED', 'IDENTIFIED', 'DATA_VERIFIED', 'RISK_ANALYZED', 'DEPENDENCIES_CHECKED', 'FRESHNESS_CHECKED', 'SIMULATED', 'RANKED', 'RECOMMENDED', 'PREPARED'];
+        const order: readonly string[] = OPPORTUNITY_PIPELINE; // single home (Lane C unify)
         const i = order.indexOf(String(r.pipelineState));
         return i < 0 || i > order.indexOf('PREPARED');
       }).length;

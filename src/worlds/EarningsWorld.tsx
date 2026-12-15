@@ -38,6 +38,7 @@ import { BotVerificationPanel } from './BotVerificationPanel';
 import { EarningsVenturesPanel } from './EarningsVenturesPanel';
 import { EarningsVenturesDepthPanel } from './EarningsVenturesDepthPanel';
 import { SwagbucksWalkthroughPanel } from './SwagbucksWalkthroughPanel';
+import { BraveRewardsWalkthroughPanel } from './BraveRewardsWalkthroughPanel';
 import { EarningsLedgerReconPanel } from './EarningsLedgerReconPanel';
 import { EARN, EarnBadge, goldTrim, heroGradient } from './earnings-design';
 import { MiningGiftPanel } from './MiningGiftPanel';
@@ -211,6 +212,9 @@ export const EarningsWorld: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
       {/* Walkthrough #2 (lane earn-walk2): Swagbucks, payout
           mode before earning, owner joins himself. */}
       <SwagbucksWalkthroughPanel />
+      {/* Walkthrough #3 (lane earn-walk3): Brave Rewards rank-3
+          rider, payout route before earning, owner joins himself. */}
+      <BraveRewardsWalkthroughPanel />
       <CityModePanel />
       {/* Lane 31: venture evidence vs mining earnings ledger,
           reconciled by reference — one recorded-payout truth. */}

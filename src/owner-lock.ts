@@ -406,5 +406,21 @@ export function renderGoogleButton(
       void verifyGoogleIdToken(resp?.credential).then(onVerified);
     },
   });
-  gis.renderButton(el, { theme: 'filled_black', size: 'large', width: 320 });
+  // 360px fit (preview gate): the lock card leaves only 250px for
+  // the button at a 360px viewport (360 - 32px page padding - 2px
+  // card border - 48px card padding - 28px step indent), so the old
+  // fixed width:320 rendered a ~340px iframe past the edge, clipped
+  // (overflow-x:clip kept document overflow at zero). Constrain the
+  // wrapper (see .mti6-gsi-button in index.css: width/max-width 100%,
+  // box-sizing, iframe capped at 100%) and ask Google for no more
+  // than the space actually available. The GSI width is a MINIMUM
+  // (200-400), so the CSS iframe cap is what guarantees no clipping
+  // when a personalized button wants to render wider; the width
+  // param keeps the requested size inside the container up front.
+  // Desktop is unchanged: containers >=320px still get width 320.
+  el.classList.add('mti6-gsi-button');
+  const available = Math.floor(el.clientWidth);
+  const width =
+    available > 0 ? Math.max(200, Math.min(320, available)) : 320;
+  gis.renderButton(el, { theme: 'filled_black', size: 'large', width });
 }

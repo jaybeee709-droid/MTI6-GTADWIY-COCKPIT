@@ -372,6 +372,16 @@ export {
 } from './live-data-options';
 export type { OptionsCurrency, DvolObs, OptionRow, OptionsObs } from './live-data-options';
 
+/* DEX58 gated/no-feed seat legs (Lane F) — rendered evidence,
+ * classification unchanged until owner flip ruling. */
+export {
+  parseOpenRouterModels, fetchAiComputeInference,
+  parseCeleniumHead, parseCeleniumBlobs, fetchModularDa,
+  parseCoinbaseTicker, parseKrakenTicker, parseBinanceTicker,
+  parseOkxTicker, parseGeminiTicker, fetchCexObservation,
+} from './live-data-gated';
+export type { AiModelRow, AiComputeObs, ModularDaObs, CexTickerRow } from './live-data-gated';
+
 export {
   TIER13_PROVIDERS,
   parseSeismicEvents, fetchSeismicEvents,

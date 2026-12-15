@@ -24,23 +24,32 @@
  * rewritten to fit the 13-state vocabulary.
  */
 import type { OppRecord } from '../worlds/OtherWorlds-opportunities';
+import { OPPORTUNITY_PIPELINE } from '../structured-depth';
+import { RISK_DIMENSIONS } from '../cost-risk-data';
 
 /* Canonical 13-state pipeline (js/opportunity-intelligence-
- * constants.js PIPELINE_STATES). */
+ * constants.js PIPELINE_STATES), DERIVED from the single-home
+ * 10-stage OPPORTUNITY_PIPELINE (structured-depth) by inserting
+ * the three states this store never records, at their canonical
+ * positions (Lane C unify, 2026-12-15). The shared 10 can never
+ * drift from the stage board / intake / worker sweep.
+ * (FRESHNESS_CHECKED is in the shared 10 and also in
+ * STATES_NEVER_RECORDED_BY_STORE — shared vocabulary, simply
+ * never written by this store.) Order/membership unchanged. */
 export const PIPELINE_STATES_13 = [
-  'DISCOVERED',
-  'IDENTIFIED',
-  'DATA_VERIFIED',
+  OPPORTUNITY_PIPELINE[0], // DISCOVERED
+  OPPORTUNITY_PIPELINE[1], // IDENTIFIED
+  OPPORTUNITY_PIPELINE[2], // DATA_VERIFIED
   'ELIGIBILITY_CHECKED',
   'GROSS_ESTIMATED',
   'COSTS_ESTIMATED',
-  'RISK_ANALYZED',
-  'DEPENDENCIES_CHECKED',
-  'FRESHNESS_CHECKED',
-  'SIMULATED',
-  'RANKED',
-  'RECOMMENDED',
-  'PREPARED',
+  OPPORTUNITY_PIPELINE[3], // RISK_ANALYZED
+  OPPORTUNITY_PIPELINE[4], // DEPENDENCIES_CHECKED
+  OPPORTUNITY_PIPELINE[5], // FRESHNESS_CHECKED
+  OPPORTUNITY_PIPELINE[6], // SIMULATED
+  OPPORTUNITY_PIPELINE[7], // RANKED
+  OPPORTUNITY_PIPELINE[8], // RECOMMENDED
+  OPPORTUNITY_PIPELINE[9], // PREPARED (terminal)
 ] as const;
 
 export type PipelineState13 = (typeof PIPELINE_STATES_13)[number];
@@ -96,7 +105,13 @@ export function pipelineCounts(records: OppRecord[]): Record<string, number> {
 /* The 14 canonical cost kinds (js/opportunity-intelligence-
  * constants.js COST_KINDS). Opportunity records carry no sourced
  * cost values — every kind renders UNKNOWN, listed by name, never
- * zeroed, never folded into a total (spec §3.5). */
+ * zeroed, never folded into a total (spec §3.5).
+ * NOT merged with cost-risk-data COST_KINDS (12 codes) in the
+ * Lane C unify: swap/trading and api/model are separate kinds
+ * here and folded there — reconciling the two vocabularies is
+ * an owner ruling, not a refactor. No live consumer renders
+ * this list today (OpportunityReadinessPanel renders the
+ * canonical 12); it stays as the recorded spec vocabulary. */
 export const COST_KINDS_14: readonly string[] = [
   'gas',
   'protocol fee',
@@ -114,32 +129,13 @@ export const COST_KINDS_14: readonly string[] = [
   'other',
 ];
 
-/* The 19 canonical risk dimensions (js/opportunity-intelligence-
- * constants.js FALLBACK_RISK_DIMENSIONS; identical list in
- * src/cost-risk-data.ts RISK_DIMENSIONS). Risk is dimensions with
- * notes, never a score — score/rating/weight/probability/severity
- * fields are FORBIDDEN. */
-export const RISK_DIMENSIONS_19: readonly string[] = [
-  'Market risk',
-  'Volatility risk',
-  'Liquidation risk',
-  'Smart-contract risk',
-  'Oracle risk',
-  'Bridge risk',
-  'Chain/network risk',
-  'Validator risk',
-  'Counterparty/custody risk',
-  'Stablecoin/depeg risk',
-  'Liquidity risk',
-  'Impermanent-loss risk',
-  'Governance risk',
-  'Token risk',
-  'Protocol risk',
-  'Approval/allowance risk',
-  'Transaction/gas risk',
-  'Regulatory/restriction status',
-  'Data-source risk',
-];
+/* The 19 canonical risk dimensions — single home is
+ * cost-risk-data RISK_DIMENSIONS (generated); this alias is the
+ * same array (Lane C unify, 2026-12-15; the hand copy that
+ * lived here was identical and could drift). Risk is
+ * dimensions with notes, never a score — score/rating/weight/
+ * probability/severity fields are FORBIDDEN. */
+export const RISK_DIMENSIONS_19: readonly string[] = RISK_DIMENSIONS;
 
 /* Eligibility outcomes (Wallet spec W5, constants.js). Records
  * carry no eligibility field — every record renders UNKNOWN until
