@@ -44,12 +44,12 @@ const cardsCode = stripComments(cards);
  * the derived values (53+2 of 58) plus the exact templates — a literal
  * '53/58 LIVE' never appears in source. */
 check('cards: DEX 53/58 live headline', DEX.live === 53 && DEX.total === 58
-  && cards.includes('headline: `${DEX.live}/${DEX.total} LIVE`'));
+  && cards.includes('headline: `${DEX.live}/${DEX.total} LIVE-LEG`'));
 check('cards: +2 structured kept distinct', DEX.structured === 2
   && cards.includes('detail: `+${DEX.structured} structured'));
 check('cards: modes 31', DEX.modes === 31 && cards.includes('modes ${DEX.modes}'));
 check('cards: bots 58/58', DEX.bots === 58 && cards.includes('bots ${DEX.bots}/${DEX.total}'));
-check('cards: 7 ANGELS', /7 ANGELS/.test(cards));
+check('cards: 7 ANGELS derived', cards.includes('headline: `${APPROVED_ANGEL_IDS.length} ANGELS`'));
 // Lane 4: counts DERIVED from registries — source must quote the
 // derivation, never a hand-typed pin that can drift.
 check('cards: DEX headline derived partition', cards.includes('${DEX.live}/${DEX.total} LIVE-LEG'));

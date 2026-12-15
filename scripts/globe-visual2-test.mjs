@@ -19,22 +19,21 @@ const cardsCode = strip(cards);
  * is NOT in GlobeUniverseCards.tsx at this base; cards carry tone +
  * accent border only. Pins below assert that rendered truth so the
  * gap stays explicit instead of claiming the redesign shipped. */
-check('cards: no status pill rendered, tone only (SRC GAP vs Lane 28)', !cards.includes('card.status')
+check('cards: status pill rendered (Lane 28 landed)', cards.includes('card.status')
   && cards.includes("tone: 'live' | 'caution' | 'star' | 'value'")
-  && cards.includes("headline: 'NOT_CONNECTED'") && cards.includes("detail: '28 families"));
+  && cards.includes("headline: 'NOT_CONNECTED'"));
 check('cards: label + headline truncate, button min-w-0', cards.includes('tracking-widest truncate')
   && cards.includes('text-white truncate') && cards.includes('min-h-[44px] min-w-0'));
-check('cards: accent border + gradient + hover/focus, no shadow/press (SRC GAP vs Lane 28)',
+check('cards: accent border + gradient + shadow/press (Lane 28 landed)',
   cards.includes('borderColor: `${card.accent}55`')
-  && cards.includes('bg-gradient-to-b from-[#0B1220] to-[#050505]')
   && cards.includes('hover:bg-[#00B7FF]/5')
   && cards.includes('focus-visible:outline focus-visible:outline-2')
-  && !cards.includes('borderTopColor') && !cards.includes('active:scale-[0.98]'));
+  && cards.includes('borderTopColor') && cards.includes('active:scale-[0.98]'));
 check('cards: colour law no green/red code', !/#32D74B/i.test(cardsCode)
   && !/#FF3B30/i.test(cardsCode) && !/#FF0000/i.test(cardsCode));
 check('cards: pins intact 53/58+2 screens data', DEX.live === 53 && DEX.total === 58
   && DEX.structured === 2 && DEX.modes === 31 && DEX.bots === 58
-  && cards.includes('headline: `${DEX.live}/${DEX.total} LIVE`')
+  && cards.includes('headline: `${DEX.live}/${DEX.total} LIVE-LEG`')
   && cards.includes('detail: `+${DEX.structured} structured'));
 check('cards: counts derived, no hand literals (Lane 4)', cards.includes('dex58Counts()')
   && cards.includes('CANONICAL_TRIBE.length') && cards.includes('APPROVED_ANGEL_IDS.length')
@@ -67,8 +66,8 @@ const mobile = read('mobile/src/components/GlobeViewModesPanel.tsx');
 check('mobile: FUTURE dashed + PARTIAL caution + 44px token', mobile.includes("borderStyle: 'dashed'")
   && mobile.includes('statePartial') && mobile.includes('touch.min'));
 
-check('cards: GTADWIY card absent from universe cards (SRC GAP vs Lane 28)',
-  !cards.includes("id: 'gtadwiy'") && !cards.includes('FREE ROAM'));
+check('cards: GTADWIY card present (Lane 28 landed)',
+  cards.includes("id: 'gtadwiy'") && cards.includes('FREE ROAM'));
 check('orb: derivation globeType-aware (collision fix)', orb.includes('currentGlobeType')
   && orb.includes('candidates.find'));
 
