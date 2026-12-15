@@ -1,5 +1,7 @@
 # MTI6 System Alignment Review — 2026-12-14
 
+> **Historical snapshot — counts superseded 2026-12-15 (options leg + API Tier 14).** Body left as record at its base. Current: DEX58 53 live-leg + 2 structured + 3 gated/no-feed shell + 0 no-live-leg = 58; API panel 84 keyless + 7 keyed seams (separate); mobile 14 sections (4 tab + 10 stack); web screens 25. See `docs/COUNTS-REFRESH-2026-12-15.md`.
+
 > **Superseded in part 2026-12-14 (owner ruling):** MANASSEH is the
 > canonical Tribe principal; DAN is a legacy alias auto-resolved
 > DAN → MANASSEH — one permission profile, one audit trail, no

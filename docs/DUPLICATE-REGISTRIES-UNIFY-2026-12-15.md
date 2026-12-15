@@ -1,5 +1,7 @@
 # Duplicate Registries Unify — 2026-12-15 (Lane 2, base 289a399, local only)
 
+> **Historical snapshot — counts superseded 2026-12-15.** Body left as record at its base. Current: DEX58 53 live-leg + 2 structured + 3 gated/no-feed shell + 0 no-live-leg = 58; API panel 84 keyless after Tier 14 + 7 keyed seams (separate, never summed into one panel total); mobile 14 sections (4 tab + 10 stack); web screens 25. See `docs/COUNTS-REFRESH-2026-12-15.md`.
+
 Audit2 flag: "Tribe roster ~8 definitions (2 orders), Angel roster 4x,
 ROLE_LABELS x2 different contents, approved worker names x2, provider
 universes x3+. Canonical: TRIBE_PRINCIPALS + ANGEL_REGISTRY."

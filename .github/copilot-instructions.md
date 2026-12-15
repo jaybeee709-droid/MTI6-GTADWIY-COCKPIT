@@ -34,7 +34,7 @@ The project is authorized to use the following modern, free, AI-friendly stack:
 - **Zero Storage of Secrets:** Never store, log, persist, or hardcode private keys, seed phrases, mnemonic phrases, API secrets, or sensitive credentials anywhere in the repository, IndexedDB, `localStorage`, `sessionStorage`, or client state.
 - All external integrations must remain read-only or user-authorized at runtime without persisting secret material.
 
-## 5. Current State (refreshed 2026-12-15, head `e557854`)
+## 5. Current State (refreshed 2026-12-15, base `43bd19d`; re-verify live head)
 
 Living pickup handoff: `docs/START-HERE-2026-12-14.md` — read it
 before acting; re-verify the live development head first. Preview:
@@ -42,10 +42,12 @@ https://deploy-preview-1--mti6-gtadwiy-cockpit.netlify.app/ (URL
 constant, head changes; Owner lock ACTIVE). Main `f785c45`
 untouched; PR #1 open, unmerged — never merge without the owner.
 
-- **Counts:** DEX58 56/58 live + 2 structured = 58 total
-  (encyclopedia, globe RECORDED_ONLY); app screens 25 (GTADWIY its
-  own nav section); route smoke 89/89; modes 31; bots 58/58;
-  Angels 7; API panel 72 keyless + 7 keyed seams (seam ≠ live);
+- **Counts:** DEX58 render truth 53 live-leg + 2 structured
+  (encyclopedia, globe RECORDED_ONLY) + 3 gated/no-feed shell +
+  0 no-live-leg = 58 total (options leg wired; prior 52+2+3+1 and
+  quoted 56/58 are superseded); app screens 25 (GTADWIY its
+  own nav section); mobile 14 sections; route smoke 89/89; modes 31;
+  bots 58/58; Angels 7; API panel 84 keyless + 7 keyed seams (seam ≠ live);
   encyclopedia 2,784 records, all UNVERIFIED.
 - **Identity:** STAR 3.0 above 12 Tribe principals; **MANASSEH
   canonical, DAN legacy alias** auto-resolved DAN → MANASSEH

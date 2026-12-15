@@ -17,7 +17,7 @@ every screen. Owner: "Add even more bots to help build."
 | Angels | 7 | `ANGEL_REGISTRY` | APPROVED + source (KJV/Apocrypha) |
 | Tribe principals | 12 | `TRIBE_PRINCIPALS` | RECORDED |
 | Earnings | 23 seams + 20 categories | `DISCOVERY_SEAMS`, `EARNINGS_CATEGORIES` | NOT_CONNECTED / RECORDED |
-| API panel | 78 keyless after Tier 13 + 7 keyed seams (separate) | `API_REGISTRY` | WIRED / NOT_CONNECTED |
+| API panel | 84 keyless after Tier 14 + 7 keyed seams (separate) | `API_REGISTRY` | WIRED / NOT_CONNECTED |
 
 Module: `packages/knowledge-data/src/global-search.ts`
 (`deepSearch`, `flattenHits`), re-exported at `src/global-search.ts`.

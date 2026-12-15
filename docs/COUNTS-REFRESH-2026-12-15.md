@@ -1,42 +1,45 @@
 # Counts Refresh — 2026-12-15 (Lane 33 docs2)
 
 Canonical count set after the Dec 15 overnight lanes integrate.
-Base for this docs lane: development `e557854`. Sibling lanes are
-parallel single commits on that base (align-p0 `90e979d`,
-api-tier13 `b2f0356`, mobile-parity `b7be43c`); this document records
-the consistent post-integration set and the caveats until they land.
-Living docs were updated to these values; dated historical docs got
-a superseded banner only, bodies left as record.
+Updated 2026-12-15 at base development `43bd19d` (options live leg
++ API Tier 14 landed): DEX58 render truth is now 53+2+3+0 and the
+API panel is 84+7. Earlier values in this file's history
+(52+2+3+1, panel 78, quoted 56/58) are superseded. Living docs
+carry these values; dated historical docs get a superseded banner
+only, bodies left as record.
 
-## DEX58 — render-derived 52+2+3+1 = 58
+## DEX58 — render-derived 53+2+3+0 = 58
 
-**52 live-leg + 2 structured + 3 gated/no-feed shell + 1 no-live-leg
-(options) = 58.** Never collapsed, never rounded up.
+**53 live-leg + 2 structured + 3 gated/no-feed shell + 0 no-live-leg
+= 58.** Never collapsed, never rounded up.
 
-- **52 live-leg** — render-reachable workspaces with at least one real
-  live leg. Includes thin/context-only legs (labelled in
-  `WEAKEST_LIVE_NOTES`); not a claim of full subject coverage.
+- **53 live-leg** — render-reachable workspaces with at least one real
+  live leg, now including options (governed Deribit DVOL + nearest-
+  expiry chain; see `docs/OPTIONS-LIVE-LEG-2026-12-15.md`). Includes
+  thin/context-only legs (labelled in `WEAKEST_LIVE_NOTES`); not a
+  claim of full subject coverage.
 - **2 structured** — globe, encyclopedia (RECORDED_ONLY, no governed
   source observing their subject). STRUCTURED is not LIVE.
 - **3 gated/no-feed shell** — ai-compute, modular (OWNER-GATED),
   cex-intelligence (NO CANONICAL FEED): mounted but never rendered.
-- **1 no-live-leg** — options: renders, both legs NOT_CONNECTED.
+- **0 no-live-leg** — the options seat flipped live-leg, so this
+  tier is empty.
 
-Prior "56/58 live" was mount arithmetic (52+3+1 mounted) and
-overclaimed live by 4. Correct line form: "52/58 LIVE-LEG +
-2 STRUCTURED + 3 GATED/NO-FEED + 1 NO LIVE LEG". Rendering the
-3 shells or wiring an options leg needs an owner ruling.
-Source: align-p0 `workspacePanelCoverage()` /
-`dex58CountsLine()`, pinned by `alignment-p0-test`.
+Superseded: 52+2+3+1 was the pre-options-leg render truth; quoted
+"56/58 live" was mount arithmetic (52+3+1 mounted) and overclaimed
+live by 4. Correct line form: "53/58 LIVE-LEG + 2 STRUCTURED +
+3 GATED/NO-FEED + 0 NO LIVE LEG". Rendering the 3 shells still
+needs an owner ruling. Source: `workspacePanelCoverage()` /
+`dex58CountsLine()`, pinned by `alignment-p0-test` /
+`honesty-counts-test`.
 
-## API panel — 78 keyless after Tier 13, + 7 keyed seams separate
+## API panel — 84 keyless after Tier 14, + 7 keyed seams separate
 
-- **78 = 13 tiers x 6** governed keyless providers (72 at Tier 12).
-  Tier 13 six, live-probed 2026-12-15 (HTTP 200 + CORS `*`,
-  FREE_WITH_LIMITS): EMSC SeismicPortal events, MBTA service
-  alerts, Digitraffic marine AIS summary, Stacks Hiro status,
-  XRP Ledger server_info, Ensembl gene lookup.
-- **7 keyed seams are outside the 78** (never "85"): LI.FI, Relay,
+- **84 = 14 tiers x 6** governed keyless providers (78 at Tier 13,
+  72 at Tier 12). Tier 14 six wired 2026-12-15 (Bright Sky, Swiss
+  transport, TON Center, RCSB PDB, ipwho explicit-IP, ECB EXR);
+  see `docs/api-tier14-20261215.md`.
+- **7 keyed seams are outside the 84** (never "91"): LI.FI, Relay,
   OpenAQ, NASA FIRMS, CoinMarketCap, Helius, LocationIQ — all
   NOT_CONFIGURED until the owner places keys in Netlify env.
   A seam is a prepared pipeline, not a connected provider.
@@ -64,15 +67,12 @@ Web screens **25**, route smoke **89**, interaction modes **31**,
 bots present **58/58**, Angels **7**, encyclopedia **2,784
 UNVERIFIED**, IndexedDB **v3**, `CAN_EXECUTE = false`.
 
-## Integration caveats (honest, until sibling lanes land together)
+## Integration caveats
 
-- mobile-parity still carries the pre-refresh mobile DEX58 literal
-  (56) and shared API metadata pinned at 72 keyless; align-p0 /
-  api-tier13 values must merge in before mobile surfaces claim
-  52 / 78.
-- Doc-pin tests in the base still pin some pre-refresh strings
-  (e.g. `56/58` in DEX58-IMMERSIVE / MISSION-CONTROL /
-  MEANING-STARS / ANTI-FAKE-WIN / EARNINGS-EXPANSION, `51/58` in
-  WORLD-GLOBE-X); align-p0 updates those pins with its code change.
-  This lane deliberately did not rewrite those pinned living docs
-  a second time — integrator takes align-p0's versions there.
+- The sibling lanes named in the first version of this file
+  (align-p0, api-tier13, mobile-parity) plus the options leg and
+  Tier 14 have integrated at `43bd19d`; the pre-refresh mobile
+  literal and 72/78 panel pins are gone from living surfaces.
+- Dated historical docs keep their at-base count strings as record
+  under a superseded banner naming the current set above; stale
+  strings inside a bannered body are history, not current claims.
