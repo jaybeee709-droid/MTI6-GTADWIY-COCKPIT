@@ -2,7 +2,7 @@
 /* DefiLlama + category intelligence fetchers (keyless, v221):
  * stablecoins, perp funding, Pendle, bridge fee, yields,
  * protocol index, DEX volumes, protocol fees. */
-import { governed, fetchJson, fetchJsonPost, isRecord, num, type Observation } from './live-data-core';
+import { governed, deriveObservation, fetchJson, fetchJsonPost, isRecord, num, type Observation } from './live-data-core';
 
 /* ------------- category intelligence (keyless — v221) --------------
  * The advisor's category map, filtered by the owner's own
@@ -258,16 +258,55 @@ export interface ProtocolIndexEntry {
   parentSlug: string | null;
 }
 
-export function fetchProtocolIndex(): Promise<Observation<ProtocolIndexEntry[]>> {
-  return governed<ProtocolIndexEntry[]>('protocols:defillama', 600_000, ['DefiLlama Protocols'], async () => {
+/* Shared governor cache for the DefiLlama protocols payload
+ * (Lane 29): the protocol index below and the seven category kinds
+ * in live-data-ungate.ts all project out of this ONE upstream
+ * index. Before this, each consumer fetched the full payload under
+ * its own governor key (8 identical reads, uncoalesced). Now one
+ * governed entry serves all of them; consumers DERIVE their
+ * observation (deriveObservation) so status/fetchedAt pass through
+ * verbatim — a CACHED/STALE payload is never relabelled LIVE.
+ * The cached value is the union projection both consumer families
+ * need (identity fields + tvl), not the raw payload, so memory
+ * stays bounded and unneeded fields are dropped. Consumers must
+ * not mutate the shared array (filter/sort copies only).
+ * One TTL for the shared entry: 600_000 (the index's prior TTL;
+ * ungate kinds previously refreshed at 300_000 and now read a
+ * payload up to 10 min old, honestly labelled via fetchedAt).
+ * Named constant so an owner ruling changes one place. */
+export const LLAMA_PROTOCOLS_TTL = 600_000;
+export const LLAMA_PROTOCOLS_CACHE_KEY = 'llama:protocols:payload';
+
+export interface LlamaProtocol {
+  name: string;
+  slug: string | null;
+  symbol: string | null;
+  category: string | null;
+  url: string | null;
+  chains: string[];
+  github: string | null;
+  tokenAddress: string | null;
+  description: string | null;
+  audits: number | null;
+  auditLinks: string[];
+  parentSlug: string | null;
+  /** Protocol-reported TVL as the index carries it; null = UNKNOWN,
+   *  never zero. Figures are read live on surfaces, never copied
+   *  into candidate records. */
+  tvl: number | null;
+}
+
+export function fetchDefiLlamaProtocols(): Promise<Observation<LlamaProtocol[]>> {
+  return governed<LlamaProtocol[]>(LLAMA_PROTOCOLS_CACHE_KEY, LLAMA_PROTOCOLS_TTL, ['DefiLlama Protocols'], async () => {
     const data = await fetchJson('https://api.llama.fi/protocols');
     if (!Array.isArray(data)) return null;
-    const out: ProtocolIndexEntry[] = [];
+    const out: LlamaProtocol[] = [];
     for (const raw of data as Record<string, unknown>[]) {
-      if (!raw || typeof raw.name !== 'string' || typeof raw.slug !== 'string') continue;
+      if (!raw || typeof raw.name !== 'string') continue;
+      const slug = typeof raw.slug === 'string' ? raw.slug : null;
       out.push({
         name: raw.name,
-        slug: raw.slug,
+        slug,
         symbol: typeof raw.symbol === 'string' && raw.symbol !== '-' ? raw.symbol : null,
         category: typeof raw.category === 'string' ? raw.category : null,
         url: typeof raw.url === 'string' ? raw.url : null,
@@ -280,13 +319,35 @@ export function fetchProtocolIndex(): Promise<Observation<ProtocolIndexEntry[]>>
           ? (raw.audit_links as unknown[]).filter((c): c is string => typeof c === 'string')
           : [],
         parentSlug:
-          typeof raw.parentProtocolSlug === 'string' && raw.parentProtocolSlug !== raw.slug
+          typeof raw.parentProtocolSlug === 'string' && raw.parentProtocolSlug !== slug
             ? raw.parentProtocolSlug
             : null,
+        tvl: typeof raw.tvl === 'number' && Number.isFinite(raw.tvl) ? raw.tvl : null,
       });
     }
-    return out.length > 0 ? { value: out, source: 'DefiLlama Protocols' } : null;
+    return out.length > 0
+      ? { value: out, source: 'DefiLlama Protocols', note: 'Shared protocols payload — one governed fetch projected by the protocol index and the ungate category kinds.' }
+      : null;
   });
+}
+
+export async function fetchProtocolIndex(): Promise<Observation<ProtocolIndexEntry[]>> {
+  const payload = await fetchDefiLlamaProtocols();
+  const entries: ProtocolIndexEntry[] | null = payload.value === null ? null
+    : payload.value
+      .filter((p): p is LlamaProtocol & { slug: string } => p.slug !== null)
+      .map((p) => ({
+        name: p.name, slug: p.slug, symbol: p.symbol, category: p.category,
+        url: p.url, chains: p.chains, github: p.github,
+        tokenAddress: p.tokenAddress, description: p.description,
+        audits: p.audits, auditLinks: p.auditLinks, parentSlug: p.parentSlug,
+      }));
+  return deriveObservation(
+    payload, 'protocols:defillama',
+    entries !== null && entries.length > 0 ? entries : null,
+    'DefiLlama Protocols',
+    'Protocol index projected from the shared DefiLlama protocols payload (identity fields only; figures stay out of candidate records).',
+  );
 }
 
 /* ------------- DEX volumes (DefiLlama overview — keyless) -------------

@@ -102,11 +102,11 @@ const SourceHealthPanel: React.FC = () => {
             <span
               className={
                 h.state === 'OK'
-                  ? 'text-[#32D74B]'
+                  ? 'text-[#00B7FF]'
                   : h.state === 'DEGRADED'
                     ? 'text-[#FFB020]'
                     : h.state === 'ERROR'
-                      ? 'text-[#FF3B30]'
+                      ? 'text-[#FFB020]'
                       : 'text-[#B8B8B8]'
               }
             >

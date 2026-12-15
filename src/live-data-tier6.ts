@@ -51,95 +51,12 @@
  * - Observation only: nothing here prepares, signs, or executes.
  */
 import { governed, fetchJson, isRecord, num, type Observation } from './live-data-core';
-
-export type Tier6CostClass = 'FREE_WITH_LIMITS';
-
-export interface Tier6Provider {
-  id: string;
-  name: string;
-  provider: string;
-  endpoint: string;
-  costClass: Tier6CostClass;
-  credentialState: 'NONE_REQUIRED';
-  probedAt: string;
-  probeResult: string;
-  ttlMs: number;
-}
-
-export const TIER6_PROVIDERS: Tier6Provider[] = [
-  {
-    id: 'pubmed-esearch',
-    name: 'PubMed — biomedical literature search (NCBI E-utilities)',
-    provider: 'NCBI / National Library of Medicine',
-    endpoint: 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term={topic}&retmode=json',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-13',
-    probeResult:
-      'HTTP 200, CORS *, x-ratelimit-limit 3 at probe (keyless E-utilities ceiling). Term "bitcoin" answered count 474 plus PubMed IDs.',
-    ttlMs: 6 * 60 * 60_000,
-  },
-  {
-    id: 'openfda-drug-enforcement',
-    name: 'openFDA — drug enforcement (recall) reports, most recent',
-    provider: 'US Food and Drug Administration',
-    endpoint: 'https://api.fda.gov/drug/enforcement.json?limit={n}&sort=report_date:desc',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-13',
-    probeResult:
-      'HTTP 200, CORS *, no rate-limit headers at probe (openFDA keyless limits apply by policy; exact limit UNKNOWN from probe). Answered meta total plus status/classification/report_date rows.',
-    ttlMs: 12 * 60 * 60_000,
-  },
-  {
-    id: 'stackexchange-search',
-    name: 'Stack Exchange — Stack Overflow question search',
-    provider: 'Stack Exchange',
-    endpoint: 'https://api.stackexchange.com/2.3/search/advanced?q={topic}&site=stackoverflow',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-13',
-    probeResult:
-      'HTTP 200, CORS *, no rate-limit headers at probe (keyless daily quota applies by policy; exact limit UNKNOWN from probe). Query "bitcoin" answered question rows; owner identity is not parsed or carried.',
-    ttlMs: 60 * 60_000,
-  },
-  {
-    id: 'devto-articles',
-    name: 'DEV Community — published articles by tag',
-    provider: 'DEV Community (Forem)',
-    endpoint: 'https://dev.to/api/articles?tag={tag}&per_page={n}',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-13',
-    probeResult:
-      'HTTP 200, CORS *, no rate-limit headers at probe (fair-use limits apply by policy; exact limit UNKNOWN from probe). Tag "bitcoin" answered article rows; author identity is not parsed or carried.',
-    ttlMs: 60 * 60_000,
-  },
-  {
-    id: 'hdx-datasets',
-    name: 'HDX — humanitarian dataset search (CKAN)',
-    provider: 'Humanitarian Data Exchange (UN OCHA)',
-    endpoint: 'https://data.humdata.org/api/3/action/package_search?q={topic}&rows={n}',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-13',
-    probeResult:
-      'HTTP 200, CORS *, no rate-limit headers at probe (fair-use limits apply by policy; exact limit UNKNOWN from probe). Query "population" answered count plus dataset rows.',
-    ttlMs: 6 * 60 * 60_000,
-  },
-  {
-    id: 'eurostat-unemployment',
-    name: 'Eurostat — monthly unemployment rate by country (une_rt_m)',
-    provider: 'Eurostat (European Commission)',
-    endpoint: 'https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/une_rt_m?geo={geo}',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-13',
-    probeResult:
-      'HTTP 200, CORS *, no rate-limit headers at probe (fair-use limits apply by policy; exact limit UNKNOWN from probe). Geo DE answered the last 3 monthly values; geo EA20 answered an empty value set, so only country geos are requested.',
-    ttlMs: 24 * 60 * 60_000,
-  },
-];
+// Provider metadata single home: packages/knowledge-data/src/
+// api-tier-metadata.ts (shared web + mobile, Dec 15, 2026).
+import { TIER6_PROVIDERS as SHARED_TIER6_PROVIDERS, type ApiTierProvider, type ApiTierCostClass } from '../packages/knowledge-data/src/api-tier-metadata';
+export type Tier6CostClass = ApiTierCostClass;
+export type Tier6Provider = ApiTierProvider;
+export const TIER6_PROVIDERS: Tier6Provider[] = SHARED_TIER6_PROVIDERS;
 
 const provider = (id: string): Tier6Provider => {
   const p = TIER6_PROVIDERS.find((x) => x.id === id);

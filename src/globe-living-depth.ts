@@ -16,6 +16,7 @@
  * CONFIRMED-but-not-active is amber. Absence is never green.
  * Execution stays DISABLED; bots prepare, Daniel signs. */
 import { THEMED_WORKSPACES, staffWorkspace } from './living-workspaces';
+import { isVerifiedActiveAlert } from '../packages/knowledge-data/src/angel-security-model';
 import type { AssignmentMap } from './principal-assignments';
 
 export type RealityLabel =
@@ -28,6 +29,8 @@ export interface AlertLike {
   state: string;
   severity?: string;
   history?: { to: string }[] | null;
+  evidence?: unknown[] | null;
+  domain?: string;
 }
 
 export interface AlertToneResult {
@@ -51,18 +54,24 @@ export function alertTone(alert: AlertLike): AlertToneResult {
   // support an ACTIVE claim — flag it, never paint it red.
   const inconsistent = active && historyConfirmed === false;
   const confirmed = alert.state === 'CONFIRMED' || (active && !inconsistent);
-  const red = active && confirmed && !inconsistent;
-  if (red) return { tone: 'red', red, confirmed, active, inconsistent, label: 'CONFIRMED + ACTIVE' };
-  if (inconsistent)
-    return { tone: 'amber', red, confirmed: false, active, inconsistent, label: 'ACTIVE CLAIMED · NO CONFIRMED STEP RECORDED — INCONSISTENT_RECORD' };
+  // Canonical red rule (Lane 14b): isVerifiedActiveAlert is the
+  // ONE red derivation everywhere — ACTIVE + CONFIRMED step in
+  // recorded history + recorded evidence. No evidence, no red.
+  const red = isVerifiedActiveAlert({ id: '', domain: alert.domain ?? '', state: alert.state, severity: alert.severity, history: alert.history, evidence: alert.evidence });
+  if (red) return { tone: 'red', red, confirmed, active, inconsistent, label: 'VERIFIED ACTIVE · CONFIRMED + EVIDENCE' };
+  if (active && !red)
+    return { tone: 'amber', red, confirmed, active, inconsistent: true, label: inconsistent ? 'ACTIVE CLAIMED · NO CONFIRMED STEP RECORDED — INCONSISTENT_RECORD' : 'ACTIVE CLAIMED · NO EVIDENCE RECORDED — INCONSISTENT_RECORD' };
   if (alert.state === 'CONFIRMED')
     return { tone: 'amber', red, confirmed, active, inconsistent, label: 'CONFIRMED · NOT ACTIVE' };
   return { tone: 'neutral', red, confirmed, active, inconsistent, label: alert.state || 'UNKNOWN' };
 }
 
+/** @deprecated alias — canonical name is isVerifiedActiveAlert.
+ *  Kept only so legacy imports resolve to the same rule. */
 export function isRedAlert(alert: AlertLike): boolean {
-  return alertTone(alert).red;
+  return isVerifiedActiveAlert({ id: '', domain: alert.domain ?? '', state: alert.state, severity: alert.severity, history: alert.history, evidence: alert.evidence });
 }
+export { isVerifiedActiveAlert };
 
 export interface AlertCounts {
   total: number;

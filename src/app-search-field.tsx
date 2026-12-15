@@ -27,7 +27,7 @@ function TruthChip({ hit }: { hit: SearchHit }) {
 
 export function SearchField({ app }: { app: AppState }) {
   const {
-    deepCursor, deepDetail, deepFlat, deepResults, openWebTab, searchFocus,
+    deepCursor, deepDetail, deepFlat, deepLoadFailed, deepLoading, deepResults, openWebTab, searchFocus,
     searchQuery, searchScope, selectDeepResult, setDeepCursor, setDeepDetail,
     setSearchFocus, setSearchQuery, setSearchScope, setVoiceState, startVoice,
     voiceState,
@@ -145,6 +145,14 @@ export function SearchField({ app }: { app: AppState }) {
               >
                 Open in cockpit
               </button>
+            </div>
+          ) : deepLoading ? (
+            <div className="px-4 py-6 text-center font-mono text-[10px] tracking-[0.2em] text-cyan-300/80">
+              LOADING WORLD RECORDS…
+            </div>
+          ) : deepLoadFailed ? (
+            <div className="px-4 py-6 text-center text-xs text-amber-300">
+              Record index not loaded on this device yet and could not be fetched (offline?). Web scope still works.
             </div>
           ) : deepResults.state === 'RESULTS' ? (
             <>

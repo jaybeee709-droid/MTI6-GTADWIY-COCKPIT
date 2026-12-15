@@ -70,10 +70,13 @@
  *    ANGEL, ActorId the approved Angel), two mechanisms — one
  *    per store generation. A record carries exactly one actor
  *    identity (never both a principalId and an angelId).
- *  - Self-reads (OQ-P3-6): DEFERRED to the recall-scope
- *    ruling (R4-OQ1, unruled). No principal or worker audit
- *    read is granted in v1. The in-app audit view is the
- *    owner's surface; STAR reads the same store to report.
+ *  - Self-reads (Recall Q1/Q2/Q2a, ruled Dec 14, 2026):
+ *    own audit records only — actor or target — with approval
+ *    fields shown as recorded, enforced in src/recall-scope.ts
+ *    + knowledge-layer readOwnAuditTrail + permission-engine
+ *    checkAuditRead. Q3 (worker recall) remains unruled:
+ *    worker audit self-reads stay denied. The in-app audit
+ *    view is the owner's surface; STAR reads to report.
  *
  * Per-kind input/output shapes (P3 §8.3 — the build defines
  * them for the kinds it writes; no universal input schema is

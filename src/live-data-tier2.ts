@@ -44,96 +44,12 @@
  *   read-only and no broadcast capability is exposed.
  */
 import { governed, fetchJson, isRecord, num, type Observation } from './live-data-core';
-
-export type Tier2CostClass = 'FREE_KEYLESS' | 'FREE_WITH_LIMITS';
-
-export interface Tier2Provider {
-  id: string;
-  name: string;
-  provider: string;
-  endpoint: string;
-  costClass: Tier2CostClass;
-  credentialState: 'NONE_REQUIRED';
-  probedAt: string;
-  probeResult: string;
-  ttlMs: number;
-}
-
-export const TIER2_PROVIDERS: Tier2Provider[] = [
-  {
-    id: 'noaa-swpc-kp',
-    name: 'NOAA Space Weather Prediction Center — Planetary K-index',
-    provider: 'NOAA SWPC',
-    endpoint: 'https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json',
-    costClass: 'FREE_KEYLESS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-13',
-    probeResult:
-      'HTTP 200, CORS *, ~4.6 KB array of 3-hourly Kp entries, no rate-limit headers (limit UNKNOWN).',
-    ttlMs: 30 * 60_000,
-  },
-  {
-    id: 'open-meteo-geocoding',
-    name: 'Open-Meteo Geocoding API',
-    provider: 'Open-Meteo (data: GeoNames)',
-    endpoint: 'https://geocoding-api.open-meteo.com/v1/search',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-13',
-    probeResult:
-      'HTTP 200, CORS * with Origin header. Free tier is non-commercial with attribution; exact quota beyond the Open-Meteo family probe headers is not claimed.',
-    ttlMs: 24 * 60 * 60_000,
-  },
-  {
-    id: 'open-meteo-elevation',
-    name: 'Open-Meteo Elevation API',
-    provider: 'Open-Meteo',
-    endpoint: 'https://api.open-meteo.com/v1/elevation',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-13',
-    probeResult:
-      'HTTP 200, CORS *, rate-limit headers present (600 per 60s window at probe). Elevation is from a digital elevation model, not a survey.',
-    ttlMs: 24 * 60 * 60_000,
-  },
-  {
-    id: 'mempool-fees',
-    name: 'mempool.space — recommended Bitcoin fees',
-    provider: 'mempool.space',
-    endpoint: 'https://mempool.space/api/v1/fees/recommended',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-13',
-    probeResult:
-      'HTTP 200, CORS *, 74-byte payload, no rate-limit headers at probe (public read API is rate-limited by policy; exact limit UNKNOWN from probe). Read-only; no broadcast capability is exposed.',
-    ttlMs: 2 * 60_000,
-  },
-  {
-    id: 'blockscout-eth-stats',
-    name: 'Blockscout — Ethereum chain stats',
-    provider: 'Blockscout',
-    endpoint: 'https://eth.blockscout.com/api/v2/stats',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-13',
-    probeResult:
-      'HTTP 200, CORS *, x-ratelimit-limit: 10 at probe (window as reported by provider). coin_price in the payload is deliberately not parsed — prices belong to the governed price chain.',
-    ttlMs: 5 * 60_000,
-  },
-  {
-    id: 'treasury-debt-to-penny',
-    name: 'US Treasury FiscalData — Debt to the Penny',
-    provider: 'US Department of the Treasury (FiscalData)',
-    endpoint:
-      'https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v2/accounting/od/debt_to_penny',
-    costClass: 'FREE_KEYLESS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-13',
-    probeResult:
-      'HTTP 200, CORS *, no rate-limit headers (limit UNKNOWN). Amounts arrive as decimal strings and are kept raw — float conversion would lose cents at this magnitude.',
-    ttlMs: 6 * 60 * 60_000,
-  },
-];
+// Provider metadata single home: packages/knowledge-data/src/
+// api-tier-metadata.ts (shared web + mobile, Dec 15, 2026).
+import { TIER2_PROVIDERS as SHARED_TIER2_PROVIDERS, type ApiTierProvider, type ApiTierCostClass } from '../packages/knowledge-data/src/api-tier-metadata';
+export type Tier2CostClass = ApiTierCostClass;
+export type Tier2Provider = ApiTierProvider;
+export const TIER2_PROVIDERS: Tier2Provider[] = SHARED_TIER2_PROVIDERS;
 
 const provider = (id: string): Tier2Provider => {
   const p = TIER2_PROVIDERS.find((x) => x.id === id);

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from
 import { CRYPTO_WORKSPACES } from './crypto-workspaces-data';
 import { createBotResearchRequest, loadBotResearch, parseSearchOrigin, saveBotResearch } from './bot-research';
 import { ViewMode, WorldId, WorldDef, WebTab, AmountPanel, MAX_WEB_TABS, webSearchUrl, sortWebTabs, loadWebTabs, loadDisplayCurrency, WORLDS } from './app-types';
-import { deepSearch, flattenHits, type SearchHit } from './global-search';
+import type { DeepSearchResult, SearchHit } from './global-search';
 
 export function useAppSearch(args: {
   setActiveWorld: Dispatch<SetStateAction<WorldId>>;
@@ -82,11 +82,42 @@ export function useAppSearch(args: {
   // recorded truth state; selecting one lands on its screen (with
   // workspace focus where the record has a row). The web leg stays
   // the separate labelled exit (openWebTab), never blended in.
-  const deepResults = useMemo(
-    () => deepSearch(searchQuery, WORLDS.map((w) => ({ id: w.id, label: w.label, accent: w.accent }))),
-    [searchQuery],
+  // Lane 30 (2026-12-15) lazy perf: deep search reads the
+  // 2,784-record encyclopedia index, which statically pulled it
+  // into the precached entry. The search module now loads as a
+  // lazy world-* chunk on the first non-empty query (runtime-
+  // cached after first visit). Until it lands the field shows an
+  // honest loading state — never NO_DATA for records not yet
+  // searched, and indexed counts are only shown from the loaded
+  // module's own result.
+  const [deepModule, setDeepModule] = useState<typeof import('./global-search') | null>(null);
+  const [deepLoadFailed, setDeepLoadFailed] = useState<boolean>(false);
+  useEffect(() => {
+    if (!searchQuery.trim() || deepModule) return;
+    let live = true;
+    import('./global-search')
+      .then((m) => { if (live) { setDeepModule(m); setDeepLoadFailed(false); } })
+      .catch(() => { if (live) setDeepLoadFailed(true); });
+    return () => { live = false; };
+  }, [searchQuery, deepModule]);
+  const deepLoading = !!searchQuery.trim() && !deepModule && !deepLoadFailed;
+  const deepResults: DeepSearchResult = useMemo(
+    () =>
+      deepModule
+        ? deepModule.deepSearch(searchQuery, WORLDS.map((w) => ({ id: w.id, label: w.label, accent: w.accent })))
+        : {
+            query: searchQuery,
+            groups: [],
+            totalHits: 0,
+            indexed: { screen: 0, workspace: 0, encyclopedia: 0, angel: 0, tribe: 0, earnings: 0, api: 0 },
+            state: 'EMPTY_QUERY' as const,
+          },
+    [deepModule, searchQuery],
   );
-  const deepFlat = useMemo(() => flattenHits(deepResults), [deepResults]);
+  const deepFlat = useMemo(
+    () => (deepModule ? deepModule.flattenHits(deepResults) : []),
+    [deepModule, deepResults],
+  );
   const [deepCursor, setDeepCursor] = useState<number>(0);
   const [deepDetail, setDeepDetail] = useState<SearchHit | null>(null);
   useEffect(() => { setDeepCursor(0); setDeepDetail(null); }, [searchQuery]);
@@ -241,5 +272,5 @@ export function useAppSearch(args: {
     }
   };
 
-  return { searchQuery, setSearchQuery, searchFocus, setSearchFocus, phoneSearchOpen, setPhoneSearchOpen, searchScope, setSearchScope, webTabs, pinnedCurrency, setPinnedCurrency, amountPanel, setAmountPanel, voiceState, setVoiceState, workspaceFocus, setWorkspaceFocus, searchResults, selectSearchResult, workspaceResults, selectWorkspaceResult, deepResults, deepFlat, deepCursor, setDeepCursor, deepDetail, setDeepDetail, selectDeepResult, openWebTab, togglePinTab, moveWebTab, reopenWebTab, closeWebTab, startVoice };
+  return { searchQuery, setSearchQuery, searchFocus, setSearchFocus, phoneSearchOpen, setPhoneSearchOpen, searchScope, setSearchScope, webTabs, pinnedCurrency, setPinnedCurrency, amountPanel, setAmountPanel, voiceState, setVoiceState, workspaceFocus, setWorkspaceFocus, searchResults, selectSearchResult, workspaceResults, selectWorkspaceResult, deepResults, deepFlat, deepLoading, deepLoadFailed, deepCursor, setDeepCursor, deepDetail, setDeepDetail, selectDeepResult, openWebTab, togglePinTab, moveWebTab, reopenWebTab, closeWebTab, startVoice };
 }

@@ -21,8 +21,9 @@
  * The Audit Engine's write path is not permissioned per actor:
  * every action writes its envelope, including denials. An actor
  * may not read an audit record it is not permitted to read
- * (checkAuditRead in permission-engine.ts — self-reads denied
- * until Q2/Q2a/Q3 are ruled), but no actor may prevent its own
+ * (checkAuditRead in permission-engine.ts — Recall Q1/Q2 own
+ * records only, actor or target; Q3 worker recall unruled),
+ * but no actor may prevent its own
  * action from being recorded.
  *
  * Denials are existence-neutral: a denial's target is the

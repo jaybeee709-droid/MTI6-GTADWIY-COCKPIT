@@ -201,6 +201,43 @@ export async function governed<T>(
   return obs;
 }
 
+/* Derived observation: project a value out of a shared governed
+ * payload WITHOUT re-stamping freshness. Status and fetchedAt pass
+ * through verbatim (a CACHED/STALE payload stays CACHED/STALE —
+ * nesting a shared fetch inside a per-consumer governed() would
+ * relabel it LIVE at projection time, which is exactly the
+ * dishonesty this helper exists to prevent). Provenance is still
+ * recorded under the consumer's own key so the explorer shows one
+ * honest entry per consumer. NO_DATA stays NO_DATA: value/source/
+ * fetchedAt null, the consumer's source string never survives. */
+export function deriveObservation<T, U>(
+  from: Observation<T>,
+  key: string,
+  value: U | null,
+  source: string,
+  note: string,
+  chain: string[] = from.chain,
+): Observation<U> {
+  if (from.status === 'NO_DATA' || from.value === null || value === null) {
+    const obs = noData<U>(chain, note);
+    recordProvenance(key, obs);
+    return obs;
+  }
+  const staleNote = from.status === 'STALE'
+    ? ' Refetch failed — showing the last known payload, labelled STALE, never as current.'
+    : '';
+  const obs: Observation<U> = {
+    value,
+    status: from.status,
+    source,
+    fetchedAt: from.fetchedAt,
+    chain,
+    note: note + staleNote,
+  };
+  recordProvenance(key, obs);
+  return obs;
+}
+
 /* ---------------- CoinGecko governor (P3, U3(a)) ----------------
  * governedCoinGecko() wraps governed() with the ruled CoinGecko
  * governor: min-interval 1200 ms between calls, sliding-window

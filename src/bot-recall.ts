@@ -28,6 +28,8 @@ import { loadMemories } from './bot-memory';
 import { getActiveLessons } from './bot-lessons';
 import { getActiveProjectKnowledge } from './project-knowledge';
 import { loadTasks } from './worker-tasks';
+import { recallHolderVisible } from './recall-scope';
+import type { KnowledgeActor } from '../packages/knowledge-data/src/knowledge-gate';
 
 /** The honest line shown wherever recall results appear. */
 export const RECALL_BUDGET_NOTE =
@@ -50,6 +52,10 @@ export interface RecallItem {
   score: number;
   /** ISO timestamp of the record, for the recency tiebreak. */
   at: string;
+  /** Holder as recorded (Recall Q1): recordedBy / task
+   *  principal / 'commons' for shared lessons + project
+   *  knowledge / 'unowned' for an unheld task. */
+  holder: string;
 }
 
 /* --- Exclusion guard (same categories as the project-knowledge
@@ -88,6 +94,7 @@ interface ScoredCandidate {
 
 function scoreCandidate(
   source: RecallSourceKind,
+  holder: string,
   id: string,
   title: string,
   summary: string,
@@ -121,7 +128,7 @@ function scoreCandidate(
   if (bodyHits.length > 0) parts.push(`"${bodyHits.join('", "')}" in the details`);
   const why = `Matched ${parts.join('; ')}.`;
   return {
-    item: { source, id, title, text: summary || body || title, why, score, at },
+    item: { source, holder, id, title, text: summary || body || title, why, score, at },
     atMs: Date.parse(at) || 0,
   };
 }
@@ -136,7 +143,11 @@ function scoreCandidate(
  * personal-details archive, personal mail, phone/SMS) are
  * never returned, even if a stray record mentions them.
  */
-export function recallFor(question: string, budget: number = DEFAULT_RECALL_BUDGET): RecallItem[] {
+export function recallFor(
+  question: string,
+  budget: number = DEFAULT_RECALL_BUDGET,
+  actor: KnowledgeActor = { kind: 'star' },
+): RecallItem[] {
   const words = recallWords(question);
   if (words.length === 0) return [];
   const limit = Number.isFinite(budget) && budget > 0 ? Math.floor(budget) : DEFAULT_RECALL_BUDGET;
@@ -154,6 +165,7 @@ export function recallFor(question: string, budget: number = DEFAULT_RECALL_BUDG
     consider(
       scoreCandidate(
         'MEMORY',
+        r.provenance.recordedBy,
         r.id,
         r.subject,
         r.summary,
@@ -171,6 +183,7 @@ export function recallFor(question: string, budget: number = DEFAULT_RECALL_BUDG
     consider(
       scoreCandidate(
         'LESSON',
+        'commons',
         l.id,
         l.title,
         l.whatWentWrong,
@@ -188,6 +201,7 @@ export function recallFor(question: string, budget: number = DEFAULT_RECALL_BUDG
     consider(
       scoreCandidate(
         'PROJECT_KNOWLEDGE',
+        'commons',
         p.id,
         p.title,
         p.summary,
@@ -207,6 +221,7 @@ export function recallFor(question: string, budget: number = DEFAULT_RECALL_BUDG
     consider(
       scoreCandidate(
         'TASK',
+        t.principal ?? 'unowned',
         t.id,
         t.title,
         `${t.role}${t.principal ? ` — ${t.principal}` : ''} — ${t.state}`,
@@ -217,6 +232,10 @@ export function recallFor(question: string, budget: number = DEFAULT_RECALL_BUDG
     );
   }
 
-  scored.sort((a, b) => b.item.score - a.item.score || b.atMs - a.atMs);
-  return scored.slice(0, limit).map((s) => s.item);
+  // Recall Q1 (own records only): another holder's record is
+  // not visible, and its existence is not revealed — filtered
+  // before ranking, so counts/why never leak it.
+  const visible = scored.filter((c) => recallHolderVisible(actor, c.item.holder));
+  visible.sort((a, b) => b.item.score - a.item.score || b.atMs - a.atMs);
+  return visible.slice(0, limit).map((s) => s.item);
 }

@@ -76,103 +76,12 @@
  *   review — never verification, never a trust verdict.
  */
 import { governed, fetchJson, isRecord, num, type Observation } from './live-data-core';
-
-export type Tier9CostClass = 'FREE_WITH_LIMITS';
-
-export interface Tier9Provider {
-  id: string;
-  name: string;
-  provider: string;
-  endpoint: string;
-  costClass: Tier9CostClass;
-  credentialState: 'NONE_REQUIRED';
-  probedAt: string;
-  probeResult: string;
-  ttlMs: number;
-  /** Bot discovery lane this provider feeds (review only). */
-  discoveryLane: 'CHAIN_OBSERVATION' | 'SCHOLARLY' | 'DOMAIN_IDENTITY' | 'DNS_IDENTITY';
-}
-
-export const TIER9_PROVIDERS: Tier9Provider[] = [
-  {
-    id: 'near-mainnet-status',
-    name: 'NEAR — mainnet status (FastNear public RPC)',
-    provider: 'FastNear public RPC',
-    endpoint: 'https://rpc.mainnet.fastnear.com/status',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-13',
-    probeResult:
-      'HTTP 200, CORS *, no rate-limit headers at probe (fair-use limits apply by policy; exact limit UNKNOWN from probe). Answered chain_id mainnet, protocol_version and sync_info latest_block_height/latest_block_time/syncing; validator/node keys, rpc_addr, block hashes and state root are not carried. rpc.mainnet.near.org closed the connection at probe and is not wired.',
-    ttlMs: 60_000,
-    discoveryLane: 'CHAIN_OBSERVATION',
-  },
-  {
-    id: 'cosmos-hub-node-info',
-    name: 'Cosmos Hub — node info (cosmos.directory REST)',
-    provider: 'cosmos.directory public REST (Cosmos Hub)',
-    endpoint: 'https://rest.cosmos.directory/cosmoshub/cosmos/base/tendermint/v1beta1/node_info',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-13',
-    probeResult:
-      'HTTP 200, CORS *, no rate-limit headers at probe (fair-use limits apply by policy; exact limit UNKNOWN from probe). Answered default_node_info network/version/protocol_version and application_version name/version (~29 KB payload, mostly build_deps — dropped); default_node_id, listen_addr, moniker, git_commit and build_deps are not carried. Node identity/version only — no height is claimed from this endpoint.',
-    ttlMs: 6 * 60 * 60_000,
-    discoveryLane: 'CHAIN_OBSERVATION',
-  },
-  {
-    id: 'europepmc-search',
-    name: 'Europe PMC — literature search (EBI)',
-    provider: 'European Bioinformatics Institute (Europe PMC)',
-    endpoint: 'https://www.ebi.ac.uk/europepmc/webservices/rest/search?query={topic}&format=json&pageSize=5&resultType=lite',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-13',
-    probeResult:
-      'HTTP 200, CORS *, no rate-limit headers at probe (fair-use limits apply by policy; exact limit UNKNOWN from probe). Topic "bitcoin" answered hitCount plus lite results (id/source/title/journalTitle/pubYear/citedByCount/isOpenAccess); author strings and ISSN are not carried. Citation counts are as reported — never a quality or safety verdict.',
-    ttlMs: 24 * 60 * 60_000,
-    discoveryLane: 'SCHOLARLY',
-  },
-  {
-    id: 'datacite-dois',
-    name: 'DataCite — DOI / dataset search',
-    provider: 'DataCite REST API',
-    endpoint: 'https://api.datacite.org/dois?query={topic}&page[size]=5',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-13',
-    probeResult:
-      'HTTP 200, CORS reflected the request Origin (valid CORS for the browser fetch), no rate-limit headers at probe (fair-use limits apply by policy; exact limit UNKNOWN from probe). Query "bitcoin" answered meta.total plus data attributes (doi/titles/publisher/publicationYear/types/state); creators, contributors, funding and geoLocations are not carried. One shape re-probe answered HTTP 500 before the encoded-bracket form answered 200 — a failed fetch reads NO_DATA, never invented.',
-    ttlMs: 24 * 60 * 60_000,
-    discoveryLane: 'SCHOLARLY',
-  },
-  {
-    id: 'cloudflare-doh',
-    name: 'Cloudflare DNS-over-HTTPS — record lookup (via MTI6 gateway)',
-    provider: 'Cloudflare 1.1.1.1 DNS-over-HTTPS, reached server-side via /api/mti6 dns.lookup',
-    endpoint: 'https://cloudflare-dns.com/dns-query?name={hostname}&type={A|AAAA|CNAME|MX|TXT}',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-13',
-    probeResult:
-      'HTTP 200, CORS *, no rate-limit headers at probe (fair-use limits apply by policy; exact limit UNKNOWN from probe). example.com type A answered Status 0 with Answer rows (name/type/TTL/data) and AD flag. The upstream answers HTTP 400 to a plain application/json Accept, so the browser never calls it directly: the gateway dns.lookup action sets application/dns-json server-side, validates hostname + record type, and calls the fixed upstream only. Until that gateway action is deployed the leg reads NO_DATA — never a direct-browser claim.',
-    ttlMs: 5 * 60_000,
-    discoveryLane: 'DNS_IDENTITY',
-  },
-  {
-    id: 'rdap-verisign-domain',
-    name: 'RDAP — .com/.net domain lookup (Verisign)',
-    provider: 'Verisign RDAP service',
-    endpoint: 'https://rdap.verisign.com/com/v1/domain/{domain}',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-13',
-    probeResult:
-      'HTTP 200, CORS *, no rate-limit headers at probe (fair-use limits apply by policy; exact limit UNKNOWN from probe). example.com answered ldhName, status list, events (registration/expiration), nameserver ldhNames and secureDNS; entities (registrant/registrar contacts) and links are not carried. The shape re-probe dropped the connection — recorded honestly; a failed fetch reads NO_DATA/STALE. Only .com/.net are served by this leg; other TLDs read NO_DATA, never a guessed registry.',
-    ttlMs: 24 * 60 * 60_000,
-    discoveryLane: 'DOMAIN_IDENTITY',
-  },
-];
+// Provider metadata single home: packages/knowledge-data/src/
+// api-tier-metadata.ts (shared web + mobile, Dec 15, 2026).
+import { TIER9_PROVIDERS as SHARED_TIER9_PROVIDERS, type ApiTierProvider, type ApiTierCostClass } from '../packages/knowledge-data/src/api-tier-metadata';
+export type Tier9CostClass = ApiTierCostClass;
+export type Tier9Provider = ApiTierProvider;
+export const TIER9_PROVIDERS: Tier9Provider[] = SHARED_TIER9_PROVIDERS;
 
 const provider = (id: string): Tier9Provider => {
   const p = TIER9_PROVIDERS.find((x) => x.id === id);

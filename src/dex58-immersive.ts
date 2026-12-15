@@ -128,9 +128,9 @@ export const WEAKEST_LIVE_NOTES: Record<string, WeakestLiveNote> = {
   },
   options: {
     workspaceId: 'options',
-    observes: 'Recorded options vocabulary and structure only; this screen carries no live options strip yet.',
-    notObserved: 'No chain, strike, expiry, implied-volatility or greek figure — both CW-6 options legs are NOT_CONNECTED.',
-    nextEvidence: 'A governed options-chain source recorded in the registry after a keyless probe, with expiry/strike provenance per row.',
+    observes: 'Deribit DVOL + nearest-expiry option book summary (keyless, governed, probed 2026-12-15) — strike/expiry/mark-IV/OI per row with provenance.',
+    notObserved: 'No Greeks (book summary carries none), no position/margin state — the CW-6 options-positions leg stays NOT_CONNECTED.',
+    nextEvidence: 'A governed per-instrument ticker/greeks source recorded after a keyless probe; owner positions stay owner records.',
   },
   'synthetics-cdp': {
     workspaceId: 'synthetics-cdp',

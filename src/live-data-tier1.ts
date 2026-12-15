@@ -39,97 +39,12 @@
  *   the governor: STALE-labelled last-known, or NO_DATA.
  */
 import { governed, fetchJson, isRecord, num, type Observation } from './live-data-core';
-
-export type Tier1CostClass = 'FREE_KEYLESS' | 'FREE_WITH_LIMITS';
-
-export interface Tier1Provider {
-  id: string;
-  name: string;
-  provider: string;
-  endpoint: string;
-  costClass: Tier1CostClass;
-  credentialState: 'NONE_REQUIRED';
-  /** Live-probe date (build environment, keyless). */
-  probedAt: string;
-  /** What the probe actually showed — status, CORS, limits. */
-  probeResult: string;
-  ttlMs: number;
-}
-
-export const TIER1_PROVIDERS: Tier1Provider[] = [
-  {
-    id: 'beefy-apy-tvl',
-    name: 'Beefy Finance APY + TVL API',
-    provider: 'Beefy',
-    endpoint: 'https://api.beefy.finance/apy · https://api.beefy.finance/tvl',
-    costClass: 'FREE_KEYLESS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-13',
-    probeResult:
-      'HTTP 200 both, CORS *, ~247 KB /apy + ~237 KB /tvl, no rate-limit headers (limit UNKNOWN). /vaults also 200 but 4.2 MB — not fetched. APY map contains nulls and garbage extremes (up to ~1e218); parser sanity-filters and counts exclusions.',
-    ttlMs: 30 * 60_000,
-  },
-  {
-    id: 'open-meteo-air-quality',
-    name: 'Open-Meteo Air Quality API (CAMS)',
-    provider: 'Open-Meteo (data: Copernicus CAMS)',
-    endpoint: 'https://air-quality-api.open-meteo.com/v1/air-quality',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-13',
-    probeResult:
-      'HTTP 200, CORS *, rate-limit headers present (600 per 60s window at probe). Free tier is non-commercial with attribution; exact quota beyond the probe headers is not claimed.',
-    ttlMs: 30 * 60_000,
-  },
-  {
-    id: 'open-meteo-marine',
-    name: 'Open-Meteo Marine API',
-    provider: 'Open-Meteo',
-    endpoint: 'https://marine-api.open-meteo.com/v1/marine',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-13',
-    probeResult:
-      'HTTP 200, CORS *, rate-limit headers present (600 per 60s window at probe). Inland points still answer with modelled values — the grid point returned is carried in the value.',
-    ttlMs: 30 * 60_000,
-  },
-  {
-    id: 'open-meteo-flood',
-    name: 'Open-Meteo Flood API (GloFAS)',
-    provider: 'Open-Meteo (data: Copernicus GloFAS)',
-    endpoint: 'https://flood-api.open-meteo.com/v1/flood',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-13',
-    probeResult:
-      'HTTP 200, CORS *, rate-limit headers present (600 per 60s window at probe). River discharge is a modelled forecast (GloFAS), not a gauge measurement.',
-    ttlMs: 3 * 60 * 60_000,
-  },
-  {
-    id: 'nasa-eonet',
-    name: 'NASA EONET — Earth Observatory Natural Event Tracker (API v3)',
-    provider: 'NASA (Earth Observatory)',
-    endpoint: 'https://eonet.gsfc.nasa.gov/api/v3/events',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-13',
-    probeResult:
-      'HTTP 200 keyless, CORS *, X-RateLimit-Limit: 60 at probe (window not stated in headers). Catalog records FREE_KEYLESS; the observed limit makes FREE_WITH_LIMITS the exact class here.',
-    ttlMs: 30 * 60_000,
-  },
-  {
-    id: 'blockchair-stats',
-    name: 'Blockchair Public API — chain stats',
-    provider: 'Blockchair',
-    endpoint: 'https://api.blockchair.com/{chain}/stats',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-13',
-    probeResult:
-      'HTTP 200 keyless for bitcoin and ethereum stats, CORS *, no rate-limit headers at probe (keyless tier is rate-limited by Blockchair policy; exact limit UNKNOWN from probe). Read-only observation; no broadcast capability is exposed.',
-    ttlMs: 5 * 60_000,
-  },
-];
+// Provider metadata single home: packages/knowledge-data/src/
+// api-tier-metadata.ts (shared web + mobile, Dec 15, 2026).
+import { TIER1_PROVIDERS as SHARED_TIER1_PROVIDERS, type ApiTierProvider, type ApiTierCostClass } from '../packages/knowledge-data/src/api-tier-metadata';
+export type Tier1CostClass = ApiTierCostClass;
+export type Tier1Provider = ApiTierProvider;
+export const TIER1_PROVIDERS: Tier1Provider[] = SHARED_TIER1_PROVIDERS;
 
 const provider = (id: string): Tier1Provider => {
   const p = TIER1_PROVIDERS.find((x) => x.id === id);

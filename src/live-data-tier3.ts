@@ -42,95 +42,12 @@
  * - Observation only: nothing here prepares, signs, or executes.
  */
 import { governed, fetchJson, isRecord, num, type Observation } from './live-data-core';
-
-export type Tier3CostClass = 'FREE_KEYLESS' | 'FREE_WITH_LIMITS';
-
-export interface Tier3Provider {
-  id: string;
-  name: string;
-  provider: string;
-  endpoint: string;
-  costClass: Tier3CostClass;
-  credentialState: 'NONE_REQUIRED';
-  probedAt: string;
-  probeResult: string;
-  ttlMs: number;
-}
-
-export const TIER3_PROVIDERS: Tier3Provider[] = [
-  {
-    id: 'bls-cpi-unemployment',
-    name: 'US Bureau of Labor Statistics — CPI + unemployment (public API v2)',
-    provider: 'US Bureau of Labor Statistics',
-    endpoint: 'https://api.bls.gov/publicAPI/v2/timeseries/data/{series}?latest=true',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-13',
-    probeResult:
-      'HTTP 200, CORS *, no rate-limit headers at probe. Unregistered BLS tier is query-limited by policy; exact limit UNKNOWN from probe. CPI series CUSR0000SA0 and unemployment LNS14000000 both answered with latest values.',
-    ttlMs: 6 * 60 * 60_000,
-  },
-  {
-    id: 'worldbank-gdp',
-    name: 'World Bank — GDP (current US$) indicator NY.GDP.MKTP.CD',
-    provider: 'World Bank',
-    endpoint: 'https://api.worldbank.org/v2/country/{ISO3}/indicator/NY.GDP.MKTP.CD',
-    costClass: 'FREE_KEYLESS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-13',
-    probeResult:
-      'HTTP 200, CORS *, no rate-limit headers (limit UNKNOWN). Latest reported year can lag the calendar year; null-value years are skipped, never zero-filled.',
-    ttlMs: 24 * 60 * 60_000,
-  },
-  {
-    id: 'ripestat-network-info',
-    name: 'RIPEstat — network-info (ASN + prefix for an IP/host)',
-    provider: 'RIPE NCC (RIPEstat)',
-    endpoint: 'https://stat.ripe.net/data/network-info/data.json?resource={ip}',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-13',
-    probeResult:
-      'HTTP 200, CORS *, no rate-limit headers at probe (fair-use limits apply by policy; exact limit UNKNOWN from probe).',
-    ttlMs: 60 * 60_000,
-  },
-  {
-    id: 'noaa-coops-tide-level',
-    name: 'NOAA CO-OPS — observed water level at a tide station',
-    provider: 'NOAA Center for Operational Oceanographic Products and Services',
-    endpoint: 'https://api.tidesandcurrents.noaa.gov/api/prod/datagetter',
-    costClass: 'FREE_KEYLESS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-13',
-    probeResult:
-      'HTTP 200, CORS *, no rate-limit headers (limit UNKNOWN). Station 8518750 (The Battery) answered a preliminary (q=p) water level in feet MLLW. Already a server harvester probe target; first client fetcher here.',
-    ttlMs: 15 * 60_000,
-  },
-  {
-    id: 'sunrise-sunset',
-    name: 'Sunrise-Sunset — sun times for a point',
-    provider: 'Sunrise-Sunset.org',
-    endpoint: 'https://api.sunrise-sunset.org/json',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-13',
-    probeResult:
-      'HTTP 200, CORS *, no rate-limit headers at probe. Attribution required by the provider; carried in the observation note and panel copy.',
-    ttlMs: 6 * 60 * 60_000,
-  },
-  {
-    id: 'gbif-occurrences-near',
-    name: 'GBIF — species occurrence records near a point (5 km)',
-    provider: 'GBIF (Global Biodiversity Information Facility)',
-    endpoint: 'https://api.gbif.org/v1/occurrence/search',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-13',
-    probeResult:
-      'HTTP 200, CORS *, no rate-limit headers at probe (GBIF rate-limits by policy; exact limit UNKNOWN from probe). Occurrence coordinates are not parsed or carried.',
-    ttlMs: 24 * 60 * 60_000,
-  },
-];
+// Provider metadata single home: packages/knowledge-data/src/
+// api-tier-metadata.ts (shared web + mobile, Dec 15, 2026).
+import { TIER3_PROVIDERS as SHARED_TIER3_PROVIDERS, type ApiTierProvider, type ApiTierCostClass } from '../packages/knowledge-data/src/api-tier-metadata';
+export type Tier3CostClass = ApiTierCostClass;
+export type Tier3Provider = ApiTierProvider;
+export const TIER3_PROVIDERS: Tier3Provider[] = SHARED_TIER3_PROVIDERS;
 
 const provider = (id: string): Tier3Provider => {
   const p = TIER3_PROVIDERS.find((x) => x.id === id);

@@ -2,7 +2,7 @@
 // The public API is unchanged: see src/App.tsx (barrel).
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { applyAppearance, loadAppearance, saveAppearance, type AppearanceSettings } from './appearance';
-import { loadAngelStore } from './angel-security';
+import { isVerifiedActiveAlert, loadAngelStore } from './angel-security';
 import { checkLockStatus, type LockState } from './owner-lock';
 import { ViewMode, ExecutionMode, WorldId, FloatingWin, WORLDS } from './app-types';
 
@@ -20,7 +20,8 @@ export function useAppShellState() {
     applyAppearance(next);
   };
   // Dynamic Living World mood — driven ONLY by real state: red
-  // ONLY for an ACTIVE CRITICAL alert; CONFIRMED (not yet active)
+  // ONLY for a verified active alert (canonical
+  // isVerifiedActiveAlert); CONFIRMED (not yet active)
   // is amber ('confirmed' mood), never red.
   // Profit mood has no live source and is never faked. Re-checked
   // whenever the user navigates or changes appearance.
@@ -28,9 +29,7 @@ export function useAppShellState() {
     if (!appearance.dynamicMood) return 'normal';
     try {
       const store = loadAngelStore();
-      const activeCritical = store.alerts.some(
-        (a) => a.state === 'ACTIVE' && a.severity === 'CRITICAL',
-      );
+      const activeCritical = store.alerts.some((a) => isVerifiedActiveAlert(a));
       if (activeCritical) return 'alert';
       const confirmed = store.alerts.some((a) => a.state === 'CONFIRMED');
       return confirmed ? 'confirmed' : 'normal';
@@ -104,7 +103,11 @@ export function useAppShellState() {
     }
     if (worldId === 'wallet' || worldId === 'urban-wallet') setActiveWorld('wallet');
     else if (worldId === 'bots' || worldId === 'bot-operations') setActiveWorld('bots');
-    else setActiveWorld('globe');
+    // Unknown id (Lane 10): pass it through so WorldContent's
+    // named UNKNOWN WORLD banner shows exactly what was
+    // requested above the globe — never a silent globe landing
+    // that pretends the requested world opened.
+    else setActiveWorld(worldId as WorldId);
   };
 
   /** Menu navigation: the menu shows everything, so a target outside

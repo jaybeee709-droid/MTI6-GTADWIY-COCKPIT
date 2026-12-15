@@ -48,6 +48,9 @@ export {
   YIELD_CHAIN,
   fetchYields,
   fetchProtocolIndex,
+  fetchDefiLlamaProtocols,
+  LLAMA_PROTOCOLS_TTL,
+  LLAMA_PROTOCOLS_CACHE_KEY,
   fetchDexVolumes,
   fetchProtocolFees,
 } from './live-data-defillama';
@@ -58,6 +61,7 @@ export type {
   BridgeFeeObs,
   PoolYield,
   ProtocolIndexEntry,
+  LlamaProtocol,
   DexVolumeEntry,
   ProtocolFeesEntry,
 } from './live-data-defillama';
@@ -360,6 +364,32 @@ export type {
   DoajArticleRow, DoajArticleSearch,
   MlbTeamRow, MlbTeams,
 } from './live-data-tier12';
+
+/* Options live leg (Lane 32) — outside the tier panel count. */
+export {
+  parseDeribitDvol, parseOptionInstrument, parseDeribitOptionBook,
+  filterOptionRows, optionExpiryMs, fetchDeribitOptions,
+} from './live-data-options';
+export type { OptionsCurrency, DvolObs, OptionRow, OptionsObs } from './live-data-options';
+
+export {
+  TIER13_PROVIDERS,
+  parseSeismicEvents, fetchSeismicEvents,
+  parseMbtaAlerts, fetchMbtaAlerts,
+  parseMarineAisSummary, fetchMarineAisSummary,
+  parseStacksStatus, fetchStacksStatus,
+  parseXrplServerInfo, fetchXrplServerInfo,
+  parseEnsemblGene, fetchEnsemblGene,
+} from './live-data-tier13';
+export type {
+  Tier13CostClass, Tier13Provider,
+  SeismicEventRow, SeismicEvents,
+  MbtaAlertRow, MbtaAlerts,
+  MarineAisSummary,
+  StacksStatus,
+  XrplServerInfo,
+  EnsemblGene,
+} from './live-data-tier13';
 
 export {
   KEYED_SEAMS, FIRMS_SOURCES,

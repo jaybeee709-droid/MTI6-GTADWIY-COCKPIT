@@ -46,95 +46,12 @@
  * - Observation only: nothing here prepares, signs, or executes.
  */
 import { governed, fetchJson, isRecord, num, type Observation } from './live-data-core';
-
-export type Tier4CostClass = 'FREE_WITH_LIMITS';
-
-export interface Tier4Provider {
-  id: string;
-  name: string;
-  provider: string;
-  endpoint: string;
-  costClass: Tier4CostClass;
-  credentialState: 'NONE_REQUIRED';
-  probedAt: string;
-  probeResult: string;
-  ttlMs: number;
-}
-
-export const TIER4_PROVIDERS: Tier4Provider[] = [
-  {
-    id: 'crossref-works',
-    name: 'Crossref — scholarly works search (DOI metadata)',
-    provider: 'Crossref',
-    endpoint: 'https://api.crossref.org/works?query={topic}',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-13',
-    probeResult:
-      'HTTP 200, CORS *, no rate-limit headers at probe (polite-pool fair-use limits apply by policy; exact limit UNKNOWN from probe). Query "bitcoin" answered total-results plus DOI/title rows.',
-    ttlMs: 6 * 60 * 60_000,
-  },
-  {
-    id: 'wikimedia-pageviews',
-    name: 'Wikimedia — English Wikipedia daily pageviews per article',
-    provider: 'Wikimedia Foundation',
-    endpoint: 'https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/en.wikipedia/all-access/all-agents/{article}/daily/{start}/{end}',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-13',
-    probeResult:
-      'HTTP 200, CORS *, no rate-limit headers at probe (Wikimedia fair-use limits apply by policy; exact limit UNKNOWN from probe). Article "Bitcoin" answered daily view counts.',
-    ttlMs: 12 * 60 * 60_000,
-  },
-  {
-    id: 'inaturalist-observations-near',
-    name: 'iNaturalist — recent species observations near a point (5 km)',
-    provider: 'iNaturalist (California Academy of Sciences / National Geographic)',
-    endpoint: 'https://api.inaturalist.org/v1/observations?lat={lat}&lng={lon}&radius=5',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-13',
-    probeResult:
-      'HTTP 200, CORS *, no rate-limit headers at probe (iNaturalist rate-limits by policy; exact limit UNKNOWN from probe). Observer identity and observation coordinates are not parsed or carried.',
-    ttlMs: 60 * 60_000,
-  },
-  {
-    id: 'openfoodfacts-product',
-    name: 'Open Food Facts — product record by barcode',
-    provider: 'Open Food Facts',
-    endpoint: 'https://world.openfoodfacts.org/api/v2/product/{barcode}.json',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-13',
-    probeResult:
-      'HTTP 200, CORS *, no rate-limit headers at probe (fair-use limits apply by policy; exact limit UNKNOWN from probe). Barcode 3017620422003 answered a product record; source grades are not requested or carried.',
-    ttlMs: 24 * 60 * 60_000,
-  },
-  {
-    id: 'internet-archive-search',
-    name: 'Internet Archive — advanced search (item metadata)',
-    provider: 'Internet Archive',
-    endpoint: 'https://archive.org/advancedsearch.php?q={topic}&output=json',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-13',
-    probeResult:
-      'HTTP 200, CORS *, no rate-limit headers at probe (fair-use limits apply by policy; exact limit UNKNOWN from probe). Query "bitcoin" answered numFound plus identifier/title rows.',
-    ttlMs: 6 * 60 * 60_000,
-  },
-  {
-    id: 'openlibrary-search',
-    name: 'Open Library — book search',
-    provider: 'Open Library (Internet Archive)',
-    endpoint: 'https://openlibrary.org/search.json?q={topic}',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-13',
-    probeResult:
-      'HTTP 200, CORS *, no rate-limit headers at probe (fair-use limits apply by policy; exact limit UNKNOWN from probe). Query "bitcoin" answered numFound plus title/author/year rows.',
-    ttlMs: 6 * 60 * 60_000,
-  },
-];
+// Provider metadata single home: packages/knowledge-data/src/
+// api-tier-metadata.ts (shared web + mobile, Dec 15, 2026).
+import { TIER4_PROVIDERS as SHARED_TIER4_PROVIDERS, type ApiTierProvider, type ApiTierCostClass } from '../packages/knowledge-data/src/api-tier-metadata';
+export type Tier4CostClass = ApiTierCostClass;
+export type Tier4Provider = ApiTierProvider;
+export const TIER4_PROVIDERS: Tier4Provider[] = SHARED_TIER4_PROVIDERS;
 
 const provider = (id: string): Tier4Provider => {
   const p = TIER4_PROVIDERS.find((x) => x.id === id);

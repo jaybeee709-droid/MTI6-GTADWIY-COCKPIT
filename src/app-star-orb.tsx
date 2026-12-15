@@ -5,17 +5,19 @@ import { Send, X } from 'lucide-react';
 import { STAR_EXPRESSIONS, STAR_PORTRAIT } from './star-avatar-data';
 import { type AppState } from './app-core';
 import { StarBrowserSurface } from './app-star-browser';
-import { loadAngelStore } from './angel-security';
+import { isVerifiedActiveAlert, loadAngelStore } from './angel-security';
 import { loadOrbLayout, miniOrbItems, miniOrbPositions, nextOrbLayout, saveOrbLayout, ORB_LAYOUTS, type MiniOrbItem, type OrbLayout } from './orb-mini-orbs';
 import type { WorldId } from './app-types';
 
 export function StarOrb({ app }: { app: AppState }) {
   const { activeWorld, executionMode, sendStar, setActiveWorld, setStarCorrection, setStarFeedbackFor, setStarInput, setStarOrbOpen, starBusy, starConfigured, starCorrection, starFeedbackFor, starInput, starLastReply, starModel, starOrbOpen, starThread, submitStarCorrection } = app;
   // Floating states (Daniel spec): purple idle, electric blue
-  // listening/talking (open or busy), red ONLY an ACTIVE alert,
+  // listening/talking (open or busy), red ONLY a verified active
+  // alert (canonical isVerifiedActiveAlert: ACTIVE + CONFIRMED
+  // history + recorded evidence),
   // amber for CONFIRMED-but-not-active.
   const alerts = loadAngelStore().alerts;
-  const urgent = alerts.some((a) => a.state === 'ACTIVE');
+  const urgent = alerts.some((a) => isVerifiedActiveAlert(a));
   const confirmed = !urgent && alerts.some((a) => a.state === 'CONFIRMED');
   const orbState = urgent ? 'urgent' : confirmed ? 'confirmed' : starBusy || starOrbOpen ? 'active' : 'idle';
   const orbColor = orbState === 'urgent' ? '#FF3B30' : orbState === 'confirmed' ? '#FFB020' : orbState === 'active' ? '#00B7FF' : '#8B5CFF';

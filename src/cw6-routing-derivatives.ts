@@ -97,7 +97,7 @@ export const CW6_DEPTH: Record<string, Cw6Depth> = {
     workspaceId: 'options',
     group: 'derivatives',
     legs: [
-      { id: 'options-chain', title: 'Options chain / Greeks observation', state: 'NOT_CONNECTED', source: 'No keyless options-chain source is wired', note: 'No strike, expiry, IV, or Greek is invented.' },
+      { id: 'options-chain', title: 'Options DVOL + nearest-expiry chain observation', state: 'LIVE_CAPABLE', source: 'Deribit public API DVOL + book summary (keyless, governed, probed 2026-12-15)', note: 'Strike/expiry/mark-IV/OI as Deribit reports them; book summary carries no Greeks — none derived or invented.' },
       { id: 'options-positions', title: 'Position / margin observation', state: 'NOT_CONNECTED', source: 'No wallet address is on record and no position feed is wired', note: 'This workspace holds no positions.' },
     ],
     prepareChecklist: DERIVATIVES_PREPARE,

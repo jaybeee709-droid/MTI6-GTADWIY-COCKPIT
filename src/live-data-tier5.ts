@@ -70,95 +70,12 @@
  *   balance, or transaction capability.
  */
 import { governed, fetchJson, isRecord, num, type Observation } from './live-data-core';
-
-export type Tier5CostClass = 'FREE_WITH_LIMITS';
-
-export interface Tier5Provider {
-  id: string;
-  name: string;
-  provider: string;
-  endpoint: string;
-  costClass: Tier5CostClass;
-  credentialState: 'NONE_REQUIRED';
-  probedAt: string;
-  probeResult: string;
-  ttlMs: number;
-}
-
-export const TIER5_PROVIDERS: Tier5Provider[] = [
-  {
-    id: 'stellar-horizon-ledger',
-    name: 'Stellar Horizon — latest closed ledger',
-    provider: 'Stellar Development Foundation (Horizon public instance)',
-    endpoint: 'https://horizon.stellar.org/ledgers?order=desc&limit=1',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-13',
-    probeResult:
-      'HTTP 200, CORS echoes the request Origin, no rate-limit headers at probe (public Horizon instance is rate-limited by policy; exact limit UNKNOWN from probe). Answered the latest ledger sequence, close time and transaction counts.',
-    ttlMs: 60_000,
-  },
-  {
-    id: 'hedera-mirror-supply',
-    name: 'Hedera Mirror Node — network HBAR supply (raw tinybar)',
-    provider: 'Hedera (public mirror node)',
-    endpoint: 'https://mainnet-public.mirrornode.hedera.com/api/v1/network/supply',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-13',
-    probeResult:
-      'HTTP 200, CORS *, no rate-limit headers at probe (public mirror node is rate-limited by policy; exact limit UNKNOWN from probe). Answered released/total supply as raw tinybar strings with a source timestamp.',
-    ttlMs: 5 * 60_000,
-  },
-  {
-    id: 'gleif-lei-search',
-    name: 'GLEIF — LEI legal-entity search by legal name',
-    provider: 'Global Legal Entity Identifier Foundation (GLEIF)',
-    endpoint: 'https://api.gleif.org/api/v1/lei-records?filter[entity.legalName]={name}',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-13',
-    probeResult:
-      'HTTP 200, CORS *, no rate-limit headers at probe (fair-use limits apply by policy; exact limit UNKNOWN from probe). Query "Coinbase" answered a pagination total plus LEI/legal-name rows; a no-match query answered total 0. Street-address lines and postal codes are not parsed or carried.',
-    ttlMs: 24 * 60 * 60_000,
-  },
-  {
-    id: 'nws-active-alerts',
-    name: 'NOAA/NWS — active weather alerts by US area code',
-    provider: 'National Weather Service (api.weather.gov)',
-    endpoint: 'https://api.weather.gov/alerts/active?area={state}',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-13',
-    probeResult:
-      'HTTP 200, CORS *, no rate-limit headers at probe (NWS fair-use limits apply by policy; exact limit UNKNOWN from probe). Area NY answered an empty FeatureCollection with title/updated; the unfiltered feed answered 375 active features. Alert geometry is not parsed or carried.',
-    ttlMs: 10 * 60_000,
-  },
-  {
-    id: 'nager-next-holidays',
-    name: 'Nager.Date — next public holidays by country (ISO2)',
-    provider: 'Nager.Date',
-    endpoint: 'https://date.nager.at/api/v3/NextPublicHolidays/{countryCode}',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-13',
-    probeResult:
-      'HTTP 200, CORS *, no rate-limit headers at probe (fair-use limits apply by policy; exact limit UNKNOWN from probe). Country US answered the upcoming holiday list with dates and local/English names; an unknown country code answered HTTP 500, which the governor surfaces as NO_DATA/STALE, never as an empty list.',
-    ttlMs: 24 * 60 * 60_000,
-  },
-  {
-    id: 'wikidata-entity-search',
-    name: 'Wikidata — entity search (QID identity anchors)',
-    provider: 'Wikidata (Wikimedia Foundation)',
-    endpoint: 'https://www.wikidata.org/w/api.php?action=wbsearchentities&search={topic}&language=en&format=json&origin=*',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-13',
-    probeResult:
-      'HTTP 200, CORS *, no rate-limit headers at probe (Wikimedia fair-use limits apply by policy; exact limit UNKNOWN from probe). Query "bitcoin" answered QID/label/description rows (Bitcoin = Q131723). A QID is an identity anchor only — it never promotes a record to VERIFIED.',
-    ttlMs: 24 * 60 * 60_000,
-  },
-];
+// Provider metadata single home: packages/knowledge-data/src/
+// api-tier-metadata.ts (shared web + mobile, Dec 15, 2026).
+import { TIER5_PROVIDERS as SHARED_TIER5_PROVIDERS, type ApiTierProvider, type ApiTierCostClass } from '../packages/knowledge-data/src/api-tier-metadata';
+export type Tier5CostClass = ApiTierCostClass;
+export type Tier5Provider = ApiTierProvider;
+export const TIER5_PROVIDERS: Tier5Provider[] = SHARED_TIER5_PROVIDERS;
 
 const provider = (id: string): Tier5Provider => {
   const p = TIER5_PROVIDERS.find((x) => x.id === id);

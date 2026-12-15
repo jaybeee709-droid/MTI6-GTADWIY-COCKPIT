@@ -72,7 +72,7 @@ export const CapabilityLadderPanel: React.FC = () => {
             <span className="font-mono text-[11px] font-semibold text-white">{r.n}</span>
             <span
               className={chip}
-              style={r.hot ? { borderColor: 'rgba(255,176,32,0.5)', color: '#FFB020' } : { borderColor: 'rgba(50,215,75,0.45)', color: '#32D74B' }}
+              style={r.hot ? { borderColor: 'rgba(255,176,32,0.5)', color: '#FFB020' } : { borderColor: 'rgba(0,183,255,0.45)', color: '#00B7FF' }}
             >
               {r.state}
             </span>

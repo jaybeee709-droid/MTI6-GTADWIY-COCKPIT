@@ -19,6 +19,7 @@ import { EmptyState, MonoLine, Panel, ScreenHeader, StatusPill } from './shared'
 import { WalletStrategyPanel } from './WalletStrategyPanel';
 import { WalletPipelinePanel } from './WalletPipelinePanel';
 import { WalletDepth2Panel } from './WalletDepth2Panel';
+import { WalletDepth3Panel } from './WalletDepth3Panel';
 
 const CHANNELS: { name: string; note: string }[] = [
   {
@@ -76,6 +77,8 @@ export const AccountsFinanceScreen: React.FC = () => {
       <WalletPipelinePanel />
 
       <WalletDepth2Panel />
+
+      <WalletDepth3Panel />
 
       <Panel title="Selling channels">
         <div className="space-y-3">

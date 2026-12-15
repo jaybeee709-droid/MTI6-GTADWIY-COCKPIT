@@ -57,6 +57,10 @@
  */
 import { isKnownPermission, type Permission } from './permissions';
 import { resolvePrincipalAlias } from './principal-aliases';
+import { getTool } from './tool-router-registry';
+import { enforceToolUse } from './tool-router-equip';
+import './tool-router-registrations';
+import { CANONICAL_TRIBE } from './bot-presence-v4';
 
 export const WORKERS_KEY = 'mti6_workers_v1';
 export const MISSIONS_KEY = 'mti6_missions_v1';
@@ -201,6 +205,45 @@ export function checkPermissionCeiling(
   return ok([...new Set(requested)]);
 }
 
+/* --- Canonical principal permission lookup (Lane 16) ---------------
+ * Closes the Solomon gap: spawn previously trusted a caller-supplied
+ * parentPermissions ceiling with no check that the parent seat exists
+ * or what its canonical ceiling is. Now the ceiling is looked up from
+ * the canonical roster (STAR + 12 Tribes, MANASSEH canonical, DAN
+ * alias-resolved) and caller claims are intersected with it — an
+ * inflated claim can never widen a worker. Unknown seat = deny. */
+export const PRINCIPAL_PERMISSION_CEILING: Permission[] = ['INFORMATIONAL', 'READ_ONLY'];
+export function canonicalPrincipalId(principalId: string): string {
+  let id = resolvePrincipalAlias(principalId?.trim().toLowerCase() ?? '');
+  if (CANONICAL_TRIBE.some((n) => n.toLowerCase() === id)) id = `tribe-${id}`;
+  return id;
+}
+function registryCeiling(id: string): Permission[] | null {
+  try {
+    const raw = globalThis.localStorage?.getItem('mti6_tribe_registry_v1');
+    if (!raw) return null;
+    const rows = JSON.parse(raw) as { principalId?: string; permissionClass?: string[] }[];
+    const row = Array.isArray(rows) ? rows.find((r) => r.principalId === id) : null;
+    if (!row?.permissionClass) return null;
+    return row.permissionClass.filter((x): x is Permission => isKnownPermission(x) && x !== 'TRANSACTIONAL' && x !== 'UNAVAILABLE');
+  } catch { return null; }
+}
+export function canonicalPrincipalPermissions(principalId: string): {
+  principalId: string; known: boolean; permissions: Permission[]; line: string;
+} {
+  const id = canonicalPrincipalId(principalId);
+  const known = id === 'star' || CANONICAL_TRIBE.some((n) => `tribe-${n.toLowerCase()}` === id);
+  const permissions = known ? (registryCeiling(id) ?? [...PRINCIPAL_PERMISSION_CEILING]) : [];
+  return { principalId: id, known, permissions,
+    line: known ? `${id} canonical seat · ceiling ${permissions.join(', ')} (registry row or KL default; TRANSACTIONAL never grantable)`
+      : `${id || '(empty)'} is not a canonical STAR/Tribe seat — fail-closed, no ceiling` };
+}
+export function firstWorkerPermissionLookup() {
+  const parent = canonicalPrincipalPermissions(FIRST_WORKER_SPEC.parentPrincipalId);
+  return { worker: FIRST_WORKER_SPEC.canonicalName, parent,
+    withinCeiling: FIRST_WORKER_SPEC.permissions.every((p) => parent.permissions.includes(p)) };
+}
+
 /* --- Spawn / archive lifecycle (fail-closed) ----------------------- */
 
 export interface SpawnInput {
@@ -227,16 +270,19 @@ export function spawnWorker(input: SpawnInput): RuntimeResult<RuntimeWorker> {
   if (!input.parentPrincipalId?.trim()) return deny('Parent principal is required.');
   // DAN → MANASSEH (owner ruling 2026-12-14): workers spawn
   // under the canonical principal, never an alias profile.
-  input = { ...input, parentPrincipalId: resolvePrincipalAlias(input.parentPrincipalId) };
+  input = { ...input, parentPrincipalId: canonicalPrincipalId(input.parentPrincipalId) };
   if (!input.missionId?.trim()) {
     return deny('Spawn refused: a first mission reference is required (C5).');
   }
   const mission = missionExists(input.missionId);
   if (mission === false) return deny('Spawn refused: first mission not found in mti6_missions_v1.');
 
+  const canonical = canonicalPrincipalPermissions(input.parentPrincipalId);
+  if (!canonical.known) return deny(`Spawn refused: ${canonical.line}.`);
+  const effectiveCeiling = input.parentPermissions.filter((p) => canonical.permissions.includes(p));
   const ceiling = checkPermissionCeiling(
     input.permissions ?? ['INFORMATIONAL', 'READ_ONLY'],
-    input.parentPermissions,
+    effectiveCeiling,
   );
   if (!ceiling.ok || !ceiling.value) return deny(ceiling.error ?? 'Permission ceiling check failed.');
 
@@ -370,6 +416,16 @@ export function grantTool(workerId: string, input: GrantInput): RuntimeResult<To
   const worker = store.workers.find((w) => w.workerId === workerId);
   if (!worker) return deny('Grant refused: worker not found.');
   if (worker.lifecycle === 'ARCHIVED') return deny('Grant refused: archived workers hold no grants.');
+  // Alignment P0 (2026-12-15): one grant authority. Grants are
+  // owner-only and the tool must exist in the Tool Router registry
+  // (single source of truth) — no free-form tool ids, no grant by
+  // arbitrary string actor.
+  if (input.grantedBy !== 'owner') {
+    return deny('Grant refused: tool grants are owner-only.');
+  }
+  if (!getTool(input.toolId)) {
+    return deny(`Grant refused: tool ${input.toolId} is not registered in the Tool Router.`);
+  }
   if (!input.parentToolIds.includes(input.toolId)) {
     return deny(`Grant refused: tool ${input.toolId} exceeds the parent tool ceiling.`);
   }
@@ -420,10 +476,7 @@ export interface ExecutionRequest {
   workerId: string;
   toolId: string;
   permissionClass: Permission;
-  /**
-   * Tool Router verdict (Lane W seam). The router is the single
-   * source of truth for execution rights; absent verdict = deny.
-   */
+  /** DEPRECATED/IGNORED (2026-12-15): verdict computed internally. */
   routerDecision?: { allowed: boolean; reason: string } | null;
   now?: number;
 }
@@ -489,21 +542,22 @@ export function authorizeExecution(request: ExecutionRequest): ExecutionVerdict 
       reason: `Tool ${request.toolId} capability state is ${grant.capabilityState} — not executable.`,
     };
   }
-  // Tool Router (Lane W): single source of truth for execution rights.
-  if (!request.routerDecision) {
-    return {
-      verdict: 'DENY',
-      stage: 'TOOL_ROUTER',
-      reason: 'No Tool Router verdict — fail-closed.',
-    };
-  }
-  if (!request.routerDecision.allowed) {
-    return { verdict: 'DENY', stage: 'TOOL_ROUTER', reason: request.routerDecision.reason };
+  // Tool Router: single source of truth. Alignment P0
+  // (2026-12-15): the verdict is COMPUTED here via enforceToolUse,
+  // never accepted from the caller — a supplied routerDecision is
+  // ignored (forge-proof seam).
+  const routerVerdict = enforceToolUse(
+    { kind: 'worker', workerId: worker.workerId, parentPrincipalId: worker.parentPrincipalId },
+    request.toolId,
+    { text: `runtime execution ${request.toolId} ${request.permissionClass}` },
+  );
+  if (!routerVerdict.execute) {
+    return { verdict: 'DENY', stage: 'TOOL_ROUTER', reason: routerVerdict.reason };
   }
   return {
     verdict: 'EXECUTE',
     stage: 'EXECUTE',
-    reason: `Authorized: ${worker.canonicalName} → ${request.toolId} (${request.permissionClass}); router: ${request.routerDecision.reason}`,
+    reason: `Authorized: ${worker.canonicalName} → ${request.toolId} (${request.permissionClass}); router: ${routerVerdict.reason}`,
   };
 }
 

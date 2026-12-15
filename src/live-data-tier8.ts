@@ -53,95 +53,12 @@
  * - Observation only: nothing here prepares, signs, or executes.
  */
 import { governed, fetchJson, isRecord, num, type Observation } from './live-data-core';
-
-export type Tier8CostClass = 'FREE_WITH_LIMITS';
-
-export interface Tier8Provider {
-  id: string;
-  name: string;
-  provider: string;
-  endpoint: string;
-  costClass: Tier8CostClass;
-  credentialState: 'NONE_REQUIRED';
-  probedAt: string;
-  probeResult: string;
-  ttlMs: number;
-}
-
-export const TIER8_PROVIDERS: Tier8Provider[] = [
-  {
-    id: 'aptos-ledger-info',
-    name: 'Aptos — mainnet ledger info (fullnode)',
-    provider: 'Aptos Labs public fullnode',
-    endpoint: 'https://fullnode.mainnet.aptoslabs.com/v1/',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-13',
-    probeResult:
-      'HTTP 200, CORS reflected the request Origin (not *), no rate-limit headers at probe (fair-use limits apply by policy; exact limit UNKNOWN from probe). Answered chain_id 1, epoch/ledger_version/block_height as strings — carried raw; encryption_key and git_hash are not carried.',
-    ttlMs: 60_000,
-  },
-  {
-    id: 'npm-downloads',
-    name: 'npm — package downloads, last week',
-    provider: 'npm registry download counts API',
-    endpoint: 'https://api.npmjs.org/downloads/point/last-week/{package}',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-13',
-    probeResult:
-      'HTTP 200, CORS *, no rate-limit headers at probe (fair-use limits apply by policy; exact limit UNKNOWN from probe). Package "react" answered downloads plus start/end dates. A download count is usage as reported — never earnings or revenue.',
-    ttlMs: 6 * 60 * 60_000,
-  },
-  {
-    id: 'ror-organizations',
-    name: 'ROR — research organization search',
-    provider: 'Research Organization Registry (ROR)',
-    endpoint: 'https://api.ror.org/v2/organizations?query={organization}',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-13',
-    probeResult:
-      'HTTP 200, CORS *, no rate-limit headers at probe (fair-use limits apply by policy; exact limit UNKNOWN from probe). "Harvard University" answered number_of_results plus items with ror_display names; domains, external_ids, links, relationships and lat/lng are not carried. Search is fuzzy — the reported total is the source count, not exact matches.',
-    ttlMs: 24 * 60 * 60_000,
-  },
-  {
-    id: 'pubchem-compound',
-    name: 'PubChem — compound properties by name (NIH)',
-    provider: 'US National Library of Medicine / NIH (PubChem PUG REST)',
-    endpoint: 'https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/{compound}/property/MolecularFormula,MolecularWeight,IUPACName/JSON',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-13',
-    probeResult:
-      'HTTP 200, CORS *, no rate-limit headers at probe (fair-use limits apply by policy; exact limit UNKNOWN from probe). "aspirin" answered CID 2244, formula C9H8O4, molecular weight as a string, IUPAC name. Registry metadata only — not medical or safety advice.',
-    ttlMs: 24 * 60 * 60_000,
-  },
-  {
-    id: 'nasa-image-library',
-    name: 'NASA Image Library — image search',
-    provider: 'NASA (images-api.nasa.gov)',
-    endpoint: 'https://images-api.nasa.gov/search?q={topic}&media_type=image&page_size=5',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-13',
-    probeResult:
-      'HTTP 200, CORS *, no rate-limit headers at probe (fair-use limits apply by policy; exact limit UNKNOWN from probe). Topic "moon" answered collection items with title/date_created/center/nasa_id; descriptions, keywords, secondary creator and asset hrefs are not carried.',
-    ttlMs: 6 * 60 * 60_000,
-  },
-  {
-    id: 'nasa-power-daily',
-    name: 'NASA POWER — daily solar resource + temperature at a point',
-    provider: 'NASA POWER (Prediction Of Worldwide Energy Resources)',
-    endpoint: 'https://power.larc.nasa.gov/api/temporal/daily/point?parameters=ALLSKY_SFC_SW_DWN,T2M&community=RE&longitude={lon}&latitude={lat}&start={yyyymmdd}&end={yyyymmdd}&format=JSON',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-13',
-    probeResult:
-      'HTTP 200, CORS *, no rate-limit headers at probe (fair-use limits apply by policy; exact limit UNKNOWN from probe). New York reference point answered 7 daily ALLSKY_SFC_SW_DWN (kW-hr/m^2/day) and T2M (C) values with header fill_value -999 — fill reads UNKNOWN, never a measurement. Modelled resource data, not a site survey or a yield promise.',
-    ttlMs: 12 * 60 * 60_000,
-  },
-];
+// Provider metadata single home: packages/knowledge-data/src/
+// api-tier-metadata.ts (shared web + mobile, Dec 15, 2026).
+import { TIER8_PROVIDERS as SHARED_TIER8_PROVIDERS, type ApiTierProvider, type ApiTierCostClass } from '../packages/knowledge-data/src/api-tier-metadata';
+export type Tier8CostClass = ApiTierCostClass;
+export type Tier8Provider = ApiTierProvider;
+export const TIER8_PROVIDERS: Tier8Provider[] = SHARED_TIER8_PROVIDERS;
 
 const provider = (id: string): Tier8Provider => {
   const p = TIER8_PROVIDERS.find((x) => x.id === id);

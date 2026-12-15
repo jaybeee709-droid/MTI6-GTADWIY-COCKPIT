@@ -847,22 +847,73 @@ export function resolveHeldLevel(
 }
 
 /* ------------------------------------------------------------------ */
-/* Audit reads (Q2/Q2a/Q3 — unruled)                                   */
+/* Audit reads (Recall Q1/Q2/Q2a ruled Dec 14, 2026; Q3 unruled)      */
 /* ------------------------------------------------------------------ */
 
-/** Whether an actor may read an audit record. Until Daniel
- *  rules Q2/Q2a/Q3, self-reads stay denied per the current
- *  deferral (code defers self-reads under OQ-P3-6 to the
- *  recall-scope ruling R4-OQ1, unruled). The owner reads the
- *  trail; STAR reads it to report. */
-export function checkAuditRead(actor: ActorRef): { allowed: boolean; reason: DenialReason | null; detail: string } {
+/** The audit-record identity a Q2 check needs: who acted and
+ *  who/what was targeted, as recorded. Structural — the
+ *  Permission Engine does not import the audit store. */
+export interface AuditRecordRef {
+  actor: { kind: string; principalId?: string; angelId?: string; workerId?: string };
+  target: {
+    kind: string;
+    principalId?: string;
+    parentPrincipalId?: string;
+    alertId?: string;
+  };
+}
+
+/** Whether an actor may read an audit record (Recall Q2:
+ *  own audit records only — actor or target; Q2a approval
+ *  fields shown as recorded by the read surface). Owner and
+ *  STAR read the trail. A principal/Angel may read a record
+ *  only when it is their own (actor or target); without a
+ *  record ref there is nothing own to read, so the check
+ *  denies without revealing any record identity. A worker
+ *  self-read stays denied: Q3 (worker recall) is unruled
+ *  and untouched. Angel target-ownership via assigned
+ *  alerts is resolved by the Knowledge Layer read surface
+ *  (readOwnAuditTrail), which holds the assignment store. */
+export function checkAuditRead(
+  actor: ActorRef,
+  record?: AuditRecordRef | null,
+): { allowed: boolean; reason: DenialReason | null; detail: string } {
   if (actor.kind === 'owner') {
     return { allowed: true, reason: null, detail: 'The owner reads the audit trail.' };
   }
   if (actor.kind === 'star') {
     return { allowed: true, reason: null, detail: 'STAR reads the audit trail to report, not to grant.' };
   }
-  return { allowed: false, reason: 'self-read-deferred', detail: 'Audit self-reads are deferred to the recall-scope ruling (R4-OQ1, unruled) — denied until Daniel rules Q2/Q2a/Q3.' };
+  if (actor.kind === 'principal' && actor.id && record) {
+    const ownActor =
+      record.actor.kind === 'principal' &&
+      samePrincipalId(record.actor.principalId ?? null, actor.id);
+    const ownTarget =
+      (record.target.kind === 'principal' &&
+        samePrincipalId(record.target.principalId ?? null, actor.id)) ||
+      (record.target.kind === 'worker' &&
+        samePrincipalId(record.target.parentPrincipalId ?? null, actor.id));
+    if (ownActor || ownTarget) {
+      return {
+        allowed: true,
+        reason: null,
+        detail: 'Own audit record (Recall Q2 — actor or target); approval fields shown as recorded (Q2a).',
+      };
+    }
+  }
+  if (actor.kind === 'angel' && actor.id && record) {
+    if (record.actor.kind === 'angel' && record.actor.angelId === actor.id) {
+      return {
+        allowed: true,
+        reason: null,
+        detail: 'Own audit record (Recall Q2 — actor); approval fields shown as recorded (Q2a).',
+      };
+    }
+  }
+  if (actor.kind === 'worker' || actor.kind === 'micro-worker') {
+    return { allowed: false, reason: 'self-read-deferred', detail: 'Worker audit self-reads stay denied — Recall Q3 (worker recall) is unruled and untouched.' };
+  }
+  return { allowed: false, reason: 'self-read-deferred', detail: 'Audit reads are own-records only (Recall Q1/Q2 — actor or target); this record is not the actor\'s own, and no record identity is revealed.' };
 }
 
 /* ------------------------------------------------------------------ */

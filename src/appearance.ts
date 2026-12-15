@@ -32,6 +32,9 @@ export const STATUS_COLORS = {
   warning: '#FFB020',
   star: '#8B5CFF',
   normal: '#00B7FF',
+  /* Colour-law gold: value/treasury only. One gold everywhere
+   * (Lane 29 unify — see MTI6_COLORS.valueGold in tokens.ts). */
+  value: '#D9A441',
 } as const;
 
 export interface ThemeDef {

@@ -56,7 +56,7 @@ export const THEMED_WORKSPACES: ThemedWorkspace[] = [
     evidenceNeeded: 'Recorded build task in the Build Queue — bots propose, Daniel approves, Muse pushes',
   },
   {
-    id: 'trading', label: 'Trading', icon: '📈', accent: '#32D74B', role: 'Yield', routeTab: 'earnings',
+    id: 'trading', label: 'Trading', icon: '📈', accent: '#00B7FF', role: 'Yield', routeTab: 'earnings',
     theme: 'Market operations center · global trading floor',
     scene: ['Market wall (recorded feeds only)', 'Route board', 'Risk desk'],
     activities: ['Monitoring markets', 'Comparing DEX quotes', 'Evaluating opportunities to PREPARED'],

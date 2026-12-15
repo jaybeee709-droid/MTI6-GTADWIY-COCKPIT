@@ -84,103 +84,12 @@
  *   never a quality, safety, or investment verdict.
  */
 import { governed, fetchJson, isRecord, num, type Observation } from './live-data-core';
-
-export type Tier11CostClass = 'FREE_WITH_LIMITS';
-
-export interface Tier11Provider {
-  id: string;
-  name: string;
-  provider: string;
-  endpoint: string;
-  costClass: Tier11CostClass;
-  credentialState: 'NONE_REQUIRED';
-  probedAt: string;
-  probeResult: string;
-  ttlMs: number;
-  /** Bot discovery lane this provider feeds (review only). */
-  discoveryLane: 'GEO' | 'DEV' | 'AI_MODELS' | 'COMMUNITY_SIGNAL' | 'WEATHER_RADAR' | 'CHAIN_OBSERVATION';
-}
-
-export const TIER11_PROVIDERS: Tier11Provider[] = [
-  {
-    id: 'zippopotam-postal-lookup',
-    name: 'Zippopotam — postal code lookup',
-    provider: 'Zippopotam.us postal API',
-    endpoint: 'https://api.zippopotam.us/{country}/{postal}',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-14',
-    probeResult:
-      'HTTP 200, CORS *, no rate-limit headers at probe (fair-use limits apply by policy; exact limit UNKNOWN from probe). US 90210 answered country, post code and places (place name, state, latitude/longitude as strings). Place catalogue only — no address or person data is read.',
-    ttlMs: 24 * 60 * 60_000,
-    discoveryLane: 'GEO',
-  },
-  {
-    id: 'github-repo-search',
-    name: 'GitHub — repository search (unauthenticated)',
-    provider: 'GitHub REST API (search)',
-    endpoint: 'https://api.github.com/search/repositories?q={topic}&per_page=5',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-14',
-    probeResult:
-      'HTTP 200, CORS *, rate-limit headers returned: x-ratelimit-limit 10 (unauthenticated search requests per minute, exact limit as reported). Query "bitcoin" answered total_count plus items (full_name/description/language/stars/forks/pushed_at); owner objects, avatar and API URLs are not carried. Stars are as reported — never a quality or investment verdict.',
-    ttlMs: 60 * 60_000,
-    discoveryLane: 'DEV',
-  },
-  {
-    id: 'huggingface-model-search',
-    name: 'Hugging Face — model search',
-    provider: 'Hugging Face Hub API',
-    endpoint: 'https://huggingface.co/api/models?search={topic}&limit=5',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-14',
-    probeResult:
-      'HTTP 200, CORS reflected the request Origin (valid CORS for the browser fetch), no rate-limit headers at probe (fair-use limits apply by policy; exact limit UNKNOWN from probe). Query "llama" answered model rows (id/pipeline_tag/library_name/likes/downloads/createdAt); internal _id, tag lists and trendingScore are not carried — a source score is never carried. Likes/downloads as reported, never a quality verdict.',
-    ttlMs: 60 * 60_000,
-    discoveryLane: 'AI_MODELS',
-  },
-  {
-    id: 'mastodon-trending-tags',
-    name: 'Mastodon — trending tags (mastodon.social)',
-    provider: 'Mastodon API (mastodon.social instance)',
-    endpoint: 'https://mastodon.social/api/v1/trends/tags?limit=5',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-14',
-    probeResult:
-      'HTTP 200, CORS *, rate-limit headers returned: x-ratelimit-limit 300 (window not stated in headers, exact window UNKNOWN). Answered tag rows (name plus 7-day history of accounts/uses as strings); tag URLs are not carried. One instance only — never a whole-network claim. Uses are as reported, never a quality verdict.',
-    ttlMs: 60 * 60_000,
-    discoveryLane: 'COMMUNITY_SIGNAL',
-  },
-  {
-    id: 'rainviewer-radar-frames',
-    name: 'RainViewer — radar frame index',
-    provider: 'RainViewer public weather-maps API',
-    endpoint: 'https://api.rainviewer.com/public/weather-maps.json',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-14',
-    probeResult:
-      'HTTP 200, CORS *, no rate-limit headers at probe (fair-use limits apply by policy; exact limit UNKNOWN from probe). Answered version, generated time, radar past/nowcast frame lists and satellite infrared list; tile host and frame paths are not carried — frame counts and times only, no tiles fetched, no weather claim at any point.',
-    ttlMs: 10 * 60_000,
-    discoveryLane: 'WEATHER_RADAR',
-  },
-  {
-    id: 'kaspa-blockdag-info',
-    name: 'Kaspa — blockDAG info (api.kaspa.org)',
-    provider: 'Kaspa public API (api.kaspa.org)',
-    endpoint: 'https://api.kaspa.org/info/blockdag',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-14',
-    probeResult:
-      'HTTP 200, CORS *, no rate-limit headers at probe (fair-use limits apply by policy; exact limit UNKNOWN from probe). Answered networkName, blockCount/headerCount/virtualDaaScore as strings, difficulty and pastMedianTime; tip, virtual-parent, pruning-point and sink hashes are not carried (tip count only). Node status only — no account or asset data is read.',
-    ttlMs: 60_000,
-    discoveryLane: 'CHAIN_OBSERVATION',
-  },
-];
+// Provider metadata single home: packages/knowledge-data/src/
+// api-tier-metadata.ts (shared web + mobile, Dec 15, 2026).
+import { TIER11_PROVIDERS as SHARED_TIER11_PROVIDERS, type ApiTierProvider, type ApiTierCostClass } from '../packages/knowledge-data/src/api-tier-metadata';
+export type Tier11CostClass = ApiTierCostClass;
+export type Tier11Provider = ApiTierProvider;
+export const TIER11_PROVIDERS: Tier11Provider[] = SHARED_TIER11_PROVIDERS;
 
 const provider = (id: string): Tier11Provider => {
   const p = TIER11_PROVIDERS.find((x) => x.id === id);

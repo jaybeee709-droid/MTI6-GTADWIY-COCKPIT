@@ -69,103 +69,12 @@
  *   a quality, safety, or investment verdict.
  */
 import { governed, fetchJson, isRecord, num, type Observation } from './live-data-core';
-
-export type Tier10CostClass = 'FREE_WITH_LIMITS';
-
-export interface Tier10Provider {
-  id: string;
-  name: string;
-  provider: string;
-  endpoint: string;
-  costClass: Tier10CostClass;
-  credentialState: 'NONE_REQUIRED';
-  probedAt: string;
-  probeResult: string;
-  ttlMs: number;
-  /** Bot discovery lane this provider feeds (review only). */
-  discoveryLane: 'CHAIN_OBSERVATION' | 'SCHOLARLY' | 'COMMUNITY_SIGNAL' | 'CULTURE' | 'SPACE';
-}
-
-export const TIER10_PROVIDERS: Tier10Provider[] = [
-  {
-    id: 'algorand-algonode-status',
-    name: 'Algorand — node status (AlgoNode public API)',
-    provider: 'AlgoNode public API (Algorand mainnet)',
-    endpoint: 'https://mainnet-api.algonode.cloud/v2/status',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-14',
-    probeResult:
-      'HTTP 200, CORS *, no rate-limit headers at probe (fair-use limits apply by policy; exact limit UNKNOWN from probe). Answered last-round, last-version, next-version/next-version-round, time-since-last-round and catchpoint counters (literal zeros as reported). Node status only — no account or asset data is read.',
-    ttlMs: 60_000,
-    discoveryLane: 'CHAIN_OBSERVATION',
-  },
-  {
-    id: 'arweave-network-info',
-    name: 'Arweave — network info (arweave.net gateway)',
-    provider: 'Arweave public gateway (arweave.net)',
-    endpoint: 'https://arweave.net/info',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-14',
-    probeResult:
-      'HTTP 200, CORS *, no rate-limit headers at probe (fair-use limits apply by policy; exact limit UNKNOWN from probe). Answered network, height, peers, queue_length, version/release; git_hash and the current block hash are not carried.',
-    ttlMs: 60_000,
-    discoveryLane: 'CHAIN_OBSERVATION',
-  },
-  {
-    id: 'uniprot-protein-search',
-    name: 'UniProt — protein search (EBI)',
-    provider: 'European Bioinformatics Institute (UniProtKB)',
-    endpoint: 'https://rest.uniprot.org/uniprotkb/search?query={topic}&format=json&size=5&fields=accession,id,protein_name,organism_name,length',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-14',
-    probeResult:
-      'HTTP 200, CORS *, no rate-limit headers at probe (fair-use limits apply by policy; exact limit UNKNOWN from probe). Query "insulin" answered results with primaryAccession, uniProtkbId, entryType, organism scientific/common name and protein description; sequence and organism lineage are not carried. Catalogue metadata only, not medical advice.',
-    ttlMs: 24 * 60 * 60_000,
-    discoveryLane: 'SCHOLARLY',
-  },
-  {
-    id: 'hackernews-algolia-search',
-    name: 'Hacker News — story search (Algolia HN API)',
-    provider: 'Algolia Hacker News Search API',
-    endpoint: 'https://hn.algolia.com/api/v1/search?query={topic}&tags=story&hitsPerPage=5',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-14',
-    probeResult:
-      'HTTP 200, CORS reflected the request Origin (valid CORS for the browser fetch), no rate-limit headers at probe (fair-use limits apply by policy; exact limit UNKNOWN from probe). Query "bitcoin" answered nbHits plus hits (title/points/num_comments/created_at/objectID); author handles, highlight markup and child comment ids are not carried. Points are as reported — never a quality or investment verdict.',
-    ttlMs: 60 * 60_000,
-    discoveryLane: 'COMMUNITY_SIGNAL',
-  },
-  {
-    id: 'cleveland-museum-search',
-    name: 'Cleveland Museum of Art — Open Access search',
-    provider: 'Cleveland Museum of Art Open Access API',
-    endpoint: 'https://openaccess-api.clevelandart.org/api/artworks/?q={topic}&limit=5',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-14',
-    probeResult:
-      'HTTP 200, CORS *, no rate-limit headers at probe (fair-use limits apply by policy; exact limit UNKNOWN from probe). Query "monet" answered info.total plus data rows (id/title/creation_date/department/technique/creator description); creator biographies, provenance, creditline, inscriptions and image URLs are not carried.',
-    ttlMs: 24 * 60 * 60_000,
-    discoveryLane: 'CULTURE',
-  },
-  {
-    id: 'iss-position',
-    name: 'ISS — live position (wheretheiss.at)',
-    provider: 'wheretheiss.at satellite API',
-    endpoint: 'https://api.wheretheiss.at/v1/satellites/25544',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-14',
-    probeResult:
-      'HTTP 200, CORS *, no rate-limit headers at probe (fair-use limits apply by policy; exact limit UNKNOWN from probe). Answered latitude/longitude/altitude/velocity/visibility/footprint with a Unix timestamp; solar lat/lon and daynum are not carried. Position is as reported at fetch time — a moving target, never a prediction.',
-    ttlMs: 60_000,
-    discoveryLane: 'SPACE',
-  },
-];
+// Provider metadata single home: packages/knowledge-data/src/
+// api-tier-metadata.ts (shared web + mobile, Dec 15, 2026).
+import { TIER10_PROVIDERS as SHARED_TIER10_PROVIDERS, type ApiTierProvider, type ApiTierCostClass } from '../packages/knowledge-data/src/api-tier-metadata';
+export type Tier10CostClass = ApiTierCostClass;
+export type Tier10Provider = ApiTierProvider;
+export const TIER10_PROVIDERS: Tier10Provider[] = SHARED_TIER10_PROVIDERS;
 
 const provider = (id: string): Tier10Provider => {
   const p = TIER10_PROVIDERS.find((x) => x.id === id);

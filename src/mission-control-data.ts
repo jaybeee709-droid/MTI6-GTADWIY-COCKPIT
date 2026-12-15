@@ -22,13 +22,10 @@
  * 3. Record shape differs — B MissionGoal (9 fields, assignedTo may
  *    be 'UNASSIGNED') vs A Mission (27 fields; assignedBot must be
  *    STAR or a canonical Tribe principal, never UNASSIGNED/Angel).
- * 4. Wealth model differs — B snapshot of six RecordedMoney fields
- *    (no truthState) vs A WealthRecord (truthState VERIFIED /
- *    UNVERIFIED / UNKNOWN). campusUnlocked's adapter therefore
- *    asserts VERIFIED for the verifiedWealthForCampus field, whose
- *    name carries that claim in B; storing WealthRecord directly is
- *    part of the future full swap so UNVERIFIED wealth can exist
- *    and stay locked (Anti-Fake-Win).
+ * 4. Wealth model — RESOLVED by 4A (Dec 15 2026): snapshot stores
+ *    WealthRecord directly; adapter assertion + fabricated
+ *    provenance deleted; UNVERIFIED wealth can exist and stays
+ *    locked (Anti-Fake-Win).
  * 5. Progress doctrine conflict — B progress % from recorded tasks
  *    vs A qualitative ProgressBand ("never a percentage"). Needs an
  *    owner/coordinator ruling before either side changes.
@@ -46,10 +43,15 @@ import {
   CRYPTO_COUNTS_PRESERVED,
   SOVEREIGN_CAMPUS_THRESHOLD_USD,
   evaluateSovereignCampusTrigger,
+  type WealthRecord,
 } from './mission-control';
+export type { WealthRecord } from './mission-control';
 export { CANONICAL_TRIBE } from './mission-control';
 
-export type RecordedMoney = { amountUsd: number; source: string; recordedAt: string } | null;
+/* 4A wealth record rule (owner prep, Dec 15 2026): snapshot stores
+ * Track A WealthRecord directly — truthState + provenance are part
+ * of the record, never asserted/fabricated by an adapter. */
+export type RecordedMoney = WealthRecord | null;
 
 export type MissionStatus = 'LOCKED' | 'PLANNED' | 'ACTIVE' | 'BLOCKED' | 'COMPLETE';
 export type MissionCategory =
@@ -107,22 +109,35 @@ export function progressLabel(g: MissionGoal): string {
 export const CAMPUS_TRIGGER_USD = SOVEREIGN_CAMPUS_THRESHOLD_USD;
 
 /** LOCKED until VERIFIED recorded wealth reaches the trigger.
- *  Unknown wealth never unlocks; a plan is not a purchase.
- *  Delegates to Track A's evaluateSovereignCampusTrigger. The
- *  adapter asserts truthState VERIFIED because B's snapshot field
- *  (verifiedWealthForCampus) carries that claim by name and
- *  RecordedMoney cannot express UNVERIFIED — see seam note above.
- *  Unsourced records (empty source/recordedAt) stay locked. */
-export function campusUnlocked(verified: RecordedMoney): boolean {
-  if (verified === null)
-    return evaluateSovereignCampusTrigger(null).state === 'UNLOCKED';
-  return evaluateSovereignCampusTrigger({
-    amountUsd: verified.amountUsd,
-    source: verified.source,
-    provenance: verified.source,
-    recordedAt: verified.recordedAt,
-    truthState: 'VERIFIED',
-  }).state === 'UNLOCKED';
+ *  4A: direct evaluateSovereignCampusTrigger call on the stored
+ *  WealthRecord — no adapter, no asserted VERIFIED, no fabricated
+ *  provenance. UNVERIFIED/incomplete records stay locked. */
+export function campusUnlocked(wealth: WealthRecord | null): boolean {
+  return evaluateSovereignCampusTrigger(wealth).state === 'UNLOCKED';
+}
+
+/** Provenance required: a wealth record without source, provenance,
+ *  recordedAt, or an honest truthState is refused, never repaired. */
+export function validateWealthRecord(w: WealthRecord | null): string[] {
+  if (w === null) return [];
+  const errs: string[] = [];
+  if (!w.source.trim()) errs.push('source required');
+  if (!w.provenance.trim()) errs.push('provenance required');
+  if (!w.recordedAt.trim()) errs.push('recordedAt required');
+  if (w.truthState === 'VERIFIED' && w.amountUsd === 'UNKNOWN')
+    errs.push('VERIFIED requires a recorded amount');
+  if (typeof w.amountUsd === 'number' && w.amountUsd < 0)
+    errs.push('amountUsd cannot be negative');
+  return errs;
+}
+
+/** Honest wealth label: UNKNOWN never $0; UNVERIFIED labelled,
+ *  never presented as verified. */
+export function wealthLabel(w: WealthRecord | null): string {
+  if (!w || w.amountUsd === 'UNKNOWN' || w.truthState === 'UNKNOWN')
+    return 'UNKNOWN';
+  const amt = `$${w.amountUsd.toLocaleString('en-US')}`;
+  return w.truthState === 'VERIFIED' ? `${amt} · VERIFIED` : `${amt} · UNVERIFIED`;
 }
 
 export const CAMPUS_REGIONS = [

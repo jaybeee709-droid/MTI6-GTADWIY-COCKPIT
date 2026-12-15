@@ -39,103 +39,12 @@
  * label in the chain. UNKNOWN is never zero.
  */
 import { governed, isRecord, type Observation } from './live-data-core';
-
-export type KeyedCostClass = 'FREE_KEY_REQUIRED';
-
-export interface KeyedSeam {
-  id: string;
-  name: string;
-  provider: string;
-  /** Gateway action(s) on POST /api/mti6. */
-  gatewayActions: string[];
-  /** Netlify env var the owner places. Name only — never a value. */
-  envVar: string;
-  costClass: KeyedCostClass;
-  limitsNote: string;
-  quoteOnly: boolean;
-  /** Where the client leg lives. */
-  clientLeg: string;
-}
-
-export const KEYED_SEAMS: KeyedSeam[] = [
-  {
-    id: 'lifi',
-    name: 'LI.FI — route quote (quote-only)',
-    provider: 'LI.FI',
-    gatewayActions: ['lifi.quote'],
-    envVar: 'MTI6_LIFI_API_KEY',
-    costClass: 'FREE_KEY_REQUIRED',
-    limitsNote: 'Free key tier; exact limits UNKNOWN until the placed key plan is known. Keyless quote tier answered 429 at probe (2026-12-13) — not used.',
-    quoteOnly: true,
-    clientLeg: 'live-data-keyed-seams.ts fetchLifiQuoteSeam',
-  },
-  {
-    id: 'relay',
-    name: 'Relay — route quote (quote-only)',
-    provider: 'Relay',
-    gatewayActions: ['relay.quote'],
-    envVar: 'MTI6_RELAY_API_KEY',
-    costClass: 'FREE_KEY_REQUIRED',
-    limitsNote: 'Free key tier; exact limits UNKNOWN until the placed key plan is known. Keyless quote timed out at probe (2026-12-13) — not used.',
-    quoteOnly: true,
-    clientLeg: 'live-data-keyed-seams.ts fetchRelayQuoteSeam',
-  },
-  {
-    id: 'openaq',
-    name: 'OpenAQ — monitoring stations near a point',
-    provider: 'OpenAQ v3',
-    gatewayActions: ['openaq.locations'],
-    envVar: 'MTI6_OPENAQ_API_KEY',
-    costClass: 'FREE_KEY_REQUIRED',
-    limitsNote: 'Free key tier; exact limits UNKNOWN until the placed key plan is known. Without X-API-Key the upstream answered 401 at probe (2026-12-13).',
-    quoteOnly: false,
-    clientLeg: 'live-data-keyed-seams.ts fetchOpenAqLocationsSeam',
-  },
-  {
-    id: 'nasa-firms',
-    name: 'NASA FIRMS — active-fire detections in a box',
-    provider: 'NASA FIRMS (MODAPS)',
-    gatewayActions: ['nasa.firmsArea'],
-    envVar: 'MTI6_NASA_FIRMS_MAP_KEY',
-    costClass: 'FREE_KEY_REQUIRED',
-    limitsNote: 'Free MAP_KEY; exact limits UNKNOWN until the placed key plan is known. The MAP_KEY rides the upstream URL path server-side and is never logged or returned.',
-    quoteOnly: false,
-    clientLeg: 'live-data-keyed-seams.ts fetchNasaFirmsAreaSeam',
-  },
-  {
-    id: 'coinmarketcap',
-    name: 'CoinMarketCap — Basic market observation',
-    provider: 'CoinMarketCap Basic',
-    gatewayActions: ['cmc.keyInfo', 'cmc.quotesLatest', 'cmc.listingsLatest', 'cmc.globalMetrics'],
-    envVar: 'MTI6_CMC_API_KEY',
-    costClass: 'FREE_KEY_REQUIRED',
-    limitsNote: 'Basic free tier; exact limits UNKNOWN until the placed key plan is known.',
-    quoteOnly: false,
-    clientLeg: 'live-data-cmc.ts fetchCmcQuotes (existing)',
-  },
-  {
-    id: 'helius',
-    name: 'Helius — Solana read-only observation',
-    provider: 'Helius (Solana RPC)',
-    gatewayActions: ['solana.balance', 'solana.tokenAccounts', 'solana.networkStatus'],
-    envVar: 'MTI6_HELIUS_API_KEY',
-    costClass: 'FREE_KEY_REQUIRED',
-    limitsNote: 'Free key tier; exact limits UNKNOWN until the placed key plan is known. Public addresses only; no signing or broadcasting exists.',
-    quoteOnly: false,
-    clientLeg: 'helius-solana.ts (existing)',
-  },
-  {
-    id: 'locationiq',
-    name: 'LocationIQ — geocoding via geo.geocode',
-    provider: 'LocationIQ',
-    gatewayActions: ['geo.geocode'],
-    envVar: 'MTI6_LOCATIONIQ_KEY',
-    costClass: 'FREE_KEY_REQUIRED',
-    limitsNote: 'Free key tier; exact limits UNKNOWN until the placed key plan is known. Note: two LocationIQ tokens were revoked 2026-12-11; a fresh token must be placed for this seam to answer.',
-    quoteOnly: false,
-    clientLeg: 'useGlobePlace.ts geo.geocode caller (existing)',
-  },
-];
+// Keyed-seam metadata single home: packages/knowledge-data/src/
+// api-tier-metadata.ts (shared web + mobile, Dec 15, 2026).
+import { KEYED_SEAMS as SHARED_KEYED_SEAMS, type KeyedSeamMetadata, type KeyedSeamCostClass } from '../packages/knowledge-data/src/api-tier-metadata';
+export type KeyedCostClass = KeyedSeamCostClass;
+export type KeyedSeam = KeyedSeamMetadata;
+export const KEYED_SEAMS: KeyedSeam[] = SHARED_KEYED_SEAMS;
 
 const seam = (id: string): KeyedSeam => {
   const s = KEYED_SEAMS.find((x) => x.id === id);

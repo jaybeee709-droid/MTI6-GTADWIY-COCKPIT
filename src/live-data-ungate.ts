@@ -4,7 +4,13 @@
  * ("Open all three gated screens"); wallet read-only).
  * Keyless public read-only sources only. No account, key, signing,
  * execution, score, or invented figure. UNKNOWN/NO_DATA honest. */
-import { governed, fetchJson, fetchJsonPost, isRecord, type Observation } from './live-data-core';
+import { governed, deriveObservation, fetchJson, fetchJsonPost, isRecord, type Observation, type ObsStatus } from './live-data-core';
+import { fetchDefiLlamaProtocols, fetchProtocolIndex, type LlamaProtocol } from './live-data-defillama';
+
+/* Re-exported so one bundle reaches ungate + shared payload + index
+ * (the shared-cache test proves one network call across all three;
+ * separate bundles would each carry a separate governor cache). */
+export { fetchDefiLlamaProtocols, fetchProtocolIndex };
 
 export interface UngateRow { label: string; value: string; detail?: string }
 export type UngateKind =
@@ -17,12 +23,85 @@ const s = (v: unknown): string | null => typeof v === 'string' && v ? v : typeof
 const n = (v: unknown): number | null => typeof v === 'number' && Number.isFinite(v) ? v : typeof v === 'string' && v.trim() && Number.isFinite(Number(v)) ? Number(v) : null;
 const usd = (v: number | null) => v === null ? 'UNKNOWN' : '$' + v.toLocaleString('en-US', { maximumFractionDigits: 2 });
 
-async function llamaCategory(cats: string[]): Promise<UngateRow[]> {
-  const data = await fetchJson('https://api.llama.fi/protocols');
-  if (!Array.isArray(data)) return [];
-  return data.filter((p) => isRecord(p) && cats.includes(String(p.category)))
-    .sort((a, b) => (n((b as any).tvl) ?? 0) - (n((a as any).tvl) ?? 0)).slice(0, 8)
-    .map((p: any) => ({ label: String(p.name), value: `TVL ${usd(n(p.tvl))}`, detail: `${p.category} · ${Array.isArray(p.chains) ? p.chains.slice(0, 3).join(', ') : 'chain UNKNOWN'} · protocol-reported context, not reserve/eligibility proof` }));
+/* Category kinds DERIVE from the shared governor cache for the
+ * DefiLlama protocols payload (live-data-defillama.ts,
+ * 'llama:protocols:payload'): one governed fetch serves rwa /
+ * nftfi / depin / ai-lens / gamefi / socialfi / identity AND the
+ * protocol index. Derivation passes status/fetchedAt through
+ * verbatim — a CACHED/STALE payload is never relabelled LIVE.
+ * An empty category in a fetched payload reads value [] with an
+ * explicit note (answered-empty), not NO_DATA. */
+interface LlamaKindSpec { cats: string[]; source: string; detailPrefix?: string; detailSuffix?: string }
+const LLAMA_KINDS: Partial<Record<UngateKind, LlamaKindSpec>> = {
+  rwa: { cats: ['RWA'], source: 'DefiLlama Protocols category RWA (keyless)' },
+  nftfi: { cats: ['NFT Lending'], source: 'DefiLlama Protocols category NFT Lending (keyless)' },
+  depin: { cats: ['DePIN'], source: 'DefiLlama Protocols category DePIN (keyless)' },
+  'ai-lens': { cats: ['DePIN'], source: 'DefiLlama Protocols category DePIN (keyless)', detailPrefix: 'AI-compute LENS over DePIN major (ruling B) · ' },
+  gamefi: { cats: ['Gaming'], source: 'DefiLlama Protocols category Gaming (keyless, probed 2026-12-14: HTTP 200, CORS *, 97 rows, limits UNKNOWN)', detailSuffix: ' · game-economy protocol context, not player activity or rewards truth' },
+  socialfi: { cats: ['SoFi'], source: 'DefiLlama Protocols category SoFi (keyless, probed 2026-12-14: HTTP 200, CORS *, 86 rows, limits UNKNOWN)', detailSuffix: ' · social-economy protocol context, not follower counts or a social feed' },
+};
+
+function llamaRows(protocols: LlamaProtocol[], spec: LlamaKindSpec): UngateRow[] {
+  return protocols.filter((p) => p.category !== null && spec.cats.includes(p.category))
+    .sort((a, b) => (b.tvl ?? 0) - (a.tvl ?? 0)).slice(0, 8)
+    .map((p) => ({ label: p.name, value: `TVL ${usd(p.tvl)}`, detail: `${spec.detailPrefix ?? ''}${p.category} · ${p.chains.length ? p.chains.slice(0, 3).join(', ') : 'chain UNKNOWN'} · protocol-reported context, not reserve/eligibility proof${spec.detailSuffix ?? ''}` }));
+}
+
+async function fetchUngateLlamaKind(kind: UngateKind, spec: LlamaKindSpec): Promise<Observation<UngateRow[]>> {
+  const payload = await fetchDefiLlamaProtocols();
+  const rows = payload.value === null ? null : llamaRows(payload.value, spec);
+  const note = rows !== null && rows.length === 0
+    ? `Category ${spec.cats.join('/')} empty in the fetched protocols payload — answered-empty, not NO_DATA. Keyless public read-only observation. No execution.`
+    : 'Keyless public read-only observation projected from the shared protocols payload. No execution.';
+  return deriveObservation(payload, `ungate:${kind}`, rows, spec.source, note, ['keyless public read-only']);
+}
+
+/* Identity is a two-leg composite (shared protocols payload +
+ * Snapshot space registry, each governed separately). Status is
+ * the worst leg, fetchedAt the older leg, and each leg's state is
+ * named in the note — a failed Snapshot leg is recorded, never
+ * silently swallowed under a LIVE label. */
+const STATUS_RANK: Record<ObsStatus, number> = { LIVE: 0, CACHED: 1, STALE: 2, NO_DATA: 3 };
+
+function fetchSnapshotSpaces(): Promise<Observation<UngateRow[]>> {
+  return governed<UngateRow[]>('ungate:snapshot-spaces', TTL, ['Snapshot space registry (keyless)'], async () => {
+    const d: any = await fetchJsonPost('https://hub.snapshot.org/graphql', { query: '{ spaces(first:5, orderBy:"created", orderDirection:desc){ id name network followersCount } }' });
+    const spaces = d?.data?.spaces;
+    if (!Array.isArray(spaces)) return null;
+    const rows = spaces.slice(0, 5).map((sp: any) => ({ label: `Snapshot space ${sp.id}`, value: String(sp.name ?? 'name UNKNOWN'), detail: `ENS-anchored governance-space identity as recorded by Snapshot · network ${sp.network ?? 'UNKNOWN'} · space existence, not personhood` }));
+    return rows.length ? { value: rows, source: 'Snapshot space registry (keyless)' } : null;
+  });
+}
+
+async function fetchUngateIdentity(): Promise<Observation<UngateRow[]>> {
+  const [payload, spaces] = await Promise.all([fetchDefiLlamaProtocols(), fetchSnapshotSpaces()]);
+  const spec: LlamaKindSpec = {
+    cats: ['Identity & Reputation'],
+    source: 'DefiLlama Protocols category Identity & Reputation + Snapshot space registry (keyless, probed 2026-12-14)',
+    detailSuffix: ' · identity-protocol context; null TVL reads UNKNOWN, never zero; not personhood proof',
+  };
+  const llamaLeg = payload.value === null ? null : llamaRows(payload.value, spec);
+  const rows = [...(llamaLeg ?? []), ...(spaces.value ?? [])];
+  const status: ObsStatus = STATUS_RANK[payload.status] >= STATUS_RANK[spaces.status] ? payload.status : spaces.status;
+  const fetchedCandidates = [payload.fetchedAt, spaces.fetchedAt].filter((t): t is number => t !== null);
+  const note = `Two-leg composite: protocols payload ${payload.status}, Snapshot space leg ${spaces.status}`
+    + `${spaces.value === null ? ' (space leg NO_DATA — nothing invented)' : ''}`
+    + `${llamaLeg !== null && llamaLeg.length === 0 ? '; identity category empty in fetched payload — answered-empty' : ''}`
+    + '. Keyless public read-only observation. No execution.';
+  if (rows.length === 0) {
+    return deriveObservation<LlamaProtocol[], UngateRow[]>(payload, 'ungate:identity', null, spec.source, note, ['keyless public read-only']);
+  }
+  const obs: Observation<UngateRow[]> = {
+    value: rows,
+    status,
+    source: spec.source,
+    fetchedAt: fetchedCandidates.length ? Math.min(...fetchedCandidates) : null,
+    chain: ['keyless public read-only'],
+    note,
+  };
+  return deriveObservation(
+    { ...obs, value: rows }, 'ungate:identity', rows, spec.source, note, ['keyless public read-only'],
+  );
 }
 
 async function rpcCall(url: string, method: string, params: unknown[]): Promise<string | null> {
@@ -33,6 +112,9 @@ async function rpcCall(url: string, method: string, params: unknown[]): Promise<
 }
 
 export function fetchUngate(kind: UngateKind): Promise<Observation<UngateRow[]>> {
+  const llamaSpec = LLAMA_KINDS[kind];
+  if (llamaSpec) return fetchUngateLlamaKind(kind, llamaSpec);
+  if (kind === 'identity') return fetchUngateIdentity();
   return governed<UngateRow[]>(`ungate:${kind}`, TTL, ['keyless public read-only'], async () => {
     let rows: UngateRow[] = []; let source = '';
     if (kind === 'prediction') {
@@ -78,23 +160,7 @@ export function fetchUngate(kind: UngateKind): Promise<Observation<UngateRow[]>>
       const d = await fetchJson('https://api.nexusmutual.io/v2/capacity');
       if (Array.isArray(d)) rows = d.filter((x: any) => Array.isArray(x.availableCapacity) && x.availableCapacity.some((a: any) => n(a.amount) && n(a.amount)! > 0)).slice(0, 8)
         .map((x: any) => ({ label: `Product ${x.productId}`, value: x.availableCapacity.map((a: any) => `${a.asset?.symbol ?? '?'} ${a.amount}`).join(' · '), detail: 'available capacity ≠ TVL/eligibility · buying is KYC, observation only' }));
-    } else if (kind === 'rwa') { source = 'DefiLlama Protocols category RWA (keyless)'; rows = await llamaCategory(['RWA']); }
-    else if (kind === 'nftfi') { source = 'DefiLlama Protocols category NFT Lending (keyless)'; rows = await llamaCategory(['NFT Lending']); }
-    else if (kind === 'depin' || kind === 'ai-lens') { source = 'DefiLlama Protocols category DePIN (keyless)'; rows = await llamaCategory(['DePIN']); if (kind === 'ai-lens') rows = rows.map(r => ({ ...r, detail: 'AI-compute LENS over DePIN major (ruling B) · ' + (r.detail ?? '') })); }
-    else if (kind === 'gamefi') { source = 'DefiLlama Protocols category Gaming (keyless, probed 2026-12-14: HTTP 200, CORS *, 97 rows, limits UNKNOWN)'; rows = await llamaCategory(['Gaming']); rows = rows.map(r => ({ ...r, detail: (r.detail ?? '') + ' · game-economy protocol context, not player activity or rewards truth' })); }
-    else if (kind === 'socialfi') { source = 'DefiLlama Protocols category SoFi (keyless, probed 2026-12-14: HTTP 200, CORS *, 86 rows, limits UNKNOWN)'; rows = await llamaCategory(['SoFi']); rows = rows.map(r => ({ ...r, detail: (r.detail ?? '') + ' · social-economy protocol context, not follower counts or a social feed' })); }
-    else if (kind === 'identity') {
-      source = 'DefiLlama Protocols category Identity & Reputation + Snapshot space registry (keyless, probed 2026-12-14)';
-      rows = await llamaCategory(['Identity & Reputation']);
-      rows = rows.map(r => ({ ...r, detail: (r.detail ?? '') + ' · identity-protocol context; null TVL reads UNKNOWN, never zero; not personhood proof' }));
-      try {
-        const d: any = await fetchJsonPost('https://hub.snapshot.org/graphql', { query: '{ spaces(first:5, orderBy:"created", orderDirection:desc){ id name network followersCount } }' });
-        const spaces = d?.data?.spaces;
-        if (Array.isArray(spaces)) for (const sp of spaces.slice(0, 5))
-          rows.push({ label: `Snapshot space ${sp.id}`, value: String(sp.name ?? 'name UNKNOWN'), detail: `ENS-anchored governance-space identity as recorded by Snapshot · network ${sp.network ?? 'UNKNOWN'} · space existence, not personhood` });
-      } catch { /* identity category leg stands; space leg NO_DATA, never invented */ }
-    }
-    else if (kind === 'modular-lens') {
+    } else if (kind === 'modular-lens') {
       source = 'DefiLlama Chains (keyless) — modular/L2 lens';
       const d = await fetchJson('https://api.llama.fi/v2/chains');
       if (Array.isArray(d)) rows = d.filter((c: any) => /arbitrum|optimism|base|zksync|starknet|scroll|linea|mantle|blast/i.test(String(c.name))).slice(0, 8)

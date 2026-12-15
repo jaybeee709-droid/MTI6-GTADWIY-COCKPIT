@@ -127,7 +127,8 @@ import {
 import type { Permission } from './permissions';
 import { recordKnowledgeEvent, loadKnowledgeEvents } from './knowledge-events';
 import type { KnowledgeEvent } from './knowledge-events';
-import { loadAuditEvents, type AuditAction, type AuditActor, type AuditGateType } from './audit-trail';
+import { loadAuditEvents, type AuditAction, type AuditActor, type AuditApproval, type AuditGateType } from './audit-trail';
+import { filterOwnAuditRecords, ownAuditRow, type OwnAuditRow } from './recall-scope';
 import {
   WORLD_ENGINE_RUN_DATE,
   WorldEngineBridgeError,
@@ -351,7 +352,9 @@ function denialRecord(
     result: 'DENIED',
     provenance: {
       source: request.domain,
-      sourceRef: knowledgeQueryKey(request),
+      // Denials reveal no record identity: domain only, never
+      // the sought id/query (Angel denial model).
+      sourceRef: request.domain,
       fetchedAt: null,
       freshness: 'UNKNOWN',
       truth: 'NO_DATA',
@@ -860,13 +863,13 @@ export function searchNavigation(q: string): KnowledgeRecord<NavigationTarget[]>
  *  the personal-details archive, personal mail, and phone/SMS
  *  are never returned. No matches → NO_DATA, never a "closest"
  *  invented answer. */
-export function searchRecall(q: string, budget = 8): KnowledgeRecord<RecallItem[]> {
+export function searchRecall(q: string, budget = 8, actor: KnowledgeActor = { kind: 'star' }): KnowledgeRecord<RecallItem[]> {
   if (typeof q !== 'string' || q.trim() === '') {
     return failedRecord('search', 'search/recall', 'search:recall:', 'empty query');
   }
   const requested = Number.isFinite(budget) && budget > 0 ? Math.floor(budget) : 8;
   const capped = Math.min(requested, 8);
-  const items = recallFor(q, capped);
+  const items = recallFor(q, capped, actor); // Recall Q1 scope
   if (items.length === 0) {
     return noDataRecord(
       'search',
@@ -1075,7 +1078,14 @@ async function dispatch(request: KnowledgeReadRequest): Promise<KnowledgeRecord<
     case 'search': {
       const q = request.query as SearchQuery;
       if (q.kind === 'navigation') return searchNavigation(q.q);
-      if (q.kind === 'recall') return searchRecall(q.q, q.budget);
+      if (q.kind === 'recall')
+        return searchRecall(
+          q.q,
+          q.budget,
+          request.onBehalfOf
+            ? { kind: 'principal', principalId: request.onBehalfOf }
+            : request.actor,
+        );
       if (q.kind === 'web') return searchWeb(q.q);
       return searchProjectKnowledge();
     }
@@ -1127,7 +1137,14 @@ function dispatchSync(request: KnowledgeReadRequest): KnowledgeRecord<unknown> {
     case 'search': {
       const q = request.query as SearchQuery;
       if (q.kind === 'navigation') return searchNavigation(q.q);
-      if (q.kind === 'recall') return searchRecall(q.q, q.budget);
+      if (q.kind === 'recall')
+        return searchRecall(
+          q.q,
+          q.budget,
+          request.onBehalfOf
+            ? { kind: 'principal', principalId: request.onBehalfOf }
+            : request.actor,
+        );
       if (q.kind === 'web') return searchWeb(q.q);
       return searchProjectKnowledge();
     }
@@ -1501,6 +1518,8 @@ export interface AngelAuditTrailRow {
   action: AuditAction;
   reason: string;
   gateType: AuditGateType;
+  /** Recall Q2a: approval fields shown as recorded. */
+  approval: AuditApproval | null;
 }
 
 /** Angel audit-trail READ (OQ-P3-4, option (a), reconciled
@@ -1537,6 +1556,7 @@ export function angelReadAuditTrail(
       action: e.action,
       reason: e.reason,
       gateType: e.gateType,
+      approval: e.approval ? { ...e.approval } : null,
     }));
   return angelOkResult(
     'knowledgeLayer',
@@ -1590,6 +1610,7 @@ export function angelReadOwnAuditTrail(
       action: e.action,
       reason: e.reason,
       gateType: e.gateType,
+      approval: e.approval ? { ...e.approval } : null,
     }));
   return angelOkResult(
     'knowledgeLayer',
@@ -1603,6 +1624,86 @@ export function angelReadOwnAuditTrail(
     'VERIFIED',
     `Own audit records only (Recall Q1/Q2) — records where ${label} is actor, or target is an alert assigned to ${label}; newest 20. Other holders' records are not visible and denials reveal no record identity.`,
   );
+}
+
+
+/** Own-audit READ for any gated actor (Recall Q1/Q2/Q2a,
+ *  ruled Dec 14, 2026): own audit records only — actor or
+ *  target — with approval fields shown as recorded. STAR is
+ *  unrestricted. A worker actor is DENIED: Q3 (worker recall)
+ *  is unruled and untouched by this enforcement. Denials
+ *  reveal no record identity (actor/axis only, no ids, no
+ *  counts of other holders' records). Financial-target
+ *  records are excluded for non-STAR actors, not redacted.
+ *  Newest 20. */
+export interface OwnAuditTrailData {
+  auditView: OwnAuditRow[];
+  asActor: number;
+  asTarget: number;
+}
+
+export type OwnAuditReadResult =
+  | { result: 'OK'; data: OwnAuditTrailData; provenance: KnowledgeProvenance }
+  | { result: 'DENIED'; data: null; provenance: KnowledgeProvenance };
+
+export function readOwnAuditTrail(actor: KnowledgeActor): OwnAuditReadResult {
+  const provenance = (note: string): KnowledgeProvenance => ({
+    source: 'audit-trail/own',
+    sourceRef: 'audit:own',
+    fetchedAt: new Date().toISOString(),
+    freshness: 'LIVE',
+    truth: 'VERIFIED',
+    note,
+  });
+  if (actor.kind === 'worker') {
+    return {
+      result: 'DENIED',
+      data: null,
+      provenance: provenance(
+        'Audit self-read denied — worker recall scope (Recall Q3) is unruled; no record identity is revealed.',
+      ),
+    };
+  }
+  if (actor.kind === 'angel') {
+    const check = angelTableCheck(actor.angelId, 'knowledgeLayer');
+    if (check.verdict === 'DENIED') {
+      return {
+        result: 'DENIED',
+        data: null,
+        provenance: provenance(
+          `Audit self-read denied — axis ${check.axis}; no record identity is revealed.`,
+        ),
+      };
+    }
+  }
+  const ownAlertIds =
+    actor.kind === 'angel'
+      ? new Set(
+          loadAngelStore()
+            .alerts.filter((a) => a.assignedAngelId === actor.angelId)
+            .map((a) => a.id),
+        )
+      : undefined;
+  const own = filterOwnAuditRecords(actor, loadAuditEvents(), ownAlertIds);
+  const canonId = (id: string) =>
+    id.toLowerCase().replace(/^tribe-/, '').replace(/^dan$/, 'manasseh');
+  const isActorRow = (r: (typeof own)[number]) =>
+    (actor.kind === 'principal' &&
+      r.actor.kind === 'principal' &&
+      canonId(r.actor.principalId) === canonId(actor.principalId)) ||
+    (actor.kind === 'angel' && r.actor.kind === 'angel' && r.actor.angelId === actor.angelId) ||
+    (actor.kind === 'star' && r.actor.kind === 'star');
+  return {
+    result: 'OK',
+    data: {
+      auditView: own.slice(-20).reverse().map(ownAuditRow),
+      asActor: own.filter(isActorRow).length,
+      asTarget: own.filter((r) => !isActorRow(r)).length,
+    },
+    provenance: provenance(
+      'Own audit records only (Recall Q1/Q2) — actor or target; approval fields shown as recorded (Q2a); newest 20. Other holders\' records are not visible and denials reveal no record identity.',
+    ),
+  };
 }
 
 /* --- §8 Ref resolution for WF-2 missions ---------------------------------- */

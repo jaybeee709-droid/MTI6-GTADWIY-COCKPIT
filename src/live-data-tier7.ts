@@ -66,95 +66,12 @@
  * - Observation only: nothing here prepares, signs, or executes.
  */
 import { governed, fetchJson, isRecord, num, type Observation } from './live-data-core';
-
-export type Tier7CostClass = 'FREE_WITH_LIMITS';
-
-export interface Tier7Provider {
-  id: string;
-  name: string;
-  provider: string;
-  endpoint: string;
-  costClass: Tier7CostClass;
-  credentialState: 'NONE_REQUIRED';
-  probedAt: string;
-  probeResult: string;
-  ttlMs: number;
-}
-
-export const TIER7_PROVIDERS: Tier7Provider[] = [
-  {
-    id: 'fema-disaster-declarations',
-    name: 'FEMA — disaster declarations summaries, most recent',
-    provider: 'US Federal Emergency Management Agency (OpenFEMA)',
-    endpoint: 'https://www.fema.gov/api/open/v2/DisasterDeclarationsSummaries?$top=20&$orderby=declarationDate desc',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-13',
-    probeResult:
-      'HTTP 200, CORS *, no rate-limit headers at probe (fair-use limits apply by policy; exact limit UNKNOWN from probe). Rows arrive one per designated area — the same disasterNumber+state repeated — so the parser dedupes and carries both counts.',
-    ttlMs: 6 * 60 * 60_000,
-  },
-  {
-    id: 'carbon-intensity-uk',
-    name: 'UK Carbon Intensity — current half-hour grid intensity (NESO)',
-    provider: 'National Energy System Operator (NESO), Great Britain',
-    endpoint: 'https://api.carbonintensity.org.uk/intensity',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-13',
-    probeResult:
-      'HTTP 200, CORS *, no rate-limit headers at probe (fair-use limits apply by policy; exact limit UNKNOWN from probe). Answered forecast 168 gCO2/kWh, actual null (half-hour not settled), index "moderate" — actual renders UNKNOWN, never zero.',
-    ttlMs: 30 * 60_000,
-  },
-  {
-    id: 'clinicaltrials-search',
-    name: 'ClinicalTrials.gov — study search (NLM)',
-    provider: 'US National Library of Medicine / NIH',
-    endpoint: 'https://clinicaltrials.gov/api/v2/studies?query.term={topic}&pageSize=5&format=json&countTotal=true',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-13',
-    probeResult:
-      'HTTP 200, CORS *, no rate-limit headers at probe (fair-use limits apply by policy; exact limit UNKNOWN from probe). Term "bitcoin" answered totalCount 1; contacts, facility locations and sponsor module are not parsed or carried.',
-    ttlMs: 6 * 60 * 60_000,
-  },
-  {
-    id: 'federal-register-documents',
-    name: 'Federal Register — document search (OFR/NARA)',
-    provider: 'Office of the Federal Register / National Archives',
-    endpoint: 'https://www.federalregister.gov/api/v1/documents.json?per_page=5&order=newest&conditions[term]={topic}',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-13',
-    probeResult:
-      'HTTP 200, CORS *, no rate-limit headers at probe (fair-use limits apply by policy; exact limit UNKNOWN from probe). Term "bitcoin" answered count 746 plus title/type/document_number/publication_date/agencies rows; abstracts and excerpts are not carried.',
-    ttlMs: 6 * 60 * 60_000,
-  },
-  {
-    id: 'tfl-tube-status',
-    name: 'TfL — London Underground line status',
-    provider: 'Transport for London (Unified API)',
-    endpoint: 'https://api.tfl.gov.uk/Line/Mode/tube/Status',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-13',
-    probeResult:
-      'HTTP 200, CORS *, no rate-limit headers at probe (fair-use limits apply by policy; exact limit UNKNOWN from probe). Answered 11 Tube lines with statusSeverityDescription per line; disruption reason text, numeric severity codes and crowding are not parsed or carried.',
-    ttlMs: 5 * 60_000,
-  },
-  {
-    id: 'lido-steth-apr',
-    name: 'Lido — stETH staking APR, simple moving average as reported',
-    provider: 'Lido (eth-api)',
-    endpoint: 'https://eth-api.lido.fi/v1/protocol/steth/apr/sma',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-13',
-    probeResult:
-      'HTTP 200, CORS *, x-ratelimit-limit 100 at probe. Answered smaApr plus 7 daily apr points and meta symbol stETH; the contract address in meta is not carried. APR is variable as reported, never a guaranteed return.',
-    ttlMs: 60 * 60_000,
-  },
-];
+// Provider metadata single home: packages/knowledge-data/src/
+// api-tier-metadata.ts (shared web + mobile, Dec 15, 2026).
+import { TIER7_PROVIDERS as SHARED_TIER7_PROVIDERS, type ApiTierProvider, type ApiTierCostClass } from '../packages/knowledge-data/src/api-tier-metadata';
+export type Tier7CostClass = ApiTierCostClass;
+export type Tier7Provider = ApiTierProvider;
+export const TIER7_PROVIDERS: Tier7Provider[] = SHARED_TIER7_PROVIDERS;
 
 const provider = (id: string): Tier7Provider => {
   const p = TIER7_PROVIDERS.find((x) => x.id === id);

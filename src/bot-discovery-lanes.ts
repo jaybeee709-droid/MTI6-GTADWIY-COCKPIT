@@ -108,7 +108,7 @@ export function tier9DiscoveryProposals(): Tier9DiscoveryProposal[] {
     };
     return {
       provider,
-      lane: provider.discoveryLane,
+      lane: (provider.discoveryLane ?? 'SCHOLARLY') as BotDiscoveryLane,
       principal,
       proposal,
       validation: validateDiscoveryProposal(proposal),

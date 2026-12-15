@@ -2,18 +2,67 @@
 // The public API is unchanged: see src/App.tsx (barrel).
 import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import { fetchStarStatus, recordLocalReply, starChat, StarError } from './star-client';
-import { buildStarSystemPrompt } from './star-context';
 import { answerGpsQuery } from './gps/star-queries';
-import { answerLocally } from './star-local';
 import { reportWrongAnswer } from './instant-lessons';
-import { executorById, runAdHocTask, runtimeCommandFor } from './worker-runtime';
-import { loadTasks } from './worker-tasks';
-import { clearPendingProposal, confirmPendingProposal, createTaskFromChat, getPendingProposal, isChatConfirmation, isChatDecline, parseChatTaskRequest, principalDisplayName, proposeTaskFromChat } from './star-tasks';
-import { clearPendingMissionProposal, confirmPendingMissionProposal, createMissionFromChat, filterProposalRefs, getPendingMissionProposal, parseChatMissionRequest, proposeMissionFromChat } from './star-missions';
-import { applyRoleChangeFromChat, clearPendingRoleChange, confirmPendingRoleChange, getPendingRoleChange, parseChatRoleRequest, proposeRoleChangeFromChat } from './star-registry';
-import { loadAssignments } from './principal-assignments';
-import { loadMissionAssignments, loadMissions } from './missions';
 import { parseCryptoRoute, storePendingRoute } from './crypto-routing';
+
+// Lane 30 (2026-12-15) lazy perf: the STAR send path's heavy
+// modules (star-context snapshot, local brain, worker runtime,
+// task/mission/role chat flows) statically pulled the 2,784-record
+// encyclopedia index into the precached entry via knowledge-layer.
+// They are only needed when the owner actually sends a message, so
+// they load as a lazy world-* chunk on first send (runtime-cached
+// after first visit, like the worlds). Behaviour is unchanged:
+// same order, same replies, same records — only the load timing
+// moves. If the chunk cannot load (offline, never visited), STAR
+// says so honestly instead of answering from nothing.
+async function loadStarSendModules() {
+  const [context, local, runtime, tasks, starTasks, starMissions, starRegistry, assignments, missions] =
+    await Promise.all([
+      import('./star-context'),
+      import('./star-local'),
+      import('./worker-runtime'),
+      import('./worker-tasks'),
+      import('./star-tasks'),
+      import('./star-missions'),
+      import('./star-registry'),
+      import('./principal-assignments'),
+      import('./missions'),
+    ]);
+  return {
+    buildStarSystemPrompt: context.buildStarSystemPrompt,
+    answerLocally: local.answerLocally,
+    executorById: runtime.executorById,
+    runAdHocTask: runtime.runAdHocTask,
+    runtimeCommandFor: runtime.runtimeCommandFor,
+    loadTasks: tasks.loadTasks,
+    clearPendingProposal: starTasks.clearPendingProposal,
+    confirmPendingProposal: starTasks.confirmPendingProposal,
+    createTaskFromChat: starTasks.createTaskFromChat,
+    getPendingProposal: starTasks.getPendingProposal,
+    isChatConfirmation: starTasks.isChatConfirmation,
+    isChatDecline: starTasks.isChatDecline,
+    parseChatTaskRequest: starTasks.parseChatTaskRequest,
+    principalDisplayName: starTasks.principalDisplayName,
+    proposeTaskFromChat: starTasks.proposeTaskFromChat,
+    clearPendingMissionProposal: starMissions.clearPendingMissionProposal,
+    confirmPendingMissionProposal: starMissions.confirmPendingMissionProposal,
+    createMissionFromChat: starMissions.createMissionFromChat,
+    filterProposalRefs: starMissions.filterProposalRefs,
+    getPendingMissionProposal: starMissions.getPendingMissionProposal,
+    parseChatMissionRequest: starMissions.parseChatMissionRequest,
+    proposeMissionFromChat: starMissions.proposeMissionFromChat,
+    applyRoleChangeFromChat: starRegistry.applyRoleChangeFromChat,
+    clearPendingRoleChange: starRegistry.clearPendingRoleChange,
+    confirmPendingRoleChange: starRegistry.confirmPendingRoleChange,
+    getPendingRoleChange: starRegistry.getPendingRoleChange,
+    parseChatRoleRequest: starRegistry.parseChatRoleRequest,
+    proposeRoleChangeFromChat: starRegistry.proposeRoleChangeFromChat,
+    loadAssignments: assignments.loadAssignments,
+    loadMissionAssignments: missions.loadMissionAssignments,
+    loadMissions: missions.loadMissions,
+  };
+}
 
 export function useStarChat(args: {
   setStarOrbOpen: Dispatch<SetStateAction<boolean>>;
@@ -94,7 +143,7 @@ export function useStarChat(args: {
     };
   }, []);
 
-  const sendStar = (raw: string) => {
+  const sendStar = async (raw: string) => {
     const text = raw.trim();
     if (!text || starBusy) return;
     const userMsg = { role: 'user' as const, content: text, kind: 'chat' as const };
@@ -129,6 +178,34 @@ export function useStarChat(args: {
       ]);
       return;
     }
+    // Lane 30: heavy send modules load here, after the light
+    // crypto-route/GPS fast paths above.
+    let heavy: Awaited<ReturnType<typeof loadStarSendModules>>;
+    try {
+      heavy = await loadStarSendModules();
+    } catch {
+      setStarThread([
+        ...threadWithUser,
+        {
+          role: 'assistant',
+          content:
+            'My deeper records are not loaded on this device yet and could not be fetched (offline?). Nothing was acted on — reconnect and send again.',
+          kind: 'error',
+        },
+      ]);
+      return;
+    }
+    const {
+      buildStarSystemPrompt, answerLocally, executorById, runAdHocTask, runtimeCommandFor,
+      loadTasks, clearPendingProposal, confirmPendingProposal, createTaskFromChat,
+      getPendingProposal, isChatConfirmation, isChatDecline, parseChatTaskRequest,
+      principalDisplayName, proposeTaskFromChat, clearPendingMissionProposal,
+      confirmPendingMissionProposal, createMissionFromChat, filterProposalRefs,
+      getPendingMissionProposal, parseChatMissionRequest, proposeMissionFromChat,
+      applyRoleChangeFromChat, clearPendingRoleChange, confirmPendingRoleChange,
+      getPendingRoleChange, parseChatRoleRequest, proposeRoleChangeFromChat,
+      loadAssignments, loadMissionAssignments, loadMissions,
+    } = heavy;
     // Worker-runtime commands (v172): "run a price check" and
     // its kin execute locally through the runtime — a real task
     // is recorded in Bot Operations, run, and completed with

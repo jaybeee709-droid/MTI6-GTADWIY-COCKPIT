@@ -80,103 +80,12 @@
  *   a valuation, quality, or investment verdict.
  */
 import { governed, fetchJson, isRecord, num, type Observation } from './live-data-core';
-
-export type Tier12CostClass = 'FREE_WITH_LIMITS';
-
-export interface Tier12Provider {
-  id: string;
-  name: string;
-  provider: string;
-  endpoint: string;
-  costClass: Tier12CostClass;
-  credentialState: 'NONE_REQUIRED';
-  probedAt: string;
-  probeResult: string;
-  ttlMs: number;
-  /** Bot discovery lane this provider feeds (review only). */
-  discoveryLane: 'CHAIN_OBSERVATION' | 'PRICE_ORACLE' | 'DERIVATIVES_INDEX' | 'RESEARCH' | 'SPORTS';
-}
-
-export const TIER12_PROVIDERS: Tier12Provider[] = [
-  {
-    id: 'tzkt-tezos-head',
-    name: 'TzKT — Tezos head block',
-    provider: 'TzKT indexer API (api.tzkt.io)',
-    endpoint: 'https://api.tzkt.io/v1/head',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-14',
-    probeResult:
-      'HTTP 200, CORS *, no rate-limit headers at probe (fair-use limits apply by policy; exact limit UNKNOWN from probe). Answered chain, cycle, level, protocol, timestamp, voting epoch/period and synced flag; block hash and quote prices are not carried. Indexer head status only — no account or asset data is read.',
-    ttlMs: 60_000,
-    discoveryLane: 'CHAIN_OBSERVATION',
-  },
-  {
-    id: 'multiversx-network-stats',
-    name: 'MultiversX — network stats',
-    provider: 'MultiversX public API (api.multiversx.com)',
-    endpoint: 'https://api.multiversx.com/stats',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-14',
-    probeResult:
-      'HTTP 200, CORS *, no rate-limit headers at probe (fair-use limits apply by policy; exact limit UNKNOWN from probe). Answered shards, blocks, accounts, transactions, epoch and round counters. Network counters only — no account or asset data is read.',
-    ttlMs: 60_000,
-    discoveryLane: 'CHAIN_OBSERVATION',
-  },
-  {
-    id: 'pyth-hermes-feed-catalogue',
-    name: 'Pyth — Hermes price-feed catalogue',
-    provider: 'Pyth Network Hermes API',
-    endpoint: 'https://hermes.pyth.network/v2/price_feeds?query={topic}&asset_type=crypto',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-14',
-    probeResult:
-      'HTTP 200, CORS reflected the request Origin (valid CORS for the browser fetch), no rate-limit headers at probe (fair-use limits apply by policy; exact limit UNKNOWN from probe). Query "BTC" answered feed rows (symbol/display_symbol/description/asset_type/quote_currency, market open flag); feed ids and schedule strings are not carried. Catalogue only — no price value is read here.',
-    ttlMs: 60 * 60_000,
-    discoveryLane: 'PRICE_ORACLE',
-  },
-  {
-    id: 'deribit-btc-index',
-    name: 'Deribit — BTC index price',
-    provider: 'Deribit public API',
-    endpoint: 'https://www.deribit.com/api/v2/public/get_index_price?index_name=btc_usd',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-14',
-    probeResult:
-      'HTTP 200, CORS reflected the request Origin (valid CORS for the browser fetch), no rate-limit headers at probe (fair-use limits apply by policy; exact limit UNKNOWN from probe). Answered index_price and estimated_delivery_price with testnet flag. One venue index as reported — never a valuation or investment verdict.',
-    ttlMs: 60_000,
-    discoveryLane: 'DERIVATIVES_INDEX',
-  },
-  {
-    id: 'doaj-article-search',
-    name: 'DOAJ — open-access article search',
-    provider: 'Directory of Open Access Journals API',
-    endpoint: 'https://doaj.org/api/search/articles/{topic}?pageSize=5',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-14',
-    probeResult:
-      'HTTP 200, CORS *, no rate-limit headers at probe (fair-use limits apply by policy; exact limit UNKNOWN from probe). Tier 11 probe timed out; re-probed clean this wave. Query "bitcoin" answered total plus bibjson rows (title/year/journal title/publisher); author names, affiliations and identifiers are not carried. Catalogue metadata only, never a quality verdict.',
-    ttlMs: 60 * 60_000,
-    discoveryLane: 'RESEARCH',
-  },
-  {
-    id: 'mlb-teams-catalogue',
-    name: 'MLB — teams catalogue',
-    provider: 'MLB Stats API (statsapi.mlb.com)',
-    endpoint: 'https://statsapi.mlb.com/api/v1/teams?sportId=1',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-14',
-    probeResult:
-      'HTTP 200, CORS *, no rate-limit headers at probe (fair-use limits apply by policy; exact limit UNKNOWN from probe). Answered 30 team rows (name/abbreviation/location/league/division/firstYearOfPlay); venue and spring-league objects and API links are not carried. Catalogue only — no scores, standings, or person data is read.',
-    ttlMs: 24 * 60 * 60_000,
-    discoveryLane: 'SPORTS',
-  },
-];
+// Provider metadata single home: packages/knowledge-data/src/
+// api-tier-metadata.ts (shared web + mobile, Dec 15, 2026).
+import { TIER12_PROVIDERS as SHARED_TIER12_PROVIDERS, type ApiTierProvider, type ApiTierCostClass } from '../packages/knowledge-data/src/api-tier-metadata';
+export type Tier12CostClass = ApiTierCostClass;
+export type Tier12Provider = ApiTierProvider;
+export const TIER12_PROVIDERS: Tier12Provider[] = SHARED_TIER12_PROVIDERS;
 
 const provider = (id: string): Tier12Provider => {
   const p = TIER12_PROVIDERS.find((x) => x.id === id);

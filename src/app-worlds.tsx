@@ -158,9 +158,21 @@ export function WorldContent({ app, id }: { app: AppState; id: WorldId }) {
           />
         );
       case 'gtadwiy':
-        return <GtadwiyWorld onExit={() => setActiveWorld('globe')} />;
+        return <GtadwiyWorld onExit={() => setActiveWorld('globe')} onNavigate={(id) => setActiveWorld(id as Parameters<typeof setActiveWorld>[0])} />;
       default:
-        return <WorldGlobe onSelectWorld={handleSelectWorld} />;
+        // Named fallback (Lane 10): an unknown world id never
+        // silently pretends to have opened — say so, then show
+        // the globe home.
+        return (
+          <div className="flex h-full flex-col">
+            <p role="alert" className="border-b border-amber-400/40 bg-amber-400/10 px-4 py-3 text-sm text-amber-200">
+              UNKNOWN WORLD '{String(id)}' — no such screen is recorded; showing World Globe instead.
+            </p>
+            <div className="min-h-0 flex-1">
+              <WorldGlobe onSelectWorld={handleSelectWorld} />
+            </div>
+          </div>
+        );
     }
   })();
   if (id === 'globe') return content;

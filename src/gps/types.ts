@@ -65,7 +65,7 @@ export const GLOBE_LAYERS: GlobeLayerMeta[] = [
   {
     id: 'opportunities',
     label: 'Opportunities',
-    accent: '#22C55E',
+    accent: '#D9A441',
     blurb: 'Opportunity records that carry a real location.',
   },
   {
@@ -89,7 +89,7 @@ export const GLOBE_LAYERS: GlobeLayerMeta[] = [
   {
     id: 'alerts',
     label: 'Alerts',
-    accent: '#EF4444',
+    accent: '#FFB020',
     blurb: 'Confirmed alerts that carry a real location. Amber/red honesty rules still apply: only a CONFIRMED active alert ever shows red.',
   },
 ];

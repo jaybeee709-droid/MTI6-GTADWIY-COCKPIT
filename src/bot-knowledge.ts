@@ -32,7 +32,7 @@ import { loadAssignments } from './principal-assignments';
 import { loadTasks } from './worker-tasks';
 import { recallWords } from './bot-recall';
 import { learnFromMistakeNow, type MistakeReport } from './instant-lessons';
-import { ENCYCLOPEDIA_COUNTS } from './encyclopedia-data';
+import { ENCYCLOPEDIA_COUNTS } from './encyclopedia-core';
 import type { Lesson } from './bot-lessons';
 
 export type KnowledgeSourceKind =
