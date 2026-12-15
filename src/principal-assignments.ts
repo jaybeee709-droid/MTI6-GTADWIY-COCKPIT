@@ -14,50 +14,31 @@
  * runtime exists, and workers stay 0 active / NOT_CONNECTED.
  */
 import { TRIBE_PRINCIPALS } from './worlds-data';
+import {
+  ROLE_LABELS,
+  LEGACY_ROLE_LABELS,
+  LOADABLE_ROLE_LABELS,
+  LEGACY_ROLE_REFUSAL,
+  isAssignableRole,
+  isLoadableRole,
+  type RoleLabel,
+} from './principal-registry';
+
+/* Role-label vocabulary: single home principal-registry;
+ * re-exported so every existing consumer is unchanged. */
+export {
+  ROLE_LABELS,
+  LEGACY_ROLE_LABELS,
+  LOADABLE_ROLE_LABELS,
+  LEGACY_ROLE_REFUSAL,
+  isAssignableRole,
+  isLoadableRole,
+  type RoleLabel,
+};
 import { recordAuditEvent } from './audit-trail';
 
 export const ASSIGNMENT_STORE_KEY = 'mti6_principal_assignments_v1';
 const MAX_PERSISTED_HISTORY = 100;
-
-export const ROLE_LABELS = [
-  'Research',
-  'Builder',
-  'Knowledge',
-  'Intelligence',
-  'Yield',
-  'Risk',
-  'Security',
-  'Routing',
-  'Operations',
-  'Monitoring',
-  'Wallet',
-  'Automation',
-] as const;
-export type RoleLabel = (typeof ROLE_LABELS)[number];
-
-/** Legacy value: loadable, never offered, never accepted for a
- *  NEW assignment (Registry D2). Pre-Registry records may carry
- *  it; deleting it outright would silently drop them on load. */
-export const LEGACY_ROLE_LABELS = ['Analysis'] as const;
-
-/** Everything a loader may accept: the 12 assignable roles +
- *  the legacy value. */
-export const LOADABLE_ROLE_LABELS: readonly string[] = [
-  ...ROLE_LABELS,
-  ...LEGACY_ROLE_LABELS,
-];
-
-/** Exact refusal for a new 'Analysis' assignment (Registry §4.2). */
-export const LEGACY_ROLE_REFUSAL =
-  'Analysis is a legacy role — reassign to one of the 12 current roles.';
-
-export function isAssignableRole(value: unknown): value is RoleLabel {
-  return typeof value === 'string' && (ROLE_LABELS as readonly string[]).includes(value);
-}
-
-export function isLoadableRole(value: unknown): boolean {
-  return typeof value === 'string' && LOADABLE_ROLE_LABELS.includes(value);
-}
 
 export interface AssignmentHistoryEntry {
   at: string;

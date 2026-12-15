@@ -17,7 +17,7 @@ import { useProvenanceLog } from '../live-data';
 import { loadAngelStore } from '../angel-security';
 import { loadRawArchive } from '../raw-archive';
 import { fetchStarStatus } from '../star-client';
-import { DOMAIN_RADARS, LAYERS, TOUR_START, haversineM, type LayerId, type MapLens, type WorldGlobeProps } from './WorldGlobe-data';
+import { DOMAIN_RADARS, LAYERS, TOUR_START, layerStatusText, haversineM, type LayerId, type MapLens, type WorldGlobeProps } from './WorldGlobe-data';
 import { useGlobeView } from './useGlobeView';
 import { useGlobeTransit } from './useGlobeTransit';
 import { useGlobePoi } from './useGlobePoi';
@@ -290,7 +290,7 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
     const meta = LAYERS.find((l) => l.id === id);
     setActivityLog((log) =>
       [
-        `[LAYER] ${meta?.label} ${on ? 'ON' : 'OFF'} — ${on ? meta?.statusText : 'layer hidden'}`,
+        `[LAYER] ${meta?.label} ${on ? 'ON' : 'OFF'} — ${on && meta ? layerStatusText(meta) : 'layer hidden'}`,
         ...log,
       ].slice(0, 8),
     );
@@ -491,7 +491,7 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
         {!pinnedTab && <p className="font-mono text-[9px] text-[#B8B8B8]">Auto-collapses after 45s idle so the map returns full-screen — PIN to keep it open.</p>}
         {openTab==='layers' && <GlobeMapViewBar ctx={ctx} />}
         {openTab==='intelligence' && <><GlobePlaceIntel ctx={ctx} /><GlobeStatusCard ctx={ctx} /></>}
-        {openTab==='earnings' && <>{honest(LAYERS.find(l=>l.id==='earnings')?.statusText ?? 'Earnings layer status UNKNOWN')}
+        {openTab==='earnings' && <>{honest(layerStatusText(LAYERS.find(l=>l.id==='earnings') ?? LAYERS[0]))}
           <button type="button" onClick={()=>onSelectWorld?.('earnings')} className="min-h-[44px] w-full rounded-lg border border-[#D9A441]/50 px-3 font-mono text-[11px] font-bold text-[#D9A441] hover:bg-[#D9A441]/10">OPEN EARNINGS WORLD →</button>
           <FreeRoamToggle onSelectWorld={onSelectWorld} /></>}
         {openTab==='bots' && <GlobeActivityCard ctx={ctx} />}

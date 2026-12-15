@@ -50,6 +50,7 @@
  *    assignments persist in localStorage only.
  */
 import { TRIBE_PRINCIPALS } from './worlds-data';
+import { CANONICAL_TRIBE } from './principal-registry';
 import { ROLE_LABELS, isAssignableRole } from './principal-assignments';
 import { PRINCIPAL_JOBS } from './principal-jobs';
 import type { WorkerTask } from './worker-tasks';
@@ -546,8 +547,7 @@ export function storedHistorySummary(
 
 export function agiModelViolations(assignments: PersistentAssignment[] = []): string[] {
   const v: string[] = [];
-  const expected = ['JUDAH', 'REUBEN', 'GAD', 'ASHER', 'NAPHTALI', 'MANASSEH',
-    'SIMEON', 'LEVI', 'ISSACHAR', 'ZEBULUN', 'JOSEPH', 'BENJAMIN'];
+  const expected: readonly string[] = CANONICAL_TRIBE;
   const tribe = AGI_CHAIN.find((t) => t.id === 'TRIBE')?.members ?? [];
   if (tribe.join(',') !== expected.join(',')) v.push('tribe-not-canonical-12');
   if (ANGEL_REGISTRY.some((a) => tribe.includes(a.name))) v.push('angel-in-tribe-chain');

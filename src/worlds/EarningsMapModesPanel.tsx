@@ -14,6 +14,7 @@ import {
   type EarningsLayerState,
 } from '../earnings-map-modes';
 import type { EarningsOpportunity, EarningsSummary } from '../earnings-world';
+import { beaconIntelComponents } from '../beacons';
 
 const STATE_COLOR: Record<EarningsLayerState, string> = {
   LIVE: '#00B7FF', PARTIAL: '#FFB020', NOT_CONNECTED: '#B8B8B8', NO_DATA: '#B8B8B8',
@@ -36,6 +37,7 @@ export const EarningsMapModesPanel: React.FC<{
   const [picked, setPicked] = useState<string | null>(null);
   const beacons = useMemo(() => deriveBeacons(records), [records]);
   const city = useMemo(() => deriveCityBeacons(records), [records]);
+  const intel = useMemo(() => beaconIntelComponents(records), [records]);
   const building = buildingPanelFor(records.find((r) => r.id === picked) ?? null);
   const activeStyle = EARNINGS_MAP_STYLES.find((s) => s.id === style);
 
@@ -53,6 +55,12 @@ export const EarningsMapModesPanel: React.FC<{
             opportunit{beacons.total === 1 ? 'y' : 'ies'} (UNVERIFIED), {beacons.pinned} honest
             pin(s), {summary.discovered}/{summary.total} categories discovered. Cities glow
             only where recorded pins exist; money routes are never invented.
+          </p>
+          <p className="mt-1 font-mono text-[10px] leading-relaxed text-[#B8B8B8]">
+            INTEL COMPONENTS (prepare/rank only, no score, CAN_EXECUTE=false): profitability{' '}
+            {intel.profitability.state} · reliability {intel.reliability.state} · risk{' '}
+            {intel.risk.state} · effort {intel.effort.state} · hardware {intel.hardware.state}.
+            Provenance: {intel.provenance} UNKNOWN is never zero.
           </p>
         </div>
       </div>

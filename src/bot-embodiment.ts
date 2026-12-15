@@ -26,6 +26,7 @@
  * Execution is NOT_CONNECTED for every bot, always: bots
  * prepare, Daniel approves and signs. No fake autonomy. */
 import { TRIBE_PRINCIPALS } from './worlds-data';
+import { ANGEL_REGISTRY } from './angel-registry';
 import { PRINCIPAL_JOBS } from './principal-jobs';
 import type { AssignmentMap } from './principal-assignments';
 import type { ServerBotStatus } from './server-bot-runtime';
@@ -89,15 +90,20 @@ export interface AngelLook {
   note: string;
 }
 
-export const ANGEL_LOOKS: AngelLook[] = [
-  { id: 'angel-michael', name: 'MICHAEL', glow: '#38bdf8', note: 'dark shiny metal · blue visor eyes + chest core' },
-  { id: 'angel-gabriel', name: 'GABRIEL', glow: '#60a5fa', note: 'dark shiny metal · blue visor eyes + chest core' },
-  { id: 'angel-raphael', name: 'RAPHAEL', glow: '#2dd4bf', note: 'dark shiny metal · TEAL glow (owner ruling)' },
-  { id: 'angel-uriel', name: 'URIEL', glow: '#93c5fd', note: 'dark shiny metal · blue visor eyes + chest core' },
-  { id: 'angel-raguel', name: 'RAGUEL', glow: '#7dd3fc', note: 'dark shiny metal · blue visor eyes + chest core' },
-  { id: 'angel-sariel', name: 'SARIEL', glow: '#a5b4fc', note: 'dark shiny metal · blue visor eyes + chest core' },
-  { id: 'angel-remiel', name: 'REMIEL', glow: '#67e8f9', note: 'dark shiny metal · blue visor eyes + chest core' },
-];
+/* Identity derived from ANGEL_REGISTRY (single home); only
+ * the presentation glow/note is local, keyed by Angel id. */
+const ANGEL_GLOWS: Record<string, { glow: string; note: string }> = {
+  'angel-michael': { glow: '#38bdf8', note: 'dark shiny metal · blue visor eyes + chest core' },
+  'angel-gabriel': { glow: '#60a5fa', note: 'dark shiny metal · blue visor eyes + chest core' },
+  'angel-raphael': { glow: '#2dd4bf', note: 'dark shiny metal · TEAL glow (owner ruling)' },
+  'angel-uriel': { glow: '#93c5fd', note: 'dark shiny metal · blue visor eyes + chest core' },
+  'angel-raguel': { glow: '#7dd3fc', note: 'dark shiny metal · blue visor eyes + chest core' },
+  'angel-sariel': { glow: '#a5b4fc', note: 'dark shiny metal · blue visor eyes + chest core' },
+  'angel-remiel': { glow: '#67e8f9', note: 'dark shiny metal · blue visor eyes + chest core' },
+};
+export const ANGEL_LOOKS: AngelLook[] = ANGEL_REGISTRY
+  .filter((a) => a.approval === 'APPROVED' && ANGEL_GLOWS[a.id])
+  .map((a) => ({ id: a.id, name: a.name, ...ANGEL_GLOWS[a.id] }));
 
 /* ---------------- capability matrix ---------------- */
 

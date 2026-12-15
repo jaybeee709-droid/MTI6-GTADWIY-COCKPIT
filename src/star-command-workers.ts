@@ -2,8 +2,9 @@
  * STAR Command — worker surface model (Lane V, owner ruling
  * Dec 14, 2026: "Open the runtime gate").
  *
- * Pure, import-free, erasable types only (Node type-stripping
- * tests load this module directly). The UI passes roster data
+ * Pure model; the one import is APPROVED_WORKER_NAMES from
+ * principal-registry (single home — tests bundle via esbuild).
+ * The UI passes roster data
  * in from the canonical registries; this module never invents
  * a worker, a heartbeat, or activity.
  *
@@ -146,7 +147,9 @@ export function rosterSummary(roster: RosterEntryInput[], board: WorkerBoardRow[
 
 /* ---------------- Prepare flows (owner approves) ---------------- */
 
-export const APPROVED_WORKER_NAMES = ['Solomon', 'Jacob', 'David'] as const;
+/* Single home: principal-registry; re-exported unchanged. */
+import { APPROVED_WORKER_NAMES } from './principal-registry';
+export { APPROVED_WORKER_NAMES };
 
 export type PrepareKind = 'SPAWN' | 'ASSIGN' | 'ARCHIVE';
 

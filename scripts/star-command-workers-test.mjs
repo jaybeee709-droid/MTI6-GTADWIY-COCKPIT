@@ -4,10 +4,12 @@
 // a live worker; ACTIVE requires fresh heartbeat evidence;
 // prepare flows are PREPARED-terminal, owner approves.
 import { readFileSync } from 'node:fs';
-import { finish, makeChecks } from './workforce-test-helpers.mjs';
+import { finish, loadBundled, makeChecks } from './workforce-test-helpers.mjs';
 
 const { check, report } = makeChecks('STAR Command Workers');
-const m = await import('../src/star-command-workers.ts');
+/* Module imports APPROVED_WORKER_NAMES from principal-registry
+ * (single home) — bundle with esbuild. */
+const m = await loadBundled('src/star-command-workers.ts', 'star-command-workers');
 const panel = readFileSync('src/worlds/StarCommandWorkersPanel.tsx', 'utf8');
 const ops = readFileSync('src/worlds/BotOperations.tsx', 'utf8');
 const mobile = readFileSync('mobile/src/screens/BotOperationsScreen.tsx', 'utf8');

@@ -71,6 +71,10 @@
  */
 
 import { resolvePrincipalAlias } from './principal-aliases';
+import {
+  CONSTITUTION_TRIBE_PRINCIPAL_IDS,
+  type ConstitutionTribePrincipalId,
+} from './principal-registry';
 
 /* ------------------------------------------------------------------ */
 /* Vocabularies — the closed sets the record is built from.           */
@@ -78,21 +82,11 @@ import { resolvePrincipalAlias } from './principal-aliases';
 
 /** Canonical Twelve Tribes. MANASSEH canonical, DAN legacy
  *  alias — see the header note on O-W4-12 (ruled 2026-12-14). */
-export const LEDGER_TRIBES = [
-  'tribe-judah',
-  'tribe-issachar',
-  'tribe-zebulun',
-  'tribe-manasseh',
-  'tribe-naphtali',
-  'tribe-gad',
-  'tribe-asher',
-  'tribe-joseph',
-  'tribe-benjamin',
-  'tribe-reuben',
-  'tribe-simeon',
-  'tribe-levi',
-] as const;
-export type LedgerTribe = (typeof LEDGER_TRIBES)[number];
+/* Constitution §4.3 order, tribe- prefixed — single home
+ * principal-registry (same 12 identities, function order). */
+export const LEDGER_TRIBES: readonly ConstitutionTribePrincipalId[] =
+  CONSTITUTION_TRIBE_PRINCIPAL_IDS;
+export type LedgerTribe = ConstitutionTribePrincipalId;
 
 /** The legacy alias id. Never stored: write boundaries resolve
  *  it to `tribe-manasseh` first; a raw Ledger write naming it

@@ -29,7 +29,7 @@
  * MAX_WORKERS (200), NAME_PENDING.
  */
 
-import { ANGEL_REGISTRY } from './angel-registry';
+import { APPROVED_ANGEL_BARE_IDS } from './principal-registry';
 import { ROLE_LABELS as PRINCIPAL_ROLE_LABELS } from './principal-assignments';
 import { TRIBE_PRINCIPALS } from './worlds-data';
 
@@ -53,7 +53,7 @@ export const CANONICAL_TRIBE_IDS: string[] = TRIBE_PRINCIPALS.map((p) => p.id);
 // its 7-entry shape), NEVER activated, NEVER assigned work. No new
 // Angel is added by this derivation.
 export const ANGEL_IDS: string[] = (() => {
-  const names = ANGEL_REGISTRY.map((a) => a.name.toLowerCase());
+  const names = [...APPROVED_ANGEL_BARE_IDS];
   const sarielIndex = names.indexOf('sariel');
   names.splice(sarielIndex === -1 ? names.length : sarielIndex + 1, 0, 'saraqael');
   return names;

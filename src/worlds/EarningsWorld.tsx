@@ -165,6 +165,10 @@ export const EarningsWorld: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
           discovery, zoom ladder, scanner/feed, Trust &
           Verification. Recorded records only — NO_PINS/NO_DATA
           until sourced discovery exists. */}
+      {/* D7 (documented, not faked): engine discovery records stay
+          unconnected — EarningsOpportunity carries no pinType or
+          discoveredBy, so adapting it would invent both. Connect
+          only when those fields are recorded on the record. */}
       <EarningsEnginePanel />
 
       <EarningsSitemapPanel onOpenWorld={onOpenWorld} onSelectCategory={selectCategory} />

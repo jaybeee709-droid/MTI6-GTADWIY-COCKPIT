@@ -78,102 +78,22 @@
  */
 import { governed, fetchJson, fetchJsonPost, isRecord, num, type Observation } from './live-data-core';
 
-export type Tier13CostClass = 'FREE_WITH_LIMITS';
-
-export interface Tier13Provider {
-  id: string;
-  name: string;
-  provider: string;
-  endpoint: string;
+/* Provider metadata single home: packages/knowledge-data/src/
+ * api-tier-metadata.ts (shared web + mobile, Dec 15, 2026 —
+ * Tier 13 was the last tier with web-only metadata). */
+import {
+  TIER13_PROVIDERS as SHARED_TIER13_PROVIDERS,
+  type ApiTierProvider,
+  type ApiTierCostClass,
+} from '../packages/knowledge-data/src/api-tier-metadata';
+export type Tier13CostClass = Extract<ApiTierCostClass, 'FREE_WITH_LIMITS'>;
+export interface Tier13Provider extends ApiTierProvider {
   costClass: Tier13CostClass;
-  credentialState: 'NONE_REQUIRED';
-  probedAt: string;
-  probeResult: string;
-  ttlMs: number;
-  /** Bot discovery lane this provider feeds (review only). */
   discoveryLane: 'DISASTER' | 'TRANSPORT' | 'CHAIN_OBSERVATION' | 'RESEARCH';
 }
+export const TIER13_PROVIDERS: Tier13Provider[] =
+  SHARED_TIER13_PROVIDERS as Tier13Provider[];
 
-export const TIER13_PROVIDERS: Tier13Provider[] = [
-  {
-    id: 'emsc-seismicportal-events',
-    name: 'EMSC SeismicPortal — recent events',
-    provider: 'EMSC SeismicPortal FDSN event service',
-    endpoint: 'https://www.seismicportal.eu/fdsnws/event/1/query?format=json&limit=5',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-15',
-    probeResult:
-      'HTTP 200, CORS *, no rate-limit headers at probe (fair-use limits apply by policy; exact limit UNKNOWN from probe). Answered GeoJSON features (time/region/lat/lon/depth/mag/magtype); source ids and auth codes are not carried. Agency-reported events only — never a verified-alert claim by itself.',
-    ttlMs: 5 * 60_000,
-    discoveryLane: 'DISASTER',
-  },
-  {
-    id: 'mbta-service-alerts',
-    name: 'MBTA — service alerts',
-    provider: 'MBTA V3 API (api-v3.mbta.com)',
-    endpoint: 'https://api-v3.mbta.com/alerts?page[limit]=5&fields[alert]=header,effect,severity,updated_at,active_period',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-15',
-    probeResult:
-      'HTTP 200, CORS *, anonymous rate limit 20/min returned in headers. Sparse fieldset is mandatory (full alert objects were ~71 KB for 3 rows; sparse ~1.6 KB). Answered header/effect/severity/updated_at/active_period; alert ids and links are not carried. Severity is the agency scale as reported, never an MTI6 score.',
-    ttlMs: 5 * 60_000,
-    discoveryLane: 'TRANSPORT',
-  },
-  {
-    id: 'digitraffic-marine-ais',
-    name: 'Digitraffic — marine AIS summary (Finland)',
-    provider: 'Fintraffic Digitraffic marine API',
-    endpoint: 'https://meri.digitraffic.fi/api/ais/v1/locations',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-15',
-    probeResult:
-      'HTTP 200, CORS *, no rate-limit headers at probe (exact limit UNKNOWN from probe); gzip required by the service (browsers send it automatically), ~34 KB wire / ~347 KB parsed, Cache-Control max-age=60. Summary counts only; vessel MMSI identifiers are never carried. Finland waters only — never a global shipping claim.',
-    ttlMs: 5 * 60_000,
-    discoveryLane: 'TRANSPORT',
-  },
-  {
-    id: 'stacks-hiro-status',
-    name: 'Stacks — Hiro API status',
-    provider: 'Hiro Stacks Blockchain API (api.hiro.so)',
-    endpoint: 'https://api.hiro.so/extended/v1/status',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-15',
-    probeResult:
-      'HTTP 301 to /extended then 200, CORS * on both hops, no rate-limit headers at probe (exact limit UNKNOWN from probe). Answered server_version, status and chain_tip heights; block hashes are not carried. Indexer status only — no account or asset data is read.',
-    ttlMs: 60_000,
-    discoveryLane: 'CHAIN_OBSERVATION',
-  },
-  {
-    id: 'xrpl-server-info',
-    name: 'XRP Ledger — server_info (xrplcluster)',
-    provider: 'XRPL cluster public server (xrplcluster.com)',
-    endpoint: 'https://xrplcluster.com (POST server_info)',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-15',
-    probeResult:
-      'HTTP 200, CORS *, explicit rate policy returned (2000/10s, 10000/60s, 500000/3600s). Answered build_version, server_state, complete_ledgers, validated ledger seq, peers and uptime; host id, node public key and ports are not carried. One public server as it reports itself — observation only.',
-    ttlMs: 60_000,
-    discoveryLane: 'CHAIN_OBSERVATION',
-  },
-  {
-    id: 'ensembl-gene-lookup',
-    name: 'Ensembl — gene lookup by symbol',
-    provider: 'Ensembl REST API (rest.ensembl.org)',
-    endpoint: 'https://rest.ensembl.org/lookup/symbol/homo_sapiens/{symbol}?content-type=application/json',
-    costClass: 'FREE_WITH_LIMITS',
-    credentialState: 'NONE_REQUIRED',
-    probedAt: '2026-12-15',
-    probeResult:
-      'HTTP 200, CORS *, rate limit 55,000/hour returned in headers. Tier 12 probe timed out; re-probed clean this wave. Query BRCA2 answered display_name/object_type/biotype/species/assembly/seq_region/start/end/strand; canonical transcript id and description accession are not carried. Catalogue metadata only, never a clinical claim.',
-    ttlMs: 24 * 60 * 60_000,
-    discoveryLane: 'RESEARCH',
-  },
-];
 
 const provider = (id: string): Tier13Provider => {
   const p = TIER13_PROVIDERS.find((x) => x.id === id);

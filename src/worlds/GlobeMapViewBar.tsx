@@ -1,7 +1,7 @@
 /* World Globe — MAP VIEW selector bar, tilt bar and coverage bar. (split from WorldGlobe.tsx, v262).
  * Each panel takes { ctx }: { ctx: WorldGlobeCtx } and renders the same JSX
  * the component rendered inline. No behavior change. */
-import { LAYERS } from './WorldGlobe-data';
+import { LAYERS, layerStatusText } from './WorldGlobe-data';
 import type { WorldGlobeCtx } from './WorldGlobe-context';
 
 export function GlobeMapViewBar({ ctx }: { ctx: WorldGlobeCtx }) {
@@ -381,7 +381,7 @@ export function GlobeCoverageBar({ ctx }: { ctx: WorldGlobeCtx }) {
           {LAYERS.map((l) => (
             <span
               key={l.id}
-              title={l.statusText}
+              title={layerStatusText(l)}
               className="px-2 py-1 rounded border border-white/15 bg-[#101010] text-[#B8B8B8]"
             >
               <span className="text-white">{l.label}</span>

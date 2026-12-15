@@ -34,6 +34,7 @@
  *    this board reads existing localStorage/server records only.
  */
 import { TRIBE_PRINCIPALS } from './worlds-data';
+import { CANONICAL_TRIBE } from './principal-registry';
 import { ANGEL_REGISTRY } from './angel-registry';
 import {
   AGI_EXECUTION,
@@ -448,8 +449,7 @@ export function buildBotAgiMonitoringBoard(inputs: MonitoringInputs): BotAgiMoni
 /** Honesty self-check: [] = clean. */
 export function botAgiMonitoringViolations(board: BotAgiMonitoringBoard): string[] {
   const v: string[] = [];
-  const expected = ['JUDAH', 'REUBEN', 'GAD', 'ASHER', 'NAPHTALI', 'MANASSEH',
-    'SIMEON', 'LEVI', 'ISSACHAR', 'ZEBULUN', 'JOSEPH', 'BENJAMIN'];
+  const expected: readonly string[] = CANONICAL_TRIBE;
   if (board.rows.map((r) => r.principal).join(',') !== expected.join(',')) {
     v.push('rows-not-canonical-12-order');
   }

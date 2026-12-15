@@ -44,20 +44,17 @@
  */
 
 import { resolvePrincipalAlias } from '../principal-aliases';
+import {
+  CONSTITUTION_TRIBE_ORDER,
+  type ConstitutionTribeId,
+} from '../principal-registry';
+import { ANGEL_REGISTRY } from '../angel-registry';
 
-export type TribeId =
-  | 'judah'
-  | 'issachar'
-  | 'zebulun'
-  | 'manasseh'
-  | 'naphtali'
-  | 'gad'
-  | 'asher'
-  | 'joseph'
-  | 'benjamin'
-  | 'reuben'
-  | 'simeon'
-  | 'levi';
+/* Constitution §4.3 order ids — single home
+ * principal-registry. TRIBES below carries the unique
+ * function/division records in that order; identity itself
+ * is never re-typed here (validator pins the order). */
+export type TribeId = ConstitutionTribeId;
 
 export interface TribeDivision {
   id: string;
@@ -183,7 +180,7 @@ export const TRIBES: readonly Tribe[] = [
 export const TRIBE_IDS: readonly TribeId[] = TRIBES.map((t) => t.id);
 
 /** "Twelve Means Twelve." */
-export const CANONICAL_TRIBE_COUNT = 12;
+export const CANONICAL_TRIBE_COUNT = CONSTITUTION_TRIBE_ORDER.length;
 
 export function getTribe(id: string): Tribe | null {
   const canonical = resolvePrincipalAlias(id).replace(/^tribe-/, '');
@@ -283,6 +280,9 @@ export function checkTwelveTribes(): { ok: boolean; errors: string[] } {
   if (TRIBES.length !== CANONICAL_TRIBE_COUNT) {
     errors.push(`Tribe count is ${TRIBES.length}, not twelve — "Twelve Means Twelve."`);
   }
+  if (TRIBES.map((t) => t.id).join(',') !== CONSTITUTION_TRIBE_ORDER.join(',')) {
+    errors.push('Tribe order is not the Constitution §4.3 order (principal-registry).');
+  }
   const ids = new Set(TRIBES.map((t) => t.id));
   if (ids.size !== TRIBES.length) errors.push('Duplicate Tribe id in the canonical list.');
   if (ids.has('dan' as TribeId)) errors.push('Dan appears as a Tribe — DAN is a legacy alias of MANASSEH, not a seat (owner ruling 2026-12-14).');
@@ -330,15 +330,30 @@ export const STAR_DIRECT_STAFF_TRIBE = 'STAR_DIRECT_STAFF';
 /* target, not a grant.                                                */
 /* ------------------------------------------------------------------ */
 
-export const ANGELS = [
-  { id: 'angel-michael', name: 'Michael', oversightDomain: 'Security' },
-  { id: 'angel-gabriel', name: 'Gabriel', oversightDomain: 'Communications' },
-  { id: 'angel-raphael', name: 'Raphael', oversightDomain: 'Health / Recovery' },
-  { id: 'angel-uriel', name: 'Uriel', oversightDomain: 'Integrity' },
-  { id: 'angel-raguel', name: 'Raguel', oversightDomain: 'Operations' },
-  { id: 'angel-sariel', name: 'Sariel', alternateName: 'Saraqael', oversightDomain: 'Discovery' },
-  { id: 'angel-remiel', name: 'Remiel', oversightDomain: 'Growth' },
-] as const;
+/* Identity (id/name/alias) derived from ANGEL_REGISTRY — the
+ * Angels' single home; only the workforce oversightDomain
+ * assignment is local data, keyed by Angel id. Unknown ids
+ * have no domain and never appear. */
+const ANGEL_OVERSIGHT_DOMAINS: Record<string, string> = {
+  'angel-michael': 'Security',
+  'angel-gabriel': 'Communications',
+  'angel-raphael': 'Health / Recovery',
+  'angel-uriel': 'Integrity',
+  'angel-raguel': 'Operations',
+  'angel-sariel': 'Discovery',
+  'angel-remiel': 'Growth',
+};
+const titleCase = (s: string) => s[0] + s.slice(1).toLowerCase();
+export const ANGELS: readonly {
+  id: string; name: string; alternateName?: string; oversightDomain: string;
+}[] = ANGEL_REGISTRY
+  .filter((a) => a.approval === 'APPROVED' && ANGEL_OVERSIGHT_DOMAINS[a.id])
+  .map((a) => ({
+    id: a.id,
+    name: titleCase(a.name),
+    ...(a.alias ? { alternateName: titleCase(a.alias) } : {}),
+    oversightDomain: ANGEL_OVERSIGHT_DOMAINS[a.id],
+  }));
 
 export const ANGEL_KIND = 'ANGEL';
 /** Stewardship has no named Angel; Communications and Health have

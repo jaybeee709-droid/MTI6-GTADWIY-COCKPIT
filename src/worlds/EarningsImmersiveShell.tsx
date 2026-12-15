@@ -185,8 +185,8 @@ export const EarningsImmersiveShell: React.FC<{
             </text>}
         {pins.map((pin) => (
           <g key={pin.recordId}>
-            <circle cx={px(pin.lon)} cy={py(pin.lat)} r={12} fill="#00B7FF" opacity={0.25} />
-            <path fill="#00B7FF" stroke="#050505" strokeWidth={1}
+            <circle cx={px(pin.lon)} cy={py(pin.lat)} r={12} fill={pin.color} opacity={0.25} />
+            <path fill={pin.color} stroke="#050505" strokeWidth={1}
               d={`M${px(pin.lon)} ${py(pin.lat) - 10} L${px(pin.lon) + 3} ${py(pin.lat) - 3} L${px(pin.lon) + 10} ${py(pin.lat)} L${px(pin.lon) + 3} ${py(pin.lat) + 3} L${px(pin.lon)} ${py(pin.lat) + 10} L${px(pin.lon) - 3} ${py(pin.lat) + 3} L${px(pin.lon) - 10} ${py(pin.lat)} L${px(pin.lon) - 3} ${py(pin.lat) - 3} Z`} />
             <title>{`${pin.title} — ${pin.category}${pin.placeLabel ? ` · ${pin.placeLabel}` : ''} · UNVERIFIED · source: ${pin.provenance}`}</title>
           </g>

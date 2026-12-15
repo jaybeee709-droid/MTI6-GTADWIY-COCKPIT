@@ -12,7 +12,8 @@ import { Globe2, X } from 'lucide-react';
 import {
   DEFAULT_GLOBE_MODE_ID,
   EARNINGS_DATA_LAYERS,
-  EARNINGS_PULSE_LEGEND,
+  earningsPulseLegend,
+  globeModeUnavailable,
   EARNINGS_SCORE_RULE,
   EARNINGS_STREAM_RULE,
   GLOBE_EARTH_LAYERS,
@@ -26,6 +27,7 @@ import {
 } from '../globe-view-modes';
 import { applyAppearance, applyGlobeDesign, loadAppearance, saveAppearance } from '../appearance';
 import type { WorldGlobeCtx } from './WorldGlobe-context';
+import { loadOpportunities } from '../earnings-world';
 
 const GROUP_LABELS: Record<GlobeModeGroup, string> = {
   standard: 'REAL WORLD',
@@ -162,7 +164,7 @@ export function GlobeViewModeOrb({ ctx }: { ctx: WorldGlobeCtx }) {
           </div>
           <p className="mt-1 text-[10px] leading-relaxed text-[#B8B8B8]">
             {census.live} live · {census.partial} partial · {census.future} future of {census.total} modes · active: {derivedActiveId ? globeModeById(derivedActiveId)?.label : 'CUSTOM / MIXED'}.
-            A mode renders only wired layers; unavailable layers are named NOT_CONNECTED. Applying a mode sets the Globe Designer floor treatment. Manual MAP VIEW changes read CUSTOM.
+            A mode renders only wired layers. LIVE is derived (preset + no unavailable core layer); extras a mode does not claim are named NOT CLAIMED / NOT_CONNECTED, never implied. Applying a mode sets the Globe Designer floor treatment. Manual MAP VIEW changes read CUSTOM.
           </p>
           {(['signature', 'standard', 'future'] as const).map((group) => (
             <div key={group} className="mt-3">
@@ -210,11 +212,21 @@ export function GlobeViewModeOrb({ ctx }: { ctx: WorldGlobeCtx }) {
               )}
               {detail.unavailable.length > 0 && (
                 <ul className="mt-1.5 space-y-0.5 text-[10px] text-[#FFB020]">
-                  {detail.unavailable.map((u) => (
+                  {globeModeUnavailable(detail, loadOpportunities().length).map((u) => (
                     <li key={u}>▸ {u}</li>
                   ))}
                 </ul>
               )}
+              {(detail.notClaimed?.length ?? 0) > 0 && (
+                <ul className="mt-1.5 space-y-0.5 text-[10px] text-[#B8B8B8]">
+                  {detail.notClaimed!.map((u) => (
+                    <li key={u}>▸ NOT CLAIMED: {u}</li>
+                  ))}
+                </ul>
+              )}
+              <p className="mt-1.5 text-[10px] leading-snug text-[#8B5CFF]">
+                Intel: provenance = wired seams above · truth {detail.state} (derived) · Intel Fabric prepare-only, CAN_EXECUTE=false
+              </p>
               {!canApplyGlobeMode(detail) && (
                 <p className="mt-1.5 text-[10px] font-bold text-[#B8B8B8]">
                   FUTURE — selecting this mode does not change the map.
@@ -241,7 +253,7 @@ export function GlobeViewModeOrb({ ctx }: { ctx: WorldGlobeCtx }) {
               WORLD EARNINGS ENGINE — PULSE LEGEND
             </p>
             <ul className="mt-1 space-y-1 text-[10px] leading-relaxed text-[#B8B8B8]">
-              {EARNINGS_PULSE_LEGEND.map((l) => (
+              {earningsPulseLegend(loadOpportunities().length).map((l) => (
                 <li key={l.meaning}>
                   <span style={{ color: l.colour }}>●</span>{' '}
                   <span className="text-white">{l.meaning}</span> — {l.state}

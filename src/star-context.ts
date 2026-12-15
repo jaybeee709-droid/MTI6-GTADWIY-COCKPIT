@@ -9,6 +9,7 @@ import { gapData } from './star-local-answers';
 import { memorySummary } from './bot-memory';
 import { EXECUTORS, parallelStatus, PARALLEL_POLICY } from './worker-runtime';
 import { angelStatus } from './angel-registry';
+import { APPROVED_ANGELS } from './principal-registry';
 import { loadAngelStore, starSecuritySummary } from './angel-security';
 import { learningSummary } from './bot-learning';
 import { mistakeAlertsSummaryText } from './mistake-alerts';
@@ -175,7 +176,7 @@ function angelsLine(): string {
     const store = loadAngelStore();
     const s = angelStatus(store.alerts);
     const active = s.angels.filter((v) => v.status === 'ACTIVE');
-    return `7 approved Angels (MICHAEL, GABRIEL, RAPHAEL, URIEL, RAGUEL, SARIEL, REMIEL); ${s.active} ACTIVE on open alert work (${active.map((v) => `${v.name}: ${v.openAlertCount} open`).join(', ') || 'none'}), ${s.standby} STANDBY. Security posture: ${starSecuritySummary(store.alerts).line}`;
+    return `${APPROVED_ANGELS.length} approved Angels (${APPROVED_ANGELS.join(', ')}); ${s.active} ACTIVE on open alert work (${active.map((v) => `${v.name}: ${v.openAlertCount} open`).join(', ') || 'none'}), ${s.standby} STANDBY. Security posture: ${starSecuritySummary(store.alerts).line}`;
   } catch {
     return 'Angels unreadable this session';
   }

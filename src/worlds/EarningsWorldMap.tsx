@@ -13,14 +13,18 @@ import {
   type EarningsOpportunity, type EarningsSummary,
 } from '../earnings-world';
 import type { EarningsLocationRule } from '../world-data';
+import { BEACON_CLASSES, beaconColorFor, classifyBeacon, deriveBeacons } from '../beacons';
 
 const RULE_META: Record<EarningsLocationRule, { label: string; color: string; blurb: string }> = {
   PLACE_BOUND: {
-    label: 'PLACE-BOUND', color: '#D9A441', // gold value — records UNVERIFIED, green is verified-only (Lane AA colour-law fix)
+    // D1: rule legend is neutral silver — pin colour is the
+    // beacon class (gold only High Potential with evidence),
+    // never the D4 rule. A place-bound UNVERIFIED pin is blue.
+    label: 'PLACE-BOUND', color: '#C8CFD8',
     blurb: 'Gig Economy · Local Money-Making · Rental — place-bound by nature; a pin still needs a specific recorded opportunity.',
   },
   PIN_FROM_RECORD: {
-    label: 'PIN FROM RECORD ONLY', color: '#00B7FF',
+    label: 'PIN FROM RECORD ONLY', color: '#C8CFD8',
     blurb: 'Freelance · Side Hustles · Commerce · Content Creation · AI Service — pin only from a specific recorded opportunity\u2019s real location.',
   },
   NEVER: {
@@ -133,9 +137,9 @@ export const EarningsWorldMap: React.FC<{
               </text>}
           {pins.map(({ rec, pin }) => (
             <g key={rec.id} onClick={() => setPicked(rec.id)} style={{ cursor: 'pointer' }}>
-              <circle cx={px(pin.lon)} cy={py(pin.lat)} r={11} fill={RULE_META[ruleOf(rec.category)].color} opacity={0.25} />
-              <circle cx={px(pin.lon)} cy={py(pin.lat)} r={5} fill={RULE_META[ruleOf(rec.category)].color} stroke="#050505" strokeWidth={1.5} />
-              <title>{`${rec.title} — ${rec.category}${rec.placeLabel ? ` · ${rec.placeLabel}` : ''} · UNVERIFIED · source: ${rec.source}`}</title>
+              <circle cx={px(pin.lon)} cy={py(pin.lat)} r={11} fill={beaconColorFor(rec)} opacity={0.25} />
+              <circle cx={px(pin.lon)} cy={py(pin.lat)} r={5} fill={beaconColorFor(rec)} stroke="#050505" strokeWidth={1.5} />
+              <title>{`${rec.title} — ${rec.category}${rec.placeLabel ? ` · ${rec.placeLabel}` : ''} · ${classifyBeacon(rec).toUpperCase()} · UNVERIFIED · source: ${rec.source}`}</title>
             </g>
           ))}
         </svg>
@@ -164,6 +168,21 @@ export const EarningsWorldMap: React.FC<{
           </p>
         ))}
       </div>
+
+      {/* Beacon legend — pin colour law (D1), counts derived */}
+      <p className="font-mono text-[10px] leading-relaxed text-[#B8B8B8]">
+        PIN COLOUR = BEACON CLASS:{' '}
+        {BEACON_CLASSES.map((b) => {
+          const n = deriveBeacons(records).byClass[b.id];
+          return (
+            <span key={b.id} className="mr-2">
+              <span style={{ color: b.color }}>●</span> {b.label}{' '}
+              {n === 0 ? 'NONE_RECORDED' : n}
+            </span>
+          );
+        })}
+        <span className="block">Gold only as High Potential with recorded evidence + provenance; UNVERIFIED records pin blue Researching whatever their D4 rule.</span>
+      </p>
 
       {/* Missions — recorded progress only */}
       <div className="grid gap-2 md:grid-cols-2">

@@ -11,6 +11,8 @@
 import type { ViewMode, WorldId } from '../App';
 import { MTI6_LAYER } from '../tokens';
 import { EARNINGS_LOCATION_RULES, type MapBaseStyle } from '../world-data';
+import { loadOpportunities } from '../earnings-world';
+import { deriveBeacons } from '../beacons';
 import type { MapTerrainMode } from './WorldMapEngine';
 
 export interface WorldGlobeProps {
@@ -94,7 +96,7 @@ export const LAYERS: LayerMeta[] = [
     id: 'earnings',
     label: 'Earnings',
     accent: MTI6_LAYER.earnings,
-    statusText: `LOCATION RULES (D4) — place-bound ${earningsRuleCounts.PLACE_BOUND} · pin-from-record ${earningsRuleCounts.PIN_FROM_RECORD} · never located ${earningsRuleCounts.NEVER}. Recorded opportunities: 0 — no pins placed.`,
+    statusText: `LOCATION RULES (D4) — place-bound ${earningsRuleCounts.PLACE_BOUND} · pin-from-record ${earningsRuleCounts.PIN_FROM_RECORD} · never located ${earningsRuleCounts.NEVER}. Recorded count derived live from the recorded store (layerStatusText) — never hardcoded.`,
   },
   {
     id: 'opportunities',
@@ -135,6 +137,18 @@ export const LAYERS: LayerMeta[] = [
       'PANEL-ONLY — RPC federation + data acquisition in the Infrastructure edge panel. Health UNMEASURED until the gateway allowlist probe answers (LIVE / UNREACHABLE / UNMEASURED); no map pins, no invented nodes, keyed legs server-only, VPS nodes PLANNED.',
   },
 ];
+
+/** D4: earnings layer status with the recorded count DERIVED
+ *  from the recorded store at call/render time (beacon totals,
+ *  so globe and Earnings map agree). Other layers return their
+ *  static status. Never a hardcoded 0. */
+export function layerStatusText(layer: LayerMeta): string {
+  if (layer.id !== 'earnings') return layer.statusText;
+  const beacons = deriveBeacons(loadOpportunities());
+  return `LOCATION RULES (D4) — place-bound ${earningsRuleCounts.PLACE_BOUND} · pin-from-record ${earningsRuleCounts.PIN_FROM_RECORD} · never located ${earningsRuleCounts.NEVER}. `
+    + `Recorded opportunities: ${beacons.total} (UNVERIFIED, blue Researching beacons) · ${beacons.pinned} pin(s) through the D5 provenance gate`
+    + `${beacons.total === 0 ? ' — NO_DATA until a real opportunity is recorded' : ''}.`;
+}
 
 export const DOMAIN_RADARS: { id: string; label: string; world: WorldId; status: string }[] = [
   { id: 'opportunity-radar', label: 'Opportunity Radar', world: 'opportunities', status: 'STANDBY · NO DATA' },

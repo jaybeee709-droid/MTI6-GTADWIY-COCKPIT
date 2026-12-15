@@ -15,11 +15,16 @@ const TONE_CLASS: Record<string, string> = {
   neutral: 'border-white/25 bg-[#050505]/82 text-[#B8B8B8]',
 };
 
+/* 360px overlap law: left/right bubbles are capped at
+ * calc(50vw - 3.75rem) below sm (left-14/right-14 insets), so a
+ * left bubble ends before the centre line and a right bubble
+ * starts after it — view/layers and focus/star can never overlap
+ * horizontally at phone width; star also lifts above focus row. */
 const BUBBLE_POS: Record<GlobeBubble['id'], string> = {
   view: 'left-14 top-12',
   layers: 'right-14 top-12',
   focus: 'left-14 bottom-14',
-  star: 'right-24 bottom-14',
+  star: 'right-14 bottom-24 md:right-24 md:bottom-14',
   execution: 'left-1/2 top-12 -translate-x-1/2 hidden md:block',
 };
 
@@ -32,7 +37,7 @@ export const GlobeDepthBubbles: React.FC<{ bubbles: GlobeBubble[] }> = ({ bubble
       {bubbles.map((b) => {
         const open = expanded === b.id;
         return (
-          <span key={b.id} className={`absolute z-20 max-w-[min(260px,72vw)] ${BUBBLE_POS[b.id]}`}>
+          <span key={b.id} className={`absolute z-20 max-w-[min(260px,calc(50vw-3.75rem))] sm:max-w-[260px] ${BUBBLE_POS[b.id]}`}>
             <button
               type="button"
               aria-expanded={open}

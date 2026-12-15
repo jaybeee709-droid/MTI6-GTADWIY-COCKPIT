@@ -20,12 +20,10 @@
 
 export const WALLET_STRATEGY_DATE = '2026-12-13';
 
-/** Canonical Tribe principals (owner ruling 2026-11-14) + STAR above them. */
-export const CANONICAL_TRIBE = [
-  'JUDAH', 'REUBEN', 'GAD', 'ASHER', 'NAPHTALI', 'MANASSEH',
-  'SIMEON', 'LEVI', 'ISSACHAR', 'ZEBULUN', 'JOSEPH', 'BENJAMIN',
-] as const;
-export type TribeName = (typeof CANONICAL_TRIBE)[number];
+/** Canonical Tribe principals + STAR above them: single home
+ * packages/knowledge-data/src/principal-registry.ts. */
+import { CANONICAL_TRIBE, type TribeName } from './principal-registry';
+export { CANONICAL_TRIBE, type TribeName };
 export const BOT_READERS = ['STAR', ...CANONICAL_TRIBE] as const;
 export type BotReader = (typeof BOT_READERS)[number];
 

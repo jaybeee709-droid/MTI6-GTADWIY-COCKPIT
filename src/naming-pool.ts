@@ -33,6 +33,7 @@
  * it exists only so summary() can initialise its bySex counts. */
 
 import { NAMING_POOL_ENTRIES } from './naming-pool-data';
+import { APPROVED_WORKER_NAMES } from './principal-registry';
 import type {
   PoolEntry,
   SourceTier,
@@ -78,9 +79,10 @@ export const AVAILABILITY_STATES: AvailabilityState[] = [
 // here too. Used only by summary() for its bySex counts.
 const SEXES: PoolSex[] = ['MALE', 'FEMALE', 'UNKNOWN'];
 
-// The only three names the owner has approved by name on record.
+// The only three names the owner has approved by name on record
+// — single home principal-registry (APPROVED_WORKER_NAMES).
 // validatePool() rejects any other APPROVED entry.
-export const APPROVED_NAMES: string[] = ['Solomon', 'Jacob', 'David'];
+export const APPROVED_NAMES: string[] = [...APPROVED_WORKER_NAMES];
 
 // "Book chapter:verse" form. Book may carry a leading number
 // ("1 Kings", "2 Samuel", "3 John") and multi-word names.

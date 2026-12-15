@@ -3,7 +3,7 @@
  * the component rendered inline. No behavior change. */
 import { Layers } from 'lucide-react';
 import { CAMERA_COVERAGE_LINE } from './WorldGlobe-camera-data';
-import { LAYERS } from './WorldGlobe-data';
+import { LAYERS, layerStatusText } from './WorldGlobe-data';
 import type { WorldGlobeCtx } from './WorldGlobe-context';
 
 export function GlobeLayerChips({ ctx }: { ctx: WorldGlobeCtx }) {
@@ -46,7 +46,7 @@ export function GlobeLayerChips({ ctx }: { ctx: WorldGlobeCtx }) {
         <span className="font-semibold shrink-0" style={{ color: ctx.focusedMeta.accent }}>
           {ctx.focusedMeta.label}:
         </span>
-        <span className="truncate">{ctx.focusedMeta.statusText}</span>
+        <span className="truncate">{layerStatusText(ctx.focusedMeta)}</span>
       </div>
     </>
   );

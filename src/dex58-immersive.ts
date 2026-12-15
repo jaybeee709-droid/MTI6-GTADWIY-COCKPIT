@@ -7,8 +7,8 @@
  * This module is presentation + honesty truth only: it mounts no
  * provider, flips no status and claims no figure. Counts are
  * DERIVED from workspacePanelCoverage() + MODE_SUITABLE_IDS and
- * quoted distinctly — 53/58 live-leg + 2 structured +
- * 3 gated/no-feed + 0 no live leg, modes 31,
+ * quoted distinctly — live-leg + structured + gated/no-feed +
+ * no-live-leg partition the registry, modes derived,
  * bots 58/58 — never collapsed into "58 live". UNKNOWN is never
  * zero, absence never green, red only for a confirmed active
  * alert (none claimed here), no score, execution/signing DISABLED

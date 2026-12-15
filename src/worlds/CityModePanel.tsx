@@ -18,7 +18,7 @@ export const CityModePanel: React.FC = () => {
     discoverySeams: 23, earningSources: 100, miningSources: 61, workersActive: 0,
   });
   return (
-    <section className="space-y-3 rounded-xl border border-[#D4AF37]/30 bg-[#060B1E] p-4">
+    <section className="space-y-3 rounded-xl border border-[#D9A441]/30 bg-[#060B1E] p-4">
       <p className="font-mono text-xs text-[#FFD76A]">🏙 CITY MODE · MINI-WORLDS</p>
       <div className="flex flex-wrap gap-2">
         {CITY_SHELLS.map((c) => (

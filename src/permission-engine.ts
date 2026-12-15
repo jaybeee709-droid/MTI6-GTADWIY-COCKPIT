@@ -52,6 +52,7 @@
  */
 
 import { resolvePrincipalAlias, samePrincipalId } from './principal-aliases';
+import { CONSTITUTION_TRIBE_ORDER, APPROVED_ANGEL_BARE_IDS } from './principal-registry';
 
 export const PERMISSION_VERBS = ['READ', 'WRITE', 'EXECUTE'] as const;
 export type PermissionVerb = (typeof PERMISSION_VERBS)[number];
@@ -264,34 +265,17 @@ export interface ActorRef {
  *  alias resolved DAN → MANASSEH via src/principal-aliases.ts
  *  before any permission or audit record — one profile, one
  *  audit trail, no duplicate principals. */
-export const CANONICAL_TRIBE_PRINCIPALS = [
-  'judah',
-  'issachar',
-  'zebulun',
-  'manasseh',
-  'naphtali',
-  'gad',
-  'asher',
-  'joseph',
-  'benjamin',
-  'reuben',
-  'simeon',
-  'levi',
-] as const;
+/* Constitution §4.3 order — single home principal-registry
+ * (same 12 identities as CANONICAL_TRIBE, function order). */
+export const CANONICAL_TRIBE_PRINCIPALS = CONSTITUTION_TRIBE_ORDER;
 
 /** The ratified Angel roster (Constitution §15.3). Angels hold
  *  no capability until Daniel rules (RQ5): until then an Angel
  *  actor is denied as unknown-actor, exactly as the router
  *  does today, and the denial is recorded. */
-export const ANGEL_IDS = [
-  'michael',
-  'gabriel',
-  'raphael',
-  'uriel',
-  'raguel',
-  'sariel',
-  'remiel',
-] as const;
+/* Derived from ANGEL_REGISTRY via principal-registry —
+ * approved Angels only, registry order. */
+export const ANGEL_IDS: readonly string[] = APPROVED_ANGEL_BARE_IDS;
 
 /* ------------------------------------------------------------------ */
 /* Checks, scopes, grants, temporary permissions                       */
