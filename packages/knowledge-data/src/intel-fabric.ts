@@ -99,6 +99,7 @@ function earningOpportunity(s: EarningSource): Omit<IntelOpportunity,'seams'|'ra
     s.id === 'honeygain' ? p.id === 'honeygain-bandwidth'
     : s.id === 'kryptex' ? p.id === 'kryptex-mobile-experiment'
     : s.id === 'cointiply' ? p.id === 'cointiply-faucet'
+    : s.id === 'swagbucks' ? p.id === 'gift-offerwall'
     : false);
   const riskCount = s.riskFlags.length;
   const assign = TRIBE_BY_CATEGORY[s.category] ?? { tribe: 'JUDAH', role: 'Opportunity research' };

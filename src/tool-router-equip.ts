@@ -137,7 +137,7 @@ const SEAM_TOOLS: SeamToolDef[] = [
       classId: "web",
       name: "API Panel Read",
       description:
-        "Keyless public API panel reads (78 providers) through the registry. Keyed seams stay NOT_CONNECTED until the owner places keys; no key fetching, no sign-ups by bots.",
+        "Keyless public API panel reads (84 providers) through the registry. Keyed seams stay NOT_CONNECTED until the owner places keys; no key fetching, no sign-ups by bots.",
       capabilities: ["read", "public-api"],
       accessKinds: ["READ", "NETWORK", "EXTERNAL"],
       permissionRequirement: "ASSISTED",
@@ -147,7 +147,7 @@ const SEAM_TOOLS: SeamToolDef[] = [
       tests: TESTS,
     },
     equipment: {
-      provider: "78 keyless providers + 7 keyed seams",
+      provider: "84 keyless providers + 7 keyed seams",
       version: EQUIP_VERSION,
       connected: "WIRED",
       cost: "UNKNOWN",

@@ -203,7 +203,7 @@ const ALLOWLIST = new Set([
 const STALE = [
   { id: 'dex58-stale', re: /\b(5[0-24-79]|4\d)\/58\b/ }, // truth 53/58 live-leg (+58/58 bots)
   { id: 'modes-stale', re: /\bMODES (?:[0-9]|[12][0-9]|3[02-9])\b/ },
-  { id: 'api-stale', re: /\b(6\d|7[0-79]|8\d) (?:keyless|providers)\b/ }, // truth 78 keyless + 7 keyed
+  { id: 'api-stale', re: /\b(6\d|7\d|8[0-35-9]) (?:keyless|providers)\b/ }, // truth 84 keyless + 7 keyed
   { id: 'encyc-stale', re: /\b2,[0-6]\d\d\b(?=[^\n]*(?:records|UNVERIFIED|encyclopedia))/i },
   { id: 'screens-stale', re: /\b2[0-46-9] screens\b/ },
 ];
@@ -234,8 +234,8 @@ check('no stale count copies outside dated allowlist', hits.length === 0, hits.s
 check('stale regex catches 56/58, passes 53/58',
   STALE[0].re.test('56/58 LIVE') && !STALE[0].re.test('53/58 LIVE-LEG')
   && !STALE[0].re.test('58/58 BOTS'));
-check('stale regex catches 72 keyless, passes 78 keyless',
-  STALE[2].re.test('72 keyless providers') && !STALE[2].re.test('78 keyless providers'));
+check('stale regex catches 78 keyless, passes 84 keyless',
+  STALE[2].re.test('78 keyless providers') && !STALE[2].re.test('84 keyless providers'));
 check('stale regex catches MODES 28, passes MODES 31',
   STALE[1].re.test('MODES 28') && !STALE[1].re.test('MODES 31'));
 check('stale regex catches 24 screens, passes 25 screens',

@@ -1,14 +1,13 @@
 // API tier provider metadata — SINGLE HOME shared web + mobile
 // (mobile parity lane, Dec 15, 2026; census gap: mobile API-tier
 // panel had no shared metadata home). Moved verbatim from
-// src/live-data-tier1..12.ts, which now re-export these arrays;
-// fetchers stay web-side. 78 keyless providers (Tiers 1-13 x 6;
-// Tier 13 metadata joined this home Dec 15, 2026 — see below)
+// src/live-data-tier1..14.ts, which now re-export these arrays;
+// fetchers stay web-side. 84 keyless providers (Tiers 1-14 x 6)
 // + 7 keyed seams (metadata below; key values never anywhere —
 // env var NAMES only, owner places keys himself).
 // PROVIDER UNIVERSES — documented seam (audit2 'x3+'): this
 // file is the ONE home for governed keyless tier provider
-// METADATA (78) + keyed seams (7). The other universes are
+// METADATA (84) + keyed seams (7). The other universes are
 // different surfaces, never conflated or merged blindly:
 // api-registry catalogs (assigned-principal registry book),
 // federated-data (per-category route federation), resource-
@@ -1047,6 +1046,87 @@ export const TIER13_PROVIDERS: ApiTierProvider[] = [
   },
 ];
 
+export const TIER14_PROVIDERS: ApiTierProvider[] = [
+  {
+    id: 'brightsky-current-weather',
+    name: 'Bright Sky — current weather (DWD open data)',
+    provider: 'Bright Sky API (api.brightsky.dev, data: Deutscher Wetterdienst)',
+    endpoint: 'https://api.brightsky.dev/current_weather?lat=52.52&lon=13.405',
+    costClass: 'FREE_WITH_LIMITS',
+    credentialState: 'NONE_REQUIRED',
+    probedAt: '2026-12-15',
+    probeResult:
+      'HTTP 200, CORS *, no rate-limit headers at probe (exact limit UNKNOWN from probe). Berlin reference point answered current weather (timestamp/condition/temperature/humidity/pressure/wind/visibility) plus source stations; source ids are not carried, station name is. DWD/Germany coverage only — never a global weather claim.',
+    ttlMs: 30 * 60_000,
+    discoveryLane: 'WEATHER',
+  },
+  {
+    id: 'swiss-transport-stationboard',
+    name: 'Swiss transport — stationboard (Zürich HB)',
+    provider: 'transport.opendata.ch (Swiss public transport open data)',
+    endpoint: 'https://transport.opendata.ch/v1/stationboard?station=Z%C3%BCrich%20HB&limit=5 (fields[] filter mandatory)',
+    costClass: 'FREE_WITH_LIMITS',
+    credentialState: 'NONE_REQUIRED',
+    probedAt: '2026-12-15',
+    probeResult:
+      'HTTP 200, CORS *, no rate-limit headers at probe (exact limit UNKNOWN from probe). fields[] filter is mandatory (full stationboard was ~37 KB for 5 rows with pass lists; filtered ~1.2 KB). Answered departure/platform/delay/category/number/operator/destination; station and trip ids are not carried. Switzerland timetable only.',
+    ttlMs: 5 * 60_000,
+    discoveryLane: 'TRANSPORT',
+  },
+  {
+    id: 'toncenter-masterchain-info',
+    name: 'TON — masterchain info (TON Center)',
+    provider: 'TON Center API v2 (toncenter.com)',
+    endpoint: 'https://toncenter.com/api/v2/getMasterchainInfo',
+    costClass: 'FREE_WITH_LIMITS',
+    credentialState: 'NONE_REQUIRED',
+    probedAt: '2026-12-15',
+    probeResult:
+      'HTTP 200 keyless, CORS *, no rate-limit headers at probe (exact keyless limit UNKNOWN from probe; an optional X-API-Key exists upstream but is never used or fetched here). Answered last masterchain seqno/workchain/shard; root/file/state hashes are not carried. Chain observation only — no account or asset data is read.',
+    ttlMs: 60_000,
+    discoveryLane: 'CHAIN_OBSERVATION',
+  },
+  {
+    id: 'rcsb-pdb-entry',
+    name: 'RCSB PDB — entry lookup by PDB id',
+    provider: 'RCSB Protein Data Bank data API (data.rcsb.org)',
+    endpoint: 'https://data.rcsb.org/rest/v1/core/entry/{pdbId}',
+    costClass: 'FREE_WITH_LIMITS',
+    credentialState: 'NONE_REQUIRED',
+    probedAt: '2026-12-15',
+    probeResult:
+      'HTTP 200, CORS *, no rate-limit headers at probe (exact limit UNKNOWN from probe); ~26 KB for entry 4HHB. Answered struct title, experimental method, combined resolution, polymer entity count and deposit/release dates; author names and citation details are not carried. Catalogue metadata only, never a clinical claim.',
+    ttlMs: 24 * 60 * 60_000,
+    discoveryLane: 'RESEARCH',
+  },
+  {
+    id: 'ipwho-explicit-ip-lookup',
+    name: 'ipwho.is — explicit-IP lookup',
+    provider: 'ipwho.is geolocation API',
+    endpoint: 'https://ipwho.is/{ip} (explicit IP parameter only)',
+    costClass: 'FREE_WITH_LIMITS',
+    credentialState: 'NONE_REQUIRED',
+    probedAt: '2026-12-15',
+    probeResult:
+      'HTTP 200, CORS *, no rate-limit headers at probe (exact limit UNKNOWN from probe). Explicit 8.8.8.8 answered country/region/city/lat/lon/ASN/org/timezone. The bare endpoint is never called: no auto-lookup of the user own IP, ever — only an explicitly entered IP is queried, and geolocation is approximate registry data, never a person location claim.',
+    ttlMs: 24 * 60 * 60_000,
+    discoveryLane: 'NETWORK_IDENTITY',
+  },
+  {
+    id: 'ecb-exr-reference-rate',
+    name: 'ECB — euro reference exchange rate (EXR)',
+    provider: 'European Central Bank Data Portal SDMX API (data-api.ecb.europa.eu)',
+    endpoint: 'https://data-api.ecb.europa.eu/service/data/EXR/D.USD.EUR.SP00.A?format=jsondata&lastNObservations=5',
+    costClass: 'FREE_WITH_LIMITS',
+    credentialState: 'NONE_REQUIRED',
+    probedAt: '2026-12-15',
+    probeResult:
+      'HTTP 200, CORS *, Cache-Control max-age=30, no rate-limit headers at probe (exact limit UNKNOWN from probe). SDMX-JSON answered dated USD-per-EUR daily reference observations with series dimensions. ECB daily reference rate as published — never a tradable quote, never an MTI6 valuation.',
+    ttlMs: 6 * 60 * 60_000,
+    discoveryLane: 'MACRO',
+  },
+];
+
 export const API_TIER_PROVIDERS: { tier: number; providers: ApiTierProvider[] }[] = [
   { tier: 1, providers: TIER1_PROVIDERS },
   { tier: 2, providers: TIER2_PROVIDERS },
@@ -1061,6 +1141,7 @@ export const API_TIER_PROVIDERS: { tier: number; providers: ApiTierProvider[] }[
   { tier: 11, providers: TIER11_PROVIDERS },
   { tier: 12, providers: TIER12_PROVIDERS },
   { tier: 13, providers: TIER13_PROVIDERS },
+  { tier: 14, providers: TIER14_PROVIDERS },
 ];
 
 export const API_TIER_KEYLESS_COUNT = API_TIER_PROVIDERS.reduce(

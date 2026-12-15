@@ -4,7 +4,7 @@
 // live + structured must equal total everywhere it is quoted —
 // web dex58Counts(), workspacePanelCoverage(), the live-mount
 // summary, the globe registry summary, and mobile DEX58_COUNTS.
-// Also pinned: API panel 78 keyless (Tiers 1-13) + 7 keyed seams
+// Also pinned: API panel 84 keyless (Tiers 1-14) + 7 keyed seams
 // kept OUT of that total, encyclopedia census 2,784 counted from
 // the index (not just declared), Angels 7 approved, Tribe 12,
 // STAR roster 20 = 1 + 12 + 7 across three registries.
@@ -47,7 +47,7 @@ const { parseMorphoApyAverages } =
 const wallet = await loadBundled('src/wallet-pipeline.ts', 'wallet-pipeline-honesty');
 
 const tierProviders = [];
-for (let n = 1; n <= 13; n += 1) {
+for (let n = 1; n <= 14; n += 1) {
   const tier = await loadBundled(`src/live-data-tier${n}.ts`, `live-data-tier${n}-honesty`);
   tierProviders.push(tier[`TIER${n}_PROVIDERS`]);
 }
@@ -124,24 +124,24 @@ check('mobile four tiers = total on its own literal',
   mobileCounts.livePanels + mobileCounts.structured + (mobileNum('gatedOrNoFeed') ?? 0) + (mobileNum('noLiveLeg') ?? 0) === mobileCounts.total,
   JSON.stringify(mobileCounts));
 
-/* ---- API panel: 78 keyless + 7 keyed seams, never conflated ---- */
+/* ---- API panel: 84 keyless + 7 keyed seams, never conflated ---- */
 const keyless = tierProviders.flat();
-check('API tiers 1-13 register 6 providers each = 78 governed keyless',
+check('API tiers 1-14 register 6 providers each = 84 governed keyless',
   tierProviders.every((providers) => Array.isArray(providers) && providers.length === 6) &&
-  keyless.length === 78,
+  keyless.length === 84,
   tierProviders.map((providers) => providers?.length).join(','));
-check('keyless provider ids unique across all 13 tiers',
+check('keyless provider ids unique across all 14 tiers',
   new Set(keyless.map((p) => p.id)).size === keyless.length);
-check('every keyless provider is NONE_REQUIRED (no key hides in the 78)',
+check('every keyless provider is NONE_REQUIRED (no key hides in the 84)',
   keyless.every((p) => p.credentialState === 'NONE_REQUIRED'));
-check('7 keyed seams registered, ids unique, disjoint from the keyless 78',
+check('7 keyed seams registered, ids unique, disjoint from the keyless 84',
   KEYED_SEAMS.length === 7 &&
   new Set(KEYED_SEAMS.map((s) => s.id)).size === 7 &&
   KEYED_SEAMS.every((s) => !keyless.some((p) => p.id === s.id)),
   KEYED_SEAMS.map((s) => s.id).join(','));
 const apiPanel = readFileSync(path.join(WORKTREE, 'src/worlds/ApiTierPanel.tsx'), 'utf8');
-check('panel total is the sum of all 13 tier registries, keyed seams outside it',
-  [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+check('panel total is the sum of all 14 tier registries, keyed seams outside it',
+  [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
     .every((n) => apiPanel.includes(`TIER${n}_PROVIDERS.length`)) &&
   apiPanel.includes('GOVERNED KEYLESS PROVIDERS') &&
   apiPanel.includes('Not counted in the') && apiPanel.includes('KEYED_SEAMS.map'));

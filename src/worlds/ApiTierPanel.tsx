@@ -14,6 +14,7 @@ import {
   TIER11_PROVIDERS,
   TIER12_PROVIDERS,
   TIER13_PROVIDERS,
+  TIER14_PROVIDERS,
   KEYED_SEAMS,
   fetchAirQuality,
   fetchBeefyVaults,
@@ -93,6 +94,12 @@ import {
   fetchStacksStatus,
   fetchXrplServerInfo,
   fetchEnsemblGene,
+  fetchBrightSkyWeather,
+  fetchSwissStationboard,
+  fetchTonMasterchainInfo,
+  fetchRcsbPdbEntry,
+  fetchIpWhoLookup,
+  fetchEcbExrRate,
   fetchOpenAqLocationsSeam,
   fetchNasaFirmsAreaSeam,
   fetchKeyedSeamStatus,
@@ -176,6 +183,12 @@ import {
   type StacksStatus,
   type XrplServerInfo,
   type EnsemblGene,
+  type BrightSkyWeather,
+  type SwissStationboard,
+  type TonMasterchainInfo,
+  type RcsbPdbEntry,
+  type IpWhoLookup,
+  type EcbExrRate,
   type SeamResult,
   type OpenAqLocationsData,
   type NasaFirmsAreaData,
@@ -303,6 +316,12 @@ interface TierState {
   stacks: Observation<StacksStatus>;
   xrpl: Observation<XrplServerInfo>;
   ensembl: Observation<EnsemblGene>;
+  brightsky: Observation<BrightSkyWeather>;
+  swiss: Observation<SwissStationboard>;
+  ton: Observation<TonMasterchainInfo>;
+  rcsb: Observation<RcsbPdbEntry>;
+  ipwho: Observation<IpWhoLookup>;
+  ecb: Observation<EcbExrRate>;
   seamStatus: Observation<KeyedSeamStatus>;
   openaqSeam: Observation<SeamResult<OpenAqLocationsData>>;
   firmsSeam: Observation<SeamResult<NasaFirmsAreaData>>;
@@ -357,7 +376,7 @@ export function ApiTierPanel() {
     const pointOk = Number.isFinite(la) && Number.isFinite(lo) && Math.abs(la) <= 90 && Math.abs(lo) <= 180;
     setLoading(true);
     try {
-      const [beefy, air, marine, flood, eonet, btc, eth, kp, geocode, elevation, fees, blockscout, treasury, bls, gdp, ripe, tide, sun, gbif, crossref, pageviews, inat, food, archive, books, stellar, hedera, gleif, nws, holidays, wikidata, pubmed, fda, stack, dev, hdx, eurostat, fema, carbon, trials, fedreg, tfl, lido, aptos, npm, ror, pubchem, nasaImages, nasaPower, near, cosmos, europepmc, datacite, dns, rdap, algorand, arweave, uniprot, hn, cleveland, iss, postal, github, hfModels, mastodon, rainviewer, kaspa, tezos, multiversx, pythFeeds, deribit, doaj, mlb, seismic, mbta, ais, stacks, xrpl, ensembl, seamStatus, openaqSeam, firmsSeam] =
+      const [beefy, air, marine, flood, eonet, btc, eth, kp, geocode, elevation, fees, blockscout, treasury, bls, gdp, ripe, tide, sun, gbif, crossref, pageviews, inat, food, archive, books, stellar, hedera, gleif, nws, holidays, wikidata, pubmed, fda, stack, dev, hdx, eurostat, fema, carbon, trials, fedreg, tfl, lido, aptos, npm, ror, pubchem, nasaImages, nasaPower, near, cosmos, europepmc, datacite, dns, rdap, algorand, arweave, uniprot, hn, cleveland, iss, postal, github, hfModels, mastodon, rainviewer, kaspa, tezos, multiversx, pythFeeds, deribit, doaj, mlb, seismic, mbta, ais, stacks, xrpl, ensembl, brightsky, swiss, ton, rcsb, ipwho, ecb, seamStatus, openaqSeam, firmsSeam] =
         await Promise.all([
           fetchBeefyVaults(),
           pointOk ? fetchAirQuality(la, lo) : Promise.resolve(null),
@@ -438,6 +457,12 @@ export function ApiTierPanel() {
           fetchStacksStatus(),
           fetchXrplServerInfo(),
           fetchEnsemblGene(),
+          fetchBrightSkyWeather(),
+          fetchSwissStationboard(),
+          fetchTonMasterchainInfo(),
+          fetchRcsbPdbEntry(),
+          fetchIpWhoLookup(resource || '8.8.8.8'),
+          fetchEcbExrRate(),
           fetchKeyedSeamStatus(),
           pointOk ? fetchOpenAqLocationsSeam(la, lo) : Promise.resolve(null),
           pointOk ? fetchNasaFirmsAreaSeam(Math.max(-180, lo - 2), Math.max(-90, la - 2), Math.min(180, lo + 2), Math.min(90, la + 2)) : Promise.resolve(null),
@@ -530,6 +555,12 @@ export function ApiTierPanel() {
         stacks,
         xrpl,
         ensembl,
+        brightsky,
+        swiss,
+        ton,
+        rcsb,
+        ipwho,
+        ecb,
         seamStatus,
         openaqSeam: openaqSeam ?? noPoint(['MTI6 gateway openaq.locations (OpenAQ)']),
         firmsSeam: firmsSeam ?? noPoint(['MTI6 gateway nasa.firmsArea (NASA FIRMS)']),
@@ -545,10 +576,10 @@ export function ApiTierPanel() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs font-mono text-[#00B7FF]">
           <Activity className="h-4 w-4" />
-          <span>KEYLESS API TIERS 1 + 2 + 3 + 4 + 5 + 6 + 7 + 8 + 9 + 10 + 11 + 12 + 13 — LIVE</span>
+          <span>KEYLESS API TIERS 1 + 2 + 3 + 4 + 5 + 6 + 7 + 8 + 9 + 10 + 11 + 12 + 13 + 14 — LIVE</span>
         </div>
         <span className="text-[10px] font-mono text-[#B8B8B8]">
-          {TIER1_PROVIDERS.length + TIER2_PROVIDERS.length + TIER3_PROVIDERS.length + TIER4_PROVIDERS.length + TIER5_PROVIDERS.length + TIER6_PROVIDERS.length + TIER7_PROVIDERS.length + TIER8_PROVIDERS.length + TIER9_PROVIDERS.length + TIER10_PROVIDERS.length + TIER11_PROVIDERS.length + TIER12_PROVIDERS.length + TIER13_PROVIDERS.length} GOVERNED KEYLESS PROVIDERS · OBSERVATION ONLY
+          {TIER1_PROVIDERS.length + TIER2_PROVIDERS.length + TIER3_PROVIDERS.length + TIER4_PROVIDERS.length + TIER5_PROVIDERS.length + TIER6_PROVIDERS.length + TIER7_PROVIDERS.length + TIER8_PROVIDERS.length + TIER9_PROVIDERS.length + TIER10_PROVIDERS.length + TIER11_PROVIDERS.length + TIER12_PROVIDERS.length + TIER13_PROVIDERS.length + TIER14_PROVIDERS.length} GOVERNED KEYLESS PROVIDERS · OBSERVATION ONLY
         </span>
       </div>
       <p className="font-mono text-[11px] leading-relaxed text-white/60">
@@ -566,7 +597,7 @@ export function ApiTierPanel() {
         solar/temperature. Tier 9: NEAR status · Cosmos Hub node info · Europe PMC ·
         DataCite DOIs · Cloudflare DNS via gateway · Verisign RDAP (.com/.net). Tier 10: Algorand
         AlgoNode status · Arweave network info · UniProt proteins · Hacker News search ·
-        Cleveland Museum Open Access · ISS position. Tier 11: Zippopotam postal lookup · GitHub repo search · Hugging Face models · Mastodon trending tags · RainViewer radar frames · Kaspa blockDAG. Tier 12: TzKT Tezos head · MultiversX stats · Pyth feed catalogue · Deribit BTC index · DOAJ articles · MLB teams. Tier 13: EMSC SeismicPortal events · MBTA alerts · Digitraffic marine AIS summary · Stacks Hiro status · XRPL server_info · Ensembl gene lookup. Nothing fetches until LOAD is pressed; point feeds use the reference
+        Cleveland Museum Open Access · ISS position. Tier 11: Zippopotam postal lookup · GitHub repo search · Hugging Face models · Mastodon trending tags · RainViewer radar frames · Kaspa blockDAG. Tier 12: TzKT Tezos head · MultiversX stats · Pyth feed catalogue · Deribit BTC index · DOAJ articles · MLB teams. Tier 13: EMSC SeismicPortal events · MBTA alerts · Digitraffic marine AIS summary · Stacks Hiro status · XRPL server_info · Ensembl gene lookup. Tier 14: Bright Sky weather (DWD, Berlin reference) · Swiss stationboard (Zürich HB) · TON masterchain · RCSB PDB entry · ipwho.is explicit-IP lookup (entered IP only, never your own) · ECB euro reference rate. Nothing fetches until LOAD is pressed; point feeds use the reference
         point below (default New York City — not your location, no geolocation requested). Missing
         fields are UNKNOWN, failed sources NO_DATA — never zero.
       </p>
@@ -592,7 +623,7 @@ export function ApiTierPanel() {
             className="w-20 rounded border border-white/15 bg-[#151515] px-2 py-1 text-white" />
         </label>
         <label className="space-y-1">
-          <span className="block text-white/60">IP / HOST (RIPESTAT)</span>
+          <span className="block text-white/60">IP / HOST (RIPESTAT + IPWHO EXPLICIT IP)</span>
           <input value={resource} onChange={(e) => setResource(e.target.value)}
             className="w-32 rounded border border-white/15 bg-[#151515] px-2 py-1 text-white" />
         </label>
@@ -1311,6 +1342,52 @@ export function ApiTierPanel() {
           {s?.ensembl.value
             ? <>{s.ensembl.value.displayName ?? UNKNOWN} · {s.ensembl.value.biotype ?? UNKNOWN} · {s.ensembl.value.species ?? UNKNOWN} · {s.ensembl.value.assemblyName ?? UNKNOWN} chr{s.ensembl.value.seqRegionName ?? UNKNOWN}:{num(s.ensembl.value.start, 0)}-{num(s.ensembl.value.end, 0)} · catalogue metadata only, never a clinical claim</>
             : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="BRIGHT SKY WEATHER (DWD, BERLIN)" obs={s?.brightsky ?? null}>
+          {s?.brightsky.value
+            ? <>{s.brightsky.value.condition ?? UNKNOWN} · {num(s.brightsky.value.temperatureC, 1)} °C · humidity {num(s.brightsky.value.relativeHumidityPct, 0)}% · pressure {num(s.brightsky.value.pressureMslHpa, 1)} hPa · wind {num(s.brightsky.value.windSpeed10Kmh, 1)} km/h · station {s.brightsky.value.stationName ?? UNKNOWN} · {s.brightsky.value.timestamp?.slice(0, 16).replace('T', ' ') ?? UNKNOWN} UTC · Germany coverage only</>
+            : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="SWISS STATIONBOARD (ZÜRICH HB)" obs={s?.swiss ?? null}>
+          {s?.swiss.value ? (
+            <>
+              <div>{s.swiss.value.stationName ?? UNKNOWN} · next departures as reported · delay UNKNOWN when absent</div>
+              {s.swiss.value.rows.slice(0, 4).map((r, i) => (
+                <div key={i}>{r.departure?.slice(11, 16) ?? UNKNOWN} {r.category ?? UNKNOWN}{r.number ?? ''} to {r.destination ?? UNKNOWN} · platform {r.platform ?? UNKNOWN} · delay {r.delayMinutes === null ? UNKNOWN : `${r.delayMinutes} min`}</div>
+              ))}
+            </>
+          ) : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="TON MASTERCHAIN (TON CENTER)" obs={s?.ton ?? null}>
+          {s?.ton.value
+            ? <>workchain {num(s.ton.value.workchain, 0)} · seqno {num(s.ton.value.seqno, 0)} · shard {s.ton.value.shard ?? UNKNOWN} · hashes not carried · observation only</>
+            : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="RCSB PDB ENTRY" obs={s?.rcsb ?? null}>
+          {s?.rcsb.value
+            ? <>{s.rcsb.value.pdbId} · {s.rcsb.value.title ?? UNKNOWN} · {s.rcsb.value.experimentalMethod ?? UNKNOWN} · resolution {num(s.rcsb.value.resolutionAngstrom, 2)} Å · polymer entities {num(s.rcsb.value.polymerEntityCount, 0)} · catalogue metadata only, never a clinical claim</>
+            : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="IPWHO.IS EXPLICIT-IP LOOKUP" obs={s?.ipwho ?? null}>
+          {s?.ipwho.value
+            ? <>{s.ipwho.value.ip} · {s.ipwho.value.city ?? UNKNOWN}, {s.ipwho.value.region ?? UNKNOWN}, {s.ipwho.value.country ?? UNKNOWN} · AS{num(s.ipwho.value.asn, 0)} {s.ipwho.value.org ?? UNKNOWN} · {s.ipwho.value.timezoneId ?? UNKNOWN} · approximate registry data for the entered IP only, never your own IP</>
+            : 'NO_DATA — press LOAD LIVE (explicit IP literal only; hostnames fetch nothing).'}
+        </Card>
+
+        <Card title="ECB EURO REFERENCE RATE (EXR)" obs={s?.ecb ?? null}>
+          {s?.ecb.value ? (
+            <>
+              <div>{s.ecb.value.currency ?? UNKNOWN} per {s.ecb.value.currencyDenom ?? UNKNOWN} · ECB daily reference as published · never a tradable quote</div>
+              {s.ecb.value.observations.slice(-4).map((o, i) => (
+                <div key={i}>{o.date ?? UNKNOWN} · {o.rate === null ? UNKNOWN : o.rate}</div>
+              ))}
+            </>
+          ) : 'NO_DATA — press LOAD LIVE.'}
         </Card>
       </div>
 

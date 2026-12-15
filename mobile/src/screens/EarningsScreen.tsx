@@ -6,6 +6,7 @@ import HardAssetsPanel from '../components/HardAssetsPanel';
 import MiningAppsPanel from '../components/MiningAppsPanel';
 import EarningsVenturesPanel from '../components/EarningsVenturesPanel';
 import EarningsVenturesDepthPanel from '../components/EarningsVenturesDepthPanel';
+import SwagbucksWalkthroughPanel from '../components/SwagbucksWalkthroughPanel';
 import MiningGiftPanel from '../components/MiningGiftPanel';
 import MiningSourcesPanel from '../components/MiningSourcesPanel';
 import EarningSourcesPanel from '../components/EarningSourcesPanel';
@@ -293,6 +294,8 @@ export default function EarningsScreen() {
       <MiningStrategyPanel />
       {/* Lane 18 parity: Honeygain-first playbook, same registry. */}
       <EarningsVenturesDepthPanel />
+      {/* Walkthrough #2 parity: Swagbucks, same registry. */}
+      <SwagbucksWalkthroughPanel />
       <CityModePanel />
       <EarningsLedgerReconPanel />
       <IntelFabricPanel />

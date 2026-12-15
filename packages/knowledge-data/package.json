@@ -91,7 +91,8 @@
     "./intel-fabric": "./src/intel-fabric.ts",
     "./encyclopedia-core": "./src/encyclopedia-core.ts",
     "./encyclopedia-index": "./src/encyclopedia-index.ts",
-    "./principal-registry": "./src/principal-registry.ts"
+    "./principal-registry": "./src/principal-registry.ts",
+    "./swagbucks-walkthrough": "./src/swagbucks-walkthrough.ts"
   },
   "name": "@mti6/knowledge-data",
   "private": true,

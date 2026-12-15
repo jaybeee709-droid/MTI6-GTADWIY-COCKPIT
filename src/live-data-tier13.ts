@@ -77,7 +77,6 @@
  * - Observation only: nothing here prepares, signs, or executes.
  */
 import { governed, fetchJson, fetchJsonPost, isRecord, num, type Observation } from './live-data-core';
-
 /* Provider metadata single home: packages/knowledge-data/src/
  * api-tier-metadata.ts (shared web + mobile, Dec 15, 2026 —
  * Tier 13 was the last tier with web-only metadata). */
