@@ -33,7 +33,7 @@ export function JobCardsPanel() {
                 ROLE: {job.role ?? 'UNASSIGNED'}
               </span>
             </div>
-            <p className="mt-1 text-[11px] italic leading-relaxed text-zinc-500">{job.roleNote}</p>
+            <p className="mt-1 text-[11px] italic leading-relaxed text-zinc-400">{job.roleNote}</p>
             <p className="mt-2 text-xs font-semibold leading-relaxed text-zinc-200">{job.job}</p>
             <p className="mt-2 text-[11px] font-bold tracking-wide text-zinc-400">WHAT IT DOES</p>
             <ul className="mt-1 list-disc space-y-1 pl-4 text-xs leading-relaxed text-zinc-300">

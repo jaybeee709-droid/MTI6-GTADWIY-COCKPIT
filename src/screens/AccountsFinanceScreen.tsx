@@ -18,6 +18,7 @@ import { Briefcase } from 'lucide-react';
 import { EmptyState, MonoLine, Panel, ScreenHeader, StatusPill } from './shared';
 import { WalletStrategyPanel } from './WalletStrategyPanel';
 import { WalletPipelinePanel } from './WalletPipelinePanel';
+import { WalletDepth2Panel } from './WalletDepth2Panel';
 
 const CHANNELS: { name: string; note: string }[] = [
   {
@@ -73,6 +74,8 @@ export const AccountsFinanceScreen: React.FC = () => {
       <WalletStrategyPanel />
 
       <WalletPipelinePanel />
+
+      <WalletDepth2Panel />
 
       <Panel title="Selling channels">
         <div className="space-y-3">

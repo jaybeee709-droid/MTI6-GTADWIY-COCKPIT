@@ -16,6 +16,7 @@ import {
   ENTITY_COUNTS,
   ENTITY_UNIVERSE,
 } from '../entity-data';
+import { WORLD_ENGINE_STATS } from '../world-engine-data';
 import {
   BATCH_C_COUNT,
   BATCH_C_SAMPLES,
@@ -275,8 +276,8 @@ export const EncyclopediaWorld: React.FC = () => {
               type="text"
               value={backboneQuery}
               onChange={(e) => setBackboneQuery(e.target.value)}
-              placeholder="Filter the 60 backbone..."
-              className="w-full rounded-lg border border-white/15 bg-[#050505] py-1.5 pl-8 pr-3 text-xs text-white placeholder-[#B8B8B8]/60 focus:border-[#00B7FF] focus:outline-none"
+              aria-label="Filter the 60 backbone..." placeholder="Filter the 60 backbone..."
+              className="w-full rounded-lg border border-white/15 bg-[#050505] py-1.5 pl-8 pr-3 text-xs text-white placeholder-[#B8B8B8]/70 focus:border-[#00B7FF] focus:outline-none"
             />
           </div>
         </div>
@@ -413,7 +414,7 @@ export const EncyclopediaWorld: React.FC = () => {
               }}
               placeholder={`Search all ${ENCYCLOPEDIA_COUNTS.total} records...`}
               aria-label="Search the encyclopedia index"
-              className="min-h-[44px] w-full rounded-lg border border-white/15 bg-[#050505] py-1.5 pl-8 pr-3 text-xs text-white placeholder-[#B8B8B8]/60 focus:border-[#00B7FF] focus:outline-none"
+              className="min-h-[44px] w-full rounded-lg border border-white/15 bg-[#050505] py-1.5 pl-8 pr-3 text-xs text-white placeholder-[#B8B8B8]/70 focus:border-[#00B7FF] focus:outline-none"
             />
           </div>
         </div>
@@ -731,8 +732,8 @@ export const EncyclopediaWorld: React.FC = () => {
               type="text"
               value={entityQuery}
               onChange={(e) => setEntityQuery(e.target.value)}
-              placeholder="Filter entities..."
-              className="w-full rounded-lg border border-white/15 bg-[#050505] py-1.5 pl-8 pr-3 text-xs text-white placeholder-[#B8B8B8]/60 focus:border-[#00B7FF] focus:outline-none"
+              aria-label="Filter entities..." placeholder="Filter entities..."
+              className="w-full rounded-lg border border-white/15 bg-[#050505] py-1.5 pl-8 pr-3 text-xs text-white placeholder-[#B8B8B8]/70 focus:border-[#00B7FF] focus:outline-none"
             />
           </div>
         </div>
@@ -786,7 +787,7 @@ export const EncyclopediaWorld: React.FC = () => {
       <div className="rounded-2xl border border-white/10 bg-[#101010] p-5">
         <h3 className="text-sm font-semibold mb-3">World Engine Relationships</h3>
         <p className="font-mono text-[11px] text-[#B8B8B8]">
-          RECORDED IN THE PLATFORM WORLD ENGINE: 957 NODES · 1007 RELATIONSHIPS · 0 UNRESOLVED.
+          RECORDED IN THE PLATFORM WORLD ENGINE (FROZEN RUN): {WORLD_ENGINE_STATS.nodeCount} NODES · {WORLD_ENGINE_STATS.edgeCount} RELATIONSHIPS · {WORLD_ENGINE_STATS.unresolvedCount} UNRESOLVED.
         </p>
         <p className="mt-1 text-xs text-[#B8B8B8]">
           The interactive graph browser is not part of this app yet — no live feed, bot, risk gate,

@@ -11,12 +11,12 @@ check('coverage gate ok, frozen unverified', cov.ok && cov.freshness === 'FROZEN
 check('58 workspaces', cov.data.total === 58, String(cov.data.total));
 check('group split 14/6/2/12/5/8/11', cov.data.byGroup.map((g) => g.count).join('/') === '14/6/2/12/5/8/11', cov.data.byGroup.map((g) => g.count).join('/'));
 const status = Object.fromEntries(cov.data.byStatus.map((s) => [s.status, s.count]));
-check('status PARTIAL 51 EXISTS 1 gated-seat 5', status.PARTIAL === 51 && status.EXISTS === 1 && status['OWNER-GATED SEAT'] === 5, JSON.stringify(status));
+check('status PARTIAL 54 EXISTS 1 gated-seat 2', status.PARTIAL === 54 && status.EXISTS === 1 && status['OWNER-GATED SEAT'] === 2, JSON.stringify(status));
 check('no EXECUTE ladderTop', cov.data.rows.every((r) => r.ladderTop !== 'EXECUTE'));
 
 const lc = reg.readLifecycle();
 check('lifecycle EXECUTE disabled', lc.data.stages.find((s) => s.id === 'EXECUTE').disabled === true);
-check('lifecycle counts derived', lc.data.counts.workspaces === 58 && lc.data.counts.gated === 5);
+check('lifecycle counts derived', lc.data.counts.workspaces === 58 && lc.data.counts.gated === 2);
 
 const angels = reg.readAngels();
 check('angels 7 standby 0 not activated 0 active', angels.data.standby === 7 && angels.data.notActivated === 0 && angels.data.active === 0);

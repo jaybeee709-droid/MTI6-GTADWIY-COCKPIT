@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import WorldEngineMapPanel from '../components/WorldEngineMapPanel';
 import BotExpansionPanel from '../components/BotExpansionPanel';
+import StarCommandPanel from '../components/StarCommandPanel';
 import { Pressable, Text, View } from 'react-native';
 import SectionShell, { shellStyles } from '../components/SectionShell';
 import TruthBlock from '../components/TruthBlock';
@@ -28,8 +29,9 @@ export default function BotOperationsScreen() {
           <Text style={shellStyles.heading}>✨ STAR</Text>
           <StatusPill state="DEMO" />
         </View>
-        <Text style={shellStyles.bodyText}>Local brain on this device (DEMO). Gateway NOT_CONNECTED, Runtime HOLD.</Text>
+        <Text style={shellStyles.bodyText}>Local brain on this device (DEMO). Gateway NOT_CONNECTED. Runtime gate OPEN (owner ruling Dec 14); heartbeat NOT_CONNECTED until core evidence.</Text>
       </View>
+      <StarCommandPanel />
       {!assignments.ok || !assignments.data ? (
         <TruthBlock state="UNAVAILABLE" note={assignments.refusal ?? 'Registry read refused by the gate.'} />
       ) : (
@@ -51,6 +53,13 @@ export default function BotOperationsScreen() {
         </>
       )}
 
+      <View style={shellStyles.card}>
+        <Text style={shellStyles.heading}>★ STAR COMMAND — WORKERS</Text>
+        <Text style={shellStyles.caption}>Owner → STAR → Tribes → Departments → Workers → Micro Workers. Runtime gate OPEN (owner ruling Dec 14, 2026).</Text>
+        <View style={shellStyles.rowBetween}><Text style={shellStyles.rowLabel}>Roster</Text><Text style={shellStyles.rowValue}>1 STAR + 12 Tribes + 7 Angels</Text></View>
+        <View style={shellStyles.rowBetween}><Text style={shellStyles.rowLabel}>Workers active</Text><Text style={shellStyles.rowValue}>0 · NOT_CONNECTED</Text></View>
+        <Text style={shellStyles.caption}>Spawn / assign / archive are prepare flows on web — owner approves, runtime core executes. No heartbeat evidence on this device; no activity claimed. Tribe names JUDAH..BENJAMIN stay; ATHENA/TITAN-style names are role assignments only (name ruling pending).</Text>
+      </View>
       <View style={shellStyles.card}>
         <View style={shellStyles.rowBetween}>
           <Text style={shellStyles.heading}>Money Radar scan</Text>

@@ -2,7 +2,7 @@
 // Verifies the recorded mapping in src/workspace-live-panels.ts
 // against the canonical 58-workspace registry mirror: every mount
 // id exists, yield group coverage is complete beside lending,
-// gated/CEX/already-live workspaces are never mounted, and the
+// already-live workspaces are never double-mounted, and the
 // honesty guard is clean.
 import { loadBundled, makeChecks } from './workforce-test-helpers.mjs';
 
@@ -58,7 +58,11 @@ check('arbitrage records spread NOT_CONNECTED (volume is not a spread)',
     (l) => l.id === 'cross-venue-spread'));
 
 const gated = CRYPTO_WORKSPACES.filter((w) => w.gated).map((w) => w.id);
-check('kept-A gated seats not mounted; ai/modular lens B mounted', ['identity','gamefi','socialfi'].every((id) => workspaceLiveMountFor(id) === null) && ['ai-compute','modular'].every((id) => workspaceLiveMountFor(id)));
+check('opened identity/gamefi/socialfi live-mounted; ai/modular gated lens B mounted',
+  ['identity','gamefi','socialfi'].every((id) =>
+    workspaceLiveMountFor(id)?.panels.some((p) => p.kind === 'ungate' && p.ungate === id)) &&
+  ['ai-compute','modular'].every((id) => workspaceLiveMountFor(id)) &&
+  JSON.stringify(gated.sort()) === JSON.stringify(['ai-compute', 'modular']));
 check('cex observation-only mounted', workspaceLiveMountFor('cex-intelligence')?.panels.some(p=>p.ungate==='cex'));
 check('unknown workspace returns null, never invented panels',
   workspaceLiveMountFor('nope') === null);
@@ -72,8 +76,8 @@ check('every yields project filter stays inside the watched set',
     m.panels.every((p) => !p.projects || p.projects.every((x) => watched.has(x)))));
 
 const s = workspaceLiveSummary();
-check('summary: 45 mounted here, 53/58 with a live panel',
-  s.mountedHere === 45 && s.totalWithLivePanel === 53,
+check('summary: 48 mounted here, 56/58 with a live panel',
+  s.mountedHere === 48 && s.totalWithLivePanel === 56,
   JSON.stringify(s));
 check('summary counts panels and NOT_CONNECTED legs',
   s.panels >= 27 && s.notConnectedLegs >= 15, JSON.stringify(s));

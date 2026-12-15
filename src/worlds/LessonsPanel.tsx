@@ -29,7 +29,7 @@ export function LessonsPanel() {
         repo file, or the daily log. Nothing here is invented.
       </p>
       {lessons.length === 0 ? (
-        <p className="text-xs text-zinc-500">No lessons recorded yet.</p>
+        <p className="text-xs text-zinc-400">No lessons recorded yet.</p>
       ) : (
         <div className="space-y-3">
           {lessons.map((l) => (
@@ -43,7 +43,7 @@ export function LessonsPanel() {
                 >
                   {l.status}
                 </span>
-                <span className="text-[10px] text-zinc-500">
+                <span className="text-[10px] text-zinc-400">
                   recorded {new Date(l.recordedAt).toLocaleString()}
                 </span>
               </div>
@@ -59,7 +59,7 @@ export function LessonsPanel() {
                 <span className="font-semibold text-zinc-200">Changed what: </span>
                 {l.changedWhat}
               </p>
-              <p className="mt-1 text-[11px] leading-relaxed text-zinc-500">
+              <p className="mt-1 text-[11px] leading-relaxed text-zinc-400">
                 <span className="font-semibold">Source: </span>
                 {l.source}
               </p>
@@ -67,7 +67,7 @@ export function LessonsPanel() {
           ))}
         </div>
       )}
-      <p className="mt-3 text-[11px] text-zinc-500">
+      <p className="mt-3 text-[11px] text-zinc-400">
         Active lessons are consulted by the runtime before acting ({getActiveLessons().length} consulted this render) — a
         resolved lesson stays as history and is never consulted again.
       </p>

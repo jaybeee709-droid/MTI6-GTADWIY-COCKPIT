@@ -1,6 +1,6 @@
 /* STAR Workbench — commander + worker lanes over existing stores. */
 import type { BotOpsState } from './BotOperations-core';
-import { SPACE_BG } from './CryptoWorld';
+import { SPACE_BG } from '../space-bg';
 import { useEffect } from 'react';
 import { buildWorkbench, dependencyGraph, saveWorkbenchOverlay, supervisorReport } from '../star-workbench';
 import { parallelStatus } from '../worker-runtime';

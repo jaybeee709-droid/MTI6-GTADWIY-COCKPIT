@@ -30,7 +30,7 @@
  */
 
 export const SECRET_PATTERN: RegExp =
-  /(api[_-]?key|secret|password|passwd|private[_-]?key|-----BEGIN [A-Z ]*PRIVATE KEY-----|sk-live-[a-z0-9]+|ghp_[a-z0-9]+|github_pat_[a-z0-9_]+|xox[baprs]-[a-z0-9-]+)/i;
+  /(api[_-]?key|secret|password|passwd|private[_-]?key|seed phrase|mnemonic|-----BEGIN [A-Z ]*PRIVATE KEY-----|sk-(live|ant|proj)-[a-z0-9_-]+|ghp_[a-z0-9]+|github_pat_[a-z0-9_]+|xox[baprs]-[a-z0-9-]+|AIza[a-z0-9_-]{10,}|AKIA[A-Z0-9]{16}|eyJ[a-z0-9_-]{10,}\.[a-z0-9_-]{10,}\.[a-z0-9_-]+|Bearer\s+[a-z0-9_.-]{16,})/i;
 
 // Scans the free-text fields of a record for secret-looking content.
 // Returns the offending field name, or null. An array-valued field

@@ -38,7 +38,7 @@ export function statusTone(status: string): 'neutral' | 'warn' | 'bad' | 'ok' {
 
 export function statusNote(status: string): string {
   if (status === 'EXISTS') return 'Exists — the workspace surface is built.';
-  if (status === 'PARTIAL') return 'Partial — structural shell; some surfaces exist, content is not live.';
+  if (status === 'PARTIAL') return 'Partial — structural shell with governed live panels where recorded (56/58 live + 2 structured; identity/gamefi/socialfi opened honest-live 2026-12-14); unmounted legs stay NOT_CONNECTED / NO_DATA.';
   if (status.startsWith('OWNER-GATED')) return 'Owner-gated seat — no canonical Major Activity exists; no activity is invented to fill the seat.';
   if (status.includes('NO CANONICAL FEED')) return 'Not implemented — and no canonical feed exists to drive it.';
   return 'Not implemented — structural shell only; no workspace content is claimed.';
@@ -306,13 +306,16 @@ export const WorkspaceDetail: React.FC<{
       )}
       </Dex58ImmersiveShell>
       {/* DEX Practice on EVERY workspace detail (all 58: built,
-          generic, gated seats and CEX no-feed alike) — practice
-          mode at the recorded ladderTop, page-open sessions,
-          outcomes only from owner-pressed runs. */}
+          generic, the remaining gated seats ai-compute/modular,
+          identity/gamefi/socialfi opened honest-live 2026-12-14,
+          and CEX no-feed alike) — practice mode at the recorded
+          ladderTop, page-open sessions, outcomes only from
+          owner-pressed runs. */}
       {/* Package 2 rest: structured honest panel for workspaces
-          with no governed live source (gated seats, encyclopedia,
-          CEX shell via surface, and built structured workspaces
-          via WorkspaceSurface). Renders nothing elsewhere. */}
+          with no governed live source (the 2 structured,
+          globe/encyclopedia; CEX shell via surface, and built
+          structured workspaces via WorkspaceSurface). Renders
+          nothing elsewhere. */}
       {!(isBuiltWorkspace(id) || id === 'cex-intelligence') ? (
         <>
           <WorkspaceModeBar id={id} />

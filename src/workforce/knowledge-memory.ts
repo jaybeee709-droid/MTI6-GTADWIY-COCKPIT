@@ -48,7 +48,7 @@
  * as a labelled retrieval suggestion, never as knowledge.
  *
  * World Engine — taxonomy graph, not a live shared brain: live
- * run (976 nodes / 1,026 edges) and frozen snapshot (892 nodes /
+ * run (976 nodes / 1,026 edges) and frozen snapshot (895 nodes /
  * 960 edges) kept separate by runKind (LIVE|FROZEN) + runId +
  * runAt on every record; NEVER merged; no cross-run edges; a
  * query names its run or is refused (no default run); combined
@@ -414,10 +414,10 @@ export const WORLD_ENGINE_RUNS: Record<WorldEngineRunKind, WorldEngineRun> = {
     runKind: 'FROZEN',
     runId: 'frozen',
     runAt: 0,
-    nodes: 892,
+    nodes: 895,
     edges: 960,
     isolatedNodes: 74,
-    note: 'Frozen snapshot — 892 nodes / 960 edges; reference, never current truth.',
+    note: 'Frozen snapshot — 895 nodes / 960 edges; reference, never current truth.',
   },
 };
 

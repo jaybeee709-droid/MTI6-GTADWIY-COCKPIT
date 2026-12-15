@@ -243,7 +243,7 @@ export const EarningsImmersiveShell: React.FC<{
         {(['ALL', ...EARNINGS_SCREEN_GROUPS] as const).map((g) => (
           <button key={g} type="button" role="tab" aria-selected={group === g}
             onClick={() => setGroup(g)}
-            className={`min-h-[44px] rounded-full border px-3 font-mono text-[10px] ${group === g ? 'bg-[#00B7FF] font-bold text-black' : 'border-white/20 bg-[#101010] text-white'}`}>
+            className={`min-h-[44px] rounded-full border px-3 font-mono text-[10px] ${group === g ? 'bg-[#00B7FF] font-bold text-black' : 'border-white/20 bg-[#0B1226] text-white'}`}>
             {g === 'ALL' ? `ALL ${screens.length}` : `${g.toUpperCase()} · ${filterEarningsScreens(screens, g).length}`}
           </button>
         ))}
@@ -287,7 +287,7 @@ export const EarningsImmersiveShell: React.FC<{
           onClick={(e) => { if (e.target === e.currentTarget) setSelectedId(null); }}>
           <div ref={dialogRef}
             className={`flex w-full flex-col overflow-hidden rounded-2xl border border-[#8B5CFF]/60 bg-[#0b0b0b] shadow-[0_0_60px_rgba(139,92,255,0.35)] ${resizeAllowed ? SIZE_CLASS[size] : 'max-w-3xl max-h-[92dvh]'}`}>
-            <div className="flex flex-wrap items-center gap-1.5 border-b border-white/10 p-2.5">
+            <div className="flex flex-wrap items-center gap-1.5 border-b border-[#2E7CF6]/20 p-2.5">
               <span className="mr-1 font-mono text-sm font-bold text-white">
                 <span style={{ color: TONE_HEX[earningsStarTone({ state: sel.state })] }}>★</span>{' '}
                 {sel.label}
@@ -392,7 +392,7 @@ export const EarningsImmersiveShell: React.FC<{
                     )}
                     <div className="grid gap-1.5 sm:grid-cols-2">
                       {sel.sublayers.map((sub) => (
-                        <div key={sub.id} className="rounded-lg bg-[#151515] p-2.5">
+                        <div key={sub.id} className="rounded-lg bg-[#0E1834]/80 p-2.5">
                           <p className="font-mono text-[11px] text-white">
                             {sub.label}{' '}
                             <span className="text-[9px] text-[#B8B8B8]">{sub.state}</span>
@@ -449,14 +449,14 @@ export const EarningsImmersiveShell: React.FC<{
 
               {/* Related constellation, labelled */}
               {related.length > 0 && (
-                <div className="mt-4 border-t border-white/10 pt-3">
+                <div className="mt-4 border-t border-[#2E7CF6]/20 pt-3">
                   <p className="font-mono text-[9px] tracking-widest text-[#00B7FF]">
                     RELATED CONSTELLATION — SAME GROUP / SHARED CANONICAL LANE / SEAM HOME
                   </p>
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
                     {related.map((rel) => (
                       <button key={rel.id} type="button" onClick={() => open(rel)}
-                        className="min-h-[44px] rounded-full border border-white/20 bg-[#101010] px-3 font-mono text-[10px] text-white">
+                        className="min-h-[44px] rounded-full border border-white/20 bg-[#0B1226] px-3 font-mono text-[10px] text-white">
                         <span style={{ color: TONE_HEX[earningsStarTone({ state: rel.state })] }}>★</span>{' '}
                         {rel.label}
                       </button>

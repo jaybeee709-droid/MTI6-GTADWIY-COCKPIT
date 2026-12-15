@@ -3,11 +3,18 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 import SectionShell, { shellStyles } from '../components/SectionShell';
 import TruthBlock from '../components/TruthBlock';
 import HardAssetsPanel from '../components/HardAssetsPanel';
+import MiningAppsPanel from '../components/MiningAppsPanel';
 import EarningsVenturesPanel from '../components/EarningsVenturesPanel';
+import MiningGiftPanel from '../components/MiningGiftPanel';
+import MiningSourcesPanel from '../components/MiningSourcesPanel';
+import EarningSourcesPanel from '../components/EarningSourcesPanel';
+import MiningPerfectionPanel from '../components/MiningPerfectionPanel';
 import WorldEngineMapPanel from '../components/WorldEngineMapPanel';
 import BotExpansionPanel from '../components/BotExpansionPanel';
 import EarningsImmersivePanel from '../components/EarningsImmersivePanel';
 import EarningsEnginePanel from '../components/EarningsEnginePanel';
+import EarningsMapModesPanel from '../components/EarningsMapModesPanel';
+import EarningsScreensPanel from '../components/EarningsScreensPanel';
 import { sectionById } from '../data/sections';
 import { createSessionStore } from '../storage/adapter';
 import { colors } from '../theme/tokens';
@@ -108,6 +115,23 @@ export default function EarningsScreen() {
         state="UNAVAILABLE"
         note="No connected financial authority behind this screen, so earnings totals are unavailable — a dash, never zero. Categories, D4 rules, and recorded progress below are real recorded state on this device."
       />
+      {/* Quest header (owner Dec 14 design pass, web parity):
+          navy/gold classy card, tier + ring counts from RECORDED
+          discovery only — never earnings, never fake XP. */}
+      <View style={[shellStyles.card, {
+        backgroundColor: '#0A1B3D', borderColor: '#2E7CF6', borderTopColor: colors.gold,
+        borderTopWidth: 2, borderRadius: 16,
+      }]}>
+        <Text style={[shellStyles.heading, { color: colors.gold }]}>
+          QUEST BOARD · LEVEL {summary.level}
+        </Text>
+        <Text style={shellStyles.caption}>
+          Explored {summary.discovered}/{summary.total} categories · {summary.totalRecords}{' '}
+          recorded opportunit{summary.totalRecords === 1 ? 'y' : 'ies'} · tier from recorded
+          discovery only. Gold = value, violet = STAR, green only when verified profit exists.
+          Empty lanes read NOT_CONNECTED — classy, never faked.
+        </Text>
+      </View>
       {/* Earnings Immersive: smaller World Engine Map centre, grouped
           stars around (rentals/platforms/rewards/ventures/metals),
           tap -> immersive detail, mission to-dos. Phone = tablet. */}
@@ -143,6 +167,10 @@ export default function EarningsScreen() {
       {/* Track E Earnings World Engine: same shared contract,
           phone = tablet, NO_PINS/NO_DATA until sourced. */}
       <EarningsEnginePanel />
+      {/* Named earnings screens (platforms / gold-gems-diamonds /
+          mobiles / rentals): same single-home contract as web,
+          pop-up detail per screen, recorded-visit quest progress. */}
+      <EarningsScreensPanel />
       <View style={shellStyles.card}>
         <Text style={shellStyles.heading}>Missions — recorded activity only</Text>
         {summary.missions.map((m) => (
@@ -246,7 +274,17 @@ export default function EarningsScreen() {
           same setup phone/tablet, honest NO_DATA, owner-entered
           holdings only. No new section/tab/count. */}
       <EarningsVenturesPanel />
+      {/* Mining + Gift Quest Board (Lane B): same shared
+          catalogue, DISCOVERED only, links out, nothing joined. */}
+      <MiningGiftPanel />
+      <MiningSourcesPanel />
+      <EarningSourcesPanel />
       <HardAssetsPanel />
+      {/* Lane AA parity card: Earnings World map modes, same
+          registry as web. No new section/tab/count. */}
+      <EarningsMapModesPanel />
+      <MiningAppsPanel surface="earnings" />
+      <MiningPerfectionPanel />
     </SectionShell>
   );
 }

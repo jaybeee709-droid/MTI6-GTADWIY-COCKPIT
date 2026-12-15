@@ -1,13 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import SectionShell, { shellStyles } from '../components/SectionShell';
-import Dex58ImmersivePanel from '../components/Dex58ImmersivePanel';
+import Dex58ImmersivePanel, { DEX58_COUNTS } from '../components/Dex58ImmersivePanel';
+import MiningAppsPanel from '../components/MiningAppsPanel';
 import TruthBlock from '../components/TruthBlock';
 import { sectionById } from '../data/sections';
 import { readLifecycle, readWorkspaceCoverage } from '../data/registry';
 import { fetchPrices, type MoneyRadarRead } from '../data/moneyRadar';
 import { createSessionStore } from '../storage/adapter';
 import { useResponsive } from '../theme/useResponsive';
+import { colors } from '../theme/tokens';
 import {
   WORKSPACE_MODES,
   assignedMode,
@@ -86,7 +88,9 @@ function EvidenceRows({ title, rows }: { title: string; rows: EvidenceRow[] }) {
 /** Queued + structured intelligence for the selected workspace,
  *  from the shared single-home contracts (same as web):
  *  dependency/cascade map, tokenomics/treasury/MEV evidence,
- *  gated-seat checklists, risk matrix, opportunity pipeline,
+ *  gated-seat checklists (record empty since identity/gamefi/
+ *  socialfi opened 2026-12-14 — rendered honestly, no seat is
+ *  invented), risk matrix, opportunity pipeline,
  *  encyclopedia/globe registry summaries, depth-2 NO_DATA.
  *  Everything unmeasured reads UNKNOWN/UNMEASURED/NO_DATA. */
 function WorkspaceIntelligence({ workspaceId }: { workspaceId: string }) {
@@ -131,12 +135,24 @@ function WorkspaceIntelligence({ workspaceId }: { workspaceId: string }) {
       {gated ? (
         <>
           <Text style={shellStyles.rowLabel}>OWNER_GATED seat — mounted: no</Text>
-          {gated.checklist.map((item) => (
-            <Text key={item.item} style={shellStyles.caption}>
-              • {item.item}: {item.state} — {item.evidenceNeeded}
+          {gated.checklist.length > 0 ? (
+            gated.checklist.map((item) => (
+              <Text key={item.item} style={shellStyles.caption}>
+                • {item.item}: {item.state} — {item.evidenceNeeded}
+              </Text>
+            ))
+          ) : (
+            <Text style={shellStyles.caption}>
+              Checklist NO_DATA — no evidence rows are recorded for this seat; none are invented.
             </Text>
-          ))}
+          )}
         </>
+      ) : ['identity', 'gamefi', 'socialfi'].includes(workspaceId) ? (
+        <Text style={shellStyles.caption}>
+          Gate opened by owner ruling 2026-12-14 — no OWNER_GATED seat record remains for this
+          workspace in the shared contract. Honest-live surface; execution DISABLED, and
+          unmeasured reads UNKNOWN / NO_DATA, never zero.
+        </Text>
       ) : null}
       {workspaceId === 'risk' ? (
         <>
@@ -173,8 +189,9 @@ function WorkspaceIntelligence({ workspaceId }: { workspaceId: string }) {
       {workspaceId === 'globe' ? (
         <Text style={shellStyles.caption}>
           Registry: {globeRegistrySummary().total} workspaces, {globeRegistrySummary().gatedSeats}{' '}
-          gated seats, verified crypto locations NONE_RECORDED. Live/structured panel split
-          UNKNOWN on mobile until the panel mapping moves to the shared package.{' '}
+          gated seats, verified crypto locations NONE_RECORDED. Panel split{' '}
+          {DEX58_COUNTS.livePanels}/{DEX58_COUNTS.total} live + {DEX58_COUNTS.structured}{' '}
+          structured (identity/gamefi/socialfi opened 2026-12-14).{' '}
           {globeRegistrySummary().d6}
         </Text>
       ) : null}
@@ -257,7 +274,7 @@ export default function CryptoWorldScreen() {
                   onPress={() => modeStore.set({ ...modeStore.get(), [row.id]: m.id })}
                   accessibilityRole="button"
                   accessibilityLabel={`${row.title} mode ${m.label}`}
-                  style={[shellStyles.chip, mode === m.id && { borderColor: '#00d4ff' }]}
+                  style={[shellStyles.chip, mode === m.id && { borderColor: colors.blueElectric }]}
                 >
                   <Text style={shellStyles.chipText}>{m.label}</Text>
                 </Pressable>
@@ -422,6 +439,7 @@ export default function CryptoWorldScreen() {
               resize setup phone = tablet; doctrine
               docs/DEX58-IMMERSIVE.md. In-session layout only. */}
           <Dex58ImmersivePanel />
+          <MiningAppsPanel surface="crypto" />
         </>
       )}
       {lifecycle.ok && lifecycle.data ? (

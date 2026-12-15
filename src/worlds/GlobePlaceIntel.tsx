@@ -7,6 +7,7 @@ import { formatDistance, haversineMeters } from '../gps/geo';
 import { collectLocatedRecords } from '../gps/located';
 import { getPosition, useGpsSnapshot } from '../gps/store';
 import type { WorldGlobeCtx } from './WorldGlobe-context';
+import { WORLD_ENGINE_STATS } from '../world-engine-data';
 
 export function GlobePlaceIntel({ ctx }: { ctx: WorldGlobeCtx }) {
   const focusPoint = ctx.focusPoint;
@@ -430,8 +431,8 @@ export function GlobePlaceIntel({ ctx }: { ctx: WorldGlobeCtx }) {
             )}
           </div>
           <p className="font-mono text-[10px] leading-relaxed text-[#B8B8B8]">
-            WORLD ENGINE — canonical graph: 957 nodes · 1,007 relationships · 0 unresolved (live run
-            over canonical records). This place has no verified link into it: encyclopedia records
+            WORLD ENGINE — canonical graph: {WORLD_ENGINE_STATS.nodeCount} nodes · {WORLD_ENGINE_STATS.edgeCount} relationships · {WORLD_ENGINE_STATS.unresolvedCount} unresolved (frozen run
+            over canonical records; live counts are never merged with frozen). This place has no verified link into it: encyclopedia records
             (2,784) and entities (50) carry no location, and MTI6 never links by name alone.
             Opportunities: radar candidates carry no location — nothing to pin here (D6).
           </p>

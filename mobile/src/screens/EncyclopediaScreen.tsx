@@ -216,7 +216,7 @@ export default function EncyclopediaScreen() {
             onChangeText={setQuery}
             placeholder="Search title, definition, id, ancestor..."
             placeholderTextColor={colors.textMuted}
-            accessibilityLabel="Search Encyclopedia records"
+            accessibilityLabel="Search Encyclopedia titles"
             returnKeyType="search"
             style={shellStyles.input}
           />

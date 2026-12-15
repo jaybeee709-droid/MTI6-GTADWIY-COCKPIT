@@ -161,6 +161,64 @@ export function recordGlobeFocus(input: {
   return { record: violations.length === 0 ? record : null, violations };
 }
 
+/* ------------------------------------- recorded-place dataset seam */
+/** A place record from a sourced location dataset (e.g. the
+ *  BTC Map candidate probed 2026-12-14). Community verification
+ *  (a source's own verified_at) is recorded provenance, NEVER
+ *  owner verification: only OWNER_VERIFIED records with a
+ *  verifiedAt and coordinates provenance may become a recorded
+ *  focus / pin. Everything else is refused whole — D6 sphere-
+ *  only stands until the owner verifies records. */
+export interface RecordedPlaceRecord {
+  placeId: string;
+  label: string;
+  lat: number | null;
+  lon: number | null;
+  /** Dataset/source the record came from, named. */
+  source: string;
+  /** Source-side element anchor (e.g. OSM element id), if any. */
+  sourceAnchor?: string | null;
+  verificationState: 'OWNER_VERIFIED' | 'COMMUNITY_VERIFIED' | 'UNVERIFIED';
+  /** Owner verification time; required for OWNER_VERIFIED. */
+  verifiedAt?: string | null;
+  coordinatesProvenance: string;
+}
+
+export function recordedPlaceFocus(
+  place: RecordedPlaceRecord,
+  recordedAt: string,
+): { record: GlobeFocusRecord | null; violations: string[] } {
+  const violations: string[] = [];
+  if (!place.placeId?.trim()) violations.push('place-id-required');
+  if (!place.source?.trim()) violations.push('place-source-required');
+  if (!place.coordinatesProvenance?.trim())
+    violations.push('coordinates-provenance-required');
+  if (place.verificationState !== 'OWNER_VERIFIED')
+    violations.push('place-not-owner-verified');
+  if (place.verificationState === 'OWNER_VERIFIED' &&
+    (!place.verifiedAt || Number.isNaN(Date.parse(place.verifiedAt))))
+    violations.push('owner-verified-at-required');
+  if (place.verifiedAt && !Number.isNaN(Date.parse(place.verifiedAt)) &&
+    Date.parse(place.verifiedAt) > Date.parse(recordedAt))
+    violations.push('owner-verified-at-in-future');
+  // A place record without coordinates is not a place: refuse
+  // rather than mint a coordinate-less RECORDED_PLACE focus.
+  if (!isValidFocusCoordinate(place.lat, place.lon))
+    violations.push('place-coordinates-required');
+  if (violations.length) return { record: null, violations };
+  return recordGlobeFocus({
+    id: `place-${place.placeId.trim()}`,
+    label: place.label,
+    lat: place.lat, lon: place.lon,
+    sourceKind: 'RECORDED_PLACE',
+    provenance:
+      `Owner-verified place ${place.placeId.trim()} from ${place.source.trim()}` +
+      (place.sourceAnchor?.trim() ? ` (${place.sourceAnchor.trim()})` : '') +
+      `, verified ${place.verifiedAt}; coordinates: ${place.coordinatesProvenance.trim()}`,
+    recordedAt,
+  });
+}
+
 /* ------------------------------------------------------ freshness */
 export type FocusFreshness = 'FRESH' | 'AGING' | 'STALE' | 'UNKNOWN';
 
@@ -331,6 +389,31 @@ export function globeFocusContractViolations(): string[] {
   if (focusFreshness('2999-01-01T00:00:00Z', now).freshness !== 'UNKNOWN') {
     v.push('future-timestamp-trusted');
   }
+  const community = recordedPlaceFocus({
+    placeId: 'btcmap-1', label: 'Community Place', lat: 40.85, lon: -73.9,
+    source: 'BTC Map', sourceAnchor: 'node:1',
+    verificationState: 'COMMUNITY_VERIFIED', verifiedAt: '2026-01-01',
+    coordinatesProvenance: 'as mapped',
+  }, now.toISOString());
+  if (community.record !== null ||
+    !community.violations.includes('place-not-owner-verified'))
+    v.push('community-verified-place-accepted');
+  const ownerVerified = recordedPlaceFocus({
+    placeId: 'owner-1', label: 'Owner Place', lat: 40.85, lon: -73.9,
+    source: 'owner dataset', verificationState: 'OWNER_VERIFIED',
+    verifiedAt: now.toISOString(), coordinatesProvenance: 'owner recorded',
+  }, now.toISOString());
+  if (!ownerVerified.record ||
+    ownerVerified.record.sourceKind !== 'RECORDED_PLACE')
+    v.push('owner-verified-place-refused');
+  const coordless = recordedPlaceFocus({
+    placeId: 'owner-2', label: 'Coordless Place', lat: null, lon: null,
+    source: 'owner dataset', verificationState: 'OWNER_VERIFIED',
+    verifiedAt: now.toISOString(), coordinatesProvenance: 'owner recorded',
+  }, now.toISOString());
+  if (coordless.record !== null ||
+    !coordless.violations.includes('place-coordinates-required'))
+    v.push('coordless-place-accepted');
   return v;
 }
 

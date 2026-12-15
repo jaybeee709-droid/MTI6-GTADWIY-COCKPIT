@@ -26,9 +26,13 @@
  * execute, or fabricate trades/profits/returns/activity. There
  * is no EXECUTE rung: every workspace's practice mode tops out
  * at its recorded ladderTop (MONITOR/ANALYZE/RECOMMEND/
- * SIMULATE/PREPARE). Owner-gated seats practice as honest gated
- * reviews (no activity invented to fill the seat); CEX
- * Intelligence practices as NO_CANONICAL_FEED (no feed invented).
+ * SIMULATE/PREPARE). The remaining owner-gated registry seats
+ * (ai-compute/modular) practice as honest gated reviews (no
+ * activity invented to fill the seat); identity/gamefi/socialfi
+ * were opened honest-live by owner ruling 2026-12-14 and practice
+ * as ordinary ungated workspaces at their recorded ladderTop;
+ * CEX Intelligence practices as NO_CANONICAL_FEED (no feed
+ * invented).
  * A task above a workspace's ladderTop is refused and recorded
  * BLOCKED_BY_LADDER — the refusal is the outcome.
  *
@@ -161,8 +165,8 @@ export const PRACTICE_CURRICULUM: PracticeDay[] = [
   { day: 1, title: 'Core orientation', focus: 'Monitor the core surfaces and read the Money Radar board as recorded.', kinds: ['workspace-review', 'radar-review', 'depth-check'], workspaceIds: byGroup('core'), exitCriteria: 'Every core workspace reviewed once; radar state recorded as observed or NO_DATA.' },
   { day: 2, title: 'Trading & routing feel', focus: 'DEX quotes (quote-only), route comparison, CEX honest no-feed, flash-loan simulation vocabulary.', kinds: ['workspace-review', 'quote-check', 'route-compare', 'depth-check'], workspaceIds: [...byGroup('trading'), ...byGroup('routing')], exitCriteria: 'A real quote observation or honest NO_DATA recorded; routes compared from recorded legs only.' },
   { day: 3, title: 'Yield & capital', focus: 'Risk/cost profiles by dimension (UNKNOWN never zero), radar candidates, simulator from recorded opportunities.', kinds: ['workspace-review', 'risk-profile', 'radar-review', 'simulator', 'depth-check'], workspaceIds: byGroup('yield'), exitCriteria: 'Each yield workspace profiled; any simulation is SIMULATION_ONLY from a recorded opportunity or NO_DATA.' },
-  { day: 4, title: 'Derivatives & infrastructure', focus: 'Recorded depth where it exists, NOT_CONNECTED where no feed exists, gated seats reviewed honestly.', kinds: ['workspace-review', 'risk-profile', 'route-compare', 'depth-check'], workspaceIds: [...byGroup('derivatives'), ...byGroup('infrastructure')], exitCriteria: 'No feed invented for futures/options or gated seats; every gap recorded as a lesson.' },
-  { day: 5, title: 'Specialized economies', focus: 'BTCFi/RWA/NFT-Fi/prediction/oracle/insurance/governance/gauges/payments plus gated GameFi/SocialFi review.', kinds: ['workspace-review', 'risk-profile', 'depth-check'], workspaceIds: byGroup('specialized'), exitCriteria: 'All 58 workspaces have now been practiced at least once across Days 1–5.' },
+  { day: 4, title: 'Derivatives & infrastructure', focus: 'Recorded depth where it exists, NOT_CONNECTED where no feed exists, identity opened honest-live, remaining gated seats (ai-compute/modular) reviewed honestly.', kinds: ['workspace-review', 'risk-profile', 'route-compare', 'depth-check'], workspaceIds: [...byGroup('derivatives'), ...byGroup('infrastructure')], exitCriteria: 'No feed invented for futures/options or the remaining gated seats; every gap recorded as a lesson.' },
+  { day: 5, title: 'Specialized economies', focus: 'BTCFi/RWA/NFT-Fi/prediction/oracle/insurance/governance/gauges/payments plus GameFi/SocialFi opened honest-live (2026-12-14) review.', kinds: ['workspace-review', 'risk-profile', 'depth-check'], workspaceIds: byGroup('specialized'), exitCriteria: 'All 58 workspaces have now been practiced at least once across Days 1–5.' },
   { day: 6, title: 'DEX deep practice + D6 dry-run', focus: 'Repeat quotes/routes/simulator on the DEX seats and run the D6 dry-run cycle (would-trade/would-skip records only).', kinds: ['quote-check', 'route-compare', 'simulator', 'd6-dry-run', 'prepare-checklist', 'depth-check'], workspaceIds: DEX_DEEP_WORKSPACES, exitCriteria: 'Dry-run log reviewed by Daniel before any live-pilot discussion; nothing signed or sent.' },
   { day: 7, title: 'Full sweep & lessons', focus: 'Review all 58 workspaces again, read the session log and lessons, decide what practice proved and what stayed NO_DATA.', kinds: ['workspace-review', 'depth-check'], workspaceIds: CRYPTO_WORKSPACES.map((w) => w.id), exitCriteria: 'Session log + lessons reviewed; NO_DATA list is the honest agenda for source wiring.' },
 ];

@@ -75,14 +75,14 @@ export const EarningsSitemapPanel: React.FC<{
           {node.children.length > 0 ? (
             <button type="button" onClick={() => toggle(node.id)}
               aria-expanded={isOpen} aria-label={`${isOpen ? 'Collapse' : 'Expand'} ${node.label}`}
-              className="min-h-[44px] min-w-[44px] shrink-0 rounded-lg border border-white/10 bg-[#151515] text-[#B8B8B8] flex items-center justify-center">
+              className="min-h-[44px] min-w-[44px] shrink-0 rounded-lg border border-[#2E7CF6]/20 bg-[#0E1834]/80 text-[#B8B8B8] flex items-center justify-center">
               {isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
             </button>
           ) : <span className="min-w-[44px] shrink-0" aria-hidden="true" />}
           <button type="button" onClick={() => setSelectedId(node.id)}
             aria-pressed={selected?.id === node.id}
-            className={`min-h-[44px] flex-1 rounded-lg border bg-[#151515] px-3 py-2 text-left flex items-center justify-between gap-2 ${
-              selected?.id === node.id ? 'border-[#00B7FF]' : 'border-white/10'}`}>
+            className={`min-h-[44px] flex-1 rounded-lg border bg-[#0E1834]/80 px-3 py-2 text-left flex items-center justify-between gap-2 ${
+              selected?.id === node.id ? 'border-[#00B7FF]' : 'border-[#2E7CF6]/20'}`}>
             <span className="text-xs font-semibold text-white">{node.label}</span>
             <span className={`shrink-0 rounded border px-1.5 py-0.5 font-mono text-[9px] ${STATE_STYLE[node.state]}`}>
               {node.state}
@@ -96,7 +96,7 @@ export const EarningsSitemapPanel: React.FC<{
 
   return (
     <section aria-label="Earnings World sitemap"
-      className="rounded-xl border border-white/10 bg-[#101010] p-4 space-y-3">
+      className="rounded-xl border border-[#2E7CF6]/20 bg-[#0B1226] p-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 font-mono text-xs text-[#00B7FF]">
           <MapIcon className="h-4 w-4" />
@@ -123,7 +123,7 @@ export const EarningsSitemapPanel: React.FC<{
             <button key={f} type="button" onClick={() => setFilter(f)} aria-pressed={filter === f}
               className={`min-h-[44px] rounded-lg px-3 font-mono text-[10px] ${
                 filter === f ? 'bg-[#00B7FF] text-[#050505] font-bold'
-                  : 'bg-[#151515] text-[#B8B8B8] border border-white/10'}`}>
+                  : 'bg-[#0E1834]/80 text-[#B8B8B8] border border-[#2E7CF6]/20'}`}>
               {f}
             </button>
           ))}
@@ -134,13 +134,13 @@ export const EarningsSitemapPanel: React.FC<{
         <div className="space-y-1 max-h-[32rem] overflow-y-auto pr-1">
           {EARNINGS_SITEMAP.map((node) => row(node, 0))}
           {matches.length === 0 && (
-            <p className="rounded-lg border border-white/10 bg-[#151515] p-3 font-mono text-[11px] text-[#B8B8B8]">
+            <p className="rounded-lg border border-[#2E7CF6]/20 bg-[#0E1834]/80 p-3 font-mono text-[11px] text-[#B8B8B8]">
               NO_MATCH — no sitemap lane matches this search. Nothing is invented to fill the gap.
             </p>
           )}
         </div>
 
-        <div className="rounded-lg border border-white/10 bg-[#050505] p-3 space-y-2 self-start">
+        <div className="rounded-lg border border-[#2E7CF6]/20 bg-[#050505] p-3 space-y-2 self-start">
           {selected ? (
             <>
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -160,14 +160,14 @@ export const EarningsSitemapPanel: React.FC<{
               </p>
               <dl className="space-y-1 font-mono text-[10px] leading-relaxed">
                 {(['screen', 'dashboard', 'bots', 'opportunities', 'mapFilter'] as const).map((key) => (
-                  <div key={key} className="rounded bg-[#151515] border border-white/10 px-2 py-1.5">
+                  <div key={key} className="rounded bg-[#0E1834]/80 border border-[#2E7CF6]/20 px-2 py-1.5">
                     <dt className={key === 'bots' ? 'text-[#8B5CFF]' : 'text-[#00B7FF]'}>
                       {key.toUpperCase()} · {selected.seams[key].state} · {selected.seams[key].ref}
                     </dt>
                     <dd className="text-[#B8B8B8]">{selected.seams[key].note}</dd>
                   </div>
                 ))}
-                <div className="rounded bg-[#151515] border border-white/10 px-2 py-1.5">
+                <div className="rounded bg-[#0E1834]/80 border border-[#2E7CF6]/20 px-2 py-1.5">
                   <dt className="text-[#00B7FF]">
                     IMMERSIVE STORE · {selected.immersiveStore.state} · {selected.immersiveStore.templateId}
                   </dt>
@@ -182,7 +182,7 @@ export const EarningsSitemapPanel: React.FC<{
                     : `OPEN SCREEN: ${(selected.route as EarningsSitemapRoute).toUpperCase()}`}
                 </button>
               ) : (
-                <p className="rounded-lg border border-[#FFB020]/40 bg-[#151515] p-3 font-mono text-[10px] leading-relaxed text-[#FFB020]">
+                <p className="rounded-lg border border-[#FFB020]/40 bg-[#0E1834]/80 p-3 font-mono text-[10px] leading-relaxed text-[#FFB020]">
                   STRUCTURED PLACEHOLDER — this lane is declared architecture. No screen, feed, price,
                   listing, or activity exists for it yet, so none is shown. Discovery records real,
                   sourced entries first; Daniel approves before anything executes.
@@ -195,7 +195,7 @@ export const EarningsSitemapPanel: React.FC<{
         </div>
       </div>
 
-      <p className="font-mono text-[10px] leading-relaxed text-white/40">
+      <p className="font-mono text-[10px] leading-relaxed text-white/60">
         CANONICAL LANES WITHOUT A SITEMAP NODE (still in the hub 20, never removed):{' '}
         {unmappedCanonicalCategories().join(' · ') || 'none'}
       </p>

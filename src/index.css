@@ -75,7 +75,7 @@ body { overscroll-behavior-y: none; }
 @media (pointer: coarse) {
   .mti6-touch { min-height: 44px; min-width: 44px; }
   button, a[role='button'], [role='button'] { touch-action: manipulation; }
-  select { min-height: 44px; }
+  select, input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='color']), textarea, summary { min-height: 44px; }
 }
 @media (prefers-contrast: more) {
   :focus-visible, [tabindex]:focus-visible { outline-width: 3px; }

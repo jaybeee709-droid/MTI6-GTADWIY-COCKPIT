@@ -13,13 +13,15 @@
 // registry detail the index does not display — they stay in the
 // canonical registry only, never duplicated here.
 //
-// Honest-state reading of the registry (verified 2026-12-01):
+// Honest-state reading of the registry (verified 2026-12-01;
+// counts updated 2026-12-14 when identity/gamefi/socialfi were
+// opened honest-live by owner ruling):
 // 58 workspaces — Core 14, Trading 6, Routing 2, Yield/Capital 12,
 // Derivatives 5, Infrastructure 8, Specialized 11.
-// status111: PARTIAL 51, EXISTS 1 (Crypto Encyclopedia), NOT
+// status111: PARTIAL 54 (including Identity, GameFi, SocialFi,
+// opened 2026-12-14), EXISTS 1 (Crypto Encyclopedia), NOT
 // IMPLEMENTED 0, NOT IMPLEMENTED · NO CANONICAL FEED 1 (CEX
-// Intelligence), OWNER-GATED SEAT 5 (AI / Compute, Modular,
-// Identity, GameFi, SocialFi).
+// Intelligence), OWNER-GATED SEAT 2 (AI / Compute, Modular).
 // executionCapability is EXECUTION DISABLED on every registry row and
 // EXECUTE appears in no row's ladderTop — no workspace here can
 // execute anything.
@@ -109,13 +111,13 @@ export const CRYPTO_WORKSPACES: CryptoWorkspaceRow[] = [
   { id: 'depin', title: 'DePIN', group: 'infrastructure', status: 'PARTIAL', ladderTop: 'RECOMMEND', gated: false, frame: 'full' },
   { id: 'ai-compute', title: 'AI / Compute', group: 'infrastructure', status: 'OWNER-GATED SEAT', ladderTop: 'MONITOR', gated: true, frame: 'seat' },
   { id: 'modular', title: 'Modular Infrastructure', group: 'infrastructure', status: 'OWNER-GATED SEAT', ladderTop: 'MONITOR', gated: true, frame: 'seat' },
-  { id: 'identity', title: 'Identity Infrastructure', group: 'infrastructure', status: 'OWNER-GATED SEAT', ladderTop: 'MONITOR', gated: true, frame: 'seat' },
+  { id: 'identity', title: 'Identity Infrastructure', group: 'infrastructure', status: 'PARTIAL', ladderTop: 'MONITOR', gated: false, frame: 'full' },
   // Specialized Economies (11)
   { id: 'btcfi', title: 'BTCFi', group: 'specialized', status: 'PARTIAL', ladderTop: 'RECOMMEND', gated: false, frame: 'full' },
   { id: 'rwa', title: 'RWA', group: 'specialized', status: 'PARTIAL', ladderTop: 'RECOMMEND', gated: false, frame: 'full' },
   { id: 'nftfi', title: 'NFT-Fi', group: 'specialized', status: 'PARTIAL', ladderTop: 'RECOMMEND', gated: false, frame: 'full' },
-  { id: 'gamefi', title: 'GameFi', group: 'specialized', status: 'OWNER-GATED SEAT', ladderTop: 'MONITOR', gated: true, frame: 'seat' },
-  { id: 'socialfi', title: 'SocialFi', group: 'specialized', status: 'OWNER-GATED SEAT', ladderTop: 'MONITOR', gated: true, frame: 'seat' },
+  { id: 'gamefi', title: 'GameFi', group: 'specialized', status: 'PARTIAL', ladderTop: 'MONITOR', gated: false, frame: 'full' },
+  { id: 'socialfi', title: 'SocialFi', group: 'specialized', status: 'PARTIAL', ladderTop: 'MONITOR', gated: false, frame: 'full' },
   { id: 'prediction', title: 'Prediction Markets', group: 'specialized', status: 'PARTIAL', ladderTop: 'ANALYZE', gated: false, frame: 'full' },
   { id: 'oracle', title: 'Oracle Markets / Oracle Intelligence', group: 'specialized', status: 'PARTIAL', ladderTop: 'ANALYZE', gated: false, frame: 'full' },
   { id: 'insurance', title: 'Insurance / Risk Underwriting', group: 'specialized', status: 'PARTIAL', ladderTop: 'RECOMMEND', gated: false, frame: 'full' },

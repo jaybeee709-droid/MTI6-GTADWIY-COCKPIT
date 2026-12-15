@@ -174,7 +174,7 @@ export const AppearanceStudio: React.FC<{
                 type="color"
                 value={value}
                 onChange={(e) => setValue(e.target.value)}
-                className="h-9 w-14 cursor-pointer rounded border border-white/15 bg-[#101010]"
+                className="h-11 w-14 cursor-pointer rounded border border-white/15 bg-[#101010]"
               />
               <span className="font-mono text-[10px]">{value}</span>
             </label>
@@ -303,7 +303,7 @@ export const AppearanceStudio: React.FC<{
               </button>
             ))}
             {a.starGlow === 'custom' && (
-              <input type="color" value={a.starGlowCustom} onChange={(e) => set({ starGlowCustom: e.target.value })} className="h-9 w-14 cursor-pointer rounded border border-white/15 bg-[#101010]" />
+              <input type="color" aria-label="Custom STAR glow colour" value={a.starGlowCustom} onChange={(e) => set({ starGlowCustom: e.target.value })} className="h-9 w-14 cursor-pointer rounded border border-white/15 bg-[#101010]" />
             )}
           </div>
           <div className="flex flex-wrap gap-4 text-xs text-[#B8B8B8]">

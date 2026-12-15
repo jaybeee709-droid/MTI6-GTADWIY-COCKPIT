@@ -10,6 +10,7 @@ import {
   meaningStarColour,
   type MeaningStarDensity,
   type MeaningStarFilter,
+  type MeaningStarState,
 } from '../../../packages/knowledge-data/src/meaning-stars';
 import {
   CELEBRATION_LEVELS,
@@ -22,9 +23,23 @@ import {
   type MeaningStarsSettings,
 } from '../../../packages/knowledge-data/src/meaning-stars-victory';
 import {
-  constellationOverlaps, parseStarQuery, starMemberships,
+  constellationOverlaps, parseStarQuery, recordedConstellationsFromGroups,
+  resolveStarView, starFreshness, starMemberships,
   starRelationshipLines, summarizeStarUniverse,
+  type RecordedStarGroup, type StarQuery,
 } from '../../../packages/knowledge-data/src/meaning-stars-depth';
+
+/**
+ * Recorded-registry wiring point (web parity, Dec 14). No recorded
+ * star/group registry is connected on mobile yet, so both lists are
+ * honestly empty and every quest count below reads UNKNOWN — never
+ * a measured zero, never a padded sky. When a registry lands, hand
+ * its recorded states/groups in here and the map, trace, pop-up
+ * detail and quest counts light up from recorded data only.
+ */
+const REGISTRY_CONNECTED = false;
+const RECORDED_STARS: readonly MeaningStarState[] = [];
+const RECORDED_GROUPS: readonly RecordedStarGroup[] = [];
 
 /**
  * Intelligent Meaning Stars on phone + tablet (same setup, tablet
@@ -40,6 +55,14 @@ import {
  * win, badge or bot activity. Settings here are session state
  * normalized through the shared contract; durable mobile settings
  * storage is PLANNED (no fake persistence claim).
+ *
+ * Web parity (Dec 14): star map plotting recorded stars only
+ * (display-only golden-angle layout, never geography), violet
+ * trace lines for RECORDED constellations only, tap-a-star pop-up
+ * detail with recorded relationship lines, trace-focus dimming
+ * non-neighbours, constellation quest counts from recorded
+ * memberships/overlaps. With no registry connected the map is an
+ * honest empty sky (NO_DATA) and quest counts read UNKNOWN.
  */
 export default function MeaningStarsPanel() {
   const layout = useResponsive();
@@ -48,6 +71,15 @@ export default function MeaningStarsPanel() {
   );
   const [command, setCommand] = useState('');
   const [reply, setReply] = useState<string | null>(null);
+  const [query, setQuery] = useState<StarQuery | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [trace, setTrace] = useState(true);
+  const [viewedIds, setViewedIds] = useState<ReadonlySet<string>>(new Set());
+  const [mapSize, setMapSize] = useState({ width: 0, height: 0 });
+  const selectStar = (id: string | null) => {
+    setSelectedId(id);
+    if (id) setViewedIds((v) => new Set(v).add(id));
+  };
 
   const update = (patch: Partial<MeaningStarsSettings>) =>
     setSettings((s) => normalizeMeaningStarsSettings({ ...s, ...patch }).settings);
@@ -63,6 +95,52 @@ export default function MeaningStarsPanel() {
   const example = MEANING_STAR_CONSTELLATION_EXAMPLE;
   const showConstellations = settings.density === 'advanced'
     || settings.density === 'intelligence-universe';
+
+  /* Recorded-only derivations (same shared contract as web). */
+  const view = resolveStarView({
+    states: RECORDED_STARS, density: settings.density,
+    filter: settings.filter, query,
+  });
+  const visible = view.visible;
+  const byId = new Map(RECORDED_STARS.map((s) => [s.starId, s]));
+  const recorded = recordedConstellationsFromGroups(RECORDED_GROUPS);
+  const memberships = starMemberships(recorded.constellations);
+  const overlaps = constellationOverlaps(recorded.constellations);
+  const selected = selectedId ? byId.get(selectedId) ?? null : null;
+  const selectedRelations = selected
+    ? starRelationshipLines(selected.starId, recorded.constellations, RECORDED_STARS)
+    : null;
+  /* Recorded neighbours only — same RECORDED constellation, never
+   * a suggested relationship. */
+  const relatedIds = new Set<string>();
+  if (selected) {
+    for (const c of recorded.constellations) {
+      const ids = [c.hubStarId, ...c.memberStarIds];
+      if (ids.includes(selected.starId)) ids.forEach((i) => relatedIds.add(i));
+    }
+  }
+  /* Display layout only: deterministic golden-angle placement, so
+   * the map is stable between opens. Position is NOT geography and
+   * distance is NOT relationship strength — violet lines alone
+   * carry the recorded relationship. */
+  const starPos = new Map(visible.map((s, i) => {
+    const angle = i * 2.399963;
+    const radiusFrac = visible.length <= 1
+      ? 0 : 0.14 + 0.34 * Math.sqrt((i + 0.5) / visible.length);
+    return [s.starId, {
+      x: 0.5 + radiusFrac * Math.cos(angle),
+      y: 0.5 + radiusFrac * 0.82 * Math.sin(angle),
+    }];
+  }));
+  /* Quest counts: measured only when a registry is connected;
+   * until then UNKNOWN (amber caution), never a claimed zero. */
+  const questValue = (n: number) => (REGISTRY_CONNECTED ? String(n) : 'UNKNOWN');
+  const questTiles = [
+    { id: 'constellations', label: 'Recorded constellations', value: questValue(recorded.constellations.length) },
+    { id: 'memberships', label: 'Star memberships', value: questValue(memberships.length) },
+    { id: 'overlaps', label: 'Recorded overlaps', value: questValue(overlaps.length) },
+    { id: 'viewed', label: 'Viewed this session', value: String(viewedIds.size) },
+  ];
 
   const chip = (id: string, label: string, selected: boolean, onPress: () => void) => (
     <Pressable
@@ -118,7 +196,10 @@ export default function MeaningStarsPanel() {
             // AND priority AND found-by, same shared parse as web.
             const parsed = parseStarQuery(command);
             setReply(parsed.reply);
-            if (parsed.understood) update({ filter: parsed.filter });
+            if (parsed.understood) {
+              setQuery(parsed);
+              update({ filter: parsed.filter });
+            }
           }}
           style={styles.chip}
         >
@@ -130,8 +211,10 @@ export default function MeaningStarsPanel() {
           .map((f) => chip(
             f,
             f === 'all' ? 'All' : meaningStarColour(f).label.split(' — ')[0],
-            settings.filter === f,
-            () => update({ filter: f }),
+            settings.filter === f && !query,
+            // Colour tap clears any STAR compound query (web parity:
+            // a stale query never silently overrides a colour tap).
+            () => { setQuery(null); update({ filter: f }); },
           ))}
       </View>
       {reply ? <Text style={styles.caption}>STAR: {reply}</Text> : null}
@@ -139,6 +222,208 @@ export default function MeaningStarsPanel() {
         Recorded stars shown: none wired on mobile yet (NOT_CONNECTED),
         so every colour filter honestly matches an empty recorded set.
       </Text>
+
+      {/* Star map — recorded stars only. Violet lines join RECORDED
+          constellations; layout is display-only, never geography. */}
+      <View style={styles.rowBetween}>
+        <Text style={styles.subhead}>★ Star Map — Recorded Relationships</Text>
+        <View style={styles.chipRow}>
+          {chip('trace', trace ? 'Trace ON' : 'Trace OFF', trace,
+            () => setTrace((t) => !t))}
+          {selected ? chip('clear-focus', 'Clear focus', false,
+            () => selectStar(null)) : null}
+        </View>
+      </View>
+      <View
+        style={styles.starMap}
+        accessibilityLabel="Meaning Stars map of recorded stars"
+        onLayout={(e) => setMapSize({
+          width: e.nativeEvent.layout.width,
+          height: e.nativeEvent.layout.height,
+        })}
+      >
+        <View style={[styles.mapRing, styles.mapRingOuter]} />
+        <View style={[styles.mapRing, styles.mapRingInner]} />
+        {mapSize.width > 0 ? recorded.constellations.flatMap((c) => {
+          const hub = starPos.get(c.hubStarId);
+          if (!hub) return [];
+          const dim = trace && selected !== null
+            && ![c.hubStarId, ...c.memberStarIds].includes(selected.starId);
+          return c.memberStarIds.flatMap((m) => {
+            const p = starPos.get(m);
+            if (!p) return [];
+            const x1 = hub.x * mapSize.width;
+            const y1 = hub.y * mapSize.height;
+            const dx = p.x * mapSize.width - x1;
+            const dy = p.y * mapSize.height - y1;
+            const length = Math.hypot(dx, dy);
+            return [(
+              <View
+                key={`${c.id}-${m}`}
+                style={[styles.traceLine, {
+                  left: x1, top: y1, width: length,
+                  opacity: dim ? 0.15 : 0.75,
+                  transform: [
+                    { translateX: -length / 2 },
+                    { rotate: `${Math.atan2(dy, dx)}rad` },
+                    { translateX: length / 2 },
+                  ],
+                }]}
+              />
+            )];
+          });
+        }) : null}
+        {visible.length === 0 ? (
+          <View style={styles.mapEmpty}>
+            <Text style={styles.mapEmptyStar}>✦</Text>
+            <Text style={styles.mapEmptyText}>
+              NO_DATA — no recorded stars to plot on mobile yet.
+              The sky stays honestly empty; nothing is invented
+              to fill it.
+            </Text>
+          </View>
+        ) : visible.map((s) => {
+          const p = starPos.get(s.starId);
+          if (!p) return null;
+          const isSel = selectedId === s.starId;
+          const dim = trace && selected !== null && !relatedIds.has(s.starId);
+          return (
+            <Pressable
+              key={s.starId}
+              accessibilityRole="button"
+              accessibilityState={{ selected: isSel }}
+              accessibilityLabel={`Star ${s.starId}, ${meaningStarColour(s.meaning).label}. Tap for recorded detail.`}
+              onPress={() => selectStar(isSel ? null : s.starId)}
+              style={[styles.mapStar, isSel && styles.mapStarSelected, {
+                left: `${p.x * 100}%`, top: `${p.y * 100}%`,
+                opacity: dim ? 0.3 : 1,
+              }]}
+            >
+              <Text style={[styles.mapStarGlyph, { color: s.fill }]}>★</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      <Text style={styles.caption}>
+        Layout is display-only (stable placement, not geography;
+        distance is not strength). Violet lines join RECORDED
+        constellations only — EXAMPLE_STRUCTURE is never drawn as
+        fact. Tap a recorded star for its detail and relationships.
+      </Text>
+
+      {/* Constellation quest — recorded counts only, no XP/level. */}
+      <Text style={styles.subhead}>✦ Constellation Quest</Text>
+      <View style={styles.questRow}>
+        {questTiles.map((t) => (
+          <View key={t.id} style={styles.questTile}>
+            <Text style={[
+              styles.questValue,
+              t.value === 'UNKNOWN' && styles.questValueUnknown,
+            ]}>
+              {t.value}
+            </Text>
+            <Text style={styles.questLabel}>{t.label}</Text>
+          </View>
+        ))}
+      </View>
+      <Text style={styles.caption}>
+        {REGISTRY_CONNECTED
+          ? `${recorded.rejected.length} group(s) not yet drawable `
+            + '(need hub + 2 recorded members — never padded). '
+          : 'Quest counts UNKNOWN until a recorded registry connects '
+            + 'on mobile — never 0, never padded. '}
+        Viewed counts this session only and resets — no XP, level
+        or streak. Recorded sky charted:{' '}
+        {REGISTRY_CONNECTED && RECORDED_STARS.length > 0
+          ? `${memberships.length}/${RECORDED_STARS.length} recorded `
+            + 'star(s) in a recorded constellation.'
+          : 'UNKNOWN — no recorded stars on this device yet (never 0%).'}
+      </Text>
+      <View
+        style={styles.progressTrack}
+        accessibilityRole="progressbar"
+        accessibilityLabel={REGISTRY_CONNECTED && RECORDED_STARS.length > 0
+          ? 'Recorded stars in a recorded constellation'
+          : 'Recorded sky charted UNKNOWN — no recorded registry on mobile'}
+      >
+        {REGISTRY_CONNECTED && RECORDED_STARS.length > 0 ? (
+          <View style={[styles.progressFill, {
+            width: `${Math.min(100, (memberships.length / RECORDED_STARS.length) * 100)}%`,
+          }]}
+          />
+        ) : null}
+      </View>
+      {recorded.constellations.length > 0 ? (
+        <View style={styles.chipRow}>
+          {recorded.constellations.map((c) => chip(
+            c.id,
+            `✦ ${c.label} · ${c.memberStarIds.length + 1} stars`,
+            selectedId !== null
+              && [c.hubStarId, ...c.memberStarIds].includes(selectedId),
+            () => selectStar(c.hubStarId),
+          ))}
+        </View>
+      ) : null}
+      {overlaps.map((o) => (
+        <Text key={`${o.aId}-${o.bId}`} style={styles.relationLine}>
+          ✦ {o.line}
+        </Text>
+      ))}
+
+      {/* Pop-up detail — recorded fields only, UNKNOWN where absent. */}
+      {selected && selectedRelations ? (
+        <View
+          style={styles.detailCard}
+          accessibilityLabel={`Recorded detail for ${selected.starId}`}
+        >
+          <View style={styles.rowBetween}>
+            <Text style={styles.detailTitle}>
+              <Text style={{ color: selected.fill }}>★</Text>
+              {' '}{selected.starId}
+            </Text>
+            {chip('close-detail', '✕ Close', false, () => selectStar(null))}
+          </View>
+          <Text style={styles.caption}>
+            {meaningStarColour(selected.meaning).label.toUpperCase()}
+            {'\n'}RECORDED STATUS: {selected.status}
+            {'\n'}CATEGORY: {selected.category} · PRIORITY: {selected.priority}
+            {'\n'}FOUND BY: {selected.foundBy} · SOURCE: {selected.source}
+            {'\n'}TIMESTAMP: {selected.timestamp} · FRESHNESS:{' '}
+            {starFreshness(selected.timestamp, today).freshness} —{' '}
+            {starFreshness(selected.timestamp, today).label}
+          </Text>
+          {selected.recordedAmount ? (
+            <Text style={styles.yieldLine}>
+              YIELD: {selected.recordedAmount.amount}{' '}
+              {selected.recordedAmount.unit} (recorded,{' '}
+              {selected.recordedAmount.source})
+            </Text>
+          ) : (
+            <Text style={styles.caption}>
+              YIELD: UNKNOWN — no sourced recorded amount.
+            </Text>
+          )}
+          <Text style={styles.subhead}>
+            Recorded Relationships · {selectedRelations.state}
+          </Text>
+          {selectedRelations.lines.map((l) => (
+            <Text key={l} style={styles.relationLine}>✦ {l}</Text>
+          ))}
+          {relatedIds.size > 1 ? (
+            <View style={styles.chipRow}>
+              {[...relatedIds].filter((i) => i !== selected.starId).map((i) => {
+                const n = byId.get(i);
+                return chip(
+                  `neighbour-${i}`,
+                  n ? `★ ${n.starId}` : `★ ${i} (UNKNOWN)`,
+                  false,
+                  () => { if (n) selectStar(i); },
+                );
+              })}
+            </View>
+          ) : null}
+        </View>
+      ) : null}
 
       {showConstellations ? (
         <>
@@ -149,9 +434,10 @@ export default function MeaningStarsPanel() {
             {example.provenance} Recorded constellations: NOT_CONNECTED.
           </Text>
           <Text style={styles.caption}>
-            Recorded relationships on mobile: {constellationOverlaps([]).length} overlaps,{' '}
-            {starMemberships([]).length} memberships — measured from the empty recorded
-            set handed in, never from the example shape.{' '}
+            Recorded relationships on mobile: UNKNOWN (registry
+            NOT_CONNECTED) — overlaps and memberships are never
+            measured from the example shape, and an unconnected
+            registry is never reported as a measured zero.{' '}
             {starRelationshipLines(example.hubStarId, [example], []).lines[0]}
           </Text>
         </>
@@ -159,9 +445,11 @@ export default function MeaningStarsPanel() {
 
       <Text style={styles.subhead}>Recorded universe</Text>
       <Text style={styles.caption}>
-        {summarizeStarUniverse([]).totalRecordedStars} recorded stars measured on this
-        surface. {summarizeStarUniverse([]).note} Freshness/history display joins when a
-        recorded registry is wired — UNKNOWN until then, never zero history claimed.
+        Recorded stars on this surface: UNKNOWN (registry
+        NOT_CONNECTED — an unmeasured sky is never a claimed zero).{' '}
+        {summarizeStarUniverse(RECORDED_STARS).note} Freshness/history
+        display joins when a recorded registry is wired — UNKNOWN
+        until then, never zero history claimed.
       </Text>
 
       <Text style={styles.subhead}>
@@ -245,10 +533,15 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     paddingHorizontal: spacing.s3,
     minHeight: 44,
+    minWidth: 44,
     justifyContent: 'center',
+    alignItems: 'center',
     backgroundColor: colors.panel,
   },
-  chipActive: { borderColor: colors.blueElectric },
+  chipActive: {
+    borderColor: colors.blueElectric,
+    backgroundColor: colors.panelHigh,
+  },
   chipText: { color: colors.textSecondary, fontSize: fontSize.caption, fontWeight: '700' },
   commandRow: { flexDirection: 'row', gap: spacing.s2, alignItems: 'center' },
   input: {
@@ -263,4 +556,107 @@ const styles = StyleSheet.create({
     backgroundColor: colors.panel,
   },
   legend: { fontSize: fontSize.caption, fontWeight: '700' },
+  /* Star map: black/navy sky, violet recorded-relationship trace,
+   * cyan focus. Green/red never appear here as decoration — a
+   * star glyph takes its recorded meaning colour only. */
+  starMap: {
+    height: 224,
+    borderWidth: 1,
+    borderColor: colors.purpleAi,
+    borderRadius: radius.sheet,
+    backgroundColor: '#050d21',
+    overflow: 'hidden',
+  },
+  mapRing: {
+    position: 'absolute',
+    borderWidth: 1,
+    borderColor: 'rgba(0, 183, 255, 0.18)',
+    borderRadius: 999,
+    alignSelf: 'center',
+  },
+  mapRingOuter: { width: 300, height: 300, top: -38 },
+  mapRingInner: { width: 180, height: 180, top: 22 },
+  traceLine: {
+    position: 'absolute',
+    height: 1.5,
+    backgroundColor: colors.purpleAi,
+  },
+  mapEmpty: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: spacing.s5,
+    gap: spacing.s2,
+  },
+  mapEmptyStar: { color: colors.purpleAi, fontSize: 28 },
+  mapEmptyText: {
+    color: colors.textSecondary,
+    fontSize: fontSize.caption,
+    lineHeight: 17,
+    textAlign: 'center',
+  },
+  mapStar: {
+    position: 'absolute',
+    width: 44,
+    height: 44,
+    marginLeft: -22,
+    marginTop: -22,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  mapStarSelected: {
+    borderWidth: 2,
+    borderColor: colors.blueElectric,
+    backgroundColor: 'rgba(0, 183, 255, 0.15)',
+  },
+  mapStarGlyph: { fontSize: 20 },
+  questRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.s2 },
+  questTile: {
+    flexGrow: 1,
+    flexBasis: '22%',
+    minHeight: 64,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.card,
+    backgroundColor: colors.panel,
+    padding: spacing.s3,
+    gap: spacing.s1,
+    justifyContent: 'center',
+  },
+  /* Gold = value: recorded quest counts. Amber = caution: UNKNOWN. */
+  questValue: { color: colors.gold, fontSize: fontSize.title, fontWeight: '800' },
+  questValueUnknown: { color: colors.yellowCaution, fontSize: fontSize.body },
+  questLabel: { color: colors.textMuted, fontSize: fontSize.floor, lineHeight: 13 },
+  progressTrack: {
+    height: 6,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255, 255, 255, 0.10)',
+    overflow: 'hidden',
+  },
+  progressFill: {
+    height: 6,
+    borderRadius: 999,
+    backgroundColor: colors.blueElectric,
+  },
+  relationLine: {
+    color: '#e6dcff',
+    fontSize: fontSize.caption,
+    lineHeight: 17,
+  },
+  detailCard: {
+    borderWidth: 1,
+    borderColor: colors.blueElectric,
+    borderRadius: radius.sheet,
+    backgroundColor: '#0a1428',
+    padding: spacing.s4,
+    gap: spacing.s3,
+  },
+  detailTitle: {
+    color: colors.textPrimary,
+    fontSize: fontSize.title,
+    fontWeight: '800',
+    flexShrink: 1,
+  },
+  yieldLine: { color: colors.gold, fontSize: fontSize.caption, lineHeight: 17 },
 });

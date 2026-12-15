@@ -1,7 +1,7 @@
 // Split from src/App.tsx (v265) — move-only refactor, no behaviour change.
 // The public API is unchanged: see src/App.tsx (barrel).
 import { MTI6_COLORS } from './tokens';
-import { SPACE_BG } from './worlds/CryptoWorld';
+import { SPACE_BG } from './space-bg';
 import { NetlifyPanel } from './worlds/NetlifyPanel';
 import { PinnedPanels } from './worlds/PinnedPanels';
 import { useAppShellState } from './app-shell-state';
@@ -113,8 +113,8 @@ export function App() {
           phone, never shrunk to fit), and the screens rail below the
           bar: horizontally scrollable, never wrapping, active screen
           centred. The rail keeps its own row at every tier — the
-          directive moves it inline on ultra-wide only if all 22 screens
-          fit, and 22 do not fit a 1600px bar, so that condition is
+          directive moves it inline on ultra-wide only if all 25 screens
+          fit; they do not fit a 1600px bar, so that condition is
           never met. */}
     <a href="#mti6-main" className="mti6-skip-link">Skip to main content</a>
     <AppTopBar app={app} />

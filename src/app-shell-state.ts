@@ -54,7 +54,7 @@ export function useAppShellState() {
   const [accountsOpen, setAccountsOpen] = useState<boolean>(false);
   const [starOrbOpen, setStarOrbOpen] = useState<boolean>(false);
   // Phase 2 top bar state: the ☰ menu panel, and the screen search
-  // (scope: the 22 cockpit screens — named in the UI, see renderSearchField).
+  // (scope: the 25 cockpit screens — named in the UI, see renderSearchField).
   const [menuOpen, setMenuOpen] = useState<boolean>(false);
   // v247 — the pinned Netlify screen overlay (first pinned screen).
   const [netlifyOpen, setNetlifyOpen] = useState<boolean>(false);

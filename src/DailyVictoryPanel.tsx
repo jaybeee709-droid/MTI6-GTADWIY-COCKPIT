@@ -27,7 +27,7 @@ function loadSettings(): VictorySettings {
 }
 
 const chip = (active: boolean) =>
-  `rounded-lg px-3 py-1.5 text-xs font-medium ${active ? 'bg-[#00B7FF] text-black font-semibold' : 'bg-[#151515] text-[#B8B8B8] hover:bg-[#202020] hover:text-white'}`;
+  `min-h-[44px] rounded-lg px-3 py-1.5 text-xs font-medium ${active ? 'bg-[#00B7FF] text-black font-semibold' : 'bg-[#151515] text-[#B8B8B8] hover:bg-[#202020] hover:text-white'}`;
 
 export const DailyVictoryPanel: React.FC<{ records?: GainRecord[]; dateLabel?: string }> = ({
   records = [], dateLabel = 'Today',

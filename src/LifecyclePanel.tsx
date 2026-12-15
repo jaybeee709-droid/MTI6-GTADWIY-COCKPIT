@@ -152,7 +152,7 @@ export const LifecyclePanel: React.FC = () => {
         <button
           type="button"
           onClick={() => setGroupFilter('all')}
-          className={`rounded border px-2 py-1 font-mono text-[10px] ${
+          className={`rounded border min-h-[44px] px-2 py-1 font-mono text-[10px] ${
             groupFilter === 'all'
               ? 'border-[#00B7FF] bg-[#00B7FF]/15 text-white'
               : 'border-white/10 bg-[#151515] text-[#B8B8B8] hover:text-white'
@@ -165,7 +165,7 @@ export const LifecyclePanel: React.FC = () => {
             key={g.id}
             type="button"
             onClick={() => setGroupFilter(g.id)}
-            className={`rounded border px-2 py-1 font-mono text-[10px] ${
+            className={`rounded border min-h-[44px] px-2 py-1 font-mono text-[10px] ${
               groupFilter === g.id
                 ? 'border-[#00B7FF] bg-[#00B7FF]/15 text-white'
                 : 'border-white/10 bg-[#151515] text-[#B8B8B8] hover:text-white'
@@ -181,7 +181,7 @@ export const LifecyclePanel: React.FC = () => {
         <button
           type="button"
           onClick={() => setStageFilter('all')}
-          className={`rounded border px-2 py-1 font-mono text-[10px] ${
+          className={`rounded border min-h-[44px] px-2 py-1 font-mono text-[10px] ${
             stageFilter === 'all'
               ? 'border-[#00B7FF] bg-[#00B7FF]/15 text-white'
               : 'border-white/10 bg-[#151515] text-[#B8B8B8] hover:text-white'
@@ -194,7 +194,7 @@ export const LifecyclePanel: React.FC = () => {
             key={s.id}
             type="button"
             onClick={() => setStageFilter(s.id)}
-            className={`rounded border px-2 py-1 font-mono text-[10px] ${
+            className={`rounded border min-h-[44px] px-2 py-1 font-mono text-[10px] ${
               stageFilter === s.id
                 ? 'border-[#00B7FF] bg-[#00B7FF]/15 text-white'
                 : 'border-white/10 bg-[#151515] text-[#B8B8B8] hover:text-white'

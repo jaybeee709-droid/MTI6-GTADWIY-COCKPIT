@@ -1,8 +1,8 @@
 /* Structured immersive focus environments (2026-12-13;
  * opportunities + risk mounted live 2026-12-14).
  *
- * The 5 workspaces with no governed live source (53/58 live +
- * 5 structured, measured by workspacePanelCoverage) each get a
+ * The 2 workspaces with no governed live source (56/58 live +
+ * 2 structured, measured by workspacePanelCoverage) each get a
  * themed focus environment around their EXISTING recorded
  * depth: atmosphere, depth layers, a sub-layer dock, the named
  * gate that would unlock a live figure, and related screens
@@ -10,7 +10,7 @@
  *
  * This module adds presentation + navigation truth only. It
  * mounts no provider, opens no gated seat, and claims no live
- * figure: identity/gamefi/socialfi stay OWNER_GATED (kept-A),
+ * figure: identity/gamefi/socialfi gate LIFTED 2026-12-14 and mounted live;
  * globe/encyclopedia stay RECORDED_ONLY.
  * Colour law: STAR violet #8B5CFF supervises every environment;
  * per-screen accents are theme/navigation colour only, never a
@@ -92,57 +92,6 @@ export const STRUCTURED_IMMERSIVE: Record<string, StructuredImmersive> = {
     },
     presenterNote: 'SIMEON carries the knowledge watch; STAR supervises and he keeps imported records labelled UNVERIFIED.',
   }),
-  identity: S({
-    workspaceId: 'identity',
-    environment: 'Sealed Identity Seat',
-    atmosphere: 'A closed seat with its evidence checklist on the door — nothing mounted, nothing invented to fill it.',
-    accent: '#C0C8D8',
-    depthLayers: [
-      { id: 'seat-checklist', title: 'Owner-gated checklist', state: 'OWNER_GATED', detail: 'What must exist before this seat may open; every item still unmet.' },
-      { id: 'ens-candidate', title: 'ENS candidate', state: 'NOT_CONNECTED', detail: 'ENS is recorded only as a verified Snapshot governance space — recorded, NOT mounted as an identity source.' },
-      { id: 'identity-feed', title: 'Identity data feed', state: 'NO_DATA', detail: 'No canonical Major Activity exists for this seat, so no identity figure can exist either.' },
-    ],
-    unlock: {
-      kind: 'OWNER_DECISION',
-      gate: "Daniel's explicit decision opening the seat, with a canonical Major Activity recorded first",
-      steps: ['Owner opens the seat in his own words', 'Canonical Major Activity recorded before any panel', 'Only then may a governed source be proposed and recorded'],
-    },
-    presenterNote: 'ASHER carries the gated seat review; STAR supervises and he guards the seal — the seat stays closed.',
-  }),
-  gamefi: S({
-    workspaceId: 'gamefi',
-    environment: 'Sealed Arena Seat',
-    atmosphere: 'An arena kept dark by owner ruling — no game economy is shown, ranked or gamified from invented activity.',
-    accent: '#E879F9',
-    depthLayers: [
-      { id: 'seat-checklist', title: 'Owner-gated checklist', state: 'OWNER_GATED', detail: 'What must exist before this seat may open; every item still unmet.' },
-      { id: 'game-sources', title: 'Game-economy sources', state: 'NOT_CONNECTED', detail: 'No governed source observing real game economies is recorded; no candidate is named as coverage.' },
-      { id: 'play-layer', title: 'Play / rewards layer', state: 'NO_DATA', detail: 'Gamification comes from real recorded activity only — there is none recorded for this seat.' },
-    ],
-    unlock: {
-      kind: 'OWNER_DECISION',
-      gate: "Daniel's explicit decision opening the seat, with a canonical Major Activity recorded first",
-      steps: ['Owner opens the seat in his own words', 'Canonical Major Activity recorded before any panel', 'Only then may a governed source be proposed and recorded'],
-    },
-    presenterNote: 'SIMEON carries the gated seat review; STAR supervises and he keeps the arena honest and dark.',
-  }),
-  socialfi: S({
-    workspaceId: 'socialfi',
-    environment: 'Sealed Commons Seat',
-    atmosphere: 'A commons kept closed by owner ruling — no social economy, follower count or feed is invented to fill it.',
-    accent: '#7DD3FC',
-    depthLayers: [
-      { id: 'seat-checklist', title: 'Owner-gated checklist', state: 'OWNER_GATED', detail: 'What must exist before this seat may open; every item still unmet.' },
-      { id: 'social-sources', title: 'Social-economy sources', state: 'NOT_CONNECTED', detail: 'No governed source observing real social economies is recorded; no candidate is named as coverage.' },
-      { id: 'social-feed', title: 'Social feed layer', state: 'NO_DATA', detail: 'No canonical Major Activity exists for this seat, so no social figure can exist either.' },
-    ],
-    unlock: {
-      kind: 'OWNER_DECISION',
-      gate: "Daniel's explicit decision opening the seat, with a canonical Major Activity recorded first",
-      steps: ['Owner opens the seat in his own words', 'Canonical Major Activity recorded before any panel', 'Only then may a governed source be proposed and recorded'],
-    },
-    presenterNote: 'LEVI carries the gated seat review; STAR supervises and he keeps the commons sealed until Daniel opens it.',
-  }),
 };
 
 export function structuredImmersiveFor(id: string): StructuredImmersive | null {
@@ -219,7 +168,7 @@ export function toggleDockPin(pinned: readonly string[], layerId: string): strin
 export function structuredImmersiveViolations(): string[] {
   const bad: string[] = [];
   const ids = Object.keys(STRUCTURED_IMMERSIVE);
-  if (ids.length !== 5) bad.push(`immersive-count:${ids.length}`);
+  if (ids.length !== 2) bad.push(`immersive-count:${ids.length}`);
   for (const id of STRUCTURED_PANEL_IDS)
     if (!STRUCTURED_IMMERSIVE[id]) bad.push(`${id}:missing-immersive`);
   for (const env of Object.values(STRUCTURED_IMMERSIVE)) {

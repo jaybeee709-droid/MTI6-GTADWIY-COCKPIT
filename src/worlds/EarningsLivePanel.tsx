@@ -49,7 +49,7 @@ export const EarningsLivePanel: React.FC<{
   };
 
   return (
-    <section className="rounded-xl border border-white/10 bg-[#101010] p-4 space-y-3" aria-label="Keyless live job and grant listings">
+    <section className="rounded-xl border border-[#2E7CF6]/20 bg-[#0B1226] p-4 space-y-3" aria-label="Keyless live job and grant listings">
       <div className="flex flex-wrap items-center gap-2">
         <Radio className="h-4 w-4 text-[#00B7FF]" />
         <h2 className="font-mono text-xs text-[#00B7FF]">LIVE LISTINGS — KEYLESS SOURCES (JOBS + GRANTS)</h2>
@@ -74,7 +74,7 @@ export const EarningsLivePanel: React.FC<{
         </label>
         {(['ALL', 'JOB', 'GRANT'] as const).map((k) => (
           <button key={k} type="button" onClick={() => setKind(k)} aria-pressed={kind === k}
-            className={`min-h-[44px] px-3 rounded font-mono text-[10px] ${kind === k ? 'bg-[#00B7FF] text-black font-bold' : 'bg-[#151515] text-[#B8B8B8] border border-white/10'}`}>
+            className={`min-h-[44px] px-3 rounded font-mono text-[10px] ${kind === k ? 'bg-[#00B7FF] text-black font-bold' : 'bg-[#0E1834]/80 text-[#B8B8B8] border border-[#2E7CF6]/20'}`}>
             {k === 'ALL' ? 'ALL' : k === 'JOB' ? 'JOBS' : 'GRANTS'}
           </button>
         ))}
@@ -89,12 +89,12 @@ export const EarningsLivePanel: React.FC<{
           </label>
           {(['ALL', 'STATED', 'UNKNOWN'] as const).map((v) => (
             <button key={v} type="button" onClick={() => setPay(v)} aria-pressed={pay === v}
-              className={`min-h-[44px] px-3 rounded font-mono text-[10px] ${pay === v ? 'bg-[#00B7FF] text-black font-bold' : 'bg-[#151515] text-[#B8B8B8] border border-white/10'}`}>
+              className={`min-h-[44px] px-3 rounded font-mono text-[10px] ${pay === v ? 'bg-[#00B7FF] text-black font-bold' : 'bg-[#0E1834]/80 text-[#B8B8B8] border border-[#2E7CF6]/20'}`}>
               {v === 'ALL' ? 'PAY: ALL' : v === 'STATED' ? 'PAY STATED' : 'PAY UNKNOWN'}
             </button>
           ))}
           <button type="button" onClick={() => setClosingSoon((v) => !v)} aria-pressed={closingSoon}
-            className={`min-h-[44px] px-3 rounded font-mono text-[10px] ${closingSoon ? 'bg-[#FFB020] text-black font-bold' : 'bg-[#151515] text-[#B8B8B8] border border-white/10'}`}>
+            className={`min-h-[44px] px-3 rounded font-mono text-[10px] ${closingSoon ? 'bg-[#FFB020] text-black font-bold' : 'bg-[#0E1834]/80 text-[#B8B8B8] border border-[#2E7CF6]/20'}`}>
             CLOSING ≤14 DAYS (SOURCE DATE ONLY)
           </button>
           <label className="font-mono text-[10px] text-[#B8B8B8]">SORT
@@ -149,7 +149,7 @@ export const EarningsLivePanel: React.FC<{
             {results.map((r) => {
               const src = EARNINGS_LIVE_SOURCES.find((x) => x.id === r.sourceId);
               return (
-                <span key={r.sourceId} className="rounded border border-white/10 bg-[#151515] px-2 py-1 font-mono text-[10px] text-[#B8B8B8]">
+                <span key={r.sourceId} className="rounded border border-[#2E7CF6]/20 bg-[#0E1834]/80 min-h-[44px] px-2 py-1 font-mono text-[10px] text-[#B8B8B8]">
                   {src?.label}: {r.state}
                   {r.state === 'LIVE' ? ` · ${r.listings.length} shown${r.reportedTotal !== null ? ` of ${r.reportedTotal} reported` : ''}` : ''}
                   {r.error ? ` · ${r.error}` : ''} · {r.fetchedAt.slice(11, 19)}Z
@@ -162,7 +162,7 @@ export const EarningsLivePanel: React.FC<{
           ) : (
             <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3 max-h-[32rem] overflow-y-auto pr-1">
               {listings.map((l) => (
-                <li key={l.id} className="rounded-lg bg-[#151515] border border-white/10 p-3 space-y-1">
+                <li key={l.id} className="rounded-lg bg-[#0E1834]/80 border border-[#2E7CF6]/20 p-3 space-y-1">
                   <p className="font-mono text-[9px] text-[#00B7FF]">
                     {l.kind} · {l.sourceLabel} · UNVERIFIED · NO PIN
                   </p>
@@ -178,7 +178,7 @@ export const EarningsLivePanel: React.FC<{
                     {l.closeDate ? ` · CLOSES ${l.closeDate.slice(0, 10)}` : ''}
                   </p>
                   {l.tags.length > 0 && (
-                    <p className="font-mono text-[9px] text-white/40">{l.tags.join(' · ')}</p>
+                    <p className="font-mono text-[9px] text-white/60">{l.tags.join(' · ')}</p>
                   )}
                   {onRecordListing && (
                     <button type="button" disabled={!recordCategory || recordedIds.has(l.id)}
@@ -195,13 +195,13 @@ export const EarningsLivePanel: React.FC<{
               ))}
             </ul>
           )}
-          <p className="font-mono text-[9px] text-white/40">
+          <p className="font-mono text-[9px] text-white/60">
             {EARNINGS_LIVE_SOURCES.map((s) => s.attribution).join(' ')}
           </p>
         </>
       )}
 
-      <div className="border-t border-white/10 pt-2 space-y-1">
+      <div className="border-t border-[#2E7CF6]/20 pt-2 space-y-1">
         <p className="font-mono text-[10px] text-[#FFB020]">NOT_CONNECTED — NO KEYLESS LAWFUL API, NEVER SCRAPED</p>
         {EARNINGS_NOT_CONNECTED.map((x) => (
           <p key={x.label} className="font-mono text-[10px] text-[#B8B8B8]">

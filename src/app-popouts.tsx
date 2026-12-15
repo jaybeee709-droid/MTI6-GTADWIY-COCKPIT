@@ -255,7 +255,7 @@ export function OwnerLockScreen({
             </>
           )}
           {googleError && (
-            <p className="mt-2 rounded-lg bg-[#FF3B30]/10 px-3 py-2 text-xs text-[#FF6B61]">
+            <p role="alert" className="mt-2 rounded-lg bg-[#FF3B30]/10 px-3 py-2 text-xs text-[#FF6B61]">
               {googleError}
             </p>
           )}
@@ -286,12 +286,12 @@ export function OwnerLockScreen({
                 autoComplete="current-password"
                 aria-label="App password"
                 disabled={busy || unreachable}
-                className="mb-2 w-full rounded-lg border border-white/15 bg-[#0A0A0A] px-3 py-2 text-sm text-white placeholder:text-[#666] focus:border-[#00B7FF] focus:outline-none disabled:opacity-50"
+                className="mb-2 min-h-[44px] w-full rounded-lg border border-white/15 bg-[#0A0A0A] px-3 py-2 text-sm text-white placeholder:text-[#9A9A9A] focus:border-[#00B7FF] focus:outline-none disabled:opacity-50"
               />
               <button
                 type="submit"
                 disabled={busy || unreachable || password.length === 0}
-                className="w-full rounded-lg bg-[#00B7FF] px-3 py-2 text-sm font-semibold text-black hover:bg-[#33C5FF] disabled:opacity-50"
+                className="min-h-[44px] w-full rounded-lg bg-[#00B7FF] px-3 py-2 text-sm font-semibold text-black hover:bg-[#33C5FF] disabled:opacity-50"
               >
                 {busy ? 'Checking…' : 'Unlock'}
               </button>
@@ -302,7 +302,7 @@ export function OwnerLockScreen({
             </form>
           )}
           {passwordError && (
-            <p className="mt-2 rounded-lg bg-[#FF3B30]/10 px-3 py-2 text-xs text-[#FF6B61]">
+            <p role="alert" className="mt-2 rounded-lg bg-[#FF3B30]/10 px-3 py-2 text-xs text-[#FF6B61]">
               {passwordError}
             </p>
           )}

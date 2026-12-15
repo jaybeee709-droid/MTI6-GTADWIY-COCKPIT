@@ -22,7 +22,7 @@ import { loadOrbLayout, miniOrbItems, miniOrbPositions, nextOrbLayout, saveOrbLa
 const TOKEN_PALETTE: Record<string, { border: string; bg: string; shadow: string }> = {
   'star-violet': { border: colors.purpleAi, bg: colors.starDeepB, shadow: colors.purpleAi },
   'star-electric-blue': { border: colors.blueElectric, bg: colors.blueDeep, shadow: colors.blueElectric },
-  'alert-red-confirmed-only': { border: colors.redAlarm, bg: '#3a0f16', shadow: colors.redAlarm },
+  'alert-red-confirmed-only': { border: colors.redAlarm, bg: colors.redAlarmSurface, shadow: colors.redAlarm },
 };
 
 interface Props {
@@ -118,8 +118,8 @@ const styles = StyleSheet.create({
   },
   glyph: { fontSize: 24 },
   miniWrap: { position: 'absolute', width: 1, height: 1, zIndex: 140 },
-  miniOrb: { position: 'absolute', width: 48, height: 48, borderRadius: 24, borderWidth: 2, backgroundColor: '#101010', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 },
+  miniOrb: { position: 'absolute', width: 48, height: 48, borderRadius: 24, borderWidth: 2, backgroundColor: colors.miniOrbBg, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 },
   miniGlyph: { fontSize: 14, lineHeight: 16 },
-  miniLabel: { color: '#fff', fontSize: fontSize.floor, fontWeight: '700' },
-  layoutBtn: { position: 'absolute', minWidth: touch.min, minHeight: touch.min, alignItems: 'center', justifyContent: 'center', borderRadius: 12, borderWidth: 1, borderColor: '#444', backgroundColor: '#151515', paddingHorizontal: 8, paddingVertical: 5 },
+  miniLabel: { color: colors.textWhite, fontSize: fontSize.floor, fontWeight: '700' },
+  layoutBtn: { position: 'absolute', minWidth: touch.min, minHeight: touch.min, alignItems: 'center', justifyContent: 'center', borderRadius: 12, borderWidth: 1, borderColor: colors.layoutBtnBorder, backgroundColor: colors.layoutBtnBg, paddingHorizontal: 8, paddingVertical: 5 },
 });

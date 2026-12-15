@@ -1,6 +1,6 @@
 /* API Tier 9 (2026-12-13) contract test.
  * Pure fixtures shaped from the 2026-12-13 live probes — no network.
- * Pins: exact cost classes, panel 48 -> 54 (not the 89/81 registry),
+ * Pins: exact cost classes, panel 48 -> 54 (not the 90/82 registry),
  * NEAR keys/hashes dropped, Cosmos node id/moniker/build_deps
  * dropped, Europe PMC authors dropped, DataCite creators dropped,
  * DoH via gateway only (dns-json Accept server-side), RDAP entities
@@ -34,8 +34,8 @@ check('no Tier 9 id duplicates a Tier 1-8 provider id', (() => {
 const src = readFileSync('src/live-data-tier9.ts', 'utf8');
 check('no secret / execution / broadcast surface in module',
   !/privateKey|seed phrase|sendTransaction|eth_sendRawTransaction|broadcastTransaction/i.test(src));
-check('panel count discipline: 48 -> 54, not conflated with 89/81 registry',
-  src.includes('48 governed keyless') && src.includes('54') && src.includes('89-provider registry'));
+check('panel count discipline: 48 -> 54, not conflated with 90/82 registry',
+  src.includes('48 governed keyless') && src.includes('54') && src.includes('90-provider registry'));
 check('exclusions documented (Semantic 429, Sui deprecated, THORChain closed, heavy reserves)',
   src.includes('Semantic Scholar') && src.includes('429') && src.includes('deprecated')
   && src.includes('THORChain') && src.includes('193 KB') && src.includes('REST Countries'));

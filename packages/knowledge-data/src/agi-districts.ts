@@ -511,7 +511,7 @@ export function agiDistrictsViolations(): string[] {
   // Security seats Angels as registry, never Tribe; red gated.
   const security = districtSummary('security', { assignments: {} });
   if (security.team.filter((m) => m.kind === 'ANGEL').length !== APPROVED_ANGELS.length)
-    bad.push('security-angels-not-registry-4');
+    bad.push('security-angels-not-registry');
   if (security.tone === 'red') bad.push('security-red-without-confirmed-active');
   if (districtSummary('security', { assignments: {}, confirmedActiveAlert: true }).tone !== 'red')
     bad.push('security-not-red-on-confirmed-active');

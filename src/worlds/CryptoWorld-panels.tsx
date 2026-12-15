@@ -35,7 +35,7 @@ export const LiveYieldsPanel: React.FC = () => {
           <button
             type="button"
             onClick={refresh}
-            className="rounded border border-white/15 bg-[#151515] px-2 py-1 font-mono text-[10px] text-white hover:border-[#00B7FF]/60"
+            className="rounded border border-white/15 bg-[#151515] min-h-[44px] px-2 py-1 font-mono text-[10px] text-white hover:border-[#00B7FF]/60"
           >
             REFRESH
           </button>
@@ -238,9 +238,11 @@ export const StarPresenterCard: React.FC = () => (
 
 /** SPECIALIZED ECONOMIES — the Gemini families 14–16 surfaced as
  *  cards (they already exist as workspaces in the registry; this is
- *  their family view). Every figure is NO DATA until a sourced feed
- *  exists. GameFi is a LOCKED tracking seat only — it is not the
- *  GTADWIY game, which stays deferred by owner ruling. */
+ *  their family view). This family view carries no figures itself.
+ *  SocialFi and GameFi were opened honest-live by owner ruling
+ *  2026-12-14 on governed keyless category legs in their workspace
+ *  details. GameFi observation is not the GTADWIY game, which
+ *  stays deferred by owner ruling. */
 const SPECIALIZED_FAMILY: {
   name: string;
   state: string;
@@ -249,8 +251,8 @@ const SPECIALIZED_FAMILY: {
   { name: 'Prediction Markets', state: 'NOT CONNECTED', note: 'MARKET DATA UNAVAILABLE · NO DATA' },
   { name: 'Oracles', state: 'NOT CONNECTED', note: 'DATA FEEDS: NO DATA' },
   { name: 'Gauges / Incentive Markets', state: 'NOT IMPLEMENTED', note: 'GAUGE WEIGHTS: NO DATA · ANALYZE ONLY' },
-  { name: 'SocialFi', state: 'LOCKED · EXPANSION-GATED', note: 'OWNER-GATED SEAT · NO FEED' },
-  { name: 'GameFi', state: 'LOCKED · EXPANSION-GATED', note: 'TRACKING SEAT ONLY · NOT THE GTADWIY GAME BUILD' },
+  { name: 'SocialFi', state: 'OPEN · HONEST-LIVE', note: 'OPENED 2026-12-14 · DEFILLAMA SOFI CATEGORY IN WORKSPACE DETAIL · NOT FOLLOWER COUNTS OR A SOCIAL FEED' },
+  { name: 'GameFi', state: 'OPEN · HONEST-LIVE', note: 'OPENED 2026-12-14 · DEFILLAMA GAMING CATEGORY IN WORKSPACE DETAIL · NOT PLAYER ACTIVITY OR THE GTADWIY GAME BUILD' },
 ];
 
 export const SpecializedFamilyPanel: React.FC = () => (
@@ -277,7 +279,8 @@ export const SpecializedFamilyPanel: React.FC = () => (
     </div>
     <p className="font-mono text-[9px] leading-relaxed text-[#B8B8B8]">
       CONCEPT FIGURES (TVL, APY, FEED COUNTS) ARE NOT CARRIED OVER — EACH
-      CARD SHOWS ITS REAL STATE UNTIL A SOURCED LIVE FEED EXISTS.
+      CARD SHOWS ITS REAL STATE; OPENED HONEST-LIVE WORKSPACES SHOW THEIR
+      GOVERNED LIVE PANEL IN THE WORKSPACE DETAIL, NOT HERE.
     </p>
   </div>
 );

@@ -344,6 +344,24 @@ export type {
 } from './live-data-tier11';
 
 export {
+  TIER12_PROVIDERS,
+  parseTezosHead, fetchTezosHead,
+  parseMultiversxStats, fetchMultiversxStats,
+  parsePythFeedCatalogue, fetchPythFeedCatalogue,
+  parseDeribitIndex, fetchDeribitIndex,
+  parseDoajArticleSearch, fetchDoajArticleSearch,
+  parseMlbTeams, fetchMlbTeams,
+} from './live-data-tier12';
+export type {
+  Tier12CostClass, Tier12Provider,
+  TezosHead, MultiversxStats,
+  PythFeedRow, PythFeedCatalogue,
+  DeribitIndex,
+  DoajArticleRow, DoajArticleSearch,
+  MlbTeamRow, MlbTeams,
+} from './live-data-tier12';
+
+export {
   KEYED_SEAMS, FIRMS_SOURCES,
   parseLifiQuoteData, fetchLifiQuoteSeam,
   parseRelayQuoteData, fetchRelayQuoteSeam,

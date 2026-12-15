@@ -27,8 +27,8 @@ const { check, report } = makeChecks('Platform evidence depth');
 // 1. truth-drift: headers derived from measured coverage
 const cov = workspacePanelCoverage();
 const summary = workspaceLiveSummary();
-check('measured coverage 53 live / 5 structured / 58 total',
-  cov.total === 58 && cov.live === 53 && cov.structured === 5 &&
+check('measured coverage 56 live / 2 structured / 58 total',
+  cov.total === 58 && cov.live === 56 && cov.structured === 2 &&
   cov.uncovered.length === 0 && cov.overlap.length === 0 && cov.stray.length === 0,
   JSON.stringify(cov));
 check('live summary agrees with coverage (mountedHere + 8 elsewhere = live)',
@@ -47,8 +47,8 @@ for (const f of ['src/workspace-live-panels.ts', 'src/workspace-structured-panel
   const text = readFileSync(path.join(WORKTREE, f), 'utf8');
   check(`${f} carries no stale coverage claim`,
     !/35\/58|23 workspaces|mounts 27/.test(text));
-  check(`${f} states measured 53/58 or 5 structured`,
-    /53\/58|5 workspaces|5 structured/.test(text));
+  check(`${f} states measured 56/58 or 2 structured`,
+    /56\/58|2 workspaces|2 structured/.test(text));
 }
 check('structured + live honesty guards clean',
   structuredPanelViolations().length === 0 && workspaceLiveHonestyViolations().length === 0,

@@ -2,7 +2,7 @@
  * Receives the whole operations state as `ops` and destructures only
  * the names this section references. No JSX, wording, or behaviour change. */
 import type { BotOpsState } from './BotOperations-core';
-import { SPACE_BG } from './CryptoWorld';
+import { SPACE_BG } from '../space-bg';
 import { RADAR_CATEGORY_STATES } from '../money-radar';
 import { BotTheater } from './BotTheater';
 

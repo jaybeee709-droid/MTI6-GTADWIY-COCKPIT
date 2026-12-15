@@ -3,7 +3,7 @@
  * the names this section references. No JSX, wording, or behaviour change. */
 import type { BotOpsState } from './BotOperations-core';
 import { TRIBE_PRINCIPALS } from '../worlds-data';
-import { SPACE_BG } from './CryptoWorld';
+import { SPACE_BG } from '../space-bg';
 import { ROLE_LABELS } from '../principal-assignments';
 import { TASK_TRANSITIONS, createTask, removeTask } from '../worker-tasks';
 import { EXECUTORS, executorById, saveKinds } from '../worker-runtime';
@@ -31,7 +31,7 @@ export function WorkQueueSection({ ops }: { ops: BotOpsState }) {
             onChange={(e) => setTaskTitle(e.target.value)}
             placeholder="Task title — e.g. Research Lido stETH rate sources"
             aria-label="New task title"
-            className="h-9 min-w-[220px] flex-1 rounded-lg border border-white/15 bg-[#050505] px-2.5 text-xs text-white outline-none placeholder:text-[#B8B8B8]/60 focus:border-[#8B5CFF]"
+            className="h-9 min-w-[220px] flex-1 rounded-lg border border-white/15 bg-[#050505] px-2.5 text-xs text-white outline-none placeholder:text-[#B8B8B8]/70 focus:border-[#8B5CFF]"
           />
           <select
             value={taskRole}
@@ -125,7 +125,7 @@ export function WorkQueueSection({ ops }: { ops: BotOpsState }) {
                     onChange={(e) => setEvidenceText((m) => ({ ...m, [task.id]: e.target.value }))}
                     placeholder="Completion evidence (required to mark COMPLETE) — what was produced, in words"
                     aria-label={`Completion evidence for ${task.title}`}
-                    className="h-9 w-full rounded-lg border border-white/15 bg-[#101010] px-2.5 text-xs text-white outline-none placeholder:text-[#B8B8B8]/60 focus:border-[#8B5CFF]"
+                    className="h-9 w-full rounded-lg border border-white/15 bg-[#101010] px-2.5 text-xs text-white outline-none placeholder:text-[#B8B8B8]/70 focus:border-[#8B5CFF]"
                   />
                 )}
                 <div className="flex flex-wrap gap-1.5">

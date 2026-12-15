@@ -29,7 +29,7 @@ export const ProvenanceChip: React.FC<{ obs: Observation<unknown>; compact?: boo
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         title="Show provenance — where this figure came from"
-        className="inline-flex items-center gap-1.5 rounded border border-white/15 bg-[#101010] px-1.5 py-0.5 font-mono text-[9px] text-[#B8B8B8] transition hover:border-white/35 hover:text-white"
+        className="inline-flex min-h-[44px] items-center gap-1.5 rounded border border-white/15 bg-[#101010] px-1.5 py-0.5 font-mono text-[9px] text-[#B8B8B8] transition hover:border-white/35 hover:text-white"
       >
         <span
           className="h-1.5 w-1.5 shrink-0 rounded-full"

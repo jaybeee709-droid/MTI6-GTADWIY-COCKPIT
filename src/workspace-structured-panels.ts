@@ -4,9 +4,9 @@
  * pinned by scripts/platform-evidence-test.mjs).
  *
  * After the live-panel mounts (src/workspace-live-panels.ts:
- * 45 mounted there + lending + 7 CW-6 = 53/58 with a governed
- * live panel; opportunities + risk mounted 2026-12-14), these
- * 5 workspaces have NO existing governed
+ * 48 mounted there + lending + 7 CW-6 = 56/58 with a governed
+ * live panel; opportunities + risk + identity/gamefi/socialfi
+ * mounted 2026-12-14), these 2 workspaces have NO existing governed
  * source that genuinely observes their subject. Each gets a structured
  * panel instead: honest state (NO_DATA / NOT_CONNECTED /
  * OWNER_GATED / RECORDED_ONLY), the mission, the evidence that
@@ -58,18 +58,6 @@ export const WORKSPACE_STRUCTURED_PANELS: Record<string, StructuredPanel> = {
     'Recorded knowledge only: canonical-60 backbone records are UNVERIFIED imports, not external verification.',
     'Keep the encyclopedia the recorded truth layer every workspace drills into.',
     ['External verification evidence per record before any truthState promotion']),
-  identity: P('identity', 'OWNER_GATED', 'ASHER', 'Gated seat review',
-    'Owner-gated seat: no canonical Major Activity exists and none is invented to fill the seat.',
-    'Honest gated review only until the owner opens the seat with a canonical activity.',
-    ['Owner decision opening the seat', 'Canonical Major Activity recorded first']),
-  gamefi: P('gamefi', 'OWNER_GATED', 'SIMEON', 'Gated seat review',
-    'Owner-gated seat: no canonical Major Activity exists and none is invented to fill the seat.',
-    'Honest gated review only until the owner opens the seat with a canonical activity.',
-    ['Owner decision opening the seat', 'Canonical Major Activity recorded first']),
-  socialfi: P('socialfi', 'OWNER_GATED', 'LEVI', 'Gated seat review',
-    'Owner-gated seat: no canonical Major Activity exists and none is invented to fill the seat.',
-    'Honest gated review only until the owner opens the seat with a canonical activity.',
-    ['Owner decision opening the seat', 'Canonical Major Activity recorded first']),
 };
 
 export const STRUCTURED_PANEL_IDS = Object.keys(WORKSPACE_STRUCTURED_PANELS);
@@ -77,7 +65,7 @@ export const STRUCTURED_PANEL_IDS = Object.keys(WORKSPACE_STRUCTURED_PANELS);
 /** Measured coverage line quoted in the header above; the test
  *  derives it from workspacePanelCoverage() and fails on drift. */
 export const STRUCTURED_COVERAGE_HEADER =
-  '45 mounted there + lending + 7 CW-6 = 53/58; these 5 workspaces';
+  '48 mounted there + lending + 7 CW-6 = 56/58; these 2 workspaces';
 
 export function structuredPanelFor(id: string): StructuredPanel | null {
   return WORKSPACE_STRUCTURED_PANELS[id] ?? null;

@@ -116,7 +116,7 @@ const oppSlug = (s: string): string =>
     .slice(0, 48) || 'untitled';
 
 const oppInputCls =
-  'h-9 w-full rounded-lg border border-white/15 bg-[#050505] px-2.5 text-xs text-white outline-none placeholder:text-[#B8B8B8]/60 focus:border-[#00B7FF]';
+  'h-9 w-full rounded-lg border border-white/15 bg-[#050505] px-2.5 text-xs text-white outline-none placeholder:text-[#B8B8B8]/70 focus:border-[#00B7FF]';
 
 export const OpportunitiesWorld: React.FC = () => {
   const [tab, setTab] = useState<OppTab>('Feed');
@@ -394,7 +394,7 @@ export const OpportunitiesWorld: React.FC = () => {
                       inputMode="decimal"
                       value={simAmount}
                       onChange={(e) => setSimAmount(e.target.value)}
-                      className="h-9 w-52 rounded-lg border border-white/15 bg-[#050505] px-2.5 text-xs text-white outline-none placeholder:text-[#B8B8B8]/60"
+                      className="h-9 w-52 rounded-lg border border-white/15 bg-[#050505] px-2.5 text-xs text-white outline-none placeholder:text-[#B8B8B8]/70"
                     />
                     <input
                       aria-label="Simulation currency"

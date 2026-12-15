@@ -16,13 +16,14 @@ const {
 
 const { check, report } = makeChecks('DEX58 immersive shell');
 const c = dex58Counts();
-check('counts measured distinct 53/58 live + 5 structured, modes 31, bots 58/58',
-  c.live === 53 && c.structured === 5 && c.total === 58 && c.modes === 31 && c.bots === 58,
+check('counts measured distinct 56/58 live + 2 structured, modes 31, bots 58/58',
+  c.live === 56 && c.structured === 2 && c.total === 58 && c.modes === 31 && c.bots === 58,
   JSON.stringify(c));
 check('counts line never collapses to 58 live',
-  /53\/58 LIVE \+ 5 STRUCTURED/.test(dex58CountsLine()) && !/58 LIVE(?! \+)/.test(dex58CountsLine().replace('53/58 LIVE', '')));
-check('structured screens read STRUCTURED, live read LIVE_PANEL, stray UNKNOWN',
-  dex58ScreenState('identity') === 'STRUCTURED' &&
+  /56\/58 LIVE \+ 2 STRUCTURED/.test(dex58CountsLine()) && !/58 LIVE(?! \+)/.test(dex58CountsLine().replace('56/58 LIVE', '')));
+check('structured screens read STRUCTURED, opened/live read LIVE_PANEL, stray UNKNOWN',
+  dex58ScreenState('globe') === 'STRUCTURED' && dex58ScreenState('encyclopedia') === 'STRUCTURED' &&
+  ['identity', 'gamefi', 'socialfi'].every((id) => dex58ScreenState(id) === 'LIVE_PANEL') &&
   dex58ScreenState('lending') === 'LIVE_PANEL' &&
   dex58ScreenState('futures') === 'LIVE_PANEL' &&
   dex58ScreenState('not-a-screen') === 'UNKNOWN');
@@ -34,8 +35,8 @@ check('shell dock 3 layers, pin toggles without duplicates, unknown refused',
   JSON.stringify(toggleDex58Pin(['truth'], 'depth')) === '["truth","depth"]' &&
   JSON.stringify(toggleDex58Pin(['truth'], 'truth')) === '[]' &&
   JSON.stringify(toggleDex58Pin(['truth'], 'nope')) === '["truth"]');
-check('weakest-live notes: 14 thin live screens, none structured',
-  Object.keys(WEAKEST_LIVE_NOTES).length === 14 &&
+check('weakest-live notes: 17 thin live screens, none structured',
+  Object.keys(WEAKEST_LIVE_NOTES).length === 17 &&
   Object.keys(WEAKEST_LIVE_NOTES).every((id) => dex58ScreenState(id) === 'LIVE_PANEL'));
 check('futures/options notes refuse dated/chain claims',
   /NOT_CONNECTED/.test(WEAKEST_LIVE_NOTES.futures.notObserved) &&
@@ -66,5 +67,5 @@ check('shell truth strip: distinct counts, UNKNOWN never zero, execution disable
   /EXECUTION DISABLED/.test(shell) && /DANIEL SIGNS/.test(shell));
 check('stale 35 LIVE / 23 STRUCTURED index line fixed to measured counts',
   !/35 LIVE/.test(index) && !/23 STRUCTURED/.test(index) &&
-  /53\/58 LIVE \+ 5 STRUCTURED · MODES 31 · BOTS 58\/58/.test(index));
+  /56\/58 LIVE \+ 2 STRUCTURED · MODES 31 · BOTS 58\/58/.test(index));
 report();

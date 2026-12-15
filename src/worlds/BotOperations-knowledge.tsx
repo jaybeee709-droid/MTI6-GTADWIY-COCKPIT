@@ -48,7 +48,7 @@ export function BotKnowledgeSection() {
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Retrieve recorded knowledge…"
+          aria-label="Retrieve recorded knowledge…" placeholder="Retrieve recorded knowledge…"
           className="min-h-[44px] min-w-[220px] flex-1 rounded border border-white/15 bg-[#12121c] px-3 font-mono text-[11px] text-white"
         />
         <button

@@ -10,7 +10,7 @@
  * entity records, the 12 canonical principals, and the 7 approved
  * angel identities. The graph is built lazily on the first read,
  * exactly as the generator built it, and the build self-checks
- * against the generated WORLD_ENGINE_STATS (892 nodes, 960 edges,
+ * against the generated WORLD_ENGINE_STATS (895 nodes, 960 edges,
  * 0 unresolved): a built graph that does not match the frozen run
  * is never served as the frozen run.
  *

@@ -12,6 +12,7 @@ import {
   TIER9_PROVIDERS,
   TIER10_PROVIDERS,
   TIER11_PROVIDERS,
+  TIER12_PROVIDERS,
   KEYED_SEAMS,
   fetchAirQuality,
   fetchBeefyVaults,
@@ -79,6 +80,12 @@ import {
   fetchMastodonTrends,
   fetchRainViewerFrames,
   fetchKaspaBlockdag,
+  fetchTezosHead,
+  fetchMultiversxStats,
+  fetchPythFeedCatalogue,
+  fetchDeribitIndex,
+  fetchDoajArticleSearch,
+  fetchMlbTeams,
   fetchOpenAqLocationsSeam,
   fetchNasaFirmsAreaSeam,
   fetchKeyedSeamStatus,
@@ -150,6 +157,12 @@ import {
   type MastodonTrends,
   type RainViewerFrames,
   type KaspaBlockdag,
+  type TezosHead,
+  type MultiversxStats,
+  type PythFeedCatalogue,
+  type DeribitIndex,
+  type DoajArticleSearch,
+  type MlbTeams,
   type SeamResult,
   type OpenAqLocationsData,
   type NasaFirmsAreaData,
@@ -265,6 +278,12 @@ interface TierState {
   mastodon: Observation<MastodonTrends>;
   rainviewer: Observation<RainViewerFrames>;
   kaspa: Observation<KaspaBlockdag>;
+  tezos: Observation<TezosHead>;
+  multiversx: Observation<MultiversxStats>;
+  pythFeeds: Observation<PythFeedCatalogue>;
+  deribit: Observation<DeribitIndex>;
+  doaj: Observation<DoajArticleSearch>;
+  mlb: Observation<MlbTeams>;
   seamStatus: Observation<KeyedSeamStatus>;
   openaqSeam: Observation<SeamResult<OpenAqLocationsData>>;
   firmsSeam: Observation<SeamResult<NasaFirmsAreaData>>;
@@ -319,7 +338,7 @@ export function ApiTierPanel() {
     const pointOk = Number.isFinite(la) && Number.isFinite(lo) && Math.abs(la) <= 90 && Math.abs(lo) <= 180;
     setLoading(true);
     try {
-      const [beefy, air, marine, flood, eonet, btc, eth, kp, geocode, elevation, fees, blockscout, treasury, bls, gdp, ripe, tide, sun, gbif, crossref, pageviews, inat, food, archive, books, stellar, hedera, gleif, nws, holidays, wikidata, pubmed, fda, stack, dev, hdx, eurostat, fema, carbon, trials, fedreg, tfl, lido, aptos, npm, ror, pubchem, nasaImages, nasaPower, near, cosmos, europepmc, datacite, dns, rdap, algorand, arweave, uniprot, hn, cleveland, iss, postal, github, hfModels, mastodon, rainviewer, kaspa, seamStatus, openaqSeam, firmsSeam] =
+      const [beefy, air, marine, flood, eonet, btc, eth, kp, geocode, elevation, fees, blockscout, treasury, bls, gdp, ripe, tide, sun, gbif, crossref, pageviews, inat, food, archive, books, stellar, hedera, gleif, nws, holidays, wikidata, pubmed, fda, stack, dev, hdx, eurostat, fema, carbon, trials, fedreg, tfl, lido, aptos, npm, ror, pubchem, nasaImages, nasaPower, near, cosmos, europepmc, datacite, dns, rdap, algorand, arweave, uniprot, hn, cleveland, iss, postal, github, hfModels, mastodon, rainviewer, kaspa, tezos, multiversx, pythFeeds, deribit, doaj, mlb, seamStatus, openaqSeam, firmsSeam] =
         await Promise.all([
           fetchBeefyVaults(),
           pointOk ? fetchAirQuality(la, lo) : Promise.resolve(null),
@@ -388,6 +407,12 @@ export function ApiTierPanel() {
           fetchMastodonTrends(),
           fetchRainViewerFrames(),
           fetchKaspaBlockdag(),
+          fetchTezosHead(),
+          fetchMultiversxStats(),
+          fetchPythFeedCatalogue(topic || 'BTC'),
+          fetchDeribitIndex(),
+          fetchDoajArticleSearch(topic || 'bitcoin'),
+          fetchMlbTeams(),
           fetchKeyedSeamStatus(),
           pointOk ? fetchOpenAqLocationsSeam(la, lo) : Promise.resolve(null),
           pointOk ? fetchNasaFirmsAreaSeam(Math.max(-180, lo - 2), Math.max(-90, la - 2), Math.min(180, lo + 2), Math.min(90, la + 2)) : Promise.resolve(null),
@@ -468,6 +493,12 @@ export function ApiTierPanel() {
         mastodon,
         rainviewer,
         kaspa,
+        tezos,
+        multiversx,
+        pythFeeds,
+        deribit,
+        doaj,
+        mlb,
         seamStatus,
         openaqSeam: openaqSeam ?? noPoint(['MTI6 gateway openaq.locations (OpenAQ)']),
         firmsSeam: firmsSeam ?? noPoint(['MTI6 gateway nasa.firmsArea (NASA FIRMS)']),
@@ -483,10 +514,10 @@ export function ApiTierPanel() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs font-mono text-[#00B7FF]">
           <Activity className="h-4 w-4" />
-          <span>KEYLESS API TIERS 1 + 2 + 3 + 4 + 5 + 6 + 7 + 8 + 9 + 10 + 11 — LIVE</span>
+          <span>KEYLESS API TIERS 1 + 2 + 3 + 4 + 5 + 6 + 7 + 8 + 9 + 10 + 11 + 12 — LIVE</span>
         </div>
         <span className="text-[10px] font-mono text-[#B8B8B8]">
-          {TIER1_PROVIDERS.length + TIER2_PROVIDERS.length + TIER3_PROVIDERS.length + TIER4_PROVIDERS.length + TIER5_PROVIDERS.length + TIER6_PROVIDERS.length + TIER7_PROVIDERS.length + TIER8_PROVIDERS.length + TIER9_PROVIDERS.length + TIER10_PROVIDERS.length + TIER11_PROVIDERS.length} GOVERNED KEYLESS PROVIDERS · OBSERVATION ONLY
+          {TIER1_PROVIDERS.length + TIER2_PROVIDERS.length + TIER3_PROVIDERS.length + TIER4_PROVIDERS.length + TIER5_PROVIDERS.length + TIER6_PROVIDERS.length + TIER7_PROVIDERS.length + TIER8_PROVIDERS.length + TIER9_PROVIDERS.length + TIER10_PROVIDERS.length + TIER11_PROVIDERS.length + TIER12_PROVIDERS.length} GOVERNED KEYLESS PROVIDERS · OBSERVATION ONLY
         </span>
       </div>
       <p className="font-mono text-[11px] leading-relaxed text-white/60">
@@ -504,83 +535,83 @@ export function ApiTierPanel() {
         solar/temperature. Tier 9: NEAR status · Cosmos Hub node info · Europe PMC ·
         DataCite DOIs · Cloudflare DNS via gateway · Verisign RDAP (.com/.net). Tier 10: Algorand
         AlgoNode status · Arweave network info · UniProt proteins · Hacker News search ·
-        Cleveland Museum Open Access · ISS position. Tier 11: Zippopotam postal lookup · GitHub repo search · Hugging Face models · Mastodon trending tags · RainViewer radar frames · Kaspa blockDAG. Nothing fetches until LOAD is pressed; point feeds use the reference
+        Cleveland Museum Open Access · ISS position. Tier 11: Zippopotam postal lookup · GitHub repo search · Hugging Face models · Mastodon trending tags · RainViewer radar frames · Kaspa blockDAG. Tier 12: TzKT Tezos head · MultiversX stats · Pyth feed catalogue · Deribit BTC index · DOAJ articles · MLB teams. Nothing fetches until LOAD is pressed; point feeds use the reference
         point below (default New York City — not your location, no geolocation requested). Missing
         fields are UNKNOWN, failed sources NO_DATA — never zero.
       </p>
       <div className="flex flex-wrap items-end gap-2 font-mono text-[11px] text-white/70">
         <label className="space-y-1">
-          <span className="block text-white/45">LAT</span>
+          <span className="block text-white/60">LAT</span>
           <input value={lat} onChange={(e) => setLat(e.target.value)} inputMode="decimal"
             className="w-24 rounded border border-white/15 bg-[#151515] px-2 py-1 text-white" />
         </label>
         <label className="space-y-1">
-          <span className="block text-white/45">LON</span>
+          <span className="block text-white/60">LON</span>
           <input value={lon} onChange={(e) => setLon(e.target.value)} inputMode="decimal"
             className="w-24 rounded border border-white/15 bg-[#151515] px-2 py-1 text-white" />
         </label>
         <label className="space-y-1">
-          <span className="block text-white/45">PLACE (GEOCODING)</span>
+          <span className="block text-white/60">PLACE (GEOCODING)</span>
           <input value={place} onChange={(e) => setPlace(e.target.value)}
             className="w-40 rounded border border-white/15 bg-[#151515] px-2 py-1 text-white" />
         </label>
         <label className="space-y-1">
-          <span className="block text-white/45">COUNTRY ISO3 (GDP)</span>
+          <span className="block text-white/60">COUNTRY ISO3 (GDP)</span>
           <input value={country} onChange={(e) => setCountry(e.target.value)} maxLength={3}
             className="w-20 rounded border border-white/15 bg-[#151515] px-2 py-1 text-white" />
         </label>
         <label className="space-y-1">
-          <span className="block text-white/45">IP / HOST (RIPESTAT)</span>
+          <span className="block text-white/60">IP / HOST (RIPESTAT)</span>
           <input value={resource} onChange={(e) => setResource(e.target.value)}
             className="w-32 rounded border border-white/15 bg-[#151515] px-2 py-1 text-white" />
         </label>
         <label className="space-y-1">
-          <span className="block text-white/45">TIDE STATION (CO-OPS)</span>
+          <span className="block text-white/60">TIDE STATION (CO-OPS)</span>
           <input value={station} onChange={(e) => setStation(e.target.value)} inputMode="numeric" maxLength={7}
             className="w-24 rounded border border-white/15 bg-[#151515] px-2 py-1 text-white" />
         </label>
         <label className="space-y-1">
-          <span className="block text-white/45">TOPIC (TIER 4 SEARCH)</span>
+          <span className="block text-white/60">TOPIC (TIER 4 SEARCH)</span>
           <input value={topic} onChange={(e) => setTopic(e.target.value)}
             className="w-36 rounded border border-white/15 bg-[#151515] px-2 py-1 text-white" />
         </label>
         <label className="space-y-1">
-          <span className="block text-white/45">BARCODE (OPEN FOOD FACTS)</span>
+          <span className="block text-white/60">BARCODE (OPEN FOOD FACTS)</span>
           <input value={barcode} onChange={(e) => setBarcode(e.target.value)} inputMode="numeric" maxLength={14}
             className="w-36 rounded border border-white/15 bg-[#151515] px-2 py-1 text-white" />
         </label>
         <label className="space-y-1">
-          <span className="block text-white/45">ENTITY NAME (GLEIF LEI)</span>
+          <span className="block text-white/60">ENTITY NAME (GLEIF LEI)</span>
           <input value={entity} onChange={(e) => setEntity(e.target.value)}
             className="w-36 rounded border border-white/15 bg-[#151515] px-2 py-1 text-white" />
         </label>
         <label className="space-y-1">
-          <span className="block text-white/45">ALERT AREA (NWS STATE)</span>
+          <span className="block text-white/60">ALERT AREA (NWS STATE)</span>
           <input value={alertArea} onChange={(e) => setAlertArea(e.target.value)} maxLength={2}
             className="w-20 rounded border border-white/15 bg-[#151515] px-2 py-1 text-white" />
         </label>
         <label className="space-y-1">
-          <span className="block text-white/45">HOLIDAY COUNTRY ISO2</span>
+          <span className="block text-white/60">HOLIDAY COUNTRY ISO2</span>
           <input value={holidayCountry} onChange={(e) => setHolidayCountry(e.target.value)} maxLength={2}
             className="w-20 rounded border border-white/15 bg-[#151515] px-2 py-1 text-white" />
         </label>
         <label className="space-y-1">
-          <span className="block text-white/45">PACKAGE (NPM)</span>
+          <span className="block text-white/60">PACKAGE (NPM)</span>
           <input value={pkg} onChange={(e) => setPkg(e.target.value)}
             className="w-32 rounded border border-white/15 bg-[#151515] px-2 py-1 text-white" />
         </label>
         <label className="space-y-1">
-          <span className="block text-white/45">ORGANIZATION (ROR)</span>
+          <span className="block text-white/60">ORGANIZATION (ROR)</span>
           <input value={org} onChange={(e) => setOrg(e.target.value)}
             className="w-44 rounded border border-white/15 bg-[#151515] px-2 py-1 text-white" />
         </label>
         <label className="space-y-1">
-          <span className="block text-white/45">COMPOUND (PUBCHEM)</span>
+          <span className="block text-white/60">COMPOUND (PUBCHEM)</span>
           <input value={compound} onChange={(e) => setCompound(e.target.value)}
             className="w-32 rounded border border-white/15 bg-[#151515] px-2 py-1 text-white" />
         </label>
         <label className="space-y-1">
-          <span className="block text-white/45">DOMAIN (DNS + RDAP .COM/.NET)</span>
+          <span className="block text-white/60">DOMAIN (DNS + RDAP .COM/.NET)</span>
           <input value={domain} onChange={(e) => setDomain(e.target.value)}
             className="w-40 rounded border border-white/15 bg-[#151515] px-2 py-1 text-white" />
         </label>
@@ -1153,6 +1184,57 @@ export function ApiTierPanel() {
           {s?.kaspa.value
             ? <>{s.kaspa.value.networkName ?? UNKNOWN} · blocks {num(s.kaspa.value.blockCount, 0)} · headers {num(s.kaspa.value.headerCount, 0)} · DAA score {num(s.kaspa.value.virtualDaaScore, 0)} · tips {num(s.kaspa.value.tipCount, 0)} · hashes not carried · observation only</>
             : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="TEZOS HEAD (TZKT)" obs={s?.tezos ?? null}>
+          {s?.tezos.value
+            ? <>{s.tezos.value.chain ?? UNKNOWN} · level {num(s.tezos.value.level, 0)} · cycle {num(s.tezos.value.cycle, 0)} · voting epoch {num(s.tezos.value.votingEpoch, 0)} · synced {s.tezos.value.synced === null ? UNKNOWN : String(s.tezos.value.synced)} · hash and quotes not carried · observation only</>
+            : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="MULTIVERSX NETWORK STATS" obs={s?.multiversx ?? null}>
+          {s?.multiversx.value
+            ? <>shards {num(s.multiversx.value.shards, 0)} · blocks {num(s.multiversx.value.blocks, 0)} · accounts {num(s.multiversx.value.accounts, 0)} · transactions {num(s.multiversx.value.transactions, 0)} · epoch {num(s.multiversx.value.epoch, 0)} · observation only</>
+            : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="PYTH FEED CATALOGUE" obs={s?.pythFeeds ?? null}>
+          {s?.pythFeeds.value ? (
+            <>
+              <div>catalogue metadata only · no price value read · feed ids not carried</div>
+              {s.pythFeeds.value.rows.slice(0, 4).map((r, i) => (
+                <div key={r.symbol ?? i}>{r.displaySymbol ?? UNKNOWN} · {r.description ?? UNKNOWN} · {r.assetType ?? UNKNOWN} · market {r.marketOpen === null ? UNKNOWN : r.marketOpen ? 'open' : 'closed'}</div>
+              ))}
+            </>
+          ) : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="DERIBIT BTC INDEX" obs={s?.deribit ?? null}>
+          {s?.deribit.value
+            ? <>index {s.deribit.value.indexPrice === null ? UNKNOWN : fmtUsd(s.deribit.value.indexPrice)} · estimated delivery {s.deribit.value.estimatedDeliveryPrice === null ? UNKNOWN : fmtUsd(s.deribit.value.estimatedDeliveryPrice)} · one venue index as reported · never a valuation verdict</>
+            : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="DOAJ ARTICLE SEARCH" obs={s?.doaj ?? null}>
+          {s?.doaj.value ? (
+            <>
+              <div>{num(s.doaj.value.reportedTotal, 0)} open-access articles reported · catalogue metadata only · author details not carried</div>
+              {s.doaj.value.rows.slice(0, 4).map((r, i) => (
+                <div key={r.title ?? i}>{r.title ?? UNKNOWN} · {num(r.year, 0)} · {r.journalTitle ?? UNKNOWN}</div>
+              ))}
+            </>
+          ) : 'NO_DATA — press LOAD LIVE.'}
+        </Card>
+
+        <Card title="MLB TEAMS CATALOGUE" obs={s?.mlb ?? null}>
+          {s?.mlb.value ? (
+            <>
+              <div>{num(s.mlb.value.reportedCount, 0)} teams reported · catalogue only · no scores or standings</div>
+              {s.mlb.value.rows.slice(0, 4).map((r, i) => (
+                <div key={r.name ?? i}>{r.name ?? UNKNOWN} ({r.abbreviation ?? UNKNOWN}) · {r.locationName ?? UNKNOWN} · {r.divisionName ?? UNKNOWN} · since {num(r.firstYearOfPlay, 0)}</div>
+              ))}
+            </>
+          ) : 'NO_DATA — press LOAD LIVE.'}
         </Card>
       </div>
 

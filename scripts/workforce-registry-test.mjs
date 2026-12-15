@@ -40,7 +40,7 @@ check(
 check('Risk is flagged PROPOSED — awaiting Daniel', blank.risk.status === 'PROPOSED — awaiting Daniel');
 check('Costs are flagged PROPOSED — awaiting Daniel, actual null', blank.costs.status === 'PROPOSED — awaiting Daniel' && blank.costs.actual === null);
 check('Registry starts empty of workers (real roster: 0 workers)', workers.listWorkers().length === 0);
-check('Runtime is HOLD', registry.RUNTIME_STATE === 'HOLD');
+check('Runtime gate OPEN (owner ruling 2026-12-14)', registry.RUNTIME_STATE === 'OPERATIONAL');
 
 check('spawn without first mission is refused and recorded', (() => {
   const before = audit.entries.length;
@@ -78,9 +78,9 @@ check('spawn with a first mission succeeds', spawned.worker !== null && spawned.
 const w = spawned.worker;
 check('spawned worker lifecycle is ASSIGNED, not ACTIVE', w.lifecycle === 'ASSIGNED');
 check('spawned worker rank starts at Trainee', w.rank === 'TRAINEE');
-check('derived status is ASSIGNED, never ACTIVE while HOLD', (() => {
+check('derived status is ASSIGNED, never ACTIVE without heartbeat evidence', (() => {
   const s = workers.deriveStatus(w);
-  return s.status === 'ASSIGNED' && s.derivation.includes('HOLD');
+  return s.status === 'ASSIGNED' && s.derivation.includes('heartbeat');
 })());
 check('derived status never claims a live worker', (() => {
   const active = { ...w, lifecycle: 'ACTIVE' };

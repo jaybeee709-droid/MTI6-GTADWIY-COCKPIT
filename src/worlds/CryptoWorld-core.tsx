@@ -20,6 +20,7 @@ import {
 import { OpportunityScannerPanel } from '../screens/OpportunityScannerPanel';
 import { CryptoLiveSurfaces } from './CryptoLiveSurfaces';
 import { LifecyclePanel } from '../LifecyclePanel';
+import { MiningAppsPanel } from './MiningAppsPanel';
 import { CANONICAL_60, ENCYCLOPEDIA_FAMILIES } from '../encyclopedia-data';
 import {
   CostRiskPanel,
@@ -32,15 +33,8 @@ import { CryptoHealthStrip, EntityRegistriesPanel } from './CryptoWorld-registri
 import { CryptoGlobe58 } from './CryptoGlobe58';
 import type { WorldId } from '../app-types';
 
-/** Gemini-adopted background treatment (owner, 2026-11-23): the
- *  concept set's deep-space tint, rendered ONLY in the platform's
- *  own colours (#00B7FF command cyan, #8B5CFF STAR purple) over the
- *  ruled #050505 base. Backgrounds only — no token or status colour
- *  changes. */
-export const SPACE_BG: React.CSSProperties = {
-  backgroundImage:
-    'radial-gradient(1100px 550px at 85% -10%, rgba(139,92,255,0.16), transparent 60%), radial-gradient(900px 500px at -10% 0%, rgba(0,183,255,0.12), transparent 55%), linear-gradient(#050505, #050505)',
-};
+export { SPACE_BG } from '../space-bg';
+import { SPACE_BG } from '../space-bg';
 
 /** GEMINI FAMILY ADOPTION (owner: "do all at once", 2026-11-23).
  *  The concept set's mode strip, adopted under the owner's ladder:
@@ -208,6 +202,10 @@ export const CryptoWorld: React.FC<CryptoWorldProps> = ({ onOpenWorkspaces, onOp
           everything the bots find, ranked by evidence */}
       <OpportunityScannerPanel />
 
+      {/* Mining + gift apps (Lane AC): same catalogue as Earnings,
+          owner joins himself, evidence recorded. */}
+      <MiningAppsPanel surface="crypto" />
+
       <CostRiskPanel />
 
       <WorldEnginePanel />
@@ -232,7 +230,7 @@ export const CryptoWorld: React.FC<CryptoWorldProps> = ({ onOpenWorkspaces, onOp
             return (
               <span
                 key={f.id}
-                className="rounded border border-white/15 bg-[#151515] px-2 py-1 font-mono text-[10px] text-[#B8B8B8]"
+                className="rounded border border-white/15 bg-[#151515] min-h-[44px] px-2 py-1 font-mono text-[10px] text-[#B8B8B8]"
               >
                 {f.title.toUpperCase()} · <span className="text-white">{n}</span>
               </span>
@@ -302,7 +300,7 @@ export const CryptoWorld: React.FC<CryptoWorldProps> = ({ onOpenWorkspaces, onOp
               <p className="text-xs text-[#B8B8B8]">
                 No price feed is connected — no BTC/USD price, candles, or change figure is shown.
               </p>
-              <p className="text-[11px] font-mono text-white/40">PRICE: NO_DATA · FEED: NOT_CONNECTED</p>
+              <p className="text-[11px] font-mono text-white/60">PRICE: NO_DATA · FEED: NOT_CONNECTED</p>
             </div>
           </div>
 
@@ -371,8 +369,8 @@ export const CryptoWorld: React.FC<CryptoWorldProps> = ({ onOpenWorkspaces, onOp
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Filter 24 crypto activities..."
-              className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-[#050505] border border-white/15 text-xs text-white placeholder-[#B8B8B8]/60 focus:outline-none focus:border-[#00B7FF]"
+              aria-label="Filter 24 crypto activities..." placeholder="Filter 24 crypto activities..."
+              className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-[#050505] border border-white/15 text-xs text-white placeholder-[#B8B8B8]/70 focus:outline-none focus:border-[#00B7FF]"
             />
           </div>
         </div>

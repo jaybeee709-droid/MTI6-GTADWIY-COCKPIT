@@ -22,9 +22,9 @@ check('10 statuses + aliases reconciled',
   m.normalizeMissionStatus('NOT_STARTED') === 'AVAILABLE' &&
   m.normalizeMissionStatus('IN_PROGRESS') === 'ACTIVE' &&
   m.normalizeMissionStatus('DONE') === null);
-check('counts preserved 53/58+5, modes 31, bots 58/58',
-  m.CRYPTO_COUNTS_PRESERVED.label.includes('53/58') &&
-  m.CRYPTO_COUNTS_PRESERVED.structuredScreens === 5 &&
+check('counts preserved 56/58+2, modes 31, bots 58/58',
+  m.CRYPTO_COUNTS_PRESERVED.label.includes('56/58') &&
+  m.CRYPTO_COUNTS_PRESERVED.structuredScreens === 2 &&
   m.CRYPTO_COUNTS_PRESERVED.modeScreens === 31);
 
 const goal = m.validateGoal({

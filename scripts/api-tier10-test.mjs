@@ -1,6 +1,6 @@
 /* API Tier 10 (2026-12-14) contract test.
  * Pure fixtures shaped from the 2026-12-14 live probes — no network.
- * Pins: exact cost classes, panel 54 -> 60 (not the 89/81 registry),
+ * Pins: exact cost classes, panel 54 -> 60 (not the 90/82 registry),
  * Arweave hashes dropped, UniProt sequence/lineage dropped, HN
  * authors/highlight dropped, Cleveland biographies/provenance
  * dropped, documented exclusions (Launch Library 429 hard stop,
@@ -31,8 +31,8 @@ check('no Tier 10 id duplicates a Tier 1-9 provider id', (() => {
 const src = readFileSync('src/live-data-tier10.ts', 'utf8');
 check('no secret / execution / broadcast surface in module',
   !/privateKey|seed phrase|sendTransaction|eth_sendRawTransaction|broadcastTransaction/i.test(src));
-check('panel count discipline: 54 -> 60, not conflated with 89/81 registry',
-  src.includes('54 governed keyless') && src.includes('60') && src.includes('89-provider registry'));
+check('panel count discipline: 54 -> 60, not conflated with 90/82 registry',
+  src.includes('54 governed keyless') && src.includes('60') && src.includes('90-provider registry'));
 check('exclusions documented (Launch Library 429, Koios no CORS, Met retired, heavy reserves)',
   src.includes('Launch Library') && src.includes('429') && src.includes('Koios')
   && src.includes('410') && src.includes('UK Police') && src.includes('DBLP'));

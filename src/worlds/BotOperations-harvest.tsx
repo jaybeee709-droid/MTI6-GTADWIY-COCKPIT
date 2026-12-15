@@ -3,7 +3,7 @@
  * the names this section references. No JSX, wording, or behaviour change. */
 import type { BotOpsState } from './BotOperations-core';
 import { TRIBE_PRINCIPALS } from '../worlds-data';
-import { SPACE_BG } from './CryptoWorld';
+import { SPACE_BG } from '../space-bg';
 import { createTask, loadTasks } from '../worker-tasks';
 import { HARVEST_EXCERPT_CHARS, HARVEST_KINDS, HARVEST_MAX_RECORDS, safeHarvestUrl, saveHarvestAssignments, type HarvestKind } from '../web-harvest';
 
@@ -115,14 +115,14 @@ export function WebHarvestSection({ ops }: { ops: BotOpsState }) {
             onChange={(e) => setNewSource(e.target.value)}
             placeholder="Source name (e.g. Hacker News front page)"
             aria-label="Source name"
-            className="h-9 min-w-[180px] flex-1 rounded-lg border border-white/15 bg-[#101010] px-2.5 text-xs text-white outline-none placeholder:text-[#B8B8B8]/60 focus:border-[#8B5CFF]"
+            className="h-9 min-w-[180px] flex-1 rounded-lg border border-white/15 bg-[#101010] px-2.5 text-xs text-white outline-none placeholder:text-[#B8B8B8]/70 focus:border-[#8B5CFF]"
           />
           <input
             value={newUrl}
             onChange={(e) => setNewUrl(e.target.value)}
             placeholder="https://… (any source — browser-readable ones fetch, the rest fail honestly)"
             aria-label="Source URL"
-            className="h-9 min-w-[220px] flex-1 rounded-lg border border-white/15 bg-[#101010] px-2.5 text-xs text-white outline-none placeholder:text-[#B8B8B8]/60 focus:border-[#8B5CFF]"
+            className="h-9 min-w-[220px] flex-1 rounded-lg border border-white/15 bg-[#101010] px-2.5 text-xs text-white outline-none placeholder:text-[#B8B8B8]/70 focus:border-[#8B5CFF]"
           />
           <select
             value={newKind}

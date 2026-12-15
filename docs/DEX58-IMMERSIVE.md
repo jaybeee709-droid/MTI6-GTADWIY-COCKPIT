@@ -2,7 +2,7 @@
 
 Track D, 2026-12-13. Staged against `a1ce889`, integrated onto
 development `63c4c16` (Daniel: Proceed). Main untouched.
-Counts carried exactly, never collapsed: **53/58 live + 5 structured (2026-12-14 depth lane; was 51/58 + 7),
+Counts carried exactly, never collapsed: **56/58 live + 2 structured (2026-12-14 depth lane; was 51/58 + 7),
 modes on 31, bots present 58/58.** "Live" here means a live panel is
 mounted; it is not a claim of live market data, balances, earnings,
 trades, or telemetry on any screen.
@@ -47,7 +47,7 @@ trades, or telemetry on any screen.
    an authoritative source → ADD WITH PROVENANCE. Name/ticker match
    alone never resolves identity.
 7. STAR is he/him. Angels are a separate registry, never Tribe
-   members; only MICHAEL, GABRIEL, RAPHAEL, URIEL are approved.
+   members; all 7 Angels approved (owner ruling 2026-12-14).
 
 ## 3. Parity law: phone = tablet = desktop setup
 
@@ -124,12 +124,12 @@ Ratings describe presentation only — never data quality or returns.
 
 ## 6. Verification contract
 
-- Web: `tsc` clean, build green, route smoke 88/88 read directly
+- Web: `tsc` clean, build green, route smoke 89/89 read directly
   (exit codes through `| tail` are not evidence).
 - Mobile: `tsc` if deps installed, else syntax-check note — never
   claim a typecheck that did not run.
 - Parity: `scripts/mobile-tablet-parity-test.mjs` plus a dex58
-  immersive check (counts 51/7/31/58, bands qualitative, no score
+  immersive check (counts 53/5/31/58, bands qualitative, no score
   field, 44px, safe-area, reduced-motion, STAR he/him).
 - Integration re-ran the contract on the integrated head; results
   are in the integrating commit message. On-device render remains
@@ -137,9 +137,11 @@ Ratings describe presentation only — never data quality or returns.
 
 ## 7. Structured-7 pipeline bridges (2026-12-14, Lane 2)
 
-Each structured screen (globe, opportunities, risk,
-encyclopedia RECORDED_ONLY; identity, gamefi, socialfi
-OWNER_GATED kept-A) now carries a named pipeline bridge in the
+Each structured screen (at writing: globe, opportunities, risk,
+encyclopedia RECORDED_ONLY; identity, gamefi, socialfi were
+OWNER_GATED kept-A then and opened honest-live 2026-12-14 —
+structured bridges now cover globe/encyclopedia only) carries a
+named pipeline bridge in the
 shared contract `packages/knowledge-data/src/structured-bridges.ts`
 (web re-export `src/structured-bridges.ts`; mobile imports the
 package directly — phone = tablet, same wording).
@@ -206,7 +208,7 @@ Guard: `scripts/structured-bridge-probe-test.mjs`.
 Owner ruling same day ("build that too right now") after the
 51/58 + 7 count was reported. Two screens flipped live on
 already-governed legs probed + registry-recorded for those
-workspaces in wave 2; counts now **53/58 live + 5 structured,
+workspaces in wave 2; counts now **56/58 live + 2 structured,
 modes 31, bots 58/58**, kept distinct everywhere.
 
 - **opportunities — LIVE (discovery context).** Mounts the

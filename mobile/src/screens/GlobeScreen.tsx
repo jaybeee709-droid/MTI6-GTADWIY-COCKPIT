@@ -12,10 +12,13 @@ import LivingWorldPanel, { EDGE_TABS_LEFT, EDGE_TABS_RIGHT } from '../components
 import AgiDistrictsPanel from '../components/AgiDistrictsPanel';
 import WorldGlobeXPanel from '../components/WorldGlobeXPanel';
 import MeaningStarsPanel from '../components/MeaningStarsPanel';
+import GtadwiyCard from '../components/GtadwiyCard';
+import GlobeViewModesPanel from '../components/GlobeViewModesPanel';
+import PlanetaryControlPanel from '../components/PlanetaryControlPanel';
 import { useResponsive } from '../theme/useResponsive';
 import { cellWidth } from '../theme/responsive';
 
-type GlobeSheet = 'layers' | 'deck' | 'living' | 'districts' | 'explore' | 'globex' | 'stars' | null;
+type GlobeSheet = 'layers' | 'deck' | 'living' | 'districts' | 'explore' | 'globex' | 'stars' | 'modes' | null;
 
 const TRANSPORT_MODES = [
   'Driving', 'Walking', 'Boat / Ferry', 'Flight', 'Rail', 'Transit', 'Drone',
@@ -53,7 +56,8 @@ export default function GlobeScreen() {
       accessibilityLabel={`Globe ${tab.label}`}
       onPress={() => {
         setEdgeNote(`${tab.label}: ${tab.note}`);
-        setSheet('living');
+        // Lane Y: the View Modes edge tab opens the real modes sheet.
+        setSheet(tab.id === 'views' ? 'modes' : 'living');
       }}
       style={styles.edgeBtn}
     >
@@ -137,6 +141,7 @@ export default function GlobeScreen() {
               ['explore', 'Explore'],
               ['globex', 'Globe X'],
               ['stars', 'Meaning Stars'],
+              ['modes', 'View Modes'],
             ] as [GlobeSheet, string][]
           ).map(([id, label]) => (
             <Pressable
@@ -196,12 +201,15 @@ export default function GlobeScreen() {
                       </View>
                     ))}
                   </View>
+                  <GtadwiyCard />
                 </>
               ) : null}
               {sheet === 'living' ? <LivingWorldPanel /> : null}
               {sheet === 'districts' ? <AgiDistrictsPanel /> : null}
               {sheet === 'globex' ? <WorldGlobeXPanel /> : null}
               {sheet === 'stars' ? <MeaningStarsPanel /> : null}
+              {sheet === 'modes' ? <GlobeViewModesPanel /> : null}
+              {sheet === 'layers' ? <PlanetaryControlPanel /> : null}
               {sheet === 'explore' ? (
                 <>
                   <Text style={styles.heading}>Explore</Text>

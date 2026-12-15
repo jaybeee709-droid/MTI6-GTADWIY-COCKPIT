@@ -30,7 +30,7 @@ export function GithubIntelSection() {
     if (r.ok) { setTitle(''); setSpec(''); }
   };
 
-  const input = 'h-9 rounded-lg border border-white/15 bg-[#050505] px-2 text-xs text-white outline-none placeholder:text-[#666] focus:border-[#00B7FF]';
+  const input = 'h-9 rounded-lg border border-white/15 bg-[#050505] px-2 text-xs text-white outline-none placeholder:text-[#9A9A9A] focus:border-[#00B7FF]';
   return (
     <div className="rounded-xl border border-[#00B7FF]/40 bg-[#101010] p-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">

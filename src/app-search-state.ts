@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from
 import { CRYPTO_WORKSPACES } from './crypto-workspaces-data';
 import { createBotResearchRequest, loadBotResearch, parseSearchOrigin, saveBotResearch } from './bot-research';
 import { ViewMode, WorldId, WorldDef, WebTab, AmountPanel, MAX_WEB_TABS, webSearchUrl, sortWebTabs, loadWebTabs, loadDisplayCurrency, WORLDS } from './app-types';
+import { deepSearch, flattenHits, type SearchHit } from './global-search';
 
 export function useAppSearch(args: {
   setActiveWorld: Dispatch<SetStateAction<WorldId>>;
@@ -73,6 +74,32 @@ export function useAppSearch(args: {
     setSearchQuery('');
     setSearchFocus(false);
     setPhoneSearchOpen(false);
+  };
+
+  // Lane K (2026-12-14): deep search across every cockpit record
+  // set — screens, DEX58, encyclopedia 2,784, Angels 7, Tribes 12,
+  // Earnings seams/categories, API panel. Hits carry provenance +
+  // recorded truth state; selecting one lands on its screen (with
+  // workspace focus where the record has a row). The web leg stays
+  // the separate labelled exit (openWebTab), never blended in.
+  const deepResults = useMemo(
+    () => deepSearch(searchQuery, WORLDS.map((w) => ({ id: w.id, label: w.label, accent: w.accent }))),
+    [searchQuery],
+  );
+  const deepFlat = useMemo(() => flattenHits(deepResults), [deepResults]);
+  const [deepCursor, setDeepCursor] = useState<number>(0);
+  const [deepDetail, setDeepDetail] = useState<SearchHit | null>(null);
+  useEffect(() => { setDeepCursor(0); setDeepDetail(null); }, [searchQuery]);
+
+  const selectDeepResult = (hit: SearchHit) => {
+    const world = hit.targetWorld as WorldId;
+    if (!visibleWorlds.some((w) => w.id === world)) setViewMode('All');
+    setActiveWorld(world);
+    if (hit.focusId) setWorkspaceFocus(hit.focusId);
+    setSearchQuery('');
+    setSearchFocus(false);
+    setPhoneSearchOpen(false);
+    setDeepDetail(null);
   };
 
   /** Web scope: a query becomes a DuckDuckGo search (keyless), a typed
@@ -214,5 +241,5 @@ export function useAppSearch(args: {
     }
   };
 
-  return { searchQuery, setSearchQuery, searchFocus, setSearchFocus, phoneSearchOpen, setPhoneSearchOpen, searchScope, setSearchScope, webTabs, pinnedCurrency, setPinnedCurrency, amountPanel, setAmountPanel, voiceState, setVoiceState, workspaceFocus, setWorkspaceFocus, searchResults, selectSearchResult, workspaceResults, selectWorkspaceResult, openWebTab, togglePinTab, moveWebTab, reopenWebTab, closeWebTab, startVoice };
+  return { searchQuery, setSearchQuery, searchFocus, setSearchFocus, phoneSearchOpen, setPhoneSearchOpen, searchScope, setSearchScope, webTabs, pinnedCurrency, setPinnedCurrency, amountPanel, setAmountPanel, voiceState, setVoiceState, workspaceFocus, setWorkspaceFocus, searchResults, selectSearchResult, workspaceResults, selectWorkspaceResult, deepResults, deepFlat, deepCursor, setDeepCursor, deepDetail, setDeepDetail, selectDeepResult, openWebTab, togglePinTab, moveWebTab, reopenWebTab, closeWebTab, startVoice };
 }

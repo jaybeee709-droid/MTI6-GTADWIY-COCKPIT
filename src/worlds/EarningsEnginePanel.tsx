@@ -50,7 +50,7 @@ export const EarningsEnginePanel: React.FC<{
   const zoomRule = EARNINGS_ZOOM_RULES.find((r) => r.level === zoom);
   const pinsAtZoom = records.filter((r) => enginePinFor(r) && (r.zoomLevel ?? 'WORLD') === zoom).length;
   const chip = 'min-h-[44px] rounded-lg border px-3 py-2 font-mono text-[11px] text-left';
-  const section = 'rounded-xl border border-white/10 bg-[#101010] p-4 space-y-3';
+  const section = 'rounded-xl border border-[#2E7CF6]/20 bg-[#0B1226] p-4 space-y-3';
   const head = 'font-mono text-xs text-[#00B7FF]';
   const dim = 'font-mono text-[10px] leading-relaxed text-[#B8B8B8]';
 
@@ -112,7 +112,7 @@ export const EarningsEnginePanel: React.FC<{
         </div>
         <div className="flex flex-wrap gap-1.5">
           {OWNERSHIP_BADGES.map((badge) => (
-            <span key={badge} className="rounded border border-white/15 px-2 py-1 font-mono text-[10px] text-[#B8B8B8]">
+            <span key={badge} className="rounded border border-white/15 min-h-[44px] px-2 py-1 font-mono text-[10px] text-[#B8B8B8]">
               {OWNERSHIP_BADGE_LABELS[badge]} · {counts.state === 'NO_DATA' ? 'NO_DATA' : counts.byBadge[badge]}
             </span>
           ))}
@@ -136,7 +136,7 @@ export const EarningsEnginePanel: React.FC<{
           <p className={dim}>NO_DATA — no recorded discoveries match. Nothing is seeded or invented.</p>
         ) : feed.map((rec) => (
           <button key={rec.id} type="button" onClick={() => onJumpToMap?.({ recordId: rec.id })}
-            className="block w-full rounded-lg border border-white/10 bg-[#151515] p-3 text-left min-h-[44px]">
+            className="block w-full rounded-lg border border-[#2E7CF6]/20 bg-[#0E1834]/80 p-3 text-left min-h-[44px]">
             <span className="text-xs font-semibold text-white">{rec.title}</span>{' '}
             <span className="font-mono text-[10px]" style={{ color: DISCOVERY_LAYER_RULES[renderLayerFor(rec)].colour }}>
               {DISCOVERY_LAYER_RULES[renderLayerFor(rec)].label}
@@ -160,7 +160,7 @@ export const EarningsEnginePanel: React.FC<{
         <p className={head}>EARNINGS PIN TYPES · PINS ONLY SOURCED + PROVENANCE</p>
         <div className="flex flex-wrap gap-1.5">
           {EARNINGS_PIN_TYPES.map((t) => (
-            <span key={t} className="rounded border border-white/15 px-2 py-1 font-mono text-[10px] text-[#B8B8B8]">
+            <span key={t} className="rounded border border-white/15 min-h-[44px] px-2 py-1 font-mono text-[10px] text-[#B8B8B8]">
               {EARNINGS_PIN_TYPE_LABELS[t]}
             </span>
           ))}
@@ -188,7 +188,7 @@ export const EarningsEnginePanel: React.FC<{
         <p className={head}>OPPORTUNITY VAULT · PERMANENT PROVENANCE</p>
         <div className="flex flex-wrap gap-1.5">
           {VAULT_SECTIONS.map((v) => (
-            <span key={v} className="rounded border border-white/15 px-2 py-1 font-mono text-[10px] text-[#B8B8B8]">
+            <span key={v} className="rounded border border-white/15 min-h-[44px] px-2 py-1 font-mono text-[10px] text-[#B8B8B8]">
               {v.replace('_', ' ')} · {counts.state === 'NO_DATA' ? 'NO_DATA' : counts.byVault[v]}
             </span>
           ))}

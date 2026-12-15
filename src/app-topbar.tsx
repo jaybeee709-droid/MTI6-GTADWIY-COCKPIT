@@ -8,6 +8,7 @@ import { MoneyBoxMenu } from './MoneyBoxMenu';
 import { PinnedList } from './worlds/PinnedPanels';
 import { ViewMode, ExecutionMode, WORLDS, MENU_WORLD_IDS, MENU_DESC } from './app-types';
 import { type AppState } from './app-core';
+import { WORLD_ENGINE_STATS } from './world-engine-data';
 import { SearchField } from './app-search-field';
 import { Mti6GlobeMark } from './Mti6GlobeMark';
 
@@ -161,7 +162,7 @@ export function AppTopBar({ app }: { app: AppState }) {
 
         {/* ☰ PLATFORM MENU (owner revision, 2026-11-23): the logo is
             the menu, and the menu shows EVERYTHING the platform does —
-            all ten worlds as cards, all twelve screens as rows, one tap
+            all ten worlds as cards, all fourteen screens as rows, one tap
             to navigate — over the shell controls in its footer. Always
             mounted (hidden while closed) so the controls, and the
             "Execution disabled by design" notice, stay in the header. */}
@@ -212,7 +213,7 @@ export function AppTopBar({ app }: { app: AppState }) {
                 </div>
               </div>
               <div className="font-mono text-[10px] text-[#B8B8B8]">
-                WORLD ENGINE 957 NODES · ENCYCLOPEDIA 2,784 · ENTITIES 50 · STAR{' '}
+                WORLD ENGINE {WORLD_ENGINE_STATS.nodeCount} NODES (FROZEN) · ENCYCLOPEDIA 2,784 · ENTITIES 50 · STAR{' '}
                   {starConfigured ? 'CONNECTED' : 'DEMO / NOT_CONNECTED'}
               </div>
             </div>

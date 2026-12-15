@@ -63,8 +63,8 @@ const reg = await loadBundled('packages/knowledge-data/src/api-registry-core.ts'
 const types = await loadBundled('packages/knowledge-data/src/api-registry-types.ts', 'api-registry-types');
 const all = reg.API_REGISTRY;
 const byId = (id) => all.find((e) => e.id === id);
-check('registry 90 entries / 82 wired after CMC reconciliation',
-  all.length === 90 && all.filter((e) => e.wired).length === 82,
+check('registry 91 entries / 82 wired after BTC Map catalogue entry',
+  all.length === 91 && all.filter((e) => e.wired).length === 82,
   `${all.length}/${all.filter((e) => e.wired).length}`);
 check('no duplicate registry ids', new Set(all.map((e) => e.id)).size === all.length);
 const reconciled = [

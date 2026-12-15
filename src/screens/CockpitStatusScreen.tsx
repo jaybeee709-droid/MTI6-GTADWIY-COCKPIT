@@ -195,7 +195,7 @@ export const CockpitStatusScreen: React.FC = () => {
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search your notes, tasks, expenses, projects… (web search is in the top bar)"
+            aria-label="Search your notes, tasks, expenses, projects… (web search is in the top bar)" placeholder="Search your notes, tasks, expenses, projects… (web search is in the top bar)"
             className="w-full bg-transparent text-xs text-white placeholder-[#B8B8B8] outline-none"
           />
         </div>

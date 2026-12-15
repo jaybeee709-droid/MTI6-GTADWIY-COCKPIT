@@ -62,7 +62,7 @@ function RecordCard({
         <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${STATE_TONE[state]}`}>
           {state === 'STALE' ? 'STALE — REVIEW' : state}
         </span>
-        <span className="text-[10px] text-zinc-500">
+        <span className="text-[10px] text-zinc-400">
           recorded {new Date(record.recordedAt).toLocaleString()} · review after{' '}
           {new Date(projectKnowledgeReviewAfter(record)).toLocaleDateString()}
         </span>
@@ -77,7 +77,7 @@ function RecordCard({
         ) : null}
       </div>
       <p className="mt-2 text-xs leading-relaxed text-zinc-300">{record.summary}</p>
-      <p className="mt-1 text-[11px] text-zinc-500">
+      <p className="mt-1 text-[11px] text-zinc-400">
         <span className="font-semibold">Source: </span>
         {record.source} — {record.sourceRef}
         {record.supersededBy ? ` · superseded by ${record.supersededBy}` : ''}
@@ -185,7 +185,7 @@ export function ProjectKnowledgePanel() {
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search title, summary, source reference"
           aria-label="Search project knowledge"
-          className="min-w-52 flex-1 rounded-md border border-[#2a2a3a] bg-[#12121c] px-3 py-2 text-xs text-white placeholder:text-zinc-500"
+          className="min-w-52 flex-1 rounded-md border border-[#2a2a3a] bg-[#12121c] px-3 py-2 text-xs text-white placeholder:text-zinc-400"
         />
         <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as StatusFilter)} aria-label="Status filter" className="rounded-md border border-[#2a2a3a] bg-[#12121c] px-3 py-2 text-xs text-white">
           <option value="CURRENT">CURRENT</option>
@@ -210,7 +210,7 @@ export function ProjectKnowledgePanel() {
       ) : null}
 
       {visible.length === 0 ? (
-        <p className="text-xs text-zinc-500">NO_DATA — no records match this view.</p>
+        <p className="text-xs text-zinc-400">NO_DATA — no records match this view.</p>
       ) : (
         <div className="space-y-3">
           {visible.map((r) => <RecordCard key={r.id} record={r} onSupersede={onSupersede} />)}
@@ -227,7 +227,7 @@ export function ProjectKnowledgePanel() {
           HISTORY / SUPERSEDED ({history.length})
         </summary>
         <div className="mt-3 space-y-3">
-          {history.length === 0 ? <p className="text-xs text-zinc-500">No superseded history.</p> :
+          {history.length === 0 ? <p className="text-xs text-zinc-400">No superseded history.</p> :
             history.map((r) => <RecordCard key={r.id} record={r} onSupersede={onSupersede} />)}
         </div>
       </details>
@@ -239,7 +239,7 @@ export function ProjectKnowledgePanel() {
           never values. Excluded categories are refused and logged.
         </p>
         <form onSubmit={onAdd} className="space-y-2">
-          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title" aria-label="Record title" className="w-full rounded-md border border-[#2a2a3a] bg-[#12121c] px-3 py-2 text-xs text-white placeholder:text-zinc-500" />
+          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title" aria-label="Record title" className="w-full rounded-md border border-[#2a2a3a] bg-[#12121c] px-3 py-2 text-xs text-white placeholder:text-zinc-400" />
           <div className="flex flex-wrap gap-2">
             <select value={kind} onChange={(e) => setKind(e.target.value as ProjectKnowledgeKind)} aria-label="Record kind" className="rounded-md border border-[#2a2a3a] bg-[#12121c] px-3 py-2 text-xs text-white">
               {PROJECT_KNOWLEDGE_KINDS.map((k) => <option key={k} value={k}>{k}</option>)}
@@ -248,9 +248,9 @@ export function ProjectKnowledgePanel() {
               {PROJECT_KNOWLEDGE_SOURCES.map((s) => <option key={s} value={s}>{s}</option>)}
             </select>
           </div>
-          <textarea value={summary} onChange={(e) => setSummary(e.target.value)} placeholder={`Distilled summary (max ${MAX_SUMMARY_CHARS} chars)`} aria-label="Distilled summary" rows={3} className="w-full rounded-md border border-[#2a2a3a] bg-[#12121c] px-3 py-2 text-xs text-white placeholder:text-zinc-500" />
-          <p className="text-[11px] text-zinc-500">{summary.length}/{MAX_SUMMARY_CHARS} chars</p>
-          <input value={sourceRef} onChange={(e) => setSourceRef(e.target.value)} placeholder="Source reference" aria-label="Source reference" className="w-full rounded-md border border-[#2a2a3a] bg-[#12121c] px-3 py-2 text-xs text-white placeholder:text-zinc-500" />
+          <textarea value={summary} onChange={(e) => setSummary(e.target.value)} placeholder={`Distilled summary (max ${MAX_SUMMARY_CHARS} chars)`} aria-label="Distilled summary" rows={3} className="w-full rounded-md border border-[#2a2a3a] bg-[#12121c] px-3 py-2 text-xs text-white placeholder:text-zinc-400" />
+          <p className="text-[11px] text-zinc-400">{summary.length}/{MAX_SUMMARY_CHARS} chars</p>
+          <input value={sourceRef} onChange={(e) => setSourceRef(e.target.value)} placeholder="Source reference" aria-label="Source reference" className="w-full rounded-md border border-[#2a2a3a] bg-[#12121c] px-3 py-2 text-xs text-white placeholder:text-zinc-400" />
           <button type="submit" className="rounded-md bg-[#8B5CFF] px-4 py-2 text-xs font-bold text-white hover:bg-[#7a4de8]">
             ADD TO PROJECT KNOWLEDGE
           </button>
@@ -263,12 +263,12 @@ export function ProjectKnowledgePanel() {
           SKIPPED / EXCLUDED ({skipped.length})
         </summary>
         <div className="mt-3 space-y-2">
-          {skipped.length === 0 ? <p className="text-xs text-zinc-500">Nothing skipped yet.</p> :
+          {skipped.length === 0 ? <p className="text-xs text-zinc-400">Nothing skipped yet.</p> :
             skipped.map((s) => (
               <div key={s.id} className="rounded-md border border-[#2a2a3a] bg-[#12121c] p-3">
                 <p className="text-xs font-semibold text-white">{s.ref}</p>
                 <p className="mt-1 text-xs text-zinc-400">{s.reason}</p>
-                <p className="mt-1 text-[11px] text-zinc-500">recorded {new Date(s.recordedAt).toLocaleString()}</p>
+                <p className="mt-1 text-[11px] text-zinc-400">recorded {new Date(s.recordedAt).toLocaleString()}</p>
               </div>
             ))}
         </div>

@@ -330,7 +330,7 @@ export const MoneyRadarScreen: React.FC<{
               onChange={(e) => setRebaseReason(e.target.value)}
               placeholder="Re-baseline reason (required — recorded with the re-baseline)"
               aria-label="Re-baseline reason"
-              className="h-9 min-w-0 flex-1 rounded-lg border border-white/15 bg-[#050505] px-2.5 text-xs text-white outline-none placeholder:text-[#B8B8B8]/60 focus:border-[#00B7FF]"
+              className="h-9 min-w-0 flex-1 rounded-lg border border-white/15 bg-[#050505] px-2.5 text-xs text-white outline-none placeholder:text-[#B8B8B8]/70 focus:border-[#00B7FF]"
             />
             <button
               type="button"

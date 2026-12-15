@@ -140,3 +140,31 @@ export type {
   RiskTier,
   ToolAvailability,
 } from "./tool-router-vocab";
+
+// Equipment layer (Lane W, Dec 14 2026): seam-tool registrations,
+// equipment metadata, actor capability profiles, maxWorkers
+// ceilings, execution-time enforcement. Importing registers the
+// seam tools DISABLED/UNAVAILABLE, grant null (proposals only).
+import "./tool-router-equip";
+export {
+  EQUIP_VERSION,
+  SEAM_TOOL_IDS,
+  registerSeamTools,
+  equipmentFor,
+  listEquipment,
+  ACTOR_TOOL_PROPOSALS,
+  ACTOR_KNOWLEDGE_LENS,
+  capabilityProfile,
+  DEFAULT_MAX_WORKERS,
+  maxWorkersFor,
+  configureMaxWorkers,
+  canSpawnWorker,
+  enforceToolUse,
+} from "./tool-router-equip";
+export type {
+  SeamConnected,
+  ToolEquipment,
+  ActorKind,
+  CapabilityProfile,
+  EnforcementVerdict,
+} from "./tool-router-equip";

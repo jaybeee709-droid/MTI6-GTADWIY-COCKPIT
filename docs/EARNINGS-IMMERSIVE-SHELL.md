@@ -67,7 +67,7 @@ evidence, canonical mapping, pin rule, sublayers) until B/C fill it.
 node scripts/earnings-immersive-shell-test.mjs
 npx tsc --noEmit
 npm run build
-node scripts/route-smoke-test.mjs   # read output directly, 88/88
+node scripts/route-smoke-test.mjs   # read output directly, 89/89
 ```
 
 Preview navigation: open **Earnings World** → immersive shell is

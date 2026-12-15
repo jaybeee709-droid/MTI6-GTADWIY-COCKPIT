@@ -124,6 +124,8 @@ const styles = StyleSheet.create({
   caption: { color: colors.textMuted, fontSize: fontSize.caption, lineHeight: 17 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.s2 },
   chip: {
+    // 44px touch floor (parity): setting chips are Pressables.
+    minHeight: 44, justifyContent: 'center',
     borderColor: colors.border, borderWidth: 1, borderRadius: radius.card,
     paddingHorizontal: spacing.s3, paddingVertical: spacing.s2, backgroundColor: colors.panelRaised,
   },

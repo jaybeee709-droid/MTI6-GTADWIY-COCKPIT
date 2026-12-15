@@ -121,7 +121,7 @@ export const BotPresenceBoard: React.FC = () => {
       <p className="font-mono text-[10px] leading-relaxed text-[#B8B8B8]">
         STAR is he/him, his face is Daniel's own portrait; he supervises and is never assigned.
         The canonical 12 Tribe principals keep permanent identity — role labels are assignments,
-        never renames. Angels (MICHAEL · GABRIEL · RAPHAEL · URIEL only) are a separate security
+        never renames. Angels (MICHAEL · GABRIEL · RAPHAEL · URIEL · RAGUEL · SARIEL · REMIEL) are a separate security
         registry, never Tribe members. Presence below is measured: LIVE only for work/speech in
         this page now, SERVER_TICK only from a fresh measured server read, PAGE_OPEN only while
         this page is open, otherwise PLANNED standby. Voice mimic is consent-only for Daniel's
@@ -129,7 +129,7 @@ export const BotPresenceBoard: React.FC = () => {
         {violations.length > 0 && <span className="text-[#FF3B30]"> HONESTY VIOLATIONS: {violations.join(', ')}</span>}
       </p>
 
-      {/* Presence roster 1 + 12 + 4 */}
+      {/* Presence roster 1 + 12 + 7 */}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6" role="group" aria-label="Measured bot presence roster">
         {presence.map((p) => (
           <div key={p.id} title={p.evidence}

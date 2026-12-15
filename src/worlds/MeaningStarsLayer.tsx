@@ -18,7 +18,13 @@
  * stars" (deterministic parser in the shared contract) or tap a
  * colour. Density Minimal/Standard/Advanced/Intelligence Universe;
  * constellations are provenance-gated and EXAMPLE_STRUCTURE stays
- * labelled shape-only. */
+ * labelled shape-only. Visual depth (Dec 14): star map plotting
+ * recorded stars only (display-only layout, never geography),
+ * violet lines for RECORDED constellations only, tap-a-star
+ * pop-up detail with recorded relationship lines
+ * (starRelationshipLines), trace-focus dimming non-neighbours,
+ * constellation quest counts from recorded memberships/overlaps.
+ * No relationship, colour or count is suggested or invented. */
 import React, { useMemo, useState } from 'react';
 import { loadAngelStore } from '../angel-security';
 import { isRedAlert, alertTone } from '../globe-living-depth';
@@ -40,8 +46,9 @@ import {
   loadMeaningStarsSettings, saveMeaningStarsSettings,
 } from '../meaning-stars-settings';
 import {
-  densityCounts, parseStarQuery, resolveStarView,
-  recordedConstellationsFromGroups, starFreshness, summarizeStarUniverse,
+  constellationOverlaps, densityCounts, parseStarQuery, resolveStarView,
+  recordedConstellationsFromGroups, starFreshness, starMemberships,
+  starRelationshipLines, summarizeStarUniverse,
   type RecordedStarGroup, type StarQuery,
 } from '../meaning-stars-depth';
 
@@ -131,6 +138,13 @@ export const MeaningStarsLayer: React.FC = () => {
   const [command, setCommand] = useState('');
   const [reply, setReply] = useState<string | null>(null);
   const [query, setQuery] = useState<StarQuery | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [trace, setTrace] = useState(true);
+  const [viewedIds, setViewedIds] = useState<ReadonlySet<string>>(new Set());
+  const selectStar = (id: string | null) => {
+    setSelectedId(id);
+    if (id) setViewedIds((v) => new Set(v).add(id));
+  };
   const { stars, groups } = useMemo(recordedWorldStars, [open]);
 
   const update = (patch: Partial<typeof settings>) =>
@@ -145,6 +159,34 @@ export const MeaningStarsLayer: React.FC = () => {
   const summary = summarizeStarUniverse(stars.map((s) => s.state));
   const densities = densityCounts(stars.map((s) => s.state));
   const recordedConstellations = recordedConstellationsFromGroups(groups);
+  const memberships = starMemberships(recordedConstellations.constellations);
+  const overlaps = constellationOverlaps(recordedConstellations.constellations);
+  const selected = selectedId ? byId.get(selectedId) ?? null : null;
+  const selectedRelations = selected
+    ? starRelationshipLines(selected.id, recordedConstellations.constellations,
+      stars.map((s) => s.state))
+    : null;
+  /* Recorded neighbours of the selected star (same recorded
+   * constellation only — never a suggested relationship). */
+  const relatedIds = new Set<string>();
+  if (selected) {
+    for (const c of recordedConstellations.constellations) {
+      const ids = [c.hubStarId, ...c.memberStarIds];
+      if (ids.includes(selected.id)) ids.forEach((i) => relatedIds.add(i));
+    }
+  }
+  /* Display layout only: deterministic golden-angle placement so
+   * the map is stable between opens. Position is NOT geography,
+   * distance is NOT relationship strength — lines alone carry the
+   * recorded relationship, and only for RECORDED constellations. */
+  const starPos = new Map(visible.map((s, i) => {
+    const angle = i * 2.399963;
+    const radius = visible.length <= 1 ? 0 : 14 + 34 * Math.sqrt((i + 0.5) / visible.length);
+    return [s.id, {
+      x: 50 + radius * Math.cos(angle),
+      y: 50 + radius * 0.82 * Math.sin(angle),
+    }];
+  }));
 
   const today = new Date();
   const date = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`
@@ -238,18 +280,189 @@ export const MeaningStarsLayer: React.FC = () => {
               `${d.density} ${d.visible} shown/${d.hidden} hidden`).join(' · ')}.
           </p>
 
+          {/* Star map: recorded stars only. Lines = RECORDED
+              constellations; layout is display-only. */}
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <p className="font-mono text-[10px] font-bold text-white">
+                ★ STAR MAP — RECORDED RELATIONSHIPS
+              </p>
+              <button type="button" className={btn(trace)} aria-pressed={trace}
+                onClick={() => setTrace((t) => !t)}>
+                TRACE {trace ? 'ON' : 'OFF'}
+              </button>
+              {selected && (
+                <button type="button" className={btn(false)}
+                  onClick={() => selectStar(null)}>
+                  CLEAR FOCUS
+                </button>)}
+            </div>
+            <div className="relative h-56 overflow-hidden rounded-xl border border-[#8B5CFF]/40 bg-[radial-gradient(ellipse_at_center,#0a1a3a_0%,#050505_75%)]"
+              role="group" aria-label="Meaning Stars map of recorded stars">
+              <svg className="absolute inset-0 h-full w-full" viewBox="0 0 100 100"
+                preserveAspectRatio="none" aria-hidden="true">
+                {recordedConstellations.constellations.flatMap((c) => {
+                  const hub = starPos.get(c.hubStarId);
+                  if (!hub) return [];
+                  const dim = trace && selected
+                    && ![c.hubStarId, ...c.memberStarIds].includes(selected.id);
+                  return c.memberStarIds.flatMap((m) => {
+                    const p = starPos.get(m);
+                    if (!p) return [];
+                    return [(
+                      <line key={`${c.id}-${m}`} x1={hub.x} y1={hub.y}
+                        x2={p.x} y2={p.y} stroke="#8B5CFF"
+                        strokeWidth={dim ? 0.15 : 0.4}
+                        strokeOpacity={dim ? 0.15 : 0.75} />
+                    )];
+                  });
+                })}
+              </svg>
+              {visible.length === 0 ? (
+                <p className="absolute inset-0 flex items-center justify-center p-3 text-center font-mono text-[9px] text-[#B8B8B8]">
+                  No recorded stars to plot — the sky stays honestly empty.
+                </p>
+              ) : visible.map(({ id, name, state }) => {
+                const p = starPos.get(id)!;
+                const isSel = selectedId === id;
+                const dim = trace && selected && !relatedIds.has(id);
+                return (
+                  <button key={id} type="button"
+                    aria-pressed={isSel}
+                    aria-label={`Star ${name}, ${meaningStarColour(state.meaning).label}. Tap for recorded detail.`}
+                    onClick={() => selectStar(isSel ? null : id)}
+                    className={`absolute flex min-h-[44px] min-w-[44px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full text-[18px] ${
+                      settings.reducedMotion ? '' : 'transition-opacity'} ${
+                      isSel ? 'ring-2 ring-[#00B7FF] bg-[#00B7FF]/15' : ''} ${
+                      dim ? 'opacity-30' : 'opacity-100'}`}
+                    style={{ left: `${p.x}%`, top: `${p.y}%`, color: state.fill }}>
+                    <span className={!settings.reducedMotion
+                      && state.priority === 'HIGH_PRIORITY' ? 'animate-pulse' : ''}>★</span>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="font-mono text-[8px] leading-relaxed text-[#B8B8B8]">
+              Layout is display-only (stable placement, not geography;
+              distance is not strength). Violet lines join RECORDED
+              constellations only — EXAMPLE_STRUCTURE is never drawn as
+              fact. Tap a star for its recorded detail and relationships.
+            </p>
+            <p className="font-mono text-[9px] leading-relaxed text-[#B8B8B8]">
+              CONSTELLATION QUEST (recorded only):{' '}
+              {recordedConstellations.constellations.length} recorded
+              constellation(s) · {memberships.length} star membership(s) ·{' '}
+              {overlaps.length} recorded overlap(s) ·{' '}
+              {recordedConstellations.rejected.length} group(s) not yet
+              drawable (need hub + 2 recorded members — never padded).
+            </p>
+            <p className="font-mono text-[9px] leading-relaxed text-[#B8B8B8]">
+              RECORDED SKY CHARTED: {stars.length === 0
+                ? 'UNKNOWN — no recorded stars on this device yet (never 0%)'
+                : `${memberships.length}/${stars.length} recorded star(s) in a recorded constellation`}
+              {' '}· VIEWED THIS SESSION: {viewedIds.size}/{stars.length}
+              {' '}(session only, resets — no XP, level or streak)
+            </p>
+            {stars.length > 0 && (
+              <div className="h-1.5 overflow-hidden rounded-full bg-white/10"
+                role="progressbar" aria-label="Recorded stars in a recorded constellation"
+                aria-valuenow={memberships.length} aria-valuemin={0}
+                aria-valuemax={stars.length}>
+                <div className="h-full rounded-full bg-[#00B7FF]"
+                  style={{ width: `${Math.min(100, (memberships.length / stars.length) * 100)}%` }} />
+              </div>
+            )}
+            {recordedConstellations.constellations.length > 0 && (
+              <div className="flex flex-wrap gap-1.5"
+                aria-label="Recorded constellations">
+                {recordedConstellations.constellations.map((c) => (
+                  <button key={c.id} type="button" className={btn(
+                    selectedId !== null
+                    && [c.hubStarId, ...c.memberStarIds].includes(selectedId))}
+                    onClick={() => selectStar(c.hubStarId)}>
+                    ✦ {c.label.toUpperCase()} · {c.memberStarIds.length + 1} STARS
+                  </button>
+                ))}
+              </div>
+            )}
+            {overlaps.map((o) => (
+              <p key={`${o.aId}-${o.bId}`}
+                className="font-mono text-[8px] leading-relaxed text-[#e6dcff]">
+                ✦ {o.line}
+              </p>
+            ))}
+          </div>
+
+          {selected && selectedRelations && (
+            <div role="dialog" aria-label={`Recorded detail for ${selected.name}`}
+              className="space-y-2 rounded-xl border border-[#00B7FF]/60 bg-[#0a1428]/95 p-3 shadow-[0_0_24px_rgba(0,183,255,.3)]">
+              <div className="flex items-start justify-between gap-2">
+                <p className="font-mono text-[12px] font-bold text-white">
+                  <span style={{ color: selected.state.fill }}>★</span>{' '}
+                  {selected.name}
+                </p>
+                <button type="button" className={btn(false)}
+                  aria-label="Close star detail"
+                  onClick={() => selectStar(null)}>✕ CLOSE</button>
+              </div>
+              <p className="font-mono text-[9px] leading-relaxed text-[#B8B8B8]">
+                {meaningStarColour(selected.state.meaning).label.toUpperCase()}<br />
+                RECORDED STATUS: {selected.state.status}<br />
+                CATEGORY: {selected.state.category} · PRIORITY:{' '}
+                {selected.state.priority}<br />
+                FOUND BY: {selected.state.foundBy} · SOURCE:{' '}
+                {selected.state.source}<br />
+                TIMESTAMP: {selected.state.timestamp} · FRESHNESS:{' '}
+                {(() => { const f = starFreshness(selected.state.timestamp, today);
+                  return `${f.freshness} — ${f.label}`; })()}<br />
+                YIELD: {selected.state.recordedAmount
+                  ? `${selected.state.recordedAmount.amount} ${selected.state.recordedAmount.unit} (recorded, ${selected.state.recordedAmount.source})`
+                  : 'UNKNOWN — no sourced recorded amount'}
+              </p>
+              <p className="font-mono text-[10px] font-bold text-white">
+                RECORDED RELATIONSHIPS · {selectedRelations.state}
+              </p>
+              {selectedRelations.lines.map((l) => (
+                <p key={l} className="font-mono text-[8px] leading-relaxed text-[#e6dcff]">
+                  ✦ {l}
+                </p>
+              ))}
+              {relatedIds.size > 1 && (
+                <div className="flex flex-wrap gap-1.5"
+                  aria-label="Recorded constellation neighbours">
+                  {[...relatedIds].filter((i) => i !== selected.id).map((i) => {
+                    const n = byId.get(i);
+                    return (
+                      <button key={i} type="button" className={btn(false)}
+                        disabled={!n}
+                        onClick={() => n && selectStar(i)}>
+                        ★ {n ? n.name : `${i} (UNKNOWN)`}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
           {visible.length === 0 ? (
             <p className="rounded-lg border border-white/15 p-2 font-mono text-[10px] text-[#B8B8B8]">
               No recorded stars match. Nothing recorded = neutral/UNKNOWN —
               no star, colour or count is invented to fill the sky.
             </p>
           ) : visible.map(({ id, name, state }) => (
-            <div key={id} className="rounded-lg border border-white/15 bg-white/5 p-2 backdrop-blur-md">
-              <p className="font-mono text-[11px] font-bold text-white">
-                <span style={{ color: state.fill }}
-                  className={!settings.reducedMotion && state.priority === 'HIGH_PRIORITY' ? 'animate-pulse' : ''}>★</span>
-                {' '}{name} · {meaningStarColour(state.meaning).label.toUpperCase()}
-              </p>
+            <div key={id} className={`rounded-lg border bg-white/5 p-2 backdrop-blur-md ${
+              selectedId === id ? 'border-[#00B7FF]/70' : 'border-white/15'}`}>
+              <button type="button" aria-pressed={selectedId === id}
+                aria-label={`Focus star ${name} on the map`}
+                onClick={() => selectStar(selectedId === id ? null : id)}
+                className="flex min-h-[44px] w-full items-center text-left">
+                <span className="font-mono text-[11px] font-bold text-white">
+                  <span style={{ color: state.fill }}
+                    className={!settings.reducedMotion && state.priority === 'HIGH_PRIORITY' ? 'animate-pulse' : ''}>★</span>
+                  {' '}{name} · {meaningStarColour(state.meaning).label.toUpperCase()}
+                </span>
+              </button>
               <p className="font-mono text-[9px] leading-relaxed text-[#B8B8B8]">
                 RECORDED STATUS: {state.status}<br />
                 CATEGORY: {state.category} · PRIORITY: {state.priority}<br />

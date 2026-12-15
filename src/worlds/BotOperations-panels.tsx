@@ -8,6 +8,7 @@ import { JobCardsPanel } from './JobCardsPanel';
 import { AgiOperatingModelPanel } from './AgiOperatingModelPanel';
 import { BotAgiMonitoringPanel } from './BotAgiMonitoringPanel';
 import { ApiRegistryPanel } from './ApiRegistryPanel';
+import { ToolsBoardPanel } from './ToolsBoardPanel';
 import { ApiTierPanel } from './ApiTierPanel';
 import { ProjectKnowledgePanel } from './ProjectKnowledgePanel';
 import { AngelsPanel } from './AngelsPanel';
@@ -59,6 +60,13 @@ export function BotPanelsSection({ ops }: { ops: BotOpsState }) {
           provider, key status (name only), monthly limit, fallback
           order, usage (UNKNOWN unless measured), cost class. */}
       <ApiRegistryPanel />
+
+      {/* TOOLS BOARD (Lane W, Dec 14 2026) — registered tools,
+          equipment metadata, per-actor capability profiles and
+          maxWorkers ceilings from the Tool Router. Registration
+          is not authorization; grants are owner-confirmed;
+          enforcement is at run time, never UI-only. */}
+      <ToolsBoardPanel />
 
       {/* KEYLESS API TIERS 1+2 LIVE (2026-12-13) — Tier 1 fetchers
           (Beefy/Open-Meteo AQ-Marine-Flood/EONET/Blockchair) get

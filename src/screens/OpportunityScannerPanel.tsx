@@ -12,7 +12,7 @@ import { scannerBoard, SCANNER_NO_DATA_LANES, type ScannerEntry } from '../oppor
 
 const micro = 'font-mono text-[10px] tracking-widest text-[#8A93A3]';
 const chip =
-  'rounded-full border px-2 py-0.5 font-mono text-[10px] tracking-wider';
+  'inline-flex min-h-[44px] items-center rounded-full border px-2 py-0.5 font-mono text-[10px] tracking-wider';
 
 export const OpportunityScannerPanel: React.FC = () => {
   const [lane, setLane] = useState<string>('ALL');

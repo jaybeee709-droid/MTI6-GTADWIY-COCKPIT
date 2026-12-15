@@ -19,7 +19,7 @@ import {
  * band changes pane geometry — wording, floors and honest states
  * never change with screen size.
  *
- * Truth law: counts are carried exactly (53/58 live + 5
+ * Truth law: counts are carried exactly (56/58 live + 2
  * structured, modes on 31, bots present 58/58) and never
  * collapsed into "all live". This panel holds no prices,
  * balances, earnings or telemetry; unmeasured reads UNKNOWN,
@@ -49,13 +49,13 @@ export const DEX58_CATEGORY_RATINGS: readonly Dex58CategoryRating[] = [
   { id: 'yield', label: 'Yield / Capital', band: 'LEDGER', note: 'Evidence checklists; UNKNOWN never zero, no APY promise.' },
   { id: 'derivatives', label: 'Derivatives', band: 'LEDGER', note: 'Risk-first records; no single score.' },
   { id: 'infrastructure', label: 'Infrastructure / Network Earning', band: 'STAGE+LAYERS', note: 'Network presence suits the globe; NOT_CONNECTED stays labelled.' },
-  { id: 'specialized', label: 'Specialized Economies', band: 'GATED', note: 'Owner-gated seats stay honestly unmounted — a clear gate, never a fake room.' },
+  { id: 'specialized', label: 'Specialized Economies', band: 'STAGE+LAYERS', note: 'GameFi and SocialFi opened by owner ruling 2026-12-14 — honest-live surfaces, execution DISABLED, never a fake room.' },
 ] as const;
 
 export const DEX58_COUNTS = {
   total: 58,
-  livePanels: 53,
-  structured: 5,
+  livePanels: 56,
+  structured: 2,
   modeScreens: 31,
   botsPresent: 58,
 } as const;
@@ -239,7 +239,9 @@ export default function Dex58ImmersivePanel() {
         <Text style={shellStyles.caption}>
           Same shared contract as web: each structured screen names its candidate pipeline,
           provenance and fallback. A named candidate is NOT_CONNECTED on its screen until
-          registry-recorded and probed keyless; gated seats stay sealed. Counts stay{' '}
+          registry-recorded and probed keyless. Identity, GameFi and SocialFi opened by
+          owner ruling 2026-12-14 and are no longer gated seats; the remaining structured
+          screens stay RECORDED_ONLY, never mounted on a candidate alone. Counts stay{' '}
           {DEX58_COUNTS.livePanels}/{DEX58_COUNTS.total} live + {DEX58_COUNTS.structured}{' '}
           structured.
         </Text>

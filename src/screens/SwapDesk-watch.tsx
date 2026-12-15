@@ -14,9 +14,9 @@ import { type InjectedWallet } from '../injected-wallets';
 
 export const micro = 'font-mono text-[10px] tracking-widest text-[#8A93A3]';
 export const btn =
-  'rounded-md border border-white/15 bg-white/5 px-2.5 py-1.5 font-mono text-[11px] text-[#E8EAF0] disabled:opacity-40';
+  'min-h-[44px] rounded-md border border-white/15 bg-white/5 px-2.5 py-1.5 font-mono text-[11px] text-[#E8EAF0] disabled:opacity-40';
 export const inputCls =
-  'w-full rounded-md border border-white/15 bg-black/30 px-2 py-1.5 font-mono text-xs text-[#E8EAF0]';
+  'min-h-[44px] w-full rounded-md border border-white/15 bg-black/30 px-2 py-1.5 font-mono text-xs text-[#E8EAF0]';
 
 export const SwapDeskWatch: React.FC<{
   watch: WatchWallet | null;

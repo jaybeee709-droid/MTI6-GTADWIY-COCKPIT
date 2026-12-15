@@ -1,6 +1,6 @@
 // Structured honest panels (package 2 rest, 2026-12-12).
 // Verifies: 35 live + 23 structured = 58 covered exactly once,
-// canonical Tribe names only, gated seats OWNER_GATED, CEX
+// canonical Tribe names only, opened seats have no structured panel, CEX
 // NOT_CONNECTED, honesty guard clean.
 import { loadBundled, makeChecks, installLocalStorageShim } from './workforce-test-helpers.mjs';
 installLocalStorageShim();
@@ -14,7 +14,7 @@ const { TRIBE_PRINCIPALS } = await loadBundled('src/worlds-data.ts', 'worlds-dat
 
 const { check, report } = makeChecks('Workspace structured panels');
 const cov = workspacePanelCoverage();
-check('coverage 53 live + 5 structured = 58', cov.live === 53 && cov.structured === 5 && cov.total === 58, JSON.stringify(cov));
+check('coverage 56 live + 2 structured = 58', cov.live === 56 && cov.structured === 2 && cov.total === 58, JSON.stringify(cov));
 check('no uncovered workspace', cov.uncovered.length === 0, cov.uncovered.join(','));
 check('every structured id in registry', STRUCTURED_PANEL_IDS.every((id) => CRYPTO_WORKSPACES.some((w) => w.id === id)));
 check('no structured/live overlap', STRUCTURED_PANEL_IDS.every((id) => !LIVE_ELSEWHERE_IDS.includes(id)));
@@ -23,8 +23,8 @@ check('canonical 12 Tribe names', JSON.stringify(canonical) === JSON.stringify(
   ['JUDAH','REUBEN','GAD','ASHER','NAPHTALI','MANASSEH','SIMEON','LEVI','ISSACHAR','ZEBULUN','JOSEPH','BENJAMIN']), canonical.join(','));
 check('every assignment is a canonical principal',
   Object.values(WORKSPACE_STRUCTURED_PANELS).every((p) => canonical.includes(p.tribe)));
-check('kept-A gated seats OWNER_GATED',
-  ['identity','gamefi','socialfi'].every((id) => structuredPanelFor(id)?.state === 'OWNER_GATED'));
+check('opened identity/gamefi/socialfi have no structured panel (live mounts, owner ruling 2026-12-14)',
+  ['identity','gamefi','socialfi'].every((id) => structuredPanelFor(id) === null));
 check('ungated workspaces left structured file',
   ['cex-intelligence','flash-loans','positions','portfolio','prediction','oracle','opportunities','risk'].every((id) => structuredPanelFor(id) === null));
 check('every panel has mission + evidence needed',
@@ -64,13 +64,11 @@ check('globe registry counts sum to 58, D6 sphere-only, no locations claimed',
   globe.total === 58 && globe.livePanels + globe.structuredPanels === 58 &&
   globe.byGroup.reduce((n, g) => n + g.count, 0) === 58 &&
   globe.verifiedCryptoLocations === 'NONE_RECORDED' && /sphere-only/.test(globe.d6));
-check('gated seats stay OWNER_GATED + unmounted',
-  ['identity','gamefi','socialfi'].every((id) =>
-    GATED_SEAT_DEPTH[id].state === 'OWNER_GATED' && GATED_SEAT_DEPTH[id].mounted === false &&
-    GATED_SEAT_DEPTH[id].checklist.length >= 4));
-check('ENS recorded not mounted on identity seat',
-  GATED_SEAT_DEPTH.identity.checklist.some((c) =>
-    /ENS/.test(c.item) && c.state === 'RECORDED_NOT_MOUNTED'));
+check('GATED_SEAT_DEPTH record empty (no gated seats remain)',
+  Object.keys(GATED_SEAT_DEPTH).length === 0 &&
+  ['identity','gamefi','socialfi'].every((id) => GATED_SEAT_DEPTH[id] === undefined));
+check('no ENS gated-seat checklist remains on opened identity',
+  GATED_SEAT_DEPTH.identity === undefined);
 check('structured depth honesty guard clean',
   structuredDepthViolations().length === 0, structuredDepthViolations().join(','));
 report();

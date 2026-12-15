@@ -16,7 +16,7 @@ import type { EarningsLocationRule } from '../world-data';
 
 const RULE_META: Record<EarningsLocationRule, { label: string; color: string; blurb: string }> = {
   PLACE_BOUND: {
-    label: 'PLACE-BOUND', color: '#32D74B',
+    label: 'PLACE-BOUND', color: '#D9A441', // gold value — records UNVERIFIED, green is verified-only (Lane AA colour-law fix)
     blurb: 'Gig Economy · Local Money-Making · Rental — place-bound by nature; a pin still needs a specific recorded opportunity.',
   },
   PIN_FROM_RECORD: {
@@ -71,7 +71,7 @@ export const EarningsWorldMap: React.FC<{
   const pct = Math.min(100, Math.round((summary.xpIntoLevel / Math.max(1, summary.xpForNextLevel)) * 100));
 
   return (
-    <div className="space-y-3 rounded-xl border border-[#00B7FF]/30 bg-[#101010] p-4">
+    <div className="space-y-3 rounded-xl border border-[#00B7FF]/30 bg-[#0B1226] p-4">
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-mono text-xs font-bold tracking-widest text-white">
           EARNINGS WORLD MAP — WHERE RECORDED EARNING LIVES
@@ -84,7 +84,7 @@ export const EarningsWorldMap: React.FC<{
           LEVEL {summary.level} · {summary.xp} XP · DISCOVERED {summary.discovered}/{summary.total}
         </span>
       </div>
-      <div className="h-2 overflow-hidden rounded-full bg-[#151515]" role="progressbar"
+      <div className="h-2 overflow-hidden rounded-full bg-[#0E1834]/80" role="progressbar"
         aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Earnings discovery progress">
         <div className="h-full bg-gradient-to-r from-[#00B7FF] to-[#8B5CFF]" style={{ width: `${pct}%` }} />
       </div>
@@ -98,7 +98,7 @@ export const EarningsWorldMap: React.FC<{
         {(Object.keys(RULE_META) as EarningsLocationRule[]).map((rule) => (
           <button key={rule} type="button" aria-pressed={enabled[rule]}
             onClick={() => setEnabled((e) => ({ ...e, [rule]: !e[rule] }))}
-            className={`min-h-[44px] rounded-full border px-3 font-mono text-[10px] ${enabled[rule] ? 'bg-[#151515] text-white' : 'border-white/10 text-white/40 line-through'}`}
+            className={`min-h-[44px] rounded-full border px-3 font-mono text-[10px] ${enabled[rule] ? 'bg-[#0E1834]/80 text-white' : 'border-[#2E7CF6]/20 text-white/60 line-through'}`}
             style={{ borderColor: enabled[rule] ? RULE_META[rule].color : undefined }}>
             <span style={{ color: RULE_META[rule].color }}>●</span> {RULE_META[rule].label} ·{' '}
             {summary.categories.filter((c) => c.rule === rule).length} LANES ·{' '}
@@ -122,12 +122,12 @@ export const EarningsWorldMap: React.FC<{
       </div>
 
       {/* The map */}
-      <div className="relative overflow-hidden rounded-xl border border-white/10 bg-[#050505]"
+      <div className="relative overflow-hidden rounded-xl border border-[#2E7CF6]/20 bg-[#050505]"
         style={{ backgroundImage: 'radial-gradient(700px 360px at 50% 45%, rgba(0,183,255,.12), transparent 65%)' }}>
         <svg viewBox={`0 0 ${W} ${H}`} className="block w-full" role="img"
           aria-label={`World map with ${pins.length} recorded Earnings pin(s). Zero pins means no recorded opportunity carries a real location yet.`}>
           {landPath
-            ? <path d={landPath} fill="#123524" stroke="#2f7d4f" strokeWidth={0.7} />
+            ? <path d={landPath} fill="#0a2540" stroke="#00B7FF" strokeWidth={0.7} />
             : <text x={W / 2} y={H / 2} textAnchor="middle" fill="#B8B8B8" fontSize={16} fontFamily="monospace">
                 MAP FLOOR UNAVAILABLE — NO_DATA
               </text>}
@@ -158,7 +158,7 @@ export const EarningsWorldMap: React.FC<{
       {/* D4 legend */}
       <div className="grid gap-1.5 md:grid-cols-3">
         {(Object.keys(RULE_META) as EarningsLocationRule[]).map((rule) => (
-          <p key={rule} className="rounded-lg bg-[#151515] p-2.5 font-mono text-[9px] leading-relaxed text-[#B8B8B8]">
+          <p key={rule} className="rounded-lg bg-[#0E1834]/80 p-2.5 font-mono text-[9px] leading-relaxed text-[#B8B8B8]">
             <span style={{ color: RULE_META[rule].color }}>● {RULE_META[rule].label}</span>
             <span className="mt-1 block">{RULE_META[rule].blurb}</span>
           </p>
@@ -167,16 +167,16 @@ export const EarningsWorldMap: React.FC<{
 
       {/* Missions — recorded progress only */}
       <div className="grid gap-2 md:grid-cols-2">
-        <div className="space-y-1 rounded-lg bg-[#151515] p-3">
+        <div className="space-y-1 rounded-lg bg-[#0E1834]/80 p-3">
           <p className="font-mono text-[9px] text-[#00B7FF]">MISSIONS — RECORDED PROGRESS ONLY</p>
           {summary.missions.map((m) => (
             <p key={m.id} className="font-mono text-[11px] text-[#B8B8B8]">
-              <span className={m.done ? 'text-[#32D74B]' : 'text-[#FFB020]'}>{m.done ? '✓' : '○'}</span>{' '}
+              <span className={m.done ? 'text-[#FFD76A]' : 'text-[#FFB020]'}>{m.done ? '✓' : '○'}</span>{' '}
               {m.label} <span className="text-white/60">({m.progress})</span>
             </p>
           ))}
         </div>
-        <div className="space-y-1 rounded-lg bg-[#151515] p-3">
+        <div className="space-y-1 rounded-lg bg-[#0E1834]/80 p-3">
           <p className="font-mono text-[9px] text-[#00B7FF]">RECORDED OPPORTUNITIES — NEWEST FIRST</p>
           {records.length === 0 ? (
             <p className="font-mono text-[11px] text-[#B8B8B8]">
@@ -191,7 +191,7 @@ export const EarningsWorldMap: React.FC<{
             </button>
           ))}
           {pickedRec && (
-            <div className="mt-2 border-t border-white/10 pt-2 font-mono text-[10px] leading-relaxed text-[#B8B8B8]">
+            <div className="mt-2 border-t border-[#2E7CF6]/20 pt-2 font-mono text-[10px] leading-relaxed text-[#B8B8B8]">
               <p className="text-white">{pickedRec.title} — {pickedRec.category}</p>
               <p>SOURCE: {pickedRec.source} · RECORDED: {pickedRec.recordedAt.slice(0, 10)} · TRUTH: UNVERIFIED</p>
               <p>{pinForRecord(pickedRec)

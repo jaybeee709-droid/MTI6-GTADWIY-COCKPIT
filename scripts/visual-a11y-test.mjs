@@ -53,7 +53,7 @@ check('wallet safe-area + min() width, disabled stays amber not red',
 const orb = read('src/app-star-orb.tsx');
 check('STAR orb expanded/haspopup/controls, panel dialog, input focus, orb focus return',
   orb.includes('aria-expanded={starOrbOpen}') && orb.includes('aria-controls="mti6-star-panel"') &&
-  orb.includes('role="dialog" aria-label="STAR quick chat"') &&
+  orb.includes('role="dialog" aria-modal="true" aria-label="STAR quick chat"') &&
   orb.includes('inputRef.current?.focus()') && orb.includes('orbRef.current?.focus()'));
 check('STAR thread live region + thinking status, violet idle kept',
   orb.includes('aria-live="polite"') && orb.includes('role="status"') &&
@@ -129,6 +129,41 @@ check('Globe crypto rail/sheet 44px, Esc topmost, sheet focus, 10px floor',
   cryptoRail.includes('sheetCloseRef.current?.focus()') &&
   !cryptoRail.includes('min-h-[40px]') && !cryptoRail.includes('h-9 w-9') &&
   !cryptoRail.includes('text-[8px]') && !cryptoRail.includes('text-[9px]'));
+
+/* Lane S a11y + 360 sweep (2026-12-14): coarse field floor,
+ * shared-const 44px, labelled fields, contrast floor, phone-
+ * anchored dropdowns, search truncate, break-all strings. */
+check('coarse floor covers inputs/textarea/summary, not checkbox/radio',
+  css.includes("input:not([type='checkbox'])") && css.includes('textarea, summary { min-height: 44px; }'));
+check('shared button consts 44px (devices/provenance/swapdesk)',
+  read('src/worlds/DevicesPanelStyles.ts').includes('minHeight: 44') &&
+  read('src/ProvenanceChip.tsx').includes('min-h-[44px]') &&
+  read('src/screens/SwapDesk-watch.tsx').includes("'min-h-[44px] rounded-md"));
+check('formerly unlabelled fields carry aria-labels',
+  read('src/screens/KnowledgeScreen.tsx').includes('aria-label="Note category"') &&
+  read('src/worlds/BotOperations-research.tsx').includes('aria-label="Research principal"') &&
+  read('src/worlds/OtherWorlds-appearance.tsx').includes('aria-label="Custom STAR glow colour"') &&
+  read('src/worlds/BotOperations-intake.tsx').includes('aria-label="Email draft recipient"'));
+check('contrast floor: no white/40 text, no #666 placeholder in swept files',
+  !read('src/worlds/EarningsWorld.tsx').includes('text-white/40') &&
+  !read('src/app-popouts.tsx').includes('placeholder:text-[#666]'));
+check('phone dropdowns viewport-anchored, compare table scrolls internally',
+  widgets.includes('fixed inset-x-2 top-16') && money.includes('fixed inset-x-2 top-16') &&
+  money.includes('overflow-x-auto"><table className="w-full min-w-[420px]'));
+check('search results truncate, long strings break-all, globe panel fits 360',
+  read('src/app-search-field.tsx').includes('min-w-0 truncate') &&
+  read('src/worlds/BotOperations-research.tsx').includes('min-w-0 break-all') &&
+  read('src/worlds/WorldGlobe-core.tsx').includes('w-[min(340px,calc(100vw-3.5rem))]') &&
+  !read('src/worlds/WorldGlobe-core.tsx').includes('86vw'));
+check('settlement rail cards keyboard-operable',
+  read('src/worlds/UrbanWallet.tsx').includes('aria-label={`Select settlement rail ${rail.pair}`}'));
+check('overlay Tab trap + STAR aria-modal + lock errors announced',
+  overlays.includes("e.key !== 'Tab'") && overlays.includes('closest(\'[role="dialog"]\')') &&
+  orb.includes('aria-modal="true" aria-label="STAR quick chat"') &&
+  read('src/app-popouts.tsx').includes('role="alert"'));
+check('contrast floor 2: no white/45, zinc-500 text, or dim placeholders swept',
+  !read('src/worlds/ApiTierPanel.tsx').includes('text-white/45') &&
+  !read('src/worlds/MistakeAlertsPanel.tsx').includes('zinc-600'));
 
 console.log(`\n${pass}/${pass + fail} checks passed`);
 process.exit(fail ? 1 : 0);

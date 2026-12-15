@@ -230,7 +230,7 @@ export function MoneyBoxMenu({
       </button>
 
       {open && (
-        <div role="dialog" aria-label="Capital Intelligence Command Center" className="absolute right-0 top-full z-40 mt-2 max-h-[80dvh] w-96 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl border border-white/15 bg-[#101010] p-3 text-xs shadow-2xl">
+        <div role="dialog" aria-label="Capital Intelligence Command Center" className="fixed inset-x-2 top-16 z-40 mt-2 max-h-[80dvh] w-auto sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:w-96 sm:max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl border border-white/15 bg-[#101010] p-3 text-xs shadow-2xl">
           <div className={`${micro} text-white`}>CAPITAL INTELLIGENCE COMMAND CENTER</div>
           <p className="mt-1 text-[11px] leading-snug text-[#B8B8B8]">
             A REAL MONEY · B PAPER CAPITAL · C CURRENCY INFO · D HOW IT EARNS · E STRATEGY · F RISK · G COMPARISON · H BOT COVERAGE · I WORLD GLOBE · J RISK COMMAND (36 FAMILIES) — kept separate. Exchange
@@ -247,7 +247,7 @@ export function MoneyBoxMenu({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search code, name or country…"
-            className="mt-2 min-h-[44px] w-full rounded-lg border border-white/15 bg-[#050505] px-2.5 text-xs text-white outline-none placeholder:text-[#B8B8B8]/60"
+            className="mt-2 min-h-[44px] w-full rounded-lg border border-white/15 bg-[#050505] px-2.5 text-xs text-white outline-none placeholder:text-[#B8B8B8]/70"
           />
 
           {/* REAL MONEY — FIAT */}
@@ -439,12 +439,12 @@ export function MoneyBoxMenu({
               {detail.mode === 'compare' && (
                 <div className="text-[11px] leading-relaxed text-[#B8B8B8]">
                   <div className="mb-1 font-semibold text-white">Strategy comparison — analysis only, not recommendations</div>
-                  <table className="w-full text-left">
+                  <div className="overflow-x-auto"><table className="w-full min-w-[420px] text-left">
                     <thead><tr className="text-white"><th className="py-1 pr-2">Factor</th><th className="py-1 pr-2">BTC Hold</th><th className="py-1 pr-2">ETH Stake</th><th className="py-1">Stablecoin Lending</th></tr></thead>
                     <tbody>{CAPITAL_COMPARISON.map((r) => (
                       <tr key={r.factor} className="border-t border-white/10"><td className="py-1 pr-2 font-semibold text-white">{r.factor}</td><td className="py-1 pr-2">{r.btcHold}</td><td className="py-1 pr-2">{r.ethStake}</td><td className="py-1">{r.stableLending}</td></tr>
                     ))}</tbody>
-                  </table>
+                  </table></div>
                   <p className="mt-1 text-[10px]">Qualitative bands only — no score, no APY, no recommendation.</p>
                 </div>
               )}
@@ -532,14 +532,14 @@ export function MoneyBoxMenu({
               value={amountInput}
               onChange={(e) => setAmountInput(e.target.value)}
               placeholder="Amount"
-              className="min-h-[44px] w-28 rounded-lg border border-white/15 bg-[#050505] px-2.5 text-xs text-white outline-none placeholder:text-[#B8B8B8]/60"
+              className="min-h-[44px] w-28 rounded-lg border border-white/15 bg-[#050505] px-2.5 text-xs text-white outline-none placeholder:text-[#B8B8B8]/70"
             />
             <input
               aria-label="Paper crypto symbol"
               value={assetInput}
               onChange={(e) => setAssetInput(e.target.value.toUpperCase())}
               placeholder="CRYPTO"
-              className="min-h-[44px] w-24 rounded-lg border border-white/15 bg-[#050505] px-2.5 font-mono text-xs uppercase text-white outline-none placeholder:text-[#B8B8B8]/60"
+              className="min-h-[44px] w-24 rounded-lg border border-white/15 bg-[#050505] px-2.5 font-mono text-xs uppercase text-white outline-none placeholder:text-[#B8B8B8]/70"
             />
           </div>
           <div className="mt-2 flex gap-2">

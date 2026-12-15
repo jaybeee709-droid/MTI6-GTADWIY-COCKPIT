@@ -4,6 +4,7 @@
 import { Globe } from 'lucide-react';
 import { getPosition, useGpsSnapshot } from '../gps/store';
 import type { WorldGlobeCtx } from './WorldGlobe-context';
+import { GlobeUniverseCards } from './GlobeUniverseCards';
 
 export function GlobeHeader({ ctx }: { ctx: WorldGlobeCtx }) {
   // GPS position chip: re-renders on any GPS store change.
@@ -12,7 +13,7 @@ export function GlobeHeader({ ctx }: { ctx: WorldGlobeCtx }) {
   const onSelectWorld = ctx.onSelectWorld;
   return (
     <>
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border border-[#00B7FF]/25 bg-[#101010] rounded-xl p-4">
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border border-[#00B7FF]/25 bg-gradient-to-r from-[#0B1220] via-[#101010] to-[#050505] rounded-xl p-4 shadow-[0_0_24px_rgba(0,183,255,0.08)]">
         <div className="flex items-center gap-3">
           <div className="h-10 w-10 rounded-lg bg-[#050505] border border-[#00B7FF]/50 flex items-center justify-center text-[#00B7FF]">
             <Globe className="h-5 w-5" />
@@ -50,20 +51,23 @@ export function GlobeHeader({ ctx }: { ctx: WorldGlobeCtx }) {
               <button
                 type="button"
                 onClick={() => onSelectWorld('crypto')}
-                className="px-3 py-1.5 rounded-lg text-xs font-mono bg-[#151515] border border-[#00B7FF]/40 text-[#00B7FF] hover:bg-[#00B7FF]/10 transition"
+                className="min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-mono bg-[#151515] border border-[#00B7FF]/40 text-[#00B7FF] hover:bg-[#00B7FF]/10 transition"
               >
                 OPEN CRYPTO
               </button>
               <button
                 type="button"
                 onClick={() => onSelectWorld('earnings')}
-                className="px-3 py-1.5 rounded-lg text-xs font-mono bg-[#151515] border border-[#8B5CFF]/40 text-[#8B5CFF] hover:bg-[#8B5CFF]/10 transition"
+                className="min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-mono bg-[#151515] border border-[#FFC94D]/40 text-[#FFC94D] hover:bg-[#FFC94D]/10 transition"
               >
                 OPEN EARNINGS
               </button>
             </>
           )}
         </div>
+      </div>
+      <div className="mt-2">
+        <GlobeUniverseCards onSelectWorld={onSelectWorld} />
       </div>
     </>
   );

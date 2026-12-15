@@ -455,7 +455,7 @@ export async function scanStablecoinSignals(
           boardState: Math.abs(drift) >= 2 ? 'HOT' : 'DECLINING',
           observedAt: sc.fetchedAt ?? observedAt,
           evidence: [
-            `${sc.source ?? 'DefiLlama Stablecoins'} reports ${s.name} (${s.symbol}) at $${s.price === null ? 'not reported' : s.price.toFixed(4)} — ${drift >= 0 ? '+' : ''}${drift.toFixed(2)}% off its $1 peg, circulating ${fmtUsd(s.circulatingUsd ?? 0)} (${sc.status})`,
+            `${sc.source ?? 'DefiLlama Stablecoins'} reports ${s.name} (${s.symbol}) at $${s.price === null ? 'not reported' : s.price.toFixed(4)} — ${drift >= 0 ? '+' : ''}${drift.toFixed(2)}% off its $1 peg, circulating ${s.circulatingUsd === null || s.circulatingUsd === undefined ? 'not reported' : fmtUsd(s.circulatingUsd)} (${sc.status})`,
             'A market-price observation of the peg right now — not a claim the stablecoin is broken or safe',
           ],
           evidenceCount: 2,

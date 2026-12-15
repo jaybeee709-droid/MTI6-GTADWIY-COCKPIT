@@ -85,7 +85,7 @@ export const Cw6DepthPanel: React.FC<{ id: string }> = ({ id }) => {
               </p>
               <span className="flex items-center gap-2">
                 <ProvenanceChip obs={bridge.obs} compact />
-                <button type="button" onClick={bridge.refresh} className="rounded border border-white/15 bg-[#151515] px-2 py-1 font-mono text-[10px] text-white hover:border-[#00B7FF]/60">
+                <button type="button" onClick={bridge.refresh} className="rounded border border-white/15 bg-[#151515] min-h-[44px] px-2 py-1 font-mono text-[10px] text-white hover:border-[#00B7FF]/60">
                   REFRESH
                 </button>
               </span>
@@ -109,7 +109,7 @@ export const Cw6DepthPanel: React.FC<{ id: string }> = ({ id }) => {
               </p>
               <span className="flex items-center gap-2">
                 <ProvenanceChip obs={debridge.obs} compact />
-                <button type="button" onClick={debridge.refresh} className="rounded border border-white/15 bg-[#151515] px-2 py-1 font-mono text-[10px] text-white hover:border-[#00B7FF]/60">
+                <button type="button" onClick={debridge.refresh} className="rounded border border-white/15 bg-[#151515] min-h-[44px] px-2 py-1 font-mono text-[10px] text-white hover:border-[#00B7FF]/60">
                   REFRESH
                 </button>
               </span>
@@ -149,7 +149,7 @@ export const Cw6DepthPanel: React.FC<{ id: string }> = ({ id }) => {
               </p>
               <span className="flex items-center gap-2">
                 <ProvenanceChip obs={perp.obs} compact />
-                <button type="button" onClick={perp.refresh} className="rounded border border-white/15 bg-[#151515] px-2 py-1 font-mono text-[10px] text-white hover:border-[#00B7FF]/60">
+                <button type="button" onClick={perp.refresh} className="rounded border border-white/15 bg-[#151515] min-h-[44px] px-2 py-1 font-mono text-[10px] text-white hover:border-[#00B7FF]/60">
                   REFRESH
                 </button>
               </span>
@@ -182,7 +182,7 @@ export const Cw6DepthPanel: React.FC<{ id: string }> = ({ id }) => {
               </p>
               <span className="flex items-center gap-2">
                 <ProvenanceChip obs={peg.obs} compact />
-                <button type="button" onClick={peg.refresh} className="rounded border border-white/15 bg-[#151515] px-2 py-1 font-mono text-[10px] text-white hover:border-[#00B7FF]/60">
+                <button type="button" onClick={peg.refresh} className="rounded border border-white/15 bg-[#151515] min-h-[44px] px-2 py-1 font-mono text-[10px] text-white hover:border-[#00B7FF]/60">
                   REFRESH
                 </button>
               </span>

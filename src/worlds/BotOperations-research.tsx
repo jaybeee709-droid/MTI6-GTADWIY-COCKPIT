@@ -4,7 +4,7 @@
  * Stage 0 shadow gate per source after Daniel approves. No live
  * fetch, no excerpt, no .onion, no auth/CAPTCHA bypass. */
 import { useState } from 'react';
-import { SPACE_BG } from './CryptoWorld';
+import { SPACE_BG } from '../space-bg';
 import { TRIBE_PRINCIPALS } from '../worlds-data';
 import {
   addResearchSource,
@@ -80,12 +80,12 @@ export function BotResearchSection() {
       </p>
       <div className="grid gap-2 md:grid-cols-[1fr_1fr_auto_auto]">
         <input value={question} onChange={(e) => setQuestion(e.target.value)}
-          placeholder="Research question (origin: BOT RESEARCH)"
+          aria-label="Research question (origin: BOT RESEARCH)" placeholder="Research question (origin: BOT RESEARCH)"
           className="min-h-[44px] rounded border border-white/20 bg-[#050505] px-3 font-mono text-[11px] text-white" />
         <input value={sourceUrl} onChange={(e) => setSourceUrl(e.target.value)}
-          placeholder="Source URL (https, provenance recorded)"
+          aria-label="Source URL (https, provenance recorded)" placeholder="Source URL (https, provenance recorded)"
           className="min-h-[44px] rounded border border-white/20 bg-[#050505] px-3 font-mono text-[11px] text-white" />
-        <select value={principal} onChange={(e) => setPrincipal(e.target.value)}
+        <select aria-label="Research principal" value={principal} onChange={(e) => setPrincipal(e.target.value)}
           className="min-h-[44px] rounded border border-white/20 bg-[#050505] px-2 font-mono text-[11px] text-white">
           {TRIBE_PRINCIPALS.map((p) => <option key={p.id} value={p.displayName}>{p.displayName} · Research</option>)}
         </select>
@@ -110,7 +110,7 @@ export function BotResearchSection() {
               </p>
               {r.sources.map((s) => (
                 <div key={s.url + s.addedAt} className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-[9px] text-[#B8B8B8]">
+                  <span className="min-w-0 break-all font-mono text-[9px] text-[#B8B8B8]">
                     SOURCE {s.url} · {s.sourceClass} · UNVERIFIED · ADDED BY {s.addedBy} {s.addedAt}
                     {s.duplicateOf ? ' · DUPLICATE — NOT INDEPENDENT CONFIRMATION' : ''}
                     {' · GATE '}{s.gate.verdict ?? 'NOT_EVALUATED'} · {s.gate.execution}

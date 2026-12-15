@@ -1,10 +1,10 @@
 // Phase 1, package 6 — route smoke test for the unified MTI6 React app.
 //
 // Loads the BUILT app (dist/, served over a local static HTTP server) into
-// jsdom with runScripts enabled, mounts it, then for EACH of the 24 screens
+// jsdom with runScripts enabled, mounts it, then for EACH of the 25 screens
 // clicks its nav entry and asserts the screen renders non-empty content
 // containing its expected heading. Also asserts:
-//   - the nav lists all 22 screens
+//   - the nav lists all 25 screens
 //   - World Globe is the default route
 //   - the STAR orb button (aria-label="STAR Orb") is present
 //   - no 'Live' execution option exists (execution modes are Read-Only /
@@ -46,9 +46,27 @@ const DIST = path.join(WORKTREE, 'dist');
 
 // The exact built bundle file (dist/assets/index-*.js), loaded as a classic
 // script because jsdom cannot run <script type="module"> (see header note).
-const BUNDLE = (await import('node:fs/promises').then((fs) => fs.readdir(path.join(DIST, 'assets'))))
-  .find((f) => /^index-[A-Za-z0-9_-]+\.js$/.test(f));
+const ASSET_FILES = await import('node:fs/promises').then((fs) => fs.readdir(path.join(DIST, 'assets')));
+let BUNDLE = ASSET_FILES.find((f) => /^index-[A-Za-z0-9_-]+\.js$/.test(f));
 if (!BUNDLE) throw new Error('no dist/assets/index-*.js bundle found — run npm run build first');
+
+// Lane L (Dec 14, 2026): worlds are lazy chunks (assets/world-*.js)
+// loaded via dynamic import(), which jsdom cannot execute
+// (ERR_VM_DYNAMIC_IMPORT_CALLBACK_MISSING — verified). When lazy
+// chunks exist, esbuild (devDependency) re-bundles the EXACT built
+// entry + chunks into one classic IIFE for this harness only; the
+// shipped dist is unchanged. No chunks → original single-file path.
+if (ASSET_FILES.some((f) => /^world-.*\.js$/.test(f))) {
+  const esbuild = require('esbuild');
+  await esbuild.build({
+    entryPoints: [path.join(DIST, 'assets', BUNDLE)],
+    bundle: true,
+    format: 'iife',
+    outfile: path.join(DIST, 'assets', '__smoke-bundle.js'),
+    logLevel: 'silent',
+  });
+  BUNDLE = '__smoke-bundle.js';
+}
 
 const MIME = {
   '.html': 'text/html',
@@ -87,6 +105,7 @@ const ROUTES = [
   ['Crypto Workspaces', 'Crypto Workspaces — All 58'],
   ['Money Radar', 'MONEY RADAR'],
   ['Opportunity Dashboard', 'OPPORTUNITY DASHBOARD'],
+  ['GTADWIY', 'Grand Theft AI: Do What Is Yours'],
 ];
 
 const FABRICATED = ['$2,842,610', 'EXECUTE READY', 'Harvested 1,240 USDC', '$95,240', '14 gwei', 'Subsea cable failover', 'Transit corridor congestion'];
@@ -196,6 +215,12 @@ try {
         if (u === '/api/mti6' || u.startsWith('/api/mti6?') || u.startsWith('/api/mti6/')) {
           return fetch(`http://127.0.0.1:${port}/api/mti6`, opts);
         }
+        // Lane L: Vite's modulepreload polyfill fetches lazy-chunk
+        // URLs; those are local dist files, so forward them to this
+        // smoke server (same bytes a browser would get). All other
+        // fetches still reject → NOT_CONNECTED, unchanged.
+        const assetPath = u.match(/\/assets\/[^?#]+/)?.[0];
+        if (assetPath) return fetch(`http://127.0.0.1:${port}${assetPath}`, opts);
         throw new Error('fetch unavailable in smoke test');
       };
     },
@@ -250,12 +275,12 @@ await waitFor(
     'edge drawers to open with World Map header + status',
   );
 
-  // Nav lists all 24 screens.
+  // Nav lists all 25 screens.
   const navLabels = navButtons().map((b) => b.textContent.trim());
   const missingNav = ROUTES.map(([label]) => label).filter((l) => !navLabels.includes(l));
   check(
-    'nav lists all 24 screens',
-    navLabels.length === 24 && missingNav.length === 0,
+    'nav lists all 25 screens',
+    navLabels.length === 25 && missingNav.length === 0,
     `${navLabels.length} nav buttons${missingNav.length ? `; missing: ${missingNav.join(', ')}` : ''}`,
   );
 
@@ -330,7 +355,8 @@ await waitFor(
     const deadline = Date.now() + 5000;
     while (Date.now() < deadline) {
       const t = main()?.textContent ?? '';
-      if (t === prev) return t;
+      // Lane L: a lazy world still loading is not a settled render.
+      if (t === prev && !t.includes('LOADING WORLD')) return t;
       prev = t;
       await sleep(150);
     }
@@ -362,8 +388,8 @@ await waitFor(
   const hashes = routeTexts.map((t) => crypto.createHash('md5').update(t).digest('hex'));
   const uniqueHashes = new Set(hashes);
   check(
-    'all 24 route renders are distinct',
-    routeTexts.length === 24 && uniqueHashes.size === 24,
+    'all 25 route renders are distinct',
+    routeTexts.length === 25 && uniqueHashes.size === 25,
     `${uniqueHashes.size} distinct renders of ${routeTexts.length} routes`,
   );
 

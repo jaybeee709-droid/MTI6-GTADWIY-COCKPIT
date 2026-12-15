@@ -7,8 +7,8 @@
 // content.
 //
 // State counts (computed from CRYPTO_WORKSPACES below, not hard-coded):
-// PARTIAL 51, EXISTS 1, NOT IMPLEMENTED 0,
-// NOT IMPLEMENTED · NO CANONICAL FEED 1, OWNER-GATED SEAT 5 = 58.
+// PARTIAL 54, EXISTS 1, NOT IMPLEMENTED 0,
+// NOT IMPLEMENTED · NO CANONICAL FEED 1, OWNER-GATED SEAT 2 = 58.
 // Execution is DISABLED on every registry row and EXECUTE appears in
 // no row's ladderTop.
 import React, { useEffect, useState } from 'react';
@@ -121,7 +121,7 @@ export const CryptoWorkspacesScreen: React.FC<{
             ))}
           </select>
         </label>
-        <MonoLine>EVERY SCREEN SHOWS REAL GOVERNED DATA OR ITS HONEST NO_DATA / NOT_CONNECTED PANEL WITH MISSION + EVIDENCE NEEDED. 53/58 LIVE + 5 STRUCTURED · MODES 31 · BOTS 58/58 — COUNTS MEASURED, KEPT DISTINCT, NEVER COLLAPSED INTO 58 LIVE.</MonoLine>
+        <MonoLine>EVERY SCREEN SHOWS REAL GOVERNED DATA OR ITS HONEST NO_DATA / NOT_CONNECTED PANEL WITH MISSION + EVIDENCE NEEDED. 56/58 LIVE + 2 STRUCTURED · MODES 31 · BOTS 58/58 — COUNTS MEASURED, KEPT DISTINCT, NEVER COLLAPSED INTO 58 LIVE.</MonoLine>
       </Panel>
 
       <Panel title="Index summary">

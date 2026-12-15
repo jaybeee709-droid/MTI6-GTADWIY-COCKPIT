@@ -255,12 +255,12 @@ export const FEDERATED_CATEGORIES: FederatedCategory[] = [
     R('FALLBACK', 'Local DEMO brain', 'WIRED', 'UNKNOWN', null, null, 'Labelled demo/records answers.'),
     EM('UNKNOWN', 'Honest unavailable — never claim a provider live unmeasured.'),
   ]},
-  { id: 'gated-seats', title: 'Identity / GameFi / SocialFi (owner-gated)', world: 'CRYPTO', owner: 'JOSEPH', workerRole: 'gated observation', routes: [
-    R('PRIMARY', 'Recorded checklists', 'WIRED', 'UNKNOWN', null, null, 'Keep-A OWNER_GATED ruling stands.'),
+  { id: 'gated-seats', title: 'Identity / GameFi / SocialFi (opened honest-live 2026-12-14)', world: 'CRYPTO', owner: 'JOSEPH', workerRole: 'observation', routes: [
+    R('PRIMARY', 'DefiLlama categories + Snapshot ENS registry', 'WIRED', 'FREE_KEYLESS', null, null, 'Owner ruling 2026-12-14 opened all three; honest-live on probed keyless legs, counts 56/58+2.'),
     R('SECONDARY', 'ENS recorded', 'DOCUMENTED', 'FREE_KEYLESS', null, null, 'Recorded, not mounted as identity proof.'),
     R('TERTIARY', 'UNKNOWN', 'DOCUMENTED', 'UNKNOWN', null, null, 'Identity anchor rule: omit/mark unknown, verify, add with provenance.'),
     R('FALLBACK', 'NOT_CONNECTED', 'NOT_CONNECTED', 'UNKNOWN', null, null, 'No provider connected.'),
-    R('EMERGENCY', 'OWNER_GATED', 'NOT_CONNECTED', 'UNKNOWN', null, null, 'No canonical major invented; Daniel ruling required.'),
+    R('EMERGENCY', 'NO_DATA', 'NOT_CONNECTED', 'UNKNOWN', null, null, 'No canonical major invented; absence stays NO_DATA, never zero.'),
   ]},
   { id: 'wallet-positions', title: 'Wallet / positions', world: 'CRYPTO', owner: 'NAPHTALI', workerRole: 'wallet observation', routes: [
     R('PRIMARY', 'Reown / WalletConnect read-only', 'WIRED', 'FREEMIUM', 'VITE_MTI6_REOWN_PROJECT_ID', null, 'Daniel approves in his own wallet; public address only.'),

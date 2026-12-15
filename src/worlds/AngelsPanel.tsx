@@ -61,7 +61,7 @@ export function AngelsPanel() {
           <div key={`fig-${angel.id}`} className="rounded-md border border-[#2a2a3a] bg-[#050505] p-2 text-center">
             <AngelFigure angelId={angel.id} size={86} active={angel.status === 'ACTIVE'} />
             <span className="block font-mono text-[10px] font-bold text-white">{angel.name}</span>
-            <span className="block font-mono text-[8px] text-zinc-500">
+            <span className="block font-mono text-[8px] text-zinc-400">
               {angel.id === 'angel-raphael' ? 'dark metal · TEAL glow' : 'dark metal · blue glow'} · {angel.status}
             </span>
           </div>
@@ -79,7 +79,7 @@ export function AngelsPanel() {
               >
                 {angel.status}
               </span>
-              <span className="text-[10px] text-zinc-500">
+              <span className="text-[10px] text-zinc-400">
                 approved ({angel.source}) · {angel.role}
               </span>
             </div>
@@ -102,7 +102,7 @@ export function AngelsPanel() {
         <p className="text-xs leading-relaxed text-zinc-400">
           {stateOrder.map((s) => `${s} ${counts[s] ?? 0}`).join(' · ')}
         </p>
-        <p className="mt-1 text-[11px] leading-relaxed text-zinc-500">
+        <p className="mt-1 text-[11px] leading-relaxed text-zinc-400">
           Alerts exist only because the owner recorded them — there are no detectors behind this surface, and nothing
           here invents an alert.
         </p>
@@ -132,7 +132,7 @@ export function AngelsPanel() {
                 </span>
               </div>
               <p className="mt-1 text-[11px] leading-relaxed text-zinc-400">{d.scope}</p>
-              <p className="mt-1 text-[11px] leading-relaxed text-zinc-500">
+              <p className="mt-1 text-[11px] leading-relaxed text-zinc-400">
                 {d.total} recorded · {d.open} open · {d.alarmVisible} alarm-visible · {d.verifiedActive}{' '}
                 verified-active · {d.withoutEvidence} without evidence. Quiet is a recorded absence, not a measured
                 all-clear — no detector is connected.
@@ -165,7 +165,7 @@ export function AngelsPanel() {
         </div>
       )}
 
-      <p className="mt-4 border-t border-[#2a2a3a] pt-3 text-[11px] leading-relaxed text-zinc-500">
+      <p className="mt-4 border-t border-[#2a2a3a] pt-3 text-[11px] leading-relaxed text-zinc-400">
         <span className="font-semibold text-zinc-300">Parallel execution — {mode.mode}: </span>
         {PARALLEL_POLICY}
         {mode.lastDecisionAt

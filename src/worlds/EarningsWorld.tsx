@@ -15,8 +15,9 @@ import {
   SIMPLE_RULE,
   MEMBERSHIP_RULE,
 } from '../worlds-data';
-import { SPACE_BG } from './CryptoWorld';
+import { SPACE_BG } from '../space-bg';
 import { EarningsWorldMap } from './EarningsWorldMap';
+import { EarningsMapModesPanel } from './EarningsMapModesPanel';
 import { EarningsImmersiveShell } from './EarningsImmersiveShell';
 import {
   computeEarningsSummary, loadEarningsVisits, loadOpportunities,
@@ -26,6 +27,7 @@ import { earningsLocationFor } from '../world-data';
 import { EarningsReviewPanel } from './EarningsReviewPanel';
 import { EarningsLivePanel } from './EarningsLivePanel';
 import { HardAssetsPanel } from './HardAssetsPanel';
+import { MiningAppsPanel } from './MiningAppsPanel';
 import { EarningsScreensPanel } from './EarningsScreensPanel';
 import { WorldEngineMapPanel } from './WorldEngineMapPanel';
 import { UniversalDashboardPanel } from './UniversalDashboardPanel';
@@ -34,6 +36,11 @@ import { EarningsEnginePanel } from './EarningsEnginePanel';
 import { BotExpansionPanel } from './BotExpansionPanel';
 import { BotVerificationPanel } from './BotVerificationPanel';
 import { EarningsVenturesPanel } from './EarningsVenturesPanel';
+import { EARN, EarnBadge, goldTrim, heroGradient } from './earnings-design';
+import { MiningGiftPanel } from './MiningGiftPanel';
+import { MiningSourcesPanel } from './MiningSourcesPanel';
+import { EarningSourcesPanel } from './EarningSourcesPanel';
+import { MiningPerfectionPanel } from './MiningPerfectionPanel';
 import type { WorldId } from '../app-types';
 
 const TABS: string[] = ['All 20', ...EARNINGS_CATEGORIES];
@@ -106,7 +113,9 @@ export const EarningsWorld: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
 
   return (
     <div className="min-h-screen bg-[#050505] text-white p-4 md:p-6 space-y-5" style={SPACE_BG}>
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border border-[#00B7FF]/25 bg-[#101010] rounded-xl p-4">
+      <div className="relative flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 overflow-hidden border border-[#2E7CF6]/40 rounded-2xl p-4 shadow-xl"
+        style={{ background: heroGradient }}>
+        <div className="absolute inset-x-0 top-0 h-[2px]" style={{ background: goldTrim }} />
         <div className="flex items-center gap-3">
           <div className="h-10 w-10 rounded-lg bg-[#050505] border border-[#00B7FF]/50 flex items-center justify-center text-[#00B7FF]">
             <DollarSign className="h-5 w-5" />
@@ -114,6 +123,7 @@ export const EarningsWorld: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <h1 className="text-lg font-semibold tracking-wide">EARNINGS WORLD · OPERATIONAL HUB</h1>
+              <EarnBadge tone="gold">GOLD = VALUE · VIOLET = STAR</EarnBadge>
               <span className="px-2 py-0.5 text-[11px] font-mono rounded bg-[#8B5CFF]/15 border border-[#8B5CFF]/40 text-[#8B5CFF]">
                 STRICT NON-CRYPTO
               </span>
@@ -122,10 +132,10 @@ export const EarningsWorld: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <span className="px-2.5 py-1 rounded text-[11px] font-mono bg-[#151515] border border-[#00B7FF]/40 text-[#00B7FF]">
+          <span className="px-2.5 py-1 rounded text-[11px] font-mono bg-[#0E1834]/80 border border-[#00B7FF]/40 text-[#00B7FF]">
             READ-ONLY
           </span>
-          <span className="px-2.5 py-1 rounded text-[11px] font-mono bg-[#151515] border border-white/20 text-[#B8B8B8]">
+          <span className="px-2.5 py-1 rounded text-[11px] font-mono bg-[#0E1834]/80 border border-white/20 text-[#B8B8B8]">
             KEYLESS LISTINGS · ON-DEMAND
           </span>
         </div>
@@ -140,6 +150,11 @@ export const EarningsWorld: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
 
       <EarningsWorldMap records={records} summary={summary}
         selectedCategory={selectedCategory} onSelectCategory={selectCategory} />
+
+      {/* Lane AA: Earnings World lens — VIEW orb, map styles,
+          filters, beacons, special modes, building panel.
+          Recorded data only; unavailable named NOT_CONNECTED. */}
+      <EarningsMapModesPanel records={records} summary={summary} />
 
       {/* Track E Earnings World Engine: worldwide opportunity
           discovery, zoom ladder, scanner/feed, Trust &
@@ -165,7 +180,19 @@ export const EarningsWorld: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
       }} />
 
       <EarningsVenturesPanel />
+      {/* Mining + Gift Quest Board (Lane B): bot-searched
+          catalogue of real mining / gift apps, DISCOVERED only,
+          links out to official sources, nothing joined here. */}
+      <MiningGiftPanel />
+      <MiningSourcesPanel />
+      {/* Every Earning Source (Lane AF): comprehensive catalogue,
+          DISCOVERED only, owner joins himself. */}
+      <EarningSourcesPanel />
       <HardAssetsPanel />
+      {/* Mining + gift apps (Lane AC): catalogue, quest ladder,
+          owner joins himself, earnings evidence recording. */}
+      <MiningAppsPanel surface="earnings" />
+      <MiningPerfectionPanel />
       {/* Earnings Screens (Track B): Shopify/Amazon/Temu, Gold/Gems/
           Diamonds, Mobiles, Rentals hub + every rentable sub-screen.
           STRUCTURED immersive screens; NO_DATA/NOT_CONNECTED data. */}
@@ -177,7 +204,7 @@ export const EarningsWorld: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
       <EarningsReviewPanel records={records} />
 
       {/* Record a discovered opportunity — the only way a pin is born */}
-      <form onSubmit={submitRecord} className="space-y-2 rounded-xl border border-white/10 bg-[#101010] p-4">
+      <form onSubmit={submitRecord} className="space-y-2 rounded-xl border border-[#2E7CF6]/20 bg-[#0B1226] p-4">
         <p className="font-mono text-xs text-[#00B7FF]">RECORD A DISCOVERED OPPORTUNITY — UNVERIFIED, SOURCE REQUIRED</p>
         <p className="font-mono text-[10px] leading-relaxed text-[#B8B8B8]">
           DISCOVERY RECORDS; IT NEVER INVENTS. NO AMOUNT FIELD EXISTS — EARNINGS ARE NEVER
@@ -229,36 +256,36 @@ export const EarningsWorld: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
         {/* Left Pane: Non-Crypto Opportunity Scanner + Operational Earnings Chart */}
         <div className="xl:col-span-4 space-y-4">
-          <div className="rounded-xl border border-white/10 bg-[#101010] p-4 space-y-3">
+          <div className="rounded-xl border border-[#2E7CF6]/20 bg-[#0B1226] p-4 space-y-3">
             <div className="flex items-center gap-2 text-xs font-mono text-[#00B7FF]">
               <Compass className="h-4 w-4" />
               <span>NON-CRYPTO OPPORTUNITY SCANNER</span>
             </div>
             <div className="space-y-2">
-              <div className="p-2.5 rounded-lg bg-[#151515] border border-white/10 space-y-1">
+              <div className="p-2.5 rounded-lg bg-[#0E1834]/80 border border-[#2E7CF6]/20 space-y-1">
                 <p className="text-xs text-[#B8B8B8]">No recorded-opportunity scanner feed is connected — live keyless listings are in the panel above; they never pin.</p>
-                <p className="text-[10px] font-mono text-white/40">OPPORTUNITIES: NO_DATA · FEED: NOT_CONNECTED</p>
+                <p className="text-[10px] font-mono text-white/60">OPPORTUNITIES: NO_DATA · FEED: NOT_CONNECTED</p>
               </div>
             </div>
           </div>
 
-          <div className="rounded-xl border border-white/10 bg-[#101010] p-4 space-y-3">
+          <div className="rounded-xl border border-[#2E7CF6]/20 bg-[#0B1226] p-4 space-y-3">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-xs font-mono text-[#32D74B]">
+              <div className="flex items-center gap-2 text-xs font-mono text-[#00B7FF]">
                 <TrendingUp className="h-4 w-4" />
                 <span>OPERATIONAL EARNINGS</span>
               </div>
               <span className="text-[10px] font-mono text-[#B8B8B8]">NO_DATA</span>
             </div>
-            <div className="rounded-lg bg-[#050505] border border-white/10 p-3 space-y-1">
+            <div className="rounded-lg bg-[#050505] border border-[#2E7CF6]/20 p-3 space-y-1">
               <p className="text-xs text-[#B8B8B8]">No earnings feed is connected — no trend is shown.</p>
-              <p className="text-[11px] font-mono text-white/40">EARNINGS: NO_DATA · FEED: NOT_CONNECTED</p>
+              <p className="text-[11px] font-mono text-white/60">EARNINGS: NO_DATA · FEED: NOT_CONNECTED</p>
             </div>
           </div>
         </div>
 
         {/* Center Pane: Bot Operations Management + 20 Earnings Categories */}
-        <div className="xl:col-span-5 rounded-xl border border-white/10 bg-[#101010] p-4 space-y-3">
+        <div className="xl:col-span-5 rounded-xl border border-[#2E7CF6]/20 bg-[#0B1226] p-4 space-y-3">
           <div className="flex items-center justify-between flex-wrap gap-2">
             <div className="flex items-center gap-2 text-xs font-mono text-[#00B7FF]">
               <Bot className="h-4 w-4" />
@@ -270,7 +297,7 @@ export const EarningsWorld: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Filter lanes..."
+                aria-label="Filter lanes..." placeholder="Filter lanes..."
                 className="w-full pl-7 pr-2 py-1 rounded bg-[#050505] border border-white/15 text-[11px] text-white"
               />
             </div>
@@ -282,10 +309,10 @@ export const EarningsWorld: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
                 key={tab}
                 type="button"
                 onClick={() => (tab === 'All 20' ? (setActiveTab(tab), setSelectedCategory(null)) : selectCategory(tab))}
-                className={`px-2 py-0.5 rounded text-[10px] font-mono ${
+                className={`min-h-[44px] px-2 py-0.5 rounded text-[10px] font-mono ${
                   activeTab === tab
                     ? 'bg-[#00B7FF] text-[#050505] font-semibold'
-                    : 'bg-[#151515] text-[#B8B8B8] border border-white/10'
+                    : 'bg-[#0E1834]/80 text-[#B8B8B8] border border-[#2E7CF6]/20'
                 }`}
               >
                 {tab}
@@ -299,7 +326,7 @@ export const EarningsWorld: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
               return (
                 <button key={name} type="button" onClick={() => selectCategory(name)}
                   aria-pressed={selectedCategory === name}
-                  className={`p-2.5 rounded-lg bg-[#151515] border text-left space-y-1 min-h-[44px] ${selectedCategory === name ? 'border-[#00B7FF]' : 'border-white/10'}`}>
+                  className={`p-2.5 rounded-lg bg-[#0E1834]/80 border text-left space-y-1 min-h-[44px] ${selectedCategory === name ? 'border-[#00B7FF]' : 'border-[#2E7CF6]/20'}`}>
                   <div className="text-xs font-semibold text-white">{name}</div>
                   <p className="text-[11px] text-[#B8B8B8] line-clamp-2">{EARNINGS_DETAILS[name]}</p>
                   <p className="font-mono text-[9px] text-white/50">
@@ -313,7 +340,7 @@ export const EarningsWorld: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
         </div>
 
         {/* Right Pane: #8B5CFF Purple Command Console (Demo — no AI backend) */}
-        <div className="xl:col-span-3 rounded-xl border border-[#8B5CFF]/50 bg-[#101010] p-4 flex flex-col justify-between space-y-4">
+        <div className="xl:col-span-3 rounded-xl border border-[#8B5CFF]/50 bg-[#0B1226] p-4 flex flex-col justify-between space-y-4">
           <div className="space-y-3">
             <div className="flex items-center justify-between border-b border-[#8B5CFF]/25 pb-2">
               <div className="flex items-center gap-2 text-xs font-mono text-[#8B5CFF]">
@@ -328,7 +355,7 @@ export const EarningsWorld: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
               {aiLogs.map((log, i) => (
                 <div
                   key={i}
-                  className={`p-2 rounded bg-[#151515] border-l-2 ${
+                  className={`p-2 rounded bg-[#0E1834]/80 border-l-2 ${
                     log.startsWith('>') ? 'border-white text-white' : 'border-[#8B5CFF] text-[#B8B8B8]'
                   }`}
                 >
@@ -338,13 +365,13 @@ export const EarningsWorld: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
             </div>
           </div>
 
-          <form onSubmit={handleAiSubmit} className="flex items-center gap-2 pt-2 border-t border-white/10">
+          <form onSubmit={handleAiSubmit} className="flex items-center gap-2 pt-2 border-t border-[#2E7CF6]/20">
             <Terminal className="h-3.5 w-3.5 text-[#8B5CFF] shrink-0" />
             <input
               type="text"
               value={aiInput}
               onChange={(e) => setAiInput(e.target.value)}
-              placeholder="Log a note — demo, local only..."
+              aria-label="Log a note — demo, local only..." placeholder="Log a note — demo, local only..."
               className="w-full px-2.5 py-1.5 rounded bg-[#050505] border border-[#8B5CFF]/40 text-xs text-white focus:outline-none focus:border-[#8B5CFF]"
             />
             <button

@@ -141,7 +141,7 @@ export function BotBrowserSection({ ops }: { ops: BotOpsState }) {
               onChange={(e) => setBrowserCustomUrl(e.target.value)}
               placeholder="https://github.com/jaybeee709-droid/MTI6-GTADWIY-COCKPIT/…"
               aria-label="Browser custom URL"
-              className="h-9 flex-1 min-w-[220px] rounded-lg border border-white/15 bg-[#050505] px-2 text-xs text-white outline-none placeholder:text-[#666] focus:border-[#8B5CFF]"
+              className="h-9 flex-1 min-w-[220px] rounded-lg border border-white/15 bg-[#050505] px-2 text-xs text-white outline-none placeholder:text-[#9A9A9A] focus:border-[#8B5CFF]"
             />
           )}
           <button

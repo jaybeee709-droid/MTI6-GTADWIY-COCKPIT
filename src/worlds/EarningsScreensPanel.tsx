@@ -1,5 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeft, Pin, Store } from 'lucide-react';
+import { Pin, Sparkles, Store } from 'lucide-react';
+import {
+  EARN, EarnBadge, PopSheet, QuestHeader, QuestRing, cardGradient,
+  explorerTier, heroGradient,
+} from './earnings-design';
 import {
   EARNINGS_SCREENS, EARNINGS_SCREEN_GROUPS, earningsScreenProgress,
   earningsScreensCensus, findEarningsScreen, starEarningsScreensLine,
@@ -43,10 +47,9 @@ const Chip: React.FC<{ children: React.ReactNode; tone?: string }> = ({ children
 );
 const AMBER = 'border-[#FFB020]/50 text-[#FFB020]';
 const PURPLE = 'border-[#8B5CFF]/50 text-[#8B5CFF]';
-const BLUE = 'border-[#00B7FF]/50 text-[#00B7FF]';
 
 const ListBlock: React.FC<{ title: string; items: string[] }> = ({ title, items }) => (
-  <div className="rounded-lg border border-white/10 bg-[#151515] p-3">
+  <div className="rounded-lg border border-[#2E7CF6]/20 bg-[#0E1834]/80 p-3">
     <p className="font-mono text-[10px] text-[#00B7FF]">{title}</p>
     <ul className="mt-1.5 space-y-1">
       {items.map((item) => (
@@ -79,11 +82,26 @@ export const EarningsScreensPanel: React.FC = () => {
   });
 
   return (
-    <section className="space-y-4 rounded-xl border border-white/10 bg-[#101010] p-4"
+    <section className="space-y-4 rounded-2xl border border-[#2E7CF6]/30 p-4"
+      style={{ background: heroGradient }}
       aria-label="Earnings screens — platforms, gold, gems, diamonds, mobiles, rentals">
+      <QuestHeader eyebrow="QUEST BOARD · CLICK EACH SCREEN, IT POPS UP"
+        title="Earnings Screens — Platforms · Gold · Gems · Diamonds · Mobiles · Rentals"
+        right={(
+          <span className="flex items-center gap-3">
+            <QuestRing done={progress.visited} total={progress.total}
+              label="SCREENS EXPLORED" accent={EARN.goldBright} />
+            <span className="space-y-1">
+              <EarnBadge tone="gold"><Sparkles className="h-3 w-3" />
+                {explorerTier(progress.visited, progress.total)}</EarnBadge>
+              <span className="block font-mono text-[9px]" style={{ color: EARN.muted }}>
+                TIER FROM RECORDED VISITS ONLY
+              </span>
+            </span>
+          </span>
+        )} />
       <div className="flex flex-wrap items-center gap-2">
         <Store className="h-4 w-4 text-[#FFB020]" />
-        <h2 className="font-mono text-xs text-[#FFB020]">EARNINGS SCREENS — CLICK EACH, IMMERSIVE</h2>
         <Chip tone={AMBER}>{census.total} SCREENS · ALL STRUCTURED</Chip>
         <Chip>LISTINGS NO_DATA · PRICE UNKNOWN</Chip>
         <Chip>ACCOUNT/BOOKING NOT_CONNECTED · NO_PINS</Chip>
@@ -101,17 +119,19 @@ export const EarningsScreensPanel: React.FC = () => {
             {EARNINGS_SCREENS.filter((s) => s.group === group).map((s) => (
               <button key={s.id} type="button" onClick={() => open(s.id)}
                 aria-label={`Open ${s.label} immersive screen`}
-                className="min-h-[44px] space-y-1.5 rounded-xl border bg-[#151515] p-3 text-left"
-                style={{ borderColor: `${s.theme.accent}66` }}>
+                className="min-h-[44px] space-y-1.5 rounded-2xl border p-3 text-left shadow-lg transition-transform hover:-translate-y-0.5"
+                style={{ borderColor: `${s.theme.accent}66`, background: cardGradient(s.theme.accent) }}>
                 <span className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-semibold text-white">{s.label}</span>
+                  <span className="text-sm font-semibold tracking-wide text-white">{s.label}</span>
                   <Chip tone={AMBER}>{s.state}</Chip>
                 </span>
                 <span className="block text-[11px] leading-relaxed text-[#B8B8B8]">{s.theme.motif}</span>
                 <span className="flex flex-wrap gap-1">
                   <Chip tone={PURPLE}>{s.presenter} PRESENTS</Chip>
                   <Chip>{s.canonicalRefs.length ? s.canonicalRefs.join(' · ') : 'EXPANSION LANE'}</Chip>
-                  {(visits[s.id] ?? 0) > 0 && <Chip tone={BLUE}>VISITED ✓ RECORDED</Chip>}
+                  {(visits[s.id] ?? 0) > 0
+                    ? <EarnBadge tone="gold">EXPLORED ✓ RECORDED</EarnBadge>
+                    : <EarnBadge tone="cyan">QUEST OPEN</EarnBadge>}
                 </span>
               </button>
             ))}
@@ -120,22 +140,12 @@ export const EarningsScreensPanel: React.FC = () => {
       ))}
 
       {selected && (
-        <article className="space-y-4 rounded-xl border bg-[#0B0B0B] p-4"
-          style={{ borderColor: `${selected.theme.accent}88` }}
-          aria-label={`${selected.label} immersive screen`}>
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="space-y-1">
-              <p className="font-mono text-[10px]" style={{ color: selected.theme.accent }}>
-                {selected.group.toUpperCase()} · {selected.theme.motif.toUpperCase()}
-              </p>
-              <h3 className="text-2xl font-semibold text-white">{selected.label}</h3>
-              <p className="max-w-3xl text-xs leading-relaxed text-[#B8B8B8]">{selected.summary}</p>
-            </div>
-            <button type="button" onClick={() => setSelectedId(null)}
-              className="flex min-h-[44px] items-center gap-1 rounded-lg border border-white/20 px-3 font-mono text-[11px] text-white">
-              <ArrowLeft className="h-3.5 w-3.5" /> ALL SCREENS
-            </button>
-          </div>
+        <PopSheet title={selected.label} accent={selected.theme.accent}
+          eyebrow={`${selected.group.toUpperCase()} · ${selected.theme.motif.toUpperCase()}`}
+          provenance={`${selected.stateEvidence} Sitemap ${selected.sitemapNodeId} · ${selected.immersiveTemplateId} · presenter ${selected.presenter} (assignment, STAR above).`}
+          nextAction={selected.mission.label}
+          onClose={() => setSelectedId(null)}>
+          <p className="max-w-3xl text-xs leading-relaxed text-[#C7CEDA]">{selected.summary}</p>
 
           <div className="flex flex-wrap gap-1.5">
             <Chip tone={AMBER}>{selected.state} · {selected.truthState} · BAND {selected.band}</Chip>
@@ -163,7 +173,7 @@ export const EarningsScreensPanel: React.FC = () => {
           {/* Themed immersive zones */}
           <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
             {selected.theme.zones.map((zone) => (
-              <div key={zone.label} className="rounded-lg border bg-[#151515] p-3"
+              <div key={zone.label} className="rounded-lg border bg-[#0E1834]/80 p-3"
                 style={{ borderColor: `${selected.theme.accent}44` }}>
                 <p className="text-xs font-semibold text-white">{zone.label}</p>
                 <p className="mt-1 text-[11px] leading-relaxed text-[#B8B8B8]">{zone.note}</p>
@@ -182,7 +192,7 @@ export const EarningsScreensPanel: React.FC = () => {
                   const key = `${selected.id}:${sub.id}`;
                   const isPinned = pinned.has(key);
                   return (
-                    <div key={sub.id} className={`rounded-lg border bg-[#151515] p-3 ${isPinned ? 'border-[#00B7FF]/60' : 'border-white/10'}`}>
+                    <div key={sub.id} className={`rounded-lg border bg-[#0E1834]/80 p-3 ${isPinned ? 'border-[#00B7FF]/60' : 'border-[#2E7CF6]/20'}`}>
                       <div className="flex items-center justify-between gap-2">
                         <p className="text-xs font-semibold text-white">{sub.label}</p>
                         <button type="button" onClick={() => togglePin(key)} aria-pressed={isPinned}
@@ -206,7 +216,7 @@ export const EarningsScreensPanel: React.FC = () => {
           </div>
 
           <div className="grid gap-2 lg:grid-cols-2">
-            <div className="rounded-lg border border-white/10 bg-[#151515] p-3">
+            <div className="rounded-lg border border-[#2E7CF6]/20 bg-[#0E1834]/80 p-3">
               <p className="font-mono text-[10px] text-[#00B7FF]">MISSION — RECORDED ONLY</p>
               <p className="mt-1.5 text-[11px] leading-relaxed text-[#B8B8B8]">{selected.mission.label}</p>
               <p className="mt-1 font-mono text-[10px] text-[#B8B8B8]">
@@ -214,7 +224,7 @@ export const EarningsScreensPanel: React.FC = () => {
                   ? `${visits[selected.id]} recorded visit(s)` : 'NO_DATA — not visited yet'}.
               </p>
             </div>
-            <div className="rounded-lg border border-white/10 bg-[#151515] p-3">
+            <div className="rounded-lg border border-[#2E7CF6]/20 bg-[#0E1834]/80 p-3">
               <p className="font-mono text-[10px] text-[#00B7FF]">LAWFUL OFFICIAL-SOURCE SEAMS ONLY</p>
               <ul className="mt-1.5 space-y-1.5">
                 {selected.officialSourceSeams.map((seam) => (
@@ -240,7 +250,7 @@ export const EarningsScreensPanel: React.FC = () => {
               ) : null;
             })}
           </div>
-        </article>
+        </PopSheet>
       )}
     </section>
   );

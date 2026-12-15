@@ -9,9 +9,9 @@
  * (WorldGlobe + WorldGlobeProps) is unchanged.
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Train } from 'lucide-react';
+import { Mic, Train } from 'lucide-react';
 import { useCockpitDb } from '../hooks/useCockpitDb';
-import { SPACE_BG } from './CryptoWorld';
+import { SPACE_BG } from '../space-bg';
 import type { MapEngineStatus, MapMarker, MapViewReport } from './WorldMapEngine';
 import { useProvenanceLog } from '../live-data';
 import { loadAngelStore } from '../angel-security';
@@ -37,6 +37,7 @@ import { GlobeGoToPlace, GlobeProviderContracts, GlobeStatusCard } from './Globe
 import { GlobePlaceIntel } from './GlobePlaceIntel';
 import { GlobeActivityCard, GlobeCockpitHealth, GlobeCoverageCard, GlobeProvenanceCard, GlobeWeatherCard } from './GlobeSidebar-2';
 import { BotTalkFullScreen } from './BotTalkFullScreen';
+import { PlanetaryControlCenter } from './PlanetaryControlCenter';
 import { LivingWorldLayer } from './LivingWorldLayer';
 import {
   alertTone, bubbleModel, countAlerts, edgeBadges,
@@ -50,6 +51,8 @@ import { GlobeInfrastructurePanel } from './GlobeInfrastructurePanel';
 import { AgiHeadquarters } from './AgiHeadquarters';
 import { GlobeXPanel } from './GlobeXPanel';
 import { MeaningStarsLayer } from './MeaningStarsLayer';
+import { GlobeViewModeOrb } from './GlobeViewModeOrb';
+import { FreeRoamToggle } from './FreeRoamToggle';
 import type { InfraMeasuredCounts } from '../globe-infrastructure';
 import { loadAssignments } from '../principal-assignments';
 import { exploreFromRecordedFocus, focusHistorySummary, recordGlobeFocus } from '../globe-focus';
@@ -477,7 +480,7 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
     const left = LEFT_TABS.some(t=>t.id===openTab);
     const honest=(t:string)=><p className="font-mono text-[11px] leading-relaxed text-[#B8B8B8]">{t}</p>;
     return (
-      <div id="mti6-globe-edge-panel" role="dialog" aria-label={`${meta.label} panel`} onPointerDown={()=>{ tabClockRef.current.lastInteractAt = Date.now(); }} className={`absolute bottom-14 top-14 z-30 w-[min(340px,86vw)] space-y-4 overflow-y-auto rounded-xl border border-[#00B7FF]/40 bg-[#050505]/96 p-3 shadow-[0_0_30px_rgba(0,183,255,.25)] backdrop-blur ${left?'left-12':'right-12'}`}>
+      <div id="mti6-globe-edge-panel" role="dialog" aria-label={`${meta.label} panel`} onPointerDown={()=>{ tabClockRef.current.lastInteractAt = Date.now(); }} className={`absolute bottom-14 top-14 z-30 w-[min(340px,calc(100vw-3.5rem))] space-y-4 overflow-y-auto rounded-xl border border-[#00B7FF]/40 bg-[#050505]/96 p-3 shadow-[0_0_30px_rgba(0,183,255,.25)] backdrop-blur ${left?'left-12':'right-12'}`}>
         <div className="flex items-center justify-between gap-1.5">
           <span className="font-mono text-[11px] font-bold text-white">{meta.icon} {meta.label.toUpperCase()}</span>
           <span className="flex gap-1.5">
@@ -489,7 +492,8 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
         {openTab==='layers' && <GlobeMapViewBar ctx={ctx} />}
         {openTab==='intelligence' && <><GlobePlaceIntel ctx={ctx} /><GlobeStatusCard ctx={ctx} /></>}
         {openTab==='earnings' && <>{honest(LAYERS.find(l=>l.id==='earnings')?.statusText ?? 'Earnings layer status UNKNOWN')}
-          <button type="button" onClick={()=>onSelectWorld?.('earnings')} className="min-h-[44px] w-full rounded-lg border border-[#00B7FF]/50 px-3 font-mono text-[11px] font-bold text-white">OPEN EARNINGS WORLD →</button></>}
+          <button type="button" onClick={()=>onSelectWorld?.('earnings')} className="min-h-[44px] w-full rounded-lg border border-[#FFC94D]/50 px-3 font-mono text-[11px] font-bold text-[#FFC94D] hover:bg-[#FFC94D]/10">OPEN EARNINGS WORLD →</button>
+          <FreeRoamToggle onSelectWorld={onSelectWorld} /></>}
         {openTab==='bots' && <GlobeActivityCard ctx={ctx} />}
         {openTab==='alerts' && (recordedAlerts.length===0 ? honest('No recorded alerts. Red only when CONFIRMED + ACTIVE; CONFIRMED alone is amber — nothing invented.')
           : recordedAlerts.slice(0,12).map(a=><p key={a.id} className={`rounded-lg border p-2 font-mono text-[11px] ${isRedAlert(a)?'border-[#FF3B30]/70 text-white':a.state==='CONFIRMED'?'border-[#FFB020]/70 text-white':alertTone(a).inconsistent?'border-[#FFB020]/70 text-[#FFB020]':'border-white/15 text-[#B8B8B8]'}`}>{alertTone(a).label} · {a.severity} · {a.title}</p>))}
@@ -601,12 +605,17 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
       <div className={`absolute inset-0 transition duration-300 ${talkOpen ? 'scale-[1.02] opacity-40 blur-[3px]' : menu || edges.top || edges.left || edges.right || edges.bottom ? 'opacity-80' : 'opacity-100'}`}>
         <GlobeMapContainer ctx={ctx} />
       </div>
+      <PlanetaryControlCenter
+        onSelectWorld={(w) => onSelectWorld?.(w)}
+        alerts={recordedAlerts.map((a) => ({ id: a.id, category: 'security' as const, title: a.title, state: a.state, verifiedActive: isRedAlert(a) }))}
+      />
       {edgeBtn('top', 'TOP', 'left-1/2 top-[calc(0.5rem+env(safe-area-inset-top))] -translate-x-1/2')}
+      <GlobeViewModeOrb ctx={ctx} />
       <span className="absolute left-0 top-1/2 z-40 flex max-h-[calc(100dvh-7rem)] -translate-y-1/2 flex-col gap-1.5 overflow-y-auto" aria-label="Left globe edge tabs">{LEFT_TABS.map(t=>edgeTab(t,'left'))}</span>
       <span className="absolute right-0 top-1/2 z-40 flex max-h-[calc(100dvh-7rem)] -translate-y-1/2 flex-col items-end gap-1.5 overflow-y-auto" aria-label="Right globe edge tabs">{RIGHT_TABS.map(t=>edgeTab(t,'right'))}</span>
       {tabPanel()}
       {edgeBtn('bottom', 'BOTTOM', 'bottom-[calc(0.5rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2')}
-      <span className="absolute left-[calc(0.5rem+env(safe-area-inset-left))] top-[calc(0.5rem+env(safe-area-inset-top))] z-40 flex gap-1.5">
+      <span className="absolute left-[calc(0.5rem+env(safe-area-inset-left))] top-[calc(0.5rem+env(safe-area-inset-top))] z-40 flex max-w-[calc(100vw-7rem)] flex-wrap gap-1.5">
         <button type="button" onClick={collapseAll} aria-label="Collapse all panels"
           className="flex min-h-[44px] items-center rounded-md border border-white/25 bg-[#050505]/85 px-2 font-mono text-[9px] font-bold text-white backdrop-blur hover:border-[#00B7FF]/70">
           COLLAPSE ALL
@@ -642,7 +651,7 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
       </span>
       <button type="button" onClick={openTalk} aria-label="Talk to STAR or any bot full screen"
         className="absolute bottom-[calc(0.5rem+env(safe-area-inset-bottom))] left-[calc(0.5rem+env(safe-area-inset-left))] z-40 flex min-h-[44px] items-center rounded-full border border-[#8B5CFF]/70 bg-[#8B5CFF]/25 px-3 font-mono text-[10px] font-bold text-white backdrop-blur hover:bg-[#8B5CFF]/40">
-        🎙 TALK STAR / BOTS
+        <Mic className="mr-1.5 h-4 w-4" aria-hidden /> TALK STAR / BOTS
       </button>
       <p className="pointer-events-none absolute bottom-[calc(0.5rem+env(safe-area-inset-bottom))] left-1/2 z-20 hidden -translate-x-1/2 rounded bg-[#050505]/75 px-2 py-1 font-mono text-[9px] text-[#B8B8B8] lg:block">
         DRAG PAN ANYWHERE · SCROLL/PINCH ZOOM ANYWHERE · CHAT = STAR ORB BOTTOM-RIGHT ↘
@@ -673,14 +682,14 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
         </div>
       )}
       {edges.left && (
-        <div className="absolute bottom-11 left-11 top-11 z-30 w-[min(340px,86vw)] space-y-4 overflow-y-auto rounded-xl border border-[#00B7FF]/30 bg-[#050505]/95 p-3 backdrop-blur">
+        <div className="absolute bottom-11 left-11 top-11 z-30 w-[min(340px,calc(100vw-3.5rem))] space-y-4 overflow-y-auto rounded-xl border border-[#00B7FF]/30 bg-[#050505]/95 p-3 backdrop-blur">
           <GlobeStatusCard ctx={ctx} />
           <GlobeProviderContracts ctx={ctx} />
           <GlobeGoToPlace ctx={ctx} />
         </div>
       )}
       {edges.right && (
-        <div className="absolute bottom-11 right-11 top-11 z-30 w-[min(340px,86vw)] space-y-4 overflow-y-auto rounded-xl border border-[#00B7FF]/30 bg-[#050505]/95 p-3 backdrop-blur">
+        <div className="absolute bottom-11 right-11 top-11 z-30 w-[min(340px,calc(100vw-3.5rem))] space-y-4 overflow-y-auto rounded-xl border border-[#00B7FF]/30 bg-[#050505]/95 p-3 backdrop-blur">
           <GlobePlaceIntel ctx={ctx} />
           <GlobeWeatherCard ctx={ctx} />
           <GlobeProvenanceCard ctx={ctx} />
@@ -739,7 +748,7 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
                 : departures.message}
             </p>
           )}
-          <p className="text-[11px] font-mono text-white/40">
+          <p className="text-[11px] font-mono text-white/60">
             DEPARTURES: {departures.state === 'ok' ? `${departures.rows.length} ROWS` : 'NO_DATA'} · PROVIDER: TRANSITLAND VIA PROXY
           </p>
         </div>

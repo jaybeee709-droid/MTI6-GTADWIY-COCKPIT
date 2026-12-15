@@ -1,19 +1,23 @@
-import React from 'react';
-import { Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import SectionShell, { shellStyles } from '../components/SectionShell';
 import TruthBlock from '../components/TruthBlock';
 import { sectionById } from '../data/sections';
 import { readAngels, readSecurityModel } from '../data/registry';
+import { colors, radius, spacing } from '../theme/tokens';
 
 /** Security — Angel registry + shared Angel security model
  *  (Lane W2-6 parity with web). Alerts stay UNAVAILABLE: no
  *  detector/alert store is mirrored to mobile, so the register
  *  reads QUIET / NOT_CONNECTED — a recorded absence, never a
- *  measured all-clear and never an invented alarm. */
+ *  measured all-clear and never an invented alarm. All 7 Angels
+ *  approved Dec 14, 2026; tap a row for its role (44px target,
+ *  violet = Angel identity, never a status colour). */
 export default function SecurityScreen() {
   const section = sectionById('security');
   const angels = readAngels();
   const model = readSecurityModel();
+  const [openAngel, setOpenAngel] = useState<string | null>(null);
   return (
     <SectionShell glyph={section.glyph} title={section.title} subtitle={section.subtitle} state={section.state}>
       <TruthBlock state="UNAVAILABLE" note="No security detector is connected to mobile, so alert state could not be checked. No alarm is shown because none is confirmed." />
@@ -21,19 +25,27 @@ export default function SecurityScreen() {
         <TruthBlock state="UNAVAILABLE" note={angels.refusal ?? 'Registry read refused by the gate.'} />
       ) : (
         <View style={shellStyles.card}>
-          <Text style={shellStyles.heading}>Angel registry</Text>
+          <Text style={shellStyles.heading}>Angel registry — 7 Angels</Text>
           <Text style={shellStyles.caption}>{angels.data.standby} standby · {angels.data.notActivated} not activated · active {angels.data.active} (no alert store mirrored)</Text>
           {angels.data.angels.map((a) => (
-            <View key={a.id} style={shellStyles.rowBetween}>
-              <Text style={[shellStyles.rowLabel, { flex: 1 }]}>{a.name} · {a.source}</Text>
-              <Text style={shellStyles.caption}>{a.approval} · {a.status}</Text>
+            <View key={a.id}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${a.name}, ${a.approval}, ${a.status}. Tap for role.`}
+                accessibilityState={{ expanded: openAngel === a.id }}
+                onPress={() => setOpenAngel(openAngel === a.id ? null : a.id)}
+                style={[shellStyles.rowBetween, styles.angelRow]}
+              >
+                <Text style={[shellStyles.rowLabel, { flex: 1 }]}>
+                  {openAngel === a.id ? '▾ ' : '▸ '}{a.name} · {a.source}
+                </Text>
+                <Text style={shellStyles.caption}>{a.approval} · {a.status}</Text>
+              </Pressable>
+              {openAngel === a.id ? (
+                <Text style={shellStyles.caption}>{a.name} — {a.role}</Text>
+              ) : null}
             </View>
           ))}
-          {angels.data.angels
-            .filter((a) => a.approval === 'APPROVED')
-            .map((a) => (
-              <Text key={`role-${a.id}`} style={shellStyles.caption}>{a.name} — {a.role}</Text>
-            ))}
           <Text style={shellStyles.caption}>The 7 Angels are a separate registry — never Tribe members. All seven are approved and assignable to alert work.</Text>
         </View>
       )}
@@ -83,3 +95,15 @@ export default function SecurityScreen() {
     </SectionShell>
   );
 }
+
+const styles = StyleSheet.create({
+  angelRow: {
+    minHeight: 44,
+    borderWidth: 1,
+    borderColor: colors.purpleAi,
+    borderRadius: radius.card,
+    backgroundColor: colors.panelRaised,
+    paddingHorizontal: spacing.s3,
+    marginTop: spacing.s2,
+  },
+});

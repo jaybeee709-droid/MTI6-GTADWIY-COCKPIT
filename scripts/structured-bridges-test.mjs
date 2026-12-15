@@ -1,11 +1,11 @@
 // Structured pipeline bridges (2026-12-14, Lane 2 DEX58;
 // opportunities + risk mounted live same day, depth lane).
-// Verifies: exactly the 5 structured screens carry a bridge,
-// gated seats stay OWNER_GATED with sealed readiness, every
+// Verifies: exactly the 2 structured screens carry a bridge,
+// opened identity/gamefi/socialfi carry no bridge, every
 // candidate names provenance + fallback + TTL + probe-first,
 // no candidate claims LIVE or carries a secret shape, readiness
 // is qualitative from recorded inputs only, counts stay
-// 53/58+5 distinct, and web + mobile render the same contract.
+// 56/58+2 distinct, and web + mobile render the same contract.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { loadBundled, makeChecks, installLocalStorageShim, WORKTREE } from './workforce-test-helpers.mjs';
@@ -22,23 +22,22 @@ const { dex58Counts } =
 
 const { check, report } = makeChecks('Structured bridges');
 const cov = workspacePanelCoverage();
-check('counts stay distinct 53 live + 5 structured = 58',
-  cov.live === 53 && cov.structured === 5 && cov.total === 58, JSON.stringify(cov));
+check('counts stay distinct 56 live + 2 structured = 58',
+  cov.live === 56 && cov.structured === 2 && cov.total === 58, JSON.stringify(cov));
 const counts = dex58Counts();
-check('dex58 counts 53/58+5 modes 31 bots 58/58 never collapsed',
-  counts.live === 53 && counts.structured === 5 && counts.total === 58 &&
+check('dex58 counts 56/58+2 modes 31 bots 58/58 never collapsed',
+  counts.live === 56 && counts.structured === 2 && counts.total === 58 &&
   counts.modes === 31 && counts.bots === 58, JSON.stringify(counts));
-check('exactly the 5 structured ids carry bridges',
+check('exactly the 2 structured ids carry bridges',
   JSON.stringify(Object.keys(STRUCTURED_BRIDGES).sort()) ===
-  JSON.stringify(['encyclopedia', 'gamefi', 'globe', 'identity', 'socialfi']));
+  JSON.stringify(['encyclopedia', 'globe']));
 check('live workspace has no bridge', structuredBridgeFor('lending') === null &&
-  structuredBridgeFor('opportunities') === null && structuredBridgeFor('risk') === null);
-check('kept-A gated seats OWNER_GATED draft + sealed readiness',
+  structuredBridgeFor('opportunities') === null && structuredBridgeFor('risk') === null &&
+  ['identity', 'gamefi', 'socialfi'].every((id) => structuredBridgeFor(id) === null));
+check('opened identity/gamefi/socialfi: no bridge, no sealed readiness',
   ['identity', 'gamefi', 'socialfi'].every((id) =>
-    STRUCTURED_BRIDGES[id].state === 'OWNER_GATED' &&
-    STRUCTURED_BRIDGES[id].bridgeState === 'OWNER_GATED_PIPELINE_DRAFT' &&
-    structuredBridgeReadiness(id).band === 'GATED_SEALED' &&
-    structuredBridgeReadiness(id).execution === 'DISABLED'));
+    STRUCTURED_BRIDGES[id] === undefined &&
+    structuredBridgeReadiness(id) === null));
 check('recorded-only two stay RECORDED_ONLY, probed-not-mounted with probe records',
   ['globe', 'encyclopedia'].every((id) =>
     STRUCTURED_BRIDGES[id].state === 'RECORDED_ONLY' &&
@@ -54,11 +53,22 @@ check('no candidate claims LIVE or carries a secret shape',
   !/"LIVE"/.test(JSON.stringify(STRUCTURED_BRIDGES)) &&
   Object.values(STRUCTURED_BRIDGES).every((b) => b.candidates.every((c) =>
     !/api[_-]?key|secret|password|seed phrase/i.test(c.endpointShape))));
-check('readiness: encyclopedia probe grows, globe ban probe stays base-only',
+check('readiness: encyclopedia probe grows; globe evidence grows (BTC Map reachable) but stays structured, 0 verified locations',
   structuredBridgeReadiness('encyclopedia', { encyclopediaEntries: 2784, encyclopediaVerified: 0 })
     .band === 'RECORDED_EVIDENCE_GROWING' &&
   structuredBridgeReadiness('globe', { registryTotal: 58, verifiedLocations: 0 })
-    .band === 'RECORDED_BASE_ONLY');
+    .band === 'RECORDED_EVIDENCE_GROWING' &&
+  STRUCTURED_BRIDGES.globe.state === 'RECORDED_ONLY' &&
+  structuredBridgeReadiness('globe', { registryTotal: 58, verifiedLocations: 0 })
+    .lines.some((l) => /verified crypto locations: 0 recorded/.test(l)) &&
+  structuredBridgeReadiness('globe', { registryTotal: 58, verifiedLocations: 0 })
+    .lines.filter((l) => l.startsWith('Probe evidence recorded')).length === 2);
+check('globe candidates: Overpass ban + BTC Map reachable, both probed-not-mounted, no pins claimed',
+  STRUCTURED_BRIDGES.globe.candidates.filter((c) => c.probeRecord).length === 2 &&
+  STRUCTURED_BRIDGES.globe.candidates.some((c) =>
+    c.probeRecord?.registryIds.includes('btcmap-api') &&
+    /owner-unverified/.test(c.probeRecord.notLiveBecause)) &&
+  STRUCTURED_BRIDGES.globe.candidates.every((c) => c.downState === 'NO_DATA'));
 check('readiness grows only from recorded evidence inputs',
   structuredBridgeReadiness('encyclopedia', { encyclopediaEntries: 2784, encyclopediaVerified: 1 })
     .band === 'RECORDED_EVIDENCE_GROWING' &&

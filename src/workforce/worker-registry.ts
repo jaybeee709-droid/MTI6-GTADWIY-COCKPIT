@@ -22,9 +22,10 @@
  * become historical records, never deleted, never re-keyed.
  *
  * Status is DERIVED, never stored: ACTIVE > BLOCKED > PAUSED >
- * ASSIGNED > UNASSIGNED. While Runtime is HOLD and workerId is
- * always null, no row may derive ACTIVE — ACTIVE requires a
- * runtime heartbeat; an ACTIVE mission is a record that dispatch
+ * ASSIGNED > UNASSIGNED. The runtime gate opened 2026-12-14
+ * (owner ruling); ACTIVE still requires fresh heartbeat evidence
+ * from runtime-core (mti6_workers_v1) — a profile row alone never
+ * derives ACTIVE; an ACTIVE mission is a record that dispatch
  * happened, not a live-worker claim.
  *
  * Tribe membership: exactly one Tribe at a time; Division is an
@@ -59,12 +60,13 @@ import {
 import { RANK_LADDER, type WorkerRank } from './experience';
 import type { AuditPort, CallEnvelope, WorkLedgerPort } from './ports';
 
-/** Runtime state. HOLD is the current state (WF-1A-3 blocker).
- *  No worker spawning, no runtime authorization, no worker
- *  execution, no Mission Queue auto-start. */
-export const RUNTIME_STATE = 'HOLD' as const;
+/** Runtime state. Gate OPEN per owner ruling 2026-12-14 17:36 EST
+ *  ("Open the runtime gate") — workforce hold lifted. Canonical
+ *  registry/heartbeat/enforcement live in src/runtime-core.ts
+ *  (mti6_workers_v1). Financial execution stays impossible. */
+export const RUNTIME_STATE = 'OPERATIONAL' as const;
 export type RuntimeState = 'HOLD' | 'OPERATIONAL';
-export const RUNTIME_HOLD_REASON = 'WF-1A-3 blocker — Runtime is on HOLD per Daniel\'s statement of 2026-12-07.';
+export const RUNTIME_HOLD_REASON = 'Historical: WF-1A-3 hold lifted by owner ruling 2026-12-14 ("Open the runtime gate").';
 
 export type WorkerLifecycleState =
   | 'SPAWNED'
@@ -228,20 +230,20 @@ export function createWorkerRegistry(deps: WorkerRegistryDeps): {
   });
 
   function deriveStatus(worker: WorkerProfile): { status: WorkerDerivedStatus; derivation: string } {
-    // While Runtime is HOLD and workerId is always null, no row
-    // may derive ACTIVE — ACTIVE requires a runtime heartbeat.
+    // A profile row alone never derives ACTIVE — ACTIVE requires
+    // fresh heartbeat evidence from runtime-core.
     if (worker.lifecycle === 'RETIRED') {
       return { status: 'UNASSIGNED', derivation: 'UNASSIGNED — retired; identity/assignment/actions/outputs/costs/evidence are historical records, never deleted.' };
     }
     if (worker.lifecycle === 'ACTIVE') {
       return {
         status: 'ASSIGNED',
-        derivation: 'ASSIGNED — lifecycle ACTIVE is a record that dispatch happened, not a live-worker claim: Runtime is HOLD, no runtime heartbeat exists, so no row derives ACTIVE.',
+        derivation: 'ASSIGNED — lifecycle ACTIVE is a record that dispatch happened, not a live-worker claim: ACTIVE requires fresh heartbeat evidence in runtime-core (mti6_workers_v1).',
       };
     }
     if (worker.lifecycle === 'PAUSED') return { status: 'PAUSED', derivation: 'PAUSED — lifecycle PAUSED.' };
     if (worker.lifecycle === 'ASSIGNED' || worker.missionId !== null) {
-      return { status: 'ASSIGNED', derivation: `ASSIGNED — mission ${worker.missionId ?? '(none)'} assigned; no live worker while Runtime is HOLD.` };
+      return { status: 'ASSIGNED', derivation: `ASSIGNED — mission ${worker.missionId ?? '(none)'} assigned; live status requires fresh heartbeat evidence in runtime-core (mti6_workers_v1).` };
     }
     return { status: 'UNASSIGNED', derivation: 'UNASSIGNED — no mission, no role.' };
   }

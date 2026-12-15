@@ -1,6 +1,6 @@
 // Structured-7 immersive focus environments (2026-12-13).
 // Verifies: exactly the 7 structured screens get an environment,
-// gated seats stay OWNER_GATED with an owner-decision unlock,
+// opened identity/gamefi/socialfi have no structured environment,
 // no layer claims LIVE, accents never green/red, presenter
 // notes name the canonical assignment + STAR, related screens
 // come from recorded joins, dock pin rule is sound, and the
@@ -19,17 +19,16 @@ const { structuredPanelFor, workspacePanelCoverage } =
 
 const { check, report } = makeChecks('Structured immersive');
 const cov = workspacePanelCoverage();
-check('counts stay distinct 53 live + 5 structured = 58',
-  cov.live === 53 && cov.structured === 5 && cov.total === 58, JSON.stringify(cov));
-check('exactly the 5 structured ids have environments',
+check('counts stay distinct 56 live + 2 structured = 58',
+  cov.live === 56 && cov.structured === 2 && cov.total === 58, JSON.stringify(cov));
+check('exactly the 2 structured ids have environments',
   JSON.stringify(Object.keys(STRUCTURED_IMMERSIVE).sort()) ===
-  JSON.stringify(['encyclopedia', 'gamefi', 'globe', 'identity', 'socialfi']));
-check('live workspace has no structured environment', structuredImmersiveFor('lending') === null);
-check('kept-A gated seats OWNER_GATED + owner-decision unlock',
+  JSON.stringify(['encyclopedia', 'globe']));
+check('live workspace has no structured environment', structuredImmersiveFor('lending') === null &&
+  ['identity', 'gamefi', 'socialfi'].every((id) => structuredImmersiveFor(id) === null));
+check('opened identity/gamefi/socialfi: no structured panel or environment',
   ['identity', 'gamefi', 'socialfi'].every((id) =>
-    structuredPanelFor(id).state === 'OWNER_GATED' &&
-    STRUCTURED_IMMERSIVE[id].unlock.kind === 'OWNER_DECISION' &&
-    /Daniel/.test(STRUCTURED_IMMERSIVE[id].unlock.gate)));
+    structuredPanelFor(id) === null && STRUCTURED_IMMERSIVE[id] === undefined));
 check('recorded-only two stay RECORDED_ONLY',
   ['globe', 'encyclopedia'].every((id) =>
     structuredPanelFor(id).state === 'RECORDED_ONLY'));
@@ -52,7 +51,7 @@ check('related screens recorded-join based, never self',
     const rel = relatedScreensFor(id);
     return rel.length > 0 && rel.every((r) => r.id !== id && r.basis.trim());
   }));
-check('gated seat related basis is honest group peer (no majors)',
+check('opened identity related basis is honest group peer (no majors)',
   relatedScreensFor('identity').every((r) => /registry group|backbone major/.test(r.basis)));
 check('dock has 4 sub-layers', STRUCTURED_DOCK_LAYERS.length === 4);
 check('pin toggles without duplicates, unknown layer refused',

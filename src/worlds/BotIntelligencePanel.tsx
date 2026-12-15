@@ -114,7 +114,7 @@ export function BotIntelligencePanel() {
             No live reply yet — local brain is instant.
           </p>
         )}
-        <p className="mt-1 text-[11px] leading-relaxed text-zinc-500">
+        <p className="mt-1 text-[11px] leading-relaxed text-zinc-400">
           Provider order is unchanged: OpenRouter first, then Claude, then Gemini. The local
           brain path is synchronous — no latency is added to it. Latency figures are measured
           on real replies only, never invented. A provider failure records an instant lesson
@@ -144,7 +144,7 @@ export function BotIntelligencePanel() {
           <p className="mb-3 text-xs leading-relaxed text-[#32D74B]">{notice}</p>
         ) : null}
         {feed.length === 0 ? (
-          <p className="text-xs text-zinc-500">
+          <p className="text-xs text-zinc-400">
             Nothing learned yet — run a harvest, then LEARN NOW.
           </p>
         ) : (
@@ -156,13 +156,13 @@ export function BotIntelligencePanel() {
                     {f.truthState}
                   </span>
                   <span className="text-sm font-semibold text-white">{f.subject}</span>
-                  <span className="text-[10px] text-zinc-500">
+                  <span className="text-[10px] text-zinc-400">
                     learned {new Date(f.learnedAt).toLocaleString()}
                   </span>
                 </div>
                 <p className="mt-2 text-xs leading-relaxed text-zinc-300">{f.summary}</p>
                 {f.harvestRef ? (
-                  <p className="mt-1 text-[11px] leading-relaxed text-zinc-500">
+                  <p className="mt-1 text-[11px] leading-relaxed text-zinc-400">
                     <span className="font-semibold">Source: </span>
                     {f.harvestRef}
                   </p>
@@ -170,7 +170,7 @@ export function BotIntelligencePanel() {
               </div>
             ))}
             {feed.length > 10 ? (
-              <p className="text-[11px] text-zinc-500">
+              <p className="text-[11px] text-zinc-400">
                 Showing the 10 most recent of {feed.length} learned record(s).
               </p>
             ) : null}
@@ -209,7 +209,7 @@ export function BotIntelligencePanel() {
             onChange={(e) => setQuestion(e.target.value)}
             placeholder="Ask what the bots remember — e.g. STAR fallback, CoinGecko key, Louisiana cameras"
             aria-label="Recall question"
-            className="min-w-0 flex-1 rounded-md border border-[#2a2a3a] bg-[#12121c] px-3 py-2 text-xs text-white placeholder:text-zinc-500"
+            className="min-w-0 flex-1 rounded-md border border-[#2a2a3a] bg-[#12121c] px-3 py-2 text-xs text-white placeholder:text-zinc-400"
           />
           <button
             type="submit"
@@ -219,7 +219,7 @@ export function BotIntelligencePanel() {
           </button>
         </form>
         {results === null ? null : results.length === 0 ? (
-          <p className="text-xs text-zinc-500">
+          <p className="text-xs text-zinc-400">
             Nothing matched — the bots have no record about that yet. Unknown stays UNKNOWN.
           </p>
         ) : (
@@ -236,13 +236,13 @@ export function BotIntelligencePanel() {
                     {r.source}
                   </span>
                   <span className="text-sm font-semibold text-white">{r.title}</span>
-                  <span className="text-[10px] text-zinc-500">relevance {r.score}</span>
+                  <span className="text-[10px] text-zinc-400">relevance {r.score}</span>
                 </div>
                 <p className="mt-2 text-xs leading-relaxed text-zinc-300">{r.text}</p>
-                <p className="mt-1 text-[11px] leading-relaxed text-zinc-500">{r.why}</p>
+                <p className="mt-1 text-[11px] leading-relaxed text-zinc-400">{r.why}</p>
               </div>
             ))}
-            <p className="text-[11px] leading-relaxed text-zinc-500">{RECALL_BUDGET_NOTE}</p>
+            <p className="text-[11px] leading-relaxed text-zinc-400">{RECALL_BUDGET_NOTE}</p>
           </div>
         )}
       </div>

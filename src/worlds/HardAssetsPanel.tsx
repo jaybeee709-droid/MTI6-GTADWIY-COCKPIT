@@ -154,12 +154,12 @@ export const HardAssetsPanel: React.FC = () => {
                     PRICE: {money(price)} · PREMIUM TO SPOT:{' '}
                     {premium ? `${premium.label} ${premium.premiumPct.toFixed(3)}%` : 'UNKNOWN (a sourced input is missing)'}
                   </p>
-                  <p className="font-mono text-[9px] text-white/40">
+                  <p className="break-all font-mono text-[9px] text-white/60">
                     {t.backingNote ?? 'Backing UNKNOWN.'}{' '}
                     {t.anchors.map((a) => `${a.network}: ${a.address ?? 'IDENTITY ANCHOR UNKNOWN'}`).join(' · ')}
                   </p>
                   {t.redemptionNote && (
-                    <p className="font-mono text-[9px] text-white/40">REDEMPTION: {t.redemptionNote}</p>
+                    <p className="font-mono text-[9px] text-white/60">REDEMPTION: {t.redemptionNote}</p>
                   )}
                 </li>
               );

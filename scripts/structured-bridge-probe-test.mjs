@@ -4,9 +4,9 @@
 // + globe candidates carry recorded keyless probe evidence
 // (HTTP 200, CORS, shape, limits UNKNOWN) and registry ids that
 // exist in the API registry with the workspace use recorded;
-// gated seats carry NO probe record and are never probed; the
+// opened identity/gamefi/socialfi carry no bridge at all; the
 // re-probe seam returns evidence only,
-// 429 is a hard stop, draft/gated fetch nothing; web + mobile
+// 429 is a hard stop, opened/banned fetch nothing; web + mobile
 // render the recorded probe evidence.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -33,14 +33,24 @@ check('globe probe record: Overpass ban body recorded, count UNKNOWN never zero'
   globe && globe.endpoints.length === 1 && globe.endpoints[0].httpStatus === 200 &&
   /banned/.test(globe.endpoints[0].shapeNote) &&
   /UNKNOWN/.test(globe.endpoints[0].shapeNote) && /sphere-only/.test(globe.notLiveBecause));
-check('gated seats carry no probe record (never probed behind the gate)',
+check('globe second probe: BTC Map reachable, community-verified is not owner verification, still no pins',
+  (() => {
+    const btc = STRUCTURED_BRIDGES.globe.candidates
+      .find((c) => c.probeRecord?.registryIds.includes('btcmap-api'))?.probeRecord;
+    return btc && btc.endpoints[0].httpStatus === 200 &&
+      btc.endpoints[0].cors === 'reflected origin' &&
+      /UNKNOWN/.test(btc.limitsNote) &&
+      /owner-unverified/.test(btc.notLiveBecause) &&
+      /sphere-only/.test(btc.notLiveBecause);
+  })());
+check('opened identity/gamefi/socialfi carry no bridge or probe record',
   ['identity', 'gamefi', 'socialfi'].every((id) =>
-    STRUCTURED_BRIDGES[id].candidates.every((c) => !c.probeRecord)));
-check('gated drafts deepened: two candidates each, still no probe record',
+    STRUCTURED_BRIDGES[id] === undefined));
+check('opened seats have no bridge candidates or sealed readiness',
   ['identity', 'gamefi', 'socialfi'].every((id) =>
-    STRUCTURED_BRIDGES[id].candidates.length === 2));
+    STRUCTURED_BRIDGES[id] === undefined && structuredBridgeReadiness(id) === null));
 check('probe registry ids exist and record the workspace use',
-  [...enc.registryIds, ...globe.registryIds].every((rid) => {
+  [...enc.registryIds, ...globe.registryIds, 'btcmap-api'].every((rid) => {
     const e = API_REGISTRY.find((x) => x.id === rid);
     return e && /2026-12-14/.test(e.wiredNote) && /NOT mounted/.test(e.wiredNote) &&
       e.keyName === null && e.usage === 'UNKNOWN';
@@ -69,7 +79,7 @@ let calls = 0;
 const countingFetch = async () => { calls++; return okFetch('x'); };
 const r3 = await reprobeStructuredBridge('identity', countingFetch, 1_000_000);
 const r4 = await reprobeStructuredBridge('globe', countingFetch, 1_000_000);
-check('gated + banned-globe re-probe fetches nothing (NOT_RECORDED)',
+check('opened-live + banned-globe re-probe fetches nothing (NOT_RECORDED)',
   r3.state === 'NOT_RECORDED' && r4.state === 'NOT_RECORDED' && calls === 0);
 const r5 = await reprobeStructuredBridge('encyclopedia', async () => ({
   status: 429, headers: { get: () => null }, text: async () => '',

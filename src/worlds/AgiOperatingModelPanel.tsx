@@ -76,7 +76,7 @@ export function AgiOperatingModelPanel() {
           <div key={tier.id} className="rounded-md border border-[#2a2a3a] bg-[#12121c] p-3">
             <div className="text-xs font-bold tracking-wide text-[#8B5CFF]">{tier.label}</div>
             <p className="mt-1 text-[11px] leading-relaxed text-zinc-300">{tier.members.join(' · ')}</p>
-            <p className="mt-1 text-[11px] leading-relaxed text-zinc-500">{tier.note}</p>
+            <p className="mt-1 text-[11px] leading-relaxed text-zinc-400">{tier.note}</p>
           </div>
         ))}
       </div>
@@ -103,7 +103,7 @@ export function AgiOperatingModelPanel() {
             {queue.findings.map((f) => (
               <li key={f.id}>
                 <span className="font-bold text-white">{f.principal}</span> — {f.title}: {f.evidence}
-                <span className="text-zinc-500"> ({f.source}{f.at ? `, ${f.at}` : ''})</span>
+                <span className="text-zinc-400"> ({f.source}{f.at ? `, ${f.at}` : ''})</span>
               </li>
             ))}
           </ul>
@@ -139,7 +139,7 @@ export function AgiOperatingModelPanel() {
         <div className="text-xs font-bold tracking-wide text-white">
           PERSISTENT ASSIGNMENTS — ACTIVE ONLY ON REAL MACHINERY WITH EVIDENCE IN HAND
         </div>
-        <p className="mt-1 text-[11px] leading-relaxed text-zinc-500">{history.line}</p>
+        <p className="mt-1 text-[11px] leading-relaxed text-zinc-400">{history.line}</p>
         <div className="mt-2 grid gap-2 md:grid-cols-2">
           {assignments.map((a) => {
             const name = TRIBE_PRINCIPALS.find((p) => p.id === a.principalId)?.displayName ?? a.principalId;
@@ -151,25 +151,25 @@ export function AgiOperatingModelPanel() {
                   <span className="rounded bg-[#8B5CFF]/15 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-[#8B5CFF]">
                     {derived.state}
                   </span>
-                  <span className="text-[10px] tracking-wide text-zinc-500">
+                  <span className="text-[10px] tracking-wide text-zinc-400">
                     ROLE: {a.roleLabel ?? 'UNASSIGNED'} · PRIORITY: {a.priority} · {a.machinery}
                   </span>
                 </div>
                 <p className="mt-1 text-[11px] leading-relaxed text-zinc-300">{a.objective}</p>
-                <p className="mt-1 text-[11px] leading-relaxed text-zinc-500">
+                <p className="mt-1 text-[11px] leading-relaxed text-zinc-400">
                   Frequency: {a.frequency}. Dependencies: {a.dependencies.join('; ') || 'none recorded'}.
                   Knowledge refs: {a.knowledgeRefs.length > 0 ? a.knowledgeRefs.join(', ') : 'none recorded'}.
                   Queue: {a.queue.length > 0 ? a.queue.join(', ') : 'empty'}.
                 </p>
                 <p className="mt-1 text-[11px] leading-relaxed text-zinc-400">{derived.reason}</p>
-                <p className="mt-1 text-[11px] leading-relaxed text-zinc-500">
+                <p className="mt-1 text-[11px] leading-relaxed text-zinc-400">
                   {principalWorkLine(name, tasks, serverStatus?.latest ?? null)}
                 </p>
               </div>
             );
           })}
         </div>
-        <p className="mt-2 text-[11px] leading-relaxed text-zinc-500">
+        <p className="mt-2 text-[11px] leading-relaxed text-zinc-400">
           Angels stay in their separate registry — never Tribe members, never in this chain.
           Execution DISABLED; IndexedDB unchanged (v3); UNKNOWN is never zero; priority is
           qualitative — no 0–100 score anywhere.

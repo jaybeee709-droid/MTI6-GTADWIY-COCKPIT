@@ -248,7 +248,7 @@ export const CryptoMarketScreen: React.FC = () => {
                   key={r}
                   type="button"
                   onClick={() => setRange(r)}
-                  className={`rounded border px-2 py-1 font-mono text-[10px] ${
+                  className={`rounded border min-h-[44px] px-2 py-1 font-mono text-[10px] ${
                     range === r
                       ? 'border-[#00B7FF] bg-[#00B7FF]/15 text-white'
                       : 'border-white/10 bg-[#151515] text-[#B8B8B8] hover:text-white'
@@ -494,7 +494,7 @@ export const CryptoMarketScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setRefreshSignal((n) => n + 1)}
-                className="flex items-center gap-1 rounded border border-white/15 bg-[#151515] px-2 py-1 font-mono text-[10px] text-white hover:border-[#00B7FF]/60"
+                className="flex items-center gap-1 rounded border border-white/15 bg-[#151515] min-h-[44px] px-2 py-1 font-mono text-[10px] text-white hover:border-[#00B7FF]/60"
               >
                 <RefreshCw className="h-3 w-3" /> REFRESH
               </button>

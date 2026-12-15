@@ -65,7 +65,7 @@ export function MistakeAlertsPanel() {
       </p>
 
       {alerts.length === 0 ? (
-        <p className="text-xs text-zinc-500">No mistake alerts recorded yet.</p>
+        <p className="text-xs text-zinc-400">No mistake alerts recorded yet.</p>
       ) : (
         <>
           {unread.length > 0 && (
@@ -80,12 +80,12 @@ export function MistakeAlertsPanel() {
                     <span className="rounded bg-[#ff6b6b]/15 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-[#ff6b6b]">
                       NEW
                     </span>
-                    <span className="text-[10px] text-zinc-500">
+                    <span className="text-[10px] text-zinc-400">
                       recorded {new Date(a.recordedAt).toLocaleString()}
                     </span>
                   </div>
                   <p className="mt-2 text-xs leading-relaxed text-zinc-300">{a.detail}</p>
-                  <p className="mt-1 text-[11px] leading-relaxed text-zinc-500">
+                  <p className="mt-1 text-[11px] leading-relaxed text-zinc-400">
                     <span className="font-semibold">Source: </span>
                     {a.source}
                   </p>
@@ -117,12 +117,12 @@ export function MistakeAlertsPanel() {
                       <span className="rounded bg-zinc-700/40 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-zinc-400">
                         ACKNOWLEDGED
                       </span>
-                      <span className="text-[10px] text-zinc-500">
+                      <span className="text-[10px] text-zinc-400">
                         recorded {new Date(a.recordedAt).toLocaleString()}
                       </span>
                     </div>
                     <p className="mt-2 text-xs leading-relaxed text-zinc-400">{a.detail}</p>
-                    <p className="mt-1 text-[11px] leading-relaxed text-zinc-500">
+                    <p className="mt-1 text-[11px] leading-relaxed text-zinc-400">
                       <span className="font-semibold">Source: </span>
                       {a.source}
                     </p>
@@ -144,7 +144,7 @@ export function MistakeAlertsPanel() {
           {config.phone ? (
             <span className="font-semibold text-zinc-200">{config.phone}</span>
           ) : (
-            <span className="text-zinc-500">not provided yet — the owner gives it when he wants phone alerts</span>
+            <span className="text-zinc-400">not provided yet — the owner gives it when he wants phone alerts</span>
           )}
         </p>
         <p className="mt-1 text-xs leading-relaxed text-zinc-400">
@@ -159,7 +159,7 @@ export function MistakeAlertsPanel() {
               value={phoneInput}
               onChange={(e) => setPhoneInput(e.target.value)}
               placeholder="Alerts number — the owner changes it here"
-              className="mt-1 block w-full rounded border border-[#2a2a3a] bg-[#0b0b12] px-2 py-1.5 text-xs text-white placeholder:text-zinc-600"
+              className="mt-1 block w-full rounded border border-[#2a2a3a] bg-[#0b0b12] px-2 py-1.5 text-xs text-white placeholder:text-[#9A9A9A]"
             />
           </label>
           <label className="block text-[11px] font-semibold text-zinc-300">
@@ -168,7 +168,7 @@ export function MistakeAlertsPanel() {
               type="email"
               value={emailInput}
               onChange={(e) => setEmailInput(e.target.value)}
-              className="mt-1 block w-full rounded border border-[#2a2a3a] bg-[#0b0b12] px-2 py-1.5 text-xs text-white placeholder:text-zinc-600"
+              className="mt-1 block w-full rounded border border-[#2a2a3a] bg-[#0b0b12] px-2 py-1.5 text-xs text-white placeholder:text-[#9A9A9A]"
             />
           </label>
           <button
@@ -182,7 +182,7 @@ export function MistakeAlertsPanel() {
         </div>
       </div>
 
-      <p className="mt-3 text-[11px] text-zinc-500">
+      <p className="mt-3 text-[11px] text-zinc-400">
         In-app delivery only — no SMS or email provider is wired, so no text or email is sent. Outbound SMS/email
         delivery is a designed follow-on.
       </p>

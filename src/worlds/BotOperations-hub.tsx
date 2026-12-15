@@ -26,7 +26,7 @@ export function OpsHubSection({ ops }: { ops: BotOpsState }) {
             <div className="space-y-2">
               <div className="p-2.5 rounded-lg bg-[#151515] border border-white/10 space-y-1">
                 <p className="text-xs text-[#B8B8B8]">No scanner feed is connected — no opportunities are shown.</p>
-                <p className="text-[10px] font-mono text-white/40">OPPORTUNITIES: NO_DATA · FEED: NOT_CONNECTED</p>
+                <p className="text-[10px] font-mono text-white/60">OPPORTUNITIES: NO_DATA · FEED: NOT_CONNECTED</p>
               </div>
             </div>
           </div>
@@ -41,7 +41,7 @@ export function OpsHubSection({ ops }: { ops: BotOpsState }) {
             </div>
             <div className="rounded-lg bg-[#050505] border border-white/10 p-3 space-y-1">
               <p className="text-xs text-[#B8B8B8]">No earnings feed is connected — no trend is shown.</p>
-              <p className="text-[11px] font-mono text-white/40">EARNINGS: NO_DATA · FEED: NOT_CONNECTED</p>
+              <p className="text-[11px] font-mono text-white/60">EARNINGS: NO_DATA · FEED: NOT_CONNECTED</p>
             </div>
           </div>
         </div>
@@ -142,7 +142,7 @@ export function OpsHubSection({ ops }: { ops: BotOpsState }) {
                 onChange={(e) => setTaskText(e.target.value)}
                 placeholder="Task — e.g. Watch Aave markets on Ethereum"
                 aria-label="Assignment task"
-                className="h-9 min-w-[180px] flex-1 rounded-lg border border-white/15 bg-[#101010] px-2.5 text-xs text-white outline-none placeholder:text-[#B8B8B8]/60 focus:border-[#8B5CFF]"
+                className="h-9 min-w-[180px] flex-1 rounded-lg border border-white/15 bg-[#101010] px-2.5 text-xs text-white outline-none placeholder:text-[#B8B8B8]/70 focus:border-[#8B5CFF]"
               />
               <button
                 type="button"
@@ -169,7 +169,7 @@ export function OpsHubSection({ ops }: { ops: BotOpsState }) {
               onChange={(e) => setAssignNote(e.target.value)}
               placeholder="Note for the history entry (optional)"
               aria-label="Assignment note"
-              className="h-9 w-full rounded-lg border border-white/15 bg-[#101010] px-2.5 text-xs text-white outline-none placeholder:text-[#B8B8B8]/60 focus:border-[#8B5CFF]"
+              className="h-9 w-full rounded-lg border border-white/15 bg-[#101010] px-2.5 text-xs text-white outline-none placeholder:text-[#B8B8B8]/70 focus:border-[#8B5CFF]"
             />
             <p className="font-mono text-[9px] leading-relaxed text-[#B8B8B8]">
               ASSIGNMENTS ARE OWNER RECORDS IN THE CANONICAL STORE — THEY SET ROLE AND TASK ONLY,
@@ -218,8 +218,8 @@ export function OpsHubSection({ ops }: { ops: BotOpsState }) {
                 type="text"
                 value={consoleInput}
                 onChange={(e) => setConsoleInput(e.target.value)}
-                placeholder="Log a note — demo, local only..."
-                className="w-full px-2.5 py-1.5 rounded bg-[#050505] border border-[#8B5CFF]/40 text-xs text-white placeholder-[#B8B8B8]/50 focus:outline-none focus:border-[#8B5CFF]"
+                aria-label="Log a note — demo, local only..." placeholder="Log a note — demo, local only..."
+                className="w-full px-2.5 py-1.5 rounded bg-[#050505] border border-[#8B5CFF]/40 text-xs text-white placeholder-[#B8B8B8]/70 focus:outline-none focus:border-[#8B5CFF]"
               />
               <button
                 type="submit"

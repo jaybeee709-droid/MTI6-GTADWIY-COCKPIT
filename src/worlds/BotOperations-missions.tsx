@@ -603,7 +603,7 @@ export function MissionsSection({ ops }: { ops: BotOpsState }) {
               className={inputCls}
               value={missionEvidence}
               onChange={(e) => setMissionEvidence(e.target.value)}
-              placeholder="Completion evidence (required to mark COMPLETE) — what was produced, in words"
+              aria-label="Completion evidence (required to mark COMPLETE) — what was produced, in words" placeholder="Completion evidence (required to mark COMPLETE) — what was produced, in words"
             />
           )}
           {allowed.includes('FAILED') && (
@@ -611,7 +611,7 @@ export function MissionsSection({ ops }: { ops: BotOpsState }) {
               className={inputCls}
               value={missionReason}
               onChange={(e) => setMissionReason(e.target.value)}
-              placeholder="Failure reason (required to mark FAILED)"
+              aria-label="Failure reason (required to mark FAILED)" placeholder="Failure reason (required to mark FAILED)"
             />
           )}
           {allowed.includes('BLOCKED') && (
@@ -706,7 +706,7 @@ export function MissionsSection({ ops }: { ops: BotOpsState }) {
           {(Object.keys(MISSION_TRANSITIONS) as MissionState[]).map((state) => (
             <span
               key={state}
-              className="rounded-lg border border-white/10 bg-[#050505] px-2 py-1 font-mono text-[10px] text-white"
+              className="rounded-lg border border-white/10 bg-[#050505] min-h-[44px] px-2 py-1 font-mono text-[10px] text-white"
             >
               {state} {missionCounts[state] ?? 0}
             </span>

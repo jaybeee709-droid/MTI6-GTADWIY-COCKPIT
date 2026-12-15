@@ -1,8 +1,8 @@
 /* Structured depth (2026-12-12, package 3; opportunities +
  * risk mounted live 2026-12-14, their recorded depth builders
  * remain the evidence layer under the live panels) — deeper
- * honest surfaces for the structured workspaces,
- * WITHOUT ungating anything:
+ * honest surfaces for the structured workspaces (the 2 remaining
+ * structured of 58; 56/58 live):
  *  - opportunities: scannerBoard summary rows; pipeline ends at
  *    PREPARED; no return/APY/yield figure is ever carried.
  *  - risk: 19-dimension evidence matrix, UNKNOWN until evidence
@@ -12,9 +12,10 @@
  *    is not external verification).
  *  - globe: registry counts only; crypto stays sphere-only (D6),
  *    no verified crypto location is recorded, no pins claimed.
- *  - identity/gamefi/socialfi: OWNER_GATED sublayer/evidence
- *    checklists. Candidates may be RECORDED, never mounted, and
- *    no canonical Major Activity is invented to fill a seat.
+ *  - identity/gamefi/socialfi: opened honest-live by owner
+ *    ruling 2026-12-14; they carry no seat-depth records here.
+ *    ai-compute/modular remain gated registry seats with lens
+ *    mounts and likewise have no seat-depth records.
  * Pure data builders — the panel wires live local records in.
  * Shared single home (2026-12-13 mobile/tablet parity): web
  * src/structured-depth.ts binds workspace panel coverage
@@ -204,29 +205,11 @@ const seatChecklist = (extra: GatedChecklistItem[]): GatedChecklistItem[] => [
     evidenceNeeded: 'Daniel explicitly opens the seat — until then OWNER_GATED, nothing mounted' },
 ];
 
-export const GATED_SEAT_DEPTH: Record<string, GatedSeatDepth> = {
-  identity: {
-    workspaceId: 'identity', state: 'OWNER_GATED', mounted: false,
-    checklist: seatChecklist([
-      { item: 'ENS — candidate recorded, NOT mounted', state: 'RECORDED_NOT_MOUNTED',
-        evidenceNeeded: 'ENS is recorded only as a verified Snapshot governance space (ens.eth, verified 2026-11-24) on the governance watch; that is not an identity-seat source and mounts nothing here' },
-    ]),
-  },
-  gamefi: {
-    workspaceId: 'gamefi', state: 'OWNER_GATED', mounted: false,
-    checklist: seatChecklist([
-      { item: 'Game-economy candidate sources', state: 'NOT_RECORDED',
-        evidenceNeeded: 'A governed source observing real game economies, recorded before any candidate is named as coverage' },
-    ]),
-  },
-  socialfi: {
-    workspaceId: 'socialfi', state: 'OWNER_GATED', mounted: false,
-    checklist: seatChecklist([
-      { item: 'Social-economy candidate sources', state: 'NOT_RECORDED',
-        evidenceNeeded: 'A governed source observing real social economies, recorded before any candidate is named as coverage' },
-    ]),
-  },
-};
+/* Owner ruling 2026-12-14 opened identity/gamefi/socialfi.
+ * ai-compute/modular remain gated registry seats with lens
+ * mounts, but have no seat-depth records, so this record stays
+ * empty for API compatibility. */
+export const GATED_SEAT_DEPTH: Record<string, GatedSeatDepth> = {};
 
 /* ---------- honesty guard ---------- */
 

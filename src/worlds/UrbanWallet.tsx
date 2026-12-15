@@ -262,6 +262,11 @@ export const UrbanWallet: React.FC = () => {
           {SETTLEMENT_RAILS.map((rail) => (
             <div
               key={rail.id}
+              role="button"
+              tabIndex={0}
+              aria-pressed={selectedRail === rail.id}
+              aria-label={`Select settlement rail ${rail.pair}`}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedRail(rail.id); } }}
               onClick={() => setSelectedRail(rail.id)}
               className={`cursor-pointer rounded-2xl border p-5 transition ${
                 selectedRail === rail.id ? 'ring-1 ring-[#00B7FF]' : ''

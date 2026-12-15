@@ -2,5 +2,5 @@
  * mobile/tablet). Web wrapper re-exports the structured-7
  * pipeline bridge contract; mobile imports the package
  * contract directly. Bridges are pipelines, not mounts —
- * counts 53/58 live + 5 structured. */
+ * counts 56/58 live + 2 structured. */
 export * from '../packages/knowledge-data/src/structured-bridges';

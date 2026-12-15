@@ -29,7 +29,7 @@ and not a chat box:
   BENJAMIN — keep permanent identity. Role labels (Research, Risk,
   Builder, Security, …) are **assignments only**, never renames and
   never bot names.
-- **Angels** (MICHAEL, GABRIEL, RAPHAEL, URIEL — approved only) are a
+- **Angels** (MICHAEL, GABRIEL, RAPHAEL, URIEL, RAGUEL, SARIEL, REMIEL — 7 approved, owner ruling 2026-12-14) are a
   separate security registry, never Tribe members.
 - Bots are **embodied and present**: visible figures, themed
   workspaces/districts/facilities, conversational command from

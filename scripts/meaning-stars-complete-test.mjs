@@ -157,7 +157,7 @@ check('invalid settings fall back to defaults with named violations',
 check('package export for victory contract + doctrine present',
   pkg.exports['./meaning-stars-victory'] === './src/meaning-stars-victory.ts' &&
   doc.includes('Anti-Fake-Win') && doc.includes('NO_BASELINE') &&
-  doc.includes('EXAMPLE_STRUCTURE') && doc.includes('51/58') &&
+  doc.includes('EXAMPLE_STRUCTURE') && doc.includes('56/58') &&
   doc.includes('IndexedDB stays v3'));
 check('World Globe layer wired, recorded sources only, D6 noted',
   core.includes('<MeaningStarsLayer />') &&

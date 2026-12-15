@@ -265,7 +265,7 @@ export const SecurityWorld: React.FC = () => {
         )}
         {tab === 'Privacy' && (
           <div className="flex items-center gap-2 text-[#B8B8B8]">
-            <Lock className="h-4 w-4 text-[#32D74B]" /> Privacy: NO_DATA — no telemetry mode is claimed.
+            <Lock className="h-4 w-4 text-[#B8B8B8]" /> Privacy: NO_DATA — no telemetry mode is claimed.
           </div>
         )}
       </div>
@@ -315,21 +315,21 @@ export const SecurityWorld: React.FC = () => {
             onChange={(e) => setAlertTitle(e.target.value)}
             placeholder="Alert title (required)"
             aria-label="Alert title"
-            className="h-9 rounded-lg border border-white/15 bg-[#050505] px-2.5 text-xs text-white outline-none placeholder:text-[#B8B8B8]/60 focus:border-[#FF3B30]"
+            className="h-9 rounded-lg border border-white/15 bg-[#050505] px-2.5 text-xs text-white outline-none placeholder:text-[#B8B8B8]/70 focus:border-[#FF3B30]"
           />
           <input
             value={alertSystem}
             onChange={(e) => setAlertSystem(e.target.value)}
             placeholder="Affected system (required) — e.g. wallet, star, crypto-world"
             aria-label="Affected system"
-            className="h-9 rounded-lg border border-white/15 bg-[#050505] px-2.5 text-xs text-white outline-none placeholder:text-[#B8B8B8]/60 focus:border-[#FF3B30]"
+            className="h-9 rounded-lg border border-white/15 bg-[#050505] px-2.5 text-xs text-white outline-none placeholder:text-[#B8B8B8]/70 focus:border-[#FF3B30]"
           />
           <input
             value={alertDesc}
             onChange={(e) => setAlertDesc(e.target.value)}
             placeholder="Description (required) — what was observed, in words"
             aria-label="Alert description"
-            className="h-9 rounded-lg border border-white/15 bg-[#050505] px-2.5 text-xs text-white outline-none placeholder:text-[#B8B8B8]/60 focus:border-[#FF3B30] md:col-span-2"
+            className="h-9 rounded-lg border border-white/15 bg-[#050505] px-2.5 text-xs text-white outline-none placeholder:text-[#B8B8B8]/70 focus:border-[#FF3B30] md:col-span-2"
           />
         </div>
         <button
@@ -402,7 +402,7 @@ export const SecurityWorld: React.FC = () => {
                     }
                     placeholder="Evidence summary — what it shows (never a secret)"
                     aria-label="Evidence summary"
-                    className="h-9 rounded-lg border border-white/15 bg-[#050505] px-2.5 text-[11px] text-white outline-none placeholder:text-[#B8B8B8]/60 focus:border-[#FF3B30]"
+                    className="h-9 rounded-lg border border-white/15 bg-[#050505] px-2.5 text-[11px] text-white outline-none placeholder:text-[#B8B8B8]/70 focus:border-[#FF3B30]"
                   />
                   <input
                     value={evidenceDraft[a.id]?.source ?? ''}
@@ -414,7 +414,7 @@ export const SecurityWorld: React.FC = () => {
                     }
                     placeholder="Evidence source (required)"
                     aria-label="Evidence source"
-                    className="h-9 rounded-lg border border-white/15 bg-[#050505] px-2.5 text-[11px] text-white outline-none placeholder:text-[#B8B8B8]/60 focus:border-[#FF3B30]"
+                    className="h-9 rounded-lg border border-white/15 bg-[#050505] px-2.5 text-[11px] text-white outline-none placeholder:text-[#B8B8B8]/70 focus:border-[#FF3B30]"
                   />
                   <button
                     type="button"

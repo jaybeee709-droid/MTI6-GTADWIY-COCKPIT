@@ -100,3 +100,34 @@ ownership. Token metadata needs no address, only a recorded token.
 
 Verification: `node scripts/wallet-depth-test.mjs` — stubbed-RPC
 contract test for all four seams plus panel honesty copy.
+
+## Depth 2 — history / valuation / aggregation / drafts (Lane I, 2026-12-14)
+
+`src/wallet-depth2.ts` + `src/screens/WalletDepth2Panel.tsx` (gold
+treasury accent, tap-card pop-up detail sheets, 360px-safe). Ships
+NOT_CONNECTED until a public address is registered; CAN_EXECUTE=false.
+
+- **Transaction history:** Blockscout v2 explorer list where probed
+  keyless (Ethereum + Optimism: HTTP 200, CORS *, limit 180, probed
+  2026-12-14); Base/Polygon instances answered 403, Avalanche/BNB 404,
+  Arbitrum unreachable — those chains report **nonce-only** history
+  (`eth_getTransactionCount`) and say so; no list is claimed and the
+  closed doors are recorded in `WALLET_DEPTH2_PROBES`, never routed
+  around. Solana history via `getSignaturesForAddress` in Solana
+  shapes (signatures/slots).
+- **Prices + valuation:** DefiLlama coins keyless (200, CORS *,
+  limits UNKNOWN); freshness judged from the source timestamp. Value
+  = measured balance × measured price only; missing leg = UNKNOWN
+  (null), never $0.00; portfolio total sums valued reads with
+  coverage stated, null when nothing valued.
+- **Multi-chain aggregation:** exact raw-unit integer sums per symbol
+  across chains; unmeasured chains named, never zeroed.
+- **Prepare-only drafts:** send drafts (public-address + amount
+  validation, cost UNKNOWN unless measured gas + measured price, then
+  a labeled ESTIMATE) and swap drafts **only against a recorded quote
+  with provenance** — no quote, no draft; price impact UNKNOWN unless
+  the quote states it. Drafts expire in 15 minutes, live in-session,
+  and can never be signed or broadcast by MTI6; the owner executes in
+  their own wallet if they choose.
+
+Verification: `node scripts/wallet-depth2-test.mjs`.

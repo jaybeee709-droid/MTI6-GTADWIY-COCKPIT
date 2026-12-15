@@ -91,7 +91,7 @@ export const LendingLivePanel: React.FC = () => {
               <button
                 type="button"
                 onClick={yields.refresh}
-                className="rounded border border-white/15 bg-[#151515] px-2 py-1 font-mono text-[10px] text-white hover:border-[#00B7FF]/60"
+                className="rounded border border-white/15 bg-[#151515] min-h-[44px] px-2 py-1 font-mono text-[10px] text-white hover:border-[#00B7FF]/60"
               >
                 REFRESH
               </button>
@@ -141,7 +141,7 @@ export const LendingLivePanel: React.FC = () => {
               <button
                 type="button"
                 onClick={morphoBorrow.refresh}
-                className="rounded border border-white/15 bg-[#151515] px-2 py-1 font-mono text-[10px] text-white hover:border-[#00B7FF]/60"
+                className="rounded border border-white/15 bg-[#151515] min-h-[44px] px-2 py-1 font-mono text-[10px] text-white hover:border-[#00B7FF]/60"
               >
                 REFRESH
               </button>
@@ -149,7 +149,7 @@ export const LendingLivePanel: React.FC = () => {
               <button
                 type="button"
                 onClick={kaminoBorrow.refresh}
-                className="rounded border border-white/15 bg-[#151515] px-2 py-1 font-mono text-[10px] text-white hover:border-[#00B7FF]/60"
+                className="rounded border border-white/15 bg-[#151515] min-h-[44px] px-2 py-1 font-mono text-[10px] text-white hover:border-[#00B7FF]/60"
               >
                 REFRESH
               </button>
@@ -240,7 +240,7 @@ export const LendingLivePanel: React.FC = () => {
               <button
                 type="button"
                 onClick={protocols.refresh}
-                className="rounded border border-white/15 bg-[#151515] px-2 py-1 font-mono text-[10px] text-white hover:border-[#00B7FF]/60"
+                className="rounded border border-white/15 bg-[#151515] min-h-[44px] px-2 py-1 font-mono text-[10px] text-white hover:border-[#00B7FF]/60"
               >
                 REFRESH
               </button>
@@ -284,7 +284,7 @@ export const LendingLivePanel: React.FC = () => {
               <button
                 type="button"
                 onClick={stablecoins.refresh}
-                className="rounded border border-white/15 bg-[#151515] px-2 py-1 font-mono text-[10px] text-white hover:border-[#00B7FF]/60"
+                className="rounded border border-white/15 bg-[#151515] min-h-[44px] px-2 py-1 font-mono text-[10px] text-white hover:border-[#00B7FF]/60"
               >
                 REFRESH
               </button>

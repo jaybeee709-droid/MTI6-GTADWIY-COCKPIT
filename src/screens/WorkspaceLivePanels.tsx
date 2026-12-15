@@ -17,6 +17,7 @@ import { fetchAddressBalances, fetchBitcoinTip, fetchYields, fmtUsd, useObservat
 import { fetchUngate, type UngateKind } from '../live-data-ungate';
 import { fetchDexDepth, type DexDepthKind } from '../live-data-dexdepth';
 import { fetchDepth2, type Depth2Kind } from '../live-data-depth2';
+import { fetchMiningLive, MINING_COST_TRUTH, MINING_PREPARE_PIPELINE } from '../live-data-mining';
 import { fetchRpcFederation } from '../live-data-rpc';
 import { RPC_TIERS, rpcFederationSummary, rpcStarLine, type RpcTier } from '../rpc-federation';
 import { FEDERATED_CATEGORIES, federatedStarLine, federatedSummary, privacyFor, type FederatedWorld } from '../federated-data';
@@ -68,7 +69,7 @@ const YieldsStrip: React.FC<{ projects?: string[] }> = ({ projects }) => {
             type="button"
             onClick={yields.refresh}
             disabled={yields.loading}
-            className="rounded border border-white/15 bg-[#151515] px-2 py-1 font-mono text-[10px] text-white hover:border-[#00B7FF]/60 disabled:opacity-50"
+            className="rounded border border-white/15 bg-[#151515] min-h-[44px] px-2 py-1 font-mono text-[10px] text-white hover:border-[#00B7FF]/60 disabled:opacity-50"
           >
             {yields.loading ? 'LOADING…' : 'REFRESH'}
           </button>
@@ -124,7 +125,7 @@ const BitcoinTipStrip: React.FC = () => {
         <span className="flex items-center gap-2">
           <ProvenanceChip obs={tip.obs} compact />
           <button type="button" onClick={tip.refresh} disabled={tip.loading}
-            className="rounded border border-white/15 bg-[#151515] px-2 py-1 font-mono text-[10px] text-white hover:border-[#00B7FF]/60 disabled:opacity-50">
+            className="rounded border border-white/15 bg-[#151515] min-h-[44px] px-2 py-1 font-mono text-[10px] text-white hover:border-[#00B7FF]/60 disabled:opacity-50">
             {tip.loading ? 'LOADING…' : 'REFRESH'}
           </button>
         </span>
@@ -153,7 +154,7 @@ const ServerBotsStrip: React.FC = () => {
           LIVE DATA — SERVER BOT RUNTIME · STAR + ROTATING TRIBE PRINCIPALS
         </p>
         <button type="button" onClick={load}
-          className="rounded border border-white/15 bg-[#151515] px-2 py-1 font-mono text-[10px] text-white hover:border-[#00B7FF]/60">
+          className="rounded border border-white/15 bg-[#151515] min-h-[44px] px-2 py-1 font-mono text-[10px] text-white hover:border-[#00B7FF]/60">
           REFRESH
         </button>
       </div>
@@ -181,7 +182,7 @@ const UngateStrip: React.FC<{ kind: string }> = ({ kind }) => {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="font-mono text-[11px] font-semibold text-[#00B7FF]">LIVE DATA — {kind.toUpperCase()} · KEYLESS READ-ONLY</p>
         <span className="flex items-center gap-2"><ProvenanceChip obs={obs.obs} compact />
-        <button type="button" onClick={obs.refresh} disabled={obs.loading} className="rounded border border-white/15 bg-[#151515] px-2 py-1 font-mono text-[10px] text-white disabled:opacity-50">{obs.loading ? 'LOADING…' : 'REFRESH'}</button></span>
+        <button type="button" onClick={obs.refresh} disabled={obs.loading} className="rounded border border-white/15 bg-[#151515] min-h-[44px] px-2 py-1 font-mono text-[10px] text-white disabled:opacity-50">{obs.loading ? 'LOADING…' : 'REFRESH'}</button></span>
       </div>
       {rows.length ? rows.map((r,i)=>(<div key={i} className="flex flex-wrap justify-between gap-2 rounded-lg bg-[#151515] px-3 py-2 font-mono text-[11px]"><span className="min-w-0"><span className="font-semibold text-white">{r.label}</span>{r.detail && <span className="block text-[10px] text-[#B8B8B8]">{r.detail}</span>}</span><span className="font-bold text-white">{r.value}</span></div>))
       : <p className="font-mono text-[11px] text-[#B8B8B8]">{obs.loading ? 'FETCHING keyless source…' : 'NO DATA — source could not be read. Nothing invented, UNKNOWN never zero.'}</p>}
@@ -321,7 +322,7 @@ const FederatedDataStrip: React.FC = () => {
   const cmc = useObservation(() => fetchCmcQuotes(), []);
   const summary = federatedSummary();
   const cats = FEDERATED_CATEGORIES.filter((c) => world === 'ALL' || c.world === world);
-  const stateColor = (st: string) => st === 'WIRED' ? 'text-[#00B7FF]' : st === 'PLANNED' ? 'text-[#FFB020]' : st === 'NOT_CONNECTED' ? 'text-[#FF453A]' : 'text-[#B8B8B8]';
+  const stateColor = (st: string) => st === 'WIRED' ? 'text-[#00B7FF]' : st === 'PLANNED' ? 'text-[#FFB020]' : st === 'NOT_CONNECTED' ? 'text-[#B8B8B8]' : 'text-[#B8B8B8]';
   const quotes = cmc.obs.value?.quotes ?? [];
   return (
     <div className="rounded-xl border border-[#8B5CFF]/30 bg-[#101010] p-4 space-y-3">
@@ -346,7 +347,7 @@ const FederatedDataStrip: React.FC = () => {
       <div className="flex flex-wrap gap-1.5" role="group" aria-label="Federated world filter">
         {(['ALL', 'CRYPTO', 'EARNINGS', 'GLOBE', 'INFRA', 'STAR'] as const).map((w) => (
           <button key={w} type="button" aria-pressed={world === w} onClick={() => setWorld(w)}
-            className={world === w ? 'min-h-[44px] rounded border border-[#8B5CFF] bg-[#8B5CFF]/15 px-2.5 py-1 font-mono text-[10px] font-bold text-white' : 'min-h-[44px] rounded border border-white/15 bg-[#151515] px-2.5 py-1 font-mono text-[10px] text-[#B8B8B8] hover:border-[#8B5CFF]/60'}>
+            className={world === w ? 'min-h-[44px] rounded border border-[#8B5CFF] bg-[#8B5CFF]/15 px-2.5 py-1 font-mono text-[10px] font-bold text-white' : 'rounded border border-white/15 bg-[#151515] px-2.5 py-1 font-mono text-[10px] text-[#B8B8B8] hover:border-[#8B5CFF]/60'}>
             {w}
           </button>
         ))}
@@ -381,10 +382,81 @@ const Depth2Strip: React.FC<{ kind: string }> = ({ kind }) => {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="font-mono text-[11px] font-semibold text-[#00B7FF]">DEPTH — {kind.toUpperCase()} · KEYLESS READ-ONLY</p>
         <span className="flex items-center gap-2"><ProvenanceChip obs={obs.obs} compact />
-        <button type="button" onClick={obs.refresh} disabled={obs.loading} className="rounded border border-white/15 bg-[#151515] px-2 py-1 font-mono text-[10px] text-white disabled:opacity-50">{obs.loading ? 'LOADING…' : 'REFRESH'}</button></span>
+        <button type="button" onClick={obs.refresh} disabled={obs.loading} className="rounded border border-white/15 bg-[#151515] min-h-[44px] px-2 py-1 font-mono text-[10px] text-white disabled:opacity-50">{obs.loading ? 'LOADING…' : 'REFRESH'}</button></span>
       </div>
       {rows.length ? rows.map((r,i)=>(<div key={i} className="flex flex-wrap justify-between gap-2 rounded-lg bg-[#151515] px-3 py-2 font-mono text-[11px]"><span className="min-w-0"><span className="font-semibold text-white">{r.label}</span>{r.detail && <span className="block text-[10px] text-[#B8B8B8]">{r.detail}</span>}</span><span className="font-bold text-white">{r.value}</span></div>))
       : <p className="font-mono text-[11px] text-[#B8B8B8]">{obs.loading ? 'FETCHING keyless source…' : 'NO DATA — source could not be read. Nothing invented, UNKNOWN never zero.'}</p>}
+    </div>
+  );
+};
+
+/** DEX mining turned on (2026-12-14): classy gamified quest
+ *  panel — gold value, cyan live, violet STAR/bot, green only
+ *  for genuinely live legs, amber caution. Rows are governed
+ *  keyless observation; the quest ladder caps at PREPARED and
+ *  the owner acts himself. 360px-safe: min-w-0 + flex-wrap. */
+const MiningLiveStrip: React.FC = () => {
+  const obs = useObservation(() => fetchMiningLive(), []);
+  const rows = obs.obs.value ?? [];
+  const sections = [...new Set(rows.map((r) => r.section))];
+  const stageColor = (st: string) =>
+    st === 'LIVE' ? 'border-[#32D74B]/60 text-[#32D74B]'
+    : st === 'PREPARED' ? 'border-[#00B7FF]/60 text-[#00B7FF]'
+    : 'border-[#FFB020]/60 text-[#FFB020]';
+  return (
+    <div className="rounded-xl border border-[#FFD60A]/35 bg-gradient-to-b from-[#14110a] to-[#101010] p-4 space-y-3">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+        <p className="font-mono text-[11px] font-bold tracking-wide text-[#FFD60A]">
+          ⛏ MINING QUEST — LIVE NETWORKS · KEYLESS READ-ONLY
+        </p>
+        <span className="flex items-center gap-2"><ProvenanceChip obs={obs.obs} compact />
+        <button type="button" onClick={obs.refresh} disabled={obs.loading}
+          className="min-h-[44px] rounded border border-[#FFD60A]/40 bg-[#151515] px-2 py-1 font-mono text-[10px] text-white hover:border-[#FFD60A] disabled:opacity-50">
+          {obs.loading ? 'SCANNING…' : 'RESCAN'}
+        </button></span>
+      </div>
+      <p className="font-mono text-[11px] leading-relaxed text-[#B8B8B8]">
+        <span className="font-bold text-[#8B5CFF]">STAR:</span> five proof-of-work networks under
+        observation — pools, rewards, blocks, fees. Bots observe and prepare; nothing mines,
+        downloads, connects, or collects here.
+      </p>
+      {rows.length ? sections.map((sec) => (
+        <div key={sec} className="space-y-1.5">
+          <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#00B7FF]">{sec}</p>
+          {rows.filter((r) => r.section === sec).map((r, i) => (
+            <div key={i} className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-lg border border-white/5 bg-[#151515] px-3 py-2 font-mono text-[11px]">
+              <span className="min-w-0">
+                <span className="font-semibold text-white">{r.label}</span>
+                <span className="block text-[10px] leading-snug text-[#B8B8B8]">{r.detail}</span>
+              </span>
+              <span className="shrink-0 font-bold text-[#FFD60A]">{r.value}</span>
+            </div>
+          ))}
+        </div>
+      )) : (
+        <p className="font-mono text-[11px] text-[#B8B8B8]">
+          {obs.loading ? 'SCANNING keyless mining sources…' : 'NO DATA — no mining source could be read. Nothing invented, UNKNOWN never zero.'}
+        </p>
+      )}
+      <div className="space-y-1.5">
+        <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#8B5CFF]">Quest ladder — prepare only</p>
+        <div className="flex min-w-0 flex-wrap gap-1.5">
+          {MINING_PREPARE_PIPELINE.map((s, i) => (
+            <span key={s.id} title={s.detail}
+              className={`rounded-full border bg-[#151515] px-2.5 py-1 font-mono text-[10px] font-bold ${stageColor(s.state)}`}>
+              {i + 1}. {s.label.toUpperCase()} · {s.state}
+            </span>
+          ))}
+        </div>
+        {MINING_PREPARE_PIPELINE.map((s) => (
+          <p key={s.id} className="font-mono text-[10px] leading-snug text-[#B8B8B8]">
+            <span className="font-semibold text-white">{s.label}:</span> {s.detail}
+          </p>
+        ))}
+      </div>
+      <p className="rounded-lg border border-[#FFB020]/30 bg-[#181208] px-3 py-2 font-mono text-[10px] leading-relaxed text-[#FFB020]">
+        {MINING_COST_TRUTH} CAN_EXECUTE=false.
+      </p>
     </div>
   );
 };
@@ -397,7 +469,7 @@ export const DexDepthStrip: React.FC<{ kind: string }> = ({ kind }) => {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="font-mono text-[11px] font-semibold text-[#00B7FF]">DEX DEPTH — {kind.toUpperCase()} · KEYLESS READ-ONLY</p>
         <span className="flex items-center gap-2"><ProvenanceChip obs={obs.obs} compact />
-        <button type="button" onClick={obs.refresh} disabled={obs.loading} className="rounded border border-white/15 bg-[#151515] px-2 py-1 font-mono text-[10px] text-white disabled:opacity-50">{obs.loading ? 'LOADING…' : 'REFRESH'}</button></span>
+        <button type="button" onClick={obs.refresh} disabled={obs.loading} className="rounded border border-white/15 bg-[#151515] min-h-[44px] px-2 py-1 font-mono text-[10px] text-white disabled:opacity-50">{obs.loading ? 'LOADING…' : 'REFRESH'}</button></span>
       </div>
       {rows.length ? rows.map((r,i)=>(<div key={i} className="flex flex-wrap justify-between gap-2 rounded-lg bg-[#151515] px-3 py-2 font-mono text-[11px]"><span className="min-w-0"><span className="font-semibold text-white">{r.label}</span>{r.detail && <span className="block text-[10px] text-[#B8B8B8]">{r.detail}</span>}</span><span className="font-bold text-white">{r.value}</span></div>))
       : <p className="font-mono text-[11px] text-[#B8B8B8]">{obs.loading ? 'FETCHING keyless DEX source…' : 'NO DATA — source could not be read. Nothing invented, UNKNOWN never zero.'}</p>}
@@ -504,6 +576,8 @@ function renderPanel(mount: WorkspaceLivePanelMount): React.ReactNode {
       return <DexDepthStrip kind={mount.dexdepth ?? ''} />;
     case 'depth2':
       return <Depth2Strip kind={mount.depth2 ?? ''} />;
+    case 'mining-live':
+      return <MiningLiveStrip />;
     case 'rpc-federation':
       return <RpcFederationStrip />;
     case 'federated-data':

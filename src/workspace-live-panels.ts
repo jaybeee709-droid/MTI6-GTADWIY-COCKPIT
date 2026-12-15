@@ -3,9 +3,9 @@
  * workspacePanelCoverage()/workspaceLiveSummary() and pinned by
  * scripts/platform-evidence-test.mjs so they cannot drift again).
  *
- * Current measured coverage: this file mounts 45 workspaces;
- * with lending + the seven CW-6 panels that is 53/58 with a
- * governed live panel, and the remaining 5 carry structured
+ * Current measured coverage: this file mounts 48 workspaces;
+ * with lending + the seven CW-6 panels that is 56/58 with a
+ * governed live panel, and the remaining 2 carry structured
  * honest panels (src/workspace-structured-panels.ts).
  * 2026-12-14 (owner: build the structured-7 depth): opportunities
  * and risk mounted here on already-governed legs probed and
@@ -31,8 +31,9 @@
  *    workspace's subject. Context panels say so in their note.
  *  - Legs with no wired source are recorded as NOT_CONNECTED with
  *    the reason — never filled, never relabelled from another feed.
- *  - Gated seats identity/gamefi/socialfi are deliberately absent
- *    (structured OWNER_GATED panels). ai-compute/modular mount as
+ *  - identity/gamefi/socialfi gate LIFTED by owner ruling
+ *    2026-12-14 ("Open all three gated screens"): mounted below on
+ *    probed keyless category/space-registry legs. ai-compute/modular mount as
  *    ruling-B lenses and cex-intelligence as CEX observation only
  *    (2026-12-12 ungate ruling) — no canonical major invented,
  *    no account/key/order, DEX-only execution unchanged.
@@ -58,6 +59,7 @@ export type LivePanelKind =
   | 'dexdepth' // fetchDexDepth keyless DEX depth (2026-12-12)
   | 'depth2' // fetchDepth2 mining/Lido APR/Curve gauges (2026-12-12)
   | 'rpc-federation' // RPC Federation tiers/health/workshop (2026-12-13)
+  | 'mining-live' // fetchMiningLive pools/rewards/blocks/fees + LTC/DOGE/KAS/XMR (2026-12-14)
   | 'federated-data'; // Federated Data Architecture catalog + CMC leg (2026-12-13)
 
 export interface WorkspaceLivePanelMount {
@@ -320,9 +322,11 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
     panels: [
       { kind: 'bitcoin-tip', note: 'Proof-of-work network observation: Bitcoin block height (Blockstream Esplora, keyless, read-only). Height is not hashrate, difficulty, or mining income.' },
       { kind: 'depth2', depth2: 'mining', note: 'Mining observation: network hashrate, difficulty, and next-adjustment estimate (mempool.space, keyless). Hashrate/difficulty is not miner revenue or income.' },
+      { kind: 'mining-live', note: 'Mining turned on (2026-12-14): BTC pool distribution, network reward/fee totals, recent blocks with pool attribution, fee market, plus Litecoin, Dogecoin, Kaspa and Monero network observation — all keyless, probe-recorded. Network rewards are not owner income; profitability is not computed because electricity/hardware/pool-fee costs are UNKNOWN, never zero. Prepare-only pipeline, CAN_EXECUTE=false.' },
     ],
     notConnectedLegs: [
-      { id: 'miner-revenue', title: 'Miner revenue / income observation', state: 'NOT_CONNECTED', reason: 'No miner-revenue source is wired; revenue is never derived from hashrate, difficulty, or block height.' },
+      { id: 'miner-revenue', title: 'Owner miner revenue / income observation', state: 'NOT_CONNECTED', reason: 'Network-wide reward totals are observed above, but no owner miner, pool account, or wallet is connected; owner revenue is never derived from network totals, hashrate, difficulty, or block height.' },
+      { id: 'mining-profitability', title: 'Mining profitability / payback figure', state: 'NOT_CONNECTED', reason: 'Electricity, hardware, pool-fee and uptime costs are UNKNOWN and UNKNOWN cost is never silently zero, so no profitability figure is computed or borrowed (WhatToMine probed 2026-12-14: no CORS, assumptions not ours — not mounted).' },
     ],
   },
   btcfi: {
@@ -473,6 +477,27 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
     panels: [{ kind: 'wallet', note: 'Read-only watch-wallet balances from the recorded public address only. No address on record reads NO_DATA, never zero. No seed, signing or execution.' }],
     notConnectedLegs: [{ id: 'wallet-address', title: 'Owner wallet address / connect', state: 'NOT_CONNECTED', reason: 'Until Daniel connects a wallet or records a public watch address, no position or holdings figure exists.' }],
   },
+  'identity': {
+    workspaceId: 'identity',
+    panels: [{ kind: 'ungate', ungate: 'identity', note: 'Identity observation (gate lifted by owner ruling 2026-12-14): DefiLlama Identity & Reputation category + Snapshot ENS-anchored space registry, keyless and probed. Space existence and protocol context only — never personhood proof; null TVL reads UNKNOWN.' }],
+    notConnectedLegs: [
+      { id: 'personhood', title: 'Personhood / credential verification', state: 'NOT_CONNECTED', reason: 'No credential or proof-of-personhood source is wired; category/space records are never relabelled as verified identity.' },
+    ],
+  },
+  'gamefi': {
+    workspaceId: 'gamefi',
+    panels: [{ kind: 'ungate', ungate: 'gamefi', note: 'GameFi observation (gate lifted by owner ruling 2026-12-14): DefiLlama Gaming category, keyless and probed (97 protocols). Protocol-reported TVL context only — not player activity, not rewards truth.' }],
+    notConnectedLegs: [
+      { id: 'player-activity', title: 'Player activity / rewards observation', state: 'NOT_CONNECTED', reason: 'No player-activity or rewards source is wired; protocol TVL is never relabelled as either.' },
+    ],
+  },
+  'socialfi': {
+    workspaceId: 'socialfi',
+    panels: [{ kind: 'ungate', ungate: 'socialfi', note: 'SocialFi observation (gate lifted by owner ruling 2026-12-14): DefiLlama SoFi category, keyless and probed (86 protocols). Protocol-reported TVL context only — not follower counts, not a social feed.' }],
+    notConnectedLegs: [
+      { id: 'social-feed', title: 'Social feed / follower observation', state: 'NOT_CONNECTED', reason: 'No social-graph or feed source is wired; protocol TVL is never relabelled as audience.' },
+    ],
+  },
 };
 
 export const WORKSPACE_LIVE_IDS = Object.keys(WORKSPACE_LIVE_MOUNTS);
@@ -481,7 +506,7 @@ export const WORKSPACE_LIVE_IDS = Object.keys(WORKSPACE_LIVE_MOUNTS);
  *  derives the numbers from workspaceLiveSummary() +
  *  workspacePanelCoverage() and fails if this string drifts. */
 export const LIVE_COVERAGE_HEADER =
-  'mounts 45 workspaces; 53/58 with a governed live panel; 5 structured';
+  'mounts 48 workspaces; 56/58 with a governed live panel; 2 structured';
 
 export function workspaceLiveMountFor(id: string): WorkspaceLiveMount | null {
   return WORKSPACE_LIVE_MOUNTS[id] ?? null;
@@ -512,7 +537,6 @@ export function workspaceLiveSummary(): {
 export function workspaceLiveHonestyViolations(): string[] {
   const bad: string[] = [];
   const forbidden = new Set([
-    'identity', 'gamefi', 'socialfi', // gated seats kept A (2026-12-12 ruling)
     'lending', // already mounts LendingLivePanel directly
     'cross-chain-routing', 'bridge', 'perpetuals', 'futures',
     'options', 'synthetics-cdp', 'margin-leverage', // CW-6 panels

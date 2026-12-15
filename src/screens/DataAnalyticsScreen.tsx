@@ -1,24 +1,279 @@
 // Data Analytics — migrated from js/modules/analytics.js
 //
-// Graphs from real data only, never invented numbers:
-// - Crypto: 7-day price line chart (CoinGecko history) + 24h change
-//   bars for the top coins (PriceScout triple fallback).
-// - Spending: your own expenses by category, summed from IndexedDB.
-// - Your cockpit: counts of notes, tasks (done/open), projects,
-//   expenses — from IndexedDB on this device.
-// - API usage: this device's calls today per source, from the
-//   registry's local usage store.
-// Earn has no earnings chart yet on purpose: there are no real
-// earnings to chart until you connect a seller account or record
-// income, and this screen will not invent any.
+// Graphs from real data only, never invented numbers (Lane T,
+// Dec 14, 2026 — graphs wired to the existing governed seams):
+// - Crypto: price line chart (fetchHistory: CoinGecko keyed proxy
+//   → Coinbase candles) + 24h change bars (fetchPrice chain).
+// - DEX activity: 24h volume bars (fetchDexVolumes, DefiLlama DEX
+//   Overview) with the source's own day-over-day change.
+// - Earn: watched-pool APY bars (fetchYields, DefiLlama Yields) —
+//   variable rates exactly as reported, never a promise, and never
+//   the owner's earnings. The earnings chart itself stays NO_DATA
+//   by design until real income is recorded.
+// - Spending / cockpit counts / API usage: local stores still
+//   NOT_CONNECTED in this build — honest empty panels, no zeros.
 //
-// None of those sources is wired in this React build, so every panel
-// honestly reports NOT_CONNECTED / NO_DATA. Layout is single column
-// on a phone, two columns on desktop (as in vanilla).
+// Every graph carries provenance + freshness from its Observation.
+// NO_DATA renders an empty frame and the word NO_DATA — never a
+// zero-line, never a bar of height zero pretending to be a value.
+// Colour law: cyan/electric-blue live series, gold value (Earn),
+// direction in cyan/silver, amber caution (stale only), red never used here. Layout is single
+// column on a phone, two columns on desktop (as in vanilla).
 
-import React from 'react';
+import React, { useState } from 'react';
 import { BarChart3 } from 'lucide-react';
-import { EmptyState, MonoLine, Panel, ScreenHeader } from './shared';
+import { EmptyState, MonoLine, Panel, ScreenHeader, StatusPill } from './shared';
+import {
+  fetchDexVolumes,
+  fetchHistory,
+  fetchPrice,
+  fetchYields,
+  fmtTime,
+  fmtUsd,
+  useObservation,
+  type Observation,
+} from '../live-data';
+import { ProvenanceChip } from '../ProvenanceChip';
+import {
+  ANALYTICS_COLOURS,
+  buildSvgPath,
+  summarizeSeries,
+  type AnalyticsPoint,
+} from '../analytics-graphs';
+
+const COINS = ['BTC', 'ETH', 'SOL'] as const;
+const RANGES = ['1d', '7d', '30d'] as const;
+const CHANGE_COINS = ['BTC', 'ETH', 'SOL', 'DOGE', 'XRP', 'LTC', 'ADA'] as const;
+
+/** Provenance + freshness line under every graph. Source and fetch
+ *  time come from the Observation itself; NO_DATA says so plainly. */
+const GraphMeta: React.FC<{ obs: Observation<unknown>; label: string }> = ({ obs, label }) => (
+  <div className="mt-2 flex flex-wrap items-center gap-2">
+    <StatusPill status={obs.status} tone={obs.status === 'STALE' ? 'warn' : 'neutral'} />
+    <span className="min-w-0 break-words font-mono text-[11px] text-[#B8B8B8]">
+      {label}: {obs.source ?? 'NO SOURCE'} ·{' '}
+      {obs.fetchedAt ? `fetched ${fmtTime(obs.fetchedAt)}` : 'never fetched'} · chain {obs.chain.join(' → ')}
+    </span>
+    <ProvenanceChip obs={obs} compact />
+  </div>
+);
+
+const Picker: React.FC<{
+  options: readonly string[];
+  active: string;
+  onSelect: (v: string) => void;
+  label: string;
+}> = ({ options, active, onSelect, label }) => (
+  <div className="mb-3 flex flex-wrap gap-1.5" role="group" aria-label={label}>
+    {options.map((o) => (
+      <button
+        key={o}
+        onClick={() => onSelect(o)}
+        className={`flex min-h-[44px] items-center rounded-lg px-3 text-xs font-medium transition ${
+          active === o
+            ? 'bg-[#00B7FF] font-semibold text-black'
+            : 'bg-[#151515] text-[#B8B8B8] hover:bg-[#202020] hover:text-white'
+        }`}
+      >
+        {o}
+      </button>
+    ))}
+  </div>
+);
+
+/** Price line from fetchHistory. Gaps break the line (buildSvgPath);
+ *  NO_DATA draws no line at all — an honest empty frame. */
+const PriceChart: React.FC = () => {
+  const [coin, setCoin] = useState<string>('BTC');
+  const [range, setRange] = useState<string>('7d');
+  const { obs, loading } = useObservation(
+    () => fetchHistory(coin, range as '1d' | '7d' | '30d'),
+    [coin, range],
+  );
+  const raw = obs.value?.points ?? [];
+  // Insert explicit null gaps where candle spacing exceeds 3x the
+  // median step, so outages break the line instead of interpolating.
+  const points: AnalyticsPoint[] = [];
+  const steps = raw.slice(1).map((pt, i) => pt.t - raw[i].t).filter((d) => d > 0).sort((a, b) => a - b);
+  const medianStep = steps.length ? steps[Math.floor(steps.length / 2)] : 0;
+  raw.forEach((pt, i) => {
+    if (i > 0 && medianStep > 0 && pt.t - raw[i - 1].t > medianStep * 3) {
+      points.push({ t: raw[i - 1].t + medianStep, v: null });
+    }
+    points.push({ t: pt.t, v: pt.p });
+  });
+  const summary = summarizeSeries({
+    id: `price-${coin}-${range}`,
+    label: `${coin} price`,
+    colour: ANALYTICS_COLOURS.cyan,
+    points,
+    provenance: obs.source ?? 'UNKNOWN',
+    freshness: obs.status,
+  });
+  const path = buildSvgPath(points, { width: 320, height: 120, padding: 6 });
+  return (
+    <div>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <Picker options={COINS} active={coin} onSelect={setCoin} label="Coin" />
+        <Picker options={RANGES} active={range} onSelect={setRange} label="Range" />
+      </div>
+      {loading && !path ? (
+        <EmptyState>LOADING — fetching {coin} price history; no verdict yet, this is not NO_DATA.</EmptyState>
+      ) : path ? (
+        <>
+          <svg
+            viewBox="0 0 320 120"
+            className="h-32 w-full sm:h-40"
+            role="img"
+            aria-label={`${coin} price line, ${range}, source ${obs.source ?? 'unknown'}`}
+            preserveAspectRatio="none"
+          >
+            <path d={path} fill="none" stroke={ANALYTICS_COLOURS.cyan} strokeWidth="2" strokeLinecap="round" />
+          </svg>
+          <MonoLine>
+            {coin}/USD {range}: {summary.pointCount} points
+            {summary.domain.min !== null && summary.domain.max !== null
+              ? ` · low ${fmtUsd(summary.domain.min)} · high ${fmtUsd(summary.domain.max)}`
+              : ''}
+            {summary.latest !== null ? ` · latest ${fmtUsd(summary.latest.v)}` : ''}
+            {summary.gapCount > 0 ? ` · ${summary.gapCount} gap(s) shown as breaks, never zero-filled` : ''}
+          </MonoLine>
+        </>
+      ) : (
+        <EmptyState>
+          NO_DATA — no {coin} price history could be loaded from the chain, so no line is drawn. An empty
+          frame is the truth here; a flat line at zero would be a lie.
+        </EmptyState>
+      )}
+      <GraphMeta obs={obs} label="PRICE HISTORY" />
+    </div>
+  );
+};
+
+/** One 24h-change bar row; each coin is its own observation so a
+ *  missing change renders NO_DATA, never a zero bar. */
+const ChangeRow: React.FC<{ sym: string; scale: number }> = ({ sym, scale }) => {
+  const { obs, loading } = useObservation(() => fetchPrice(sym), [sym]);
+  const change = obs.value?.change24h ?? null;
+  const width = change !== null && scale > 0 ? Math.min(100, (Math.abs(change) / scale) * 100) : 0;
+  return (
+    <div className="flex min-h-[44px] items-center gap-2">
+      <span className="w-12 shrink-0 font-mono text-xs font-semibold">{sym}</span>
+      <div className="h-3 min-w-0 flex-1 overflow-hidden rounded bg-[#151515]">
+        {change !== null ? (
+          <div
+            className="h-full rounded"
+            style={{
+              width: `${width}%`,
+              backgroundColor: obs.status === 'STALE' ? ANALYTICS_COLOURS.cautionAmber : change >= 0 ? ANALYTICS_COLOURS.cyan : ANALYTICS_COLOURS.silver,
+            }}
+          />
+        ) : null}
+      </div>
+      <span className="w-24 shrink-0 text-right font-mono text-[11px] text-[#B8B8B8]">
+        {loading && change === null ? 'LOADING' : change !== null ? `${change > 0 ? '+' : ''}${change.toFixed(2)}%` : 'NO_DATA'}
+      </span>
+      <span className="hidden w-36 shrink-0 truncate text-right font-mono text-[10px] text-[#B8B8B8] sm:block" title={`${obs.source ?? 'no source'} · ${obs.status}`}>
+        {obs.source ?? 'NO SOURCE'} · {obs.status}
+      </span>
+    </div>
+  );
+};
+
+const ChangeBars: React.FC = () => (
+  <div>
+    {CHANGE_COINS.map((sym) => (
+      <ChangeRow key={sym} sym={sym} scale={10} />
+    ))}
+    <MonoLine>24H CHANGE: per-coin price chain · bar scale ±10% capped · missing change = NO_DATA, no bar</MonoLine>
+  </div>
+);
+
+/** DEX activity: top 24h volumes, cyan bars, source's own change. */
+const DexActivity: React.FC = () => {
+  const { obs, loading } = useObservation(() => fetchDexVolumes(), []);
+  const rows = (obs.value ?? []).slice(0, 8);
+  const max = rows.reduce((m, r) => Math.max(m, r.total24h), 0);
+  return (
+    <div>
+      {loading && rows.length === 0 ? (
+        <EmptyState>LOADING — fetching DEX volumes; no verdict yet, this is not NO_DATA.</EmptyState>
+      ) : rows.length > 0 ? (
+        rows.map((r) => (
+          <div key={r.slug} className="flex min-h-[44px] items-center gap-2">
+            <span className="w-28 shrink-0 truncate text-xs font-medium" title={r.name}>
+              {r.name}
+            </span>
+            <div className="h-3 min-w-0 flex-1 overflow-hidden rounded bg-[#151515]">
+              <div
+                className="h-full rounded"
+                style={{
+                  width: `${max > 0 ? (r.total24h / max) * 100 : 0}%`,
+                  backgroundColor: ANALYTICS_COLOURS.cyan,
+                }}
+              />
+            </div>
+            <span className="w-32 shrink-0 text-right font-mono text-[11px] text-[#B8B8B8]">
+              {fmtUsd(r.total24h)}
+              {r.changePct !== null ? ` · ${r.changePct >= 0 ? '+' : ''}${r.changePct.toFixed(1)}%` : ' · Δ NO_DATA'}
+            </span>
+          </div>
+        ))
+      ) : (
+        <EmptyState>
+          NO_DATA — DEX volumes could not be loaded, so no bars are drawn. Absence is never charted as zero
+          volume.
+        </EmptyState>
+      )}
+      <GraphMeta obs={obs} label="DEX 24H VOLUME" />
+    </div>
+  );
+};
+
+/** Earn: watched-pool APY bars in gold. Rates are the source's
+ *  variable observations — not earnings, not a promise. */
+const EarnYieldBars: React.FC = () => {
+  const { obs, loading } = useObservation(() => fetchYields(), []);
+  const rows = [...(obs.value ?? [])]
+    .filter((p) => Number.isFinite(p.apy))
+    .sort((a, b) => b.tvlUsd - a.tvlUsd)
+    .slice(0, 8);
+  const max = rows.reduce((m, r) => Math.max(m, r.apy), 0);
+  return (
+    <div>
+      {loading && rows.length === 0 ? (
+        <EmptyState>LOADING — fetching pool yields; no verdict yet, this is not NO_DATA.</EmptyState>
+      ) : rows.length > 0 ? (
+        rows.map((p, i) => (
+          <div key={`${p.project}-${p.symbol}-${p.chain}-${i}`} className="flex min-h-[44px] items-center gap-2">
+            <span className="w-28 shrink-0 truncate text-xs font-medium" title={`${p.project} ${p.symbol} ${p.chain}`}>
+              {p.project} {p.symbol}
+            </span>
+            <div className="h-3 min-w-0 flex-1 overflow-hidden rounded bg-[#151515]">
+              <div
+                className="h-full rounded"
+                style={{
+                  width: `${max > 0 ? (p.apy / max) * 100 : 0}%`,
+                  backgroundColor: ANALYTICS_COLOURS.gold,
+                }}
+              />
+            </div>
+            <span className="w-32 shrink-0 text-right font-mono text-[11px] text-[#B8B8B8]">
+              {p.apy.toFixed(2)}% APY · {p.chain}
+            </span>
+          </div>
+        ))
+      ) : (
+        <EmptyState>
+          NO_DATA — pool yields could not be loaded, so no APY bars are drawn. A missing rate is never
+          charted as 0%.
+        </EmptyState>
+      )}
+      <MonoLine>APY is variable and exactly as the source reports it — an observation, not earnings and not a promise.</MonoLine>
+      <GraphMeta obs={obs} label="POOL YIELDS" />
+    </div>
+  );
+};
 
 export const DataAnalyticsScreen: React.FC = () => {
   return (
@@ -26,18 +281,26 @@ export const DataAnalyticsScreen: React.FC = () => {
       <ScreenHeader
         icon={BarChart3}
         title="Data Analytics"
-        subtitle="Charts from real data only — line + bar + pie + donut panels"
-        note="Crypto from live public prices, spending and counts from your own cockpit data on this device, API usage from this device's calls. Nothing here is projected or estimated — and no source is wired in this build."
+        subtitle="Charts from real data only — line + bar panels with provenance"
+        note="Crypto from live public prices and DEX volumes, Earn from live pool-yield observations, spending and counts from your own cockpit data on this device. Nothing here is projected or estimated; NO_DATA draws no line and no bar."
       />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Panel title="Crypto — 7-day price + 24h change">
-          <EmptyState>
-            Could not load crypto charts right now. The BTC 7-day line chart (CoinGecko history) and the 24h
-            change bars (PriceScout chain) are NOT_CONNECTED in this build — no price point or change figure is
-            drawn from made-up data.
-          </EmptyState>
-          <MonoLine>CRYPTO CHARTS: NOT_CONNECTED · NO_DATA · READ-ONLY; NOT TRADING ADVICE</MonoLine>
+        <Panel title="Crypto — price history">
+          <PriceChart />
+          <MonoLine>CRYPTO CHARTS: READ-ONLY; NOT TRADING ADVICE</MonoLine>
+        </Panel>
+
+        <Panel title="Crypto — 24h change">
+          <ChangeBars />
+        </Panel>
+
+        <Panel title="DEX activity — 24h volume">
+          <DexActivity />
+        </Panel>
+
+        <Panel title="Earn — watched pool APY">
+          <EarnYieldBars />
         </Panel>
 
         <Panel title="Spending by category (your data)">
@@ -65,15 +328,16 @@ export const DataAnalyticsScreen: React.FC = () => {
           </EmptyState>
           <MonoLine>API USAGE: NOT_CONNECTED · NO_DATA</MonoLine>
         </Panel>
-      </div>
 
-      <Panel title="Earnings">
-        <EmptyState>
-          Earn has no earnings chart yet on purpose: there are no real earnings to chart until you connect a
-          seller account or record income, and this screen will not invent any.
-        </EmptyState>
-        <MonoLine>EARNINGS CHART: NO_DATA — BY DESIGN, NOT BY ERROR</MonoLine>
-      </Panel>
+        <Panel title="Earnings">
+          <EmptyState>
+            Earn has no earnings chart yet on purpose: there are no real earnings to chart until you connect a
+            seller account or record income, and this screen will not invent any. The pool-APY panel above is
+            market observation, not your earnings.
+          </EmptyState>
+          <MonoLine>EARNINGS CHART: NO_DATA — BY DESIGN, NOT BY ERROR</MonoLine>
+        </Panel>
+      </div>
     </div>
   );
 };

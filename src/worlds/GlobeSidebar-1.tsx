@@ -133,8 +133,8 @@ export function GlobeGoToPlace({ ctx }: { ctx: WorldGlobeCtx }) {
             onKeyDown={(e) => {
               if (e.key === 'Enter') void ctx.searchPlace();
             }}
-            placeholder="Search a place…"
-            className="min-h-[44px] w-full rounded border border-white/15 bg-[#050505] px-2 font-mono text-[11px] text-white outline-none placeholder:text-[#666]"
+            aria-label="Search a place…" placeholder="Search a place…"
+            className="min-h-[44px] w-full rounded border border-white/15 bg-[#050505] px-2 font-mono text-[11px] text-white outline-none placeholder:text-[#9A9A9A]"
           />
           <button
             type="button"

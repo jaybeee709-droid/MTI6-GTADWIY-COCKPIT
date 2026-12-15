@@ -31,16 +31,17 @@ const check = (name, cond, detail = '') => {
 
 const d = await load('src/dex58-immersive.ts');
 const c = d.dex58Counts();
-check('counts 53/58+5 modes31 bots58/58',
-  c.live === 53 && c.structured === 5 && c.total === 58 && c.modes === 31 && c.bots === 58,
+check('counts 56/58+2 modes31 bots58/58',
+  c.live === 56 && c.structured === 2 && c.total === 58 && c.modes === 31 && c.bots === 58,
   JSON.stringify(c));
-check('counts line distinct', d.dex58CountsLine() === '53/58 LIVE + 5 STRUCTURED · MODES 31 · BOTS 58/58',
+check('counts line distinct', d.dex58CountsLine() === '56/58 LIVE + 2 STRUCTURED · MODES 31 · BOTS 58/58',
   d.dex58CountsLine());
-check('screen states', d.dex58ScreenState('identity') === 'STRUCTURED' &&
+check('screen states', d.dex58ScreenState('globe') === 'STRUCTURED' &&
+  ['identity', 'gamefi', 'socialfi'].every((id) => d.dex58ScreenState(id) === 'LIVE_PANEL') &&
   d.dex58ScreenState('futures') === 'LIVE_PANEL' &&
   d.dex58ScreenState('nope') === 'UNKNOWN');
-check('weakest notes 14 live only',
-  Object.keys(d.WEAKEST_LIVE_NOTES).length === 14 &&
+check('weakest notes 17 live only',
+  Object.keys(d.WEAKEST_LIVE_NOTES).length === 17 &&
   Object.keys(d.WEAKEST_LIVE_NOTES).every((id) => d.dex58ScreenState(id) === 'LIVE_PANEL'));
 check('pin rule', JSON.stringify(d.toggleDex58Pin(['truth'], 'depth')) === '["truth","depth"]' &&
   JSON.stringify(d.toggleDex58Pin(['truth'], 'nope')) === '["truth"]');
@@ -50,7 +51,8 @@ check('dex58 violations clean', d.dex58ImmersiveViolations().length === 0,
 const s = await load('src/structured-immersive.ts');
 check('structured violations clean', s.structuredImmersiveViolations().length === 0,
   s.structuredImmersiveViolations().join(','));
-check('structured 5 environments', Object.keys(s.STRUCTURED_IMMERSIVE).length === 5);
+check('structured 2 environments', Object.keys(s.STRUCTURED_IMMERSIVE).length === 2 &&
+  ['identity', 'gamefi', 'socialfi'].every((id) => s.structuredImmersiveFor(id) === null));
 check('related recorded joins', Object.keys(s.STRUCTURED_IMMERSIVE)
   .every((id) => s.relatedScreensFor(id).length > 0));
 

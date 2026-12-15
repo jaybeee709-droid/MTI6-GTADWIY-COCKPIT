@@ -13,7 +13,7 @@ check('encyclopedia counts from records', enc.fromRecords && enc.text.includes('
 check('label always DEMO', enc.label === 'DEMO');
 
 const we = brain.answerLocallyMobile('world engine nodes');
-check('world engine frozen 892/960', we.text.includes('892') && we.text.includes('960'), we.text);
+check('world engine frozen 895/960', we.text.includes('895') && we.text.includes('960'), we.text);
 
 const tribes = brain.answerLocallyMobile('tribes');
 check('12 tribes, workers 0', tribes.text.includes('12 Tribe') && tribes.text.includes('Workers recorded: 0'), tribes.text);

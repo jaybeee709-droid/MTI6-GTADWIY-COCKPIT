@@ -16,6 +16,7 @@ import { loadLessons } from '../bot-lessons';
 import { fetchServerBotStatus, type ServerBotStatus } from '../server-bot-runtime';
 import { TRIBE_PRINCIPALS } from '../worlds-data';
 import { AngelFigure, BotPresenter, StarFigure, TribeFigure, speakLines } from './BotEmbodiment';
+import { APPROVED_ANGELS } from '../bot-presence-v4';
 
 const STATE_STYLE: Record<CapabilityState, string> = {
   LIVE: 'bg-[#32D74B]/20 text-[#32D74B] border-[#32D74B]/60',
@@ -80,7 +81,7 @@ export const BotCapabilityBoard: React.FC = () => {
         bots research, practice, monitor, and prepare proposals — Daniel approves and signs.
       </p>
 
-      {/* Embodied roster: STAR + 12 Tribe + 4 Angels */}
+      {/* Embodied roster: STAR + 12 Tribe + 7 Angels (derived from registry) */}
       <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Embodied bot roster">
         <button type="button" onClick={() => setPresenter('star')}
           className={`shrink-0 rounded-xl border p-2 text-center ${presenter === 'star' ? 'border-[#8B5CFF] bg-[#8B5CFF]/15' : 'border-white/10 bg-[#151515]'}`}>
@@ -98,7 +99,7 @@ export const BotCapabilityBoard: React.FC = () => {
             </span>
           </button>
         ))}
-        {['angel-michael', 'angel-gabriel', 'angel-raphael', 'angel-uriel'].map((id) => (
+        {APPROVED_ANGELS.map((name) => `angel-${name.toLowerCase()}`).map((id) => (
           <div key={id} className="shrink-0 rounded-xl border border-white/10 bg-[#0b0b12] p-2 text-center">
             <AngelFigure angelId={id} size={62} />
             <span className="block font-mono text-[10px] font-bold text-white">{id.replace('angel-', '').toUpperCase()}</span>

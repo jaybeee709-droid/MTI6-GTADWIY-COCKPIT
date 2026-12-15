@@ -25,7 +25,7 @@ import {
 } from '../opportunity-readiness';
 
 const inputCls =
-  'min-h-[44px] w-full rounded-lg border border-white/15 bg-[#050505] px-2.5 text-xs text-white outline-none placeholder:text-[#B8B8B8]/60 focus:border-[#00B7FF]';
+  'min-h-[44px] w-full rounded-lg border border-white/15 bg-[#050505] px-2.5 text-xs text-white outline-none placeholder:text-[#B8B8B8]/70 focus:border-[#00B7FF]';
 const labelCls = 'font-mono text-[10px] text-[#B8B8B8]';
 
 const gateColour = (state: string): string =>

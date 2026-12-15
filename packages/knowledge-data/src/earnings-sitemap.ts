@@ -266,7 +266,7 @@ export const EARNINGS_SITEMAP: EarningsSitemapNode[] = [
       'Digital-asset lane declared; no asset, traffic, or revenue is claimed without a sourced record.') }, null),
   build({ label: 'Crypto Earnings', state: 'STRUCTURED', canonicalRefs: [], route: 'crypto-workspaces',
     summary: 'Cross-world seam into Crypto World (membership rule: crypto belongs there, not in canonical Earnings). Crypto Globe stays crypto-only.',
-    evidence: 'Crypto Workspaces screen on head (53/58 screens live, 5 structured, bots present 58/58 — counts kept distinct, never collapsed).',
+    evidence: 'Crypto Workspaces screen on head (56/58 screens live, 2 structured, bots present 58/58 — counts kept distinct, never collapsed).',
     children: structuredKids(['Staking', 'Yield', 'Nodes', 'DeFi', 'RWAs'],
       'Crypto lane seam into Crypto World workspaces; no yield, balance, or position is claimed here.',
       'Related Crypto World workspace surface exists on head; this sitemap node claims no live figure.') }, null),

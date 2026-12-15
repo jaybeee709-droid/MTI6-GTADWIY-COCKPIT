@@ -17,8 +17,8 @@ import {
   ventureSovereignLink, venturesSummary,
 } from '../earnings-ventures';
 
-const chip = 'rounded-full border border-white/15 bg-[#151515] px-2.5 py-1 text-[11px] text-[#B8B8B8]';
-const card = 'rounded-2xl border border-white/10 bg-[#101010] p-4';
+const chip = 'rounded-full border border-white/15 bg-[#0E1834]/80 px-2.5 py-1 text-[11px] text-[#B8B8B8]';
+const card = 'rounded-2xl border border-[#2E7CF6]/20 bg-[#0B1226] p-4';
 
 export const EarningsVenturesPanel: React.FC = () => {
   const [selectedId, setSelectedId] = useState(VENTURES[0].id);
@@ -51,13 +51,13 @@ export const EarningsVenturesPanel: React.FC = () => {
           UNKNOWN, never $0.
         </p>
         <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
-          <div className="rounded-xl border border-white/10 bg-[#151515] p-3">
+          <div className="rounded-xl border border-[#2E7CF6]/20 bg-[#0E1834]/80 p-3">
             <p className="flex items-center gap-2 text-xs font-semibold text-white">
               <Lock className="h-4 w-4 text-[#FFB800]" /> Profits-only funding gate — {profits.state}
             </p>
             <p className="mt-1 text-xs text-[#B8B8B8]">{profits.reason}</p>
           </div>
-          <div className="rounded-xl border border-white/10 bg-[#151515] p-3">
+          <div className="rounded-xl border border-[#2E7CF6]/20 bg-[#0E1834]/80 p-3">
             <p className="flex items-center gap-2 text-xs font-semibold text-white">
               <Lock className="h-4 w-4 text-[#FFB800]" /> $3M Sovereign Campus trigger — {sovereign.triggerState}
             </p>
@@ -73,7 +73,7 @@ export const EarningsVenturesPanel: React.FC = () => {
         {VENTURES.map((x) => (
           <button key={x.id} type="button" onClick={() => setSelectedId(x.id)}
             aria-pressed={selectedId === x.id}
-            className={`min-h-[44px] rounded-lg px-3 py-2 text-xs font-medium ${selectedId === x.id ? 'bg-[#8B5CFF] font-semibold text-white' : 'bg-[#151515] text-[#B8B8B8]'}`}>
+            className={`min-h-[44px] rounded-lg px-3 py-2 text-xs font-medium ${selectedId === x.id ? 'bg-[#8B5CFF] font-semibold text-white' : 'bg-[#0E1834]/80 text-[#B8B8B8]'}`}>
             {x.title}
           </button>
         ))}
@@ -101,7 +101,7 @@ export const EarningsVenturesPanel: React.FC = () => {
         <h5 className="mt-4 text-xs font-semibold uppercase tracking-wider text-[#B8B8B8]">Sections</h5>
         <div className="mt-2 grid grid-cols-1 gap-3 md:grid-cols-2">
           {screen.sections.map((s) => (
-            <div key={s.id} className="rounded-xl border border-white/10 bg-[#151515] p-3">
+            <div key={s.id} className="rounded-xl border border-[#2E7CF6]/20 bg-[#0E1834]/80 p-3">
               <p className="text-xs font-semibold text-white">{s.label} <span className={chip}>{s.state}</span></p>
               <p className="mt-1 text-xs text-[#B8B8B8]">{s.note}</p>
             </div>
@@ -115,7 +115,7 @@ export const EarningsVenturesPanel: React.FC = () => {
           {screen.sublayers.map((s) => {
             const isPinned = pinned.has(`${v.id}:${s.id}`);
             return (
-              <div key={s.id} className={`rounded-xl border bg-[#151515] p-3 ${isPinned ? 'border-[#8B5CFF]' : 'border-white/10'}`}>
+              <div key={s.id} className={`rounded-xl border bg-[#0E1834]/80 p-3 ${isPinned ? 'border-[#8B5CFF]' : 'border-[#2E7CF6]/20'}`}>
                 <div className="flex items-start justify-between gap-2">
                   <p className="text-xs font-semibold text-white">{s.label} <span className={chip}>{s.state}</span></p>
                   <button type="button" onClick={() => togglePin(`${v.id}:${s.id}`)}
@@ -136,7 +136,7 @@ export const EarningsVenturesPanel: React.FC = () => {
         </h5>
         <div className="mt-2 space-y-2">
           {screen.missions.map((m) => (
-            <div key={m.id} className="rounded-xl border border-white/10 bg-[#151515] p-3">
+            <div key={m.id} className="rounded-xl border border-[#2E7CF6]/20 bg-[#0E1834]/80 p-3">
               <p className="text-xs font-semibold text-white">{m.name}</p>
               <p className="mt-1 text-xs text-[#B8B8B8]">
                 {m.status} · {m.category} · assigned {m.assignedBot} ({m.assignmentRole} assignment)
@@ -158,7 +158,7 @@ export const EarningsVenturesPanel: React.FC = () => {
         </h5>
         <ol className="mt-2 space-y-1.5">
           {screen.todos.map((t, i) => (
-            <li key={t.id} className="rounded-lg border border-white/10 bg-[#151515] px-3 py-2 text-xs text-[#B8B8B8]">
+            <li key={t.id} className="rounded-lg border border-[#2E7CF6]/20 bg-[#0E1834]/80 px-3 py-2 text-xs text-[#B8B8B8]">
               <span className="font-semibold text-white">{i + 1}. {t.title}</span>
               {' '}· {t.status} · {t.assignedBot} ({t.assignmentRole} assignment) · {t.kind}
               {t.requiresDanielApproval ? ' · WAITING ON DANIEL approval' : ''}

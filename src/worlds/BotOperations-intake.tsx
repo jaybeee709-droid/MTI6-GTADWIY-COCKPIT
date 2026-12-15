@@ -3,7 +3,7 @@
  * Spawn = page-open WorkerTask assignments. Email = draft +
  * owner approval only, provider NOT_CONNECTED, nothing sent. */
 import { useState } from 'react';
-import { SPACE_BG } from './CryptoWorld';
+import { SPACE_BG } from '../space-bg';
 import {
   INTAKE_AUDIT, createEmailDraft, decideEmailDraft, intakeCandidates,
   loadEmailDrafts, loadIntakeRuns, runGmailDriveIntake,
@@ -55,9 +55,9 @@ export function GmailDriveIntakeSection() {
         <p key={r.id} className="font-mono text-[9px] text-[#B8B8B8]">RUN {r.at} · CONSIDERED {r.considered} · TASKS {r.spawnedTaskIds.length} · RESEARCH {r.researchIds.length} · SKIPPED {r.skipped.length}</p>
       ))}
       <div className="grid gap-2 md:grid-cols-3">
-        <input value={to} onChange={(e) => setTo(e.target.value)} placeholder="Email draft recipient" className="min-h-[44px] rounded border border-white/20 bg-[#050505] px-3 font-mono text-[11px] text-white" />
-        <input value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Subject" className="min-h-[44px] rounded border border-white/20 bg-[#050505] px-3 font-mono text-[11px] text-white" />
-        <input value={body} onChange={(e) => setBody(e.target.value)} placeholder="Body (no secrets, no personal mail)" className="min-h-[44px] rounded border border-white/20 bg-[#050505] px-3 font-mono text-[11px] text-white" />
+        <input value={to} onChange={(e) => setTo(e.target.value)} aria-label="Email draft recipient" placeholder="Email draft recipient" className="min-h-[44px] rounded border border-white/20 bg-[#050505] px-3 font-mono text-[11px] text-white" />
+        <input value={subject} onChange={(e) => setSubject(e.target.value)} aria-label="Subject" placeholder="Subject" className="min-h-[44px] rounded border border-white/20 bg-[#050505] px-3 font-mono text-[11px] text-white" />
+        <input value={body} onChange={(e) => setBody(e.target.value)} aria-label="Body (no secrets, no personal mail)" placeholder="Body (no secrets, no personal mail)" className="min-h-[44px] rounded border border-white/20 bg-[#050505] px-3 font-mono text-[11px] text-white" />
       </div>
       <button type="button" onClick={draft} className="min-h-[44px] rounded border border-white/30 px-3 font-mono text-[10px] text-white">CREATE EMAIL DRAFT — NOT SENT</button>
       {drafts.slice(0, 5).map((d) => (

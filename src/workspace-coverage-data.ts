@@ -2280,12 +2280,12 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "SRD",
    "VAL"
   ],
-  "status": "OWNER-GATED SEAT",
+  "status": "PARTIAL",
   "worldLayer": "NETWORK",
   "defaultView": "STANDARD",
-  "frame": "seat",
+  "frame": "full",
   "ladderTop": "MONITOR",
-  "gated": true,
+  "gated": false,
   "costClasses": [
    "IN",
    "SUB"
@@ -2297,7 +2297,7 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
   "actions": [
    "encyclopedia"
   ],
-  "panelsNote": "SEAT frame (§3)",
+  "panelsNote": "FULL (opened 2026-12-14; no canonical Major Activity — observation only)",
   "simulatorTemplate": "NONE",
   "typeScope": {},
   "sharedMajorIds": []
@@ -2467,12 +2467,12 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "SRD",
    "VAL"
   ],
-  "status": "OWNER-GATED SEAT",
+  "status": "PARTIAL",
   "worldLayer": "ECONOMY",
   "defaultView": "STANDARD",
-  "frame": "seat",
+  "frame": "full",
   "ladderTop": "MONITOR",
-  "gated": true,
+  "gated": false,
   "costClasses": [],
   "riskDimensions": [
    "AS",
@@ -2481,7 +2481,7 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
   "actions": [
    "encyclopedia"
   ],
-  "panelsNote": "SEAT frame (§3)",
+  "panelsNote": "FULL (opened 2026-12-14; no canonical Major Activity — observation only)",
   "simulatorTemplate": "NONE",
   "typeScope": {},
   "sharedMajorIds": []
@@ -2498,12 +2498,12 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
    "SRD",
    "VAL"
   ],
-  "status": "OWNER-GATED SEAT",
+  "status": "PARTIAL",
   "worldLayer": "ECONOMY",
   "defaultView": "STANDARD",
-  "frame": "seat",
+  "frame": "full",
   "ladderTop": "MONITOR",
-  "gated": true,
+  "gated": false,
   "costClasses": [],
   "riskDimensions": [
    "AS",
@@ -2512,7 +2512,7 @@ export const WORKSPACE_COVERAGE: Record<string, WorkspaceCoverage> = {
   "actions": [
    "encyclopedia"
   ],
-  "panelsNote": "SEAT frame (§3)",
+  "panelsNote": "FULL (opened 2026-12-14; no canonical Major Activity — observation only)",
   "simulatorTemplate": "NONE",
   "typeScope": {},
   "sharedMajorIds": []

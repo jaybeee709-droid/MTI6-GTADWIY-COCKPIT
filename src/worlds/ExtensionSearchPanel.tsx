@@ -67,7 +67,7 @@ export function ExtensionSearchPanel() {
           }}
           placeholder="Search for an extension…"
           aria-label="Extension search query"
-          className="h-9 flex-1 min-w-[220px] rounded-lg border border-white/15 bg-[#050505] px-2 text-xs text-white outline-none placeholder:text-[#666] focus:border-[#8B5CFF]"
+          className="h-9 flex-1 min-w-[220px] rounded-lg border border-white/15 bg-[#050505] px-2 text-xs text-white outline-none placeholder:text-[#9A9A9A] focus:border-[#8B5CFF]"
         />
         <select
           value={store}

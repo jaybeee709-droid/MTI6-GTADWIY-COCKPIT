@@ -9,7 +9,7 @@ Earnings World and Bot Ops; Expo panels mount in Earnings and Bot
 Operations, 44px targets, honest states identical to web.
 
 Standing reported counts, kept distinct and never collapsed into
-"all live": Crypto **53/58** screens live + **5** structured
+"all live": Crypto **56/58** screens live + **5** structured
 remaining; mode buttons on **31** screens; bots present **58/58**.
 
 ## The expansion chain (in order, never skipped)
@@ -67,7 +67,7 @@ wording — only by a verified build:
 |---|---|---|
 | World Globe / World Engine Map | LIVE | One master map; `NO_DATA`/`NOT_CONNECTED` until recorded businesses pin |
 | Earnings World (20 categories) | LIVE | Recorded opportunities only; totals UNKNOWN (dash), never zero |
-| Crypto World | LIVE | 53/58 + 5 structured; modes 31; bots 58/58; separate crypto globe-ball |
+| Crypto World | LIVE | 56/58 + 2 structured; modes 31; bots 58/58; separate crypto globe-ball |
 | Bot Operations | LIVE | STAR + canonical 12; workers record-system only, execution DISABLED |
 | Opportunities / Positions / Hard Assets | LIVE | Master-map surfaces; pipeline ends at PREPARED |
 | Knowledge base / Encyclopedia | LIVE | UNVERIFIED until evidence; provenance on every record |

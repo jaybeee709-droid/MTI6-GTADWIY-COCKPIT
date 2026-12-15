@@ -3,7 +3,7 @@ import { KeyRound, ShieldCheck, Unplug } from 'lucide-react';
 import { API_REGISTRY, getRegistryForPrincipal, type ApiRegistryEntry } from '../api-registry';
 import { TRIBE_PRINCIPALS } from '../worlds-data';
 import { federatedSummary } from '../federated-data';
-import { SPACE_BG } from './CryptoWorld';
+import { SPACE_BG } from '../space-bg';
 
 /* API REGISTRY PANEL — v247 part 2 (2026-11-25).
  *
@@ -23,11 +23,11 @@ function KeyStatusBadge({ entry }: { entry: ApiRegistryEntry }) {
     );
   }
   return entry.keyStatus === 'CONFIGURED' ? (
-    <span className="rounded border border-[#32D74B]/40 bg-[#32D74B]/10 px-2 py-0.5 font-mono text-[10px] text-[#32D74B]">
+    <span className="rounded border border-[#00B7FF]/40 bg-[#00B7FF]/10 px-2 py-0.5 font-mono text-[10px] text-[#00B7FF]">
       CONFIGURED · {entry.keyName}
     </span>
   ) : (
-    <span className="rounded border border-[#FF453A]/40 bg-[#FF453A]/10 px-2 py-0.5 font-mono text-[10px] text-[#FF453A]">
+    <span className="rounded border border-white/15 bg-[#151515] px-2 py-0.5 font-mono text-[10px] text-[#B8B8B8]">
       NOT_CONFIGURED · {entry.keyName}
     </span>
   );
@@ -60,26 +60,26 @@ function EntryRow({ entry }: { entry: ApiRegistryEntry }) {
       </div>
       <div className="grid gap-1 font-mono text-[11px] leading-relaxed text-white/75 sm:grid-cols-2">
         <div>
-          <span className="text-white/45">MONTHLY LIMIT · </span>
+          <span className="text-white/60">MONTHLY LIMIT · </span>
           {entry.monthlyLimit === 'UNKNOWN' ? (
             <span className="text-white/60">UNKNOWN</span>
           ) : (
             <span className="text-white">{entry.monthlyLimit.toLocaleString()} / month</span>
           )}
           {entry.monthlyLimitSource ? (
-            <span className="text-white/45"> ({entry.monthlyLimitSource})</span>
+            <span className="text-white/60"> ({entry.monthlyLimitSource})</span>
           ) : null}
         </div>
         <div>
-          <span className="text-white/45">COST CLASS · </span>
+          <span className="text-white/60">COST CLASS · </span>
           <span className="text-white">{entry.costClass}</span>
         </div>
         <div>
-          <span className="text-white/45">USAGE · </span>
+          <span className="text-white/60">USAGE · </span>
           <span className="text-white/60">UNKNOWN (unmeasured — no usage metering exists in the app)</span>
         </div>
         <div>
-          <span className="text-white/45">FALLBACK · </span>
+          <span className="text-white/60">FALLBACK · </span>
           {hasFallback ? (
             <span className="text-white">
               {entry.fallbackOrder.join(' → ')}

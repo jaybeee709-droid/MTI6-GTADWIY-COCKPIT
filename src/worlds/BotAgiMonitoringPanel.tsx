@@ -71,7 +71,7 @@ export function BotAgiMonitoringPanel() {
             ? ` Task kinds recorded ${tick.kindCoverage.recorded.length}/${tick.kindCoverage.totalKinds}; not yet recorded: ${tick.kindCoverage.notYetRecorded.join(', ') || 'none'}.`
             : ' Task-kind coverage UNKNOWN.'}
         </p>
-        <p className="mt-1 text-[11px] leading-relaxed text-zinc-500">{tick.note}</p>
+        <p className="mt-1 text-[11px] leading-relaxed text-zinc-400">{tick.note}</p>
         <p className="mt-2 text-[11px] leading-relaxed text-zinc-400">
           Harvester lanes ({board.harvesters.policyId}): covered on latest tick{' '}
           {unknown(board.harvesters.lanesCoveredOnLatestTick)}/{board.harvesters.laneCount}
@@ -117,11 +117,11 @@ export function BotAgiMonitoringPanel() {
                   {d.byState.GATED} · BLOCKED_BY_LADDER {d.byState.BLOCKED_BY_LADDER} · FAILED{' '}
                   {d.byState.FAILED}
                 </p>
-                <p className="mt-1 text-[11px] leading-relaxed text-zinc-500">{d.exitCriteriaNote}</p>
+                <p className="mt-1 text-[11px] leading-relaxed text-zinc-400">{d.exitCriteriaNote}</p>
               </div>
             ))}
           </div>
-          <p className="mt-2 text-[11px] leading-relaxed text-zinc-500">{board.curriculum.note}</p>
+          <p className="mt-2 text-[11px] leading-relaxed text-zinc-400">{board.curriculum.note}</p>
         </div>
       )}
 
@@ -130,7 +130,7 @@ export function BotAgiMonitoringPanel() {
           <div key={row.principalId} className="rounded-md border border-[#2a2a3a] bg-[#12121c] p-3">
             <div className="text-xs font-bold tracking-wide text-white">{row.principal}</div>
             <p className="mt-1 text-[11px] leading-relaxed text-zinc-300">{row.job}</p>
-            <p className="mt-1 text-[11px] leading-relaxed text-zinc-500">
+            <p className="mt-1 text-[11px] leading-relaxed text-zinc-400">
               Job-card APIs (names only): {row.jobApis.join(', ') || 'UNKNOWN'}
             </p>
             {row.assignments === null ? (
@@ -165,7 +165,7 @@ export function BotAgiMonitoringPanel() {
                 ? 'DEX practice evidence UNKNOWN on this device.'
                 : `DEX practice: ${row.practice.outcomes} outcome(s) (OBSERVED ${row.practice.byState.OBSERVED}, NO_DATA ${row.practice.byState.NO_DATA}, NOT_CONNECTED ${row.practice.byState.NOT_CONNECTED}, FAILED ${row.practice.byState.FAILED}), depth ${row.practice.depthOutcomes}, workspaces ${row.practice.workspaces.length}, curriculum remaining ${row.practice.curriculumRemaining}${row.practice.nextRemaining ? `; next: Day ${row.practice.nextRemaining.day} ${row.practice.nextRemaining.title}` : ''}.`}
             </p>
-            <p className="mt-1 text-[11px] leading-relaxed text-zinc-500">
+            <p className="mt-1 text-[11px] leading-relaxed text-zinc-400">
               {row.memory === null
                 ? 'Memory/lessons UNKNOWN.'
                 : `Memory naming ${row.principal}: ${row.memory.activeNamingPrincipal} active (${row.memory.staleNamingPrincipal} stale); active lessons naming ${row.principal} in source: ${row.memory.activeLessonsNamingPrincipal}.`}
@@ -174,7 +174,7 @@ export function BotAgiMonitoringPanel() {
         ))}
       </div>
 
-      <p className="mt-3 text-[11px] leading-relaxed text-zinc-500">
+      <p className="mt-3 text-[11px] leading-relaxed text-zinc-400">
         Angels stay in their separate registry — never Tribe members, never rows here. Counts are
         counts of records, never a ranking or grade; UNKNOWN is never zero. Execution DISABLED;
         IndexedDB unchanged (v3).

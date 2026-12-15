@@ -30,7 +30,7 @@
  * API is unchanged: the only export is BotOperations.
  */
 import type { FC } from 'react';
-import { SPACE_BG } from './CryptoWorld';
+import { SPACE_BG } from '../space-bg';
 import { useBotOperationsState } from './BotOperations-core';
 import { BotOpsHeader } from './BotOperations-header';
 import { WorkbenchSection } from './BotOperations-workbench';
@@ -55,6 +55,8 @@ import { BotKnowledgeSection } from './BotOperations-knowledge';
 import { GithubIntelSection } from './BotOperations-github';
 import { BotCapabilityBoard } from './BotCapabilityBoard';
 import { BotPresenceBoard } from './BotPresenceBoard';
+import { StarCommandPanel } from './StarCommandPanel';
+import { StarCommandWorkersPanel } from './StarCommandWorkersPanel';
 
 export const BotOperations: FC = () => {
   const ops = useBotOperationsState();
@@ -62,7 +64,9 @@ export const BotOperations: FC = () => {
     <div className="min-h-screen bg-[#050505] text-white p-4 md:p-6 space-y-5" style={SPACE_BG}>
       <BotOpsHeader ops={ops} />
       <BotCapabilityBoard />
+      <StarCommandPanel />
       <BotPresenceBoard />
+      <StarCommandWorkersPanel />
       <WorkbenchSection ops={ops} />
       <BotResearchSection />
       <GmailDriveIntakeSection />

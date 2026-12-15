@@ -47,7 +47,40 @@ export default defineConfig({
         // Daniel taps CONNECT WALLET; keep it out of the offline
         // precache so install weight does not grow for a
         // network-only action.
-        globIgnores: ['**/walletconnect-provider.js'],
+        // Lane L (Dec 14, 2026): worlds/screens are lazy chunks
+        // (assets/world-*.js) — precache carries shell + globe
+        // entry only; world chunks are runtime-cached CacheFirst
+        // on first visit (hashed filenames are immutable), so
+        // visited worlds work offline and unvisited ones report
+        // NOT_CACHED honestly in-app. Duplicate/unreferenced
+        // icons (byte-identical copies of pwa-192/pwa-512, and
+        // icons/icon.svg referenced nowhere) also leave the
+        // precache; the files are still served online.
+        globIgnores: [
+          '**/walletconnect-provider.js',
+          '**/assets/world-*.js',
+          'apple-touch-icon.png',
+          'icons/icon-512.png',
+          'icons/icon.svg',
+        ],
+        runtimeCaching: [
+          {
+            // Lazy world/screen chunks: cache on first visit.
+            urlPattern: /\/assets\/world-[^/]+\.js$/,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'mti6-worlds',
+              expiration: { maxEntries: 80, maxAgeSeconds: 30 * 24 * 60 * 60 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
+            // API/data responses are never SW-cached: cached
+            // prices or telemetry would fake freshness.
+            urlPattern: /\/api\//,
+            handler: 'NetworkOnly',
+          },
+        ],
         // v236: the app bundle passed the 2 MiB default precache
         // limit (2.1 MB) as the camera registry grew. The limit
         // is a service-worker precache setting, not a code size
@@ -71,5 +104,13 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     sourcemap: false,
+    rollupOptions: {
+      output: {
+        // Lane L: deterministic lazy-chunk names so the PWA
+        // precache can exclude world chunks (runtime-cached
+        // instead) while the entry stays precached.
+        chunkFileNames: 'assets/world-[name]-[hash].js',
+      },
+    },
   },
 });

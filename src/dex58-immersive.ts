@@ -7,7 +7,7 @@
  * This module is presentation + honesty truth only: it mounts no
  * provider, flips no status and claims no figure. Counts are
  * DERIVED from workspacePanelCoverage() + MODE_SUITABLE_IDS and
- * quoted distinctly — 53/58 live + 5 structured, modes 31,
+ * quoted distinctly — 56/58 live + 2 structured, modes 31,
  * bots 58/58 — never collapsed into "58 live". UNKNOWN is never
  * zero, absence never green, red only for a confirmed active
  * alert (none claimed here), no score, execution/signing DISABLED
@@ -103,9 +103,10 @@ export interface WeakestLiveNote {
 }
 
 /** Track C: thinnest live screens, from the 2026-12-13 depth
- *  audit. Every note keeps the screen LIVE_PANEL (its governed
- *  leg is real) while refusing to let a thin or context-only leg
- *  read as full subject coverage. */
+ *  audit, plus identity/gamefi/socialfi opened 2026-12-14 on
+ *  thin category-context legs. Every note keeps the screen
+ *  LIVE_PANEL (its governed leg is real) while refusing to let
+ *  a thin or context-only leg read as full subject coverage. */
 export const WEAKEST_LIVE_NOTES: Record<string, WeakestLiveNote> = {
   opportunities: {
     workspaceId: 'opportunities',
@@ -191,6 +192,24 @@ export const WEAKEST_LIVE_NOTES: Record<string, WeakestLiveNote> = {
     notObserved: 'No tranche, pool credit quality, default or recovery figure — lending yields do not observe structured credit.',
     nextEvidence: 'A governed structured-credit source recorded in the registry with tranche-level provenance, no blended score.',
   },
+  identity: {
+    workspaceId: 'identity',
+    observes: 'DefiLlama Identity & Reputation category context plus Snapshot ENS-anchored space-registry rows, keyless and probed 2026-12-14 — protocol and space existence only; null TVL reads UNKNOWN, never zero.',
+    notObserved: 'No personhood or credential verification is observed: personhood/credential leg is NOT_CONNECTED, and a category row or Snapshot space is never proof of a unique person.',
+    nextEvidence: 'A governed personhood/credential source recorded in the registry after a keyless probe, with per-credential provenance — never inferred from category or space records.',
+  },
+  gamefi: {
+    workspaceId: 'gamefi',
+    observes: 'DefiLlama Gaming category context, keyless and probed 2026-12-14 (97 protocols) — game-economy protocol context with protocol-reported TVL only.',
+    notObserved: 'No player activity is observed: player-activity/rewards leg is NOT_CONNECTED, and protocol TVL is not players, sessions or rewards truth.',
+    nextEvidence: 'A governed player-activity source recorded in the registry after a keyless probe, labelled per game and chain before any activity figure shows.',
+  },
+  socialfi: {
+    workspaceId: 'socialfi',
+    observes: 'DefiLlama SoFi category context, keyless and probed 2026-12-14 (86 protocols) — social-economy protocol context with protocol-reported TVL only.',
+    notObserved: 'No social feed is observed: social-feed/follower leg is NOT_CONNECTED, and protocol TVL is not follower counts, posts or audience.',
+    nextEvidence: 'A governed social-graph/feed source recorded in the registry after a keyless probe, with per-account provenance — never derived from protocol TVL.',
+  },
 };
 
 export function weakestLiveNoteFor(id: string): WeakestLiveNote | null {
@@ -201,7 +220,7 @@ export function dex58ImmersiveViolations(): string[] {
   const bad: string[] = [];
   const c = dex58Counts();
   if (c.total !== 58) bad.push(`total:${c.total}`);
-  if (c.live !== 53 || c.structured !== 5) bad.push(`live-structured:${c.live}+${c.structured}`);
+  if (c.live !== 56 || c.structured !== 2) bad.push(`live-structured:${c.live}+${c.structured}`);
   if (c.modes !== 31) bad.push(`modes:${c.modes}`);
   if (c.bots !== 58) bad.push(`bots:${c.bots}`);
   for (const [group, accent] of Object.entries(DEX58_GROUP_ACCENT))

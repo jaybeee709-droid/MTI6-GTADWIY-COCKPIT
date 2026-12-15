@@ -92,6 +92,7 @@ export const ROW_STYLE: React.CSSProperties = {
 };
 
 export const SMALL_BUTTON_STYLE: React.CSSProperties = {
+  minHeight: 44,
   padding: '3px 9px',
   borderRadius: 6,
   border: '1px solid #2a3348',
@@ -102,6 +103,7 @@ export const SMALL_BUTTON_STYLE: React.CSSProperties = {
 };
 
 export const REFRESH_BUTTON_STYLE: React.CSSProperties = {
+  minHeight: 44,
   padding: '6px 12px',
   borderRadius: 6,
   border: '1px solid #2a3348',

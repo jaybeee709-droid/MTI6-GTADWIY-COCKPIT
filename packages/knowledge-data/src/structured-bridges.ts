@@ -1,8 +1,9 @@
 /* Structured pipeline bridges (2026-12-14, Lane 2 DEX58;
- * structured-7 depth lane same day mounted opportunities + risk
- * on their probed governed legs — 53/58 live + 5 structured).
+ * structured-7 depth lane mounted opportunities + risk, then
+ * owner ruling 2026-12-14 opened identity/gamefi/socialfi on
+ * probed keyless legs — 56/58 live + 2 structured).
  *
- * The 5 structured screens (53/58 live + 5 structured, modes 31,
+ * The 2 structured screens (56/58 live + 2 structured, modes 31,
  * bots 58/58 — counts never collapse) each get a named pipeline
  * bridge: candidate governed sources that COULD observe the
  * subject, with access class, cost class, provenance fields,
@@ -12,10 +13,10 @@
  * A bridge is a PIPELINE, not a mount: every candidate below is
  * NOT_CONNECTED on its screen until it is recorded in the
  * registry for that workspace and probed keyless. Naming a
- * candidate is never coverage. identity/gamefi/socialfi stay
- * OWNER_GATED (kept-A, 2026-12-12): their bridges are drafts
- * behind the owner gate + a canonical Major Activity, and
- * nothing here opens a seat or invents a major. No figure, no
+ * candidate is never coverage. identity/gamefi/socialfi gate
+ * was LIFTED by owner ruling 2026-12-14 and those screens are
+ * mounted live (workspace-live-panels); their bridges retired.
+ * No figure, no
  * score, UNKNOWN is never zero, execution/signing DISABLED.
  *
  * Readiness is derived ONLY from recorded local evidence the
@@ -132,6 +133,29 @@ export const STRUCTURED_BRIDGES: Record<string, StructuredBridge> = {
           notLiveBecause: 'The only probed instance returns no data from here, and community-mapped records are unverified besides: D6 keeps crypto sphere-only until a sourced, verified dataset is recorded. Screen stays structured.',
         },
       }),
+      C({
+        provider: 'BTC Map API (community BTC-accepting place records, candidate)',
+        observes: 'Community-mapped BTC-accepting place records with OSM provenance — sourced but UNVERIFIED by the owner, never pin truth',
+        access: 'KEYLESS_PUBLIC', costClass: 'FREE_WITH_LIMITS',
+        endpointShape: 'GET places with bounded limit + named fields (keyless, read-only)',
+        provenanceFields: ['place id', 'OSM element id', 'coordinates as mapped', 'community verified_at as recorded', 'observedAt', 'owner verification state'],
+        fallback: 'Registry-count sphere (already recorded) → NO_DATA pins, sphere-only (D6)',
+        cacheTtlSeconds: 86400, downState: 'NO_DATA',
+        probeFirst: 'Probe recorded 2026-12-14 (below); an owner verification ruling per record class required before any pin renders — community verified_at is not owner verification',
+        probeRecord: {
+          probedAt: '2026-12-14T22:06Z',
+          registryIds: ['btcmap-api'],
+          endpoints: [
+            {
+              label: 'BTC Map places (limit 2, named fields)', httpStatus: 200,
+              cors: 'reflected origin', bytesObserved: 322,
+              shapeNote: 'JSON array of place records (id/name/lat/lon/icon/osm_id/updated_at; verified_at present on some records, absent on others — absence recorded, never filled); 0.8 s',
+            },
+          ],
+          limitsNote: 'No rate-limit headers observed; limits UNKNOWN, never assumed unlimited.',
+          notLiveBecause: 'Reachable and sourced, but records are community-mapped (OSM-derived) and owner-unverified: D6 keeps crypto sphere-only until records are owner-verified one by one or by ruled record class. Screen stays structured; no pins mounted.',
+        },
+      }),
     ],
   },
   encyclopedia: {
@@ -161,87 +185,6 @@ export const STRUCTURED_BRIDGES: Record<string, StructuredBridge> = {
           limitsNote: 'No rate-limit headers observed; limits UNKNOWN, never assumed unlimited.',
           notLiveBecause: 'A protocol listing is existence evidence for protocol entities only; encyclopedia records stay UNVERIFIED until a per-record-class promotion ruling matches identity anchors one by one. Screen stays structured.',
         },
-      }),
-    ],
-  },
-  identity: {
-    workspaceId: 'identity', state: 'OWNER_GATED',
-    bridgeState: 'OWNER_GATED_PIPELINE_DRAFT',
-    recordedBase: 'ENS recorded only as a verified Snapshot governance space — recorded, NOT mounted.',
-    candidates: [
-      C({
-        provider: 'ENS public resolver via public Ethereum RPC eth_call (candidate, behind the gate)',
-        observes: 'Name resolution records for named identities — only after the seat opens',
-        access: 'KEYLESS_PUBLIC', costClass: 'FREE_WITH_LIMITS',
-        endpointShape: 'eth_call to ENS registry/resolver via governed public RPC leg (read-only)',
-        provenanceFields: ['name identity anchor', 'resolver', 'block number', 'observedAt'],
-        fallback: 'Recorded Snapshot governance space only → NO_DATA identity feed, seat stays sealed',
-        cacheTtlSeconds: 900, downState: 'OWNER_GATED',
-        probeFirst: 'Owner opens seat + canonical Major Activity recorded FIRST; only then probe + registry-record the source',
-      }),
-      C({
-        provider: 'Snapshot space registry read (candidate, behind the gate)',
-        observes: 'Governance-space identity records as recorded by Snapshot — space existence, not personhood',
-        access: 'KEYLESS_PUBLIC', costClass: 'FREE_WITH_LIMITS',
-        endpointShape: 'GraphQL space query via governed Snapshot leg (read-only)',
-        provenanceFields: ['space id', 'ens anchor as recorded', 'observedAt'],
-        fallback: 'Recorded Snapshot governance space only → NO_DATA identity feed, seat stays sealed',
-        cacheTtlSeconds: 900, downState: 'OWNER_GATED',
-        probeFirst: 'Owner opens seat + canonical Major Activity recorded FIRST; only then probe + registry-record the source',
-      }),
-    ],
-  },
-  gamefi: {
-    workspaceId: 'gamefi', state: 'OWNER_GATED',
-    bridgeState: 'OWNER_GATED_PIPELINE_DRAFT',
-    recordedBase: 'Owner-gated checklist only; no game-economy source recorded, no candidate named as coverage.',
-    candidates: [
-      C({
-        provider: 'DefiLlama Protocols category read (candidate, behind the gate; category name verified at probe time)',
-        observes: 'Protocol-reported game-economy context — not player activity, not rewards truth',
-        access: 'KEYLESS_PUBLIC', costClass: 'FREE_WITH_LIMITS',
-        endpointShape: 'GET protocols filtered by recorded category (keyless)',
-        provenanceFields: ['protocol identity anchor', 'category', 'chains', 'observedAt'],
-        fallback: 'Gated checklist only → NO_DATA play/rewards layer, arena stays dark',
-        cacheTtlSeconds: 900, downState: 'OWNER_GATED',
-        probeFirst: 'Owner opens seat + canonical Major Activity recorded FIRST; verify category exists before naming it',
-      }),
-      C({
-        provider: 'DefiLlama Fees Overview category read (candidate, behind the gate)',
-        observes: 'Protocol-reported fee context for game-economy protocols — not player activity, not rewards truth',
-        access: 'KEYLESS_PUBLIC', costClass: 'FREE_WITH_LIMITS',
-        endpointShape: 'GET fees overview filtered by recorded category (keyless)',
-        provenanceFields: ['protocol identity anchor', 'category', 'chains', 'observedAt'],
-        fallback: 'Gated checklist only → NO_DATA layer, seat stays sealed',
-        cacheTtlSeconds: 900, downState: 'OWNER_GATED',
-        probeFirst: 'Owner opens seat + canonical Major Activity recorded FIRST; verify category exists before naming it',
-      }),
-    ],
-  },
-  socialfi: {
-    workspaceId: 'socialfi', state: 'OWNER_GATED',
-    bridgeState: 'OWNER_GATED_PIPELINE_DRAFT',
-    recordedBase: 'Owner-gated checklist only; no social-economy source recorded, no feed invented.',
-    candidates: [
-      C({
-        provider: 'DefiLlama Protocols category read (candidate, behind the gate; category name verified at probe time)',
-        observes: 'Protocol-reported social-economy context — not follower counts, not a social feed',
-        access: 'KEYLESS_PUBLIC', costClass: 'FREE_WITH_LIMITS',
-        endpointShape: 'GET protocols filtered by recorded category (keyless)',
-        provenanceFields: ['protocol identity anchor', 'category', 'chains', 'observedAt'],
-        fallback: 'Gated checklist only → NO_DATA social feed, commons stays sealed',
-        cacheTtlSeconds: 900, downState: 'OWNER_GATED',
-        probeFirst: 'Owner opens seat + canonical Major Activity recorded FIRST; verify category exists before naming it',
-      }),
-      C({
-        provider: 'Snapshot space registry read (candidate, behind the gate)',
-        observes: 'Governance-space presence for social protocols — not follower counts, not a social feed',
-        access: 'KEYLESS_PUBLIC', costClass: 'FREE_WITH_LIMITS',
-        endpointShape: 'GraphQL space query via governed Snapshot leg (read-only)',
-        provenanceFields: ['protocol identity anchor', 'category', 'chains', 'observedAt'],
-        fallback: 'Gated checklist only → NO_DATA layer, seat stays sealed',
-        cacheTtlSeconds: 900, downState: 'OWNER_GATED',
-        probeFirst: 'Owner opens seat + canonical Major Activity recorded FIRST; verify category exists before naming it',
       }),
     ],
   },
@@ -294,28 +237,35 @@ export function structuredBridgeReadiness(
   const lines: string[] = [bridge.recordedBase];
   let growing = false;
   if (id === 'encyclopedia') {
-    const entries = inputs.encyclopediaEntries ?? 0;
-    const verified = inputs.encyclopediaVerified ?? 0;
-    lines.push(`Recorded entries: ${entries}; externally verified: ${verified} — promotion is per record, never wholesale.`);
-    growing = verified > 0;
+    // Missing input is UNKNOWN, never 0 (honesty-counts pin).
+    const entries = inputs.encyclopediaEntries;
+    const verified = inputs.encyclopediaVerified;
+    lines.push(`Recorded entries: ${entries ?? 'UNKNOWN'}; externally verified: ${verified ?? 'UNKNOWN'} — promotion is per record, never wholesale.`);
+    growing = (verified ?? 0) > 0;
   } else if (id === 'globe') {
-    const total = inputs.registryTotal ?? 0;
-    const locs = inputs.verifiedLocations ?? 0;
-    lines.push(`Registry: ${total} workspaces measured; verified crypto locations: ${locs} recorded.`);
-    growing = locs > 0;
+    const total = inputs.registryTotal;
+    const locs = inputs.verifiedLocations;
+    lines.push(`Registry: ${total ?? 'UNKNOWN'} workspaces measured; verified crypto locations: ${locs ?? 'UNKNOWN'} recorded.`);
+    growing = (locs ?? 0) > 0;
   }
-  const probe = bridge.candidates.find((c) => c.probeRecord)?.probeRecord;
-  if (bridge.bridgeState === 'REGISTRY_RECORDED_PROBED_NOT_MOUNTED' && probe) {
-    // A probe that returned no usable data (e.g. globe Overpass
-    // ban body) is evidence of a closed door, not growing cover.
-    if (probe.endpoints.some((e) => e.httpStatus === 200 && !/banned|error body/i.test(e.shapeNote)))
-      growing = true;
-    lines.push(
-      `Probe evidence recorded ${probe.probedAt}: ${probe.endpoints
-        .map((e) => `${e.label} HTTP ${e.httpStatus}, CORS ${e.cors}`)
-        .join('; ')}. Registry: ${probe.registryIds.join(', ')}. ${probe.limitsNote}`,
-    );
-    lines.push(`Still not mounted: ${probe.notLiveBecause}`);
+  const probes = bridge.candidates
+    .map((c) => c.probeRecord)
+    .filter((p): p is BridgeProbeRecord => !!p);
+  if (bridge.bridgeState === 'REGISTRY_RECORDED_PROBED_NOT_MOUNTED' && probes.length) {
+    for (const probe of probes) {
+      // A probe that returned no usable data (e.g. globe Overpass
+      // ban body) is evidence of a closed door, not growing cover.
+      // A reachable-but-unverified source (e.g. BTC Map) grows the
+      // recorded evidence base only — never coverage, never pins.
+      if (probe.endpoints.some((e) => e.httpStatus === 200 && !/banned|error body/i.test(e.shapeNote)))
+        growing = true;
+      lines.push(
+        `Probe evidence recorded ${probe.probedAt}: ${probe.endpoints
+          .map((e) => `${e.label} HTTP ${e.httpStatus}, CORS ${e.cors}`)
+          .join('; ')}. Registry: ${probe.registryIds.join(', ')}. ${probe.limitsNote}`,
+      );
+      lines.push(`Still not mounted: ${probe.notLiveBecause}`);
+    }
   } else {
     lines.push('Candidate bridge stays NOT_CONNECTED on this screen until registry-recorded and probed.');
   }
@@ -329,7 +279,7 @@ export function structuredBridgeReadiness(
 export function structuredBridgeViolations(): string[] {
   const bad: string[] = [];
   const ids = Object.keys(STRUCTURED_BRIDGES).sort();
-  const expected = ['encyclopedia', 'gamefi', 'globe', 'identity', 'socialfi'];
+  const expected = ['encyclopedia', 'globe'];
   if (JSON.stringify(ids) !== JSON.stringify(expected)) bad.push(`bridge-ids:${ids.join(',')}`);
   for (const bridge of Object.values(STRUCTURED_BRIDGES)) {
     const w = CRYPTO_WORKSPACES.find((x) => x.id === bridge.workspaceId);

@@ -15,7 +15,7 @@ import { deriveEarningsReview, EARNINGS_REVIEW_AFTER_DAYS } from '../opportunity
 export const EarningsReviewPanel: React.FC<{ records: EarningsOpportunity[] }> = ({ records }) => {
   const review = useMemo(() => deriveEarningsReview(records), [records]);
   return (
-    <section className="space-y-3 rounded-xl border border-white/10 bg-[#101010] p-4">
+    <section className="space-y-3 rounded-xl border border-[#2E7CF6]/20 bg-[#0B1226] p-4">
       <div>
         <p className="font-mono text-xs text-[#00B7FF]">EARNINGS REVIEW QUEUE — RECORDED RECORDS ONLY</p>
         <p className="mt-1 font-mono text-[10px] leading-relaxed text-[#B8B8B8]">
@@ -39,7 +39,7 @@ export const EarningsReviewPanel: React.FC<{ records: EarningsOpportunity[] }> =
       ) : (
         <div className="space-y-2">
           {review.queue.map((item) => (
-            <div key={item.id} className="rounded-lg border border-white/10 bg-[#151515] px-3 py-2">
+            <div key={item.id} className="rounded-lg border border-[#2E7CF6]/20 bg-[#0E1834]/80 px-3 py-2">
               <p className="text-xs font-semibold text-white">
                 {item.title} <span className="font-mono text-[9px] text-[#B8B8B8]">{item.category} · UNVERIFIED</span>
               </p>

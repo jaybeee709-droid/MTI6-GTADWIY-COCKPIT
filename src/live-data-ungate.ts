@@ -1,6 +1,7 @@
 /* Ungate live observation (Daniel ruling 2026-12-12: proceed despite
  * check; CEX OBSERVATION ONLY; ai-compute/modular = lens B;
- * identity/gamefi/socialfi keep gated A; wallet read-only).
+ * identity/gamefi/socialfi gate LIFTED by owner ruling 2026-12-14
+ * ("Open all three gated screens"); wallet read-only).
  * Keyless public read-only sources only. No account, key, signing,
  * execution, score, or invented figure. UNKNOWN/NO_DATA honest. */
 import { governed, fetchJson, fetchJsonPost, isRecord, type Observation } from './live-data-core';
@@ -9,7 +10,7 @@ export interface UngateRow { label: string; value: string; detail?: string }
 export type UngateKind =
   | 'prediction' | 'oracle' | 'insurance' | 'rwa' | 'nftfi' | 'depin'
   | 'validators' | 'nodes' | 'rpc' | 'security' | 'flash-loans' | 'cex'
-  | 'ai-lens' | 'modular-lens';
+  | 'ai-lens' | 'modular-lens' | 'identity' | 'gamefi' | 'socialfi';
 
 const TTL = 5 * 60 * 1000;
 const s = (v: unknown): string | null => typeof v === 'string' && v ? v : typeof v === 'number' && Number.isFinite(v) ? String(v) : null;
@@ -80,6 +81,19 @@ export function fetchUngate(kind: UngateKind): Promise<Observation<UngateRow[]>>
     } else if (kind === 'rwa') { source = 'DefiLlama Protocols category RWA (keyless)'; rows = await llamaCategory(['RWA']); }
     else if (kind === 'nftfi') { source = 'DefiLlama Protocols category NFT Lending (keyless)'; rows = await llamaCategory(['NFT Lending']); }
     else if (kind === 'depin' || kind === 'ai-lens') { source = 'DefiLlama Protocols category DePIN (keyless)'; rows = await llamaCategory(['DePIN']); if (kind === 'ai-lens') rows = rows.map(r => ({ ...r, detail: 'AI-compute LENS over DePIN major (ruling B) · ' + (r.detail ?? '') })); }
+    else if (kind === 'gamefi') { source = 'DefiLlama Protocols category Gaming (keyless, probed 2026-12-14: HTTP 200, CORS *, 97 rows, limits UNKNOWN)'; rows = await llamaCategory(['Gaming']); rows = rows.map(r => ({ ...r, detail: (r.detail ?? '') + ' · game-economy protocol context, not player activity or rewards truth' })); }
+    else if (kind === 'socialfi') { source = 'DefiLlama Protocols category SoFi (keyless, probed 2026-12-14: HTTP 200, CORS *, 86 rows, limits UNKNOWN)'; rows = await llamaCategory(['SoFi']); rows = rows.map(r => ({ ...r, detail: (r.detail ?? '') + ' · social-economy protocol context, not follower counts or a social feed' })); }
+    else if (kind === 'identity') {
+      source = 'DefiLlama Protocols category Identity & Reputation + Snapshot space registry (keyless, probed 2026-12-14)';
+      rows = await llamaCategory(['Identity & Reputation']);
+      rows = rows.map(r => ({ ...r, detail: (r.detail ?? '') + ' · identity-protocol context; null TVL reads UNKNOWN, never zero; not personhood proof' }));
+      try {
+        const d: any = await fetchJsonPost('https://hub.snapshot.org/graphql', { query: '{ spaces(first:5, orderBy:"created", orderDirection:desc){ id name network followersCount } }' });
+        const spaces = d?.data?.spaces;
+        if (Array.isArray(spaces)) for (const sp of spaces.slice(0, 5))
+          rows.push({ label: `Snapshot space ${sp.id}`, value: String(sp.name ?? 'name UNKNOWN'), detail: `ENS-anchored governance-space identity as recorded by Snapshot · network ${sp.network ?? 'UNKNOWN'} · space existence, not personhood` });
+      } catch { /* identity category leg stands; space leg NO_DATA, never invented */ }
+    }
     else if (kind === 'modular-lens') {
       source = 'DefiLlama Chains (keyless) — modular/L2 lens';
       const d = await fetchJson('https://api.llama.fi/v2/chains');
@@ -100,4 +114,4 @@ export function fetchUngate(kind: UngateKind): Promise<Observation<UngateRow[]>>
   });
 }
 
-export const UNGATE_KINDS: UngateKind[] = ['prediction','oracle','insurance','rwa','nftfi','depin','validators','nodes','rpc','security','flash-loans','cex','ai-lens','modular-lens'];
+export const UNGATE_KINDS: UngateKind[] = ['prediction','oracle','insurance','rwa','nftfi','depin','validators','nodes','rpc','security','flash-loans','cex','ai-lens','modular-lens','identity','gamefi','socialfi'];

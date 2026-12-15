@@ -163,9 +163,9 @@ check('live run is 976 nodes / 1,026 edges', (() => {
   const r = km.queryWorldEngine('LIVE');
   return r.run !== null && r.run.nodes === 976 && r.run.edges === 1026;
 })());
-check('frozen run is 892 nodes / 960 edges', (() => {
+check('frozen run is 895 nodes / 960 edges', (() => {
   const r = km.queryWorldEngine('FROZEN');
-  return r.run !== null && r.run.nodes === 892 && r.run.edges === 960;
+  return r.run !== null && r.run.nodes === 895 && r.run.edges === 960;
 })());
 check('cross-run edge refused', km.createCrossRunEdge('LIVE', 'FROZEN').error !== null);
 check('combined answers never present a single merged count', (() => {

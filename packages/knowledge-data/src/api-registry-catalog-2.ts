@@ -91,7 +91,7 @@ export const API_REGISTRY_PART_2: ApiRegistryEntry[] = [
     costClass: 'FREEMIUM',
     wired: true,
     wiredNote:
-      'live-data.ts protocol index (chain [DefiLlama Protocols] only). Lending Center live panel (2026-12-03): protocol identity slice (aave-v3, aave-v2, compound-v3, kamino-lend). Encyclopedia existence-evidence use registry-recorded + keyless-probed 2026-12-14 (HTTP 200, CORS *, 9,249 rows, 9.89 MB, no rate-limit headers, limits UNKNOWN); structured screen NOT mounted, records stay UNVERIFIED pending promotion ruling.',
+      'live-data.ts protocol index (chain [DefiLlama Protocols] only). Lending Center live panel (2026-12-03): protocol identity slice (aave-v3, aave-v2, compound-v3, kamino-lend). Encyclopedia existence-evidence use registry-recorded + keyless-probed 2026-12-14 (HTTP 200, CORS *, 9,249 rows, 9.89 MB, no rate-limit headers, limits UNKNOWN); structured screen NOT mounted, records stay UNVERIFIED pending promotion ruling. Identity/GameFi/SocialFi category-read use opened by owner ruling 2026-12-14 (open gated three: identity/gamefi/socialfi); keyless-probed 2026-12-14 ~22:13Z (GET https://api.llama.fi/protocols HTTP 200, CORS *, categories present: Gaming 97 rows, SoFi 86, Identity & Reputation 4, no rate-limit headers, limits UNKNOWN); mounted via live-data-ungate.ts fetchUngate kinds identity/gamefi/socialfi; TVL is protocol-reported context only, null TVL = UNKNOWN never zero.',
   },
   {
     id: 'defillama-chains',
@@ -408,7 +408,7 @@ export const API_REGISTRY_PART_2: ApiRegistryEntry[] = [
     usageNote: USAGE_UNKNOWN_NOTE,
     costClass: 'FREE_KEYLESS',
     wired: true,
-    wiredNote: 'live-data-depth2.ts mempool mining hashrate/difficulty + live-data-prices.ts fetchBitcoinTip fallback lane (Blockstream Esplora -> mempool.space tip height). Read-only; broadcasting never exposed.',
+    wiredNote: 'live-data-depth2.ts mempool mining hashrate/difficulty + live-data-mining.ts pools/reward-stats/blocks/fees (probed keyless 2026-12-14, CORS *, limits UNKNOWN) + live-data-prices.ts fetchBitcoinTip fallback lane (Blockstream Esplora -> mempool.space tip height). Read-only; broadcasting never exposed.',
   },
   {
     id: 'blockstream-esplora',
@@ -648,7 +648,7 @@ export const API_REGISTRY_PART_2: ApiRegistryEntry[] = [
     usageNote: USAGE_UNKNOWN_NOTE,
     costClass: 'FREE_KEYLESS',
     wired: true,
-    wiredNote: 'live-data-surfaces.ts fetchGovernanceProposals (hub.snapshot.org GraphQL, chain [Snapshot GraphQL] only). Read-only; no vote is cast.',
+    wiredNote: 'live-data-surfaces.ts fetchGovernanceProposals (hub.snapshot.org GraphQL, chain [Snapshot GraphQL] only). Read-only; no vote is cast. Space-registry read mounted on the identity screen 2026-12-14 under the owner ruling opening the gated three (identity/gamefi/socialfi): space existence/ENS anchor only, not personhood; keyless-probed 2026-12-14 ~22:13Z (POST https://hub.snapshot.org/graphql spaces query HTTP 200, CORS *, ratelimit 100/60s headers observed, ENS-anchored space ids returned).',
   },
   {
     id: 'blockscout-balances',
@@ -1026,5 +1026,26 @@ export const API_REGISTRY_PART_2: ApiRegistryEntry[] = [
     costClass: 'FREE_WITH_LIMITS',
     wired: false,
     wiredNote: 'Not wired (D2, later follow-on). Globe place-record candidate keyless-probed 2026-12-14: overpass-api.de returns a permanent-ban error body for this egress (HTTP 200, 225 B, CORS *), no data returned; structured screen NOT mounted, D6 sphere-only stands.',
+  },
+  {
+    id: 'btcmap-api',
+    name: 'BTC Map API (community BTC-accepting places)',
+    provider: 'BTC Map (open-source, OSM-derived)',
+    category: 'geo',
+    assignedPrincipal: 'tribe-asher',
+    keyName: null,
+    keyStatus: 'NOT_CONFIGURED',
+    keyNote: 'Keyless — no key exists or is needed for the public read API.',
+    monthlyLimit: 'UNKNOWN',
+    monthlyLimitSource: null,
+    monthlyLimitNote: 'No monthly cap sourced; no rate-limit headers observed at probe.',
+    fallbackOrder: [],
+    fallbackWired: false,
+    fallbackNote: NO_FALLBACK,
+    usage: 'UNKNOWN',
+    usageNote: USAGE_UNKNOWN_NOTE,
+    costClass: 'FREE_WITH_LIMITS',
+    wired: false,
+    wiredNote: 'Not wired. Globe sourced-dataset candidate keyless-probed 2026-12-14: places read HTTP 200, CORS reflected origin, records carry osm_id provenance and community verified_at on some rows. Community-mapped and owner-unverified — structured screen NOT mounted, no pins, D6 sphere-only stands until an owner verification ruling.',
   },
 ];

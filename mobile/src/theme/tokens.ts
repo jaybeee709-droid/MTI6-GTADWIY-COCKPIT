@@ -70,17 +70,23 @@ export const colors = {
   purpleAi: '#8B5CFF', // STAR/bot violet, never status (colour law)
   starDeepA: '#3b2070', // web #star-launcher radial gradient stops
   starDeepB: '#1c0f38',
+  miniOrbBg: '#101010', // STAR mini-orb surface
+  layoutBtnBg: '#151515', // STAR orb-layout button surface
+  layoutBtnBorder: '#444', // STAR orb-layout button border
 
   // State colors — semantics, not decoration
   greenVerified: '#32D74B', // profits/verified only (colour law)
   yellowCaution: '#ffb020', // --amber / --mti6-yellow-caution
   orangeHigh: '#ff8c42', // --mti6-orange-high
   redAlarm: '#FF3B30', // confirmed active-critical ONLY (colour law)
+  redAlarmBg: 'rgba(255, 60, 60, 0.14)', // alarm pill/bubble wash
+  redAlarmSurface: '#3a0f16', // confirmed-alert STAR surface
 
   // Text
   textPrimary: '#eaf2fb', // --text-0
   textSecondary: '#aebcd1', // --text-1
   textMuted: '#6f7f98', // --text-2
+  textWhite: '#fff',
 } as const;
 
 /** State → color, mirroring the web directive: electric blue =

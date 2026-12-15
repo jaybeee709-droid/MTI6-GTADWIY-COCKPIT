@@ -53,7 +53,7 @@ export const CANONICAL_ROSTER: RosterEntry[] = [
 ];
 
 /** Identity guard: any roster a surface renders must match the
- *  canonical 1 + 12 + 4 exactly — no renames, no role-label
+ *  canonical 1 + 12 + 7 exactly — no renames, no role-label
  *  names, no Angel seated as Tribe, no unapproved Angel. */
 export function rosterViolations(roster: RosterEntry[]): string[] {
   const bad: string[] = [];

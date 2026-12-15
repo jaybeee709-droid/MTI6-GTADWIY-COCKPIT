@@ -21,8 +21,10 @@ check('ladder distribution MONITOR16 ANALYZE12 RECOMMEND15 SIMULATE14 PREPARE1',
 check('only opportunities reaches PREPARE',
   modes.filter((m) => m.ladderTop === 'PREPARE').map((m) => m.workspaceId).join() === 'opportunities');
 const gated = modes.filter((m) => m.gated);
-check('5 gated seats, all OWNER_GATED + MONITOR',
-  gated.length === 5 && gated.every((m) => m.feedState === 'OWNER_GATED' && m.ladderTop === 'MONITOR'),
+check('2 gated seats (ai-compute/modular), all OWNER_GATED + MONITOR',
+  gated.length === 2 && gated.map((m) => m.workspaceId).sort().join() === 'ai-compute,modular' &&
+  gated.every((m) => m.feedState === 'OWNER_GATED' && m.ladderTop === 'MONITOR') &&
+  ['identity', 'gamefi', 'socialfi'].every((id) => !P.practiceModeFor(id).gated),
   gated.map((m) => m.workspaceId).join());
 const cex = P.practiceModeFor('cex-intelligence');
 check('CEX is NO_CANONICAL_FEED, never a feed', cex.feedState === 'NO_CANONICAL_FEED' && cex.noFeed);
@@ -81,7 +83,10 @@ const task = (workspaceId, kind, day = 2) => ({
 });
 let r = await P.runAndRecordPracticeTask(s, task('gamefi', 'workspace-review', 5));
 s = r.state;
-check('gated seat outcome is GATED, nothing invented', r.outcome.state === 'GATED' && /owner-gated/i.test(r.outcome.evidence));
+check('opened gamefi outcome is OBSERVED, not GATED', r.outcome.state === 'OBSERVED' && /ladderTop MONITOR/.test(r.outcome.evidence));
+r = await P.runAndRecordPracticeTask(s, task('ai-compute', 'workspace-review', 4));
+s = r.state;
+check('remaining gated seat outcome is GATED, nothing invented', r.outcome.state === 'GATED' && /owner-gated/i.test(r.outcome.evidence));
 r = await P.runAndRecordPracticeTask(s, task('cex-intelligence', 'workspace-review'));
 s = r.state;
 check('CEX outcome is NOT_CONNECTED / NO CANONICAL FEED',

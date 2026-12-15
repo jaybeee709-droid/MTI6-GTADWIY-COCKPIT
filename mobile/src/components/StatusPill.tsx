@@ -37,7 +37,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
   },
   pillAlarm: {
-    backgroundColor: 'rgba(255, 60, 60, 0.14)',
+    backgroundColor: colors.redAlarmBg,
   },
   dot: {
     width: 7,

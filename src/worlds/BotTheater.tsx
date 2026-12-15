@@ -8,7 +8,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { Boxes, FlaskConical, Monitor, Radar } from 'lucide-react';
-import { SPACE_BG } from './CryptoWorld';
+import { SPACE_BG } from '../space-bg';
 import { narrateTheater, SCENE_META, sceneForTask, type TakeoverRecord, type TheaterScene } from '../bot-theater';
 import type { HarvestAssignment, HarvestRecord } from '../web-harvest';
 import type { WorkerTask } from '../worker-tasks';

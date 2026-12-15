@@ -482,7 +482,7 @@ export const WorldMapEngine: React.FC<WorldMapEngineProps> = ({
       </div>
 
       {/* Zoom level chip */}
-      <div className="pointer-events-none absolute right-2 top-2 rounded border border-white/15 bg-[#0b0b0b]/85 px-2 py-1 font-mono text-[10px] text-[#B8B8B8]">
+      <div className="pointer-events-none absolute right-2 top-2 rounded border border-white/15 bg-[#0b0b0b]/85 min-h-[44px] px-2 py-1 font-mono text-[10px] text-[#B8B8B8]">
         <span className="font-semibold text-white">{level}</span> · z{view.zoom.toFixed(1)}
       </div>
 

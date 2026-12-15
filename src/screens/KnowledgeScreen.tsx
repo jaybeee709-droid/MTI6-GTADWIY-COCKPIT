@@ -45,11 +45,12 @@ export const KnowledgeScreen: React.FC = () => {
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search notes…"
+              aria-label="Search notes…" placeholder="Search notes…"
               className="w-full bg-transparent text-xs text-white placeholder-[#B8B8B8] outline-none"
             />
           </div>
           <select
+            aria-label="Note category"
             value={category}
             onChange={(e) => setCategory(e.target.value)}
             className="rounded-xl border border-white/10 bg-[#151515] px-3 py-2 text-xs text-white outline-none"

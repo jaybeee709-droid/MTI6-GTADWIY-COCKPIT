@@ -153,21 +153,21 @@ export function BuildQueueSection({ ops }: { ops: BotOpsState }) {
             onChange={(e) => setEvChecked(e.target.value)}
             placeholder="What was checked"
             aria-label="Evidence checked"
-            className="h-9 flex-1 min-w-[140px] rounded-lg border border-white/15 bg-[#050505] px-2 text-xs text-white outline-none placeholder:text-[#666] focus:border-[#8B5CFF]"
+            className="h-9 flex-1 min-w-[140px] rounded-lg border border-white/15 bg-[#050505] px-2 text-xs text-white outline-none placeholder:text-[#9A9A9A] focus:border-[#8B5CFF]"
           />
           <input
             value={evFinding}
             onChange={(e) => setEvFinding(e.target.value)}
             placeholder="What was found"
             aria-label="Evidence finding"
-            className="h-9 flex-1 min-w-[140px] rounded-lg border border-white/15 bg-[#050505] px-2 text-xs text-white outline-none placeholder:text-[#666] focus:border-[#8B5CFF]"
+            className="h-9 flex-1 min-w-[140px] rounded-lg border border-white/15 bg-[#050505] px-2 text-xs text-white outline-none placeholder:text-[#9A9A9A] focus:border-[#8B5CFF]"
           />
           <input
             value={evSource}
             onChange={(e) => setEvSource(e.target.value)}
             placeholder="Source (file / screen / gateway)"
             aria-label="Evidence source"
-            className="h-9 flex-1 min-w-[140px] rounded-lg border border-white/15 bg-[#050505] px-2 text-xs text-white outline-none placeholder:text-[#666] focus:border-[#8B5CFF]"
+            className="h-9 flex-1 min-w-[140px] rounded-lg border border-white/15 bg-[#050505] px-2 text-xs text-white outline-none placeholder:text-[#9A9A9A] focus:border-[#8B5CFF]"
           />
           <button
             type="button"
@@ -183,7 +183,7 @@ export function BuildQueueSection({ ops }: { ops: BotOpsState }) {
             onChange={(e) => setNewBuildTitle(e.target.value)}
             placeholder="New build item title"
             aria-label="New build item title"
-            className="h-9 flex-1 min-w-[180px] rounded-lg border border-white/15 bg-[#050505] px-2 text-xs text-white outline-none placeholder:text-[#666] focus:border-[#8B5CFF]"
+            className="h-9 flex-1 min-w-[180px] rounded-lg border border-white/15 bg-[#050505] px-2 text-xs text-white outline-none placeholder:text-[#9A9A9A] focus:border-[#8B5CFF]"
           />
           <select
             value={newBuildKind}
@@ -213,7 +213,7 @@ export function BuildQueueSection({ ops }: { ops: BotOpsState }) {
             onChange={(e) => setNewBuildSpec(e.target.value)}
             placeholder="Spec — what Muse should build"
             aria-label="New build item spec"
-            className="h-9 flex-1 min-w-[180px] rounded-lg border border-white/15 bg-[#050505] px-2 text-xs text-white outline-none placeholder:text-[#666] focus:border-[#8B5CFF]"
+            className="h-9 flex-1 min-w-[180px] rounded-lg border border-white/15 bg-[#050505] px-2 text-xs text-white outline-none placeholder:text-[#9A9A9A] focus:border-[#8B5CFF]"
           />
           <button
             type="button"

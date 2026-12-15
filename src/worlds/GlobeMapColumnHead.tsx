@@ -3,6 +3,7 @@
  * the component rendered inline. No behavior change. */
 import { Radio } from 'lucide-react';
 import type { WorldGlobeCtx } from './WorldGlobe-context';
+import { WORLD_ENGINE_STATS } from '../world-engine-data';
 
 export function GlobeMapColumnHead({ ctx }: { ctx: WorldGlobeCtx }) {
   return (
@@ -15,7 +16,7 @@ export function GlobeMapColumnHead({ ctx }: { ctx: WorldGlobeCtx }) {
         <span className="hidden text-[11px] font-mono text-[#B8B8B8] md:inline">DRAG TO PAN · SCROLL TO ZOOM · FETCH ON SETTLE</span>
       </div>
       <div className="flex flex-wrap items-center gap-2 px-4 py-2 border-b border-white/10 bg-[#0b0b0b] text-[11px] font-mono">
-        <span className="px-2 py-0.5 rounded border border-emerald-500/40 bg-emerald-500/10 text-emerald-300">
+        <span className={ctx.transitQuery.state === 'ok' ? "px-2 py-0.5 rounded border border-[#00B7FF]/40 bg-[#00B7FF]/10 text-[#00B7FF]" : "px-2 py-0.5 rounded border border-white/15 bg-[#151515] text-[#B8B8B8]"}>
           Transitland Proxy:{' '}
           {ctx.transitQuery.state === 'ok'
             ? `LIVE · ${ctx.transitStops.length} STOPS`
@@ -24,7 +25,7 @@ export function GlobeMapColumnHead({ ctx }: { ctx: WorldGlobeCtx }) {
               : 'READY (Not Polled)'}
         </span>
         <span className="px-2 py-0.5 rounded border border-[#00B7FF]/40 bg-[#00B7FF]/10 text-[#00B7FF]">
-          World Engine: 957 Nodes
+          World Engine: {WORLD_ENGINE_STATS.nodeCount} Nodes (frozen)
         </span>
         <span className="px-2 py-0.5 rounded border border-[#00B7FF]/40 bg-[#00B7FF]/10 text-[#00B7FF]">
           Base: {ctx.baseLabel}
@@ -32,7 +33,7 @@ export function GlobeMapColumnHead({ ctx }: { ctx: WorldGlobeCtx }) {
         <span className="px-2 py-0.5 rounded border border-amber-500/40 bg-amber-500/10 text-amber-300">
           STAR Backend: {ctx.starConfigured === null ? 'CHECKING…' : ctx.starConfigured ? 'CONNECTED VIA GATEWAY' : 'NOT CONNECTED'}
         </span>
-        <span className="px-2 py-0.5 rounded border border-rose-500/40 bg-rose-500/10 text-rose-300">
+        <span className="px-2 py-0.5 rounded border border-white/15 bg-[#151515] text-[#B8B8B8]">
           Crypto RPC: NOT CONNECTED
         </span>
         <span title={ctx.cockpitDb.error ?? undefined} className={ctx.cockpitDb.status === 'BLOCKED' ? "px-2 py-0.5 rounded border border-[#FFB020]/50 bg-[#FFB020]/10 text-[#FFB020]" : "px-2 py-0.5 rounded border border-[#00B7FF]/40 bg-[#00B7FF]/10 text-[#00B7FF]"}>CockpitDB: {ctx.cockpitDb.status}{ctx.cockpitDb.version ? ` v${ctx.cockpitDb.version}` : ''} ({ctx.cockpitDb.storeCount ?? 'UNKNOWN'} stores){ctx.cockpitDb.status === 'BLOCKED' ? ' — close other MTI6 tabs' : ''}</span>

@@ -1,7 +1,7 @@
 // Split from src/App.tsx (v265) — move-only refactor, no behaviour change.
 // The public API is unchanged: see src/App.tsx (barrel).
 import React from 'react';
-import { BookOpen, Bot, ChartColumn, Coins, Compass, Cpu, DollarSign, FolderKanban, Gauge, Globe, Landmark, LayoutGrid, Library, ListChecks, Monitor, PieChart, Radar, Settings, Shield, Telescope, TrendingUp, User, Wallet, Wrench } from 'lucide-react';
+import { BookOpen, Bot, ChartColumn, Coins, Compass, Cpu, DollarSign, FolderKanban, Gauge, Gamepad2, Globe, Landmark, LayoutGrid, Library, ListChecks, Monitor, PieChart, Radar, Settings, Shield, Telescope, TrendingUp, User, Wallet, Wrench } from 'lucide-react';
 
 export type ViewMode = 'Standard' | 'Advanced' | 'All';
 export type ExecutionMode = 'Read-Only' | 'Paper / Sim' | 'Guarded Auto';
@@ -30,7 +30,8 @@ export type WorldId =
   | 'data-analytics'
   | 'crypto-workspaces'
   | 'money-radar'
-  | 'opportunity-dashboard';
+  | 'opportunity-dashboard'
+  | 'gtadwiy';
 
 export interface WorldDef {
   id: WorldId;
@@ -159,11 +160,14 @@ export const WORLDS: WorldDef[] = [
   // over existing stores; nothing here executes.
   { id: 'money-radar', label: 'Money Radar', tier: 'Standard', accent: '#00B7FF', icon: <Radar className="h-4 w-4" /> },
   { id: 'opportunity-dashboard', label: 'Opportunity Dashboard', tier: 'Standard', accent: '#8B5CFF', icon: <Telescope className="h-4 w-4" /> },
+  // Owner Dec 14, 2026 — GTADWIY Free Roam: own major section, free-roam
+  // layer over the World Engine reality layer.
+  { id: 'gtadwiy', label: 'GTADWIY', tier: 'Standard', accent: '#00B7FF', icon: <Gamepad2 className="h-4 w-4" /> },
 ];
 
 /* Platform menu content (owner revision, 2026-11-23): the menu inside
  * the clickable logo shows EVERYTHING the platform does. The ten
- * worlds get cards; the twelve screens get compact rows. Every line
+ * worlds get cards; the fourteen screens get compact rows. Every line
  * is an honest state, not a promise — feeds are NOT_CONNECTED,
  * holdings UNAVAILABLE, records UNVERIFIED, execution DISABLED. */
 export const MENU_WORLD_IDS: WorldId[] = [
@@ -177,6 +181,7 @@ export const MENU_WORLD_IDS: WorldId[] = [
   'encyclopedia',
   'security',
   'settings',
+  'gtadwiy',
 ];
 
 export const MENU_DESC: Record<WorldId, string> = {
@@ -204,4 +209,5 @@ export const MENU_DESC: Record<WorldId, string> = {
   'crypto-workspaces': 'All 58 crypto workspaces',
   'money-radar': 'Scan surface — signals vs the stored baseline, feeds NOT_CONNECTED until a scan runs',
   'opportunity-dashboard': 'Pipeline ends at PREPARED — costs UNKNOWN, no return figures, nothing executes',
+  gtadwiy: 'Free-roam layer over World Engine — interiors NOT_CONNECTED, checkpoints local-recorded',
 };

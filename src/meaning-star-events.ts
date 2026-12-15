@@ -8,11 +8,15 @@
  *    timestamp, source and canonical principal): OBSERVED ->
  *    purple intelligence/research; NO_DATA / NOT_CONNECTED /
  *    GATED / BLOCKED_BY_LADDER / FAILED -> orange attention
- *  - structured-panel registry state (the 5 structured of 58,
- *    recorded 2026-12-12 in src/workspace-structured-panels.ts):
- *    OWNER_GATED -> orange attention; RECORDED_ONLY -> white
- *    watching. Registry date is the provenance timestamp; no
- *    fresher time is claimed.
+ *  - structured-panel registry state (the 2 structured of 58 —
+ *    globe/encyclopedia, RECORDED_ONLY — recorded 2026-12-12 in
+ *    src/workspace-structured-panels.ts): RECORDED_ONLY -> white
+ *    watching. Identity/gamefi/socialfi were opened honest-live
+ *    by owner ruling 2026-12-14 and are no longer structured or
+ *    OWNER_GATED; the OWNER_GATED branch below is retained only
+ *    as a generic guard and matches no current structured panel.
+ *    Registry date is the provenance timestamp; no fresher time
+ *    is claimed.
  * Gold (opportunity PREPARED), green (sourced earnings/success),
  * blue (infrastructure) and red (CONFIRMED + ACTIVE alert) are
  * contract states with NO derivation yet — no recorded event of

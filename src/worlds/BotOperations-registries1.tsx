@@ -2,7 +2,7 @@
  * Receives the whole operations state as `ops` and destructures only
  * the names this section references. No JSX, wording, or behaviour change. */
 import type { BotOpsState } from './BotOperations-core';
-import { SPACE_BG } from './CryptoWorld';
+import { SPACE_BG } from '../space-bg';
 import { RESOURCE_COUNTS, RESOURCE_GAPS } from '../resource-catalog-data';
 import { BLOCKSCOUT_NETWORKS, CONTRACT_ROLES, loadContractEntries } from '../contract-registry';
 import { CATALOGUED_CONTRACTS } from '../contract-catalog';
@@ -33,7 +33,7 @@ export function Registries1Section({ ops }: { ops: BotOpsState }) {
             onChange={(e) => setCatalogQuery(e.target.value)}
             placeholder="Search sources — name, capability, domain…"
             aria-label="Search the source catalog"
-            className="h-9 min-w-[220px] flex-1 rounded-lg border border-white/15 bg-[#050505] px-2.5 text-xs text-white outline-none placeholder:text-[#B8B8B8]/60 focus:border-[#8B5CFF]"
+            className="h-9 min-w-[220px] flex-1 rounded-lg border border-white/15 bg-[#050505] px-2.5 text-xs text-white outline-none placeholder:text-[#B8B8B8]/70 focus:border-[#8B5CFF]"
           />
           <select
             value={catalogStage}
@@ -126,7 +126,7 @@ export function Registries1Section({ ops }: { ops: BotOpsState }) {
                   value={regAddress}
                   onChange={(e) => setRegAddress(e.target.value)}
                   placeholder="0x…"
-                  className="rounded border border-white/15 bg-[#0A0A0A] px-2 py-1.5 font-mono text-xs text-white placeholder-[#B8B8B8]/50"
+                  className="rounded border border-white/15 bg-[#0A0A0A] px-2 py-1.5 font-mono text-xs text-white placeholder-[#B8B8B8]/70"
                 />
               </label>
               <label className="flex flex-col gap-1">
@@ -170,8 +170,9 @@ export function Registries1Section({ ops }: { ops: BotOpsState }) {
                       setRegRole(c.role);
                       void runContractCheck(c.network, c.address, c.role);
                     }}
+                    aria-label={`Check ${c.name} (${c.symbol})`}
                     title={`${c.name} · ${c.support} · ${c.provenance}`}
-                    className="rounded border border-white/15 px-2 py-1 font-mono text-[10px] text-white disabled:opacity-50"
+                    className="min-h-[44px] rounded border border-white/15 px-2 py-1 font-mono text-[10px] text-white disabled:opacity-50"
                   >
                     {c.symbol}
                   </button>

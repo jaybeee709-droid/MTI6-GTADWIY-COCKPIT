@@ -75,7 +75,7 @@ const PanelHead: React.FC<{
         type="button"
         onClick={refresh}
         disabled={loading}
-        className="rounded border border-white/15 bg-[#151515] px-2 py-1 font-mono text-[10px] text-white hover:border-[#00B7FF]/60 disabled:opacity-50"
+        className="rounded border border-white/15 bg-[#151515] min-h-[44px] px-2 py-1 font-mono text-[10px] text-white hover:border-[#00B7FF]/60 disabled:opacity-50"
       >
         {loading ? 'LOADING…' : 'REFRESH'}
       </button>
@@ -163,7 +163,7 @@ export const StablecoinsPanel: React.FC = () => {
         <button
           type="button"
           onClick={() => setLimit((n) => Math.min(n + 10, all.length))}
-          className="rounded border border-white/15 bg-[#151515] px-2 py-1 font-mono text-[10px] text-white hover:border-[#00B7FF]/60"
+          className="rounded border border-white/15 bg-[#151515] min-h-[44px] px-2 py-1 font-mono text-[10px] text-white hover:border-[#00B7FF]/60"
         >
           SHOW 10 MORE
         </button>
@@ -246,7 +246,7 @@ export const PendleMarketsPanel: React.FC = () => {
                 key={id}
                 type="button"
                 onClick={() => setChainId(id)}
-                className={`rounded border px-2 py-1 font-mono text-[10px] ${
+                className={`rounded border min-h-[44px] px-2 py-1 font-mono text-[10px] ${
                   chainId === id
                     ? 'border-[#00B7FF] bg-[#00B7FF]/15 text-white'
                     : 'border-white/10 bg-[#151515] text-[#B8B8B8] hover:text-white'

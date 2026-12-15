@@ -41,7 +41,7 @@ Governing MTI6 law applies throughout, unchanged:
   members.
 - **Counts preserved exactly.** Mission Control adds no canonical-60
   activity and no Crypto-58 workspace. Crypto counts stay distinct
-  and are never collapsed: **53/58 live + 5 structured**, mode
+  and are never collapsed: **56/58 live + 2 structured**, mode
   buttons on **31** screens, bots present **58/58**. Not "all 58
   live."
 

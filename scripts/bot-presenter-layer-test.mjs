@@ -29,7 +29,7 @@ check('lines: execution disabled + photoreal planned, all screens/modes',
     return /execution DISABLED/.test(t) && /PLANNED \/ NOT_CONNECTED/.test(t) && !/guaranteed|will profit/.test(t);
   })));
 check('expression: gated thinks, high-risk manual alert',
-  presenterExpression('identity', 'MANUAL') === 'thinking' &&
+  presenterExpression('ai-compute', 'MANUAL') === 'thinking' && presenterExpression('identity', 'MANUAL') !== 'thinking' &&
   presenterExpression('flash-loans', 'MANUAL') === 'alert');
 check('phases honest', AGI_VISUAL_PHASES[0].state === 'LIVE' && AGI_VISUAL_PHASES[1].state === 'PLANNED_NOT_CONNECTED');
 check('violations clean', presenterLayerViolations().length === 0, presenterLayerViolations().join(','));

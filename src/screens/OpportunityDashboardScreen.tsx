@@ -74,7 +74,7 @@ import { feedSlugForRecord, resolveCatalogJoin } from './lending-catalog-map';
 import { OpportunityReadinessPanel } from './OpportunityReadinessPanel';
 
 const inputCls =
-  'h-9 rounded-lg border border-white/15 bg-[#050505] px-2.5 text-xs text-white outline-none placeholder:text-[#B8B8B8]/60 focus:border-[#00B7FF]';
+  'h-9 rounded-lg border border-white/15 bg-[#050505] px-2.5 text-xs text-white outline-none placeholder:text-[#B8B8B8]/70 focus:border-[#00B7FF]';
 
 const FRESH_ORDER: Record<string, number> = { CURRENT: 0, STALE: 1, UNKNOWN: 2 };
 
@@ -567,7 +567,7 @@ export const OpportunityDashboardScreen: React.FC<{
                         inputMode="decimal"
                         value={simAmount}
                         onChange={(e) => setSimAmount(e.target.value)}
-                        className="h-9 w-52 rounded-lg border border-white/15 bg-[#050505] px-2.5 text-xs text-white outline-none placeholder:text-[#B8B8B8]/60"
+                        className="h-9 w-52 rounded-lg border border-white/15 bg-[#050505] px-2.5 text-xs text-white outline-none placeholder:text-[#B8B8B8]/70"
                       />
                       <input
                         aria-label="Simulation currency"

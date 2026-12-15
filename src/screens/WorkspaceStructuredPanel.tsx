@@ -1,6 +1,6 @@
 /* Structured honest panel (2026-12-12, package 2 rest) — renders
  * src/workspace-structured-panels.ts inside a workspace detail for
- * the 5 workspaces with no governed live source (53/58 live,
+ * the 2 workspaces with no governed live source (56/58 live,
  * measured — see workspacePanelCoverage): honest state,
  * mission, evidence needed, Tribe assignment. Recorded local
  * counts (opportunities/positions) render where they are the
@@ -13,7 +13,7 @@
  * the 58/58 figure), mission/progress from recorded state only,
  * and a sub-layer dock (Recorded Depth / Mission / Evidence +
  * Unlock / Related) with session pin + resize. Presentation
- * only: no seat ungated, no live figure claimed, absence never
+ * only: no live figure claimed on these 2, absence never
  * green, red never used, reduced-motion respected (no ambient
  * animation; transitions disabled under motion-reduce). */
 import React, { useState } from 'react';
@@ -36,6 +36,7 @@ import {
   recordRiskEvidence, riskEvidenceSubjects, riskProfileForSubject,
 } from '../platform-evidence-depth';
 import { RISK_DIMENSIONS } from '../cost-risk-data';
+import { EncyclopediaEvidenceSection } from './EncyclopediaEvidencePanel';
 import {
   structuredBridgeFor, structuredBridgeReadiness,
   type BridgeReadinessInputs,
@@ -49,7 +50,7 @@ const Head: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 );
 
 /** Package-3 depth per workspace — recorded/registry truth only;
- *  gated seats stay gated, nothing mounts. Exported so the
+ *  identity/gamefi/socialfi opened 2026-12-14 and mount live. Exported so the
  *  opportunities/risk recorded depth (stage board, 19-dimension
  *  recorder) keeps rendering under their live panels after the
  *  2026-12-14 mount — live context never replaces recorded depth. */
@@ -192,6 +193,7 @@ export const StructuredDepth: React.FC<{ id: string }> = ({ id }) => {
             </div>
           );
         })()}
+        <EncyclopediaEvidenceSection />
       </div>
     );
   }
