@@ -23,7 +23,7 @@ export default function ApiTierPanel() {
     <View>
       <Text style={shellStyles.heading}>API tiers</Text>
       <Text style={shellStyles.bodyText}>
-        {API_TIER_KEYLESS_COUNT} keyless providers (Tiers 1–12) + {API_TIER_KEYED_COUNT} keyed
+        {API_TIER_KEYLESS_COUNT} keyless providers (Tiers 1–13) + {API_TIER_KEYED_COUNT} keyed
         seams. Probe evidence recorded per provider; mobile does not fetch them, so live
         health is UNKNOWN here.
       </Text>

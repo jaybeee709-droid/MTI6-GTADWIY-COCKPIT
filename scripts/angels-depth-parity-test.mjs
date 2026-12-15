@@ -125,7 +125,11 @@ const jsGlobe = read('js/globe-intelligence.js');
 check('canonical: legacy JS globe rule aligned (ACTIVE + CONFIRMED history + evidence)',
   jsGlobe.includes('VERIFIED_ALERT_STATES = ["ACTIVE"]') && jsGlobe.includes('h.to === "CONFIRMED"'));
 const presence = read('packages/knowledge-data/src/bot-presence-v4.ts');
-check('roster derivation: APPROVED_ANGELS derived from ANGEL_REGISTRY',
-  presence.includes("from './angel-registry'") && presence.includes('ANGEL_REGISTRY.filter'));
+const principal = read('packages/knowledge-data/src/principal-registry.ts');
+check('roster derivation: APPROVED_ANGELS derived from ANGEL_REGISTRY via principal-registry',
+  presence.includes("from './principal-registry'")
+  && principal.includes("from './angel-registry'")
+  && principal.includes('ANGEL_REGISTRY')
+  && principal.includes("a.approval === 'APPROVED'"));
 
 finish(report);

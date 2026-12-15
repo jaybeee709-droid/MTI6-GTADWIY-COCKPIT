@@ -84,10 +84,26 @@ const validLat = (v: unknown): v is number =>
 const validLon = (v: unknown): v is number =>
   typeof v === 'number' && Number.isFinite(v) && v >= -180 && v <= 180;
 
+/** THE pin provenance gate (D5, one gate every surface shares):
+ *  a named source AND a parseable recordedAt, on the record
+ *  itself. Beacon evidence, engine pins, immersive pins, the
+ *  earnings map and the universal dashboard all call this —
+ *  no surface invents its own provenance rule. A surface may
+ *  add a stricter requirement (e.g. canonical found-by), never
+ *  a weaker one. */
+export function hasRecordProvenance(
+  rec: { source?: string; recordedAt?: string } | null | undefined,
+): boolean {
+  return !!rec && typeof rec.source === 'string' && rec.source.trim().length > 0
+    && typeof rec.recordedAt === 'string' && !Number.isNaN(Date.parse(rec.recordedAt));
+}
+
 /** A record pins ONLY when D4 allows its category to carry
- *  geography AND the record itself carries a real location. */
+ *  geography, the record passes the provenance gate, AND it
+ *  carries a real recorded location. */
 export function pinForRecord(rec: EarningsOpportunity): { lat: number; lon: number } | null {
   if (earningsLocationFor(rec.category) === 'NEVER') return null;
+  if (!hasRecordProvenance(rec)) return null;
   if (!validLat(rec.lat) || !validLon(rec.lon)) return null;
   return { lat: rec.lat, lon: rec.lon };
 }
@@ -96,6 +112,8 @@ export function pinRefusalReason(rec: EarningsOpportunity): string | null {
   if (pinForRecord(rec)) return null;
   if (earningsLocationFor(rec.category) === 'NEVER')
     return `D4: ${rec.category} NEVER carries location — no pin, ever.`;
+  if (!hasRecordProvenance(rec))
+    return 'Provenance gate (D5): no named source + recordedAt on this record — no pin until provenance is recorded.';
   return 'No real location recorded on this opportunity — no pin until discovery records one.';
 }
 
@@ -271,6 +289,13 @@ export function earningsHonestyViolations(): string[] {
     bad.push('never-category-pinned-or-kept-location');
   const noLoc = validateOpportunityInput({ category: 'Gig Economy Opportunities', title: 'x', source: 'y' });
   if (!noLoc.ok || !noLoc.record || pinForRecord(noLoc.record)) bad.push('pin-without-location');
+  // D5: coordinates without provenance never pin, on any surface.
+  const bare: EarningsOpportunity = {
+    id: 'bare', category: 'Gig Economy Opportunities', title: 'x', source: ' ',
+    recordedAt: 'not-a-date', truthState: 'UNVERIFIED', lat: 40, lon: -73,
+  };
+  if (pinForRecord(bare) || hasRecordProvenance(bare)) bad.push('provenance-free-record-pinned');
+  if (!pinRefusalReason(bare)?.includes('Provenance gate')) bad.push('provenance-refusal-unnamed');
   const text = JSON.stringify(zero.missions);
   if (/guaranteed|win ?rate|apy|expected return/i.test(text)) bad.push('forbidden-claim');
   return bad;

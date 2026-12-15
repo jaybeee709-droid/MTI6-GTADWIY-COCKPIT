@@ -4,10 +4,12 @@
 // filtered; department NOT RECORDED = UNKNOWN; divisions never
 // increment roster 20.
 import { readFileSync } from 'node:fs';
-import { finish, makeChecks } from './workforce-test-helpers.mjs';
+import { finish, loadBundled, makeChecks } from './workforce-test-helpers.mjs';
 
 const { check, report } = makeChecks('Bot Ops Depth');
-const m = await import('../packages/knowledge-data/src/bot-ops-depth.ts');
+/* Module imports TRIBE_PRINCIPAL_IDS from principal-registry
+ * (single home) — bundle with esbuild. */
+const m = await loadBundled('packages/knowledge-data/src/bot-ops-depth.ts', 'bot-ops-depth');
 const panel = readFileSync('src/worlds/BotOpsDepthPanel.tsx', 'utf8');
 const ops = readFileSync('src/worlds/BotOperations.tsx', 'utf8');
 const mobile = readFileSync('mobile/src/components/BotOpsDepthPanel.tsx', 'utf8');

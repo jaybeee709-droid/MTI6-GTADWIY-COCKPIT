@@ -24,6 +24,7 @@
 import { EARNING_SOURCES, type EarningSource } from './earning-sources';
 import { CRYPTO_WORKSPACES, type CryptoWorkspaceRow } from './crypto-workspaces-data';
 import { TOP_STRATEGY } from './mining-knowledge';
+import { CANONICAL_TRIBE, PRINCIPAL_REGISTRY_INTEL } from './principal-registry';
 
 export const INTEL_CHECKED_AT = '2026-12-15';
 export const INTEL_CAN_EXECUTE = false as const;
@@ -366,6 +367,23 @@ export const STRATEGY_PLAYS: StrategyPlay[] = [
     downside: 'Compounding losses compounds too; a bad stage must stop the ladder, not be averaged down blindly.',
     scaleGate: 'Each stage unlocks on recorded evidence named in CAPITAL_LADDER, nothing else.' },
 ];
+
+/** Registry-compatibility guard: every assignment proposal
+ * names a canonical Tribe principal from principal-registry
+ * (single home), prepare-only, denied actions named — the
+ * intel layer never invents a principal or an execution path. */
+export function intelRegistryViolations(): string[] {
+  const bad: string[] = [];
+  if (!PRINCIPAL_REGISTRY_INTEL.intelFabric.compatible) bad.push('principal-registry-not-intel-compatible');
+  for (const o of intelOpportunities()) {
+    if (!(CANONICAL_TRIBE as readonly string[]).includes(o.assignmentProposal.tribe)) {
+      bad.push(`non-canonical-assignment-tribe:${o.id}:${o.assignmentProposal.tribe}`);
+    }
+    if (o.assignmentProposal.state !== 'PROPOSED_NOT_ASSIGNED') bad.push(`assignment-not-proposed:${o.id}`);
+    if (!o.assignmentProposal.denied.includes('execute')) bad.push(`execute-not-denied:${o.id}`);
+  }
+  return bad;
+}
 
 export function intelRiskSummary() {
   return {

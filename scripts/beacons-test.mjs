@@ -63,4 +63,31 @@ check('honesty guard clean', B.beaconHonestyViolations().length === 0,
 check('web + mobile panels consume unified city derivation',
   panel.includes('deriveCityBeacons') && panel.includes('CITY MODE')
   && mobilePanel.includes('deriveCityBeacons'));
+/* --- Lane 3 D1/D4/D5 fixes --- */
+const EW = await loadBundled('src/earnings-world.ts', 'earnings-world');
+const mapSrc = readFileSync('src/worlds/EarningsWorldMap.tsx', 'utf8');
+const shellSrc = readFileSync('src/worlds/EarningsImmersiveShell.tsx', 'utf8');
+check('D1 pin colour = beacon class, gold only High Potential w/ provenance',
+  B.beaconColorFor(pinned) === '#00B7FF'
+  && B.beaconColorFor({ ...pinned, potential: { source: 's', recordedAt: '2026-12-14T00:00:00Z', dimensions: ['demand'] } }) === '#D9A441'
+  && B.beaconColorFor({ ...pinned, potential: { source: '', recordedAt: '', dimensions: ['demand'] } }) === '#00B7FF'
+  && mapSrc.includes('beaconColorFor(rec)') && !mapSrc.includes("color: '#D9A441'")
+  && shellSrc.includes('pin.color'));
+check('D5 one provenance gate: bare coordinates never pin anywhere',
+  EW.pinForRecord({ ...pinned, source: ' ', recordedAt: 'not-a-date' }) === null
+  && EW.hasRecordProvenance(pinned) === true
+  && EW.pinRefusalReason({ ...pinned, source: '' }).includes('Provenance gate')
+  && readFileSync('packages/knowledge-data/src/earnings-engine.ts', 'utf8').includes('hasRecordProvenance(rec)')
+  && readFileSync('packages/knowledge-data/src/earnings-universal-dashboard.ts', 'utf8').includes('hasRecordProvenance(r)')
+  && readFileSync('packages/knowledge-data/src/earnings-immersive.ts', 'utf8').includes('beaconColorFor(rec)'));
+check('intel components: UNKNOWN never zero, provenance named, no score',
+  (() => { const i = B.beaconIntelComponents([]);
+    const j = B.beaconIntelComponents([pinned]);
+    return i.profitability.state === 'UNKNOWN' && i.provenance.includes('NO_DATA')
+      && j.risk.state === 'UNKNOWN' && j.provenance.includes('recorded')
+      && !('score' in i); })());
+check('D4 no hardcoded recorded-opportunity counts in globe surfaces',
+  !/Recorded opportunities: 0|0 recorded opportunities/.test(
+    readFileSync('packages/knowledge-data/src/globe-view-modes.ts', 'utf8')
+    + readFileSync('src/worlds/WorldGlobe-data.ts', 'utf8')));
 report();

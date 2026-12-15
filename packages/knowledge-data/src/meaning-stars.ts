@@ -32,15 +32,12 @@
  *    modes on 31, bots present 58/58).
  */
 import { TRIBE_PRINCIPALS } from './worlds-data';
+import type { TribeName } from './principal-registry';
 
 /** Canonical found-by values: STAR, the 12 Tribe principals, or
  *  UNASSIGNED. Functional labels (Research, Yield…) are assignment
  *  roles, never bot names, and are rejected by the validator. */
-export type MeaningStarFoundBy =
-  | 'STAR'
-  | 'JUDAH' | 'REUBEN' | 'GAD' | 'ASHER' | 'NAPHTALI' | 'MANASSEH'
-  | 'SIMEON' | 'LEVI' | 'ISSACHAR' | 'ZEBULUN' | 'JOSEPH' | 'BENJAMIN'
-  | 'UNASSIGNED';
+export type MeaningStarFoundBy = 'STAR' | TribeName | 'UNASSIGNED';
 
 export const MEANING_STAR_FOUND_BY: MeaningStarFoundBy[] = [
   'STAR',

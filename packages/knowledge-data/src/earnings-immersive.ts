@@ -31,10 +31,12 @@
  *    only (absence is NEVER green), red = confirmed-and-active
  *    alert only. */
 import { EARNINGS_CATEGORIES, TRIBE_PRINCIPALS } from './worlds-data';
+import { CANONICAL_TRIBE } from './principal-registry';
 import {
   earningsLocationFor, pinForRecord,
   type EarningsLocationRule, type EarningsOpportunity,
 } from './earnings-world';
+import { beaconColorFor, classifyBeacon, type BeaconClassId } from './beacons';
 import {
   EARNINGS_SITEMAP,
   type EarningsSitemapRoute, type EarningsSitemapState,
@@ -261,6 +263,9 @@ export interface EarningsMapPin {
   placeLabel: string | null;
   provenance: string;
   truthState: 'UNVERIFIED';
+  /** D1: pin colour = beacon class colour, never D4 rule. */
+  beaconClass: BeaconClassId;
+  color: string;
 }
 
 /** Geographic stars/pins: ONLY sourced recorded locations on
@@ -272,13 +277,15 @@ export function earningsMapPins(records: EarningsOpportunity[]): {
 } {
   const pins: EarningsMapPin[] = [];
   for (const rec of records) {
+    // D5: pinForRecord IS the provenance gate — no second check here.
     const pin = pinForRecord(rec);
-    if (!pin || !rec.source?.trim()) continue;
+    if (!pin) continue;
     pins.push({
       recordId: rec.id, title: rec.title, category: rec.category,
       lat: pin.lat, lon: pin.lon,
       placeLabel: rec.placeLabel ?? null,
       provenance: rec.source, truthState: 'UNVERIFIED',
+      beaconClass: classifyBeacon(rec), color: beaconColorFor(rec),
     });
   }
   return { pins, state: pins.length > 0 ? 'RECORDED_PINS' : 'NO_PINS' };
@@ -330,8 +337,7 @@ export function earningsImmersiveViolations(
     bad.push(...validateEarningsScreen(s));
   }
   if (EARNINGS_CATEGORIES.length !== 20) bad.push('canonical-not-20');
-  if (CANONICAL_TRIBE_NAMES.join(',') !==
-    'JUDAH,REUBEN,GAD,ASHER,NAPHTALI,MANASSEH,SIMEON,LEVI,ISSACHAR,ZEBULUN,JOSEPH,BENJAMIN')
+  if (CANONICAL_TRIBE_NAMES.join(',') !== CANONICAL_TRIBE.join(','))
     bad.push('tribe-order-changed');
   const crypto = screens.find((s) => s.id === 'crypto-earnings');
   if (!crypto?.crossWorld || crypto.pinRule !== 'NEVER' || crypto.canonicalRefs.length > 0)

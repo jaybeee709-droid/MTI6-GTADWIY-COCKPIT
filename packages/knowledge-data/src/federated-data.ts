@@ -399,10 +399,10 @@ export const FEDERATED_CATEGORIES: FederatedCategory[] = [
 
 
 
-export const FEDERATED_OWNERS = [
-  'STAR', 'JUDAH', 'REUBEN', 'GAD', 'ASHER', 'NAPHTALI', 'MANASSEH',
-  'SIMEON', 'LEVI', 'ISSACHAR', 'ZEBULUN', 'JOSEPH', 'BENJAMIN',
-];
+/* STAR + canonical Tribe names — single home
+ * ./principal-registry.ts. */
+import { CANONICAL_TRIBE } from './principal-registry';
+export const FEDERATED_OWNERS: string[] = ['STAR', ...CANONICAL_TRIBE];
 
 
 /* ---- privacy classification + ultimate fallback ----

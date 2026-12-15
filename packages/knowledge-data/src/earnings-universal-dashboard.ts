@@ -50,7 +50,7 @@
  */
 import { TRIBE_PRINCIPALS } from './worlds-data';
 import {
-  earningsLocationFor, type EarningsLocationRule, type EarningsOpportunity,
+  earningsLocationFor, hasRecordProvenance, type EarningsLocationRule, type EarningsOpportunity,
 } from './earnings-world';
 import type { GainRealityClass } from './truthful-gains';
 
@@ -363,8 +363,9 @@ function provenanceErrors(
 ): string[] {
   const e: string[] = [];
   if (!r.id?.trim()) e.push(`${kind}:missing-id`);
-  if (!r.source?.trim()) e.push(`${kind}:${r.id || '?'}:missing-provenance-source`);
-  if (!validTs(r.recordedAt)) e.push(`${kind}:${r.id || '?'}:missing-or-invalid-timestamp`);
+  // D5: source+timestamp via the one shared gate; canonical
+  // found-by below is this surface's stricter addition.
+  if (!hasRecordProvenance(r)) e.push(`${kind}:${r.id || '?'}:missing-provenance-source-or-timestamp`);
   if (!isCanonicalFoundBy(r.foundBy)) e.push(`${kind}:${r.id || '?'}:non-canonical-found-by`);
   if (storeRequired && !(r.storeId && storeIds.has(r.storeId))) {
     e.push(`${kind}:${r.id || '?'}:unknown-store`);

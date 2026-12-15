@@ -34,11 +34,12 @@ export const BOT_OPS_HEARTBEAT_FRESH_MS = 60_000;
  *  the 12 Tribes. Angels are a separate registry, never parents.
  *  DAN resolves to MANASSEH through the alias layer before this
  *  check (owner ruling 2026-12-14); callers pass canonical ids. */
+/* Derived from TRIBE_PRINCIPALS (principal-registry single
+ * home, Revelation-7 order) — never re-typed. */
+import { TRIBE_PRINCIPAL_IDS } from './principal-registry';
 export const BOT_OPS_CANONICAL_PARENTS: readonly string[] = [
   'star',
-  'tribe-judah', 'tribe-reuben', 'tribe-gad', 'tribe-asher',
-  'tribe-naphtali', 'tribe-manasseh', 'tribe-simeon', 'tribe-levi',
-  'tribe-issachar', 'tribe-zebulun', 'tribe-joseph', 'tribe-benjamin',
+  ...TRIBE_PRINCIPAL_IDS,
 ];
 
 /** Adapter row: the one shape every worker model is normalized

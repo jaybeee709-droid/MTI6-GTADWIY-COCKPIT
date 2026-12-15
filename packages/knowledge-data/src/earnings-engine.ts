@@ -27,6 +27,7 @@ import {
   type VerificationStage,
   type VerificationState,
 } from './bot-verification-pipeline';
+import { hasRecordProvenance } from './earnings-world';
 
 // ------------------------------------------------------- zoom ladder
 /** World Earnings Map zoom ladder, widest to deepest. Zooming
@@ -331,7 +332,8 @@ export interface EarningsEngineRecord {
 export function enginePinFor(
   rec: EarningsEngineRecord,
 ): { lat: number; lon: number } | null {
-  if (!rec.source?.trim()) return null;
+  // D5: the one shared provenance gate (source + recordedAt).
+  if (!hasRecordProvenance(rec)) return null;
   if (typeof rec.lat !== 'number' || typeof rec.lon !== 'number') return null;
   if (!Number.isFinite(rec.lat) || !Number.isFinite(rec.lon)) return null;
   if (rec.lat < -90 || rec.lat > 90 || rec.lon < -180 || rec.lon > 180) return null;

@@ -7,8 +7,8 @@ import { readFileSync } from 'node:fs';
 import { finish, loadBundled, makeChecks } from './workforce-test-helpers.mjs';
 
 const { check, report } = makeChecks('Bot Presence v4');
-/* Logic module imports the angel registry (extensionless), so
- * bundle it like the other suites instead of Node type-stripping. */
+/* Module imports principal-registry (single home) — bundle
+ * with esbuild like the other workforce suites. */
 const m = await loadBundled('packages/knowledge-data/src/bot-presence-v4.ts', 'bot-presence-v4');
 const ui = readFileSync('src/worlds/BotPresenceBoard.tsx', 'utf8');
 const ops = readFileSync('src/worlds/BotOperations.tsx', 'utf8');

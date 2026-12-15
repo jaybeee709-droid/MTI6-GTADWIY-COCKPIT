@@ -36,6 +36,9 @@ check('cards: pins intact 53/58+2 screens data', DEX.live === 53 && DEX.total ==
   && DEX.structured === 2 && DEX.modes === 31 && DEX.bots === 58
   && cards.includes('headline: `${DEX.live}/${DEX.total} LIVE`')
   && cards.includes('detail: `+${DEX.structured} structured'));
+check('cards: counts derived, no hand literals (Lane 4)', cards.includes('dex58Counts()')
+  && cards.includes('CANONICAL_TRIBE.length') && cards.includes('APPROVED_ANGEL_IDS.length')
+  && cards.includes('ENCYCLOPEDIA_COUNTS') && !/56\/58|2,784 RECORDS|'7 ANGELS'/.test(cardsCode));
 
 const orb = read('src/worlds/GlobeViewModeOrb.tsx');
 const orbCode = strip(orb);

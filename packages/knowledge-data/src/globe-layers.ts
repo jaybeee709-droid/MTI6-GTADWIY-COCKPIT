@@ -47,7 +47,7 @@ export const PCC_LAYERS: PccLayer[] = [
   { id: 'business', label: 'Businesses', icon: '💼', state: 'PARTIAL', seam: 'Nominatim POI query at focus (community data, unverified)', sublayers: ['Restaurants', 'Stores', 'Hotels', 'Offices', 'Warehouses', 'Service providers'], defaultOn: false , earthLayerId: 'earnings-earth' },
   { id: 'earnings', label: 'Earnings', icon: '💰', state: 'PARTIAL', seam: 'Earnings discovery seams recorded; opportunities UNVERIFIED, pipeline caps PREPARED', sublayers: ['Opportunities', 'Businesses', 'Retail', 'Finance', 'Investments', 'Services'], defaultOn: false , earthLayerId: 'earnings-earth' },
   { id: 'real-estate', label: 'Real Estate', icon: '🏠', state: 'NOT_CONNECTED', seam: 'Property discovery recorded only; no listings feed connected', sublayers: ['Homes', 'Apartments', 'Commercial sites', 'Vacant land', 'Development sites'], defaultOn: false , earthLayerId: 'earnings-earth' },
-  { id: 'knowledge', label: 'Knowledge', icon: '📚', state: 'PARTIAL', seam: 'Encyclopedia 2,784 records UNVERIFIED; place intelligence panels', sublayers: ['Historical sites', 'Cultural locations', 'Museums', 'Landmarks', 'Encyclopedia nodes'], defaultOn: false , earthLayerId: 'knowledge-earth' },
+  { id: 'knowledge', label: 'Knowledge', icon: '📚', state: 'PARTIAL', seam: 'Encyclopedia records UNVERIFIED (census derived on the Encyclopedia card); place intelligence panels', sublayers: ['Historical sites', 'Cultural locations', 'Museums', 'Landmarks', 'Encyclopedia nodes'], defaultOn: false , earthLayerId: 'knowledge-earth' },
   { id: 'bots', label: 'Bots', icon: '🤖', state: 'PARTIAL', seam: 'STAR + 12 Tribes + 7 Angels presence recorded; workers NOT_CONNECTED until heartbeat evidence', sublayers: ['STAR locations', 'Tribe operations', 'Research missions', 'Security missions', 'Earnings missions'], defaultOn: false , earthLayerId: 'tribe-intelligence-earth' },
   { id: 'activity', label: 'Global Activity', icon: '🌐', state: 'PARTIAL', seam: 'Recorded activity log + streams catalog; population/economic datasets NOT_CONNECTED', sublayers: ['Population centers', 'Economic activity', 'Opportunity clusters', 'Research clusters'], defaultOn: false , earthLayerId: 'tribe-intelligence-earth' },
 ];
@@ -79,7 +79,7 @@ const EARTH_LAYER_META: { id: EarthLayerId; label: string; detail: string }[] = 
   {
     id: 'knowledge-earth',
     label: 'Knowledge Earth',
-    detail: 'Click-anywhere place intelligence + OSM places on tap; encyclopedia 2,784 UNVERIFIED, geo-pins NOT_CONNECTED.',
+    detail: 'Click-anywhere place intelligence + OSM places on tap; encyclopedia UNVERIFIED (derived census on card), geo-pins NOT_CONNECTED.',
   },
 ];
 
@@ -120,7 +120,7 @@ export const EARNINGS_DATA_LAYERS: EarningsDataLayer[] = [
   { id: 'commerce', label: 'Commerce', state: 'NOT_CONNECTED', pccLayerId: 'earnings', detail: 'No sourced commerce flow dataset wired; streams conceptual only.' },
   { id: 'real-estate', label: 'Real Estate', state: 'NOT_CONNECTED', pccLayerId: 'real-estate', detail: 'No parcel/property dataset wired; address does not guarantee a building.' },
   { id: 'resource', label: 'Resource', state: 'NOT_CONNECTED', pccLayerId: 'earnings', detail: 'No sourced resource-location dataset wired to the globe.' },
-  { id: 'education', label: 'Education', state: 'PARTIAL', pccLayerId: 'knowledge', detail: 'Encyclopedia 2,784 records UNVERIFIED; geo-pinned education entities NOT_CONNECTED.' },
+  { id: 'education', label: 'Education', state: 'PARTIAL', pccLayerId: 'knowledge', detail: 'Encyclopedia records UNVERIFIED (derived census on card); geo-pinned education entities NOT_CONNECTED.' },
   { id: 'employment', label: 'Employment', state: 'NOT_CONNECTED', pccLayerId: 'earnings', detail: 'No sourced jobs dataset wired; no scores invented.' },
   { id: 'opportunity', label: 'Opportunity', state: 'NO_DATA', pccLayerId: 'earnings', detail: 'Recorded opportunities 0; earnings location rules govern any future pin; green only when verified.' },
 ];

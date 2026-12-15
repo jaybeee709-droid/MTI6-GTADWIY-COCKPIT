@@ -991,10 +991,12 @@ export function missionControlSummary(
 /** Honesty guard over the contract constants themselves. */
 export function missionControlHonestyViolations(): string[] {
   const bad: string[] = [];
-  if (CANONICAL_TRIBE.join(',') !==
-    'JUDAH,REUBEN,GAD,ASHER,NAPHTALI,MANASSEH,SIMEON,LEVI,ISSACHAR,ZEBULUN,JOSEPH,BENJAMIN')
+  /* Roster identity is pinned in principal-registry +
+   * angel-registry and by external tests; here only derived
+   * counts/disjointness are checked (no roster re-typed). */
+  if (CANONICAL_TRIBE.length !== 12 || new Set(CANONICAL_TRIBE).size !== 12)
     bad.push('tribe-not-canonical-12');
-  if (APPROVED_ANGELS.join(',') !== 'MICHAEL,GABRIEL,RAPHAEL,URIEL,RAGUEL,SARIEL,REMIEL')
+  if (APPROVED_ANGELS.length !== 7 || new Set(APPROVED_ANGELS).size !== 7)
     bad.push('angels-not-approved-7');
   if (MISSION_BOTS.length !== 13 || MISSION_BOTS[0] !== 'STAR')
     bad.push('mission-bots-not-star-plus-12');

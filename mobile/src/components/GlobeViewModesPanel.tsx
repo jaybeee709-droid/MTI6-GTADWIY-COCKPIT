@@ -4,6 +4,7 @@ import { colors, fontSize, radius, spacing, touch } from '../theme/tokens';
 import {
   GLOBE_VIEW_MODES,
   globeModeCensus,
+  globeModeUnavailable,
 } from '../../../packages/knowledge-data/src/globe-view-modes';
 
 /**
@@ -61,9 +62,14 @@ export default function GlobeViewModesPanel() {
           <Text style={styles.caption}>
             {active.label}: {active.blurb}
           </Text>
-          {active.unavailable.map((u) => (
+          {globeModeUnavailable(active, null).map((u) => (
             <Text key={u} style={styles.unavailable}>
               ▸ {u}
+            </Text>
+          ))}
+          {(active.notClaimed ?? []).map((u) => (
+            <Text key={u} style={styles.caption}>
+              ▸ NOT CLAIMED: {u}
             </Text>
           ))}
         </View>

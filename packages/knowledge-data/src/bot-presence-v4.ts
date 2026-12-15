@@ -30,22 +30,19 @@
  * response. States: LIVE / PAGE_OPEN / SERVER_TICK / PLANNED /
  * NOT_CONNECTED — the same vocabulary as the capability board. */
 
-import { ANGEL_REGISTRY } from './angel-registry';
+import { CANONICAL_TRIBE, APPROVED_ANGELS, ROLE_LABEL_GUARD_NAMES } from './principal-registry';
+
+export { CANONICAL_TRIBE, APPROVED_ANGELS };
 
 export type PresenceState = 'LIVE' | 'PAGE_OPEN' | 'SERVER_TICK' | 'PLANNED' | 'NOT_CONNECTED';
 
-export const CANONICAL_TRIBE = [
-  'JUDAH', 'REUBEN', 'GAD', 'ASHER', 'NAPHTALI', 'MANASSEH',
-  'SIMEON', 'LEVI', 'ISSACHAR', 'ZEBULUN', 'JOSEPH', 'BENJAMIN',
-] as const;
-/** Derived from the Angel registry (Lane 14b) — never hand-kept. */
-export const APPROVED_ANGELS: readonly string[] = ANGEL_REGISTRY.filter((a) => a.approval === 'APPROVED').map((a) => a.name);
-/* Assignment labels that must never appear as a bot's name. */
-export const ROLE_LABELS = [
-  'Research', 'Risk', 'Yield', 'Routing', 'Security', 'Builder',
-  'Intelligence', 'Knowledge', 'Operations', 'Monitoring',
-  'Wallet', 'Automation', 'Research Bot', 'Risk Bot',
-] as const;
+/* CANONICAL_TRIBE + APPROVED_ANGELS: single home
+ * ./principal-registry.ts (re-exported above). */
+/* Assignment labels that must never appear as a bot's name:
+ * the guard set derived in principal-registry from the one
+ * ROLE_LABELS list (+ 'Research Bot'/'Risk Bot'). Same 14
+ * values as before; canonical ROLE_LABELS order. */
+export const ROLE_LABELS: readonly string[] = ROLE_LABEL_GUARD_NAMES;
 
 export type BotKind = 'STAR' | 'TRIBE' | 'ANGEL';
 export interface RosterEntry { id: string; name: string; kind: BotKind }

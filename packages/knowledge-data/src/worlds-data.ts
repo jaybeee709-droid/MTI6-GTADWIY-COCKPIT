@@ -187,25 +187,8 @@ export const EARNINGS_DETAILS: Record<string, string> = {
     'Small income streams alongside other work. The categories above carry the honest catches.',
 };
 
-// The 12 Tribe principals — verbatim from js/tribe-principals.js
-// (Revelation 7 order; do not reorder, rename, or respell).
-export interface TribePrincipal {
-  id: string;
-  displayName: string;
-  order: number;
-}
-
-export const TRIBE_PRINCIPALS: TribePrincipal[] = [
-  { id: 'tribe-judah', displayName: 'JUDAH', order: 1 },
-  { id: 'tribe-reuben', displayName: 'REUBEN', order: 2 },
-  { id: 'tribe-gad', displayName: 'GAD', order: 3 },
-  { id: 'tribe-asher', displayName: 'ASHER', order: 4 },
-  { id: 'tribe-naphtali', displayName: 'NAPHTALI', order: 5 },
-  { id: 'tribe-manasseh', displayName: 'MANASSEH', order: 6 },
-  { id: 'tribe-simeon', displayName: 'SIMEON', order: 7 },
-  { id: 'tribe-levi', displayName: 'LEVI', order: 8 },
-  { id: 'tribe-issachar', displayName: 'ISSACHAR', order: 9 },
-  { id: 'tribe-zebulun', displayName: 'ZEBULUN', order: 10 },
-  { id: 'tribe-joseph', displayName: 'JOSEPH', order: 11 },
-  { id: 'tribe-benjamin', displayName: 'BENJAMIN', order: 12 },
-];
+// The 12 Tribe principals (Revelation 7 order) — single home is
+// ./principal-registry.ts (duplicate-registries unify, Dec 15,
+// 2026); re-exported here so existing worlds-data consumers are
+// unchanged. Do not re-type the roster in this file.
+export { TRIBE_PRINCIPALS, type TribePrincipal } from './principal-registry';

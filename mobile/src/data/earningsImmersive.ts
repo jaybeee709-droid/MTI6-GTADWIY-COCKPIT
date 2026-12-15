@@ -58,10 +58,10 @@ export const EARNINGS_STARS: readonly EarningsStar[] = [
   },
 ];
 
-export const CANONICAL_TRIBE = [
-  'JUDAH', 'REUBEN', 'GAD', 'ASHER', 'NAPHTALI', 'MANASSEH',
-  'SIMEON', 'LEVI', 'ISSACHAR', 'ZEBULUN', 'JOSEPH', 'BENJAMIN',
-] as const;
+/* Single home: packages/knowledge-data principal-registry
+ * (mobile package import pattern) — re-exported unchanged. */
+import { CANONICAL_TRIBE } from '../../../packages/knowledge-data/src/principal-registry';
+export { CANONICAL_TRIBE };
 
 export interface MissionTodo { id: string; label: string; done: boolean; progress: string }
 

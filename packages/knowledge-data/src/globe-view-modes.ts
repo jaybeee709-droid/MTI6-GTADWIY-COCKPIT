@@ -20,9 +20,12 @@
 
 export type GlobeModeGroup = 'standard' | 'signature' | 'future';
 
-/** LIVE = every named layer is wired. PARTIAL = wired layers render,
- *  named unavailable layers stay NOT_CONNECTED. FUTURE = no data,
- *  no preset, not applicable. */
+/** Derived, never hand-asserted (globeModeDerivedState):
+ *  LIVE = preset applies, every layer in layers[] is wired, and
+ *  unavailable[] is empty. Extras the mode does NOT claim live in
+ *  notClaimed[] and stay NOT_CONNECTED/UNKNOWN — named, never
+ *  silently implied. PARTIAL = wired layers render, unavailable[]
+ *  names core layers still NOT_CONNECTED. FUTURE = no preset. */
 export type GlobeModeState = 'LIVE' | 'PARTIAL' | 'FUTURE';
 
 export interface GlobeModePreset {
@@ -53,8 +56,12 @@ export interface GlobeViewMode {
   blurb: string;
   /** Layers this mode actually renders from wired seams. */
   layers: string[];
-  /** Named layers with no honest source — NOT_CONNECTED. */
+  /** Core layers with no honest source — NOT_CONNECTED. Non-empty
+   *  forces PARTIAL (or FUTURE) in the derived state. */
   unavailable: string[];
+  /** Extras beyond this mode's claim — NOT_CONNECTED/UNKNOWN,
+   *  named so LIVE never implies them. Does not demote LIVE. */
+  notClaimed?: string[];
   /** Null for FUTURE modes: nothing to apply, map unchanged. */
   preset: GlobeModePreset | null;
 }
@@ -71,7 +78,8 @@ export const GLOBE_VIEW_MODES: GlobeViewMode[] = [
     accent: '#00B7FF',
     blurb: 'Countries, states, cities and labels on the street base.',
     layers: ['Natural Earth vector floor', 'Keyless OSM raster labels', 'Recorded-focus markers'],
-    unavailable: ['Parcel / building-level intelligence — NOT_CONNECTED'],
+    unavailable: [],
+    notClaimed: ['Parcel / building-level intelligence — NOT_CONNECTED'],
     preset: { base: 'streets', terrain: 'off', lens: 'world', globeType: 'realistic' },
   },
   {
@@ -82,7 +90,8 @@ export const GLOBE_VIEW_MODES: GlobeViewMode[] = [
     accent: '#00B7FF',
     blurb: 'Real satellite imagery with roads and buildings from the tile base.',
     layers: ['Satellite tile base'],
-    unavailable: ['Live imagery refresh date — UNKNOWN', '3D building extrusion — NOT_CONNECTED'],
+    unavailable: [],
+    notClaimed: ['Live imagery refresh date — UNKNOWN', '3D building extrusion — NOT_CONNECTED'],
     preset: { base: 'satellite', terrain: 'off', lens: 'world', globeType: 'satellite' },
   },
   {
@@ -93,7 +102,8 @@ export const GLOBE_VIEW_MODES: GlobeViewMode[] = [
     accent: '#00B7FF',
     blurb: 'Mountains and valleys as hillshade over the vector floor.',
     layers: ['Terrain hillshade', 'Natural Earth vector floor'],
-    unavailable: ['Elevation readout per point — NOT_CONNECTED', 'River flow data — NOT_CONNECTED'],
+    unavailable: [],
+    notClaimed: ['Elevation readout per point — NOT_CONNECTED', 'River flow data — NOT_CONNECTED'],
     preset: { base: 'floor', terrain: 'hillshade', lens: 'world', globeType: 'terrain' },
   },
   {
@@ -157,7 +167,8 @@ export const GLOBE_VIEW_MODES: GlobeViewMode[] = [
     accent: '#00B7FF',
     blurb: 'The signature look: black floor, electric-blue geography, night terminator. Default mode.',
     layers: ['Vector command floor', 'Night terminator', 'Recorded-focus markers'],
-    unavailable: ['Verified alert pins light red only on verified active alerts'],
+    unavailable: [],
+    notClaimed: ['Verified alert pins light red only on verified active alerts'],
     preset: { base: 'floor', terrain: 'off', lens: 'world', night: true, globeType: 'electric' },
   },
   {
@@ -183,7 +194,7 @@ export const GLOBE_VIEW_MODES: GlobeViewMode[] = [
     blurb: 'Earnings lens. Green means verified active only — none are recorded, so nothing glows green.',
     layers: ['Earnings lens', 'Earnings location rules (place-bound / pin-from-record / never)'],
     unavailable: [
-      'Recorded opportunities: 0 — NO DATA, no pins placed',
+      'Recorded opportunities: {recordedOpportunities} — pins only from recorded locations (D4/D5), none invented',
       'Market clusters — NOT_CONNECTED',
     ],
     preset: { base: 'floor', terrain: 'off', lens: 'earnings', night: true },
@@ -195,7 +206,7 @@ export const GLOBE_VIEW_MODES: GlobeViewMode[] = [
     state: 'PARTIAL',
     accent: '#8B5CFF',
     blurb: 'The planet as encyclopedia index: places on tap, records stay UNVERIFIED until promoted.',
-    layers: ['OSM places (explicit tap)', 'Encyclopedia index 2,784 records (UNVERIFIED)'],
+    layers: ['OSM places (explicit tap)', 'Encyclopedia index (UNVERIFIED — census derived on the Encyclopedia card)'],
     unavailable: [
       'Geo-pinned encyclopedia entities — NOT_CONNECTED',
       'Location history layer — NOT_CONNECTED',
@@ -210,7 +221,8 @@ export const GLOBE_VIEW_MODES: GlobeViewMode[] = [
     accent: '#00B7FF',
     blurb: 'Holographic wireframe floor with HUD overlays.',
     layers: ['Wireframe floor treatment', 'Night terminator'],
-    unavailable: ['Transparent-ocean shader — NOT_CONNECTED'],
+    unavailable: [],
+    notClaimed: ['Transparent-ocean shader — NOT_CONNECTED'],
     preset: { base: 'floor', terrain: 'off', lens: 'world', night: true, globeType: 'wireframe' },
   },
   {
@@ -223,7 +235,7 @@ export const GLOBE_VIEW_MODES: GlobeViewMode[] = [
     layers: ['Earnings lens', 'Earnings location rules', 'Night terminator'],
     unavailable: [
       'Live wealth-flow streams — NOT_CONNECTED',
-      'Recorded opportunities: 0 — NO DATA, nothing pulses green',
+      'Recorded opportunities: {recordedOpportunities} — nothing pulses green without verified evidence',
     ],
     preset: { base: 'floor', terrain: 'off', lens: 'earnings', night: true },
   },
@@ -249,7 +261,8 @@ export const GLOBE_VIEW_MODES: GlobeViewMode[] = [
     accent: '#00B7FF',
     blurb: 'Holographic floor treatment from the Globe Designer, HUD overlays on top.',
     layers: ['Holographic floor treatment', 'Night terminator'],
-    unavailable: ['Volumetric 3D projection — NOT_CONNECTED'],
+    unavailable: [],
+    notClaimed: ['Volumetric 3D projection — NOT_CONNECTED'],
     preset: { base: 'floor', terrain: 'off', lens: 'world', night: true, globeType: 'holographic' },
   },
   {
@@ -285,7 +298,7 @@ export const GLOBE_VIEW_MODES: GlobeViewMode[] = [
     blurb: 'Relationships as stars: Meaning Stars recorded constellations over the earnings lens.',
     layers: ['Meaning Stars recorded relationships', 'Earnings lens'],
     unavailable: [
-      'Opportunity relationship graph — NO DATA / NOT_CONNECTED (0 recorded opportunities)',
+      'Opportunity relationship graph — NOT_CONNECTED ({recordedOpportunities} recorded opportunities)',
       'Suggested constellations — never fabricated',
     ],
     preset: { base: 'floor', terrain: 'off', lens: 'earnings', night: true },
@@ -435,12 +448,33 @@ export function canApplyGlobeMode(mode: GlobeViewMode): boolean {
   return mode.state !== 'FUTURE' && mode.preset !== null;
 }
 
+/** State is DERIVED from preset + unavailable[], never trusted
+ *  from the stored literal; globeModeViolations() fails on drift. */
+export function globeModeDerivedState(mode: GlobeViewMode): GlobeModeState {
+  if (mode.preset === null || mode.layers.length === 0) return 'FUTURE';
+  return mode.unavailable.length > 0 ? 'PARTIAL' : 'LIVE';
+}
+
+export function globeModeViolations(): string[] {
+  const bad: string[] = [];
+  for (const m of GLOBE_VIEW_MODES) {
+    const derived = globeModeDerivedState(m);
+    if (m.state !== derived) bad.push(`${m.id}:state-${m.state}-derived-${derived}`);
+    if (derived === 'LIVE' && m.unavailable.length > 0) bad.push(`${m.id}:live-with-unavailable`);
+    if (derived === 'PARTIAL' && !m.unavailable.join(' ').includes('NOT_CONNECTED'))
+      bad.push(`${m.id}:partial-unavailable-unnamed`);
+    if (derived === 'FUTURE' && m.preset !== null) bad.push(`${m.id}:future-with-preset`);
+  }
+  return bad;
+}
+
 export function globeModeCensus(): { total: number; live: number; partial: number; future: number } {
+  const states = GLOBE_VIEW_MODES.map(globeModeDerivedState);
   return {
     total: GLOBE_VIEW_MODES.length,
-    live: GLOBE_VIEW_MODES.filter((m) => m.state === 'LIVE').length,
-    partial: GLOBE_VIEW_MODES.filter((m) => m.state === 'PARTIAL').length,
-    future: GLOBE_VIEW_MODES.filter((m) => m.state === 'FUTURE').length,
+    live: states.filter((x) => x === 'LIVE').length,
+    partial: states.filter((x) => x === 'PARTIAL').length,
+    future: states.filter((x) => x === 'FUTURE').length,
   };
 }
 
@@ -452,12 +486,28 @@ export function globeModeCensus(): { total: number; live: number; partial: numbe
  * from recorded evidence with dimensions shown — never one
  * unexplained score. Each data layer renders only sourced data. */
 export const EARNINGS_PULSE_LEGEND: { colour: string; meaning: string; state: string }[] = [
-  { colour: '#D9A441', meaning: 'Gold — wealth context', state: 'PARTIAL (lens + rules; 0 recorded opportunities)' },
+  { colour: '#D9A441', meaning: 'Gold — wealth context / High Potential beacon only with recorded evidence + provenance', state: 'PARTIAL (lens + rules; {recordedOpportunities} recorded opportunities)' },
   { colour: '#32D74B', meaning: 'Green — verified earnings only', state: 'NONE_RECORDED — nothing pulses green today' },
   { colour: '#00B7FF', meaning: 'Blue — knowledge', state: 'PARTIAL (places on tap; encyclopedia UNVERIFIED)' },
   { colour: '#8B5CFF', meaning: 'Purple — AI / STAR', state: 'PARTIAL (security lens; bot positions NOT_CONNECTED)' },
   { colour: '#FF3B30', meaning: 'Red — verified risk only', state: 'CONFIRMED+ACTIVE alerts only, never decoration' },
 ];
+
+/** D4: recorded-opportunity counts are DERIVED at render from
+ *  the recorded store, never hardcoded in this registry. The
+ *  {recordedOpportunities} marker resolves to the derived
+ *  count, or UNKNOWN when the caller has not read the store —
+ *  UNKNOWN is never silently zero. */
+export function resolveRecordedCount(text: string, recorded: number | null): string {
+  return text.split('{recordedOpportunities}').join(
+    recorded === null ? 'UNKNOWN (recorded store not read)' : String(recorded));
+}
+export function earningsPulseLegend(recorded: number | null) {
+  return EARNINGS_PULSE_LEGEND.map((l) => ({ ...l, state: resolveRecordedCount(l.state, recorded) }));
+}
+export function globeModeUnavailable(mode: GlobeViewMode, recorded: number | null): string[] {
+  return mode.unavailable.map((u) => resolveRecordedCount(u, recorded));
+}
 
 export const EARNINGS_STREAM_RULE =
   'Animated streams render only where real flow data exists (live flights, curated place streams). Wealth/trade/money streams are conceptual — NOT_CONNECTED, never animated as if real.';

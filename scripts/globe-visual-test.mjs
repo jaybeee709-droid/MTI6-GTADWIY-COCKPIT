@@ -50,6 +50,13 @@ check('cards: +2 structured kept distinct', DEX.structured === 2
 check('cards: modes 31', DEX.modes === 31 && cards.includes('modes ${DEX.modes}'));
 check('cards: bots 58/58', DEX.bots === 58 && cards.includes('bots ${DEX.bots}/${DEX.total}'));
 check('cards: 7 ANGELS', /7 ANGELS/.test(cards));
+// Lane 4: counts DERIVED from registries — source must quote the
+// derivation, never a hand-typed pin that can drift.
+check('cards: DEX headline derived partition', cards.includes('${DEX.live}/${DEX.total} LIVE-LEG'));
+check('cards: structured+gated kept distinct, derived', cards.includes('${DEX.structured} structured') && cards.includes('${DEX.gatedOrNoFeed} gated/no-feed'));
+check('cards: modes derived', cards.includes('modes ${DEX.modes}'));
+check('cards: bots derived', cards.includes('bots ${DEX.bots}/${DEX.total}'));
+check('cards: ANGELS derived from approved registry', cards.includes('${APPROVED_ANGEL_IDS.length} ANGELS'));
 check('cards: wallet NOT_CONNECTED', /WALLET[\s\S]{0,200}NOT_CONNECTED/.test(cards));
 check('cards: encyclopedia UNVERIFIED', /ENCYCLOPEDIA[\s\S]{0,200}UNVERIFIED/.test(cards));
 

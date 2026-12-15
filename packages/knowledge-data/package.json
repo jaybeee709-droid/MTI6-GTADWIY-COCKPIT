@@ -60,8 +60,6 @@
     "./mining-perfection": "./src/mining-perfection.ts",
     "./city-mode": "./src/city-mode.ts",
     "./mining-knowledge": "./src/mining-knowledge.ts",
-    "./mining-perfection": "./src/mining-perfection.ts",
-    "./mining-sources": "./src/mining-sources.ts",
     "./mission-control": "./src/mission-control.ts",
     "./opportunity-readiness": "./src/opportunity-readiness.ts",
     "./orb-mini-orbs": "./src/orb-mini-orbs.ts",
@@ -84,7 +82,6 @@
     "./world-globe-x": "./src/world-globe-x.ts",
     "./world-globe-x-slices": "./src/world-globe-x-slices.ts",
     "./worlds-data": "./src/worlds-data.ts",
-    "./principal-aliases": "./src/principal-aliases.ts",
     "./gtadwiy-depth": "./src/gtadwiy-depth.ts",
     "./structured-two-depth": "./src/structured-two-depth.ts",
     "./star-command-depth2": "./src/star-command-depth2.ts",
@@ -93,7 +90,8 @@
     "./bot-ops-depth": "./src/bot-ops-depth.ts",
     "./intel-fabric": "./src/intel-fabric.ts",
     "./encyclopedia-core": "./src/encyclopedia-core.ts",
-    "./encyclopedia-index": "./src/encyclopedia-index.ts"
+    "./encyclopedia-index": "./src/encyclopedia-index.ts",
+    "./principal-registry": "./src/principal-registry.ts"
   },
   "name": "@mti6/knowledge-data",
   "private": true,

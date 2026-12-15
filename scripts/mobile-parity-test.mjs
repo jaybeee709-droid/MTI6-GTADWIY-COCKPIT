@@ -35,15 +35,15 @@ check('orb world translation incl wallet->urban-wallet',
   navRef.includes("wallet: 'urban-wallet'") && navRef.includes("'crypto-workspaces': 'crypto-world'"));
 check('commandbar hits carry sections',
   commandBar.includes("x.id === 'crypto-world'") && commandBar.includes("x.id === 'encyclopedia'"));
-check('api metadata 72 keyless in shared home',
-  (meta.match(/credentialState: 'NONE_REQUIRED',/g) || []).length === 72);
+check('api metadata 78 keyless in shared home (Tiers 1-13)',
+  (meta.match(/credentialState: 'NONE_REQUIRED',/g) || []).length === 78);
 check('keyed seams 7 env names only',
   (meta.match(/envVar: 'MTI6_/g) || []).length === 7
   && !/envVar: '[^']*(sk-|key_)[A-Za-z0-9]{8,}/.test(meta));
 check('mobile panel reads shared registry, health UNKNOWN',
   mobilePanel.includes('api-tier-metadata') && mobilePanel.includes('UNKNOWN'));
 check('web tier files re-export shared metadata',
-  [1, 6, 12].every((n) => read(`src/live-data-tier${n}.ts`).includes('api-tier-metadata')));
+  [1, 6, 12, 13].every((n) => read(`src/live-data-tier${n}.ts`).includes('api-tier-metadata')));
 check('urban wallet honest NOT_CONNECTED',
   read('mobile/src/screens/UrbanWalletScreen.tsx').includes('UNAVAILABLE')
   && read('mobile/src/screens/UrbanWalletScreen.tsx').includes('NOT_CONNECTED'));

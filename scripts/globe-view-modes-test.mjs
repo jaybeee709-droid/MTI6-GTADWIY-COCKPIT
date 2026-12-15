@@ -8,7 +8,8 @@ const { check, report } = makeChecks('Globe view modes');
 
 const modes = await loadBundled('packages/knowledge-data/src/globe-view-modes.ts', 'globe-view-modes');
 const { GLOBE_VIEW_MODES, GLOBE_ZOOM_HIERARCHY, GLOBE_EARTH_LAYERS, EARNINGS_PULSE_LEGEND, EARNINGS_DATA_LAYERS, EARNINGS_STREAM_RULE, EARNINGS_SCORE_RULE, DEFAULT_GLOBE_MODE_ID,
-  globeModeById, globeModesByGroup, canApplyGlobeMode, globeModeCensus } = modes;
+  globeModeById, globeModesByGroup, canApplyGlobeMode, globeModeCensus,
+  resolveRecordedCount, earningsPulseLegend, globeModeUnavailable } = modes;
 
 check('census 28 = 6 live + 12 partial + 10 future', (() => {
   const c = globeModeCensus();
@@ -44,9 +45,13 @@ check('LIVE/PARTIAL modes carry real presets over existing seams',
 check('PARTIAL modes name unavailable layers NOT_CONNECTED',
   GLOBE_VIEW_MODES.filter((m) => m.state === 'PARTIAL').every((m) =>
     m.unavailable.join(' ').includes('NOT_CONNECTED')));
-check('opportunity: zero recorded, no green claim',
-  globeModeById('opportunity').unavailable.join(' ').includes('0') &&
-  globeModeById('opportunity').blurb.includes('verified active only'));
+check('opportunity: recorded count derived, never hardcoded, no green claim',
+  !/Recorded opportunities: 0|0 recorded opportunities/.test(JSON.stringify(GLOBE_VIEW_MODES))
+  && globeModeUnavailable(globeModeById('opportunity'), 3).join(' ').includes('Recorded opportunities: 3')
+  && globeModeUnavailable(globeModeById('opportunity'), null).join(' ').includes('UNKNOWN')
+  && resolveRecordedCount('{recordedOpportunities}', 0) === '0'
+  && earningsPulseLegend(2)[0].state.includes('2 recorded opportunities')
+  && globeModeById('opportunity').blurb.includes('verified active only'));
 check('accents colour law: no green/red decoration',
   GLOBE_VIEW_MODES.every((m) =>
     !['#32D74B', '#FF3B30', '#FF453A'].includes(m.accent.toUpperCase())));

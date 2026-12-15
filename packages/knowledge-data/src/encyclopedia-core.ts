@@ -554,12 +554,16 @@ export const CANONICAL_60: CanonicalMajor[] = [
  }
 ];
 
+/* families/majors DERIVED from the registries above; types/
+ * strategies/actions/subActions are the recorded Batch B/C census
+ * (no in-bundle registry arrays — never re-import blindly);
+ * total is the derived sum, never a hand-typed literal. */
+const ENCYCLOPEDIA_RECORDED = { types: 334, strategies: 404, actions: 1014, subActions: 944 } as const;
 export const ENCYCLOPEDIA_COUNTS = {
-  families: 28,
-  majors: 60,
-  types: 334,
-  strategies: 404,
-  actions: 1014,
-  subActions: 944,
-  total: 2784,
-} as const;
+  families: ENCYCLOPEDIA_FAMILIES.length,
+  majors: CANONICAL_60.length,
+  ...ENCYCLOPEDIA_RECORDED,
+  total: ENCYCLOPEDIA_FAMILIES.length + CANONICAL_60.length
+    + ENCYCLOPEDIA_RECORDED.types + ENCYCLOPEDIA_RECORDED.strategies
+    + ENCYCLOPEDIA_RECORDED.actions + ENCYCLOPEDIA_RECORDED.subActions,
+};
