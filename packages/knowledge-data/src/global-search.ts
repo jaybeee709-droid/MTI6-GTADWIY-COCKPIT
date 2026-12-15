@@ -3,7 +3,9 @@
  * One honest index across the cockpit's own records: screens,
  * the 58 DEX workspaces, the 2,784-record encyclopedia, the 7
  * Angels, the 12 Tribe principals, Earnings discovery seams +
- * categories, and the API panel registry. Every hit carries its
+ * categories, and the API registry (assigned-principal
+ * entries, derived from API_REGISTRY.length — NOT the
+ * 84-keyless + 7-keyed-seam API panel count). Every hit carries its
  * provenance and truth state as recorded — search never upgrades
  * a record: encyclopedia hits stay UNVERIFIED, discovery seams
  * stay NOT_CONNECTED, gated workspaces stay gated. No fabricated
@@ -86,7 +88,7 @@ const KIND_META: Record<SearchKind, { label: string; accent: string; weight: num
   tribe: { label: 'Tribe Principals', accent: '#8B5CFF', weight: 3 },
   encyclopedia: { label: 'Encyclopedia', accent: '#8B5CFF', weight: 4 },
   earnings: { label: 'Earnings', accent: '#D9A441', weight: 5 },
-  api: { label: 'API Panel', accent: '#C8CFD8', weight: 6 },
+  api: { label: 'API Registry', accent: '#C8CFD8', weight: 6 },
 };
 
 const BAND_RANK: Record<SearchHit['matchBand'], number> = {
@@ -217,7 +219,7 @@ export function deepSearch(
     if (band) push({
       id: `api:${api.id}`, kind: 'api', title: api.name,
       subtitle: `${api.provider} · ${api.category} · ${api.wired ? 'wired' : 'listed, not wired'}`,
-      provenance: `API panel registry · key ${api.keyStatus} · cost ${api.costClass}`,
+      provenance: `API registry (assigned-principal, not the panel count) · key ${api.keyStatus} · cost ${api.costClass}`,
       truthState: api.wired ? 'WIRED' : 'NOT_CONNECTED',
       targetWorld: 'settings', focusId: null, matchBand: band,
     });

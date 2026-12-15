@@ -16,7 +16,7 @@
  * law: navy/cyan structure, gold for measured counts, amber
  * #FFB020 caution/UNVERIFIED, green never (nothing verified),
  * red never (no active alert). */
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   EVIDENCE_SOURCE, categoryCoverage, evidenceCoverage, trimProtocolIndex,
   type CategoryCoverage, type EvidenceCoverage, type FamilyEvidence,
@@ -40,6 +40,15 @@ export const EncyclopediaEvidenceSection: React.FC = () => {
   const [state, setState] = useState<'IDLE' | 'FETCHING' | 'NO_DATA'>('IDLE');
   const [note, setNote] = useState<string | null>(null);
   const [selected, setSelected] = useState<FamilyEvidence | null>(null);
+
+  /* W3-5 a11y: modal sheet closes on Escape (backdrop tap and
+   * the Close button already worked; keyboard had no exit). */
+  useEffect(() => {
+    if (!selected) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setSelected(null); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [selected]);
 
   const recorded = categoryCoverage(null);
   const headline = depthHeadline(null);
@@ -136,6 +145,7 @@ export const EncyclopediaEvidenceSection: React.FC = () => {
       {selected && (
         <div
           role="dialog"
+          aria-modal="true"
           aria-label={`Evidence detail ${selected.title}`}
           className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-2 sm:items-center"
           onClick={() => setSelected(null)}
@@ -169,6 +179,7 @@ export const EncyclopediaEvidenceSection: React.FC = () => {
             </p>
             <button
               type="button"
+              autoFocus
               onClick={() => setSelected(null)}
               className="mt-2 min-h-[44px] w-full rounded-lg border border-white/20 bg-[#071426] px-3 text-white"
             >

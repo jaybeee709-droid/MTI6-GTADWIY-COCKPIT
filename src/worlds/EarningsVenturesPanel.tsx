@@ -73,7 +73,7 @@ export const EarningsVenturesPanel: React.FC = () => {
         {VENTURES.map((x) => (
           <button key={x.id} type="button" onClick={() => setSelectedId(x.id)}
             aria-pressed={selectedId === x.id}
-            className={`min-h-[44px] rounded-lg px-3 py-2 text-xs font-medium ${selectedId === x.id ? 'bg-[#8B5CFF] font-semibold text-white' : 'bg-[#0E1834]/80 text-[#B8B8B8]'}`}>
+            className={`min-h-[44px] rounded-lg px-3 py-2 text-xs font-medium ${selectedId === x.id ? 'bg-[#8B5CFF] font-semibold text-[#050505]' : 'bg-[#0E1834]/80 text-[#B8B8B8]'}`}>
             {x.title}
           </button>
         ))}

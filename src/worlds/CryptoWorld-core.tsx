@@ -174,7 +174,7 @@ export const CryptoWorld: React.FC<CryptoWorldProps> = ({ onOpenWorkspaces, onOp
 
       <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Crypto World view">
         <button type="button" role="tab" aria-selected={globe58} onClick={() => pickView(true)}
-          className={`min-h-[44px] rounded-full border px-4 font-mono text-[11px] ${globe58 ? 'bg-[#8B5CFF] font-bold text-white' : 'border-white/20 bg-[#101010] text-white'}`}>
+          className={`min-h-[44px] rounded-full border px-4 font-mono text-[11px] ${globe58 ? 'bg-[#8B5CFF] font-bold text-[#050505]' : 'border-white/20 bg-[#101010] text-[#050505]'}`}>
           CRYPTO GLOBE · 58 SCREENS
         </button>
         <button type="button" role="tab" aria-selected={!globe58} onClick={() => pickView(false)}

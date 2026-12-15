@@ -12,6 +12,7 @@
     "prebuild": "node scripts/build-logo-icons.mjs && node scripts/build-walletconnect.mjs",
     "test:preview-360": "node scripts/preview-360-test.mjs",
     "test": "node scripts/run-all-tests.mjs",
+    "test:browser-shadow": "node scripts/browser-read-shadow-harness-test.mjs",
     "test:a11y": "node scripts/a11y-audit-test.mjs && node scripts/visual-a11y-test.mjs",
     "test:smoke": "node scripts/route-smoke-test.mjs",
     "perf:budget": "node scripts/bundle-budget.mjs",

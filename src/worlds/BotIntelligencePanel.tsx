@@ -145,7 +145,7 @@ export function BotIntelligencePanel() {
         <button
           type="button"
           onClick={onLearnNow}
-          className="mb-3 rounded-md bg-[#8B5CFF] px-4 py-2 text-xs font-bold text-white hover:bg-[#7a4de8]"
+          className="mb-3 rounded-md bg-[#8B5CFF] px-4 py-2 text-xs font-bold text-[#050505] hover:bg-[#7a4de8]"
         >
           LEARN NOW — DISTILL NEW HARVEST RECORDS
         </button>
@@ -222,7 +222,7 @@ export function BotIntelligencePanel() {
           />
           <button
             type="submit"
-            className="rounded-md bg-[#8B5CFF] px-4 py-2 text-xs font-bold text-white hover:bg-[#7a4de8]"
+            className="rounded-md bg-[#8B5CFF] px-4 py-2 text-xs font-bold text-[#050505] hover:bg-[#7a4de8]"
           >
             RECALL
           </button>

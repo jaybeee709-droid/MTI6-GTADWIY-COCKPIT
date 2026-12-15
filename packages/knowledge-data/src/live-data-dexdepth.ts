@@ -16,6 +16,18 @@
  * alone never claims a live figure. */
 
 export interface DexDepthRow { label: string; value: string; detail?: string }
+
+/** Execution wall for every DEX depth surface (Wave2 D2): quote/
+ *  observation only. A quote is not a trade; nothing here signs,
+ *  broadcasts, or settles. Pinned by
+ *  scripts/dex-execution-disabled-test.mjs. */
+export const DEXDEPTH_EXECUTION = {
+  execution: 'DISABLED',
+  canExecute: false,
+  observationOnly: true,
+  signing: 'DISABLED',
+  broadcast: 'DISABLED',
+} as const;
 export type DexDepthKind =
   | 'pairs' | 'pools' | 'quotes' | 'solana' | 'curve'
   | 'dydx' | 'gas' | 'safety';
@@ -181,24 +193,37 @@ export function formatGwei(gasWei: bigint): string {
   return `${text} gwei`;
 }
 
+/** Structured quote-lane outputs (WETH), aligned with
+ *  DEXDEPTH_QUOTE_LANES. Missing/unreadable/non-positive output
+ *  is null = NO_DATA, never a zero quote. Pure: payloads in,
+ *  numbers out; no fetch, no execution surface. */
+export function parseQuoteLaneOutputs(
+  payloads: readonly unknown[],
+): (number | null)[] {
+  return DEXDEPTH_QUOTE_LANES.map((_, i) => {
+    const v = rec(payloads[i]);
+    if (!v) return null;
+    const raw = rec(v.priceRoute)?.destAmount
+      ?? rec(rec(v.data)?.routeSummary)?.amountOut
+      ?? rec(v.quote)?.buyAmount
+      ?? rec(v.data)?.outAmount;
+    if (typeof raw !== 'string' || !/^\d+$/.test(raw.trim())) return null;
+    const parsed = Number(BigInt(raw.trim())) / 1e18;
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+  });
+}
+
 /* Quote lanes, Base 10 USDC->WETH, payloads aligned with
  * DEXDEPTH_QUOTE_LANES; null = the lane did not answer. A
  * missing/unreadable/non-positive output is NO_DATA, never a
  * zero quote. */
 export function parseQuoteLanes(payloads: readonly unknown[], sizeUsd = 10): DexDepthRow[] {
+  const outs = parseQuoteLaneOutputs(payloads);
   const lanes = DEXDEPTH_QUOTE_LANES.map((name, i) => {
     const v = rec(payloads[i]);
-    let out: number | null = null;
+    const out = outs[i];
     let detail = 'lane did not answer — UNKNOWN, never zero';
     if (v) {
-      const raw = rec(v.priceRoute)?.destAmount
-        ?? rec(rec(v.data)?.routeSummary)?.amountOut
-        ?? rec(v.quote)?.buyAmount
-        ?? rec(v.data)?.outAmount;
-      if (typeof raw === 'string' && /^\d+$/.test(raw.trim())) {
-        const parsed = Number(BigInt(raw.trim())) / 1e18;
-        if (Number.isFinite(parsed) && parsed > 0) out = parsed;
-      }
       const gas = n(rec(v.priceRoute)?.gasCostUSD)
         ?? n(rec(rec(v.data)?.routeSummary)?.gasUsd);
       if (out !== null) {
@@ -221,6 +246,122 @@ export function parseQuoteLanes(payloads: readonly unknown[], sizeUsd = 10): Dex
     });
   }
   return rows;
+}
+
+/* ---- Quote-ladder observation depth (Wave2 D2) ----------------
+ * Structured depth over the recorded size ladder: per size, which
+ * lanes measured vs NO_DATA, the arithmetic range across lanes,
+ * and per-lane output-per-USD degradation vs the smallest size.
+ * Arithmetic on simultaneous quote observations only — not an
+ * executable spread, not slippage for a real order, not
+ * arbitrage profit, no lane recommended. Missing stays null =
+ * UNKNOWN/NO_DATA, never zero; a range needs >=2 measured lanes. */
+export interface DexQuoteLadderLane {
+  lane: string;
+  state: 'MEASURED' | 'NO_DATA';
+  outWeth: number | null;
+  outPerUsd: number | null;
+  /** bps vs this lane at the smallest ladder size; null for the
+   *  baseline size itself or when either side is unmeasured. */
+  degradationBpsVsSmallest: number | null;
+}
+export interface DexQuoteLadderSize {
+  sizeUsd: number;
+  lanes: DexQuoteLadderLane[];
+  measuredLanes: number;
+  noDataLanes: number;
+  rangeBps: number | null;
+  highestObservedOutWeth: number | null;
+  lowestObservedOutWeth: number | null;
+}
+export interface DexQuoteLadderObservation {
+  execution: 'DISABLED';
+  canExecute: false;
+  observationOnly: true;
+  signing: 'DISABLED';
+  broadcast: 'DISABLED';
+  sizes: DexQuoteLadderSize[];
+  note: string;
+}
+
+export function quoteLadderObservation(
+  entries: readonly { sizeUsd: number; payloads: readonly unknown[] }[],
+): DexQuoteLadderObservation {
+  const sorted = [...entries].sort((a, b) => a.sizeUsd - b.sizeUsd);
+  const outsBySize = sorted.map((e) => parseQuoteLaneOutputs(e.payloads));
+  const base = sorted[0];
+  const sizes: DexQuoteLadderSize[] = sorted.map((entry, si) => {
+    const outs = outsBySize[si];
+    const lanes: DexQuoteLadderLane[] = DEXDEPTH_QUOTE_LANES.map((lane, li) => {
+      const out = outs[li];
+      const perUsd = out !== null && entry.sizeUsd > 0 ? out / entry.sizeUsd : null;
+      const baseOut = outsBySize[0]?.[li] ?? null;
+      const basePerUsd = baseOut !== null && base && base.sizeUsd > 0
+        ? baseOut / base.sizeUsd : null;
+      return {
+        lane,
+        state: out === null ? 'NO_DATA' : 'MEASURED',
+        outWeth: out,
+        outPerUsd: perUsd,
+        degradationBpsVsSmallest:
+          si === 0 || perUsd === null || basePerUsd === null || basePerUsd <= 0
+            ? null
+            : ((basePerUsd - perUsd) / basePerUsd) * 10000,
+      };
+    });
+    const measured = outs.filter((x): x is number => x !== null);
+    return {
+      sizeUsd: entry.sizeUsd,
+      lanes,
+      measuredLanes: measured.length,
+      noDataLanes: lanes.length - measured.length,
+      rangeBps: quoteRangeBps(outs),
+      highestObservedOutWeth: measured.length ? Math.max(...measured) : null,
+      lowestObservedOutWeth: measured.length ? Math.min(...measured) : null,
+    };
+  });
+  return {
+    ...DEXDEPTH_EXECUTION,
+    sizes,
+    note: 'Quote-only observation ladder: arithmetic across simultaneous quotes only — not an executable spread, not slippage for a real order, no lane is recommended, execution DISABLED.',
+  };
+}
+
+export function dexQuoteLadderViolations(
+  obs: DexQuoteLadderObservation,
+): string[] {
+  const bad: string[] = [];
+  if (obs.execution !== 'DISABLED' || obs.canExecute !== false ||
+      !obs.observationOnly || obs.signing !== 'DISABLED' ||
+      obs.broadcast !== 'DISABLED')
+    bad.push('execution-surface');
+  const seen = new Set<number>();
+  for (const s of obs.sizes) {
+    if (!Number.isFinite(s.sizeUsd) || s.sizeUsd <= 0)
+      bad.push(`size-invalid:${s.sizeUsd}`);
+    if (seen.has(s.sizeUsd)) bad.push(`size-duplicate:${s.sizeUsd}`);
+    seen.add(s.sizeUsd);
+    if (s.lanes.length !== DEXDEPTH_QUOTE_LANES.length)
+      bad.push(`${s.sizeUsd}:lanes:${s.lanes.length}`);
+    if (s.measuredLanes + s.noDataLanes !== s.lanes.length)
+      bad.push(`${s.sizeUsd}:lane-count-sum`);
+    if (s.measuredLanes < 2 && s.rangeBps !== null)
+      bad.push(`${s.sizeUsd}:range-without-two-measured`);
+    if (s.measuredLanes === 0 &&
+        (s.highestObservedOutWeth !== null || s.lowestObservedOutWeth !== null))
+      bad.push(`${s.sizeUsd}:extreme-without-measured`);
+    for (const l of s.lanes) {
+      if (l.state === 'NO_DATA' && (l.outWeth !== null || l.outPerUsd !== null))
+        bad.push(`${s.sizeUsd}:${l.lane}:no-data-with-value`);
+      if (l.state === 'MEASURED' &&
+          (l.outWeth === null || !(l.outWeth > 0) || l.outPerUsd === null))
+        bad.push(`${s.sizeUsd}:${l.lane}:measured-without-positive-value`);
+    }
+  }
+  const text = JSON.stringify(obs);
+  if (/guaranteed|win ?rate|expected return|recommended lane/i.test(text))
+    bad.push('claim-text');
+  return bad;
 }
 
 /* Jupiter quote 10 USDC->SOL + Raydium top pools. Either
@@ -352,4 +493,194 @@ export function parseSafetyRows(
       detail: `risk ${str(rec(d?.summary)?.risk) ?? 'UNKNOWN'} · buy tax ${n(sim?.buyTax) ?? 'UNKNOWN'} · sell tax ${n(sim?.sellTax) ?? 'UNKNOWN'} · simulation observation, never a SAFE verdict`,
     };
   });
+}
+
+/* ---- DEX observation depth-4 audit (Wave3 W3-3) ---------------
+ * Cross-size audit of a quote-ladder observation + a census of
+ * the recorded observation surface. Pure arithmetic over the
+ * observation handed in: nothing is fetched, no lane is
+ * recommended, no figure is a trade, spread, or return.
+ * A consecutive-size pair with either side NO_DATA is counted
+ * UNMEASURED — never as consistent, never as an inversion.
+ * An inversion (larger size quoting MORE out-per-USD than the
+ * smaller) is named as an observation anomaly to re-check,
+ * not as profit: quotes are simultaneous observations, not
+ * executable prices. Execution DISABLED on every field. */
+export interface DexQuoteLadderLaneAudit {
+  lane: string;
+  /** Sizes at which this lane measured / read NO_DATA. */
+  measuredSizes: number[];
+  noDataSizes: number[];
+  coverage: 'FULL' | 'PARTIAL' | 'NONE';
+  /** Consecutive measured pairs checked for monotonicity. */
+  pairsChecked: number;
+  /** Consecutive pairs that could not be checked (NO_DATA side). */
+  pairsUnmeasured: number;
+  /** Larger size quoting more out-per-USD than the smaller. */
+  inversions: { fromSizeUsd: number; toSizeUsd: number; inversionBps: number }[];
+}
+export interface DexQuoteLadderAudit {
+  execution: 'DISABLED';
+  canExecute: false;
+  observationOnly: true;
+  signing: 'DISABLED';
+  broadcast: 'DISABLED';
+  sizes: number[];
+  lanes: DexQuoteLadderLaneAudit[];
+  /** Measured cells / total cells — counts of records, never a
+   *  coverage percentage dressed as quality. */
+  measuredCells: number;
+  totalCells: number;
+  /** Sizes with >=2 measured lanes (range measurable) vs fewer. */
+  rangeMeasurableSizes: number[];
+  rangeUnmeasurableSizes: number[];
+  pairsChecked: number;
+  pairsUnmeasured: number;
+  inversionCount: number;
+  note: string;
+}
+
+export function dexQuoteLadderAudit(
+  obs: DexQuoteLadderObservation,
+): DexQuoteLadderAudit {
+  const sizes = [...obs.sizes].sort((a, b) => a.sizeUsd - b.sizeUsd);
+  const lanes: DexQuoteLadderLaneAudit[] = DEXDEPTH_QUOTE_LANES.map((lane) => {
+    const cells = sizes.map((s) => ({
+      sizeUsd: s.sizeUsd,
+      cell: s.lanes.find((l) => l.lane === lane) ?? null,
+    }));
+    const measuredSizes = cells
+      .filter((c) => c.cell?.state === 'MEASURED').map((c) => c.sizeUsd);
+    const noDataSizes = cells
+      .filter((c) => c.cell?.state !== 'MEASURED').map((c) => c.sizeUsd);
+    let pairsChecked = 0;
+    let pairsUnmeasured = 0;
+    const inversions: DexQuoteLadderLaneAudit['inversions'] = [];
+    for (let i = 1; i < cells.length; i += 1) {
+      const a = cells[i - 1].cell;
+      const b = cells[i].cell;
+      if (a?.outPerUsd == null || b?.outPerUsd == null || a.outPerUsd <= 0) {
+        pairsUnmeasured += 1;
+        continue;
+      }
+      pairsChecked += 1;
+      if (b.outPerUsd > a.outPerUsd) {
+        inversions.push({
+          fromSizeUsd: cells[i - 1].sizeUsd,
+          toSizeUsd: cells[i].sizeUsd,
+          inversionBps: ((b.outPerUsd - a.outPerUsd) / a.outPerUsd) * 10000,
+        });
+      }
+    }
+    return {
+      lane, measuredSizes, noDataSizes,
+      coverage: measuredSizes.length === 0 ? 'NONE'
+        : noDataSizes.length === 0 ? 'FULL' : 'PARTIAL',
+      pairsChecked, pairsUnmeasured, inversions,
+    };
+  });
+  return {
+    ...DEXDEPTH_EXECUTION,
+    sizes: sizes.map((s) => s.sizeUsd),
+    lanes,
+    measuredCells: sizes.reduce((acc, s) => acc + s.measuredLanes, 0),
+    totalCells: sizes.reduce((acc, s) => acc + s.lanes.length, 0),
+    rangeMeasurableSizes: sizes.filter((s) => s.measuredLanes >= 2)
+      .map((s) => s.sizeUsd),
+    rangeUnmeasurableSizes: sizes.filter((s) => s.measuredLanes < 2)
+      .map((s) => s.sizeUsd),
+    pairsChecked: lanes.reduce((acc, l) => acc + l.pairsChecked, 0),
+    pairsUnmeasured: lanes.reduce((acc, l) => acc + l.pairsUnmeasured, 0),
+    inversionCount: lanes.reduce((acc, l) => acc + l.inversions.length, 0),
+    note: 'Depth-4 cross-size audit of quote observations only: NO_DATA pairs are UNMEASURED, never consistent; an inversion is an anomaly to re-check, not profit; no lane recommended, execution DISABLED.',
+  };
+}
+
+/** Tamper/drift check: recomputes the audit from the observation
+ *  and names every field that disagrees, plus the ladder's own
+ *  violations. An audit that cannot be recomputed is not evidence. */
+export function dexQuoteLadderAuditViolations(
+  obs: DexQuoteLadderObservation,
+  audit: DexQuoteLadderAudit = dexQuoteLadderAudit(obs),
+): string[] {
+  const bad: string[] = [...dexQuoteLadderViolations(obs)];
+  if (audit.execution !== 'DISABLED' || audit.canExecute !== false ||
+      !audit.observationOnly || audit.signing !== 'DISABLED' ||
+      audit.broadcast !== 'DISABLED')
+    bad.push('audit-execution-surface');
+  const fresh = dexQuoteLadderAudit(obs);
+  const eq = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  if (!eq(audit.sizes, fresh.sizes)) bad.push('audit-sizes-drift');
+  if (audit.measuredCells !== fresh.measuredCells ||
+      audit.totalCells !== fresh.totalCells)
+    bad.push('audit-cell-count-drift');
+  if (!eq(audit.rangeMeasurableSizes, fresh.rangeMeasurableSizes) ||
+      !eq(audit.rangeUnmeasurableSizes, fresh.rangeUnmeasurableSizes))
+    bad.push('audit-range-sizes-drift');
+  if (audit.pairsChecked !== fresh.pairsChecked ||
+      audit.pairsUnmeasured !== fresh.pairsUnmeasured ||
+      audit.inversionCount !== fresh.inversionCount)
+    bad.push('audit-pair-count-drift');
+  for (const [i, lane] of DEXDEPTH_QUOTE_LANES.entries()) {
+    if (!eq(audit.lanes[i], fresh.lanes[i]))
+      bad.push(`audit-lane-drift:${lane}`);
+  }
+  if (audit.lanes.length !== DEXDEPTH_QUOTE_LANES.length)
+    bad.push(`audit-lanes:${audit.lanes.length}`);
+  const text = JSON.stringify(audit);
+  if (/guaranteed|win ?rate|expected return|recommended lane|arbitrage profit/i.test(text))
+    bad.push('audit-claim-text');
+  return bad;
+}
+
+/** Census of the recorded DEX observation surface, derived from
+ *  the constants above at call time — counts of recorded legs,
+ *  never a claim that any leg answered. Live answering is the
+ *  governed fetch layer's Observation state, not this census. */
+export interface DexObservationSurfaceCensus {
+  execution: 'DISABLED';
+  canExecute: false;
+  observationOnly: true;
+  kinds: DexDepthKind[];
+  quoteLanes: string[];
+  quoteSizesUsd: number[];
+  pairSourceChains: string[];
+  poolSourceChains: string[];
+  gasEndpointLabels: string[];
+  cw6Screens: string[];
+  keyRequired: 'NONE_RECORDED_KEYLESS';
+  note: string;
+}
+export function dexObservationSurfaceCensus(): DexObservationSurfaceCensus {
+  return {
+    execution: 'DISABLED', canExecute: false, observationOnly: true,
+    kinds: [...DEXDEPTH_KINDS],
+    quoteLanes: [...DEXDEPTH_QUOTE_LANES],
+    quoteSizesUsd: [...DEXDEPTH_QUOTE_SIZES_USD],
+    pairSourceChains: DEXDEPTH_PAIR_SOURCES.map((s) => s.chain),
+    poolSourceChains: DEXDEPTH_POOL_SOURCES.map((s) => s.chain),
+    gasEndpointLabels: DEXDEPTH_GAS_ENDPOINTS.map((s) => s.label),
+    cw6Screens: Object.keys(DEXDEPTH_CW6).sort(),
+    keyRequired: 'NONE_RECORDED_KEYLESS',
+    note: 'Recorded observation legs only (keyless public read-only sources); this census does not claim any leg answered — answering is measured per fetch as LIVE/CACHED/NO_DATA. Execution DISABLED.',
+  };
+}
+export function dexObservationSurfaceViolations(
+  census: DexObservationSurfaceCensus = dexObservationSurfaceCensus(),
+): string[] {
+  const bad: string[] = [];
+  if (census.execution !== 'DISABLED' || census.canExecute !== false ||
+      !census.observationOnly)
+    bad.push('surface-execution-surface');
+  const eq = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  const fresh = dexObservationSurfaceCensus();
+  if (!eq(census.kinds, fresh.kinds)) bad.push('surface-kinds-drift');
+  if (!eq(census.quoteLanes, fresh.quoteLanes)) bad.push('surface-lanes-drift');
+  if (!eq(census.quoteSizesUsd, fresh.quoteSizesUsd)) bad.push('surface-sizes-drift');
+  if (new Set(census.kinds).size !== census.kinds.length)
+    bad.push('surface-kinds-duplicate');
+  if (census.quoteSizesUsd.some((s, i) =>
+    i > 0 && s <= census.quoteSizesUsd[i - 1]))
+    bad.push('surface-sizes-not-ascending');
+  return bad;
 }

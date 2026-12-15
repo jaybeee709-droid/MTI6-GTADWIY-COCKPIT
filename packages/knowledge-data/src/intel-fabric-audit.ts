@@ -1,5 +1,6 @@
 /* Intelligence Fabric evidence/coverage audit (Lane 06b
- * depth-2, 2026-12-15). Pure, deterministic, read-only census
+ * depth-2, extended wave2-F depth-3, Wave3 W3-3 depth-4,
+ * 2026-12-15). Pure, deterministic, read-only census
  * over intelOpportunities() — shared web + Expo mobile home.
  *
  * MEASURED ONLY: every number here is a count of recorded
@@ -28,9 +29,14 @@
  * knowledgeReadSync. */
 
 import {
+  CAPITAL_LADDER,
   INTEL_CAN_EXECUTE,
   INTEL_CHECKED_AT,
+  RISK_LOCKS,
+  STRATEGY_PLAYS,
+  diffIntelSnapshots,
   intelOpportunities,
+  intelSnapshot,
   rankIntel,
   type ComponentState,
   type IntelLane,
@@ -81,6 +87,32 @@ export interface LaneCensus {
   truth: Record<string, number>;
 }
 
+export interface CategoryCensus {
+  lane: IntelLane; category: string; opportunities: number;
+  unknownProfitability: number; blockedProfitability: number;
+}
+export interface TribeProposalCensus {
+  tribe: string;
+  /** Measured proposal count for this canonical seat. A measured
+   *  0 means no proposal names the seat — not activity, not a
+   *  worker, and never upgraded to an assignment. */
+  proposals: number;
+}
+export interface IntelStrategyAudit {
+  ladderStages: number; ladderSequential: boolean;
+  ladderEvidenceNamed: number; ladderGuardrailNamed: number;
+  riskLocks: number; riskLockDownsideNamed: number;
+  plays: number; playsLocked: number;
+  playsDownsideNamed: number; playsScaleGateNamed: number;
+  /** Plays/ladder text claiming a guaranteed/never-losing/
+   *  risk-free outcome. Must be 0; negation ("never guaranteed")
+   *  is the lock speaking, not a claim. */
+  guaranteeClaims: number;
+  /** diffIntelSnapshots(snapshot, snapshot) — identical recorded
+   *  state must raise no alert; severity stays NOTICE only. */
+  selfDiffAlerts: number; alertSeverity: 'NOTICE';
+}
+
 export interface IntelEvidenceAudit {
   checkedAt: string;
   canExecute: false;
@@ -118,6 +150,40 @@ export interface IntelEvidenceAudit {
     scoreFieldPresent: boolean;
   };
   duplicateIds: string[];
+  /* ---- depth-3 extensions (wave2-F) ---- */
+  categories: CategoryCensus[];
+  /** All 12 canonical seats, in canonical order, measured. */
+  tribes: TribeProposalCensus[];
+  gapProfile: {
+    /** Index = number of UNKNOWN components (0..5) on the record. */
+    unknownComponentHistogram: number[];
+    fullyMeasured: number; anyUnknown: number; anyBlocked: number;
+    allUnknown: number;
+  };
+  ownerSteps: { doNotJoin: number; ownerReviews: number; other: number };
+  strategy: IntelStrategyAudit;
+  rankHead: { id: string; profitability: ComponentState }[];
+  /* ---- depth-4 extensions (Wave3 W3-3) ---- */
+  /** Joint UNKNOWN census: for each component pair, records where
+   *  BOTH read UNKNOWN. Co-UNKNOWN is a gap shape, not a score. */
+  coUnknown: { pair: string; bothUnknown: number }[];
+  /** Evidence-text census per component: distinct recorded texts
+   *  vs records. Shared/template evidence is counted, never
+   *  dressed as independent corroboration. */
+  evidenceTexts: Record<IntelComponentKey, {
+    records: number; distinct: number; sharedRecords: number;
+  }>;
+  /** BLOCKED census per component (depth-3 counted profitability
+   *  BLOCKED via owner steps; this names every component). */
+  blockedByComponent: Record<IntelComponentKey, number>;
+  /** Distinct nextOwnerStep texts with measured counts, sorted. */
+  ownerStepTexts: { step: string; records: number }[];
+  /** Ranking determinism measured, not assumed: same input twice
+   *  and reversed input must yield the identical ranked id order
+   *  (ties break by title in rankIntel). */
+  rankDeterminism: { repeatIdentical: boolean; reversedIdentical: boolean };
+  /** Truth-state census across both lanes combined. */
+  truthTotals: Record<string, number>;
   violations: string[];
   integrity: 'INTACT' | 'VIOLATIONS_FOUND';
   note: string;
@@ -167,6 +233,12 @@ export function intelEvidenceAudit(
   const seams = { recorded: 0, liveNotConnected: 0, liveClaimedConnected: 0 };
   const seen = new Set<string>();
   const duplicateIds: string[] = [];
+  const categoryMap = new Map<string, CategoryCensus>();
+  const tribeMap = new Map<string, number>(
+    (CANONICAL_TRIBE as readonly string[]).map((tribe) => [tribe, 0]));
+  const unknownComponentHistogram = [0, 0, 0, 0, 0, 0];
+  const gapProfile = { unknownComponentHistogram, fullyMeasured: 0, anyUnknown: 0, anyBlocked: 0, allUnknown: 0 };
+  const ownerSteps = { doNotJoin: 0, ownerReviews: 0, other: 0 };
 
   for (const o of opps) {
     if (seen.has(o.id)) duplicateIds.push(o.id);
@@ -198,6 +270,29 @@ export function intelEvidenceAudit(
         && !/UNKNOWN/.test(comp.evidence ?? '')) {
         violations.push(`unknown-profitability-unlabelled:${o.id}`);
       }
+    }
+
+    const catKey = `${o.lane}:${o.category}`;
+    const cat = categoryMap.get(catKey) ?? {
+      lane: o.lane, category: o.category, opportunities: 0,
+      unknownProfitability: 0, blockedProfitability: 0,
+    };
+    cat.opportunities += 1;
+    if (o.components?.profitability?.state === 'UNKNOWN') cat.unknownProfitability += 1;
+    if (o.components?.profitability?.state === 'BLOCKED') cat.blockedProfitability += 1;
+    categoryMap.set(catKey, cat);
+    const states = INTEL_COMPONENT_KEYS.map((k) => o.components?.[k]?.state);
+    const unknownCount = states.filter((s) => s === 'UNKNOWN').length;
+    unknownComponentHistogram[unknownCount] += 1;
+    if (unknownCount > 0) gapProfile.anyUnknown += 1;
+    if (unknownCount === INTEL_COMPONENT_KEYS.length) gapProfile.allUnknown += 1;
+    if (states.some((s) => s === 'BLOCKED')) gapProfile.anyBlocked += 1;
+    if (states.every((s) => s === 'STRONG' || s === 'MODERATE' || s === 'WEAK')) gapProfile.fullyMeasured += 1;
+    if (o.nextOwnerStep === 'Do not join.') ownerSteps.doNotJoin += 1;
+    else if (/^Owner reviews/.test(o.nextOwnerStep ?? '')) ownerSteps.ownerReviews += 1;
+    else ownerSteps.other += 1;
+    if (o.assignmentProposal && tribeMap.has(o.assignmentProposal.tribe)) {
+      tribeMap.set(o.assignmentProposal.tribe, (tribeMap.get(o.assignmentProposal.tribe) ?? 0) + 1);
     }
 
     proposals.total += 1;
@@ -233,8 +328,83 @@ export function intelEvidenceAudit(
   }
   for (const id of duplicateIds) violations.push(`duplicate-id:${id}`);
 
+
+  // Depth-4 joint/evidence census (Wave3 W3-3): measured counts
+  // of recorded states/texts only. Co-UNKNOWN names where gaps
+  // cluster; shared evidence text is template reuse counted as
+  // such, never independent corroboration; no score, no percent.
+  const coUnknown: { pair: string; bothUnknown: number }[] = [];
+  for (let i = 0; i < INTEL_COMPONENT_KEYS.length; i += 1) {
+    for (let j = i + 1; j < INTEL_COMPONENT_KEYS.length; j += 1) {
+      const a = INTEL_COMPONENT_KEYS[i];
+      const b = INTEL_COMPONENT_KEYS[j];
+      coUnknown.push({
+        pair: `${a}+${b}`,
+        bothUnknown: opps.filter((o) =>
+          o.components?.[a]?.state === 'UNKNOWN'
+          && o.components?.[b]?.state === 'UNKNOWN').length,
+      });
+    }
+  }
+  const evidenceTexts = Object.fromEntries(INTEL_COMPONENT_KEYS.map((key) => {
+    const texts = opps.map((o) => o.components?.[key]?.evidence ?? '');
+    const counts = new Map<string, number>();
+    for (const t of texts) counts.set(t, (counts.get(t) ?? 0) + 1);
+    return [key, {
+      records: texts.length,
+      distinct: counts.size,
+      sharedRecords: texts.filter((t) => (counts.get(t) ?? 0) > 1).length,
+    }];
+  })) as IntelEvidenceAudit['evidenceTexts'];
+  const blockedByComponent = Object.fromEntries(INTEL_COMPONENT_KEYS.map(
+    (key) => [key, components[key].blocked],
+  )) as Record<IntelComponentKey, number>;
+  const stepCounts = new Map<string, number>();
+  for (const o of opps) {
+    const step = o.nextOwnerStep ?? '';
+    stepCounts.set(step, (stepCounts.get(step) ?? 0) + 1);
+  }
+  const ownerStepTexts = [...stepCounts.entries()]
+    .map(([step, records]) => ({ step, records }))
+    .sort((a, b) => b.records - a.records || a.step.localeCompare(b.step));
+  const truthTotals: Record<string, number> = {};
+  for (const lane of lanes) {
+    for (const [truth, count] of Object.entries(lane.truth)) {
+      truthTotals[truth] = (truthTotals[truth] ?? 0) + count;
+    }
+  }
+  for (const { pair, bothUnknown } of coUnknown) {
+    const [a, b] = pair.split('+') as [IntelComponentKey, IntelComponentKey];
+    if (bothUnknown > Math.min(components[a].unknown, components[b].unknown)) {
+      violations.push(`co-unknown-exceeds-marginal:${pair}`);
+    }
+  }
+  for (const key of INTEL_COMPONENT_KEYS) {
+    const e = evidenceTexts[key];
+    if (e.distinct > e.records || e.sharedRecords > e.records) {
+      violations.push(`evidence-text-census-impossible:${key}`);
+    }
+    if (blockedByComponent[key] !== components[key].blocked) {
+      violations.push(`blocked-census-drift:${key}`);
+    }
+  }
+  if (ownerStepTexts.reduce((acc, r) => acc + r.records, 0) !== opps.length) {
+    violations.push('owner-step-text-census-sum');
+  }
+  if (Object.values(truthTotals).reduce((acc, c) => acc + c, 0) !== opps.length) {
+    violations.push('truth-totals-sum');
+  }
+
   // Ranking integrity, measured on rankIntel's own output.
   const ranked = rankIntel(opps);
+  const rankedIds = ranked.map((o) => o.id).join('\n');
+  const rankDeterminism = {
+    repeatIdentical: rankIntel(opps).map((o) => o.id).join('\n') === rankedIds,
+    reversedIdentical:
+      rankIntel([...opps].reverse()).map((o) => o.id).join('\n') === rankedIds,
+  };
+  if (!rankDeterminism.repeatIdentical) violations.push('ranking-not-repeat-deterministic');
+  if (!rankDeterminism.reversedIdentical) violations.push('ranking-input-order-dependent');
   let lexicographic = true;
   for (let i = 1; i < ranked.length; i += 1) {
     const a = ranked[i - 1];
@@ -270,6 +440,38 @@ export function intelEvidenceAudit(
     { measured: 0, named: 0, missing: 0 },
   );
 
+  // Strategy/ladder integrity (depth-3): the locks are audited,
+  // not assumed. A guarantee claim is a violation, never copy.
+  const guaranteeRe = /guaranteed (return|profit|income)|never lose|risk[- ]free/i;
+  const strategy: IntelStrategyAudit = {
+    ladderStages: CAPITAL_LADDER.length,
+    ladderSequential: CAPITAL_LADDER.every((s, i) => s.stage === i + 1),
+    ladderEvidenceNamed: CAPITAL_LADDER.filter((s) => s.entryEvidence?.trim()).length,
+    ladderGuardrailNamed: CAPITAL_LADDER.filter((s) => s.guardrail?.trim()).length,
+    riskLocks: RISK_LOCKS.length,
+    riskLockDownsideNamed: RISK_LOCKS.filter((r) => r.downside?.trim().length > 20).length,
+    plays: STRATEGY_PLAYS.length,
+    playsLocked: STRATEGY_PLAYS.filter((pl) =>
+      pl.riskLocks.length >= 2
+      && pl.riskLocks.every((id) => RISK_LOCKS.some((r) => r.id === id))).length,
+    playsDownsideNamed: STRATEGY_PLAYS.filter((pl) => pl.downside?.trim().length > 20).length,
+    playsScaleGateNamed: STRATEGY_PLAYS.filter((pl) => pl.scaleGate?.trim().length > 20).length,
+    guaranteeClaims:
+      STRATEGY_PLAYS.filter((pl) => guaranteeRe.test(pl.play)).length
+      + CAPITAL_LADDER.filter((s) => guaranteeRe.test(s.honestRange)).length,
+    selfDiffAlerts: diffIntelSnapshots(intelSnapshot(opps), intelSnapshot(opps)).length,
+    alertSeverity: 'NOTICE',
+  };
+  if (!strategy.ladderSequential) violations.push('ladder-not-sequential');
+  if (strategy.ladderEvidenceNamed !== strategy.ladderStages) violations.push('ladder-entry-evidence-missing');
+  if (strategy.ladderGuardrailNamed !== strategy.ladderStages) violations.push('ladder-guardrail-missing');
+  if (strategy.riskLockDownsideNamed !== strategy.riskLocks) violations.push('risk-lock-downside-missing');
+  if (strategy.playsLocked !== strategy.plays) violations.push('strategy-play-unlocked-or-unknown-lock');
+  if (strategy.playsDownsideNamed !== strategy.plays) violations.push('strategy-play-downside-missing');
+  if (strategy.playsScaleGateNamed !== strategy.plays) violations.push('strategy-play-scale-gate-missing');
+  if (strategy.guaranteeClaims > 0) violations.push('guarantee-claim-present');
+  if (strategy.selfDiffAlerts !== 0) violations.push('snapshot-self-diff-alerts');
+
   violations.sort();
   duplicateIds.sort();
   return {
@@ -289,10 +491,33 @@ export function intelEvidenceAudit(
       scoreFieldPresent: opps.some((o) => 'score' in o),
     },
     duplicateIds,
+    categories: [...categoryMap.values()].sort((a, b) =>
+      a.lane.localeCompare(b.lane) || a.category.localeCompare(b.category)),
+    tribes: (CANONICAL_TRIBE as readonly string[]).map((tribe) => ({
+      tribe, proposals: tribeMap.get(tribe) ?? 0,
+    })),
+    gapProfile,
+    ownerSteps,
+    strategy,
+    rankHead: ranked.slice(0, 8).map((o) => ({
+      id: o.id, profitability: o.components.profitability.state,
+    })),
+    coUnknown,
+    evidenceTexts,
+    blockedByComponent,
+    ownerStepTexts,
+    rankDeterminism,
+    truthTotals,
     violations,
     integrity: violations.length === 0 ? 'INTACT' : 'VIOLATIONS_FOUND',
     note: 'Measured census of recorded states only. UNKNOWN counted as UNKNOWN, never $0; '
       + 'no single score, no coverage percentage, no live claim (live seam NOT_CONNECTED); '
-      + 'proposals PROPOSED_NOT_ASSIGNED, workers 0, canExecute false.',
+      + 'proposals PROPOSED_NOT_ASSIGNED, workers 0, canExecute false. '
+      + 'Depth-3: category/Tribe-proposal censuses, UNKNOWN-gap profile, owner-step census, '
+      + 'ladder/risk-lock/strategy audit and rank head are measured the same way. '
+      + 'Depth-4: co-UNKNOWN joint census, evidence-text distinct/shared census '
+      + '(shared text is template reuse, never independent corroboration), '
+      + 'per-component BLOCKED census, owner-step text census, truth totals, and '
+      + 'measured rank determinism (repeat + reversed input).',
   };
 }

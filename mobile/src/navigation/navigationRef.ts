@@ -34,6 +34,9 @@ export const ORB_WORLD_TO_SECTION: Record<string, string> = {
   wallet: 'urban-wallet',
   gtadwiy: 'gtadwiy',
   knowledge: 'knowledge',
+  'mission-tasks': 'mission-tasks',
+  'mission-projects': 'mission-projects',
+  'cockpit-status': 'cockpit-status',
 };
 
 export function openOrbWorld(world: string): boolean {
@@ -53,6 +56,9 @@ const ROUTE_TO_ORB_WORLD: Record<string, string> = {
   UrbanWallet: 'wallet',
   Gtadwiy: 'gtadwiy',
   Knowledge: 'knowledge',
+  MissionTasks: 'mission-tasks',
+  MissionProjects: 'mission-projects',
+  CockpitStatus: 'cockpit-status',
 };
 
 export function currentOrbWorld(): string {

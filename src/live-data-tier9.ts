@@ -9,7 +9,7 @@
  *
  * Panel count discipline: tiers 1-8 = 48 governed keyless
  * providers; this wave makes 54. That panel count is NOT the
- * 90-provider registry / 82-wired count — different surfaces,
+ * 91-entry registry / 82-wired count — different surfaces,
  * never conflated.
  *
  * Every endpoint below was LIVE-PROBED keyless from the build

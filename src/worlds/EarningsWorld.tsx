@@ -40,6 +40,8 @@ import { EarningsVenturesDepthPanel } from './EarningsVenturesDepthPanel';
 import { SwagbucksWalkthroughPanel } from './SwagbucksWalkthroughPanel';
 import { BraveRewardsWalkthroughPanel } from './BraveRewardsWalkthroughPanel';
 import { SurveysWalkthroughPanel } from './SurveysWalkthroughPanel';
+import { CointiplyWalkthroughPanel } from './CointiplyWalkthroughPanel';
+import { KryptexWalkthroughPanel } from './KryptexWalkthroughPanel';
 import { EarningsLedgerReconPanel } from './EarningsLedgerReconPanel';
 import { EARN, EarnBadge, goldTrim, heroGradient } from './earnings-design';
 import { MiningGiftPanel } from './MiningGiftPanel';
@@ -220,6 +222,15 @@ export const EarningsWorld: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
           dead-time filler, payout kind before earning, owner
           joins one panel and answers himself. */}
       <SurveysWalkthroughPanel />
+      {/* Walkthrough #5 (wave2 B1): Cointiply rank-5 faucet
+          game, capped minutes, observation-only, never
+          deposit/gamble, owner joins himself. */}
+      <CointiplyWalkthroughPanel />
+      {/* Walkthrough #6 (wave3 W3-1): Kryptex rank-6 mobile
+          mining EXPERIMENT LAST, RAM gate + payout route
+          before earning, observation-only, never deposit,
+          owner joins himself, bots never mine. */}
+      <KryptexWalkthroughPanel />
       <CityModePanel />
       {/* Lane 31: venture evidence vs mining earnings ledger,
           reconciled by reference — one recorded-payout truth. */}
@@ -409,7 +420,7 @@ export const EarningsWorld: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
             />
             <button
               type="submit"
-              className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded bg-[#8B5CFF] text-white hover:opacity-90 transition"
+              className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded bg-[#8B5CFF] text-[#050505] hover:opacity-90 transition"
               aria-label="Log note (demo)"
             >
               <Send className="h-3.5 w-3.5" />

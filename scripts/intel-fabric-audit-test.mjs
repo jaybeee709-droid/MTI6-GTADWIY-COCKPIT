@@ -1,5 +1,5 @@
 /* Intelligence Fabric evidence/coverage audit test (Lane 06b
- * depth-2). Run: node scripts/intel-fabric-audit-test.mjs */
+ * depth-2, extended wave2-F depth-3). Run: node scripts/intel-fabric-audit-test.mjs */
 import { readFileSync } from 'node:fs';
 import { installLocalStorageShim, loadBundled, makeChecks } from './workforce-test-helpers.mjs';
 installLocalStorageShim();
@@ -136,4 +136,52 @@ check('wrapper uses governed path only — no direct adapter calls',
 check('pure audit: no fetch/storage/clock/random, no execution methods',
   !/fetch\(|localStorage|Date\.now|Math\.random/.test(pure)
   && !/function (execute|sign|swap|stake|claim|connectWallet|join)/.test(pure + wrapper));
+
+/* Depth-3 (wave2-F): category/Tribe censuses, gap profile,
+ * owner steps, strategy audit, rank head — all measured. */
+check('depth3 categories: sums to 158, per-lane sums exact, unknown/blocked exact',
+  audit.categories.reduce((a, c) => a + c.opportunities, 0) === 158
+  && audit.categories.filter((c) => c.lane === 'EARNING').reduce((a, c) => a + c.opportunities, 0) === 100
+  && audit.categories.filter((c) => c.lane === 'DEX').reduce((a, c) => a + c.opportunities, 0) === 58
+  && audit.categories.every((c) => {
+    const rows = opps.filter((o) => o.lane === c.lane && o.category === c.category);
+    return c.opportunities === rows.length
+      && c.unknownProfitability === rows.filter((o) => o.components.profitability.state === 'UNKNOWN').length
+      && c.blockedProfitability === rows.filter((o) => o.components.profitability.state === 'BLOCKED').length;
+  }));
+check('depth3 tribes: all 12 canonical seats measured, proposals sum to 158, no DAN seat',
+  audit.tribes.length === 12
+  && audit.tribes.reduce((a, x) => a + x.proposals, 0) === 158
+  && audit.tribes.every((x) => x.proposals
+      === opps.filter((o) => o.assignmentProposal.tribe === x.tribe).length)
+  && !audit.tribes.some((x) => x.tribe === 'DAN')
+  && audit.tribes.some((x) => x.tribe === 'MANASSEH' && x.proposals > 0));
+check('depth3 gap profile: histogram sums to 158 and matches UNKNOWN census',
+  audit.gapProfile.unknownComponentHistogram.length === 6
+  && audit.gapProfile.unknownComponentHistogram.reduce((a, n) => a + n, 0) === 158
+  && audit.gapProfile.unknownComponentHistogram.reduce((a, n, i) => a + n * i, 0)
+      === KEYS.reduce((a, k) => a + audit.components[k].unknown, 0)
+  && audit.gapProfile.anyUnknown === 158 - audit.gapProfile.unknownComponentHistogram[0]
+  && audit.gapProfile.fullyMeasured <= audit.gapProfile.unknownComponentHistogram[0]);
+check('depth3 owner steps: do-not-join equals BLOCKED census, sums to 158',
+  audit.ownerSteps.doNotJoin === audit.components.profitability.blocked
+  && audit.ownerSteps.doNotJoin + audit.ownerSteps.ownerReviews + audit.ownerSteps.other === 158
+  && audit.ownerSteps.other === 0);
+check('depth3 strategy audit: ladder sequential, locks/plays complete, no guarantee claim',
+  audit.strategy.ladderStages === 4 && audit.strategy.ladderSequential === true
+  && audit.strategy.ladderEvidenceNamed === 4 && audit.strategy.ladderGuardrailNamed === 4
+  && audit.strategy.riskLocks === 6 && audit.strategy.riskLockDownsideNamed === 6
+  && audit.strategy.plays === 4 && audit.strategy.playsLocked === 4
+  && audit.strategy.playsDownsideNamed === 4 && audit.strategy.playsScaleGateNamed === 4
+  && audit.strategy.guaranteeClaims === 0
+  && audit.strategy.selfDiffAlerts === 0 && audit.strategy.alertSeverity === 'NOTICE');
+check('depth3 rank head: 8 ids match rankIntel head, profitability states carried',
+  audit.rankHead.length === 8
+  && audit.rankHead.every((h, i) => h.id === M.rankIntel(opps)[i].id
+      && h.profitability === M.rankIntel(opps)[i].components.profitability.state));
+check('depth3 package export + panels render measured audit line (web+mobile)',
+  JSON.parse(readFileSync('packages/knowledge-data/package.json', 'utf8'))
+    .exports['./intel-fabric-audit'] === './src/intel-fabric-audit.ts'
+  && readFileSync('src/worlds/IntelFabricPanel.tsx', 'utf8').includes('Audit (depth-3, measured)')
+  && readFileSync('mobile/src/components/IntelFabricPanel.tsx', 'utf8').includes('Audit (depth-3, measured)'));
 report();

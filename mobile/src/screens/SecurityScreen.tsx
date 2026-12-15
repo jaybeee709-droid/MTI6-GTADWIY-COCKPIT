@@ -5,6 +5,7 @@ import TruthBlock from '../components/TruthBlock';
 import { sectionById } from '../data/sections';
 import { readAngels, readSecurityModel } from '../data/registry';
 import { colors, radius, spacing } from '../theme/tokens';
+import { angelOversightAudit } from '../../../packages/knowledge-data/src/angel-oversight-detectors';
 
 /** Security — Angel registry + shared Angel security model
  *  (Lane W2-6 parity with web). Alerts stay UNAVAILABLE: no
@@ -17,6 +18,7 @@ export default function SecurityScreen() {
   const section = sectionById('security');
   const angels = readAngels();
   const model = readSecurityModel();
+  const oversight = angelOversightAudit();
   const [openAngel, setOpenAngel] = useState<string | null>(null);
   return (
     <SectionShell glyph={section.glyph} title={section.title} subtitle={section.subtitle} state={section.state}>
@@ -52,6 +54,11 @@ export default function SecurityScreen() {
             </View>
           ))}
           <Text style={shellStyles.caption}>The Angels are a separate registry — never Tribe members. All are approved and assignable to alert work on the web register; mobile assignment is NOT_CONNECTED.</Text>
+          <Text style={shellStyles.caption}>
+            Oversight detectors (design/record only): {oversight.designs} designs recorded, {oversight.detectorsConnected} connected,
+            authority {oversight.authority}. {oversight.angelsApproved} APPROVED is registry approval, not activity — ACTIVE derives
+            only from open recorded alert work on web; mobile live status stays NOT_CONNECTED.
+          </Text>
         </View>
       )}
       {!model.ok || !model.data ? (

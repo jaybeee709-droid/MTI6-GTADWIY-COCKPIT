@@ -9,7 +9,7 @@
  * value, amber caution, violet pipeline, cyan link, green
  * verified-only (none here), red closed-warning only. ≥44px,
  * 360px-safe single column + bounded detail sheet. */
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   EARNING_CATEGORY_LABELS, EARNING_SOURCES, FLAGGED_SCAM_SHAPES,
   earningSourcesSummary, type EarningCategory, type EarningSource,
@@ -27,6 +27,15 @@ export const EarningSourcesPanel: React.FC = () => {
   );
   const [filter, setFilter] = useState<EarningCategory | 'ALL'>('ALL');
   const [selected, setSelected] = useState<EarningSource | null>(null);
+  /* W3-5 a11y: modal sheet closes on Escape (backdrop tap and
+   * the Close button already worked; keyboard had no exit). */
+  useEffect(() => {
+    if (!selected) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setSelected(null); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [selected]);
+
   const shown = filter === 'ALL'
     ? EARNING_SOURCES
     : EARNING_SOURCES.filter((s) => s.category === filter);
@@ -135,7 +144,7 @@ export const EarningSourcesPanel: React.FC = () => {
                   No join link — closed
                 </span>
               )}
-              <button type="button" onClick={() => setSelected(null)}
+              <button type="button" autoFocus onClick={() => setSelected(null)}
                 className="min-h-[44px] rounded-full border border-white/20 px-4 py-2 text-xs font-semibold text-white">
                 Close
               </button>

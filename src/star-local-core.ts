@@ -44,6 +44,7 @@ import { API_REGISTRY, getNoFallbackEntries, getWiredFallbackEntries } from './a
 import { localHandsSummaryText } from './local-hands';
 import { FROM_RECORDS, acquisitionAnswer, agiDistrictAnswer, earningsAnswer, federatedDataAnswer, handsIssueFromChat, harvesterRotationAnswer, rpcFederationAnswer, workspaceWhy } from './star-local-intents';
 import { entityAnswer, gapSummary, opportunitySummary } from './star-local-answers';
+import { starKnowledgeIntegritySummary } from './star-knowledge-integrity';
 
 export function answerLocally(raw: string): string | null {
   const q = raw.toLowerCase();
@@ -69,6 +70,25 @@ export function answerLocally(raw: string): string | null {
 
   if (/(execut|buy|sell|trade|swap|withdraw|send money|place an order)/.test(q))
     return 'I cannot execute that myself — no bot here can. The work the bots do ends at PREPARED on the capability ladder; the EXECUTE rung is the owner\'s own hand at the Swap Desk (Crypto Market screen), where he approves a prepared swap and signs it in his own wallet (DEX only, no KYC — D1/D2) (MONITOR \u2192 ANALYZE \u2192 RECOMMEND \u2192 PREPARE \u2192 OWNER APPROVAL \u2192 EXECUTE). Nothing was acted on.';
+
+  // W3-6: knowledge integrity depth — same shared audit mobile
+  // STAR speaks, read through the Knowledge Layer gate first
+  // (the gate remains the only enforcer; a refused read invents
+  // no figures). DEMO-labelled by the panel like every local
+  // answer; execution refusal above still wins first.
+  if (/(knowledge integrity|encyclopedia integrity|integrity audit|dead ends|knowledge gate)/.test(q)) {
+    requestKnowledgeRead(STAR_ACTOR, 'encyclopedia', 'encyclopedia counts');
+    const res = knowledgeReadSync({
+      actor: STAR_ACTOR,
+      domain: 'encyclopedia',
+      query: { kind: 'counts' },
+      by: 'star',
+    });
+    if (res.result !== 'OK' || !res.record) {
+      return `${FROM_RECORDS}I cannot read the knowledge records for an integrity audit — ${res.provenance.note} No figures invented.`;
+    }
+    return `${FROM_RECORDS}${starKnowledgeIntegritySummary()} ${provenanceCite(res)}.`;
+  }
 
   if (/(money radar|capital flow|money move|what's happening|what is happening|radar)/.test(q))
     return moneyRadarSummaryText();

@@ -86,10 +86,10 @@ const census = LABELS.map((l) => [l, (mobileSrc.match(new RegExp(`\\b${l}\\b`, '
 if (process.argv.includes('--check')) {
   const fails = [];
   const ok = (cond, msg) => { console.log(`${cond ? 'PASS' : 'FAIL'}  ${msg}`); if (!cond) fails.push(msg); };
-  ok(sections.length === 14, `mobile sections = 14 (got ${sections.length})`);
+  ok(sections.length === 17, `mobile sections = 17 (got ${sections.length})`);
   ok(sections.filter((s) => s.kind === 'tab').length === 4, '4 content tabs');
-  ok(sections.filter((s) => s.kind === 'stack').length === 10, '10 stack sections');
-  ok(screenFiles.length === 15, `15 screen files = 14 sections + Sections deck (got ${screenFiles.length})`);
+  ok(sections.filter((s) => s.kind === 'stack').length === 13, '13 stack sections');
+  ok(screenFiles.length === 18, `18 screen files = 17 sections + Sections deck (got ${screenFiles.length})`);
   ok(sections.every((s) => (s.kind === 'tab' ? tabRoutes : stackRoutes).includes(s.target)), 'every section target registered in navigation types');
   ok(new Set(sections.map((s) => s.id)).size === sections.length, 'section ids unique');
   ok(unexported.length === 0, `knowledge-data exports cover all ${kdFiles.length} modules (unexported: ${unexported.join(', ') || 'none'})`);

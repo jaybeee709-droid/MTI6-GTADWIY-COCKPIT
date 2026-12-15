@@ -341,7 +341,7 @@ export function AppTopBar({ app }: { app: AppState }) {
                         onClick={() => setExecutionMode(em)}
                         className={`min-h-[44px] rounded-md px-2.5 py-0.5 text-[11px] font-medium transition ${
                           executionMode === em
-                            ? 'bg-[#8B5CFF] text-white'
+                            ? 'bg-[#8B5CFF] text-[#050505]'
                             : 'text-[#B8B8B8] hover:text-white'
                         }`}
                       >

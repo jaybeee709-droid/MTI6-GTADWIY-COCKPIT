@@ -399,7 +399,7 @@ export const OpportunitiesWorld: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => runSimulation(r)}
-                      className="flex min-h-[44px] items-center rounded-lg bg-[#8B5CFF] px-3 font-mono text-[10px] font-semibold text-white"
+                      className="flex min-h-[44px] items-center rounded-lg bg-[#8B5CFF] px-3 font-mono text-[10px] font-semibold text-[#050505]"
                     >
                       RUN SIMULATION
                     </button>

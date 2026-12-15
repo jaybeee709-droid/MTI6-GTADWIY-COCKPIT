@@ -122,7 +122,7 @@ export function AgiOperatingModelPanel() {
               title={m.note}
               onClick={() => applyMode(m.id)}
               className={`rounded px-2 py-1 text-[11px] font-bold tracking-wide ${
-                mode === m.id ? 'bg-[#8B5CFF] text-white' : 'bg-[#8B5CFF]/15 text-[#8B5CFF]'
+                mode === m.id ? 'bg-[#8B5CFF] text-[#050505]' : 'bg-[#8B5CFF]/15 text-[#8B5CFF]'
               }`}
             >
               {m.label}

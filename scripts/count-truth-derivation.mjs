@@ -28,9 +28,18 @@ check('menu world ids', (menu.match(/'[a-z-]+'/g) || []).length, 11);
 const sections = read('mobile/src/data/sections.ts');
 const secIds = [...sections.matchAll(/id: '([a-z-]+)'/g)].map(m => m[1]);
 console.log(`     mobile section ids found: ${secIds.length} (matrix lane derives 4 tab + 10 stack = 14; see docs/MOBILE-PARITY-MATRIX-2026-12-15.md)`);
-// Sweep: candidate definitions
-const suites = readdirSync(new URL('../scripts/', import.meta.url)).filter(f => /-tests?\.mjs$/.test(f));
-console.log(`     scripts/*-test(s).mjs suites now: ${suites.length} (claim 'sweep 190' UNMEASURED: no definition on record; lane 09 measured 191 baseline suites + new lanes added more; route smoke is 89 checks, a different denominator)`);
+// Sweep (I2 definition, 2026-12-15): the historical claim
+// 'sweep 190' is RETIRED — it had no definition on record and must
+// not be cited as measured. From now on "sweep N" means exactly:
+// N = suites discovered by scripts/run-all-tests.mjs at a named
+// commit, i.e. files in scripts/ matching /-tests?\.mjs$/ excluding
+// run-all-tests.mjs itself (the runner is not a suite). A sweep
+// RESULT is reported as passed/failed/skipped-unmeasured over that
+// N; SKIPPED-UNMEASURED never counts as passed, and check counts
+// inside a suite (e.g. route-smoke's) are a different denominator.
+const suites = readdirSync(new URL('../scripts/', import.meta.url))
+  .filter(f => /-tests?\.mjs$/.test(f) && f !== 'run-all-tests.mjs');
+console.log(`     sweep definition: runner-discovered suites now: ${suites.length} (claim 'sweep 190' RETIRED, undefined; cite 'sweep ${suites.length} discovered at <commit>' plus passed/failed/skipped-unmeasured)`);
 console.log('     DEX58 53+2+3+0: derived by scripts/dex58-flip-evidence-test.mjs + honesty-counts-test.mjs (run those; not re-derived here)');
 console.log(fail ? `${fail} FLAG(S)` : 'all derived counts match claims');
 process.exit(fail ? 1 : 0);

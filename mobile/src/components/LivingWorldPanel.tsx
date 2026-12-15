@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, fontSize, radius, spacing } from '../theme/tokens';
 import { useResponsive } from '../theme/useResponsive';
 import { createSessionStore } from '../storage/adapter';
+import PersistenceCaption from './PersistenceCaption';
 import {
   BOT_FORMS,
   TWIN_LAYERS,
@@ -96,6 +97,7 @@ export default function LivingWorldPanel() {
       )}
       {open ? <Text style={styles.bodyText}>{open.note}</Text> : null}
 
+      <PersistenceCaption subject="Living World preferences and mode" state={prefsStore.state} />
       <Text style={styles.subhead}>Living layer</Text>
       <View style={styles.chipRow}>
         {(['minimal', 'activity', 'immersive'] as const).map((m) => (

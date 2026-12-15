@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { shellStyles } from './SectionShell';
 import TruthBlock from './TruthBlock';
+import PersistenceCaption from './PersistenceCaption';
 import { colors, touch } from '../theme/tokens';
 import { useResponsive } from '../theme/useResponsive';
 import { createSessionStore } from '../storage/adapter';
@@ -93,6 +94,7 @@ export default function HardAssetsPanel() {
           map), never on the separate Crypto Globe. Band: {layout.band} — same setup on phone
           and tablet.
         </Text>
+        <PersistenceCaption subject="Recorded holdings on this device" state={hardAssetsStore.state} />
         <View style={shellStyles.chipRow}>
           {HARD_ASSET_SECTIONS.map((s) => (
             <Pressable

@@ -34,9 +34,15 @@ import EarningsVenturesPanel from './EarningsVenturesPanel';
  * Bots never spend, sign, or complete; Daniel approves and acts.
  * No on-device render proof is claimed.
  */
-export default function MissionControlPanel() {
+export default function MissionControlPanel({
+  initialSection = 'Missions',
+}: {
+  /** Dedicated Tasks/Projects routes open on their board; the
+   *  panel and its (empty) store are the same one Operations hosts. */
+  initialSection?: MissionControlSection;
+} = {}) {
   const layout = useResponsive();
-  const [section, setSection] = useState<MissionControlSection>('Missions');
+  const [section, setSection] = useState<MissionControlSection>(initialSection);
   const sectionState = MISSION_SECTION_STATE[section];
 
   return (

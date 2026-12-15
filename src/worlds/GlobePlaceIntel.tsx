@@ -161,6 +161,7 @@ export function GlobePlaceIntel({ ctx }: { ctx: WorldGlobeCtx }) {
                     key={ctx.camImgNonce}
                     src={`${ctx.selectedCamera.imageUrl}?t=${ctx.camImgNonce}`}
                     alt={`Traffic camera snapshot — ${ctx.selectedCamera.label}`}
+                    decoding="async"
                     className="mt-1 w-full max-w-[320px] rounded border border-white/15"
                   />
                   <p className="mt-1 font-mono text-[10px] leading-relaxed text-[#B8B8B8]">

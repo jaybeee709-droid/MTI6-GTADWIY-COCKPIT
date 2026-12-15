@@ -1,7 +1,9 @@
 /**
- * MTI6 Mobile Cockpit — the 14 canonical sections (11 original + GTADWIY, Knowledge,
+ * MTI6 Mobile Cockpit — the 17 canonical sections (11 original + GTADWIY, Knowledge,
  * Urban Wallet added Dec 15, 2026 closing the screen-census
- * mobile parity gaps; owner spec-eight now 8/8 dedicated).
+ * mobile parity gaps, + Mission Control Tasks/Projects wave2 lane E
+ * slice 1 reusing the existing MissionControlPanel — no new store;
+ * + Cockpit Status slice 2, derived on-device census + measured storage).
  *
  * This is navigation STRUCTURE only: names, order, glyphs and the
  * truthful shell state of each section. It is not platform
@@ -132,6 +134,30 @@ export const sections: SectionDef[] = [
     glyph: '👛',
     target: { kind: 'stack', screen: 'UrbanWallet' },
     state: 'NOT_CONNECTED',
+  },
+  {
+    id: 'mission-tasks',
+    title: 'Mission Control Tasks',
+    subtitle: 'Mission Control task board — NO_DATA',
+    glyph: '☑',
+    target: { kind: 'stack', screen: 'MissionTasks' },
+    state: 'NOT_CONNECTED',
+  },
+  {
+    id: 'mission-projects',
+    title: 'Mission Control Projects',
+    subtitle: 'Mission Control project board — NO_DATA',
+    glyph: '🗂',
+    target: { kind: 'stack', screen: 'MissionProjects' },
+    state: 'NOT_CONNECTED',
+  },
+  {
+    id: 'cockpit-status',
+    title: 'Cockpit Status',
+    subtitle: 'Shell, data & connection status — measured on device',
+    glyph: '🧭',
+    target: { kind: 'stack', screen: 'CockpitStatus' },
+    state: 'UNKNOWN',
   },
   {
     id: 'settings',

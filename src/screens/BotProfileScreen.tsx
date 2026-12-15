@@ -108,7 +108,7 @@ export const BotProfileScreen: React.FC = () => {
             onClick={() => setSelected('star')}
             className={`flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition ${
               selected === 'star'
-                ? 'bg-[#8B5CFF] text-white'
+                ? 'bg-[#8B5CFF] text-[#050505]'
                 : 'bg-[#151515] text-[#B8B8B8] hover:bg-[#202020] hover:text-white'
             }`}
           >

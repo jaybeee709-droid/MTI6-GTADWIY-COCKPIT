@@ -327,3 +327,229 @@ export function worldEngineRelated(id: string): { node: WorldEngineNode; neighbo
 export function worldEngineStats(): typeof WORLD_ENGINE_STATS {
   return WORLD_ENGINE_STATS;
 }
+
+/** K2 relationship-integrity audit (2026-12-15) over the frozen
+ * graph: every edge endpoint must resolve to a real node (no
+ * phantom relationships), no self-loops, no duplicate
+ * (from,to,type) triples, adjacency must mirror the edge list in
+ * both directions, and node/edge tallies must sum to the frozen
+ * stats. Isolated nodes are reported by kind, not hidden: in the
+ * frozen run principals/angels carry no assignment edges and
+ * entity records join live, so isolation there is scope, not
+ * corruption — but it is counted, never assumed. Read-only. */
+export interface WorldEngineRelationshipAudit {
+  nodeCount: number;
+  edgeCount: number;
+  unresolvedCount: number;
+  danglingFrom: number;
+  danglingTo: number;
+  selfLoops: number;
+  duplicateTriples: number;
+  missingAdjacency: number;
+  adjacencyEntries: number;
+  isolatedByKind: Record<string, number>;
+  isolatedTotal: number;
+  byKindSum: number;
+  byEdgeTypeSum: number;
+  /** True only when every integrity count above is clean. */
+  intact: boolean;
+}
+
+export function worldEngineRelationshipAudit(): WorldEngineRelationshipAudit {
+  const graph = loadFrozenGraph();
+  const ids = new Set(Object.keys(graph.nodes));
+  const seen = new Set<string>();
+  const touched = new Set<string>();
+  let danglingFrom = 0;
+  let danglingTo = 0;
+  let selfLoops = 0;
+  let duplicateTriples = 0;
+  let missingAdjacency = 0;
+  for (const e of graph.edges) {
+    if (!ids.has(e.from)) danglingFrom += 1;
+    if (!ids.has(e.to)) danglingTo += 1;
+    if (e.from === e.to) selfLoops += 1;
+    const key = `${e.from}|${e.to}|${e.type}`;
+    if (seen.has(key)) duplicateTriples += 1;
+    seen.add(key);
+    touched.add(e.from);
+    touched.add(e.to);
+    const out = graph.adjacency[e.from] ?? [];
+    const into = graph.adjacency[e.to] ?? [];
+    if (!out.some((a) => a.nodeId === e.to && a.type === e.type && a.direction === 'out')) {
+      missingAdjacency += 1;
+    }
+    if (!into.some((a) => a.nodeId === e.from && a.type === e.type && a.direction === 'in')) {
+      missingAdjacency += 1;
+    }
+  }
+  const isolatedByKind: Record<string, number> = {};
+  let isolatedTotal = 0;
+  let adjacencyEntries = 0;
+  for (const id of ids) {
+    adjacencyEntries += (graph.adjacency[id] ?? []).length;
+    if (!touched.has(id)) {
+      isolatedTotal += 1;
+      const kind = graph.nodes[id].kind;
+      isolatedByKind[kind] = (isolatedByKind[kind] ?? 0) + 1;
+    }
+  }
+  const sum = (r: Record<string, number>) => Object.values(r).reduce((n, v) => n + v, 0);
+  const audit: WorldEngineRelationshipAudit = {
+    nodeCount: ids.size,
+    edgeCount: graph.edges.length,
+    unresolvedCount: graph.unresolved.length,
+    danglingFrom,
+    danglingTo,
+    selfLoops,
+    duplicateTriples,
+    missingAdjacency,
+    adjacencyEntries,
+    isolatedByKind,
+    isolatedTotal,
+    byKindSum: sum(graph.stats.byKind),
+    byEdgeTypeSum: sum(graph.stats.byEdgeType),
+    intact: false,
+  };
+  audit.intact =
+    audit.danglingFrom === 0 && audit.danglingTo === 0 &&
+    audit.selfLoops === 0 && audit.duplicateTriples === 0 &&
+    audit.missingAdjacency === 0 && audit.unresolvedCount === 0 &&
+    audit.adjacencyEntries === 2 * audit.edgeCount &&
+    audit.byKindSum === audit.nodeCount &&
+    audit.byEdgeTypeSum === audit.edgeCount &&
+    audit.nodeCount === WORLD_ENGINE_STATS.nodeCount &&
+    audit.edgeCount === WORLD_ENGINE_STATS.edgeCount;
+  return audit;
+}
+
+/** W3-6 graph-shape audit (2026-12-15) over the frozen graph —
+ * the shape underneath K2's relationship integrity: degree
+ * distribution, connected components, verification-status and
+ * level censuses, and edge-direction census. Read-only; isolated
+ * nodes and singleton components are counted, never hidden, and
+ * no node is promoted: crypto records stay UNVERIFIED, principals
+ * and angels carry no verification status in the frozen run
+ * (null, reported as null — never read as verified). */
+export interface WorldEngineGraphShapeAudit {
+  nodeCount: number;
+  edgeCount: number;
+  /** degree -> node count; sums to nodeCount, weighted sum 2*edges. */
+  degreeHistogram: Record<string, number>;
+  degreeHistogramSum: number;
+  degreeWeightedSum: number;
+  isolatedTotal: number;
+  maxDegree: number;
+  maxDegreeNodeId: string | null;
+  maxDegreeLabel: string | null;
+  componentCount: number;
+  largestComponent: number;
+  singletonComponents: number;
+  componentSizesSum: number;
+  /** verificationStatus -> node count ('null' = none recorded). */
+  nodeVerification: Record<string, number>;
+  edgeVerification: Record<string, number>;
+  /** `${kind}/${level}` -> node count ('null' level = entity /
+   *  principal / angel records, which carry no taxonomy level). */
+  levelCensus: Record<string, number>;
+  /** `${type}:${fromLevel}->${toLevel}` -> edge count. */
+  edgeDirectionCensus: Record<string, number>;
+  intact: boolean;
+}
+
+export function worldEngineGraphShapeAudit(): WorldEngineGraphShapeAudit {
+  const graph = loadFrozenGraph();
+  const ids = Object.keys(graph.nodes);
+  const degreeHistogram: Record<string, number> = {};
+  let isolatedTotal = 0;
+  let maxDegree = 0;
+  let maxDegreeNodeId: string | null = null;
+  for (const id of ids) {
+    const degree = (graph.adjacency[id] ?? []).length;
+    degreeHistogram[String(degree)] = (degreeHistogram[String(degree)] ?? 0) + 1;
+    if (degree === 0) isolatedTotal += 1;
+    if (degree > maxDegree) {
+      maxDegree = degree;
+      maxDegreeNodeId = id;
+    }
+  }
+  // Undirected components over the adjacency mirror.
+  const seen = new Set<string>();
+  const componentSizes: number[] = [];
+  for (const id of ids) {
+    if (seen.has(id)) continue;
+    const stack = [id];
+    seen.add(id);
+    let size = 0;
+    while (stack.length > 0) {
+      const current = stack.pop()!;
+      size += 1;
+      for (const next of graph.adjacency[current] ?? []) {
+        if (!seen.has(next.nodeId) && graph.nodes[next.nodeId]) {
+          seen.add(next.nodeId);
+          stack.push(next.nodeId);
+        }
+      }
+    }
+    componentSizes.push(size);
+  }
+  const nodeVerification: Record<string, number> = {};
+  const levelCensus: Record<string, number> = {};
+  for (const id of ids) {
+    const node = graph.nodes[id];
+    const vs = String(node.verificationStatus ?? null);
+    nodeVerification[vs] = (nodeVerification[vs] ?? 0) + 1;
+    const levelKey = `${node.kind}/${node.level ?? null}`;
+    levelCensus[levelKey] = (levelCensus[levelKey] ?? 0) + 1;
+  }
+  const edgeVerification: Record<string, number> = {};
+  const edgeDirectionCensus: Record<string, number> = {};
+  for (const e of graph.edges) {
+    const vs = String(e.verificationStatus ?? null);
+    edgeVerification[vs] = (edgeVerification[vs] ?? 0) + 1;
+    const fromLevel = graph.nodes[e.from]?.level ?? null;
+    const toLevel = graph.nodes[e.to]?.level ?? null;
+    const key = `${e.type}:${fromLevel}->${toLevel}`;
+    edgeDirectionCensus[key] = (edgeDirectionCensus[key] ?? 0) + 1;
+  }
+  const sum = (r: Record<string, number>) =>
+    Object.values(r).reduce((n, v) => n + v, 0);
+  const audit: WorldEngineGraphShapeAudit = {
+    nodeCount: ids.length,
+    edgeCount: graph.edges.length,
+    degreeHistogram,
+    degreeHistogramSum: sum(degreeHistogram),
+    degreeWeightedSum: Object.entries(degreeHistogram).reduce(
+      (n, [degree, count]) => n + Number(degree) * count, 0,
+    ),
+    isolatedTotal,
+    maxDegree,
+    maxDegreeNodeId,
+    maxDegreeLabel: maxDegreeNodeId
+      ? graph.nodes[maxDegreeNodeId].label
+      : null,
+    componentCount: componentSizes.length,
+    largestComponent: componentSizes.length
+      ? Math.max(...componentSizes)
+      : 0,
+    singletonComponents: componentSizes.filter((s) => s === 1).length,
+    componentSizesSum: componentSizes.reduce((n, s) => n + s, 0),
+    nodeVerification,
+    edgeVerification,
+    levelCensus,
+    edgeDirectionCensus,
+    intact: false,
+  };
+  audit.intact =
+    audit.nodeCount === WORLD_ENGINE_STATS.nodeCount &&
+    audit.edgeCount === WORLD_ENGINE_STATS.edgeCount &&
+    audit.degreeHistogramSum === audit.nodeCount &&
+    audit.degreeWeightedSum === 2 * audit.edgeCount &&
+    audit.componentSizesSum === audit.nodeCount &&
+    audit.singletonComponents === audit.isolatedTotal &&
+    sum(nodeVerification) === audit.nodeCount &&
+    sum(edgeVerification) === audit.edgeCount &&
+    sum(levelCensus) === audit.nodeCount &&
+    sum(edgeDirectionCensus) === audit.edgeCount;
+  return audit;
+}

@@ -12,7 +12,7 @@
  *    background #050505 (computed, not eyeballed).
  *  - dim-text floor: no text-white/30..45 anywhere in src.
  *  - tiny-text ratchet: text-[7/8/9px] occurrences may only
- *    shrink from the 2026-12-15 baseline (370 occurrences); lower the
+ *    shrink from the 2026-12-15 baseline (352 occurrences after wave2-g removed 18); lower the
  *    baseline in the same commit that removes them.
  * Static source assertions — no live/rendered claim. Rendered
  * behaviour (focus order, screen readers) stays UNMEASURED here.
@@ -61,6 +61,7 @@ const imgNoAlt = [];
 let positiveTab = 0;
 let dimText = 0;
 let tinyText = 0;
+let violetWhite = 0;
 for (const file of files) {
   const src = readFileSync(file, 'utf8');
   const rel = path.relative(ROOT, file);
@@ -83,17 +84,21 @@ for (const file of files) {
   positiveTab += (src.match(/tabIndex=\{[1-9]\d*\}/g) || []).length;
   dimText += (src.match(/text-white\/(30|35|40|45)\b/g) || []).length;
   tinyText += (src.match(/text-\[[789]px\]/g) || []).length;
+  for (const m of src.matchAll(/['"`]([^'"`]*?)['"`]/g)) {
+    if (/bg-\[#8B5CFF\](?![\w/])/.test(m[1]) && m[1].includes('text-white')) violetWhite++;
+  }
 }
 check(`all ${controls} form controls have an accessible-name source`,
   controls > 200 && unlabelled.length === 0, unlabelled.slice(0, 10).join(' | '));
 check('every <img> carries alt', imgNoAlt.length === 0, imgNoAlt.join(' | '));
 check('no positive tabIndex', positiveTab === 0, `${positiveTab} found`);
 check('dim-text floor: no text-white/30-45 in src', dimText === 0, `${dimText} found`);
-const TINY_BASELINE = 370;
+const TINY_BASELINE = 352;
 check(`tiny-text ratchet: text-[7/8/9px] <= ${TINY_BASELINE} (now ${tinyText})`,
   tinyText <= TINY_BASELINE, 'new sub-10px text added; use >=10px or lower baseline only when removing');
 
 const html = readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+check('no white text on solid violet #8B5CFF (4.14:1; near-black is 5.07:1)', violetWhite === 0, `${violetWhite} found`);
 check('index.html lang set', /<html lang="[A-Za-z-]+"/.test(html));
 check('viewport does not disable zoom',
   !/user-scalable\s*=\s*no/.test(html) && !/maximum-scale/.test(html));

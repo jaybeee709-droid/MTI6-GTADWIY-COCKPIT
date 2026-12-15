@@ -6,7 +6,7 @@
  *    (World Globe home, Crypto World, Bot Operations, Opportunities,
  *    and the All Sections deck).
  *  - RootStack: the remaining sections, pushed as full screens.
- * Together they cover all 14 canonical sections.
+ * Together they cover all 17 canonical sections.
  */
 export type DeckTabParamList = {
   Globe: undefined;
@@ -27,5 +27,8 @@ export type RootStackParamList = {
   Gtadwiy: undefined;
   Knowledge: undefined;
   UrbanWallet: undefined;
+  MissionTasks: undefined;
+  MissionProjects: undefined;
+  CockpitStatus: undefined;
   Settings: undefined;
 };

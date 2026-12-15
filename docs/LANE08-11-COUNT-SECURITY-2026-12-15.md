@@ -13,9 +13,16 @@ enforcement, Runtime, or canonicalization state was changed.
   comment fixed to eleven; 11+14=25).
 - Mobile: 14 section ids (4 tab + 10 stack, lane 05 matrix).
 - DEX58 53+2+3+0 derived by lane 02 checker + honesty-counts (42/42).
-- "Sweep 190": UNMEASURED — no definition on record. Suites in scripts/
-  now 199 *-test(s).mjs; lane 09 measured 191 baseline; route smoke 89
-  checks is a different denominator. Do not cite 190 as measured.
+- "Sweep 190": RETIRED (I2, 2026-12-15) — it was UNMEASURED with no
+  definition on record; do not cite 190 as measured, ever. Defined
+  replacement: "sweep N" = N suites discovered by
+  `scripts/run-all-tests.mjs` at a named commit (files in `scripts/`
+  matching `*-test(s).mjs`, excluding the runner itself), reported
+  with passed / failed / skipped-unmeasured over that N.
+  SKIPPED-UNMEASURED never counts as passed; per-suite check counts
+  (e.g. route smoke) are a different denominator. Derivation lives
+  in `scripts/count-truth-derivation.mjs`; the count moves as suites
+  land, so always cite it with its commit.
 
 ## Security / shadow state (read-only MAP + lane 09 full suite)
 - Owner lock fail-closed, session token memory-only.

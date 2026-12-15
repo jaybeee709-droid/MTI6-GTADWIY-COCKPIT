@@ -68,8 +68,9 @@ const presenter = read('src/bot-presenter-layer.ts');
 check('presenter rotation is presentationOnly, execution NOT_CONNECTED',
   presenter.includes('presentationOnly: true') &&
   presenter.includes('Execution stays') && presenter.includes('NOT_CONNECTED for every bot'));
-check('presenter lines say workers active 0 · NOT_CONNECTED',
-  presenter.includes('workers active 0 · NOT_CONNECTED'));
+check('presenter lines route workers-active through workforce-truth (unmeasured != 0, W3-4)',
+  presenter.includes('workersActiveLine(measuredWorkersActive)') &&
+  !presenter.includes('workers active 0'));
 
 /* ---- Assignments: records, NOT_CONNECTED on mobile ---- */
 const mobileReg = read('mobile/src/data/registry.ts');

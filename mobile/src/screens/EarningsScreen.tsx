@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import SectionShell, { shellStyles } from '../components/SectionShell';
 import TruthBlock from '../components/TruthBlock';
+import PersistenceCaption from '../components/PersistenceCaption';
 import HardAssetsPanel from '../components/HardAssetsPanel';
 import MiningAppsPanel from '../components/MiningAppsPanel';
 import EarningsVenturesPanel from '../components/EarningsVenturesPanel';
@@ -9,6 +10,8 @@ import EarningsVenturesDepthPanel from '../components/EarningsVenturesDepthPanel
 import SwagbucksWalkthroughPanel from '../components/SwagbucksWalkthroughPanel';
 import BraveRewardsWalkthroughPanel from '../components/BraveRewardsWalkthroughPanel';
 import SurveysWalkthroughPanel from '../components/SurveysWalkthroughPanel';
+import CointiplyWalkthroughPanel from '../components/CointiplyWalkthroughPanel';
+import KryptexWalkthroughPanel from '../components/KryptexWalkthroughPanel';
 import MiningGiftPanel from '../components/MiningGiftPanel';
 import MiningSourcesPanel from '../components/MiningSourcesPanel';
 import EarningSourcesPanel from '../components/EarningSourcesPanel';
@@ -123,6 +126,7 @@ export default function EarningsScreen() {
         state="UNAVAILABLE"
         note="No connected financial authority behind this screen, so earnings totals are unavailable — a dash, never zero. Categories, D4 rules, and recorded progress below are real recorded state on this device."
       />
+      <PersistenceCaption subject="Recorded earnings progress on this device" state={earningsStore.state} />
       {/* Quest header (owner Dec 14 design pass, web parity):
           navy/gold classy card, tier + ring counts from RECORDED
           discovery only — never earnings, never fake XP. */}
@@ -302,6 +306,10 @@ export default function EarningsScreen() {
       <BraveRewardsWalkthroughPanel />
       {/* Walkthrough #4 parity: Surveys, same registry. */}
       <SurveysWalkthroughPanel />
+      {/* Walkthrough #5 parity: Cointiply, same registry. */}
+      <CointiplyWalkthroughPanel />
+      {/* Walkthrough #6 parity: Kryptex experiment-last, same registry. */}
+      <KryptexWalkthroughPanel />
       <CityModePanel />
       <EarningsLedgerReconPanel />
       <IntelFabricPanel />

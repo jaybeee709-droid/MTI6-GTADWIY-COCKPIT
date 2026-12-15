@@ -50,9 +50,10 @@ export interface IntelGateProbe {
 export interface IntelFabricAuditReport {
   audit: IntelEvidenceAudit;
   gate: IntelGateProbe[];
-  /** F2-OPEN-1 stays open until the gate-boundary patch is
-   *  applied and its bypass test passes. This audit neither
-   *  closes it nor uses the bypass. */
+  /** F2-OPEN-1: adapter leg closed wave2-g (adapters
+   *  module-private); direct-source-import remainder stays open
+   *  pending Daniel's workforce-vs-owner surface ruling. This
+   *  audit neither closes the remainder nor uses any bypass. */
   f2Open1: 'OPEN_NOT_CLOSED_BY_THIS_AUDIT';
   workers: 0;
   canExecute: false;

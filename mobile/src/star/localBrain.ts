@@ -32,6 +32,12 @@ import {
   checkAccess,
   denialNote,
 } from '../../../packages/knowledge-data/src/knowledge-gate';
+import {
+  encyclopediaIntegrityAudit,
+  knowledgeGateMatrix,
+  starKnowledgeIntegritySummary,
+  worldEngineStatsIntegrity,
+} from '../../../packages/knowledge-data/src/star-knowledge-integrity';
 
 export interface StarLocalAnswer {
   text: string;
@@ -74,6 +80,87 @@ export function answerLocallyMobile(raw: string): StarLocalAnswer {
   const refusal = gateRefusal();
   if (refusal) return answer(refusal, false);
 
+  // W3-6 depth: integrity / dead ends / drill / define / gate.
+  // All derived from the frozen records via the gate above;
+  // structure is reported, records stay UNVERIFIED, misses are
+  // NO_DATA — nothing is invented to fill a gap.
+  if (/(knowledge integrity|encyclopedia integrity|integrity audit|structure intact|is the knowledge)/.test(q)) {
+    return answer(`${FROM_RECORDS}${starKnowledgeIntegritySummary()}`, true);
+  }
+
+  if (/(dead ends|dead-ends|no children|childless)/.test(q)) {
+    const enc = encyclopediaIntegrityAudit();
+    const rows = (Object.entries(enc.deadEndsByLevel) as [string, number][])
+      .map(([level, n]) => `${level} ${n}/${enc.byLevel[level as keyof typeof enc.byLevel]}`)
+      .join(', ');
+    return answer(
+      `${FROM_RECORDS}${enc.totalDeadEnds} encyclopedia dead ends — non-leaf records with no recorded children (${rows}). Terminal sub-actions are childless by design and excluded. A dead end is a recorded gap, not an error STAR fills in. All UNVERIFIED.`,
+      true,
+    );
+  }
+
+  const childrenAsk = q.match(/^(?:children of|drill into|drill|under)\s+(.+)$/);
+  if (childrenAsk) {
+    const term = childrenAsk[1].trim().replace(/[?.!]+$/, '');
+    const parent = ENCYCLOPEDIA_INDEX.find(
+      (e) => e.title.toLowerCase() === term,
+    ) ?? ENCYCLOPEDIA_INDEX.find((e) => e.title.toLowerCase().includes(term));
+    if (!parent) {
+      return answer(`${FROM_RECORDS}NO_DATA — no Encyclopedia title matches "${term}", so no children can be listed.`, true);
+    }
+    const children = ENCYCLOPEDIA_INDEX.filter((e) => e.parent === parent.id);
+    if (children.length === 0) {
+      return answer(
+        `${FROM_RECORDS}"${parent.title}" (${parent.level}, UNVERIFIED) has 0 recorded children — a dead end in the frozen records${parent.level === 'SUB_ACTION' ? ' (terminal level, by design)' : ''}. Nothing invented beneath it.`,
+        true,
+      );
+    }
+    const shown = children.slice(0, 8).map((c) => `${c.title} (${c.level})`).join('; ');
+    return answer(
+      `${FROM_RECORDS}"${parent.title}" (${parent.level}, UNVERIFIED) has ${children.length} recorded children. First ${Math.min(8, children.length)}: ${shown}.`,
+      true,
+    );
+  }
+
+  const defineAsk = q.match(/^(?:define|definition of)\s+(.+)$/);
+  if (defineAsk) {
+    const term = defineAsk[1].trim().replace(/[?.!]+$/, '');
+    const hit = ENCYCLOPEDIA_INDEX.find(
+      (e) => e.title.toLowerCase() === term,
+    ) ?? ENCYCLOPEDIA_INDEX.find((e) => e.title.toLowerCase().includes(term));
+    if (!hit) {
+      return answer(`${FROM_RECORDS}NO_DATA — no Encyclopedia title matches "${term}", so no recorded definition exists here.`, true);
+    }
+    if (!hit.definition.trim()) {
+      return answer(
+        `${FROM_RECORDS}"${hit.title}" (${hit.level}, UNVERIFIED) carries no recorded definition in the frozen records — NO_DATA, not a definition STAR invents.`,
+        true,
+      );
+    }
+    return answer(
+      `${FROM_RECORDS}"${hit.title}" (${hit.level}, UNVERIFIED): ${hit.definition.trim()}`,
+      true,
+    );
+  }
+
+  if (/(knowledge gate|gate matrix|what can you access|your permissions|domains.*access)/.test(q)) {
+    const rows = knowledgeGateMatrix()
+      .map((r) => `${r.domain} ${r.starVerdict} (${r.status})`)
+      .join('; ');
+    return answer(
+      `${FROM_RECORDS}STAR's knowledge gate, measured now: ${rows}. Financial execution is DENIED by design and the Resource Engine is NOT_CONNECTED — those are verdicts, not gaps STAR routes around.`,
+      true,
+    );
+  }
+
+  if (/(level census|levels|types and strategies|how many types|how many strategies|how many actions)/.test(q)) {
+    const enc = encyclopediaIntegrityAudit();
+    return answer(
+      `${FROM_RECORDS}Encyclopedia level census: ${enc.byLevel.FAMILY} families → ${enc.byLevel.MAJOR_ACTIVITY} majors → ${enc.byLevel.TYPE} types → ${enc.byLevel.STRATEGY} strategies → ${enc.byLevel.ACTION} actions → ${enc.byLevel.SUB_ACTION} sub-actions = ${enc.total} records, max depth ${enc.maxDepth}, ${enc.orphanIds} orphans, ${enc.cyclicRecords} cycles. All UNVERIFIED.`,
+      true,
+    );
+  }
+
   const search = q.match(/^(?:search|find|look up)\s+(.+)$/);
   if (search) {
     const term = search[1].trim();
@@ -82,20 +169,54 @@ export function answerLocallyMobile(raw: string): StarLocalAnswer {
       return answer(`${FROM_RECORDS}NO_DATA — no Encyclopedia title matches "${term}".`, true);
     }
     const shown = hits.slice(0, 5).map((e) => `${e.title} (${e.level}, UNVERIFIED)`).join('; ');
-    return answer(`${FROM_RECORDS}${hits.length} matching record(s). First ${Math.min(5, hits.length)}: ${shown}.`, true);
+    // Depth (J2): ancestry of the first hit, derived from recorded
+    // parent links only — an unresolvable parent stops the chain
+    // and is named, never guessed.
+    const byId = new Map(ENCYCLOPEDIA_INDEX.map((e) => [e.id, e]));
+    const chain: string[] = [];
+    let cursor: (typeof hits)[number] | undefined = hits[0];
+    let unresolved: string | null = null;
+    while (cursor) {
+      chain.unshift(cursor.title);
+      if (!cursor.parent) break;
+      const parent = byId.get(cursor.parent);
+      if (!parent) { unresolved = cursor.parent; break; }
+      cursor = parent;
+    }
+    const ancestry = chain.length > 1
+      ? ` Ancestry of "${hits[0].title}": ${chain.join(' → ')}${unresolved ? ` (parent "${unresolved}" unresolved — reported, not guessed)` : ''}.`
+      : '';
+    return answer(`${FROM_RECORDS}${hits.length} matching record(s). First ${Math.min(5, hits.length)}: ${shown}.${ancestry}`, true);
+  }
+
+  if (/(families|family list)/.test(q)) {
+    const families = ENCYCLOPEDIA_INDEX.filter((e) => e.level === 'FAMILY');
+    return answer(
+      `${FROM_RECORDS}${families.length} Encyclopedia families (all UNVERIFIED): ${families.map((f) => f.title).join('; ')}.`,
+      true,
+    );
+  }
+
+  if (/(majors|backbone|major activities)/.test(q)) {
+    const majors = ENCYCLOPEDIA_INDEX.filter((e) => e.level === 'MAJOR_ACTIVITY');
+    return answer(
+      `${FROM_RECORDS}the canonical backbone holds ${majors.length} major activities (all UNVERIFIED). First 5: ${majors.slice(0, 5).map((m) => m.title).join('; ')}. Ask "families" for the family list or "search <term>" to drill in.`,
+      true,
+    );
   }
 
   if (/(encyclopedia|how many records|record count)/.test(q)) {
     const c = ENCYCLOPEDIA_COUNTS;
     return answer(
-      `${FROM_RECORDS}Encyclopedia holds ${c.total} records — ${c.families} families, ${c.majors} majors, ${c.types} types, ${c.strategies} strategies, ${c.actions} actions. All UNVERIFIED.`,
+      `${FROM_RECORDS}Encyclopedia holds ${c.total} records — ${c.families} families, ${c.majors} majors, ${c.types} types, ${c.strategies} strategies, ${c.actions} actions, ${c.subActions} sub-actions. All UNVERIFIED.`,
       true,
     );
   }
 
   if (/(world engine|nodes|edges)/.test(q)) {
+    const we = worldEngineStatsIntegrity();
     return answer(
-      `${FROM_RECORDS}World Engine frozen snapshot: ${WORLD_ENGINE_STATS.nodeCount} nodes / ${WORLD_ENGINE_STATS.edgeCount} edges. Frozen counts are never merged with live counts.`,
+      `${FROM_RECORDS}World Engine frozen snapshot: ${WORLD_ENGINE_STATS.nodeCount} nodes / ${WORLD_ENGINE_STATS.edgeCount} edges / ${we.unresolvedCount} unresolved — ${we.encyclopediaInFrozenGraph} encyclopedia records + ${we.entityRecords} entities + ${we.principals} principals + ${we.angels} angels. The other ${we.encyclopediaOutsideFrozenGraph} encyclopedia records (actions + sub-actions) sit outside that frozen run. Node-level graph shape is measured web-side; on this device it is NOT_CONNECTED, never estimated. Frozen counts are never merged with live counts.`,
       true,
     );
   }
@@ -121,7 +242,7 @@ export function answerLocallyMobile(raw: string): StarLocalAnswer {
 
   if (/(status|what can you do|help|who are you)/.test(q)) {
     return answer(
-      'I am STAR\u2019s local brain on this device (DEMO): deterministic answers from the canonical records, no AI model, no gateway, no Runtime, execution disabled. Try "encyclopedia", "world engine", "tribes", or "search staking".',
+      'I am STAR\u2019s local brain on this device (DEMO): deterministic answers from the canonical records, no AI model, no gateway, no Runtime, execution disabled. Try "encyclopedia", "knowledge integrity", "dead ends", "children of staking", "define staking", "knowledge gate", "world engine", "tribes", or "search staking".',
       false,
     );
   }

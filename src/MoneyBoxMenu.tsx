@@ -238,7 +238,7 @@ export function MoneyBoxMenu({
             not a tradable quote; fiat outside the ECB set reads NO DATA). Balances follow
             the truth hierarchy, never $0.00 for an absence.
           </p>
-          <p className="mt-1 font-mono text-[9px] leading-snug text-[#B8B8B8]">
+          <p className="mt-1 font-mono text-[10px] leading-snug text-[#B8B8B8]">
             KNOWN = measured · DATA UNAVAILABLE = covered, unread/failed · NO DATA = asset not
             covered · NOT CONNECTED = no wallet/account
           </p>
@@ -268,7 +268,7 @@ export function MoneyBoxMenu({
               ? `Watch wallet ${watchAddress.slice(0, 6)}…${watchAddress.slice(-4)} saved (read-only). ETH/USDC/USDT: DATA UNAVAILABLE here — balances read on the Swap Desk. Other crypto: NO DATA — the EVM watch wallet does not cover them.`
               : 'No watch wallet saved — real crypto is NOT CONNECTED. Add only your PUBLIC address on the Swap Desk.'}
           </p>
-          <p className="mt-1 font-mono text-[9px] leading-snug text-[#B8B8B8]">
+          <p className="mt-1 font-mono text-[10px] leading-snug text-[#B8B8B8]">
             ADDRESS: {watchAddress ?? 'NOT CONNECTED'} · NETWORK: EVM watch (Ethereum/Base reads on Swap Desk) ·
             COST BASIS: NO DATA (never estimated) · LAST UPDATED: {watchAddress ? 'DATA UNAVAILABLE here — measured on Swap Desk' : 'NOT CONNECTED'}
           </p>
@@ -390,7 +390,7 @@ export function MoneyBoxMenu({
                     <div className="font-semibold text-white">Core dimensions — state, never a score</div>
                     <div className="mt-1 max-h-56 space-y-1 overflow-y-auto">
                       {riskDimensionsOf(detailAsset).map((d) => (
-                        <p key={d.id}><span className="font-semibold text-white">{d.name}</span> <span className="font-mono text-[9px] text-[#FFB020]">{d.state}</span> · owner {d.owner} · {d.what} Impact: {d.impact} <span className="text-[10px]">{d.note}</span></p>
+                        <p key={d.id}><span className="font-semibold text-white">{d.name}</span> <span className="font-mono text-[10px] text-[#FFB020]">{d.state}</span> · owner {d.owner} · {d.what} Impact: {d.impact} <span className="text-[10px]">{d.note}</span></p>
                       ))}
                     </div>
                   </div>
@@ -430,7 +430,7 @@ export function MoneyBoxMenu({
                     <div className="font-semibold text-white">Alert layer — CONFIRMED only</div>
                     {confirmed.length === 0
                       ? <p>No confirmed alerts on file. Unconfirmed intake (DETECTED/VERIFYING) is never shown as a threat; no detector feed exists.</p>
-                      : confirmed.map((a) => <p key={a.id}><span className="font-mono text-[9px] text-[#FFB020]">{a.state}</span> {a.title} · {a.severity} · source {a.source}</p>)}
+                      : confirmed.map((a) => <p key={a.id}><span className="font-mono text-[10px] text-[#FFB020]">{a.state}</span> {a.title} · {a.severity} · source {a.source}</p>)}
                   </div>
                   <p className="text-[10px]">World Globe: geographic/network/protocol linkage in the I · Globe tab; live risk hotspots and concentration layers are NOT_CONNECTED — never invented pins.</p>
                 </div>

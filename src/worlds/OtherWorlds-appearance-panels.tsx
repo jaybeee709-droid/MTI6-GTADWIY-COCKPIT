@@ -28,7 +28,7 @@ export const AppearanceStudioPanels: React.FC<AppearanceStudioPanelsProps> = ({ 
             'The 12 principals keep their ruled faces, robes and builds. Presence changes only the frame around their profile panels.',
             <div className="flex flex-wrap gap-1.5">
               {(['hologram', 'realistic', 'stylized', 'tactical', 'futuristic'] as const).map((p) => (
-                <button key={p} type="button" onClick={() => set({ tribePresence: p })} className={seg(a.tribePresence === p)}>
+                <button key={p} type="button" onClick={() => set({ tribePresence: p })} aria-pressed={a.tribePresence === p} className={seg(a.tribePresence === p)}>
                   {p.toUpperCase()}
                 </button>
               ))}
@@ -41,7 +41,7 @@ export const AppearanceStudioPanels: React.FC<AppearanceStudioPanelsProps> = ({ 
             <div className="space-y-3">
               <div className="flex flex-wrap gap-1.5">
                 {(['glass', 'steel', 'carbon', 'neon', 'hud', 'transparent', 'deck'] as const).map((w) => (
-                  <button key={w} type="button" onClick={() => set({ windowStyle: w })} className={seg(a.windowStyle === w)}>
+                  <button key={w} type="button" onClick={() => set({ windowStyle: w })} aria-pressed={a.windowStyle === w} className={seg(a.windowStyle === w)}>
                     {w.toUpperCase()}
                   </button>
                 ))}
@@ -77,7 +77,7 @@ export const AppearanceStudioPanels: React.FC<AppearanceStudioPanelsProps> = ({ 
               </label>
               <div className="flex flex-wrap gap-1.5">
                 {(['minimal', 'standard', 'enhanced', 'cinematic', 'extreme'] as const).map((l) => (
-                  <button key={l} type="button" onClick={() => set({ effectsLevel: l })} className={seg(a.effectsLevel === l)}>
+                  <button key={l} type="button" onClick={() => set({ effectsLevel: l })} aria-pressed={a.effectsLevel === l} className={seg(a.effectsLevel === l)}>
                     {l.toUpperCase()}
                   </button>
                 ))}
@@ -91,7 +91,7 @@ export const AppearanceStudioPanels: React.FC<AppearanceStudioPanelsProps> = ({ 
             <div className="space-y-3">
               <div className="flex flex-wrap gap-1.5">
                 {(['futuristic', 'tactical', 'executive', 'ai'] as const).map((s) => (
-                  <button key={s} type="button" onClick={() => set({ alertStyle: s })} className={seg(a.alertStyle === s)}>
+                  <button key={s} type="button" onClick={() => set({ alertStyle: s })} aria-pressed={a.alertStyle === s} className={seg(a.alertStyle === s)}>
                     {s.toUpperCase()}
                   </button>
                 ))}
@@ -109,8 +109,9 @@ export const AppearanceStudioPanels: React.FC<AppearanceStudioPanelsProps> = ({ 
                       key={hex}
                       type="button"
                       aria-label={`${label} shade ${hex}`}
+                      aria-pressed={a.alertColors[key as keyof typeof a.alertColors] === hex}
                       onClick={() => set({ alertColors: { ...a.alertColors, [key]: hex } })}
-                      className={`h-7 w-7 rounded-full border-2 ${a.alertColors[key as keyof typeof a.alertColors] === hex ? 'border-white' : 'border-white/20'}`}
+                      className={`h-11 w-11 rounded-full border-2 ${a.alertColors[key as keyof typeof a.alertColors] === hex ? 'border-white' : 'border-white/20'}`}
                       style={{ backgroundColor: hex }}
                     />
                   ))}
@@ -141,7 +142,7 @@ export const AppearanceStudioPanels: React.FC<AppearanceStudioPanelsProps> = ({ 
                 <select
                   value={mediaSource}
                   onChange={(e) => setMediaSource(e.target.value as MediaAsset['source'])}
-                  className="h-9 rounded-lg border border-white/15 bg-[#050505] px-2 text-xs text-white"
+                  className="min-h-[44px] rounded-lg border border-white/15 bg-[#050505] px-2 text-xs text-white"
                   aria-label="Asset source"
                 >
                   {(['User Uploaded', 'Public Domain', 'Creative Commons', 'Licensed', 'MTI6 Original'] as const).map((s) => (
@@ -153,9 +154,9 @@ export const AppearanceStudioPanels: React.FC<AppearanceStudioPanelsProps> = ({ 
                   onChange={(e) => setMediaLicense(e.target.value)}
                   placeholder="Licence / provenance note"
                   aria-label="Licence note"
-                  className="h-9 min-w-0 flex-1 rounded-lg border border-white/15 bg-[#050505] px-2.5 text-xs text-white outline-none placeholder:text-[#B8B8B8]/70"
+                  className="min-h-[44px] min-w-0 flex-1 rounded-lg border border-white/15 bg-[#050505] px-2.5 text-xs text-white outline-none placeholder:text-[#B8B8B8]/70"
                 />
-                <label className="flex h-9 cursor-pointer items-center rounded-lg bg-[#00B7FF] px-3 text-xs font-semibold text-black">
+                <label className="flex min-h-[44px] cursor-pointer items-center rounded-lg bg-[#00B7FF] px-3 text-xs font-semibold text-black">
                   Import image
                   <input
                     type="file"
@@ -172,21 +173,21 @@ export const AppearanceStudioPanels: React.FC<AppearanceStudioPanelsProps> = ({ 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {a.media.map((m) => (
                     <div key={m.id} className="rounded-lg border border-white/10 bg-[#101010] p-2">
-                      <img src={m.dataUrl} alt={m.name} className="h-20 w-full rounded object-cover" />
+                      <img src={m.dataUrl} alt={m.name} loading="lazy" decoding="async" className="h-20 w-full rounded object-cover" />
                       <div className="mt-1.5 text-xs font-semibold text-white">{m.name}</div>
                       <div className="text-[10px] text-[#B8B8B8]">{m.source} · {m.license}</div>
                       <div className="mt-1.5 flex gap-1.5">
                         <button
                           type="button"
                           onClick={() => set({ activeWallpaper: m.id })}
-                          className={`rounded-lg px-2.5 py-1.5 text-[11px] font-semibold ${a.activeWallpaper === m.id ? 'bg-[#00B7FF]/20 text-[#00B7FF]' : 'bg-[#00B7FF]/20 text-[#00B7FF]'}`}
+                          className={`min-h-[44px] rounded-lg px-2.5 py-1.5 text-[11px] font-semibold ${a.activeWallpaper === m.id ? 'bg-[#00B7FF]/20 text-[#00B7FF]' : 'bg-[#00B7FF]/20 text-[#00B7FF]'}`}
                         >
                           {a.activeWallpaper === m.id ? 'Active' : 'Apply'}
                         </button>
                         <button
                           type="button"
                           onClick={() => set({ media: a.media.filter((x) => x.id !== m.id), activeWallpaper: a.activeWallpaper === m.id ? null : a.activeWallpaper })}
-                          className="rounded-lg bg-[#202020] px-2.5 py-1.5 text-[11px] font-semibold text-[#B8B8B8]"
+                          className="min-h-[44px] rounded-lg bg-[#202020] px-2.5 py-1.5 text-[11px] font-semibold text-[#B8B8B8]"
                         >
                           Remove
                         </button>
@@ -196,7 +197,7 @@ export const AppearanceStudioPanels: React.FC<AppearanceStudioPanelsProps> = ({ 
                 </div>
               )}
               {a.activeWallpaper && (
-                <button type="button" onClick={() => set({ activeWallpaper: null })} className="text-[11px] text-[#B8B8B8] underline">
+                <button type="button" onClick={() => set({ activeWallpaper: null })} className="min-h-[44px] text-[11px] text-[#B8B8B8] underline">
                   Remove wallpaper (back to the theme background)
                 </button>
               )}
@@ -212,7 +213,7 @@ export const AppearanceStudioPanels: React.FC<AppearanceStudioPanelsProps> = ({ 
             'Base font size for the whole cockpit.',
             <div className="flex flex-wrap gap-1.5">
               {(['compact', 'standard', 'comfortable'] as const).map((f) => (
-                <button key={f} type="button" onClick={() => set({ fontScale: f })} className={seg(a.fontScale === f)}>
+                <button key={f} type="button" onClick={() => set({ fontScale: f })} aria-pressed={a.fontScale === f} className={seg(a.fontScale === f)}>
                   {f.toUpperCase()}
                 </button>
               ))}

@@ -7,7 +7,7 @@
  * renders here; gold = value/gifts, amber = caution, violet =
  * bot pipeline, cyan = official link. Pop-up detail per entry.
  * 360px-safe: single column, wrapping chips, bounded modal. */
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ExternalLink, Gift, Pickaxe, ShieldAlert, X } from 'lucide-react';
 import {
   CLOUD_MINING_STANCE, MINING_DISCOVERY_PIPELINE, MINING_GIFT_ENTRIES,
@@ -34,6 +34,15 @@ export const MiningGiftPanel: React.FC = () => {
   const summary = miningGiftSummary();
   const [filter, setFilter] = useState<MiningGiftType | 'ALL'>('ALL');
   const [selected, setSelected] = useState<MiningGiftEntry | null>(null);
+  /* W3-5 a11y: modal sheet closes on Escape (backdrop tap and
+   * the Close button already worked; keyboard had no exit). */
+  useEffect(() => {
+    if (!selected) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setSelected(null); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [selected]);
+
   const types = (Object.keys(MINING_GIFT_TYPE_LABELS) as MiningGiftType[])
     .filter((t) => summary.byType[t] > 0);
   const visible = MINING_GIFT_ENTRIES.filter((x) => filter === 'ALL' || x.type === filter);
@@ -129,7 +138,7 @@ export const MiningGiftPanel: React.FC = () => {
                   {MINING_GIFT_TYPE_LABELS[selected.type]}
                 </p>
               </div>
-              <button type="button" aria-label="Close brief" onClick={() => setSelected(null)}
+              <button type="button" autoFocus aria-label="Close brief" onClick={() => setSelected(null)}
                 className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-white/15 text-white">
                 <X className="h-4 w-4" />
               </button>

@@ -163,7 +163,7 @@ export function WebHarvestSection({ ops }: { ops: BotOpsState }) {
               setNewUrl('');
               setHarvestFormMsg('');
             }}
-            className="flex min-h-[44px] items-center rounded-lg bg-[#8B5CFF] px-4 text-xs font-semibold text-white"
+            className="flex min-h-[44px] items-center rounded-lg bg-[#8B5CFF] px-4 text-xs font-semibold text-[#050505]"
           >
             ADD ASSIGNMENT
           </button>

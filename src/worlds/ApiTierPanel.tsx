@@ -196,6 +196,14 @@ import {
 } from '../live-data';
 import { ProvenanceChip } from '../ProvenanceChip';
 
+/* Provider-health denominator (Wave 2 C3): one LOAD measures
+ * 88 observations = 85 observation legs (84 keyless providers; Blockchair
+ * answers two legs, BTC + ETH) + 3 keyed-seam legs (seam
+ * status, OpenAQ, NASA FIRMS). Observations, not providers —
+ * never cited as the 84 keyless count or the 7 keyed seams.
+ * Before the first LOAD health is UNMEASURED, never a zero count. */
+const API_PANEL_OBSERVATION_DENOMINATOR = 88;
+
 /* API TIER 1 + TIER 2 + TIER 3 + TIER 4 + TIER 5 + TIER 6 + TIER 7 + TIER 8 LIVE PANEL (2026-12-13).
  *
  * Tier 1 fetchers (Beefy, Open-Meteo Air Quality / Marine / Flood,
@@ -1438,13 +1446,20 @@ export function ApiTierPanel() {
           </Card>
         </div>
       </div>
-      {s && (
+      {s ? (
         <p className="font-mono text-[10px] text-white/50">
           GOVERNOR HEALTH (MEASURED COUNTS, NO SCORE):{' '}
           {(['LIVE', 'CACHED', 'STALE', 'NO_DATA'] as const)
             .map((status) => `${status} ${Object.values(s).filter((o) => o.status === status).length}`)
             .join(' · ')}
           {' '}OF {Object.values(s).length} OBSERVATIONS THIS LOAD
+        </p>
+      ) : (
+        <p className="font-mono text-[10px] text-white/50">
+          GOVERNOR HEALTH: UNMEASURED — no LOAD yet this session, so no
+          LIVE / CACHED / STALE / NO_DATA count is claimed (never 0).
+          One LOAD measures {API_PANEL_OBSERVATION_DENOMINATOR} observations
+          (85 observation legs + 3 keyed-seam legs).
         </p>
       )}
     </div>

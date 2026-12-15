@@ -21,9 +21,23 @@ const commandBar = read('mobile/src/components/CommandBar.tsx');
 const meta = read('packages/knowledge-data/src/api-tier-metadata.ts');
 const mobilePanel = read('mobile/src/components/ApiTierPanel.tsx');
 
-check('14 sections incl gtadwiy/knowledge/urban-wallet',
-  ['gtadwiy', 'knowledge', 'urban-wallet'].every((id) => sections.includes(`id: '${id}'`))
-  && (sections.match(/target: \{ kind:/g) || []).length === 14);
+check('17 sections incl gtadwiy/knowledge/urban-wallet/mission boards',
+  ['gtadwiy', 'knowledge', 'urban-wallet', 'mission-tasks', 'mission-projects', 'cockpit-status'].every((id) => sections.includes(`id: '${id}'`))
+  && (sections.match(/target: \{ kind:/g) || []).length === 17);
+check('mission boards dedicated, honest NO_DATA, same panel no second store',
+  ['MissionTasks', 'MissionProjects'].every((n) =>
+    navTypes.includes(`${n}: undefined`) && navigator.includes(`name="${n}"`))
+  && read('mobile/src/screens/MissionTasksScreen.tsx').includes('NOT_CONNECTED')
+  && read('mobile/src/screens/MissionTasksScreen.tsx').includes('NO_DATA')
+  && read('mobile/src/screens/MissionProjectsScreen.tsx').includes('NOT_CONNECTED')
+  && read('mobile/src/screens/MissionProjectsScreen.tsx').includes('NO_DATA')
+  && read('mobile/src/screens/MissionTasksScreen.tsx').includes('MissionControlPanel')
+  && read('mobile/src/screens/MissionProjectsScreen.tsx').includes('MissionControlPanel'));
+check('cockpit status derived census + measured storage, web UNKNOWN',
+  navTypes.includes('CockpitStatus: undefined') && navigator.includes('name="CockpitStatus"')
+  && read('mobile/src/screens/CockpitStatusScreen.tsx').includes('layerStatus')
+  && read('mobile/src/screens/CockpitStatusScreen.tsx').includes('UNKNOWN')
+  && read('mobile/src/screens/CockpitStatusScreen.tsx').includes('sections.length'));
 check('nav types + screens registered',
   ['Gtadwiy', 'Knowledge', 'UrbanWallet'].every((n) =>
     navTypes.includes(`${n}: undefined`) && navigator.includes(`name="${n}"`)));
@@ -33,8 +47,12 @@ check('mini-orbs handled in App', app.includes('onMiniOrb={handleMiniOrb}')
   && app.includes('openOrbWorld') && app.includes('sendToStar'));
 check('orb world translation incl wallet->urban-wallet',
   navRef.includes("wallet: 'urban-wallet'") && navRef.includes("'crypto-workspaces': 'crypto-world'"));
+// W3-2: the x.id section pins lived in the truncated duplicate
+// searchLocalRecords removed 2026-12-15; hits now resolve via
+// the shared mobileSectionForSearchHit contract.
 check('commandbar hits carry sections',
-  commandBar.includes("x.id === 'crypto-world'") && commandBar.includes("x.id === 'encyclopedia'"));
+  commandBar.includes('mobileSectionForSearchHit(hit, SECTION_IDS)')
+  && commandBar.includes('sectionById(resolved.world)'));
 check('api metadata 84 keyless in shared home',
   (meta.match(/credentialState: 'NONE_REQUIRED',/g) || []).length === 84);
 check('keyed seams 7 env names only',
@@ -58,6 +76,15 @@ check('no green/red claims in new mobile files',
   !/#32D74B|#FF3B30/.test(mobilePanel
     + read('mobile/src/screens/UrbanWalletScreen.tsx')
     + read('mobile/src/screens/KnowledgeScreen.tsx')));
+
+check('every persisted session store carries a measured persistence caption',
+  ['EarningsScreensPanel', 'HardAssetsPanel', 'LivingWorldPanel', 'StarPanel'].every((f) =>
+    read(`mobile/src/components/${f}.tsx`).includes('PersistenceCaption'))
+  && ['CryptoWorldScreen', 'EarningsScreen'].every((f) =>
+    read(`mobile/src/screens/${f}.tsx`).includes('PersistenceCaption'))
+  && read('mobile/src/components/PersistenceCaption.tsx').includes('SESSION_ONLY_NOT_PERSISTED')
+  && read('mobile/src/components/PersistenceCaption.tsx').includes('PERSISTED_NATIVE')
+  && read('mobile/src/components/StarPanel.tsx').includes('threadStore.state'));
 
 console.log(`\n${pass}/${pass + fail} checks passed`);
 process.exit(fail ? 1 : 0);

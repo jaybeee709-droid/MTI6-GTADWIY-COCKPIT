@@ -43,8 +43,18 @@ needs an owner ruling. Source: `workspacePanelCoverage()` /
   OpenAQ, NASA FIRMS, CoinMarketCap, Helius, LocationIQ — all
   NOT_CONFIGURED until the owner places keys in Netlify env.
   A seam is a prepared pipeline, not a connected provider.
-- Not the 90-provider registry / 82-wired count; panel, registry,
-  and wired are three different denominators.
+- Not the assigned-principal registry count: **91 entries / 82
+  wired** (measured 2026-12-15; older living docs said
+  "registry (90)" — stale, corrected in this lane). Derivation:
+  `API_REGISTRY` in
+  `packages/knowledge-data/src/api-registry-core.ts` concatenates
+  the three catalogs in `api-registry-catalog-1/2/3.ts` —
+  19 + 49 + 23 = **91 entries**, of which `wired: true` is
+  19 + 43 + 20 = **82 wired** (9 unwired). Pinned by
+  `scripts/api-panel-truth-test.mjs`. Panel, registry, and wired
+  are three different denominators; that 84 + 7 also equals 91
+  arithmetically is a coincidence of two universes, never a
+  citable panel total.
 
 ## Mobile — 14 sections (4 tab + 10 stack)
 

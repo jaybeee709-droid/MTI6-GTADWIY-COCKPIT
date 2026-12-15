@@ -82,7 +82,7 @@ export function ExtensionSearchPanel() {
           type="button"
           onClick={() => runSearch(query, store)}
           aria-label="Search extensions"
-          className="flex min-h-[36px] items-center rounded bg-[#8B5CFF] px-4 font-mono text-[10px] font-semibold text-white"
+          className="flex min-h-[36px] items-center rounded bg-[#8B5CFF] px-4 font-mono text-[10px] font-semibold text-[#050505]"
         >
           SEARCH EXTENSIONS
         </button>

@@ -35,7 +35,12 @@ count, that lane must update the counts doc in the same commit).
   LocationIQ) are **outside** the 84 — never "91". All 7 are
   NOT_CONFIGURED until Daniel places keys in Netlify env. A seam
   is a prepared pipeline, not a connected provider. Panel,
-  registry (90), and wired (82) are three different denominators.
+  registry (91 entries), and wired (82) are three different
+  denominators. Registry derivation (measured 2026-12-15,
+  correcting the stale "registry (90)"): `API_REGISTRY` =
+  catalog parts 19 + 49 + 23 = 91 entries, `wired: true`
+  19 + 43 + 20 = 82; see `docs/COUNTS-REFRESH-2026-12-15.md`.
+  84 + 7 = 91 is arithmetic coincidence, never a panel total.
 - **DEX58: 53 live-leg + 2 structured + 3 gated/no-feed shell +
   0 no-live-leg = 58.** Correct line form: "53/58 LIVE-LEG +
   2 STRUCTURED + 3 GATED/NO-FEED + 0 NO LIVE LEG". Never collapsed

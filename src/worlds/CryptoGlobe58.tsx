@@ -213,7 +213,7 @@ export const CryptoGlobe58: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
         onMouseLeave={() => setStarFocus((f) => (f === id ? null : f))}
         onBlur={() => setStarFocus((f) => (f === id ? null : f))}
         title={`${w.title} — ${cat?.label} — ${mastery} — star: ${meaningStarColour(starStates[id].meaning).label}`}
-        className={`rounded-full border px-2 py-1 font-mono leading-tight transition hover:brightness-150 ${ring ? 'z-10 min-h-[30px] w-[92px] text-center text-[9px] lg:min-h-[38px] lg:w-[118px] lg:text-[10px]' : 'min-h-[44px] max-w-[150px] text-[10px] md:max-w-[104px] md:text-[9px] lg:max-w-[132px] lg:text-[10px]'} ${dim ? 'opacity-30' : ''} ${selected === id ? 'bg-[#8B5CFF] text-white' : 'bg-[#0b0b0b]/90 text-white'}`}
+        className={`rounded-full border px-2 py-1 font-mono leading-tight transition hover:brightness-150 ${ring ? 'z-10 min-h-[30px] w-[92px] text-center text-[9px] lg:min-h-[38px] lg:w-[118px] lg:text-[10px]' : 'min-h-[44px] max-w-[150px] text-[10px] md:max-w-[104px] md:text-[9px] lg:max-w-[132px] lg:text-[10px]'} ${dim ? 'opacity-30' : ''} ${selected === id ? 'bg-[#8B5CFF] text-[#050505]' : 'bg-[#0b0b0b]/90 text-[#050505]'}`}
         // accent border per category (navigation colour, not status)
         ref={undefined}>
         <span className={ring ? 'line-clamp-2' : undefined}>
@@ -412,7 +412,7 @@ export const CryptoGlobe58: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
                 <span className="hidden items-center gap-1 sm:flex">
                 {(['S', 'M', 'L', 'XL'] as PopSize[]).map((s) => (
                   <button key={s} type="button" onClick={() => pickSize(s)} aria-label={`Resize pop ${s}`}
-                    className={`min-h-[44px] rounded border px-2.5 font-mono text-[10px] ${size === s ? 'bg-[#8B5CFF] text-white' : 'border-white/20 text-white'}`}>{s}</button>
+                    className={`min-h-[44px] rounded border px-2.5 font-mono text-[10px] ${size === s ? 'bg-[#8B5CFF] text-[#050505]' : 'border-white/20 text-[#050505]'}`}>{s}</button>
                 ))}
                 </span>
                 <button type="button" onClick={() => togglePin(sel.id)}

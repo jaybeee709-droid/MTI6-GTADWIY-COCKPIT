@@ -13,8 +13,9 @@ import {
 /** STAR Command on Expo (Lane H mobile parity, 2026-12-14).
  *  Same single-home contract as web
  *  (packages/knowledge-data/src/star-command.ts) — phone =
- *  tablet, never a copy. Recorded state only: DEX 53/58 live +
- *  2 structured (modes 31, bots 58/58), 7 approved Angels,
+ *  tablet, never a copy. Recorded state only: DEX counts
+ *  derived from CRYPTO_COUNTS_PRESERVED via starCommandSummary,
+ *  approved Angels derived from APPROVED_ANGELS,
  *  Earnings seams + wallet NOT_CONNECTED, measured presence
  *  (this screen open; no server tick read on mobile).
  *  Assignments/missions live in the web store and are not
@@ -109,6 +110,7 @@ export default function StarCommandPanel() {
         Worker records live in the web cockpit store (mti6_workers_v1) and are not mirrored
         on mobile — spawn and archive runs are owner-triggered on web; WORKERS ACTIVE counts
         fresh heartbeat (≤60s) only, never assumed alive.
+      </Text>
       <Text style={[shellStyles.heading, { color: colors.purpleAi }]}>STAR Command depth 2</Text>
       <Text style={shellStyles.bodyText}>{depth2Heartbeat.display}</Text>
       <Text style={shellStyles.caption}>

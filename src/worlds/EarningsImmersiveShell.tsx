@@ -305,7 +305,7 @@ export const EarningsImmersiveShell: React.FC<{
                 {resizeAllowed && (['S', 'M', 'L'] as EarningsPopSize[]).map((s) => (
                   <button key={s} type="button" onClick={() => pickSize(s)}
                     aria-label={`Resize immersive screen ${s}`} aria-pressed={size === s}
-                    className={`min-h-[44px] min-w-[44px] rounded border px-2.5 font-mono text-[10px] ${size === s ? 'bg-[#8B5CFF] text-white' : 'border-white/20 text-white'}`}>
+                    className={`min-h-[44px] min-w-[44px] rounded border px-2.5 font-mono text-[10px] ${size === s ? 'bg-[#8B5CFF] text-[#050505]' : 'border-white/20 text-[#050505]'}`}>
                     {s}
                   </button>
                 ))}
@@ -364,7 +364,7 @@ export const EarningsImmersiveShell: React.FC<{
                         return (
                           <button key={m.id} type="button" aria-pressed={active}
                             onClick={() => setModes((prev) => ({ ...prev, [sel.id]: m.id }))}
-                            className={`min-h-[44px] rounded-full border px-3 font-mono text-[10px] ${active ? 'bg-[#8B5CFF] text-white' : 'border-white/20 text-white'}`}>
+                            className={`min-h-[44px] rounded-full border px-3 font-mono text-[10px] ${active ? 'bg-[#8B5CFF] text-[#050505]' : 'border-white/20 text-[#050505]'}`}>
                             {m.label}
                           </button>
                         );

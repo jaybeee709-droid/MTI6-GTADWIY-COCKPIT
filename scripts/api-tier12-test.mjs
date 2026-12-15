@@ -1,6 +1,6 @@
 /* API Tier 12 (2026-12-14) contract test.
  * Pure fixtures shaped from the 2026-12-14 live probes — no network.
- * Pins: exact cost classes, panel 66 -> 72 (not the 90/82 registry),
+ * Pins: exact cost classes, panel 66 -> 72 (not the 91/82 registry),
  * TzKT hash/quotes dropped, Pyth feed ids dropped, DOAJ authors
  * dropped, MLB venue/links dropped, documented exclusions (USGS
  * water flaky timeout, Met v1 410 retired, Beaconcha.in/CourtListener
@@ -33,8 +33,8 @@ check('no Tier 12 id duplicates a Tier 1-11 provider id', (() => {
 const src = readFileSync('src/live-data-tier12.ts', 'utf8');
 check('no secret / execution / broadcast surface in module',
   !/privateKey|seed phrase|sendTransaction|eth_sendRawTransaction|broadcastTransaction/i.test(src));
-check('panel count discipline: 66 -> 72, not conflated with 90/82 registry',
-  src.includes('66 governed keyless') && src.includes('72') && src.includes('90-provider registry'));
+check('panel count discipline: 66 -> 72, not conflated with 91/82 registry',
+  src.includes('66 governed keyless') && src.includes('72') && src.includes('91-entry registry'));
 check('exclusions documented (USGS flaky, Met 410, 401 key-required, data.gov 404, Ensembl timeout)',
   src.includes('USGS water') && src.includes('410') && src.includes('Beaconcha.in')
   && src.includes('CourtListener') && src.includes('data.gov') && src.includes('Ensembl'));

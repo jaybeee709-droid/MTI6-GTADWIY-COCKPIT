@@ -70,7 +70,7 @@ export const MissionControlPanel: React.FC = () => {
           wealth and income read UNKNOWN until Daniel records them.
         </p>
         <button type="button" onClick={() => setOpen(true)}
-          className="flex min-h-[44px] items-center gap-2 rounded-xl bg-[#8B5CFF] px-4 py-2 text-sm font-semibold text-white">
+          className="flex min-h-[44px] items-center gap-2 rounded-xl bg-[#8B5CFF] px-4 py-2 text-sm font-semibold text-[#050505]">
           <Crosshair className="h-4 w-4" /> Open Mission Control
         </button>
       </div>
@@ -99,7 +99,7 @@ export const MissionControlPanel: React.FC = () => {
         <nav className="flex flex-wrap gap-1.5" aria-label="Mission Control sections">
           {TABS.map((t) => (
             <button key={t} type="button" onClick={() => setTab(t)} aria-pressed={tab === t}
-              className={`min-h-[44px] rounded-lg px-3 py-2 text-xs font-medium ${tab === t ? 'bg-[#8B5CFF] font-semibold text-white' : 'bg-[#151515] text-[#B8B8B8]'}`}>
+              className={`min-h-[44px] rounded-lg px-3 py-2 text-xs font-medium ${tab === t ? 'bg-[#8B5CFF] font-semibold text-[#050505]' : 'bg-[#151515] text-[#B8B8B8]'}`}>
               {t}
             </button>
           ))}

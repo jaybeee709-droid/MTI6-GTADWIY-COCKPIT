@@ -75,6 +75,7 @@ export function StarOrb({ app }: { app: AppState }) {
                   <img
                     src={starBusy ? starAvatar.expressions.thinking : starAvatar.expressions.smile}
                     alt="STAR"
+                    decoding="async"
                     className="h-8 w-8 rounded-full border border-[#8B5CFF]/60 object-cover"
                   />
                 ) : (
@@ -134,7 +135,7 @@ export function StarOrb({ app }: { app: AppState }) {
                             <button
                               type="button"
                               onClick={() => submitStarCorrection(i)}
-                              className="min-h-[44px] shrink-0 rounded bg-[#8B5CFF] px-2 font-mono text-[10px] font-bold text-white"
+                              className="min-h-[44px] shrink-0 rounded bg-[#8B5CFF] px-2 font-mono text-[10px] font-bold text-[#050505]"
                             >
                               RECORD CORRECTION
                             </button>
@@ -197,7 +198,7 @@ export function StarOrb({ app }: { app: AppState }) {
                 type="submit"
                 disabled={starBusy || starInput.trim().length === 0}
                 aria-label="Send to STAR"
-                className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg bg-[#8B5CFF] text-white transition hover:opacity-90 disabled:opacity-40"
+                className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg bg-[#8B5CFF] text-[#050505] transition hover:opacity-90 disabled:opacity-40"
               >
                 <Send className="h-4 w-4" />
               </button>
@@ -237,7 +238,7 @@ export function StarOrb({ app }: { app: AppState }) {
           style={{ borderColor: orbColor, boxShadow: `0 0 25px ${orbColor}88` }}
         >
           {starAvatar ? (
-            <img src={starAvatar.portrait} alt="STAR" className="h-full w-full rounded-full object-cover" />
+            <img src={starAvatar.portrait} alt="STAR" decoding="async" className="h-full w-full rounded-full object-cover" />
           ) : (
             <span aria-hidden className="flex h-full w-full items-center justify-center rounded-full bg-[#8B5CFF]/20 text-xl text-[#8B5CFF]">★</span>
           )}<span className="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded px-1 font-mono text-[10px] font-bold text-white" style={{ background: orbColor }}>✨ CHAT</span>

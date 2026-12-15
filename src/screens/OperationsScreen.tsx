@@ -16,7 +16,8 @@ import { Settings } from 'lucide-react';
 import { EmptyState, MonoLine, Panel, ScreenHeader, StatusPill } from './shared';
 import { MissionTelemetryPanel } from './MissionTelemetryPanel';
 import { MISSION_STATES, loadMissionAssignments, loadMissions, principalDisplayName, type MissionState } from '../missions';
-import { loadAssignments } from '../principal-assignments';
+import { ASSIGNMENT_STORE_KEY, loadAssignments } from '../principal-assignments';
+import { assignmentsAudit, botRegistryAudit } from '../workforce-assignments-audit';
 import { loadTasks } from '../worker-tasks';
 import { loadMissionEvents } from '../mission-events';
 import { allPrincipalRecords, loadRegistryAuditEvents, loadRegistryRows, registrySummary } from '../tribe-registry';
@@ -49,6 +50,19 @@ export const OperationsScreen: React.FC = () => {
       }),
     );
     return `TRIBE REGISTRY — ${s.countsLine} — ${s.holdingMissions} principals hold missions`;
+  })();
+  // Wave2-F2 honesty audit: assignment records are not activity,
+  // dropped snapshot rows are named, bots 58/58 is presentation.
+  const assignmentsAuditLine = (() => {
+    let raw: string | null = null;
+    try { raw = localStorage.getItem(ASSIGNMENT_STORE_KEY); } catch { raw = null; }
+    const a = assignmentsAudit(loadAssignments(), raw);
+    const b = botRegistryAudit();
+    const dropped = a.snapshot ? a.snapshot.dropped.length : 0;
+    return `ASSIGNMENTS AUDIT (measured) — ${a.rowsRecorded} rows recorded of ${a.seats} seats · `
+      + `${a.withRole} with role (${a.legacyRole} legacy) · ${dropped} snapshot rows dropped on load (named in audit) · `
+      + `records only, not activity · workers ${a.workers} ${a.runtimeState} · dispatch HOLD (WF-1A-3) · `
+      + `bots ${b.presentersAssigned}/${b.workspaces} presenters (presentation only, never live)`;
   })();
 
   return (
@@ -84,6 +98,7 @@ export const OperationsScreen: React.FC = () => {
           </p>
         )}
         <p className="mt-3 text-xs text-[#B8B8B8]">{registrySummaryLine}</p>
+        <p className="mt-1 text-xs text-[#B8B8B8]">{assignmentsAuditLine}</p>
         <MissionTelemetryPanel />
       </Panel>
 

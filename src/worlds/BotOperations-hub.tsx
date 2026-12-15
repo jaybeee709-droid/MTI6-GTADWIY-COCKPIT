@@ -131,7 +131,7 @@ export function OpsHubSection({ ops }: { ops: BotOpsState }) {
               <button
                 type="button"
                 onClick={() => setAssignments((m) => assignRole(m, selectedTribe, rolePick, assignNote))}
-                className="flex min-h-[44px] items-center rounded-lg bg-[#8B5CFF] px-3 text-xs font-semibold text-white"
+                className="flex min-h-[44px] items-center rounded-lg bg-[#8B5CFF] px-3 text-xs font-semibold text-[#050505]"
               >
                 ASSIGN ROLE
               </button>
@@ -223,7 +223,7 @@ export function OpsHubSection({ ops }: { ops: BotOpsState }) {
               />
               <button
                 type="submit"
-                className="p-1.5 rounded bg-[#8B5CFF] text-white hover:opacity-90 transition"
+                className="p-1.5 rounded bg-[#8B5CFF] text-[#050505] hover:opacity-90 transition"
                 aria-label="Log note (demo)"
               >
                 <Send className="h-3.5 w-3.5" />

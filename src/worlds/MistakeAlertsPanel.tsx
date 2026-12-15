@@ -92,7 +92,7 @@ export function MistakeAlertsPanel() {
                   <button
                     type="button"
                     onClick={() => onAcknowledge(a.id)}
-                    className="mt-2 rounded bg-[#8B5CFF] px-3 py-1 text-xs font-bold text-white hover:bg-[#7a4de8]"
+                    className="mt-2 rounded bg-[#8B5CFF] px-3 py-1 text-xs font-bold text-[#050505] hover:bg-[#7a4de8]"
                   >
                     ACKNOWLEDGE
                   </button>
@@ -174,7 +174,7 @@ export function MistakeAlertsPanel() {
           <button
             type="button"
             onClick={onSaveConfig}
-            className="rounded bg-[#8B5CFF] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#7a4de8]"
+            className="rounded bg-[#8B5CFF] px-3 py-1.5 text-xs font-bold text-[#050505] hover:bg-[#7a4de8]"
           >
             SAVE ALERT CONTACT
           </button>

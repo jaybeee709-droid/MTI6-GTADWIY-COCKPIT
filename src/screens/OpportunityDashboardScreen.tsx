@@ -301,7 +301,7 @@ export const OpportunityDashboardScreen: React.FC<{
               }
               className={`shrink-0 rounded-lg px-2.5 py-1.5 font-mono text-[10px] transition ${
                 stateFilter === s
-                  ? 'bg-[#8B5CFF] text-white font-semibold'
+                  ? 'bg-[#8B5CFF] text-[#050505] font-semibold'
                   : 'bg-[#151515] text-[#B8B8B8] hover:bg-[#202020] hover:text-white'
               }`}
             >
@@ -323,7 +323,7 @@ export const OpportunityDashboardScreen: React.FC<{
             onClick={() => setPhaseFilter('ALL')}
             className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
               phaseFilter === 'ALL'
-                ? 'bg-[#8B5CFF] text-white font-semibold'
+                ? 'bg-[#8B5CFF] text-[#050505] font-semibold'
                 : 'bg-[#151515] text-[#B8B8B8] hover:bg-[#202020] hover:text-white'
             }`}
           >
@@ -336,7 +336,7 @@ export const OpportunityDashboardScreen: React.FC<{
               onClick={() => setPhaseFilter(p.id)}
               className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                 phaseFilter === p.id
-                  ? 'bg-[#8B5CFF] text-white font-semibold'
+                  ? 'bg-[#8B5CFF] text-[#050505] font-semibold'
                   : 'bg-[#151515] text-[#B8B8B8] hover:bg-[#202020] hover:text-white'
               }`}
             >
@@ -502,7 +502,7 @@ export const OpportunityDashboardScreen: React.FC<{
                     <button
                       type="button"
                       onClick={() => setDetailId(isDetail ? null : r.id)}
-                      className="flex min-h-[44px] items-center rounded-lg bg-[#8B5CFF] px-3 font-mono text-[10px] font-semibold text-white"
+                      className="flex min-h-[44px] items-center rounded-lg bg-[#8B5CFF] px-3 font-mono text-[10px] font-semibold text-[#050505]"
                     >
                       {isDetail ? 'CLOSE DETAIL' : 'OPEN DETAIL'}
                     </button>
@@ -576,7 +576,7 @@ export const OpportunityDashboardScreen: React.FC<{
                       <button
                         type="button"
                         onClick={() => runSimulation(r)}
-                        className="flex min-h-[44px] items-center rounded-lg bg-[#8B5CFF] px-3 font-mono text-[10px] font-semibold text-white"
+                        className="flex min-h-[44px] items-center rounded-lg bg-[#8B5CFF] px-3 font-mono text-[10px] font-semibold text-[#050505]"
                       >
                         RUN SIMULATION
                       </button>
@@ -652,7 +652,7 @@ const DetailView: React.FC<{
                 }
                 className={`rounded border px-2 py-1 font-mono text-[9px] ${
                   isCurrent
-                    ? 'border-[#8B5CFF] bg-[#8B5CFF] font-semibold text-white'
+                    ? 'border-[#8B5CFF] bg-[#8B5CFF] font-semibold text-[#050505]'
                     : passed
                       ? 'border-[#32D74B]/50 text-white'
                       : neverRecorded

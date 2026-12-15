@@ -11,9 +11,9 @@ section states below are the shell states from `mobile/src/data/sections.ts`.
 ## Census
 
 - Web worlds (`src/app-types.tsx` WORLDS): **25**
-- Mobile sections: **14** (4 content tabs + 10 stack; plus the Sections/Deck container, not a section)
-- Mobile screen files: **15** · component files: **45**
-- Dedicated parity: **14/25** web worlds · embedded-only: **2** · gap: **9**
+- Mobile sections: **17** (4 content tabs + 13 stack; plus the Sections/Deck container, not a section)
+- Mobile screen files: **18** · component files: **49**
+- Dedicated parity: **17/25** web worlds · embedded-only: **2** · gap: **6**
 
 ## Web world → mobile
 
@@ -29,10 +29,10 @@ section states below are the shell states from `mobile/src/data/sections.ts`.
 | Encyclopedia (`encyclopedia`) | DEDICATED | Encyclopedia (stack:Encyclopedia, UNVERIFIED) |
 | Security World (`security`) | DEDICATED | Security (stack:Security, UNVERIFIED) |
 | Settings World (`settings`) | DEDICATED | Settings (stack:Settings, UNKNOWN) |
-| Cockpit Status (`cockpit-status`) | GAP | — |
+| Cockpit Status (`cockpit-status`) | DEDICATED | Cockpit Status (stack:CockpitStatus, UNKNOWN) |
 | Knowledge (`knowledge`) | DEDICATED | Knowledge (stack:Knowledge, UNVERIFIED) |
-| Mission Control Tasks (`mission-tasks`) | GAP | — |
-| Mission Control Projects (`mission-projects`) | GAP | — |
+| Mission Control Tasks (`mission-tasks`) | DEDICATED | Mission Control Tasks (stack:MissionTasks, NOT_CONNECTED) |
+| Mission Control Projects (`mission-projects`) | DEDICATED | Mission Control Projects (stack:MissionProjects, NOT_CONNECTED) |
 | Resource Tracker (`resource-tracker`) | GAP | — |
 | Crypto Market (`crypto-market`) | GAP | — |
 | Bot Profile (`bot-profile`) | GAP | — |
@@ -47,11 +47,11 @@ section states below are the shell states from `mobile/src/data/sections.ts`.
 
 ## Shared packages/knowledge-data
 
-- Modules: **96** · package exports: **96** · unexported: **none**
-- Imported by both web and mobile: **70**
+- Modules: **103** · package exports: **103** · unexported: **none**
+- Imported by both web and mobile: **75**
 - Web-only imports (25): `api-registry-catalog-1`, `api-registry-catalog-2`, `api-registry-catalog-3`, `api-registry-types`, `batch-c-data`, `beacons`, `bot-harvester-rotation`, `bot-verification-pipeline`, `earnings-immersive`, `earnings-sitemap`, `earnings-universal-dashboard`, `encyclopedia-evidence`, `encyclopedia-provenance`, `entity-data`, `globe-explore-selector`, `kl-domain-proposals`, `level-curve`, `live-data-dexdepth`, `mining-catalogue`, `mining-live`, `mission-control`, `opportunity-readiness`, `principal-aliases`, `property-discovery`, `subaction-b-data`
 - Mobile-only imports (0): none
-- Imported by neither directly (1, may be re-exported internally): `encyclopedia-index`
+- Imported by neither directly (3, may be re-exported internally): `api-tier15-candidates`, `api-tier15-seam`, `encyclopedia-index`
 
 Web-only here means mobile does not import that module yet — a parity
 backlog signal, not proof the surface is missing (it may be covered by
@@ -59,16 +59,16 @@ another shared module).
 
 ## Mobile truth-label census (occurrences in mobile/src)
 
-- NOT_CONNECTED: 116
-- SESSION_ONLY_NOT_PERSISTED: 11
-- NO_DATA: 81
+- NOT_CONNECTED: 136
+- SESSION_ONLY_NOT_PERSISTED: 14
+- NO_DATA: 90
 - UNMEASURED: 4
-- UNVERIFIED: 99
-- UNKNOWN: 247
+- UNVERIFIED: 102
+- UNKNOWN: 270
 - UNAVAILABLE: 23
 - DISABLED: 40
 - DEMO: 17
-- LIVE: 21
+- LIVE: 23
 - CACHED: 8
 
 ## Parked / Daniel steps

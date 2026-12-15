@@ -1,6 +1,6 @@
 /* API Tier 11 (2026-12-14) contract test.
  * Pure fixtures shaped from the 2026-12-14 live probes — no network.
- * Pins: exact cost classes, panel 60 -> 66 (not the 90/82 registry),
+ * Pins: exact cost classes, panel 60 -> 66 (not the 91/82 registry),
  * GitHub owner/URLs dropped, HF trendingScore/tags dropped,
  * Mastodon URLs dropped, RainViewer host/paths dropped, Kaspa
  * hashes dropped, documented exclusions (USGS water timeout,
@@ -37,8 +37,8 @@ check('no Tier 11 id duplicates a Tier 1-10 provider id', (() => {
 const src = readFileSync('src/live-data-tier11.ts', 'utf8');
 check('no secret / execution / broadcast surface in module',
   !/privateKey|seed phrase|sendTransaction|eth_sendRawTransaction|broadcastTransaction/i.test(src));
-check('panel count discipline: 60 -> 66, not conflated with 90/82 registry',
-  src.includes('60 governed keyless') && src.includes('66') && src.includes('90-provider registry'));
+check('panel count discipline: 60 -> 66, not conflated with 91/82 registry',
+  src.includes('60 governed keyless') && src.includes('66') && src.includes('91-entry registry'));
 check('exclusions documented (USGS timeout, blocked, ReliefWeb 410, no-CORS, Census key, heavy)',
   src.includes('USGS water') && src.includes('timed out') && src.includes('Bluesky')
   && src.includes('410') && src.includes('arXiv') && src.includes('Census')

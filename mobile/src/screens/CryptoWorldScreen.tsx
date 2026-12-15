@@ -4,6 +4,7 @@ import SectionShell, { shellStyles } from '../components/SectionShell';
 import Dex58ImmersivePanel, { DEX58_COUNTS } from '../components/Dex58ImmersivePanel';
 import MiningAppsPanel from '../components/MiningAppsPanel';
 import TruthBlock from '../components/TruthBlock';
+import PersistenceCaption from '../components/PersistenceCaption';
 import { sectionById } from '../data/sections';
 import { readLifecycle, readWorkspaceCoverage } from '../data/registry';
 import { fetchPrices, type MoneyRadarRead } from '../data/moneyRadar';
@@ -386,6 +387,7 @@ export default function CryptoWorldScreen() {
             state="UNVERIFIED"
             note={`${coverage.data.total} canonical workspaces, coverage as recorded — frozen registry data, not live status. ${coverage.data.gated} owner-gated seats. Execution DISABLED on every row.`}
           />
+          <PersistenceCaption subject="Workspace mode overrides" state={modeStore.state} />
           <View style={shellStyles.card}>
             <Text style={shellStyles.heading}>Coverage by group</Text>
             {coverage.data.byGroup.map((g) => (

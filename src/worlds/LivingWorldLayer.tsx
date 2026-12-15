@@ -163,7 +163,7 @@ export const LivingWorldLayer: React.FC<LivingWorldProps> = (props) => {
           aria-label="Living World command"
           className="h-[44px] min-w-0 flex-1 rounded-lg border border-white/20 bg-[#101010] px-2 font-mono text-[10px] text-white outline-none placeholder:text-[#B8B8B8]/70" />
         <button type="submit" aria-label="Run Living World command"
-          className="flex min-h-[44px] shrink-0 items-center rounded-lg bg-[#8B5CFF] px-2.5 font-mono text-[10px] font-bold text-white">GO</button>
+          className="flex min-h-[44px] shrink-0 items-center rounded-lg bg-[#8B5CFF] px-2.5 font-mono text-[10px] font-bold text-[#050505]">GO</button>
       </form>
       {voice === 'unavailable' && (
         <p className="mt-1 font-mono text-[10px] text-[#FFB020]">VOICE NOT_CONNECTED in this browser — type the summon instead. Nothing pretends to listen.</p>

@@ -24,6 +24,7 @@ import {
   type SecurityAlert,
 } from '../angel-security';
 import { PARALLEL_POLICY, parallelStatus } from '../worker-runtime';
+import { angelOversightAudit } from '../angel-oversight-detectors';
 import { AngelFigure } from './BotEmbodiment';
 
 export function AngelsPanel() {
@@ -40,6 +41,7 @@ export function AngelsPanel() {
   const domains = domainSummary(alerts);
   const lifecycle = lifecycleSummary(alerts);
   const posture = starSecuritySummary(alerts);
+  const oversight = angelOversightAudit(alerts);
   const approved: AngelStatusView[] = status.angels.filter((a) => a.approval === 'APPROVED');
   const unverified: AngelStatusView[] = status.angels.filter((a) => a.approval !== 'APPROVED');
   const openAlerts = alerts.filter((a) => a.state !== 'RESOLVED' && a.state !== 'POST_INCIDENT_REVIEW').length;
@@ -47,7 +49,7 @@ export function AngelsPanel() {
 
   return (
     <div className="rounded-lg border border-[#2a2a3a] bg-[#0b0b12] p-4">
-      <div className="mb-1 text-sm font-bold tracking-wide text-white">ANGELS — ACTIVE ON SECURITY &amp; ALERT WORK</div>
+      <div className="mb-1 text-sm font-bold tracking-wide text-white">ANGELS — APPROVED FOR SECURITY &amp; ALERT WORK (APPROVAL ≠ ACTIVITY)</div>
       <p className="mb-3 text-xs leading-relaxed text-zinc-400">
         The {angelRosterSummary().total} Angels are a separate registry — never Tribe members. {status.active} active · {status.standby} on
         standby. An Angel is ACTIVE only while it holds open alert work;
@@ -106,6 +108,12 @@ export function AngelsPanel() {
         <p className="mt-1 text-[11px] leading-relaxed text-zinc-400">
           Alerts exist only because the owner recorded them — there are no detectors behind this surface, and nothing
           here invents an alert.
+        </p>
+        <p className="mt-1 text-[11px] leading-relaxed text-zinc-400">
+          Oversight detectors (design/record only): {oversight.designs} designs recorded, {oversight.detectorsConnected} connected,
+          authority {oversight.authority} — a future detector may only propose a DETECTED record for owner confirmation;
+          it can never confirm, activate, remediate, or execute. {oversight.angelsApproved} APPROVED · {oversight.angelsActive} ACTIVE
+          (open recorded alert work) · {oversight.angelsStandby} STANDBY — approval is not activity.
         </p>
         <p className="mt-1 text-[11px] leading-relaxed text-zinc-400">
           Evidence gate: {lifecycle.alarmVisible} alarm-visible (confirmed with evidence) · {lifecycle.recordOnly}{' '}

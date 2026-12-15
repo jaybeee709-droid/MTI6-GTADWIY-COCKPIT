@@ -156,10 +156,13 @@ export const SWAGBUCKS_INTEL = {
         entryEvidence: 'NOT RECORDED', guardrail: 'In-app balance = $0 for planning until a payout lands.' },
   strategyPlay: activeHour
     ? { id: activeHour.id, title: activeHour.title, play: activeHour.play,
-        downside: activeHour.downside, scaleGate: activeHour.scaleGate }
+        downside: activeHour.downside, scaleGate: activeHour.scaleGate,
+        riskLockIds: activeHour.riskLocks }
     : null,
-  riskLocks: RISK_LOCKS.filter((r) =>
-    (activeHour?.riskLocks ?? ['stop-rules', 'diversification', 'downside-named']).includes(r.id)),
+  /** All six intel risk locks, shown in full (aligned with
+   *  walkthroughs #3–#5 by the B3 honesty sweep; the
+   *  active-hour play names its subset above). */
+  riskLocks: RISK_LOCKS,
   canExecute: false as const,
 };
 
@@ -232,6 +235,7 @@ export function swagbucksSummary(records: VentureEvidenceRecord[] = []) {
     verifiedPayouts: quest.verifiedPayouts.length,
     capitalStage: SWAGBUCKS_INTEL.capitalStage.id,
     assignmentState: SWAGBUCKS_INTEL.assignmentProposal.state,
+    riskLocks: SWAGBUCKS_INTEL.riskLocks.length,
     canExecute: false as const,
     checkedAt: SWAGBUCKS_CHECKED_AT,
     display: quest.done === 0

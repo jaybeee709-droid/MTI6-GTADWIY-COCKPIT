@@ -56,7 +56,7 @@ const WorkspaceCard: React.FC<{ w: WorkspaceLifecycle }> = ({ w }) => {
     <div className="space-y-2 rounded-lg border border-white/10 bg-[#151515] p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs font-semibold text-white">{w.title}</span>
-        <span className="flex flex-wrap items-center gap-1.5 font-mono text-[9px]">
+        <span className="flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
           {w.gated && (
             <span className="rounded border border-[#FFB020]/50 px-1.5 py-0.5 text-[#FFB020]">
               GATED SEAT
@@ -94,7 +94,7 @@ const WorkspaceCard: React.FC<{ w: WorkspaceLifecycle }> = ({ w }) => {
       )}
 
       {w.familyTitles.length > 0 && (
-        <p className="font-mono text-[9px] text-[#B8B8B8]">
+        <p className="font-mono text-[10px] text-[#B8B8B8]">
           FAMILIES: {w.familyTitles.join(' · ')}
         </p>
       )}
@@ -233,14 +233,14 @@ export const LifecyclePanel: React.FC = () => {
                   {s.disabled && <Lock className="h-3 w-3 text-[#8E9BB5]" />}
                 </div>
                 <p className="text-[11px] leading-relaxed text-[#B8B8B8]">{s.meaning}</p>
-                <p className="font-mono text-[9px] text-[#B8B8B8]">PRODUCES: {s.produces}</p>
+                <p className="font-mono text-[10px] text-[#B8B8B8]">PRODUCES: {s.produces}</p>
                 {s.disabled && (
-                  <p className="font-mono text-[9px] leading-relaxed text-[#8E9BB5]">
+                  <p className="font-mono text-[10px] leading-relaxed text-[#8E9BB5]">
                     {s.disabledReason}
                   </p>
                 )}
                 {a && (a.costKinds.length > 0 || a.riskDimensions.length > 0) && (
-                  <p className="font-mono text-[9px] leading-relaxed text-[#B8B8B8]">
+                  <p className="font-mono text-[10px] leading-relaxed text-[#B8B8B8]">
                     {a.costKinds.length > 0 && (
                       <>COST KINDS ASSESSED: {a.costKinds.join(' · ')}. </>
                     )}
@@ -255,7 +255,7 @@ export const LifecyclePanel: React.FC = () => {
         </div>
       </details>
 
-      <p className="font-mono text-[9px] leading-relaxed text-[#B8B8B8]">
+      <p className="font-mono text-[10px] leading-relaxed text-[#B8B8B8]">
         ASSESSMENT INTEGRITY: {audit.ok ? 'EVERY COST KIND AND RISK DIMENSION NAMED ABOVE EXISTS IN THE CANONICAL LISTS' : `MISMATCH — ${audit.unknownCosts.length} COST / ${audit.unknownRisks.length} RISK CODE(S) NOT FOUND`}.
         STAGES ARE READINGS OF THE REGISTRY; NO STAGE HOLDS A POSITION, AN AMOUNT, OR A RUNNER.
       </p>

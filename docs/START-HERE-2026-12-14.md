@@ -1,6 +1,6 @@
 # MTI6-GTADWIY-COCKPIT — START HERE 2026-12-14 (SELF-CONTAINED)
 
-> **Counts current as of 2026-12-15 (options leg + API Tier 14; base `43bd19d`, re-verify live head).** Count lines in the dated body/addenda below are superseded where they differ. Current: DEX58 53 live-leg + 2 structured + 3 gated/no-feed shell + 0 no-live-leg = 58; API panel 84 keyless + 7 keyed seams (separate); mobile 14 sections (4 tab + 10 stack); web screens 25. See `docs/COUNTS-REFRESH-2026-12-15.md`.
+> **Counts current as of 2026-12-15 (options leg + API Tier 14; base `43bd19d`, re-verify live head).** Count lines in the dated body/addenda below are superseded where they differ. Current: DEX58 53 live-leg + 2 structured + 3 gated/no-feed shell + 0 no-live-leg = 58; API panel 84 keyless + 7 keyed seams (separate); assigned-principal registry 91 entries / 82 wired (measured 2026-12-15 — catalog parts 19 + 49 + 23 = 91, `wired: true` 19 + 43 + 20 = 82; a different universe from the panel, and 84 + 7 = 91 is coincidence only); mobile 14 sections (4 tab + 10 stack); web screens 25. See `docs/COUNTS-REFRESH-2026-12-15.md`.
 
 > **This document is written for a fresh chat / bot with ZERO prior context.**
 > Read it fully before acting. It is the pickup handoff as of 2026-12-14 (refreshed overnight Dec 14–15
@@ -219,7 +219,11 @@ and stop at the gates. — Dec 14, 2026*
   live-probed 2026-12-15) **+ 7 keyed seams separate**
   (LI.FI, Relay, OpenAQ, NASA FIRMS, CoinMarketCap, Helius,
   LocationIQ; NOT_CONFIGURED until owner places keys; never "85").
-  Not the 90-provider registry / 82-wired count.
+  Not the assigned-principal registry count — measured
+  2026-12-15 at 91 entries / 82 wired (catalog parts
+  19 + 49 + 23 = 91, `wired: true` 19 + 43 + 20 = 82;
+  derivation in `docs/COUNTS-REFRESH-2026-12-15.md`), correcting
+  the stale "90-provider registry" this line previously carried.
 - **Mobile: 14 sections (4 tab + 10 stack)** — tab: World Globe,
   Crypto World, Bot Operations, Opportunities; stack: Earnings,
   Positions & Assets, Encyclopedia, Operations, Accounts & Finance,

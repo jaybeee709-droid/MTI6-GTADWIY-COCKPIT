@@ -620,3 +620,59 @@ export function encyclopediaDepthHonestyViolations(): string[] {
   if (facetTotal !== ENCYCLOPEDIA_COUNTS.total) bad.push('empty-query-facets-do-not-sum-to-census');
   return bad;
 }
+
+/* --- K1 dead-end evidence (2026-12-15) ---
+ * A dead end is a non-leaf record with no recorded children: the
+ * drill stops before the taxonomy's terminal level. SUB_ACTION is
+ * terminal by design, so its childlessness is NOT a dead end.
+ * Read-only evidence over the frozen index: dead ends are gaps to
+ * report (NO_DATA below that record), never records to invent,
+ * and this audit promotes nothing past UNVERIFIED. */
+export interface DeadEndLevel {
+  level: EncyclopediaLevel;
+  /** Next drill level, or null for the terminal level. */
+  childLevel: EncyclopediaLevel | null;
+  total: number;
+  withChildren: number;
+  /** Non-leaf records with zero recorded children. 0 at terminal. */
+  deadEnds: number;
+  /** First dead-end ids (capped sample; count above is exact). */
+  sampleDeadEndIds: string[];
+}
+
+export interface EncyclopediaDeadEnds {
+  levels: DeadEndLevel[];
+  totalDeadEnds: number;
+  /** Terminal-level records: childless by design, not dead ends. */
+  terminalRecords: number;
+  truthState: 'UNVERIFIED';
+}
+
+export function encyclopediaDeadEnds(sampleCap = 5): EncyclopediaDeadEnds {
+  const cap = Math.max(0, Math.min(sampleCap, 50));
+  const childCount = new Map<string, number>();
+  for (const e of ENCYCLOPEDIA_INDEX) {
+    if (e.parent) childCount.set(e.parent, (childCount.get(e.parent) ?? 0) + 1);
+  }
+  const levels: DeadEndLevel[] = ENCYCLOPEDIA_LEVELS.map((level, i) => {
+    const childLevel = i + 1 < ENCYCLOPEDIA_LEVELS.length ? ENCYCLOPEDIA_LEVELS[i + 1] : null;
+    const rows = ENCYCLOPEDIA_INDEX.filter((e) => e.level === level);
+    const dead = childLevel === null
+      ? []
+      : rows.filter((e) => (childCount.get(e.id) ?? 0) === 0);
+    return {
+      level,
+      childLevel,
+      total: rows.length,
+      withChildren: rows.length - dead.length,
+      deadEnds: dead.length,
+      sampleDeadEndIds: dead.slice(0, cap).map((e) => e.id),
+    };
+  });
+  return {
+    levels,
+    totalDeadEnds: levels.reduce((n, l) => n + l.deadEnds, 0),
+    terminalRecords: levels[levels.length - 1].total,
+    truthState: 'UNVERIFIED',
+  };
+}

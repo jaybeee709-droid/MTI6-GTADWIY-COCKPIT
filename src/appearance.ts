@@ -57,7 +57,9 @@ export const THEMES: ThemeDef[] = [
   { id: 'black-ops', name: 'Black Ops Tactical', blurb: 'Near-black deck, muted green-grey command, red reserved for real alerts.', bg: '#030403', surface: '#0C0F0C', surface2: '#12160F', accent: '#7A8B6F', text: '#E8EDE4', muted: '#8A9484', border: '#1E241C', glow: 'rgba(122,139,111,0.35)' },
   { id: 'purple-star', name: 'Purple STAR', blurb: 'STAR violet runs the whole deck — the AI civilization look.', bg: '#070510', surface: '#120E24', surface2: '#181230', accent: '#8B5CFF', text: '#FFFFFF', muted: '#B3A8D8', border: '#2A2145', glow: 'rgba(139,92,255,0.5)' },
   { id: 'cyberpunk-neon', name: 'Cyberpunk Neon', blurb: 'Hot magenta-cyan neon on black. Loud on purpose.', bg: '#050208', surface: '#12081C', surface2: '#1A0C28', accent: '#FF2E88', text: '#FFFFFF', muted: '#C49AC8', border: '#33184A', glow: 'rgba(255,46,136,0.45)' },
-  { id: 'futuristic-white', name: 'Futuristic White', blurb: 'Light deck, dark text, blue command lines. Same engine, inverted.', bg: '#F2F4F7', surface: '#FFFFFF', surface2: '#E8ECF1', accent: '#0066FF', text: '#0B0D10', muted: '#5A6472', border: '#D4DAE2', glow: 'rgba(0,102,255,0.25)' },
+  /* Accent #0057D9 (W3-5): #0066FF was 4.39:1 on this bg — under
+   * WCAG AA 4.5:1 for accent-as-text; #0057D9 measures 5.66:1. */
+  { id: 'futuristic-white', name: 'Futuristic White', blurb: 'Light deck, dark text, blue command lines. Same engine, inverted.', bg: '#F2F4F7', surface: '#FFFFFF', surface2: '#E8ECF1', accent: '#0057D9', text: '#0B0D10', muted: '#5A6472', border: '#D4DAE2', glow: 'rgba(0,87,217,0.25)' },
   { id: 'space-command', name: 'Space Command', blurb: 'Deep-space navy, starfield blacks, cyan telemetry.', bg: '#02040A', surface: '#081120', surface2: '#0C1830', accent: '#33CFFF', text: '#EAF6FF', muted: '#8FA8C4', border: '#16283F', glow: 'rgba(51,207,255,0.4)' },
   { id: 'enterprise', name: 'Enterprise Control Room', blurb: 'Muted slate, calm blues, boardroom-grade restraint.', bg: '#0D1117', surface: '#161B22', surface2: '#1C2330', accent: '#4A90D9', text: '#E6EDF3', muted: '#8B949E', border: '#2A3340', glow: 'rgba(74,144,217,0.3)' },
   { id: 'holographic-glass', name: 'Holographic Glass', blurb: 'Translucent panels, soft violet-cyan light, glass everywhere.', bg: '#060A12', surface: 'rgba(16,24,40,0.72)', surface2: 'rgba(24,34,56,0.72)', accent: '#7DD3FC', text: '#F0F9FF', muted: '#A5C4D8', border: 'rgba(125,211,252,0.25)', glow: 'rgba(125,211,252,0.4)' },
@@ -196,12 +198,213 @@ export function builtinPresets(): ThemePreset[] {
   ];
 }
 
+/* ---- J1 safe slice (2026-12-15): validate persisted appearance ----
+ * localStorage is user-writable and survives across builds, so a
+ * stale/corrupt/hand-edited blob must never reach applyAppearance
+ * raw: unknown theme/enum values fall back to defaults, numbers are
+ * clamped to the Studio slider ranges, colours must be plain hex
+ * (no CSS injection through a colour slot, and the colour law's
+ * alert slots can only ever hold a shade), wallpaper dataUrls must
+ * be inline images (no external/javascript: URLs into
+ * backgroundImage), and malformed presets/media are dropped, never
+ * guessed at. Appearance only: this touches no canonical data, no
+ * IDs, no permissions, no routing — FORM, never identity. */
+const HEX_COLOR = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
+const oneOf = <T extends string>(v: unknown, allowed: readonly T[], fallback: T): T =>
+  typeof v === 'string' && (allowed as readonly string[]).includes(v) ? (v as T) : fallback;
+const boolOr = (v: unknown, fallback: boolean): boolean =>
+  typeof v === 'boolean' ? v : fallback;
+const clampOr = (v: unknown, min: number, max: number, fallback: number): number =>
+  typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : fallback;
+const hexOr = (v: unknown, fallback: string): string =>
+  typeof v === 'string' && HEX_COLOR.test(v) ? v : fallback;
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/* ---- W3-5 validation depth (2026-12-15) ----
+ * J1 proved a persisted blob cannot inject CSS or name an unknown
+ * theme/enum. Three holes remained, all reachable by hand-editing
+ * localStorage (the Studio UI itself never offers them):
+ *  1. Colour law by hue, not just hex shape: alertColors.critical
+ *     accepted ANY hex, so critical could persist as green —
+ *     the exact reassignment the Studio copy promises impossible
+ *     ("Critical can never become green"). Each slot now accepts
+ *     only its own hue family at readable saturation/lightness
+ *     (a shade inside the meaning); anything else falls back to
+ *     the law's colour. Grey/white/black cannot masquerade.
+ *  2. Wallpaper dataUrls were prefix-checked only: a value like
+ *     data:image/png;base64,AA),linear-gradient(...) could break
+ *     out of the unquoted url() in applyAppearance, and size was
+ *     unbounded (localStorage/perf DoS on every load). Now strict
+ *     raster/svg base64 shape + the same caps the importer
+ *     enforces (1.5 MB file ≈ 2M base64 chars, ~4M total).
+ *  3. Unbounded/duplicated media + presets, and a preset snapshot
+ *     whose activeWallpaper named no kept asset. Counts, string
+ *     lengths and ids are now capped/deduped (first wins), and a
+ *     snapshot wallpaper must resolve to kept media or null.
+ * Appearance only, as ever: no canonical data, IDs, taxonomy,
+ * permissions, routing or execution state is read or written. */
+const ALERT_HUES = {
+  normal: (h: number) => h >= 180 && h <= 230, // blue/cyan
+  warning: (h: number) => h >= 25 && h <= 55, // amber/orange
+  critical: (h: number) => h >= 345 || h <= 15, // red
+  success: (h: number) => h >= 90 && h <= 165, // green
+} as const;
+
+function hexToHsl(hex: string): { h: number; s: number; l: number } | null {
+  const m = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.exec(hex);
+  if (!m) return null;
+  const raw = m[1].length === 3 ? m[1].split('').map((c) => c + c).join('') : m[1];
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(raw.slice(i, i + 2), 16) / 255);
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  if (max === min) return { h: 0, s: 0, l };
+  const d = max - min;
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  let h = max === r ? (g - b) / d + (g < b ? 6 : 0)
+    : max === g ? (b - r) / d + 2
+    : (r - g) / d + 4;
+  h *= 60;
+  return { h, s, l };
+}
+
+/** A shade inside the meaning, or the law's colour. Exported for
+ * the checker; the Studio's offered shades all pass. */
+export function alertShadeOr(
+  slot: keyof typeof ALERT_HUES,
+  v: unknown,
+  fallback: string,
+): string {
+  if (typeof v !== 'string') return fallback;
+  const hsl = hexToHsl(v);
+  if (!hsl || hsl.s < 0.35 || hsl.l < 0.25 || hsl.l > 0.8) return fallback;
+  return ALERT_HUES[slot](hsl.h) ? v : fallback;
+}
+
+export const WALLPAPER_MAX_CHARS = 2_000_000; // ~1.5 MB file as base64
+export const MEDIA_TOTAL_MAX_CHARS = 4_000_000; // importer's ~4 MB cap
+export const MEDIA_MAX_ITEMS = 24;
+export const PRESETS_MAX_ITEMS = 50;
+const WALLPAPER_DATA_URL =
+  /^data:image\/(?:png|jpeg|jpg|webp|gif|avif|bmp|svg\+xml);base64,[A-Za-z0-9+/]+={0,2}$/;
+
+/** Strict inline-image shape: base64 alphabet only, so the value
+ * can never break out of url(...) or smuggle a second layer. */
+export function isSafeWallpaperDataUrl(v: unknown): v is string {
+  return typeof v === 'string' && v.length <= WALLPAPER_MAX_CHARS && WALLPAPER_DATA_URL.test(v);
+}
+
+const cappedString = (v: unknown, max: number): string =>
+  typeof v === 'string' ? v.slice(0, max) : '';
+
+function normalizeCore(p: Record<string, unknown>): Omit<AppearanceSettings, 'presets' | 'media' | 'activeWallpaper'> {
+  const d = DEFAULT_APPEARANCE;
+  const custom = isRecord(p.customTheme)
+    ? {
+        accent: hexOr(p.customTheme.accent, d.customTheme?.accent ?? '#00B7FF'),
+        surface: hexOr(p.customTheme.surface, '#101010'),
+        bg: hexOr(p.customTheme.bg, '#050505'),
+      }
+    : null;
+  const alerts = isRecord(p.alertColors) ? p.alertColors : {};
+  return {
+    themeId: THEMES.some((t) => t.id === p.themeId) ? (p.themeId as string) : d.themeId,
+    customTheme: custom,
+    starGlow: oneOf(p.starGlow, ['blue', 'purple', 'silver', 'white', 'gold', 'custom'] as const, d.starGlow),
+    starGlowCustom: hexOr(p.starGlowCustom, d.starGlowCustom),
+    starAura: boolOr(p.starAura, d.starAura),
+    starIdle: boolOr(p.starIdle, d.starIdle),
+    starVoice: oneOf(p.starVoice, ['executive', 'friendly', 'strategic', 'scientific', 'mentor'] as const, d.starVoice),
+    windowStyle: oneOf(p.windowStyle, ['glass', 'steel', 'carbon', 'neon', 'hud', 'transparent', 'deck'] as const, d.windowStyle),
+    windowRadius: clampOr(p.windowRadius, 0, 24, d.windowRadius),
+    windowOpacity: clampOr(p.windowOpacity, 0.55, 1, d.windowOpacity),
+    windowGlow: clampOr(p.windowGlow, 0, 1, d.windowGlow),
+    particlesEnabled: boolOr(p.particlesEnabled, d.particlesEnabled),
+    effectsLevel: oneOf(p.effectsLevel, ['minimal', 'standard', 'enhanced', 'cinematic', 'extreme'] as const, d.effectsLevel),
+    alertStyle: oneOf(p.alertStyle, ['futuristic', 'tactical', 'executive', 'ai'] as const, d.alertStyle),
+    alertColors: {
+      normal: alertShadeOr('normal', alerts.normal, STATUS_COLORS.normal),
+      warning: alertShadeOr('warning', alerts.warning, STATUS_COLORS.warning),
+      critical: alertShadeOr('critical', alerts.critical, STATUS_COLORS.critical),
+      success: alertShadeOr('success', alerts.success, STATUS_COLORS.profit),
+    },
+    dynamicMood: boolOr(p.dynamicMood, d.dynamicMood),
+    fontScale: oneOf(p.fontScale, ['compact', 'standard', 'comfortable'] as const, d.fontScale),
+    globeType: oneOf(p.globeType, ['realistic', 'satellite', 'wireframe', 'terrain', 'tron', 'holographic', 'data', 'network', 'steel', 'electric'] as const, d.globeType),
+    globeRoute: oneOf(p.globeRoute, ['blue', 'purple', 'gold', 'white'] as const, d.globeRoute),
+    routeStyle: oneOf(p.routeStyle, ['solid', 'pulse', 'lightning', 'laser', 'stream'] as const, d.routeStyle),
+    globeParticles: boolOr(p.globeParticles, d.globeParticles),
+    tribePresence: oneOf(p.tribePresence, ['hologram', 'realistic', 'stylized', 'tactical', 'futuristic'] as const, d.tribePresence),
+  };
+}
+
+export function normalizeAppearance(input: unknown): AppearanceSettings {
+  if (!isRecord(input)) return { ...DEFAULT_APPEARANCE, presets: [], media: [] };
+  const media: MediaAsset[] = [];
+  const seenMedia = new Set<string>();
+  let mediaChars = 0;
+  for (const m of Array.isArray(input.media) ? input.media : []) {
+    if (media.length >= MEDIA_MAX_ITEMS) break;
+    if (!isRecord(m)) continue;
+    if (typeof m.id !== 'string' || m.id.length === 0 || m.id.length > 128) continue;
+    if (seenMedia.has(m.id) || typeof m.name !== 'string' || m.kind !== 'wallpaper') continue;
+    if (!isSafeWallpaperDataUrl(m.dataUrl)) continue;
+    if (mediaChars + m.dataUrl.length > MEDIA_TOTAL_MAX_CHARS) continue;
+    seenMedia.add(m.id);
+    mediaChars += m.dataUrl.length;
+    media.push({
+      id: m.id,
+      name: cappedString(m.name, 200),
+      kind: 'wallpaper' as const,
+      source: oneOf(m.source, ['User Uploaded', 'Public Domain', 'Creative Commons', 'Licensed', 'MTI6 Original'] as const, 'User Uploaded'),
+      license: cappedString(m.license, 500),
+      dataUrl: m.dataUrl,
+      createdAt: typeof m.createdAt === 'number' && Number.isFinite(m.createdAt) ? m.createdAt : 0,
+    });
+  }
+  const presets: ThemePreset[] = [];
+  const seenPresets = new Set<string>();
+  for (const pr of Array.isArray(input.presets) ? input.presets : []) {
+    if (presets.length >= PRESETS_MAX_ITEMS) break;
+    if (!isRecord(pr)) continue;
+    if (typeof pr.id !== 'string' || pr.id.length === 0 || pr.id.length > 128) continue;
+    if (seenPresets.has(pr.id) || typeof pr.name !== 'string' || !isRecord(pr.snapshot)) continue;
+    seenPresets.add(pr.id);
+    const snap = pr.snapshot as Record<string, unknown>;
+    presets.push({
+      id: pr.id,
+      name: cappedString(pr.name, 120),
+      createdAt: typeof pr.createdAt === 'number' && Number.isFinite(pr.createdAt) ? pr.createdAt : 0,
+      ...(pr.builtin === true ? { builtin: true } : {}),
+      snapshot: {
+        ...normalizeCore(snap),
+        /* A snapshot wallpaper must name kept media — applying a
+         * preset can never point at a ghost/external asset. */
+        activeWallpaper:
+          typeof snap.activeWallpaper === 'string' && seenMedia.has(snap.activeWallpaper)
+            ? snap.activeWallpaper
+            : null,
+      },
+    });
+  }
+  return {
+    ...normalizeCore(input),
+    media,
+    activeWallpaper:
+      typeof input.activeWallpaper === 'string' &&
+      media.some((m) => m.id === input.activeWallpaper)
+        ? input.activeWallpaper
+        : null,
+    presets,
+  };
+}
+
 export function loadAppearance(): AppearanceSettings {
   try {
     const raw = localStorage.getItem(APPEARANCE_KEY);
     if (!raw) return { ...DEFAULT_APPEARANCE, presets: [] };
-    const parsed = JSON.parse(raw) as Partial<AppearanceSettings>;
-    return { ...DEFAULT_APPEARANCE, ...parsed, presets: parsed.presets ?? [] };
+    return normalizeAppearance(JSON.parse(raw));
   } catch {
     return { ...DEFAULT_APPEARANCE, presets: [] };
   }
@@ -209,16 +412,46 @@ export function loadAppearance(): AppearanceSettings {
 
 export function saveAppearance(s: AppearanceSettings): void {
   try {
-    localStorage.setItem(APPEARANCE_KEY, JSON.stringify(s));
+    /* W3-5: persist only the normalized shape, so a caller bug or
+     * a hand-built object can never store what load would reject.
+     * Valid Studio state round-trips unchanged (caps match the
+     * importer's own limits). */
+    localStorage.setItem(APPEARANCE_KEY, JSON.stringify(normalizeAppearance(s)));
   } catch {
     // Persistence is a nicety — the live application already happened.
   }
 }
 
+/** Relative luminance of a hex colour (WCAG 2.x), 0..1. */
+export function hexLuminance(hex: string): number {
+  const hsl = hexToHsl(hex);
+  if (!hsl) return 0;
+  const raw = hex.replace('#', '');
+  const full = raw.length === 3 ? raw.split('').map((c) => c + c).join('') : raw;
+  const [r, g, b] = [0, 2, 4].map((i) => {
+    const v = parseInt(full.slice(i, i + 2), 16) / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
 export function resolveTheme(s: AppearanceSettings): ThemeDef {
   const t = THEMES.find((x) => x.id === s.themeId) ?? THEMES[0];
   if (t.id !== 'custom' || !s.customTheme) return t;
-  return { ...t, accent: s.customTheme.accent, surface: s.customTheme.surface, bg: s.customTheme.bg };
+  /* W3-5: a custom light background must not inherit white text
+   * (white-on-white cockpit). Daniel's accent/surface/bg picks
+   * stand; only the derived text/muted/border/surface2 follow
+   * the background's luminance so the deck stays readable. */
+  const light = hexLuminance(s.customTheme.bg) > 0.35;
+  return {
+    ...t,
+    accent: s.customTheme.accent,
+    surface: s.customTheme.surface,
+    bg: s.customTheme.bg,
+    ...(light
+      ? { text: '#0B0D10', muted: '#46505E', border: '#C9D2DE', surface2: s.customTheme.surface, glow: 'rgba(0,87,217,0.25)' }
+      : {}),
+  };
 }
 
 /* Globe Designer → map mapping (v223). A globe type is a preset
@@ -284,8 +517,21 @@ export function starGlowHex(s: AppearanceSettings): string {
 /** Apply the settings to the live document: CSS variables + data
  * attributes. Called on boot and on every change — there is no
  * save step; the cockpit IS the preview. */
-export function applyAppearance(s: AppearanceSettings): void {
+export function applyAppearance(raw: AppearanceSettings): void {
   if (typeof document === 'undefined') return;
+  /* W3-5 defense in depth: the DOM only ever receives validated
+   * scalars (colour-law hues, clamped numbers, known enums), even
+   * if a caller bypasses load/save. Core-only normalization —
+   * media dataUrls are NOT rescanned here, so slider drags never
+   * regex megabytes; the one active wallpaper is shape-checked
+   * below before it reaches url(). */
+  const core = normalizeCore(isRecord(raw) ? (raw as unknown as Record<string, unknown>) : {});
+  const s: AppearanceSettings = {
+    ...core,
+    media: Array.isArray(raw?.media) ? raw.media : [],
+    activeWallpaper: typeof raw?.activeWallpaper === 'string' ? raw.activeWallpaper : null,
+    presets: [],
+  };
   const t = resolveTheme(s);
   const root = document.documentElement;
   const set = (k: string, v: string) => root.style.setProperty(k, v);
@@ -317,8 +563,9 @@ export function applyAppearance(s: AppearanceSettings): void {
   root.dataset.mti6StarAura = s.starAura ? 'on' : 'off';
   root.dataset.mti6Particles = s.particlesEnabled ? 'on' : 'off';
   root.dataset.mti6RouteStyle = s.routeStyle;
-  const active = s.media.find((m) => m.id === s.activeWallpaper);
-  document.body.style.backgroundImage = active ? `url(${active.dataUrl})` : '';
+  const found = s.media.find((m) => isRecord(m) && m.id === s.activeWallpaper);
+  const active = found && isSafeWallpaperDataUrl(found.dataUrl) ? found : undefined;
+  document.body.style.backgroundImage = active ? `url("${active.dataUrl}")` : '';
   document.body.style.backgroundSize = active ? 'cover' : '';
   document.body.style.backgroundAttachment = active ? 'fixed' : '';
   document.body.style.backgroundPosition = active ? 'center' : '';

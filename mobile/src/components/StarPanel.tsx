@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { colors, fontSize, radius, spacing } from '../theme/tokens';
 import StatusPill from './StatusPill';
+import PersistenceCaption from './PersistenceCaption';
 import { answerLocallyMobile } from '../star/localBrain';
 import { createSessionStore, LANE_B_LAYERS } from '../storage/adapter';
 import { useResponsive } from '../theme/useResponsive';
@@ -335,6 +336,7 @@ export default function StarPanel({ visible, onClose }: Props) {
             : 'is session-only here, not persisted (development build required).'}{' '}
           Voice and camera stay off until genuinely built.
         </Text>
+        <PersistenceCaption subject="Conversational preferences" state={convStore.state} />
       </View>
     </View>
   );

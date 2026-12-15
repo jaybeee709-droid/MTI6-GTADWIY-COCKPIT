@@ -1,6 +1,6 @@
 /* API Tier 13 (2026-12-15) contract test.
  * Pure fixtures shaped from the 2026-12-15 live probes — no network.
- * Pins: exact cost classes, panel 72 -> 78 (not the 90/82 registry),
+ * Pins: exact cost classes, panel 72 -> 78 (not the 91/82 registry),
  * EMSC source ids dropped, MBTA ids/links dropped, Digitraffic MMSI
  * never carried (counts only), Stacks hashes dropped, XRPL host id /
  * node key dropped, Ensembl transcript id dropped, documented
@@ -37,8 +37,8 @@ check('no Tier 13 id duplicates a Tier 1-12 provider id', (() => {
 const src = readFileSync('src/live-data-tier13.ts', 'utf8');
 check('no secret / execution / broadcast surface in module',
   !/privateKey|seed phrase|sendTransaction|eth_sendRawTransaction|broadcastTransaction/i.test(src));
-check('panel count discipline: 72 -> 78, not conflated with 90/82 registry',
-  src.includes('72 governed keyless') && src.includes('78') && src.includes('90-provider registry'));
+check('panel count discipline: 72 -> 78, not conflated with 91/82 registry',
+  src.includes('72 governed keyless') && src.includes('78') && src.includes('91-entry registry'));
 check('exclusions documented (no-CORS flight feeds, keyed airplanes.live, GDACS timeout, volcano 403, ChEMBL 500, Sui deprecated, Solana 403)',
   src.includes('OpenSky') && src.includes('airplanes.live') && src.includes('GDACS')
   && src.includes('volcano') && src.includes('ChEMBL') && src.includes('Sui')

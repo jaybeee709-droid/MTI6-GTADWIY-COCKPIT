@@ -10,17 +10,17 @@
  * is by convention and grep. That is not enforcement — it is a
  * bypass, and this file names it as one.
  *
- * This module is the boundary half of the closure. It CANNOT
- * close the bypass on its own: the adapters live in
- * src/knowledge-layer.ts, and only an edit there can make them
- * refuse an un-gated call. The companion patch
- * ../../patches/knowledge-layer-gate-boundary.patch is that edit
- * (adapters require a GatePass at entry; knowledgeRead /
- * knowledgeReadSync issue the pass after the Permission Engine
- * check). Until the patch is applied AND its bypass test passes,
- * F2-OPEN-1 stays OPEN and the build ships with the defect
- * flagged, never with the bypass closed by convention and
- * called closed.
+ * Wave2-g slice (2026-12-15): the 10 per-domain adapters in
+ * src/knowledge-layer.ts are now module-private (un-exported;
+ * zero external callers existed), so no workforce code can import
+ * an adapter directly — stronger than a GatePass for that leg,
+ * and pinned by scripts/wave2-g-reconciliation-test.mjs. The
+ * GatePass machinery below remains for any future adapter that
+ * must be exported. F2-OPEN-1 still stays OPEN for the remainder:
+ * direct source imports (encyclopedia-data et al.) in owner
+ * cockpit surfaces — closing that needs Daniel's ruling on which
+ * surfaces are workforce vs owner. Never call the whole defect
+ * closed by convention.
  *
  * How the boundary works once wired:
  * - knowledgeRead / knowledgeReadSync run the Permission Engine

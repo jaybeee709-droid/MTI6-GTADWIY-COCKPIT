@@ -3,6 +3,7 @@ import {
   CAPITAL_LADDER, RISK_LOCKS, STRATEGY_PLAYS, intelOpportunities, intelSummary, rankIntel,
   type IntelLane,
 } from '../intel-fabric';
+import { intelEvidenceAudit } from '../intel-fabric-audit';
 
 /* Intelligence Fabric (Lane 40): earning + DEX unified
  * ranking, five SHOWN components, no single score.
@@ -22,6 +23,7 @@ const stateColor = (s: string) =>
 
 export const IntelFabricPanel: React.FC = () => {
   const s = intelSummary();
+  const audit = intelEvidenceAudit();
   const [lane, setLane] = useState<'ALL' | IntelLane>('ALL');
   const ranked = useMemo(
     () => rankIntel(intelOpportunities().filter((o) => lane === 'ALL' || o.lane === lane)).slice(0, 10),
@@ -89,6 +91,11 @@ export const IntelFabricPanel: React.FC = () => {
         ))}
         <p style={{ color: '#FFB020', fontSize: 12 }}>Never guarantee never-losing — every play can lose; that is stated, not hidden.</p>
       </div>
+      <p style={{ color: '#8FB4E8', fontSize: 12, margin: 0 }}>
+        Audit (depth-3, measured): integrity {audit.integrity} · evidence {audit.evidenceCoverage.named}/{audit.evidenceCoverage.measured} named ·
+        {' '}{audit.gapProfile.anyUnknown} records carry an UNKNOWN component · live seam NOT_CONNECTED {audit.seams.liveNotConnected}/{audit.total} ·
+        proposals PROPOSED_NOT_ASSIGNED {audit.proposals.proposedNotAssigned}/{audit.total} · workers {audit.workers} · canExecute {String(audit.canExecute)}.
+      </p>
       <p style={{ color: '#FFB020', fontSize: 12, margin: 0 }}>{s.note}</p>
     </section>
   );

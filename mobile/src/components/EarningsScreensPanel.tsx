@@ -3,6 +3,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { shellStyles } from './SectionShell';
 import { colors, fontSize, radius, spacing } from '../theme/tokens';
 import { createSessionStore } from '../storage/adapter';
+import PersistenceCaption from './PersistenceCaption';
 import {
   EARNINGS_SCREENS,
   EARNINGS_SCREEN_GROUPS,
@@ -52,6 +53,7 @@ export default function EarningsScreensPanel() {
         Quest progress: {progress.visited}/{progress.total} screens visited ({progress.state}).{' '}
         {progress.note}
       </Text>
+      <PersistenceCaption subject="Screen-visit counts" state={visitsStore.state} />
       {EARNINGS_SCREEN_GROUPS.map((group) => (
         <View key={group} style={styles.group}>
           <Text style={styles.groupLabel}>{group}</Text>

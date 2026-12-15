@@ -2,7 +2,10 @@
 // The public API is unchanged: see src/App.tsx (barrel).
 import { MTI6_COLORS } from './tokens';
 import { SPACE_BG } from './space-bg';
-import { NetlifyPanel } from './worlds/NetlifyPanel';
+import { lazy, Suspense } from 'react';
+// Wave2-g perf: NetlifyPanel renders only for ?panel=netlify — lazy
+// chunk (world-* naming, runtime-cached) instead of entry-static.
+const NetlifyPanel = lazy(() => import('./worlds/NetlifyPanel').then((m) => ({ default: m.NetlifyPanel })));
 import { PinnedPanels } from './worlds/PinnedPanels';
 import { useAppShellState } from './app-shell-state';
 import { useStarChat } from './app-star';
@@ -66,7 +69,9 @@ export function App() {
   if (panelParam === 'netlify') {
     return (
       <div className="min-h-screen bg-[#050505] p-4 text-white">
-        <NetlifyPanel />
+        <Suspense fallback={<p role="status" className="font-mono text-xs text-[#B8B8B8]">LOADING PANEL…</p>}>
+          <NetlifyPanel />
+        </Suspense>
       </div>
     );
   }

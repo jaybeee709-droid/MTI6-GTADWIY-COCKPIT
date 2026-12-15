@@ -1,9 +1,10 @@
 // Split from src/App.tsx (v265) — move-only refactor, no behaviour change.
 // The public API is unchanged: see src/App.tsx (barrel).
-import { useEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
 import { Wallet, X } from 'lucide-react';
 import { DISPLAY_CURRENCIES } from './currencies';
-import { NetlifyPanel } from './worlds/NetlifyPanel';
+// Wave2-g perf: lazy — renders only when the overlay opens.
+const NetlifyPanel = lazy(() => import('./worlds/NetlifyPanel').then((m) => ({ default: m.NetlifyPanel })));
 import { PinnablePanel } from './worlds/PinnedPanels';
 import { type AppState } from './app-core';
 
@@ -68,7 +69,9 @@ export function NetlifyOverlay({ app }: { app: AppState }) {
               </button>
             </div>
             <PinnablePanel panelId="netlify" title="Netlify">
-              <NetlifyPanel />
+              <Suspense fallback={<p role="status" className="font-mono text-xs text-[#B8B8B8]">LOADING PANEL…</p>}>
+                <NetlifyPanel />
+              </Suspense>
             </PinnablePanel>
           </div>
         </div>

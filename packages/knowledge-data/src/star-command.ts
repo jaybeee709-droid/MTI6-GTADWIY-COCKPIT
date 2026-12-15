@@ -196,7 +196,7 @@ export function starCommandSummary(args: {
     quests: [
       quest('dex-live', 'DEX screens live', counts.liveScreens, counts.totalScreens),
       quest('dex-bots', 'DEX bots present', counts.botPresentScreens, counts.totalScreens),
-      quest('angels', 'Angels approved', APPROVED_ANGELS.length, 7),
+      quest('angels', 'Angels approved', APPROVED_ANGELS.length, APPROVED_ANGELS.length),
       quest('tribe-assigned', 'Tribe principals assigned by Daniel', assignedPrincipals, CANONICAL_TRIBE.length),
       quest('earnings-seams', 'Earnings discovery seams connected', 0, DISCOVERY_SEAMS.length, false),
       quest('workers', 'Workers active', 0, 1, false),

@@ -251,7 +251,7 @@ export function ProjectKnowledgePanel() {
           <textarea value={summary} onChange={(e) => setSummary(e.target.value)} placeholder={`Distilled summary (max ${MAX_SUMMARY_CHARS} chars)`} aria-label="Distilled summary" rows={3} className="w-full rounded-md border border-[#2a2a3a] bg-[#12121c] px-3 py-2 text-xs text-white placeholder:text-zinc-400" />
           <p className="text-[11px] text-zinc-400">{summary.length}/{MAX_SUMMARY_CHARS} chars</p>
           <input value={sourceRef} onChange={(e) => setSourceRef(e.target.value)} placeholder="Source reference" aria-label="Source reference" className="w-full rounded-md border border-[#2a2a3a] bg-[#12121c] px-3 py-2 text-xs text-white placeholder:text-zinc-400" />
-          <button type="submit" className="rounded-md bg-[#8B5CFF] px-4 py-2 text-xs font-bold text-white hover:bg-[#7a4de8]">
+          <button type="submit" className="rounded-md bg-[#8B5CFF] px-4 py-2 text-xs font-bold text-[#050505] hover:bg-[#7a4de8]">
             ADD TO PROJECT KNOWLEDGE
           </button>
         </form>

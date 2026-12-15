@@ -1,6 +1,7 @@
 /* STAR Command panel (Lane H, 2026-12-14): STAR's one-screen
- * command reading over real recorded state — DEX 53/58 live +
- * 2 structured (modes 31, bots 58/58), 7 approved Angels,
+ * command reading over real recorded state — DEX counts
+ * derived from CRYPTO_COUNTS_PRESERVED via starCommandSummary,
+ * approved Angels derived from APPROVED_ANGELS,
  * Earnings discovery seams NOT_CONNECTED, wallet NOT_CONNECTED,
  * measured presence, Tribe boards with UNASSIGNED honesty, and
  * a read-only mission census. WORKERS ACTIVE = 0 ·

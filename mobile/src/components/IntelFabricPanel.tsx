@@ -5,11 +5,13 @@ import { shellStyles } from './SectionShell';
 import {
   CAPITAL_LADDER, RISK_LOCKS, STRATEGY_PLAYS, intelOpportunities, intelSummary, rankIntel,
 } from '../../../packages/knowledge-data/src/intel-fabric';
+import { intelEvidenceAudit } from '../../../packages/knowledge-data/src/intel-fabric-audit';
 
 /** Mobile parity: Intelligence Fabric, same registry,
  *  no new section/tab/count. Prepare/rank only. */
 export default function IntelFabricPanel() {
   const s = intelSummary();
+  const audit = intelEvidenceAudit();
   const [lane, setLane] = useState<'ALL' | 'EARNING' | 'DEX'>('ALL');
   const ranked = rankIntel(
     intelOpportunities().filter((o) => lane === 'ALL' || o.lane === lane),
@@ -20,6 +22,11 @@ export default function IntelFabricPanel() {
       <Text style={{ color: colors.textSecondary, fontSize: 12 }}>
         {s.total} ranked ({s.earning} earning · {s.dex} DEX) · {s.unknownProfitability} profitability UNKNOWN
         (never $0) · CAN_EXECUTE=false · no guaranteed returns.
+      </Text>
+      <Text style={{ color: colors.textSecondary, fontSize: 12 }}>
+        Audit (depth-3, measured): integrity {audit.integrity} · evidence {audit.evidenceCoverage.named}/{audit.evidenceCoverage.measured} named ·
+        {' '}{audit.gapProfile.anyUnknown} records carry an UNKNOWN component · live NOT_CONNECTED {audit.seams.liveNotConnected}/{audit.total} ·
+        proposals PROPOSED_NOT_ASSIGNED {audit.proposals.proposedNotAssigned}/{audit.total} · workers {audit.workers}.
       </Text>
       <View style={shellStyles.chipRow}>
         {(['ALL', 'EARNING', 'DEX'] as const).map((l) => (

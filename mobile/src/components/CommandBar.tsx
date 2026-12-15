@@ -27,41 +27,12 @@ const SECTION_ACCENT: Record<string, string> = {
   security: '#8B5CFF', settings: '#C8CFD8',
 };
 
-/** Local Universal Search over recorded canonical records only:
- *  deck sections, the 58 Crypto workspaces, canonical-60
- *  Encyclopedia (UNVERIFIED imports). No web/bot research is
- *  wired on mobile — that stays honestly labelled, never
- *  simulated. STAR mic: voice NOT_CONNECTED, disabled. */
-export function searchLocalRecords(query: string): SearchHit[] {
-  const q = query.trim().toLowerCase();
-  if (!q) return [];
-  const hits: SearchHit[] = [];
-  for (const s of sections) {
-    if (`${s.title} ${s.subtitle}`.toLowerCase().includes(q)) {
-      hits.push({ id: `section:${s.id}`, label: s.title, kind: 'SECTION', detail: s.subtitle, section: s });
-    }
-  }
-  for (const w of CRYPTO_WORKSPACES) {
-    if (`${w.title} ${w.id}`.toLowerCase().includes(q)) {
-      hits.push({
-        id: `workspace:${w.id}`, label: w.title, kind: 'CRYPTO WORKSPACE',
-        detail: `${w.status} · execution DISABLED${w.gated ? ' · OWNER_GATED' : ''} · opens Crypto World`,
-        section: sections.find((x) => x.id === 'crypto-world'),
-      });
-    }
-  }
-  for (const r of encyclopediaSearch(q, 'ALL').rows) {
-    hits.push({
-      id: `encyclopedia:${r.id}`, label: r.title, kind: 'ENCYCLOPEDIA',
-      detail: `UNVERIFIED import · ${r.family} · opens Encyclopedia`,
-      section: sections.find((x) => x.id === 'encyclopedia'),
-    });
-  }
-  return hits.slice(0, 8);
 /** Mobile deepSearch parity (Lane 10, 2026-12-15): the SAME
- *  shared deepSearch the web runs — sections, 58 DEX
- *  workspaces, 2,784 encyclopedia (UNVERIFIED), 7 Angels, 12
- *  Tribes, Earnings seams/categories, API panel — every hit
+ *  shared deepSearch the web runs — sections, DEX
+ *  workspaces, encyclopedia (UNVERIFIED), Angels, Tribes,
+ *  Earnings seams/categories, API registry (its length is
+ *  derived in global-search, never a literal here and never
+ *  the 84-keyless + 7-keyed-seam panel count) — every hit
  *  with provenance + recorded truth state, grouped with honest
  *  totals. Every hit resolves to the mobile section hosting
  *  its record set (mobileSectionForSearchHit), so workspace
@@ -169,20 +140,6 @@ export default function CommandBar({ title, onAccounts, onOpenSection }: Props) 
               Web/bot research is not wired on mobile yet.
             </Text>
           ) : (
-            hits.map((hit) => (
-              <Pressable
-                key={hit.id}
-                disabled={!hit.section || !onOpenSection}
-                onPress={() => { if (hit.section && onOpenSection) { setQuery(''); onOpenSection(hit.section); } }}
-                accessibilityRole="button"
-                accessibilityState={{ disabled: !hit.section || !onOpenSection }}
-                accessibilityLabel={`${hit.kind} ${hit.label}`}
-                style={styles.resultRow}
-              >
-                <Text style={styles.resultLabel}>{hit.label}</Text>
-                <Text style={styles.resultDetail}>{hit.kind} · {hit.detail}</Text>
-              </Pressable>
-            ))
             <>
               <Text style={styles.resultDetail}>
                 {deep.totalHits} recorded match{deep.totalHits === 1 ? '' : 'es'} · truth state as recorded, never upgraded

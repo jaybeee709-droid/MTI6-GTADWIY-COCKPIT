@@ -127,7 +127,7 @@ export const StarFigure: React.FC<{
         <circle cx="116" cy="20" r="4" fill="#32d74b" />
       </svg>
       {/* Daniel's portrait face (lazy chunk; placeholder until loaded) */}
-      {face ? <img src={face} alt="" aria-hidden="true"
+      {face ? <img src={face} alt="" aria-hidden="true" loading="lazy" decoding="async"
         className="absolute rounded-full object-cover"
         style={{
           width: size * 0.34, height: size * 0.34,

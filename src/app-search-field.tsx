@@ -14,7 +14,7 @@ function TruthChip({ hit }: { hit: SearchHit }) {
   const amber = ['UNVERIFIED', 'NOT_CONNECTED', 'GATED'].includes(hit.truthState);
   return (
     <span
-      className="shrink-0 rounded border px-1.5 py-0.5 font-mono text-[9px] tracking-widest"
+      className="shrink-0 rounded border px-1.5 py-0.5 font-mono text-[10px] tracking-widest"
       style={{
         color: amber ? '#FFB020' : '#C8CFD8',
         borderColor: amber ? 'rgba(255,176,32,0.45)' : 'rgba(255,255,255,0.18)',
@@ -90,7 +90,7 @@ export function SearchField({ app }: { app: AppState }) {
           onClick={() => setSearchScope((s) => (s === 'screens' ? 'web' : 'screens'))}
           aria-label={`Search scope: ${searchScope}. Tap to switch.`}
           title="Tap to switch search scope"
-          className="shrink-0 rounded border border-white/15 px-1.5 py-0.5 font-mono text-[9px] tracking-widest text-[#B8B8B8] hover:border-[#00B7FF]/60 hover:text-white"
+          className="shrink-0 rounded border border-white/15 px-1.5 py-0.5 font-mono text-[10px] tracking-widest text-[#B8B8B8] hover:border-[#00B7FF]/60 hover:text-white"
         >
           {searchScope === 'web' ? 'WEB' : 'COCKPIT'}
         </button>
@@ -157,10 +157,10 @@ export function SearchField({ app }: { app: AppState }) {
           ) : deepResults.state === 'RESULTS' ? (
             <>
               <div className="flex items-center justify-between px-3 pb-1 pt-3">
-                <span className="font-mono text-[9px] tracking-[0.2em] text-[#8A94A6]">
+                <span className="font-mono text-[10px] tracking-[0.2em] text-[#8A94A6]">
                   {deepResults.totalHits.toLocaleString()} RECORDED MATCH{deepResults.totalHits === 1 ? '' : 'ES'}
                 </span>
-                <span className="font-mono text-[9px] tracking-[0.2em] text-[#8A94A6]">
+                <span className="font-mono text-[10px] tracking-[0.2em] text-[#8A94A6]">
                   {indexedTotal.toLocaleString()} RECORDS SEARCHED
                 </span>
               </div>
@@ -168,10 +168,10 @@ export function SearchField({ app }: { app: AppState }) {
                 <div key={group.kind} className="px-2 pb-2">
                   <div className="flex items-center gap-2 px-1 py-1.5">
                     <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: group.accent }} />
-                    <span className="font-mono text-[9px] font-bold tracking-[0.2em]" style={{ color: group.accent }}>
+                    <span className="font-mono text-[10px] font-bold tracking-[0.2em]" style={{ color: group.accent }}>
                       {group.label.toUpperCase()}
                     </span>
-                    <span className="font-mono text-[9px] text-[#8A94A6]">
+                    <span className="font-mono text-[10px] text-[#8A94A6]">
                       {group.total}{group.total > group.hits.length ? ` · showing ${group.hits.length}` : ''}
                     </span>
                   </div>
@@ -191,7 +191,7 @@ export function SearchField({ app }: { app: AppState }) {
                           className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2.5 rounded-xl px-2 py-2 text-left"
                         >
                           <span
-                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border font-mono text-[9px] font-bold"
+                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border font-mono text-[10px] font-bold"
                             style={{ color: hit.accent, borderColor: `${hit.accent}55`, backgroundColor: `${hit.accent}10` }}
                           >
                             {hit.kind.slice(0, 2).toUpperCase()}
@@ -232,7 +232,7 @@ export function SearchField({ app }: { app: AppState }) {
               <span className="min-w-0 flex-1 truncate">
                 Search the web for “{searchQuery.trim()}”
               </span>
-              <span className="shrink-0 font-mono text-[9px] tracking-widest text-[#8A94A6]">
+              <span className="shrink-0 font-mono text-[10px] tracking-widest text-[#8A94A6]">
                 DUCKDUGO · NEW TAB
               </span>
             </button>

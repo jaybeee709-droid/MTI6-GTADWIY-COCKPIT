@@ -82,7 +82,7 @@ export const AppearanceStudio: React.FC<{
   };
 
   const seg = (on: boolean) =>
-    `rounded-lg px-3 py-2 font-semibold transition ${
+    `min-h-[44px] rounded-lg px-3 py-2 font-semibold transition ${
       on ? 'bg-[#00B7FF] text-black' : 'bg-[#151515] text-[#B8B8B8] hover:bg-[#202020] hover:text-white'
     }`;
   const section = (title: string, note: string, body: React.ReactNode) => (
@@ -140,6 +140,7 @@ export const AppearanceStudio: React.FC<{
             <button
               key={t.id}
               type="button"
+              aria-pressed={a.themeId === t.id}
               onClick={() => set({ themeId: t.id })}
               className={`text-left rounded-lg border p-3 transition ${
                 a.themeId === t.id ? 'border-white bg-[#202020]' : 'border-white/10 bg-[#101010] hover:border-white/40'
@@ -182,14 +183,14 @@ export const AppearanceStudio: React.FC<{
           <button
             type="button"
             onClick={() => set({ customTheme: { accent: customAccent, surface: customSurface, bg: customBg }, themeId: 'custom' })}
-            className="rounded-lg bg-[#00B7FF] px-3 py-2 text-xs font-semibold text-black"
+            className="min-h-[44px] rounded-lg bg-[#00B7FF] px-3 py-2 text-xs font-semibold text-black"
           >
             Apply as Custom
           </button>
           <button
             type="button"
             onClick={() => set({ customTheme: null, themeId: 'electric-blue' })}
-            className="rounded-lg bg-[#202020] px-3 py-2 text-xs font-semibold text-white"
+            className="min-h-[44px] rounded-lg bg-[#202020] px-3 py-2 text-xs font-semibold text-white"
           >
             Reset to Electric Blue
           </button>
@@ -206,9 +207,9 @@ export const AppearanceStudio: React.FC<{
               onChange={(e) => setPresetName(e.target.value)}
               placeholder={`theme-${a.themeId}-v${a.presets.length + 1}`}
               aria-label="Preset name"
-              className="h-9 min-w-0 flex-1 rounded-lg border border-white/15 bg-[#050505] px-2.5 text-xs text-white outline-none placeholder:text-[#B8B8B8]/70"
+              className="min-h-[44px] min-w-0 flex-1 rounded-lg border border-white/15 bg-[#050505] px-2.5 text-xs text-white outline-none placeholder:text-[#B8B8B8]/70"
             />
-            <button type="button" onClick={savePreset} className="rounded-lg bg-[#00B7FF] px-3 py-2 text-xs font-semibold text-black">
+            <button type="button" onClick={savePreset} className="min-h-[44px] rounded-lg bg-[#00B7FF] px-3 py-2 text-xs font-semibold text-black">
               Save current design
             </button>
           </div>
@@ -220,14 +221,14 @@ export const AppearanceStudio: React.FC<{
                   <div className="text-[10px] text-[#B8B8B8]">{p.builtin ? 'Built-in' : 'Yours'} · {p.snapshot.themeId}</div>
                 </div>
                 <div className="flex gap-1.5">
-                  <button type="button" onClick={() => applyPreset(p)} className="rounded-lg bg-[#00B7FF]/20 px-2.5 py-1.5 text-[11px] font-semibold text-[#00B7FF]">
+                  <button type="button" onClick={() => applyPreset(p)} className="min-h-[44px] rounded-lg bg-[#00B7FF]/20 px-2.5 py-1.5 text-[11px] font-semibold text-[#00B7FF]">
                     Apply
                   </button>
                   {!p.builtin && (
                     <button
                       type="button"
                       onClick={() => set({ presets: a.presets.filter((x) => x.id !== p.id) })}
-                      className="rounded-lg bg-[#202020] px-2.5 py-1.5 text-[11px] font-semibold text-[#B8B8B8]"
+                      className="min-h-[44px] rounded-lg bg-[#202020] px-2.5 py-1.5 text-[11px] font-semibold text-[#B8B8B8]"
                     >
                       Delete
                     </button>
@@ -254,7 +255,7 @@ export const AppearanceStudio: React.FC<{
                   // lands even if the World Globe screen is unmounted.
                   applyGlobeDesign(g);
                 }}
-                className={seg(a.globeType === g)}
+                aria-pressed={a.globeType === g} className={seg(a.globeType === g)}
               >
                 {g.toUpperCase()}
               </button>
@@ -268,13 +269,14 @@ export const AppearanceStudio: React.FC<{
                 type="button"
                 onClick={() => set({ globeRoute: c })}
                 aria-label={`Route colour ${c}`}
-                className={`h-8 w-8 rounded-full border-2 ${a.globeRoute === c ? 'border-white' : 'border-white/20'}`}
+                aria-pressed={a.globeRoute === c}
+                className={`h-11 w-11 rounded-full border-2 ${a.globeRoute === c ? 'border-white' : 'border-white/20'}`}
                 style={{ backgroundColor: GLOBE_ROUTE_COLORS[c] }}
               />
             ))}
             <span className="text-[11px] text-[#B8B8B8]">Route style</span>
             {(['solid', 'pulse', 'lightning', 'laser', 'stream'] as const).map((r) => (
-              <button key={r} type="button" onClick={() => set({ routeStyle: r })} className={seg(a.routeStyle === r)}>
+              <button key={r} type="button" onClick={() => set({ routeStyle: r })} aria-pressed={a.routeStyle === r} className={seg(a.routeStyle === r)}>
                 {r.toUpperCase()}
               </button>
             ))}
@@ -297,13 +299,13 @@ export const AppearanceStudio: React.FC<{
                 key={c}
                 type="button"
                 onClick={() => set({ starGlow: c })}
-                className={seg(a.starGlow === c)}
+                aria-pressed={a.starGlow === c} className={seg(a.starGlow === c)}
               >
                 {c.toUpperCase()}
               </button>
             ))}
             {a.starGlow === 'custom' && (
-              <input type="color" aria-label="Custom STAR glow colour" value={a.starGlowCustom} onChange={(e) => set({ starGlowCustom: e.target.value })} className="h-9 w-14 cursor-pointer rounded border border-white/15 bg-[#101010]" />
+              <input type="color" aria-label="Custom STAR glow colour" value={a.starGlowCustom} onChange={(e) => set({ starGlowCustom: e.target.value })} className="h-11 w-14 cursor-pointer rounded border border-white/15 bg-[#101010]" />
             )}
           </div>
           <div className="flex flex-wrap gap-4 text-xs text-[#B8B8B8]">
@@ -317,7 +319,7 @@ export const AppearanceStudio: React.FC<{
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-[11px] text-[#B8B8B8]">Voice style</span>
             {(['executive', 'friendly', 'strategic', 'scientific', 'mentor'] as const).map((v) => (
-              <button key={v} type="button" onClick={() => set({ starVoice: v })} className={seg(a.starVoice === v)}>
+              <button key={v} type="button" onClick={() => set({ starVoice: v })} aria-pressed={a.starVoice === v} className={seg(a.starVoice === v)}>
                 {v.toUpperCase()}
               </button>
             ))}

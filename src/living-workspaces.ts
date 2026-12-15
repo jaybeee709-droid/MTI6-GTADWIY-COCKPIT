@@ -20,6 +20,7 @@
 import { TRIBE_PRINCIPALS } from './worlds-data';
 import type { AssignmentMap, RoleLabel } from './principal-assignments';
 import { holderOfRole } from './living-world';
+import { workersActiveLine } from './workforce-truth';
 
 export type ThemedWorkspaceId = 'research' | 'builder' | 'trading' | 'security' | 'grocery';
 
@@ -197,7 +198,7 @@ export const TRACKING_LAYERS: TrackingLayer[] = [
 ];
 
 /* ---- Show me the bot ---------------------------------------------- */
-export function showBotLines(botName: string, assignments: AssignmentMap): string[] {
+export function showBotLines(botName: string, assignments: AssignmentMap, measuredWorkersActive: number | null = null): string[] {
   if (botName === 'STAR') {
     return [
       'STAR (he/him) — primary commander and orchestrator. He summons, assigns and reports; Daniel approves.',
@@ -213,7 +214,7 @@ export function showBotLines(botName: string, assignments: AssignmentMap): strin
     record?.currentRole
       ? `Recorded assignment: ${record.currentRole}${record.currentTask ? ` · task: ${record.currentTask}` : ' · NO_TASK_RECORDED'}`
       : 'Recorded assignment: UNASSIGNED — no role recorded yet. Assign in Bot Operations.',
-    'Workers active 0 · NOT_CONNECTED — presence here is presentation, not live activity.',
+    `${workersActiveLine(measuredWorkersActive)} — presence here is presentation, not live activity.`,
     'Execution DISABLED — prepares to PREPARED, Daniel approves and signs.',
   ];
 }

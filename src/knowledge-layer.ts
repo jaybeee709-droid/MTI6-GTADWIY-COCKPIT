@@ -484,7 +484,7 @@ function encyclopediaById(id: string): KnowledgeRecord<EncyclopediaIndexEntry> {
  *  then title. parentId '' is the root — the 28 families. A
  *  parent that exists and has no children is EMPTY; a parent
  *  with no record at all is NO_DATA. */
-export function encyclopediaChildren(parentId: string): KnowledgeRecord<EncyclopediaIndexEntry[]> {
+function encyclopediaChildren(parentId: string): KnowledgeRecord<EncyclopediaIndexEntry[]> {
   const children = ENCYCLOPEDIA_INDEX.filter((e) => e.parent === parentId).sort(byLevelThenTitle);
   if (children.length > 0) {
     return wrapRecord(
@@ -517,7 +517,7 @@ export function encyclopediaChildren(parentId: string): KnowledgeRecord<Encyclop
 /** Substring match over titles only, at most 20 matches,
  *  ordered by level then title. A lookup, not a ranking — no
  *  score, no "best match". */
-export function encyclopediaSearchTitle(q: string): KnowledgeRecord<EncyclopediaIndexEntry[]> {
+function encyclopediaSearchTitle(q: string): KnowledgeRecord<EncyclopediaIndexEntry[]> {
   if (typeof q !== 'string' || q.trim() === '') {
     return failedRecord('encyclopedia', 'encyclopedia/index', 'encyclopedia:title:', 'empty query');
   }
@@ -550,7 +550,7 @@ export function encyclopediaSearchTitle(q: string): KnowledgeRecord<Encyclopedia
  *  334 types, 404 strategies, 1,014 actions, 0 sub-actions,
  *  total 2,784. (Extension for the §9.2 STAR migration; see the
  *  module header.) */
-export function encyclopediaCounts(): KnowledgeRecord<typeof ENCYCLOPEDIA_COUNTS> {
+function encyclopediaCounts(): KnowledgeRecord<typeof ENCYCLOPEDIA_COUNTS> {
   const c = ENCYCLOPEDIA_COUNTS;
   return wrapRecord(
     'encyclopedia',
@@ -742,7 +742,7 @@ async function lendingYields(): Promise<KnowledgeRecord<PoolYield[]>> {
 
 /** USDC/DAI/USDT (and any further stablecoins the fetcher
  *  records) with price + provenance. */
-export async function lendingStablecoins(): Promise<KnowledgeRecord<StablecoinObs[]>> {
+async function lendingStablecoins(): Promise<KnowledgeRecord<StablecoinObs[]>> {
   return observationRecord(
     'lending/defillama-stablecoins',
     'stablecoins:defillama',
@@ -751,7 +751,7 @@ export async function lendingStablecoins(): Promise<KnowledgeRecord<StablecoinOb
 }
 
 /** Protocol identity rows (verified versioned slugs). */
-export async function lendingProtocols(): Promise<KnowledgeRecord<ProtocolIndexEntry[]>> {
+async function lendingProtocols(): Promise<KnowledgeRecord<ProtocolIndexEntry[]>> {
   return observationRecord(
     'lending/defillama-protocols',
     'protocols:defillama',
@@ -762,13 +762,13 @@ export async function lendingProtocols(): Promise<KnowledgeRecord<ProtocolIndexE
 /** Morpho borrow rows (24H AVG window) with supply alongside
  *  from the same source row. Borrow is never derived from
  *  supply — both figures come from the source row, verbatim. */
-export async function lendingBorrowMorpho(): Promise<KnowledgeRecord<BorrowRow[]>> {
+async function lendingBorrowMorpho(): Promise<KnowledgeRecord<BorrowRow[]>> {
   return observationRecord('lending/morpho-borrow', 'borrow:morpho', await fetchMorphoBorrowApy());
 }
 
 /** Kamino borrow rows (CURRENT window) with supply alongside
  *  from the same source row. */
-export async function lendingBorrowKamino(): Promise<KnowledgeRecord<BorrowRow[]>> {
+async function lendingBorrowKamino(): Promise<KnowledgeRecord<BorrowRow[]>> {
   return observationRecord('lending/kamino-borrow', 'borrow:kamino', await fetchKaminoBorrowApy());
 }
 
@@ -863,7 +863,7 @@ function searchNavigation(q: string): KnowledgeRecord<NavigationTarget[]> {
  *  the personal-details archive, personal mail, and phone/SMS
  *  are never returned. No matches → NO_DATA, never a "closest"
  *  invented answer. */
-export function searchRecall(q: string, budget = 8, actor: KnowledgeActor = { kind: 'star' }): KnowledgeRecord<RecallItem[]> {
+function searchRecall(q: string, budget = 8, actor: KnowledgeActor = { kind: 'star' }): KnowledgeRecord<RecallItem[]> {
   if (typeof q !== 'string' || q.trim() === '') {
     return failedRecord('search', 'search/recall', 'search:recall:', 'empty query');
   }
@@ -894,7 +894,7 @@ export function searchRecall(q: string, budget = 8, actor: KnowledgeActor = { ki
 /** Web search is a link-out: the DuckDuckGo URL plus the note
  *  "open in browser — results are not read in-app". The layer
  *  never claims a web result. */
-export function searchWeb(q: string): KnowledgeRecord<{ url: string }> {
+function searchWeb(q: string): KnowledgeRecord<{ url: string }> {
   if (typeof q !== 'string' || q.trim() === '') {
     return failedRecord('search', 'search/web-link-out', 'search:web:', 'empty query');
   }
@@ -911,7 +911,7 @@ export function searchWeb(q: string): KnowledgeRecord<{ url: string }> {
 /** The distilled project-knowledge feed summary, verbatim from
  *  the existing summary function. (Extension for the §9.2 STAR
  *  migration; see the module header.) */
-export function searchProjectKnowledge(): KnowledgeRecord<ProjectKnowledgeSummary> {
+function searchProjectKnowledge(): KnowledgeRecord<ProjectKnowledgeSummary> {
   const summary = projectKnowledgeSummary();
   return wrapRecord('search', summary, {
     source: 'search/project-knowledge',

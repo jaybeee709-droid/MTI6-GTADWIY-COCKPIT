@@ -218,7 +218,7 @@ export function BuildQueueSection({ ops }: { ops: BotOpsState }) {
           <button
             type="button"
             onClick={() => addNewBuildItem()}
-            className="flex min-h-[36px] items-center rounded bg-[#8B5CFF] px-4 font-mono text-[10px] font-semibold text-white"
+            className="flex min-h-[36px] items-center rounded bg-[#8B5CFF] px-4 font-mono text-[10px] font-semibold text-[#050505]"
           >
             ADD BUILD ITEM
           </button>

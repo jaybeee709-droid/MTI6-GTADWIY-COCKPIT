@@ -24,6 +24,7 @@ import { WORKSPACE_COVERAGE } from './workspace-coverage-data';
 import { TRIBE_PRINCIPALS } from './worlds-data';
 import { ANGEL_LOOKS, type BotExpression } from './bot-embodiment';
 import { assignedMode, modeRationale, modeSuitable, type WorkspaceMode } from './workspace-modes';
+import { workersActiveLine } from './workforce-truth';
 
 export type PresenterKind = 'STAR' | 'TRIBE' | 'ANGEL';
 
@@ -86,7 +87,7 @@ export function presenterExpression(workspaceId: string, mode: WorkspaceMode): B
 
 /** Recorded lines only: registry/coverage/mode facts. No live
  *  figures, no activity claims, no profit language. */
-export function presenterLines(workspaceId: string, mode: WorkspaceMode): string[] {
+export function presenterLines(workspaceId: string, mode: WorkspaceMode, measuredWorkersActive: number | null = null): string[] {
   const w = CRYPTO_WORKSPACES.find((x) => x.id === workspaceId);
   const cov = WORKSPACE_COVERAGE[workspaceId];
   if (!w || !cov) return ['NO_DATA — workspace not in the recorded registry.'];
@@ -106,7 +107,7 @@ export function presenterLines(workspaceId: string, mode: WorkspaceMode): string
     lines.push('No operating mode on this screen — knowledge/gated/record surface; nothing runs on its own.');
   }
   if (cov.botRoles.length)
-    lines.push(`Recorded bot role codes: ${cov.botRoles.join(' · ')} — assignments are owner records in Bot Operations; workers active 0 · NOT_CONNECTED.`);
+    lines.push(`Recorded bot role codes: ${cov.botRoles.join(' · ')} — assignments are owner records in Bot Operations; ${workersActiveLine(measuredWorkersActive)}.`);
   if (p.supportAngelName)
     lines.push(`${p.supportAngelName} (Angel, separate registry) stands security support — alerts only when confirmed and active.`);
   lines.push('Visuals Phase 1 illustration (STAR face = Daniel portrait). Photoreal digital-human Phase 2 is PLANNED / NOT_CONNECTED — no provider claimed.');

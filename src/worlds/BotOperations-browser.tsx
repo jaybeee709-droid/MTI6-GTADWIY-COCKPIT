@@ -54,7 +54,7 @@ export function BotBrowserSection({ ops }: { ops: BotOpsState }) {
             type="button"
             onClick={() => confirmBrowserSignIn()}
             disabled={browserSession.state === 'SIGNED_IN'}
-            className="flex min-h-[44px] items-center rounded bg-[#8B5CFF] px-3 font-mono text-[10px] font-semibold text-white disabled:opacity-50"
+            className="flex min-h-[44px] items-center rounded bg-[#8B5CFF] px-3 font-mono text-[10px] font-semibold text-[#050505] disabled:opacity-50"
           >
             I SIGNED IN — CONFIRM SESSION
           </button>

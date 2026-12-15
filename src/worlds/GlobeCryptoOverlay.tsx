@@ -78,7 +78,7 @@ export const GlobeCryptoOverlay: React.FC<{
           {CRYPTO_CATEGORIES.map((c) => (
             <button key={c.id} type="button" onClick={() => setCategory(category === c.id ? null : c.id)}
               aria-expanded={category === c.id}
-              className={`min-h-[44px] rounded-full border px-2.5 font-mono text-[10px] ${category === c.id ? 'bg-[#8B5CFF] font-bold text-white' : 'border-white/20 text-white'}`}>
+              className={`min-h-[44px] rounded-full border px-2.5 font-mono text-[10px] ${category === c.id ? 'bg-[#8B5CFF] font-bold text-[#050505]' : 'border-white/20 text-[#050505]'}`}>
               <span style={{ color: category === c.id ? '#fff' : c.accent }}>●</span> {c.label.toUpperCase()} · {c.workspaceIds.length}
             </button>
           ))}
