@@ -9,7 +9,7 @@ import { useResponsive } from '../theme/useResponsive';
 import { cellWidth } from '../theme/responsive';
 
 /**
- * The full command deck: all 11 canonical sections.
+ * The full command deck: all canonical sections (count derived).
  *
  * Tablet gets the same setup as mobile, widened by the shared
  * responsive contract (packages/knowledge-data parity-surface):
@@ -40,7 +40,7 @@ export default function SectionsScreen() {
           All Sections
         </Text>
         <Text style={styles.caption}>
-          The 11 canonical MTI6 sections, shared with the web cockpit. States shown are
+          The {sections.length} canonical MTI6 sections, shared with the web cockpit. States shown are
           honest shell states — a section claims a live connection only when one is
           actually wired and measured.
         </Text>

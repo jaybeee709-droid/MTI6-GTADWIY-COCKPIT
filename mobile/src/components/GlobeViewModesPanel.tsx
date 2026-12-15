@@ -34,9 +34,16 @@ export default function GlobeViewModesPanel() {
             accessibilityLabel={`Globe mode ${mode.label}, ${mode.state}`}
             accessibilityState={{ selected: selected === mode.id }}
             onPress={() => setSelected(mode.id)}
-            style={[styles.chip, selected === mode.id && styles.chipActive]}
+            style={[
+              styles.chip,
+              mode.state === 'FUTURE' && styles.chipFuture,
+              selected === mode.id && styles.chipActive,
+            ]}
           >
-            <Text style={styles.chipLabel}>{mode.label}</Text>
+            <Text style={styles.chipLabel}>
+              {selected === mode.id ? '▸ ' : ''}
+              {mode.label}
+            </Text>
             <Text
               style={[
                 styles.chipState,
@@ -80,6 +87,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.s2,
   },
   chipActive: { borderColor: colors.blueElectric, backgroundColor: colors.panelRaised },
+  chipFuture: { borderStyle: 'dashed' },
   chipLabel: { color: colors.textPrimary, fontSize: fontSize.caption, fontWeight: '700' },
   chipState: { color: colors.textMuted, fontSize: fontSize.floor, fontWeight: '700', marginTop: 2 },
   stateLive: { color: colors.blueElectric },

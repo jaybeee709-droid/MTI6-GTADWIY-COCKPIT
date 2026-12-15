@@ -1,7 +1,8 @@
 # MTI6-GTADWIY-COCKPIT — START HERE 2026-12-14 (SELF-CONTAINED)
 
 > **This document is written for a fresh chat / bot with ZERO prior context.**
-> Read it fully before acting. It is the pickup handoff as of 2026-12-14,
+> Read it fully before acting. It is the pickup handoff as of 2026-12-14 (refreshed overnight Dec 14–15
+> to head `e557854`),
 > grounded in the verified facts below. Earlier handoff for format and
 > history: `docs/HANDOFF-2026-12-13-NIGHT.md`. Where that file and this
 > file differ on current state, this file supersedes it; standing laws
@@ -18,7 +19,9 @@
 
 - **Repo:** `jaybeee709-droid/MTI6-GTADWIY-COCKPIT` — GitHub is the source
   of truth for verification, not any AI worker's memory or sandbox.
-- **development head:** `f37a53f`
+- **development head:** `e557854` (evening integration `b559da5`
+  + MANASSEH canonicalization; preview gate PASS at both heads,
+  360px zero overflow, Owner lock ACTIVE)
 - **main head:** `f785c45` — **UNTOUCHED.** Never merge to main,
   force-push, reset, or recreate the repo without the owner's explicit,
   specific authorization naming that action.
@@ -36,10 +39,13 @@
 
 ## 2. Counts (never collapse, never round up)
 
-- **Screens: 56/58 live + 2 structured.** The 5 structured screens are:
-  encyclopedia, globe, identity, gamefi, socialfi.
-  STRUCTURED is not LIVE — never report 58/58 live until each screen is
-  honestly wired with real data.
+- **DEX58 screens: 56/58 live + 2 structured = 58 total.** The 2
+  structured screens are encyclopedia and globe (RECORDED_ONLY);
+  identity, gamefi, socialfi opened Dec 14 and are live. STRUCTURED
+  is not LIVE — never report 58/58 live until each screen is honestly
+  wired with real data.
+- **App screens: 25** (GTADWIY added as its own nav section Dec 14).
+  Route smoke: **89/89 checks passed** at `e557854`.
 - **Interaction modes:** on **31** screens.
 - **Bots present: 58/58.**
 - **Angels: 7 approved** (owner ruling, Dec 14, 2026). Angels are a
@@ -63,7 +69,28 @@
    ruled Dec 14, 2026 at 17:12 EST. Honest-live wiring landed in the
    Dec 14 evening integration stack (Lane J): counts are now
    **56/58 live + 2 structured** (globe, encyclopedia RECORDED_ONLY).
-4. **20-bot parallel build.** Work proceeds in many parallel lanes.
+4. **Runtime gate OPEN** (Dec 14, 17:36 EST): workforce hold lifted.
+   Governed runtime core landed — canonical worker key
+   `mti6_workers_v1`, heartbeat ≤60s fresh = CONNECTED, WORKERS
+   ACTIVE counts fresh heartbeats only (ships 0 / NOT_CONNECTED),
+   Bot DNA, maxWorkers default 0, Tool Router 13 tools with
+   availability 0 until the owner confirms grants. Execution only
+   via the governed runtime; `CAN_EXECUTE = false` unchanged.
+5. **MANASSEH canonical, DAN legacy alias** (Dec 14 ruling): DAN
+   auto-resolves DAN → MANASSEH before permissions/audit; one
+   permission profile, one audit trail, no duplicate principals.
+   See `docs/MANASSEH-CANONICAL-RULING-2026-12-14.md`.
+6. **Mining Store + earning order.** Mining Store shelved in both
+   Crypto World and Earnings World (every mining platform lands
+   there; 61 mining sources registered, 19 live-probed, cloud
+   mining 0 verified; 100 earning sources / 16 categories, 93
+   joinable by the owner, 5 CLOSED_DO_NOT_JOIN). Bots prepare and
+   hunt weekly for new mining apps; the owner joins himself — bots
+   never sign up, install, mine, or connect wallets, and no balance
+   is shown that is not real. Earning order ruled Dec 14:
+   **Honeygain first, Kryptex last** (phone mining ~$0.50–$1/month,
+   6 GB real RAM, heat/battery — experiment only).
+7. **20-bot parallel build.** Work proceeds in many parallel lanes.
    Parallel tracks are fine; each build still goes through the standing
    pipeline (§7) and stacks cleanly on the latest development head —
    never overwrite sibling work.
@@ -95,12 +122,10 @@ the owner's own-word decision naming that exact action:
 
 ## 5. Holds — do not build past these
 
-- **Workforce / Runtime: ON HOLD** pending the **WF-1A-3 shape
-  evidence**, which is not in this workspace. No Runtime build, no
-  worker spawning, no workforce implementation until that evidence
-  arrives and the owner authorizes it. The hold applies to the workforce
-  lane only — it does not stop other lanes, and other lanes' progress
-  does not thaw the hold.
+- **Workforce / Runtime: gate OPEN since Dec 14** (§3.4) — governed
+  runtime only. No worker claims without fresh heartbeat evidence,
+  no execution outside Permission Law + Tool Router, and the
+  reserved gates in §4 still bind every lane.
 - **Phase B supply feed: DORMANT.** Protocol-native adapters stay
   dormant until an official shutdown date or an actual service failure
   of the Phase A aggregator. Research and observation only; no Phase B
@@ -161,10 +186,9 @@ the owner's own-word decision naming that exact action:
 ## 8. How to pick up from here
 
 1. Re-verify the live development head and check for sibling pushes
-   since `f37a53f` before starting; stack cleanly, never overwrite.
-2. Check whether the gated-three wiring (identity / gamefi / socialfi,
-   §3.3) has landed since `f37a53f`; update the §2 counts only on
-   verified evidence, screen by screen.
+   since `e557854` before starting; stack cleanly, never overwrite.
+2. The gated three landed in the evening stack (§3.3); update the
+   §2 counts only on verified evidence, screen by screen.
 3. Build in parallel lanes under the blanket mandate (§3.1, §3.4),
    through the pipeline (§7), development only.
 4. Stop at every reserved gate (§4) and hold (§5). Prepare everything
@@ -177,3 +201,46 @@ the owner's own-word decision naming that exact action:
 *End of START HERE. Next bot: you have everything you need. Build on
 development, keep main and PR #1 untouched, keep the truth discipline,
 and stop at the gates. — Dec 14, 2026*
+
+## COUNTS REFRESH 2026-12-15 (addendum, supersedes count lines above)
+
+- **DEX58 render-derived: 52 live-leg + 2 structured + 3 gated/no-feed shell + 1 no-live-leg (options) = 58.** 52 = render-reachable with
+  >=1 real live leg (thin/context-only legs labelled, not full subject
+  coverage); 2 structured = globe, encyclopedia (RECORDED_ONLY);
+  3 gated/no-feed shell = ai-compute, modular, cex-intelligence
+  (mounted, never rendered); 1 no-live-leg = options (legs
+  NOT_CONNECTED). Prior "56/58 live" was mount arithmetic (52+3+1)
+  and overclaimed live by 4 — never cite it as live.
+- **API panel: 78 keyless after Tier 13** (13 tiers x 6; Tier 13 =
+  EMSC SeismicPortal, MBTA alerts, Digitraffic marine AIS, Stacks
+  Hiro status, XRP Ledger server_info, Ensembl gene lookup, all
+  live-probed 2026-12-15) **+ 7 keyed seams separate**
+  (LI.FI, Relay, OpenAQ, NASA FIRMS, CoinMarketCap, Helius,
+  LocationIQ; NOT_CONFIGURED until owner places keys; never "85").
+  Not the 90-provider registry / 82-wired count.
+- **Mobile: 14 sections (4 tab + 10 stack)** — tab: World Globe,
+  Crypto World, Bot Operations, Opportunities; stack: Earnings,
+  Positions & Assets, Encyclopedia, Operations, Accounts & Finance,
+  Security, GTADWIY, Knowledge, Urban Wallet, Settings. Navigator
+  Sections/Deck containers are not sections.
+- **Web screens 25, smoke 89, modes 31, bots 58/58, Angels 7,
+  encyclopedia 2,784 UNVERIFIED** unchanged.
+- Integration caveat: sibling lanes align-p0 / api-tier13 /
+  mobile-parity land these counts in code; until integrated, mobile
+  shared API metadata and mobile DEX58 literal may still read
+  pre-refresh values. Full record: `docs/COUNTS-REFRESH-2026-12-15.md`.
+
+## Overnight integration Dec 15, 2026 — pickup state
+
+Counts: DEX58 render truth **53 live-leg + 2 structured + 3 gated/no-feed + 0 no-live-leg = 58** (options leg wired); API panel **78 keyless + 7 keyed seams**; screens **25**; mobile sections **14**; smoke target 89/89; modes 31; bots 58/58; Angels 7; roster 20 (STAR+12 Tribes MANASSEH canonical/DAN alias+7 Angels); encyclopedia 2,784 UNVERIFIED.
+
+### How the work is set up (owner instruction)
+- Parallel bot lanes: ~12 lanes sweet spot (20 chokes builds/OOM); each lane = own clone/branch off development, disjoint files, local commit only, never push.
+- Fan-out law (owner Dec 14): "always do this even if its one lane we working on" — every lane lead spawns workers (audit/design/tests slices), lead owns integration+verification.
+- Pipeline: lane finishes → stack ready-to-push → bots roll to next queue job, no idle bots. Standing pipeline Idea→Spec→Review→Build→Local Verification→Owner Review→Push→Preview Verification→Gates→Freeze; blanket mandate moves review/fix/verify/push-to-development to Muse.
+- Integrator cherry-picks all lane commits onto development, resolves counts (one registry never two), combined tsc/build/smoke + test sweep, parent pushes via owner approval card, preview gate 360px fresh profile, resend preview link + head.
+- Reserved gates never lifted: main/PR merge, financial execution (CAN_EXECUTE=false), credentials/API-key fetching, wallet connection, IndexedDB past v3, repo visibility, paid subs, Batch C freeze. Bots never sign up/install/mine/join as owner; owner joins himself one-by-one (Honeygain first, Kryptex last); no fake balances.
+- Approval cards: owner taps Always allow/Allow himself; Muse cannot tap them.
+- Scraping: API→feed→public scrape ladder, robots/terms, no login/paywall/captcha bypass, switch OFF until owner ruling.
+- Save rule: save everywhere (repo/email/Drive/OneDrive) at usage threshold owner names (20% standing; Dec 15 owner called save at 92% used); handoff documents setup so other chats pick up here.
+- Queue after overnight stack: owner cards (wallet public address, Helius re-copy, NASA FIRMS paste, LI.FI/Relay/OpenAQ verify, LocationIQ), Recall Q3-Q5 rulings, RQ5 Angel actor, encyclopedia promotion, globe threshold, tool grants confirm, Mission doctrine 1A/2A/3A/5A/6A, Honeygain join walkthrough.

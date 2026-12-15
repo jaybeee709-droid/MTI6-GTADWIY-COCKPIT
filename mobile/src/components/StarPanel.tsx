@@ -58,6 +58,20 @@ const threadStore = createSessionStore<Turn[]>([
   },
 ], { persistKey: 'star-thread-v1' });
 
+/** Prompt channel for STAR mini-orbs (voice/RPC): appends the
+ *  owner turn + deterministic local-brain reply. Voice itself
+ *  stays NOT_CONNECTED — the reply never claims spoken audio. */
+export function sendToStar(prompt: string): void {
+  const q = prompt.trim();
+  if (!q) return;
+  const reply = answerLocallyMobile(q);
+  threadStore.set([
+    ...threadStore.get(),
+    { role: 'owner', text: q },
+    { role: 'star', text: reply.text },
+  ]);
+}
+
 export default function StarPanel({ visible, onClose }: Props) {
   const layout = useResponsive();
   const [turns, setTurns] = useState<Turn[]>(threadStore.get());

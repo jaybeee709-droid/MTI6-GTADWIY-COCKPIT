@@ -25,7 +25,7 @@ import {
 import {
   constellationOverlaps, parseStarQuery, recordedConstellationsFromGroups,
   resolveStarView, starFreshness, starMemberships,
-  starRelationshipLines, summarizeStarUniverse,
+  starRelationshipLines, summarizeStarUniverse, POSITIONAL_HUB_LABEL,
   type RecordedStarGroup, type StarQuery,
 } from '../../../packages/knowledge-data/src/meaning-stars-depth';
 
@@ -329,7 +329,7 @@ export default function MeaningStarsPanel() {
       <Text style={styles.caption}>
         {REGISTRY_CONNECTED
           ? `${recorded.rejected.length} group(s) not yet drawable `
-            + '(need hub + 2 recorded members — never padded). '
+            + '(need positional hub + 2 recorded members — never padded). '
           : 'Quest counts UNKNOWN until a recorded registry connects '
             + 'on mobile — never 0, never padded. '}
         Viewed counts this session only and resets — no XP, level
@@ -429,9 +429,9 @@ export default function MeaningStarsPanel() {
         <>
           <Text style={styles.subhead}>Constellations</Text>
           <Text style={styles.caption}>
-            {example.label}: {example.hubStarId} → {example.memberStarIds.join(', ')}.
+            {example.label}: {example.hubStarId} (positional hub) · {example.memberStarIds.join(', ')}.
             State EXAMPLE_STRUCTURE ({constellationDrawState(example)}) —{' '}
-            {example.provenance} Recorded constellations: NOT_CONNECTED.
+            {example.provenance} {POSITIONAL_HUB_LABEL} Recorded constellations: NOT_CONNECTED.
           </Text>
           <Text style={styles.caption}>
             Recorded relationships on mobile: UNKNOWN (registry

@@ -169,3 +169,31 @@ Census derived by 4 read-only worker slices (web, mobile, counts,
 spec gaps) + lead reads; every number traced to source lines above.
 Smoke/touched tests: see lane report (build under multi-lane
 contention; integrator reruns combined tsc/build/smoke).
+
+## COUNTS REFRESH 2026-12-15 (addendum, supersedes count lines above)
+
+- **DEX58 render-derived: 52 live-leg + 2 structured + 3 gated/no-feed shell + 1 no-live-leg (options) = 58.** 52 = render-reachable with
+  >=1 real live leg (thin/context-only legs labelled, not full subject
+  coverage); 2 structured = globe, encyclopedia (RECORDED_ONLY);
+  3 gated/no-feed shell = ai-compute, modular, cex-intelligence
+  (mounted, never rendered); 1 no-live-leg = options (legs
+  NOT_CONNECTED). Prior "56/58 live" was mount arithmetic (52+3+1)
+  and overclaimed live by 4 — never cite it as live.
+- **API panel: 78 keyless after Tier 13** (13 tiers x 6; Tier 13 =
+  EMSC SeismicPortal, MBTA alerts, Digitraffic marine AIS, Stacks
+  Hiro status, XRP Ledger server_info, Ensembl gene lookup, all
+  live-probed 2026-12-15) **+ 7 keyed seams separate**
+  (LI.FI, Relay, OpenAQ, NASA FIRMS, CoinMarketCap, Helius,
+  LocationIQ; NOT_CONFIGURED until owner places keys; never "85").
+  Not the 90-provider registry / 82-wired count.
+- **Mobile: 14 sections (4 tab + 10 stack)** — tab: World Globe,
+  Crypto World, Bot Operations, Opportunities; stack: Earnings,
+  Positions & Assets, Encyclopedia, Operations, Accounts & Finance,
+  Security, GTADWIY, Knowledge, Urban Wallet, Settings. Navigator
+  Sections/Deck containers are not sections.
+- **Web screens 25, smoke 89, modes 31, bots 58/58, Angels 7,
+  encyclopedia 2,784 UNVERIFIED** unchanged.
+- Integration caveat: sibling lanes align-p0 / api-tier13 /
+  mobile-parity land these counts in code; until integrated, mobile
+  shared API metadata and mobile DEX58 literal may still read
+  pre-refresh values. Full record: `docs/COUNTS-REFRESH-2026-12-15.md`.

@@ -2,10 +2,14 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { colors, fontSize, spacing, touch } from '../theme/tokens';
 import BubbleRail, { shellLayers } from './BubbleRail';
-import { sections, type SectionDef } from '../data/sections';
-import { CRYPTO_WORKSPACES } from '../../../packages/knowledge-data/src/crypto-workspaces-data';
-import { encyclopediaSearch } from '../../../packages/knowledge-data/src/structured-depth';
+import { sections, sectionById, type SectionDef } from '../data/sections';
 import { searchGate } from '../../../packages/knowledge-data/src/parity-surface';
+import {
+  deepSearch,
+  mobileSectionForSearchHit,
+  type DeepSearchResult,
+  type SearchHit as DeepHit,
+} from '../../../packages/knowledge-data/src/global-search';
 
 interface Props {
   title: string;
@@ -13,13 +17,15 @@ interface Props {
   onOpenSection?: (section: SectionDef) => void;
 }
 
-interface SearchHit {
-  id: string;
-  label: string;
-  kind: 'SECTION' | 'CRYPTO WORKSPACE' | 'ENCYCLOPEDIA';
-  detail: string;
-  section?: SectionDef;
-}
+const SECTION_IDS = sections.map((s) => s.id);
+/* Section accents for the screen kind (colour law; search
+ * grants no green — a hit is a record, not a verification). */
+const SECTION_ACCENT: Record<string, string> = {
+  globe: '#00B7FF', 'crypto-world': '#00B7FF', 'bot-ops': '#8B5CFF',
+  opportunities: '#D4AF37', earnings: '#D4AF37', positions: '#D4AF37',
+  encyclopedia: '#8B5CFF', operations: '#C8CFD8', accounts: '#D4AF37',
+  security: '#8B5CFF', settings: '#C8CFD8',
+};
 
 /** Local Universal Search over recorded canonical records only:
  *  deck sections, the 58 Crypto workspaces, canonical-60
@@ -39,17 +45,34 @@ export function searchLocalRecords(query: string): SearchHit[] {
     if (`${w.title} ${w.id}`.toLowerCase().includes(q)) {
       hits.push({
         id: `workspace:${w.id}`, label: w.title, kind: 'CRYPTO WORKSPACE',
-        detail: `${w.status} · execution DISABLED${w.gated ? ' · OWNER_GATED' : ''}`,
+        detail: `${w.status} · execution DISABLED${w.gated ? ' · OWNER_GATED' : ''} · opens Crypto World`,
+        section: sections.find((x) => x.id === 'crypto-world'),
       });
     }
   }
   for (const r of encyclopediaSearch(q, 'ALL').rows) {
     hits.push({
       id: `encyclopedia:${r.id}`, label: r.title, kind: 'ENCYCLOPEDIA',
-      detail: `UNVERIFIED import · ${r.family}`,
+      detail: `UNVERIFIED import · ${r.family} · opens Encyclopedia`,
+      section: sections.find((x) => x.id === 'encyclopedia'),
     });
   }
   return hits.slice(0, 8);
+/** Mobile deepSearch parity (Lane 10, 2026-12-15): the SAME
+ *  shared deepSearch the web runs — sections, 58 DEX
+ *  workspaces, 2,784 encyclopedia (UNVERIFIED), 7 Angels, 12
+ *  Tribes, Earnings seams/categories, API panel — every hit
+ *  with provenance + recorded truth state, grouped with honest
+ *  totals. Every hit resolves to the mobile section hosting
+ *  its record set (mobileSectionForSearchHit), so workspace
+ *  and encyclopedia hits are tappable, never dead rows. No
+ *  web/bot research on mobile — labelled, never simulated.
+ *  STAR mic: voice NOT_CONNECTED, disabled. */
+export function searchLocalRecords(query: string): DeepSearchResult {
+  return deepSearch(
+    query,
+    sections.map((s) => ({ id: s.id, label: s.title, accent: SECTION_ACCENT[s.id] ?? '#C8CFD8' })),
+  );
 }
 
 /**
@@ -70,10 +93,17 @@ export default function CommandBar({ title, onAccounts, onOpenSection }: Props) 
   // manual origin only on mobile; bot:/onion: stay blocked
   // until their phases, bot research NOT_CONNECTED here.
   const gate = useMemo(() => searchGate(query, 'manual'), [query]);
-  const hits = useMemo(
-    () => (gate.allowed ? searchLocalRecords(query) : []),
+  const deep = useMemo(
+    () => (gate.allowed ? searchLocalRecords(query) : null),
     [query, gate.allowed],
   );
+  const [targetNotice, setTargetNotice] = useState<string | null>(null);
+  const openHit = (hit: DeepHit) => {
+    const resolved = mobileSectionForSearchHit(hit, SECTION_IDS);
+    setTargetNotice(resolved.notice);
+    setQuery('');
+    onOpenSection?.(sectionById(resolved.world));
+  };
   const clock = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone ?? 'local';
 
@@ -107,7 +137,7 @@ export default function CommandBar({ title, onAccounts, onOpenSection }: Props) 
         <TextInput
           value={query}
           onChangeText={setQuery}
-          placeholder="Universal Search — sections, 58 workspaces, Encyclopedia"
+          placeholder="Universal Search — screens, DEX58, Encyclopedia, Angels, Tribes, Earnings, APIs"
           placeholderTextColor={colors.textMuted}
           accessibilityLabel="Universal Search local records"
           style={styles.searchInput}
@@ -123,6 +153,7 @@ export default function CommandBar({ title, onAccounts, onOpenSection }: Props) 
           <Text style={styles.micGlyph}>🎙</Text>
         </Pressable>
       </View>
+      {targetNotice && !query.trim() ? <Text style={styles.notice}>{targetNotice}</Text> : null}
       {query.trim() ? (
         <View style={styles.results}>
           <Text style={styles.resultDetail}>Origin: MANUAL · {gate.reason}</Text>
@@ -131,9 +162,10 @@ export default function CommandBar({ title, onAccounts, onOpenSection }: Props) 
               Blocked by the Universal Search gate — bot research and onion phases are
               NOT_CONNECTED on mobile, never fetched normally.
             </Text>
-          ) : hits.length === 0 ? (
+          ) : !deep || deep.state === 'NO_DATA' ? (
             <Text style={styles.resultDetail}>
-              NO_DATA — no recorded section, workspace, or Encyclopedia record matches.
+              NO_DATA — no recorded cockpit record matches
+              {deep ? ` (searched ${Object.values(deep.indexed).reduce((n, v) => n + v, 0).toLocaleString()} records)` : ''}.
               Web/bot research is not wired on mobile yet.
             </Text>
           ) : (
@@ -141,7 +173,7 @@ export default function CommandBar({ title, onAccounts, onOpenSection }: Props) 
               <Pressable
                 key={hit.id}
                 disabled={!hit.section || !onOpenSection}
-                onPress={() => hit.section && onOpenSection?.(hit.section)}
+                onPress={() => { if (hit.section && onOpenSection) { setQuery(''); onOpenSection(hit.section); } }}
                 accessibilityRole="button"
                 accessibilityState={{ disabled: !hit.section || !onOpenSection }}
                 accessibilityLabel={`${hit.kind} ${hit.label}`}
@@ -151,6 +183,37 @@ export default function CommandBar({ title, onAccounts, onOpenSection }: Props) 
                 <Text style={styles.resultDetail}>{hit.kind} · {hit.detail}</Text>
               </Pressable>
             ))
+            <>
+              <Text style={styles.resultDetail}>
+                {deep.totalHits} recorded match{deep.totalHits === 1 ? '' : 'es'} · truth state as recorded, never upgraded
+              </Text>
+              {targetNotice ? <Text style={styles.notice}>{targetNotice}</Text> : null}
+              {deep.groups.map((group) => (
+                <View key={group.kind} style={styles.group}>
+                  <Text style={[styles.groupLabel, { color: group.accent }]}>
+                    {group.label} · {group.total}
+                    {group.total > group.hits.length ? ` (showing ${group.hits.length})` : ''}
+                  </Text>
+                  {group.hits.map((hit) => (
+                    <Pressable
+                      key={hit.id}
+                      disabled={!onOpenSection}
+                      onPress={() => openHit(hit)}
+                      accessibilityRole="button"
+                      accessibilityState={{ disabled: !onOpenSection }}
+                      accessibilityLabel={`${group.label} ${hit.title}, ${hit.truthState}`}
+                      style={styles.resultRow}
+                    >
+                      <Text style={styles.resultLabel}>{hit.title}</Text>
+                      <Text style={styles.resultDetail}>
+                        {hit.truthState} · {hit.subtitle}
+                      </Text>
+                      <Text style={styles.resultDetail}>{hit.provenance}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              ))}
+            </>
           )}
         </View>
       ) : null}
@@ -271,6 +334,9 @@ const styles = StyleSheet.create({
     padding: spacing.s3,
     gap: spacing.s2,
   },
+  group: { gap: spacing.s1 },
+  groupLabel: { fontSize: fontSize.caption, fontWeight: '800', letterSpacing: 0.6, textTransform: 'uppercase', paddingTop: spacing.s2 },
+  notice: { color: colors.yellowCaution, fontSize: fontSize.caption, lineHeight: 17 },
   resultRow: { minHeight: 44, justifyContent: 'center', gap: 2 },
   resultLabel: { color: colors.textPrimary, fontSize: fontSize.body, fontWeight: '700' },
   resultDetail: { color: colors.textMuted, fontSize: fontSize.caption, lineHeight: 17 },

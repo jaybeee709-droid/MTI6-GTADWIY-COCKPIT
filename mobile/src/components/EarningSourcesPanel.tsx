@@ -50,7 +50,7 @@ export default function EarningSourcesPanel() {
           <Text style={{ color: colors.textPrimary, fontSize: 13, fontWeight: '600' }}>
             {s.name} · {EARNING_CATEGORY_LABELS[s.category]}
           </Text>
-          <Text style={{ color: s.state === 'CLOSED_DO_NOT_JOIN' ? colors.redAlarm : colors.yellowCaution, fontSize: 11, fontWeight: '600' }}>
+          <Text style={{ color: s.state === 'CLOSED_DO_NOT_JOIN' ? colors.yellowCaution : colors.yellowCaution, fontSize: 11, fontWeight: '600' }}>
             {s.state === 'CLOSED_DO_NOT_JOIN' ? 'CLOSED — DO NOT JOIN' : s.state}
           </Text>
           <Text style={shellStyles.bodyText}>{s.description}</Text>

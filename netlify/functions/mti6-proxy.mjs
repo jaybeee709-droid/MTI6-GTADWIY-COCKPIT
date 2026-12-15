@@ -203,6 +203,7 @@ const STAR_DEFAULT_MODEL = "nvidia/nemotron-3.5-lightning:free";
 // (Foundation MAP §8 / Knowledge Pack §1.4 step 3). Do not enforce
 // before it is settled.
 const CONTROL_PLANE_AUTH_ENFORCED = false;
+const appLockThrottle = { failures: 0, lockedUntil: 0 };
 async function requireControlPlaneAuth(req) {
   if (!CONTROL_PLANE_AUTH_ENFORCED) {
     return { enforced: false, allowed: true, decision: "ALLOW_UNENFORCED", reason: "U25(c) identity not provisioned" };
@@ -543,10 +544,27 @@ export default async (req) => {
       return envelope(true, "appLock", { configured: isAppLockConfigured() }, null, 200);
     }
     case "appLock.verify": {
+      // Audit 2026-12-15: throttle the password oracle. Per-instance
+      // in-memory counter (best-effort across warm instances): after
+      // 5 failures, each further attempt waits and then refuses.
+      const now = Date.now();
+      if (appLockThrottle.lockedUntil > now) {
+        return envelope(true, "appLock", { ok: false }, null, 200);
+      }
       const payload = body.payload === undefined ? {} : body.payload;
       const checked = validateAppLockVerify(payload);
       if (checked.error) return checked.error;
-      return envelope(true, "appLock", { ok: verifyAppLockPassword(checked.password) }, null, 200);
+      const ok = verifyAppLockPassword(checked.password);
+      if (ok) { appLockThrottle.failures = 0; }
+      else {
+        appLockThrottle.failures += 1;
+        if (appLockThrottle.failures >= 5) {
+          appLockThrottle.lockedUntil = now + 60_000;
+          appLockThrottle.failures = 0;
+        }
+        await new Promise((r) => setTimeout(r, 750));
+      }
+      return envelope(true, "appLock", { ok }, null, 200);
     }
     case "transit.stopsNear":
     case "transit.departures": {

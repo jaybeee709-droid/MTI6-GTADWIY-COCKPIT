@@ -6,11 +6,14 @@ import { derivePresence } from '../../../packages/knowledge-data/src/bot-presenc
 import {
   starCommandHonestyViolations, starCommandSummary,
 } from '../../../packages/knowledge-data/src/star-command';
+import {
+  heartbeatSummary, hierarchyDepth, tribeAssignmentBoard,
+} from '../../../packages/knowledge-data/src/star-command-depth2';
 
 /** STAR Command on Expo (Lane H mobile parity, 2026-12-14).
  *  Same single-home contract as web
  *  (packages/knowledge-data/src/star-command.ts) — phone =
- *  tablet, never a copy. Recorded state only: DEX 56/58 live +
+ *  tablet, never a copy. Recorded state only: DEX 53/58 live +
  *  2 structured (modes 31, bots 58/58), 7 approved Angels,
  *  Earnings seams + wallet NOT_CONNECTED, measured presence
  *  (this screen open; no server tick read on mobile).
@@ -37,6 +40,11 @@ export default function StarCommandPanel() {
     missions: [],
   }), []);
   const violations = starCommandHonestyViolations();
+  // Depth 2 (Lane 16): same single-home board; mobile has no worker
+  // store mirror, so heartbeat reads NOT_CONNECTED honestly.
+  const depth2Board = tribeAssignmentBoard({}, [], [], Date.now());
+  const depth2Heartbeat = heartbeatSummary([], Date.now());
+  const depth2Hierarchy = hierarchyDepth([], null);
 
   return (
     <View style={[shellStyles.card, { borderColor: colors.purpleAi }]}>
@@ -94,6 +102,29 @@ export default function StarCommandPanel() {
         Assignment/mission records live in the web cockpit store and are not mirrored on
         mobile — UNASSIGNED / NO_DATA here is absence of a mirror, not a claim about the
         web record. Identity is permanent; role labels never rename a principal.
+      </Text>
+      <Text style={[shellStyles.heading, { color: colors.purpleAi }]}>Solomon — first governed worker · JUDAH</Text>
+      <Text style={shellStyles.bodyText}>
+        MANUAL · deterministic · archive-only · maxWorkers 0 · no tool grants · no AI prose.
+        Worker records live in the web cockpit store (mti6_workers_v1) and are not mirrored
+        on mobile — spawn and archive runs are owner-triggered on web; WORKERS ACTIVE counts
+        fresh heartbeat (≤60s) only, never assumed alive.
+      <Text style={[shellStyles.heading, { color: colors.purpleAi }]}>STAR Command depth 2</Text>
+      <Text style={shellStyles.bodyText}>{depth2Heartbeat.display}</Text>
+      <Text style={shellStyles.caption}>
+        {depth2Hierarchy.map((h) => `${h.level} ${h.count ?? 'UNKNOWN'}`).join(' · ')}
+      </Text>
+      {depth2Board.map((r) => (
+        <View key={r.id} style={shellStyles.rowBetween}>
+          <Text style={[shellStyles.rowLabel, { flex: 1 }]}>{r.name}</Text>
+          <Text style={[shellStyles.caption, { color: colors.yellowCaution }]}>
+            {r.recordedAssignment} · proposed {r.proposedRole} (not assigned)
+          </Text>
+        </View>
+      ))}
+      <Text style={shellStyles.caption}>
+        Mission dispatch is prepare-only on web; owner approves, runtime core executes.
+        Solomon under JUDAH is the first-worker spec — no record until spawned through a mission.
       </Text>
       <Text style={shellStyles.caption}>{summary.law}</Text>
       {violations.length > 0 ? (

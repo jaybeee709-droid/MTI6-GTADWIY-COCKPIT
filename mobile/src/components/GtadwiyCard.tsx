@@ -1,6 +1,11 @@
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, fontSize, radius, spacing } from '../theme/tokens';
+import {
+  GTADWIY_CONSTRUCTION_SITES,
+  GTADWIY_DISTRICTS,
+  gtadwiyDistrictCensus,
+} from '../../../packages/knowledge-data/src/gtadwiy-depth';
 
 // GTADWIY mobile parity card (owner Dec 14, 2026). Free-roam layer
 // over the World Engine; shell only on mobile — interiors, presence
@@ -36,6 +41,21 @@ export default function GtadwiyCard() {
           <Text style={styles.note}>
             Interiors NOT_CONNECTED · STAR/Tribe panel presence only · shopping NOT_CONNECTED, no purchasing.
             Checkpoints are local-recorded on web; empty means empty.
+          </Text>
+          <Text style={styles.note}>
+            Districts (recorded cockpit data): {gtadwiyDistrictCensus().districts} districts ·{' '}
+            {gtadwiyDistrictCensus().buildings} buildings = recorded screens ·{' '}
+            {GTADWIY_CONSTRUCTION_SITES.length} construction sites NOT_CONNECTED.
+          </Text>
+          {GTADWIY_DISTRICTS.map((d) => (
+            <View key={d.id} style={styles.menuRow}>
+              <Text style={styles.menuText}>{d.label}</Text>
+              <Text style={styles.menuState}>{d.buildings.length} buildings</Text>
+            </View>
+          ))}
+          <Text style={styles.note}>
+            Checkpoint quests + STAR roaming progress are recorded on web local state; mobile progress
+            NOT_CONNECTED — nothing seeded, empty means empty.
           </Text>
         </View>
       )}

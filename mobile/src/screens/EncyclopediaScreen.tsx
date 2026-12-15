@@ -4,7 +4,7 @@ import SectionShell, { shellStyles } from '../components/SectionShell';
 import { colors } from '../theme/tokens';
 import TruthBlock from '../components/TruthBlock';
 import { sectionById } from '../data/sections';
-import { ENCYCLOPEDIA_COUNTS } from '../../../packages/knowledge-data/src/encyclopedia-data';
+import { ENCYCLOPEDIA_COUNTS } from '../../../packages/knowledge-data/src/encyclopedia-core';
 import {
   ENCYCLOPEDIA_LEVELS,
   ancestryOf,
@@ -18,6 +18,7 @@ import {
   verificationChecklist,
   type EncyclopediaLevel,
 } from '../../../packages/knowledge-data/src/encyclopedia-explorer';
+import { depthHeadline } from '../../../packages/knowledge-data/src/encyclopedia-evidence-depth';
 import { WORLD_ENGINE_STATS } from '../../../packages/knowledge-data/src/world-engine-data';
 import {
   STAR_ACTOR,
@@ -237,6 +238,14 @@ export default function EncyclopediaScreen() {
           {search.total === 0 ? (
             <Text style={shellStyles.bodyText}>NO_DATA - no record matches.</Text>
           ) : null}
+        </View>
+      ) : null}
+      {allowed ? (
+        <View style={shellStyles.card}>
+          <Text style={shellStyles.bodyText}>Evidence depth — class evidence only, nothing promoted</Text>
+          <Text style={shellStyles.caption}>
+            {(() => { const h = depthHeadline(null); return `${h.majorBearingWithEvidence}/${h.majorBearingTotal} major-bearing + ${h.stubsWithEvidence}/${h.stubsTotal} stub families carry mapping candidates (64 rows); NO_EVIDENCE: ${h.noEvidence.join(', ')}. Every record UNVERIFIED; promotion needs an owner ruling per record class.`; })()}
+          </Text>
         </View>
       ) : null}
     </SectionShell>

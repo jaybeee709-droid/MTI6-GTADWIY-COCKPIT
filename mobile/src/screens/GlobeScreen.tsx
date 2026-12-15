@@ -4,10 +4,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, fontSize, radius, spacing } from '../theme/tokens';
 import CommandBar from '../components/CommandBar';
 import SectionCard from '../components/SectionCard';
-import StatusPill from '../components/StatusPill';
 import { sections, sectionById } from '../data/sections';
 import { useOpenSection } from '../navigation/useOpenSection';
-import { shellLayers } from '../components/BubbleRail';
 import LivingWorldPanel, { EDGE_TABS_LEFT, EDGE_TABS_RIGHT } from '../components/LivingWorldPanel';
 import AgiDistrictsPanel from '../components/AgiDistrictsPanel';
 import WorldGlobeXPanel from '../components/WorldGlobeXPanel';
@@ -170,24 +168,6 @@ export default function GlobeScreen() {
               <Text style={styles.sheetCloseText}>✕ Close</Text>
             </Pressable>
             <ScrollView contentContainerStyle={styles.sheetBody}>
-              {sheet === 'layers' ? (
-                <>
-                  <Text style={styles.heading}>World layers</Text>
-                  {shellLayers.map((layer) => (
-                    <View key={layer.id} style={styles.layerRow}>
-                      <Text style={styles.layerName}>{layer.short}</Text>
-                      <View style={styles.layerRight}>
-                        <Text style={styles.layerCount}>{layer.count === null ? '—' : layer.count}</Text>
-                        <StatusPill state={layer.state} alarm={layer.alarm} />
-                      </View>
-                    </View>
-                  ))}
-                  <Text style={styles.caption}>
-                    Counts show "—" where no governed source is connected. Unavailable is not zero.
-                    Crypto stays sphere-only (D6) — no crypto pins on this globe.
-                  </Text>
-                </>
-              ) : null}
               {sheet === 'deck' ? (
                 <>
                   <Text style={styles.heading}>Command deck</Text>
@@ -381,16 +361,6 @@ const styles = StyleSheet.create({
   sheetCloseText: { color: colors.textSecondary, fontSize: fontSize.caption, fontWeight: '700' },
   sheetBody: { padding: spacing.s4, gap: spacing.s3 },
   heading: { color: colors.textPrimary, fontSize: fontSize.title, fontWeight: '700' },
-  layerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.s3,
-    minHeight: 44,
-  },
-  layerName: { color: colors.textSecondary, fontSize: fontSize.body, fontWeight: '600' },
-  layerRight: { flexDirection: 'row', alignItems: 'center', gap: spacing.s3 },
-  layerCount: { color: colors.textPrimary, fontSize: fontSize.body, fontWeight: '700' },
   deck: { gap: spacing.s3 },
   deckGrid: { flexDirection: 'row', flexWrap: 'wrap' },
   caption: { color: colors.textMuted, fontSize: fontSize.caption, lineHeight: 17 },

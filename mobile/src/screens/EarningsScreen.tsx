@@ -5,11 +5,15 @@ import TruthBlock from '../components/TruthBlock';
 import HardAssetsPanel from '../components/HardAssetsPanel';
 import MiningAppsPanel from '../components/MiningAppsPanel';
 import EarningsVenturesPanel from '../components/EarningsVenturesPanel';
+import EarningsVenturesDepthPanel from '../components/EarningsVenturesDepthPanel';
 import MiningGiftPanel from '../components/MiningGiftPanel';
 import MiningSourcesPanel from '../components/MiningSourcesPanel';
 import EarningSourcesPanel from '../components/EarningSourcesPanel';
 import MiningPerfectionPanel from '../components/MiningPerfectionPanel';
 import MiningStrategyPanel from '../components/MiningStrategyPanel';
+import CityModePanel from '../components/CityModePanel';
+import EarningsLedgerReconPanel from '../components/EarningsLedgerReconPanel';
+import IntelFabricPanel from '../components/IntelFabricPanel';
 import WorldEngineMapPanel from '../components/WorldEngineMapPanel';
 import BotExpansionPanel from '../components/BotExpansionPanel';
 import EarningsImmersivePanel from '../components/EarningsImmersivePanel';
@@ -283,10 +287,15 @@ export default function EarningsScreen() {
       <HardAssetsPanel />
       {/* Lane AA parity card: Earnings World map modes, same
           registry as web. No new section/tab/count. */}
-      <EarningsMapModesPanel />
+      <EarningsMapModesPanel records={state.records} />
       <MiningAppsPanel surface="earnings" />
       <MiningPerfectionPanel />
       <MiningStrategyPanel />
+      {/* Lane 18 parity: Honeygain-first playbook, same registry. */}
+      <EarningsVenturesDepthPanel />
+      <CityModePanel />
+      <EarningsLedgerReconPanel />
+      <IntelFabricPanel />
     </SectionShell>
   );
 }

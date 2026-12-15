@@ -1,5 +1,7 @@
 /**
- * MTI6 Mobile Cockpit — the 11 canonical sections.
+ * MTI6 Mobile Cockpit — the 14 canonical sections (11 original + GTADWIY, Knowledge,
+ * Urban Wallet added Dec 15, 2026 closing the screen-census
+ * mobile parity gaps; owner spec-eight now 8/8 dedicated).
  *
  * This is navigation STRUCTURE only: names, order, glyphs and the
  * truthful shell state of each section in Build 1. It is not platform
@@ -106,6 +108,30 @@ export const sections: SectionDef[] = [
     glyph: '🛡',
     target: { kind: 'stack', screen: 'Security' },
     state: 'UNVERIFIED',
+  },
+  {
+    id: 'gtadwiy',
+    title: 'GTADWIY',
+    subtitle: 'Free-roam layer over the World Engine',
+    glyph: '🎮',
+    target: { kind: 'stack', screen: 'Gtadwiy' },
+    state: 'UNVERIFIED',
+  },
+  {
+    id: 'knowledge',
+    title: 'Knowledge',
+    subtitle: 'Notes, references & the record',
+    glyph: '📚',
+    target: { kind: 'stack', screen: 'Knowledge' },
+    state: 'UNVERIFIED',
+  },
+  {
+    id: 'urban-wallet',
+    title: 'Urban Wallet',
+    subtitle: 'Wallet & treasury — read-only, not connected',
+    glyph: '👛',
+    target: { kind: 'stack', screen: 'UrbanWallet' },
+    state: 'NOT_CONNECTED',
   },
   {
     id: 'settings',

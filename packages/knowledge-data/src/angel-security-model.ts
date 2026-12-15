@@ -151,18 +151,101 @@ export function validateEvidenceInput(input: {
 /** Well-formed evidence records on an alert. Legacy/unknown
  *  entries do not count — evidence must be typed and sourced. */
 export function recordedEvidence(alert: AlertModelLike): AlertEvidence[] {
-  if (!Array.isArray(alert.evidence)) return [];
-  return alert.evidence.filter(
-    (e): e is AlertEvidence =>
-      !!e &&
-      typeof e === 'object' &&
-      typeof (e as AlertEvidence).id === 'string' &&
-      (EVIDENCE_KINDS as readonly string[]).includes((e as AlertEvidence).kind) &&
-      typeof (e as AlertEvidence).summary === 'string' &&
-      (e as AlertEvidence).summary.trim() !== '' &&
-      typeof (e as AlertEvidence).source === 'string' &&
-      (e as AlertEvidence).source.trim() !== '',
-  );
+  return normalizeEvidenceList(alert.evidence).records;
+}
+
+/* ---- Evidence/hold shape normalizer (Lane 14b, Dec 15, 2026) ----
+ * Legacy JS store shapes (js/angel-security-*.js) recorded
+ * evidence as {kind: 'STAR_ACTION'|'SECURITY_HOLD', reference,
+ * recordedAt} and holds as {holdId, state, enteredAt,
+ * authorizedBy, alertId, resolvedAt}. The normalizer maps those
+ * recorded shapes into the canonical TS shapes WITHOUT inventing
+ * provenance: reference becomes the summary, the source is named
+ * as the legacy recorded reference, unknown kinds become
+ * OTHER_RECORDED, and secret-shaped or reference-less entries are
+ * dropped (counted, never silently kept). */
+
+export interface NormalizedList<T> { records: T[]; dropped: number }
+
+const LEGACY_EVIDENCE_KINDS: Record<string, EvidenceKind> = {
+  STAR_ACTION: 'OTHER_RECORDED',
+  SECURITY_HOLD: 'OTHER_RECORDED',
+};
+
+export function normalizeEvidenceRecord(raw: unknown, index = 0): AlertEvidence | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  const summary = typeof r.summary === 'string' && r.summary.trim()
+    ? r.summary.trim()
+    : typeof r.reference === 'string' && r.reference.trim() ? r.reference.trim() : '';
+  if (!summary) return null;
+  const source = typeof r.source === 'string' && r.source.trim()
+    ? r.source.trim() : 'legacy recorded reference (js store)';
+  if (isSecretShapedText(summary) || isSecretShapedText(source)) return null;
+  const rawKind = typeof r.kind === 'string' ? r.kind : '';
+  const kind: EvidenceKind = (EVIDENCE_KINDS as readonly string[]).includes(rawKind)
+    ? (rawKind as EvidenceKind)
+    : (LEGACY_EVIDENCE_KINDS[rawKind] ?? 'OTHER_RECORDED');
+  return {
+    id: typeof r.id === 'string' && r.id ? r.id : `evidence-legacy-${index + 1}`,
+    kind,
+    summary,
+    source,
+    recordedAt: typeof r.recordedAt === 'string' && r.recordedAt ? r.recordedAt : 'UNKNOWN',
+    recordedBy: typeof r.recordedBy === 'string' && r.recordedBy ? r.recordedBy : 'UNKNOWN',
+  };
+}
+
+export function normalizeEvidenceList(raw: unknown): NormalizedList<AlertEvidence> {
+  if (!Array.isArray(raw)) return { records: [], dropped: 0 };
+  const records: AlertEvidence[] = [];
+  let dropped = 0;
+  raw.forEach((e, i) => {
+    const n = normalizeEvidenceRecord(e, i);
+    if (n) records.push(n); else dropped += 1;
+  });
+  return { records, dropped };
+}
+
+export interface NormalizedAlertHold {
+  alertId: string;
+  placedAt: string;
+  placedBy: string;
+  reason: string;
+  releasedAt: string | null;
+}
+
+export function normalizeHoldRecord(raw: unknown): NormalizedAlertHold | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  if (typeof r.alertId !== 'string' || !r.alertId) return null;
+  const placedAt = typeof r.placedAt === 'string' && r.placedAt ? r.placedAt
+    : typeof r.enteredAt === 'string' && r.enteredAt ? r.enteredAt : 'UNKNOWN';
+  const placedBy = typeof r.placedBy === 'string' && r.placedBy ? r.placedBy
+    : typeof r.authorizedBy === 'string' && r.authorizedBy ? r.authorizedBy : 'UNKNOWN';
+  const releasedAt = typeof r.releasedAt === 'string' && r.releasedAt ? r.releasedAt
+    : typeof r.resolvedAt === 'string' && r.resolvedAt ? r.resolvedAt : null;
+  // Legacy state RESOLVED with no timestamp still reads released —
+  // never keep a resolved hold freezing an alert.
+  const legacyResolved = r.state === 'RESOLVED';
+  return {
+    alertId: r.alertId,
+    placedAt,
+    placedBy,
+    reason: typeof r.reason === 'string' ? r.reason : '',
+    releasedAt: releasedAt ?? (legacyResolved ? 'UNKNOWN' : null),
+  };
+}
+
+export function normalizeHoldList(raw: unknown): NormalizedList<NormalizedAlertHold> {
+  if (!Array.isArray(raw)) return { records: [], dropped: 0 };
+  const records: NormalizedAlertHold[] = [];
+  let dropped = 0;
+  for (const h of raw) {
+    const n = normalizeHoldRecord(h);
+    if (n) records.push(n); else dropped += 1;
+  }
+  return { records, dropped };
 }
 
 export type EvidenceState = 'NONE_RECORDED' | 'RECORDED';

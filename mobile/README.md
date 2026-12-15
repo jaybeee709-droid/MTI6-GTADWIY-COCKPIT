@@ -27,10 +27,12 @@ launcher.
 
 - Expo SDK 58 + React Navigation 7 architecture (bottom-tab deck +
   native stack), all under `src/`.
-- Navigation to all 11 canonical sections: World Globe, Crypto World,
-  Bot Operations / TRIBES, Opportunities, Earnings, Positions &
-  Assets, Encyclopedia, Operations, Accounts & Finance, Security,
-  Settings.
+- Navigation to all 14 canonical sections (4 tab + 10 stack):
+  World Globe, Crypto World, Bot Operations / TRIBES, Opportunities,
+  Earnings, Positions & Assets, Encyclopedia, Operations,
+  Accounts & Finance, Security, GTADWIY, Knowledge, Urban Wallet,
+  Settings. (Navigator also has Sections/Deck container screens,
+  not counted as sections.)
 - A polished World Globe home shell (flagship): command bar, bubble
   rail, stylised globe visual, World layer states, full section deck.
 - Design tokens as a single source (`src/theme/tokens.ts`), including

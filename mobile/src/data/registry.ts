@@ -42,7 +42,7 @@ import {
   getWiredFallbackEntries,
 } from '../../../packages/knowledge-data/src/api-registry-core';
 import { TRIBE_PRINCIPALS } from '../../../packages/knowledge-data/src/worlds-data';
-import { ENCYCLOPEDIA_COUNTS } from '../../../packages/knowledge-data/src/encyclopedia-data';
+import { ENCYCLOPEDIA_COUNTS } from '../../../packages/knowledge-data/src/encyclopedia-core';
 import {
   STAR_ACTOR,
   checkAccess,

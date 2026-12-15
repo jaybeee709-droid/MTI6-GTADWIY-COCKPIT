@@ -25,7 +25,7 @@ export default function SecurityScreen() {
         <TruthBlock state="UNAVAILABLE" note={angels.refusal ?? 'Registry read refused by the gate.'} />
       ) : (
         <View style={shellStyles.card}>
-          <Text style={shellStyles.heading}>Angel registry — 7 Angels</Text>
+          <Text style={shellStyles.heading}>Angel registry — {angels.data.angels.length} Angels</Text>
           <Text style={shellStyles.caption}>{angels.data.standby} standby · {angels.data.notActivated} not activated · active {angels.data.active} (no alert store mirrored)</Text>
           {angels.data.angels.map((a) => (
             <View key={a.id}>
@@ -42,11 +42,16 @@ export default function SecurityScreen() {
                 <Text style={shellStyles.caption}>{a.approval} · {a.status}</Text>
               </Pressable>
               {openAngel === a.id ? (
-                <Text style={shellStyles.caption}>{a.name} — {a.role}</Text>
+                <Text style={shellStyles.caption}>
+                  {a.name} — {a.role} Provenance: {a.sourceTier} · {a.sourceReference ?? 'source book UNKNOWN — approval never invents a source'}
+                  {a.alsoReferencedIn.length ? ` · also ${a.alsoReferencedIn.join(', ')}` : ''}. Assignment: NOT_CONNECTED on
+                  mobile — no alert store is mirrored here, so no Angel can be assigned from this screen; assignment
+                  happens on the web Angel Security register and never moves alert state.
+                </Text>
               ) : null}
             </View>
           ))}
-          <Text style={shellStyles.caption}>The 7 Angels are a separate registry — never Tribe members. All seven are approved and assignable to alert work.</Text>
+          <Text style={shellStyles.caption}>The Angels are a separate registry — never Tribe members. All are approved and assignable to alert work on the web register; mobile assignment is NOT_CONNECTED.</Text>
         </View>
       )}
       {!model.ok || !model.data ? (

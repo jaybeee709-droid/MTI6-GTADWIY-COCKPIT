@@ -64,7 +64,7 @@ export const colors = {
   silver: '#c9d4e2', // --mti6-silver
   silverDark: '#8a9bb0', // --mti6-silver-dark
   steel: '#9fb0c3', // --mti6-steel
-  gold: '#d4a017', // --mti6-gold
+  gold: '#D9A441', // --mti6-gold
 
   // STAR identity
   purpleAi: '#8B5CFF', // STAR/bot violet, never status (colour law)

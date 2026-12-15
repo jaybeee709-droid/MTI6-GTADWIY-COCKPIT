@@ -103,7 +103,10 @@
   // transition — the same rule AngelSecurity.summary() uses for
   // confirmedCount. RESOLVED / POST_INCIDENT_REVIEW are verified but
   // no longer active, so they are not alarms.
-  var VERIFIED_ALERT_STATES = ["CONFIRMED", "ACTIVE", "MITIGATING"];
+  // Canonical red rule (Lane 14b, aligned with TS
+  // isVerifiedActiveAlert): ACTIVE + CONFIRMED step in recorded
+  // history + recorded evidence. CONFIRMED/MITIGATING never red.
+  var VERIFIED_ALERT_STATES = ["ACTIVE"];
 
   // Per-layer enable flags. All layers start enabled; the Globe
   // screen toggles them. Stored in memory only (a view preference,
@@ -446,7 +449,16 @@
 
   function isVerifiedActiveAlert(alert) {
     if (!alert || typeof alert !== "object") return false;
-    return VERIFIED_ALERT_STATES.indexOf(alert.state) !== -1;
+    if (VERIFIED_ALERT_STATES.indexOf(alert.state) === -1) return false;
+    var history = Array.isArray(alert.history) ? alert.history : [];
+    var confirmed = history.some(function (h) { return h && h.to === "CONFIRMED"; });
+    var evidence = Array.isArray(alert.evidence) ? alert.evidence : [];
+    var hasEvidence = evidence.some(function (e) {
+      return e && typeof e === "object" &&
+        ((typeof e.summary === "string" && e.summary.trim()) ||
+         (typeof e.reference === "string" && e.reference.trim()));
+    });
+    return confirmed && hasEvidence;
   }
 
   function buildSecurityAlerts(def) {

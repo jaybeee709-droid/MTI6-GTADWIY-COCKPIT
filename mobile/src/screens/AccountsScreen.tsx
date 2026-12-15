@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 import SectionShell, { shellStyles } from '../components/SectionShell';
 import StatusPill from '../components/StatusPill';
 import { sectionById } from '../data/sections';
+import WalletDepth3Panel from '../components/WalletDepth3Panel';
 
 /**
  * Accounts & Finance shell — mirrors the web cockpit's Accounts panel,
@@ -61,6 +62,7 @@ export default function AccountsScreen() {
           canExecuteTransaction() always returns false today.
         </Text>
       </View>
+      <WalletDepth3Panel />
     </SectionShell>
   );
 }

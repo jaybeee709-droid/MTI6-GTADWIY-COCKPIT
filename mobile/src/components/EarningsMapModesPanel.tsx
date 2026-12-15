@@ -4,20 +4,21 @@ import { shellStyles } from './SectionShell';
 import { colors } from '../theme/tokens';
 import {
   EARNINGS_VIEW_CATEGORIES, EARNINGS_MAP_STYLES, EARNINGS_MAP_FILTERS,
-  EARNINGS_BEACON_CLASSES, EARNINGS_SPECIAL_MODES, deriveBeacons,
+  EARNINGS_BEACON_CLASSES, EARNINGS_SPECIAL_MODES, deriveBeacons, deriveCityBeacons,
 } from '../../../packages/knowledge-data/src/earnings-map-modes';
+import type { EarningsOpportunity } from '../../../packages/knowledge-data/src/earnings-world';
 
 /**
  * Earnings World map modes — mobile parity card (Lane AA).
  * Same single-home registry as web; phone = tablet. Recorded
  * data only: beacons derive from recorded opportunities passed
- * by the screen (none wired here = honest zero, NONE_RECORDED
- * named). Unavailable layers NOT_CONNECTED, never faked.
+ * by the screen (recorded opportunities; NONE_RECORDED named). Unavailable layers NOT_CONNECTED, never faked.
  * No new section/tab/count. 44px targets.
  */
-export default function EarningsMapModesPanel() {
+export default function EarningsMapModesPanel({ records = [] }: { records?: EarningsOpportunity[] }) {
   const [style, setStyle] = useState('earnings-command');
-  const beacons = deriveBeacons([]);
+  const beacons = deriveBeacons(records);
+  const city = deriveCityBeacons(records);
   const active = EARNINGS_MAP_STYLES.find((s) => s.id === style);
   return (
     <View style={shellStyles.card}>
@@ -47,6 +48,11 @@ export default function EarningsMapModesPanel() {
       <Text style={shellStyles.caption}>
         Beacons: {EARNINGS_BEACON_CLASSES.map((b) =>
           `${b.label} ${beacons.byClass[b.id] === 0 ? 'NONE_RECORDED' : beacons.byClass[b.id]}`).join(' · ')}
+      </Text>
+      <Text style={shellStyles.caption}>
+        City Mode: {city.clusters.length === 0
+          ? 'NO_DATA — no city mini-world until recorded pins cluster'
+          : city.clusters.map((c) => `${c.label} ${c.total}`).join(' · ')}
       </Text>
       <Text style={shellStyles.caption}>
         Modes: {EARNINGS_SPECIAL_MODES.map((m) => `${m.label} ${m.state}`).join(' · ')}

@@ -23,6 +23,8 @@
 export type AngelApproval = 'APPROVED' | 'UNVERIFIED';
 export type AngelLiveStatus = 'ACTIVE' | 'STANDBY' | 'NOT ACTIVATED';
 
+export type AngelSourceTier = 'KJV' | 'APOCRYPHA' | 'OTHER_OWNER_APPROVED_SCRIPTURAL_SOURCE';
+
 export interface AngelEntry {
   id: string;
   name: string;
@@ -31,6 +33,14 @@ export interface AngelEntry {
   approval: AngelApproval;
   /** Where the approval comes from: KJV, Apocrypha, or UNVERIFIED (no source). */
   source: 'KJV' | 'Apocrypha' | 'UNVERIFIED';
+  /** Provenance ported from js/angel-identities.js (Lane 14b):
+   *  exact source book/reference/tier per owner rulings. UNKNOWN
+   *  book + null reference where approval never invented a source. */
+  sourceBook: string;
+  sourceReference: string | null;
+  alsoReferencedIn: string[];
+  sourceTier: AngelSourceTier;
+  provenanceNote: string;
   /** The Angel's security/alert work: verification, remediation, holds. */
   role: string;
   canBeAssigned: boolean;
@@ -42,6 +52,11 @@ export const ANGEL_REGISTRY: AngelEntry[] = [
     name: 'MICHAEL',
     approval: 'APPROVED',
     source: 'KJV',
+    sourceBook: 'Daniel',
+    sourceReference: 'Daniel 10:13',
+    alsoReferencedIn: ['Jude 1:9'],
+    sourceTier: 'KJV',
+    provenanceNote: 'Owner ruling 05:56 EST Nov 14 — canonical bot identity ruling; primary reference Daniel 10:13, also Jude 1:9.',
     role: 'Alert verification — checks the evidence on DETECTED alerts and carries them toward CONFIRMED.',
     canBeAssigned: true,
   },
@@ -50,6 +65,11 @@ export const ANGEL_REGISTRY: AngelEntry[] = [
     name: 'GABRIEL',
     approval: 'APPROVED',
     source: 'KJV',
+    sourceBook: 'Daniel',
+    sourceReference: 'Daniel 8:16',
+    alsoReferencedIn: [],
+    sourceTier: 'KJV',
+    provenanceNote: 'Owner ruling 05:56 EST Nov 14 — canonical bot identity ruling.',
     role: 'Remediation — carries the fix work on ACTIVE alerts through MITIGATING toward RESOLVED.',
     canBeAssigned: true,
   },
@@ -58,6 +78,11 @@ export const ANGEL_REGISTRY: AngelEntry[] = [
     name: 'RAPHAEL',
     approval: 'APPROVED',
     source: 'Apocrypha',
+    sourceBook: 'Tobit',
+    sourceReference: 'Tobit 12:15',
+    alsoReferencedIn: [],
+    sourceTier: 'APOCRYPHA',
+    provenanceNote: 'Owner ruling 05:56 EST Nov 14 — canonical bot identity ruling; APOCRYPHA source, not KJV.',
     role: 'Holds — places and watches holds on alerts that must not move while evidence is gathered.',
     canBeAssigned: true,
   },
@@ -66,6 +91,11 @@ export const ANGEL_REGISTRY: AngelEntry[] = [
     name: 'URIEL',
     approval: 'APPROVED',
     source: 'Apocrypha',
+    sourceBook: '2 Esdras',
+    sourceReference: '2 Esdras 4:1',
+    alsoReferencedIn: [],
+    sourceTier: 'APOCRYPHA',
+    provenanceNote: 'Owner ruling 05:56 EST Nov 14 — canonical bot identity ruling; the ruling also allows sourceTier OTHER_OWNER_APPROVED_SCRIPTURAL_SOURCE for Uriel, recorded here as APOCRYPHA (the ruling primary tier). No different book is guessed.',
     role: 'Post-incident review — reviews RESOLVED alerts into POST_INCIDENT_REVIEW and records what was learned.',
     canBeAssigned: true,
   },
@@ -74,6 +104,11 @@ export const ANGEL_REGISTRY: AngelEntry[] = [
     name: 'RAGUEL',
     approval: 'APPROVED',
     source: 'Apocrypha',
+    sourceBook: 'UNKNOWN',
+    sourceReference: null,
+    alsoReferencedIn: [],
+    sourceTier: 'APOCRYPHA',
+    provenanceNote: 'Owner ruling Dec 14, 2026 — all 7 Angels approved; source book and reference remain UNKNOWN, not asserted.',
     role: 'Operations watch — alert intake and triage; routes DETECTED alerts to the Angel who carries them.',
     canBeAssigned: true,
   },
@@ -83,6 +118,11 @@ export const ANGEL_REGISTRY: AngelEntry[] = [
     alias: 'SARAQAEL',
     approval: 'APPROVED',
     source: 'Apocrypha',
+    sourceBook: 'UNKNOWN',
+    sourceReference: null,
+    alsoReferencedIn: [],
+    sourceTier: 'APOCRYPHA',
+    provenanceNote: 'Owner ruling Dec 14, 2026 — all 7 Angels approved; variant name SARAQAEL is an alias of SARIEL, one entry; source book and reference remain UNKNOWN, not asserted.',
     role: 'Discovery — gathers recorded evidence for alerts under verification; never invents a source.',
     canBeAssigned: true,
   },
@@ -91,6 +131,11 @@ export const ANGEL_REGISTRY: AngelEntry[] = [
     name: 'REMIEL',
     approval: 'APPROVED',
     source: 'Apocrypha',
+    sourceBook: 'UNKNOWN',
+    sourceReference: null,
+    alsoReferencedIn: [],
+    sourceTier: 'APOCRYPHA',
+    provenanceNote: 'Owner ruling Dec 14, 2026 — all 7 Angels approved; source book and reference remain UNKNOWN, not asserted.',
     role: 'Posture reporting — recorded alert trends and readiness lines for STAR; prepares, never executes.',
     canBeAssigned: true,
   },
@@ -138,6 +183,11 @@ export interface AngelStatusView {
   alias?: string;
   approval: AngelApproval;
   source: AngelEntry['source'];
+  sourceBook: string;
+  sourceReference: string | null;
+  alsoReferencedIn: string[];
+  sourceTier: AngelSourceTier;
+  provenanceNote: string;
   role: string;
   canBeAssigned: boolean;
   status: AngelLiveStatus;
@@ -165,6 +215,11 @@ export function angelStatusFor(angel: AngelEntry, alerts: AngelAlertLike[]): Ang
     alias: angel.alias,
     approval: angel.approval,
     source: angel.source,
+    sourceBook: angel.sourceBook,
+    sourceReference: angel.sourceReference,
+    alsoReferencedIn: angel.alsoReferencedIn,
+    sourceTier: angel.sourceTier,
+    provenanceNote: angel.provenanceNote,
     role: angel.role,
     canBeAssigned: angel.canBeAssigned,
     status,
@@ -188,5 +243,34 @@ export function angelStatus(alerts: AngelAlertLike[]): {
     standby: angels.filter((a) => a.status === 'STANDBY').length,
     notActivated: angels.filter((a) => a.status === 'NOT ACTIVATED').length,
     angels,
+  };
+}
+
+/** Roster derivation (Lane 14b): every count derived from the
+ *  registry, never hand-kept. byTier counts APPROVED Angels only
+ *  (js summary() law); UNKNOWN-book Angels are named, not hidden. */
+export function angelRosterSummary(): {
+  total: number;
+  approved: number;
+  unverified: number;
+  assignable: number;
+  byTier: Record<AngelSourceTier, number>;
+  unknownSourceBook: string[];
+  withReference: number;
+} {
+  const byTier: Record<AngelSourceTier, number> = {
+    KJV: 0,
+    APOCRYPHA: 0,
+    OTHER_OWNER_APPROVED_SCRIPTURAL_SOURCE: 0,
+  };
+  for (const a of ANGEL_REGISTRY) if (a.approval === 'APPROVED') byTier[a.sourceTier] += 1;
+  return {
+    total: ANGEL_REGISTRY.length,
+    approved: ANGEL_REGISTRY.filter((a) => a.approval === 'APPROVED').length,
+    unverified: ANGEL_REGISTRY.filter((a) => a.approval === 'UNVERIFIED').length,
+    assignable: ANGEL_REGISTRY.filter((a) => a.canBeAssigned && a.approval === 'APPROVED').length,
+    byTier,
+    unknownSourceBook: ANGEL_REGISTRY.filter((a) => a.sourceBook === 'UNKNOWN').map((a) => a.name),
+    withReference: ANGEL_REGISTRY.filter((a) => a.sourceReference !== null).length,
   };
 }

@@ -17,6 +17,10 @@ import OperationsScreen from '../screens/OperationsScreen';
 import AccountsScreen from '../screens/AccountsScreen';
 import SecurityScreen from '../screens/SecurityScreen';
 import SettingsScreen from '../screens/SettingsScreen';
+import GtadwiyScreen from '../screens/GtadwiyScreen';
+import KnowledgeScreen from '../screens/KnowledgeScreen';
+import UrbanWalletScreen from '../screens/UrbanWalletScreen';
+import { navigationRef } from './navigationRef';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useResponsive } from '../theme/useResponsive';
 import {
@@ -100,7 +104,7 @@ function DeckTabs() {
 
 export default function RootNavigator() {
   return (
-    <NavigationContainer theme={navTheme}>
+    <NavigationContainer ref={navigationRef} theme={navTheme}>
       <Stack.Navigator
         screenOptions={{
           headerStyle: { backgroundColor: colors.panel },
@@ -132,6 +136,13 @@ export default function RootNavigator() {
           options={{ title: 'Accounts & Finance' }}
         />
         <Stack.Screen name="Security" component={SecurityScreen} options={{ title: 'Security' }} />
+        <Stack.Screen name="Gtadwiy" component={GtadwiyScreen} options={{ title: 'GTADWIY' }} />
+        <Stack.Screen name="Knowledge" component={KnowledgeScreen} options={{ title: 'Knowledge' }} />
+        <Stack.Screen
+          name="UrbanWallet"
+          component={UrbanWalletScreen}
+          options={{ title: 'Urban Wallet' }}
+        />
         <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: 'Settings' }} />
       </Stack.Navigator>
     </NavigationContainer>

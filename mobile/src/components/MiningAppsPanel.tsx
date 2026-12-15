@@ -36,7 +36,7 @@ export default function MiningAppsPanel({ surface }: { surface: 'crypto' | 'earn
               accessibilityState={{ expanded: open }}
               onPress={() => setOpenId(open ? null : entry.id)}
               style={{ minHeight: touch.min, justifyContent: 'center' }}>
-              <Text style={{ color: closed ? '#FF3B30' : colors.gold, fontSize: 13 }}>
+              <Text style={{ color: closed ? colors.yellowCaution : colors.gold, fontSize: 13 }}>
                 {entry.name} · {entry.type.replace(/_/g, ' ')} · DISCOVERED
                 {closed ? ' · DO NOT JOIN' : ''}
                 {entry.ownerEligibility === 'REPORTED_EXCLUDED_US' ? ' · US EXCLUSION REPORTED' : ''}
@@ -59,7 +59,7 @@ export default function MiningAppsPanel({ surface }: { surface: 'crypto' | 'earn
                     </Text>
                   </Pressable>
                 ) : (
-                  <Text style={{ color: '#FF3B30', fontSize: 12 }}>NO JOIN LINK — CLOSED WARNING ONLY</Text>
+                  <Text style={{ color: colors.yellowCaution, fontSize: 12 }}>NO JOIN LINK — CLOSED WARNING ONLY</Text>
                 )}
               </View>
             ) : null}

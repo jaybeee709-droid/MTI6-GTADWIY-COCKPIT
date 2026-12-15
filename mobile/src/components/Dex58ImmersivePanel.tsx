@@ -19,7 +19,7 @@ import {
  * band changes pane geometry — wording, floors and honest states
  * never change with screen size.
  *
- * Truth law: counts are carried exactly (56/58 live + 2
+ * Truth law: counts are carried exactly (53/58 live + 2
  * structured, modes on 31, bots present 58/58) and never
  * collapsed into "all live". This panel holds no prices,
  * balances, earnings or telemetry; unmeasured reads UNKNOWN,
@@ -54,8 +54,12 @@ export const DEX58_CATEGORY_RATINGS: readonly Dex58CategoryRating[] = [
 
 export const DEX58_COUNTS = {
   total: 58,
-  livePanels: 56,
+  livePanels: 53,
+  gatedOrNoFeed: 3,
+  noLiveLeg: 0,
   structured: 2,
+  gatedNoFeed: 3,
+  noLiveLeg: 0,
   modeScreens: 31,
   botsPresent: 58,
 } as const;

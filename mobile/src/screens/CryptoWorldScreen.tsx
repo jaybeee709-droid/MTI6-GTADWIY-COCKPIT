@@ -35,6 +35,7 @@ import {
   globeRegistrySummary,
   riskEvidenceMatrix,
 } from '../../../packages/knowledge-data/src/structured-depth';
+import { structuredSeatDossier } from '../../../packages/knowledge-data/src/structured-two-depth';
 import {
   DEPTH2_LABELS,
   type Depth2Kind,
@@ -193,6 +194,13 @@ function WorkspaceIntelligence({ workspaceId }: { workspaceId: string }) {
           {DEX58_COUNTS.livePanels}/{DEX58_COUNTS.total} live + {DEX58_COUNTS.structured}{' '}
           structured (identity/gamefi/socialfi opened 2026-12-14).{' '}
           {globeRegistrySummary().d6}
+        </Text>
+      ) : null}
+      {workspaceId === 'encyclopedia' || workspaceId === 'globe' ? (
+        <Text style={shellStyles.caption}>
+          Flip criteria: {structuredSeatDossier(workspaceId).criteria
+            .map((c) => `${c.criterion} [${c.state.replace(/_/g, ' ')}]`).join(' · ')}.{' '}
+          {structuredSeatDossier(workspaceId).countLine}
         </Text>
       ) : null}
       {depth2Kind ? (

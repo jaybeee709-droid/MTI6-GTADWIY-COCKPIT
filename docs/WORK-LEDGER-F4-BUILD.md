@@ -1,5 +1,14 @@
 # MTI6 — Work Ledger (W4 / Foundation F4) Build Record
 
+> **Superseded in part 2026-12-14 (owner ruling):** MANASSEH is the
+> canonical Tribe principal; DAN is a legacy alias auto-resolved
+> DAN → MANASSEH — one permission profile, one audit trail, no
+> duplicate principals. Any "keep Dan / reconcile the code roster
+> to Dan / deny MANASSEH" instruction below is superseded. See
+> `docs/MANASSEH-CANONICAL-RULING-2026-12-14.md`. Historical text
+> below is kept as record.
+
+
 **Date:** 2026-12-08
 **Branch:** `development` (base: live head `03756a4`, verified by fresh fetch at build time)
 **Authorization:** Daniel, 2026-12-08 02:37 EST — "Go ahead on everything" (F4 build)

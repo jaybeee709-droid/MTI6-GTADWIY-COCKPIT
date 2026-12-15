@@ -10,7 +10,9 @@ import {
   starLauncherState,
   type FocusSession,
 } from '../packages/knowledge-data/src/parity-surface';
-import StarPanel from './src/components/StarPanel';
+import StarPanel, { sendToStar } from './src/components/StarPanel';
+import { currentOrbWorld, openOrbWorld } from './src/navigation/navigationRef';
+import type { MiniOrbItem } from '../packages/knowledge-data/src/orb-mini-orbs';
 import { colors } from './src/theme/tokens';
 
 /**
@@ -33,6 +35,23 @@ export default function App() {
   const starOpen = focus !== null;
   const toggleStar = () =>
     setFocus((cur) => (cur ? (closeFocus(cur), null) : openFocus('workspace-preserved')));
+  // STAR mini-orbs wired (census gap Dec 15, 2026): world orbs
+  // route via the root navigation ref, prompt orbs open STAR and
+  // deliver the prompt to the local brain, collapse just closes
+  // the fan. Voice stays NOT_CONNECTED inside the panel — the
+  // Talk orb opens the honest text thread, never fake audio.
+  const [orbWorld, setOrbWorld] = useState('globe');
+  const handleMiniOrb = (item: MiniOrbItem) => {
+    if (item.id === 'collapse') return;
+    if (item.world) {
+      if (openOrbWorld(item.world)) setOrbWorld(item.world);
+      return;
+    }
+    if (item.prompt) {
+      sendToStar(item.prompt);
+      setFocus((cur) => cur ?? openFocus('workspace-preserved'));
+    }
+  };
   return (
     <SafeAreaProvider>
       <View style={styles.root}>
@@ -41,7 +60,9 @@ export default function App() {
         </View>
         <StarLauncher
           state={starLauncherState({ panelOpen: starOpen, confirmedActiveAlert: false })}
-          onPress={toggleStar}
+          activeWorld={orbWorld}
+          onPress={() => { setOrbWorld(currentOrbWorld()); toggleStar(); }}
+          onMiniOrb={handleMiniOrb}
         />
         <StarPanel visible={starOpen} onClose={toggleStar} />
         <StatusBar style="light" />

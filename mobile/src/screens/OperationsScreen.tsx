@@ -6,6 +6,8 @@ import { sectionById } from '../data/sections';
 import { readBuildRecord } from '../data/registry';
 import FederationPanel from '../components/FederationPanel';
 import MissionControlPanel from '../components/MissionControlPanel';
+import ApiTierPanel from '../components/ApiTierPanel';
+import WirelessRpcPanel from '../components/WirelessRpcPanel';
 
 /** Operations — Registry Layer 2 build record from canonical
  *  counts, plus the Sovereign Data Federation panel consuming the shared federation/acquisition/RPC contracts. Web head/cache and live provider health UNKNOWN from mobile, never guessed. */
@@ -31,6 +33,8 @@ export default function OperationsScreen() {
       )}
       <FederationPanel />
       <MissionControlPanel />
+      <ApiTierPanel />
+      <WirelessRpcPanel />
     </SectionShell>
   );
 }

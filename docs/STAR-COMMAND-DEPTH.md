@@ -28,7 +28,7 @@ fetches nothing itself.
 | Reading | Source | Current recorded value |
 | --- | --- | --- |
 | STAR identity | Constant in module | `STAR 3.0 · above the 12 Tribe principals · commands, never assigned a lane` (`position: 'ABOVE_PRINCIPALS'`) |
-| DEX World | `CRYPTO_COUNTS_PRESERVED` from `mission-control.ts` | 56/58 live + 2 structured, modes 31, bots present 58/58 |
+| DEX World | `CRYPTO_COUNTS_PRESERVED` from `mission-control.ts` | 52/58 live + 2 structured, modes 31, bots present 58/58 |
 | Angels | `APPROVED_ANGELS` from `bot-presence-v4.ts` | 7 approved: MICHAEL · GABRIEL · RAPHAEL · URIEL · RAGUEL · SARIEL · REMIEL — separate registry, never Tribe |
 | Earnings discovery | `DISCOVERY_SEAMS` from `earnings-discovery-seams.ts` | 23 seams drafted, `connected: 0`, NOT_CONNECTED until sourced discovery records real finds |
 | Wallet | Caller's measured read (`walletState` argument); defaults to `NOT_CONNECTED` | `Wallet NOT_CONNECTED · watch-only pipeline ready · Daniel connects and signs, bots never do` |
@@ -119,7 +119,7 @@ The six quests, with their cold (nothing recorded yet) readings:
 
 | Quest id | Title | Recorded / total | Band (cold) | Count source |
 | --- | --- | --- | --- | --- |
-| `dex-live` | DEX screens live | 56/58 | IN_PROGRESS | `CRYPTO_COUNTS_PRESERVED.liveScreens / totalScreens` |
+| `dex-live` | DEX screens live | 52/58 | IN_PROGRESS | `CRYPTO_COUNTS_PRESERVED.liveScreens / totalScreens` |
 | `dex-bots` | DEX bots present | 58/58 | COMPLETE_RECORDED | `botPresentScreens / totalScreens` |
 | `angels` | Angels approved | 7/7 | COMPLETE_RECORDED | `APPROVED_ANGELS.length / 7` |
 | `tribe-assigned` | Tribe principals assigned by Daniel | 0/12 | NOT_STARTED | Boards whose assignment ≠ UNASSIGNED / 12 |
@@ -174,7 +174,7 @@ node scripts/star-command-test.mjs
 Expected: 14/14 checks passed. The suite bundles
 `src/star-command.ts` (the shim over the knowledge-data module) and
 asserts, among others: workers zero/NOT_CONNECTED and execution
-disabled; honesty audit clean; DEX counts preserved 56/58 + 2, modes
+disabled; honesty audit clean; DEX counts preserved 52/58 + 2, modes
 31, bots 58/58; 7 Angels by exact name; 23 earnings seams, 0 connected;
 wallet ships NOT_CONNECTED; empty missions read NO_DATA; canonical 12
 all UNASSIGNED when unrecorded; quest bands honest; a recorded
@@ -214,7 +214,7 @@ with evidence:
    read-only regardless.
 
 Until those gates are met, the correct STAR Command reading is exactly
-the one it ships: DEX 56/58 live + 2 structured (modes 31, bots 58/58),
+the one it ships: DEX 52/58 live + 2 structured (modes 31, bots 58/58),
 7 Angels approved, Earnings seams NOT_CONNECTED, wallet NOT_CONNECTED,
 Tribe boards UNASSIGNED, missions NO_DATA when empty, and
 WORKERS ACTIVE: 0 · NOT_CONNECTED.
