@@ -22,7 +22,7 @@ export const MiningPerfectionPanel: React.FC = () => {
   return (
     <section aria-label="Mining Operations Command Center" style={{ ...card, display: 'grid', gap: 12 }}>
       <header>
-        <h3 style={{ margin: 0, color: '#FFD76A' }}>⛏ Mining Operations Command Center</h3>
+        <h3 style={{ margin: 0, color: '#D9A441' }}>⛏ Mining Operations Command Center</h3>
         <p style={{ margin: '4px 0 0', color: '#B9D6FF', fontSize: 13 }}>
           Family 61 Mining · {s.tierNodes} tier nodes · {s.commandCategories} categories · {s.miningBots} mining bots (MANUAL, prepare-only) ·
           {' '}{s.miningApps} mining apps · cloud verified: {s.cloudVerified} · UNKNOWN never ranked, never $0.
@@ -65,7 +65,7 @@ export const MiningPerfectionPanel: React.FC = () => {
       </div>
 
       <div>
-        <h4 style={{ margin: '4px 0', color: '#FFD76A', fontSize: 13 }}>Earnings Reality Engine ({reality.label})</h4>
+        <h4 style={{ margin: '4px 0', color: '#D9A441', fontSize: 13 }}>Earnings Reality Engine ({reality.label})</h4>
         <p style={{ margin: 0, fontSize: 12, color: '#B9D6FF' }}>{reality.verdict} Daily/weekly/monthly/annual gross − electricity − wear − internet − pool fees = net, only from recorded inputs.</p>
       </div>
 
@@ -84,11 +84,11 @@ export const MiningPerfectionPanel: React.FC = () => {
           <p key={r.method} style={{ margin: '2px 0', fontSize: 12, color: '#B9D6FF' }}>
             <strong>{r.method}</strong> · {r.kind} · effort {r.effort} · cost {r.cost} · risk {r.risk} — {r.note}</p>
         ))}
-        <p style={{ margin: '6px 0 0', fontSize: 12, color: '#FFD76A' }}>{earnVsMineRecommendation()}</p>
+        <p style={{ margin: '6px 0 0', fontSize: 12, color: '#D9A441' }}>{earnVsMineRecommendation()}</p>
       </div>
 
       <div>
-        <h4 style={{ margin: '4px 0', color: '#FFD76A', fontSize: 13 }}>Mining Quest Chain — recorded actions only</h4>
+        <h4 style={{ margin: '4px 0', color: '#D9A441', fontSize: 13 }}>Mining Quest Chain — recorded actions only</h4>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
           {MINING_QUESTS.map((q) => <span key={q.id} style={chip} title={q.requiresRecorded}>{q.title}: {q.action}</span>)}
         </div>

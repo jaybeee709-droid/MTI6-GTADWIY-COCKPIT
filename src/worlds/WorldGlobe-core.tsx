@@ -41,7 +41,7 @@ import { PlanetaryControlCenter } from './PlanetaryControlCenter';
 import { LivingWorldLayer } from './LivingWorldLayer';
 import {
   alertTone, bubbleModel, countAlerts, edgeBadges,
-  federationRows, focusSummary, isRedAlert, layerRows, roomSummaries,
+  federationRows, focusSummary, isVerifiedActiveAlert as isCanonicalRedAlert, layerRows, roomSummaries,
   shouldAutoCollapse,
 } from '../globe-living-depth';
 import { sovereignSummary } from '../sovereign-federation';
@@ -398,7 +398,7 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
   const urgentAlerts = recordedAlerts.filter((a) => a.state === 'ACTIVE');
   const confirmedAlerts = recordedAlerts.filter((a) => a.state === 'CONFIRMED');
   const alertCounts = countAlerts(recordedAlerts);
-  const redAlerts = urgentAlerts.filter(isRedAlert);
+  const redAlerts = urgentAlerts.filter(isCanonicalRedAlert);
   // Recorded federation/acquisition catalog summaries: read once
   // per mount (catalog state, not a live feed); the measured RPC
   // probe counts still update via infraMeasured.
@@ -492,11 +492,11 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
         {openTab==='layers' && <GlobeMapViewBar ctx={ctx} />}
         {openTab==='intelligence' && <><GlobePlaceIntel ctx={ctx} /><GlobeStatusCard ctx={ctx} /></>}
         {openTab==='earnings' && <>{honest(LAYERS.find(l=>l.id==='earnings')?.statusText ?? 'Earnings layer status UNKNOWN')}
-          <button type="button" onClick={()=>onSelectWorld?.('earnings')} className="min-h-[44px] w-full rounded-lg border border-[#FFC94D]/50 px-3 font-mono text-[11px] font-bold text-[#FFC94D] hover:bg-[#FFC94D]/10">OPEN EARNINGS WORLD →</button>
+          <button type="button" onClick={()=>onSelectWorld?.('earnings')} className="min-h-[44px] w-full rounded-lg border border-[#D9A441]/50 px-3 font-mono text-[11px] font-bold text-[#D9A441] hover:bg-[#D9A441]/10">OPEN EARNINGS WORLD →</button>
           <FreeRoamToggle onSelectWorld={onSelectWorld} /></>}
         {openTab==='bots' && <GlobeActivityCard ctx={ctx} />}
         {openTab==='alerts' && (recordedAlerts.length===0 ? honest('No recorded alerts. Red only when CONFIRMED + ACTIVE; CONFIRMED alone is amber — nothing invented.')
-          : recordedAlerts.slice(0,12).map(a=><p key={a.id} className={`rounded-lg border p-2 font-mono text-[11px] ${isRedAlert(a)?'border-[#FF3B30]/70 text-white':a.state==='CONFIRMED'?'border-[#FFB020]/70 text-white':alertTone(a).inconsistent?'border-[#FFB020]/70 text-[#FFB020]':'border-white/15 text-[#B8B8B8]'}`}>{alertTone(a).label} · {a.severity} · {a.title}</p>))}
+          : recordedAlerts.slice(0,12).map(a=><p key={a.id} className={`rounded-lg border p-2 font-mono text-[11px] ${isCanonicalRedAlert(a)?'border-[#FF3B30]/70 text-white':a.state==='CONFIRMED'?'border-[#FFB020]/70 text-white':alertTone(a).inconsistent?'border-[#FFB020]/70 text-[#FFB020]':'border-white/15 text-[#B8B8B8]'}`}>{alertTone(a).label} · {a.severity} · {a.title}</p>))}
         {openTab==='sources' && <GlobeProviderContracts ctx={ctx} />}
         {openTab==='filters' && <><GlobeGoToPlace ctx={ctx} />{honest(`Focused layer: ${focusedMeta.label} · ${activeLayers.length} layer(s) on. Filters act on recorded map state only.`)}</>}
         {openTab==='views' && <><GlobeTiltBar ctx={ctx} /><GlobeCoverageBar ctx={ctx} /></>}
@@ -607,7 +607,7 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
       </div>
       <PlanetaryControlCenter
         onSelectWorld={(w) => onSelectWorld?.(w)}
-        alerts={recordedAlerts.map((a) => ({ id: a.id, category: 'security' as const, title: a.title, state: a.state, verifiedActive: isRedAlert(a) }))}
+        alerts={recordedAlerts.map((a) => ({ id: a.id, category: 'security' as const, title: a.title, state: a.state, verifiedActive: isCanonicalRedAlert(a) }))}
       />
       {edgeBtn('top', 'TOP', 'left-1/2 top-[calc(0.5rem+env(safe-area-inset-top))] -translate-x-1/2')}
       <GlobeViewModeOrb ctx={ctx} />

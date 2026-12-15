@@ -36,12 +36,16 @@ import { EarningsEnginePanel } from './EarningsEnginePanel';
 import { BotExpansionPanel } from './BotExpansionPanel';
 import { BotVerificationPanel } from './BotVerificationPanel';
 import { EarningsVenturesPanel } from './EarningsVenturesPanel';
+import { EarningsVenturesDepthPanel } from './EarningsVenturesDepthPanel';
+import { EarningsLedgerReconPanel } from './EarningsLedgerReconPanel';
 import { EARN, EarnBadge, goldTrim, heroGradient } from './earnings-design';
 import { MiningGiftPanel } from './MiningGiftPanel';
 import { MiningSourcesPanel } from './MiningSourcesPanel';
 import { EarningSourcesPanel } from './EarningSourcesPanel';
 import { MiningPerfectionPanel } from './MiningPerfectionPanel';
 import { MiningStrategyPanel } from './MiningStrategyPanel';
+import { CityModePanel } from './CityModePanel';
+import { IntelFabricPanel } from './IntelFabricPanel';
 import type { WorldId } from '../app-types';
 
 const TABS: string[] = ['All 20', ...EARNINGS_CATEGORIES];
@@ -125,7 +129,7 @@ export const EarningsWorld: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
             <div className="flex items-center gap-2 flex-wrap">
               <h1 className="text-lg font-semibold tracking-wide">EARNINGS WORLD · OPERATIONAL HUB</h1>
               <EarnBadge tone="gold">GOLD = VALUE · VIOLET = STAR</EarnBadge>
-              <span className="px-2 py-0.5 text-[11px] font-mono rounded bg-[#8B5CFF]/15 border border-[#8B5CFF]/40 text-[#8B5CFF]">
+              <span className="px-2 py-0.5 text-[11px] font-mono rounded bg-[#8B5CFF]/15 border border-[#8B5CFF]/40 text-[#B79CFF]">
                 STRICT NON-CRYPTO
               </span>
             </div>
@@ -195,6 +199,16 @@ export const EarningsWorld: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
       <MiningAppsPanel surface="earnings" />
       <MiningPerfectionPanel />
       <MiningStrategyPanel />
+      {/* Ventures depth (Lane 18): Honeygain-first playbook,
+          payout-mode picker prep, quest chain recorded-only,
+          evidence recording. Owner joins himself, one by one. */}
+      <EarningsVenturesDepthPanel />
+      <CityModePanel />
+      {/* Lane 31: venture evidence vs mining earnings ledger,
+          reconciled by reference — one recorded-payout truth. */}
+      <EarningsLedgerReconPanel />
+      {/* Lane 40: intelligence fabric, earning+DEX ranking. */}
+      <IntelFabricPanel />
       {/* Earnings Screens (Track B): Shopify/Amazon/Temu, Gold/Gems/
           Diamonds, Mobiles, Rentals hub + every rentable sub-screen.
           STRUCTURED immersive screens; NO_DATA/NOT_CONNECTED data. */}
@@ -300,7 +314,7 @@ export const EarningsWorld: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 aria-label="Filter lanes..." placeholder="Filter lanes..."
-                className="w-full pl-7 pr-2 py-1 rounded bg-[#050505] border border-white/15 text-[11px] text-white"
+                className="min-h-[44px] w-full pl-7 pr-2 py-1 rounded bg-[#050505] border border-white/15 text-[11px] text-white"
               />
             </div>
           </div>
@@ -331,7 +345,7 @@ export const EarningsWorld: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
                   className={`p-2.5 rounded-lg bg-[#0E1834]/80 border text-left space-y-1 min-h-[44px] ${selectedCategory === name ? 'border-[#00B7FF]' : 'border-[#2E7CF6]/20'}`}>
                   <div className="text-xs font-semibold text-white">{name}</div>
                   <p className="text-[11px] text-[#B8B8B8] line-clamp-2">{EARNINGS_DETAILS[name]}</p>
-                  <p className="font-mono text-[9px] text-white/50">
+                  <p className="font-mono text-[10px] text-white/50">
                     {cs?.rule} · {cs?.state} · {cs?.records ?? 0} RECORDED · {cs?.pins ?? 0} PINS
                     {cs && cs.visits > 0 ? ' · DISCOVERED ✓' : ''}
                   </p>
@@ -345,11 +359,11 @@ export const EarningsWorld: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
         <div className="xl:col-span-3 rounded-xl border border-[#8B5CFF]/50 bg-[#0B1226] p-4 flex flex-col justify-between space-y-4">
           <div className="space-y-3">
             <div className="flex items-center justify-between border-b border-[#8B5CFF]/25 pb-2">
-              <div className="flex items-center gap-2 text-xs font-mono text-[#8B5CFF]">
+              <div className="flex items-center gap-2 text-xs font-mono text-[#B79CFF]">
                 <Sparkles className="h-4 w-4" />
                 <span>COMMAND CONSOLE — DEMO</span>
               </div>
-              <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-[#8B5CFF]/15 border border-[#8B5CFF]/40 text-[#8B5CFF]">
+              <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-[#8B5CFF]/15 border border-[#8B5CFF]/40 text-[#B79CFF]">
                 #8B5CFF
               </span>
             </div>
@@ -368,17 +382,17 @@ export const EarningsWorld: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
           </div>
 
           <form onSubmit={handleAiSubmit} className="flex items-center gap-2 pt-2 border-t border-[#2E7CF6]/20">
-            <Terminal className="h-3.5 w-3.5 text-[#8B5CFF] shrink-0" />
+            <Terminal className="h-3.5 w-3.5 text-[#B79CFF] shrink-0" />
             <input
               type="text"
               value={aiInput}
               onChange={(e) => setAiInput(e.target.value)}
               aria-label="Log a note — demo, local only..." placeholder="Log a note — demo, local only..."
-              className="w-full px-2.5 py-1.5 rounded bg-[#050505] border border-[#8B5CFF]/40 text-xs text-white focus:outline-none focus:border-[#8B5CFF]"
+              className="min-h-[44px] w-full px-2.5 py-1.5 rounded bg-[#050505] border border-[#8B5CFF]/40 text-xs text-white focus:border-[#8B5CFF]"
             />
             <button
               type="submit"
-              className="p-1.5 rounded bg-[#8B5CFF] text-white hover:opacity-90 transition"
+              className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded bg-[#8B5CFF] text-white hover:opacity-90 transition"
               aria-label="Log note (demo)"
             >
               <Send className="h-3.5 w-3.5" />

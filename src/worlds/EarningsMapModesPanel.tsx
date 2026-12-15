@@ -10,7 +10,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   EARNINGS_VIEW_CATEGORIES, EARNINGS_MAP_STYLES, EARNINGS_MAP_FILTERS,
-  EARNINGS_BEACON_CLASSES, EARNINGS_SPECIAL_MODES, deriveBeacons, buildingPanelFor,
+  EARNINGS_BEACON_CLASSES, EARNINGS_SPECIAL_MODES, deriveBeacons, deriveCityBeacons, buildingPanelFor,
   type EarningsLayerState,
 } from '../earnings-map-modes';
 import type { EarningsOpportunity, EarningsSummary } from '../earnings-world';
@@ -20,7 +20,7 @@ const STATE_COLOR: Record<EarningsLayerState, string> = {
 };
 
 const chip = (state: EarningsLayerState) => (
-  <span className="rounded border px-1.5 py-0.5 font-mono text-[9px] font-bold"
+  <span className="rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold"
     style={{ borderColor: STATE_COLOR[state], color: STATE_COLOR[state] }}>{state}</span>
 );
 
@@ -35,6 +35,7 @@ export const EarningsMapModesPanel: React.FC<{
     () => Object.fromEntries(EARNINGS_MAP_FILTERS.map((f) => [f.id, f.state !== 'NOT_CONNECTED'])));
   const [picked, setPicked] = useState<string | null>(null);
   const beacons = useMemo(() => deriveBeacons(records), [records]);
+  const city = useMemo(() => deriveCityBeacons(records), [records]);
   const building = buildingPanelFor(records.find((r) => r.id === picked) ?? null);
   const activeStyle = EARNINGS_MAP_STYLES.find((s) => s.id === style);
 
@@ -59,7 +60,7 @@ export const EarningsMapModesPanel: React.FC<{
       {/* VIEW orb — top-right floating control */}
       <button type="button" aria-expanded={orbOpen} aria-label="Earnings VIEW orb — map style and layers"
         onClick={() => setOrbOpen((o) => !o)}
-        className="absolute right-3 top-3 flex h-12 w-12 flex-col items-center justify-center rounded-full border border-[#00B7FF] bg-[#001a33] font-mono text-[9px] font-bold text-white shadow-[0_0_18px_rgba(0,183,255,.55)]">
+        className="absolute right-3 top-3 flex h-12 w-12 flex-col items-center justify-center rounded-full border border-[#00B7FF] bg-[#001a33] font-mono text-[10px] font-bold text-white shadow-[0_0_18px_rgba(0,183,255,.55)]">
         <span aria-hidden>⚡</span>VIEW
       </button>
 
@@ -101,7 +102,7 @@ export const EarningsMapModesPanel: React.FC<{
           <button key={f.id} type="button" aria-pressed={!!filters[f.id]}
             title={f.note}
             onClick={() => setFilters((v) => ({ ...v, [f.id]: !v[f.id] }))}
-            className={`min-h-[44px] rounded-full border px-3 font-mono text-[10px] ${filters[f.id] ? 'bg-[#151515] text-white' : 'border-white/10 text-white/40 line-through'}`}
+            className={`min-h-[44px] rounded-full border px-3 font-mono text-[10px] ${filters[f.id] ? 'bg-[#151515] text-white' : 'border-white/10 text-white/60 line-through'}`}
             style={{ borderColor: filters[f.id] ? STATE_COLOR[f.state] : undefined }}>
             {f.label} {chip(f.state)}
           </button>
@@ -111,7 +112,7 @@ export const EarningsMapModesPanel: React.FC<{
       {/* Opportunity beacons */}
       <div className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-5" aria-label="Opportunity beacons">
         {EARNINGS_BEACON_CLASSES.map((b) => (
-          <p key={b.id} className="rounded-lg bg-black/60 p-2.5 font-mono text-[9px] leading-relaxed text-[#B8B8B8]">
+          <p key={b.id} className="rounded-lg bg-black/60 p-2.5 font-mono text-[10px] leading-relaxed text-[#B8B8B8]">
             <span style={{ color: b.color }}>● {b.label.toUpperCase()}</span>
             <span className="block text-white">
               {beacons.byClass[b.id] === 0 ? 'NONE_RECORDED' : beacons.byClass[b.id]}
@@ -121,10 +122,31 @@ export const EarningsMapModesPanel: React.FC<{
         ))}
       </div>
 
+      {/* City Mode — clusters only where recorded pins cluster,
+          same beacon derivation home as Opportunity Mode */}
+      <div className="rounded-lg bg-black/60 p-3" aria-label="City Mode beacon clusters">
+        <p className="font-mono text-[9px] text-[#D9A441]">CITY MODE — RECORDED PIN CLUSTERS ONLY</p>
+        {city.clusters.length === 0 ? (
+          <p className="mt-1 font-mono text-[11px] text-[#B8B8B8]">
+            NO_DATA — no city mini-world until recorded pins cluster at a recorded place.
+            {city.unpinned > 0 ? ` ${city.unpinned} recorded opportunit${city.unpinned === 1 ? 'y has' : 'ies have'} no honest pin (D4 / no recorded location).` : ''}
+          </p>
+        ) : (
+          <div className="mt-1 flex flex-wrap gap-1.5">
+            {city.clusters.map((c) => (
+              <span key={c.label} className="rounded border border-white/15 px-2 py-1 font-mono text-[10px] text-white">
+                {c.label} · {c.total} beacon{c.total === 1 ? '' : 's'}
+                {c.byClass.researching > 0 ? ` · ${c.byClass.researching} researching` : ''}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+
       {/* Special modes */}
       <div className="grid gap-1.5 md:grid-cols-3" aria-label="Earnings special modes">
         {EARNINGS_SPECIAL_MODES.map((m) => (
-          <p key={m.id} className="rounded-lg bg-black/60 p-2.5 font-mono text-[9px] leading-relaxed text-[#B8B8B8]">
+          <p key={m.id} className="rounded-lg bg-black/60 p-2.5 font-mono text-[10px] leading-relaxed text-[#B8B8B8]">
             <span className="text-white">{m.label}</span> {chip(m.state)}
             <span className="mt-1 block">{m.note}</span>
           </p>
@@ -133,7 +155,7 @@ export const EarningsMapModesPanel: React.FC<{
 
       {/* Building view — recorded records only */}
       <div className="rounded-lg bg-black/60 p-3">
-        <p className="font-mono text-[9px] text-[#D9A441]">BUILDING VIEW — RECORDED OPPORTUNITIES ONLY</p>
+        <p className="font-mono text-[10px] text-[#D9A441]">BUILDING VIEW — RECORDED OPPORTUNITIES ONLY</p>
         {records.length === 0 ? (
           <p className="mt-1 font-mono text-[11px] text-[#B8B8B8]">
             NO_DATA — no building panel until discovery records a real opportunity with title +
@@ -163,7 +185,7 @@ export const EarningsMapModesPanel: React.FC<{
         )}
       </div>
 
-      <p className="font-mono text-[9px] leading-relaxed text-[#B8B8B8]">
+      <p className="font-mono text-[10px] leading-relaxed text-[#B8B8B8]">
         WORLD ENGINE = PLANET EARTH · EARNINGS WORLD = PLANET OPPORTUNITIES · CRYPTO WORLD =
         PLANET CRYPTO · GTADWIY = PLANET EXPLORATION — same Earth, different lens, one tap apart.
       </p>

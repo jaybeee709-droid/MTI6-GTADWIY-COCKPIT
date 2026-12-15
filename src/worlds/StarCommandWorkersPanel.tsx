@@ -10,10 +10,13 @@
  * only fresh heartbeat evidence; opening the gate does not
  * invent a live worker.
  */
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { CANONICAL_ROSTER } from '../bot-presence-v4';
 import { ANGEL_REGISTRY } from '../angel-registry';
-import { listWorkers } from '../runtime-core';
+import { firstWorkerPermissionLookup, listWorkers } from '../runtime-core';
+import { loadAssignments } from '../principal-assignments';
+import { TRIBES } from '../workforce/tribes';
+import { dnaDepthCards, heartbeatSummary, hierarchyDepth, prepareMissionDispatch, tribeAssignmentBoard, type Depth2Worker } from '../star-command-depth2';
 import { loadMissions } from '../missions';
 import { auditActorLabel, loadAuditView, recordAuditEvent } from '../audit-trail';
 import {
@@ -44,6 +47,7 @@ const CYAN = '#00B7FF';
 
 function buildRoster(): { roster: RosterEntryInput[]; heartbeats: HeartbeatEvidence[] } {
   const workers = listWorkers();
+  const assignments = loadAssignments();
   const roster: RosterEntryInput[] = [
     ...CANONICAL_ROSTER.map((r) => ({
       id: r.id,
@@ -75,7 +79,7 @@ function buildRoster(): { roster: RosterEntryInput[]; heartbeats: HeartbeatEvide
 }
 
 const STATE_COLOR: Record<string, string> = {
-  ACTIVE: GREEN,
+  ACTIVE: CYAN, // presence/fresh heartbeat — green is verified/profit only
   STALE_HEARTBEAT: AMBER,
   ASSIGNED_NO_HEARTBEAT: CYAN,
   NOT_CONNECTED: '#8a8a9a',
@@ -98,8 +102,22 @@ export function StarCommandWorkersPanel() {
   const [assignMission, setAssignMission] = useState<string>('');
   const [archiveWorker, setArchiveWorker] = useState<string>('');
   const [archiveReason, setArchiveReason] = useState<string>('');
+  const [dispatchMission, setDispatchMission] = useState<string>('');
+  const [dispatchTribe, setDispatchTribe] = useState<string>('tribe-judah');
 
-  const board = useMemo(() => deriveWorkerBoard(roster, heartbeats, Date.now()), [roster, heartbeats]);
+  const [tick, setTick] = useState(() => Date.now());
+  useEffect(() => { const t = setInterval(() => setTick(Date.now()), 15_000); return () => clearInterval(t); }, []);
+  const board = useMemo(() => deriveWorkerBoard(roster, heartbeats, tick), [roster, heartbeats, tick]);
+  const depth2Workers: Depth2Worker[] = useMemo(() => listWorkers().map((w) => ({
+    workerId: w.workerId, name: w.canonicalName, parentPrincipalId: w.parentPrincipalId,
+    missionId: w.missionId, lifecycle: w.lifecycle, lastHeartbeatAt: w.lastHeartbeatAt,
+    permissions: w.permissions, maxWorkers: w.maxWorkers,
+  })), [tick]);
+  const assignmentBoard = useMemo(() => tribeAssignmentBoard(loadAssignments(), missions, depth2Workers, tick), [missions, depth2Workers, tick]);
+  const hbSummary = useMemo(() => heartbeatSummary(depth2Workers, tick), [depth2Workers, tick]);
+  const dnaCards = useMemo(() => dnaDepthCards(depth2Workers, tick), [depth2Workers, tick]);
+  const deptCount = TRIBES.reduce((n, t) => n + t.divisions.length, 0);
+  const solomonLookup = firstWorkerPermissionLookup();
   const summary = useMemo(() => rosterSummary(roster, board), [roster, board]);
   const links = useMemo(() => missionLinkage(missions, roster), [missions, roster]);
   const auditRows = useMemo(
@@ -310,6 +328,41 @@ export function StarCommandWorkersPanel() {
           {approvedNote && <p className="font-mono text-[10px]" style={{ color: GREEN }}>{approvedNote}</p>}
         </div>
       )}
+
+      {/* STAR Command depth 2 (Lane 16) */}
+      <div className="space-y-2">
+        <p className="font-mono text-[10px] font-bold" style={{ color: VIOLET }}>★ STAR COMMAND DEPTH 2 — ASSIGNMENT BOARDS · HEARTBEAT · DNA · DISPATCH</p>
+        <p className="font-mono text-[10px] text-[#B8B8B8]">{hbSummary.display}. First worker lookup: {solomonLookup.worker} under {solomonLookup.parent.line} · within ceiling: {solomonLookup.withinCeiling ? 'YES' : 'NO'}.</p>
+        <div className="flex flex-wrap gap-1.5">
+          {hierarchyDepth(depth2Workers, deptCount).map((h) => (
+            <span key={h.level} className="rounded border border-white/10 bg-[#050505] px-2 py-1 font-mono text-[9px] text-white" title={h.line}>{h.level} · {h.count ?? 'UNKNOWN'}</span>
+          ))}
+        </div>
+        <div className="grid gap-1.5 md:grid-cols-2">
+          {assignmentBoard.map((r) => (
+            <p key={r.id} className="rounded border border-white/10 bg-[#050505] px-3 py-2 font-mono text-[9px] text-[#B8B8B8]">{r.display}</p>
+          ))}
+        </div>
+        {dnaCards.length === 0 ? (
+          <p className="font-mono text-[9px] text-[#8a8a9a]">Bot DNA depth: no worker recorded — DNA cards appear from runtime records, cost UNKNOWN / reputation UNMEASURED until evidence.</p>
+        ) : dnaCards.map((c) => (
+          <p key={c.workerId} className="rounded border border-white/10 bg-[#050505] px-3 py-2 font-mono text-[9px] text-[#B8B8B8]">{c.line}</p>
+        ))}
+        <div className="grid gap-2 md:grid-cols-3">
+          <select aria-label="Dispatch mission" className={selectCls} value={dispatchMission} onChange={(e) => setDispatchMission(e.target.value)}>
+            <option value="">Dispatch mission — required</option>
+            {missions.map((m) => <option key={m.id} value={m.id}>{m.title} ({m.state})</option>)}
+          </select>
+          <select aria-label="Dispatch Tribe" className={selectCls} value={dispatchTribe} onChange={(e) => setDispatchTribe(e.target.value)}>
+            {assignmentBoard.map((r) => <option key={r.id} value={r.id}>{r.name} · {r.recordedAssignment}</option>)}
+          </select>
+          <button type="button" className={btnCls} style={{ borderColor: `${VIOLET}99` }}
+            onClick={() => { const r = prepareMissionDispatch({ missionId: dispatchMission || null, missionTitle: missions.find((m) => m.id === dispatchMission)?.title ?? '', tribeId: dispatchTribe, workerName: null, permissions: [], nowMs: Date.now() }); setPkg(r.pkg as unknown as PreparePackage | null); setRefusal(r.refusal); setApprovedNote(null); }}>
+            PREPARE MISSION DISPATCH
+          </button>
+        </div>
+        <p className="font-mono text-[9px] text-[#8a8a9a]">Dispatch is prepare-only: STAR drafts, owner approves, runtime core executes. Role names (ATHENA…) are proposed assignments — a seat reads assigned only from a recorded assignment.</p>
+      </div>
 
       {/* Mission linkage */}
       <div className="space-y-2">

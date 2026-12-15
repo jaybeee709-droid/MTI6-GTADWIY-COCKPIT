@@ -48,6 +48,7 @@ import {
 import {
   constellationOverlaps, densityCounts, parseStarQuery, resolveStarView,
   recordedConstellationsFromGroups, starFreshness, starMemberships,
+  POSITIONAL_HUB_LABEL,
   starRelationshipLines, summarizeStarUniverse,
   type RecordedStarGroup, type StarQuery,
 } from '../meaning-stars-depth';
@@ -344,7 +345,7 @@ export const MeaningStarsLayer: React.FC = () => {
             </div>
             <p className="font-mono text-[8px] leading-relaxed text-[#B8B8B8]">
               Layout is display-only (stable placement, not geography;
-              distance is not strength). Violet lines join RECORDED
+              distance is not strength). {POSITIONAL_HUB_LABEL} Violet lines join RECORDED
               constellations only — EXAMPLE_STRUCTURE is never drawn as
               fact. Tap a star for its recorded detail and relationships.
             </p>
@@ -354,7 +355,7 @@ export const MeaningStarsLayer: React.FC = () => {
               constellation(s) · {memberships.length} star membership(s) ·{' '}
               {overlaps.length} recorded overlap(s) ·{' '}
               {recordedConstellations.rejected.length} group(s) not yet
-              drawable (need hub + 2 recorded members — never padded).
+              drawable (need positional hub + 2 recorded members — never padded).
             </p>
             <p className="font-mono text-[9px] leading-relaxed text-[#B8B8B8]">
               RECORDED SKY CHARTED: {stars.length === 0
@@ -379,6 +380,7 @@ export const MeaningStarsLayer: React.FC = () => {
                   <button key={c.id} type="button" className={btn(
                     selectedId !== null
                     && [c.hubStarId, ...c.memberStarIds].includes(selectedId))}
+                    aria-label={`${c.label} constellation — opens ${c.hubStarId}, the positional hub (first recorded member, layout anchor only, not a leader)`}
                     onClick={() => selectStar(c.hubStarId)}>
                     ✦ {c.label.toUpperCase()} · {c.memberStarIds.length + 1} STARS
                   </button>
@@ -482,11 +484,11 @@ export const MeaningStarsLayer: React.FC = () => {
             <div className="rounded-lg border border-[#8B5CFF]/40 p-2">
               <p className="font-mono text-[10px] font-bold text-white">CONSTELLATIONS</p>
               <p className="font-mono text-[9px] leading-relaxed text-[#B8B8B8]">
-                {example.label}: {example.hubStarId} → {example.memberStarIds.join(', ')}<br />
+                {example.label}: {example.hubStarId} (positional hub) · {example.memberStarIds.join(', ')}<br />
                 STATE: EXAMPLE_STRUCTURE — {constellationDrawState(example)}.
                 {example.provenance}<br />
                 Recorded constellations draw as fact only from recorded,
-                provenance-carrying groups (hub + 2 recorded members).
+                provenance-carrying groups (positional hub + 2 recorded members). {POSITIONAL_HUB_LABEL}
               </p>
               {recordedConstellations.constellations.length === 0 ? (
                 <p className="font-mono text-[9px] text-[#B8B8B8]">
@@ -494,7 +496,7 @@ export const MeaningStarsLayer: React.FC = () => {
                 </p>
               ) : recordedConstellations.constellations.map((c) => (
                 <p key={c.id} className="font-mono text-[9px] leading-relaxed text-[#B8B8B8]">
-                  ★ {c.label}: {c.hubStarId} → {c.memberStarIds.join(', ')}<br />
+                  ★ {c.label}: {c.hubStarId} (positional hub) · {c.memberStarIds.join(', ')}<br />
                   STATE: RECORDED · {constellationDrawState(c)} · {c.provenance}
                 </p>
               ))}

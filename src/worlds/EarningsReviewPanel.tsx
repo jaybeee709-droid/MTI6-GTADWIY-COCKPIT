@@ -41,7 +41,7 @@ export const EarningsReviewPanel: React.FC<{ records: EarningsOpportunity[] }> =
           {review.queue.map((item) => (
             <div key={item.id} className="rounded-lg border border-[#2E7CF6]/20 bg-[#0E1834]/80 px-3 py-2">
               <p className="text-xs font-semibold text-white">
-                {item.title} <span className="font-mono text-[9px] text-[#B8B8B8]">{item.category} · UNVERIFIED</span>
+                {item.title} <span className="font-mono text-[10px] text-[#B8B8B8]">{item.category} · UNVERIFIED</span>
               </p>
               <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[11px] text-[#FFB020]">
                 {item.reasons.map((r) => (
@@ -52,7 +52,7 @@ export const EarningsReviewPanel: React.FC<{ records: EarningsOpportunity[] }> =
           ))}
         </div>
       )}
-      <p className="font-mono text-[9px] leading-relaxed text-[#B8B8B8]">
+      <p className="font-mono text-[10px] leading-relaxed text-[#B8B8B8]">
         REVIEW PROMPTS ONLY — AGE NEVER DELETES A RECORD, DUPLICATES NEVER AUTO-MERGE, AND A PIN
         EXISTS ONLY WHERE D4 ALLOWS THE LANE AND A REAL LOCATION WAS RECORDED. NO AMOUNT FIELD
         EXISTS HERE; EARNINGS ARE NEVER CLAIMED.

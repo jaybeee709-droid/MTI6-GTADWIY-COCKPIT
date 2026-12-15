@@ -88,7 +88,7 @@ export const EarningsWorldMap: React.FC<{
         aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Earnings discovery progress">
         <div className="h-full bg-gradient-to-r from-[#00B7FF] to-[#8B5CFF]" style={{ width: `${pct}%` }} />
       </div>
-      <p className="font-mono text-[9px] leading-relaxed text-[#B8B8B8]">
+      <p className="font-mono text-[10px] leading-relaxed text-[#B8B8B8]">
         XP FROM RECORDED PROGRESS ONLY — CATEGORY DISCOVERY + RECORDED OPPORTUNITIES. XP IS A
         PROGRESS MARKER, NEVER EARNINGS. NO AMOUNT, RATE, OR PROMISE IS SHOWN ANYWHERE HERE.
       </p>
@@ -158,7 +158,7 @@ export const EarningsWorldMap: React.FC<{
       {/* D4 legend */}
       <div className="grid gap-1.5 md:grid-cols-3">
         {(Object.keys(RULE_META) as EarningsLocationRule[]).map((rule) => (
-          <p key={rule} className="rounded-lg bg-[#0E1834]/80 p-2.5 font-mono text-[9px] leading-relaxed text-[#B8B8B8]">
+          <p key={rule} className="rounded-lg bg-[#0E1834]/80 p-2.5 font-mono text-[10px] leading-relaxed text-[#B8B8B8]">
             <span style={{ color: RULE_META[rule].color }}>● {RULE_META[rule].label}</span>
             <span className="mt-1 block">{RULE_META[rule].blurb}</span>
           </p>
@@ -168,16 +168,16 @@ export const EarningsWorldMap: React.FC<{
       {/* Missions — recorded progress only */}
       <div className="grid gap-2 md:grid-cols-2">
         <div className="space-y-1 rounded-lg bg-[#0E1834]/80 p-3">
-          <p className="font-mono text-[9px] text-[#00B7FF]">MISSIONS — RECORDED PROGRESS ONLY</p>
+          <p className="font-mono text-[10px] text-[#00B7FF]">MISSIONS — RECORDED PROGRESS ONLY</p>
           {summary.missions.map((m) => (
             <p key={m.id} className="font-mono text-[11px] text-[#B8B8B8]">
-              <span className={m.done ? 'text-[#FFD76A]' : 'text-[#FFB020]'}>{m.done ? '✓' : '○'}</span>{' '}
+              <span className={m.done ? 'text-[#D9A441]' : 'text-[#FFB020]'}>{m.done ? '✓' : '○'}</span>{' '}
               {m.label} <span className="text-white/60">({m.progress})</span>
             </p>
           ))}
         </div>
         <div className="space-y-1 rounded-lg bg-[#0E1834]/80 p-3">
-          <p className="font-mono text-[9px] text-[#00B7FF]">RECORDED OPPORTUNITIES — NEWEST FIRST</p>
+          <p className="font-mono text-[10px] text-[#00B7FF]">RECORDED OPPORTUNITIES — NEWEST FIRST</p>
           {records.length === 0 ? (
             <p className="font-mono text-[11px] text-[#B8B8B8]">
               NO_DATA — no opportunity recorded yet. Structured empty state: records appear here
@@ -185,7 +185,7 @@ export const EarningsWorldMap: React.FC<{
             </p>
           ) : records.slice(0, 6).map((r) => (
             <button key={r.id} type="button" onClick={() => setPicked(r.id)}
-              className="block w-full text-left font-mono text-[11px] text-[#B8B8B8]">
+              className="block min-h-[44px] w-full py-2 text-left font-mono text-[11px] text-[#B8B8B8]">
               <span className="text-white">{r.title}</span> — {r.category} · UNVERIFIED ·{' '}
               {pinForRecord(r) ? `📍 ${r.placeLabel ?? `${r.lat}, ${r.lon}`}` : 'no pin'}
             </button>

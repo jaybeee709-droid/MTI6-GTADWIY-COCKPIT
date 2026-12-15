@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { PCC_LAYERS, PCC_VIEW_MODES, PCC_WORLDS, pccAlertCounts, pccLayerCensus, type PccAlert, type PccState, type PccWorldId } from '../planetary-control-center';
+import { PCC_LAYERS, PCC_VIEW_MODES, PCC_WORLDS, pccAlertCenterRows, pccAlertCounts, pccLayerCensus, type PccAlert, type PccState, type PccWorldId } from '../planetary-control-center';
 
 /**
  * Planetary Control Center (Lane AB): top blue bubble slider +
@@ -8,7 +8,7 @@ import { PCC_LAYERS, PCC_VIEW_MODES, PCC_WORLDS, pccAlertCounts, pccLayerCensus,
  * Red/flashing ONLY verified active alerts; counts derived.
  */
 const chip = (s: PccState) =>
-  s === 'LIVE' ? 'border-[#32D74B]/60 text-[#32D74B]' : s === 'PARTIAL' ? 'border-[#FFB020]/60 text-[#FFB020]' : 'border-white/25 text-[#B8B8B8]';
+  s === 'LIVE' ? 'border-[#00B7FF]/60 text-[#00B7FF]' : s === 'PARTIAL' ? 'border-[#FFB020]/60 text-[#FFB020]' : 'border-white/25 text-[#B8B8B8]';
 
 export function PlanetaryControlCenter({ onSelectWorld, alerts = [] }: {
   onSelectWorld?: (world: PccWorldId) => void;
@@ -39,15 +39,15 @@ export function PlanetaryControlCenter({ onSelectWorld, alerts = [] }: {
             onClick={() => toggle(l.id)}
             className={`relative flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border text-sm ${on[l.id] ? 'border-[#00B7FF]/70 bg-[#00B7FF]/15' : 'border-white/10 opacity-60'}`}>
             <span aria-hidden>{l.icon}</span>
-            <span aria-hidden className={`absolute right-1 top-1 h-1.5 w-1.5 rounded-full ${l.state === 'LIVE' ? 'bg-[#32D74B]' : l.state === 'PARTIAL' ? 'bg-[#FFB020]' : 'bg-[#5A6572]'}`} />
+            <span aria-hidden className={`absolute right-1 top-1 h-1.5 w-1.5 rounded-full ${l.state === 'LIVE' ? 'bg-[#00B7FF]' : l.state === 'PARTIAL' ? 'bg-[#FFB020]' : 'bg-[#5A6572]'}`} />
           </button>
         ))}
-        <button type="button" aria-label="View modes" onClick={() => { setPanel('views'); setDrawer(true); }} className="min-h-[44px] min-w-[44px] rounded-lg border border-[#8B5CFF]/60 font-mono text-[9px] font-bold text-white">VIEW</button>
+        <button type="button" aria-label="View modes" onClick={() => { setPanel('views'); setDrawer(true); }} className="min-h-[44px] min-w-[44px] rounded-lg border border-[#8B5CFF]/60 font-mono text-[10px] font-bold text-white">VIEW</button>
         <button type="button" aria-label={`Alert Center ${counts.total} recorded alerts`} onClick={() => { setPanel('alerts'); setDrawer(true); }}
-          className={`min-h-[44px] min-w-[44px] rounded-lg border font-mono text-[9px] font-bold text-white ${counts.verifiedActive > 0 ? 'animate-pulse border-[#FF3B30] bg-[#FF3B30]/25' : 'border-white/25'}`}>
+          className={`min-h-[44px] min-w-[44px] rounded-lg border font-mono text-[10px] font-bold text-white ${counts.verifiedActive > 0 ? 'animate-pulse border-[#FF3B30] bg-[#FF3B30]/25' : 'border-white/25'}`}>
           🚨{counts.total > 0 ? ` ${counts.total}` : ''}
         </button>
-        <button type="button" aria-expanded={drawer} aria-label="Expand toggle wall drawer" onClick={() => { setPanel('layers'); setDrawer((d) => !d); }} className="min-h-[44px] min-w-[44px] rounded-lg border border-[#00B7FF]/60 font-mono text-[9px] font-bold text-white">{drawer ? '✕' : 'WALL'}</button>
+        <button type="button" aria-expanded={drawer} aria-label="Expand toggle wall drawer" onClick={() => { setPanel('layers'); setDrawer((d) => !d); }} className="min-h-[44px] min-w-[44px] rounded-lg border border-[#00B7FF]/60 font-mono text-[10px] font-bold text-white">{drawer ? '✕' : 'WALL'}</button>
       </div>
       {drawer && (
         <section aria-label="Planetary Control Center drawer" className="absolute bottom-11 right-[6.5rem] top-24 z-50 w-[min(340px,calc(100vw-7.5rem))] space-y-2 overflow-y-auto rounded-xl border border-[#00B7FF]/40 bg-[#02060F]/95 p-3 backdrop-blur">
@@ -65,28 +65,31 @@ export function PlanetaryControlCenter({ onSelectWorld, alerts = [] }: {
             <article key={l.id} className="rounded-lg border border-white/10 p-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-white">{l.icon} {l.label}</span>
-                <span className={`rounded border px-1.5 py-0.5 font-mono text-[9px] font-bold ${chip(l.state)}`}>{l.state}</span>
+                <span className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold ${chip(l.state)}`}>{l.state}</span>
                 <button type="button" aria-pressed={!!on[l.id]} aria-label={`Toggle ${l.label}`} onClick={() => toggle(l.id)} className={`min-h-[44px] min-w-[52px] rounded-full border font-mono text-[10px] font-bold ${on[l.id] ? 'border-[#00B7FF] bg-[#00B7FF]/20 text-white' : 'border-white/20 text-[#B8B8B8]'}`}>{on[l.id] ? 'ON' : 'OFF'}</button>
               </div>
               <p className="mt-1 text-[10px] text-[#B8B8B8]">{l.sublayers.join(' · ')}</p>
-              <p className="mt-1 font-mono text-[9px] text-[#7E8A99]">{l.seam}</p>
-              {on[l.id] && l.state === 'NOT_CONNECTED' && <p className="mt-1 font-mono text-[9px] text-[#FFB020]">ON ≠ CONNECTED — nothing renders until a source connects.</p>}
+              <p className="mt-1 font-mono text-[10px] text-[#7E8A99]">{l.seam}</p>
+              {on[l.id] && l.state === 'NOT_CONNECTED' && <p className="mt-1 font-mono text-[10px] text-[#FFB020]">ON ≠ CONNECTED — nothing renders until a source connects.</p>}
             </article>
           ))}
+          {panel === 'views' && <p className="mb-1 font-mono text-[9px] text-[#B8B8B8]">Alias subset of the 28 globe view modes — preview only here; apply modes from the View Mode Orb.</p>}
           {panel === 'views' && PCC_VIEW_MODES.map((m) => (
             <button key={m.id} type="button" aria-pressed={view === m.id} disabled={m.state === 'NOT_CONNECTED'} onClick={() => setView(m.id)}
               className={`flex min-h-[44px] w-full items-center justify-between gap-2 rounded-lg border p-2 text-left ${view === m.id ? 'border-[#00B7FF] bg-[#00B7FF]/15' : 'border-white/10'} disabled:opacity-50`}>
               <span className="text-xs font-semibold text-white">{m.label}<span className="block text-[10px] font-normal text-[#B8B8B8]">{m.note}</span></span>
-              <span className={`rounded border px-1.5 py-0.5 font-mono text-[9px] font-bold ${chip(m.state)}`}>{m.state}</span>
+              <span className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold ${chip(m.state)}`}>{m.state}</span>
             </button>
           ))}
           {panel === 'alerts' && (
             <div className="space-y-2">
               <p className="font-mono text-[10px] text-[#B8B8B8]">Derived from recorded alerts only — never fabricated. Red/flashing only verified active.</p>
-              {(['weather', 'market', 'security', 'opportunity', 'research'] as const).map((c) => (
-                <div key={c} className="flex min-h-[44px] items-center justify-between rounded-lg border border-white/10 px-2">
-                  <span className="text-xs capitalize text-white">{c} alerts</span>
-                  <span className="font-mono text-xs text-[#B8B8B8]">{counts.by[c]}</span>
+              {pccAlertCenterRows(alerts).map((row) => (
+                <div key={row.category} className="flex min-h-[44px] items-center justify-between gap-2 rounded-lg border border-white/10 px-2" title={row.note}>
+                  <span className="text-xs capitalize text-white">{row.category} alerts</span>
+                  {row.state === 'NOT_CONNECTED'
+                    ? <span className="font-mono text-[10px] font-bold text-[#FFB020]">NOT_CONNECTED</span>
+                    : <span className="font-mono text-xs text-[#B8B8B8]">{row.count}</span>}
                 </div>
               ))}
               <p className={`font-mono text-[10px] ${counts.verifiedActive > 0 ? 'text-[#FF3B30]' : 'text-[#B8B8B8]'}`}>Verified active: {counts.verifiedActive} · Total recorded: {counts.total}</p>
@@ -94,7 +97,7 @@ export function PlanetaryControlCenter({ onSelectWorld, alerts = [] }: {
               {alerts.map((a) => (
                 <article key={a.id} className={`rounded-lg border p-2 ${a.verifiedActive ? 'animate-pulse border-[#FF3B30]' : 'border-white/10'}`}>
                   <p className="text-xs text-white">{a.title}</p>
-                  <p className="font-mono text-[9px] text-[#B8B8B8]">{a.category} · {a.state}{a.verifiedActive ? ' · VERIFIED ACTIVE' : ''}</p>
+                  <p className="font-mono text-[10px] text-[#B8B8B8]">{a.category} · {a.state}{a.verifiedActive ? ' · VERIFIED ACTIVE' : ''}</p>
                 </article>
               ))}
             </div>

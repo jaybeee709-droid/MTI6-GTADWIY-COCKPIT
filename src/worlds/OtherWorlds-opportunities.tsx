@@ -361,7 +361,7 @@ export const OpportunitiesWorld: React.FC = () => {
                       ADVANCE → {OPP_STAGES[stageIdx + 1]}
                     </button>
                   ) : (
-                    <span className="flex min-h-[44px] items-center font-mono text-[10px] text-[#32D74B]">
+                    <span className="flex min-h-[44px] items-center font-mono text-[10px] text-[#00B7FF]">
                       PREPARED — TERMINAL. EXECUTION IS DISABLED BY DESIGN.
                     </span>
                   )}

@@ -163,11 +163,11 @@ export const EarningsLivePanel: React.FC<{
             <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3 max-h-[32rem] overflow-y-auto pr-1">
               {listings.map((l) => (
                 <li key={l.id} className="rounded-lg bg-[#0E1834]/80 border border-[#2E7CF6]/20 p-3 space-y-1">
-                  <p className="font-mono text-[9px] text-[#00B7FF]">
+                  <p className="font-mono text-[10px] text-[#00B7FF]">
                     {l.kind} · {l.sourceLabel} · UNVERIFIED · NO PIN
                   </p>
                   <a href={l.url} target="_blank" rel="noopener noreferrer"
-                    className="text-xs font-semibold text-white underline decoration-white/30 hover:decoration-[#00B7FF]">
+                    className="inline-flex min-h-[44px] items-center break-words text-xs font-semibold text-white underline decoration-white/30 hover:decoration-[#00B7FF]">
                     {l.title} <ExternalLink className="inline h-3 w-3" aria-label="opens source listing" />
                   </a>
                   <p className="text-[11px] text-[#B8B8B8]">{l.organization}</p>
@@ -178,7 +178,7 @@ export const EarningsLivePanel: React.FC<{
                     {l.closeDate ? ` · CLOSES ${l.closeDate.slice(0, 10)}` : ''}
                   </p>
                   {l.tags.length > 0 && (
-                    <p className="font-mono text-[9px] text-white/60">{l.tags.join(' · ')}</p>
+                    <p className="font-mono text-[10px] text-white/60">{l.tags.join(' · ')}</p>
                   )}
                   {onRecordListing && (
                     <button type="button" disabled={!recordCategory || recordedIds.has(l.id)}
@@ -195,7 +195,7 @@ export const EarningsLivePanel: React.FC<{
               ))}
             </ul>
           )}
-          <p className="font-mono text-[9px] text-white/60">
+          <p className="font-mono text-[10px] text-white/60">
             {EARNINGS_LIVE_SOURCES.map((s) => s.attribution).join(' ')}
           </p>
         </>

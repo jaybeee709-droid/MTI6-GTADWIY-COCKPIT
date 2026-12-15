@@ -58,7 +58,7 @@ export function GlobeHeader({ ctx }: { ctx: WorldGlobeCtx }) {
               <button
                 type="button"
                 onClick={() => onSelectWorld('earnings')}
-                className="min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-mono bg-[#151515] border border-[#FFC94D]/40 text-[#FFC94D] hover:bg-[#FFC94D]/10 transition"
+                className="min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-mono bg-[#151515] border border-[#D9A441]/40 text-[#D9A441] hover:bg-[#D9A441]/10 transition"
               >
                 OPEN EARNINGS
               </button>

@@ -16,6 +16,9 @@ import {
   SECURITY_DOMAINS,
   addEvidence,
   alertCounts,
+  assignAngelToAlert,
+  isVerifiedActiveAlert as isCanonicalRedAlert,
+  unassignAngelFromAlert,
   alertVisibility,
   createAlert,
   loadAngelStore,
@@ -28,6 +31,7 @@ import {
   type AlertState,
   type EvidenceKind,
 } from '../angel-security';
+import { ANGEL_REGISTRY, angelRosterSummary } from '../angel-registry';
 import {
   PROXY_ACTIONS,
   PROXY_ENV_NAMES,
@@ -142,6 +146,12 @@ export const SecurityWorld: React.FC = () => {
     setEvidenceDraft((prev) => ({ ...prev, [id]: { kind: draft.kind, summary: '', source: '' } }));
     setAlertMsg('');
   };
+  const doAssignAngel = (id: string, angelId: string) => {
+    const res = angelId ? assignAngelToAlert(angelStore, id, angelId) : unassignAngelFromAlert(angelStore, id);
+    if (res.error) return setAlertMsg(res.error);
+    setAngelStore(res.store);
+    setAlertMsg('');
+  };
   const doToggleHold = (id: string) => {
     const res = openHoldFor(angelStore, id)
       ? releaseHold(angelStore, id)
@@ -159,7 +169,7 @@ export const SecurityWorld: React.FC = () => {
     <div className="space-y-5 text-white">
       <div className="rounded-2xl border border-white/10 bg-[#101010] p-5">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FF3B30]/15 text-[#FF3B30] border border-[#FF3B30]/35">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFB020]/15 text-[#FFB020] border border-[#FFB020]/35">
             <Shield className="h-5 w-5" />
           </div>
           <div>
@@ -179,7 +189,7 @@ export const SecurityWorld: React.FC = () => {
             <button
               key={t}
               onClick={() => setTab(t)}
-              className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+              className={`min-h-[44px] shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                 tab === t
                   ? 'bg-[#00B7FF] text-black font-semibold'
                   : 'bg-[#151515] text-[#B8B8B8] hover:bg-[#202020] hover:text-white'
@@ -191,18 +201,18 @@ export const SecurityWorld: React.FC = () => {
         </div>
       </div>
 
-      {/* #FF3B30 Emergency Kill Switches */}
+      {/* Emergency Kill Switches — amber caution; red is verified-active alerts only */}
       <div
         className="rounded-2xl border p-5"
         style={{
-          backgroundColor: 'rgba(255, 59, 48, 0.10)',
-          borderColor: '#FF3B30',
+          backgroundColor: 'rgba(255, 176, 32, 0.08)',
+          borderColor: '#FFB020',
         }}
       >
         <div className="flex items-center gap-2 mb-3">
-          <AlertOctagon className="h-5 w-5 text-[#FF3B30]" />
-          <h3 className="text-sm font-bold uppercase tracking-wider text-[#FF3B30]">
-            Emergency Kill Switches (#FF3B30)
+          <AlertOctagon className="h-5 w-5 text-[#FFB020]" />
+          <h3 className="text-sm font-bold uppercase tracking-wider text-[#FFB020]">
+            Emergency Kill Switches
           </h3>
         </div>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
@@ -213,17 +223,17 @@ export const SecurityWorld: React.FC = () => {
           ].map((sw) => {
             const engaged = killSwitches[sw.key];
             return (
-              <div key={sw.key} className="flex items-center justify-between rounded-xl border border-[#FF3B30]/40 bg-[#101010] p-3.5">
+              <div key={sw.key} className="flex items-center justify-between rounded-xl border border-[#FFB020]/40 bg-[#101010] p-3.5">
                 <div>
                   <div className="text-xs font-semibold text-white">{sw.label}</div>
                   <div className="text-[11px] text-[#B8B8B8]">{sw.desc}</div>
                 </div>
                 <button
                   onClick={() => toggleSwitch(sw.key)}
-                  className={`flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition ${
+                  className={`flex min-h-[44px] items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition ${
                     engaged
-                      ? 'bg-[#FF3B30] text-white'
-                      : 'bg-[#FF3B30]/15 text-[#FF3B30] border border-[#FF3B30]/40 hover:bg-[#FF3B30]/25'
+                      ? 'bg-[#FFB020] text-white'
+                      : 'bg-[#FFB020]/15 text-[#FFB020] border border-[#FFB020]/40 hover:bg-[#FFB020]/25'
                   }`}
                 >
                   <Power className="h-3.5 w-3.5" />
@@ -277,8 +287,8 @@ export const SecurityWorld: React.FC = () => {
           with the owner as the recorded actor. */}
       <div className="rounded-2xl border border-white/10 bg-[#101010] p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="font-mono text-xs text-[#FF3B30]">ANGEL SECURITY — OWNER ALERT INTAKE &amp; LIFECYCLE</span>
-          <span className="font-mono text-[10px] text-[#B8B8B8]">
+          <span className="font-mono text-xs text-[#FFB020]">ANGEL SECURITY — OWNER ALERT INTAKE &amp; LIFECYCLE</span>
+          <span className="font-mono text-[11px] text-[#B8B8B8]">
             ALERTS RECORDED: {angelStore.alerts.length}
             {Object.entries(counts).map(([s, n]) => ` · ${s}: ${n}`).join('')}
             {' '}· DETECTORS: NONE CONNECTED
@@ -290,7 +300,7 @@ export const SecurityWorld: React.FC = () => {
             value={alertDomain}
             onChange={(e) => setAlertDomain(e.target.value)}
             aria-label="Alert domain"
-            className="h-9 rounded-lg border border-white/15 bg-[#050505] px-2 text-xs text-white outline-none focus:border-[#FF3B30]"
+            className="min-h-[44px] rounded-lg border border-white/15 bg-[#050505] px-2 text-xs text-white outline-none focus:border-[#FFB020]"
           >
             {SECURITY_DOMAINS.map((d) => (
               <option key={d.id} value={d.id}>
@@ -302,7 +312,7 @@ export const SecurityWorld: React.FC = () => {
             value={alertSeverity}
             onChange={(e) => setAlertSeverity(e.target.value)}
             aria-label="Alert severity"
-            className="h-9 rounded-lg border border-white/15 bg-[#050505] px-2 text-xs text-white outline-none focus:border-[#FF3B30]"
+            className="min-h-[44px] rounded-lg border border-white/15 bg-[#050505] px-2 text-xs text-white outline-none focus:border-[#FFB020]"
           >
             {ALERT_SEVERITIES.map((s) => (
               <option key={s} value={s}>
@@ -315,62 +325,62 @@ export const SecurityWorld: React.FC = () => {
             onChange={(e) => setAlertTitle(e.target.value)}
             placeholder="Alert title (required)"
             aria-label="Alert title"
-            className="h-9 rounded-lg border border-white/15 bg-[#050505] px-2.5 text-xs text-white outline-none placeholder:text-[#B8B8B8]/70 focus:border-[#FF3B30]"
+            className="min-h-[44px] rounded-lg border border-white/15 bg-[#050505] px-2.5 text-xs text-white outline-none placeholder:text-[#B8B8B8]/70 focus:border-[#FFB020]"
           />
           <input
             value={alertSystem}
             onChange={(e) => setAlertSystem(e.target.value)}
             placeholder="Affected system (required) — e.g. wallet, star, crypto-world"
             aria-label="Affected system"
-            className="h-9 rounded-lg border border-white/15 bg-[#050505] px-2.5 text-xs text-white outline-none placeholder:text-[#B8B8B8]/70 focus:border-[#FF3B30]"
+            className="min-h-[44px] rounded-lg border border-white/15 bg-[#050505] px-2.5 text-xs text-white outline-none placeholder:text-[#B8B8B8]/70 focus:border-[#FFB020]"
           />
           <input
             value={alertDesc}
             onChange={(e) => setAlertDesc(e.target.value)}
             placeholder="Description (required) — what was observed, in words"
             aria-label="Alert description"
-            className="h-9 rounded-lg border border-white/15 bg-[#050505] px-2.5 text-xs text-white outline-none placeholder:text-[#B8B8B8]/70 focus:border-[#FF3B30] md:col-span-2"
+            className="min-h-[44px] rounded-lg border border-white/15 bg-[#050505] px-2.5 text-xs text-white outline-none placeholder:text-[#B8B8B8]/70 focus:border-[#FFB020] md:col-span-2"
           />
         </div>
         <button
           type="button"
           onClick={doCreateAlert}
-          className="flex min-h-[44px] items-center rounded-lg bg-[#FF3B30] px-4 text-xs font-semibold text-white"
+          className="flex min-h-[44px] items-center rounded-lg bg-[#FFB020] px-4 text-xs font-semibold text-black"
         >
           RECORD ALERT AT DETECTED
         </button>
-        {alertMsg && <p className="font-mono text-[10px] text-[#FFB020]">{alertMsg}</p>}
+        {alertMsg && <p className="font-mono text-[11px] text-[#FFB020]">{alertMsg}</p>}
 
         {angelStore.alerts.length === 0 ? (
-          <p className="font-mono text-[10px] text-[#B8B8B8]">
+          <p className="font-mono text-[11px] text-[#B8B8B8]">
             NO ALERTS RECORDED — THE REGISTER IS EMPTY, NOT CLEAR. NO DETECTOR RUNS BEHIND THIS
             SURFACE, SO NOTHING IS INVENTED TO FILL IT.
           </p>
         ) : (
           <div className="space-y-2">
             {angelStore.alerts.map((a) => (
-              <div key={a.id} data-severity={a.severity} className="mti6-alert-card rounded-lg border border-white/10 bg-[#050505] p-3 space-y-1.5">
+              <div key={a.id} data-severity={a.severity} className={`mti6-alert-card rounded-lg border bg-[#050505] p-3 space-y-1.5 ${isCanonicalRedAlert(a) ? 'border-[#FF3B30]' : 'border-white/10'}`}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-white">{a.title}</span>
-                  <span className="rounded border border-white/15 px-2 py-0.5 font-mono text-[9px] text-white">
+                  <span className="rounded border border-white/15 px-2 py-0.5 font-mono text-[11px] text-white">
                     {a.state} · {a.severity}
                   </span>
                 </div>
                 <p className="text-[11px] text-[#B8B8B8]">{a.description}</p>
-                <p className="font-mono text-[9px] text-[#B8B8B8]">
+                <p className="font-mono text-[11px] text-[#B8B8B8]">
                   {SECURITY_DOMAINS.find((d) => d.id === a.domain)?.label ?? a.domain} · SYSTEM {a.affectedSystem} ·
                   SOURCE {a.source} · DETECTED {a.detectedAt.slice(0, 10)} · {a.history.length} HISTORY ENTRIES ·{' '}
                   {alertVisibility(a).visibility} — {alertVisibility(a).reason}
                   {openHoldFor(angelStore, a.id) ? ' · ON HOLD (RAPHAEL)' : ''}
                 </p>
                 {recordedEvidence(a).length === 0 ? (
-                  <p className="font-mono text-[9px] text-[#FFB020]">
+                  <p className="font-mono text-[11px] text-[#FFB020]">
                     NO EVIDENCE RECORDED — CONFIRMED/ACTIVE ARE EVIDENCE-GATED; THIS ALERT STAYS RECORD-ONLY.
                   </p>
                 ) : (
                   <div className="space-y-1">
                     {recordedEvidence(a).map((e) => (
-                      <p key={e.id} className="font-mono text-[9px] text-[#B8B8B8]">
+                      <p key={e.id} className="font-mono text-[11px] text-[#B8B8B8]">
                         EVIDENCE {e.kind} · {e.summary} · SOURCE {e.source} · {e.recordedAt.slice(0, 10)}
                       </p>
                     ))}
@@ -386,7 +396,7 @@ export const SecurityWorld: React.FC = () => {
                       }))
                     }
                     aria-label="Evidence kind"
-                    className="h-9 rounded-lg border border-white/15 bg-[#050505] px-2 text-[11px] text-white outline-none focus:border-[#FF3B30]"
+                    className="min-h-[44px] rounded-lg border border-white/15 bg-[#050505] px-2 text-[11px] text-white outline-none focus:border-[#FFB020]"
                   >
                     {EVIDENCE_KINDS.map((k) => (
                       <option key={k} value={k}>{k}</option>
@@ -402,7 +412,7 @@ export const SecurityWorld: React.FC = () => {
                     }
                     placeholder="Evidence summary — what it shows (never a secret)"
                     aria-label="Evidence summary"
-                    className="h-9 rounded-lg border border-white/15 bg-[#050505] px-2.5 text-[11px] text-white outline-none placeholder:text-[#B8B8B8]/70 focus:border-[#FF3B30]"
+                    className="min-h-[44px] rounded-lg border border-white/15 bg-[#050505] px-2.5 text-[11px] text-white outline-none placeholder:text-[#B8B8B8]/70 focus:border-[#FFB020]"
                   />
                   <input
                     value={evidenceDraft[a.id]?.source ?? ''}
@@ -414,24 +424,38 @@ export const SecurityWorld: React.FC = () => {
                     }
                     placeholder="Evidence source (required)"
                     aria-label="Evidence source"
-                    className="h-9 rounded-lg border border-white/15 bg-[#050505] px-2.5 text-[11px] text-white outline-none placeholder:text-[#B8B8B8]/70 focus:border-[#FF3B30]"
+                    className="min-h-[44px] rounded-lg border border-white/15 bg-[#050505] px-2.5 text-[11px] text-white outline-none placeholder:text-[#B8B8B8]/70 focus:border-[#FFB020]"
                   />
                   <button
                     type="button"
                     onClick={() => doAddEvidence(a.id)}
-                    className="flex min-h-[44px] items-center rounded border border-white/15 px-2.5 font-mono text-[9px] text-white hover:border-[#FF3B30]"
+                    className="flex min-h-[44px] items-center rounded border border-white/15 px-2.5 font-mono text-[11px] text-white hover:border-[#FFB020]"
                   >
                     RECORD EVIDENCE
                   </button>
                 </div>
-                <p className="font-mono text-[9px] leading-relaxed text-[#B8B8B8]">
+                <p className="font-mono text-[11px] leading-relaxed text-[#B8B8B8]">
                   SAFE REMEDIATION PLAN (PREPARE-ONLY): {remediationPlan(a).map((r) => r.label).join(' · ')}
                 </p>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <label className="font-mono text-[11px] text-[#B8B8B8]">
+                    ANGEL ASSIGNMENT ({angelRosterSummary().assignable} assignable; assignment never moves state)
+                    <select
+                      value={a.assignedAngelId ?? ''}
+                      onChange={(e) => doAssignAngel(a.id, e.target.value)}
+                      aria-label={`Assign Angel to ${a.title}`}
+                      className="ml-2 min-h-[44px] rounded-lg border border-[#8B5CFF]/50 bg-[#050505] px-2 text-[11px] text-white outline-none focus:border-[#8B5CFF]"
+                    >
+                      <option value="">UNASSIGNED</option>
+                      {ANGEL_REGISTRY.filter((g) => g.canBeAssigned).map((g) => (
+                        <option key={g.id} value={g.id}>{g.name}{g.alias ? ` (${g.alias})` : ''} — {g.sourceReference ?? 'source UNKNOWN'}</option>
+                      ))}
+                    </select>
+                  </label>
                   <button
                     type="button"
                     onClick={() => doToggleHold(a.id)}
-                    className="flex min-h-[44px] items-center rounded border border-white/15 px-2.5 font-mono text-[9px] text-[#B8B8B8] hover:text-white"
+                    className="flex min-h-[44px] items-center rounded border border-white/15 px-2.5 font-mono text-[11px] text-[#B8B8B8] hover:text-white"
                   >
                     {openHoldFor(angelStore, a.id) ? 'RELEASE HOLD' : 'PLACE HOLD (RAPHAEL)'}
                   </button>
@@ -440,23 +464,23 @@ export const SecurityWorld: React.FC = () => {
                       key={to}
                       type="button"
                       onClick={() => doTransitionAlert(a.id, to)}
-                      className="flex min-h-[44px] items-center rounded border border-white/15 px-2.5 font-mono text-[9px] text-[#B8B8B8] hover:text-white"
+                      className="flex min-h-[44px] items-center rounded border border-white/15 px-2.5 font-mono text-[11px] text-[#B8B8B8] hover:text-white"
                     >
                       → {to}
                     </button>
                   ))}
                   {ALERT_TRANSITIONS[a.state].length === 0 && (
-                    <span className="font-mono text-[9px] text-[#B8B8B8]">TERMINAL — NO FURTHER TRANSITIONS</span>
+                    <span className="font-mono text-[11px] text-[#B8B8B8]">TERMINAL — NO FURTHER TRANSITIONS</span>
                   )}
                 </div>
               </div>
             ))}
           </div>
         )}
-        <p className="font-mono text-[9px] leading-relaxed text-[#B8B8B8]">
+        <p className="font-mono text-[11px] leading-relaxed text-[#B8B8B8]">
           ALERTS ARE OWNER RECORDS WITH PROVENANCE (SOURCE + DETECTED-AT). THERE IS NO DISMISSED
           STATE AND NO SHORTCUT PAST VERIFYING AND CONFIRMED. THE MAP TURNS RED ONLY FOR A
-          CONFIRMED, ACTIVE ALERT — AN EMPTY REGISTER CLAIMS NOTHING.
+          VERIFIED ACTIVE ALERT (CONFIRMED HISTORY + EVIDENCE RECORDED) — AN EMPTY REGISTER CLAIMS NOTHING.
         </p>
       </div>
 
@@ -470,7 +494,7 @@ export const SecurityWorld: React.FC = () => {
       <div className="rounded-2xl border border-white/10 bg-[#101010] p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="font-mono text-xs text-[#00B7FF]">API CONNECTIONS — THE PIPELINES</span>
-          <span className="font-mono text-[10px] text-[#B8B8B8]">
+          <span className="font-mono text-[11px] text-[#B8B8B8]">
             {gatewayState.state === 'checking'
               ? 'CHECKING THE GATEWAY…'
               : gatewayState.state === 'ok'
@@ -490,14 +514,14 @@ export const SecurityWorld: React.FC = () => {
             <div key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded border border-white/10 bg-[#050505] px-3 py-2">
               <div>
                 <p className="font-mono text-[11px] text-white">{p.name}</p>
-                <p className="font-mono text-[9px] text-[#B8B8B8]">
+                <p className="font-mono text-[11px] text-[#B8B8B8]">
                   {p.unlocks} · ENV: {p.env} · {p.cost}
                 </p>
               </div>
               <span
-                className="rounded border px-2 py-0.5 font-mono text-[9px]"
+                className="rounded border px-2 py-0.5 font-mono text-[11px]"
                 style={{
-                  color: gatewayState.state !== 'ok' ? '#C8CFD8' : configured ? '#32D74B' : '#FFB020',
+                  color: gatewayState.state !== 'ok' ? '#C8CFD8' : configured ? '#00B7FF' : '#FFB020',
                   borderColor: 'rgba(255,255,255,0.15)',
                 }}
               >
@@ -506,7 +530,7 @@ export const SecurityWorld: React.FC = () => {
             </div>
           );
         })}
-        <p className="font-mono text-[9px] leading-relaxed text-[#B8B8B8]">
+        <p className="font-mono text-[11px] leading-relaxed text-[#B8B8B8]">
           HELD, NOT WIRED: MOBILITY DATABASE (REFRESH TOKEN IN THE OWNER'S ACCOUNT), HUGGING FACE
           (A FRESH TOKEN IS AN OWNER STEP), OPENAI (BILLING DECISION PENDING). PLANNED ONLY:
           MAPBOX / MAPTILER / CESIUM ION — REGISTERED AS CANDIDATES, NEVER CALLED. NOTHING
@@ -524,9 +548,9 @@ export const SecurityWorld: React.FC = () => {
       <div className="rounded-2xl border border-white/10 bg-[#101010] p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="font-mono text-xs text-[#00B7FF]">PLATFORM SECURITY POSTURE</span>
-          <span className="font-mono text-[10px] text-[#B8B8B8]">DERIVED FROM THE PROXY SOURCE + GOVERNED CATALOG</span>
+          <span className="font-mono text-[11px] text-[#B8B8B8]">DERIVED FROM THE PROXY SOURCE + GOVERNED CATALOG</span>
         </div>
-        <div className="space-y-1.5 font-mono text-[10px] text-[#B8B8B8]">
+        <div className="space-y-1.5 font-mono text-[11px] text-[#B8B8B8]">
           <p>
             PROXY GATEWAY: {PROXY_METHOD}-ONLY · ALLOWLIST {PROXY_ACTIONS.length} ACTIONS —{' '}
             {PROXY_ACTIONS.join(' · ')}. ANY ACTION NOT LISTED IS REJECTED BEFORE ANY UPSTREAM CODE RUNS.
@@ -553,7 +577,7 @@ export const SecurityWorld: React.FC = () => {
             CAPABILITY LADDER ENDS AT OWNER APPROVAL — THE EXECUTE RUNG DOES NOT RUN.
           </p>
         </div>
-        <p className="font-mono text-[9px] leading-relaxed text-[#B8B8B8]">
+        <p className="font-mono text-[11px] leading-relaxed text-[#B8B8B8]">
           THIS PANEL READS THE PLATFORM'S OWN DECLARED FACTS. IT IS NOT A SCAN RESULT AND NOT A
           MONITOR: IT CLAIMS NO DETECTION, NO PENETRATION TEST, AND NO LIVE SECURITY FEED.
         </p>
@@ -572,13 +596,13 @@ export const SecurityWorld: React.FC = () => {
           <span className="flex items-center gap-2 font-mono text-xs text-[#00B7FF]">
             <Key className="h-4 w-4" /> CRYPTOGRAPHY CENTER — PQC PHASE 1 (ARCHITECTURE ONLY)
           </span>
-          <span className="font-mono text-[10px] text-[#B8B8B8]">
+          <span className="font-mono text-[11px] text-[#B8B8B8]">
             LAYER {CRYPTO_LAYER_DESCRIPTOR.version.toUpperCase()} ·{' '}
             {CRYPTO_LAYER_DESCRIPTOR.wired ? 'WIRED' : 'NOT WIRED INTO ANY CALL PATH'}
           </span>
         </div>
 
-        <div className="space-y-1.5 font-mono text-[10px] text-[#B8B8B8]">
+        <div className="space-y-1.5 font-mono text-[11px] text-[#B8B8B8]">
           <p>
             ACTIVE ALGORITHMS:{' '}
             {CURRENT_ALGORITHMS.map((a) => `${a.id} (${a.status})`).join(' · ')}
@@ -602,16 +626,16 @@ export const SecurityWorld: React.FC = () => {
         </div>
 
         <div className="space-y-2">
-          <p className="font-mono text-[10px] font-semibold text-white">
+          <p className="font-mono text-[11px] font-semibold text-white">
             ACTIVE ALGORITHMS — WHAT ACTUALLY RUNS
           </p>
           {CURRENT_ALGORITHMS.map((a) => (
             <div key={a.id} className="rounded border border-white/10 bg-[#050505] px-3 py-2">
               <p className="font-mono text-[11px] text-white">
-                {a.id} <span className="text-[#32D74B]">· {a.status}</span>
+                {a.id} <span className="text-[#00B7FF]">· {a.status}</span>
                 {a.standard ? <span className="text-[#B8B8B8]"> · {a.standard}</span> : null}
               </p>
-              <p className="font-mono text-[9px] leading-relaxed text-[#B8B8B8]">
+              <p className="font-mono text-[11px] leading-relaxed text-[#B8B8B8]">
                 {a.runsAt} — {a.note}
               </p>
             </div>
@@ -619,7 +643,7 @@ export const SecurityWorld: React.FC = () => {
         </div>
 
         <div className="space-y-2">
-          <p className="font-mono text-[10px] font-semibold text-white">
+          <p className="font-mono text-[11px] font-semibold text-white">
             PQC SLOTS — NOT IMPLEMENTED YET (VOCABULARY ONLY, NO LIBRARY ADDED)
           </p>
           {PQC_ALGORITHM_SLOTS.map((a) => (
@@ -628,13 +652,13 @@ export const SecurityWorld: React.FC = () => {
                 {a.id} <span className="text-[#FFB020]">· NOT IMPLEMENTED YET</span>
                 <span className="text-[#B8B8B8]"> · {a.standard}</span>
               </p>
-              <p className="font-mono text-[9px] leading-relaxed text-[#B8B8B8]">{a.note}</p>
+              <p className="font-mono text-[11px] leading-relaxed text-[#B8B8B8]">{a.note}</p>
             </div>
           ))}
         </div>
 
         <div className="space-y-2">
-          <p className="font-mono text-[10px] font-semibold text-white">
+          <p className="font-mono text-[11px] font-semibold text-white">
             KEY &amp; SECRET INVENTORY — NAMES ONLY, NEVER VALUES
           </p>
           {CBOM_ENTRIES.map((e) => (
@@ -644,7 +668,7 @@ export const SecurityWorld: React.FC = () => {
                 <span
                   className={
                     e.status === 'ACTIVE'
-                      ? 'text-[#32D74B]'
+                      ? 'text-[#00B7FF]'
                       : e.status === 'NOT_IMPLEMENTED'
                         ? 'text-[#FFB020]'
                         : 'text-[#C8CFD8]'
@@ -653,17 +677,17 @@ export const SecurityWorld: React.FC = () => {
                   · {e.status === 'NOT_IMPLEMENTED' ? 'NOT IMPLEMENTED YET' : e.status.replace('_', ' ')}
                 </span>
               </p>
-              <p className="font-mono text-[9px] leading-relaxed text-[#B8B8B8]">
+              <p className="font-mono text-[11px] leading-relaxed text-[#B8B8B8]">
                 {e.category}
                 {e.algorithm ? ` · ${e.algorithm}` : ''} · {e.location} · CUSTODY {e.custody} ·
                 SOURCE {e.source}
               </p>
-              <p className="font-mono text-[9px] leading-relaxed text-[#B8B8B8]">{e.note}</p>
+              <p className="font-mono text-[11px] leading-relaxed text-[#B8B8B8]">{e.note}</p>
             </div>
           ))}
         </div>
 
-        <p className="font-mono text-[9px] leading-relaxed text-[#B8B8B8]">
+        <p className="font-mono text-[11px] leading-relaxed text-[#B8B8B8]">
           AI ISOLATION: THE CRYPTO LAYER HAS NO KEY-MATERIAL TYPE — NO FUNCTION ACCEPTS OR
           RETURNS RAW KEY BYTES — SO STAR AND TRIBE BOTS CANNOT RECEIVE SIGNING-KEY MATERIAL
           THROUGH IT. SIGNING LIVES BEHIND THE WALLET BOUNDARY ONLY. FINANCIAL EXECUTION IS

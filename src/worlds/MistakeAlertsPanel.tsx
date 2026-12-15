@@ -71,13 +71,13 @@ export function MistakeAlertsPanel() {
           {unread.length > 0 && (
             <div className="space-y-3">
               {unread.map((a) => (
-                <div key={a.id} className="rounded-md border border-[#ff6b6b]/50 bg-[#12121c] p-3">
+                <div key={a.id} className="rounded-md border border-[#FFB020]/50 bg-[#12121c] p-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-semibold text-white">{a.title}</span>
-                    <span className="rounded bg-[#ff6b6b]/15 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-[#ff6b6b]">
+                    <span className="rounded bg-[#FFB020]/15 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-[#FFB020]">
                       {a.kind}
                     </span>
-                    <span className="rounded bg-[#ff6b6b]/15 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-[#ff6b6b]">
+                    <span className="rounded bg-[#FFB020]/15 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-[#FFB020]">
                       NEW
                     </span>
                     <span className="text-[10px] text-zinc-400">

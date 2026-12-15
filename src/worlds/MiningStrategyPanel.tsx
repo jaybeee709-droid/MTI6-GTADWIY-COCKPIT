@@ -7,7 +7,7 @@ import {
 } from '../mining-knowledge';
 
 /* STAR Mining Knowledge + Top Strategy (owner Dec 14, 2026).
- * Colour law: violet #8B5CFF STAR, gold #d4a017 value, amber
+ * Colour law: violet #8B5CFF STAR, gold #D9A441 value, amber
  * #FFB020 caution, cyan #00B7FF data; green/red absent
  * (nothing verified, no critical alert). 44px, wraps 360px. */
 const chip: React.CSSProperties = { border: '1px solid #1E3A6E', borderRadius: 999, padding: '4px 10px', fontSize: 11, color: '#B9D6FF' };
@@ -31,7 +31,7 @@ export const MiningStrategyPanel: React.FC = () => {
   return (
     <section aria-label="STAR Mining Knowledge and Top Strategy" style={{ ...card, display: 'grid', gap: 12 }}>
       <header>
-        <h3 style={{ margin: 0, color: '#d4a017' }}>⭐⛏ STAR Mining Knowledge + Top Strategy</h3>
+        <h3 style={{ margin: 0, color: '#D9A441' }}>⭐⛏ STAR Mining Knowledge + Top Strategy</h3>
         <p style={{ margin: '4px 0 0', color: '#B9D6FF', fontSize: 13 }}>
           {s.entries} knowledge entries · {s.categories} categories · {s.playbooks} ranked playbooks for {OWNER_SITUATION.profile} ·
           checked {s.checkedAt} · returns vary, not guaranteed · UNKNOWN never $0.

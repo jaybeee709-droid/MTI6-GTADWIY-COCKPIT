@@ -10,6 +10,9 @@
  * 2,784 records UNVERIFIED, wallet NOT_CONNECTED watch-only). */
 import { BookOpen, Bot, Coins, DollarSign, Shield, Wallet } from 'lucide-react';
 import type { WorldId } from '../app-types';
+import { dex58Counts } from '../dex58-immersive';
+
+const DEX = dex58Counts();
 
 interface UniverseCard {
   id: WorldId;
@@ -30,16 +33,16 @@ const CARDS: UniverseCard[] = [
     label: 'CRYPTO WORLD',
     icon: <Coins className="h-5 w-5" />,
     accent: '#00B7FF',
-    headline: '56/58 LIVE',
-    detail: '+2 structured · modes 31 · bots 58/58',
-    progress: { value: 56, max: 58, label: '56 of 58 DEX screens live' },
+    headline: `${DEX.live}/${DEX.total} LIVE`,
+    detail: `+${DEX.structured} structured · modes ${DEX.modes} · bots ${DEX.bots}/${DEX.total}`,
+    progress: { value: DEX.live, max: DEX.total, label: `${DEX.live} of ${DEX.total} DEX screens live` },
     tone: 'live',
   },
   {
     id: 'earnings',
     label: 'EARNINGS',
     icon: <DollarSign className="h-5 w-5" />,
-    accent: '#FFC94D',
+    accent: '#D9A441',
     headline: 'DISCOVERY',
     detail: 'Pipelines prepare · owner approves · no claimed income',
     tone: 'value',

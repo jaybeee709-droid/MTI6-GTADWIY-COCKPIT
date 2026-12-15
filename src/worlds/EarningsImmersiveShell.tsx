@@ -149,11 +149,11 @@ export const EarningsImmersiveShell: React.FC<{
       <button key={screen.id} type="button" onClick={() => open(screen)}
         aria-label={`Open ${screen.label} immersive screen (${screen.state})`}
         title={`${screen.label} — ${screen.group} — ${screen.state} — presented by ${screen.presenter}, STAR supervises`}
-        className={`min-h-[44px] w-full rounded-full border bg-[#0b0b0b]/90 px-3 py-1.5 text-left font-mono text-[10px] leading-tight text-white transition hover:brightness-150 ${dim ? 'opacity-30' : ''}`}
+        className={`min-h-[44px] w-full rounded-full border bg-[#0b0b0b]/90 px-3 py-1.5 text-left font-mono text-[10px] leading-tight text-white transition hover:brightness-150 ${dim ? 'opacity-60' : ''}`}
         style={{ borderColor: tone }}>
         <span className="earnimm-star" style={{ color: tone }} aria-hidden="true">★</span>{' '}
         {screen.label}
-        <span className="block text-[9px] text-[#B8B8B8]">
+        <span className="block text-[10px] text-[#B8B8B8]">
           {screen.state} · {screen.presenter}
           {screen.crossWorld ? ' · CROSS-WORLD, NEVER PINS HERE' : ''}
         </span>
@@ -273,7 +273,7 @@ export const EarningsImmersiveShell: React.FC<{
             </div>
           );
         })}
-        <p className="font-mono text-[9px] text-[#B8B8B8]">
+        <p className="font-mono text-[10px] text-[#B8B8B8]">
           {group === 'ALL'
             ? `ALL ${screens.length} SCREENS SHOWN, GROUPED.`
             : `${visible.length} IN ${group.toUpperCase()} — SWITCH TO ALL FOR EVERY SCREEN.`}
@@ -292,13 +292,13 @@ export const EarningsImmersiveShell: React.FC<{
                 <span style={{ color: TONE_HEX[earningsStarTone({ state: sel.state })] }}>★</span>{' '}
                 {sel.label}
               </span>
-              <span className="font-mono text-[9px] text-[#B8B8B8]">
+              <span className="font-mono text-[10px] text-[#B8B8B8]">
                 {sel.group.toUpperCase()} · {sel.state} · PIN RULE {sel.pinRule.replace(/_/g, ' ')}
               </span>
               <span className="ml-auto flex flex-wrap items-center gap-1">
                 {EARNINGS_POP_TABS.map((t) => (
                   <button key={t} type="button" onClick={() => setTab(t)} aria-pressed={tab === t}
-                    className={`min-h-[44px] rounded border px-2.5 font-mono text-[9px] ${tab === t ? 'bg-[#00B7FF] font-bold text-black' : 'border-white/20 text-white'}`}>
+                    className={`min-h-[44px] rounded border px-2.5 font-mono text-[10px] ${tab === t ? 'bg-[#00B7FF] font-bold text-black' : 'border-white/20 text-white'}`}>
                     {t}
                   </button>
                 ))}
@@ -358,7 +358,7 @@ export const EarningsImmersiveShell: React.FC<{
                   {sel.modesSuited && (
                     <div className="flex flex-wrap items-center gap-1.5" role="group"
                       aria-label={`Operating mode for ${sel.label}`}>
-                      <span className="font-mono text-[9px] text-[#B8B8B8]">MODE:</span>
+                      <span className="font-mono text-[10px] text-[#B8B8B8]">MODE:</span>
                       {MODES.map((m) => {
                         const active = (modes[sel.id] ?? sel.defaultMode ?? 'MANUAL') === m.id;
                         return (
@@ -369,7 +369,7 @@ export const EarningsImmersiveShell: React.FC<{
                           </button>
                         );
                       })}
-                      <span className="font-mono text-[9px] text-[#B8B8B8]">
+                      <span className="font-mono text-[10px] text-[#B8B8B8]">
                         automatic = observe/prepare only, never execute
                       </span>
                     </div>
@@ -377,7 +377,7 @@ export const EarningsImmersiveShell: React.FC<{
 
                   {/* Sublayer dock: pin/unpin, session only */}
                   <div className="space-y-1.5">
-                    <p className="font-mono text-[9px] tracking-widest text-[#00B7FF]">
+                    <p className="font-mono text-[10px] tracking-widest text-[#00B7FF]">
                       SUBLAYER DOCK — PIN TO KEEP IN VIEW (SESSION ONLY)
                     </p>
                     {pinnedSublayers.length > 0 && (
@@ -395,12 +395,12 @@ export const EarningsImmersiveShell: React.FC<{
                         <div key={sub.id} className="rounded-lg bg-[#0E1834]/80 p-2.5">
                           <p className="font-mono text-[11px] text-white">
                             {sub.label}{' '}
-                            <span className="text-[9px] text-[#B8B8B8]">{sub.state}</span>
+                            <span className="text-[10px] text-[#B8B8B8]">{sub.state}</span>
                           </p>
                           <p className="mt-0.5 font-mono text-[10px] leading-relaxed text-[#B8B8B8]">{sub.note}</p>
                           <button type="button" onClick={() => toggleSub(sub.id)}
                             aria-pressed={pinnedSubs.includes(sub.id)}
-                            className="mt-1.5 min-h-[44px] rounded border border-white/20 px-3 font-mono text-[9px] text-white">
+                            className="mt-1.5 min-h-[44px] rounded border border-white/20 px-3 font-mono text-[10px] text-white">
                             {pinnedSubs.includes(sub.id) ? 'UNPIN SUBLAYER' : 'PIN SUBLAYER'}
                           </button>
                         </div>
@@ -450,7 +450,7 @@ export const EarningsImmersiveShell: React.FC<{
               {/* Related constellation, labelled */}
               {related.length > 0 && (
                 <div className="mt-4 border-t border-[#2E7CF6]/20 pt-3">
-                  <p className="font-mono text-[9px] tracking-widest text-[#00B7FF]">
+                  <p className="font-mono text-[10px] tracking-widest text-[#00B7FF]">
                     RELATED CONSTELLATION — SAME GROUP / SHARED CANONICAL LANE / SEAM HOME
                   </p>
                   <div className="mt-1.5 flex flex-wrap gap-1.5">

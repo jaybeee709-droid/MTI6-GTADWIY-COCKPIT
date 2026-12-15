@@ -165,12 +165,12 @@ export const UrbanWallet: React.FC = () => {
               <Gift className="h-4 w-4 text-[#8B5CFF]" />
             </div>
             <div className="mt-2 text-xl font-bold">UNAVAILABLE</div>
-            <div className="mt-1 text-[11px] text-[#8B5CFF]">NOT_CONNECTED · NO_DATA</div>
+            <div className="mt-1 text-[11px] text-[#8E9BB5]">NOT_CONNECTED · NO_DATA</div>
           </div>
           <div className="rounded-2xl border border-white/10 bg-[#101010] p-4">
             <div className="flex items-center justify-between text-xs text-[#B8B8B8]">
               <span>Settlement Rails</span>
-              <ArrowLeftRight className="h-4 w-4 text-[#FF3B30]" />
+              <ArrowLeftRight className="h-4 w-4 text-[#8E9BB5]" />
             </div>
             <div className="mt-2 text-xl font-bold">3 rails · READ-ONLY</div>
             <div className="mt-1 text-[11px] text-[#B8B8B8]">Execution DISABLED on every rail</div>
@@ -231,7 +231,7 @@ export const UrbanWallet: React.FC = () => {
           </div>
           <div className="rounded-xl bg-[#151515] p-4">
             <div className="text-xs text-[#B8B8B8]">Active Multiplier</div>
-            <div className="mt-1 text-2xl font-bold text-[#8B5CFF]">NO_DATA</div>
+            <div className="mt-1 text-2xl font-bold text-[#8E9BB5]">NO_DATA</div>
             <div className="mt-1 text-xs text-[#B8B8B8]">NOT_CONNECTED</div>
           </div>
         </div>
@@ -281,8 +281,8 @@ export const UrbanWallet: React.FC = () => {
                       className="rounded-full px-2.5 py-0.5 text-[10px] font-bold"
                       style={{
                         backgroundColor: 'rgba(255, 59, 48, 0.18)',
-                        color: '#FF3B30',
-                        border: '1px solid #FF3B30',
+                        color: '#8E9BB5',
+                        border: '1px solid #8E9BB5',
                       }}
                     >
                       READ-ONLY / DISABLED
@@ -297,7 +297,7 @@ export const UrbanWallet: React.FC = () => {
                   </div>
                   <button
                     disabled
-                    className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold cursor-not-allowed bg-[#FF3B30]/15 text-[#FF3B30] border border-[#FF3B30]/40"
+                    className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold cursor-not-allowed bg-[#8E9BB5]/15 text-[#8E9BB5] border border-[#8E9BB5]/40"
                   >
                     <Lock className="h-3.5 w-3.5" /> Read-Only
                   </button>

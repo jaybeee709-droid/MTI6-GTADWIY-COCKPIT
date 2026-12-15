@@ -169,10 +169,23 @@ export const GlobeDepthPanel: React.FC<GlobeDepthPanelProps> = ({
 
       {explore && (
         <div aria-label="Explore selector">
-          <p className="font-mono text-[10px] font-bold text-[#00B7FF]">EXPLORE — RECORDED FOCUS ONLY</p>
-          {recordedFocusLines?.map((line) => (
-            <p key={line} className="mt-0.5 font-mono text-[10px] leading-snug text-[#B8B8B8]">{line}</p>
-          ))}
+          {/* Lane 28: recorded focus = saved viewpoint, violet STAR
+              reticle treatment; never live tracking, no pulse loop. */}
+          <div className="rounded-lg border border-[#8B5CFF]/50 bg-[#8B5CFF]/5 p-2">
+            <p className="flex flex-wrap items-center gap-1.5 font-mono text-[10px] font-bold text-white">
+              <span aria-hidden className="text-[#8B5CFF]">⌜ ⌝</span>
+              EXPLORE — RECORDED FOCUS ONLY
+              <span className="rounded-full border border-[#8B5CFF]/70 px-1.5 py-0.5 text-[10px] font-bold text-[#8B5CFF]">
+                RECORDED FOCUS
+              </span>
+            </p>
+            <p className="mt-0.5 font-mono text-[10px] leading-snug text-[#B8B8B8]">
+              Saved viewpoint — not live. Recorded focus never upgrades a mode or layer state.
+            </p>
+            {recordedFocusLines?.map((line) => (
+              <p key={line} className="mt-0.5 font-mono text-[10px] leading-snug text-[#B8B8B8]">{line}</p>
+            ))}
+          </div>
           <div className="mt-1 grid grid-cols-2 gap-1" role="group" aria-label="Explore modes">
             {explore.modes.map((m) => (
               <button

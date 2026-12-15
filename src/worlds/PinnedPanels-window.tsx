@@ -240,9 +240,9 @@ export function CastStatusStrip(props: { panelId: string; title: string }): Reac
     );
   }
   return (
-    <div style={{ ...CAST_STRIP_STYLE, background: 'rgba(251,191,36,0.08)' }}>
-      <Cast size={12} color="#fbbf24" />
-      <span style={{ flex: 1, minWidth: 0, color: '#fbbf24' }}>
+    <div style={{ ...CAST_STRIP_STYLE, background: 'rgba(255,176,32,0.08)' }}>
+      <Cast size={12} color="#FFB020" />
+      <span style={{ flex: 1, minWidth: 0, color: '#FFB020' }}>
         LAST CAST: {label} — window closed, tap Cast to reopen
       </span>
       <button

@@ -56,8 +56,8 @@ export const HardAssetsPanel: React.FC = () => {
     <section className="rounded-xl border border-white/10 bg-[#101010] p-4 space-y-4"
       aria-label="Hard Assets — metals, gems, collectibles, tokenized claims">
       <div className="flex flex-wrap items-center gap-2">
-        <Coins className="h-4 w-4 text-[#FFB020]" />
-        <h2 className="font-mono text-xs text-[#FFB020]">HARD ASSETS — EARNINGS BRANCH</h2>
+        <Coins className="h-4 w-4 text-[#D9A441]" />
+        <h2 className="font-mono text-xs text-[#D9A441]">HARD ASSETS — EARNINGS BRANCH</h2>
         <span className="font-mono text-[10px] text-[#B8B8B8]">
           PHYSICAL IN HAND IS THE END STATE · A TOKEN IS A CLAIM · BOTS PREPARE, DANIEL SIGNS
         </span>

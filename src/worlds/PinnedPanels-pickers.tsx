@@ -48,7 +48,7 @@ export function ScreenPicker(props: {
   if (state.status === 'unavailable') {
     return (
       <div style={boxStyle}>
-        <div style={{ color: '#fbbf24', marginBottom: 8 }}>{state.message}</div>
+        <div style={{ color: '#FFB020', marginBottom: 8 }}>{state.message}</div>
         <button
           type="button"
           style={{
@@ -169,7 +169,7 @@ export function CastPicker(props: {
   if (state.status === 'unavailable') {
     return (
       <div style={boxStyle}>
-        <div style={{ color: '#fbbf24', marginBottom: 8 }}>{state.message}</div>
+        <div style={{ color: '#FFB020', marginBottom: 8 }}>{state.message}</div>
         <button
           type="button"
           style={{

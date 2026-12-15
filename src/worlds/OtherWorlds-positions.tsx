@@ -274,7 +274,7 @@ export const PositionsAssetsWorld: React.FC = () => {
       <div className="rounded-2xl border border-white/10 bg-[#101010] p-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#32D74B]/15 text-[#32D74B] border border-[#32D74B]/30">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#D9A441]/15 text-[#D9A441] border border-[#D9A441]/30">
               <PieChart className="h-5 w-5" />
             </div>
             <div>

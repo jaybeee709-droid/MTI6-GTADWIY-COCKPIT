@@ -6,12 +6,19 @@
  * flat map (D6 sphere-only stands). STAR routes
  * (mti6:crypto-route / pending session route) open the correct
  * category/workspace here. */
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { CRYPTO_WORKSPACES } from '../crypto-workspaces-data';
 import { CRYPTO_CATEGORIES } from '../crypto-categories';
 import { recordWorkspaceVisit, loadCommandProgress } from '../crypto-progress';
 import { consumePendingRoute, type CryptoRoute } from '../crypto-routing';
-import { WorkspaceDetail } from '../screens/CryptoWorkspaces-detail';
+// Lane 30 (2026-12-15) lazy perf: WorkspaceDetail statically
+// pulled the 2,784-record encyclopedia index into the precached
+// entry via the always-mounted globe overlay. It only renders
+// after a workspace is selected, so it loads as a lazy world-*
+// chunk on first selection (runtime-cached after first visit).
+const WorkspaceDetail = lazy(() =>
+  import('../screens/CryptoWorkspaces-detail').then((m) => ({ default: m.WorkspaceDetail })),
+);
 import type { WorldId } from '../app-types';
 
 export const GlobeCryptoOverlay: React.FC<{
@@ -104,9 +111,11 @@ export const GlobeCryptoOverlay: React.FC<{
               className="flex h-11 w-11 items-center justify-center rounded border border-white/20 text-white">×</button>
           </div>
           <div className="overflow-y-auto p-3">
-            <WorkspaceDetail id={selected} onBack={() => setSelected(null)}
-              onOpen={(id) => { recordWorkspaceVisit(id); setSelected(id); }}
-              onOpenWorld={onOpenWorld} />
+            <Suspense fallback={<p className="font-mono text-[10px] tracking-[0.2em] text-cyan-300/80">LOADING WORLD…</p>}>
+              <WorkspaceDetail id={selected} onBack={() => setSelected(null)}
+                onOpen={(id) => { recordWorkspaceVisit(id); setSelected(id); }}
+                onOpenWorld={onOpenWorld} />
+            </Suspense>
           </div>
         </div>
       )}

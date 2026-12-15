@@ -15,6 +15,22 @@ import {
   type GtadwiyPlace,
 } from '../gtadwiy';
 import { TRIBE_PRINCIPALS } from '../worlds-data';
+import {
+  GTADWIY_CONSTRUCTION_SITES,
+  GTADWIY_DEPTH_HONESTY,
+  GTADWIY_DISTRICTS,
+  gtadwiyDistrictCensus,
+  gtadwiyQuestChain,
+  gtadwiyQuests,
+  loadGtadwiyProgress,
+  recordBuildingEntry,
+  recordDistrictVisit,
+  recordStarView,
+  starRoamingState,
+  starRoamingTrail,
+  type GtadwiyDistrict,
+  type GtadwiyDistrictBuilding,
+} from '../gtadwiy-depth';
 
 // GTADWIY Free Roam shell (owner Dec 14, 2026). World Engine is the
 // reality layer; GTADWIY is the free-roam layer on top. Launch art is
@@ -54,7 +70,7 @@ function ConceptualSkyline() {
   );
 }
 
-export function GtadwiyWorld({ onExit }: { onExit: () => void }) {
+export function GtadwiyWorld({ onExit, onNavigate }: { onExit: () => void; onNavigate?: (worldId: string) => void }) {
   const [stage, setStage] = useState<Stage>('launch');
   const [checkpoints, setCheckpoints] = useState<GtadwiyCheckpoint[]>(() => loadCheckpoints(storage()));
   const [place, setPlace] = useState<GtadwiyPlace>(GTADWIY_PLACES[0]);
@@ -62,8 +78,16 @@ export function GtadwiyWorld({ onExit }: { onExit: () => void }) {
   const [movement, setMovement] = useState<string>('teleport');
   const [building, setBuilding] = useState<string>('');
   const [notice, setNotice] = useState<string>('');
+  // Depth (Dec 15): districts/buildings/quests/STAR from recorded data.
+  const [progress, setProgress] = useState(() => loadGtadwiyProgress(storage()));
+  const [district, setDistrict] = useState<GtadwiyDistrict>(GTADWIY_DISTRICTS[0]);
+  const [panelBuilding, setPanelBuilding] = useState<GtadwiyDistrictBuilding | null>(null);
   const latest = checkpoints[0] ?? null;
   const tribes = useMemo(() => TRIBE_PRINCIPALS.map((p) => p.displayName), []);
+  const census = useMemo(() => gtadwiyDistrictCensus(), []);
+  const questChain = gtadwiyQuestChain(gtadwiyQuests(progress, checkpoints.length));
+  const star = starRoamingState(progress, latest?.placeId ?? null, latest?.savedAt ?? null);
+  const starTrail = starRoamingTrail(progress);
 
   const goRoam = (p: GtadwiyPlace) => {
     setPlace(p);
@@ -259,6 +283,117 @@ export function GtadwiyWorld({ onExit }: { onExit: () => void }) {
                       <span className="block text-[10px] font-normal uppercase tracking-wider text-amber-300">{b.tier} · {b.access}</span>
                       {building === b.id && <span className="mt-1 block font-normal normal-case tracking-normal text-slate-300">{b.note} Interior NOT_CONNECTED.</span>}
                     </button>
+                  ))}
+                </div>
+              </section>
+
+              <section className="rounded-xl border border-cyan-500/40 bg-black/60 p-4 sm:col-span-2">
+                <h4 className="text-sm font-bold text-cyan-200">Districts — recorded cockpit data</h4>
+                <p className="mt-1 text-[11px] text-slate-400">
+                  {census.districts} districts · {census.buildings} buildings (the {census.buildings} recorded cockpit screens) ·{' '}
+                  {census.recordedPanels} recorded interior panels · 3D interiors NOT_CONNECTED. {GTADWIY_DEPTH_HONESTY.districts}.
+                </p>
+                <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {GTADWIY_DISTRICTS.map((d) => (
+                    <button
+                      key={d.id}
+                      type="button"
+                      aria-pressed={d.id === district.id}
+                      onClick={() => {
+                        setDistrict(d);
+                        setPanelBuilding(null);
+                        setProgress(recordDistrictVisit(storage(), d.id, new Date()));
+                      }}
+                      className={`min-h-[44px] rounded-xl border px-3 py-2 text-left text-xs font-bold ${
+                        d.id === district.id ? 'border-cyan-300 bg-[#00305c] text-white' : 'border-slate-600 bg-black/50 text-slate-200'
+                      }`}
+                    >
+                      {d.label}
+                      {star.districtId === d.id && (
+                        <span className="ml-1 text-[#8B5CFF]" aria-label="STAR roaming visual here">★ STAR</span>
+                      )}
+                      <span className="block text-[10px] font-normal uppercase tracking-wider text-slate-400">
+                        {d.buildings.length} buildings{progress.visitedDistricts[d.id] ? ' · visited (recorded)' : ' · not visited yet'}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-2 text-[11px] text-slate-400">{district.theme} · anchored at {GTADWIY_PLACES.find((p) => p.id === district.anchorPlaceId)?.label ?? district.anchorPlaceId}</p>
+                <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                  {district.buildings.map((bd) => (
+                    <button
+                      key={bd.worldId}
+                      type="button"
+                      onClick={() => {
+                        setPanelBuilding(bd);
+                        setProgress(recordBuildingEntry(storage(), bd.worldId, new Date()));
+                      }}
+                      className="min-h-[44px] rounded-xl border border-slate-600 px-3 py-2 text-left text-xs font-bold text-slate-100"
+                    >
+                      {bd.label}
+                      <span className="block text-[10px] font-normal uppercase tracking-wider text-amber-300">
+                        interior panel RECORDED · 3D NOT_CONNECTED{progress.enteredBuildings[bd.worldId] ? ' · entered (recorded)' : ''}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                {panelBuilding && (
+                  <div role="status" className="mt-3 rounded-xl border border-[#FFC94D]/40 bg-black/70 p-3 text-xs text-slate-200">
+                    <p className="font-bold text-[#FFC94D]">{panelBuilding.label} — interior panel</p>
+                    <p className="mt-1">{panelBuilding.recordedDesc}</p>
+                    <p className="mt-1 text-[11px] text-slate-400">
+                      Recorded cockpit screen “{panelBuilding.worldId}” is the interior panel. 3D interior NOT_CONNECTED — no recorded interior data.
+                    </p>
+                    {onNavigate && panelBuilding.worldId !== 'gtadwiy' && (
+                      <button type="button" className={`${btn} mt-2`} onClick={() => onNavigate(panelBuilding.worldId)}>
+                        Enter {panelBuilding.label} in cockpit
+                      </button>
+                    )}
+                  </div>
+                )}
+              </section>
+
+              <section className="rounded-xl border border-[#8B5CFF]/50 bg-black/60 p-4 sm:col-span-2">
+                <h4 className="flex items-center gap-2 text-sm font-bold text-[#C4B0FF]"><Sparkles className="h-4 w-4" /> STAR roaming</h4>
+                <p className="mt-2 text-xs text-slate-300">{star.label}</p>
+                {starTrail.length > 0 && (
+                  <p className="mt-1 text-[11px] text-slate-400">
+                    Recorded trail: {starTrail.map((t) => t.districtLabel).join(' → ')}
+                  </p>
+                )}
+                <button
+                  type="button"
+                  className={`${btn} mt-3`}
+                  onClick={() => setProgress(recordStarView(storage(), new Date()))}
+                >
+                  Open STAR roaming panel (recorded view)
+                </button>
+              </section>
+
+              <section className="rounded-xl border border-slate-600/60 bg-black/60 p-4 sm:col-span-2">
+                <h4 className="text-sm font-bold text-cyan-200">Checkpoint quests — recorded action only</h4>
+                <p className="mt-1 text-[11px] text-slate-400">{GTADWIY_DEPTH_HONESTY.quests}. No XP, no currency — completion is a recorded fact.</p>
+                <ul className="mt-2 space-y-2">
+                  {questChain.map((q) => (
+                    <li key={q.id} className="flex min-h-[44px] flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-600 px-3 py-2 text-xs">
+                      <span className="font-bold text-slate-100">{q.label} <span className="font-normal text-slate-400">— {q.requirement}</span></span>
+                      <span className={q.chainState === 'NEXT' ? 'font-bold text-cyan-300' : 'text-amber-300'}>
+                        {q.chainState} · {q.recorded}/{q.target} recorded
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+
+              <section className="rounded-xl border border-amber-500/40 bg-black/60 p-4 sm:col-span-2">
+                <h4 className="text-sm font-bold text-amber-300">Construction sites — planned, not built</h4>
+                <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                  {GTADWIY_CONSTRUCTION_SITES.map((site) => (
+                    <div key={site.id} className="min-h-[44px] rounded-xl border border-slate-600 px-3 py-2 text-xs text-slate-200">
+                      <span className="font-bold">{site.label}</span>
+                      <span className="block text-[10px] font-semibold uppercase tracking-wider text-amber-300">{site.state} · {site.connection}</span>
+                      <span className="mt-1 block text-slate-400">{site.note}</span>
+                    </div>
                   ))}
                 </div>
               </section>

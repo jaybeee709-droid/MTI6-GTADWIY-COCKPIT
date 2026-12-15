@@ -22,7 +22,7 @@ export const FreeRoamToggle: React.FC<{
         className="min-h-[44px] w-full rounded-lg border border-[#00B7FF]/60 bg-[#001a33] px-3 font-mono text-[11px] font-bold text-white shadow-[0_0_14px_rgba(0,183,255,.35)]">
         🎮 FREE ROAM {roaming ? '· ENTERING GTADWIY…' : '→ GTADWIY'}
       </button>
-      <p className="font-mono text-[9px] leading-relaxed text-[#B8B8B8]">
+      <p className="font-mono text-[10px] leading-relaxed text-[#B8B8B8]">
         World Engine = reality layer. GTADWIY = free-roam exploration layer on top — same
         Earth, game lens. Recorded places only; interiors NOT_CONNECTED until recorded.
       </p>

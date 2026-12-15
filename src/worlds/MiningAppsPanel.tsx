@@ -47,7 +47,7 @@ export const MiningAppsPanel: React.FC<{ surface: 'crypto' | 'earnings' }> = ({ 
     const open = openId === entry.id;
     return (
       <div key={entry.id}
-        className={`rounded-lg border p-3 space-y-2 ${closed ? 'border-red-500/40 bg-red-950/20' : 'border-white/10 bg-black/30'}`}>
+        className={`rounded-lg border p-3 space-y-2 ${closed ? 'border-[#FFB020]/40 bg-[#FFB020]/10' : 'border-white/10 bg-black/30'}`}>
         <button type="button" aria-expanded={open}
           onClick={() => setOpenId(open ? null : entry.id)}
           className="flex min-h-[44px] w-full flex-wrap items-center gap-2 text-left">
@@ -67,7 +67,7 @@ export const MiningAppsPanel: React.FC<{ surface: 'crypto' | 'earnings' }> = ({ 
             </span>
           )}
           {closed && (
-            <span className="rounded border border-red-500/60 px-1.5 py-0.5 font-mono text-[10px] text-red-400">
+            <span className="rounded border border-[#FFB020]/60 px-1.5 py-0.5 font-mono text-[10px] text-[#FFB020]">
               DO NOT JOIN
             </span>
           )}
@@ -91,7 +91,7 @@ export const MiningAppsPanel: React.FC<{ surface: 'crypto' | 'earnings' }> = ({ 
                 OWNER ACTION — OPEN OFFICIAL SITE, JOIN YOURSELF
               </a>
             ) : (
-              <p className="font-mono text-[10px] text-red-400">NO JOIN LINK — CLOSED WARNING ONLY</p>
+              <p className="font-mono text-[10px] text-[#FFB020]">NO JOIN LINK — CLOSED WARNING ONLY</p>
             )}
           </div>
         )}

@@ -88,7 +88,7 @@ export const SettingsWorld: React.FC<{
             <button
               onClick={() => setVoiceEnabled((v) => !v)}
               className={`rounded-lg px-3 py-1.5 font-semibold ${
-                voiceEnabled ? 'bg-[#32D74B]/20 text-[#32D74B]' : 'bg-[#202020] text-[#B8B8B8]'
+                voiceEnabled ? 'bg-[#00B7FF]/20 text-[#00B7FF]' : 'bg-[#202020] text-[#B8B8B8]'
               }`}
             >
               {voiceEnabled ? 'Enabled' : 'Muted'}
@@ -98,7 +98,7 @@ export const SettingsWorld: React.FC<{
 
         {tab === 'Notifications' && (
           <div className="flex items-center gap-2 text-[#B8B8B8]">
-            <Bell className="h-4 w-4 text-[#FFB800]" /> Critical Alerts (#FF3B30): Push + In-Cockpit Toast.
+            <Bell className="h-4 w-4 text-[#FFB020]" /> Critical Alerts (#FF3B30): Push + In-Cockpit Toast.
           </div>
         )}
 

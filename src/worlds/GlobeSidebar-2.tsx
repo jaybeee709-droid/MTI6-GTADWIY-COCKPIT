@@ -106,9 +106,9 @@ export function GlobeProvenanceCard({ ctx }: { ctx: WorldGlobeCtx }) {
                     style={{
                       color:
                         r.status === 'LIVE'
-                          ? '#32D74B'
+                          ? '#00B7FF'
                           : r.status === 'CACHED'
-                            ? '#00B7FF'
+                            ? '#2E7CF6'
                             : r.status === 'STALE'
                               ? '#FFB020'
                               : '#B8B8B8',

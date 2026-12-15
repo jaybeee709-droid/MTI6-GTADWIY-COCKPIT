@@ -13,7 +13,7 @@ import {
   CAMPUS_OVERLAY, CAMPUS_PHASES, CAMPUS_REGIONS, CAMPUS_TRIGGER_USD,
   COUNTS_LINE, EMPTY_SNAPSHOT, EQUIPMENT_PROGRAM, HEADER_FIELDS,
   LAND_REQUIREMENTS, MISSION_GOALS, MOTOR_TREE, campusUnlocked,
-  progressLabel, type MissionStatus,
+  progressLabel, wealthLabel, type MissionStatus, type WealthRecord,
 } from '../mission-control-data';
 import { EarningsVenturesPanel } from './EarningsVenturesPanel';
 
@@ -32,6 +32,26 @@ function Unknown({ label }: { label: string }) {
     </div>
   );
 }
+
+function WealthCard({ label, record }: { label: string; record: WealthRecord | null }) {
+  const labelText = wealthLabel(record);
+  if (labelText === 'UNKNOWN') return <Unknown label={label} />;
+  const unverified = record?.truthState !== 'VERIFIED';
+  return (
+    <div className={card}>
+      <div className="text-[11px] uppercase tracking-wider text-[#B8B8B8]">{label}</div>
+      <div className={`mt-1 text-lg font-semibold ${unverified ? 'text-[#FFB800]' : 'text-white'}`}>{labelText}</div>
+      <div className="text-[11px] text-[#B8B8B8]">
+        {unverified ? 'UNVERIFIED — recorded, not verified; never shown as verified' : `Source: ${record?.source} · ${record?.recordedAt}`}
+      </div>
+    </div>
+  );
+}
+
+const WEALTH_FIELDS: Array<[string, 'netWorth'|'liquidCapital'|'platformValue'|'monthlyIncome'|'passiveIncome']> = [
+  ['Net Worth','netWorth'],['Liquid Capital','liquidCapital'],['MTI6 Platform Value','platformValue'],
+  ['Monthly Income','monthlyIncome'],['Passive Income','passiveIncome'],
+];
 
 const STATUS_ORDER: MissionStatus[] = ['ACTIVE', 'PLANNED', 'LOCKED', 'BLOCKED', 'COMPLETE'];
 
@@ -88,7 +108,8 @@ export const MissionControlPanel: React.FC = () => {
         {tab === 'Mission Control' && (
           <section className="space-y-4" aria-label="Mission Control home">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {HEADER_FIELDS.map((f) => <Unknown key={f} label={f} />)}
+              {WEALTH_FIELDS.map(([f, k]) => <WealthCard key={f} label={f} record={snap[k]} />)}
+              {HEADER_FIELDS.slice(5).map((f) => <Unknown key={f} label={f} />)}
             </div>
             <div className={card}>
               <h3 className="text-sm font-semibold text-[#8B5CFF]">STAR Recommendations</h3>
@@ -139,12 +160,11 @@ export const MissionControlPanel: React.FC = () => {
           <section className="space-y-4" aria-label="Sovereign Campus Program">
             <div className={card}>
               <h3 className="flex items-center gap-2 text-sm font-semibold">
-                <Lock className="h-4 w-4 text-[#FFB800]" />
+                <Lock className="h-4 w-4 text-[#FFB020]" />
                 ${CAMPUS_TRIGGER_USD.toLocaleString()} trigger — {unlocked ? 'UNLOCKED' : 'LOCKED'}
               </h3>
               <p className="mt-1 text-xs text-[#B8B8B8]">
-                Locked until verified recorded wealth reaches the trigger. Verified wealth today:
-                UNKNOWN / NO_DATA. No property, parcel, or price is claimed or listed here.
+                Locked until verified recorded wealth reaches the trigger. Verified wealth today: {wealthLabel(snap.verifiedWealthForCampus)}. No property, parcel, or price is claimed or listed here.
               </p>
             </div>
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">

@@ -38,7 +38,7 @@ export function LessonsPanel() {
                 <span className="text-sm font-semibold text-white">{l.title}</span>
                 <span
                   className={`rounded px-1.5 py-0.5 text-[10px] font-bold tracking-wide ${
-                    l.status === 'ACTIVE' ? 'bg-[#32D74B]/15 text-[#32D74B]' : 'bg-zinc-700/40 text-zinc-400'
+                    l.status === 'ACTIVE' ? 'bg-[#00B7FF]/15 text-[#00B7FF]' : 'bg-zinc-700/40 text-zinc-400'
                   }`}
                 >
                   {l.status}
@@ -48,11 +48,11 @@ export function LessonsPanel() {
                 </span>
               </div>
               <p className="mt-2 text-xs leading-relaxed text-zinc-300">
-                <span className="font-semibold text-[#ff6b6b]">What went wrong: </span>
+                <span className="font-semibold text-[#FFB020]">What went wrong: </span>
                 {l.whatWentWrong}
               </p>
               <p className="mt-1 text-xs leading-relaxed text-zinc-300">
-                <span className="font-semibold text-[#32D74B]">Fix: </span>
+                <span className="font-semibold text-[#00B7FF]">Fix: </span>
                 {l.fix}
               </p>
               <p className="mt-1 text-xs leading-relaxed text-zinc-400">

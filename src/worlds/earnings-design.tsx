@@ -18,7 +18,9 @@ import { X } from 'lucide-react';
 export const EARN = {
   navy: '#060B1E', deepBlue: '#0A1B3D', panel: '#0B1226', card: '#0E1834',
   cyan: '#00B7FF', electric: '#2E7CF6', violet: '#8B5CFF',
-  gold: '#D4AF37', goldBright: '#FFD76A', amber: '#FFB020',
+  /* One colour-law gold (Lane 29): goldBright kept as a key for
+   * call-site compatibility, same canonical value — no second gold. */
+  gold: '#D9A441', goldBright: '#D9A441', amber: '#FFB020',
   silver: '#C7CEDA', muted: '#93A0B8',
 } as const;
 
@@ -59,7 +61,7 @@ export const QuestRing: React.FC<{
           {done}/{total}
         </text>
       </svg>
-      <span className="font-mono text-[9px] tracking-widest" style={{ color: EARN.muted }}>
+      <span className="font-mono text-[10px] tracking-widest" style={{ color: EARN.muted }}>
         {label}
       </span>
     </span>
@@ -73,7 +75,7 @@ export const EarnBadge: React.FC<{
   const color = { gold: EARN.goldBright, violet: EARN.violet, cyan: EARN.cyan,
     amber: EARN.amber, silver: EARN.silver }[tone];
   return (
-    <span className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[9px] tracking-wider"
+    <span className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] tracking-wider"
       style={{ borderColor: `${color}66`, color, background: `${color}14` }}>
       {children}
     </span>
@@ -87,10 +89,13 @@ export const PopSheet: React.FC<{
   provenance: string; nextAction: string;
   onClose: () => void; children: React.ReactNode;
 }> = ({ title, eyebrow, accent, provenance, nextAction, onClose, children }) => {
+  const closeRef = React.useRef<HTMLButtonElement>(null);
   useEffect(() => {
+    const prev = document.activeElement as HTMLElement | null;
+    closeRef.current?.focus();
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => { window.removeEventListener('keydown', onKey); prev?.focus?.(); };
   }, [onClose]);
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center"
@@ -108,7 +113,7 @@ export const PopSheet: React.FC<{
             </p>
             <h3 className="truncate text-2xl font-semibold text-white">{title}</h3>
           </div>
-          <button type="button" onClick={onClose} aria-label={`Close ${title}`}
+          <button ref={closeRef} type="button" onClick={onClose} aria-label={`Close ${title}`}
             className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full border border-white/25 text-white">
             <X className="h-4 w-4" />
           </button>

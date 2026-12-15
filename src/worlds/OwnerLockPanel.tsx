@@ -108,7 +108,7 @@ export function OwnerLockPanel() {
         <span
           className={`ml-auto rounded-full px-2 py-0.5 font-mono text-[10px] ${
             state === 'unlocked'
-              ? 'bg-[#32D74B]/15 text-[#32D74B]'
+              ? 'bg-[#00B7FF]/15 text-[#00B7FF]'
               : state === 'locked'
                 ? 'bg-[#FFB020]/15 text-[#FFB020]'
                 : state === 'not-set-up'
@@ -137,7 +137,7 @@ export function OwnerLockPanel() {
       <div className="space-y-2 text-xs">
         <div className="flex items-start gap-2">
           <ShieldCheck
-            className={`mt-0.5 h-4 w-4 shrink-0 ${googleReady ? 'text-[#32D74B]' : 'text-[#FFB020]'}`}
+            className={`mt-0.5 h-4 w-4 shrink-0 ${googleReady ? 'text-[#00B7FF]' : 'text-[#FFB020]'}`}
           />
           <div>
             <span className="font-semibold text-white">Step 1 — Google sign-in: </span>
@@ -156,7 +156,7 @@ export function OwnerLockPanel() {
         </div>
         <div className="flex items-start gap-2">
           <KeyRound
-            className={`mt-0.5 h-4 w-4 shrink-0 ${passwordSet ? 'text-[#32D74B]' : 'text-[#FFB020]'}`}
+            className={`mt-0.5 h-4 w-4 shrink-0 ${passwordSet ? 'text-[#00B7FF]' : 'text-[#FFB020]'}`}
           />
           <div>
             <span className="font-semibold text-white">Step 2 — App password: </span>
@@ -195,7 +195,7 @@ export function OwnerLockPanel() {
               </p>
             )}
             {googleTestError && (
-              <p className="mt-2 rounded-lg bg-[#FF3B30]/10 px-3 py-2 text-[#FF6B61]">
+              <p className="mt-2 rounded-lg bg-[#FFB020]/10 px-3 py-2 text-[#FFB020]">
                 {googleTestError}
               </p>
             )}

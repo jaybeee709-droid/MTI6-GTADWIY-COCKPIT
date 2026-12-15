@@ -19,6 +19,9 @@ import {
   type ToolEquipment,
 } from '../tool-router-equip';
 import { getDecisionLog, summary } from '../tool-router';
+import {
+  confirmStarGrants, revokeStarGrants, starGrantState,
+} from '../tool-router-grants';
 import { SPACE_BG } from './CryptoWorld';
 
 const CONNECTED_STYLE: Record<ToolEquipment['connected'], string> = {
@@ -30,10 +33,13 @@ const CONNECTED_STYLE: Record<ToolEquipment['connected'], string> = {
 const ACTORS: ActorKind[] = ['star', 'principal', 'angel', 'worker', 'micro-worker'];
 
 export function ToolsBoardPanel() {
-  const equipment = useMemo(() => listEquipment(), []);
-  const s = useMemo(() => summary(), []);
-  const decisions = useMemo(() => getDecisionLog(), []);
-  const profiles = useMemo(() => ACTORS.map((k) => capabilityProfile(k)), []);
+  const [tick, setTick] = useState(0);
+  const equipment = useMemo(() => listEquipment(), [tick]);
+  const s = useMemo(() => summary(), [tick]);
+  const decisions = useMemo(() => getDecisionLog(), [tick]);
+  const profiles = useMemo(() => ACTORS.map((k) => capabilityProfile(k)), [tick]);
+  const grantState = useMemo(() => starGrantState(), [tick]);
+  const [grantMsg, setGrantMsg] = useState('');
   const [sel, setSel] = useState<ToolEquipment | null>(null);
 
   return (
@@ -94,6 +100,55 @@ export function ToolsBoardPanel() {
           </div>
         </div>
       )}
+
+      <div className="rounded-lg border border-[#FFB020]/40 bg-[#0b0b12] p-3 font-mono text-[11px] leading-relaxed text-white/75">
+        <div className="text-xs font-semibold text-[#FFB020]">
+          OWNER GRANT CONFIRMATION — STAR (PREP)
+        </div>
+        <div>
+          proposed {grantState.proposed} · confirmable {grantState.confirmable} · available{' '}
+          {grantState.available} · scope {grantState.scopeInForce ? 'IN-FORCE' : 'NOT CONFIRMED'}
+        </div>
+        <div className="text-white/50">
+          Availability is 0 until you confirm. Grants are session-only (in-memory): a reload
+          returns availability to 0, grant events remain as history. wallet-watch-read stays
+          excluded while NOT_CONNECTED. Angel tools stay proposal-only (RQ5). Nothing grants
+          on mount — only your tap below.
+        </div>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <button
+            type="button"
+            className="min-h-[44px] rounded-lg border border-[#00B7FF]/50 bg-[#00B7FF]/10 px-4 font-mono text-xs text-[#00B7FF]"
+            onClick={() => {
+              try {
+                const r = confirmStarGrants('owner');
+                setGrantMsg(
+                  'Confirmed ' + r.confirmedTools.length + ' tool(s); already granted ' +
+                  r.alreadyGranted.length + '; skipped NOT_CONNECTED ' +
+                  r.skippedNotConnected.join(', ') + '.',
+                );
+              } catch (e) { setGrantMsg(String(e)); }
+              setTick((t) => t + 1);
+            }}
+          >
+            CONFIRM STAR GRANTS (OWNER)
+          </button>
+          <button
+            type="button"
+            className="min-h-[44px] rounded-lg border border-white/20 bg-[#101010] px-4 font-mono text-xs text-white/70"
+            onClick={() => {
+              try {
+                const r = revokeStarGrants('owner');
+                setGrantMsg('Revoked ' + r.revokedTools.length + ' tool(s); availability back to 0.');
+              } catch (e) { setGrantMsg(String(e)); }
+              setTick((t) => t + 1);
+            }}
+          >
+            REVOKE
+          </button>
+        </div>
+        {grantMsg && <div className="mt-2 break-words text-white/60">{grantMsg}</div>}
+      </div>
 
       <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-3">
         {profiles.map((p) => (

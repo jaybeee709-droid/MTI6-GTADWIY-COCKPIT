@@ -53,13 +53,13 @@ export const EarningsVenturesPanel: React.FC = () => {
         <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
           <div className="rounded-xl border border-[#2E7CF6]/20 bg-[#0E1834]/80 p-3">
             <p className="flex items-center gap-2 text-xs font-semibold text-white">
-              <Lock className="h-4 w-4 text-[#FFB800]" /> Profits-only funding gate — {profits.state}
+              <Lock className="h-4 w-4 text-[#D9A441]" /> Profits-only funding gate — {profits.state}
             </p>
             <p className="mt-1 text-xs text-[#B8B8B8]">{profits.reason}</p>
           </div>
           <div className="rounded-xl border border-[#2E7CF6]/20 bg-[#0E1834]/80 p-3">
             <p className="flex items-center gap-2 text-xs font-semibold text-white">
-              <Lock className="h-4 w-4 text-[#FFB800]" /> $3M Sovereign Campus trigger — {sovereign.triggerState}
+              <Lock className="h-4 w-4 text-[#D9A441]" /> $3M Sovereign Campus trigger — {sovereign.triggerState}
             </p>
             <p className="mt-1 text-xs text-[#B8B8B8]">
               Unlocks only on sourced VERIFIED wealth at or above $3,000,000, for Daniel
@@ -125,7 +125,7 @@ export const EarningsVenturesPanel: React.FC = () => {
                   </button>
                 </div>
                 <p className="mt-1 text-xs text-[#B8B8B8]">{s.note}</p>
-                {isPinned && <p className="mt-1 text-[11px] text-[#8B5CFF]">Pinned this session</p>}
+                {isPinned && <p className="mt-1 text-[11px] text-[#B79CFF]">Pinned this session</p>}
               </div>
             );
           })}

@@ -15,7 +15,7 @@ import {
   type MiningGiftEntry, type MiningGiftType,
 } from '../mining-gift-discovery';
 
-const GOLD = '#FFB800';
+const GOLD = '#D9A441';
 const AMBER = '#FFB020';
 
 const typeBadge = (t: MiningGiftType): string =>
@@ -40,7 +40,7 @@ export const MiningGiftPanel: React.FC = () => {
 
   return (
     <section aria-label="Mining and gift discovery catalogue"
-      className="space-y-4 rounded-2xl border border-[#FFB800]/30 bg-[#101010] p-4">
+      className="space-y-4 rounded-2xl border border-[#D9A441]/30 bg-[#101010] p-4">
       <div className="space-y-1">
         <h3 className="flex flex-wrap items-center gap-2 text-sm font-semibold text-white">
           <Pickaxe className="h-4 w-4" style={{ color: GOLD }} />
@@ -65,7 +65,7 @@ export const MiningGiftPanel: React.FC = () => {
             aria-pressed={filter === t}
             className={`min-h-[44px] rounded-full border px-3 font-mono text-[10px] ${
               filter === t
-                ? 'border-[#FFB800] bg-[#FFB800]/15 text-white'
+                ? 'border-[#D9A441] bg-[#D9A441]/15 text-white'
                 : 'border-white/15 bg-[#151515] text-[#B8B8B8]'}`}>
             {t === 'ALL' ? `ALL ${summary.total}` : `${typeBadge(t)} ${summary.byType[t]}`}
           </button>
@@ -78,7 +78,7 @@ export const MiningGiftPanel: React.FC = () => {
             className={`space-y-2 rounded-2xl border bg-[#151515] p-3 text-left ${
               entry.type === 'CLOSED_DO_NOT_JOIN' ? 'border-[#FFB020]/60' : 'border-white/10'}`}>
             <span className="flex flex-wrap items-center gap-1.5">
-              <span className="rounded-full border border-[#FFB800]/40 bg-[#FFB800]/10 px-2 py-0.5 font-mono text-[9px] text-white">
+              <span className="rounded-full border border-[#D9A441]/40 bg-[#D9A441]/10 px-2 py-0.5 font-mono text-[9px] text-white">
                 {typeBadge(entry.type)}
               </span>
               <span className="rounded-full border border-[#8B5CFF]/40 bg-[#8B5CFF]/10 px-2 py-0.5 font-mono text-[9px] text-[#C9B3FF]">
@@ -119,7 +119,7 @@ export const MiningGiftPanel: React.FC = () => {
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-3 sm:items-center"
           role="dialog" aria-modal="true" aria-label={`${selected.name} brief`}
           onClick={() => setSelected(null)}>
-          <div className="max-h-[88vh] w-full max-w-lg space-y-3 overflow-y-auto rounded-2xl border border-[#FFB800]/40 bg-[#101010] p-4"
+          <div className="max-h-[88vh] w-full max-w-lg space-y-3 overflow-y-auto rounded-2xl border border-[#D9A441]/40 bg-[#101010] p-4"
             onClick={(ev) => ev.stopPropagation()}>
             <div className="flex items-start justify-between gap-3">
               <div className="space-y-1">

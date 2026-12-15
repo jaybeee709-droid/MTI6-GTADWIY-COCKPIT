@@ -259,7 +259,7 @@ function PinnedListRow(props: { panel: PinnedPanel }): React.ReactNode {
         >
           {panel.title}
         </span>
-        <span style={{ fontSize: 11, color: panel.open ? '#32D74B' : '#9ca3af' }}>
+        <span style={{ fontSize: 11, color: panel.open ? '#00B7FF' : '#9ca3af' }}>
           {panel.open ? 'Open' : 'Closed'}
         </span>
       </div>
@@ -272,7 +272,7 @@ function PinnedListRow(props: { panel: PinnedPanel }): React.ReactNode {
         <div
           style={{
             fontSize: 11,
-            color: cast.status === 'active' ? '#c4b5fd' : '#fbbf24',
+            color: cast.status === 'active' ? '#c4b5fd' : '#FFB020',
             marginTop: 2,
           }}
         >

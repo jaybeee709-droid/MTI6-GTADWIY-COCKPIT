@@ -84,7 +84,7 @@ export const EarningsSitemapPanel: React.FC<{
             className={`min-h-[44px] flex-1 rounded-lg border bg-[#0E1834]/80 px-3 py-2 text-left flex items-center justify-between gap-2 ${
               selected?.id === node.id ? 'border-[#00B7FF]' : 'border-[#2E7CF6]/20'}`}>
             <span className="text-xs font-semibold text-white">{node.label}</span>
-            <span className={`shrink-0 rounded border px-1.5 py-0.5 font-mono text-[9px] ${STATE_STYLE[node.state]}`}>
+            <span className={`shrink-0 rounded border px-1.5 py-0.5 font-mono text-[10px] ${STATE_STYLE[node.state]}`}>
               {node.state}
             </span>
           </button>
@@ -145,7 +145,7 @@ export const EarningsSitemapPanel: React.FC<{
             <>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-sm font-semibold text-white">{selected.label}</h3>
-                <span className={`rounded border px-1.5 py-0.5 font-mono text-[9px] ${STATE_STYLE[selected.state]}`}>
+                <span className={`rounded border px-1.5 py-0.5 font-mono text-[10px] ${STATE_STYLE[selected.state]}`}>
                   {selected.state}
                 </span>
               </div>
@@ -161,7 +161,7 @@ export const EarningsSitemapPanel: React.FC<{
               <dl className="space-y-1 font-mono text-[10px] leading-relaxed">
                 {(['screen', 'dashboard', 'bots', 'opportunities', 'mapFilter'] as const).map((key) => (
                   <div key={key} className="rounded bg-[#0E1834]/80 border border-[#2E7CF6]/20 px-2 py-1.5">
-                    <dt className={key === 'bots' ? 'text-[#8B5CFF]' : 'text-[#00B7FF]'}>
+                    <dt className={key === 'bots' ? 'text-[#B79CFF]' : 'text-[#00B7FF]'}>
                       {key.toUpperCase()} · {selected.seams[key].state} · {selected.seams[key].ref}
                     </dt>
                     <dd className="text-[#B8B8B8]">{selected.seams[key].note}</dd>

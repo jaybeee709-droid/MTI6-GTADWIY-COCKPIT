@@ -33,7 +33,7 @@ const KIND_TONE: Record<string, string> = {
   KEY_NOTICE: 'bg-[#FFB020]/15 text-[#FFB020]',
   DEPLOY_NOTICE: 'bg-[#00B7FF]/15 text-[#7FD4FF]',
   PAPER: 'bg-zinc-700/40 text-zinc-300',
-  DIRECTIVE: 'bg-[#ff6b6b]/15 text-[#ff6b6b]',
+  DIRECTIVE: 'bg-[#8B5CFF]/15 text-[#8B5CFF]',
 };
 
 const STATE_TONE: Record<ProjectKnowledgeDisplayState, string> = {
@@ -255,7 +255,7 @@ export function ProjectKnowledgePanel() {
             ADD TO PROJECT KNOWLEDGE
           </button>
         </form>
-        {notice ? <p className={`mt-2 text-xs ${notice.tone === 'ok' ? 'text-[#7FD4FF]' : 'text-[#ff6b6b]'}`}>{notice.text}</p> : null}
+        {notice ? <p className={`mt-2 text-xs ${notice.tone === 'ok' ? 'text-[#7FD4FF]' : 'text-[#FFB020]'}`}>{notice.text}</p> : null}
       </details>
 
       <details className="mt-5 border-t border-[#2a2a3a] pt-4">

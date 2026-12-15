@@ -105,7 +105,7 @@ export const EarningsEnginePanel: React.FC<{
                 className={`${chip} ${layerFilter === layer ? 'border-white' : 'border-white/15'}`}
                 style={{ color: rule.colour }}>
                 {rule.label.toUpperCase()} · {counts.state === 'NO_DATA' ? 'NO_DATA' : counts.byLayer[layer]}
-                <span className="block text-[9px] text-[#B8B8B8]">{rule.gate}</span>
+                <span className="block text-[10px] text-[#B8B8B8]">{rule.gate}</span>
               </button>
             );
           })}
@@ -148,7 +148,7 @@ export const EarningsEnginePanel: React.FC<{
               {' '}· {enginePinFor(rec) ? `PIN ${rec.placeLabel ?? ''}` : 'NO_PIN (no sourced location)'}
               {' '}· source: {rec.source} · found by {rec.discoveredBy}
             </span>
-            <span className="block font-mono text-[9px] text-white/50">
+            <span className="block font-mono text-[10px] text-white/50">
               {INTELLIGENCE_DIMENSIONS.map((d) => `${d.replace(/_/g, ' ')}: ${rec.intelligence[d]}`).join(' · ')}
             </span>
           </button>

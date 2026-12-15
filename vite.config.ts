@@ -75,6 +75,18 @@ export default defineConfig({
             },
           },
           {
+            // Lane 30: STAR portrait/expression assets extracted
+            // from base64-in-entry to public/star/*.webp — cache
+            // on first view so the orb works offline after that.
+            urlPattern: /\/star\/[^/]+\.webp$/,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'mti6-star-assets',
+              expiration: { maxEntries: 8, maxAgeSeconds: 30 * 24 * 60 * 60 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
             // API/data responses are never SW-cached: cached
             // prices or telemetry would fake freshness.
             urlPattern: /\/api\//,
@@ -104,11 +116,20 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     sourcemap: false,
+    // Lane 12 perf pass 2: skip gzip size reporting (build time
+    // only) and the modulepreload polyfill (evergreen target).
+    target: 'es2022',
+    reportCompressedSize: false,
+    modulePreload: { polyfill: false },
     rollupOptions: {
       output: {
         // Lane L: deterministic lazy-chunk names so the PWA
         // precache can exclude world chunks (runtime-cached
         // instead) while the entry stays precached.
+        // Lane 12 perf pass 2 evaluated manualChunks vendor
+        // split (entry 4514 -> 3903 kB + vendor 608 kB) and
+        // rejected it: route-smoke loads the entry as a
+        // self-contained bundle, and precache total is unchanged.
         chunkFileNames: 'assets/world-[name]-[hash].js',
       },
     },

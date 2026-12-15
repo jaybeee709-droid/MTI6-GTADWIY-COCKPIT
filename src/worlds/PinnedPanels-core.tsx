@@ -297,8 +297,8 @@ export const STALE_NOTE_STYLE: React.CSSProperties = {
   flexShrink: 0,
   padding: '6px 12px',
   fontSize: 11,
-  color: '#fbbf24',
-  background: 'rgba(251,191,36,0.08)',
+  color: '#FFB020',
+  background: 'rgba(255,176,32,0.08)',
   borderBottom: '1px solid #2a3348',
 };
 

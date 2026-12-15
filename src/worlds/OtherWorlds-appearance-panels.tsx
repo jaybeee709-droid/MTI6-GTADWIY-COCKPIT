@@ -122,7 +122,7 @@ export const AppearanceStudioPanels: React.FC<AppearanceStudioPanelsProps> = ({ 
     
           {section(
             'Dynamic Living World',
-            'The cockpit reacts to real state without opening settings. Alert mood fires only from a CONFIRMED-or-ACTIVE CRITICAL alert (the same bar as the map turning red). Profit mood has no live source — no profit is recorded anywhere in this build — so it is unwired and says so, rather than faking a gold glow.',
+            'The cockpit reacts to real state without opening settings. Alert mood fires only from a verified active alert — ACTIVE with a CONFIRMED step and recorded evidence (the same canonical bar as the map turning red). Profit mood has no live source — no profit is recorded anywhere in this build — so it is unwired and says so, rather than faking a gold glow.',
             <div className="space-y-2 text-xs text-[#B8B8B8]">
               <label className="flex items-center gap-2">
                 <input type="checkbox" checked={a.dynamicMood} onChange={(e) => set({ dynamicMood: e.target.checked })} />
@@ -179,7 +179,7 @@ export const AppearanceStudioPanels: React.FC<AppearanceStudioPanelsProps> = ({ 
                         <button
                           type="button"
                           onClick={() => set({ activeWallpaper: m.id })}
-                          className={`rounded-lg px-2.5 py-1.5 text-[11px] font-semibold ${a.activeWallpaper === m.id ? 'bg-[#32D74B]/20 text-[#32D74B]' : 'bg-[#00B7FF]/20 text-[#00B7FF]'}`}
+                          className={`rounded-lg px-2.5 py-1.5 text-[11px] font-semibold ${a.activeWallpaper === m.id ? 'bg-[#00B7FF]/20 text-[#00B7FF]' : 'bg-[#00B7FF]/20 text-[#00B7FF]'}`}
                         >
                           {a.activeWallpaper === m.id ? 'Active' : 'Apply'}
                         </button>

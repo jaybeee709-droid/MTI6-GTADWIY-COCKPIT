@@ -7,7 +7,8 @@
  * Existing reads only (live-data-rpc / live-data-acquisition);
  * no new source, key, endpoint, pin or node is invented.
  *
- * Colour law on the Globe: green only a measured LIVE row,
+ * Colour law on the Globe: cyan a measured LIVE row (green is
+ * verified/profit only — freshness is not verification),
  * amber UNREACHABLE / CHAIN_MISMATCH, grey UNMEASURED /
  * NOT_CONNECTED / NO_DATA. Red stays reserved for a CONFIRMED
  * + ACTIVE alert and is never used here. */
@@ -18,6 +19,7 @@ import { fetchAcquisition } from '../live-data-acquisition';
 import { rpcStarLine, type RpcTier } from '../rpc-federation';
 import { acquisitionStarLine, compliantCrawlerStarLine } from '../data-acquisition';
 import { ProvenanceChip } from '../ProvenanceChip';
+import { WirelessRpcPanel } from './WirelessRpcPanel';
 import {
   INFRA_LAW_LINE, INFRA_NO_PINS_LINE, infraAcquisitionLine,
   infraHeadline, infraMeasuredCounts, infraTierRows,
@@ -25,7 +27,7 @@ import {
 } from '../globe-infrastructure';
 
 const stateColor = (st: string) =>
-  st === 'LIVE' ? 'text-[#32D74B]'
+  st === 'LIVE' ? 'text-[#00B7FF]'
     : st === 'UNREACHABLE' || st === 'CHAIN_MISMATCH' ? 'text-[#FFB020]'
       : 'text-[#B8B8B8]';
 
@@ -81,7 +83,7 @@ export const GlobeInfrastructurePanel: React.FC<{
             <span className="block font-mono text-[10px] text-[#00B7FF]">
               {t.title} · {t.endpoints} endpoints · {t.verified} verified
             </span>
-            <span className={`mt-1 block font-mono text-[10px] font-bold ${t.measured && t.measured.live > 0 ? 'text-[#32D74B]' : t.measured && (t.measured.unreachable > 0 || t.measured.mismatch > 0) ? 'text-[#FFB020]' : 'text-[#B8B8B8]'}`}>
+            <span className={`mt-1 block font-mono text-[10px] font-bold ${t.measured && t.measured.live > 0 ? 'text-[#00B7FF]' : t.measured && (t.measured.unreachable > 0 || t.measured.mismatch > 0) ? 'text-[#FFB020]' : 'text-[#B8B8B8]'}`}>
               {t.measured
                 ? `${t.measured.live} LIVE · ${t.measured.unreachable} UNREACHABLE · ${t.measured.mismatch} MISMATCH · ${t.measured.unmeasured} UNMEASURED · ${t.measured.notConnected} NOT_CONNECTED`
                 : t.stateLabel}
@@ -130,6 +132,7 @@ export const GlobeInfrastructurePanel: React.FC<{
         <ProvenanceChip obs={acq.obs} compact />
       </div>
 
+      <WirelessRpcPanel />
       <p className="font-mono text-[10px] leading-relaxed text-[#B8B8B8]">{INFRA_LAW_LINE}</p>
       {onOpenCrypto && (
         <button type="button" onClick={onOpenCrypto}

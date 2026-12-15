@@ -122,7 +122,7 @@ export function NetlifyPanel(): React.ReactElement {
             {version.state === 'checking' ? (
               <span>CHECKING…</span>
             ) : version.state === 'read' ? (
-              <span className="text-[#32D74B]">{version.value}</span>
+              <span className="text-[#00B7FF]">{version.value}</span>
             ) : (
               <span className="text-[#FFB020]">UNKNOWN</span>
             )}{' '}
@@ -155,7 +155,7 @@ export function NetlifyPanel(): React.ReactElement {
             {gateway.state === 'checking' ? (
               <StatusPill status="CHECKING…" tone="neutral" />
             ) : gateway.state === 'ok' ? (
-              <StatusPill status="CONNECTED" tone="ok" />
+              <StatusPill status="CONNECTED" tone="live" />
             ) : (
               <StatusPill status="NOT_CONNECTED" tone="bad" />
             )}
@@ -189,7 +189,7 @@ export function NetlifyPanel(): React.ReactElement {
               className="flex flex-wrap items-center gap-2 font-mono text-[11px] leading-relaxed text-[#B8B8B8]"
             >
               <span className="text-white">{name}</span>
-              <StatusPill status="CONFIGURED" tone="ok" />
+              <StatusPill status="CONFIGURED" tone="live" />
               {name === 'MTI6_TWITCH_CLIENT_ID' ? (
                 <span>(public client ID — not secret-marked)</span>
               ) : null}

@@ -41,12 +41,12 @@ function loadVisits(): Record<string, number> {
 }
 
 const Chip: React.FC<{ children: React.ReactNode; tone?: string }> = ({ children, tone }) => (
-  <span className={`inline-block rounded border px-1.5 py-0.5 font-mono text-[9px] ${tone ?? 'border-white/20 text-[#B8B8B8]'}`}>
+  <span className={`inline-block rounded border px-1.5 py-0.5 font-mono text-[10px] ${tone ?? 'border-white/20 text-[#B8B8B8]'}`}>
     {children}
   </span>
 );
 const AMBER = 'border-[#FFB020]/50 text-[#FFB020]';
-const PURPLE = 'border-[#8B5CFF]/50 text-[#8B5CFF]';
+const PURPLE = 'border-[#8B5CFF]/50 text-[#B79CFF]';
 
 const ListBlock: React.FC<{ title: string; items: string[] }> = ({ title, items }) => (
   <div className="rounded-lg border border-[#2E7CF6]/20 bg-[#0E1834]/80 p-3">
@@ -94,7 +94,7 @@ export const EarningsScreensPanel: React.FC = () => {
             <span className="space-y-1">
               <EarnBadge tone="gold"><Sparkles className="h-3 w-3" />
                 {explorerTier(progress.visited, progress.total)}</EarnBadge>
-              <span className="block font-mono text-[9px]" style={{ color: EARN.muted }}>
+              <span className="block font-mono text-[10px]" style={{ color: EARN.muted }}>
                 TIER FROM RECORDED VISITS ONLY
               </span>
             </span>
@@ -197,7 +197,7 @@ export const EarningsScreensPanel: React.FC = () => {
                         <p className="text-xs font-semibold text-white">{sub.label}</p>
                         <button type="button" onClick={() => togglePin(key)} aria-pressed={isPinned}
                           aria-label={`${isPinned ? 'Unpin' : 'Pin'} ${sub.label} sublayer`}
-                          className="flex min-h-[44px] items-center gap-1 rounded border border-white/20 px-2 font-mono text-[9px] text-white">
+                          className="flex min-h-[44px] items-center gap-1 rounded border border-white/20 px-2 font-mono text-[10px] text-white">
                           <Pin className="h-3 w-3" /> {isPinned ? 'PINNED' : 'PIN'}
                         </button>
                       </div>
