@@ -4,12 +4,12 @@
 // he/him Daniel portrait, canonical 12 Tribe, 7 approved Angels, roles are assignments never renames, photoreal Phase 2
 // PLANNED, voice mimic consent-only own voice, execution off.
 import { readFileSync } from 'node:fs';
-import { finish, makeChecks } from './workforce-test-helpers.mjs';
+import { finish, loadBundled, makeChecks } from './workforce-test-helpers.mjs';
 
 const { check, report } = makeChecks('Bot Presence v4');
-/* Logic module is import-free with erasable types only, so Node
- * type-stripping loads the real module directly (no bundler). */
-const m = await import('../packages/knowledge-data/src/bot-presence-v4.ts');
+/* Logic module imports the angel registry (extensionless), so
+ * bundle it like the other suites instead of Node type-stripping. */
+const m = await loadBundled('packages/knowledge-data/src/bot-presence-v4.ts', 'bot-presence-v4');
 const ui = readFileSync('src/worlds/BotPresenceBoard.tsx', 'utf8');
 const ops = readFileSync('src/worlds/BotOperations.tsx', 'utf8');
 

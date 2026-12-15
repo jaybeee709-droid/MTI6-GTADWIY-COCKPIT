@@ -13,7 +13,7 @@ const doc = read('docs/DEX58-IMMERSIVE.md');
 check('counts exact 53/58 + 2 structured, modes 31, bots 58/58',
   panel.includes('livePanels: 53') && panel.includes('structured: 2') &&
   panel.includes('modeScreens: 31') && panel.includes('botsPresent: 58') &&
-  doc.includes('53/58 live-leg') || doc.includes('53/58'));
+  (doc.includes('53/58 live-leg') || doc.includes('53/58')));
 check('counts exact 53/58 live-leg + 2 structured + 3 gated/no-feed + 0 no-live-leg, modes 31, bots 58/58',
   panel.includes('livePanels: 53') && panel.includes('structured: 2') &&
   panel.includes('modeScreens: 31') && panel.includes('botsPresent: 58') &&

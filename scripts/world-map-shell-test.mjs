@@ -43,11 +43,11 @@ check('chat floating bottom-right above drawers, safe-area orb, rounded-full img
 check('named left edge tabs', ['Layers','Intelligence','Earnings','Bot Activity','Alerts'].every(n=>core.includes(`label:'${n}'`)));
 check('named right edge tabs', ['Data Sources','Filters','View Modes','Analytics','Missions'].every(n=>core.includes(`label:'${n}'`)));
 check('edge tab slide-out + auto-collapse', core.includes('tabPanel') && core.includes('setOpenTab(null)'));
-check('alerts red only ACTIVE, CONFIRMED amber (globe+orb+shell)',
-  core.includes("a.state === 'ACTIVE'") && core.includes("a.state==='CONFIRMED'?'border-[#FFB020]")
-  && !core.includes("a.state === 'CONFIRMED' || a.state === 'ACTIVE'")
-  && orb.includes("a.state === 'ACTIVE'") && orb.includes("'confirmed' ? '#FFB020'")
-  && readFileSync('src/app-shell-state.ts', 'utf8').includes("a.state === 'ACTIVE' && a.severity === 'CRITICAL'")
+check('alerts red only verified ACTIVE+CONFIRMED+evidence, CONFIRMED amber (globe+orb+shell)',
+  core.includes("isCanonicalRedAlert(a)?'border-[#FF3B30]") && core.includes("a.state==='CONFIRMED'?'border-[#FFB020]")
+  && !core.includes("a.state === 'CONFIRMED' || a.state === 'ACTIVE'") && !core.includes('isRedAlert')
+  && orb.includes('alerts.some((a) => isVerifiedActiveAlert(a))') && orb.includes("'confirmed' ? '#FFB020'") && !orb.includes('isRedAlert')
+  && readFileSync('src/app-shell-state.ts', 'utf8').includes('store.alerts.some((a) => isVerifiedActiveAlert(a))')
   && readFileSync('src/appearance.css', 'utf8').includes("[data-mti6-mood='confirmed']"));
 check('talk exact context restore', core.includes('savedContextRef') && core.includes('closeTalk'));
 check('multi-bot participant windows', talk.includes('ParticipantWindows') && talk.includes('PARTICIPANT WINDOWS'));

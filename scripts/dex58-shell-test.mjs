@@ -16,16 +16,12 @@ const {
 
 const { check, report } = makeChecks('DEX58 immersive shell');
 const c = dex58Counts();
-check('counts measured distinct 53/58 live + 2 structured, modes 31, bots 58/58',
-  c.live === 53 && c.structured === 2 && c.total === 58 && c.modes === 31 && c.bots === 58,
-  JSON.stringify(c));
-check('counts line never collapses to 58 live',
-  /52\/58 LIVE-LEG \+ 2 STRUCTURED \+ 3 GATED\/NO-FEED \+ 0 NO LIVE LEG/.test(dex58CountsLine()));
-check('counts measured distinct 53/58 live-leg + 2 structured + 3 gated/no-feed + 0 no-live-leg, modes 31, bots 58/58',
+check('counts measured distinct 53/58 live-leg + 2 structured + 3 gated/no-feed + 0 no live leg, modes 31, bots 58/58',
   c.live === 53 && c.gatedOrNoFeed === 3 && c.noLiveLeg === 0 && c.structured === 2 && c.total === 58 && c.modes === 31 && c.bots === 58,
   JSON.stringify(c));
 check('counts line never collapses to 58 live',
-  /52\/58 LIVE-LEG \+ 2 STRUCTURED \+ 3 GATED\/NO-FEED \+ 0 NO-LIVE-LEG/.test(dex58CountsLine()));
+  dex58CountsLine() === '53/58 LIVE-LEG + 2 STRUCTURED + 3 GATED/NO-FEED + 0 NO LIVE LEG · MODES 31 · BOTS 58/58',
+  dex58CountsLine());
 check('structured screens read STRUCTURED, opened/live read LIVE_PANEL, stray UNKNOWN',
   dex58ScreenState('globe') === 'STRUCTURED' && dex58ScreenState('encyclopedia') === 'STRUCTURED' &&
   ['identity', 'gamefi', 'socialfi'].every((id) => dex58ScreenState(id) === 'LIVE_PANEL') &&
@@ -40,16 +36,13 @@ check('shell dock 3 layers, pin toggles without duplicates, unknown refused',
   JSON.stringify(toggleDex58Pin(['truth'], 'depth')) === '["truth","depth"]' &&
   JSON.stringify(toggleDex58Pin(['truth'], 'truth')) === '[]' &&
   JSON.stringify(toggleDex58Pin(['truth'], 'nope')) === '["truth"]');
-check('weakest-live notes: 17 thin live screens, none structured',
+check('weakest-live notes: 17 thin screens, none structured/unknown',
   Object.keys(WEAKEST_LIVE_NOTES).length === 17 &&
-  Object.keys(WEAKEST_LIVE_NOTES).every((id) => ['LIVE_PANEL','GATED_OR_NO_FEED','NO_LIVE_LEG'].includes(dex58ScreenState(id))));
-check('futures/options notes refuse dated/chain claims',
-check('weakest-live notes: 14 thin live screens, none structured',
-  Object.keys(WEAKEST_LIVE_NOTES).length === 14 &&
-  Object.keys(WEAKEST_LIVE_NOTES).every((id) => dex58ScreenState(id) === 'LIVE_PANEL'));
-check('futures note refuses dated claims; options is no-live-leg shell',
+  Object.keys(WEAKEST_LIVE_NOTES).every((id) => ['LIVE_PANEL','GATED_OR_NO_FEED'].includes(dex58ScreenState(id))));
+check('futures/options notes refuse dated/Greeks claims; options live on Deribit leg',
   /NOT_CONNECTED/.test(WEAKEST_LIVE_NOTES.futures.notObserved) &&
-  dex58ScreenState('options') === 'NO_LIVE_LEG');
+  /No Greeks/.test(WEAKEST_LIVE_NOTES.options.notObserved) &&
+  dex58ScreenState('options') === 'LIVE_PANEL');
 check('every note observes + not-observed + next evidence',
   Object.values(WEAKEST_LIVE_NOTES).every((n) =>
     n.observes.trim() && n.notObserved.trim() && n.nextEvidence.trim()));
@@ -76,6 +69,5 @@ check('shell truth strip: distinct counts, UNKNOWN never zero, execution disable
   /EXECUTION DISABLED/.test(shell) && /DANIEL SIGNS/.test(shell));
 check('stale 35 LIVE / 23 STRUCTURED index line fixed to measured counts',
   !/35 LIVE/.test(index) && !/23 STRUCTURED/.test(index) &&
-  /52\/58 LIVE-LEG \+ 2 STRUCTURED \+ 3 GATED\/NO-FEED \+ 0 NO LIVE LEG · MODES 31 · BOTS 58\/58/.test(index));
-  /52\/58 LIVE-LEG \+ 2 STRUCTURED \+ 3 GATED\/NO-FEED \+ 0 NO-LIVE-LEG · MODES 31 · BOTS 58\/58/.test(index));
+  /53\/58 LIVE-LEG \+ 2 STRUCTURED \+ 3 GATED\/NO-FEED \+ 0 NO LIVE LEG · MODES 31 · BOTS 58\/58/.test(index));
 report();

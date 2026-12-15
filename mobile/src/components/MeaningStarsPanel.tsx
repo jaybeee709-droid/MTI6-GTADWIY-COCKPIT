@@ -25,7 +25,8 @@ import {
 import {
   constellationOverlaps, parseStarQuery, recordedConstellationsFromGroups,
   resolveStarView, starFreshness, starMemberships,
-  starRelationshipLines, summarizeStarUniverse, POSITIONAL_HUB_LABEL,
+  starRelationshipGraph, starRelationshipLines, summarizeStarUniverse,
+  POSITIONAL_HUB_LABEL,
   type RecordedStarGroup, type StarQuery,
 } from '../../../packages/knowledge-data/src/meaning-stars-depth';
 
@@ -106,6 +107,11 @@ export default function MeaningStarsPanel() {
   const recorded = recordedConstellationsFromGroups(RECORDED_GROUPS);
   const memberships = starMemberships(recorded.constellations);
   const overlaps = constellationOverlaps(recorded.constellations);
+  /* Recorded relationship graph (shared contract): edges only
+   * from RECORDED constellations; unconnected registry reads
+   * UNKNOWN in the quest tile below, never a measured zero. */
+  const relationshipGraph = starRelationshipGraph(
+    recorded.constellations, RECORDED_STARS);
   const selected = selectedId ? byId.get(selectedId) ?? null : null;
   const selectedRelations = selected
     ? starRelationshipLines(selected.starId, recorded.constellations, RECORDED_STARS)
@@ -139,6 +145,7 @@ export default function MeaningStarsPanel() {
     { id: 'constellations', label: 'Recorded constellations', value: questValue(recorded.constellations.length) },
     { id: 'memberships', label: 'Star memberships', value: questValue(memberships.length) },
     { id: 'overlaps', label: 'Recorded overlaps', value: questValue(overlaps.length) },
+    { id: 'edges', label: 'Recorded relationship edges', value: questValue(relationshipGraph.edges.length) },
     { id: 'viewed', label: 'Viewed this session', value: String(viewedIds.size) },
   ];
 

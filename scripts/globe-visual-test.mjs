@@ -1,6 +1,7 @@
 // Lane P (2026-12-14): Globe visual — universe entry cards + header/core
 // colour law. Source-contract checks only (no bundling): the cards quote
-// measured pins distinctly (DEX 53/58 live + 5 structured, modes 31,
+// measured pins distinctly (DEX 53 live-leg + 2 structured + 3
+// gated/no-feed + 0 no-live-leg = 58, modes 31,
 // bots 58/58, 7 ANGELS, wallet NOT_CONNECTED, encyclopedia UNVERIFIED),
 // never use verified-green #32D74B for presence or alarm red, keep 44px
 // touch targets in a 2-col phone grid; GlobeHeader imports/renders the
@@ -9,7 +10,10 @@
 // wraps within the viewport, and no mic emoji remains.
 // Run from the worktree root: node scripts/globe-visual-test.mjs
 import { existsSync, readFileSync } from 'node:fs';
-import { makeChecks, finish } from './workforce-test-helpers.mjs';
+import { loadBundled, makeChecks, finish, installLocalStorageShim } from './workforce-test-helpers.mjs';
+installLocalStorageShim();
+const { dex58Counts } = await loadBundled('src/dex58-immersive.ts', 'dex58-immersive-globe-visual');
+const DEX = dex58Counts();
 
 const { check, report } = makeChecks('Globe visual (Lane P)');
 const read = (p) => (existsSync(p) ? readFileSync(p, 'utf8') : '');
@@ -36,10 +40,15 @@ const cardsPath = 'src/worlds/GlobeUniverseCards.tsx';
 check('cards: GlobeUniverseCards.tsx exists', existsSync(cardsPath));
 const cards = read(cardsPath);
 const cardsCode = stripComments(cards);
-check('cards: DEX 53/58 live headline', /52\/58 LIVE/.test(cards));
-check('cards: +2 structured kept distinct', /\+2 structured/.test(cards));
-check('cards: modes 31', /modes 31/.test(cards));
-check('cards: bots 58/58', /bots 58\/58/.test(cards));
+/* Rendered headline/detail are templates over dex58Counts(), so pin
+ * the derived values (53+2 of 58) plus the exact templates — a literal
+ * '53/58 LIVE' never appears in source. */
+check('cards: DEX 53/58 live headline', DEX.live === 53 && DEX.total === 58
+  && cards.includes('headline: `${DEX.live}/${DEX.total} LIVE`'));
+check('cards: +2 structured kept distinct', DEX.structured === 2
+  && cards.includes('detail: `+${DEX.structured} structured'));
+check('cards: modes 31', DEX.modes === 31 && cards.includes('modes ${DEX.modes}'));
+check('cards: bots 58/58', DEX.bots === 58 && cards.includes('bots ${DEX.bots}/${DEX.total}'));
 check('cards: 7 ANGELS', /7 ANGELS/.test(cards));
 check('cards: wallet NOT_CONNECTED', /WALLET[\s\S]{0,200}NOT_CONNECTED/.test(cards));
 check('cards: encyclopedia UNVERIFIED', /ENCYCLOPEDIA[\s\S]{0,200}UNVERIFIED/.test(cards));

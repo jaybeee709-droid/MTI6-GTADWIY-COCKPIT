@@ -2,7 +2,7 @@
 // (mobile parity lane, Dec 15, 2026; census gap: mobile API-tier
 // panel had no shared metadata home). Moved verbatim from
 // src/live-data-tier1..12.ts, which now re-export these arrays;
-// fetchers stay web-side. 72 keyless providers (Tiers 1-12 x 6)
+// fetchers stay web-side. 78 keyless providers (Tiers 1-13 x 6)
 // + 7 keyed seams (metadata below; key values never anywhere —
 // env var NAMES only, owner places keys himself).
 // Probe evidence per provider recorded at probe time; limits

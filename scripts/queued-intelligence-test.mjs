@@ -93,9 +93,14 @@ check('globe coverage 53 live-leg + 2 structured = 58, measured vs registry',
   cov.uncovered.length === 0 && cov.overlap.length === 0 && cov.stray.length === 0,
   JSON.stringify(cov));
 const globe = globeRegistryCounts();
+/* globeRegistryCounts() no longer carries gatedNoFeedPanels/
+ * noLiveLegPanels; the partition lives on workspacePanelCoverage(). */
 check('globe counts carry uncovered/overlap/stray, D6 sphere-only',
-  globe.livePanels + globe.structuredPanels + globe.gatedNoFeedPanels + globe.noLiveLegPanels - globe.overlap.length === globe.total &&
-  globe.uncovered.length === 0 && globe.verifiedCryptoLocations === 'NONE_RECORDED');
+  globe.livePanels === 53 && globe.structuredPanels === 2 &&
+  cov.gatedOrNoFeed === 3 && cov.noLiveLeg === 0 &&
+  globe.livePanels + globe.structuredPanels + cov.gatedOrNoFeed + cov.noLiveLeg - globe.overlap.length === globe.total &&
+  globe.uncovered.length === 0 && globe.overlap.length === 0 && globe.stray.length === 0 &&
+  globe.verifiedCryptoLocations === 'NONE_RECORDED');
 
 check('queued honesty guard clean', queuedIntelligenceViolations().length === 0,
   queuedIntelligenceViolations().join(','));

@@ -1,5 +1,6 @@
 // Structured honest panels (package 2 rest, 2026-12-12).
-// Verifies: 35 live + 23 structured = 58 covered exactly once,
+// Verifies: 53 live-leg + 2 structured + 3 gated/no-feed + 0
+// no-live-leg = 58 covered exactly once,
 // canonical Tribe names only, opened seats have no structured panel, CEX
 // NOT_CONNECTED, honesty guard clean.
 import { loadBundled, makeChecks, installLocalStorageShim } from './workforce-test-helpers.mjs';
@@ -62,8 +63,9 @@ check('encyclopedia search narrows, never pads',
   encyclopediaSearch('zzzz-no-match', 'ALL').rows.length === 0);
 const globe = globeRegistryCounts();
 check('globe registry counts sum to 58, D6 sphere-only, no locations claimed',
-  globe.total === 58 && globe.livePanels + globe.structuredPanels + globe.gatedNoFeedPanels + globe.noLiveLegPanels === 58 &&
-  globe.total === 58 && globe.livePanels + globe.structuredPanels + 3 + 1 === 58 &&
+  globe.total === 58 && globe.livePanels === 53 && globe.structuredPanels === 2 &&
+  cov.gatedOrNoFeed === 3 && cov.noLiveLeg === 0 &&
+  globe.livePanels + globe.structuredPanels + cov.gatedOrNoFeed + cov.noLiveLeg === 58 &&
   globe.byGroup.reduce((n, g) => n + g.count, 0) === 58 &&
   globe.verifiedCryptoLocations === 'NONE_RECORDED' && /sphere-only/.test(globe.d6));
 check('GATED_SEAT_DEPTH record empty (no gated seats remain)',

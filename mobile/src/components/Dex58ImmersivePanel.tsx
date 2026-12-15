@@ -59,7 +59,6 @@ export const DEX58_COUNTS = {
   noLiveLeg: 0,
   structured: 2,
   gatedNoFeed: 3,
-  noLiveLeg: 0,
   modeScreens: 31,
   botsPresent: 58,
 } as const;

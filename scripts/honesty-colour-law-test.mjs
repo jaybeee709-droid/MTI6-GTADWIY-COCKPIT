@@ -222,8 +222,10 @@ check('StatusPill tones: ok green (verified/profit only), live cyan (presence/fr
   && /neutral:\s*'[^']*#B8B8B8/.test(shared));
 
 const orb = read('src/app-star-orb.tsx');
-check('STAR orb: urgent (ACTIVE alert) red, confirmed amber, active blue, idle violet',
-  /state === 'ACTIVE'/.test(orb)
+check('STAR orb: urgent (verified ACTIVE+CONFIRMED+evidence) red, confirmed amber, active blue, idle violet',
+  orb.includes('alerts.some((a) => isVerifiedActiveAlert(a))')
+  && orb.includes("a.state === 'CONFIRMED'")
+  && !orb.includes('isRedAlert')
   && /orbState === 'urgent' \? '#FF3B30' : orbState === 'confirmed' \? '#FFB020' : orbState === 'active' \? '#00B7FF' : '#8B5CFF'/.test(orb));
 
 /* Shade picker: shades stay inside their meaning. Each row must

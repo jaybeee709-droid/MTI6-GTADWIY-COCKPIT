@@ -115,7 +115,7 @@ check('heartbeat at 60s+1ms NOT_CONNECTED',
 check('WORKERS ACTIVE counts fresh only',
   rc.workersActive(T0 + 1000).count === 1 && rc.workersActive(T0 + rc.HEARTBEAT_FRESH_MS + 1).count === 0);
 const grant = rc.grantTool(wid, { toolId: 'search', permissionClass: 'READ_ONLY',
-  grantedBy: 'tribe-manasseh', parentToolIds: ['search'], now: T0 });
+  grantedBy: 'owner', parentToolIds: ['search'], now: T0 });
 check('grant within ceilings ok', grant.ok);
 check('checkToolGrant live grant ok', rc.checkToolGrant(rc.getWorker(wid), 'search').ok);
 const revoked = rc.revokeTool(wid, 'search', 'owner', T0 + 5000);
@@ -201,9 +201,9 @@ const ALLOWLIST = new Set([
   'packages/knowledge-data/src/world-globe-x.ts', // "51/58 at b8130785" dated head record
 ]);
 const STALE = [
-  { id: 'dex58-stale', re: /\b(5[0-57]|4\d)\/58\b/ },
+  { id: 'dex58-stale', re: /\b(5[0-24-79]|4\d)\/58\b/ }, // truth 53/58 live-leg (+58/58 bots)
   { id: 'modes-stale', re: /\bMODES (?:[0-9]|[12][0-9]|3[02-9])\b/ },
-  { id: 'api-stale', re: /\b(6\d|7[013-9]|8\d) (?:keyless|providers)\b/ },
+  { id: 'api-stale', re: /\b(6\d|7[0-79]|8\d) (?:keyless|providers)\b/ }, // truth 78 keyless + 7 keyed
   { id: 'encyc-stale', re: /\b2,[0-6]\d\d\b(?=[^\n]*(?:records|UNVERIFIED|encyclopedia))/i },
   { id: 'screens-stale', re: /\b2[0-46-9] screens\b/ },
 ];
@@ -231,8 +231,11 @@ for (const f of files) {
 }
 check('no stale count copies outside dated allowlist', hits.length === 0, hits.slice(0, 12).join('; '));
 // Synthetic fixtures: regexes must catch stale, pass current.
-check('stale regex catches 53/58, passes 56/58',
-  STALE[0].re.test('53/58 LIVE') && !STALE[0].re.test('56/58 LIVE'));
+check('stale regex catches 56/58, passes 53/58',
+  STALE[0].re.test('56/58 LIVE') && !STALE[0].re.test('53/58 LIVE-LEG')
+  && !STALE[0].re.test('58/58 BOTS'));
+check('stale regex catches 72 keyless, passes 78 keyless',
+  STALE[2].re.test('72 keyless providers') && !STALE[2].re.test('78 keyless providers'));
 check('stale regex catches MODES 28, passes MODES 31',
   STALE[1].re.test('MODES 28') && !STALE[1].re.test('MODES 31'));
 check('stale regex catches 24 screens, passes 25 screens',

@@ -1,7 +1,7 @@
 // Structured-two depth (Overnight Lane 15, 2026-12-15): flip
 // criteria dossiers for encyclopedia + globe. Verifies both
 // seats RECORDED_ONLY, never flip-eligible without owner ruling,
-// UNKNOWN never zero, count line 56/58+2 stands, no claim text.
+// UNKNOWN never zero, count line 53/58+2+3+0 stands, no claim text.
 import { loadBundled, makeChecks, installLocalStorageShim } from './workforce-test-helpers.mjs';
 installLocalStorageShim();
 const { structuredSeatDossier, structuredTwoDossiers, structuredTwoViolations } =
@@ -13,8 +13,8 @@ check('exactly two dossiers encyclopedia+globe',
   dossiers.length === 2 && dossiers[0].workspaceId === 'encyclopedia' && dossiers[1].workspaceId === 'globe');
 check('both RECORDED_ONLY, neither flip-eligible',
   dossiers.every((d) => d.state === 'RECORDED_ONLY' && d.flipEligible === false));
-check('count line stands 56/58+2',
-  dossiers.every((d) => d.countLine.includes('56/58 live + 2 structured')));
+check('count line stands 53/58+2+3+0',
+  dossiers.every((d) => d.countLine.includes('53/58 live-leg + 2 structured + 3 gated/no-feed + 0 no-live-leg')));
 check('owner ruling criterion present per seat',
   dossiers.every((d) => d.criteria.some((c) => c.state === 'OWNER_RULING_OWED')));
 check('recorded base + probe criteria MET from bridge records',

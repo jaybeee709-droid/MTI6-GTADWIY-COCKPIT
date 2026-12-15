@@ -15,15 +15,18 @@ const { check, report } = makeChecks('alignment-p0');
 const covMod = await loadBundled('src/workspace-structured-panels.ts', 'align-cov');
 const cov = covMod.workspacePanelCoverage();
 check('DEX58 breakdown sums to 58', cov.live === 53 && cov.structured === 2 &&
-  cov.unreachable.length === 3 && cov.noLiveLeg.length === 1 &&
-  cov.live + cov.structured + cov.unreachable.length + cov.noLiveLeg.length === cov.total,
+  cov.gatedOrNoFeed === 3 && cov.noLiveLeg === 0 &&
+  cov.live + cov.structured + cov.gatedOrNoFeed + cov.noLiveLeg === cov.total,
   JSON.stringify(cov));
-check('unreachable = ai-compute/modular/cex-intelligence',
-  ['ai-compute', 'modular', 'cex-intelligence'].every((id) => cov.unreachable.includes(id)));
-check('noLiveLeg = options', cov.noLiveLeg.join() === 'options');
+const part = covMod.dex58Partition();
+check('gated/no-feed = ai-compute/modular/cex-intelligence',
+  ['ai-compute', 'modular'].every((id) => part.seats.GATED.includes(id)) &&
+  part.seats.NO_FEED.join() === 'cex-intelligence');
+check('no-live-leg empty; options live on Deribit leg',
+  part.seats.NO_LIVE_LEG.length === 0 && part.seats.LIVE_LEG.includes('options'));
 const dex = await loadBundled('src/dex58-immersive.ts', 'align-dex');
 check('screen states honest', dex.dex58ScreenState('ai-compute') === 'GATED_OR_NO_FEED' &&
-  dex.dex58ScreenState('options') === 'NO_LIVE_LEG' &&
+  dex.dex58ScreenState('options') === 'LIVE_PANEL' &&
   dex.dex58ScreenState('globe') === 'STRUCTURED' &&
   dex.dex58ScreenState('markets-assets') === 'LIVE_PANEL');
 

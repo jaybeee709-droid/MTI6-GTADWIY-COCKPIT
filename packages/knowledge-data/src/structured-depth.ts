@@ -2,7 +2,7 @@
  * risk mounted live 2026-12-14, their recorded depth builders
  * remain the evidence layer under the live panels) — deeper
  * honest surfaces for the structured workspaces (the 2 remaining
- * structured of 58; 56/58 live):
+ * structured of 58; 53/58 live-leg + 3 gated/no-feed + 0 no-live-leg):
  *  - opportunities: scannerBoard summary rows; pipeline ends at
  *    PREPARED; no return/APY/yield figure is ever carried.
  *  - risk: 19-dimension evidence matrix, UNKNOWN until evidence

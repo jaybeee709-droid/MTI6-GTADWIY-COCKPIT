@@ -1,6 +1,6 @@
 /* Structured-two depth (Overnight Lane 15, 2026-12-15) — flip
  * criteria dossiers for the 2 remaining structured DEX58 seats
- * (encyclopedia + globe; 56/58 live + 2 structured stands).
+ * (encyclopedia + globe; 53/58 live-leg + 2 structured + 3 gated/no-feed + 0 no-live-leg stands).
  *
  * This module deepens HONESTY, not coverage: it derives, per
  * seat, exactly which recorded criteria are met, which are not,
@@ -40,7 +40,7 @@ export interface StructuredTwoInputs {
   verifiedLocations?: number;
 }
 
-const COUNT_LINE = 'DEX58 56/58 live + 2 structured — count stands until flip criteria are met with recorded evidence and the owner rules the flip.';
+const COUNT_LINE = 'DEX58 53/58 live-leg + 2 structured + 3 gated/no-feed + 0 no-live-leg — count stands until flip criteria are met with recorded evidence and the owner rules the flip.';
 
 function probedCandidates(id: string): number {
   return STRUCTURED_BRIDGES[id].candidates.filter((c) => c.probeRecord).length;
@@ -144,6 +144,6 @@ export function structuredTwoViolations(): string[] {
   const text = JSON.stringify(structuredTwoDossiers());
   if (/guaranteed|win ?rate|confidence score|risk score|expected return|\bapy\b/i.test(text))
     bad.push('claim-text');
-  if (!text.includes('56/58 live + 2 structured')) bad.push('count-line');
+  if (!text.includes('53/58 live-leg + 2 structured + 3 gated/no-feed + 0 no-live-leg')) bad.push('count-line');
   return bad;
 }

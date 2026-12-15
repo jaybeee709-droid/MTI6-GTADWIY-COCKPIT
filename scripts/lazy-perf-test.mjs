@@ -2,7 +2,8 @@
  * The 2,784-record encyclopedia index must not be statically
  * reachable from the precached entry: STAR send modules and deep
  * search load via dynamic import on first use, the STAR avatar
- * ships as public assets (not base64 in entry), and recharts
+ * ships as a lazy base64 chunk (not in entry; binary public
+ * assets cannot ride the text push route), and recharts
  * (zero imports) stays out of dependencies. */
 import { readFileSync } from 'node:fs';
 
@@ -32,15 +33,19 @@ check('search field: LOADING WORLD fallback text', searchField.includes('LOADING
 check('search field: honest load-failed state', searchField.includes('deepLoadFailed'));
 
 const avatar = read('src/star-avatar-data.ts');
-check('avatar: no base64 in generated module', !avatar.includes('base64'));
-check('avatar: portrait URL asset', avatar.includes('"/star/star-portrait.webp"'));
-check('avatar: expression URL assets', avatar.includes('"/star/star-smile.webp"'));
+check('avatar: no base64 in loader module', !avatar.includes('data:image'));
+check('avatar: lazy dynamic import of images chunk', avatar.includes("import('./star-avatar-images')"));
+check('avatar: no broken /star/*.webp URL refs', !avatar.includes('"/star/'));
+const avatarImages = read('src/star-avatar-images.ts');
+check('avatar: images chunk carries 4 webp data URIs', (avatarImages.match(/data:image\/webp/g) ?? []).length === 4);
+const orb = read('src/app-star-orb.tsx');
+check('avatar: orb uses hook, no static images import', orb.includes('useStarAvatar') && !orb.includes("from './star-avatar-images'"));
 
 const pkg = JSON.parse(read('package.json'));
 check('recharts removed from dependencies', !('recharts' in (pkg.dependencies ?? {})));
 
 const vite = read('vite.config.ts');
-check('vite: star assets runtime-cached', vite.includes('mti6-star-assets'));
+check('vite: no dead /star/*.webp SW rule', !vite.includes('mti6-star-assets'));
 check('vite: world chunks stay out of precache', vite.includes("'**/assets/world-*.js'"));
 
 console.log(`lazy-perf: ${pass}/${pass + fail} passed`);

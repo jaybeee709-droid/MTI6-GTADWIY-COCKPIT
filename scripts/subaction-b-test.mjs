@@ -16,7 +16,7 @@ check('ids unique definitions present',new Set(sub.map(r=>r.id)).size===944&&sub
 check('no forbidden fields',sub.every(r=>Object.keys(r).every(k=>!/return|apy|profit|yield|execute|execution|signing/i.test(k))));
 check('artifact SHA frozen',createHash('sha256').update(readFileSync('js/data/encyclopedia-subaction-b.js')).digest('hex')==='c9d805be63390571e11c74d2a1af701d48e8abaa73c2751c8683c465f16c1982');
 check('Batch C SHA unchanged',createHash('sha256').update(readFileSync('js/data/encyclopedia-batch-c.js')).digest('hex')==='bd1e59c2b4ad8e2ff45335f3cf1c1b64d2865866036c1f26cb107d5cd0efc538');
-const enc=readFileSync('packages/knowledge-data/src/encyclopedia-data.ts','utf8');
+const enc=readFileSync('packages/knowledge-data/src/encyclopedia-core.ts','utf8'); // counts live in core; encyclopedia-data.ts is a barrel re-export
 check('census 2784/944',/subActions: 944/.test(enc)&&/total: 2784/.test(enc));
 check('validator SUB_ACTION parent action',readFileSync('js/crypto-world.js','utf8').includes('SUB_ACTION parentRef must name an Action'));
 console.log(`${pass}/${pass+fail} checks passed`);process.exit(fail?1:0);

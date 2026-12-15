@@ -13,6 +13,7 @@ check('topbar entities 50', read('src/app-topbar.tsx').includes('ENTITIES 50'));
 check('census reconciled 2784+50=2834', read('src/workforce/knowledge-memory.ts').includes('2,784 encyclopedia records + 50 canonical entities = 2,834'));
 check('encyclopedia Batch C frozen wording', read('src/worlds/OtherWorlds-encyclopedia.tsx').includes('BATCH C FROZEN/IMPORTED 2026-11-24'));
 check('review/proposal doc exists', existsSync('docs/BATCH-C-REVIEW-AND-SUBACTION-PROPOSAL-2026-12-12.md'));
-check('sub-actions Option B 944', /subActions: 944/.test(read('packages/knowledge-data/src/encyclopedia-data.ts')));
+check('sub-actions Option B 944', /subActions: 944/.test(read('packages/knowledge-data/src/encyclopedia-core.ts'))
+  && read('packages/knowledge-data/src/encyclopedia-data.ts').includes("export * from './encyclopedia-core'"));
 console.log(`${pass}/${pass+fail} checks passed`);
 process.exit(fail?1:0);

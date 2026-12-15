@@ -42,8 +42,9 @@ separate registry and are never a found-by value or badge holder.
 
 - **Crypto Globe 58** (Track 1): all 58 pin stars neutral until recorded
   visits / DEX Practice outcomes / structured-registry state shift them;
-  glass card + legend; counts preserved — 52/58 live + 5
-  structured, modes on 31, bots present 58/58. Gold/green/blue/red
+  glass card + legend; counts preserved — 53/58 live-leg + 2
+  structured + 3 gated/no-feed + 0 no-live-leg, modes on 31, bots
+  present 58/58. Gold/green/blue/red
   derivation there is PLANNED (no such recorded events reach it yet).
 - **World Globe** (Track 2): Meaning Stars layer over recorded alerts
   (red only CONFIRMED + ACTIVE) and recorded Tribe assignments (purple).

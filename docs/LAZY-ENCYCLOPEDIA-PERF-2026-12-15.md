@@ -1,5 +1,7 @@
 # Lane 30 — Lazy encyclopedia perf (2026-12-15)
 
+> SUPERSEDED (avatar leg, fix-forward 2026-12-15): `public/star/*.webp` never reached the repo (binary cannot ride the text push route); avatar now ships as a lazy base64 chunk via `useStarAvatar()`. See docs/PREVIEW-GATE-PREP-2026-12-15-FIX-FORWARD.md.
+
 Base `e557854`. Local only, never pushed from lane.
 
 ## Problem
