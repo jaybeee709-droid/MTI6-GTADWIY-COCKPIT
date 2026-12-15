@@ -46,6 +46,7 @@
     "./mining-gift-discovery": "./src/mining-gift-discovery.ts",
     "./mining-sources": "./src/mining-sources.ts",
     "./mining-perfection": "./src/mining-perfection.ts",
+    "./mining-knowledge": "./src/mining-knowledge.ts",
     "./mission-control": "./src/mission-control.ts",
     "./opportunity-readiness": "./src/opportunity-readiness.ts",
     "./orb-mini-orbs": "./src/orb-mini-orbs.ts",
@@ -65,7 +66,8 @@
     "./world-globe-x": "./src/world-globe-x.ts",
     "./globe-view-modes": "./src/globe-view-modes.ts",
     "./world-globe-x-slices": "./src/world-globe-x-slices.ts",
-    "./worlds-data": "./src/worlds-data.ts"
+    "./worlds-data": "./src/worlds-data.ts",
+    "./principal-aliases": "./src/principal-aliases.ts"
   },
   "name": "@mti6/knowledge-data",
   "private": true,

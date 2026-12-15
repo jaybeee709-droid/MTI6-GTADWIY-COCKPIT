@@ -34,7 +34,7 @@
  * or window passed — measured, not UNVERIFIED), NOT_APPLICABLE
  * (verification does not apply; requires reason + actor). NEVER
  * self-verification: a worker never verifies its own record;
- * verification is by Verification Workers, Dan (Sentinel
+ * verification is by Verification Workers, Manasseh (Sentinel
  * Division, first route), Issachar (Logos Division, content
  * correctness), or Daniel (through the pipeline, as verifier).
  * Six required evidence items for a complete verification.
@@ -315,7 +315,14 @@ export interface VerificationEvidence {
   auditRef: string;
 }
 
-export type VerifierKind = 'VERIFICATION_WORKER' | 'DAN_SENTINEL' | 'ISSACHAR_LOGOS' | 'DANIEL';
+/** Canonical verifier kinds. MANASSEH_SENTINEL is canonical
+ *  (owner ruling 2026-12-14); DAN_SENTINEL is the legacy alias
+ *  form, accepted on read and normalized before recording. */
+export type VerifierKind = 'VERIFICATION_WORKER' | 'MANASSEH_SENTINEL' | 'DAN_SENTINEL' | 'ISSACHAR_LOGOS' | 'DANIEL';
+
+export function canonicalVerifierKind(kind: VerifierKind): VerifierKind {
+  return kind === 'DAN_SENTINEL' ? 'MANASSEH_SENTINEL' : kind;
+}
 
 /** Verify a record. Six required evidence items — any missing →
  *  not VERIFIED, stays in prior state, the incomplete attempt is

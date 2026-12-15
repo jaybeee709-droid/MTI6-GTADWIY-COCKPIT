@@ -1,12 +1,12 @@
 // Workforce Tribes test (Workstream D, BUILD-D-WORKFORCE-PLAN §11).
 //
-// - Exactly 12 Tribes; Manasseh → RESERVED entry (not a Tribe);
-//   Dan present with Sentinel Division; Liquidity + DEX both
+// - Exactly 12 Tribes; MANASSEH canonical with Sentinel Division
+//   (owner ruling 2026-12-14); DAN legacy alias resolves to
+//   MANASSEH, never a seat; Liquidity + DEX both
 //   present with reconciliation-pending; World Engine Command is
 //   a joint command, not a Tribe.
-// - The code-roster reconciliation (tribe-registry.ts) maps
-//   tribe-manasseh → tribe-dan and preserves the old key as a
-//   superseded alias.
+// - The alias record (tribe-registry.ts) maps tribe-dan →
+//   tribe-manasseh and preserves DAN as a legacy alias.
 //
 // Run:  node scripts/workforce-tribes-test.mjs   (from the worktree root)
 // Exit code 0 = every check passed; 1 = at least one failed.
@@ -30,23 +30,22 @@ check('TRIBE_IDS has exactly twelve ids', tribes.TRIBE_IDS.length === 12);
 check('checkTwelveTribes passes', tribes.checkTwelveTribes().ok, tribes.checkTwelveTribes().errors.join('; '));
 check(
   'Tribe ids are exactly the canonical twelve',
-  ['judah', 'issachar', 'zebulun', 'dan', 'naphtali', 'gad', 'asher', 'joseph', 'benjamin', 'reuben', 'simeon', 'levi'].every((id) => tribes.TRIBE_IDS.includes(id)),
+  ['judah', 'issachar', 'zebulun', 'manasseh', 'naphtali', 'gad', 'asher', 'joseph', 'benjamin', 'reuben', 'simeon', 'levi'].every((id) => tribes.TRIBE_IDS.includes(id)),
 );
-check('no Tribe id is manasseh', !tribes.TRIBE_IDS.includes('manasseh'));
-check('Dan present with Sentinel Division', (() => {
-  const dan = tribes.getTribe('dan');
-  return dan !== null && dan.divisions.some((d) => d.id === 'sentinel');
+check('no Tribe id is dan (alias only, no seat)', !tribes.TRIBE_IDS.includes('dan'));
+check('manasseh is a canonical Tribe id', tribes.TRIBE_IDS.includes('manasseh'));
+check('Manasseh present with Sentinel Division', (() => {
+  const m = tribes.getTribe('manasseh');
+  return m !== null && m.name === 'Manasseh' && m.divisions.some((d) => d.id === 'sentinel');
 })());
-check('Dan carries its Manasseh reconciliation record', tribes.getTribe('dan')?.reconciledFromCodeRosterId === 'tribe-manasseh');
-check('Manasseh query returns the RESERVED entry, not a Tribe', (() => {
-  const m = tribes.queryManasseh();
-  return m.kind === 'AUXILIARY_HOUSE_CANDIDATE' && m.status === 'RESERVED' && m.tribeSeat === null && m.division === null && m.workers.length === 0 && m.permissions.length === 0;
-})());
-check('Manasseh is not a Tribe via getTribe', tribes.getTribe('manasseh') === null);
-check('reconcileCodeRosterId maps tribe-manasseh → dan', tribes.reconcileCodeRosterId('tribe-manasseh') === 'dan');
+check('Manasseh carries its DAN legacy-alias record', tribes.getTribe('manasseh')?.legacyAliasIds?.includes('dan') === true);
+check('DAN alias resolves to the MANASSEH Tribe (same record)', tribes.getTribe('dan')?.id === 'manasseh' && tribes.getTribe('tribe-dan')?.id === 'manasseh');
+check('Manasseh query returns the canonical Tribe', tribes.queryManasseh().id === 'manasseh');
+check('reconcileCodeRosterId maps tribe-dan → manasseh', tribes.reconcileCodeRosterId('tribe-dan') === 'manasseh');
+check('reconcileCodeRosterId maps tribe-manasseh → manasseh', tribes.reconcileCodeRosterId('tribe-manasseh') === 'manasseh');
 check('reconcileCodeRosterId passes other canonical ids through', tribes.reconcileCodeRosterId('tribe-judah') === 'judah');
 check('reconcileCodeRosterId refuses unknown ids', tribes.reconcileCodeRosterId('tribe-unknown') === null);
-check('reconciliation record preserves the old key as superseded alias', tribes.MANASSEH_RECONCILIATION.supersededAlias === 'tribe-manasseh' && tribes.MANASSEH_RECONCILIATION.canonicalTribeId === 'dan');
+check('alias record: MANASSEH canonical, DAN legacy alias preserved', tribes.DAN_ALIAS_RECORD.canonicalTribeId === 'manasseh' && tribes.DAN_ALIAS_RECORD.legacyAliasIds.includes('dan') && tribes.MANASSEH_RECONCILIATION === tribes.DAN_ALIAS_RECORD);
 check('Liquidity + DEX both present with reconciliation-pending', (() => {
   const z = tribes.getTribe('zebulun');
   if (!z) return false;
@@ -71,15 +70,16 @@ check('Gad is the Operations & Infrastructure Tribe (Nexus + Foundation)', (() =
   return !!g && g.divisions.some((d) => d.id === 'nexus') && g.divisions.some((d) => d.id === 'foundation');
 })());
 check('Every Tribe has at least one Division', tribes.TRIBES.every((t) => t.divisions.length >= 1));
-check('isDivisionOf: Sentinel belongs to Dan, not Judah', tribes.isDivisionOf('dan', 'sentinel') && !tribes.isDivisionOf('judah', 'sentinel'));
+check('isDivisionOf: Sentinel belongs to Manasseh (dan alias too), not Judah', tribes.isDivisionOf('manasseh', 'sentinel') && tribes.isDivisionOf('dan', 'sentinel') && !tribes.isDivisionOf('judah', 'sentinel'));
 check('STAR Direct Staff is not a thirteenth Tribe', tribes.STAR_DIRECT_STAFF.length === 8 && !tribes.TRIBE_IDS.includes('STAR_DIRECT_STAFF'));
 check('Angels are not Tribes', tribes.ANGELS.length === 7 && tribes.ANGELS.every((a) => !tribes.TRIBE_IDS.includes(a.id)));
 check('Angel actor kind is open (RQ5)', tribes.ANGEL_OPEN_QUESTIONS.some((q) => q.startsWith('RQ5')));
 
 // Code-roster reconciliation recorded in src/tribe-registry.ts.
-check('tribe-registry carries the Manasseh→Dan reconciliation record', registry.MANASSEH_DAN_RECONCILIATION?.canonicalTribeId === 'tribe-dan' && registry.MANASSEH_DAN_RECONCILIATION?.supersededAlias === 'tribe-manasseh');
-check('tribe-registry carries the RESERVED Manasseh entry', registry.RESERVED_MANASSEH_ENTRY?.kind === 'AUXILIARY_HOUSE_CANDIDATE' && registry.RESERVED_MANASSEH_ENTRY?.status === 'RESERVED');
-check('tribe-registry reconcileCodeRosterId maps tribe-manasseh → tribe-dan', registry.reconcileCodeRosterId('tribe-manasseh') === 'tribe-dan');
+check('tribe-registry alias record: tribe-manasseh canonical, DAN legacy alias', registry.DAN_ALIAS_RECORD?.canonicalTribeId === 'tribe-manasseh' && registry.DAN_ALIAS_RECORD?.legacyAliasIds.includes('tribe-dan'));
+check('tribe-registry reconcileCodeRosterId maps tribe-dan → tribe-manasseh', registry.reconcileCodeRosterId('tribe-dan') === 'tribe-manasseh');
+check('tribe-registry reconcileCodeRosterId maps dan → tribe-manasseh', registry.reconcileCodeRosterId('dan') === 'tribe-manasseh');
+check('tribe-registry canonical id is tribe-manasseh, tribe-dan is not canonical', registry.isCanonicalPrincipalId('tribe-manasseh') && !registry.isCanonicalPrincipalId('tribe-dan'));
 check('tribe-registry reconcileCodeRosterId refuses unknown ids', registry.reconcileCodeRosterId('tribe-unknown') === null);
 
 finish(report());

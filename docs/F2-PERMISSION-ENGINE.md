@@ -1,5 +1,11 @@
 # F2 — Permission Engine (Authority): build notes
 
+> **Superseded in part 2026-12-14:** MANASSEH is canonical, DAN
+> is a legacy alias auto-resolved DAN → MANASSEH; the
+> `manasseh-unreconciled` denial below no longer exists. See
+> docs/MANASSEH-CANONICAL-RULING-2026-12-14.md. Historical text
+> kept as record.
+
 **Status:** DRAFT — prepared 2026-12-08 in `~/workspace/mti6/build-b-f2-draft/`
 for application to the `development` branch. **NOT in the repo, NOT
 committed, NOT pushed, NOT deployed.** See `../APPLY-PLAN.md`.

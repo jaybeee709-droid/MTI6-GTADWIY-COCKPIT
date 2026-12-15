@@ -118,6 +118,7 @@
  *    read time (see tribe-registry.ts).
  */
 import { createCurrentCryptoLayer } from './security/crypto-layer';
+import { resolvePrincipalAlias } from './principal-aliases';
 
 export const AUDIT_TRAIL_KEY = 'mti6_audit_trail_v1';
 
@@ -674,6 +675,21 @@ export function loadAuditView(): AuditRecord[] {
  *  oldest operational records and retries once; if it still
  *  cannot write, it warns — a stated degradation, never a
  *  silent drop — and the change itself still stands. */
+/** Resolve legacy principal aliases (DAN → MANASSEH) in an
+ *  audit actor before recording. Historical records on disk
+ *  keep their original text; new records are canonical. */
+export function canonicalAuditActor(actor: AuditActor): AuditActor {
+  if (actor.kind === 'principal') return { ...actor, principalId: resolvePrincipalAlias(actor.principalId) };
+  if (actor.kind === 'worker') return { ...actor, parentPrincipalId: resolvePrincipalAlias(actor.parentPrincipalId) };
+  return actor;
+}
+
+export function canonicalAuditTarget(target: AuditTarget): AuditTarget {
+  if (target.kind === 'principal') return { ...target, principalId: resolvePrincipalAlias(target.principalId) };
+  if (target.kind === 'worker') return { ...target, parentPrincipalId: resolvePrincipalAlias(target.parentPrincipalId) };
+  return target;
+}
+
 export function recordAuditEvent(input: {
   actor: AuditActor;
   target: AuditTarget;
@@ -687,6 +703,13 @@ export function recordAuditEvent(input: {
   supersedes?: string;
 }): void {
   if (typeof localStorage === 'undefined') return;
+  // DAN → MANASSEH (owner ruling 2026-12-14): audit records
+  // carry the canonical principal — one audit trail.
+  input = {
+    ...input,
+    actor: canonicalAuditActor(input.actor),
+    target: canonicalAuditTarget(input.target),
+  };
   const now = Date.now();
   const base: Omit<AuditRecord, 'prevHash' | 'hash'> = {
     recordId: `audit-${now.toString(36)}-${Math.random().toString(36).slice(2, 8)}`,

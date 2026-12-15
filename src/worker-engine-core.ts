@@ -92,6 +92,7 @@ import type {
   WorkerStatus,
 } from './worker-engine-types';
 import { validateWorker } from './worker-engine-validation';
+import { resolvePrincipalAlias } from './principal-aliases';
 
 // js findWorker (lines ~957–963), hoisted here as the shared
 // private lookup: every operation in this file and in
@@ -147,6 +148,12 @@ export function spawnWorker(input?: WorkerInput | null): WorkerRecord {
   // Alias resolution first: the canonical spec name and the
   // historical name are the same field. Two different values for one
   // field are rejected, never silently resolved in favour of one.
+  // DAN → MANASSEH (owner ruling 2026-12-14): resolve the
+  // legacy alias before the two-names agreement check, so
+  // tribe-dan + tribe-manasseh agree as one principal.
+  for (const k of ['parentPrincipalId', 'parentTribeId'] as const) {
+    if (typeof data[k] === 'string') data[k] = resolvePrincipalAlias(data[k] as string);
+  }
   const parent = aliasValue(data, ['parentPrincipalId', 'parentTribeId']);
   if (parent.conflict) {
     reasons.push(

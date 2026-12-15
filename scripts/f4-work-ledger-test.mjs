@@ -101,10 +101,13 @@ function makeItem(overrides = {}) {
   );
   const manasseh = { ...makeItem(), tribe: 'tribe-manasseh' };
   const vm = ledger.validateWorkItem(manasseh);
+  check('A4 tribe-manasseh accepted (canonical, 2026-12-14)', vm.ok, JSON.stringify(vm.errors));
+  const danAlias = { ...makeItem(), tribe: 'tribe-dan' };
+  const vd = ledger.validateWorkItem(danAlias);
   check(
-    'A4 tribe-manasseh refused with reconciliation named',
-    !vm.ok && vm.errors.some((e) => e.includes('reconciled to Dan')),
-    JSON.stringify(vm.errors),
+    'A4b raw tribe-dan write refused naming canonical tribe-manasseh',
+    !vd.ok && vd.errors.some((e) => e.includes('legacy alias of tribe-manasseh')),
+    JSON.stringify(vd.errors),
   );
   const liquidity = { ...makeItem(), tribe: 'tribe-zebulun', division: 'Liquidity', divisionNote: null };
   check(
@@ -190,8 +193,10 @@ function makeItem(overrides = {}) {
   check('C2 workId is Ledger-managed (direct write refused)', !protectedWrite.ok);
   const good = ledger.applyWrite(item, 1, { priority: 'HIGH' }, 'raise priority', 'owner', NOW);
   check('C3 write at the current version applies + bumps', good.ok && good.item.priority === 'HIGH' && good.item.version === 2);
-  const invalid = ledger.applyWrite(item, 1, { tribe: 'tribe-manasseh' }, 'bad tribe', 'owner', NOW);
+  const invalid = ledger.applyWrite(item, 1, { tribe: 'tribe-unknown' }, 'bad tribe', 'owner', NOW);
   check('C4 write failing schema validation refused', !invalid.ok);
+  const aliasWrite = ledger.applyWrite(item, 1, { tribe: 'tribe-dan' }, 'alias tribe', 'owner', NOW);
+  check('C4b applyWrite resolves DAN alias to canonical tribe-manasseh', aliasWrite.ok && aliasWrite.item.tribe === 'tribe-manasseh');
 }
 
 /* --- D. Dependency cycles + dependents --- */
@@ -408,7 +413,7 @@ function makeItem(overrides = {}) {
   judahActive.status = 'ACTIVE';
   const judahQueued = mk({ workId: 'work-judah-queued', title: 'Judah queued', tribe: 'tribe-judah', priority: 'HIGH' });
   judahQueued.status = 'QUEUED';
-  const danBlocked = mk({ workId: 'work-dan-blocked', title: 'Dan blocked', tribe: 'tribe-dan' });
+  const danBlocked = mk({ workId: 'work-manasseh-blocked', title: 'Manasseh blocked', tribe: 'tribe-manasseh' });
   danBlocked.status = 'BLOCKED';
   danBlocked.blocker = { blockerReason: 'Waiting on Daniel.', evidence: null, escalationLane: 'STAR→Daniel' };
   const pending = mk({ workId: 'work-pending', title: 'Needs approval', approvalStatus: 'PENDING' });
@@ -531,7 +536,7 @@ function makeItem(overrides = {}) {
   check('K8 history timestamps unify to ms epoch', first.item.history.length === 1 && first.item.history[0].at === Date.parse('2026-12-07T10:00:00.000Z'));
   check('K9 bridged mission keeps the original record verbatim', first.importedRecord === fixtureMissions[0]);
   const second = result.missions[1];
-  check('K10 MANASSEH principal flagged, tribe recorded as null', second.item.tribe === null && second.gaps.some((g) => g.field === 'tribe'));
+  check('K10 MANASSEH principal bridged canonical (tribe-manasseh, no nulling)', second.item.tribe === 'tribe-manasseh' && !second.gaps.some((g) => g.field === 'tribe'));
   check('K11 COMPLETE without evidence flagged malformed', second.gaps.some((g) => g.field === 'completionEvidence'));
   check('K12 dependency on a missing id is preserved (flagged, not dropped)', second.item.dependsOn.includes('mission-missing'));
   const assignment = result.assignments[0];

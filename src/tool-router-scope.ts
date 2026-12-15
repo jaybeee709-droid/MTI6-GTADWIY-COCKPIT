@@ -62,6 +62,7 @@ import { auditTimestampToMs } from "./audit-trail";
 import type { AccessKind } from "./tool-router-vocab";
 import {
   actorsEqual,
+  canonicalRouterActor,
   isKnownAccessKind,
   isFinancialClass,
   isMediaClass,
@@ -464,6 +465,7 @@ function validateScopeInput(input: unknown): string[] {
 // Creates an in-force scope. Owner only: grantedBy must be 'owner'
 // (mirrors grantTool — STAR may propose, never grant).
 export function createScope(input: ScopeInput): ToolScope {
+  if (input?.actor) input = { ...input, actor: canonicalRouterActor(input.actor) }; // DAN → MANASSEH
   const errors = validateScopeInput(input);
   if (input && typeof input === "object" && (input as ScopeInput).grantedBy !== "owner") {
     errors.push(
@@ -510,6 +512,7 @@ export function createScope(input: ScopeInput): ToolScope {
 // 'proposed', proposedBy recorded; it grants nothing until the
 // owner confirms it (confirmScope).
 export function proposeScope(input: ScopeProposalInput): ToolScope {
+  if (input?.actor) input = { ...input, actor: canonicalRouterActor(input.actor) }; // DAN → MANASSEH
   const errors = validateScopeInput(input);
   if (!isNonEmptyString((input as ScopeProposalInput | null)?.proposedBy)) {
     errors.push("proposedBy is required for a proposed scope (star, assignment, or owner).");

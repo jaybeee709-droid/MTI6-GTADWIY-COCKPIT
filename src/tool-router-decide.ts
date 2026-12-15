@@ -53,8 +53,10 @@ import {
   isFinancialClass,
   isKnownAccessKind,
   isMediaClass,
+  canonicalRouterActor,
   isRouterActor,
 } from "./tool-router-helpers";
+import { resolvePrincipalAlias } from "./principal-aliases";
 import type { RouterActor } from "./tool-router-helpers";
 import { getTool } from "./tool-router-registry";
 import {
@@ -329,11 +331,16 @@ export function decide(
   intent: ToolIntent,
   opts: DecideOptions = {},
 ): ToolDecision {
+  // DAN → MANASSEH (owner ruling 2026-12-14): decisions record
+  // the canonical principal, never the alias.
+  if (actor && typeof actor === "object" && typeof (actor as RouterActor).kind === "string") {
+    actor = canonicalRouterActor(actor as RouterActor);
+  }
   const normalized = normalizeIntent(intent);
   const intentText = normalized.text;
   const requestedKinds = normalized.requiredKinds;
   const onBehalfOf =
-    typeof opts.onBehalfOf === "string" && opts.onBehalfOf !== "" ? opts.onBehalfOf : null;
+    typeof opts.onBehalfOf === "string" && opts.onBehalfOf !== "" ? resolvePrincipalAlias(opts.onBehalfOf) : null;
   const rows: RegistryRowMap = opts.rows ?? loadRegistryRows();
   // The mission this use is performed for (Phase 3: the scope step
   // matches it against the scope's mission binding).

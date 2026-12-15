@@ -58,6 +58,7 @@ import {
   type TribeId,
 } from './tribes';
 import { RANK_LADDER, type WorkerRank } from './experience';
+import { resolvePrincipalAlias } from '../principal-aliases';
 import type { AuditPort, CallEnvelope, WorkLedgerPort } from './ports';
 
 /** Runtime state. Gate OPEN per owner ruling 2026-12-14 17:36 EST
@@ -267,6 +268,11 @@ export function createWorkerRegistry(deps: WorkerRegistryDeps): {
         });
         return { worker: null, error: reason };
       }
+      // DAN → MANASSEH (owner ruling 2026-12-14): workers are
+      // recorded under the canonical Tribe, never the alias.
+      if (input.tribe !== 'STAR_DIRECT_STAFF') {
+        input = { ...input, tribe: resolvePrincipalAlias(String(input.tribe)).replace(/^tribe-/, '') as typeof input.tribe };
+      }
       if (input.tribe !== 'STAR_DIRECT_STAFF' && !isCanonicalTribeId(input.tribe)) {
         return { worker: null, error: `Unknown Tribe: ${String(input.tribe)} — a worker belongs to exactly one of the twelve Tribes, or STAR_DIRECT_STAFF.` };
       }
@@ -351,7 +357,8 @@ export function createWorkerRegistry(deps: WorkerRegistryDeps): {
     },
 
     workersUnder(tribe: TribeId | 'STAR_DIRECT_STAFF'): WorkerProfile[] {
-      return [...store.values()].filter((w) => w.tribe === tribe);
+      const canonical = resolvePrincipalAlias(String(tribe)).replace(/^tribe-/, '');
+      return [...store.values()].filter((w) => resolvePrincipalAlias(String(w.tribe)).replace(/^tribe-/, '') === canonical);
     },
 
     retireWorker(workerId: string, reason: string, actor: string): { worker: WorkerProfile | null; error: string | null } {

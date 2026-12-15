@@ -44,6 +44,7 @@ import type {
   TemporaryPermission,
 } from './permission-engine';
 import { isScopeNarrowing } from './permission-engine';
+import { resolvePrincipalAlias } from './principal-aliases';
 
 export const PERMISSION_GRANTS_KEY = 'mti6_permission_grants_v1';
 export const PERMISSION_SCOPES_KEY = 'mti6_permission_scopes_v1';
@@ -238,8 +239,8 @@ export function recordTempPermission(record: TemporaryPermission): TempStoreResu
   return { ok: true, record };
 }
 
-/** Revoke a temporary permission. Daniel, or Dan (Sentinel
- *  Division) for a security revocation, may revoke at any
+/** Revoke a temporary permission. Daniel, or Manasseh (Sentinel
+ *  Division; DAN legacy alias resolves to MANASSEH) for a security revocation, may revoke at any
  *  time. Revocation takes effect immediately and is recorded
  *  with the reason. */
 export function revokeTempPermission(
@@ -256,7 +257,9 @@ export function revokeTempPermission(
   next[idx] = {
     ...next[idx],
     revokedAtMs: nowMs,
-    revokedBy,
+    // DAN → MANASSEH (owner ruling 2026-12-14): revocation
+    // records carry the canonical principal.
+    revokedBy: resolvePrincipalAlias(revokedBy),
     revocationReason: reason,
     status: 'REVOKED',
   };

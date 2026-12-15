@@ -41,6 +41,7 @@ import { MiningGiftPanel } from './MiningGiftPanel';
 import { MiningSourcesPanel } from './MiningSourcesPanel';
 import { EarningSourcesPanel } from './EarningSourcesPanel';
 import { MiningPerfectionPanel } from './MiningPerfectionPanel';
+import { MiningStrategyPanel } from './MiningStrategyPanel';
 import type { WorldId } from '../app-types';
 
 const TABS: string[] = ['All 20', ...EARNINGS_CATEGORIES];
@@ -193,6 +194,7 @@ export const EarningsWorld: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
           owner joins himself, earnings evidence recording. */}
       <MiningAppsPanel surface="earnings" />
       <MiningPerfectionPanel />
+      <MiningStrategyPanel />
       {/* Earnings Screens (Track B): Shopify/Amazon/Temu, Gold/Gems/
           Diamonds, Mobiles, Rentals hub + every rentable sub-screen.
           STRUCTURED immersive screens; NO_DATA/NOT_CONNECTED data. */}

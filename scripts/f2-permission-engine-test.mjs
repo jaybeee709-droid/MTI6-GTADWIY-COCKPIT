@@ -288,9 +288,9 @@ check('H3 Citizen as actor refused', v.verdict === 'WOULD-DENY' && v.reason === 
 v = decide(baseCheck({ actor: { kind: 'division', id: 'sentinel' } }), [], OBSERVE);
 check('H4 Division as actor refused', v.verdict === 'WOULD-DENY' && v.reason === 'division-not-an-actor', `${v.verdict} ${v.reason}`);
 v = decide(baseCheck({ actor: { kind: 'principal', id: 'manasseh' } }), [], OBSERVE);
-check('H5 Manasseh-as-principal denied (reconciliation)', v.verdict === 'WOULD-DENY' && v.reason === 'manasseh-unreconciled', `${v.verdict} ${v.reason}`);
+check('H5 Manasseh-as-principal recognised (canonical, 2026-12-14)', v.verdict === 'ALLOW' && v.envelope.who.id === 'manasseh', `${v.verdict} ${v.reason}`);
 v = decide(baseCheck({ actor: dan }), [], OBSERVE);
-check('H6 Dan-as-principal recognised', v.verdict === 'ALLOW', `${v.verdict} ${v.reason}`);
+check('H6 Dan alias resolves to Manasseh (one profile, canonical audit envelope)', v.verdict === 'ALLOW' && v.envelope.who.id === 'manasseh' && v.envelope.whichBot === 'manasseh', `${v.verdict} ${v.reason} ${v.envelope.who.id}`);
 v = decide(baseCheck({ actor: { kind: 'angel', id: 'michael' } }), [], OBSERVE);
 check('H7 Angel actor denied as unknown-actor (RQ5 unruled)', v.verdict === 'WOULD-DENY' && v.reason === 'angel-actor-unruled', `${v.verdict} ${v.reason}`);
 v = decide(baseCheck({ actor: { kind: 'automations', id: 'auto-1' } }), [], OBSERVE);
@@ -365,7 +365,7 @@ check('J9 every word maps to exactly one level', ['INFORMATIONAL', 'NAVIGATIONAL
 const wouldDenyInputs = [
   baseCheck({ verb: 'WRITE', domain: 'default', writeCategory: 'knowledge' }),
   baseCheck({ actor: star, verb: 'EXECUTE', domain: 'default' }),
-  baseCheck({ actor: { kind: 'principal', id: 'manasseh' } }),
+  baseCheck({ actor: { kind: 'principal', id: 'unknown-tribe' } }),
 ];
 const observeVerdicts = wouldDenyInputs.map((c) => decide(c, [], OBSERVE));
 check('K1 observe mode never returns DENY', observeVerdicts.every((x) => x.verdict !== 'DENY'));
@@ -411,7 +411,7 @@ check('L18 secret-shaped grant refused', store.recordGrant({ ...g1, grantId: 'gr
 mem.clear();
 const tpStored = createTemporaryPermission(tempDraft({ tempPermissionId: 'tmp-store-1' }), OBSERVE);
 check('L19 temp permission stored', tpStored.ok === true && store.recordTempPermission(tpStored.record).ok === true);
-check('L20 temp permission revoked by Dan (Sentinel)', store.revokeTempPermission('tmp-store-1', 'dan', 'security revocation', NOW) === true && store.loadTempPermissions()[0].status === 'REVOKED');
+check('L20 temp permission revoked by Dan alias, recorded canonical Manasseh', store.revokeTempPermission('tmp-store-1', 'dan', 'security revocation', NOW) === true && store.loadTempPermissions()[0].status === 'REVOKED' && store.loadTempPermissions()[0].revokedBy === 'manasseh');
 
 /* --- M. Gate boundary --- */
 const allowVerdict = decide(baseCheck({ verb: 'READ', domain: 'knowledge-systems' }), [], OBSERVE);

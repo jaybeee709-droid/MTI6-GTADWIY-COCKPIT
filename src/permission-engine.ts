@@ -51,6 +51,8 @@
  * is built and Daniel grants it.
  */
 
+import { resolvePrincipalAlias, samePrincipalId } from './principal-aliases';
+
 export const PERMISSION_VERBS = ['READ', 'WRITE', 'EXECUTE'] as const;
 export type PermissionVerb = (typeof PERMISSION_VERBS)[number];
 
@@ -143,7 +145,7 @@ export function isStage0BrowserFetchCheck(
   if (input.context?.callingComponent !== 'Browser Manager') return false;
   const scope = input.scope;
   if (!scope) return false;
-  if (scope.actor.kind !== input.actor.kind || (scope.actor.id ?? null) !== input.actor.id) return false;
+  if (scope.actor.kind !== input.actor.kind || !samePrincipalId(scope.actor.id ?? null, input.actor.id ?? null)) return false;
   if (!scope.toolSet.includes(STAGE_0_BROWSER_FETCH_CAPABILITY)) return false;
   if (!scope.accessKinds.includes('READ')) return false;
   if (scope.accessKinds.includes('WRITE') || scope.accessKinds.includes('EXECUTE')) return false;
@@ -257,14 +259,16 @@ export interface ActorRef {
   tokenRef?: string | null;
 }
 
-/** The canonical Twelve Tribes (Constitution §4.3). Dan is the
- *  Tribe principal; Manasseh is reserved as a possible future
- *  Auxiliary House / Expansion House / Sub-Order, not a Tribe. */
+/** The canonical Twelve Tribes. MANASSEH is the canonical
+ *  Tribe principal (owner ruling 2026-12-14); DAN is a legacy
+ *  alias resolved DAN → MANASSEH via src/principal-aliases.ts
+ *  before any permission or audit record — one profile, one
+ *  audit trail, no duplicate principals. */
 export const CANONICAL_TRIBE_PRINCIPALS = [
   'judah',
   'issachar',
   'zebulun',
-  'dan',
+  'manasseh',
   'naphtali',
   'gad',
   'asher',
@@ -274,16 +278,6 @@ export const CANONICAL_TRIBE_PRINCIPALS = [
   'simeon',
   'levi',
 ] as const;
-
-/** Manasseh reconciliation (MAP §5.4, P-0). The code Tribe
- *  Registry still contains Manasseh where the Twelve Tribes
- *  list Dan. Until the roster is reconciled, the Engine
- *  recognises Dan and does NOT recognise Manasseh as a Tribe
- *  principal. A check naming Manasseh as principal is denied
- *  as unknown-principal, naming the reconciliation as the
- *  reason. The Engine does not silently change the code
- *  roster and does not silently treat Manasseh as Dan. */
-export const UNRECONCILED_PRINCIPAL_IDS = ['manasseh'] as const;
 
 /** The ratified Angel roster (Constitution §15.3). Angels hold
  *  no capability until Daniel rules (RQ5): until then an Angel
@@ -460,7 +454,6 @@ export type Verdict = 'ALLOW' | 'DENY' | 'WOULD-DENY';
 export const DENIAL_REASONS = [
   'unknown-actor',
   'malformed-check',
-  'manasseh-unreconciled',
   'angel-actor-unruled',
   'automations-actor-unplaced',
   'citizen-not-an-actor',
@@ -574,6 +567,16 @@ export function looksLikeTokenValue(value: string): boolean {
   return value.length >= 64;
 }
 
+/** Resolve legacy principal aliases (DAN → MANASSEH) in an
+ *  actor reference. Owner ruling 2026-12-14. */
+export function canonicalActorRef(actor: ActorRef): ActorRef {
+  return {
+    ...actor,
+    id: actor.kind === 'principal' ? resolvePrincipalAlias(actor.id ?? null) : actor.id,
+    parentPrincipalId: resolvePrincipalAlias(actor.parentPrincipalId ?? null),
+  };
+}
+
 export function actorLabel(actor: ActorRef): string {
   const id = actor.id ?? null;
   return id ? `${actor.kind}:${id}` : actor.kind;
@@ -668,7 +671,7 @@ export function checkScope(
   input: PermissionCheckInput,
   opts: { nowMs: number; missionTerminal: boolean; capabilityName: string },
 ): ScopeCheck {
-  if (scope.actor.kind !== input.actor.kind || (scope.actor.id ?? null) !== (input.actor.id ?? null)) {
+  if (scope.actor.kind !== input.actor.kind || !samePrincipalId(scope.actor.id ?? null, input.actor.id ?? null)) {
     return { ok: false, failedPart: 'actor', detail: 'The scope belongs to a different actor; a scope does not transfer between workers.' };
   }
   if (!scope.toolSet.includes(opts.capabilityName)) {
@@ -699,7 +702,7 @@ export function checkScope(
  *  whether `next` is a narrowing of `prev`; a widening is
  *  refused as a new grant. */
 export function isScopeNarrowing(prev: ScopeRef, next: ScopeRef): boolean {
-  if ((next.actor.id ?? null) !== (prev.actor.id ?? null) || next.actor.kind !== prev.actor.kind) return false;
+  if (!samePrincipalId(next.actor.id ?? null, prev.actor.id ?? null) || next.actor.kind !== prev.actor.kind) return false;
   if (!next.toolSet.every((t) => prev.toolSet.includes(t))) return false;
   if (!next.accessKinds.every((a) => prev.accessKinds.includes(a))) return false;
   if (next.missionBinding !== prev.missionBinding) return false;
@@ -755,7 +758,8 @@ export function createTemporaryPermission(
   if (draft.expiresAtMs <= nowMs) {
     return { ok: false, reason: 'temp-permission-invalid', detail: 'The temporary permission already expired at creation.' };
   }
-  return { ok: true, record: { ...draft, status: 'ACTIVE' } };
+  // DAN → MANASSEH: records are born canonical (2026-12-14).
+  return { ok: true, record: { ...draft, actor: canonicalActorRef(draft.actor), status: 'ACTIVE' } };
 }
 
 /** Derive the status of a temporary permission at `nowMs`.
@@ -806,7 +810,7 @@ export function validateGrantForRecording(grant: PermissionGrant): GrantRecordin
   ) {
     return { ok: false, reason: 'owner-gated-class', detail: 'A browser-session grant may name only the Stage 0 governed read-only browser.fetch path. NAVIGATE / CLICK / TYPE, sign-in, forms, and submissions remain refused outright.' };
   }
-  return { ok: true, grant };
+  return { ok: true, grant: { ...grant, actor: canonicalActorRef(grant.actor) } };
 }
 
 /** Resolve the level an actor holds in a domain: the highest
@@ -823,7 +827,7 @@ export function resolveHeldLevel(
   let deadState: 'expired' | 'revoked' | null = null;
   for (const grant of grants) {
     if (grant.actor.kind !== input.actor.kind) continue;
-    if ((grant.actor.id ?? null) !== (input.actor.id ?? null)) continue;
+    if (!samePrincipalId(grant.actor.id ?? null, input.actor.id ?? null)) continue;
     if (grant.domain !== input.domain) continue;
     // Verb separation (§2.1): a grant of READ never implies
     // WRITE; a grant of WRITE never implies EXECUTE. The
@@ -907,6 +911,16 @@ export function decide(
   config: PermissionEngineConfig,
   opts: DecideOptions = {},
 ): PermissionVerdict {
+  // Identity canonicalization (owner ruling 2026-12-14): a DAN
+  // actor or parent resolves to MANASSEH before permissions or
+  // the audit envelope are written — one profile, one trail.
+  if (input.actor) {
+    input = {
+      ...input,
+      actor: canonicalActorRef(input.actor),
+      ...(input.scope ? { scope: { ...input.scope, actor: canonicalActorRef(input.scope.actor) } } : {}),
+    };
+  }
   const nowMs = config.nowMs ?? Date.now();
   const mode = config.mode;
   const deny = denyForMode(mode);
@@ -975,10 +989,7 @@ export function decide(
     return fail('angel-actor-unruled', 'Angels hold no capability until Daniel rules (RQ5). An Angel actor is denied as unknown-actor, exactly as the router does today.', DOMAIN_DEFAULT_LEVEL[input.domain]);
   }
   if (input.actor.kind === 'principal' && input.actor.id != null) {
-    const id = input.actor.id.toLowerCase();
-    if ((UNRECONCILED_PRINCIPAL_IDS as readonly string[]).includes(id)) {
-      return fail('manasseh-unreconciled', 'Manasseh is not a Tribe principal until the code roster is reconciled to Dan (P-0). A check naming Manasseh as principal is denied as unknown-principal.', DOMAIN_DEFAULT_LEVEL[input.domain]);
-    }
+    const id = resolvePrincipalAlias(input.actor.id).toLowerCase().replace(/^tribe-/, '');
     if (!(CANONICAL_TRIBE_PRINCIPALS as readonly string[]).includes(id)) {
       return fail('unknown-actor', `No Tribe principal '${input.actor.id}' is recognised.`, DOMAIN_DEFAULT_LEVEL[input.domain]);
     }
@@ -1087,7 +1098,7 @@ export function decide(
     }
     const mismatch =
       tp.actor.kind !== input.actor.kind ||
-      (tp.actor.id ?? null) !== (input.actor.id ?? null) ||
+      !samePrincipalId(tp.actor.id ?? null, input.actor.id ?? null) ||
       tp.verb !== input.verb ||
       tp.domain !== input.domain ||
       (input.resource ? tp.resource.id !== input.resource.id : true) ||

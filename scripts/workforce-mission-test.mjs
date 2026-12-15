@@ -116,7 +116,9 @@ check('assignment refused on unclassified mission', engine.assignMissionToPrinci
 const classified = { ...item, classification: { type: 'BUILD', category: 'GitHub', subcategory: '' } };
 check('assignment refused for an Angel', engine.assignMissionToPrincipal(classified, 'angel-michael', 'Builder', 'owner').outcome === 'UNASSIGNABLE');
 check('assignment refused for STAR', engine.assignMissionToPrincipal(classified, 'star', 'Builder', 'owner').outcome === 'UNASSIGNABLE');
-check('assignment refused for an unknown principal', engine.assignMissionToPrincipal(classified, 'tribe-manasseh', 'Builder', 'owner').outcome === 'UNASSIGNABLE');
+check('assignment refused for an unknown principal', engine.assignMissionToPrincipal(classified, 'tribe-unknown', 'Builder', 'owner').outcome === 'UNASSIGNABLE');
+check('assignment succeeds for MANASSEH canonical', engine.assignMissionToPrincipal(classified, 'manasseh', 'Builder', 'owner').outcome === 'ASSIGNED');
+check('assignment via DAN alias resolves to MANASSEH', engine.assignMissionToPrincipal(classified, 'dan', 'Builder', 'owner').reason.includes('ASSIGNED to manasseh'));
 check('assignment succeeds for a canonical Tribe principal', engine.assignMissionToPrincipal(classified, 'joseph', 'Builder', 'owner').outcome === 'ASSIGNED');
 
 // Dispatch preconditions + HOLD.
@@ -197,6 +199,7 @@ check('First Automatic Rule keeps workerId null until the runtime exists', ledge
 check('single owning principal valid', engine.validateMissionOwnership(['joseph']).valid);
 check('World Engine Command joint ownership allowed', engine.validateMissionOwnership(['reuben', 'simeon']).valid);
 check('no other joint ownership without a ruling', !engine.validateMissionOwnership(['joseph', 'gad']).valid);
-check('Manasseh is not an owning principal', !engine.validateMissionOwnership(['manasseh']).valid);
+check('Manasseh is an owning principal (canonical)', engine.validateMissionOwnership(['manasseh']).valid);
+check('DAN alias ownership resolves to MANASSEH', engine.validateMissionOwnership(['dan']).valid);
 
 finish(report());

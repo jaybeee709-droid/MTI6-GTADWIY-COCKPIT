@@ -9,6 +9,7 @@ import MiningGiftPanel from '../components/MiningGiftPanel';
 import MiningSourcesPanel from '../components/MiningSourcesPanel';
 import EarningSourcesPanel from '../components/EarningSourcesPanel';
 import MiningPerfectionPanel from '../components/MiningPerfectionPanel';
+import MiningStrategyPanel from '../components/MiningStrategyPanel';
 import WorldEngineMapPanel from '../components/WorldEngineMapPanel';
 import BotExpansionPanel from '../components/BotExpansionPanel';
 import EarningsImmersivePanel from '../components/EarningsImmersivePanel';
@@ -285,6 +286,7 @@ export default function EarningsScreen() {
       <EarningsMapModesPanel />
       <MiningAppsPanel surface="earnings" />
       <MiningPerfectionPanel />
+      <MiningStrategyPanel />
     </SectionShell>
   );
 }

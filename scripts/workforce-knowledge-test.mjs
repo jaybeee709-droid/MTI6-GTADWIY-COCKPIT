@@ -128,13 +128,13 @@ const fullEvidence = {
   priorState: 'UNVERIFIED', auditRef: 'audit-1',
 };
 check('self-verification refused', km.verifyRecord({
-  registrationId: 'reg-1', currentState: 'UNVERIFIED', verifierKind: 'DAN_SENTINEL',
+  registrationId: 'reg-1', currentState: 'UNVERIFIED', verifierKind: 'MANASSEH_SENTINEL',
   verifierId: 'worker-1', registeredBy: 'worker-1', evidence: fullEvidence,
   matchesSource: true, sourcesContradict: false,
 }).error !== null);
 check('verification with incomplete evidence stays in prior state', (() => {
   const r = km.verifyRecord({
-    registrationId: 'reg-1', currentState: 'UNVERIFIED', verifierKind: 'DAN_SENTINEL',
+    registrationId: 'reg-1', currentState: 'UNVERIFIED', verifierKind: 'MANASSEH_SENTINEL',
     verifierId: 'dan-sentinel', registeredBy: 'worker-1', evidence: { sourceChecked: 'encyclopedia' },
     matchesSource: true, sourcesContradict: false,
   });
@@ -142,7 +142,7 @@ check('verification with incomplete evidence stays in prior state', (() => {
 })());
 check('verification with all 6 evidence items VERIFIES', (() => {
   const r = km.verifyRecord({
-    registrationId: 'reg-1', currentState: 'UNVERIFIED', verifierKind: 'DAN_SENTINEL',
+    registrationId: 'reg-1', currentState: 'UNVERIFIED', verifierKind: 'MANASSEH_SENTINEL',
     verifierId: 'dan-sentinel', registeredBy: 'worker-1', evidence: fullEvidence,
     matchesSource: true, sourcesContradict: false,
   });

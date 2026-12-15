@@ -26,6 +26,7 @@
 import { PERMISSIONS, isKnownPermission } from "./permissions";
 import type { Permission } from "./permissions";
 import { isCanonicalPrincipalId } from "./tribe-registry";
+import { resolvePrincipalAlias, samePrincipalId } from "./principal-aliases";
 import {
   ACCESS_KINDS,
   CLASS_ACCESS_KINDS,
@@ -88,14 +89,22 @@ export function isRouterActor(value: unknown): value is RouterActor {
  *  the identifying fields (kind + principal/worker ids) — the
  *  five-part scope match (G2 §4.1 part (a)) compares actors this
  *  way, never by reference. */
+/** Resolve legacy principal aliases (DAN → MANASSEH, owner
+ *  ruling 2026-12-14) in a router actor before recording. */
+export function canonicalRouterActor(actor: RouterActor): RouterActor {
+  if (actor.kind === "principal") return { ...actor, principalId: resolvePrincipalAlias(actor.principalId) };
+  if (actor.kind === "worker") return { ...actor, parentPrincipalId: resolvePrincipalAlias(actor.parentPrincipalId) };
+  return actor;
+}
+
 export function actorsEqual(a: RouterActor, b: RouterActor): boolean {
   if (a.kind !== b.kind) return false;
   if (a.kind === "star" || a.kind === "owner") return true;
   if (a.kind === "principal" && b.kind === "principal") {
-    return a.principalId === b.principalId;
+    return samePrincipalId(a.principalId, b.principalId);
   }
   if (a.kind === "worker" && b.kind === "worker") {
-    return a.workerId === b.workerId && a.parentPrincipalId === b.parentPrincipalId;
+    return a.workerId === b.workerId && samePrincipalId(a.parentPrincipalId, b.parentPrincipalId);
   }
   return false;
 }

@@ -11,6 +11,7 @@
  * fabricated approval).
  */
 import { TRIBE_PRINCIPALS } from './worlds-data';
+import { resolvePrincipalAlias } from './principal-aliases';
 
 /** Permission vocabulary (mirrors src/permissions.ts values). */
 export type Permission =
@@ -392,8 +393,10 @@ export function resolveActorAccess(
     };
   }
   if (actor.kind === 'principal') {
-    if (!isCanonicalPrincipalId(actor.principalId)) return null;
-    const row = rows[actor.principalId];
+    // DAN → MANASSEH (owner ruling 2026-12-14).
+    const principalId = resolvePrincipalAlias(actor.principalId);
+    if (!isCanonicalPrincipalId(principalId)) return null;
+    const row = rows[principalId];
     if (!row) {
       return {
         permissionClass: [...DEFAULT_PERMISSION_CLASS],
@@ -409,8 +412,9 @@ export function resolveActorAccess(
   }
   if (actor.kind === 'worker') {
     if (typeof actor.workerId !== 'string' || actor.workerId.trim() === '') return null;
-    if (!isCanonicalPrincipalId(actor.parentPrincipalId)) return null;
-    const row = rows[actor.parentPrincipalId];
+    const parentPrincipalId = resolvePrincipalAlias(actor.parentPrincipalId);
+    if (!isCanonicalPrincipalId(parentPrincipalId)) return null;
+    const row = rows[parentPrincipalId];
     if (!row) {
       return {
         permissionClass: [...DEFAULT_PERMISSION_CLASS],
@@ -453,9 +457,9 @@ export type GateVerdict =
 export function actorLabel(actor: KnowledgeActor, hooks: AngelHooks = NO_ANGEL_HOOKS): string {
   if (!actor || typeof actor !== 'object') return 'unknown actor';
   if (actor.kind === 'star') return 'star';
-  if (actor.kind === 'principal') return actor.principalId;
+  if (actor.kind === 'principal') return resolvePrincipalAlias(actor.principalId);
   if (actor.kind === 'angel') return hooks.angelEntry(actor.angelId)?.name ?? actor.angelId;
-  return `worker ${actor.workerId} of ${actor.parentPrincipalId}`;
+  return `worker ${actor.workerId} of ${resolvePrincipalAlias(actor.parentPrincipalId)}`;
 }
 
 /** The gate (§7.1) — checked in this order, every read, no
@@ -470,6 +474,9 @@ export function checkAccess(
   rows: RegistryRowMap,
   hooks: AngelHooks = NO_ANGEL_HOOKS,
 ): GateVerdict {
+  // DAN → MANASSEH (owner ruling 2026-12-14).
+  if (request.onBehalfOf !== undefined) request = { ...request, onBehalfOf: resolvePrincipalAlias(request.onBehalfOf) };
+
   // Step 1 — Registration.
   const registration = KNOWLEDGE_SOURCES.find((r) => r.domain === request.domain);
   if (!registration) return { verdict: 'NOT_REGISTERED', reason: 'domain not registered' };
@@ -615,9 +622,9 @@ export function denialNote(
 export function actorEventPrincipal(actor: KnowledgeActor): string {
   if (!actor || typeof actor !== 'object') return 'unknown actor';
   if (actor.kind === 'star') return 'star';
-  if (actor.kind === 'principal') return actor.principalId;
+  if (actor.kind === 'principal') return resolvePrincipalAlias(actor.principalId);
   if (actor.kind === 'angel') return 'angel';
-  return actor.parentPrincipalId;
+  return resolvePrincipalAlias(actor.parentPrincipalId);
 }
 
 /** The Angel id an event is attributed to, when the actor is an

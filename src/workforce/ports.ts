@@ -41,6 +41,7 @@ import {
   type AuditResult,
   type AuditTarget,
 } from '../audit-trail';
+import { resolvePrincipalAlias } from '../principal-aliases';
 
 /** The six permission levels (MAP-PERMISSION-ENGINE §2.2). */
 export const PERMISSION_LEVELS = [
@@ -600,6 +601,13 @@ export function createShadowPermissionPort(
   return {
     enforcementOff: true,
     decide(input: PermissionCheckInput): PermissionDecision {
+      // DAN → MANASSEH (owner ruling 2026-12-14): recorded
+      // decisions carry the canonical principal.
+      input = {
+        ...input,
+        actor: { ...input.actor, id: resolvePrincipalAlias(input.actor.id) },
+        ...(input.scope ? { scope: { ...input.scope, actor: resolvePrincipalAlias(input.scope.actor) } } : {}),
+      };
       const deny = (reason: string, rule: string): PermissionDecision => {
         const d: PermissionDecision = {
           verdict: 'WOULD_DENY',

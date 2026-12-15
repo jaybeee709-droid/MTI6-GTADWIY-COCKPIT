@@ -80,6 +80,7 @@ import {
   sameValue,
 } from './worker-engine-helpers';
 import type { WorkerRecord } from './worker-engine-types';
+import { resolvePrincipalAlias, samePrincipalId } from './principal-aliases';
 
 // Returns an array of error strings (empty = valid). Never throws.
 export function validateWorker(record: WorkerRecord): string[] {
@@ -95,7 +96,7 @@ export function validateWorker(record: WorkerRecord): string[] {
       'canonicalName is required and must be a non-empty string (use NAME_PENDING when no name is approved).',
     );
   }
-  if (!isCanonicalTribeId(record.parentTribeId)) {
+  if (!isCanonicalTribeId(resolvePrincipalAlias(record.parentTribeId))) {
     errors.push(
       'parentTribeId must be one of the 12 canonical Tribe principal IDs: ' +
         CANONICAL_TRIBE_IDS.join(', ') +
@@ -130,7 +131,7 @@ export function validateWorker(record: WorkerRecord): string[] {
   if (
     record.parentPrincipalId !== undefined &&
     record.parentPrincipalId !== null &&
-    record.parentPrincipalId !== record.parentTribeId
+    !samePrincipalId(record.parentPrincipalId, record.parentTribeId)
   ) {
     errors.push('parentPrincipalId and parentTribeId must agree — they are the same principal under two names.');
   }

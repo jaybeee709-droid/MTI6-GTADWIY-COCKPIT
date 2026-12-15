@@ -25,6 +25,7 @@
  */
 
 import { MISSION_ASSIGNMENT_STORE_KEY, MISSION_STORE_KEY } from './missions';
+import { isLegacyPrincipalAlias, resolvePrincipalAlias } from './principal-aliases';
 import { TASK_STORE_KEY } from './worker-tasks';
 import {
   PRIORITY_LABEL_TO_ENUM,
@@ -265,14 +266,16 @@ export function bridgeMission(
   });
   const item = bridged.item;
   if (typeof record.principalId === 'string' && record.principalId) {
-    if (record.principalId === 'tribe-manasseh') {
+    // DAN → MANASSEH (owner ruling 2026-12-14): bridged items
+    // carry the canonical principal; the legacy alias is
+    // resolved at this boundary, never recorded as a profile.
+    if (isLegacyPrincipalAlias(record.principalId)) {
       gaps.push({
         field: 'tribe',
-        reason: 'principalId tribe-manasseh is not a canonical Tribe principal — reconciliation to Dan is a separate ruled step; recorded as null.',
+        reason: `principalId ${record.principalId} is a legacy alias — resolved to tribe-manasseh (MANASSEH canonical, owner ruling 2026-12-14).`,
       });
-    } else {
-      item.tribe = record.principalId as WorkItem['tribe'];
     }
+    item.tribe = resolvePrincipalAlias(record.principalId) as WorkItem['tribe'];
   }
   if (typeof record.priority === 'string') {
     item.priority = PRIORITY_LABEL_TO_ENUM[record.priority] ?? 'MEDIUM';

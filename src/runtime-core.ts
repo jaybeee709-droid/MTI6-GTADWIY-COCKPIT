@@ -56,6 +56,7 @@
  * it never reads records itself.
  */
 import { isKnownPermission, type Permission } from './permissions';
+import { resolvePrincipalAlias } from './principal-aliases';
 
 export const WORKERS_KEY = 'mti6_workers_v1';
 export const MISSIONS_KEY = 'mti6_missions_v1';
@@ -224,6 +225,9 @@ export function spawnWorker(input: SpawnInput): RuntimeResult<RuntimeWorker> {
   const at = new Date(now).toISOString();
   if (!input.canonicalName?.trim()) return deny('Worker name is required (NAME_PENDING is not spawnable).');
   if (!input.parentPrincipalId?.trim()) return deny('Parent principal is required.');
+  // DAN → MANASSEH (owner ruling 2026-12-14): workers spawn
+  // under the canonical principal, never an alias profile.
+  input = { ...input, parentPrincipalId: resolvePrincipalAlias(input.parentPrincipalId) };
   if (!input.missionId?.trim()) {
     return deny('Spawn refused: a first mission reference is required (C5).');
   }

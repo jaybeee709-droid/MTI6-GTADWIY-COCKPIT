@@ -79,6 +79,7 @@ import {
   isWorldEngineCommand,
   type TribeId,
 } from './tribes';
+import { resolvePrincipalAlias } from '../principal-aliases';
 import type {
   AuditPort,
   CallEnvelope,
@@ -423,6 +424,9 @@ export function assignMissionToPrincipal(
   if (lower === 'star' || lower === 'star-3.0' || lower === 'star 3.0') {
     return { outcome: 'UNASSIGNABLE', reason: 'UNASSIGNABLE — STAR is not a Tribe principal and cannot be assigned a mission.' };
   }
+  // DAN → MANASSEH (owner ruling 2026-12-14): assignment
+  // records the canonical principal, never the alias.
+  principalId = resolvePrincipalAlias(principalId).replace(/^tribe-/, '');
   if (!isCanonicalTribeId(principalId)) {
     return { outcome: 'UNASSIGNABLE', reason: `UNASSIGNABLE — unknown principal id: ${principalId}. principalId must be a canonical Tribe id.` };
   }
@@ -832,7 +836,7 @@ export function validateMissionOwnership(
   owningPrincipals: string[],
 ): { valid: boolean; reason: string } {
   if (owningPrincipals.length === 1) {
-    if (!isCanonicalTribeId(owningPrincipals[0])) {
+    if (!isCanonicalTribeId(resolvePrincipalAlias(owningPrincipals[0]).replace(/^tribe-/, ''))) {
       return { valid: false, reason: `Owning principal must be a canonical Tribe id — got ${owningPrincipals[0]}.` };
     }
     return { valid: true, reason: 'Single owning principal.' };

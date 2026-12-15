@@ -59,6 +59,7 @@ import {
   type WorkHistoryRow,
   type WorkItem,
 } from './work-ledger';
+import { resolvePrincipalAlias } from './principal-aliases';
 
 /** The minimal storage surface the store needs. Matches the
  *  Durable Object storage API (get/put/delete/list) and the
@@ -256,7 +257,7 @@ export class WorkLedgerStore {
     const record: ShadowVerdictRecord = {
       at,
       actorKind: check.actorKind,
-      actorId: check.actorId,
+      actorId: resolvePrincipalAlias(check.actorId), // DAN → MANASSEH
       action: check.action,
       workId: check.workId,
       verdict: verdict.verdict,
@@ -343,7 +344,7 @@ export class WorkLedgerStore {
         from: null,
         to: 'DRAFT',
         note: `Created: ${input.title} — originating instruction recorded verbatim.`,
-        actor: check.actorId,
+        actor: resolvePrincipalAlias(check.actorId),
       },
       null,
     );

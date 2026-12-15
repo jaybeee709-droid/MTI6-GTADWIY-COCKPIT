@@ -51,7 +51,7 @@ check('spawn without first mission is refused and recorded', (() => {
   return r.worker === null && typeof r.error === 'string' && r.error.includes('first mission') && audit.entries.length > before;
 })());
 check('spawn with an unknown Tribe is refused', workers.spawnWorker({
-  tribe: 'manasseh', firstMissionWorkId: 'work-1', spawnedBy: 'owner',
+  tribe: 'unknown-tribe', firstMissionWorkId: 'work-1', spawnedBy: 'owner',
   originatingInstruction: 'test', instructionSource: 'DANIEL_DIRECT',
 }).error !== null);
 check('spawn with a Division of another Tribe is refused', workers.spawnWorker({

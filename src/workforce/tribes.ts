@@ -9,32 +9,18 @@
  * its own permissions, its own registry entry, or its own seat in
  * the hierarchy.
  *
- * Manasseh → Dan reconciliation (Constitution v1.2 §22.1 item 19,
- * ruled: keep Dan; "Twelve Means Twelve"; MAP-WORKFORCE-REGISTRY
- * §2.2): the code roster (src/worlds-data.ts TRIBE_PRINCIPALS,
- * js/tribe-principals.js) still lists MANASSEH where the Twelve
- * Tribes of Israel list DAN. The reconciliation is recorded
- * explicitly HERE, before any Tribe profile is filled from the
- * code roster:
- *   1. Code roster entry MANASSEH ↔ canonical Tribe DAN
- *      (Sentinel + Verification Function, Sentinel Division).
- *      Every field the code roster holds for Manasseh is re-keyed
- *      to Dan in the reconciliation record, with the old key
- *      preserved as a SUPERSEDED ALIAS, never deleted.
- *   2. Manasseh is reserved as its own Registry entry: kind
- *      AUXILIARY_HOUSE_CANDIDATE, status RESERVED, no Tribe seat,
- *      no Division, no workers, no permissions. It is NOT a
- *      thirteenth Tribe.
- *   3. The reconciliation is also recorded in
- *      src/tribe-registry.ts (mapping + reserved entry) as the
- *      reviewed change. The code roster itself (worlds-data.ts /
- *      js/tribe-principals.js) is NOT silently edited here: stored
- *      snapshots key on `tribe-manasseh`, and the roster is the
- *      verbatim mirror of js/tribe-principals.js — the roster
- *      re-key is a separate, Daniel-reviewed change.
- *   4. Build-time check (scripts/workforce-tribes-test.mjs):
- *      the Registry's Tribe list is exactly the twelve below; a
- *      query for Manasseh returns the RESERVED entry, not a Tribe.
+ * MANASSEH canonical / DAN legacy alias (owner ruling
+ * 2026-12-14, superseding the Constitution v1.2 §22.1 item 19
+ * keep-Dan reconciliation in code): MANASSEH is the canonical
+ * Tribe principal — the roster (src/worlds-data.ts
+ * TRIBE_PRINCIPALS, order 6) is the source of truth for
+ * identity. DAN is a legacy alias / migration layer only,
+ * resolved DAN → MANASSEH through src/principal-aliases.ts
+ * (single home) before permissions or audit records are
+ * written. One permission profile, one audit trail, no
+ * duplicate principals, no permission split. Historical DAN
+ * references are preserved through the alias layer, never
+ * hard-deleted and never a second seat.
  *
  * Liquidity vs DEX (Constitution §4.1, §22.2 item 12 — OPEN, do
  * not settle): the v1.2 final structure lists a DEX Division
@@ -57,11 +43,13 @@
  * measured.
  */
 
+import { resolvePrincipalAlias } from '../principal-aliases';
+
 export type TribeId =
   | 'judah'
   | 'issachar'
   | 'zebulun'
-  | 'dan'
+  | 'manasseh'
   | 'naphtali'
   | 'gad'
   | 'asher'
@@ -83,9 +71,10 @@ export interface Tribe {
   name: string;
   function: string;
   divisions: TribeDivision[];
-  /** The code-roster id this Tribe was reconciled from, where
-   *  one applies (Dan ← Manasseh). */
-  reconciledFromCodeRosterId?: string;
+  /** Legacy alias ids that resolve to this Tribe (DAN →
+   *  MANASSEH, owner ruling 2026-12-14). Aliases never hold
+   *  their own seat, permissions, or audit trail. */
+  legacyAliasIds?: readonly string[];
 }
 
 /** The canonical twelve Tribes, in Constitution §4.3 order. */
@@ -129,11 +118,11 @@ export const TRIBES: readonly Tribe[] = [
     ],
   },
   {
-    id: 'dan',
-    name: 'Dan',
+    id: 'manasseh',
+    name: 'Manasseh',
     function: 'Sentinel + Verification — Investigation, Verification, Risk Review, Analysis.',
     divisions: [{ id: 'sentinel', name: 'Sentinel Division' }],
-    reconciledFromCodeRosterId: 'tribe-manasseh',
+    legacyAliasIds: ['dan', 'tribe-dan'],
   },
   {
     id: 'naphtali',
@@ -197,7 +186,8 @@ export const TRIBE_IDS: readonly TribeId[] = TRIBES.map((t) => t.id);
 export const CANONICAL_TRIBE_COUNT = 12;
 
 export function getTribe(id: string): Tribe | null {
-  return TRIBES.find((t) => t.id === id) ?? null;
+  const canonical = resolvePrincipalAlias(id).replace(/^tribe-/, '');
+  return TRIBES.find((t) => t.id === canonical) ?? null;
 }
 
 export function isCanonicalTribeId(value: unknown): value is TribeId {
@@ -207,7 +197,7 @@ export function isCanonicalTribeId(value: unknown): value is TribeId {
 /** A Division belongs to exactly one Tribe. A Division is an
  *  attribute of the worker row, never a separate principal. */
 export function isDivisionOf(tribeId: string, divisionId: string): boolean {
-  const tribe = getTribe(tribeId);
+  const tribe = getTribe(tribeId); // alias-resolved (dan → manasseh)
   if (!tribe) return false;
   return tribe.divisions.some((d) => d.id === divisionId);
 }
@@ -237,74 +227,57 @@ export function isWorldEngineCommand(tribeIds: readonly string[]): boolean {
 }
 
 /* ------------------------------------------------------------------ */
-/* Manasseh → Dan reconciliation (Constitution v1.2 §22.1 item 19)    */
+/* MANASSEH canonical / DAN legacy alias (owner ruling 2026-12-14)   */
 /* ------------------------------------------------------------------ */
 
-export const MANASSEH_RECONCILIATION = {
-  /** The code roster entry, as it stands in src/worlds-data.ts
-   *  TRIBE_PRINCIPALS and js/tribe-principals.js. */
-  codeRosterId: 'tribe-manasseh',
-  codeRosterDisplayName: 'MANASSEH',
-  codeRosterOrder: 6,
-  /** The canonical Tribe it reconciles to. */
-  canonicalTribeId: 'dan' as TribeId,
-  canonicalTribeName: 'Dan',
+/** The identity record: MANASSEH canonical, DAN legacy alias.
+ *  Resolution itself lives in src/principal-aliases.ts (single
+ *  home); this record names the ruling where the Tribe list
+ *  lives. Historical DAN references resolve through the alias
+ *  layer — preserved, never hard-deleted, never a second seat,
+ *  never a separate permission profile or audit trail. */
+export const DAN_ALIAS_RECORD = {
+  canonicalTribeId: 'manasseh' as TribeId,
+  canonicalTribeName: 'Manasseh',
+  canonicalCodeRosterId: 'tribe-manasseh',
+  canonicalDisplayName: 'MANASSEH',
   canonicalFunction: 'Sentinel + Verification Function',
   canonicalDivision: 'sentinel',
-  /** The old key, preserved as a superseded alias, never deleted. */
-  supersededAlias: 'tribe-manasseh',
-  supersededAliasStatus: 'SUPERSEDED — preserved, never deleted, never a Tribe seat',
-  ruling: 'Constitution v1.2 §22.1 item 19 — keep Dan; "Twelve Means Twelve" (Daniel, 2026-12-07 22:34 EST).',
-  reconciledAt: '2026-12-08',
-  /** Every field the code roster holds for Manasseh is re-keyed
-   *  to Dan in this record. The code roster's Manasseh row
-   *  carries: id, displayName, order. All three re-key here. */
-  rekeyedFields: [
-    { field: 'id', from: 'tribe-manasseh', to: 'tribe-dan' },
-    { field: 'displayName', from: 'MANASSEH', to: 'DAN' },
-    { field: 'order', from: 6, to: 4 },
-  ],
+  legacyAlias: 'DAN',
+  legacyAliasIds: ['dan', 'tribe-dan'] as const,
+  legacyAliasStatus: 'LEGACY_ALIAS — auto-resolves DAN → MANASSEH before permissions/audit; preserved, never deleted, never a Tribe seat',
+  ruling: 'Owner ruling 2026-12-14: MANASSEH canonical principal; DAN legacy alias/migration layer only; one permission profile, one audit trail, no duplicate principals. Supersedes Constitution v1.2 §22.1 item 19 keep-Dan in code.',
+  ruledAt: '2026-12-14',
 } as const;
 
-/** The reserved Manasseh entry — kind AUXILIARY_HOUSE_CANDIDATE,
- *  status RESERVED, no Tribe seat, no Division, no workers, no
- *  permissions. It exists so the reservation is visible and
- *  cannot be silently re-occupied, and so a future ruling that
- *  activates it has a named place to land. It is NOT a
- *  thirteenth Tribe. */
-export const RESERVED_MANASSEH_ENTRY = {
-  id: 'reserved-manasseh',
-  name: 'Manasseh',
-  kind: 'AUXILIARY_HOUSE_CANDIDATE',
-  status: 'RESERVED',
-  tribeSeat: null,
-  division: null,
-  workers: [],
-  permissions: [],
-  note: 'Reserved as a possible future Auxiliary House / Expansion House / Sub-Order (Constitution v1.2 §22.1 item 19). Not a Tribe. Not a Division. No workers. No permissions.',
-} as const;
+/** Back-compat name for the pre-ruling reconciliation record.
+ *  Points at the alias record — there is one identity record,
+ *  not two. */
+export const MANASSEH_RECONCILIATION = DAN_ALIAS_RECORD;
 
 /** Translate a code-roster principal id to its canonical Tribe
- *  id. `tribe-manasseh` reconciles to `dan`; every other
- *  canonical code-roster id maps to its Tribe by name. Unknown
- *  ids return null — never guessed. */
+ *  id. `tribe-dan` (legacy alias) and `tribe-manasseh` both
+ *  resolve to `manasseh`; every other canonical code-roster id
+ *  maps to its Tribe by name. Unknown ids return null — never
+ *  guessed. */
 export function reconcileCodeRosterId(codeRosterId: string): TribeId | null {
-  if (codeRosterId === 'tribe-manasseh') return 'dan';
-  const name = codeRosterId.replace(/^tribe-/, '');
+  const name = resolvePrincipalAlias(codeRosterId).replace(/^tribe-/, '');
   return isCanonicalTribeId(name) ? (name as TribeId) : null;
 }
 
-/** Query the Registry for Manasseh: returns the RESERVED entry,
- *  never a Tribe. */
-export function queryManasseh(): typeof RESERVED_MANASSEH_ENTRY {
-  return RESERVED_MANASSEH_ENTRY;
+/** Query the Registry for Manasseh: returns the canonical Tribe
+ *  principal. A query for the DAN alias returns the same Tribe. */
+export function queryManasseh(): Tribe {
+  const tribe = getTribe('manasseh');
+  if (!tribe) throw new Error('MANASSEH missing from canonical Tribe list.');
+  return tribe;
 }
 
 /** Build-time check (also run by scripts/workforce-tribes-test.mjs):
  *  the Registry's Tribe list is exactly the twelve canonical
- *  Tribes; Manasseh is the RESERVED entry, not a Tribe; World
- *  Engine Command is a joint command, not a Tribe; STAR Direct
- *  Staff is not a thirteenth Tribe. Any other count fails. */
+ *  Tribes with MANASSEH canonical; DAN is alias-only (no seat);
+ *  World Engine Command is a joint command, not a Tribe. Any
+ *  other count fails. */
 export function checkTwelveTribes(): { ok: boolean; errors: string[] } {
   const errors: string[] = [];
   if (TRIBES.length !== CANONICAL_TRIBE_COUNT) {
@@ -312,14 +285,14 @@ export function checkTwelveTribes(): { ok: boolean; errors: string[] } {
   }
   const ids = new Set(TRIBES.map((t) => t.id));
   if (ids.size !== TRIBES.length) errors.push('Duplicate Tribe id in the canonical list.');
-  if (ids.has('manasseh' as TribeId)) errors.push('Manasseh appears as a Tribe — it is RESERVED, not a Tribe.');
-  const dan = getTribe('dan');
-  if (!dan) errors.push('Dan is missing from the canonical Tribe list.');
-  else if (dan.reconciledFromCodeRosterId !== 'tribe-manasseh') {
-    errors.push('Dan does not carry its Manasseh reconciliation record.');
+  if (ids.has('dan' as TribeId)) errors.push('Dan appears as a Tribe — DAN is a legacy alias of MANASSEH, not a seat (owner ruling 2026-12-14).');
+  const manasseh = getTribe('manasseh');
+  if (!manasseh) errors.push('Manasseh is missing from the canonical Tribe list.');
+  else if (!manasseh.legacyAliasIds?.includes('dan')) {
+    errors.push('Manasseh does not carry its DAN legacy-alias record.');
   }
-  if (queryManasseh().kind !== 'AUXILIARY_HOUSE_CANDIDATE' || queryManasseh().status !== 'RESERVED') {
-    errors.push('Manasseh query does not return the RESERVED auxiliary-house-candidate entry.');
+  if (getTribe('dan')?.id !== 'manasseh') {
+    errors.push('DAN alias does not resolve to MANASSEH.');
   }
   if (WORLD_ENGINE_COMMAND.kind !== 'JOINT_COMMAND') {
     errors.push('World Engine Command is not recorded as a joint command.');

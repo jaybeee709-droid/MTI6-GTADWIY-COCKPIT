@@ -20,12 +20,13 @@
  *   timestamp format is MILLISECOND EPOCH (the F3 canonical audit
  *   timestamp, src/audit-trail.ts). Both are recorded here as the
  *   build's choice, not as a ruling.
- * - O-W4-12 (tribe roster): the `tribe` enum is the canonical
- *   Twelve Tribes of Israel with DAN (Constitution §4.3). The code
- *   roster still lists MANASSEH (src/worlds-data.ts) — the Ledger
- *   does NOT accept `tribe-manasseh` as a Tribe principal and does
- *   NOT silently change the code roster. Reconciliation is a
- *   separate, Daniel-authorized step.
+ * - O-W4-12 (tribe roster): RULED 2026-12-14 — MANASSEH is the
+ *   canonical Tribe principal; DAN is a legacy alias resolved
+ *   DAN → MANASSEH (src/principal-aliases.ts) at write
+ *   boundaries before records are written. The Ledger stores
+ *   canonical ids only (`tribe-manasseh`); a raw `tribe-dan`
+ *   write is refused naming the canonical id, so no parallel
+ *   DAN profile or audit trail can form.
  * - O-W4-3 (Liquidity vs DEX): `division` is recorded as assigned;
  *   a Liquidity/DEX-ambiguous assignment carries `divisionNote`
  *   (never silently dropped).
@@ -69,17 +70,19 @@
  * is OFF.
  */
 
+import { resolvePrincipalAlias } from './principal-aliases';
+
 /* ------------------------------------------------------------------ */
 /* Vocabularies — the closed sets the record is built from.           */
 /* ------------------------------------------------------------------ */
 
-/** Canonical Twelve Tribes of Israel (Constitution §4.3). Dan, not
- *  Manasseh — see the header note on O-W4-12. */
+/** Canonical Twelve Tribes. MANASSEH canonical, DAN legacy
+ *  alias — see the header note on O-W4-12 (ruled 2026-12-14). */
 export const LEDGER_TRIBES = [
   'tribe-judah',
   'tribe-issachar',
   'tribe-zebulun',
-  'tribe-dan',
+  'tribe-manasseh',
   'tribe-naphtali',
   'tribe-gad',
   'tribe-asher',
@@ -91,10 +94,12 @@ export const LEDGER_TRIBES = [
 ] as const;
 export type LedgerTribe = (typeof LEDGER_TRIBES)[number];
 
-/** The code roster's non-canonical entry. Accepted nowhere as a
- *  Tribe principal; a write naming it is refused with the
- *  reconciliation named as the reason. */
-export const NON_CANONICAL_TRIBE_ID = 'tribe-manasseh';
+/** The legacy alias id. Never stored: write boundaries resolve
+ *  it to `tribe-manasseh` first; a raw Ledger write naming it
+ *  is refused naming the canonical id (owner ruling
+ *  2026-12-14). Historical records keep their original text;
+ *  resolution happens at read/write boundaries. */
+export const LEGACY_ALIAS_TRIBE_ID = 'tribe-dan';
 
 /** Canonical Tribe → Divisions (Constitution §4.3). A Division has
  *  a mission area and its workers; it holds no permissions, registry
@@ -103,7 +108,7 @@ export const LEDGER_DIVISIONS: Record<string, readonly string[]> = {
   'tribe-judah': ['Compass'],
   'tribe-issachar': ['Logos', 'Pathfinder'],
   'tribe-zebulun': ['Cipher', 'DEX', 'Trading', 'Yield', 'Arbitrage'],
-  'tribe-dan': ['Sentinel'],
+  'tribe-manasseh': ['Sentinel'],
   'tribe-naphtali': ['Beacon'],
   'tribe-gad': ['Nexus', 'Foundation'],
   'tribe-asher': ['Treasury', 'Horizon'],
@@ -625,6 +630,10 @@ export interface CreateWorkItemInput {
 }
 
 export function createWorkItem(input: CreateWorkItemInput): WorkItem {
+  // DAN → MANASSEH (owner ruling 2026-12-14): items are born
+  // canonical; validateWorkItem still refuses raw alias writes
+  // that bypass this boundary.
+  if (input.tribe) input = { ...input, tribe: resolvePrincipalAlias(input.tribe) as LedgerTribe };
   const nowMs = input.nowMs ?? Date.now();
   const workId = input.workId ?? mintWorkId(input.title, { nowMs });
   const item: WorkItem = {
@@ -833,9 +842,9 @@ export function validateWorkItem(value: unknown): ValidationResult {
   }
   if (item.tribe !== null && item.tribe !== undefined) {
     if (!(LEDGER_TRIBES as readonly string[]).includes(item.tribe as string)) {
-      if ((item.tribe as string) === NON_CANONICAL_TRIBE_ID) {
+      if ((item.tribe as string) === LEGACY_ALIAS_TRIBE_ID) {
         errors.push(
-          'tribe-manasseh is not a canonical Tribe principal: the code roster must be reconciled to Dan before any Tribe profile is filled from it (Constitution §22.1 item 19).',
+          'tribe-dan is a legacy alias of tribe-manasseh (owner ruling 2026-12-14): resolve DAN → MANASSEH before writing; the Ledger stores canonical ids only.',
         );
       } else {
         errors.push(`tribe must be one of the Twelve Tribes or null; got ${String(item.tribe)}.`);
@@ -1038,7 +1047,7 @@ export function transitionWorkItem(item: WorkItem, req: TransitionRequest): Tran
         from: item.status,
         to: req.to,
         note: req.note,
-        actor: req.actor,
+        actor: resolvePrincipalAlias(req.actor), // DAN → MANASSEH
         prevHash: item.history.length > 0 ? item.history[item.history.length - 1].hash : 'GENESIS',
         hash: '',
       },
@@ -1097,6 +1106,8 @@ export function applyWrite(
   if (!note || note.trim().length === 0) {
     return refuse('A write without a note is incomplete — state the change in words.');
   }
+  if (patch.tribe) patch = { ...patch, tribe: resolvePrincipalAlias(patch.tribe) as LedgerTribe };
+  actor = resolvePrincipalAlias(actor);
   const next: WorkItem = {
     ...item,
     ...patch,
@@ -1659,10 +1670,10 @@ export function queryLedgerView(
   let out: WorkItem[];
   switch (view) {
     case 'per-tribe':
-      out = items.filter((i) => i.tribe === params.tribe);
+      out = items.filter((i) => i.tribe === resolvePrincipalAlias(params.tribe ?? null));
       break;
     case 'per-division':
-      out = items.filter((i) => i.tribe === params.tribe && i.division === params.division);
+      out = items.filter((i) => i.tribe === resolvePrincipalAlias(params.tribe ?? null) && i.division === params.division);
       break;
     case 'per-supervisor':
       out = items.filter((i) => i.supervisorId === params.supervisorId);

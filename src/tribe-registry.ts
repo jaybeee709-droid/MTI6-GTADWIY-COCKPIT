@@ -53,6 +53,7 @@
  * always), no STAR status reporting from chat.
  */
 import { TRIBE_PRINCIPALS } from './worlds-data';
+import { resolvePrincipalAlias } from './principal-aliases';
 import {
   LEGACY_ROLE_REFUSAL,
   isAssignableRole,
@@ -96,66 +97,42 @@ export {
 
 export const REGISTRY_STORE_KEY = 'mti6_tribe_registry_v1';
 
-/* --- Manasseh → Dan reconciliation (Workstream D, 2026-12-08) ------
- * Constitution v1.2 §22.1 item 19 (ruled: keep Dan; "Twelve Means
- * Twelve") + MAP-WORKFORCE-REGISTRY §2.2. Recorded HERE as the
- * reviewed change, before any Tribe profile is filled from the
- * code roster:
- *   1. Code roster entry MANASSEH ↔ canonical Tribe DAN
- *      (Sentinel + Verification Function, Sentinel Division).
- *      Every field the code roster holds for Manasseh is re-keyed
- *      to Dan in the record below, with the old key preserved as
- *      a SUPERSEDED ALIAS, never deleted.
- *   2. Manasseh is reserved as its own Registry entry: kind
- *      AUXILIARY_HOUSE_CANDIDATE, status RESERVED, no Tribe seat,
- *      no Division, no workers, no permissions. It is NOT a
- *      thirteenth Tribe.
- * The canonical twelve live in src/workforce/tribes.ts (the
- * Workforce Registry). The code roster itself (src/worlds-data.ts
- * TRIBE_PRINCIPALS, js/tribe-principals.js) is NOT silently edited
- * here: stored snapshots key on `tribe-manasseh`, and the roster
- * is the verbatim mirror of js/tribe-principals.js — the roster
- * re-key is a separate, Daniel-reviewed change. This record is
- * the bridge: workforce lookups translate `tribe-manasseh` to
- * `tribe-dan` via reconcileCodeRosterId, and a query for
- * Manasseh returns the RESERVED entry, not a Tribe. */
-export const MANASSEH_DAN_RECONCILIATION = {
-  codeRosterId: 'tribe-manasseh',
-  codeRosterDisplayName: 'MANASSEH',
-  codeRosterOrder: 6,
-  canonicalTribeId: 'tribe-dan',
-  canonicalTribeName: 'DAN',
+/* --- MANASSEH canonical / DAN legacy alias (owner ruling
+ * 2026-12-14) -------------------------------------------------
+ * MANASSEH is the canonical Tribe principal — the roster
+ * (TRIBE_PRINCIPALS, tribe-manasseh, order 6) is the source of
+ * truth for identity. DAN is a legacy alias / migration layer
+ * only, resolved DAN → MANASSEH through
+ * src/principal-aliases.ts (single home) before permissions or
+ * audit records are written. One permission profile, one audit
+ * trail, no duplicate principals. Historical DAN references
+ * are preserved through the alias layer, never hard-deleted
+ * and never a second seat. Supersedes the Constitution v1.2
+ * §22.1 item 19 keep-Dan reconciliation in code. */
+export const DAN_ALIAS_RECORD = {
+  canonicalTribeId: 'tribe-manasseh',
+  canonicalTribeName: 'MANASSEH',
+  canonicalOrder: 6,
   canonicalFunction: 'Sentinel + Verification Function',
   canonicalDivision: 'sentinel',
-  supersededAlias: 'tribe-manasseh',
-  supersededAliasStatus: 'SUPERSEDED — preserved, never deleted, never a Tribe seat',
-  ruling: 'Constitution v1.2 §22.1 item 19 — keep Dan; "Twelve Means Twelve" (Daniel, 2026-12-07 22:34 EST).',
-  rekeyedFields: [
-    { field: 'id', from: 'tribe-manasseh', to: 'tribe-dan' },
-    { field: 'displayName', from: 'MANASSEH', to: 'DAN' },
-    { field: 'order', from: 6, to: 4 },
-  ],
+  legacyAlias: 'DAN',
+  legacyAliasIds: ['dan', 'tribe-dan'] as const,
+  legacyAliasStatus: 'LEGACY_ALIAS — auto-resolves DAN → MANASSEH before permissions/audit; preserved, never deleted, never a Tribe seat',
+  ruling: 'Owner ruling 2026-12-14: MANASSEH canonical principal; DAN legacy alias/migration layer only; one permission profile, one audit trail, no duplicate principals.',
 } as const;
 
-export const RESERVED_MANASSEH_ENTRY = {
-  id: 'reserved-manasseh',
-  name: 'Manasseh',
-  kind: 'AUXILIARY_HOUSE_CANDIDATE',
-  status: 'RESERVED',
-  tribeSeat: null,
-  division: null,
-  workers: [],
-  permissions: [],
-  note: 'Reserved as a possible future Auxiliary House / Expansion House / Sub-Order (Constitution v1.2 §22.1 item 19). Not a Tribe. Not a Division. No workers. No permissions.',
-} as const;
+/** Back-compat name for the pre-ruling reconciliation record.
+ *  Points at the alias record — one identity record, not two. */
+export const MANASSEH_DAN_RECONCILIATION = DAN_ALIAS_RECORD;
 
-/** Translate a code-roster principal id to its canonical Tribe
- *  id. `tribe-manasseh` reconciles to `tribe-dan`; other
- *  canonical code-roster ids pass through unchanged. Unknown ids
- *  return null — never guessed. */
+/** Translate a principal id to its canonical roster id.
+ *  `tribe-dan` / `dan` (legacy alias) resolve to
+ *  `tribe-manasseh`; canonical roster ids pass through.
+ *  Unknown ids return null — never guessed. */
 export function reconcileCodeRosterId(codeRosterId: string): string | null {
-  if (codeRosterId === 'tribe-manasseh') return 'tribe-dan';
-  if (isCanonicalPrincipalId(codeRosterId)) return codeRosterId;
+  const resolved = resolvePrincipalAlias(codeRosterId);
+  const rosterId = resolved.startsWith('tribe-') ? resolved : `tribe-${resolved.toLowerCase()}`;
+  if (isCanonicalPrincipalId(rosterId)) return rosterId;
   return null;
 }
 
@@ -163,6 +140,15 @@ const canonicalIds = new Set(TRIBE_PRINCIPALS.map((p) => p.id));
 
 export function isCanonicalPrincipalId(value: unknown): value is string {
   return typeof value === 'string' && canonicalIds.has(value);
+}
+
+/** Alias-aware principal resolution: DAN-shaped ids resolve to
+ *  the canonical MANASSEH roster id; canonical ids pass
+ *  through; unknown ids return null. Registry reads/writes
+ *  resolve through here so no DAN profile can be created. */
+export function resolveRegistryPrincipalId(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  return reconcileCodeRosterId(value);
 }
 
 function principalRefusal(id: string): string {
@@ -377,6 +363,7 @@ export function setPermissionClass(
   by: 'owner' | 'star' | 'system',
   note?: string,
 ): RegistrySetResult {
+  principalId = resolveRegistryPrincipalId(principalId) ?? principalId; // DAN → MANASSEH (2026-12-14)
   if (!isCanonicalPrincipalId(principalId))
     return { rows, error: principalRefusal(principalId) };
   if (Array.isArray(permissionClass) && permissionClass.includes('TRANSACTIONAL' as Permission)) {
@@ -489,6 +476,7 @@ export function setKnowledgeAccess(
   by: 'owner' | 'star' | 'system',
   note?: string,
 ): RegistrySetResult {
+  principalId = resolveRegistryPrincipalId(principalId) ?? principalId; // DAN → MANASSEH (2026-12-14)
   if (!isCanonicalPrincipalId(principalId))
     return { rows, error: principalRefusal(principalId) };
   if (!KNOWLEDGE_DOMAINS.some((d) => d.key === domain))
