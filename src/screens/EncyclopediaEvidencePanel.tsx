@@ -1,9 +1,16 @@
-/* Encyclopedia evidence panel (Lane D, 2026-12-14) — class-level
- * existence evidence for the structured encyclopedia screen.
- * Recorded candidate mapping renders immediately with counts
- * UNKNOWN; the heavy DefiLlama protocols index (~9.9 MB) is
- * fetched only on explicit tap, cached 600 s, trimmed to
- * identity fields. 429 is a hard stop. Nothing here verifies or
+/* Encyclopedia evidence panel (Lane D, 2026-12-14; governed
+ * fetch Lane 24, 2026-12-15) — class-level existence evidence
+ * for the structured encyclopedia screen. Recorded candidate
+ * mapping renders immediately with counts UNKNOWN; the heavy
+ * DefiLlama protocols index (~9.9 MB) is read only on explicit
+ * tap, through the governed fetchProtocolIndex() — one governor
+ * cache (600 s) + in-flight dedup shared with every other
+ * surface, provenance recorded, trimmed to identity fields.
+ * No raw fetch, no second cache, no double-fetch of the same
+ * index. A failed governed read is NO_DATA/UNKNOWN (the
+ * governor does not surface an HTTP code, so no 429 is claimed
+ * unobserved) and is never retried automatically. Nothing here
+ * verifies or
  * promotes a record: every record stays UNVERIFIED, amber, and
  * promotion waits on an owner ruling per record class. Colour
  * law: navy/cyan structure, gold for measured counts, amber
@@ -14,55 +21,53 @@ import {
   EVIDENCE_SOURCE, categoryCoverage, evidenceCoverage, trimProtocolIndex,
   type CategoryCoverage, type EvidenceCoverage, type FamilyEvidence,
 } from '../encyclopedia-evidence';
+import { depthHeadline, familyDepth } from '../encyclopedia-evidence-depth';
+import { fetchProtocolIndex } from '../live-data';
 
 interface EvidenceRead {
-  at: number;
+  /** Governor observation status for the index read. */
+  obsStatus: 'LIVE' | 'CACHED' | 'STALE';
   category: CategoryCoverage;
   records: EvidenceCoverage;
 }
 
-let cache: EvidenceRead | null = null;
-
 const AMBER = '#FFB020';
-const GOLD = '#E8C15A';
+const GOLD = '#D9A441';
 const CYAN = '#00B7FF';
 
 export const EncyclopediaEvidenceSection: React.FC = () => {
-  const [read, setRead] = useState<EvidenceRead | null>(cache);
-  const [state, setState] = useState<'IDLE' | 'FETCHING' | 'RATE_LIMITED' | 'UNREACHABLE'>('IDLE');
+  const [read, setRead] = useState<EvidenceRead | null>(null);
+  const [state, setState] = useState<'IDLE' | 'FETCHING' | 'NO_DATA'>('IDLE');
+  const [note, setNote] = useState<string | null>(null);
   const [selected, setSelected] = useState<FamilyEvidence | null>(null);
 
   const recorded = categoryCoverage(null);
+  const headline = depthHeadline(null);
+  const depthByFamily = new Map(familyDepth(null).map((d) => [d.familyId, d]));
   const shown = read?.category ?? recorded;
 
   const runMatch = async () => {
-    if (cache && Date.now() - cache.at < EVIDENCE_SOURCE.cacheTtlSeconds * 1000) {
-      setRead(cache);
+    setState('FETCHING');
+    setNote(null);
+    /* Governed read only: fetchProtocolIndex shares the governor
+     * cache/in-flight dedup with ProtocolIndexPanel, lending and
+     * every other caller — this panel never raw-fetches the same
+     * ~9.9 MB index into a private cache (the old double-fetch). */
+    const obs = await fetchProtocolIndex();
+    if (!obs.value || obs.value.length === 0) {
+      setState('NO_DATA');
+      setNote(obs.note);
       return;
     }
-    setState('FETCHING');
-    try {
-      const res = await fetch(EVIDENCE_SOURCE.endpoint);
-      if (res.status === 429) {
-        setState('RATE_LIMITED');
-        return;
-      }
-      if (res.status !== 200) {
-        setState('UNREACHABLE');
-        return;
-      }
-      const rows = trimProtocolIndex(await res.json());
-      const at = new Date().toISOString();
-      cache = {
-        at: Date.now(),
-        category: categoryCoverage(rows, at),
-        records: evidenceCoverage(rows, at),
-      };
-      setRead(cache);
-      setState('IDLE');
-    } catch {
-      setState('UNREACHABLE');
-    }
+    const rows = trimProtocolIndex(obs.value);
+    const at = obs.fetchedAt
+      ? new Date(obs.fetchedAt).toISOString() : new Date().toISOString();
+    setRead({
+      obsStatus: obs.status === 'NO_DATA' ? 'STALE' : obs.status,
+      category: categoryCoverage(rows, at),
+      records: evidenceCoverage(rows, at),
+    });
+    setState('IDLE');
   };
 
   return (
@@ -71,13 +76,14 @@ export const EncyclopediaEvidenceSection: React.FC = () => {
         EVIDENCE LAYER — DEFILLAMA PROTOCOLS INDEX (EXISTENCE EVIDENCE ONLY, NOTHING PROMOTED)
       </p>
       <div className="rounded-lg border border-[#123] bg-[#050B18] px-2 py-1.5 font-mono text-[11px] text-[#B8C8E0]">
-        {shown.familiesWithEvidence} of {shown.familiesTotal} families carry a class-evidence
-        candidate mapping · every record stays{' '}
+        {headline.majorBearingWithEvidence}/{headline.majorBearingTotal} major-bearing +{' '}
+        {headline.stubsWithEvidence}/{headline.stubsTotal} stub families carry a class-evidence
+        candidate mapping (64 candidate rows) · every record stays{' '}
         <span style={{ color: AMBER }}>UNVERIFIED</span> · promotion needs an owner ruling per
         record class with identity anchors matched one by one.
         <br />
         {read
-          ? <>Index read {read.category.matchedAt} · <span style={{ color: GOLD }}>{read.category.indexRows.toLocaleString()}</span> protocol rows ·
+          ? <>Index read {read.category.matchedAt} ({read.obsStatus} via governed fetchProtocolIndex) · <span style={{ color: GOLD }}>{read.category.indexRows.toLocaleString()}</span> protocol rows ·
               per-record exact match: {read.records.totals.matchCandidate} candidate /{' '}
               {read.records.totals.ambiguous} ambiguous / {read.records.totals.noMatch.toLocaleString()} no-match
               (taxonomy is protocol-neutral — titles are activity names, not protocol names).</>
@@ -89,16 +95,13 @@ export const EncyclopediaEvidenceSection: React.FC = () => {
         disabled={state === 'FETCHING'}
         className="min-h-[44px] rounded-lg border border-[#00B7FF]/50 bg-[#071426] px-3 font-mono text-[11px] text-white disabled:opacity-50"
       >
-        {state === 'FETCHING' ? 'READING INDEX…' : 'RUN EVIDENCE MATCH (EXPLICIT TAP, ~9.9 MB, CACHED 600S)'}
+        {state === 'FETCHING' ? 'READING INDEX…' : 'RUN EVIDENCE MATCH (EXPLICIT TAP, GOVERNED FETCH, SHARED 600S CACHE)'}
       </button>
-      {state === 'RATE_LIMITED' && (
+      {state === 'NO_DATA' && (
         <p className="font-mono text-[11px]" style={{ color: AMBER }}>
-          429 RATE LIMITED — hard stop, not retried inside the cache window. Counts stay UNKNOWN.
-        </p>
-      )}
-      {state === 'UNREACHABLE' && (
-        <p className="font-mono text-[11px]" style={{ color: AMBER }}>
-          Index unreachable — evidence state UNKNOWN, never zero. Recorded mapping still shown.
+          Governed index read NO_DATA — evidence state UNKNOWN, never
+          zero, never auto-retried. Recorded mapping still shown.
+          {note ? <> Governor note: {note}</> : null}
         </p>
       )}
       <div className="grid gap-1.5 sm:grid-cols-2">
@@ -110,6 +113,7 @@ export const EncyclopediaEvidenceSection: React.FC = () => {
             className="min-h-[44px] rounded-lg border border-white/10 bg-[#0A1120] px-2 py-1.5 text-left font-mono text-[11px] text-[#B8C8E0]"
           >
             <span className="text-white">{f.title}</span> — {f.records} records ·{' '}
+            {depthByFamily.get(f.familyId)?.stub ? 'stub · ' : ''}
             {f.state === 'CLASS_EVIDENCE_CANDIDATE' ? (
               <>
                 {f.categories.length} categor{f.categories.length === 1 ? 'y' : 'ies'}

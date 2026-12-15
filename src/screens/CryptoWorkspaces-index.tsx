@@ -19,6 +19,7 @@ import { WORKSPACE_COVERAGE } from '../workspace-coverage-data';
 import { MonoLine, Panel, ScreenHeader, StatusPill } from './shared';
 import { WorkspaceDetail, familyTitle, majorTitle, statusNote, statusTone } from './CryptoWorkspaces-detail';
 import { WorkspaceCompare } from './CryptoWorkspaces-compare';
+import { dex58CountsLine } from '../dex58-immersive';
 import { CryptoCommandStrip } from '../worlds/CryptoGlobe58';
 import { CRYPTO_CATEGORIES } from '../crypto-categories';
 
@@ -121,7 +122,9 @@ export const CryptoWorkspacesScreen: React.FC<{
             ))}
           </select>
         </label>
-        <MonoLine>EVERY SCREEN SHOWS REAL GOVERNED DATA OR ITS HONEST NO_DATA / NOT_CONNECTED PANEL WITH MISSION + EVIDENCE NEEDED. 56/58 LIVE + 2 STRUCTURED · MODES 31 · BOTS 58/58 — COUNTS MEASURED, KEPT DISTINCT, NEVER COLLAPSED INTO 58 LIVE.</MonoLine>
+        <MonoLine>EVERY SCREEN SHOWS REAL GOVERNED DATA OR ITS HONEST NO_DATA / NOT_CONNECTED PANEL WITH MISSION + EVIDENCE NEEDED. 53/58 LIVE-LEG + 2 STRUCTURED + 3 GATED/NO-FEED + 0 NO LIVE LEG · MODES 31 · BOTS 58/58 — COUNTS MEASURED, KEPT DISTINCT, NEVER COLLAPSED INTO 58 LIVE.</MonoLine>
+        <MonoLine>EVERY SCREEN SHOWS REAL GOVERNED DATA OR ITS HONEST NO_DATA / NOT_CONNECTED PANEL WITH MISSION + EVIDENCE NEEDED. 53/58 LIVE-LEG + 2 STRUCTURED + 3 GATED/NO-FEED + 0 NO-LIVE-LEG · MODES 31 · BOTS 58/58 — COUNTS MEASURED, KEPT DISTINCT, NEVER COLLAPSED INTO 58 LIVE.</MonoLine>
+        <MonoLine>EVERY SCREEN SHOWS REAL GOVERNED DATA OR ITS HONEST NO_DATA / NOT_CONNECTED PANEL WITH MISSION + EVIDENCE NEEDED. {dex58CountsLine()} — COUNTS MEASURED, KEPT DISTINCT, NEVER COLLAPSED INTO 58 LIVE.</MonoLine>
       </Panel>
 
       <Panel title="Index summary">

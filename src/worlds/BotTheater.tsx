@@ -21,14 +21,14 @@ const SCENE_ICON: Record<TheaterScene, React.ReactNode> = {
   LAB: <FlaskConical className="h-5 w-5 text-[#8B5CFF]" />,
   DESK: <Monitor className="h-5 w-5 text-[#00B7FF]" />,
   WAREHOUSE: <Boxes className="h-5 w-5 text-[#FFB020]" />,
-  COMMAND: <Radar className="h-5 w-5 text-[#32D74B]" />,
+  COMMAND: <Radar className="h-5 w-5 text-[#00B7FF]" />,
 };
 
 const SCENE_TINT: Record<TheaterScene, string> = {
   LAB: 'rgba(139,92,255,0.12)',
   DESK: 'rgba(0,183,255,0.12)',
   WAREHOUSE: 'rgba(255,176,32,0.10)',
-  COMMAND: 'rgba(50,215,75,0.10)',
+  COMMAND: 'rgba(0,183,255,0.10)',
 };
 
 export interface BotTheaterProps {

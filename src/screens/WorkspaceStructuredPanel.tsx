@@ -1,6 +1,6 @@
 /* Structured honest panel (2026-12-12, package 2 rest) — renders
  * src/workspace-structured-panels.ts inside a workspace detail for
- * the 2 workspaces with no governed live source (56/58 live,
+ * the 2 workspaces with no governed live source (53/58 live,
  * measured — see workspacePanelCoverage): honest state,
  * mission, evidence needed, Tribe assignment. Recorded local
  * counts (opportunities/positions) render where they are the
@@ -41,6 +41,7 @@ import {
   structuredBridgeFor, structuredBridgeReadiness,
   type BridgeReadinessInputs,
 } from '../structured-bridges';
+import { structuredSeatDossier } from '../structured-two-depth';
 
 const Row: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <p className="break-words rounded bg-[#151515] px-2 py-1.5 font-mono text-[11px] text-[#B8B8B8]">{children}</p>
@@ -377,6 +378,30 @@ export const WorkspaceStructuredPanel: React.FC<{
                 A NAMED CANDIDATE IS A PIPELINE, NOT COVERAGE — NOTHING MOUNTS UNTIL IT IS
                 REGISTRY-RECORDED FOR THIS WORKSPACE AND PROBED KEYLESS.
               </MonoLine>
+              {(id === 'encyclopedia' || id === 'globe') && (() => {
+                const dossier = structuredSeatDossier(id, {
+                  encyclopediaVerified: inputs.encyclopediaVerified,
+                  verifiedLocations: inputs.verifiedLocations,
+                });
+                return (
+                  <div className="space-y-2">
+                    <p className="font-mono text-[9px] text-[#00B7FF]">
+                      FLIP CRITERIA DOSSIER — {dossier.flipEligible ? 'ELIGIBLE' : 'NOT ELIGIBLE'} · NO SCORE
+                    </p>
+                    {dossier.criteria.map((c) => (
+                      <Row key={c.criterion}>
+                        <span className={c.state === 'MET' ? 'text-[#00B7FF]' : 'text-[#FFB020]'}>
+                          {c.state.replace(/_/g, ' ')}
+                        </span>{' '}
+                        <span className="text-white">{c.criterion}</span>
+                        <br />Evidence: {c.evidence}
+                        <br />Satisfied by: {c.satisfiedBy}
+                      </Row>
+                    ))}
+                    <MonoLine>{dossier.countLine}</MonoLine>
+                  </div>
+                );
+              })()}
             </div>
           );
         })()}

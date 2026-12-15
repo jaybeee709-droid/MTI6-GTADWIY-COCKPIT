@@ -199,7 +199,7 @@ const RpcFederationStrip: React.FC = () => {
   const read = obs.obs.value;
   const rows = read?.rows ?? [];
   const summary = rpcFederationSummary(rows.length ? rows : undefined);
-  const stateColor = (st: string) => st === 'LIVE' ? 'text-[#32D74B]' : st === 'CHAIN_MISMATCH' ? 'text-[#FF3B30]' : st === 'UNREACHABLE' ? 'text-[#FFB020]' : 'text-[#B8B8B8]';
+  const stateColor = (st: string) => st === 'LIVE' ? 'text-[#00B7FF]' : st === 'CHAIN_MISMATCH' ? 'text-[#FFB020]' : st === 'UNREACHABLE' ? 'text-[#FFB020]' : 'text-[#B8B8B8]';
   return (
     <div className="rounded-xl border border-[#00B7FF]/30 bg-[#101010] p-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -400,7 +400,7 @@ const MiningLiveStrip: React.FC = () => {
   const rows = obs.obs.value ?? [];
   const sections = [...new Set(rows.map((r) => r.section))];
   const stageColor = (st: string) =>
-    st === 'LIVE' ? 'border-[#32D74B]/60 text-[#32D74B]'
+    st === 'LIVE' ? 'border-[#00B7FF]/60 text-[#00B7FF]'
     : st === 'PREPARED' ? 'border-[#00B7FF]/60 text-[#00B7FF]'
     : 'border-[#FFB020]/60 text-[#FFB020]';
   return (

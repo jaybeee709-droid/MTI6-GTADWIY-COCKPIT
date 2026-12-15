@@ -13,7 +13,7 @@
  * owner-recorded alerts.
  */
 import React, { useEffect, useState } from 'react';
-import { angelStatus, type AngelStatusView } from '../angel-registry';
+import { angelRosterSummary, angelStatus, type AngelStatusView } from '../angel-registry';
 import {
   SAFE_REMEDIATIONS,
   alertCounts,
@@ -49,7 +49,7 @@ export function AngelsPanel() {
     <div className="rounded-lg border border-[#2a2a3a] bg-[#0b0b12] p-4">
       <div className="mb-1 text-sm font-bold tracking-wide text-white">ANGELS — ACTIVE ON SECURITY &amp; ALERT WORK</div>
       <p className="mb-3 text-xs leading-relaxed text-zinc-400">
-        The 7 Angels are a separate registry — never Tribe members. {status.active} active · {status.standby} on
+        The {angelRosterSummary().total} Angels are a separate registry — never Tribe members. {status.active} active · {status.standby} on
         standby. An Angel is ACTIVE only while it holds open alert work;
         otherwise it stands by. Angels act only through the existing alert lifecycle (DETECTED → VERIFYING →
         CONFIRMED → ACTIVE → MITIGATING → RESOLVED → POST_INCIDENT_REVIEW); assignment never moves a state and
@@ -60,8 +60,8 @@ export function AngelsPanel() {
         {approved.map((angel) => (
           <div key={`fig-${angel.id}`} className="rounded-md border border-[#2a2a3a] bg-[#050505] p-2 text-center">
             <AngelFigure angelId={angel.id} size={86} active={angel.status === 'ACTIVE'} />
-            <span className="block font-mono text-[10px] font-bold text-white">{angel.name}</span>
-            <span className="block font-mono text-[8px] text-zinc-400">
+            <span className="block font-mono text-[11px] font-bold text-white">{angel.name}</span>
+            <span className="block font-mono text-[11px] text-zinc-400">
               {angel.id === 'angel-raphael' ? 'dark metal · TEAL glow' : 'dark metal · blue glow'} · {angel.status}
             </span>
           </div>
@@ -73,14 +73,15 @@ export function AngelsPanel() {
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-sm font-semibold text-white">{angel.name}</span>
               <span
-                className={`rounded px-1.5 py-0.5 text-[10px] font-bold tracking-wide ${
+                className={`rounded px-1.5 py-0.5 text-[11px] font-bold tracking-wide ${
                   angel.status === 'ACTIVE' ? 'bg-[#32D74B]/15 text-[#32D74B]' : 'bg-zinc-700/40 text-zinc-400'
                 }`}
               >
                 {angel.status}
               </span>
-              <span className="text-[10px] text-zinc-400">
-                approved ({angel.source}) · {angel.role}
+              <span className="text-[11px] text-zinc-400">
+                approved ({angel.sourceTier}) · {angel.sourceReference ?? 'source book UNKNOWN — approval never invents a source'}
+                {angel.alsoReferencedIn.length ? ` · also ${angel.alsoReferencedIn.join(', ')}` : ''} · {angel.role}
               </span>
             </div>
             <p className="mt-2 text-xs leading-relaxed text-zinc-300">
@@ -127,7 +128,7 @@ export function AngelsPanel() {
             <div key={d.id} className="rounded-md border border-[#2a2a3a] bg-[#12121c] p-3">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs font-semibold text-white">{d.label}</span>
-                <span className="rounded bg-zinc-700/40 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-zinc-300">
+                <span className="rounded bg-zinc-700/40 px-1.5 py-0.5 text-[11px] font-bold tracking-wide text-zinc-300">
                   {d.posture === 'QUIET_NO_ALERTS_RECORDED' ? 'QUIET — NO ALERTS RECORDED' : 'RECORDED ALERTS PRESENT'}
                 </span>
               </div>

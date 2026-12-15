@@ -112,7 +112,7 @@ const SEAM_TOOLS: SeamToolDef[] = [
       classId: "market-data",
       name: "DEX58 Live Read",
       description:
-        "Read legs of the 56 live DEX58 screens (opportunities via DefiLlama yields/dex-volumes, risk via GoPlus contract dimensions). Observation only: candidate-quote and execution legs are NOT_CONNECTED; pipeline caps at PREPARED.",
+        "Read legs of the 53 live-leg DEX58 screens (opportunities via DefiLlama yields/dex-volumes, risk via GoPlus contract dimensions). Observation only: candidate-quote and execution legs are NOT_CONNECTED; pipeline caps at PREPARED.",
       capabilities: ["read", "opportunities", "risk-dimensions"],
       accessKinds: ["READ", "NON_FINANCIAL"],
       permissionRequirement: "READ_ONLY",
@@ -137,7 +137,7 @@ const SEAM_TOOLS: SeamToolDef[] = [
       classId: "web",
       name: "API Panel Read",
       description:
-        "Keyless public API panel reads (72 providers) through the registry. Keyed seams stay NOT_CONNECTED until the owner places keys; no key fetching, no sign-ups by bots.",
+        "Keyless public API panel reads (78 providers) through the registry. Keyed seams stay NOT_CONNECTED until the owner places keys; no key fetching, no sign-ups by bots.",
       capabilities: ["read", "public-api"],
       accessKinds: ["READ", "NETWORK", "EXTERNAL"],
       permissionRequirement: "ASSISTED",
@@ -147,7 +147,7 @@ const SEAM_TOOLS: SeamToolDef[] = [
       tests: TESTS,
     },
     equipment: {
-      provider: "72 keyless providers + 7 keyed seams",
+      provider: "78 keyless providers + 7 keyed seams",
       version: EQUIP_VERSION,
       connected: "WIRED",
       cost: "UNKNOWN",
@@ -256,6 +256,69 @@ const SEAM_TOOLS: SeamToolDef[] = [
       governingSystem: "Control",
     },
   },
+  {
+    tool: {
+      id: "earnings-live-read",
+      classId: "market-data",
+      name: "Earnings Live Read",
+      description:
+        "Earnings-live keyless source reads (8 sources in src/earnings-live.ts). Registered 2026-12-15 alignment P0 so the router can see/grant/deny this seam; fetch path enforcement wiring remains open, grant null, disabled.",
+      capabilities: ["read", "listings"],
+      accessKinds: ["READ", "NON_FINANCIAL"],
+      permissionRequirement: "READ_ONLY",
+      approvalRequirement: true,
+      owner: "src/earnings-live.ts",
+      implementationBinding: "earnings-live governed read seam (enforcement wiring open)",
+      tests: TESTS,
+    },
+    equipment: {
+      provider: "Keyless earnings listing sources",
+      version: EQUIP_VERSION, connected: "WIRED", cost: "UNKNOWN",
+      reliability: "UNKNOWN", risk: "UNKNOWN", governingSystem: "Capabilities",
+    },
+  },
+  {
+    tool: {
+      id: "globe-read",
+      classId: "web",
+      name: "Globe Read",
+      description:
+        "World Engine / globe source reads (alerts, layers, infrastructure). Registered 2026-12-15 alignment P0; community evidence never lights verified pins; grant null, disabled.",
+      capabilities: ["read", "globe-layers", "alerts"],
+      accessKinds: ["READ", "NETWORK", "EXTERNAL"],
+      permissionRequirement: "ASSISTED",
+      approvalRequirement: true,
+      owner: "src/globe-infrastructure.ts",
+      implementationBinding: "globe governed read seam (enforcement wiring open)",
+      tests: TESTS,
+    },
+    equipment: {
+      provider: "Globe keyless sources",
+      version: EQUIP_VERSION, connected: "WIRED", cost: "UNKNOWN",
+      reliability: "UNKNOWN", risk: "UNKNOWN", governingSystem: "Capabilities",
+    },
+  },
+  {
+    tool: {
+      id: "browser-fetch",
+      classId: "web",
+      name: "Browser Fetch",
+      description:
+        "Workforce browser-fetch capability. Registered 2026-12-15 alignment P0 mirroring the shadow grant in workforce/browser-manager honestly as STRUCTURED; not enabled by registration, grant null.",
+      capabilities: ["read", "web-fetch"],
+      accessKinds: ["READ", "NETWORK", "EXTERNAL"],
+      permissionRequirement: "ASSISTED",
+      approvalRequirement: true,
+      owner: "src/workforce/browser-manager.ts",
+      implementationBinding: "browser-fetch shadow seam (enforcement wiring open)",
+      tests: TESTS,
+    },
+    equipment: {
+      provider: "In-page fetch",
+      version: EQUIP_VERSION, connected: "STRUCTURED", cost: "UNKNOWN",
+      reliability: "UNKNOWN", risk: "UNKNOWN", governingSystem: "Capabilities",
+    },
+  },
 ];
 
 export const SEAM_TOOL_IDS = SEAM_TOOLS.map((s) => s.tool.id);
@@ -329,11 +392,12 @@ export const ACTOR_TOOL_PROPOSALS: Record<ActorKind, readonly string[]> = {
     "relationship-lookup", "reference-resolution",
     "market-data-read", "dex58-live-read", "api-panel-read",
     "earnings-discovery", "wallet-watch-read", "rpc-network-read", "security-scan-read",
+    "earnings-live-read", "globe-read", "browser-fetch",
   ],
   principal: [
     "encyclopedia-read", "world-engine-read", "search", "knowledge-layer-query",
     "relationship-lookup", "reference-resolution",
-    "market-data-read", "dex58-live-read", "earnings-discovery",
+    "market-data-read", "dex58-live-read", "earnings-discovery", "earnings-live-read", "globe-read",
   ],
   angel: ["knowledge-layer-query", "security-scan-read", "search"],
   worker: [

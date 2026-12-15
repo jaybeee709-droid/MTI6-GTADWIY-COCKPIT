@@ -117,7 +117,7 @@ export function BuildQueueSection({ ops }: { ops: BotOpsState }) {
                     type="button"
                     onClick={() => markBuildItem(item, 'IMPLEMENTED')}
                     disabled={item.status === 'IMPLEMENTED'}
-                    className="flex min-h-[36px] items-center rounded border border-[#32D74B]/60 px-3 font-mono text-[10px] text-white disabled:opacity-50"
+                    className="flex min-h-[36px] items-center rounded border border-[#00B7FF]/60 px-3 font-mono text-[10px] text-white disabled:opacity-50"
                   >
                     MARK IMPLEMENTED
                   </button>

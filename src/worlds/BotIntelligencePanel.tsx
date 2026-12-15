@@ -16,7 +16,7 @@
  *      exists. The fallback chain order stays OpenRouter →
  *      Claude → Gemini; the local brain stays instant.
  *  (4) REMEMBERING EVERYTHING — the recall demo: a question box
- *      that runs recallFor and shows the ranked results with
+ *      that runs gated recall (knowledgeRead) and shows the ranked results with
  *      why-each-matched, plus the memory-bounds note.
  *
  * HONEST LINES: harvested knowledge is RAW and UNVERIFIED;
@@ -35,14 +35,15 @@ import {
   type LearnedSkip,
   type LearningSummary,
 } from '../bot-learning';
-import { RECALL_BUDGET_NOTE, recallFor, type RecallItem } from '../bot-recall';
+import { RECALL_BUDGET_NOTE, type RecallItem } from '../bot-recall';
+import { knowledgeReadSync, STAR_ACTOR } from '../knowledge-layer';
 import { getLastStarReply, type LastStarReply } from '../star-client';
 
 const SOURCE_TONE: Record<string, string> = {
   MEMORY: 'bg-[#8B5CFF]/15 text-[#B79CFF]',
   LESSON: 'bg-[#FFB020]/15 text-[#FFB020]',
   PROJECT_KNOWLEDGE: 'bg-[#00B7FF]/15 text-[#7FD4FF]',
-  TASK: 'bg-[#32D74B]/15 text-[#32D74B]',
+  TASK: 'bg-[#00B7FF]/15 text-[#00B7FF]',
 };
 
 export function BotIntelligencePanel() {
@@ -82,7 +83,15 @@ export function BotIntelligencePanel() {
       setResults(null);
       return;
     }
-    setResults(recallFor(question));
+    // Recall is gated through knowledgeRead (single path);
+    // the panel never calls recallFor directly.
+    const rec = knowledgeReadSync({
+      actor: STAR_ACTOR,
+      domain: 'search',
+      query: { kind: 'recall', q: question },
+      by: 'star',
+    });
+    setResults(rec.result === 'OK' ? (rec.record as RecallItem[]) : []);
     setLastReply(getLastStarReply());
   };
 
@@ -141,7 +150,7 @@ export function BotIntelligencePanel() {
           LEARN NOW — DISTILL NEW HARVEST RECORDS
         </button>
         {notice ? (
-          <p className="mb-3 text-xs leading-relaxed text-[#32D74B]">{notice}</p>
+          <p className="mb-3 text-xs leading-relaxed text-[#00B7FF]">{notice}</p>
         ) : null}
         {feed.length === 0 ? (
           <p className="text-xs text-zinc-400">

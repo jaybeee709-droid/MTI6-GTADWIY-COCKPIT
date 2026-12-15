@@ -73,7 +73,7 @@ export const EarningSourcesPanel: React.FC = () => {
                 {EARNING_CATEGORY_LABELS[s.category]}
               </span>
               {s.state === 'CLOSED_DO_NOT_JOIN' ? (
-                <span className="rounded-full border border-[#FF453A]/60 px-2 py-0.5 text-[10px] font-semibold text-[#FF453A]">
+                <span className="rounded-full border border-[#FFB020]/60 px-2 py-0.5 text-[10px] font-semibold text-[#FFB020]">
                   CLOSED — DO NOT JOIN
                 </span>
               ) : (
@@ -131,7 +131,7 @@ export const EarningSourcesPanel: React.FC = () => {
                   Official site ↗
                 </a>
               ) : (
-                <span className="inline-flex min-h-[44px] items-center rounded-full border border-[#FF453A]/60 px-4 py-2 text-xs font-semibold text-[#FF453A]">
+                <span className="inline-flex min-h-[44px] items-center rounded-full border border-[#FFB020]/60 px-4 py-2 text-xs font-semibold text-[#FFB020]">
                   No join link — closed
                 </span>
               )}

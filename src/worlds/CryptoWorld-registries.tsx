@@ -20,8 +20,8 @@ export const CryptoHealthStrip: React.FC = () => {
         </span>
       ) : (
         <>
-          <span className="rounded border border-[#32D74B]/50 bg-[#101010] px-2 py-1 text-white">LIVE {counts.LIVE}</span>
-          <span className="rounded border border-[#00B7FF]/50 bg-[#101010] px-2 py-1 text-white">CACHED {counts.CACHED}</span>
+          <span className="rounded border border-[#00B7FF]/50 bg-[#101010] px-2 py-1 text-white">LIVE {counts.LIVE}</span>
+          <span className="rounded border border-[#2E7CF6]/50 bg-[#101010] px-2 py-1 text-white">CACHED {counts.CACHED}</span>
           <span className="rounded border border-[#FFB020]/50 bg-[#101010] px-2 py-1 text-white">STALE {counts.STALE}</span>
           <span className="rounded border border-white/15 bg-[#101010] px-2 py-1 text-[#B8B8B8]">NO_DATA {counts.NO_DATA}</span>
         </>

@@ -199,10 +199,10 @@ export const CryptoMarketScreen: React.FC = () => {
       {/* 1 — THE EXECUTION BOUNDARY, FIRST */}
       <section
         aria-label="Execution boundary"
-        className="rounded-2xl border-2 border-[#FF3B30]/70 bg-[#FF3B30]/[.06] p-4"
+        className="rounded-2xl border-2 border-[#8E9BB5]/70 bg-[#8E9BB5]/[.06] p-4"
       >
         <div className="flex items-start gap-3">
-          <Lock className="mt-0.5 h-5 w-5 shrink-0 text-[#FF3B30]" />
+          <Lock className="mt-0.5 h-5 w-5 shrink-0 text-[#8E9BB5]" />
           <div>
             <h2 className="text-sm font-bold tracking-wide">
               EXECUTION BOUNDARY — EXECUTION DISABLED BY DESIGN
@@ -220,7 +220,7 @@ export const CryptoMarketScreen: React.FC = () => {
                   <span
                     className={`rounded border px-1.5 py-0.5 ${
                       rung === 'EXECUTE'
-                        ? 'border-[#FF3B30]/60 text-[#FF3B30] line-through'
+                        ? 'border-[#8E9BB5]/60 text-[#8E9BB5] line-through'
                         : rung === 'PREPARE'
                           ? 'border-[#00B7FF]/60 text-white'
                           : 'border-white/15 text-[#B8B8B8]'
@@ -467,7 +467,7 @@ export const CryptoMarketScreen: React.FC = () => {
                 type="button"
                 disabled
                 aria-disabled="true"
-                className="mt-2 h-11 w-full cursor-not-allowed rounded-lg border border-[#FF3B30]/50 font-mono text-xs font-bold text-[#FF3B30] opacity-60"
+                className="mt-2 h-11 w-full cursor-not-allowed rounded-lg border border-[#8E9BB5]/50 font-mono text-xs font-bold text-[#8E9BB5] opacity-60"
               >
                 EXECUTE — DISABLED BY DESIGN
               </button>

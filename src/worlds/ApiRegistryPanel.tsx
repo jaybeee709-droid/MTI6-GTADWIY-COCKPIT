@@ -137,7 +137,7 @@ export function ApiRegistryPanel() {
           <span>API REGISTRY · PER-BOT OWNERSHIP, KEYS, LIMITS &amp; FALLBACKS</span>
         </div>
         <div className="flex items-center gap-2 font-mono text-[10px] text-white/60">
-          <ShieldCheck className="h-3.5 w-3.5 text-[#32D74B]" />
+          <ShieldCheck className="h-3.5 w-3.5 text-[#00B7FF]" />
           <span>KEY NAMES ONLY — NO VALUES ANYWHERE</span>
         </div>
       </div>

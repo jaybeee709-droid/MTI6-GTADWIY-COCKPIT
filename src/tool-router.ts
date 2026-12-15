@@ -168,3 +168,15 @@ export type {
   CapabilityProfile,
   EnforcementVerdict,
 } from "./tool-router-equip";
+
+// Owner grant confirmation prep (Lane 23): STAR-only, owner-tap
+// only, session-only in-memory grants; availability 0 until the
+// owner confirms. Angel proposal-only (RQ5).
+export {
+  STAR_GRANT_SCOPE_ID,
+  confirmableStarTools,
+  starGrantState,
+  confirmStarGrants,
+  revokeStarGrants,
+} from "./tool-router-grants";
+export type { GrantConfirmResult } from "./tool-router-grants";

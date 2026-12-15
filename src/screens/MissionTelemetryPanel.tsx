@@ -62,7 +62,7 @@ function fmtMs(ms: number): string {
 function statusBadge(last: MissionTelemetryRun): { text: string; color: string } {
   if (last.status === 'success') return { text: '✓ SUCCESS', color: '#32D74B' };
   if (last.status === 'denied') return { text: '⚠ DENIED', color: '#FFB020' };
-  return { text: '✗ FAILED', color: '#FF453A' };
+  return { text: '✗ FAILED', color: '#FFB020' };
 }
 
 function ExecutorCard({
@@ -100,7 +100,7 @@ function ExecutorCard({
             <p className="font-mono text-[9px] text-[#B8B8B8]">NO COUNTS IN THE RUN&apos;S EVIDENCE.</p>
           )}
           {last.status === 'error' && last.error && (
-            <p className="font-mono text-[9px] leading-relaxed text-[#FF453A]">
+            <p className="font-mono text-[9px] leading-relaxed text-[#FFB020]">
               ERROR: {last.error}
             </p>
           )}

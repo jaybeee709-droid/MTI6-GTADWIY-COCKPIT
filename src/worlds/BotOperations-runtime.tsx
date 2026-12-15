@@ -178,7 +178,7 @@ export function WorkerRuntimeSection({ ops }: { ops: BotOpsState }) {
             type="button"
             onClick={() => setAutoDispatch((v) => !v)}
             className="flex min-h-[44px] items-center rounded border px-3 font-mono text-[10px] text-white"
-            style={{ borderColor: autoDispatch ? '#32D74B' : 'rgba(255,255,255,0.2)' }}
+            style={{ borderColor: autoDispatch ? '#00B7FF' : 'rgba(255,255,255,0.2)' }}
           >
             AUTO-DISPATCH: {autoDispatch ? 'ON' : 'OFF'}
           </button>
@@ -192,7 +192,7 @@ export function WorkerRuntimeSection({ ops }: { ops: BotOpsState }) {
             type="button"
             onClick={() => setContinuousDiscovery((v) => !v)}
             className="flex min-h-[44px] items-center rounded border px-3 font-mono text-[10px] text-white"
-            style={{ borderColor: continuousDiscovery ? '#32D74B' : 'rgba(255,255,255,0.2)' }}
+            style={{ borderColor: continuousDiscovery ? '#00B7FF' : 'rgba(255,255,255,0.2)' }}
           >
             CONTINUOUS DISCOVERY: {continuousDiscovery ? 'ON' : 'OFF'}
           </button>

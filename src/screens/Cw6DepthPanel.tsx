@@ -14,10 +14,12 @@ import React from 'react';
 import {
   fetchBridgeFee,
   fetchDebridgeBridgeQuote,
+  fetchDeribitOptions,
   fetchPerpFunding,
   fetchStablecoins,
   fmtUsd,
   useObservation,
+  type OptionsCurrency,
 } from '../live-data';
 import { ProvenanceChip } from '../ProvenanceChip';
 import { MonoLine, Panel } from './shared';
@@ -36,6 +38,76 @@ const Row: React.FC<{ children: React.ReactNode }> = ({ children }) => (
     {children}
   </div>
 );
+
+/** Options strip (Lane 32): child component so the Deribit fetch
+ *  fires only on the options seat, never on the other six CW-6
+ *  screens. Client filter: currency (refetch) + call/put (local). */
+const OptionsStrip: React.FC = () => {
+  const [currency, setCurrency] = React.useState<OptionsCurrency>('BTC');
+  const [type, setType] = React.useState<'ALL' | 'C' | 'P'>('ALL');
+  const opt = useObservation(() => fetchDeribitOptions(currency), [currency]);
+  const value = opt.obs.value;
+  const rows = (value?.rows ?? []).filter((r) => type === 'ALL' || r.type === type).slice(0, 8);
+  const chip = (active: boolean) =>
+    `min-h-[44px] rounded border px-3 py-1 font-mono text-[10px] ${active ? 'border-[#00B7FF]/70 text-[#00B7FF]' : 'border-white/15 text-white'}`;
+  return (
+    <div className="space-y-2">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+        <p className="font-mono text-[11px] font-semibold text-white">
+          OPTIONS DVOL + NEAREST-EXPIRY CHAIN (DERIBIT) — OBSERVATION ONLY
+        </p>
+        <span className="flex items-center gap-2">
+          <ProvenanceChip obs={opt.obs} compact />
+          <button type="button" onClick={opt.refresh} className="rounded border border-white/15 bg-[#151515] min-h-[44px] px-2 py-1 font-mono text-[10px] text-white hover:border-[#00B7FF]/60">
+            REFRESH
+          </button>
+        </span>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        {(['BTC', 'ETH'] as OptionsCurrency[]).map((c) => (
+          <button key={c} type="button" aria-pressed={currency === c} onClick={() => setCurrency(c)} className={chip(currency === c)}>{c}</button>
+        ))}
+        {(['ALL', 'C', 'P'] as const).map((t) => (
+          <button key={t} type="button" aria-pressed={type === t} onClick={() => setType(t)} className={chip(type === t)}>
+            {t === 'ALL' ? 'ALL' : t === 'C' ? 'CALLS' : 'PUTS'}
+          </button>
+        ))}
+      </div>
+      {!value ? (
+        <MonoLine>NO DATA — THE DERIBIT OPTIONS FEED COULD NOT BE READ. NOTHING IS INVENTED TO FILL THIS STRIP.</MonoLine>
+      ) : (
+        <>
+          <Row>
+            <span className="font-semibold text-white">{currency} DVOL</span>
+            <span className="flex flex-wrap items-center gap-3 text-[#B8B8B8]">
+              <span>{value.dvol?.latest === null || value.dvol?.latest === undefined ? 'NO_DATA' : value.dvol.latest.toFixed(2)}</span>
+              <span>24H {value.dvol?.changePoints === null || value.dvol?.changePoints === undefined ? 'NO_DATA' : `${value.dvol.changePoints >= 0 ? '+' : ''}${value.dvol.changePoints.toFixed(2)} PTS`}</span>
+              <span>{value.totalInstruments} LISTED · {value.expiryCount} EXPIRIES · NEAREST {value.nearestExpiry ?? 'NO_DATA'}</span>
+            </span>
+          </Row>
+          {rows.length === 0 ? (
+            <MonoLine>NO ROWS FOR THIS FILTER IN THE NEAREST EXPIRY — AN ANSWERED-EMPTY FILTER, NOT A FEED FAILURE.</MonoLine>
+          ) : (
+            rows.map((r) => (
+              <Row key={r.instrument}>
+                <span className="min-w-0 text-white">
+                  {r.instrument}
+                  <span className="block text-[10px] text-[#B8B8B8]">EXPIRY {r.expiry} · STRIKE {r.strike === null ? 'NO_DATA' : r.strike.toLocaleString('en-US')} · {r.type === 'C' ? 'CALL' : r.type === 'P' ? 'PUT' : 'TYPE NO_DATA'}</span>
+                </span>
+                <span className="flex flex-wrap items-center gap-3 text-[#B8B8B8]">
+                  <span>IV {r.markIv === null ? 'NO_DATA' : `${r.markIv.toFixed(1)}%`}</span>
+                  <span>OI {r.openInterest === null ? 'NO_DATA' : r.openInterest.toLocaleString('en-US')}</span>
+                  <span>MARK {r.markPrice === null ? 'NO_DATA' : `${r.markPrice} ${currency}`}</span>
+                </span>
+              </Row>
+            ))
+          )}
+        </>
+      )}
+      <MonoLine>DERIBIT-REPORTED FIGURES AT FETCH TIME, PRICES IN {currency} — NO GREEKS IN THIS SOURCE, NO POSITION EXISTS HERE, NOTHING IS SIGNED OR EXECUTED.</MonoLine>
+    </div>
+  );
+};
 
 export const Cw6DepthPanel: React.FC<{ id: string }> = ({ id }) => {
   const depth = cw6DepthFor(id);
@@ -205,6 +277,8 @@ export const Cw6DepthPanel: React.FC<{ id: string }> = ({ id }) => {
             <MonoLine>PEG OBSERVATION ONLY — CDP COLLATERAL, DEBT AND LIQUIDATION STATE ARE NOT READ AND NEVER DERIVED FROM PEG DATA.</MonoLine>
           </div>
         )}
+
+        {id === 'options' && <OptionsStrip />}
 
         <div className="space-y-1.5">
           <p className="font-mono text-[11px] font-semibold text-white">PREPARE CHECKLIST (OWNER ANALYSIS — EXECUTION DISABLED)</p>

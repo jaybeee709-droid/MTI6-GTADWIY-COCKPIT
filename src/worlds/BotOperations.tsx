@@ -57,6 +57,7 @@ import { BotCapabilityBoard } from './BotCapabilityBoard';
 import { BotPresenceBoard } from './BotPresenceBoard';
 import { StarCommandPanel } from './StarCommandPanel';
 import { StarCommandWorkersPanel } from './StarCommandWorkersPanel';
+import { BotOpsDepthPanel } from './BotOpsDepthPanel';
 
 export const BotOperations: FC = () => {
   const ops = useBotOperationsState();
@@ -67,6 +68,7 @@ export const BotOperations: FC = () => {
       <StarCommandPanel />
       <BotPresenceBoard />
       <StarCommandWorkersPanel />
+      <BotOpsDepthPanel />
       <WorkbenchSection ops={ops} />
       <BotResearchSection />
       <GmailDriveIntakeSection />

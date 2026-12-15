@@ -512,7 +512,7 @@ export const GovernancePanel: React.FC = () => {
                 <span
                   className={
                     p.state === 'active'
-                      ? 'text-[#32D74B]'
+                      ? 'text-[#00B7FF]'
                       : p.state === 'closed'
                         ? 'text-[#B8B8B8]'
                         : 'text-[#FFB020]'

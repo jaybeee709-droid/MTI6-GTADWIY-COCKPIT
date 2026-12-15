@@ -21,6 +21,8 @@
 import { CRYPTO_WORKSPACES } from './crypto-workspaces-data';
 import { TRIBE_PRINCIPALS } from './worlds-data';
 import { WORKSPACE_LIVE_MOUNTS } from './workspace-live-panels';
+import { CW6_DEPTH } from './cw6-routing-derivatives';
+import { DEXDEPTH_CW6 } from '../packages/knowledge-data/src/live-data-dexdepth';
 
 export type StructuredState = 'NO_DATA' | 'NOT_CONNECTED' | 'OWNER_GATED' | 'RECORDED_ONLY';
 
@@ -65,7 +67,7 @@ export const STRUCTURED_PANEL_IDS = Object.keys(WORKSPACE_STRUCTURED_PANELS);
 /** Measured coverage line quoted in the header above; the test
  *  derives it from workspacePanelCoverage() and fails on drift. */
 export const STRUCTURED_COVERAGE_HEADER =
-  '48 mounted there + lending + 7 CW-6 = 56/58; these 2 workspaces';
+  '53 live-leg + 2 structured + 3 gated/no-feed + 0 no-live-leg = 58; these 2 workspaces';
 
 export function structuredPanelFor(id: string): StructuredPanel | null {
   return WORKSPACE_STRUCTURED_PANELS[id] ?? null;
@@ -78,29 +80,72 @@ export const LIVE_ELSEWHERE_IDS = [
   'futures', 'options', 'synthetics-cdp', 'margin-leverage',
 ];
 
+export type Dex58SeatClass =
+  | 'LIVE_LEG' | 'STRUCTURED' | 'GATED' | 'NO_FEED' | 'NO_LIVE_LEG' | 'UNKNOWN';
+
+/** Render-derived seat classification (Lane 23, 2026-12-15).
+ *  A seat is LIVE_LEG only when a governed live panel is actually
+ *  reachable in render: mount records on gated/no-feed seats are
+ *  recorded-but-unmounted seams and never counted live; a CW-6
+ *  seat whose legs are all NOT_CONNECTED and which mounts no DEX
+ *  depth strip is NO_LIVE_LEG (options today — Deribit keyless
+ *  options legs probed 2026-12-15, wiring is a separate flip on
+ *  evidence, see docs/GRANTS-DEX58-SHELLS-2026-12-15.md). */
+export function dex58SeatClass(id: string): Dex58SeatClass {
+  const w = CRYPTO_WORKSPACES.find((x) => x.id === id);
+  if (!w) return 'UNKNOWN';
+  if (STRUCTURED_PANEL_IDS.includes(id)) return 'STRUCTURED';
+  if (w.gated) return 'GATED';
+  if (/NO CANONICAL FEED/.test(w.status)) return 'NO_FEED';
+  const cw6 = CW6_DEPTH[id];
+  if (cw6 && !DEXDEPTH_CW6[id] &&
+      cw6.legs.every((l) => l.state === 'NOT_CONNECTED' || l.state === 'NOT_IMPLEMENTED'))
+    return 'NO_LIVE_LEG';
+  const mounted = id in WORKSPACE_LIVE_MOUNTS || LIVE_ELSEWHERE_IDS.includes(id);
+  return mounted ? 'LIVE_LEG' : 'NO_LIVE_LEG';
+}
+
+export interface Dex58Partition {
+  total: number; liveLeg: number; structured: number;
+  gated: number; noFeed: number; noLiveLeg: number;
+  /** gated + noFeed, quoted together in the counts line. */
+  gatedOrNoFeed: number;
+  seats: Record<Dex58SeatClass, string[]>;
+}
+
+export function dex58Partition(): Dex58Partition {
+  const seats: Record<Dex58SeatClass, string[]> = {
+    LIVE_LEG: [], STRUCTURED: [], GATED: [], NO_FEED: [], NO_LIVE_LEG: [], UNKNOWN: [],
+  };
+  for (const w of CRYPTO_WORKSPACES) seats[dex58SeatClass(w.id)].push(w.id);
+  return {
+    total: CRYPTO_WORKSPACES.length,
+    liveLeg: seats.LIVE_LEG.length,
+    structured: seats.STRUCTURED.length,
+    gated: seats.GATED.length,
+    noFeed: seats.NO_FEED.length,
+    noLiveLeg: seats.NO_LIVE_LEG.length,
+    gatedOrNoFeed: seats.GATED.length + seats.NO_FEED.length,
+    seats,
+  };
+}
+
 export function workspacePanelCoverage(): {
   total: number; live: number; structured: number; uncovered: string[];
-  /** Ids counted in BOTH live and structured (must stay empty). */
-  overlap: string[];
-  /** Mount/elsewhere/structured ids not in the 58 registry. */
-  stray: string[];
+  overlap: string[]; stray: string[];
+  gatedOrNoFeed: number; noLiveLeg: number;
 } {
-  // Globe coverage fix (2026-12-12): counts are measured against
-  // the registry itself. The old live.size / structured.size
-  // arithmetic could inflate coverage with a stray id, a
-  // duplicate elsewhere entry, or a live/structured overlap —
-  // the Globe panel quoted those numbers as registry truth.
   const registry = new Set(CRYPTO_WORKSPACES.map((w) => w.id));
+  const part = dex58Partition();
   const liveAll = new Set([...Object.keys(WORKSPACE_LIVE_MOUNTS), ...LIVE_ELSEWHERE_IDS]);
   const structuredAll = new Set(STRUCTURED_PANEL_IDS);
-  const live = new Set([...liveAll].filter((id) => registry.has(id)));
-  const structured = new Set([...structuredAll].filter((id) => registry.has(id)));
-  const overlap = [...live].filter((id) => structured.has(id));
+  const overlap = part.seats.LIVE_LEG.filter((id) => structuredAll.has(id));
   const stray = [...liveAll, ...structuredAll].filter((id) => !registry.has(id));
-  const uncovered = [...registry].filter((id) => !live.has(id) && !structured.has(id));
+  const uncovered = part.seats.UNKNOWN.slice();
   return {
-    total: registry.size, live: live.size, structured: structured.size,
+    total: part.total, live: part.liveLeg, structured: part.structured,
     uncovered, overlap, stray,
+    gatedOrNoFeed: part.gatedOrNoFeed, noLiveLeg: part.noLiveLeg,
   };
 }
 
@@ -110,7 +155,7 @@ export function structuredPanelViolations(): string[] {
   const live = new Set([...Object.keys(WORKSPACE_LIVE_MOUNTS), ...LIVE_ELSEWHERE_IDS]);
   for (const p of Object.values(WORKSPACE_STRUCTURED_PANELS)) {
     if (!CRYPTO_WORKSPACES.some((w) => w.id === p.workspaceId)) bad.push(`${p.workspaceId}:not-in-registry`);
-    if (live.has(p.workspaceId)) bad.push(`${p.workspaceId}:also-live`);
+    if (dex58SeatClass(p.workspaceId) === 'LIVE_LEG') bad.push(`${p.workspaceId}:also-live`);
     if (!canonical.has(p.tribe)) bad.push(`${p.workspaceId}:non-canonical-tribe:${p.tribe}`);
     if (!p.gap.trim() || !p.mission.trim() || p.evidenceNeeded.length === 0)
       bad.push(`${p.workspaceId}:incomplete`);
@@ -124,7 +169,7 @@ export function structuredPanelViolations(): string[] {
   if (cov.uncovered.length) bad.push(`uncovered:${cov.uncovered.join(',')}`);
   if (cov.overlap.length) bad.push(`overlap:${cov.overlap.join(',')}`);
   if (cov.stray.length) bad.push(`stray:${cov.stray.join(',')}`);
-  if (cov.live + cov.structured - cov.overlap.length !== cov.total)
-    bad.push(`coverage:${cov.live}+${cov.structured}-${cov.overlap.length}!=${cov.total}`);
+  if (cov.live + cov.structured + cov.gatedOrNoFeed + cov.noLiveLeg !== cov.total)
+    bad.push(`coverage:${cov.live}+${cov.structured}+${cov.gatedOrNoFeed}+${cov.noLiveLeg}!=${cov.total}`);
   return bad;
 }

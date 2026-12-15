@@ -20,7 +20,7 @@ import {
   type TxHistoryRead,
 } from '../wallet-depth2';
 
-const GOLD = '#E3B341';
+const GOLD = '#D9A441';
 const btnCls = 'flex min-h-[44px] items-center justify-center rounded-xl border border-white/15 px-3 py-2 font-mono text-[11px] text-white hover:bg-[#202020] disabled:opacity-50';
 const micro = 'font-mono text-[10px] tracking-widest';
 const cardCls = 'w-full min-w-0 rounded-xl bg-[#151515] p-3.5 text-left [overflow-wrap:anywhere]';

@@ -19,7 +19,7 @@ export const NOTE_STYLE: React.CSSProperties = {
 
 export const WARN_STYLE: React.CSSProperties = {
   ...NOTE_STYLE,
-  color: '#fbbf24',
+  color: '#FFB020',
 };
 
 export const SCREEN_CARD_STYLE: React.CSSProperties = {

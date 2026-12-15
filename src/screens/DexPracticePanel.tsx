@@ -74,8 +74,8 @@ export const DexPracticePanel: React.FC<{ workspaceId: string }> = ({ workspaceI
     <Panel title="DEX Practice — read-only / simulate / prepare (all 58 workspaces)">
       <div className="flex flex-wrap items-center gap-2">
         <StatusPill status={`PRACTICE TOP: ${mode.ladderTop}`} tone="neutral" />
-        <StatusPill status={mode.feedState} tone={mode.feedState === 'RECORDED' ? 'ok' : 'warn'} />
-        <StatusPill status={`PLAN: ${state.status} · DAY ${state.currentDay}/7`} tone={state.status === 'ACTIVE' ? 'ok' : 'warn'} />
+        <StatusPill status={mode.feedState} tone={mode.feedState === 'RECORDED' ? 'live' : 'warn'} />
+        <StatusPill status={`PLAN: ${state.status} · DAY ${state.currentDay}/7`} tone={state.status === 'ACTIVE' ? 'live' : 'warn'} />
       </div>
       <MonoLine>{PRACTICE_LAW}</MonoLine>
       <MonoLine>{mode.note}</MonoLine>

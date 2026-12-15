@@ -25,8 +25,8 @@ const btnCls = 'flex min-h-[44px] items-center justify-center rounded-xl border 
 const micro = 'font-mono text-[10px] tracking-widest text-[#00B7FF]';
 const cardCls = 'rounded-xl bg-[#151515] p-3.5';
 
-function toneFor(state: string): 'neutral' | 'warn' | 'bad' | 'ok' {
-  if (state === 'MEASURED' || state === 'FRESH') return 'ok';
+function toneFor(state: string): 'neutral' | 'warn' | 'bad' | 'live' {
+  if (state === 'MEASURED' || state === 'FRESH') return 'live'; // measured/fresh is not verified
   if (state === 'AGING' || state === 'STALE' || state === 'NO_DATA') return 'warn';
   return 'neutral';
 }
@@ -186,7 +186,7 @@ export const WalletPipelinePanel: React.FC = () => {
         <div className={cardCls}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-sm font-semibold">STAR accounting</span>
-            <StatusPill status={registry.length === 0 ? 'NOT_CONNECTED' : 'MEASURED'} tone={registry.length === 0 ? 'neutral' : 'ok'} />
+            <StatusPill status={registry.length === 0 ? 'NOT_CONNECTED' : 'MEASURED'} tone={registry.length === 0 ? 'neutral' : 'live'} />
           </div>
           <p className="mt-1 text-xs text-[#B8B8B8]">{accounting.note}</p>
           <p className="mt-1 font-mono text-[10px] text-[#8a8a8a]">

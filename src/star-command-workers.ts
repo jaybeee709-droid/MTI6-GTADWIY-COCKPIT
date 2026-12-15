@@ -68,7 +68,7 @@ export interface WorkerBoardRow {
   lastBeatAt: number | null;
 }
 
-/** A heartbeat is fresh for 90 seconds; older is STALE, never
+/** A heartbeat is fresh for 60 seconds; older is STALE, never
  *  silently ACTIVE. */
 export const HEARTBEAT_FRESH_MS = 60_000; // matches runtime-core HEARTBEAT_FRESH_MS
 

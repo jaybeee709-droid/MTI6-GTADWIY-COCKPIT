@@ -10,6 +10,7 @@ import { BotAgiMonitoringPanel } from './BotAgiMonitoringPanel';
 import { ApiRegistryPanel } from './ApiRegistryPanel';
 import { ToolsBoardPanel } from './ToolsBoardPanel';
 import { ApiTierPanel } from './ApiTierPanel';
+import { AcquisitionQueuePanel } from './AcquisitionQueuePanel';
 import { ProjectKnowledgePanel } from './ProjectKnowledgePanel';
 import { AngelsPanel } from './AngelsPanel';
 import { BotIntelligencePanel } from './BotIntelligencePanel';
@@ -75,6 +76,10 @@ export function BotPanelsSection({ ops }: { ops: BotOpsState }) {
           Treasury). Fetch-on-demand, governed, provenance per
           figure, UNKNOWN never zero, observation only. */}
       <ApiTierPanel />
+
+      {/* OWNER ACQUISITION QUEUE (Lane 21) — keyless wired, owner
+          sign-on steps queued one by one; bots never sign up. */}
+      <AcquisitionQueuePanel />
 
       {/* PROJECT KNOWLEDGE (v247) — the distilled Gmail/Drive feed:
           backup handoffs, key notices, deploy notifications, papers,

@@ -45,7 +45,7 @@ export function WorkbenchSection({ ops }: { ops: BotOpsState }) {
           <div key={lane.id} className="rounded border border-white/10 bg-[#050505] px-3 py-2 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <p className="font-mono text-[11px] text-white">STAR ├─ {lane.label}</p>
-              <span className="font-mono text-[9px]" style={{ color: lane.state === 'RUNNING' ? '#32D74B' : '#B8B8B8' }}>{lane.state}</span>
+              <span className="font-mono text-[9px]" style={{ color: lane.state === 'RUNNING' ? '#00B7FF' : '#B8B8B8' }}>{lane.state}</span>
             </div>
             <p className="font-mono text-[9px] text-[#B8B8B8]">
               PRINCIPALS: {lane.principals.join(', ') || 'NONE ASSIGNED TO LANE ROLE'} · OPEN {lane.open} · COMPLETE {lane.complete} · FAILED {lane.failed}

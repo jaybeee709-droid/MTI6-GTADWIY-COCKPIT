@@ -2,8 +2,9 @@
  *
  * Every one of the 58 Crypto Globe screens opens inside this one
  * stage: the selected screen large in the middle (children), a
- * truth strip quoting the measured counts distinctly (56/58 live
+ * truth strip quoting the measured counts distinctly (53/58 live
  * + 2 structured · modes 31 · bots 58/58), a sub-layer dock with
+ * truth strip quoting the measured counts distinctly (53 live-leg + 2 structured + 3 gated/no-feed + 0 no-live-leg · modes 31 · bots 58/58), a sub-layer dock with
  * session pin + S/M/L resize, and — on the thinnest live screens
  * (Track C) — a depth note naming what the live leg does and
  * does not observe. STAR (he/him, violet) supervises; the
@@ -14,6 +15,7 @@
  * in-session only. Execution/signing DISABLED — Daniel signs. */
 import React, { useState } from 'react';
 import { MonoLine } from './shared';
+import { dex58SeatShellFor } from '../dex58-seat-shells';
 import {
   DEX58_DOCK_SIZE_CLASS, DEX58_SHELL_LAYERS, DEX58_STAR_VIOLET,
   dex58AccentFor, dex58CountsLine, dex58ScreenState, toggleDex58Pin,
@@ -48,6 +50,7 @@ export const Dex58ImmersiveShell: React.FC<{
   const accent = dex58AccentFor(id);
   const state = dex58ScreenState(id);
   const note = weakestLiveNoteFor(id);
+  const seatShell = dex58SeatShellFor(id);
   const save = (next: ShellState) => {
     setShell(next);
     try { sessionStorage.setItem(shellKey(id), JSON.stringify(next)); } catch { /* session only */ }
@@ -70,9 +73,16 @@ export const Dex58ImmersiveShell: React.FC<{
             ? 'STRUCTURED — NO GOVERNED LIVE SOURCE YET; ITS FOCUS ENVIRONMENT BELOW IS RECORDED DEPTH, NOT A LIVE FIGURE'
             : state === 'LIVE_PANEL'
               ? 'LIVE PANEL — A GOVERNED LEG IS MOUNTED BELOW; ANY LEG THAT IS NOT_CONNECTED OR NO_DATA READS AS ITSELF'
-              : 'UNKNOWN — NOT IN THE 58 REGISTRY; NOTHING IS CLAIMED FOR IT'}
-          .
+              : seatShell
+                ? seatShell.headline
+                : 'UNKNOWN — NOT IN THE 58 REGISTRY; NOTHING IS CLAIMED FOR IT'}
         </MonoLine>
+        {seatShell && (
+          <MonoLine>
+            RECORDED SEAM: {seatShell.recordedSeam} GAP: {seatShell.gap} FLIP EVIDENCE:{' '}
+            {seatShell.flipEvidence.join(' · ')}.
+          </MonoLine>
+        )}
         <MonoLine>
           STAR SUPERVISES THIS STAGE — HE ANSWERS FROM THE SAME RECORDS SHOWN HERE.
           MODES WHERE SUITED STOP AT OWNER APPROVAL IN EVERY MODE. UNKNOWN IS NEVER
@@ -121,7 +131,7 @@ export const Dex58ImmersiveShell: React.FC<{
           </div>
           <span
             className="shrink-0 rounded-full border px-3 py-1.5 font-mono text-[11px] font-semibold"
-            style={state === 'STRUCTURED'
+            style={state !== 'LIVE_PANEL'
               ? { borderColor: '#FFB02099', color: '#FFB020', backgroundColor: '#FFB0201a' }
               : { borderColor: `${accent}99`, color: accent, backgroundColor: `${accent}1a` }}>
             {state}

@@ -39,7 +39,12 @@ export const Panel: React.FC<{ title?: string; children: React.ReactNode }> = ({
   </div>
 );
 
-export const StatusPill: React.FC<{ status: string; tone?: 'neutral' | 'warn' | 'bad' | 'ok' }> = ({
+export const StatusPill: React.FC<{
+  status: string;
+  // 'live' = cyan presence/freshness (LIVE, CONNECTED, MEASURED, ACTIVE);
+  // 'ok' = green, verified/profit/executed ONLY — never mere presence.
+  tone?: 'neutral' | 'warn' | 'bad' | 'ok' | 'live';
+}> = ({
   status,
   tone = 'neutral',
 }) => {
@@ -47,12 +52,13 @@ export const StatusPill: React.FC<{ status: string; tone?: 'neutral' | 'warn' | 
   // only) and never red (confirmed-active only), whatever tone a
   // caller passes for an absent/unavailable state.
   const absence = /UNAVAILABLE|NO[_ ]DATA|NOT[_ ]CONNECTED|UNKNOWN|DISABLED|NOT[_ ]CONFIGURED/i.test(status);
-  const effectiveTone = absence && (tone === 'ok' || tone === 'bad') ? 'neutral' : tone;
+  const effectiveTone = absence && (tone === 'ok' || tone === 'bad' || tone === 'live') ? 'neutral' : tone;
   const tones: Record<string, string> = {
     neutral: 'bg-[#151515] text-[#B8B8B8] border-white/10',
     warn: 'bg-[#FFB020]/15 text-[#FFB020] border-[#FFB020]/40',
     bad: 'bg-[#FF3B30]/15 text-[#FF3B30] border-[#FF3B30]/40',
     ok: 'bg-[#32D74B]/15 text-[#32D74B] border-[#32D74B]/40',
+    live: 'bg-[#00B7FF]/15 text-[#00B7FF] border-[#00B7FF]/40',
   };
   return (
     <span

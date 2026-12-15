@@ -93,6 +93,7 @@ import type { BotOpsStateMissions } from './BotOperations-missions';
 import type { BotOpsStateRegistry } from './BotOperations-registry';
 import type { BotOpsState } from './BotOperations-core';
 import type { WorkerRecord } from '../worker-engine-types';
+import { loadWorkerProjection } from '../worker-adapter';
 
 export function useBotOpsStateConsole(m: BotOpsStateMissions, r: BotOpsStateRegistry) {
   /** Worker records handed to the console. In-memory only,
@@ -101,7 +102,7 @@ export function useBotOpsStateConsole(m: BotOpsStateMissions, r: BotOpsStateRegi
    *  authorizes a worker (workforce hold). Priority 6 wires
    *  this state to the engine when it lands; until then the
    *  console renders the honest-empty worker forms. */
-  const [consoleWorkers, setConsoleWorkers] = useState<WorkerRecord[]>([]);
+  const [consoleWorkers, setConsoleWorkers] = useState<WorkerRecord[]>(() => loadWorkerProjection().records);
   const [consoleReadAtMs, setConsoleReadAtMs] = useState(() => Date.now());
   /** Decision 1 tick: bumps every 30s so the displayed
    *  heartbeat age re-ages. It re-renders only; the section

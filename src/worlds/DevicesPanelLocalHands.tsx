@@ -77,10 +77,10 @@ export function DevicesLocalHands({ s }: { s: DevicesPanelState }): React.ReactN
                 <span
                   style={{
                     ...BADGE_STYLE,
-                    borderColor: device.state === 'READY' ? '#32D74B' : '#fbbf24',
+                    borderColor: device.state === 'READY' ? '#32D74B' : '#FFB020',
                     background:
-                      device.state === 'READY' ? 'rgba(50,215,75,0.12)' : 'rgba(251,191,36,0.10)',
-                    color: device.state === 'READY' ? '#4ade80' : '#fbbf24',
+                      device.state === 'READY' ? 'rgba(50,215,75,0.12)' : 'rgba(255,176,32,0.10)',
+                    color: device.state === 'READY' ? '#4ade80' : '#FFB020',
                   }}
                 >
                   {device.state}
@@ -288,7 +288,7 @@ export function DevicesLocalHands({ s }: { s: DevicesPanelState }): React.ReactN
                           ? '#f87171'
                           : command.state === 'APPROVED'
                             ? '#00B7FF'
-                            : '#fbbf24',
+                            : '#FFB020',
                     background: 'transparent',
                     color:
                       command.state === 'EXECUTED'
@@ -297,7 +297,7 @@ export function DevicesLocalHands({ s }: { s: DevicesPanelState }): React.ReactN
                           ? '#f87171'
                           : command.state === 'APPROVED'
                             ? '#7dd3fc'
-                            : '#fbbf24',
+                            : '#FFB020',
                   }}
                 >
                   {command.state}

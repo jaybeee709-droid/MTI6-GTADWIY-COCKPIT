@@ -55,6 +55,7 @@ import {
 } from '../tribe-registry';
 import { GRANTABLE_PERMISSIONS, type Permission } from '../permissions';
 import { loadMissionEvents } from '../mission-events';
+import { loadWorkerProjection } from '../worker-adapter';
 import { loadKnowledgeEvents } from '../knowledge-events';
 import { auditActorLabel, auditTrailCounts, loadAuditEvents, loadAuditView } from '../audit-trail';
 import { missionProgressLine } from '../missions';
@@ -84,7 +85,7 @@ export function useBotOpsStateRegistry(a: BotOpsStateA, m: BotOpsStateMissions) 
     tasks,
     missionEvents,
     registryEvents,
-    workers: [],
+    workers: loadWorkerProjection().records,
   });
   const summary: RegistrySummary = registrySummary(records);
   const [registryMsg, setRegistryMsg] = useState<string | null>(null);
@@ -769,7 +770,7 @@ const renderAuditTrail = () => {
             {auditActorLabel(e.actor)} · gate {e.gateType}
             {e.retention === 'protected' ? ' · protected' : ''}
             {e.approval
-              ? ` — approved by owner: ${e.approval.scope} (${e.approval.channel})`
+              ? ` — approved by owner: ${e.approval.scope} · reason: ${e.approval.reason} · ${e.approval.channel} · ${new Date(e.approval.approvedAt).toLocaleString()}${e.approval.approvalRef ? ` · ref ${e.approval.approvalRef}` : ''}`
               : ''}
           </div>
         ))

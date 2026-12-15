@@ -13,6 +13,14 @@ export const MTI6_COLORS = {
   // Phase 2 (additive): brushed silver metallic accent — Earnings and
   // finance surfaces, layer markers. Never a status colour.
   metalSilver: '#C8CFD8',
+  // Colour-law gold (Lane 29 unify): ONE gold for value/treasury
+  // everywhere — web, packages, mobile. The three drifted shades
+  // (#D4AF37/#FFD76A earnings, #d4a017 mobile/mining, plus strays
+  // #E3B341/#E8C15A/#FFB800-as-gold) are retired; #D9A441 was the
+  // majority value (analytics, appearance, mining panels, beacon
+  // high-potential) and is now the single canonical gold. Amber
+  // caution stays #FFB020 — gold and amber must never blur.
+  valueGold: '#D9A441',
 } as const;
 
 export type MTI6ColorToken = keyof typeof MTI6_COLORS;

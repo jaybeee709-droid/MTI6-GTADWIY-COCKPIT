@@ -19,7 +19,7 @@ import { AngelFigure, BotPresenter, StarFigure, TribeFigure, speakLines } from '
 import { APPROVED_ANGELS } from '../bot-presence-v4';
 
 const STATE_STYLE: Record<CapabilityState, string> = {
-  LIVE: 'bg-[#32D74B]/20 text-[#32D74B] border-[#32D74B]/60',
+  LIVE: 'bg-[#00B7FF]/20 text-[#00B7FF] border-[#00B7FF]/60',
   PAGE_OPEN: 'bg-[#00B7FF]/15 text-[#00B7FF] border-[#00B7FF]/50',
   SERVER_TICK: 'bg-[#8B5CFF]/20 text-[#c4a8ff] border-[#8B5CFF]/60',
   PLANNED: 'bg-[#FFB020]/10 text-[#FFB020] border-[#FFB020]/50',

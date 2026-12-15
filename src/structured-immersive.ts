@@ -1,7 +1,7 @@
 /* Structured immersive focus environments (2026-12-13;
  * opportunities + risk mounted live 2026-12-14).
  *
- * The 2 workspaces with no governed live source (56/58 live +
+ * The 2 workspaces with no governed live source (53/58 live +
  * 2 structured, measured by workspacePanelCoverage) each get a
  * themed focus environment around their EXISTING recorded
  * depth: atmosphere, depth layers, a sub-layer dock, the named

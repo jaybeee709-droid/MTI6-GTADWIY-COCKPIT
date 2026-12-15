@@ -50,7 +50,7 @@ export function WebHarvestSection({ ops }: { ops: BotOpsState }) {
             type="button"
             onClick={() => setHarvestAuto(!harvestAuto)}
             className="flex min-h-[44px] items-center rounded border px-3 font-mono text-[10px] text-white"
-            style={{ borderColor: harvestAuto ? '#32D74B' : 'rgba(255,255,255,0.2)' }}
+            style={{ borderColor: harvestAuto ? '#00B7FF' : 'rgba(255,255,255,0.2)' }}
           >
             AUTO-HARVEST: {harvestAuto ? 'ON' : 'OFF'}
           </button>

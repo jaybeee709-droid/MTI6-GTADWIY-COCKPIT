@@ -777,7 +777,7 @@ const DetailView: React.FC<{
           is never upgraded to “you should do this” or to an earning claim.
         </p>
         {r.pipelineState === 'PREPARED' && (
-          <p className="mt-1 font-mono text-[10px] leading-relaxed text-[#32D74B]">
+          <p className="mt-1 font-mono text-[10px] leading-relaxed text-[#00B7FF]">
             PREPARED — TERMINAL. Prepared for a future decision. Preparation is not authorization and
             not execution, and this screen offers no execution action. The next step after PREPARED is
             the owner’s decision outside this screen (D-5 choice: nothing offered here).

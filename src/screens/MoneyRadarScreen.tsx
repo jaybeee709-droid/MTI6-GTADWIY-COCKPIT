@@ -66,7 +66,7 @@ function laneOf(s: MoneySignal): string {
 const BOARD_BADGE: Record<string, string> = {
   NEW: 'border-[#00B7FF]/50 text-white',
   HOT: 'border-[#FFB020]/60 text-white',
-  GROWING: 'border-[#32D74B]/50 text-white',
+  GROWING: 'border-[#00B7FF]/50 text-white', // signal, not verified profit
   DECLINING: 'border-[#FFB020]/60 text-white',
   STALE: 'border-white/25 text-[#B8B8B8]',
   EXPIRED: 'border-white/25 text-[#B8B8B8]',
@@ -404,7 +404,7 @@ export const MoneyRadarScreen: React.FC<{
                           {s.signalType}
                         </span>
                         {candidateId && (
-                          <span className="rounded border border-[#32D74B]/50 px-2 py-0.5 font-mono text-[9px] text-white">
+                          <span className="rounded border border-[#00B7FF]/50 px-2 py-0.5 font-mono text-[9px] text-white">
                             BECAME CANDIDATE
                           </span>
                         )}

@@ -24,7 +24,7 @@ export function BotKnowledgeSection() {
       <p className="mt-2 font-mono text-[10px] leading-relaxed text-[#B8B8B8]">
         MEMORY + LESSONS {s.activeLessons} ACTIVE · STALE MEMORIES {s.staleMemories} · RESEARCH
         ANSWERS UNKNOWN {s.researchUnknownAnswers} · CANDIDATES WITH GAPS {s.candidatesWithGaps} ·
-        ENCYCLOPEDIA {s.encyclopediaTotal} UNVERIFIED (REFERENCE ONLY, NOT COPIED)
+        ENCYCLOPEDIA {s.encyclopediaTotal ?? "NO_DATA"} UNVERIFIED (REFERENCE ONLY, NOT COPIED)
       </p>
       <div className="mt-2 grid gap-1.5 md:grid-cols-2">
         {index.scopes.map((sc) => (

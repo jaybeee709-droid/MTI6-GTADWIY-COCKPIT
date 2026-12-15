@@ -36,10 +36,15 @@ import {
 import { ProvenanceChip } from '../ProvenanceChip';
 import {
   ANALYTICS_COLOURS,
+  buildAreaPath,
   buildSvgPath,
+  donutSegments,
+  formatCompactValue,
+  seriesStats,
   summarizeSeries,
   type AnalyticsPoint,
 } from '../analytics-graphs';
+import { loadMiningEarnings, MINING_APP_CARDS } from '../mining-apps';
 
 const COINS = ['BTC', 'ETH', 'SOL'] as const;
 const RANGES = ['1d', '7d', '30d'] as const;
@@ -111,6 +116,8 @@ const PriceChart: React.FC = () => {
     freshness: obs.status,
   });
   const path = buildSvgPath(points, { width: 320, height: 120, padding: 6 });
+  const area = buildAreaPath(points, { width: 320, height: 120, padding: 6 });
+  const stats = seriesStats(points);
   return (
     <div>
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -128,6 +135,7 @@ const PriceChart: React.FC = () => {
             aria-label={`${coin} price line, ${range}, source ${obs.source ?? 'unknown'}`}
             preserveAspectRatio="none"
           >
+            {area ? <path d={area} fill={ANALYTICS_COLOURS.cyan} fillOpacity="0.14" stroke="none" /> : null}
             <path d={path} fill="none" stroke={ANALYTICS_COLOURS.cyan} strokeWidth="2" strokeLinecap="round" />
           </svg>
           <MonoLine>
@@ -138,6 +146,13 @@ const PriceChart: React.FC = () => {
             {summary.latest !== null ? ` · latest ${fmtUsd(summary.latest.v)}` : ''}
             {summary.gapCount > 0 ? ` · ${summary.gapCount} gap(s) shown as breaks, never zero-filled` : ''}
           </MonoLine>
+          {stats.mean !== null && stats.median !== null ? (
+            <MonoLine>
+              DERIVED from shown points: mean {fmtUsd(stats.mean)} · median {fmtUsd(stats.median)}
+              {stats.changePct !== null ? ` · range move ${stats.changePct >= 0 ? '+' : ''}${stats.changePct.toFixed(2)}%` : ' · range move NO_DATA'}
+              {stats.stdev !== null ? ` · σ ${fmtUsd(stats.stdev)}` : ''}
+            </MonoLine>
+          ) : null}
         </>
       ) : (
         <EmptyState>
@@ -159,12 +174,14 @@ const ChangeRow: React.FC<{ sym: string; scale: number }> = ({ sym, scale }) => 
   return (
     <div className="flex min-h-[44px] items-center gap-2">
       <span className="w-12 shrink-0 font-mono text-xs font-semibold">{sym}</span>
-      <div className="h-3 min-w-0 flex-1 overflow-hidden rounded bg-[#151515]">
+      <div className="relative h-3 min-w-0 flex-1 overflow-hidden rounded bg-[#151515]" aria-hidden="true">
+        <div className="absolute left-1/2 top-0 h-full w-px bg-[#3A3A3A]" />
         {change !== null ? (
           <div
-            className="h-full rounded"
+            className="absolute top-0 h-full rounded"
             style={{
-              width: `${width}%`,
+              left: change >= 0 ? '50%' : `${50 - width / 2}%`,
+              width: `${width / 2}%`,
               backgroundColor: obs.status === 'STALE' ? ANALYTICS_COLOURS.cautionAmber : change >= 0 ? ANALYTICS_COLOURS.cyan : ANALYTICS_COLOURS.silver,
             }}
           />
@@ -185,7 +202,7 @@ const ChangeBars: React.FC = () => (
     {CHANGE_COINS.map((sym) => (
       <ChangeRow key={sym} sym={sym} scale={10} />
     ))}
-    <MonoLine>24H CHANGE: per-coin price chain · bar scale ±10% capped · missing change = NO_DATA, no bar</MonoLine>
+    <MonoLine>24H CHANGE: diverging from centre zero · per-coin price chain · bar scale ±10% capped (beyond cap reads same length, sign+% exact) · missing change = NO_DATA, no bar</MonoLine>
   </div>
 );
 
@@ -236,7 +253,7 @@ const EarnYieldBars: React.FC = () => {
   const { obs, loading } = useObservation(() => fetchYields(), []);
   const rows = [...(obs.value ?? [])]
     .filter((p) => Number.isFinite(p.apy))
-    .sort((a, b) => b.tvlUsd - a.tvlUsd)
+    .sort((a, b) => b.apy - a.apy)
     .slice(0, 8);
   const max = rows.reduce((m, r) => Math.max(m, r.apy), 0);
   return (
@@ -275,6 +292,125 @@ const EarnYieldBars: React.FC = () => {
   );
 };
 
+
+const DONUT_COLOURS = [
+  ANALYTICS_COLOURS.cyan,
+  ANALYTICS_COLOURS.electricBlue,
+  ANALYTICS_COLOURS.gold,
+  ANALYTICS_COLOURS.silver,
+  ANALYTICS_COLOURS.muted,
+];
+
+/** DEX share donut: share of the SHOWN top-8 total only — labelled
+ *  as such, never claimed as whole-market share. */
+const DexShareDonut: React.FC = () => {
+  const { obs, loading } = useObservation(() => fetchDexVolumes(), []);
+  const all = obs.value ?? [];
+  const top = all.slice(0, 5);
+  const otherTotal = all.slice(5).reduce((sum, r) => sum + r.total24h, 0);
+  const donut = donutSegments(
+    [
+      ...top.map((r) => ({ id: r.slug, label: r.name, value: r.total24h })),
+      ...(otherTotal > 0 ? [{ id: 'other', label: `Other (${all.length - 5} protocols)`, value: otherTotal }] : []),
+    ],
+    120,
+  );
+  return (
+    <div>
+      {loading && donut.total === null ? (
+        <EmptyState>LOADING — fetching DEX volumes; no verdict yet, this is not NO_DATA.</EmptyState>
+      ) : donut.total !== null ? (
+        <div className="flex flex-wrap items-center gap-4">
+          <svg viewBox="0 0 120 120" className="h-32 w-32 shrink-0" role="img" aria-label="DEX 24h volume share of shown total">
+            {donut.segments.map((seg, i) => (
+              <path key={seg.id} d={seg.path} fill={DONUT_COLOURS[i % DONUT_COLOURS.length]} fillOpacity="0.85" />
+            ))}
+          </svg>
+          <div className="min-w-[180px] flex-1 space-y-1">
+            {donut.segments.map((seg, i) => (
+              <div key={seg.id} className="flex min-h-[44px] items-center gap-2 text-xs sm:min-h-0">
+                <span className="h-3 w-3 shrink-0 rounded-sm" style={{ backgroundColor: DONUT_COLOURS[i % DONUT_COLOURS.length] }} />
+                <span className="min-w-0 flex-1 truncate" title={seg.label}>{seg.label}</span>
+                <span className="shrink-0 font-mono text-[11px] text-[#B8B8B8]">{(seg.share * 100).toFixed(1)}% · {formatCompactValue(seg.value)}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <EmptyState>NO_DATA — DEX volumes could not be loaded, so no share donut is drawn.</EmptyState>
+      )}
+      <MonoLine>SHARE OF RETURNED DEX VOLUME (TOP 5 + OTHER) — NOT WHOLE-MARKET SHARE{donut.excludedCount > 0 ? ` · ${donut.excludedCount} excluded (no positive volume)` : ''}</MonoLine>
+      <GraphMeta obs={obs} label="DEX SHARE" />
+    </div>
+  );
+};
+
+/** Earn depth: watched-pool TVL bars (gold value) beside APY panel. */
+const EarnTvlBars: React.FC = () => {
+  const { obs, loading } = useObservation(() => fetchYields(), []);
+  const rows = [...(obs.value ?? [])].filter((p) => Number.isFinite(p.tvlUsd)).sort((a, b) => b.tvlUsd - a.tvlUsd).slice(0, 8);
+  const max = rows.reduce((m, r) => Math.max(m, r.tvlUsd), 0);
+  return (
+    <div>
+      {loading && rows.length === 0 ? (
+        <EmptyState>LOADING — fetching pool TVL; no verdict yet, this is not NO_DATA.</EmptyState>
+      ) : rows.length > 0 ? (
+        rows.map((p, i) => (
+          <div key={`${p.project}-${p.symbol}-${p.chain}-${i}`} className="flex min-h-[44px] items-center gap-2">
+            <span className="w-28 shrink-0 truncate text-xs font-medium" title={`${p.project} ${p.symbol} ${p.chain}`}>{p.project} {p.symbol}</span>
+            <div className="h-3 min-w-0 flex-1 overflow-hidden rounded bg-[#151515]">
+              <div className="h-full rounded" style={{ width: `${max > 0 ? (p.tvlUsd / max) * 100 : 0}%`, backgroundColor: ANALYTICS_COLOURS.gold }} />
+            </div>
+            <span className="w-32 shrink-0 text-right font-mono text-[11px] text-[#B8B8B8]">{fmtUsd(p.tvlUsd)} TVL</span>
+          </div>
+        ))
+      ) : (
+        <EmptyState>NO_DATA — pool TVL could not be loaded, so no bars are drawn. Missing TVL is never charted as $0.</EmptyState>
+      )}
+      <MonoLine>TVL IS THE SOURCE'S OBSERVATION OF POOL SIZE — NOT YOUR BALANCE, NOT EARNINGS.</MonoLine>
+      <GraphMeta obs={obs} label="POOL TVL" />
+    </div>
+  );
+};
+
+/** Recorded earnings (owner-entered evidence only). Absence reads
+ *  UNKNOWN/NO_DATA — never a $0 balance. Units never summed across. */
+const RecordedEarnings: React.FC = () => {
+  const records = loadMiningEarnings();
+  const byUnit = new Map<string, { total: number; count: number }>();
+  for (const r of records) {
+    const cur = byUnit.get(r.unit) ?? { total: 0, count: 0 };
+    cur.total += r.amount;
+    cur.count += 1;
+    byUnit.set(r.unit, cur);
+  }
+  const nameOf = (appId: string) => MINING_APP_CARDS.find((c) => c.id === appId)?.name ?? appId;
+  return (
+    <div>
+      {records.length === 0 ? (
+        <EmptyState>
+          NO_DATA — no payout has been recorded yet, so there is nothing honest to chart. Record a real
+          payout in the Mining Store and it appears here as evidence. Absence is UNKNOWN, never $0.
+        </EmptyState>
+      ) : (
+        <>
+          {[...byUnit.entries()].map(([unit, agg]) => (
+            <div key={unit} className="flex min-h-[44px] items-center gap-2 text-xs">
+              <span className="w-28 shrink-0 truncate font-medium">{unit}</span>
+              <span className="min-w-0 flex-1 font-mono text-[11px] text-[#B8B8B8]">{agg.count} recorded payout(s)</span>
+              <span className="shrink-0 font-mono text-[11px]" style={{ color: ANALYTICS_COLOURS.gold }}>{agg.total} {unit}</span>
+            </div>
+          ))}
+          <MonoLine>
+            LATEST: {records[records.length - 1].amount} {records[records.length - 1].unit} · {nameOf(records[records.length - 1].appId)} · {records[records.length - 1].recordedAt}
+          </MonoLine>
+        </>
+      )}
+      <MonoLine>RECORDED EVIDENCE ONLY · UNITS NEVER SUMMED ACROSS · SOURCE mti6_mining_earnings_v1 (THIS DEVICE)</MonoLine>
+    </div>
+  );
+};
+
 export const DataAnalyticsScreen: React.FC = () => {
   return (
     <div className="space-y-5 text-white">
@@ -301,6 +437,18 @@ export const DataAnalyticsScreen: React.FC = () => {
 
         <Panel title="Earn — watched pool APY">
           <EarnYieldBars />
+        </Panel>
+
+        <Panel title="DEX share — returned volume">
+          <DexShareDonut />
+        </Panel>
+
+        <Panel title="Earn — watched pool TVL">
+          <EarnTvlBars />
+        </Panel>
+
+        <Panel title="Recorded earnings (your evidence)">
+          <RecordedEarnings />
         </Panel>
 
         <Panel title="Spending by category (your data)">

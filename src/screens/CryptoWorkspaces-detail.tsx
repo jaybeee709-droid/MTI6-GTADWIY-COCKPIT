@@ -29,8 +29,8 @@ export const majorTitle = (id: string): string =>
 export const familyTitle = (id: string): string =>
   ENCYCLOPEDIA_FAMILIES.find((f) => f.id === id)?.title ?? id;
 
-export function statusTone(status: string): 'neutral' | 'warn' | 'bad' | 'ok' {
-  if (status === 'EXISTS') return 'ok';
+export function statusTone(status: string): 'neutral' | 'warn' | 'bad' | 'live' {
+  if (status === 'EXISTS') return 'live'; // built/present is not verified
   if (status === 'PARTIAL') return 'warn';
   if (status.startsWith('OWNER-GATED')) return 'warn';
   return 'neutral';
@@ -38,7 +38,8 @@ export function statusTone(status: string): 'neutral' | 'warn' | 'bad' | 'ok' {
 
 export function statusNote(status: string): string {
   if (status === 'EXISTS') return 'Exists — the workspace surface is built.';
-  if (status === 'PARTIAL') return 'Partial — structural shell with governed live panels where recorded (56/58 live + 2 structured; identity/gamefi/socialfi opened honest-live 2026-12-14); unmounted legs stay NOT_CONNECTED / NO_DATA.';
+  if (status === 'PARTIAL') return 'Partial — structural shell with governed live panels where recorded (53/58 live + 2 structured; identity/gamefi/socialfi opened honest-live 2026-12-14); unmounted legs stay NOT_CONNECTED / NO_DATA.';
+  if (status === 'PARTIAL') return 'Partial — structural shell with governed live panels where recorded (53/58 live-leg + 2 structured + 3 gated/no-feed + 0 no-live-leg; identity/gamefi/socialfi opened honest-live 2026-12-14); unmounted legs stay NOT_CONNECTED / NO_DATA.';
   if (status.startsWith('OWNER-GATED')) return 'Owner-gated seat — no canonical Major Activity exists; no activity is invented to fill the seat.';
   if (status.includes('NO CANONICAL FEED')) return 'Not implemented — and no canonical feed exists to drive it.';
   return 'Not implemented — structural shell only; no workspace content is claimed.';

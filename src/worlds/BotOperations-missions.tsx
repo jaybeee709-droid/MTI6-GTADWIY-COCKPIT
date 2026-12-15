@@ -354,7 +354,7 @@ const STATE_PILL: Record<MissionState, string> = {
   BLOCKED: 'border-[#FFB020]/40 bg-[#FFB020]/10 text-[#FFB020]',
   PAUSED: 'border-white/20 bg-white/5 text-[#B8B8B8]',
   COMPLETE: 'border-[#32D74B]/40 bg-[#32D74B]/10 text-[#32D74B]',
-  FAILED: 'border-[#FF453A]/40 bg-[#FF453A]/10 text-[#FF453A]',
+  FAILED: 'border-[#FFB020]/40 bg-[#FFB020]/10 text-[#FFB020]',
   CANCELED: 'border-white/20 bg-white/5 text-[#B8B8B8]',
 };
 
@@ -441,7 +441,7 @@ export function MissionsSection({ ops }: { ops: BotOpsState }) {
               </span>
             )}
             {mission.approvalStatus === 'DENIED' && (
-              <span className="rounded border border-[#FF453A]/40 bg-[#FF453A]/10 px-2 py-0.5 font-mono text-[10px] text-[#FF453A]">
+              <span className="rounded border border-[#FFB020]/40 bg-[#FFB020]/10 px-2 py-0.5 font-mono text-[10px] text-[#FFB020]">
                 DENIED
               </span>
             )}
@@ -472,7 +472,7 @@ export function MissionsSection({ ops }: { ops: BotOpsState }) {
           </p>
         )}
         {mission.state === 'FAILED' && mission.blockerReason && (
-          <p className="font-mono text-[10px] leading-relaxed text-[#FF453A]">
+          <p className="font-mono text-[10px] leading-relaxed text-[#FFB020]">
             FAILED: {mission.blockerReason}
           </p>
         )}

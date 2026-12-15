@@ -89,10 +89,10 @@ export function DevicesScreens({ s }: { s: DevicesPanelState }): React.ReactNode
                   const status = getCastStatus(cast.panelId);
                   return (
                     <div key={cast.panelId} style={ROW_STYLE}>
-                      <Cast size={13} color={status.status === 'active' ? '#8B5CFF' : '#fbbf24'} />
+                      <Cast size={13} color={status.status === 'active' ? '#8B5CFF' : '#FFB020'} />
                       <span style={{ flex: 1, minWidth: 0 }}>
                         <strong>{cast.title}</strong>{' '}
-                        <span style={{ color: status.status === 'active' ? '#c4b5fd' : '#fbbf24' }}>
+                        <span style={{ color: status.status === 'active' ? '#c4b5fd' : '#FFB020' }}>
                           {status.status === 'active' ? 'CAST TO' : 'LAST CAST'}
                         </span>
                         <span style={{ color: '#9ca3af' }}>
@@ -160,7 +160,7 @@ export function DevicesScreens({ s }: { s: DevicesPanelState }): React.ReactNode
       {screens && orphanCasts.length > 0 && (
         <div style={SCREEN_CARD_STYLE}>
           <div style={SCREEN_HEAD_STYLE}>
-            <Monitor size={15} color="#fbbf24" />
+            <Monitor size={15} color="#FFB020" />
             <span>Screen no longer detected</span>
           </div>
           <p style={{ ...WARN_STYLE, marginTop: 6 }}>{MONITOR_NOT_DETECTED_MESSAGE}</p>
@@ -168,10 +168,10 @@ export function DevicesScreens({ s }: { s: DevicesPanelState }): React.ReactNode
             const status = getCastStatus(cast.panelId);
             return (
               <div key={cast.panelId} style={ROW_STYLE}>
-                <Cast size={13} color="#fbbf24" />
+                <Cast size={13} color="#FFB020" />
                 <span style={{ flex: 1, minWidth: 0 }}>
                   <strong>{cast.title}</strong>{' '}
-                  <span style={{ color: '#fbbf24' }}>
+                  <span style={{ color: '#FFB020' }}>
                     {status.status === 'active' ? 'CAST TO' : 'LAST CAST'}
                   </span>
                   <span style={{ color: '#9ca3af' }}>
