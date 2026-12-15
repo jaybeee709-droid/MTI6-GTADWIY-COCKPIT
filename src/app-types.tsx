@@ -166,7 +166,7 @@ export const WORLDS: WorldDef[] = [
 ];
 
 /* Platform menu content (owner revision, 2026-11-23): the menu inside
- * the clickable logo shows EVERYTHING the platform does. The ten
+ * the clickable logo shows EVERYTHING the platform does. The eleven
  * worlds get cards; the fourteen screens get compact rows. Every line
  * is an honest state, not a promise — feeds are NOT_CONNECTED,
  * holdings UNAVAILABLE, records UNVERIFIED, execution DISABLED. */

@@ -1,5 +1,8 @@
 # F1 — Identity (Stage F1 of the Foundation Architecture MAP)
 
+> **Dated correction 2026-12-15:** 'not deployed / local commit only' wording below is stale (see workers/README.md banner). Enforcement stays OFF; nothing here authorizes a flip.
+
+
 **Date:** 2026-12-07
 **Head:** `ab9f3bb0672d4aedd458c4d487c5b1868df3d017` (remote `development` HEAD)
 **Worktree:** `~/workspace/mti6/f1-identity` (fresh, detached HEAD at ab9f3bb)

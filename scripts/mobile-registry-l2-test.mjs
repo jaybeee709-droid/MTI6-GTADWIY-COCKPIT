@@ -26,7 +26,7 @@ const api = reg.readApiRegistry();
 check('api registry entries present, usage UNKNOWN', api.data.total > 0 && api.data.usage === 'UNKNOWN', String(api.data.total));
 
 const asg = reg.readAssignments();
-check('12 principals, assignments NOT_CONNECTED, workers —', asg.data.principals.length === 12 && asg.data.assignmentsState === 'NOT_CONNECTED' && asg.data.workersActive === '—');
+check('12 principals, assignments NOT_CONNECTED, workers active/recorded —', asg.data.principals.length === 12 && asg.data.assignmentsState === 'NOT_CONNECTED' && asg.data.workersActive === '—' && asg.data.workersRecorded === '—');
 
 const build = reg.readBuildRecord();
 const rows = Object.fromEntries(build.data.rows);

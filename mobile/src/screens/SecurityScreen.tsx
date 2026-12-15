@@ -26,12 +26,12 @@ export default function SecurityScreen() {
       ) : (
         <View style={shellStyles.card}>
           <Text style={shellStyles.heading}>Angel registry — {angels.data.angels.length} Angels</Text>
-          <Text style={shellStyles.caption}>{angels.data.standby} standby · {angels.data.notActivated} not activated · active {angels.data.active} (no alert store mirrored)</Text>
+          <Text style={shellStyles.caption}>{angels.data.angels.length} approved · live status unmeasured on mobile (alert store NOT_CONNECTED — ACTIVE/STANDBY derives from recorded alerts on web, never asserted here)</Text>
           {angels.data.angels.map((a) => (
             <View key={a.id}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`${a.name}, ${a.approval}, ${a.status}. Tap for role.`}
+                accessibilityLabel={`${a.name}, ${a.approval}, live status not connected on mobile. Tap for role.`}
                 accessibilityState={{ expanded: openAngel === a.id }}
                 onPress={() => setOpenAngel(openAngel === a.id ? null : a.id)}
                 style={[shellStyles.rowBetween, styles.angelRow]}
@@ -39,7 +39,7 @@ export default function SecurityScreen() {
                 <Text style={[shellStyles.rowLabel, { flex: 1 }]}>
                   {openAngel === a.id ? '▾ ' : '▸ '}{a.name} · {a.source}
                 </Text>
-                <Text style={shellStyles.caption}>{a.approval} · {a.status}</Text>
+                <Text style={shellStyles.caption}>{a.approval} · status NOT_CONNECTED</Text>
               </Pressable>
               {openAngel === a.id ? (
                 <Text style={shellStyles.caption}>

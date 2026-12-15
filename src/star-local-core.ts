@@ -227,7 +227,7 @@ export function answerLocally(raw: string): string | null {
     const lines = s.angels
       .map((a) => `${a.name} — ${a.status}${a.status === 'ACTIVE' ? ` (${a.openAlertCount} open alert${a.openAlertCount === 1 ? '' : 's'})` : ''}: ${a.role}`)
       .join('; ');
-    return `${FROM_RECORDS}the 7 Angels are active on security/alert work alongside the Tribe, in their own registry — never Tribe members. ${s.active} ACTIVE, ${s.standby} STANDBY. ${lines}. See them on Bot Operations under ANGELS.`;
+    return `${FROM_RECORDS}the 7 Angels are approved for security/alert work alongside the Tribe, in their own registry — never Tribe members. Derived from recorded alerts: ${s.active} ACTIVE (holding open alert work), ${s.standby} STANDBY. Approval is not activity. ${lines}. See them on Bot Operations under ANGELS.`;
   }
 
   // v247 direction #10 — mistake alerts: the owner is notified on

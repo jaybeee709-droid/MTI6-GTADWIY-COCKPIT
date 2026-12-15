@@ -16,7 +16,7 @@ const we = brain.answerLocallyMobile('world engine nodes');
 check('world engine frozen 895/960', we.text.includes('895') && we.text.includes('960'), we.text);
 
 const tribes = brain.answerLocallyMobile('tribes');
-check('12 tribes, workers 0', tribes.text.includes('12 Tribe') && tribes.text.includes('Workers recorded: 0'), tribes.text);
+check('12 tribes, workers — NOT_CONNECTED (unmirrored, never 0)', tribes.text.includes('12 Tribe') && tribes.text.includes('Workers recorded: —') && tribes.text.includes('NOT_CONNECTED'), tribes.text);
 
 const search = brain.answerLocallyMobile('search staking');
 check('search hits or NO_DATA honest', /matching record|NO_DATA/.test(search.text), search.text);

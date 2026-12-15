@@ -1,5 +1,8 @@
 # MTI6 Control Plane — Cloudflare Worker (P1 scaffolding, F1 identity, F4 Work Ledger)
 
+> **Dated correction 2026-12-15:** deployment wording below is stale. Standing record: Control Plane Worker deployed (F1+CORS, then F4+R1 ledger hardening), auth gate OFF, F2 enforcement OFF, Runtime HOLD, production untouched. Gate/enforcement state unchanged by this banner; re-verify live before any flip.
+
+
 STATUS: F1 implemented 2026-12-07 (local commit only, NOT pushed).
 The Worker is still NOT deployed. The gate is still OFF
 (`CONTROL_PLANE_AUTH_ENFORCED = false`): the verifier and the

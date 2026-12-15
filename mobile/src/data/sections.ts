@@ -4,12 +4,12 @@
  * mobile parity gaps; owner spec-eight now 8/8 dedicated).
  *
  * This is navigation STRUCTURE only: names, order, glyphs and the
- * truthful shell state of each section in Build 1. It is not platform
+ * truthful shell state of each section. It is not platform
  * data — no Encyclopedia taxonomy, entity records, balances, or any
  * other canonical data are copied here. Every section's state is the
- * honest Build 1 state of the mobile shell: its data layer is not
- * connected yet, exactly as the web cockpit would report NOT_CONNECTED
- * for an unwired source.
+ * honest shell state of that section (shared-data panels inside a
+ * section carry their own exact labels); an unwired source reads
+ * NOT_CONNECTED, exactly as on web.
  */
 import type { TruthState } from '../theme/tokens';
 import type { DeckTabParamList, RootStackParamList } from '../navigation/types';
@@ -24,7 +24,7 @@ export interface SectionDef {
   subtitle: string;
   glyph: string;
   target: SectionTarget;
-  /** Honest Build 1 state of this section in the mobile shell. */
+  /** Honest shell state of this section (panels carry their own labels). */
   state: TruthState;
 }
 

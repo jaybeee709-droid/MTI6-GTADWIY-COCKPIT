@@ -3,18 +3,29 @@ import { Text, View } from 'react-native';
 import SectionShell, { shellStyles } from '../components/SectionShell';
 import { sectionById } from '../data/sections';
 import DailyVictoryPanel from '../components/DailyVictoryPanel';
+import { layerStatus, type StorageNamespace } from '../storage/adapter';
 
 /**
- * Settings shell. Informational rows only — Build 1 ships no working
- * preference switches, because a switch that does nothing would be a
- * dishonest control. Each row states what is actually true.
+ * Settings shell. Informational rows only — no working preference
+ * switches, because a switch that does nothing would be a dishonest
+ * control. Each row states what is actually true. Storage rows are
+ * the Lane B adapter's MEASURED state at render time
+ * (PERSISTED_NATIVE only after a native probe opened on this device;
+ * SESSION_ONLY_NOT_PERSISTED / UNAVAILABLE_NATIVE_MODULE otherwise) —
+ * never assumed from installed packages. Galaxy restart persistence
+ * proof is Daniel's and is not claimed here.
  */
+const STORAGE_ROWS: Array<[string, StorageNamespace]> = [
+  ['Storage · kv (MMKV encrypted)', 'kv'],
+  ['Storage · records (expo-sqlite)', 'records'],
+  ['Storage · secrets (expo-secure-store)', 'secrets'],
+];
+
 const ROWS: Array<[string, string]> = [
-  ['Appearance', 'Dark command deck (locked in Build 1)'],
+  ['Appearance', 'Dark command deck (locked)'],
   ['Sound & Voice', 'Preferences only — voice input is not implemented'],
   ['Camera', 'Not implemented — stays off'],
-  ['Mobile data', 'This shell stores no platform data in Build 1'],
-  ['About', 'MTI6 Mobile Cockpit · Build 1 · Expo SDK 58'],
+  ['About', 'MTI6 Mobile Cockpit · Expo SDK 58'],
 ];
 
 export default function SettingsScreen() {
@@ -35,10 +46,20 @@ export default function SettingsScreen() {
             </Text>
           </View>
         ))}
+        {STORAGE_ROWS.map(([label, ns]) => (
+          <View key={ns} style={shellStyles.rowBetween}>
+            <Text style={shellStyles.rowLabel}>{label}</Text>
+            <Text style={[shellStyles.rowValue, { flexShrink: 1, textAlign: 'right' }]}>
+              {layerStatus(ns).state}
+            </Text>
+          </View>
+        ))}
         <Text style={shellStyles.caption}>
-          No fake toggles: the Victory System controls below are wired to the shared
-          truthful-gains engine and adjust this session's derivation instantly;
-          on-device persistence is PLANNED, not claimed.
+          Storage states are measured on this device, not assumed:
+          SESSION_ONLY_NOT_PERSISTED means values live in memory for this session
+          only. No fake toggles: the Victory System controls below are wired to
+          the shared truthful-gains engine and adjust this session's derivation
+          instantly; their on-device persistence is PLANNED, not claimed.
         </Text>
       </View>
       <DailyVictoryPanel />

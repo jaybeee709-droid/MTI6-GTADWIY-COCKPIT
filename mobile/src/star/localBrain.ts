@@ -102,7 +102,7 @@ export function answerLocallyMobile(raw: string): StarLocalAnswer {
 
   if (/(tribe|principal)/.test(q)) {
     const names = TRIBE_PRINCIPALS.map((t) => t.displayName).join(', ');
-    return answer(`${FROM_RECORDS}${TRIBE_PRINCIPALS.length} Tribe principals: ${names}. Workers recorded: 0 — Runtime is held.`, true);
+    return answer(`${FROM_RECORDS}${TRIBE_PRINCIPALS.length} Tribe principals: ${names}. Workers recorded: — (worker/assignment stores are not mirrored to mobile; NOT_CONNECTED, never zero-as-measured).`, true);
   }
 
   if (/(crypto world|crypto contents)/.test(q)) {

@@ -44,7 +44,7 @@ export const PLAYBOOK_SITUATION = OWNER_SITUATION;
 
 // ------------------------------------------------------------ payout-mode picker prep
 export type PayoutModeId = 'PAYPAL' | 'JUMPTASK' | 'GIFT_CARD'
-  | 'CUSTODIAL_PAYOUT_ACCOUNT' | 'SELF_CUSTODY';
+  | 'CUSTODIAL_PAYOUT_ACCOUNT' | 'SELF_CUSTODY' | 'BANK';
 
 export interface PayoutModeOption {
   id: PayoutModeId;
@@ -100,7 +100,7 @@ export interface VentureEvidenceRecord {
   amount: number | null;
   currency: string | null;
   /** Destination KIND only — never account numbers or emails. */
-  destination: 'PAYPAL' | 'JUMPTASK' | 'GIFT_CARD' | 'CUSTODIAL_PAYOUT_ACCOUNT' | 'WALLET_I_CONTROL' | 'OTHER' | 'NOT_APPLICABLE' | null;
+  destination: 'PAYPAL' | 'JUMPTASK' | 'GIFT_CARD' | 'CUSTODIAL_PAYOUT_ACCOUNT' | 'BANK' | 'WALLET_I_CONTROL' | 'OTHER' | 'NOT_APPLICABLE' | null;
   fees: number | null;
   payoutMode: PayoutModeId | null;
   note: string;
@@ -147,8 +147,9 @@ export function validateVentureEvidence(
     && input.payoutMode !== 'PAYPAL' && input.payoutMode !== 'JUMPTASK'
     && input.payoutMode !== 'GIFT_CARD'
     && input.payoutMode !== 'CUSTODIAL_PAYOUT_ACCOUNT'
-    && input.payoutMode !== 'SELF_CUSTODY')
-    errors.push('pick a payout mode: PayPal, JumpTask, gift card, custodial payout account, or self-custody');
+    && input.payoutMode !== 'SELF_CUSTODY'
+    && input.payoutMode !== 'BANK')
+    errors.push('pick a payout mode: PayPal, JumpTask, gift card, custodial payout account, self-custody, or bank');
   if (input.type === 'PAYOUT_RECEIVED' && !input.destination)
     errors.push('payout destination kind required (PayPal / JumpTask / wallet I control / other)');
   if (input.type === 'SKIPPED' && !(input.note ?? '').trim())

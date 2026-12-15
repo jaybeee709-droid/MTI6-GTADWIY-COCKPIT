@@ -157,8 +157,9 @@ export function readAssignments() {
     principals: TRIBE_PRINCIPALS,
     assignmentsState: 'NOT_CONNECTED' as const,
     workersActive: '—' as const,
-    workersRecorded: 0,
-    note: 'Assignment records live in the web cockpit store and are not mirrored here. Principals are permanent identities; roles are assignments, never identity replacements. Runtime is held — no worker executes.',
+    /* Unmirrored = unmeasured, never 0-as-measured (Lane 10). */
+    workersRecorded: '—' as const,
+    note: 'Assignment records live in the web cockpit store and are not mirrored here, so assignments and worker counts are NOT_CONNECTED / —, never zero-as-measured. Principals are permanent identities; roles are assignments, never identity replacements. Mission dispatch is HOLD in the workforce engine; no worker executes from mobile.',
   }));
 }
 

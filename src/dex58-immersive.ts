@@ -24,6 +24,7 @@ import {
   dex58SeatClass, workspacePanelCoverage,
 } from './workspace-structured-panels';
 import { MODE_SUITABLE_IDS } from './workspace-modes';
+import { presenterFor } from './bot-presenter-layer';
 
 /** Render-derived partition, single home in
  *  workspace-structured-panels; re-exported for shell consumers. */
@@ -38,14 +39,21 @@ export interface Dex58Counts {
   modes: number; bots: number;
 }
 
-/** Measured counts, kept distinct. bots = presenter stage on
- *  every registry screen (58/58); modes = mode-suitable screens. */
+/** Measured counts, kept distinct. bots = registry screens with
+ *  an embodied presenter assigned by presenterFor() (58/58
+ *  PRESENTATION presence — never 58 live/working bots; workers
+ *  active stays heartbeat-derived elsewhere); modes =
+ *  mode-suitable screens. Lane 10: bots is derived per screen,
+ *  not copied from cov.total. */
 export function dex58Counts(): Dex58Counts {
   const cov = workspacePanelCoverage();
+  const bots = CRYPTO_WORKSPACES.filter(
+    (w) => presenterFor(w.id).presentationOnly && presenterFor(w.id).name,
+  ).length;
   return {
     total: cov.total, live: cov.live, structured: cov.structured,
     gatedOrNoFeed: cov.gatedOrNoFeed, noLiveLeg: cov.noLiveLeg,
-    modes: MODE_SUITABLE_IDS.length, bots: cov.total,
+    modes: MODE_SUITABLE_IDS.length, bots,
   };
 }
 
