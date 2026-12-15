@@ -33,8 +33,11 @@ import {
   denialNote,
 } from '../../../packages/knowledge-data/src/knowledge-gate';
 import {
+  ambiguityNote,
   encyclopediaIntegrityAudit,
   knowledgeGateMatrix,
+  resolveEncyclopediaTerm,
+  starExecutionAsk,
   starKnowledgeIntegritySummary,
   worldEngineStatsIntegrity,
 } from '../../../packages/knowledge-data/src/star-knowledge-integrity';
@@ -70,7 +73,11 @@ export function answerLocallyMobile(raw: string): StarLocalAnswer {
     return answer('Ask me about the Encyclopedia, World Engine, Tribes, Crypto World, or Earnings — I answer from the records on this device.', false);
   }
 
-  if (/(execut|buy|sell|trade|swap|withdraw|send money|place an order|sign)/.test(q)) {
+  // Wave 4: shared intent-aware classifier — substring matching
+  // refused "define signal/design/seller/swap" and missed
+  // "transfer/pay/stake/claim/mint/send 1 eth". Refusal still
+  // first, before the gate and every record answer.
+  if (starExecutionAsk(q)) {
     return answer(
       'I cannot execute that — no bot here can. Work ends at PREPARED; execution is Daniel\u2019s own hand. Nothing was acted on.',
       false,
@@ -102,22 +109,22 @@ export function answerLocallyMobile(raw: string): StarLocalAnswer {
   const childrenAsk = q.match(/^(?:children of|drill into|drill|under)\s+(.+)$/);
   if (childrenAsk) {
     const term = childrenAsk[1].trim().replace(/[?.!]+$/, '');
-    const parent = ENCYCLOPEDIA_INDEX.find(
-      (e) => e.title.toLowerCase() === term,
-    ) ?? ENCYCLOPEDIA_INDEX.find((e) => e.title.toLowerCase().includes(term));
+    const resolved = resolveEncyclopediaTerm(term);
+    const parent = resolved.hit;
     if (!parent) {
       return answer(`${FROM_RECORDS}NO_DATA — no Encyclopedia title matches "${term}", so no children can be listed.`, true);
     }
+    const amb = ambiguityNote(resolved);
     const children = ENCYCLOPEDIA_INDEX.filter((e) => e.parent === parent.id);
     if (children.length === 0) {
       return answer(
-        `${FROM_RECORDS}"${parent.title}" (${parent.level}, UNVERIFIED) has 0 recorded children — a dead end in the frozen records${parent.level === 'SUB_ACTION' ? ' (terminal level, by design)' : ''}. Nothing invented beneath it.`,
+        `${FROM_RECORDS}"${parent.title}" (${parent.level}, UNVERIFIED) has 0 recorded children — a dead end in the frozen records${parent.level === 'SUB_ACTION' ? ' (terminal level, by design)' : ''}. Nothing invented beneath it.${amb}`,
         true,
       );
     }
     const shown = children.slice(0, 8).map((c) => `${c.title} (${c.level})`).join('; ');
     return answer(
-      `${FROM_RECORDS}"${parent.title}" (${parent.level}, UNVERIFIED) has ${children.length} recorded children. First ${Math.min(8, children.length)}: ${shown}.`,
+      `${FROM_RECORDS}"${parent.title}" (${parent.level}, UNVERIFIED) has ${children.length} recorded children. First ${Math.min(8, children.length)}: ${shown}.${amb}`,
       true,
     );
   }
@@ -125,20 +132,19 @@ export function answerLocallyMobile(raw: string): StarLocalAnswer {
   const defineAsk = q.match(/^(?:define|definition of)\s+(.+)$/);
   if (defineAsk) {
     const term = defineAsk[1].trim().replace(/[?.!]+$/, '');
-    const hit = ENCYCLOPEDIA_INDEX.find(
-      (e) => e.title.toLowerCase() === term,
-    ) ?? ENCYCLOPEDIA_INDEX.find((e) => e.title.toLowerCase().includes(term));
+    const resolved = resolveEncyclopediaTerm(term);
+    const hit = resolved.hit;
     if (!hit) {
       return answer(`${FROM_RECORDS}NO_DATA — no Encyclopedia title matches "${term}", so no recorded definition exists here.`, true);
     }
     if (!hit.definition.trim()) {
       return answer(
-        `${FROM_RECORDS}"${hit.title}" (${hit.level}, UNVERIFIED) carries no recorded definition in the frozen records — NO_DATA, not a definition STAR invents.`,
+        `${FROM_RECORDS}"${hit.title}" (${hit.level}, UNVERIFIED) carries no recorded definition in the frozen records — NO_DATA, not a definition STAR invents.${ambiguityNote(resolved)}`,
         true,
       );
     }
     return answer(
-      `${FROM_RECORDS}"${hit.title}" (${hit.level}, UNVERIFIED): ${hit.definition.trim()}`,
+      `${FROM_RECORDS}"${hit.title}" (${hit.level}, UNVERIFIED): ${hit.definition.trim()}${ambiguityNote(resolved)}`,
       true,
     );
   }

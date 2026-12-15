@@ -253,7 +253,9 @@ export interface UrlCheck {
  *  resolve DNS, so it refuses literal private addresses and
  *  leaves resolved-private refusal to the gateway. */
 export function isPrivateLiteralHost(hostname: string): boolean {
-  const h = hostname.toLowerCase();
+  // Trailing-dot FQDNs resolve identically; strip before matching
+  // so "metadata.google.internal." cannot slip the literal guard.
+  const h = hostname.toLowerCase().replace(/^\[|\]$/g, '').replace(/\.$/, '');
   if (h === 'localhost' || h.endsWith('.localhost')) return true;
   if (h === 'metadata.google.internal') return true;
   const ipv4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(h);
@@ -264,10 +266,47 @@ export function isPrivateLiteralHost(hostname: string): boolean {
     if (a === 169 && b === 254) return true;
     if (a === 172 && b >= 16 && b <= 31) return true;
     if (a === 192 && b === 168) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true; // CGNAT 100.64/10
     if (a === 0) return true;
   }
-  if (h === '::1' || h.startsWith('fe80:') || h.startsWith('fc00:') || h.startsWith('fd00:')) return true;
+  if (h === '::1' || h === '::') return true;
+  if (/^fe[89ab][0-9a-f]:/.test(h)) return true; // link-local fe80::/10
+  if (/^f[cd][0-9a-f]{2}:/.test(h)) return true; // unique-local fc00::/7 (fd12:: etc.)
+  // IPv4-mapped IPv6, dotted or hex form (::ffff:127.0.0.1,
+  // ::ffff:7f00:1): judge by the embedded IPv4 address.
+  const mappedDotted = /^::ffff:(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/.exec(h);
+  if (mappedDotted) return isPrivateLiteralHost(mappedDotted[1]);
+  const mappedHex = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(h);
+  if (mappedHex) {
+    const hi = parseInt(mappedHex[1], 16);
+    const lo = parseInt(mappedHex[2], 16);
+    return isPrivateLiteralHost(`${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`);
+  }
   return false;
+}
+
+/** The only form of a proposed URL that may be recorded
+ *  (proposal, Ledger title, audit target/envelope, decision
+ *  record). Query strings and fragments are dropped — they can
+ *  carry tokens — and any userinfo is replaced by a fixed
+ *  marker so the credential refusal still triggers on re-check
+ *  without the credential itself ever being stored. Unparseable
+ *  input records as '(unrecorded)', never echoed raw. The gate
+ *  still checks the original input; this governs records only. */
+export function sanitizeBrowserFetchUrlForRecord(rawUrl: string): string {
+  let url: URL;
+  try {
+    url = new URL(rawUrl.trim());
+  } catch {
+    return '(unrecorded)';
+  }
+  if (url.username || url.password) {
+    url.username = 'credentials-refused';
+    url.password = '';
+  }
+  url.search = '';
+  url.hash = '';
+  return url.href;
 }
 
 /** Check a URL against the closed allowlist (seed version).
@@ -283,7 +322,10 @@ export function checkBrowserFetchUrl(
     ok: false,
     code,
     reason,
-    page: rawUrl.trim().slice(0, 120),
+    // Never echo raw input: an unparseable "URL" could carry a
+    // query token or credentials, and page lands in audit/Ledger
+    // records. Parsed URLs override this with pathname only.
+    page: '(unrecorded)',
     allowlistVersion: version,
   });
   let url: URL;
@@ -299,6 +341,13 @@ export function checkBrowserFetchUrl(
   // URLs carrying credentials are refused, never fetched.
   if (url.username || url.password) {
     return { ...refuse('REFUSED_SSRF_GUARD', 'URLs carrying credentials are refused.'), page };
+  }
+  // Non-default port: hostname alone would let github.com:8443
+  // pass the allowlist while addressing a different origin.
+  // (URL normalises an explicit :443 away, so url.port is ''
+  // for the real HTTPS origin.)
+  if (url.port !== '') {
+    return { ...refuse('REFUSED_SSRF_GUARD', 'Non-default ports are refused.'), page };
   }
   if (isPrivateLiteralHost(url.hostname)) {
     return { ...refuse('REFUSED_SSRF_GUARD', 'Private/internal addresses are refused (SSRF guard).'), page };
@@ -430,7 +479,7 @@ export function runBrowserFetchGate(
     decisionRecord: {
       step,
       stepName: GATE_STEP_NAMES[step - 1],
-      inputs: { actor: input.actor.id, url: input.url, missionWorkId: input.missionWorkId, counters: input.counters, counterBasis: BROWSER_FETCH_RATE_LIMITS.counterBasis },
+      inputs: { actor: input.actor.id, url: sanitizeBrowserFetchUrlForRecord(input.url), missionWorkId: input.missionWorkId, counters: input.counters, counterBasis: BROWSER_FETCH_RATE_LIMITS.counterBasis },
       allowlistVersion,
     },
   });
@@ -536,7 +585,7 @@ export function runBrowserFetchGate(
     decisionRecord: {
       step: 7,
       stepName: 'Provenance and return',
-      inputs: { actor: input.actor.id, url: input.url, missionWorkId: input.missionWorkId, question: input.question, counters: input.counters, counterBasis: BROWSER_FETCH_RATE_LIMITS.counterBasis, verdict: 'WOULD_ALLOW', mode: browserFetchMode, execution: 'WITHHELD_SHADOW' },
+      inputs: { actor: input.actor.id, url: sanitizeBrowserFetchUrlForRecord(input.url), missionWorkId: input.missionWorkId, question: input.question, counters: input.counters, counterBasis: BROWSER_FETCH_RATE_LIMITS.counterBasis, verdict: 'WOULD_ALLOW', mode: browserFetchMode, execution: 'WITHHELD_SHADOW' },
       allowlistVersion,
     },
   };
@@ -653,7 +702,7 @@ export function requestBrowserFetch(
   // Ledger entry (SUBTASK under its mission) AND an Audit entry.
   const subtask = ledger.createWorkItem({
     kind: 'SUBTASK',
-    title: `browser.fetch — ${input.url.slice(0, 80)}`,
+    title: `browser.fetch — ${sanitizeBrowserFetchUrlForRecord(input.url).slice(0, 80)}`,
     objective: `Answer by governed read-only fetch: ${input.question}`,
     originatingInstruction: input.originatingInstruction,
     instructionSource: input.instructionSource,
@@ -668,7 +717,7 @@ export function requestBrowserFetch(
     whichBot: null,
     whatTask: subtask.workId,
     whichCapability: 'browser-fetch',
-    whichData: input.url,
+    whichData: sanitizeBrowserFetchUrlForRecord(input.url),
     whatAuthority: input.missionWorkId ? `mission ${input.missionWorkId}` : 'no authority claimed',
     whatItCost: 'UNMEASURED — no measured spend',
     whatResult: gate.gatePassed
@@ -678,7 +727,7 @@ export function requestBrowserFetch(
   audit.emit({
     envelope,
     action: 'BROWSER_FETCH',
-    target: { kind: 'browserFetch', url: input.url, allowlistVersion: String(gate.allowlistVersion) },
+    target: { kind: 'browserFetch', url: sanitizeBrowserFetchUrlForRecord(input.url), allowlistVersion: String(gate.allowlistVersion) },
     result: gate.gatePassed ? 'SUCCESS' : 'DENIED',
     reason: gate.reason,
     approval: null,

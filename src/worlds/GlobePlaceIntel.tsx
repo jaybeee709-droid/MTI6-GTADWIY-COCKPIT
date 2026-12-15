@@ -199,6 +199,7 @@ export function GlobePlaceIntel({ ctx }: { ctx: WorldGlobeCtx }) {
                 key={ctx.selectedStream.videoId}
                 src={`https://www.youtube-nocookie.com/embed/${ctx.selectedStream.videoId}?autoplay=1&mute=1&rel=0`}
                 title={`Live stream — ${ctx.selectedStream.title}`}
+                loading="lazy"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                 allowFullScreen
                 className="mt-1 aspect-video w-full max-w-[320px] rounded border border-white/15"

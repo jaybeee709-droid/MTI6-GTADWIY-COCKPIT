@@ -124,6 +124,8 @@ export function deriveWorkerBoard(
     });
 }
 
+import { workersActiveLine } from './workforce-truth';
+
 export interface RosterSummary {
   star: number;
   tribes: number;
@@ -141,7 +143,7 @@ export function rosterSummary(roster: RosterEntryInput[], board: WorkerBoardRow[
   const workersActive = board.filter((b) => b.state === 'ACTIVE').length;
   return {
     star, tribes, angels, workersRecorded, workersActive,
-    line: `${star} STAR + ${tribes} Tribes + ${angels} Angels + ${workersRecorded} workers recorded · WORKERS ACTIVE ${workersActive}${workersActive === 0 ? ' (NOT_CONNECTED — no heartbeat evidence)' : ''}`,
+    line: `${star} STAR + ${tribes} Tribes + ${angels} Angels + ${workersRecorded} workers recorded · ${workersActiveLine(workersActive)}`,
   };
 }
 

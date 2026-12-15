@@ -108,7 +108,7 @@ export function StarBrowserSurface() {
           <button
             type="button"
             onClick={propose}
-            className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-[#00B7FF]/50 bg-[#00B7FF]/10 font-mono text-[11px] font-bold text-[#00B7FF] transition hover:bg-[#00B7FF]/20"
+            className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-lg border border-[#00B7FF]/50 bg-[#00B7FF]/10 font-mono text-[11px] font-bold text-[#00B7FF] transition hover:bg-[#00B7FF]/20"
           >
             <ShieldCheck className="h-3.5 w-3.5" /> PROPOSE BROWSER READ
           </button>
@@ -141,14 +141,14 @@ export function StarBrowserSurface() {
             <button
               type="button"
               onClick={() => decide('APPROVE')}
-              className="flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#00B7FF] font-mono text-[11px] font-bold text-black transition hover:opacity-90"
+              className="flex min-h-[44px] min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#00B7FF] font-mono text-[11px] font-bold text-black transition hover:opacity-90"
             >
               <Check className="h-3.5 w-3.5" /> APPROVE (SHADOW)
             </button>
             <button
               type="button"
               onClick={() => decide('DENY')}
-              className="flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg border border-white/25 font-mono text-[11px] font-bold text-[#B8B8B8] transition hover:text-white"
+              className="flex min-h-[44px] min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg border border-white/25 font-mono text-[11px] font-bold text-[#B8B8B8] transition hover:text-white"
             >
               <Ban className="h-3.5 w-3.5" /> DENY
             </button>

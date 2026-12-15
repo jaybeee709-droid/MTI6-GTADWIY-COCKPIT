@@ -99,7 +99,7 @@ check('runtime-core workersActive counts fresh heartbeat only',
 const starWorkers = read('src/star-command-workers.ts');
 check('STAR board ACTIVE requires fresh heartbeat; 0 reads NOT_CONNECTED',
   starWorkers.includes('ASSIGNED_NO_HEARTBEAT') &&
-  starWorkers.includes("workersActive === 0 ? ' (NOT_CONNECTED — no heartbeat evidence)'"));
+  starWorkers.includes('workersActiveLine(workersActive)'));
 const tribeReg = read('src/tribe-registry.ts');
 check('tribe registry liveCount 0 / NOT_CONNECTED (never claims live worker)',
   tribeReg.includes('liveCount: 0') && tribeReg.includes("runtimeState: 'NOT_CONNECTED'"));

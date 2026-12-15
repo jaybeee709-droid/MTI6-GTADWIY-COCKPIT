@@ -258,7 +258,10 @@ export interface AngelOversightAudit {
   /** Measured: no design is connected. */
   detectorsConnected: 0;
   authority: typeof DETECTOR_AUTHORITY;
+  /** Legacy sentinel, not a census: this audit runs no heartbeat
+   *  census, so workers are unmeasured here, never assumed 0. */
   workers: 0;
+  workersMeasured: null;
   canExecute: false;
   violations: string[];
   integrity: 'INTACT' | 'VIOLATIONS_FOUND';
@@ -309,11 +312,12 @@ export function angelOversightAudit(
     detectorsConnected: 0,
     authority: DETECTOR_AUTHORITY,
     workers: 0,
+    workersMeasured: null,
     canExecute: false,
     violations,
     integrity: violations.length === 0 ? 'INTACT' : 'VIOLATIONS_FOUND',
     note: '7 APPROVED is registry approval, not activity: ACTIVE derives only from open '
       + 'recorded alert work. Detector designs are DESIGN_ONLY_NOT_CONNECTED with authority '
-      + 'NONE; connecting one needs its own owner ruling. Workers 0, canExecute false.',
+      + 'NONE; connecting one needs its own owner ruling. Workers unmeasured here (no heartbeat census in this audit; never assumed 0), canExecute false.',
   };
 }

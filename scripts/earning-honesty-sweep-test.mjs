@@ -8,7 +8,8 @@
  *                mining-knowledge (TOP_STRATEGY), intel-fabric
  *   walkthroughs #1 Honeygain (earnings-ventures-depth),
  *                #2 Swagbucks, #3 Brave, #4 Surveys,
- *                #5 Cointiply, #6 Kryptex — registry +
+ *                #5 Cointiply, #6 Kryptex, #7 Freecash
+ *                (rank-2 next unbuilt member) — registry +
  *                web panel + mobile panel each
  *
  * Rules (source sweep, line-level, with negated/scam-flag/
@@ -38,7 +39,7 @@
  *   R10 intel earning opportunities: seams NOT_CONNECTED,
  *      reliability UNKNOWN or BLOCKED (never invented),
  *      assignment proposed + execute denied
- *   R11 panels: walkthroughs #2–#6 mounted web + mobile,
+ *   R11 panels: walkthroughs #2–#7 mounted web + mobile,
  *      44px/touch.min, no green/red hex (green is reserved
  *      for a verified payout, which none has)
  * Negative controls prove each source rule actually fires
@@ -72,6 +73,7 @@ const WALKTHROUGH_REGISTRIES = [
   'packages/knowledge-data/src/surveys-walkthrough.ts',
   'packages/knowledge-data/src/cointiply-walkthrough.ts',
   'packages/knowledge-data/src/kryptex-walkthrough.ts',
+  'packages/knowledge-data/src/freecash-walkthrough.ts',
 ];
 const PANELS = [
   'src/worlds/SwagbucksWalkthroughPanel.tsx',
@@ -79,11 +81,13 @@ const PANELS = [
   'src/worlds/SurveysWalkthroughPanel.tsx',
   'src/worlds/CointiplyWalkthroughPanel.tsx',
   'src/worlds/KryptexWalkthroughPanel.tsx',
+  'src/worlds/FreecashWalkthroughPanel.tsx',
   'mobile/src/components/SwagbucksWalkthroughPanel.tsx',
   'mobile/src/components/BraveRewardsWalkthroughPanel.tsx',
   'mobile/src/components/SurveysWalkthroughPanel.tsx',
   'mobile/src/components/CointiplyWalkthroughPanel.tsx',
   'mobile/src/components/KryptexWalkthroughPanel.tsx',
+  'mobile/src/components/FreecashWalkthroughPanel.tsx',
 ];
 const SWEPT = [...REGISTRIES, ...WALKTHROUGH_REGISTRIES, ...PANELS];
 
@@ -183,6 +187,7 @@ const WALKTHROUGHS = [
   ['surveys', 'src/surveys-walkthrough.ts', 'SURVEYS', 'surveysSummary', 'deriveSurveysQuest'],
   ['cointiply', 'src/cointiply-walkthrough.ts', 'COINTIPLY', 'cointiplySummary', 'deriveCointiplyQuest'],
   ['kryptex', 'src/kryptex-walkthrough.ts', 'KRYPTEX', 'kryptexSummary', 'deriveKryptexQuest'],
+  ['freecash', 'src/freecash-walkthrough.ts', 'FREECASH', 'freecashSummary', 'deriveFreecashQuest'],
 ];
 for (const [name, file, prefix, summaryFn, questFn] of WALKTHROUGHS) {
   const M = await loadBundled(file, `earning-honesty-${name}`);
@@ -231,8 +236,8 @@ check('R10 intel earning opportunities: NOT_CONNECTED, reliability honest, execu
 
 const earnings = read('src/worlds/EarningsWorld.tsx');
 const mobileEarnings = read('mobile/src/screens/EarningsScreen.tsx');
-check('R11 panels #2–#6 mounted web+mobile, 44px/touch.min, no green/red hex',
-  ['Swagbucks', 'BraveRewards', 'Surveys', 'Cointiply', 'Kryptex'].every((n) =>
+check('R11 panels #2–#7 mounted web+mobile, 44px/touch.min, no green/red hex',
+  ['Swagbucks', 'BraveRewards', 'Surveys', 'Cointiply', 'Kryptex', 'Freecash'].every((n) =>
     earnings.includes(`<${n}WalkthroughPanel />`)
     && mobileEarnings.includes(`<${n}WalkthroughPanel />`))
   && PANELS.every((f) => !/#32D74B|#FF3B30/i.test(read(f)))

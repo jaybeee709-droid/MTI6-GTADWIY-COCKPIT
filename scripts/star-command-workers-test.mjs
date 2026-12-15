@@ -29,7 +29,7 @@ const now = 1_800_000_000_000;
 check('empty workers: board empty, active 0 NOT_CONNECTED line',
   m.deriveWorkerBoard(roster, [], now).length === 0
   && m.rosterSummary(roster, []).workersActive === 0
-  && m.rosterSummary(roster, []).line.includes('WORKERS ACTIVE 0'));
+  && m.rosterSummary(roster, []).line.includes('workers active 0 · NOT_CONNECTED'));
 
 const withWorkers = [...roster,
   { id: 'w1', name: 'Solomon', kind: 'WORKER', role: 'Research', parentId: 'tribe-judah', missionId: 'mission-a', lifecycle: 'ASSIGNED' },

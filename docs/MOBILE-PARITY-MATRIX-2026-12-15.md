@@ -11,9 +11,9 @@ section states below are the shell states from `mobile/src/data/sections.ts`.
 ## Census
 
 - Web worlds (`src/app-types.tsx` WORLDS): **25**
-- Mobile sections: **17** (4 content tabs + 13 stack; plus the Sections/Deck container, not a section)
-- Mobile screen files: **18** · component files: **49**
-- Dedicated parity: **17/25** web worlds · embedded-only: **2** · gap: **6**
+- Mobile sections: **20** (4 content tabs + 16 stack; plus the Sections/Deck container, not a section)
+- Mobile screen files: **21** · component files: **49**
+- Dedicated parity: **20/25** web worlds · embedded-only: **1** · gap: **4**
 
 ## Web world → mobile
 
@@ -33,22 +33,22 @@ section states below are the shell states from `mobile/src/data/sections.ts`.
 | Knowledge (`knowledge`) | DEDICATED | Knowledge (stack:Knowledge, UNVERIFIED) |
 | Mission Control Tasks (`mission-tasks`) | DEDICATED | Mission Control Tasks (stack:MissionTasks, NOT_CONNECTED) |
 | Mission Control Projects (`mission-projects`) | DEDICATED | Mission Control Projects (stack:MissionProjects, NOT_CONNECTED) |
-| Resource Tracker (`resource-tracker`) | GAP | — |
+| Resource Tracker (`resource-tracker`) | DEDICATED | Resource Tracker (stack:ResourceTracker, UNKNOWN) |
 | Crypto Market (`crypto-market`) | GAP | — |
-| Bot Profile (`bot-profile`) | GAP | — |
+| Bot Profile (`bot-profile`) | DEDICATED | Bot Profile (stack:BotProfile, NOT_CONNECTED) |
 | Operations (`operations`) | DEDICATED | Operations (stack:Operations, UNVERIFIED) |
 | Accounts & Finance (`accounts-finance`) | DEDICATED | Accounts & Finance (stack:Accounts, NOT_CONNECTED) |
 | Web — Bot Work (`web-bot-work`) | GAP | — |
 | Data Analytics (`data-analytics`) | GAP | — |
-| Crypto Workspaces (`crypto-workspaces`) | EMBEDDED_ONLY | label/id present, no dedicated section |
+| Crypto Workspaces (`crypto-workspaces`) | DEDICATED | Crypto Workspaces (stack:CryptoWorkspaces, UNVERIFIED) |
 | Money Radar (`money-radar`) | EMBEDDED_ONLY | label/id present, no dedicated section |
 | Opportunity Dashboard (`opportunity-dashboard`) | GAP | — |
 | GTADWIY (`gtadwiy`) | DEDICATED | GTADWIY (stack:Gtadwiy, UNVERIFIED) |
 
 ## Shared packages/knowledge-data
 
-- Modules: **103** · package exports: **103** · unexported: **none**
-- Imported by both web and mobile: **75**
+- Modules: **104** · package exports: **104** · unexported: **none**
+- Imported by both web and mobile: **76**
 - Web-only imports (25): `api-registry-catalog-1`, `api-registry-catalog-2`, `api-registry-catalog-3`, `api-registry-types`, `batch-c-data`, `beacons`, `bot-harvester-rotation`, `bot-verification-pipeline`, `earnings-immersive`, `earnings-sitemap`, `earnings-universal-dashboard`, `encyclopedia-evidence`, `encyclopedia-provenance`, `entity-data`, `globe-explore-selector`, `kl-domain-proposals`, `level-curve`, `live-data-dexdepth`, `mining-catalogue`, `mining-live`, `mission-control`, `opportunity-readiness`, `principal-aliases`, `property-discovery`, `subaction-b-data`
 - Mobile-only imports (0): none
 - Imported by neither directly (3, may be re-exported internally): `api-tier15-candidates`, `api-tier15-seam`, `encyclopedia-index`
@@ -59,16 +59,16 @@ another shared module).
 
 ## Mobile truth-label census (occurrences in mobile/src)
 
-- NOT_CONNECTED: 136
+- NOT_CONNECTED: 143
 - SESSION_ONLY_NOT_PERSISTED: 14
-- NO_DATA: 90
-- UNMEASURED: 4
-- UNVERIFIED: 102
-- UNKNOWN: 270
-- UNAVAILABLE: 23
-- DISABLED: 40
+- NO_DATA: 94
+- UNMEASURED: 9
+- UNVERIFIED: 112
+- UNKNOWN: 276
+- UNAVAILABLE: 26
+- DISABLED: 41
 - DEMO: 17
-- LIVE: 23
+- LIVE: 26
 - CACHED: 8
 
 ## Parked / Daniel steps

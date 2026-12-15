@@ -39,7 +39,7 @@ export function SearchField({ app }: { app: AppState }) {
   return (
     <div className="relative w-full">
       <div
-        className="flex h-10 items-center gap-2 rounded-xl border px-3"
+        className="flex min-h-[44px] items-center gap-2 rounded-xl border px-3"
         style={{ backgroundColor: MTI6_TOPBAR.raised, borderColor: MTI6_TOPBAR.border }}
       >
         <Search className="h-4 w-4 shrink-0 text-[#B8B8B8]" />
@@ -77,7 +77,7 @@ export function SearchField({ app }: { app: AppState }) {
           onClick={startVoice}
           aria-label="Talk to STAR"
           title="Talk to STAR"
-          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border transition ${
+          className={`flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg border transition ${
             voiceState === 'listening'
               ? 'border-[#8B5CFF] bg-[#8B5CFF]/25 text-[#8B5CFF]'
               : 'border-white/15 text-[#B8B8B8] hover:border-[#8B5CFF]/60 hover:text-[#8B5CFF]'
@@ -90,7 +90,7 @@ export function SearchField({ app }: { app: AppState }) {
           onClick={() => setSearchScope((s) => (s === 'screens' ? 'web' : 'screens'))}
           aria-label={`Search scope: ${searchScope}. Tap to switch.`}
           title="Tap to switch search scope"
-          className="shrink-0 rounded border border-white/15 px-1.5 py-0.5 font-mono text-[10px] tracking-widest text-[#B8B8B8] hover:border-[#00B7FF]/60 hover:text-white"
+          className="min-h-[44px] shrink-0 rounded border border-white/15 px-2 py-0.5 font-mono text-[10px] tracking-widest text-[#B8B8B8] hover:border-[#00B7FF]/60 hover:text-white"
         >
           {searchScope === 'web' ? 'WEB' : 'COCKPIT'}
         </button>
@@ -101,7 +101,7 @@ export function SearchField({ app }: { app: AppState }) {
           <button
             type="button"
             onClick={() => setVoiceState('idle')}
-            className="ml-2 font-semibold text-white"
+            className="ml-2 min-h-[44px] px-2 font-semibold text-white"
           >
             OK
           </button>
@@ -132,7 +132,7 @@ export function SearchField({ app }: { app: AppState }) {
                   type="button"
                   aria-label="Close detail"
                   onMouseDown={(e) => { e.preventDefault(); setDeepDetail(null); }}
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/15 text-[#B8B8B8] hover:text-white"
+                  className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg border border-white/15 text-[#B8B8B8] hover:text-white"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -206,7 +206,7 @@ export function SearchField({ app }: { app: AppState }) {
                           type="button"
                           aria-label={`Detail for ${hit.title}`}
                           onMouseDown={(e) => { e.preventDefault(); setDeepDetail(hit); }}
-                          className="flex w-9 shrink-0 items-center justify-center rounded-xl text-[#8A94A6] hover:text-white"
+                          className="flex min-w-[44px] shrink-0 items-center justify-center rounded-xl text-[#8A94A6] hover:text-white"
                         >
                           <Info className="h-4 w-4" />
                         </button>

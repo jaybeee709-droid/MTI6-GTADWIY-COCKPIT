@@ -7,7 +7,7 @@
  * green = profits/verified only (none recorded, so none shown),
  * red = confirmed+active alerts only (none, so none shown),
  * absence states are never green. All targets ≥44px. */
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Crosshair, Lock, Target, X } from 'lucide-react';
 import {
   CAMPUS_OVERLAY, CAMPUS_PHASES, CAMPUS_REGIONS, CAMPUS_TRIGGER_USD,
@@ -58,6 +58,28 @@ const STATUS_ORDER: MissionStatus[] = ['ACTIVE', 'PLANNED', 'LOCKED', 'BLOCKED',
 export const MissionControlPanel: React.FC = () => {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<Tab>('Mission Control');
+  const openRef = useRef<HTMLButtonElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  /* Full-screen dialog (Wave4): focus lands on Close, Escape
+   * closes, focus returns to the opener — it was a role=dialog
+   * with none of the three. */
+  const wasOpenRef = useRef(false);
+  useEffect(() => {
+    if (!open) {
+      /* Opener remounts only after close renders, so focus
+       * return happens here, not in the click handler. */
+      if (wasOpenRef.current) openRef.current?.focus();
+      wasOpenRef.current = false;
+      return;
+    }
+    wasOpenRef.current = true;
+    closeRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { setOpen(false); openRef.current?.focus(); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
   const snap = EMPTY_SNAPSHOT;
   const unlocked = campusUnlocked(snap.verifiedWealthForCampus);
   const active = MISSION_GOALS.filter((g) => g.status === 'ACTIVE');
@@ -69,7 +91,8 @@ export const MissionControlPanel: React.FC = () => {
           Goals &amp; Milestones as missions, plus the Sovereign Campus program. Recorded state only —
           wealth and income read UNKNOWN until Daniel records them.
         </p>
-        <button type="button" onClick={() => setOpen(true)}
+        <button type="button" ref={openRef} onClick={() => setOpen(true)}
+          aria-haspopup="dialog" aria-expanded={open}
           className="flex min-h-[44px] items-center gap-2 rounded-xl bg-[#8B5CFF] px-4 py-2 text-sm font-semibold text-[#050505]">
           <Crosshair className="h-4 w-4" /> Open Mission Control
         </button>
@@ -78,7 +101,7 @@ export const MissionControlPanel: React.FC = () => {
   }
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-[#050505] p-4 text-white sm:p-6" role="dialog" aria-label="Mission Control — Goals and Milestones">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-[#050505] p-4 text-white sm:p-6" role="dialog" aria-modal="true" aria-label="Mission Control — Goals and Milestones">
       <div className="mx-auto max-w-6xl space-y-5">
         <header className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -90,7 +113,7 @@ export const MissionControlPanel: React.FC = () => {
               bots never spend, sign, or complete a mission without Daniel
             </p>
           </div>
-          <button type="button" onClick={() => setOpen(false)} aria-label="Close Mission Control"
+          <button type="button" ref={closeRef} onClick={() => { setOpen(false); openRef.current?.focus(); }} aria-label="Close Mission Control"
             className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-white/15 bg-[#151515]">
             <X className="h-5 w-5" />
           </button>

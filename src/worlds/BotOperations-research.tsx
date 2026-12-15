@@ -118,7 +118,7 @@ export function BotResearchSection() {
                   </span>
                   {!s.gate.verdict && r.state !== 'REFUSED' && (
                     <button type="button" onClick={() => approveSource(r.id, s.url)}
-                      className="min-h-[36px] rounded border border-white/20 px-2 font-mono text-[9px] text-white">
+                      className="min-h-[44px] rounded border border-white/20 px-2 font-mono text-[9px] text-white">
                       APPROVE (SHADOW)
                     </button>
                   )}
@@ -126,7 +126,7 @@ export function BotResearchSection() {
               ))}
               {r.state !== 'REFUSED' && (
                 <button type="button" onClick={() => addSource(r.id)}
-                  className="min-h-[36px] rounded border border-white/20 px-2 font-mono text-[9px] text-white">
+                  className="min-h-[44px] rounded border border-white/20 px-2 font-mono text-[9px] text-white">
                   ADD SOURCE URL ABOVE
                 </button>
               )}

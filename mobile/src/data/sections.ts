@@ -1,9 +1,11 @@
 /**
- * MTI6 Mobile Cockpit — the 17 canonical sections (11 original + GTADWIY, Knowledge,
+ * MTI6 Mobile Cockpit — the 20 canonical sections (11 original + GTADWIY, Knowledge,
  * Urban Wallet added Dec 15, 2026 closing the screen-census
  * mobile parity gaps, + Mission Control Tasks/Projects wave2 lane E
  * slice 1 reusing the existing MissionControlPanel — no new store;
- * + Cockpit Status slice 2, derived on-device census + measured storage).
+ * + Cockpit Status slice 2, derived on-device census + measured storage;
+ * + Wave 4: Crypto Workspaces / Resource Tracker / Bot Profile,
+ * read-only over the existing registry facades — no new store).
  *
  * This is navigation STRUCTURE only: names, order, glyphs and the
  * truthful shell state of each section. It is not platform
@@ -158,6 +160,30 @@ export const sections: SectionDef[] = [
     glyph: '🧭',
     target: { kind: 'stack', screen: 'CockpitStatus' },
     state: 'UNKNOWN',
+  },
+  {
+    id: 'crypto-workspaces',
+    title: 'Crypto Workspaces',
+    subtitle: 'All recorded crypto workspaces — coverage, not activity',
+    glyph: '🗂',
+    target: { kind: 'stack', screen: 'CryptoWorkspaces' },
+    state: 'UNVERIFIED',
+  },
+  {
+    id: 'resource-tracker',
+    title: 'Resource Tracker',
+    subtitle: 'Provider registry & capability chains — usage UNKNOWN',
+    glyph: '🧮',
+    target: { kind: 'stack', screen: 'ResourceTracker' },
+    state: 'UNKNOWN',
+  },
+  {
+    id: 'bot-profile',
+    title: 'Bot Profile',
+    subtitle: 'Bot identities, roles & assignments — NOT_CONNECTED',
+    glyph: '👤',
+    target: { kind: 'stack', screen: 'BotProfile' },
+    state: 'NOT_CONNECTED',
   },
   {
     id: 'settings',

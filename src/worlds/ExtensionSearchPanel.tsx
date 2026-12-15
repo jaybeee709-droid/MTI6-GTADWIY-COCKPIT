@@ -82,7 +82,7 @@ export function ExtensionSearchPanel() {
           type="button"
           onClick={() => runSearch(query, store)}
           aria-label="Search extensions"
-          className="flex min-h-[36px] items-center rounded bg-[#8B5CFF] px-4 font-mono text-[10px] font-semibold text-[#050505]"
+          className="flex min-h-[44px] items-center rounded bg-[#8B5CFF] px-4 font-mono text-[10px] font-semibold text-[#050505]"
         >
           SEARCH EXTENSIONS
         </button>
@@ -112,7 +112,7 @@ export function ExtensionSearchPanel() {
                 type="button"
                 onClick={() => runSearch(r.query, r.store)}
                 aria-label={`Re-run extension search ${r.query} ${extensionStoreLabel(r.store)}`}
-                className="flex min-h-[36px] items-center rounded border border-[#8B5CFF]/60 px-3 font-mono text-[10px] text-white"
+                className="flex min-h-[44px] items-center rounded border border-[#8B5CFF]/60 px-3 font-mono text-[10px] text-white"
               >
                 RE-RUN
               </button>

@@ -1599,12 +1599,56 @@ export function evaluateLedgerWrite(check: LedgerWriteCheck): LedgerPermissionVe
  *  WOULD-DENY proceeds ONLY when Daniel explicitly authorized that
  *  specific write in his own chat turn — never on the strength of
  *  the shadow log alone (MAP §4.3 rule 2). */
+export interface ShadowProceedDecision {
+  proceeded: boolean;
+  /** Machine-readable basis, recorded with the shadow verdict. */
+  basis:
+    | 'allow'
+    | 'would-deny-owner-authorized'
+    | 'would-deny-no-owner-authorization'
+    | 'deny-never-proceeds'
+    | 'malformed-verdict-fail-closed';
+  line: string;
+}
+
+/** F4 shadow proceed rule with depth (Wave4 SECURITY-F2F4).
+ *  Enforcement stays OFF; this decides only whether a write may
+ *  proceed under the governed path, and fails CLOSED on anything
+ *  malformed: unknown verdict word, a WOULD-DENY that does not
+ *  carry its shadow flag, an ALLOW claiming to be shadow, or a
+ *  non-boolean authorization claim. DENY (hard refusal class)
+ *  never proceeds, owner authorization or not. WOULD-DENY
+ *  proceeds only on Daniel's explicit authorization of that
+ *  specific write — the boolean is a caller claim, recorded in
+ *  the shadow log with this basis, never a credential. */
+export function shadowProceedDecision(
+  verdict: LedgerPermissionVerdict,
+  ownerAuthorized: boolean,
+): ShadowProceedDecision {
+  if (!verdict || typeof verdict !== 'object'
+    || typeof ownerAuthorized !== 'boolean'
+    || typeof verdict.shadow !== 'boolean') {
+    return { proceeded: false, basis: 'malformed-verdict-fail-closed', line: 'Malformed shadow verdict or authorization claim — fail closed, write does not proceed.' };
+  }
+  if (verdict.verdict === 'ALLOW' && verdict.shadow === false) {
+    return { proceeded: true, basis: 'allow', line: 'ALLOW (shadow evaluation) — proceeds; enforcement OFF, verdict recorded.' };
+  }
+  if (verdict.verdict === 'WOULD-DENY' && verdict.shadow === true) {
+    return ownerAuthorized
+      ? { proceeded: true, basis: 'would-deny-owner-authorized', line: 'WOULD-DENY (shadow) — proceeds only under Daniel explicit authorization of this specific write while enforcement is OFF; basis recorded.' }
+      : { proceeded: false, basis: 'would-deny-no-owner-authorization', line: 'WOULD-DENY (shadow) — recorded, does not proceed without Daniel explicit authorization of this specific write.' };
+  }
+  if (verdict.verdict === 'DENY') {
+    return { proceeded: false, basis: 'deny-never-proceeds', line: 'DENY — hard refusal class; never proceeds, shadow mode or not, authorization or not.' };
+  }
+  return { proceeded: false, basis: 'malformed-verdict-fail-closed', line: `Inconsistent shadow verdict (${String(verdict.verdict)}, shadow=${String(verdict.shadow)}) — fail closed, write does not proceed.` };
+}
+
 export function mayProceedWhileUnenforced(
   verdict: LedgerPermissionVerdict,
   ownerAuthorized: boolean,
 ): boolean {
-  if (verdict.verdict === 'ALLOW') return true;
-  return verdict.verdict === 'WOULD-DENY' && ownerAuthorized;
+  return shadowProceedDecision(verdict, ownerAuthorized).proceeded;
 }
 
 /* ------------------------------------------------------------------ */

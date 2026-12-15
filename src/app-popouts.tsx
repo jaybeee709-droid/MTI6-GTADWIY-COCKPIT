@@ -10,7 +10,7 @@ const BotTheater = lazy(() =>
   import('./worlds/BotTheater').then((m) => ({ default: m.BotTheater })),
 );
 import { TRIBE_PRINCIPALS } from './worlds-data';
-import { MTI6_BUILD_ID } from './build-identity';
+import { formatBuildId } from './build-identity';
 import { loadTasks, type WorkerTask } from './worker-tasks';
 import { loadHarvestAssignments, loadHarvestRecords, type HarvestAssignment, type HarvestRecord } from './web-harvest';
 import { loadTakeovers, type TakeoverRecord } from './bot-theater';
@@ -216,7 +216,7 @@ export function OwnerLockScreen({
           <h1 className="text-lg font-bold">MTI6 — Owner lock</h1>
         </div>
         <p className="mb-2 font-mono text-[10px] text-[#777]">
-          Build {MTI6_BUILD_ID === 'local' ? 'local' : MTI6_BUILD_ID.slice(0, 12)}
+          Build {formatBuildId()}
         </p>
         <p className="mb-5 text-xs leading-relaxed text-[#B8B8B8]">
           This app opens only on a device signed in to the owner&rsquo;s Google account, with the

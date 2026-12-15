@@ -139,7 +139,7 @@ export const BotTheater: React.FC<BotTheaterProps> = ({
           type="button"
           onClick={() => setCastPickerOpen((v) => !v)}
           aria-label="Cast Big Screen to a monitor"
-          className="flex min-h-[36px] items-center rounded border border-[#8B5CFF]/60 px-3 font-mono text-[10px] text-white"
+          className="flex min-h-[44px] items-center rounded border border-[#8B5CFF]/60 px-3 font-mono text-[10px] text-white"
         >
           {castPickerOpen ? 'HIDE CAST PICKER' : 'CAST BIG SCREEN'}
         </button>

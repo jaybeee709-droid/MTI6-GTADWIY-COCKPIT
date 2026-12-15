@@ -42,6 +42,7 @@ import { BraveRewardsWalkthroughPanel } from './BraveRewardsWalkthroughPanel';
 import { SurveysWalkthroughPanel } from './SurveysWalkthroughPanel';
 import { CointiplyWalkthroughPanel } from './CointiplyWalkthroughPanel';
 import { KryptexWalkthroughPanel } from './KryptexWalkthroughPanel';
+import { FreecashWalkthroughPanel } from './FreecashWalkthroughPanel';
 import { EarningsLedgerReconPanel } from './EarningsLedgerReconPanel';
 import { EARN, EarnBadge, goldTrim, heroGradient } from './earnings-design';
 import { MiningGiftPanel } from './MiningGiftPanel';
@@ -231,6 +232,11 @@ export const EarningsWorld: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
           before earning, observation-only, never deposit,
           owner joins himself, bots never mine. */}
       <KryptexWalkthroughPanel />
+      {/* Walkthrough #7 (wave4 EARNING7): Freecash, rank-2
+          gift/offerwall next unbuilt member (no rank 7),
+          payout route before earning, strict no-pay,
+          observation-only, owner joins himself. */}
+      <FreecashWalkthroughPanel />
       <CityModePanel />
       {/* Lane 31: venture evidence vs mining earnings ledger,
           reconciled by reference — one recorded-payout truth. */}

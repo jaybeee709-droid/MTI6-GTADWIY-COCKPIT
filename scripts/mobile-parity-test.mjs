@@ -21,9 +21,21 @@ const commandBar = read('mobile/src/components/CommandBar.tsx');
 const meta = read('packages/knowledge-data/src/api-tier-metadata.ts');
 const mobilePanel = read('mobile/src/components/ApiTierPanel.tsx');
 
-check('17 sections incl gtadwiy/knowledge/urban-wallet/mission boards',
-  ['gtadwiy', 'knowledge', 'urban-wallet', 'mission-tasks', 'mission-projects', 'cockpit-status'].every((id) => sections.includes(`id: '${id}'`))
-  && (sections.match(/target: \{ kind:/g) || []).length === 17);
+check('20 sections incl gtadwiy/knowledge/urban-wallet/mission boards + wave4 trio',
+  ['gtadwiy', 'knowledge', 'urban-wallet', 'mission-tasks', 'mission-projects', 'cockpit-status', 'crypto-workspaces', 'resource-tracker', 'bot-profile'].every((id) => sections.includes(`id: '${id}'`))
+  && (sections.match(/target: \{ kind:/g) || []).length === 20);
+check('wave4 trio dedicated, honest states, existing facades no new store',
+  ['CryptoWorkspaces', 'ResourceTracker', 'BotProfile'].every((n) =>
+    navTypes.includes(`${n}: undefined`) && navigator.includes(`name="${n}"`))
+  && read('mobile/src/screens/CryptoWorkspacesScreen.tsx').includes('readWorkspaceCoverage')
+  && read('mobile/src/screens/CryptoWorkspacesScreen.tsx').includes('UNMEASURED')
+  && read('mobile/src/screens/CryptoWorkspacesScreen.tsx').includes('DISABLED')
+  && read('mobile/src/screens/ResourceTrackerScreen.tsx').includes('readApiRegistry')
+  && read('mobile/src/screens/ResourceTrackerScreen.tsx').includes('ApiTierPanel')
+  && read('mobile/src/screens/ResourceTrackerScreen.tsx').includes('UNKNOWN')
+  && read('mobile/src/screens/BotProfileScreen.tsx').includes('readAssignments')
+  && read('mobile/src/screens/BotProfileScreen.tsx').includes('NOT_CONNECTED')
+  && read('mobile/src/screens/BotProfileScreen.tsx').includes('UNMEASURED'));
 check('mission boards dedicated, honest NO_DATA, same panel no second store',
   ['MissionTasks', 'MissionProjects'].every((n) =>
     navTypes.includes(`${n}: undefined`) && navigator.includes(`name="${n}"`))
@@ -46,7 +58,7 @@ check('navigation ref wired', navigator.includes('ref={navigationRef}')
 check('mini-orbs handled in App', app.includes('onMiniOrb={handleMiniOrb}')
   && app.includes('openOrbWorld') && app.includes('sendToStar'));
 check('orb world translation incl wallet->urban-wallet',
-  navRef.includes("wallet: 'urban-wallet'") && navRef.includes("'crypto-workspaces': 'crypto-world'"));
+  navRef.includes("wallet: 'urban-wallet'") && navRef.includes("'crypto-workspaces': 'crypto-workspaces'"));
 // W3-2: the x.id section pins lived in the truncated duplicate
 // searchLocalRecords removed 2026-12-15; hits now resolve via
 // the shared mobileSectionForSearchHit contract.

@@ -49,6 +49,7 @@
  */
 import {
   checkBrowserFetchUrl,
+  sanitizeBrowserFetchUrlForRecord,
   getBrowserFetchClassState,
   requestBrowserFetch,
   BROWSER_FETCH_RATE_LIMITS,
@@ -138,9 +139,13 @@ export function createBrowserReadProposal(input: {
   question: string;
   now?: number;
 }): { proposal: BrowserReadProposal | null; error: string | null } {
-  const url = input.url.trim();
+  // Recorded form only: query/fragment dropped, credentials
+  // replaced by a refusal marker (see browser-manager). The
+  // preview check on this form yields the same verdict as the
+  // original, and nothing secret reaches audit/Ledger records.
+  const url = sanitizeBrowserFetchUrlForRecord(input.url);
   const question = input.question.trim();
-  if (!url) return { proposal: null, error: 'A browser-read proposal names a URL.' };
+  if (!input.url.trim()) return { proposal: null, error: 'A browser-read proposal names a URL.' };
   if (!question) return { proposal: null, error: 'A browser-read proposal names the question the read must answer.' };
   proposalSeq += 1;
   const now = input.now ?? Date.now();

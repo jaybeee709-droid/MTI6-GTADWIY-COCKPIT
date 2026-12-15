@@ -42,7 +42,7 @@ import {
   createWorkItem,
   evaluateLedgerWrite,
   isStarved,
-  mayProceedWhileUnenforced,
+  shadowProceedDecision,
   queryLedgerView,
   rebuildDependents,
   transitionWorkItem,
@@ -106,6 +106,8 @@ export interface ShadowVerdictRecord {
   rule: string;
   ownerAuthorized: boolean;
   proceeded: boolean;
+  /** F4 proceed basis (Wave4); absent on pre-Wave4 records. */
+  proceedBasis?: string;
 }
 
 export interface LedgerCreateResult {
@@ -249,6 +251,7 @@ export class WorkLedgerStore {
     verdict: LedgerPermissionVerdict,
     check: LedgerWriteCheck,
     proceeded: boolean,
+    proceedBasis?: string,
   ): Promise<void> {
     const at = this.nowMs();
     const rand = Math.floor(Math.random() * 1679616)
@@ -264,6 +267,7 @@ export class WorkLedgerStore {
       rule: verdict.rule,
       ownerAuthorized: check.ownerAuthorized,
       proceeded,
+      proceedBasis,
     };
     await this.storage.put(`${SHADOW_PREFIX}${at}:${rand}`, record);
   }
@@ -316,8 +320,9 @@ export class WorkLedgerStore {
     check: LedgerWriteCheck,
   ): Promise<LedgerCreateResult> {
     const verdict = evaluateLedgerWrite({ ...check, action: 'create', workId: null });
-    const proceeded = mayProceedWhileUnenforced(verdict, check.ownerAuthorized);
-    await this.recordShadow(verdict, { ...check, action: 'create', workId: null }, proceeded);
+    const decision = shadowProceedDecision(verdict, check.ownerAuthorized);
+    const proceeded = decision.proceeded;
+    await this.recordShadow(verdict, { ...check, action: 'create', workId: null }, proceeded, decision.basis);
     if (!proceeded) {
       return {
         ok: false,
@@ -379,8 +384,9 @@ export class WorkLedgerStore {
     check: LedgerWriteCheck,
   ): Promise<LedgerCreateResult> {
     const verdict = evaluateLedgerWrite({ ...check, action: 'update', workId });
-    const proceeded = mayProceedWhileUnenforced(verdict, check.ownerAuthorized);
-    await this.recordShadow(verdict, { ...check, action: 'update', workId }, proceeded);
+    const decision = shadowProceedDecision(verdict, check.ownerAuthorized);
+    const proceeded = decision.proceeded;
+    await this.recordShadow(verdict, { ...check, action: 'update', workId }, proceeded, decision.basis);
     if (!proceeded) {
       return {
         ok: false,
@@ -424,8 +430,9 @@ export class WorkLedgerStore {
     check: LedgerWriteCheck,
   ): Promise<LedgerTransitionResult> {
     const verdict = evaluateLedgerWrite({ ...check, action: 'transition', workId });
-    const proceeded = mayProceedWhileUnenforced(verdict, check.ownerAuthorized);
-    await this.recordShadow(verdict, { ...check, action: 'transition', workId }, proceeded);
+    const decision = shadowProceedDecision(verdict, check.ownerAuthorized);
+    const proceeded = decision.proceeded;
+    await this.recordShadow(verdict, { ...check, action: 'transition', workId }, proceeded, decision.basis);
     if (!proceeded) {
       return {
         ok: false,

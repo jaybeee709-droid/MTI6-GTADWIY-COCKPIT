@@ -23,6 +23,9 @@ import UrbanWalletScreen from '../screens/UrbanWalletScreen';
 import MissionTasksScreen from '../screens/MissionTasksScreen';
 import MissionProjectsScreen from '../screens/MissionProjectsScreen';
 import CockpitStatusScreen from '../screens/CockpitStatusScreen';
+import CryptoWorkspacesScreen from '../screens/CryptoWorkspacesScreen';
+import ResourceTrackerScreen from '../screens/ResourceTrackerScreen';
+import BotProfileScreen from '../screens/BotProfileScreen';
 import { navigationRef } from './navigationRef';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useResponsive } from '../theme/useResponsive';
@@ -161,6 +164,17 @@ export default function RootNavigator() {
           component={CockpitStatusScreen}
           options={{ title: 'Cockpit Status' }}
         />
+        <Stack.Screen
+          name="CryptoWorkspaces"
+          component={CryptoWorkspacesScreen}
+          options={{ title: 'Crypto Workspaces' }}
+        />
+        <Stack.Screen
+          name="ResourceTracker"
+          component={ResourceTrackerScreen}
+          options={{ title: 'Resource Tracker' }}
+        />
+        <Stack.Screen name="BotProfile" component={BotProfileScreen} options={{ title: 'Bot Profile' }} />
         <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: 'Settings' }} />
       </Stack.Navigator>
     </NavigationContainer>

@@ -26,7 +26,9 @@ export function openSectionFromRoot(section: SectionDef): boolean {
  *  Ids differ by design; this table is the one translation. */
 export const ORB_WORLD_TO_SECTION: Record<string, string> = {
   globe: 'globe',
-  'crypto-workspaces': 'crypto-world',
+  'crypto-workspaces': 'crypto-workspaces',
+  'resource-tracker': 'resource-tracker',
+  'bot-profile': 'bot-profile',
   crypto: 'crypto-world',
   earnings: 'earnings',
   bots: 'bot-ops',
@@ -59,6 +61,9 @@ const ROUTE_TO_ORB_WORLD: Record<string, string> = {
   MissionTasks: 'mission-tasks',
   MissionProjects: 'mission-projects',
   CockpitStatus: 'cockpit-status',
+  CryptoWorkspaces: 'crypto-workspaces',
+  ResourceTracker: 'resource-tracker',
+  BotProfile: 'bot-profile',
 };
 
 export function currentOrbWorld(): string {

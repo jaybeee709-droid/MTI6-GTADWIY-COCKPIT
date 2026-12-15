@@ -96,7 +96,7 @@ export function BotBrowserSection({ ops }: { ops: BotOpsState }) {
                       type="button"
                       onClick={() => toggleBrowserApproval(item.id)}
                       aria-label={`Approve for browser ${item.id}`}
-                      className="flex min-h-[36px] items-center rounded border border-[#8B5CFF]/60 px-3 font-mono text-[10px] text-white"
+                      className="flex min-h-[44px] items-center rounded border border-[#8B5CFF]/60 px-3 font-mono text-[10px] text-white"
                     >
                       {browserSession.approvedBuildIds.includes(item.id)
                         ? 'REVOKE'
@@ -148,7 +148,7 @@ export function BotBrowserSection({ ops }: { ops: BotOpsState }) {
             type="button"
             onClick={() => doBrowserAction()}
             aria-label="Request browser action"
-            className="flex min-h-[36px] items-center rounded border border-[#8B5CFF]/60 px-3 font-mono text-[10px] text-white"
+            className="flex min-h-[44px] items-center rounded border border-[#8B5CFF]/60 px-3 font-mono text-[10px] text-white"
           >
             REQUEST BROWSER ACTION
           </button>

@@ -25,7 +25,7 @@
  * (starRelationshipLines), trace-focus dimming non-neighbours,
  * constellation quest counts from recorded memberships/overlaps.
  * No relationship, colour or count is suggested or invented. */
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { isVerifiedActiveAlert, loadAngelStore } from '../angel-security';
 import { alertTone } from '../globe-living-depth';
 import { loadAssignments } from '../principal-assignments';
@@ -143,6 +143,19 @@ export const MeaningStarsLayer: React.FC = () => {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [trace, setTrace] = useState(true);
   const [viewedIds, setViewedIds] = useState<ReadonlySet<string>>(new Set());
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  /* Non-modal dialog (Wave4): Escape closes the star detail
+   * first, then the panel, returning focus to the toggle. */
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (selectedId) setSelectedId(null);
+      else { setOpen(false); toggleRef.current?.focus(); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, selectedId]);
   const selectStar = (id: string | null) => {
     setSelectedId(id);
     if (id) setViewedIds((v) => new Set(v).add(id));
@@ -223,13 +236,14 @@ export const MeaningStarsLayer: React.FC = () => {
 
   return (
     <>
-      <button type="button" onClick={() => setOpen((o) => !o)}
-        aria-pressed={open} aria-label="Toggle Meaning Stars layer"
+      <button type="button" ref={toggleRef} onClick={() => setOpen((o) => !o)}
+        aria-expanded={open} aria-controls="mti6-meaning-stars-panel"
+        aria-label="Toggle Meaning Stars layer"
         className={btn(open)}>
         ★ MEANING STARS
       </button>
       {open && (
-        <div role="dialog" aria-label="Meaning Stars layer"
+        <div role="dialog" id="mti6-meaning-stars-panel" aria-label="Meaning Stars layer"
           className="fixed left-2 right-2 top-14 z-50 mx-auto max-h-[76dvh] w-[min(380px,calc(100vw-1rem))] max-w-full space-y-3 overflow-x-hidden overflow-y-auto rounded-xl border border-[#00B7FF]/40 bg-[#050505]/96 p-3 shadow-[0_0_30px_rgba(0,183,255,.25)] backdrop-blur">
           <p className="font-mono text-[11px] font-bold text-white">
             ★ MEANING STARS — WORLD GLOBE

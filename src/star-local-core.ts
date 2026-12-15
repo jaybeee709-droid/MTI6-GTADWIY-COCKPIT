@@ -44,10 +44,24 @@ import { API_REGISTRY, getNoFallbackEntries, getWiredFallbackEntries } from './a
 import { localHandsSummaryText } from './local-hands';
 import { FROM_RECORDS, acquisitionAnswer, agiDistrictAnswer, earningsAnswer, federatedDataAnswer, handsIssueFromChat, harvesterRotationAnswer, rpcFederationAnswer, workspaceWhy } from './star-local-intents';
 import { entityAnswer, gapSummary, opportunitySummary } from './star-local-answers';
-import { starKnowledgeIntegritySummary } from './star-knowledge-integrity';
+import {
+  ambiguityNote,
+  encyclopediaChildrenOf,
+  resolveEncyclopediaTerm,
+  starExecutionAsk,
+  starKnowledgeIntegritySummary,
+} from './star-knowledge-integrity';
 
 export function answerLocally(raw: string): string | null {
   const q = raw.toLowerCase();
+  // Wave 4: execution refusal FIRST, via the shared intent-aware
+  // classifier. Previously topic intents ran first ("swap desk
+  // execute my swap" got the desk summary, not a refusal) and
+  // the substring regex missed transfer/pay/stake/claim/mint/
+  // sign while refusing topics. Informational asks ("what is a
+  // swap desk", "define staking") are not execution.
+  if (starExecutionAsk(q))
+    return 'I cannot execute that myself — no bot here can. The work the bots do ends at PREPARED on the capability ladder; the EXECUTE rung is the owner\'s own hand at the Swap Desk (Crypto Market screen), where he approves a prepared swap and signs it in his own wallet (DEX only, no KYC — D1/D2) (MONITOR \u2192 ANALYZE \u2192 RECOMMEND \u2192 PREPARE \u2192 OWNER APPROVAL \u2192 EXECUTE). Nothing was acted on.';
   const agiAnswer = agiDistrictAnswer(q);
   if (agiAnswer) return agiAnswer;
   const harvesterAnswer = harvesterRotationAnswer(q);
@@ -68,8 +82,6 @@ export function answerLocally(raw: string): string | null {
   if (/(opportunity scanner|top opportunities|best opportunities)/.test(q))
     return scannerSummaryText();
 
-  if (/(execut|buy|sell|trade|swap|withdraw|send money|place an order)/.test(q))
-    return 'I cannot execute that myself — no bot here can. The work the bots do ends at PREPARED on the capability ladder; the EXECUTE rung is the owner\'s own hand at the Swap Desk (Crypto Market screen), where he approves a prepared swap and signs it in his own wallet (DEX only, no KYC — D1/D2) (MONITOR \u2192 ANALYZE \u2192 RECOMMEND \u2192 PREPARE \u2192 OWNER APPROVAL \u2192 EXECUTE). Nothing was acted on.';
 
   // W3-6: knowledge integrity depth — same shared audit mobile
   // STAR speaks, read through the Knowledge Layer gate first
@@ -88,6 +100,43 @@ export function answerLocally(raw: string): string | null {
       return `${FROM_RECORDS}I cannot read the knowledge records for an integrity audit — ${res.provenance.note} No figures invented.`;
     }
     return `${FROM_RECORDS}${starKnowledgeIntegritySummary()} ${provenanceCite(res)}.`;
+  }
+
+  // Wave 4 parity: define / children, same shared resolver and
+  // ambiguity disclosure as mobile (previously null on web),
+  // read through the Knowledge Layer gate first.
+  const defineAsk = q.match(/^\s*(?:define|definition of)\s+(.+)$/);
+  const childrenAsk = q.match(/^\s*(?:children of|drill into|drill|under)\s+(.+)$/);
+  if (defineAsk || childrenAsk) {
+    requestKnowledgeRead(STAR_ACTOR, 'encyclopedia', 'encyclopedia counts');
+    const res = knowledgeReadSync({
+      actor: STAR_ACTOR,
+      domain: 'encyclopedia',
+      query: { kind: 'counts' },
+      by: 'star',
+    });
+    if (res.result !== 'OK' || !res.record) {
+      return `${FROM_RECORDS}I cannot read the knowledge records for that — ${res.provenance.note} No figures invented.`;
+    }
+    const term = (defineAsk ?? childrenAsk)![1].trim();
+    const resolved = resolveEncyclopediaTerm(term);
+    const hit = resolved.hit;
+    if (!hit) {
+      return `${FROM_RECORDS}NO_DATA — no Encyclopedia title matches "${resolved.term}". ${provenanceCite(res)}.`;
+    }
+    const amb = ambiguityNote(resolved);
+    if (defineAsk) {
+      if (!hit.definition.trim()) {
+        return `${FROM_RECORDS}"${hit.title}" (${hit.level}, UNVERIFIED) carries no recorded definition in the frozen records — NO_DATA, not a definition STAR invents.${amb} ${provenanceCite(res)}.`;
+      }
+      return `${FROM_RECORDS}"${hit.title}" (${hit.level}, UNVERIFIED): ${hit.definition.trim()}${amb} ${provenanceCite(res)}.`;
+    }
+    const children = encyclopediaChildrenOf(hit.id);
+    if (children.length === 0) {
+      return `${FROM_RECORDS}"${hit.title}" (${hit.level}, UNVERIFIED) has 0 recorded children — a dead end in the frozen records${hit.level === 'SUB_ACTION' ? ' (terminal level, by design)' : ''}. Nothing invented beneath it.${amb} ${provenanceCite(res)}.`;
+    }
+    const shown = children.slice(0, 8).map((c) => `${c.title} (${c.level})`).join('; ');
+    return `${FROM_RECORDS}"${hit.title}" (${hit.level}, UNVERIFIED) has ${children.length} recorded children. First ${Math.min(8, children.length)}: ${shown}.${amb} ${provenanceCite(res)}.`;
   }
 
   if (/(money radar|capital flow|money move|what's happening|what is happening|radar)/.test(q))

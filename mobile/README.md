@@ -14,15 +14,18 @@ See `docs/MOBILE-PARITY-MATRIX-2026-12-15.md`.
 
 ## What it contains
 
-- Navigation to 17 canonical sections (4 content tabs + 13 stack):
+- Navigation to 20 canonical sections (4 content tabs + 16 stack):
   World Globe, Crypto World, Bot Operations / TRIBES, Opportunities,
   Earnings, Positions & Assets, Encyclopedia, Operations,
   Accounts & Finance, Security, GTADWIY, Knowledge, Urban Wallet,
   Mission Control Tasks, Mission Control Projects (same Mission
   Control panel as Operations, boards NO_DATA), Cockpit Status
-  (derived census + measured storage), Settings. (The navigator
-  also has Sections/Deck container screens, not counted as
-  sections; 18 screen files total.)
+  (derived census + measured storage), Crypto Workspaces
+  (recorded coverage, activity UNMEASURED), Resource Tracker
+  (provider registry, usage/health UNKNOWN), Bot Profile
+  (identities recorded, assignments NOT_CONNECTED), Settings.
+  (The navigator also has Sections/Deck container screens, not
+  counted as sections; 21 screen files total.)
 - Shared-data panels across those sections (45 component files),
   importing the same `packages/knowledge-data` modules web reads.
 - STAR local brain, labelled DEMO: deterministic answers from canonical

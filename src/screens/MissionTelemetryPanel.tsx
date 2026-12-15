@@ -167,7 +167,7 @@ export const MissionTelemetryPanel: React.FC = () => {
         <button
           type="button"
           onClick={() => setRuns(loadTelemetryRuns())}
-          className="flex min-h-[32px] items-center rounded border border-white/15 px-2.5 font-mono text-[9px] text-[#B8B8B8] hover:text-white"
+          className="flex min-h-[44px] items-center rounded border border-white/15 px-2.5 font-mono text-[9px] text-[#B8B8B8] hover:text-white"
         >
           REFRESH
         </button>

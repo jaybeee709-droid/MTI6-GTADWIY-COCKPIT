@@ -31,7 +31,8 @@
  * Truth boundary: these are OWNER-RECORDED management states. A
  * mission marked ACTIVE is a record that the owner moved it to
  * ACTIVE — it is NOT a live worker claim. The worker runtime stays
- * NOT_CONNECTED with 0 workers active, and no mission here runs,
+ * NOT_CONNECTED with workers active unmeasured in this module
+ * (heartbeat census lives in runtime-core; unmeasured is never 0), and no mission here runs,
  * executes, signs, or spends anything.
  *
  * Assignment is a separate step from creation: createMission never

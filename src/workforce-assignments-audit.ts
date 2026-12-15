@@ -32,6 +32,10 @@ import {
 } from './principal-assignments';
 import type { TribePrincipalRecord } from './tribe-registry';
 import { presenterFor, presenterLayerViolations } from './bot-presenter-layer';
+import {
+  botsPresentationLine,
+  workersActiveLine,
+} from './workforce-truth';
 
 const canonicalIds = new Set(TRIBE_PRINCIPALS.map((p) => p.id));
 
@@ -116,7 +120,13 @@ export interface AssignmentsAudit {
   snapshot: AssignmentSnapshotInspection | null;
   /** Assignment is a record, never activity. */
   activityClaim: 'NONE_RECORDS_ONLY';
+  /** Legacy sentinel retained for screen compat — NOT a census.
+   *  This audit runs no heartbeat census; the truth fields are
+   *  workersMeasured/workersLine (unmeasured, never assumed 0).
+   *  Screen migration to workersLine is a separate slice. */
   workers: 0;
+  workersMeasured: null;
+  workersLine: string;
   runtimeState: 'NOT_CONNECTED';
   dispatch: 'HOLD_WF_1A_3';
   canExecute: false;
@@ -164,6 +174,8 @@ export function assignmentsAudit(
     snapshot,
     activityClaim: 'NONE_RECORDS_ONLY',
     workers: 0,
+    workersMeasured: null,
+    workersLine: workersActiveLine(null),
     runtimeState: 'NOT_CONNECTED',
     dispatch: 'HOLD_WF_1A_3',
     canExecute: false,
@@ -187,7 +199,11 @@ export interface BotRegistryAudit {
    *  the fallback is named, not hidden; fixing the contract
    *  (null presenter) needs its own UI pass. */
   unknownWorkspacePresenter: string;
+  /** Legacy sentinel, not a census — see workersMeasured. */
   workersActive: 0;
+  workersMeasured: null;
+  workersLine: string;
+  botsLine: string;
   runtimeState: 'NOT_CONNECTED';
   canExecute: false;
   violations: string[];
@@ -211,6 +227,12 @@ export function botRegistryAudit(): BotRegistryAudit {
     supervisorStar: presenters.filter((p) => p.supervisor === 'STAR').length,
     unknownWorkspacePresenter: presenterFor('__not_a_workspace__').kind,
     workersActive: 0,
+    workersMeasured: null,
+    workersLine: workersActiveLine(null),
+    botsLine: botsPresentationLine(
+      presenters.filter((p) => p.name).length,
+      CRYPTO_WORKSPACES.length,
+    ),
     runtimeState: 'NOT_CONNECTED',
     canExecute: false,
     violations,

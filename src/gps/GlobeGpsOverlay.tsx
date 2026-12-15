@@ -46,7 +46,7 @@ export function GlobeGpsPanel() {
               onClick={() => toggleGpsLayer(layer.id)}
               aria-pressed={on}
               title={layer.blurb}
-              className={`flex h-9 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 font-mono text-[10px] transition ${
+              className={`flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-lg border px-2.5 font-mono text-[10px] transition ${
                 on ? 'text-white' : 'border-white/15 text-[#B8B8B8] hover:border-white/40'
               }`}
               style={on ? { borderColor: layer.accent, backgroundColor: '#0b0b0b' } : undefined}

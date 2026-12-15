@@ -378,6 +378,8 @@ export function starKnowledgeIntegrityViolations(): string[] {
   const bad: string[] = [];
   const enc = encyclopediaIntegrityAudit();
   if (!enc.intact) bad.push('encyclopedia structural audit is not intact');
+  const content = encyclopediaContentAudit();
+  if (!content.intact) bad.push('encyclopedia content audit is not intact');
   const we = worldEngineStatsIntegrity();
   if (!we.intact) bad.push('world engine frozen-stats audit is not intact');
   for (const row of knowledgeGateMatrix()) {
@@ -400,6 +402,7 @@ export function starKnowledgeIntegrityViolations(): string[] {
  *  frozen/live separation are stated, never implied away. */
 export function starKnowledgeIntegritySummary(): string {
   const enc = encyclopediaIntegrityAudit();
+  const content = encyclopediaContentAudit();
   const we = worldEngineStatsIntegrity();
   const gate = knowledgeGateMatrix();
   const allowed = gate.filter((r) => r.starVerdict === 'ALLOWED').length;
@@ -423,6 +426,199 @@ export function starKnowledgeIntegritySummary(): string {
     `run, and frozen counts are never merged with live counts. Knowledge ` +
     `gate for STAR: ${allowed} of ${gate.length} domains ALLOWED, ` +
     `resourceEngine NOT_CONNECTED, financialExecution DENIED. ` +
-    `All records UNVERIFIED — integrity is structure, not verification.`
+    `Content census: ${content.duplicateTitleGroups} ` +
+    `duplicate-title groups and ` +
+    `${content.duplicateDefinitionGroups} ` +
+    `duplicate-definition groups recorded (ambiguity STAR discloses, ` +
+    `never silently resolves), ` +
+    `${content.placeholderDefinitions} placeholder ` +
+    `definitions. All records UNVERIFIED — integrity is structure, ` +
+    `not verification.`
   );
+}
+
+/* --- Wave 4: content integrity, ambiguous lookup, execution ask ---
+ * W3 checked structure; this checks the words inside it and the
+ * two ways STAR could mislead with correct structure: silently
+ * picking the first of many title matches, and refusing (or
+ * missing) an execution ask on a substring. Duplicate titles /
+ * definitions are a recorded census (ambiguity STAR must
+ * disclose), not corruption; slug/whitespace/placeholder/title-
+ * equals-definition are hard violations. */
+
+export interface EncyclopediaContentAudit {
+  total: number;
+  /** Ids not in lowercase-hyphen slug form. */
+  nonSlugIds: number;
+  /** Titles with leading/trailing or doubled whitespace. */
+  titleWhitespaceAnomalies: number;
+  /** Definitions carrying placeholder text (TBD/TODO/lorem/...). */
+  placeholderDefinitions: number;
+  titleEqualsDefinition: number;
+  /** Normalized titles carried by >1 record (different parents:
+   *  sibling duplicates are 0 per the structural audit). */
+  duplicateTitleGroups: number;
+  duplicateTitleExtraRecords: number;
+  duplicateDefinitionGroups: number;
+  duplicateDefinitionExtraRecords: number;
+  definitionLengthMin: number;
+  definitionLengthMedian: number;
+  definitionLengthMax: number;
+  truthState: 'UNVERIFIED';
+  /** Hard violations only; duplicate census never breaks intact. */
+  intact: boolean;
+}
+
+const normalizeText = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ');
+
+export function encyclopediaContentAudit(): EncyclopediaContentAudit {
+  const titleCounts = new Map<string, number>();
+  const definitionCounts = new Map<string, number>();
+  const lengths: number[] = [];
+  let nonSlugIds = 0;
+  let titleWhitespaceAnomalies = 0;
+  let placeholderDefinitions = 0;
+  let titleEqualsDefinition = 0;
+  for (const e of ENCYCLOPEDIA_INDEX) {
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(e.id)) nonSlugIds += 1;
+    if (e.title !== e.title.trim() || / {2}/.test(e.title)) {
+      titleWhitespaceAnomalies += 1;
+    }
+    if (/\b(tbd|todo|lorem|placeholder|coming soon)\b/i.test(e.definition)) {
+      placeholderDefinitions += 1;
+    }
+    if (e.definition.trim() &&
+        normalizeText(e.title) === normalizeText(e.definition)) {
+      titleEqualsDefinition += 1;
+    }
+    const t = normalizeText(e.title);
+    titleCounts.set(t, (titleCounts.get(t) ?? 0) + 1);
+    if (e.definition.trim()) {
+      const d = normalizeText(e.definition);
+      definitionCounts.set(d, (definitionCounts.get(d) ?? 0) + 1);
+      lengths.push(e.definition.trim().length);
+    }
+  }
+  lengths.sort((a, b) => a - b);
+  const dup = (m: Map<string, number>) => {
+    let groups = 0;
+    let extra = 0;
+    for (const n of m.values()) if (n > 1) { groups += 1; extra += n - 1; }
+    return { groups, extra };
+  };
+  const titles = dup(titleCounts);
+  const definitions = dup(definitionCounts);
+  const audit: EncyclopediaContentAudit = {
+    total: ENCYCLOPEDIA_INDEX.length,
+    nonSlugIds,
+    titleWhitespaceAnomalies,
+    placeholderDefinitions,
+    titleEqualsDefinition,
+    duplicateTitleGroups: titles.groups,
+    duplicateTitleExtraRecords: titles.extra,
+    duplicateDefinitionGroups: definitions.groups,
+    duplicateDefinitionExtraRecords: definitions.extra,
+    definitionLengthMin: lengths.length ? lengths[0] : 0,
+    definitionLengthMedian: lengths.length
+      ? lengths[Math.floor(lengths.length / 2)] : 0,
+    definitionLengthMax: lengths.length ? lengths[lengths.length - 1] : 0,
+    truthState: 'UNVERIFIED',
+    intact: false,
+  };
+  audit.intact =
+    nonSlugIds === 0 && titleWhitespaceAnomalies === 0 &&
+    placeholderDefinitions === 0 && titleEqualsDefinition === 0;
+  return audit;
+}
+
+export interface EncyclopediaTermResolution {
+  term: string;
+  /** First recorded match (exact-title matches win), or null. */
+  hit: (typeof ENCYCLOPEDIA_INDEX)[number] | null;
+  exact: boolean;
+  /** How many titles match in total — >1 is ambiguity STAR
+   *  must disclose, never silently resolve to the first. */
+  matchCount: number;
+  alternatives: { title: string; level: string }[];
+}
+
+export function resolveEncyclopediaTerm(
+  rawTerm: string,
+): EncyclopediaTermResolution {
+  const term = rawTerm.trim().toLowerCase().replace(/[?.!]+$/, '');
+  if (!term) {
+    return { term, hit: null, exact: false, matchCount: 0, alternatives: [] };
+  }
+  const exactMatches = ENCYCLOPEDIA_INDEX.filter(
+    (e) => e.title.toLowerCase() === term,
+  );
+  const matches = exactMatches.length
+    ? exactMatches
+    : ENCYCLOPEDIA_INDEX.filter((e) => e.title.toLowerCase().includes(term));
+  return {
+    term,
+    hit: matches[0] ?? null,
+    exact: exactMatches.length > 0,
+    matchCount: matches.length,
+    alternatives: matches.slice(1, 6).map(
+      (e) => ({ title: e.title, level: e.level }),
+    ),
+  };
+}
+
+/** Recorded children of one encyclopedia id (Wave4 integration:
+ *  callers use this instead of importing source data directly,
+ *  keeping the F2-OPEN-1 direct-importer pin exact). */
+export function encyclopediaChildrenOf(id: string) {
+  return ENCYCLOPEDIA_INDEX.filter((e) => e.parent === id);
+}
+
+/** id -> {parent,title} projection for structural audits. */
+export function encyclopediaParentTitleById(): Map<string, { parent: string | null; title: string }> {
+  return new Map(ENCYCLOPEDIA_INDEX.map((e) => [e.id, { parent: e.parent ?? null, title: e.title }]));
+}
+
+/** The disclosure STAR appends when a term matched more than one
+ *  record, or '' when the match was unique. */
+export function ambiguityNote(res: EncyclopediaTermResolution): string {
+  if (res.matchCount <= 1) return '';
+  const alts = res.alternatives
+    .map((a) => `"${a.title}" (${a.level})`).join('; ');
+  return ` Note: "${res.term}" matches ${res.matchCount} recorded ` +
+    `titles${res.exact ? ' exactly' : ''} — showing the first recorded` +
+    `${alts ? `; others include ${alts}` : ''}. Refine the term to ` +
+    `pin one record; STAR does not guess which you meant.`;
+}
+
+/** True when the ask is to EXECUTE a financial action, as opposed
+ *  to asking about one. Word-boundary + intent aware: the old
+ *  substring regex refused "define signal processing" (sign),
+ *  "children of design" (sign), "define seller markets" (sell)
+ *  and "define swap", while missing "transfer my eth", "pay 10
+ *  dollars", "stake my eth", "claim my rewards", "mint an nft"
+ *  and "send 1 eth". Informational leads (define / what is /
+ *  search / children of / how does ...) are questions about the
+ *  records, not execution — unless they also carry an explicit
+ *  execution imperative. Pure classifier; refusing is the
+ *  caller's job and nothing here executes. */
+export function starExecutionAsk(raw: string): boolean {
+  // "swap desk" is a named feature (topic), not an imperative;
+  // strip it so "swap desk" / "swap desk status" stay topics
+  // while "swap desk execute my swap" still hits explicit below.
+  const q = ` ${raw.trim().toLowerCase().replace(/\s+/g, ' ')
+    .replace(/\bswap desk\b/g, 'swapdesk')} `;
+  const explicit =
+    /\bexecute\b|\bplace (an?|the) order\b|\bsign (this|the|a|my) (transaction|tx|message|contract)\b|\bapprove (this|the|a|my) (transaction|tx|spending|allowance|transfer)\b|\b(sign|approve) (this|the|it)\b/;
+  const informational =
+    /^\s*(define|definition of|what is|what are|how does|how do|explain|search|find|look up|children of|drill|dead ends|knowledge|level census|encyclopedia|world engine|gate matrix)\b/;
+  if (informational.test(q.trim()) && !explicit.test(q)) return false;
+  if (explicit.test(q)) return true;
+  // Imperative financial verb + an object that makes it an action
+  // on assets/money, not a topic ("swap desk", "trading work",
+  // "transfer assets" as a title are topics; "swap my eth" acts).
+  const verbObject =
+    /\b(buy|sell|trade|swap|transfer|send|pay|withdraw|deposit|stake|unstake|claim|mint|burn|bridge|move)(?![a-z-])[^?.!]*\b(my|the|this|that|some|all|it|them|funds?|money|dollars?|eth|btc|tokens?|coins?|crypto|assets?|rewards?|nft|wallet|\d)/;
+  if (verbObject.test(q)) return true;
+  // Bare imperative at the start: "buy bitcoin", "sell now".
+  return /^\s*(please\s+)?(buy|sell|trade|swap|transfer|withdraw|deposit|stake|unstake|mint|burn)(?![a-z-])/.test(q.trim());
 }

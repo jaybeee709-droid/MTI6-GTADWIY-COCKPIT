@@ -16,7 +16,8 @@
     "test:a11y": "node scripts/a11y-audit-test.mjs && node scripts/visual-a11y-test.mjs",
     "test:smoke": "node scripts/route-smoke-test.mjs",
     "perf:budget": "node scripts/bundle-budget.mjs",
-    "check": "npx tsc --noEmit && npm run build && node scripts/run-all-tests.mjs --require-dist && node scripts/bundle-budget.mjs"
+    "check": "npx tsc --noEmit && npm run build && node scripts/run-all-tests.mjs --require-dist && node scripts/bundle-budget.mjs",
+    "test:preview-browser-depth": "node scripts/preview-browser-depth-test.mjs"
   },
   "dependencies": {
     "@netlify/blobs": "^8.1.0",

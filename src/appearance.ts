@@ -435,21 +435,44 @@ export function hexLuminance(hex: string): number {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
+/** WCAG 2.x contrast ratio between two hex colours, 1..21. */
+export function contrastRatio(a: string, b: string): number {
+  const [hi, lo] = [hexLuminance(a), hexLuminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
 export function resolveTheme(s: AppearanceSettings): ThemeDef {
   const t = THEMES.find((x) => x.id === s.themeId) ?? THEMES[0];
   if (t.id !== 'custom' || !s.customTheme) return t;
   /* W3-5: a custom light background must not inherit white text
-   * (white-on-white cockpit). Daniel's accent/surface/bg picks
-   * stand; only the derived text/muted/border/surface2 follow
-   * the background's luminance so the deck stays readable. */
-  const light = hexLuminance(s.customTheme.bg) > 0.35;
+   * (white-on-white cockpit). Wave4 closes the rest of the hole:
+   * the old luminance>0.35 branch left mid-tone backgrounds
+   * (#808080, #999999) with white text at ~3.9:1/2.9:1, and an
+   * accent pick equal to the bg rendered accent-as-text
+   * invisible. Daniel's bg/surface picks always stand, and his
+   * accent stands whenever it is readable; only derived chrome
+   * (text/muted/border) and an unreadable accent fall back, so
+   * text/muted/accent are >= WCAG AA 4.5:1 on the bg for ANY
+   * pick. Black-or-white text alone guarantees >= ~4.58:1. */
+  const { bg, surface } = s.customTheme;
+  const light = contrastRatio('#0B0D10', bg) >= contrastRatio('#FFFFFF', bg);
+  const text = light ? '#0B0D10' : '#FFFFFF';
+  const muted = [light ? '#46505E' : '#B8B8B8', text]
+    .find((c) => contrastRatio(c, bg) >= 4.5) ?? text;
+  /* Blue command accent when it reads; on a mid-tone bg no blue
+   * reaches 4.5:1, so the last fallback is the text colour
+   * itself — monochrome chrome beats invisible chrome. */
+  const accent = [s.customTheme.accent, light ? '#0057D9' : '#00B7FF', text]
+    .find((c) => contrastRatio(c, bg) >= 4.5) ?? text;
   return {
     ...t,
-    accent: s.customTheme.accent,
-    surface: s.customTheme.surface,
-    bg: s.customTheme.bg,
+    accent,
+    surface,
+    bg,
+    text,
+    muted,
     ...(light
-      ? { text: '#0B0D10', muted: '#46505E', border: '#C9D2DE', surface2: s.customTheme.surface, glow: 'rgba(0,87,217,0.25)' }
+      ? { border: '#C9D2DE', surface2: surface, glow: 'rgba(0,87,217,0.25)' }
       : {}),
   };
 }
@@ -499,7 +522,10 @@ export function applyGlobeDesign(globeType: GlobeType): void {
   try {
     const m = globeTypeToMap(globeType);
     const raw = localStorage.getItem(MAP_VIEW_SEL_KEY);
-    const prev = raw ? JSON.parse(raw) : {};
+    const parsed: unknown = raw ? JSON.parse(raw) : {};
+    /* A hand-edited non-record blob (string/array) must not
+     * spread index keys into the stored map-view selection. */
+    const prev = isRecord(parsed) ? parsed : {};
     localStorage.setItem(
       MAP_VIEW_SEL_KEY,
       JSON.stringify({ ...prev, base: m.base, terrain: m.terrain }),

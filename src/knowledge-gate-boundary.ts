@@ -17,10 +17,24 @@
  * and pinned by scripts/wave2-g-reconciliation-test.mjs. The
  * GatePass machinery below remains for any future adapter that
  * must be exported. F2-OPEN-1 still stays OPEN for the remainder:
- * direct source imports (encyclopedia-data et al.) in owner
- * cockpit surfaces — closing that needs Daniel's ruling on which
- * surfaces are workforce vs owner. Never call the whole defect
- * closed by convention.
+ * direct source imports (encyclopedia-data et al.) — pinned and
+ * classified in src/knowledge-bypass-surface.ts (Wave4 SECURITY-
+ * F2F4): owner surfaces allowlisted, two workforce-adjacent
+ * importers named OPEN. Closing that remainder needs Daniel's
+ * ruling on which surfaces are workforce vs owner. Never call
+ * the whole defect closed by convention.
+ *
+ * Wave4 hardening: passes are registered in a module-private
+ * WeakSet at issue and consumed in a second WeakSet, so a
+ * hand-built object with the brand shape, a copied pass, or a
+ * pass whose `used` flag was reset is refused; the pass object
+ * is frozen. A DENY (or malformed) verdict issues NO pass, and
+ * future-dated / non-finite timestamps fail closed. Honest
+ * limit: issueGatePass is still an exported function — any
+ * in-bundle caller can call it with a fabricated ALLOW-shaped
+ * verdict. It is a receipt, not a credential; the real closure
+ * remains module-private adapters (done) + routing the pinned
+ * direct importers through the gate (Daniel's ruling).
  *
  * How the boundary works once wired:
  * - knowledgeRead / knowledgeReadSync run the Permission Engine
@@ -48,6 +62,13 @@ import type { PermissionVerdict } from './permission-engine';
 
 const GATE_PASS_BRAND = Symbol('mti6-knowledge-gate-pass');
 
+/** Module-private registries: only objects actually issued here
+ *  are live, and consumption cannot be undone by mutating the
+ *  pass (it is frozen, and `used` is informational only). */
+const ISSUED_PASSES = new WeakSet<object>();
+const CONSUMED_PASSES = new WeakSet<object>();
+export const GATE_PASS_TTL_MS = 5000;
+
 export interface GatePass {
   [GATE_PASS_BRAND]: true;
   /** The verdict that issued this pass. */
@@ -55,6 +76,8 @@ export interface GatePass {
   domain: string;
   verb: string;
   issuedAtMs: number;
+  /** Informational at issue; consumption lives in the private
+   *  registry above, never in this mutable-looking field. */
   used: boolean;
 }
 
@@ -63,27 +86,41 @@ export interface GatePass {
  *  after the Permission Engine check. In observe mode a
  *  WOULD-DENY still issues a pass — the action proceeds only
  *  under the governed path — and the pass is marked with the
- *  would-deny verdict id so the shadow log joins to it. */
+ *  would-deny verdict id so the shadow log joins to it.
+ *  A DENY or malformed verdict issues NO pass (throws): a hard
+ *  refusal must never be convertible into a live receipt. */
 export function issueGatePass(
   verdict: PermissionVerdict,
   domain: string,
   verb: string,
   nowMs: number,
 ): GatePass {
-  return {
-    [GATE_PASS_BRAND]: true,
+  if (!verdict || typeof verdict !== 'object'
+    || typeof verdict.verdictId !== 'string' || verdict.verdictId.length === 0
+    || (verdict.verdict !== 'ALLOW' && verdict.verdict !== 'WOULD-DENY')
+    || typeof domain !== 'string' || domain.length === 0
+    || typeof verb !== 'string' || verb.length === 0
+    || !Number.isFinite(nowMs)) {
+    throw new Error('GatePass refused: only a well-formed ALLOW or WOULD-DENY (shadow) verdict issues a pass; DENY and malformed verdicts never do (F2-OPEN-1).');
+  }
+  const pass: GatePass = Object.freeze({
+    [GATE_PASS_BRAND]: true as const,
     verdictId: verdict.verdictId,
     domain,
     verb,
     issuedAtMs: nowMs,
     used: false,
-  };
+  });
+  ISSUED_PASSES.add(pass);
+  return pass;
 }
 
 /** The adapter-side boundary. Returns true only for a live,
  *  unused, unexpired GatePass for this domain + verb, and
- *  consumes it (single-use). Every other call is refused.
- *  The caller records the refusal. */
+ *  consumes it (single-use). Every other call is refused:
+ *  forged/copied objects (not in the issued registry), replay
+ *  after consumption, future-dated passes, and non-finite
+ *  clocks all fail closed. The caller records the refusal. */
 export function requireGatePass(
   pass: unknown,
   domain: string,
@@ -91,15 +128,17 @@ export function requireGatePass(
   nowMs: number,
 ): pass is GatePass {
   if (!pass || typeof pass !== 'object') return false;
+  if (!ISSUED_PASSES.has(pass) || CONSUMED_PASSES.has(pass)) return false;
   const p = pass as Partial<GatePass>;
   if (p[GATE_PASS_BRAND] !== true) return false;
-  if (p.used) return false;
   if (p.domain !== domain || p.verb !== verb) return false;
-  if (typeof p.issuedAtMs !== 'number') return false;
-  // Single-use, 5-second life: a pass cannot be replayed
-  // later or carried to another call.
-  if (nowMs - p.issuedAtMs > 5000) return false;
-  p.used = true;
+  if (typeof p.issuedAtMs !== 'number' || !Number.isFinite(p.issuedAtMs)) return false;
+  if (!Number.isFinite(nowMs)) return false;
+  const ageMs = nowMs - p.issuedAtMs;
+  // Single-use, 5-second life, never future-dated: a pass cannot
+  // be replayed later, carried to another call, or pre-issued.
+  if (ageMs < 0 || ageMs > GATE_PASS_TTL_MS) return false;
+  CONSUMED_PASSES.add(pass);
   return true;
 }
 

@@ -1,5 +1,6 @@
 /* Intelligence Fabric evidence/coverage audit (Lane 06b
  * depth-2, extended wave2-F depth-3, Wave3 W3-3 depth-4,
+ * Wave4 DEX-INTEL5 depth-5,
  * 2026-12-15). Pure, deterministic, read-only census
  * over intelOpportunities() — shared web + Expo mobile home.
  *
@@ -184,6 +185,37 @@ export interface IntelEvidenceAudit {
   rankDeterminism: { repeatIdentical: boolean; reversedIdentical: boolean };
   /** Truth-state census across both lanes combined. */
   truthTotals: Record<string, number>;
+  /* ---- depth-5 extensions (Wave4 DEX-INTEL5) ---- */
+  /** Joint UNKNOWN census for every component triple (10).
+   *  Bounded above by each pair/marginal it contains; a triple
+   *  count is a gap shape, never a quality score. */
+  tripleUnknown: { triple: string; allUnknown: number }[];
+  /** Five-component state-tuple census: how many distinct
+   *  recorded shapes exist and how many records share a shape.
+   *  Shared shape is recorded-state sameness, not corroboration
+   *  and not equal merit. */
+  stateTuples: {
+    records: number; distinct: number;
+    sharedRecords: number; largestGroup: number;
+  };
+  /** Adjacent pairs in ranked order: identical-tuple pairs and
+   *  the first component (in ruled order) that separates each
+   *  non-identical adjacent pair. Counts of separations, not
+   *  margins — components are states, never distances. */
+  rankAdjacency: {
+    adjacentPairs: number; identicalTuplePairs: number;
+    firstDiffering: Record<IntelComponentKey, number>;
+  };
+  /** Recorded evidence-text length census per component
+   *  (characters). Length is presence/shape only — longer text
+   *  is not stronger evidence. Empty counted, never hidden. */
+  evidenceLengths: Record<IntelComponentKey, {
+    records: number; empty: number; minChars: number; maxChars: number;
+  }>;
+  /** Assignment-proposal denied-set census: distinct recorded
+   *  denied sets and records carrying the full required set.
+   *  A denied action named is a lock recorded, not a worker. */
+  deniedSets: { records: number; distinct: number; fullRequired: number };
   violations: string[];
   integrity: 'INTACT' | 'VIOLATIONS_FOUND';
   note: string;
@@ -395,9 +427,85 @@ export function intelEvidenceAudit(
     violations.push('truth-totals-sum');
   }
 
+  // Depth-5 joint/shape census (Wave4 DEX-INTEL5): measured
+  // counts of recorded states/texts only, same discipline as
+  // depth-4. No score, no percent, no return figure anywhere.
+  const tripleUnknown: { triple: string; allUnknown: number }[] = [];
+  for (let i = 0; i < INTEL_COMPONENT_KEYS.length; i += 1)
+    for (let j = i + 1; j < INTEL_COMPONENT_KEYS.length; j += 1)
+      for (let k = j + 1; k < INTEL_COMPONENT_KEYS.length; k += 1) {
+        const keys = [INTEL_COMPONENT_KEYS[i], INTEL_COMPONENT_KEYS[j],
+          INTEL_COMPONENT_KEYS[k]];
+        tripleUnknown.push({
+          triple: keys.join('+'),
+          allUnknown: opps.filter((o) => keys.every(
+            (key) => o.components?.[key]?.state === 'UNKNOWN')).length,
+        });
+      }
+  const tupleOf = (o: IntelOpportunity) =>
+    INTEL_COMPONENT_KEYS.map((key) => o.components?.[key]?.state ?? 'MISSING').join('|');
+  const tupleCounts = new Map<string, number>();
+  for (const o of opps) tupleCounts.set(tupleOf(o), (tupleCounts.get(tupleOf(o)) ?? 0) + 1);
+  const stateTuples = {
+    records: opps.length,
+    distinct: tupleCounts.size,
+    sharedRecords: opps.filter((o) => (tupleCounts.get(tupleOf(o)) ?? 0) > 1).length,
+    largestGroup: tupleCounts.size ? Math.max(...tupleCounts.values()) : 0,
+  };
+  const evidenceLengths = Object.fromEntries(INTEL_COMPONENT_KEYS.map((key) => {
+    const lens = opps.map((o) => (o.components?.[key]?.evidence ?? '').trim().length);
+    return [key, {
+      records: lens.length,
+      empty: lens.filter((x) => x === 0).length,
+      minChars: lens.length ? Math.min(...lens) : 0,
+      maxChars: lens.length ? Math.max(...lens) : 0,
+    }];
+  })) as IntelEvidenceAudit['evidenceLengths'];
+  const deniedKeyOf = (o: IntelOpportunity) =>
+    [...(o.assignmentProposal?.denied ?? [])].sort().join('|');
+  const deniedSets = {
+    records: opps.length,
+    distinct: new Set(opps.map(deniedKeyOf)).size,
+    fullRequired: proposals.deniedComplete,
+  };
+  for (const { triple, allUnknown } of tripleUnknown) {
+    const keys = triple.split('+') as IntelComponentKey[];
+    if (allUnknown > Math.min(...keys.map((key) => components[key].unknown)))
+      violations.push(`triple-unknown-exceeds-marginal:${triple}`);
+  }
+  if (stateTuples.distinct > stateTuples.records ||
+      stateTuples.largestGroup > stateTuples.records ||
+      stateTuples.sharedRecords > stateTuples.records)
+    violations.push('state-tuple-census-impossible');
+  for (const key of INTEL_COMPONENT_KEYS) {
+    const e = evidenceLengths[key];
+    if (e.empty !== components[key].evidenceMissing || e.minChars > e.maxChars)
+      violations.push(`evidence-length-census-drift:${key}`);
+  }
+  if (deniedSets.distinct > deniedSets.records ||
+      deniedSets.fullRequired !== proposals.deniedComplete)
+    violations.push('denied-set-census-drift');
+
   // Ranking integrity, measured on rankIntel's own output.
   const ranked = rankIntel(opps);
   const rankedIds = ranked.map((o) => o.id).join('\n');
+  const rankAdjacency: IntelEvidenceAudit['rankAdjacency'] = {
+    adjacentPairs: Math.max(0, ranked.length - 1),
+    identicalTuplePairs: 0,
+    firstDiffering: {
+      profitability: 0, reliability: 0, risk: 0, effort: 0, hardware: 0,
+    },
+  };
+  for (let i = 1; i < ranked.length; i += 1) {
+    const first = INTEL_COMPONENT_KEYS.find((key) =>
+      ranked[i - 1].components[key].state !== ranked[i].components[key].state);
+    if (!first) rankAdjacency.identicalTuplePairs += 1;
+    else rankAdjacency.firstDiffering[first] += 1;
+  }
+  if (rankAdjacency.identicalTuplePairs
+      + Object.values(rankAdjacency.firstDiffering).reduce((a, c) => a + c, 0)
+      !== rankAdjacency.adjacentPairs)
+    violations.push('rank-adjacency-sum');
   const rankDeterminism = {
     repeatIdentical: rankIntel(opps).map((o) => o.id).join('\n') === rankedIds,
     reversedIdentical:
@@ -508,6 +616,11 @@ export function intelEvidenceAudit(
     ownerStepTexts,
     rankDeterminism,
     truthTotals,
+    tripleUnknown,
+    stateTuples,
+    rankAdjacency,
+    evidenceLengths,
+    deniedSets,
     violations,
     integrity: violations.length === 0 ? 'INTACT' : 'VIOLATIONS_FOUND',
     note: 'Measured census of recorded states only. UNKNOWN counted as UNKNOWN, never $0; '
@@ -518,6 +631,9 @@ export function intelEvidenceAudit(
       + 'Depth-4: co-UNKNOWN joint census, evidence-text distinct/shared census '
       + '(shared text is template reuse, never independent corroboration), '
       + 'per-component BLOCKED census, owner-step text census, truth totals, and '
-      + 'measured rank determinism (repeat + reversed input).',
+      + 'measured rank determinism (repeat + reversed input). '
+      + 'Depth-5: triple-UNKNOWN joint census, state-tuple shape census, '
+      + 'rank-adjacency separation census, evidence-length census (length is '
+      + 'not strength), and denied-set census — counts only, no score, no return.',
   };
 }

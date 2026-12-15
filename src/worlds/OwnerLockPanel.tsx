@@ -10,7 +10,7 @@ import {
   verifyGoogleEmail,
   type LockState,
 } from '../owner-lock';
-import { MTI6_BUILD_ID } from '../build-identity';
+import { formatBuildId } from '../build-identity';
 
 /* Owner lock panel — Settings > Devices (v248 part 1).
  *
@@ -131,7 +131,7 @@ export function OwnerLockPanel() {
         lock is set up.
       </p>
       <p className="mb-3 font-mono text-[10px] text-[#777]">
-        Build {MTI6_BUILD_ID === 'local' ? 'local' : MTI6_BUILD_ID.slice(0, 12)}
+        Build {formatBuildId()}
       </p>
 
       <div className="space-y-2 text-xs">

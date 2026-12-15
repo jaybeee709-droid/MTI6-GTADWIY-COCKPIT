@@ -312,7 +312,7 @@ export const CryptoSphere: React.FC<{ onClose: () => void }> = ({ onClose }) => 
               rotationRef.current = { x: 0.35, y: 0.6 };
               cameraZRef.current = 26;
             }}
-            className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/15 bg-[#151515] text-white hover:border-[#8B5CFF]/60"
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-white/15 bg-[#151515] text-white hover:border-[#8B5CFF]/60"
           >
             <RotateCcw className="h-4 w-4" />
           </button>
@@ -320,7 +320,7 @@ export const CryptoSphere: React.FC<{ onClose: () => void }> = ({ onClose }) => 
             type="button"
             onClick={onClose}
             aria-label="Close the Crypto Sphere and return to the flat map"
-            className="flex h-9 items-center gap-1.5 rounded-lg border border-[#8B5CFF]/50 bg-[#8B5CFF]/15 px-3 font-mono text-[11px] text-white hover:bg-[#8B5CFF]/25"
+            className="flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[#8B5CFF]/50 bg-[#8B5CFF]/15 px-3 font-mono text-[11px] text-white hover:bg-[#8B5CFF]/25"
           >
             <X className="h-4 w-4" /> FLAT MAP
           </button>

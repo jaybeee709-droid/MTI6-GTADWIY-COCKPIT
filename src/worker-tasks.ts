@@ -13,7 +13,8 @@
  * Truth boundary: these are OWNER-RECORDED workflow states. A task
  * marked ACTIVE is a record that the owner marked in progress — it
  * is NOT a live worker claim. The worker runtime stays
- * NOT_CONNECTED with 0 workers active, and the UI states both
+ * NOT_CONNECTED with workers active unmeasured in this module
+ * (heartbeat census lives in runtime-core; unmeasured is never 0), and the UI states both
  * lines side by side so a record can never read as live activity.
  */
 import { ROLE_LABELS } from './principal-assignments';

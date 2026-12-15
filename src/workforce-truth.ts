@@ -1,4 +1,5 @@
-/* Workforce truth depth (Wave3 lane W3-4, 2026-12-15).
+/* Workforce truth depth (Wave3 lane W3-4; Wave4 census depth,
+ * 2026-12-15).
  *
  * Single home for the honesty lines every workforce surface must
  * agree on. Pure and dependency-free: callers pass measured counts
@@ -61,8 +62,11 @@ export const WORKFORCE_TRUTH_FLAGS: readonly WorkforceTruthFlag[] = [
 
 /** Workers-active line from a measured census count.
  *  null = the caller did not measure => unmeasured, never 0. */
+const isCount = (n: number | null): n is number =>
+  n !== null && Number.isInteger(n) && n >= 0;
+
 export function workersActiveLine(measuredCount: number | null): string {
-  if (measuredCount === null || !Number.isFinite(measuredCount) || measuredCount < 0)
+  if (!isCount(measuredCount))
     return 'workers active — (unmeasured here; NOT_CONNECTED — no heartbeat census on this surface, never assumed 0)';
   if (measuredCount === 0)
     return 'workers active 0 · NOT_CONNECTED — measured: no worker with fresh heartbeat evidence';
@@ -76,8 +80,12 @@ export function angelApprovalLine(
   active: number | null,
   standby: number | null,
 ): string {
-  if (active === null || standby === null)
+  if (!isCount(approved))
+    return 'Angels APPROVED count unmeasured on this surface (registry NOT_CONNECTED). Approval is not activity.';
+  if (!isCount(active) || !isCount(standby))
     return `${approved} Angels APPROVED in registry; live status unmeasured on this surface (alert store NOT_CONNECTED). Approval is not activity.`;
+  if (active + standby > approved)
+    return `${approved} Angels APPROVED in registry; derived ACTIVE/STANDBY counts are inconsistent with the approved count, so live status is UNVERIFIED here — not asserted. Approval is not activity.`;
   return `${approved} Angels APPROVED in registry; derived from recorded alerts: ${active} ACTIVE, ${standby} STANDBY. Approval is not activity.`;
 }
 
@@ -105,12 +113,87 @@ export function shadowProceedRule(verdict: ShadowVerdict): {
   };
 }
 
+/** Bots presentation line: presenter presence per workspace is
+ *  presentation only, never live bots. Null = unmeasured here. */
+export function botsPresentationLine(
+  assigned: number | null,
+  total: number | null,
+): string {
+  if (!isCount(assigned) || !isCount(total) || total === 0)
+    return 'bots presenters — (unmeasured here; presentation presence NOT_CONNECTED, never assumed live)';
+  if (assigned > total)
+    return `bots presenters ${assigned}/${total} is inconsistent (assigned exceeds workspaces), so presence is UNVERIFIED here — presentation only, never live`;
+  return `bots ${assigned}/${total} presenters (presentation only, never live)`;
+}
+
+/** Tribe roster line: seats are registry records, not activity.
+ *  Names no canonical seat — Manasseh/Dan stays flag-only. */
+export function tribeRosterLine(seats: number | null): string {
+  if (!isCount(seats))
+    return 'Tribe seats — (unmeasured here; roster NOT_CONNECTED). A seat record is not activity.';
+  return `${seats} Tribe seats recorded in registry; a seat record is not activity, and no seat implies a running worker. Manasseh/Dan label: W3-4-MANASSEH-FLAG (flag only, Daniel rules).`;
+}
+
+export interface WorkforceTruthCensusInput {
+  /** Heartbeat-census count, or null when this surface did not measure. */
+  workersActiveMeasured: number | null;
+  angelsApproved: number | null;
+  angelsActive: number | null;
+  angelsStandby: number | null;
+  botsAssigned: number | null;
+  botsTotal: number | null;
+  tribeSeats: number | null;
+}
+
+export interface WorkforceTruthCensus {
+  lines: string[];
+  /** Fabrication-scan result over this census's own lines. */
+  violations: string[];
+  flags: readonly WorkforceTruthFlag[];
+  dispatch: 'HOLD_WF_1A_3';
+  canExecute: false;
+}
+
+/** Single-home workforce census (Wave4): every surface that
+ *  shows Angels/Tribes/bots/workers together derives its lines
+ *  here, so approval, presentation, seats, and measured worker
+ *  activity can never be blurred into one another. Pure: counts
+ *  are caller-measured; null stays unmeasured, never 0. */
+export function workforceTruthCensus(
+  input: WorkforceTruthCensusInput,
+): WorkforceTruthCensus {
+  const lines = [
+    workersActiveLine(input.workersActiveMeasured),
+    angelApprovalLine(
+      input.angelsApproved as number,
+      input.angelsActive,
+      input.angelsStandby,
+    ),
+    botsPresentationLine(input.botsAssigned, input.botsTotal),
+    tribeRosterLine(input.tribeSeats),
+    'Mission dispatch HOLD (WF-1A-3); Runtime label: W3-4-RUNTIME-HOLD-FLAG (flag only, no gate flipped).',
+  ];
+  return {
+    lines,
+    violations: workforceTruthViolations(lines),
+    flags: WORKFORCE_TRUTH_FLAGS,
+    dispatch: 'HOLD_WF_1A_3',
+    canExecute: false,
+  };
+}
+
 const FABRICATED_PATTERNS: readonly { id: string; re: RegExp }[] = [
   { id: '58-live', re: /\b58 live\b/i },
   { id: 'angels-are-active', re: /\bAngels are active\b/i },
   { id: 'bots-working-live', re: /\bbots are (working|running) (live|now)\b/i },
   { id: 'workers-working', re: /\bworkers are (working|running|executing)\b/i },
   { id: 'runtime-operational-claim', re: /\bruntime is (operational|live|running)\b/i },
+  { id: 'bots-are-live', re: /\bbots are live\b/i },
+  { id: 'all-angels-active', re: /\b(all|7|seven) Angels? (are )?active\b/i },
+  { id: 'workers-online', re: /\bworkers (are )?online\b/i },
+  { id: 'tribes-working', re: /\bTribes? (are )?(working|running|executing)\b/i },
+  { id: 'star-executing', re: /\bSTAR is (executing|running missions)\b/i },
+  { id: 'presenters-live', re: /\bpresenters are live\b/i },
 ];
 
 /** Scan display lines for fabricated-activity phrasing. Returns

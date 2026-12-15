@@ -684,3 +684,196 @@ export function dexObservationSurfaceViolations(
     bad.push('surface-sizes-not-ascending');
   return bad;
 }
+
+/* ---- DEX quote evidence depth-5 (Wave4 DEX-INTEL5) ----------
+ * Cross-lane agreement shape of one quote-ladder observation:
+ * per size, the median measured out-per-USD and each measured
+ * lane's signed deviation from that median in bps; per lane,
+ * consecutive-size step classification. Arithmetic on recorded
+ * quote observations only. A lane above the median is NOT
+ * "best", a lane below is NOT "worst", and a divergent lane is
+ * an observation to re-check — never a recommendation, never
+ * an executable spread, never a return. NO_DATA lanes carry
+ * null deviation (UNKNOWN, never 0 bps = fake agreement).
+ * A median needs >=1 measured lane; dispersion/agreement
+ * language needs >=2; with <2 the size is UNMEASURABLE for
+ * agreement and says so instead of reporting 0. */
+export const DEX_QUOTE_DIVERGENCE_BPS = 100;
+export const DEX_QUOTE_FLAT_TOLERANCE_BPS = 0.5;
+
+export interface DexQuoteSizeAgreement {
+  sizeUsd: number;
+  measuredLanes: number;
+  noDataLanes: number;
+  /** Median measured out-per-USD; null when nothing measured. */
+  medianOutPerUsd: number | null;
+  agreement: 'MEASURABLE' | 'UNMEASURABLE_LT2_MEASURED';
+  lanes: {
+    lane: string;
+    state: 'MEASURED' | 'NO_DATA';
+    /** Signed bps vs median; null for NO_DATA / no median. */
+    deviationBpsVsMedian: number | null;
+    divergent: boolean;
+  }[];
+  divergentLanes: string[];
+  /** Max |deviation| among measured lanes; null if <2 measured
+   *  (a single lane agreeing with itself is not agreement). */
+  maxAbsDeviationBps: number | null;
+}
+export interface DexQuoteLaneSteps {
+  lane: string;
+  steps: {
+    fromSizeUsd: number; toSizeUsd: number;
+    kind: 'DEGRADED' | 'FLAT_WITHIN_TOLERANCE' | 'INVERTED_ANOMALY' | 'UNMEASURED';
+    /** Signed change in out-per-USD, bps; null when UNMEASURED. */
+    changeBps: number | null;
+  }[];
+  degraded: number; flat: number; inverted: number; unmeasured: number;
+}
+export interface DexQuoteEvidenceDepth5 {
+  execution: 'DISABLED';
+  canExecute: false;
+  observationOnly: true;
+  signing: 'DISABLED';
+  broadcast: 'DISABLED';
+  divergenceThresholdBps: number;
+  flatToleranceBps: number;
+  sizes: DexQuoteSizeAgreement[];
+  lanes: DexQuoteLaneSteps[];
+  measurableSizes: number[];
+  unmeasurableSizes: number[];
+  divergentObservations: number;
+  stepTotals: { degraded: number; flat: number; inverted: number; unmeasured: number };
+  note: string;
+}
+
+const medianOf = (xs: number[]): number | null => {
+  if (!xs.length) return null;
+  const s = [...xs].sort((a, b) => a - b);
+  const mid = Math.floor(s.length / 2);
+  return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+};
+
+export function dexQuoteEvidenceDepth5(
+  obs: DexQuoteLadderObservation,
+): DexQuoteEvidenceDepth5 {
+  const sorted = [...obs.sizes].sort((a, b) => a.sizeUsd - b.sizeUsd);
+  const sizes: DexQuoteSizeAgreement[] = sorted.map((s) => {
+    const measured = s.lanes.filter(
+      (l) => l.state === 'MEASURED' && l.outPerUsd !== null && l.outPerUsd > 0);
+    const median = medianOf(measured.map((l) => l.outPerUsd as number));
+    const lanes = DEXDEPTH_QUOTE_LANES.map((lane) => {
+      const cell = s.lanes.find((l) => l.lane === lane);
+      const dev = cell?.state === 'MEASURED' && cell.outPerUsd !== null
+        && median !== null && median > 0
+        ? ((cell.outPerUsd - median) / median) * 10000 : null;
+      return {
+        lane,
+        state: (cell?.state === 'MEASURED' ? 'MEASURED' : 'NO_DATA') as
+          'MEASURED' | 'NO_DATA',
+        deviationBpsVsMedian: dev,
+        divergent: dev !== null && Math.abs(dev) > DEX_QUOTE_DIVERGENCE_BPS,
+      };
+    });
+    const devs = lanes.map((l) => l.deviationBpsVsMedian)
+      .filter((d): d is number => d !== null);
+    return {
+      sizeUsd: s.sizeUsd,
+      measuredLanes: measured.length,
+      noDataLanes: lanes.length - measured.length,
+      medianOutPerUsd: median,
+      agreement: measured.length >= 2
+        ? 'MEASURABLE' as const : 'UNMEASURABLE_LT2_MEASURED' as const,
+      lanes,
+      divergentLanes: lanes.filter((l) => l.divergent).map((l) => l.lane),
+      maxAbsDeviationBps: measured.length >= 2 && devs.length
+        ? Math.max(...devs.map((d) => Math.abs(d))) : null,
+    };
+  });
+  const lanes: DexQuoteLaneSteps[] = DEXDEPTH_QUOTE_LANES.map((lane) => {
+    const steps: DexQuoteLaneSteps['steps'] = [];
+    for (let i = 1; i < sorted.length; i += 1) {
+      const a = sorted[i - 1].lanes.find((l) => l.lane === lane);
+      const b = sorted[i].lanes.find((l) => l.lane === lane);
+      if (a?.outPerUsd == null || b?.outPerUsd == null || a.outPerUsd <= 0) {
+        steps.push({
+          fromSizeUsd: sorted[i - 1].sizeUsd, toSizeUsd: sorted[i].sizeUsd,
+          kind: 'UNMEASURED', changeBps: null,
+        });
+        continue;
+      }
+      const changeBps = ((b.outPerUsd - a.outPerUsd) / a.outPerUsd) * 10000;
+      steps.push({
+        fromSizeUsd: sorted[i - 1].sizeUsd, toSizeUsd: sorted[i].sizeUsd,
+        kind: Math.abs(changeBps) <= DEX_QUOTE_FLAT_TOLERANCE_BPS
+          ? 'FLAT_WITHIN_TOLERANCE'
+          : changeBps > 0 ? 'INVERTED_ANOMALY' : 'DEGRADED',
+        changeBps,
+      });
+    }
+    return {
+      lane, steps,
+      degraded: steps.filter((x) => x.kind === 'DEGRADED').length,
+      flat: steps.filter((x) => x.kind === 'FLAT_WITHIN_TOLERANCE').length,
+      inverted: steps.filter((x) => x.kind === 'INVERTED_ANOMALY').length,
+      unmeasured: steps.filter((x) => x.kind === 'UNMEASURED').length,
+    };
+  });
+  return {
+    ...DEXDEPTH_EXECUTION,
+    divergenceThresholdBps: DEX_QUOTE_DIVERGENCE_BPS,
+    flatToleranceBps: DEX_QUOTE_FLAT_TOLERANCE_BPS,
+    sizes, lanes,
+    measurableSizes: sizes.filter((s) => s.agreement === 'MEASURABLE')
+      .map((s) => s.sizeUsd),
+    unmeasurableSizes: sizes.filter((s) => s.agreement !== 'MEASURABLE')
+      .map((s) => s.sizeUsd),
+    divergentObservations: sizes.reduce(
+      (acc, s) => acc + s.divergentLanes.length, 0),
+    stepTotals: {
+      degraded: lanes.reduce((acc, l) => acc + l.degraded, 0),
+      flat: lanes.reduce((acc, l) => acc + l.flat, 0),
+      inverted: lanes.reduce((acc, l) => acc + l.inverted, 0),
+      unmeasured: lanes.reduce((acc, l) => acc + l.unmeasured, 0),
+    },
+    note: 'Depth-5 quote evidence: deviation from the measured median is an agreement shape only — above-median is not best, divergent is re-check not profit, NO_DATA deviation is null never 0, agreement under 2 measured lanes is UNMEASURABLE. Execution DISABLED.',
+  };
+}
+
+/** Recompute-and-compare tamper check, same discipline as the
+ *  depth-4 audit: a depth-5 packet that cannot be recomputed
+ *  from the observation is not evidence. */
+export function dexQuoteEvidenceDepth5Violations(
+  obs: DexQuoteLadderObservation,
+  packet: DexQuoteEvidenceDepth5 = dexQuoteEvidenceDepth5(obs),
+): string[] {
+  const bad: string[] = [...dexQuoteLadderViolations(obs)];
+  if (packet.execution !== 'DISABLED' || packet.canExecute !== false ||
+      !packet.observationOnly || packet.signing !== 'DISABLED' ||
+      packet.broadcast !== 'DISABLED')
+    bad.push('depth5-execution-surface');
+  const fresh = dexQuoteEvidenceDepth5(obs);
+  const eq = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  if (!eq(packet.sizes, fresh.sizes)) bad.push('depth5-sizes-drift');
+  if (!eq(packet.lanes, fresh.lanes)) bad.push('depth5-lanes-drift');
+  if (!eq(packet.measurableSizes, fresh.measurableSizes) ||
+      !eq(packet.unmeasurableSizes, fresh.unmeasurableSizes))
+    bad.push('depth5-measurable-drift');
+  if (packet.divergentObservations !== fresh.divergentObservations ||
+      !eq(packet.stepTotals, fresh.stepTotals))
+    bad.push('depth5-totals-drift');
+  if (packet.divergenceThresholdBps !== DEX_QUOTE_DIVERGENCE_BPS ||
+      packet.flatToleranceBps !== DEX_QUOTE_FLAT_TOLERANCE_BPS)
+    bad.push('depth5-threshold-drift');
+  for (const s of packet.sizes) {
+    if (s.measuredLanes < 2 && s.maxAbsDeviationBps !== null)
+      bad.push(`${s.sizeUsd}:depth5-agreement-without-two-measured`);
+    for (const l of s.lanes)
+      if (l.state === 'NO_DATA' && l.deviationBpsVsMedian !== null)
+        bad.push(`${s.sizeUsd}:${l.lane}:depth5-no-data-with-deviation`);
+  }
+  const text = JSON.stringify(packet);
+  if (/guaranteed|win ?rate|expected return|recommended lane|best lane|apy/i.test(text))
+    bad.push('depth5-claim-text');
+  return bad;
+}

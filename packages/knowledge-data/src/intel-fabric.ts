@@ -99,7 +99,7 @@ function earningOpportunity(s: EarningSource): Omit<IntelOpportunity,'seams'|'ra
     s.id === 'honeygain' ? p.id === 'honeygain-bandwidth'
     : s.id === 'kryptex' ? p.id === 'kryptex-mobile-experiment'
     : s.id === 'cointiply' ? p.id === 'cointiply-faucet'
-    : s.id === 'swagbucks' ? p.id === 'gift-offerwall'
+    : s.id === 'swagbucks' || s.id === 'freecash' ? p.id === 'gift-offerwall'
     : s.id === 'brave-rewards' ? p.id === 'brave-rewards'
     : s.category === 'SURVEY_RESEARCH' ? p.id === 'surveys'
     : false);

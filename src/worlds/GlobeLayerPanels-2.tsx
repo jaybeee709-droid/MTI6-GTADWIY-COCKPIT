@@ -142,6 +142,7 @@ export function GlobeStreamsPanel({ ctx }: { ctx: WorldGlobeCtx }) {
                   key={ctx.selectedTwitch.channel}
                   src={`https://player.twitch.tv/?channel=${ctx.selectedTwitch.channel}&parent=mti6-gtadwiy-cockpit.netlify.app&parent=deploy-preview-1--mti6-gtadwiy-cockpit.netlify.app&parent=localhost&autoplay=true&muted=true`}
                   title={`Twitch — ${ctx.selectedTwitch.channel}`}
+                  loading="lazy"
                   allow="autoplay; fullscreen"
                   allowFullScreen
                   className="mt-1 aspect-video w-full max-w-[320px] rounded border border-white/15"

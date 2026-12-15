@@ -393,7 +393,9 @@ export function StarCommandWorkersPanel() {
 
       {/* Pop-up detail */}
       {selected && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-3 sm:items-center" role="dialog" aria-modal="true" aria-label={`${selected.name} detail`}>
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-3 sm:items-center" role="dialog" aria-modal="true" aria-label={`${selected.name} detail`}
+          onClick={(e) => { if (e.target === e.currentTarget) setSelected(null); }}
+          onKeyDown={(e) => { if (e.key === 'Escape') setSelected(null); }}>
           <div className="w-full max-w-md space-y-2 rounded-xl border p-4" style={{ borderColor: `${VIOLET}88`, background: '#0b0b1e' }}>
             <div className="flex items-center justify-between gap-2">
               <p className="font-mono text-sm font-bold text-white">{selected.kind === 'STAR' ? '★ ' : ''}{selected.name}</p>
@@ -421,7 +423,7 @@ export function StarCommandWorkersPanel() {
             {selected.kind === 'ANGEL' && (
               <p className="font-mono text-[10px] text-[#B8B8B8]">Separate oversight registry — never a Tribe member, never a worker parent.</p>
             )}
-            <button type="button" className={btnCls} style={{ borderColor: `${VIOLET}99` }} onClick={() => setSelected(null)}>
+            <button type="button" autoFocus className={btnCls} style={{ borderColor: `${VIOLET}99` }} onClick={() => setSelected(null)}>
               CLOSE
             </button>
           </div>

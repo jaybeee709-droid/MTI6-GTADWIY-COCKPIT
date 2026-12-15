@@ -12,6 +12,7 @@ import BraveRewardsWalkthroughPanel from '../components/BraveRewardsWalkthroughP
 import SurveysWalkthroughPanel from '../components/SurveysWalkthroughPanel';
 import CointiplyWalkthroughPanel from '../components/CointiplyWalkthroughPanel';
 import KryptexWalkthroughPanel from '../components/KryptexWalkthroughPanel';
+import FreecashWalkthroughPanel from '../components/FreecashWalkthroughPanel';
 import MiningGiftPanel from '../components/MiningGiftPanel';
 import MiningSourcesPanel from '../components/MiningSourcesPanel';
 import EarningSourcesPanel from '../components/EarningSourcesPanel';
@@ -310,6 +311,8 @@ export default function EarningsScreen() {
       <CointiplyWalkthroughPanel />
       {/* Walkthrough #6 parity: Kryptex experiment-last, same registry. */}
       <KryptexWalkthroughPanel />
+      {/* Walkthrough #7 parity: Freecash, same registry. */}
+      <FreecashWalkthroughPanel />
       <CityModePanel />
       <EarningsLedgerReconPanel />
       <IntelFabricPanel />

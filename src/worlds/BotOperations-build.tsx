@@ -102,14 +102,14 @@ export function BuildQueueSection({ ops }: { ops: BotOpsState }) {
                     type="button"
                     onClick={() => createBuildTaskFor(item)}
                     aria-label={`Create build task for ${item.id}`}
-                    className="flex min-h-[36px] items-center rounded border border-[#8B5CFF]/60 px-3 font-mono text-[10px] text-white"
+                    className="flex min-h-[44px] items-center rounded border border-[#8B5CFF]/60 px-3 font-mono text-[10px] text-white"
                   >
                     CREATE BUILD TASK
                   </button>
                   <button
                     type="button"
                     onClick={() => setBuilderRoleFor(item)}
-                    className="flex min-h-[36px] items-center rounded border border-white/15 px-3 font-mono text-[10px] text-white"
+                    className="flex min-h-[44px] items-center rounded border border-white/15 px-3 font-mono text-[10px] text-white"
                   >
                     SET BUILDER ROLE
                   </button>
@@ -117,7 +117,7 @@ export function BuildQueueSection({ ops }: { ops: BotOpsState }) {
                     type="button"
                     onClick={() => markBuildItem(item, 'IMPLEMENTED')}
                     disabled={item.status === 'IMPLEMENTED'}
-                    className="flex min-h-[36px] items-center rounded border border-[#00B7FF]/60 px-3 font-mono text-[10px] text-white disabled:opacity-50"
+                    className="flex min-h-[44px] items-center rounded border border-[#00B7FF]/60 px-3 font-mono text-[10px] text-white disabled:opacity-50"
                   >
                     MARK IMPLEMENTED
                   </button>
@@ -125,7 +125,7 @@ export function BuildQueueSection({ ops }: { ops: BotOpsState }) {
                     type="button"
                     onClick={() => markBuildItem(item, 'SUPERSEDED')}
                     disabled={item.status === 'SUPERSEDED'}
-                    className="flex min-h-[36px] items-center rounded border border-white/15 px-3 font-mono text-[10px] text-white disabled:opacity-50"
+                    className="flex min-h-[44px] items-center rounded border border-white/15 px-3 font-mono text-[10px] text-white disabled:opacity-50"
                   >
                     MARK SUPERSEDED
                   </button>
@@ -172,7 +172,7 @@ export function BuildQueueSection({ ops }: { ops: BotOpsState }) {
           <button
             type="button"
             onClick={() => addEvidenceTo()}
-            className="flex min-h-[36px] items-center rounded border border-[#8B5CFF]/60 px-3 font-mono text-[10px] text-white"
+            className="flex min-h-[44px] items-center rounded border border-[#8B5CFF]/60 px-3 font-mono text-[10px] text-white"
           >
             ADD EVIDENCE
           </button>
@@ -218,7 +218,7 @@ export function BuildQueueSection({ ops }: { ops: BotOpsState }) {
           <button
             type="button"
             onClick={() => addNewBuildItem()}
-            className="flex min-h-[36px] items-center rounded bg-[#8B5CFF] px-4 font-mono text-[10px] font-semibold text-[#050505]"
+            className="flex min-h-[44px] items-center rounded bg-[#8B5CFF] px-4 font-mono text-[10px] font-semibold text-[#050505]"
           >
             ADD BUILD ITEM
           </button>
