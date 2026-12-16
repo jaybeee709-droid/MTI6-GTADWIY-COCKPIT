@@ -20,6 +20,8 @@ import InboxDollarsWalkthroughPanel from '../components/InboxDollarsWalkthroughP
 import PawnsWalkthroughPanel from '../components/PawnsWalkthroughPanel';
 import FireFaucetWalkthroughPanel from '../components/FireFaucetWalkthroughPanel';
 import MicrosoftRewardsWalkthroughPanel from '../components/MicrosoftRewardsWalkthroughPanel';
+import FaucetCryptoWalkthroughPanel from '../components/FaucetCryptoWalkthroughPanel';
+import DutchyCorpWalkthroughPanel from '../components/DutchyCorpWalkthroughPanel';
 import MiningGiftPanel from '../components/MiningGiftPanel';
 import MiningSourcesPanel from '../components/MiningSourcesPanel';
 import EarningSourcesPanel from '../components/EarningSourcesPanel';
@@ -334,6 +336,9 @@ export default function EarningsScreen() {
       <FireFaucetWalkthroughPanel />
       {/* Walkthrough #14 parity: Microsoft Rewards, same registry; #13 assumed Wave28. */}
       <MicrosoftRewardsWalkthroughPanel />
+      {/* Walkthroughs #16/#17 parity (Wave49): FaucetCrypto + DutchyCorp, same registry; #15 assumed Wave42. */}
+      <FaucetCryptoWalkthroughPanel />
+      <DutchyCorpWalkthroughPanel />
       <CityModePanel />
       <EarningsLedgerReconPanel />
       <IntelFabricPanel />

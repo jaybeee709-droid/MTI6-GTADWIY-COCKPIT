@@ -42,7 +42,8 @@
  *   R10 intel earning opportunities: seams NOT_CONNECTED,
  *      reliability UNKNOWN or BLOCKED (never invented),
  *      assignment proposed + execute denied
- *   R11 panels: walkthroughs #2–#14 mounted web + mobile,
+ *   R11 panels: walkthroughs #2–#14 + #16/#17 (Wave49;
+ *      #15 Gener8 assumed Wave42 parallel) mounted web+mobile,
  *      44px/touch.min, no green/red hex (green is reserved
  *      for a verified payout, which none has)
  * Negative controls prove each source rule actually fires
@@ -84,6 +85,8 @@ const WALKTHROUGH_REGISTRIES = [
   'packages/knowledge-data/src/pawns-walkthrough.ts',
   'packages/knowledge-data/src/firefaucet-walkthrough.ts',
   'packages/knowledge-data/src/microsoft-rewards-walkthrough.ts',
+  'packages/knowledge-data/src/faucetcrypto-walkthrough.ts',
+  'packages/knowledge-data/src/dutchycorp-walkthrough.ts',
 ];
 const PANELS = [
   'src/worlds/SwagbucksWalkthroughPanel.tsx',
@@ -99,6 +102,8 @@ const PANELS = [
   'src/worlds/PawnsWalkthroughPanel.tsx',
   'src/worlds/FireFaucetWalkthroughPanel.tsx',
   'src/worlds/MicrosoftRewardsWalkthroughPanel.tsx',
+  'src/worlds/FaucetCryptoWalkthroughPanel.tsx',
+  'src/worlds/DutchyCorpWalkthroughPanel.tsx',
   'mobile/src/components/SwagbucksWalkthroughPanel.tsx',
   'mobile/src/components/BraveRewardsWalkthroughPanel.tsx',
   'mobile/src/components/SurveysWalkthroughPanel.tsx',
@@ -112,6 +117,8 @@ const PANELS = [
   'mobile/src/components/PawnsWalkthroughPanel.tsx',
   'mobile/src/components/FireFaucetWalkthroughPanel.tsx',
   'mobile/src/components/MicrosoftRewardsWalkthroughPanel.tsx',
+  'mobile/src/components/FaucetCryptoWalkthroughPanel.tsx',
+  'mobile/src/components/DutchyCorpWalkthroughPanel.tsx',
 ];
 const SWEPT = [...REGISTRIES, ...WALKTHROUGH_REGISTRIES, ...PANELS];
 
@@ -219,6 +226,8 @@ const WALKTHROUGHS = [
   ['pawns', 'src/pawns-walkthrough.ts', 'PAWNS', 'pawnsSummary', 'derivePawnsQuest'],
   ['firefaucet', 'src/firefaucet-walkthrough.ts', 'FIREFAUCET', 'firefaucetSummary', 'deriveFireFaucetQuest'],
   ['microsoft-rewards', 'src/microsoft-rewards-walkthrough.ts', 'MICROSOFT_REWARDS', 'microsoftRewardsSummary', 'deriveMicrosoftRewardsQuest'],
+  ['faucetcrypto', 'src/faucetcrypto-walkthrough.ts', 'FAUCETCRYPTO', 'faucetCryptoSummary', 'deriveFaucetCryptoQuest'],
+  ['dutchycorp', 'src/dutchycorp-walkthrough.ts', 'DUTCHYCORP', 'dutchyCorpSummary', 'deriveDutchyCorpQuest'],
 ];
 for (const [name, file, prefix, summaryFn, questFn] of WALKTHROUGHS) {
   const M = await loadBundled(file, `earning-honesty-${name}`);
@@ -267,8 +276,8 @@ check('R10 intel earning opportunities: NOT_CONNECTED, reliability honest, execu
 
 const earnings = read('src/worlds/EarningsWorld.tsx');
 const mobileEarnings = read('mobile/src/screens/EarningsScreen.tsx');
-check('R11 panels #2-#14 mounted web+mobile, 44px/touch.min, no green/red hex',
-  ['Swagbucks', 'BraveRewards', 'Surveys', 'Cointiply', 'Kryptex', 'Freecash', 'Kashkick', 'Mistplay', 'Fetch', 'InboxDollars', 'Pawns', 'FireFaucet', 'MicrosoftRewards'].every((n) =>
+check('R11 panels #2-#14+#16/#17 mounted web+mobile (#15 assumed Wave42), 44px/touch.min, no green/red hex',
+  ['Swagbucks', 'BraveRewards', 'Surveys', 'Cointiply', 'Kryptex', 'Freecash', 'Kashkick', 'Mistplay', 'Fetch', 'InboxDollars', 'Pawns', 'FireFaucet', 'MicrosoftRewards', 'FaucetCrypto', 'DutchyCorp'].every((n) =>
     earnings.includes(`<${n}WalkthroughPanel />`)
     && mobileEarnings.includes(`<${n}WalkthroughPanel />`))
   && PANELS.every((f) => !/#32D74B|#FF3B30/i.test(read(f)))
