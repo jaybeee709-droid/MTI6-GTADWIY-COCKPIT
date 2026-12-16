@@ -3,6 +3,10 @@ import {
   RPC_ADDITIONS, WIRELESS_SOURCES, deriveLatency, wirelessRpcSummary,
   type WirelessState,
 } from '../wireless-rpc';
+import {
+  DEVICE_WIRELESS_SEAMS, RPC_FEDERATION_SEAMS, deriveDeviceWirelessState,
+  deriveRpcSeamState, wirelessDeviceRpcSummary,
+} from '../wireless-device-rpc-seams';
 
 /* Wireless APIs + RPC federation depth (owner Dec 15, 2026).
  * Meshtastic/LoRa/sensor catalogue honest UNVERIFIED; TCP/MQTT
@@ -16,6 +20,7 @@ const STATES: WirelessState[] = ['PROBE_MEASURED_2026_12_15', 'DISCOVERED_UNVERI
 
 export const WirelessRpcPanel: React.FC = () => {
   const s = wirelessRpcSummary();
+  const seams = wirelessDeviceRpcSummary();
   const [state, setState] = useState<WirelessState>('PROBE_MEASURED_2026_12_15');
   const rows = WIRELESS_SOURCES.filter((w) => w.state === state);
   return (
@@ -55,6 +60,31 @@ export const WirelessRpcPanel: React.FC = () => {
         {RPC_ADDITIONS.map((r) => (
           <p key={r.id} style={{ margin: '2px 0', fontSize: 12, color: '#B9D6FF' }}>
             <strong>{r.chain}</strong> · {r.operator} · {r.state} · {deriveLatency(r.id).label} — {r.note}</p>
+        ))}
+      </div>
+      <div>
+        <h4 style={{ margin: '4px 0', color: '#00B7FF', fontSize: 13 }}>
+          Device wireless seams — {seams.deviceNotConnected}/{seams.deviceSeams} NOT_CONNECTED
+        </h4>
+        <p style={{ margin: '2px 0', fontSize: 12, color: '#B9D6FF' }}>
+          Wi-Fi, cellular, hotspot, Bluetooth, NFC, Tailscale, GPS, Wi-Fi Direct, discovery:
+          nothing paired, enabled, or credential-collected; signal UNKNOWN, never zero.
+          Each connection is Daniel's step on the handset, after the build.
+        </p>
+        {DEVICE_WIRELESS_SEAMS.map((d) => (
+          <p key={d.id} style={{ margin: '2px 0', fontSize: 12, color: '#B9D6FF' }}>
+            <strong>{d.label}</strong> · {deriveDeviceWirelessState(d).state} · {d.capability}
+            {' '}— <span style={{ color: '#FFB020' }}>{d.risk}</span></p>
+        ))}
+      </div>
+      <div>
+        <h4 style={{ margin: '4px 0', color: '#00B7FF', fontSize: 13 }}>
+          RPC federation seams — {seams.rpcNotConnected}/{seams.rpcSeams} NOT_CONNECTED in this read
+        </h4>
+        {RPC_FEDERATION_SEAMS.map((r) => (
+          <p key={r.id} style={{ margin: '2px 0', fontSize: 12, color: '#B9D6FF' }}>
+            <strong>{r.chain}</strong> · {deriveRpcSeamState(r).state} · {r.endpointIds.length} recorded legs
+            {r.keyedLeg ? ' · keyed leg named, no key held' : ''} · read-only, no signing/broadcast — {r.note}</p>
         ))}
       </div>
       <p style={{ margin: 0, color: '#8B5CFF', fontSize: 12 }}>

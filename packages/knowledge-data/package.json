@@ -138,7 +138,8 @@
     "./worlds-data": "./src/worlds-data.ts",
     "./earning-catalogue-depth": "./src/earning-catalogue-depth.ts",
     "./knowledge-gate-census": "./src/knowledge-gate-census.ts",
-    "./transit-geo-seams": "./src/transit-geo-seams.ts"
+    "./transit-geo-seams": "./src/transit-geo-seams.ts",
+    "./wireless-device-rpc-seams": "./src/wireless-device-rpc-seams.ts"
   },
   "name": "@mti6/knowledge-data",
   "private": true,
