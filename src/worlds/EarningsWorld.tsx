@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import {
   Bot,
   Compass,
@@ -65,6 +65,15 @@ import { IntelFabricPanel } from './IntelFabricPanel';
 import type { WorldId } from '../app-types';
 
 const TABS: string[] = ['All 20', ...EARNINGS_CATEGORIES];
+
+// Waves70-71 bundle: Gener8/TopCashback panels lazy-load as
+// their own chunks so the EarningsWorld world chunk stays
+// within the 160 KB gz budget; fallback is a loading label,
+// never fabricated panel content.
+const Gener8WalkthroughPanel = lazy(() =>
+  import('./Gener8WalkthroughPanel').then((m) => ({ default: m.Gener8WalkthroughPanel })));
+const TopCashbackWalkthroughPanel = lazy(() =>
+  import('./TopCashbackWalkthroughPanel').then((m) => ({ default: m.TopCashbackWalkthroughPanel })));
 
 // No scanner feed is connected: no opportunity names, channels, or
 // scores are shown. The scanner panel renders an honest empty state.
@@ -281,10 +290,14 @@ export const EarningsWorld: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
       {/* Walkthrough #14 (Wave35): Microsoft Rewards, queue 4 after Fetch #10; #13 FireFaucet assumed Wave28 parallel. */}
       <MicrosoftRewardsWalkthroughPanel />
       {/* Walkthroughs #16/#17 (Wave49): FaucetCrypto queue 6 + DutchyCorp queue 7 after Fetch #10; #15 Gener8 assumed Wave42 parallel. */}
+      {/* Walkthrough #15 (Wave70): Gener8 queue 5, flagged gap filled; #16-#18 unchanged. */}
+      <Suspense fallback={<p role="status" className="font-mono text-xs text-[#B8B8B8]">LOADING GENER8 WALKTHROUGH…</p>}><Gener8WalkthroughPanel /></Suspense>
       <FaucetCryptoWalkthroughPanel />
       <DutchyCorpWalkthroughPanel />
       {/* Walkthrough #18 (Wave56): CoinGecko Candy queue 8, next after #17; Gener8 #15 gap flagged. */}
       <CoinGeckoCandyWalkthroughPanel />
+      {/* Walkthrough #19 (Wave71): TopCashback queue 9, first cashback; spend already planned only. */}
+      <Suspense fallback={<p role="status" className="font-mono text-xs text-[#B8B8B8]">LOADING TOPCASHBACK WALKTHROUGH…</p>}><TopCashbackWalkthroughPanel /></Suspense>
       <CityModePanel />
       {/* Lane 31: venture evidence vs mining earnings ledger,
           reconciled by reference — one recorded-payout truth. */}

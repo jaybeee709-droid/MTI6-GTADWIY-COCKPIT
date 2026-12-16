@@ -25,10 +25,10 @@ check('queue-derived next after #17: queue 8 coingecko-candy after dutchycorp qu
     && C.COINGECKO_CANDY_WALKTHROUGH_NUMBER === 18
     && C.COINGECKO_CANDY_SOURCE.queuePositionAfterFetch === 8;
 })());
-check('Gener8 #15 gap flagged, not built, not renumbered', (() => {
+check('Gener8 #15 gap flagged at Wave56 base, filled Wave70, not renumbered', (() => {
   return C.COINGECKO_CANDY_GENER8_GAP.includes('GAP_FLAGGED_NOT_BUILT')
-    && !existsSync('packages/knowledge-data/src/gener8-walkthrough.ts')
-    && !existsSync('src/gener8-walkthrough.ts')
+    && existsSync('packages/knowledge-data/src/gener8-walkthrough.ts')
+    && existsSync('src/gener8-walkthrough.ts')
     && C.coinGeckoCandySummary([]).display.includes('Gener8 #15 gap flagged');
 })());
 check('no rate/points-value claims, terms NOT RECORDED, route before earning perks-only', (() => {

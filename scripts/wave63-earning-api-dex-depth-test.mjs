@@ -15,20 +15,18 @@ const m = await loadBundled('src/wave63-earning-api-dex-depth.ts', 'w63');
 const e = m.wave63EarningNext();
 console.log('wave63 earning next:', e.audit.nextPrepCandidate?.id, e.numberingGap?.state);
 check('earning partition exact, no violations', e.violations.length === 0 && e.audit.catalogueTotal > 0, e.violations.join(','));
-check('Gener8 gap flagged: assumed #15 absent, faucetcrypto/dutchycorp later-built, never renumbered',
-  e.numberingGap?.subject === 'gener8' && e.numberingGap.assumedNumber === 15
-  && e.numberingGap.laterBuilt.join() === 'faucetcrypto,dutchycorp'
-  && e.flags.some((f) => f.includes('EARNING_NUMBERING_GAP')));
-check('next prep is Gener8, UNKNOWN profitability, NOT_CONNECTED, canExecute false, blockers named',
-  e.audit.nextPrepCandidate.id === 'gener8'
+check('Gener8 gap flagged at Wave63 base, filled Wave70: numberingGap now null, never renumbered',
+  e.numberingGap === null);
+check('next prep after #19 is Ibotta, UNKNOWN profitability, NOT_CONNECTED, canExecute false, blockers named',
+  e.audit.nextPrepCandidate.id === 'ibotta'
   && e.audit.nextPrepCandidate.profitability === 'UNKNOWN'
   && e.audit.nextPrepCandidate.liveSeam === 'NOT_CONNECTED'
   && e.audit.nextPrepCandidate.canExecute === false
   && e.audit.nextPrepCandidate.blockersBeforeWalkthrough.length >= 3);
 const walkFiles = readdirSync(path.join(WORKTREE, 'packages/knowledge-data/src'))
   .filter((f) => f.endsWith('-walkthrough.ts'));
-check('no gener8 walkthrough file in base; built subjects = files + Honeygain #1',
-  !walkFiles.some((f) => f.startsWith('gener8'))
+check('gener8 walkthrough file built Wave70; built subjects = files + Honeygain #1',
+  walkFiles.some((f) => f.startsWith('gener8'))
   && e.builtSubjects === walkFiles.length + 1,
   `${e.builtSubjects} vs ${walkFiles.length}+1`);
 

@@ -43,15 +43,16 @@ import {
 
 export const WAVE42_EXECUTION = 'DISABLED' as const;
 
-/* Walkthrough subjects built through #18 except Gener8
- * #15 gap flagged not built (Honeygain #1 has
+/* Walkthrough subjects built through #19 (Gener8 #15
+ * gap filled Wave70, TopCashback #19 Wave71; Honeygain #1 has
  * no *-walkthrough.ts file; others do). Surveys #4 covers
  * its seven panels. Derived in the suite from the files. */
 export const BUILT_WALKTHROUGH_SUBJECTS: readonly string[] = [
   'honeygain', 'swagbucks', 'brave-rewards', 'surveys',
   'cointiply', 'kryptex', 'freecash', 'kashkick', 'mistplay',
   'fetch', 'inboxdollars', 'pawns', 'firefaucet',
-  'microsoft-rewards', 'faucetcrypto', 'dutchycorp', 'coingecko-candy',
+  'microsoft-rewards', 'gener8', 'faucetcrypto', 'dutchycorp',
+  'coingecko-candy', 'topcashback',
 ];
 
 export interface EarningNextAudit {

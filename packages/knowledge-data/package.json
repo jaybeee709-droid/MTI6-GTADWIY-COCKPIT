@@ -75,6 +75,8 @@
     "./faucetcrypto-walkthrough": "./src/faucetcrypto-walkthrough.ts",
     "./dutchycorp-walkthrough": "./src/dutchycorp-walkthrough.ts",
     "./coingecko-candy-walkthrough": "./src/coingecko-candy-walkthrough.ts",
+    "./gener8-walkthrough": "./src/gener8-walkthrough.ts",
+    "./topcashback-walkthrough": "./src/topcashback-walkthrough.ts",
     "./freecash-walkthrough": "./src/freecash-walkthrough.ts",
     "./global-search": "./src/global-search.ts",
     "./globe-explore-selector": "./src/globe-explore-selector.ts",
