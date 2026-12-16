@@ -293,9 +293,14 @@ export function screenLockPreferenceText(
 }
 
 export function wakeLockStateText(
-  s: Pick<ScreenLockSnapshot, 'state' | 'reason' | 'screenLockOn'> | null | undefined,
+  s: (Pick<ScreenLockSnapshot, 'state' | 'reason' | 'screenLockOn'>
+    & { supported?: boolean }) | null | undefined,
 ): string {
   if (!s) return 'Wake lock: UNKNOWN — wake-lock state is not available.';
+  /* Wave30: a held/requesting claim from a browser with no Wake
+   * Lock API is contradictory — UNKNOWN, never ACTIVE. */
+  if (s.supported === false && (s.state === 'ACTIVE' || s.state === 'REQUESTING'))
+    return 'Wake lock: UNKNOWN — contradictory snapshot (no Wake Lock API, yet a lock is claimed); no awake claim is made.';
   switch (s.state) {
     case 'ACTIVE':
       return 'Wake lock: ACTIVE — a lock is held, so the screen is being kept lit while this tab is visible.';

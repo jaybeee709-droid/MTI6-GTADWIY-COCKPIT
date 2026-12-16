@@ -1,0 +1,25 @@
+// Wave30 encyclopedia coherence: level==depth over real 2784, malformed/conflicting rows counted not crashed. UNVERIFIED, F2 flag only.
+import { loadBundled, makeChecks, finish } from './workforce-test-helpers.mjs';
+const E = await loadBundled('src/encyclopedia-crosscheck-w30.ts','w30-enc');
+const I = await loadBundled('src/encyclopedia-integrity-depth.ts','w30-enc-int');
+const D = await loadBundled('packages/knowledge-data/src/encyclopedia-data.ts','w30-enc-data');
+const X = await loadBundled('packages/knowledge-data/src/encyclopedia-explorer.ts','w30-enc-x');
+const {check,report}=makeChecks('wave30-encyclopedia-coherence');
+const c=E.crosscheckEncyclopediaCoherence(D.ENCYCLOPEDIA_INDEX,X.ENCYCLOPEDIA_LEVELS);
+console.log('coherence:',JSON.stringify(c));
+check('real 2784 well-formed roots 28',c.total===2784&&c.wellFormed===2784&&c.malformed===0&&c.roots===28);
+check('level==depth everywhere, 0 unreachable',c.levelDepthMismatch.length===0&&c.unreachable===0);
+check('byLevel partitions 2784, 6 levels',Object.values(c.byLevel).reduce((n,x)=>n+x,0)===2784&&Object.keys(c.byLevel).length===6);
+check('violations empty on real rows',E.encyclopediaCoherenceViolations(D.ENCYCLOPEDIA_INDEX,X.ENCYCLOPEDIA_LEVELS).length===0);
+check('truth UNVERIFIED',c.truthState==='UNVERIFIED');
+const row=(id,level,parent,title=id,definition='d')=>({id,title,level,parent,definition});
+const good=[row('f1','FAMILY',''),row('m1','MAJOR_ACTIVITY','f1'),row('t1','TYPE','m1')];
+check('fabricated coherent',E.encyclopediaCoherenceViolations(good,X.ENCYCLOPEDIA_LEVELS).length===0);
+check('level-depth mismatch named',E.crosscheckEncyclopediaCoherence([row('f1','FAMILY',''),row('x1','TYPE','f1')],X.ENCYCLOPEDIA_LEVELS).levelDepthMismatch.includes('x1'));
+check('conflicting duplicate split from exact',(()=>{const r=E.crosscheckEncyclopediaCoherence([...good,row('t1','TYPE','m1','other'),row('m1','MAJOR_ACTIVITY','f1')],X.ENCYCLOPEDIA_LEVELS);return r.duplicateIds.length===2&&r.conflictingDuplicates.length===1;})());
+check('malformed rows counted, no crash',(()=>{const r=E.crosscheckEncyclopediaCoherence([null,42,{id:7,title:9,level:'NOPE',parent:3,definition:null},...good],X.ENCYCLOPEDIA_LEVELS);return r.malformed===3&&r.wellFormed===3&&r.malformedReasons['not-a-record']===2;})());
+check('orphan unreachable',E.crosscheckEncyclopediaCoherence([row('x1','TYPE','ghost')],X.ENCYCLOPEDIA_LEVELS).unreachable===1);
+check('integrity audit survives malformed rows',(()=>{const a=I.auditEncyclopediaRows([null,{id:'a',title:5,level:'FAMILY',parent:'',definition:9}],2,X.ENCYCLOPEDIA_LEVELS);return a.total===2&&Object.values(a.byLevel).reduce((n,x)=>n+x,0)===2;})());
+check('empty measured empty',E.crosscheckEncyclopediaCoherence([],X.ENCYCLOPEDIA_LEVELS).total===0);
+check('deterministic',JSON.stringify(E.crosscheckEncyclopediaCoherence(D.ENCYCLOPEDIA_INDEX,X.ENCYCLOPEDIA_LEVELS))===JSON.stringify(c));
+finish(report());

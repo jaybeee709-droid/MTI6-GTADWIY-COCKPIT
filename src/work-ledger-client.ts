@@ -196,6 +196,9 @@ export function validateLedgerEndpoint(endpoint: unknown): string | null {
   // Wave12: a fragment never reaches the server but can carry a
   // token into logs/records — refused like a query string.
   if (url.hash) return null;
+  /* Wave31: a secret-shaped endpoint path would ride records/logs
+   * exactly like a query token — refused. */
+  if (findSecretShapedValue(url.pathname)) return null;
   return url.toString();
 }
 
@@ -248,6 +251,16 @@ function parseVerification(value: unknown): LedgerChainVerification | null {
   if (value.status === 'TAMPERED' && (value.firstBadWorkId === null || value.firstBadSeq === null)) return null;
   if (value.status !== 'TAMPERED' && (value.firstBadWorkId !== null || value.firstBadSeq !== null)) return null;
   if (value.status === 'EMPTY' && value.checked !== 0) return null;
+  /* Wave31 consistency: EMPTY carries no legacy rows; VALID /
+   * LEGACY must have checked at least one row (an empty chain
+   * upgraded to VALID is exactly the overclaim this client
+   * refuses); legacy rows are a subset of checked rows; a
+   * TAMPERED first-bad id must be non-blank. */
+  if (value.status === 'EMPTY' && value.legacy !== 0) return null;
+  if ((value.status === 'VALID' || value.status === 'LEGACY') && value.checked === 0) return null;
+  if (value.legacy > value.checked) return null;
+  if (typeof value.firstBadWorkId === 'string' && !value.firstBadWorkId.trim()) return null;
+  if (findSecretShapedValue(value.detail)) return null;
   return {
     status: value.status as LedgerChainVerification['status'],
     checked: value.checked,
@@ -310,7 +323,8 @@ export function createWorkLedgerReadClient(config: LedgerClientConfig = {}): Wor
       return fail(op, 'INVALID_REQUEST', 'Read payload contains a secret-shaped value — refused before any call.');
     }
     const token = config.getSessionToken ? await config.getSessionToken() : null;
-    if (typeof token !== 'string' || token.trim().length === 0 || /\s/.test(token)) {
+    if (typeof token !== 'string' || token.trim().length === 0 ||
+        /[\s\u0000-\u001f\u007f]/.test(token)) {
       // Unauthenticated is denied here, before transport; the server
       // independently denies unauthenticated ledger.* (R1).
       return fail(op, 'AUTH_REQUIRED', 'No valid session token — unauthenticated Ledger reads are denied. No call made.');
@@ -422,6 +436,13 @@ export function createWorkLedgerReadClient(config: LedgerClientConfig = {}): Wor
           // this client will present as truth.
           if (row.verdict === 'DENY' && row.proceeded) return null;
           if (row.verdict === 'WOULD-DENY' && row.proceeded && !row.ownerAuthorized) return null;
+          /* Wave31: live shadow rows get the batch audit's
+           * future/enforcement checks too — a future-dated row is
+           * not evidence, and no row may claim enforcement on. */
+          if (row.at > Date.now() + 5 * 60_000) return null;
+          for (const f of ['enforcement', 'gate', 'dualWrite', 'sent'] as const)
+            if (f in row && row[f] !== false) return null;
+          if (row.proceedBasis !== undefined && typeof row.proceedBasis !== 'string') return null;
         }
         return data.shadow as LedgerShadowRecord[];
       }),

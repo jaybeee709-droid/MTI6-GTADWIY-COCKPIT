@@ -18,10 +18,15 @@ export type WakeAgreement =
   | 'UNKNOWN_PREFERENCE' | 'UNKNOWN_STATE';
 
 export function wakeAgreement(
-  s: Pick<ScreenLockSnapshot, 'screenLockOn' | 'preferenceKnown' | 'state'>
+  s: (Pick<ScreenLockSnapshot, 'screenLockOn' | 'preferenceKnown' | 'state'>
+    & { supported?: boolean })
     | null | undefined,
 ): WakeAgreement {
   if (!s || !s.preferenceKnown) return 'UNKNOWN_PREFERENCE';
+  /* Wave30: ACTIVE/REQUESTING on a browser with no Wake Lock API
+   * is a contradictory snapshot, never AGREE_AWAKE. */
+  if (s.supported === false && (s.state === 'ACTIVE' || s.state === 'REQUESTING'))
+    return 'UNKNOWN_STATE';
   switch (s.state) {
     case 'ACTIVE': return s.screenLockOn ? 'DIVERGENT_HELD' : 'AGREE_AWAKE';
     case 'RELEASED': return s.screenLockOn ? 'AGREE_SLEEP_ALLOWED' : 'DIVERGENT_RELEASED';

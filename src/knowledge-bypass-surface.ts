@@ -86,8 +86,21 @@ export function isWorkforcePatternPath(path: string): boolean {
  *  must not evade the pin or the workforce pattern. */
 export function normalizeImporterPath(path: string): string {
   if (typeof path !== 'string') return '';
-  return path.replace(/\\/g, '/').replace(/\/{2,}/g, '/')
-    .replace(/^\.\//, '').replace(/^\//, '');
+  /* Wave30: evasion spellings must land on the same pin —
+   * surrounding whitespace, percent-encoded separators/dots,
+   * repeated ./, and . / .. segments resolved lexically
+   * (src/workforce/../mission-executors.ts is the remainder
+   * importer, src/screens/../workforce/x is workforce-pattern).
+   * .. above the root is dropped, never kept as a segment. */
+  const decoded = path.trim()
+    .replace(/%2f/gi, '/').replace(/%5c/gi, '\\').replace(/%2e/gi, '.');
+  const parts: string[] = [];
+  for (const seg of decoded.replace(/\\/g, '/').split('/')) {
+    if (!seg || seg === '.') continue;
+    if (seg === '..') { parts.pop(); continue; }
+    parts.push(seg);
+  }
+  return parts.join('/');
 }
 
 export function classifyKnowledgeImporter(

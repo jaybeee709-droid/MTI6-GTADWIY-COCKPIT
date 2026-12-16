@@ -495,11 +495,23 @@ export function checkBrowserFetchUrl(
     if (tagIdx >= 0) {
       return { ...refuse('REFUSED_OFF_ALLOWLIST', 'Tag archives are outside the scope — development only.'), page };
     }
-    if (archiveIdx >= 0) {
-      const branch = (segments[archiveIdx + 3] ?? '').replace(/\.(zip|tar\.gz)$/, '');
-      if (branch !== BROWSER_FETCH_ALLOWED_BRANCH) {
-        return { ...refuse('REFUSED_OFF_ALLOWLIST', 'Branch is outside the scope — development only. No main, no production.'), page };
+    /* Wave31: archive/<ref>.zip (no refs/heads) names main/a tag
+     * just as directly and previously passed; the ONLY archive
+     * shape in scope is archive/refs/heads/development.(zip|tar.gz).
+     * commit/<sha> and releases/<tag> name no branch at all — a
+     * main commit / release snapshot is not development context. */
+    const archiveAnyIdx = segments.findIndex((seg) => seg === 'archive');
+    if (archiveAnyIdx >= 0) {
+      const shapeOk = archiveIdx === archiveAnyIdx &&
+        (segments[archiveAnyIdx + 3] === `${BROWSER_FETCH_ALLOWED_BRANCH}.zip` ||
+         segments[archiveAnyIdx + 3] === `${BROWSER_FETCH_ALLOWED_BRANCH}.tar.gz`) &&
+        segments.length === archiveAnyIdx + 4;
+      if (!shapeOk) {
+        return { ...refuse('REFUSED_OFF_ALLOWLIST', 'Archive shape is outside the scope — development only. No main, no production.'), page };
       }
+    }
+    if (segments.some((seg) => seg === 'commit' || seg === 'releases')) {
+      return { ...refuse('REFUSED_OFF_ALLOWLIST', 'Commit/release shapes name no branch — outside the scope, development only.'), page };
     }
     if (branchIdx >= 0) {
       const branch = segments[branchIdx + 1] ?? '';

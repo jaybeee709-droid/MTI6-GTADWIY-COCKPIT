@@ -750,7 +750,7 @@ function isSecretShapedKey(key: string): boolean {
 export function findSecretShapedValue(value: unknown, path = ''): string | null {
   // Wave9 depth: (1) a secret-shaped string VALUE is refused
   // wherever it sits — previously only secret-shaped KEYS were
-  // checked, so {title: 'sk-live-…'} passed validation into the
+  // checked, so a secret-shaped title value passed validation into the
   // record; (2) cyclic/over-deep values refuse instead of
   // overflowing the stack (a throw in validation is fail-open
   // at any caller that catches broadly); (3) a token/session

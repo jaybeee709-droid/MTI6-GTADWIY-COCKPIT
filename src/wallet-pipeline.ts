@@ -1246,6 +1246,19 @@ export function auditWalletReadSetDepth(
   const byFreshness: Record<string, number> = {};
   const byHeight = new Map<string, string>();
   const latestByNetwork = new Map<string, { fetchedAt: number; height: number }>();
+  /* Wave31: the same network+symbol cannot be MEASURED and
+   * NOT_CONNECTED/NO_DATA in one honest set — one of the two
+   * claims about connection state is fabricated. */
+  const statesByPair = new Map<string, Set<string>>();
+  for (const r of base.honest) {
+    const pair = `${r.network}|${r.symbol}`;
+    const set = statesByPair.get(pair) ?? new Set<string>();
+    set.add(r.state);
+    statesByPair.set(pair, set);
+  }
+  for (const [pair, set] of statesByPair)
+    if (set.has('MEASURED') && set.size > 1)
+      violations.push(`pair-state-contradiction:${pair.split('|')[0]}`);
   for (const r of base.honest) {
     byState[r.state] = (byState[r.state] ?? 0) + 1;
     byFreshness[r.freshness] = (byFreshness[r.freshness] ?? 0) + 1;
@@ -1254,7 +1267,16 @@ export function auditWalletReadSetDepth(
     else if (seam.symbol !== r.symbol)
       violations.push(`symbol-mismatch:${r.network}`);
     if (r.state !== 'MEASURED') continue;
-    if (!r.source.startsWith('https://'))
+    /* Wave31: source must be a clean https URL — credentials,
+     * query, or fragment in a recorded source are a secret-riding
+     * channel, and a bare 'https://' prefix proved nothing. */
+    let sourceOk = false;
+    try {
+      const u = new URL(r.source);
+      sourceOk = u.protocol === 'https:' && !u.username && !u.password &&
+        !u.search && !u.hash && u.hostname.includes('.');
+    } catch { sourceOk = false; }
+    if (!sourceOk)
       violations.push(`measured-source-not-https:${r.network}`);
     if (seam && r.amount !== null && r.rawUnits !== null) {
       let rendered: string | null = null;

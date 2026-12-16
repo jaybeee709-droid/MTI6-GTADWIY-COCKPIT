@@ -48,6 +48,8 @@ import { MistplayWalkthroughPanel } from './MistplayWalkthroughPanel';
 import { FetchWalkthroughPanel } from './FetchWalkthroughPanel';
 import { InboxDollarsWalkthroughPanel } from './InboxDollarsWalkthroughPanel';
 import { PawnsWalkthroughPanel } from './PawnsWalkthroughPanel';
+import { FireFaucetWalkthroughPanel } from './FireFaucetWalkthroughPanel';
+import { MicrosoftRewardsWalkthroughPanel } from './MicrosoftRewardsWalkthroughPanel';
 import { EarningsLedgerReconPanel } from './EarningsLedgerReconPanel';
 import { EARN, EarnBadge, goldTrim, heroGradient } from './earnings-design';
 import { MiningGiftPanel } from './MiningGiftPanel';
@@ -271,6 +273,10 @@ export const EarningsWorld: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
       <InboxDollarsWalkthroughPanel />
       {/* Walkthrough #12 (Wave18): Pawns.app, queue 2 after Fetch #10. */}
       <PawnsWalkthroughPanel />
+      {/* Walkthrough #13 (Wave28): FireFaucet, queue 3 after Fetch #10. */}
+      <FireFaucetWalkthroughPanel />
+      {/* Walkthrough #14 (Wave35): Microsoft Rewards, queue 4 after Fetch #10; #13 FireFaucet assumed Wave28 parallel. */}
+      <MicrosoftRewardsWalkthroughPanel />
       <CityModePanel />
       {/* Lane 31: venture evidence vs mining earnings ledger,
           reconciled by reference — one recorded-payout truth. */}

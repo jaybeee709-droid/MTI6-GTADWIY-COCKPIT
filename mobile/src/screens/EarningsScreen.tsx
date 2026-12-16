@@ -18,6 +18,8 @@ import MistplayWalkthroughPanel from '../components/MistplayWalkthroughPanel';
 import FetchWalkthroughPanel from '../components/FetchWalkthroughPanel';
 import InboxDollarsWalkthroughPanel from '../components/InboxDollarsWalkthroughPanel';
 import PawnsWalkthroughPanel from '../components/PawnsWalkthroughPanel';
+import FireFaucetWalkthroughPanel from '../components/FireFaucetWalkthroughPanel';
+import MicrosoftRewardsWalkthroughPanel from '../components/MicrosoftRewardsWalkthroughPanel';
 import MiningGiftPanel from '../components/MiningGiftPanel';
 import MiningSourcesPanel from '../components/MiningSourcesPanel';
 import EarningSourcesPanel from '../components/EarningSourcesPanel';
@@ -328,6 +330,10 @@ export default function EarningsScreen() {
       <InboxDollarsWalkthroughPanel />
       {/* Walkthrough #12 parity: Pawns.app, same registry. */}
       <PawnsWalkthroughPanel />
+      {/* Walkthrough #13 parity: FireFaucet, same registry. */}
+      <FireFaucetWalkthroughPanel />
+      {/* Walkthrough #14 parity: Microsoft Rewards, same registry; #13 assumed Wave28. */}
+      <MicrosoftRewardsWalkthroughPanel />
       <CityModePanel />
       <EarningsLedgerReconPanel />
       <IntelFabricPanel />

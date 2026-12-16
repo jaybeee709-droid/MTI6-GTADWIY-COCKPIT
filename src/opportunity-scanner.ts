@@ -124,8 +124,20 @@ const FORBIDDEN_OBSERVATION_FIELDS = [
 ] as const;
 function carriesForbiddenFigure(rec: unknown): boolean {
   if (!rec || typeof rec !== 'object') return true;
-  const r = rec as Record<string, unknown>;
-  return FORBIDDEN_OBSERVATION_FIELDS.some((f) => r[f] !== undefined && r[f] !== null && r[f] !== false);
+  /* Wave31: deep — a figure nested in radar/evidence/meta
+   * quarantines exactly like a top-level one (the relayed audit
+   * already scanned deep; the stored-record path did not). */
+  const found: string[] = [];
+  deepForbiddenObservationFields(rec, '', found, new Set());
+  return found.length > 0;
+}
+
+/* Wave31: a return figure in TEXT ("APY 42%", "12% yield") is a
+ * figure even with no apy field — titles/details must not carry
+ * what the field quarantine forbids. */
+const FIGURE_TEXT = /\b(?:apy|return|yield|earnings)\b[^.]{0,24}?\d+(?:\.\d+)?\s*%|\d+(?:\.\d+)?\s*%\s*(?:apy|return|yield|earnings)\b/i;
+function carriesFigureText(...texts: unknown[]): boolean {
+  return texts.some((t) => typeof t === 'string' && FIGURE_TEXT.test(t));
 }
 export const OBSERVATION_FUTURE_SKEW_MS = 5 * 60_000;
 
@@ -143,6 +155,7 @@ export function scannerBoard(limit = 60): {
   const seenIds = new Set<string>();
   for (const s of signals) {
     if (carriesForbiddenFigure(s) || seenIds.has(`sig-${s.id}`) ||
+        carriesFigureText(s.entity, Array.isArray(s.evidence) ? s.evidence[0] : null) ||
         (typeof s.observedAt === 'number' && s.observedAt > now + OBSERVATION_FUTURE_SKEW_MS)) {
       quarantinedCount += 1;
       continue;
@@ -175,8 +188,8 @@ export function scannerBoard(limit = 60): {
     const recordedAtEarly = [o.updatedAt, o.createdAt].find(
       (v): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0,
     );
-    if (carriesForbiddenFigure(o) || carriesForbiddenFigure(o.radar) ||
-        seenIds.has(`opp-${o.id}`) ||
+    if (carriesForbiddenFigure(o) || seenIds.has(`opp-${o.id}`) ||
+        carriesFigureText(o.title) ||
         (recordedAtEarly !== undefined && recordedAtEarly > now + OBSERVATION_FUTURE_SKEW_MS)) {
       quarantinedCount += 1;
       continue;
@@ -206,7 +219,11 @@ export function scannerBoard(limit = 60): {
       observedAt: recordedAt ?? 0,
       detail:
         `Pipeline: ${stage}` +
-        (cappedFrom ? ' (recorded state past the PREPARED cap — capped, never EXECUTED)' : '') +
+        (cappedFrom && stage === 'PREPARED'
+          ? ' (recorded state past the PREPARED cap — capped, never EXECUTED)'
+          : cappedFrom
+            ? ' (unrecognized recorded state — reads DISCOVERED, never promoted)'
+            : '') +
         ` · UNVERIFIED — advances only through Daniel's gate.` +
         (recordedAt ? '' : ' Recorded time UNKNOWN.'),
       pipelineStage: stage,
@@ -219,9 +236,16 @@ export function scannerBoard(limit = 60): {
     if (b.sourceCount !== a.sourceCount) return b.sourceCount - a.sourceCount;
     return b.observedAt - a.observedAt;
   });
+  /* Wave31: limit is clamped honest (NaN/negative used to slice
+   * silently wrong) and laneCounts describe the RETURNED board,
+   * so lane sum == entries shown, never a hidden larger total. */
+  const safeLimit = Number.isFinite(limit)
+    ? Math.min(500, Math.max(0, Math.floor(limit)))
+    : 0;
+  const shown = entries.slice(0, safeLimit);
   const laneCounts: Record<string, number> = {};
-  for (const e of entries) laneCounts[e.lane] = (laneCounts[e.lane] ?? 0) + 1;
-  return { entries: entries.slice(0, limit), laneCounts, signalCount: signals.length, candidateCount, quarantinedCount };
+  for (const e of shown) laneCounts[e.lane] = (laneCounts[e.lane] ?? 0) + 1;
+  return { entries: shown, laneCounts, signalCount: signals.length, candidateCount, quarantinedCount };
 }
 
 /** Honesty guard over a scanner board (checker surface): no
@@ -249,6 +273,7 @@ export function scannerObservationViolations(
         !Number.isFinite(e.sourceCount) || e.sourceCount < 0)
       bad.push(`count-not-honest:${e.id}`);
     if ('return' in e || 'apy' in e || 'score' in e) bad.push(`forbidden-field:${e.id}`);
+    if (carriesFigureText(e.title, e.detail)) bad.push(`figure-in-text:${e.id}`);
   }
   return bad;
 }
@@ -322,6 +347,7 @@ export function auditRelayedOpportunityEntries(
     else if (seenIds.has(e.id)) reasons.push('duplicate-id');
     else seenIds.add(e.id);
     if (typeof e.title !== 'string' || !e.title.trim()) reasons.push('title-missing');
+    if (carriesFigureText(e.title, e.detail)) reasons.push('figure-in-text');
     if (clampOpportunityStage(e.pipelineStage as string | undefined).cappedFrom !== null ||
         (typeof e.pipelineStage === 'string' && e.pipelineStage !== clampOpportunityStage(e.pipelineStage).stage))
       reasons.push('stage-past-prepared-cap');

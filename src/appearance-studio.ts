@@ -74,8 +74,11 @@ export function snapshotAppearance(a: AppearanceSettings): AppearanceSnapshot {
    * REFERENCE (an owner-library id, never bytes or a URL). It is
    * re-resolved against real media at apply time and dropped to
    * null there if it names nothing the owner has. */
+  /* Wave30: the kept reference must be an owner-library id shape
+   * (same SAFE_ID law as media ids) — a URL, path, or data: string
+   * is not a reference and must not ride a snapshot or an export. */
   if (snapshot.activeWallpaper === null && typeof a?.activeWallpaper === 'string'
-    && a.activeWallpaper.length > 0 && a.activeWallpaper.length <= 128) {
+    && /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(a.activeWallpaper)) {
     snapshot.activeWallpaper = a.activeWallpaper;
   }
   return snapshot;
@@ -225,14 +228,23 @@ export interface PresetImportResult {
   error: string | null;
 }
 
-function countForbiddenKeys(v: unknown, depth = 0): number {
-  if (depth > 6 || !isRecord(v)) return 0;
+/* Wave30: exact count at ANY depth, each key once. The old
+ * recursive counter stopped at depth 6 (deep smuggling went
+ * unreported) and double-counted keys inside arrays. The bundle
+ * is size-capped before parse, so an explicit stack over the
+ * parsed tree is bounded and cannot recurse-overflow. */
+function countForbiddenKeys(v: unknown): number {
   let n = 0;
-  for (const [k, val] of Object.entries(v)) {
-    if ((FORBIDDEN_PRESET_KEYS as readonly string[]).includes(k)) n += 1;
-    n += countForbiddenKeys(val, depth + 1);
-    if (Array.isArray(val)) {
-      for (const item of val) n += countForbiddenKeys(item, depth + 1);
+  const stack: unknown[] = [v];
+  const seen = new Set<object>();
+  while (stack.length) {
+    const cur = stack.pop();
+    if (!cur || typeof cur !== 'object' || seen.has(cur)) continue;
+    seen.add(cur);
+    if (Array.isArray(cur)) { stack.push(...cur); continue; }
+    for (const [k, val] of Object.entries(cur as Record<string, unknown>)) {
+      if ((FORBIDDEN_PRESET_KEYS as readonly string[]).includes(k)) n += 1;
+      stack.push(val);
     }
   }
   return n;

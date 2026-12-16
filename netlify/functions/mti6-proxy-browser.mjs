@@ -170,13 +170,35 @@ export function checkBrowserFetchAllowlist(rawUrl) {
     // Wave8+Wave9 union: every branch-bearing segment shape
     // (raw/blame/edit/find/new/upload/delete/compare included)
     // must name development, as must archive/refs/heads/<branch>.
+    // Wave31 parity: ;-parameters on any segment and .. range
+    // segments are path confusion (client refused these first).
+    if (url.pathname.includes(";")) {
+      return { ok: false, code: "REFUSED_SSRF_GUARD", reason: "Path parameters are refused (path-confusion guard)." };
+    }
+    if (segments.some((seg) => seg.includes("...") || seg.includes(".."))) {
+      return { ok: false, code: "REFUSED_OFF_ALLOWLIST", reason: "Ref ranges are outside the scope — development only. No main, no production." };
+    }
     const branchIdx = segments.findIndex((s) => ["tree", "blob", "commits", "raw", "blame", "edit", "find", "new", "upload", "delete", "compare"].includes(s));
     const archiveIdx = segments.findIndex((s, i) => s === "archive" && segments[i + 1] === "refs" && segments[i + 2] === "heads");
-    if (archiveIdx >= 0) {
-      const branch = (segments[archiveIdx + 3] ?? "").replace(/\.(zip|tar\.gz)$/, "");
-      if (branch !== BROWSER_FETCH_ALLOWED_BRANCH) {
-        return { ok: false, code: "REFUSED_OFF_ALLOWLIST", reason: "Branch is outside the scope — development only. No main, no production." };
+    const tagIdx = segments.findIndex((seg, i) => seg === "archive" && segments[i + 1] === "refs" && segments[i + 2] === "tags");
+    if (tagIdx >= 0) {
+      return { ok: false, code: "REFUSED_OFF_ALLOWLIST", reason: "Tag archives are outside the scope — development only." };
+    }
+    // Wave31: only archive/refs/heads/development.(zip|tar.gz) is
+    // in scope; archive/<ref>.zip, commit/<sha>, releases/<tag>
+    // name main/a tag/no branch and refuse (client parity).
+    const archiveAnyIdx = segments.findIndex((seg) => seg === "archive");
+    if (archiveAnyIdx >= 0) {
+      const shapeOk = archiveIdx === archiveAnyIdx &&
+        (segments[archiveAnyIdx + 3] === `${BROWSER_FETCH_ALLOWED_BRANCH}.zip` ||
+         segments[archiveAnyIdx + 3] === `${BROWSER_FETCH_ALLOWED_BRANCH}.tar.gz`) &&
+        segments.length === archiveAnyIdx + 4;
+      if (!shapeOk) {
+        return { ok: false, code: "REFUSED_OFF_ALLOWLIST", reason: "Archive shape is outside the scope — development only. No main, no production." };
       }
+    }
+    if (segments.some((seg) => seg === "commit" || seg === "releases")) {
+      return { ok: false, code: "REFUSED_OFF_ALLOWLIST", reason: "Commit/release shapes name no branch — outside the scope, development only." };
     }
     if (branchIdx >= 0) {
       const branch = segments[branchIdx + 1] ?? "";

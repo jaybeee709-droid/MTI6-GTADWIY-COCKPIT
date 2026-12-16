@@ -24,9 +24,15 @@ export function auditEncyclopediaRows(
   declaredTotal: number,
   levels: readonly string[],
 ): EncyclopediaStructuralAudit {
+  /* Wave30: non-record relayed rows become empty rows so every
+   * partition still sums to total and nothing crashes. */
+  const safeRows: EncyclopediaRowLike[] = rows.map((r) =>
+    r && typeof r === 'object'
+      ? r
+      : { id: '', title: '', level: '', parent: '', definition: '' });
   const byId = new Map<string, EncyclopediaRowLike>();
   const duplicateIds: string[] = [];
-  for (const r of rows) {
+  for (const r of safeRows) {
     if (byId.has(r.id)) duplicateIds.push(r.id);
     else byId.set(r.id, r);
   }
@@ -38,11 +44,14 @@ export function auditEncyclopediaRows(
   const emptyTitles: string[] = [];
   let roots = 0;
   let definitionsPresent = 0;
-  for (const r of rows) {
-    byLevel[r.level] = (byLevel[r.level] ?? 0) + 1;
-    if (!levels.includes(r.level)) unknownLevels.push(r.id);
-    if (!r.title || !r.title.trim()) emptyTitles.push(r.id);
-    if (r.definition && r.definition.trim()) definitionsPresent += 1;
+  for (const r of safeRows) {
+    /* Wave30: relayed rows may be malformed at runtime despite
+     * the type — count them, never crash the audit on .trim(). */
+    const level = typeof r?.level === 'string' ? r.level : '';
+    byLevel[level] = (byLevel[level] ?? 0) + 1;
+    if (!levels.includes(level)) unknownLevels.push(r.id);
+    if (typeof r?.title !== 'string' || !r.title.trim()) emptyTitles.push(r.id);
+    if (typeof r?.definition === 'string' && r.definition.trim()) definitionsPresent += 1;
     if (!r.parent) {
       roots += 1;
       if (r.level !== levels[0]) parentLevelViolations.push(r.id);
@@ -51,19 +60,19 @@ export function auditEncyclopediaRows(
     if (r.parent === r.id) { selfParentIds.push(r.id); continue; }
     const parent = byId.get(r.parent);
     if (!parent) { orphanIds.push(r.id); continue; }
-    const li = levels.indexOf(r.level);
+    const li = levels.indexOf(level);
     const pi = levels.indexOf(parent.level);
     if (li >= 0 && pi >= 0 && pi !== li - 1) parentLevelViolations.push(r.id);
   }
   const cycleIds: string[] = [];
-  for (const r of rows) {
+  for (const r of safeRows) {
     const seen = new Set<string>();
     let cur: EncyclopediaRowLike | undefined = r;
     let cyclic = false;
     while (cur && cur.parent) {
       if (seen.has(cur.id)) { cyclic = true; break; }
       seen.add(cur.id);
-      if (seen.size > rows.length) { cyclic = true; break; }
+      if (seen.size > safeRows.length) { cyclic = true; break; }
       cur = byId.get(cur.parent);
     }
     if (cyclic) cycleIds.push(r.id);

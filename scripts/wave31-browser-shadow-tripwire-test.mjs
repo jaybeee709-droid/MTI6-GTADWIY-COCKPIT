@@ -1,0 +1,24 @@
+// Wave31 Browser Stage0 shadow: URL shape matrix (archive/commit/release/main refuse), allowed never true, fetch tripwire exactly 0.
+import { installLocalStorageShim, loadBundled, makeChecks, finish, freshPorts } from './workforce-test-helpers.mjs';
+installLocalStorageShim();
+let fetchCalls=0; globalThis.fetch=()=>{fetchCalls+=1;throw new Error('TRIPWIRE live fetch');};
+const B = await loadBundled('src/browser-crosscheck-w31.ts','w31-browser');
+const M = await loadBundled('src/workforce/browser-manager.ts','w31-browser-mgr');
+const ports = await loadBundled('src/workforce/ports.ts','w31-ports');
+const {check,report}=makeChecks('wave31-browser-shadow-tripwire');
+const a=B.auditBrowserW31(); console.log('audit:',JSON.stringify(a));
+check('development shapes pass',a.allowedShapesPass===a.allowedShapesTotal&&a.allowedShapesTotal===6);
+check('main/archive/commit/release shapes refuse',a.refusedShapesRefused===a.refusedShapesTotal&&a.refusedShapesTotal===11,`${a.refusedShapesRefused}/${a.refusedShapesTotal}`);
+check('liveFetch false, Stage1/2 absent',a.liveFetch===false&&a.stage12Absent.includes('SIGN_IN')&&a.stage12Absent.includes('SUBMIT_FORM'));
+M.enableBrowserFetchClass(M.BROWSER_FETCH_SHADOW_GRANT);
+const honest={allowed:false,verdict:'WOULD_ALLOW',mode:'SHADOW_OBSERVE',execution:'WITHHELD_SHADOW',refusalCode:null,fetchPlan:null,reason:'shadow'};
+check('violations empty on honest shadow record',B.browserW31Violations([honest]).length===0,B.browserW31Violations([honest]).join(','));
+const {permission}=freshPorts(ports);
+const REPO='jaybeee709-droid/MTI6-GTADWIY-COCKPIT';
+const gate=(url)=>M.runBrowserFetchGate({actor:{kind:'owner',id:'owner',verifiedIdentity:false},missionWorkId:'work-1',missionApproved:true,missionNamesThisFetch:true,url,scope:{actor:'owner',toolSet:['browser-fetch'],accessKinds:['READ'],missionBinding:'work-1',notBefore:null,notAfter:null,revoked:false},counters:{missionFetchesThisHour:0,actorFetchesToday:0,hostFetchesThisHour:0},question:'What?'},permission);
+const dev=gate(`https://github.com/${REPO}/tree/development/README.md`);
+check('gate dev WOULD_ALLOW allowed=false withheld',dev.verdict==='WOULD_ALLOW'&&dev.allowed===false&&dev.execution==='WITHHELD_SHADOW');
+const arc=gate(`https://github.com/${REPO}/archive/main.zip`);
+check('gate archive/main.zip WOULD_DENY allowed=false',arc.verdict==='WOULD_DENY'&&arc.allowed===false);
+check('fetch tripwire exactly 0',fetchCalls===0);
+finish(report());
