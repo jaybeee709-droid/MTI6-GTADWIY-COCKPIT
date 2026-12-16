@@ -114,16 +114,40 @@ function loadOpps(): OppLoose[] {
   }
 }
 
+/* Wave12 observation quarantine: a stored record carrying a
+ * return/APY/score figure, a future-dated observation, or a
+ * duplicate id is excluded and counted — never shown, never
+ * repaired. Observation only; pipeline cap stays PREPARED. */
+const FORBIDDEN_OBSERVATION_FIELDS = [
+  'apy', 'apyPct', 'return', 'returnPct', 'expectedReturn',
+  'earnings', 'score', 'confidence', 'canExecute',
+] as const;
+function carriesForbiddenFigure(rec: unknown): boolean {
+  if (!rec || typeof rec !== 'object') return true;
+  const r = rec as Record<string, unknown>;
+  return FORBIDDEN_OBSERVATION_FIELDS.some((f) => r[f] !== undefined && r[f] !== null && r[f] !== false);
+}
+export const OBSERVATION_FUTURE_SKEW_MS = 5 * 60_000;
+
 export function scannerBoard(limit = 60): {
   entries: ScannerEntry[];
   laneCounts: Record<string, number>;
   signalCount: number;
   candidateCount: number;
+  quarantinedCount: number;
 } {
   const now = Date.now();
   const entries: ScannerEntry[] = [];
   const signals = loadSignals();
+  let quarantinedCount = 0;
+  const seenIds = new Set<string>();
   for (const s of signals) {
+    if (carriesForbiddenFigure(s) || seenIds.has(`sig-${s.id}`) ||
+        (typeof s.observedAt === 'number' && s.observedAt > now + OBSERVATION_FUTURE_SKEW_MS)) {
+      quarantinedCount += 1;
+      continue;
+    }
+    seenIds.add(`sig-${s.id}`);
     const observedAt =
       typeof s.observedAt === 'number' && Number.isFinite(s.observedAt) && s.observedAt > 0
         ? s.observedAt
@@ -148,6 +172,16 @@ export function scannerBoard(limit = 60): {
   let candidateCount = 0;
   for (const o of loadOpps()) {
     if (!o.radar || typeof o.id !== 'string' || typeof o.title !== 'string') continue;
+    const recordedAtEarly = [o.updatedAt, o.createdAt].find(
+      (v): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0,
+    );
+    if (carriesForbiddenFigure(o) || carriesForbiddenFigure(o.radar) ||
+        seenIds.has(`opp-${o.id}`) ||
+        (recordedAtEarly !== undefined && recordedAtEarly > now + OBSERVATION_FUTURE_SKEW_MS)) {
+      quarantinedCount += 1;
+      continue;
+    }
+    seenIds.add(`opp-${o.id}`);
     candidateCount += 1;
     const protoName =
       typeof o.protocolRef === 'object' && o.protocolRef ? o.protocolRef.name : undefined;
@@ -187,7 +221,7 @@ export function scannerBoard(limit = 60): {
   });
   const laneCounts: Record<string, number> = {};
   for (const e of entries) laneCounts[e.lane] = (laneCounts[e.lane] ?? 0) + 1;
-  return { entries: entries.slice(0, limit), laneCounts, signalCount: signals.length, candidateCount };
+  return { entries: entries.slice(0, limit), laneCounts, signalCount: signals.length, candidateCount, quarantinedCount };
 }
 
 /** Honesty guard over a scanner board (checker surface): no
@@ -197,7 +231,14 @@ export function scannerObservationViolations(
   board: ReturnType<typeof scannerBoard> = scannerBoard(),
 ): string[] {
   const bad: string[] = [];
+  const seenEntryIds = new Set<string>();
   for (const e of board.entries) {
+    if (seenEntryIds.has(e.id)) bad.push(`duplicate-entry:${e.id}`);
+    seenEntryIds.add(e.id);
+    if (typeof e.observedAt !== 'number' || !Number.isFinite(e.observedAt) || e.observedAt < 0)
+      bad.push(`observedAt-invalid:${e.id}`);
+    else if (e.observedAt > Date.now() + OBSERVATION_FUTURE_SKEW_MS)
+      bad.push(`observedAt-future:${e.id}`);
     if (clampOpportunityStage(e.pipelineStage).cappedFrom !== null)
       bad.push(`stage-past-cap:${e.id}`);
     if (!BOARD_VOCAB.has(e.boardState.replace(/ /g, '_'))) bad.push(`board-vocab:${e.id}`);

@@ -12,7 +12,7 @@ section states below are the shell states from `mobile/src/data/sections.ts`.
 
 - Web worlds (`src/app-types.tsx` WORLDS): **25**
 - Mobile sections: **25** (4 content tabs + 21 stack; plus the Sections/Deck container, not a section)
-- Mobile screen files: **26** · component files: **52**
+- Mobile screen files: **26** · component files: **54**
 - Dedicated parity: **25/25** web worlds · embedded-only: **0** · gap: **0**
 
 ## Web world → mobile
@@ -47,11 +47,11 @@ section states below are the shell states from `mobile/src/data/sections.ts`.
 
 ## Shared packages/knowledge-data
 
-- Modules: **113** · package exports: **113** · unexported: **none**
-- Imported by both web and mobile: **79**
-- Web-only imports (26): `api-registry-catalog-1`, `api-registry-catalog-2`, `api-registry-catalog-3`, `api-registry-types`, `batch-c-data`, `beacons`, `bot-harvester-rotation`, `bot-verification-pipeline`, `earnings-immersive`, `earnings-sitemap`, `earnings-universal-dashboard`, `encyclopedia-evidence`, `encyclopedia-index`, `encyclopedia-provenance`, `entity-data`, `globe-explore-selector`, `kl-domain-proposals`, `level-curve`, `live-data-dexdepth`, `mining-catalogue`, `mining-live`, `mission-control`, `opportunity-readiness`, `principal-aliases`, `property-discovery`, `subaction-b-data`
+- Modules: **117** · package exports: **116** · unexported: **transit-geo-seams**
+- Imported by both web and mobile: **80**
+- Web-only imports (27): `api-registry-catalog-1`, `api-registry-catalog-2`, `api-registry-catalog-3`, `api-registry-types`, `batch-c-data`, `beacons`, `bot-harvester-rotation`, `bot-verification-pipeline`, `earnings-immersive`, `earnings-sitemap`, `earnings-universal-dashboard`, `encyclopedia-evidence`, `encyclopedia-index`, `encyclopedia-provenance`, `entity-data`, `globe-explore-selector`, `kl-domain-proposals`, `level-curve`, `live-data-dexdepth`, `mining-catalogue`, `mining-live`, `mission-control`, `opportunity-readiness`, `principal-aliases`, `property-discovery`, `subaction-b-data`, `transit-geo-seams`
 - Mobile-only imports (0): none
-- Imported by neither directly (8, may be re-exported internally): `api-tier15-candidates`, `api-tier15-seam`, `api-tier16-candidates`, `api-tier16-seam`, `api-tier17-candidates`, `api-tier17-seam`, `api-tier18-candidates`, `api-tier18-seam`
+- Imported by neither directly (10, may be re-exported internally): `api-tier15-candidates`, `api-tier15-seam`, `api-tier16-candidates`, `api-tier16-seam`, `api-tier17-candidates`, `api-tier17-seam`, `api-tier18-candidates`, `api-tier18-seam`, `api-tier19-candidates`, `api-tier19-seam`
 
 Web-only here means mobile does not import that module yet — a parity
 backlog signal, not proof the surface is missing (it may be covered by
@@ -59,17 +59,17 @@ another shared module).
 
 ## Mobile truth-label census (occurrences in mobile/src)
 
-- NOT_CONNECTED: 190
+- NOT_CONNECTED: 202
 - SESSION_ONLY_NOT_PERSISTED: 14
-- NO_DATA: 128
-- UNMEASURED: 21
-- UNVERIFIED: 131
-- UNKNOWN: 300
-- UNAVAILABLE: 29
-- DISABLED: 52
+- NO_DATA: 136
+- UNMEASURED: 28
+- UNVERIFIED: 138
+- UNKNOWN: 310
+- UNAVAILABLE: 32
+- DISABLED: 62
 - DEMO: 18
-- LIVE: 26
-- CACHED: 8
+- LIVE: 38
+- CACHED: 19
 
 ## Parked / Daniel steps
 

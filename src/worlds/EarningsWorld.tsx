@@ -45,6 +45,7 @@ import { KryptexWalkthroughPanel } from './KryptexWalkthroughPanel';
 import { FreecashWalkthroughPanel } from './FreecashWalkthroughPanel';
 import { KashkickWalkthroughPanel } from './KashkickWalkthroughPanel';
 import { MistplayWalkthroughPanel } from './MistplayWalkthroughPanel';
+import { FetchWalkthroughPanel } from './FetchWalkthroughPanel';
 import { EarningsLedgerReconPanel } from './EarningsLedgerReconPanel';
 import { EARN, EarnBadge, goldTrim, heroGradient } from './earnings-design';
 import { MiningGiftPanel } from './MiningGiftPanel';
@@ -251,6 +252,12 @@ export const EarningsWorld: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
           store picked before earning, strict no-pay,
           observation-only, owner joins himself. */}
       <MistplayWalkthroughPanel />
+      {/* Walkthrough #10 (wave10 EARNING-10): Fetch, last
+          unbuilt gift-rewards member (no rank 10; member
+          set 5/5), gift cards only, store picked before
+          earning, strict no-pay/no-buy-to-earn,
+          observation-only, owner joins himself. */}
+      <FetchWalkthroughPanel />
       <CityModePanel />
       {/* Lane 31: venture evidence vs mining earnings ledger,
           reconciled by reference — one recorded-payout truth. */}

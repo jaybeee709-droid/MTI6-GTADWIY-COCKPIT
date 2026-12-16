@@ -193,6 +193,9 @@ export function validateLedgerEndpoint(endpoint: unknown): string | null {
   if (url.protocol !== 'https:' && !(local && url.protocol === 'http:')) return null;
   if (url.username || url.password) return null;
   if (url.search) return null;
+  // Wave12: a fragment never reaches the server but can carry a
+  // token into logs/records — refused like a query string.
+  if (url.hash) return null;
   return url.toString();
 }
 
@@ -233,19 +236,39 @@ function parseVerification(value: unknown): LedgerChainVerification | null {
   if (typeof value.status !== 'string' || !statuses.includes(value.status)) return null;
   if (typeof value.checked !== 'number' || !Number.isInteger(value.checked) || value.checked < 0) return null;
   if (typeof value.detail !== 'string') return null;
+  // Wave12 strict: malformed chain fields are INVALID_RESPONSE,
+  // never silently coerced to 0/null (a coerced firstBadSeq
+  // would hide exactly where the chain broke).
+  if (typeof value.legacy !== 'number' || !Number.isInteger(value.legacy) || value.legacy < 0) return null;
+  if (value.firstBadWorkId !== null && typeof value.firstBadWorkId !== 'string') return null;
+  if (value.firstBadSeq !== null &&
+      (typeof value.firstBadSeq !== 'number' || !Number.isInteger(value.firstBadSeq) || value.firstBadSeq < 0)) return null;
+  // Consistency: TAMPERED must name its first bad row; a clean
+  // status must not carry one.
+  if (value.status === 'TAMPERED' && (value.firstBadWorkId === null || value.firstBadSeq === null)) return null;
+  if (value.status !== 'TAMPERED' && (value.firstBadWorkId !== null || value.firstBadSeq !== null)) return null;
+  if (value.status === 'EMPTY' && value.checked !== 0) return null;
   return {
     status: value.status as LedgerChainVerification['status'],
     checked: value.checked,
-    legacy: typeof value.legacy === 'number' ? value.legacy : 0,
-    firstBadWorkId: typeof value.firstBadWorkId === 'string' ? value.firstBadWorkId : null,
-    firstBadSeq: typeof value.firstBadSeq === 'number' ? value.firstBadSeq : null,
+    legacy: value.legacy,
+    firstBadWorkId: value.firstBadWorkId as string | null,
+    firstBadSeq: value.firstBadSeq as number | null,
     detail: value.detail,
   };
 }
 
 function parseItems(value: unknown): WorkItem[] | null {
   if (!Array.isArray(value)) return null;
+  const seenIds = new Set<string>();
   for (const item of value) {
+    // Wave12: duplicate workIds poison the read — presenting
+    // both would double-count the Ledger.
+    const wid = isRecord(item) ? item.workId : null;
+    if (typeof wid === 'string') {
+      if (seenIds.has(wid)) return null;
+      seenIds.add(wid);
+    }
     // A single malformed record poisons the read: presenting the rest
     // as the Ledger would be a silent partial truth.
     if (!validateWorkItem(item).ok) return null;
@@ -358,6 +381,14 @@ export function createWorkLedgerReadClient(config: LedgerClientConfig = {}): Wor
       if (!(LEDGER_VIEWS as readonly string[]).includes(view)) {
         return Promise.resolve(fail<WorkItem[]>('view', 'INVALID_REQUEST', `Unknown Ledger view: ${String(view)}.`));
       }
+      // Wave12: unknown view-param keys refuse locally — an
+      // unrecognised key could smuggle a write-shaped field
+      // into a read payload.
+      const VIEW_PARAM_KEYS = ['tribe', 'division', 'supervisorId', 'workerId', 'status', 'priority', 'parentWorkId', 'missionId', 'quotaWindow', 'overBudget', 'limit', 'nowMs'];
+      if (!params || typeof params !== 'object' || Array.isArray(params) ||
+          Object.keys(params).some((k) => !VIEW_PARAM_KEYS.includes(k))) {
+        return Promise.resolve(fail<WorkItem[]>('view', 'INVALID_REQUEST', 'view params carry an unknown key — refused before any call.'));
+      }
       if (params.limit !== undefined && (!Number.isInteger(params.limit) || params.limit < 0 || params.limit > 500)) {
         return Promise.resolve(fail<WorkItem[]>('view', 'INVALID_REQUEST', 'view limit must be an integer in [0, 500].'));
       }
@@ -376,8 +407,21 @@ export function createWorkLedgerReadClient(config: LedgerClientConfig = {}): Wor
         for (const row of data.shadow) {
           if (!isRecord(row)) return null;
           if (!['ALLOW', 'DENY', 'WOULD-DENY'].includes(String(row.verdict))) return null;
-          if (typeof row.at !== 'number' || typeof row.rule !== 'string') return null;
+          if (typeof row.at !== 'number' || !Number.isFinite(row.at) || row.at < 0 || typeof row.rule !== 'string') return null;
           if (typeof row.ownerAuthorized !== 'boolean' || typeof row.proceeded !== 'boolean') return null;
+          // Wave12 strict record shape + secret hygiene: a shadow
+          // row missing its actor/action, or carrying a
+          // secret-shaped value, poisons the read.
+          if (typeof row.actorKind !== 'string' || !row.actorKind ||
+              typeof row.actorId !== 'string' || !row.actorId ||
+              typeof row.action !== 'string' || !row.action) return null;
+          if (row.workId !== null && typeof row.workId !== 'string') return null;
+          if (findSecretShapedValue(row)) return null;
+          // A DENY that proceeded, or a proceed without owner
+          // authorization on WOULD-DENY, is not a shadow record
+          // this client will present as truth.
+          if (row.verdict === 'DENY' && row.proceeded) return null;
+          if (row.verdict === 'WOULD-DENY' && row.proceeded && !row.ownerAuthorized) return null;
         }
         return data.shadow as LedgerShadowRecord[];
       }),
@@ -399,4 +443,28 @@ export function createWorkLedgerReadClient(config: LedgerClientConfig = {}): Wor
       };
     },
   };
+}
+
+/* ---------------- Wave12 client-status audit ----------------
+ * A relayed client status is re-validated: enforcement/gate/
+ * dual-write must read exactly false, mode exactly shadow
+ * read-only prep, read ops exactly the five reads, and every
+ * write op refused. Anything else is named, never presented
+ * as the F4 shadow state. */
+export function auditLedgerClientStatus(status: unknown): string[] {
+  const bad: string[] = [];
+  if (!isRecord(status)) return ['status-not-a-record'];
+  if (status.mode !== LEDGER_CLIENT_MODE) bad.push('mode-not-shadow-read-only-prep');
+  if (status.enforcement !== false) bad.push('enforcement-not-off');
+  if (status.gate !== false) bad.push('gate-not-off');
+  if (status.dualWrite !== false) bad.push('dual-write-not-off');
+  if (typeof status.configured !== 'boolean') bad.push('configured-not-boolean');
+  const reads = Array.isArray(status.readOps) ? status.readOps : [];
+  if (JSON.stringify(reads) !== JSON.stringify([...LEDGER_READ_OPS]))
+    bad.push('read-ops-not-exactly-the-five-reads');
+  const refused = Array.isArray(status.writeOpsRefused) ? status.writeOpsRefused : [];
+  for (const op of LEDGER_WRITE_OPS_REFUSED)
+    if (!refused.includes(op)) bad.push(`write-op-not-refused:${op}`);
+  if (findSecretShapedValue(status)) bad.push('secret-shaped-value-in-status');
+  return bad;
 }

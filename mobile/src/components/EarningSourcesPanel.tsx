@@ -6,6 +6,7 @@ import {
   EARNING_CATEGORY_LABELS, EARNING_SOURCES, FLAGGED_SCAM_SHAPES,
   earningSourcesSummary, type EarningCategory,
 } from '../../../packages/knowledge-data/src/earning-sources';
+import { earningCatalogueDepth } from '../../../packages/knowledge-data/src/earning-catalogue-depth';
 
 /**
  * Every Earning Source — phone = tablet, same shared contract as
@@ -15,6 +16,7 @@ import {
  */
 export default function EarningSourcesPanel() {
   const summary = earningSourcesSummary();
+  const depth = earningCatalogueDepth();
   const categories = (Object.keys(EARNING_CATEGORY_LABELS) as EarningCategory[])
     .filter((c) => (summary.byCategory[c] ?? 0) > 0);
   const [filter, setFilter] = useState<EarningCategory | 'ALL'>('ALL');
@@ -45,6 +47,40 @@ export default function EarningSourcesPanel() {
           </Pressable>
         ))}
       </View>
+      {/* Catalogue depth beyond #9: same shared preparation
+          queue as web, after Fetch parked as #10 elsewhere.
+          Preparation order only, profitability UNKNOWN. */}
+      <Text style={{ ...shellStyles.heading, marginTop: 16 }}>
+        Next members after Fetch — preparation queue
+      </Text>
+      <Text style={shellStyles.bodyText}>
+        Walkthroughs #1–#9 built; Fetch parked as #10 in its own lane, not
+        queued here. {depth.queueEligible} of {depth.total} catalogued members
+        are eligible for preparation after it. Every member below is
+        DISCOVERED, none verified, profitability UNKNOWN, no amounts
+        promised. Observation-only, NOT_CONNECTED; you join yourself only
+        after verifying current terms on the official site. Never deposit,
+        never gamble, never spend to earn faster.
+      </Text>
+      {depth.queue.map((q) => (
+        <View key={q.id} style={{ marginTop: 10, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 8 }}>
+          <Text style={{ color: colors.textPrimary, fontSize: 13, fontWeight: '600' }}>
+            #{q.prepOrder} {q.name} · {EARNING_CATEGORY_LABELS[q.category]}
+          </Text>
+          <Text style={{ color: colors.yellowCaution, fontSize: 11, fontWeight: '600' }}>
+            DISCOVERED · profitability UNKNOWN · {q.phoneRunnableRecorded ? 'Android recorded' : 'Web recorded — phone use UNVERIFIED'}{q.spendRequiredRecorded ? ' · spend-required shape' : ' · no spend recorded'}
+          </Text>
+          <Text style={{ color: colors.gold, fontSize: 11 }}>
+            Recorded payout route: {q.payoutRouteRecorded}
+          </Text>
+          <Text style={shellStyles.bodyText}>
+            {q.whyNext[0]} Eligibility recorded: {q.eligibilityRecorded}.
+          </Text>
+          {q.riskFlags.map((r) => (
+            <Text key={r} style={{ color: colors.yellowCaution, fontSize: 11 }}>⚠ {r}</Text>
+          ))}
+        </View>
+      ))}
       {shown.map((s) => (
         <View key={s.id} style={{ marginTop: 12, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10 }}>
           <Text style={{ color: colors.textPrimary, fontSize: 13, fontWeight: '600' }}>

@@ -64,8 +64,11 @@ export function globeBaseLabel(input: {
   if (input.engineBase === 'ENGINE_UNAVAILABLE') return 'ENGINE UNAVAILABLE — NO MAP RENDERED';
   if (input.selected === 'floor') return 'VECTOR FLOOR (STATIC, BUNDLED)';
   const name = input.selected === 'satellite' ? 'ESRI SATELLITE' : 'OSM RASTER';
-  const loaded = Math.max(0, Math.trunc(input.tilesLoaded));
-  const failed = Math.max(0, Math.trunc(input.tilesFailed));
+  // Non-finite counts are UNMEASURED, never a number (Wave11):
+  // NaN/Infinity must not render as a tile count or as 0.
+  const count = (n: number) => (Number.isFinite(n) ? Math.max(0, Math.trunc(n)) : 0);
+  const loaded = count(input.tilesLoaded);
+  const failed = count(input.tilesFailed);
   if (loaded > 0) {
     return `${name} TILES · ${loaded} LOADED${failed > 0 ? ` · ${failed} FAILED` : ''} · IMAGERY DATE UNKNOWN`;
   }
@@ -80,6 +83,10 @@ export function globeBaseLabel(input: {
  *  and the catalogue is static: it was verified on a past date,
  *  so current live/offline state belongs to the player alone. */
 export function globeStreamCatalogLine(count: number, verifiedOn: string): string {
+  if (!Number.isFinite(count)) {
+    return 'STREAM COUNT UNKNOWN — STATIC CURATED CATALOGUE; '
+      + 'THE CATALOGUE DOES NOT TRACK CURRENT STATE.';
+  }
   const n = Math.max(0, Math.trunc(count));
   return `${n} PUBLIC YOUTUBE STREAMS OF PLACES IN A STATIC CURATED CATALOGUE, `
     + `VERIFIED LIVE + EMBEDDABLE ON ${verifiedOn}. THE CATALOGUE DOES NOT `
@@ -106,12 +113,16 @@ export function globeCoverageLine(states: GlobeQueryState[]): string {
   const unmeasured = states.filter((s) => s === 'idle').length;
   const failed = states.filter((s) => s === 'error').length;
   const querying = states.filter((s) => s === 'loading').length;
+  // Unknown state strings are their own bucket (Wave11): counted
+  // in the total, never silently folded into a known state.
+  const unknown = states.length - snapshots - unmeasured - failed - querying;
   const parts = [
     `${snapshots} SNAPSHOT${snapshots === 1 ? '' : 'S'} HELD`,
     `${unmeasured} UNMEASURED (NOT QUERIED)`,
     `${failed} NO_DATA (QUERY FAILED)`,
   ];
   if (querying > 0) parts.push(`${querying} QUERYING`);
+  if (unknown > 0) parts.push(`${unknown} UNKNOWN STATE`);
   return `QUERY LAYERS THIS SESSION: ${parts.join(' · ')} OF ${states.length} — SNAPSHOTS ARE NOT POLLED`;
 }
 
@@ -128,8 +139,11 @@ export function globeRowsLabel(state: GlobeQueryState, rows: number, noun: strin
     case 'error':
       return 'NO_DATA — QUERY FAILED';
     case 'ok':
+      // NaN/Infinity/negative row counts are not a measured empty
+      // (Wave11): UNKNOWN is never rendered as 0.
+      if (!Number.isFinite(rows) || rows < 0) return 'UNKNOWN — ROW COUNT NOT MEASURED';
       return rows > 0
-        ? `${rows} ${noun} (ONE-SHOT SNAPSHOT)`
+        ? `${Math.trunc(rows)} ${noun} (ONE-SHOT SNAPSHOT)`
         : `NO_DATA — MEASURED EMPTY (0 ${noun})`;
   }
 }
@@ -172,9 +186,43 @@ export function globeHonestyViolations(): string[] {
   if (globeTwitchStateLabel({ isLive: true }).includes('NOW')) bad.push('twitch-claims-live-now');
   if (!globeRowsLabel('idle', 0, 'ROWS').includes('UNMEASURED')) bad.push('rows-idle-conflated');
   if (!globeRowsLabel('ok', 0, 'ROWS').includes('MEASURED EMPTY')) bad.push('rows-empty-not-measured');
+  if (!globeRowsLabel('ok', Number.NaN, 'ROWS').includes('UNKNOWN')) bad.push('rows-nan-as-zero');
+  if (!globeRowsLabel('ok', -1, 'ROWS').includes('UNKNOWN')) bad.push('rows-negative-as-zero');
+  if (!globeStreamCatalogLine(Number.NaN, 'X').includes('UNKNOWN')) bad.push('catalog-nan-count');
+  if (!globeCoverageLine(['ok', 'bogus' as GlobeQueryState]).includes('1 UNKNOWN STATE'))
+    bad.push('coverage-unknown-state-folded');
+  if (globeSnapshotAge(null, 1000).bucket !== 'UNKNOWN') bad.push('age-null-not-unknown');
+  if (globeSnapshotAge(2000, 1000).bucket !== 'UNKNOWN') bad.push('age-future-not-unknown');
+  if (/\bLIVE\b/.test(globeSnapshotAge(0, 1000).label)) bad.push('age-claims-live');
   const coverage = globeCoverageLine(['ok', 'idle', 'error']);
   if (!coverage.includes('1 SNAPSHOT') || !coverage.includes('1 UNMEASURED') || !coverage.includes('1 NO_DATA')) {
     bad.push('coverage-buckets-conflated');
   }
   return bad;
+}
+
+/** Snapshot age bucket (Wave11 lane B). Age is derived only from
+ *  a finite fetch time not in the future; anything else is
+ *  UNKNOWN (clock skew is not freshness). Buckets describe a
+ *  one-shot snapshot ageing — no bucket is ever "live", and no
+ *  new tile/provider/fetch is introduced here. */
+export type GlobeSnapshotAgeBucket = 'UNKNOWN' | 'RECENT_SNAPSHOT' | 'AGING_SNAPSHOT' | 'STALE_SNAPSHOT';
+
+export function globeSnapshotAge(
+  fetchedAt: number | null | undefined,
+  now: number,
+): { bucket: GlobeSnapshotAgeBucket; ageMs: number | null; label: string } {
+  if (fetchedAt === null || fetchedAt === undefined
+    || !Number.isFinite(fetchedAt) || !Number.isFinite(now) || fetchedAt > now) {
+    return { bucket: 'UNKNOWN', ageMs: null,
+      label: 'SNAPSHOT AGE UNKNOWN — TREAT AS STALE; RE-QUERY TO REFRESH' };
+  }
+  const ageMs = now - fetchedAt;
+  const mins = Math.floor(ageMs / 60000);
+  if (ageMs < 5 * 60000) return { bucket: 'RECENT_SNAPSHOT', ageMs,
+    label: `ONE-SHOT SNAPSHOT ${mins} MIN OLD — NOT POLLED` };
+  if (ageMs < 60 * 60000) return { bucket: 'AGING_SNAPSHOT', ageMs,
+    label: `ONE-SHOT SNAPSHOT ${mins} MIN OLD — AGING, NOT POLLED; RE-QUERY TO REFRESH` };
+  return { bucket: 'STALE_SNAPSHOT', ageMs,
+    label: `ONE-SHOT SNAPSHOT ${mins} MIN OLD — STALE; RE-QUERY TO REFRESH` };
 }

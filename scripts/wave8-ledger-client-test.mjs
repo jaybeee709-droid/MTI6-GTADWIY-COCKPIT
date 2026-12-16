@@ -127,10 +127,14 @@ for (const token of [null, '', '  ', 'a b']) {
       .includes(JSON.parse(init.body).action)));
 }
 // Chain honesty: TAMPERED frozen, EMPTY not verified, VALID server-attested.
-for (const [status, frozen, re] of [
-  ['TAMPERED', true, /frozen/], ['EMPTY', false, /not verified/], ['VALID', false, /attested by the server/],
+for (const [status, frozen, re, verification] of [
+  // Wave12 strict client: fixtures match the server shapes
+  // (TAMPERED names its first bad row; EMPTY checked=0).
+  ['TAMPERED', true, /frozen/, { status: 'TAMPERED', checked: 1, legacy: 0, firstBadWorkId: 'w1', firstBadSeq: 1, detail: 'd' }],
+  ['EMPTY', false, /not verified/, { status: 'EMPTY', checked: 0, legacy: 0, firstBadWorkId: null, firstBadSeq: null, detail: 'd' }],
+  ['VALID', false, /attested by the server/, { status: 'VALID', checked: 1, legacy: 0, firstBadWorkId: null, firstBadSeq: null, detail: 'd' }],
 ]) {
-  const { c } = harness(() => envelope({ ok: true, verification: { status, checked: 1, legacy: 0, firstBadWorkId: null, firstBadSeq: null, detail: 'd' } }));
+  const { c } = harness(() => envelope({ ok: true, verification }));
   const v = await c.verifyChain();
   check(`chain ${status} honesty`, v.ok && v.data.honesty.status === status &&
     v.data.honesty.frozen === frozen && re.test(v.data.honesty.label));

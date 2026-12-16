@@ -159,8 +159,8 @@ for (const [name, over, step, code] of [
   ['NaN scope notAfter', { scope: { ...base.scope, notAfter: NaN } }, 5, 'REFUSED_OUT_OF_SCOPE'],
   ['Infinity scope notBefore', { scope: { ...base.scope, notBefore: Infinity } }, 5, 'REFUSED_OUT_OF_SCOPE'],
   ['inverted scope window', { scope: { ...base.scope, notBefore: Date.now() + 10000, notAfter: Date.now() - 10000 } }, 5, 'REFUSED_OUT_OF_SCOPE'],
-  ['scope superset WRITE', { scope: { ...base.scope, accessKinds: ['READ', 'WRITE'] } }, 5, 'REFUSED_OUT_OF_SCOPE'],
-  ['scope superset extra tool', { scope: { ...base.scope, toolSet: ['browser-fetch', 'browser-navigate'] } }, 5, 'REFUSED_OUT_OF_SCOPE'],
+  ['scope superset WRITE', { scope: { ...base.scope, accessKinds: ['READ', 'WRITE'] } }, 5, 'REFUSED_NOT_STAGE_0'], // Wave12: WRITE is not Stage 0
+  ['scope superset extra tool', { scope: { ...base.scope, toolSet: ['browser-fetch', 'browser-navigate'] } }, 5, 'REFUSED_NOT_STAGE_0'], // Wave12: navigate is not Stage 0
   ['scope duplicate READ', { scope: { ...base.scope, accessKinds: ['READ', 'READ'] } }, 5, 'REFUSED_OUT_OF_SCOPE'],
   ['unknown actor kind', { actor: { kind: 'bot', id: 'bot-1', verifiedIdentity: false } }, 1, 'REFUSED_NO_ACTOR'],
   ['empty question', { question: '   ' }, 7, 'REFUSED_OUT_OF_SCOPE'],

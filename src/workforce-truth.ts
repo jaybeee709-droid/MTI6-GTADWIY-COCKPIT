@@ -247,6 +247,9 @@ export function missionRecordAudit(
   const violations: string[] = [];
   const missionIds = new Set<string>();
   for (const m of missions) {
+    // Wave12: blank/non-string ids and case-variant states are
+    // record corruption, never normalized into validity.
+    if (typeof m.id !== 'string' || !m.id.trim()) violations.push('mission-id-blank');
     if (missionIds.has(m.id)) violations.push(`duplicate-mission-id:${m.id}`);
     missionIds.add(m.id);
     if (!MISSION_RECORD_STATES.includes(m.state))
@@ -255,6 +258,8 @@ export function missionRecordAudit(
   const assignmentIds = new Set<string>();
   let workerIdClaims = 0;
   for (const a of assignments) {
+    if (typeof a.id !== 'string' || !a.id.trim()) violations.push('assignment-id-blank');
+    if (typeof a.missionId !== 'string' || !a.missionId.trim()) violations.push(`assignment-mission-blank:${a.id}`);
     if (assignmentIds.has(a.id)) violations.push(`duplicate-assignment-id:${a.id}`);
     assignmentIds.add(a.id);
     if (!ASSIGNMENT_RECORD_STATES.includes(a.state))
@@ -265,6 +270,14 @@ export function missionRecordAudit(
       workerIdClaims += 1;
       violations.push(`assignment-workerid-claim:${a.id}`);
     }
+  }
+  // Wave12: a terminal mission still holding a live assignment
+  // record is inconsistent record state (named, not activity).
+  const TERMINAL_MISSION: readonly string[] = ['COMPLETE', 'FAILED', 'CANCELED'];
+  for (const m of missions) {
+    if (!TERMINAL_MISSION.includes(m.state)) continue;
+    if (assignments.some((a) => a.missionId === m.id && !ASSIGNMENT_TERMINAL.includes(a.state)))
+      violations.push(`terminal-mission-live-assignment:${m.id}`);
   }
   const missionsActive = missions.filter((m) => m.state === 'ACTIVE').length;
   for (const m of missions) {
@@ -412,6 +425,15 @@ const FABRICATED_PATTERNS: readonly { id: string; re: RegExp }[] = [
   { id: 'workers-on-missions', re: /\b\d+ workers? (are )?(on|working|running) (the )?missions?\b/i },
   { id: 'worker-assigned-running', re: /\bworker (is )?assigned and (running|working|live|executing)\b/i },
   { id: 'mission-worker-live', re: /\bmission workers? (are|is) (live|running|working|online)\b/i },
+  /* Wave12: dispatch/heartbeat evasions. Honest negations
+   * ("dispatch HOLD", "unmeasured", "workerId null") stay clean:
+   * each pattern needs an activity claim, not a state label. */
+  { id: 'dispatch-live', re: /\bdispatch (is )?(live|open|enabled|running)\b/i },
+  { id: 'workers-heartbeating', re: /\bworkers? (are )?heartbeating\b/i },
+  { id: 'n-workers-active-now', re: /\b\d+ workers? (are )?active now\b/i },
+  { id: 'bots-dispatched', re: /\bbots? (are |were )?dispatched\b/i },
+  { id: 'workforce-dispatching', re: /\bworkforce (is )?dispatching\b/i },
+  { id: 'missions-in-progress-live', re: /\bmissions? (are )?in progress (live|now|by workers?)\b/i },
 ];
 
 /** Scan display lines for fabricated-activity phrasing. Returns
@@ -435,4 +457,41 @@ export function workforceTruthViolations(lines: readonly string[]): string[] {
       if (p.re.test(normalized)) bad.push(`${p.id}: ${line.slice(0, 80)}`);
   }
   return bad;
+}
+
+/* ---------------- Wave12 dispatch-hold envelope ----------------
+ * One envelope every mission/workforce surface can carry:
+ * dispatch HOLD, workers unmeasured unless a heartbeat census
+ * count is handed in, execution impossible. A caller-supplied
+ * "workers measured" claim without a count is refused here —
+ * mission records never fill the census. */
+export interface DispatchHoldEnvelope {
+  dispatch: 'HOLD_WF_1A_3';
+  workersMeasured: number | null;
+  workersLine: string;
+  missionLine: string;
+  canExecute: false;
+  runtimeActivation: 'NOT_ACTIVATED';
+}
+export function dispatchHoldEnvelope(input: {
+  heartbeatWorkersActive?: number | null;
+  missionsActive?: number | null;
+  missionsTotal?: number | null;
+  assignmentWorkerIdClaims?: number | null;
+}): DispatchHoldEnvelope {
+  const measured = isCount(input.heartbeatWorkersActive ?? null)
+    ? (input.heartbeatWorkersActive as number)
+    : null;
+  return {
+    dispatch: 'HOLD_WF_1A_3',
+    workersMeasured: measured,
+    workersLine: workersActiveLine(measured),
+    missionLine: missionRecordLine(
+      input.missionsActive ?? null,
+      input.missionsTotal ?? null,
+      input.assignmentWorkerIdClaims ?? null,
+    ),
+    canExecute: false,
+    runtimeActivation: 'NOT_ACTIVATED',
+  };
 }

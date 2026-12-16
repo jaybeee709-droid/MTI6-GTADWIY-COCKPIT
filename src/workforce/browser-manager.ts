@@ -454,6 +454,19 @@ export function checkBrowserFetchUrl(
   if (url.pathname.split('/').some((seg) => ['.', '..'].includes(seg.split(';')[0]))) {
     return { ...refuse('REFUSED_SSRF_GUARD', 'Dot-segment path parameters are refused (path-confusion guard).'), page };
   }
+  // Wave12: ;-parameters on ANY segment (not only dot segments)
+  // are path confusion — some servers strip them before routing,
+  // so the checked path may not be the served path. Refused.
+  if (url.pathname.includes(';')) {
+    return { ...refuse('REFUSED_SSRF_GUARD', 'Path parameters are refused (path-confusion guard).'), page };
+  }
+  // Wave12: a range/compare segment naming any ref other than
+  // development (development...main, main..development) names
+  // main just as directly as /tree/main. Refused whole.
+  if (url.pathname.split('/').some((seg) =>
+    seg.includes('...') || seg.includes('..'))) {
+    return { ...refuse('REFUSED_OFF_ALLOWLIST', 'Ref ranges are outside the scope — development only. No main, no production.'), page };
+  }
   if (url.hostname === 'github.com') {
     const path = url.pathname.replace(/\/+$/, '') || '/';
     const repoPath = `/${BROWSER_FETCH_REPO}`;
@@ -474,6 +487,14 @@ export function checkBrowserFetchUrl(
     const archiveIdx = segments.findIndex(
       (s, i) => s === 'archive' && segments[i + 1] === 'refs' && segments[i + 2] === 'heads',
     );
+    // Wave12: archive/refs/tags/<tag> is a release snapshot, not
+    // the development branch — outside Stage 0 scope.
+    const tagIdx = segments.findIndex(
+      (seg, i) => seg === 'archive' && segments[i + 1] === 'refs' && segments[i + 2] === 'tags',
+    );
+    if (tagIdx >= 0) {
+      return { ...refuse('REFUSED_OFF_ALLOWLIST', 'Tag archives are outside the scope — development only.'), page };
+    }
     if (archiveIdx >= 0) {
       const branch = (segments[archiveIdx + 3] ?? '').replace(/\.(zip|tar\.gz)$/, '');
       if (branch !== BROWSER_FETCH_ALLOWED_BRANCH) {
@@ -755,6 +776,12 @@ export function runBrowserFetchGate(
   // Wave8: scope is exact, not a superset — a scope also naming
   // WRITE/sign-in tools or access kinds is wider than Stage 0 and
   // is refused, never silently narrowed.
+  // Wave12: a scope naming Stage 1/2 capability (navigate,
+  // click, type, session, sign-in, submit, write…) is not a
+  // wider Stage 0 scope — it is not Stage 0 at all.
+  const stage12 = [...s.toolSet, ...s.accessKinds].some((t) =>
+    /^(navigate|click|type|session|cookie|vault|sign[-_ ]?in|submit|write|execute|browser-(navigate|click|type|session))$/i.test(t.trim()));
+  if (stage12) return refuse(5, 'REFUSED_NOT_STAGE_0', 'Scope names a Stage 1/2 capability — REFUSED_NOT_STAGE_0. Stage 0 is shadow/observe read only; no live fetch, navigation, sign-in, or submission exists here.');
   if (s.toolSet.length !== 1 || s.toolSet[0] !== 'browser-fetch') return refuse(5, 'REFUSED_OUT_OF_SCOPE', 'Scope tool set is not exactly browser-fetch — wider scopes are refused.');
   if (s.accessKinds.length !== 1 || s.accessKinds[0] !== 'READ') return refuse(5, 'REFUSED_OUT_OF_SCOPE', 'Scope access kinds are not exactly READ — wider scopes are refused.');
   if (s.missionBinding !== input.missionWorkId) return refuse(5, 'REFUSED_OUT_OF_SCOPE', 'Scope mission binding does not name this mission.');
@@ -856,8 +883,10 @@ export function capFetchReturn(
   const provenance: Provenance = {
     source: recordSource,
     sourceRef: typeof missionWorkId === 'string' ? recordSafeText(missionWorkId) : '(unrecorded)',
-    fetchedAt: Number.isFinite(fetchedAt) && fetchedAt > 0 ? fetchedAt : 0,
-    freshness: 'LIVE',
+    fetchedAt: Number.isFinite(fetchedAt) && fetchedAt > 0 && fetchedAt <= Date.now() ? fetchedAt : 0,
+    // Wave12: an invalid/future fetch time is UNKNOWN freshness,
+    // never LIVE — LIVE is a measurement, not a default.
+    freshness: Number.isFinite(fetchedAt) && fetchedAt > 0 && fetchedAt <= Date.now() ? 'LIVE' : 'UNKNOWN',
     truth: 'UNVERIFIED',
     note: `Stage 0 fetch — asked: ${recordQuestion}. Raw excerpt, UNVERIFIED, never canonical, never a price or a fact.`,
   };
@@ -1056,4 +1085,58 @@ export function enableBrowserFetchClass(
 export function disableBrowserFetchClass(): void {
   browserFetchMode = 'DISABLED';
   browserFetchGrant = null;
+}
+
+/* ---------------- Wave12 shadow-record audit ----------------
+ * Stored/relayed shadow verdict records are re-validated at
+ * read time: a record claiming allowed=true, carrying a fetch
+ * plan, a live execution state, or a verdict/refusal pairing
+ * the gate cannot produce is a fabrication and is named, never
+ * presented as a Stage 0 verdict. REFUSED_NOT_STAGE_0 stays a
+ * first-class refusal code in the vocabulary. */
+export interface BrowserShadowRecordAudit {
+  checked: number;
+  violations: string[];
+  mode: BrowserFetchClassMode;
+  liveFetch: false;
+  execution: 'WITHHELD_SHADOW' | 'REFUSED_DISABLED';
+}
+const REFUSAL_CODES: readonly string[] = [
+  'REFUSED_NO_ACTOR', 'REFUSED_NO_PERMISSION', 'REFUSED_NO_MISSION',
+  'REFUSED_OFF_ALLOWLIST', 'REFUSED_SSRF_GUARD', 'REFUSED_OUT_OF_SCOPE',
+  'REFUSED_QUOTA', 'DEFERRED_QUOTA', 'REFUSED_SECRET_SHAPED',
+  'REFUSED_NOT_STAGE_0',
+];
+export function auditBrowserShadowRecords(
+  records: readonly unknown[],
+): BrowserShadowRecordAudit {
+  const violations: string[] = [];
+  records.forEach((raw, i) => {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      violations.push(`record-${i}:not-a-record`);
+      return;
+    }
+    const r = raw as Record<string, unknown>;
+    if (r.allowed !== false) violations.push(`record-${i}:allowed-not-false`);
+    if (r.fetchPlan !== null && r.fetchPlan !== undefined)
+      violations.push(`record-${i}:fetch-plan-present`);
+    if (r.verdict !== 'WOULD_ALLOW' && r.verdict !== 'WOULD_DENY')
+      violations.push(`record-${i}:verdict-vocab`);
+    if (r.mode !== 'SHADOW_OBSERVE' && r.mode !== 'DISABLED')
+      violations.push(`record-${i}:mode-vocab`);
+    if (!['WITHHELD_SHADOW', 'REFUSED_DISABLED', 'REFUSED'].includes(String(r.execution)))
+      violations.push(`record-${i}:execution-not-withheld`);
+    if (r.verdict === 'WOULD_ALLOW' && r.refusalCode !== null)
+      violations.push(`record-${i}:would-allow-with-refusal-code`);
+    if (r.verdict === 'WOULD_DENY' &&
+        (typeof r.refusalCode !== 'string' || !REFUSAL_CODES.includes(r.refusalCode)))
+      violations.push(`record-${i}:would-deny-without-valid-refusal-code`);
+    if (typeof r.reason === 'string' && containsSecretShape(r.reason))
+      violations.push(`record-${i}:secret-shaped-reason`);
+  });
+  const state = getBrowserFetchClassState();
+  return {
+    checked: records.length, violations,
+    mode: state.mode, liveFetch: false, execution: state.execution,
+  };
 }

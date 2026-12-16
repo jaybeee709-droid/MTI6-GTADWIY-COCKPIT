@@ -246,6 +246,29 @@ export function assessMemoryRecord(rec: unknown): MemoryRecordAssessment {
   if (r.reviewAfter !== null && r.reviewAfter !== undefined && !isParseableDate(r.reviewAfter)) {
     errors.push('reviewAfter not a parseable date');
   }
+  // Wave12 temporal consistency: provenance from the future,
+  // review before recording, or supersession before recording
+  // are record corruption — refused, never re-dated. (A future
+  // reviewAfter is the normal horizon and stays valid.)
+  const recordedMs = p && isParseableDate(p.recordedAt) ? Date.parse(p.recordedAt as string) : NaN;
+  if (Number.isFinite(recordedMs) && recordedMs > Date.now() + 5 * 60_000)
+    errors.push('provenance recordedAt in the future — not evidence');
+  if (Number.isFinite(recordedMs) && isParseableDate(r.reviewAfter) &&
+      Date.parse(r.reviewAfter as string) < recordedMs)
+    errors.push('reviewAfter before recordedAt');
+  if (Number.isFinite(recordedMs) && isParseableDate(r.supersededAt) &&
+      Date.parse(r.supersededAt as string) < recordedMs)
+    errors.push('supersededAt before recordedAt');
+  if (r.status === 'SUPERSEDED' && !isCleanText(r.supersededBy, 128) && !isParseableDate(r.supersededAt))
+    errors.push('SUPERSEDED without supersededBy/supersededAt provenance');
+  if (r.status === 'ACTIVE' && (r.supersededBy || r.supersededAt))
+    errors.push('ACTIVE carrying supersession provenance');
+  // History must not predate the record it describes.
+  if (Number.isFinite(recordedMs) && Array.isArray(r.history) &&
+      r.history.some((h) => h && typeof h === 'object' &&
+        isParseableDate((h as { at?: unknown }).at) &&
+        Date.parse((h as { at: string }).at) < recordedMs - 5 * 60_000))
+    errors.push('history entry predates recordedAt');
   for (const f of ['supersedes', 'supersededBy'] as const) {
     if (r[f] !== null && r[f] !== undefined && !isCleanText(r[f], 128)) errors.push(`${f} unclean`);
   }
@@ -554,4 +577,26 @@ export function memorySummary(now?: string): MemorySummary {
     .slice(0, 5)
     .map((r) => ({ id: r.id, kind: r.kind, subject: r.subject, summary: r.summary, truthState: r.truthState }));
   return { total: active, totalRetained: list.length, byKind, byTruthState, supersededCount, deletedCount, staleCount, recent };
+}
+
+/* ---------------- Wave12 prep envelope ----------------
+ * One envelope for BotMemory/Knowledge prep surfaces: measured
+ * census, runtime NOT_ACTIVATED, no live-memory claim, worker
+ * recall (Q3) still Daniel's ruling. Building this envelope
+ * starts no worker and grants no recall. */
+export interface BotMemoryPrepEnvelope {
+  census: MemoryStoreCensus;
+  runtimeActivation: 'NOT_ACTIVATED';
+  liveMemoryClaim: false;
+  workerRecall: 'OWNER_GATED_Q3_NOT_RULED';
+  canExecute: false;
+}
+export function botMemoryPrepEnvelope(): BotMemoryPrepEnvelope {
+  return {
+    census: memoryStoreCensus(),
+    runtimeActivation: 'NOT_ACTIVATED',
+    liveMemoryClaim: false,
+    workerRecall: 'OWNER_GATED_Q3_NOT_RULED',
+    canExecute: false,
+  };
 }

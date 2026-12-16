@@ -331,6 +331,10 @@ const normalize = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').tri
  *  order breaks ties. Empty query = all 58 in registry order;
  *  no match = empty, never padded. */
 export function searchCryptoWorkspaces(query: string): string[] {
+  // Malformed (non-string) query is not an empty query: empty means
+  // "show all 58", malformed means no search ran — return [], never
+  // pad a broken caller with the full registry (Wave11 lane A).
+  if (typeof query !== 'string') return [];
   const tokens = normalize(query).split(' ').filter(Boolean);
   if (tokens.length === 0) return CRYPTO_WORKSPACES.map((w) => w.id);
   const scored: { id: string; rank: number; idx: number }[] = [];

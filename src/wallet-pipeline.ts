@@ -1019,3 +1019,90 @@ export function walletPipelineViolations(): string[] {
   if (depth.perAddress.length !== 0 || depth.aggregate.usdTotal !== null) bad.push('accounting-depth-empty');
   return bad;
 }
+
+/* ---------------- Wave12 read-time quarantine ----------------
+ * Stored/relayed balance reads are not trusted at read time.
+ * A read that claims MEASURED without a measured amount, a
+ * NOT_CONNECTED/NO_DATA read carrying an amount, a future
+ * fetch time, a freshness label that disagrees with its own
+ * fetchedAt, or any execution/secret/address field is
+ * quarantined (excluded + counted with reasons), never
+ * repaired into a plausible balance. No address is invented
+ * here: reads carry no address field at all, and a read that
+ * arrives carrying one is refused rather than adopted. */
+export interface WalletReadQuarantine {
+  index: number;
+  reasons: string[];
+}
+export interface WalletReadAudit {
+  honest: NativeBalanceRead[];
+  quarantined: WalletReadQuarantine[];
+  checked: number;
+  canExecute: false;
+  executeState: typeof EXECUTE_STATE;
+  addressInvented: false;
+}
+
+const WALLET_FORBIDDEN_READ_FIELDS = [
+  'canExecute', 'execute', 'privateKey', 'seedPhrase', 'mnemonic',
+  'password', 'secret', 'address', 'publicAddress', 'signer',
+] as const;
+
+export function auditWalletReads(
+  reads: readonly unknown[],
+  now = Date.now(),
+): WalletReadAudit {
+  const honest: NativeBalanceRead[] = [];
+  const quarantined: WalletReadQuarantine[] = [];
+  const seen = new Set<string>();
+  reads.forEach((raw, index) => {
+    const reasons: string[] = [];
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      quarantined.push({ index, reasons: ['not-a-record'] });
+      return;
+    }
+    const r = raw as Record<string, unknown>;
+    for (const f of WALLET_FORBIDDEN_READ_FIELDS)
+      if (f in r) reasons.push(`forbidden-field:${f}`);
+    const state = r.state;
+    if (state !== 'NOT_CONNECTED' && state !== 'NO_DATA' && state !== 'MEASURED')
+      reasons.push('state-vocab');
+    if (typeof r.network !== 'string' || !r.network.trim()) reasons.push('network-missing');
+    if (typeof r.symbol !== 'string' || !r.symbol.trim()) reasons.push('symbol-missing');
+    if (typeof r.source !== 'string' || !r.source.trim()) reasons.push('source-missing');
+    if (typeof r.note !== 'string') reasons.push('note-missing');
+    if (state === 'NOT_CONNECTED' || state === 'NO_DATA') {
+      /* UNKNOWN is never zero and never a figure: an unmeasured
+       * read carrying any measured field is a fabrication. */
+      if (r.amount !== null) reasons.push('unmeasured-carries-amount');
+      if (r.rawUnits !== null) reasons.push('unmeasured-carries-rawUnits');
+      if (r.height !== null) reasons.push('unmeasured-carries-height');
+      if (r.fetchedAt !== null) reasons.push('unmeasured-carries-fetchedAt');
+      if (r.freshness !== 'UNKNOWN') reasons.push('unmeasured-freshness-not-unknown');
+    }
+    if (state === 'MEASURED') {
+      if (typeof r.amount !== 'string' || !/^\d+(\.\d+)?$/.test(r.amount))
+        reasons.push('measured-amount-not-decimal');
+      if (typeof r.rawUnits !== 'string' || !/^\d+$/.test(r.rawUnits))
+        reasons.push('measured-rawUnits-not-integer');
+      if (typeof r.fetchedAt !== 'number' || !Number.isFinite(r.fetchedAt) || r.fetchedAt <= 0)
+        reasons.push('measured-fetchedAt-invalid');
+      else if (r.fetchedAt > now) reasons.push('measured-fetchedAt-future');
+      else if (r.freshness !== freshnessFor(r.fetchedAt, now))
+        reasons.push('freshness-disagrees-with-fetchedAt');
+      if (r.height !== null &&
+          (typeof r.height !== 'number' || !Number.isSafeInteger(r.height) || r.height < 0))
+        reasons.push('height-invalid');
+      if (r.source === 'none') reasons.push('measured-source-none');
+    }
+    const key = `${String(r.network)}|${String(r.symbol)}|${String(r.state)}|${String(r.fetchedAt)}`;
+    if (seen.has(key)) reasons.push('duplicate-read');
+    seen.add(key);
+    if (reasons.length) quarantined.push({ index, reasons });
+    else honest.push(raw as NativeBalanceRead);
+  });
+  return {
+    honest, quarantined, checked: reads.length,
+    canExecute: CAN_EXECUTE, executeState: EXECUTE_STATE, addressInvented: false,
+  };
+}

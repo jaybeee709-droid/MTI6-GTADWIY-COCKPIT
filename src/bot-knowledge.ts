@@ -381,6 +381,16 @@ export function botKnowledgeHonestyViolations(index: BotKnowledgeIndex): string[
     if (e.provenance.recordedAt !== null && !Number.isFinite(Date.parse(e.provenance.recordedAt))) {
       out.push(`${e.key}: provenance recordedAt unparseable.`);
     }
+    // Wave12: future-dated provenance is not evidence; a
+    // VERIFIED-adjacent truth label outside vocabulary is named.
+    if (e.provenance.recordedAt !== null &&
+        Number.isFinite(Date.parse(e.provenance.recordedAt)) &&
+        Date.parse(e.provenance.recordedAt) > Date.now() + 5 * 60_000) {
+      out.push(`${e.key}: provenance recordedAt in the future.`);
+    }
+    if (!['UNVERIFIED', 'STALE', 'SUPERSEDED', 'REJECTED', 'RECORDED', 'UNKNOWN'].includes(e.truthState)) {
+      out.push(`${e.key}: truthState '${e.truthState}' outside prep vocabulary.`);
+    }
     const secretLabel = botKnowledgeEntrySecretLabel(e);
     if (secretLabel) out.push(`${e.key}: secret-shaped value (${secretLabel}) in surfaced entry — must be refused, never echoed.`);
   }

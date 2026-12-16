@@ -14,12 +14,14 @@ import {
   EARNING_CATEGORY_LABELS, EARNING_SOURCES, FLAGGED_SCAM_SHAPES,
   earningSourcesSummary, type EarningCategory, type EarningSource,
 } from '../earning-sources';
+import { earningCatalogueDepth } from '../earning-catalogue-depth';
 
 const card = 'rounded-2xl border border-white/10 bg-[#101010] p-4';
 const chipBtn = 'min-h-[44px] rounded-full border px-3 py-2 text-[11px] font-semibold';
 
 export const EarningSourcesPanel: React.FC = () => {
   const summary = earningSourcesSummary();
+  const depth = earningCatalogueDepth();
   const categories = useMemo(
     () => (Object.keys(EARNING_CATEGORY_LABELS) as EarningCategory[])
       .filter((c) => (summary.byCategory[c] ?? 0) > 0),
@@ -70,6 +72,58 @@ export const EarningSourcesPanel: React.FC = () => {
             </button>
           ))}
         </div>
+      </div>
+
+      {/* Catalogue depth beyond #9 (lane earning-catalogue-
+          beyond9): preparation queue after Fetch, parked as
+          #10 in its own lane. Preparation order only,
+          profitability UNKNOWN, observation-only. */}
+      <div className={card}>
+        <h4 className="text-xs font-semibold text-white">
+          Next members after Fetch — preparation queue, not an earnings ranking
+        </h4>
+        <p className="mt-1 text-xs leading-relaxed text-[#B8B8B8]">
+          Walkthroughs #1–#9 built; Fetch is parked as #10 in its own lane and
+          is not queued here. {depth.queueEligible} of {depth.total} catalogued
+          members are eligible for preparation after it (the rest are built,
+          closed, unconfirmed, capital/hardware, discovery-only, audience/
+          skill, wallet-gated, US-excluded, or a dependency hub). Every member
+          below is <span className="text-[#FFB020]">DISCOVERED</span>, none
+          verified, profitability UNKNOWN, no amounts promised — order means
+          no-spend and phone-runnable first, nothing more. Observation-only,
+          NOT_CONNECTED; you join yourself only after verifying current terms
+          on the official site. Never deposit, never gamble, never spend to
+          earn faster.
+        </p>
+        <ol className="mt-3 space-y-3">
+          {depth.queue.map((q) => (
+            <li key={q.id} className="border-t border-white/10 pt-2">
+              <p className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-semibold text-[#D9A441]">#{q.prepOrder}</span>
+                <span className="text-sm font-semibold text-white">{q.name}</span>
+                <span className="rounded-full border border-[#8B5CFF]/50 px-2 py-0.5 text-[10px] font-semibold text-[#8B5CFF]">
+                  {EARNING_CATEGORY_LABELS[q.category]}
+                </span>
+                <span className="rounded-full border border-[#FFB020]/50 px-2 py-0.5 text-[10px] font-semibold text-[#FFB020]">
+                  DISCOVERED · profitability UNKNOWN
+                </span>
+                <span className="text-[11px] text-[#B8B8B8]">
+                  {q.phoneRunnableRecorded ? 'Android recorded' : 'Web recorded — phone use UNVERIFIED'}
+                  {q.spendRequiredRecorded ? ' · spend-required shape' : ' · no spend recorded'}
+                </span>
+              </p>
+              <p className="mt-1 text-[11px] text-[#D9A441]">
+                Recorded payout route: {q.payoutRouteRecorded}
+              </p>
+              <p className="text-[11px] leading-relaxed text-[#B8B8B8]">
+                {q.whyNext[0]} Eligibility recorded: {q.eligibilityRecorded}.
+              </p>
+              {q.riskFlags.map((r) => (
+                <p key={r} className="text-[11px] text-[#FFB020]">⚠ {r}</p>
+              ))}
+            </li>
+          ))}
+        </ol>
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

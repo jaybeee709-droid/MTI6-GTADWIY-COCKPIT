@@ -10,7 +10,8 @@
  *                #2 Swagbucks, #3 Brave, #4 Surveys,
  *                #5 Cointiply, #6 Kryptex, #7 Freecash,
  *                #8 KashKick (rank-2 last unbuilt member),
- *                #9 Mistplay (earliest unbuilt gift member)
+ *                #9 Mistplay (earliest unbuilt gift member),
+ *                #10 Fetch (last unbuilt gift member)
  *                — registry +
  *                web panel + mobile panel each
  *
@@ -41,7 +42,7 @@
  *   R10 intel earning opportunities: seams NOT_CONNECTED,
  *      reliability UNKNOWN or BLOCKED (never invented),
  *      assignment proposed + execute denied
- *   R11 panels: walkthroughs #2–#9 mounted web + mobile,
+ *   R11 panels: walkthroughs #2–#10 mounted web + mobile,
  *      44px/touch.min, no green/red hex (green is reserved
  *      for a verified payout, which none has)
  * Negative controls prove each source rule actually fires
@@ -78,6 +79,7 @@ const WALKTHROUGH_REGISTRIES = [
   'packages/knowledge-data/src/freecash-walkthrough.ts',
   'packages/knowledge-data/src/kashkick-walkthrough.ts',
   'packages/knowledge-data/src/mistplay-walkthrough.ts',
+  'packages/knowledge-data/src/fetch-walkthrough.ts',
 ];
 const PANELS = [
   'src/worlds/SwagbucksWalkthroughPanel.tsx',
@@ -88,6 +90,7 @@ const PANELS = [
   'src/worlds/FreecashWalkthroughPanel.tsx',
   'src/worlds/KashkickWalkthroughPanel.tsx',
   'src/worlds/MistplayWalkthroughPanel.tsx',
+  'src/worlds/FetchWalkthroughPanel.tsx',
   'mobile/src/components/SwagbucksWalkthroughPanel.tsx',
   'mobile/src/components/BraveRewardsWalkthroughPanel.tsx',
   'mobile/src/components/SurveysWalkthroughPanel.tsx',
@@ -96,6 +99,7 @@ const PANELS = [
   'mobile/src/components/FreecashWalkthroughPanel.tsx',
   'mobile/src/components/KashkickWalkthroughPanel.tsx',
   'mobile/src/components/MistplayWalkthroughPanel.tsx',
+  'mobile/src/components/FetchWalkthroughPanel.tsx',
 ];
 const SWEPT = [...REGISTRIES, ...WALKTHROUGH_REGISTRIES, ...PANELS];
 
@@ -198,6 +202,7 @@ const WALKTHROUGHS = [
   ['freecash', 'src/freecash-walkthrough.ts', 'FREECASH', 'freecashSummary', 'deriveFreecashQuest'],
   ['kashkick', 'src/kashkick-walkthrough.ts', 'KASHKICK', 'kashkickSummary', 'deriveKashkickQuest'],
   ['mistplay', 'src/mistplay-walkthrough.ts', 'MISTPLAY', 'mistplaySummary', 'deriveMistplayQuest'],
+  ['fetch', 'src/fetch-walkthrough.ts', 'FETCH', 'fetchSummary', 'deriveFetchQuest'],
 ];
 for (const [name, file, prefix, summaryFn, questFn] of WALKTHROUGHS) {
   const M = await loadBundled(file, `earning-honesty-${name}`);
@@ -246,8 +251,8 @@ check('R10 intel earning opportunities: NOT_CONNECTED, reliability honest, execu
 
 const earnings = read('src/worlds/EarningsWorld.tsx');
 const mobileEarnings = read('mobile/src/screens/EarningsScreen.tsx');
-check('R11 panels #2–#9 mounted web+mobile, 44px/touch.min, no green/red hex',
-  ['Swagbucks', 'BraveRewards', 'Surveys', 'Cointiply', 'Kryptex', 'Freecash', 'Kashkick', 'Mistplay'].every((n) =>
+check('R11 panels #2–#10 mounted web+mobile, 44px/touch.min, no green/red hex',
+  ['Swagbucks', 'BraveRewards', 'Surveys', 'Cointiply', 'Kryptex', 'Freecash', 'Kashkick', 'Mistplay', 'Fetch'].every((n) =>
     earnings.includes(`<${n}WalkthroughPanel />`)
     && mobileEarnings.includes(`<${n}WalkthroughPanel />`))
   && PANELS.every((f) => !/#32D74B|#FF3B30/i.test(read(f)))

@@ -133,9 +133,10 @@ export function yieldRateDisplay(row: YieldRateRow): string {
   if (row.state === 'NO_DATA') return 'NO_DATA';
   if (
     !isSaneYieldPct(row.apyPct) ||
-    !row.source ||
-    row.fetchedAt === null ||
-    !row.window
+    !row.source || !row.source.trim() ||
+    row.fetchedAt === null || !Number.isFinite(row.fetchedAt) ||
+    row.fetchedAt <= 0 || row.fetchedAt > Date.now() ||
+    !row.window || !row.window.trim()
   ) {
     return 'NO_DATA';
   }
@@ -147,17 +148,28 @@ export function yieldRateDisplay(row: YieldRateRow): string {
  *  available to any surface that assembles rows. */
 export function checkYieldHonesty(rows: readonly YieldRateRow[]): string[] {
   const bad: string[] = [];
+  const seenIds = new Set<string>();
   for (const r of rows) {
+    if (!r.id || !r.id.trim()) bad.push('row without id');
+    else if (seenIds.has(r.id)) bad.push(`${r.id}: duplicate row id`);
+    seenIds.add(r.id);
+    if (!['OBSERVED', 'NOT_CONNECTED', 'NO_DATA'].includes(r.state))
+      bad.push(`${r.id}: state outside vocabulary (${String(r.state)})`);
     if (r.canExecute !== false) bad.push(`${r.id}: execution not disabled`);
     if (r.observationOnly !== true) bad.push(`${r.id}: not observation-only`);
     if (r.earnings !== null) bad.push(`${r.id}: earnings figure derived (crypto earning rates are NOT_CONNECTED)`);
     if (r.state === 'NOT_CONNECTED' || r.state === 'NO_DATA') {
       if (r.apyPct !== null) bad.push(`${r.id}: ${r.state} row carries an APY figure`);
+      if (r.fetchedAt !== null) bad.push(`${r.id}: ${r.state} row carries a fetch time for a figure it does not have`);
+      if (r.window !== null) bad.push(`${r.id}: ${r.state} row carries a rate window for a figure it does not have`);
     } else {
       if (!isSaneYieldPct(r.apyPct)) bad.push(`${r.id}: OBSERVED without a sane APY`);
-      if (!r.source) bad.push(`${r.id}: OBSERVED without a source label`);
-      if (r.fetchedAt === null) bad.push(`${r.id}: OBSERVED without a fetch time`);
-      if (!r.window) bad.push(`${r.id}: OBSERVED without a window label`);
+      if (!r.source || !r.source.trim()) bad.push(`${r.id}: OBSERVED without a source label`);
+      if (r.fetchedAt === null || !Number.isFinite(r.fetchedAt) || r.fetchedAt <= 0)
+        bad.push(`${r.id}: OBSERVED without a valid fetch time`);
+      else if (r.fetchedAt > Date.now())
+        bad.push(`${r.id}: OBSERVED fetch time is in the future — not evidence`);
+      if (!r.window || !r.window.trim()) bad.push(`${r.id}: OBSERVED without a window label`);
     }
   }
   return bad;

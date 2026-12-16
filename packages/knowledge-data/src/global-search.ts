@@ -446,3 +446,84 @@ export function describeSearchState(result: DeepSearchResult): SearchStateCopy {
       };
   }
 }
+
+/* --- Wave12 phase-gate audit + result honesty ---
+ * A relayed phase-gate registry or search result is
+ * re-validated at read time. Phases 2-4 are owner-gated and
+ * NOT implemented: any registry claiming them executable,
+ * open, or built is named, never presented as capability.
+ * A result whose totals/groups/indexed denominators disagree
+ * with each other, or that upgrades a hit's truth state to
+ * VERIFIED, is likewise named. This audit implements no
+ * phase and fetches nothing. */
+export function auditSearchPhaseGates(
+  gates: readonly SearchPhaseGate[] = SEARCH_PHASE_GATES,
+): string[] {
+  const bad: string[] = [];
+  const phases = gates.map((g) => g.phase);
+  if (JSON.stringify(phases) !== JSON.stringify([1, 2, 3, 4]))
+    bad.push('phase-registry-not-exactly-1-2-3-4');
+  for (const g of gates) {
+    if (g.phase === 1) {
+      if (g.state !== 'OPEN_MANUAL' || g.executableFromSearch !== true)
+        bad.push('phase1-not-open-manual');
+    } else {
+      if (g.executableFromSearch !== false)
+        bad.push(`phase${g.phase}-claimed-executable-from-search`);
+      if (g.state === 'OPEN_MANUAL')
+        bad.push(`phase${g.phase}-claimed-open`);
+    }
+    if (g.phase === 2 && g.state !== 'SHADOW_OWNER_GATED')
+      bad.push('phase2-not-shadow-owner-gated');
+    if (g.phase === 3 && g.state !== 'GOVERNED_OWNER_GATED')
+      bad.push('phase3-not-governed-owner-gated');
+    if (g.phase === 4 && g.state !== 'BLOCKED_NOT_BUILT')
+      bad.push('phase4-not-blocked-not-built');
+    if (!g.gate || !g.gate.trim()) bad.push(`phase${g.phase}-gate-text-missing`);
+  }
+  return bad;
+}
+
+export interface SearchResultAudit {
+  violations: string[];
+  phases2to4: 'OWNER_GATED_NOT_IMPLEMENTED';
+  botWebResearch: 'SHADOW_OWNER_GATED';
+  browserUse: 'GOVERNED_OWNER_GATED';
+  torOnion: 'BLOCKED_NOT_BUILT';
+}
+export function auditSearchResult(result: DeepSearchResult): SearchResultAudit {
+  const bad: string[] = [...auditSearchPhaseGates()];
+  const groupTotal = result.groups.reduce((a, g) => a + g.total, 0);
+  if (groupTotal !== result.totalHits) bad.push('totalHits-disagrees-with-groups');
+  const seen = new Set<string>();
+  for (const g of result.groups) {
+    if (g.hits.length > g.total) bad.push(`group-${g.kind}-hits-exceed-total`);
+    if (g.total > (result.indexed[g.kind] ?? 0))
+      bad.push(`group-${g.kind}-total-exceeds-indexed`);
+    for (const h of g.hits) {
+      if (seen.has(h.id)) bad.push(`duplicate-hit:${h.id}`);
+      seen.add(h.id);
+      if (h.kind !== g.kind) bad.push(`hit-kind-mismatch:${h.id}`);
+      if (h.truthState === 'VERIFIED')
+        bad.push(`hit-truth-upgraded-verified:${h.id}`);
+      if (!h.provenance || !h.provenance.trim())
+        bad.push(`hit-without-provenance:${h.id}`);
+    }
+  }
+  for (const [kind, n] of Object.entries(result.indexed)) {
+    if (!Number.isInteger(n) || n < 0) bad.push(`indexed-${kind}-not-a-count`);
+  }
+  if (result.state === 'RESULTS' && result.totalHits === 0)
+    bad.push('results-state-with-zero-hits');
+  if (result.state === 'NO_DATA' && result.totalHits !== 0)
+    bad.push('no-data-state-with-hits');
+  if (result.state === 'INDEX_NOT_LOADED' && result.groups.length > 0)
+    bad.push('index-not-loaded-with-groups');
+  return {
+    violations: bad,
+    phases2to4: 'OWNER_GATED_NOT_IMPLEMENTED',
+    botWebResearch: 'SHADOW_OWNER_GATED',
+    browserUse: 'GOVERNED_OWNER_GATED',
+    torOnion: 'BLOCKED_NOT_BUILT',
+  };
+}

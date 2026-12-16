@@ -2,6 +2,7 @@ import React from 'react';
 import { Text, View } from 'react-native';
 import SectionShell, { shellStyles } from '../components/SectionShell';
 import TruthBlock from '../components/TruthBlock';
+import MobileDepthPanel from '../components/MobileDepthPanel';
 import { sectionById, sections } from '../data/sections';
 import { layerStatus, reactiveLayerStatus, type StorageNamespace } from '../storage/adapter';
 
@@ -71,6 +72,8 @@ export default function CockpitStatusScreen() {
           restart proof is still Daniel&apos;s — see the prep doc; it is not claimed here.
         </Text>
       </View>
+      <Text style={shellStyles.heading}>Depth beyond parity</Text>
+      <MobileDepthPanel />
       <Text style={shellStyles.heading}>Connections</Text>
       <View style={shellStyles.card}>
         <View style={shellStyles.rowBetween}>
