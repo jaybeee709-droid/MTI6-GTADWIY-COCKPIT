@@ -16,6 +16,8 @@ import FreecashWalkthroughPanel from '../components/FreecashWalkthroughPanel';
 import KashkickWalkthroughPanel from '../components/KashkickWalkthroughPanel';
 import MistplayWalkthroughPanel from '../components/MistplayWalkthroughPanel';
 import FetchWalkthroughPanel from '../components/FetchWalkthroughPanel';
+import InboxDollarsWalkthroughPanel from '../components/InboxDollarsWalkthroughPanel';
+import PawnsWalkthroughPanel from '../components/PawnsWalkthroughPanel';
 import MiningGiftPanel from '../components/MiningGiftPanel';
 import MiningSourcesPanel from '../components/MiningSourcesPanel';
 import EarningSourcesPanel from '../components/EarningSourcesPanel';
@@ -322,6 +324,10 @@ export default function EarningsScreen() {
       <MistplayWalkthroughPanel />
       {/* Walkthrough #10 parity: Fetch, same registry. */}
       <FetchWalkthroughPanel />
+      {/* Walkthrough #11 parity: InboxDollars, same registry. */}
+      <InboxDollarsWalkthroughPanel />
+      {/* Walkthrough #12 parity: Pawns.app, same registry. */}
+      <PawnsWalkthroughPanel />
       <CityModePanel />
       <EarningsLedgerReconPanel />
       <IntelFabricPanel />

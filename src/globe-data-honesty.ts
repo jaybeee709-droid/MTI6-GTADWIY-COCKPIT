@@ -226,3 +226,89 @@ export function globeSnapshotAge(
   return { bucket: 'STALE_SNAPSHOT', ageMs,
     label: `ONE-SHOT SNAPSHOT ${mins} MIN OLD — STALE; RE-QUERY TO REFRESH` };
 }
+
+/** Coordinate honesty (Wave19). A point is plottable only with
+ *  finite in-range lat/lon. Out-of-range or non-finite reads
+ *  UNKNOWN — never clamped to 0,0 (a real place in the Gulf of
+ *  Guinea), never silently swapped: a latitude beyond +-90 with
+ *  a longitude inside +-90 is flagged SWAP_SUSPECT for a human
+ *  to check, and the original values are left untouched. */
+export type GlobeCoordinateState =
+  | 'PLOTTABLE' | 'UNKNOWN' | 'OUT_OF_RANGE' | 'SWAP_SUSPECT';
+
+export function globeCoordinateState(
+  lat: unknown, lon: unknown,
+): { state: GlobeCoordinateState; label: string } {
+  if (typeof lat !== 'number' || typeof lon !== 'number'
+    || !Number.isFinite(lat) || !Number.isFinite(lon)) {
+    return { state: 'UNKNOWN',
+      label: 'COORDINATES UNKNOWN — NOT PLOTTED, NEVER 0,0' };
+  }
+  if (Math.abs(lat) > 90 && Math.abs(lat) <= 180 && Math.abs(lon) <= 90) {
+    return { state: 'SWAP_SUSPECT',
+      label: 'COORDINATES SWAP-SUSPECT — FLAGGED ONLY, NOT SWAPPED OR PLOTTED' };
+  }
+  if (Math.abs(lat) > 90 || Math.abs(lon) > 180) {
+    return { state: 'OUT_OF_RANGE',
+      label: 'COORDINATES OUT OF RANGE — NOT PLOTTED, NEVER CLAMPED' };
+  }
+  return { state: 'PLOTTABLE', label: 'COORDINATES RECORDED — PLOTTABLE' };
+}
+
+/** Truncation honesty (Wave19): a capped result list is a
+ *  measured subset, never the total. Unknown cap/total reads
+ *  UNKNOWN; shown > total is a contradiction, flagged. */
+export function globeTruncationLabel(shown: number, total: number | null): string {
+  if (!Number.isFinite(shown) || shown < 0) {
+    return 'SHOWN COUNT UNKNOWN — TOTAL NOT CLAIMED';
+  }
+  const n = Math.trunc(shown);
+  if (total === null || !Number.isFinite(total) || total < 0) {
+    return `${n} SHOWN — TOTAL UNKNOWN, LIST MAY BE TRUNCATED`;
+  }
+  const t = Math.trunc(total);
+  if (n > t) return `${n} SHOWN BUT TOTAL RECORDED ${t} — COUNT CONTRADICTION FLAGGED`;
+  if (n < t) return `${n} OF ${t} SHOWN — TRUNCATED SUBSET, NOT THE TOTAL`;
+  return `${n} OF ${t} SHOWN — COMPLETE AS RECORDED`;
+}
+
+/** Mixed-source honesty (Wave19): static catalogue rows and
+ *  one-shot snapshot rows on one surface keep separate counts;
+ *  neither inherits the other's freshness. Unknown counts stay
+ *  UNKNOWN, never folded into either bucket. */
+export function globeMixedSourceLabel(input: {
+  staticRows: number; snapshotRows: number; unknownRows?: number;
+}): string {
+  const part = (n: number, name: string) => (Number.isFinite(n) && n >= 0
+    ? `${Math.trunc(n)} ${name}` : `${name} COUNT UNKNOWN`);
+  const parts = [
+    part(input.staticRows, 'STATIC'),
+    part(input.snapshotRows, 'ONE-SHOT SNAPSHOT'),
+  ];
+  if (input.unknownRows !== undefined && input.unknownRows !== 0) {
+    parts.push(part(input.unknownRows, 'UNKNOWN-SOURCE'));
+  }
+  return `${parts.join(' · ')} — STATIC ROWS PROVE NOTHING ABOUT NOW; SNAPSHOT ROWS AGE FROM FETCH TIME`;
+}
+
+/** Wave19 additions to the honesty invariants. */
+export function globeHonestyViolations19(): string[] {
+  const bad: string[] = [...globeHonestyViolations()];
+  if (globeCoordinateState(Number.NaN, 0).state !== 'UNKNOWN') bad.push('coord-nan-not-unknown');
+  if (globeCoordinateState(null, null).state !== 'UNKNOWN') bad.push('coord-null-not-unknown');
+  if (globeCoordinateState(0, 0).state !== 'PLOTTABLE') bad.push('coord-zero-not-plottable');
+  if (globeCoordinateState(120, 40).state !== 'SWAP_SUSPECT') bad.push('coord-swap-not-flagged');
+  if (globeCoordinateState(40, 200).state !== 'OUT_OF_RANGE') bad.push('coord-range-not-flagged');
+  if (/0,0/.test(globeCoordinateState(40, -73).label)) bad.push('coord-plottable-claims-zero');
+  if (!globeTruncationLabel(5, null).includes('TOTAL UNKNOWN')) bad.push('truncation-total-invented');
+  if (!globeTruncationLabel(5, 50).includes('TRUNCATED SUBSET')) bad.push('truncation-subset-hidden');
+  if (!globeTruncationLabel(60, 50).includes('CONTRADICTION')) bad.push('truncation-contradiction-hidden');
+  if (!globeTruncationLabel(Number.NaN, 50).includes('UNKNOWN')) bad.push('truncation-nan-as-count');
+  const mixed = globeMixedSourceLabel({ staticRows: 3, snapshotRows: 2, unknownRows: 1 });
+  if (!mixed.includes('3 STATIC') || !mixed.includes('2 ONE-SHOT SNAPSHOT')
+    || !mixed.includes('1 UNKNOWN-SOURCE')) bad.push('mixed-source-buckets-folded');
+  if (/\bLIVE\b/.test(mixed)) bad.push('mixed-source-claims-live');
+  if (!globeMixedSourceLabel({ staticRows: Number.NaN, snapshotRows: 2 })
+    .includes('STATIC COUNT UNKNOWN')) bad.push('mixed-source-nan-as-zero');
+  return bad;
+}

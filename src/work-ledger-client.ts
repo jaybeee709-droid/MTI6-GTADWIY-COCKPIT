@@ -468,3 +468,65 @@ export function auditLedgerClientStatus(status: unknown): string[] {
   if (findSecretShapedValue(status)) bad.push('secret-shaped-value-in-status');
   return bad;
 }
+
+/* ---------------- Wave16 relayed shadow-row batch audit ----------------
+ * Wave12 strict-validated shadow rows inside a live read response
+ * and audited client status. A relayed batch (stored/exported
+ * rows handed back in) is re-audited whole: verdict/proceeded/
+ * ownerAuthorized combinations the shadow evaluator cannot
+ * produce, future-dated rows, secret-shaped values anywhere, and
+ * any enforcement/gate/dual-write claim riding along are named.
+ * Prep only: enforcement OFF, gate OFF, no dual-write, nothing
+ * is sent by this audit. */
+export interface LedgerShadowBatchAudit {
+  checked: number;
+  honestCount: number;
+  violations: string[];
+  mode: typeof LEDGER_CLIENT_MODE;
+  enforcement: false;
+  gate: false;
+  dualWrite: false;
+  sent: false;
+}
+
+export function auditLedgerShadowBatch(
+  rows: readonly unknown[],
+  now = Date.now(),
+): LedgerShadowBatchAudit {
+  const violations: string[] = [];
+  let honestCount = 0;
+  rows.forEach((raw, i) => {
+    const before = violations.length;
+    if (!isRecord(raw)) { violations.push(`row-${i}:not-a-record`); return; }
+    if (!['ALLOW', 'DENY', 'WOULD-DENY'].includes(String(raw.verdict)))
+      violations.push(`row-${i}:verdict-vocab`);
+    if (typeof raw.at !== 'number' || !Number.isFinite(raw.at) || raw.at < 0)
+      violations.push(`row-${i}:at-invalid`);
+    else if (raw.at > now + 5 * 60_000)
+      violations.push(`row-${i}:at-future-not-evidence`);
+    for (const f of ['actorKind', 'actorId', 'action', 'rule'] as const)
+      if (typeof raw[f] !== 'string' || !(raw[f] as string).trim())
+        violations.push(`row-${i}:${f}-missing`);
+    if (raw.workId !== null && typeof raw.workId !== 'string')
+      violations.push(`row-${i}:workId-shape`);
+    if (typeof raw.ownerAuthorized !== 'boolean' || typeof raw.proceeded !== 'boolean')
+      violations.push(`row-${i}:authorization-shape`);
+    if (raw.verdict === 'DENY' && raw.proceeded === true)
+      violations.push(`row-${i}:deny-proceeded`);
+    if (raw.verdict === 'WOULD-DENY' && raw.proceeded === true && raw.ownerAuthorized !== true)
+      violations.push(`row-${i}:would-deny-proceeded-unauthorized`);
+    for (const f of ['enforcement', 'gate', 'dualWrite'] as const)
+      if (f in raw && raw[f] !== false) violations.push(`row-${i}:${f}-claimed-on`);
+    if ('sent' in raw && raw.sent !== false) violations.push(`row-${i}:sent-claimed`);
+    if (findSecretShapedValue(raw)) violations.push(`row-${i}:secret-shaped-value`);
+    if (violations.length === before) honestCount += 1;
+  });
+  return {
+    checked: rows.length, honestCount, violations,
+    mode: LEDGER_CLIENT_MODE,
+    enforcement: LEDGER_CLIENT_ENFORCEMENT,
+    gate: LEDGER_CLIENT_GATE,
+    dualWrite: LEDGER_CLIENT_DUAL_WRITE,
+    sent: false,
+  };
+}

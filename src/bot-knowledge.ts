@@ -542,3 +542,92 @@ export function governedBotKnowledgeRead(
     note: 'Recorded local knowledge only, gate-governed and provenance-carrying. No runtime/worker activation; no live-memory claim.',
   };
 }
+
+/* ---------------- Wave16 provenance completeness honesty ----------------
+ * A completeness percentage over zero entries is UNKNOWN, not
+ * 100% and not 0%: the denominator was not measured. Ratios are
+ * null exactly when totalEntries is 0, and the envelope keeps
+ * runtime NOT_ACTIVATED with no live-memory claim (Q3 gated). */
+export interface BotKnowledgeProvenanceCompleteness {
+  totalEntries: number;
+  /** Null when totalEntries is 0 — UNKNOWN, never 100 or 0. */
+  withSourceRatio: number | null;
+  withRecordedByRatio: number | null;
+  withRecordedAtRatio: number | null;
+  missingRecordedAtCount: number;
+  secretShapedCount: number;
+  runtimeActivation: 'NOT_ACTIVATED';
+  liveMemoryClaim: false;
+  workerRecall: 'OWNER_GATED_Q3_NOT_RULED';
+}
+
+export function botKnowledgeProvenanceCompleteness(
+  report: BotKnowledgeProvenanceReport = botKnowledgeProvenanceReport(),
+): BotKnowledgeProvenanceCompleteness {
+  const ratio = (n: number): number | null =>
+    report.totalEntries > 0 ? n / report.totalEntries : null;
+  return {
+    totalEntries: report.totalEntries,
+    withSourceRatio: ratio(report.withSource),
+    withRecordedByRatio: ratio(report.withRecordedBy),
+    withRecordedAtRatio: ratio(report.withRecordedAt),
+    missingRecordedAtCount: report.missingRecordedAtKeys.length,
+    secretShapedCount: report.secretShapedKeys.length,
+    runtimeActivation: 'NOT_ACTIVATED',
+    liveMemoryClaim: false,
+    workerRecall: 'OWNER_GATED_Q3_NOT_RULED',
+  };
+}
+
+/* ---------------- Wave22 knowledge prep audit (no runtime) ----------------
+ * One prep envelope over a handed-in (or freshly built) index:
+ * honesty violations, derived truth-state/scope census, and
+ * the standing prep truth — runtime NOT_ACTIVATED, no
+ * live-memory claim, worker recall owner-gated (Q3 not ruled),
+ * execution impossible. Summary counts that disagree with the
+ * entries they summarize are named, never re-derived silently
+ * over the disagreement. Read-only: builds no worker, writes
+ * nothing, fetches nothing. */
+export interface BotKnowledgePrepAudit {
+  entriesTotal: number;
+  byTruthState: Record<string, number>;
+  byScope: Record<string, number>;
+  violations: string[];
+  integrity: 'INTACT' | 'VIOLATIONS_FOUND';
+  runtimeActivation: 'NOT_ACTIVATED';
+  liveMemoryClaim: false;
+  workerRecall: 'OWNER_GATED_Q3_NOT_RULED';
+  canExecute: false;
+}
+
+export function botKnowledgePrepAudit(
+  index: BotKnowledgeIndex = buildBotKnowledgeIndex(),
+): BotKnowledgePrepAudit {
+  const violations = [...botKnowledgeHonestyViolations(index)];
+  if (index.summary.totalEntries !== index.entries.length)
+    violations.push(
+      `summary-total-disagrees:${index.summary.totalEntries}!=${index.entries.length}`,
+    );
+  const shared = index.entries.filter((e) => e.scope === 'SHARED').length;
+  if (index.summary.sharedEntries !== shared)
+    violations.push(
+      `summary-shared-disagrees:${index.summary.sharedEntries}!=${shared}`,
+    );
+  const byTruthState: Record<string, number> = {};
+  const byScope: Record<string, number> = {};
+  for (const e of index.entries) {
+    byTruthState[e.truthState] = (byTruthState[e.truthState] ?? 0) + 1;
+    byScope[e.scope] = (byScope[e.scope] ?? 0) + 1;
+  }
+  return {
+    entriesTotal: index.entries.length,
+    byTruthState,
+    byScope,
+    violations,
+    integrity: violations.length === 0 ? 'INTACT' : 'VIOLATIONS_FOUND',
+    runtimeActivation: 'NOT_ACTIVATED',
+    liveMemoryClaim: false,
+    workerRecall: 'OWNER_GATED_Q3_NOT_RULED',
+    canExecute: false,
+  };
+}

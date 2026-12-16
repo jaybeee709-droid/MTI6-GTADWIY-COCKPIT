@@ -1106,3 +1106,183 @@ export function auditWalletReads(
     canExecute: CAN_EXECUTE, executeState: EXECUTE_STATE, addressInvented: false,
   };
 }
+
+/* ---------------- Wave16 batch census + deep quarantine ----------------
+ * Wave12 audited each read alone. A relayed BATCH can still lie
+ * in ways no single read can: credential/execute fields nested
+ * one level down, two MEASURED reads of the same network+symbol
+ * at the same height disagreeing, or a later fetch reporting a
+ * lower height than an earlier one (regression presented as
+ * current). This census reuses auditWalletReads, then applies
+ * those cross-read checks. Counts cover honest reads only;
+ * quarantined reads are counted, never totalled into a balance.
+ * No address is adopted or invented, EXECUTE stays disabled,
+ * and an all-unmeasured batch reports measuredCount 0 with
+ * state NOT_CONNECTED/NO_DATA — never a $0 balance. */
+export interface WalletReadBatchCensus {
+  checked: number;
+  honestCount: number;
+  quarantinedCount: number;
+  byState: Record<ReadState, number>;
+  byFreshness: Record<Freshness, number>;
+  /** Cross-read violations (labels only, values never echoed). */
+  violations: string[];
+  canExecute: false;
+  executeState: typeof EXECUTE_STATE;
+  addressInvented: false;
+  /** True only when every read was honest and cross-checks clean. */
+  batchHonest: boolean;
+}
+
+function deepForbiddenWalletFields(value: unknown, path: string, out: string[], seen: Set<object>): void {
+  if (!value || typeof value !== 'object' || seen.has(value)) return;
+  seen.add(value);
+  if (Array.isArray(value)) {
+    value.forEach((v, i) => deepForbiddenWalletFields(v, `${path}[${i}]`, out, seen));
+    return;
+  }
+  for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+    if ((WALLET_FORBIDDEN_READ_FIELDS as readonly string[]).includes(k) && path !== '')
+      out.push(`nested-forbidden-field:${path}.${k}`);
+    deepForbiddenWalletFields(v, path ? `${path}.${k}` : k, out, seen);
+  }
+}
+
+export function walletReadBatchCensus(
+  reads: readonly unknown[],
+  now = Date.now(),
+): WalletReadBatchCensus {
+  const audit = auditWalletReads(reads, now);
+  const violations: string[] = [];
+  reads.forEach((raw, i) => {
+    const found: string[] = [];
+    deepForbiddenWalletFields(raw, '', found, new Set());
+    for (const f of found) violations.push(`read-${i}:${f}`);
+  });
+  const measured = audit.honest.filter((r) => r.state === 'MEASURED');
+  const byHeight = new Map<string, string>();
+  for (const r of measured) {
+    if (r.height === null) continue;
+    const key = `${r.network}|${r.symbol}|${r.height}`;
+    const prior = byHeight.get(key);
+    if (prior !== undefined && prior !== r.rawUnits)
+      violations.push(`same-height-conflict:${r.network}:${r.symbol}`);
+    else byHeight.set(key, r.rawUnits as string);
+  }
+  const latestByPair = new Map<string, NativeBalanceRead>();
+  for (const r of [...measured].sort((a, b) => (a.fetchedAt ?? 0) - (b.fetchedAt ?? 0))) {
+    const key = `${r.network}|${r.symbol}`;
+    const prior = latestByPair.get(key);
+    if (prior && prior.height !== null && r.height !== null && r.height < prior.height)
+      violations.push(`height-regression:${r.network}:${r.symbol}`);
+    latestByPair.set(key, r);
+  }
+  const byState: Record<ReadState, number> = { NOT_CONNECTED: 0, NO_DATA: 0, MEASURED: 0 };
+  const byFreshness: Record<Freshness, number> = { FRESH: 0, AGING: 0, STALE: 0, UNKNOWN: 0 };
+  for (const r of audit.honest) { byState[r.state] += 1; byFreshness[r.freshness] += 1; }
+  return {
+    checked: audit.checked,
+    honestCount: audit.honest.length,
+    quarantinedCount: audit.quarantined.length,
+    byState, byFreshness, violations,
+    canExecute: CAN_EXECUTE, executeState: EXECUTE_STATE, addressInvented: false,
+    batchHonest: audit.quarantined.length === 0 && violations.length === 0,
+  };
+}
+
+/** One honest line for a batch: unmeasured is named, never $0. */
+export function walletReadBatchLine(census: WalletReadBatchCensus): string {
+  if (census.checked === 0)
+    return 'Wallet reads: none measured on this surface (UNMEASURED, never $0). EXECUTE disabled; no address on record is invented here.';
+  return `Wallet reads: ${census.byState.MEASURED} MEASURED, ${census.byState.NOT_CONNECTED} NOT_CONNECTED, ${census.byState.NO_DATA} NO_DATA, ${census.quarantinedCount} quarantined of ${census.checked} checked. EXECUTE disabled; read-only observation only.`;
+}
+/* ---------------- Wave21 read-set cross-consistency ----------------
+ * Wave12 quarantines single forged reads. Wave21 checks the
+ * honest remainder against each other and against the seams:
+ * a MEASURED amount must equal its rawUnits at the seam's
+ * decimals, its source must be an https endpoint, its
+ * network/symbol must be a known seam pair, two reads at the
+ * same height must not disagree, and height must not regress
+ * as fetchedAt advances. Cross-network amounts are never
+ * summed: the set total stays null / NOT_SUMMED (UNKNOWN is
+ * not zero, and unlike units have no honest total).
+ * Read-only observation only; EXECUTE stays DISABLED. */
+export interface WalletReadSetDepth {
+  checked: number;
+  honest: number;
+  quarantined: number;
+  byState: Record<string, number>;
+  byFreshness: Record<string, number>;
+  violations: string[];
+  total: null;
+  totalState: 'NOT_SUMMED';
+  canExecute: false;
+  executeState: typeof EXECUTE_STATE;
+  addressInvented: false;
+}
+
+const WALLET_SEAM_DECIMALS: Record<string, { symbol: string; decimals: number }> = {
+  ...Object.fromEntries(
+    EVM_CHAIN_SEAMS.map((s) => [s.network, { symbol: s.nativeSymbol, decimals: s.nativeDecimals }]),
+  ),
+  [SOLANA_SEAM.network]: { symbol: SOLANA_SEAM.nativeSymbol, decimals: 9 },
+};
+
+function normalizeDecimal(amount: string): string {
+  if (!amount.includes('.')) return amount.replace(/^0+(?=\d)/, '');
+  const [whole, frac] = amount.split('.');
+  const trimmed = frac.replace(/0+$/, '');
+  const w = whole.replace(/^0+(?=\d)/, '');
+  return trimmed ? `${w}.${trimmed}` : w;
+}
+
+export function auditWalletReadSetDepth(
+  reads: readonly unknown[],
+  now = Date.now(),
+): WalletReadSetDepth {
+  const base = auditWalletReads(reads, now);
+  const violations: string[] = [];
+  const byState: Record<string, number> = {};
+  const byFreshness: Record<string, number> = {};
+  const byHeight = new Map<string, string>();
+  const latestByNetwork = new Map<string, { fetchedAt: number; height: number }>();
+  for (const r of base.honest) {
+    byState[r.state] = (byState[r.state] ?? 0) + 1;
+    byFreshness[r.freshness] = (byFreshness[r.freshness] ?? 0) + 1;
+    const seam = WALLET_SEAM_DECIMALS[r.network];
+    if (!seam) violations.push(`unknown-network:${r.network}`);
+    else if (seam.symbol !== r.symbol)
+      violations.push(`symbol-mismatch:${r.network}`);
+    if (r.state !== 'MEASURED') continue;
+    if (!r.source.startsWith('https://'))
+      violations.push(`measured-source-not-https:${r.network}`);
+    if (seam && r.amount !== null && r.rawUnits !== null) {
+      let rendered: string | null = null;
+      try { rendered = rawToDecimal(BigInt(r.rawUnits), seam.decimals); } catch { rendered = null; }
+      if (rendered === null || normalizeDecimal(r.amount) !== rendered)
+        violations.push(`amount-rawUnits-disagree:${r.network}`);
+    }
+    if (r.height !== null && r.amount !== null) {
+      const key = `${r.network}|${r.height}`;
+      const prior = byHeight.get(key);
+      if (prior !== undefined && prior !== normalizeDecimal(r.amount))
+        violations.push(`same-height-amount-conflict:${r.network}`);
+      byHeight.set(key, normalizeDecimal(r.amount));
+      if (r.fetchedAt !== null) {
+        const latest = latestByNetwork.get(r.network);
+        if (latest && r.fetchedAt > latest.fetchedAt && r.height < latest.height)
+          violations.push(`height-regression:${r.network}`);
+        if (!latest || r.fetchedAt >= latest.fetchedAt)
+          latestByNetwork.set(r.network, { fetchedAt: r.fetchedAt, height: r.height });
+      }
+    }
+  }
+  return {
+    checked: base.checked,
+    honest: base.honest.length,
+    quarantined: base.quarantined.length,
+    byState, byFreshness, violations,
+    total: null, totalState: 'NOT_SUMMED',
+    canExecute: CAN_EXECUTE, executeState: EXECUTE_STATE, addressInvented: false,
+  };
+}

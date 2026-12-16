@@ -2208,3 +2208,375 @@ export function dexLiquidityRiskEvidenceDepth8Violations(
     bad.push('liquidity-risk-depth8-claim-text');
   return bad;
 }
+
+/* ---- DEX quote/liquidity evidence depth-9 (Wave14) --------
+ * Tail + centre-contrast shape of the same caller-supplied
+ * observations depth-5/6/7/8 already census: per quote size
+ * the p10/p90 nearest-rank tails, full range and trimmed mean
+ * (min+max dropped at >=4 measured) against the median, all
+ * in bps of the median so sizes stay comparable; per lane,
+ * deviation-series centre/spread (mean, population stdev,
+ * max |deviation|) and non-flat sign flips across consecutive
+ * measured sizes — order only, never merit; per liquidity
+ * source, mean vs median contrast, bottom-half share,
+ * records-to-half and Gini concentration of source-reported
+ * records. Absent input reads NOT_SUPPLIED /
+ * NO_LADDER_SUPPLIED upstream, never zero; tail/trim language
+ * needs >=2 measured (>=4 for trimmed mean) and says
+ * UNMEASURABLE instead. Observation only: execution DISABLED,
+ * no numeric returns, no lane/pool recommendation. */
+export interface DexQuoteSizeDepth9 {
+  sizeUsd: number;
+  measuredLanes: number;
+  noDataLanes: number;
+  medianOutPerUsd: number | null;
+  tails: {
+    state: 'MEASURABLE' | 'UNMEASURABLE_LT2_MEASURED';
+    /** Nearest-rank p10/p90 of measured out-per-USD. */
+    p10OutPerUsd: number | null;
+    p90OutPerUsd: number | null;
+    /** (p90-p10)/median in bps; null when UNMEASURABLE. */
+    tailSpreadBpsOfMedian: number | null;
+    /** (max-min)/median in bps; null when UNMEASURABLE. */
+    rangeBpsOfMedian: number | null;
+    /** Mean dropping one min + one max; null below 4 measured
+     *  (trimming a pair/triple would invent a centre). */
+    trimmedMeanOutPerUsd: number | null;
+    /** (trimmedMean-median)/median in bps; null with it. */
+    trimmedMeanVsMedianBps: number | null;
+    /** (mean-median)/median in bps; skew shape, not merit. */
+    meanVsMedianBps: number | null;
+  };
+}
+export interface DexQuoteLaneDeviationDepth9 {
+  lane: string;
+  measuredSizes: number;
+  noDataSizes: number;
+  /** Mean signed deviation bps vs per-size median; null when
+   *  the lane never measured (UNKNOWN, never 0 = agreement). */
+  meanDeviationBps: number | null;
+  /** Population stdev of deviation bps; null below 2 measured. */
+  stdevDeviationBps: number | null;
+  maxAbsDeviationBps: number | null;
+  /** Consecutive measured sizes whose non-flat sign changes;
+   *  NO_DATA / AT_MEDIAN breaks the sequence, never a flip. */
+  signFlips: number;
+}
+export interface DexQuoteEvidenceDepth9 {
+  execution: 'DISABLED';
+  canExecute: false;
+  observationOnly: true;
+  signing: 'DISABLED';
+  broadcast: 'DISABLED';
+  flatToleranceBps: number;
+  sizes: DexQuoteSizeDepth9[];
+  lanes: DexQuoteLaneDeviationDepth9[];
+  measurableSizes: number[];
+  unmeasurableSizes: number[];
+  note: string;
+}
+
+const nearestRank = (sortedAsc: number[], p: number): number =>
+  sortedAsc[Math.min(sortedAsc.length - 1,
+    Math.max(0, Math.ceil(p * sortedAsc.length) - 1))];
+
+export function dexQuoteEvidenceDepth9(
+  obs: DexQuoteLadderObservation,
+): DexQuoteEvidenceDepth9 {
+  const sorted = [...obs.sizes].sort((a, b) => a.sizeUsd - b.sizeUsd);
+  const d5 = dexQuoteEvidenceDepth5(obs);
+  const sizes: DexQuoteSizeDepth9[] = sorted.map((s, si) => {
+    const vals = s.lanes
+      .filter((l) => l.state === 'MEASURED' && l.outPerUsd !== null && l.outPerUsd > 0)
+      .map((l) => l.outPerUsd as number)
+      .sort((a, b) => a - b);
+    const median = d5.sizes[si]?.medianOutPerUsd ?? null;
+    if (vals.length < 2 || median === null || median <= 0) {
+      return {
+        sizeUsd: s.sizeUsd, measuredLanes: vals.length,
+        noDataLanes: s.lanes.length - vals.length,
+        medianOutPerUsd: median,
+        tails: {
+          state: 'UNMEASURABLE_LT2_MEASURED' as const,
+          p10OutPerUsd: null, p90OutPerUsd: null,
+          tailSpreadBpsOfMedian: null, rangeBpsOfMedian: null,
+          trimmedMeanOutPerUsd: null, trimmedMeanVsMedianBps: null,
+          meanVsMedianBps: null,
+        },
+      };
+    }
+    const p10 = nearestRank(vals, 0.1);
+    const p90 = nearestRank(vals, 0.9);
+    const mean = vals.reduce((a, x) => a + x, 0) / vals.length;
+    const trimmed = vals.length >= 4
+      ? vals.slice(1, -1).reduce((a, x) => a + x, 0) / (vals.length - 2)
+      : null;
+    return {
+      sizeUsd: s.sizeUsd, measuredLanes: vals.length,
+      noDataLanes: s.lanes.length - vals.length,
+      medianOutPerUsd: median,
+      tails: {
+        state: 'MEASURABLE' as const,
+        p10OutPerUsd: p10, p90OutPerUsd: p90,
+        tailSpreadBpsOfMedian: ((p90 - p10) / median) * 10000,
+        rangeBpsOfMedian: ((vals[vals.length - 1] - vals[0]) / median) * 10000,
+        trimmedMeanOutPerUsd: trimmed,
+        trimmedMeanVsMedianBps: trimmed === null ? null
+          : ((trimmed - median) / median) * 10000,
+        meanVsMedianBps: ((mean - median) / median) * 10000,
+      },
+    };
+  });
+  const lanes: DexQuoteLaneDeviationDepth9[] = DEXDEPTH_QUOTE_LANES.map((lane) => {
+    const devs: (number | null)[] = sorted.map((s, si) =>
+      d5.sizes[si]?.lanes.find((l) => l.lane === lane)
+        ?.deviationBpsVsMedian ?? null);
+    const measured = devs.filter((d): d is number => d !== null);
+    const mean = measured.length
+      ? measured.reduce((a, x) => a + x, 0) / measured.length : null;
+    let flips = 0;
+    let prevSign: number | null = null;
+    for (const d of devs) {
+      const sign = d === null || Math.abs(d) <= DEX_QUOTE_FLAT_TOLERANCE_BPS
+        ? null : Math.sign(d);
+      if (sign !== null && prevSign !== null && sign !== prevSign) flips += 1;
+      prevSign = sign;
+    }
+    return {
+      lane,
+      measuredSizes: measured.length,
+      noDataSizes: devs.length - measured.length,
+      meanDeviationBps: mean,
+      stdevDeviationBps: measured.length >= 2 && mean !== null
+        ? Math.sqrt(measured.reduce((a, x) => a + (x - mean) ** 2, 0)
+            / measured.length)
+        : null,
+      maxAbsDeviationBps: measured.length
+        ? Math.max(...measured.map((d) => Math.abs(d))) : null,
+      signFlips: flips,
+    };
+  });
+  return {
+    ...DEXDEPTH_EXECUTION,
+    flatToleranceBps: DEX_QUOTE_FLAT_TOLERANCE_BPS,
+    sizes, lanes,
+    measurableSizes: sizes.filter((s) => s.tails.state === 'MEASURABLE').map((s) => s.sizeUsd),
+    unmeasurableSizes: sizes.filter((s) => s.tails.state !== 'MEASURABLE').map((s) => s.sizeUsd),
+    note: 'Depth-9 quote evidence: p10/p90 tails, range, trimmed-mean and mean-vs-median contrasts plus per-lane deviation spread/sign flips describe agreement shape among simultaneous quote observations; NO_DATA is unmeasured never agreement, sign is order only — never merit, a recommendation, or an executable spread. Execution DISABLED.',
+  };
+}
+
+export function dexQuoteEvidenceDepth9Violations(
+  obs: DexQuoteLadderObservation,
+  packet: DexQuoteEvidenceDepth9 = dexQuoteEvidenceDepth9(obs),
+): string[] {
+  const bad: string[] = [...dexQuoteEvidenceDepth8Violations(obs)];
+  if (packet.execution !== 'DISABLED' || packet.canExecute !== false ||
+      !packet.observationOnly || packet.signing !== 'DISABLED' ||
+      packet.broadcast !== 'DISABLED')
+    bad.push('depth9-execution-surface');
+  const fresh = dexQuoteEvidenceDepth9(obs);
+  const eq = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  if (!eq(packet.sizes, fresh.sizes)) bad.push('depth9-sizes-drift');
+  if (!eq(packet.lanes, fresh.lanes)) bad.push('depth9-lanes-drift');
+  if (!eq(packet.measurableSizes, fresh.measurableSizes) ||
+      !eq(packet.unmeasurableSizes, fresh.unmeasurableSizes))
+    bad.push('depth9-measurable-drift');
+  if (packet.flatToleranceBps !== DEX_QUOTE_FLAT_TOLERANCE_BPS)
+    bad.push('depth9-threshold-drift');
+  for (const s of packet.sizes) {
+    if (s.measuredLanes < 2 &&
+        (s.tails.state !== 'UNMEASURABLE_LT2_MEASURED' ||
+         s.tails.tailSpreadBpsOfMedian !== null ||
+         s.tails.rangeBpsOfMedian !== null ||
+         s.tails.p10OutPerUsd !== null))
+      bad.push(`${s.sizeUsd}:depth9-tails-without-two-measured`);
+    if (s.measuredLanes < 4 && s.tails.trimmedMeanOutPerUsd !== null)
+      bad.push(`${s.sizeUsd}:depth9-trimmed-mean-without-four-measured`);
+    if (s.tails.tailSpreadBpsOfMedian !== null &&
+        s.tails.rangeBpsOfMedian !== null &&
+        s.tails.tailSpreadBpsOfMedian > s.tails.rangeBpsOfMedian)
+      bad.push(`${s.sizeUsd}:depth9-tail-spread-exceeds-range`);
+    if (s.tails.p10OutPerUsd !== null && s.tails.p90OutPerUsd !== null &&
+        s.tails.p10OutPerUsd > s.tails.p90OutPerUsd)
+      bad.push(`${s.sizeUsd}:depth9-p10-above-p90`);
+  }
+  for (const l of packet.lanes) {
+    if (l.measuredSizes === 0 &&
+        (l.meanDeviationBps !== null || l.maxAbsDeviationBps !== null))
+      bad.push(`${l.lane}:depth9-deviation-without-measured`);
+    if (l.measuredSizes < 2 && l.stdevDeviationBps !== null)
+      bad.push(`${l.lane}:depth9-stdev-without-two-measured`);
+    if (l.signFlips > Math.max(0, l.measuredSizes - 1))
+      bad.push(`${l.lane}:depth9-flips-exceed-measured`);
+    if (l.stdevDeviationBps !== null && l.stdevDeviationBps < 0)
+      bad.push(`${l.lane}:depth9-stdev-negative`);
+  }
+  const text = JSON.stringify(packet);
+  if (/guaranteed|win ?rate|expected return|recommended lane|best lane|apy/i.test(text))
+    bad.push('depth9-claim-text');
+  return bad;
+}
+
+export interface DexLiquiditySourceDepth9 {
+  source: 'pairs' | 'pools' | 'curve';
+  state: 'NOT_SUPPLIED' | 'MEASURED' | 'NO_MEASURED_RECORDS';
+  recordsSeen: number | null;
+  positiveMeasured: number;
+  medianUsd: number | null;
+  /** Mean positive source-reported record; null when none. */
+  meanUsd: number | null;
+  /** median/mean in (0, ...]; below 1 = right-skew shape of
+   *  source-reported figures, not executable depth. */
+  medianToMeanRatio: number | null;
+  /** Share of measured sum held by the smallest half of
+   *  positive records (floor(n/2) records); null below 2. */
+  bottomHalfShareOfMeasured: number | null;
+  /** Fewest largest records reaching half the measured sum. */
+  recordsToHalfMeasured: number | null;
+  /** Gini coefficient of positive records in [0,1); null
+   *  below 2 measured (one record has no concentration). */
+  giniCoefficient: number | null;
+  /** Largest record as a multiple of the median record. */
+  largestToMedianMultiple: number | null;
+}
+export interface DexLiquidityRiskEvidenceDepth9 {
+  execution: 'DISABLED';
+  canExecute: false;
+  observationOnly: true;
+  signing: 'DISABLED';
+  broadcast: 'DISABLED';
+  sources: DexLiquiditySourceDepth9[];
+  sourcesSupplied: number;
+  sourcesMeasured: number;
+  note: string;
+}
+
+function liquidityDepth9Census(
+  source: DexLiquiditySourceDepth9['source'],
+  supplied: boolean,
+  records: { usd: number | null }[] | null,
+): DexLiquiditySourceDepth9 {
+  if (!supplied) {
+    return {
+      source, state: 'NOT_SUPPLIED', recordsSeen: null,
+      positiveMeasured: 0, medianUsd: null, meanUsd: null,
+      medianToMeanRatio: null, bottomHalfShareOfMeasured: null,
+      recordsToHalfMeasured: null, giniCoefficient: null,
+      largestToMedianMultiple: null,
+    };
+  }
+  const rows = records ?? [];
+  const positive = rows.map((r) => r.usd)
+    .filter((x): x is number => x !== null && x > 0)
+    .sort((a, b) => a - b);
+  const sum = positive.reduce((a, x) => a + x, 0);
+  const desc = [...positive].reverse();
+  let cumulative = 0;
+  let toHalf: number | null = null;
+  for (let i = 0; i < desc.length; i += 1) {
+    cumulative += desc[i];
+    if (cumulative >= sum / 2) { toHalf = i + 1; break; }
+  }
+  const median = medianOf(positive);
+  const mean = positive.length ? sum / positive.length : null;
+  const bottomCount = Math.floor(positive.length / 2);
+  const gini = positive.length >= 2 && sum > 0
+    ? (2 * positive.reduce((a, x, i) => a + (i + 1) * x, 0))
+        / (positive.length * sum) - (positive.length + 1) / positive.length
+    : null;
+  return {
+    source,
+    state: positive.length ? 'MEASURED' : 'NO_MEASURED_RECORDS',
+    recordsSeen: records === null ? null : rows.length,
+    positiveMeasured: positive.length,
+    medianUsd: median,
+    meanUsd: mean,
+    medianToMeanRatio: median !== null && mean !== null && mean > 0
+      ? median / mean : null,
+    bottomHalfShareOfMeasured: bottomCount >= 1 && sum > 0
+      ? positive.slice(0, bottomCount).reduce((a, x) => a + x, 0) / sum
+      : null,
+    recordsToHalfMeasured: toHalf,
+    giniCoefficient: gini,
+    largestToMedianMultiple: positive.length && median !== null && median > 0
+      ? desc[0] / median : null,
+  };
+}
+
+export function dexLiquidityRiskEvidenceDepth9(
+  input: DexLiquidityRiskInput = {},
+): DexLiquidityRiskEvidenceDepth9 {
+  const pairRows = Array.isArray(input.pairs)
+    ? input.pairs.map((p) => ({ usd: n(rec(rec(p)?.liquidity)?.usd) })) : null;
+  const poolList = rec(input.pools)?.data;
+  const poolRows = Array.isArray(poolList)
+    ? poolList.map((p) => ({ usd: n(rec(rec(p)?.attributes)?.reserve_in_usd) })) : null;
+  const curveList = rec(rec(input.curve)?.data)?.poolData;
+  const curveRows = Array.isArray(curveList)
+    ? curveList.map((p) => ({ usd: n(rec(p)?.usdTotal) })) : null;
+  const sources = [
+    liquidityDepth9Census('pairs', 'pairs' in input, pairRows),
+    liquidityDepth9Census('pools', 'pools' in input, poolRows),
+    liquidityDepth9Census('curve', 'curve' in input, curveRows),
+  ];
+  return {
+    ...DEXDEPTH_EXECUTION,
+    sources,
+    sourcesSupplied: sources.filter((s) => s.state !== 'NOT_SUPPLIED').length,
+    sourcesMeasured: sources.filter((s) => s.state === 'MEASURED').length,
+    note: 'Depth-9 liquidity census of supplied payloads only: mean/median contrast, bottom-half share, records-to-half and Gini are source-reported concentration shapes, not executable depth or a return. Absent input is NOT_SUPPLIED, never zero. Execution DISABLED.',
+  };
+}
+
+export function dexLiquidityRiskEvidenceDepth9Violations(
+  input: DexLiquidityRiskInput = {},
+  packet: DexLiquidityRiskEvidenceDepth9 =
+    dexLiquidityRiskEvidenceDepth9(input),
+): string[] {
+  const bad: string[] = [
+    ...dexLiquidityRiskEvidenceDepth8Violations(input),
+  ];
+  if (packet.execution !== 'DISABLED' || packet.canExecute !== false ||
+      !packet.observationOnly || packet.signing !== 'DISABLED' ||
+      packet.broadcast !== 'DISABLED')
+    bad.push('liquidity-risk-depth9-execution-surface');
+  const fresh = dexLiquidityRiskEvidenceDepth9(input);
+  const eq = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  if (!eq(packet.sources, fresh.sources))
+    bad.push('liquidity-depth9-sources-drift');
+  if (packet.sourcesSupplied !== fresh.sourcesSupplied ||
+      packet.sourcesMeasured !== fresh.sourcesMeasured)
+    bad.push('liquidity-depth9-source-count-drift');
+  for (const s of packet.sources) {
+    if (s.state === 'NOT_SUPPLIED' &&
+        (s.recordsSeen !== null || s.medianUsd !== null ||
+         s.meanUsd !== null || s.giniCoefficient !== null))
+      bad.push(`${s.source}:depth9-not-supplied-invented`);
+    if (s.positiveMeasured === 0 && s.state !== 'NOT_SUPPLIED' &&
+        (s.medianUsd !== null || s.meanUsd !== null ||
+         s.recordsToHalfMeasured !== null))
+      bad.push(`${s.source}:depth9-concentration-without-measured`);
+    if (s.positiveMeasured < 2 &&
+        (s.giniCoefficient !== null ||
+         s.bottomHalfShareOfMeasured !== null))
+      bad.push(`${s.source}:depth9-gini-without-two-measured`);
+    if (s.giniCoefficient !== null &&
+        (s.giniCoefficient < 0 || s.giniCoefficient >= 1))
+      bad.push(`${s.source}:depth9-gini-out-of-range`);
+    if (s.bottomHalfShareOfMeasured !== null &&
+        (s.bottomHalfShareOfMeasured < 0 ||
+         s.bottomHalfShareOfMeasured > 0.5))
+      bad.push(`${s.source}:depth9-bottom-half-out-of-range`);
+    if (s.recordsToHalfMeasured !== null &&
+        s.recordsToHalfMeasured > s.positiveMeasured)
+      bad.push(`${s.source}:depth9-records-to-half-exceeds-measured`);
+    if (s.largestToMedianMultiple !== null &&
+        s.largestToMedianMultiple < 1)
+      bad.push(`${s.source}:depth9-largest-below-median`);
+  }
+  const text = JSON.stringify(packet);
+  if (/guaranteed|win ?rate|expected return|recommended|best pool|apy|"SAFE"/i.test(text))
+    bad.push('liquidity-risk-depth9-claim-text');
+  return bad;
+}

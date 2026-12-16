@@ -434,6 +434,15 @@ const FABRICATED_PATTERNS: readonly { id: string; re: RegExp }[] = [
   { id: 'bots-dispatched', re: /\bbots? (are |were )?dispatched\b/i },
   { id: 'workforce-dispatching', re: /\bworkforce (is )?dispatching\b/i },
   { id: 'missions-in-progress-live', re: /\bmissions? (are )?in progress (live|now|by workers?)\b/i },
+  /* Wave22: HOLD-lifted evasions. Honest HOLD wording ("dispatch
+   * HOLD", "HOLD_WF_1A_3", "runtime NOT_ACTIVATED") stays clean:
+   * each pattern needs a claim the hold ended or work started. */
+  { id: 'dispatch-resumed', re: /\bdispatch (has )?(resumed|restarted|reopened)\b/i },
+  { id: 'hold-lifted', re: /\b(dispatch |runtime )?hold (is |was )?(lifted|released|ended|over)\b/i },
+  { id: 'workers-spawned', re: /\bworkers? (are |were )?(spawned|spawned and running)\b/i },
+  { id: 'mission-dispatched', re: /\bmissions? (was|were|is|are) dispatched\b/i },
+  { id: 'runtime-gate-opened', re: /\bruntime gate (is |was )?(open|opened|enabled)\b/i },
+  { id: 'workforce-activated', re: /\bworkforce (is |was )?activated\b/i },
 ];
 
 /** Scan display lines for fabricated-activity phrasing. Returns
@@ -493,5 +502,146 @@ export function dispatchHoldEnvelope(input: {
     ),
     canExecute: false,
     runtimeActivation: 'NOT_ACTIVATED',
+  };
+}
+
+/* ---------------- Wave16 relayed envelope audit ----------------
+ * Wave12 built the dispatch-hold envelope. A relayed envelope
+ * (another surface/session claiming workforce state) is
+ * re-audited whole: dispatch must read HOLD_WF_1A_3, runtime
+ * NOT_ACTIVATED, canExecute exactly false, a workersMeasured
+ * count only with heartbeat-census evidence named (mission
+ * records never fill it), mission counts internally consistent,
+ * and every display line inside the fabrication scan. Workers
+ * stay unmeasured unless the census actually ran. */
+export interface RelayedWorkforceEnvelopeAudit {
+  violations: string[];
+  dispatch: 'HOLD_WF_1A_3';
+  workersMeasured: number | null;
+  runtimeActivation: 'NOT_ACTIVATED';
+  canExecute: false;
+}
+
+export function auditRelayedWorkforceEnvelope(
+  envelope: unknown,
+): RelayedWorkforceEnvelopeAudit {
+  const violations: string[] = [];
+  const base = {
+    dispatch: 'HOLD_WF_1A_3' as const,
+    runtimeActivation: 'NOT_ACTIVATED' as const,
+    canExecute: false as const,
+  };
+  if (!envelope || typeof envelope !== 'object' || Array.isArray(envelope))
+    return { violations: ['envelope-not-a-record'], workersMeasured: null, ...base };
+  const e = envelope as Record<string, unknown>;
+  if (e.dispatch !== 'HOLD_WF_1A_3') violations.push('dispatch-not-hold-wf-1a-3');
+  if (e.runtimeActivation !== 'NOT_ACTIVATED') violations.push('runtime-claimed-activated');
+  if (e.canExecute !== false) violations.push('canExecute-not-false');
+  let workersMeasured: number | null = null;
+  if (e.workersMeasured !== null && e.workersMeasured !== undefined) {
+    if (!isCount(e.workersMeasured as number))
+      violations.push('workersMeasured-not-a-count');
+    else if (e.workersEvidence !== 'HEARTBEAT_CENSUS')
+      violations.push('workersMeasured-without-heartbeat-census');
+    else workersMeasured = e.workersMeasured as number;
+  }
+  const active = e.missionsActive;
+  const total = e.missionsTotal;
+  if (active !== undefined || total !== undefined) {
+    if (!isCount(active as number) || !isCount(total as number))
+      violations.push('mission-counts-not-counts');
+    else if ((active as number) > (total as number))
+      violations.push('missions-active-exceeds-total');
+  }
+  if (typeof e.assignmentWorkerIdClaims === 'number' && e.assignmentWorkerIdClaims > 0)
+    violations.push('workerid-claims-unverified');
+  const lines: string[] = [];
+  for (const f of ['workersLine', 'missionLine'] as const)
+    if (typeof e[f] === 'string') lines.push(e[f] as string);
+  if (Array.isArray(e.lines))
+    for (const l of e.lines) if (typeof l === 'string') lines.push(l);
+  violations.push(...workforceTruthViolations(lines));
+  return { violations, workersMeasured, ...base };
+}
+
+/* ---------------- Wave22 mission HOLD claim audit ----------------
+ * Record-layer depth over relayed mission rows that may carry
+ * dispatch / heartbeat / runtime claims. While dispatch is
+ * HOLD (WF-1A-3) every such claim is a named violation, never
+ * evidence a worker ran: a dispatchedAt, heartbeatAt, workerId,
+ * or runtime-open claim arriving in a record is UNVERIFIED
+ * here and is never promoted into activity, a census count, or
+ * an execution. Pure: reads no store, clock, or network;
+ * spawns and dispatches nothing. Manasseh/Runtime labels stay
+ * flag-only (WORKFORCE_TRUTH_FLAGS) — this audit flips neither. */
+export interface MissionHoldClaimRecord {
+  id: string;
+  state: string;
+  principalId?: string | null;
+  workerId?: string | null;
+  dispatchedAt?: string | null;
+  heartbeatAt?: string | null;
+  runtimeClaim?: string | null;
+}
+
+export interface MissionHoldClaimAudit {
+  recordsTotal: number;
+  integrity: 'INTACT' | 'VIOLATIONS_FOUND';
+  violations: string[];
+  dispatch: 'HOLD_WF_1A_3';
+  /** Mission records measure no workers, claims included. */
+  workersMeasured: null;
+  runtimeActivation: 'NOT_ACTIVATED';
+  canExecute: false;
+  line: string;
+}
+
+const HOLD_OK_RUNTIME_CLAIMS: readonly string[] = [
+  'HOLD', 'HOLD_WF_1A_3', 'NOT_ACTIVATED', 'NOT_CONNECTED',
+];
+
+export function missionHoldClaimAudit(
+  records: readonly MissionHoldClaimRecord[],
+): MissionHoldClaimAudit {
+  const violations: string[] = [];
+  const seen = new Set<string>();
+  for (const r of records) {
+    if (typeof r.id !== 'string' || !r.id.trim()) {
+      violations.push('mission-id-blank');
+      continue;
+    }
+    if (seen.has(r.id)) violations.push(`duplicate-mission-id:${r.id}`);
+    seen.add(r.id);
+    if (!MISSION_RECORD_STATES.includes(r.state))
+      violations.push(`mission-state-unknown:${r.id}:${r.state}`);
+    if (r.workerId !== null && r.workerId !== undefined)
+      violations.push(`hold-workerid-claim:${r.id}`);
+    if (r.dispatchedAt !== null && r.dispatchedAt !== undefined)
+      violations.push(`hold-dispatched-claim:${r.id}`);
+    if (r.heartbeatAt !== null && r.heartbeatAt !== undefined)
+      violations.push(`hold-heartbeat-claim:${r.id}`);
+    if (r.runtimeClaim !== null && r.runtimeClaim !== undefined &&
+        !HOLD_OK_RUNTIME_CLAIMS.includes(r.runtimeClaim))
+      violations.push(`hold-runtime-claim:${r.id}:${r.runtimeClaim}`);
+    if (r.principalId !== null && r.principalId !== undefined) {
+      if (typeof r.principalId !== 'string' || !r.principalId.trim())
+        violations.push(`mission-principal-blank:${r.id}`);
+      else if (r.principalId.startsWith('angel-'))
+        violations.push(`mission-principal-angel:${r.id}`);
+      else if (r.principalId.trim().toLowerCase() === 'star')
+        violations.push(`mission-principal-star:${r.id}`);
+    }
+  }
+  return {
+    recordsTotal: records.length,
+    integrity: violations.length === 0 ? 'INTACT' : 'VIOLATIONS_FOUND',
+    violations,
+    dispatch: 'HOLD_WF_1A_3',
+    workersMeasured: null,
+    runtimeActivation: 'NOT_ACTIVATED',
+    canExecute: false,
+    line: violations.length === 0
+      ? `${records.length} mission record(s) carry no dispatch/worker/heartbeat claim; dispatch HOLD (WF-1A-3), workers unmeasured, execution DISABLED.`
+      : `${violations.length} HOLD claim violation(s) named in mission records — claims are UNVERIFIED, never activity; dispatch HOLD (WF-1A-3), workers unmeasured, execution DISABLED.`,
   };
 }

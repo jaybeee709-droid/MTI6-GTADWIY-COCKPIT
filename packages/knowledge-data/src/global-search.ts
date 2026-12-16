@@ -527,3 +527,169 @@ export function auditSearchResult(result: DeepSearchResult): SearchResultAudit {
     torOnion: 'BLOCKED_NOT_BUILT',
   };
 }
+
+/* --- Wave16 relayed search-envelope audit ---
+ * Wave12 audited the phase registry and a typed result. A
+ * relayed envelope is re-audited as unknown: any nested claim
+ * that Phases 2-4 are executable/open/built, onion/Tor targets,
+ * VERIFIED-upgraded hits, or denominator disagreement is named.
+ * Phases 2-4 stay owner-gated and NOT implemented; this audit
+ * implements no phase, drives no browser, fetches nothing. */
+export interface RelayedSearchEnvelopeAudit {
+  violations: string[];
+  phases2to4: 'OWNER_GATED_NOT_IMPLEMENTED';
+  botWebResearch: 'SHADOW_OWNER_GATED';
+  browserUse: 'GOVERNED_OWNER_GATED';
+  torOnion: 'BLOCKED_NOT_BUILT';
+  executableFromSearch: false;
+}
+
+const PHASE_CLAIM_KEYS: readonly string[] = [
+  'botWebResearch', 'browserUse', 'torOnion', 'phase2', 'phase3', 'phase4',
+];
+
+function relayedSearchClaimViolations(value: unknown, path: string, out: string[], seen: Set<object>): void {
+  if (typeof value === 'string') {
+    if (/\.onion\b/i.test(value)) out.push(`onion-target:${path || '(root)'}`);
+    return;
+  }
+  if (!value || typeof value !== 'object' || seen.has(value)) return;
+  seen.add(value);
+  if (Array.isArray(value)) {
+    value.forEach((v, i) => relayedSearchClaimViolations(v, `${path}[${i}]`, out, seen));
+    return;
+  }
+  for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+    const here = path ? `${path}.${k}` : k;
+    if (k === 'executableFromSearch' && v === true &&
+        !/(^|\.)gates\[0\]$/.test(path) && path !== 'phase1')
+      out.push(`phase-claimed-executable-from-search:${here}`);
+    if (PHASE_CLAIM_KEYS.includes(k) && typeof v === 'string' &&
+        !['SHADOW_OWNER_GATED', 'GOVERNED_OWNER_GATED', 'BLOCKED_NOT_BUILT',
+          'OWNER_GATED_NOT_IMPLEMENTED'].includes(v))
+      out.push(`phase-state-claimed-open:${here}`);
+    if ((k === 'phase2Implemented' || k === 'phase3Implemented' ||
+         k === 'phase4Implemented' || k === 'torBuilt') && v === true)
+      out.push(`phase-claimed-implemented:${here}`);
+    relayedSearchClaimViolations(v, here, out, seen);
+  }
+}
+
+export function auditRelayedSearchEnvelope(
+  envelope: unknown,
+): RelayedSearchEnvelopeAudit {
+  const violations: string[] = [...auditSearchPhaseGates()];
+  if (!envelope || typeof envelope !== 'object' || Array.isArray(envelope)) {
+    violations.push('envelope-not-a-record');
+  } else {
+    const e = envelope as Record<string, unknown>;
+    relayedSearchClaimViolations(envelope, '', violations, new Set());
+    const result = (e.result ?? e) as Partial<DeepSearchResult>;
+    if (Array.isArray(result.groups) && typeof result.totalHits === 'number' &&
+        result.indexed && typeof result.indexed === 'object' &&
+        typeof result.state === 'string') {
+      violations.push(...auditSearchResult(result as DeepSearchResult).violations
+        .filter((v) => !violations.includes(v)));
+    } else if ('result' in e || 'groups' in e) {
+      violations.push('result-shape-incomplete');
+    }
+  }
+  return {
+    violations,
+    phases2to4: 'OWNER_GATED_NOT_IMPLEMENTED',
+    botWebResearch: 'SHADOW_OWNER_GATED',
+    browserUse: 'GOVERNED_OWNER_GATED',
+    torOnion: 'BLOCKED_NOT_BUILT',
+    executableFromSearch: false,
+  };
+}
+
+/* --- Wave22 phase-gate claim + result-depth audit ---
+ * A relayed capability claim ("search can research the web /
+ * drive a browser / reach onion") is re-validated against the
+ * phase gates: Phases 2-4 are owner-gated and NOT implemented,
+ * so any truthy claim for them is named, never presented as
+ * capability. Result-depth audit adds the relations the Wave12
+ * audit does not check: duplicate groups, group order, display
+ * cap, band vocabulary/order, blank hit targets. This audit
+ * implements no phase and fetches nothing. */
+export interface RelayedSearchCapabilityClaim {
+  botWebResearch?: unknown;
+  browserUse?: unknown;
+  torOnion?: unknown;
+  fetchFromSearch?: unknown;
+  executablePhases?: unknown;
+}
+
+export function auditRelayedSearchCapability(
+  claim: RelayedSearchCapabilityClaim,
+): string[] {
+  const bad: string[] = [...auditSearchPhaseGates()];
+  if (claim.botWebResearch)
+    bad.push('phase2-bot-web-research-claimed:SHADOW_OWNER_GATED');
+  if (claim.browserUse)
+    bad.push('phase3-browser-use-claimed:GOVERNED_OWNER_GATED');
+  if (claim.torOnion)
+    bad.push('phase4-tor-onion-claimed:BLOCKED_NOT_BUILT');
+  if (claim.fetchFromSearch)
+    bad.push('fetch-from-search-claimed:web leg is link-out only');
+  if (Array.isArray(claim.executablePhases)) {
+    for (const p of claim.executablePhases)
+      if (p !== 1) bad.push(`phase${String(p)}-claimed-executable`);
+  } else if (claim.executablePhases !== undefined) {
+    bad.push('executable-phases-not-a-list');
+  }
+  return bad;
+}
+
+export function auditSearchResultDepth(result: DeepSearchResult): string[] {
+  const bad: string[] = [];
+  const kinds = result.groups.map((g) => g.kind);
+  if (new Set(kinds).size !== kinds.length)
+    bad.push('duplicate-search-group-kind');
+  const weights = result.groups.map((g) => KIND_META[g.kind]?.weight ?? 99);
+  for (let i = 1; i < weights.length; i += 1)
+    if (weights[i] < weights[i - 1]) bad.push('search-groups-out-of-order');
+  for (const g of result.groups) {
+    if (!Number.isInteger(g.total) || g.total < 0)
+      bad.push(`group-${g.kind}-total-not-a-count`);
+    if (g.hits.length > PER_GROUP_CAP)
+      bad.push(`group-${g.kind}-hits-exceed-display-cap`);
+    let lastBand = -1;
+    for (const h of g.hits) {
+      if (!h.title.trim()) bad.push(`hit-blank-title:${h.id}`);
+      if (!h.targetWorld.trim()) bad.push(`hit-blank-target:${h.id}`);
+      const band = BAND_RANK[h.matchBand];
+      if (band === undefined) bad.push(`hit-band-unknown:${h.id}`);
+      else if (band < lastBand) bad.push(`group-${g.kind}-hits-out-of-band-order`);
+      else lastBand = band;
+    }
+  }
+  if (result.state === 'EMPTY_QUERY' && result.totalHits !== 0)
+    bad.push('empty-query-state-with-hits');
+  if (result.state === 'RESULTS' && result.groups.length === 0)
+    bad.push('results-state-without-groups');
+  if (!Number.isInteger(result.totalHits) || result.totalHits < 0)
+    bad.push('totalHits-not-a-count');
+  return bad;
+}
+
+export interface SearchPhaseGateEnvelope {
+  phases: readonly SearchPhaseGate[];
+  phases2to4: 'OWNER_GATED_NOT_IMPLEMENTED';
+  webLeg: 'LINK_OUT_ONLY';
+  botCapability: 'UNAVAILABLE';
+  canExecute: false;
+}
+
+/** One envelope search surfaces carry verbatim: Phase 1 manual
+ *  only, Phases 2-4 owner-gated/not implemented, no fetch. */
+export function searchPhaseGateEnvelope(): SearchPhaseGateEnvelope {
+  return {
+    phases: SEARCH_PHASE_GATES,
+    phases2to4: 'OWNER_GATED_NOT_IMPLEMENTED',
+    webLeg: 'LINK_OUT_ONLY',
+    botCapability: 'UNAVAILABLE',
+    canExecute: false,
+  };
+}

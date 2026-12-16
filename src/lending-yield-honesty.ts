@@ -174,3 +174,80 @@ export function checkYieldHonesty(rows: readonly YieldRateRow[]): string[] {
   }
   return bad;
 }
+
+/* ---------------- Wave16 relayed yield-row audit ----------------
+ * checkYieldHonesty trusts the row shape. Relayed rows are
+ * re-audited as unknown: earnings/APY figures nested anywhere,
+ * canExecute/observationOnly not exactly false/true, and the
+ * Wave8 row rules via checkYieldHonesty once shape holds.
+ * Crypto earning rates stay NOT_CONNECTED; no APY is derived,
+ * clamped, or filled from a neighbouring row. */
+export interface RelayedYieldAudit {
+  checked: number;
+  honestCount: number;
+  quarantined: { index: number; reasons: string[] }[];
+  canExecute: false;
+  observationOnly: true;
+  cryptoEarningState: 'NOT_CONNECTED';
+}
+
+export function auditRelayedYieldRows(rows: readonly unknown[]): RelayedYieldAudit {
+  const quarantined: { index: number; reasons: string[] }[] = [];
+  const shapeOk: YieldRateRow[] = [];
+  const shapeIndex: number[] = [];
+  rows.forEach((raw, index) => {
+    const reasons: string[] = [];
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      quarantined.push({ index, reasons: ['not-a-record'] });
+      return;
+    }
+    const r = raw as Record<string, unknown>;
+    const walk = (v: unknown, path: string, seen: Set<object>): void => {
+      if (!v || typeof v !== 'object' || seen.has(v)) return;
+      seen.add(v);
+      if (Array.isArray(v)) { v.forEach((x, i) => walk(x, `${path}[${i}]`, seen)); return; }
+      for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
+        if ((k === 'earnings' || k === 'expectedReturn' || k === 'returnPct') &&
+            x !== null && x !== undefined)
+          reasons.push(`derived-figure:${path ? `${path}.` : ''}${k}`);
+        if (k === 'canExecute' && x !== false) reasons.push('canExecute-not-false');
+        if (k === 'observationOnly' && x !== true) reasons.push('observationOnly-not-true');
+        walk(x, path ? `${path}.${k}` : k, seen);
+      }
+    };
+    walk(raw, '', new Set());
+    if (typeof r.id !== 'string' || typeof r.label !== 'string' ||
+        typeof r.state !== 'string' || !('apyPct' in r) || !('source' in r) ||
+        !('fetchedAt' in r) || !('window' in r))
+      reasons.push('row-shape-incomplete');
+    if (reasons.length) quarantined.push({ index, reasons });
+    else { shapeOk.push(raw as YieldRateRow); shapeIndex.push(index); }
+  });
+  const rowViolations = checkYieldHonesty(shapeOk);
+  if (rowViolations.length) {
+    /* Attribute each violation to its row id prefix when present;
+     * unattributed violations quarantine the whole shape-ok set
+     * rather than letting a forged row ride along. */
+    const byId = new Map<string, string[]>();
+    for (const v of rowViolations) {
+      const id = v.split(':')[0];
+      byId.set(id, [...(byId.get(id) ?? []), v]);
+    }
+    shapeOk.forEach((row, i) => {
+      const reasons = byId.get(row.id) ?? [];
+      if (reasons.length) quarantined.push({ index: shapeIndex[i], reasons });
+    });
+    const attributed = new Set([...byId.keys()]);
+    if (rowViolations.some((v) => !shapeOk.some((r) => r.id === v.split(':')[0]) || !attributed.has(v.split(':')[0])))
+      for (let i = 0; i < shapeOk.length; i++)
+        if (!quarantined.some((q) => q.index === shapeIndex[i]))
+          quarantined.push({ index: shapeIndex[i], reasons: ['row-honesty-violation-unattributed'] });
+  }
+  quarantined.sort((a, b) => a.index - b.index);
+  return {
+    checked: rows.length,
+    honestCount: rows.length - quarantined.length,
+    quarantined, canExecute: false, observationOnly: true,
+    cryptoEarningState: 'NOT_CONNECTED',
+  };
+}

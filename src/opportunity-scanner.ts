@@ -270,3 +270,80 @@ export function scannerSummaryText(): string {
     `Lanes still NO_DATA (no source connected): ${SCANNER_NO_DATA_LANES.join(', ')}. The scanner discovers and ranks; it never executes — execution is the Swap Desk, signed by you.`
   );
 }
+
+/* ---------------- Wave16 relayed-entry audit ----------------
+ * Wave12 quarantined stored signals/candidates at board-build
+ * time. A relayed board (another surface/session handing entries
+ * in) bypasses that build, so entries are re-audited whole:
+ * return/APY/score/earnings figures nested anywhere, a pipeline
+ * stage past the PREPARED cap, vocab outside board/freshness/
+ * support, non-integer counts, future observation, duplicate id.
+ * Observation only: this audit prepares nothing, caps at
+ * PREPARED, and derives no return. */
+export interface RelayedOpportunityAudit {
+  checked: number;
+  honestCount: number;
+  quarantined: { index: number; reasons: string[] }[];
+  pipelineCap: 'PREPARED';
+  canExecute: false;
+  observationOnly: true;
+}
+
+function deepForbiddenObservationFields(value: unknown, path: string, out: string[], seen: Set<object>): void {
+  if (!value || typeof value !== 'object' || seen.has(value)) return;
+  seen.add(value);
+  if (Array.isArray(value)) {
+    value.forEach((v, i) => deepForbiddenObservationFields(v, `${path}[${i}]`, out, seen));
+    return;
+  }
+  for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+    if ((FORBIDDEN_OBSERVATION_FIELDS as readonly string[]).includes(k) &&
+        v !== undefined && v !== null && v !== false)
+      out.push(`forbidden-figure:${path ? `${path}.` : ''}${k}`);
+    deepForbiddenObservationFields(v, path ? `${path}.${k}` : k, out, seen);
+  }
+}
+
+export function auditRelayedOpportunityEntries(
+  entries: readonly unknown[],
+  now = Date.now(),
+): RelayedOpportunityAudit {
+  const quarantined: { index: number; reasons: string[] }[] = [];
+  const seenIds = new Set<string>();
+  entries.forEach((raw, index) => {
+    const reasons: string[] = [];
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      quarantined.push({ index, reasons: ['not-a-record'] });
+      return;
+    }
+    const e = raw as Record<string, unknown>;
+    deepForbiddenObservationFields(raw, '', reasons, new Set());
+    if (typeof e.id !== 'string' || !e.id.trim()) reasons.push('id-missing');
+    else if (seenIds.has(e.id)) reasons.push('duplicate-id');
+    else seenIds.add(e.id);
+    if (typeof e.title !== 'string' || !e.title.trim()) reasons.push('title-missing');
+    if (clampOpportunityStage(e.pipelineStage as string | undefined).cappedFrom !== null ||
+        (typeof e.pipelineStage === 'string' && e.pipelineStage !== clampOpportunityStage(e.pipelineStage).stage))
+      reasons.push('stage-past-prepared-cap');
+    if (typeof e.boardState !== 'string' || !BOARD_VOCAB.has(e.boardState.replace(/ /g, '_')))
+      reasons.push('board-vocab');
+    if (typeof e.freshness !== 'string' || !FRESHNESS_VOCAB.has(e.freshness))
+      reasons.push('freshness-vocab');
+    if (typeof e.supportStatus !== 'string' ||
+        (!SUPPORT_VOCAB.has(e.supportStatus) && e.supportStatus !== 'UNKNOWN'))
+      reasons.push('support-vocab');
+    for (const f of ['evidenceCount', 'sourceCount'] as const)
+      if (typeof e[f] !== 'number' || !Number.isInteger(e[f]) || (e[f] as number) < 0)
+        reasons.push(`${f}-not-a-count`);
+    if (typeof e.observedAt !== 'number' || !Number.isFinite(e.observedAt) || e.observedAt < 0)
+      reasons.push('observedAt-invalid');
+    else if (e.observedAt > now + OBSERVATION_FUTURE_SKEW_MS)
+      reasons.push('observedAt-future');
+    if (reasons.length) quarantined.push({ index, reasons });
+  });
+  return {
+    checked: entries.length,
+    honestCount: entries.length - quarantined.length,
+    quarantined, pipelineCap: 'PREPARED', canExecute: false, observationOnly: true,
+  };
+}

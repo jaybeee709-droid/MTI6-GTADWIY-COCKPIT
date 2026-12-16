@@ -1,0 +1,20 @@
+// Wave21 wallet read-only cross-check: partition, EXECUTE disabled, no address invented, UNKNOWN never a figure.
+import { installLocalStorageShim, loadBundled, makeChecks, finish } from './workforce-test-helpers.mjs';
+installLocalStorageShim();
+const W = await loadBundled('src/wallet-crosscheck-w21.ts','w21-wallet');
+const {check,report}=makeChecks('wave21-wallet-crosscheck');
+const now=1700000000000;
+const measured={state:'MEASURED',network:'Ethereum',symbol:'ETH',amount:'0',rawUnits:'0',height:100,fetchedAt:now-1000,freshness:'FRESH',source:'https://ethereum-rpc.publicnode.com',note:'measured zero'};
+const notConn={state:'NOT_CONNECTED',network:'Base',symbol:'ETH',amount:null,rawUnits:null,height:null,fetchedAt:null,freshness:'UNKNOWN',source:'none',note:'no address'};
+const forged=[{...measured,network:'A',amount:null},{...notConn,network:'B',amount:'0'},{...measured,network:'C',canExecute:true},{...measured,network:'D',address:'0x'+'0'.repeat(40)}];
+const reads=[measured,notConn,...forged];
+const c=W.crosscheckWalletReads(reads,now);
+console.log('crosscheck:',JSON.stringify(c));
+check('partition honest+quarantined=checked',c.honest+c.quarantined===c.checked&&c.checked===reads.length);
+check('honest 2 quarantined 4',c.honest===2&&c.quarantined===4);
+check('EXECUTE disabled, no address invented',c.canExecute===false&&c.executeState==='DISABLED'&&c.addressInvented===false);
+check('measured zero distinct state counted',c.byState.MEASURED===1&&c.byState.NOT_CONNECTED===1);
+check('violations empty (forged quarantined, not shown)',W.walletCrosscheckViolations(reads,now).length===0,W.walletCrosscheckViolations(reads,now).join(','));
+check('empty reads measured empty',(()=>{const e=W.crosscheckWalletReads([],now);return e.checked===0&&e.honest===0;})());
+check('garbage quarantined',W.crosscheckWalletReads(['junk',null,42],now).quarantined===3);
+finish(report());

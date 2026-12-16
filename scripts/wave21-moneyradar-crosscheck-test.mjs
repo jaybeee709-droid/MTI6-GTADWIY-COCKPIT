@@ -1,0 +1,21 @@
+// Wave21 MoneyRadar/Opportunities observation cross-check: PREPARED cap, no figures, NOT_CONNECTED no figure.
+import { installLocalStorageShim, loadBundled, makeChecks, finish } from './workforce-test-helpers.mjs';
+installLocalStorageShim();
+const M = await loadBundled('src/moneyradar-crosscheck-w21.ts','w21-mr');
+const S = await loadBundled('src/opportunity-scanner.ts','w21-mr-scanner');
+const H = await loadBundled('src/lending-yield-honesty.ts','w21-mr-lending');
+const {check,report}=makeChecks('wave21-moneyradar-crosscheck');
+const now=Date.now();
+const sig=(over)=>({id:'ok',signalType:'PRICE_SURGE',source:'x',entity:'BTC',asset:'BTC',protocol:null,network:null,poolKey:null,radarType:'Market',boardState:'HOT',observedAt:now-1000,evidence:['e'],evidenceCount:1,sourceCount:1,supportStatus:'OBSERVED',freshness:'CURRENT',...over});
+localStorage.setItem('mti6_money_radar_signals_v1',JSON.stringify([sig({}),sig({id:'apy',apy:42}),sig({})]));
+const opp=(over)=>({id:'ok',title:'Recorded',pipelineState:'PREPARED',createdAt:now-1000,radar:{boardState:'READY_FOR_REVIEW',evidenceCount:1,sourceCount:1,supportStatus:'OBSERVED',freshness:'CURRENT'},...over});
+localStorage.setItem('mti6_opportunities_v1',JSON.stringify([opp({}),opp({id:'exec',pipelineState:'EXECUTED'})]));
+const board=S.scannerBoard(60); const c=M.crosscheckScannerBoard(board);
+console.log('crosscheck:',JSON.stringify(c));
+check('partitions stage/kind/lane',Object.values(c.byStage).reduce((n,x)=>n+x,0)===c.entries&&c.laneSum===c.entries);
+check('cap PREPARED, execution DISABLED, none EXECUTED',c.pipelineCap==='PREPARED'&&c.execution==='DISABLED'&&board.entries.every(e=>e.pipelineStage!=='EXECUTED'));
+check('violations empty with NOT_CONNECTED lending',M.moneyRadarCrosscheckViolations(board,H.CRYPTO_EARNING_NOT_CONNECTED,now).length===0,M.moneyRadarCrosscheckViolations(board,H.CRYPTO_EARNING_NOT_CONNECTED,now).join(','));
+check('forged EXECUTED entry flagged',M.moneyRadarCrosscheckViolations({...board,entries:[{...board.entries[0],pipelineStage:'EXECUTED'}],laneCounts:{[board.entries[0].lane]:1}},[],now).some(v=>v.startsWith('executed-stage')));
+check('forged figure entry flagged',M.moneyRadarCrosscheckViolations({...board,entries:[{...board.entries[0],apy:9}],laneCounts:{[board.entries[0].lane]:1}},[],now).some(v=>v.startsWith('figure-field')));
+check('NOT_CONNECTED figure flagged',M.moneyRadarCrosscheckViolations(board,[{...H.CRYPTO_EARNING_NOT_CONNECTED[0],apyPct:5}],now).some(v=>v.startsWith('not-connected-figure')));
+finish(report());

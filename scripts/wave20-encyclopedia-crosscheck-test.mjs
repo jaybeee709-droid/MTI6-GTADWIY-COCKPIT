@@ -1,0 +1,25 @@
+// Wave20 encyclopedia cross-check: depth/leaf/definition partitions over real 2784 + fabricated corrupt rows. UNVERIFIED.
+import { loadBundled, makeChecks, finish } from './workforce-test-helpers.mjs';
+const E = await loadBundled('src/encyclopedia-crosscheck-w20.ts','w20-enc');
+const D = await loadBundled('packages/knowledge-data/src/encyclopedia-data.ts','w20-enc-data');
+const X = await loadBundled('packages/knowledge-data/src/encyclopedia-explorer.ts','w20-enc-x');
+const {check,report}=makeChecks('wave20-encyclopedia-crosscheck');
+const c=E.crosscheckEncyclopediaRows(D.ENCYCLOPEDIA_INDEX);
+console.log('crosscheck:',JSON.stringify(c));
+check('total 2784 roots 28',c.total===2784&&c.roots===28);
+check('depth histogram sums to total, 0 unreachable',Object.values(c.depthHistogram).reduce((n,x)=>n+x,0)===2784&&c.unreachableFromRoot===0);
+check('leaf+internal partition',c.leaves+c.internal===2784&&c.leaves>0);
+check('definition buckets partition',Object.values(c.definitionBuckets).reduce((n,x)=>n+x,0)===2784);
+check('maxDepth within levels',c.maxDepth<=X.ENCYCLOPEDIA_LEVELS.length-1&&c.maxDepth>=1);
+check('violations empty on real rows',E.encyclopediaCrosscheckViolations(D.ENCYCLOPEDIA_INDEX,X.ENCYCLOPEDIA_LEVELS).length===0,E.encyclopediaCrosscheckViolations(D.ENCYCLOPEDIA_INDEX,X.ENCYCLOPEDIA_LEVELS).join(','));
+check('truth UNVERIFIED',c.truthState==='UNVERIFIED');
+const row=(id,level,parent,title=id,definition='d'.repeat(50))=>({id,title,level,parent,definition});
+const good=[row('f1','FAMILY',''),row('m1','MAJOR_ACTIVITY','f1'),row('t1','TYPE','m1')];
+const g=E.crosscheckEncyclopediaRows(good);
+check('fabricated depth 0/1/2 leaves 1',g.depthHistogram['0']===1&&g.depthHistogram['2']===1&&g.leaves===1&&g.maxDepth===2);
+check('sibling title collision detected',E.crosscheckEncyclopediaRows([...good,row('t2','TYPE','m1','t1')]).siblingTitleCollisions.includes('t2'));
+check('orphan unreachable not depth0',(()=>{const r=E.crosscheckEncyclopediaRows([row('x','TYPE','ghost')]);return r.unreachableFromRoot===1&&!r.depthHistogram['0'];})());
+check('cycle unreachable',E.crosscheckEncyclopediaRows([row('a','TYPE','b'),row('b','MAJOR_ACTIVITY','a')]).unreachableFromRoot===2);
+check('empty measured empty',(()=>{const r=E.crosscheckEncyclopediaRows([]);return r.total===0&&r.maxDepth===0;})());
+check('deterministic',JSON.stringify(E.crosscheckEncyclopediaRows(D.ENCYCLOPEDIA_INDEX))===JSON.stringify(c));
+finish(report());

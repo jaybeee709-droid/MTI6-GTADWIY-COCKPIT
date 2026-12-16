@@ -1,0 +1,31 @@
+// Wave16 wallet batch census: nested credential/execute fields,
+// same-height conflicts, height regression quarantined/named;
+// EXECUTE disabled, no address invented, unmeasured never $0.
+import { installLocalStorageShim, loadBundled, makeChecks, finish } from './workforce-test-helpers.mjs';
+installLocalStorageShim();
+let fetchCalls = 0;
+globalThis.fetch = () => { fetchCalls += 1; throw new Error('TRIPWIRE'); };
+const W = await loadBundled('src/wallet-pipeline.ts', 'w16-wallet');
+const { check, report } = makeChecks('wave16-wallet-readonly');
+const now = 1_700_000_000_000;
+const measured = { state: 'MEASURED', network: 'Ethereum', symbol: 'ETH', amount: '1.5', rawUnits: '1500000000000000000', height: 100, fetchedAt: now - 1000, freshness: 'FRESH', source: 'https://ethereum-rpc.publicnode.com', note: 'measured' };
+const notConn = { state: 'NOT_CONNECTED', network: 'Base', symbol: 'ETH', amount: null, rawUnits: null, height: null, fetchedAt: null, freshness: 'UNKNOWN', source: 'none', note: 'no address' };
+const clean = W.walletReadBatchCensus([measured, notConn], now);
+check('clean batch honest, counts by state', clean.batchHonest && clean.byState.MEASURED === 1 && clean.byState.NOT_CONNECTED === 1 && clean.quarantinedCount === 0);
+check('EXECUTE disabled, no address invented', clean.canExecute === false && clean.executeState === 'DISABLED' && clean.addressInvented === false && W.CAN_EXECUTE === false);
+const nested = W.walletReadBatchCensus([{ ...measured, meta: { signer: 'x' } }, { ...notConn, detail: [{ canExecute: true }] }], now);
+check('nested signer/canExecute named, batch not honest', !nested.batchHonest && nested.violations.length >= 2, nested.violations.join(';'));
+check('violation labels never echo values', !JSON.stringify(nested.violations).includes('0x'));
+const conflict = W.walletReadBatchCensus([measured, { ...measured, amount: '2', rawUnits: '2000000000000000000', fetchedAt: now - 500 }], now);
+check('same-height conflicting rawUnits named', conflict.violations.some((v) => v.startsWith('same-height-conflict')), conflict.violations.join(';'));
+const agree = W.walletReadBatchCensus([measured, { ...measured, fetchedAt: now - 500 }], now);
+check('same-height agreeing reads clean', agree.violations.length === 0 && agree.batchHonest);
+const regress = W.walletReadBatchCensus([measured, { ...measured, height: 99, fetchedAt: now - 500 }], now);
+check('later fetch lower height = regression named', regress.violations.some((v) => v.startsWith('height-regression')));
+const empty = W.walletReadBatchCensus([], now);
+check('empty batch UNMEASURED line, never $0', empty.checked === 0 && W.walletReadBatchLine(empty).includes('UNMEASURED') && !W.walletReadBatchLine(empty).includes('$0.00'));
+const unmeasured = W.walletReadBatchCensus([notConn], now);
+check('all-unmeasured batch: 0 measured, named NOT_CONNECTED', unmeasured.byState.MEASURED === 0 && W.walletReadBatchLine(unmeasured).includes('NOT_CONNECTED'));
+check('quarantined reads counted, not totalled', W.walletReadBatchCensus([{ ...measured, amount: '-1' }], now).quarantinedCount === 1);
+check('fetch tripwire exactly 0', fetchCalls === 0);
+finish(report());

@@ -46,6 +46,8 @@ import { FreecashWalkthroughPanel } from './FreecashWalkthroughPanel';
 import { KashkickWalkthroughPanel } from './KashkickWalkthroughPanel';
 import { MistplayWalkthroughPanel } from './MistplayWalkthroughPanel';
 import { FetchWalkthroughPanel } from './FetchWalkthroughPanel';
+import { InboxDollarsWalkthroughPanel } from './InboxDollarsWalkthroughPanel';
+import { PawnsWalkthroughPanel } from './PawnsWalkthroughPanel';
 import { EarningsLedgerReconPanel } from './EarningsLedgerReconPanel';
 import { EARN, EarnBadge, goldTrim, heroGradient } from './earnings-design';
 import { MiningGiftPanel } from './MiningGiftPanel';
@@ -258,6 +260,17 @@ export const EarningsWorld: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
           earning, strict no-pay/no-buy-to-earn,
           observation-only, owner joins himself. */}
       <FetchWalkthroughPanel />
+      {/* Walkthrough #11 (wave14 EARNING-11): InboxDollars,
+          next prep-queue member after Fetch #10 (no rank
+          11; no playbook rank claimed), PayPal/prepaid
+          Visa/gift cards recorded, higher/conflicting
+          minimums named as conflict with no figure,
+          payout route before earning, strict
+          no-pay/no-spend, observation-only, owner joins
+          himself. */}
+      <InboxDollarsWalkthroughPanel />
+      {/* Walkthrough #12 (Wave18): Pawns.app, queue 2 after Fetch #10. */}
+      <PawnsWalkthroughPanel />
       <CityModePanel />
       {/* Lane 31: venture evidence vs mining earnings ledger,
           reconciled by reference — one recorded-payout truth. */}

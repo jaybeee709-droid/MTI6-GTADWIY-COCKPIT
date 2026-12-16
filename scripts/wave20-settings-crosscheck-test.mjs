@@ -1,0 +1,20 @@
+// Wave20 settings/owner-lock cross-check: 48 owner inputs x 5 screen variants, locks never conflated, fail-closed.
+import { loadBundled, makeChecks, finish } from './workforce-test-helpers.mjs';
+const H = await loadBundled('src/settings-crosscheck-w20.ts','w20-set');
+const L = await loadBundled('src/settings-lock-honesty.ts','w20-set-honesty');
+const {check,report}=makeChecks('wave20-settings-crosscheck');
+const c=H.crosscheckSettingsMatrix(); const census=L.ownerLockInputCensus();
+console.log('crosscheck:',JSON.stringify(c),'census:',JSON.stringify(census));
+check('48x5=240 combos',c.ownerInputs===48&&c.screenVariants===5&&c.combos===240);
+check('contradictions partition vs census',c.withContradictions===census.contradictory*5&&census.consistent+census.contradictory===48);
+check('distinction always present',c.distinctionAlwaysPresent===true);
+check('screen never authenticates/overclaims',c.screenNeverAuthenticates===true);
+check('owner UNKNOWN occurs (unreachable/missing facts)',c.ownerUnknown>0);
+check('violations empty',H.settingsCrosscheckViolations().length===0,H.settingsCrosscheckViolations().join(','));
+const missing=L.settingsLockLines(null,null);
+check('missing owner UNKNOWN gated never open',missing.ownerLock.includes('UNKNOWN')&&missing.ownerLock.includes('never open by default'));
+check('missing screen UNKNOWN both',missing.screenLockPreference.includes('UNKNOWN')&&missing.wakeLockActual.includes('UNKNOWN'));
+const active=L.settingsLockLines({state:'locked',configured:true,unreachable:false,googleReady:true},H.SCREEN_VARIANTS[3]);
+check('ACTIVE only as wake actual, owner still LOCKED',active.wakeLockActual.includes('ACTIVE')&&active.ownerLock.includes('LOCKED'));
+check('deterministic',JSON.stringify(H.crosscheckSettingsMatrix())===JSON.stringify(c));
+finish(report());

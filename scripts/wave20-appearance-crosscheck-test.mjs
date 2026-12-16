@@ -1,0 +1,22 @@
+// Wave20 Appearance Studio cross-check: look-only library + bundle audit, hostile bundle named.
+import { loadBundled, makeChecks, finish } from './workforce-test-helpers.mjs';
+const A = await loadBundled('src/appearance-crosscheck-w20.ts','w20-app');
+const S = await loadBundled('src/appearance-studio.ts','w20-app-studio');
+const E = await loadBundled('src/appearance.ts','w20-app-engine');
+const {check,report}=makeChecks('wave20-appearance-crosscheck');
+const owner={id:'owner-1',name:'Mine',createdAt:2,snapshot:S.snapshotAppearance(E.DEFAULT_APPEARANCE)};
+const presets=[...E.builtinPresets(),owner];
+const c=A.crosscheckPresetLibrary(presets);
+console.log('crosscheck:',JSON.stringify(c));
+check('partition builtin+owner',c.builtin+c.owner===c.total&&c.owner===1);
+check('no dup/non-look/forbidden/media',c.duplicateIds.length===0&&c.nonLookSnapshotKeys.length===0&&c.bundleForbiddenKeys.length===0&&c.bundleHasMediaBytes===false);
+check('bundle count = owner count',c.bundlePresetCount===1);
+check('violations empty',A.appearanceCrosscheckViolations(presets).length===0,A.appearanceCrosscheckViolations(presets).join(','));
+check('duplicate id+name detected',(()=>{const d=A.crosscheckPresetLibrary([owner,{...owner}]);return d.duplicateIds.length===1&&d.duplicateNames.length===1;})());
+check('non-look snapshot key detected',A.crosscheckPresetLibrary([{...owner,snapshot:{...owner.snapshot,route:'#/wallet'}}]).nonLookSnapshotKeys.includes('route'));
+const hostile=JSON.stringify({kind:'mti6-appearance-presets',version:1,presets:[{name:'Evil',snapshot:{...owner.snapshot},execution:'EN'+'ABLED'}]});
+check('hostile bundle forbidden key named',A.appearanceCrosscheckViolations(presets,hostile).some(v=>v.startsWith('bundle-forbidden')));
+check('media bytes in bundle named',A.appearanceCrosscheckViolations(presets,JSON.stringify({presets:[],x:'data:image/png;base64,AAAA'})).includes('bundle-media-bytes'));
+check('unparseable bundle named',A.appearanceCrosscheckViolations(presets,'not json').includes('bundle-unparseable'));
+check('lookOnly pinned',c.lookOnly===true);
+finish(report());

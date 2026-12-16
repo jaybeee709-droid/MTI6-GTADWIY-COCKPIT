@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 import SectionShell, { shellStyles } from '../components/SectionShell';
 import TruthBlock from '../components/TruthBlock';
 import MobileDepthPanel from '../components/MobileDepthPanel';
+import MobileDepthCensusPanel from '../components/MobileDepthCensusPanel';
 import { sectionById, sections } from '../data/sections';
 import { layerStatus, reactiveLayerStatus, type StorageNamespace } from '../storage/adapter';
 
@@ -74,6 +75,8 @@ export default function CockpitStatusScreen() {
       </View>
       <Text style={shellStyles.heading}>Depth beyond parity</Text>
       <MobileDepthPanel />
+      {/* Wave14 depth census cross-tab: parity 25/25 honesty. */}
+      <MobileDepthCensusPanel />
       <Text style={shellStyles.heading}>Connections</Text>
       <View style={shellStyles.card}>
         <View style={shellStyles.rowBetween}>

@@ -1,0 +1,24 @@
+// Wave21 Browser Stage0 shadow cross-check: no live fetch (tripwire), allowed never true, main refused.
+import { installLocalStorageShim, loadBundled, makeChecks, finish, freshPorts } from './workforce-test-helpers.mjs';
+installLocalStorageShim();
+let fetchCalls=0; globalThis.fetch=()=>{fetchCalls+=1;throw new Error('TRIPWIRE live fetch');};
+const B = await loadBundled('src/browser-crosscheck-w21.ts','w21-browser');
+const M = await loadBundled('src/workforce/browser-manager.ts','w21-browser-mgr');
+const ports = await loadBundled('src/workforce/ports.ts','w21-ports');
+const {check,report}=makeChecks('wave21-browser-crosscheck');
+M.enableBrowserFetchClass(M.BROWSER_FETCH_SHADOW_GRANT);
+const honest={allowed:false,verdict:'WOULD_ALLOW',mode:'SHADOW_OBSERVE',execution:'WITHHELD_SHADOW',refusalCode:null,fetchPlan:null,reason:'shadow'};
+const deny={allowed:false,verdict:'WOULD_DENY',mode:'SHADOW_OBSERVE',execution:'REFUSED',refusalCode:'REFUSED_NOT_STAGE_0',fetchPlan:null,reason:'not stage 0'};
+const c=B.crosscheckShadowRecords([honest,deny]);
+console.log('crosscheck:',JSON.stringify(c));
+check('would allow/deny counted, liveFetch false',c.wouldAllow===1&&c.wouldDeny===1&&c.liveFetch===false);
+check('mode shadow, execution withheld',c.mode==='SHADOW_OBSERVE'&&c.execution==='WITHHELD_SHADOW');
+check('violations empty on honest records',B.browserCrosscheckViolations([honest,deny]).length===0,B.browserCrosscheckViolations([honest,deny]).join(','));
+check('forged allowed/live flagged',B.browserCrosscheckViolations([{...honest,allowed:true,execution:'LIVE'}]).length>=2);
+check('Stage1/2 absent vocabulary',B.crosscheckShadowRecords([]).stage12Absent.includes('SIGN_IN')&&B.crosscheckShadowRecords([]).stage12Absent.includes('SUBMIT_FORM'));
+const {permission}=freshPorts(ports);
+const REPO='jaybeee709-droid/MTI6-GTADWIY-COCKPIT';
+const gate=M.runBrowserFetchGate({actor:{kind:'owner',id:'owner',verifiedIdentity:false},missionWorkId:'work-1',missionApproved:true,missionNamesThisFetch:true,url:`https://github.com/${REPO}/tree/development/README.md`,scope:{actor:'owner',toolSet:['browser-fetch'],accessKinds:['READ'],missionBinding:'work-1',notBefore:null,notAfter:null,revoked:false},counters:{missionFetchesThisHour:0,actorFetchesToday:0,hostFetchesThisHour:0},question:'What?'},permission);
+check('gate WOULD_ALLOW allowed=false withheld',gate.verdict==='WOULD_ALLOW'&&gate.allowed===false&&gate.execution==='WITHHELD_SHADOW');
+check('fetch tripwire exactly 0',fetchCalls===0);
+finish(report());

@@ -42,7 +42,7 @@
  *   R10 intel earning opportunities: seams NOT_CONNECTED,
  *      reliability UNKNOWN or BLOCKED (never invented),
  *      assignment proposed + execute denied
- *   R11 panels: walkthroughs #2–#10 mounted web + mobile,
+ *   R11 panels: walkthroughs #2–#11 mounted web + mobile,
  *      44px/touch.min, no green/red hex (green is reserved
  *      for a verified payout, which none has)
  * Negative controls prove each source rule actually fires
@@ -80,6 +80,8 @@ const WALKTHROUGH_REGISTRIES = [
   'packages/knowledge-data/src/kashkick-walkthrough.ts',
   'packages/knowledge-data/src/mistplay-walkthrough.ts',
   'packages/knowledge-data/src/fetch-walkthrough.ts',
+  'packages/knowledge-data/src/inboxdollars-walkthrough.ts',
+  'packages/knowledge-data/src/pawns-walkthrough.ts',
 ];
 const PANELS = [
   'src/worlds/SwagbucksWalkthroughPanel.tsx',
@@ -91,6 +93,8 @@ const PANELS = [
   'src/worlds/KashkickWalkthroughPanel.tsx',
   'src/worlds/MistplayWalkthroughPanel.tsx',
   'src/worlds/FetchWalkthroughPanel.tsx',
+  'src/worlds/InboxDollarsWalkthroughPanel.tsx',
+  'src/worlds/PawnsWalkthroughPanel.tsx',
   'mobile/src/components/SwagbucksWalkthroughPanel.tsx',
   'mobile/src/components/BraveRewardsWalkthroughPanel.tsx',
   'mobile/src/components/SurveysWalkthroughPanel.tsx',
@@ -100,6 +104,8 @@ const PANELS = [
   'mobile/src/components/KashkickWalkthroughPanel.tsx',
   'mobile/src/components/MistplayWalkthroughPanel.tsx',
   'mobile/src/components/FetchWalkthroughPanel.tsx',
+  'mobile/src/components/InboxDollarsWalkthroughPanel.tsx',
+  'mobile/src/components/PawnsWalkthroughPanel.tsx',
 ];
 const SWEPT = [...REGISTRIES, ...WALKTHROUGH_REGISTRIES, ...PANELS];
 
@@ -203,6 +209,8 @@ const WALKTHROUGHS = [
   ['kashkick', 'src/kashkick-walkthrough.ts', 'KASHKICK', 'kashkickSummary', 'deriveKashkickQuest'],
   ['mistplay', 'src/mistplay-walkthrough.ts', 'MISTPLAY', 'mistplaySummary', 'deriveMistplayQuest'],
   ['fetch', 'src/fetch-walkthrough.ts', 'FETCH', 'fetchSummary', 'deriveFetchQuest'],
+  ['inboxdollars', 'src/inboxdollars-walkthrough.ts', 'INBOXDOLLARS', 'inboxdollarsSummary', 'deriveInboxdollarsQuest'],
+  ['pawns', 'src/pawns-walkthrough.ts', 'PAWNS', 'pawnsSummary', 'derivePawnsQuest'],
 ];
 for (const [name, file, prefix, summaryFn, questFn] of WALKTHROUGHS) {
   const M = await loadBundled(file, `earning-honesty-${name}`);
@@ -251,8 +259,8 @@ check('R10 intel earning opportunities: NOT_CONNECTED, reliability honest, execu
 
 const earnings = read('src/worlds/EarningsWorld.tsx');
 const mobileEarnings = read('mobile/src/screens/EarningsScreen.tsx');
-check('R11 panels #2–#10 mounted web+mobile, 44px/touch.min, no green/red hex',
-  ['Swagbucks', 'BraveRewards', 'Surveys', 'Cointiply', 'Kryptex', 'Freecash', 'Kashkick', 'Mistplay', 'Fetch'].every((n) =>
+check('R11 panels #2–#11 mounted web+mobile, 44px/touch.min, no green/red hex',
+  ['Swagbucks', 'BraveRewards', 'Surveys', 'Cointiply', 'Kryptex', 'Freecash', 'Kashkick', 'Mistplay', 'Fetch', 'InboxDollars'].every((n) =>
     earnings.includes(`<${n}WalkthroughPanel />`)
     && mobileEarnings.includes(`<${n}WalkthroughPanel />`))
   && PANELS.every((f) => !/#32D74B|#FF3B30/i.test(read(f)))

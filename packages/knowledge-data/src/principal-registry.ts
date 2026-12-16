@@ -246,3 +246,74 @@ export function principalRegistryViolations(): string[] {
   if (isApprovedWorkerName('NAME_PENDING')) bad.push('name-pending-approved');
   return bad;
 }
+
+/* ---------------- Wave22 Angels/Tribes truth flags ----------------
+ * Derived census + relayed-claim audit. Approval is not
+ * activity (7 Angels APPROVED, live status derives from
+ * recorded alerts only, elsewhere) and a Tribe seat record is
+ * not activity (12 seats, no seat implies a running worker).
+ * Manasseh/Dan and Runtime are FLAG ONLY here: the code record
+ * seats MANASSEH with DAN as legacy alias, but Daniel's
+ * confirmation is not on the parent record, and dispatch
+ * behaviour is HOLD while runtime labels conflict — this audit
+ * reports the code record and the flags, flips neither, and
+ * names any relayed claim that either is ruled/open/active. */
+export interface AngelsTribesClaim {
+  manassehRuled?: unknown;
+  runtimeOpen?: unknown;
+  angelsActive?: unknown;
+  tribesWorking?: unknown;
+  danSeated?: unknown;
+}
+
+export interface AngelsTribesTruthFlagAudit {
+  tribeSeats: number;
+  angelsApproved: number;
+  /** Seats for MANASSEH in the code record (record, not ruling). */
+  manassehSeatsInCodeRecord: number;
+  danSeatedInCodeRecord: boolean;
+  angelTribeOverlap: string[];
+  violations: string[];
+  integrity: 'INTACT' | 'VIOLATIONS_FOUND';
+  manasseh: 'FLAG_ONLY_DANIEL_RULES';
+  runtime: 'FLAG_ONLY_DANIEL_RULES';
+  dispatch: 'HOLD_WF_1A_3';
+  approvalIsNotActivity: true;
+  seatIsNotActivity: true;
+  canExecute: false;
+}
+
+export function angelsTribesTruthFlagAudit(
+  claim: AngelsTribesClaim = {},
+): AngelsTribesTruthFlagAudit {
+  const violations: string[] = [...principalRegistryViolations()];
+  const tribeSet = new Set<string>(CANONICAL_TRIBE);
+  const overlap = APPROVED_ANGELS.filter((a) => tribeSet.has(a));
+  if (overlap.length > 0) violations.push(`angel-tribe-overlap:${overlap.join(',')}`);
+  if (claim.manassehRuled)
+    violations.push('manasseh-claimed-ruled:FLAG_ONLY_DANIEL_RULES');
+  if (claim.runtimeOpen)
+    violations.push('runtime-claimed-open:FLAG_ONLY_DANIEL_RULES');
+  if (claim.angelsActive)
+    violations.push('angels-claimed-active:approval is not activity');
+  if (claim.tribesWorking)
+    violations.push('tribes-claimed-working:a seat record is not activity');
+  if (claim.danSeated)
+    violations.push('dan-claimed-seated:legacy alias, never a seat in code record');
+  return {
+    tribeSeats: CANONICAL_TRIBE.length,
+    angelsApproved: APPROVED_ANGELS.length,
+    manassehSeatsInCodeRecord:
+      CANONICAL_TRIBE.filter((t) => t === 'MANASSEH').length,
+    danSeatedInCodeRecord: isCanonicalTribeName('DAN'),
+    angelTribeOverlap: overlap,
+    violations,
+    integrity: violations.length === 0 ? 'INTACT' : 'VIOLATIONS_FOUND',
+    manasseh: 'FLAG_ONLY_DANIEL_RULES',
+    runtime: 'FLAG_ONLY_DANIEL_RULES',
+    dispatch: 'HOLD_WF_1A_3',
+    approvalIsNotActivity: true,
+    seatIsNotActivity: true,
+    canExecute: false,
+  };
+}

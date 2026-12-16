@@ -1,29 +1,29 @@
 # Counts Refresh — 2026-12-15 (Lane 33 docs2)
 
-"> **Wave 10 banner (2026-12-15 integration, base `f31e08d`):
-> counts current at Waves 10-13 integration, re-derived from
+"> **Wave 14 banner (2026-12-16 integration, base `a237276`):
+> counts current at Wave 14 integration, re-derived from
 > code.** Current: web screens **25**; API panel **84 keyless
-> + 7 keyed seams** (separate; Tier 19 candidates
-> NOT_CONNECTED outside the panel, like Tiers 15–18); DEX58
-> **53+2+3+0 = 58** (depth-8 packet, flips flagged only);
+> + 7 keyed seams** (separate; Tier 20 candidates
+> NOT_CONNECTED outside the panel, like Tiers 15–19); DEX58
+> **53+2+3+0 = 58** (depth-9 packet, flips flagged only);
 > mobile **25 sections, parity 25/25** (embedded-only 0,
-> gap 0; depth-beyond-parity census names shell-state gaps,
-> device proof UNMEASURED); earning walkthroughs **10/10**
-> (Fetch #10, gift-rewards member set 5/5); bots **58/58
+> gap 0; depth census cross-tab gap 12/unproven 13/claim 0,
+> device proof UNMEASURED); earning walkthroughs **11/11**
+> (InboxDollars #11, prep-queue #1 after Fetch #10); bots **58/58
 > presenters (presentation only, never live)**; Angels **7
-> APPROVED (approval is not activity)**; sweep **289
-> runner-discovered suites at Waves 10-13 integration**
-> (264 at Waves 6-9 integration; definition below). The
+> APPROVED (approval is not activity)**; sweep **347
+> runner-discovered suites at Wave 14 integration**
+> (289 at Waves 10-13 integration; definition below). The
 > Waves 6-9 set and the body below are superseded history,
 > kept as record; where body and banner differ, the banner
 > wins.
 
 Canonical count set after the Dec 15 overnight lanes integrate.
-Updated Waves 10-13 integration (2026-12-15; base `f31e08d`):
+Updated Wave 14 integration (2026-12-16; base `a237276`):
 web screens **25**, API panel **84 keyless + 7 keyed seams**
 (separate), DEX58 render truth **53+2+3+0 = 58**, mobile parity
-**25/25** (25 sections), sweep **289 runner-discovered suites at
-Waves 10-13 integration** (264 at Waves 6-9, 246 at Wave 6, 239 at
+**25/25** (25 sections), sweep **347 runner-discovered suites at
+Wave 14 integration** (289 at Waves 10-13, 264 at Waves 6-9, 246 at Wave 6, 239 at
 `e2056f6`; definition below).
 Counts are derived, not pinned:
 `node scripts/count-truth-derivation.mjs` derives every value

@@ -600,3 +600,172 @@ export function botMemoryPrepEnvelope(): BotMemoryPrepEnvelope {
     canExecute: false,
   };
 }
+
+/* ---------------- Wave16 cross-record batch audit ----------------
+ * Wave12 assessed each record alone (temporal/provenance). A
+ * relayed batch can still lie across records: duplicate ids,
+ * supersession links to records that are not in the batch,
+ * supersession cycles, two ACTIVE records claiming to supersede
+ * the same record, a SUPERSEDED record whose successor is
+ * DELETED/absent. Named, never repaired; prep only — runtime
+ * NOT_ACTIVATED, worker recall (Q3) still Daniel's ruling. */
+export interface MemoryBatchAudit {
+  checked: number;
+  accepted: number;
+  refused: number;
+  violations: string[];
+  runtimeActivation: 'NOT_ACTIVATED';
+  liveMemoryClaim: false;
+  workerRecall: 'OWNER_GATED_Q3_NOT_RULED';
+  canExecute: false;
+}
+
+/* ---------------- Wave22 batch prep audit (no runtime) ----------------
+ * Cross-record depth over a handed-in batch (relayed/imported
+ * rows): per-record assessment plus the relations a single
+ * record cannot show — duplicate ids, duplicate ACTIVE
+ * identity, self/cyclic/asymmetric supersession. A
+ * supersession target outside the batch is a NOTE, not a
+ * violation (a batch may be a slice; outside is UNKNOWN, never
+ * assumed missing or present). Pure: reads/writes no store,
+ * starts no worker, grants no recall (Q3 stays Daniel's). */
+export interface MemoryPrepBatchAudit {
+  recordsTotal: number;
+  accepted: number;
+  refused: number;
+  integrity: 'INTACT' | 'VIOLATIONS_FOUND';
+  violations: string[];
+  notes: string[];
+  runtimeActivation: 'NOT_ACTIVATED';
+  liveMemoryClaim: false;
+  workerRecall: 'OWNER_GATED_Q3_NOT_RULED';
+  canExecute: false;
+}
+
+export function auditMemoryRecordBatch(
+  records: readonly unknown[],
+): MemoryBatchAudit {
+  const violations: string[] = [];
+  const byId = new Map<string, Record<string, unknown>>();
+  let accepted = 0;
+  records.forEach((raw, i) => {
+    const a = assessMemoryRecord(raw);
+    if (!a.ok) { violations.push(`record-${i}:refused:${a.errors[0] ?? 'refused'}`); return; }
+    accepted += 1;
+    const r = raw as Record<string, unknown>;
+    const id = r.id as string;
+    if (byId.has(id)) violations.push(`duplicate-id:${id}`);
+    else byId.set(id, r);
+  });
+  const supersededByClaim = new Map<string, string>();
+  for (const [id, r] of byId) {
+    const sup = typeof r.supersedes === 'string' ? r.supersedes : null;
+    if (sup) {
+      if (!byId.has(sup)) violations.push(`supersedes-dangling:${id}`);
+      const prior = supersededByClaim.get(sup);
+      if (prior && prior !== id && r.status === 'ACTIVE')
+        violations.push(`supersedes-contested:${sup}`);
+      else if (r.status === 'ACTIVE') supersededByClaim.set(sup, id);
+    }
+    const by = typeof r.supersededBy === 'string' ? r.supersededBy : null;
+    if (by) {
+      const successor = byId.get(by);
+      if (!successor) violations.push(`supersededBy-dangling:${id}`);
+      else if (successor.status === 'DELETED')
+        violations.push(`supersededBy-deleted:${id}`);
+    }
+    /* Cycle walk over supersedes links, bounded by batch size. */
+    const seen = new Set<string>([id]);
+    let cur: Record<string, unknown> | undefined = r;
+    for (let step = 0; step <= byId.size && cur; step += 1) {
+      const next = typeof cur.supersedes === 'string' ? cur.supersedes : null;
+      if (!next) break;
+      if (seen.has(next)) { violations.push(`supersession-cycle:${id}`); break; }
+      seen.add(next);
+      cur = byId.get(next);
+    }
+  }
+  return {
+    checked: records.length, accepted, refused: records.length - accepted,
+    violations, runtimeActivation: 'NOT_ACTIVATED', liveMemoryClaim: false,
+    workerRecall: 'OWNER_GATED_Q3_NOT_RULED', canExecute: false,
+  };
+}
+
+export function auditMemoryPrepBatch(
+  records: readonly unknown[],
+): MemoryPrepBatchAudit {
+  const violations: string[] = [];
+  const notes: string[] = [];
+  let accepted = 0;
+  let refused = 0;
+  const byId = new Map<string, BotMemoryRecord>();
+  const activeIdentity = new Map<string, string>();
+  for (const raw of records) {
+    const a = assessMemoryRecord(raw);
+    if (!a.ok) {
+      refused += 1;
+      const id = raw && typeof raw === 'object'
+        ? String((raw as { id?: unknown }).id ?? '(no id)')
+        : '(not a record)';
+      violations.push(`refused:${id}:${a.errors[0] ?? 'refused'}`);
+      continue;
+    }
+    accepted += 1;
+    const r = raw as BotMemoryRecord;
+    if (byId.has(r.id)) violations.push(`duplicate-memory-id:${r.id}`);
+    else byId.set(r.id, r);
+    if (r.status === 'ACTIVE' && r.subject && r.summary) {
+      const key = identityKey(r.kind, r.subject, r.summary);
+      const prior = activeIdentity.get(key);
+      if (prior && prior !== r.id)
+        violations.push(`duplicate-active-identity:${prior}:${r.id}`);
+      else activeIdentity.set(key, r.id);
+    }
+    if (r.supersedes && r.supersedes === r.id)
+      violations.push(`self-supersession:${r.id}`);
+    if (r.supersededBy && r.supersededBy === r.id)
+      violations.push(`self-superseded-by:${r.id}`);
+  }
+  for (const r of byId.values()) {
+    for (const [field, target] of [
+      ['supersedes', r.supersedes],
+      ['supersededBy', r.supersededBy],
+    ] as const) {
+      if (!target) continue;
+      const other = byId.get(target);
+      if (!other) {
+        notes.push(`${field}-target-outside-batch:${r.id}:${target}`);
+        continue;
+      }
+      if (field === 'supersededBy' && other.supersedes !== r.id)
+        violations.push(`asymmetric-supersession:${r.id}:${target}`);
+      if (field === 'supersedes' && other.supersededBy !== r.id &&
+          other.status === 'SUPERSEDED')
+        violations.push(`asymmetric-supersession:${target}:${r.id}`);
+    }
+    // Supersession cycle walk (bounded by batch size).
+    const chain = new Set<string>([r.id]);
+    let cur: BotMemoryRecord | undefined = r;
+    while (cur?.supersededBy && byId.has(cur.supersededBy)) {
+      if (chain.has(cur.supersededBy)) {
+        violations.push(`supersession-cycle:${r.id}`);
+        break;
+      }
+      chain.add(cur.supersededBy);
+      cur = byId.get(cur.supersededBy);
+    }
+  }
+  return {
+    recordsTotal: records.length,
+    accepted,
+    refused,
+    integrity: violations.length === 0 ? 'INTACT' : 'VIOLATIONS_FOUND',
+    violations,
+    notes,
+    runtimeActivation: 'NOT_ACTIVATED',
+    liveMemoryClaim: false,
+    workerRecall: 'OWNER_GATED_Q3_NOT_RULED',
+    canExecute: false,
+  };
+}

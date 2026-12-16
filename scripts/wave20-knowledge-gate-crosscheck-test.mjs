@@ -1,0 +1,21 @@
+// Wave20 knowledge gate cross-check: matrix completeness, financial/settings never ALLOWED, F2/Manasseh flags only, execution DISABLED.
+import { loadBundled, makeChecks, finish } from './workforce-test-helpers.mjs';
+const K = await loadBundled('src/knowledge-gate-crosscheck-w20.ts','w20-kg');
+const C = await loadBundled('packages/knowledge-data/src/knowledge-gate-census.ts','w20-kg-census');
+const {check,report}=makeChecks('wave20-knowledge-gate-crosscheck');
+const cells=C.gateMatrix(); const census=C.gateMatrixCensus();
+const actors=[...new Set(cells.map(x=>x.actor))]; const domains=[...new Set(cells.map(x=>x.domain))];
+const c=K.crosscheckGateCells(cells,actors,domains);
+console.log('crosscheck:',JSON.stringify({cells:c.cells,actors:c.actors,domains:c.domains,verdicts:c.verdicts}));
+check('16x7=112 complete no dup/missing',c.cells===112&&c.actors===16&&c.domains===7&&c.duplicateCells.length===0&&c.missingCells.length===0);
+check('no ALLOWED financial/settings',c.allowedFinancial.length===0&&c.allowedSettings.length===0);
+check('per-actor partitions 7 each',actors.every(a=>Object.values(c.perActor[a]).reduce((n,x)=>n+x,0)===7));
+check('violations empty with real flags',K.gateCrosscheckViolations(cells,actors,domains,census).length===0,K.gateCrosscheckViolations(cells,actors,domains,census).join(','));
+check('F2 OPEN flag, Manasseh flag only',census.f2Open1.status==='OPEN'&&/Flag only/.test(census.manassehFlag.note));
+check('execution DISABLED',c.execution==='DISABLED'&&census.execution==='DISABLED');
+check('duplicate cell detected',K.crosscheckGateCells([...cells,cells[0]],actors,domains).duplicateCells.length===1);
+check('missing cell detected',K.crosscheckGateCells(cells.slice(1),actors,domains).missingCells.length===1);
+check('forged financial ALLOWED flagged',K.gateCrosscheckViolations(cells.map(x=>x.domain==='financialExecution'&&x.actor==='star'?{...x,verdict:'ALLOWED'}:x),actors,domains,census).some(v=>v.startsWith('financial-allowed')));
+check('forged closed F2 flagged',K.gateCrosscheckViolations(cells,actors,domains,{...census,f2Open1:{id:'F2-OPEN-1',status:'CLOSED'}}).includes('F2-OPEN-1-not-OPEN-flag'));
+check('deterministic',JSON.stringify(K.crosscheckGateCells(cells,actors,domains))===JSON.stringify(c));
+finish(report());

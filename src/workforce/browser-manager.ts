@@ -1140,3 +1140,72 @@ export function auditBrowserShadowRecords(
     mode: state.mode, liveFetch: false, execution: state.execution,
   };
 }
+
+/* ---------------- Wave16 credential-free record audit ----------------
+ * Wave12 audited shadow verdict shape. Records must also be
+ * credential-free wherever they nest: cookie/authorization/
+ * password/token/session/api-key fields, secret-shaped strings
+ * (incl. percent-encoded), and recorded URLs that are not the
+ * sanitized record form (query/fragment/userinfo still attached)
+ * are named — labels only, values never echoed. REFUSED_NOT_STAGE_0
+ * stays a first-class refusal; this audit fetches nothing and
+ * enables no Stage 1/2 capability. */
+export interface BrowserShadowCredentialAudit {
+  checked: number;
+  violations: string[];
+  credentialFree: boolean;
+  liveFetch: false;
+  stage: 'STAGE_0_SHADOW';
+  refusedNotStage0Intact: boolean;
+}
+
+const CREDENTIAL_RECORD_KEYS: readonly string[] = [
+  'cookie', 'cookies', 'authorization', 'password', 'passwd',
+  'token', 'accesstoken', 'refreshtoken', 'sessiontoken',
+  'sessionid', 'apikey', 'apisecret', 'secret', 'credential',
+  'credentials', 'privatekey', 'seedphrase', 'mnemonic',
+];
+
+function credentialRecordViolations(value: unknown, path: string, out: string[], seen: Set<object>): void {
+  if (typeof value === 'string') {
+    if (containsSecretShape(value)) out.push(`secret-shaped-string:${path || '(root)'}`);
+    return;
+  }
+  if (!value || typeof value !== 'object' || seen.has(value)) return;
+  seen.add(value);
+  if (Array.isArray(value)) {
+    value.forEach((v, i) => credentialRecordViolations(v, `${path}[${i}]`, out, seen));
+    return;
+  }
+  for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+    const norm = k.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const here = path ? `${path}.${k}` : k;
+    if (CREDENTIAL_RECORD_KEYS.includes(norm) && v !== null && v !== undefined && v !== '')
+      out.push(`credential-field:${here}`);
+    if ((k === 'url' || k === 'recordedUrl' || k === 'targetUrl') && typeof v === 'string' &&
+        v !== '(unrecorded)' && sanitizeBrowserFetchUrlForRecord(v) !== v)
+      out.push(`recorded-url-not-sanitized:${here}`);
+    credentialRecordViolations(v, here, out, seen);
+  }
+}
+
+export function auditBrowserShadowCredentialFree(
+  records: readonly unknown[],
+): BrowserShadowCredentialAudit {
+  const shape = auditBrowserShadowRecords(records);
+  const violations: string[] = [...shape.violations];
+  records.forEach((raw, i) => {
+    const found: string[] = [];
+    credentialRecordViolations(raw, '', found, new Set());
+    for (const f of found) violations.push(`record-${i}:${f}`);
+  });
+  return {
+    checked: records.length,
+    violations,
+    credentialFree: !violations.some((v) =>
+      v.includes('credential-field') || v.includes('secret-shaped') || v.includes('recorded-url')),
+    liveFetch: false,
+    stage: 'STAGE_0_SHADOW',
+    refusedNotStage0Intact: REFUSAL_CODES.includes('REFUSED_NOT_STAGE_0'),
+  };
+}
