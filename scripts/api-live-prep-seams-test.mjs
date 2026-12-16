@@ -25,10 +25,10 @@ check('registry validates clean (incl. read-site cross-check)',
 check('every seam NOT_CONNECTED + execution DISABLED',
   API_LIVE_PREP_SEAMS.every((s) => s.seamState === 'NOT_CONNECTED' && s.execution === 'DISABLED')
   && summary.seamState === 'NOT_CONNECTED' && summary.execution === 'DISABLED');
-check('group census: 9 owner-pending, 11 stored, 4 keyless, 12 registry, 15 proposed, 5 no-seam-yet = 56',
+check('group census: 4 owner-pending, 16 stored, 4 keyless, 12 registry, 15 proposed, 5 no-seam-yet = 56',
   summary.total === 56
-  && summary.byGroup['owner-key-pending'] === 9
-  && summary.byGroup['stored-recorded'] === 11
+  && summary.byGroup['owner-key-pending'] === 4
+  && summary.byGroup['stored-recorded'] === 16
   && summary.byGroup['keyless-recorded'] === 4
   && summary.byGroup['registry-candidate'] === 12
   && summary.byGroup['proposed-candidate'] === 15
@@ -39,27 +39,28 @@ check('group census: 9 owner-pending, 11 stored, 4 keyless, 12 registry, 15 prop
 check('owner-first five exact Netlify names in order',
   OWNER_FIRST_ENV_NAMES.join(',') ===
   'MTI6_COINGECKO_API_KEY,MTI6_CMC_API_KEY,MTI6_NASA_FIRMS_MAP_KEY,VITE_MTI6_REOWN_PROJECT_ID,MTI6_LOCATIONIQ_KEY');
-check('owner-first five are EXACT_READ_BY_CODE + NOT_CONFIGURED + owner step',
-  OWNER_FIRST_ENV_NAMES.every((n) => {
-    const s = seamByEnvName(n);
-    return s && s.envNameState === 'EXACT_READ_BY_CODE'
-      && s.preGoLiveLabel === 'NOT_CONFIGURED' && !!s.ownerStep;
-  }));
+check('owner-first five EXACT_READ_BY_CODE; verified names KEY_STORED, NASA still owner-pending',
+  OWNER_FIRST_ENV_NAMES.every((n) => seamByEnvName(n)?.envNameState === 'EXACT_READ_BY_CODE')
+  && ['MTI6_COINGECKO_API_KEY','MTI6_CMC_API_KEY','VITE_MTI6_REOWN_PROJECT_ID','MTI6_LOCATIONIQ_KEY']
+    .every((n) => { const s = seamByEnvName(n);
+      return s.group === 'stored-recorded' && s.ownerStep === null
+        && s.recordedState.includes('KEY_STORED'); })
+  && seamByEnvName('MTI6_NASA_FIRMS_MAP_KEY').group === 'owner-key-pending');
 check('CoinGecko legacy alias is recorded, never a placement target',
   seamByEnvName('COINGECKO_API_KEY') === null
-  && seamByEnvName('MTI6_COINGECKO_API_KEY').recordedState.includes('legacy COINGECKO_API_KEY')
-  && seamByEnvName('MTI6_COINGECKO_API_KEY').ownerStep.includes('do NOT touch'));
+  && seamByEnvName('MTI6_COINGECKO_API_KEY').recordedState.includes('falls back to COINGECKO_API_KEY')
+  && seamByEnvName('MTI6_COINGECKO_API_KEY').recordedState.includes('no Daniel copy step'));
 check('CMC exact code name, not older doc name',
   seamByEnvName('MTI6_COINMARKETCAP_API_KEY') === null
   && seamByEnvName('MTI6_CMC_API_KEY').provider === 'CoinMarketCap');
 check('LocationIQ revoked tokens never reused; Reown is public ID only',
-  seamByEnvName('MTI6_LOCATIONIQ_KEY').ownerStep.includes('FRESH')
+  seamByEnvName('MTI6_LOCATIONIQ_KEY').recordedState.includes('validity UNVERIFIED')
   && seamByEnvName('VITE_MTI6_REOWN_PROJECT_ID').surface === 'client-public-id');
-check('remaining wired pending: LI.FI/Relay quote-only, OpenAQ, Helius',
+check('remaining wired pending: LI.FI/Relay quote-only, OpenAQ; Helius KEY_STORED',
   ['MTI6_LIFI_API_KEY', 'MTI6_RELAY_API_KEY'].every(
     (n) => seamByEnvName(n).quoteOnly && seamByEnvName(n).group === 'owner-key-pending')
   && seamByEnvName('MTI6_OPENAQ_API_KEY').group === 'owner-key-pending'
-  && seamByEnvName('MTI6_HELIUS_API_KEY').group === 'owner-key-pending');
+  && seamByEnvName('MTI6_HELIUS_API_KEY').group === 'stored-recorded');
 
 // Stored != connected; Anthropic lapse ruling preserved.
 check('stored-recorded seams keep NOT_CONNECTED label (KEY_STORED ceiling)',
@@ -96,7 +97,7 @@ const queue = ownerQueue();
 check('owner queue: Daniel five first, then wired pending, then confirmations; no candidates',
   queue.slice(0, 5).map((s) => s.envName).join(',') === OWNER_FIRST_ENV_NAMES.join(',')
   && queue.every((s) => s.group === 'owner-key-pending' || s.group === 'stored-recorded')
-  && queue.length === 9 + 4,
+  && queue.length === 5 + 3,
   queue.map((s) => s.id).join(','));
 check('readiness with no evidence promotes nothing',
   (() => { const v = seamReadiness('coingecko'); return !v.mayLabelLive && v.nextStep === 'key-placed'; })());
@@ -121,6 +122,9 @@ check('validator catches duplicate name, DeepSeek, value field, VITE_ secret',
 
 // Module itself: no network, no env read, no key value.
 const src = readFileSync(path.join(WORKTREE, 'src/api-live-prep-seams.ts'), 'utf8');
+const proxy = readFileSync(path.join(WORKTREE, 'netlify/functions/mti6-proxy.mjs'), 'utf8');
+check('proxy server-only CoinGecko fallback MTI6_ then legacy name',
+  proxy.includes('coingecko: pick(env.MTI6_COINGECKO_API_KEY) || pick(env.COINGECKO_API_KEY)'));
 check('module makes no network/env access and holds no key value',
   !/fetch\(|XMLHttpRequest|process\.env|import\.meta\.env/.test(src));
 

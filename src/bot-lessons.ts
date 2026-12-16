@@ -254,11 +254,11 @@ const SEED_LESSONS: LessonDraft[] = [
     title: 'CoinGecko key present but unread — variable name mismatch',
     whatWentWrong:
       'Netlify holds COINGECKO_API_KEY, but the proxy reads MTI6_COINGECKO_API_KEY, so the gateway reports coingecko false even though a CoinGecko key is present in Netlify. A key being present is not the same as the code reading it.',
-    fix: 'Rename the Netlify variable to MTI6_COINGECKO_API_KEY (owner step — no code change; the proxy already reads that exact name). Variable names must match exactly between the host and the code.',
+    fix: 'Resolved in code, no owner copy step: the proxy reads MTI6_COINGECKO_API_KEY first and falls back to the existing COINGECKO_API_KEY server-side (verified present in Netlify 2026-12-16, reveal impossible, Daniel half blind — do it for him). Variable names must still match exactly between host and code.',
     source:
       'netlify/functions/mti6-proxy.mjs L516 (pick env.MTI6_COINGECKO_API_KEY) and L575 (error text names MTI6_COINGECKO_API_KEY); ~/memory/2026-11-25.md — "Gateway reports coingecko false — proxy expects MTI6_COINGECKO_API_KEY, Netlify holds COINGECKO_API_KEY (name mismatch)" and the Netlify session note (COINGECKO_API_KEY already exists in Netlify).',
     changedWhat:
-      'No code change yet — the rename is an open owner step. What changed: the keys check now compares the exact variable name the proxy reads, not just whether a key exists, so a present-but-unread key is caught instead of assumed working.',
+      'Code fallback landed: KEY_STORED under COINGECKO_API_KEY is now read by the proxy; NOT_CONNECTED until proxy test + preview verify (KEY_STORED is not connected). The keys check compares exact names the proxy reads, not just whether a key exists.',
   },
 ];
 
