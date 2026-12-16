@@ -92,7 +92,7 @@ check('intel: five components, no score, JOSEPH proposal, seed, ALL 6 risk locks
   && M.FREECASH_INTEL.riskLocks.length === 6
   && M.FREECASH_INTEL.strategyPlay.id === 'active-hour'
   && !/\bscore\s*:/.test(registry));
-check('intel fabric: earn:freecash maps to rank-2 playbook, NOT_CONNECTED (kashkick has no earning-source row)',
+check('intel fabric: earn:freecash maps to rank-2 playbook, NOT_CONNECTED (kashkick row added wave5 EARNING-8)',
   ['earn:freecash'].every((id) => {
     const o = I.intelOpportunities().find((x) => x.id === id);
     return o && o.components.profitability.evidence.includes('rank 2')

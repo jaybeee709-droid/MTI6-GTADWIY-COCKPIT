@@ -35,6 +35,7 @@ import {
   type AngelAlertLike,
 } from './angel-registry';
 import {
+  ALERT_STATES,
   EVIDENCE_KINDS,
   SECURITY_DOMAINS,
   isSecretShapedText,
@@ -235,6 +236,20 @@ export function detectorProposalRecord(
       reason: 'Proposal refused: evidence kind must be one of the recorded evidence kinds.',
     };
   }
+  if (observation.evidenceKind !== found.evidenceKind) {
+    return {
+      ...base, state: 'REFUSED', angelId: found.angelId, domain: found.domain,
+      proposedAlertState: null, evidenceKind: null,
+      reason: `Proposal refused: evidence kind ${observation.evidenceKind} does not match the recorded design kind ${found.evidenceKind} for ${found.id}. A proposal follows its design record or it is a new design, owner-recorded.`,
+    };
+  }
+  if (/[\u0000-\u001f\u007f]/.test(base.summary) || /[\u0000-\u001f\u007f]/.test(base.source)) {
+    return {
+      ...base, state: 'REFUSED', angelId: found.angelId, domain: found.domain,
+      proposedAlertState: null, evidenceKind: null,
+      reason: 'Proposal refused: control characters in observation or source. Record plain provenance text only.',
+    };
+  }
   return {
     ...base, state: 'PROPOSED_NOT_RECORDED', angelId: found.angelId,
     domain: found.domain, proposedAlertState: 'DETECTED',
@@ -252,6 +267,16 @@ export interface AngelOversightAudit {
   angelsActive: number;
   angelsStandby: number;
   angelsNotActivated: number;
+  /** Recorded alerts handed in, counted as records only. */
+  alertsRecorded: number;
+  /** Open recorded alerts naming no Angel: legitimate intake
+   *  state, counted visibly — never silently assigned, and
+   *  they make no Angel ACTIVE. */
+  alertsUnassignedOpen: number;
+  /** Open alerts naming an unknown/unapproved Angel or an
+   *  unknown state: activity derivation cannot place them, so
+   *  they are violations, never silently dropped. */
+  alertsOrphaned: number;
   designs: number;
   designsPerAngel: Record<string, number>;
   domainsCovered: string[];
@@ -299,13 +324,44 @@ export function angelOversightAudit(
   for (const d of SECURITY_DOMAINS) {
     if (!domainsCovered.includes(d.id)) violations.push(`domain-without-design:${d.id}`);
   }
+  /* Alert-record integrity (Wave5): derivation must never
+   * silently drop a record it cannot place. Duplicate ids,
+   * unknown states, and assignments to unknown/unapproved
+   * Angels are violations; unassigned open intake is counted,
+   * not assigned and not activity. */
+  const openStates = new Set(['DETECTED', 'VERIFYING', 'CONFIRMED', 'ACTIVE', 'MITIGATING']);
+  const seenAlerts = new Set<string>();
+  let alertsUnassignedOpen = 0;
+  let alertsOrphaned = 0;
+  for (const alert of alerts) {
+    if (seenAlerts.has(alert.id)) violations.push(`duplicate-alert-id:${alert.id}`);
+    seenAlerts.add(alert.id);
+    const knownState = (ALERT_STATES as readonly string[]).includes(alert.state);
+    if (!knownState) {
+      violations.push(`alert-state-unknown:${alert.id}:${alert.state}`);
+      alertsOrphaned += 1;
+      continue;
+    }
+    if (alert.assignedAngelId === null) {
+      if (openStates.has(alert.state)) alertsUnassignedOpen += 1;
+      continue;
+    }
+    if (!isApprovedAngel(alert.assignedAngelId)) {
+      violations.push(`alert-assigned-unknown-angel:${alert.id}:${alert.assignedAngelId}`);
+      if (openStates.has(alert.state)) alertsOrphaned += 1;
+    }
+  }
   const status = angelStatus(alerts);
+  const angelsApproved = ANGEL_REGISTRY.filter((a) => a.approval === 'APPROVED').length;
   violations.sort();
   return {
-    angelsApproved: ANGEL_REGISTRY.filter((a) => a.approval === 'APPROVED').length,
+    angelsApproved,
     angelsActive: status.active,
     angelsStandby: status.standby,
     angelsNotActivated: status.notActivated,
+    alertsRecorded: alerts.length,
+    alertsUnassignedOpen,
+    alertsOrphaned,
     designs: OVERSIGHT_DETECTOR_DESIGNS.length,
     designsPerAngel,
     domainsCovered,
@@ -316,7 +372,7 @@ export function angelOversightAudit(
     canExecute: false,
     violations,
     integrity: violations.length === 0 ? 'INTACT' : 'VIOLATIONS_FOUND',
-    note: '7 APPROVED is registry approval, not activity: ACTIVE derives only from open '
+    note: `${angelsApproved} APPROVED is registry approval, not activity: ACTIVE derives only from open `
       + 'recorded alert work. Detector designs are DESIGN_ONLY_NOT_CONNECTED with authority '
       + 'NONE; connecting one needs its own owner ruling. Workers unmeasured here (no heartbeat census in this audit; never assumed 0), canExecute false.',
   };

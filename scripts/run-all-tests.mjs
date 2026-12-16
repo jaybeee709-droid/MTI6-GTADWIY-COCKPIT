@@ -1,6 +1,6 @@
 /* Lane 09 (2026-12-15) unified test runner.
  * Discovers every scripts/*-test.mjs / *-tests.mjs harness (191 at
- * base 4e16124; this runner excludes itself) and runs each in its own Node process, sorted, so
+ * base 4e16124; 232 at Wave4 base 9693a2b; this runner excludes itself) and runs each in its own Node process, sorted, so
  * one suite cannot mask or pollute another. CI previously ran only
  * 7 workforce suites + route-smoke + f4; the rest were UNMEASURED
  * in CI, not passed.

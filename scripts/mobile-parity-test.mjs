@@ -21,9 +21,9 @@ const commandBar = read('mobile/src/components/CommandBar.tsx');
 const meta = read('packages/knowledge-data/src/api-tier-metadata.ts');
 const mobilePanel = read('mobile/src/components/ApiTierPanel.tsx');
 
-check('20 sections incl gtadwiy/knowledge/urban-wallet/mission boards + wave4 trio',
-  ['gtadwiy', 'knowledge', 'urban-wallet', 'mission-tasks', 'mission-projects', 'cockpit-status', 'crypto-workspaces', 'resource-tracker', 'bot-profile'].every((id) => sections.includes(`id: '${id}'`))
-  && (sections.match(/target: \{ kind:/g) || []).length === 20);
+check('23 sections incl gtadwiy/knowledge/urban-wallet/mission boards + wave4 trio + wave5 trio',
+  ['gtadwiy', 'knowledge', 'urban-wallet', 'mission-tasks', 'mission-projects', 'cockpit-status', 'crypto-workspaces', 'resource-tracker', 'bot-profile', 'money-radar', 'opportunity-dashboard', 'crypto-market'].every((id) => sections.includes(`id: '${id}'`))
+  && (sections.match(/target: \{ kind:/g) || []).length === 23);
 check('wave4 trio dedicated, honest states, existing facades no new store',
   ['CryptoWorkspaces', 'ResourceTracker', 'BotProfile'].every((n) =>
     navTypes.includes(`${n}: undefined`) && navigator.includes(`name="${n}"`))
@@ -36,6 +36,28 @@ check('wave4 trio dedicated, honest states, existing facades no new store',
   && read('mobile/src/screens/BotProfileScreen.tsx').includes('readAssignments')
   && read('mobile/src/screens/BotProfileScreen.tsx').includes('NOT_CONNECTED')
   && read('mobile/src/screens/BotProfileScreen.tsx').includes('UNMEASURED'));
+check('wave5 trio dedicated, read-only over existing L3/L4 facades, honest states, no new store/execution',
+  ['MoneyRadar', 'OpportunityDashboard', 'CryptoMarket'].every((n) =>
+    navTypes.includes(`${n}: undefined`) && navigator.includes(`name="${n}"`))
+  && read('mobile/src/screens/MoneyRadarScreen.tsx').includes('readScanState')
+  && read('mobile/src/screens/MoneyRadarScreen.tsx').includes('NOT_CONNECTED')
+  && read('mobile/src/screens/MoneyRadarScreen.tsx').includes('NO_DATA')
+  && !read('mobile/src/screens/MoneyRadarScreen.tsx').includes('runManualScan')
+  && read('mobile/src/screens/OpportunityDashboardScreen.tsx').includes('readOpportunities')
+  && read('mobile/src/screens/OpportunityDashboardScreen.tsx').includes('UNKNOWN')
+  && read('mobile/src/screens/OpportunityDashboardScreen.tsx').includes('UNMEASURED')
+  && read('mobile/src/screens/OpportunityDashboardScreen.tsx').includes('PREPARED')
+  && !/advanceOpportunity|recordCandidate|simulateOpportunity|prepareOpportunity/.test(read('mobile/src/screens/OpportunityDashboardScreen.tsx'))
+  && read('mobile/src/screens/CryptoMarketScreen.tsx').includes('fetchPrices')
+  && read('mobile/src/screens/CryptoMarketScreen.tsx').includes('NOT_CONNECTED')
+  && read('mobile/src/screens/CryptoMarketScreen.tsx').includes('NO_DATA')
+  && read('mobile/src/screens/CryptoMarketScreen.tsx').includes('minHeight: 44')
+  && ['MoneyRadarScreen', 'OpportunityDashboardScreen', 'CryptoMarketScreen'].every((f) =>
+    !/storageSet|AsyncStorage|fetch\(/.test(read(`mobile/src/screens/${f}.tsx`))));
+check('wave5 orb translation wired both ways',
+  ['money-radar', 'opportunity-dashboard', 'crypto-market'].every((id) =>
+    navRef.includes(`'${id}': '${id}'`))
+  && ['MoneyRadar', 'OpportunityDashboard', 'CryptoMarket'].every((n) => navRef.includes(`${n}: '`)));
 check('mission boards dedicated, honest NO_DATA, same panel no second store',
   ['MissionTasks', 'MissionProjects'].every((n) =>
     navTypes.includes(`${n}: undefined`) && navigator.includes(`name="${n}"`))

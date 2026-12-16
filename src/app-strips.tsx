@@ -36,7 +36,7 @@ export function WebTabStrip({ app }: { app: AppState }) {
                   onClick={() => moveWebTab(tab.id, -1)}
                   aria-label={`Move tab ${tab.title} left`}
                   title="Move left"
-                  className="flex min-h-[44px] min-w-[44px] items-center justify-center text-[#B8B8B8] hover:text-white md:min-h-[36px] md:min-w-[36px]"
+                  className="flex min-h-[44px] min-w-[44px] items-center justify-center text-[#B8B8B8] hover:text-white"
                 >
                   <ChevronLeft className="h-3 w-3" />
                 </button>
@@ -45,7 +45,7 @@ export function WebTabStrip({ app }: { app: AppState }) {
                   onClick={() => moveWebTab(tab.id, 1)}
                   aria-label={`Move tab ${tab.title} right`}
                   title="Move right"
-                  className="flex min-h-[44px] min-w-[44px] items-center justify-center text-[#B8B8B8] hover:text-white md:min-h-[36px] md:min-w-[36px]"
+                  className="flex min-h-[44px] min-w-[44px] items-center justify-center text-[#B8B8B8] hover:text-white"
                 >
                   <ChevronRight className="h-3 w-3" />
                 </button>
@@ -54,7 +54,7 @@ export function WebTabStrip({ app }: { app: AppState }) {
                   onClick={() => togglePinTab(tab.id)}
                   aria-label={tab.pinned ? `Unpin tab ${tab.title}` : `Pin tab ${tab.title}`}
                   title={tab.pinned ? 'Pinned — tap to unpin' : 'Pin this tab'}
-                  className={`flex min-h-[44px] min-w-[44px] items-center justify-center md:min-h-[36px] md:min-w-[36px] ${tab.pinned ? 'text-[#8B5CFF]' : 'text-[#B8B8B8] hover:text-white'}`}
+                  className={`flex min-h-[44px] min-w-[44px] items-center justify-center ${tab.pinned ? 'text-[#8B5CFF]' : 'text-[#B8B8B8] hover:text-white'}`}
                 >
                   <Pin className="h-3 w-3" />
                 </button>
@@ -64,7 +64,7 @@ export function WebTabStrip({ app }: { app: AppState }) {
                 <button
                   type="button"
                   onClick={() => reopenWebTab(tab)}
-                  className="flex min-h-[44px] max-w-[160px] items-center truncate hover:text-white md:min-h-[36px]"
+                  className="flex min-h-[44px] max-w-[160px] items-center truncate hover:text-white"
                   title={
                     tab.kind === 'search' ? `Search: ${tab.query}` : tab.url
                   }
@@ -75,7 +75,7 @@ export function WebTabStrip({ app }: { app: AppState }) {
                   type="button"
                   onClick={() => closeWebTab(tab.id)}
                   aria-label={`Close tab ${tab.title}`}
-                  className="flex min-h-[44px] min-w-[44px] items-center justify-center text-[#B8B8B8] hover:text-white md:min-h-[36px] md:min-w-[36px]"
+                  className="flex min-h-[44px] min-w-[44px] items-center justify-center text-[#B8B8B8] hover:text-white"
                 >
                   <X className="h-3 w-3" />
                 </button>

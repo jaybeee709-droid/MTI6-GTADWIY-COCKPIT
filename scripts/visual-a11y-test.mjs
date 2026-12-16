@@ -16,9 +16,11 @@ check('coarse-pointer 44px touch floor + select floor',
 check('forced-colors + contrast-more + reduced-motion kept',
   css.includes('forced-colors: active') && css.includes('prefers-contrast: more') &&
   css.includes('prefers-reduced-motion: reduce'));
+/* Wave5: focus stays blue, shade-guarded via --mti6-focus
+ * (>=3:1 on light themes; raw #00B7FF fallback on dark). */
 check('base stays #050505, focus blue not red/green',
   css.includes('background-color: var(--mti6-bg, #050505)') &&
-  css.includes('outline: 2px solid #00B7FF'));
+  css.includes('outline: 2px solid var(--mti6-focus, #00B7FF)'));
 
 const core = read('src/app-core.tsx');
 check('skip link targets main landmark with tabIndex -1',
@@ -60,8 +62,10 @@ check('STAR thread live region + thinking status, violet idle kept',
   orb.includes("orbState === 'active' ? '#00B7FF' : '#8B5CFF'"));
 
 const strips = read('src/app-strips.tsx');
-check('web tab targets 44px phone/tablet, 36px desktop, no 32px left',
-  strips.includes('min-h-[44px] min-w-[44px]') && strips.includes('md:min-h-[36px]') &&
+/* Wave5 ratchet supersedes the 36px desktop shrink: uniform
+ * 44px targets at every width/pointer (WCAG 2.5.5 enhanced). */
+check('web tab targets uniform 44px, no 36/32px shrink left',
+  strips.includes('min-h-[44px] min-w-[44px]') && !strips.includes('36px') &&
   !strips.includes('32px'));
 check('floating windows Esc closes last + labelled regions',
   strips.includes('closeFloatingWindow(floatingWindows[floatingWindows.length - 1].id)') &&

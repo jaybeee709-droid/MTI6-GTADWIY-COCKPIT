@@ -13,6 +13,7 @@ import SurveysWalkthroughPanel from '../components/SurveysWalkthroughPanel';
 import CointiplyWalkthroughPanel from '../components/CointiplyWalkthroughPanel';
 import KryptexWalkthroughPanel from '../components/KryptexWalkthroughPanel';
 import FreecashWalkthroughPanel from '../components/FreecashWalkthroughPanel';
+import KashkickWalkthroughPanel from '../components/KashkickWalkthroughPanel';
 import MiningGiftPanel from '../components/MiningGiftPanel';
 import MiningSourcesPanel from '../components/MiningSourcesPanel';
 import EarningSourcesPanel from '../components/EarningSourcesPanel';
@@ -313,6 +314,8 @@ export default function EarningsScreen() {
       <KryptexWalkthroughPanel />
       {/* Walkthrough #7 parity: Freecash, same registry. */}
       <FreecashWalkthroughPanel />
+      {/* Walkthrough #8 parity: KashKick, same registry. */}
+      <KashkickWalkthroughPanel />
       <CityModePanel />
       <EarningsLedgerReconPanel />
       <IntelFabricPanel />

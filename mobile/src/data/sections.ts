@@ -1,11 +1,13 @@
 /**
- * MTI6 Mobile Cockpit — the 20 canonical sections (11 original + GTADWIY, Knowledge,
+ * MTI6 Mobile Cockpit — the 23 canonical sections (11 original + GTADWIY, Knowledge,
  * Urban Wallet added Dec 15, 2026 closing the screen-census
  * mobile parity gaps, + Mission Control Tasks/Projects wave2 lane E
  * slice 1 reusing the existing MissionControlPanel — no new store;
  * + Cockpit Status slice 2, derived on-device census + measured storage;
  * + Wave 4: Crypto Workspaces / Resource Tracker / Bot Profile,
- * read-only over the existing registry facades — no new store).
+ * read-only over the existing registry facades — no new store;
+ * + Wave 5: Money Radar / Opportunity Dashboard / Crypto Market,
+ * read-only over the existing L3/L4 facades — no new store).
  *
  * This is navigation STRUCTURE only: names, order, glyphs and the
  * truthful shell state of each section. It is not platform
@@ -183,6 +185,30 @@ export const sections: SectionDef[] = [
     subtitle: 'Bot identities, roles & assignments — NOT_CONNECTED',
     glyph: '👤',
     target: { kind: 'stack', screen: 'BotProfile' },
+    state: 'NOT_CONNECTED',
+  },
+  {
+    id: 'money-radar',
+    title: 'Money Radar',
+    subtitle: 'Scan surface — feeds NOT_CONNECTED until a scan runs',
+    glyph: '📡',
+    target: { kind: 'stack', screen: 'MoneyRadar' },
+    state: 'NOT_CONNECTED',
+  },
+  {
+    id: 'opportunity-dashboard',
+    title: 'Opportunity Dashboard',
+    subtitle: 'Pipeline ends at PREPARED — costs UNKNOWN, nothing executes',
+    glyph: '🔭',
+    target: { kind: 'stack', screen: 'OpportunityDashboard' },
+    state: 'UNVERIFIED',
+  },
+  {
+    id: 'crypto-market',
+    title: 'Crypto Market',
+    subtitle: 'Market screens — feeds NOT_CONNECTED, observation only',
+    glyph: '📊',
+    target: { kind: 'stack', screen: 'CryptoMarket' },
     state: 'NOT_CONNECTED',
   },
   {

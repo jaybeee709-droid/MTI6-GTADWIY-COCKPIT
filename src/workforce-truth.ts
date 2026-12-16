@@ -1,5 +1,5 @@
-/* Workforce truth depth (Wave3 lane W3-4; Wave4 census depth,
- * 2026-12-15).
+/* Workforce truth depth (Wave3 lane W3-4; Wave4 census depth;
+ * Wave5 Angels/Tribes depth, 2026-12-15).
  *
  * Single home for the honesty lines every workforce surface must
  * agree on. Pure and dependency-free: callers pass measured counts
@@ -14,6 +14,11 @@
  * - Angel approval is not activity. 7 Angels are APPROVED in the
  *   registry; ACTIVE/STANDBY derive from recorded alerts only.
  * - Bots 58/58 is presentation presence, never "58 live".
+ * - Oversight detector designs are DESIGN / RECORD ONLY: a
+ *   recorded design is not monitoring, connected stays a
+ *   measured 0 until a separate owner ruling connects one, and
+ *   any connected claim arriving here reads UNVERIFIED, never
+ *   asserted as watching.
  * - Manasseh/Dan and Runtime gate labels are FLAG ONLY in this
  *   lane: no canonicalization change, no gate flip. Daniel rules.
  * - F2 permission engine and F4 ledger evaluation are SHADOW /
@@ -86,7 +91,11 @@ export function angelApprovalLine(
     return `${approved} Angels APPROVED in registry; live status unmeasured on this surface (alert store NOT_CONNECTED). Approval is not activity.`;
   if (active + standby > approved)
     return `${approved} Angels APPROVED in registry; derived ACTIVE/STANDBY counts are inconsistent with the approved count, so live status is UNVERIFIED here — not asserted. Approval is not activity.`;
-  return `${approved} Angels APPROVED in registry; derived from recorded alerts: ${active} ACTIVE, ${standby} STANDBY. Approval is not activity.`;
+  const remainder = approved - active - standby;
+  const remainderNote = remainder > 0
+    ? `; remaining ${remainder} not accounted by derived counts (NOT ACTIVATED or unmeasured — not asserted active)`
+    : '';
+  return `${approved} Angels APPROVED in registry; derived from recorded alerts: ${active} ACTIVE, ${standby} STANDBY${remainderNote}. Approval is not activity.`;
 }
 
 export type ShadowVerdict = 'ALLOW' | 'WOULD-DENY' | 'DENY';
@@ -134,6 +143,25 @@ export function tribeRosterLine(seats: number | null): string {
   return `${seats} Tribe seats recorded in registry; a seat record is not activity, and no seat implies a running worker. Manasseh/Dan label: W3-4-MANASSEH-FLAG (flag only, Daniel rules).`;
 }
 
+/** Oversight detector line: designs are design/record only.
+ *  A recorded design assigns no Angel and watches nothing;
+ *  connected is a measured count (0 by construction until a
+ *  separate owner ruling connects a design). Any connected
+ *  claim > 0 arriving here is UNVERIFIED — this record
+ *  authorizes no connection, so it never asserts monitoring. */
+export function detectorDesignLine(
+  designs: number | null,
+  connected: number | null,
+): string {
+  if (!isCount(designs))
+    return 'Oversight detector designs — (unmeasured here; design registry NOT_CONNECTED). A design record is not monitoring.';
+  if (!isCount(connected))
+    return `${designs} oversight detector designs recorded (design/record only); connected count unmeasured on this surface — never assumed monitoring. A design record is not monitoring.`;
+  if (connected > 0)
+    return `${designs} oversight detector designs recorded (design/record only); a claim of ${connected} connected is UNVERIFIED here — no connection is authorized in this record, so monitoring is not asserted.`;
+  return `${designs} oversight detector designs recorded (design/record only, 0 connected, authority NONE). A design record is not monitoring, and naming an Angel in a design assigns it nothing.`;
+}
+
 export interface WorkforceTruthCensusInput {
   /** Heartbeat-census count, or null when this surface did not measure. */
   workersActiveMeasured: number | null;
@@ -143,6 +171,11 @@ export interface WorkforceTruthCensusInput {
   botsAssigned: number | null;
   botsTotal: number | null;
   tribeSeats: number | null;
+  /** Optional (Wave5): when either key is present the census
+   *  carries the detector design/record line; absent keeps the
+   *  Wave4 5-line census unchanged. */
+  detectorDesigns?: number | null;
+  detectorsConnected?: number | null;
 }
 
 export interface WorkforceTruthCensus {
@@ -171,11 +204,22 @@ export function workforceTruthCensus(
     ),
     botsPresentationLine(input.botsAssigned, input.botsTotal),
     tribeRosterLine(input.tribeSeats),
+    ...('detectorDesigns' in input || 'detectorsConnected' in input
+      ? [detectorDesignLine(
+          input.detectorDesigns ?? null,
+          input.detectorsConnected ?? null,
+        )]
+      : []),
     'Mission dispatch HOLD (WF-1A-3); Runtime label: W3-4-RUNTIME-HOLD-FLAG (flag only, no gate flipped).',
   ];
   return {
     lines,
-    violations: workforceTruthViolations(lines),
+    /* Scan the census lines AND the flag lines it carries, so a
+     * flag can never smuggle a fabricated-activity claim. */
+    violations: workforceTruthViolations([
+      ...lines,
+      ...WORKFORCE_TRUTH_FLAGS.map((f) => f.line),
+    ]),
     flags: WORKFORCE_TRUTH_FLAGS,
     dispatch: 'HOLD_WF_1A_3',
     canExecute: false,
@@ -194,6 +238,17 @@ const FABRICATED_PATTERNS: readonly { id: string; re: RegExp }[] = [
   { id: 'tribes-working', re: /\bTribes? (are )?(working|running|executing)\b/i },
   { id: 'star-executing', re: /\bSTAR is (executing|running missions)\b/i },
   { id: 'presenters-live', re: /\bpresenters are live\b/i },
+  /* Wave5: Angels/detectors/bots/Tribes activity synonyms. */
+  { id: 'angels-watching', re: /\bAngels? (are )?(watching|monitoring|overseeing|on duty|live)\b/i },
+  { id: 'detectors-monitoring', re: /\bdetectors? (are )?(monitoring|scanning|watching|connected|live|active)\b/i },
+  { id: 'bots-online-running', re: /\bbots (are )?(online|running)\b/i },
+  { id: 'n-bots-live-online', re: /\b\d+ bots (are )?(live|online|running|working)\b/i },
+  { id: 'tribe-principals-active', re: /\bTribe principals? (are )?(active|working|running)\b/i },
+  { id: 'star-dispatching', re: /\bSTAR is (dispatching|assigning missions)\b/i },
+  { id: 'missions-executing', re: /\bmissions? (are )?(executing|running now)\b/i },
+  { id: 'runtime-open', re: /\bruntime is (open|enabled|active)\b/i },
+  { id: 'workforce-live', re: /\bworkforce is (live|operational|running|active)\b/i },
+  { id: 'workers-dispatching', re: /\bworkers (are )?(dispatching|executing missions)\b/i },
 ];
 
 /** Scan display lines for fabricated-activity phrasing. Returns

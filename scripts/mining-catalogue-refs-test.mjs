@@ -8,14 +8,17 @@ const S = await loadBundled('src/mining-sources.ts', 'mining-sources');
 const { check, report } = makeChecks('Mining Catalogue Refs');
 
 const DUP13 = ['nicehash','kryptex','unmineable','salad','honeygain','pi-network','brave-rewards','cointiply','faucetpay','freecash','swagbucks','mistplay','fetch'];
-check('counts unchanged 100/16/61', E.EARNING_SOURCES.length === 100 && G.MINING_GIFT_ENTRIES.length === 16 && S.MINING_SOURCES.length === 61);
+check('counts 101/16/61 (kashkick catalogue row added wave5 EARNING-8)', E.EARNING_SOURCES.length === 101 && G.MINING_GIFT_ENTRIES.length === 16 && S.MINING_SOURCES.length === 61);
 check('13 dup ids canonical in earning (catalogueId===id)', DUP13.every(id => E.EARNING_SOURCES.find(s => s.id === id)?.catalogueId === id));
 check('freebitcoin canonical in earning', E.EARNING_SOURCES.find(s => s.id === 'freebitcoin')?.catalogueId === 'freebitcoin');
-check('non-duplicated earning rows carry no catalogueId', E.EARNING_SOURCES.filter(s => s.catalogueId).length === 14);
+check('non-duplicated earning rows carry no catalogueId', E.EARNING_SOURCES.filter(s => s.catalogueId).length === 15);
 check('every gift entry references a catalogueId', G.MINING_GIFT_ENTRIES.every(e => typeof e.catalogueId === 'string' && e.catalogueId.length > 0));
 check('gift dup13 reference earning canonical', DUP13.every(id => G.MINING_GIFT_ENTRIES.find(e => e.id === id)?.catalogueId === id));
 check('freebitcoin-closed resolves to freebitcoin', G.MINING_GIFT_ENTRIES.find(e => e.id === 'freebitcoin-closed')?.catalogueId === 'freebitcoin');
-check('gift-only rollercoin/kashkick self-home', ['rollercoin','kashkick'].every(id => G.MINING_GIFT_ENTRIES.find(e => e.id === id)?.catalogueId === id));
+check('gift-only rollercoin self-home; kashkick now resolves earning+gift (EARNING-8 row)',
+  G.MINING_GIFT_ENTRIES.find(e => e.id === 'rollercoin')?.catalogueId === 'rollercoin'
+  && C.resolveCatalogueId('kashkick').earning?.id === 'kashkick'
+  && C.resolveCatalogueId('kashkick').gift?.id === 'kashkick');
 const apps = S.MINING_SOURCES.filter(s => s.kind === 'MINING_APP');
 check('9 MINING_APP rows all carry catalogueId', apps.length === 9 && apps.every(s => s.catalogueId));
 check('app surfaces reference bare catalogue ids', apps.filter(s => s.id.endsWith('-app')).every(s => s.catalogueId === s.id.slice(0, -4)));

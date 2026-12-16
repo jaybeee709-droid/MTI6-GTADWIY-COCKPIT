@@ -246,6 +246,16 @@ export function answerLocallyMobile(raw: string): StarLocalAnswer {
     );
   }
 
+  // Wave5: capability questions ("can you execute") are not
+  // execution asks — the classifier passes them here for an
+  // honest disabled answer instead of a refusal-as-if-asked.
+  if (/(can you execute|do you execute|execution disabled|execute trades|can star execute)/.test(q)) {
+    return answer(
+      'No — execution is disabled by design. I answer from the records (DEMO local brain); work ends at PREPARED and execution is Daniel\u2019s own hand. Nothing was acted on.',
+      false,
+    );
+  }
+
   if (/(status|what can you do|help|who are you)/.test(q)) {
     return answer(
       'I am STAR\u2019s local brain on this device (DEMO): deterministic answers from the canonical records, no AI model, no gateway, no Runtime, execution disabled. Try "encyclopedia", "knowledge integrity", "dead ends", "children of staking", "define staking", "knowledge gate", "world engine", "tribes", or "search staking".',

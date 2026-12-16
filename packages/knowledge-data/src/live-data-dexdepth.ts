@@ -877,3 +877,443 @@ export function dexQuoteEvidenceDepth5Violations(
     bad.push('depth5-claim-text');
   return bad;
 }
+
+/* ---- DEX quote/liquidity/risk evidence depth-6 (Wave5
+ * DEX-INTEL6) -------------------------------------------------
+ * Quote: robust dispersion (median absolute deviation), sign
+ * shape around the median, leave-one-out median sensitivity
+ * (how far the median itself moves if one measured lane is
+ * dropped — a fragility observation for few-lane medians, not
+ * a lane ranking), divergent-lane persistence across sizes,
+ * and the median's own cross-size steps.
+ * Liquidity/risk: structured census over caller-supplied
+ * pair/pool/curve payloads and safety entries. The row
+ * parsers above drop records with unreadable liquidity; this
+ * census COUNTS them (missing/invalid, reported-zero, and
+ * positive-measured are three different states, never merged).
+ * Source-reported liquidity/reserve/total is not executable
+ * depth for any size, turnover (24h volume / liquidity) is an
+ * activity shape not a return, concentration (top record's
+ * share of the measured sum) is not a quality score, and a
+ * safety simulation is never a verdict. Absent input is
+ * NOT_SUPPLIED, never zero records. Pure: fetches nothing. */
+export interface DexQuoteSizeDepth6 {
+  sizeUsd: number;
+  measuredLanes: number;
+  medianOutPerUsd: number | null;
+  /** Median |deviation from median| in bps; null under 2
+   *  measured lanes (one lane has no dispersion to report). */
+  madBps: number | null;
+  /** Sign shape vs median, flat tolerance = at-median. Counts
+   *  of measured lanes only; NO_DATA lanes are in neither. */
+  aboveMedian: number;
+  belowMedian: number;
+  atMedian: number;
+  leaveOneOut: {
+    state: 'MEASURABLE' | 'UNMEASURABLE_LT3_MEASURED';
+    /** Largest |median shift| in bps when one measured lane is
+     *  dropped; null when UNMEASURABLE, never 0-as-stable. */
+    maxMedianShiftBps: number | null;
+    /** Lane whose removal moves the median most (first in lane
+     *  order on a tie). Sensitivity, not blame or merit. */
+    mostSensitiveLane: string | null;
+  };
+}
+export interface DexQuoteLanePersistence {
+  lane: string;
+  measuredSizes: number[];
+  divergentSizes: number[];
+  aboveMedianSizes: number[];
+  belowMedianSizes: number[];
+  persistence:
+    | 'DIVERGENT_EVERY_MEASURED' | 'DIVERGENT_SOME_MEASURED'
+    | 'NEVER_DIVERGENT_MEASURED' | 'UNMEASURED_NO_SIZES';
+}
+export interface DexQuoteEvidenceDepth6 {
+  execution: 'DISABLED';
+  canExecute: false;
+  observationOnly: true;
+  signing: 'DISABLED';
+  broadcast: 'DISABLED';
+  divergenceThresholdBps: number;
+  flatToleranceBps: number;
+  sizes: DexQuoteSizeDepth6[];
+  lanes: DexQuoteLanePersistence[];
+  /** The per-size median's own consecutive-size steps. */
+  medianSteps: {
+    fromSizeUsd: number; toSizeUsd: number;
+    kind: 'DEGRADED' | 'FLAT_WITHIN_TOLERANCE' | 'INVERTED_ANOMALY' | 'UNMEASURED';
+    changeBps: number | null;
+  }[];
+  persistentDivergentLanes: string[];
+  fragileMedianSizes: number[];
+  note: string;
+}
+/** A median whose leave-one-out shift exceeds the divergence
+ *  threshold is flagged fragile: it rests on too few lanes to
+ *  read as agreement. Flag = re-check, not a trade signal. */
+export const DEX_QUOTE_FRAGILE_MEDIAN_BPS = DEX_QUOTE_DIVERGENCE_BPS;
+
+export function dexQuoteEvidenceDepth6(
+  obs: DexQuoteLadderObservation,
+): DexQuoteEvidenceDepth6 {
+  const d5 = dexQuoteEvidenceDepth5(obs);
+  const sizes: DexQuoteSizeDepth6[] = d5.sizes.map((s) => {
+    const measured = s.lanes.filter(
+      (l) => l.state === 'MEASURED' && l.deviationBpsVsMedian !== null);
+    const devs = measured.map((l) => l.deviationBpsVsMedian as number);
+    let loo: DexQuoteSizeDepth6['leaveOneOut'] = {
+      state: 'UNMEASURABLE_LT3_MEASURED',
+      maxMedianShiftBps: null, mostSensitiveLane: null,
+    };
+    if (measured.length >= 3 && s.medianOutPerUsd !== null && s.medianOutPerUsd > 0) {
+      const raw = [...obs.sizes].sort((a, b) => a.sizeUsd - b.sizeUsd)
+        .find((x) => x.sizeUsd === s.sizeUsd);
+      let bestShift = -1;
+      let bestLane: string | null = null;
+      for (const drop of measured) {
+        const rest = (raw?.lanes ?? [])
+          .filter((l) => l.lane !== drop.lane && l.state === 'MEASURED'
+            && l.outPerUsd !== null && l.outPerUsd > 0)
+          .map((l) => l.outPerUsd as number);
+        const m = medianOf(rest);
+        if (m === null) continue;
+        const shift = Math.abs((m - s.medianOutPerUsd) / s.medianOutPerUsd) * 10000;
+        if (shift > bestShift) { bestShift = shift; bestLane = drop.lane; }
+      }
+      loo = {
+        state: 'MEASURABLE',
+        maxMedianShiftBps: bestLane === null ? null : bestShift,
+        mostSensitiveLane: bestLane,
+      };
+    }
+    return {
+      sizeUsd: s.sizeUsd,
+      measuredLanes: s.measuredLanes,
+      medianOutPerUsd: s.medianOutPerUsd,
+      madBps: measured.length >= 2
+        ? medianOf(devs.map((d) => Math.abs(d))) : null,
+      aboveMedian: devs.filter((d) => d > DEX_QUOTE_FLAT_TOLERANCE_BPS).length,
+      belowMedian: devs.filter((d) => d < -DEX_QUOTE_FLAT_TOLERANCE_BPS).length,
+      atMedian: devs.filter(
+        (d) => Math.abs(d) <= DEX_QUOTE_FLAT_TOLERANCE_BPS).length,
+      leaveOneOut: loo,
+    };
+  });
+  const lanes: DexQuoteLanePersistence[] = DEXDEPTH_QUOTE_LANES.map((lane) => {
+    const cells = d5.sizes.map((s) => ({
+      sizeUsd: s.sizeUsd,
+      cell: s.lanes.find((l) => l.lane === lane),
+    })).filter((c) => c.cell?.state === 'MEASURED');
+    const divergentSizes = cells.filter((c) => c.cell?.divergent)
+      .map((c) => c.sizeUsd);
+    return {
+      lane,
+      measuredSizes: cells.map((c) => c.sizeUsd),
+      divergentSizes,
+      aboveMedianSizes: cells.filter((c) =>
+        (c.cell?.deviationBpsVsMedian ?? 0) > DEX_QUOTE_FLAT_TOLERANCE_BPS)
+        .map((c) => c.sizeUsd),
+      belowMedianSizes: cells.filter((c) =>
+        (c.cell?.deviationBpsVsMedian ?? 0) < -DEX_QUOTE_FLAT_TOLERANCE_BPS)
+        .map((c) => c.sizeUsd),
+      persistence: cells.length === 0 ? 'UNMEASURED_NO_SIZES'
+        : divergentSizes.length === 0 ? 'NEVER_DIVERGENT_MEASURED'
+        : divergentSizes.length === cells.length
+          ? 'DIVERGENT_EVERY_MEASURED' : 'DIVERGENT_SOME_MEASURED',
+    };
+  });
+  const medianSteps: DexQuoteEvidenceDepth6['medianSteps'] = [];
+  for (let i = 1; i < sizes.length; i += 1) {
+    const a = sizes[i - 1].medianOutPerUsd;
+    const b = sizes[i].medianOutPerUsd;
+    if (a === null || b === null || a <= 0) {
+      medianSteps.push({
+        fromSizeUsd: sizes[i - 1].sizeUsd, toSizeUsd: sizes[i].sizeUsd,
+        kind: 'UNMEASURED', changeBps: null,
+      });
+      continue;
+    }
+    const changeBps = ((b - a) / a) * 10000;
+    medianSteps.push({
+      fromSizeUsd: sizes[i - 1].sizeUsd, toSizeUsd: sizes[i].sizeUsd,
+      kind: Math.abs(changeBps) <= DEX_QUOTE_FLAT_TOLERANCE_BPS
+        ? 'FLAT_WITHIN_TOLERANCE'
+        : changeBps > 0 ? 'INVERTED_ANOMALY' : 'DEGRADED',
+      changeBps,
+    });
+  }
+  return {
+    ...DEXDEPTH_EXECUTION,
+    divergenceThresholdBps: DEX_QUOTE_DIVERGENCE_BPS,
+    flatToleranceBps: DEX_QUOTE_FLAT_TOLERANCE_BPS,
+    sizes, lanes, medianSteps,
+    persistentDivergentLanes: lanes
+      .filter((l) => l.persistence === 'DIVERGENT_EVERY_MEASURED')
+      .map((l) => l.lane),
+    fragileMedianSizes: sizes.filter((s) =>
+      s.leaveOneOut.maxMedianShiftBps !== null
+      && s.leaveOneOut.maxMedianShiftBps > DEX_QUOTE_FRAGILE_MEDIAN_BPS)
+      .map((s) => s.sizeUsd),
+    note: 'Depth-6 quote evidence: MAD and sign shape describe agreement among simultaneous quote observations; leave-one-out shift measures median fragility, not lane merit; persistent divergence and a fragile median are re-check flags, never a recommendation or an executable spread. Execution DISABLED.',
+  };
+}
+
+export function dexQuoteEvidenceDepth6Violations(
+  obs: DexQuoteLadderObservation,
+  packet: DexQuoteEvidenceDepth6 = dexQuoteEvidenceDepth6(obs),
+): string[] {
+  const bad: string[] = [...dexQuoteEvidenceDepth5Violations(obs)];
+  if (packet.execution !== 'DISABLED' || packet.canExecute !== false ||
+      !packet.observationOnly || packet.signing !== 'DISABLED' ||
+      packet.broadcast !== 'DISABLED')
+    bad.push('depth6-execution-surface');
+  const fresh = dexQuoteEvidenceDepth6(obs);
+  const eq = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  if (!eq(packet.sizes, fresh.sizes)) bad.push('depth6-sizes-drift');
+  if (!eq(packet.lanes, fresh.lanes)) bad.push('depth6-lanes-drift');
+  if (!eq(packet.medianSteps, fresh.medianSteps))
+    bad.push('depth6-median-steps-drift');
+  if (!eq(packet.persistentDivergentLanes, fresh.persistentDivergentLanes) ||
+      !eq(packet.fragileMedianSizes, fresh.fragileMedianSizes))
+    bad.push('depth6-flags-drift');
+  if (packet.divergenceThresholdBps !== DEX_QUOTE_DIVERGENCE_BPS ||
+      packet.flatToleranceBps !== DEX_QUOTE_FLAT_TOLERANCE_BPS)
+    bad.push('depth6-threshold-drift');
+  for (const s of packet.sizes) {
+    if (s.measuredLanes < 2 && s.madBps !== null)
+      bad.push(`${s.sizeUsd}:depth6-mad-without-two-measured`);
+    if (s.measuredLanes < 3 &&
+        (s.leaveOneOut.state !== 'UNMEASURABLE_LT3_MEASURED' ||
+         s.leaveOneOut.maxMedianShiftBps !== null))
+      bad.push(`${s.sizeUsd}:depth6-loo-without-three-measured`);
+    if (s.aboveMedian + s.belowMedian + s.atMedian !== s.measuredLanes)
+      bad.push(`${s.sizeUsd}:depth6-sign-shape-sum`);
+  }
+  const text = JSON.stringify(packet);
+  if (/guaranteed|win ?rate|expected return|recommended lane|best lane|apy/i.test(text))
+    bad.push('depth6-claim-text');
+  return bad;
+}
+
+/** Caller-supplied payloads only. A key absent = NOT_SUPPLIED;
+ *  a key present with an unreadable/empty payload = supplied
+ *  but no measured records — the two never collapse. */
+export interface DexLiquidityRiskInput {
+  pairs?: unknown;
+  pools?: unknown;
+  curve?: unknown;
+  safety?: readonly DexDepthSafetyEntry[];
+}
+export interface DexLiquiditySourceCensus {
+  source: 'pairs' | 'pools' | 'curve';
+  state: 'NOT_SUPPLIED' | 'MEASURED' | 'NO_MEASURED_RECORDS';
+  /** Records in the supplied payload; null when NOT_SUPPLIED
+   *  or the payload shape is unreadable (never 0-as-empty). */
+  recordsSeen: number | null;
+  positiveMeasured: number;
+  reportedZero: number;
+  missingOrInvalid: number;
+  medianUsd: number | null;
+  minUsd: number | null;
+  maxUsd: number | null;
+  /** Top record / sum of positive measured, in [0,1]; null
+   *  when nothing positive measured. Concentration shape of
+   *  source-reported figures, not executable depth. */
+  topShareOfMeasured: number | null;
+  turnoverState: 'MEASURED_FIELD' | 'NOT_IN_SOURCE_SHAPE' | 'NOT_SUPPLIED';
+  /** Records with positive liquidity and measured 24h volume. */
+  turnoverMeasured: number | null;
+  /** Of those, 24h volume above reported liquidity. Activity
+   *  shape to re-check, not a return and not a risk verdict. */
+  turnoverAboveOne: number | null;
+  medianTurnover: number | null;
+}
+export interface DexSafetyCensus {
+  state: 'NOT_SUPPLIED' | 'MEASURED' | 'NO_MEASURED_RECORDS';
+  entries: number | null;
+  answered: number;
+  noData: number;
+  flagged: number;
+  noFlag: number;
+  unknownVerdict: number;
+  buyTaxMeasured: number;
+  sellTaxMeasured: number;
+  bothTaxMeasured: number;
+  /** Source-reported tax figures, units as reported — counted
+   *  and bounded, never converted into a cost quote. */
+  maxBuyTaxSourceUnits: number | null;
+  maxSellTaxSourceUnits: number | null;
+  maxAbsTaxDifferenceSourceUnits: number | null;
+}
+export interface DexLiquidityRiskEvidenceDepth6 {
+  execution: 'DISABLED';
+  canExecute: false;
+  observationOnly: true;
+  signing: 'DISABLED';
+  broadcast: 'DISABLED';
+  sources: DexLiquiditySourceCensus[];
+  safety: DexSafetyCensus;
+  sourcesSupplied: number;
+  sourcesMeasured: number;
+  note: string;
+}
+
+function liquidityCensus(
+  source: DexLiquiditySourceCensus['source'],
+  supplied: boolean,
+  records: { usd: number | null; vol: number | null }[] | null,
+  hasVolume: boolean,
+): DexLiquiditySourceCensus {
+  const base: DexLiquiditySourceCensus = {
+    source, state: 'NOT_SUPPLIED', recordsSeen: null,
+    positiveMeasured: 0, reportedZero: 0, missingOrInvalid: 0,
+    medianUsd: null, minUsd: null, maxUsd: null,
+    topShareOfMeasured: null,
+    turnoverState: 'NOT_SUPPLIED',
+    turnoverMeasured: null, turnoverAboveOne: null, medianTurnover: null,
+  };
+  if (!supplied) return base;
+  const rows = records ?? [];
+  const positive = rows.map((r) => r.usd)
+    .filter((x): x is number => x !== null && x > 0);
+  const turnovers = hasVolume
+    ? rows.filter((r) => r.usd !== null && r.usd > 0
+        && r.vol !== null && r.vol >= 0)
+        .map((r) => (r.vol as number) / (r.usd as number))
+    : [];
+  return {
+    ...base,
+    state: positive.length ? 'MEASURED' : 'NO_MEASURED_RECORDS',
+    recordsSeen: records === null ? null : rows.length,
+    positiveMeasured: positive.length,
+    reportedZero: rows.filter((r) => r.usd === 0).length,
+    missingOrInvalid: rows.filter((r) => r.usd === null || r.usd < 0).length,
+    medianUsd: medianOf(positive),
+    minUsd: positive.length ? Math.min(...positive) : null,
+    maxUsd: positive.length ? Math.max(...positive) : null,
+    topShareOfMeasured: positive.length
+      ? Math.max(...positive) / positive.reduce((a, x) => a + x, 0) : null,
+    turnoverState: hasVolume ? 'MEASURED_FIELD' : 'NOT_IN_SOURCE_SHAPE',
+    turnoverMeasured: hasVolume ? turnovers.length : null,
+    turnoverAboveOne: hasVolume
+      ? turnovers.filter((t) => t > 1).length : null,
+    medianTurnover: hasVolume ? medianOf(turnovers) : null,
+  };
+}
+
+export function dexLiquidityRiskEvidenceDepth6(
+  input: DexLiquidityRiskInput = {},
+): DexLiquidityRiskEvidenceDepth6 {
+  const pairRows = Array.isArray(input.pairs)
+    ? input.pairs.map((p) => {
+        const r = rec(p);
+        return {
+          usd: n(rec(r?.liquidity)?.usd),
+          vol: n(rec(r?.volume)?.h24),
+        };
+      }) : null;
+  const poolList = rec(input.pools)?.data;
+  const poolRows = Array.isArray(poolList)
+    ? poolList.map((p) => {
+        const a = rec(rec(p)?.attributes);
+        return { usd: n(a?.reserve_in_usd), vol: n(rec(a?.volume_usd)?.h24) };
+      }) : null;
+  const curveList = rec(rec(input.curve)?.data)?.poolData;
+  const curveRows = Array.isArray(curveList)
+    ? curveList.map((p) => ({ usd: n(rec(p)?.usdTotal), vol: null }))
+    : null;
+  const sources = [
+    liquidityCensus('pairs', 'pairs' in input, pairRows, true),
+    liquidityCensus('pools', 'pools' in input, poolRows, true),
+    liquidityCensus('curve', 'curve' in input, curveRows, false),
+  ];
+
+  const safetySupplied = 'safety' in input && input.safety !== undefined;
+  const entries = safetySupplied ? [...(input.safety ?? [])] : [];
+  const answeredEntries = entries.filter((e) => e.answered);
+  const verdictOf = (e: DexDepthSafetyEntry) =>
+    rec(rec(e.payload)?.honeypotResult)?.isHoneypot;
+  const buyTaxes = answeredEntries
+    .map((e) => n(rec(rec(e.payload)?.simulationResult)?.buyTax))
+    .filter((x): x is number => x !== null && x >= 0);
+  const sellTaxes = answeredEntries
+    .map((e) => n(rec(rec(e.payload)?.simulationResult)?.sellTax))
+    .filter((x): x is number => x !== null && x >= 0);
+  const taxDiffs = answeredEntries.map((e) => {
+    const sim = rec(rec(e.payload)?.simulationResult);
+    const b = n(sim?.buyTax);
+    const s = n(sim?.sellTax);
+    return b !== null && b >= 0 && s !== null && s >= 0
+      ? Math.abs(b - s) : null;
+  }).filter((x): x is number => x !== null);
+  const safety: DexSafetyCensus = {
+    state: !safetySupplied ? 'NOT_SUPPLIED'
+      : answeredEntries.length ? 'MEASURED' : 'NO_MEASURED_RECORDS',
+    entries: safetySupplied ? entries.length : null,
+    answered: answeredEntries.length,
+    noData: entries.length - answeredEntries.length,
+    flagged: answeredEntries.filter((e) => verdictOf(e) === true).length,
+    noFlag: answeredEntries.filter((e) => verdictOf(e) === false).length,
+    unknownVerdict: answeredEntries.filter(
+      (e) => typeof verdictOf(e) !== 'boolean').length,
+    buyTaxMeasured: buyTaxes.length,
+    sellTaxMeasured: sellTaxes.length,
+    bothTaxMeasured: taxDiffs.length,
+    maxBuyTaxSourceUnits: buyTaxes.length ? Math.max(...buyTaxes) : null,
+    maxSellTaxSourceUnits: sellTaxes.length ? Math.max(...sellTaxes) : null,
+    maxAbsTaxDifferenceSourceUnits:
+      taxDiffs.length ? Math.max(...taxDiffs) : null,
+  };
+  return {
+    ...DEXDEPTH_EXECUTION,
+    sources, safety,
+    sourcesSupplied: sources.filter((s) => s.state !== 'NOT_SUPPLIED').length
+      + (safetySupplied ? 1 : 0),
+    sourcesMeasured: sources.filter((s) => s.state === 'MEASURED').length
+      + (safety.state === 'MEASURED' ? 1 : 0),
+    note: 'Depth-6 liquidity/risk census of supplied payloads only: missing/invalid, reported-zero, and positive-measured records are counted separately; source-reported liquidity is not executable depth, turnover and concentration are shapes to re-check, and a safety simulation is never a verdict. Absent input is NOT_SUPPLIED, never zero. Execution DISABLED.',
+  };
+}
+
+export function dexLiquidityRiskEvidenceDepth6Violations(
+  input: DexLiquidityRiskInput = {},
+  packet: DexLiquidityRiskEvidenceDepth6 =
+    dexLiquidityRiskEvidenceDepth6(input),
+): string[] {
+  const bad: string[] = [];
+  if (packet.execution !== 'DISABLED' || packet.canExecute !== false ||
+      !packet.observationOnly || packet.signing !== 'DISABLED' ||
+      packet.broadcast !== 'DISABLED')
+    bad.push('liquidity-risk-execution-surface');
+  const fresh = dexLiquidityRiskEvidenceDepth6(input);
+  const eq = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  if (!eq(packet.sources, fresh.sources)) bad.push('liquidity-sources-drift');
+  if (!eq(packet.safety, fresh.safety)) bad.push('safety-census-drift');
+  if (packet.sourcesSupplied !== fresh.sourcesSupplied ||
+      packet.sourcesMeasured !== fresh.sourcesMeasured)
+    bad.push('liquidity-source-count-drift');
+  for (const s of packet.sources) {
+    if (s.recordsSeen !== null &&
+        s.positiveMeasured + s.reportedZero + s.missingOrInvalid
+          !== s.recordsSeen)
+      bad.push(`${s.source}:liquidity-record-sum`);
+    if (s.topShareOfMeasured !== null &&
+        (s.topShareOfMeasured < 0 || s.topShareOfMeasured > 1))
+      bad.push(`${s.source}:top-share-out-of-range`);
+    if (s.state === 'NOT_SUPPLIED' && s.recordsSeen !== null)
+      bad.push(`${s.source}:not-supplied-with-records`);
+    if (s.turnoverState === 'NOT_IN_SOURCE_SHAPE' &&
+        s.medianTurnover !== null)
+      bad.push(`${s.source}:turnover-invented-for-source-shape`);
+  }
+  const sf = packet.safety;
+  if (sf.entries !== null && sf.answered + sf.noData !== sf.entries)
+    bad.push('safety-entry-sum');
+  if (sf.flagged + sf.noFlag + sf.unknownVerdict !== sf.answered)
+    bad.push('safety-verdict-sum');
+  const text = JSON.stringify(packet);
+  if (/guaranteed|win ?rate|expected return|recommended|best pool|apy|"SAFE"/i.test(text))
+    bad.push('liquidity-risk-claim-text');
+  return bad;
+}

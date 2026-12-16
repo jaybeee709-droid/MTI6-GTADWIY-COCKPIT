@@ -1439,17 +1439,19 @@ export async function verifyLedgerChain(
 /* runtime today, so every worker check is WOULD-DENY no-runtime).    */
 /* ------------------------------------------------------------------ */
 
-export type LedgerWriteAction =
-  | 'create'
-  | 'update'
-  | 'transition'
-  | 'route'
-  | 'schedule'
-  | 'assign'
-  | 'approve'
-  | 'cancel'
-  | 'grant'
-  | 'owner-gated-decision';
+export const LEDGER_WRITE_ACTIONS = [
+  'create',
+  'update',
+  'transition',
+  'route',
+  'schedule',
+  'assign',
+  'approve',
+  'cancel',
+  'grant',
+  'owner-gated-decision',
+] as const;
+export type LedgerWriteAction = (typeof LEDGER_WRITE_ACTIONS)[number];
 
 export interface LedgerWriteCheck {
   actorKind: LedgerActorKind;
@@ -1493,6 +1495,30 @@ export const LEDGER_OWNER_GATED_ACTIONS: readonly LedgerWriteAction[] = [
  *  enforcement is on, per the Permission Engine MAP §3.2). The
  *  verdict is recorded exactly like a DENY in the shadow log. */
 export function evaluateLedgerWrite(check: LedgerWriteCheck): LedgerPermissionVerdict {
+  // Wave5 shadow hardening: a malformed check (unknown action,
+  // blank/non-string actor id, wrong-typed scope/work/authorization
+  // claims) is WOULD-DENY, never ALLOW — previously an 'owner' or
+  // 'tribe-principal' claim with a bogus action fell through to
+  // ALLOW. Enforcement stays OFF, so this is still shadow
+  // vocabulary (WOULD-DENY, never DENY), recorded like a denial.
+  const malformed = !check || typeof check !== 'object'
+    || !(LEDGER_WRITE_ACTIONS as readonly string[]).includes(check.action)
+    || typeof check.actorKind !== 'string' || check.actorKind.length === 0
+    || typeof check.actorId !== 'string' || check.actorId.trim().length === 0
+    || (check.workId !== null && typeof check.workId !== 'string')
+    || (check.scopeId !== null && typeof check.scopeId !== 'string')
+    || typeof check.ownerAuthorized !== 'boolean';
+  if (malformed) {
+    return {
+      verdict: 'WOULD-DENY',
+      rule: 'Malformed Ledger write check (unknown action or wrong-typed actor/scope/authorization claim) — fail closed in shadow, never ALLOW on a malformed claim.',
+      levelHeld: 'UNKNOWN_ACTOR',
+      levelRequired: 'READ',
+      scopeMatch: 'none — malformed check',
+      ownerGatedClass: null,
+      shadow: true,
+    };
+  }
   const ownerGated = LEDGER_OWNER_GATED_ACTIONS.includes(check.action);
   if (check.actorKind === 'owner') {
     return {
@@ -1625,23 +1651,43 @@ export function shadowProceedDecision(
   verdict: LedgerPermissionVerdict,
   ownerAuthorized: boolean,
 ): ShadowProceedDecision {
-  if (!verdict || typeof verdict !== 'object'
+  // Snapshot every field exactly once (Wave5): a verdict object
+  // with flipping getters must not pass one check as ALLOW and
+  // record as another. The full verdict shape is required — a
+  // bare {verdict, shadow} pair is not a recorded shadow verdict.
+  const snap = verdict && typeof verdict === 'object'
+    ? {
+        verdict: verdict.verdict,
+        shadow: verdict.shadow,
+        rule: verdict.rule,
+        levelHeld: verdict.levelHeld,
+        levelRequired: verdict.levelRequired,
+        scopeMatch: verdict.scopeMatch,
+        ownerGatedClass: verdict.ownerGatedClass,
+      }
+    : null;
+  if (!snap
     || typeof ownerAuthorized !== 'boolean'
-    || typeof verdict.shadow !== 'boolean') {
+    || typeof snap.shadow !== 'boolean'
+    || typeof snap.rule !== 'string' || snap.rule.length === 0
+    || typeof snap.levelHeld !== 'string' || snap.levelHeld.length === 0
+    || typeof snap.levelRequired !== 'string' || snap.levelRequired.length === 0
+    || typeof snap.scopeMatch !== 'string'
+    || (snap.ownerGatedClass !== null && typeof snap.ownerGatedClass !== 'string')) {
     return { proceeded: false, basis: 'malformed-verdict-fail-closed', line: 'Malformed shadow verdict or authorization claim — fail closed, write does not proceed.' };
   }
-  if (verdict.verdict === 'ALLOW' && verdict.shadow === false) {
+  if (snap.verdict === 'ALLOW' && snap.shadow === false) {
     return { proceeded: true, basis: 'allow', line: 'ALLOW (shadow evaluation) — proceeds; enforcement OFF, verdict recorded.' };
   }
-  if (verdict.verdict === 'WOULD-DENY' && verdict.shadow === true) {
+  if (snap.verdict === 'WOULD-DENY' && snap.shadow === true) {
     return ownerAuthorized
       ? { proceeded: true, basis: 'would-deny-owner-authorized', line: 'WOULD-DENY (shadow) — proceeds only under Daniel explicit authorization of this specific write while enforcement is OFF; basis recorded.' }
       : { proceeded: false, basis: 'would-deny-no-owner-authorization', line: 'WOULD-DENY (shadow) — recorded, does not proceed without Daniel explicit authorization of this specific write.' };
   }
-  if (verdict.verdict === 'DENY') {
+  if (snap.verdict === 'DENY') {
     return { proceeded: false, basis: 'deny-never-proceeds', line: 'DENY — hard refusal class; never proceeds, shadow mode or not, authorization or not.' };
   }
-  return { proceeded: false, basis: 'malformed-verdict-fail-closed', line: `Inconsistent shadow verdict (${String(verdict.verdict)}, shadow=${String(verdict.shadow)}) — fail closed, write does not proceed.` };
+  return { proceeded: false, basis: 'malformed-verdict-fail-closed', line: `Inconsistent shadow verdict (${String(snap.verdict)}, shadow=${String(snap.shadow)}) — fail closed, write does not proceed.` };
 }
 
 export function mayProceedWhileUnenforced(

@@ -34,6 +34,13 @@ const BUDGETS = {
   totalCssGzipKb: budget('MTI6_BUDGET_TOTAL_CSS_GZIP_KB', 16),
   largestChunkGzipKb: budget('MTI6_BUDGET_LARGEST_CHUNK_GZIP_KB', 665),
   walletconnectGzipKb: budget('MTI6_BUDGET_WALLETCONNECT_GZIP_KB', 665),
+  /* Wave5: precache JS/CSS = shell install weight (entry + CSS;
+   * world chunks + walletconnect are globIgnored out of the SW
+   * precache in vite.config.ts, so they must not hide here).
+   * HTML/icons also precache but are not JS/CSS — this ceiling
+   * names exactly what it measures. */
+  /* Measured 624.2 at Wave5 base 9693a2b; ceiling = +~10%. */
+  precacheJsCssGzipKb: budget('MTI6_BUDGET_PRECACHE_JS_CSS_GZIP_KB', 685),
 };
 
 const walk = (dir, out = []) => {
@@ -63,6 +70,9 @@ const measured = {
   /* Lazy standalone SDK, loaded only on CONNECT WALLET tap;
    * counted separately so it never hides inside app totals. */
   walletconnectGzipKb: assets.find((a) => a.file === 'walletconnect-provider.js')?.gzipKb ?? null,
+  precacheJsCssGzipKb: sum(assets.filter((a) =>
+    a.file !== 'walletconnect-provider.js' &&
+    !/^assets\/world-[^/]+\.js$/.test(a.file))),
   assetCount: assets.length,
 };
 const rows = Object.keys(BUDGETS).map((key) => ({

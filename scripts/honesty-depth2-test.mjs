@@ -265,8 +265,8 @@ check('prepareMiningCandidate: closed type flagged, never joinable',
 check('prepareMiningCandidate: clean stops at PREPARED_FOR_OWNER_REVIEW',
   gift.prepareMiningCandidate({ name: 'X', type: 'REAL_MINING', officialUrl: 'https://x.example/',
     sourceUrl: 'https://news.example/x', claimText: 'mine' }).state === 'PREPARED_FOR_OWNER_REVIEW');
-check('earning census exact 100, closed 5',
-  summary.total === 100 && summary.closedDoNotJoin === 5,
+check('earning census exact 101 (kashkick row), closed 5',
+  summary.total === 101 /* kashkick row, wave5 EARNING-8 */ && summary.closedDoNotJoin === 5,
   `total ${summary.total} closed ${summary.closedDoNotJoin}`);
 check('UNCONFIRMED earning entries carry no referral link',
   es.EARNING_SOURCES.filter((s) => s.state === 'UNCONFIRMED')

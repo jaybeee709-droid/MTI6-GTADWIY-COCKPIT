@@ -105,13 +105,15 @@ export const FLAGGED_SCAM_SHAPES: { shape: string; why: string }[] = [
 
 const CHECKED = '2026-12-14';
 
-/** Ids duplicated in sibling registries (13 in mining-gift-discovery,
+/** Ids duplicated in sibling registries (14 in mining-gift-discovery,
  *  plus freebitcoin referenced by mining-perfection). These rows are
- *  the canonical catalogue entries; siblings point here. */
+ *  the canonical catalogue entries; siblings point here. KashKick
+ *  joined 2026-12-15 (wave5 EARNING-8): it was gift-discovery-only,
+ *  so walkthrough #8 adds its canonical row here first. */
 export const CATALOGUE_CANONICAL_IDS: ReadonlySet<string> = new Set([
   'nicehash', 'kryptex', 'unmineable', 'salad', 'honeygain',
   'pi-network', 'brave-rewards', 'cointiply', 'faucetpay',
-  'freecash', 'swagbucks', 'mistplay', 'fetch', 'freebitcoin',
+  'freecash', 'swagbucks', 'mistplay', 'kashkick', 'fetch', 'freebitcoin',
 ]);
 
 const src = (
@@ -155,6 +157,7 @@ export const EARNING_SOURCES: EarningSource[] = [
   src("swagbucks", "Swagbucks", 'GIFT_REWARDS', "https://www.swagbucks.com/", "PayPal USD, gift cards", "Web / Android / iOS", "Points for surveys, shopping, games, offers, receipts.", ["Small, slow earnings; screen-outs common"], "Region-limited; 18+ most regions", 'DISCOVERED'),
   src("inboxdollars", "InboxDollars", 'GIFT_REWARDS', "https://www.inboxdollars.com/", "PayPal USD, prepaid Visa, gift cards", "Web / Android / iOS", "Cash-balance rewards for surveys, offers, games, emails.", ["Higher/conflicting minimums; slow payout"], "US only, 18+; no VPN", 'DISCOVERED'),
   src("freecash", "Freecash", 'GIFT_REWARDS', "https://freecash.com/", "PayPal, bank, crypto, gift cards", "Web / Android / iOS", "Offerwall: game milestones, surveys, trials.", ["KYC selfie reported; withdrawal fees; app-store removal/reinstatement 2026"], "Region-dependent payouts", 'DISCOVERED'),
+  src("kashkick", "KashKick", 'GIFT_REWARDS', "https://kashkick.com/", "PayPal, Venmo, gift cards, charity donation", "Web / Android / iOS", "Games, surveys, deals and cashback paying dollars (1 Kash = $1 reported), not points.", ["Deal offers can require spending; game rewards can pend for weeks"], "Eligibility/region NOT RECORDED — verify on official site", 'DISCOVERED'),
   src("fetch", "Fetch", 'GIFT_REWARDS', "https://fetch.com/", "Gift cards only", "Android / iOS / extension", "Points for scanning receipts and shopping.", ["Gift-cards-only; points expire after inactivity; purchase-data collection"], "US only reported", 'DISCOVERED'),
   src("pawns", "Pawns.app", 'GIFT_REWARDS', "https://pawns.app/", "PayPal/Venmo/bank/BTC/gift cards", "Android / iOS", "Former bandwidth app; now surveys/games/quests \u2014 internet sharing discontinued 2026.", ["Do not catalogue as passive bandwidth income; old guides stale"], "Active time required", 'DISCOVERED'),
   src("prolific", "Prolific", 'SURVEY_RESEARCH', "https://www.prolific.com/", "PayPal cash USD/GBP", "Web", "Academic/AI research studies with stated minimum hourly rate.", ["Waitlist; identity verification; study supply not guaranteed"], "18+; supported countries; PayPal required", 'DISCOVERED'),

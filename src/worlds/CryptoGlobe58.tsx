@@ -213,7 +213,7 @@ export const CryptoGlobe58: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
         onMouseLeave={() => setStarFocus((f) => (f === id ? null : f))}
         onBlur={() => setStarFocus((f) => (f === id ? null : f))}
         title={`${w.title} — ${cat?.label} — ${mastery} — star: ${meaningStarColour(starStates[id].meaning).label}`}
-        className={`rounded-full border px-2 py-1 font-mono leading-tight transition hover:brightness-150 ${ring ? 'z-10 min-h-[30px] w-[92px] text-center text-[9px] lg:min-h-[38px] lg:w-[118px] lg:text-[10px]' : 'min-h-[44px] max-w-[150px] text-[10px] md:max-w-[104px] md:text-[9px] lg:max-w-[132px] lg:text-[10px]'} ${dim ? 'opacity-30' : ''} ${selected === id ? 'bg-[#8B5CFF] text-[#050505]' : 'bg-[#0b0b0b]/90 text-[#050505]'}`}
+        className={`rounded-full border px-2 py-1 font-mono leading-tight transition hover:brightness-150 ${ring ? 'z-10 min-h-[44px] w-[92px] text-center text-[9px] lg:w-[118px] lg:text-[10px]' : 'min-h-[44px] max-w-[150px] text-[10px] md:max-w-[104px] md:text-[9px] lg:max-w-[132px] lg:text-[10px]'} ${dim ? 'opacity-30' : ''} ${selected === id ? 'bg-[#8B5CFF] text-[#050505]' : 'bg-[#0b0b0b]/90 text-white'}`}
         // accent border per category (navigation colour, not status)
         ref={undefined}>
         <span className={ring ? 'line-clamp-2' : undefined}>

@@ -1,4 +1,8 @@
-// Wave 4 PREVIEW-BROWSER depth checker (2026-12-15).
+// Wave 4 PREVIEW-BROWSER depth checker (2026-12-15), extended
+// Wave 5 PREVIEW-DOCS-COUNTS: max-*/arbitrary-variant 360 shapes,
+// no-echo reasons, encoded-separator + secret-shaped refusals,
+// gateway parity, Wave4 counts pins (screens 25, API 84+7,
+// DEX58, mobile 20/25, sweep 232 discovered at 9693a2b).
 //
 // Depth beyond preview-360-test.mjs (9 checks) and
 // browser-read-shadow-harness-test.mjs (83 checks):
@@ -216,6 +220,167 @@ check('[adv] default :443 port is the real origin (allowed shape)',
 check('isPrivateLiteralHost breadth: fc/fd, mapped, CGNAT, link-local v6',
   ['fc00::1', 'fd12::1', 'fe80::1', '::ffff:7f00:1', '100.64.0.1', '169.254.169.254'].every((h) => browser.isPrivateLiteralHost(h))
   && !browser.isPrivateLiteralHost('github.com') && !browser.isPrivateLiteralHost('8.8.8.8'));
+
+// --- Wave5: 360 shapes the Wave4 scanners cannot see -----------
+// max-sm:/max-md:/portrait:/arbitrary-variant prefixes DO apply
+// at 360px, but the Wave4 regex ([a-z0-9]+:)? cannot match a
+// hyphenated variant, so max-sm:w-[500px] was invisible. Same
+// for repeat() grids, flex shorthand basis, calc(100vw+Npx),
+// important modifiers, columns, and large fixed padding/margin.
+function scan360Wave5(text) {
+  const viol = [];
+  const appliesAt360 = (variants) => {
+    if (!variants) return true;
+    return variants.split(':').filter(Boolean)
+      .every((v) => ['max-sm', 'max-md', 'portrait'].includes(v) || v.startsWith('['));
+  };
+  for (const m of text.matchAll(/(?<![\w-])((?:[a-z0-9-]+|\[[^\]]+\]):)?(!)?(min-w|w|basis)-\[(\d+(?:\.\d+)?)(px|rem|em)\](!)?/g)) {
+    const px = m[5] === 'px' ? Number(m[4]) : Number(m[4]) * 16;
+    if (px > V && appliesAt360(m[1]?.replace(/:$/, '')) && !contained(text, m.index)) viol.push(m[0]);
+  }
+  for (const m of text.matchAll(/(?<![\w-])((?:[a-z0-9-]+|\[[^\]]+\]):)?grid-cols-\[repeat\((\d+),(\d+)px\)\]/g)) {
+    if (Number(m[2]) * Number(m[3]) > V && appliesAt360(m[1]?.replace(/:$/, '')) && !contained(text, m.index)) viol.push(m[0]);
+  }
+  for (const m of text.matchAll(/(?<![\w-])flex-\[\d+_\d+_(\d+)px\]/g)) {
+    if (Number(m[1]) > V && !contained(text, m.index)) viol.push(m[0]);
+  }
+  for (const m of text.matchAll(/(?<![\w-])(?:min-w|w)-\[calc\(100vw\+(\d+)px\)\]/g)) viol.push(m[0]);
+  for (const m of text.matchAll(/(?<![\w-])(translate-x|columns|pl|pr|ml|mr)-\[(\d+)px\]/g)) {
+    if (Number(m[2]) >= V) viol.push(m[0]);
+  }
+  for (const m of text.matchAll(/(?<![\w(-])(width|minWidth):\s*'(\d+(?:\.\d+)?)(rem|em)'/g)) {
+    if (Number(m[2]) * 16 > V && !contained(text, m.index)) viol.push(m[0]);
+  }
+  return viol;
+}
+{
+  const viol = [];
+  for (const file of srcFiles) {
+    const text = readFileSync(file, 'utf8');
+    for (const v of scan360Wave5(text)) viol.push(`${path.relative(WORKTREE, file)} ${v}`);
+  }
+  check(`wave5 360: no max-*/portrait/arbitrary-variant/repeat/flex/calc/translate/columns width >360px (${srcFiles.length} files)`,
+    viol.length === 0, viol.join('; '));
+  // Scanner self-proof: planted shapes must flag, sm: must not.
+  const planted = ['max-sm:w-[500px]', 'max-md:min-w-[30rem]', 'portrait:w-[400px]',
+    '[&>*]:w-[500px]', '!w-[500px]', 'w-[500px]!', 'grid-cols-[repeat(4,120px)]',
+    'flex-[0_0_400px]', 'w-[calc(100vw+40px)]', 'translate-x-[400px]', 'columns-[400px]',
+    "minWidth: '30rem'"];
+  check('wave5 360 scanner self-proof: every planted >360 shape flags',
+    planted.every((t) => scan360Wave5(`className="${t}"`).length > 0),
+    planted.filter((t) => scan360Wave5(`className="${t}"`).length === 0).join(','));
+  check('wave5 360 scanner self-proof: sm:/md: widths do not flag (not applied at 360)',
+    scan360Wave5('className="sm:w-[500px] md:min-w-[30rem] sm:grid-cols-[repeat(4,120px)]"').length === 0);
+}
+
+// --- Wave5: no credentials in records, encoded traversal -------
+{
+  const marker = 'WAVE5MARKER' + 'x'.repeat(8);
+  const branch = browser.checkBrowserFetchUrl(`https://github.com/${REPO}/tree/${marker}`);
+  check('wave5: branch segment never echoed in recorded reason/page-clean',
+    branch.ok === false && !branch.reason.includes(marker));
+  const host = browser.checkBrowserFetchUrl(`https://${marker.toLowerCase()}.evil.example/x`);
+  check('wave5: host never echoed in recorded reason',
+    host.ok === false && !host.reason.toLowerCase().includes(marker.toLowerCase()));
+  for (const [name, url] of [
+    ['raw ..%2f traversal', `https://raw.githubusercontent.com/${REPO}/development/..%2fmain/README.md`],
+    ['raw %5c separator', `https://raw.githubusercontent.com/${REPO}/development/%5c..%5cmain`],
+    ['double-encoded %252e', `https://raw.githubusercontent.com/${REPO}/development/%252e%252e/main/README.md`],
+    ['github encoded slash branch', `https://github.com/${REPO}/tree/development%2fmain`],
+  ]) {
+    const r = browser.checkBrowserFetchUrl(url);
+    check(`wave5: ${name} refused SSRF (no WOULD_ALLOW path confusion)`,
+      r.ok === false && r.code === 'REFUSED_SSRF_GUARD', JSON.stringify(r));
+  }
+  const secretPath = 'ghp_' + 'A'.repeat(20);
+  const sp = browser.checkBrowserFetchUrl(`https://github.com/${REPO}/blob/development/${secretPath}.md`);
+  check('wave5: secret-shaped path REFUSED_SECRET_SHAPED, page unrecorded, value absent',
+    sp.ok === false && sp.code === 'REFUSED_SECRET_SHAPED' && sp.page === '(unrecorded)'
+    && !JSON.stringify(sp).includes(secretPath));
+  check('wave5: sanitize secret-shaped path/host -> (unrecorded)',
+    browser.sanitizeBrowserFetchUrlForRecord(`https://github.com/${REPO}/blob/development/${secretPath}.md`) === '(unrecorded)'
+    && browser.sanitizeBrowserFetchUrlForRecord(`https://password.${'evil'}.example/x`) === '(unrecorded)');
+  const { ledger, audit } = freshPorts(ports);
+  const { proposal } = surface.createBrowserReadProposal({
+    url: `https://github.com/${REPO}/blob/development/${secretPath}.md`, question: 'depth?',
+  });
+  const d = surface.decideBrowserReadProposal(proposal, 'APPROVE', { ledger, audit },
+    { missionFetchesThisHour: 0, actorFetchesToday: 0, hostFetchesThisHour: 0 });
+  check('wave5: secret-path proposal WOULD_DENY, value absent from proposal/audit/ledger',
+    d.verdict === 'WOULD_DENY' && !JSON.stringify(proposal).includes(secretPath)
+    && !JSON.stringify(audit.entries).includes(secretPath)
+    && !JSON.stringify(ledger.listWorkItems()).includes(secretPath));
+  const badQ = surface.createBrowserReadProposal({
+    url: `https://github.com/${REPO}/tree/development`, question: `use ${secretPath} please`,
+  });
+  check('wave5: secret-shaped question refused at proposal, no proposal, value not echoed',
+    badQ.proposal === null && !String(badQ.error).includes(secretPath));
+  const cap = browser.capFetchReturn(`text ${secretPath} more`,
+    `https://github.com/${REPO}/tree/development?token=${marker}`, 'work-1', `q ${secretPath}`, 0);
+  check('wave5: capFetchReturn secret marker fixed, matched value/source-token/question absent from record',
+    cap.secretRefused === 'SECRET_SHAPED' && cap.excerpt === ''
+    && !JSON.stringify(cap).includes(secretPath) && !JSON.stringify(cap).includes(marker));
+}
+
+// --- Wave5: gateway parity (binding guard, injected deps) ------
+{
+  const gateway = await import(path.join(WORKTREE, 'netlify/functions/mti6-proxy-browser.mjs'));
+  const marker = 'WAVE5GW' + 'y'.repeat(8);
+  let gwFetches = 0; const fetchedUrls = [];
+  const deps = (addresses) => ({
+    fetchImpl: async (u) => { gwFetches += 1; fetchedUrls.push(String(u));
+      return { status: 200, ok: true, headers: { get: () => null }, text: async () => 'hello' }; },
+    lookupFn: (host, opts, cb) => cb(null, addresses.map((address) => ({ address }))),
+  });
+  const base = { missionWorkId: 'work-1', question: 'depth?' };
+  for (const [name, payload, addresses] of [
+    ['encoded traversal', { ...base, url: `https://raw.githubusercontent.com/${REPO}/development/..%2fmain/README.md` }, ['140.82.112.3']],
+    ['non-default port', { ...base, url: `https://github.com:8443/${REPO}/tree/development` }, ['140.82.112.3']],
+    ['secret question', { ...base, question: `use ${'ghp_' + 'B'.repeat(20)}`, url: `https://github.com/${REPO}/tree/development` }, ['140.82.112.3']],
+    ['DNS fd12:: unique-local', { ...base, url: `https://github.com/${REPO}/tree/development` }, ['fd12::1']],
+    ['DNS CGNAT 100.64', { ...base, url: `https://github.com/${REPO}/tree/development` }, ['100.64.1.1']],
+    ['DNS fe81:: link-local', { ...base, url: `https://github.com/${REPO}/tree/development` }, ['fe81::1']],
+    ['DNS mapped loopback hex', { ...base, url: `https://github.com/${REPO}/tree/development` }, ['::ffff:7f00:1']],
+  ]) {
+    const before = gwFetches;
+    const res = await gateway.handleBrowserFetch(payload, deps(addresses));
+    const body = JSON.stringify(await res.json());
+    check(`wave5 gateway: ${name} refused, 0 fetches, marker absent`,
+      res.ok === false && gwFetches === before && !body.includes(marker)
+      && !body.includes('ghp_'),
+      body.slice(0, 200));
+  }
+  const okRes = await gateway.handleBrowserFetch(
+    { ...base, url: `https://github.com/${REPO}/tree/development?token=${marker}#${marker}` },
+    deps(['140.82.112.3']));
+  const okBody = JSON.stringify(await okRes.json());
+  check('wave5 gateway: query/fragment token stripped before fetch and from envelope record',
+    okRes.ok === true && !fetchedUrls.at(-1).includes(marker)
+    && !okBody.includes(marker));
+  const branchRes = gateway.checkBrowserFetchAllowlist(`https://github.com/${REPO}/tree/${marker}`);
+  const hostRes = gateway.checkBrowserFetchAllowlist(`https://${marker.toLowerCase()}.evil.example/x`);
+  check('wave5 gateway: branch/host never echoed in reasons',
+    !branchRes.reason.includes(marker) && !hostRes.reason.toLowerCase().includes(marker.toLowerCase()));
+}
+
+// --- Wave5: Wave4 counts pins (docs + derivation) --------------
+{
+  const counts = read('docs/COUNTS-REFRESH-2026-12-15.md');
+  const startHere = read('docs/START-HERE-2026-12-14.md');
+  check('wave5 counts: COUNTS doc at Wave4 state (9693a2b, screens 25, API 84+7, DEX58 53+2+3+0, mobile 20/25, sweep 232)',
+    counts.includes('9693a2b') && counts.includes('53+2+3+0') && counts.includes('84')
+    && counts.includes('20/25') && counts.includes('232') && counts.includes('25'));
+  check('wave5 counts: no stale mobile-14 claim in living counts docs',
+    !/mobile[^.\n]*14 sections/i.test(counts) && !startHere.split('\n')[2].includes('mobile 14'));
+  const suites = readdirSync(path.join(WORKTREE, 'scripts'))
+    .filter((f) => /-tests?\.mjs$/.test(f) && f !== 'run-all-tests.mjs');
+  check(`wave5 counts: sweep definition holds (runner-discovered suites ${suites.length} >= 232 at 9693a2b)`,
+    suites.length >= 232);
+  const matrix = read('docs/MOBILE-PARITY-MATRIX-2026-12-15.md');
+  check('wave5 counts: mobile matrix regenerated (23/25, 51 components, Wave5 integration)',
+    matrix.includes('**23/25**') && matrix.includes('component files: **51**'));
+}
+
 check('NO LIVE FETCH: tripwire exactly 0', fetchCalls === 0);
 globalThis.fetch = realFetch;
 console.log('UNMEASURED  rendered/live preview 360px + Daniel live unlock-and-approve — static/shadow only, not claimed.');

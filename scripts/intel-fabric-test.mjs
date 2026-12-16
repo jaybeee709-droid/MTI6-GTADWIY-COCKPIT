@@ -13,8 +13,8 @@ const registry = readFileSync('packages/knowledge-data/src/intel-fabric.ts', 'ut
 const s = M.intelSummary();
 const opps = M.intelOpportunities();
 const ranked = M.rankIntel(opps);
-check('158 opportunities: 100 earning + 58 DEX, CAN_EXECUTE=false',
-  s.total === 158 && s.earning === 100 && s.dex === 58 && s.canExecute === false
+check('159 opportunities: 101 earning (kashkick row, wave5 EARNING-8) + 58 DEX, CAN_EXECUTE=false',
+  s.total === 159 && s.earning === 101 && s.dex === 58 && s.canExecute === false
   && M.INTEL_CAN_EXECUTE === false);
 check('five shown components on every opportunity, evidence named',
   opps.every((o) => ['profitability','reliability','risk','effort','hardware']

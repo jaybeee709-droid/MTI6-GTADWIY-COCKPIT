@@ -14,7 +14,7 @@ See `docs/MOBILE-PARITY-MATRIX-2026-12-15.md`.
 
 ## What it contains
 
-- Navigation to 20 canonical sections (4 content tabs + 16 stack):
+- Navigation to 23 canonical sections (4 content tabs + 19 stack):
   World Globe, Crypto World, Bot Operations / TRIBES, Opportunities,
   Earnings, Positions & Assets, Encyclopedia, Operations,
   Accounts & Finance, Security, GTADWIY, Knowledge, Urban Wallet,
@@ -23,10 +23,15 @@ See `docs/MOBILE-PARITY-MATRIX-2026-12-15.md`.
   (derived census + measured storage), Crypto Workspaces
   (recorded coverage, activity UNMEASURED), Resource Tracker
   (provider registry, usage/health UNKNOWN), Bot Profile
-  (identities recorded, assignments NOT_CONNECTED), Settings.
+  (identities recorded, assignments NOT_CONNECTED), Money Radar
+  (stored scan read-only, feeds NOT_CONNECTED until a scan runs),
+  Opportunity Dashboard (pipeline counts measured on device, costs
+  UNKNOWN, ends at PREPARED), Crypto Market (observation-only
+  prices, NO_DATA until a read lands), Settings.
   (The navigator also has Sections/Deck container screens, not
-  counted as sections; 21 screen files total.)
-- Shared-data panels across those sections (45 component files),
+  counted as sections; 24 screen files total. Remaining parity
+  gaps: Web — Bot Work and Data Analytics.)
+- Shared-data panels across those sections (51 component files),
   importing the same `packages/knowledge-data` modules web reads.
 - STAR local brain, labelled DEMO: deterministic answers from canonical
   records on-device. No AI model, gateway, or Runtime is connected.

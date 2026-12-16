@@ -36,6 +36,12 @@
  * remains module-private adapters (done) + routing the pinned
  * direct importers through the gate (Daniel's ruling).
  *
+ * Wave5 hardening: presenting a live pass that fails domain /
+ * verb / clock checks BURNS it (consumed before refusal), so a
+ * pass cannot be probed across domains or retried until the
+ * clock suits; issue refuses blank/oversized/control-character
+ * verdict ids, domains, and verbs, and negative clocks.
+ *
  * How the boundary works once wired:
  * - knowledgeRead / knowledgeReadSync run the Permission Engine
  *   check first (actor, verb, domain Knowledge Systems,
@@ -95,12 +101,16 @@ export function issueGatePass(
   verb: string,
   nowMs: number,
 ): GatePass {
+  const cleanWord = (w: unknown): w is string =>
+    typeof w === 'string' && w.trim().length > 0 && w.length <= 128
+    // eslint-disable-next-line no-control-regex
+    && !/[\u0000-\u001f\u007f]/.test(w);
   if (!verdict || typeof verdict !== 'object'
-    || typeof verdict.verdictId !== 'string' || verdict.verdictId.length === 0
+    || !cleanWord(verdict.verdictId)
     || (verdict.verdict !== 'ALLOW' && verdict.verdict !== 'WOULD-DENY')
-    || typeof domain !== 'string' || domain.length === 0
-    || typeof verb !== 'string' || verb.length === 0
-    || !Number.isFinite(nowMs)) {
+    || !cleanWord(domain)
+    || !cleanWord(verb)
+    || !Number.isFinite(nowMs) || nowMs < 0) {
     throw new Error('GatePass refused: only a well-formed ALLOW or WOULD-DENY (shadow) verdict issues a pass; DENY and malformed verdicts never do (F2-OPEN-1).');
   }
   const pass: GatePass = Object.freeze({
@@ -129,6 +139,10 @@ export function requireGatePass(
 ): pass is GatePass {
   if (!pass || typeof pass !== 'object') return false;
   if (!ISSUED_PASSES.has(pass) || CONSUMED_PASSES.has(pass)) return false;
+  // Burn on presentation: from here the pass is consumed whether
+  // it passes or not. A mismatched/expired/future-dated attempt
+  // cannot be retried against another domain, verb, or clock.
+  CONSUMED_PASSES.add(pass);
   const p = pass as Partial<GatePass>;
   if (p[GATE_PASS_BRAND] !== true) return false;
   if (p.domain !== domain || p.verb !== verb) return false;
@@ -138,7 +152,6 @@ export function requireGatePass(
   // Single-use, 5-second life, never future-dated: a pass cannot
   // be replayed later, carried to another call, or pre-issued.
   if (ageMs < 0 || ageMs > GATE_PASS_TTL_MS) return false;
-  CONSUMED_PASSES.add(pass);
   return true;
 }
 

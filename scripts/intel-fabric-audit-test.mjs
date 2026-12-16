@@ -15,15 +15,15 @@ const KEYS = ['profitability', 'reliability', 'risk', 'effort', 'hardware'];
 const count = (list, lane, key, state) => list.filter(
   (o) => (lane === null || o.lane === lane) && o.components[key].state === state).length;
 
-check('census measured only: 158 total, 100 EARNING + 58 DEX, INTACT, no violations',
-  audit.total === 158 && audit.integrity === 'INTACT' && audit.violations.length === 0
-  && audit.lanes.map((l) => `${l.lane}:${l.opportunities}`).join(',') === 'EARNING:100,DEX:58');
+check('census measured only: 159 total, 101 EARNING (kashkick row, wave5 EARNING-8) + 58 DEX, INTACT, no violations',
+  audit.total === 159 && audit.integrity === 'INTACT' && audit.violations.length === 0
+  && audit.lanes.map((l) => `${l.lane}:${l.opportunities}`).join(',') === 'EARNING:101,DEX:58');
 check('workers 0, canExecute false, checkedAt carried from fabric',
   audit.workers === 0 && audit.canExecute === false && audit.checkedAt === M.INTEL_CHECKED_AT);
 check('per-component census exact vs recorded fabric (all lanes + per lane)',
   KEYS.every((k) => {
     const c = audit.components[k];
-    return c.measured === 158
+    return c.measured === 159
       && c.strong === count(opps, null, k, 'STRONG')
       && c.moderate === count(opps, null, k, 'MODERATE')
       && c.weak === count(opps, null, k, 'WEAK')
@@ -42,21 +42,21 @@ check('BLOCKED census matches closed sources, earning lane only',
   audit.components.profitability.blocked >= 5
   && audit.lanes[0].components.profitability.blocked === audit.components.profitability.blocked
   && audit.lanes[1].components.profitability.blocked === 0);
-check('evidence coverage counts: 790 measured, all named, none missing',
-  audit.evidenceCoverage.measured === 790
-  && audit.evidenceCoverage.named === 790
+check('evidence coverage counts: 795 measured, all named, none missing',
+  audit.evidenceCoverage.measured === 795
+  && audit.evidenceCoverage.named === 795
   && audit.evidenceCoverage.missing === 0);
 check('proposal integrity: all PROPOSED_NOT_ASSIGNED, canonical tribe, denied complete',
-  audit.proposals.total === 158
-  && audit.proposals.proposedNotAssigned === 158
-  && audit.proposals.canonicalTribe === 158
-  && audit.proposals.deniedComplete === 158
-  && audit.proposals.missionNamed === 158
-  && audit.proposals.roleNamed === 158
+  audit.proposals.total === 159
+  && audit.proposals.proposedNotAssigned === 159
+  && audit.proposals.canonicalTribe === 159
+  && audit.proposals.deniedComplete === 159
+  && audit.proposals.missionNamed === 159
+  && audit.proposals.roleNamed === 159
   && opps.some((o) => o.assignmentProposal.tribe === 'MANASSEH')
   && opps.every((o) => o.assignmentProposal.tribe !== 'DAN'));
-check('seam truth: recorded 158, live NOT_CONNECTED 158, live claimed 0',
-  audit.seams.recorded === 158 && audit.seams.liveNotConnected === 158
+check('seam truth: recorded 159, live NOT_CONNECTED 159, live claimed 0',
+  audit.seams.recorded === 159 && audit.seams.liveNotConnected === 159
   && audit.seams.liveClaimedConnected === 0);
 check('ranking integrity: lexicographic, UNKNOWN after measured, BLOCKED last, no score',
   audit.ranking.lexicographic === true
@@ -139,9 +139,9 @@ check('pure audit: no fetch/storage/clock/random, no execution methods',
 
 /* Depth-3 (wave2-F): category/Tribe censuses, gap profile,
  * owner steps, strategy audit, rank head — all measured. */
-check('depth3 categories: sums to 158, per-lane sums exact, unknown/blocked exact',
-  audit.categories.reduce((a, c) => a + c.opportunities, 0) === 158
-  && audit.categories.filter((c) => c.lane === 'EARNING').reduce((a, c) => a + c.opportunities, 0) === 100
+check('depth3 categories: sums to 159, per-lane sums exact, unknown/blocked exact',
+  audit.categories.reduce((a, c) => a + c.opportunities, 0) === 159
+  && audit.categories.filter((c) => c.lane === 'EARNING').reduce((a, c) => a + c.opportunities, 0) === 101
   && audit.categories.filter((c) => c.lane === 'DEX').reduce((a, c) => a + c.opportunities, 0) === 58
   && audit.categories.every((c) => {
     const rows = opps.filter((o) => o.lane === c.lane && o.category === c.category);
@@ -149,23 +149,23 @@ check('depth3 categories: sums to 158, per-lane sums exact, unknown/blocked exac
       && c.unknownProfitability === rows.filter((o) => o.components.profitability.state === 'UNKNOWN').length
       && c.blockedProfitability === rows.filter((o) => o.components.profitability.state === 'BLOCKED').length;
   }));
-check('depth3 tribes: all 12 canonical seats measured, proposals sum to 158, no DAN seat',
+check('depth3 tribes: all 12 canonical seats measured, proposals sum to 159, no DAN seat',
   audit.tribes.length === 12
-  && audit.tribes.reduce((a, x) => a + x.proposals, 0) === 158
+  && audit.tribes.reduce((a, x) => a + x.proposals, 0) === 159
   && audit.tribes.every((x) => x.proposals
       === opps.filter((o) => o.assignmentProposal.tribe === x.tribe).length)
   && !audit.tribes.some((x) => x.tribe === 'DAN')
   && audit.tribes.some((x) => x.tribe === 'MANASSEH' && x.proposals > 0));
-check('depth3 gap profile: histogram sums to 158 and matches UNKNOWN census',
+check('depth3 gap profile: histogram sums to 159 and matches UNKNOWN census',
   audit.gapProfile.unknownComponentHistogram.length === 6
-  && audit.gapProfile.unknownComponentHistogram.reduce((a, n) => a + n, 0) === 158
+  && audit.gapProfile.unknownComponentHistogram.reduce((a, n) => a + n, 0) === 159
   && audit.gapProfile.unknownComponentHistogram.reduce((a, n, i) => a + n * i, 0)
       === KEYS.reduce((a, k) => a + audit.components[k].unknown, 0)
-  && audit.gapProfile.anyUnknown === 158 - audit.gapProfile.unknownComponentHistogram[0]
+  && audit.gapProfile.anyUnknown === 159 - audit.gapProfile.unknownComponentHistogram[0]
   && audit.gapProfile.fullyMeasured <= audit.gapProfile.unknownComponentHistogram[0]);
-check('depth3 owner steps: do-not-join equals BLOCKED census, sums to 158',
+check('depth3 owner steps: do-not-join equals BLOCKED census, sums to 159',
   audit.ownerSteps.doNotJoin === audit.components.profitability.blocked
-  && audit.ownerSteps.doNotJoin + audit.ownerSteps.ownerReviews + audit.ownerSteps.other === 158
+  && audit.ownerSteps.doNotJoin + audit.ownerSteps.ownerReviews + audit.ownerSteps.other === 159
   && audit.ownerSteps.other === 0);
 check('depth3 strategy audit: ladder sequential, locks/plays complete, no guarantee claim',
   audit.strategy.ladderStages === 4 && audit.strategy.ladderSequential === true

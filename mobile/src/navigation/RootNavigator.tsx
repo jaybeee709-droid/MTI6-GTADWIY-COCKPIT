@@ -26,6 +26,9 @@ import CockpitStatusScreen from '../screens/CockpitStatusScreen';
 import CryptoWorkspacesScreen from '../screens/CryptoWorkspacesScreen';
 import ResourceTrackerScreen from '../screens/ResourceTrackerScreen';
 import BotProfileScreen from '../screens/BotProfileScreen';
+import MoneyRadarScreen from '../screens/MoneyRadarScreen';
+import OpportunityDashboardScreen from '../screens/OpportunityDashboardScreen';
+import CryptoMarketScreen from '../screens/CryptoMarketScreen';
 import { navigationRef } from './navigationRef';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useResponsive } from '../theme/useResponsive';
@@ -175,6 +178,13 @@ export default function RootNavigator() {
           options={{ title: 'Resource Tracker' }}
         />
         <Stack.Screen name="BotProfile" component={BotProfileScreen} options={{ title: 'Bot Profile' }} />
+        <Stack.Screen name="MoneyRadar" component={MoneyRadarScreen} options={{ title: 'Money Radar' }} />
+        <Stack.Screen
+          name="OpportunityDashboard"
+          component={OpportunityDashboardScreen}
+          options={{ title: 'Opportunity Dashboard' }}
+        />
+        <Stack.Screen name="CryptoMarket" component={CryptoMarketScreen} options={{ title: 'Crypto Market' }} />
         <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: 'Settings' }} />
       </Stack.Navigator>
     </NavigationContainer>

@@ -43,6 +43,7 @@ import { SurveysWalkthroughPanel } from './SurveysWalkthroughPanel';
 import { CointiplyWalkthroughPanel } from './CointiplyWalkthroughPanel';
 import { KryptexWalkthroughPanel } from './KryptexWalkthroughPanel';
 import { FreecashWalkthroughPanel } from './FreecashWalkthroughPanel';
+import { KashkickWalkthroughPanel } from './KashkickWalkthroughPanel';
 import { EarningsLedgerReconPanel } from './EarningsLedgerReconPanel';
 import { EARN, EarnBadge, goldTrim, heroGradient } from './earnings-design';
 import { MiningGiftPanel } from './MiningGiftPanel';
@@ -237,6 +238,12 @@ export const EarningsWorld: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
           payout route before earning, strict no-pay,
           observation-only, owner joins himself. */}
       <FreecashWalkthroughPanel />
+      {/* Walkthrough #8 (wave5 EARNING-8): KashKick, rank-2
+          gift/offerwall last unbuilt member (no rank 8;
+          members 3/3), catalogue row added first, payout
+          route before earning, strict no-pay/no-spend,
+          observation-only, owner joins himself. */}
+      <KashkickWalkthroughPanel />
       <CityModePanel />
       {/* Lane 31: venture evidence vs mining earnings ledger,
           reconciled by reference — one recorded-payout truth. */}

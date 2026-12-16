@@ -306,6 +306,14 @@ export function sanitizeBrowserFetchUrlForRecord(rawUrl: string): string {
   }
   url.search = '';
   url.hash = '';
+  // Wave5: a secret-shaped host or path segment (token pasted
+  // into the path, credential-shaped subdomain) is never
+  // recorded either — query/fragment stripping alone left the
+  // path as a recording channel. '(unrecorded)' still refuses
+  // on re-check, so the verdict is preserved without the value.
+  if (SECRET_PATTERN.test(url.hostname) || SECRET_PATTERN.test(url.pathname)) {
+    return '(unrecorded)';
+  }
   return url.href;
 }
 
@@ -352,6 +360,20 @@ export function checkBrowserFetchUrl(
   if (isPrivateLiteralHost(url.hostname)) {
     return { ...refuse('REFUSED_SSRF_GUARD', 'Private/internal addresses are refused (SSRF guard).'), page };
   }
+  // Wave5: secret-shaped host/path is refused and unrecorded —
+  // page/reason land in audit + Ledger records verbatim. Checked
+  // before the encoded-separator refusal, whose page is recorded.
+  if (SECRET_PATTERN.test(url.hostname) || SECRET_PATTERN.test(url.pathname)) {
+    return refuse('REFUSED_SECRET_SHAPED', 'Secret-shaped URL content is refused and never recorded.');
+  }
+  // Wave5: encoded path separators (%2f, %5c, and double-encoded
+  // %252f/%255c/%252e) are path confusion: the prefix check sees
+  // one segment, a decoding fetcher sees traversal out of the
+  // development scope (raw .../development/..%2fmain passed the
+  // prefix before this). Refused, never decoded-and-trusted.
+  if (/%(?:2f|5c|252f|255c|252e)/i.test(url.pathname)) {
+    return { ...refuse('REFUSED_SSRF_GUARD', 'Encoded path separators are refused (path-confusion guard).'), page };
+  }
   if (url.hostname === 'github.com') {
     const path = url.pathname.replace(/\/+$/, '') || '/';
     const repoPath = `/${BROWSER_FETCH_REPO}`;
@@ -366,7 +388,10 @@ export function checkBrowserFetchUrl(
     if (branchIdx >= 0) {
       const branch = segments[branchIdx + 1] ?? '';
       if (branch !== BROWSER_FETCH_ALLOWED_BRANCH) {
-        return { ...refuse('REFUSED_OFF_ALLOWLIST', `Branch "${branch || '(none)'}" is outside the scope — development only. No main, no production.`), page };
+        // Wave5: never echo the branch segment — reasons are
+        // recorded verbatim in audit/Ledger, and a branch-shaped
+        // segment can carry arbitrary (credential-shaped) text.
+        return { ...refuse('REFUSED_OFF_ALLOWLIST', 'Branch is outside the scope — development only. No main, no production.'), page };
       }
     }
     return { ok: true, code: null, reason: 'In allowlist (github.com, this repo, development context).', page, allowlistVersion: version };
@@ -379,7 +404,9 @@ export function checkBrowserFetchUrl(
     }
     return { ok: true, code: null, reason: 'In allowlist (raw.githubusercontent.com, this repo, development).', page, allowlistVersion: version };
   }
-  return { ...refuse('REFUSED_OFF_ALLOWLIST', `Host ${url.hostname} is not on the closed Stage 0 allowlist.`), page };
+  // Wave5: never echo the host — a subdomain can carry a token,
+  // and reasons are recorded verbatim (see branch note above).
+  return { ...refuse('REFUSED_OFF_ALLOWLIST', 'Host is not on the closed Stage 0 allowlist.'), page };
 }
 
 /* ------------------------------------------------------------------ */
@@ -462,6 +489,8 @@ export function runBrowserFetchGate(
   permission: PermissionPort,
 ): BrowserFetchGateResult {
   const allowlistVersion = BROWSER_FETCH_ALLOWLIST_SEED.version;
+  // Wave5: decision records never carry a secret-shaped actor id.
+  const recordActor = SECRET_PATTERN.test(input.actor.id) ? '(unrecorded)' : input.actor.id;
   const refuse = (
     step: number,
     code: BrowserFetchRefusalCode,
@@ -479,7 +508,7 @@ export function runBrowserFetchGate(
     decisionRecord: {
       step,
       stepName: GATE_STEP_NAMES[step - 1],
-      inputs: { actor: input.actor.id, url: sanitizeBrowserFetchUrlForRecord(input.url), missionWorkId: input.missionWorkId, counters: input.counters, counterBasis: BROWSER_FETCH_RATE_LIMITS.counterBasis },
+      inputs: { actor: recordActor, url: sanitizeBrowserFetchUrlForRecord(input.url), missionWorkId: input.missionWorkId, counters: input.counters, counterBasis: BROWSER_FETCH_RATE_LIMITS.counterBasis },
       allowlistVersion,
     },
   });
@@ -566,6 +595,17 @@ export function runBrowserFetchGate(
     return refuse(6, 'REFUSED_QUOTA', `Quota — host cap reached (${BROWSER_FETCH_RATE_LIMITS.perHostPerHour}/host/hour, ruled 2026-12-08; counter is an estimate, not measured).`);
   }
 
+  // Step 7 (Wave5 pre-check) — a secret-shaped question would be
+  // recorded verbatim in the decision record / mission objective.
+  // Refused before any WOULD_ALLOW; the question is not echoed.
+  if (SECRET_PATTERN.test(input.question)) {
+    return refuse(
+      7,
+      'REFUSED_SECRET_SHAPED',
+      'Secret-shaped question content is refused and never recorded.',
+    );
+  }
+
   // Step 7 — Provenance and return. In shadow/observe the gate
   // records WOULD_ALLOW and stops: no fetch runs, no excerpt
   // exists, nothing is presented as fetched. A live return
@@ -585,7 +625,7 @@ export function runBrowserFetchGate(
     decisionRecord: {
       step: 7,
       stepName: 'Provenance and return',
-      inputs: { actor: input.actor.id, url: sanitizeBrowserFetchUrlForRecord(input.url), missionWorkId: input.missionWorkId, question: input.question, counters: input.counters, counterBasis: BROWSER_FETCH_RATE_LIMITS.counterBasis, verdict: 'WOULD_ALLOW', mode: browserFetchMode, execution: 'WITHHELD_SHADOW' },
+      inputs: { actor: recordActor, url: sanitizeBrowserFetchUrlForRecord(input.url), missionWorkId: input.missionWorkId, question: input.question, counters: input.counters, counterBasis: BROWSER_FETCH_RATE_LIMITS.counterBasis, verdict: 'WOULD_ALLOW', mode: browserFetchMode, execution: 'WITHHELD_SHADOW' },
       allowlistVersion,
     },
   };
@@ -606,24 +646,31 @@ export function capFetchReturn(
   secretRefused: string | null;
 } {
   const excerpt = rawText.slice(0, BROWSER_FETCH_RESPONSE_CAP_CHARS);
+  // Wave5: provenance is a record — source URL sanitized (no
+  // query token / credentials), secret-shaped question not echoed.
+  const recordSource = sanitizeBrowserFetchUrlForRecord(sourceUrl);
+  const recordQuestion = SECRET_PATTERN.test(question) ? '(unrecorded)' : question;
   // Secret-shaped content in the fetched text is refused
   // recursively — the excerpt is a string, so the value pattern
   // (not the record-key scanner) decides.
   const secretMatch = SECRET_PATTERN.exec(excerpt);
   const secretKey = secretMatch ? secretMatch[0] : null;
   const provenance: Provenance = {
-    source: sourceUrl,
+    source: recordSource,
     sourceRef: missionWorkId,
     fetchedAt,
     freshness: 'LIVE',
     truth: 'UNVERIFIED',
-    note: `Stage 0 fetch — asked: ${question}. Raw excerpt, UNVERIFIED, never canonical, never a price or a fact.`,
+    note: `Stage 0 fetch — asked: ${recordQuestion}. Raw excerpt, UNVERIFIED, never canonical, never a price or a fact.`,
   };
   if (secretKey) {
+    // Wave5: the matched text itself is the secret — returning
+    // or noting it verbatim would record the credential the
+    // refusal exists to keep out. Fixed marker only.
     return {
       excerpt: '',
-      provenance: { ...provenance, note: `${provenance.note} Secret-shaped content refused recursively (field "${secretKey}").` },
-      secretRefused: secretKey,
+      provenance: { ...provenance, note: `${provenance.note} Secret-shaped content refused recursively (value never recorded).` },
+      secretRefused: 'SECRET_SHAPED',
     };
   }
   return { excerpt, provenance, secretRefused: null };

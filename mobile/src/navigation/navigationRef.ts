@@ -39,6 +39,9 @@ export const ORB_WORLD_TO_SECTION: Record<string, string> = {
   'mission-tasks': 'mission-tasks',
   'mission-projects': 'mission-projects',
   'cockpit-status': 'cockpit-status',
+  'money-radar': 'money-radar',
+  'opportunity-dashboard': 'opportunity-dashboard',
+  'crypto-market': 'crypto-market',
 };
 
 export function openOrbWorld(world: string): boolean {
@@ -64,6 +67,9 @@ const ROUTE_TO_ORB_WORLD: Record<string, string> = {
   CryptoWorkspaces: 'crypto-workspaces',
   ResourceTracker: 'resource-tracker',
   BotProfile: 'bot-profile',
+  MoneyRadar: 'money-radar',
+  OpportunityDashboard: 'opportunity-dashboard',
+  CryptoMarket: 'crypto-market',
 };
 
 export function currentOrbWorld(): string {

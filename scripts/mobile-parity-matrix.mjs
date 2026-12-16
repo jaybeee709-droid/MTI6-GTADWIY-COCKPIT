@@ -86,12 +86,15 @@ const census = LABELS.map((l) => [l, (mobileSrc.match(new RegExp(`\\b${l}\\b`, '
 if (process.argv.includes('--check')) {
   const fails = [];
   const ok = (cond, msg) => { console.log(`${cond ? 'PASS' : 'FAIL'}  ${msg}`); if (!cond) fails.push(msg); };
-  ok(sections.length === 20, `mobile sections = 20 (got ${sections.length})`);
+  ok(sections.length === 23, `mobile sections = 23 (got ${sections.length})`);
   ok(sections.filter((s) => s.kind === 'tab').length === 4, '4 content tabs');
-  ok(sections.filter((s) => s.kind === 'stack').length === 16, '16 stack sections');
-  ok(screenFiles.length === 21, `21 screen files = 20 sections + Sections deck (got ${screenFiles.length})`);
+  ok(sections.filter((s) => s.kind === 'stack').length === 19, '19 stack sections');
+  ok(screenFiles.length === 24, `24 screen files = 23 sections + Sections deck (got ${screenFiles.length})`);
   ok(sections.every((s) => (s.kind === 'tab' ? tabRoutes : stackRoutes).includes(s.target)), 'every section target registered in navigation types');
   ok(new Set(sections.map((s) => s.id)).size === sections.length, 'section ids unique');
+  ok(rows.filter((r) => r.parity === 'DEDICATED').length === 23, `dedicated parity 23/${worlds.length} (got ${rows.filter((r) => r.parity === 'DEDICATED').length})`);
+  ok(['money-radar', 'opportunity-dashboard', 'crypto-market'].every((id) => rows.find((r) => r.id === id)?.parity === 'DEDICATED'), 'wave5 trio dedicated (money-radar/opportunity-dashboard/crypto-market)');
+  ok(rows.filter((r) => r.parity !== 'DEDICATED').map((r) => r.id).sort().join(',') === 'data-analytics,web-bot-work', `remaining gaps exactly data-analytics + web-bot-work (got ${rows.filter((r) => r.parity !== 'DEDICATED').map((r) => r.id).join(',')})`);
   ok(unexported.length === 0, `knowledge-data exports cover all ${kdFiles.length} modules (unexported: ${unexported.join(', ') || 'none'})`);
   ok(kdExports.every((e) => kdFiles.includes(e)), 'no export points at a missing module');
   ok(!/Build 1/.test(read('mobile/README.md')), 'mobile README carries no stale Build 1 claim');

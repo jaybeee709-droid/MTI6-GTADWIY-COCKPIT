@@ -20,7 +20,9 @@
   input, select, textarea { font-size: 16px !important; }
 }
 :focus-visible {
-  outline: 2px solid #00B7FF;
+  /* Wave5: shade-guarded by applyAppearance (>=3:1 on bg+surface;
+   * raw #00B7FF is 2.07:1 on the light theme). */
+  outline: 2px solid var(--mti6-focus, #00B7FF);
   outline-offset: 2px;
 }
 
@@ -68,12 +70,16 @@ body { overscroll-behavior-y: none; }
 .mti6-skip-link:focus-visible { top: calc(0.75rem + env(safe-area-inset-top)); }
 /* Focus ring also on programmatic / role-button targets. */
 [tabindex]:focus-visible, summary:focus-visible, a:focus-visible {
-  outline: 2px solid #00B7FF; outline-offset: 2px;
+  outline: 2px solid var(--mti6-focus, #00B7FF); outline-offset: 2px;
 }
-/* Touch floor utility: 44px coarse (phone/tablet), compact desktop. */
-.mti6-touch { min-height: 36px; }
+/* Touch floor utility: uniform 44px (Wave5 ratchet supersedes
+ * the 36px compact-desktop shrink). */
+.mti6-touch { min-height: 44px; min-width: 44px; }
 @media (pointer: coarse) {
-  .mti6-touch { min-height: 44px; min-width: 44px; }
+  /* Wave5: the coarse floor covered inputs/selects but not the
+   * 306 buttons with no explicit height (padding-sized, some
+   * ~28px on a phone) or anchors. Floor them all at 44px. */
+  button, a[href], [role='button'] { min-height: 44px; min-width: 44px; }
   button, a[role='button'], [role='button'] { touch-action: manipulation; }
   select, input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='color']), textarea, summary { min-height: 44px; }
 }

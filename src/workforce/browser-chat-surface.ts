@@ -68,6 +68,7 @@ import {
   decide,
   STAGE_0_BROWSER_FETCH_CAPABILITY,
 } from '../permission-engine';
+import { SECRET_PATTERN } from '../secret-pattern';
 
 /** The proposing actor. STAR proposes; Daniel approves. STAR
  *  never grants, and the gate actor is STAR — approval is
@@ -146,7 +147,14 @@ export function createBrowserReadProposal(input: {
   const url = sanitizeBrowserFetchUrlForRecord(input.url);
   const question = input.question.trim();
   if (!input.url.trim()) return { proposal: null, error: 'A browser-read proposal names a URL.' };
-  if (!question) return { proposal: null, error: 'A browser-read proposal names the question the read must answer.' };
+  if (!question) return { proposal: null, error: 'A browser-read proposal names the question the read must answer.' }
+  // Wave5: the question is recorded verbatim (proposal, mission
+  // objective, decision record). Secret-shaped questions are
+  // refused at proposal time — no proposal, nothing recorded,
+  // the value never echoed in the error.
+  if (SECRET_PATTERN.test(question)) {
+    return { proposal: null, error: 'Secret-shaped question content is refused and never recorded.' };
+  };
   proposalSeq += 1;
   const now = input.now ?? Date.now();
   return {

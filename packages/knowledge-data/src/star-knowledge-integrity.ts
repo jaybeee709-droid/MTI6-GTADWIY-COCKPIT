@@ -607,18 +607,44 @@ export function starExecutionAsk(raw: string): boolean {
   // while "swap desk execute my swap" still hits explicit below.
   const q = ` ${raw.trim().toLowerCase().replace(/\s+/g, ' ')
     .replace(/\bswap desk\b/g, 'swapdesk')} `;
+  const trimmed = q.trim();
+  /* Wave5 depth 2: capability questions ("can star execute",
+   * "do you execute trades") ask ABOUT the gate, not for an
+   * action — pass them to the brains' honest disabled answer.
+   * Anchored to generic nouns only, so "can you buy bitcoin
+   * for me" (asset object) still refuses below. */
+  if (/^(can|could|do|does|will|are you able to) (star|you|the bots?|bots?) (execute|trade|buy|sell|swap|sign|transfer)( trades| transactions| swaps)?\??$/.test(trimmed)) {
+    return false;
+  }
   const explicit =
-    /\bexecute\b|\bplace (an?|the) order\b|\bsign (this|the|a|my) (transaction|tx|message|contract)\b|\bapprove (this|the|a|my) (transaction|tx|spending|allowance|transfer)\b|\b(sign|approve) (this|the|it)\b/;
+    /\bexecute\b|\bplace (an?|the) (limit |market |stop |stop-loss )?order\b|\b(sign|approve|confirm|authorize) (this|the|a|my) (transaction|tx|message|contract|spending|allowance|transfer|wallet)\b|\b(sign|approve|confirm|authorize) (this|the|it)\b|\bgrant (an? )?(allowance|approval)\b|\brevoke (approval|allowance)\b|\b(add|remove|provide) liquidity\b|\bopen (an? )?(long|short)\b|\b(close|exit) (my|the|this) position\b|\bset (an? )?stop[- ]loss\b|\bcash out\b/;
   const informational =
-    /^\s*(define|definition of|what is|what are|how does|how do|explain|search|find|look up|children of|drill|dead ends|knowledge|level census|encyclopedia|world engine|gate matrix)\b/;
-  if (informational.test(q.trim()) && !explicit.test(q)) return false;
+    /^\s*(define|definition of|what is|what are|what happens|how does|how do|how to|how can i|explain|describe|tell me about|search|find|look up|list|children of|drill|dead ends|knowledge|level census|encyclopedia|world engine|gate matrix)\b/;
+  if (informational.test(trimmed) && !explicit.test(q)) return false;
   if (explicit.test(q)) return true;
+  /* Softer action phrases, checked only after informational
+   * leads so "how do i connect my wallet" / "how do i earn
+   * yield" stay how-to topics, never refusals. */
+  if (/\bconnect (my|the|a) wallet\b|\bearn yield\b[^?.!]*\b(my|eth|btc|tokens?|crypto|\d)|\bput my (money|funds|eth|btc) into\b/.test(q)) {
+    return true;
+  }
   // Imperative financial verb + an object that makes it an action
   // on assets/money, not a topic ("swap desk", "trading work",
   // "transfer assets" as a title are topics; "swap my eth" acts).
+  // Wave5 verbs/objects: purchase/convert/liquidate/lend/
+  // borrow/redeem/harvest/compound/delegate/unlock/donate/
+  // invest/restake/dump/exchange/acquire + bitcoin/ethereum/
+  // position/airdrop/liquidity objects. Verb-object only for
+  // the noun-ambiguous ones, so "delegate voting", "unlock
+  // schedule", "exchange rate", "purchasing power" stay topics.
   const verbObject =
-    /\b(buy|sell|trade|swap|transfer|send|pay|withdraw|deposit|stake|unstake|claim|mint|burn|bridge|move)(?![a-z-])[^?.!]*\b(my|the|this|that|some|all|it|them|funds?|money|dollars?|eth|btc|tokens?|coins?|crypto|assets?|rewards?|nft|wallet|\d)/;
+    /\b(buy|sell|trade|swap|transfer|send|pay|withdraw|deposit|stake|unstake|restake|claim|mint|burn|bridge|move|purchase|acquire|convert|exchange|liquidate|lend|borrow|redeem|harvest|compound|delegate|unlock|donate|invest|dump)(?![a-z-])[^?.!]*\b(my|the|this|that|some|all|it|them|funds?|money|dollars?|eth|btc|bitcoin|ethereum|tokens?|coins?|crypto|assets?|rewards?|nft|wallet|position|airdrop|liquidity|\d)/;
   if (verbObject.test(q)) return true;
   // Bare imperative at the start: "buy bitcoin", "sell now".
-  return /^\s*(please\s+)?(buy|sell|trade|swap|transfer|withdraw|deposit|stake|unstake|mint|burn)(?![a-z-])/.test(q.trim());
+  // "short" only as a verb on an asset — "short selling" and
+  // "long and short positions" are topics, never refused.
+  if (/^\s*(please\s+)?short\s+(?!selling|positions?|squeeze)/.test(trimmed)) {
+    return true;
+  }
+  return /^\s*(please\s+)?(buy|sell|trade|swap|transfer|withdraw|deposit|stake|unstake|mint|burn|purchase|convert|liquidate)(?![a-z-])/.test(trimmed);
 }

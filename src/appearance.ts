@@ -441,38 +441,97 @@ export function contrastRatio(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
+/** Mix a hex colour toward pure black/white by t (0..1). Hue
+ * angle is preserved (neutral target), so a shaded alert/accent
+ * stays inside its colour-law meaning. */
+function mixHex(hex: string, target: '#000000' | '#FFFFFF', t: number): string {
+  const raw = hex.replace('#', '');
+  const full = raw.length === 3 ? raw.split('').map((c) => c + c).join('') : raw;
+  const to = target === '#FFFFFF' ? 255 : 0;
+  const parts = [0, 2, 4].map((i) => {
+    const v = parseInt(full.slice(i, i + 2), 16);
+    return Math.round(v + (to - v) * t).toString(16).padStart(2, '0');
+  });
+  return `#${parts.join('')}`.toUpperCase();
+}
+
+/** The pick itself when it already meets `min` against every
+ * background; otherwise the nearest shade toward black/white
+ * that does. Exported for the checker. Form only — a shade
+ * inside the meaning, never a reassignment. */
+export function readableShade(
+  hex: string,
+  backgrounds: string[],
+  min: number,
+  toward: '#000000' | '#FFFFFF',
+): string {
+  const bgs = backgrounds.filter((b) => HEX_COLOR.test(b));
+  if (!HEX_COLOR.test(hex) || bgs.length === 0) return hex;
+  if (bgs.every((b) => contrastRatio(hex, b) >= min)) return hex;
+  for (let t = 0.05; t <= 1.0001; t += 0.05) {
+    const shaded = mixHex(hex, toward, Math.min(1, t));
+    if (bgs.every((b) => contrastRatio(shaded, b) >= min)) return shaded;
+  }
+  return toward;
+}
+
 export function resolveTheme(s: AppearanceSettings): ThemeDef {
   const t = THEMES.find((x) => x.id === s.themeId) ?? THEMES[0];
-  if (t.id !== 'custom' || !s.customTheme) return t;
+  if (t.id !== 'custom' || !s.customTheme) {
+    /* Wave5: built-in accent-as-text must clear AA on surface2
+     * too (purple-star violet was 4.34:1 there). Shade-adjust
+     * only the theme accent; STATUS_COLORS.star — the colour
+     * law itself — is untouched, and every other built-in
+     * accent already passes and stands byte-identical. */
+    const toward = contrastRatio('#FFFFFF', t.bg) >= contrastRatio('#0B0D10', t.bg)
+      ? '#FFFFFF' : '#000000';
+    return {
+      ...t,
+      accent: readableShade(t.accent, [t.bg, t.surface, t.surface2], 4.5, toward),
+    };
+  }
   /* W3-5: a custom light background must not inherit white text
-   * (white-on-white cockpit). Wave4 closes the rest of the hole:
-   * the old luminance>0.35 branch left mid-tone backgrounds
-   * (#808080, #999999) with white text at ~3.9:1/2.9:1, and an
-   * accent pick equal to the bg rendered accent-as-text
-   * invisible. Daniel's bg/surface picks always stand, and his
-   * accent stands whenever it is readable; only derived chrome
-   * (text/muted/border) and an unreadable accent fall back, so
-   * text/muted/accent are >= WCAG AA 4.5:1 on the bg for ANY
-   * pick. Black-or-white text alone guarantees >= ~4.58:1. */
-  const { bg, surface } = s.customTheme;
+   * (white-on-white cockpit). Wave4 guaranteed text/muted/
+   * accent >= WCAG AA 4.5:1 on the bg for ANY pick. Wave5
+   * closes the surface hole Wave4 could not see: white surface
+   * on a black bg rendered white card text at 1.00:1, because
+   * cards sit on surface, not bg. Now the guarantee covers bg
+   * AND surface AND surface2 (= surface for custom, so no
+   * third tone can strand the text). Daniel's bg always
+   * stands; his surface stands whenever a text colour can read
+   * on both, and only an incompatible surface is shaded toward
+   * the bg until it can. His accent stands whenever readable
+   * on both, else it is shaded (hue preserved) — never
+   * silently swapped for a different colour. */
+  const { bg } = s.customTheme;
   const light = contrastRatio('#0B0D10', bg) >= contrastRatio('#FFFFFF', bg);
   const text = light ? '#0B0D10' : '#FFFFFF';
-  const muted = [light ? '#46505E' : '#B8B8B8', text]
-    .find((c) => contrastRatio(c, bg) >= 4.5) ?? text;
-  /* Blue command accent when it reads; on a mid-tone bg no blue
-   * reaches 4.5:1, so the last fallback is the text colour
-   * itself — monochrome chrome beats invisible chrome. */
-  const accent = [s.customTheme.accent, light ? '#0057D9' : '#00B7FF', text]
-    .find((c) => contrastRatio(c, bg) >= 4.5) ?? text;
+  const toward = light ? '#000000' : '#FFFFFF';
+  let surface = s.customTheme.surface;
+  if (contrastRatio(text, surface) < 4.5) {
+    /* Shade the surface toward the bg's pole (mixHex target is
+     * the bg side: dark bg pulls a light surface down). The
+     * endpoint is the pole itself, where text always reads. */
+    const pole = light ? '#FFFFFF' : '#000000';
+    for (let step = 0.05; step <= 1.0001; step += 0.05) {
+      const shaded = mixHex(s.customTheme.surface, pole, Math.min(1, step));
+      if (contrastRatio(text, shaded) >= 4.5) { surface = shaded; break; }
+      surface = shaded;
+    }
+  }
+  const surfaces = [bg, surface];
+  const muted = readableShade(light ? '#46505E' : '#B8B8B8', surfaces, 4.5, toward);
+  const accent = readableShade(s.customTheme.accent, surfaces, 4.5, toward);
   return {
     ...t,
     accent,
     surface,
+    surface2: surface,
     bg,
     text,
     muted,
     ...(light
-      ? { border: '#C9D2DE', surface2: surface, glow: 'rgba(0,87,217,0.25)' }
+      ? { border: '#C9D2DE', glow: 'rgba(0,87,217,0.25)' }
       : {}),
   };
 }
@@ -571,10 +630,21 @@ export function applyAppearance(raw: AppearanceSettings): void {
   set('--mti6-glow', t.glow);
   set('--mti6-star-glow', starGlowHex(s));
   set('--mti6-route', GLOBE_ROUTE_COLORS[s.globeRoute]);
-  set('--mti6-alert-normal', s.alertColors.normal);
-  set('--mti6-alert-warning', s.alertColors.warning);
-  set('--mti6-alert-critical', s.alertColors.critical);
-  set('--mti6-alert-success', s.alertColors.success);
+  /* Wave5: alert vars paint borders/shadows (non-text, WCAG
+   * 3:1) and the focus ring must be visible on the deck it
+   * sits on — amber was 1.66:1 and focus blue 2.07:1 on the
+   * light theme. Applied shades are guarded to >= 3:1 on bg +
+   * surface, hue/meaning preserved; a readable pick (every
+   * default on the dark deck) stands byte-identical. The
+   * stored pick is never rewritten — form at paint time only. */
+  const toward = contrastRatio('#FFFFFF', t.bg) >= contrastRatio('#0B0D10', t.bg)
+    ? '#FFFFFF' : '#000000';
+  const alertBg = [t.bg, t.surface];
+  set('--mti6-alert-normal', readableShade(s.alertColors.normal, alertBg, 3, toward));
+  set('--mti6-alert-warning', readableShade(s.alertColors.warning, alertBg, 3, toward));
+  set('--mti6-alert-critical', readableShade(s.alertColors.critical, alertBg, 3, toward));
+  set('--mti6-alert-success', readableShade(s.alertColors.success, alertBg, 3, toward));
+  set('--mti6-focus', readableShade('#00B7FF', alertBg, 3, toward));
   set('--mti6-win-radius', `${s.windowRadius}px`);
   set('--mti6-win-opacity', String(s.windowOpacity));
   set('--mti6-win-glow', String(s.windowGlow));

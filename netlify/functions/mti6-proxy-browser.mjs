@@ -37,7 +37,10 @@ export const BROWSER_FETCH_CAP_CHARS = 1500;
 export const BROWSER_FETCH_ALLOWLIST_VERSION = 1;
 export const BROWSER_FETCH_MAX_REDIRECTS = 3;
 
-const SECRET_SHAPE = /(api[_-]?key|secret|password|passwd|private[_-]?key|-----BEGIN [A-Z ]*PRIVATE KEY-----|sk-live-[a-z0-9]+|ghp_[a-z0-9]+|github_pat_[a-z0-9_]+|xox[baprs]-[a-z0-9-]+)/i;
+// Wave5: widened to parity with src/secret-pattern.ts SECRET_PATTERN
+// (seed phrase/mnemonic, sk-ant/proj, AIza, AKIA, JWT, Bearer shapes
+// were refused client-side but not at this binding gateway).
+const SECRET_SHAPE = /(api[_-]?key|secret|password|passwd|private[_-]?key|seed phrase|mnemonic|-----BEGIN [A-Z ]*PRIVATE KEY-----|sk-(live|ant|proj)-[a-z0-9_-]+|ghp_[a-z0-9]+|github_pat_[a-z0-9_]+|xox[baprs]-[a-z0-9-]+|AIza[a-z0-9_-]{10,}|AKIA[A-Z0-9]{16}|eyJ[a-z0-9_-]{10,}\.[a-z0-9_-]{10,}\.[a-z0-9_-]+|Bearer\s+[a-z0-9_.-]{16,})/i;
 
 function isPrivateAddress(address) {
   const v = isIP(address);
@@ -49,12 +52,25 @@ function isPrivateAddress(address) {
     if (a === 169 && b === 254) return true;
     if (a === 172 && b >= 16 && b <= 31) return true;
     if (a === 192 && b === 168) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true; // CGNAT 100.64/10 (Wave5 parity)
     if (a === 0) return true;
     return false;
   }
   if (v === 6) {
     const h = address.toLowerCase();
-    return h === "::1" || h.startsWith("fe80:") || h.startsWith("fc00:") || h.startsWith("fd00:") || h.startsWith("::ffff:127.") || h.startsWith("::ffff:10.") || h.startsWith("::ffff:192.168.");
+    if (h === "::1" || h === "::") return true;
+    if (/^fe[89ab][0-9a-f]:/.test(h)) return true; // link-local fe80::/10 (Wave5: fe81:: etc. too)
+    if (/^f[cd][0-9a-f]{2}:/.test(h)) return true; // unique-local fc00::/7 (Wave5: fd12:: etc. too)
+    // IPv4-mapped, dotted or hex form: judge by the embedded IPv4.
+    const mappedDotted = /^::ffff:(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/.exec(h);
+    if (mappedDotted) return isPrivateAddress(mappedDotted[1]);
+    const mappedHex = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(h);
+    if (mappedHex) {
+      const hi = parseInt(mappedHex[1], 16);
+      const lo = parseInt(mappedHex[2], 16);
+      return isPrivateAddress(`${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`);
+    }
+    return false;
   }
   return true; // unparseable is not trusted
 }
@@ -84,6 +100,21 @@ export function checkBrowserFetchAllowlist(rawUrl) {
   if (url.username || url.password) {
     return { ok: false, code: "REFUSED_SSRF_GUARD", reason: "URLs carrying credentials are refused." };
   }
+  // Wave5 parity with the client shape: non-default port is a
+  // different origin even on an allowlisted host (:443 normalises
+  // away in URL, so url.port is "" for the real HTTPS origin).
+  if (url.port !== "") {
+    return { ok: false, code: "REFUSED_SSRF_GUARD", reason: "Non-default ports are refused." };
+  }
+  // Wave5: secret-shaped host/path refused, never echoed/recorded.
+  if (SECRET_SHAPE.test(url.hostname) || SECRET_SHAPE.test(url.pathname)) {
+    return { ok: false, code: "REFUSED_SECRET_SHAPED", reason: "Secret-shaped URL content is refused and never recorded." };
+  }
+  // Wave5: encoded path separators are path confusion (a decoding
+  // fetcher could traverse out of the development scope).
+  if (/%(?:2f|5c|252f|255c|252e)/i.test(url.pathname)) {
+    return { ok: false, code: "REFUSED_SSRF_GUARD", reason: "Encoded path separators are refused (path-confusion guard)." };
+  }
   if (url.hostname === "github.com") {
     const path = url.pathname.replace(/\/+$/, "") || "/";
     const repoPath = `/${BROWSER_FETCH_REPO}`;
@@ -95,7 +126,8 @@ export function checkBrowserFetchAllowlist(rawUrl) {
     if (branchIdx >= 0) {
       const branch = segments[branchIdx + 1] ?? "";
       if (branch !== BROWSER_FETCH_ALLOWED_BRANCH) {
-        return { ok: false, code: "REFUSED_OFF_ALLOWLIST", reason: `Branch "${branch || "(none)"}" is outside the scope — development only. No main, no production.` };
+        // Wave5: never echo the branch segment into a recorded reason.
+      return { ok: false, code: "REFUSED_OFF_ALLOWLIST", reason: "Branch is outside the scope — development only. No main, no production." };
       }
     }
     return { ok: true, url, code: null, reason: "In allowlist (github.com, this repo, development context)." };
@@ -108,7 +140,8 @@ export function checkBrowserFetchAllowlist(rawUrl) {
     }
     return { ok: true, url, code: null, reason: "In allowlist (raw.githubusercontent.com, this repo, development)." };
   }
-  return { ok: false, code: "REFUSED_OFF_ALLOWLIST", reason: `Host ${url.hostname} is not on the closed Stage 0 allowlist.` };
+  // Wave5: never echo the host (a subdomain can carry a token).
+  return { ok: false, code: "REFUSED_OFF_ALLOWLIST", reason: "Host is not on the closed Stage 0 allowlist." };
 }
 
 function validatePayload(payload) {
@@ -154,6 +187,12 @@ export async function handleBrowserFetch(payload, deps = {}) {
     return fail("REFUSED_NO_MISSION", "browser.fetch requires an approved mission Work Ledger workId naming the fetch.", 400, "browser");
   }
 
+  // Wave5: a secret-shaped question is refused, never echoed in
+  // the envelope/record.
+  if (SECRET_SHAPE.test(question)) {
+    return fail("REFUSED_SECRET_SHAPED", "Secret-shaped question content is refused and never recorded.", 403, "browser");
+  }
+
   // Allowlist BEFORE resolving (SSRF guard).
   const allowed = checkBrowserFetchAllowlist(url);
   if (!allowed.ok) {
@@ -169,6 +208,13 @@ export async function handleBrowserFetch(payload, deps = {}) {
   if (addresses.some(isPrivateAddress)) {
     return fail("REFUSED_SSRF_GUARD", "The host resolves to a private/internal address — the fetch is refused (SSRF guard).", 403, "browser");
   }
+
+  // Wave5: query/fragment never reach the fetcher or any record
+  // (they can carry tokens). The allowlist judged the path; the
+  // fetchable/recordable form is path-only.
+  allowed.url.search = "";
+  allowed.url.hash = "";
+  const recordUrl = String(allowed.url);
 
   // Fetch with manual redirect handling: a redirect leaving the
   // allowlist ends the fetch with a refusal, not a follow.
@@ -202,6 +248,8 @@ export async function handleBrowserFetch(payload, deps = {}) {
       if (nextAddresses === null || nextAddresses.some(isPrivateAddress)) {
         return fail("REFUSED_SSRF_GUARD", "The redirect target resolves privately or cannot be resolved — the fetch is refused (SSRF guard).", 403, "browser");
       }
+      next.search = "";
+      next.hash = "";
       current = next;
       continue;
     }
@@ -228,7 +276,7 @@ export async function handleBrowserFetch(payload, deps = {}) {
   const excerpt = text.slice(0, BROWSER_FETCH_CAP_CHARS);
   return envelope(true, "browser", {
     url: String(current),
-    requestedUrl: url,
+    requestedUrl: recordUrl,
     excerpt,
     truncated: text.length > BROWSER_FETCH_CAP_CHARS,
     allowlistVersion: BROWSER_FETCH_ALLOWLIST_VERSION,

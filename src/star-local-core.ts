@@ -62,6 +62,10 @@ export function answerLocally(raw: string): string | null {
   // swap desk", "define staking") are not execution.
   if (starExecutionAsk(q))
     return 'I cannot execute that myself — no bot here can. The work the bots do ends at PREPARED on the capability ladder; the EXECUTE rung is the owner\'s own hand at the Swap Desk (Crypto Market screen), where he approves a prepared swap and signs it in his own wallet (DEX only, no KYC — D1/D2) (MONITOR \u2192 ANALYZE \u2192 RECOMMEND \u2192 PREPARE \u2192 OWNER APPROVAL \u2192 EXECUTE). Nothing was acted on.';
+  // Wave5: capability questions pass the classifier for an
+  // honest disabled answer, not a refusal-as-if-asked.
+  if (/(can you execute|do you execute|can star execute|execution disabled)/.test(q))
+    return 'No — execution is disabled by design. I answer from the records (local brain, DEMO-labelled); work ends at PREPARED and execution is the owner\'s own hand. Nothing was acted on.';
   const agiAnswer = agiDistrictAnswer(q);
   if (agiAnswer) return agiAnswer;
   const harvesterAnswer = harvesterRotationAnswer(q);

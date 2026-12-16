@@ -1,5 +1,5 @@
 // Lane 08 count/truth derivation — derives headline counts from code, compares to claims.
-// Claims (2026-12-15 save email): DEX58 53+2+3+0, API 84+7, screens 25, mobile 14, sweep 190.
+// Claims (Wave4 state at 9693a2b): DEX58 53+2+3+0, API 84+7, screens 25, mobile 23/25 after Wave5 integration (20/25 at 9693a2b), sweep 239 discovered at Wave5 integration.
 import { readFileSync, readdirSync } from 'node:fs';
 const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 let fail = 0;
@@ -27,7 +27,7 @@ check('menu world ids', (menu.match(/'[a-z-]+'/g) || []).length, 11);
 // Mobile sections
 const sections = read('mobile/src/data/sections.ts');
 const secIds = [...sections.matchAll(/id: '([a-z-]+)'/g)].map(m => m[1]);
-console.log(`     mobile section ids found: ${secIds.length} (matrix lane derives 4 tab + 10 stack = 14; see docs/MOBILE-PARITY-MATRIX-2026-12-15.md)`);
+check('mobile sections (4 tab + 19 stack, parity 23/25)', secIds.length, 23);
 // Sweep (I2 definition, 2026-12-15): the historical claim
 // 'sweep 190' is RETIRED — it had no definition on record and must
 // not be cited as measured. From now on "sweep N" means exactly:

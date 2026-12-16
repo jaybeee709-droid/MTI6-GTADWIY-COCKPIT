@@ -1,6 +1,6 @@
 # MTI6-GTADWIY-COCKPIT — START HERE 2026-12-14 (SELF-CONTAINED)
 
-> **Counts current as of 2026-12-15 (options leg + API Tier 14; base `43bd19d`, re-verify live head).** Count lines in the dated body/addenda below are superseded where they differ. Current: DEX58 53 live-leg + 2 structured + 3 gated/no-feed shell + 0 no-live-leg = 58; API panel 84 keyless + 7 keyed seams (separate); assigned-principal registry 91 entries / 82 wired (measured 2026-12-15 — catalog parts 19 + 49 + 23 = 91, `wired: true` 19 + 43 + 20 = 82; a different universe from the panel, and 84 + 7 = 91 is coincidence only); mobile 14 sections (4 tab + 10 stack); web screens 25. See `docs/COUNTS-REFRESH-2026-12-15.md`.
+> **Counts current as of 2026-12-15 Wave 4 integration (base `9693a2b`, re-verify live head).** Count lines in the dated body/addenda below are superseded where they differ. Current: DEX58 53 live-leg + 2 structured + 3 gated/no-feed shell + 0 no-live-leg = 58; API panel 84 keyless + 7 keyed seams (separate); assigned-principal registry 91 entries / 82 wired (measured 2026-12-15 — catalog parts 19 + 49 + 23 = 91, `wired: true` 19 + 43 + 20 = 82; a different universe from the panel, and 84 + 7 = 91 is coincidence only); mobile 20 sections (4 tab + 16 stack), parity 20/25; web screens 25; sweep 232 runner-discovered suites at `9693a2b`; Tier 15/16 candidates NOT_CONNECTED outside the 84+7 panel. See `docs/COUNTS-REFRESH-2026-12-15.md`.
 
 > **This document is written for a fresh chat / bot with ZERO prior context.**
 > Read it fully before acting. It is the pickup handoff as of 2026-12-14 (refreshed overnight Dec 14–15
@@ -238,7 +238,7 @@ and stop at the gates. — Dec 14, 2026*
 
 ## Overnight integration Dec 15, 2026 — pickup state
 
-Counts: DEX58 render truth **53 live-leg + 2 structured + 3 gated/no-feed + 0 no-live-leg = 58** (options leg wired); API panel **84 keyless + 7 keyed seams** (Tier 14); screens **25**; mobile sections **14**; smoke target 89/89; modes 31; bots 58/58; Angels 7; roster 20 (STAR+12 Tribes MANASSEH canonical/DAN alias+7 Angels); encyclopedia 2,784 UNVERIFIED.
+Counts: DEX58 render truth **53 live-leg + 2 structured + 3 gated/no-feed + 0 no-live-leg = 58** (options leg wired); API panel **84 keyless + 7 keyed seams** (Tier 14); screens **25**; mobile sections **20** (parity 20/25, Wave 4); sweep **232** discovered at `9693a2b`; smoke target 89/89; modes 31; bots 58/58; Angels 7; roster 20 (STAR+12 Tribes MANASSEH canonical/DAN alias+7 Angels); encyclopedia 2,784 UNVERIFIED.
 
 ### How the work is set up (owner instruction)
 - Parallel bot lanes: ~12 lanes sweet spot (20 chokes builds/OOM); each lane = own clone/branch off development, disjoint files, local commit only, never push.
