@@ -1,13 +1,21 @@
-/* Generates packages/knowledge-data/src/encyclopedia-data.ts MECHANICALLY from the frozen
- * canonical data files (js/data/encyclopedia-batch-a.js,
- * encyclopedia-canonical-60.js, encyclopedia-batch-b.js).
+/* Generates the encyclopedia core/index/barrel modules MECHANICALLY
+ * from the frozen canonical data files (js/data/encyclopedia-batch-a.js,
+ * encyclopedia-canonical-60.js, encyclopedia-batch-b.js,
+ * encyclopedia-batch-c.js, encyclopedia-subaction-b.js).
  *
  * The frozen datasets are never edited — this script only reads them.
  * Nothing is retyped: every title, definition, family link and parent
  * link in the output is copied from the frozen records. Run:
  *   node scripts/generate-encyclopedia-data.mjs
- * It asserts the recorded counts (28 families / 60 major activities /
- * 334 types / 404 strategies = 826) and reports link resolution. */
+ * It asserts the recorded census (28 families / 60 major activities /
+ * 334 types / 404 strategies / 1,014 actions / 944 sub-actions =
+ * 2,784) plus structural integrity (unique ids, known levels,
+ * parent-level order, resolved parents, recorded title+definition,
+ * UNVERIFIED in every frozen record) and refuses to write on drift.
+ * Wave7 lane D (2026-12-15): family definitions were previously
+ * dropped here (index carried ''), which made 28 recorded frozen
+ * definitions read as a content gap. They are now carried verbatim,
+ * like every other level; records stay UNVERIFIED. */
 import { readFileSync, writeFileSync } from 'node:fs';
 import vm from 'node:vm';
 
@@ -46,7 +54,7 @@ const actions = batchCRaw.filter((r) => r.level === 'ACTION');
 const subActions = subActionRaw.filter((r) => r.level === 'SUB_ACTION');
 
 const index = [
-  ...families.map((f) => ({ id: f.id, title: f.title, level: 'FAMILY', parent: '', definition: '' })),
+  ...familiesRaw.map((r) => ({ id: r.id, title: r.title, level: 'FAMILY', parent: '', definition: r.definition ?? '' })),
   ...majors.map((m) => ({ id: m.id, title: m.title, level: 'MAJOR_ACTIVITY', parent: m.family, definition: m.definition ?? '' })),
   ...batchBRaw.map((r) => ({
     id: r.id,
@@ -86,13 +94,47 @@ if (index.length !== 2784) problems.push(`index ${index.length} != 2784`);
 const badFamilyLinks = majors.filter((m) => !familyIds.has(m.family));
 if (badFamilyLinks.length) problems.push(`majors with unresolved family: ${badFamilyLinks.length}`);
 const allIds = new Set(index.map((e) => e.id));
+if (allIds.size !== index.length) problems.push(`duplicate ids: ${index.length - allIds.size}`);
 const unresolvedParents = batchBRaw.filter((r) => r.parentRef && !allIds.has(r.parentRef));
+if (unresolvedParents.length) {
+  problems.push(`batch B parentRef unresolved: ${unresolvedParents.length}`);
+}
 const unresolvedActionParents = [...batchCRaw, ...subActionRaw].filter((r) => r.parentRef && !allIds.has(r.parentRef));
 if (unresolvedActionParents.length) {
-  problems.push(`batch C parentRef unresolved: ${unresolvedActionParents.length}`);
+  problems.push(`batch C/sub-action parentRef unresolved: ${unresolvedActionParents.length}`);
 }
-const missingDefs = [...batchBRaw, ...batchCRaw, ...subActionRaw].filter((r) => !r.definition);
+const missingDefs = index.filter((e) => !e.definition || !e.definition.trim());
 if (missingDefs.length) problems.push(`records without a frozen definition: ${missingDefs.length}`);
+const missingTitles = index.filter((e) => !e.title || !e.title.trim());
+if (missingTitles.length) problems.push(`records without a title: ${missingTitles.length}`);
+// Level discipline: each frozen batch carries exactly its level(s);
+// a stray level would otherwise slip into the index uncounted.
+const levelChecks = [
+  ['batch A', familiesRaw, ['FAMILY']],
+  ['canonical 60', majorsRaw, ['MAJOR_ACTIVITY']],
+  ['batch B', batchBRaw, ['TYPE', 'STRATEGY']],
+  ['batch C', batchCRaw, ['ACTION']],
+  ['sub-action B', subActionRaw, ['SUB_ACTION']],
+];
+for (const [label, rows, allowed] of levelChecks) {
+  const stray = rows.filter((r) => !allowed.includes(r.level));
+  if (stray.length) problems.push(`${label} stray levels: ${stray.length}`);
+}
+// Parent-level order: every non-root's parent is exactly one drill
+// level above it (roots are the 28 families, parent '').
+const LEVEL_ORDER = ['FAMILY', 'MAJOR_ACTIVITY', 'TYPE', 'STRATEGY', 'ACTION', 'SUB_ACTION'];
+const byId = new Map(index.map((e) => [e.id, e]));
+const badParents = index.filter((e) => {
+  if (!e.parent) return e.level !== 'FAMILY';
+  const parent = byId.get(e.parent);
+  return !parent || LEVEL_ORDER.indexOf(parent.level) !== LEVEL_ORDER.indexOf(e.level) - 1;
+});
+if (badParents.length) problems.push(`parent-level mismatches: ${badParents.length}`);
+// Truth discipline: generation must never promote. Every frozen
+// record is UNVERIFIED; anything else is drift to rule on, not copy.
+const allRaw = [...familiesRaw, ...majorsRaw, ...batchBRaw, ...batchCRaw, ...subActionRaw];
+const promoted = allRaw.filter((r) => r.verificationStatus !== 'UNVERIFIED');
+if (promoted.length) problems.push(`frozen records not UNVERIFIED: ${promoted.length}`);
 console.log(`families=${families.length} majors=${majors.length} types=${types.length} strategies=${strategies.length} actions=${actions.length} subActions=${subActions.length} index=${index.length}`);
 console.log(`batch B parentRef unresolved: ${unresolvedParents.length}`);
 if (problems.length) {
@@ -130,15 +172,19 @@ export const ENCYCLOPEDIA_FAMILIES: EncyclopediaFamily[] = ${JSON.stringify(fami
 
 export const CANONICAL_60: CanonicalMajor[] = ${JSON.stringify(majors, null, 1)};
 
+/* families/majors DERIVED from the registries above; types/
+ * strategies/actions/subActions are the recorded Batch B/C census
+ * (no in-bundle registry arrays — never re-import blindly);
+ * total is the derived sum, never a hand-typed literal. */
+const ENCYCLOPEDIA_RECORDED = { types: ${types.length}, strategies: ${strategies.length}, actions: ${actions.length}, subActions: ${subActions.length} } as const;
 export const ENCYCLOPEDIA_COUNTS = {
-  families: ${families.length},
-  majors: ${majors.length},
-  types: ${types.length},
-  strategies: ${strategies.length},
-  actions: ${actions.length},
-  subActions: ${subActions.length},
-  total: ${index.length},
-} as const;
+  families: ENCYCLOPEDIA_FAMILIES.length,
+  majors: CANONICAL_60.length,
+  ...ENCYCLOPEDIA_RECORDED,
+  total: ENCYCLOPEDIA_FAMILIES.length + CANONICAL_60.length
+    + ENCYCLOPEDIA_RECORDED.types + ENCYCLOPEDIA_RECORDED.strategies
+    + ENCYCLOPEDIA_RECORDED.actions + ENCYCLOPEDIA_RECORDED.subActions,
+};
 `;
 
 const indexBody = `${header}

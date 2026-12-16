@@ -84,17 +84,33 @@ const LABELS = ['NOT_CONNECTED', 'SESSION_ONLY_NOT_PERSISTED', 'NO_DATA', 'UNMEA
 const census = LABELS.map((l) => [l, (mobileSrc.match(new RegExp(`\\b${l}\\b`, 'g')) ?? []).length]);
 
 if (process.argv.includes('--check')) {
+  // Wave6: derive, don't hardcode stale counts. A sibling lane
+  // moving parity (23/25 -> 25/25) must not break this guard or
+  // need a pin hunt; structural invariants are checked and the
+  // derived census is printed for the docs refresh.
   const fails = [];
   const ok = (cond, msg) => { console.log(`${cond ? 'PASS' : 'FAIL'}  ${msg}`); if (!cond) fails.push(msg); };
-  ok(sections.length === 23, `mobile sections = 23 (got ${sections.length})`);
-  ok(sections.filter((s) => s.kind === 'tab').length === 4, '4 content tabs');
-  ok(sections.filter((s) => s.kind === 'stack').length === 19, '19 stack sections');
-  ok(screenFiles.length === 24, `24 screen files = 23 sections + Sections deck (got ${screenFiles.length})`);
+  const dedicatedRows = rows.filter((r) => r.parity === 'DEDICATED');
+  const gapRows = rows.filter((r) => r.parity !== 'DEDICATED');
+  console.log(`derived: sections=${sections.length} (tab=${sections.filter((s) => s.kind === 'tab').length} stack=${sections.filter((s) => s.kind === 'stack').length}) parity=${dedicatedRows.length}/${worlds.length} gaps=${gapRows.map((r) => r.id).join(',') || 'none'} screens=${screenFiles.length} components=${componentFiles.length} modules=${kdFiles.length}`);
+  ok(sections.length > 0 && sections.length <= worlds.length, `mobile sections ${sections.length} within web worlds ${worlds.length}`);
+  ok(sections.filter((s) => s.kind === 'tab').length + sections.filter((s) => s.kind === 'stack').length === sections.length, 'tabs + stack = sections');
+  ok(screenFiles.length === sections.length + 1, `screen files = sections + Sections deck (${screenFiles.length} = ${sections.length} + 1)`);
   ok(sections.every((s) => (s.kind === 'tab' ? tabRoutes : stackRoutes).includes(s.target)), 'every section target registered in navigation types');
   ok(new Set(sections.map((s) => s.id)).size === sections.length, 'section ids unique');
-  ok(rows.filter((r) => r.parity === 'DEDICATED').length === 23, `dedicated parity 23/${worlds.length} (got ${rows.filter((r) => r.parity === 'DEDICATED').length})`);
+  ok(dedicatedRows.length + gapRows.length === worlds.length, `dedicated + embedded/gap = worlds (${dedicatedRows.length} + ${gapRows.length} = ${worlds.length})`);
+  const worldSectionIds = new Set(worlds.map((w) => ALIAS[w.id] ?? w.id));
+  ok(sections.every((s) => worldSectionIds.has(s.id)), `no orphan sections (every section maps to a web world; orphans: ${sections.filter((s) => !worldSectionIds.has(s.id)).map((s) => s.id).join(',') || 'none'})`);
+  // Wave6 integrated truth (mobile lane landed): derived census
+  // above must also equal the completed 25/25 state.
+  ok(sections.length === 25, `mobile sections = 25 (got ${sections.length})`);
+  ok(sections.filter((s) => s.kind === 'tab').length === 4, '4 content tabs');
+  ok(sections.filter((s) => s.kind === 'stack').length === 21, '21 stack sections');
+  ok(screenFiles.length === 26, `26 screen files = 25 sections + Sections deck (got ${screenFiles.length})`);
+  ok(dedicatedRows.length === 25, `dedicated parity 25/${worlds.length} (got ${dedicatedRows.length})`);
   ok(['money-radar', 'opportunity-dashboard', 'crypto-market'].every((id) => rows.find((r) => r.id === id)?.parity === 'DEDICATED'), 'wave5 trio dedicated (money-radar/opportunity-dashboard/crypto-market)');
-  ok(rows.filter((r) => r.parity !== 'DEDICATED').map((r) => r.id).sort().join(',') === 'data-analytics,web-bot-work', `remaining gaps exactly data-analytics + web-bot-work (got ${rows.filter((r) => r.parity !== 'DEDICATED').map((r) => r.id).join(',')})`);
+  ok(['web-bot-work', 'data-analytics'].every((id) => rows.find((r) => r.id === id)?.parity === 'DEDICATED'), 'wave6 pair dedicated (web-bot-work/data-analytics, last gaps)');
+  ok(gapRows.length === 0, `remaining gaps none, parity 25/25 (got ${gapRows.map((r) => r.id).join(',') || 'none'})`);
   ok(unexported.length === 0, `knowledge-data exports cover all ${kdFiles.length} modules (unexported: ${unexported.join(', ') || 'none'})`);
   ok(kdExports.every((e) => kdFiles.includes(e)), 'no export points at a missing module');
   ok(!/Build 1/.test(read('mobile/README.md')), 'mobile README carries no stale Build 1 claim');
@@ -148,8 +164,8 @@ ${census.map(([l, n]) => `- ${l}: ${n}`).join('\n')}
 
 - Galaxy install + restart persistence proof (kv/records/secrets measured
   states are only PERSISTED_NATIVE after a native probe on device).
-- Dedicated mobile sections for the GAP/EMBEDDED_ONLY worlds above need
-  their own MAP → REVIEW → AUTHORIZE; this matrix does not authorize them.
+- No GAP/EMBEDDED_ONLY worlds remain (25/25 dedicated, Wave 6); a
+  DEDICATED row is structure, not live data or on-device proof.
 - No native rebuild, EAS build, push, production, or account step is
   claimed or performed by this sweep.
 `);

@@ -19,10 +19,10 @@ export function GlobeMapColumnHead({ ctx }: { ctx: WorldGlobeCtx }) {
         <span className={ctx.transitQuery.state === 'ok' ? "px-2 py-0.5 rounded border border-[#00B7FF]/40 bg-[#00B7FF]/10 text-[#00B7FF]" : "px-2 py-0.5 rounded border border-white/15 bg-[#151515] text-[#B8B8B8]"}>
           Transitland Proxy:{' '}
           {ctx.transitQuery.state === 'ok'
-            ? `LIVE · ${ctx.transitStops.length} STOPS`
+            ? `SNAPSHOT · ${ctx.transitStops.length} STOPS (NOT POLLED)`
             : ctx.transitQuery.state === 'error'
               ? 'QUERY FAILED'
-              : 'READY (Not Polled)'}
+              : 'UNMEASURED — NOT QUERIED (NOT POLLED)'}
         </span>
         <span className="px-2 py-0.5 rounded border border-[#00B7FF]/40 bg-[#00B7FF]/10 text-[#00B7FF]">
           World Engine: {WORLD_ENGINE_STATS.nodeCount} Nodes (frozen)

@@ -196,7 +196,7 @@ export function useGlobeDisasters({ mapView }: { mapView: MapViewReport }) {
         : `NWS AT CENTRE: ${nws.recs.length} SEVERE ALERT${nws.recs.length === 1 ? '' : 'S'}${nws.skipped > 0 ? ` · ${nws.skipped} WITHOUT A MAPPABLE AREA NOT PLACED` : ''}`;
     setDisasterQuery({
       state: 'ok',
-      message: `LIVE · ${gdacsPart} · ${nwsPart}`,
+      message: `SNAPSHOT · ${gdacsPart} · ${nwsPart}`,
       fetchedAt: Date.now(),
     });
   };

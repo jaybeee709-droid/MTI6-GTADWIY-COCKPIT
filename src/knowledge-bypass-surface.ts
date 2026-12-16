@@ -81,12 +81,22 @@ export function isWorkforcePatternPath(path: string): boolean {
 /** Classify a candidate importer path against the pin.
  *  Unpinned workforce-pattern => 'unpinned-workforce' (refuse);
  *  unpinned anything else => 'unpinned' (needs a ruling + pin). */
+/** Normalize a candidate path before classification (Wave6):
+ *  './src/x', 'src//x', backslash separators, and a leading '/'
+ *  must not evade the pin or the workforce pattern. */
+export function normalizeImporterPath(path: string): string {
+  if (typeof path !== 'string') return '';
+  return path.replace(/\\/g, '/').replace(/\/{2,}/g, '/')
+    .replace(/^\.\//, '').replace(/^\//, '');
+}
+
 export function classifyKnowledgeImporter(
   path: string,
 ): KnowledgeImporterClass | 'unpinned-workforce' | 'unpinned' {
-  const pinned = KNOWLEDGE_DIRECT_IMPORTERS.find((i) => i.path === path);
+  const normalized = normalizeImporterPath(path);
+  const pinned = KNOWLEDGE_DIRECT_IMPORTERS.find((i) => i.path === normalized);
   if (pinned) return pinned.classification;
-  return isWorkforcePatternPath(path) ? 'unpinned-workforce' : 'unpinned';
+  return isWorkforcePatternPath(normalized) ? 'unpinned-workforce' : 'unpinned';
 }
 
 /* --- Wave5 evidence depth (2026-12-15, base 9693a2b) ---
@@ -132,7 +142,29 @@ export const KNOWLEDGE_ADJACENT_IMPORTERS: readonly KnowledgeAdjacentImporter[] 
 export const KNOWLEDGE_EVASION_CHANNELS = {
   dynamicImportOrRequire: 0,
   directPackageEncyclopediaImportFromSrc: 0,
+  /* Wave6 channels, measured zero at e2056f6: */
+  workersOrNetlifyEncyclopediaImport: 0,
+  defaultOrNamespaceEncyclopediaImport: 0,
+  dynamicImportOrRequireOutsideSrc: 0,
 } as const;
+
+/** Legacy JS encyclopedia batches loaded for side effects by
+ *  the World Engine bridge — a separate ungated channel from
+ *  the TS source data, pinned exact (Wave6). Owner surface;
+ *  retiring the legacy batches is its own slice. */
+export const KNOWLEDGE_LEGACY_JS_SIDE_EFFECT_IMPORTS: readonly {
+  path: string;
+  specifiers: readonly string[];
+}[] = [
+  {
+    path: 'src/world-engine-bridge.ts',
+    specifiers: [
+      '../js/data/encyclopedia-batch-a.js',
+      '../js/data/encyclopedia-batch-b.js',
+      '../js/data/encyclopedia-canonical-60.js',
+    ],
+  },
+] as const;
 
 export interface RemainderReachability {
   importer: string;
@@ -167,11 +199,74 @@ export const REMAINDER_REACHABILITY: readonly RemainderReachability[] = [
   },
 ] as const;
 
+/* --- Wave6 evidence depth (2026-12-15, base e2056f6) ---
+ * The Wave4/5 pins covered src/ only. Two importer populations
+ * sat outside the pin: mobile/ (importing packages/knowledge-
+ * data encyclopedia modules directly, including the mobile STAR
+ * local brain reading the whole index) and package-internal
+ * consumers inside packages/knowledge-data itself. Both are
+ * now pinned exact-set + symbols. Classification is still a
+ * claim, not a grant, and F2-OPEN-1 stays OPEN: the mobile
+ * STAR read joins the parked ruling question, it is not
+ * blessed here. */
+
+export type KnowledgeExternalImporterClass =
+  | 'mobile-owner-surface'
+  | 'mobile-star'
+  | 'package-internal';
+
+export interface KnowledgeExternalImporter {
+  path: string;
+  module: string;
+  classification: KnowledgeExternalImporterClass;
+  symbols: readonly string[];
+  note: string;
+}
+
+/** Every mobile/ import of a packages encyclopedia module. */
+export const KNOWLEDGE_MOBILE_IMPORTERS: readonly KnowledgeExternalImporter[] = [
+  { path: 'mobile/src/data/registry.ts', module: 'encyclopedia-core', classification: 'mobile-owner-surface', symbols: ['ENCYCLOPEDIA_COUNTS'], note: 'Mobile registry counts; ungated, allowlisted by name only.' },
+  { path: 'mobile/src/screens/EncyclopediaScreen.tsx', module: 'encyclopedia-core', classification: 'mobile-owner-surface', symbols: ['ENCYCLOPEDIA_COUNTS'], note: 'Mobile owner encyclopedia screen.' },
+  { path: 'mobile/src/screens/EncyclopediaScreen.tsx', module: 'encyclopedia-explorer', classification: 'mobile-owner-surface', symbols: ['ENCYCLOPEDIA_LEVELS', 'ancestryOf', 'citationOf', 'descendantCensus', 'encyclopediaChildrenOf', 'provenanceOf', 'relatedOf', 'searchEncyclopedia', 'searchFacets', 'verificationChecklist', 'EncyclopediaLevel'], note: 'Mobile owner encyclopedia screen; widest mobile ungated read.' },
+  { path: 'mobile/src/screens/EncyclopediaScreen.tsx', module: 'encyclopedia-evidence-depth', classification: 'mobile-owner-surface', symbols: ['depthHeadline'], note: 'Mobile owner encyclopedia screen.' },
+  { path: 'mobile/src/screens/KnowledgeScreen.tsx', module: 'encyclopedia-data', classification: 'mobile-owner-surface', symbols: ['ENCYCLOPEDIA_COUNTS'], note: 'Mobile owner knowledge screen; counts only.' },
+  { path: 'mobile/src/star/localBrain.ts', module: 'encyclopedia-data', classification: 'mobile-star', symbols: ['ENCYCLOPEDIA_COUNTS', 'ENCYCLOPEDIA_INDEX'], note: 'OPEN-adjacent: mobile STAR local brain (DEMO) gate-checks counts, then reads ENCYCLOPEDIA_INDEX directly — a whole-index read no gated query kind offers. Parked with the F2-OPEN-1 ruling; not blessed, not rewired here.' },
+] as const;
+
+/** Every packages/knowledge-data-internal encyclopedia import.
+ *  Inside the data package the gate cannot apply (the package
+ *  is the source home), but the set is pinned so a new internal
+ *  consumer — especially a STAR/workforce-shaped one — is a
+ *  visible record change, never silent growth. */
+export const KNOWLEDGE_PACKAGE_INTERNAL_IMPORTERS: readonly KnowledgeExternalImporter[] = [
+  { path: 'packages/knowledge-data/src/encyclopedia-data.ts', module: 'encyclopedia-core', classification: 'package-internal', symbols: ['*'], note: 'Source re-export.' },
+  { path: 'packages/knowledge-data/src/encyclopedia-data.ts', module: 'encyclopedia-index', classification: 'package-internal', symbols: ['*'], note: 'Source re-export.' },
+  { path: 'packages/knowledge-data/src/encyclopedia-evidence-depth.ts', module: 'encyclopedia-data', classification: 'package-internal', symbols: ['ENCYCLOPEDIA_INDEX'], note: 'Evidence depth derivation.' },
+  { path: 'packages/knowledge-data/src/encyclopedia-evidence-depth.ts', module: 'encyclopedia-explorer', classification: 'package-internal', symbols: ['ancestryOf'], note: 'Evidence depth derivation.' },
+  { path: 'packages/knowledge-data/src/encyclopedia-evidence-depth.ts', module: 'encyclopedia-evidence', classification: 'package-internal', symbols: ['CATEGORY_MAPPING_CANDIDATES', 'categoryCoverage', 'ProtocolIndexRow'], note: 'Evidence depth derivation.' },
+  { path: 'packages/knowledge-data/src/encyclopedia-evidence.ts', module: 'encyclopedia-data', classification: 'package-internal', symbols: ['ENCYCLOPEDIA_INDEX', 'EncyclopediaIndexEntry'], note: 'Evidence derivation.' },
+  { path: 'packages/knowledge-data/src/encyclopedia-evidence.ts', module: 'encyclopedia-explorer', classification: 'package-internal', symbols: ['ancestryOf', 'EncyclopediaLevel'], note: 'Evidence derivation.' },
+  { path: 'packages/knowledge-data/src/encyclopedia-explorer.ts', module: 'encyclopedia-data', classification: 'package-internal', symbols: ['ENCYCLOPEDIA_COUNTS', 'ENCYCLOPEDIA_INDEX', 'EncyclopediaIndexEntry'], note: 'Explorer derivation over source index.' },
+  { path: 'packages/knowledge-data/src/encyclopedia-index.ts', module: 'encyclopedia-core', classification: 'package-internal', symbols: ['EncyclopediaIndexEntry'], note: 'Type-only index entry.' },
+  { path: 'packages/knowledge-data/src/encyclopedia-provenance.ts', module: 'encyclopedia-data', classification: 'package-internal', symbols: ['EncyclopediaIndexEntry'], note: 'Type-only provenance.' },
+  { path: 'packages/knowledge-data/src/encyclopedia-provenance.ts', module: 'encyclopedia-evidence', classification: 'package-internal', symbols: ['EVIDENCE_SOURCE', 'normalizeIdentity', 'slugifyIdentity', 'EvidenceMatchState', 'ProtocolIndexLookup', 'ProtocolIndexRow'], note: 'Provenance derivation.' },
+  { path: 'packages/knowledge-data/src/global-search.ts', module: 'encyclopedia-data', classification: 'package-internal', symbols: ['ENCYCLOPEDIA_INDEX', 'ENCYCLOPEDIA_COUNTS'], note: 'Search index derivation.' },
+  { path: 'packages/knowledge-data/src/lifecycle-data.ts', module: 'encyclopedia-core', classification: 'package-internal', symbols: ['CANONICAL_60', 'ENCYCLOPEDIA_FAMILIES'], note: 'Lifecycle derivation.' },
+  { path: 'packages/knowledge-data/src/star-knowledge-integrity.ts', module: 'encyclopedia-data', classification: 'package-internal', symbols: ['CANONICAL_60', 'ENCYCLOPEDIA_COUNTS', 'ENCYCLOPEDIA_FAMILIES', 'ENCYCLOPEDIA_INDEX'], note: 'STAR integrity audit derivation; same 4 symbols as the OPEN remainder, inside the source package.' },
+  { path: 'packages/knowledge-data/src/structured-depth.ts', module: 'encyclopedia-core', classification: 'package-internal', symbols: ['CANONICAL_60', 'ENCYCLOPEDIA_COUNTS', 'ENCYCLOPEDIA_FAMILIES'], note: 'Structured depth derivation.' },
+  { path: 'packages/knowledge-data/src/structured-two-depth.ts', module: 'encyclopedia-data', symbols: ['ENCYCLOPEDIA_COUNTS'], classification: 'package-internal', note: 'Structured depth derivation.' },
+] as const;
+
 /** Derived evidence summary for reports/checker. Never hand-set. */
 export function f2Open1Evidence(): {
   state: 'OPEN' | 'OWNER_SURFACES_ONLY';
+  enforcement: 'OFF';
   directImporters: number;
   adjacentImporters: number;
+  mobileImporters: number;
+  mobileStarImporters: readonly string[];
+  packageInternalImporters: number;
+  legacyJsSideEffectSpecifiers: number;
   remainder: readonly string[];
   remainderSymbols: readonly string[];
   gatedEncyclopediaQueryKinds: readonly string[];
@@ -180,8 +275,16 @@ export function f2Open1Evidence(): {
   const remainder = f2Open1Remainder();
   return {
     state: f2Open1State(),
+    enforcement: 'OFF',
     directImporters: KNOWLEDGE_DIRECT_IMPORTERS.length,
     adjacentImporters: KNOWLEDGE_ADJACENT_IMPORTERS.length,
+    mobileImporters: KNOWLEDGE_MOBILE_IMPORTERS.length,
+    mobileStarImporters: KNOWLEDGE_MOBILE_IMPORTERS
+      .filter((i) => i.classification === 'mobile-star')
+      .map((i) => i.path),
+    packageInternalImporters: KNOWLEDGE_PACKAGE_INTERNAL_IMPORTERS.length,
+    legacyJsSideEffectSpecifiers: KNOWLEDGE_LEGACY_JS_SIDE_EFFECT_IMPORTS
+      .reduce((n, e) => n + e.specifiers.length, 0),
     remainder: remainder.map((i) => i.path),
     remainderSymbols: [...new Set(remainder.flatMap((i) => i.symbols))].sort(),
     gatedEncyclopediaQueryKinds: ['byId', 'children', 'title', 'counts'],

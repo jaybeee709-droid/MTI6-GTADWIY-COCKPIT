@@ -1,6 +1,7 @@
 /* Intelligence Fabric evidence/coverage audit (Lane 06b
  * depth-2, extended wave2-F depth-3, Wave3 W3-3 depth-4,
  * Wave4 DEX-INTEL5 depth-5, Wave5 DEX-INTEL6 depth-6,
+ * Wave6 DEX-INTEL DEPTH7 depth-7,
  * 2026-12-15). Pure, deterministic, read-only census
  * over intelOpportunities() — shared web + Expo mobile home.
  *
@@ -254,6 +255,35 @@ export interface IntelEvidenceAudit {
   truthProfitability: {
     truth: string; profitability: ComponentState; records: number;
   }[];
+  /* ---- depth-7 extensions (Wave6 DEX-INTEL DEPTH7) ---- */
+  /** Index = number of BLOCKED components (0..5) on the record,
+   *  plus joint BLOCKED census for every component pair.
+   *  BLOCKED is a lock recorded, never a score. */
+  blockedHistogram: number[];
+  coBlocked: { pair: string; bothBlocked: number }[];
+  /** Index = UNKNOWN+BLOCKED components (0..5): records that are
+   *  not measured in the STRONG/MODERATE/WEAK sense. UNKNOWN and
+   *  BLOCKED stay distinct states; this only counts how many
+   *  components are neither, it never merges their meaning. */
+  nonMeasuredHistogram: number[];
+  /** Truth x lane cross-tab, sorted. Truth carried unchanged. */
+  truthByLane: { lane: IntelLane; truth: string; records: number }[];
+  /** Every canonical seat x lane proposal census (12 x 2, zeros
+   *  measured): a proposal names a seat, it assigns nobody. */
+  tribeByLane: { tribe: string; lane: IntelLane; proposals: number }[];
+  /** State-tuple group-size shape: distinct tuples by how many
+   *  records share them. Sameness of recorded shape only. */
+  tupleGroupSizes: {
+    groupSize: number; distinctTuples: number; records: number;
+  }[];
+  /** Evidence-length median/total per component (depth-5 gave
+   *  min/max/empty). Length is presence/shape, not strength. */
+  evidenceLengthShape: Record<IntelComponentKey, {
+    records: number; medianChars: number; totalChars: number;
+  }>;
+  /** Denied actions beyond the required five, counted as
+   *  recorded. An empty list is a measured zero, not missing. */
+  deniedExtraActions: { action: string; records: number }[];
   violations: string[];
   integrity: 'INTACT' | 'VIOLATIONS_FOUND';
   note: string;
@@ -618,6 +648,117 @@ export function intelEvidenceAudit(
       !== opps.length)
     violations.push('truth-profitability-sum');
 
+  // Depth-7 joint/shape census (Wave6 DEX-INTEL DEPTH7):
+  // measured counts of recorded states/texts only, same
+  // discipline. BLOCKED and UNKNOWN are counted, never merged
+  // in meaning, never scored, never $0.
+  const blockedHistogram = [0, 0, 0, 0, 0, 0];
+  const nonMeasuredHistogram = [0, 0, 0, 0, 0, 0];
+  for (const o of opps) {
+    const states = INTEL_COMPONENT_KEYS.map((k) => o.components?.[k]?.state);
+    blockedHistogram[states.filter((s) => s === 'BLOCKED').length] += 1;
+    nonMeasuredHistogram[states.filter(
+      (s) => s === 'UNKNOWN' || s === 'BLOCKED').length] += 1;
+  }
+  if (blockedHistogram.reduce((a, c) => a + c, 0) !== opps.length ||
+      blockedHistogram[0] !== opps.length - gapProfile.anyBlocked)
+    violations.push('blocked-histogram-sum');
+  if (nonMeasuredHistogram.reduce((a, c) => a + c, 0) !== opps.length ||
+      nonMeasuredHistogram[0] !== gapProfile.fullyMeasured)
+    violations.push('non-measured-histogram-sum');
+  const coBlocked: { pair: string; bothBlocked: number }[] = [];
+  for (let i = 0; i < INTEL_COMPONENT_KEYS.length; i += 1) {
+    for (let j = i + 1; j < INTEL_COMPONENT_KEYS.length; j += 1) {
+      const a = INTEL_COMPONENT_KEYS[i];
+      const b = INTEL_COMPONENT_KEYS[j];
+      const bothBlocked = opps.filter((o) =>
+        o.components?.[a]?.state === 'BLOCKED'
+        && o.components?.[b]?.state === 'BLOCKED').length;
+      coBlocked.push({ pair: `${a}+${b}`, bothBlocked });
+      if (bothBlocked > Math.min(
+        components[a].blocked, components[b].blocked))
+        violations.push(`co-blocked-exceeds-marginal:${a}+${b}`);
+    }
+  }
+  const truthLaneMap = new Map<string, number>();
+  for (const o of opps) {
+    const k = `${o.lane}|${o.truth}`;
+    truthLaneMap.set(k, (truthLaneMap.get(k) ?? 0) + 1);
+  }
+  const truthByLane = [...truthLaneMap.entries()]
+    .map(([k, records]) => {
+      const [lane, truth] = k.split('|');
+      return { lane: lane as IntelLane, truth, records };
+    })
+    .sort((a, b) => a.lane.localeCompare(b.lane)
+      || a.truth.localeCompare(b.truth));
+  if (truthByLane.reduce((acc, r) => acc + r.records, 0) !== opps.length ||
+      INTEL_LANES.some((lane) => truthByLane
+        .filter((r) => r.lane === lane)
+        .reduce((acc, r) => acc + r.records, 0)
+        !== (byLane.get(lane)?.opportunities ?? 0)))
+    violations.push('truth-by-lane-sum');
+  const tribeByLane = (CANONICAL_TRIBE as readonly string[]).flatMap(
+    (tribe) => INTEL_LANES.map((lane) => ({
+      tribe, lane,
+      proposals: opps.filter((o) => o.lane === lane
+        && o.assignmentProposal?.tribe === tribe).length,
+    })));
+  if (tribeByLane.reduce((acc, r) => acc + r.proposals, 0) !== opps.length ||
+      tribeByLane.length !== CANONICAL_TRIBE.length * INTEL_LANES.length)
+    violations.push('tribe-by-lane-sum');
+  const groupSizeMap = new Map<number, number>();
+  for (const size of tupleCounts.values())
+    groupSizeMap.set(size, (groupSizeMap.get(size) ?? 0) + 1);
+  const tupleGroupSizes = [...groupSizeMap.entries()]
+    .map(([groupSize, distinctTuples]) => ({
+      groupSize, distinctTuples, records: groupSize * distinctTuples,
+    }))
+    .sort((a, b) => a.groupSize - b.groupSize);
+  if (tupleGroupSizes.reduce((acc, r) => acc + r.distinctTuples, 0)
+        !== stateTuples.distinct ||
+      tupleGroupSizes.reduce((acc, r) => acc + r.records, 0) !== opps.length)
+    violations.push('tuple-group-size-sum');
+  const medianCharsOf = (xs: number[]): number => {
+    if (!xs.length) return 0;
+    const s = [...xs].sort((a, b) => a - b);
+    const mid = Math.floor(s.length / 2);
+    return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+  };
+  const evidenceLengthShape = Object.fromEntries(
+    INTEL_COMPONENT_KEYS.map((key) => {
+      const lens = opps.map(
+        (o) => (o.components?.[key]?.evidence ?? '').trim().length);
+      return [key, {
+        records: lens.length,
+        medianChars: medianCharsOf(lens),
+        totalChars: lens.reduce((a, c) => a + c, 0),
+      }];
+    })) as IntelEvidenceAudit['evidenceLengthShape'];
+  for (const key of INTEL_COMPONENT_KEYS) {
+    const shape = evidenceLengthShape[key];
+    const bounds = evidenceLengths[key];
+    if (shape.records !== opps.length ||
+        shape.medianChars < bounds.minChars ||
+        shape.medianChars > bounds.maxChars ||
+        shape.totalChars < bounds.minChars * shape.records ||
+        shape.totalChars > bounds.maxChars * shape.records)
+      violations.push(`evidence-length-shape-impossible:${key}`);
+  }
+  const extraDeniedMap = new Map<string, number>();
+  for (const o of opps) {
+    for (const action of new Set(o.assignmentProposal?.denied ?? [])) {
+      if ((DENIED_REQUIRED as readonly string[]).includes(action)) continue;
+      extraDeniedMap.set(action, (extraDeniedMap.get(action) ?? 0) + 1);
+    }
+  }
+  const deniedExtraActions = [...extraDeniedMap.entries()]
+    .map(([action, records]) => ({ action, records }))
+    .sort((a, b) => b.records - a.records
+      || a.action.localeCompare(b.action));
+  if (deniedExtraActions.some((r) => r.records > opps.length))
+    violations.push('denied-extra-action-census-impossible');
+
   // Ranking integrity, measured on rankIntel's own output.
   const ranked = rankIntel(opps);
   const rankedIds = ranked.map((o) => o.id).join('\n');
@@ -781,6 +922,14 @@ export function intelEvidenceAudit(
     deniedActions,
     evidenceReuseAcrossComponents,
     truthProfitability,
+    blockedHistogram,
+    coBlocked,
+    nonMeasuredHistogram,
+    truthByLane,
+    tribeByLane,
+    tupleGroupSizes,
+    evidenceLengthShape,
+    deniedExtraActions,
     violations,
     integrity: violations.length === 0 ? 'INTACT' : 'VIOLATIONS_FOUND',
     note: 'Measured census of recorded states only. UNKNOWN counted as UNKNOWN, never $0; '
@@ -798,6 +947,11 @@ export function intelEvidenceAudit(
       + 'Depth-6: quadruple/all-five UNKNOWN census, state tuples by lane, '
       + 'ranked identical-tuple runs, per-action denied census, evidence reuse '
       + 'across components (template shape, never corroboration), and the '
-      + 'truth x profitability cross-tab — counts only, UNKNOWN never $0.',
+      + 'truth x profitability cross-tab — counts only, UNKNOWN never $0. '
+      + 'Depth-7: BLOCKED and UNKNOWN+BLOCKED histograms, co-BLOCKED '
+      + 'pairs, truth x lane and Tribe x lane proposal censuses, '
+      + 'state-tuple group-size shape, evidence-length median/total, '
+      + 'and denied actions beyond the required five — counts only, '
+      + 'a proposal assigns nobody, BLOCKED is a lock not a score.',
   };
 }

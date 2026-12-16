@@ -20,6 +20,17 @@
  * PERSISTED_NATIVE where expo-sqlite opened on-device, honest
  * SESSION_ONLY_NOT_PERSISTED fallback where it did not.
  *
+ * Wave 8 depth (observation integrity): stored records are
+ * re-validated at read time, not trusted because they sit in
+ * storage. A signal that could not have minted here — STALE/
+ * NO_DATA freshness, an out-of-scope asset, a board/signal-type
+ * mismatch, a future timestamp, or a return/APY/score field —
+ * is quarantined: excluded from signals/candidates and counted
+ * in quarantinedRecords, never silently shown as an observation.
+ * Candidates derive board/freshness from the NEWEST signal per
+ * asset (storage order is not evidence). Scan history with a
+ * nonzero dispatch is likewise quarantined (dispatch is 0).
+ *
  * Named debt: signal/board type shapes mirror the canonical web
  * vocabulary (src/money-radar-types.ts) locally because that
  * module is entangled with web stores; no canonical data copied.
@@ -91,6 +102,9 @@ export interface ScanState {
   attribution: string;
   execution: 'DISABLED';
   dispatched: 0;
+  /** Stored signal/history records that failed read-time
+   * validation and were excluded (measured, never hidden). */
+  quarantinedRecords: number;
 }
 
 export interface ScanResult extends ScanState {
@@ -123,20 +137,104 @@ export function boardStateAt(signal: RadarSignal, now: number): BoardState {
   return signal.boardState;
 }
 
-function loadSignals(): RadarSignal[] {
-  const parsed = readJson<RadarSignal[]>(SIGNALS_KEY);
-  return Array.isArray(parsed) ? parsed.filter((s) => s && typeof s.id === 'string') : [];
+/* Fields an observation record must never carry: a numeric
+ * return/APY/score would be a figure the evidence does not
+ * carry, so its presence quarantines the whole record. */
+const FORBIDDEN_KEYS = new Set([
+  'return', 'returns', 'apy', 'apr', 'yield', 'score', 'rating',
+  'weight', 'probability', 'expectedreturn', 'expectedgross',
+  'profit', 'pnl', 'winrate', 'confidence',
+]);
+export function hasForbiddenObservationKey(value: unknown): boolean {
+  if (!value || typeof value !== 'object') return false;
+  if (Array.isArray(value)) return value.some(hasForbiddenObservationKey);
+  return Object.entries(value as Record<string, unknown>).some(
+    ([k, v]) =>
+      FORBIDDEN_KEYS.has(k.toLowerCase().replace(/[^a-z]/g, '')) ||
+      hasForbiddenObservationKey(v),
+  );
+}
+
+function isRadarSignal(value: unknown): value is RadarSignal {
+  if (!value || typeof value !== 'object' || hasForbiddenObservationKey(value)) return false;
+  const s = value as Record<string, unknown>;
+  const boardOk =
+    s.signalType === 'PRICE_SURGE'
+      ? s.boardState === 'HOT' || s.boardState === 'GROWING'
+      : s.signalType === 'PRICE_DROP'
+        ? s.boardState === 'HOT' || s.boardState === 'DECLINING'
+        : false;
+  return (
+    typeof s.id === 'string' && s.id.length > 0 &&
+    typeof s.source === 'string' && s.source.length > 0 &&
+    (SCAN_SYMBOLS as readonly string[]).includes(s.asset as string) &&
+    boardOk &&
+    typeof s.observedAt === 'number' && Number.isFinite(s.observedAt) && s.observedAt > 0 &&
+    Array.isArray(s.evidence) && s.evidence.length > 0 &&
+    s.evidence.every((e) => typeof e === 'string' && e.length > 0) &&
+    s.evidenceCount === 2 && s.sourceCount === 1 &&
+    s.supportStatus === 'OBSERVED' &&
+    /* Mint rule at the read boundary too: only LIVE/CACHED
+     * observations mint, so STALE/NO_DATA freshness on a stored
+     * signal means it did not mint here. */
+    (s.freshness === 'LIVE' || s.freshness === 'CACHED')
+  );
+}
+
+function isScanHistoryEntry(value: unknown): value is ScanHistoryEntry {
+  if (!value || typeof value !== 'object' || hasForbiddenObservationKey(value)) return false;
+  const e = value as Record<string, unknown>;
+  return (
+    e.kind === 'SCAN' &&
+    typeof e.at === 'number' && Number.isFinite(e.at) && e.at > 0 &&
+    ['LIVE', 'CACHED', 'STALE', 'NO_DATA'].includes(e.freshness as string) &&
+    (e.code === null || typeof e.code === 'string') &&
+    Number.isInteger(e.newSignals) && (e.newSignals as number) >= 0 &&
+    Number.isInteger(e.totalSignals) && (e.totalSignals as number) >= 0 &&
+    e.dispatched === 0 &&
+    typeof e.note === 'string'
+  );
+}
+
+interface SignalStore { signals: RadarSignal[]; quarantined: number }
+function loadSignalStore(now?: number): SignalStore {
+  const parsed = readJson<unknown[]>(SIGNALS_KEY);
+  if (!Array.isArray(parsed)) return { signals: [], quarantined: 0 };
+  const valid = parsed.filter(isRadarSignal);
+  /* A future-dated observation has not happened; quarantine it
+   * at read time rather than ageing it as HOT/LIVE. */
+  const present = now === undefined ? valid : valid.filter((s) => s.observedAt <= now);
+  const sorted = [...present].sort(
+    (a, b) => b.observedAt - a.observedAt || a.id.localeCompare(b.id),
+  );
+  const seen = new Set<string>();
+  const deduped = sorted.filter((s) => (seen.has(s.id) ? false : (seen.add(s.id), true)));
+  return { signals: deduped, quarantined: parsed.length - deduped.length };
+}
+function loadSignals(now?: number): RadarSignal[] {
+  return loadSignalStore(now).signals;
+}
+interface HistoryStore { history: ScanHistoryEntry[]; quarantined: number }
+function loadHistoryStore(): HistoryStore {
+  const parsed = readJson<unknown[]>(HISTORY_KEY);
+  if (!Array.isArray(parsed)) return { history: [], quarantined: 0 };
+  const history = parsed.filter(isScanHistoryEntry);
+  return { history, quarantined: parsed.length - history.length };
 }
 function loadHistory(): ScanHistoryEntry[] {
-  const parsed = readJson<ScanHistoryEntry[]>(HISTORY_KEY);
-  return Array.isArray(parsed) ? parsed.filter((e) => e && typeof e.at === 'number') : [];
+  return loadHistoryStore().history;
 }
 
 export function readScanState(now: number = Date.now()): ScanState {
-  const signals = loadSignals();
-  const history = loadHistory();
+  const signalStore = loadSignalStore(now);
+  const historyStore = loadHistoryStore();
+  const signals = signalStore.signals; // newest first, validated
+  const history = historyStore.history;
   const byAsset = new Map<string, RadarSignal[]>();
   for (const s of signals) byAsset.set(s.asset, [...(byAsset.get(s.asset) ?? []), s]);
+  /* rows are newest-first, so board/freshness come from the
+   * newest observation per asset — an older HOT/LIVE row can
+   * never mask a newer DECLINING/CACHED one (or vice versa). */
   const candidates: RadarCandidateView[] = [...byAsset.entries()].map(([asset, rows]) => ({
     asset,
     status: 'DISCOVERED',
@@ -155,7 +253,34 @@ export function readScanState(now: number = Date.now()): ScanState {
     attribution: ATTRIBUTION,
     execution: 'DISABLED',
     dispatched: 0,
+    quarantinedRecords: signalStore.quarantined + historyStore.quarantined,
   };
+}
+
+/** Honesty guard over a read state (checker surface): every
+ * shown signal could have minted here, every candidate is
+ * DISCOVERED/UNVERIFIED with LIVE/CACHED origin, dispatch is
+ * structurally 0, and no return/APY/score field is carried. */
+export function moneyRadarObservationViolations(
+  state: ScanState = readScanState(),
+): string[] {
+  const bad: string[] = [];
+  if (state.dispatched !== 0 || DISPATCH_PER_SCAN !== 0) bad.push('dispatch-not-zero');
+  if (state.execution !== 'DISABLED') bad.push('execution-not-disabled');
+  for (const s of state.signals) {
+    if (!isRadarSignal(s)) bad.push(`signal-not-mintable:${s.id}`);
+  }
+  for (const c of state.candidates) {
+    if (c.status !== 'DISCOVERED' || c.verification !== 'UNVERIFIED')
+      bad.push(`candidate-claim:${c.asset}`);
+    if (c.freshness !== 'LIVE' && c.freshness !== 'CACHED')
+      bad.push(`candidate-freshness:${c.asset}`);
+    if (hasForbiddenObservationKey(c)) bad.push(`candidate-forbidden-field:${c.asset}`);
+  }
+  for (const h of state.history) {
+    if (h.dispatched !== 0) bad.push('history-dispatch-not-zero');
+  }
+  return bad;
 }
 
 /** Board action only: removes one signal from the session list.
@@ -209,7 +334,7 @@ export async function runManualScan(options: FetchPricesOptions = {}): Promise<S
     }
     writeJson(BASELINE_KEY, nextBaseline);
     if (minted.length > 0) {
-      writeJson(SIGNALS_KEY, [...minted, ...loadSignals()].slice(0, MAX_SIGNALS));
+      writeJson(SIGNALS_KEY, [...minted, ...loadSignals(now)].slice(0, MAX_SIGNALS));
     }
   }
 
@@ -219,7 +344,7 @@ export async function runManualScan(options: FetchPricesOptions = {}): Promise<S
     freshness: read.freshness,
     code: read.code,
     newSignals: minted.length,
-    totalSignals: loadSignals().length,
+    totalSignals: loadSignals(now).length,
     dispatched: 0,
     note: eligible
       ? minted.length > 0

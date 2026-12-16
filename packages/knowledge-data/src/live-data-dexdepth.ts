@@ -1317,3 +1317,559 @@ export function dexLiquidityRiskEvidenceDepth6Violations(
     bad.push('liquidity-risk-claim-text');
   return bad;
 }
+
+/* ---- DEX quote/liquidity/risk evidence depth-7 (Wave6
+ * DEX-INTEL DEPTH7) --------------------------------------------
+ * Quote: pairwise lane agreement (every measured pair's
+ * symmetric gap, pairs lost to NO_DATA counted, never read as
+ * agreement), deviation bands around the median, mean-vs-
+ * median gap (outlier pull on the mean, not a price), a
+ * trimmed median dropping one min + one max (needs >=4
+ * measured, else UNMEASURABLE with nulls), and per-lane
+ * coverage/rank transitions across sizes (dropout to NO_DATA
+ * and return counted separately; observed rank is order among
+ * simultaneous quotes, never merit or a recommendation).
+ * Liquidity/risk: concentration depth (top-two share, sum of
+ * squared shares, records to reach half the measured sum,
+ * above/at-or-below median split), source-reported liquidity
+ * bands, a volume census counted on its own (positive / zero
+ * / missing, never merged into liquidity), and safety risk-
+ * text + tax-asymmetry shapes. Concentration/bands/volume are
+ * source-reported shapes, not executable depth, not a return,
+ * not a quality score; a safety simulation is never a verdict.
+ * Absent input stays NOT_SUPPLIED, never zero. Pure. */
+export interface DexQuoteSizeDepth7 {
+  sizeUsd: number;
+  measuredLanes: number;
+  noDataLanes: number;
+  medianOutPerUsd: number | null;
+  meanOutPerUsd: number | null;
+  /** Signed (mean-median)/median bps; null under 2 measured
+   *  (one lane's mean agreeing with itself proves nothing). */
+  meanMedianGapBps: number | null;
+  pairwise: {
+    totalPairs: number;
+    measuredPairs: number;
+    /** Pairs with a NO_DATA side: unmeasured, not agreement. */
+    unmeasuredPairs: number;
+    withinThresholdPairs: number;
+    beyondThresholdPairs: number;
+    /** Largest symmetric pair gap bps; null under 2 measured. */
+    maxPairwiseGapBps: number | null;
+  };
+  /** |deviation vs median| bands; sums to measuredLanes. */
+  bands: {
+    withinFlat: number;
+    withinThreshold: number;
+    beyondThreshold: number;
+  };
+  trimmedMedian: {
+    state: 'MEASURABLE' | 'UNMEASURABLE_LT4_MEASURED';
+    trimmedMedianOutPerUsd: number | null;
+    shiftBpsVsMedian: number | null;
+  };
+}
+export interface DexQuoteLaneTransitions {
+  lane: string;
+  transitions: {
+    fromSizeUsd: number; toSizeUsd: number;
+    kind: 'STAYED_MEASURED' | 'DROPPED_TO_NO_DATA'
+      | 'RETURNED_FROM_NO_DATA' | 'STAYED_NO_DATA';
+    /** Observed rank by out-per-USD among measured lanes at
+     *  that size (1 = highest observed, ties share a rank);
+     *  null when NO_DATA. Order only, never merit. */
+    rankFrom: number | null;
+    rankTo: number | null;
+    rankChange: number | null;
+  }[];
+  stayedMeasured: number;
+  droppedToNoData: number;
+  returnedFromNoData: number;
+  stayedNoData: number;
+  rankChanged: number;
+  rankUnchanged: number;
+  maxAbsRankChange: number | null;
+}
+export interface DexQuoteEvidenceDepth7 {
+  execution: 'DISABLED';
+  canExecute: false;
+  observationOnly: true;
+  signing: 'DISABLED';
+  broadcast: 'DISABLED';
+  divergenceThresholdBps: number;
+  flatToleranceBps: number;
+  sizes: DexQuoteSizeDepth7[];
+  lanes: DexQuoteLaneTransitions[];
+  dropoutTransitions: number;
+  returnTransitions: number;
+  beyondThresholdPairs: number;
+  sizesWithBeyondThresholdPair: number[];
+  note: string;
+}
+
+export function dexQuoteEvidenceDepth7(
+  obs: DexQuoteLadderObservation,
+): DexQuoteEvidenceDepth7 {
+  const sorted = [...obs.sizes].sort((a, b) => a.sizeUsd - b.sizeUsd);
+  const d5 = dexQuoteEvidenceDepth5(obs);
+  const totalPairs = (DEXDEPTH_QUOTE_LANES.length
+    * (DEXDEPTH_QUOTE_LANES.length - 1)) / 2;
+  const sizes: DexQuoteSizeDepth7[] = sorted.map((s, si) => {
+    const measured = s.lanes.filter(
+      (l) => l.state === 'MEASURED' && l.outPerUsd !== null && l.outPerUsd > 0);
+    const vals = measured.map((l) => l.outPerUsd as number);
+    const median = d5.sizes[si]?.medianOutPerUsd ?? null;
+    const mean = vals.length
+      ? vals.reduce((a, x) => a + x, 0) / vals.length : null;
+    let within = 0;
+    let beyond = 0;
+    let maxGap: number | null = null;
+    for (let i = 0; i < vals.length; i += 1) {
+      for (let j = i + 1; j < vals.length; j += 1) {
+        const gap = (Math.abs(vals[i] - vals[j])
+          / ((vals[i] + vals[j]) / 2)) * 10000;
+        if (gap > DEX_QUOTE_DIVERGENCE_BPS) beyond += 1;
+        else within += 1;
+        if (maxGap === null || gap > maxGap) maxGap = gap;
+      }
+    }
+    const devs = (d5.sizes[si]?.lanes ?? [])
+      .map((l) => l.deviationBpsVsMedian)
+      .filter((d): d is number => d !== null);
+    const trimmedVals = vals.length >= 4
+      ? [...vals].sort((a, b) => a - b).slice(1, -1) : [];
+    const trimmedMedian = trimmedVals.length ? medianOf(trimmedVals) : null;
+    return {
+      sizeUsd: s.sizeUsd,
+      measuredLanes: measured.length,
+      noDataLanes: s.lanes.length - measured.length,
+      medianOutPerUsd: median,
+      meanOutPerUsd: mean,
+      meanMedianGapBps: vals.length >= 2 && mean !== null
+        && median !== null && median > 0
+        ? ((mean - median) / median) * 10000 : null,
+      pairwise: {
+        totalPairs,
+        measuredPairs: within + beyond,
+        unmeasuredPairs: totalPairs - within - beyond,
+        withinThresholdPairs: within,
+        beyondThresholdPairs: beyond,
+        maxPairwiseGapBps: vals.length >= 2 ? maxGap : null,
+      },
+      bands: {
+        withinFlat: devs.filter(
+          (d) => Math.abs(d) <= DEX_QUOTE_FLAT_TOLERANCE_BPS).length,
+        withinThreshold: devs.filter((d) =>
+          Math.abs(d) > DEX_QUOTE_FLAT_TOLERANCE_BPS
+          && Math.abs(d) <= DEX_QUOTE_DIVERGENCE_BPS).length,
+        beyondThreshold: devs.filter(
+          (d) => Math.abs(d) > DEX_QUOTE_DIVERGENCE_BPS).length,
+      },
+      trimmedMedian: {
+        state: vals.length >= 4
+          ? 'MEASURABLE' as const : 'UNMEASURABLE_LT4_MEASURED' as const,
+        trimmedMedianOutPerUsd: trimmedMedian,
+        shiftBpsVsMedian: trimmedMedian !== null && median !== null
+          && median > 0
+          ? ((trimmedMedian - median) / median) * 10000 : null,
+      },
+    };
+  });
+  const rankAt = (si: number, lane: string): number | null => {
+    const cell = sorted[si]?.lanes.find((l) => l.lane === lane);
+    if (!cell || cell.state !== 'MEASURED' || cell.outPerUsd === null)
+      return null;
+    return 1 + sorted[si].lanes.filter((l) =>
+      l.state === 'MEASURED' && l.outPerUsd !== null
+      && l.outPerUsd > (cell.outPerUsd as number)).length;
+  };
+  const lanes: DexQuoteLaneTransitions[] = DEXDEPTH_QUOTE_LANES.map((lane) => {
+    const transitions: DexQuoteLaneTransitions['transitions'] = [];
+    for (let i = 1; i < sorted.length; i += 1) {
+      const rankFrom = rankAt(i - 1, lane);
+      const rankTo = rankAt(i, lane);
+      transitions.push({
+        fromSizeUsd: sorted[i - 1].sizeUsd,
+        toSizeUsd: sorted[i].sizeUsd,
+        kind: rankFrom !== null && rankTo !== null ? 'STAYED_MEASURED'
+          : rankFrom !== null ? 'DROPPED_TO_NO_DATA'
+          : rankTo !== null ? 'RETURNED_FROM_NO_DATA' : 'STAYED_NO_DATA',
+        rankFrom, rankTo,
+        rankChange: rankFrom !== null && rankTo !== null
+          ? rankTo - rankFrom : null,
+      });
+    }
+    const changes = transitions.map((t) => t.rankChange)
+      .filter((c): c is number => c !== null);
+    return {
+      lane, transitions,
+      stayedMeasured: transitions.filter(
+        (t) => t.kind === 'STAYED_MEASURED').length,
+      droppedToNoData: transitions.filter(
+        (t) => t.kind === 'DROPPED_TO_NO_DATA').length,
+      returnedFromNoData: transitions.filter(
+        (t) => t.kind === 'RETURNED_FROM_NO_DATA').length,
+      stayedNoData: transitions.filter(
+        (t) => t.kind === 'STAYED_NO_DATA').length,
+      rankChanged: changes.filter((c) => c !== 0).length,
+      rankUnchanged: changes.filter((c) => c === 0).length,
+      maxAbsRankChange: changes.length
+        ? Math.max(...changes.map((c) => Math.abs(c))) : null,
+    };
+  });
+  return {
+    ...DEXDEPTH_EXECUTION,
+    divergenceThresholdBps: DEX_QUOTE_DIVERGENCE_BPS,
+    flatToleranceBps: DEX_QUOTE_FLAT_TOLERANCE_BPS,
+    sizes, lanes,
+    dropoutTransitions: lanes.reduce(
+      (acc, l) => acc + l.droppedToNoData, 0),
+    returnTransitions: lanes.reduce(
+      (acc, l) => acc + l.returnedFromNoData, 0),
+    beyondThresholdPairs: sizes.reduce(
+      (acc, s) => acc + s.pairwise.beyondThresholdPairs, 0),
+    sizesWithBeyondThresholdPair: sizes
+      .filter((s) => s.pairwise.beyondThresholdPairs > 0)
+      .map((s) => s.sizeUsd),
+    note: 'Depth-7 quote evidence: pairwise gaps, deviation bands, mean-median gap and trimmed median describe agreement among simultaneous quote observations; NO_DATA pairs are unmeasured never agreement, a dropout is a coverage fact, and observed rank is order only — never merit, a recommendation, or an executable spread. Execution DISABLED.',
+  };
+}
+
+export function dexQuoteEvidenceDepth7Violations(
+  obs: DexQuoteLadderObservation,
+  packet: DexQuoteEvidenceDepth7 = dexQuoteEvidenceDepth7(obs),
+): string[] {
+  const bad: string[] = [...dexQuoteEvidenceDepth6Violations(obs)];
+  if (packet.execution !== 'DISABLED' || packet.canExecute !== false ||
+      !packet.observationOnly || packet.signing !== 'DISABLED' ||
+      packet.broadcast !== 'DISABLED')
+    bad.push('depth7-execution-surface');
+  const fresh = dexQuoteEvidenceDepth7(obs);
+  const eq = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  if (!eq(packet.sizes, fresh.sizes)) bad.push('depth7-sizes-drift');
+  if (!eq(packet.lanes, fresh.lanes)) bad.push('depth7-lanes-drift');
+  if (packet.dropoutTransitions !== fresh.dropoutTransitions ||
+      packet.returnTransitions !== fresh.returnTransitions ||
+      packet.beyondThresholdPairs !== fresh.beyondThresholdPairs ||
+      !eq(packet.sizesWithBeyondThresholdPair,
+        fresh.sizesWithBeyondThresholdPair))
+    bad.push('depth7-totals-drift');
+  if (packet.divergenceThresholdBps !== DEX_QUOTE_DIVERGENCE_BPS ||
+      packet.flatToleranceBps !== DEX_QUOTE_FLAT_TOLERANCE_BPS)
+    bad.push('depth7-threshold-drift');
+  for (const s of packet.sizes) {
+    if (s.pairwise.measuredPairs + s.pairwise.unmeasuredPairs
+        !== s.pairwise.totalPairs ||
+        s.pairwise.withinThresholdPairs + s.pairwise.beyondThresholdPairs
+          !== s.pairwise.measuredPairs)
+      bad.push(`${s.sizeUsd}:depth7-pair-sum`);
+    if (s.bands.withinFlat + s.bands.withinThreshold
+        + s.bands.beyondThreshold !== s.measuredLanes)
+      bad.push(`${s.sizeUsd}:depth7-band-sum`);
+    if (s.measuredLanes < 2 && (s.meanMedianGapBps !== null ||
+        s.pairwise.maxPairwiseGapBps !== null))
+      bad.push(`${s.sizeUsd}:depth7-gap-without-two-measured`);
+    if (s.measuredLanes < 4 &&
+        (s.trimmedMedian.state !== 'UNMEASURABLE_LT4_MEASURED' ||
+         s.trimmedMedian.trimmedMedianOutPerUsd !== null ||
+         s.trimmedMedian.shiftBpsVsMedian !== null))
+      bad.push(`${s.sizeUsd}:depth7-trimmed-without-four-measured`);
+  }
+  for (const l of packet.lanes) {
+    if (l.stayedMeasured + l.droppedToNoData + l.returnedFromNoData
+        + l.stayedNoData !== l.transitions.length)
+      bad.push(`${l.lane}:depth7-transition-sum`);
+    if (l.rankChanged + l.rankUnchanged !== l.stayedMeasured)
+      bad.push(`${l.lane}:depth7-rank-change-sum`);
+  }
+  const text = JSON.stringify(packet);
+  if (/guaranteed|win ?rate|expected return|recommended lane|best lane|apy/i.test(text))
+    bad.push('depth7-claim-text');
+  return bad;
+}
+
+export interface DexLiquiditySourceDepth7 {
+  source: 'pairs' | 'pools' | 'curve';
+  state: 'NOT_SUPPLIED' | 'MEASURED' | 'NO_MEASURED_RECORDS';
+  recordsSeen: number | null;
+  positiveMeasured: number;
+  reportedZero: number;
+  missingOrInvalid: number;
+  concentration: {
+    /** Top two records / measured sum; null when none positive. */
+    topTwoShareOfMeasured: number | null;
+    /** Sum of squared shares in [0,1]; concentration shape of
+     *  source-reported figures, not a quality score. */
+    sumSquaresShare: number | null;
+    /** Fewest largest records reaching half the measured sum. */
+    recordsToHalfMeasured: number | null;
+    aboveMedian: number;
+    atOrBelowMedian: number;
+  };
+  /** Source-reported liquidity bands; sums to positiveMeasured. */
+  bands: {
+    under1k: number; from1kTo10k: number; from10kTo100k: number;
+    from100kTo1m: number; atLeast1m: number;
+  };
+  volume: {
+    state: 'MEASURED_FIELD' | 'NOT_IN_SOURCE_SHAPE' | 'NOT_SUPPLIED';
+    positiveMeasured: number | null;
+    reportedZero: number | null;
+    missingOrInvalid: number | null;
+    medianUsd: number | null;
+    topShareOfMeasured: number | null;
+  };
+}
+export interface DexSafetyDepth7 {
+  state: 'NOT_SUPPLIED' | 'MEASURED' | 'NO_MEASURED_RECORDS';
+  entries: number | null;
+  answered: number;
+  /** Source-reported risk texts among answered entries, counted
+   *  as recorded; missing text counted, never invented. */
+  riskTexts: { risk: string; records: number }[];
+  riskMissing: number;
+  taxAsymmetry: {
+    bothMeasured: number;
+    buyAboveSell: number;
+    sellAboveBuy: number;
+    equal: number;
+  };
+  buyTaxZero: number;
+  sellTaxZero: number;
+}
+export interface DexLiquidityRiskEvidenceDepth7 {
+  execution: 'DISABLED';
+  canExecute: false;
+  observationOnly: true;
+  signing: 'DISABLED';
+  broadcast: 'DISABLED';
+  sources: DexLiquiditySourceDepth7[];
+  safety: DexSafetyDepth7;
+  sourcesSupplied: number;
+  sourcesMeasured: number;
+  note: string;
+}
+
+function liquidityDepth7Census(
+  source: DexLiquiditySourceDepth7['source'],
+  supplied: boolean,
+  records: { usd: number | null; vol: number | null }[] | null,
+  hasVolume: boolean,
+): DexLiquiditySourceDepth7 {
+  const emptyBands = {
+    under1k: 0, from1kTo10k: 0, from10kTo100k: 0,
+    from100kTo1m: 0, atLeast1m: 0,
+  };
+  if (!supplied) {
+    return {
+      source, state: 'NOT_SUPPLIED', recordsSeen: null,
+      positiveMeasured: 0, reportedZero: 0, missingOrInvalid: 0,
+      concentration: {
+        topTwoShareOfMeasured: null, sumSquaresShare: null,
+        recordsToHalfMeasured: null, aboveMedian: 0, atOrBelowMedian: 0,
+      },
+      bands: emptyBands,
+      volume: {
+        state: 'NOT_SUPPLIED', positiveMeasured: null,
+        reportedZero: null, missingOrInvalid: null,
+        medianUsd: null, topShareOfMeasured: null,
+      },
+    };
+  }
+  const rows = records ?? [];
+  const positive = rows.map((r) => r.usd)
+    .filter((x): x is number => x !== null && x > 0);
+  const sum = positive.reduce((a, x) => a + x, 0);
+  const desc = [...positive].sort((a, b) => b - a);
+  let cumulative = 0;
+  let toHalf: number | null = null;
+  for (let i = 0; i < desc.length; i += 1) {
+    cumulative += desc[i];
+    if (cumulative >= sum / 2) { toHalf = i + 1; break; }
+  }
+  const median = medianOf(positive);
+  const vols = rows.map((r) => r.vol);
+  const volPositive = vols.filter(
+    (x): x is number => x !== null && x > 0);
+  return {
+    source,
+    state: positive.length ? 'MEASURED' : 'NO_MEASURED_RECORDS',
+    recordsSeen: records === null ? null : rows.length,
+    positiveMeasured: positive.length,
+    reportedZero: rows.filter((r) => r.usd === 0).length,
+    missingOrInvalid: rows.filter((r) => r.usd === null || r.usd < 0).length,
+    concentration: {
+      topTwoShareOfMeasured: positive.length
+        ? desc.slice(0, 2).reduce((a, x) => a + x, 0) / sum : null,
+      sumSquaresShare: positive.length
+        ? positive.reduce((a, x) => a + (x / sum) * (x / sum), 0) : null,
+      recordsToHalfMeasured: toHalf,
+      aboveMedian: median === null ? 0
+        : positive.filter((x) => x > median).length,
+      atOrBelowMedian: median === null ? 0
+        : positive.filter((x) => x <= median).length,
+    },
+    bands: {
+      under1k: positive.filter((x) => x < 1000).length,
+      from1kTo10k: positive.filter((x) => x >= 1000 && x < 10000).length,
+      from10kTo100k: positive.filter(
+        (x) => x >= 10000 && x < 100000).length,
+      from100kTo1m: positive.filter(
+        (x) => x >= 100000 && x < 1000000).length,
+      atLeast1m: positive.filter((x) => x >= 1000000).length,
+    },
+    volume: hasVolume ? {
+      state: 'MEASURED_FIELD' as const,
+      positiveMeasured: volPositive.length,
+      reportedZero: vols.filter((x) => x === 0).length,
+      missingOrInvalid: vols.filter((x) => x === null || x < 0).length,
+      medianUsd: medianOf(volPositive),
+      topShareOfMeasured: volPositive.length
+        ? Math.max(...volPositive)
+          / volPositive.reduce((a, x) => a + x, 0) : null,
+    } : {
+      state: 'NOT_IN_SOURCE_SHAPE' as const,
+      positiveMeasured: null, reportedZero: null,
+      missingOrInvalid: null, medianUsd: null,
+      topShareOfMeasured: null,
+    },
+  };
+}
+
+export function dexLiquidityRiskEvidenceDepth7(
+  input: DexLiquidityRiskInput = {},
+): DexLiquidityRiskEvidenceDepth7 {
+  const pairRows = Array.isArray(input.pairs)
+    ? input.pairs.map((p) => {
+        const r = rec(p);
+        return {
+          usd: n(rec(r?.liquidity)?.usd),
+          vol: n(rec(r?.volume)?.h24),
+        };
+      }) : null;
+  const poolList = rec(input.pools)?.data;
+  const poolRows = Array.isArray(poolList)
+    ? poolList.map((p) => {
+        const a = rec(rec(p)?.attributes);
+        return { usd: n(a?.reserve_in_usd), vol: n(rec(a?.volume_usd)?.h24) };
+      }) : null;
+  const curveList = rec(rec(input.curve)?.data)?.poolData;
+  const curveRows = Array.isArray(curveList)
+    ? curveList.map((p) => ({ usd: n(rec(p)?.usdTotal), vol: null }))
+    : null;
+  const sources = [
+    liquidityDepth7Census('pairs', 'pairs' in input, pairRows, true),
+    liquidityDepth7Census('pools', 'pools' in input, poolRows, true),
+    liquidityDepth7Census('curve', 'curve' in input, curveRows, false),
+  ];
+  const safetySupplied = 'safety' in input && input.safety !== undefined;
+  const entries = safetySupplied ? [...(input.safety ?? [])] : [];
+  const answeredEntries = entries.filter((e) => e.answered);
+  const riskCounts = new Map<string, number>();
+  let riskMissing = 0;
+  for (const e of answeredEntries) {
+    const risk = str(rec(rec(e.payload)?.summary)?.risk);
+    if (risk === null) riskMissing += 1;
+    else riskCounts.set(risk, (riskCounts.get(risk) ?? 0) + 1);
+  }
+  const taxPairs = answeredEntries.map((e) => {
+    const sim = rec(rec(e.payload)?.simulationResult);
+    const b = n(sim?.buyTax);
+    const s = n(sim?.sellTax);
+    return {
+      buy: b !== null && b >= 0 ? b : null,
+      sell: s !== null && s >= 0 ? s : null,
+    };
+  });
+  const both = taxPairs.filter((t) => t.buy !== null && t.sell !== null);
+  const safety: DexSafetyDepth7 = {
+    state: !safetySupplied ? 'NOT_SUPPLIED'
+      : answeredEntries.length ? 'MEASURED' : 'NO_MEASURED_RECORDS',
+    entries: safetySupplied ? entries.length : null,
+    answered: answeredEntries.length,
+    riskTexts: [...riskCounts.entries()]
+      .map(([risk, records]) => ({ risk, records }))
+      .sort((a, b) => b.records - a.records
+        || a.risk.localeCompare(b.risk)),
+    riskMissing,
+    taxAsymmetry: {
+      bothMeasured: both.length,
+      buyAboveSell: both.filter(
+        (t) => (t.buy as number) > (t.sell as number)).length,
+      sellAboveBuy: both.filter(
+        (t) => (t.sell as number) > (t.buy as number)).length,
+      equal: both.filter((t) => t.buy === t.sell).length,
+    },
+    buyTaxZero: taxPairs.filter((t) => t.buy === 0).length,
+    sellTaxZero: taxPairs.filter((t) => t.sell === 0).length,
+  };
+  return {
+    ...DEXDEPTH_EXECUTION,
+    sources, safety,
+    sourcesSupplied: sources.filter((s) => s.state !== 'NOT_SUPPLIED').length
+      + (safetySupplied ? 1 : 0),
+    sourcesMeasured: sources.filter((s) => s.state === 'MEASURED').length
+      + (safety.state === 'MEASURED' ? 1 : 0),
+    note: 'Depth-7 liquidity/risk census of supplied payloads only: concentration, bands and volume are source-reported shapes, not executable depth or a return; risk texts and tax asymmetry are simulation observations, never a verdict. Absent input is NOT_SUPPLIED, never zero. Execution DISABLED.',
+  };
+}
+
+export function dexLiquidityRiskEvidenceDepth7Violations(
+  input: DexLiquidityRiskInput = {},
+  packet: DexLiquidityRiskEvidenceDepth7 =
+    dexLiquidityRiskEvidenceDepth7(input),
+): string[] {
+  const bad: string[] = [
+    ...dexLiquidityRiskEvidenceDepth6Violations(input),
+  ];
+  if (packet.execution !== 'DISABLED' || packet.canExecute !== false ||
+      !packet.observationOnly || packet.signing !== 'DISABLED' ||
+      packet.broadcast !== 'DISABLED')
+    bad.push('liquidity-risk-depth7-execution-surface');
+  const fresh = dexLiquidityRiskEvidenceDepth7(input);
+  const eq = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  if (!eq(packet.sources, fresh.sources))
+    bad.push('liquidity-depth7-sources-drift');
+  if (!eq(packet.safety, fresh.safety))
+    bad.push('safety-depth7-census-drift');
+  if (packet.sourcesSupplied !== fresh.sourcesSupplied ||
+      packet.sourcesMeasured !== fresh.sourcesMeasured)
+    bad.push('liquidity-depth7-source-count-drift');
+  for (const s of packet.sources) {
+    const bandSum = s.bands.under1k + s.bands.from1kTo10k
+      + s.bands.from10kTo100k + s.bands.from100kTo1m + s.bands.atLeast1m;
+    if (bandSum !== s.positiveMeasured)
+      bad.push(`${s.source}:depth7-band-sum`);
+    if (s.concentration.aboveMedian + s.concentration.atOrBelowMedian
+        !== s.positiveMeasured)
+      bad.push(`${s.source}:depth7-median-split-sum`);
+    if (s.positiveMeasured === 0 &&
+        (s.concentration.topTwoShareOfMeasured !== null ||
+         s.concentration.sumSquaresShare !== null ||
+         s.concentration.recordsToHalfMeasured !== null))
+      bad.push(`${s.source}:depth7-concentration-without-measured`);
+    if (s.concentration.sumSquaresShare !== null &&
+        (s.concentration.sumSquaresShare <= 0 ||
+         s.concentration.sumSquaresShare > 1))
+      bad.push(`${s.source}:depth7-sum-squares-out-of-range`);
+    if (s.volume.state !== 'MEASURED_FIELD' &&
+        (s.volume.positiveMeasured !== null ||
+         s.volume.medianUsd !== null))
+      bad.push(`${s.source}:depth7-volume-invented`);
+    if (s.volume.state === 'MEASURED_FIELD' && s.recordsSeen !== null &&
+        (s.volume.positiveMeasured ?? 0) + (s.volume.reportedZero ?? 0)
+          + (s.volume.missingOrInvalid ?? 0) !== s.recordsSeen)
+      bad.push(`${s.source}:depth7-volume-record-sum`);
+  }
+  const sf = packet.safety;
+  if (sf.riskTexts.reduce((acc, r) => acc + r.records, 0) + sf.riskMissing
+      !== sf.answered)
+    bad.push('safety-depth7-risk-text-sum');
+  if (sf.taxAsymmetry.buyAboveSell + sf.taxAsymmetry.sellAboveBuy
+      + sf.taxAsymmetry.equal !== sf.taxAsymmetry.bothMeasured)
+    bad.push('safety-depth7-tax-asymmetry-sum');
+  const text = JSON.stringify(packet);
+  if (/guaranteed|win ?rate|expected return|recommended|best pool|apy|"SAFE"/i.test(text))
+    bad.push('liquidity-risk-depth7-claim-text');
+  return bad;
+}

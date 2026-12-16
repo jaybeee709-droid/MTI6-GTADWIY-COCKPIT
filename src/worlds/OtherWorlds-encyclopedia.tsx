@@ -121,6 +121,7 @@ export const EncyclopediaWorld: React.FC = () => {
     [indexQuery, indexLevel, indexLimit],
   );
   const censusAudit = useMemo(() => encyclopediaCensusAudit(), []);
+  const contentIntegrity = censusAudit.content;
   const selected = selectedId ? (encyclopediaById().get(selectedId) ?? null) : null;
   const selectedAncestry = selected ? ancestryOf(selected.id) : null;
   const selectedProvenance = selected ? provenanceOf(selected) : null;
@@ -137,8 +138,8 @@ export const EncyclopediaWorld: React.FC = () => {
 
   // Drill-down (v139): Batch B records hang beneath the backbone by
   // their recorded parentRef — Types under a major, Strategies under
-  // a Type or directly under a major. All links come from the frozen
-  // data (the generator asserted 0 unresolved parents).
+  // a Type (parent-level order asserted by the generator, Wave7 D).
+  // All links come from the frozen data (0 unresolved parents).
   const childrenOf = useMemo(() => {
     const map = new Map<string, typeof ENCYCLOPEDIA_INDEX>();
     for (const e of ENCYCLOPEDIA_INDEX) {
@@ -277,7 +278,7 @@ export const EncyclopediaWorld: React.FC = () => {
               value={backboneQuery}
               onChange={(e) => setBackboneQuery(e.target.value)}
               aria-label="Filter the 60 backbone..." placeholder="Filter the 60 backbone..."
-              className="w-full rounded-lg border border-white/15 bg-[#050505] py-1.5 pl-8 pr-3 text-xs text-white placeholder-[#B8B8B8]/70 focus:border-[#00B7FF] focus:outline-none"
+              className="w-full rounded-lg border border-white/15 bg-[#050505] py-1.5 pl-8 pr-3 text-xs text-white placeholder-[#B8B8B8]/70 focus:border-[#00B7FF]"
             />
           </div>
         </div>
@@ -414,7 +415,7 @@ export const EncyclopediaWorld: React.FC = () => {
               }}
               placeholder={`Search all ${ENCYCLOPEDIA_COUNTS.total} records...`}
               aria-label="Search the encyclopedia index"
-              className="min-h-[44px] w-full rounded-lg border border-white/15 bg-[#050505] py-1.5 pl-8 pr-3 text-xs text-white placeholder-[#B8B8B8]/70 focus:border-[#00B7FF] focus:outline-none"
+              className="min-h-[44px] w-full rounded-lg border border-white/15 bg-[#050505] py-1.5 pl-8 pr-3 text-xs text-white placeholder-[#B8B8B8]/70 focus:border-[#00B7FF]"
             />
           </div>
         </div>
@@ -691,6 +692,16 @@ export const EncyclopediaWorld: React.FC = () => {
                 DEFINITION RECORDED: {censusAudit.emptyDefinitionByLevel.FAMILY ?? 0}
               </p>
               <p>
+                CONTENT INTEGRITY (WAVE7 D): DEFINITIONS {contentIntegrity.definitionsPresent}/
+                {contentIntegrity.total} · DUPLICATE-TITLE GROUPS{' '}
+                {contentIntegrity.duplicateTitleGroups.length} ({contentIntegrity.duplicateTitleRecords}{' '}
+                RECORDS, ALL CROSS-BRANCH, IDS DISTINCT — DISAMBIGUATED BY ID + ANCESTRY, NEVER
+                MERGED) · SAME-PARENT DUPLICATE TITLES {contentIntegrity.sameParentDuplicateTitles}{' '}
+                · SHELL FAMILIES {contentIntegrity.shellFamilyIds.length} · TYPES WITH NO STRATEGIES{' '}
+                {contentIntegrity.typesWithNoStrategies} · STRATEGIES WITH NO EXIT &amp; SETTLE{' '}
+                {contentIntegrity.strategiesWithNoExitSettle}
+              </p>
+              <p>
                 VERIFICATION QUEUE: {queue.totalWithGaps} RECORDS WITH A CONCRETE RECORDED GAP ·{' '}
                 {Object.entries(queue.byReason).map(([r, n]) => `${r} ${n}`).join(' · ')} — ORDERED
                 BY DESCENDANT COUNT (MEASURED, NOT A SCORE). TAP TO OPEN:
@@ -733,7 +744,7 @@ export const EncyclopediaWorld: React.FC = () => {
               value={entityQuery}
               onChange={(e) => setEntityQuery(e.target.value)}
               aria-label="Filter entities..." placeholder="Filter entities..."
-              className="w-full rounded-lg border border-white/15 bg-[#050505] py-1.5 pl-8 pr-3 text-xs text-white placeholder-[#B8B8B8]/70 focus:border-[#00B7FF] focus:outline-none"
+              className="w-full rounded-lg border border-white/15 bg-[#050505] py-1.5 pl-8 pr-3 text-xs text-white placeholder-[#B8B8B8]/70 focus:border-[#00B7FF]"
             />
           </div>
         </div>

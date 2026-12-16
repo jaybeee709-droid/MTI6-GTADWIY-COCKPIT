@@ -76,14 +76,14 @@ export function useGlobeQuakes() {
       if (kept.length === 0) {
         setQuakeQuery({
           state: 'ok',
-          message: 'NO QUAKES — USGS answered; nothing at magnitude 2.5 or above in the past day.',
+          message: 'NO_DATA (MEASURED EMPTY) — NO QUAKES — USGS answered; nothing at magnitude 2.5 or above in the past day.',
           fetchedAt: Date.now(),
         });
         return;
       }
       setQuakeQuery({
         state: 'ok',
-        message: `LIVE · ${kept.length} QUAKES, PAST 24 H · STRONGEST FIRST, MAG ${kept[kept.length - 1].mag.toFixed(1)} AND UP`,
+        message: `SNAPSHOT · ${kept.length} QUAKES, PAST 24 H · STRONGEST FIRST, MAG ${kept[kept.length - 1].mag.toFixed(1)} AND UP`,
         fetchedAt: Date.now(),
       });
     } catch {

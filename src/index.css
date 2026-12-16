@@ -25,6 +25,17 @@
   outline: 2px solid var(--mti6-focus, #00B7FF);
   outline-offset: 2px;
 }
+/* Wave9: Tailwind's focus:outline-none (.focus\:outline-none:focus,
+ * specificity 0-2-0) beat the plain :focus-visible rule above
+ * (0-1-0), so 7 search/password inputs showed only a 1px border
+ * colour change on keyboard focus. Those classes are removed;
+ * this #root-scoped guard (1-1-0) also stops any future
+ * outline-none utility from silently killing the focus ring.
+ * A focus:ring-* replacement still renders alongside it. */
+#root :focus-visible {
+  outline: 2px solid var(--mti6-focus, #00B7FF);
+  outline-offset: 2px;
+}
 
 ::-webkit-scrollbar {
   width: 6px;
@@ -57,7 +68,9 @@
    only, base #050505. Gamified professional, never casino. */
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { overscroll-behavior-y: none; }
-::selection { background: rgba(139, 92, 255, 0.45); color: #ffffff; }
+/* Wave6: selection follows the theme — white text on translucent
+ * violet was unreadable on the light theme. */
+::selection { background: color-mix(in srgb, var(--mti6-accent, #00B7FF) 45%, transparent); color: var(--mti6-text, #ffffff); }
 /* Skip link: first tab stop, visible only on keyboard focus. */
 .mti6-skip-link {
   position: fixed; left: 0.75rem; top: -4rem; z-index: 100;
@@ -82,13 +95,27 @@ body { overscroll-behavior-y: none; }
   button, a[href], [role='button'] { min-height: 44px; min-width: 44px; }
   button, a[role='button'], [role='button'] { touch-action: manipulation; }
   select, input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='color']), textarea, summary { min-height: 44px; }
+  select, textarea, summary { min-width: 44px; }
+  /* Wave6 ratchet depth: the excluded input types had NO floor.
+   * Range/color/file get a 44px hit height (thumb/swatch size
+   * unchanged); checkbox/radio keep their visual box and the
+   * wrapping label becomes the 44px target. */
+  input[type='range'], input[type='color'], input[type='file'] { min-height: 44px; }
+  label:has(> input[type='checkbox']), label:has(> input[type='radio']) { min-height: 44px; }
 }
 @media (prefers-contrast: more) {
-  :focus-visible, [tabindex]:focus-visible { outline-width: 3px; }
+  /* #root variants: must outrank the Wave9 #root focus guard. */
+  :focus-visible, [tabindex]:focus-visible,
+  #root :focus-visible { outline-width: 3px; }
+  /* Translucent windows cannot guarantee contrast over an
+   * unknown backdrop — full opacity when the user asks for more. */
+  .mti6-float-win { opacity: 1 !important; }
 }
 @media (forced-colors: active) {
-  :focus-visible, [tabindex]:focus-visible { outline: 2px solid Highlight; }
+  :focus-visible, [tabindex]:focus-visible,
+  #root :focus-visible { outline: 2px solid Highlight; }
   .mti6-skip-link { border-color: Highlight; }
+  .mti6-float-win { opacity: 1 !important; }
 }
 /* Google Sign-In (GSI) button fit: renderGoogleButton adds this
    class to its container (src/owner-lock.ts). At a 360px viewport

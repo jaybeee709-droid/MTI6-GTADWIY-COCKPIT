@@ -11,13 +11,19 @@ export default defineConfig({
   },
   plugins: [
     react(),
+    // Wave 9: this generated worker/manifest (dist/sw.js,
+    // dist/manifest.webmanifest) is the PWA authority for the
+    // published React build. The repo-root sw.js / manifest.json /
+    // offline.html are the legacy vanilla shell and are NOT copied
+    // into dist. Registration alone is not measured offline
+    // readiness (see src/pwa-offline-truth.ts).
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'icons/icon-512-maskable.png'],
       manifest: {
         name: 'MTI6-GTADWIY Cockpit',
         short_name: 'MTI6 Cockpit',
-        description: 'MTI6-GTADWIY World-OS Multi-Domain Telemetry & Command Cockpit',
+        description: 'MTI6-GTADWIY World-OS cockpit. Visited worlds are cached for offline use; unvisited worlds and live data need a connection.',
         theme_color: '#050505',
         background_color: '#050505',
         display: 'standalone',

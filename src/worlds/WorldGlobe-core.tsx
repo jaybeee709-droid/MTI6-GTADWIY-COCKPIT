@@ -54,6 +54,7 @@ import { MeaningStarsLayer } from './MeaningStarsLayer';
 import { GlobeViewModeOrb } from './GlobeViewModeOrb';
 import { FreeRoamToggle } from './FreeRoamToggle';
 import type { InfraMeasuredCounts } from '../globe-infrastructure';
+import { globeBaseLabel, globeRowsLabel } from '../globe-data-honesty';
 import { loadAssignments } from '../principal-assignments';
 import { exploreFromRecordedFocus, focusHistorySummary, recordGlobeFocus } from '../globe-focus';
 import { loadFocusHistory, saveFocusRecord } from '../globe-focus-store';
@@ -312,14 +313,15 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
 
   const transitOn = activeLayers.includes('transit');
 
-  const baseLabel =
-    engineStatus.base === 'ENGINE_UNAVAILABLE'
-      ? 'ENGINE UNAVAILABLE'
-      : viewSel.base === 'satellite'
-        ? 'ESRI SATELLITE'
-        : viewSel.base === 'floor'
-          ? 'VECTOR FLOOR'
-          : 'OSM RASTER';
+  // Honesty (Wave7): the base chip reports measured tile state,
+  // not the menu selection — selecting satellite/OSM proves no
+  // tile arrived, and tile imagery date is UNKNOWN, never live.
+  const baseLabel = globeBaseLabel({
+    selected: viewSel.base,
+    engineBase: engineStatus.base,
+    tilesLoaded: engineStatus.tilesLoaded,
+    tilesFailed: engineStatus.tilesFailed,
+  });
 
   const ctx: WorldGlobeCtx = {
     onSelectWorld,
@@ -730,7 +732,7 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
                   ? 'QUERY FAILED'
                   : transitQuery.state === 'ok'
                     ? 'READY · SELECT A STOP'
-                    : 'READY (Not Polled)'}
+                    : 'UNMEASURED — NOT QUERIED'}
           </span>
         </div>
         <div className="rounded-lg border border-white/10 bg-[#151515] p-3 space-y-1">
@@ -749,7 +751,7 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
             </p>
           )}
           <p className="text-[11px] font-mono text-white/60">
-            DEPARTURES: {departures.state === 'ok' ? `${departures.rows.length} ROWS` : 'NO_DATA'} · PROVIDER: TRANSITLAND VIA PROXY
+            DEPARTURES: {globeRowsLabel(departures.state, departures.rows.length, 'ROWS')} · PROVIDER: TRANSITLAND VIA PROXY (SCHEDULED FEED DATA)
           </p>
         </div>
       </div>

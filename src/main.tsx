@@ -4,10 +4,21 @@ import App from './App';
 import './index.css';
 import './appearance.css';
 import { applyAppearance, loadAppearance } from './appearance';
+import { installDialogFocusTrap } from './dialog-focus';
+import { screenLock } from './screen-lock';
 
 // Apply the saved Visual Universe before first paint, so the
 // cockpit opens in Daniel's theme instead of flashing the default.
 applyAppearance(loadAppearance());
+// Wave6: every modal dialog traps Tab (see dialog-focus.ts).
+installDialogFocusTrap();
+
+// Screen Lock (display sleep only, not the owner lock): default
+// OFF asks the browser to keep the screen awake; ON releases the
+// wake lock. Preference != actual state — Settings > Devices
+// shows both. Init here so the default applies app-wide, not
+// only after visiting Settings.
+screenLock.init();
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

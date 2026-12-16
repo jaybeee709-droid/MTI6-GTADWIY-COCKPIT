@@ -79,14 +79,14 @@ export function useGlobeFlights({ mapView }: { mapView: MapViewReport }) {
       if (markers.length === 0) {
         setFlightQuery({
           state: 'ok',
-          message: 'NO AIRCRAFT — adsb.lol answered; nothing is within 25 NM of the centre.',
+          message: 'NO_DATA (MEASURED EMPTY) — NO AIRCRAFT — adsb.lol answered; nothing is within 25 NM of the centre.',
           fetchedAt: Date.now(),
         });
         return;
       }
       setFlightQuery({
         state: 'ok',
-        message: `LIVE · ${markers.length} AIRCRAFT WITHIN 25 NM`,
+        message: `SNAPSHOT · ${markers.length} AIRCRAFT WITHIN 25 NM`,
         fetchedAt: Date.now(),
       });
     } catch {

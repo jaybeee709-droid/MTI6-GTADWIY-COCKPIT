@@ -116,7 +116,7 @@ export function useGlobeTransit({ mapView }: { mapView: MapViewReport }) {
         message:
           rows.length > 0
             ? `${rows.length} UPCOMING DEPARTURE${rows.length === 1 ? '' : 'S'} (SCHEDULED FEED DATA).`
-            : `NO DEPARTURES RETURNED FOR THIS STOP ${day}.`,
+            : `NO_DATA (MEASURED EMPTY) — NO DEPARTURES RETURNED FOR THIS STOP ${day}.`,
         rows,
         fetchedAt: Date.now(),
       });
@@ -204,7 +204,7 @@ export function useGlobeTransit({ mapView }: { mapView: MapViewReport }) {
       setDepartures({ state: 'idle', message: '', rows: [], fetchedAt: null });
       setTransitQuery({
         state: 'ok',
-        message: `${stops.length} STOP${stops.length === 1 ? '' : 'S'} WITHIN 1.5 KM OF THE MAP CENTRE.`,
+        message: `${stops.length === 0 ? 'NO_DATA (MEASURED EMPTY) · ' : 'SNAPSHOT · '}${stops.length} STOP${stops.length === 1 ? '' : 'S'} WITHIN 1.5 KM OF THE MAP CENTRE.`,
         fetchedAt: Date.now(),
       });
     } catch {

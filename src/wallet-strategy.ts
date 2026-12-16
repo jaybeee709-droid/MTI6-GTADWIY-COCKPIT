@@ -155,20 +155,86 @@ export function makeRegistryEntry(
 }
 
 const REGISTRY_KEY = 'mti6_wallet_registry_v1';
+
+/** A label is free text, but a key-shaped string or a word-list
+ * phrase in it is secret-shaped and must never persist/display. */
+function secretShapedLabel(label: string): boolean {
+  const t = label.trim();
+  return /^(0x)?[0-9a-fA-F]{64}$/.test(t) || /^(xprv|seed|mnemonic)/i.test(t)
+    || t.split(/\s+/).filter(Boolean).length >= 12;
+}
+
+/** Rebuild one registry entry from untrusted input (storage or a
+ * caller). Only a valid PUBLIC address survives; every honesty
+ * field is re-derived, never trusted: balance is UNKNOWN/null
+ * (NO_DATA, never $0.00 and never a stored number), status is
+ * WATCH_ONLY/NOT_CONNECTED, networks/readers/kind come from the
+ * address itself, and extra fields (keys, balances, scores) are
+ * dropped. Returns null for secret/invalid addresses. */
+export function sanitizeRegistryEntry(input: unknown): RegistryEntry | null {
+  if (!input || typeof input !== 'object') return null;
+  const e = input as Partial<RegistryEntry>;
+  if (typeof e.publicAddress !== 'string') return null;
+  const check = checkPublicAddress(e.publicAddress);
+  if (!check.ok) return null;
+  const publicAddress = e.publicAddress.trim();
+  const layer: WalletLayerId =
+    e.layer === 'VAULT' || e.layer === 'TRACKING' ? e.layer : 'OPERATIONS';
+  const rawLabel = typeof e.label === 'string' ? e.label.trim().slice(0, 80) : '';
+  const label = rawLabel && !secretShapedLabel(rawLabel)
+    ? rawLabel
+    : (check.kind === 'EVM' ? 'EVM wallet' : 'Solana wallet');
+  const id = typeof e.id === 'string' && /^[A-Za-z0-9-]{1,64}$/.test(e.id)
+    ? e.id
+    : `reg-restored-${publicAddress.slice(-6).toLowerCase()}`;
+  return {
+    id,
+    label,
+    kind: layer === 'VAULT' ? 'HARDWARE_VAULT' : check.kind,
+    publicAddress,
+    networks: check.kind === 'EVM' ? [...EVM_NETWORKS] : [SOLANA_NETWORK],
+    layer,
+    status: e.status === 'NOT_CONNECTED' ? 'NOT_CONNECTED' : 'WATCH_ONLY',
+    balanceUsd: null,
+    balanceState: 'UNKNOWN',
+    kyc: 'SELF_CUSTODY_NO_KYC',
+    readers: BOT_READERS,
+    addedAt: typeof e.addedAt === 'number' && Number.isFinite(e.addedAt) && e.addedAt > 0
+      ? e.addedAt : 0,
+  };
+}
+
+/** Sanitize a whole registry: invalid/secret entries dropped,
+ * duplicates (same address, any case) collapsed to the first. */
+export function sanitizeRegistry(entries: unknown): RegistryEntry[] {
+  if (!Array.isArray(entries)) return [];
+  const seen = new Set<string>();
+  const out: RegistryEntry[] = [];
+  for (const raw of entries) {
+    const entry = sanitizeRegistryEntry(raw);
+    if (!entry) continue;
+    const key = entry.publicAddress.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(entry);
+  }
+  return out;
+}
+
 export function loadRegistry(): RegistryEntry[] {
   try {
     const raw = localStorage.getItem(REGISTRY_KEY);
-    const parsed = raw ? (JSON.parse(raw) as RegistryEntry[]) : [];
-    return Array.isArray(parsed) ? parsed.filter((e) => e && checkPublicAddress(e.publicAddress).ok) : [];
+    return raw ? sanitizeRegistry(JSON.parse(raw)) : [];
   } catch {
     return [];
   }
 }
 export function saveRegistry(entries: RegistryEntry[]): RegistryEntry[] {
+  const clean = sanitizeRegistry(entries);
   try {
-    localStorage.setItem(REGISTRY_KEY, JSON.stringify(entries));
+    localStorage.setItem(REGISTRY_KEY, JSON.stringify(clean));
   } catch { /* storage unavailable — registry stays in-session */ }
-  return entries;
+  return clean;
 }
 
 /* ---------------- B. Tap-to-Pay + Payments + prepare-only ---------------- */
@@ -233,7 +299,7 @@ export interface Safeguards {
 }
 
 export function safeguardsForAmount(amountUsd: number | null): Safeguards {
-  if (amountUsd === null || !Number.isFinite(amountUsd)) {
+  if (amountUsd === null || !Number.isFinite(amountUsd) || amountUsd < 0) {
     return {
       walletSignature: true, passkey: true, hardwareConfirmation: true,
       label: 'Amount UNKNOWN → highest safeguards: wallet signature + passkey + hardware confirmation. UNKNOWN is never treated as $0.',
@@ -278,18 +344,23 @@ export function preparePaymentIntent(input: {
 }): { intent: PaymentIntent } | { error: string } {
   const check = checkPublicAddress(input.toPublicAddress);
   if (!check.ok) return { error: check.reason };
-  const amount = Number(input.amount);
-  if (!Number.isFinite(amount) || amount <= 0) return { error: 'Amount must be a positive number.' };
+  const amountText = input.amount.trim();
+  const amount = /^\d+(\.\d+)?$/.test(amountText) ? Number(amountText) : NaN;
+  if (!Number.isFinite(amount) || amount <= 0) return { error: 'Amount must be a positive decimal number.' };
   const asset = input.asset.trim().toUpperCase();
   if (!/^[A-Z0-9]{2,12}$/.test(asset)) return { error: 'Asset must be a symbol like USDC, ETH, SOL.' };
   const now = input.now ?? Date.now();
-  const amountUsd = input.amountUsd ?? null;
+  /* A negative/non-finite USD figure is not a measurement: it is
+   * UNKNOWN (null), never a small/zero amount that lowers safeguards. */
+  const amountUsd = typeof input.amountUsd === 'number'
+    && Number.isFinite(input.amountUsd) && input.amountUsd >= 0
+    ? input.amountUsd : null;
   return {
     intent: {
       id: `intent-${now.toString(36)}`,
       state: 'PREPARED_UNSIGNED',
       toPublicAddress: input.toPublicAddress.trim(),
-      amount: input.amount.trim(),
+      amount: amountText,
       asset,
       amountUsd,
       quote: input.quote?.trim() || 'UNKNOWN — no sourced quote attached; MTI6 does not invent prices.',
@@ -409,24 +480,62 @@ export function tagVaultCard(cards: VaultCard[], id: string, tag: string): Vault
 }
 
 const VAULT_KEY = 'mti6_vault_district_v1';
+
+/** Rebuild vault cards from untrusted input: key NAMES only.
+ * A card carrying a value field or a secret-shaped name/group is
+ * dropped or neutralised; status/visibility are whitelisted
+ * (unknown status stays UNKNOWN, unknown visibility falls to the
+ * least-disclosing level 1); extra fields never persist. */
+export function sanitizeVaultCards(cards: unknown): VaultCard[] {
+  if (!Array.isArray(cards)) return [];
+  const out: VaultCard[] = [];
+  for (const raw of cards) {
+    if (!raw || typeof raw !== 'object' || 'value' in raw) continue;
+    const c = raw as Partial<VaultCard>;
+    if (typeof c.keyName !== 'string' || !/^[A-Za-z][A-Za-z0-9_]{2,63}$/.test(c.keyName.trim())) continue;
+    const keyName = c.keyName.trim();
+    if (looksLikeSecret(keyName)) continue;
+    const group = typeof c.group === 'string' && c.group.trim()
+      && !secretShapedLabel(c.group) ? c.group.trim().slice(0, 60) : 'Ungrouped';
+    out.push({
+      id: typeof c.id === 'string' && /^[A-Za-z0-9-]{1,64}$/.test(c.id)
+        ? c.id : `vc-restored-${out.length}`,
+      keyName,
+      group,
+      tags: Array.isArray(c.tags)
+        ? [...new Set(c.tags.filter((t): t is string => typeof t === 'string')
+            .map((t) => t.trim().toLowerCase().replace(/[^a-z0-9-]/g, ''))
+            .filter(Boolean))].slice(0, 12)
+        : [],
+      pinned: c.pinned === true,
+      order: typeof c.order === 'number' && Number.isFinite(c.order) ? c.order : out.length,
+      status: c.status === 'PLACED' || c.status === 'PENDING' || c.status === 'NEEDS_ROTATION'
+        ? c.status : 'UNKNOWN',
+      visibility: c.visibility === 2 || c.visibility === 3 || c.visibility === 4
+        ? c.visibility : 1,
+    });
+  }
+  return out;
+}
+
 export function loadVaultCards(): VaultCard[] {
   try {
     const raw = localStorage.getItem(VAULT_KEY);
     if (!raw) return VAULT_SEED_CARDS;
-    const parsed = JSON.parse(raw) as VaultCard[];
-    // Names only: any card carrying a value-shaped field is dropped.
-    return Array.isArray(parsed)
-      ? parsed.filter((c) => c && typeof c.keyName === 'string' && !('value' in c) && !looksLikeSecret(c.keyName))
-      : VAULT_SEED_CARDS;
+    /* Storage exists but is unreadable/not a list: honest empty,
+     * not re-seeded PLACED claims the owner may have removed. */
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? sanitizeVaultCards(parsed) : [];
   } catch {
-    return VAULT_SEED_CARDS;
+    return [];
   }
 }
 export function saveVaultCards(cards: VaultCard[]): VaultCard[] {
+  const clean = sanitizeVaultCards(cards);
   try {
-    localStorage.setItem(VAULT_KEY, JSON.stringify(cards));
+    localStorage.setItem(VAULT_KEY, JSON.stringify(clean));
   } catch { /* in-session only */ }
-  return cards;
+  return clean;
 }
 
 /* ---------------- D. Owner-Controlled Financial Authority ---------------- */
@@ -524,31 +633,39 @@ export function botMay(state: AuthorityState, bot: string, action: BotAction): b
 
 const AUTHORITY_KEY = 'mti6_financial_authority_v1';
 const AUDIT_KEY = 'mti6_financial_authority_audit_v1';
+/** Forbidden actions / non-canonical bots can never be granted,
+ * whatever storage or a caller says. Master unlocks only when a
+ * real grantable grant survives sanitising. */
+export function sanitizeAuthority(input: unknown): AuthorityState {
+  if (!input || typeof input !== 'object') return defaultAuthority();
+  const parsed = input as Partial<AuthorityState>;
+  const grants: AuthorityState['grants'] = {};
+  const rawGrants = parsed.grants && typeof parsed.grants === 'object' ? parsed.grants : {};
+  for (const [bot, actions] of Object.entries(rawGrants)) {
+    if (!BOT_READERS.includes(bot as BotReader)) continue;
+    grants[bot] = {};
+    for (const action of GRANTABLE_ACTIONS) {
+      if (actions?.[action] === true) grants[bot][action] = true;
+    }
+  }
+  const any = Object.values(grants).some((g) => Object.values(g).some(Boolean));
+  return { master: any && parsed.master === 'OWNER_UNLOCKED' ? 'OWNER_UNLOCKED' : 'LOCKED', grants };
+}
+
 export function loadAuthority(): AuthorityState {
   try {
     const raw = localStorage.getItem(AUTHORITY_KEY);
-    if (!raw) return defaultAuthority();
-    const parsed = JSON.parse(raw) as AuthorityState;
-    // Forbidden actions can never be loaded as granted, whatever storage says.
-    const grants: AuthorityState['grants'] = {};
-    for (const [bot, actions] of Object.entries(parsed.grants ?? {})) {
-      if (!BOT_READERS.includes(bot as BotReader)) continue;
-      grants[bot] = {};
-      for (const action of GRANTABLE_ACTIONS) {
-        if (actions?.[action]) grants[bot][action] = true;
-      }
-    }
-    const any = Object.values(grants).some((g) => Object.values(g).some(Boolean));
-    return { master: any && parsed.master === 'OWNER_UNLOCKED' ? 'OWNER_UNLOCKED' : 'LOCKED', grants };
+    return raw ? sanitizeAuthority(JSON.parse(raw)) : defaultAuthority();
   } catch {
     return defaultAuthority();
   }
 }
 export function saveAuthority(state: AuthorityState): AuthorityState {
+  const clean = sanitizeAuthority(state);
   try {
-    localStorage.setItem(AUTHORITY_KEY, JSON.stringify(state));
+    localStorage.setItem(AUTHORITY_KEY, JSON.stringify(clean));
   } catch { /* in-session only */ }
-  return state;
+  return clean;
 }
 export function loadAudit(): AuditEntry[] {
   try {
@@ -589,5 +706,18 @@ export function walletStrategyViolations(): string[] {
   const galaxy = TAP_ROUTES.find((r) => r.id === 'galaxy-counter-tap');
   if (!galaxy || galaxy.status !== 'NOT_CONNECTED') bad.push('galaxy-honest');
   if (VAULT_SEED_CARDS.some((c) => 'value' in c)) bad.push('vault-values');
+  if (safeguardsForAmount(-1).hardwareConfirmation !== true) bad.push('negative-amount-safeguards');
+  const tampered = sanitizeRegistry([{
+    publicAddress: '0x' + 'aB'.repeat(20), balanceUsd: 12345,
+    balanceState: 'MEASURED', status: 'CONNECTED', networks: ['FakeChain'],
+  }]);
+  if (tampered.length !== 1 || tampered[0].balanceUsd !== null
+    || tampered[0].balanceState !== 'UNKNOWN' || tampered[0].status !== 'WATCH_ONLY'
+    || tampered[0].networks.includes('FakeChain')) bad.push('registry-sanitize');
+  if (sanitizeRegistry([{ publicAddress: 'a'.repeat(64) }]).length !== 0) bad.push('registry-secret-drop');
+  if (sanitizeAuthority({ master: 'OWNER_UNLOCKED', grants: { JUDAH: { SIGN: true } } }).master !== 'LOCKED') {
+    bad.push('authority-sanitize');
+  }
+  if (sanitizeVaultCards([{ keyName: 'MTI6_X_KEY', value: 'nope' }]).length !== 0) bad.push('vault-sanitize');
   return bad;
 }

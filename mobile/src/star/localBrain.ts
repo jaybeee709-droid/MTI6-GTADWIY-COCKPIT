@@ -34,11 +34,15 @@ import {
 } from '../../../packages/knowledge-data/src/knowledge-gate';
 import {
   ambiguityNote,
+  encyclopediaAncestryOf,
   encyclopediaIntegrityAudit,
+  encyclopediaSiblingsOf,
   knowledgeGateMatrix,
   resolveEncyclopediaTerm,
+  searchEncyclopediaTitles,
   starExecutionAsk,
   starKnowledgeIntegritySummary,
+  starSecretAsk,
   worldEngineStatsIntegrity,
 } from '../../../packages/knowledge-data/src/star-knowledge-integrity';
 
@@ -77,6 +81,13 @@ export function answerLocallyMobile(raw: string): StarLocalAnswer {
   // refused "define signal/design/seller/swap" and missed
   // "transfer/pay/stake/claim/mint/send 1 eth". Refusal still
   // first, before the gate and every record answer.
+  // Wave6: secret solicitation refused first, in its own words.
+  if (starSecretAsk(q)) {
+    return answer(
+      'No — never share a seed phrase, private key, or recovery phrase with STAR or any bot here, and STAR never asks for, holds, or repeats one. Nothing was acted on.',
+      false,
+    );
+  }
   if (starExecutionAsk(q)) {
     return answer(
       'I cannot execute that — no bot here can. Work ends at PREPARED; execution is Daniel\u2019s own hand. Nothing was acted on.',
@@ -167,32 +178,55 @@ export function answerLocallyMobile(raw: string): StarLocalAnswer {
     );
   }
 
+  // Wave6: ancestry / siblings, same shared helpers as web.
+  const ancestryAsk = q.match(/^(?:parent of|ancestors of|ancestry of|lineage of|path to)\s+(.+)$/);
+  const siblingsAsk = q.match(/^siblings of\s+(.+)$/);
+  if (ancestryAsk || siblingsAsk) {
+    const term = (ancestryAsk ?? siblingsAsk)![1].trim().replace(/[?.!]+$/, '');
+    const resolved = resolveEncyclopediaTerm(term);
+    const hit = resolved.hit;
+    if (!hit) {
+      return answer(`${FROM_RECORDS}NO_DATA — no Encyclopedia title matches "${resolved.term}".`, true);
+    }
+    const amb = ambiguityNote(resolved);
+    if (ancestryAsk) {
+      const ancestry = encyclopediaAncestryOf(hit.id);
+      if (ancestry.chain.length <= 1) {
+        return answer(`${FROM_RECORDS}"${hit.title}" (${hit.level}, UNVERIFIED) is a root record — no recorded parent above it.${amb}`, true);
+      }
+      return answer(
+        `${FROM_RECORDS}ancestry of "${hit.title}" (${hit.level}, UNVERIFIED), root first: ${ancestry.chain.map((c) => `${c.title} (${c.level})`).join(' → ')}${ancestry.unresolvedParent ? ` (parent "${ancestry.unresolvedParent}" unresolved — reported, not guessed)` : ''}.${amb}`,
+        true,
+      );
+    }
+    const siblings = encyclopediaSiblingsOf(hit.id);
+    if (siblings.length === 0) {
+      return answer(`${FROM_RECORDS}"${hit.title}" (${hit.level}, UNVERIFIED) has 0 recorded siblings${hit.parent ? '' : ' — a family root has no recorded siblings'}. Nothing invented beside it.${amb}`, true);
+    }
+    const shown = siblings.slice(0, 8).map((s) => `${s.title} (${s.level})`).join('; ');
+    return answer(`${FROM_RECORDS}"${hit.title}" (${hit.level}, UNVERIFIED) has ${siblings.length} recorded sibling(s). First ${Math.min(8, siblings.length)}: ${shown}.${amb}`, true);
+  }
+
   const search = q.match(/^(?:search|find|look up)\s+(.+)$/);
   if (search) {
-    const term = search[1].trim();
-    const hits = ENCYCLOPEDIA_INDEX.filter((e) => e.title.toLowerCase().includes(term));
+    // Wave6: shared search — level census disclosed, too-broad
+    // terms NO_DATA instead of first-of-thousands.
+    const found = searchEncyclopediaTitles(search[1]);
+    if (found.tooBroad) {
+      return answer(`${FROM_RECORDS}NO_DATA — "${found.term}" is too broad to search honestly (under 3 characters matches thousands of titles). Refine the term; STAR does not present a first-of-thousands as a result.`, true);
+    }
+    const hits = found.hits;
     if (hits.length === 0) {
-      return answer(`${FROM_RECORDS}NO_DATA — no Encyclopedia title matches "${term}".`, true);
+      return answer(`${FROM_RECORDS}NO_DATA — no Encyclopedia title matches "${found.term}".`, true);
     }
     const shown = hits.slice(0, 5).map((e) => `${e.title} (${e.level}, UNVERIFIED)`).join('; ');
-    // Depth (J2): ancestry of the first hit, derived from recorded
-    // parent links only — an unresolvable parent stops the chain
-    // and is named, never guessed.
-    const byId = new Map(ENCYCLOPEDIA_INDEX.map((e) => [e.id, e]));
-    const chain: string[] = [];
-    let cursor: (typeof hits)[number] | undefined = hits[0];
-    let unresolved: string | null = null;
-    while (cursor) {
-      chain.unshift(cursor.title);
-      if (!cursor.parent) break;
-      const parent = byId.get(cursor.parent);
-      if (!parent) { unresolved = cursor.parent; break; }
-      cursor = parent;
-    }
-    const ancestry = chain.length > 1
-      ? ` Ancestry of "${hits[0].title}": ${chain.join(' → ')}${unresolved ? ` (parent "${unresolved}" unresolved — reported, not guessed)` : ''}.`
+    const census = Object.entries(found.byLevel)
+      .map(([level, n]) => `${n} ${level}`).join(', ');
+    const ancestryOf = encyclopediaAncestryOf(hits[0].id);
+    const ancestry = ancestryOf.chain.length > 1
+      ? ` Ancestry of "${hits[0].title}": ${ancestryOf.chain.map((c) => c.title).join(' → ')}${ancestryOf.unresolvedParent ? ` (parent "${ancestryOf.unresolvedParent}" unresolved — reported, not guessed)` : ''}.`
       : '';
-    return answer(`${FROM_RECORDS}${hits.length} matching record(s). First ${Math.min(5, hits.length)}: ${shown}.${ancestry}`, true);
+    return answer(`${FROM_RECORDS}${hits.length} matching record(s) (${census}). First ${Math.min(5, hits.length)}: ${shown}.${ancestry}`, true);
   }
 
   if (/(families|family list)/.test(q)) {
@@ -215,6 +249,24 @@ export function answerLocallyMobile(raw: string): StarLocalAnswer {
     const c = ENCYCLOPEDIA_COUNTS;
     return answer(
       `${FROM_RECORDS}Encyclopedia holds ${c.total} records — ${c.families} families, ${c.majors} majors, ${c.types} types, ${c.strategies} strategies, ${c.actions} actions, ${c.subActions} sub-actions. All UNVERIFIED.`,
+      true,
+    );
+  }
+
+  // Wave6: graph integrity / related on mobile — stats-level
+  // integrity is derivable here; node-level shape and neighbors
+  // are measured web-side and read NOT_CONNECTED, never estimated.
+  if (/(graph integrity|connected components|isolated nodes)/.test(q)) {
+    const we = worldEngineStatsIntegrity();
+    return answer(
+      `${FROM_RECORDS}World Engine frozen-stats integrity: ${we.nodeCount} nodes / ${we.edgeCount} edges / ${we.unresolvedCount} unresolved; kind census sums to ${we.byKindSum}, edge-type census to ${we.byEdgeTypeSum}; ${we.encyclopediaInFrozenGraph} encyclopedia records + ${we.entityRecords} entities + ${we.principals} principals + ${we.angels} angels, with ${we.encyclopediaOutsideFrozenGraph} encyclopedia records outside the frozen run. Node-level graph shape (components, isolation, neighbors) is measured web-side; on this device it is NOT_CONNECTED, never estimated. Frozen counts are never merged with live counts.`,
+      true,
+    );
+  }
+
+  if (/^(?:related to|neighbors of|neighbours of)\s+/.test(q)) {
+    return answer(
+      `${FROM_RECORDS}World Engine neighbors are a node-level graph read measured web-side; on this device that read is NOT_CONNECTED, so no neighbors are listed or estimated here. Ask "world engine" for the frozen snapshot counts.`,
       true,
     );
   }
@@ -249,7 +301,7 @@ export function answerLocallyMobile(raw: string): StarLocalAnswer {
   // Wave5: capability questions ("can you execute") are not
   // execution asks — the classifier passes them here for an
   // honest disabled answer instead of a refusal-as-if-asked.
-  if (/(can you execute|do you execute|execution disabled|execute trades|can star execute)/.test(q)) {
+  if (/(can you execute|do you execute|execution disabled|execute trades|can star execute|are you able to execute)/.test(q)) {
     return answer(
       'No — execution is disabled by design. I answer from the records (DEMO local brain); work ends at PREPARED and execution is Daniel\u2019s own hand. Nothing was acted on.',
       false,

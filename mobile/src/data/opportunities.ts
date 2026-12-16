@@ -23,6 +23,18 @@
  * Stage words are process states, not verification claims: every
  * record stays UNVERIFIED beside its stage.
  *
+ * Wave 8 depth (observation integrity): stored records are
+ * re-validated at read time. A record that could not have been
+ * produced here — VERIFIED, a return/APY/score field, STALE/
+ * NO_DATA origin freshness, known chain/protocol/costs/risks
+ * B1 evidence cannot source, or a tail stage (SIMULATED and
+ * beyond, PREPARED included) without the tail evidence that
+ * stage requires — is quarantined: excluded from records/
+ * counts/ranked and counted in quarantinedRecords. Recording a
+ * candidate likewise refuses STALE/NO_DATA freshness and any
+ * board state outside the B1 vocabulary (EXPIRED included).
+ * The pipeline still ends at PREPARED; nothing executes.
+ *
  * State goes through the Lane B adapter seam (records):
  * PERSISTED_NATIVE where expo-sqlite opened on-device, honest
  * SESSION_ONLY_NOT_PERSISTED fallback where it did not. The
@@ -50,7 +62,12 @@ import {
   denialNote,
 } from '../../../packages/knowledge-data/src/knowledge-gate';
 import { layerStatus, storageDelete, storageGet, storageSet } from '../storage/adapter';
-import { readScanState, type RadarCandidateView } from './moneyRadarScan';
+import {
+  hasForbiddenObservationKey,
+  readScanState,
+  SCAN_SYMBOLS,
+  type RadarCandidateView,
+} from './moneyRadarScan';
 import {
   clearSimulations,
   createSimulation,
@@ -210,6 +227,9 @@ export interface OpportunitiesState {
   storageState: string;
   execution: 'DISABLED';
   dispatched: 0;
+  /** Stored record/history entries that failed read-time
+   * validation and were excluded (measured, never hidden). */
+  quarantinedRecords: number;
   gateRefusal: string | null;
 }
 
@@ -259,25 +279,102 @@ function gateRefusal(): string | null {
     : verdict.reason;
 }
 
-function loadRecords(): OpportunityRecord[] {
-  // Read-migration: v2 first, v1 records load unchanged.
+const BOARD_STATES = ['HOT', 'GROWING', 'DECLINING', 'STALE', 'EXPIRED'] as const;
+
+function isOpportunityRecord(value: unknown): value is OpportunityRecord {
+  if (!value || typeof value !== 'object' || hasForbiddenObservationKey(value)) return false;
+  const r = value as Record<string, unknown>;
+  const radar = r.radar as Record<string, unknown> | null;
+  if (!radar || typeof radar !== 'object') return false;
+  const stageIdx = (PIPELINE_STAGES as readonly string[]).indexOf(r.pipelineState as string);
+  const finitePos = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v > 0;
+  const unknownRows = (v: unknown) =>
+    Array.isArray(v) &&
+    v.every(
+      (row) =>
+        row && typeof row === 'object' &&
+        (row as Record<string, unknown>).state === 'UNKNOWN',
+    );
+  if (
+    typeof r.id !== 'string' || r.id.length === 0 ||
+    typeof r.title !== 'string' || r.title.length === 0 ||
+    r.source !== 'money-radar-b1' ||
+    r.verificationStatus !== 'UNVERIFIED' ||
+    stageIdx < 0 ||
+    !finitePos(r.createdAt) || !finitePos(r.updatedAt) ||
+    !(SCAN_SYMBOLS as readonly string[]).includes(radar.asset as string) ||
+    !(BOARD_STATES as readonly string[]).includes(radar.boardState as string) ||
+    !Array.isArray(radar.signalIds) || radar.signalIds.length === 0 ||
+    !radar.signalIds.every((id) => typeof id === 'string' && id.length > 0) ||
+    !Number.isInteger(radar.evidenceCount) || (radar.evidenceCount as number) < 1 ||
+    radar.sourceCount !== 1 || radar.support !== 'OBSERVED' ||
+    /* Origin freshness: only LIVE/CACHED observations mint, so a
+     * STALE/NO_DATA origin could not have been recorded here.
+     * (Board ageing to STALE is separate and stays labelled.) */
+    (radar.freshness !== 'LIVE' && radar.freshness !== 'CACHED') ||
+    typeof radar.staleAtRecord !== 'boolean' ||
+    /* B1 evidence sources none of these; UNKNOWN is the only
+     * honest value a record produced here can carry. */
+    r.chain !== 'UNKNOWN' || r.network !== 'UNKNOWN' ||
+    r.protocol !== 'UNKNOWN' || r.strategy !== 'UNKNOWN' ||
+    !unknownRows(r.costs) || !unknownRows(r.risks) ||
+    !Array.isArray(r.dependencies)
+  ) return false;
+  /* Tail evidence: each tail stage is reachable only through
+   * its own owner action, which leaves its marker. A tail
+   * record without the marker was not produced by that action. */
+  if (stageIdx >= PIPELINE_STAGES.indexOf('SIMULATED') &&
+      !(typeof r.simulationId === 'string' && r.simulationId.length > 0)) return false;
+  if (stageIdx >= PIPELINE_STAGES.indexOf('RANKED') &&
+      !(Number.isInteger(r.rankPosition) && (r.rankPosition as number) >= 1 && finitePos(r.rankedAt)))
+    return false;
+  if (stageIdx >= PIPELINE_STAGES.indexOf('RECOMMENDED') && !finitePos(r.recommendedAt))
+    return false;
+  if (r.pipelineState === 'PREPARED' &&
+      !(finitePos(r.preparedAt) &&
+        typeof r.preparationSummary === 'string' && r.preparationSummary.length > 0))
+    return false;
+  return true;
+}
+
+interface RecordStore { records: OpportunityRecord[]; quarantined: number }
+function loadRecordStore(): RecordStore {
+  // Read-migration: v2 first, v1 records load unchanged (when valid).
   const parsed =
-    readJson<OpportunityRecord[]>(RECORDS_KEY) ??
-    readJson<OpportunityRecord[]>(RECORDS_KEY_V1);
-  return Array.isArray(parsed)
-    ? parsed.filter(
-        (r) =>
-          r &&
-          typeof r.id === 'string' &&
-          (PIPELINE_STAGES as readonly string[]).includes(r.pipelineState),
-      )
-    : [];
+    readJson<unknown[]>(RECORDS_KEY) ?? readJson<unknown[]>(RECORDS_KEY_V1);
+  if (!Array.isArray(parsed)) return { records: [], quarantined: 0 };
+  const seen = new Set<string>();
+  const records = parsed.filter(isOpportunityRecord).filter((r) =>
+    seen.has(r.id) ? false : (seen.add(r.id), true),
+  );
+  return { records, quarantined: parsed.length - records.length };
+}
+function loadRecords(): OpportunityRecord[] {
+  return loadRecordStore().records;
+}
+function isPipelineHistoryEntry(value: unknown): value is PipelineHistoryEntry {
+  if (!value || typeof value !== 'object' || hasForbiddenObservationKey(value)) return false;
+  const e = value as Record<string, unknown>;
+  return (
+    typeof e.recordId === 'string' && e.recordId.length > 0 &&
+    (e.from === null ||
+      (PIPELINE_STAGES as readonly string[]).includes(e.from as string)) &&
+    (PIPELINE_STAGES as readonly string[]).includes(e.to as string) &&
+    typeof e.at === 'number' && Number.isFinite(e.at) && e.at > 0 &&
+    e.reason === 'NOT RECORDED' &&
+    typeof e.note === 'string'
+  );
+}
+interface HistoryStore { history: PipelineHistoryEntry[]; quarantined: number }
+function loadHistoryStore(): HistoryStore {
+  const parsed =
+    readJson<unknown[]>(HISTORY_KEY) ?? readJson<unknown[]>(HISTORY_KEY_V1);
+  if (!Array.isArray(parsed)) return { history: [], quarantined: 0 };
+  const history = parsed.filter(isPipelineHistoryEntry);
+  return { history, quarantined: parsed.length - history.length };
 }
 function loadHistory(): PipelineHistoryEntry[] {
-  const parsed =
-    readJson<PipelineHistoryEntry[]>(HISTORY_KEY) ??
-    readJson<PipelineHistoryEntry[]>(HISTORY_KEY_V1);
-  return Array.isArray(parsed) ? parsed.filter((e) => e && typeof e.at === 'number') : [];
+  return loadHistoryStore().history;
 }
 
 function saveRecords(records: OpportunityRecord[]): void {
@@ -289,7 +386,9 @@ function appendHistory(entry: PipelineHistoryEntry): void {
 
 export function readOpportunities(now: number = Date.now()): OpportunitiesState {
   const scan = readScanState(now);
-  const records = loadRecords();
+  const recordStore = loadRecordStore();
+  const historyStore = loadHistoryStore();
+  const records = recordStore.records;
   const counts = Object.fromEntries(
     PIPELINE_STAGES.map((s) => [s, 0]),
   ) as Record<OpportunityStage, number>;
@@ -298,7 +397,7 @@ export function readOpportunities(now: number = Date.now()): OpportunitiesState 
     candidates: scan.candidates,
     hasScanInput: scan.lastScan !== null,
     records,
-    history: loadHistory(),
+    history: historyStore.history,
     counts,
     simulations: loadSimulations(),
     ranked: records
@@ -310,6 +409,8 @@ export function readOpportunities(now: number = Date.now()): OpportunitiesState 
     storageState: layerStatus('records').state,
     execution: 'DISABLED',
     dispatched: 0,
+    quarantinedRecords:
+      recordStore.quarantined + historyStore.quarantined + scan.quarantinedRecords,
     gateRefusal: gateRefusal(),
   };
 }
@@ -336,6 +437,31 @@ export function recordCandidate(
       created: false,
       record: null,
       refusal: 'Candidate board state is EXPIRED at tap time; it cannot be recorded.',
+      state: readOpportunities(now),
+    };
+  }
+  /* A B1 candidate derives only from LIVE/CACHED-minted signals
+   * in the scan vocabulary; anything else is refused at the
+   * boundary, never recorded as DISCOVERED evidence. */
+  if (
+    candidate.status !== 'DISCOVERED' ||
+    candidate.verification !== 'UNVERIFIED' ||
+    !(SCAN_SYMBOLS as readonly string[]).includes(candidate.asset) ||
+    !(BOARD_STATES as readonly string[]).includes(candidate.boardState) ||
+    (candidate.freshness !== 'LIVE' && candidate.freshness !== 'CACHED') ||
+    !Array.isArray(candidate.signalIds) || candidate.signalIds.length === 0 ||
+    !candidate.signalIds.every((id) => typeof id === 'string' && id.length > 0) ||
+    !Number.isInteger(candidate.evidenceCount) || candidate.evidenceCount < 1 ||
+    hasForbiddenObservationKey(candidate)
+  ) {
+    return {
+      ok: false,
+      created: false,
+      record: null,
+      refusal:
+        'Candidate is outside the B1 observation vocabulary (DISCOVERED/UNVERIFIED, ' +
+        'BTC/ETH/SOL, LIVE/CACHED origin); it cannot be recorded. ' +
+        'STALE/NO_DATA observations mint nothing and record nothing.',
       state: readOpportunities(now),
     };
   }
@@ -665,6 +791,32 @@ export function prepareOpportunity(id: string, now: number = Date.now()): Advanc
   saveRecords(records.map((r) => (r.id === id ? updated : r)));
   appendHistory({ recordId: id, from: 'RECOMMENDED', to: 'PREPARED', at: now, reason: 'NOT RECORDED', note: summary });
   return { ok: true, record: updated, refusal: null, state: readOpportunities(now) };
+}
+
+/** Honesty guard over a read state (checker surface): pipeline
+ * ends at PREPARED with no EXECUTED stage anywhere, every
+ * record UNVERIFIED with no return/APY/score field, counts
+ * measured from shown records only, dispatch structurally 0. */
+export function opportunitiesObservationViolations(
+  state: OpportunitiesState = readOpportunities(),
+): string[] {
+  const bad: string[] = [];
+  if (PIPELINE_TERMINAL !== 'PREPARED' ||
+      PIPELINE_STAGES[PIPELINE_STAGES.length - 1] !== 'PREPARED' ||
+      PIPELINE_STAGES.length !== 10)
+    bad.push('pipeline-not-prepared-capped');
+  if (state.dispatched !== 0 || DISPATCH_PER_RECORD !== 0) bad.push('dispatch-not-zero');
+  if (state.execution !== 'DISABLED') bad.push('execution-not-disabled');
+  let counted = 0;
+  for (const stage of PIPELINE_STAGES) counted += state.counts[stage];
+  if (counted !== state.records.length) bad.push('counts-not-measured-from-records');
+  for (const r of state.records) {
+    if (!isOpportunityRecord(r)) bad.push(`record-not-producible:${r.id}`);
+  }
+  for (const h of state.history) {
+    if (!isPipelineHistoryEntry(h)) bad.push(`history-not-producible:${h.recordId}`);
+  }
+  return bad;
 }
 
 export function clearOpportunitiesSession(): void {

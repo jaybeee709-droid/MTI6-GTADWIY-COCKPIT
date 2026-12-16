@@ -44,6 +44,7 @@ import { CointiplyWalkthroughPanel } from './CointiplyWalkthroughPanel';
 import { KryptexWalkthroughPanel } from './KryptexWalkthroughPanel';
 import { FreecashWalkthroughPanel } from './FreecashWalkthroughPanel';
 import { KashkickWalkthroughPanel } from './KashkickWalkthroughPanel';
+import { MistplayWalkthroughPanel } from './MistplayWalkthroughPanel';
 import { EarningsLedgerReconPanel } from './EarningsLedgerReconPanel';
 import { EARN, EarnBadge, goldTrim, heroGradient } from './earnings-design';
 import { MiningGiftPanel } from './MiningGiftPanel';
@@ -244,6 +245,12 @@ export const EarningsWorld: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
           route before earning, strict no-pay/no-spend,
           observation-only, owner joins himself. */}
       <KashkickWalkthroughPanel />
+      {/* Walkthrough #9 (wave6 EARNING-9): Mistplay,
+          earliest unbuilt gift-rewards member (no rank 9;
+          no playbook rank claimed), gift cards only,
+          store picked before earning, strict no-pay,
+          observation-only, owner joins himself. */}
+      <MistplayWalkthroughPanel />
       <CityModePanel />
       {/* Lane 31: venture evidence vs mining earnings ledger,
           reconciled by reference — one recorded-payout truth. */}

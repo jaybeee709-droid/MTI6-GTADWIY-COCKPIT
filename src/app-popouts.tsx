@@ -224,10 +224,20 @@ export function OwnerLockScreen({
         </p>
 
         {unreachable && (
-          <p className="mb-4 rounded-lg bg-[#FFB020]/10 px-3 py-2 text-xs text-[#FFB020]">
-            The gateway could not be reached, so the lock state could not be checked. The app
-            stays locked rather than opening by default.
-          </p>
+          <div className="mb-4 rounded-lg bg-[#FFB020]/10 px-3 py-2 text-xs text-[#FFB020]">
+            <p>
+              The gateway could not be reached, so the lock state could not be checked. The app
+              stays locked rather than opening by default — neither step below can open it
+              until the gateway answers.
+            </p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="mt-2 min-h-[44px] rounded-lg border border-[#FFB020]/40 px-3 py-1.5 font-semibold text-[#FFB020] hover:bg-[#FFB020]/10"
+            >
+              Check again
+            </button>
+          </div>
         )}
 
         {/* Step 1 — Google */}
@@ -298,7 +308,7 @@ export function OwnerLockScreen({
                 autoComplete="current-password"
                 aria-label="App password"
                 disabled={busy || unreachable}
-                className="mb-2 min-h-[44px] w-full rounded-lg border border-white/15 bg-[#0A0A0A] px-3 py-2 text-sm text-white placeholder:text-[#9A9A9A] focus:border-[#00B7FF] focus:outline-none disabled:opacity-50"
+                className="mb-2 min-h-[44px] w-full rounded-lg border border-white/15 bg-[#0A0A0A] px-3 py-2 text-sm text-white placeholder:text-[#9A9A9A] focus:border-[#00B7FF] disabled:opacity-50"
               />
               <button
                 type="submit"

@@ -190,3 +190,81 @@ export function readBuildRecord() {
     ] as [string, string][],
   }));
 }
+
+/** Wave 6 mobile parity — Web — Bot Work read-only facade.
+ *  Mirrors the web screen's honest contract: this window fetches
+ *  nothing itself, embeds no video player, and never bypasses a
+ *  page that blocks fetching. Page fetching lives in the Tribe
+ *  Web Harvest on web Bot Operations; that harvest store, the
+ *  Bot Work Queue, and saved bot knowledge are NOT mirrored to
+ *  mobile, so queue/activity/knowledge read NOT_CONNECTED /
+ *  UNMEASURED ("—"), never a measured zero and never activity.
+ *  Principals are the canonical roster identities only; roles
+ *  are assignments (NOT_CONNECTED). Runtime HOLD, dispatch 0,
+ *  execution DISABLED. No input, link, fetch, or write here. */
+export function readBotWork() {
+  return gated('canonical TRIBE_PRINCIPALS; harvest/queue/knowledge stores NOT mirrored to mobile', () => ({
+    principals: TRIBE_PRINCIPALS,
+    queueState: 'NOT_CONNECTED' as const,
+    harvestState: 'NOT_CONNECTED' as const,
+    knowledgeState: 'NOT_CONNECTED' as const,
+    activityState: 'UNMEASURED' as const,
+    workersActive: '—' as const,
+    dispatched: 0 as const,
+    execution: 'DISABLED' as const,
+    channels: [
+      {
+        id: 'video-link',
+        label: 'Video link',
+        state: 'UNKNOWN',
+        note: 'No embedded player (owner choice). On web a valid http(s) video link opens in the phone default browser; mobile opens nothing from this read-only facade.',
+      },
+      {
+        id: 'public-page',
+        label: 'Public page URL',
+        state: 'NOT_CONNECTED',
+        note: 'Fetching lives in the Tribe Web Harvest on web Bot Operations and saves to the RAW harvest store. That store is not mirrored here; blocked pages are never bypassed.',
+      },
+      {
+        id: 'topic',
+        label: 'Topic',
+        state: 'NOT_CONNECTED',
+        note: 'Saved bot knowledge and headline search live on web. No knowledge store is mirrored to mobile, so no match or count is claimed.',
+      },
+    ] as const,
+    note: 'No bot work is claimed on this device: the queue, harvest, and activity log are NOT_CONNECTED / UNMEASURED here, not a measured zero. Assign web work on web Bot Operations; nothing browses, signs in, submits, or executes from mobile.',
+  }));
+}
+
+/** Wave 6 mobile parity — Data Analytics read-only facade.
+ *  Panel census mirrors the web screen (charts from real data
+ *  only). The one mobile-measurable series is 24h change over
+ *  the existing L3 price read (fetchPrices, same as Crypto
+ *  Market — the screen reads it, this facade defines no second
+ *  transport). Every other web panel has no mobile source:
+ *  price history / DEX volume / pool yield+TVL read NO_DATA
+ *  (no line, no bar, never zero-filled; a pool rate is an
+ *  observation, never earnings and no APY figure is derived),
+ *  recorded earnings UNKNOWN (web device store not mirrored,
+ *  absence never $0), spending/cockpit counts/API usage
+ *  NOT_CONNECTED / UNKNOWN / UNMEASURED, earnings chart
+ *  NO_DATA by design. Execution DISABLED. */
+export function readDataAnalytics() {
+  return gated('web Data Analytics panel census; only L3 price read is mobile-measurable', () => ({
+    execution: 'DISABLED' as const,
+    panels: [
+      { id: 'price-history', label: 'Crypto — price history', state: 'NO_DATA', note: 'No history transport on mobile; no line is drawn and no point is invented.' },
+      { id: 'change-24h', label: 'Crypto — 24h change', state: 'NOT_CONNECTED', note: 'Measured only when the existing L3 price read lands below; a missing change is NO_DATA, never a zero bar.' },
+      { id: 'dex-volume', label: 'DEX activity — 24h volume', state: 'NO_DATA', note: 'No DEX volume transport on mobile; absence is never charted as zero volume.' },
+      { id: 'dex-share', label: 'DEX share — returned volume', state: 'NO_DATA', note: 'No returned-volume set on mobile, so no share is claimed.' },
+      { id: 'pool-apy', label: 'Earn — watched pool APY', state: 'NOT_CONNECTED', note: 'Crypto earning rates are NOT_CONNECTED on mobile; no APY figure is derived and a rate would be observation, not earnings.' },
+      { id: 'pool-tvl', label: 'Earn — watched pool TVL', state: 'NO_DATA', note: 'No pool TVL transport on mobile; missing TVL is never charted as $0.' },
+      { id: 'recorded-earnings', label: 'Recorded earnings (your evidence)', state: 'UNKNOWN', note: 'Recorded payouts live in the web device store and are not mirrored here; absence is UNKNOWN, never $0.' },
+      { id: 'spending', label: 'Spending by category (your data)', state: 'NOT_CONNECTED', note: 'Expenses store is NOT_CONNECTED; no category total or share is shown.' },
+      { id: 'cockpit-counts', label: 'Your cockpit at a glance', state: 'NOT_CONNECTED', note: 'Notes/tasks/projects/expenses stores are not connected; no count is claimed.' },
+      { id: 'api-usage', label: 'API calls today (this device)', state: 'UNMEASURED', note: 'API usage is UNMEASURED on mobile; no call count is claimed.' },
+      { id: 'earnings-chart', label: 'Earnings', state: 'NO_DATA', note: 'No earnings chart by design until real income is recorded; nothing is projected or estimated.' },
+    ] as const,
+    note: 'Charts from real data only: NO_DATA draws no line and no bar. Prices are observations, not balances, returns, or trading advice; nothing executes from here.',
+  }));
+}

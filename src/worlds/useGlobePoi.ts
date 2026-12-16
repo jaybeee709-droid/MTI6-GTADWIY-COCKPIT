@@ -105,7 +105,7 @@ export function useGlobePoi({ mapView }: { mapView: MapViewReport }) {
         message:
           failed === POI_CATEGORIES.length
             ? 'QUERY FAILED (NETWORK) — Nominatim did not answer; no places are shown.'
-            : 'NO PLACES FOUND — Nominatim answered but returned no named businesses in this area.',
+            : 'NO_DATA (MEASURED EMPTY) — NO PLACES FOUND — Nominatim answered but returned no named businesses in this area.',
         fetchedAt: null,
       });
       return;
@@ -114,8 +114,8 @@ export function useGlobePoi({ mapView }: { mapView: MapViewReport }) {
       state: 'ok',
       message:
         failed > 0
-          ? `LIVE · ${limited.length} PLACES · ${failed} of 5 categories failed — partial results.`
-          : `LIVE · ${limited.length} PLACES`,
+          ? `SNAPSHOT · ${limited.length} PLACES · ${failed} of 5 categories failed — partial results.`
+          : `SNAPSHOT · ${limited.length} PLACES`,
       fetchedAt: Date.now(),
     });
   };

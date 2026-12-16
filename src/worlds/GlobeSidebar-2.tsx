@@ -5,6 +5,7 @@ import { fmtTime } from '../live-data';
 import { Activity } from 'lucide-react';
 import { COMPASS_8, LAYERS, WEATHER_SYMBOLS, fmtLat, fmtLon } from './WorldGlobe-data';
 import type { WorldGlobeCtx } from './WorldGlobe-context';
+import { globeCoverageLine, globeSnapshotNote } from '../globe-data-honesty';
 
 export function GlobeWeatherCard({ ctx }: { ctx: WorldGlobeCtx }) {
   return (
@@ -66,7 +67,8 @@ export function GlobeWeatherCard({ ctx }: { ctx: WorldGlobeCtx }) {
                 SOURCE: MET NORWAY · FETCHED{' '}
                 {ctx.weatherQuery.fetchedAt !== null
                   ? new Date(ctx.weatherQuery.fetchedAt).toLocaleTimeString('en-US', { hour12: false })
-                  : '—'}
+                  : 'UNKNOWN'}{' '}
+                · {globeSnapshotNote(ctx.weatherQuery.fetchedAt)}
               </p>
             </div>
           ) : (
@@ -146,9 +148,13 @@ export function GlobeCoverageCard({ ctx }: { ctx: WorldGlobeCtx }) {
               .filter(Boolean)
               .join(', ')}
           </div>
-          <div>Data Coverage: NO DATA / PARTIAL</div>
-          <div>Transit: {ctx.transitQuery.state === 'ok' ? `${ctx.transitStops.length} STOPS LOADED` : ctx.transitQuery.state === 'error' ? 'QUERY FAILED' : ctx.transitQuery.state === 'loading' ? 'QUERYING…' : 'READY (Not Polled)'}</div>
-          <div>Live Telemetry: UNMEASURED</div>
+          <div>{globeCoverageLine([
+            ctx.transitQuery.state, ctx.poiQuery.state, ctx.flightQuery.state,
+            ctx.cameraQuery.state, ctx.quakeQuery.state, ctx.disasterQuery.state,
+            ctx.weatherQuery.state,
+          ])}</div>
+          <div>Transit: {ctx.transitQuery.state === 'ok' ? `${ctx.transitStops.length} STOPS LOADED` : ctx.transitQuery.state === 'error' ? 'QUERY FAILED' : ctx.transitQuery.state === 'loading' ? 'QUERYING…' : 'UNMEASURED — NOT QUERIED'}</div>
+          <div>Live Telemetry: UNMEASURED — no telemetry feed is connected; nothing here streams</div>
         </div>
       </div>
     </>

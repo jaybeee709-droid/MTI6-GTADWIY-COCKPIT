@@ -71,6 +71,7 @@
  */
 
 import { resolvePrincipalAlias } from './principal-aliases';
+import { SECRET_PATTERN, recordSafeText } from './secret-pattern';
 import {
   CONSTITUTION_TRIBE_PRINCIPAL_IDS,
   type ConstitutionTribePrincipalId,
@@ -747,40 +748,52 @@ function isSecretShapedKey(key: string): boolean {
  *  short: an over-long "reference" is a smuggled value and is
  *  refused. */
 export function findSecretShapedValue(value: unknown, path = ''): string | null {
-  if (value === null || value === undefined) return null;
-  if (typeof value === 'string') {
-    return null;
-  }
-  if (Array.isArray(value)) {
-    for (let i = 0; i < value.length; i += 1) {
-      const hit = findSecretShapedValue(value[i], `${path}[${i}]`);
+  // Wave9 depth: (1) a secret-shaped string VALUE is refused
+  // wherever it sits — previously only secret-shaped KEYS were
+  // checked, so {title: 'sk-live-…'} passed validation into the
+  // record; (2) cyclic/over-deep values refuse instead of
+  // overflowing the stack (a throw in validation is fail-open
+  // at any caller that catches broadly); (3) a token/session
+  // reference that is itself secret-shaped is a value, not a ref.
+  const scan = (v: unknown, p: string, depth: number, seen: WeakSet<object>): string | null => {
+    if (v === null || v === undefined) return null;
+    if (typeof v === 'string') {
+      return SECRET_PATTERN.test(v) ? (p || '(value)') : null;
+    }
+    if (typeof v !== 'object') return null;
+    if (depth > 32 || seen.has(v)) return `${p || '(value)'} (cyclic or over-deep value refused)`;
+    seen.add(v);
+    try {
+    if (Array.isArray(v)) {
+      for (let i = 0; i < v.length; i += 1) {
+        const hit = scan(v[i], `${p}[${i}]`, depth + 1, seen);
+        if (hit) return hit;
+      }
+      return null;
+    }
+    const obj = v as Record<string, unknown>;
+    for (const key of Object.keys(obj)) {
+      const childPath = p ? `${p}.${key}` : key;
+      if (key === 'tokenRef' || key === 'sessionRef') {
+        // A reference is short. A long "reference" is a smuggled value.
+        if (typeof obj[key] === 'string' &&
+            ((obj[key] as string).length > 128 || SECRET_PATTERN.test(obj[key] as string))) {
+          return `${childPath} (over-long or secret-shaped reference)`;
+        }
+        continue;
+      }
+      if (isSecretShapedKey(key) && typeof obj[key] === 'string' && (obj[key] as string).length > 0) {
+        return childPath;
+      }
+      const hit = scan(obj[key], childPath, depth + 1, seen);
       if (hit) return hit;
     }
     return null;
-  }
-  if (typeof value === 'object') {
-    const obj = value as Record<string, unknown>;
-    for (const key of Object.keys(obj)) {
-      const childPath = path ? `${path}.${key}` : key;
-      if (key === 'tokenRef' || key === 'sessionRef') {
-        // A reference is short. A long "reference" is a smuggled value.
-        if (typeof obj[key] === 'string' && (obj[key] as string).length > 128) {
-          return `${childPath} (over-long reference)`;
-        }
-      } else if (isSecretShapedKey(key)) {
-        if (typeof obj[key] === 'string' && (obj[key] as string).length > 0) {
-          return childPath;
-        }
-        const hit = findSecretShapedValue(obj[key], childPath);
-        if (hit) return hit;
-      } else {
-        const hit = findSecretShapedValue(obj[key], childPath);
-        if (hit) return hit;
-      }
+    } finally {
+      seen.delete(v); // shared references (DAG) are not cycles
     }
-    return null;
-  }
-  return null;
+  };
+  return scan(value, path, 0, new WeakSet());
 }
 
 export interface ValidationResult {
@@ -1501,13 +1514,36 @@ export function evaluateLedgerWrite(check: LedgerWriteCheck): LedgerPermissionVe
   // 'tribe-principal' claim with a bogus action fell through to
   // ALLOW. Enforcement stays OFF, so this is still shadow
   // vocabulary (WOULD-DENY, never DENY), recorded like a denial.
-  const malformed = !check || typeof check !== 'object'
-    || !(LEDGER_WRITE_ACTIONS as readonly string[]).includes(check.action)
-    || typeof check.actorKind !== 'string' || check.actorKind.length === 0
-    || typeof check.actorId !== 'string' || check.actorId.trim().length === 0
-    || (check.workId !== null && typeof check.workId !== 'string')
-    || (check.scopeId !== null && typeof check.scopeId !== 'string')
-    || typeof check.ownerAuthorized !== 'boolean';
+  /* Wave6: snapshot every check field exactly once, so a
+   * flipping-getter check cannot pass the malformed screen as
+   * one actor/action and evaluate as another; blank, padded,
+   * oversized, or control-character actor/scope/work claims
+   * are malformed (fail closed in shadow), never ALLOW. */
+  const snap = check && typeof check === 'object'
+    ? {
+        actorKind: check.actorKind, actorId: check.actorId,
+        action: check.action, workId: check.workId,
+        scopeId: check.scopeId, ownerAuthorized: check.ownerAuthorized,
+      }
+    : null;
+  const cleanClaim = (w: unknown): w is string =>
+    typeof w === 'string' && w.trim().length > 0 && w === w.trim()
+    && w.length <= 256
+    // eslint-disable-next-line no-control-regex
+    && !/[\u0000-\u001f\u007f]/.test(w);
+  const malformed = !snap
+    || !(LEDGER_WRITE_ACTIONS as readonly string[]).includes(snap.action)
+    || !cleanClaim(snap.actorKind)
+    || !cleanClaim(snap.actorId)
+    || (snap.workId !== null && !cleanClaim(snap.workId))
+    || (snap.scopeId !== null && !cleanClaim(snap.scopeId))
+    || typeof snap.ownerAuthorized !== 'boolean'
+    // Wave9: secret-shaped ids refuse as malformed — scopeId was
+    // echoed verbatim into the recorded verdict's scopeMatch.
+    // Tested on the snapshot, not re-read from `check`.
+    || (typeof snap.actorId === 'string' && SECRET_PATTERN.test(snap.actorId))
+    || (typeof snap.scopeId === 'string' && SECRET_PATTERN.test(snap.scopeId))
+    || (typeof snap.workId === 'string' && SECRET_PATTERN.test(snap.workId));
   if (malformed) {
     return {
       verdict: 'WOULD-DENY',
@@ -1519,54 +1555,54 @@ export function evaluateLedgerWrite(check: LedgerWriteCheck): LedgerPermissionVe
       shadow: true,
     };
   }
-  const ownerGated = LEDGER_OWNER_GATED_ACTIONS.includes(check.action);
-  if (check.actorKind === 'owner') {
+  const ownerGated = LEDGER_OWNER_GATED_ACTIONS.includes(snap.action);
+  if (snap.actorKind === 'owner') {
     return {
       verdict: 'ALLOW',
       rule: 'Daniel is the only grantor and only approver (OWNER / OWNER_ONLY).',
       levelHeld: 'OWNER_ONLY',
       levelRequired: ownerGated ? 'OWNER_ONLY' : 'READ_WRITE',
       scopeMatch: 'owner scope — all items',
-      ownerGatedClass: ownerGated ? check.action : null,
+      ownerGatedClass: ownerGated ? snap.action : null,
       shadow: false,
     };
   }
-  if (check.actorKind === 'star') {
+  if (snap.actorKind === 'star') {
     if (ownerGated) {
       return {
         verdict: 'WOULD-DENY',
         rule: 'STAR may propose, never grant; STAR never approves its own missions and never decides an owner-gated item.',
         levelHeld: 'READ_WRITE',
         levelRequired: 'OWNER_ONLY',
-        scopeMatch: check.scopeId ?? 'no scope claimed',
-        ownerGatedClass: check.action,
+        scopeMatch: snap.scopeId ?? 'no scope claimed',
+        ownerGatedClass: snap.action,
         shadow: true,
       };
     }
-    if (['create', 'update', 'route', 'schedule', 'assign'].includes(check.action)) {
+    if (['create', 'update', 'route', 'schedule', 'assign'].includes(snap.action)) {
       return {
         verdict: 'ALLOW',
         rule: 'STAR creates, updates, routes, schedules, and assigns within scope (target table, MAP §4.1).',
         levelHeld: 'READ_WRITE',
         levelRequired: 'READ_WRITE',
-        scopeMatch: check.scopeId ?? 'no scope claimed — scope is required before the runtime lands',
+        scopeMatch: snap.scopeId ?? 'no scope claimed — scope is required before the runtime lands',
         ownerGatedClass: null,
         shadow: false,
       };
     }
-    if (check.action === 'transition') {
+    if (snap.action === 'transition') {
       return {
         verdict: 'WOULD-DENY',
         rule: 'A STAR transition needs the mission to be APPROVED first (DRAFT → QUEUED is refused while PENDING); transitions are evaluated per item.',
         levelHeld: 'READ_WRITE',
         levelRequired: 'READ_WRITE_APPROVAL',
-        scopeMatch: check.scopeId ?? 'no scope claimed',
+        scopeMatch: snap.scopeId ?? 'no scope claimed',
         ownerGatedClass: null,
         shadow: true,
       };
     }
   }
-  if (check.actorKind === 'angel') {
+  if (snap.actorKind === 'angel') {
     return {
       verdict: 'WOULD-DENY',
       rule: 'Angel actor kind is open (RQ5): no Angel actor kind exists in the router today and an Angel actor is denied as unknown-actor. Read-only auditor is the target, not a grant.',
@@ -1577,26 +1613,26 @@ export function evaluateLedgerWrite(check: LedgerWriteCheck): LedgerPermissionVe
       shadow: true,
     };
   }
-  if (check.actorKind === 'worker' || check.actorKind === 'micro-worker') {
+  if (snap.actorKind === 'worker' || snap.actorKind === 'micro-worker') {
     return {
       verdict: 'WOULD-DENY',
       rule: 'No worker writes before the runtime: 1 STAR + 12 principals + 0 workers; Runtime HOLD (WF-1A-3). A worker writes only its assigned mission within scope.',
       levelHeld: 'NO_RUNTIME',
       levelRequired: 'READ_WRITE',
-      scopeMatch: check.scopeId ?? 'no scope — no runtime',
+      scopeMatch: snap.scopeId ?? 'no scope — no runtime',
       ownerGatedClass: null,
       shadow: true,
     };
   }
-  if (check.actorKind === 'tribe-principal' || check.actorKind === 'supervisor') {
+  if (snap.actorKind === 'tribe-principal' || snap.actorKind === 'supervisor') {
     if (ownerGated) {
       return {
         verdict: 'WOULD-DENY',
         rule: 'A principal never approves its own missions and never decides an owner-gated item.',
         levelHeld: 'READ_WRITE',
         levelRequired: 'OWNER_ONLY',
-        scopeMatch: check.scopeId ?? 'no scope claimed',
-        ownerGatedClass: check.action,
+        scopeMatch: snap.scopeId ?? 'no scope claimed',
+        ownerGatedClass: snap.action,
         shadow: true,
       };
     }
@@ -1605,18 +1641,18 @@ export function evaluateLedgerWrite(check: LedgerWriteCheck): LedgerPermissionVe
       rule: 'A principal / supervisor writes its own Tribe\'s (or supervised) items within its granted level (target table, MAP §4.1).',
       levelHeld: 'READ_WRITE',
       levelRequired: 'READ_WRITE',
-      scopeMatch: check.scopeId ?? 'own-Tribe scope (unverified until F2)',
+      scopeMatch: snap.scopeId ?? 'own-Tribe scope (unverified until F2)',
       ownerGatedClass: null,
       shadow: false,
     };
   }
   return {
     verdict: 'WOULD-DENY',
-    rule: `Unknown actor kind for a Ledger write: ${check.actorKind}. An unknown actor is denied.`,
+    rule: `Unknown actor kind for a Ledger write: ${recordSafeText(snap.actorKind)}. An unknown actor is denied.`,
     levelHeld: 'UNKNOWN_ACTOR',
     levelRequired: 'READ',
     scopeMatch: 'none',
-    ownerGatedClass: ownerGated ? check.action : null,
+    ownerGatedClass: ownerGated ? snap.action : null,
     shadow: true,
   };
 }
@@ -1666,14 +1702,24 @@ export function shadowProceedDecision(
         ownerGatedClass: verdict.ownerGatedClass,
       }
     : null;
+  /* Wave6: verdict vocabulary is closed — unknown permission
+   * levels or owner-gated classes, blank rule/scope text, and
+   * an ALLOW claiming an owner-gated class without OWNER_ONLY
+   * held are malformed, never a proceed basis. */
+  const levelsHeld: readonly string[] = [...PERMISSION_LEVELS, 'UNKNOWN_ACTOR', 'NO_RUNTIME'];
   if (!snap
     || typeof ownerAuthorized !== 'boolean'
     || typeof snap.shadow !== 'boolean'
-    || typeof snap.rule !== 'string' || snap.rule.length === 0
-    || typeof snap.levelHeld !== 'string' || snap.levelHeld.length === 0
-    || typeof snap.levelRequired !== 'string' || snap.levelRequired.length === 0
-    || typeof snap.scopeMatch !== 'string'
-    || (snap.ownerGatedClass !== null && typeof snap.ownerGatedClass !== 'string')) {
+    || typeof snap.rule !== 'string' || snap.rule.trim().length === 0
+    || SECRET_PATTERN.test(snap.rule)
+    || !levelsHeld.includes(snap.levelHeld as string)
+    || !(PERMISSION_LEVELS as readonly string[]).includes(snap.levelRequired as string)
+    || typeof snap.scopeMatch !== 'string' || snap.scopeMatch.trim().length === 0
+    || (snap.ownerGatedClass !== null
+      && !(LEDGER_OWNER_GATED_ACTIONS as readonly string[]).includes(snap.ownerGatedClass as string))
+    || (snap.verdict === 'ALLOW' && snap.ownerGatedClass !== null
+      && snap.levelHeld !== 'OWNER_ONLY')
+    || SECRET_PATTERN.test(snap.scopeMatch)) {
     return { proceeded: false, basis: 'malformed-verdict-fail-closed', line: 'Malformed shadow verdict or authorization claim — fail closed, write does not proceed.' };
   }
   if (snap.verdict === 'ALLOW' && snap.shadow === false) {

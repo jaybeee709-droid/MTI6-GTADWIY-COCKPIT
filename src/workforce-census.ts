@@ -33,8 +33,10 @@ export interface WorkforceCensusResult {
    *  unmeasured — this adapter never invents a census. */
   workersActiveMeasured: number | null;
   angelsApproved: number;
-  angelsActive: number;
-  angelsStandby: number;
+  /** Null when the alert input was not an array at all: live
+   *  status is then unmeasured, never derived as 0/STANDBY. */
+  angelsActive: number | null;
+  angelsStandby: number | null;
   tribeSeats: number;
   botsAssigned: number;
   botsTotal: number;
@@ -56,29 +58,59 @@ export function workforceCensus(
   alerts: AngelAlertLike[] = [],
   workersActiveMeasured: number | null = null,
 ): WorkforceCensusResult {
-  const status = angelStatus(alerts);
+  /* Wave6 census depth: malformed inputs fail honest, never
+   * crash and never fabricate. A non-array alert input leaves
+   * Angel live status unmeasured; malformed entries are
+   * excluded from activity derivation and surface as census
+   * violations (below) via the oversight audit; an invalid
+   * worker count echoes back as null, matching its line. */
+  const alertsIsArray = Array.isArray(alerts);
+  const shaped = alertsIsArray
+    ? alerts.filter((a) => a && typeof a === 'object'
+      && typeof a.id === 'string' && a.id.trim().length > 0
+      && typeof a.state === 'string'
+      && (a.assignedAngelId === null
+        || typeof a.assignedAngelId === 'string'))
+    : [];
+  const status = alertsIsArray ? angelStatus(shaped) : null;
   const oversight = angelOversightAudit(alerts);
   const bots = botRegistryAudit();
+  const workersEcho = workersActiveMeasured !== null
+    && Number.isInteger(workersActiveMeasured)
+    && workersActiveMeasured >= 0
+    ? workersActiveMeasured
+    : null;
   const angelsApproved = ANGEL_REGISTRY.filter(
     (a) => a.approval === 'APPROVED',
   ).length;
-  const census = workforceTruthCensus({
-    workersActiveMeasured,
+  const assembled = workforceTruthCensus({
+    workersActiveMeasured: workersEcho,
     angelsApproved,
-    angelsActive: status.active,
-    angelsStandby: status.standby,
+    angelsActive: status ? status.active : null,
+    angelsStandby: status ? status.standby : null,
     botsAssigned: bots.presentersAssigned,
     botsTotal: bots.workspaces,
     tribeSeats: TRIBE_PRINCIPALS.length,
     detectorDesigns: oversight.designs,
     detectorsConnected: oversight.detectorsConnected,
   });
+  /* A census over orphan/malformed alert records or a bot
+   * registry with violations must not read clean: integrity
+   * violations ride in census.violations, prefixed by home. */
+  const census = {
+    ...assembled,
+    violations: [
+      ...assembled.violations,
+      ...oversight.violations.map((v) => `oversight:${v}`),
+      ...bots.violations.map((v) => `bots:${v}`),
+    ],
+  };
   return {
     census,
-    workersActiveMeasured,
+    workersActiveMeasured: workersEcho,
     angelsApproved,
-    angelsActive: status.active,
-    angelsStandby: status.standby,
+    angelsActive: status ? status.active : null,
+    angelsStandby: status ? status.standby : null,
     tribeSeats: TRIBE_PRINCIPALS.length,
     botsAssigned: bots.presentersAssigned,
     botsTotal: bots.workspaces,

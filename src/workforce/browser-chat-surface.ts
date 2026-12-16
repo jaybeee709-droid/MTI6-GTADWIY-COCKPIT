@@ -49,9 +49,12 @@
  */
 import {
   checkBrowserFetchUrl,
+  containsSecretShape,
+  recordSafeText,
   sanitizeBrowserFetchUrlForRecord,
   getBrowserFetchClassState,
   requestBrowserFetch,
+  recordSafeBrowserText,
   BROWSER_FETCH_RATE_LIMITS,
   type BrowserFetchClassMode,
   type BrowserFetchRefusalCode,
@@ -68,7 +71,6 @@ import {
   decide,
   STAGE_0_BROWSER_FETCH_CAPABILITY,
 } from '../permission-engine';
-import { SECRET_PATTERN } from '../secret-pattern';
 
 /** The proposing actor. STAR proposes; Daniel approves. STAR
  *  never grants, and the gate actor is STAR — approval is
@@ -152,7 +154,7 @@ export function createBrowserReadProposal(input: {
   // objective, decision record). Secret-shaped questions are
   // refused at proposal time — no proposal, nothing recorded,
   // the value never echoed in the error.
-  if (SECRET_PATTERN.test(question)) {
+  if (containsSecretShape(question)) {
     return { proposal: null, error: 'Secret-shaped question content is refused and never recorded.' };
   };
   proposalSeq += 1;
@@ -247,29 +249,76 @@ export function decideBrowserReadProposal(
   now: number = Date.now(),
 ): BrowserReadDecision {
   const classState = getBrowserFetchClassState();
+  // Union Wave6+Wave8: a proposal object is caller-supplied
+  // data, not proof createBrowserReadProposal ran, so the
+  // recordable form is re-derived here. Wave8: a forged
+  // proposal cannot smuggle credentials or a secret-shaped
+  // question/id into mission, Ledger, or Audit records on
+  // either decision path, and a secret-shaped question on
+  // APPROVE is refused before any mission/gate runs. Wave6:
+  // the secret test and record masking are percent-encoding
+  // aware (containsSecretShape/recordSafeText layered over
+  // recordSafeBrowserText), so an encoded credential is
+  // refused/masked exactly like a raw one. Shadow only:
+  // no live fetch on any path.
+  const recordUrl = sanitizeBrowserFetchUrlForRecord(proposal.url);
+  const recordProposalId = recordSafeText(recordSafeBrowserText(proposal.proposalId));
+  const secretQuestion = containsSecretShape(proposal.question);
+  const recordQuestion = recordSafeText(recordSafeBrowserText(proposal.question));
+  // allowlistVersion is caller-supplied too: a forged string
+  // value is masked like every other record field; the real
+  // numeric version passes through unchanged.
+  const recordAllowlistVersion = recordSafeText(
+    recordSafeBrowserText(String(proposal.allowlistPreview?.allowlistVersion ?? '(unrecorded)')),
+  );
+  if (ownerDecision === 'APPROVE' && secretQuestion) {
+    ports.audit.emit({
+      envelope: {
+        who: 'owner', whichBot: 'star', whatTask: recordProposalId,
+        whichCapability: 'browser-fetch', whichData: recordUrl,
+        whatAuthority: 'owner approval in chat area',
+        whatItCost: 'UNMEASURED — no measured spend',
+        whatResult: 'WOULD_DENY — REFUSED_SECRET_SHAPED; secret-shaped question refused and never recorded, gate not run, no fetch.',
+      },
+      action: 'BROWSER_FETCH',
+      target: { kind: 'browserFetch', url: recordUrl, allowlistVersion: recordAllowlistVersion },
+      result: 'DENIED',
+      reason: 'Secret-shaped question content is refused and never recorded.',
+      approval: null, gateType: 'Confirmation',
+    });
+    return {
+      proposalId: recordProposalId, url: recordUrl, question: recordQuestion,
+      ownerDecision, decidedAt: now, verdict: 'WOULD_DENY', mode: classState.mode,
+      execution: 'REFUSED', refusalCode: 'REFUSED_SECRET_SHAPED',
+      reason: 'Secret-shaped question content is refused and never recorded.',
+      missionWorkId: null, subtaskWorkId: null,
+      ledgerDurability: ports.ledger.durability, excerpt: null,
+      excerptState: 'NONE_EXECUTION_WITHHELD',
+    };
+  }
   if (ownerDecision === 'DENY') {
     ports.audit.emit({
       envelope: {
         who: 'owner',
         whichBot: 'star',
-        whatTask: proposal.proposalId,
+        whatTask: recordProposalId,
         whichCapability: 'browser-fetch',
-        whichData: proposal.url,
+        whichData: recordUrl,
         whatAuthority: 'owner denial in chat area',
         whatItCost: 'UNMEASURED — no measured spend',
         whatResult: 'DENIED_BY_OWNER — proposal refused by Daniel; gate not run, no fetch, no excerpt.',
       },
       action: 'BROWSER_FETCH',
-      target: { kind: 'browserFetch', url: proposal.url, allowlistVersion: String(proposal.allowlistPreview.allowlistVersion) },
+      target: { kind: 'browserFetch', url: recordUrl, allowlistVersion: recordAllowlistVersion },
       result: 'DENIED',
       reason: 'Daniel denied the browser-read proposal in the chat area. Gate not run; nothing fetched.',
       approval: null,
       gateType: 'Confirmation',
     });
     return {
-      proposalId: proposal.proposalId,
-      url: proposal.url,
-      question: proposal.question,
+      proposalId: recordProposalId,
+      url: recordUrl,
+      question: recordQuestion,
       ownerDecision,
       decidedAt: now,
       verdict: null,
@@ -290,9 +339,9 @@ export function decideBrowserReadProposal(
   // Daniel's, recorded here, never STAR's.
   const mission = ports.ledger.createWorkItem({
     kind: 'MISSION',
-    title: `Browser read (Stage 0 shadow) — ${proposal.url.slice(0, 80)}`,
-    objective: `Answer by governed read-only browser.fetch, shadow/observe: ${proposal.question}`,
-    originatingInstruction: `Daniel approved browser-read proposal ${proposal.proposalId} in the STAR chat area.`,
+    title: `Browser read (Stage 0 shadow) — ${recordUrl.slice(0, 80)}`,
+    objective: `Answer by governed read-only browser.fetch, shadow/observe: ${recordQuestion}`,
+    originatingInstruction: `Daniel approved browser-read proposal ${recordProposalId} in the STAR chat area.`,
     instructionSource: 'DANIEL_DIRECT',
     capabilitiesRequired: ['browser-fetch'],
     permissionLevel: 'READ',
@@ -303,13 +352,13 @@ export function decideBrowserReadProposal(
   const result = requestBrowserFetch(
     ports.ledger,
     ports.audit,
-    createF2Stage0PermissionPort({ missionWorkId: mission.workId, url: proposal.url }),
+    createF2Stage0PermissionPort({ missionWorkId: mission.workId, url: recordUrl }),
     {
       actor: { ...BROWSER_CHAT_ACTOR },
       missionWorkId: mission.workId,
       missionApproved: true,
       missionNamesThisFetch: true,
-      url: proposal.url,
+      url: recordUrl,
       scope: {
         actor: BROWSER_CHAT_ACTOR.id,
         toolSet: ['browser-fetch'],
@@ -320,16 +369,16 @@ export function decideBrowserReadProposal(
         revoked: false,
       },
       counters,
-      question: proposal.question,
-      originatingInstruction: `Daniel approved browser-read proposal ${proposal.proposalId} in the STAR chat area.`,
+      question: recordQuestion,
+      originatingInstruction: `Daniel approved browser-read proposal ${recordProposalId} in the STAR chat area.`,
       instructionSource: 'DANIEL_DIRECT',
     },
   );
 
   return {
-    proposalId: proposal.proposalId,
-    url: proposal.url,
-    question: proposal.question,
+    proposalId: recordProposalId,
+    url: recordUrl,
+    question: recordQuestion,
     ownerDecision,
     decidedAt: now,
     verdict: result.verdict,
@@ -402,7 +451,12 @@ export function recordBrowserChatDecision(
     sessionState.approvedThisSession += 1;
     try {
       const host = new URL(decision.url).hostname;
-      sessionState.approvedByHost[host] = (sessionState.approvedByHost[host] ?? 0) + 1;
+      // Wave8: session state keys only the two allowlisted hosts;
+      // an arbitrary (possibly credential-shaped) host is never
+      // retained as a record key.
+      if (host === 'github.com' || host === 'raw.githubusercontent.com') {
+        sessionState.approvedByHost[host] = (sessionState.approvedByHost[host] ?? 0) + 1;
+      }
     } catch {
       // Unparseable URL: no host counter to advance. The gate
       // already recorded its WOULD_DENY.

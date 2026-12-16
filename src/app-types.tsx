@@ -2,6 +2,11 @@
 // The public API is unchanged: see src/App.tsx (barrel).
 import React from 'react';
 import { BookOpen, Bot, ChartColumn, Coins, Compass, Cpu, DollarSign, FolderKanban, Gauge, Gamepad2, Globe, Landmark, LayoutGrid, Library, ListChecks, Monitor, PieChart, Radar, Settings, Shield, Telescope, TrendingUp, User, Wallet, Wrench } from 'lucide-react';
+import { isWebSearchUrl } from './search-web-leg';
+
+// The manual web leg's provider lives in ONE seam
+// (search-web-leg); re-exported here for existing callers.
+export { webSearchUrl } from './search-web-leg';
 
 export type ViewMode = 'Standard' | 'Advanced' | 'All';
 export type ExecutionMode = 'Read-Only' | 'Paper / Sim' | 'Guarded Auto';
@@ -52,7 +57,8 @@ export interface FloatingWin {
  *  embedded inside another app — while the cockpit keeps the tab
  *  strip: open, re-open, pin. Pinned tabs persist across sessions.
  *  v249: a tab keeps its query — `kind: 'search'` tabs re-run the
- *  DuckDuckGo search from the stored query, `kind: 'page'` tabs keep
+ *  manual web-leg search (provider seam: search-web-leg) from the
+ *  stored query, `kind: 'page'` tabs keep
  *  the typed address. */
 export interface WebTab {
   id: string;
@@ -67,10 +73,6 @@ export interface WebTab {
  *  first and a pinned tab is never evicted (same rule as the v247
  *  pin store). */
 export const MAX_WEB_TABS = 50;
-
-export function webSearchUrl(query: string): string {
-  return `https://duckduckgo.com/?q=${encodeURIComponent(query)}`;
-}
 
 /** Pinned tabs sort first, stably — the strip order is the stored
  *  order inside each group. */
@@ -96,7 +98,7 @@ export function loadWebTabs(): WebTab[] {
         const kind: WebTab['kind'] =
           t.kind === 'search' || t.kind === 'page'
             ? t.kind
-            : t.url.startsWith('https://duckduckgo.com/?q=')
+            : isWebSearchUrl(t.url)
               ? 'search'
               : 'page';
         const query =

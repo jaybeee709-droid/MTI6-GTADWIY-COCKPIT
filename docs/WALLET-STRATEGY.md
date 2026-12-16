@@ -59,7 +59,9 @@ public and linkable to its address.
   Netlify env.
 - Drag to sort (pin/tag for touch), group, pin, tag; layout persists
   locally (names + layout only; any card carrying a value field is
-  dropped on load).
+  dropped on load **and on save**; status/visibility are
+  whitelisted and corrupt storage loads empty rather than
+  re-seeding PLACED claims).
 - Visibility levels 1–4: Exists → Status → Permission → Owner reveal.
   Reveal is **PLANNED** without a secure backend; no reveal exists in
   this build.
@@ -73,7 +75,11 @@ public and linkable to its address.
   to PREPARE (WATCH / ANALYZE / SIMULATE / RECOMMEND / PREPARE).
 - SIGN / BROADCAST / APPROVE_CONTRACT / MOVE_MONEY are permanently
   bot-forbidden; grant attempts are denied and audited. Stored grants
-  for forbidden actions are stripped on load.
+  for forbidden actions are stripped on load **and on save**;
+  registry entries are likewise re-derived on load/save — a stored
+  balance, CONNECTED status, network, or reader list is never
+  trusted (balance stays UNKNOWN/null, never $0.00; status stays
+  WATCH_ONLY/NOT_CONNECTED), and secret/invalid addresses drop.
 - Full audit log (grant / revoke / denied / emergency) + **Emergency
   Revoke All** returning to LOCKED/OFF in one tap.
 
@@ -82,3 +88,7 @@ public and linkable to its address.
 `node scripts/wallet-strategy-test.mjs` — contract test for all four
 tracks, including secret-refusal, safeguard tiers, forbidden-action
 denial, and honest NOT_CONNECTED/PLANNED states.
+`node scripts/wallet-readonly-honesty-test.mjs` (Wave 8 W8-1) — pins
+the storage-tamper wall above, EXECUTE disabled
+(`CAN_EXECUTE = false`, no `canExecuteTransaction` implementation),
+negative/non-decimal amount honesty, and no added network call.

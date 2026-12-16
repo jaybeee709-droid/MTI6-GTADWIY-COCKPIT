@@ -1,5 +1,6 @@
 /* Workforce truth depth (Wave3 lane W3-4; Wave4 census depth;
- * Wave5 Angels/Tribes depth, 2026-12-15).
+ * Wave5 Angels/Tribes depth; Wave8 lane W8-6 mission-record
+ * depth, 2026-12-15).
  *
  * Single home for the honesty lines every workforce surface must
  * agree on. Pure and dependency-free: callers pass measured counts
@@ -13,6 +14,13 @@
  *   (runtime-core workersActive: fresh heartbeat <=60s only).
  * - Angel approval is not activity. 7 Angels are APPROVED in the
  *   registry; ACTIVE/STANDBY derive from recorded alerts only.
+ * - An ACTIVE mission is a RECORD, not a live worker (W8-6):
+ *   ACTIVE is the owner-recorded state in missions.ts; it
+ *   derives no worker, heartbeat, or dispatch. Assignment
+ *   workerId is ALWAYS null in WF-2 (D5) — a non-null workerId
+ *   arriving here is an UNVERIFIED claim, never asserted as a
+ *   worker on the mission. Mission counts never fill the
+ *   workers-active census: unmeasured stays unmeasured.
  * - Bots 58/58 is presentation presence, never "58 live".
  * - Oversight detector designs are DESIGN / RECORD ONLY: a
  *   recorded design is not monitoring, connected stays a
@@ -158,8 +166,127 @@ export function detectorDesignLine(
   if (!isCount(connected))
     return `${designs} oversight detector designs recorded (design/record only); connected count unmeasured on this surface — never assumed monitoring. A design record is not monitoring.`;
   if (connected > 0)
-    return `${designs} oversight detector designs recorded (design/record only); a claim of ${connected} connected is UNVERIFIED here — no connection is authorized in this record, so monitoring is not asserted.`;
+    return `${designs} oversight detector designs recorded (design/record only); a claim of ${connected} connected is UNVERIFIED here${connected > designs ? ' and inconsistent (connected exceeds recorded designs)' : ''} — no connection is authorized in this record, so monitoring is not asserted.`;
   return `${designs} oversight detector designs recorded (design/record only, 0 connected, authority NONE). A design record is not monitoring, and naming an Angel in a design assigns it nothing.`;
+}
+
+/** Mission record line (W8-6): ACTIVE is an owner-recorded
+ *  state, never a live worker. Counts are caller-measured from
+ *  the mission/assignment stores; null = unmeasured on this
+ *  surface, never 0. workerIdClaims counts assignments carrying
+ *  a non-null workerId: WF-2 keeps workerId always null (D5)
+ *  and dispatch is HOLD (WF-1A-3), so any such claim reads
+ *  UNVERIFIED here — it is never asserted as a worker. */
+export function missionRecordLine(
+  missionsActive: number | null,
+  missionsTotal: number | null,
+  workerIdClaims: number | null,
+): string {
+  if (!isCount(missionsActive) || !isCount(missionsTotal))
+    return 'Mission records — (unmeasured here; mission store NOT_CONNECTED). An ACTIVE mission record is not a live worker.';
+  if (missionsActive > missionsTotal)
+    return `Mission records ${missionsActive} ACTIVE of ${missionsTotal} is inconsistent (ACTIVE exceeds total), so mission state is UNVERIFIED here — not asserted. An ACTIVE mission record is not a live worker.`;
+  if (!isCount(workerIdClaims))
+    return `${missionsActive} of ${missionsTotal} mission records marked ACTIVE (owner-recorded state, record only — not a live worker); assignment workerId unmeasured on this surface, never assumed filled.`;
+  if (workerIdClaims > 0)
+    return `${missionsActive} of ${missionsTotal} mission records marked ACTIVE (owner-recorded state, record only — not a live worker); a claim of ${workerIdClaims} assignment(s) with workerId filled is UNVERIFIED here — WF-2 keeps workerId null and dispatch is HOLD, so no worker is asserted.`;
+  return `${missionsActive} of ${missionsTotal} mission records marked ACTIVE (owner-recorded state, record only — not a live worker); workerId null on every assignment (WF-2, D5).`;
+}
+
+export interface MissionRecordLike {
+  id: string;
+  state: string;
+}
+
+export interface AssignmentRecordLike {
+  id: string;
+  missionId: string;
+  state: string;
+  workerId: string | null;
+}
+
+export interface MissionRecordAudit {
+  missionsTotal: number;
+  missionsActive: number;
+  assignmentsTotal: number;
+  /** Assignments with workerId === null — the WF-2 honesty state. */
+  workerIdNull: number;
+  /** Assignments claiming a workerId; each is a violation, not a worker. */
+  workerIdClaims: number;
+  integrity: 'INTACT' | 'VIOLATIONS_FOUND';
+  violations: string[];
+  line: string;
+  /** Mission records measure no workers: always null here, so a
+   *  caller can never fill the heartbeat census from missions. */
+  workersMeasured: null;
+  dispatch: 'HOLD_WF_1A_3';
+  canExecute: false;
+}
+
+const MISSION_RECORD_STATES: readonly string[] = [
+  'DRAFT', 'QUEUED', 'ACTIVE', 'BLOCKED', 'PAUSED',
+  'COMPLETE', 'FAILED', 'CANCELED',
+];
+const ASSIGNMENT_RECORD_STATES: readonly string[] = [
+  'ASSIGNED', 'ACTIVE', 'PAUSED', 'COMPLETE', 'FAILED', 'RELEASED',
+];
+const ASSIGNMENT_TERMINAL: readonly string[] = ['COMPLETE', 'FAILED', 'RELEASED'];
+
+/** Record-layer audit over mission + assignment records handed
+ *  in (W8-6). Pure: reads no store, clock, or network, spawns
+ *  and dispatches nothing. Orphan/unknown/duplicate records and
+ *  workerId claims are named violations, never silently dropped
+ *  and never promoted into activity. An ACTIVE mission with no
+ *  live assignment record is a violation (missions.ts requires
+ *  an assigned principal before ACTIVE) — it is still only a
+ *  record, never a live worker. */
+export function missionRecordAudit(
+  missions: readonly MissionRecordLike[],
+  assignments: readonly AssignmentRecordLike[],
+): MissionRecordAudit {
+  const violations: string[] = [];
+  const missionIds = new Set<string>();
+  for (const m of missions) {
+    if (missionIds.has(m.id)) violations.push(`duplicate-mission-id:${m.id}`);
+    missionIds.add(m.id);
+    if (!MISSION_RECORD_STATES.includes(m.state))
+      violations.push(`mission-state-unknown:${m.id}:${m.state}`);
+  }
+  const assignmentIds = new Set<string>();
+  let workerIdClaims = 0;
+  for (const a of assignments) {
+    if (assignmentIds.has(a.id)) violations.push(`duplicate-assignment-id:${a.id}`);
+    assignmentIds.add(a.id);
+    if (!ASSIGNMENT_RECORD_STATES.includes(a.state))
+      violations.push(`assignment-state-unknown:${a.id}:${a.state}`);
+    if (!missionIds.has(a.missionId))
+      violations.push(`assignment-orphan-mission:${a.id}:${a.missionId}`);
+    if (a.workerId !== null) {
+      workerIdClaims += 1;
+      violations.push(`assignment-workerid-claim:${a.id}`);
+    }
+  }
+  const missionsActive = missions.filter((m) => m.state === 'ACTIVE').length;
+  for (const m of missions) {
+    if (m.state !== 'ACTIVE') continue;
+    const held = assignments.some(
+      (a) => a.missionId === m.id && !ASSIGNMENT_TERMINAL.includes(a.state),
+    );
+    if (!held) violations.push(`active-mission-without-assignment:${m.id}`);
+  }
+  return {
+    missionsTotal: missions.length,
+    missionsActive,
+    assignmentsTotal: assignments.length,
+    workerIdNull: assignments.length - workerIdClaims,
+    workerIdClaims,
+    integrity: violations.length === 0 ? 'INTACT' : 'VIOLATIONS_FOUND',
+    violations,
+    line: missionRecordLine(missionsActive, missions.length, workerIdClaims),
+    workersMeasured: null,
+    dispatch: 'HOLD_WF_1A_3',
+    canExecute: false,
+  };
 }
 
 export interface WorkforceTruthCensusInput {
@@ -176,6 +303,13 @@ export interface WorkforceTruthCensusInput {
    *  Wave4 5-line census unchanged. */
   detectorDesigns?: number | null;
   detectorsConnected?: number | null;
+  /** Optional (Wave8 W8-6): when any key is present the census
+   *  carries the mission-record line; absent keeps the Wave4/5
+   *  census shapes unchanged. Mission counts never fill
+   *  workersActiveMeasured. */
+  missionsActive?: number | null;
+  missionsTotal?: number | null;
+  assignmentWorkerIdClaims?: number | null;
 }
 
 export interface WorkforceTruthCensus {
@@ -208,6 +342,14 @@ export function workforceTruthCensus(
       ? [detectorDesignLine(
           input.detectorDesigns ?? null,
           input.detectorsConnected ?? null,
+        )]
+      : []),
+    ...('missionsActive' in input || 'missionsTotal' in input ||
+    'assignmentWorkerIdClaims' in input
+      ? [missionRecordLine(
+          input.missionsActive ?? null,
+          input.missionsTotal ?? null,
+          input.assignmentWorkerIdClaims ?? null,
         )]
       : []),
     'Mission dispatch HOLD (WF-1A-3); Runtime label: W3-4-RUNTIME-HOLD-FLAG (flag only, no gate flipped).',
@@ -249,14 +391,48 @@ const FABRICATED_PATTERNS: readonly { id: string; re: RegExp }[] = [
   { id: 'runtime-open', re: /\bruntime is (open|enabled|active)\b/i },
   { id: 'workforce-live', re: /\bworkforce is (live|operational|running|active)\b/i },
   { id: 'workers-dispatching', re: /\bworkers (are )?(dispatching|executing missions)\b/i },
+  /* Wave6: bare/adverbial evasions of the same claims. Negated
+   * honest wording ("never live", "not monitoring", "0
+   * connected") stays clean: every pattern needs the activity
+   * word adjacent to its subject. */
+  { id: 'bots-live-bare', re: /\bbots live\b/i },
+  { id: 'all-bots-online', re: /\ball bots (are )?(online|live|running)\b/i },
+  { id: 'angels-adverb-monitoring', re: /\bangels? (are )?(currently |actively |now )?(watching|monitoring|overseeing)\b/i },
+  { id: 'detectors-adverb-monitoring', re: /\bdetectors? (are )?(currently |actively |now )?(monitoring|scanning|watching)\b/i },
+  { id: 'angels-active-now', re: /\bangels? (are )?active now\b/i },
+  { id: 'star-dispatching-bare', re: /\bstar dispatching\b/i },
+  { id: 'workforce-online', re: /\bworkforce (is )?(online|live)\b/i },
+  { id: 'runtime-enabled-bare', re: /\bruntime (enabled|open|active|live)\b/i },
+  { id: 'missions-running-bare', re: /\bmissions (running|executing)\b/i },
+  { id: 'presenters-online', re: /\bpresenters (are )?(online|running)\b/i },
+  { id: 'workers-executing-bare', re: /\bworkers executing\b/i },
+  /* Wave8 W8-6: ACTIVE-mission / workerId activity synonyms. */
+  { id: 'active-missions-live', re: /\bactive missions? (are|is) (live|running|executing|working)\b/i },
+  { id: 'missions-dispatched-to-workers', re: /\bmissions? (are |were )?dispatched to (a )?workers?\b/i },
+  { id: 'workers-on-missions', re: /\b\d+ workers? (are )?(on|working|running) (the )?missions?\b/i },
+  { id: 'worker-assigned-running', re: /\bworker (is )?assigned and (running|working|live|executing)\b/i },
+  { id: 'mission-worker-live', re: /\bmission workers? (are|is) (live|running|working|online)\b/i },
 ];
 
 /** Scan display lines for fabricated-activity phrasing. Returns
- *  violation ids; empty means the lines stay inside truth. */
+ *  violation ids; empty means the lines stay inside truth.
+ *  Wave6: lines are normalized before matching (zero-width
+ *  characters stripped, hyphen/dash runs and repeated whitespace
+ *  collapsed) so "bots-are-live" or a zero-width joiner cannot
+ *  evade the scan; the reported line is the original. */
 export function workforceTruthViolations(lines: readonly string[]): string[] {
   const bad: string[] = [];
-  for (const line of lines)
+  for (const line of lines) {
+    if (typeof line !== 'string') {
+      bad.push(`non-string-line: ${String(line).slice(0, 80)}`);
+      continue;
+    }
+    const normalized = line
+      .replace(/[\u200b-\u200d\ufeff]/g, '')
+      .replace(/[-\u2010-\u2015]+/g, ' ')
+      .replace(/\s+/g, ' ');
     for (const p of FABRICATED_PATTERNS)
-      if (p.re.test(line)) bad.push(`${p.id}: ${line.slice(0, 80)}`);
+      if (p.re.test(normalized)) bad.push(`${p.id}: ${line.slice(0, 80)}`);
+  }
   return bad;
 }

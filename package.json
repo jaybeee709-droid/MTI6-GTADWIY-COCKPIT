@@ -13,11 +13,12 @@
     "test:preview-360": "node scripts/preview-360-test.mjs",
     "test": "node scripts/run-all-tests.mjs",
     "test:browser-shadow": "node scripts/browser-read-shadow-harness-test.mjs",
-    "test:a11y": "node scripts/a11y-audit-test.mjs && node scripts/visual-a11y-test.mjs && node scripts/wave5-a11y-perf-appearance-star-test.mjs",
+    "test:a11y": "node scripts/a11y-audit-test.mjs && node scripts/visual-a11y-test.mjs && node scripts/wave5-a11y-perf-appearance-star-test.mjs && node scripts/wave6-a11y-perf-appearance-test.mjs && node scripts/wave9-test-ci-a11y-perf-test.mjs",
     "test:smoke": "node scripts/route-smoke-test.mjs",
     "perf:budget": "node scripts/bundle-budget.mjs",
     "check": "npx tsc --noEmit && npm run build && node scripts/run-all-tests.mjs --require-dist && node scripts/bundle-budget.mjs",
-    "test:preview-browser-depth": "node scripts/preview-browser-depth-test.mjs"
+    "test:preview-browser-depth": "node scripts/preview-browser-depth-test.mjs",
+    "test:browser-shadow-depth": "node scripts/wave8-browser-shadow-depth-test.mjs"
   },
   "dependencies": {
     "@netlify/blobs": "^8.1.0",

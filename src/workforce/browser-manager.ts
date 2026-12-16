@@ -206,7 +206,7 @@ export function getBrowserFetchClassState(): {
   execution: 'WITHHELD_SHADOW' | 'REFUSED_DISABLED';
 } {
   return browserFetchMode === 'SHADOW_OBSERVE'
-    ? { mode: browserFetchMode, status: 'SHADOW / OBSERVE', grant: browserFetchGrant, execution: 'WITHHELD_SHADOW' }
+    ? { mode: browserFetchMode, status: 'SHADOW / OBSERVE', grant: browserFetchGrant ? { ...browserFetchGrant } : null, execution: 'WITHHELD_SHADOW' }
     : { mode: browserFetchMode, status: 'DISABLED / UNAVAILABLE', grant: null, execution: 'REFUSED_DISABLED' };
 }
 
@@ -253,9 +253,12 @@ export interface UrlCheck {
  *  resolve DNS, so it refuses literal private addresses and
  *  leaves resolved-private refusal to the gateway. */
 export function isPrivateLiteralHost(hostname: string): boolean {
+  if (typeof hostname !== 'string' || hostname.length === 0) return true;
   // Trailing-dot FQDNs resolve identically; strip before matching
   // so "metadata.google.internal." cannot slip the literal guard.
-  const h = hostname.toLowerCase().replace(/^\[|\]$/g, '').replace(/\.$/, '');
+  // An IPv6 zone id (fe80::1%25eth0) names a local interface:
+  // strip it before matching so the link-local check still fires.
+  const h = hostname.toLowerCase().replace(/^\[|\]$/g, '').replace(/%.*$/, '').replace(/\.$/, '');
   if (h === 'localhost' || h.endsWith('.localhost')) return true;
   if (h === 'metadata.google.internal') return true;
   const ipv4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(h);
@@ -282,7 +285,53 @@ export function isPrivateLiteralHost(hostname: string): boolean {
     const lo = parseInt(mappedHex[2], 16);
     return isPrivateLiteralHost(`${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`);
   }
+  // NAT64 well-known prefix 64:ff9b::/96 embeds an IPv4 address;
+  // judge by the embedded address (64:ff9b::a9fe:a9fe is the cloud
+  // metadata address in NAT64 clothing).
+  const nat64 = /^64:ff9b::([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(h);
+  if (nat64) {
+    const hi = parseInt(nat64[1], 16);
+    const lo = parseInt(nat64[2], 16);
+    return isPrivateLiteralHost(`${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`);
+  }
+  if (h.startsWith('64:ff9b:')) return true; // other NAT64 forms: not trusted literally
   return false;
+}
+
+
+/** Wave6: secret-shape test that also sees through percent-
+ *  encoding. `ghp%5fAAAA…` is the same credential as `ghp_AAAA…`
+ *  once any downstream decoder runs, but the raw SECRET_PATTERN
+ *  misses it, so it was recorded verbatim (proposal, page,
+ *  objective, excerpt) and passed the allowlist. Decode bounded
+ *  (3 passes, malformed sequences left as-is) for the TEST only;
+ *  the decoded form is never recorded or returned. */
+export function containsSecretShape(value: string): boolean {
+  let current = value;
+  for (let pass = 0; pass < 3; pass += 1) {
+    if (SECRET_PATTERN.test(current)) return true;
+    let decoded: string;
+    try {
+      decoded = decodeURIComponent(current);
+    } catch {
+      decoded = current.replace(/%([0-9a-f]{2})/gi, (m, hex) =>
+        String.fromCharCode(parseInt(hex, 16)));
+    }
+    if (decoded === current) return false;
+    current = decoded;
+  }
+  return SECRET_PATTERN.test(current);
+}
+
+/** Record-safe form of a free-text field that lands verbatim in
+ *  Ledger/audit/decision records: secret-shaped (incl. encoded)
+ *  content records as a fixed marker, never the value. */
+// NOTE (Wave6+9 union): this local recordSafeText is the encoded-
+// aware form and intentionally shadows the raw-only helper of the
+// same name in ../secret-pattern — every record site in this module
+// (incl. Wave9's) resolves to this stricter test.
+export function recordSafeText(value: string): string {
+  return containsSecretShape(value) ? '(unrecorded)' : value;
 }
 
 /** The only form of a proposed URL that may be recorded
@@ -294,6 +343,7 @@ export function isPrivateLiteralHost(hostname: string): boolean {
  *  input records as '(unrecorded)', never echoed raw. The gate
  *  still checks the original input; this governs records only. */
 export function sanitizeBrowserFetchUrlForRecord(rawUrl: string): string {
+  if (typeof rawUrl !== 'string' || rawUrl.length > 2048) return '(unrecorded)';
   let url: URL;
   try {
     url = new URL(rawUrl.trim());
@@ -311,10 +361,22 @@ export function sanitizeBrowserFetchUrlForRecord(rawUrl: string): string {
   // recorded either — query/fragment stripping alone left the
   // path as a recording channel. '(unrecorded)' still refuses
   // on re-check, so the verdict is preserved without the value.
-  if (SECRET_PATTERN.test(url.hostname) || SECRET_PATTERN.test(url.pathname)) {
+  if (containsSecretShape(url.hostname) || containsSecretShape(url.pathname)) {
     return '(unrecorded)';
   }
   return url.href;
+}
+
+/** Wave8: the only form of caller-supplied free text (question,
+ *  instruction, actor/mission id, permission reason, grant scope)
+ *  that may land in a Ledger/Audit/decision record. Secret-shaped
+ *  text records as a fixed marker, never verbatim — Wave5 closed
+ *  the URL/question channels; this closes the remaining record
+ *  fields a forged or careless caller controls. */
+export function recordSafeBrowserText(value: string | null | undefined): string {
+  if (value === null || value === undefined) return '(unrecorded)';
+  // Wave6 union: encoded secrets (ghp%5f…) mask too, not just raw.
+  return containsSecretShape(value) ? '(unrecorded)' : value;
 }
 
 /** Check a URL against the closed allowlist (seed version).
@@ -325,7 +387,10 @@ export function checkBrowserFetchUrl(
   rawUrl: string,
   allowlist: AllowlistVersion = BROWSER_FETCH_ALLOWLIST_SEED,
 ): UrlCheck {
-  const version = allowlist.version;
+  const version =
+    allowlist && typeof allowlist.version === 'number' && Number.isFinite(allowlist.version)
+      ? allowlist.version
+      : BROWSER_FETCH_ALLOWLIST_SEED.version;
   const refuse = (code: BrowserFetchRefusalCode, reason: string): UrlCheck => ({
     ok: false,
     code,
@@ -336,13 +401,25 @@ export function checkBrowserFetchUrl(
     page: '(unrecorded)',
     allowlistVersion: version,
   });
+  if (typeof rawUrl !== 'string' || rawUrl.trim().length === 0 || rawUrl.length > 2048) {
+    return refuse('REFUSED_OFF_ALLOWLIST', 'Not a valid URL.');
+  }
   let url: URL;
   try {
     url = new URL(rawUrl.trim());
   } catch {
     return refuse('REFUSED_OFF_ALLOWLIST', 'Not a valid URL.');
   }
-  const page = url.pathname.slice(0, 200) || '/';
+  // Wave6: a secret-shaped (incl. percent-encoded) host/path is
+  // never recorded — credential/http/port/private refusals
+  // previously recorded the pathname verbatim in `page`, so a
+  // secret-shaped path leaked into the preview/audit record on
+  // exactly the URLs refused for carrying credentials. Those
+  // refusals keep their codes; only the recorded page is masked.
+  // An otherwise-clean-shaped secret URL refuses below as
+  // REFUSED_SECRET_SHAPED.
+  const secretShaped = containsSecretShape(url.hostname) || containsSecretShape(url.pathname);
+  const page = secretShaped ? '(unrecorded)' : url.pathname.slice(0, 200) || '/';
   if (url.protocol !== 'https:') {
     return { ...refuse('REFUSED_SSRF_GUARD', 'Non-HTTP(S) schemes are refused.'), page };
   }
@@ -360,10 +437,7 @@ export function checkBrowserFetchUrl(
   if (isPrivateLiteralHost(url.hostname)) {
     return { ...refuse('REFUSED_SSRF_GUARD', 'Private/internal addresses are refused (SSRF guard).'), page };
   }
-  // Wave5: secret-shaped host/path is refused and unrecorded —
-  // page/reason land in audit + Ledger records verbatim. Checked
-  // before the encoded-separator refusal, whose page is recorded.
-  if (SECRET_PATTERN.test(url.hostname) || SECRET_PATTERN.test(url.pathname)) {
+  if (secretShaped) {
     return refuse('REFUSED_SECRET_SHAPED', 'Secret-shaped URL content is refused and never recorded.');
   }
   // Wave5: encoded path separators (%2f, %5c, and double-encoded
@@ -374,6 +448,12 @@ export function checkBrowserFetchUrl(
   if (/%(?:2f|5c|252f|255c|252e)/i.test(url.pathname)) {
     return { ...refuse('REFUSED_SSRF_GUARD', 'Encoded path separators are refused (path-confusion guard).'), page };
   }
+  // Wave8: dot segments carrying ;-parameters (..;/, .;/) survive
+  // URL normalisation but some servers strip the parameter and
+  // traverse. Refused, never trusted to stay literal.
+  if (url.pathname.split('/').some((seg) => ['.', '..'].includes(seg.split(';')[0]))) {
+    return { ...refuse('REFUSED_SSRF_GUARD', 'Dot-segment path parameters are refused (path-confusion guard).'), page };
+  }
   if (url.hostname === 'github.com') {
     const path = url.pathname.replace(/\/+$/, '') || '/';
     const repoPath = `/${BROWSER_FETCH_REPO}`;
@@ -381,10 +461,25 @@ export function checkBrowserFetchUrl(
       return { ...refuse('REFUSED_OFF_ALLOWLIST', 'github.com — this repo only.'), page };
     }
     // Branch guard: any /tree/<branch>, /blob/<branch>,
-    // /commits/<branch> segment that is not "development"
+    // /commits/<branch>, /raw/<branch>, /blame/<branch> segment
+    // that is not "development"
     // refuses the page — main included.
     const segments = path.split('/').filter(Boolean);
-    const branchIdx = segments.findIndex((s) => ['tree', 'blob', 'commits'].includes(s));
+    // Wave9: every GitHub path shape that names a branch in the
+    // segment after the verb — tree/blob/commits were covered;
+    // raw/blame/edit/find/new/upload/delete/compare and
+    // archive/refs/heads/<branch> named main just as directly.
+    const branchIdx = segments.findIndex((s) =>
+      ['tree', 'blob', 'commits', 'raw', 'blame', 'edit', 'find', 'new', 'upload', 'delete', 'compare'].includes(s));
+    const archiveIdx = segments.findIndex(
+      (s, i) => s === 'archive' && segments[i + 1] === 'refs' && segments[i + 2] === 'heads',
+    );
+    if (archiveIdx >= 0) {
+      const branch = (segments[archiveIdx + 3] ?? '').replace(/\.(zip|tar\.gz)$/, '');
+      if (branch !== BROWSER_FETCH_ALLOWED_BRANCH) {
+        return { ...refuse('REFUSED_OFF_ALLOWLIST', 'Branch is outside the scope — development only. No main, no production.'), page };
+      }
+    }
     if (branchIdx >= 0) {
       const branch = segments[branchIdx + 1] ?? '';
       if (branch !== BROWSER_FETCH_ALLOWED_BRANCH) {
@@ -489,8 +584,37 @@ export function runBrowserFetchGate(
   permission: PermissionPort,
 ): BrowserFetchGateResult {
   const allowlistVersion = BROWSER_FETCH_ALLOWLIST_SEED.version;
+  // Wave9 malformed-input fail-closed: a gate that throws on a
+  // malformed shape, or reads NaN counters / NaN scope bounds as
+  // "under quota / not expired", records a WOULD_ALLOW it never
+  // earned. Normalize defensively; every malformed part refuses
+  // at its own step below.
+  const safeInput: BrowserFetchGateInput =
+    input && typeof input === 'object'
+      ? input
+      : {
+          actor: { kind: '', id: '', verifiedIdentity: false },
+          missionWorkId: null,
+          missionApproved: false,
+          missionNamesThisFetch: false,
+          url: '',
+          scope: null,
+          counters: { missionFetchesThisHour: NaN, actorFetchesToday: NaN, hostFetchesThisHour: NaN },
+          question: '',
+        };
+  input = safeInput;
+  const actorId = typeof input.actor?.id === 'string' ? input.actor.id : '';
   // Wave5: decision records never carry a secret-shaped actor id.
-  const recordActor = SECRET_PATTERN.test(input.actor.id) ? '(unrecorded)' : input.actor.id;
+  // Wave9: nor a secret-shaped mission id, and counters are
+  // snapshotted as plain finite numbers (or null) for the record.
+  const recordActor = recordSafeText(actorId);
+  const recordMission =
+    typeof input.missionWorkId === 'string' ? recordSafeText(input.missionWorkId) : null;
+  const recordCounters = {
+    missionFetchesThisHour: Number.isFinite(input.counters?.missionFetchesThisHour) ? input.counters.missionFetchesThisHour : null,
+    actorFetchesToday: Number.isFinite(input.counters?.actorFetchesToday) ? input.counters.actorFetchesToday : null,
+    hostFetchesThisHour: Number.isFinite(input.counters?.hostFetchesThisHour) ? input.counters.hostFetchesThisHour : null,
+  };
   const refuse = (
     step: number,
     code: BrowserFetchRefusalCode,
@@ -508,14 +632,31 @@ export function runBrowserFetchGate(
     decisionRecord: {
       step,
       stepName: GATE_STEP_NAMES[step - 1],
-      inputs: { actor: recordActor, url: sanitizeBrowserFetchUrlForRecord(input.url), missionWorkId: input.missionWorkId, counters: input.counters, counterBasis: BROWSER_FETCH_RATE_LIMITS.counterBasis },
+      inputs: { actor: recordActor, url: sanitizeBrowserFetchUrlForRecord(input.url), missionWorkId: recordMission, counters: recordCounters, counterBasis: BROWSER_FETCH_RATE_LIMITS.counterBasis },
       allowlistVersion,
     },
   });
 
   // Step 1 — Actor.
-  if (!input.actor.id || !input.actor.id.trim()) {
+  if (
+    !input.actor ||
+    typeof input.actor.kind !== 'string' ||
+    input.actor.kind.trim().length === 0 ||
+    typeof input.actor.verifiedIdentity !== 'boolean' ||
+    !actorId.trim()
+  ) {
     return refuse(1, 'REFUSED_NO_ACTOR', 'No actor — a fetch with no actor is not a fetch; it is an ungoverned read.');
+  }
+  // Wave8: actor kind is exact — only owner/star are Stage 0 gate
+  // actors. An unknown kind must not be coerced and waved through
+  // by a permissive permission port.
+  if (input.actor.kind !== 'owner' && input.actor.kind !== 'star') {
+    return refuse(1, 'REFUSED_NO_ACTOR', 'Actor kind is not a Stage 0 gate actor (owner/star) — refused.');
+  }
+  // Wave9: a secret-shaped actor id refuses outright (Wave6
+  // union: percent-encoded shapes count too).
+  if (containsSecretShape(actorId)) {
+    return refuse(1, 'REFUSED_SECRET_SHAPED', 'Secret-shaped actor id is refused and never recorded.');
   }
   if (!input.actor.verifiedIdentity) {
     // Until F1 sessions exist, the gate records the honest state
@@ -537,28 +678,44 @@ export function runBrowserFetchGate(
       'No permission — the browser-fetch class is DISABLED / UNAVAILABLE (rolled back from shadow/observe). Re-enabling shadow requires Daniel\'s owner approval.',
     );
   }
-  const decision = permission.decide({
-    actor: { kind: input.actor.kind === 'owner' ? 'owner' : input.actor.kind === 'star' ? 'star' : 'unknown', id: input.actor.id },
-    verb: 'READ',
-    domain: 'Browser Automation',
-    scopeRef: input.missionWorkId,
-    levelRequired: 'READ',
-  });
-  if (decision.verdict !== 'ALLOW') {
-    return refuse(
-      2,
-      'REFUSED_NO_PERMISSION',
-      `No permission — ${decision.reason}`,
-    );
+  let decision: { verdict?: unknown; reason?: unknown } | null = null;
+  try {
+    decision = permission.decide({
+      actor: { kind: input.actor.kind === 'owner' ? 'owner' : input.actor.kind === 'star' ? 'star' : 'unknown', id: actorId },
+      verb: 'READ',
+      domain: 'Browser Automation',
+      scopeRef: typeof input.missionWorkId === 'string' ? input.missionWorkId : null,
+      levelRequired: 'READ',
+    });
+  } catch {
+    decision = null;
+  }
+  if (!decision || decision.verdict !== 'ALLOW') {
+    // The permission reason is recorded verbatim: a secret-shaped
+    // or non-string reason is replaced, never echoed.
+    const detail =
+      typeof decision?.reason === 'string' && !containsSecretShape(decision.reason)
+        ? decision.reason
+        : 'permission check did not allow this read.';
+    return refuse(2, 'REFUSED_NO_PERMISSION', `No permission — ${detail}`);
   }
 
-  // Step 3 — Mission binding.
-  if (!input.missionWorkId || !input.missionApproved || !input.missionNamesThisFetch) {
+  // Step 3 — Mission binding. Strict booleans: a truthy string
+  // claim of approval is not approval.
+  if (
+    typeof input.missionWorkId !== 'string' ||
+    input.missionWorkId.trim().length === 0 ||
+    input.missionApproved !== true ||
+    input.missionNamesThisFetch !== true
+  ) {
     return refuse(
       3,
       'REFUSED_NO_MISSION',
       'No mission — a fetch with no approved mission naming it is not a fetch; it is an ungoverned read.',
     );
+  }
+  if (containsSecretShape(input.missionWorkId as string)) {
+    return refuse(3, 'REFUSED_SECRET_SHAPED', 'Secret-shaped mission id is refused and never recorded.');
   }
 
   // Step 4 — Allowlist + SSRF guard.
@@ -576,15 +733,51 @@ export function runBrowserFetchGate(
     return refuse(5, 'REFUSED_OUT_OF_SCOPE', 'No scope — a fetch outside a granted scope is refused.');
   }
   const s = input.scope;
+  // Wave9 shape: toolSet/accessKinds must be string arrays (a bare
+  // string's .includes is a substring test — 'browser-fetch-evil'
+  // would pass), revoked a boolean, and time bounds null or
+  // finite (NaN bounds previously read as live forever).
+  if (
+    typeof s !== 'object' ||
+    typeof s.revoked !== 'boolean' ||
+    !Array.isArray(s.toolSet) ||
+    !s.toolSet.every((t) => typeof t === 'string') ||
+    !Array.isArray(s.accessKinds) ||
+    !s.accessKinds.every((t) => typeof t === 'string') ||
+    (s.notBefore !== null && !Number.isFinite(s.notBefore)) ||
+    (s.notAfter !== null && !Number.isFinite(s.notAfter)) ||
+    (s.notBefore !== null && s.notAfter !== null && s.notAfter < s.notBefore)
+  ) {
+    return refuse(5, 'REFUSED_OUT_OF_SCOPE', 'Malformed scope — a scope whose shape cannot be checked does not authorize a fetch.');
+  }
   if (s.revoked) return refuse(5, 'REFUSED_OUT_OF_SCOPE', 'Scope revoked — a revoked scope ends the fetch; it does not extend itself.');
-  if (s.actor !== input.actor.id) return refuse(5, 'REFUSED_OUT_OF_SCOPE', 'Scope mismatch — a scope does not transfer between actors.');
-  if (!s.toolSet.includes('browser-fetch')) return refuse(5, 'REFUSED_OUT_OF_SCOPE', 'Scope does not name the browser-fetch tool set.');
-  if (!s.accessKinds.includes('READ')) return refuse(5, 'REFUSED_OUT_OF_SCOPE', 'Scope does not name READ access.');
+  if (s.actor !== actorId) return refuse(5, 'REFUSED_OUT_OF_SCOPE', 'Scope mismatch — a scope does not transfer between actors.');
+  // Wave8: scope is exact, not a superset — a scope also naming
+  // WRITE/sign-in tools or access kinds is wider than Stage 0 and
+  // is refused, never silently narrowed.
+  if (s.toolSet.length !== 1 || s.toolSet[0] !== 'browser-fetch') return refuse(5, 'REFUSED_OUT_OF_SCOPE', 'Scope tool set is not exactly browser-fetch — wider scopes are refused.');
+  if (s.accessKinds.length !== 1 || s.accessKinds[0] !== 'READ') return refuse(5, 'REFUSED_OUT_OF_SCOPE', 'Scope access kinds are not exactly READ — wider scopes are refused.');
   if (s.missionBinding !== input.missionWorkId) return refuse(5, 'REFUSED_OUT_OF_SCOPE', 'Scope mission binding does not name this mission.');
+  // Wave8: a NaN/Infinity window bound compares false against
+  // every clock and would never expire — non-finite is refused.
+  if ((s.notBefore !== null && !Number.isFinite(s.notBefore)) || (s.notAfter !== null && !Number.isFinite(s.notAfter))) return refuse(5, 'REFUSED_OUT_OF_SCOPE', 'Scope window bound is not finite — refused.');
+  if (s.notBefore !== null && s.notAfter !== null && s.notBefore > s.notAfter) return refuse(5, 'REFUSED_OUT_OF_SCOPE', 'Scope window is inverted — refused.');
   if (s.notAfter !== null && Date.now() > s.notAfter) return refuse(5, 'REFUSED_OUT_OF_SCOPE', 'Scope expired — a scope that expired mid-mission ends the fetch.');
   if (s.notBefore !== null && Date.now() < s.notBefore) return refuse(5, 'REFUSED_OUT_OF_SCOPE', 'Scope not yet live.');
 
   // Step 6 — Rate/quota (ruled values; counters are estimates).
+  // Wave9: NaN/negative/non-finite counters refuse — every NaN
+  // comparison is false, so NaN previously read as under quota.
+  const counters = input.counters;
+  if (
+    !counters ||
+    typeof counters !== 'object' ||
+    ![counters.missionFetchesThisHour, counters.actorFetchesToday, counters.hostFetchesThisHour].every(
+      (n) => typeof n === 'number' && Number.isFinite(n) && n >= 0,
+    )
+  ) {
+    return refuse(6, 'REFUSED_QUOTA', 'Quota — counters are malformed (not finite, non-negative estimates); a fetch whose quota cannot be checked is refused. No silent retry, never auto-upgrade.');
+  }
   if (input.counters.missionFetchesThisHour >= BROWSER_FETCH_RATE_LIMITS.perMissionPerHour) {
     return refuse(6, 'REFUSED_QUOTA', `Quota — mission cap reached (${BROWSER_FETCH_RATE_LIMITS.perMissionPerHour}/mission/hour, ruled 2026-12-08; counter is an estimate, not measured). No silent retry, never auto-upgrade.`);
   }
@@ -598,7 +791,10 @@ export function runBrowserFetchGate(
   // Step 7 (Wave5 pre-check) — a secret-shaped question would be
   // recorded verbatim in the decision record / mission objective.
   // Refused before any WOULD_ALLOW; the question is not echoed.
-  if (SECRET_PATTERN.test(input.question)) {
+  if (typeof input.question !== 'string' || input.question.trim().length === 0) {
+    return refuse(7, 'REFUSED_OUT_OF_SCOPE', 'No question — a fetch that answers nothing has no provenance to record.');
+  }
+  if (containsSecretShape(input.question)) {
     return refuse(
       7,
       'REFUSED_SECRET_SHAPED',
@@ -625,7 +821,7 @@ export function runBrowserFetchGate(
     decisionRecord: {
       step: 7,
       stepName: 'Provenance and return',
-      inputs: { actor: recordActor, url: sanitizeBrowserFetchUrlForRecord(input.url), missionWorkId: input.missionWorkId, question: input.question, counters: input.counters, counterBasis: BROWSER_FETCH_RATE_LIMITS.counterBasis, verdict: 'WOULD_ALLOW', mode: browserFetchMode, execution: 'WITHHELD_SHADOW' },
+      inputs: { actor: recordActor, url: sanitizeBrowserFetchUrlForRecord(input.url), missionWorkId: recordMission, question: input.question, counters: recordCounters, counterBasis: BROWSER_FETCH_RATE_LIMITS.counterBasis, verdict: 'WOULD_ALLOW', mode: browserFetchMode, execution: 'WITHHELD_SHADOW' },
       allowlistVersion,
     },
   };
@@ -645,20 +841,22 @@ export function capFetchReturn(
   provenance: Provenance;
   secretRefused: string | null;
 } {
-  const excerpt = rawText.slice(0, BROWSER_FETCH_RESPONSE_CAP_CHARS);
+  const excerpt = (typeof rawText === 'string' ? rawText : '').slice(0, BROWSER_FETCH_RESPONSE_CAP_CHARS);
   // Wave5: provenance is a record — source URL sanitized (no
   // query token / credentials), secret-shaped question not echoed.
+  // Wave9: same for a secret-shaped mission id, and a non-finite
+  // fetchedAt records as 0 (unknown), never NaN-as-fresh.
   const recordSource = sanitizeBrowserFetchUrlForRecord(sourceUrl);
-  const recordQuestion = SECRET_PATTERN.test(question) ? '(unrecorded)' : question;
+  const recordQuestion =
+    typeof question === 'string' ? recordSafeText(question) : '(unrecorded)';
   // Secret-shaped content in the fetched text is refused
   // recursively — the excerpt is a string, so the value pattern
   // (not the record-key scanner) decides.
-  const secretMatch = SECRET_PATTERN.exec(excerpt);
-  const secretKey = secretMatch ? secretMatch[0] : null;
+  const secretKey = containsSecretShape(excerpt) ? 'SECRET_SHAPED' : null;
   const provenance: Provenance = {
     source: recordSource,
-    sourceRef: missionWorkId,
-    fetchedAt,
+    sourceRef: typeof missionWorkId === 'string' ? recordSafeText(missionWorkId) : '(unrecorded)',
+    fetchedAt: Number.isFinite(fetchedAt) && fetchedAt > 0 ? fetchedAt : 0,
     freshness: 'LIVE',
     truth: 'UNVERIFIED',
     note: `Stage 0 fetch — asked: ${recordQuestion}. Raw excerpt, UNVERIFIED, never canonical, never a price or a fact.`,
@@ -747,25 +945,41 @@ export function requestBrowserFetch(
 
   // Every fetch — allowed, denied, deferred, failed — is a Work
   // Ledger entry (SUBTASK under its mission) AND an Audit entry.
+  // Wave9 record hygiene: the gate refuses a secret-shaped
+  // question, but this function then wrote that same question
+  // verbatim into the Ledger objective (and the originating
+  // instruction, actor id, and mission id into the objective /
+  // audit envelope). Records carry fixed markers instead; the
+  // refusal verdict is preserved without the value.
+  const recordQuestion =
+    typeof input.question === 'string' ? recordSafeText(input.question) : '(unrecorded)';
+  const recordInstruction =
+    typeof input.originatingInstruction === 'string'
+      ? recordSafeText(input.originatingInstruction)
+      : '(unrecorded)';
+  const recordActorId =
+    typeof input.actor?.id === 'string' ? recordSafeText(input.actor.id) : '(unrecorded)';
+  const recordMissionId =
+    typeof input.missionWorkId === 'string' ? recordSafeText(input.missionWorkId) : null;
   const subtask = ledger.createWorkItem({
     kind: 'SUBTASK',
     title: `browser.fetch — ${sanitizeBrowserFetchUrlForRecord(input.url).slice(0, 80)}`,
-    objective: `Answer by governed read-only fetch: ${input.question}`,
-    originatingInstruction: input.originatingInstruction,
+    objective: `Answer by governed read-only fetch: ${recordQuestion}`,
+    originatingInstruction: recordInstruction,
     instructionSource: input.instructionSource,
-    parentWorkId: input.missionWorkId,
-    missionId: input.missionWorkId,
+    parentWorkId: recordMissionId === null || recordMissionId === '(unrecorded)' ? null : input.missionWorkId,
+    missionId: recordMissionId === null || recordMissionId === '(unrecorded)' ? null : input.missionWorkId,
     capabilitiesRequired: ['browser-fetch'],
     permissionLevel: 'READ',
     permissionDomain: 'Browser Automation',
   });
   const envelope: CallEnvelope = {
-    who: input.actor.id,
+    who: recordActorId,
     whichBot: null,
     whatTask: subtask.workId,
     whichCapability: 'browser-fetch',
     whichData: sanitizeBrowserFetchUrlForRecord(input.url),
-    whatAuthority: input.missionWorkId ? `mission ${input.missionWorkId}` : 'no authority claimed',
+    whatAuthority: recordMissionId ? `mission ${recordMissionId}` : 'no authority claimed',
     whatItCost: 'UNMEASURED — no measured spend',
     whatResult: gate.gatePassed
       ? 'WOULD_ALLOW at gate step 7 (shadow/observe) — verdict recorded, execution withheld, no live fetch ran.'
@@ -803,7 +1017,21 @@ export function requestBrowserFetch(
 export function enableBrowserFetchClass(
   approval: BrowserFetchGrant | null,
 ): { enabled: boolean; mode: BrowserFetchClassMode; reason: string } {
-  if (!approval || approval.approvedBy !== 'owner') {
+  if (
+    !approval ||
+    approval.approvedBy !== 'owner' ||
+    typeof approval.scope !== 'string' ||
+    approval.scope.trim().length === 0 ||
+    typeof approval.reason !== 'string' ||
+    approval.reason.trim().length === 0 ||
+    typeof approval.channel !== 'string' ||
+    approval.channel.trim().length === 0 ||
+    !Number.isFinite(approval.approvedAt) ||
+    approval.approvedAt <= 0 ||
+    containsSecretShape(approval.scope) ||
+    containsSecretShape(approval.reason) ||
+    containsSecretShape(approval.channel)
+  ) {
     return {
       enabled: false,
       mode: browserFetchMode,
@@ -814,11 +1042,11 @@ export function enableBrowserFetchClass(
   // There is no live mode to select: leaving shadow needs a
   // separate Daniel ruling and its own build.
   browserFetchMode = 'SHADOW_OBSERVE';
-  browserFetchGrant = { ...approval };
+  browserFetchGrant = { ...approval, scope: recordSafeBrowserText(approval.scope), reason: recordSafeBrowserText(approval.reason), channel: recordSafeBrowserText(approval.channel) };
   return {
     enabled: true,
     mode: browserFetchMode,
-    reason: `browser-fetch enabled in SHADOW / OBSERVE by Daniel's ruling (scope: ${approval.scope}). Verdicts recorded, execution withheld. Stage 1/2 still need their own separate authorizations.`,
+    reason: `browser-fetch enabled in SHADOW / OBSERVE by Daniel's ruling (scope: ${recordSafeBrowserText(approval.scope)}). Verdicts recorded, execution withheld. Stage 1/2 still need their own separate authorizations.`,
   };
 }
 

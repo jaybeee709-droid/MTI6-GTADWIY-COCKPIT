@@ -13,8 +13,13 @@ installLocalStorageShim();
 
 // loadBundled joins the entry onto the worktree root, so the
 // packages/ path loads directly — no src/ re-export needed.
-const { deepSearch, flattenHits, resolveSearchTarget, mobileSectionForSearchHit, SEARCH_TARGET_MOBILE_SECTION } =
+const { deepSearch, flattenHits, resolveSearchTarget, mobileSectionForSearchHit, SEARCH_TARGET_MOBILE_SECTION, SEARCH_PHASE_GATES, searchIndexCensus, describeSearchState } =
   await loadBundled('packages/knowledge-data/src/global-search.ts', 'global-search');
+const { WEB_SEARCH_LEG, webSearchUrl, isWebSearchUrl } =
+  await loadBundled('src/search-web-leg.ts', 'search-web-leg');
+const { TOOL_CLASSES } =
+  await loadBundled('src/tool-router-vocab.ts', 'tool-router-vocab');
+import { readFileSync } from 'node:fs';
 
 const { check, report } = makeChecks('Global search');
 
@@ -156,5 +161,70 @@ check('encyclopedia hit → encyclopedia section (CommandBar enabled)',
 const orphan = mobileSectionForSearchHit({ targetWorld: 'no-such-world' }, MOBILE_SECTIONS);
 check('unhosted target → globe + named notice',
   !orphan.known && orphan.world === 'globe' && /No mobile section hosts/.test(orphan.notice));
+
+// --- Wave 8 W8-8 safe-phase prep: gates, census, state copy ---
+check('phase gates: 1 open manual, 2/3 owner-gated, 4 blocked; only phase 1 executable from search',
+  SEARCH_PHASE_GATES.length === 4 &&
+  SEARCH_PHASE_GATES[0].state === 'OPEN_MANUAL' && SEARCH_PHASE_GATES[0].executableFromSearch === true &&
+  SEARCH_PHASE_GATES[1].state === 'SHADOW_OWNER_GATED' && SEARCH_PHASE_GATES[1].executableFromSearch === false &&
+  SEARCH_PHASE_GATES[2].state === 'GOVERNED_OWNER_GATED' && SEARCH_PHASE_GATES[2].executableFromSearch === false &&
+  SEARCH_PHASE_GATES[3].state === 'BLOCKED_NOT_BUILT' && SEARCH_PHASE_GATES[3].executableFromSearch === false &&
+  SEARCH_PHASE_GATES.every((g) => g.label.trim() && g.gate.trim()),
+  JSON.stringify(SEARCH_PHASE_GATES));
+
+const census = searchIndexCensus(empty);
+check('index census: 7 labelled kinds, derived denominators sum to indexed total',
+  census.length === 7 && census.every((r) => r.label.trim() && r.indexed === empty.indexed[r.kind]) &&
+  census.reduce((n, r) => n + r.indexed, 0) ===
+    Object.values(empty.indexed).reduce((a, b) => a + b, 0),
+  JSON.stringify(census));
+
+const noDataCopy = describeSearchState(nonsense);
+check('NO_DATA copy names the derived denominator, never claims nothing exists',
+  noDataCopy.state === 'NO_DATA' && /NO_DATA/.test(noDataCopy.headline) &&
+  noDataCopy.detail.includes(Object.values(nonsense.indexed).reduce((a, b) => a + b, 0).toLocaleString()) &&
+  /not proof nothing exists/.test(noDataCopy.detail),
+  JSON.stringify(noDataCopy));
+const notLoadedCopy = describeSearchState({
+  query: 'x', groups: [], totalHits: 0,
+  indexed: { screen: 0, workspace: 0, encyclopedia: 0, angel: 0, tribe: 0, earnings: 0, api: 0 },
+  state: 'INDEX_NOT_LOADED',
+});
+check('INDEX_NOT_LOADED copy: not NO_DATA, no denominator claimed',
+  notLoadedCopy.state === 'INDEX_NOT_LOADED' &&
+  /not NO_DATA/.test(notLoadedCopy.detail) && !/\b0 records\b/.test(notLoadedCopy.detail),
+  JSON.stringify(notLoadedCopy));
+check('EMPTY_QUERY / RESULTS copy states pass through honestly',
+  describeSearchState(empty).state === 'EMPTY_QUERY' &&
+  describeSearchState(michael).state === 'RESULTS' &&
+  /recorded truth state/.test(describeSearchState(michael).detail));
+
+// Duplicate-id honesty: broad query hit ids unique per group.
+check('no duplicate hit ids within any group (totals not inflated)',
+  broad.groups.every((g) => new Set(g.hits.map((h) => h.id)).size === g.hits.length));
+
+// --- web-leg seam: provider in ONE place, capability respect ---
+check('web leg is link-out only, keyless, no account, bot capability UNAVAILABLE',
+  WEB_SEARCH_LEG.mode === 'LINK_OUT_ONLY' && WEB_SEARCH_LEG.keyless === true &&
+  WEB_SEARCH_LEG.accountRequired === false && WEB_SEARCH_LEG.botCapability === 'UNAVAILABLE' &&
+  WEB_SEARCH_LEG.capabilityClass === 'web');
+const webClass = TOOL_CLASSES.find((c) => c.id === WEB_SEARCH_LEG.capabilityClass);
+check('capability router respect: seam botCapability mirrors router web class availability',
+  !!webClass && webClass.defaultAvailability === WEB_SEARCH_LEG.botCapability &&
+  webClass.accessKinds.includes('NETWORK'),
+  JSON.stringify(webClass));
+check('webSearchUrl encodes the query; isWebSearchUrl matches only seam URLs',
+  webSearchUrl('a b&c').endsWith(encodeURIComponent('a b&c')) &&
+  isWebSearchUrl(webSearchUrl('x')) && !isWebSearchUrl('https://example.com/?q=x'));
+const fieldSrc = readFileSync(new URL('../src/app-search-field.tsx', import.meta.url), 'utf8');
+const stateSrc = readFileSync(new URL('../src/app-search-state.ts', import.meta.url), 'utf8');
+const typesSrc = readFileSync(new URL('../src/app-types.tsx', import.meta.url), 'utf8');
+check('no provider hard-coding in search screens/state/types (seam label only)',
+  !/duckduckgo/i.test(fieldSrc) && !/duckduckgo/i.test(stateSrc) &&
+  !/duckduckgo/i.test(typesSrc) && /WEB_SEARCH_LEG\.providerLabel/.test(fieldSrc));
+check('web select resolves targets with named notice (no blind WorldId cast)',
+  /resolveSearchTarget\(hit\.targetWorld/.test(stateSrc) &&
+  !/hit\.targetWorld as WorldId/.test(stateSrc) &&
+  /INDEX_NOT_LOADED/.test(stateSrc));
 
 report();

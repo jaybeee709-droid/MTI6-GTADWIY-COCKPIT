@@ -61,7 +61,7 @@ export function GlobePlaceIntel({ ctx }: { ctx: WorldGlobeCtx }) {
                       : ctx.selectedDisaster
                         ? ctx.selectedDisaster.source
                         : ctx.selectedStream
-                          ? 'YOUTUBE (PUBLIC LIVE STREAM)'
+                          ? 'YOUTUBE (STATIC CATALOGUE ENTRY — VERIFIED LIVE NOV 25, 2026)'
                           : ctx.selectedTwitch
                             ? 'TWITCH'
                             : focusPoint === ctx.tappedPoint
@@ -189,7 +189,7 @@ export function GlobePlaceIntel({ ctx }: { ctx: WorldGlobeCtx }) {
               the player shows the current state. */}
           {ctx.selectedStream && (
             <div>
-              <div className="font-mono text-[10px] text-white">STREAM — LIVE</div>
+              <div className="font-mono text-[10px] text-white">STREAM — STATIC CATALOGUE ENTRY · PLAYER SHOWS CURRENT STATE</div>
               <p className="font-mono text-[10px] leading-relaxed text-[#B8B8B8]">
                 <span className="text-white">{ctx.selectedStream.title}</span>
                 {' '}· <span className="text-white">{ctx.selectedStream.place}</span>
@@ -205,8 +205,9 @@ export function GlobePlaceIntel({ ctx }: { ctx: WorldGlobeCtx }) {
                 className="mt-1 aspect-video w-full max-w-[320px] rounded border border-white/15"
               />
               <p className="mt-1 font-mono text-[10px] leading-relaxed text-[#B8B8B8]">
-                PUBLIC YOUTUBE LIVE STREAM — VERIFIED LIVE + EMBEDDABLE ON NOV 25, 2026. IF THE
-                PLAYER SHOWS OFFLINE, THE STREAM ENDED.{' '}
+                PUBLIC YOUTUBE STREAM FROM THE STATIC CATALOGUE — VERIFIED LIVE + EMBEDDABLE
+                ON NOV 25, 2026; CURRENT STATE IS UNMEASURED HERE. IF THE PLAYER SHOWS
+                OFFLINE, THE STREAM ENDED.{' '}
                 <a
                   href={`https://www.youtube.com/watch?v=${ctx.selectedStream.videoId}`}
                   target="_blank"

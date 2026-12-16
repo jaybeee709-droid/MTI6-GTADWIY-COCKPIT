@@ -46,7 +46,7 @@ export function useGlobeWeather({ mapView }: { mapView: MapViewReport }) {
         humidity: num(d.relative_humidity),
         cloud: num(d.cloud_area_fraction),
       });
-      setWeatherQuery({ state: 'ok', message: 'LIVE', fetchedAt: Date.now() });
+      setWeatherQuery({ state: 'ok', message: 'SNAPSHOT — fetched once, not polled', fetchedAt: Date.now() });
     } catch {
       setWeatherQuery({
         state: 'error',

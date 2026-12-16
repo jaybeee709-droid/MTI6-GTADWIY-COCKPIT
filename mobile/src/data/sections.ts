@@ -1,5 +1,5 @@
 /**
- * MTI6 Mobile Cockpit — the 23 canonical sections (11 original + GTADWIY, Knowledge,
+ * MTI6 Mobile Cockpit — the 25 canonical sections (11 original + GTADWIY, Knowledge,
  * Urban Wallet added Dec 15, 2026 closing the screen-census
  * mobile parity gaps, + Mission Control Tasks/Projects wave2 lane E
  * slice 1 reusing the existing MissionControlPanel — no new store;
@@ -7,7 +7,9 @@
  * + Wave 4: Crypto Workspaces / Resource Tracker / Bot Profile,
  * read-only over the existing registry facades — no new store;
  * + Wave 5: Money Radar / Opportunity Dashboard / Crypto Market,
- * read-only over the existing L3/L4 facades — no new store).
+ * read-only over the existing L3/L4 facades — no new store;
+ * + Wave 6: Web — Bot Work / Data Analytics, the last two gaps,
+ * read-only over registry/L3 facades — no new store, parity 25/25).
  *
  * This is navigation STRUCTURE only: names, order, glyphs and the
  * truthful shell state of each section. It is not platform
@@ -209,6 +211,22 @@ export const sections: SectionDef[] = [
     subtitle: 'Market screens — feeds NOT_CONNECTED, observation only',
     glyph: '📊',
     target: { kind: 'stack', screen: 'CryptoMarket' },
+    state: 'NOT_CONNECTED',
+  },
+  {
+    id: 'web-bot-work',
+    title: 'Web — Bot Work',
+    subtitle: 'Web work queue for bots — queue NOT_CONNECTED, activity UNMEASURED',
+    glyph: '🖥',
+    target: { kind: 'stack', screen: 'WebBotWork' },
+    state: 'NOT_CONNECTED',
+  },
+  {
+    id: 'data-analytics',
+    title: 'Data Analytics',
+    subtitle: 'Charts & analysis — real data only, NO_DATA draws nothing',
+    glyph: '📉',
+    target: { kind: 'stack', screen: 'DataAnalytics' },
     state: 'NOT_CONNECTED',
   },
   {

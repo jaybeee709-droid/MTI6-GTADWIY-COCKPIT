@@ -21,9 +21,30 @@ const commandBar = read('mobile/src/components/CommandBar.tsx');
 const meta = read('packages/knowledge-data/src/api-tier-metadata.ts');
 const mobilePanel = read('mobile/src/components/ApiTierPanel.tsx');
 
-check('23 sections incl gtadwiy/knowledge/urban-wallet/mission boards + wave4 trio + wave5 trio',
-  ['gtadwiy', 'knowledge', 'urban-wallet', 'mission-tasks', 'mission-projects', 'cockpit-status', 'crypto-workspaces', 'resource-tracker', 'bot-profile', 'money-radar', 'opportunity-dashboard', 'crypto-market'].every((id) => sections.includes(`id: '${id}'`))
-  && (sections.match(/target: \{ kind:/g) || []).length === 23);
+check('25 sections incl gtadwiy/knowledge/urban-wallet/mission boards + wave4 trio + wave5 trio + wave6 pair (parity 25/25)',
+  ['gtadwiy', 'knowledge', 'urban-wallet', 'mission-tasks', 'mission-projects', 'cockpit-status', 'crypto-workspaces', 'resource-tracker', 'bot-profile', 'money-radar', 'opportunity-dashboard', 'crypto-market', 'web-bot-work', 'data-analytics'].every((id) => sections.includes(`id: '${id}'`))
+  && (sections.match(/target: \{ kind:/g) || []).length === 25);
+check('wave6 pair dedicated, read-only facades, honest states, no new store/execution',
+  ['WebBotWork', 'DataAnalytics'].every((n) =>
+    navTypes.includes(`${n}: undefined`) && navigator.includes(`name="${n}"`))
+  && read('mobile/src/screens/WebBotWorkScreen.tsx').includes('readBotWork')
+  && read('mobile/src/screens/WebBotWorkScreen.tsx').includes('NOT_CONNECTED')
+  && read('mobile/src/screens/WebBotWorkScreen.tsx').includes('UNMEASURED')
+  && read('mobile/src/screens/WebBotWorkScreen.tsx').includes('DISABLED')
+  && !/TextInput|Linking|fetch\(|storageSet/.test(read('mobile/src/screens/WebBotWorkScreen.tsx'))
+  && read('mobile/src/screens/DataAnalyticsScreen.tsx').includes('readDataAnalytics')
+  && read('mobile/src/screens/DataAnalyticsScreen.tsx').includes('fetchPrices')
+  && read('mobile/src/screens/DataAnalyticsScreen.tsx').includes('NO_DATA')
+  && read('mobile/src/screens/DataAnalyticsScreen.tsx').includes('UNKNOWN')
+  && read('mobile/src/screens/DataAnalyticsScreen.tsx').includes('UNMEASURED')
+  && read('mobile/src/screens/DataAnalyticsScreen.tsx').includes('minHeight: 44')
+  && !/storageSet|AsyncStorage|fetch\(/.test(read('mobile/src/screens/DataAnalyticsScreen.tsx'))
+  && read('mobile/src/data/registry.ts').includes('export function readBotWork')
+  && read('mobile/src/data/registry.ts').includes('export function readDataAnalytics'));
+check('wave6 orb translation wired both ways',
+  ['web-bot-work', 'data-analytics'].every((id) =>
+    navRef.includes(`'${id}': '${id}'`))
+  && ['WebBotWork', 'DataAnalytics'].every((n) => navRef.includes(`${n}: '`)));
 check('wave4 trio dedicated, honest states, existing facades no new store',
   ['CryptoWorkspaces', 'ResourceTracker', 'BotProfile'].every((n) =>
     navTypes.includes(`${n}: undefined`) && navigator.includes(`name="${n}"`))

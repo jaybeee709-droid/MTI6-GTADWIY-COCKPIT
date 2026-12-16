@@ -370,7 +370,7 @@ export const CryptoWorld: React.FC<CryptoWorldProps> = ({ onOpenWorkspaces, onOp
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               aria-label="Filter 24 crypto activities..." placeholder="Filter 24 crypto activities..."
-              className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-[#050505] border border-white/15 text-xs text-white placeholder-[#B8B8B8]/70 focus:outline-none focus:border-[#00B7FF]"
+              className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-[#050505] border border-white/15 text-xs text-white placeholder-[#B8B8B8]/70 focus:border-[#00B7FF]"
             />
           </div>
         </div>

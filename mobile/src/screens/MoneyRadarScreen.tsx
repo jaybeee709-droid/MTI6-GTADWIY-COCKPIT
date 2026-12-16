@@ -75,6 +75,9 @@ export default function MoneyRadarScreen() {
       )}
       <Text style={shellStyles.caption}>
         Storage {scan.storageState}. {scan.attribution}. Observation only — prices are not balances, no returns/APY, execution DISABLED.
+        {scan.quarantinedRecords > 0
+          ? ` ${scan.quarantinedRecords} stored record(s) failed read-time validation and are quarantined — excluded above, never shown as observations.`
+          : ''}
       </Text>
     </SectionShell>
   );

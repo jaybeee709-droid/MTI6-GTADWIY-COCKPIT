@@ -63,10 +63,10 @@ check('no duplicate sibling titles, no empty titles, no self-parents',
   idx.every((e) => e.title.trim() && e.parent !== e.id) &&
   enc.duplicateSiblingTitles === 0 && enc.emptyTitles === 0 &&
   enc.selfParents === 0);
-check('definitions on 2756/2784; only families empty (28)',
-  idx.filter((e) => e.definition.trim()).length === 2756 &&
-  enc.definitionsPresent === 2756 &&
-  enc.definitionsEmptyByLevel.FAMILY === 28 &&
+check('definitions on 2784/2784 (family definitions restored, Wave7 D)',
+  idx.filter((e) => e.definition.trim()).length === 2784 &&
+  enc.definitionsPresent === 2784 &&
+  enc.definitionsEmptyByLevel.FAMILY === 0 &&
   LEVELS.slice(1).every((l) => enc.definitionsEmptyByLevel[l] === 0));
 const parents = new Set(idx.map((e) => e.parent).filter(Boolean));
 check('dead ends 638 cross-check K1 per level (8/0/88/0/542/0)',
@@ -197,8 +197,9 @@ const defined = idx.find((e) => e.level === 'MAJOR_ACTIVITY');
 check('STAR define returns the recorded definition verbatim',
   ask(`define ${defined.title.toLowerCase()}`).text
     .includes(defined.definition.trim().slice(0, 60)));
-check('STAR define family (no recorded definition) is NO_DATA',
-  ask(`define ${family.title.toLowerCase()}`).text.includes('NO_DATA'));
+check('STAR define family returns recorded Batch A definition (Wave7 D)',
+  ask(`define ${family.title.toLowerCase()}`).text
+    .includes(family.definition.trim().slice(0, 60)));
 check('STAR gate answer: DENIED + NOT_CONNECTED named',
   ask('knowledge gate').text.includes('financialExecution DENIED') &&
   ask('knowledge gate').text.includes('resourceEngine NOT_CONNECTED'));

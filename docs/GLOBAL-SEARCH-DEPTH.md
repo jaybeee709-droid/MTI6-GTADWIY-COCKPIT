@@ -66,3 +66,24 @@ colour-law accent, group weight), index from the single-home
 registry, carry provenance + recorded truth state, name the
 denominator in `indexed`, add test pins in
 `scripts/global-search-test.mjs`.
+
+## Safe-phase prep (Wave 8 W8-8, 2026-12-15)
+
+Prep only — Phases 2–4 remain owner-gated and were not
+implemented or unblocked. `SEARCH_PHASE_GATES` (in the search
+module) names each phase's gate state: 1 Safe Manual open,
+2 Bot Web Research shadow/owner-gated, 3 Browser/Computer Use
+governed/owner-gated, 4 Tor/Onion blocked/not built; only
+Phase 1 is executable from the search surface. The manual web
+leg's provider now lives in one seam (`src/search-web-leg.ts`,
+link-out only, keyless, bot capability UNAVAILABLE mirroring
+the capability router's `web` class) — screens render its
+label and hard-code no provider. Index honesty: the pre-load
+placeholder state is `INDEX_NOT_LOADED` (index not searched,
+no denominator claimed — never EMPTY_QUERY/NO_DATA),
+`describeSearchState` derives NO_DATA/empty copy from the
+result's own denominators, `searchIndexCensus` labels the
+per-kind denominators, duplicate registry ids cannot inflate
+group totals, and web hit selection resolves targets through
+`resolveSearchTarget` with a named fallback notice (mobile
+parity) instead of a blind cast.

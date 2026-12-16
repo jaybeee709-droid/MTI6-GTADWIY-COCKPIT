@@ -24,15 +24,42 @@ export interface LiveSession {
 
 let current: LiveSession | null = null;
 
+/** Wave9 fail-closed shape check. Previously an empty token with a
+ *  NaN expiry read as LIVE forever (`Date.now() >= NaN` is false,
+ *  and '' !== null), so a malformed mint response could satisfy
+ *  sessionTokenLive() and unlock the app. A session is live only
+ *  with a non-blank, whitespace-free token, non-blank session id
+ *  and sub, and a finite expiry still in the future. */
+function validSession(session: unknown): session is LiveSession {
+  if (!session || typeof session !== 'object') return false;
+  const s = session as LiveSession;
+  return (
+    typeof s.token === 'string' &&
+    s.token.length > 0 &&
+    s.token.length <= 8192 &&
+    !/\s/.test(s.token) &&
+    typeof s.sessionId === 'string' &&
+    s.sessionId.trim().length > 0 &&
+    typeof s.sub === 'string' &&
+    s.sub.trim().length > 0 &&
+    typeof s.expiresAtMs === 'number' &&
+    Number.isFinite(s.expiresAtMs) &&
+    Date.now() < s.expiresAtMs
+  );
+}
+
 export function setSessionToken(session: LiveSession): void {
-  current = session;
+  // Store a copy: the caller keeping a reference must not be able
+  // to mutate the held expiry/token after the fact. A malformed
+  // or already-expired session clears any held session instead of
+  // replacing it with something that reads as live.
+  current = validSession(session) ? { ...session } : null;
 }
 
 /** The live session token, or null when there is none or it has
  *  expired (an expired token is dropped, never returned). */
 export function getSessionToken(): string | null {
-  if (!current) return null;
-  if (Date.now() >= current.expiresAtMs) {
+  if (!validSession(current)) {
     current = null;
     return null;
   }
@@ -45,8 +72,9 @@ export function sessionTokenLive(): boolean {
 }
 
 export function getSessionInfo(): LiveSession | null {
-  if (!sessionTokenLive()) return null;
-  return current;
+  if (!sessionTokenLive() || !current) return null;
+  // Copy out, for the same reason setSessionToken copies in.
+  return { ...current };
 }
 
 export function clearSessionToken(): void {

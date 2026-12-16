@@ -51,8 +51,11 @@ function WorldLoading() {
 }
 
 // Honest offline state: lazy world chunks are runtime-cached after
-// first visit; before that, an offline navigation cannot load the
-// world. Say NOT_CACHED plainly — never blank, never fake content.
+// first visit (CacheFirst, 30-day expiry, browser-evictable); a
+// chunk error may be offline, eviction/expiry, or a load failure —
+// this boundary cannot tell which, so it must not assert OFFLINE
+// as the measured cause, nor promise visited worlds stay available.
+// Say NOT_CACHED / UNMEASURED plainly — never blank, never fake.
 class WorldChunkBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() {
@@ -62,10 +65,12 @@ class WorldChunkBoundary extends Component<{ children: ReactNode }, { failed: bo
     if (this.state.failed) {
       return (
         <div className="p-6 space-y-3">
-          <p className="text-sm tracking-widest text-amber-300">WORLD NOT_CACHED — OFFLINE</p>
+          <p className="text-sm tracking-widest text-amber-300">WORLD NOT_CACHED — COULD NOT LOAD</p>
           <p className="text-sm text-white/70">
-            This world has not been downloaded yet, so it cannot open offline. Reconnect and retry;
-            worlds you have visited stay available offline.
+            This world chunk could not be loaded — it may never have been downloaded, its cached copy
+            may have expired or been evicted, or the connection may be down (cause UNMEASURED here).
+            Reconnect and retry. Visited worlds are runtime-cached, but cache presence on this device
+            is not guaranteed.
           </p>
           <button
             type="button"

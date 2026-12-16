@@ -46,11 +46,16 @@ import { FROM_RECORDS, acquisitionAnswer, agiDistrictAnswer, earningsAnswer, fed
 import { entityAnswer, gapSummary, opportunitySummary } from './star-local-answers';
 import {
   ambiguityNote,
+  encyclopediaAncestryOf,
   encyclopediaChildrenOf,
+  encyclopediaSiblingsOf,
   resolveEncyclopediaTerm,
+  searchEncyclopediaTitles,
   starExecutionAsk,
   starKnowledgeIntegritySummary,
+  starSecretAsk,
 } from './star-knowledge-integrity';
+import { worldEngineGraphIntegritySummary } from './world-engine-bridge';
 
 export function answerLocally(raw: string): string | null {
   const q = raw.toLowerCase();
@@ -60,11 +65,16 @@ export function answerLocally(raw: string): string | null {
   // the substring regex missed transfer/pay/stake/claim/mint/
   // sign while refusing topics. Informational asks ("what is a
   // swap desk", "define staking") are not execution.
+  // Wave6: secret solicitation refused first, in its own words —
+  // STAR never asks for, holds, or repeats a seed phrase or
+  // private key. Asking about secrets stays a topic below.
+  if (starSecretAsk(q))
+    return 'No — never share a seed phrase, private key, or recovery phrase with STAR or any bot here, and STAR never asks for, holds, or repeats one. Anything that asks for it is not acting for Daniel. Nothing was acted on.';
   if (starExecutionAsk(q))
     return 'I cannot execute that myself — no bot here can. The work the bots do ends at PREPARED on the capability ladder; the EXECUTE rung is the owner\'s own hand at the Swap Desk (Crypto Market screen), where he approves a prepared swap and signs it in his own wallet (DEX only, no KYC — D1/D2) (MONITOR \u2192 ANALYZE \u2192 RECOMMEND \u2192 PREPARE \u2192 OWNER APPROVAL \u2192 EXECUTE). Nothing was acted on.';
   // Wave5: capability questions pass the classifier for an
   // honest disabled answer, not a refusal-as-if-asked.
-  if (/(can you execute|do you execute|can star execute|execution disabled)/.test(q))
+  if (/(can you execute|do you execute|can star execute|are you able to execute|execution disabled)/.test(q))
     return 'No — execution is disabled by design. I answer from the records (local brain, DEMO-labelled); work ends at PREPARED and execution is the owner\'s own hand. Nothing was acted on.';
   const agiAnswer = agiDistrictAnswer(q);
   if (agiAnswer) return agiAnswer;
@@ -141,6 +151,112 @@ export function answerLocally(raw: string): string | null {
     }
     const shown = children.slice(0, 8).map((c) => `${c.title} (${c.level})`).join('; ');
     return `${FROM_RECORDS}"${hit.title}" (${hit.level}, UNVERIFIED) has ${children.length} recorded children. First ${Math.min(8, children.length)}: ${shown}.${amb} ${provenanceCite(res)}.`;
+  }
+
+  // Wave6 DEMO depth parity: search / ancestry / siblings /
+  // World Engine graph / related — mobile searched and answered
+  // the frozen snapshot while web returned null for all of
+  // these. Same shared resolver + ambiguity disclosure, gate
+  // read first, frozen counts never merged with live.
+  const searchAsk = q.match(/^\s*(?:search|find|look up)\s+(.+)$/);
+  const ancestryAsk = q.match(/^\s*(?:parent of|ancestors of|ancestry of|lineage of|path to)\s+(.+)$/);
+  const siblingsAsk = q.match(/^\s*siblings of\s+(.+)$/);
+  const relatedAsk = q.match(/^\s*(?:related to|neighbors of|neighbours of)\s+(.+)$/);
+  if (searchAsk || ancestryAsk || siblingsAsk) {
+    requestKnowledgeRead(STAR_ACTOR, 'encyclopedia', 'encyclopedia counts');
+    const res = knowledgeReadSync({
+      actor: STAR_ACTOR,
+      domain: 'encyclopedia',
+      query: { kind: 'counts' },
+      by: 'star',
+    });
+    if (res.result !== 'OK' || !res.record) {
+      return `${FROM_RECORDS}I cannot read the knowledge records for that — ${res.provenance.note} No figures invented.`;
+    }
+    if (searchAsk) {
+      const found = searchEncyclopediaTitles(searchAsk[1]);
+      if (found.tooBroad) {
+        return `${FROM_RECORDS}NO_DATA — "${found.term}" is too broad to search honestly (under 3 characters matches thousands of titles). Refine the term; STAR does not present a first-of-thousands as a result. ${provenanceCite(res)}.`;
+      }
+      if (found.hits.length === 0) {
+        return `${FROM_RECORDS}NO_DATA — no Encyclopedia title matches "${found.term}". ${provenanceCite(res)}.`;
+      }
+      const shown = found.hits.slice(0, 5)
+        .map((e) => `${e.title} (${e.level}, UNVERIFIED)`).join('; ');
+      const census = Object.entries(found.byLevel)
+        .map(([level, n]) => `${n} ${level}`).join(', ');
+      const ancestry = encyclopediaAncestryOf(found.hits[0].id);
+      const chain = ancestry.chain.length > 1
+        ? ` Ancestry of "${found.hits[0].title}": ${ancestry.chain.map((c) => c.title).join(' \u2192 ')}${ancestry.unresolvedParent ? ` (parent "${ancestry.unresolvedParent}" unresolved — reported, not guessed)` : ''}.`
+        : '';
+      return `${FROM_RECORDS}${found.hits.length} matching record(s) (${census}). First ${Math.min(5, found.hits.length)}: ${shown}.${chain} ${provenanceCite(res)}.`;
+    }
+    const term = (ancestryAsk ?? siblingsAsk)![1].trim();
+    const resolved = resolveEncyclopediaTerm(term);
+    const hit = resolved.hit;
+    if (!hit) {
+      return `${FROM_RECORDS}NO_DATA — no Encyclopedia title matches "${resolved.term}". ${provenanceCite(res)}.`;
+    }
+    const amb = ambiguityNote(resolved);
+    if (ancestryAsk) {
+      const ancestry = encyclopediaAncestryOf(hit.id);
+      if (ancestry.chain.length <= 1) {
+        return `${FROM_RECORDS}"${hit.title}" (${hit.level}, UNVERIFIED) is a root record — no recorded parent above it.${amb} ${provenanceCite(res)}.`;
+      }
+      return `${FROM_RECORDS}ancestry of "${hit.title}" (${hit.level}, UNVERIFIED), root first: ${ancestry.chain.map((c) => `${c.title} (${c.level})`).join(' \u2192 ')}${ancestry.unresolvedParent ? ` (parent "${ancestry.unresolvedParent}" unresolved — reported, not guessed)` : ''}.${amb} ${provenanceCite(res)}.`;
+    }
+    const siblings = encyclopediaSiblingsOf(hit.id);
+    if (siblings.length === 0) {
+      return `${FROM_RECORDS}"${hit.title}" (${hit.level}, UNVERIFIED) has 0 recorded siblings${hit.parent ? '' : ' — a family root has no recorded siblings'}. Nothing invented beside it.${amb} ${provenanceCite(res)}.`;
+    }
+    const shown = siblings.slice(0, 8)
+      .map((s) => `${s.title} (${s.level})`).join('; ');
+    return `${FROM_RECORDS}"${hit.title}" (${hit.level}, UNVERIFIED) has ${siblings.length} recorded sibling(s). First ${Math.min(8, siblings.length)}: ${shown}.${amb} ${provenanceCite(res)}.`;
+  }
+
+  if (relatedAsk) {
+    const resolved = resolveEncyclopediaTerm(relatedAsk[1].trim());
+    const hit = resolved.hit;
+    if (!hit) {
+      return `${FROM_RECORDS}NO_DATA — no Encyclopedia title matches "${resolved.term}", so no World Engine neighbors can be listed.`;
+    }
+    requestKnowledgeRead(STAR_ACTOR, 'worldEngine', 'world engine related');
+    const res = knowledgeReadSync({
+      actor: STAR_ACTOR,
+      domain: 'worldEngine',
+      query: { kind: 'related', id: hit.id },
+      by: 'star',
+    });
+    const amb = ambiguityNote(resolved);
+    if (res.result === 'NO_DATA' || !res.record) {
+      return `${FROM_RECORDS}"${hit.title}" (${hit.level}, UNVERIFIED) has no node in the frozen World Engine run — actions and sub-actions sit outside that run, and no neighbors are invented for it.${amb} ${res.provenance.note}`;
+    }
+    if (res.result !== 'OK' && res.result !== 'EMPTY') {
+      return `${FROM_RECORDS}I cannot read the World Engine graph for that — ${res.provenance.note} No neighbors invented.`;
+    }
+    const related = res.record as {
+      neighbors: { label: string; kind: string | null; type: string; direction: string }[];
+    };
+    if (related.neighbors.length === 0) {
+      return `${FROM_RECORDS}"${hit.title}" (${hit.level}, UNVERIFIED) is an isolated node in the frozen World Engine run — 0 recorded neighbors (depth 1).${amb} ${provenanceCite(res)}.`;
+    }
+    const shown = related.neighbors.slice(0, 8)
+      .map((n) => `${n.label} (${n.type}, ${n.direction})`).join('; ');
+    return `${FROM_RECORDS}"${hit.title}" (${hit.level}, UNVERIFIED) has ${related.neighbors.length} direct neighbor(s) in the frozen World Engine run (depth 1). First ${Math.min(8, related.neighbors.length)}: ${shown}.${amb} ${provenanceCite(res)}.`;
+  }
+
+  if (/(world engine|graph integrity|nodes and edges|isolated nodes|connected components)/.test(q)) {
+    requestKnowledgeRead(STAR_ACTOR, 'worldEngine', 'world engine stats');
+    const res = knowledgeReadSync({
+      actor: STAR_ACTOR,
+      domain: 'worldEngine',
+      query: { kind: 'stats' },
+      by: 'star',
+    });
+    if (res.result !== 'OK' || !res.record) {
+      return `${FROM_RECORDS}I cannot read the World Engine records — ${res.provenance.note} No figures invented.`;
+    }
+    return `${FROM_RECORDS}${worldEngineGraphIntegritySummary()} ${provenanceCite(res)}.`;
   }
 
   if (/(money radar|capital flow|money move|what's happening|what is happening|radar)/.test(q))

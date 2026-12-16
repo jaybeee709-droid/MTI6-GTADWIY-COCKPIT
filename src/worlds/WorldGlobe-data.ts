@@ -83,7 +83,7 @@ export const LAYERS: LayerMeta[] = [
     id: 'base',
     label: 'Base',
     accent: MTI6_LAYER.all,
-    statusText: 'ALWAYS ON — Natural Earth vector floor + keyless OSM raster. The map is never blank.',
+    statusText: 'ALWAYS ON — STATIC Natural Earth vector floor (bundled) + raster tiles fetched on settle when selected; tile imagery date UNKNOWN, never live. The map is never blank.',
   },
   {
     id: 'crypto',
@@ -102,7 +102,7 @@ export const LAYERS: LayerMeta[] = [
     id: 'opportunities',
     label: 'Opportunities',
     accent: MTI6_LAYER.all,
-    statusText: 'NO DATA — the opportunity pipeline holds zero records; nothing exists to place.',
+    statusText: 'Recorded count derived from the recorded store (layerStatusText) — NO_DATA only when that read returns zero records.',
   },
   {
     id: 'positions',
@@ -114,7 +114,7 @@ export const LAYERS: LayerMeta[] = [
     id: 'transit',
     label: 'Transit',
     accent: MTI6_LAYER.all,
-    statusText: 'READY (Not Polled) — Transitland proxy ready; no route query executed, no stops placed.',
+    statusText: 'UNMEASURED — Transitland proxy ready but not queried; no stops placed until a one-shot query runs.',
   },
   {
     id: 'security',
@@ -143,6 +143,12 @@ export const LAYERS: LayerMeta[] = [
  *  so globe and Earnings map agree). Other layers return their
  *  static status. Never a hardcoded 0. */
 export function layerStatusText(layer: LayerMeta): string {
+  if (layer.id === 'opportunities') {
+    const beacons = deriveBeacons(loadOpportunities());
+    return beacons.total === 0
+      ? 'NO_DATA — the recorded opportunity store read zero records; nothing exists to place.'
+      : `RECORDED — ${beacons.total} opportunit${beacons.total === 1 ? 'y' : 'ies'} in the recorded store (UNVERIFIED); ${beacons.pinned} pin(s) through the provenance gate. Static recorded state, not live.`;
+  }
   if (layer.id !== 'earnings') return layer.statusText;
   const beacons = deriveBeacons(loadOpportunities());
   return `LOCATION RULES (D4) — place-bound ${earningsRuleCounts.PLACE_BOUND} · pin-from-record ${earningsRuleCounts.PIN_FROM_RECORD} · never located ${earningsRuleCounts.NEVER}. `

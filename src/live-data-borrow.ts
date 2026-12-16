@@ -58,6 +58,7 @@
  * governor: STALE-labelled last-known, or NO_DATA.
  */
 import { governed, fetchJson, isRecord, num, type Observation } from './live-data-core';
+import { saneDecimalToPctOrNull } from './lending-yield-honesty';
 
 export interface BorrowRow {
   /** 'morpho-blue' or 'kamino' — the originating protocol. Never merged. */
@@ -206,8 +207,10 @@ export function fetchMorphoBorrowApy(): Promise<Observation<BorrowRow[]>> {
     const rows: BorrowRow[] = [];
     let marketsWithBorrow = 0;
     for (const r of responded) {
-      const borrow = r.value.parsed?.borrow24h ?? null;
-      if (borrow === null) continue; /* field absent on this market — no row, no substitute */
+      /* Absent, negative, or over-cap borrow figure: no row, no
+       * substitute, never clamped (W8-3 honesty guard). */
+      const borrowApyPct = saneDecimalToPctOrNull(r.value.parsed?.borrow24h);
+      if (borrowApyPct === null) continue;
       marketsWithBorrow += 1;
       rows.push({
         protocol: 'morpho-blue',
@@ -215,8 +218,10 @@ export function fetchMorphoBorrowApy(): Promise<Observation<BorrowRow[]>> {
         marketId: r.value.selection.selector,
         rowId: r.value.selection.selector,
         chain: r.value.selection.chain,
-        borrowApyPct: borrow * 100,
-        supplyApyPct: r.value.parsed?.supply24h === null || r.value.parsed?.supply24h === undefined ? null : r.value.parsed.supply24h * 100,
+        borrowApyPct,
+        /* Supply leg: same-source figure or NO DATA (null) —
+         * garbage supply never poisons the borrow row. */
+        supplyApyPct: saneDecimalToPctOrNull(r.value.parsed?.supply24h),
         window: '24H AVG',
         source: 'Morpho Read API',
       });
@@ -314,20 +319,22 @@ export function parseKaminoReserves(data: unknown): KaminoReserveRaw[] | null {
   const out: KaminoReserveRaw[] = [];
   for (const raw of data as Record<string, unknown>[]) {
     if (!isRecord(raw)) continue;
-    const borrow = numLike(raw.borrowApy);
-    if (borrow === null) continue;
-    const token = typeof raw.liquidityToken === 'string' ? raw.liquidityToken : null;
-    const reserve = typeof raw.reserve === 'string' ? raw.reserve : null;
+    /* Absent, negative, or over-cap borrow figure: reserve
+     * dropped, never clamped (W8-3 honesty guard). */
+    const borrowApyPct = saneDecimalToPctOrNull(numLike(raw.borrowApy));
+    if (borrowApyPct === null) continue;
+    const token = typeof raw.liquidityToken === 'string' && raw.liquidityToken !== '' ? raw.liquidityToken : null;
+    const reserve = typeof raw.reserve === 'string' && raw.reserve !== '' ? raw.reserve : null;
     if (token === null || reserve === null) continue;
+    const totalBorrowUsd = numLike(raw.totalBorrowUsd);
     out.push({
       token,
       reserve,
-      borrowApyPct: borrow * 100,
-      supplyApyPct: (() => {
-        const s = numLike(raw.supplyApy);
-        return s === null ? null : s * 100;
-      })(),
-      totalBorrowUsd: numLike(raw.totalBorrowUsd) ?? 0,
+      borrowApyPct,
+      supplyApyPct: saneDecimalToPctOrNull(numLike(raw.supplyApy)),
+      /* Ranking input only, never displayed: a negative or
+       * absent total ranks last instead of distorting the cut. */
+      totalBorrowUsd: totalBorrowUsd === null || totalBorrowUsd < 0 ? 0 : totalBorrowUsd,
     });
   }
   return out;

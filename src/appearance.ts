@@ -295,8 +295,25 @@ export function isSafeWallpaperDataUrl(v: unknown): v is string {
   return typeof v === 'string' && v.length <= WALLPAPER_MAX_CHARS && WALLPAPER_DATA_URL.test(v);
 }
 
+/* Wave6 normalize depth: names/licenses are rendered labels, so
+ * control + bidi-override characters (label spoofing) are
+ * stripped, ids must be plain key-shaped strings (they become
+ * React keys and wallpaper references — no quotes/spaces), a
+ * persisted preset can never claim builtin (built-ins are
+ * generated in code; a spoofed flag hid Delete and a spoofed
+ * builtin id duplicated a React key), and createdAt is clamped
+ * to a sane epoch range instead of trusting any finite number. */
 const cappedString = (v: unknown, max: number): string =>
-  typeof v === 'string' ? v.slice(0, max) : '';
+  typeof v === 'string'
+    ? v.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, max)
+    : '';
+const SAFE_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
+const BUILTIN_PRESET_IDS = new Set([
+  'preset-electric-blue', 'preset-stainless', 'preset-crypto', 'preset-ai-civ',
+]);
+const createdAtOr0 = (v: unknown): number =>
+  typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 4_102_444_800_000
+    ? v : 0;
 
 function normalizeCore(p: Record<string, unknown>): Omit<AppearanceSettings, 'presets' | 'media' | 'activeWallpaper'> {
   const d = DEFAULT_APPEARANCE;
@@ -347,7 +364,7 @@ export function normalizeAppearance(input: unknown): AppearanceSettings {
   for (const m of Array.isArray(input.media) ? input.media : []) {
     if (media.length >= MEDIA_MAX_ITEMS) break;
     if (!isRecord(m)) continue;
-    if (typeof m.id !== 'string' || m.id.length === 0 || m.id.length > 128) continue;
+    if (typeof m.id !== 'string' || !SAFE_ID.test(m.id)) continue;
     if (seenMedia.has(m.id) || typeof m.name !== 'string' || m.kind !== 'wallpaper') continue;
     if (!isSafeWallpaperDataUrl(m.dataUrl)) continue;
     if (mediaChars + m.dataUrl.length > MEDIA_TOTAL_MAX_CHARS) continue;
@@ -355,12 +372,12 @@ export function normalizeAppearance(input: unknown): AppearanceSettings {
     mediaChars += m.dataUrl.length;
     media.push({
       id: m.id,
-      name: cappedString(m.name, 200),
+      name: cappedString(m.name, 200) || 'Wallpaper',
       kind: 'wallpaper' as const,
       source: oneOf(m.source, ['User Uploaded', 'Public Domain', 'Creative Commons', 'Licensed', 'MTI6 Original'] as const, 'User Uploaded'),
       license: cappedString(m.license, 500),
       dataUrl: m.dataUrl,
-      createdAt: typeof m.createdAt === 'number' && Number.isFinite(m.createdAt) ? m.createdAt : 0,
+      createdAt: createdAtOr0(m.createdAt),
     });
   }
   const presets: ThemePreset[] = [];
@@ -368,15 +385,16 @@ export function normalizeAppearance(input: unknown): AppearanceSettings {
   for (const pr of Array.isArray(input.presets) ? input.presets : []) {
     if (presets.length >= PRESETS_MAX_ITEMS) break;
     if (!isRecord(pr)) continue;
-    if (typeof pr.id !== 'string' || pr.id.length === 0 || pr.id.length > 128) continue;
+    if (typeof pr.id !== 'string' || !SAFE_ID.test(pr.id) || BUILTIN_PRESET_IDS.has(pr.id)) continue;
     if (seenPresets.has(pr.id) || typeof pr.name !== 'string' || !isRecord(pr.snapshot)) continue;
     seenPresets.add(pr.id);
     const snap = pr.snapshot as Record<string, unknown>;
     presets.push({
       id: pr.id,
-      name: cappedString(pr.name, 120),
-      createdAt: typeof pr.createdAt === 'number' && Number.isFinite(pr.createdAt) ? pr.createdAt : 0,
-      ...(pr.builtin === true ? { builtin: true } : {}),
+      name: cappedString(pr.name, 120) || 'Untitled preset',
+      createdAt: createdAtOr0(pr.createdAt),
+      /* builtin is never read back from storage (Wave6): only
+       * builtinPresets() in code may mint a built-in. */
       snapshot: {
         ...normalizeCore(snap),
         /* A snapshot wallpaper must name kept media — applying a
@@ -455,6 +473,33 @@ function mixHex(hex: string, target: '#000000' | '#FFFFFF', t: number): string {
   return `#${parts.join('')}`.toUpperCase();
 }
 
+/** Composite an rgba()/hex colour over a hex backdrop, returning
+ * hex. Wave6: holographic-glass surfaces are rgba, so Wave5's
+ * AA census filtered them out and the guarantee silently did
+ * not cover that theme. The effective (composited) surface is
+ * what text actually sits on. Exported for the checker. */
+export function compositeOver(fg: string, bg: string): string {
+  if (HEX_COLOR.test(fg)) return fg;
+  const m = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([0-9.]+)\s*)?\)$/.exec(fg);
+  if (!m || !HEX_COLOR.test(bg)) return bg;
+  const a = m[4] === undefined ? 1 : Math.min(1, Math.max(0, Number(m[4])));
+  const raw = bg.replace('#', '');
+  const full = raw.length === 3 ? raw.split('').map((c) => c + c).join('') : raw;
+  const parts = [0, 1, 2].map((i) => {
+    const under = parseInt(full.slice(i * 2, i * 2 + 2), 16);
+    const over = Number(m[i + 1]);
+    return Math.round(over * a + under * (1 - a)).toString(16).padStart(2, '0');
+  });
+  return `#${parts.join('')}`.toUpperCase();
+}
+
+/** bg + effective surface + effective surface2 as hex — every
+ * tone text can sit on, rgba surfaces composited over the bg. */
+export function effectiveSurfaces(t: ThemeDef): string[] {
+  return [t.bg, compositeOver(t.surface, t.bg), compositeOver(t.surface2, t.bg)]
+    .filter((c) => HEX_COLOR.test(c));
+}
+
 /** The pick itself when it already meets `min` against every
  * background; otherwise the nearest shade toward black/white
  * that does. Exported for the checker. Form only — a shade
@@ -485,9 +530,16 @@ export function resolveTheme(s: AppearanceSettings): ThemeDef {
      * accent already passes and stands byte-identical. */
     const toward = contrastRatio('#FFFFFF', t.bg) >= contrastRatio('#0B0D10', t.bg)
       ? '#FFFFFF' : '#000000';
+    /* Wave6: guarantee covers rgba surfaces too (composited),
+     * and text/muted as well as accent. Every built-in already
+     * passes, so all three stand byte-identical today; the
+     * shade only fires if a future theme edit breaks AA. */
+    const surfaces = effectiveSurfaces(t);
     return {
       ...t,
-      accent: readableShade(t.accent, [t.bg, t.surface, t.surface2], 4.5, toward),
+      text: readableShade(t.text, surfaces, 4.5, toward),
+      muted: readableShade(t.muted, surfaces, 4.5, toward),
+      accent: readableShade(t.accent, surfaces, 4.5, toward),
     };
   }
   /* W3-5: a custom light background must not inherit white text
@@ -585,9 +637,23 @@ export function applyGlobeDesign(globeType: GlobeType): void {
     /* A hand-edited non-record blob (string/array) must not
      * spread index keys into the stored map-view selection. */
     const prev = isRecord(parsed) ? parsed : {};
+    /* Wave6: carry forward only the known map-view keys with
+     * primitive values. Spreading the raw blob let hand-edited
+     * keys (unbounded, any shape) persist forever through every
+     * globe-design apply; readViewSel re-validates values. */
+    const keep: Record<string, string | number | boolean | null> = {};
+    for (const k of ['lens', 'night', 'places', 'flights', 'weather', 'cameras',
+      'quakes', 'disasters', 'streams', 'timeTravel', 'cinematic',
+      'simTime', 'tilt', 'yaw']) {
+      const v = prev[k];
+      if (typeof v === 'string' || typeof v === 'boolean' || v === null ||
+        (typeof v === 'number' && Number.isFinite(v))) {
+        keep[k] = v as string | number | boolean | null;
+      }
+    }
     localStorage.setItem(
       MAP_VIEW_SEL_KEY,
-      JSON.stringify({ ...prev, base: m.base, terrain: m.terrain }),
+      JSON.stringify({ ...keep, base: m.base, terrain: m.terrain }),
     );
   } catch {
     // The live listener covers the mounted case; this is the
@@ -628,8 +694,7 @@ export function applyAppearance(raw: AppearanceSettings): void {
   set('--mti6-muted', t.muted);
   set('--mti6-border', t.border);
   set('--mti6-glow', t.glow);
-  set('--mti6-star-glow', starGlowHex(s));
-  set('--mti6-route', GLOBE_ROUTE_COLORS[s.globeRoute]);
+  /* star-glow / route vars are set below, shade-guarded. */
   /* Wave5: alert vars paint borders/shadows (non-text, WCAG
    * 3:1) and the focus ring must be visible on the deck it
    * sits on — amber was 1.66:1 and focus blue 2.07:1 on the
@@ -639,7 +704,14 @@ export function applyAppearance(raw: AppearanceSettings): void {
    * stored pick is never rewritten — form at paint time only. */
   const toward = contrastRatio('#FFFFFF', t.bg) >= contrastRatio('#0B0D10', t.bg)
     ? '#FFFFFF' : '#000000';
-  const alertBg = [t.bg, t.surface];
+  /* Wave6: surface2 included (cards sit there; Wave5 guarded
+   * bg+surface only) and rgba surfaces composited. The STAR
+   * glow border and globe route line are non-text identifiers,
+   * so they join the >=3:1 guard — a white glow/route on the
+   * light theme was 1.00:1. Stored picks never rewritten. */
+  const alertBg = effectiveSurfaces(t);
+  set('--mti6-star-glow', readableShade(starGlowHex(s), alertBg, 3, toward));
+  set('--mti6-route', readableShade(GLOBE_ROUTE_COLORS[s.globeRoute], alertBg, 3, toward));
   set('--mti6-alert-normal', readableShade(s.alertColors.normal, alertBg, 3, toward));
   set('--mti6-alert-warning', readableShade(s.alertColors.warning, alertBg, 3, toward));
   set('--mti6-alert-critical', readableShade(s.alertColors.critical, alertBg, 3, toward));

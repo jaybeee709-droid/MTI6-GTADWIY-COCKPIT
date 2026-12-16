@@ -179,6 +179,7 @@ export const AppearanceStudioPanels: React.FC<AppearanceStudioPanelsProps> = ({ 
                       <div className="mt-1.5 flex gap-1.5">
                         <button
                           type="button"
+                          aria-pressed={a.activeWallpaper === m.id}
                           onClick={() => set({ activeWallpaper: m.id })}
                           className={`min-h-[44px] rounded-lg px-2.5 py-1.5 text-[11px] font-semibold ${a.activeWallpaper === m.id ? 'bg-[#00B7FF]/20 text-[#00B7FF]' : 'bg-[#00B7FF]/20 text-[#00B7FF]'}`}
                         >

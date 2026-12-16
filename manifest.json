@@ -1,7 +1,7 @@
 {
   "name": "MTI6-GTADWIY-COCKPIT",
   "short_name": "GTADWIY Cockpit",
-  "description": "Offline-first personal cockpit for notes, tasks, expenses, and projects. All data stays on your device — no cloud, no login, no account.",
+  "description": "Private single-user cockpit (legacy shell). Some data is stored on this device; live and network features need a connection.",
   "id": "/",
   "start_url": "./index.html",
   "scope": "./",

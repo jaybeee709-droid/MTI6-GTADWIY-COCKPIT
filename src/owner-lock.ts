@@ -69,7 +69,14 @@ export function googleClientId(): string | null {
     import.meta as unknown as { env?: Record<string, string | undefined> }
   ).env;
   const v = env?.VITE_MTI6_GOOGLE_CLIENT_ID;
-  return typeof v === 'string' && v.length > 0 ? v : null;
+  if (typeof v !== 'string') return null;
+  const trimmed = v.trim();
+  // A whitespace/control-bearing client id is a misconfiguration,
+  // not a client id: report not-set-up (lock stays closed) rather
+  // than handing GIS a value it will reject opaquely.
+  return trimmed.length > 0 && trimmed.length <= 512 && !/[\s\x00-\x1f\x7f]/.test(trimmed)
+    ? trimmed
+    : null;
 }
 
 interface GatewayEnvelope {
@@ -78,25 +85,67 @@ interface GatewayEnvelope {
   error?: { code?: string; message?: string };
 }
 
+/** A gateway call that never answers must not leave the app on
+ *  "Checking the owner lock…" forever — that is neither locked
+ *  nor open and offers no retry. After this long the call is
+ *  abandoned and the caller fails closed (status: locked +
+ *  unreachable; password check: false). */
+export const GATEWAY_TIMEOUT_MS = 10_000;
+
 async function gateway(action: string, payload: unknown): Promise<unknown> {
   if (typeof fetch !== 'function') {
     throw new Error('No fetch in this environment.');
   }
-  let res: Response;
+  const controller =
+    typeof AbortController === 'function' ? new AbortController() : null;
+  const timer = controller
+    ? setTimeout(() => controller.abort(), GATEWAY_TIMEOUT_MS)
+    : null;
   try {
-    res = await fetch('/api/mti6', {
+    const res = await fetch('/api/mti6', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action, payload }),
+      ...(controller ? { signal: controller.signal } : {}),
     });
-  } catch {
+    const env = (await res.json().catch(() => null)) as GatewayEnvelope | null;
+    // Wave9 + Wave7 union, strictest fail-closed: HTTP status and
+    // envelope shape are both authority, inside the Wave7 timeout
+    // above. A 500 carrying `{ok:true,data:{configured:false}}`, a
+    // truthy non-boolean `ok`, a missing/array/non-object `data`,
+    // or an unknown HTTP status previously could read as a
+    // successful status answer and report the lock not-set-up
+    // (app open). Any doubt throws here; callers fail closed
+    // (status: locked + configured unknown, never not-set-up;
+    // password check: false).
+    if (
+      res.ok !== true ||
+      !env ||
+      env.ok !== true ||
+      !env.data ||
+      typeof env.data !== 'object' ||
+      Array.isArray(env.data)
+    ) {
+      // Server-answered failure: preserve its message, as before,
+      // but only a bounded string — a malformed message field
+      // falls back to the generic failure.
+      const message = env?.error?.message;
+      throw Object.assign(
+        new Error(
+          typeof message === 'string' && message.length > 0 && message.length <= 512
+            ? message
+            : 'The gateway request failed.',
+        ),
+        { gatewayAnswered: true },
+      );
+    }
+    return env.data;
+  } catch (e) {
+    if ((e as { gatewayAnswered?: boolean } | null)?.gatewayAnswered) throw e;
     throw new Error('The gateway could not be reached.');
+  } finally {
+    if (timer !== null) clearTimeout(timer);
   }
-  const env = (await res.json().catch(() => null)) as GatewayEnvelope | null;
-  if (!env || !env.ok) {
-    throw new Error(env?.error?.message ?? 'The gateway request failed.');
-  }
-  return env.data;
 }
 
 /** The Control Plane Worker URL (direct fetch, not via the proxy),
@@ -104,12 +153,48 @@ async function gateway(action: string, payload: unknown): Promise<unknown> {
  *  the Worker is not deployed yet, and the ceremony proceeds on the
  *  legacy path (proxy password check + in-browser-verified Google
  *  token) with the session binding pending deployment. */
-export function controlPlaneUrl(): string | null {
+type ControlPlaneConfig =
+  | { state: 'not-configured'; url: null }
+  | { state: 'valid'; url: string }
+  | { state: 'invalid'; url: null };
+
+/** Wave9: distinguish "no Control Plane configured" (legacy path)
+ *  from "configured but invalid" (fail closed). The mint step
+ *  sends the Google ID token + app password to this URL, so only
+ *  an https URL (or http on loopback for local development), with
+ *  no embedded credentials, query, or fragment, is acceptable. An
+ *  invalid value must never silently degrade to the legacy
+ *  flag-only unlock. */
+function controlPlaneConfig(): ControlPlaneConfig {
   const env = (
     import.meta as unknown as { env?: Record<string, string | undefined> }
   ).env;
-  const v = env?.VITE_MTI6_CONTROL_PLANE_URL;
-  return typeof v === 'string' && v.length > 0 ? v : null;
+  const raw = env?.VITE_MTI6_CONTROL_PLANE_URL;
+  if (typeof raw !== 'string' || raw.trim().length === 0) {
+    return { state: 'not-configured', url: null };
+  }
+  let url: URL;
+  try {
+    url = new URL(raw.trim());
+  } catch {
+    return { state: 'invalid', url: null };
+  }
+  const loopback =
+    url.hostname === 'localhost' || url.hostname === '127.0.0.1' || url.hostname === '[::1]';
+  if (
+    (url.protocol !== 'https:' && !(url.protocol === 'http:' && loopback)) ||
+    url.username ||
+    url.password ||
+    url.search ||
+    url.hash
+  ) {
+    return { state: 'invalid', url: null };
+  }
+  return { state: 'valid', url: url.href.replace(/\/+$/, '') };
+}
+
+export function controlPlaneUrl(): string | null {
+  return controlPlaneConfig().url;
 }
 
 /** The verified Google ID token, held in memory only for the mint
@@ -126,7 +211,9 @@ function sessionUnlocked(): boolean {
   // a live session does (a stale flag after a session expiry must
   // not reopen the app).
   if (sessionTokenLive()) return true;
-  if (controlPlaneUrl() !== null) return false;
+  // Configured-but-invalid also fails closed: only a genuinely
+  // absent Control Plane URL leaves the legacy flag as signal.
+  if (controlPlaneConfig().state !== 'not-configured') return false;
   try {
     return sessionStorage.getItem(UNLOCK_SESSION_KEY) === '1';
   } catch {
@@ -143,7 +230,14 @@ export async function checkLockStatus(): Promise<LockStatusResult> {
     const data = (await gateway('appLock.status', {})) as {
       configured?: unknown;
     } | null;
-    configured = data?.configured === true;
+    // Wave9 fail-closed: only an explicit boolean is an answer.
+    // A malformed status body (missing/string/numeric configured)
+    // previously read as configured=false → 'not-set-up' → app
+    // open. Unknown is locked, never open.
+    if (!data || typeof data.configured !== 'boolean') {
+      return { state: 'locked', configured: null, unreachable: true };
+    }
+    configured = data.configured;
   } catch {
     return { state: 'locked', configured: null, unreachable: true };
   }
@@ -157,12 +251,70 @@ export async function checkLockStatus(): Promise<LockStatusResult> {
   };
 }
 
+export interface OwnerLockPanelView {
+  badge: 'CHECKING…' | 'UNLOCKED THIS SESSION' | 'LOCKED' | 'NOT SET UP YET' | 'UNKNOWN — COULD NOT CHECK';
+  /** What is actually known about the app password. 'unknown' is
+   *  NOT 'not-set': when the gateway cannot be reached (or the
+   *  check has not finished) the panel must not claim the
+   *  password is unset or that the app opens as today — the app
+   *  is in fact staying locked (fail closed). */
+  passwordStatus: 'checking' | 'unknown' | 'set' | 'not-set';
+  /** Both halves configured: the lock can actually be satisfied. */
+  lockEngaged: boolean;
+  /** Setup steps are only honest once configured-ness is known. */
+  showSetup: boolean;
+  /** The labelled Google test only exists when Google is ready
+   *  AND the password is known to be unset. */
+  showGoogleTest: boolean;
+}
+
+/** Pure view derivation for Settings > Owner lock, so the
+ *  checking / unreachable states can never render as "not set
+ *  up" (the defect this replaces: configured=null fell through
+ *  to passwordSet=false and the panel announced "app password
+ *  not set — until then the app opens as today" while the app
+ *  was staying locked). */
+export function ownerLockPanelView(input: {
+  state: LockState;
+  configured: boolean | null;
+  unreachable: boolean;
+  googleReady: boolean;
+}): OwnerLockPanelView {
+  const { state, configured, unreachable, googleReady } = input;
+  const passwordStatus: OwnerLockPanelView['passwordStatus'] =
+    state === 'checking'
+      ? 'checking'
+      : unreachable || configured === null
+        ? 'unknown'
+        : configured
+          ? 'set'
+          : 'not-set';
+  const known = passwordStatus === 'set' || passwordStatus === 'not-set';
+  return {
+    badge:
+      passwordStatus === 'checking'
+        ? 'CHECKING…'
+        : passwordStatus === 'unknown'
+          ? 'UNKNOWN — COULD NOT CHECK'
+          : state === 'unlocked'
+            ? 'UNLOCKED THIS SESSION'
+            : state === 'locked'
+              ? 'LOCKED'
+              : 'NOT SET UP YET',
+    passwordStatus,
+    lockEngaged: passwordStatus === 'set' && googleReady,
+    showSetup: known && !(passwordStatus === 'set' && googleReady),
+    showGoogleTest: googleReady && passwordStatus === 'not-set',
+  };
+}
+
 /** One server-side password check. Returns true only when the proxy
  *  answers { ok: true }. The password is sent for this single check
  *  and never stored; a failed check returns false with no reason
  *  (the proxy never says which part failed). */
 export async function verifyPassword(password: string): Promise<boolean> {
-  if (typeof password !== 'string' || password.length === 0) return false;
+  // Length cap mirrors the gateway's appLock.verify validation.
+  if (typeof password !== 'string' || password.length === 0 || password.length > 1024) return false;
   try {
     const data = (await gateway('appLock.verify', { password })) as {
       ok?: unknown;
@@ -189,6 +341,11 @@ export function verifyGoogleEmail(email: string | null | undefined): boolean {
  *  marker; the live session token (when minted) is the binding
  *  authority and is what sessionUnlocked() consults first. */
 export function markUnlocked(): void {
+  // Wave9 defense in depth: when a Control Plane is configured
+  // (valid or invalid), the legacy flag is set only alongside a
+  // live minted session — a caller that reaches here after a
+  // failed/absent mint must not leave an unlock marker behind.
+  if (controlPlaneConfig().state !== 'not-configured' && !sessionTokenLive()) return;
   try {
     sessionStorage.setItem(UNLOCK_SESSION_KEY, '1');
   } catch {
@@ -242,12 +399,24 @@ export interface MintSessionResult {
 export async function mintControlPlaneSession(
   password: string,
 ): Promise<MintSessionResult> {
-  const cpUrl = controlPlaneUrl();
-  if (!cpUrl) return { ok: false, reason: 'CONTROL_PLANE_NOT_CONFIGURED' };
+  const config = controlPlaneConfig();
+  if (config.state === 'not-configured') {
+    return { ok: false, reason: 'CONTROL_PLANE_NOT_CONFIGURED' };
+  }
+  // Configured-but-invalid is NOT the legacy path: fail closed.
+  if (config.state === 'invalid') {
+    verifiedGoogleToken = null;
+    return { ok: false, reason: 'CONTROL_PLANE_URL_INVALID' };
+  }
   if (!verifiedGoogleToken) return { ok: false, reason: 'NO_GOOGLE_TOKEN' };
+  if (typeof password !== 'string' || password.length === 0 || password.length > 1024) {
+    verifiedGoogleToken = null;
+    return { ok: false, reason: 'MINT_FAILED' };
+  }
+  const expectedSub = verifiedGoogleToken.sub;
   let res: Response;
   try {
-    res = await fetch(cpUrl, {
+    res = await fetch(config.url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -256,8 +425,13 @@ export async function mintControlPlaneSession(
       }),
     });
   } catch {
+    // The verified Google token is single-ceremony: cleared after
+    // any mint attempt, as the header promises, so a stale token
+    // cannot be replayed into a later ceremony.
+    verifiedGoogleToken = null;
     return { ok: false, reason: 'CONTROL_PLANE_UNREACHABLE' };
   }
+  verifiedGoogleToken = null;
   const env = (await res.json().catch(() => null)) as {
     ok?: boolean;
     data?: {
@@ -268,25 +442,48 @@ export async function mintControlPlaneSession(
     };
     error?: { code?: string; message?: string };
   } | null;
+  // Wave9: HTTP status, strict envelope, non-blank fields, sub
+  // bound to the verified Google token, and a live, bounded
+  // expiry are all required. Previously an HTTP 500, an empty
+  // token, a mismatched sub, or an already-expired session all
+  // returned ok:true — and the caller then unlocked the tab.
   if (
+    !res.ok ||
     !env ||
-    !env.ok ||
+    env.ok !== true ||
     !env.data ||
     typeof env.data.sessionToken !== 'string' ||
+    env.data.sessionToken.length === 0 ||
+    env.data.sessionToken.length > 8192 ||
+    /\s/.test(env.data.sessionToken) ||
     typeof env.data.sessionId !== 'string' ||
+    env.data.sessionId.trim().length === 0 ||
     typeof env.data.sub !== 'string' ||
+    env.data.sub !== expectedSub ||
     typeof env.data.expiresAt !== 'string'
   ) {
-    return { ok: false, reason: env?.error?.code ?? 'MINT_FAILED' };
+    const code = env?.error?.code;
+    return {
+      ok: false,
+      reason: typeof code === 'string' && /^[A-Z0-9_]{1,64}$/.test(code) ? code : 'MINT_FAILED',
+    };
   }
   const expiresAtMs = Date.parse(env.data.expiresAt);
-  if (!Number.isFinite(expiresAtMs)) return { ok: false, reason: 'MINT_FAILED' };
+  const nowMs = Date.now();
+  if (
+    !Number.isFinite(expiresAtMs) ||
+    expiresAtMs <= nowMs ||
+    expiresAtMs > nowMs + 24 * 60 * 60 * 1000
+  ) {
+    return { ok: false, reason: 'MINT_FAILED' };
+  }
   setSessionToken({
     token: env.data.sessionToken,
     sessionId: env.data.sessionId,
     sub: env.data.sub,
     expiresAtMs,
   });
+  if (!sessionTokenLive()) return { ok: false, reason: 'MINT_FAILED' };
   return { ok: true, reason: null, expiresAt: env.data.expiresAt };
 }
 
@@ -374,12 +571,26 @@ export async function verifyGoogleIdToken(
   credential: string | null | undefined,
 ): Promise<GoogleVerificationResult> {
   const clientId = googleClientId();
-  if (!clientId) return { ok: false, reason: 'GOOGLE_NOT_SET_UP' };
-  if (typeof credential !== 'string' || credential.length === 0) {
+  if (!clientId) {
+    verifiedGoogleToken = null;
+    return { ok: false, reason: 'GOOGLE_NOT_SET_UP' };
+  }
+  if (
+    typeof credential !== 'string' ||
+    credential.length === 0 ||
+    credential.length > 8192 ||
+    /\s/.test(credential)
+  ) {
+    verifiedGoogleToken = null;
     return { ok: false, reason: 'NO_CREDENTIAL' };
   }
   const result = await browserGoogleVerifier.verify(credential, clientId);
-  if (!result.ok) return { ok: false, reason: result.reason };
+  if (!result.ok) {
+    // A failed re-verification must not leave an earlier verified
+    // token held for the mint step.
+    verifiedGoogleToken = null;
+    return { ok: false, reason: result.reason };
+  }
   verifiedGoogleToken = { credential, sub: result.sub, email: result.email };
   return { ok: true, email: result.email, sub: result.sub };
 }

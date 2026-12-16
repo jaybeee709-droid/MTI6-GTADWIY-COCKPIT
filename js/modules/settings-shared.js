@@ -79,16 +79,19 @@
     if (!s) return "Screen Lock: UNKNOWN — preference is not available.";
     return s.screenLockOn
       ? "Screen Lock: ON — the screen may dim or sleep normally."
-      : "Screen Lock: OFF — the screen stays awake while this tab is visible.";
+      : "Screen Lock: OFF — MTI6 asks the browser to keep the screen awake while this tab is visible.";
   }
 
   function wakeLockStateText(s) {
     if (!s) return "Wake lock: UNKNOWN — wake-lock state is not available.";
     if (s.state === "ACTIVE") return "Wake lock: ACTIVE — a lock is held, so the screen is being kept lit while this tab is visible.";
-    if (s.state === "RELEASED") return "Wake lock: RELEASED — no lock is held.";
+    if (s.state === "RELEASED") return s.screenLockOn
+      ? "Wake lock: RELEASED — no lock is held, as Screen Lock ON intends."
+      : "Wake lock: RELEASED — no lock is held right now, so the screen may still dim or sleep.";
     if (s.state === "NOT_SUPPORTED") return "Wake lock: NOT_SUPPORTED — this browser has no Wake Lock API, so the screen cannot be kept lit by the cockpit.";
-    if (s.state === "FAILED") return "Wake lock: FAILED — the wake-lock request was rejected" + (s.reason ? " (" + s.reason + ")" : "") + ".";
-    return "Wake lock: REQUESTING — a request is in flight.";
+    if (s.state === "FAILED") return "Wake lock: FAILED — the wake-lock request was rejected" + (s.reason ? " (" + s.reason + ")" : "") + ". The screen may still dim or sleep.";
+    if (s.state === "REQUESTING") return "Wake lock: REQUESTING — a request is in flight; the screen is not yet being kept lit.";
+    return "Wake lock: UNKNOWN — wake-lock state is not available.";
   }
 
   function searchHistoryCountText(H) {

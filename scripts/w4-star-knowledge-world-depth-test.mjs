@@ -71,8 +71,8 @@ check('resolve exact family title: exact, unique, no ambiguity note',
 check('resolve miss: hit null, matchCount 0',
   integrity.resolveEncyclopediaTerm('zzz-no-such-term-zzz').hit === null);
 const ask = (q) => brain.answerLocallyMobile(q);
-check('mobile define staking discloses ambiguity + NO_DATA family definition',
-  ask('define staking').text.includes('NO_DATA') &&
+check('mobile define staking discloses ambiguity + recorded definition (Wave7 D)',
+  ask('define staking').text.includes('UNVERIFIED') &&
   ask('define staking').text.includes('matches') &&
   ask('define staking').label === 'DEMO');
 check('mobile children of staking discloses ambiguity',
@@ -116,7 +116,7 @@ check('web: refusal first (swap-desk pre-emption fixed), topic intact',
 
 // --- Web define/children parity (was null), gate-governed ---
 check('web define parity: ambiguity disclosed, UNVERIFIED, provenance',
-  web.answerLocally('define staking').includes('NO_DATA') &&
+  web.answerLocally('define staking').includes('UNVERIFIED') &&
   web.answerLocally('define staking').includes('Refine the term'));
 const major = idx.find((e) => e.level === 'MAJOR_ACTIVITY');
 check('web define exact major returns recorded definition verbatim',

@@ -3,6 +3,12 @@
  * the component rendered inline. No behavior change. */
 import { LIVE_STREAMS, TWITCH_CHANNELS } from './WorldGlobe-streams-data';
 import type { WorldGlobeCtx } from './WorldGlobe-context';
+import {
+  globeQueryHeading,
+  globeSnapshotNote,
+  globeStreamCatalogLine,
+  globeTwitchStateLabel,
+} from '../globe-data-honesty';
 
 export function GlobeStreamsPanel({ ctx }: { ctx: WorldGlobeCtx }) {
   return (
@@ -13,11 +19,9 @@ export function GlobeStreamsPanel({ ctx }: { ctx: WorldGlobeCtx }) {
           the Place Intelligence panel. */}
       {ctx.viewSel.streams && (
         <div className="pointer-events-auto self-start rounded border border-[#00B7FF]/50 bg-[#0b0b0b]/90 px-2.5 py-2 font-mono text-[11px] text-[#B8B8B8] 2xl:self-stretch">
-          <span className="font-semibold text-[#00B7FF]">LIVE STREAMS — SOCIAL.</span>{' '}
-          119 PUBLIC YOUTUBE LIVE STREAMS OF PLACES, CURATED FROM A PUBLIC DIRECTORY AND
-          VERIFIED LIVE + EMBEDDABLE ON NOV 25, 2026. THESE ARE SOCIAL LIVE VIDEO, NOT
-          TRAFFIC CAMERAS — THEY SHOW THE OFFICIAL YOUTUBE PLAYER. A STREAM CAN GO OFFLINE
-          AT ANY TIME; THE PLAYER SHOWS THE CURRENT STATE.
+          <span className="font-semibold text-[#00B7FF]">STREAM CATALOGUE — STATIC, SOCIAL.</span>{' '}
+          {globeStreamCatalogLine(LIVE_STREAMS.length, 'NOV 25, 2026')} THESE ARE SOCIAL
+          VIDEO, NOT TRAFFIC CAMERAS — THEY SHOW THE OFFICIAL YOUTUBE PLAYER.
           <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
             {LIVE_STREAMS.map((s) => (
               <button
@@ -70,6 +74,7 @@ export function GlobeStreamsPanel({ ctx }: { ctx: WorldGlobeCtx }) {
                   {' '}
                   SOURCE: TWITCH · FETCHED{' '}
                   {new Date(ctx.twitchLiveQuery.fetchedAt).toLocaleTimeString('en-US', { hour12: false })}
+              {' '}· {globeSnapshotNote(ctx.twitchLiveQuery.fetchedAt)}
                 </>
               )}
               <button
@@ -104,13 +109,13 @@ export function GlobeStreamsPanel({ ctx }: { ctx: WorldGlobeCtx }) {
                   }}
                   className={`underline decoration-[#00B7FF] underline-offset-2 ${ctx.selectedTwitch?.id === c.id ? 'font-semibold text-white' : ''}`}
                 >
-                  {c.channel.toUpperCase()} (TWITCH{c.place !== null ? ` — ${c.place.toUpperCase()}` : ''}{ctx.twitchLive[c.channel] ? (ctx.twitchLive[c.channel].isLive ? ' ● LIVE' : ' ○ OFFLINE') : ''})
+                  {c.channel.toUpperCase()} (TWITCH{c.place !== null ? ` — ${c.place.toUpperCase()}` : ''}{ctx.twitchLive[c.channel] ? (ctx.twitchLive[c.channel].isLive ? ' ● LIVE AT LAST CHECK' : ' ○ OFFLINE AT LAST CHECK') : ''})
                 </button>
               ))}
             </div>
             {ctx.selectedTwitch && (
               <div className="mt-2">
-                <div className="font-mono text-[10px] text-white">TWITCH — LIVE</div>
+                <div className="font-mono text-[10px] text-white">TWITCH — {globeTwitchStateLabel(ctx.twitchLive[ctx.selectedTwitch.channel])}</div>
                 <p className="font-mono text-[10px] leading-relaxed text-[#B8B8B8]">
                   <span className="text-white">{ctx.selectedTwitch.channel}</span>
                   {' '}· <span className="text-white">{ctx.selectedTwitch.kind}</span>
@@ -125,7 +130,7 @@ export function GlobeStreamsPanel({ ctx }: { ctx: WorldGlobeCtx }) {
                     SOURCE: TWITCH (HELIX) ·{' '}
                     {ctx.twitchLive[ctx.selectedTwitch.channel].isLive ? (
                       <>
-                        <span className="text-white">LIVE NOW</span>
+                        <span className="text-white">LIVE AT LAST CHECK</span>
                         {ctx.twitchLive[ctx.selectedTwitch.channel].title !== null && (
                           <> — <span className="text-white">{ctx.twitchLive[ctx.selectedTwitch.channel].title}</span></>
                         )}
@@ -176,13 +181,14 @@ export function GlobeQuakesPanel({ ctx }: { ctx: WorldGlobeCtx }) {
           and up, strongest first. */}
       {ctx.viewSel.quakes && (
         <div className="pointer-events-auto self-start rounded border border-[#00B7FF]/50 bg-[#0b0b0b]/90 px-2.5 py-2 font-mono text-[11px] text-[#B8B8B8] 2xl:self-stretch">
-          <span className="font-semibold text-[#00B7FF]">QUAKES — LIVE QUERY.</span>{' '}
+          <span className="font-semibold text-[#00B7FF]">{globeQueryHeading('QUAKES', ctx.quakeQuery.state)}.</span>{' '}
           {ctx.quakeQuery.message}
           {ctx.quakeQuery.fetchedAt !== null && (
             <>
               {' '}
               SOURCE: USGS · FETCHED{' '}
               {new Date(ctx.quakeQuery.fetchedAt).toLocaleTimeString('en-US', { hour12: false })}
+              {' '}· {globeSnapshotNote(ctx.quakeQuery.fetchedAt)}
             </>
           )}
           <button
@@ -209,13 +215,14 @@ export function GlobeDisastersPanel({ ctx }: { ctx: WorldGlobeCtx }) {
           Amber markers are warnings, never MTI6 alerts. */}
       {ctx.viewSel.disasters && (
         <div className="pointer-events-auto self-start rounded border border-[#00B7FF]/50 bg-[#0b0b0b]/90 px-2.5 py-2 font-mono text-[11px] text-[#B8B8B8] 2xl:self-stretch">
-          <span className="font-semibold text-[#00B7FF]">DISASTERS — LIVE QUERY.</span>{' '}
+          <span className="font-semibold text-[#00B7FF]">{globeQueryHeading('DISASTERS', ctx.disasterQuery.state)}.</span>{' '}
           {ctx.disasterQuery.message}
           {ctx.disasterQuery.fetchedAt !== null && (
             <>
               {' '}
               SOURCES: GDACS + NWS · FETCHED{' '}
               {new Date(ctx.disasterQuery.fetchedAt).toLocaleTimeString('en-US', { hour12: false })}
+              {' '}· {globeSnapshotNote(ctx.disasterQuery.fetchedAt)}
             </>
           )}
           <button
@@ -345,13 +352,14 @@ export function GlobeTransitPanel({ ctx }: { ctx: WorldGlobeCtx }) {
           real stops — the map's first sourced markers. */}
       {ctx.transitOn && (
         <div className="pointer-events-auto self-start rounded border border-[#00B7FF]/50 bg-[#0b0b0b]/90 px-2.5 py-2 font-mono text-[11px] text-[#B8B8B8] 2xl:self-stretch">
-          <span className="font-semibold text-[#00B7FF]">TRANSIT — LIVE QUERY.</span>{' '}
+          <span className="font-semibold text-[#00B7FF]">{globeQueryHeading('TRANSIT', ctx.transitQuery.state)}.</span>{' '}
           {ctx.transitQuery.message}
           {ctx.transitQuery.fetchedAt !== null && (
             <>
               {' '}
               SOURCE: TRANSITLAND · FETCHED{' '}
               {new Date(ctx.transitQuery.fetchedAt).toLocaleTimeString('en-US', { hour12: false })}
+              {' '}· {globeSnapshotNote(ctx.transitQuery.fetchedAt)}
             </>
           )}
           <button

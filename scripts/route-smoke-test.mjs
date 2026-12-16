@@ -213,7 +213,12 @@ try {
       window.fetch = async (url, opts) => {
         const u = String(url);
         if (u === '/api/mti6' || u.startsWith('/api/mti6?') || u.startsWith('/api/mti6/')) {
-          return fetch(`http://127.0.0.1:${port}/api/mti6`, opts);
+          // Strip the jsdom AbortSignal: Node fetch rejects a signal
+          // from another realm, which would fail the owner lock
+          // closed on a healthy stub gateway. The stub answers
+          // immediately, so the app's timeout never needs to fire.
+          const { signal: _signal, ...rest } = opts ?? {};
+          return fetch(`http://127.0.0.1:${port}/api/mti6`, rest);
         }
         // Lane L: Vite's modulepreload polyfill fetches lazy-chunk
         // URLs; those are local dist files, so forward them to this

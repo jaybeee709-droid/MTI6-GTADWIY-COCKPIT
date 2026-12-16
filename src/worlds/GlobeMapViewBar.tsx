@@ -3,6 +3,7 @@
  * the component rendered inline. No behavior change. */
 import { LAYERS, layerStatusText } from './WorldGlobe-data';
 import type { WorldGlobeCtx } from './WorldGlobe-context';
+import { globeCoverageLine } from '../globe-data-honesty';
 
 export function GlobeMapViewBar({ ctx }: { ctx: WorldGlobeCtx }) {
   return (
@@ -389,7 +390,11 @@ export function GlobeCoverageBar({ ctx }: { ctx: WorldGlobeCtx }) {
               {ctx.activeLayers.includes(l.id) ? 'ON' : 'OFF'}
             </span>
           ))}
-          <span className="px-2 py-1 text-[#B8B8B8]">Data Coverage: NO DATA / PARTIAL — hover a layer for its status</span>
+          <span className="px-2 py-1 text-[#B8B8B8]">{globeCoverageLine([
+              ctx.transitQuery.state, ctx.poiQuery.state, ctx.flightQuery.state,
+              ctx.cameraQuery.state, ctx.quakeQuery.state, ctx.disasterQuery.state,
+              ctx.weatherQuery.state,
+            ])} — hover a layer for its status</span>
         </div>
       )}
     </>

@@ -9,6 +9,7 @@ import { Globe, Info, Search, Sparkles, X } from 'lucide-react';
 import { MTI6_TOPBAR } from './tokens';
 import { type AppState } from './app-core';
 import { type SearchHit } from './global-search';
+import { WEB_SEARCH_LEG } from './search-web-leg';
 
 function TruthChip({ hit }: { hit: SearchHit }) {
   const amber = ['UNVERIFIED', 'NOT_CONNECTED', 'GATED'].includes(hit.truthState);
@@ -27,9 +28,9 @@ function TruthChip({ hit }: { hit: SearchHit }) {
 
 export function SearchField({ app }: { app: AppState }) {
   const {
-    deepCursor, deepDetail, deepFlat, deepLoadFailed, deepLoading, deepResults, openWebTab, searchFocus,
-    searchQuery, searchScope, selectDeepResult, setDeepCursor, setDeepDetail,
-    setSearchFocus, setSearchQuery, setSearchScope, setVoiceState, startVoice,
+    deepCursor, deepDetail, deepFlat, deepLoadFailed, deepLoading, deepResults, deepStateCopy, openWebTab, searchFocus,
+    searchNotice, searchQuery, searchScope, selectDeepResult, setDeepCursor, setDeepDetail,
+    setSearchFocus, setSearchNotice, setSearchQuery, setSearchScope, setVoiceState, startVoice,
     voiceState,
   } = app;
   // SCREENS scope deep-searches recorded cockpit records (25 screens + registries); WEB opens a real browser tab. Mic talks to STAR.
@@ -68,9 +69,11 @@ export function SearchField({ app }: { app: AppState }) {
           aria-label={
             searchScope === 'web'
               ? 'Search the web — opens in a new browser tab'
-              : `Deep search — ${indexedTotal.toLocaleString()} cockpit records: screens, DEX58, encyclopedia, Angels, Tribes, Earnings, API panel`
+              : deepResults.state === 'INDEX_NOT_LOADED'
+                ? 'Deep search — cockpit record index not loaded yet: screens, DEX58, encyclopedia, Angels, Tribes, Earnings, API panel'
+                : `Deep search — ${indexedTotal.toLocaleString()} cockpit records: screens, DEX58, encyclopedia, Angels, Tribes, Earnings, API panel`
           }
-          className="w-full min-w-0 bg-transparent text-sm text-white placeholder:text-[#B8B8B8] focus:outline-none"
+          className="w-full min-w-0 bg-transparent text-sm text-white placeholder:text-[#B8B8B8]"
         />
         <button
           type="button"
@@ -101,6 +104,18 @@ export function SearchField({ app }: { app: AppState }) {
           <button
             type="button"
             onClick={() => setVoiceState('idle')}
+            className="ml-2 min-h-[44px] px-2 font-semibold text-white"
+          >
+            OK
+          </button>
+        </div>
+      )}
+      {searchNotice && !showDeep && (
+        <div className="absolute left-0 right-0 top-full z-40 mt-2 rounded-xl border border-amber-400/40 bg-[#101010] px-3 py-2 text-[11px] text-amber-200 shadow-2xl" role="status">
+          {searchNotice}
+          <button
+            type="button"
+            onClick={() => setSearchNotice(null)}
             className="ml-2 min-h-[44px] px-2 font-semibold text-white"
           >
             OK
@@ -218,8 +233,9 @@ export function SearchField({ app }: { app: AppState }) {
             </>
           ) : (
             <div className="px-4 py-3 text-xs leading-relaxed text-[#C8CFD8]">
-              No recorded cockpit match for “{searchQuery.trim()}” across{' '}
-              {indexedTotal.toLocaleString()} records. Nothing invented — try the web leg below.
+              {deepStateCopy
+                ? `${deepStateCopy.headline} for “${searchQuery.trim()}”. ${deepStateCopy.detail} Try the web leg below.`
+                : `No recorded cockpit match for “${searchQuery.trim()}”. Nothing invented — try the web leg below.`}
             </div>
           )}
           {!deepDetail && (
@@ -233,7 +249,7 @@ export function SearchField({ app }: { app: AppState }) {
                 Search the web for “{searchQuery.trim()}”
               </span>
               <span className="shrink-0 font-mono text-[10px] tracking-widest text-[#8A94A6]">
-                DUCKDUGO · NEW TAB
+                {WEB_SEARCH_LEG.providerLabel.toUpperCase()} · NEW TAB
               </span>
             </button>
           )}
@@ -242,7 +258,7 @@ export function SearchField({ app }: { app: AppState }) {
       {searchFocus && searchScope === 'web' && (
         <div className="absolute left-0 right-0 top-full z-40 mt-2 rounded-xl border border-white/15 bg-[#101010] px-3 py-2 text-[11px] text-[#B8B8B8] shadow-2xl">
           Press Enter — the page opens in a new browser tab (search runs through
-          DuckDuckGo, no key, no account). The cockpit keeps a tab for it below the
+          {' '}{WEB_SEARCH_LEG.providerLabel}, {WEB_SEARCH_LEG.note}). The cockpit keeps a tab for it below the
           bar, so you can pin it like a browser.
         </div>
       )}

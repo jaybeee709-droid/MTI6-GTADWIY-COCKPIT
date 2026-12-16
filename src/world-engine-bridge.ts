@@ -665,3 +665,199 @@ export function worldEngineEdgeSemanticsAudit(): WorldEngineEdgeSemanticsAudit {
       graph.edges.length;
   return audit;
 }
+
+/** Wave6 reachability + component audit over the frozen graph —
+ * K2 proved endpoints, W3 shape, W4 edge meaning; this proves
+ * REACH: every in-graph encyclopedia record walks its recorded
+ * parent edges up to a family root (no stranded subtrees inside
+ * the taxonomy), the 50 entity records carry no parent chain
+ * (scope, counted), isolated nodes decompose exactly by kind/
+ * level, and the non-singleton components are censused with the
+ * detached family subtrees named. Read-only; frozen counts
+ * only, never merged with live counts. */
+export interface WorldEngineReachabilityAudit {
+  inGraphEncyclopedia: number;
+  reachedFamilyRoot: number;
+  strandedEncyclopedia: number;
+  maxParentChain: number;
+  familyRootsReached: number;
+  entitiesWithoutParentChain: number;
+  isolatedByKindLevel: Record<string, number>;
+  isolatedTotal: number;
+  degreeByKind: Record<string, { nodes: number; degreeSum: number; isolated: number; maxDegree: number }>;
+  componentCount: number;
+  /** Non-singleton component sizes, descending. */
+  componentSizes: number[];
+  singletonComponents: number;
+  /** Family subtrees disconnected from the largest component. */
+  detachedFamilySubtrees: { family: string; size: number }[];
+  relatedToLevelPairs: Record<string, number>;
+  sourceTypeLevelPairs: Record<string, number>;
+  intact: boolean;
+}
+
+export function worldEngineReachabilityAudit(): WorldEngineReachabilityAudit {
+  const graph = loadFrozenGraph();
+  const parentEdge = new Map<string, string>();
+  for (const e of graph.edges) {
+    if (e.type === 'PARENT' || e.type === 'FAMILY') parentEdge.set(e.from, e.to);
+  }
+  let inGraphEncyclopedia = 0;
+  let reachedFamilyRoot = 0;
+  let strandedEncyclopedia = 0;
+  let maxParentChain = 0;
+  let entitiesWithoutParentChain = 0;
+  const roots = new Set<string>();
+  for (const node of Object.values(graph.nodes)) {
+    if (node.kind !== 'CRYPTO_RECORD') continue;
+    if (node.level === null) {
+      if (!parentEdge.has(node.nodeId)) entitiesWithoutParentChain += 1;
+      continue;
+    }
+    inGraphEncyclopedia += 1;
+    let cursor = node.nodeId;
+    let steps = 0;
+    const seen = new Set<string>();
+    while (parentEdge.has(cursor) && !seen.has(cursor)) {
+      seen.add(cursor);
+      cursor = parentEdge.get(cursor)!;
+      steps += 1;
+    }
+    if (graph.nodes[cursor]?.level === 'FAMILY') {
+      reachedFamilyRoot += 1;
+      roots.add(cursor);
+    } else {
+      strandedEncyclopedia += 1;
+    }
+    if (steps > maxParentChain) maxParentChain = steps;
+  }
+  const isolatedByKindLevel: Record<string, number> = {};
+  const degreeByKind: WorldEngineReachabilityAudit['degreeByKind'] = {};
+  let isolatedTotal = 0;
+  for (const node of Object.values(graph.nodes)) {
+    const degree = (graph.adjacency[node.nodeId] ?? []).length;
+    const row = degreeByKind[node.kind] ??
+      { nodes: 0, degreeSum: 0, isolated: 0, maxDegree: 0 };
+    row.nodes += 1;
+    row.degreeSum += degree;
+    if (degree === 0) row.isolated += 1;
+    if (degree > row.maxDegree) row.maxDegree = degree;
+    degreeByKind[node.kind] = row;
+    if (degree === 0) {
+      isolatedTotal += 1;
+      const key = `${node.kind}/${node.level ?? null}`;
+      isolatedByKindLevel[key] = (isolatedByKindLevel[key] ?? 0) + 1;
+    }
+  }
+  const seenNodes = new Set<string>();
+  const components: string[][] = [];
+  for (const id of Object.keys(graph.nodes)) {
+    if (seenNodes.has(id)) continue;
+    const stack = [id];
+    seenNodes.add(id);
+    const members: string[] = [];
+    while (stack.length > 0) {
+      const current = stack.pop()!;
+      members.push(current);
+      for (const next of graph.adjacency[current] ?? []) {
+        if (!seenNodes.has(next.nodeId) && graph.nodes[next.nodeId]) {
+          seenNodes.add(next.nodeId);
+          stack.push(next.nodeId);
+        }
+      }
+    }
+    components.push(members);
+  }
+  components.sort((a, b) => b.length - a.length);
+  const detachedFamilySubtrees = components.slice(1)
+    .filter((c) => c.length > 1)
+    .map((c) => ({
+      family: c
+        .filter((id) => graph.nodes[id].level === 'FAMILY')
+        .map((id) => graph.nodes[id].label).join('; ') || 'NO_FAMILY_ROOT',
+      size: c.length,
+    }));
+  const relatedToLevelPairs: Record<string, number> = {};
+  const sourceTypeLevelPairs: Record<string, number> = {};
+  for (const e of graph.edges) {
+    const key = `${graph.nodes[e.from]?.level ?? null}->${graph.nodes[e.to]?.level ?? null}`;
+    if (e.type === 'RELATED_TO') {
+      relatedToLevelPairs[key] = (relatedToLevelPairs[key] ?? 0) + 1;
+    } else if (e.type === 'SOURCE_TYPE') {
+      sourceTypeLevelPairs[key] = (sourceTypeLevelPairs[key] ?? 0) + 1;
+    }
+  }
+  const componentSizes = components.filter((c) => c.length > 1).map((c) => c.length);
+  const singletonComponents = components.filter((c) => c.length === 1).length;
+  const audit: WorldEngineReachabilityAudit = {
+    inGraphEncyclopedia,
+    reachedFamilyRoot,
+    strandedEncyclopedia,
+    maxParentChain,
+    familyRootsReached: roots.size,
+    entitiesWithoutParentChain,
+    isolatedByKindLevel,
+    isolatedTotal,
+    degreeByKind,
+    componentCount: components.length,
+    componentSizes,
+    singletonComponents,
+    detachedFamilySubtrees,
+    relatedToLevelPairs,
+    sourceTypeLevelPairs,
+    intact: false,
+  };
+  audit.intact =
+    strandedEncyclopedia === 0 &&
+    reachedFamilyRoot === inGraphEncyclopedia &&
+    singletonComponents === isolatedTotal &&
+    componentSizes.reduce((n, v) => n + v, 0) + singletonComponents ===
+      WORLD_ENGINE_STATS.nodeCount &&
+    Object.values(degreeByKind).reduce((n, r) => n + r.degreeSum, 0) ===
+      2 * WORLD_ENGINE_STATS.edgeCount &&
+    Object.values(isolatedByKindLevel).reduce((n, v) => n + v, 0) ===
+      isolatedTotal;
+  return audit;
+}
+
+/** One honest paragraph for STAR's web brain (DEMO-labelled by
+ * the caller, gate read first). Frozen run only; the frozen
+ * figures are stated separately and never merged with live. */
+export function worldEngineGraphIntegritySummary(): string {
+  const rel = worldEngineRelationshipAudit();
+  const shape = worldEngineGraphShapeAudit();
+  const sem = worldEngineEdgeSemanticsAudit();
+  const reach = worldEngineReachabilityAudit();
+  const detached = reach.detachedFamilySubtrees
+    .map((d) => `${d.family} (${d.size})`).join('; ');
+  return (
+    `World Engine graph integrity, measured on the frozen run ` +
+    `(${WORLD_ENGINE_RUN_DATE}): ${rel.nodeCount} nodes / ` +
+    `${rel.edgeCount} edges / ${rel.unresolvedCount} unresolved, ` +
+    `${rel.danglingFrom + rel.danglingTo} dangling endpoints, ` +
+    `${rel.duplicateTriples} duplicate edges, adjacency mirrors ` +
+    `the edge list (${rel.adjacencyEntries} entries). Parent ` +
+    `reach: ${reach.reachedFamilyRoot} of ` +
+    `${reach.inGraphEncyclopedia} in-graph encyclopedia records ` +
+    `walk recorded parent edges to a family root ` +
+    `(${reach.familyRootsReached} roots, longest chain ` +
+    `${reach.maxParentChain}); the ${reach.entitiesWithoutParentChain} ` +
+    `entity records carry no parent chain in this run. ` +
+    `Components: largest ${shape.largestComponent}, then ` +
+    `${reach.componentSizes.slice(1).join(', ')} — detached ` +
+    `family subtrees: ${detached} — plus ` +
+    `${reach.singletonComponents} isolated nodes ` +
+    `(${reach.isolatedByKindLevel['CRYPTO_RECORD/FAMILY'] ?? 0} ` +
+    `childless families, ${reach.isolatedByKindLevel['CRYPTO_RECORD/null'] ?? 0} ` +
+    `entities, ${reach.isolatedByKindLevel['PRINCIPAL/null'] ?? 0} ` +
+    `principals, ${reach.isolatedByKindLevel['ANGEL/null'] ?? 0} ` +
+    `angels; isolation is frozen-run scope, counted not hidden). ` +
+    `Edges mean what they claim: ${sem.parentEdges} PARENT + ` +
+    `${sem.familyEdges} FAMILY edges all match the recorded ` +
+    `parent, RELATED_TO ${sem.relatedToEdges} directed / ` +
+    `${sem.relatedToReciprocal} reciprocal, SOURCE_TYPE ` +
+    `${sem.sourceTypeEdges} / ${sem.sourceTypeReciprocal}. ` +
+    `Frozen counts are never merged with live counts; records ` +
+    `stay UNVERIFIED — integrity is structure, not verification.`
+  );
+}

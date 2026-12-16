@@ -302,6 +302,9 @@ export interface EncyclopediaCensusAudit {
   strategiesWithNoActions: number;
   actionsWithNoSubActions: number;
   familiesWithNoMajors: number;
+  /** Wave7 lane D content-shape evidence (see below). Carried here
+   *  so existing census consumers need no new import surface. */
+  content: EncyclopediaContentIntegrity;
 }
 
 export function encyclopediaCensusAudit(): EncyclopediaCensusAudit {
@@ -356,6 +359,7 @@ export function encyclopediaCensusAudit(): EncyclopediaCensusAudit {
       'FAMILY',
       (e) => !encyclopediaChildrenOf(e.id).some((c) => c.level === 'MAJOR_ACTIVITY'),
     ),
+    content: encyclopediaContentIntegrity(),
   };
 }
 
@@ -599,8 +603,10 @@ export function encyclopediaDepthHonestyViolations(): string[] {
   const bad: string[] = [];
   const queue = verificationQueue(10);
   if (queue.totalWithGaps <= 0) bad.push('verification-queue-empty-despite-known-gaps');
-  if ((queue.byReason.NO_DEFINITION_RECORDED ?? 0) !== 28) {
-    bad.push('queue-definition-gap-count-not-28-families');
+  // Wave7 lane D: family definitions are carried from frozen Batch A,
+  // so no record lacks a definition; a nonzero count is drift.
+  if ((queue.byReason.NO_DEFINITION_RECORDED ?? 0) !== 0) {
+    bad.push('queue-definition-gap-count-not-zero');
   }
   const family = ENCYCLOPEDIA_INDEX.find((e) => e.level === 'FAMILY');
   if (family) {
@@ -673,6 +679,113 @@ export function encyclopediaDeadEnds(sampleCap = 5): EncyclopediaDeadEnds {
     levels,
     totalDeadEnds: levels.reduce((n, l) => n + l.deadEnds, 0),
     terminalRecords: levels[levels.length - 1].total,
+    truthState: 'UNVERIFIED',
+  };
+}
+
+/* --- Wave7 lane D content integrity (2026-12-15) ---
+ * Content-shape evidence the census audit does not carry: duplicate
+ * titles and how they are handled, shell families by id, strategies
+ * with no Exit & Settle action, and definition coverage. Duplicate
+ * titles are cross-branch (same title under different parents, ids
+ * always distinct) — they are disambiguated by id + ancestry, never
+ * merged or renamed here. A same-parent duplicate title would be a
+ * structural defect. Read-only; nothing promotes past UNVERIFIED. */
+export interface DuplicateTitleGroup {
+  level: string;
+  title: string;
+  ids: string[];
+  parents: string[];
+  /** True when every record sits under a different parent. */
+  crossBranch: boolean;
+}
+
+export interface EncyclopediaContentIntegrity {
+  total: number;
+  definitionsPresent: number;
+  definitionsMissing: number;
+  duplicateTitleGroups: DuplicateTitleGroup[];
+  duplicateTitleRecords: number;
+  sameParentDuplicateTitles: number;
+  /** Families with no recorded major beneath them (shells). */
+  shellFamilyIds: string[];
+  typesWithNoStrategies: number;
+  strategiesWithNoExitSettle: number;
+  actionsWithSubActions: number;
+  truthState: 'UNVERIFIED';
+}
+
+export function encyclopediaContentIntegrity(): EncyclopediaContentIntegrity {
+  const byLevelTitle = new Map<string, EncyclopediaIndexEntry[]>();
+  for (const e of ENCYCLOPEDIA_INDEX) {
+    const key = `${e.level}|${e.title.trim().toLowerCase()}`;
+    byLevelTitle.set(key, [...(byLevelTitle.get(key) ?? []), e]);
+  }
+  const duplicateTitleGroups: DuplicateTitleGroup[] = [];
+  let sameParentDuplicateTitles = 0;
+  for (const rows of byLevelTitle.values()) {
+    if (rows.length < 2) continue;
+    const parents = rows.map((r) => r.parent);
+    const crossBranch = new Set(parents).size === rows.length;
+    if (!crossBranch) sameParentDuplicateTitles += 1;
+    duplicateTitleGroups.push({
+      level: rows[0].level,
+      title: rows[0].title,
+      ids: rows.map((r) => r.id),
+      parents,
+      crossBranch,
+    });
+  }
+  duplicateTitleGroups.sort(
+    (a, b) => a.level.localeCompare(b.level) || a.title.localeCompare(b.title),
+  );
+  const childLevels = new Map<string, Set<string>>();
+  const actionTitlesByStrategy = new Map<string, string[]>();
+  for (const e of ENCYCLOPEDIA_INDEX) {
+    if (!e.parent) continue;
+    const set = childLevels.get(e.parent) ?? new Set<string>();
+    set.add(e.level);
+    childLevels.set(e.parent, set);
+    if (e.level === 'ACTION') {
+      actionTitlesByStrategy.set(
+        e.parent,
+        [...(actionTitlesByStrategy.get(e.parent) ?? []), e.title],
+      );
+    }
+  }
+  const hasChild = (id: string, level: string) =>
+    childLevels.get(id)?.has(level) ?? false;
+  const definitionsPresent = ENCYCLOPEDIA_INDEX.filter(
+    (e) => e.definition.trim(),
+  ).length;
+  return {
+    total: ENCYCLOPEDIA_INDEX.length,
+    definitionsPresent,
+    definitionsMissing: ENCYCLOPEDIA_INDEX.length - definitionsPresent,
+    duplicateTitleGroups,
+    duplicateTitleRecords: duplicateTitleGroups.reduce(
+      (n, g) => n + g.ids.length,
+      0,
+    ),
+    sameParentDuplicateTitles,
+    shellFamilyIds: ENCYCLOPEDIA_INDEX
+      .filter((e) => e.level === 'FAMILY' && !hasChild(e.id, 'MAJOR_ACTIVITY'))
+      .map((e) => e.id),
+    typesWithNoStrategies: ENCYCLOPEDIA_INDEX.filter(
+      (e) => e.level === 'TYPE' && !hasChild(e.id, 'STRATEGY'),
+    ).length,
+    // Exit & Settle is the recorded third action suffix; match the
+    // suffix, not any 'settle' inside a strategy name.
+    strategiesWithNoExitSettle: ENCYCLOPEDIA_INDEX.filter(
+      (e) =>
+        e.level === 'STRATEGY' &&
+        !(actionTitlesByStrategy.get(e.id) ?? []).some((title) =>
+          title.endsWith(' — Exit & Settle'),
+        ),
+    ).length,
+    actionsWithSubActions: ENCYCLOPEDIA_INDEX.filter(
+      (e) => e.level === 'ACTION' && hasChild(e.id, 'SUB_ACTION'),
+    ).length,
     truthState: 'UNVERIFIED',
   };
 }

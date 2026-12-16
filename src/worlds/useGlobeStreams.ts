@@ -73,7 +73,7 @@ export function useGlobeStreams() {
     setTwitchLive(next);
     setTwitchLiveQuery({
       state: 'ok',
-      message: `TWITCH HELIX: ${liveCount} OF ${Object.keys(next).length} RECORDED CHANNELS LIVE RIGHT NOW.`,
+      message: `TWITCH HELIX: ${liveCount} OF ${Object.keys(next).length} RECORDED CHANNELS LIVE AT THIS CHECK — ONE-SHOT, NOT POLLED.`,
       fetchedAt: Date.now(),
     });
   };

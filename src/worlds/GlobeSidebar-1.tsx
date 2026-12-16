@@ -71,16 +71,15 @@ export function GlobeStatusCard({ ctx }: { ctx: WorldGlobeCtx }) {
           </div>
           <div>
             MARKERS PLACED: {(ctx.transitOn ? ctx.transitStops.length : 0) + (ctx.viewSel.places ? ctx.poiMarkers.length : 0) + (ctx.viewSel.flights ? ctx.flightMarkers.length : 0) + (ctx.viewSel.cameras ? ctx.cameraMarkers.length : 0) + (ctx.viewSel.quakes ? ctx.quakeMarkers.length : 0) + (ctx.viewSel.disasters ? ctx.disasterMarkers.length : 0) + (ctx.viewSel.streams ? ctx.streamMarkers.length + ctx.twitchMarkers.length : 0) + (ctx.placeMarker ? 1 : 0)}
-            {ctx.transitOn && ctx.transitStops.length > 0
-              ? ' — Transitland stops (sourced locations)'
-              : ' — no verified locations'}
+            {' — only from one-shot query snapshots / the static stream catalogue'}
           </div>
         </div>
         <p className="text-xs text-[#B8B8B8]">
-          Markers appear only for records with verified locations. Today
-          that means the Transitland stops you query for; every other
-          layer's record set is empty or unconnected, so the map honestly
-          places none of theirs.
+          Markers appear only for records with sourced locations: rows from
+          one-shot queries you run (transit, places, flights, cameras,
+          quakes, disasters — snapshots, not a live feed) and pins from the
+          static stream catalogue. Layers never queried are UNMEASURED and
+          place nothing; a failed query is NO_DATA, never a fake zero.
         </p>
       </div>
     </>

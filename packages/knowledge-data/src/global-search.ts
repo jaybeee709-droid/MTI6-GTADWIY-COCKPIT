@@ -74,8 +74,12 @@ export interface DeepSearchResult {
   totalHits: number;
   /** Records the index searched, by kind — the honest denominator. */
   indexed: Record<SearchKind, number>;
-  /** NO_DATA when nothing recorded matches; never fake-filled. */
-  state: 'RESULTS' | 'NO_DATA' | 'EMPTY_QUERY';
+  /** NO_DATA when nothing recorded matches; never fake-filled.
+   *  INDEX_NOT_LOADED is the caller's pre-load placeholder state
+   *  (lazy chunk not landed): the index was NOT searched, so it
+   *  must never read as EMPTY_QUERY or NO_DATA. deepSearch itself
+   *  never returns it. */
+  state: 'RESULTS' | 'NO_DATA' | 'EMPTY_QUERY' | 'INDEX_NOT_LOADED';
 }
 
 /* Colour law: violet STAR/AI, gold value/treasury, cyan live,
@@ -229,7 +233,13 @@ export function deepSearch(
     .filter((kind) => found[kind].length > 0)
     .sort((a, b) => KIND_META[a].weight - KIND_META[b].weight)
     .map((kind) => {
-      const sorted = found[kind].sort(
+      // One record, one hit: a duplicated registry id must not
+      // inflate the honest total or render twice (first wins).
+      const seen = new Set<string>();
+      const deduped = found[kind].filter((h) =>
+        seen.has(h.id) ? false : (seen.add(h.id), true),
+      );
+      const sorted = deduped.sort(
         (a, b) => BAND_RANK[a.matchBand] - BAND_RANK[b.matchBand] || a.title.localeCompare(b.title),
       );
       return {
@@ -335,4 +345,104 @@ export function mobileSectionForSearchHit(
     known: false,
     notice: `No mobile section hosts '${hit.targetWorld}' yet — opening World Globe; the record itself is unchanged.`,
   };
+}
+
+/* --- Universal Search safe-phase prep (Wave 8 W8-8, 2026-12-15) ---
+ * Prep only. Phases 2–4 stay owner-gated and are NOT implemented
+ * or unblocked here: this registry names their gate state so
+ * screens and STAR can say exactly what is and is not open,
+ * instead of implying a capability. The census + state copy keep
+ * index honesty in one place: denominators are derived from the
+ * registries (never literals in screens), NO_DATA means "no
+ * recorded match in the indexed set" (never "nothing exists"),
+ * and INDEX_NOT_LOADED means the index was not searched at all. */
+
+export interface SearchPhaseGate {
+  phase: 1 | 2 | 3 | 4;
+  label: string;
+  state:
+    | 'OPEN_MANUAL'
+    | 'SHADOW_OWNER_GATED'
+    | 'GOVERNED_OWNER_GATED'
+    | 'BLOCKED_NOT_BUILT';
+  /** May the search surface itself execute this phase? */
+  executableFromSearch: boolean;
+  gate: string;
+}
+
+export const SEARCH_PHASE_GATES: readonly SearchPhaseGate[] = [
+  {
+    phase: 1, label: 'Safe Manual Search + cockpit record index',
+    state: 'OPEN_MANUAL', executableFromSearch: true,
+    gate: 'Owner query only; web leg is a labelled link-out to a new tab, results never blended into cockpit hits.',
+  },
+  {
+    phase: 2, label: 'Bot Web Research',
+    state: 'SHADOW_OWNER_GATED', executableFromSearch: false,
+    gate: 'Explicit bot: opt-in plans a governed request; shadow/observe gate only, live fetch needs Daniel\'s separate ruling (D1–D5 open).',
+  },
+  {
+    phase: 3, label: 'Browser / Computer Use',
+    state: 'GOVERNED_OWNER_GATED', executableFromSearch: false,
+    gate: 'Governed session only; search never drives a browser, signs in, or submits forms.',
+  },
+  {
+    phase: 4, label: 'Tor / Onion',
+    state: 'BLOCKED_NOT_BUILT', executableFromSearch: false,
+    gate: 'Not built. Onion input is refused, never fetched, never sent to a provider or bot.',
+  },
+];
+
+export interface SearchIndexCensusRow {
+  kind: SearchKind;
+  label: string;
+  /** Records indexed for this kind, derived — never a literal. */
+  indexed: number;
+}
+
+/** Per-kind index census with labels, from a result's own
+ *  derived denominators (screens are caller-passed). */
+export function searchIndexCensus(result: DeepSearchResult): SearchIndexCensusRow[] {
+  return (Object.keys(result.indexed) as SearchKind[])
+    .sort((a, b) => KIND_META[a].weight - KIND_META[b].weight)
+    .map((kind) => ({ kind, label: KIND_META[kind].label, indexed: result.indexed[kind] }));
+}
+
+export interface SearchStateCopy {
+  state: DeepSearchResult['state'];
+  headline: string;
+  detail: string;
+}
+
+/** Honest empty/no-data/not-loaded copy, derived from the result
+ *  itself so a screen cannot invent a denominator or upgrade
+ *  "no recorded match" into "nothing exists". */
+export function describeSearchState(result: DeepSearchResult): SearchStateCopy {
+  const indexedTotal = Object.values(result.indexed).reduce((a, b) => a + b, 0);
+  switch (result.state) {
+    case 'RESULTS':
+      return {
+        state: result.state,
+        headline: `${result.totalHits.toLocaleString()} recorded match${result.totalHits === 1 ? '' : 'es'}`,
+        detail: `${indexedTotal.toLocaleString()} records searched; every hit keeps its recorded truth state.`,
+      };
+    case 'NO_DATA':
+      return {
+        state: result.state,
+        headline: 'NO_DATA — no recorded cockpit match',
+        detail: `Nothing recorded matched across ${indexedTotal.toLocaleString()} indexed records. That is an index result, not proof nothing exists; nothing was invented.`,
+      };
+    case 'EMPTY_QUERY':
+      return {
+        state: result.state,
+        headline: 'Type to search recorded cockpit records',
+        detail: `${indexedTotal.toLocaleString()} records indexed; no query has run yet.`,
+      };
+    case 'INDEX_NOT_LOADED':
+      return {
+        state: result.state,
+        headline: 'Record index not loaded yet',
+        detail: 'The index has not been searched — this is not NO_DATA and no denominator is claimed.',
+      };
+  }
 }

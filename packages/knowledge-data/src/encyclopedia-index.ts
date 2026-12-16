@@ -18,196 +18,196 @@ export const ENCYCLOPEDIA_INDEX: EncyclopediaIndexEntry[] = [
   "title": "Wallet & Asset Operations",
   "level": "FAMILY",
   "parent": "",
-  "definition": ""
+  "definition": "Holding, sending, receiving, tracking, and organizing digital assets and wallet-associated positions, including supported permission/approval management without storing private keys or seed phrases."
  },
  {
   "id": "family-trading-markets",
   "title": "Trading & Markets",
   "level": "FAMILY",
   "parent": "",
-  "definition": ""
+  "definition": "Buying and selling crypto assets through decentralized/on-chain markets, including market participation, order/execution mechanisms, and supported trading strategies."
  },
  {
   "id": "family-swaps-routing",
   "title": "Swaps & Routing",
   "level": "FAMILY",
   "parent": "",
-  "definition": ""
+  "definition": "Exchanging one asset for another, including routing a swap across venues and paths to reach execution."
  },
  {
   "id": "family-arbitrage",
   "title": "Arbitrage",
   "level": "FAMILY",
   "parent": "",
-  "definition": ""
+  "definition": "Seeking price differences for the same or related assets across venues or markets, executed as a strategy rather than as a single swap."
  },
  {
   "id": "family-liquidity",
   "title": "Liquidity",
   "level": "FAMILY",
   "parent": "",
-  "definition": ""
+  "definition": "Supplying assets to markets and pools so others can trade, and managing the resulting positions."
  },
  {
   "id": "family-farming-yield",
   "title": "Farming & Yield",
   "level": "FAMILY",
   "parent": "",
-  "definition": ""
+  "definition": "Allocating assets to protocols and vaults to earn programmatic distributions, with the associated position and reward tracking."
  },
  {
   "id": "family-staking-restaking",
   "title": "Staking & Restaking",
   "level": "FAMILY",
   "parent": "",
-  "definition": ""
+  "definition": "Locking assets to secure networks or protocols and to extend that security to additional services, including delegation and restaked positions."
  },
  {
   "id": "family-lending-borrowing",
   "title": "Lending & Borrowing",
   "level": "FAMILY",
   "parent": "",
-  "definition": ""
+  "definition": "Supplying assets for others to borrow, and borrowing assets against collateral, under protocol-defined terms."
  },
  {
   "id": "family-vaults-structured",
   "title": "Vaults & Structured Strategies",
   "level": "FAMILY",
   "parent": "",
-  "definition": ""
+  "definition": "Automated or structured strategies that manage positions across protocols through vaults and strategy contracts."
  },
  {
   "id": "family-cross-chain",
   "title": "Cross-Chain",
   "level": "FAMILY",
   "parent": "",
-  "definition": ""
+  "definition": "Moving assets, messages, and state between different blockchains, including bridges and cross-chain messaging."
  },
  {
   "id": "family-mining-nodes-validators",
   "title": "Mining / Nodes / Validators",
   "level": "FAMILY",
   "parent": "",
-  "definition": ""
+  "definition": "Operating the infrastructure that produces blocks, validates transactions, and keeps networks running."
  },
  {
   "id": "family-derivatives-synthetics",
   "title": "Derivatives / Synthetics",
   "level": "FAMILY",
   "parent": "",
-  "definition": ""
+  "definition": "Instruments whose value derives from underlying assets or events, including synthetic exposures that track real-world or on-chain references."
  },
  {
   "id": "family-stablecoins",
   "title": "Stablecoins",
   "level": "FAMILY",
   "parent": "",
-  "definition": ""
+  "definition": "Assets designed to hold a stable value relative to a reference, including their issuance, redemption, and backing mechanisms."
  },
  {
   "id": "family-governance-dao",
   "title": "Governance / DAO",
   "level": "FAMILY",
   "parent": "",
-  "definition": ""
+  "definition": "Collective decision-making for protocols and organizations, including proposals, voting, and delegated authority."
  },
  {
   "id": "family-insurance-risk",
   "title": "Insurance / Risk Markets",
   "level": "FAMILY",
   "parent": "",
-  "definition": ""
+  "definition": "Markets and mechanisms that price, pool, and transfer defined risks, including coverage for protocol and asset events."
  },
  {
   "id": "family-payments-settlement",
   "title": "Payments / Settlement",
   "level": "FAMILY",
   "parent": "",
-  "definition": ""
+  "definition": "Transferring value to settle obligations for goods, services, and debts, including payment rails and final settlement."
  },
  {
   "id": "family-rwa-structured-credit",
   "title": "RWA / Structured Credit",
   "level": "FAMILY",
   "parent": "",
-  "definition": ""
+  "definition": "Tokenized real-world assets and structured credit arrangements, including the claims and cash flows they represent."
  },
  {
   "id": "family-nftfi",
   "title": "NFT-Fi",
   "level": "FAMILY",
   "parent": "",
-  "definition": ""
+  "definition": "Financial activity built around non-fungible tokens, including lending, fractionalization, and trading against NFT collateral."
  },
  {
   "id": "family-btcfi",
   "title": "BTCFi",
   "level": "FAMILY",
   "parent": "",
-  "definition": ""
+  "definition": "Financial activity built on or around Bitcoin, including Bitcoin-secured and Bitcoin-denominated protocols and positions."
  },
  {
   "id": "family-mev-block",
   "title": "MEV / Block Infrastructure",
   "level": "FAMILY",
   "parent": "",
-  "definition": ""
+  "definition": "The ordering, inclusion, and extraction of value within block production, and the infrastructure that serves it."
  },
  {
   "id": "family-modular-zk",
   "title": "Modular / ZK Infrastructure",
   "level": "FAMILY",
   "parent": "",
-  "definition": ""
+  "definition": "Modular blockchain components and zero-knowledge systems, including execution, settlement, data availability, and proving layers."
  },
  {
   "id": "family-depin-compute",
   "title": "DePIN / Compute",
   "level": "FAMILY",
   "parent": "",
-  "definition": ""
+  "definition": "Decentralized physical infrastructure and compute networks, where participants provide hardware, bandwidth, storage, or processing."
  },
  {
   "id": "family-prediction-oracles",
   "title": "Prediction / Oracles",
   "level": "FAMILY",
   "parent": "",
-  "definition": ""
+  "definition": "Markets for forecasting outcomes, and the oracle systems that report external data to blockchains."
  },
  {
   "id": "family-desci-ip-rights",
   "title": "DeSci / IP / Rights",
   "level": "FAMILY",
   "parent": "",
-  "definition": ""
+  "definition": "Decentralized science, intellectual property, and rights management, including tokenized IP and royalty-bearing claims."
  },
  {
   "id": "family-refi-environmental",
   "title": "ReFi / Environmental Markets",
   "level": "FAMILY",
   "parent": "",
-  "definition": ""
+  "definition": "Regenerative finance and environmental markets, including tokenized ecological assets and credits."
  },
  {
   "id": "family-gamefi-socialfi-media",
   "title": "GameFi / SocialFi / Media",
   "level": "FAMILY",
   "parent": "",
-  "definition": ""
+  "definition": "Game, social, creator, and media economies built on tokenized assets and community participation."
  },
  {
   "id": "family-capital-formation",
   "title": "Capital Formation",
   "level": "FAMILY",
   "parent": "",
-  "definition": ""
+  "definition": "Raising and allocating capital for projects and ventures, including token sales, launches, and funding rounds."
  },
  {
   "id": "family-privacy-identity",
   "title": "Privacy / Identity Infrastructure",
   "level": "FAMILY",
   "parent": "",
-  "definition": ""
+  "definition": "Systems for private transactions and verifiable identity, including credentials and privacy-preserving proofs."
  },
  {
   "id": "major-hold-store-assets",

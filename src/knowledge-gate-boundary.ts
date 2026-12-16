@@ -101,13 +101,22 @@ export function issueGatePass(
   verb: string,
   nowMs: number,
 ): GatePass {
+  /* Wave6: snapshot the verdict fields exactly once (flipping
+   * getters cannot issue as ALLOW and record as DENY), and
+   * refuse whitespace-padded words — a pass issued for
+   * ' encyclopedia ' could never be presented for
+   * 'encyclopedia' and would only burn; refuse it at issue. */
+  const snap = verdict && typeof verdict === 'object'
+    ? { verdictId: verdict.verdictId, verdict: verdict.verdict }
+    : null;
   const cleanWord = (w: unknown): w is string =>
-    typeof w === 'string' && w.trim().length > 0 && w.length <= 128
+    typeof w === 'string' && w.trim().length > 0 && w === w.trim()
+    && w.length <= 128
     // eslint-disable-next-line no-control-regex
     && !/[\u0000-\u001f\u007f]/.test(w);
-  if (!verdict || typeof verdict !== 'object'
-    || !cleanWord(verdict.verdictId)
-    || (verdict.verdict !== 'ALLOW' && verdict.verdict !== 'WOULD-DENY')
+  if (!snap
+    || !cleanWord(snap.verdictId)
+    || (snap.verdict !== 'ALLOW' && snap.verdict !== 'WOULD-DENY')
     || !cleanWord(domain)
     || !cleanWord(verb)
     || !Number.isFinite(nowMs) || nowMs < 0) {
@@ -115,7 +124,7 @@ export function issueGatePass(
   }
   const pass: GatePass = Object.freeze({
     [GATE_PASS_BRAND]: true as const,
-    verdictId: verdict.verdictId,
+    verdictId: snap.verdictId,
     domain,
     verb,
     issuedAtMs: nowMs,

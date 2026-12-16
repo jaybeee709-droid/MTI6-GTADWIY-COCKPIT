@@ -84,7 +84,7 @@ export const LendingLivePanel: React.FC = () => {
         <div className="space-y-2">
           <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
             <p className="font-mono text-[11px] font-semibold text-white">
-              SUPPLY APY — LENDING POOLS · TOP BY TVL
+              SUPPLY APY — LENDING POOLS · TOP BY TVL · SOURCE-REPORTED AT FETCH
             </p>
             <span className="flex items-center gap-2">
               <ProvenanceChip obs={yields.obs} />
@@ -218,7 +218,11 @@ export const LendingLivePanel: React.FC = () => {
                   <span className="font-semibold text-white">{u.protocol}</span>{' '}
                   <span className="text-[#B8B8B8]">{u.reason}</span>
                 </span>
-                <span className="font-mono text-xs font-bold text-[#B8B8B8]">NO DATA</span>
+                {/* Exact label (W8-3): no source is wired for these
+                    protocols, so the leg is NOT_CONNECTED — NO_DATA
+                    is reserved for a wired source that answered
+                    without the figure (Morpho/Kamino lines above). */}
+                <span className="font-mono text-xs font-bold text-[#B8B8B8]">NOT_CONNECTED</span>
               </div>
             ))}
           </div>
@@ -324,7 +328,9 @@ export const LendingLivePanel: React.FC = () => {
 
         <p className="font-mono text-[9px] leading-relaxed text-[#B8B8B8]">
           APY IS SOURCE-REPORTED IN PERCENT, VARIABLE, OBSERVED AT FETCH TIME — NOT A PROMISE
-          AND NOT A PLATFORM FIGURE. READ-ONLY: NO SUPPLY OR BORROW ACTION, NO WALLET CONNECT,
+          AND NOT A PLATFORM FIGURE. PERSONAL CRYPTO EARNINGS: NOT_CONNECTED — NO EARNINGS
+          FIGURE IS DERIVED FROM THESE POOL APYS (NO WALLET OR POSITION ON RECORD; UNKNOWN,
+          NEVER $0). READ-ONLY: NO SUPPLY OR BORROW ACTION, NO WALLET CONNECT,
           NO AMOUNT ENTRY — EXECUTION IS DISABLED.
         </p>
       </div>

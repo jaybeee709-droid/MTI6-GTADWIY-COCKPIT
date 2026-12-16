@@ -231,6 +231,9 @@ export default function OpportunitiesScreen() {
               {PIPELINE_STAGES.map((s) => `${s} ${state.counts[s]}`).join(' · ')}.
               Records/simulations/history {state.storageState}. Dispatch 0, execution
               DISABLED, no return/APY figures ever, no score.
+              {state.quarantinedRecords > 0
+                ? ` ${state.quarantinedRecords} stored record(s) failed read-time validation and are quarantined — excluded from counts above.`
+                : ''}
             </Text>
           </View>
         </>

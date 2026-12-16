@@ -29,6 +29,8 @@ import BotProfileScreen from '../screens/BotProfileScreen';
 import MoneyRadarScreen from '../screens/MoneyRadarScreen';
 import OpportunityDashboardScreen from '../screens/OpportunityDashboardScreen';
 import CryptoMarketScreen from '../screens/CryptoMarketScreen';
+import WebBotWorkScreen from '../screens/WebBotWorkScreen';
+import DataAnalyticsScreen from '../screens/DataAnalyticsScreen';
 import { navigationRef } from './navigationRef';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useResponsive } from '../theme/useResponsive';
@@ -185,6 +187,8 @@ export default function RootNavigator() {
           options={{ title: 'Opportunity Dashboard' }}
         />
         <Stack.Screen name="CryptoMarket" component={CryptoMarketScreen} options={{ title: 'Crypto Market' }} />
+        <Stack.Screen name="WebBotWork" component={WebBotWorkScreen} options={{ title: 'Web — Bot Work' }} />
+        <Stack.Screen name="DataAnalytics" component={DataAnalyticsScreen} options={{ title: 'Data Analytics' }} />
         <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: 'Settings' }} />
       </Stack.Navigator>
     </NavigationContainer>

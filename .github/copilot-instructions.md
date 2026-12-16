@@ -46,7 +46,7 @@ untouched; PR #1 open, unmerged — never merge without the owner.
   (encyclopedia, globe RECORDED_ONLY) + 3 gated/no-feed shell +
   0 no-live-leg = 58 total (options leg wired; prior 52+2+3+1 and
   quoted 56/58 are superseded); app screens 25 (GTADWIY its
-  own nav section); mobile 14 sections; route smoke 89/89; modes 31;
+  own nav section); mobile 25 sections, parity 25/25 (derive: scripts/count-truth-derivation.mjs); route smoke 89/89; modes 31;
   bots 58/58; Angels 7; API panel 84 keyless + 7 keyed seams (seam ≠ live);
   encyclopedia 2,784 records, all UNVERIFIED.
 - **Identity:** STAR 3.0 above 12 Tribe principals; **MANASSEH

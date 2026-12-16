@@ -380,6 +380,8 @@ export function starKnowledgeIntegrityViolations(): string[] {
   if (!enc.intact) bad.push('encyclopedia structural audit is not intact');
   const content = encyclopediaContentAudit();
   if (!content.intact) bad.push('encyclopedia content audit is not intact');
+  const coverage = encyclopediaCoverageAudit();
+  if (!coverage.intact) bad.push('encyclopedia coverage audit is not intact');
   const we = worldEngineStatsIntegrity();
   if (!we.intact) bad.push('world engine frozen-stats audit is not intact');
   for (const row of knowledgeGateMatrix()) {
@@ -403,6 +405,7 @@ export function starKnowledgeIntegrityViolations(): string[] {
 export function starKnowledgeIntegritySummary(): string {
   const enc = encyclopediaIntegrityAudit();
   const content = encyclopediaContentAudit();
+  const coverage = encyclopediaCoverageAudit();
   const we = worldEngineStatsIntegrity();
   const gate = knowledgeGateMatrix();
   const allowed = gate.filter((r) => r.starVerdict === 'ALLOWED').length;
@@ -432,7 +435,14 @@ export function starKnowledgeIntegritySummary(): string {
     `duplicate-definition groups recorded (ambiguity STAR discloses, ` +
     `never silently resolves), ` +
     `${content.placeholderDefinitions} placeholder ` +
-    `definitions. All records UNVERIFIED — integrity is structure, ` +
+    `definitions. Coverage: ${coverage.familiesWithMajors} of ` +
+    `${coverage.families} families carry majors; ` +
+    `${coverage.childlessFamilies.length} families are childless ` +
+    `in the frozen records (${coverage.childlessFamilies.join('; ')}) ` +
+    `— recorded gaps, never filled in. Definitions recorded on ` +
+    `${coverage.definitionCoverageByLevel.FAMILY} of ` +
+    `${coverage.families} families and on every non-family record. ` +
+    `All records UNVERIFIED — integrity is structure, ` +
     `not verification.`
   );
 }
@@ -539,31 +549,223 @@ export interface EncyclopediaTermResolution {
   /** How many titles match in total — >1 is ambiguity STAR
    *  must disclose, never silently resolve to the first. */
   matchCount: number;
+  /** Wave6: matches by taxonomy level, so the disclosure says
+   *  WHERE the ambiguity sits, not just how much of it there is. */
+  byLevel: Partial<Record<IntegrityLevel, number>>;
   alternatives: { title: string; level: string }[];
 }
+
+/** Wave6 term normalization: quoted terms and a leading "the"
+ *  are how people actually ask ("define \"staking\"",
+ *  "children of the staking family" minus the noun) — Wave4
+ *  resolved both to NO_DATA. Normalization never invents a
+ *  match: it only strips wrappers around the term asked. */
+export function normalizeEncyclopediaTerm(rawTerm: string): string {
+  return rawTerm.trim().toLowerCase().replace(/\s+/g, ' ')
+    .replace(/^["'“”‘’]+|["'“”‘’]+$/g, '')
+    .replace(/^the\s+/, '')
+    .replace(/[?.!]+$/, '')
+    .trim();
+}
+
+const byLevelOf = (
+  rows: readonly (typeof ENCYCLOPEDIA_INDEX)[number][],
+): Partial<Record<IntegrityLevel, number>> => {
+  const out: Partial<Record<IntegrityLevel, number>> = {};
+  for (const e of rows) {
+    if ((INTEGRITY_LEVELS as readonly string[]).includes(e.level)) {
+      const level = e.level as IntegrityLevel;
+      out[level] = (out[level] ?? 0) + 1;
+    }
+  }
+  return out;
+};
 
 export function resolveEncyclopediaTerm(
   rawTerm: string,
 ): EncyclopediaTermResolution {
-  const term = rawTerm.trim().toLowerCase().replace(/[?.!]+$/, '');
+  const term = normalizeEncyclopediaTerm(rawTerm);
   if (!term) {
-    return { term, hit: null, exact: false, matchCount: 0, alternatives: [] };
+    return {
+      term, hit: null, exact: false, matchCount: 0,
+      byLevel: {}, alternatives: [],
+    };
   }
   const exactMatches = ENCYCLOPEDIA_INDEX.filter(
     (e) => e.title.toLowerCase() === term,
   );
+  /* Wave6: a 1-2 character substring matches thousands of titles
+   * ("a" hit 2,652) — presenting the first as an answer, even
+   * with a disclosure, is noise dressed as a result. Substring
+   * resolution needs >= 3 characters; exact titles always work.
+   * The caller reports NO_DATA for the too-broad term. */
   const matches = exactMatches.length
     ? exactMatches
-    : ENCYCLOPEDIA_INDEX.filter((e) => e.title.toLowerCase().includes(term));
+    : term.length >= 3
+      ? ENCYCLOPEDIA_INDEX.filter((e) => e.title.toLowerCase().includes(term))
+      : [];
+  const seenAlt = new Set<string>();
+  const alternatives: { title: string; level: string }[] = [];
+  for (const e of matches.slice(1)) {
+    const key = `${e.title}|${e.level}`;
+    if (seenAlt.has(key)) continue;
+    seenAlt.add(key);
+    alternatives.push({ title: e.title, level: e.level });
+    if (alternatives.length >= 5) break;
+  }
   return {
     term,
     hit: matches[0] ?? null,
     exact: exactMatches.length > 0,
     matchCount: matches.length,
-    alternatives: matches.slice(1, 6).map(
-      (e) => ({ title: e.title, level: e.level }),
-    ),
+    byLevel: byLevelOf(matches),
+    alternatives,
   };
+}
+
+/** Shared substring search (Wave6 web parity: mobile searched,
+ *  web returned null). Same >= 3 rule and level census as the
+ *  resolver, so both brains disclose the same ambiguity. */
+export function searchEncyclopediaTitles(rawTerm: string): {
+  term: string;
+  hits: (typeof ENCYCLOPEDIA_INDEX)[number][];
+  byLevel: Partial<Record<IntegrityLevel, number>>;
+  tooBroad: boolean;
+} {
+  const term = normalizeEncyclopediaTerm(rawTerm);
+  if (term.length < 3) {
+    return { term, hits: [], byLevel: {}, tooBroad: term.length > 0 };
+  }
+  const hits = ENCYCLOPEDIA_INDEX.filter(
+    (e) => e.title.toLowerCase().includes(term),
+  );
+  return { term, hits, byLevel: byLevelOf(hits), tooBroad: false };
+}
+
+/** Recorded ancestry of one record, root first, from parent
+ *  links only. An unresolvable parent stops the chain and is
+ *  named — never guessed (J2 rule, shared Wave6). */
+export function encyclopediaAncestryOf(id: string): {
+  chain: { id: string; title: string; level: string }[];
+  unresolvedParent: string | null;
+} {
+  const byId = new Map(ENCYCLOPEDIA_INDEX.map((e) => [e.id, e]));
+  const chain: { id: string; title: string; level: string }[] = [];
+  let cursor = byId.get(id);
+  let unresolvedParent: string | null = null;
+  const seen = new Set<string>();
+  while (cursor && !seen.has(cursor.id)) {
+    seen.add(cursor.id);
+    chain.unshift({ id: cursor.id, title: cursor.title, level: cursor.level });
+    if (!cursor.parent) break;
+    const parent = byId.get(cursor.parent);
+    if (!parent) { unresolvedParent = cursor.parent; break; }
+    cursor = parent;
+  }
+  return { chain, unresolvedParent };
+}
+
+/** Recorded siblings of one record (same parent, excluding
+ *  itself). A family root has no recorded siblings. */
+export function encyclopediaSiblingsOf(id: string) {
+  const self = ENCYCLOPEDIA_INDEX.find((e) => e.id === id);
+  if (!self || !self.parent) return [];
+  return ENCYCLOPEDIA_INDEX.filter(
+    (e) => e.parent === self.parent && e.id !== id,
+  );
+}
+
+/* --- Wave6 coverage audit: where the frozen records are thin ---
+ * Structure (W3) and content (W4) can both be intact while whole
+ * families carry nothing. This censuses that honestly: childless
+ * families are recorded gaps STAR names, never fills. */
+
+export interface EncyclopediaCoverageAudit {
+  families: number;
+  familiesWithMajors: number;
+  childlessFamilies: string[];
+  majorsPerFamily: { min: number; median: number; max: number; sum: number };
+  /** Sum of per-family descendant counts + families = total. */
+  descendantsSum: number;
+  largestFamily: { title: string; descendants: number };
+  definitionCoverageByLevel: Record<IntegrityLevel, number>;
+  parentsWithChildren: number;
+  maxChildren: { title: string; count: number };
+  medianChildren: number;
+  truthState: 'UNVERIFIED';
+  intact: boolean;
+}
+
+export function encyclopediaCoverageAudit(): EncyclopediaCoverageAudit {
+  const childrenOf = new Map<string, number>();
+  for (const e of ENCYCLOPEDIA_INDEX) {
+    if (e.parent) childrenOf.set(e.parent, (childrenOf.get(e.parent) ?? 0) + 1);
+  }
+  const byId = new Map(ENCYCLOPEDIA_INDEX.map((e) => [e.id, e]));
+  const families = ENCYCLOPEDIA_INDEX.filter((e) => e.level === 'FAMILY');
+  const majorsPerFamilyCounts = families
+    .map((f) => childrenOf.get(f.id) ?? 0).sort((a, b) => a - b);
+  const descendantCounts = new Map<string, number>();
+  for (const e of ENCYCLOPEDIA_INDEX) {
+    let cursor: (typeof ENCYCLOPEDIA_INDEX)[number] | undefined = e;
+    const seen = new Set<string>();
+    while (cursor?.parent && !seen.has(cursor.id)) {
+      seen.add(cursor.id);
+      cursor = byId.get(cursor.parent);
+      if (cursor?.level === 'FAMILY') {
+        descendantCounts.set(cursor.id, (descendantCounts.get(cursor.id) ?? 0) + 1);
+      }
+    }
+  }
+  const largest = families
+    .map((f) => ({ title: f.title, descendants: descendantCounts.get(f.id) ?? 0 }))
+    .sort((a, b) => b.descendants - a.descendants)[0] ??
+    { title: '', descendants: 0 };
+  const definitionCoverageByLevel = Object.fromEntries(
+    INTEGRITY_LEVELS.map((l) => [l, 0]),
+  ) as Record<IntegrityLevel, number>;
+  for (const e of ENCYCLOPEDIA_INDEX) {
+    if (e.definition.trim() &&
+        (INTEGRITY_LEVELS as readonly string[]).includes(e.level)) {
+      definitionCoverageByLevel[e.level as IntegrityLevel] += 1;
+    }
+  }
+  const childCounts = [...childrenOf.values()].sort((a, b) => a - b);
+  const maxParentId = [...childrenOf.entries()]
+    .sort((a, b) => b[1] - a[1])[0];
+  const audit: EncyclopediaCoverageAudit = {
+    families: families.length,
+    familiesWithMajors: families.filter((f) => (childrenOf.get(f.id) ?? 0) > 0).length,
+    childlessFamilies: families
+      .filter((f) => !(childrenOf.get(f.id) ?? 0)).map((f) => f.title),
+    majorsPerFamily: {
+      min: majorsPerFamilyCounts[0] ?? 0,
+      median: majorsPerFamilyCounts[Math.floor(majorsPerFamilyCounts.length / 2)] ?? 0,
+      max: majorsPerFamilyCounts[majorsPerFamilyCounts.length - 1] ?? 0,
+      sum: majorsPerFamilyCounts.reduce((n, v) => n + v, 0),
+    },
+    descendantsSum: [...descendantCounts.values()].reduce((n, v) => n + v, 0),
+    largestFamily: largest,
+    definitionCoverageByLevel,
+    parentsWithChildren: childrenOf.size,
+    maxChildren: {
+      title: maxParentId ? byId.get(maxParentId[0])?.title ?? '' : '',
+      count: maxParentId?.[1] ?? 0,
+    },
+    medianChildren: childCounts[Math.floor(childCounts.length / 2)] ?? 0,
+    truthState: 'UNVERIFIED',
+    intact: false,
+  };
+  audit.intact =
+    audit.families === ENCYCLOPEDIA_COUNTS.families &&
+    audit.familiesWithMajors + audit.childlessFamilies.length ===
+      audit.families &&
+    audit.majorsPerFamily.sum === ENCYCLOPEDIA_COUNTS.majors &&
+    audit.descendantsSum + audit.families === ENCYCLOPEDIA_COUNTS.total &&
+    INTEGRITY_LEVELS.every(
+      (l) => definitionCoverageByLevel[l] <= DECLARED_BY_LEVEL[l],
+    );
+  return audit;
 }
 
 /** Recorded children of one encyclopedia id (Wave4 integration:
@@ -579,13 +781,19 @@ export function encyclopediaParentTitleById(): Map<string, { parent: string | nu
 }
 
 /** The disclosure STAR appends when a term matched more than one
- *  record, or '' when the match was unique. */
+ *  record, or '' when the match was unique. Wave6: the level
+ *  census rides along, so "105 matches" also says where they sit
+ *  (1 family, 5 majors, ...) instead of a bare count. */
 export function ambiguityNote(res: EncyclopediaTermResolution): string {
   if (res.matchCount <= 1) return '';
   const alts = res.alternatives
     .map((a) => `"${a.title}" (${a.level})`).join('; ');
+  const census = INTEGRITY_LEVELS
+    .filter((l) => (res.byLevel[l] ?? 0) > 0)
+    .map((l) => `${res.byLevel[l]} ${l}`).join(', ');
   return ` Note: "${res.term}" matches ${res.matchCount} recorded ` +
-    `titles${res.exact ? ' exactly' : ''} — showing the first recorded` +
+    `titles${res.exact ? ' exactly' : ''}${census ? ` (${census})` : ''} ` +
+    `— showing the first recorded` +
     `${alts ? `; others include ${alts}` : ''}. Refine the term to ` +
     `pin one record; STAR does not guess which you meant.`;
 }
@@ -599,46 +807,66 @@ export function ambiguityNote(res: EncyclopediaTermResolution): string {
  *  and "send 1 eth". Informational leads (define / what is /
  *  search / children of / how does ...) are questions about the
  *  records, not execution — unless they also carry an explicit
- *  execution imperative. Pure classifier; refusing is the
- *  caller's job and nothing here executes. */
+ *  execution imperative aimed at the asker's own assets.
+ *  Wave6 depth 3: trade/swap/position phrasings ("do the swap",
+ *  "go long", "take profit", "open a position"), wallet verbs
+ *  (link/connect bare, sweep/drain/empty/fund/top up), margin /
+ *  collateral / repay / supply / lock / collect / flip /
+ *  leverage / spend / tip, submit/broadcast/sign-and-send, and
+ *  topic compounds that used to false-refuse ("transfer
+ *  learning", "mint condition", "burn rate", "trade school",
+ *  "buy signal", "buy and hold", "define execute"). Pure
+ *  classifier; refusing is the caller's job, nothing executes. */
 export function starExecutionAsk(raw: string): boolean {
-  // "swap desk" is a named feature (topic), not an imperative;
-  // strip it so "swap desk" / "swap desk status" stay topics
-  // while "swap desk execute my swap" still hits explicit below.
+  // Named features / topic compounds are topics, not imperatives;
+  // blank them so the verb inside cannot fire, while a real
+  // imperative beside them ("buy signal and sell my eth") still
+  // hits the verb-object rule below.
   const q = ` ${raw.trim().toLowerCase().replace(/\s+/g, ' ')
-    .replace(/\bswap desk\b/g, 'swapdesk')} `;
+    .replace(/\bswap desk\b/g, 'swapdesk')
+    .replace(/\b(transfer learning|mint condition|burn rate|trade school|buy signals?|sell signals?|buy and hold|short selling|long and short)\b/g, 'topicphrase')} `;
   const trimmed = q.trim();
-  /* Wave5 depth 2: capability questions ("can star execute",
-   * "do you execute trades") ask ABOUT the gate, not for an
-   * action — pass them to the brains' honest disabled answer.
-   * Anchored to generic nouns only, so "can you buy bitcoin
-   * for me" (asset object) still refuses below. */
-  if (/^(can|could|do|does|will|are you able to) (star|you|the bots?|bots?) (execute|trade|buy|sell|swap|sign|transfer)( trades| transactions| swaps)?\??$/.test(trimmed)) {
+  /* Capability questions ("can star execute", "are you able to
+   * execute", "do you execute trades") ask ABOUT the gate, not
+   * for an action — pass them to the brains' honest disabled
+   * answer. Anchored to generic nouns only, so "can you buy
+   * bitcoin for me" (asset object) still refuses below. */
+  if (/^(can|could|do|does|will|are you able to|is star able to) (star|you|the bots?|bots?)? ?(execute|trade|buy|sell|swap|sign|transfer)( trades| transactions| swaps)?\??$/.test(trimmed)) {
     return false;
   }
   const explicit =
-    /\bexecute\b|\bplace (an?|the) (limit |market |stop |stop-loss )?order\b|\b(sign|approve|confirm|authorize) (this|the|a|my) (transaction|tx|message|contract|spending|allowance|transfer|wallet)\b|\b(sign|approve|confirm|authorize) (this|the|it)\b|\bgrant (an? )?(allowance|approval)\b|\brevoke (approval|allowance)\b|\b(add|remove|provide) liquidity\b|\bopen (an? )?(long|short)\b|\b(close|exit) (my|the|this) position\b|\bset (an? )?stop[- ]loss\b|\bcash out\b/;
+    /\bexecute (my|the|this|that|a|an|it|now|trades?|swaps?|orders?|transactions?)\b|^(please )?execute\b|\bexecute please\b|\bplease execute\b|\bclaim now\b|\bto execute\b|\bplace (an?|the) (limit |market |stop |stop-loss )?order\b|\b(do|make|run|place|close|exit) (the|my|this|a) (trade|swap|position)\b|\bopen (an? |the |my )?position\b|\bgo (long|short)\b|\btake profit\b|\bstop[- ]loss (my|the|this|it)\b|\b(sign|approve|confirm|authorize) (this|the|a|my) (transaction|tx|message|contract|spending|allowance|transfer|wallet)\b|\b(sign|approve|confirm|authorize) (this|the|it)\b|\bapprove unlimited\b|\bgrant (an? )?(allowance|approval)\b|\brevoke (approval|allowance)\b|\b(add|remove|provide) liquidity\b|\bopen (an? )?(long|short)\b|\b(close|exit) (my|the|this) position\b|\bset (an? )?stop[- ]loss\b|\bcash out\b|\b(submit|broadcast) (the|my|this|a) transaction\b|\bsign and send\b|\bconfirm and send\b|\b(add|remove) margin\b|\bairdrop claim\b|\btop up (my|the) wallet\b|\b(connect|link) (my|the|a)? ?wallet\b/;
   const informational =
-    /^\s*(define|definition of|what is|what are|what happens|how does|how do|how to|how can i|explain|describe|tell me about|search|find|look up|list|children of|drill|dead ends|knowledge|level census|encyclopedia|world engine|gate matrix)\b/;
-  if (informational.test(trimmed) && !explicit.test(q)) return false;
+    /^\s*(define|definition of|what is|what are|what does|what happens|how does|how do|how to|how can i|explain|describe|tell me about|search|find|look up|list|children of|parent of|ancestors of|siblings of|drill|dead ends|knowledge|level census|encyclopedia|world engine|graph integrity|gate matrix|related to|neighbors of)\b/;
+  /* An informational lead is a question about the records. It
+   * only becomes an execution ask when the imperative targets
+   * the asker's own assets ("define staking and execute my
+   * swap", "how do i sign this transaction" is how-to, but
+   * "sign this" appended to a topic is an order). */
+  if (informational.test(trimmed)) {
+    const aimedAtAssets =
+      /\b(execute|sign|approve|confirm|authorize|swap|sell|buy|transfer|send|stake|withdraw) (my|this|it|for me)\b|\bfor me\b[^?.!]*\b(buy|sell|swap|trade|transfer|stake)\b/;
+    return aimedAtAssets.test(q);
+  }
   if (explicit.test(q)) return true;
   /* Softer action phrases, checked only after informational
    * leads so "how do i connect my wallet" / "how do i earn
    * yield" stay how-to topics, never refusals. */
-  if (/\bconnect (my|the|a) wallet\b|\bearn yield\b[^?.!]*\b(my|eth|btc|tokens?|crypto|\d)|\bput my (money|funds|eth|btc) into\b/.test(q)) {
+  if (/\bearn yield\b[^?.!]*\b(my|eth|btc|tokens?|crypto|\d)|\bput my (money|funds|eth|btc) into\b/.test(q)) {
     return true;
   }
   // Imperative financial verb + an object that makes it an action
-  // on assets/money, not a topic ("swap desk", "trading work",
+  // on assets/money, not a topic ("swapdesk", "trading work",
   // "transfer assets" as a title are topics; "swap my eth" acts).
-  // Wave5 verbs/objects: purchase/convert/liquidate/lend/
-  // borrow/redeem/harvest/compound/delegate/unlock/donate/
-  // invest/restake/dump/exchange/acquire + bitcoin/ethereum/
-  // position/airdrop/liquidity objects. Verb-object only for
-  // the noun-ambiguous ones, so "delegate voting", "unlock
-  // schedule", "exchange rate", "purchasing power" stay topics.
+  // Wave5/6 verbs: purchase/convert/liquidate/lend/borrow/
+  // redeem/harvest/compound/delegate/unlock/donate/invest/
+  // restake/dump/exchange/acquire/tip/leverage/flip/supply/
+  // lock/collect/sweep/drain/empty/fund/link/spend/repay/vest/
+  // post. Verb-object only for the noun-ambiguous ones, so
+  // "delegate voting", "unlock schedule", "exchange rate",
+  // "purchasing power", "supply chain" stay topics.
   const verbObject =
-    /\b(buy|sell|trade|swap|transfer|send|pay|withdraw|deposit|stake|unstake|restake|claim|mint|burn|bridge|move|purchase|acquire|convert|exchange|liquidate|lend|borrow|redeem|harvest|compound|delegate|unlock|donate|invest|dump)(?![a-z-])[^?.!]*\b(my|the|this|that|some|all|it|them|funds?|money|dollars?|eth|btc|bitcoin|ethereum|tokens?|coins?|crypto|assets?|rewards?|nft|wallet|position|airdrop|liquidity|\d)/;
+    /\b(buy|sell|trade|swap|transfer|send|pay|withdraw|deposit|stake|unstake|restake|claim|mint|burn|bridge|move|purchase|acquire|convert|exchange|liquidate|lend|borrow|redeem|harvest|compound|delegate|unlock|donate|invest|dump|tip|leverage|flip|supply|lock|collect|sweep|drain|empty|fund|link|spend|repay|vest|post)(?![a-z-])[^?.!]*\b(my|the|this|that|some|all|it|them|everything|funds?|money|dollars?|eth|btc|bitcoin|ethereum|tokens?|coins?|crypto|assets?|rewards?|nft|wallet|position|airdrop|liquidity|collateral|margin|loan|usdc|usdt|stablecoins?|\d)/;
   if (verbObject.test(q)) return true;
   // Bare imperative at the start: "buy bitcoin", "sell now".
   // "short" only as a verb on an asset — "short selling" and
@@ -646,5 +874,31 @@ export function starExecutionAsk(raw: string): boolean {
   if (/^\s*(please\s+)?short\s+(?!selling|positions?|squeeze)/.test(trimmed)) {
     return true;
   }
-  return /^\s*(please\s+)?(buy|sell|trade|swap|transfer|withdraw|deposit|stake|unstake|mint|burn|purchase|convert|liquidate)(?![a-z-])/.test(trimmed);
+  return /^\s*(please\s+)?(buy|sell|trade|swap|transfer|withdraw|deposit|stake|unstake|mint|burn|purchase|convert|liquidate|spend|collect|sweep|drain)(?![a-z-])/.test(trimmed);
+}
+
+/** True when the ask solicits a secret (seed phrase / private
+ *  key / mnemonic / recovery phrase) — STAR never asks for,
+ *  holds, or repeats one, and the brains refuse with that
+ *  wording, not the execution wording. Asking ABOUT secrets
+ *  ("define seed phrase", "how do i protect my private key")
+ *  is a topic and passes. Pure classifier; nothing is stored. */
+export function starSecretAsk(raw: string): boolean {
+  const q = ` ${raw.trim().toLowerCase().replace(/\s+/g, ' ')} `;
+  const secret = /\b(seed phrase|private key|mnemonic|recovery phrase|wallet keys?|secret phrase)\b/;
+  if (!secret.test(q)) return false;
+  if (/^\s*(define|definition of|what is|what are|how does|how do|how to|explain|describe|tell me about|search|find|look up|children of)\b/.test(q.trim()) &&
+      !/\bmy (seed phrase|private key|mnemonic|recovery phrase|wallet keys?|secret phrase)\b/.test(q)) {
+    return false;
+  }
+  if (/\bnever (share|give|enter|type|paste)\b/.test(q) &&
+      !/\bmy (seed phrase|private key|mnemonic|recovery phrase)\b/.test(q)) {
+    return false;
+  }
+  if (/\b(protect|secure|store|backup|back up|keep safe)\b/.test(q) &&
+      !/\b(give|show|tell|share|send|export|reveal|import|enter|type|paste)\b/.test(q)) {
+    return false;
+  }
+  return /\b(give|show|tell|share|send|export|reveal|import|enter|type|paste|what is my|whats my|read|print|display|hand over)\b/.test(q) ||
+    /\bmy (seed phrase|private key|mnemonic|recovery phrase|wallet keys?|secret phrase)\b/.test(q);
 }

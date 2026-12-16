@@ -110,7 +110,9 @@ export function useAppSearch(args: {
             groups: [],
             totalHits: 0,
             indexed: { screen: 0, workspace: 0, encyclopedia: 0, angel: 0, tribe: 0, earnings: 0, api: 0 },
-            state: 'EMPTY_QUERY' as const,
+            // Not EMPTY_QUERY / NO_DATA: the index has not been
+            // searched and the zero denominators claim nothing.
+            state: 'INDEX_NOT_LOADED' as const,
           },
     [deepModule, searchQuery],
   );
@@ -121,19 +123,35 @@ export function useAppSearch(args: {
   const [deepCursor, setDeepCursor] = useState<number>(0);
   const [deepDetail, setDeepDetail] = useState<SearchHit | null>(null);
   useEffect(() => { setDeepCursor(0); setDeepDetail(null); }, [searchQuery]);
+  // Honest state copy from the lazy module itself (denominators
+  // derived there, never literals in the field). Null until the
+  // index loads — the field then claims no denominator at all.
+  const deepStateCopy = useMemo(
+    () => (deepModule ? deepModule.describeSearchState(deepResults) : null),
+    [deepModule, deepResults],
+  );
+  // Named fallback notice when a hit's recorded target is not a
+  // known world (web parity with mobile CommandBar) — never a
+  // silent cast of an unknown string into the shell.
+  const [searchNotice, setSearchNotice] = useState<string | null>(null);
 
   const selectDeepResult = (hit: SearchHit) => {
-    const world = hit.targetWorld as WorldId;
+    const resolved = deepModule
+      ? deepModule.resolveSearchTarget(hit.targetWorld, WORLDS.map((w) => w.id))
+      : { world: 'globe', known: false, notice: 'Record index not loaded — showing World Globe instead.' };
+    const world = resolved.world as WorldId;
     if (!visibleWorlds.some((w) => w.id === world)) setViewMode('All');
     setActiveWorld(world);
-    if (hit.focusId) setWorkspaceFocus(hit.focusId);
+    if (hit.focusId && resolved.known) setWorkspaceFocus(hit.focusId);
+    setSearchNotice(resolved.notice);
     setSearchQuery('');
     setSearchFocus(false);
     setPhoneSearchOpen(false);
     setDeepDetail(null);
   };
 
-  /** Web scope: a query becomes a DuckDuckGo search (keyless), a typed
+  /** Web scope: a query becomes a manual web-leg search (provider
+   *  seam: search-web-leg, keyless link-out), a typed
    *  address becomes the page itself. Either way the page opens in a
    *  real browser tab and the cockpit keeps a tab for it below the
    *  bar, ready to pin. */
@@ -214,7 +232,7 @@ export function useAppSearch(args: {
     });
 
   /** Re-open a tab. A search tab re-runs its stored query (the
-   *  DuckDuckGo URL is rebuilt from the query — results live on the
+   *  web-leg URL is rebuilt from the query — results live on the
    *  search page itself, never invented here); a page tab re-opens
    *  its stored address. */
   const reopenWebTab = (tab: WebTab) => {
@@ -272,5 +290,5 @@ export function useAppSearch(args: {
     }
   };
 
-  return { searchQuery, setSearchQuery, searchFocus, setSearchFocus, phoneSearchOpen, setPhoneSearchOpen, searchScope, setSearchScope, webTabs, pinnedCurrency, setPinnedCurrency, amountPanel, setAmountPanel, voiceState, setVoiceState, workspaceFocus, setWorkspaceFocus, searchResults, selectSearchResult, workspaceResults, selectWorkspaceResult, deepResults, deepFlat, deepLoading, deepLoadFailed, deepCursor, setDeepCursor, deepDetail, setDeepDetail, selectDeepResult, openWebTab, togglePinTab, moveWebTab, reopenWebTab, closeWebTab, startVoice };
+  return { searchQuery, setSearchQuery, searchFocus, setSearchFocus, phoneSearchOpen, setPhoneSearchOpen, searchScope, setSearchScope, webTabs, pinnedCurrency, setPinnedCurrency, amountPanel, setAmountPanel, voiceState, setVoiceState, workspaceFocus, setWorkspaceFocus, searchResults, selectSearchResult, workspaceResults, selectWorkspaceResult, deepResults, deepFlat, deepLoading, deepLoadFailed, deepStateCopy, searchNotice, setSearchNotice, deepCursor, setDeepCursor, deepDetail, setDeepDetail, selectDeepResult, openWebTab, togglePinTab, moveWebTab, reopenWebTab, closeWebTab, startVoice };
 }

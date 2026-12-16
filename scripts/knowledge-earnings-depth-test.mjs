@@ -55,14 +55,14 @@ for (const level of ex.ENCYCLOPEDIA_LEVELS) {
     list.find((i) => i.key === 'external-verification')?.state === 'MISSING' &&
     list.find((i) => i.key === 'provenance')?.state === 'RECORDED');
 }
-check('family checklist shows the missing definition as MISSING',
+check('family checklist shows the recorded Batch A definition (Wave7 D)',
   ex.verificationChecklist(family.id)
-    .find((i) => i.key === 'definition')?.state === 'MISSING');
+    .find((i) => i.key === 'definition')?.state === 'RECORDED');
 
 /* Queue: concrete gaps only, ordered by descendant count. */
 const queue = ex.verificationQueue(25);
-check('queue counts the 28 definition-less families',
-  queue.byReason.NO_DEFINITION_RECORDED >= 28);
+check('queue has no definition gaps (family definitions restored, Wave7 D)',
+  (queue.byReason.NO_DEFINITION_RECORDED ?? 0) === 0);
 check('queue ordered by descendant total descending',
   queue.items.every((it, i) => i === 0 || queue.items[i - 1].descendantTotal >= it.descendantTotal));
 check('every queued record carries a reason',

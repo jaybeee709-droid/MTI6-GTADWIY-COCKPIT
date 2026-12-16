@@ -228,16 +228,30 @@ async function requireControlPlaneAuth(req) {
 function readControlPlaneUrl() {
   const env = typeof process !== "undefined" && process.env ? process.env : {};
   const v = env.MTI6_CONTROL_PLANE_URL || env.VITE_MTI6_CONTROL_PLANE_URL;
-  return typeof v === "string" && v.length > 0 ? v.replace(/\/+$/, "") : null;
+  return typeof v === "string" && v.trim().length > 0 ? v.trim().replace(/\/+$/, "") : null;
+}
+
+// The owner session token is sent to this URL: only https (or
+// loopback http for local development), no embedded credentials,
+// query, or fragment. Anything else fails closed.
+function validControlPlaneUrl(raw) {
+  if (typeof raw !== "string" || raw.trim().length === 0) return null;
+  let url;
+  try { url = new URL(raw.trim()); } catch { return null; }
+  const loopback = url.hostname === "localhost" || url.hostname === "127.0.0.1" || url.hostname === "[::1]";
+  if ((url.protocol !== "https:" && !(url.protocol === "http:" && loopback)) ||
+      url.username || url.password || url.search || url.hash) return null;
+  return url.href.replace(/\/+$/, "");
 }
 
 export async function requireOwnerSessionForBrowserFetch(req, deps = {}) {
   const auth = req && req.headers ? (req.headers.get("Authorization") || "") : "";
   const token = auth.startsWith("Bearer ") ? auth.slice("Bearer ".length) : "";
-  if (!token) return { allowed: false, code: "AUTH_REQUIRED", reason: "browser.fetch requires a valid owner session." };
-  const cpUrl = deps.controlPlaneUrl !== undefined ? deps.controlPlaneUrl : readControlPlaneUrl();
+  if (!token || token.length > 8192 || /\s/.test(token)) return { allowed: false, code: "AUTH_REQUIRED", reason: "browser.fetch requires a valid owner session." };
+  const cpUrl = validControlPlaneUrl(deps.controlPlaneUrl !== undefined ? deps.controlPlaneUrl : readControlPlaneUrl());
   if (!cpUrl) return { allowed: false, code: "AUTH_REQUIRED", reason: "Control Plane is not configured for session verification." };
   const fetchImpl = deps.fetchImpl ?? globalThis.fetch;
+  if (typeof fetchImpl !== "function") return { allowed: false, code: "AUTH_REQUIRED", reason: "Owner session could not be verified." };
   let res;
   try {
     res = await fetchImpl(cpUrl, {
@@ -305,7 +319,8 @@ const APP_LOCK_HASH_HEX_RE = /^[0-9a-fA-F]{64}$/;
 // missing secret, malformed hash, wrong password — with no reason, so
 // the caller cannot learn which part failed.
 function verifyAppLockPassword(password) {
-  const storedHash = readAppLockHash();
+  const rawHash = readAppLockHash();
+  const storedHash = rawHash !== null ? rawHash.trim() : null;
   if (storedHash !== null && APP_LOCK_HASH_HEX_RE.test(storedHash)) {
     const expected = Buffer.from(storedHash, "hex");
     const actual = createHash("sha256").update(password, "utf8").digest();
@@ -313,7 +328,10 @@ function verifyAppLockPassword(password) {
     return timingSafeEqual(expected, actual);
   }
   const storedPassword = readAppLockPassword();
-  if (storedPassword === null) return false;
+  // A whitespace-only stored password is a misconfiguration, not
+  // a guessable one-space password: configured (lock stays up),
+  // never verifiable.
+  if (storedPassword === null || storedPassword.trim().length === 0) return false;
   const expected = createHash("sha256").update(storedPassword, "utf8").digest();
   const actual = createHash("sha256").update(password, "utf8").digest();
   if (expected.length !== actual.length) return false;
@@ -665,8 +683,16 @@ export default async (req) => {
     case "browser.fetch": {
       const session = await requireOwnerSessionForBrowserFetch(req);
       if (!session.allowed) return fail(session.code, session.reason, 401, "browser");
-      const payload = body.payload === undefined ? {} : body.payload;
-      return handleBrowserFetch(payload);
+      // Wave9 shadow boundary: Stage 0 is SHADOW / OBSERVE only
+      // (Daniel 2026-12-08) — verdicts recorded client-side,
+      // execution withheld, NO live fetch. An owner session alone
+      // is not the live-fetch ruling, so the gateway refuses
+      // execution here even for an authenticated caller.
+      // handleBrowserFetch remains the hardened internal seam
+      // (allowlist/SSRF/cap, injected-deps tested) for the day
+      // Daniel separately rules live fetch; wiring it back is
+      // that ruling's build, not a config flip.
+      return fail("REFUSED_NOT_STAGE_0", "Browser Stage 0 is shadow/observe only — execution withheld, no live fetch ran. Live fetch needs a separate Daniel ruling.", 403, "browser");
     }
     case "fx.rates": {
       const payload = body.payload === undefined ? {} : body.payload;

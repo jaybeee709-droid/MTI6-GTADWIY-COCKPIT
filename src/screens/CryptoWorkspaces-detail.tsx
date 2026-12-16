@@ -24,6 +24,7 @@ import { Dex58ImmersiveShell } from './Dex58ImmersiveShell';
 import { WorkspaceModeBar } from './WorkspaceLivePanels';
 import { Dex58GatedLegPanel } from './Dex58GatedLegPanel';
 import { recordWorkspaceVisit } from '../crypto-progress';
+import { CryptoWorkspaceDepthPanel } from './CryptoWorkspaceDepthPanel';
 
 export const majorTitle = (id: string): string =>
   CANONICAL_60.find((m) => m.id === id)?.title ?? id;
@@ -115,6 +116,11 @@ export const WorkspaceDetail: React.FC<{
           canonical Tribe presents in rotation, Angel support on
           security screens. Presentation only — no role assigned. */}
       <WorkspaceBotPresenter id={id} />
+
+      {/* Wave7 lane B: observation depth on EVERY workspace (58/58)
+          — recorded brief, checklist, related joins. Observation
+          only; execution DISABLED; no live figure derived here. */}
+      <CryptoWorkspaceDepthPanel id={id} onOpen={onOpen} majorTitle={majorTitle} />
 
       {/* Phase 2 foundation wiring: built workspaces (registry status PARTIAL)
           delegate their whole content to the shared WorkspaceSurface, which

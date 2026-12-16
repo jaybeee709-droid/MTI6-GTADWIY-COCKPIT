@@ -53,6 +53,7 @@
 
 import { resolvePrincipalAlias, samePrincipalId } from './principal-aliases';
 import { CONSTITUTION_TRIBE_ORDER, APPROVED_ANGEL_BARE_IDS } from './principal-registry';
+import { SECRET_PATTERN, recordSafeText } from './secret-pattern';
 
 export const PERMISSION_VERBS = ['READ', 'WRITE', 'EXECUTE'] as const;
 export type PermissionVerb = (typeof PERMISSION_VERBS)[number];
@@ -138,17 +139,20 @@ export function isStage0BrowserFetchCheck(
   input: PermissionCheckInput,
   capabilityName?: string,
 ): boolean {
+  if (!input || typeof input !== 'object' || !input.actor || typeof input.actor !== 'object') return false;
   if (!['owner', 'star', 'browser-session'].includes(input.actor.kind)) return false;
-  if (!input.actor.id || !input.actor.id.trim()) return false;
+  if (typeof input.actor.id !== 'string' || !input.actor.id.trim()) return false;
   if (input.verb !== 'READ' || input.domain !== 'browser-automation') return false;
   if (capabilityName !== undefined && capabilityName !== STAGE_0_BROWSER_FETCH_CAPABILITY) return false;
-  if (input.resource?.kind !== STAGE_0_BROWSER_FETCH_CAPABILITY || !input.resource.id.trim()) return false;
+  if (input.resource?.kind !== STAGE_0_BROWSER_FETCH_CAPABILITY || typeof input.resource.id !== 'string' || !input.resource.id.trim()) return false;
   if (input.context?.callingComponent !== 'Browser Manager') return false;
   const scope = input.scope;
-  if (!scope) return false;
+  if (!scope || typeof scope !== 'object' || !scope.actor || typeof scope.actor !== 'object') return false;
   if (scope.actor.kind !== input.actor.kind || !samePrincipalId(scope.actor.id ?? null, input.actor.id ?? null)) return false;
-  if (!scope.toolSet.includes(STAGE_0_BROWSER_FETCH_CAPABILITY)) return false;
-  if (!scope.accessKinds.includes('READ')) return false;
+  // String arrays only: a bare string's .includes is substring
+  // matching ('browser-fetch-evil' contains 'browser-fetch').
+  if (!Array.isArray(scope.toolSet) || !scope.toolSet.includes(STAGE_0_BROWSER_FETCH_CAPABILITY)) return false;
+  if (!Array.isArray(scope.accessKinds) || !scope.accessKinds.includes('READ')) return false;
   if (scope.accessKinds.includes('WRITE') || scope.accessKinds.includes('EXECUTE')) return false;
   const bound = input.context?.missionId ?? input.context?.workId ?? null;
   if (!scope.missionBinding || scope.missionBinding !== bound) return false;
@@ -506,8 +510,13 @@ export interface PermissionVerdict {
 /* ------------------------------------------------------------------ */
 
 export function isOwnerActor(actor: ActorRef): boolean {
-  return actor.kind === 'owner';
+  return !!actor && typeof actor === 'object' && actor.kind === 'owner';
 }
+
+const isFiniteMs = (v: unknown): v is number =>
+  typeof v === 'number' && Number.isFinite(v) && v >= 0;
+const isNonBlank = (v: unknown): v is string =>
+  typeof v === 'string' && v.trim().length > 0;
 
 /** The level a check requires, from verb + domain + write
  *  category. Financial WRITE is preparation only and needs
@@ -519,6 +528,15 @@ export function requiredLevelFor(
   domain: PermissionDomain,
   writeCategory: WriteCategory | null,
 ): PermissionLevel {
+  // Wave9 fail-closed: an unknown verb/domain/category requires
+  // OWNER_ONLY (which no non-owner can hold), never a default
+  // READ/READ_WRITE. Previously a bogus domain resolved to an
+  // undefined held level whose rank comparison was false, and
+  // the check ALLOWed by "domain default (undefined)".
+  if (!(PERMISSION_DOMAINS as readonly string[]).includes(domain)) return 'OWNER_ONLY';
+  if (!(PERMISSION_VERBS as readonly string[]).includes(verb)) return 'OWNER_ONLY';
+  if (writeCategory !== null && writeCategory !== undefined &&
+      !(WRITE_CATEGORIES as readonly string[]).includes(writeCategory)) return 'OWNER_ONLY';
   if (domain === 'money-movement') return 'OWNER_ONLY';
   if (verb === 'READ') return 'READ';
   if (verb === 'EXECUTE') return 'EXECUTE_APPROVAL';
@@ -533,7 +551,8 @@ export function requiredLevelFor(
  *  approval level and the actor is not the owner. */
 export function approvalRequiredFor(level: PermissionLevel, actor: ActorRef): boolean {
   if (isOwnerActor(actor)) return false;
-  return level === 'READ_WRITE_APPROVAL' || level === 'EXECUTE_APPROVAL';
+  if (!(PERMISSION_LEVELS as readonly string[]).includes(level)) return true;
+  return level === 'READ_WRITE_APPROVAL' || level === 'EXECUTE_APPROVAL' || level === 'OWNER_ONLY';
 }
 
 /** A token VALUE looks like a JWT (three base64url segments)
@@ -543,6 +562,7 @@ export function approvalRequiredFor(level: PermissionLevel, actor: ActorRef): bo
  *  is not logged, not stored, not returned. */
 export function looksLikeTokenValue(value: string): boolean {
   if (typeof value !== 'string' || value.length === 0) return false;
+  if (SECRET_PATTERN.test(value)) return true;
   const parts = value.split('.');
   if (parts.length === 3 && parts.every((p) => p.length > 0)) return true;
   // Session/token handles minted by F1 carry these prefixes;
@@ -554,6 +574,7 @@ export function looksLikeTokenValue(value: string): boolean {
 /** Resolve legacy principal aliases (DAN → MANASSEH) in an
  *  actor reference. Owner ruling 2026-12-14. */
 export function canonicalActorRef(actor: ActorRef): ActorRef {
+  if (!actor || typeof actor !== 'object') return { kind: 'unknown' as ActorKind, id: null };
   return {
     ...actor,
     id: actor.kind === 'principal' ? resolvePrincipalAlias(actor.id ?? null) : actor.id,
@@ -562,8 +583,10 @@ export function canonicalActorRef(actor: ActorRef): ActorRef {
 }
 
 export function actorLabel(actor: ActorRef): string {
-  const id = actor.id ?? null;
-  return id ? `${actor.kind}:${id}` : actor.kind;
+  if (!actor || typeof actor !== 'object') return 'unknown';
+  const id = typeof actor.id === 'string' ? recordSafeText(actor.id) : null;
+  const kind = typeof actor.kind === 'string' ? recordSafeText(actor.kind) : 'unknown';
+  return id ? `${kind}:${id}` : kind;
 }
 
 function verdictIdFor(nowMs: number, counter: number): string {
@@ -584,38 +607,65 @@ function buildVerdict(
   verdictCounter += 1;
   const proceeded = outcome.verdict === 'ALLOW' || outcome.verdict === 'WOULD-DENY';
   const authority = input.authority ?? { kind: 'none' as AuthorityKind, ref: null };
+  // Wave9 record hygiene: the verdict + envelope are the shadow
+  // log. Every caller-supplied string recorded here passes the
+  // secret-shape marker, the mode is normalized (only an explicit
+  // 'enforce' is enforce — enforcement stays OFF on any malformed
+  // config), and bogus levels record as NONE held / OWNER_ONLY
+  // required rather than echoing an invented level.
+  const safe = (v: unknown): string | null =>
+    typeof v === 'string' ? recordSafeText(v) : null;
+  const safeDetail = SECRET_PATTERN.test(outcome.detail)
+    ? 'Refused; detail withheld because it was secret-shaped (value never recorded).'
+    : outcome.detail;
   return {
-    verdictId: verdictIdFor(nowMs, verdictCounter),
-    atMs: nowMs,
-    mode: config.mode,
+    verdictId: verdictIdFor(isFiniteMs(nowMs) ? nowMs : 0, verdictCounter),
+    atMs: isFiniteMs(nowMs) ? nowMs : 0,
+    mode: config?.mode === 'enforce' ? 'enforce' : 'observe',
     verdict: outcome.verdict,
     reason: outcome.reason,
-    detail: outcome.detail,
-    levelHeld,
-    levelRequired,
+    detail: safeDetail,
+    levelHeld: (PERMISSION_LEVELS as readonly string[]).includes(levelHeld) ? levelHeld : 'NONE',
+    levelRequired: (PERMISSION_LEVELS as readonly string[]).includes(levelRequired) ? levelRequired : 'OWNER_ONLY',
     scopePartFailed: extra.scopePartFailed ?? null,
-    ownerGatedClass: extra.ownerGatedClass ?? null,
+    ownerGatedClass:
+      extra.ownerGatedClass && (OWNER_GATED_CLASSES as readonly string[]).includes(extra.ownerGatedClass)
+        ? extra.ownerGatedClass
+        : null,
     envelope: {
       who: {
-        kind: input.actor.kind,
-        id: input.actor.id ?? null,
-        sessionRef: input.actor.sessionRef ?? null,
-        tokenRef: input.actor.tokenRef ?? null,
+        kind: safe(input.actor?.kind) ?? 'unknown',
+        id: safe(input.actor?.id),
+        sessionRef: safe(input.actor?.sessionRef),
+        tokenRef: safe(input.actor?.tokenRef),
       },
-      whichBot: input.actor.kind === 'star' ? 'star' : (input.actor.id ?? null),
-      whatTask: input.context?.workId ?? input.context?.missionId ?? null,
+      whichBot: input.actor?.kind === 'star' ? 'star' : safe(input.actor?.id),
+      whatTask: safe(input.context?.workId ?? input.context?.missionId),
       whichCapability: {
-        domain: input.domain,
-        verb: input.verb,
-        category: input.writeCategory ?? null,
+        domain: safe(input.domain) ?? 'unknown',
+        verb: safe(input.verb) ?? 'unknown',
+        category: safe(input.writeCategory),
       },
-      whichData: input.resource ? { kind: input.resource.kind, id: input.resource.id } : null,
-      whatAuthority: { kind: authority.kind, ref: authority.ref ?? null },
-      whatCost: input.context?.costEstimate ?? {
-        amount: null,
-        currency: 'USD',
-        basis: 'estimate — no measured spend',
+      whichData: input.resource
+        ? { kind: safe(input.resource.kind) ?? 'unknown', id: safe(input.resource.id) ?? '(unrecorded)' }
+        : null,
+      whatAuthority: {
+        kind: (['owner-session', 'grant', 'approval-card', 'temp-permission', 'domain-default', 'none'] as string[]).includes(authority.kind)
+          ? authority.kind
+          : 'none',
+        ref: safe(authority.ref),
       },
+      whatCost: (() => {
+        const c = input.context?.costEstimate;
+        if (!c || typeof c !== 'object') {
+          return { amount: null, currency: 'USD', basis: 'estimate — no measured spend' };
+        }
+        return {
+          amount: typeof c.amount === 'number' && Number.isFinite(c.amount) ? c.amount : null,
+          currency: safe(c.currency) ?? 'USD',
+          basis: safe(c.basis) ?? 'estimate — no measured spend',
+        };
+      })(),
       whatResult: {
         verdict: outcome.verdict,
         rule: outcome.reason ?? 'allowed',
@@ -633,7 +683,10 @@ function buildVerdict(
 function denyForMode(
   mode: 'observe' | 'enforce',
 ): Verdict {
-  return mode === 'observe' ? 'WOULD-DENY' : 'DENY';
+  // Enforcement OFF is the default: only an explicit 'enforce'
+  // produces DENY. A malformed mode previously fell through to
+  // DENY — a config typo silently flipping enforcement on.
+  return mode === 'enforce' ? 'DENY' : 'WOULD-DENY';
 }
 
 /* ------------------------------------------------------------------ */
@@ -655,15 +708,31 @@ export function checkScope(
   input: PermissionCheckInput,
   opts: { nowMs: number; missionTerminal: boolean; capabilityName: string },
 ): ScopeCheck {
+  // Wave9 malformed scope fail-closed: string toolSet/accessKinds
+  // (substring matching), NaN time bounds (read as live forever),
+  // and a NaN clock all refuse instead of matching.
+  if (
+    !scope || typeof scope !== 'object' || !scope.actor || typeof scope.actor !== 'object' ||
+    !input || typeof input !== 'object' || !input.actor || typeof input.actor !== 'object' ||
+    !opts || typeof opts !== 'object' || !isFiniteMs(opts.nowMs) ||
+    typeof opts.missionTerminal !== 'boolean' || !isNonBlank(opts.capabilityName) ||
+    !Array.isArray(scope.toolSet) || !scope.toolSet.every((t) => typeof t === 'string') ||
+    !Array.isArray(scope.accessKinds) || !scope.accessKinds.every((t) => typeof t === 'string') ||
+    (scope.notBeforeMs != null && !isFiniteMs(scope.notBeforeMs)) ||
+    (scope.notAfterMs != null && !isFiniteMs(scope.notAfterMs)) ||
+    (scope.notBeforeMs != null && scope.notAfterMs != null && scope.notAfterMs < scope.notBeforeMs)
+  ) {
+    return { ok: false, failedPart: 'actor', detail: 'Malformed scope — a scope whose shape cannot be checked does not match.' };
+  }
   if (scope.actor.kind !== input.actor.kind || !samePrincipalId(scope.actor.id ?? null, input.actor.id ?? null)) {
     return { ok: false, failedPart: 'actor', detail: 'The scope belongs to a different actor; a scope does not transfer between workers.' };
   }
   if (!scope.toolSet.includes(opts.capabilityName)) {
-    return { ok: false, failedPart: 'tool-set', detail: `The capability '${opts.capabilityName}' is outside the scope's tool set.` };
+    return { ok: false, failedPart: 'tool-set', detail: 'The capability is outside the scope\'s tool set.' };
   }
   const accessKind = input.verb;
-  if (!scope.accessKinds.includes(accessKind)) {
-    return { ok: false, failedPart: 'access-kinds', detail: `The scope does not include ${accessKind}; a scope naming READ does not authorize a WRITE check.` };
+  if (!(PERMISSION_VERBS as readonly string[]).includes(accessKind) || !scope.accessKinds.includes(accessKind)) {
+    return { ok: false, failedPart: 'access-kinds', detail: 'The scope does not include the requested access kind; a scope naming READ does not authorize a WRITE check.' };
   }
   const bound = input.context?.missionId ?? input.context?.workId ?? null;
   if (scope.missionBinding !== bound) {
@@ -686,6 +755,14 @@ export function checkScope(
  *  whether `next` is a narrowing of `prev`; a widening is
  *  refused as a new grant. */
 export function isScopeNarrowing(prev: ScopeRef, next: ScopeRef): boolean {
+  if (!prev || typeof prev !== 'object' || !next || typeof next !== 'object' ||
+      !prev.actor || !next.actor ||
+      !Array.isArray(prev.toolSet) || !Array.isArray(next.toolSet) ||
+      !Array.isArray(prev.accessKinds) || !Array.isArray(next.accessKinds) ||
+      (prev.notBeforeMs != null && !isFiniteMs(prev.notBeforeMs)) ||
+      (next.notBeforeMs != null && !isFiniteMs(next.notBeforeMs)) ||
+      (prev.notAfterMs != null && !isFiniteMs(prev.notAfterMs)) ||
+      (next.notAfterMs != null && !isFiniteMs(next.notAfterMs))) return false;
   if (!samePrincipalId(next.actor.id ?? null, prev.actor.id ?? null) || next.actor.kind !== prev.actor.kind) return false;
   if (!next.toolSet.every((t) => prev.toolSet.includes(t))) return false;
   if (!next.accessKinds.every((a) => prev.accessKinds.includes(a))) return false;
@@ -714,10 +791,32 @@ export function createTemporaryPermission(
   draft: Omit<TemporaryPermission, 'status'>,
   config: PermissionEngineConfig,
 ): TempPermissionCreation {
-  if (!draft.resource || typeof draft.resource.id !== 'string' || draft.resource.id.length === 0) {
+  // Wave9 shape: unknown verb/domain/category, EXECUTE, a
+  // non-actor kind, secret-shaped ids, and a malformed clock or
+  // maximum all refuse at creation (NaN maxima/clocks previously
+  // made every comparison false and the record was born ACTIVE).
+  if (
+    !draft || typeof draft !== 'object' || !config || typeof config !== 'object' ||
+    !isNonBlank(draft.tempPermissionId) || SECRET_PATTERN.test(draft.tempPermissionId) ||
+    !draft.actor || typeof draft.actor !== 'object' ||
+    !(ACTOR_KINDS as readonly string[]).includes(draft.actor.kind) ||
+    draft.actor.kind === 'citizen' || draft.actor.kind === 'division' ||
+    draft.actor.kind === 'angel' || draft.actor.kind === 'automations' ||
+    !(PERMISSION_VERBS as readonly string[]).includes(draft.verb) ||
+    draft.verb === 'EXECUTE' ||
+    !(PERMISSION_DOMAINS as readonly string[]).includes(draft.domain) ||
+    (draft.writeCategory != null && !(WRITE_CATEGORIES as readonly string[]).includes(draft.writeCategory)) ||
+    (draft.verb === 'WRITE' && !draft.writeCategory) ||
+    !isFiniteMs(draft.grantedAtMs) ||
+    !isNonBlank(draft.scopeId) || SECRET_PATTERN.test(draft.scopeId) ||
+    (draft.revokedAtMs != null && !isFiniteMs(draft.revokedAtMs))
+  ) {
+    return { ok: false, reason: 'temp-permission-invalid', detail: 'A malformed temporary permission (unknown verb/domain/category, EXECUTE, unplaced actor, or bad clock/id) is refused at creation.' };
+  }
+  if (!draft.resource || !isNonBlank(draft.resource.kind) || typeof draft.resource.id !== 'string' || draft.resource.id.trim().length === 0 || SECRET_PATTERN.test(draft.resource.id)) {
     return { ok: false, reason: 'temp-permission-invalid', detail: 'A temporary permission without a resource is refused at creation — there are no domain-wide temporary permissions.' };
   }
-  if (!draft.missionBinding) {
+  if (!isNonBlank(draft.missionBinding) || SECRET_PATTERN.test(draft.missionBinding)) {
     return { ok: false, reason: 'temp-permission-invalid', detail: 'A temporary permission without a mission binding is refused at creation.' };
   }
   if (!draft.expiresAtMs || !Number.isFinite(draft.expiresAtMs)) {
@@ -732,10 +831,13 @@ export function createTemporaryPermission(
   if (draft.grantedBy !== 'owner') {
     return { ok: false, reason: 'grant-not-owner', detail: 'STAR may propose a temporary permission, never grant one. Grants carry grantedBy: owner and nothing else.' };
   }
-  if (config.tempPermissionMaxMs == null) {
+  if (config.tempPermissionMaxMs == null || !Number.isFinite(config.tempPermissionMaxMs) || config.tempPermissionMaxMs <= 0) {
     return { ok: false, reason: 'temp-permission-invalid', detail: 'The temporary-permission maximum lifetime is not configured (OQ-5, unruled) — creation is refused rather than assuming a default.' };
   }
   const nowMs = config.nowMs ?? Date.now();
+  if (!isFiniteMs(nowMs)) {
+    return { ok: false, reason: 'temp-permission-invalid', detail: 'A temporary permission cannot be created against a malformed clock.' };
+  }
   if (draft.expiresAtMs - nowMs > config.tempPermissionMaxMs) {
     return { ok: false, reason: 'temp-permission-invalid', detail: `The time box exceeds the configured temporary-permission maximum (${config.tempPermissionMaxMs} ms).` };
   }
@@ -752,9 +854,16 @@ export function tempPermissionStatusAt(
   record: TemporaryPermission,
   nowMs: number,
 ): TemporaryPermission['status'] {
+  if (!record || typeof record !== 'object') return 'EXPIRED';
   if (record.revokedAtMs != null) return 'REVOKED';
+  // Malformed clock/expiry/status is EXPIRED, never ACTIVE:
+  // NaN comparisons are false, so NaN expiry read as live.
+  if (!isFiniteMs(nowMs) || !isFiniteMs(record.expiresAtMs)) return 'EXPIRED';
   if (nowMs >= record.expiresAtMs) return 'EXPIRED';
-  return record.status === 'CONSUMED' ? 'CONSUMED' : 'ACTIVE';
+  if (record.status === 'CONSUMED') return 'CONSUMED';
+  if (record.status === 'REVOKED') return 'REVOKED';
+  if (record.status === 'EXPIRED') return 'EXPIRED';
+  return record.status === 'ACTIVE' ? 'ACTIVE' : 'EXPIRED';
 }
 
 /* ------------------------------------------------------------------ */
@@ -771,6 +880,26 @@ export type GrantRecording =
  *  OWNER_ONLY grant for a worker) is refused at the recording
  *  step. */
 export function validateGrantForRecording(grant: PermissionGrant): GrantRecording {
+  // Wave9 shape: a grant with an invented level/verb/domain, a
+  // NaN expiry, or secret-shaped ids must not be recorded — it
+  // would otherwise resolve as a live grant in decide().
+  if (
+    !grant || typeof grant !== 'object' ||
+    !isNonBlank(grant.grantId) || SECRET_PATTERN.test(grant.grantId) ||
+    !grant.actor || typeof grant.actor !== 'object' ||
+    !(ACTOR_KINDS as readonly string[]).includes(grant.actor.kind) ||
+    !(PERMISSION_VERBS as readonly string[]).includes(grant.verb) ||
+    !(PERMISSION_DOMAINS as readonly string[]).includes(grant.domain) ||
+    !(PERMISSION_LEVELS as readonly string[]).includes(grant.level) ||
+    (grant.writeCategory != null && !(WRITE_CATEGORIES as readonly string[]).includes(grant.writeCategory)) ||
+    (grant.verb === 'WRITE' && !grant.writeCategory) ||
+    !isFiniteMs(grant.grantedAtMs) ||
+    (grant.expiresAtMs != null && (!isFiniteMs(grant.expiresAtMs) || grant.expiresAtMs <= grant.grantedAtMs)) ||
+    (grant.revokedAtMs != null && !isFiniteMs(grant.revokedAtMs)) ||
+    (grant.resource != null && (!isNonBlank(grant.resource.kind) || !isNonBlank(grant.resource.id) || SECRET_PATTERN.test(grant.resource.id)))
+  ) {
+    return { ok: false, reason: 'malformed-check', detail: 'A malformed grant (unknown level/verb/domain, bad clock, or secret-shaped id) is refused at recording.' };
+  }
   if (grant.grantedBy !== 'owner') {
     return { ok: false, reason: 'grant-not-owner', detail: 'Grants come from Daniel only. STAR may propose, never grant; the Engine may enforce, never grant.' };
   }
@@ -809,7 +938,27 @@ export function resolveHeldLevel(
   let best: PermissionGrant | null = null;
   let deadGrant: PermissionGrant | null = null;
   let deadState: 'expired' | 'revoked' | null = null;
+  // Wave9: unknown domain holds NONE (not undefined); a malformed
+  // clock makes no grant live; malformed grants are skipped, not
+  // resolved (an invented level's rank is undefined and every
+  // comparison against it is false, which read as "sufficient").
+  const domainDefault: PermissionLevel =
+    (PERMISSION_DOMAINS as readonly string[]).includes(input?.domain)
+      ? DOMAIN_DEFAULT_LEVEL[input.domain]
+      : 'NONE';
+  if (!Array.isArray(grants) || !input || typeof input !== 'object' || !input.actor) {
+    return { level: domainDefault, grant: null, grantState: 'none', deadGrant: null, deadState: null };
+  }
   for (const grant of grants) {
+    if (
+      !grant || typeof grant !== 'object' || !grant.actor || typeof grant.actor !== 'object' ||
+      grant.grantedBy !== 'owner' ||
+      !(PERMISSION_VERBS as readonly string[]).includes(grant.verb) ||
+      !(PERMISSION_LEVELS as readonly string[]).includes(grant.level) ||
+      !(PERMISSION_DOMAINS as readonly string[]).includes(grant.domain) ||
+      (grant.level === 'OWNER_ONLY' && grant.actor.kind !== 'owner') ||
+      (grant.expiresAtMs != null && !isFiniteMs(grant.expiresAtMs))
+    ) continue;
     if (grant.actor.kind !== input.actor.kind) continue;
     if (!samePrincipalId(grant.actor.id ?? null, input.actor.id ?? null)) continue;
     if (grant.domain !== input.domain) continue;
@@ -821,13 +970,14 @@ export function resolveHeldLevel(
     if (grant.resource && !input.resource) continue;
     if (grant.writeCategory && input.writeCategory && grant.writeCategory !== input.writeCategory) continue;
     if (grant.revokedAtMs != null) { if (!deadGrant) { deadGrant = grant; deadState = 'revoked'; } continue; }
+    if (!isFiniteMs(nowMs)) continue; // malformed clock: no grant is live
     if (grant.expiresAtMs != null && nowMs >= grant.expiresAtMs) { if (!deadGrant) { deadGrant = grant; deadState = 'expired'; } continue; }
     if (!best || PERMISSION_LEVEL_RANK[grant.level] > PERMISSION_LEVEL_RANK[best.level]) best = grant;
   }
   if (best) return { level: best.level, grant: best, grantState: 'live', deadGrant, deadState };
-  if (deadGrant && deadState === 'revoked') return { level: DOMAIN_DEFAULT_LEVEL[input.domain], grant: null, grantState: 'revoked', deadGrant, deadState };
-  if (deadGrant && deadState === 'expired') return { level: DOMAIN_DEFAULT_LEVEL[input.domain], grant: null, grantState: 'expired', deadGrant, deadState };
-  return { level: DOMAIN_DEFAULT_LEVEL[input.domain], grant: null, grantState: 'none', deadGrant: null, deadState: null };
+  if (deadGrant && deadState === 'revoked') return { level: domainDefault, grant: null, grantState: 'revoked', deadGrant, deadState };
+  if (deadGrant && deadState === 'expired') return { level: domainDefault, grant: null, grantState: 'expired', deadGrant, deadState };
+  return { level: domainDefault, grant: null, grantState: 'none', deadGrant: null, deadState: null };
 }
 
 /* ------------------------------------------------------------------ */
@@ -862,6 +1012,12 @@ export function checkAuditRead(
   actor: ActorRef,
   record?: AuditRecordRef | null,
 ): { allowed: boolean; reason: DenialReason | null; detail: string } {
+  if (!actor || typeof actor !== 'object' || typeof actor.kind !== 'string') {
+    return { allowed: false, reason: 'unknown-actor', detail: 'An actor the Engine cannot resolve is denied.' };
+  }
+  if (record != null && (typeof record !== 'object' || !record.actor || !record.target)) {
+    record = null;
+  }
   if (actor.kind === 'owner') {
     return { allowed: true, reason: null, detail: 'The owner reads the audit trail.' };
   }
@@ -946,19 +1102,39 @@ export function decide(
   config: PermissionEngineConfig,
   opts: DecideOptions = {},
 ): PermissionVerdict {
+  // Wave9 malformed-input fail-closed: decide() never throws on a
+  // malformed shape (a throw caught broadly by a caller is a
+  // fail-open risk) and never ALLOWs one. Normalize first; the
+  // shape checks below then refuse with a recorded WOULD-DENY
+  // (enforcement OFF unless config explicitly says 'enforce').
+  if (!input || typeof input !== 'object') {
+    input = { actor: { kind: 'unknown' as ActorKind, id: null }, verb: '' as PermissionVerb, domain: '' as PermissionDomain };
+  }
+  if (!config || typeof config !== 'object') {
+    config = { mode: 'observe' };
+  }
+  if (!opts || typeof opts !== 'object') opts = {};
+  if (!Array.isArray(grants)) grants = [];
   // Identity canonicalization (owner ruling 2026-12-14): a DAN
   // actor or parent resolves to MANASSEH before permissions or
   // the audit envelope are written — one profile, one trail.
-  if (input.actor) {
+  if (input.actor && typeof input.actor === 'object') {
     input = {
       ...input,
       actor: canonicalActorRef(input.actor),
-      ...(input.scope ? { scope: { ...input.scope, actor: canonicalActorRef(input.scope.actor) } } : {}),
+      ...(input.scope && typeof input.scope === 'object'
+        ? { scope: { ...input.scope, actor: canonicalActorRef(input.scope.actor) } }
+        : {}),
     };
   }
-  const nowMs = config.nowMs ?? Date.now();
-  const mode = config.mode;
+  const clockMalformed = config.nowMs != null && !isFiniteMs(config.nowMs);
+  const nowMs = isFiniteMs(config.nowMs) ? config.nowMs : Date.now();
+  const mode = config.mode === 'enforce' ? 'enforce' : 'observe';
   const deny = denyForMode(mode);
+  const domainDefault: PermissionLevel =
+    (PERMISSION_DOMAINS as readonly string[]).includes(input.domain)
+      ? DOMAIN_DEFAULT_LEVEL[input.domain]
+      : 'NONE';
 
   // The level the check requires. Computed early so every
   // verdict — including malformed ones — carries it.
@@ -985,52 +1161,89 @@ export function decide(
     return fail(
       'ladder-or-rank-not-an-input',
       'Ladder level and worker rank are never inputs to a permission check (MAP §3.4). A check carrying them is refused as malformed.',
-      DOMAIN_DEFAULT_LEVEL[input.domain],
+      domainDefault,
     );
   }
   if (!input.verb || !(PERMISSION_VERBS as readonly string[]).includes(input.verb)) {
-    return fail('malformed-check', 'A check names exactly one verb: READ, WRITE, or EXECUTE. A check with no verb is refused.', DOMAIN_DEFAULT_LEVEL[input.domain]);
+    return fail('malformed-check', 'A check names exactly one verb: READ, WRITE, or EXECUTE. A check with no verb is refused.', domainDefault);
   }
   if (!input.actor || typeof input.actor.kind !== 'string') {
-    return fail('malformed-check', 'A check names an actor. A check with no actor is refused.', DOMAIN_DEFAULT_LEVEL[input.domain]);
+    return fail('malformed-check', 'A check names an actor. A check with no actor is refused.', domainDefault);
+  }
+  if (clockMalformed) {
+    return fail('malformed-check', 'A check against a malformed clock is refused; expiry cannot be judged against NaN.', domainDefault);
+  }
+  if (!(PERMISSION_DOMAINS as readonly string[]).includes(input.domain)) {
+    return fail('malformed-check', 'A check names a known permission domain. An unknown domain is refused, never allowed by an undefined default.', domainDefault);
   }
   if (input.verb === 'WRITE' && !input.writeCategory) {
-    return fail('malformed-check', 'A WRITE check names its write category: Knowledge, Infrastructure, Account, or Financial.', DOMAIN_DEFAULT_LEVEL[input.domain]);
+    return fail('malformed-check', 'A WRITE check names its write category: Knowledge, Infrastructure, Account, or Financial.', domainDefault);
+  }
+  if (input.writeCategory != null && !(WRITE_CATEGORIES as readonly string[]).includes(input.writeCategory)) {
+    return fail('malformed-check', 'A check names a known write category. An invented category is refused.', domainDefault);
   }
   if (input.domain === 'money-movement' && input.verb === 'WRITE' && input.writeCategory !== 'financial') {
-    return fail('malformed-check', 'A Money Movement write names the Financial write category.', DOMAIN_DEFAULT_LEVEL[input.domain]);
+    return fail('malformed-check', 'A Money Movement write names the Financial write category.', domainDefault);
+  }
+  if (
+    input.authority != null &&
+    (typeof input.authority !== 'object' ||
+      !(['owner-session', 'grant', 'approval-card', 'temp-permission', 'domain-default', 'none'] as string[]).includes(input.authority.kind))
+  ) {
+    return fail('malformed-check', 'A check names a known authority kind. An invented authority is refused.', domainDefault);
+  }
+  if (
+    opts.capabilityPermissionClass !== undefined &&
+    opts.capabilityPermissionClass !== null &&
+    !(PERMISSION_LEVELS as readonly string[]).includes(opts.capabilityPermissionClass)
+  ) {
+    return fail('capability-no-permission-class', 'A capability with an invented permission class is not drawable.', domainDefault);
+  }
+  if (opts.missionTerminal !== undefined && typeof opts.missionTerminal !== 'boolean') {
+    return fail('malformed-check', 'Mission-terminal is a boolean claim; a malformed claim is refused.', domainDefault);
   }
   // A token VALUE (rather than a reference) is refused as
-  // malformed — and never logged, stored, or returned.
-  const tokenRef = input.actor.tokenRef ?? input.authority?.ref ?? null;
-  if (tokenRef !== null && looksLikeTokenValue(tokenRef)) {
-    return fail('token-value-not-reference', 'A check carries a token reference, never a token value. A check carrying a token value is refused as malformed.', DOMAIN_DEFAULT_LEVEL[input.domain]);
+  // malformed — and never logged, stored, or returned. Wave9:
+  // EVERY reference field is checked; previously a harmless
+  // actor.tokenRef masked a token value in authority.ref (the
+  // ?? chain checked only the first non-null field).
+  const referenceFields = [
+    input.actor.tokenRef,
+    input.actor.sessionRef,
+    input.authority?.ref,
+    opts.delegatedToken?.tokenRef,
+  ];
+  if (referenceFields.some((r) => r != null && (typeof r !== 'string' || looksLikeTokenValue(r)))) {
+    return fail('token-value-not-reference', 'A check carries a token reference, never a token value. A check carrying a token value is refused as malformed.', domainDefault);
+  }
+  if (typeof input.actor.id === 'string' && SECRET_PATTERN.test(input.actor.id)) {
+    return fail('malformed-check', 'A secret-shaped actor id is refused and never recorded.', domainDefault);
   }
 
   // --- 2. Actor: who is asking. ---
   if (input.actor.kind === 'citizen') {
-    return fail('citizen-not-an-actor', 'Citizens hold no permissions, spawn no workers, and do not appear in the Engine as actors.', DOMAIN_DEFAULT_LEVEL[input.domain]);
+    return fail('citizen-not-an-actor', 'Citizens hold no permissions, spawn no workers, and do not appear in the Engine as actors.', domainDefault);
   }
   if (input.actor.kind === 'division') {
-    return fail('division-not-an-actor', 'A Division does not hold its own permissions or registry entry. The actor is the worker (or the Tribe Principal); the Division is context.', DOMAIN_DEFAULT_LEVEL[input.domain]);
+    return fail('division-not-an-actor', 'A Division does not hold its own permissions or registry entry. The actor is the worker (or the Tribe Principal); the Division is context.', domainDefault);
   }
   if (input.actor.kind === 'automations') {
-    return fail('automations-actor-unplaced', 'The Automations tier is not placed in the Constitution — until Daniel rules, there is no Automations actor kind.', DOMAIN_DEFAULT_LEVEL[input.domain]);
+    return fail('automations-actor-unplaced', 'The Automations tier is not placed in the Constitution — until Daniel rules, there is no Automations actor kind.', domainDefault);
   }
   if (!(ACTOR_KINDS as readonly string[]).includes(input.actor.kind)) {
-    return fail('unknown-actor', 'An actor the Engine cannot resolve is an unknown actor, and an unknown actor is denied.', DOMAIN_DEFAULT_LEVEL[input.domain]);
+    return fail('unknown-actor', 'An actor the Engine cannot resolve is an unknown actor, and an unknown actor is denied.', domainDefault);
   }
   if (input.actor.kind === 'angel') {
-    return fail('angel-actor-unruled', 'Angels hold no capability until Daniel rules (RQ5). An Angel actor is denied as unknown-actor, exactly as the router does today.', DOMAIN_DEFAULT_LEVEL[input.domain]);
+    return fail('angel-actor-unruled', 'Angels hold no capability until Daniel rules (RQ5). An Angel actor is denied as unknown-actor, exactly as the router does today.', domainDefault);
   }
   if (input.actor.kind === 'principal' && input.actor.id != null) {
     const id = resolvePrincipalAlias(input.actor.id).toLowerCase().replace(/^tribe-/, '');
     if (!(CANONICAL_TRIBE_PRINCIPALS as readonly string[]).includes(id)) {
-      return fail('unknown-actor', `No Tribe principal '${input.actor.id}' is recognised.`, DOMAIN_DEFAULT_LEVEL[input.domain]);
+      return fail('unknown-actor', `No Tribe principal '${input.actor.id}' is recognised.`, domainDefault);
     }
   }
   if (input.actor.kind === 'principal' && input.actor.id == null) {
-    return fail('malformed-check', 'A principal check names the Tribe principal.', DOMAIN_DEFAULT_LEVEL[input.domain]);
+    return fail('malformed-check', 'A principal check names the Tribe principal.', domainDefault);
   }
   // F1: an actor the Engine cannot resolve from F1 identity is
   // an unknown actor. A check with no session reference is
@@ -1053,46 +1266,56 @@ export function decide(
     (input.actor.kind === 'browser-session' || input.domain === 'browser-automation') &&
     !isStage0BrowserFetchCheck(input, opts.capabilityName)
   ) {
-    return fail('owner-gated-class', 'Browser operation beyond Stage 0 governed read-only browser.fetch is refused outright. NAVIGATE / CLICK / TYPE, sign-in, forms, and submissions remain Stage 1/2 (F6), each needing its own authorization.', DOMAIN_DEFAULT_LEVEL[input.domain], { ownerGatedClass: null });
+    return fail('owner-gated-class', 'Browser operation beyond Stage 0 governed read-only browser.fetch is refused outright. NAVIGATE / CLICK / TYPE, sign-in, forms, and submissions remain Stage 1/2 (F6), each needing its own authorization.', domainDefault, { ownerGatedClass: null });
   }
 
   // --- 3. Owner-gated class. Short and final: refuse, record,
   //     no fallback route, no escalation that converts a
   //     refusal into an allowance. ---
   const gatedClass = input.context?.ownerGatedClass ?? null;
+  if (gatedClass != null && !(OWNER_GATED_CLASSES as readonly string[]).includes(gatedClass)) {
+    return fail('malformed-check', 'An invented owner-gated class is refused as malformed (and never echoed into the record).', domainDefault);
+  }
   if (gatedClass && !isOwnerActor(input.actor)) {
-    return fail('owner-gated-class', `Owner-gated class '${gatedClass}': only Daniel, per specific action, in his own chat turn.`, DOMAIN_DEFAULT_LEVEL[input.domain], { ownerGatedClass: gatedClass });
+    return fail('owner-gated-class', `Owner-gated class '${gatedClass}': only Daniel, per specific action, in his own chat turn.`, domainDefault, { ownerGatedClass: gatedClass });
   }
 
   // --- 4. Financial execution is never permitted. ---
   if (input.domain === 'money-movement' && input.verb === 'EXECUTE' && !isOwnerActor(input.actor)) {
-    return fail('financial-execution-never-permitted', 'Execute trade, move funds, sign transaction, and withdraw assets are never permitted to a bot, Tribe principal, or worker.', DOMAIN_DEFAULT_LEVEL[input.domain], { ownerGatedClass: 'financial-execution' });
+    return fail('financial-execution-never-permitted', 'Execute trade, move funds, sign transaction, and withdraw assets are never permitted to a bot, Tribe principal, or worker.', domainDefault, { ownerGatedClass: 'financial-execution' });
   }
   if (input.domain === 'money-movement' && !isOwnerActor(input.actor)) {
-    return fail('money-movement-owner-only', 'Money Movement is OWNER_ONLY by default. The Engine refuses every money-movement check from every non-owner actor before it ever looks at a grant.', DOMAIN_DEFAULT_LEVEL[input.domain]);
+    return fail('money-movement-owner-only', 'Money Movement is OWNER_ONLY by default. The Engine refuses every money-movement check from every non-owner actor before it ever looks at a grant.', domainDefault);
   }
 
   // --- 5. Capability Registry: a capability with no
   //     permission class is not drawable. ---
   if (opts.capabilityPermissionClass === null) {
-    return fail('capability-no-permission-class', 'A capability with no permission class is not drawable. The Engine refuses the draw and records the missing class as the reason.', DOMAIN_DEFAULT_LEVEL[input.domain]);
+    return fail('capability-no-permission-class', 'A capability with no permission class is not drawable. The Engine refuses the draw and records the missing class as the reason.', domainDefault);
   }
 
   // --- 6. Delegated token: the Engine checks the token, not
   //     the worker's word. Expired or revoked fails closed. ---
   if (opts.delegatedToken) {
     const token = opts.delegatedToken;
+    if (
+      typeof token !== 'object' || !isNonBlank(token.tokenRef) ||
+      !isNonBlank(token.tempPermissionId) || typeof token.revoked !== 'boolean' ||
+      !isFiniteMs(token.expiresAtMs)
+    ) {
+      return fail('token-unknown', 'A malformed delegated token reference fails closed.', domainDefault);
+    }
     if (token.revoked) {
-      return fail('token-revoked', 'The delegated token was revoked with its temporary permission. Revocation takes effect immediately.', DOMAIN_DEFAULT_LEVEL[input.domain]);
+      return fail('token-revoked', 'The delegated token was revoked with its temporary permission. Revocation takes effect immediately.', domainDefault);
     }
     if (nowMs >= token.expiresAtMs) {
-      return fail('token-expired', 'The delegated token has expired. An expired token fails closed; the caller does not retry with the same token.', DOMAIN_DEFAULT_LEVEL[input.domain]);
+      return fail('token-expired', 'The delegated token has expired. An expired token fails closed; the caller does not retry with the same token.', domainDefault);
     }
     if (!opts.tempPermission) {
-      return fail('token-unknown', 'The token names a temporary permission the Engine cannot find. A check carrying an unknown token reference is denied.', DOMAIN_DEFAULT_LEVEL[input.domain]);
+      return fail('token-unknown', 'The token names a temporary permission the Engine cannot find. A check carrying an unknown token reference is denied.', domainDefault);
     }
     if (opts.tempPermission.tempPermissionId !== token.tempPermissionId) {
-      return fail('token-unknown', 'The token does not belong to the temporary permission it names.', DOMAIN_DEFAULT_LEVEL[input.domain]);
+      return fail('token-unknown', 'The token does not belong to the temporary permission it names.', domainDefault);
     }
   }
 
@@ -1112,7 +1335,7 @@ export function decide(
           : scopeCheck.failedPart === 'time-bound'
             ? 'scope-expired'
             : 'scope-mismatch';
-      return fail(reason, scopeCheck.detail, DOMAIN_DEFAULT_LEVEL[input.domain], { scopePartFailed: scopeCheck.failedPart });
+      return fail(reason, scopeCheck.detail, domainDefault, { scopePartFailed: scopeCheck.failedPart });
     }
   }
 
@@ -1121,15 +1344,37 @@ export function decide(
   //     count. ---
   if (opts.tempPermission) {
     const tp = opts.tempPermission;
+    // Wave9: a malformed temp record (invented verb/domain,
+    // EXECUTE, financial, OWNER_ONLY requirement, non-owner
+    // grantor, bad ids/clocks) never authorizes — creation-time
+    // validation is not the only door, records can be forged.
+    if (
+      typeof tp !== 'object' || !tp.actor || typeof tp.actor !== 'object' ||
+      tp.grantedBy !== 'owner' ||
+      !(PERMISSION_VERBS as readonly string[]).includes(tp.verb) || tp.verb === 'EXECUTE' ||
+      !(PERMISSION_DOMAINS as readonly string[]).includes(tp.domain) ||
+      tp.domain === 'money-movement' || tp.writeCategory === 'financial' ||
+      (tp.writeCategory != null && !(WRITE_CATEGORIES as readonly string[]).includes(tp.writeCategory)) ||
+      !isNonBlank(tp.tempPermissionId) || !isNonBlank(tp.missionBinding) ||
+      !tp.resource || !isNonBlank(tp.resource.id) ||
+      levelRequired === 'OWNER_ONLY'
+    ) {
+      return fail('temp-permission-invalid', 'A malformed temporary permission, or one naming an OWNER_ONLY/financial check, never authorizes.', domainDefault);
+    }
     const status = tempPermissionStatusAt(tp, nowMs);
     if (status === 'REVOKED') {
-      return fail('temp-permission-revoked', 'The temporary permission was revoked. A revoked permission is never re-activated; a new one must be granted.', DOMAIN_DEFAULT_LEVEL[input.domain]);
+      return fail('temp-permission-revoked', 'The temporary permission was revoked. A revoked permission is never re-activated; a new one must be granted.', domainDefault);
     }
     if (status === 'EXPIRED') {
-      return fail('temp-permission-expired', 'The temporary permission expired. A check after expiresAt is denied, and the expiry is recorded as the reason.', DOMAIN_DEFAULT_LEVEL[input.domain]);
+      return fail('temp-permission-expired', 'The temporary permission expired. A check after expiresAt is denied, and the expiry is recorded as the reason.', domainDefault);
+    }
+    if (status !== 'ACTIVE') {
+      // CONSUMED (single-purpose, already spent) previously fell
+      // through to ALLOW.
+      return fail('temp-permission-expired', 'The temporary permission is not ACTIVE (consumed or otherwise spent); it does not authorize again.', domainDefault);
     }
     if (opts.missionTerminal ?? false) {
-      return fail('temp-permission-mission-terminal', 'The temporary permission ended at mission terminal, even though expiresAt has not passed.', DOMAIN_DEFAULT_LEVEL[input.domain]);
+      return fail('temp-permission-mission-terminal', 'The temporary permission ended at mission terminal, even though expiresAt has not passed.', domainDefault);
     }
     const mismatch =
       tp.actor.kind !== input.actor.kind ||
@@ -1139,7 +1384,7 @@ export function decide(
       (input.resource ? tp.resource.id !== input.resource.id : true) ||
       (input.context?.missionId ?? input.context?.workId ?? null) !== tp.missionBinding;
     if (mismatch) {
-      return fail('temp-permission-mismatch', 'A temporary permission names one actor, one verb, one domain, one resource, one mission. A check that matches on four of the five is denied.', DOMAIN_DEFAULT_LEVEL[input.domain]);
+      return fail('temp-permission-mismatch', 'A temporary permission names one actor, one verb, one domain, one resource, one mission. A check that matches on four of the five is denied.', domainDefault);
     }
     // The temporary permission authorizes exactly this check.
     // Approval still applies where the level requires it.
@@ -1187,6 +1432,10 @@ export function decide(
   //      bound, the Engine carries it as a named, configurable
   //      value with no default silently assumed. ---
   if (input.actor.kind === 'supervisor' && opts.supervisorGroupSize != null) {
+    if (!Number.isFinite(opts.supervisorGroupSize) || opts.supervisorGroupSize < 0 ||
+        (config.supervisorGroupBound != null && (!Number.isFinite(config.supervisorGroupBound) || config.supervisorGroupBound <= 0))) {
+      return fail('supervisor-bound-unruled', 'A malformed supervisor group size/bound cannot be judged against the bound (OQ-8); the Engine refuses rather than guessing.', held.level);
+    }
     if (config.supervisorGroupBound == null) {
       return fail('supervisor-bound-unruled', 'The supervisor group bound is unruled (OQ-8). The Engine refuses to assign beyond it rather than guessing.', held.level);
     }
@@ -1195,7 +1444,7 @@ export function decide(
     }
   }
 
-  return allow(held.level, held.grant ? `Allowed by grant ${held.grant.grantId}.` : `Allowed by domain default (${DOMAIN_DEFAULT_LEVEL[input.domain]}).`);
+  return allow(held.level, held.grant ? `Allowed by grant ${held.grant.grantId}.` : `Allowed by domain default (${domainDefault}).`);
 }
 
 /** The level a temporary permission confers for its single
@@ -1217,8 +1466,13 @@ export function countUnexplainedWouldDeny(
   verdicts: PermissionVerdict[],
   explainedIds: ReadonlySet<string>,
 ): number {
+  // Malformed evidence counts as unexplained (never zero): the
+  // flip criterion is a measurement, and an unmeasurable window
+  // must not read as a clean one.
+  if (!Array.isArray(verdicts)) return 1;
+  const explained = explainedIds && typeof explainedIds.has === 'function' ? explainedIds : null;
   return verdicts.filter(
-    (v) => v.verdict === 'WOULD-DENY' && !explainedIds.has(v.verdictId),
+    (v) => !v || typeof v !== 'object' || (v.verdict === 'WOULD-DENY' && !(explained && explained.has(v.verdictId))),
   ).length;
 }
 
@@ -1238,12 +1492,21 @@ export interface ObserveWindowEvidence {
 }
 
 export function observeWindowReadyForFlip(evidence: ObserveWindowEvidence): boolean {
+  // Wave9: the window itself must be a real, forward window and
+  // every exercised flag strictly true — a NaN/reversed window
+  // with truthy strings previously read as flip-ready evidence.
+  // (Ready is evidence for Daniel's tap, never the flip itself;
+  // enforcement stays OFF until he rules.)
   return (
+    !!evidence && typeof evidence === 'object' &&
+    isFiniteMs(evidence.windowStartMs) &&
+    isFiniteMs(evidence.windowEndMs) &&
+    evidence.windowEndMs > evidence.windowStartMs &&
     evidence.unexplainedWouldDeny === 0 &&
-    evidence.freshLoginExercised &&
-    evidence.tabReloadExercised &&
-    evidence.tokenExpiryExercised &&
-    evidence.bypassTestsPassed &&
+    evidence.freshLoginExercised === true &&
+    evidence.tabReloadExercised === true &&
+    evidence.tokenExpiryExercised === true &&
+    evidence.bypassTestsPassed === true &&
     (evidence.chainStatus === 'VALID' || evidence.chainStatus === 'LEGACY')
   );
 }

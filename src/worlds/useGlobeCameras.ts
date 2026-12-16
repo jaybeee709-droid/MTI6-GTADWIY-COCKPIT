@@ -35,7 +35,7 @@ export function useGlobeCameras({ mapView }: { mapView: MapViewReport }) {
     if (covering.length === 0) {
       setCameraQuery({
         state: 'ok',
-        message: `NO CAMERA SOURCE COVERS THIS AREA — COVERAGE SO FAR: ${CAMERA_COVERAGE_LINE}. MOVE THE MAP INTO A COVERED AREA TO SEE CAMERAS.`,
+        message: `NO_DATA — NO CAMERA SOURCE COVERS THIS AREA — COVERAGE SO FAR: ${CAMERA_COVERAGE_LINE}. MOVE THE MAP INTO A COVERED AREA TO SEE CAMERAS.`,
         fetchedAt: Date.now(),
       });
       setCameraMarkers([]);
@@ -64,14 +64,14 @@ export function useGlobeCameras({ mapView }: { mapView: MapViewReport }) {
     if (kept.length === 0) {
       setCameraQuery({
         state: 'ok',
-        message: `NO CAMERAS WITHIN 50 KM — ${perSource.join(' · ')}. COVERAGE SO FAR: ${CAMERA_COVERAGE_LINE}.`,
+        message: `NO_DATA (MEASURED EMPTY) — NO CAMERAS WITHIN 50 KM — ${perSource.join(' · ')}. COVERAGE SO FAR: ${CAMERA_COVERAGE_LINE}.`,
         fetchedAt: Date.now(),
       });
       return;
     }
     setCameraQuery({
       state: 'ok',
-      message: `LIVE · ${kept.length} CAMERAS WITHIN 50 KM OF THE CENTRE — ${perSource.join(' · ')}`,
+      message: `SNAPSHOT · ${kept.length} CAMERAS WITHIN 50 KM OF THE CENTRE — ${perSource.join(' · ')}`,
       fetchedAt: Date.now(),
     });
   };

@@ -84,6 +84,14 @@ export function makeChecks(suite) {
   const report = () => {
     const passed = results.filter((r) => r.pass).length;
     const failed = results.filter((r) => !r.pass);
+    /* Wave9: zero checks ran = UNMEASURED, never a pass. A suite
+     * whose checks were all deleted/early-returned used to print
+     * "0/0 passed" and exit 0. */
+    if (results.length === 0) {
+      console.log(`\n${suite}: 0/0 passed — 1 FAILED (no checks ran; UNMEASURED, not passed)`);
+      process.exitCode = 1;
+      return false;
+    }
     console.log(`\n${suite}: ${passed}/${results.length} passed${failed.length > 0 ? ` — ${failed.length} FAILED` : ''}`);
     /* Exit-code masking fix (DEX Slice C, 2026-12-13): suites
      * that end with a bare `report();` used to exit 0 even when

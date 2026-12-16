@@ -1,5 +1,22 @@
 # Installing MTI6-GTADWIY-COCKPIT
 
+> **Wave 9 honesty banner (2026-12-15): this guide describes the
+> legacy vanilla shell** (repo-root `sw.js` / `manifest.json` /
+> `offline.html`, still what main/production serves). The current
+> React build publishes `dist/` with a generated service worker
+> and manifest (vite-plugin-pwa); the root files are not copied
+> into `dist`. Claims below such as "100% offline", "all data in
+> IndexedDB" and "nothing ever leaves your phone" do **not**
+> describe the React build: it stores most records in
+> localStorage (this device/browser profile only, evictable, not
+> synced or backed up), some state is session-only
+> (sessionStorage / in-memory), IndexedDB stays v3 and is only
+> probed read-only (no migration), visited worlds are
+> runtime-cached (30-day expiry, evictable) while unvisited
+> worlds and live/API data need a connection. Offline readiness
+> on a given device is UNMEASURED until its precache is actually
+> inspected there. The legacy instructions follow unchanged.
+
 MTI6-GTADWIY-COCKPIT is a **Progressive Web App (PWA)**: a set of web files that your phone's
 browser can install like a native app. It needs **no server to run long-term**, but Android's
 "Add to Home screen" feature only works for pages loaded over **HTTPS** or from **localhost**

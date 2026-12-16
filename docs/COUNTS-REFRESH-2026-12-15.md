@@ -1,11 +1,28 @@
 # Counts Refresh — 2026-12-15 (Lane 33 docs2)
 
+> **Waves 6-9 banner (2026-12-15 integration): counts current at
+> Waves 6-9 integration, re-derived from code.** Current: web
+> screens **25**; API panel **84 keyless + 7 keyed seams**
+> (separate); DEX58 **53+2+3+0 = 58**; mobile **25 sections,
+> parity 25/25** (embedded-only 0, gap 0); bots **58/58
+> presenters (presentation only, never live)**; Angels **7
+> APPROVED (approval is not activity)**; sweep **264
+> runner-discovered suites at Waves 6-9 integration**
+> (definition below). The Wave 7 banner's Wave 5 set at
+> `e2056f6` (see `docs/WAVE7-HANDOFF-COUNTS-2026-12-15.md`) and
+> the Wave 4 set in the body below are superseded history, kept
+> as record; where body and banner differ, the banner wins.
+
 Canonical count set after the Dec 15 overnight lanes integrate.
-Updated Wave 5 (2026-12-15) at Wave 4 integration base `9693a2b`:
+Updated Waves 6-9 integration (2026-12-15; Wave 5 base `e2056f6`):
 web screens **25**, API panel **84 keyless + 7 keyed seams**
 (separate), DEX58 render truth **53+2+3+0 = 58**, mobile parity
-**20/25** (20 sections), sweep **232 runner-discovered suites at
-`9693a2b`** (definition below). Earlier values in this file's
+**25/25** (25 sections), sweep **264 runner-discovered suites at
+Waves 6-9 integration** (246 at Wave 6, 239 at `e2056f6`; definition below).
+Counts are derived, not pinned:
+`node scripts/count-truth-derivation.mjs` derives every value
+above from code and FLAGs this file if a sibling lane moves one
+— update this file to the derived values, never hunt a code pin. Earlier values in this file's
 history (52+2+3+1, panel 78, quoted 56/58, the old 14-section mobile count)
 are superseded. Living docs carry these values; dated historical
 docs get a superseded banner only, bodies left as record.
@@ -37,10 +54,12 @@ needs an owner ruling. Source: `workspacePanelCoverage()` /
 
 ## API panel — 84 keyless after Tier 14, + 7 keyed seams separate
 
-Wave 4 state at `9693a2b`: Tier 15 and Tier 16 each added 6
+Wave 6 state: Tiers 15, 16, 17 and 18 each added 6
 free/no-key **candidates** with `NOT_CONNECTED` seams
 (`docs/API-TIER15-WIRING-MAP-2026-12-15.md`,
-`docs/API-TIER16-HUNT-MAP-2026-12-15.md`). Candidates are outside
+`docs/API-TIER16-HUNT-MAP-2026-12-15.md`,
+`docs/API-TIER17-HUNT-MAP-2026-12-15.md`,
+`docs/API-TIER18-HUNT-MAP-2026-12-15.md`). Candidates are outside
 every count — the panel is still **84 + 7**, health `UNMEASURED`,
 and no wiring total (89/90) is a current count.
 
@@ -65,29 +84,31 @@ and no wiring total (89/90) is a current count.
   arithmetically is a coincidence of two universes, never a
   citable panel total.
 
-## Mobile — 20 sections, parity 20/25 (Wave 4)
+## Mobile — 25 sections, parity 25/25 (Wave 6)
 
-20 canonical sections (4 content tabs + 16 stack); dedicated
-parity **20/25** web worlds, embedded-only **1** (Money Radar),
-gap **4** (Crypto Market, Web — Bot Work, Data Analytics,
-Opportunity Dashboard). Wave 4 added Crypto Workspaces,
-Resource Tracker, and Bot Profile as dedicated read-only
-registry facades (17/25 → 20/25). Navigator Sections/Deck
-containers are screens, not sections, and are not counted.
-Section states are honest shell states (NOT_CONNECTED /
-UNVERIFIED / UNAVAILABLE / UNKNOWN / UNMEASURED), not live-data
-claims; Galaxy on-device proof remains Daniel's, UNMEASURED
-here. Derived census: `docs/MOBILE-PARITY-MATRIX-2026-12-15.md`
-(regenerate `node scripts/mobile-parity-matrix.mjs`; at
-`9693a2b`: 21 screen files, 50 component files, 107
-knowledge-data modules/exports).
+25 canonical sections (4 content tabs + 21 stack); dedicated
+parity **25/25** web worlds, embedded-only **0**, gap **0**.
+Wave 5 added Money Radar, Opportunity Dashboard, and Crypto
+Market as dedicated read-only facades (20/25 → 23/25); Wave 6
+added Web-Bot Work and Data Analytics dedicated read-only
+facades, closing the last two gaps (23/25 → 25/25). Navigator
+Sections/Deck containers are screens, not sections, and are
+not counted. Section states are honest shell states
+(NOT_CONNECTED / UNVERIFIED / UNAVAILABLE / UNKNOWN /
+UNMEASURED), not live-data claims; Galaxy on-device proof
+remains Daniel's, UNMEASURED here. Derived census:
+`docs/MOBILE-PARITY-MATRIX-2026-12-15.md` (regenerate
+`node scripts/mobile-parity-matrix.mjs`; at Wave 6 integration:
+26 screen files, 52 component files, 113 knowledge-data
+modules/exports).
 
-## Sweep — 232 runner-discovered suites at `9693a2b`
+## Sweep — 246 runner-discovered suites at Wave 6 integration
 
 "Sweep N" means exactly: N = suites discovered by
 `scripts/run-all-tests.mjs` at a named commit — files in
 `scripts/` matching `/-tests?\.mjs$/` excluding the runner
-itself. At Wave 4 base `9693a2b` that is **232 discovered**.
+itself. At Wave 6 integration that is **246 discovered**
+(239 at Wave 5 base `e2056f6`; Wave 6 lanes added 7 suites).
 A sweep result is reported as passed / failed /
 skipped-unmeasured over that N; SKIPPED-UNMEASURED never counts
 as passed, and check counts inside a suite (e.g. route-smoke's
@@ -103,12 +124,16 @@ UNVERIFIED**, IndexedDB **v3**, `CAN_EXECUTE = false`.
 
 ## Integration caveats
 
-- Wave 4 integrated at `9693a2b` (mobile 20/25, API Tier 16
-  candidates, DEX intel depth 5, earning #7, workforce truth,
-  security F2/F4, a11y/perf/appearance, STAR/knowledge/world,
-  preview/browser): the counts above are that state, re-derived
-  by `scripts/count-truth-derivation.mjs` and pinned in
-  `scripts/preview-browser-depth-test.mjs` (Wave 5 section).
+- Wave 6 integration (mobile 25/25, API Tier 18 candidates,
+  sweep 246) supersedes the Wave 5 count set below as current;
+  the Wave 5 line is retained as history.
+- Wave 5 integrated at `e2056f6` (mobile 23/25, API Tier 17
+  candidates, DEX intel depth 6, earning #8, workforce/Angels,
+  security F2/F4, a11y/perf/appearance/STAR, preview/browser/
+  docs): the counts above are that state, re-derived by
+  `scripts/count-truth-derivation.mjs` and by the Wave 6 counts
+  section of `scripts/preview-browser-depth-test.mjs` (which
+  derives DEX58 from `dex58Counts()`, not a literal).
 - Dated historical docs keep their at-base count strings as record
   under a superseded banner naming the current set above; stale
   strings inside a bannered body are history, not current claims.

@@ -2,7 +2,11 @@
 // Wave 5 PREVIEW-DOCS-COUNTS: max-*/arbitrary-variant 360 shapes,
 // no-echo reasons, encoded-separator + secret-shaped refusals,
 // gateway parity, Wave4 counts pins (screens 25, API 84+7,
-// DEX58, mobile 20/25, sweep 232 discovered at 9693a2b).
+// DEX58, mobile/sweep derived). Wave 6: stacked-variant +
+// spacing-scale + grid-gap 360 shapes, percent-encoded secret
+// refusal + record masking on every record path, gateway
+// unknown-key/mission masking, counts derived from code (no
+// hardcoded mobile/sweep pins — docs FLAG when a lane moves).
 //
 // Depth beyond preview-360-test.mjs (9 checks) and
 // browser-read-shadow-harness-test.mjs (83 checks):
@@ -363,22 +367,220 @@ function scan360Wave5(text) {
     !branchRes.reason.includes(marker) && !hostRes.reason.toLowerCase().includes(marker.toLowerCase()));
 }
 
-// --- Wave5: Wave4 counts pins (docs + derivation) --------------
+// --- Wave6: 360 shapes stacked variants / spacing / grid-gap --
+// Wave5 appliesAt360 required EVERY variant to be max-*/portrait/
+// arbitrary, so hover:max-sm:w-[500px], dark:w-[500px] and
+// group-hover:min-w-[30rem] were invisible — state variants DO
+// apply at 360px in that state. Also invisible: spacing-scale
+// widths under stacked variants (hover:w-96), size-[Npx],
+// left/indent/padding spacing scale, w-[calc(100%+Npx)],
+// w-[110%], and grid fixed tracks whose GAP pushes the sum past
+// 360 (170+170+gap-8=372). Rendered 360 stays UNMEASURED.
+function scan360Wave6(text) {
+  const viol = [];
+  const BLOCKED = new Set(['sm', 'md', 'lg', 'xl', '2xl', 'landscape', 'print']);
+  const applies = (variants) => !variants || variants.split(':').filter(Boolean)
+    .every((v) => !BLOCKED.has(v) && !v.startsWith('min-['));
+  const VAR = String.raw`((?:(?:[a-z0-9-]+|\[[^\]]+\]):)*)`; // outer group = variant chain, inner non-capturing
+  for (const m of text.matchAll(new RegExp(String.raw`(?<![\w\-:\]])${VAR}(!)?(min-w|w|basis|size)-\[(\d+(?:\.\d+)?)(px|rem|em)\](!)?`, 'g'))) {
+    const px = m[5] === 'px' ? Number(m[4]) : Number(m[4]) * 16;
+    if (px > V && applies(m[1]?.replace(/:$/, '')) && !contained(text, m.index)) viol.push(m[0]);
+  }
+  for (const m of text.matchAll(new RegExp(String.raw`(?:^|[\s"'\`{])${VAR}(!)?(min-w|w|basis|size)-(\d+(?:\.\d+)?)(?=[\s"'\`])`, 'g'))) {
+    if (Number(m[4]) * 4 > V && applies(m[1]?.replace(/:$/, '')) && !contained(text, m.index)) viol.push(m[0].trim());
+  }
+  for (const m of text.matchAll(new RegExp(String.raw`(?:^|[\s"'\`{])${VAR}-?(left|right|translate-x|indent|pl|pr|ml|mr|p|px|mx)-(\d+(?:\.\d+)?)(?=[\s"'\`])`, 'g'))) {
+    // padding/margin/offset spacing scale: p-96 = 384px of padding
+    // alone; left-96 starts the box at 384px.
+    if (Number(m[3]) * 4 >= V && applies(m[1]?.replace(/:$/, ''))) viol.push(m[0].trim());
+  }
+  for (const m of text.matchAll(/(?<![\w-])(?:indent|left|right|p|px|mx)-\[(\d+)px\]/g)) {
+    if (Number(m[1]) >= V) viol.push(m[0]);
+  }
+  for (const m of text.matchAll(/(?<![\w-])(?:min-w|w)-\[calc\((\d+)%\+(\d+)px\)\]/g)) {
+    if (Number(m[1]) >= 100 && Number(m[2]) > 0) viol.push(m[0]);
+  }
+  for (const m of text.matchAll(/(?<![\w-])(?:min-w|w)-\[(\d+(?:\.\d+)?)%\]/g)) {
+    if (Number(m[1]) > 100 && !contained(text, m.index)) viol.push(m[0]);
+  }
+  // grid fixed tracks + same-attribute gap arithmetic
+  for (const m of text.matchAll(new RegExp(String.raw`(?<![\w-])${VAR}grid-cols-\[([^\]]+)\]`, 'g'))) {
+    if (!applies(m[1]?.replace(/:$/, '')) || contained(text, m.index)) continue;
+    const attr = text.slice(Math.max(text.lastIndexOf('"', m.index), text.lastIndexOf('`', m.index)), m.index + 240);
+    const gapM = /\bgap(?:-x)?-(\d+(?:\.\d+)?)\b/.exec(attr) || /\bgap(?:-x)?-\[(\d+)px\]/.exec(attr);
+    const gapPx = gapM ? (gapM[0].includes('[') ? Number(gapM[1]) : Number(gapM[1]) * 4) : 0;
+    const rep = /^repeat\((\d+),(?:minmax\()?(\d+)px/.exec(m[2]);
+    let fixed = 0; let cols = 0;
+    if (rep) { cols = Number(rep[1]); fixed = cols * Number(rep[2]); }
+    else {
+      const tracks = m[2].split('_'); cols = tracks.length;
+      for (const tr of tracks) {
+        const px = /^(\d+)px$/.exec(tr); if (px) fixed += Number(px[1]);
+        const mm = /^minmax\((\d+)px,/.exec(tr); if (mm) fixed += Number(mm[1]);
+      }
+    }
+    if (fixed > 0 && fixed + gapPx * Math.max(0, cols - 1) > V) viol.push(`${m[0]} +gap${gapPx}`);
+  }
+  for (const m of text.matchAll(/(?<![\w(-])(flexBasis):\s*'?(\d{3,})(?:px)?'?\b/g)) {
+    if (Number(m[2]) > V && !contained(text, m.index)) viol.push(m[0]);
+  }
+  return viol;
+}
+{
+  const viol = [];
+  for (const file of srcFiles) {
+    const text = readFileSync(file, 'utf8');
+    for (const v of scan360Wave6(text)) viol.push(`${path.relative(WORKTREE, file)} ${v}`);
+  }
+  check(`wave6 360: no stacked-variant/spacing/size/calc%/grid-gap width >360px (${srcFiles.length} files)`,
+    viol.length === 0, viol.slice(0, 8).join('; '));
+  const planted = ['hover:max-sm:w-[500px]', 'dark:w-[500px]', 'group-hover:min-w-[30rem]',
+    'focus:hover:w-96', 'size-[500px]', 'left-96', 'indent-[400px]', 'p-96',
+    'w-[calc(100%+40px)]', 'w-[110%]', 'grid-cols-[170px_170px] gap-8',
+    'grid-cols-[repeat(3,minmax(130px,1fr))] gap-4', "flexBasis: 500"];
+  check('wave6 360 scanner self-proof: every planted >360 shape flags',
+    planted.every((x) => scan360Wave6(`className="${x}"`).length > 0),
+    planted.filter((x) => scan360Wave6(`className="${x}"`).length === 0).join(','));
+  check('wave6 360 scanner self-proof: min-breakpoint/landscape widths do not flag',
+    scan360Wave6('className="sm:hover:w-[500px] md:w-96 landscape:w-[500px] min-[400px]:w-[500px]"').length === 0);
+  check('wave6 360 scanner self-proof: grid tracks+gap within 360 do not flag',
+    scan360Wave6('className="grid-cols-[110px_1fr_1fr] gap-2"').length === 0);
+}
+
+// --- Wave6: encoded secrets + every record path masked --------
+{
+  const sec = 'ghp_' + 'A'.repeat(20);
+  const enc = 'ghp%5f' + 'A'.repeat(20);
+  const dbl = 'ghp%255f' + 'A'.repeat(20);
+  check('wave6: containsSecretShape sees raw/encoded/double-encoded, not plain text',
+    browser.containsSecretShape(sec) && browser.containsSecretShape(enc)
+    && browser.containsSecretShape(dbl) && !browser.containsSecretShape('development branch notes'));
+  for (const [name, url] of [
+    ['encoded secret path', `https://github.com/${REPO}/blob/development/${enc}.md`],
+    ['double-encoded secret path', `https://github.com/${REPO}/blob/development/${dbl}.md`],
+    ['credential URL + secret path (page leak)', `https://user:pass@github.com/${REPO}/blob/development/${sec}.md`],
+    ['http URL + secret path (page leak)', `http://github.com/${REPO}/blob/development/${sec}.md`],
+    ['port URL + secret path (page leak)', `https://github.com:8443/${REPO}/blob/development/${sec}.md`],
+  ]) {
+    const r = browser.checkBrowserFetchUrl(url);
+    check(`wave6: ${name} refused, page unrecorded, value absent`,
+      r.ok === false && r.page === '(unrecorded)'
+      && !JSON.stringify(r).includes(sec) && !JSON.stringify(r).includes(enc), JSON.stringify(r));
+  }
+  check('wave6: sanitize encoded-secret URL -> (unrecorded)',
+    browser.sanitizeBrowserFetchUrlForRecord(`https://github.com/${REPO}/blob/development/${enc}.md`) === '(unrecorded)');
+  const badQ = surface.createBrowserReadProposal({
+    url: `https://github.com/${REPO}/tree/development`, question: `use ${enc} please`,
+  });
+  check('wave6: encoded-secret question refused at proposal, value not echoed',
+    badQ.proposal === null && !String(badQ.error).includes(enc));
+  // Direct requestBrowserFetch (no proposal): secret question /
+  // instruction / actor / mission must not land in ledger+audit.
+  const { ledger, audit } = freshPorts(ports);
+  const perm = { enforcementOff: true, decide: () => ({ verdict: 'ALLOW', wouldBe: 'ALLOW', reason: 'ok', rule: 'x', levelHeld: 'READ', levelRequired: 'READ', shadowMode: true }) };
+  const r = browser.requestBrowserFetch(ledger, audit, perm, {
+    actor: { kind: 'star', id: sec, verifiedIdentity: false },
+    missionWorkId: sec, missionApproved: true, missionNamesThisFetch: true,
+    url: `https://github.com/${REPO}/tree/development`,
+    scope: { actor: sec, toolSet: ['browser-fetch'], accessKinds: ['READ'], missionBinding: sec, notBefore: null, notAfter: null, revoked: false },
+    counters: { missionFetchesThisHour: 0, actorFetchesToday: 0, hostFetchesThisHour: 0 },
+    question: `q ${sec}`, originatingInstruction: `do ${enc}`, instructionSource: 'DANIEL_DIRECT',
+  });
+  check('wave6: direct request secret fields WOULD_DENY, absent from ledger+audit, withheld',
+    r.verdict === 'WOULD_DENY' && r.allowed === false && r.fetchPlan === null
+    && !JSON.stringify(ledger.listWorkItems()).includes(sec)
+    && !JSON.stringify(ledger.listWorkItems()).includes(enc)
+    && !JSON.stringify(audit.entries).includes(sec));
+  // Hand-crafted proposal past create: DENY + APPROVE records masked.
+  const crafted = {
+    proposalId: 'crafted-1', url: `https://github.com/${REPO}/blob/development/${enc}.md`,
+    question: `q ${sec}`, proposedBy: 'star', proposedAt: 0, state: 'PROPOSED',
+    allowlistPreview: browser.checkBrowserFetchUrl(`https://github.com/${REPO}/tree/development`),
+    excerpt: null, execution: 'NOT_REQUESTED',
+  };
+  for (const decision of ['DENY', 'APPROVE']) {
+    const p2 = freshPorts(ports);
+    const d = surface.decideBrowserReadProposal(crafted, decision, p2,
+      { missionFetchesThisHour: 0, actorFetchesToday: 0, hostFetchesThisHour: 0 });
+    check(`wave6: hand-crafted secret proposal ${decision} masked in decision/audit/ledger, no excerpt`,
+      d.excerpt === null && !JSON.stringify(d).includes(sec) && !JSON.stringify(d).includes(enc)
+      && !JSON.stringify(p2.audit.entries).includes(sec)
+      && !JSON.stringify(p2.ledger.listWorkItems()).includes(sec)
+      && !JSON.stringify(p2.ledger.listWorkItems()).includes(enc));
+  }
+  const cap = browser.capFetchReturn(`text ${enc} more`,
+    `https://github.com/${REPO}/tree/development`, sec, `q ${enc}`, 0);
+  check('wave6: capFetchReturn encoded secret refused, mission/question masked',
+    cap.secretRefused === 'SECRET_SHAPED' && cap.excerpt === ''
+    && !JSON.stringify(cap).includes(enc) && !JSON.stringify(cap).includes(sec));
+  // Gateway parity: encoded path/question/mission, unknown key.
+  const gateway = await import(path.join(WORKTREE, 'netlify/functions/mti6-proxy-browser.mjs'));
+  let gwFetches = 0;
+  const deps = {
+    fetchImpl: async () => { gwFetches += 1; return { status: 200, ok: true, headers: { get: () => null }, text: async () => `hi ${enc}` }; },
+    lookupFn: (host, opts, cb) => cb(null, [{ address: '140.82.112.3' }]),
+  };
+  const gwBase = { missionWorkId: 'work-1', question: 'depth?', url: `https://github.com/${REPO}/tree/development` };
+  for (const [name, payload] of [
+    ['encoded secret path', { ...gwBase, url: `https://github.com/${REPO}/blob/development/${enc}.md` }],
+    ['encoded secret question', { ...gwBase, question: `use ${enc}` }],
+    ['secret missionWorkId', { ...gwBase, missionWorkId: sec }],
+    ['secret unknown key', { ...gwBase, [sec]: 1 }],
+  ]) {
+    const before = gwFetches;
+    const res = await gateway.handleBrowserFetch(payload, deps);
+    const body = JSON.stringify(await res.json());
+    check(`wave6 gateway: ${name} refused, 0 fetches, value absent`,
+      res.ok === false && gwFetches === before && !body.includes(sec) && !body.includes(enc), body.slice(0, 160));
+  }
+  const encText = await gateway.handleBrowserFetch(gwBase, deps);
+  const encBody = JSON.stringify(await encText.json());
+  check('wave6 gateway: encoded secret in fetched text refused recursively, absent',
+    encText.ok === false && !encBody.includes(enc), encBody.slice(0, 160));
+}
+
+// --- Wave6: counts derived from code, docs carry derived -----
 {
   const counts = read('docs/COUNTS-REFRESH-2026-12-15.md');
   const startHere = read('docs/START-HERE-2026-12-14.md');
-  check('wave5 counts: COUNTS doc at Wave4 state (9693a2b, screens 25, API 84+7, DEX58 53+2+3+0, mobile 20/25, sweep 232)',
-    counts.includes('9693a2b') && counts.includes('53+2+3+0') && counts.includes('84')
-    && counts.includes('20/25') && counts.includes('232') && counts.includes('25'));
-  check('wave5 counts: no stale mobile-14 claim in living counts docs',
-    !/mobile[^.\n]*14 sections/i.test(counts) && !startHere.split('\n')[2].includes('mobile 14'));
+  const banner = startHere.split('\n').find((l) => l.includes('Counts current as of')) ?? '';
+  const appTypes = read('src/app-types.tsx');
+  const worldIds = [...appTypes.split('export const WORLDS')[1].split('export const MENU_WORLD_IDS')[0]
+    .matchAll(/\{ id: '([a-z-]+)', label:/g)].map((m) => m[1]);
+  const ALIAS = { crypto: 'crypto-world', bots: 'bot-ops', wallet: 'urban-wallet', 'accounts-finance': 'accounts' };
+  const secIds = [...read('mobile/src/data/sections.ts')
+    .matchAll(/id: '([a-z-]+)',\s*\n\s*title: '[^']+',[\s\S]*?target: \{ kind: '(?:tab|stack)',/g)].map((m) => m[1]);
+  const dedicated = worldIds.filter((id) => secIds.includes(ALIAS[id] ?? id)).length;
+  const gaps = worldIds.filter((id) => !secIds.includes(ALIAS[id] ?? id));
+  const meta = read('packages/knowledge-data/src/api-tier-metadata.ts');
+  let tierTotal = 0;
+  for (let n = 1; ; n++) {
+    const m = meta.match(new RegExp(`TIER${n}_PROVIDERS[^=]*= \\[([\\s\\S]*?)\\n\\];`));
+    if (!m) break;
+    tierTotal += (m[1].match(/id: '/g) || []).length;
+  }
+  const seams = [...new Set(meta.match(/MTI6_[A-Z_]+_KEY/g) || [])].length;
   const suites = readdirSync(path.join(WORKTREE, 'scripts'))
     .filter((f) => /-tests?\.mjs$/.test(f) && f !== 'run-all-tests.mjs');
-  check(`wave5 counts: sweep definition holds (runner-discovered suites ${suites.length} >= 232 at 9693a2b)`,
-    suites.length >= 232);
+  const dex = await loadBundled('src/dex58-immersive.ts', 'dex58-counts');
+  const c = dex.dex58Counts();
+  const dexLine = `${c.live}+${c.structured}+${c.gatedOrNoFeed}+${c.noLiveLeg}`;
+  check(`wave6 counts derived: screens ${worldIds.length}, API ${tierTotal}+${seams}, DEX58 ${dexLine}=${c.total}, mobile ${dedicated}/${worldIds.length} gaps ${gaps.join(',') || 'none'}, sweep ${suites.length}`,
+    c.live + c.structured + c.gatedOrNoFeed + c.noLiveLeg === c.total && dedicated <= worldIds.length);
+  check('wave6 counts: COUNTS + START-HERE banner carry derived set (FLAG = refresh docs to derived)',
+    counts.includes(`${tierTotal} keyless + ${seams} keyed`) && banner.includes(`${tierTotal} keyless + ${seams} keyed`)
+    && counts.includes(`${dedicated}/${worldIds.length}`) && banner.includes(`${dedicated}/${worldIds.length}`)
+    && counts.includes(`sweep **${suites.length}`) && banner.includes(`sweep **${suites.length}`)
+    && counts.includes(dexLine) && counts.includes(`screens **${worldIds.length}**`));
+  check('wave6 counts: no stale mobile-14/20-25 claim in living doc headers/banners',
+    !counts.split('\n').slice(0, 14).join('\n').includes('20/25') && !banner.includes('20/25')
+    && !read('.github/copilot-instructions.md').includes('mobile 14 sections'));
   const matrix = read('docs/MOBILE-PARITY-MATRIX-2026-12-15.md');
-  check('wave5 counts: mobile matrix regenerated (23/25, 51 components, Wave5 integration)',
-    matrix.includes('**23/25**') && matrix.includes('component files: **51**'));
+  const compFiles = readdirSync(path.join(WORKTREE, 'mobile/src/components')).filter((f) => f.endsWith('.tsx')).length;
+  check(`wave6 counts: matrix carries derived parity/components (${dedicated}/${worldIds.length}, ${compFiles})`,
+    matrix.includes(`**${dedicated}/${worldIds.length}**`) && matrix.includes(`component files: **${compFiles}**`));
+  check('wave6 counts: mobile matrix regenerated (25/25, Wave6 last gaps closed)',
+    dedicated === 25 && worldIds.length === 25 && gaps.length === 0 && matrix.includes('**25/25**'));
 }
 
 check('NO LIVE FETCH: tripwire exactly 0', fetchCalls === 0);

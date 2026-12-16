@@ -199,14 +199,35 @@ export function detectorProposalRecord(
   detectorId: string,
   observation: { summary: string; source: string; evidenceKind: string },
 ): DetectorProposalRecord {
+  /* Wave6 fail-closed record shaping: a malformed proposal
+   * (non-string id/summary/source, null observation, oversized
+   * text) is REFUSED, never a crash and never echoed raw into
+   * the record. Still writes nothing either way. */
+  const safeId = typeof detectorId === 'string' ? detectorId : '';
+  const rawSummary = observation && typeof observation.summary === 'string'
+    ? observation.summary : '';
+  const rawSource = observation && typeof observation.source === 'string'
+    ? observation.source : '';
   const base = {
-    detectorId,
+    detectorId: safeId,
     requiresOwnerConfirmation: true as const,
     authority: DETECTOR_AUTHORITY,
     writesAlert: false as const,
-    summary: observation.summary?.trim() ?? '',
-    source: observation.source?.trim() ?? '',
+    summary: rawSummary.trim(),
+    source: rawSource.trim(),
   };
+  if (!safeId || safeId.length > 128
+    || /[\u0000-\u001f\u007f]/.test(safeId)
+    || !observation || typeof observation !== 'object'
+    || typeof observation.summary !== 'string'
+    || typeof observation.source !== 'string'
+    || base.summary.length > 1000 || base.source.length > 500) {
+    return {
+      ...base, state: 'REFUSED', angelId: null, domain: null,
+      proposedAlertState: null, evidenceKind: null,
+      reason: 'Proposal refused: malformed or oversized proposal record (id/summary/source must be plain bounded text). Record plain provenance only.',
+    };
+  }
   const found = OVERSIGHT_DETECTOR_DESIGNS.find((d) => d.id === detectorId);
   if (!found) {
     return {
@@ -277,6 +298,11 @@ export interface AngelOversightAudit {
    *  unknown state: activity derivation cannot place them, so
    *  they are violations, never silently dropped. */
   alertsOrphaned: number;
+  /** Alert entries that are not well-formed records at all
+   *  (null, blank/non-string id or state, assignedAngelId not
+   *  string-or-null): counted and violated, never fed to the
+   *  activity derivation, never silently dropped (Wave6). */
+  alertsMalformed: number;
   designs: number;
   designsPerAngel: Record<string, number>;
   domainsCovered: string[];
@@ -314,10 +340,19 @@ export function angelOversightAudit(
     if (!d.watches.trim() || !d.signal.trim() || !d.ownerGate.trim() || !d.falsePositive.trim()) {
       violations.push(`design-incomplete:${d.id}`);
     }
+    if (d.ceiling !== 'PROPOSE_DETECTED_FOR_OWNER_CONFIRMATION') {
+      violations.push(`design-ceiling-exceeded:${d.id}`);
+    }
   }
   for (const a of ANGEL_REGISTRY) {
     if (a.approval === 'APPROVED' && !(designsPerAngel[a.id] > 0)) {
       violations.push(`approved-angel-without-design:${a.id}`);
+    }
+    /* Recorded design shape is one pair per approved Angel;
+     * a third design (or a missing one) is a record change
+     * that must be owner-recorded, not drift (Wave6). */
+    if (a.approval === 'APPROVED' && designsPerAngel[a.id] !== 2) {
+      violations.push(`design-pair-count:${a.id}:${designsPerAngel[a.id] ?? 0}`);
     }
   }
   const domainsCovered = [...new Set(OVERSIGHT_DETECTOR_DESIGNS.map((d) => d.domain))].sort();
@@ -333,7 +368,22 @@ export function angelOversightAudit(
   const seenAlerts = new Set<string>();
   let alertsUnassignedOpen = 0;
   let alertsOrphaned = 0;
-  for (const alert of alerts) {
+  let alertsMalformed = 0;
+  const recordedAlerts: AngelAlertLike[] = [];
+  const alertList = Array.isArray(alerts) ? alerts : [];
+  if (!Array.isArray(alerts)) violations.push('alerts-input-not-an-array');
+  for (let idx = 0; idx < alertList.length; idx += 1) {
+    const alert = alertList[idx] as AngelAlertLike;
+    if (!alert || typeof alert !== 'object'
+      || typeof alert.id !== 'string' || alert.id.trim().length === 0
+      || typeof alert.state !== 'string'
+      || (alert.assignedAngelId !== null
+        && typeof alert.assignedAngelId !== 'string')) {
+      violations.push(`alert-malformed:${idx}`);
+      alertsMalformed += 1;
+      continue;
+    }
+    recordedAlerts.push(alert);
     if (seenAlerts.has(alert.id)) violations.push(`duplicate-alert-id:${alert.id}`);
     seenAlerts.add(alert.id);
     const knownState = (ALERT_STATES as readonly string[]).includes(alert.state);
@@ -351,7 +401,9 @@ export function angelOversightAudit(
       if (openStates.has(alert.state)) alertsOrphaned += 1;
     }
   }
-  const status = angelStatus(alerts);
+  /* Activity derives only from well-formed recorded alerts;
+   * malformed entries above are violations, never activity. */
+  const status = angelStatus(recordedAlerts);
   const angelsApproved = ANGEL_REGISTRY.filter((a) => a.approval === 'APPROVED').length;
   violations.sort();
   return {
@@ -359,9 +411,10 @@ export function angelOversightAudit(
     angelsActive: status.active,
     angelsStandby: status.standby,
     angelsNotActivated: status.notActivated,
-    alertsRecorded: alerts.length,
+    alertsRecorded: alertList.length,
     alertsUnassignedOpen,
     alertsOrphaned,
+    alertsMalformed,
     designs: OVERSIGHT_DETECTOR_DESIGNS.length,
     designsPerAngel,
     domainsCovered,

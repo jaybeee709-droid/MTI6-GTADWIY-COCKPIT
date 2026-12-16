@@ -19,6 +19,7 @@ import {
   fmtUsd,
 } from './live-data';
 import { classifyCategory } from './classification';
+import { freshnessFromObsStatus, isSaneYieldPct } from './lending-yield-honesty';
 import { loadAssignments } from './principal-assignments';
 import { TRIBE_PRINCIPALS } from './worlds-data';
 import {
@@ -542,11 +543,13 @@ export async function scanPendleSignals(
    * one. */
   let pendleApy: Record<string, number> = { ...(baseline?.pendleApy ?? {}) };
   try {
-    const markets: { chainId: number; address: string; name: string; impliedApy: number | null; expiry: string | null }[] = [];
+    /* Each market carries its own observation status: a STALE
+     * Pendle read mints a STALE signal, never CURRENT (W8-3). */
+    const markets: { chainId: number; address: string; name: string; impliedApy: number | null; expiry: string | null; obsStatus: string }[] = [];
     for (const chainId of [8453, 1] as const) {
       try {
         const pm = await fetchPendleMarkets(chainId);
-        if (pm.value) markets.push(...pm.value);
+        if (pm.value) markets.push(...pm.value.map((m) => ({ ...m, obsStatus: pm.status })));
       } catch {
         /* one chain failing mints nothing for that chain */
       }
@@ -561,9 +564,11 @@ export async function scanPendleSignals(
         if (prev === undefined) return true;
         return Math.abs(m.impliedApy - prev) >= 1;
       });
-      qualifying.sort((a, b) => (b.impliedApy ?? 0) - (a.impliedApy ?? 0));
+      qualifying.sort((a, b) => (b.impliedApy ?? -1) - (a.impliedApy ?? -1));
       for (const m of qualifying.slice(0, 8)) {
-        const apy = m.impliedApy ?? 0;
+        /* No figure, no signal — absence is never read as 0%. */
+        if (!isSaneYieldPct(m.impliedApy)) continue;
+        const apy = m.impliedApy;
         signals.push({
           id: `radar-pendle-fixed-${slug(m.address)}-${observedAt}`,
           signalType: 'PENDLE_FIXED_YIELD',
@@ -579,11 +584,12 @@ export async function scanPendleSignals(
           evidence: [
             `Pendle reports ${m.name} on ${m.chainId === 8453 ? 'Base' : 'Ethereum'} at ${apy.toFixed(2)}% implied APY to expiry ${m.expiry ?? 'not reported'} — a fixed yield, not the variable APY the yields feed reports`,
             'Implied APY is the market price of future yield — an observation for review, never a promised return',
+            `Observation status ${m.obsStatus} — freshness is labelled exactly, never assumed current`,
           ],
-          evidenceCount: 2,
+          evidenceCount: 3,
           sourceCount: 1,
           supportStatus: 'OBSERVED',
-          freshness: 'CURRENT',
+          freshness: freshnessFromObsStatus(m.obsStatus),
         });
       }
       pendleApy = next;

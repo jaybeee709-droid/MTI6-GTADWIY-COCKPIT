@@ -5,6 +5,7 @@ import { Layers } from 'lucide-react';
 import { CAMERA_COVERAGE_LINE } from './WorldGlobe-camera-data';
 import { LAYERS, layerStatusText } from './WorldGlobe-data';
 import type { WorldGlobeCtx } from './WorldGlobe-context';
+import { globeQueryHeading, globeSnapshotNote } from '../globe-data-honesty';
 
 export function GlobeLayerChips({ ctx }: { ctx: WorldGlobeCtx }) {
   return (
@@ -92,13 +93,14 @@ export function GlobePoiPanel({ ctx }: { ctx: WorldGlobeCtx }) {
           query (never a poll) places real businesses. */}
       {ctx.viewSel.places && (
         <div className="pointer-events-auto self-start rounded border border-[#00B7FF]/50 bg-[#0b0b0b]/90 px-2.5 py-2 font-mono text-[11px] text-[#B8B8B8] 2xl:self-stretch">
-          <span className="font-semibold text-[#00B7FF]">PLACES — LIVE QUERY.</span>{' '}
+          <span className="font-semibold text-[#00B7FF]">{globeQueryHeading('PLACES', ctx.poiQuery.state)}.</span>{' '}
           {ctx.poiQuery.message}
           {ctx.poiQuery.fetchedAt !== null && (
             <>
               {' '}
               SOURCE: OPENSTREETMAP (NOMINATIM) · FETCHED{' '}
               {new Date(ctx.poiQuery.fetchedAt).toLocaleTimeString('en-US', { hour12: false })}
+              {' '}· {globeSnapshotNote(ctx.poiQuery.fetchedAt)}
             </>
           )}
           <button
@@ -124,13 +126,14 @@ export function GlobeFlightsPanel({ ctx }: { ctx: WorldGlobeCtx }) {
           move; re-query to refresh. */}
       {ctx.viewSel.flights && (
         <div className="pointer-events-auto self-start rounded border border-[#00B7FF]/50 bg-[#0b0b0b]/90 px-2.5 py-2 font-mono text-[11px] text-[#B8B8B8] 2xl:self-stretch">
-          <span className="font-semibold text-[#00B7FF]">FLIGHTS — LIVE QUERY.</span>{' '}
+          <span className="font-semibold text-[#00B7FF]">{globeQueryHeading('FLIGHTS', ctx.flightQuery.state)}.</span>{' '}
           {ctx.flightQuery.message}
           {ctx.flightQuery.fetchedAt !== null && (
             <>
               {' '}
               SOURCE: ADSB.LOL · FETCHED{' '}
               {new Date(ctx.flightQuery.fetchedAt).toLocaleTimeString('en-US', { hour12: false })}
+              {' '}· {globeSnapshotNote(ctx.flightQuery.fetchedAt)}
             </>
           )}
           <button
@@ -159,13 +162,14 @@ export function GlobeCamerasPanel({ ctx }: { ctx: WorldGlobeCtx }) {
           after fetch so each query re-fetches. */}
       {ctx.viewSel.cameras && (
         <div className="pointer-events-auto self-start rounded border border-[#00B7FF]/50 bg-[#0b0b0b]/90 px-2.5 py-2 font-mono text-[11px] text-[#B8B8B8] 2xl:self-stretch">
-          <span className="font-semibold text-[#00B7FF]">CAMERAS — LIVE QUERY.</span>{' '}
+          <span className="font-semibold text-[#00B7FF]">{globeQueryHeading('CAMERAS', ctx.cameraQuery.state)}.</span>{' '}
           {ctx.cameraQuery.message}
           {ctx.cameraQuery.fetchedAt !== null && (
             <>
               {' '}
-              SOURCE: NYCDOT · FETCHED{' '}
+              SOURCES: NAMED IN THE RESULT LINE ABOVE · FETCHED{' '}
               {new Date(ctx.cameraQuery.fetchedAt).toLocaleTimeString('en-US', { hour12: false })}
+              {' '}· {globeSnapshotNote(ctx.cameraQuery.fetchedAt)}
             </>
           )}
           <button

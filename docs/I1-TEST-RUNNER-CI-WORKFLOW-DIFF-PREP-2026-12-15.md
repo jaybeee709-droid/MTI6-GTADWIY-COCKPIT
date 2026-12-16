@@ -107,3 +107,42 @@ path-scoped Ledger gate (it also carries the Ledger secret scan).
 Daniel's approval to apply + push the workflow change; the local
 full-sweep measurement (precondition 1–2); the per-suite
 network/secrets audit (precondition 3).
+
+## Wave9 update (2026-12-15, base e2056f6) — still PREPARED, NOT APPLIED
+
+The runner now supports deterministic sharding, so the proposed
+CI step can run as parallel jobs instead of one long sweep
+(shards are disjoint; union = full discovered list, fixture-
+tested in `scripts/wave9-test-ci-a11y-perf-test.mjs`):
+
+```yaml
+  gates:
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ['1/3', '2/3', '3/3']
+    steps:
+      # ... checkout / setup-node / install / tsc / build as today ...
+      - name: Full test sweep shard ${{ matrix.shard }}
+        run: node scripts/run-all-tests.mjs --require-dist --shard ${{ matrix.shard }} --json test-sweep-${{ strategy.job-index }}.json
+      - name: A11y suite
+        run: npm run test:a11y
+      - name: Bundle budget (measured bytes only)
+        run: node scripts/bundle-budget.mjs --json
+```
+
+Notes for whoever applies this (with Daniel's explicit go-ahead):
+
+- A silent suite, a `0/0 passed` suite, and `FAILED:`/`ERROR:`
+  lines on exit 0 now FAIL the runner — a green shard means
+  every suite printed pass evidence, not merely exited 0.
+- Unknown runner flags are a usage error, so a typo in the
+  workflow fails loudly instead of silently dropping a gate.
+- `bundle-budget` also fails on byte-identical duplicate JS/CSS
+  chunks; its brotli/world-chunk metrics are REPORT-ONLY until a
+  measured baseline sets ceilings. Runtime perf stays UNMEASURED.
+- Preconditions 1–3 above still stand: local full-sweep result
+  at a named commit, wall-clock measurement (the runner now
+  prints total + slowest suites), and the per-suite network
+  audit (60 suites mention fetch/URLs, mostly mocks — live-
+  network dependence is UNVERIFIED, not assumed absent).

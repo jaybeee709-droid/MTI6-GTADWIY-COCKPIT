@@ -11,6 +11,7 @@ import { CRYPTO_WORKSPACES } from '../crypto-workspaces-data';
 import { WORKSPACE_COVERAGE } from '../workspace-coverage-data';
 import { MonoLine, Panel } from './shared';
 import { familyTitle, majorTitle } from './CryptoWorkspaces-detail';
+import { compareWorkspaceDepth } from '../crypto-workspace-depth';
 
 export const WorkspaceCompare: React.FC<{
   compareA: string;
@@ -77,6 +78,27 @@ export const WorkspaceCompare: React.FC<{
               <MonoLine>
                 SHARED MAJORS ({shared.length}): {shared.length ? shared.map(majorTitle).join(' · ') : 'NONE — THE TWO WORKSPACES COVER DIFFERENT PARTS OF THE BACKBONE.'}
               </MonoLine>
+              {(() => {
+                const d = compareWorkspaceDepth(compareA, compareB);
+                if (!d) return null;
+                const list = (ids: string[]) => (ids.length ? ids.join(' · ') : 'NONE RECORDED');
+                return (
+                  <>
+                    {row('CATEGORY', d.categoryA ?? 'NONE', d.categoryB ?? 'NONE')}
+                    {row('DATA STATE', d.dataStateA, d.dataStateB)}
+                    {row('ONLY THIS SIDE (MAJORS)', d.onlyAMajors.length ? d.onlyAMajors.map(majorTitle).join(' · ') : 'NONE', d.onlyBMajors.length ? d.onlyBMajors.map(majorTitle).join(' · ') : 'NONE')}
+                    {row('SHARED FAMILIES', list(d.sharedFamilies.map(familyTitle)), list(d.sharedFamilies.map(familyTitle)))}
+                    {row('SHARED ENTITY KINDS', list(d.sharedEntityKinds.map((k) => k.toUpperCase())), list(d.sharedEntityKinds.map((k) => k.toUpperCase())))}
+                    {row('SHARED COST CODES', list(d.sharedCostClasses), list(d.sharedCostClasses))}
+                    {row('SHARED RISK CODES', list(d.sharedRiskDimensions), list(d.sharedRiskDimensions))}
+                    <MonoLine>
+                      SAME GROUP: {d.sameGroup ? 'YES' : 'NO'} · SAME CATEGORY:{' '}
+                      {d.sameCategory ? 'YES' : 'NO'} · EXECUTION: DISABLED ON BOTH SIDES —
+                      OBSERVATION ONLY.
+                    </MonoLine>
+                  </>
+                );
+              })()}
               <MonoLine>
                 COMPARISON READS THE RECORDED REGISTRY COVERAGE ONLY — IT RANKS NOTHING AND SCORES
                 NOTHING.

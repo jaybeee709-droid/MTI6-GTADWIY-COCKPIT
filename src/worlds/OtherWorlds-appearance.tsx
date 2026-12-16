@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Globe } from 'lucide-react';
 import {
   GLOBE_ROUTE_COLORS,
+  PRESETS_MAX_ITEMS,
   STAR_GLOW_COLORS,
   THEMES,
   applyGlobeDesign,
@@ -12,6 +13,16 @@ import {
   type MediaAsset,
 } from '../appearance';
 import { AppearanceStudioPanels } from './OtherWorlds-appearance-panels';
+import {
+  applyPresetSnapshot,
+  deletePreset,
+  diffAppearance,
+  duplicatePreset,
+  exportPresetBundle,
+  findDuplicatePreset,
+  importPresetBundle,
+  snapshotAppearance,
+} from '../appearance-studio';
 
 /* ---- Appearance Studio / Visual Universe (v223) ----
  * The full visual-command center. Every control applies LIVE —
@@ -33,10 +44,16 @@ export const AppearanceStudio: React.FC<{
   const [mediaSource, setMediaSource] = useState<MediaAsset['source']>('User Uploaded');
   const [mediaLicense, setMediaLicense] = useState('Owner upload — Daniel\u2019s own file');
   const [mediaMsg, setMediaMsg] = useState('');
+  const [presetMsg, setPresetMsg] = useState('');
 
   const savePreset = () => {
     const name = presetName.trim() || `theme-${a.themeId}-v${a.presets.length + 1}`;
-    const { presets: _p, media: _m, ...snapshot } = a;
+    const snapshot = snapshotAppearance(a);
+    const dup = findDuplicatePreset([...builtinPresets(), ...a.presets], snapshot);
+    if (dup) {
+      setPresetMsg(`That exact design is already saved as "${dup.name}" — not duplicated.`);
+      return;
+    }
     set({
       presets: [
         ...a.presets,
@@ -44,9 +61,41 @@ export const AppearanceStudio: React.FC<{
       ],
     });
     setPresetName('');
+    setPresetMsg(`Saved "${name}". Presets carry look only — never data, IDs, permissions or routing.`);
   };
   const applyPreset = (p: { snapshot: Omit<AppearanceSettings, 'presets' | 'media'> }) => {
-    onAppearanceChange({ ...p.snapshot, presets: a.presets, media: a.media });
+    // Look only: media + preset library are preserved, snapshot normalized.
+    onAppearanceChange(applyPresetSnapshot(a, p.snapshot));
+  };
+  const exportPresets = () => {
+    const blob = new Blob([exportPresetBundle(a.presets)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'mti6-appearance-presets.json';
+    link.click();
+    URL.revokeObjectURL(url);
+    setPresetMsg('Exported your presets (look only — no wallpaper bytes, no credentials, no canonical data).');
+  };
+  const importPresets = (file: File | undefined) => {
+    if (!file) return;
+    void file.text().then((text) => {
+      const result = importPresetBundle(text, a.presets, {
+        now: Date.now(),
+        makeId: (i) => `preset-import-${Date.now()}-${i}`,
+      });
+      if (result.error) {
+        setPresetMsg(`Import refused: ${result.error}`);
+        return;
+      }
+      set({ presets: result.presets });
+      setPresetMsg(
+        `Imported ${result.imported} preset(s), skipped ${result.skipped}` +
+        (result.droppedForbiddenKeys
+          ? `, dropped ${result.droppedForbiddenKeys} non-look key(s) the bundle tried to carry.`
+          : '.'),
+      );
+    });
   };
   const importWallpaper = (file: File | undefined) => {
     if (!file) return;
@@ -199,7 +248,7 @@ export const AppearanceStudio: React.FC<{
 
       {section(
         'Presets — save entire worlds',
-        'A preset is a snapshot of every setting on this page. Built-ins are the four example worlds; yours are private to this cockpit.',
+        'A preset is a snapshot of every setting on this page. Built-ins are the four example worlds; yours are private to this cockpit. Presets change look only — applying or importing one can never touch canonical data, IDs, taxonomy, provenance, permissions, routing, credentials or execution.',
         <div className="space-y-2">
           <div className="flex flex-wrap gap-2">
             <input
@@ -212,22 +261,40 @@ export const AppearanceStudio: React.FC<{
             <button type="button" onClick={savePreset} className="min-h-[44px] rounded-lg bg-[#00B7FF] px-3 py-2 text-xs font-semibold text-black">
               Save current design
             </button>
+            <button type="button" onClick={exportPresets} disabled={a.presets.length === 0} className="min-h-[44px] rounded-lg bg-[#202020] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">
+              Export presets
+            </button>
+            <label className="flex min-h-[44px] cursor-pointer items-center rounded-lg bg-[#202020] px-3 py-2 text-xs font-semibold text-white">
+              Import presets
+              <input type="file" accept="application/json,.json" className="hidden" onChange={(e) => importPresets(e.target.files?.[0])} />
+            </label>
           </div>
+          {presetMsg && <p className="text-[11px] text-[#B8B8B8]">{presetMsg}</p>}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {[...builtinPresets(), ...a.presets].map((p) => (
               <div key={p.id} className="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-[#101010] px-3 py-2">
                 <div>
                   <div className="text-xs font-semibold text-white">{p.name}</div>
-                  <div className="text-[10px] text-[#B8B8B8]">{p.builtin ? 'Built-in' : 'Yours'} · {p.snapshot.themeId}</div>
+                  <div className="text-[10px] text-[#B8B8B8]">
+                    {p.builtin ? 'Built-in' : 'Yours'} · {p.snapshot.themeId} ·{' '}
+                    {(() => { const n = diffAppearance(a, applyPresetSnapshot(a, p.snapshot)).length; return n === 0 ? 'matches current design' : `${n} look change${n === 1 ? '' : 's'} from current`; })()}
+                  </div>
                 </div>
                 <div className="flex gap-1.5">
                   <button type="button" onClick={() => applyPreset(p)} className="min-h-[44px] rounded-lg bg-[#00B7FF]/20 px-2.5 py-1.5 text-[11px] font-semibold text-[#00B7FF]">
                     Apply
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => { if (a.presets.length < PRESETS_MAX_ITEMS) set({ presets: [...a.presets, ...duplicatePreset([p], p.id, `preset-${Date.now()}`, Date.now()).filter((x) => x.id !== p.id)] }); }}
+                    className="min-h-[44px] rounded-lg bg-[#202020] px-2.5 py-1.5 text-[11px] font-semibold text-[#B8B8B8]"
+                  >
+                    Duplicate
+                  </button>
                   {!p.builtin && (
                     <button
                       type="button"
-                      onClick={() => set({ presets: a.presets.filter((x) => x.id !== p.id) })}
+                      onClick={() => set({ presets: deletePreset(a.presets, p.id) })}
                       className="min-h-[44px] rounded-lg bg-[#202020] px-2.5 py-1.5 text-[11px] font-semibold text-[#B8B8B8]"
                     >
                       Delete

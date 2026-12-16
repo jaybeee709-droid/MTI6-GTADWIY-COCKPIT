@@ -47,6 +47,7 @@ export {
   fetchBridgeFee,
   YIELD_CHAIN,
   fetchYields,
+  parseYieldPools,
   fetchProtocolIndex,
   fetchDefiLlamaProtocols,
   LLAMA_PROTOCOLS_TTL,
@@ -60,6 +61,7 @@ export type {
   PendleMarketObs,
   BridgeFeeObs,
   PoolYield,
+  ParsedYieldPools,
   ProtocolIndexEntry,
   LlamaProtocol,
   DexVolumeEntry,
@@ -74,6 +76,18 @@ export {
   parseKaminoReserves,
 } from './live-data-borrow';
 export type { BorrowRow, MorphoMarketSelection, KaminoMarketSelection, KaminoReserveRaw } from './live-data-borrow';
+export {
+  MAX_YIELD_PCT,
+  isSaneYieldPct,
+  saneYieldPctOrNull,
+  saneDecimalToPctOrNull,
+  notConnectedYieldRow,
+  CRYPTO_EARNING_NOT_CONNECTED,
+  freshnessFromObsStatus,
+  yieldRateDisplay,
+  checkYieldHonesty,
+} from './lending-yield-honesty';
+export type { YieldRateState, YieldRateRow } from './lending-yield-honesty';
 export { fetchBridgeQuote, fetchDebridgeBridgeQuote, parseAcrossBridgeFee, parseDebridgeEstimation, ACROSS_QUOTE_URL, DEBRIDGE_QUOTE_URL, BRIDGE_QUOTE_CHAIN } from './live-data-bridge';
 export type { BridgeQuoteObs } from './live-data-bridge';
 export {

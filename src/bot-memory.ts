@@ -25,6 +25,19 @@
 //    record — a memory may state that something happened; it may
 //    never hold a credential value.
 //
+// Wave8 W8-7 record/prep (2026-12-15, NO runtime activation):
+// secret-shaped VALUES in free text (credential assignments,
+// bearer tokens, provider-key shapes, private-key blocks) are
+// refused at write and never surfaced at read; stored records
+// are assessed whole (provenance, truth/status consistency,
+// tombstone shape) before loadMemories returns them, so a
+// planted/malformed local record cannot claim VERIFIED, crash
+// provenance readers, or smuggle a credential into recall.
+// memoryStoreCensus() reports accepted/refused as a MEASURED
+// census. Nothing here starts a worker, writes on read, or
+// claims live memory — records are local, recorded, and
+// UNVERIFIED unless a future owner verification process exists.
+//
 // Ships EMPTY: no seeding, no automatic capture, no producers
 // wired. Records enter only through the governed write functions
 // below. Storage is this screen-layer's local record store
@@ -89,6 +102,65 @@ const SECRET_KEYS = [
   'tokenvalue', 'keyvalue', 'credentialvalue', 'credentials',
 ];
 
+/** Secret-shaped VALUE patterns for free text (W8-7). Labels
+ *  only are ever returned — the matched value is never echoed
+ *  into an error, a record, or a log. Deliberately value-shaped:
+ *  naming a credential kind ("the apiKey field was empty",
+ *  "password policy") or a public tokenAddress is not refused. */
+const SECRET_VALUE_PATTERNS: [string, RegExp][] = [
+  ['private-key-block', /-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----/],
+  ['bearer-token', /\bbearer\s+[A-Za-z0-9._~+/=-]{12,}/i],
+  ['credential-assignment',
+    /\b(?:api[_-]?key|api[_-]?secret|access[_-]?token|refresh[_-]?token|auth[_-]?token|client[_-]?secret|private[_-]?key|seed[_-]?phrase|mnemonic(?:\s+phrase)?|seed\s+phrase|password|passwd)\s*[:=]\s*(?!(?:required|policy|reset|field|input|missing|empty|none|unknown)\b)[A-Za-z0-9._~+/=-]{6,}/i],
+  ['provider-key-shape',
+    /\b(?:sk-(?:live|proj|ant)-[A-Za-z0-9_-]{12,}|sk-[A-Za-z0-9]{32,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{20,})/],
+];
+
+/** The label of the first secret-shaped value pattern in text,
+ *  or null. Never returns the matched value itself. */
+export function findSecretShapedValue(text: unknown): string | null {
+  if (typeof text !== 'string') return null;
+  for (const [label, re] of SECRET_VALUE_PATTERNS) {
+    if (re.test(text)) return label;
+  }
+  return null;
+}
+
+/** Every secret-shaped key path / value label in a value,
+ *  recursively and cycle-safe. Paths and labels only. */
+export function memorySecretViolations(value: unknown): string[] {
+  const out: string[] = [];
+  const seen = new Set<object>();
+  const walk = (v: unknown, path: string): void => {
+    if (typeof v === 'string') {
+      const label = findSecretShapedValue(v);
+      if (label) out.push(`secret-shaped value (${label}) at ${path || '(root)'}`);
+      return;
+    }
+    if (!v || typeof v !== 'object' || seen.has(v)) return;
+    seen.add(v);
+    if (Array.isArray(v)) {
+      v.forEach((item, i) => walk(item, `${path}[${i}]`));
+      return;
+    }
+    for (const k of Object.keys(v as Record<string, unknown>)) {
+      const norm = k.toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (SECRET_KEYS.includes(norm)) {
+        out.push(`secret-shaped key at ${path ? `${path}.` : ''}${k}`);
+      }
+      walk((v as Record<string, unknown>)[k], path ? `${path}.${k}` : k);
+    }
+  };
+  walk(value, '');
+  return out;
+}
+
+const CONTROL_RE = /[\u0000-\u001f\u007f]/;
+const isCleanText = (v: unknown, max: number): v is string =>
+  typeof v === 'string' && v.trim().length > 0 && v.length <= max && !CONTROL_RE.test(v);
+const isParseableDate = (v: unknown): v is string =>
+  typeof v === 'string' && Number.isFinite(Date.parse(v));
+
 export interface BotMemoryRecord {
   id: string;
   kind: MemoryKind;
@@ -116,36 +188,156 @@ const identityKey = (kind: string, subject: string, summary: string): string =>
 const slugify = (s: string): string =>
   normText(s).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'memory';
 
-function secretKeyErrors(obj: unknown, path: string, out: string[]): void {
-  if (!obj || typeof obj !== 'object') return;
-  for (const k of Object.keys(obj as Record<string, unknown>)) {
-    const norm = k.toLowerCase().replace(/[^a-z0-9]/g, '');
-    if (SECRET_KEYS.includes(norm)) {
-      out.push(`Secret-shaped key refused at ${path}${k} — a memory may never hold a credential value.`);
+function secretKeyErrors(obj: unknown, _path: string, out: string[]): void {
+  for (const v of memorySecretViolations(obj)) {
+    out.push(`${v} — a memory may never hold a credential value.`);
+  }
+}
+
+export interface MemoryRecordAssessment {
+  ok: boolean;
+  /** Refusal reasons (labels/paths only, never secret values). */
+  errors: string[];
+}
+
+/** Assess one stored record whole (W8-7): identity, kind,
+ *  truth/status consistency, provenance completeness, refs,
+ *  review horizon, tombstone shape, and secret-shaped
+ *  keys/values anywhere. A record that fails is not surfaced
+ *  by loadMemories — in particular a planted VERIFIED claim
+ *  (no verification process exists to have produced it), a
+ *  record without provenance, and a DELETED tombstone still
+ *  carrying content are refused, never repaired or promoted. */
+export function assessMemoryRecord(rec: unknown): MemoryRecordAssessment {
+  const errors: string[] = [];
+  if (!rec || typeof rec !== 'object' || Array.isArray(rec)) {
+    return { ok: false, errors: ['not a record object'] };
+  }
+  const r = rec as Partial<BotMemoryRecord> & Record<string, unknown>;
+  if (!isCleanText(r.id, 128)) errors.push('id missing/unclean');
+  if (!(MEMORY_KINDS as readonly string[]).includes(r.kind as string)) errors.push('kind not a memory kind');
+  if (!(MEMORY_STATUSES as readonly string[]).includes(r.status as string)) errors.push('status not a memory status');
+  if (!(MEMORY_TRUTH_STATES as readonly string[]).includes(r.truthState as string)) {
+    errors.push('truthState not a memory truth state');
+  } else if (r.truthState === 'VERIFIED') {
+    errors.push('VERIFIED claimed with no verification process — refused, never surfaced as verified');
+  } else if (r.status === 'SUPERSEDED' && r.truthState !== 'SUPERSEDED') {
+    errors.push('SUPERSEDED status without SUPERSEDED truth state');
+  } else if (r.status === 'ACTIVE' && r.truthState === 'SUPERSEDED') {
+    errors.push('ACTIVE status with SUPERSEDED truth state');
+  }
+  if (r.status === 'DELETED') {
+    if (r.subject !== null || r.summary !== null) errors.push('DELETED tombstone still carries content');
+    if (!Array.isArray(r.refs) || r.refs.length !== 0) errors.push('DELETED tombstone still carries refs');
+  } else {
+    if (!isCleanText(r.subject, 500)) errors.push('subject missing/unclean');
+    if (!isCleanText(r.summary, 8000)) errors.push('summary missing/unclean');
+    if (!Array.isArray(r.refs) || r.refs.length > 32 || r.refs.some((x) => !isCleanText(x, 512))) {
+      errors.push('refs must be <=32 clean strings');
     }
-    secretKeyErrors((obj as Record<string, unknown>)[k], `${path}${k}.`, out);
+  }
+  const p = r.provenance as BotMemoryRecord['provenance'] | undefined;
+  if (!p || typeof p !== 'object'
+    || !isCleanText(p.source, 200)
+    || !isCleanText(p.recordedBy, 200)
+    || !isParseableDate(p.recordedAt)) {
+    errors.push('provenance incomplete (source + recordedBy + parseable recordedAt required)');
+  }
+  if (r.reviewAfter !== null && r.reviewAfter !== undefined && !isParseableDate(r.reviewAfter)) {
+    errors.push('reviewAfter not a parseable date');
+  }
+  for (const f of ['supersedes', 'supersededBy'] as const) {
+    if (r[f] !== null && r[f] !== undefined && !isCleanText(r[f], 128)) errors.push(`${f} unclean`);
+  }
+  if (r.supersededAt !== null && r.supersededAt !== undefined && !isParseableDate(r.supersededAt)) {
+    errors.push('supersededAt not a parseable date');
+  }
+  if (!Array.isArray(r.history) || r.history.length > 200
+    || r.history.some((h) => !h || typeof h !== 'object'
+      || !isCleanText((h as { action?: unknown }).action, 64)
+      || !isCleanText((h as { actor?: unknown }).actor, 200)
+      || !isParseableDate((h as { at?: unknown }).at))) {
+    errors.push('history malformed');
+  }
+  errors.push(...memorySecretViolations(rec));
+  return { ok: errors.length === 0, errors };
+}
+
+function readStoredMemories(): { stored: unknown[] | null; malformed: boolean } {
+  try {
+    const raw: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]');
+    if (!Array.isArray(raw)) return { stored: null, malformed: true };
+    return { stored: raw, malformed: false };
+  } catch {
+    return { stored: null, malformed: true };
   }
 }
 
 export function loadMemories(): BotMemoryRecord[] {
-  try {
-    const raw: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]');
-    if (!Array.isArray(raw)) return [];
-    return raw.filter(
-      (r): r is BotMemoryRecord =>
-        !!r && typeof r === 'object' &&
-        typeof (r as BotMemoryRecord).id === 'string' &&
-        (MEMORY_KINDS as readonly string[]).includes((r as BotMemoryRecord).kind) &&
-        (MEMORY_STATUSES as readonly string[]).includes((r as BotMemoryRecord).status),
-    );
-  } catch {
-    return [];
-  }
+  const { stored } = readStoredMemories();
+  if (!stored) return [];
+  return stored.filter(
+    (r): r is BotMemoryRecord => assessMemoryRecord(r).ok,
+  );
 }
 
-function saveMemories(records: BotMemoryRecord[]): void {
+export interface MemoryStoreCensus {
+  /** MEASURED: the census ran. Counts are real, including 0. */
+  state: 'MEASURED';
+  /** Stored rows, or null when the store itself is malformed
+   *  (UNKNOWN count — never reported as 0). */
+  stored: number | null;
+  accepted: number;
+  refused: number;
+  /** First refusal reason per refused record, counted. */
+  refusalReasons: Record<string, number>;
+  malformedStore: boolean;
+  /** Prep truth line: this census activates nothing. */
+  runtimeActivation: 'NOT_ACTIVATED';
+  liveMemoryClaim: false;
+  note: string;
+}
+
+/** Measured census of the local memory store (W8-7). Read-only:
+ *  writes nothing, starts no worker, claims no live memory. */
+export function memoryStoreCensus(): MemoryStoreCensus {
+  const { stored, malformed } = readStoredMemories();
+  const refusalReasons: Record<string, number> = {};
+  let accepted = 0;
+  let refused = 0;
+  for (const r of stored ?? []) {
+    const a = assessMemoryRecord(r);
+    if (a.ok) accepted += 1;
+    else {
+      refused += 1;
+      const first = a.errors[0] ?? 'refused';
+      refusalReasons[first] = (refusalReasons[first] ?? 0) + 1;
+    }
+  }
+  return {
+    state: 'MEASURED',
+    stored: stored ? stored.length : null,
+    accepted,
+    refused,
+    refusalReasons,
+    malformedStore: malformed,
+    runtimeActivation: 'NOT_ACTIVATED',
+    liveMemoryClaim: false,
+    note: malformed
+      ? 'Memory store malformed — stored count UNKNOWN (not 0); no records surfaced. No runtime/worker activation; no live-memory claim.'
+      : 'Local recorded memory only. No runtime/worker activation; no live-memory claim; refused records are counted, never surfaced.',
+  };
+}
+
+/** Save the accepted set WITHOUT destroying refused stored
+ *  rows (W8-7): read-refusal is not deletion. Refused rows stay
+ *  stored, counted by the census, and unsurfaced until the
+ *  owner deals with them; only forget() tombstones a record. */
+function saveAcceptedPreservingRefused(records: BotMemoryRecord[]): void {
+  const { stored } = readStoredMemories();
+  const refused = (stored ?? []).filter((r) => !assessMemoryRecord(r).ok);
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([...records, ...refused]));
   } catch {
     /* storage full/blocked — the in-memory result still returns */
   }
@@ -185,8 +377,21 @@ function validateDraft(draft: MemoryDraft): string[] {
       errors.push(`Unknown truth state: ${draft.truthState}. Recordable states: ${RECORDABLE_TRUTH_STATES.join(', ')} (default UNVERIFIED).`);
     }
   }
-  if (draft.refs !== undefined && (!Array.isArray(draft.refs) || draft.refs.some((r) => typeof r !== 'string' || !r.trim()))) {
-    errors.push('refs must be an array of non-empty strings.');
+  if (draft.refs !== undefined && (!Array.isArray(draft.refs) || draft.refs.length > 32
+    || draft.refs.some((r) => !isCleanText(r, 512)))) {
+    errors.push('refs must be an array of <=32 non-empty clean strings.');
+  }
+  if (typeof draft.subject === 'string' && draft.subject.length > 500) {
+    errors.push('subject too long (<=500 chars).');
+  }
+  if (typeof draft.summary === 'string' && draft.summary.length > 8000) {
+    errors.push('summary too long (<=8000 chars).');
+  }
+  if (draft.source !== undefined && !isCleanText(draft.source, 200)) {
+    errors.push('source must be a non-empty clean provenance label (<=200 chars).');
+  }
+  if (draft.reviewAfter !== undefined && draft.reviewAfter !== null && !isParseableDate(draft.reviewAfter)) {
+    errors.push('reviewAfter must be a parseable date or null — an unparseable horizon would never read STALE.');
   }
   secretKeyErrors(draft, '', errors);
   return errors;
@@ -195,8 +400,11 @@ function validateDraft(draft: MemoryDraft): string[] {
 export type RecordResult = { ok: boolean; record?: BotMemoryRecord; deduped?: boolean; errors?: string[] };
 
 export function recordMemory(draft: MemoryDraft, actor: string): RecordResult {
-  if (typeof actor !== 'string' || !actor.trim()) {
+  if (!isCleanText(actor, 200)) {
     return { ok: false, errors: ['A recorded-by actor is required — memory is always actor-recorded.'] };
+  }
+  if (findSecretShapedValue(actor)) {
+    return { ok: false, errors: ['Secret-shaped value in actor — refused; the value is never recorded or echoed.'] };
   }
   const errors = validateDraft(draft);
   if (errors.length) return { ok: false, errors };
@@ -222,7 +430,7 @@ export function recordMemory(draft: MemoryDraft, actor: string): RecordResult {
     supersededAt: null,
     history: [{ action: 'RECORDED', actor, at }],
   };
-  saveMemories([rec, ...records]);
+  saveAcceptedPreservingRefused([rec, ...records]);
   return { ok: true, record: rec };
 }
 
@@ -264,7 +472,7 @@ export function correctMemory(id: string, draft: MemoryDraft, actor: string): Re
     supersededAt: at,
     history: [...orig.history, { action: 'SUPERSEDED', actor, at, note: `Superseded by ${replacement.id}.` }],
   };
-  saveMemories([replacement, ...records.map((r) => (r.id === id ? superseded : r))]);
+  saveAcceptedPreservingRefused([replacement, ...records.map((r) => (r.id === id ? superseded : r))]);
   return { ok: true, record: replacement };
 }
 
@@ -276,6 +484,9 @@ export function forgetMemory(id: string, reason: string, actor: string): RecordR
   }
   if (typeof reason !== 'string' || !reason.trim()) {
     return { ok: false, errors: ['forget() requires a reason — the tombstone retains the reason so the deletion stays reviewable.'] };
+  }
+  if (reason.length > 500 || CONTROL_RE.test(reason) || findSecretShapedValue(reason)) {
+    return { ok: false, errors: ['forget() reason refused: too long, control characters, or secret-shaped value — the tombstone never retains a credential.'] };
   }
   const records = loadMemories();
   const orig = records.find((r) => r.id === id);
@@ -300,7 +511,7 @@ export function forgetMemory(id: string, reason: string, actor: string): RecordR
     forgetReason: reason.trim(),
     history: [...orig.history, { action: 'FORGOTTEN', actor, at, note: reason.trim() }],
   };
-  saveMemories(records.map((r) => (r.id === id ? tomb : r)));
+  saveAcceptedPreservingRefused(records.map((r) => (r.id === id ? tomb : r)));
   return { ok: true, record: tomb };
 }
 

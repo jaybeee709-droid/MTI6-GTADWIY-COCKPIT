@@ -9,6 +9,17 @@
  * and Angel hooks (web supplies its Angel registry; mobile has
  * none wired, so Angel actors deny as unknown — honest, never
  * fabricated approval).
+ *
+ * Wave7 gate-depth (2026-12-15): the gate is total over
+ * malformed input (a null/unknown-kind actor, a malformed
+ * stored Registry row, or deeply nested records deny/refuse —
+ * they never throw and never widen), the no-laundering step
+ * checks BOTH beneficiary axes, the secret-shaped refusal
+ * covers passphrase/mnemonic/session-token shapes, and
+ * provenance/record honesty is machine-checkable
+ * (validateKnowledgeProvenance / knowledgeRecordViolations).
+ * F2-OPEN-1 stays OPEN and flagged below — this module does
+ * not close the direct-adapter bypass; Wave6 security owns F2.
  */
 import { TRIBE_PRINCIPALS } from './worlds-data';
 import { resolvePrincipalAlias } from './principal-aliases';
@@ -230,6 +241,11 @@ const REGISTRATION_STATUSES: readonly string[] = ['LIVE', 'PARTIAL', 'NOT_CONNEC
  *  the Dec 4 open-mandate follow-up). Returns the refusal reason,
  *  or null when the registration is complete and acceptable. Pure:
  *  the focused test pins it on fabricated registrations. */
+const PERMISSION_VOCABULARY: readonly string[] = [
+  'INFORMATIONAL', 'NAVIGATIONAL', 'READ_ONLY', 'ASSISTED',
+  'APPROVAL_REQUIRED', 'TRANSACTIONAL', 'UNAVAILABLE',
+];
+
 export function validateKnowledgeRegistration(
   reg: Partial<KnowledgeSourceRegistration> | null | undefined,
 ): string | null {
@@ -237,10 +253,21 @@ export function validateKnowledgeRegistration(
   for (const field of REGISTRATION_FIELDS) {
     const value = reg[field];
     if (value === undefined || value === null) return `registration is missing required field '${field}'`;
-    if (typeof value === 'string' && value.trim() === '')
-      return `registration field '${field}' is empty`;
-    if (Array.isArray(value) && value.length === 0)
-      return `registration field '${field}' is empty`;
+    if (field === 'permissionClass') {
+      // A bare string ('READ_ONLY') used to slip past every
+      // check below — the class is a list or it is refused.
+      if (!Array.isArray(value))
+        return "registration field 'permissionClass' is not a list";
+      if (value.length === 0) return "registration field 'permissionClass' is empty";
+      for (const entry of value) {
+        if (typeof entry !== 'string' || !PERMISSION_VOCABULARY.includes(entry))
+          return `registration permissionClass entry '${String(entry)}' is not a known permission`;
+      }
+      continue;
+    }
+    if (typeof value !== 'string')
+      return `registration field '${field}' is not a string`;
+    if (value.trim() === '') return `registration field '${field}' is empty`;
   }
   if (!REGISTRATION_STATUSES.includes(reg.status as string))
     return `registration status '${String(reg.status)}' is not a known status`;
@@ -379,12 +406,49 @@ export interface ActorAccess {
  *  id, a worker with an empty id, or a worker whose parent
  *  principal is not canonical (no worker records exist yet, so
  *  the parent is the only worker fact the layer can check). */
+const KNOWLEDGE_ACCESS_KEYS: (keyof KnowledgeAccess)[] = [
+  'worldEngine', 'encyclopedia', 'lendingIntelligence', 'search',
+  'resourceEngine', 'settings', 'financialExecution',
+];
+const KNOWLEDGE_ACCESS_LEVELS: readonly string[] = ['READ', 'RESTRICTED', 'PROHIBITED'];
+
+/** Sanitize a stored Registry row (Wave7): rows arrive from
+ *  storage JSON, so a malformed row must never crash the gate
+ *  and never widen access. Unknown permissions/levels/keys are
+ *  dropped; a row whose class is not a list resolves to an
+ *  EMPTY class, which step 3 denies — a present-but-broken row
+ *  is a denial, never a silent fall back to defaults (that
+ *  would widen a tightened principal back to READ). */
+function sanitizeRegistryRow(row: RegistryRowLike): ActorAccess {
+  const rawClass = (row as { permissionClass?: unknown }).permissionClass;
+  const permissionClass = Array.isArray(rawClass)
+    ? (rawClass.filter(
+        (p): p is Permission =>
+          typeof p === 'string' && PERMISSION_VOCABULARY.includes(p),
+      ) as Permission[])
+    : [];
+  const rawAccess = (row as { knowledgeAccess?: unknown }).knowledgeAccess;
+  const knowledgeAccess = {} as KnowledgeAccess;
+  if (rawAccess && typeof rawAccess === 'object') {
+    for (const key of KNOWLEDGE_ACCESS_KEYS) {
+      const level = (rawAccess as Record<string, unknown>)[key];
+      if (typeof level === 'string' && KNOWLEDGE_ACCESS_LEVELS.includes(level))
+        knowledgeAccess[key] = level as KnowledgeAccessLevel;
+    }
+  }
+  // Financial execution is PROHIBITED by construction, whatever
+  // a stored row claims — no row can widen it to READ.
+  knowledgeAccess.financialExecution = 'PROHIBITED';
+  return { permissionClass, knowledgeAccess, defaultsApplied: false };
+}
+
 export function resolveActorAccess(
   actor: KnowledgeActor,
   rows: RegistryRowMap,
   hooks: AngelHooks = NO_ANGEL_HOOKS,
 ): ActorAccess | null {
   if (!actor || typeof actor !== 'object') return null;
+  if (!rows || typeof rows !== 'object') rows = {};
   if (actor.kind === 'star') {
     return {
       permissionClass: [...DEFAULT_PERMISSION_CLASS],
@@ -404,11 +468,7 @@ export function resolveActorAccess(
         defaultsApplied: true,
       };
     }
-    return {
-      permissionClass: [...row.permissionClass],
-      knowledgeAccess: { ...row.knowledgeAccess },
-      defaultsApplied: false,
-    };
+    return sanitizeRegistryRow(row);
   }
   if (actor.kind === 'worker') {
     if (typeof actor.workerId !== 'string' || actor.workerId.trim() === '') return null;
@@ -422,11 +482,7 @@ export function resolveActorAccess(
         defaultsApplied: true,
       };
     }
-    return {
-      permissionClass: [...row.permissionClass],
-      knowledgeAccess: { ...row.knowledgeAccess },
-      defaultsApplied: false,
-    };
+    return sanitizeRegistryRow(row);
   }
   if (actor.kind === 'angel') {
     // D21: validated by isApprovedAngel(). A non-string/empty
@@ -459,7 +515,9 @@ export function actorLabel(actor: KnowledgeActor, hooks: AngelHooks = NO_ANGEL_H
   if (actor.kind === 'star') return 'star';
   if (actor.kind === 'principal') return resolvePrincipalAlias(actor.principalId);
   if (actor.kind === 'angel') return hooks.angelEntry(actor.angelId)?.name ?? actor.angelId;
-  return `worker ${actor.workerId} of ${resolvePrincipalAlias(actor.parentPrincipalId)}`;
+  if (actor.kind === 'worker')
+    return `worker ${actor.workerId} of ${resolvePrincipalAlias(actor.parentPrincipalId)}`;
+  return 'unknown actor';
 }
 
 /** The gate (§7.1) — checked in this order, every read, no
@@ -487,8 +545,10 @@ export function checkAccess(
   // Step 2 — Actor. An Angel id naming an UNVERIFIED entry is
   // denied as "Angel not approved" (A-OQ-12 — the denial names
   // the Angel and the reason); "unknown actor" remains only for
-  // ids naming no entry at all, and for empty ids.
-  if (request.actor.kind === 'angel') {
+  // ids naming no entry at all, and for empty ids. A malformed
+  // actor (null, non-object, unknown kind) denies here too —
+  // the gate never throws on actor shape (Wave7).
+  if (request.actor && typeof request.actor === 'object' && request.actor.kind === 'angel') {
     const entry =
       typeof request.actor.angelId === 'string' ? hooks.angelEntry(request.actor.angelId) : null;
     if (entry !== null && !entry.approved) {
@@ -563,12 +623,27 @@ export function checkAccess(
       rows,
       hooks,
     );
-    const beneficiaryLevel = beneficiary?.knowledgeAccess[request.domain as keyof KnowledgeAccess];
+    // Both beneficiary axes (Wave7): the stricter table wins on
+    // permission class AND knowledge access — a beneficiary
+    // whose class lacks READ_ONLY cannot be read for, even when
+    // their domain row says READ.
+    if (!beneficiary || !beneficiary.permissionClass.includes('READ_ONLY')) {
+      return {
+        verdict: 'DENIED',
+        axis: 'permissionClass',
+        reason: 'permission class does not include READ_ONLY',
+        deniedFor: request.onBehalfOf,
+      };
+    }
+    const beneficiaryLevel = beneficiary.knowledgeAccess[request.domain as keyof KnowledgeAccess];
     if (beneficiaryLevel !== 'READ') {
       return {
         verdict: 'DENIED',
         axis: 'knowledgeAccess',
-        reason: `${request.domain} is ${beneficiaryLevel} for ${request.onBehalfOf}`,
+        reason:
+          beneficiaryLevel === undefined
+            ? `${request.domain} has no row for ${request.onBehalfOf}`
+            : `${request.domain} is ${beneficiaryLevel} for ${request.onBehalfOf}`,
         deniedFor: request.onBehalfOf,
       };
     }
@@ -624,7 +699,8 @@ export function actorEventPrincipal(actor: KnowledgeActor): string {
   if (actor.kind === 'star') return 'star';
   if (actor.kind === 'principal') return resolvePrincipalAlias(actor.principalId);
   if (actor.kind === 'angel') return 'angel';
-  return resolvePrincipalAlias(actor.parentPrincipalId);
+  if (actor.kind === 'worker') return resolvePrincipalAlias(actor.parentPrincipalId);
+  return 'unknown actor';
 }
 
 /** The Angel id an event is attributed to, when the actor is an
@@ -658,26 +734,135 @@ export function eventAngelId(request: KnowledgeReadRequest): string | undefined 
 /** Find a secret-shaped key, recursively (§20.2): a record
  *  carrying a secret-shaped field is refused, never returned.
  *  'tokenAddress' is NOT secret-shaped — it is a public contract
- *  address the protocol index carries (checked by the test). */
+ *  address the protocol index carries (checked by the test);
+ *  neither are 'publicKey'/'tokenSymbol'/'tokenId' (public
+ *  identifiers). Wave7 shapes added: passphrase, mnemonic,
+ *  refresh/session/id tokens, authorization/cookie headers,
+ *  signing/master keys, jwt. Iterative with an explicit stack
+ *  (Wave7): a deeply nested record is refused-or-cleared, it
+ *  never stack-overflows the gate; cycles are visited once. */
 const SECRET_KEY_RE =
-  /password|passwd|private[_-]?key|seed|secret|api[_-]?key|access[_-]?token|auth[_-]?token|bearer|credential|client[_-]?secret/i;
+  /password|passwd|passphrase|private[_-]?key|mnemonic|seed|secret|api[_-]?key|access[_-]?token|auth[_-]?token|refresh[_-]?token|session[_-]?token|id[_-]?token|bearer|credential|client[_-]?secret|authorization|cookie|signing[_-]?key|master[_-]?key|\bjwt\b|jwt[_-]/i;
 
-export function findSecretShapedKey(value: unknown, seen = new Set<object>()): string | null {
+export function findSecretShapedKey(value: unknown): string | null {
   if (!value || typeof value !== 'object') return null;
-  if (seen.has(value as object)) return null;
-  seen.add(value as object);
-  if (Array.isArray(value)) {
-    for (const item of value) {
-      const hit = findSecretShapedKey(item, seen);
-      if (hit) return hit;
+  const seen = new Set<object>();
+  const stack: object[] = [value as object];
+  while (stack.length > 0) {
+    const current = stack.pop() as object;
+    if (seen.has(current)) continue;
+    seen.add(current);
+    if (Array.isArray(current)) {
+      for (const item of current) {
+        if (item && typeof item === 'object') stack.push(item as object);
+      }
+      continue;
     }
-    return null;
-  }
-  for (const key of Object.keys(value as Record<string, unknown>)) {
-    if (SECRET_KEY_RE.test(key)) return key;
-    const hit = findSecretShapedKey((value as Record<string, unknown>)[key], seen);
-    if (hit) return hit;
+    for (const key of Object.keys(current as Record<string, unknown>)) {
+      if (SECRET_KEY_RE.test(key)) return key;
+      let child: unknown;
+      try {
+        child = (current as Record<string, unknown>)[key];
+      } catch {
+        // A throwing getter is not a readable record field —
+        // refuse by naming the key rather than crash or pass.
+        return key;
+      }
+      if (child && typeof child === 'object') stack.push(child as object);
+    }
   }
   return null;
 }
 
+/* --- Provenance / record honesty (Wave7) -------------------------------- */
+
+const FRESHNESS_VOCABULARY: readonly string[] = ['LIVE', 'CACHED', 'STALE', 'FROZEN', 'UNKNOWN'];
+const TRUTH_VOCABULARY: readonly string[] = ['VERIFIED', 'UNVERIFIED', 'UNKNOWN', 'NO_DATA'];
+const RESULT_VOCABULARY: readonly string[] = ['OK', 'DENIED', 'EMPTY', 'FAILED', 'UNKNOWN', 'NO_DATA'];
+
+/** Machine-checkable provenance honesty (§15): returns every
+ *  violation, [] when honest. Rules are the ones the record
+ *  builders already keep — source/sourceRef/note always named
+ *  (never empty), freshness/truth from their vocabularies
+ *  (NULL/UNKNOWN/NO_DATA never conflated), fetchedAt null or a
+ *  real date, and FROZEN always carries its freeze date (a
+ *  frozen record with no date is claiming a freeze it cannot
+ *  date). LIVE/CACHED may carry fetchedAt null only where the
+ *  governed Observation itself had none (lending) — that stays
+ *  representable and is not flagged here. */
+export function validateKnowledgeProvenance(
+  provenance: Partial<KnowledgeProvenance> | null | undefined,
+): string[] {
+  const violations: string[] = [];
+  if (!provenance || typeof provenance !== 'object') return ['provenance is missing'];
+  for (const field of ['source', 'sourceRef', 'note'] as const) {
+    const value = provenance[field];
+    if (typeof value !== 'string' || value.trim() === '')
+      violations.push(`provenance.${field} is empty`);
+  }
+  if (typeof provenance.freshness !== 'string' || !FRESHNESS_VOCABULARY.includes(provenance.freshness))
+    violations.push(`provenance.freshness '${String(provenance.freshness)}' is not a known freshness`);
+  if (typeof provenance.truth !== 'string' || !TRUTH_VOCABULARY.includes(provenance.truth))
+    violations.push(`provenance.truth '${String(provenance.truth)}' is not a known truth state`);
+  if (provenance.fetchedAt !== null) {
+    if (typeof provenance.fetchedAt !== 'string' || Number.isNaN(Date.parse(provenance.fetchedAt)))
+      violations.push('provenance.fetchedAt is neither null nor a valid date');
+  } else if (provenance.freshness === 'FROZEN') {
+    violations.push('provenance.freshness is FROZEN but fetchedAt is null — the freeze is undated');
+  }
+  return violations;
+}
+
+/** Whole-record honesty: provenance rules plus the result/record
+ *  contract from KnowledgeRecord (record null exactly when the
+ *  result is not OK, except EMPTY carrying the empty list), the
+ *  pinned denial shape (DENIED: no fetch date, truth NO_DATA —
+ *  a denial never dresses as data), and the secret-shaped
+ *  refusal (§20.2) re-checked on the carried record. */
+export function knowledgeRecordViolations(
+  record: Partial<KnowledgeRecord<unknown>> | null | undefined,
+): string[] {
+  if (!record || typeof record !== 'object') return ['record is missing'];
+  const violations = validateKnowledgeProvenance(record.provenance);
+  if (typeof record.domain !== 'string' || record.domain.trim() === '')
+    violations.push('record.domain is empty');
+  if (typeof record.result !== 'string' || !RESULT_VOCABULARY.includes(record.result)) {
+    violations.push(`record.result '${String(record.result)}' is not a known result`);
+    return violations;
+  }
+  if (record.result === 'OK' && (record.record === null || record.record === undefined))
+    violations.push('record.result is OK but record is null');
+  if (record.result === 'EMPTY' && !(Array.isArray(record.record) && record.record.length === 0))
+    violations.push('record.result is EMPTY but record is not the empty list');
+  if (
+    record.result !== 'OK' && record.result !== 'EMPTY' &&
+    record.record !== null && record.record !== undefined
+  )
+    violations.push(`record.result is ${record.result} but a record value is carried`);
+  if (record.result === 'DENIED' && record.provenance) {
+    if (record.provenance.fetchedAt !== null)
+      violations.push('DENIED record carries a fetchedAt — a denial fetched nothing');
+    if (record.provenance.truth !== 'NO_DATA')
+      violations.push('DENIED record truth is not NO_DATA');
+  }
+  if (record.record !== null && record.record !== undefined) {
+    const secretKey = findSecretShapedKey(record.record);
+    if (secretKey) violations.push(`record carries secret-shaped field '${secretKey}'`);
+  }
+  return violations;
+}
+
+/* --- F2-OPEN-1 flag (flag only — Wave6 security owns F2) ---------------- */
+
+/** F2-OPEN-1, flagged not fixed (Wave7 lane E): the Knowledge
+ *  Layer direct-adapter bypass stays OPEN. This gate governs
+ *  reads that come through it; it does not close direct source
+ *  imports, and nothing here changes F2 importer pins. Closure
+ *  is the Wave6 security lane's / Daniel's ruling, never
+ *  declared from this module. */
+export const F2_OPEN_1_FLAG = {
+  id: 'F2-OPEN-1',
+  status: 'OPEN',
+  owner: 'Wave6 security lane',
+  note: 'Knowledge Layer direct-adapter bypass remains open; the 7-step gate governs gated reads only and does not close direct imports.',
+} as const;

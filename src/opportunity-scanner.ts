@@ -13,13 +13,27 @@
  * score (no 0–100, no Gold/Silver/Bronze): a score would be a
  * number the evidence does not carry. Candidates are
  * UNVERIFIED until Daniel's gate. The scanner never executes;
- * execution lives only in the Swap Desk's owner-sign flow. */
+ * execution lives only in the Swap Desk's owner-sign flow.
+ *
+ * Wave 8 depth (observation integrity): stored records are not
+ * trusted at read time. A candidate pipeline state past the cap
+ * (EXECUTED and friends) is clamped to PREPARED and flagged in
+ * its detail — never displayed as a stage; unrecognized states
+ * read DISCOVERED. Board/freshness/support vocabularies are
+ * whitelisted (bogus reads STALE/UNKNOWN, never HOT/LIVE),
+ * evidence/source counts are finite non-negative or 0, and a
+ * candidate with no recorded timestamp carries observedAt 0
+ * (age UNKNOWN) instead of a fabricated "now" recency. */
 import { loadSignals, boardStateAt, type MoneySignal } from './money-radar';
 /* ScannerEntry + SCANNER_NO_DATA_LANES are single-homed in the
  * shared structured-depth contract (packages/knowledge-data,
  * mobile/tablet parity 2026-12-13) and re-exported here so
  * scanner callers keep their API. */
-import { SCANNER_NO_DATA_LANES, type ScannerEntry } from './structured-depth';
+import {
+  SCANNER_NO_DATA_LANES,
+  clampOpportunityStage,
+  type ScannerEntry,
+} from './structured-depth';
 
 export { SCANNER_NO_DATA_LANES, type ScannerEntry };
 
@@ -50,10 +64,34 @@ const STATE_WEIGHT: Record<string, number> = {
   HOT: 0, NEW: 1, GROWING: 2, READY_FOR_REVIEW: 3, DECLINING: 4, STALE: 5, EXPIRED: 6,
 };
 
+const BOARD_VOCAB = new Set([
+  'HOT', 'NEW', 'GROWING', 'DECLINING', 'STALE', 'EXPIRED', 'READY_FOR_REVIEW',
+]);
+const FRESHNESS_VOCAB = new Set(['CURRENT', 'LIVE', 'CACHED', 'STALE', 'NO_DATA', 'UNKNOWN']);
+const SUPPORT_VOCAB = new Set(['OBSERVED', 'SUPPORTED', 'STRONGLY SUPPORTED']);
+
+function honestCount(v: unknown): number {
+  return typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0;
+}
+function honestBoard(v: unknown): string {
+  const b = typeof v === 'string' ? v.trim().toUpperCase().replace(/ /g, '_') : '';
+  return BOARD_VOCAB.has(b) ? b.replace(/_/g, ' ') : 'STALE';
+}
+function honestFreshness(v: unknown): string {
+  const f = typeof v === 'string' ? v.trim().toUpperCase() : '';
+  return FRESHNESS_VOCAB.has(f) ? f : 'UNKNOWN';
+}
+function honestSupport(v: unknown): string {
+  const f = typeof v === 'string' ? v.trim().toUpperCase() : '';
+  return SUPPORT_VOCAB.has(f) ? f : 'UNKNOWN';
+}
+
 interface OppLoose {
   id: string;
   title: string;
   pipelineState?: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
   radar?: {
     type?: string;
     boardState?: string;
@@ -86,40 +124,58 @@ export function scannerBoard(limit = 60): {
   const entries: ScannerEntry[] = [];
   const signals = loadSignals();
   for (const s of signals) {
+    const observedAt =
+      typeof s.observedAt === 'number' && Number.isFinite(s.observedAt) && s.observedAt > 0
+        ? s.observedAt
+        : 0;
     entries.push({
       id: `sig-${s.id}`,
       kind: 'SIGNAL',
       title: `${s.entity}${s.asset ? ` · ${s.asset}` : ''} — ${s.signalType.replace(/_/g, ' ')}`,
       lane: laneForSignal(s),
-      boardState: boardStateAt(s, now),
-      evidenceCount: s.evidenceCount,
-      sourceCount: s.sourceCount,
-      supportStatus: s.supportStatus,
-      freshness: s.freshness,
-      observedAt: s.observedAt,
-      detail: s.evidence[0] ?? '',
+      /* No attested observation time => STALE, never the stored
+       * board claim; a bogus stored board reads STALE too. */
+      boardState: observedAt === 0 ? 'STALE' : honestBoard(boardStateAt(s, now)),
+      evidenceCount: honestCount(s.evidenceCount),
+      sourceCount: honestCount(s.sourceCount),
+      supportStatus: honestSupport(s.supportStatus),
+      freshness: honestFreshness(s.freshness),
+      observedAt,
+      detail: Array.isArray(s.evidence) && typeof s.evidence[0] === 'string' ? s.evidence[0] : '',
       pipelineStage: 'DISCOVERED',
     });
   }
   let candidateCount = 0;
   for (const o of loadOpps()) {
-    if (!o.radar) continue;
+    if (!o.radar || typeof o.id !== 'string' || typeof o.title !== 'string') continue;
     candidateCount += 1;
     const protoName =
       typeof o.protocolRef === 'object' && o.protocolRef ? o.protocolRef.name : undefined;
+    /* Pipeline cap at the read boundary: a recorded state past
+     * PREPARED clamps to PREPARED and is flagged; it is never
+     * shown as EXECUTED (or any past-cap stage). */
+    const { stage, cappedFrom } = clampOpportunityStage(o.pipelineState);
+    const recordedAt = [o.updatedAt, o.createdAt].find(
+      (v): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0,
+    );
     entries.push({
       id: `opp-${o.id}`,
       kind: 'CANDIDATE',
       title: o.title,
       lane: laneForProject(protoName) ?? laneForProject(o.title) ?? 'Yield Farming',
-      boardState: (o.radar.boardState ?? 'READY_FOR_REVIEW').replace(/_/g, ' '),
-      evidenceCount: o.radar.evidenceCount ?? 0,
-      sourceCount: o.radar.sourceCount ?? 0,
-      supportStatus: o.radar.supportStatus ?? 'OBSERVED',
-      freshness: o.radar.freshness ?? 'UNKNOWN',
-      observedAt: now,
-      detail: `Pipeline: ${o.pipelineState ?? 'DISCOVERED'} · UNVERIFIED — advances only through Daniel's gate.`,
-      pipelineStage: o.pipelineState ?? 'DISCOVERED',
+      boardState: o.radar.boardState === undefined ? 'READY FOR REVIEW' : honestBoard(o.radar.boardState),
+      evidenceCount: honestCount(o.radar.evidenceCount),
+      sourceCount: honestCount(o.radar.sourceCount),
+      supportStatus: o.radar.supportStatus === undefined ? 'OBSERVED' : honestSupport(o.radar.supportStatus),
+      freshness: honestFreshness(o.radar.freshness),
+      /* No recorded timestamp => 0 (age UNKNOWN), never "now". */
+      observedAt: recordedAt ?? 0,
+      detail:
+        `Pipeline: ${stage}` +
+        (cappedFrom ? ' (recorded state past the PREPARED cap — capped, never EXECUTED)' : '') +
+        ` · UNVERIFIED — advances only through Daniel's gate.` +
+        (recordedAt ? '' : ' Recorded time UNKNOWN.'),
+      pipelineStage: stage,
     });
   }
   entries.sort((a, b) => {
@@ -132,6 +188,28 @@ export function scannerBoard(limit = 60): {
   const laneCounts: Record<string, number> = {};
   for (const e of entries) laneCounts[e.lane] = (laneCounts[e.lane] ?? 0) + 1;
   return { entries: entries.slice(0, limit), laneCounts, signalCount: signals.length, candidateCount };
+}
+
+/** Honesty guard over a scanner board (checker surface): no
+ * entry past PREPARED, no EXECUTED stage, counts finite, and
+ * board/freshness/support inside their vocabularies. */
+export function scannerObservationViolations(
+  board: ReturnType<typeof scannerBoard> = scannerBoard(),
+): string[] {
+  const bad: string[] = [];
+  for (const e of board.entries) {
+    if (clampOpportunityStage(e.pipelineStage).cappedFrom !== null)
+      bad.push(`stage-past-cap:${e.id}`);
+    if (!BOARD_VOCAB.has(e.boardState.replace(/ /g, '_'))) bad.push(`board-vocab:${e.id}`);
+    if (!FRESHNESS_VOCAB.has(e.freshness)) bad.push(`freshness-vocab:${e.id}`);
+    if (!SUPPORT_VOCAB.has(e.supportStatus) && e.supportStatus !== 'UNKNOWN')
+      bad.push(`support-vocab:${e.id}`);
+    if (!Number.isFinite(e.evidenceCount) || e.evidenceCount < 0 ||
+        !Number.isFinite(e.sourceCount) || e.sourceCount < 0)
+      bad.push(`count-not-honest:${e.id}`);
+    if ('return' in e || 'apy' in e || 'score' in e) bad.push(`forbidden-field:${e.id}`);
+  }
+  return bad;
 }
 
 export function scannerSummaryText(): string {

@@ -3,6 +3,7 @@
  * stablecoins, perp funding, Pendle, bridge fee, yields,
  * protocol index, DEX volumes, protocol fees. */
 import { governed, deriveObservation, fetchJson, fetchJsonPost, isRecord, num, type Observation } from './live-data-core';
+import { isSaneYieldPct, saneDecimalToPctOrNull } from './lending-yield-honesty';
 
 /* ------------- category intelligence (keyless — v221) --------------
  * The advisor's category map, filtered by the owner's own
@@ -118,12 +119,17 @@ export function fetchPendleMarkets(chainId: 1 | 8453): Promise<Observation<Pendl
       out.push({
         chainId,
         address: raw.address,
-        name: typeof raw.name === 'string' ? raw.name : raw.address.slice(0, 10),
-        impliedApy: apy === null ? null : apy * 100,
+        /* Missing name reads exactly that — an address fragment
+         * dressed as a name would misstate provenance. */
+        name: typeof raw.name === 'string' && raw.name !== '' ? raw.name : 'NAME NOT REPORTED',
+        /* Negative / over-cap implied APY is garbage: NO_DATA
+         * (null), never clamped into a plausible figure. */
+        impliedApy: saneDecimalToPctOrNull(apy),
         expiry: typeof raw.expiry === 'string' ? raw.expiry : null,
       });
     }
-    out.sort((a, b) => (b.impliedApy ?? 0) - (a.impliedApy ?? 0));
+    /* NO_DATA (null) sorts last — absence is not zero. */
+    out.sort((a, b) => (b.impliedApy ?? -1) - (a.impliedApy ?? -1));
     return out.length > 0 ? { value: out.slice(0, 20), source: 'Pendle' } : null;
   });
 }
@@ -210,30 +216,58 @@ export const WATCHED_PROJECTS = new Set([
   'uniswap-v3',
 ]);
 
+export interface ParsedYieldPools {
+  pools: PoolYield[];
+  /** Watched rows excluded as garbage (negative/over-cap APY,
+   *  negative TVL, missing symbol/chain identity). Excluded rows
+   *  are counted and named in the observation note — never
+   *  repaired, clamped, or shown with an invented identity. */
+  excludedGarbage: number;
+}
+
+/** Pure parser: DefiLlama /pools payload → watched pools, top 10
+ *  by TVL. A row needs a sane APY (0–500%), non-negative TVL, and
+ *  a reported symbol + chain; anything else is excluded. */
+export function parseYieldPools(data: unknown): ParsedYieldPools | null {
+  if (!isRecord(data) || !Array.isArray(data.data)) return null;
+  const pools: PoolYield[] = [];
+  let excludedGarbage = 0;
+  for (const raw of data.data) {
+    if (!isRecord(raw)) continue;
+    const project = typeof raw.project === 'string' ? raw.project : '';
+    if (!WATCHED_PROJECTS.has(project)) continue;
+    const apy = num(raw.apy);
+    const tvlUsd = num(raw.tvlUsd);
+    const symbol = typeof raw.symbol === 'string' && raw.symbol !== '' ? raw.symbol : null;
+    const chain = typeof raw.chain === 'string' && raw.chain !== '' ? raw.chain : null;
+    if (!isSaneYieldPct(apy) || tvlUsd === null || tvlUsd < 0 || symbol === null || chain === null) {
+      excludedGarbage += 1;
+      continue;
+    }
+    const volumeUsd1d = num(raw.volumeUsd1d);
+    pools.push({
+      project,
+      symbol,
+      chain,
+      tvlUsd,
+      apy,
+      volumeUsd1d: volumeUsd1d === null || volumeUsd1d < 0 ? null : volumeUsd1d,
+    });
+  }
+  pools.sort((a, b) => b.tvlUsd - a.tvlUsd);
+  return { pools: pools.slice(0, 10), excludedGarbage };
+}
+
 export function fetchYields(): Promise<Observation<PoolYield[]>> {
   return governed<PoolYield[]>('yields:defillama', 600_000, YIELD_CHAIN, async () => {
     const data = await fetchJson('https://yields.llama.fi/pools', 30000);
-    if (!isRecord(data) || !Array.isArray(data.data)) return null;
-    const pools: PoolYield[] = [];
-    for (const raw of data.data) {
-      if (!isRecord(raw)) continue;
-      const project = typeof raw.project === 'string' ? raw.project : '';
-      if (!WATCHED_PROJECTS.has(project)) continue;
-      const apy = num(raw.apy);
-      const tvlUsd = num(raw.tvlUsd);
-      if (apy === null || tvlUsd === null) continue;
-      pools.push({
-        project,
-        symbol: typeof raw.symbol === 'string' ? raw.symbol : '—',
-        chain: typeof raw.chain === 'string' ? raw.chain : '—',
-        tvlUsd,
-        apy,
-        volumeUsd1d: num(raw.volumeUsd1d),
-      });
-    }
-    pools.sort((a, b) => b.tvlUsd - a.tvlUsd);
-    const top = pools.slice(0, 10);
-    return top.length > 0 ? { value: top, source: 'DefiLlama Yields' } : null;
+    const parsed = parseYieldPools(data);
+    if (parsed === null || parsed.pools.length === 0) return null;
+    return {
+      value: parsed.pools,
+      source: 'DefiLlama Yields',
+      note: `Source-reported APY in percent, variable, observed at fetch time — not a promise and not a platform figure. ${parsed.excludedGarbage} watched row(s) excluded as garbage (negative/over-cap APY, negative TVL, or missing identity). Observation only; no earnings figure is derived.`,
+    };
   });
 }
 

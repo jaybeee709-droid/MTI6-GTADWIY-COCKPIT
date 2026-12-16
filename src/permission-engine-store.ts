@@ -43,8 +43,9 @@ import type {
   ScopeRef,
   TemporaryPermission,
 } from './permission-engine';
-import { isScopeNarrowing } from './permission-engine';
+import { isScopeNarrowing, validateGrantForRecording } from './permission-engine';
 import { resolvePrincipalAlias } from './principal-aliases';
+import { SECRET_PATTERN } from './secret-pattern';
 
 export const PERMISSION_GRANTS_KEY = 'mti6_permission_grants_v1';
 export const PERMISSION_SCOPES_KEY = 'mti6_permission_scopes_v1';
@@ -107,22 +108,46 @@ function saveRecords(key: string, records: unknown[]): void {
  *  Heuristic shape test only (long high-entropy strings, known
  *  key prefixes); a handle (name) passes. This is the same
  *  discipline as the Knowledge Layer's secret refusal. */
-const SECRET_SHAPED = /(sk-[A-Za-z0-9]|ghp_[A-Za-z0-9]|gho_[A-Za-z0-9]|xox[baprs]-[A-Za-z0-9]|-----BEGIN [A-Z ]*PRIVATE KEY-----)/;
-
 export function looksSecretShaped(value: unknown): boolean {
-  if (typeof value === 'string') {
-    if (SECRET_SHAPED.test(value)) return true;
-    // A JWT-shaped value (three base64url segments) is a token
-    // value, never a reference — refused here too.
-    const parts = value.split('.');
-    if (parts.length === 3 && parts.every((p) => p.length > 0)) return true;
-    return false;
-  }
-  if (Array.isArray(value)) return value.some(looksSecretShaped);
-  if (typeof value === 'object' && value !== null) {
-    return Object.values(value as Record<string, unknown>).some(looksSecretShaped);
-  }
-  return false;
+  // Wave9: one authority (src/secret-pattern.ts) instead of a
+  // narrower local copy that missed Bearer/JWT/AIza/AKIA/seed
+  // shapes; secret-shaped KEYS with values refuse (a plain
+  // password value under a password key is not shape-detectable
+  // from the value alone); cyclic values refuse, never throw.
+  const scan = (v: unknown, depth: number, seen: WeakSet<object>): boolean => {
+    if (typeof v === 'string') {
+      if (SECRET_PATTERN.test(v)) return true;
+      // A JWT-shaped value (three base64url segments) is a token
+      // value, never a reference — refused here too.
+      const parts = v.split('.');
+      return parts.length === 3 && parts.every((p) => p.length > 0);
+    }
+    if (v === null || typeof v !== 'object') return false;
+    if (depth > 32 || seen.has(v)) return true;
+    seen.add(v);
+    try {
+    if (Array.isArray(v)) return v.some((item) => scan(item, depth + 1, seen));
+    return Object.entries(v as Record<string, unknown>).some(([key, val]) => {
+      if (key === 'tokenRef' || key === 'sessionRef') {
+        return typeof val === 'string' && (val.length > 128 || SECRET_PATTERN.test(val));
+      }
+      const normalizedKey = key.toLowerCase().replace(/[^a-z]/g, '');
+      if (
+        ['password', 'secret', 'apikey', 'privatekey', 'credential', 'bearer', 'cookie'].some((k) =>
+          normalizedKey.includes(k),
+        ) &&
+        typeof val === 'string' &&
+        val.length > 0
+      ) {
+        return true;
+      }
+      return scan(val, depth + 1, seen);
+    });
+    } finally {
+      seen.delete(v); // shared references (DAG) are not cycles
+    }
+  };
+  return scan(value, 0, new WeakSet());
 }
 
 /* ------------------------------------------------------------------ */
@@ -141,27 +166,29 @@ export type GrantStoreResult =
  *  grantedBy !== 'owner' is refused. A grant for a level the
  *  actor kind cannot hold (OWNER_ONLY for a worker) is refused. */
 export function recordGrant(grant: PermissionGrant): GrantStoreResult {
-  if (grant.grantedBy !== 'owner') {
-    return { ok: false, reason: 'grant-not-owner: grants come from Daniel only.' };
+  // Full recording validation (shape + owner + level/actor fit),
+  // not just the two checks this store used to repeat.
+  const validated = validateGrantForRecording(grant);
+  if (!validated.ok) {
+    return { ok: false, reason: `${validated.reason}: ${validated.detail}` };
   }
-  if (grant.level === 'OWNER_ONLY' && grant.actor.kind !== 'owner') {
-    return { ok: false, reason: 'OWNER_ONLY is Daniel only; no grant records it for another actor.' };
-  }
-  if (looksSecretShaped(grant)) {
+  if (looksSecretShaped(validated.grant)) {
     return { ok: false, reason: 'Secret-shaped values are refused, never stored.' };
   }
   const grants = loadGrants();
-  if (grants.some((g) => g.grantId === grant.grantId)) {
-    return { ok: false, reason: `A grant with id ${grant.grantId} already exists; grant ids are never reused.` };
+  if (grants.some((g) => g.grantId === validated.grant.grantId)) {
+    return { ok: false, reason: 'A grant with that id already exists; grant ids are never reused.' };
   }
-  saveRecords(PERMISSION_GRANTS_KEY, [...grants, grant]);
-  return { ok: true, grant };
+  saveRecords(PERMISSION_GRANTS_KEY, [...grants, validated.grant]);
+  return { ok: true, grant: validated.grant };
 }
 
 /** Revoke a grant. Revocation is a recorded event: the record
  *  stays, with revokedAtMs / revocationReason set. A revoked
  *  grant is never re-activated. */
 export function revokeGrant(grantId: string, reason: string, nowMs: number): boolean {
+  if (typeof grantId !== 'string' || !grantId || typeof reason !== 'string' ||
+      !Number.isFinite(nowMs) || nowMs < 0 || looksSecretShaped(reason)) return false;
   const grants = loadGrants();
   const idx = grants.findIndex((g) => g.grantId === grantId);
   if (idx === -1) return false;
@@ -187,6 +214,14 @@ export type ScopeStoreResult =
 /** Record a scope. Scopes naming a financial or media tool
  *  are refused at creation. */
 export function recordScope(scope: ScopeRef): ScopeStoreResult {
+  if (!scope || typeof scope !== 'object' || typeof scope.scopeId !== 'string' || !scope.scopeId.trim() ||
+      !scope.actor || typeof scope.actor !== 'object' ||
+      !Array.isArray(scope.toolSet) || !scope.toolSet.every((t) => typeof t === 'string') ||
+      !Array.isArray(scope.accessKinds) || !scope.accessKinds.every((t) => typeof t === 'string') ||
+      (scope.notBeforeMs != null && !Number.isFinite(scope.notBeforeMs)) ||
+      (scope.notAfterMs != null && !Number.isFinite(scope.notAfterMs))) {
+    return { ok: false, reason: 'Malformed scope refused, never stored.' };
+  }
   if (looksSecretShaped(scope)) {
     return { ok: false, reason: 'Secret-shaped values are refused, never stored.' };
   }
@@ -199,7 +234,7 @@ export function recordScope(scope: ScopeRef): ScopeStoreResult {
   }
   const scopes = loadScopes();
   if (scopes.some((s) => s.scopeId === scope.scopeId)) {
-    return { ok: false, reason: `A scope with id ${scope.scopeId} already exists; scope ids are never reused.` };
+    return { ok: false, reason: 'A scope with that id already exists; scope ids are never reused.' };
   }
   saveRecords(PERMISSION_SCOPES_KEY, [...scopes, scope]);
   return { ok: true, scope };
@@ -228,12 +263,20 @@ export type TempStoreResult =
   | { ok: false; reason: string };
 
 export function recordTempPermission(record: TemporaryPermission): TempStoreResult {
+  if (!record || typeof record !== 'object' ||
+      typeof record.tempPermissionId !== 'string' || !record.tempPermissionId.trim() ||
+      record.grantedBy !== 'owner' || record.verb === 'EXECUTE' ||
+      record.domain === 'money-movement' || record.writeCategory === 'financial' ||
+      !Number.isFinite(record.expiresAtMs) || !Number.isFinite(record.grantedAtMs) ||
+      !['ACTIVE', 'EXPIRED', 'REVOKED', 'CONSUMED'].includes(record.status)) {
+    return { ok: false, reason: 'Malformed temporary permission refused, never stored.' };
+  }
   if (looksSecretShaped(record)) {
     return { ok: false, reason: 'Secret-shaped values are refused, never stored.' };
   }
   const records = loadTempPermissions();
   if (records.some((r) => r.tempPermissionId === record.tempPermissionId)) {
-    return { ok: false, reason: `A temporary permission with id ${record.tempPermissionId} already exists; ids are never reused.` };
+    return { ok: false, reason: 'A temporary permission with that id already exists; ids are never reused.' };
   }
   saveRecords(PERMISSION_TEMP_KEY, [...records, record]);
   return { ok: true, record };
@@ -249,6 +292,10 @@ export function revokeTempPermission(
   reason: string,
   nowMs: number,
 ): boolean {
+  if (typeof tempPermissionId !== 'string' || !tempPermissionId ||
+      typeof revokedBy !== 'string' || !revokedBy.trim() ||
+      typeof reason !== 'string' || !Number.isFinite(nowMs) || nowMs < 0 ||
+      looksSecretShaped(reason)) return false;
   const records = loadTempPermissions();
   const idx = records.findIndex((r) => r.tempPermissionId === tempPermissionId);
   if (idx === -1) return false;

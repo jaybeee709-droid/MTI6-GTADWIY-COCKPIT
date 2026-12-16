@@ -219,7 +219,7 @@ export function OpsHubSection({ ops }: { ops: BotOpsState }) {
                 value={consoleInput}
                 onChange={(e) => setConsoleInput(e.target.value)}
                 aria-label="Log a note — demo, local only..." placeholder="Log a note — demo, local only..."
-                className="w-full px-2.5 py-1.5 rounded bg-[#050505] border border-[#8B5CFF]/40 text-xs text-white placeholder-[#B8B8B8]/70 focus:outline-none focus:border-[#8B5CFF]"
+                className="w-full px-2.5 py-1.5 rounded bg-[#050505] border border-[#8B5CFF]/40 text-xs text-white placeholder-[#B8B8B8]/70 focus:border-[#8B5CFF]"
               />
               <button
                 type="submit"

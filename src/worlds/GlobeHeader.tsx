@@ -5,6 +5,7 @@ import { Globe } from 'lucide-react';
 import { getPosition, useGpsSnapshot } from '../gps/store';
 import type { WorldGlobeCtx } from './WorldGlobe-context';
 import { GlobeUniverseCards } from './GlobeUniverseCards';
+import { GLOBE_DATA_LEGEND } from '../globe-data-honesty';
 
 export function GlobeHeader({ ctx }: { ctx: WorldGlobeCtx }) {
   // GPS position chip: re-renders on any GPS store change.
@@ -28,12 +29,15 @@ export function GlobeHeader({ ctx }: { ctx: WorldGlobeCtx }) {
             <p className="text-xs text-[#B8B8B8]">
               One flat map — every world is a layer on it. No second map exists.
             </p>
+            <p className="mt-1 font-mono text-[10px] leading-relaxed text-[#B8B8B8]">
+              DATA STATES: {GLOBE_DATA_LEGEND.join(' · ')}
+            </p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <span className="px-3 py-1.5 rounded-lg border border-white/15 bg-[#151515] text-[#B8B8B8] text-xs font-mono">
-            READ-ONLY · NOT CONNECTED
+            READ-ONLY MAP · QUERIES ARE ONE-SHOT, NOT POLLED
           </span>
           {/* GPS Phase 1: position is UNKNOWN — no live GPS, no
               device tracked. The chip reads the in-memory GPS

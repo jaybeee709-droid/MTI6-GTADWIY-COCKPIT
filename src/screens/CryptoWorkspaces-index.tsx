@@ -21,6 +21,7 @@ import { WorkspaceDetail, familyTitle, majorTitle, statusNote, statusTone } from
 import { WorkspaceCompare } from './CryptoWorkspaces-compare';
 import { CryptoCommandStrip } from '../worlds/CryptoGlobe58';
 import { CRYPTO_CATEGORIES } from '../crypto-categories';
+import { searchCryptoWorkspaces, workspaceDepthCensus } from '../crypto-workspace-depth';
 
 type FrameMode = 'STANDARD' | 'ADVANCED' | 'ALL';
 
@@ -65,12 +66,20 @@ export const CryptoWorkspacesScreen: React.FC<{
   // recorded default view; ADVANCED adds the recorded mapping detail;
   // ALL adds the recorded cost/risk vocabulary and frame notes.
   const [frameMode, setFrameMode] = useState<FrameMode>('STANDARD');
+  // Wave7 lane B: deterministic recorded-field search over the 58
+  // (title/id/group/category/majors/families/entity kinds). Empty
+  // query = all 58; no match = honest empty, never padded.
+  const [searchQuery, setSearchQuery] = useState('');
+  const searchIds = new Set(searchCryptoWorkspaces(searchQuery));
+  const depthCensus = workspaceDepthCensus();
 
   const groups = CRYPTO_WORKSPACE_GROUPS.map((g) => ({
     ...g,
     rows: CRYPTO_WORKSPACES.filter((w) => w.group === g.id),
   }));
-  const visibleGroups = groupFilter === 'all' ? groups : groups.filter((g) => g.id === groupFilter);
+  const visibleGroups = (groupFilter === 'all' ? groups : groups.filter((g) => g.id === groupFilter))
+    .map((g) => ({ ...g, rows: g.rows.filter((w) => searchIds.has(w.id)) }))
+    .filter((g) => g.rows.length > 0);
   const total = CRYPTO_WORKSPACES.length;
   // Status counts, computed from the data (the old hard-coded MonoLine
   // summed to 56, not 58 — it said NOT IMPLEMENTED 36; the true count
@@ -150,6 +159,30 @@ export const CryptoWorkspacesScreen: React.FC<{
             </button>
           ))}
         </div>
+        <label className="mt-3 flex flex-wrap items-center gap-2 font-mono text-[10px] text-[#B8B8B8]">
+          SEARCH THE 58 (RECORDED FIELDS)
+          <input
+            type="search"
+            aria-label="Search the 58 crypto workspaces by recorded fields"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="e.g. staking, oracle, derivatives, protocols"
+            className="min-h-[44px] flex-1 rounded-lg border border-[#00B7FF]/50 bg-[#050505] px-3 font-mono text-[11px] text-white outline-none"
+          />
+        </label>
+        <MonoLine>
+          SEARCH MATCHES: {searchIds.size}/{total} — RECORDED FIELDS ONLY (TITLE / ID / GROUP /
+          CATEGORY / MAJORS / FAMILIES / ENTITY KINDS); NO MATCH IS AN HONEST EMPTY, NEVER PADDED.
+        </MonoLine>
+        <MonoLine>
+          DEPTH CENSUS (MEASURED): {depthCensus.withRecordedMajors}/{total} WITH RECORDED MAJORS ·{' '}
+          {depthCensus.withCostClasses}/{total} WITH COST CODES · {depthCensus.withRiskDimensions}/
+          {total} WITH RISK CODES · DATA STATES — PANEL-OWNED {depthCensus.byDataState.PANEL_OWNED}{' '}
+          · RECORDED-ONLY {depthCensus.byDataState.RECORDED_ONLY} · NOT_CONNECTED{' '}
+          {depthCensus.byDataState.NOT_CONNECTED} · OWNER-GATED{' '}
+          {depthCensus.byDataState.OWNER_GATED} · EXECUTION DISABLED {depthCensus.executionDisabled}/
+          {total}. CRYPTO = CRYPTO WORLD; NON-CRYPTO MONEY = EARNINGS.
+        </MonoLine>
         <MonoLine>
           TOTAL: {total} WORKSPACES · PARTIAL {countOf('PARTIAL')} · EXISTS {countOf('EXISTS')} ·
           NOT IMPLEMENTED {countOf('NOT IMPLEMENTED')} · NOT IMPLEMENTED · NO CANONICAL FEED{' '}
@@ -192,6 +225,15 @@ export const CryptoWorkspacesScreen: React.FC<{
         onCompareB={setCompareB}
       />
 
+      {visibleGroups.length === 0 && (
+        <Panel title="No workspace matches">
+          <MonoLine>
+            NO_DATA — NO WORKSPACE MATCHES “{searchQuery}” IN THE RECORDED FIELDS
+            {groupFilter !== 'all' ? ' WITHIN THE SELECTED GROUP' : ''}. CLEAR THE SEARCH TO SEE
+            ALL 58.
+          </MonoLine>
+        </Panel>
+      )}
       {visibleGroups.map((g) => (
         <Panel key={g.id} title={`${g.label} — ${g.rows.length} workspaces`}>
           <div className="space-y-2">

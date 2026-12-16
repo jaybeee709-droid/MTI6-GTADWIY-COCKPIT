@@ -24,8 +24,8 @@ check('no duplicate ids, no orphans, no unknown levels',
   audit.duplicateIds.length === 0 && audit.orphanIds.length === 0 &&
   audit.unknownLevels.length === 0);
 check('28 roots (the families)', audit.roots === 28);
-check('families carry no recorded definition (28 empty, shown as a gap)',
-  audit.emptyDefinitionByLevel.FAMILY === 28);
+check('families carry their frozen Batch A definitions (0 empty, Wave7 D)',
+  (audit.emptyDefinitionByLevel.FAMILY ?? 0) === 0);
 check('every strategy has Batch C actions (0 without)',
   audit.strategiesWithNoActions === 0);
 check('542 of 1,014 actions have no Sub-Action Option B record (472 parents)',

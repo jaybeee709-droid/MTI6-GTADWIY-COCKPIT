@@ -1,6 +1,15 @@
-/* MTI6-GTADWIY-COCKPIT — service worker
- * Caches the entire app shell so the app keeps working with no network at all.
- * All user data lives in IndexedDB on the device, never touched by this file.
+/* MTI6-GTADWIY-COCKPIT — LEGACY vanilla-shell service worker.
+ * Wave 9 honesty note: this file serves the legacy shell (what
+ * main/production still publishes). The React build generates its
+ * own worker via vite-plugin-pwa (dist/sw.js); this root file is
+ * NOT copied into dist and its claims do not describe that build.
+ * It caches this shell's listed files for offline use; live/API
+ * data still needs a network. Legacy user data for THIS shell
+ * lives in IndexedDB on the device; the React build additionally
+ * uses localStorage (this device only), sessionStorage/in-memory
+ * session-only state, and probes IndexedDB v3 read-only with no
+ * migration. Cache presence is browser-evictable, never a
+ * guarantee that every page opens offline.
  */
 
 const CACHE_VERSION = "mti6-gtadwiy-cockpit-v295";

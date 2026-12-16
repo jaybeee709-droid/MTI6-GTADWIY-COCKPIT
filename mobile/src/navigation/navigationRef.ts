@@ -42,6 +42,8 @@ export const ORB_WORLD_TO_SECTION: Record<string, string> = {
   'money-radar': 'money-radar',
   'opportunity-dashboard': 'opportunity-dashboard',
   'crypto-market': 'crypto-market',
+  'web-bot-work': 'web-bot-work',
+  'data-analytics': 'data-analytics',
 };
 
 export function openOrbWorld(world: string): boolean {
@@ -70,6 +72,8 @@ const ROUTE_TO_ORB_WORLD: Record<string, string> = {
   MoneyRadar: 'money-radar',
   OpportunityDashboard: 'opportunity-dashboard',
   CryptoMarket: 'crypto-market',
+  WebBotWork: 'web-bot-work',
+  DataAnalytics: 'data-analytics',
 };
 
 export function currentOrbWorld(): string {

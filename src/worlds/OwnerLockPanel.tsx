@@ -6,11 +6,13 @@ import {
   googleClientId,
   loadGoogleIdentity,
   lockNow,
+  ownerLockPanelView,
   renderGoogleButton,
   verifyGoogleEmail,
   type LockState,
 } from '../owner-lock';
 import { formatBuildId } from '../build-identity';
+import { ScreenLockPanel } from './ScreenLockPanel';
 
 /* Owner lock panel — Settings > Devices (v248 part 1).
  *
@@ -53,10 +55,13 @@ export function OwnerLockPanel() {
     };
   }, []);
 
-  const passwordSet = configured === true;
   const googleReady = clientId !== null;
-  const lockEngaged = passwordSet && googleReady;
-  const showGoogleTest = googleReady && configured === false;
+  // Checking / unreachable must never render as "not set up":
+  // configured=null is UNKNOWN, and the app stays locked then.
+  const view = ownerLockPanelView({ state, configured, unreachable, googleReady });
+  const passwordSet = view.passwordStatus === 'set';
+  const lockEngaged = view.lockEngaged;
+  const showGoogleTest = view.showGoogleTest;
 
   useEffect(() => {
     if (!showGoogleTest || googleTestRenderedRef.current) return;
@@ -101,6 +106,7 @@ export function OwnerLockPanel() {
   }, [showGoogleTest]);
 
   return (
+    <>
     <div className="mt-4 rounded-xl border border-white/10 bg-[#0A0A0A] p-4">
       <div className="mb-1 flex items-center gap-2">
         <LockKeyhole className="h-4 w-4 text-[#00B7FF]" />
@@ -116,13 +122,7 @@ export function OwnerLockPanel() {
                   : 'bg-white/10 text-[#B8B8B8]'
           }`}
         >
-          {state === 'checking'
-            ? 'CHECKING…'
-            : state === 'unlocked'
-              ? 'UNLOCKED THIS SESSION'
-              : state === 'locked'
-                ? 'LOCKED'
-                : 'NOT SET UP YET'}
+          {view.badge}
         </span>
       </div>
       <p className="mb-3 text-xs leading-relaxed text-[#B8B8B8]">
@@ -145,7 +145,9 @@ export function OwnerLockPanel() {
               <span className="text-[#B8B8B8]">
                 {passwordSet
                   ? `ready — the lock screen sign-in button checks the account against ${OWNER_EMAIL}.`
-                  : `client ID configured — use the test sign-in below to verify ${OWNER_EMAIL}; the lock screen button appears after the app password is set.`}
+                  : showGoogleTest
+                    ? `client ID configured — use the test sign-in below to verify ${OWNER_EMAIL}; the lock screen button appears after the app password is set.`
+                    : 'client ID configured — whether the app password is set could not be checked yet, so no test sign-in is offered.'}
               </span>
             ) : (
               <span className="text-[#FFB020]">
@@ -160,13 +162,23 @@ export function OwnerLockPanel() {
           />
           <div>
             <span className="font-semibold text-white">Step 2 — App password: </span>
-            {passwordSet ? (
+            {view.passwordStatus === 'set' ? (
               <span className="text-[#B8B8B8]">
-                set — the lock is engaged. The password itself is never stored in the app.
+                set — {lockEngaged
+                  ? 'both checks are configured, so the lock can be satisfied.'
+                  : 'the lock screen is engaged, but it cannot be satisfied until the Google step above is set up too.'}{' '}
+                The password itself is never stored in the app.
               </span>
-            ) : (
+            ) : view.passwordStatus === 'not-set' ? (
               <span className="text-[#FFB020]">
                 app password not set — the lock is not engaged yet.
+              </span>
+            ) : view.passwordStatus === 'checking' ? (
+              <span className="text-[#B8B8B8]">checking whether an app password is set…</span>
+            ) : (
+              <span className="text-[#FFB020]">
+                UNKNOWN — whether an app password is set could not be checked. That is not
+                the same as “not set”: the app stays locked rather than opening by default.
               </span>
             )}
           </div>
@@ -203,7 +215,7 @@ export function OwnerLockPanel() {
         )}
       </div>
 
-      {!lockEngaged && (
+      {view.showSetup && (
         <div className="mt-3 rounded-lg border border-[#FFB020]/30 bg-[#FFB020]/5 p-3">
           <p className="mb-2 text-xs font-semibold text-white">To set up the lock:</p>
           <ol className="list-decimal space-y-1 pl-4 text-xs leading-relaxed text-[#B8B8B8]">
@@ -237,5 +249,9 @@ export function OwnerLockPanel() {
         </button>
       )}
     </div>
+    {/* Screen Lock (display sleep) sits next to the owner lock it
+        is confused with, labelled as a different thing entirely. */}
+    <ScreenLockPanel />
+    </>
   );
 }
