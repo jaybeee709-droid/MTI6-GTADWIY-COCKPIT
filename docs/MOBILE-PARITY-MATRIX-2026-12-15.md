@@ -12,7 +12,7 @@ section states below are the shell states from `mobile/src/data/sections.ts`.
 
 - Web worlds (`src/app-types.tsx` WORLDS): **25**
 - Mobile sections: **25** (4 content tabs + 21 stack; plus the Sections/Deck container, not a section)
-- Mobile screen files: **26** · component files: **61**
+- Mobile screen files: **26** · component files: **62**
 - Dedicated parity: **25/25** web worlds · embedded-only: **0** · gap: **0**
 
 ## Web world → mobile

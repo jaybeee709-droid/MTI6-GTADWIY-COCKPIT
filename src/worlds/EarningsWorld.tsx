@@ -52,6 +52,7 @@ import { FireFaucetWalkthroughPanel } from './FireFaucetWalkthroughPanel';
 import { MicrosoftRewardsWalkthroughPanel } from './MicrosoftRewardsWalkthroughPanel';
 import { FaucetCryptoWalkthroughPanel } from './FaucetCryptoWalkthroughPanel';
 import { DutchyCorpWalkthroughPanel } from './DutchyCorpWalkthroughPanel';
+import { CoinGeckoCandyWalkthroughPanel } from './CoinGeckoCandyWalkthroughPanel';
 import { EarningsLedgerReconPanel } from './EarningsLedgerReconPanel';
 import { EARN, EarnBadge, goldTrim, heroGradient } from './earnings-design';
 import { MiningGiftPanel } from './MiningGiftPanel';
@@ -282,6 +283,8 @@ export const EarningsWorld: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
       {/* Walkthroughs #16/#17 (Wave49): FaucetCrypto queue 6 + DutchyCorp queue 7 after Fetch #10; #15 Gener8 assumed Wave42 parallel. */}
       <FaucetCryptoWalkthroughPanel />
       <DutchyCorpWalkthroughPanel />
+      {/* Walkthrough #18 (Wave56): CoinGecko Candy queue 8, next after #17; Gener8 #15 gap flagged. */}
+      <CoinGeckoCandyWalkthroughPanel />
       <CityModePanel />
       {/* Lane 31: venture evidence vs mining earnings ledger,
           reconciled by reference — one recorded-payout truth. */}

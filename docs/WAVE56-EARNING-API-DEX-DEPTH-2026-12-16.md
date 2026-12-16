@@ -1,0 +1,7 @@
+# Wave56 earning next + API Tier26 + DEX depth15 (2026-12-16, base e95dee7)
+
+- Earning: CoinGecko Learn & Earn / Candy walkthrough **#18**, queue-derived next after DutchyCorp #17 (catalogue queue 8 after Fetch #10). **Gener8 #15 gap flagged**: assumed in Wave49, no Gener8 walkthrough in base e95dee7; not claimed built, #16–#18 not renumbered. Row canonical LEARN_TO_EARN DISCOVERED, sources stay 101, points are perks not cash/crypto by default, no points value/rate derived, terms NOT RECORDED, profitability UNKNOWN, observation-only NOT_CONNECTED, CAN_EXECUTE=false, bots never join/claim/collect. Web + mobile panels, same registry.
+- API Tier 26: 6-candidate hunt catalog + seam prep, every candidate NOT_CONNECTED / UNVERIFIED / health UNMEASURED, fetcher/panelLeg null, limits UNKNOWN, KEY STORED != CONNECTED, DeepSeek excluded, panel counts unchanged (derived, not asserted). JSONPlaceholder is fixture-only (SAMPLE_FIXTURE labelling required); Numbers API http shape needs https verified before any probe. No signup/key/account/probe.
+- DEX depth-15: depth-14 + depth-13 packets carried whole (both in base), flip agreement checked, parked flips flagged only (0 applied, ruling owed to Daniel), absent input NO_LADDER_SUPPLIED/NO_INPUT_SUPPLIED never zero, observation only.
+
+Execution **DISABLED**. Gates held: no push/main/PR #1/production/money/secrets/accounts. Re-check Tier26/DEX15/Candy disjointness against parallel later waves at integration; rename on collision, never double-count.

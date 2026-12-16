@@ -74,6 +74,7 @@
     "./microsoft-rewards-walkthrough": "./src/microsoft-rewards-walkthrough.ts",
     "./faucetcrypto-walkthrough": "./src/faucetcrypto-walkthrough.ts",
     "./dutchycorp-walkthrough": "./src/dutchycorp-walkthrough.ts",
+    "./coingecko-candy-walkthrough": "./src/coingecko-candy-walkthrough.ts",
     "./freecash-walkthrough": "./src/freecash-walkthrough.ts",
     "./global-search": "./src/global-search.ts",
     "./globe-explore-selector": "./src/globe-explore-selector.ts",
