@@ -1,18 +1,21 @@
-# MTI6 Master Network Registry — 25 categories (2026-12-16)
+# MTI6 Master Network Registry — 35 categories (2026-12-16, expanded 25→35)
 
 Canonical registry in `src/master-network-registry.ts`: one record per
 network/provider account-scope, multi-attribute classification
 (subcategories + attributes), no duplicate records. Duplicate accounts
 under different emails stay separate (account-scoped seams).
 
-Categories (25): blockchain, wireless-radio, data-intelligence,
+Categories (35): blockchain, wireless-radio, data-intelligence,
 internet-web, private-virtual, cloud-server, ai-compute,
 financial-payment, geographic-satellite, communication-messaging,
 iot-smart-device, robotics-industrial, storage-distributed,
 security-identity, energy-utility, transportation-logistics,
 gaming-virtual-world, depin, streaming-media, research-scientific,
 emergency-public-safety, government-public-info, marketplace-commerce,
-local-device-home, monitoring-infrastructure.
+local-device-home, monitoring-infrastructure, telecom, edge-cdn,
+decentralized-ai, privacy, sensor-environmental, healthcare,
+education, agriculture, manufacturing-supply, discovery-interop
+(categories 26–35 catalog only, never auto-activated).
 
 Statuses: LIVE_VERIFIED (dated measured probe only),
 CONFIGURED_UNTESTED (key stored != connected), PARTIALLY_CONNECTED,

@@ -1,5 +1,5 @@
-/* MTI6 Master Network Registry — 25 categories (Daniel paste
- * 2026-12-16 19:07 EST), canonical multi-attribute classification.
+/* MTI6 Master Network Registry — 35 categories (Daniel paste
+ * 2026-12-16 19:07 EST, expanded 25→35 same evening), canonical multi-attribute classification.
  *
  * ONE record per network/provider account-scope: a network that
  * belongs to several families carries several attributes /
@@ -67,6 +67,18 @@ export const MASTER_NETWORK_CATEGORIES: NetworkCategory[] = [
   CAT('marketplace-commerce', 'Marketplace & Commerce Networks', 'MEDIUM'),
   CAT('local-device-home', 'Local Device & Home Networks', 'HIGH'),
   CAT('monitoring-infrastructure', 'Network Monitoring & Infrastructure Intelligence', 'HIGH'),
+  // Expansion 26-35 (Daniel 2026-12-16 evening): catalog only,
+  // bots DISCOVER→…→PROPOSE, never auto-activate.
+  CAT('telecom', 'Telecommunication Networks', 'MEDIUM'),
+  CAT('edge-cdn', 'Edge Computing & CDN Networks', 'HIGH'),
+  CAT('decentralized-ai', 'Decentralized AI Networks', 'MEDIUM'),
+  CAT('privacy', 'Privacy & Confidentiality Networks', 'HIGH'),
+  CAT('sensor-environmental', 'Sensor & Environmental Networks', 'MEDIUM'),
+  CAT('healthcare', 'Healthcare Networks', 'FUTURE'),
+  CAT('education', 'Education & Learning Networks', 'MEDIUM'),
+  CAT('agriculture', 'Agriculture & Food Networks', 'FUTURE'),
+  CAT('manufacturing-supply', 'Manufacturing & Supply Chain Networks', 'MEDIUM'),
+  CAT('discovery-interop', 'Discovery & Interoperability Networks', 'HIGH'),
 ];
 
 export interface MasterNetworkRecord {
@@ -299,6 +311,28 @@ const explicitRecords: MasterNetworkRecord[] = [
   R({ id: 'monitoring.health-telemetry', name: 'Uptime / latency / DNS health / telemetry', category: 'monitoring-infrastructure', status: 'PARTIALLY_CONNECTED', attributes: ['health', 'fallback-engine'], provider: 'MTI6 gateway probes + fallback engine', networkType: 'monitoring', capabilities: ['health observation', 'route selection observation'], globeLayer: 'network-health', priority: 2 }),
   R({ id: 'monitoring.alerting', name: 'Network alerting', category: 'monitoring-infrastructure', status: 'NOT_CONNECTED', attributes: ['alerts'], provider: 'Candidate TBD; red only for genuine active alerts', networkType: 'monitoring', globeLayer: 'security-alerts' }),
   R({ id: 'execution.dex-browser-livefetch', name: 'DEX execution / Browser live fetch', category: 'blockchain', status: 'DISABLED', attributes: ['execution', 'gated'], subcategories: ['security-identity'], provider: 'MTI6 gated surfaces', networkType: 'gated capability', activation: 'OWNER_ONLY_EXPLICIT', sensitive: true, capabilities: ['gate status observation'], globeLayer: 'security-alerts', boundary: `DISABLED by design until Daniel specific ruling. ${BOUND}` }),
+  /* Categories 26-35 expansion records: PLANNED/NOT_CONNECTED
+   * catalog only. Sensitive (health/privacy) owner-only. */
+  R({ id: 'telecom.cellular-carriers', name: 'Cellular carrier networks (5G/LTE)', category: 'telecom', status: 'NOT_CONNECTED', subcategories: ['wireless-radio'], attributes: ['5G', 'LTE'], provider: 'Carrier TBD; Galaxy A14 5G capable', networkType: 'telecom', globeLayer: 'wireless-connectivity' }),
+  R({ id: 'telecom.voip-sip', name: 'VoIP / SIP telephony', category: 'telecom', status: 'PLANNED', subcategories: ['communication-messaging'], attributes: ['voice'], provider: 'Candidate TBD', networkType: 'telecom', globeLayer: 'communications' }),
+  R({ id: 'edge.cdn', name: 'CDN edge delivery', category: 'edge-cdn', status: 'PARTIALLY_CONNECTED', subcategories: ['internet-web', 'cloud-server'], attributes: ['edge', 'cache'], provider: 'Netlify/Cloudflare edge (existing deploys)', networkType: 'edge', connectionMethod: 'Existing hosting edge; no new account', globeLayer: 'internet-infrastructure' }),
+  R({ id: 'edge.edge-compute', name: 'Edge compute functions', category: 'edge-cdn', status: 'PARTIALLY_CONNECTED', subcategories: ['cloud-server', 'ai-compute'], attributes: ['serverless', 'edge'], provider: 'Netlify Functions + Cloudflare Worker (existing)', networkType: 'edge compute', globeLayer: 'cloud-servers' }),
+  R({ id: 'deai.compute-marketplaces', name: 'Decentralized AI compute', category: 'decentralized-ai', status: 'PLANNED', subcategories: ['ai-compute', 'depin'], attributes: ['inference', 'compute'], provider: 'Candidate TBD after verification', networkType: 'decentralized AI', globeLayer: 'ai-infrastructure' }),
+  R({ id: 'deai.model-networks', name: 'Open model / agent networks', category: 'decentralized-ai', status: 'PLANNED', subcategories: ['ai-compute'], attributes: ['models', 'agents'], provider: 'Candidate TBD; Ollama account separate seam', networkType: 'decentralized AI', globeLayer: 'ai-infrastructure' }),
+  R({ id: 'privacy.vpn-mesh', name: 'Privacy VPN / mesh overlay', category: 'privacy', status: 'NOT_CONNECTED', subcategories: ['private-virtual', 'security-identity'], attributes: ['privacy', 'overlay'], provider: 'Tailscale/WireGuard seams separate records', networkType: 'privacy', activation: 'OWNER_ONLY_EXPLICIT', sensitive: true, globeLayer: 'private-network' }),
+  R({ id: 'privacy.confidential-compute', name: 'Confidential computing', category: 'privacy', status: 'PLANNED', subcategories: ['security-identity', 'cloud-server'], attributes: ['TEE', 'privacy'], provider: 'Candidate TBD', networkType: 'privacy', activation: 'OWNER_ONLY_EXPLICIT', sensitive: true, globeLayer: 'security-alerts' }),
+  R({ id: 'sensor.environmental', name: 'Environmental sensor networks', category: 'sensor-environmental', status: 'NOT_CONNECTED', subcategories: ['iot-smart-device', 'data-intelligence'], attributes: ['air', 'water', 'weather'], provider: 'OpenAQ verification pending; NASA FIRMS live separate', networkType: 'sensor', globeLayer: 'environmental' }),
+  R({ id: 'sensor.community', name: 'Community sensor networks', category: 'sensor-environmental', status: 'PLANNED', subcategories: ['depin', 'iot-smart-device'], attributes: ['sensors'], provider: 'Candidate TBD', networkType: 'sensor', globeLayer: 'environmental' }),
+  R({ id: 'health.fhir', name: 'Healthcare data networks (FHIR)', category: 'healthcare', status: 'PLANNED', subcategories: ['data-intelligence', 'security-identity'], attributes: ['FHIR', 'health'], provider: 'No provider; owner health data only with explicit ruling', networkType: 'healthcare', activation: 'OWNER_ONLY_EXPLICIT', sensitive: true, globeLayer: 'health' }),
+  R({ id: 'health.wearables', name: 'Wearable health devices', category: 'healthcare', status: 'PLANNED', subcategories: ['iot-smart-device', 'local-device-home'], attributes: ['wearables'], provider: 'Device TBD; no pairing by MTI6', networkType: 'healthcare', activation: 'OWNER_ONLY_EXPLICIT', sensitive: true, globeLayer: 'health' }),
+  R({ id: 'edu.open-courses', name: 'Open course / learning networks', category: 'education', status: 'PLANNED', subcategories: ['research-scientific', 'streaming-media'], attributes: ['courses'], provider: 'Candidate TBD; licence check first', networkType: 'education', globeLayer: 'education' }),
+  R({ id: 'edu.library', name: 'Library & knowledge networks', category: 'education', status: 'NOT_CONNECTED', subcategories: ['research-scientific', 'data-intelligence'], attributes: ['library', 'knowledge'], provider: 'Candidate TBD', networkType: 'education', globeLayer: 'education' }),
+  R({ id: 'agri.weather-soil', name: 'Agriculture weather & soil data', category: 'agriculture', status: 'PLANNED', subcategories: ['sensor-environmental', 'data-intelligence'], attributes: ['soil', 'weather'], provider: 'Candidate TBD', networkType: 'agriculture', globeLayer: 'agriculture' }),
+  R({ id: 'agri.food-supply', name: 'Food supply networks', category: 'agriculture', status: 'PLANNED', subcategories: ['manufacturing-supply', 'marketplace-commerce'], attributes: ['food', 'supply'], provider: 'Candidate TBD', networkType: 'agriculture', globeLayer: 'agriculture' }),
+  R({ id: 'mfg.workshop', name: 'Workshop / CNC / 3D-print networks', category: 'manufacturing-supply', status: 'PLANNED', subcategories: ['robotics-industrial', 'local-device-home'], attributes: ['CNC', '3D-print', 'workshop'], provider: 'Hardware TBD; no purchase authorized', networkType: 'manufacturing', globeLayer: 'workshop' }),
+  R({ id: 'mfg.supply-chain', name: 'Supply chain & logistics data', category: 'manufacturing-supply', status: 'PLANNED', subcategories: ['transportation-logistics', 'marketplace-commerce'], attributes: ['supply-chain'], provider: 'Candidate TBD', networkType: 'manufacturing', globeLayer: 'logistics' }),
+  R({ id: 'discovery.registry', name: 'Network discovery registry (bots)', category: 'discovery-interop', status: 'PARTIALLY_CONNECTED', subcategories: ['monitoring-infrastructure', 'data-intelligence'], attributes: ['discovery', 'catalog'], provider: 'MTI6 Master Registry + Settings Roadmap', networkType: 'discovery', connectionMethod: 'DISCOVER→RESEARCH→VERIFY→COMPARE→CLASSIFY→PROPOSE→APPROVE→INTEGRATE→TEST→MONITOR', capabilities: ['catalog expansion', 'classification', 'status observation'], globeLayer: 'network-intelligence' }),
+  R({ id: 'discovery.interop-protocols', name: 'Interoperability protocols', category: 'discovery-interop', status: 'PLANNED', subcategories: ['internet-web', 'blockchain'], attributes: ['interop', 'bridges-observation-only'], provider: 'Candidate TBD; quote/observe only, never execute', networkType: 'interoperability', globeLayer: 'network-intelligence' }),
 ];
 
 export const MASTER_NETWORK_REGISTRY: MasterNetworkRecord[] = [
@@ -333,9 +367,9 @@ export function networksByAttribute(attribute: string): MasterNetworkRecord[] {
 const EXECUTION_CAPABILITY = /(sign|broadcast|send|trade|swap|bridge|withdraw|transfer|execute|vote)/i;
 export function masterRegistryProblems(): string[] {
   const problems: string[] = [];
-  if (MASTER_NETWORK_CATEGORIES.length !== 25) problems.push('categories != 25');
+  if (MASTER_NETWORK_CATEGORIES.length !== 35) problems.push('categories != 35');
   const catIds = new Set(MASTER_NETWORK_CATEGORIES.map((c) => c.id));
-  if (catIds.size !== 25) problems.push('duplicate category id');
+  if (catIds.size !== 35) problems.push('duplicate category id');
   const ids = new Set<string>(); const names = new Set<string>();
   for (const r of MASTER_NETWORK_REGISTRY) {
     if (ids.has(r.id)) problems.push(`duplicate id: ${r.id}`);

@@ -14,11 +14,14 @@ import { OwnerLockPanel } from './OwnerLockPanel';
 import { AppearanceStudio } from './OtherWorlds-appearance';
 import { DailyVictoryPanel } from '../DailyVictoryPanel';
 import { MissionControlPanel } from './MissionControlPanel';
+import { SettingsRoadmapPanel } from './SettingsRoadmapPanel';
+import { ScrollSelector, ToggleSwitch } from '../screens/shared';
 
 /* ============================================================================
  * 5. SettingsWorld — local UI preferences only; no live claims.
  * ============================================================================ */
 const SETTINGS_TABS = [
+  'Roadmap',
   'Appearance Studio',
   'Voice',
   'Notifications',
@@ -34,7 +37,7 @@ export const SettingsWorld: React.FC<{
   appearance: AppearanceSettings;
   onAppearanceChange: (next: AppearanceSettings) => void;
 }> = ({ appearance, onAppearanceChange }) => {
-  const [tab, setTab] = useState<SettingsTab>('Appearance Studio');
+  const [tab, setTab] = useState<SettingsTab>('Roadmap');
   const [voiceEnabled, setVoiceEnabled] = useState<boolean>(true);
   const [reducedMotion, setReducedMotion] = useState<boolean>(false);
 
@@ -46,31 +49,26 @@ export const SettingsWorld: React.FC<{
             <Sparkles className="h-5 w-5" />
           </div>
           <div>
-            <h2 className="text-lg font-semibold">Settings &amp; Appearance Studio</h2>
+            <h2 className="text-lg font-semibold">Settings — Roadmap &amp; Appearance Studio</h2>
             <p className="text-xs text-[#B8B8B8]">
-              Appearance Studio, Voice, Notifications, Layout Controls &amp; Accessibility
+              Bot roadmap phases 0–12, setup list, toggles &amp; scrollable selectors — most setup lives here, screens stay clean
             </p>
           </div>
         </div>
 
-        <div className="mt-4 flex gap-1.5 overflow-x-auto pb-1">
-          {SETTINGS_TABS.map((t) => (
-            <button
-              key={t}
-              onClick={() => setTab(t)}
-              className={`min-h-[44px] shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
-                tab === t
-                  ? 'bg-[#00B7FF] text-black font-semibold'
-                  : 'bg-[#151515] text-[#B8B8B8] hover:bg-[#202020] hover:text-white'
-              }`}
-            >
-              {t}
-            </button>
-          ))}
+        <div className="mt-4">
+          <ScrollSelector
+            label="Settings section"
+            options={SETTINGS_TABS.map((t) => ({ id: t, label: t }))}
+            activeId={tab}
+            onSelect={(id) => setTab(id as SettingsTab)}
+          />
         </div>
       </div>
 
       <div className="rounded-2xl border border-white/10 bg-[#101010] p-5 text-xs">
+        {tab === 'Roadmap' && <SettingsRoadmapPanel />}
+
         {tab === 'Appearance Studio' && (
           <AppearanceStudio appearance={appearance} onAppearanceChange={onAppearanceChange} />
         )}
@@ -85,20 +83,17 @@ export const SettingsWorld: React.FC<{
               <Volume2 className="h-4 w-4 text-[#00B7FF]" />
               <span>STAR Neural Voice Briefings</span>
             </div>
-            <button
-              onClick={() => setVoiceEnabled((v) => !v)}
-              className={`rounded-lg px-3 py-1.5 font-semibold ${
-                voiceEnabled ? 'bg-[#00B7FF]/20 text-[#00B7FF]' : 'bg-[#202020] text-[#B8B8B8]'
-              }`}
-            >
-              {voiceEnabled ? 'Enabled' : 'Muted'}
-            </button>
+            <span className="flex items-center gap-2">
+              <span className="text-[#B8B8B8]">{voiceEnabled ? 'Enabled' : 'Muted'}</span>
+              <ToggleSwitch label="STAR Neural Voice Briefings" checked={voiceEnabled} onChange={setVoiceEnabled} />
+            </span>
           </div>
         )}
 
         {tab === 'Notifications' && (
-          <div className="flex items-center gap-2 text-[#B8B8B8]">
-            <Bell className="h-4 w-4 text-[#FFB020]" /> Critical Alerts (#FF3B30): Push + In-Cockpit Toast.
+          <div className="flex items-center justify-between gap-2 text-[#B8B8B8]">
+            <span className="flex items-center gap-2"><Bell className="h-4 w-4 text-[#FFB020]" /> Critical Alerts (#FF3B30): push not connected yet — in-cockpit only.</span>
+            <ToggleSwitch label="Push notifications (not connected)" checked={false} disabled />
           </div>
         )}
 
@@ -114,14 +109,10 @@ export const SettingsWorld: React.FC<{
               <Accessibility className="h-4 w-4 text-[#00B7FF]" />
               <span>Reduced Motion &amp; High-Contrast Borders</span>
             </div>
-            <button
-              onClick={() => setReducedMotion((v) => !v)}
-              className={`rounded-lg px-3 py-1.5 font-semibold ${
-                reducedMotion ? 'bg-[#00B7FF] text-black' : 'bg-[#202020] text-[#B8B8B8]'
-              }`}
-            >
-              {reducedMotion ? 'Active' : 'Standard'}
-            </button>
+            <span className="flex items-center gap-2">
+              <span className="text-[#B8B8B8]">{reducedMotion ? 'Active' : 'Standard'}</span>
+              <ToggleSwitch label="Reduced Motion and High-Contrast Borders" checked={reducedMotion} onChange={setReducedMotion} />
+            </span>
           </div>
         )}
       </div>

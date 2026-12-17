@@ -15,7 +15,7 @@ export const ScreenHeader: React.FC<{
   note?: string;
   accent?: string;
 }> = ({ icon: Icon, title, subtitle, note, accent = '#00B7FF' }) => (
-  <div className="min-w-0 rounded-2xl border border-white/10 bg-[#101010] p-3 sm:p-5">
+  <div className="mti6-clean-card p-3 sm:p-5">
     <div className="flex min-w-0 items-start gap-3 sm:items-center">
       <div
         className="flex h-10 w-10 items-center justify-center rounded-xl border"
@@ -33,7 +33,7 @@ export const ScreenHeader: React.FC<{
 );
 
 export const Panel: React.FC<{ title?: string; children: React.ReactNode }> = ({ title, children }) => (
-  <div className="min-w-0 rounded-2xl border border-white/10 bg-[#101010] p-3 sm:p-5">
+  <div className="mti6-clean-card p-3 sm:p-5">
     {title ? <h3 className="mb-3 text-sm font-semibold">{title}</h3> : null}
     {children}
   </div>
@@ -74,15 +74,15 @@ export const TabBar: React.FC<{
   active: string;
   onSelect: (tab: string) => void;
 }> = ({ tabs, active, onSelect }) => (
-  <div className="mt-4 flex gap-1.5 overflow-x-auto pb-1">
+  <div className="mti6-scroll-selector mt-4 flex gap-1.5 overflow-x-auto pb-1" role="tablist">
     {tabs.map((t) => (
       <button
         key={t}
         onClick={() => onSelect(t)}
-        className={`flex min-h-[44px] shrink-0 items-center rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+        className={`flex min-h-[44px] shrink-0 items-center rounded-full border px-3 py-1.5 text-xs font-medium transition ${
           active === t
-            ? 'bg-[#00B7FF] font-semibold text-black'
-            : 'bg-[#151515] text-[#B8B8B8] hover:bg-[#202020] hover:text-white'
+            ? 'border-[#00B7FF] bg-[#00B7FF] font-semibold text-black'
+            : 'border-white/10 bg-[#151515] text-[#B8B8B8] hover:bg-[#202020] hover:text-white'
         }`}
       >
         {t}
@@ -97,4 +97,115 @@ export const EmptyState: React.FC<{ children: React.ReactNode }> = ({ children }
 
 export const MonoLine: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <p className="mt-2 min-w-0 break-words font-mono text-[11px] leading-relaxed text-[#B8B8B8]">{children}</p>
+);
+
+/* Clean gamified primitives (Daniel 2026-12-16 19:25): toggles,
+ * scrollable selectors, progress rings, badges. Presentation
+ * only — they carry no data and change no canonical state.
+ * Disabled toggles stay disabled (gated = honest). */
+export const ToggleSwitch: React.FC<{
+  label: string;
+  checked: boolean;
+  disabled?: boolean;
+  onChange?: (next: boolean) => void;
+}> = ({ label, checked, disabled = false, onChange }) => (
+  <button
+    type="button"
+    role="switch"
+    aria-checked={checked}
+    aria-label={label}
+    disabled={disabled}
+    onClick={() => onChange?.(!checked)}
+    className={`relative h-11 w-14 shrink-0 rounded-full border transition ${
+      checked
+        ? 'border-[#00B7FF]/60 bg-[#00B7FF]/30'
+        : 'border-white/15 bg-[#202020]'
+    } ${disabled ? 'cursor-not-allowed opacity-40' : 'cursor-pointer'}`}
+  >
+    <span
+      className={`absolute top-[9px] h-6 w-6 rounded-full transition-all ${
+        checked ? 'left-[26px] bg-[#00B7FF]' : 'left-1 bg-[#B8B8B8]'
+      }`}
+    />
+  </button>
+);
+
+export const ScrollSelector: React.FC<{
+  label: string;
+  options: { id: string; label: string; badge?: string }[];
+  activeId: string;
+  onSelect: (id: string) => void;
+}> = ({ label, options, activeId, onSelect }) => (
+  <div
+    role="tablist"
+    aria-label={label}
+    className="mti6-scroll-selector flex gap-1.5 overflow-x-auto pb-1"
+  >
+    {options.map((o) => (
+      <button
+        key={o.id}
+        role="tab"
+        aria-selected={activeId === o.id}
+        onClick={() => onSelect(o.id)}
+        className={`flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+          activeId === o.id
+            ? 'border-[#00B7FF] bg-[#00B7FF] font-semibold text-black'
+            : 'border-white/10 bg-[#151515] text-[#B8B8B8] hover:bg-[#202020] hover:text-white'
+        }`}
+      >
+        <span className="whitespace-nowrap">{o.label}</span>
+        {o.badge ? (
+          <span
+            className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] font-semibold ${
+              activeId === o.id ? 'bg-black/20 text-black' : 'bg-[#8B5CFF]/20 text-[#B79CFF]'
+            }`}
+          >
+            {o.badge}
+          </span>
+        ) : null}
+      </button>
+    ))}
+  </div>
+);
+
+export const ProgressRing: React.FC<{
+  percent: number;
+  label: string;
+  size?: number;
+}> = ({ percent, label, size = 72 }) => {
+  const clamped = Math.max(0, Math.min(100, percent));
+  const r = (size - 10) / 2;
+  const circumference = 2 * Math.PI * r;
+  return (
+    <div
+      className="relative shrink-0"
+      style={{ width: size, height: size }}
+      role="img"
+      aria-label={`${label}: ${clamped}%`}
+    >
+      <svg width={size} height={size} className="-rotate-90">
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#202020" strokeWidth="6" />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          stroke="#00B7FF"
+          strokeWidth="6"
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          strokeDashoffset={circumference * (1 - clamped / 100)}
+        />
+      </svg>
+      <span className="absolute inset-0 flex items-center justify-center text-sm font-bold text-white">
+        {clamped}%
+      </span>
+    </div>
+  );
+};
+
+export const Badge: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <span className="inline-block shrink-0 rounded-full border border-[#8B5CFF]/40 bg-[#8B5CFF]/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-[#B79CFF]">
+    {children}
+  </span>
 );

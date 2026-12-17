@@ -143,3 +143,24 @@ body { overscroll-behavior-y: none; }
     scroll-behavior: auto !important;
   }
 }
+
+/* Clean gamified design layer (Daniel 2026-12-16 19:25):
+ * neat classy professional cards, scrollable selectors with
+ * snap, no crowding. Presentation only — appearance never
+ * changes canonical data/ids/taxonomy/gates. 360px safe:
+ * max-width 100%, internal scroll, no fixed wide widths. */
+.mti6-clean-card {
+  min-width: 0;
+  max-width: 100%;
+  border-radius: 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: linear-gradient(160deg, #121212, #0c0c0c);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+.mti6-scroll-selector {
+  max-width: 100%;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+.mti6-scroll-selector > button { scroll-snap-align: start; }

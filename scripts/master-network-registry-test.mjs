@@ -1,4 +1,4 @@
-/* Master Network Registry 25 categories. Catalog/pure queries. */
+/* Master Network Registry 35 categories. Catalog/pure queries. */
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { loadBundled, makeChecks, finish, WORKTREE } from './workforce-test-helpers.mjs';
@@ -6,7 +6,7 @@ const M = await loadBundled('src/master-network-registry.ts', 'master-network-re
 const { check, report } = makeChecks('Master network registry');
 const R = M.MASTER_NETWORK_REGISTRY;
 check('validator clean', M.masterRegistryProblems().length === 0);
-check('25 categories, all populated', M.MASTER_NETWORK_CATEGORIES.length === 25
+check('35 categories, all populated', M.MASTER_NETWORK_CATEGORIES.length === 35
   && M.MASTER_NETWORK_CATEGORIES.every((c) => R.some((r) => r.category === c.id)));
 check('all 7 statuses used', M.NETWORK_STATUSES.every((s) => M.networksByStatus(s).length > 0));
 check('no duplicate ids or canonical name+provider', new Set(R.map((r) => r.id)).size === R.length
@@ -41,7 +41,7 @@ check('multi-attribute: DePIN record spans blockchain/wireless/ai subcategories,
 check('sensitive owner-only explicit, never silent', R.filter((r) => r.sensitive)
   .every((r) => r.activation === 'OWNER_ONLY_EXPLICIT'));
 check('counts derived sum to records', (() => { const c = M.MASTER_REGISTRY_COUNTS;
-  return c.categories === 25 && c.records === R.length
+  return c.categories === 35 && c.records === R.length
     && c.liveVerified + c.configuredUntested + c.partiallyConnected + c.notConnected
       + c.planned + c.error + c.disabled === c.records; })());
 check('DeepSeek absent', !R.some((r) => /deepseek/i.test(r.id + r.name + r.provider)));
