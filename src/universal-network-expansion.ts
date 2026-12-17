@@ -7,7 +7,7 @@
  * NOT_CONNECTED. That probe is a dated record, never a standing
  * liveness claim: re-probe before relying on it. NASA FIRMS key
  * is KEY STORED in Netlify (MTI6_NASA_FIRMS_MAP_KEY, name only)
- * awaiting next deploy — KEY STORED != CONNECTED.
+ * live-verified after aca0e91 deploy (see NASA_FIRMS_RECORD).
  *
  * This module is catalog + pure routing logic only. It makes NO
  * network call, holds NO key, activates NO device feature, and
@@ -40,9 +40,9 @@ export const RPC_FEDERATION_RECORD_2026_12_16 = {
 } as const;
 
 export const NASA_FIRMS_RECORD_2026_12_16 = {
-  state: 'KEY_STORED_AWAITING_DEPLOY',
+  state: 'LIVE_VERIFIED_RECORD',
   envName: 'MTI6_NASA_FIRMS_MAP_KEY',
-  note: 'Key moved email-to-Netlify secret in-browser 2026-12-16, name verified present; gateway nasaFirms still false until next deploy. KEY STORED != CONNECTED; live-test after deploy.',
+  note: 'Key in Netlify secret MTI6_NASA_FIRMS_MAP_KEY (code env name matches exactly); gateway nasaFirms false pre-deploy, true after aca0e91 deploy; nasa.firmsArea answered live 2026-12-16 19:08 EST, 0 detections in test box.',
 } as const;
 
 /* ---- 1. Blockchain expansion seams (missing chains) ---- */
@@ -175,7 +175,7 @@ export const DATA_FAMILY_SEAMS: DataFamilySeam[] = [
   D('data.currency', 'Currency rates', ['Frankfurter (ECB reference)'], 'LIVE_VERIFIED_RECORD', LIC, 'Live-verified 2026-12-16; reference rates, not tradable quotes.'),
   D('data.dns-internet', 'Internet intelligence (DNS/RDAP/CT)', ['Cloudflare DoH', 'RDAP', 'certificate transparency'], 'LIVE_VERIFIED_RECORD', LIC, 'DNS live-verified 2026-12-16; RDAP/CT seams NOT_CONNECTED.'),
   D('data.solana-rpc', 'Solana RPC', ['Solana public RPC', 'Helius (keyed leg)'], 'LIVE_VERIFIED_RECORD', LIC, 'Public RPC live-verified; Helius key stored, leg NOT_CONNECTED until tested.'),
-  D('data.earth-observation', 'Earth observation / fire', ['NASA FIRMS'], 'KEY_STORED_AWAITING_DEPLOY', LIC, 'Key in Netlify awaiting deploy; live-test nasa.firmsArea after next deploy.'),
+  D('data.earth-observation', 'Earth observation / fire', ['NASA FIRMS'], 'LIVE_VERIFIED_RECORD', LIC, 'Live-verified 2026-12-16 19:08 EST after aca0e91 deploy (gateway nasaFirms true, nasa.firmsArea answered).'),
   D('data.maps-geo', 'Maps / geocoding', ['Geoapify', 'LocationIQ', 'OpenStreetMap', 'Mapbox', 'MapLibre'], 'CONFIGURED_UNVERIFIED', LIC, 'Geoapify/LocationIQ gateway-configured (LocationIQ validity UNVERIFIED, revocation conflict); OSM/Mapbox account seams NOT_CONNECTED; tile licence per provider.'),
   D('data.weather', 'Weather', ['Windy', 'NOAA', 'Open-Meteo', 'OpenWeather'], 'CONFIGURED_UNVERIFIED', 'Open-Meteo free tier is noncommercial-only; Windy configured-unverified.', 'Live-test Windy; add NOAA/Open-Meteo with licence label; OpenWeather needs signup/key.'),
   D('data.transit-traffic', 'Transit / traffic / cameras', ['Transitland', 'GTFS feeds', 'NYC/state DOT cameras'], 'CONFIGURED_UNVERIFIED', LIC, 'Live-test each configured leg; GTFS licence per agency.'),

@@ -25,8 +25,8 @@ check('rpc record reconciled: 53 = 48 live + Blast/Moonbeam + 3 not-connected',
   M.RPC_FEDERATION_RECORD_2026_12_16.rows === 53
   && M.RPC_FEDERATION_RECORD_2026_12_16.liveReadOnly === 48
   && M.RPC_FEDERATION_RECORD_2026_12_16.unreachable.join(',') === 'Blast,Moonbeam');
-check('NASA FIRMS key stored awaiting deploy, name only',
-  M.NASA_FIRMS_RECORD_2026_12_16.state === 'KEY_STORED_AWAITING_DEPLOY'
+check('NASA FIRMS live-verified after deploy, env name matches code',
+  M.NASA_FIRMS_RECORD_2026_12_16.state === 'LIVE_VERIFIED_RECORD'
   && M.NASA_FIRMS_RECORD_2026_12_16.envName === 'MTI6_NASA_FIRMS_MAP_KEY');
 check('wireless tiers: Tailscale/Wi-Fi/Ethernet/GPS/Bluetooth/USB tier 1',
   ['wireless.tailscale', 'wireless.wifi', 'wireless.ethernet', 'wireless.gps',
@@ -40,7 +40,7 @@ check('sensitive wireless owner-only explicit, never silent',
     .every((s) => s.activation === 'OWNER_ONLY_EXPLICIT'));
 check('data families: live records vs configured vs not-connected honest',
   data.find((s) => s.id === 'data.crypto-prices').state === 'LIVE_VERIFIED_RECORD'
-  && data.find((s) => s.id === 'data.earth-observation').state === 'KEY_STORED_AWAITING_DEPLOY'
+  && data.find((s) => s.id === 'data.earth-observation').state === 'LIVE_VERIFIED_RECORD'
   && data.find((s) => s.id === 'data.cross-chain-quotes').state === 'NOT_CONNECTED'
   && data.every((s) => s.execution === 'DISABLED' && s.licenceNote.length > 0));
 check('fallback rules $0 budget, execution disabled',
