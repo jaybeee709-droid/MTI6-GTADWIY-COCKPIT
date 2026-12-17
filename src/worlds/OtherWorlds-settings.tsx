@@ -15,6 +15,7 @@ import { AppearanceStudio } from './OtherWorlds-appearance';
 import { DailyVictoryPanel } from '../DailyVictoryPanel';
 import { MissionControlPanel } from './MissionControlPanel';
 import { SettingsRoadmapPanel } from './SettingsRoadmapPanel';
+import { GamifiedSettingsRoadmap } from '../components/settings/GamifiedSettingsRoadmap';
 import { ScrollSelector, ToggleSwitch } from '../screens/shared';
 
 /* ============================================================================
@@ -67,7 +68,7 @@ export const SettingsWorld: React.FC<{
       </div>
 
       <div className="rounded-2xl border border-white/10 bg-[#101010] p-5 text-xs">
-        {tab === 'Roadmap' && <SettingsRoadmapPanel />}
+        {tab === 'Roadmap' && (<div className="space-y-4"><GamifiedSettingsRoadmap /><SettingsRoadmapPanel /></div>)}
 
         {tab === 'Appearance Studio' && (
           <AppearanceStudio appearance={appearance} onAppearanceChange={onAppearanceChange} />

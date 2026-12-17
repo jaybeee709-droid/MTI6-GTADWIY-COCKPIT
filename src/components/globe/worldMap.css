@@ -1,0 +1,7 @@
+/* World Map blueprint overlay — electric blue default, red only
+   genuine active alerts (existing colour law, unchanged). */
+@import '../../styles/mti6-tokens.css';
+.mti6-worldmap-root{position:relative;background:var(--mti6-token-bg);overflow:hidden}
+.mti6-worldmap-layers{position:absolute;left:.5rem;right:.5rem;bottom:.5rem;z-index:5;
+  pointer-events:none}
+.mti6-worldmap-layers .mti6-layer-chip{pointer-events:auto}

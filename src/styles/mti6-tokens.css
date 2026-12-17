@@ -1,0 +1,24 @@
+/* MTI6 canonical 11-token palette (blueprint 2026-12-16).
+   Presentation only — appearance never changes canonical data. */
+:root{
+  --mti6-token-bg:#050505; --mti6-token-surface:#101010;
+  --mti6-token-card:#151515; --mti6-token-live:#00B7FF;
+  --mti6-token-blue:#0080FF; --mti6-token-star:#8B5CFF;
+  --mti6-token-alert:#FF3B30;
+  --mti6-token-verified:#32D74B;
+  --mti6-token-text:#FFFFFF; --mti6-token-muted:#B8B8B8;
+  --mti6-token-steel:#C8CFD8;
+}
+.mti6-blueprint-card{background:var(--mti6-token-card);color:var(--mti6-token-text);
+  border:1px solid color-mix(in srgb,var(--mti6-token-live) 35%,transparent);
+  border-radius:1rem;box-sizing:border-box;max-width:100%}
+.mti6-layer-strip{display:flex;gap:.375rem;overflow-x:auto;scrollbar-width:none;
+  padding:.375rem;box-sizing:border-box;max-width:100%}
+.mti6-layer-strip::-webkit-scrollbar{display:none}
+.mti6-layer-chip{flex:0 0 auto;min-height:44px;display:inline-flex;align-items:center;
+  padding:0 .75rem;border-radius:999px;font:600 11px/1 Inter,system-ui,sans-serif;
+  color:var(--mti6-token-steel);background:color-mix(in srgb,var(--mti6-token-surface) 88%,transparent);
+  border:1px solid color-mix(in srgb,var(--mti6-token-star) 45%,transparent)}
+@media (max-width:640px){.mti6-layer-chip{font-size:10px;padding:0 .625rem}}
+@media (min-width:1024px){.mti6-blueprint-card{border-radius:1.25rem}}
+@media (min-width:1440px){.mti6-layer-strip{gap:.5rem}}
