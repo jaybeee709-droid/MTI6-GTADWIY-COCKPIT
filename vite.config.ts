@@ -3,6 +3,24 @@ import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
+  // Web build imports a few data modules from mobile/src (cross-
+  // surface parity records). Without this, esbuild resolves
+  // mobile/tsconfig.json, whose "extends": "expo/tsconfig.base"
+  // is only installed under mobile/ — root CI/Netlify install
+  // root deps only, so the build failed there. tsconfigRaw pins
+  // the web transform options and skips that resolution; the
+  // mobile app still typechecks under its own Expo tsconfig.
+  esbuild: {
+    tsconfigRaw: JSON.stringify({
+      compilerOptions: {
+        target: 'ES2022',
+        module: 'ESNext',
+        moduleResolution: 'bundler',
+        jsx: 'react-jsx',
+        useDefineForClassFields: true,
+      },
+    }),
+  },
   define: {
     // Netlify provides COMMIT_REF for the exact commit being built.
     // Local builds identify themselves honestly as local instead of

@@ -101,7 +101,7 @@ const ROUTES = [
   ['Positions & Assets', 'Positions & Assets Unified Ledger'],
   ['Encyclopedia', 'Encyclopedia · Platform Brain'],
   ['Security World', 'Security World & Governance'],
-  ['Settings World', 'Settings & Appearance Studio'],
+  ['Settings World', 'Settings — Roadmap & Appearance Studio'],
   ['Cockpit Status', 'MTI6 Cockpit Dashboard'],
   ['Knowledge', 'Knowledge Vault'],
   ['Mission Control Tasks', 'Mission Control — Tasks'],
@@ -416,9 +416,15 @@ await waitFor(
   );
 
   // v223 — Appearance Studio / Visual Universe on the Settings
-  // route (the default tab). The route texts were captured above;
-  // find the Settings render and assert the Studio sections.
-  const settingsText = routeTexts[ROUTES.findIndex(([l]) => l === 'Settings World')] ?? '';
+  // route. Roadmap is the default Settings tab since the
+  // settings-first pass (2026-12-16), so re-visit Settings and
+  // select the Appearance Studio tab before asserting the
+  // Studio sections — same assertions, current navigation.
+  navButtons().find((b) => b.textContent.trim() === 'Settings World')?.click();
+  await settledMainText();
+  [...main().querySelectorAll('button[role="radio"]')]
+    .find((b) => b.textContent.trim() === 'Appearance Studio')?.click();
+  const settingsText = await settledMainText();
   check('appearance studio present', settingsText.includes('Appearance Studio'), 'Studio tab renders');
   check(
     'theme grid present',
