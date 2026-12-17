@@ -11,9 +11,9 @@
 > device proof UNMEASURED); earning walkthroughs **19 built**
 > (#1-#19 complete, Gener8 #15 gap filled Wave70, TopCashback #19 Wave71); bots **58/58
 > presenters (presentation only, never live)**; Angels **7
-> APPROVED (approval is not activity)**; sweep **450
-> runner-discovered suites at master-registry lane (base `9c14116`)**
-> (447 at universal-network lane, 446 at account-scoped lane, 445 at api-live2 lane, 442 at gap-audit lane, 440 at `3009c27`, 412 at Waves 56-69, 398 at Waves 40-55, 379 at Waves 28-39, 347 at Waves 14-27 integration; definition below). The
+> APPROVED (approval is not activity)**; sweep **451
+> runner-discovered suites at settings-first lane (base `08b799e`)**
+> (450 at blueprint lane, 449 at settings-roadmap, 448 at master-registry, 447 at universal-network lane, 446 at account-scoped lane, 445 at api-live2 lane, 442 at gap-audit lane, 440 at `3009c27`, 412 at Waves 56-69, 398 at Waves 40-55, 379 at Waves 28-39, 347 at Waves 14-27 integration; definition below). The
 > Waves 6-9 set and the body below are superseded history,
 > kept as record; where body and banner differ, the banner
 > wins.
@@ -22,8 +22,8 @@ Canonical count set after the Dec 15 overnight lanes integrate.
 Updated Wave 14 integration (2026-12-16; base `a237276`):
 web screens **25**, API panel **84 keyless + 7 keyed seams**
 (separate), DEX58 render truth **53+2+3+0 = 58**, mobile parity
-**25/25** (25 sections), sweep **450 runner-discovered suites at
-master-registry lane (base `9c14116`)** (447 at universal-network lane, 446 at account-scoped lane, 445 at api-live2 lane, 442 at gap-audit lane, 440 at `3009c27`, 412 at Waves 56-69, 398 at Waves 40-55, 379 at Waves 28-39, 347 at Waves 14-27, 289 at Waves 10-13, 264 at Waves 6-9, 246 at Wave 6, 239 at
+**25/25** (25 sections), sweep **451 runner-discovered suites at
+settings-first lane (base `08b799e`)** (450 at blueprint lane, 449 at settings-roadmap, 448 at master-registry, 447 at universal-network lane, 446 at account-scoped lane, 445 at api-live2 lane, 442 at gap-audit lane, 440 at `3009c27`, 412 at Waves 56-69, 398 at Waves 40-55, 379 at Waves 28-39, 347 at Waves 14-27, 289 at Waves 10-13, 264 at Waves 6-9, 246 at Wave 6, 239 at
 `e2056f6`; definition below).
 Counts are derived, not pinned:
 `node scripts/count-truth-derivation.mjs` derives every value
