@@ -7,6 +7,7 @@
 
 import React from 'react';
 import type { LucideIcon } from 'lucide-react';
+import { armSoundEngine, playSound } from '../sound-engine';
 
 export const ScreenHeader: React.FC<{
   icon: LucideIcon;
@@ -115,7 +116,7 @@ export const ToggleSwitch: React.FC<{
     aria-checked={checked}
     aria-label={label}
     disabled={disabled}
-    onClick={() => onChange?.(!checked)}
+    onClick={() => { armSoundEngine(); playSound(!checked ? 'toggle-on' : 'toggle-off'); onChange?.(!checked); }}
     className={`relative h-11 w-14 shrink-0 rounded-full border transition ${
       checked
         ? 'border-[#00B7FF]/60 bg-[#00B7FF]/30'
@@ -146,7 +147,7 @@ export const ScrollSelector: React.FC<{
         key={o.id}
         role="tab"
         aria-selected={activeId === o.id}
-        onClick={() => onSelect(o.id)}
+        onClick={() => { armSoundEngine(); playSound('select'); onSelect(o.id); }}
         className={`flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
           activeId === o.id
             ? 'border-[#00B7FF] bg-[#00B7FF] font-semibold text-black'
