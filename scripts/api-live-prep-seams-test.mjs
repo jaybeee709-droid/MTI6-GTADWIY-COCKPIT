@@ -25,14 +25,14 @@ check('registry validates clean (incl. read-site cross-check)',
 check('every seam NOT_CONNECTED + execution DISABLED',
   API_LIVE_PREP_SEAMS.every((s) => s.seamState === 'NOT_CONNECTED' && s.execution === 'DISABLED')
   && summary.seamState === 'NOT_CONNECTED' && summary.execution === 'DISABLED');
-check('group census: 4 owner-pending, 16 stored, 4 keyless, 12 registry, 15 proposed, 5 no-seam-yet = 56',
-  summary.total === 56
+check('group census: 4 owner-pending, 16 stored, 4 keyless, 12 registry, 15 proposed, 7 no-seam-yet = 58',
+  summary.total === 58
   && summary.byGroup['owner-key-pending'] === 4
   && summary.byGroup['stored-recorded'] === 16
   && summary.byGroup['keyless-recorded'] === 4
   && summary.byGroup['registry-candidate'] === 12
   && summary.byGroup['proposed-candidate'] === 15
-  && summary.byGroup['no-seam-yet'] === 5,
+  && summary.byGroup['no-seam-yet'] === 7,
   JSON.stringify(summary));
 
 // Daniel's five, exact names, exact order, wired read sites.
@@ -80,10 +80,16 @@ check('proposed + no-seam-yet names are PROPOSED_NOT_READ, owner told not to pla
     .filter((s) => s.group === 'proposed-candidate' || s.group === 'no-seam-yet')
     .every((s) => s.envNameState === 'PROPOSED_NOT_READ'
       && s.ownerStep.includes('Do NOT place a key yet')));
-check('no-seam-yet five now have paper seams (OpenWeather/NewsAPI/SerpApi/DexPaprika/Groq)',
+check('no-seam-yet seven now have paper seams (OpenWeather/NewsAPI/SerpApi/DexPaprika/Groq/AlphaVantage/Finnhub)',
   ['MTI6_OPENWEATHER_API_KEY', 'MTI6_NEWSAPI_API_KEY', 'MTI6_SERPAPI_API_KEY',
-   'MTI6_DEXPAPRIKA_API_KEY', 'MTI6_GROQ_API_KEY'].every(
+   'MTI6_DEXPAPRIKA_API_KEY', 'MTI6_GROQ_API_KEY', 'MTI6_ALPHAVANTAGE_API_KEY',
+   'MTI6_FINNHUB_API_KEY'].every(
     (n) => seamByEnvName(n)?.group === 'no-seam-yet'));
+check('gateway queue aliases resolve to canonical seam, never a second account',
+  ['MTI6_OPENWEATHER_KEY', 'MTI6_SERPAPI_KEY', 'MTI6_DEXPAPRIKA_KEY',
+   'MTI6_ALPHAVANTAGE_KEY', 'MTI6_FINNHUB_KEY', 'MTI6_OPENAQ_KEY'].every(
+    (n) => seamByEnvName(n)?.aliasEnvNames?.includes(n)
+      && seamByEnvName(n).envName.endsWith('_API_KEY')));
 check('keyless four have no env name and no owner key step',
   API_LIVE_PREP_SEAMS.filter((s) => s.group === 'keyless-recorded')
     .every((s) => s.envName === null && s.ownerStep === null && s.costClass === 'FREE_KEYLESS'));

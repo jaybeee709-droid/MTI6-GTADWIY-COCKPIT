@@ -19,6 +19,7 @@
 import React, { useState } from 'react';
 import { Globe } from 'lucide-react';
 import { EmptyState, Panel, ScreenHeader } from './shared';
+import { ScreenControlDeckStrip } from './ScreenControlDeckStrip';
 
 type WindowSize = 'small' | 'medium' | 'full';
 
@@ -108,6 +109,8 @@ export const WebBotWorkScreen: React.FC = () => {
         subtitle="Search box at the top, content window below, activity log under it"
         note="This is not another browser — it cannot open Safari, Chrome, or Tor, and it never bypasses a page that blocks it. No embedded video player, by owner choice."
       />
+
+      <ScreenControlDeckStrip screenId="web-bot-work" />
 
       <Panel>
         <div className="flex flex-col gap-2 sm:flex-row">

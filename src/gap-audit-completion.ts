@@ -204,12 +204,16 @@ export function gapAuditViolations(
       bad.push(`dex-parked-not-in-registry:${id}`);
 
   /* Base 440; live-prep 442; parallel-95 7 lanes = 461; data lane
-   * suite = 462 discovered.
+   * suite = 462; next-wave 8 lanes = 470; wallet-stack 3 suites
+   * = 473; adopt wave 6 lane suites (controls, gateway, wireless,
+   * mobile, perf, test-hardening; docs no suite, wallet parked)
+   * = 479; payment PAY1-12 + PAY13-20 audit + money-movement
+   * + wallet-api-key-seams (260713d) = 483 discovered.
    * anything else is drift to re-pin in the same commit that
    * adds/removes a suite. Null stays UNMEASURED, not a pass. */
   if (snap.sweepSuitesDiscovered !== null
-    && snap.sweepSuitesDiscovered !== 462)
-    bad.push(`sweep-discovered:${snap.sweepSuitesDiscovered}!=462`);
+    && snap.sweepSuitesDiscovered !== 483)
+    bad.push(`sweep-discovered:${snap.sweepSuitesDiscovered}!=483`);
   return bad;
 }
 

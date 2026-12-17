@@ -32,7 +32,8 @@ const read = (f) => readFileSync(path.join(WORKTREE, f), 'utf8');
 check('tokens css + worldMap css + config present',
   read('src/styles/mti6-tokens.css').includes('--mti6-token-live:#00B7FF')
   && read('src/components/globe/worldMap.css').includes('mti6-worldmap-layers')
-  && JSON.parse(read('src/config/settingsRoadmap.config.json')).saveAtPercent === 90);
+  && JSON.parse(read('src/config/settingsRoadmap.config.json')).saveAtPercent === 95
+  && JSON.parse(read('src/config/settingsRoadmap.config.json')).pushAtPercent === 95);
 check('wired: Settings gamified + Globe layer strip, no fixed >360 width',
   read('src/worlds/OtherWorlds-settings.tsx').includes('GamifiedSettingsRoadmap')
   && read('src/worlds/GlobeMapContainer.tsx').includes('WorldMapLayerStrip')

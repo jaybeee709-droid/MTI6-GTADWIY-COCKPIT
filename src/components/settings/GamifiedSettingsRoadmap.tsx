@@ -12,7 +12,7 @@ export const GamifiedSettingsRoadmap: React.FC = () => (
       <p className="mt-1 text-xs text-[#B8B8B8]">
         Spatial root {config.spatialRoot} · Crypto = Crypto World, non-crypto
         money = Earnings · unknown = {config.unclassified} · execution{' '}
-        {config.execution} · save at {config.saveAtPercent}%
+        {config.execution} · push at {config.pushAtPercent}% · save at {config.saveAtPercent}%
       </p>
       <div className="mti6-layer-strip mt-2" aria-label="Blueprint layers">
         {BLUEPRINT.worldLayers.map((l, i) => (

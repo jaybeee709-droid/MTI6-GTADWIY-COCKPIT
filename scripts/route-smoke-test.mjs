@@ -35,6 +35,8 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import crypto from 'node:crypto';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 
 // jsdom is a devDependency installed by npm install; resolve it from
 // this repository so the smoke test also runs in CI.
@@ -56,13 +58,22 @@ if (!BUNDLE) throw new Error('no dist/assets/index-*.js bundle found — run npm
 // chunks exist, esbuild (devDependency) re-bundles the EXACT built
 // entry + chunks into one classic IIFE for this harness only; the
 // shipped dist is unchanged. No chunks → original single-file path.
+/* Lane 8 hardening: the re-bundle goes to a PRIVATE temp dir,
+ * never dist/assets/__smoke-bundle.js — parallel shards/lanes
+ * sharing one dist/ used to overwrite each other's bundle
+ * mid-run (genuine flake) and polluted the shipped artifact
+ * dir. Served from SMOKE_BUNDLE_FILE below; dist/ is read-only
+ * for this suite. */
+let SMOKE_BUNDLE_FILE = null;
 if (ASSET_FILES.some((f) => /^world-.*\.js$/.test(f))) {
   const esbuild = require('esbuild');
+  SMOKE_BUNDLE_FILE = path.join(
+    mkdtempSync(path.join(tmpdir(), 'mti6-route-smoke-')), '__smoke-bundle.js');
   await esbuild.build({
     entryPoints: [path.join(DIST, 'assets', BUNDLE)],
     bundle: true,
     format: 'iife',
-    outfile: path.join(DIST, 'assets', '__smoke-bundle.js'),
+    outfile: SMOKE_BUNDLE_FILE,
     logLevel: 'silent',
   });
   BUNDLE = '__smoke-bundle.js';
@@ -163,6 +174,12 @@ function serveDist() {
           );
           return;
         }
+        if (SMOKE_BUNDLE_FILE && urlPath === '/assets/__smoke-bundle.js') {
+          const data = await readFile(SMOKE_BUNDLE_FILE);
+          res.writeHead(200, { 'content-type': 'text/javascript' });
+          res.end(data);
+          return;
+        }
         let file = path.join(DIST, urlPath === '/' ? 'index.html' : urlPath);
         if (!file.startsWith(DIST)) throw new Error('outside dist');
         const data = await readFile(file);
@@ -239,7 +256,7 @@ try {
   // App mounts into #root.
   await waitFor(
     () => document.querySelector('#root')?.children.length > 0,
-    15000,
+    30000,
     'app to mount into #root',
   );
   check('app mounts into #root', true, `${document.querySelector('#root').children.length} top-level child(ren)`);
@@ -251,7 +268,7 @@ try {
 // route instead of assuming first paint is complete.
 await waitFor(
   () => main()?.textContent.includes('ZOOM ANYWHERE'),
-  15000,
+  30000,
   'default World Map route to render in main',
 );
 
@@ -265,18 +282,18 @@ await waitFor(
   for (const edge of ['TOP', 'BOTTOM']) {
     [...main().querySelectorAll('button')]
       .find((b) => b.getAttribute('aria-label') === `Toggle ${edge} panel`)?.click();
-    await waitFor(() => main()?.querySelector('[role="menu"]'), 5000, `${edge} dropdown options`);
+    await waitFor(() => main()?.querySelector('[role="menu"]'), 15000, `${edge} dropdown options`);
     main().querySelector('[role="menu"] button')?.click();
   }
   for (const tab of ['Analytics', 'Intelligence']) {
     [...main().querySelectorAll('button')]
       .find((b) => b.getAttribute('aria-label') === `${tab} edge tab`)?.click();
-    await waitFor(() => main()?.textContent.includes(tab.toUpperCase()), 5000, `${tab} edge tab panel`);
+    await waitFor(() => main()?.textContent.includes(tab.toUpperCase()), 15000, `${tab} edge tab panel`);
   }
   await waitFor(
     () => main()?.textContent.includes('WORLD MAP · MASTER COMMAND') &&
       main()?.textContent.includes('TERRAIN:'),
-    15000,
+    30000,
     'edge drawers to open with World Map header + status',
   );
 
@@ -357,7 +374,7 @@ await waitFor(
   async function settledMainText() {
     // Two identical consecutive samples 150ms apart = render settled.
     let prev = null;
-    const deadline = Date.now() + 5000;
+    const deadline = Date.now() + 15000; // contention-tolerant; settled definition unchanged
     while (Date.now() < deadline) {
       const t = main()?.textContent ?? '';
       // Lane L: a lazy world still loading is not a settled render.

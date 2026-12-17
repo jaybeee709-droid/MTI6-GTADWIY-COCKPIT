@@ -11,9 +11,9 @@
 > device proof UNMEASURED); earning walkthroughs **19 built**
 > (#1-#19 complete, Gener8 #15 gap filled Wave70, TopCashback #19 Wave71); bots **58/58
 > presenters (presentation only, never live)**; Angels **7
-> APPROVED (approval is not activity)**; sweep **462
-> runner-discovered suites at free-signup lane (base `ebde72f`)**
-> (451 at settings-first lane, 450 at blueprint lane, 449 at settings-roadmap, 448 at master-registry, 447 at universal-network lane, 446 at account-scoped lane, 445 at api-live2 lane, 442 at gap-audit lane, 440 at `3009c27`, 412 at Waves 56-69, 398 at Waves 40-55, 379 at Waves 28-39, 347 at Waves 14-27 integration; definition below). The
+> APPROVED (approval is not activity)**; sweep **483
+> runner-discovered suites at wallet-api-key-seams 260713d integration (479 at adopt-wave, 473 after wallet-stack, 470 at next-wave 8-lane integration)**
+> (462 at data-families lane, 461 at parallel-95 lane, 454 at immersive-command lane, 451 at settings-first lane, 450 at blueprint lane, 449 at settings-roadmap, 448 at master-registry, 447 at universal-network lane, 446 at account-scoped lane, 445 at api-live2 lane, 442 at gap-audit lane, 440 at `3009c27`, 412 at Waves 56-69, 398 at Waves 40-55, 379 at Waves 28-39, 347 at Waves 14-27 integration; definition below). The
 > Waves 6-9 set and the body below are superseded history,
 > kept as record; where body and banner differ, the banner
 > wins.

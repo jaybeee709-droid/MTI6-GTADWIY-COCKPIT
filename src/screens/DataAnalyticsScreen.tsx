@@ -23,6 +23,7 @@
 import React, { useState } from 'react';
 import { BarChart3 } from 'lucide-react';
 import { EmptyState, MonoLine, Panel, ScreenHeader, StatusPill } from './shared';
+import { ScreenControlDeckStrip } from './ScreenControlDeckStrip';
 import {
   fetchDexVolumes,
   fetchHistory,
@@ -420,6 +421,8 @@ export const DataAnalyticsScreen: React.FC = () => {
         subtitle="Charts from real data only — line + bar panels with provenance"
         note="Crypto from live public prices and DEX volumes, Earn from live pool-yield observations, spending and counts from your own cockpit data on this device. Nothing here is projected or estimated; NO_DATA draws no line and no bar."
       />
+
+      <ScreenControlDeckStrip screenId="data-analytics" />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Panel title="Crypto — price history">

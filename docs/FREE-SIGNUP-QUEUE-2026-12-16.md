@@ -9,12 +9,21 @@ Order of work: settings-first core interface (done ebde72f) -> roadmap phases
 -> this queue in browser lane -> key to Netlify -> gateway test -> LIVE only
 after measured test. All NOT_CONNECTED, execution DISABLED, quote/data only.
 
-## Signup free (7)
-Groq, OpenWeather (Free plan only, NOT One Call), DexPaprika, Alpha Vantage,
-Finnhub, SerpApi, Tailscale (personal).
+## In progress via secure cards (6) — snapshot 6e1688a
+Groq, OpenWeather (Free plan only, NOT One Call), DexPaprika, Finnhub,
+SerpApi, OpenAQ. Daniel taps approvals only. Keys are NOT yet in Netlify:
+code proves it (`KEY_NOT_YET`; OpenAQ `VERIFICATION_PENDING`) in
+`src/free-api-gateway-seams.ts`. Do not claim a key stored or a provider
+live until dashboard -> Netlify placement plus a dated measured gateway
+test. Env names: MTI6_GROQ_API_KEY, MTI6_OPENWEATHER_API_KEY,
+MTI6_DEXPAPRIKA_API_KEY, MTI6_FINNHUB_API_KEY, MTI6_SERPAPI_API_KEY,
+MTI6_OPENAQ_API_KEY.
 
-## Verify existing (2)
-LI.FI, OpenAQ (pending since Dec 13).
+## Signup free, still queued (2)
+Alpha Vantage, Tailscale (personal) — not started in the secure-card run.
+
+## Verify existing (1)
+LI.FI (pending since Dec 13; OpenAQ moved into the in-progress six above).
 
 ## Keyless free (2)
 Relay Protocol quotes, device wireless capabilities (permission-gated).
@@ -28,3 +37,7 @@ trial needs card). Alternatives: GDELT/RSS, DefiLlama/DexScreener keyless.
 
 Licence warnings: DexPaprika/Alpha/Finnhub free = personal/non-commercial;
 free access is not commercial rights. Never auto-upgrade, never add card.
+
+Wallet keys (same rule): provider API keys YES, dashboard -> Netlify secret
+only; seed phrase / private key NEVER. Push at 95% (Daniel tap), save at
+95% after everything pushed and built; nothing saved before 95%.

@@ -1,5 +1,5 @@
 // Split from src/worlds/OtherWorlds.tsx (v266): SettingsWorld — move-only, no behaviour change.
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import {
   Accessibility,
   Bell,
@@ -17,8 +17,17 @@ import { MissionControlPanel } from './MissionControlPanel';
 import { SettingsRoadmapPanel } from './SettingsRoadmapPanel';
 import { GamifiedSettingsRoadmap } from '../components/settings/GamifiedSettingsRoadmap';
 import { SettingsFirstPanel } from '../components/settings/SettingsFirstPanel';
-import { ScreenControlsPanel } from '../components/settings/ScreenControlsPanel';
-import { ImmersiveCommandPanel } from '../components/settings/ImmersiveCommandPanel';
+/* Lane 6: the two heavy Roadmap panels (immersive-command +
+ * screen-controls data) code-split out of the Settings chunk;
+ * they load in parallel on the Roadmap tab with a status
+ * fallback instead of blocking the whole Settings world. */
+const ScreenControlsPanel = lazy(() => import('../components/settings/ScreenControlsPanel')
+  .then((m) => ({ default: m.ScreenControlsPanel })));
+const ImmersiveCommandPanel = lazy(() => import('../components/settings/ImmersiveCommandPanel')
+  .then((m) => ({ default: m.ImmersiveCommandPanel })));
+const PaymentMoneyWalletSummaryPanel = lazy(
+  () => import('../components/settings/PaymentMoneyWalletSummaryPanel')
+    .then((m) => ({ default: m.PaymentMoneyWalletSummaryPanel })));
 import { ScrollSelector, ToggleSwitch } from '../screens/shared';
 
 /* ============================================================================
@@ -35,6 +44,7 @@ const SETTINGS_TABS = [
   'Mission Control',
 ] as const;
 type SettingsTab = (typeof SETTINGS_TABS)[number];
+const SETTINGS_TAB_OPTIONS = SETTINGS_TABS.map((t) => ({ id: t, label: t }));
 
 
 export const SettingsWorld: React.FC<{
@@ -63,7 +73,7 @@ export const SettingsWorld: React.FC<{
         <div className="mt-4">
           <ScrollSelector
             label="Settings section"
-            options={SETTINGS_TABS.map((t) => ({ id: t, label: t }))}
+            options={SETTINGS_TAB_OPTIONS}
             activeId={tab}
             onSelect={(id) => setTab(id as SettingsTab)}
           />
@@ -71,7 +81,16 @@ export const SettingsWorld: React.FC<{
       </div>
 
       <div className="rounded-2xl border border-white/10 bg-[#101010] p-5 text-xs">
-        {tab === 'Roadmap' && (<div className="space-y-4"><ImmersiveCommandPanel /><ScreenControlsPanel /><SettingsFirstPanel /><GamifiedSettingsRoadmap /><SettingsRoadmapPanel /></div>)}
+        {tab === 'Roadmap' && (
+          <div className="space-y-4">
+            <Suspense fallback={<p role="status" className="font-mono text-xs text-[#B8B8B8]">LOADING SOUND &amp; CONTROLS…</p>}>
+              <ImmersiveCommandPanel />
+              <ScreenControlsPanel />
+              <PaymentMoneyWalletSummaryPanel />
+            </Suspense>
+            <SettingsFirstPanel /><GamifiedSettingsRoadmap /><SettingsRoadmapPanel />
+          </div>
+        )}
 
         {tab === 'Appearance Studio' && (
           <AppearanceStudio appearance={appearance} onAppearanceChange={onAppearanceChange} />

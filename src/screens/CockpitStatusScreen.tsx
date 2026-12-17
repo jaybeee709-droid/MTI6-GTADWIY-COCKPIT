@@ -15,6 +15,7 @@
 import React, { useEffect, useState } from 'react';
 import { LayoutDashboard, Search } from 'lucide-react';
 import { EmptyState, MonoLine, Panel, ScreenHeader, StatusPill } from './shared';
+import { ScreenControlDeckStrip } from './ScreenControlDeckStrip';
 import { EXECUTORS, runtimeStoreSummary } from '../worker-runtime';
 import { loadRawArchive, RAW_ARCHIVE_EXCERPT_CHARS, RAW_ARCHIVE_MAX, rawArchiveSummary } from '../raw-archive';
 import { loadReplaySummary, replaySummaryText } from '../archive-replay';
@@ -184,6 +185,8 @@ export const CockpitStatusScreen: React.FC = () => {
         subtitle="COMMAND CENTER — system widgets, panels, quick actions, recent activity"
         note="Local stores and live layers are not wired in this React build: every value below is NOT_CONNECTED / NO_DATA, never zero."
       />
+
+      <ScreenControlDeckStrip screenId="cockpit-status" />
 
       {/* Command Decision Board (v219) — the queue that is not
           code: decisions, authorizations, inputs, activations */}

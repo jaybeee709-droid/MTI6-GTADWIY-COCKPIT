@@ -8,6 +8,7 @@
 import React from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { armSoundEngine, playSound } from '../sound-engine';
+import { rovingIndex } from '../perf-a11y';
 
 export const ScreenHeader: React.FC<{
   icon: LucideIcon;
@@ -40,15 +41,15 @@ export const Panel: React.FC<{ title?: string; children: React.ReactNode }> = ({
   </div>
 );
 
-export const StatusPill: React.FC<{
+export const StatusPill = React.memo(function StatusPill({
+  status,
+  tone = 'neutral',
+}: {
   status: string;
   // 'live' = cyan presence/freshness (LIVE, CONNECTED, MEASURED, ACTIVE);
   // 'ok' = green, verified/profit/executed ONLY — never mere presence.
   tone?: 'neutral' | 'warn' | 'bad' | 'ok' | 'live';
-}> = ({
-  status,
-  tone = 'neutral',
-}) => {
+}) {
   // Colour law guard: absence is never green (profit/verified
   // only) and never red (confirmed-active only), whatever tone a
   // caller passes for an absent/unavailable state.
@@ -68,29 +69,55 @@ export const StatusPill: React.FC<{
       {status}
     </span>
   );
-};
+});
 
-export const TabBar: React.FC<{
+/* Lane 6: real tab semantics — role/aria-selected, roving
+ * tabindex (one Tab stop), Arrow/Home/End move + select. */
+export const TabBar = React.memo(function TabBar({
+  tabs, active, onSelect, label = 'Tabs',
+}: {
   tabs: readonly string[];
   active: string;
   onSelect: (tab: string) => void;
-}> = ({ tabs, active, onSelect }) => (
-  <div className="mti6-scroll-selector mt-4 flex gap-1.5 overflow-x-auto pb-1" role="tablist">
-    {tabs.map((t) => (
-      <button
-        key={t}
-        onClick={() => onSelect(t)}
-        className={`flex min-h-[44px] shrink-0 items-center rounded-full border px-3 py-1.5 text-xs font-medium transition ${
-          active === t
-            ? 'border-[#00B7FF] bg-[#00B7FF] font-semibold text-black'
-            : 'border-white/10 bg-[#151515] text-[#B8B8B8] hover:bg-[#202020] hover:text-white'
-        }`}
-      >
-        {t}
-      </button>
-    ))}
-  </div>
-);
+  label?: string;
+}) {
+  const refs = React.useRef<Array<HTMLButtonElement | null>>([]);
+  const activeIndex = Math.max(0, tabs.indexOf(active));
+  const onKeyDown = (e: React.KeyboardEvent, i: number) => {
+    const next = rovingIndex(i, e.key, tabs.length);
+    if (next === null) return;
+    e.preventDefault();
+    onSelect(tabs[next]);
+    refs.current[next]?.focus();
+  };
+  return (
+    <div
+      className="mti6-scroll-selector mt-4 flex gap-1.5 overflow-x-auto pb-1"
+      role="tablist"
+      aria-label={label}
+    >
+      {tabs.map((t, i) => (
+        <button
+          key={t}
+          ref={(el) => { refs.current[i] = el; }}
+          type="button"
+          role="tab"
+          aria-selected={active === t}
+          tabIndex={i === activeIndex ? 0 : -1}
+          onClick={() => onSelect(t)}
+          onKeyDown={(e) => onKeyDown(e, i)}
+          className={`flex min-h-[44px] shrink-0 items-center rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+            active === t
+              ? 'border-[#00B7FF] bg-[#00B7FF] font-semibold text-black'
+              : 'border-white/10 bg-[#151515] text-[#B8B8B8] hover:bg-[#202020] hover:text-white'
+          }`}
+        >
+          {t}
+        </button>
+      ))}
+    </div>
+  );
+});
 
 export const EmptyState: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <p className="rounded-xl bg-[#151515] p-4 text-xs text-[#B8B8B8]">{children}</p>
@@ -104,70 +131,97 @@ export const MonoLine: React.FC<{ children: React.ReactNode }> = ({ children }) 
  * scrollable selectors, progress rings, badges. Presentation
  * only — they carry no data and change no canonical state.
  * Disabled toggles stay disabled (gated = honest). */
-export const ToggleSwitch: React.FC<{
+export const ToggleSwitch = React.memo(function ToggleSwitch({
+  label, checked, disabled = false, onChange,
+}: {
   label: string;
   checked: boolean;
   disabled?: boolean;
   onChange?: (next: boolean) => void;
-}> = ({ label, checked, disabled = false, onChange }) => (
-  <button
-    type="button"
-    role="switch"
-    aria-checked={checked}
-    aria-label={label}
-    disabled={disabled}
-    onClick={() => { armSoundEngine(); playSound(!checked ? 'toggle-on' : 'toggle-off'); onChange?.(!checked); }}
-    className={`relative h-11 w-14 shrink-0 rounded-full border transition ${
-      checked
-        ? 'border-[#00B7FF]/60 bg-[#00B7FF]/30'
-        : 'border-white/15 bg-[#202020]'
-    } ${disabled ? 'cursor-not-allowed opacity-40' : 'cursor-pointer'}`}
-  >
-    <span
-      className={`absolute top-[9px] h-6 w-6 rounded-full transition-all ${
-        checked ? 'left-[26px] bg-[#00B7FF]' : 'left-1 bg-[#B8B8B8]'
-      }`}
-    />
-  </button>
-);
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      disabled={disabled}
+      onClick={() => { armSoundEngine(); playSound(!checked ? 'toggle-on' : 'toggle-off'); onChange?.(!checked); }}
+      className={`relative h-11 w-14 shrink-0 rounded-full border transition ${
+        checked
+          ? 'border-[#00B7FF]/60 bg-[#00B7FF]/30'
+          : 'border-white/15 bg-[#202020]'
+      } ${disabled ? 'cursor-not-allowed opacity-40' : 'cursor-pointer'}`}
+    >
+      <span
+        aria-hidden="true"
+        className={`absolute top-[9px] h-6 w-6 rounded-full transition-all ${
+          checked ? 'left-[26px] bg-[#00B7FF]' : 'left-1 bg-[#B8B8B8]'
+        }`}
+      />
+    </button>
+  );
+});
 
-export const ScrollSelector: React.FC<{
+/* Lane 6: a pick-one selector is a radiogroup, not a tablist
+ * (there is no tabpanel). Roving tabindex: one Tab stop,
+ * Arrow/Home/End move focus and selection together. */
+export const ScrollSelector = React.memo(function ScrollSelector({
+  label, options, activeId, onSelect,
+}: {
   label: string;
   options: { id: string; label: string; badge?: string }[];
   activeId: string;
   onSelect: (id: string) => void;
-}> = ({ label, options, activeId, onSelect }) => (
-  <div
-    role="tablist"
-    aria-label={label}
-    className="mti6-scroll-selector flex gap-1.5 overflow-x-auto pb-1"
-  >
-    {options.map((o) => (
-      <button
-        key={o.id}
-        role="tab"
-        aria-selected={activeId === o.id}
-        onClick={() => { armSoundEngine(); playSound('select'); onSelect(o.id); }}
-        className={`flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
-          activeId === o.id
-            ? 'border-[#00B7FF] bg-[#00B7FF] font-semibold text-black'
-            : 'border-white/10 bg-[#151515] text-[#B8B8B8] hover:bg-[#202020] hover:text-white'
-        }`}
-      >
-        <span className="whitespace-nowrap">{o.label}</span>
-        {o.badge ? (
-          <span
-            className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] font-semibold ${
-              activeId === o.id ? 'bg-black/20 text-black' : 'bg-[#8B5CFF]/20 text-[#B79CFF]'
-            }`}
-          >
-            {o.badge}
-          </span>
-        ) : null}
-      </button>
-    ))}
-  </div>
-);
+}) {
+  const refs = React.useRef<Array<HTMLButtonElement | null>>([]);
+  const activeIndex = options.findIndex((o) => o.id === activeId);
+  const tabbable = activeIndex >= 0 ? activeIndex : 0;
+  const pick = (id: string) => { armSoundEngine(); playSound('select'); onSelect(id); };
+  const onKeyDown = (e: React.KeyboardEvent, i: number) => {
+    const next = rovingIndex(i, e.key, options.length);
+    if (next === null) return;
+    e.preventDefault();
+    pick(options[next].id);
+    refs.current[next]?.focus();
+  };
+  return (
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className="mti6-scroll-selector flex gap-1.5 overflow-x-auto pb-1"
+    >
+      {options.map((o, i) => (
+        <button
+          key={o.id}
+          ref={(el) => { refs.current[i] = el; }}
+          type="button"
+          role="radio"
+          aria-checked={activeId === o.id}
+          tabIndex={i === tabbable ? 0 : -1}
+          onClick={() => pick(o.id)}
+          onKeyDown={(e) => onKeyDown(e, i)}
+          className={`flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+            activeId === o.id
+              ? 'border-[#00B7FF] bg-[#00B7FF] font-semibold text-black'
+              : 'border-white/10 bg-[#151515] text-[#B8B8B8] hover:bg-[#202020] hover:text-white'
+          }`}
+        >
+          <span className="whitespace-nowrap">{o.label}</span>
+          {o.badge ? (
+            <span
+              className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] font-semibold ${
+                activeId === o.id ? 'bg-black/20 text-black' : 'bg-[#8B5CFF]/20 text-[#B79CFF]'
+              }`}
+            >
+              {o.badge}
+            </span>
+          ) : null}
+        </button>
+      ))}
+    </div>
+  );
+});
 
 export const ProgressRing: React.FC<{
   percent: number;
@@ -181,8 +235,11 @@ export const ProgressRing: React.FC<{
     <div
       className="relative shrink-0"
       style={{ width: size, height: size }}
-      role="img"
-      aria-label={`${label}: ${clamped}%`}
+      role="progressbar"
+      aria-label={label}
+      aria-valuenow={clamped}
+      aria-valuemin={0}
+      aria-valuemax={100}
     >
       <svg width={size} height={size} className="-rotate-90">
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#202020" strokeWidth="6" />
@@ -205,8 +262,14 @@ export const ProgressRing: React.FC<{
   );
 };
 
-export const Badge: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <span className="inline-block shrink-0 rounded-full border border-[#8B5CFF]/40 bg-[#8B5CFF]/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-[#B79CFF]">
-    {children}
-  </span>
-);
+export const Badge = React.memo(function Badge({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <span className="inline-block shrink-0 rounded-full border border-[#8B5CFF]/40 bg-[#8B5CFF]/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-[#B79CFF]">
+      {children}
+    </span>
+  );
+});

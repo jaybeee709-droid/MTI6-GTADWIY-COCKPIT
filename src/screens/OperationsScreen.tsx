@@ -14,6 +14,7 @@
 import React from 'react';
 import { Settings } from 'lucide-react';
 import { EmptyState, MonoLine, Panel, ScreenHeader, StatusPill } from './shared';
+import { ScreenControlDeckStrip } from './ScreenControlDeckStrip';
 import { MissionTelemetryPanel } from './MissionTelemetryPanel';
 import { MISSION_STATES, loadMissionAssignments, loadMissions, principalDisplayName, type MissionState } from '../missions';
 import { ASSIGNMENT_STORE_KEY, loadAssignments } from '../principal-assignments';
@@ -73,6 +74,8 @@ export const OperationsScreen: React.FC = () => {
         subtitle="Mission Control, resources, infrastructure, and system health"
         note="Statuses below are real — unknown means unknown, never guessed."
       />
+
+      <ScreenControlDeckStrip screenId="operations" />
 
       <Panel title="Mission Control">
         <p className="text-xs text-[#B8B8B8]">

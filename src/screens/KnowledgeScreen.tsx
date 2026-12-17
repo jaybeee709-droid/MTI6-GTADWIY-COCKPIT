@@ -14,6 +14,7 @@
 import React, { useState } from 'react';
 import { BookOpen, Search } from 'lucide-react';
 import { EmptyState, MonoLine, Panel, ScreenHeader, TabBar } from './shared';
+import { ScreenControlDeckStrip } from './ScreenControlDeckStrip';
 
 const VIEWS = ['Active', 'Research Archive', 'All'] as const;
 type VaultView = (typeof VIEWS)[number];
@@ -36,6 +37,8 @@ export const KnowledgeScreen: React.FC = () => {
         subtitle="Your notes — Active, Research Archive, All · search, categories, tags, pinned"
         note="Not the Encyclopedia: the Encyclopedia is the canonical Platform Brain taxonomy; the Vault is your personal notes. Notes live in the vanilla app's local store, which this build does not read."
       />
+
+      <ScreenControlDeckStrip screenId="knowledge" />
 
       <Panel>
         <TabBar tabs={VIEWS} active={view} onSelect={(t) => setView(t as VaultView)} />

@@ -40,7 +40,7 @@ const surf = await loadBundled('src/knowledge-bypass-surface.ts', 'kbs5');
 const liveDirect = allEnc.filter((i) => i.module === 'encyclopedia-data'
   && (!i.spec.includes('packages/') || i.path === 'src/encyclopedia-data.ts'));
 const pinDirect = surf.KNOWLEDGE_DIRECT_IMPORTERS;
-check('direct encyclopedia-data importer set == pin (14)',
+check('direct encyclopedia-data importer set == pin (15)',
   JSON.stringify(liveDirect.map((i) => i.path).sort()) === JSON.stringify(pinDirect.map((i) => i.path).sort()),
   `live=${liveDirect.map((i) => i.path).join(',')}`);
 check('direct importer symbols == pin per file (silent widening fails)',

@@ -109,7 +109,7 @@ export function FloatingWindows({ app }: { app: AppState }) {
               key={win.id}
               role="region"
               aria-label={`${win.title} floating window`}
-              className="mti6-float-win w-[min(380px,calc(100vw-2rem))] max-h-[calc(100dvh-9rem)] overflow-y-auto rounded-2xl border border-white/20 bg-[#101010] shadow-2xl"
+              className="mti6-float-win mti6-popout-window w-[min(380px,calc(100vw-2rem))] max-h-[calc(100dvh-9rem)] overflow-y-auto rounded-2xl border border-white/20 bg-[#101010] shadow-2xl"
             >
               <div className="flex items-center justify-between border-b border-white/10 bg-[#181818] px-3 py-2">
                 <span className="text-xs font-semibold text-white">{win.title} · Floating</span>

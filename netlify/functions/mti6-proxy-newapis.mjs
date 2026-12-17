@@ -1,0 +1,491 @@
+import { envelope, isPlainObject, unknownKey, isIntInRange, isFiniteNumber, UPSTREAM_TIMEOUT_MS } from "./mti6-proxy-shared.mjs";
+
+// MTI6 proxy — new free-API gateway legs (2026-12-16, Lane 2
+// GATEWAY-ACTIONS-NEW-APIS): groq.chat, openweather.current,
+// dexpaprika.token, alphavantage.quote, finnhub.quote,
+// serpapi.search. LI.FI (lifi.quote) and OpenAQ
+// (openaq.locations) already live in mti6-proxy-freequeue.mjs.
+//
+// Code side only: no key for any of these six is placed in
+// Netlify yet. Each leg is wired ready-but-honest: with no key
+// configured it answers NOT_CONFIGURED (503) and calls nothing
+// upstream — no keyless fallback invents data, even where the
+// provider offers a keyless tier (DexPaprika). Keys are read
+// ONLY from Netlify env by the entry file and passed in; they
+// travel only server-to-server, are never logged/echoed, and
+// upstream bodies are never returned — responses are normalized
+// field-by-field, unreported figures stay null (UNKNOWN, never
+// zero). Read/observation only: no execution, signing, trading,
+// swapping, or autonomous action exists in any leg.
+//
+// Env-name reconciliation (canonical ONE name per provider,
+// matching src/free-api-gateway-seams.ts): the gateway reads
+// MTI6_<PROVIDER>_API_KEY first and accepts the shorter queue
+// alias MTI6_<PROVIDER>_KEY as a fallback (the CoinGecko
+// precedent), so a key placed under either recorded name works;
+// new placements should use the canonical _API_KEY name.
+//   Groq          MTI6_GROQ_API_KEY          (no alias)
+//   OpenWeather   MTI6_OPENWEATHER_API_KEY   alias MTI6_OPENWEATHER_KEY
+//   DexPaprika    MTI6_DEXPAPRIKA_API_KEY    alias MTI6_DEXPAPRIKA_KEY
+//   Alpha Vantage MTI6_ALPHAVANTAGE_API_KEY  alias MTI6_ALPHAVANTAGE_KEY
+//   Finnhub       MTI6_FINNHUB_API_KEY       alias MTI6_FINNHUB_KEY
+//   SerpApi       MTI6_SERPAPI_API_KEY       alias MTI6_SERPAPI_KEY
+//   LI.FI         MTI6_LIFI_API_KEY          (freequeue module)
+//   OpenAQ        MTI6_OPENAQ_API_KEY        alias MTI6_OPENAQ_KEY
+//
+// Free-tier honesty: OpenWeather uses ONLY the free current-
+// weather endpoint (data/2.5/weather) — One Call is never
+// called (it needs a card and bills past 1,000 calls/day).
+// Alpha Vantage free is 25 requests/day and SerpApi free is
+// 250 searches/month: quota exhaustion is reported as
+// RATE_LIMITED, never papered over, and nothing auto-upgrades.
+
+function fail(source, code, message, status, extra) {
+  const error = { code, message };
+  if (extra) for (const k of Object.keys(extra)) error[k] = extra[k];
+  return envelope(false, source, null, error, status);
+}
+
+function notConfigured(source, envName, providerName) {
+  return fail(source, "NOT_CONFIGURED",
+    "No " + providerName + " key is configured on the server yet (Netlify " + envName + "). Gateway leg is wired; key placement is pending.",
+    503);
+}
+
+const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+const str = (v) => (typeof v === "string" && v.length > 0 ? v : null);
+const numStr = (v) => {
+  if (typeof v !== "string" || v.trim() === "") return null;
+  const n = Number(v.replace(/%$/, ""));
+  return Number.isFinite(n) ? n : null;
+};
+const headerInt = (res, name) => {
+  const v = res && res.headers ? res.headers.get(name) : null;
+  if (typeof v !== "string" || v.trim() === "") return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+};
+
+async function callJson(source, url, init, fetchImpl, providerName, envName) {
+  const doFetch = fetchImpl || fetch;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
+  let res;
+  try {
+    res = await doFetch(url, { ...init, signal: controller.signal });
+  } catch {
+    // Static message only: some upstream URLs carry the key in
+    // the query string (OpenWeather/Alpha Vantage/SerpApi), so
+    // the URL is never logged or echoed.
+    return { error: fail(source, "UPSTREAM_ERROR", providerName + " could not be reached.", 502) };
+  } finally {
+    clearTimeout(timer);
+  }
+  if (res.status === 401 || res.status === 403) {
+    return { error: fail(source, "AUTH_REJECTED",
+      providerName + " rejected the API key. Re-copy " + envName + " into Netlify from the provider dashboard.", 401) };
+  }
+  if (res.status === 429) {
+    const retryAfter = res.headers ? res.headers.get("retry-after") : null;
+    return { error: fail(source, "RATE_LIMITED",
+      providerName + " free-tier rate/quota limit reached; retry later. No paid upgrade is attempted.", 429,
+      retryAfter ? { retryAfter } : undefined) };
+  }
+  if (res.status === 404) {
+    return { error: fail(source, "NOT_FOUND", providerName + " found nothing for that request.", 404) };
+  }
+  let data = null;
+  try { data = await res.json(); } catch { data = null; }
+  if (!res.ok || data === null || typeof data !== "object") {
+    return { error: fail(source, "UPSTREAM_ERROR",
+      providerName + " returned an unexpected error; no figure is invented.", 502) };
+  }
+  return { data, res };
+}
+
+function validatePayload(source, action, payload, allowed) {
+  if (!isPlainObject(payload)) {
+    return { error: fail(source, "INVALID_REQUEST", action + " payload must be an object.", 400) };
+  }
+  const bad = unknownKey(payload, new Set(allowed));
+  if (bad) {
+    return { error: fail(source, "INVALID_REQUEST", "Unknown parameter \"" + bad + "\" for " + action + ".", 400) };
+  }
+  return {};
+}
+
+/* ---------------- Groq chat (inference/read only) ---------------- */
+
+// Free-plan production models only. The Llama 3.x ids are kept
+// for accounts that still have them; if Groq has retired one for
+// the account the upstream error is reported honestly. No
+// compound/tool models: no web tools, no autonomous action.
+// STAR routing through Groq needs its own ruling — this leg
+// existing does not authorize it.
+export const GROQ_MODELS = [
+  "openai/gpt-oss-20b",
+  "openai/gpt-oss-120b",
+  "llama-3.3-70b-versatile",
+  "llama-3.1-8b-instant",
+];
+const GROQ_DEFAULT_MODEL = "openai/gpt-oss-20b";
+const GROQ_ROLES = new Set(["system", "user", "assistant"]);
+
+/** groq.chat — one bounded chat completion. Inference only:
+ *  no tools, no streaming, no function calls are accepted. */
+export async function handleGroqChat(payload, apiKey, fetchImpl) {
+  const v = validatePayload("groq", "groq.chat", payload, ["messages", "model", "maxTokens", "temperature"]);
+  if (v.error) return v.error;
+  const { messages } = payload;
+  if (!Array.isArray(messages) || messages.length < 1 || messages.length > 20) {
+    return fail("groq", "INVALID_REQUEST", "messages must be an array of 1 to 20 {role, content} objects.", 400);
+  }
+  let totalChars = 0;
+  for (const m of messages) {
+    if (!isPlainObject(m) || unknownKey(m, new Set(["role", "content"])) ||
+        !GROQ_ROLES.has(m.role) || typeof m.content !== "string" ||
+        m.content.length < 1 || m.content.length > 8000) {
+      return fail("groq", "INVALID_REQUEST",
+        "each message needs role system|user|assistant and content of 1 to 8000 characters.", 400);
+    }
+    totalChars += m.content.length;
+  }
+  if (totalChars > 24000) {
+    return fail("groq", "INVALID_REQUEST", "messages total content must be at most 24000 characters.", 400);
+  }
+  const model = payload.model === undefined ? GROQ_DEFAULT_MODEL : payload.model;
+  if (!GROQ_MODELS.includes(model)) {
+    return fail("groq", "INVALID_REQUEST",
+      "model must be one of the allowlisted free-plan models: " + GROQ_MODELS.join(", ") + ".", 400);
+  }
+  const maxTokens = payload.maxTokens === undefined ? 512 : payload.maxTokens;
+  if (!isIntInRange(maxTokens, 1, 2048)) {
+    return fail("groq", "INVALID_REQUEST", "maxTokens must be an integer from 1 to 2048.", 400);
+  }
+  let temperature;
+  if (payload.temperature !== undefined) {
+    if (!isFiniteNumber(payload.temperature) || payload.temperature < 0 || payload.temperature > 2) {
+      return fail("groq", "INVALID_REQUEST", "temperature must be a number from 0 to 2.", 400);
+    }
+    temperature = payload.temperature;
+  }
+  if (!apiKey) return notConfigured("groq", "MTI6_GROQ_API_KEY", "Groq");
+  const result = await callJson("groq", "https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST",
+    headers: { Accept: "application/json", "Content-Type": "application/json", Authorization: "Bearer " + apiKey },
+    body: JSON.stringify({
+      model,
+      messages: messages.map((m) => ({ role: m.role, content: m.content })),
+      max_completion_tokens: maxTokens,
+      ...(temperature !== undefined ? { temperature } : {}),
+    }),
+  }, fetchImpl, "Groq", "MTI6_GROQ_API_KEY");
+  if (result.error) return result.error;
+  const d = result.data;
+  const choice = Array.isArray(d.choices) && isPlainObject(d.choices[0]) ? d.choices[0] : {};
+  const message = isPlainObject(choice.message) ? choice.message : {};
+  const usage = isPlainObject(d.usage) ? d.usage : {};
+  const reply = str(message.content);
+  if (reply === null) {
+    return envelope(true, "groq", {
+      state: "NO_DATA", reply: null, model: str(d.model) || model,
+      note: "Groq returned no reply text; nothing is invented.",
+    }, null, 200);
+  }
+  return envelope(true, "groq", {
+    state: "REPLY",
+    reply,
+    model: str(d.model) || model,
+    finishReason: str(choice.finish_reason),
+    usage: {
+      promptTokens: num(usage.prompt_tokens),
+      completionTokens: num(usage.completion_tokens),
+      totalTokens: num(usage.total_tokens),
+    },
+    rateLimit: {
+      remainingRequests: headerInt(result.res, "x-ratelimit-remaining-requests"),
+      remainingTokens: headerInt(result.res, "x-ratelimit-remaining-tokens"),
+    },
+    note: "Groq free-plan inference only — no tools, no autonomous action. This leg does not authorize STAR routing; that needs its own ruling. Null = UNKNOWN, never zero.",
+  }, null, 200);
+}
+
+/* ---------------- OpenWeather current (free only) ---------------- */
+
+/** openweather.current — free current-weather endpoint only.
+ *  One Call is never called (card + pay-per-call). */
+export async function handleOpenWeatherCurrent(payload, apiKey, fetchImpl) {
+  const v = validatePayload("openweather", "openweather.current", payload, ["lat", "lon", "units"]);
+  if (v.error) return v.error;
+  const { lat, lon } = payload;
+  if (!isFiniteNumber(lat) || lat < -90 || lat > 90 || !isFiniteNumber(lon) || lon < -180 || lon > 180) {
+    return fail("openweather", "INVALID_REQUEST", "lat must be -90..90 and lon -180..180.", 400);
+  }
+  const units = payload.units === undefined ? "metric" : payload.units;
+  if (!["metric", "imperial", "standard"].includes(units)) {
+    return fail("openweather", "INVALID_REQUEST", "units must be metric, imperial, or standard.", 400);
+  }
+  if (!apiKey) return notConfigured("openweather", "MTI6_OPENWEATHER_API_KEY", "OpenWeather");
+  const url = new URL("https://api.openweathermap.org/data/2.5/weather");
+  url.searchParams.set("lat", String(lat));
+  url.searchParams.set("lon", String(lon));
+  url.searchParams.set("units", units);
+  url.searchParams.set("appid", apiKey);
+  const result = await callJson("openweather", url.toString(), {
+    headers: { Accept: "application/json" },
+  }, fetchImpl, "OpenWeather", "MTI6_OPENWEATHER_API_KEY");
+  if (result.error) return result.error;
+  const d = result.data;
+  // OpenWeather reports cod as number 200 on success, string on
+  // some errors; anything else is an upstream error, not weather.
+  if (Number(d.cod) !== 200) {
+    return fail("openweather", "UPSTREAM_ERROR",
+      "OpenWeather returned an unexpected response; no weather is invented.", 502);
+  }
+  const main = isPlainObject(d.main) ? d.main : {};
+  const wind = isPlainObject(d.wind) ? d.wind : {};
+  const sys = isPlainObject(d.sys) ? d.sys : {};
+  const cond = Array.isArray(d.weather) && isPlainObject(d.weather[0]) ? d.weather[0] : {};
+  const iso = (epoch) => (num(epoch) !== null ? new Date(epoch * 1000).toISOString() : null);
+  return envelope(true, "openweather", {
+    name: str(d.name),
+    country: str(sys.country),
+    units,
+    temp: num(main.temp),
+    feelsLike: num(main.feels_like),
+    tempMin: num(main.temp_min),
+    tempMax: num(main.temp_max),
+    humidityPct: num(main.humidity),
+    pressureHpa: num(main.pressure),
+    windSpeed: num(wind.speed),
+    windDeg: num(wind.deg),
+    condition: str(cond.main),
+    description: str(cond.description),
+    observedAt: iso(d.dt),
+    sunriseAt: iso(sys.sunrise),
+    sunsetAt: iso(sys.sunset),
+    note: "OpenWeather free current weather as reported (ODbL, attribution required). One Call is not used. Null = UNKNOWN, never zero.",
+  }, null, 200);
+}
+
+/* ---------------- DexPaprika token (quote only) ---------------- */
+
+const NETWORK_RE = /^[a-z0-9][a-z0-9-]{0,31}$/;
+const TOKEN_ADDRESS_RE = /^(0x[0-9a-fA-F]{40}|[A-Za-z0-9]{32,64})$/;
+
+/** dexpaprika.token — DEX token price observation only.
+ *  Free host api.dexpaprika.com (never api-pro); the key is the
+ *  entire Authorization header value, per DexPaprika docs.
+ *  Keyless access exists upstream but is NOT used: no key,
+ *  NOT_CONFIGURED, nothing called. */
+export async function handleDexPaprikaToken(payload, apiKey, fetchImpl) {
+  const v = validatePayload("dexpaprika", "dexpaprika.token", payload, ["network", "tokenAddress"]);
+  if (v.error) return v.error;
+  const { network, tokenAddress } = payload;
+  if (typeof network !== "string" || !NETWORK_RE.test(network)) {
+    return fail("dexpaprika", "INVALID_REQUEST", "network must be a lowercase network id (e.g. ethereum, solana, base).", 400);
+  }
+  if (typeof tokenAddress !== "string" || !TOKEN_ADDRESS_RE.test(tokenAddress)) {
+    return fail("dexpaprika", "INVALID_REQUEST", "tokenAddress must be a token contract/mint address.", 400);
+  }
+  if (!apiKey) return notConfigured("dexpaprika", "MTI6_DEXPAPRIKA_API_KEY", "DexPaprika");
+  const url = "https://api.dexpaprika.com/networks/" + encodeURIComponent(network) +
+    "/tokens/" + encodeURIComponent(tokenAddress);
+  const result = await callJson("dexpaprika", url, {
+    headers: { Accept: "application/json", Authorization: apiKey },
+  }, fetchImpl, "DexPaprika", "MTI6_DEXPAPRIKA_API_KEY");
+  if (result.error) return result.error;
+  const d = result.data;
+  const summary = isPlainObject(d.summary) ? d.summary : {};
+  const priceUsd = num(summary.price_usd) ?? num(d.price_usd);
+  if (priceUsd === null) {
+    return envelope(true, "dexpaprika", {
+      state: "NO_DATA", quoteOnly: true, execution: "DISABLED",
+      network, tokenAddress, priceUsd: null,
+      note: "DexPaprika returned no usable price for this token; no quote is invented.",
+    }, null, 200);
+  }
+  return envelope(true, "dexpaprika", {
+    state: "QUOTE", quoteOnly: true, execution: "DISABLED",
+    network: str(d.chain) || network,
+    tokenAddress: str(d.id) || tokenAddress,
+    name: str(d.name),
+    symbol: str(d.symbol),
+    priceUsd,
+    liquidityUsd: num(summary.liquidity_usd),
+    volumeUsd24h: num(summary.volume_usd_24h) ?? num(summary["24h"] && summary["24h"].volume_usd),
+    fdvUsd: num(summary.fdv) ?? num(d.fdv),
+    note: "DexPaprika free-tier DEX observation only (data may lag; non-commercial) — a quote is an observation, never a swap or trade. Null = UNKNOWN, never zero.",
+  }, null, 200);
+}
+
+/* ---------------- Alpha Vantage quote (quote only) ---------------- */
+
+const AV_SYMBOL_RE = /^[A-Z0-9][A-Z0-9._-]{0,19}$/;
+
+/** alphavantage.quote — GLOBAL_QUOTE observation only.
+ *  Free tier is 25 requests/day: Alpha Vantage signals quota
+ *  with a 200 + Note/Information body, reported RATE_LIMITED. */
+export async function handleAlphaVantageQuote(payload, apiKey, fetchImpl) {
+  const v = validatePayload("alphavantage", "alphavantage.quote", payload, ["symbol"]);
+  if (v.error) return v.error;
+  const symbol = typeof payload.symbol === "string" ? payload.symbol.trim().toUpperCase() : "";
+  if (!AV_SYMBOL_RE.test(symbol)) {
+    return fail("alphavantage", "INVALID_REQUEST", "symbol must be a ticker symbol (e.g. IBM).", 400);
+  }
+  if (!apiKey) return notConfigured("alphavantage", "MTI6_ALPHAVANTAGE_API_KEY", "Alpha Vantage");
+  const url = new URL("https://www.alphavantage.co/query");
+  url.searchParams.set("function", "GLOBAL_QUOTE");
+  url.searchParams.set("symbol", symbol);
+  url.searchParams.set("apikey", apiKey);
+  const result = await callJson("alphavantage", url.toString(), {
+    headers: { Accept: "application/json" },
+  }, fetchImpl, "Alpha Vantage", "MTI6_ALPHAVANTAGE_API_KEY");
+  if (result.error) return result.error;
+  const d = result.data;
+  if (str(d.Note) || str(d.Information)) {
+    return fail("alphavantage", "RATE_LIMITED",
+      "Alpha Vantage free-tier quota reached (25 requests/day). Cache and retry tomorrow; no paid upgrade is attempted.", 429);
+  }
+  if (str(d["Error Message"])) {
+    return fail("alphavantage", "NOT_FOUND", "Alpha Vantage found nothing for that symbol.", 404);
+  }
+  const q = isPlainObject(d["Global Quote"]) ? d["Global Quote"] : {};
+  const price = numStr(q["05. price"]);
+  if (price === null) {
+    return envelope(true, "alphavantage", {
+      state: "NO_DATA", quoteOnly: true, execution: "DISABLED",
+      symbol, price: null,
+      note: "Alpha Vantage returned no usable quote for this symbol; no price is invented.",
+    }, null, 200);
+  }
+  return envelope(true, "alphavantage", {
+    state: "QUOTE", quoteOnly: true, execution: "DISABLED",
+    symbol: str(q["01. symbol"]) || symbol,
+    open: numStr(q["02. open"]),
+    high: numStr(q["03. high"]),
+    low: numStr(q["04. low"]),
+    price,
+    volume: numStr(q["06. volume"]),
+    latestTradingDay: str(q["07. latest trading day"]),
+    previousClose: numStr(q["08. previous close"]),
+    change: numStr(q["09. change"]),
+    changePercent: numStr(q["10. change percent"]),
+    note: "Alpha Vantage free-tier quote observation only (25 requests/day; personal non-commercial) — never a trade. Null = UNKNOWN, never zero.",
+  }, null, 200);
+}
+
+/* ---------------- Finnhub quote (quote only) ---------------- */
+
+const FINNHUB_SYMBOL_RE = /^\^?[A-Z0-9][A-Z0-9._:-]{0,19}$/;
+
+/** finnhub.quote — US stock quote observation only. Finnhub
+ *  answers unknown symbols with all-zero fields; that is
+ *  NO_DATA here, never a $0 price. */
+export async function handleFinnhubQuote(payload, apiKey, fetchImpl) {
+  const v = validatePayload("finnhub", "finnhub.quote", payload, ["symbol"]);
+  if (v.error) return v.error;
+  const symbol = typeof payload.symbol === "string" ? payload.symbol.trim().toUpperCase() : "";
+  if (!FINNHUB_SYMBOL_RE.test(symbol)) {
+    return fail("finnhub", "INVALID_REQUEST", "symbol must be a ticker symbol (e.g. AAPL).", 400);
+  }
+  if (!apiKey) return notConfigured("finnhub", "MTI6_FINNHUB_API_KEY", "Finnhub");
+  const url = new URL("https://finnhub.io/api/v1/quote");
+  url.searchParams.set("symbol", symbol);
+  const result = await callJson("finnhub", url.toString(), {
+    headers: { Accept: "application/json", "X-Finnhub-Token": apiKey },
+  }, fetchImpl, "Finnhub", "MTI6_FINNHUB_API_KEY");
+  if (result.error) return result.error;
+  const d = result.data;
+  const current = num(d.c);
+  const timestamp = num(d.t);
+  if (current === null || (current === 0 && (timestamp === null || timestamp === 0))) {
+    return envelope(true, "finnhub", {
+      state: "NO_DATA", quoteOnly: true, execution: "DISABLED",
+      symbol, price: null,
+      note: "Finnhub returned no usable quote for this symbol; no price is invented (an all-zero upstream row is NO_DATA, never $0).",
+    }, null, 200);
+  }
+  return envelope(true, "finnhub", {
+    state: "QUOTE", quoteOnly: true, execution: "DISABLED",
+    symbol,
+    price: current,
+    change: num(d.d),
+    changePercent: num(d.dp),
+    high: num(d.h),
+    low: num(d.l),
+    open: num(d.o),
+    previousClose: num(d.pc),
+    quotedAt: timestamp !== null && timestamp > 0 ? new Date(timestamp * 1000).toISOString() : null,
+    note: "Finnhub free-tier quote observation only (personal use) — never a trade. Null = UNKNOWN, never zero.",
+  }, null, 200);
+}
+
+/* ---------------- SerpApi search (read only) ---------------- */
+
+const SERPAPI_ENGINES = new Set(["google", "bing", "duckduckgo"]);
+
+/** serpapi.search — structured SERP read only. Free tier is
+ *  250 searches/month, 50/hour: quota is a hard stop reported
+ *  as RATE_LIMITED. SerpApi can carry an error key inside a
+ *  200; a no-results error is NO_DATA, never invented results. */
+export async function handleSerpApiSearch(payload, apiKey, fetchImpl) {
+  const v = validatePayload("serpapi", "serpapi.search", payload, ["q", "engine", "num"]);
+  if (v.error) return v.error;
+  const q = typeof payload.q === "string" ? payload.q.trim() : "";
+  if (q.length < 1 || q.length > 300) {
+    return fail("serpapi", "INVALID_REQUEST", "q must be a search query of 1 to 300 characters.", 400);
+  }
+  const engine = payload.engine === undefined ? "google" : payload.engine;
+  if (!SERPAPI_ENGINES.has(engine)) {
+    return fail("serpapi", "INVALID_REQUEST", "engine must be google, bing, or duckduckgo.", 400);
+  }
+  const numResults = payload.num === undefined ? 10 : payload.num;
+  if (!isIntInRange(numResults, 1, 10)) {
+    return fail("serpapi", "INVALID_REQUEST", "num must be an integer from 1 to 10.", 400);
+  }
+  if (!apiKey) return notConfigured("serpapi", "MTI6_SERPAPI_API_KEY", "SerpApi");
+  const url = new URL("https://serpapi.com/search.json");
+  url.searchParams.set("engine", engine);
+  url.searchParams.set("q", q);
+  url.searchParams.set("num", String(numResults));
+  url.searchParams.set("api_key", apiKey);
+  const result = await callJson("serpapi", url.toString(), {
+    headers: { Accept: "application/json" },
+  }, fetchImpl, "SerpApi", "MTI6_SERPAPI_API_KEY");
+  if (result.error) return result.error;
+  const d = result.data;
+  const upstreamError = str(d.error);
+  if (upstreamError) {
+    if (/run out|quota|limit|exceeded/i.test(upstreamError)) {
+      return fail("serpapi", "RATE_LIMITED",
+        "SerpApi free-tier quota reached (250 searches/month, 50/hour). Cache and retry later; no paid upgrade is attempted.", 429);
+    }
+    if (/no results|hasn'?t returned any results|did not match/i.test(upstreamError)) {
+      return envelope(true, "serpapi", {
+        state: "NO_DATA", engine, q, results: [],
+        note: "SerpApi reported no results for this query; none are invented.",
+      }, null, 200);
+    }
+    return fail("serpapi", "UPSTREAM_ERROR",
+      "SerpApi returned an unexpected error; no results are invented.", 502);
+  }
+  const rows = Array.isArray(d.organic_results)
+    ? d.organic_results.filter(isPlainObject).slice(0, 10).map((r) => ({
+        position: num(r.position),
+        title: str(r.title),
+        link: str(r.link),
+        snippet: str(r.snippet),
+        source: str(r.source),
+      }))
+    : [];
+  const info = isPlainObject(d.search_information) ? d.search_information : {};
+  return envelope(true, "serpapi", {
+    state: rows.length > 0 ? "RESULTS" : "NO_DATA",
+    engine,
+    q,
+    reportedTotalResults: num(info.total_results),
+    results: rows,
+    note: "SerpApi free-tier SERP read only (250 searches/month, 50/hour; cache, quota is a hard stop). Answered-but-empty means no organic results returned. Null = UNKNOWN, never zero.",
+  }, null, 200);
+}

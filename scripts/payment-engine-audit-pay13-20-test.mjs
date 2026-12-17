@@ -1,0 +1,16 @@
+import { readFileSync } from 'node:fs';
+import { loadBundled, makeChecks, finish } from './workforce-test-helpers.mjs';
+const M = await loadBundled('src/payment-engine-audit-pay13-20.ts', 'payment-engine-audit-pay13-20');
+const { check, report } = makeChecks('Payment audit PAY13-20');
+check('historical c3d2065 not current head', M.AUDIT_BASES[0].ref==='c3d2065'&&M.AUDIT_BASES[0].currentHead===false&&M.AUDIT_BASES[1].ref==='d64fef0'&&M.AUDIT_BASES[1].currentHead===true);
+check('audit 12 rows honest statuses', M.INTEGRATION_AUDIT.length===12&&M.INTEGRATION_AUDIT.every(r=>r.evidence&&r.missing));
+check('paypal chime cashapp not connected', ['PayPal integration','Chime integration','Cash App integration'].every(n=>M.INTEGRATION_AUDIT.find(r=>r.component===n).status==='DESIGN_ONLY_NOT_CONNECTED'));
+check('fx partial reference not tradable', (()=>{const r=M.INTEGRATION_AUDIT.find(r=>r.component.includes('currency'));return r.status==='PARTIAL'&&r.missing.includes('NOT a tradable')})());
+check('PAY13-20 ids order', M.PAY_EXTENSIONS.map(p=>p.id).join(',')==='PAY-13,PAY-14,PAY-15,PAY-16,PAY-17,PAY-18,PAY-19,PAY-20');
+check('each reconciles build only missing', M.PAY_EXTENSIONS.every(p=>p.reconcilesWith&&p.alreadyExists&&p.buildOnlyMissing&&p.execution==='DISABLED'));
+check('gated international nfc star', ['PAY-16','PAY-17','PAY-20'].every(id=>M.PAY_EXTENSIONS.find(p=>p.id===id).status==='GATED'));
+check('checklist 20 total no funds', (()=>{const c=M.payExtensionChecklist();return c.payTotal===20&&c.auditRows===12&&!c.accountsAccessed&&!c.fundsMoved&&c.execution==='DISABLED'})());
+check('validator clean execute false', M.validatePayExtensions().length===0&&M.payExtensionExecutionAllowed()===false);
+const src=readFileSync('src/payment-engine-audit-pay13-20.ts','utf8');
+check('excluded absent no duplication rule', !/deepseek/i.test(src)&&src.includes('no duplication'));
+finish(report);

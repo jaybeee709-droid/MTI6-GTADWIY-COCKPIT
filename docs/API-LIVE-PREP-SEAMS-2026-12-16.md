@@ -9,7 +9,7 @@ same commit).
 
 Every outside source in the OUTSIDE-SOURCES inventory now has
 one seam row: exact Netlify env NAME, whether code already
-reads that name, and Daniel's unlock step. **All 56 seams are
+reads that name, and Daniel's unlock step. **All 58 seams are (56 + Alpha Vantage/Finnhub added at 260713d integration; gateway queue aliases recorded on canonical seams)
 `NOT_CONNECTED`, execution `DISABLED`.** KEY STORED ≠ CONNECTED;
 promotion runs only through the ordered go-live gate
 (keys → proxy test → preview verify → Daniel's live call,

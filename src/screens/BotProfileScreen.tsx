@@ -32,6 +32,7 @@ import { loadMissionEvents } from '../mission-events';
 import { loadRegistryAuditEvents, loadRegistryRows, principalRecordFor } from '../tribe-registry';
 import { executorById, loadKinds } from '../worker-runtime';
 import { EmptyState, MonoLine, Panel, ScreenHeader, StatusPill } from './shared';
+import { ScreenControlDeckStrip } from './ScreenControlDeckStrip';
 import { BotPresenter, StarFigure, TribeFigure, speakLines } from '../worlds/BotEmbodiment';
 import { getJobForPrincipal } from '../principal-jobs';
 
@@ -96,6 +97,8 @@ export const BotProfileScreen: React.FC = () => {
         subtitle="STAR, the 12 Tribe principals, and every recorded worker — identity, recorded work, and graphs of recorded activity only"
         note="A profile is intelligence, not authority — it assigns, executes, and approves nothing. Runtime work shown here was executed by the in-page engine in Bot Operations while the app was open."
       />
+
+      <ScreenControlDeckStrip screenId="bot-profile" />
 
       <Panel title="Bot index">
         <p className="mb-3 text-xs text-[#B8B8B8]">

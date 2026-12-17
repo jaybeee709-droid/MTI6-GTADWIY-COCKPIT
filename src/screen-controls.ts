@@ -123,6 +123,25 @@ export const SCREEN_CONTROL_COUNTS = {
   notConnected: SCREEN_CONTROL_DECKS.flatMap((d) => d.controls).filter((c) => c.state === 'NOT_CONNECTED').length,
 };
 
+/* Screens whose deck is adopted ON the screen itself via
+ * ScreenControlDeckStrip (Lane 1 controls-into-screens).
+ * Settings remains the every-screen host; every other screen
+ * stays DECK_READY (hosted in Settings only) until its own
+ * on-screen pass. ON_SCREEN_ADOPTED is a code fact, never a
+ * rendered/verified claim — VERIFIED_CLEAN still needs the
+ * owner's 360px preview check. Route ids are unchanged. */
+export const ON_SCREEN_CONTROL_SCREEN_IDS = [
+  'cockpit-status', 'knowledge', 'mission-tasks',
+  'mission-projects', 'resource-tracker', 'crypto-market',
+  'bot-profile', 'operations', 'accounts-finance',
+  'web-bot-work', 'data-analytics',
+] as const;
+
+export const screenControlDeckFor = (
+  screenId: string,
+): ScreenControlDeck | undefined =>
+  SCREEN_CONTROL_DECKS.find((d) => d.screenId === screenId);
+
 export function screenControlsProblems(): string[] {
   const problems: string[] = [];
   if (SCREEN_CONTROL_DECKS.length !== 25) {
@@ -141,6 +160,14 @@ export function screenControlsProblems(): string[] {
       if (c.state !== 'LOCAL_PREF' && !c.gate) problems.push(`${c.id} missing gate reason`);
       if (c.state === 'LOCKED_GATE' && c.defaultOn) problems.push(`${c.id} locked but on`);
     }
+  }
+  const onScreen = new Set<string>(ON_SCREEN_CONTROL_SCREEN_IDS);
+  if (onScreen.size !== ON_SCREEN_CONTROL_SCREEN_IDS.length) {
+    problems.push('on-screen deck ids duplicated');
+  }
+  for (const id of ON_SCREEN_CONTROL_SCREEN_IDS) {
+    if (!screenControlDeckFor(id)) problems.push(`${id} on-screen but no deck`);
+    if ((id as string) === 'settings') problems.push('settings is the host, not on-screen adopted');
   }
   return problems;
 }

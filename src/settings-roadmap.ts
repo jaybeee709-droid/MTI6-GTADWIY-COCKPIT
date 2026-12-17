@@ -10,8 +10,17 @@
  * execution (Appearance Studio principle). Progress is DERIVED
  * from the Master Network Registry counts — never invented.
  * Gated items stay disabled until Daniel's specific ruling.
- * Save-at-90% rule (Daniel 2026-12-16 17:55): when overall
- * roadmap progress reaches 90%, save everything everywhere. */
+ * Snapshot base efa9b50 (2026-12-16): local integration head,
+ * UNPUSHED and unsaved. Push/save rule (Daniel 2026-12-16
+ * 20:37, supersedes save-at-90): build everything, push at
+ * 95% (Daniel tap still required), save at 95% after
+ * everything is pushed and built; nothing saved before 95%.
+ * Free-signup queue (Groq/OpenWeather/DexPaprika/Finnhub/
+ * SerpApi/OpenAQ) is IN_PROGRESS via secure cards; code
+ * proves no key in Netlify yet (KEY_NOT_YET /
+ * VERIFICATION_PENDING in free-api-gateway-seams.ts).
+ * Wallet API keys: YES, dashboard -> Netlify secret only.
+ * Seed phrase / private key: NEVER asked, stored or sent. */
 import { MASTER_REGISTRY_COUNTS } from './master-network-registry';
 
 export const ROADMAP_WORKFLOW = [
@@ -21,6 +30,57 @@ export const ROADMAP_WORKFLOW = [
 /** Bots expand the catalog only — never auto-activate. */
 export const ROADMAP_BOUNDARY =
   'Bots expand catalog, not auto-activate accounts/paid/permissions/credentials/execution/production.';
+
+/** Honest snapshot this roadmap was reconciled against. */
+export const ROADMAP_SNAPSHOT = {
+  base: 'efa9b50',
+  pushed: false,
+  saved: false,
+  note: 'Local integration head, unpushed and unsaved by the 95% rule; main frozen, PR #1 on HOLD.',
+} as const;
+
+/** Daniel 2026-12-16 20:37: push at 95%, save at 95% after
+ * everything pushed and built. Record only; push needs tap. */
+export const PUSH_SAVE_RULE = {
+  pushAtPercent: 95,
+  saveAtPercent: 95,
+  sequence: ['BUILD_EVERYTHING', 'PUSH_AT_95_WITH_OWNER_TAP', 'SAVE_AT_95_AFTER_PUSH_AND_BUILD'],
+  pushRequiresOwnerTap: true,
+  saveBefore95: false,
+} as const;
+
+/** Wallet keys: provider API keys yes, seed/private never. */
+export const WALLET_KEY_RULE = {
+  walletApiKeys: 'YES_DASHBOARD_TO_NETLIFY_SECRET_ONLY',
+  publicAddress: 'YES_WATCH_ONLY',
+  seedPhrase: 'NEVER',
+  privateKey: 'NEVER',
+  passwordInChat: 'NEVER',
+} as const;
+
+/** Free-signup queue progress: secure cards in progress,
+ * keys NOT yet in Netlify (codeState from
+ * src/free-api-gateway-seams.ts; LIVE only after a dated
+ * measured gateway test, key stored != connected). */
+export const FREE_SIGNUP_PROGRESS = [
+  { provider: 'Groq', state: 'IN_PROGRESS', via: 'SECURE_CARD', keyInNetlify: false, codeState: 'KEY_NOT_YET', envName: 'MTI6_GROQ_API_KEY' },
+  { provider: 'OpenWeather', state: 'IN_PROGRESS', via: 'SECURE_CARD', keyInNetlify: false, codeState: 'KEY_NOT_YET', envName: 'MTI6_OPENWEATHER_API_KEY' },
+  { provider: 'DexPaprika', state: 'IN_PROGRESS', via: 'SECURE_CARD', keyInNetlify: false, codeState: 'KEY_NOT_YET', envName: 'MTI6_DEXPAPRIKA_API_KEY' },
+  { provider: 'Finnhub', state: 'IN_PROGRESS', via: 'SECURE_CARD', keyInNetlify: false, codeState: 'KEY_NOT_YET', envName: 'MTI6_FINNHUB_API_KEY' },
+  { provider: 'SerpApi', state: 'IN_PROGRESS', via: 'SECURE_CARD', keyInNetlify: false, codeState: 'KEY_NOT_YET', envName: 'MTI6_SERPAPI_API_KEY' },
+  { provider: 'OpenAQ', state: 'IN_PROGRESS', via: 'SECURE_CARD', keyInNetlify: false, codeState: 'VERIFICATION_PENDING', envName: 'MTI6_OPENAQ_API_KEY' },
+] as const;
+
+/** Ordered next steps at snapshot efa9b50. */
+export const ROADMAP_NEXT_STEPS = [
+  'Finish the six free-signup secure cards (Groq, OpenWeather, DexPaprika, Finnhub, SerpApi, OpenAQ); Daniel taps approvals only.',
+  'Move each new key dashboard -> Netlify secret in-browser (never chat), then gateway-test; LIVE only after dated measured ok.',
+  'Test stored keys one by one via the 28 gateway probe plans; configured/untested is not live.',
+  'Daniel device checks: preview unlock, rendered 360px, APPROVE (SHADOW), public wallet address + chains.',
+  'Expand missing chains and fix Blast/Moonbeam free read routes, re-probe honestly.',
+  'At 95%: push with Daniel tap, then save exact code everywhere (GitHub/Drive/OneDrive + email record).',
+  'Keep gated until Daniel rules: main/PR #1/production, wallet EXECUTE, money, Runtime, DEX flip, browser live fetch, Manasseh/Dan.',
+] as const;
 
 export type RoadmapState =
   | 'DONE' | 'IN_PROGRESS' | 'NEXT' | 'WAITING_OWNER' | 'GATED' | 'PLANNED';
@@ -55,8 +115,11 @@ export const SETTINGS_ROADMAP: RoadmapPhase[] = [
   {
     phaseNumber: 0, id: 'foundation', title: 'Foundation — Platform Built', icon: '🏗️', badge: 'PHASE 0',
     items: [
-      I('found.waves', '97 waves built', 'All planned waves pushed; main frozen, PR #1 on HOLD',
-        'DONE', 'Verify live head before claiming done.'),
+      I('found.waves', '97 waves built', 'Built; head efa9b50 local and UNPUSHED, main frozen, PR #1 on HOLD',
+        'DONE', 'Verify live head before claiming done; push only at 95% with Daniel tap.'),
+      I('found.next-wave', 'Next-wave lanes integrated',
+        'Gateway, roadmap, appearance, accounts, STAR/Tribe, encyclopedia, security, ops, adopt, wallet, payment and money lanes merged locally (through efa9b50), unpushed',
+        'DONE', 'Keep building lanes; nothing pushed or saved before 95%.'),
       I('found.truth', 'Truth discipline', 'UNKNOWN ≠ 0, key stored ≠ connected, demo labelled demo',
         'DONE', 'Never fabricate live activity, earnings or connectivity.'),
       I('found.workflow', 'Bot workflow', ROADMAP_WORKFLOW.join(' → '),
@@ -88,12 +151,15 @@ export const SETTINGS_ROADMAP: RoadmapPhase[] = [
       I('api.live', 'Live APIs', 'CoinGecko, CoinMarketCap, OpenRouter/STAR, NASA FIRMS, Solana, currency, DNS',
         'DONE', 'Keep keys in Netlify secrets only; test through gateway.'),
       I('api.stored', 'Keys stored, test next',
-        'Alchemy, Etherscan, Helius, Geoapify, Transitland, Windy, Twitch, Gemini, Reown',
+        'Alchemy, Etherscan, Helius, Geoapify, Transitland, Windy, Twitch, Gemini, Reown; 28 gateway probe plans built, LIVE refused without dated measured ok',
         'IN_PROGRESS', 'Test one by one through gateway; key stored ≠ connected.'),
+      I('api.free-signup', 'Free-signup queue in progress',
+        'Groq, OpenWeather, DexPaprika, Finnhub, SerpApi, OpenAQ via secure cards; keys NOT yet in Netlify (KEY_NOT_YET / OpenAQ VERIFICATION_PENDING)',
+        'IN_PROGRESS', 'Finish secure cards, key dashboard → Netlify, gateway-test; never in chat, never auto-upgrade or add card.'),
       I('api.need-key', 'Have account, need key in Netlify',
         'AssemblyAI, Mapbox, Ollama, NVIDIA, Eden AI, OpenStreetMap (Danieljrich169)',
         'NEXT', 'Move key dashboard → Netlify in-browser for Daniel; never in chat.'),
-      I('api.need-get', 'Need to get', 'LI.FI verify, OpenAQ verify, Relay signup (quote/observe only)',
+      I('api.need-get', 'Need to get', 'LI.FI verify, Relay signup, Alpha Vantage + Tailscale still queued (quote/observe only; OpenAQ moved to free-signup queue)',
         'WAITING_OWNER', 'Finish verification; observation only, never execute.'),
       I('api.duplicates', 'Duplicate accounts per email',
         'Same app in two emails = two accounts, both added (25 account seams)',
@@ -106,10 +172,10 @@ export const SETTINGS_ROADMAP: RoadmapPhase[] = [
   {
     phaseNumber: 3, id: 'wireless', title: 'Wireless & Devices', icon: '📡', badge: 'WIRELESS',
     items: [
-      I('wl.tailscale', 'Tailscale private network', 'First wireless priority; needs Daniel approval to join',
-        'WAITING_OWNER', 'Ask Daniel one tap, then join Galaxy; never silent.'),
-      I('wl.wifi-gps-bt', 'Wi-Fi · GPS · Bluetooth', 'Seams built, nothing paired/enabled by MTI6',
-        'PLANNED', 'Enable only with explicit permission per feature.'),
+      I('wl.tailscale', 'Tailscale private network', 'Personal free, jaybeee709@gmail.com scope; NOT_CONNECTED, join flow recorded (8 owner steps)',
+        'WAITING_OWNER', 'Ask Daniel one tap, then join Galaxy first; never silent, no key in MTI6.'),
+      I('wl.wifi-gps-bt', 'Wi-Fi · GPS · Bluetooth', 'Connect order Tailscale → Wi-Fi → GPS → Bluetooth → hotspot → Wi-Fi Direct → NFC; all NOT_CONNECTED',
+        'PLANNED', 'Enable only with explicit permission per feature; sensitive features never silent.'),
       I('wl.tiers', 'Wireless tiers 1–3', '18 tier seams: USB, hotspot, NFC, Matter, LoRa, satellite…',
         'DONE', 'Hardware-gated items stay NOT_CONNECTED until device exists.'),
       I('wl.devices', 'Devices panel in Settings', 'Screens/monitors, cast & pin controls',
@@ -121,11 +187,23 @@ export const SETTINGS_ROADMAP: RoadmapPhase[] = [
     items: [
       I('wal.watch', 'Watch-only wallet', 'NO_DATA until Daniel gives a public address + chains',
         'WAITING_OWNER', 'Ask for public address only; never seed/private key/password.'),
+      I('wal.api-keys', 'Wallet API keys yes, seed/private never',
+        'Provider API keys YES dashboard → Netlify secret only; seed phrase and private key NEVER asked, stored or sent',
+        'NEXT', 'Move wallet provider keys dashboard → Netlify in-browser; refuse any seed/private-key step.'),
       I('wal.execute', 'Wallet EXECUTE', 'Disabled by design; canExecuteTransaction() always false',
         'GATED', 'Never enable without Daniel specific ruling.', false,
         'Execution disabled by design'),
       I('wal.accounts', 'MetaMask ×2 · Coinbase ×3 · Uphold', 'Account-scoped, read/watch-only candidates',
         'DONE', 'Keep separate per email; marketing-only labelled honestly.'),
+      I('wal.stack-plan', 'Master wallet stack + master plan',
+        '12 layers, 10 wallet apps, 16 account categories, 48 roadmap capabilities built as records; NOT_CONNECTED, no address, balances NO_DATA',
+        'DONE', 'Summary wired in Settings Roadmap; connect only after Daniel ruling + public address.'),
+      I('wal.payment-engine', 'Universal Payment Engine PAY-1..20',
+        '11 payment apps, flows, currency router, STAR quote pending-verified, PAY-13..20 audit built; DESIGN_ONLY, no account accessed, no funds moved',
+        'DONE', 'Live activation stays PAY-12 separate Daniel approval; never fabricate quotes.'),
+      I('wal.money-movement', 'Universal Money Movement Engine',
+        '23 acquisition apps, 3 spending-card routes, Wise fiat-only, Kraken excluded NY; NOT_CONNECTED, execution DISABLED',
+        'DONE', 'Compare real fees only when measured; Daniel approves, provider executes.'),
     ],
   },
   {
@@ -146,8 +224,12 @@ export const SETTINGS_ROADMAP: RoadmapPhase[] = [
     items: [
       I('data.verify', 'Verify configured data networks', 'Transit, geo, weather, cameras, disasters, flights',
         'IN_PROGRESS', 'Test through gateway one by one; configured ≠ live.'),
-      I('data.gaps', 'Fill data gaps', 'OpenWeather, NewsAPI, SerpApi, Groq, DexPaprika candidates',
-        'PLANNED', 'DISCOVER→VERIFY licence/cost/quota before PROPOSE.'),
+      I('data.gaps', 'Fill data gaps',
+        'OpenWeather, SerpApi, Groq, DexPaprika, Finnhub, OpenAQ now in free-signup queue (secure cards); NewsAPI skipped, not free for production',
+        'IN_PROGRESS', 'Finish queue, then DISCOVER→VERIFY licence/cost/quota before any new PROPOSE.'),
+      I('data.encyclopedia', 'Encyclopedia adoption',
+        'Universal controls over 2784 census (nav/modes/selectors/search/favorites/zoom/unclassified, gaps honest)',
+        'DONE', 'Keep unclassified honest; catalog only, never auto-activate.'),
       I('data.categories-35', '35 network categories', 'Categories 26–35 added: telecom, edge, decentralized AI, privacy, sensor, health, education, agriculture, manufacturing, discovery',
         'DONE', 'Catalog only; classify, never auto-activate.'),
     ],
@@ -157,8 +239,9 @@ export const SETTINGS_ROADMAP: RoadmapPhase[] = [
     items: [
       I('ai.star', 'STAR via gateway', 'OpenRouter free model verified; provider-independent',
         'DONE', 'STAR enhances, never replaces World Engine truth.'),
-      I('ai.local', 'Local / decentralized AI', 'Ollama account found; decentralized AI category catalogued',
-        'NEXT', 'Key/configure only with Daniel approval; $0 first.'),
+      I('ai.local', 'Local / decentralized AI',
+        'Ollama account found; Groq free signup in progress via secure card, key not yet in Netlify; STAR routing still needs its own ruling',
+        'NEXT', 'Key/configure only with Daniel approval; $0 first; never silently route STAR.'),
     ],
   },
   {
@@ -193,7 +276,7 @@ export const SETTINGS_ROADMAP: RoadmapPhase[] = [
   {
     phaseNumber: 11, id: 'gates', title: 'Owner Gates — Daniel Rules', icon: '🛡️', badge: 'GATES',
     items: [
-      I('gate.push', 'Push approval tap', 'Every push needs Daniel tap on approval card',
+      I('gate.push', 'Push approval tap', 'Push at 95% only, every push needs Daniel tap; efa9b50 unpushed (Daniel at 92%, push at 95%)',
         'GATED', 'Present exact head + what it covers, one tap.', false, 'Owner tap required'),
       I('gate.main', 'main / PR #1 / production', 'Frozen; PR #1 on HOLD, never merge',
         'GATED', 'Never touch without Daniel explicit specific yes.', false, 'Frozen by owner'),
@@ -207,9 +290,11 @@ export const SETTINGS_ROADMAP: RoadmapPhase[] = [
   {
     phaseNumber: 12, id: 'save', title: 'Save Everything', icon: '💾', badge: 'SAVE',
     items: [
-      I('save.90', 'Save at 90%', 'At 90% roadmap progress, save everything everywhere',
-        'IN_PROGRESS', 'GitHub + Drive + OneDrive exact code, email plain-text record.'),
-      I('save.each-push', 'Save after each push', 'Six-file exact-code set, filenames verified',
+      I('save.95', 'Push at 95%, save at 95%',
+        'Build everything; push at 95% with Daniel tap; save at 95% after everything pushed and built; nothing saved before 95%',
+        'IN_PROGRESS', 'At 95%: GitHub + Drive + OneDrive exact code, email plain-text record.'),
+      I('save.each-push', 'Save after each push',
+        'Prior six-file exact-code sets verified; efa9b50 intentionally not saved until 95%',
         'DONE', 'Never claim a leg closed without filename verification.'),
       I('save.preview', 'Verify in preview', 'Deploy Preview loads to owner lock; Daniel unlocks',
         'WAITING_OWNER', 'Check build identity + APPROVE (SHADOW) after unlock.'),
@@ -232,7 +317,7 @@ export const ROADMAP_COUNTS = (() => {
     planned: by('PLANNED'),
     /** Derived, never invented: DONE / total items. */
     percentDone: Math.round((done / items.length) * 100),
-    saveAt90Reached: done / items.length >= 0.9,
+    saveAt95Reached: done / items.length >= 0.95,
   } as const;
 })();
 
@@ -263,6 +348,29 @@ export function roadmapProblems(): string[] {
     problems.push('roadmap phases are not exactly 0-12');
   }
   if (ROADMAP_WORKFLOW.length !== 10) problems.push('workflow != 10 steps');
+  if (ROADMAP_SNAPSHOT.base !== 'efa9b50' || ROADMAP_SNAPSHOT.pushed
+    || ROADMAP_SNAPSHOT.saved) problems.push('snapshot must be efa9b50 unpushed/unsaved');
+  if (PUSH_SAVE_RULE.pushAtPercent !== 95 || PUSH_SAVE_RULE.saveAtPercent !== 95
+    || PUSH_SAVE_RULE.saveBefore95 || !PUSH_SAVE_RULE.pushRequiresOwnerTap) {
+    problems.push('push/save rule must be 95/95 with owner tap, no save before 95');
+  }
+  if (WALLET_KEY_RULE.seedPhrase !== 'NEVER' || WALLET_KEY_RULE.privateKey !== 'NEVER'
+    || !WALLET_KEY_RULE.walletApiKeys.startsWith('YES')) {
+    problems.push('wallet key rule must be API keys yes, seed/private never');
+  }
+  const queueProviders = FREE_SIGNUP_PROGRESS.map((q) => q.provider).join(',');
+  if (queueProviders !== 'Groq,OpenWeather,DexPaprika,Finnhub,SerpApi,OpenAQ'
+    || FREE_SIGNUP_PROGRESS.some((q) => q.state !== 'IN_PROGRESS'
+      || q.via !== 'SECURE_CARD' || q.keyInNetlify)) {
+    problems.push('free-signup queue must be six providers IN_PROGRESS via secure cards, no key in Netlify yet');
+  }
+  if (!ROADMAP_NEXT_STEPS.length || ROADMAP_NEXT_STEPS.some((s) => !s)) {
+    problems.push('next steps list empty');
+  }
+  const allIds = SETTINGS_ROADMAP.flatMap((p) => p.items.map((i) => i.id));
+  if (!allIds.includes('save.95') || allIds.includes('save.90')) {
+    problems.push('save item must be save.95, not save.90');
+  }
   const c = ROADMAP_COUNTS;
   if (c.done + c.inProgress + c.next + c.waitingOwner + c.gated + c.planned !== c.items) {
     problems.push('counts do not sum to items');

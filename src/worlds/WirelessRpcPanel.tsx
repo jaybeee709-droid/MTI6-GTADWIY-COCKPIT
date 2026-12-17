@@ -7,6 +7,11 @@ import {
   DEVICE_WIRELESS_SEAMS, RPC_FEDERATION_SEAMS, deriveDeviceWirelessState,
   deriveRpcSeamState, wirelessDeviceRpcSummary,
 } from '../wireless-device-rpc-seams';
+import {
+  GALAXY_A14_CAPABILITY_RECORD, HOME_INTERNET_RECORD,
+  PERMISSION_GATED_FEATURES, TAILSCALE_DEVICE_JOIN_FLOW,
+  TAILSCALE_PERSONAL_SEAM, WIRELESS_CONNECT_ORDER, wirelessAdoptionSummary,
+} from '../wireless-tailscale-adoption';
 
 /* Wireless APIs + RPC federation depth (owner Dec 15, 2026).
  * Meshtastic/LoRa/sensor catalogue honest UNVERIFIED; TCP/MQTT
@@ -86,6 +91,47 @@ export const WirelessRpcPanel: React.FC = () => {
             <strong>{r.chain}</strong> · {deriveRpcSeamState(r).state} · {r.endpointIds.length} recorded legs
             {r.keyedLeg ? ' · keyed leg named, no key held' : ''} · read-only, no signing/broadcast — {r.note}</p>
         ))}
+      </div>
+      <div>
+        <h4 style={{ margin: '4px 0', color: '#00B7FF', fontSize: 13 }}>
+          Tailscale adoption — {wirelessAdoptionSummary().freeSeams} free seams, all NOT_CONNECTED
+        </h4>
+        <p style={{ margin: '2px 0', fontSize: 12, color: '#B9D6FF' }}>
+          {TAILSCALE_PERSONAL_SEAM.provider} {TAILSCALE_PERSONAL_SEAM.plan} · account scope{' '}
+          {TAILSCALE_PERSONAL_SEAM.accountScope} · {TAILSCALE_PERSONAL_SEAM.signupState} ·{' '}
+          {TAILSCALE_PERSONAL_SEAM.status} until Daniel approves the join. No key held.
+        </p>
+        <p style={{ margin: '2px 0', fontSize: 12, color: '#B9D6FF' }}>
+          Connect order: {WIRELESS_CONNECT_ORDER.map((c) => `${c.rank}. ${c.label}`).join(' → ')}
+        </p>
+        {WIRELESS_CONNECT_ORDER.map((c) => (
+          <p key={c.id} style={{ margin: '2px 0', fontSize: 12, color: '#B9D6FF' }}>
+            <strong>{c.rank}. {c.label}</strong> · {c.status}
+            {c.permissionGated ? ' · permission-gated, never silent' : ''} — {c.ownerStep}</p>
+        ))}
+        <p style={{ margin: '6px 0 2px', fontSize: 12, color: '#B9D6FF' }}>
+          Device join flow — every step Daniel's explicit approval, none started:
+        </p>
+        {TAILSCALE_DEVICE_JOIN_FLOW.map((s) => (
+          <p key={s.id} style={{ margin: '2px 0', fontSize: 12, color: '#B9D6FF' }}>
+            {s.step}. {s.label} · <span style={{ color: '#FFB020' }}>{s.state}</span></p>
+        ))}
+        <p style={{ margin: '6px 0 2px', fontSize: 12, color: '#B9D6FF' }}>
+          {GALAXY_A14_CAPABILITY_RECORD.device} capability record — capability ≠ connected:
+        </p>
+        {GALAXY_A14_CAPABILITY_RECORD.capabilities.map((cap) => (
+          <p key={cap.id} style={{ margin: '2px 0', fontSize: 12, color: '#B9D6FF' }}>
+            <strong>{cap.label}</strong> · {cap.capabilityState} · {cap.status} — {cap.note}</p>
+        ))}
+        <p style={{ margin: '6px 0 2px', fontSize: 12, color: '#FFB020' }}>
+          Permission-gated sensitive features ({PERMISSION_GATED_FEATURES.length}):{' '}
+          {PERMISSION_GATED_FEATURES.map((f) => f.label).join(' · ')} — never silently activated.
+        </p>
+        <p style={{ margin: '2px 0', fontSize: 12, color: '#B9D6FF' }}>
+          House internet: {HOME_INTERNET_RECORD.provider} {HOME_INTERNET_RECORD.service}{' '}
+          {HOME_INTERNET_RECORD.plan} · {HOME_INTERNET_RECORD.status} · gateway{' '}
+          {HOME_INTERNET_RECORD.gatewayState} · no account/phone digits recorded.
+        </p>
       </div>
       <p style={{ margin: 0, color: '#8B5CFF', fontSize: 12 }}>
         ⭐ STAR: wireless data is citizen/relay-grade until verified; RPC reads only, no signing or broadcast.

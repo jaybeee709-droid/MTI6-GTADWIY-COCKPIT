@@ -11,6 +11,7 @@
 import React from 'react';
 import { FolderKanban } from 'lucide-react';
 import { EmptyState, MonoLine, Panel, ScreenHeader } from './shared';
+import { ScreenControlDeckStrip } from './ScreenControlDeckStrip';
 
 const PROJECT_STATUSES = ['Active', 'On Hold', 'Completed', 'Cancelled'] as const;
 
@@ -23,6 +24,8 @@ export const MissionControlProjectsScreen: React.FC = () => {
         subtitle="Projects with milestone progress · newest updated first"
         note="Projects and milestones live in the vanilla app's local stores, which this build does not read — no project, milestone, or progress percentage is claimed."
       />
+
+      <ScreenControlDeckStrip screenId="mission-projects" />
 
       <Panel title="Project statuses">
         <div className="flex flex-wrap gap-2">

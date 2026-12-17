@@ -55,6 +55,7 @@ export const KNOWLEDGE_DIRECT_IMPORTERS: readonly KnowledgeDirectImporter[] = [
   { path: 'src/worlds/OtherWorlds-encyclopedia.tsx', classification: 'owner-surface', note: 'Owner encyclopedia surface.', symbols: ['CANONICAL_60', 'ENCYCLOPEDIA_COUNTS', 'ENCYCLOPEDIA_FAMILIES', 'ENCYCLOPEDIA_INDEX'] },
   { path: 'src/worlds/OtherWorlds-opportunities.tsx', classification: 'owner-surface', note: 'Owner world surface.', symbols: ['CANONICAL_60'] },
   { path: 'src/worlds/OtherWorlds-positions.tsx', classification: 'owner-surface', note: 'Owner world surface.', symbols: ['CANONICAL_60'] },
+  { path: 'src/encyclopedia-adoption.ts', classification: 'owner-surface', note: 'Encyclopedia screen adoption contract (next-wave); display/nav only, execution DISABLED.', symbols: ['ENCYCLOPEDIA_COUNTS', 'ENCYCLOPEDIA_INDEX', 'EncyclopediaIndexEntry'] },
   { path: 'src/mission-executors.ts', classification: 'workforce-remainder', note: 'OPEN: mission executor code reads CANONICAL_60/index directly, no gate. Route via knowledgeReadSync or rule owner-only.', symbols: ['CANONICAL_60', 'ENCYCLOPEDIA_COUNTS', 'ENCYCLOPEDIA_FAMILIES', 'ENCYCLOPEDIA_INDEX'] },
   { path: 'src/worker-runtime-core.ts', classification: 'workforce-remainder', note: 'OPEN: worker runtime core reads counts/index directly, no gate. Runtime is HOLD, so no live worker reads today; still a bypass surface.', symbols: ['CANONICAL_60', 'ENCYCLOPEDIA_COUNTS', 'ENCYCLOPEDIA_FAMILIES', 'ENCYCLOPEDIA_INDEX'] },
 ] as const;
@@ -148,6 +149,7 @@ export const KNOWLEDGE_ADJACENT_IMPORTERS: readonly KnowledgeAdjacentImporter[] 
   { path: 'src/screens/EncyclopediaEvidencePanel.tsx', module: 'encyclopedia-evidence-depth', classification: 'owner-surface', symbols: ['depthHeadline', 'familyDepth'], note: 'Owner evidence panel.' },
   { path: 'src/worlds/GlobeUniverseCards.tsx', module: 'encyclopedia-core', classification: 'owner-surface', symbols: ['ENCYCLOPEDIA_COUNTS'], note: 'Owner globe cards; counts only, but still ungated.' },
   { path: 'src/worlds/OtherWorlds-encyclopedia.tsx', module: 'encyclopedia-explorer', classification: 'owner-surface', symbols: ['ENCYCLOPEDIA_LEVELS', 'ancestryOf', 'descendantCensus', 'encyclopediaById', 'encyclopediaCensusAudit', 'encyclopediaChildrenOf', 'citationOf', 'provenanceOf', 'relatedOf', 'searchEncyclopedia', 'searchFacets', 'verificationChecklist', 'verificationQueue', 'EncyclopediaLevel'], note: 'Owner encyclopedia surface; widest ungated read in the app, allowlisted by name only.' },
+  { path: 'src/encyclopedia-adoption.ts', module: 'encyclopedia-explorer', classification: 'owner-surface', symbols: ['ENCYCLOPEDIA_LEVELS', 'EncyclopediaLevel', 'ancestryOf', 'citationOf', 'descendantCensus', 'encyclopediaById', 'encyclopediaChildrenOf', 'encyclopediaDeadEnds', 'provenanceOf', 'searchEncyclopedia', 'searchFacets'], note: 'Owner encyclopedia adoption contract; display/nav only.' },
 ] as const;
 
 /** Measured-zero evasion channels, pinned at zero: any nonzero

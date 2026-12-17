@@ -61,7 +61,7 @@ export function StarOrb({ app }: { app: AppState }) {
     <>
       {/* Persistent Lower-Right STAR Orb */}
       {(starOrbOpen || miniOpen) && <div aria-hidden className="fixed inset-0 z-[69] bg-black/65 backdrop-blur-[6px]" onClick={() => { setStarOrbOpen(false); setMiniOpen(false); }} />}
-      <div className="fixed z-[70] flex flex-col items-end gap-2" style={{ bottom: 'calc(1.25rem + env(safe-area-inset-bottom))', right: 'calc(1.25rem + env(safe-area-inset-right))' }}>
+      <div data-star-orb="preserved-above-sheets" className="mti6-star-orb fixed z-[70] flex flex-col items-end gap-2" style={{ bottom: 'calc(1.25rem + env(safe-area-inset-bottom))', right: 'calc(1.25rem + env(safe-area-inset-right))' }}>
         {starOrbOpen && (
           <div id="mti6-star-panel" role="dialog" aria-modal="true" aria-label="STAR quick chat" className="mti6-star-panel max-h-[calc(100dvh-7rem)] w-[min(560px,calc(100vw-2.5rem))] overflow-y-auto rounded-2xl border border-[#00B7FF]/40 bg-[#101010] p-4 shadow-2xl text-xs">
             <div className="flex items-center justify-between border-b border-white/10 pb-2 mb-2">

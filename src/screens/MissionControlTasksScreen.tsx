@@ -11,6 +11,7 @@
 import React, { useState } from 'react';
 import { ListChecks } from 'lucide-react';
 import { EmptyState, MonoLine, Panel, ScreenHeader } from './shared';
+import { ScreenControlDeckStrip } from './ScreenControlDeckStrip';
 
 const STATUSES = ['Not Started', 'In Progress', 'Blocked', 'Done'] as const;
 const PRIORITIES = ['Low', 'Medium', 'High', 'Critical'] as const;
@@ -27,6 +28,8 @@ export const MissionControlTasksScreen: React.FC = () => {
         subtitle="Tasks sorted by priority (Critical → Low), then due date · overdue flagged · Done clears"
         note="Tasks live in the vanilla app's local store, which this build does not read — no task, count, or due date is claimed."
       />
+
+      <ScreenControlDeckStrip screenId="mission-tasks" />
 
       <Panel>
         <div className="flex flex-col gap-2 sm:flex-row">

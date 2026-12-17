@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { loadBundled, makeChecks, finish, WORKTREE } from './workforce-test-helpers.mjs';
 const M = await loadBundled('src/settings-roadmap.ts', 'settings-roadmap');
+const S = await loadBundled('src/payment-money-wallet-summary.ts', 'payment-money-wallet-summary');
 const R = await loadBundled('src/master-network-registry.ts', 'master-network-registry');
 const { check, report } = makeChecks('Settings roadmap');
 check('validator clean', M.roadmapProblems().length === 0);
@@ -17,10 +18,50 @@ check('boundary: no auto-activate accounts/paid/permissions/credentials/executio
 const items = M.SETTINGS_ROADMAP.flatMap((p) => p.items);
 check('gated items never toggleable, gate reason shown',
   items.filter((i) => i.state === 'GATED').every((i) => !i.toggleable && i.gate));
-check('wallet EXECUTE + main/PR gated, save-at-90 present',
+check('wallet EXECUTE + main/PR gated, push/save-at-95 present, no save.90',
   items.find((i) => i.id === 'wal.execute').state === 'GATED'
+  && !items.find((i) => i.id === 'wal.execute').toggleable
   && items.find((i) => i.id === 'gate.main').state === 'GATED'
-  && !!items.find((i) => i.id === 'save.90'));
+  && !items.find((i) => i.id === 'gate.main').toggleable
+  && items.find((i) => i.id === 'save.95').state === 'IN_PROGRESS'
+  && !items.find((i) => i.id === 'save.90')
+  && M.PUSH_SAVE_RULE.pushAtPercent === 95
+  && M.PUSH_SAVE_RULE.saveAtPercent === 95
+  && M.PUSH_SAVE_RULE.saveBefore95 === false
+  && M.PUSH_SAVE_RULE.pushRequiresOwnerTap === true
+  && M.ROADMAP_COUNTS.saveAt95Reached === false);
+check('snapshot efa9b50 unpushed/unsaved, derived counts pinned',
+  M.ROADMAP_SNAPSHOT.base === 'efa9b50'
+  && M.ROADMAP_SNAPSHOT.pushed === false
+  && M.ROADMAP_SNAPSHOT.saved === false
+  && M.ROADMAP_COUNTS.items === 50 && M.ROADMAP_COUNTS.done === 22
+  && M.ROADMAP_COUNTS.inProgress === 7 && M.ROADMAP_COUNTS.next === 5
+  && M.ROADMAP_COUNTS.waitingOwner === 6 && M.ROADMAP_COUNTS.gated === 7
+  && M.ROADMAP_COUNTS.planned === 3);
+check('free-signup queue: six IN_PROGRESS via secure cards, keys not in Netlify',
+  M.FREE_SIGNUP_PROGRESS.map((q) => q.provider).join(',')
+    === 'Groq,OpenWeather,DexPaprika,Finnhub,SerpApi,OpenAQ'
+  && M.FREE_SIGNUP_PROGRESS.every((q) => q.state === 'IN_PROGRESS'
+    && q.via === 'SECURE_CARD' && q.keyInNetlify === false
+    && ['KEY_NOT_YET', 'VERIFICATION_PENDING'].includes(q.codeState))
+  && items.find((i) => i.id === 'api.free-signup').state === 'IN_PROGRESS'
+  && /NOT yet in Netlify/.test(items.find((i) => i.id === 'api.free-signup').detail));
+check('wallet API keys yes, seed/private never',
+  M.WALLET_KEY_RULE.walletApiKeys === 'YES_DASHBOARD_TO_NETLIFY_SECRET_ONLY'
+  && M.WALLET_KEY_RULE.seedPhrase === 'NEVER'
+  && M.WALLET_KEY_RULE.privateKey === 'NEVER'
+  && /seed phrase and private key NEVER/.test(
+    items.find((i) => i.id === 'wal.api-keys').detail));
+check('next steps list present, ends gated, mentions 95 push-then-save',
+  M.ROADMAP_NEXT_STEPS.length === 7
+  && /secure cards/.test(M.ROADMAP_NEXT_STEPS[0])
+  && /At 95%: push with Daniel tap, then save/.test(M.ROADMAP_NEXT_STEPS[5])
+  && /Keep gated/.test(M.ROADMAP_NEXT_STEPS[6]));
+check('every phase has honest states only, gated never toggleable anywhere',
+  items.every((i) => ['DONE', 'IN_PROGRESS', 'NEXT', 'WAITING_OWNER', 'GATED', 'PLANNED']
+    .includes(i.state))
+  && items.filter((i) => i.state === 'GATED')
+    .every((i) => i.toggleable === false && !!i.gate));
 check('counts derived sum + percent derived',
   M.ROADMAP_COUNTS.done + M.ROADMAP_COUNTS.inProgress + M.ROADMAP_COUNTS.next
     + M.ROADMAP_COUNTS.waitingOwner + M.ROADMAP_COUNTS.gated
@@ -50,13 +91,25 @@ check('Settings: Roadmap first/default tab, scrollable selector, toggles',
   settings.includes("'Roadmap',") && settings.includes("useState<SettingsTab>('Roadmap')")
   && settings.includes('ScrollSelector') && settings.includes('ToggleSwitch')
   && settings.includes('SettingsRoadmapPanel'));
-check('panel: progress ring, phase selector, disabled gated toggles',
+check('panel: progress ring, phase selector, disabled gated toggles, 95/95 text',
   panel.includes('ProgressRing') && panel.includes('ScrollSelector')
-  && panel.includes('disabled={!item.toggleable}'));
+  && panel.includes('disabled={!item.toggleable}')
+  && panel.includes('Push at 95% (Daniel tap), then save at 95%')
+  && panel.includes('saveAt95Reached') && !panel.includes('saveAt90'));
 check('shared primitives exported for all screens',
   ['ToggleSwitch', 'ScrollSelector', 'ProgressRing', 'Badge']
     .every((n) => shared.includes(`export const ${n}`)));
 check('no fixed width >360 in new UI (360px structure)',
   !/w-\[(3[7-9]\d|[4-9]\d\d|\d{4,})px\]/.test(panel + settings));
+check('payment/money/wallet summary derived, honest, wired in Settings Roadmap',
+  S.paymentMoneyWalletSummaryProblems().length === 0
+  && S.paymentMoneyWalletSummary().rows.length === 4
+  && S.paymentMoneyWalletSummary().balances === 'NO_DATA'
+  && S.paymentMoneyWalletSummary().fundsMoved === false
+  && S.paymentMoneyWalletSummary().rows.every((r) => r.execution === 'DISABLED')
+  && items.find((i) => i.id === 'wal.stack-plan').state === 'DONE'
+  && items.find((i) => i.id === 'wal.payment-engine').state === 'DONE'
+  && items.find((i) => i.id === 'wal.money-movement').state === 'DONE'
+  && settings.includes('PaymentMoneyWalletSummaryPanel'));
 check('DeepSeek absent', !items.some((i) => /deepseek/i.test(i.label + i.detail)));
 finish(report);

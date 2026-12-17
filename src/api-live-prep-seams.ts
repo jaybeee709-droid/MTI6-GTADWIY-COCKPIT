@@ -43,6 +43,10 @@ export interface ApiLivePrepSeam {
   group: LivePrepGroup;
   /** Exact Netlify env NAME, or null for keyless. Never a value. */
   envName: string | null;
+  /** Shorter queue alias the gateway also reads as fallback
+   *  (free-api-gateway-seams); canonical envName stays the
+   *  placement target, alias is never a second account. */
+  aliasEnvNames?: readonly string[];
   envNameState: EnvNameState;
   surface: 'server-only' | 'client-public-id' | 'keyless';
   /** Pinned. This registry connects nothing. */
@@ -60,6 +64,7 @@ export interface ApiLivePrepSeam {
 
 type SeamInput = Pick<ApiLivePrepSeam,
   'id' | 'provider' | 'family' | 'group' | 'envName' | 'envNameState' | 'recordedState'>
+  & Partial<Pick<ApiLivePrepSeam, 'aliasEnvNames'>>
   & Partial<Pick<ApiLivePrepSeam, 'surface' | 'costClass' | 'quoteOnly' | 'ownerStep'>>;
 
 function seam(input: SeamInput): ApiLivePrepSeam {
@@ -107,7 +112,8 @@ export const API_LIVE_PREP_SEAMS: ApiLivePrepSeam[] = [
     ownerStep: `Daniel signs up for Relay if wanted, then ${place('MTI6_RELAY_API_KEY')}`,
     recordedState: 'Gateway relay.quote wired quote-only (steps dropped); signup not done; NOT_CONFIGURED until key placed.' }),
   seam({ id: 'openaq', provider: 'OpenAQ', family: 'air', group: 'owner-key-pending',
-    envName: 'MTI6_OPENAQ_API_KEY', envNameState: 'EXACT_READ_BY_CODE',
+    envName: 'MTI6_OPENAQ_API_KEY', aliasEnvNames: ['MTI6_OPENAQ_KEY'],
+    envNameState: 'EXACT_READ_BY_CODE',
     ownerStep: `Daniel verifies/finishes OpenAQ if wanted, then ${place('MTI6_OPENAQ_API_KEY')}`,
     recordedState: 'Gateway openaq.locations wired; verification stuck/open; NOT_CONFIGURED until key placed.' }),
   seam({ id: 'helius', provider: 'Helius', family: 'onchain', group: 'stored-recorded',
@@ -211,14 +217,17 @@ export const API_LIVE_PREP_SEAMS: ApiLivePrepSeam[] = [
 
   /* --- no-seam-yet: inventory gaps, seam created here on paper --- */
   ...([
-    ['openweather', 'OpenWeather', 'weather', 'MTI6_OPENWEATHER_API_KEY'],
-    ['newsapi', 'NewsAPI', 'news', 'MTI6_NEWSAPI_API_KEY'],
-    ['serpapi', 'SerpApi', 'search', 'MTI6_SERPAPI_API_KEY'],
-    ['dexpaprika', 'DexPaprika', 'dex-quote', 'MTI6_DEXPAPRIKA_API_KEY'],
-    ['groq', 'Groq (STAR candidate)', 'ai', 'MTI6_GROQ_API_KEY'],
-  ] as const).map(([id, provider, family, envName]) => seam({
+    ['openweather', 'OpenWeather', 'weather', 'MTI6_OPENWEATHER_API_KEY', 'MTI6_OPENWEATHER_KEY'],
+    ['newsapi', 'NewsAPI', 'news', 'MTI6_NEWSAPI_API_KEY', null],
+    ['serpapi', 'SerpApi', 'search', 'MTI6_SERPAPI_API_KEY', 'MTI6_SERPAPI_KEY'],
+    ['dexpaprika', 'DexPaprika', 'dex-quote', 'MTI6_DEXPAPRIKA_API_KEY', 'MTI6_DEXPAPRIKA_KEY'],
+    ['groq', 'Groq (STAR candidate)', 'ai', 'MTI6_GROQ_API_KEY', null],
+    ['alphavantage', 'Alpha Vantage', 'market', 'MTI6_ALPHAVANTAGE_API_KEY', 'MTI6_ALPHAVANTAGE_KEY'],
+    ['finnhub', 'Finnhub', 'market', 'MTI6_FINNHUB_API_KEY', 'MTI6_FINNHUB_KEY'],
+  ] as const).map(([id, provider, family, envName, alias]) => seam({
     id, provider, family, group: 'no-seam-yet',
-    envName, envNameState: 'PROPOSED_NOT_READ', costClass: 'UNKNOWN_FREE_FIRST',
+    envName, aliasEnvNames: alias ? [alias] : undefined,
+    envNameState: 'PROPOSED_NOT_READ', costClass: 'UNKNOWN_FREE_FIRST',
     ownerStep: `Do NOT place a key yet: verify free/keyless tier first, wiring lane adopts ${envName} in code, then Daniel signs up/places if he picks it.`,
     recordedState: 'No seam existed before this registry; no signup, no read site. Groq is a free-first STAR anchor candidate; STAR routing still needs its own authorization.',
   })),
@@ -231,7 +240,8 @@ export const OWNER_FIRST_ENV_NAMES = [
 ] as const;
 
 export function seamByEnvName(envName: string): ApiLivePrepSeam | null {
-  return API_LIVE_PREP_SEAMS.find((s) => s.envName === envName) ?? null;
+  return API_LIVE_PREP_SEAMS.find(
+    (s) => s.envName === envName || s.aliasEnvNames?.includes(envName)) ?? null;
 }
 
 /** Daniel's ordered queue: his five first, then remaining
@@ -334,6 +344,13 @@ export function validateApiLivePrepSeams(
       }
       if (!isVite && s.surface === 'client-public-id') {
         problems.push(`client-public-id must use a VITE_ name: ${s.id}`);
+      }
+      for (const alias of s.aliasEnvNames ?? []) {
+        if (!ENV_NAME_PATTERN.test(alias) || alias.startsWith('VITE_')) {
+          problems.push(`malformed alias env name: ${s.id}:${alias}`);
+        }
+        if (names.has(alias)) problems.push(`duplicate env name: ${alias}`);
+        names.add(alias);
       }
       if (s.envNameState === 'PROPOSED_NOT_READ' && s.group === 'owner-key-pending') {
         problems.push(`proposed name cannot be owner-key-pending (code does not read it): ${s.id}`);

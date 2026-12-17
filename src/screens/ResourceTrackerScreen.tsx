@@ -12,6 +12,7 @@
 import React, { useState } from 'react';
 import { Wallet } from 'lucide-react';
 import { EmptyState, MonoLine, Panel, ScreenHeader } from './shared';
+import { ScreenControlDeckStrip } from './ScreenControlDeckStrip';
 
 const KINDS = [
   { id: 'expense', label: 'Expense' },
@@ -30,6 +31,8 @@ export const ResourceTrackerScreen: React.FC = () => {
         subtitle="Local ledger only — expenses, assets & purchases by month · no payment or transaction features"
         note="Entries live in the vanilla app's local store, which this build does not read — every total is UNAVAILABLE, never zero."
       />
+
+      <ScreenControlDeckStrip screenId="resource-tracker" />
 
       <Panel>
         <div className="flex flex-col gap-2 sm:flex-row">

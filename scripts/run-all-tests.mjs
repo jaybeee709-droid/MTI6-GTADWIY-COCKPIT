@@ -22,13 +22,36 @@
  * runner's own verdict logic is testable; summary + JSON carry
  * total wall-clock and the slowest suites.
  *
+ * Lane 8 test-hardening (2026-12-16): each suite runs with its
+ * OWN TMPDIR (mkdtemp under the caller's TMPDIR, removed after),
+ * so parallel shards cannot collide on fixed temp filenames or
+ * leak state into each other; duplicate flags are usage errors
+ * (first-wins silently dropped the second gate); --json parent
+ * dir is validated BEFORE any suite runs (a bad path used to
+ * crash after the whole sweep); --shard partitions the FULL
+ * discovered list first and --only then filters inside the
+ * shard (shard membership never depends on the filter); empty
+ * shard / empty --only are named UNMEASURED usage errors;
+ * signal-killed / spawn-error suites report the signal/code,
+ * never a bare "exit null".
+ * Sharded full sweep (parallel shells, own TMPDIR each):
+ *   TMPDIR=<tmp-a> node scripts/run-all-tests.mjs --shard 1/4 --require-dist
+ *   TMPDIR=<tmp-b> node scripts/run-all-tests.mjs --shard 2/4 --require-dist
+ *   ... shards are disjoint, union = discovered; every shard
+ *   must exit 0 and report its discovered count — a shard that
+ *   did not run is UNMEASURED, never passed by omission.
+ * Stale pins: adding/removing a suite changes the discovered
+ * count; exact-count pins (e.g. gap-audit-completion) and count
+ * docs must be bumped in the same commit, citing the commit.
+ *
  * Usage: node scripts/run-all-tests.mjs [--list] [--only <substr>]
  *        [--timeout <sec>] [--require-dist] [--json <path>]
  *        [--shard <k>/<n>] [--scripts-dir <dir>]
  * Exit: 0 all run suites passed, 1 any failure, 2 usage/no suites.
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -36,7 +59,15 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 const VALUE_FLAGS = ['--only', '--timeout', '--json', '--shard', '--scripts-dir'];
 const BOOL_FLAGS = ['--list', '--require-dist'];
+const seenFlags = new Set();
 for (let i = 0; i < args.length; i++) {
+  if (VALUE_FLAGS.includes(args[i]) || BOOL_FLAGS.includes(args[i])) {
+    if (seenFlags.has(args[i])) {
+      console.error(`run-all-tests: duplicate flag "${args[i]}" — refusing first-wins (the second value would be silently dropped)`);
+      process.exit(2);
+    }
+    seenFlags.add(args[i]);
+  }
   if (VALUE_FLAGS.includes(args[i])) {
     if (args[i + 1] === undefined || args[i + 1].startsWith('--')) {
       console.error(`run-all-tests: ${args[i]} needs a value`);
@@ -76,21 +107,45 @@ if (!existsSync(scriptsDir)) {
   console.error(`run-all-tests: scripts dir not found: ${scriptsDir} — UNMEASURED, not passed`);
   process.exit(2);
 }
+if (jsonPath) {
+  const jsonDir = path.dirname(path.resolve(jsonPath));
+  if (!existsSync(jsonDir) || !statSync(jsonDir).isDirectory()) {
+    console.error(`run-all-tests: --json parent dir not found: ${jsonDir} — refusing to run suites whose report cannot be written`);
+    process.exit(2);
+  }
+}
 
 let suites = readdirSync(scriptsDir)
   .filter((f) => /-tests?\.mjs$/.test(f) && f !== 'run-all-tests.mjs')
   .sort();
 const discoveredTotal = suites.length;
-if (only) suites = suites.filter((f) => f.includes(only));
+/* Shard partitions the FULL discovered list first; --only then
+ * filters inside the shard, so shard membership is stable
+ * regardless of the filter. */
 if (shard) suites = suites.filter((_, i) => i % shard.n === shard.k - 1);
+const shardTotal = suites.length;
+if (only) suites = suites.filter((f) => f.includes(only));
 if (args.includes('--list')) {
   console.log(suites.join('\n'));
   console.log(`\n${suites.length} suites discovered` +
     (shard ? ` (shard ${shard.k}/${shard.n} of ${discoveredTotal})` : ''));
-  process.exit(suites.length ? 0 : 2);
+  if (!suites.length) {
+    console.error(emptyReason());
+    process.exit(2);
+  }
+  process.exit(0);
+}
+function emptyReason() {
+  if (shard && shardTotal === 0) {
+    return `run-all-tests: shard ${shard.k}/${shard.n} is empty (${discoveredTotal} discovered) — UNMEASURED, not passed`;
+  }
+  if (only) {
+    return `run-all-tests: --only "${only}" matched no suites${shard ? ` in shard ${shard.k}/${shard.n}` : ''} — UNMEASURED, not passed`;
+  }
+  return 'run-all-tests: no suites matched — UNMEASURED, not passed';
 }
 if (!suites.length) {
-  console.error('run-all-tests: no suites matched — UNMEASURED, not passed');
+  console.error(emptyReason());
   process.exit(2);
 }
 
@@ -105,13 +160,26 @@ for (const suite of suites) {
     continue;
   }
   const started = Date.now();
-  const run = spawnSync(process.execPath, [path.join(scriptsDir, suite)], {
-    cwd: ROOT,
-    encoding: 'utf8',
-    timeout: timeoutSec * 1000,
-    maxBuffer: 64 * 1024 * 1024,
-    env: { ...process.env, CI: process.env.CI ?? 'true' },
-  });
+  /* Per-suite TMPDIR isolation: fixed temp filenames inside a
+   * suite can no longer collide across parallel shards, and
+   * leftovers are removed with the dir. Honours caller TMPDIR
+   * as the parent (os.tmpdir()). */
+  const suiteTmp = mkdtempSync(path.join(tmpdir(), `mti6-suite-${suite.replace(/[^a-z0-9]+/gi, '-')}-`));
+  let run;
+  try {
+    run = spawnSync(process.execPath, [path.join(scriptsDir, suite)], {
+      cwd: ROOT,
+      encoding: 'utf8',
+      timeout: timeoutSec * 1000,
+      maxBuffer: 64 * 1024 * 1024,
+      env: {
+        ...process.env, CI: process.env.CI ?? 'true',
+        TMPDIR: suiteTmp, TMP: suiteTmp, TEMP: suiteTmp,
+      },
+    });
+  } finally {
+    rmSync(suiteTmp, { recursive: true, force: true });
+  }
   const seconds = Math.round((Date.now() - started) / 100) / 10;
   const out = `${run.stdout ?? ''}\n${run.stderr ?? ''}`;
   const failLines = out.split('\n')
@@ -132,6 +200,8 @@ for (const suite of suites) {
     /—\s*\d+\s+FAILED/.test(tailLines) || summary.length > 0 ||
     zeroChecks || !hasEvidence;
   const detail = timedOut ? `timeout >${timeoutSec}s`
+    : run.signal ? `killed by signal ${run.signal}`
+    : run.error ? `spawn error ${run.error.code ?? run.error.message}`
     : run.status !== 0 ? `exit ${run.status}`
     : failLines.length ? `printed FAIL despite exit 0: ${failLines[0].trim().slice(0, 160)}`
     : summary.length ? `summary ${summary[0][0]} despite exit 0`

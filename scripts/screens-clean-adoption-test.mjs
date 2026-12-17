@@ -9,14 +9,15 @@ const { check, report } = makeChecks('Screens clean adoption');
 check('validator clean (incl. screen-controls + settings-first)',
   A.screensCleanAdoptionProblems().length === 0,
   A.screensCleanAdoptionProblems().join('; '));
-check('25 screens, 1 settings host, 24 deck-ready, none overclaimed',
+check('25 screens, 1 host, 11 on-screen adopted, 13 deck-ready, none verified',
   A.SCREENS_CLEAN_COUNTS.screens === 25
   && A.SCREENS_CLEAN_COUNTS.settingsHosted === 1
-  && A.SCREENS_CLEAN_COUNTS.deckReady === 24
-  && A.SCREENS_CLEAN_COUNTS.onScreenAdopted === 0
+  && A.SCREENS_CLEAN_COUNTS.deckReady === 13
+  && A.SCREENS_CLEAN_COUNTS.onScreenAdopted === 11
   && A.SCREENS_CLEAN_COUNTS.verifiedClean === 0
   && A.cleanAdoptionFor('settings').adoption === 'SETTINGS_HOSTED'
-  && A.screensByAdoption('DECK_READY').length === 24);
+  && A.screensByAdoption('DECK_READY').length === 13
+  && A.screensByAdoption('ON_SCREEN_ADOPTED').length === 11);
 check('routes unchanged: routeId === screenId for all 25',
   A.SCREENS_CLEAN_ADOPTION.every((r) => r.routeId === r.screenId
     && r.routeUnchanged === true)

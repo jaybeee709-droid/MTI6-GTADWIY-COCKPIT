@@ -10,10 +10,21 @@
  *
  * Canonical env NAMES use the MTI6_<PROVIDER>_API_KEY form.
  * Where the free-signup queue recorded a shorter alias
- * (MTI6_OPENWEATHER_KEY etc.) it is kept in queueAliasEnvName
- * for reconciliation only; neither name is read here, and the
- * integrator must pick ONE exact name the gateway reads before
- * any key is placed dashboard-to-Netlify (never chat/code).
+ * (MTI6_OPENWEATHER_KEY etc.) it is kept in queueAliasEnvName.
+ * Reconciled 2026-12-16 (Lane 2): the gateway reads the
+ * canonical _API_KEY name first and accepts the _KEY alias as
+ * a fallback; new key placements use the canonical name,
+ * dashboard-to-Netlify only (never chat/code). This module
+ * itself still reads no env value.
+ *
+ * Gateway actions are now WIRED server-side for all 8 seams
+ * (groq.chat, openweather.current, dexpaprika.token,
+ * alphavantage.quote, finnhub.quote, serpapi.search in
+ * mti6-proxy-newapis.mjs; lifi.quote + openaq.locations in
+ * mti6-proxy-freequeue.mjs) and answer NOT_CONFIGURED until a
+ * key is placed. Wired is NOT connected: every seam stays
+ * NOT_CONNECTED/UNMEASURED/UNVERIFIED until a key is placed
+ * AND a gateway read test passes.
  *
  * Quote/read only. Execution DISABLED for every seam; a quote
  * is an observation, never an instruction to transact, sign,
@@ -44,9 +55,15 @@ export interface FreeApiGatewaySeam {
   /** Primary account scope for this seam. A second email gets a
    *  separate seam via duplicateAccountSeam(), never a merge. */
   accountEmail: 'jaybeee709@gmail.com';
-  /** Proposed gateway method name (server proxy only). Nothing
-   *  here calls it; the browser must never hold the key. */
+  /** Gateway method name (server proxy only). Nothing here
+   *  calls it; the browser must never hold the key. */
   gatewayMethod: string;
+  /** True when the gateway action exists server-side and
+   *  answers NOT_CONFIGURED without a key. Wired is NOT
+   *  connected — state stays NOT_CONNECTED until key + test.
+   *  Duplicate-account seams are false: their suffixed env
+   *  name is not read by the gateway. */
+  gatewayWired: boolean;
   capability: string;
   accessMode: GatewayAccessMode;
   /** Canonical Netlify secret NAME only, never a value. */
@@ -84,7 +101,8 @@ type Row = [
 const S = (r: Row): FreeApiGatewaySeam => ({
   id: r[0], provider: r[1], family: r[2],
   accountEmail: 'jaybeee709@gmail.com',
-  gatewayMethod: r[3], capability: r[4], accessMode: r[5],
+  gatewayMethod: r[3], gatewayWired: true,
+  capability: r[4], accessMode: r[5],
   envName: r[6], queueAliasEnvName: r[7], keyState: r[8],
   freeLimit: r[9], licence: r[10], fallback: r[11],
   state: 'NOT_CONNECTED', healthState: 'UNMEASURED',
@@ -192,6 +210,7 @@ export function duplicateAccountSeam(
     accountEmail: accountEmail as FreeApiGatewaySeam['accountEmail'],
     envName: `${seam.envName}_${tag}`,
     queueAliasEnvName: null,
+    gatewayWired: false,
     keyState: 'KEY_NOT_YET',
     state: 'NOT_CONNECTED',
     healthState: 'UNMEASURED',
@@ -234,6 +253,9 @@ export function freeApiGatewayProblems(
     if (s.state !== 'NOT_CONNECTED' || s.healthState !== 'UNMEASURED'
       || s.verificationState !== 'UNVERIFIED' || s.execution !== 'DISABLED') {
       p.push(`seam must stay NOT_CONNECTED/UNMEASURED/UNVERIFIED/DISABLED: ${s.id}`);
+    }
+    if (typeof s.gatewayWired !== 'boolean') {
+      p.push(`gatewayWired must be boolean: ${s.id}`);
     }
     if (s.accessMode !== 'QUOTE_ONLY' && s.accessMode !== 'READ_ONLY') {
       p.push(`access mode must be quote/read only: ${s.id}`);

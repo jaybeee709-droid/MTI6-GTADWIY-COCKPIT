@@ -17,7 +17,8 @@
  *                   on-screen declutter pass has NOT been
  *                   rendered/verified on that screen yet
  *  ON_SCREEN_ADOPTED deck rendered on the screen itself
- *                   (no screen claims this yet)
+ *                   (ScreenControlDeckStrip; code fact only,
+ *                   not a rendered/verified claim)
  *  VERIFIED_CLEAN   owner-verified in preview at 360px
  *                   (no screen claims this yet)
  *
@@ -29,7 +30,8 @@
  * stays DISABLED; locked gates stay locked. */
 
 import {
-  SCREEN_CONTROL_DECKS, SCREEN_CONTROL_COUNTS, screenControlsProblems,
+  ON_SCREEN_CONTROL_SCREEN_IDS, SCREEN_CONTROL_DECKS,
+  SCREEN_CONTROL_COUNTS, screenControlsProblems,
 } from './screen-controls';
 import { SETTINGS_FIRST, settingsFirstProblems } from './settings-first';
 
@@ -166,12 +168,15 @@ export const SCREENS_CLEAN_ADOPTION: ScreenCleanAdoption[] =
     const toggles = count((c) => c.kind === 'toggle');
     const selectors = count((c) => c.kind === 'selector');
     const isHost = deck.screenId === CLEAN_ADOPTION_SETTINGS_ANCHORS.hostScreenId;
+    const onScreen = (ON_SCREEN_CONTROL_SCREEN_IDS as readonly string[])
+      .includes(deck.screenId);
     return {
       screenId: deck.screenId,
       label: LABELS[deck.screenId] ?? deck.screenId,
       routeId: deck.screenId,
       routeUnchanged: true as const,
-      adoption: isHost ? 'SETTINGS_HOSTED' : 'DECK_READY',
+      adoption: isHost ? 'SETTINGS_HOSTED'
+        : onScreen ? 'ON_SCREEN_ADOPTED' : 'DECK_READY',
       primaryFocus: PRIMARY_FOCUS[deck.screenId] ?? 'Primary content first',
       deck: {
         controls: deck.controls.length,
@@ -194,7 +199,9 @@ export const SCREENS_CLEAN_ADOPTION: ScreenCleanAdoption[] =
       declutterPlan: planFor(deck.screenId, toggles, selectors),
       nextStep: isHost
         ? 'Keep hosting every deck; owner preview check at 360px'
-        : 'Render deck on-screen behind one tap, then owner preview check — until then DECK_READY, not adopted',
+        : onScreen
+          ? 'Deck renders on-screen behind one tap; owner preview check at 360px before VERIFIED_CLEAN'
+          : 'Render deck on-screen behind one tap, then owner preview check — until then DECK_READY, not adopted',
       verificationGate:
         'Owner unlocks Deploy Preview, checks the screen at 360px; no state advances on code alone',
     };
@@ -291,9 +298,15 @@ export function screensCleanAdoptionProblems(): string[] {
     if (row.declutterPlan.length < 5 || !row.nextStep || !row.verificationGate) {
       problems.push(`${row.screenId} thin declutter plan`);
     }
-    /* Honesty: nothing may claim on-screen/verified yet. */
-    if (row.adoption === 'ON_SCREEN_ADOPTED' || row.adoption === 'VERIFIED_CLEAN') {
-      problems.push(`${row.screenId} claims unproven adoption ${row.adoption}`);
+    /* Honesty: on-screen only where the strip is actually
+     * wired (registry list); verified-clean never on code. */
+    const wired = (ON_SCREEN_CONTROL_SCREEN_IDS as readonly string[])
+      .includes(row.screenId);
+    if ((row.adoption === 'ON_SCREEN_ADOPTED') !== wired) {
+      problems.push(`${row.screenId} on-screen claim does not match wiring`);
+    }
+    if (row.adoption === 'VERIFIED_CLEAN') {
+      problems.push(`${row.screenId} claims unproven adoption VERIFIED_CLEAN`);
     }
     if ((row.screenId === 'settings') !== (row.adoption === 'SETTINGS_HOSTED')) {
       problems.push(`${row.screenId} host state wrong`);

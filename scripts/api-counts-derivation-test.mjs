@@ -14,7 +14,7 @@
  * deepSearch indexed/totalHits, never literals. No network,
  * no signup, no keys, nothing connected. */
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { loadBundled, makeChecks, ESBUILD } from './workforce-test-helpers.mjs';
@@ -63,7 +63,7 @@ for (const f of ['mobile/src/components/CommandBar.tsx', 'mobile/src/components/
   let parsed = true;
   try {
     execFileSync(ESBUILD, [f, '--loader:.tsx=tsx',
-      `--outfile=${path.join(tmpdir(), 'api-counts-parse.js')}`],
+      `--outfile=${path.join(mkdtempSync(path.join(tmpdir(), 'api-counts-parse-')), 'parse.js')}`],
       { stdio: 'pipe' });
   } catch { parsed = false; }
   check(`${f} parses (truncated merge repaired)`, parsed);

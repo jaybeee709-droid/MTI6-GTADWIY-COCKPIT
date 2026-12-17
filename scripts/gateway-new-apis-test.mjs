@@ -1,0 +1,264 @@
+/* Gateway new free APIs (2026-12-16, Lane 2) contract test.
+ * Pure fixtures — no network. Pins: groq.chat /
+ * openweather.current / dexpaprika.token / alphavantage.quote /
+ * finnhub.quote / serpapi.search answer NOT_CONFIGURED with no
+ * key (nothing called upstream, no keyless fallback), strict
+ * validation, normalized read/quote-only responses, key hygiene
+ * (never in response; header where the provider allows it),
+ * honest quota states (Alpha Vantage Note, SerpApi error key,
+ * Finnhub all-zero = NO_DATA never $0), OpenWeather free
+ * endpoint only (never One Call), DexPaprika free host + bare
+ * Authorization key, gateway.status presence-only booleans,
+ * canonical MTI6_<PROVIDER>_API_KEY env names with _KEY alias
+ * fallback, and client seams NOT_CONNECTED until tested. */
+import { readFileSync } from 'node:fs';
+import { loadBundled, makeChecks } from './workforce-test-helpers.mjs';
+import {
+  handleGroqChat, handleOpenWeatherCurrent, handleDexPaprikaToken,
+  handleAlphaVantageQuote, handleFinnhubQuote, handleSerpApiSearch, GROQ_MODELS,
+} from '../netlify/functions/mti6-proxy-newapis.mjs';
+
+const { check, report } = makeChecks('Gateway new APIs');
+const body = async (res) => ({ status: res.status, json: await res.json() });
+let upstreamCalls = 0;
+const countingFetch = async () => { upstreamCalls += 1; throw new Error('must not be called'); };
+const jsonFetch = (payload, capture, headers = {}) => async (url, init) => {
+  if (capture) { capture.url = String(url); capture.init = init; }
+  return {
+    ok: true, status: 200,
+    headers: { get: (n) => headers[n.toLowerCase()] ?? null },
+    json: async () => payload, text: async () => '',
+  };
+};
+const statusFetch = (status, headers = {}) => async () => ({
+  ok: false, status,
+  headers: { get: (n) => headers[n.toLowerCase()] ?? null },
+  json: async () => ({}), text: async () => '',
+});
+
+/* --- NOT_CONFIGURED: no key, nothing called upstream --- */
+const noKeyCases = [
+  ['groq', handleGroqChat({ messages: [{ role: 'user', content: 'hi' }] }, null, countingFetch), 'MTI6_GROQ_API_KEY'],
+  ['openweather', handleOpenWeatherCurrent({ lat: 40.7, lon: -74 }, null, countingFetch), 'MTI6_OPENWEATHER_API_KEY'],
+  ['dexpaprika', handleDexPaprikaToken({ network: 'ethereum', tokenAddress: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2' }, null, countingFetch), 'MTI6_DEXPAPRIKA_API_KEY'],
+  ['alphavantage', handleAlphaVantageQuote({ symbol: 'IBM' }, null, countingFetch), 'MTI6_ALPHAVANTAGE_API_KEY'],
+  ['finnhub', handleFinnhubQuote({ symbol: 'AAPL' }, null, countingFetch), 'MTI6_FINNHUB_API_KEY'],
+  ['serpapi', handleSerpApiSearch({ q: 'mt i6' }, null, countingFetch), 'MTI6_SERPAPI_API_KEY'],
+];
+for (const [name, pending, envName] of noKeyCases) {
+  const r = await body(await pending);
+  check(`${name} no key -> 503 NOT_CONFIGURED naming ${envName}`,
+    r.status === 503 && r.json.error.code === 'NOT_CONFIGURED' && r.json.error.message.includes(envName));
+}
+check('no upstream call made for any NOT_CONFIGURED leg', upstreamCalls === 0);
+
+/* --- validation refusals happen before upstream --- */
+const badCases = [
+  ['groq unknown param (tools refused)', handleGroqChat({ messages: [{ role: 'user', content: 'hi' }], tools: [] }, 'k', countingFetch)],
+  ['groq non-allowlisted model', handleGroqChat({ messages: [{ role: 'user', content: 'hi' }], model: 'some-paid-model' }, 'k', countingFetch)],
+  ['groq empty messages', handleGroqChat({ messages: [] }, 'k', countingFetch)],
+  ['groq bad role', handleGroqChat({ messages: [{ role: 'tool', content: 'hi' }] }, 'k', countingFetch)],
+  ['openweather lat out of range', handleOpenWeatherCurrent({ lat: 91, lon: 0 }, 'k', countingFetch)],
+  ['openweather bad units', handleOpenWeatherCurrent({ lat: 0, lon: 0, units: 'kelvin-ish' }, 'k', countingFetch)],
+  ['dexpaprika bad network', handleDexPaprikaToken({ network: 'Ethereum!', tokenAddress: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2' }, 'k', countingFetch)],
+  ['dexpaprika bad token address', handleDexPaprikaToken({ network: 'ethereum', tokenAddress: 'nope' }, 'k', countingFetch)],
+  ['alphavantage bad symbol', handleAlphaVantageQuote({ symbol: 'not a symbol!' }, 'k', countingFetch)],
+  ['finnhub bad symbol', handleFinnhubQuote({ symbol: '' }, 'k', countingFetch)],
+  ['serpapi empty q', handleSerpApiSearch({ q: '  ' }, 'k', countingFetch)],
+  ['serpapi non-allowlisted engine', handleSerpApiSearch({ q: 'x', engine: 'yandex' }, 'k', countingFetch)],
+  ['serpapi num out of range', handleSerpApiSearch({ q: 'x', num: 100 }, 'k', countingFetch)],
+];
+for (const [name, pending] of badCases) {
+  const r = await body(await pending);
+  check(`${name} -> 400 INVALID_REQUEST`, r.status === 400 && r.json.error.code === 'INVALID_REQUEST');
+}
+check('validation refusals made no upstream call', upstreamCalls === 0);
+
+/* --- Groq --- */
+const groqCap = {};
+const groq = await body(await handleGroqChat(
+  { messages: [{ role: 'user', content: 'ping' }] }, 'test-key',
+  jsonFetch({
+    model: 'openai/gpt-oss-20b',
+    choices: [{ message: { role: 'assistant', content: 'pong' }, finish_reason: 'stop' }],
+    usage: { prompt_tokens: 10, completion_tokens: 1, total_tokens: 11 },
+  }, groqCap, { 'x-ratelimit-remaining-requests': '29', 'x-ratelimit-remaining-tokens': '7990' })));
+check('groq reply normalized with usage + rate-limit remaining',
+  groq.status === 200 && groq.json.data.reply === 'pong' && groq.json.data.usage.totalTokens === 11
+  && groq.json.data.rateLimit.remainingRequests === 29);
+check('groq key in Bearer header only, default free model, no tools sent',
+  groqCap.url === 'https://api.groq.com/openai/v1/chat/completions'
+  && groqCap.init.headers.Authorization === 'Bearer test-key'
+  && !groqCap.url.includes('test-key') && !JSON.stringify(groq.json).includes('test-key')
+  && JSON.parse(groqCap.init.body).model === 'openai/gpt-oss-20b'
+  && !('tools' in JSON.parse(groqCap.init.body)));
+check('groq allowlist is free-plan models only', GROQ_MODELS.length === 4
+  && GROQ_MODELS.every((m) => !/compound|deepseek/i.test(m)));
+const groq429 = await body(await handleGroqChat(
+  { messages: [{ role: 'user', content: 'hi' }] }, 'test-key', statusFetch(429, { 'retry-after': '7' })));
+check('groq 429 -> RATE_LIMITED with retryAfter',
+  groq429.status === 429 && groq429.json.error.code === 'RATE_LIMITED' && groq429.json.error.retryAfter === '7');
+
+/* --- OpenWeather: free current endpoint, never One Call --- */
+const owCap = {};
+const ow = await body(await handleOpenWeatherCurrent({ lat: 40.7128, lon: -74.006 }, 'test-key',
+  jsonFetch({
+    cod: 200, name: 'New York', dt: 1765900000,
+    main: { temp: 4.2, feels_like: 1.1, temp_min: 3, temp_max: 5, humidity: 60, pressure: 1015 },
+    wind: { speed: 3.5, deg: 270 },
+    weather: [{ main: 'Clouds', description: 'overcast clouds' }],
+    sys: { country: 'US', sunrise: 1765880000, sunset: 1765915000 },
+  }, owCap)));
+check('openweather current normalized, key never in response',
+  ow.status === 200 && ow.json.data.temp === 4.2 && ow.json.data.condition === 'Clouds'
+  && ow.json.data.country === 'US' && !JSON.stringify(ow.json).includes('test-key'));
+check('openweather uses free data/2.5/weather, never One Call',
+  owCap.url.startsWith('https://api.openweathermap.org/data/2.5/weather')
+  && !/onecall/i.test(owCap.url));
+const ow401 = await body(await handleOpenWeatherCurrent({ lat: 0, lon: 0 }, 'test-key', statusFetch(401)));
+check('openweather 401 -> AUTH_REJECTED naming canonical env',
+  ow401.status === 401 && ow401.json.error.code === 'AUTH_REJECTED'
+  && ow401.json.error.message.includes('MTI6_OPENWEATHER_API_KEY'));
+
+/* --- DexPaprika: free host, bare Authorization key, quote only --- */
+const dexCap = {};
+const dex = await body(await handleDexPaprikaToken(
+  { network: 'ethereum', tokenAddress: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2' }, 'test-key',
+  jsonFetch({
+    id: '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2', chain: 'ethereum',
+    name: 'Wrapped Ether', symbol: 'WETH',
+    summary: { price_usd: 3100.5, liquidity_usd: 1234567, fdv: 999 },
+  }, dexCap)));
+check('dexpaprika quote normalized, execution DISABLED',
+  dex.status === 200 && dex.json.data.state === 'QUOTE' && dex.json.data.priceUsd === 3100.5
+  && dex.json.data.execution === 'DISABLED' && dex.json.data.quoteOnly === true);
+check('dexpaprika free host (never api-pro), key is entire Authorization value',
+  dexCap.url.startsWith('https://api.dexpaprika.com/networks/ethereum/tokens/')
+  && !dexCap.url.includes('api-pro') && !dexCap.url.includes('test-key')
+  && dexCap.init.headers.Authorization === 'test-key'
+  && !JSON.stringify(dex.json).includes('test-key'));
+const dexNoData = await body(await handleDexPaprikaToken(
+  { network: 'solana', tokenAddress: 'So11111111111111111111111111111111111111112' }, 'test-key',
+  jsonFetch({ id: 'x', chain: 'solana', summary: {} }, null)));
+check('dexpaprika no price -> NO_DATA, price null never 0',
+  dexNoData.status === 200 && dexNoData.json.data.state === 'NO_DATA' && dexNoData.json.data.priceUsd === null);
+
+/* --- Alpha Vantage: quote + honest daily quota --- */
+const avCap = {};
+const av = await body(await handleAlphaVantageQuote({ symbol: 'ibm' }, 'test-key',
+  jsonFetch({ 'Global Quote': {
+    '01. symbol': 'IBM', '02. open': '250.00', '03. high': '255.00', '04. low': '249.00',
+    '05. price': '254.50', '06. volume': '123456', '07. latest trading day': '2026-12-15',
+    '08. previous close': '248.00', '09. change': '6.50', '10. change percent': '2.6209%',
+  } }, avCap)));
+check('alphavantage quote normalized to numbers, execution DISABLED',
+  av.status === 200 && av.json.data.price === 254.5 && av.json.data.changePercent === 2.6209
+  && av.json.data.execution === 'DISABLED' && !JSON.stringify(av.json).includes('test-key'));
+check('alphavantage GLOBAL_QUOTE only', avCap.url.includes('function=GLOBAL_QUOTE'));
+const avQuota = await body(await handleAlphaVantageQuote({ symbol: 'IBM' }, 'test-key',
+  jsonFetch({ Information: 'We have detected your API key and reached the daily limit.' }, null)));
+check('alphavantage quota body -> 429 RATE_LIMITED (25/day honest)',
+  avQuota.status === 429 && avQuota.json.error.code === 'RATE_LIMITED'
+  && /25 requests\/day/.test(avQuota.json.error.message));
+const avEmpty = await body(await handleAlphaVantageQuote({ symbol: 'ZZZZ' }, 'test-key',
+  jsonFetch({ 'Global Quote': {} }, null)));
+check('alphavantage empty quote -> NO_DATA, price null',
+  avEmpty.status === 200 && avEmpty.json.data.state === 'NO_DATA' && avEmpty.json.data.price === null);
+
+/* --- Finnhub: quote; all-zero row is NO_DATA, never $0 --- */
+const fhCap = {};
+const fh = await body(await handleFinnhubQuote({ symbol: 'aapl' }, 'test-key',
+  jsonFetch({ c: 260.1, d: 2.3, dp: 0.89, h: 262, l: 257, o: 258, pc: 257.8, t: 1765900000 }, fhCap)));
+check('finnhub quote normalized, execution DISABLED',
+  fh.status === 200 && fh.json.data.price === 260.1 && fh.json.data.previousClose === 257.8
+  && fh.json.data.execution === 'DISABLED');
+check('finnhub key in X-Finnhub-Token header only',
+  fhCap.init.headers['X-Finnhub-Token'] === 'test-key' && !fhCap.url.includes('test-key')
+  && !JSON.stringify(fh.json).includes('test-key'));
+const fhZero = await body(await handleFinnhubQuote({ symbol: 'ZZZZ' }, 'test-key',
+  jsonFetch({ c: 0, d: null, dp: null, h: 0, l: 0, o: 0, pc: 0, t: 0 }, null)));
+check('finnhub all-zero row -> NO_DATA, price null never $0',
+  fhZero.status === 200 && fhZero.json.data.state === 'NO_DATA' && fhZero.json.data.price === null);
+
+/* --- SerpApi: SERP read; error-key honesty --- */
+const serpCap = {};
+const serp = await body(await handleSerpApiSearch({ q: 'cockpit' }, 'test-key',
+  jsonFetch({
+    search_information: { total_results: 123000 },
+    organic_results: [
+      { position: 1, title: 'Result', link: 'https://example.com', snippet: 'snip', source: 'Example' },
+      { position: 2, title: 'Second', link: 'https://example.org' },
+    ],
+  }, serpCap)));
+check('serpapi results normalized + capped shape, key never in response',
+  serp.status === 200 && serp.json.data.state === 'RESULTS' && serp.json.data.results.length === 2
+  && serp.json.data.results[1].snippet === null && serp.json.data.reportedTotalResults === 123000
+  && !JSON.stringify(serp.json).includes('test-key'));
+check('serpapi search.json with allowlisted engine',
+  serpCap.url.startsWith('https://serpapi.com/search.json') && serpCap.url.includes('engine=google'));
+const serpQuota = await body(await handleSerpApiSearch({ q: 'x' }, 'test-key',
+  jsonFetch({ error: 'Your account has run out of searches.' }, null)));
+check('serpapi quota error -> 429 RATE_LIMITED (250/month honest)',
+  serpQuota.status === 429 && serpQuota.json.error.code === 'RATE_LIMITED'
+  && /250 searches\/month/.test(serpQuota.json.error.message));
+const serpNone = await body(await handleSerpApiSearch({ q: 'zzzznope' }, 'test-key',
+  jsonFetch({ error: "Google hasn't returned any results for this query." }, null)));
+check('serpapi no-results error -> NO_DATA with empty results',
+  serpNone.status === 200 && serpNone.json.data.state === 'NO_DATA' && serpNone.json.data.results.length === 0);
+
+/* --- upstream failure: static message, key never echoed --- */
+const boom = await body(await handleSerpApiSearch({ q: 'x' }, 'test-key',
+  async () => { throw new Error('network down at https://serpapi.com/search.json?api_key=test-key'); }));
+check('upstream failure message static, key never echoed',
+  boom.status === 502 && !JSON.stringify(boom.json).includes('test-key'));
+
+/* --- gateway wiring (static: dispatch, status, env names) --- */
+const proxy = readFileSync('netlify/functions/mti6-proxy.mjs', 'utf8');
+check('six new actions allowlisted + dispatched',
+  ['"groq.chat"', '"openweather.current"', '"dexpaprika.token"',
+   '"alphavantage.quote"', '"finnhub.quote"', '"serpapi.search"'].every((a) => proxy.includes(a))
+  && proxy.includes('handleGroqChat(payload, readNewApiKeys().groq)')
+  && proxy.includes('handleOpenWeatherCurrent(payload, readNewApiKeys().openweather)')
+  && proxy.includes('handleDexPaprikaToken(payload, readNewApiKeys().dexpaprika)')
+  && proxy.includes('handleAlphaVantageQuote(payload, readNewApiKeys().alphavantage)')
+  && proxy.includes('handleFinnhubQuote(payload, readNewApiKeys().finnhub)')
+  && proxy.includes('handleSerpApiSearch(payload, readNewApiKeys().serpapi)'));
+check('gateway.status reports six new configured booleans (presence only)',
+  ['groq: readNewApiKeys().groq !== null',
+   'openweather: readNewApiKeys().openweather !== null',
+   'dexpaprika: readNewApiKeys().dexpaprika !== null',
+   'alphavantage: readNewApiKeys().alphavantage !== null',
+   'finnhub: readNewApiKeys().finnhub !== null',
+   'serpapi: readNewApiKeys().serpapi !== null'].every((n) => proxy.includes(n)));
+check('canonical env names read literally, _KEY aliases as fallback',
+  ['env.MTI6_GROQ_API_KEY',
+   'env.MTI6_OPENWEATHER_API_KEY', 'env.MTI6_OPENWEATHER_KEY',
+   'env.MTI6_DEXPAPRIKA_API_KEY', 'env.MTI6_DEXPAPRIKA_KEY',
+   'env.MTI6_ALPHAVANTAGE_API_KEY', 'env.MTI6_ALPHAVANTAGE_KEY',
+   'env.MTI6_FINNHUB_API_KEY', 'env.MTI6_FINNHUB_KEY',
+   'env.MTI6_SERPAPI_API_KEY', 'env.MTI6_SERPAPI_KEY',
+   'env.MTI6_LIFI_API_KEY', 'env.MTI6_OPENAQ_API_KEY', 'env.MTI6_OPENAQ_KEY']
+    .every((n) => proxy.includes(n))
+  && proxy.includes('pick(env.MTI6_OPENWEATHER_API_KEY) || pick(env.MTI6_OPENWEATHER_KEY)')
+  && proxy.includes('pick(env.MTI6_OPENAQ_API_KEY) || pick(env.MTI6_OPENAQ_KEY)'));
+const mod = readFileSync('netlify/functions/mti6-proxy-newapis.mjs', 'utf8');
+check('newapis module: no execution surface, no key logging, no One Call/pro host',
+  !/sendTransaction|eth_sendRawTransaction|broadcastTransaction|console\.(log|error|warn)/.test(mod)
+  && !/onecall|api-pro\.dexpaprika/.test(mod.replace(/\/\/[^\n]*/g, ''))
+  && mod.includes('NOT_CONFIGURED'));
+
+/* --- client seams: wired but NOT_CONNECTED until tested --- */
+const S = await loadBundled('src/free-api-gateway-seams.ts', 'free-api-gateway-seams');
+check('all 8 seams gatewayWired yet NOT_CONNECTED/UNMEASURED/UNVERIFIED',
+  S.FREE_API_GATEWAY_SEAMS.length === 8
+  && S.FREE_API_GATEWAY_SEAMS.every((s) => s.gatewayWired === true
+    && s.state === 'NOT_CONNECTED' && s.healthState === 'UNMEASURED'
+    && s.verificationState === 'UNVERIFIED' && s.execution === 'DISABLED'
+    && S.gatewayReadState(s) === 'NO_DATA'));
+check('seam gateway methods match dispatched gateway actions',
+  S.FREE_API_GATEWAY_SEAMS.every((s) => proxy.includes(`"${s.gatewayMethod}"`)));
+check('duplicate-account seam not gateway-wired (suffixed env unread)',
+  S.duplicateAccountSeam(S.FREE_API_GATEWAY_SEAMS[0], 'Danieljrich169@gmail.com', 'RICH169').gatewayWired === false);
+check('seam validator clean', S.freeApiGatewayProblems().length === 0);
+
+report();

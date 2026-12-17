@@ -36,8 +36,8 @@ export const SettingsRoadmapPanel: React.FC = () => {
           <p className="mt-1 text-xs text-[#B8B8B8]">
             {ROADMAP_COUNTS.done}/{ROADMAP_COUNTS.items} done · {ROADMAP_COUNTS.inProgress} in
             progress · {ROADMAP_COUNTS.waitingOwner} waiting on Daniel · {ROADMAP_COUNTS.gated}{' '}
-            gated. At 90% we save everything everywhere
-            {ROADMAP_COUNTS.saveAt90Reached ? ' — 90% reached, save now.' : '.'}
+            gated. Push at 95% (Daniel tap), then save at 95% everywhere
+            {ROADMAP_COUNTS.saveAt95Reached ? ' — 95% reached, push then save.' : '.'}
           </p>
           <p className="mt-1 break-words font-mono text-[10px] leading-relaxed text-[#8B5CFF]">
             {ROADMAP_WORKFLOW.join(' → ')}

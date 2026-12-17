@@ -1,9 +1,11 @@
 # Screens Clean Adoption — declutter plan for all 25 screens
 
-Lane SCREENS, base `3bcdd02`. New record/plan layer only:
+Lane SCREENS, base `3bcdd02`. Record/plan layer:
 `src/screens-clean-adoption.ts` +
 `scripts/screens-clean-adoption-test.mjs` + this doc.
-No screen, route, deck, or Settings file was modified.
+Lane 1 controls-into-screens (base `6e1688a`) then adopted
+11 decks on-screen via `ScreenControlDeckStrip`; routes,
+deck contents, and the Settings host were not modified.
 
 ## What already exists (built on, not rebuilt)
 
@@ -22,8 +24,8 @@ No screen, route, deck, or Settings file was modified.
 | State | Meaning | Count |
 |---|---|---|
 | `SETTINGS_HOSTED` | The deck host itself (Settings only) | 1 |
-| `DECK_READY` | Deck exists + hosted in Settings; on-screen declutter not yet rendered/verified on that screen | 24 |
-| `ON_SCREEN_ADOPTED` | Deck rendered on the screen itself | 0 — not claimed |
+| `DECK_READY` | Deck exists + hosted in Settings; on-screen declutter not yet rendered/verified on that screen | 13 |
+| `ON_SCREEN_ADOPTED` | Deck rendered on the screen itself (`ScreenControlDeckStrip`, Lane 1 controls-into-screens) | 11 — code fact only, not rendered-verified |
 | `VERIFIED_CLEAN` | Owner-verified in Deploy Preview at 360px | 0 — not claimed |
 
 Code landing is never evidence of a clean rendered screen.
@@ -82,17 +84,17 @@ deck behind one tap, zoom-focus for detail) are
 | encyclopedia | Encyclopedia | DECK_READY | 6 | 3 | 3 | 0 | 0 |
 | security | Security World | DECK_READY | 7 | 6 | 1 | 1 | 0 |
 | settings | Settings World | SETTINGS_HOSTED | 8 | 5 | 3 | 0 | 1 |
-| cockpit-status | Cockpit Status | DECK_READY | 7 | 6 | 1 | 0 | 0 |
-| knowledge | Knowledge | DECK_READY | 6 | 3 | 3 | 1 | 0 |
-| mission-tasks | Mission Control Tasks | DECK_READY | 6 | 4 | 2 | 0 | 0 |
-| mission-projects | Mission Control Projects | DECK_READY | 6 | 4 | 2 | 1 | 0 |
-| resource-tracker | Resource Tracker | DECK_READY | 6 | 5 | 1 | 1 | 0 |
-| crypto-market | Crypto Market | DECK_READY | 7 | 5 | 2 | 1 | 0 |
-| bot-profile | Bot Profile | DECK_READY | 7 | 6 | 1 | 1 | 0 |
-| operations | Operations | DECK_READY | 6 | 3 | 3 | 1 | 0 |
-| accounts-finance | Accounts & Finance | DECK_READY | 6 | 5 | 1 | 1 | 1 |
-| web-bot-work | Web — Bot Work | DECK_READY | 6 | 5 | 1 | 2 | 0 |
-| data-analytics | Data Analytics | DECK_READY | 6 | 4 | 2 | 1 | 0 |
+| cockpit-status | Cockpit Status | ON_SCREEN_ADOPTED | 7 | 6 | 1 | 0 | 0 |
+| knowledge | Knowledge | ON_SCREEN_ADOPTED | 6 | 3 | 3 | 1 | 0 |
+| mission-tasks | Mission Control Tasks | ON_SCREEN_ADOPTED | 6 | 4 | 2 | 0 | 0 |
+| mission-projects | Mission Control Projects | ON_SCREEN_ADOPTED | 6 | 4 | 2 | 1 | 0 |
+| resource-tracker | Resource Tracker | ON_SCREEN_ADOPTED | 6 | 5 | 1 | 1 | 0 |
+| crypto-market | Crypto Market | ON_SCREEN_ADOPTED | 7 | 5 | 2 | 1 | 0 |
+| bot-profile | Bot Profile | ON_SCREEN_ADOPTED | 7 | 6 | 1 | 1 | 0 |
+| operations | Operations | ON_SCREEN_ADOPTED | 6 | 3 | 3 | 1 | 0 |
+| accounts-finance | Accounts & Finance | ON_SCREEN_ADOPTED | 6 | 5 | 1 | 1 | 1 |
+| web-bot-work | Web — Bot Work | ON_SCREEN_ADOPTED | 6 | 5 | 1 | 2 | 0 |
+| data-analytics | Data Analytics | ON_SCREEN_ADOPTED | 6 | 4 | 2 | 1 | 0 |
 | crypto-workspaces | Crypto Workspaces | DECK_READY | 6 | 4 | 2 | 1 | 0 |
 | money-radar | Money Radar | DECK_READY | 6 | 4 | 2 | 1 | 0 |
 | opportunity-dashboard | Opportunity Dashboard | DECK_READY | 6 | 4 | 2 | 1 | 0 |
@@ -102,9 +104,13 @@ Per-screen primary focus, plan, next step, and verification
 gate live in `SCREENS_CLEAN_ADOPTION` (module), so a future
 on-screen adoption lane executes against records, not prose.
 
-## Next step (not done here)
+## Next step
 
-Render each deck on its own screen behind one tap
-(screens family — its own authorized lane), then Daniel
-verifies at 360px in preview. Until then every non-host
-screen stays `DECK_READY`, honestly.
+Lane 1 (controls-into-screens) rendered the deck on 11
+screens behind one tap (`ScreenControlDeckStrip`:
+cockpit-status, knowledge, mission-tasks, mission-projects,
+resource-tracker, crypto-market, bot-profile, operations,
+accounts-finance, web-bot-work, data-analytics). The other
+13 non-host screens stay `DECK_READY`, honestly, until their
+own on-screen pass. Daniel verifies at 360px in preview
+before any `VERIFIED_CLEAN` claim.

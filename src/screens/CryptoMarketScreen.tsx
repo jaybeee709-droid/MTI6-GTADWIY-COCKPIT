@@ -24,6 +24,7 @@
 import React, { useRef, useState } from 'react';
 import { ChevronDown, Lock, RefreshCw, TrendingUp } from 'lucide-react';
 import { MonoLine, Panel, ScreenHeader } from './shared';
+import { ScreenControlDeckStrip } from './ScreenControlDeckStrip';
 import { MTI6_CHART } from '../tokens';
 import {
   fetchHistory,
@@ -236,6 +237,8 @@ export const CryptoMarketScreen: React.FC = () => {
           </div>
         </div>
       </section>
+
+      <ScreenControlDeckStrip screenId="crypto-market" />
 
       {/* 2 — THE TERMINAL GRID (per-tier layout, directive step 6) */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-[1fr_280px] xl:grid-cols-[220px_1fr_320px] 2xl:grid-cols-[220px_1fr_240px_240px_360px]">

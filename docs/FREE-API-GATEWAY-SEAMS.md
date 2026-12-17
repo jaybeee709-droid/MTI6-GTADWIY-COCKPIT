@@ -1,10 +1,19 @@
 # Free API Gateway Seams — Groq / OpenWeather / DexPaprika / Alpha Vantage / Finnhub / SerpApi / LI.FI / OpenAQ
 
-Lane API (base `3bcdd02`). Catalog/contract only:
+Lane API (base `3bcdd02`) catalog/contract:
 `src/free-api-gateway-seams.ts` + `scripts/free-api-gateway-seams-test.mjs`.
-No shared files touched, no pins changed, nothing wired into screens,
-router, registry, or the live gateway yet — integration is a later,
-separately verified step.
+**Update 2026-12-16 (Lane 2 GATEWAY-ACTIONS-NEW-APIS, base `6e1688a`):**
+gateway actions are now wired server-side for all 8 seams —
+`groq.chat`, `openweather.current`, `dexpaprika.token`,
+`alphavantage.quote`, `finnhub.quote`, `serpapi.search` in
+`netlify/functions/mti6-proxy-newapis.mjs`; `lifi.quote` +
+`openaq.locations` already in `mti6-proxy-freequeue.mjs`. Each answers
+**NOT_CONFIGURED** (503, nothing called upstream) until its key is
+placed; `gateway.status` reports configured booleans only, never
+values. Wired is **not** connected: seams stay NOT_CONNECTED /
+UNMEASURED / UNVERIFIED until a key is placed AND a gateway read test
+passes. Nothing is wired into screens. Suite:
+`scripts/gateway-new-apis-test.mjs`.
 
 ## State — honest, keys NOT yet
 
@@ -37,11 +46,12 @@ queue recorded shorter aliases for six providers
 (`MTI6_OPENWEATHER_KEY`, `MTI6_DEXPAPRIKA_KEY`,
 `MTI6_ALPHAVANTAGE_KEY`, `MTI6_FINNHUB_KEY`, `MTI6_SERPAPI_KEY`,
 `MTI6_OPENAQ_KEY`); each seam keeps that alias in
-`queueAliasEnvName` for reconciliation only. **Neither name is read
-by this module.** Before any key is placed, the integrator must pick
-ONE exact name the gateway actually reads and place the key
-dashboard-to-Netlify under that name only — keys never go in chat,
-code, or docs. Groq and LI.FI already match the queue exactly.
+`queueAliasEnvName`. **Reconciled 2026-12-16:** the canonical ONE
+name per provider is `MTI6_<PROVIDER>_API_KEY`; the gateway reads it
+first and accepts the `_KEY` alias as a fallback (CoinGecko
+precedent), so a key placed under either recorded name works. New
+placements use the canonical name, dashboard-to-Netlify only — keys
+never go in chat, code, or docs. Groq and LI.FI have no alias.
 
 ## Capability + fallback
 
