@@ -23,7 +23,7 @@ export function createFlashGate() {
       rec.used = true;
       if (halted) { log('REJECT', 'KILL_HALTED'); return { ok: false, reason: 'KILL_HALTED' }; }
       if (!forkSimPassed) { log('REJECT', 'FORK_SIM_NOT_PASSED'); return { ok: false, reason: 'FORK_SIM_NOT_PASSED' }; }
-      if (!(costUsd > 0) || spentUsd + costUsd > FLASH_GATE_CAP_USD) {
+      if (!Number.isFinite(costUsd) || !(costUsd > 0) || spentUsd + costUsd > FLASH_GATE_CAP_USD) {
         log('REJECT', 'CAP_EXCEEDED'); return { ok: false, reason: 'CAP_EXCEEDED' }; }
       spentUsd = Math.round((spentUsd + costUsd) * 100) / 100;
       log('AUTHORIZED_PAPER', `cost=${costUsd} spent=${spentUsd}`);
@@ -33,4 +33,48 @@ export function createFlashGate() {
     audit: () => audit.map((a) => ({ ...a })),
     /* No reset(): audit and spent can never be wiped in-process. */
   };
+}
+
+/* Durable gate: Netlify Blobs strong store, fail-closed.
+   State {halted,spentUsd,audit,tapHashes[]} persisted every mutation;
+   no reset. If store read/write fails -> REJECT, never authorize.
+   Tap issuance is NOT exposed by gateway dispatch (owner auth first). */
+export async function createDurableFlashGate(store) {
+  const KEY = 'flash-gate-v1';
+  let state = null;
+  try { state = await store.getJSON(KEY); } catch { state = null; }
+  if (!state || typeof state !== 'object') {
+    state = { halted: true, spentUsd: 0, audit: [], tapHashes: [] };
+    try { await store.setJSON(KEY, state); }
+    catch { return { status: () => ({ halted: true, durable: false, label: 'STORE_UNAVAILABLE_FAIL_CLOSED' }),
+      authorize: async () => ({ ok: false, reason: 'STORE_UNAVAILABLE_FAIL_CLOSED', executed: false }) }; }
+  }
+  const hash = (x) => createHash('sha256').update(x).digest('hex').slice(0, 16);
+  const log = (kind, detail) => state.audit.push({ seq: state.audit.length + 1, kind, detail,
+    prev: state.audit.length ? state.audit[state.audit.length-1].hash : 'GENESIS',
+    hash: hash((state.audit.length ? state.audit[state.audit.length-1].hash : 'GENESIS') + kind + detail) });
+  const save = async () => { await store.setJSON(KEY, state); };
+  return {
+    status: () => ({ halted: state.halted !== false, capUsd: FLASH_GATE_CAP_USD,
+      spentUsd: state.spentUsd, remainingUsd: Math.round((FLASH_GATE_CAP_USD-state.spentUsd)*100)/100,
+      auditEntries: state.audit.length, durable: true, label: 'PAPER_ONLY_DURABLE_HALTED' }),
+    async authorize({ tapId, costUsd, forkSimPassed }) {
+      const h = tapId ? hash(tapId) : '';
+      const idx = state.tapHashes.indexOf(h);
+      const reject = async (reason) => { log('REJECT', reason); try { await save(); } catch {} return { ok:false, reason, executed:false }; };
+      if (idx < 0) return reject('TAP_INVALID_OR_USED');
+      state.tapHashes.splice(idx, 1); // one-time, consumed even on reject
+      if (state.halted !== false) return reject('KILL_HALTED');
+      if (!forkSimPassed) return reject('FORK_SIM_NOT_PASSED');
+      if (!Number.isFinite(costUsd) || !(costUsd>0) || state.spentUsd+costUsd > FLASH_GATE_CAP_USD) return reject('CAP_EXCEEDED');
+      state.spentUsd = Math.round((state.spentUsd+costUsd)*100)/100;
+      log('AUTHORIZED_PAPER', `cost=${costUsd} spent=${state.spentUsd}`);
+      try { await save(); } catch { return { ok:false, reason:'STORE_UNAVAILABLE_FAIL_CLOSED', executed:false }; }
+      return { ok:true, spentUsd: state.spentUsd, executed:false, label:'PAPER_ONLY' };
+    },
+  };
+}
+export function flashGateStore() {
+  // Lazy import avoided: caller injects Blobs store (gateway dispatch).
+  return null;
 }

@@ -48,3 +48,22 @@ const sc=fairScore({name:'STAR',grossUsd:10,feesUsd:1,gasUsd:1,slippageUsd:1,pea
 t(sc.netUsd===7&&sc.drawdownPct===10&&sc.label==='PAPER','fair score net/drawdown');
 t(SCORECARD_RULES.some(r=>/not real money/.test(r)),'paper only rule');
 console.log(`fair-scorecard: ${n}/${n} passed`);
+// Fail-closed profit math: negative/NaN/Infinity never trade.
+for (const bad of [{dexFeeUsd:-100},{gasUsd:NaN},{slippageUsd:Infinity},{grossProfitUsd:NaN},{principalUsd:Infinity},{oracleAgeSec:-1},{liquidityUsd:NaN},{minNetUsd:NaN}]) {
+  t(F.evaluateFlashRoute({...base,...bad}).decision==='REJECT','fail-closed '+JSON.stringify(bad));
+}
+t(F.planGas(NaN,0,1,1).withinCap===false,'gas NaN fail-closed');
+t(F.nextNonce(-1,[])===-1,'nonce invalid');
+t(/before \+ premiums\[0\] \+ minProfit/.test(sol),'receiver principal not double-counted');
+t(!/before \+ owed \+ minProfit/.test(sol),'receiver old double-count gone');
+import { createDurableFlashGate } from '../netlify/functions/mti6-proxy-flash-gate.mjs';
+let saved=null; const mock={getJSON:async()=>saved,setJSON:async(k,v)=>{saved=JSON.parse(JSON.stringify(v))}};
+const dg=await createDurableFlashGate(mock);
+t(dg.status().durable===true&&dg.status().halted===true,'durable gate HALTED');
+t((await dg.authorize({tapId:'x',costUsd:1,forkSimPassed:true})).ok===false,'durable rejects forged');
+const broken=await createDurableFlashGate({getJSON:async()=>null,setJSON:async()=>{throw new Error('down')}});
+t(broken.status().label.includes('FAIL_CLOSED'),'store down fail-closed');
+import { CONNECTION_SEED } from '../src/connection-control-center.ts';
+t(CONNECTION_SEED.filter(r=>r.id.startsWith('flash')).length>=6,'CCC flash rows');
+t(CONNECTION_SEED.filter(r=>r.id.startsWith('flash')).every(r=>r.status!=='LIVE'),'CCC flash none LIVE');
+console.log(`flash-fixes: ${n}/${n} passed`);

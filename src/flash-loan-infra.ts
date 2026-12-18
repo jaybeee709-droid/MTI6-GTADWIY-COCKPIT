@@ -44,9 +44,17 @@ export interface FlashDecision {
   reasons:string[]; executed:false;
 }
 const r2=(n:number)=>Math.round(n*100)/100;
+const fin=(n:number)=>typeof n==='number'&&Number.isFinite(n);
+const nonNeg=(n:number)=>fin(n)&&n>=0;
 export function evaluateFlashRoute(i:FlashRouteInput):FlashDecision{
   const p=FLASH_PROVIDERS.find(x=>x.id===i.providerId);
   const reasons:string[]=[];
+  // Fail CLOSED: negative costs must never inflate net; NaN/Infinity
+  // comparisons are false, so validate every numeric input first.
+  if(!fin(i.principalUsd)||!fin(i.grossProfitUsd)) reasons.push('NON_FINITE_INPUT');
+  if(!nonNeg(i.dexFeeUsd)||!nonNeg(i.slippageUsd)||!nonNeg(i.gasUsd)) reasons.push('NEGATIVE_OR_NON_FINITE_COST');
+  if(!nonNeg(i.oracleAgeSec)||!nonNeg(i.liquidityUsd)) reasons.push('NEGATIVE_OR_NON_FINITE_MARKET_DATA');
+  if(i.minNetUsd!==undefined&&!nonNeg(i.minNetUsd)) reasons.push('INVALID_MIN_NET');
   if(!p) reasons.push('UNKNOWN_PROVIDER');
   if(i.killHalted) reasons.push('KILL_SWITCH_HALTED');
   if(!i.forkSimPassed) reasons.push('FORK_SIM_NOT_PASSED');
@@ -54,9 +62,9 @@ export function evaluateFlashRoute(i:FlashRouteInput):FlashDecision{
   if(i.liquidityUsd < i.principalUsd*1.2) reasons.push('LIQUIDITY_UNDER_120PCT_PRINCIPAL');
   if(i.oracleAgeSec>30) reasons.push('ORACLE_STALE_OVER_30S');
   if(p && p.feeBps===null) reasons.push('PROVIDER_FEE_UNMEASURED_READ_ONCHAIN');
-  const providerFeeUsd=p?.feeBps!=null?r2(i.principalUsd*p.feeBps/10000):0;
-  const totalCostUsd=r2(providerFeeUsd+i.dexFeeUsd+i.slippageUsd+i.gasUsd);
-  const netUsd=r2(i.grossProfitUsd-totalCostUsd);
+  const providerFeeUsd=p?.feeBps!=null&&fin(i.principalUsd)?r2(Math.max(0,i.principalUsd)*p.feeBps/10000):0;
+  const totalCostUsd=r2(providerFeeUsd+(nonNeg(i.dexFeeUsd)?i.dexFeeUsd:0)+(nonNeg(i.slippageUsd)?i.slippageUsd:0)+(nonNeg(i.gasUsd)?i.gasUsd:0));
+  const netUsd=fin(i.grossProfitUsd)?r2(i.grossProfitUsd-totalCostUsd):0;
   // $10 cap = max real loss exposure incl gas/fees, not principal (repaid atomically)
   if(totalCostUsd>FLASH_EXECUTION_CAP_USD) reasons.push('COST_OVER_$10_CAP');
   if(netUsd < (i.minNetUsd ?? 1)) reasons.push('NET_UNDER_MIN_$1_AFTER_ALL_COSTS');
@@ -73,14 +81,16 @@ export function rankFlashRoutes(inputs:FlashRouteInput[]){
 
 /* Nonce/gas manager (pure planning; no signer exists). */
 export function planGas(baseFeeGwei:number, priorityGwei:number, gasLimit:number, ethUsd:number){
-  const maxFeeGwei=baseFeeGwei*2+priorityGwei;
-  const worstUsd=r2((maxFeeGwei*1e-9)*gasLimit*ethUsd);
-  return {maxFeeGwei,priorityGwei,gasLimit,worstUsd,
-    withinCap:worstUsd<=FLASH_EXECUTION_CAP_USD,
+  const ok=nonNeg(baseFeeGwei)&&nonNeg(priorityGwei)&&nonNeg(gasLimit)&&nonNeg(ethUsd);
+  const maxFeeGwei=ok?baseFeeGwei*2+priorityGwei:0;
+  const worstUsd=ok?r2((maxFeeGwei*1e-9)*gasLimit*ethUsd):0;
+  return {maxFeeGwei,priorityGwei:ok?priorityGwei:0,gasLimit:ok?gasLimit:0,worstUsd,
+    withinCap:ok&&worstUsd<=FLASH_EXECUTION_CAP_USD,
     replacementBumpPct:12.5}; // >=10% bump rule for replacement tx
 }
 export function nextNonce(confirmed:number, pending:number[]){
-  let n=confirmed; const s=new Set(pending);
+  if(!Number.isSafeInteger(confirmed)||confirmed<0) return -1;
+  let n=confirmed; const s=new Set(pending.filter(x=>Number.isSafeInteger(x)&&x>=0));
   while(s.has(n)) n++; return n;
 }
 

@@ -20,7 +20,7 @@ abstract contract Mti6FlashReceiver {
 
     event FlashExecuted(address asset, uint256 amount, uint256 premium, uint256 profit);
     error NotOwner(); error NotPool(); error Locked(); error Deadline();
-    error RouterNotAllowed(); error ProfitTooLow(); error OverCap();
+    error RouterNotAllowed(); error ProfitTooLow(); error OverCap(); error BadArrays(); error TransferFailed();
 
     constructor(address _pool, uint256 _maxPrincipal) {
         owner = msg.sender; pool = _pool; maxPrincipal = _maxPrincipal;
@@ -39,6 +39,7 @@ abstract contract Mti6FlashReceiver {
         address[] calldata assets, uint256[] calldata amounts,
         uint256[] calldata premiums, address initiator, bytes calldata params
     ) external nonReentrant returns (bool) {
+        if (assets.length != 1 || amounts.length != 1 || premiums.length != 1) revert BadArrays();
         if (msg.sender != pool) revert NotPool();
         if (initiator != address(this)) revert NotOwner();
         (uint256 deadline, uint256 minProfit, address router) =
@@ -50,14 +51,14 @@ abstract contract Mti6FlashReceiver {
         _executeRoute(params);
         uint256 owed = amounts[0] + premiums[0];
         uint256 afterBal = IERC20(assets[0]).balanceOf(address(this));
-        if (afterBal < before + owed + minProfit) revert ProfitTooLow();
-        IERC20(assets[0]).approve(pool, owed); // exact approval, pulled by pool
-        emit FlashExecuted(assets[0], amounts[0], premiums[0], afterBal - before - owed);
+        if (afterBal < before + premiums[0] + minProfit) revert ProfitTooLow(); // before already includes principal
+        if (!IERC20(assets[0]).approve(pool, owed)) revert TransferFailed(); // exact approval, pulled by pool
+        emit FlashExecuted(assets[0], amounts[0], premiums[0], afterBal - before - premiums[0]);
         return true;
     }
     /// Rescue only owner, only idle funds (never during a loan: locked).
     function rescue(address token, uint256 amt) external onlyOwner {
         if (locked) revert Locked();
-        IERC20(token).transfer(owner, amt);
+        if (!IERC20(token).transfer(owner, amt)) revert TransferFailed();
     }
 }
