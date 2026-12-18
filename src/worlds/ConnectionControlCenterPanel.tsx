@@ -72,6 +72,43 @@ const RowCard: React.FC<{
   );
 };
 
+
+type Health = { guard?: { mode?: string }; meters?: { meters?: { providers?: { provider: string; usedToday: number; internalCapPerDay: number; truth: string }[] }; budgetStore?: { truth?: string }; healthHistory?: { at: string; action: string; decision: string }[] } };
+const HealthMeters: React.FC = () => {
+  const [h, setH] = useState<Health | null>(null);
+  const [err, setErr] = useState('');
+  const load = async () => {
+    try {
+      const r = await fetch('/api/mti6', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'gateway.status' }) });
+      const j = await r.json();
+      if (!j.ok) throw new Error('no');
+      setH(j.data); setErr('');
+    } catch { setErr('No answer — health UNMEASURED.'); }
+  };
+  const used = (h?.meters?.meters?.providers ?? []).filter((p) => p.usedToday > 0);
+  return (
+    <div className="rounded-2xl border border-white/10 bg-[#101010] p-5">
+      <h4 className="text-2xl font-bold" style={{ color: BLUE }}>Health + usage meters</h4>
+      <p className="mt-2 text-lg text-[#E8E8E8]">
+        Guard: {h?.guard?.mode ?? 'UNMEASURED'} (observe only, denies nothing).
+        Budget store: {h?.meters?.budgetStore?.truth ?? 'UNMEASURED'}.
+        Per-instance counts, never a hard cap.
+      </p>
+      <button type="button" onClick={load} className="mt-3 min-h-[56px] rounded-2xl px-6 text-xl font-bold text-black" style={{ background: BLUE }}>
+        Check health
+      </button>
+      {err && <p className="mt-2 text-lg text-[#FFD60A]">{err}</p>}
+      {h && (used.length
+        ? <ul className="mt-2 space-y-1 text-lg text-[#E8E8E8]">{used.map((p) => <li key={p.provider}>{p.provider}: {p.usedToday}/{p.internalCapPerDay} today · {p.truth}</li>)}</ul>
+        : <p className="mt-2 text-lg text-[#B8B8B8]">NO_DATA — no calls counted here yet.</p>)}
+      {h?.meters?.healthHistory?.length ? (
+        <ul className="mt-2 space-y-1 text-base text-[#B8B8B8]">
+          {h.meters.healthHistory.slice(0, 5).map((e, i) => <li key={i}>{e.at.slice(11, 19)} {e.action} {e.decision}</li>)}
+        </ul>) : null}
+    </div>
+  );
+};
+
 export const ConnectionControlCenterPanel: React.FC = () => {
   const nowIso = useMemo(() => new Date().toISOString(), []);
   const [area, setArea] = useState<ConnectionArea | 'ALL'>('ALL');
@@ -149,6 +186,7 @@ export const ConnectionControlCenterPanel: React.FC = () => {
         )}
       </div>
 
+      <HealthMeters />
       <details className="rounded-2xl border border-white/10 bg-[#101010] p-5">
         <summary className="min-h-[56px] cursor-pointer text-2xl font-bold" style={{ color: BLUE }}>
           Managers: registry, RPC, WebSocket, health, cost, vault, failover, security

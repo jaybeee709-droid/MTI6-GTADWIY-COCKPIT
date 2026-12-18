@@ -182,7 +182,7 @@ check('counts add up and read-to-me is plain, warns, lists taps', () => {
 });
 
 /* Panel source: big targets, read-to-me, no network */
-check('panel: >=56px targets, speech, text health, zero fetch/endpoints', () => {
+check('panel: >=56px targets, speech, health fetch gateway.status only on tap, no credentials', () => {
   const src = readFileSync(new URL('../src/worlds/ConnectionControlCenterPanel.tsx', import.meta.url), 'utf8');
   assert.match(src, /min-h-\[56px\]/);
   assert.match(src, /speechSynthesis/);
@@ -191,7 +191,10 @@ check('panel: >=56px targets, speech, text health, zero fetch/endpoints', () => 
   assert.match(src, /Search providers/);
   assert.match(src, /#00B7FF/);
   assert.match(src, /role="switch"/);
-  assert.ok(!/fetch\(|XMLHttpRequest|WebSocket\(/.test(src), 'no network in panel');
+  assert.match(src, /Health \+ usage meters/);
+  assert.match(src, /gateway\.status/);
+  assert.ok(!/XMLHttpRequest|WebSocket\(|Authorization|api[_-]?key/i.test(src), 'no credentials/sockets in panel');
+  assert.equal((src.match(/fetch\(/g) ?? []).length, 1, 'exactly one fetch: gateway.status on tap');
   const core = readFileSync(new URL('../src/connection-control-center.ts', import.meta.url), 'utf8');
   assert.ok(!/fetch\(|XMLHttpRequest|new WebSocket/.test(core), 'no network in core');
 });

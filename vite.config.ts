@@ -162,7 +162,7 @@ export default defineConfig({
         // paid for the boards (labels alone 1681.1 OVER at 14000;
         // cumulative 1679.5/1680 WITHIN at 60000). Re-measure
         // before raising more; budget never raised silently.
-        experimentalMinChunkSize: 60000,
+        experimentalMinChunkSize: 120000, // Do-all CCC health slice: 60000->120000 measured -0.5KB, entry/precache unchanged; budget never raised.
       },
     },
   },
