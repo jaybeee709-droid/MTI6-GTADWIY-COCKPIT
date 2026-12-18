@@ -193,8 +193,8 @@ export const PUBLIC_FEED_ENTRIES: PublicFeedEntry[] = [
     gatewayAction: 'cameras.windy', source: 'Windy Webcams API v3 (public webcams listed by Windy)',
     publicAuthorized: true, feedKind: 'WEBCAM_SNAPSHOT', seedFreshness: 'UNMEASURED',
     timestampRequired: true, access: 'SERVER_KEY_REQUIRED',
-    termsNote: 'Free key lives server-side in Netlify only. Free-tier image URLs expire after ~10 minutes (Windy docs, per checkout comment) — re-query for a fresh snapshot, never cache an expired frame as live. Respect each webcam owner terms as listed by Windy.',
-    coverageNote: 'Only webcams Windy publicly lists near the queried point; no listing = GAP. Configured state is UNMEASURED in this seed. Timelapse only after Daniel free-key tap.', rightsGate: 'BLOCKED_KEY_TAP',
+    termsNote: 'Gateway LIVE measured 2026-12-18. Terms wiring shipped: image links to Windy webcam page, visible "Webcams provided by windy.com — add a webcam" credit, API image URLs unmutated (no ?t=), ~10-min free-tier token then re-query, no-store/no cache/archive, SNAPSHOT + age from lastUpdatedOn, TIMELAPSE only on player link, never LIVE video. Terms checked 2026-12-18: api.windy.com/webcams/terms.',
+    coverageNote: 'Only webcams Windy publicly lists near the queried point; no listing = GAP. Webcams without a link-back are dropped.', rightsGate: 'PUBLIC_TERMS',
   },
 ];
 

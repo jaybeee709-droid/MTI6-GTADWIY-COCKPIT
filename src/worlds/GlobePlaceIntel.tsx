@@ -16,6 +16,11 @@ export function GlobePlaceIntel({ ctx }: { ctx: WorldGlobeCtx }) {
   // explicit panel refresh, never by polling.
   const gpsVersion = useGpsSnapshot();
   const gpsPosition = getPosition();
+  const sc = ctx.selectedCamera;
+  const windyAge = sc?.source === 'WINDY' && sc.updatedAt ? Math.max(0, Math.round((Date.now() - Date.parse(sc.updatedAt)) / 60000)) : null;
+  const camImg = sc ? (
+    <img key={ctx.camImgNonce} src={sc.source === 'WINDY' ? sc.imageUrl : `${sc.imageUrl}?t=${ctx.camImgNonce}`} alt={`Camera snapshot — ${sc.label}`} decoding="async" className="mt-1 w-full max-w-[320px] rounded border border-white/15" />
+  ) : null;
   const gpsNearby = useMemo(() => {
     if (!focusPoint) return { nodes: [] as { id: string; title: string; layer: string; lat: number; lon: number; dist: number }[], totalLocated: 0 };
     const { records, totalLocated } = collectLocatedRecords();
@@ -100,8 +105,7 @@ export function GlobePlaceIntel({ ctx }: { ctx: WorldGlobeCtx }) {
                 )}
               </p>
               <p className="font-mono text-[10px] leading-relaxed text-[#B8B8B8]">
-                Products, orders and deliveries are not in OpenStreetMap — they arrive with a
-                business integration, not a map query.
+                Products/orders/deliveries are not in OpenStreetMap.
               </p>
             </div>
           )}
@@ -141,7 +145,7 @@ export function GlobePlaceIntel({ ctx }: { ctx: WorldGlobeCtx }) {
               <p className="font-mono text-[10px] leading-relaxed text-[#B8B8B8]">
                 <span className="text-white">{ctx.selectedCamera.label}</span>
                 {' '}· SOURCE: <span className="text-white">{ctx.selectedCamera.source}</span>
-                {ctx.selectedCamera.detail !== null && (
+                {ctx.selectedCamera.detail !== null && ctx.selectedCamera.source !== 'WINDY' && (
                   <>
                     {' '}· <span className="text-white">{ctx.selectedCamera.detail}</span>
                   </>
@@ -150,32 +154,31 @@ export function GlobePlaceIntel({ ctx }: { ctx: WorldGlobeCtx }) {
               {ctx.selectedCamera.openLabel !== null || ctx.selectedCamera.imageUrl.startsWith('http://') ? (
                 <p className="mt-1 font-mono text-[10px] leading-relaxed text-[#B8B8B8]">
                   {ctx.selectedCamera.openLabel === 'OPEN VIDEO'
-                    ? 'THIS FEED SERVES VIDEO, NOT STILLS — IT OPENS IN A NEW TAB.'
+                    ? 'VIDEO FEED — OPENS IN A NEW TAB.'
                     : ctx.selectedCamera.openLabel === 'OPEN CAMERA FEED'
-                      ? 'THIS FEED IS A LIVE CAMERA STREAM — IT OPENS IN A NEW TAB.'
-                      : 'SNAPSHOT OPENS IN A NEW TAB — THIS FEED SERVES IMAGES OVER PLAIN HTTP, WHICH A SECURE PAGE CANNOT SHOW INLINE.'}{' '}
+                      ? 'LIVE CAMERA STREAM — OPENS IN A NEW TAB.'
+                      : 'SNAPSHOT OPENS IN A NEW TAB (PLAIN HTTP).'}{' '}
                   <a href={ctx.selectedCamera.imageUrl} target="_blank" rel="noreferrer" className="font-semibold text-white underline decoration-[#00B7FF] underline-offset-2">
                     {ctx.selectedCamera.openLabel ?? 'OPEN SNAPSHOT'}
                   </a>
                 </p>
               ) : (
                 <>
-                  <img
-                    key={ctx.camImgNonce}
-                    src={`${ctx.selectedCamera.imageUrl}?t=${ctx.camImgNonce}`}
-                    alt={`Traffic camera snapshot — ${ctx.selectedCamera.label}`}
-                    decoding="async"
-                    className="mt-1 w-full max-w-[320px] rounded border border-white/15"
-                  />
+                  {sc?.source === 'WINDY' && sc.detail ? (
+                    <a href={sc.detail} target="_blank" rel="noreferrer">{camImg}</a>
+                  ) : camImg}
                   <p className="mt-1 font-mono text-[10px] leading-relaxed text-[#B8B8B8]">
                     A STILL IMAGE — NOT VIDEO.{' '}
-                    {ctx.selectedCamera.source === 'WINDY' && (
-                      <>WINDY — IMAGE URLS EXPIRE ~10 MIN AFTER FETCH (FREE TIER); RE-QUERY CAMERAS FOR A FRESH SNAPSHOT.{' '}
-                      </>
+                    {sc?.source === 'WINDY' && (
+                      <>SNAPSHOT{windyAge !== null ? ` · ${windyAge} MIN OLD${windyAge > 20 ? ' · STALE' : ''}` : ' · AGE UNKNOWN'} — NOT LIVE VIDEO. Webcams provided by{' '}
+                        <a href="https://www.windy.com/" target="_blank" rel="noreferrer" className="text-white underline">windy.com</a>
+                        {' '}— <a href="https://www.windy.com/webcams/add" target="_blank" rel="noreferrer" className="text-white underline">add a webcam</a>.
+                        {sc.timelapseUrl && <> <a href={sc.timelapseUrl} target="_blank" rel="noreferrer" className="text-white underline">TIMELAPSE (NOT LIVE VIDEO)</a></>}
+                        {' '}</>
                     )}
                     <button
                       type="button"
-                      onClick={() => ctx.setCamImgNonce((n) => n + 1)}
+                      onClick={() => (sc?.source === 'WINDY' ? ctx.queryCameras() : ctx.setCamImgNonce((n) => n + 1))}
                       className="font-semibold text-white underline decoration-[#00B7FF] underline-offset-2"
                     >
                       REFRESH SNAPSHOT

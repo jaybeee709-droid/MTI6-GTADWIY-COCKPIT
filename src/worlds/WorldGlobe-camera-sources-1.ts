@@ -127,10 +127,10 @@ export const fetchWindy = async (centre: CameraCentre): Promise<CameraFetchResul
       const id = typeof c.id === 'string' ? c.id : null;
       const title = typeof c.title === 'string' ? c.title : null;
       const imageUrl = typeof c.imageUrl === 'string' ? c.imageUrl : null;
-      if (lat === null || lon === null || !id || !title || !imageUrl) continue;
+      const url = typeof c.linkBackUrl === 'string' ? c.linkBackUrl : null;
+      if (lat === null || lon === null || !id || !title || !imageUrl || !url) continue;
       const dist = haversineM(centre.lat, centre.lon, lat, lon);
       if (dist > CAMERA_MAX_DIST_M) continue;
-      const url = typeof c.url === 'string' ? c.url : null;
       out.push({
         rec: {
           id: `cam-windy-${id}`,
@@ -142,6 +142,8 @@ export const fetchWindy = async (centre: CameraCentre): Promise<CameraFetchResul
           source: 'WINDY',
           detail: url,
           openLabel: null,
+          updatedAt: typeof c.updatedAt === 'string' ? c.updatedAt : null,
+          timelapseUrl: typeof c.timelapseUrl === 'string' ? c.timelapseUrl : null,
         },
         dist,
       });

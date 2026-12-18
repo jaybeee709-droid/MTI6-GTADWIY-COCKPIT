@@ -35,7 +35,7 @@ export function useGlobeCameras({ mapView }: { mapView: MapViewReport }) {
     if (covering.length === 0) {
       setCameraQuery({
         state: 'ok',
-        message: `NO_DATA — NO CAMERA SOURCE COVERS THIS AREA — COVERAGE SO FAR: ${CAMERA_COVERAGE_LINE}. MOVE THE MAP INTO A COVERED AREA TO SEE CAMERAS.`,
+        message: `NO_DATA — NO SOURCE COVERS THIS AREA. COVERAGE: ${CAMERA_COVERAGE_LINE}.`,
         fetchedAt: Date.now(),
       });
       setCameraMarkers([]);
@@ -61,10 +61,11 @@ export function useGlobeCameras({ mapView }: { mapView: MapViewReport }) {
     const records: Record<string, CameraRecord> = {};
     for (const k of kept) records[k.rec.id] = k.rec;
     setCameraRecords(records);
+    setSelectedCamera((prev) => (prev ? records[prev.id] ?? prev : prev));
     if (kept.length === 0) {
       setCameraQuery({
         state: 'ok',
-        message: `NO_DATA (MEASURED EMPTY) — NO CAMERAS WITHIN 50 KM — ${perSource.join(' · ')}. COVERAGE SO FAR: ${CAMERA_COVERAGE_LINE}.`,
+        message: `NO_DATA (MEASURED EMPTY) — NONE WITHIN 50 KM — ${perSource.join(' · ')}. COVERAGE: ${CAMERA_COVERAGE_LINE}.`,
         fetchedAt: Date.now(),
       });
       return;

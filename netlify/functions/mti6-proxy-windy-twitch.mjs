@@ -76,7 +76,7 @@ export async function handleCamerasWindy(payload, apiKey) {
     return windyFail("NOT_CONFIGURED", "No Windy API key is configured on the server (Netlify MTI6_WINDY_API_KEY).", 503);
   }
   const params = new URLSearchParams({
-    include: "images,location,urls",
+    include: "images,location,urls,player",
     nearby: validated.lat + "," + validated.lon + "," + validated.radiusKm,
     limit: String(validated.limit),
     offset: "0"
@@ -123,15 +123,25 @@ export async function handleCamerasWindy(payload, apiKey) {
       : current && typeof current.icon === "string" && current.icon.length > 0 ? current.icon
       : daylight && typeof daylight.preview === "string" && daylight.preview.length > 0 ? daylight.preview : null;
     const urls = w.urls && typeof w.urls === "object" ? w.urls : null;
-    const url = urls && typeof urls.detail === "string" && urls.detail.length > 0 ? urls.detail : null;
-    if (!id || !title || lat === null || lon === null || !imageUrl) continue;
+    const player = w.player && typeof w.player === "object" ? w.player : null;
+    const day = player && player.day && typeof player.day === "object" ? player.day : null;
+    const str = (v) => typeof v === "string" && v.startsWith("https://") ? v : null;
+    // Windy terms: every image links to its webcam page or timelapse
+    // player. No link-back = no image (fail closed, drop the webcam).
+    const linkBackUrl = str(urls && urls.detail) || str(day && day.link);
+    const timelapseUrl = str(day && day.embed) || str(urls && urls.player);
+    const updatedAt = typeof w.lastUpdatedOn === "string" && Number.isFinite(Date.parse(w.lastUpdatedOn)) ? w.lastUpdatedOn : null;
+    if (!id || !title || lat === null || lon === null || !imageUrl || !linkBackUrl) continue;
     webcams.push({
       id,
       title,
       lat,
       lon,
       imageUrl,
-      url,
+      url: linkBackUrl,
+      linkBackUrl,
+      timelapseUrl,
+      updatedAt,
       status: typeof w.status === "string" && w.status.length > 0 ? w.status : null
     });
     if (webcams.length >= validated.limit) break;
@@ -139,6 +149,12 @@ export async function handleCamerasWindy(payload, apiKey) {
   return envelope(true, "windy", {
     webcams,
     imageValidityMinutes: WINDY_IMAGE_VALIDITY_MINUTES,
+    attributionText: "Webcams provided by windy.com \u2014 add a webcam",
+    attributionUrl: "https://www.windy.com/",
+    addWebcamUrl: "https://www.windy.com/webcams/add",
+    termsUrl: "https://api.windy.com/webcams/terms",
+    mediaKind: "SNAPSHOT_TIMELAPSE_NOT_LIVE_VIDEO",
+    noStore: true,
     imageNote: "Image URLs are valid about 10 minutes on the free tier (Windy docs) — re-query for a fresh snapshot instead of caching them."
   }, null, 200);
 }

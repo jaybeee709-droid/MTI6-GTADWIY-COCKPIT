@@ -306,6 +306,9 @@ export interface CameraRecord {
   // (Montgomery County TX). Plain-HTTP images also render as
   // links, with the label 'OPEN SNAPSHOT'.
   openLabel: string | null;
+  // Windy only: source update time + timelapse player (never live video).
+  updatedAt?: string | null;
+  timelapseUrl?: string | null;
 }
 
 /** Map centre passed to camera fetchers (they were closures over mapView). */

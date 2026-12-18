@@ -46,7 +46,7 @@ export const CAMERA_SOURCES: { id: 'nycdot' | 'caltrans' | 'gdot' | 'tfl' | 'fl5
 ];
 
 export const CAMERA_COVERAGE_LINE =
-  'NEW YORK CITY + CALIFORNIA + GEORGIA + FLORIDA + KENTUCKY + OREGON + IOWA + ILLINOIS + WASHINGTON + MISSOURI + MARYLAND + TEXAS (STATEWIDE) + COLORADO + HAWAII + LOUISIANA (BATON ROUGE) + UTAH (10 FEATURED) + MINNESOTA + INDIANA + KANSAS + MASSACHUSETTS + NEBRASKA + LONDON + ONTARIO + NEW ZEALAND + WINDY WEBCAMS (WORLDWIDE)';
+  'NYC + CA + GA + FL + KY + OR + IA + IL + WA + MO + MD + TX + CO + HI + LA + UT + MN + IN + KS + MA + NE + LONDON + ONTARIO + NZ + WINDY (WORLDWIDE)';
 
 /** One camera source from the registry. */
 export type CameraSource = (typeof CAMERA_SOURCES)[number];
