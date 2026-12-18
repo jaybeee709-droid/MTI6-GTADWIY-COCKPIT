@@ -1,0 +1,119 @@
+// MTI6 Coinbase CDP view-only seam (2026-12-18, Daniel "Do all").
+// Env-name conflict FIXED in code: canonical names are MTI6_-prefixed
+// (place these); unprefixed COINBASE_CDP_* names from lane drafts are
+// read as backward fallback only, so a key placed under either works.
+//   MTI6_COINBASE_CDP_API_KEY_NAME      (fallback COINBASE_CDP_API_KEY_NAME)
+//   MTI6_COINBASE_CDP_API_PRIVATE_KEY   (fallback COINBASE_CDP_API_PRIVATE_KEY)
+//   MTI6_COINBASE_PORTFOLIO_UUID        (optional, fallback COINBASE_PORTFOLIO_UUID)
+//   MTI6_COINBASE_VIEW_ONLY=1           (hard gate; fallback COINBASE_VIEW_ONLY)
+// Server-side only, names/presence only — values never logged/echoed.
+// GET-only allowlist, scope proof (can_view && !can_trade &&
+// !can_transfer) before any account data, execution DISABLED,
+// wallets watch-only. Truth: NOT_CONNECTED until a view-only key is
+// verified AND a GET succeeds. JWT minting is injected by the
+// gateway; without it this seam refuses honestly (no fake data).
+
+import { envelope } from "./mti6-proxy-shared.mjs";
+
+export const COINBASE_ENV_CANONICAL = [
+  "MTI6_COINBASE_CDP_API_KEY_NAME",
+  "MTI6_COINBASE_CDP_API_PRIVATE_KEY",
+  "MTI6_COINBASE_PORTFOLIO_UUID",
+  "MTI6_COINBASE_VIEW_ONLY",
+];
+
+export function readCoinbaseConfig(env = {}) {
+  const pick = (v) => (typeof v === "string" && v.trim() ? v.trim() : null);
+  const keyName = pick(env.MTI6_COINBASE_CDP_API_KEY_NAME) || pick(env.COINBASE_CDP_API_KEY_NAME);
+  const privateKey = pick(env.MTI6_COINBASE_CDP_API_PRIVATE_KEY) || pick(env.COINBASE_CDP_API_PRIVATE_KEY);
+  const portfolioUuid = pick(env.MTI6_COINBASE_PORTFOLIO_UUID) || pick(env.COINBASE_PORTFOLIO_UUID);
+  const viewOnly = (env.MTI6_COINBASE_VIEW_ONLY ?? env.COINBASE_VIEW_ONLY) === "1";
+  return {
+    keyName, privateKey, portfolioUuid, viewOnly,
+    configured: Boolean(keyName && privateKey && viewOnly),
+    canonicalNames: COINBASE_ENV_CANONICAL,
+  };
+}
+
+export const COINBASE_ALLOWLIST = [
+  /^\/api\/v3\/brokerage\/key_permissions$/,
+  /^\/api\/v3\/brokerage\/accounts$/,
+  /^\/api\/v3\/brokerage\/accounts\/[A-Za-z0-9-]+$/,
+  /^\/api\/v3\/brokerage\/portfolios$/,
+  /^\/api\/v3\/brokerage\/portfolios\/[A-Za-z0-9-]+$/,
+  /^\/api\/v3\/brokerage\/orders\/historical\/(batch|fills)$/,
+  /^\/api\/v3\/brokerage\/transaction_summary$/,
+  /^\/api\/v3\/brokerage\/products$/,
+  /^\/api\/v3\/brokerage\/products\/[A-Za-z0-9-]+$/,
+  /^\/api\/v3\/brokerage\/products\/[A-Za-z0-9-]+\/ticker$/,
+];
+const BANNED = /(convert|move_funds|sweeps|allocate|withdraw|transfer|deposit|addresses|preview|payment_methods|cfm|intx)/i;
+
+export function assertCoinbaseGetOnly(method, path) {
+  if (method !== "GET")
+    throw Object.assign(new Error("SCOPE_REFUSED: non-GET banned"), { code: "SCOPE_REFUSED" });
+  const p = String(path).split("?")[0];
+  if (BANNED.test(p) || !COINBASE_ALLOWLIST.some((r) => r.test(p)))
+    throw Object.assign(new Error("SCOPE_REFUSED: path not allowlisted"), { code: "SCOPE_REFUSED" });
+  return p;
+}
+
+export function assertCoinbaseViewOnlyScope(perms) {
+  if (!perms || perms.can_view !== true || perms.can_trade !== false || perms.can_transfer !== false)
+    throw Object.assign(new Error("SCOPE_REFUSED: key is not view-only"), { code: "SCOPE_REFUSED" });
+  return true;
+}
+
+async function coinbaseGet({ path, fetchImpl, mintJwt, config }) {
+  const p = assertCoinbaseGetOnly("GET", path);
+  const jwt = await mintJwt("GET", p); // gateway-side only, never logged/returned
+  const res = await fetchImpl("https://api.coinbase.com" + p, {
+    method: "GET", headers: { Authorization: "Bearer " + jwt },
+  });
+  if (res.status === 429)
+    throw Object.assign(new Error("RATE_LIMITED: 429 — stop, do not retry"), { code: "RATE_LIMITED", status: 429 });
+  if (!res.ok)
+    throw Object.assign(new Error("ERROR: upstream " + res.status), { code: "ERROR", status: res.status });
+  return res.json();
+}
+
+/** coinbase.viewOnly — scope-proofed account read. Without config
+ *  or injected JWT minter: NOT_CONFIGURED/NOT_CONNECTED, zero calls. */
+export async function handleCoinbaseViewOnly(payload, config, deps = {}) {
+  const cfg = config || readCoinbaseConfig({});
+  if (!cfg.viewOnly || !cfg.keyName || !cfg.privateKey) {
+    return envelope(false, "coinbase", null, {
+      code: "NOT_CONFIGURED",
+      message: "Coinbase view-only is OFF: place MTI6_COINBASE_CDP_API_KEY_NAME + MTI6_COINBASE_CDP_API_PRIVATE_KEY and MTI6_COINBASE_VIEW_ONLY=1 in Netlify (Deploy Previews) after the secure view-only scope check. Truth: NOT_CONNECTED.",
+    }, 503);
+  }
+  if (typeof deps.fetchImpl !== "function" || typeof deps.mintJwt !== "function") {
+    return envelope(false, "coinbase", null, {
+      code: "NOT_CONNECTED",
+      message: "Coinbase env slots present but gateway JWT minting is not wired yet; no call made, no balance invented. Truth: NOT_CONNECTED.",
+    }, 503);
+  }
+  try {
+    const perms = await coinbaseGet({ path: "/api/v3/brokerage/key_permissions", ...deps, config: cfg });
+    assertCoinbaseViewOnlyScope(perms); // proof BEFORE any account data
+    const accounts = await coinbaseGet({ path: "/api/v3/brokerage/accounts", ...deps, config: cfg });
+    const rows = Array.isArray(accounts && accounts.accounts) ? accounts.accounts : [];
+    return envelope(true, "coinbase", {
+      state: rows.length ? "LIVE" : "NO_DATA",
+      viewOnly: true, execution: "DISABLED",
+      accountCount: rows.length,
+      accounts: rows.slice(0, 50).map((a) => ({
+        uuid: typeof a.uuid === "string" ? a.uuid : null,
+        name: typeof a.name === "string" ? a.name : null,
+        currency: typeof a.currency === "string" ? a.currency : null,
+        available: a.available_balance && typeof a.available_balance.value === "string" ? a.available_balance.value : null,
+        hold: a.hold && typeof a.hold.value === "string" ? a.hold.value : null,
+      })),
+      note: "Coinbase view-only balances as reported; watch-only, execution DISABLED. Null = UNKNOWN, never zero.",
+    }, null, 200);
+  } catch (e) {
+    const code = e && e.code ? e.code : "ERROR";
+    return envelope(false, "coinbase", null, { code, message: String(e && e.message || "Coinbase error") },
+      code === "RATE_LIMITED" ? 429 : code === "SCOPE_REFUSED" ? 403 : 502);
+  }
+}

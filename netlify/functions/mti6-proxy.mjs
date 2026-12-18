@@ -163,6 +163,7 @@ import { handleOsmGeocode, handleOsmReverse } from "./mti6-proxy-osm.mjs";
 import { handleArrowSpaceSearch } from "./mti6-proxy-arrowspace.mjs";
 import { decide as guardDecide, createMemoryStore as createGuardStore } from "./mti6-proxy-guard.mjs";
 import { createBudgetStore, metersStatus } from "./mti6-proxy-meters.mjs";
+import { handleCoinbaseViewOnly, readCoinbaseConfig } from "./mti6-proxy-coinbase.mjs";
 import { handleGithubRepoIntel } from "./mti6-proxy-github.mjs";
 import { handleJupiterQuote } from "./mti6-proxy-jupiter.mjs";
 import { handleSolanaBalance, handleSolanaTokenAccounts, handleSolanaNetworkStatus } from "./mti6-proxy-helius.mjs";
@@ -533,6 +534,22 @@ function readOsmConfig() {
   return { contact: pick(env.MTI6_OSM_CONTACT), referer: pick(env.MTI6_OSM_REFERER) };
 }
 
+// Literal env reads for Coinbase view-only (canonical MTI6_COINBASE_CDP_*,
+// backward COINBASE_CDP_* fallback). Presence only in gateway.status.
+function readCoinbaseEnv() {
+  const env = typeof process !== "undefined" && process.env ? process.env : {};
+  return readCoinbaseConfig({
+    MTI6_COINBASE_CDP_API_KEY_NAME: env.MTI6_COINBASE_CDP_API_KEY_NAME,
+    COINBASE_CDP_API_KEY_NAME: env.COINBASE_CDP_API_KEY_NAME,
+    MTI6_COINBASE_CDP_API_PRIVATE_KEY: env.MTI6_COINBASE_CDP_API_PRIVATE_KEY,
+    COINBASE_CDP_API_PRIVATE_KEY: env.COINBASE_CDP_API_PRIVATE_KEY,
+    MTI6_COINBASE_PORTFOLIO_UUID: env.MTI6_COINBASE_PORTFOLIO_UUID,
+    COINBASE_PORTFOLIO_UUID: env.COINBASE_PORTFOLIO_UUID,
+    MTI6_COINBASE_VIEW_ONLY: env.MTI6_COINBASE_VIEW_ONLY,
+    COINBASE_VIEW_ONLY: env.COINBASE_VIEW_ONLY,
+  });
+}
+
 export default async (req) => {
   if (req.method !== "POST") {
     return fail("METHOD_NOT_ALLOWED", "POST required.", 405);
@@ -590,8 +607,8 @@ export default async (req) => {
     case "gateway.status": {
       const star = readStarConfig();
       return envelope(true, "gateway", {
-        providers: ["transitland", "star", "coingecko", "geoapify", "locationiq", "adsb.lol", "nycdot", "gdacs", "caltrans", "maryland", "louisiana", "utah", "windy", "twitch", "frankfurter", "alchemy", "etherscan", "github", "jupiter", "helius", "coinmarketcap", "lifi", "relay", "openaq", "nasa-firms", "groq", "openweather", "dexpaprika", "alphavantage", "finnhub", "serpapi", "sovereign", "acquisition", "netlify-blobs", "cloudflare-doh", "openstreetmap", "arrowspace"],
-        actions: ["gateway.status", "gateway.ping", "transit.stopsNear", "transit.departures", "star.chat", "star.providers", "market.prices", "geo.geocode", "flights.nearby", "cameras.nyc", "disasters.gdacs", "cameras.california", "cameras.maryland", "cameras.louisiana", "cameras.utah", "cameras.windy", "streams.twitch", "crypto.simplePrice", "crypto.coinMarkets", "crypto.coin", "crypto.marketChart", "crypto.search", "appLock.status", "appLock.verify", "browser.fetch", "fx.rates", "onchain.nativeBalance", "github.repoIntel", "solana.jupiterQuote", "solana.balance", "solana.tokenAccounts", "solana.networkStatus", "rpc.federation", "cmc.keyInfo", "cmc.quotesLatest", "cmc.listingsLatest", "cmc.globalMetrics", "lifi.quote", "relay.quote", "openaq.locations", "nasa.firmsArea", "groq.chat", "openweather.current", "dexpaprika.token", "alphavantage.quote", "finnhub.quote", "serpapi.search", "sovereign.permissions", "sovereign.route", "sovereign.health", "sovereign.cache", "sovereign.prices", "acquisition.priority", "acquisition.vault", "acquisition.harvesters", "acquisition.archive", "acquisition.policy", "acquisition.cache", "acquisition.refresh", "bots.tick", "bots.serverStatus", "bots.serverRuns", "dns.lookup", "osm.geocode", "osm.reverse", "arrowspace.search"],
+        providers: ["transitland", "star", "coingecko", "geoapify", "locationiq", "adsb.lol", "nycdot", "gdacs", "caltrans", "maryland", "louisiana", "utah", "windy", "twitch", "frankfurter", "alchemy", "etherscan", "github", "jupiter", "helius", "coinmarketcap", "lifi", "relay", "openaq", "nasa-firms", "groq", "openweather", "dexpaprika", "alphavantage", "finnhub", "serpapi", "sovereign", "acquisition", "netlify-blobs", "cloudflare-doh", "openstreetmap", "arrowspace", "coinbase"],
+        actions: ["gateway.status", "gateway.ping", "transit.stopsNear", "transit.departures", "star.chat", "star.providers", "market.prices", "geo.geocode", "flights.nearby", "cameras.nyc", "disasters.gdacs", "cameras.california", "cameras.maryland", "cameras.louisiana", "cameras.utah", "cameras.windy", "streams.twitch", "crypto.simplePrice", "crypto.coinMarkets", "crypto.coin", "crypto.marketChart", "crypto.search", "appLock.status", "appLock.verify", "browser.fetch", "fx.rates", "onchain.nativeBalance", "github.repoIntel", "solana.jupiterQuote", "solana.balance", "solana.tokenAccounts", "solana.networkStatus", "rpc.federation", "cmc.keyInfo", "cmc.quotesLatest", "cmc.listingsLatest", "cmc.globalMetrics", "lifi.quote", "relay.quote", "openaq.locations", "nasa.firmsArea", "groq.chat", "openweather.current", "dexpaprika.token", "alphavantage.quote", "finnhub.quote", "serpapi.search", "sovereign.permissions", "sovereign.route", "sovereign.health", "sovereign.cache", "sovereign.prices", "acquisition.priority", "acquisition.vault", "acquisition.harvesters", "acquisition.archive", "acquisition.policy", "acquisition.cache", "acquisition.refresh", "bots.tick", "bots.serverStatus", "bots.serverRuns", "dns.lookup", "osm.geocode", "osm.reverse", "arrowspace.search", "coinbase.viewOnly"],
         providersConfigured: {
           transitland: readTransitlandKey() !== null,
           star: star.configured,
@@ -630,7 +647,8 @@ export default async (req) => {
           serverBots: true,
           cloudflareDoh: true,
           openstreetmap: readOsmConfig().contact !== null,
-          arrowspace: false
+          arrowspace: false,
+          coinbase: readCoinbaseEnv().configured
         },
         star: { configured: star.configured, model: star.configured ? star.model : null },
         controlPlane: { authEnforced: CONTROL_PLANE_AUTH_ENFORCED, jwtRequired: CONTROL_PLANE_AUTH_ENFORCED },
@@ -940,6 +958,10 @@ export default async (req) => {
     case "acquisition.refresh": {
       const payload = body.payload === undefined ? {} : body.payload;
       return handleAcquisitionRefresh(payload);
+    }
+    case "coinbase.viewOnly": {
+      const payload = body.payload === undefined ? {} : body.payload;
+      return handleCoinbaseViewOnly(payload, readCoinbaseEnv());
     }
     case "bots.tick": {
       const payload = body.payload === undefined ? {} : body.payload;

@@ -37,7 +37,7 @@ export const ACTION_TIERS = {
   "cmc.globalMetrics": "keyed", "crypto.simplePrice": "keyed", "crypto.coinMarkets": "keyed",
   "crypto.coin": "keyed", "crypto.marketChart": "keyed", "crypto.search": "keyed",
   "market.prices": "keyed", "geo.geocode": "keyed", "dexpaprika.token": "keyed",
-  "openaq.locations": "keyed", "serpapi.search": "keyed", "nasa.firmsArea": "keyed",
+  "openaq.locations": "keyed", "coinbase.viewOnly": "keyed", "serpapi.search": "keyed", "nasa.firmsArea": "keyed",
   "transit.stopsNear": "keyed", "transit.departures": "keyed",
   "streams.twitch": "keyed", "cameras.windy": "keyed", "osm.geocode": "keyed",
   "osm.reverse": "keyed", "github.repoIntel": "keyed",
@@ -83,6 +83,7 @@ export const PROVIDER_BUDGETS = {
   windy:        { perDay: 300, reservePerDay: 50, perIpPerDay: 40, perMinute: 10, providerCap: null },
   github:       { perDay: 300, reservePerDay: 50, perIpPerDay: 40, perMinute: 10, providerCap: null },
   onchain:      { perDay: 500, reservePerDay: 50, perIpPerDay: 60, perMinute: 20, providerCap: null },
+  coinbase:     { perDay: 50, reservePerDay: 10, perIpPerDay: 10, perMinute: 5, providerCap: null },
   solana:       { perDay: 500, reservePerDay: 50, perIpPerDay: 60, perMinute: 20, providerCap: null },
 };
 
@@ -94,7 +95,7 @@ export const ACTION_PROVIDER = {
   "crypto.coin": "coingecko", "crypto.marketChart": "coingecko",
   "crypto.search": "coingecko", "market.prices": "coingecko",
   "finnhub.quote": "finnhub", "openweather.current": "openweather",
-  "dexpaprika.token": "dexpaprika", "openaq.locations": "openaq",
+  "dexpaprika.token": "dexpaprika", "openaq.locations": "openaq", "coinbase.viewOnly": "coinbase",
   "serpapi.search": "serpapi", "lifi.quote": "lifi", "relay.quote": "relay",
   "solana.jupiterQuote": "jupiter", "geo.geocode": "geo",
   "osm.geocode": "osm", "osm.reverse": "osm",
