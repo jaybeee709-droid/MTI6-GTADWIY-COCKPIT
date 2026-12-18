@@ -85,6 +85,10 @@ async function callJson(source, url, init, fetchImpl, providerName, envName) {
     return { error: fail(source, "AUTH_REJECTED",
       providerName + " rejected the API key. Re-copy " + envName + " into Netlify from the provider dashboard.", 401) };
   }
+  if (res.status === 402) {
+    return { error: fail(source, "QUOTA",
+      providerName + " free credits exhausted. Retry as the window rolls; no paid upgrade is attempted.", 402) };
+  }
   if (res.status === 429) {
     const retryAfter = res.headers ? res.headers.get("retry-after") : null;
     return { error: fail(source, "RATE_LIMITED",
@@ -271,6 +275,10 @@ export async function handleOpenWeatherCurrent(payload, apiKey, fetchImpl) {
 /* ---------------- DexPaprika token (quote only) ---------------- */
 
 const NETWORK_RE = /^[a-z0-9][a-z0-9-]{0,31}$/;
+// Per-instance 60s cache (free data may lag up to 60s): courtesy
+// guard, not a global quota ledger. Truth stays NOT_CONNECTED
+// until a key is placed and one dated call succeeds.
+const dexCache = new Map();
 const TOKEN_ADDRESS_RE = /^(0x[0-9a-fA-F]{40}|[A-Za-z0-9]{32,64})$/;
 
 /** dexpaprika.token — DEX token price observation only.
@@ -289,6 +297,11 @@ export async function handleDexPaprikaToken(payload, apiKey, fetchImpl) {
     return fail("dexpaprika", "INVALID_REQUEST", "tokenAddress must be a token contract/mint address.", 400);
   }
   if (!apiKey) return notConfigured("dexpaprika", "MTI6_DEXPAPRIKA_API_KEY", "DexPaprika");
+  const dexCacheKey = network + ":" + tokenAddress.toLowerCase();
+  const dexCached = dexCache.get(dexCacheKey);
+  if (dexCached && Date.now() - dexCached.at < 60000) {
+    return envelope(true, "dexpaprika", { ...dexCached.data, cache: "HIT" }, null, 200);
+  }
   const url = "https://api.dexpaprika.com/networks/" + encodeURIComponent(network) +
     "/tokens/" + encodeURIComponent(tokenAddress);
   const result = await callJson("dexpaprika", url, {
@@ -299,14 +312,16 @@ export async function handleDexPaprikaToken(payload, apiKey, fetchImpl) {
   const summary = isPlainObject(d.summary) ? d.summary : {};
   const priceUsd = num(summary.price_usd) ?? num(d.price_usd);
   if (priceUsd === null) {
-    return envelope(true, "dexpaprika", {
+    const noData = {
       state: "NO_DATA", quoteOnly: true, execution: "DISABLED",
-      network, tokenAddress, priceUsd: null,
+      network, tokenAddress, priceUsd: null, freshness: "DELAYED_UP_TO_60S", cache: "MISS",
       note: "DexPaprika returned no usable price for this token; no quote is invented.",
-    }, null, 200);
+    };
+    dexCache.set(dexCacheKey, { at: Date.now(), data: noData });
+    return envelope(true, "dexpaprika", noData, null, 200);
   }
-  return envelope(true, "dexpaprika", {
-    state: "QUOTE", quoteOnly: true, execution: "DISABLED",
+  const quote = {
+    state: "QUOTE", quoteOnly: true, execution: "DISABLED", freshness: "DELAYED_UP_TO_60S", cache: "MISS",
     network: str(d.chain) || network,
     tokenAddress: str(d.id) || tokenAddress,
     name: str(d.name),
@@ -315,8 +330,10 @@ export async function handleDexPaprikaToken(payload, apiKey, fetchImpl) {
     liquidityUsd: num(summary.liquidity_usd),
     volumeUsd24h: num(summary.volume_usd_24h) ?? num(summary["24h"] && summary["24h"].volume_usd),
     fdvUsd: num(summary.fdv) ?? num(d.fdv),
-    note: "DexPaprika free-tier DEX observation only (data may lag; non-commercial) — a quote is an observation, never a swap or trade. Null = UNKNOWN, never zero.",
-  }, null, 200);
+    note: "DexPaprika free-tier DEX observation only (data may lag up to 60s; non-commercial) — a quote is an observation, never a swap or trade. Null = UNKNOWN, never zero.",
+  };
+  dexCache.set(dexCacheKey, { at: Date.now(), data: quote });
+  return envelope(true, "dexpaprika", quote, null, 200);
 }
 
 /* ---------------- Alpha Vantage quote (quote only) ---------------- */

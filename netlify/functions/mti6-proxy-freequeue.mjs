@@ -296,12 +296,32 @@ function validateOpenAqLocations(payload) {
   return { lat, lon, radiusM, limit };
 }
 
+// Per-instance 15-min cache (~1km-rounded key): courtesy guard,
+// not a global quota ledger. Truth stays NOT_CONNECTED until a
+// key is placed and one dated call succeeds.
+const openAqCache = new Map();
+function normalizeOpenAqLicenses(v) {
+  if (!Array.isArray(v)) return [];
+  return v.filter(isPlainObject).slice(0, 5).map((l) => ({
+    name: str(l.name),
+    attribution: isPlainObject(l.attribution) ? str(l.attribution.name) : str(l.attribution),
+    commercialUseAllowed: typeof l.commercialUseAllowed === "boolean" ? l.commercialUseAllowed : null,
+    attributionRequired: typeof l.attributionRequired === "boolean" ? l.attributionRequired : null,
+  }));
+}
+
 /** openaq.locations — monitoring stations near a point. Station
- *  metadata only; no measurements are claimed from this leg. */
+ *  metadata only; no measurements are claimed from this leg.
+ *  Provider/owner/licenses/attribution preserved (terms require it). */
 export async function handleOpenAqLocations(payload, apiKey, fetchImpl) {
   const v = validateOpenAqLocations(payload);
   if (v.error) return v.error;
   if (!apiKey) return notConfigured("openaq", "MTI6_OPENAQ_API_KEY", "OpenAQ");
+  const aqCacheKey = v.lat.toFixed(2) + ":" + v.lon.toFixed(2) + ":" + v.radiusM + ":" + v.limit;
+  const aqCached = openAqCache.get(aqCacheKey);
+  if (aqCached && Date.now() - aqCached.at < 15 * 60000) {
+    return envelope(true, "openaq", { ...aqCached.data, cache: "HIT" }, null, 200);
+  }
   const url = new URL("https://api.openaq.org/v3/locations");
   url.searchParams.set("coordinates", v.lat + "," + v.lon);
   url.searchParams.set("radius", String(v.radiusM));
@@ -320,17 +340,25 @@ export async function handleOpenAqLocations(payload, apiKey, fetchImpl) {
           name: str(r.name),
           locality: str(r.locality),
           countryCode: str(country.code),
+          provider: isPlainObject(r.provider) ? str(r.provider.name) : str(r.provider),
+          owner: isPlainObject(r.owner) ? str(r.owner.name) : str(r.owner),
+          licenses: normalizeOpenAqLicenses(r.licenses),
           isMonitor: typeof r.isMonitor === "boolean" ? r.isMonitor : null,
           sensorCount: Array.isArray(r.sensors) ? r.sensors.length : null,
           datetimeLastUtc: isPlainObject(r.datetimeLast) ? str(r.datetimeLast.utc) : null,
         };
       })
     : [];
-  return envelope(true, "openaq", {
+  const aqData = {
+    state: rows.length ? "STATIONS" : "NO_DATA",
     reportedFound: num(meta.found),
     locations: rows,
+    attribution: "Air-quality station data via OpenAQ (openaq.org); credit each location's provider/license as returned.",
+    cache: "MISS",
     note: "OpenAQ monitoring stations near the point as reported — station metadata only, no air-quality measurement is claimed here. Answered-but-empty means no station in radius. Null = UNKNOWN, never zero.",
-  }, null, 200);
+  };
+  openAqCache.set(aqCacheKey, { at: Date.now(), data: aqData });
+  return envelope(true, "openaq", aqData, null, 200);
 }
 
 /* ---------------- NASA FIRMS area ---------------- */
