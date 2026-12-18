@@ -1,0 +1,197 @@
+/* Paper DEX Arena panel — PAPER ONLY, no real money/signing/orders.
+ * Live prices via existing read-only fetchPrice chain; fees,
+ * slippage and gas are PAPER estimates. Ledger is local only. */
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { fetchPrice } from '../live-data-prices';
+import {
+  PAPER_RULES, PAPER_SYMBOLS, newPaperArena, paperAlerts, paperCosts,
+  paperLeaderboard, paperTrade, parsePaperArena, spawnPaperWorker,
+  type PaperArena, type PaperPrice,
+} from '../paper-dex-arena';
+
+const KEY = 'mti6_paper_dex_arena_v1';
+const money = (n: number) => `${n < 0 ? '-' : ''}$${Math.abs(n).toFixed(2)} PAPER`;
+
+export const PaperDexArenaPanel: React.FC = () => {
+  const [arena, setArena] = useState<PaperArena>(() => {
+    try { return parsePaperArena(localStorage.getItem(KEY)); }
+    catch { return newPaperArena(); }
+  });
+  const [prices, setPrices] = useState<Record<string, PaperPrice>>({});
+  const [bot, setBot] = useState('STAR');
+  const [symbol, setSymbol] = useState<string>('ETH');
+  const [usd, setUsd] = useState(10);
+  const [msg, setMsg] = useState('PAPER only — tap Refresh prices, then PAPER BUY/SELL.');
+  const [loading, setLoading] = useState(false);
+
+  const save = (a: PaperArena) => {
+    setArena({ ...a });
+    try { localStorage.setItem(KEY, JSON.stringify(a)); } catch { /* local only */ }
+  };
+
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    const out: Record<string, PaperPrice> = {};
+    await Promise.all(PAPER_SYMBOLS.map(async (s) => {
+      try {
+        const o = await fetchPrice(s);
+        out[s] = {
+          symbol: s, price: o.value?.price ?? null, source: o.source,
+          status: o.status, fetchedAt: o.fetchedAt,
+        };
+      } catch {
+        out[s] = { symbol: s, price: null, source: null, status: 'NO_DATA', fetchedAt: null };
+      }
+    }));
+    setPrices(out);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => { void refresh(); }, [refresh]);
+
+  const board = useMemo(() => paperLeaderboard(arena, prices), [arena, prices]);
+  const costs = paperCosts(usd);
+  const px = prices[symbol];
+
+  const act = (side: 'PAPER_BUY' | 'PAPER_SELL') => {
+    const t = paperTrade(arena, {
+      bot, symbol, side, usd, reason: 'Daniel tap in Paper DEX Arena',
+    }, prices);
+    save(arena);
+    setMsg(t.status === 'PAPER_FILLED'
+      ? `${t.id} ${side} ${money(t.usd)} ${symbol} @ ${t.fillPrice} (${t.priceSource}) PAPER FILLED`
+        + (t.netPnlUsd !== null ? ` · net PnL ${money(t.netPnlUsd)}` : '')
+      : `${t.id} PAPER REJECTED: ${t.rejectReason}`);
+  };
+
+  const btn = 'min-h-[44px] rounded-lg border px-3 py-2 font-mono text-sm font-bold';
+  return (
+    <section aria-label="Paper DEX Arena" className="rounded-xl border-2 border-[#FFB020]/60 bg-[#101010] p-4 space-y-4 text-white">
+      <div>
+        <h3 className="text-xl font-bold">🏆 PAPER DEX ARENA — PAPER ONLY</h3>
+        <p className="text-sm text-[#FFB020] font-semibold">
+          NO REAL MONEY · NO SIGNING · NO REAL ORDERS · execution DISABLED.
+          STAR + 12 Tribes + workers, $50 PAPER each.
+        </p>
+      </div>
+
+      <div className="flex flex-wrap gap-2" aria-label="Live prices for paper">
+        {PAPER_SYMBOLS.map((s) => {
+          const p = prices[s];
+          return (
+            <button key={s} type="button" onClick={() => setSymbol(s)}
+              className={`${btn} ${symbol === s ? 'bg-[#00B7FF] text-black' : 'border-white/20 bg-[#151515]'}`}>
+              {s} {p?.price ? `$${p.price.toLocaleString()}` : '—'}{' '}
+              <span className="text-[10px]">PAPER · {p?.source ?? 'NO SOURCE'} · {p?.status ?? 'LOADING'}</span>
+            </button>
+          );
+        })}
+        <button type="button" onClick={() => void refresh()} disabled={loading}
+          className={`${btn} border-[#00B7FF]/60 bg-[#00B7FF]/10`}>
+          {loading ? 'LOADING…' : '↻ REFRESH LIVE PRICES'}
+        </button>
+      </div>
+      <p className="font-mono text-xs text-[#B8B8B8]">
+        {symbol} price: {px?.price ?? 'NO_DATA'} · source {px?.source ?? 'NONE'} · {px?.status ?? 'LOADING'}
+        {px?.fetchedAt ? ` · ${new Date(px.fetchedAt).toLocaleTimeString()}` : ''}
+        {' '}· PAPER costs on {money(usd)}: fee {money(costs.feeUsd)} + slippage {money(costs.slippageUsd)}
+        {' '}({costs.slippagePct.toFixed(2)}% PAPER est.) + gas {money(costs.gasUsd)} PAPER est.
+        {' '}Fills only on LIVE prices.
+      </p>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="font-mono text-sm">Bot{' '}
+          <select aria-label="Paper bot" value={bot} onChange={(e) => setBot(e.target.value)}
+            className="min-h-[44px] rounded-lg bg-[#151515] border border-white/20 px-2 text-base">
+            {arena.bots.map((b) => <option key={b.name} value={b.name}>{b.name} ({b.kind}) PAPER</option>)}
+          </select>
+        </label>
+        {[5, 10].map((v) => (
+          <button key={v} type="button" onClick={() => setUsd(v)}
+            className={`${btn} ${usd === v ? 'bg-[#FFB020] text-black' : 'border-white/20 bg-[#151515]'}`}>
+            ${v} PAPER
+          </button>
+        ))}
+        <button type="button" onClick={() => act('PAPER_BUY')}
+          className={`${btn} bg-[#00C853] text-black border-[#00C853]`}>PAPER BUY {symbol}</button>
+        <button type="button" onClick={() => act('PAPER_SELL')}
+          className={`${btn} bg-[#FF3B30] text-black border-[#FF3B30]`}>PAPER SELL {symbol}</button>
+        <button type="button" className={`${btn} border-white/20 bg-[#151515]`}
+          onClick={() => { const w = spawnPaperWorker(arena); save(arena); setBot(w.name); setMsg(`${w.name} spawned with $50 PAPER.`); }}>
+          + SPAWN WORKER ($50 PAPER)
+        </button>
+        <button type="button" className={`${btn} border-white/20 bg-[#151515]`}
+          onClick={() => { save(newPaperArena()); setMsg('New PAPER season: every bot back to $50 PAPER.'); }}>
+          RESET PAPER SEASON
+        </button>
+      </div>
+      <p role="status" className="font-mono text-sm text-[#00B7FF]">{msg}</p>
+
+      <div className="overflow-x-auto">
+        <table className="w-full text-left font-mono text-sm">
+          <caption className="text-left font-bold pb-1">PAPER LEADERBOARD — PAPER ONLY</caption>
+          <thead><tr className="text-[#B8B8B8]">
+            <th>#</th><th>Bot</th><th>PAPER Balance</th><th>PAPER PnL</th><th>Cash</th>
+            <th>Open</th><th>Trades</th><th>Win%</th><th>Drawdown</th><th>Status</th>
+          </tr></thead>
+          <tbody>
+            {board.map((r) => (
+              <tr key={r.bot} className="border-t border-white/10">
+                <td>{r.rank}</td><td className="font-bold">{r.bot} PAPER</td>
+                <td>{money(r.equityUsd)}</td>
+                <td className={r.pnlUsd >= 0 ? 'text-[#00C853]' : 'text-[#FF3B30]'}>
+                  {money(r.pnlUsd)} ({r.pnlPct}%)
+                </td>
+                <td>{money(r.cashUsd)}</td><td>{r.openPositions}</td><td>{r.trades}</td>
+                <td>{r.winPct === null ? '—' : `${r.winPct}%`}</td>
+                <td>{money(r.maxDrawdownUsd)}</td>
+                <td>{r.paused ? `PAUSED ${r.pauseReason}` : 'PAPER ACTIVE'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {arena.bots.flatMap((b) => paperAlerts(b, prices).map((a) => (
+        <p key={`${b.name}-${a}`} className="font-mono text-sm text-[#FFB020]">⚠ {b.name}: {a}</p>
+      )))}
+
+      <div className="overflow-x-auto">
+        <table className="w-full text-left font-mono text-xs">
+          <caption className="text-left font-bold text-sm pb-1">📜 PAPER TRADES LOG — NO REAL ORDERS</caption>
+          <thead><tr className="text-[#B8B8B8]">
+            <th>Time</th><th>ID</th><th>Bot</th><th>Pair</th><th>Side</th><th>PAPER Amount</th>
+            <th>Fill + Source</th><th>Fee/Slip/Gas PAPER</th><th>Net PAPER PnL</th><th>Status</th>
+          </tr></thead>
+          <tbody>
+            {arena.trades.slice(0, 30).map((t) => (
+              <tr key={t.id} className="border-t border-white/10">
+                <td>{new Date(t.at).toLocaleString()}</td><td>{t.id}</td><td>{t.bot}</td>
+                <td>{t.symbol}/USD</td><td>{t.side}</td><td>{money(t.usd)}</td>
+                <td>{t.fillPrice} · {t.priceSource}</td>
+                <td>{money(t.feeUsd)}/{money(t.slippageUsd)}/{money(t.gasUsd)}</td>
+                <td>{t.netPnlUsd === null ? '—' : money(t.netPnlUsd)}</td>
+                <td>{t.status}{t.rejectReason ? `: ${t.rejectReason}` : ''}</td>
+              </tr>
+            ))}
+            {arena.trades.length === 0 && (
+              <tr><td colSpan={10} className="py-2 text-[#B8B8B8]">
+                No PAPER trades yet — balances are $50 PAPER each, PnL $0 PAPER. Nothing invented.
+              </td></tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      <p className="font-mono text-xs leading-relaxed text-[#B8B8B8]">
+        PAPER RISK RULES: $50 PAPER each · max ${PAPER_RULES.maxTradeUsd} PAPER/trade · max{' '}
+        {PAPER_RULES.maxOpenPositions} open · max ${PAPER_RULES.maxTokenExposureUsd} PAPER/token ·
+        stop-loss {PAPER_RULES.stopLossPct}% · take-profit review +{PAPER_RULES.takeProfitReviewPct.join('/+')}% ·
+        daily loss cap {money(PAPER_RULES.dailyLossCapUsd)} stops bot for day · drawdown cap{' '}
+        {money(PAPER_RULES.drawdownCapUsd)} pauses bot + report · fee {PAPER_RULES.dexFeePct}% PAPER est. ·
+        slippage cap {PAPER_RULES.slippageCapPct}% · LIVE prices only · no leverage, no shorting,
+        no doubling down, no pooling. PnL always net of PAPER costs.
+      </p>
+    </section>
+  );
+};

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { Suspense, lazy, useMemo, useState } from 'react';
 import {
   Activity,
   BarChart3,
@@ -19,6 +19,9 @@ import {
 } from '../worlds-data';
 import { OpportunityScannerPanel } from '../screens/OpportunityScannerPanel';
 import { CryptoLiveSurfaces } from './CryptoLiveSurfaces';
+/* Paper DEX Arena: lazy, PAPER ONLY (no real money/signing). */
+const PaperDexArenaPanel = lazy(() => import('./PaperDexArenaPanel')
+  .then((m) => ({ default: m.PaperDexArenaPanel })));
 import { LifecyclePanel } from '../LifecyclePanel';
 import { MiningAppsPanel } from './MiningAppsPanel';
 import { CANONICAL_60, ENCYCLOPEDIA_FAMILIES } from '../encyclopedia-data';
@@ -194,6 +197,10 @@ export const CryptoWorld: React.FC<CryptoWorldProps> = ({ onOpenWorkspaces, onOp
 
       {/* Priority 1 (v252) — the orphaned live-data capabilities, surfaced */}
       <CryptoLiveSurfaces />
+
+      <Suspense fallback={<p role="status" className="font-mono text-sm text-[#B8B8B8]">LOADING PAPER DEX ARENA…</p>}>
+        <PaperDexArenaPanel />
+      </Suspense>
 
       {/* Lifecycle Intelligence (v253) — where am I in this activity? */}
       <LifecyclePanel />
