@@ -150,12 +150,13 @@ export default defineConfig({
       // const, which breaks the route-smoke esbuild re-bundle
       // (absolute public-asset path cannot resolve). Measured
       // cost is tens of bytes on that chunk.
-      compress: { passes: 2, reduce_vars: false },
+      compress: { passes: 3, reduce_vars: false, ecma: 2022 },
       format: { comments: false },
     },
     reportCompressedSize: false,
     modulePreload: { polyfill: false },
     rollupOptions: {
+      treeshake: { propertyReadSideEffects: false, tryCatchDeoptimization: false, unknownGlobalSideEffects: false },
       output: {
         // Lane L: deterministic lazy-chunk names so the PWA
         // precache can exclude world chunks (runtime-cached
