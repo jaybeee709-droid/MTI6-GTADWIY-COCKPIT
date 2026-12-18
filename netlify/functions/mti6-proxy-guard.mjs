@@ -30,7 +30,7 @@ export const ACTION_TIERS = {
   "gateway.ping": "always", "appLock.status": "always", "appLock.verify": "always",
   "gateway.status": "status",
   "browser.fetch": "owner", "bots.tick": "owner", "acquisition.refresh": "owner",
-  "groq.chat": "inference", "star.chat": "inference",
+  "groq.chat": "inference", "star.chat": "inference", "assemblyai.transcribe": "inference",
   "lifi.quote": "quote", "relay.quote": "quote", "solana.jupiterQuote": "quote",
   "alphavantage.quote": "keyed", "finnhub.quote": "keyed", "openweather.current": "keyed",
   "cmc.keyInfo": "keyed", "cmc.quotesLatest": "keyed", "cmc.listingsLatest": "keyed",
@@ -84,6 +84,7 @@ export const PROVIDER_BUDGETS = {
   github:       { perDay: 300, reservePerDay: 50, perIpPerDay: 40, perMinute: 10, providerCap: null },
   onchain:      { perDay: 500, reservePerDay: 50, perIpPerDay: 60, perMinute: 20, providerCap: null },
   coinbase:     { perDay: 50, reservePerDay: 10, perIpPerDay: 10, perMinute: 5, providerCap: null },
+  assemblyai:   { perDay: 16, reservePerDay: 4, perIpPerDay: 5, perMinute: 2, providerCap: "$50 free credit, no card; 5 parallel jobs" },
   solana:       { perDay: 500, reservePerDay: 50, perIpPerDay: 60, perMinute: 20, providerCap: null },
 };
 
@@ -96,6 +97,7 @@ export const ACTION_PROVIDER = {
   "crypto.search": "coingecko", "market.prices": "coingecko",
   "finnhub.quote": "finnhub", "openweather.current": "openweather",
   "dexpaprika.token": "dexpaprika", "openaq.locations": "openaq", "coinbase.viewOnly": "coinbase",
+  "assemblyai.transcribe": "assemblyai",
   "serpapi.search": "serpapi", "lifi.quote": "lifi", "relay.quote": "relay",
   "solana.jupiterQuote": "jupiter", "geo.geocode": "geo",
   "osm.geocode": "osm", "osm.reverse": "osm",
