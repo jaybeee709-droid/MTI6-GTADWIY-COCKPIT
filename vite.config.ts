@@ -136,6 +136,23 @@ export default defineConfig({
     // Lane 12 perf pass 2: skip gzip size reporting (build time
     // only) and the modulepreload polyfill (evergreen target).
     target: 'es2022',
+    // Do-all2 lane 1 (NYC panel trim): terser minify instead of
+    // esbuild. Measured on d54c956 dist: totalJs gzip 1680.1 ->
+    // 1656.9 KB (-23.2 KB), which pays for the NYC free-roam
+    // panel + landmark/feed cards (+10.6 KB) with margin, no
+    // feature cut, budget 1680 NEVER raised. compress passes 2,
+    // comments stripped; property names and top-level exports
+    // are NOT mangled (chunk cross-imports stay intact).
+    minify: 'terser',
+    terserOptions: {
+      // reduce_vars off: terser otherwise inlines the
+      // '/walletconnect-provider.js' dynamic-import specifier
+      // const, which breaks the route-smoke esbuild re-bundle
+      // (absolute public-asset path cannot resolve). Measured
+      // cost is tens of bytes on that chunk.
+      compress: { passes: 2, reduce_vars: false },
+      format: { comments: false },
+    },
     reportCompressedSize: false,
     modulePreload: { polyfill: false },
     rollupOptions: {
