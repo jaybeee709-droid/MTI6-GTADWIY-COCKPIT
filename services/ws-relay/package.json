@@ -1,0 +1,1 @@
+{"dependencies":{"ws":"^8.18.0"},"description":"MTI6 read-only Finnhub WebSocket relay (server-side key, truth labels, execution DISABLED)","engines":{"node":">=22"},"name":"mti6-ws-relay","private":true,"scripts":{"start":"node src/server.mjs","test":"node --test test/*.test.mjs"},"type":"module","version":"0.1.0"}

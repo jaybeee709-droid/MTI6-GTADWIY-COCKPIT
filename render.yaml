@@ -1,0 +1,25 @@
+# MTI6 WS relay — Render Blueprint (FREE plan only).
+# If this folder is nested inside the MTI6 repo, move this file to the repo
+# root and set rootDir to the folder path (noted below). Secrets are
+# sync:false — Render prompts for them at creation; values never live here.
+services:
+  - type: web
+    name: mti6-ws-relay
+    runtime: node
+    plan: free            # $0. STOP and ask Daniel if Render asks for a card.
+    region: oregon
+    branch: development   # main is FROZEN; never deploy this from main.
+    rootDir: services/ws-relay
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: MTI6_WS_SYMBOLS
+        value: "AAPL,MSFT,SPY,QQQ,BINANCE:BTCUSDT"   # max 50, free-plan cap
+      - key: MTI6_FINNHUB_API_KEY
+        sync: false       # entered in Render dashboard via secure entry
+      - key: MTI6_WS_RELAY_TOKEN
+        sync: false       # long random value; same value goes in Netlify env

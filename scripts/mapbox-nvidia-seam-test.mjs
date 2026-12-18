@@ -1,0 +1,14 @@
+import assert from "node:assert";
+import {handleMapboxGeocode,handleNvidiaChat,readMapboxNvidiaEnv} from "../netlify/functions/mti6-proxy-mapbox-nvidia.mjs";
+let n=0;const ok=(c,m)=>{assert(c,m);n++;};
+let calls=0;const fake=async()=>{calls++;return{ok:true,status:200,json:async()=>({features:[{id:"x"}],attribution:"© Mapbox",choices:[{message:{content:"OK"}}],model:"meta/llama-3.1-8b-instruct"})};};
+ok((await handleMapboxGeocode({query:"Yankee Stadium"},null,fake)).status===503,"mapbox absent");
+ok(calls===0,"zero upstream absent");
+ok((await handleMapboxGeocode({query:"x",permanent:true},"pk.test",fake)).status===400,"permanent refused");
+ok((await handleMapboxGeocode({query:"x"},"sk.test",fake)).status===503,"sk refused");
+let r=await (await handleMapboxGeocode({query:"Yankee Stadium",limit:99},"pk.test",fake)).json();ok(r.ok&&r.data.storage==="temporary-no-store","mapbox fake success");
+ok((await handleNvidiaChat({messages:[{role:"user",content:"hi"}]},null,fake)).status===503,"nvidia absent");
+ok((await handleNvidiaChat({messages:[{role:"user",content:"hi"}],model:"deepseek/x"},"k",fake)).status===400,"deepseek refused");
+r=await (await handleNvidiaChat({messages:[{role:"user",content:"hi"}],maxTokens:16},"k",fake)).json();ok(r.ok&&r.data.reply==="OK"&&r.data.label.includes("PROTOTYPE"),"nvidia fake");
+ok(readMapboxNvidiaEnv({MTI6_MAPBOX_PUBLIC_TOKEN:"sk.x"}).mapbox===null,"presence pk only");
+console.log(`mapbox-nvidia-seam ${n}/${n} passed`);
