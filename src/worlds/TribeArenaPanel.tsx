@@ -1,7 +1,7 @@
 /* Master Training Arena — PAPER only, big readable. */
 import React, { useState } from 'react';
 import { fairScore, SCORECARD_RULES } from '../fair-scorecard';
-import { ARENA_ACTIVITIES, ARENA_B_BUDGETS, ARENA_PIPELINE, ARENA_STAGES,
+import { ARENA_ACTIVITIES, ARENA_ALT, ARENA_NET, ARENA_B_BUDGETS, ARENA_PIPELINE, ARENA_STAGES,
   CHAMPIONSHIP_CATEGORIES, newTribeArena, arenaRecord, starQuery } from '../tribe-arena';
 export const TribeArenaPanel: React.FC = () => {
   const [bots, setBots] = useState(newTribeArena);
@@ -42,7 +42,7 @@ export const TribeArenaPanel: React.FC = () => {
       </aside>
       <details><summary className="text-lg font-bold">60 ACTIVITIES ENCYCLOPEDIA (nothing deleted for affordability)</summary>
         <div className="space-y-1 text-base">{ARENA_ACTIVITIES.map(a=>(
-          <p key={a.id}>{a.id}. {a.name} — capital ${a.capitalRequiredUsd} · {a.smallerAlternative} · {a.cheaperNetwork}</p>))}</div>
+          <p key={a.id}>{a.id}. {a.name} — capital ${a.capitalRequiredUsd} · {ARENA_ALT} · {ARENA_NET}</p>))}</div>
       </details>
     </section>);
 };
