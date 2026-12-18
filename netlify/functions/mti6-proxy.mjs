@@ -161,6 +161,7 @@ import { handleFxRates, handleNativeBalance } from "./mti6-proxy-fx-onchain.mjs"
 import { handleDnsLookup } from "./mti6-proxy-dns.mjs";
 import { handleOsmGeocode, handleOsmReverse } from "./mti6-proxy-osm.mjs";
 import { handleArrowSpaceSearch } from "./mti6-proxy-arrowspace.mjs";
+import { decide as guardDecide, createMemoryStore as createGuardStore } from "./mti6-proxy-guard.mjs";
 import { handleGithubRepoIntel } from "./mti6-proxy-github.mjs";
 import { handleJupiterQuote } from "./mti6-proxy-jupiter.mjs";
 import { handleSolanaBalance, handleSolanaTokenAccounts, handleSolanaNetworkStatus } from "./mti6-proxy-helius.mjs";
@@ -206,6 +207,20 @@ const STAR_DEFAULT_MODEL = "nvidia/nemotron-3.5-lightning:free";
 // (Foundation MAP §8 / Knowledge Pack §1.4 step 3). Do not enforce
 // before it is settled.
 const CONTROL_PLANE_AUTH_ENFORCED = false;
+
+// Gateway guard (2026-12-18, Daniel tap): OBSERVE MODE ONLY.
+// MTI6_GATEWAY_AUTH_MODE is honored only for "off"/"observe";
+// "ratecap"/"enforce" are clamped to "observe" until a separate
+// Daniel tap, so nobody — Daniel included — can be locked out by
+// this wiring. Kill switch: MTI6_GATEWAY_GUARD=off. Decisions are
+// logged (action/decision/provider/alerts only; never token or IP).
+const guardStore = createGuardStore();
+let lastGuardAlerts = [];
+function guardMode() {
+  const env = typeof process !== "undefined" && process.env ? process.env : {};
+  if (env.MTI6_GATEWAY_GUARD === "off") return "off";
+  return env.MTI6_GATEWAY_AUTH_MODE === "off" ? "off" : "observe";
+}
 const appLockThrottle = { failures: 0, lockedUntil: 0 };
 async function requireControlPlaneAuth(req) {
   if (!CONTROL_PLANE_AUTH_ENFORCED) {
@@ -553,6 +568,15 @@ export default async (req) => {
   console.log(JSON.stringify({ source: "mti6-proxy", shadow: true, action, authPresent: __authHeader.startsWith("Bearer ") && __authHeader.length > 7, authEnforced: CONTROL_PLANE_AUTH_ENFORCED, decision: authGate.decision }));
   if (!authGate.allowed) return fail(authGate.code || "AUTH_REQUIRED", "Control Plane authentication failed.", 401);
 
+  // Gateway guard, observe only: measure + log would-deny decisions,
+  // deny nothing. ipHash is a truncated hash; raw IP never logged.
+  const __ipRaw = (req && req.headers && (req.headers.get("x-nf-client-connection-ip") || (req.headers.get("x-forwarded-for") || "").split(",")[0].trim())) || "unknown";
+  const __ipHash = createHash("sha256").update(__ipRaw).digest("hex").slice(0, 16);
+  const __guard = guardDecide({ action, ipHash: __ipHash, ownerVerified: false, ownerVerifierConfigured: validControlPlaneUrl(readControlPlaneUrl()) !== null, mode: guardMode(), store: guardStore });
+  if (__guard.alerts && __guard.alerts.length) lastGuardAlerts = __guard.alerts;
+  console.log(JSON.stringify({ source: "mti6-proxy", guard: true, mode: guardMode(), action, decision: __guard.decision, provider: __guard.provider, alerts: __guard.alerts }));
+  if (!__guard.allowed) return fail(__guard.code || "RATE_LIMITED", "Gateway guard limit reached.", __guard.http || 429);
+
   // Explicit allowlist. Anything not listed here is rejected before
   // any upstream code could run. Transitland v1 admits exactly two
   // actions (D1 + D2, 2026-11-17): transit.stopsNear and
@@ -607,6 +631,7 @@ export default async (req) => {
         },
         star: { configured: star.configured, model: star.configured ? star.model : null },
         controlPlane: { authEnforced: CONTROL_PLANE_AUTH_ENFORCED, jwtRequired: CONTROL_PLANE_AUTH_ENFORCED },
+        guard: { mode: guardMode(), observeOnly: true, decisionVocabulary: ["ALLOW", "ALLOW_ALWAYS", "ALLOW_GUARD_OFF", "OBSERVE_WOULD_DENY:*"], quotaAlerts: lastGuardAlerts, note: "Observe mode denies nothing; ratecap/enforce need a separate Daniel tap. Auth still NOT enforced." },
         note: "Providers sit behind the proxy as Capability Router providers; configured means the server's Netlify variable exists (presence only, never a value). CoinGecko is keyed-only via MTI6_COINGECKO_API_KEY or COINGECKO_API_KEY (Demo plan, 10,000 credits/month; no keyless fallback). STAR chat is available when star.configured is true; otherwise STAR remains in demo mode. Powered by CoinGecko. fx.rates is Frankfurter keyless ECB daily reference (not a tradable quote). onchain.nativeBalance is read-only public-address balance via Alchemy/Etherscan; no signing or broadcasting exists. github.repoIntel is fixed-repo development read-only observation; bots propose Build Queue changes, no commit/merge/main action exists. solana.jupiterQuote is Jupiter keyless quote-only: no taker is ever sent, no transaction is returned, execution is disabled. solana.balance / solana.tokenAccounts / solana.networkStatus are Helius read-only Solana observation (public address only, MTI6_HELIUS_API_KEY server-side); no signing or broadcasting exists. cmc.keyInfo/quotesLatest/listingsLatest/globalMetrics are CoinMarketCap Basic read-only market observation (MTI6_CMC_API_KEY server-side; NOT_CONFIGURED until the key is placed in Netlify, AUTH_REJECTED if CMC refuses it). lifi.quote / relay.quote are LI.FI + Relay QUOTE-ONLY route pricing (MTI6_LIFI_API_KEY / MTI6_RELAY_API_KEY server-side; NOT_CONFIGURED until Daniel places the keys; upstream transactionRequest/steps are dropped and never returned, execution DISABLED). openaq.locations is OpenAQ station metadata (MTI6_OPENAQ_API_KEY server-side, NOT_CONFIGURED until placed). nasa.firmsArea is NASA FIRMS active-fire detection counts (MTI6_NASA_FIRMS_MAP_KEY server-side in the upstream URL path, never logged, NOT_CONFIGURED until placed). sovereign.permissions/route/health/cache/prices are the Sovereign Data Federation layer (gateway cache + measured health + permission matrix + super-fallback price lanes CoinGecko -> CMC -> DefiLlama -> CoinPaprika -> labelled stale cache -> NO_DATA; EXECUTE/SIGN/BROADCAST forbidden for every role). acquisition.priority/vault/harvesters/archive/policy/cache/refresh are the Data Acquisition Federation + compliant crawler (priority queue, key-vault NAMES only, lawful harvesters, archive/cache/refresh policy; lawful only, no scraping people, no paywall/CAPTCHA bypass). bots.tick/serverStatus/serverRuns are the server bot runtime (Netlify Function + Blobs): STAR/Tribe DEX practice + research ticks, execution DISABLED; the Netlify schedule fires only on published production, preview ticks are driven via bots.tick. dns.lookup is Cloudflare DNS-over-HTTPS keyless via the gateway (fixed upstream, validated hostname + A/AAAA/CNAME/MX/TXT only; identity evidence, never verification). groq.chat is Groq free-plan inference only (MTI6_GROQ_API_KEY server-side, NOT_CONFIGURED until placed; no tools/autonomous action, STAR routing needs its own ruling). openweather.current is OpenWeather FREE current weather only (MTI6_OPENWEATHER_API_KEY, alias MTI6_OPENWEATHER_KEY; One Call is never called). dexpaprika.token is DexPaprika DEX quote observation (MTI6_DEXPAPRIKA_API_KEY, alias MTI6_DEXPAPRIKA_KEY; no keyless fallback, execution DISABLED). alphavantage.quote / finnhub.quote are free-tier stock quote observation (MTI6_ALPHAVANTAGE_API_KEY / MTI6_FINNHUB_API_KEY, _KEY aliases accepted; Alpha Vantage 25 requests/day quota reported honestly, never a trade). serpapi.search is SerpApi free SERP read (MTI6_SERPAPI_API_KEY, alias MTI6_SERPAPI_KEY; 250 searches/month hard stop). All six answer NOT_CONFIGURED until Daniel places the keys; configured booleans are presence only, never values. osm.geocode/osm.reverse are OpenStreetMap Nominatim keyless reads (max 1 request/second app-wide, identifying User-Agent via MTI6_OSM_CONTACT, cached, attribution © OpenStreetMap contributors; NOT_CONFIGURED until the contact is set in Netlify, no autocomplete/bulk; openstreetmap presence is the contact identifier only, not a live probe). arrowspace.search is the ArrowSpace spectral-search seam (offline lambda-tau index artifact only, never in the client bundle; NOT_CONFIGURED with existing-search fallback until the artifact is loaded server-side, state NOT_CONNECTED/UNMEASURED; no key, no external call)."
       }, null, 200);
     }
