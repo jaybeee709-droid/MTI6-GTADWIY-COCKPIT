@@ -500,7 +500,7 @@ function readNewApiKeys() {
     groq: pick(env.MTI6_GROQ_API_KEY),
     openweather: pick(env.MTI6_OPENWEATHER_API_KEY) || pick(env.MTI6_OPENWEATHER_KEY),
     dexpaprika: pick(env.MTI6_DEXPAPRIKA_API_KEY) || pick(env.MTI6_DEXPAPRIKA_KEY),
-    alphavantage: pick(env.MTI6_ALPHAVANTAGE_API_KEY) || pick(env.MTI6_ALPHAVANTAGE_KEY),
+    alphavantage: pick(env.MTI6_ALPHAVANTAGE_API_KEY) || pick(env.MTI6_ALPHAVANTAGE_KEY) || pick(env.MTI6_ALPHA_VANTAGE_API_KEY),
     finnhub: pick(env.MTI6_FINNHUB_API_KEY) || pick(env.MTI6_FINNHUB_KEY),
     serpapi: pick(env.MTI6_SERPAPI_API_KEY) || pick(env.MTI6_SERPAPI_KEY)
   };
