@@ -56,6 +56,9 @@ assert.equal(r.json.data.results[0].id, "a");
 assert.equal(r.json.data.state, "NOT_CONNECTED");
 assert.equal(r.json.data.healthState, "UNMEASURED");
 assert.match(r.json.data.credit, /ArrowSpace/);
+assert.equal(r.json.data.indexFreshness.label, "UNKNOWN");
+assert.ok(["HIGH", "MEDIUM", "LOW"].includes(r.json.data.results[0].confidence));
+assert.equal(r.json.data.results[0].provenance.sourceRef, "docs/a");
 
 // 6. Builder/gateway embedding parity (same hashed-TF, byte-equal
 //    up to the builder's 1e-6 rounding).
@@ -89,7 +92,9 @@ const doc = read("docs/ARROWSPACE-SEAM.md");
 for (const phrase of ["Universal Knowledge Intelligence",
   "World Engine Relationship Discovery", "STAR and Tribes Intelligence",
   "arrowspace-mcp", "no\n   unauthenticated SSE endpoint is wired",
-  "ArrowRPC is a different service"]) {
+  "ArrowRPC is a different service", "Phase 1 Intelligence Engine",
+  "never replaces the", "advantage **NOT proven**",
+  "opt-in experiment only"]) {
   assert.ok(doc.includes(phrase), `doc phrase: ${phrase}`);
 }
 assert.ok(!proxy.includes("arrowspace-mcp") && !proxy.includes("EventSource"));

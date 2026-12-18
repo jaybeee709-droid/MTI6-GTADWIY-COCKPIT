@@ -18,7 +18,7 @@
  *         the client falls back to existing search.
  *
  * Usage:
- *   node scripts/build-arrowspace-index.mjs --in <records.jsonl> --out <index.json>
+ *   node scripts/build-arrowspace-index.mjs --in <records.jsonl> --out <index.json> [--built-at <iso>] [--corpus-sha <sha>]
  *   node scripts/build-arrowspace-index.mjs --check <index.json>
  * Exit: 0 ok, 2 usage/invalid input (nothing written on failure).
  */
@@ -48,7 +48,7 @@ export function embedText(text, dim = INDEX_DIM) {
   return norm > 0 ? vec.map((v) => Math.round((v / norm) * 1e6) / 1e6) : vec;
 }
 
-export function buildIndex(records) {
+export function buildIndex(records, header = {}) {
   if (!Array.isArray(records) || records.length === 0 || records.length > MAX_DOCS) {
     throw new Error(`records must be 1..${MAX_DOCS} rows`);
   }
@@ -70,6 +70,11 @@ export function buildIndex(records) {
   return {
     schema: INDEX_SCHEMA,
     dim: INDEX_DIM,
+    // Provenance/freshness: explicit operator-supplied values only
+    // (deterministic builds); absent stays null -> freshness
+    // UNKNOWN downstream, never invented.
+    builtAt: typeof header.builtAt === "string" ? header.builtAt : null,
+    corpusSha: typeof header.corpusSha === "string" ? header.corpusSha : null,
     engine: {
       name: "ArrowSpace (lambda-tau spectral vector search)",
       state: "NOT_CONNECTED",
@@ -114,7 +119,7 @@ function main(argv) {
       process.exit(2);
     }
     const records = readFileSync(input, "utf8").split("\n").filter((l) => l.trim()).map((l) => JSON.parse(l));
-    const index = buildIndex(records);
+    const index = buildIndex(records, { builtAt: opt("--built-at"), corpusSha: opt("--corpus-sha") });
     writeFileSync(output, JSON.stringify(index) + "\n");
     console.log(`arrowspace-index: wrote ${index.docs.length} docs to ${output} ` +
       "(lambdaTau PENDING_OFFLINE_ARROWSPACE; state NOT_CONNECTED)");

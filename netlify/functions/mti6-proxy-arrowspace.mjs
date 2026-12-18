@@ -95,6 +95,14 @@ export function handleArrowSpaceSearch(payload, config = {}) {
         sourceRef: typeof d.sourceRef === "string" ? d.sourceRef : null,
         cosine: Math.round(cosine * 1e6) / 1e6,
         lambdaTau: d.lambdaTau,
+        // Confidence is a retrieval-strength indicator only
+        // (cosine band), never a truth/verification claim.
+        confidence: cosine >= 0.5 ? "HIGH" : cosine >= 0.25 ? "MEDIUM" : "LOW",
+        provenance: {
+          sourceRef: typeof d.sourceRef === "string" ? d.sourceRef : null,
+          indexSchema: config.index.schema,
+          corpusSha: typeof config.index.corpusSha === "string" ? config.index.corpusSha : null,
+        },
         score: Math.round(((1 - tau) * cosine + tau * d.lambdaTau) * 1e6) / 1e6,
       };
     })
@@ -108,6 +116,9 @@ export function handleArrowSpaceSearch(payload, config = {}) {
     healthState: "UNMEASURED",
     note: "Scores blend local hashed-TF cosine with offline ArrowSpace lambda-tau; not a live ArrowSpace runtime and not measured live yet.",
     credit: ARROWSPACE_CREDIT,
+    indexFreshness: typeof config.index.builtAt === "string"
+      ? { builtAt: config.index.builtAt, corpusSha: config.index.corpusSha ?? null }
+      : { builtAt: null, corpusSha: null, label: "UNKNOWN" },
     results, reportedFound: results.length,
   }, null, 200);
 }

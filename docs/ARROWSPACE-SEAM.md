@@ -80,6 +80,26 @@ do not integrate here; evaluate separately as an RPC/WebSocket
 candidate with pricing/permissions/connectivity verified,
 read-only, execution disabled.
 
+## Phase 1 Intelligence Engine (coordinated directive, 2026-12-18)
+
+ArrowSpace is an **optional** retrieval service for World Engine,
+Crypto World, Encyclopedia, STAR, 12 Tribes+workers, Universal
+Search, Opportunities, Earnings, Security, Bot Knowledge,
+Operations, and Mission Control. It **never replaces the
+canonical World Engine** and never overwrites records; it only
+ranks pointers back to canonical records. Every result carries
+provenance (sourceRef, index schema, corpus SHA), a confidence
+indicator (retrieval-strength band, not a truth claim), and
+index freshness (builtAt/corpusSha, or UNKNOWN when absent).
+
+Benchmark gate: sibling benchmark (N=59) found top-1 identical
+6/6 vs existing search — advantage **NOT proven**. Default stays
+existing search / keyword+cosine fallback; ArrowSpace is an
+opt-in experiment only until a benchmark on MTI6-shaped data
+beats the baseline. MCP tool contract (index create / search /
+spectral / remove) is proposed only, NOT_CONNECTED, no
+unauthenticated SSE (see assignment 3 above).
+
 ## Credits / licence
 
 - ArrowSpace: spectral vector search (λτ indexing) by Lorenzo
