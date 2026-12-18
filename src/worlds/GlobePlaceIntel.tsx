@@ -107,7 +107,7 @@ export function GlobePlaceIntel({ ctx }: { ctx: WorldGlobeCtx }) {
           )}
           {ctx.selectedFlight && (
             <div>
-              <div className="font-mono text-[10px] text-white">FLIGHT — SNAPSHOT</div>
+              <div className="font-mono text-base font-bold text-white">AIRCRAFT — {ctx.selectedFlight.label}</div>
               <p className="font-mono text-[10px] leading-relaxed text-[#B8B8B8]">
                 CALLSIGN: <span className="text-white">{ctx.selectedFlight.label}</span>
                 {' '}· ALTITUDE:{' '}
@@ -127,8 +127,11 @@ export function GlobePlaceIntel({ ctx }: { ctx: WorldGlobeCtx }) {
                   {ctx.selectedFlight.heading !== null ? `${Math.round(ctx.selectedFlight.heading)}°` : 'UNKNOWN'}
                 </span>
               </p>
-              <p className="font-mono text-[10px] leading-relaxed text-[#B8B8B8]">
-                A snapshot at fetch time — aircraft move; re-query flights to refresh.
+              <p className="font-mono text-sm leading-relaxed text-[#B8B8B8]">
+                {ctx.selectedFlight.reg ? `REG: ${ctx.selectedFlight.reg} · ` : ''}
+                {ctx.selectedFlight.type ? `TYPE: ${ctx.selectedFlight.type} · ` : ''}
+                {ctx.selectedFlight.distKm !== null ? `${ctx.selectedFlight.distKm.toFixed(1)} KM AWAY · ` : ''}
+                ROUTE: NOT KNOWN · ADSB.LOL (ODbL 1.0)
               </p>
             </div>
           )}

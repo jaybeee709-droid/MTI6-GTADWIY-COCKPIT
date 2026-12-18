@@ -15,14 +15,14 @@ export function useGlobeFlights({ mapView }: { mapView: MapViewReport }) {
     state: 'idle' | 'loading' | 'ok' | 'error';
     message: string;
     fetchedAt: number | null;
-  }>({ state: 'idle', message: 'NOT QUERIED — adsb.lol is ready; nothing has been polled.', fetchedAt: null });
+  }>({ state: 'idle', message: 'NOT_CONNECTED — tap query; nothing polled.', fetchedAt: null });
 
   const queryFlights = async () => {
     if (typeof fetch !== 'function') {
-      setFlightQuery({ state: 'error', message: 'NO FETCH IN THIS ENVIRONMENT.', fetchedAt: null });
+      setFlightQuery({ state: 'error', message: 'ERROR — NO FETCH.', fetchedAt: null });
       return;
     }
-    setFlightQuery({ state: 'loading', message: 'QUERYING ADSB.LOL VIA THE PROXY…', fetchedAt: null });
+    setFlightQuery({ state: 'loading', message: 'QUERYING…', fetchedAt: null });
     try {
       const res = await fetch('/api/mti6', {
         method: 'POST',
@@ -41,8 +41,8 @@ export function useGlobeFlights({ mapView }: { mapView: MapViewReport }) {
           state: 'error',
           message:
             code === 'RATE_LIMITED'
-              ? 'RATE_LIMITED — adsb.lol refused the query; wait and try again.'
-              : `QUERY FAILED (${code}) — no flights are shown.`,
+              ? 'RATE_LIMITED — wait, retry.'
+              : `ERROR (${code}) — none shown.`,
           fetchedAt: null,
         });
         setFlightMarkers([]);
@@ -69,6 +69,10 @@ export function useGlobeFlights({ mapView }: { mapView: MapViewReport }) {
             alt: a.alt === 'ground' ? 'ground' : typeof a.alt === 'number' ? a.alt : null,
             speed: typeof a.speed === 'number' ? a.speed : null,
             heading: typeof a.heading === 'number' ? a.heading : null,
+            reg: typeof a.reg === 'string' ? a.reg : null,
+            type: typeof a.type === 'string' ? a.type : null,
+            vrate: typeof a.vrate === 'number' ? a.vrate : null,
+            distKm: typeof a.distKm === 'number' ? a.distKm : null,
           };
           records[rec.id] = rec;
           markers.push({ id: rec.id, lat, lon, label: callsign });
@@ -79,18 +83,18 @@ export function useGlobeFlights({ mapView }: { mapView: MapViewReport }) {
       if (markers.length === 0) {
         setFlightQuery({
           state: 'ok',
-          message: 'NO_DATA (MEASURED EMPTY) — NO AIRCRAFT — adsb.lol answered; nothing is within 25 NM of the centre.',
+          message: 'NO_DATA — adsb.lol answered; none within 25 NM.',
           fetchedAt: Date.now(),
         });
         return;
       }
       setFlightQuery({
         state: 'ok',
-        message: `SNAPSHOT · ${markers.length} AIRCRAFT WITHIN 25 NM`,
+        message: `${markers.length} AIRCRAFT WITHIN 25 NM`,
         fetchedAt: Date.now(),
       });
     } catch {
-      setFlightQuery({ state: 'error', message: 'QUERY FAILED (NETWORK) — no flights are shown.', fetchedAt: null });
+      setFlightQuery({ state: 'error', message: 'ERROR (NETWORK) — none shown.', fetchedAt: null });
       setFlightMarkers([]);
       setFlightRecords({});
     }

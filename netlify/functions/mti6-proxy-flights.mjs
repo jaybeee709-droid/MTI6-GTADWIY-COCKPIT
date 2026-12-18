@@ -99,13 +99,19 @@ export async function handleFlightsNearby(payload) {
         : null;
     const speed = typeof row.gs === "number" && Number.isFinite(row.gs) ? row.gs : null;
     const heading = typeof row.track === "number" && Number.isFinite(row.track) ? row.track : null;
+    const clean = (v) => typeof v === "string" && /^[A-Za-z0-9 ._-]{1,16}$/.test(v.trim()) ? v.trim() : null;
     aircraft.push({
       hex, callsign, lat, lon, alt, speed, heading,
+      reg: clean(row.r), type: clean(row.t),
+      vrate: typeof row.baro_rate === "number" && Number.isFinite(row.baro_rate) ? row.baro_rate : null,
       distKm: haversineKm(validated.lat, validated.lon, lat, lon)
     });
   }
   aircraft.sort((a, b) => a.distKm - b.distKm);
-  return envelope(true, "adsb.lol", { aircraft: aircraft.slice(0, MAX_FLIGHTS) }, null, 200);
+  return envelope(true, "adsb.lol", {
+    aircraft: aircraft.slice(0, MAX_FLIGHTS),
+    attribution: "adsb.lol — ODbL 1.0", radiusNm: validated.dist
+  }, null, 200);
 }
 
 // ------------------------------------------------------------------

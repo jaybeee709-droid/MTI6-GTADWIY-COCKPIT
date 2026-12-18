@@ -242,6 +242,10 @@ export interface FlightRecord {
   alt: number | 'ground' | null;
   speed: number | null;
   heading: number | null;
+  reg: string | null;
+  type: string | null;
+  vrate: number | null;
+  distKm: number | null;
 }
 
 export interface WeatherData {

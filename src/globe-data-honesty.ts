@@ -312,3 +312,16 @@ export function globeHonestyViolations19(): string[] {
     .includes('STATIC COUNT UNKNOWN')) bad.push('mixed-source-nan-as-zero');
   return bad;
 }
+
+/** Aerospace truth label (directive statuses only). One-shot
+ *  query, never polled: LIVE only within 60s of fetch, then
+ *  DELAYED to 5min, then STALE. Idle = NOT_CONNECTED (nothing
+ *  queried), empty answer = NO_DATA, failure = ERROR. */
+export type AerospaceTruth = 'LIVE' | 'DELAYED' | 'STALE' | 'DISCONNECTED' | 'NOT_CONNECTED' | 'NO_DATA' | 'ERROR';
+export function aerospaceTruthLabel(state: GlobeQueryState, fetchedAt: number | null, now: number, count: number): AerospaceTruth {
+  if (state !== 'ok') return state === 'error' ? 'ERROR' : 'NOT_CONNECTED';
+  if (count <= 0) return 'NO_DATA';
+  const age = fetchedAt === null ? NaN : now - fetchedAt;
+  if (!(age >= 0) || age > 300_000) return 'STALE';
+  return age <= 60_000 ? 'LIVE' : 'DELAYED';
+}

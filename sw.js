@@ -12,7 +12,7 @@
  * guarantee that every page opens offline.
  */
 
-const CACHE_VERSION = "mti6-gtadwiy-cockpit-v297";
+const CACHE_VERSION = "mti6-gtadwiy-cockpit-v298";
 const APP_SHELL = [
   "./",
   "./index.html",

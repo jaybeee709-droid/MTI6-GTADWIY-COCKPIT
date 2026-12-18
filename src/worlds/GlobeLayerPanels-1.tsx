@@ -5,7 +5,7 @@ import { Layers } from 'lucide-react';
 import { CAMERA_COVERAGE_LINE } from './WorldGlobe-camera-data';
 import { LAYERS, layerStatusText } from './WorldGlobe-data';
 import type { WorldGlobeCtx } from './WorldGlobe-context';
-import { globeQueryHeading, globeSnapshotNote } from '../globe-data-honesty';
+import { aerospaceTruthLabel, globeQueryHeading, globeSnapshotNote } from '../globe-data-honesty';
 
 export function GlobeLayerChips({ ctx }: { ctx: WorldGlobeCtx }) {
   return (
@@ -118,36 +118,23 @@ export function GlobePoiPanel({ ctx }: { ctx: WorldGlobeCtx }) {
 }
 
 export function GlobeFlightsPanel({ ctx }: { ctx: WorldGlobeCtx }) {
-  return (
-    <>
-      {/* v227 — Live flights: an explicit query (never a
-          poll) places real aircraft via the gateway
-          (adsb.lol). A snapshot at fetch time — aircraft
-          move; re-query to refresh. */}
-      {ctx.viewSel.flights && (
-        <div className="pointer-events-auto self-start rounded border border-[#00B7FF]/50 bg-[#0b0b0b]/90 px-2.5 py-2 font-mono text-[11px] text-[#B8B8B8] 2xl:self-stretch">
-          <span className="font-semibold text-[#00B7FF]">{globeQueryHeading('FLIGHTS', ctx.flightQuery.state)}.</span>{' '}
-          {ctx.flightQuery.message}
-          {ctx.flightQuery.fetchedAt !== null && (
-            <>
-              {' '}
-              SOURCE: ADSB.LOL · FETCHED{' '}
-              {new Date(ctx.flightQuery.fetchedAt).toLocaleTimeString('en-US', { hour12: false })}
-              {' '}· {globeSnapshotNote(ctx.flightQuery.fetchedAt)}
-            </>
-          )}
-          <button
-            type="button"
-            onClick={ctx.queryFlights}
-            disabled={ctx.flightQuery.state === 'loading'}
-            className="ml-2 font-semibold text-white underline decoration-[#00B7FF] underline-offset-2 disabled:opacity-50"
-          >
-            {ctx.flightQuery.state === 'loading' ? 'QUERYING…' : 'QUERY FLIGHTS NEAR CENTRE'}
-          </button>
-        </div>
-      )}
-    </>
-  );
+  const flights = Object.values(ctx.flightRecords);
+  const n = flights.filter((f) => f.distKm !== null).sort((a, b) => (a.distKm ?? 0) - (b.distKm ?? 0))[0];
+  const truth = aerospaceTruthLabel(ctx.flightQuery.state, ctx.flightQuery.fetchedAt, Date.now(), flights.length);
+  const btn = 'mr-3 min-h-11 font-bold text-white underline decoration-[#00B7FF] underline-offset-2 disabled:opacity-50';
+  const read = () => {
+    if ('speechSynthesis' in window) speechSynthesis.speak(new SpeechSynthesisUtterance(
+      n ? `${truth}. ${flights.length} aircraft. Nearest ${n.label}, ${n.distKm?.toFixed(1)} km.` : `${truth}. ${ctx.flightQuery.message}`));
+  };
+  return (<>{ctx.viewSel.flights && (
+    <div className="pointer-events-auto self-start rounded border border-[#00B7FF]/50 bg-[#0b0b0b]/90 px-3 py-2 font-mono text-base text-[#B8B8B8]">
+      <span className="text-xl font-bold text-[#00B7FF]">AIRCRAFT — {truth}</span> {ctx.flightQuery.message}
+      {n && <div className="text-white">NEAREST: {n.label} · {n.distKm?.toFixed(1)} KM · {n.alt === 'ground' ? 'ON GROUND' : n.alt !== null ? `${n.alt.toLocaleString()} FT` : 'ALT UNKNOWN'}{n.speed !== null ? ` · ${Math.round(n.speed)} KT` : ''}</div>}
+      <div>ADSB.LOL (ODbL 1.0) · PUBLIC ADS-B · ROUTE NOT KNOWN</div>
+      <button type="button" onClick={ctx.queryFlights} disabled={ctx.flightQuery.state === 'loading'} className={btn}>
+        {ctx.flightQuery.state === 'loading' ? 'QUERYING…' : 'QUERY AIRCRAFT'}</button>
+      <button type="button" onClick={read} className={btn}>READ TO ME</button>
+    </div>)}</>);
 }
 
 export function GlobeCamerasPanel({ ctx }: { ctx: WorldGlobeCtx }) {

@@ -98,8 +98,9 @@ check('wired: base label measured in core; header legend + honest chip',
   && !header.includes('READ-ONLY · NOT CONNECTED'));
 check('wired: opportunities count derived, NO_DATA only on measured zero',
   data.includes("layer.id === 'opportunities'") && data.includes('returns zero records'));
-check('hooks: success messages are SNAPSHOT, empties are measured NO_DATA',
-  ['useGlobeFlights', 'useGlobeQuakes', 'useGlobeCameras', 'useGlobePoi', 'useGlobeDisasters']
+check('hooks: success messages are SNAPSHOT (flights: directive truth labels), empties NO_DATA',
+  read('src/worlds/useGlobeFlights.ts').includes('NOT_CONNECTED')
+  && ['useGlobeQuakes', 'useGlobeCameras', 'useGlobePoi', 'useGlobeDisasters']
     .every((f) => read(`src/worlds/${f}.ts`).includes('SNAPSHOT'))
   && read('src/worlds/useGlobeWeather.ts').includes('SNAPSHOT — fetched once, not polled')
   && !read('src/worlds/useGlobeStreams.ts').includes('LIVE RIGHT NOW'));
