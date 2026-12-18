@@ -20,6 +20,7 @@
     "test:preview-browser-depth": "node scripts/preview-browser-depth-test.mjs",
     "test:browser-shadow-depth": "node scripts/wave8-browser-shadow-depth-test.mjs",
     "test:osm-seam": "node scripts/openstreetmap-seam-test.mjs",
+    "test:connections": "node scripts/connection-control-center-test.mjs",
     "test:arrowspace-seam": "node scripts/arrowspace-seam-test.mjs"
   },
   "dependencies": {

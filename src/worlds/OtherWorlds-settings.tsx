@@ -28,6 +28,10 @@ const ImmersiveCommandPanel = lazy(() => import('../components/settings/Immersiv
 const PaymentMoneyWalletSummaryPanel = lazy(
   () => import('../components/settings/PaymentMoneyWalletSummaryPanel')
     .then((m) => ({ default: m.PaymentMoneyWalletSummaryPanel })));
+/* Connection Control Center: lazy, loads only on its tab. */
+const ConnectionControlCenterPanel = lazy(
+  () => import('./ConnectionControlCenterPanel')
+    .then((m) => ({ default: m.ConnectionControlCenterPanel })));
 import { ScrollSelector, ToggleSwitch } from '../screens/shared';
 
 /* ============================================================================
@@ -42,6 +46,7 @@ const SETTINGS_TABS = [
   'Accessibility',
   'Victory System',
   'Mission Control',
+  'Connections',
 ] as const;
 type SettingsTab = (typeof SETTINGS_TABS)[number];
 const SETTINGS_TAB_OPTIONS = SETTINGS_TABS.map((t) => ({ id: t, label: t }));
@@ -99,6 +104,12 @@ export const SettingsWorld: React.FC<{
         {tab === 'Victory System' && <DailyVictoryPanel />}
 
         {tab === 'Mission Control' && <MissionControlPanel />}
+
+        {tab === 'Connections' && (
+          <Suspense fallback={<p role="status" className="text-lg text-[#B8B8B8]">LOADING CONNECTIONS…</p>}>
+            <ConnectionControlCenterPanel />
+          </Suspense>
+        )}
 
         {tab === 'Voice' && (
           <div className="flex items-center justify-between">
