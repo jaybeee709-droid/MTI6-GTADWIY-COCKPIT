@@ -84,56 +84,56 @@ const D = '2026-12-18'; const GW = 'MTI6 gateway measured probe';
 export const CONNECTION_SEED: ConnectionRow[] = [
   R({ id: 'openweather', name: 'OpenWeather', area: 'WORLD', category: 'REST',
     status: 'LIVE', lastVerifiedAt: D, source: GW, recovery: 'AUTO_RECONNECT',
-    limits: 'free 60 calls/min', reason: 'Current weather measured LIVE via gateway.' }),
+    limits: 'free 60 calls/min', reason: 'Current weather measured LIVE via' }),
   R({ id: 'geoapify', name: 'Geoapify', area: 'WORLD', category: 'GEOGRAPHIC_FEED',
     status: 'LIVE', lastVerifiedAt: D, source: 'geoapify', recovery: 'AUTO_RECONNECT',
     recoveryConfig: cfg({ fallbackLegs: ['LocationIQ (unproven)', 'OpenStreetMap (not connected)'] }),
     reason: 'Geocode chain first leg, measured LIVE.' }),
   R({ id: 'windy', name: 'Windy webcams', area: 'WORLD', category: 'GEOGRAPHIC_FEED',
     status: 'LIVE', lastVerifiedAt: D, source: GW, recovery: 'AUTO_RECONNECT',
-    reason: 'Webcam metadata LIVE; image URLs expire, never cached.' }),
+    reason: 'Webcam metadata LIVE; image URLs' }),
   R({ id: 'transitland', name: 'Transitland', area: 'WORLD', category: 'GEOGRAPHIC_FEED',
     status: 'LIVE', lastVerifiedAt: D, source: GW, recovery: 'BACKOFF',
     limits: 'monthly quota; 429 waits for reset', reason: 'Stops near measured LIVE.' }),
   R({ id: 'nasa-firms', name: 'NASA FIRMS fires', area: 'WORLD', category: 'GEOGRAPHIC_FEED',
     status: 'LIVE', lastVerifiedAt: D, source: GW, recovery: 'AUTO_RECONNECT',
-    reason: 'Fire detections LIVE (measured 0 is a real answer).' }),
+    reason: 'Fire detections LIVE (measured 0 is' }),
   R({ id: 'twitch', name: 'Twitch IRL streams', area: 'WORLD', category: 'REST',
     status: 'LIVE', lastVerifiedAt: D, source: GW, recovery: 'AUTO_RECONNECT',
-    reason: 'Read-only live status LIVE; offline is a valid answer.' }),
+    reason: 'Read-only live status LIVE; offline' }),
   R({ id: 'openstreetmap', name: 'OpenStreetMap', area: 'WORLD', category: 'GEOGRAPHIC_FEED',
     status: 'NOT_CONNECTED', recovery: 'NEEDS_YOUR_TAP',
-    needsTap: 'Set MTI6_OSM_CONTACT in Netlify (identifier, not a secret)',
-    reason: 'Seam wired; zero upstream calls until contact set.' }),
+    needsTap: 'Set MTI6_OSM_CONTACT in Netlify',
+    reason: 'Seam wired; zero upstream calls' }),
   R({ id: 'nycdot-cameras', name: 'NYC DOT cameras', area: 'WORLD', category: 'GEOGRAPHIC_FEED',
     status: 'DISCONNECTED', recovery: 'NEEDS_YOUR_TAP',
-    needsTap: 'NYC DOT data agreement before any camera use',
-    reason: 'BLOCKED_AGREEMENT: gateway reachability is not rights. Link-out only, no ingest.' }),
+    needsTap: 'NYC DOT data agreement before any',
+    reason: 'BLOCKED_AGREEMENT: gateway' }),
   R({ id: 'openaq', name: 'OpenAQ air quality', area: 'WORLD', category: 'GEOGRAPHIC_FEED',
     status: 'NOT_CONNECTED', recovery: 'NEEDS_YOUR_TAP',
-    needsTap: 'OpenAQ secure password tap, then key placement',
+    needsTap: 'OpenAQ secure password tap, then key',
     limits: 'free 60/min, 2000/hour once verified',
     reason: 'Gateway leg wired; verification pending.' }),
   R({ id: 'locationiq', name: 'LocationIQ', area: 'WORLD', category: 'GEOGRAPHIC_FEED',
     status: 'NO_DATA', recovery: 'FALLBACK_ENDPOINT',
-    reason: 'UNMEASURED keyed leg (fallback answered). Earlier tokens revoked; never reuse.' }),
+    reason: 'UNMEASURED keyed leg (fallback' }),
 
   R({ id: 'groq', name: 'Groq', area: 'STAR_TRIBES', category: 'REST',
     status: 'LIVE', lastVerifiedAt: D, source: GW, recovery: 'AUTO_RECONNECT',
     limits: 'free 30 req/min, 1000/day',
-    reason: 'Measured LIVE. LIVE here is not STAR routing authorized.' }),
+    reason: 'Measured LIVE. LIVE here is not STAR' }),
   R({ id: 'star-openrouter', name: 'OpenRouter (STAR)', area: 'STAR_TRIBES', category: 'REST',
     status: 'NO_DATA', recovery: 'FALLBACK_ENDPOINT',
     recoveryConfig: cfg({ fallbackLegs: ['Google Gemini (STAR)'] }),
-    reason: 'UNMEASURED: presence only, no openrouter-sourced reply observed.' }),
+    reason: 'UNMEASURED: presence only, no' }),
   R({ id: 'gemini', name: 'Google Gemini (STAR)', area: 'STAR_TRIBES', category: 'REST',
     status: 'NO_DATA', recovery: 'FALLBACK_ENDPOINT',
-    reason: 'UNMEASURED: configured, untested; only reached if OpenRouter fails.' }),
+    reason: 'UNMEASURED: configured, untested;' }),
 
   R({ id: 'frankfurter-fx', name: 'Frankfurter currency', area: 'EARNINGS_YIELD', category: 'MARKET_FEED',
     status: 'DELAYED', lastVerifiedAt: D, source: GW, recovery: 'AUTO_RECONNECT',
     freshness: 'ECB daily reference', limits: 'keyless, cached 1h',
-    reason: 'Daily reference measured; DELAYED by design, not a tradable quote.' }),
+    reason: 'Daily reference measured; DELAYED by' }),
 
   R({ id: 'coingecko', name: 'CoinGecko', area: 'TRADING_INTEL', category: 'MARKET_FEED',
     status: 'LIVE', lastVerifiedAt: D, source: GW, recovery: 'BACKOFF',
@@ -146,80 +146,80 @@ export const CONNECTION_SEED: ConnectionRow[] = [
     limits: 'free 60 calls/min, personal use', reason: 'US quote measured LIVE.' }),
   R({ id: 'alphavantage', name: 'Alpha Vantage', area: 'TRADING_INTEL', category: 'MARKET_FEED',
     status: 'NOT_CONNECTED', recovery: 'NEEDS_YOUR_TAP',
-    needsTap: 'Alpha env fix tap, then one measured quote probe',
-    limits: 'free 25 requests/day', reason: 'Stays NOT_CONNECTED until dated measured ok.' }),
+    needsTap: 'Alpha env fix tap, then one measured',
+    limits: 'free 25 requests/day', reason: 'Stays NOT_CONNECTED until dated' }),
   R({ id: 'dexpaprika', name: 'DexPaprika', area: 'TRADING_INTEL', category: 'MARKET_FEED',
     status: 'NOT_CONNECTED', recovery: 'NEEDS_YOUR_TAP',
-    needsTap: 'DexPaprika Google sign-in tap, then key placement',
-    reason: 'Gateway leg wired; signup is the blocker.' }),
+    needsTap: 'DexPaprika Google sign-in tap, then',
+    reason: 'Gateway leg wired; signup is the' }),
   R({ id: 'serpapi', name: 'SerpApi', area: 'TRADING_INTEL', category: 'REST',
     status: 'NOT_CONNECTED', recovery: 'NEEDS_YOUR_TAP',
     needsTap: 'SerpApi signup/key placement tap',
     limits: 'free 250 searches/month, hard stop', reason: 'Never auto-upgrade.' }),
   R({ id: 'lifi', name: 'LI.FI quotes', area: 'TRADING_INTEL', category: 'REST',
     status: 'NO_DATA', recovery: 'AUTO_RECONNECT',
-    reason: 'UNMEASURED: key present, quote answered 502 twice. Quote-only.' }),
+    reason: 'UNMEASURED: key present, quote' }),
   R({ id: 'relay', name: 'Relay quotes', area: 'TRADING_INTEL', category: 'REST',
     status: 'NOT_CONNECTED', recovery: 'NEEDS_YOUR_TAP',
     needsTap: 'Relay signup/key placement tap', reason: 'Quote observation only if connected.' }),
   R({ id: 'socket', name: 'Socket (Bungee)', area: 'TRADING_INTEL', category: 'REST',
     status: 'NOT_CONNECTED', recovery: 'NEEDS_YOUR_TAP',
-    needsTap: 'Socket affiliate approval (request access)',
+    needsTap: 'Socket affiliate approval (request',
     reason: 'No approval, no key, no gateway leg yet.' }),
 
   R({ id: 'solana-public-rpc', name: 'Solana public RPC', area: 'WALLETS_ASSETS', category: 'RPC',
     status: 'LIVE', lastVerifiedAt: D, source: 'solana-public-rpc', recovery: 'AUTO_RECONNECT',
     limits: 'keyless, rate-limited, cached 15s',
-    reason: 'Keyless fallback LIVE; proves nothing about the Helius key.' }),
+    reason: 'Keyless fallback LIVE; proves' }),
   R({ id: 'rpc-federation', name: 'RPC federation', area: 'WALLETS_ASSETS', category: 'RPC',
     status: 'LIVE', lastVerifiedAt: '2026-12-16', source: GW, recovery: 'FALLBACK_ENDPOINT',
     limits: 'keyless probes, cached 60s',
-    reason: 'Endpoint probes LIVE 2026-12-16; keyed/private rows never probed from client.' }),
+    reason: 'Endpoint probes LIVE 2026-12-16;' }),
   R({ id: 'helius', name: 'Helius', area: 'WALLETS_ASSETS', category: 'RPC',
     status: 'NO_DATA', recovery: 'FALLBACK_ENDPOINT',
     recoveryConfig: cfg({ fallbackLegs: ['Solana public RPC'] }),
     limits: 'free 1M credits/month, 10 req/s',
-    reason: 'UNMEASURED keyed leg; fallback answered instead.' }),
+    reason: 'UNMEASURED keyed leg; fallback' }),
   R({ id: 'alchemy', name: 'Alchemy', area: 'WALLETS_ASSETS', category: 'RPC',
     status: 'NO_DATA', recovery: 'FALLBACK_ENDPOINT',
     recoveryConfig: cfg({ fallbackLegs: ['Etherscan', 'public RPC'] }),
-    reason: 'UNMEASURED read-only balance leg; fallback answered.' }),
+    reason: 'UNMEASURED read-only balance leg;' }),
   R({ id: 'etherscan', name: 'Etherscan', area: 'WALLETS_ASSETS', category: 'REST',
     status: 'NO_DATA', recovery: 'FALLBACK_ENDPOINT',
-    reason: 'UNMEASURED fallback leg; no etherscan-sourced ok observed.' }),
+    reason: 'UNMEASURED fallback leg; no' }),
   R({ id: 'reown', name: 'Reown / WalletConnect', area: 'WALLETS_ASSETS', category: 'WEBSOCKET',
     status: 'NO_DATA', recovery: 'NEEDS_YOUR_TAP',
-    needsTap: 'Preview wallet check with you present (read-only, no signing)',
-    reason: 'UNMEASURED: project ID present proves no session. No address recorded.' }),
+    needsTap: 'Preview wallet check with you present',
+    reason: 'UNMEASURED: project ID present proves no' }),
   R({ id: 'coinbase', name: 'Coinbase', area: 'WALLETS_ASSETS', category: 'REST',
     status: 'NOT_CONNECTED', recovery: 'NEEDS_YOUR_TAP',
-    needsTap: 'Coinbase connect tap (read-only/watch-only)',
-    reason: 'Measured NOT_CONNECTED 2026-12-18; no registry entry yet.' }),
+    needsTap: 'Coinbase connect tap',
+    reason: 'Measured NOT_CONNECTED 2026-12-18;' }),
   R({ id: 'arrowrpc', name: 'ArrowRPC (candidate)', area: 'WALLETS_ASSETS', category: 'WEBSOCKET',
     status: 'NOT_CONNECTED', recovery: 'NEEDS_YOUR_TAP',
-    needsTap: 'Decide later: ArrowRPC signup/key (no tap owed today)',
-    limits: 'free/no-key promo noted; no payment taken',
-    reason: 'Candidate HTTP JSON-RPC + WebSocket, Robinhood Chain 4663 (new blocks, contract events, pending tx, balance/tx queries). Measured unreachable. Send/sign methods banned; read-only only if ever wired.' }),
+    needsTap: 'Decide later: ArrowRPC signup/key',
+    limits: 'free/no-key promo noted; no payment',
+    reason: 'Candidate Robinhood Chain 4663 unreachable. Send/sign methods banned' }),
 
   R({ id: 'cloudflare-dns', name: 'Cloudflare DNS-over-HTTPS', area: 'SECURITY_RISK', category: 'REST',
     status: 'LIVE', lastVerifiedAt: D, source: GW, recovery: 'AUTO_RECONNECT',
-    limits: 'keyless', reason: 'Identity evidence LIVE; never verification by itself.' }),
+    limits: 'keyless', reason: 'Identity evidence LIVE; never' }),
   R({ id: 'gateway-auth', name: 'Gateway auth + rate cap', area: 'SECURITY_RISK', category: 'GATEWAY',
     status: 'ERROR', lastVerifiedAt: D, source: 'security lane report 2026-12-18',
     recovery: 'NEEDS_YOUR_TAP',
-    needsTap: 'Turn on gateway auth + rate cap (top security risk)',
+    needsTap: 'Turn on gateway auth + rate cap (top',
     limits: 'no rate cap measured — quota-burn risk',
-    reason: 'ALARM authEnforced:false: owner lock does NOT block the gateway. NOT claimed protected until auth + rate cap on and re-measured.' }),
+    reason: 'ALARM authEnforced:false NOT claimed protected until auth+cap' }),
 
   R({ id: 'github', name: 'GitHub repo intel', area: 'OPERATIONS', category: 'REST',
     status: 'LIVE', lastVerifiedAt: D, source: 'gateway repoIntel measured probe',
-    recovery: 'AUTO_RECONNECT', reason: 'Measured LIVE; development only, main frozen.' }),
+    recovery: 'AUTO_RECONNECT', reason: 'Measured LIVE; development only,' }),
   // Flash loan legs: PAPER/FORK only, none LIVE, kill HALTED $10 cap.
   ...(['Aave V3','Balancer V2/V3','Uniswap V3','Solana marginfi/Kamino'] as const).map((name,i)=>R({
     id:`flash-${i}`, name:`Flash ${name}`, area:'TRADING_INTEL', category:'RPC',
     status:'NOT_CONNECTED', recovery:'NEEDS_YOUR_TAP',
-    needsTap:'Fork pass + audited receiver + signer/balance + per-trade tap',
-    reason:'PAPER_FLASH only; fee/liquidity/pause UNMEASURED on-chain; no real flash.' })),
+    needsTap:'Fork+audit+signer+tap',
+    reason:'PAPER only; UNMEASURED on-chain.' })),
   R({ id:'flash-gate', name:'Flash $10 gate', area:'SECURITY_RISK', category:'GATEWAY',
     status:'NO_DATA', recovery:'NEEDS_YOUR_TAP',
     needsTap:'Durable store verify + gateway auth enforce',
@@ -228,10 +228,16 @@ export const CONNECTION_SEED: ConnectionRow[] = [
     status:'NOT_CONNECTED', recovery:'NEEDS_YOUR_TAP',
     needsTap:'Fork tool + private route choice (Base sequencer-ordered, not private)',
     reason:'Fork sim not run; Flashbots/Jito reachability is not MTI6 connection.' }),
+  R({ id:'oracle-price', name:'Price Oracle Chainlink/Pyth', area:'TRADING_INTEL', category:'RPC',
+    status:'STALE', lastVerifiedAt:'2026-12-18T22:20:44Z', source:'Chainlink ETH/USD public RPC eth_call',
+    recovery:'AUTO_RECONNECT', reason:'Chainlink ETH/USD $1523.79 age 598s STALE shields; Pyth 401 NOT_CONNECTED.' }),
+  R({ id:'oracle-cloud-vps', name:'Oracle Cloud VPS', area:'OPERATIONS', category:'GATEWAY',
+    status:'NOT_CONNECTED', recovery:'NEEDS_YOUR_TAP', needsTap:'Verify Oracle Cloud account, no card/paid',
+    reason:'VPS slot relay/fork/workers only; NOT_CONNECTED until account verified.' }),
   R({ id: 'arrowspace', name: 'ArrowSpace search/analysis', area: 'OPERATIONS', category: 'MCP',
     status: 'NOT_CONNECTED', recovery: 'NEEDS_YOUR_TAP',
-    needsTap: 'Build the ArrowSpace index (operator step), then re-measure',
-    reason: 'Search/analysis via MCP/SSE — NOT a live data provider. Seam landed cd42310, NOT_CONNECTED until index built.' }),
+    needsTap: 'Build the ArrowSpace index (operator',
+    reason: 'NOT a live data provider' }),
 ];
 
 /* ---------------- validator: refuses fabricated LIVE ---------------- */
@@ -315,23 +321,23 @@ export function nextRecoveryStep(
   if (outcome.kind === 'OK') {
     return outcome.shapeMatched && outcome.sourceSeen
       ? { action: 'NONE', reason: 'Measured ok from named source.' }
-      : { action: 'GIVE_UP_ERROR', reason: 'Ok without matched shape/source never promotes to LIVE.' };
+      : { action: 'GIVE_UP_ERROR', reason: 'Ok without matched shape/source' };
   }
   if (outcome.kind === 'RATE_LIMITED') {
     return { action: 'WAIT_BACKOFF', delayMs: backoffDelayMs(c, attempt + 2) };
   }
   if (outcome.kind === 'NOT_CONFIGURED') {
-    return { action: 'NEEDS_YOUR_TAP', reason: 'No key placed server-side; nothing called upstream.' };
+    return { action: 'NEEDS_YOUR_TAP', reason: 'No key placed server-side; nothing' };
   }
   if (outcome.kind === 'AUTH_REJECTED') {
-    return { action: 'NEEDS_YOUR_TAP', reason: 'Stored key rejected; re-copy dashboard-to-Netlify, never reuse a revoked token.' };
+    return { action: 'NEEDS_YOUR_TAP', reason: 'Stored key rejected; re-copy' };
   }
   if (attempt < c.maxAttempts) {
     return { action: 'RETRY_PRIMARY', delayMs: backoffDelayMs(c, attempt), attempt: attempt + 1 };
   }
   const leg = c.fallbackLegs[attempt - c.maxAttempts];
   if (leg) return { action: 'TRY_FALLBACK', leg, delayMs: backoffDelayMs(c, attempt), attempt: attempt + 1 };
-  return { action: 'GIVE_UP_ERROR', reason: 'Retries and failover exhausted; honest ERROR, never fake LIVE.' };
+  return { action: 'GIVE_UP_ERROR', reason: 'Retries and failover exhausted;' };
 }
 
 /** LIVE only on dated, shape-matched, source-named ok. Failure
@@ -411,23 +417,23 @@ export interface AdapterSlot {
   hookup: string; // exact next hookup step / tap
 }
 export const ADAPTER_SLOTS: AdapterSlot[] = [
-  { protocol: 'REST', purpose: 'prices, opportunities, accounts', status: 'LIVE',
-    hookup: 'Hooked via gateway (Groq/Finnhub/OpenWeather measured). New REST provider: registry row + gateway action + env-name slot.' },
-  { protocol: 'RPC / JSON-RPC', purpose: 'multi-chain balances, tx, contracts (priority 1)', status: 'LIVE',
-    hookup: 'Solana public RPC + federation measured; keyed legs NO_DATA until source-named ok. ArrowRPC candidate NOT_CONNECTED.' },
-  { protocol: 'WebSocket WSS', purpose: 'live events, no polling (priority 2)', status: 'NO_DATA',
-    hookup: 'No measured WSS leg yet. First slot: ArrowRPC WS (Robinhood Chain 4663) after Daniel tap; reconnect/backoff ready in recovery logic.' },
-  { protocol: 'GraphQL', purpose: 'selected-field queries', status: 'NOT_CONNECTED',
-    hookup: 'Slot ready; needs a named provider + Daniel tap before signup/key.' },
-  { protocol: 'SSE', purpose: 'STAR/activity streaming', status: 'NO_DATA',
-    hookup: 'ArrowSpace MCP/SSE seam landed, NOT_CONNECTED until index built.' },
-  { protocol: 'MCP', purpose: 'AI tools for STAR/Tribes', status: 'NO_DATA',
-    hookup: 'ArrowSpace search/analysis slot; benchmark before enabling; never replaces canonical records.' },
-  { protocol: 'Webhooks', purpose: 'backend event notify', status: 'NOT_CONNECTED',
-    hookup: 'Slot ready; backend receiver + signature check required before any provider tap. Blocked until gateway auth is on.' },
-  { protocol: 'gRPC', purpose: 'backend bot orchestration', status: 'NOT_CONNECTED',
-    hookup: 'Slot ready; backend-only, no browser leg. Needs service choice + Daniel tap.' },
-  { protocol: 'WebRTC', purpose: 'future voice/camera', status: 'NOT_CONNECTED',
+  { protocol: 'REST', purpose: 'slot', status: 'LIVE',
+    hookup: 'Gateway measured; new=row+action+env' },
+  { protocol: 'RPC / JSON-RPC', purpose: 'slot', status: 'LIVE',
+    hookup: 'Solana RPC measured; keyed NO_DATA' },
+  { protocol: 'WebSocket WSS', purpose: 'slot', status: 'NO_DATA',
+    hookup: 'No WSS yet; ArrowRPC after tap' },
+  { protocol: 'GraphQL', purpose: 'slot', status: 'NOT_CONNECTED',
+    hookup: 'Needs provider+tap' },
+  { protocol: 'SSE', purpose: 'slot', status: 'NO_DATA',
+    hookup: 'ArrowSpace seam NC' },
+  { protocol: 'MCP', purpose: 'slot', status: 'NO_DATA',
+    hookup: 'Search slot; benchmark first' },
+  { protocol: 'Webhooks', purpose: 'slot', status: 'NOT_CONNECTED',
+    hookup: 'Backend receiver+sig; auth first' },
+  { protocol: 'gRPC', purpose: 'slot', status: 'NOT_CONNECTED',
+    hookup: 'Backend only; choice+tap' },
+  { protocol: 'WebRTC', purpose: 'slot', status: 'NOT_CONNECTED',
     hookup: 'Future slot only; no provider, no tap owed today.' },
 ];
 
@@ -444,10 +450,10 @@ export function credentialVaultStatus(rows: ConnectionRow[], nowIso: string) {
   return rows.map((r) => ({
     name: r.name,
     presence: effectiveStatus(r, nowIso) === 'LIVE' || effectiveStatus(r, nowIso) === 'DELAYED'
-      ? 'KEY PLACED + PROVEN (server-side)'
-      : r.status === 'NO_DATA' ? 'KEY MAY BE PLACED — UNPROVEN'
-      : r.status === 'ERROR' ? 'ALARM — see Security Monitor'
-      : 'NO KEY / NOT CONNECTED',
+      ? 'KEY PROVEN'
+      : r.status === 'NO_DATA' ? 'KEY UNPROVEN'
+      : r.status === 'ERROR' ? 'ALARM'
+      : 'NO KEY',
   }));
 }
 

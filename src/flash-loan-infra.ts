@@ -17,19 +17,19 @@ export interface FlashProvider {
 export const FLASH_PROVIDERS: FlashProvider[] = [
   { id:'aave-v3', name:'Aave V3', chains:['ethereum','base','arbitrum','polygon'], feeBps:null,
     receiver:'executeOperation(assets,amounts,premiums,initiator,params)', status:'NOT_CONNECTED',
-    note:'Premium must be read on-chain per reserve; never hardcode.' },
+    note:'Read premium on-chain.' },
   { id:'balancer-v2', name:'Balancer V2 Vault', chains:['ethereum','base','arbitrum','polygon'], feeBps:0,
     receiver:'receiveFlashLoan(tokens,amounts,feeAmounts,userData)', status:'NOT_CONNECTED',
-    note:'0 flash fee per docs; pool swap fees + gas separate; liquidity/pause re-verify on-chain.' },
+    note:'0 fee docs; re-verify on-chain.' },
   { id:'balancer-v3', name:'Balancer V3 unlock', chains:['ethereum','base'], feeBps:0,
     receiver:'unlock callback: sendTo -> logic -> settle', status:'UNMEASURED',
     note:'No flashLoan fn; settle required or revert.' },
   { id:'uniswap-v3', name:'Uniswap V3 flash', chains:['ethereum','base','arbitrum'], feeBps:null,
     receiver:'uniswapV3FlashCallback(fee0,fee1,data)', status:'NOT_CONNECTED',
-    note:'Fee = pool fee tier; liquidity is pool-bound.' },
+    note:'Pool fee tier.' },
   { id:'solana', name:'Solana flash (marginfi/Kamino class)', chains:['solana'], feeBps:null,
     receiver:'Program-specific CPI / flash borrow-repay instructions', status:'UNMEASURED',
-    note:'No EVM receiver; separate program + Jito/private route needed.' },
+    note:'Separate program.' },
 ];
 
 export interface FlashRouteInput {
@@ -123,11 +123,8 @@ export function paperFlashAttempt(bot:PaperFlashBot,input:FlashRouteInput,attemp
 }
 
 export const FLASH_GAPS=[
-  'Receiver NOT deployed/audited','No signer/gas wallet','No verified balance, wallets 0 LIVE',
-  'Gateway auth OFF observe-only','Fork sim not run','MEV NOT_CONNECTED',
-  'Provider fees UNMEASURED on-chain','$10 cap, Base first','Kill HALTED',
+  'Receiver undeployed','No signer/balance','Auth observe','Fork not run','MEV NC','Fees UNMEASURED','HALTED $10',
 ] as const;
 export const FLASH_READY=[
-  'RPC Solana/Base/Ethereum LIVE read-only','DEX quotes LIVE read-only',
-  'Paper arena $50/bot','Evaluator + ranker','Receiver code undeployed','Nonce/gas/audit/kill checks',
+  'RPC LIVE read','DEX quotes LIVE','Paper $50','Evaluator','Nonce/gas/audit',
 ] as const;

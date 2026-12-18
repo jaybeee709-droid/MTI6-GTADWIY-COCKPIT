@@ -8,7 +8,7 @@ export const ARENA_B_BUDGETS=[50,100,500,1000,10000,100000,1000000] as const;
 export const CHAMPIONSHIP_CATEGORIES=['Profit PAPER','Risk control','Research quality','Verification','Speed','Teamwork','Learning'] as const;
 export const TRIBES=['STAR','JUDAH','REUBEN','GAD','ASHER','NAPHTALI','MANASSEH','SIMEON','LEVI','ISSACHAR','ZEBULUN','JOSEPH','BENJAMIN'] as const;
 export interface ArenaActivity{id:number;name:string;capitalRequiredUsd:number}
-export const ARENA_ALT='Paper $50 research + smallest test';export const ARENA_NET='Base/Solana first';
+export const ARENA_ALT='Paper research';export const ARENA_NET='Base/Solana';
 export const ARENA_ACTIVITIES:ArenaActivity[]=[
   {id:1,name:'Spot DEX swaps',capitalRequiredUsd:50},
   {id:2,name:'CEX spot',capitalRequiredUsd:100},
@@ -75,7 +75,7 @@ export interface ArenaBot{name:string;arena:'A';arenaAUsd:number;stage:string;pi
   score:number;activityIds:number[];history:string[];seen:string[]}
 export function newTribeArena():ArenaBot[]{return TRIBES.map(name=>({name,arena:'A' as const,arenaAUsd:50,
   stage:ARENA_STAGES[0],pipeline:ARENA_PIPELINE[0],score:0,activityIds:[],seen:[],
-  history:['Arena A $50 PAPER start']}));}
+  history:['A $50 PAPER']}));}
 /** Distinct coverage only; repeat (activity+note/cycle) is a no-op duplicate.
  *  Research record != real decision: scorecard stays NO_DATA until outcomes. */
 export function arenaRecord(bot:ArenaBot,activityId:number,note:string,cycleId=''){

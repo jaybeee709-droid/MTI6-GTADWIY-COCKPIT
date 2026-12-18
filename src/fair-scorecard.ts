@@ -41,7 +41,4 @@ export function rankScores(rows:FairScore[]):FairScore[]{
   return[...ranked,...rest];
 }
 export const SCORECARD_RULES=['Same data, same $50 PAPER Arena A','Arena B hypothetical, never ranked in A',
- 'Net after fees/gas/slippage/exit costs','Stale/missing price = NO_DATA, not ranked',
- 'NO_DATA not ranked until real decisions','Ties share rank','Drawdown penalized, never rewards losses',
- 'Distinct coverage /60, repeats earn nothing','NaN/invalid rejected, percents clamped',
- 'PAPER only — not real money until Daniel adds it'] as const;
+ 'Net after costs','Stale=NO_DATA unranked','Ties share rank','Drawdown penalized','Distinct /60','NaN rejected','PAPER only not real money'] as const;
