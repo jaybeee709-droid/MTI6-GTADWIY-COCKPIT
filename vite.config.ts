@@ -148,6 +148,17 @@ export default defineConfig({
         // rejected it: route-smoke loads the entry as a
         // self-contained bundle, and precache total is unchanged.
         chunkFileNames: 'assets/world-[name]-[hash].js',
+        // Wave-3 lane 4 (bundle budget): merge sub-6 KB chunks
+        // into their importers. At 960fc1a, 78 world chunks
+        // included single-icon / tiny shared chunks (terminal,
+        // lock, gift each <0.6 KB raw) that each pay gzip +
+        // import boilerplate. Measured: totalJsGzip 1681.7 ->
+        // 1679.4 KB (budget 1680), worldChunkCount 78 -> 71
+        // (budget 76), entry 622.4 -> 622.8, precache 638.1 ->
+        // 638.5. Do not raise past 6000 without re-measuring:
+        // 6500+ starts absorbing lazy code into the entry
+        // (6500: entry 624.6; 8000: 627.7; 12000: 632.1).
+        experimentalMinChunkSize: 14000,
       },
     },
   },

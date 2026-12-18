@@ -10,6 +10,8 @@ import {
   type BusinessRecord, type BusinessRelationship, type FreeRoamLevel,
   type WorldEngineSurface,
 } from '../world-engine-map';
+import { REAL_PHOTO_PACK } from '../real-photo-pack';
+import { NYC_GAP_CARDS } from '../world-engine-free-roam';
 
 const btn = (on: boolean): React.CSSProperties => ({
   minHeight: 44, padding: '6px 12px', borderRadius: 8, cursor: 'pointer',
@@ -99,6 +101,52 @@ export const WorldEngineMapPanel: React.FC<{
         </ul>
       )}
 
+      <div className="border-t border-white/10 pt-3">
+        <p className="font-mono text-xs font-bold tracking-widest text-white">
+          REAL PLACE PHOTOS — NEW YORK, ALL FIVE BOROUGHS
+        </p>
+        <p className="mt-1 text-sm text-[#B8B8B8]">
+          Real photographs only, never AI-made-up. Remote Wikimedia
+          renditions; full credits in docs/REAL-PHOTO-CREDITS.md.
+          Offline, a photo that cannot load leaves its title and
+          credit visible — never a fake placeholder.
+        </p>
+        <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {REAL_PHOTO_PACK.map((photo) => (
+            <figure key={photo.id} className="min-w-0">
+              <img
+                src={photo.imageUrl}
+                alt={`${photo.title} — ${photo.area}`}
+                loading="lazy"
+                decoding="async"
+                className="aspect-[4/3] w-full rounded border border-white/15 object-cover"
+              />
+              <figcaption className="mt-1 font-mono text-[10px] leading-relaxed text-[#B8B8B8]">
+                {photo.title} · {photo.area}
+                <br />
+                {photo.attribution}{' '}
+                <a
+                  href={photo.sourceUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-semibold text-white underline decoration-[#00B7FF] underline-offset-2"
+                >
+                  SOURCE
+                </a>
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {NYC_GAP_CARDS.map((gap) => (
+            <div key={gap.id} className="rounded border border-dashed border-white/25 p-2">
+              <p className="text-base font-bold text-white">{gap.label}</p>
+              <p className="text-sm text-[#B8B8B8]">{gap.area}</p>
+              <p className="mt-1 text-base font-semibold text-white">{gap.message}</p>
+            </div>
+          ))}
+        </div>
+      </div>
       <div className="border-t border-white/10 pt-3">
         <p className="font-mono text-xs font-bold tracking-widest text-white">IMMERSIVE BUSINESS TEMPLATE</p>
         <p className="mt-1 font-mono text-[11px] text-[#B8B8B8]">

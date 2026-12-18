@@ -1,12 +1,19 @@
 /* Free API gateway seams — Groq / OpenWeather / DexPaprika /
  * Alpha Vantage / Finnhub / SerpApi / LI.FI / OpenAQ.
  *
- * Keys are NOT yet obtained/placed for this lane: every seam is
- * NOT_CONNECTED, health UNMEASURED, verification UNVERIFIED.
+ * Wave-2 measured truth 2026-12-18 (truth refresh, wave 3):
+ * Groq, OpenWeather and Finnhub LIVE via gateway
+ * (LIVE_VERIFIED / MEASURED_OK, measuredDate 2026-12-18).
+ * LI.FI UNMEASURED: key presence true, quote answered 502
+ * twice (CONFIGURED_UNTESTED / MEASURED_FAILED — configured,
+ * not live). Alpha Vantage, DexPaprika, OpenAQ and SerpApi
+ * measured NOT_CONNECTED (Alpha env fix is happening
+ * separately in the browser; NOT_CONNECTED until measured,
+ * not claimed fixed).
  * This module is a catalog/contract only — it performs no fetch,
  * reads no env value, stores no key, and routes nothing (Groq
- * STAR routing would need its own authorization even after a key
- * exists: KEY STORED != CONNECTED != ROUTING AUTHORIZED).
+ * STAR routing would need its own authorization even now that
+ * it is live: KEY STORED != CONNECTED != ROUTING AUTHORIZED).
  *
  * Canonical env NAMES use the MTI6_<PROVIDER>_API_KEY form.
  * Where the free-signup queue recorded a shorter alias
@@ -17,14 +24,14 @@
  * dashboard-to-Netlify only (never chat/code). This module
  * itself still reads no env value.
  *
- * Gateway actions are now WIRED server-side for all 8 seams
+ * Gateway actions are WIRED server-side for all 8 seams
  * (groq.chat, openweather.current, dexpaprika.token,
  * alphavantage.quote, finnhub.quote, serpapi.search in
  * mti6-proxy-newapis.mjs; lifi.quote + openaq.locations in
- * mti6-proxy-freequeue.mjs) and answer NOT_CONFIGURED until a
- * key is placed. Wired is NOT connected: every seam stays
- * NOT_CONNECTED/UNMEASURED/UNVERIFIED until a key is placed
- * AND a gateway read test passes.
+ * mti6-proxy-freequeue.mjs). Wired is NOT connected: a seam
+ * is LIVE_VERIFIED only after a dated measured gateway ok
+ * (2026-12-18 for Groq/OpenWeather/Finnhub); the rest stay
+ * NOT_CONNECTED or CONFIGURED_UNTESTED as labelled.
  *
  * Quote/read only. Execution DISABLED for every seam; a quote
  * is an observation, never an instruction to transact, sign,
@@ -46,7 +53,16 @@ export type GatewayFamily =
   | 'search' | 'crypto-routing-quote' | 'air-quality';
 export type GatewayKeyState =
   | 'KEY_NOT_YET'            // no key obtained/placed yet
-  | 'VERIFICATION_PENDING';  // account exists, verification open
+  | 'VERIFICATION_PENDING'   // account exists, verification open
+  | 'KEY_STORED';            // key placed (presence; live is `state`)
+
+export type GatewaySeamState =
+  | 'NOT_CONNECTED'          // measured/recorded not connected
+  | 'CONFIGURED_UNTESTED'    // key present, no measured ok (LI.FI 502)
+  | 'LIVE_VERIFIED';         // dated measured gateway ok on record
+export type GatewayHealthState =
+  | 'UNMEASURED' | 'MEASURED_OK' | 'MEASURED_FAILED';
+export type GatewayVerificationState = 'UNVERIFIED' | 'VERIFIED';
 
 export interface FreeApiGatewaySeam {
   id: string;
@@ -60,7 +76,7 @@ export interface FreeApiGatewaySeam {
   gatewayMethod: string;
   /** True when the gateway action exists server-side and
    *  answers NOT_CONFIGURED without a key. Wired is NOT
-   *  connected — state stays NOT_CONNECTED until key + test.
+   *  connected — LIVE_VERIFIED needs a dated measured ok.
    *  Duplicate-account seams are false: their suffixed env
    *  name is not read by the gateway. */
   gatewayWired: boolean;
@@ -79,9 +95,12 @@ export interface FreeApiGatewaySeam {
    *  never a fabricated value. Fallbacks are candidates, not
    *  claims they are connected. */
   fallback: string[];
-  state: 'NOT_CONNECTED';
-  healthState: 'UNMEASURED';
-  verificationState: 'UNVERIFIED';
+  state: GatewaySeamState;
+  healthState: GatewayHealthState;
+  verificationState: GatewayVerificationState;
+  /** Date of the wave-2 measurement behind `state`
+   *  (YYYY-MM-DD); null = never measured. */
+  measuredDate: string | null;
   execution: 'DISABLED';
   ownerStep: string;
 }
@@ -96,7 +115,17 @@ type Row = [
   queueAliasEnvName: string | null, keyState: GatewayKeyState,
   freeLimit: string, licence: string, fallback: string[],
   ownerStep: string,
+  /** Measured-truth overrides (2026-12-18); defaults are the
+   *  honest NOT_CONNECTED/UNMEASURED/UNVERIFIED labels. */
+  measured?: Partial<Pick<FreeApiGatewaySeam,
+    'state' | 'healthState' | 'verificationState' | 'measuredDate'>>,
 ];
+
+const LIVE_2026_12_18 = {
+  state: 'LIVE_VERIFIED', healthState: 'MEASURED_OK',
+  verificationState: 'VERIFIED', measuredDate: '2026-12-18',
+} as const;
+const NOT_CONNECTED_2026_12_18 = { measuredDate: '2026-12-18' } as const;
 
 const S = (r: Row): FreeApiGatewaySeam => ({
   id: r[0], provider: r[1], family: r[2],
@@ -106,67 +135,78 @@ const S = (r: Row): FreeApiGatewaySeam => ({
   envName: r[6], queueAliasEnvName: r[7], keyState: r[8],
   freeLimit: r[9], licence: r[10], fallback: r[11],
   state: 'NOT_CONNECTED', healthState: 'UNMEASURED',
-  verificationState: 'UNVERIFIED', execution: 'DISABLED',
+  verificationState: 'UNVERIFIED', measuredDate: null,
+  execution: 'DISABLED',
   ownerStep: r[12],
+  ...r[13],
 });
 
 export const FREE_API_GATEWAY_SEAMS: FreeApiGatewaySeam[] = [
   S(['gateway.groq', 'Groq', 'ai-inference', 'groq.chat',
     'Fast open-model text inference (STAR candidate) + Whisper transcription; inference/read only, no autonomous action, STAR routing needs separate authorization',
-    'READ_ONLY', 'MTI6_GROQ_API_KEY', null, 'KEY_NOT_YET',
+    'READ_ONLY', 'MTI6_GROQ_API_KEY', null, 'KEY_STORED',
     'Free plan no card; main models 30 req/min, 1000/day, 200k tokens/day; Whisper included (per-model limits, re-verify on console Limits page at signup)',
     'Stay inside free limits; Developer plan is paid, never auto-upgrade; do not send sensitive data until provider data terms are verified',
     ['Gemini (existing STAR leg)', 'OpenRouter free models (existing STAR leg)', 'NO_DATA'],
-    `Daniel free signup, then ${place('MTI6_GROQ_API_KEY')}; STAR routing still needs its own ruling`]),
+    'Measured LIVE via gateway 2026-12-18; re-probe after env/deploy changes. STAR routing still needs its own ruling',
+    LIVE_2026_12_18]),
   S(['gateway.openweather', 'OpenWeather', 'weather', 'openweather.current',
     'Current weather, forecast, air pollution and geocoding reads',
-    'READ_ONLY', 'MTI6_OPENWEATHER_API_KEY', 'MTI6_OPENWEATHER_KEY', 'KEY_NOT_YET',
+    'READ_ONLY', 'MTI6_OPENWEATHER_API_KEY', 'MTI6_OPENWEATHER_KEY', 'KEY_STORED',
     'Free plan 60 calls/min, 1M/month current+forecast+air+geocoding; do NOT enable One Call (needs card, pay-per-call past 1000/day)',
     'ODbL; attribution required',
-    ['Windy (configured-unverified)', 'Open-Meteo (noncommercial licence label)', 'NOAA', 'NO_DATA'],
-    `Daniel free signup without One Call/card, then ${place('MTI6_OPENWEATHER_API_KEY')}`]),
+    ['Windy (measured LIVE 2026-12-18)', 'Open-Meteo (noncommercial licence label)', 'NOAA', 'NO_DATA'],
+    'Measured LIVE via gateway 2026-12-18; never enable One Call/card. Re-probe after env/deploy changes',
+    LIVE_2026_12_18]),
   S(['gateway.dexpaprika', 'DexPaprika', 'dex-observation', 'dexpaprika.token',
     'DEX pool/token price and OHLCV observation; quote/read only, never swap or sign',
     'QUOTE_ONLY', 'MTI6_DEXPAPRIKA_API_KEY', 'MTI6_DEXPAPRIKA_KEY', 'KEY_NOT_YET',
     'Keyless 10k credits/30d 15/min; free key 100k/30d 30/min, no card, free data up to 60s old, 7-day OHLCV',
     'Free tiers non-commercial per terms; observation/personal only',
     ['DexScreener', 'GeckoTerminal', 'NO_DATA'],
-    `Daniel free signup, then ${place('MTI6_DEXPAPRIKA_API_KEY')}`]),
+    `Measured NOT_CONNECTED 2026-12-18. Daniel free signup, then ${place('MTI6_DEXPAPRIKA_API_KEY')}`,
+    NOT_CONNECTED_2026_12_18]),
   S(['gateway.alphavantage', 'Alpha Vantage', 'markets', 'alphavantage.quote',
     'Stock/FX/crypto quote, time-series and indicator reads; observation only, never trade',
     'QUOTE_ONLY', 'MTI6_ALPHAVANTAGE_API_KEY', 'MTI6_ALPHAVANTAGE_KEY', 'KEY_NOT_YET',
     'Free key 25 requests/day most datasets, no card (scarce: cache and budget calls, never poll)',
     'Personal non-commercial by default',
-    ['Finnhub (also NOT_CONNECTED)', 'NO_DATA'],
-    `Daniel free signup, then ${place('MTI6_ALPHAVANTAGE_API_KEY')}`]),
+    ['Finnhub (measured LIVE 2026-12-18)', 'NO_DATA'],
+    'Measured NOT_CONNECTED 2026-12-18. Env fix happening separately in the browser; label stays NOT_CONNECTED until a dated measured ok — not claimed fixed',
+    NOT_CONNECTED_2026_12_18]),
   S(['gateway.finnhub', 'Finnhub', 'markets', 'finnhub.quote',
     'US stock quote, company news and fundamentals subset reads; observation only, never trade',
-    'QUOTE_ONLY', 'MTI6_FINNHUB_API_KEY', 'MTI6_FINNHUB_KEY', 'KEY_NOT_YET',
+    'QUOTE_ONLY', 'MTI6_FINNHUB_API_KEY', 'MTI6_FINNHUB_KEY', 'KEY_STORED',
     'Free 60 calls/min, US quotes/news/fundamentals subset, websocket 50 symbols',
     'Personal use only on listed plans',
     ['Alpha Vantage (also NOT_CONNECTED)', 'NO_DATA'],
-    `Daniel free signup, then ${place('MTI6_FINNHUB_API_KEY')}`]),
+    'Measured LIVE via gateway 2026-12-18; re-probe after env/deploy changes',
+    LIVE_2026_12_18]),
   S(['gateway.serpapi', 'SerpApi', 'search', 'serpapi.search',
     'Search-engine results page reads (structured SERP data); read only, governed search rules apply',
     'READ_ONLY', 'MTI6_SERPAPI_API_KEY', 'MTI6_SERPAPI_KEY', 'KEY_NOT_YET',
     'Free 250 searches/month, 50/hour, successful searches only (scarce: cache, quota is a hard stop)',
     'No Legal Shield on free; quota hard stop, never auto-upgrade',
     ['Governed browser/search seam if separately authorized', 'NO_DATA'],
-    `Daniel free signup, then ${place('MTI6_SERPAPI_API_KEY')}`]),
+    `Measured NOT_CONNECTED 2026-12-18. Daniel free signup, then ${place('MTI6_SERPAPI_API_KEY')}`,
+    NOT_CONNECTED_2026_12_18]),
   S(['gateway.lifi', 'LI.FI', 'crypto-routing-quote', 'lifi.quote',
     'Cross-chain route quote observation only; gateway must drop any transactionRequest/calldata, never execute or bridge',
-    'QUOTE_ONLY', 'MTI6_LIFI_API_KEY', null, 'VERIFICATION_PENDING',
-    'Keyless quote 75/2h; free Partner Portal key default 100/min; verification pending since Dec 13',
+    'QUOTE_ONLY', 'MTI6_LIFI_API_KEY', null, 'KEY_STORED',
+    'Keyless quote 75/2h; free Partner Portal key default 100/min; key presence true 2026-12-18 but quote answered 502 twice (UNMEASURED)',
     'Quote observation only; never execute routes',
     ['Relay quote (keyless candidate)', 'Jupiter/Across observed quotes', 'NO_DATA'],
-    `Daniel verifies/finishes LI.FI signup if wanted, then ${place('MTI6_LIFI_API_KEY')}`]),
+    'UNMEASURED 2026-12-18: key present, lifi.quote 502 twice. Investigate upstream/quote params, then one dated re-probe; quote-only, never execute',
+    { state: 'CONFIGURED_UNTESTED', healthState: 'MEASURED_FAILED',
+      verificationState: 'UNVERIFIED', measuredDate: '2026-12-18' }]),
   S(['gateway.openaq', 'OpenAQ', 'air-quality', 'openaq.locations',
     'Air-quality monitoring station locations and measurements reads, with upstream source attribution',
     'READ_ONLY', 'MTI6_OPENAQ_API_KEY', 'MTI6_OPENAQ_KEY', 'VERIFICATION_PENDING',
-    'Free key 60/min, 2000/hour; verification pending since Dec 13',
+    'Free key 60/min, 2000/hour; verification pending since Dec 13; measured NOT_CONNECTED 2026-12-18',
     'Attribution + upstream source licences',
     ['NO_DATA'],
-    `Daniel verifies/finishes OpenAQ if wanted, then ${place('MTI6_OPENAQ_API_KEY')}`]),
+    `Measured NOT_CONNECTED 2026-12-18. Daniel verifies/finishes OpenAQ if wanted, then ${place('MTI6_OPENAQ_API_KEY')}`,
+    NOT_CONNECTED_2026_12_18]),
 ];
 
 export const FREE_API_GATEWAY_COUNT = FREE_API_GATEWAY_SEAMS.length;
@@ -178,11 +218,13 @@ export function gatewaySeamById(
   return seams.find((s) => s.id === id) ?? null;
 }
 
-/** Honest read outcome while a seam is NOT_CONNECTED: NO_DATA,
- *  never 0, never a fabricated quote/price/measurement. */
-export function gatewayReadState(seam: FreeApiGatewaySeam): 'NO_DATA' {
-  void seam;
-  return 'NO_DATA';
+/** Honest read outcome: LIVE only for a LIVE_VERIFIED seam
+ *  (dated measured ok); every other seam is NO_DATA — never 0,
+ *  never a fabricated quote/price/measurement. */
+export function gatewayReadState(
+  seam: FreeApiGatewaySeam,
+): 'NO_DATA' | 'LIVE' {
+  return seam.state === 'LIVE_VERIFIED' ? 'LIVE' : 'NO_DATA';
 }
 
 /** Execution is disabled by design for every gateway seam. */
@@ -215,6 +257,7 @@ export function duplicateAccountSeam(
     state: 'NOT_CONNECTED',
     healthState: 'UNMEASURED',
     verificationState: 'UNVERIFIED',
+    measuredDate: null,
     execution: 'DISABLED',
     fallback: [...seam.fallback],
     ownerStep: `Separate account ${accountEmail}: its own signup/key, then ${place(`${seam.envName}_${tag}`)}`,
@@ -250,9 +293,21 @@ export function freeApiGatewayProblems(
       && !/^MTI6_[A-Z0-9_]+$/.test(s.queueAliasEnvName)) {
       p.push(`queue alias env form: ${s.id}`);
     }
-    if (s.state !== 'NOT_CONNECTED' || s.healthState !== 'UNMEASURED'
-      || s.verificationState !== 'UNVERIFIED' || s.execution !== 'DISABLED') {
-      p.push(`seam must stay NOT_CONNECTED/UNMEASURED/UNVERIFIED/DISABLED: ${s.id}`);
+    if (s.execution !== 'DISABLED') {
+      p.push(`execution must stay DISABLED: ${s.id}`);
+    }
+    if (s.state === 'LIVE_VERIFIED'
+      && (s.healthState !== 'MEASURED_OK'
+        || s.verificationState !== 'VERIFIED'
+        || !s.measuredDate
+        || !/^\d{4}-\d{2}-\d{2}$/.test(s.measuredDate))) {
+      p.push(`LIVE_VERIFIED needs MEASURED_OK + VERIFIED + dated measurement: ${s.id}`);
+    }
+    if (s.state !== 'LIVE_VERIFIED' && s.verificationState === 'VERIFIED') {
+      p.push(`only LIVE_VERIFIED may be VERIFIED: ${s.id}`);
+    }
+    if (s.healthState === 'MEASURED_OK' && s.state !== 'LIVE_VERIFIED') {
+      p.push(`MEASURED_OK without LIVE_VERIFIED: ${s.id}`);
     }
     if (typeof s.gatewayWired !== 'boolean') {
       p.push(`gatewayWired must be boolean: ${s.id}`);
@@ -267,7 +322,9 @@ export function freeApiGatewayProblems(
       p.push(`fallback chain must end in NO_DATA: ${s.id}`);
     }
     if (canExecuteGatewaySeam(s) !== false) p.push(`execution must be disabled: ${s.id}`);
-    if (gatewayReadState(s) !== 'NO_DATA') p.push(`unconnected read must be NO_DATA: ${s.id}`);
+    if ((s.state === 'LIVE_VERIFIED') !== (gatewayReadState(s) === 'LIVE')) {
+      p.push(`read state must be LIVE exactly when LIVE_VERIFIED: ${s.id}`);
+    }
   }
   if (seams === FREE_API_GATEWAY_SEAMS) {
     for (const provider of EXPECTED_PROVIDERS) {

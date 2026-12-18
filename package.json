@@ -18,7 +18,8 @@
     "perf:budget": "node scripts/bundle-budget.mjs",
     "check": "npx tsc --noEmit && npm run build && node scripts/run-all-tests.mjs --require-dist && node scripts/bundle-budget.mjs",
     "test:preview-browser-depth": "node scripts/preview-browser-depth-test.mjs",
-    "test:browser-shadow-depth": "node scripts/wave8-browser-shadow-depth-test.mjs"
+    "test:browser-shadow-depth": "node scripts/wave8-browser-shadow-depth-test.mjs",
+    "test:osm-seam": "node scripts/openstreetmap-seam-test.mjs"
   },
   "dependencies": {
     "@netlify/blobs": "^8.1.0",

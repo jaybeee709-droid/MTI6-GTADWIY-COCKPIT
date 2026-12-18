@@ -21,6 +21,22 @@
  * never VITE_-prefixed; VITE_ names are public IDs only.
  * DeepSeek: REVOKED, excluded everywhere. Execution DISABLED
  * on every seam; quote seams stay quote-only.
+ *
+ * Wave-2 measured truth 2026-12-18 (truth refresh, wave 3):
+ * Groq, Finnhub, OpenWeather, CoinGecko, CoinMarketCap, NASA
+ * FIRMS, Geoapify, Twitch, Transitland and Windy LIVE via
+ * gateway (recordedState says so per seam). LI.FI UNMEASURED
+ * (presence true, quote 502 twice). Helius, LocationIQ,
+ * Alchemy, Etherscan UNMEASURED keyed (keyless fallback
+ * answered). Alpha Vantage (env fix separate, not claimed
+ * fixed), DexPaprika, OpenAQ, SerpApi, Relay NOT_CONNECTED.
+ * seamState stays pinned NOT_CONNECTED in THIS prep registry
+ * by design — measured LIVE is recorded in recordedState and
+ * promotion to a LIVE label still runs through the ordered
+ * go-live gate; lifting the pin is an integrator/Daniel
+ * decision, not done here. GitHub repoIntel, GDACS, adsb.lol,
+ * NYCDOT, Utah cameras (LIVE) and Coinbase (NOT_CONNECTED)
+ * have no seam in this registry yet.
  */
 import { PROVIDER_KEY_SEAMS } from './api-key-seam-inventory';
 import { evaluateGoLive, type GoLiveEvidence, type GoLiveVerdict } from './live-data-honesty';
@@ -89,36 +105,34 @@ export const API_LIVE_PREP_SEAMS: ApiLivePrepSeam[] = [
   /* --- owner-key-pending: wired legs awaiting Daniel's key/ID --- */
   seam({ id: 'coingecko', provider: 'CoinGecko', family: 'market', group: 'stored-recorded',
     envName: 'MTI6_COINGECKO_API_KEY', envNameState: 'EXACT_READ_BY_CODE',
-    recordedState: 'KEY_STORED verified in Netlify 2026-12-16 (names only): COINGECKO_API_KEY exists secret, MTI6_COINGECKO_API_KEY missing, reveal impossible. Proxy reads MTI6_COINGECKO_API_KEY first and falls back to COINGECKO_API_KEY server-side, so no Daniel copy step; NOT_CONNECTED until proxy test + preview verify; no keyless fallback.' }),
+    recordedState: 'Measured LIVE via gateway 2026-12-18 (also 2026-12-16). Proxy reads MTI6_COINGECKO_API_KEY first and falls back to COINGECKO_API_KEY server-side; no keyless fallback. seamState pin is this registry ceiling, see header.' }),
   seam({ id: 'coinmarketcap', provider: 'CoinMarketCap', family: 'market', group: 'stored-recorded',
     envName: 'MTI6_CMC_API_KEY', envNameState: 'EXACT_READ_BY_CODE',
-    recordedState: 'KEY_STORED: MTI6_CMC_API_KEY name verified present in Netlify 2026-12-16 (names only, value untested); account free Basic (15,000 credits/mo, 50/min); NOT_CONNECTED until proxy test + preview verify.' }),
-  seam({ id: 'nasa-firms', provider: 'NASA FIRMS', family: 'fire', group: 'owner-key-pending',
+    recordedState: 'Measured LIVE via gateway 2026-12-18 (also 2026-12-16); account free Basic (15,000 credits/mo, 50/min).' }),
+  seam({ id: 'nasa-firms', provider: 'NASA FIRMS', family: 'fire', group: 'stored-recorded',
     envName: 'MTI6_NASA_FIRMS_MAP_KEY', envNameState: 'EXACT_READ_BY_CODE',
-    ownerStep: 'Daniel moves the MAP_KEY from its (secret-bearing) email to Netlify secret MTI6_NASA_FIRMS_MAP_KEY, never chat; redeploy preview.',
-    recordedState: 'Key issued by email 2026-12-13; gateway nasa.firmsArea wired, NOT_CONFIGURED until placed; key rides upstream URL path server-side, never logged.' }),
+    recordedState: 'Measured LIVE via gateway 2026-12-18 (key placed 2026-12-16); gateway nasa.firmsArea wired; key rides upstream URL path server-side, never logged.' }),
   seam({ id: 'locationiq', provider: 'LocationIQ', family: 'geo', group: 'stored-recorded',
     envName: 'MTI6_LOCATIONIQ_KEY', envNameState: 'EXACT_READ_BY_CODE',
-    recordedState: 'KEY_STORED by name verified in Netlify 2026-12-16, but token validity UNVERIFIED: earlier tokens were revoked 2026-12-11, so the stored value may be dead; NOT_CONNECTED until a proxy test proves it, fresh token only if test fails. Revoked tokens must never be reused.' }),
+    recordedState: 'UNMEASURED keyed 2026-12-18 (keyless fallback answered; this token unproven), validity UNVERIFIED: earlier tokens were revoked 2026-12-11, so the stored value may be dead; fresh token only if a probe proves it dead. Revoked tokens must never be reused.' }),
   seam({ id: 'reown', provider: 'Reown / WalletConnect', family: 'wallet', group: 'stored-recorded',
     envName: 'VITE_MTI6_REOWN_PROJECT_ID', envNameState: 'EXACT_READ_BY_CODE',
     recordedState: 'KEY_STORED: VITE_MTI6_REOWN_PROJECT_ID name verified present in Netlify 2026-12-16 (public ID, value untested); wallet still UNAVAILABLE/NO_DATA, no address recorded, EXECUTE disabled, NOT_CONNECTED until preview verify.' }),
-  seam({ id: 'lifi', provider: 'LI.FI', family: 'dex-quote', group: 'owner-key-pending', quoteOnly: true,
+  seam({ id: 'lifi', provider: 'LI.FI', family: 'dex-quote', group: 'stored-recorded', quoteOnly: true,
     envName: 'MTI6_LIFI_API_KEY', envNameState: 'EXACT_READ_BY_CODE',
-    ownerStep: `Daniel verifies/finishes LI.FI signup if wanted, then ${place('MTI6_LIFI_API_KEY')}`,
-    recordedState: 'Gateway lifi.quote wired quote-only (transactionRequest dropped); verification stuck/open; NOT_CONFIGURED until key placed.' }),
+    recordedState: 'UNMEASURED 2026-12-18: key presence true, but gateway lifi.quote (quote-only, transactionRequest dropped) answered 502 twice. Configured, not live; re-probe after investigating upstream.' }),
   seam({ id: 'relay', provider: 'Relay', family: 'dex-quote', group: 'owner-key-pending', quoteOnly: true,
     envName: 'MTI6_RELAY_API_KEY', envNameState: 'EXACT_READ_BY_CODE',
     ownerStep: `Daniel signs up for Relay if wanted, then ${place('MTI6_RELAY_API_KEY')}`,
-    recordedState: 'Gateway relay.quote wired quote-only (steps dropped); signup not done; NOT_CONFIGURED until key placed.' }),
+    recordedState: 'Measured NOT_CONNECTED 2026-12-18. Gateway relay.quote wired quote-only (steps dropped); signup not done; NOT_CONFIGURED until key placed.' }),
   seam({ id: 'openaq', provider: 'OpenAQ', family: 'air', group: 'owner-key-pending',
     envName: 'MTI6_OPENAQ_API_KEY', aliasEnvNames: ['MTI6_OPENAQ_KEY'],
     envNameState: 'EXACT_READ_BY_CODE',
     ownerStep: `Daniel verifies/finishes OpenAQ if wanted, then ${place('MTI6_OPENAQ_API_KEY')}`,
-    recordedState: 'Gateway openaq.locations wired; verification stuck/open; NOT_CONFIGURED until key placed.' }),
+    recordedState: 'Measured NOT_CONNECTED 2026-12-18. Gateway openaq.locations wired; verification stuck/open; NOT_CONFIGURED until key placed.' }),
   seam({ id: 'helius', provider: 'Helius', family: 'onchain', group: 'stored-recorded',
     envName: 'MTI6_HELIUS_API_KEY', envNameState: 'EXACT_READ_BY_CODE',
-    recordedState: 'KEY_STORED: MTI6_HELIUS_API_KEY name verified present in Netlify 2026-12-16 (value untested); Solana read-only legs wired (public address only); NOT_CONNECTED until proxy test + preview verify.' }),
+    recordedState: 'UNMEASURED keyed 2026-12-18: Solana RPC fallback answered LIVE, the Helius leg is unproven (key name present in Netlify since 2026-12-16, value untested); read-only legs wired, public address only.' }),
 
   /* --- stored-recorded: KEY_STORED ceiling, still NOT_CONNECTED --- */
   seam({ id: 'openrouter-star', provider: 'OpenRouter (STAR)', family: 'ai', group: 'stored-recorded',
@@ -132,28 +146,56 @@ export const API_LIVE_PREP_SEAMS: ApiLivePrepSeam[] = [
     recordedState: 'Stored; all three keys lapse 2026-12-18 per Daniel ruling — no replacement, do not create/delete/rotate; STAR never routed to Claude.' }),
   seam({ id: 'alchemy', provider: 'Alchemy', family: 'onchain', group: 'stored-recorded',
     envName: 'ALCHEMY_API_KEY', envNameState: 'EXACT_READ_BY_CODE',
-    recordedState: 'KEY_STORED name verified in Netlify 2026-12-16, read-only app, uncalled by record; wallet address still owner step if reads wanted.' }),
+    recordedState: 'UNMEASURED keyed 2026-12-18 (keyless fallback answered; Alchemy leg unproven). Key name present in Netlify since 2026-12-16, read-only app; wallet address still owner step if reads wanted.' }),
   seam({ id: 'etherscan', provider: 'Etherscan', family: 'onchain', group: 'stored-recorded',
     envName: 'ETHERSCAN_API_KEY', envNameState: 'EXACT_READ_BY_CODE',
-    recordedState: 'KEY_STORED name verified in Netlify 2026-12-16, uncalled by record.' }),
+    recordedState: 'UNMEASURED keyed 2026-12-18 (keyless fallback answered; Etherscan leg unproven). Key name present in Netlify since 2026-12-16.' }),
   seam({ id: 'geoapify', provider: 'Geoapify', family: 'geo', group: 'stored-recorded',
     envName: 'MTI6_GEOAPIFY_KEY', envNameState: 'EXACT_READ_BY_CODE',
-    recordedState: 'KEY_STORED name verified in Netlify 2026-12-16; connection test separate from storage.' }),
+    recordedState: 'Measured LIVE via gateway 2026-12-18.' }),
   seam({ id: 'transitland', provider: 'Transitland', family: 'transit', group: 'stored-recorded',
     envName: 'TRANSITLAND_API_KEY', envNameState: 'EXACT_READ_BY_CODE',
-    recordedState: 'KEY_STORED name verified in Netlify 2026-12-16; preview READY Not Polled earlier; not a live claim.' }),
+    recordedState: 'Measured LIVE via gateway 2026-12-18.' }),
   seam({ id: 'windy', provider: 'Windy', family: 'weather', group: 'stored-recorded',
     envName: 'MTI6_WINDY_API_KEY', envNameState: 'EXACT_READ_BY_CODE',
-    recordedState: 'KEY_STORED name verified in Netlify 2026-12-16, wired v251; value untested, NOT_CONNECTED here.' }),
+    recordedState: 'Measured LIVE via gateway 2026-12-18 (wired v251).' }),
   seam({ id: 'twitch-id', provider: 'Twitch (client ID)', family: 'media', group: 'stored-recorded',
     envName: 'MTI6_TWITCH_CLIENT_ID', envNameState: 'EXACT_READ_BY_CODE',
-    recordedState: 'KEY_STORED name verified in Netlify 2026-12-16; wired v251; value untested.' }),
+    recordedState: 'Measured LIVE via gateway 2026-12-18 (wired v251, with client secret seam).' }),
   seam({ id: 'twitch-secret', provider: 'Twitch (client secret)', family: 'media', group: 'stored-recorded',
     envName: 'MTI6_TWITCH_CLIENT_SECRET', envNameState: 'EXACT_READ_BY_CODE',
-    recordedState: 'KEY_STORED name verified in Netlify 2026-12-16; wired v251; server-only secret, never VITE_; value untested.' }),
+    recordedState: 'Measured LIVE via gateway 2026-12-18 (wired v251, with client ID seam); server-only secret, never VITE_.' }),
   seam({ id: 'google-signin', provider: 'Google sign-in', family: 'auth', group: 'stored-recorded',
     envName: 'VITE_MTI6_GOOGLE_CLIENT_ID', envNameState: 'EXACT_READ_BY_CODE',
     recordedState: 'Recorded set in Netlify, preview sign-in verified per record; public ID, not a secret.' }),
+  /* --- measured LIVE 2026-12-18 (was no-seam-yet 2026-12-16) --- */
+  seam({ id: 'groq', provider: 'Groq (STAR candidate)', family: 'ai', group: 'stored-recorded',
+    envName: 'MTI6_GROQ_API_KEY', envNameState: 'EXACT_READ_BY_CODE',
+    recordedState: 'Measured LIVE via gateway (groq.chat) 2026-12-18. STAR routing still needs its own authorization — live is not routing authorized.' }),
+  seam({ id: 'openweather', provider: 'OpenWeather', family: 'weather', group: 'stored-recorded',
+    envName: 'MTI6_OPENWEATHER_API_KEY', aliasEnvNames: ['MTI6_OPENWEATHER_KEY'],
+    envNameState: 'EXACT_READ_BY_CODE',
+    recordedState: 'Measured LIVE via gateway (openweather.current) 2026-12-18; never enable One Call (card + pay-per-call).' }),
+  seam({ id: 'finnhub', provider: 'Finnhub', family: 'market', group: 'stored-recorded',
+    envName: 'MTI6_FINNHUB_API_KEY', aliasEnvNames: ['MTI6_FINNHUB_KEY'],
+    envNameState: 'EXACT_READ_BY_CODE',
+    recordedState: 'Measured LIVE via gateway (finnhub.quote) 2026-12-18; personal use only.' }),
+  /* --- wired, measured NOT_CONNECTED 2026-12-18 --- */
+  seam({ id: 'alphavantage', provider: 'Alpha Vantage', family: 'market', group: 'owner-key-pending', quoteOnly: true,
+    envName: 'MTI6_ALPHAVANTAGE_API_KEY', aliasEnvNames: ['MTI6_ALPHAVANTAGE_KEY'],
+    envNameState: 'EXACT_READ_BY_CODE',
+    ownerStep: 'Env fix happening separately in the browser; then one dated gateway probe. Never in chat/code.',
+    recordedState: 'Measured NOT_CONNECTED 2026-12-18. Gateway alphavantage.quote wired; label stays NOT_CONNECTED until measured — env fix not claimed fixed.' }),
+  seam({ id: 'dexpaprika', provider: 'DexPaprika', family: 'dex-quote', group: 'owner-key-pending', quoteOnly: true,
+    envName: 'MTI6_DEXPAPRIKA_API_KEY', aliasEnvNames: ['MTI6_DEXPAPRIKA_KEY'],
+    envNameState: 'EXACT_READ_BY_CODE',
+    ownerStep: `Daniel signs up for DexPaprika if wanted, then ${place('MTI6_DEXPAPRIKA_API_KEY')}`,
+    recordedState: 'Measured NOT_CONNECTED 2026-12-18. Gateway dexpaprika.token wired quote-only; NOT_CONFIGURED until key placed.' }),
+  seam({ id: 'serpapi', provider: 'SerpApi', family: 'search', group: 'owner-key-pending',
+    envName: 'MTI6_SERPAPI_API_KEY', aliasEnvNames: ['MTI6_SERPAPI_KEY'],
+    envNameState: 'EXACT_READ_BY_CODE',
+    ownerStep: `Daniel signs up for SerpApi if wanted, then ${place('MTI6_SERPAPI_API_KEY')}`,
+    recordedState: 'Measured NOT_CONNECTED 2026-12-18. Gateway serpapi.search wired; NOT_CONFIGURED until key placed.' }),
 
   /* --- keyless-recorded: no key, no owner key step --- */
   ...([
@@ -217,19 +259,13 @@ export const API_LIVE_PREP_SEAMS: ApiLivePrepSeam[] = [
 
   /* --- no-seam-yet: inventory gaps, seam created here on paper --- */
   ...([
-    ['openweather', 'OpenWeather', 'weather', 'MTI6_OPENWEATHER_API_KEY', 'MTI6_OPENWEATHER_KEY'],
     ['newsapi', 'NewsAPI', 'news', 'MTI6_NEWSAPI_API_KEY', null],
-    ['serpapi', 'SerpApi', 'search', 'MTI6_SERPAPI_API_KEY', 'MTI6_SERPAPI_KEY'],
-    ['dexpaprika', 'DexPaprika', 'dex-quote', 'MTI6_DEXPAPRIKA_API_KEY', 'MTI6_DEXPAPRIKA_KEY'],
-    ['groq', 'Groq (STAR candidate)', 'ai', 'MTI6_GROQ_API_KEY', null],
-    ['alphavantage', 'Alpha Vantage', 'market', 'MTI6_ALPHAVANTAGE_API_KEY', 'MTI6_ALPHAVANTAGE_KEY'],
-    ['finnhub', 'Finnhub', 'market', 'MTI6_FINNHUB_API_KEY', 'MTI6_FINNHUB_KEY'],
   ] as const).map(([id, provider, family, envName, alias]) => seam({
     id, provider, family, group: 'no-seam-yet',
     envName, aliasEnvNames: alias ? [alias] : undefined,
     envNameState: 'PROPOSED_NOT_READ', costClass: 'UNKNOWN_FREE_FIRST',
     ownerStep: `Do NOT place a key yet: verify free/keyless tier first, wiring lane adopts ${envName} in code, then Daniel signs up/places if he picks it.`,
-    recordedState: 'No seam existed before this registry; no signup, no read site. Groq is a free-first STAR anchor candidate; STAR routing still needs its own authorization.',
+    recordedState: 'No seam existed before this registry; no signup, no read site. (Groq/OpenWeather/Finnhub/Alpha/DexPaprika/SerpApi left this group 2026-12-18: measured live or wired-not-connected, explicit seams above.)',
   })),
 ];
 
