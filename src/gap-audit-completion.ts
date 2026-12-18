@@ -210,12 +210,12 @@ export function gapAuditViolations(
    * = 479; payment PAY1-12 + PAY13-20 audit + money-movement
    * + wallet-api-key-seams (260713d) = 483; wave-3 build/push
    * (openstreetmap-seam, world-engine-free-roam,
-   * world-engine-blueprint) = 486 discovered.
+   * world-engine-blueprint) = 486; arrowspace-seam suite = 487 discovered.
    * anything else is drift to re-pin in the same commit that
    * adds/removes a suite. Null stays UNMEASURED, not a pass. */
   if (snap.sweepSuitesDiscovered !== null
-    && snap.sweepSuitesDiscovered !== 486)
-    bad.push(`sweep-discovered:${snap.sweepSuitesDiscovered}!=486`);
+    && snap.sweepSuitesDiscovered !== 487)
+    bad.push(`sweep-discovered:${snap.sweepSuitesDiscovered}!=487`);
   return bad;
 }
 
