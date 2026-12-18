@@ -158,7 +158,11 @@ export default defineConfig({
         // 638.5. Do not raise past 6000 without re-measuring:
         // 6500+ starts absorbing lazy code into the entry
         // (6500: entry 624.6; 8000: 627.7; 12000: 632.1).
-        experimentalMinChunkSize: 14000,
+        // Labels+bots + Connection Control Center slices: 14000 -> 40000
+        // paid for the boards (labels alone 1681.1 OVER at 14000;
+        // CCC measured 1679.3/1680 WITHIN at 40000). Re-measure
+        // before raising more; budget never raised silently.
+        experimentalMinChunkSize: 40000,
       },
     },
   },

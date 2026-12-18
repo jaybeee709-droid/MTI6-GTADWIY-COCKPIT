@@ -1,10 +1,10 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeft, Building2, Gamepad2, MapPin, Play, Save, Settings as SettingsIcon, ShoppingBag, Sparkles, Users } from 'lucide-react';
+import { ArrowLeft, Building2, Gamepad2, MapPin, Play, Save, Settings as SettingsIcon, ShoppingBag, Sparkles } from 'lucide-react';
+import { BotNameplatesPanel } from './BotNameplatesPanel';
 import {
   GTADWIY_BUILDINGS,
   GTADWIY_HONESTY,
   GTADWIY_MOVEMENT_MODES,
-  GTADWIY_PRESENCE_LABEL,
   GTADWIY_MENU,
   GTADWIY_PLACES,
   clearCheckpoints,
@@ -14,7 +14,6 @@ import {
   type GtadwiyMenuItem,
   type GtadwiyPlace,
 } from '../gtadwiy';
-import { TRIBE_PRINCIPALS } from '../worlds-data';
 import {
   GTADWIY_CONSTRUCTION_SITES,
   GTADWIY_DEPTH_HONESTY,
@@ -83,7 +82,6 @@ export function GtadwiyWorld({ onExit, onNavigate }: { onExit: () => void; onNav
   const [district, setDistrict] = useState<GtadwiyDistrict>(GTADWIY_DISTRICTS[0]);
   const [panelBuilding, setPanelBuilding] = useState<GtadwiyDistrictBuilding | null>(null);
   const latest = checkpoints[0] ?? null;
-  const tribes = useMemo(() => TRIBE_PRINCIPALS.map((p) => p.displayName), []);
   const census = useMemo(() => gtadwiyDistrictCensus(), []);
   const questChain = gtadwiyQuestChain(gtadwiyQuests(progress, checkpoints.length));
   const star = starRoamingState(progress, latest?.placeId ?? null, latest?.savedAt ?? null);
@@ -133,10 +131,8 @@ export function GtadwiyWorld({ onExit, onNavigate }: { onExit: () => void; onNav
         <p className="mt-1 text-sm font-semibold tracking-widest text-[#FFC94D]">Grand Theft AI: Do What Is Yours</p>
         <p className="mt-2 text-[11px] text-slate-300">{GTADWIY_HONESTY.art}</p>
         <p className="mt-3 max-w-md text-xs leading-relaxed text-slate-300">
-          The World Engine is the reality layer — real places, real data. GTADWIY is the free-roam
-          layer on top: explore named places, save local checkpoints, and meet STAR and the Tribes
-          as presence panels. Interiors, shopping and simulated avatars stay NOT_CONNECTED until
-          recorded data exists — nothing here is fabricated.
+          World Engine = reality layer. GTADWIY = free roam on top: real places,
+          checkpoints, STAR + Tribe bot labels. Unrecorded things stay NOT_CONNECTED.
         </p>
 
         {stage === 'launch' && (
@@ -219,6 +215,8 @@ export function GtadwiyWorld({ onExit, onNavigate }: { onExit: () => void; onNav
             </div>
             {notice && <p role="status" className="mt-2 text-xs text-amber-300">{notice}</p>}
 
+            <div className="mt-4"><BotNameplatesPanel /></div>
+
             <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
               {GTADWIY_PLACES.map((p) => (
                 <button
@@ -249,15 +247,6 @@ export function GtadwiyWorld({ onExit, onNavigate }: { onExit: () => void; onNav
                     Interior of {entered.label}: NOT_CONNECTED — no recorded interior data yet. Exterior presence only.
                   </p>
                 )}
-              </section>
-
-              <section className="rounded-xl border border-[#8B5CFF]/50 bg-black/60 p-4">
-                <h4 className="flex items-center gap-2 text-sm font-bold text-[#C4B0FF]"><Sparkles className="h-4 w-4" /> STAR &amp; Tribes presence</h4>
-                <p className="mt-2 text-xs text-slate-300">STAR command presence panel. {GTADWIY_PRESENCE_LABEL}. {GTADWIY_HONESTY.presence}.</p>
-                <p className="mt-2 flex items-start gap-2 text-xs text-slate-200">
-                  <Users className="mt-0.5 h-4 w-4 shrink-0 text-[#8B5CFF]" />
-                  <span>{tribes.join(' · ')}</span>
-                </p>
               </section>
 
               <section className="rounded-xl border border-slate-600/60 bg-black/60 p-4 sm:col-span-2">
