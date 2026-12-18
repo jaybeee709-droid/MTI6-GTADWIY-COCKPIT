@@ -1,0 +1,63 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.24;
+
+/// MTI6 atomic flash receiver — DESIGN CODE, NOT DEPLOYED, NOT AUDITED.
+/// Rules: owner-only initiation, allowlisted routers only, deadline,
+/// min-profit check, exact repay amount+premium, no arbitrary calls,
+/// no standing approvals (approve exact, reset to 0), reentrancy lock.
+/// A failed check reverts the whole tx: loan never settles at a loss
+/// beyond gas. Deploy only after fork tests + audit + Daniel tap.
+interface IERC20 { function balanceOf(address) external view returns (uint256);
+  function approve(address,uint256) external returns (bool);
+  function transfer(address,uint256) external returns (bool); }
+
+abstract contract Mti6FlashReceiver {
+    address public immutable owner;
+    address public immutable pool; // Aave Pool or Balancer Vault
+    mapping(address => bool) public routerAllowlist;
+    bool private locked;
+    uint256 public maxPrincipal; // owner-set hard cap
+
+    event FlashExecuted(address asset, uint256 amount, uint256 premium, uint256 profit);
+    error NotOwner(); error NotPool(); error Locked(); error Deadline();
+    error RouterNotAllowed(); error ProfitTooLow(); error OverCap();
+
+    constructor(address _pool, uint256 _maxPrincipal) {
+        owner = msg.sender; pool = _pool; maxPrincipal = _maxPrincipal;
+    }
+    modifier onlyOwner() { if (msg.sender != owner) revert NotOwner(); _; }
+    modifier nonReentrant() { if (locked) revert Locked(); locked = true; _; locked = false; }
+
+    function setRouter(address r, bool ok) external onlyOwner { routerAllowlist[r] = ok; }
+    function setMaxPrincipal(uint256 m) external onlyOwner { maxPrincipal = m; }
+
+    /// Strategy hook: implement route swaps against allowlisted routers only.
+    function _executeRoute(bytes calldata params) internal virtual;
+
+    /// Aave V3 callback shape. Balancer variant mirrors with receiveFlashLoan.
+    function executeOperation(
+        address[] calldata assets, uint256[] calldata amounts,
+        uint256[] calldata premiums, address initiator, bytes calldata params
+    ) external nonReentrant returns (bool) {
+        if (msg.sender != pool) revert NotPool();
+        if (initiator != address(this)) revert NotOwner();
+        (uint256 deadline, uint256 minProfit, address router) =
+            abi.decode(params, (uint256, uint256, address));
+        if (block.timestamp > deadline) revert Deadline();
+        if (!routerAllowlist[router]) revert RouterNotAllowed();
+        if (amounts[0] > maxPrincipal) revert OverCap();
+        uint256 before = IERC20(assets[0]).balanceOf(address(this));
+        _executeRoute(params);
+        uint256 owed = amounts[0] + premiums[0];
+        uint256 afterBal = IERC20(assets[0]).balanceOf(address(this));
+        if (afterBal < before + owed + minProfit) revert ProfitTooLow();
+        IERC20(assets[0]).approve(pool, owed); // exact approval, pulled by pool
+        emit FlashExecuted(assets[0], amounts[0], premiums[0], afterBal - before - owed);
+        return true;
+    }
+    /// Rescue only owner, only idle funds (never during a loan: locked).
+    function rescue(address token, uint256 amt) external onlyOwner {
+        if (locked) revert Locked();
+        IERC20(token).transfer(owner, amt);
+    }
+}

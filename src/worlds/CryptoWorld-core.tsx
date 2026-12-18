@@ -22,6 +22,10 @@ import { CryptoLiveSurfaces } from './CryptoLiveSurfaces';
 /* Paper DEX Arena: lazy, PAPER ONLY (no real money/signing). */
 const PaperDexArenaPanel = lazy(() => import('./PaperDexArenaPanel')
   .then((m) => ({ default: m.PaperDexArenaPanel })));
+const TribeArenaPanel = lazy(() => import('./TribeArenaPanel')
+  .then((m) => ({ default: m.TribeArenaPanel })));
+const FlashLoanPanel = lazy(() => import('./FlashLoanPanel')
+  .then((m) => ({ default: m.FlashLoanPanel })));
 import { LifecyclePanel } from '../LifecyclePanel';
 import { MiningAppsPanel } from './MiningAppsPanel';
 import { CANONICAL_60, ENCYCLOPEDIA_FAMILIES } from '../encyclopedia-data';
@@ -200,6 +204,10 @@ export const CryptoWorld: React.FC<CryptoWorldProps> = ({ onOpenWorkspaces, onOp
 
       <Suspense fallback={<p role="status" className="font-mono text-sm text-[#B8B8B8]">LOADING PAPER DEX ARENA…</p>}>
         <PaperDexArenaPanel />
+      </Suspense>
+      <Suspense fallback={<p role="status" className="font-mono text-sm text-[#B8B8B8]">LOADING FLASH PAPER…</p>}>
+        <TribeArenaPanel />
+        <FlashLoanPanel />
       </Suspense>
 
       {/* Lifecycle Intelligence (v253) — where am I in this activity? */}
