@@ -71,15 +71,25 @@ export const ARENA_ACTIVITIES:ArenaActivity[]=[
   {id:59,name:'Data oracles',capitalRequiredUsd:500},
   {id:60,name:'Smart-contract auditing',capitalRequiredUsd:1000}
 ];
-export interface ArenaBot{name:string;arenaAUsd:number;stage:string;pipeline:string;score:number;history:string[]}
-export function newTribeArena():ArenaBot[]{return TRIBES.map(name=>({name,arenaAUsd:50,stage:ARENA_STAGES[0],pipeline:ARENA_PIPELINE[0],score:0,history:['Arena A $50 PAPER start']}));}
-export function arenaRecord(bot:ArenaBot,activityId:number,note:string){
+export interface ArenaBot{name:string;arena:'A';arenaAUsd:number;stage:string;pipeline:string;
+  score:number;activityIds:number[];history:string[];seen:string[]}
+export function newTribeArena():ArenaBot[]{return TRIBES.map(name=>({name,arena:'A' as const,arenaAUsd:50,
+  stage:ARENA_STAGES[0],pipeline:ARENA_PIPELINE[0],score:0,activityIds:[],seen:[],
+  history:['Arena A $50 PAPER start']}));}
+/** Distinct coverage only; repeat (activity+note/cycle) is a no-op duplicate.
+ *  Research record != real decision: scorecard stays NO_DATA until outcomes. */
+export function arenaRecord(bot:ArenaBot,activityId:number,note:string,cycleId=''){
   const a=ARENA_ACTIVITIES.find(x=>x.id===activityId); if(!a) return {ok:false,reason:'UNKNOWN_ACTIVITY'};
+  bot.activityIds??=[]; bot.seen??=[];
+  const key=`${activityId}|${cycleId||note}`;
+  if(bot.seen.includes(key))return{ok:false,duplicate:true,reason:'DUPLICATE_RECORD',executed:false,label:'PAPER' as const};
+  bot.seen.push(key);
   const entry=`${a.name}: capital $${a.capitalRequiredUsd} · ${ARENA_ALT} · ${ARENA_NET} · ${note} PAPER`;
-  bot.history.push(entry); bot.score+=1;
-  return {ok:true,entry,executed:false,label:'PAPER'};
+  bot.history.push(entry);
+  if(!bot.activityIds.includes(activityId))bot.activityIds.push(activityId);
+  bot.score=bot.activityIds.length; // distinct /60, repeats earn nothing
+  return {ok:true,entry,executed:false,label:'PAPER' as const,distinct:bot.activityIds.length};
 }
 export function starQuery(bots:ArenaBot[]){
-  /* STAR commander: verified records only — history entries, never invented. */
-  return bots.map(b=>`${b.name} $${b.arenaAUsd} PAPER stage=${b.stage} records=${b.history.length}`).join(' · ');
+  return bots.map(b=>`${b.name} Arena ${b.arena} $${b.arenaAUsd} PAPER stage=${b.stage} distinct=${b.activityIds?.length??0}/60 records=${b.history.length}`).join(' · ');
 }

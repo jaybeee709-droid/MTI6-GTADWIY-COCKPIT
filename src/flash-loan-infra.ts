@@ -103,12 +103,19 @@ export function auditHash(prev:string, entry:string){
 
 /* Paper flash arena: STAR+12, $50 PAPER each, attempts only. */
 export const FLASH_BOTS=['STAR','JUDAH','REUBEN','GAD','ASHER','NAPHTALI','MANASSEH','SIMEON','LEVI','ISSACHAR','ZEBULUN','JOSEPH','BENJAMIN'] as const;
-export interface PaperFlashBot{name:string;paperUsd:number;attempts:number;wouldTrade:number;rejected:number;paperNetUsd:number}
+export interface PaperFlashBot{name:string;arena:'A';paperUsd:number;attempts:number;wouldTrade:number;rejected:number;paperNetUsd:number;seen:string[]}
 export function newPaperFlashArena():PaperFlashBot[]{
-  return FLASH_BOTS.map(name=>({name,paperUsd:50,attempts:0,wouldTrade:0,rejected:0,paperNetUsd:0}));
+  return FLASH_BOTS.map(name=>({name,arena:'A' as const,paperUsd:50,attempts:0,wouldTrade:0,rejected:0,paperNetUsd:0,seen:[]}));
 }
-export function paperFlashAttempt(bot:PaperFlashBot,input:FlashRouteInput){
-  const d=evaluateFlashRoute({...input,killHalted:false,forkSimPassed:true});
+/** PAPER attempt honoring kill/fork inputs (never overridden); identical
+ *  repeat attempt is a duplicate no-op, earns nothing. */
+export function paperFlashAttempt(bot:PaperFlashBot,input:FlashRouteInput,attemptId=''){
+  bot.seen??=[];
+  const key=attemptId||JSON.stringify(input);
+  if(bot.seen.includes(key))return{label:'PAPER_FLASH' as const,decision:'REJECT' as const,duplicate:true,providerFeeUsd:0,netUsd:0,totalCostUsd:0,
+    reasons:['DUPLICATE_ATTEMPT'],executed:false as const};
+  bot.seen.push(key);
+  const d=evaluateFlashRoute(input);
   bot.attempts++;
   if(d.decision==='PAPER_WOULD_TRADE'){bot.wouldTrade++;bot.paperNetUsd=r2(bot.paperNetUsd+d.netUsd);bot.paperUsd=r2(50+bot.paperNetUsd);}
   else bot.rejected++;
@@ -116,21 +123,11 @@ export function paperFlashAttempt(bot:PaperFlashBot,input:FlashRouteInput){
 }
 
 export const FLASH_GAPS=[
-  'No deployed + audited atomic receiver contract (design/code in contracts/, not deployed)',
-  'No signer / funded gas wallet (no seeds/private keys in app; hardware or smart-account needed)',
-  'No verified balance; wallets 0 LIVE, no public watch-only address',
-  'Gateway auth OFF, guard observe-only — must enforce before keys',
-  'Fork simulation not yet run against live state (harness design only)',
-  'MEV/private submission not connected (Flashbots/Jito NOT_CONNECTED)',
-  'Provider fees/liquidity/pause not read on-chain yet (Aave/Uniswap/Solana UNMEASURED)',
-  '$10 total cap: gas+fees must fit; Ethereum mainnet likely too expensive, Base first',
-  'Execution gate push pending Daniel GitHub tap; kill switch HALTED',
+  'Receiver NOT deployed/audited','No signer/gas wallet','No verified balance, wallets 0 LIVE',
+  'Gateway auth OFF observe-only','Fork sim not run','MEV NOT_CONNECTED',
+  'Provider fees UNMEASURED on-chain','$10 cap, Base first','Kill HALTED',
 ] as const;
 export const FLASH_READY=[
-  'RPC Solana/Base/Ethereum LIVE (read-only)',
-  'DEX quotes Jupiter/Raydium/Kraken/Binance.US LIVE read-only',
-  'Paper DEX arena $50/bot pushed fa723b0',
-  'Provider registry + profit-after-costs evaluator + route ranker (this module)',
-  'Atomic receiver contract design/code + security rules (contracts/, undeployed)',
-  'Nonce/gas planner, audit hash-chain, kill/cap checks (this module)',
+  'RPC Solana/Base/Ethereum LIVE read-only','DEX quotes LIVE read-only',
+  'Paper arena $50/bot','Evaluator + ranker','Receiver code undeployed','Nonce/gas/audit/kill checks',
 ] as const;

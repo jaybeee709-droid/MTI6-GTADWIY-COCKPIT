@@ -10,7 +10,7 @@ import {
 } from '../paper-dex-arena';
 
 const KEY = 'mti6_paper_dex_arena_v1';
-const money = (n: number) => `${n < 0 ? '-' : ''}$${Math.abs(n).toFixed(2)} PAPER`;
+const money = (n: number | null) => n === null ? 'NO_DATA' : `${n < 0 ? '-' : ''}$${Math.abs(n).toFixed(2)} PAPER`;
 
 export const PaperDexArenaPanel: React.FC = () => {
   const [arena, setArena] = useState<PaperArena>(() => {
@@ -23,6 +23,7 @@ export const PaperDexArenaPanel: React.FC = () => {
   const [usd, setUsd] = useState(10);
   const [msg, setMsg] = useState('PAPER only — tap Refresh prices, then PAPER BUY/SELL.');
   const [loading, setLoading] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   const save = (a: PaperArena) => {
     setArena({ ...a });
@@ -54,8 +55,11 @@ export const PaperDexArenaPanel: React.FC = () => {
   const px = prices[symbol];
 
   const act = (side: 'PAPER_BUY' | 'PAPER_SELL') => {
+    if (busy || loading) return; // anti repeat-click
+    setBusy(true); setTimeout(() => setBusy(false), 900);
     const t = paperTrade(arena, {
       bot, symbol, side, usd, reason: 'Daniel tap in Paper DEX Arena',
+      clientId: `${bot}|${symbol}|${side}|${usd}|${px?.fetchedAt ?? 0}`,
     }, prices);
     save(arena);
     setMsg(t.status === 'PAPER_FILLED'
@@ -71,7 +75,7 @@ export const PaperDexArenaPanel: React.FC = () => {
         <h3 className="text-xl font-bold">🏆 PAPER DEX ARENA — PAPER ONLY</h3>
         <p className="text-sm text-[#FFB020] font-semibold">
           NO REAL MONEY · NO SIGNING · NO REAL ORDERS · execution DISABLED.
-          STAR + 12 Tribes + workers, $50 PAPER each.
+          Arena A $50 PAPER. Workers B $0 unranked.
         </p>
       </div>
 
@@ -112,13 +116,13 @@ export const PaperDexArenaPanel: React.FC = () => {
             ${v} PAPER
           </button>
         ))}
-        <button type="button" onClick={() => act('PAPER_BUY')}
+        <button type="button" disabled={busy || loading} onClick={() => act('PAPER_BUY')}
           className={`${btn} bg-[#00C853] text-black border-[#00C853]`}>PAPER BUY {symbol}</button>
-        <button type="button" onClick={() => act('PAPER_SELL')}
+        <button type="button" disabled={busy || loading} onClick={() => act('PAPER_SELL')}
           className={`${btn} bg-[#FF3B30] text-black border-[#FF3B30]`}>PAPER SELL {symbol}</button>
         <button type="button" className={`${btn} border-white/20 bg-[#151515]`}
-          onClick={() => { const w = spawnPaperWorker(arena); save(arena); setBot(w.name); setMsg(`${w.name} spawned with $50 PAPER.`); }}>
-          + SPAWN WORKER ($50 PAPER)
+          onClick={() => { const w = spawnPaperWorker(arena, new Date(), bot); save(arena); setMsg(`${w.name} of ${w.parent} Arena B $0 exhibition, unranked.`); }}>
+           + SPAWN WORKER (ARENA B $0)
         </button>
         <button type="button" className={`${btn} border-white/20 bg-[#151515]`}
           onClick={() => { save(newPaperArena()); setMsg('New PAPER season: every bot back to $50 PAPER.'); }}>
@@ -129,23 +133,24 @@ export const PaperDexArenaPanel: React.FC = () => {
 
       <div className="overflow-x-auto">
         <table className="w-full text-left font-mono text-sm">
-          <caption className="text-left font-bold pb-1">PAPER LEADERBOARD — PAPER ONLY</caption>
+          <caption className="text-left font-bold pb-1">PAPER LEADERBOARD ARENA A — ties share, NO_DATA unranked</caption>
           <thead><tr className="text-[#B8B8B8]">
-            <th>#</th><th>Bot</th><th>PAPER Balance</th><th>PAPER PnL</th><th>Cash</th>
+            <th>#</th><th>Bot</th><th>Arena</th><th>PAPER Balance</th><th>PAPER PnL</th><th>Cash</th>
             <th>Open</th><th>Trades</th><th>Win%</th><th>Drawdown</th><th>Status</th>
           </tr></thead>
           <tbody>
             {board.map((r) => (
               <tr key={r.bot} className="border-t border-white/10">
-                <td>{r.rank}</td><td className="font-bold">{r.bot} PAPER</td>
+                <td>{r.rank === null ? '—' : `=${r.rank}`}</td><td className="font-bold">{r.bot} PAPER</td>
+                <td>{r.arena}{r.parent ? ` of ${r.parent}` : ''}</td>
                 <td>{money(r.equityUsd)}</td>
-                <td className={r.pnlUsd >= 0 ? 'text-[#00C853]' : 'text-[#FF3B30]'}>
-                  {money(r.pnlUsd)} ({r.pnlPct}%)
+                <td className={r.pnlUsd === null || r.pnlUsd === 0 ? '' : r.pnlUsd > 0 ? 'text-[#00C853]' : 'text-[#FF3B30]'}>
+                  {r.pnlUsd === null ? 'NO_DATA' : `${money(r.pnlUsd)} (${r.pnlPct}%)`}
                 </td>
                 <td>{money(r.cashUsd)}</td><td>{r.openPositions}</td><td>{r.trades}</td>
                 <td>{r.winPct === null ? '—' : `${r.winPct}%`}</td>
                 <td>{money(r.maxDrawdownUsd)}</td>
-                <td>{r.paused ? `PAUSED ${r.pauseReason}` : 'PAPER ACTIVE'}</td>
+                <td>{r.status}{r.paused ? ` PAUSED ${r.pauseReason}` : ''}</td>
               </tr>
             ))}
           </tbody>
@@ -176,7 +181,7 @@ export const PaperDexArenaPanel: React.FC = () => {
             ))}
             {arena.trades.length === 0 && (
               <tr><td colSpan={10} className="py-2 text-[#B8B8B8]">
-                No PAPER trades yet — balances are $50 PAPER each, PnL $0 PAPER. Nothing invented.
+                No PAPER trades yet. Nothing invented.
               </td></tr>
             )}
           </tbody>
@@ -184,14 +189,7 @@ export const PaperDexArenaPanel: React.FC = () => {
       </div>
 
       <p className="font-mono text-xs leading-relaxed text-[#B8B8B8]">
-        PAPER RISK RULES: $50 PAPER each · max ${PAPER_RULES.maxTradeUsd} PAPER/trade · max{' '}
-        {PAPER_RULES.maxOpenPositions} open · max ${PAPER_RULES.maxTokenExposureUsd} PAPER/token ·
-        stop-loss {PAPER_RULES.stopLossPct}% · take-profit review +{PAPER_RULES.takeProfitReviewPct.join('/+')}% ·
-        daily loss cap {money(PAPER_RULES.dailyLossCapUsd)} stops bot for day · drawdown cap{' '}
-        {money(PAPER_RULES.drawdownCapUsd)} pauses bot + report · fee {PAPER_RULES.dexFeePct}% PAPER est. ·
-        slippage cap {PAPER_RULES.slippageCapPct}% · LIVE prices only · no leverage, no shorting,
-        no doubling down, no pooling. PnL always net of PAPER costs.
-      </p>
+        PAPER RULES: Arena A $50, exit costs in equity, stale=NO_DATA. </p>
     </section>
   );
 };

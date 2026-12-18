@@ -17,19 +17,23 @@ check('roster = STAR + 12 Tribes, matches principal registry', () => {
   for (const b of A.PAPER_BOTS.slice(1)) assert.ok(reg.includes(`'${b}'`), b);
 });
 
-check('every bot starts $50 PAPER, $650 total, no trades invented', () => {
+check('every Arena A bot starts $50 PAPER, NO_DATA unranked, no trades invented', () => {
   const a = A.newPaperArena(NOW);
   assert.equal(a.bots.length, 13);
-  assert.ok(a.bots.every((b) => b.cashUsd === 50 && b.positions.length === 0));
+  assert.ok(a.bots.every((b) => b.cashUsd === 50 && b.arena === 'A' && b.positions.length === 0));
   assert.equal(a.trades.length, 0);
-  assert.equal(A.paperLeaderboard(a, {}).reduce((s, r) => s + r.equityUsd, 0), 650);
+  const board = A.paperLeaderboard(a, {}, NOW);
+  assert.ok(board.every((r) => r.rank === null && r.status === 'NO_DATA'));
+  assert.equal(board.reduce((s, r) => s + r.equityUsd, 0), 650);
 });
 
-check('worker seat spawns with own $50 PAPER', () => {
+check('late worker: Arena B $0 exhibition, parent kept, never ranked fresh $50', () => {
   const a = A.newPaperArena(NOW);
-  const w = A.spawnPaperWorker(a, NOW);
-  assert.equal(w.cashUsd, 50); assert.equal(w.kind, 'WORKER');
-  assert.equal(A.paperLeaderboard(a, {}).length, 14);
+  A.paperTrade(a, { bot: 'STAR', symbol: 'ETH', side: 'PAPER_BUY', usd: 10, reason: '' }, live('ETH', 100), NOW);
+  const w = A.spawnPaperWorker(a, NOW, 'JUDAH');
+  assert.equal(w.cashUsd, 0); assert.equal(w.arena, 'B'); assert.equal(w.parent, 'JUDAH');
+  const row = A.paperLeaderboard(a, live('ETH', 100), NOW).find((r) => r.bot === w.name);
+  assert.equal(row.rank, null); assert.equal(row.status, 'ARENA_B');
 });
 
 check('PAPER buy fills on LIVE price, costs charged, PAPER-ID not tx', () => {
@@ -58,7 +62,7 @@ check('sell PnL is net of PAPER fee+slippage+gas both sides', () => {
   const t = A.paperTrade(a, { bot: 'JUDAH', symbol: 'ETH', side: 'PAPER_SELL', usd: 10, reason: '' }, live('ETH', 110), NOW);
   assert.equal(t.status, 'PAPER_FILLED');
   assert.ok(t.netPnlUsd > 0 && t.netPnlUsd < 1, `net ${t.netPnlUsd} < gross $1`);
-  const row = A.paperLeaderboard(a, live('ETH', 110)).find((r) => r.bot === 'JUDAH');
+  const row = A.paperLeaderboard(a, live('ETH', 110), NOW).find((r) => r.bot === 'JUDAH');
   assert.equal(row.sells, 1); assert.equal(row.winPct, 100);
 });
 
@@ -78,7 +82,7 @@ check('caps: 3 open max, $15/token, no doubling down, edge 2x', () => {
 check('stop-loss alert + daily/drawdown pause rules exist', () => {
   const a = A.newPaperArena(NOW);
   A.paperTrade(a, { bot: 'ASHER', symbol: 'ETH', side: 'PAPER_BUY', usd: 10, reason: '' }, live('ETH', 100), NOW);
-  const alerts = A.paperAlerts(a.bots.find((x) => x.name === 'ASHER'), live('ETH', 90));
+  const alerts = A.paperAlerts(a.bots.find((x) => x.name === 'ASHER'), live('ETH', 90), NOW);
   assert.ok(alerts.some((s) => /STOP-LOSS/.test(s)), alerts.join());
   assert.equal(A.PAPER_RULES.dailyLossCapUsd, -5);
   assert.equal(A.PAPER_RULES.drawdownCapUsd, -15);
@@ -86,12 +90,13 @@ check('stop-loss alert + daily/drawdown pause rules exist', () => {
   assert.equal(A.PAPER_RULES.shorting, false);
 });
 
-check('leaderboard sorted by PAPER PnL, ranks 1..13', () => {
+check('leaderboard: only real decisions rank, ties share rank', () => {
   const a = A.newPaperArena(NOW);
-  A.paperTrade(a, { bot: 'BENJAMIN', symbol: 'ETH', side: 'PAPER_BUY', usd: 10, reason: '' }, live('ETH', 100), NOW);
-  const board = A.paperLeaderboard(a, live('ETH', 120));
-  assert.equal(board[0].bot, 'BENJAMIN');
-  assert.deepEqual(board.map((r) => r.rank), board.map((_, i) => i + 1));
+  for (const bot of ['BENJAMIN', 'JUDAH'])
+    A.paperTrade(a, { bot, symbol: 'ETH', side: 'PAPER_BUY', usd: 10, reason: '' }, live('ETH', 100), NOW);
+  const board = A.paperLeaderboard(a, live('ETH', 120), NOW);
+  assert.equal(board[0].rank, 1); assert.equal(board[1].rank, 1); // tie
+  assert.ok(board.slice(2).every((r) => r.rank === null && r.status === 'NO_DATA'));
 });
 
 check('no execution surface in engine or panel', () => {
@@ -113,6 +118,38 @@ check('persist parse: garbage or wrong label resets to $50 PAPER', () => {
   assert.equal(A.parsePaperArena(null).bots.length, 13);
   const a = A.newPaperArena(NOW);
   assert.equal(A.parsePaperArena(JSON.stringify(a)).bots.length, 13);
+  const corrupt = JSON.parse(JSON.stringify(a)); corrupt.bots[0].cashUsd = '9999';
+  assert.equal(A.parsePaperArena(JSON.stringify(corrupt)).bots[0].cashUsd, 50);
+  assert.equal(A.parsePaperArena(JSON.stringify(a).replace('"cashUsd":50', '"cashUsd":1e999')).bots[0].cashUsd, 50);
 });
 
+check('stale/missing/NaN/Infinity marks = NO_DATA, exit costs in equity', () => {
+  const a = A.newPaperArena(NOW);
+  A.paperTrade(a, { bot: 'STAR', symbol: 'ETH', side: 'PAPER_BUY', usd: 10, reason: '' }, live('ETH', 100), NOW);
+  const star = a.bots[0];
+  assert.ok(A.botEquity(star, live('ETH', 100), NOW) < 49.91); // exit costs deducted
+  for (const bad of [{ ETH: { symbol: 'ETH', price: 200, source: 'X', status: 'STALE', fetchedAt: NOW.getTime() } },
+    { ETH: { symbol: 'ETH', price: 200, source: 'X', status: 'LIVE', fetchedAt: 0 } },
+    { ETH: { symbol: 'ETH', price: NaN, source: 'X', status: 'LIVE', fetchedAt: NOW.getTime() } }, {}])
+    assert.equal(A.botEquity(star, bad, NOW), null);
+  const row = A.paperLeaderboard(a, {}, NOW).find((r) => r.bot === 'STAR');
+  assert.equal(row.rank, null); assert.equal(row.pnlUsd, null); assert.equal(row.status, 'NO_DATA');
+  assert.match(A.paperTrade(a, { bot: 'JUDAH', symbol: 'ETH', side: 'PAPER_BUY', usd: 10, reason: '' },
+    { ETH: { symbol: 'ETH', price: Infinity, source: 'X', status: 'LIVE', fetchedAt: NOW.getTime() } }, NOW).rejectReason, /PRICE_NOT_LIVE/);
+  assert.match(A.paperTrade(a, { bot: 'JUDAH', symbol: 'ETH', side: 'PAPER_BUY', usd: NaN, reason: '' },
+    live('ETH', 100), NOW).rejectReason, /SIZE/);
+});
+check('anti repeat-click clientId + drawdown marks monotonic', () => {
+  const a = A.newPaperArena(NOW);
+  const order = { bot: 'STAR', symbol: 'ETH', side: 'PAPER_BUY', usd: 10, reason: '', clientId: 'tap-1' };
+  const t1 = A.paperTrade(a, order, live('ETH', 100), NOW);
+  const t2 = A.paperTrade(a, order, live('ETH', 100), NOW);
+  assert.equal(t1.id, t2.id); assert.equal(a.trades.length, 1);
+  A.paperLeaderboard(a, live('ETH', 200), NOW);
+  const peak = a.bots[0].peakEquityUsd;
+  const row = A.paperLeaderboard(a, live('ETH', 50), NOW).find((r) => r.bot === 'STAR');
+  assert.ok(peak > 55 && row.maxDrawdownUsd < -5);
+  const row2 = A.paperLeaderboard(a, live('ETH', 200), NOW).find((r) => r.bot === 'STAR');
+  assert.equal(row2.maxDrawdownUsd, row.maxDrawdownUsd); // recovery does not erase max
+});
 console.log(`paper-dex-arena: ${n}/${n} passed`);
