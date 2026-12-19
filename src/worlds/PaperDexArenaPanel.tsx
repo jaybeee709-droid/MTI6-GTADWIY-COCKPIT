@@ -25,6 +25,17 @@ export const PaperDexArenaPanel: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [expected, setExpected] = useState(''); // BUY edge claim %, never invented
+  // Server PAPER competition (Daniel 2026-12-19): autonomous tick on
+  // mount (server rate-limited), durable ledger, verified-live fills.
+  const [server, setServer] = useState<any>(null);
+  useEffect(() => {
+    let live = true;
+    fetch('/api/mti6', { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ action: 'paper.arenaTick', payload: {} }) })
+      .then((r) => r.json()).then((j) => { if (live) setServer(j?.data ?? null); })
+      .catch(() => { if (live) setServer({ status: 'UNREACHABLE' }); });
+    return () => { live = false; };
+  }, []);
 
   const save = (a: PaperArena) => {
     setArena({ ...a });
@@ -86,6 +97,28 @@ export const PaperDexArenaPanel: React.FC = () => {
           NO REAL MONEY · NO SIGNING · NO REAL ORDERS · execution DISABLED.
           Arena A $50 PAPER. Workers B $0 unranked.
         </p>
+      </div>
+
+      <div className="rounded-lg border border-[#00C853]/50 bg-[#0d1a12] p-3 space-y-2">
+        <p className="font-bold">🤖 SERVER PAPER COMPETITION — bots trading on their own, PAPER ONLY</p>
+        {!server && <p className="font-mono text-sm">Loading server board…</p>}
+        {server && !server.arenaA && <p className="font-mono text-sm">Status: {server.status ?? 'NO_DATA'} — no standings invented.</p>}
+        {server?.arenaA && (<>
+          <p className="font-mono text-xs">Season {server.seasonId} · tick #{server.tickSeq} · last {server.lastTickAt ?? '—'} · {server.status} · Arena B Academy separate $1,000 PAPER hypothetical</p>
+          <div className="overflow-x-auto"><table className="w-full text-left font-mono text-sm">
+            <caption className="text-left font-bold pb-1">🏆 ARENA A $50 PAPER LEADERBOARD — fair, NO_DATA unranked</caption>
+            <thead><tr className="text-[#B8B8B8]"><th>#</th><th>Bot</th><th>Strategy</th><th>PAPER Balance</th><th>PAPER PnL</th><th>Trades</th><th>Drawdown</th><th>Last decision</th></tr></thead>
+            <tbody>{server.arenaA.board.map((r: any) => (
+              <tr key={r.bot} className="border-t border-white/10">
+                <td>{r.rank === null ? '—' : `=${r.rank}`}</td><td className="font-bold">{r.bot}</td>
+                <td>{r.strategy} {r.symbol}</td><td>{money(r.equityUsd)}</td>
+                <td>{r.pnlUsd === null ? 'NO_DATA' : `${money(r.pnlUsd)} (${r.pnlPct}%)`}</td>
+                <td>{r.trades}</td><td>{money(r.maxDrawdownUsd)}</td>
+                <td className="text-xs">{r.lastDecision?.action ?? '—'}: {r.lastDecision?.reason ?? ''}</td>
+              </tr>))}</tbody></table></div>
+          <p className="font-mono text-xs">📜 Server PAPER trades: {server.arenaA.trades.length === 0 ? 'none yet — nothing invented.' :
+            server.arenaA.trades.slice(0, 13).map((t: any) => `${t.id} ${t.bot} ${t.side} ${money(t.usd)} ${t.symbol} @ ${t.fillPrice} (${t.priceSource}) ${t.status}`).join(' · ')}</p>
+        </>)}
       </div>
 
       <div className="flex flex-wrap gap-2" aria-label="Live prices for paper">

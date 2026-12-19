@@ -20,6 +20,8 @@
 // no sending, no earnings claimed.
 import { runServerBotTick, SCHEDULE_CRON } from "./mti6-bot-runtime-core.mjs";
 import { botRuntimeStore } from "./mti6-bot-runtime-store.mjs";
+import { handlePaperArena } from "./mti6-paper-arena.mjs";
+import { getStore } from "@netlify/blobs";
 
 export default async () => {
   const env = typeof process !== "undefined" && process.env ? process.env : {};
@@ -33,6 +35,14 @@ export default async () => {
     deployContext: typeof env.CONTEXT === "string" ? env.CONTEXT : "UNKNOWN",
     deps: { coingeckoKey },
   });
+  // PAPER competition tick (same schedule; fires only on published
+  // production — preview ticks via paper.arenaTick gateway action).
+  try {
+    await handlePaperArena("paper.arenaTick", {}, {
+      storeFactory: () => getStore({ name: "mti6-paper-arena", consistency: "strong" }),
+      coingeckoKey,
+    });
+  } catch { /* paper tick fail-closed inside handler */ }
   console.log(JSON.stringify({
     source: "mti6-bot-runtime",
     ran: result.ran,
