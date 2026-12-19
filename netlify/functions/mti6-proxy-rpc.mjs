@@ -18,7 +18,21 @@ export const RPC_ENDPOINTS = [
   "url": "https://ethereum-rpc.publicnode.com",
   "state": "PROBE_VERIFIED_2026_12_13",
   "family": "evm",
-  "probe": "eth_chainId+eth_blockNumber"
+  "probe": "eth_chainId+eth_blockNumber",
+  "operator": "PublicNode",
+  "role": "primary"
+ },
+ {
+  "id": "ethereum-cloudflare",
+  "chain": "Ethereum",
+  "chainId": 1,
+  "tier": "TIER_1_CORE",
+  "url": "https://cloudflare-eth.com",
+  "state": "PROBE_VERIFIED_2026_12_19",
+  "family": "evm",
+  "probe": "eth_chainId+eth_blockNumber",
+  "operator": "Cloudflare",
+  "role": "fallback"
  },
  {
   "id": "base-official",
@@ -28,7 +42,9 @@ export const RPC_ENDPOINTS = [
   "url": "https://mainnet.base.org",
   "state": "PROBE_VERIFIED_2026_12_13",
   "family": "evm",
-  "probe": "eth_chainId+eth_blockNumber"
+  "probe": "eth_chainId+eth_blockNumber",
+  "operator": "Base (Coinbase)",
+  "role": "primary"
  },
  {
   "id": "base-publicnode",
@@ -38,7 +54,9 @@ export const RPC_ENDPOINTS = [
   "url": "https://base-rpc.publicnode.com",
   "state": "PROBE_VERIFIED_2026_12_13",
   "family": "evm",
-  "probe": "eth_chainId+eth_blockNumber"
+  "probe": "eth_chainId+eth_blockNumber",
+  "operator": "PublicNode",
+  "role": "fallback"
  },
  {
   "id": "arbitrum-official",
@@ -48,7 +66,9 @@ export const RPC_ENDPOINTS = [
   "url": "https://arb1.arbitrum.io/rpc",
   "state": "PROBE_VERIFIED_2026_12_13",
   "family": "evm",
-  "probe": "eth_chainId+eth_blockNumber"
+  "probe": "eth_chainId+eth_blockNumber",
+  "operator": "Arbitrum Foundation",
+  "role": "primary"
  },
  {
   "id": "optimism-official",
@@ -58,7 +78,9 @@ export const RPC_ENDPOINTS = [
   "url": "https://mainnet.optimism.io",
   "state": "PROBE_VERIFIED_2026_12_13",
   "family": "evm",
-  "probe": "eth_chainId+eth_blockNumber"
+  "probe": "eth_chainId+eth_blockNumber",
+  "operator": "OP Labs",
+  "role": "primary"
  },
  {
   "id": "polygon-publicnode",
@@ -68,7 +90,9 @@ export const RPC_ENDPOINTS = [
   "url": "https://polygon-bor-rpc.publicnode.com",
   "state": "PROBE_VERIFIED_2026_12_13",
   "family": "evm",
-  "probe": "eth_chainId+eth_blockNumber"
+  "probe": "eth_chainId+eth_blockNumber",
+  "operator": "PublicNode",
+  "role": "primary"
  },
  {
   "id": "bnb-official",
@@ -78,7 +102,9 @@ export const RPC_ENDPOINTS = [
   "url": "https://bsc-dataseed.binance.org",
   "state": "PROBE_VERIFIED_2026_12_13",
   "family": "evm",
-  "probe": "eth_chainId+eth_blockNumber"
+  "probe": "eth_chainId+eth_blockNumber",
+  "operator": "BNB Chain",
+  "role": "primary"
  },
  {
   "id": "bnb-publicnode",
@@ -88,7 +114,9 @@ export const RPC_ENDPOINTS = [
   "url": "https://bsc-rpc.publicnode.com",
   "state": "PROBE_VERIFIED_2026_12_13",
   "family": "evm",
-  "probe": "eth_chainId+eth_blockNumber"
+  "probe": "eth_chainId+eth_blockNumber",
+  "operator": "PublicNode",
+  "role": "fallback"
  },
  {
   "id": "avalanche-official",
@@ -98,7 +126,9 @@ export const RPC_ENDPOINTS = [
   "url": "https://api.avax.network/ext/bc/C/rpc",
   "state": "PROBE_VERIFIED_2026_12_13",
   "family": "evm",
-  "probe": "eth_chainId+eth_blockNumber"
+  "probe": "eth_chainId+eth_blockNumber",
+  "operator": "Ava Labs",
+  "role": "primary"
  },
  {
   "id": "avalanche-publicnode",
@@ -108,7 +138,9 @@ export const RPC_ENDPOINTS = [
   "url": "https://avalanche-c-chain-rpc.publicnode.com",
   "state": "PROBE_VERIFIED_2026_12_13",
   "family": "evm",
-  "probe": "eth_chainId+eth_blockNumber"
+  "probe": "eth_chainId+eth_blockNumber",
+  "operator": "PublicNode",
+  "role": "fallback"
  },
  {
   "id": "solana-official",
@@ -118,7 +150,21 @@ export const RPC_ENDPOINTS = [
   "url": "https://api.mainnet-beta.solana.com",
   "state": "PROBE_VERIFIED_2026_12_13",
   "family": "solana",
-  "probe": "solana-getHealth+getSlot"
+  "probe": "solana-getHealth+getSlot",
+  "operator": "Solana Foundation",
+  "role": "fallback"
+ },
+ {
+  "id": "solana-publicnode",
+  "chain": "Solana",
+  "chainId": null,
+  "tier": "TIER_1_CORE",
+  "url": "https://solana-rpc.publicnode.com",
+  "state": "PROBE_VERIFIED_2026_12_19",
+  "family": "solana",
+  "probe": "solana-getHealth+getSlot",
+  "operator": "PublicNode",
+  "role": "fallback"
  },
  {
   "id": "bitcoin-esplora",
@@ -128,7 +174,9 @@ export const RPC_ENDPOINTS = [
   "url": "https://blockstream.info/api/blocks/tip/height",
   "state": "PROBE_VERIFIED_2026_12_13",
   "family": "bitcoin-esplora",
-  "probe": "rest-tip-get"
+  "probe": "rest-tip-get",
+  "operator": "Blockstream Esplora",
+  "role": "observation"
  },
  {
   "id": "zksync-era",
@@ -138,7 +186,9 @@ export const RPC_ENDPOINTS = [
   "url": "https://mainnet.era.zksync.io",
   "state": "PROBE_VERIFIED_2026_12_13",
   "family": "evm",
-  "probe": "eth_chainId+eth_blockNumber"
+  "probe": "eth_chainId+eth_blockNumber",
+  "operator": "Matter Labs",
+  "role": "observation"
  },
  {
   "id": "linea-publicnode",
@@ -148,7 +198,9 @@ export const RPC_ENDPOINTS = [
   "url": "https://linea-rpc.publicnode.com",
   "state": "PROBE_VERIFIED_2026_12_13",
   "family": "evm",
-  "probe": "eth_chainId+eth_blockNumber"
+  "probe": "eth_chainId+eth_blockNumber",
+  "operator": "PublicNode",
+  "role": "observation"
  },
  {
   "id": "mantle-official",
@@ -158,7 +210,9 @@ export const RPC_ENDPOINTS = [
   "url": "https://rpc.mantle.xyz",
   "state": "PROBE_VERIFIED_2026_12_13",
   "family": "evm",
-  "probe": "eth_chainId+eth_blockNumber"
+  "probe": "eth_chainId+eth_blockNumber",
+  "operator": "Mantle",
+  "role": "observation"
  },
  {
   "id": "gnosis-official",
@@ -168,7 +222,9 @@ export const RPC_ENDPOINTS = [
   "url": "https://rpc.gnosischain.com",
   "state": "PROBE_VERIFIED_2026_12_13",
   "family": "evm",
-  "probe": "eth_chainId+eth_blockNumber"
+  "probe": "eth_chainId+eth_blockNumber",
+  "operator": "Gnosis",
+  "role": "observation"
  },
  {
   "id": "sonic-official",
@@ -178,7 +234,9 @@ export const RPC_ENDPOINTS = [
   "url": "https://rpc.soniclabs.com",
   "state": "PROBE_VERIFIED_2026_12_13",
   "family": "evm",
-  "probe": "eth_chainId+eth_blockNumber"
+  "probe": "eth_chainId+eth_blockNumber",
+  "operator": "Sonic Labs",
+  "role": "observation"
  },
  {
   "id": "berachain-official",
@@ -188,7 +246,9 @@ export const RPC_ENDPOINTS = [
   "url": "https://rpc.berachain.com",
   "state": "PROBE_VERIFIED_2026_12_13",
   "family": "evm",
-  "probe": "eth_chainId+eth_blockNumber"
+  "probe": "eth_chainId+eth_blockNumber",
+  "operator": "Berachain",
+  "role": "observation"
  },
  {
   "id": "unichain-official",
@@ -198,7 +258,9 @@ export const RPC_ENDPOINTS = [
   "url": "https://mainnet.unichain.org",
   "state": "PROBE_VERIFIED_2026_12_13",
   "family": "evm",
-  "probe": "eth_chainId+eth_blockNumber"
+  "probe": "eth_chainId+eth_blockNumber",
+  "operator": "Uniswap Labs",
+  "role": "observation"
  },
  {
   "id": "sei-evm",
@@ -208,7 +270,9 @@ export const RPC_ENDPOINTS = [
   "url": "https://evm-rpc.sei-apis.com",
   "state": "PROBE_VERIFIED_2026_12_13",
   "family": "evm",
-  "probe": "eth_chainId+eth_blockNumber"
+  "probe": "eth_chainId+eth_blockNumber",
+  "operator": "Sei",
+  "role": "observation"
  },
  {
   "id": "celo-publicnode",
@@ -218,7 +282,9 @@ export const RPC_ENDPOINTS = [
   "url": "https://celo-rpc.publicnode.com",
   "state": "PROBE_VERIFIED_2026_12_13",
   "family": "evm",
-  "probe": "eth_chainId+eth_blockNumber"
+  "probe": "eth_chainId+eth_blockNumber",
+  "operator": "PublicNode",
+  "role": "observation"
  },
  {
   "id": "taiko-publicnode",
@@ -228,7 +294,9 @@ export const RPC_ENDPOINTS = [
   "url": "https://taiko-rpc.publicnode.com",
   "state": "PROBE_VERIFIED_2026_12_13",
   "family": "evm",
-  "probe": "eth_chainId+eth_blockNumber"
+  "probe": "eth_chainId+eth_blockNumber",
+  "operator": "PublicNode",
+  "role": "observation"
  },
  {
   "id": "soneium-publicnode",
@@ -238,7 +306,9 @@ export const RPC_ENDPOINTS = [
   "url": "https://soneium-rpc.publicnode.com",
   "state": "PROBE_VERIFIED_2026_12_13",
   "family": "evm",
-  "probe": "eth_chainId+eth_blockNumber"
+  "probe": "eth_chainId+eth_blockNumber",
+  "operator": "PublicNode",
+  "role": "observation"
  },
  {
   "id": "fraxtal-publicnode",
@@ -248,7 +318,9 @@ export const RPC_ENDPOINTS = [
   "url": "https://fraxtal-rpc.publicnode.com",
   "state": "PROBE_VERIFIED_2026_12_13",
   "family": "evm",
-  "probe": "eth_chainId+eth_blockNumber"
+  "probe": "eth_chainId+eth_blockNumber",
+  "operator": "PublicNode",
+  "role": "observation"
  },
  {
   "id": "opbnb-publicnode",
@@ -258,7 +330,9 @@ export const RPC_ENDPOINTS = [
   "url": "https://opbnb-rpc.publicnode.com",
   "state": "PROBE_VERIFIED_2026_12_13",
   "family": "evm",
-  "probe": "eth_chainId+eth_blockNumber"
+  "probe": "eth_chainId+eth_blockNumber",
+  "operator": "PublicNode",
+  "role": "observation"
  },
  {
   "id": "metis-publicnode",
@@ -268,7 +342,9 @@ export const RPC_ENDPOINTS = [
   "url": "https://metis-rpc.publicnode.com",
   "state": "PROBE_VERIFIED_2026_12_13",
   "family": "evm",
-  "probe": "eth_chainId+eth_blockNumber"
+  "probe": "eth_chainId+eth_blockNumber",
+  "operator": "PublicNode",
+  "role": "observation"
  },
  {
   "id": "story-publicnode",
@@ -278,7 +354,9 @@ export const RPC_ENDPOINTS = [
   "url": "https://story-rpc.publicnode.com",
   "state": "PROBE_VERIFIED_2026_12_13",
   "family": "evm",
-  "probe": "eth_chainId+eth_blockNumber"
+  "probe": "eth_chainId+eth_blockNumber",
+  "operator": "PublicNode",
+  "role": "observation"
  },
  {
   "id": "hyperevm-official",
@@ -288,7 +366,9 @@ export const RPC_ENDPOINTS = [
   "url": "https://rpc.hyperliquid.xyz/evm",
   "state": "PROBE_VERIFIED_2026_12_13",
   "family": "evm",
-  "probe": "eth_chainId+eth_blockNumber"
+  "probe": "eth_chainId+eth_blockNumber",
+  "operator": "Hyperliquid",
+  "role": "observation"
  },
  {
   "id": "scroll-official",
@@ -298,7 +378,9 @@ export const RPC_ENDPOINTS = [
   "url": "https://rpc.scroll.io",
   "state": "RECORDED_UNVERIFIED",
   "family": "evm",
-  "probe": "eth_chainId+eth_blockNumber"
+  "probe": "eth_chainId+eth_blockNumber",
+  "operator": "Scroll",
+  "role": "observation"
  },
  {
   "id": "blast-official",
@@ -308,7 +390,9 @@ export const RPC_ENDPOINTS = [
   "url": "https://rpc.blast.io",
   "state": "RECORDED_UNVERIFIED",
   "family": "evm",
-  "probe": "eth_chainId+eth_blockNumber"
+  "probe": "eth_chainId+eth_blockNumber",
+  "operator": "Blast",
+  "role": "observation"
  },
  {
   "id": "cronos-official",
@@ -318,7 +402,9 @@ export const RPC_ENDPOINTS = [
   "url": "https://evm.cronos.org",
   "state": "RECORDED_UNVERIFIED",
   "family": "evm",
-  "probe": "eth_chainId+eth_blockNumber"
+  "probe": "eth_chainId+eth_blockNumber",
+  "operator": "Cronos",
+  "role": "observation"
  },
  {
   "id": "moonbeam-official",
@@ -328,7 +414,9 @@ export const RPC_ENDPOINTS = [
   "url": "https://rpc.api.moonbeam.network",
   "state": "RECORDED_UNVERIFIED",
   "family": "evm",
-  "probe": "eth_chainId+eth_blockNumber"
+  "probe": "eth_chainId+eth_blockNumber",
+  "operator": "Moonbeam",
+  "role": "observation"
  },
  {
   "id": "abstract-official",
@@ -338,7 +426,9 @@ export const RPC_ENDPOINTS = [
   "url": "https://api.mainnet.abs.xyz",
   "state": "RECORDED_UNVERIFIED",
   "family": "evm",
-  "probe": "eth_chainId+eth_blockNumber"
+  "probe": "eth_chainId+eth_blockNumber",
+  "operator": "Abstract",
+  "role": "observation"
  },
  {
   "id": "mode-official",
@@ -348,7 +438,9 @@ export const RPC_ENDPOINTS = [
   "url": "https://mainnet.mode.network",
   "state": "RECORDED_UNVERIFIED",
   "family": "evm",
-  "probe": "eth_chainId+eth_blockNumber"
+  "probe": "eth_chainId+eth_blockNumber",
+  "operator": "Mode",
+  "role": "observation"
  },
  {
   "id": "zora-official",
@@ -358,7 +450,9 @@ export const RPC_ENDPOINTS = [
   "url": "https://rpc.zora.energy",
   "state": "RECORDED_UNVERIFIED",
   "family": "evm",
-  "probe": "eth_chainId+eth_blockNumber"
+  "probe": "eth_chainId+eth_blockNumber",
+  "operator": "Zora",
+  "role": "observation"
  },
  {
   "id": "ink-official",
@@ -368,7 +462,9 @@ export const RPC_ENDPOINTS = [
   "url": "https://rpc-gel.inkonchain.com",
   "state": "RECORDED_UNVERIFIED",
   "family": "evm",
-  "probe": "eth_chainId+eth_blockNumber"
+  "probe": "eth_chainId+eth_blockNumber",
+  "operator": "Ink (Kraken)",
+  "role": "observation"
  },
  {
   "id": "aurora-official",
@@ -378,7 +474,9 @@ export const RPC_ENDPOINTS = [
   "url": "https://mainnet.aurora.dev",
   "state": "RECORDED_UNVERIFIED",
   "family": "evm",
-  "probe": "eth_chainId+eth_blockNumber"
+  "probe": "eth_chainId+eth_blockNumber",
+  "operator": "Aurora",
+  "role": "observation"
  },
  {
   "id": "kava-evm",
@@ -388,7 +486,9 @@ export const RPC_ENDPOINTS = [
   "url": "https://evm.kava.io",
   "state": "RECORDED_UNVERIFIED",
   "family": "evm",
-  "probe": "eth_chainId+eth_blockNumber"
+  "probe": "eth_chainId+eth_blockNumber",
+  "operator": "Kava",
+  "role": "observation"
  },
  {
   "id": "worldchain-public",
@@ -398,7 +498,9 @@ export const RPC_ENDPOINTS = [
   "url": "https://worldchain-mainnet.g.alchemy.com/public",
   "state": "RECORDED_UNVERIFIED",
   "family": "evm",
-  "probe": "eth_chainId+eth_blockNumber"
+  "probe": "eth_chainId+eth_blockNumber",
+  "operator": "Alchemy public",
+  "role": "observation"
  },
  {
   "id": "tron-trongrid",
@@ -408,7 +510,9 @@ export const RPC_ENDPOINTS = [
   "url": "https://api.trongrid.io/wallet/getnowblock",
   "state": "PROBE_VERIFIED_2026_12_13",
   "family": "rest-tip",
-  "probe": "rest-tip-get"
+  "probe": "rest-tip-get",
+  "operator": "TronGrid",
+  "role": "observation"
  },
  {
   "id": "stellar-horizon",
@@ -418,7 +522,9 @@ export const RPC_ENDPOINTS = [
   "url": "https://horizon.stellar.org/",
   "state": "PROBE_VERIFIED_2026_12_13",
   "family": "rest-tip",
-  "probe": "rest-tip-get"
+  "probe": "rest-tip-get",
+  "operator": "Stellar Horizon",
+  "role": "observation"
  },
  {
   "id": "algorand-algonode",
@@ -428,7 +534,9 @@ export const RPC_ENDPOINTS = [
   "url": "https://mainnet-api.algonode.cloud/v2/status",
   "state": "PROBE_VERIFIED_2026_12_13",
   "family": "rest-tip",
-  "probe": "rest-tip-get"
+  "probe": "rest-tip-get",
+  "operator": "AlgoNode",
+  "role": "observation"
  },
  {
   "id": "aptos-fullnode",
@@ -438,7 +546,9 @@ export const RPC_ENDPOINTS = [
   "url": "https://fullnode.mainnet.aptoslabs.com/v1/",
   "state": "PROBE_VERIFIED_2026_12_13",
   "family": "rest-tip",
-  "probe": "rest-tip-get"
+  "probe": "rest-tip-get",
+  "operator": "Aptos Labs",
+  "role": "observation"
  },
  {
   "id": "eos-greymass",
@@ -448,7 +558,9 @@ export const RPC_ENDPOINTS = [
   "url": "https://eos.greymass.com/v1/chain/get_info",
   "state": "PROBE_VERIFIED_2026_12_13",
   "family": "rest-tip",
-  "probe": "rest-tip-get"
+  "probe": "rest-tip-get",
+  "operator": "Greymass",
+  "role": "observation"
  },
  {
   "id": "hedera-mirror",
@@ -458,7 +570,9 @@ export const RPC_ENDPOINTS = [
   "url": "https://mainnet-public.mirrornode.hedera.com/api/v1/network/nodes?limit=1",
   "state": "PROBE_VERIFIED_2026_12_13",
   "family": "rest-tip",
-  "probe": "rest-tip-get"
+  "probe": "rest-tip-get",
+  "operator": "Hedera Mirror",
+  "role": "observation"
  },
  {
   "id": "cardano-koios",
@@ -468,7 +582,9 @@ export const RPC_ENDPOINTS = [
   "url": "https://api.koios.rest/api/v1/tip",
   "state": "PROBE_VERIFIED_2026_12_13",
   "family": "rest-tip",
-  "probe": "rest-tip-get"
+  "probe": "rest-tip-get",
+  "operator": "Koios",
+  "role": "observation"
  },
  {
   "id": "ton-center",
@@ -478,7 +594,9 @@ export const RPC_ENDPOINTS = [
   "url": "https://toncenter.com/api/v2/getMasterchainInfo",
   "state": "PROBE_VERIFIED_2026_12_13",
   "family": "rest-tip",
-  "probe": "rest-tip-get"
+  "probe": "rest-tip-get",
+  "operator": "TON Center",
+  "role": "observation"
  },
  {
   "id": "near-official",
@@ -488,7 +606,9 @@ export const RPC_ENDPOINTS = [
   "url": "https://rpc.mainnet.near.org",
   "state": "PROBE_VERIFIED_2026_12_13",
   "family": "near",
-  "probe": "near-status"
+  "probe": "near-status",
+  "operator": "NEAR",
+  "role": "observation"
  },
  {
   "id": "polkadot-official",
@@ -498,7 +618,9 @@ export const RPC_ENDPOINTS = [
   "url": "https://rpc.polkadot.io",
   "state": "PROBE_VERIFIED_2026_12_13",
   "family": "polkadot",
-  "probe": "polkadot-system_chain"
+  "probe": "polkadot-system_chain",
+  "operator": "Parity",
+  "role": "observation"
  },
  {
   "id": "sui-fullnode",
@@ -508,7 +630,9 @@ export const RPC_ENDPOINTS = [
   "url": "https://fullnode.mainnet.sui.io:443",
   "state": "RECORDED_UNVERIFIED",
   "family": "rest-tip",
-  "probe": "rest-tip-get"
+  "probe": "rest-tip-get",
+  "operator": "Sui",
+  "role": "observation"
  },
  {
   "id": "alchemy-keyed",
@@ -518,7 +642,9 @@ export const RPC_ENDPOINTS = [
   "url": null,
   "state": "KEYED_SERVER_ONLY",
   "family": "keyed",
-  "probe": "none"
+  "probe": "none",
+  "operator": "Alchemy",
+  "role": "primary"
  },
  {
   "id": "helius-keyed",
@@ -528,7 +654,9 @@ export const RPC_ENDPOINTS = [
   "url": null,
   "state": "KEYED_SERVER_ONLY",
   "family": "keyed",
-  "probe": "none"
+  "probe": "none",
+  "operator": "Helius",
+  "role": "primary"
  },
  {
   "id": "vps-self-hosted",
@@ -538,11 +666,14 @@ export const RPC_ENDPOINTS = [
   "url": null,
   "state": "PLANNED_NOT_CONNECTED",
   "family": "planned",
-  "probe": "none"
+  "probe": "none",
+  "operator": "MTI6 (planned)",
+  "role": "observation"
  }
 ];
 const TIERS = new Set(["TIER_1_CORE","TIER_2_MAJOR_EVM","TIER_3_EXPANSION","TIER_4_NON_EVM","KEYED_PRIVATE","SELF_HOSTED_PLANNED"]);
 const cache = new Map();
+const inflight = new Map();
 const CACHE_MS = 60000;
 const TIMEOUT_MS = 4500;
 
@@ -552,14 +683,21 @@ async function rpcPost(url, method, fetchImpl) {
   const res = await fetchImpl(url, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params: [] }), signal: AbortSignal.timeout(TIMEOUT_MS) });
   let data = null; try { data = await res.json(); } catch { data = null; }
-  if (!res.ok || !data || data.result === undefined) throw new Error("http-" + res.status);
+  /* Lane09 truth: 429 is RATE_LIMITED (not generic unreachable),
+   * a JSON-RPC error body or wrong id is never a result. */
+  if (res.status === 429) throw new Error("http-429");
+  if (!res.ok) throw new Error("http-" + res.status);
+  if (!data || data.id !== 1) throw new Error("bad-id");
+  if (data.error) throw new Error("rpc-error-" + String(data.error.code ?? "unknown").slice(0, 16));
+  if (data.result === undefined) throw new Error("no-result");
   return data.result;
 }
 const hexNum = (v) => typeof v === "string" && /^0x[0-9a-fA-F]+$/.test(v) ? Number(BigInt(v)) : null;
 
-async function probeOne(ep, fetchImpl) {
+async function probeOne(ep, fetchImpl, nowMs) {
   const t0 = Date.now();
-  const base = { id: ep.id, chain: ep.chain, tier: ep.tier };
+  const measuredAt = new Date(nowMs ?? t0).toISOString();
+  const base = { id: ep.id, chain: ep.chain, tier: ep.tier, operator: ep.operator ?? null, role: ep.role ?? null, measuredAt };
   if (!ep.url) return { ...base, state: "NOT_CONNECTED", latencyMs: null, blockHeight: null, chainIdSeen: null,
     detail: ep.tier === "KEYED_PRIVATE" ? "Keyed server leg — never probed from client." : "PLANNED — no node exists yet." };
   try {
@@ -592,6 +730,7 @@ async function probeOne(ep, fetchImpl) {
       blockHeight = null;
     } else {
       const res = await fetchImpl(ep.url, { headers: { Accept: "application/json, text/plain" }, signal: AbortSignal.timeout(TIMEOUT_MS) });
+      if (res.status === 429) throw new Error("http-429");
       if (!res.ok) throw new Error("http-" + res.status);
       const text = await res.text();
       const tip = Number(text.trim());
@@ -602,12 +741,44 @@ async function probeOne(ep, fetchImpl) {
       return { ...base, state: "CHAIN_MISMATCH", latencyMs, blockHeight, chainIdSeen,
         detail: "Answered chainId " + chainIdSeen + ", expected " + ep.chainId + " — identity anchor failed." };
     }
+    if (blockHeight === null && ep.family !== "polkadot") {
+      return { ...base, state: "DEGRADED", latencyMs, blockHeight: null, chainIdSeen,
+        detail: "Answered but no usable height — DEGRADED, not LIVE; height UNKNOWN, never zero." };
+    }
     return { ...base, state: "LIVE", latencyMs, blockHeight, chainIdSeen,
       detail: "Measured this read via gateway allowlist probe. Dimensions only, no score." };
   } catch (err) {
+    const msg = String(err && err.message ? err.message : "no answer").slice(0, 60);
+    if (msg === "http-429") return { ...base, state: "RATE_LIMITED", latencyMs: Date.now() - t0, blockHeight: null, chainIdSeen: null,
+      detail: "Probe rate-limited (HTTP 429) — back off, never spin; UNKNOWN, never zero." };
     return { ...base, state: "UNREACHABLE", latencyMs: Date.now() - t0, blockHeight: null, chainIdSeen: null,
-      detail: "Probe failed (" + String(err && err.message ? err.message : "no answer").slice(0, 60) + ") — UNKNOWN, never zero." };
+      detail: "Probe failed (" + msg + ") — UNKNOWN, never zero." };
   }
+}
+
+/* Lane09 quorum verdicts, pure over measured rows. QUORUM_OK
+ * needs >=2 LIVE legs from DISTINCT operators within lag
+ * tolerance; one LIVE leg is SINGLE_SOURCE, never quorum;
+ * zero is NO_QUORUM. Heights are never blended/invented. */
+export function deriveChainQuorum(rows) {
+  const byChain = new Map();
+  for (const r of rows) { const l = byChain.get(r.chain) ?? []; l.push(r); byChain.set(r.chain, l); }
+  const out = [];
+  for (const [chain, legs] of byChain) {
+    const live = legs.filter((r) => r.state === "LIVE" && typeof r.blockHeight === "number");
+    const tol = chain === "Solana" ? 150 : 12;
+    if (live.length === 0) { out.push({ chain, verdict: "NO_QUORUM", liveLegs: 0, operators: [], heightSpread: null, staleLegs: [] }); continue; }
+    if (live.length === 1) { out.push({ chain, verdict: "SINGLE_SOURCE", liveLegs: 1, operators: [live[0].operator], heightSpread: 0, staleLegs: [] }); continue; }
+    const heights = live.map((r) => r.blockHeight).sort((a, b) => a - b);
+    const median = heights[Math.floor(heights.length / 2)];
+    const spread = heights[heights.length - 1] - heights[0];
+    const staleLegs = live.filter((r) => Math.abs(r.blockHeight - median) > tol).map((r) => r.id);
+    const agreeing = live.filter((r) => Math.abs(r.blockHeight - median) <= tol);
+    const ops = [...new Set(agreeing.map((r) => r.operator))];
+    out.push({ chain, verdict: ops.length >= 2 ? "QUORUM_OK" : "DISAGREE",
+      liveLegs: live.length, operators: ops, heightSpread: spread, staleLegs });
+  }
+  return out;
 }
 
 export async function handleRpcFederation(payload, deps = {}) {
@@ -620,17 +791,28 @@ export async function handleRpcFederation(payload, deps = {}) {
   const now = deps.now ?? Date.now();
   const key = tier ?? "ALL";
   const hit = cache.get(key);
-  if (hit && now - hit.at < CACHE_MS) return envelope(true, "rpc-federation", { ...hit.data, cached: true }, null, 200);
+  if (hit && now - hit.at < CACHE_MS) return envelope(true, "rpc-federation", { ...hit.data, cached: true, ageMs: now - hit.at }, null, 200);
+  if (inflight.has(key)) return inflight.get(key);
+  const run = probeFederation(key, tier, fetchImpl, now);
+  inflight.set(key, run);
+  try { return await run; } finally { inflight.delete(key); }
+}
+
+async function probeFederation(key, tier, fetchImpl, now) {
   const eps = RPC_ENDPOINTS.filter((e) => tier === null || e.tier === tier);
   const rows = [];
   const CONC = 8;
   for (let i = 0; i < eps.length; i += CONC) {
-    rows.push(...await Promise.all(eps.slice(i, i + CONC).map((ep) => probeOne(ep, fetchImpl))));
+    rows.push(...await Promise.all(eps.slice(i, i + CONC).map((ep) => probeOne(ep, fetchImpl, now))));
   }
   const data = { tier: key, rows, endpoints: eps.length,
     live: rows.filter((r) => r.state === "LIVE").length,
     unreachable: rows.filter((r) => r.state === "UNREACHABLE").length,
     mismatch: rows.filter((r) => r.state === "CHAIN_MISMATCH").length,
+    degraded: rows.filter((r) => r.state === "DEGRADED").length,
+    rateLimited: rows.filter((r) => r.state === "RATE_LIMITED").length,
+    chains: deriveChainQuorum(rows),
+    measuredAt: new Date(now).toISOString(), ageMs: 0,
     cached: false, readOnly: true,
     note: "Allowlist read-only probes measured at fetch time. UNREACHABLE is UNKNOWN, never zero. No signing or broadcast." };
   cache.set(key, { at: now, data });

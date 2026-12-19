@@ -134,4 +134,41 @@ for (const [name, payload] of [['wrong provider', { provider: 'x', action: WS_RE
   check(`${name} -> 502 UPSTREAM_ERROR`, r.status === 502 && r.json.error.code === 'UPSTREAM_ERROR');
 }
 
+
+/* --- lane08 hardening (base 7a669b3) --- */
+const contra = await body(await handleFinnhubWsSnapshot({}, CFG,
+  jsonFetch(relayEnvelope([
+    { symbol: 'AAPL', price: 200, tradeTs: NOW - 1000, truth: 'LIVE' },
+  ], { truth: 'DISCONNECTED', socketOpen: true })), NOW));
+check('socketOpen contradicting DISCONNECTED not believed into LIVE',
+  contra.json.data.rows[0].truth === 'DELAYED' && contra.json.data.connection.socketOpen === false);
+const dupes = await body(await handleFinnhubWsSnapshot({ symbols: ['AAPL'] }, CFG,
+  jsonFetch(relayEnvelope([
+    { symbol: 'AAPL', price: 200, tradeTs: NOW - 1000, truth: 'LIVE' },
+    { symbol: 'AAPL', price: 201, tradeTs: NOW - 500, truth: 'LIVE' },
+    { symbol: 'MSFT', price: 300, tradeTs: NOW - 500, truth: 'LIVE' },
+  ])), NOW));
+check('rows deduped and filtered to requested symbols',
+  dupes.json.data.rows.length === 1 && dupes.json.data.rows[0].price === 200);
+check('price with no tradeTs -> NO_DATA, price withheld',
+  normalizeRelayRow({ symbol: 'AAPL', price: 200, tradeTs: null }, NOW, true).price === null);
+check('future row price withheld (ERROR)',
+  normalizeRelayRow({ symbol: 'AAPL', price: 200, tradeTs: NOW + 60_000 }, NOW, true).price === null);
+const cap2 = {};
+await body(await handleFinnhubWsSnapshot({ symbols: ['AAPL'] }, CFG,
+  jsonFetch(relayEnvelope([]), cap2), NOW));
+check('redirects refused (token never chases a redirect)', cap2.init.redirect === 'error');
+const oversize = await body(await handleFinnhubWsSnapshot({}, CFG, async () => ({
+  ok: true, status: 200,
+  headers: { get: (h) => (h === 'content-length' ? '999999' : null) },
+  json: async () => relayEnvelope([]),
+}), NOW));
+check('declared-oversize relay body -> 502 UPSTREAM_ERROR',
+  oversize.status === 502 && oversize.json.error.code === 'UPSTREAM_ERROR');
+const longSym = await body(await handleFinnhubWsSnapshot(
+  { symbols: ['BINANCE:BTCUSDT'] }, CFG, jsonFetch(relayEnvelope([
+    { symbol: 'BINANCE:BTCUSDT', price: 1, tradeTs: NOW - 1000, truth: 'LIVE' },
+  ])), NOW));
+check('relay-charset symbols pass gateway validation', longSym.status === 200);
+
 console.log(`\nGateway WS relay consumer: ${passed}/${passed} checks passed`);

@@ -142,3 +142,34 @@ test("day cap refuses new jobs after limit, status fetch still allowed", async (
   const status = await handleAssemblyAiTranscribe({ transcriptId: "t3" }, cfg(), { fetchImpl, sleep: noSleep });
   assert.equal((await status.json()).data.state, "COMPLETED");
 });
+
+test("retry 7a669b3: malformed 200 = 502 not PENDING; localhost./CGNAT refused; status cap", async () => {
+  __resetAssemblyAiCountersForTest();
+  for (const body of [{}, [], { id: "x1" }, { status: "processing" }, { id: "x1", status: "weird" }]) {
+    const r = await handleAssemblyAiTranscribe(
+      { audioUrl: "https://example.com/a.mp3" }, cfg(),
+      { fetchImpl: async () => jsonRes(200, body), sleep: noSleep });
+    assert.equal(r.status, 502, JSON.stringify(body));
+    assert.equal((await r.json()).error.code, "UPSTREAM_ERROR");
+  }
+  __resetAssemblyAiCountersForTest();
+  let calls = 0;
+  for (const u of ["https://localhost./a.mp3", "https://foo.localhost/a.mp3",
+                   "https://100.64.1.1/a.mp3", "https://198.18.0.1/a.mp3"]) {
+    const r = await handleAssemblyAiTranscribe({ audioUrl: u }, cfg(),
+      { fetchImpl: async () => { calls++; throw new Error("must not call"); } });
+    assert.equal(r.status, 400, u);
+  }
+  assert.equal(calls, 0);
+  // Status-fetch cap: 120/day/instance, then 429 with zero further calls.
+  __resetAssemblyAiCountersForTest();
+  let statusCalls = 0;
+  const fetchImpl = async () => { statusCalls++;
+    return jsonRes(200, { id: "abc123", status: "processing" }); };
+  let last;
+  for (let i = 0; i < 121; i++)
+    last = await handleAssemblyAiTranscribe({ transcriptId: "abc123" }, cfg(), { fetchImpl, sleep: noSleep });
+  assert.equal(last.status, 429);
+  assert.equal((await last.json()).error.code, "QUOTA");
+  assert.equal(statusCalls, 120);
+});

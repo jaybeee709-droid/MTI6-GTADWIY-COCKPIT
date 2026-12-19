@@ -161,6 +161,20 @@ for (const [label, address, chain] of [
     && f.calls.every((c) => c.method === 'eth_chainId'));
 }
 {
+  /* Lane09 anchor fallthrough: primary leg chainId-mismatches,
+   * fallback leg anchors; balance pinned to anchored leg only. */
+  const f = mockFetch({
+    eth_chainId: (params, url) => url.includes('mainnet.base.org') ? hex(1) : hex(8453),
+    eth_getBalance: (params, url) => url.includes('publicnode') ? hex(2000000000000000000n) : hex(999n),
+    eth_blockNumber: hex(777),
+  });
+  const r = await W.readWalletNativeBalance({ address: evm, chain: 'Base' }, f);
+  check('anchor mismatch falls through, balance pinned to anchored leg',
+    r.state === 'MEASURED' && r.amount === '2'
+    && f.calls.filter((c) => c.method === 'eth_getBalance')
+      .every((c) => c.url.includes('publicnode')));
+}
+{
   const f = mockFetch({ eth_chainId: hex(8453), eth_getBalance: new Error('down') });
   const r = await W.readWalletNativeBalance({ address: evm, chain: 'Base' }, f);
   check('RPC failure -> NO_DATA null amount (never 0)',

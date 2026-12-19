@@ -58,13 +58,23 @@ export async function createDurableFlashGate(store, opts = {}) {
     catch { return failClosed('STORE_UNAVAILABLE_FAIL_CLOSED'); }
   }
   // Strict shape: corrupt state fails closed, never silently reset.
+  // Lane19: spent must be integer cents, tap hashes hex16, and the audit
+  // hash-chain must re-verify end to end (tamper/rollback within the blob
+  // is detected; whole-blob rollback still needs an external anchor).
+  const hash = (x) => createHash('sha256').update(x).digest('hex').slice(0, 16);
+  const auditOk = Array.isArray(state?.audit) && state.audit.every((a, i) => {
+    const prev = i ? state.audit[i - 1].hash : 'GENESIS';
+    return a && typeof a === 'object' && a.seq === i + 1
+      && typeof a.kind === 'string' && typeof a.detail === 'string'
+      && a.prev === prev && a.hash === hash(prev + a.kind + a.detail);
+  });
   const valid = state && typeof state === 'object' && !Array.isArray(state)
     && typeof state.halted === 'boolean'
     && Number.isFinite(state.spentUsd) && state.spentUsd >= 0 && state.spentUsd <= FLASH_GATE_CAP_USD
-    && Array.isArray(state.audit) && Array.isArray(state.tapHashes)
-    && state.tapHashes.every((h) => typeof h === 'string');
+    && Math.abs(state.spentUsd * 100 - Math.round(state.spentUsd * 100)) < 1e-9
+    && auditOk && Array.isArray(state.tapHashes)
+    && state.tapHashes.every((h) => typeof h === 'string' && /^[0-9a-f]{16}$/.test(h));
   if (!valid) return failClosed('STORE_CORRUPT_FAIL_CLOSED');
-  const hash = (x) => createHash('sha256').update(x).digest('hex').slice(0, 16);
   const log = (kind, detail) => state.audit.push({ seq: state.audit.length + 1, kind, detail,
     prev: state.audit.length ? state.audit[state.audit.length-1].hash : 'GENESIS',
     hash: hash((state.audit.length ? state.audit[state.audit.length-1].hash : 'GENESIS') + kind + detail) });
@@ -72,11 +82,22 @@ export async function createDurableFlashGate(store, opts = {}) {
   return {
     status: () => ({ halted: state.halted !== false, capUsd: FLASH_GATE_CAP_USD,
       spentUsd: state.spentUsd, remainingUsd: Math.round((FLASH_GATE_CAP_USD-state.spentUsd)*100)/100,
-      auditEntries: state.audit.length, durable: true, label: 'PAPER_ONLY_DURABLE_HALTED' }),
+      auditEntries: state.audit.length, durable: true, cas: false, authorizeExposed: false,
+      label: state.halted !== false ? 'PAPER_ONLY_DURABLE_HALTED' : 'PAPER_ONLY_DURABLE_UNHALTED_NOT_EXPOSED' }),
     async authorize({ tapId, costUsd, forkSimPassed }) {
+      // Lane19: snapshot before mutating; a failed save rolls memory back
+      // to the persisted state so tap/spent never diverge from the store
+      // (previously reject-path save errors were swallowed, leaving a
+      // consumed-in-memory tap replayable after restart).
+      const snapshot = JSON.parse(JSON.stringify(state));
+      const rollback = () => { state.halted = snapshot.halted; state.spentUsd = snapshot.spentUsd;
+        state.audit = snapshot.audit; state.tapHashes = snapshot.tapHashes; };
       const h = tapId ? hash(tapId) : '';
       const idx = state.tapHashes.indexOf(h);
-      const reject = async (reason) => { log('REJECT', reason); try { await save(); } catch {} return { ok:false, reason, executed:false }; };
+      const reject = async (reason) => { log('REJECT', reason);
+        try { await save(); } catch { rollback();
+          return { ok:false, reason:'STORE_UNAVAILABLE_FAIL_CLOSED', originalReason: reason, executed:false }; }
+        return { ok:false, reason, executed:false }; };
       if (idx < 0) return reject('TAP_INVALID_OR_USED');
       state.tapHashes.splice(idx, 1); // one-time, consumed even on reject
       if (state.halted !== false) return reject('KILL_HALTED');
@@ -85,7 +106,7 @@ export async function createDurableFlashGate(store, opts = {}) {
       if (!Number.isFinite(costUsd) || !(costUsd>0) || Math.round(state.spentUsd*100)+costCents > FLASH_GATE_CAP_USD*100) return reject('CAP_EXCEEDED');
       state.spentUsd = (Math.round(state.spentUsd*100)+costCents)/100; // sub-cent rounds UP
       log('AUTHORIZED_PAPER', `cost=${costUsd} spent=${state.spentUsd}`);
-      try { await save(); } catch { return { ok:false, reason:'STORE_UNAVAILABLE_FAIL_CLOSED', executed:false }; }
+      try { await save(); } catch { rollback(); return { ok:false, reason:'STORE_UNAVAILABLE_FAIL_CLOSED', executed:false }; }
       return { ok:true, spentUsd: state.spentUsd, executed:false, label:'PAPER_ONLY' };
     },
   };

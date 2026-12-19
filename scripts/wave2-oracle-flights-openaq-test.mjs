@@ -10,18 +10,19 @@ const C = await loadBundled('src/connection-control-center.ts', 'wave2-ccc');
 import { readFileSync } from 'node:fs';
 let n = 0; const check = (name, fn) => { fn(); n++; console.log('ok', name); };
 
-const now = 1_800_000_000;
+const now = Math.floor(Date.now() / 1000); // gateway uses server clock (retry lane10)
 check('chainlink fresh fixture: math LIVE but top usable false, never LIVE truth', () => {
   const r = handleOracleFreshness({ provider: 'chainlink', purpose: 'PAPER', tier: 'major',
     nowSec: now, roundId: '10', answer: '300000000000', startedAt: now - 5,
-    updatedAt: now - 5, answeredInRound: '10', decimals: 8, heartbeatSec: 3600 });
+    updatedAt: now - 5, answeredInRound: '10', decimals: 8, heartbeatSec: 3600, quorum: 2 });
   assert.equal(r.evaluation.status, 'LIVE');
   assert.equal(r.usable, false); assert.equal(r.evaluation.usable, false);
   assert.equal(r.truth, 'UNVERIFIED_EVALUATION'); assert.equal(r.executed, false);
 });
 check('chainlink stale 598s: STALE, price withheld for PAPER', () => {
   const r = handleOracleFreshness({ provider: 'chainlink', purpose: 'PAPER', tier: 'major',
-    nowSec: now, answer: '300000000000', updatedAt: now - 598, decimals: 8, heartbeatSec: 3600 });
+    nowSec: now, roundId: '10', answer: '300000000000', startedAt: now - 598,
+    updatedAt: now - 598, answeredInRound: '10', decimals: 8, heartbeatSec: 3600, quorum: 2 });
   assert.equal(r.evaluation.status, 'STALE'); assert.equal(r.evaluation.price, null);
 });
 check('pyth connected claim forced NOT_CONNECTED', () => {
@@ -40,7 +41,7 @@ check('guard: oracle.freshness status tier, no provider burn', () => {
 check('dispatcher wires oracle.freshness + lists it', () => {
   const src = readFileSync(new URL('../netlify/functions/mti6-proxy.mjs', import.meta.url), 'utf8');
   assert.ok(src.includes('case "oracle.freshness"'));
-  assert.ok(src.includes('"oracle.freshness"]'));
+  assert.ok(src.includes('"oracle.freshness", "paper.arenaStart", "paper.arenaStatus", "paper.arenaTick"]'));
 });
 check('flights: hex/callsign sanitized, fetchedAt+truth present (static)', () => {
   const src = readFileSync(new URL('../netlify/functions/mti6-proxy-flights.mjs', import.meta.url), 'utf8');

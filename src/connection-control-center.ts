@@ -218,9 +218,9 @@ export const CONNECTION_SEED: ConnectionRow[] = [
     reason: 'Measured NOT_CONNECTED 2026-12-18;' }),
   R({ id: 'arrowrpc', name: 'ArrowRPC (candidate)', area: 'WALLETS_ASSETS', category: 'WEBSOCKET',
     status: 'NOT_CONNECTED', recovery: 'NEEDS_YOUR_TAP',
-    needsTap: 'Decide later: ArrowRPC signup/key',
-    limits: 'free/no-key promo noted; no payment',
-    reason: 'Candidate Robinhood Chain 4663 unreachable. Send/sign methods banned' }),
+    needsTap: 'No tap now — Muse re-measures free/keyless; enable watch-only only after a LIVE probe',
+    limits: 'free/no-key promo noted; no payment, no signup needed',
+    reason: 'Candidate Robinhood Chain 4663 DOWN unreachable: HTTP 530/1033 re-measured 2026-12-19T07:18Z, NOT_CONNECTED, not in federation. No tap until eth_chainId 0x1237 + blockNumber measure LIVE. Send/sign methods banned' }),
 
   R({ id: 'cloudflare-dns', name: 'Cloudflare DNS-over-HTTPS', area: 'SECURITY_RISK', category: 'REST',
     status: 'LIVE', lastVerifiedAt: D, source: GW, recovery: 'AUTO_RECONNECT',

@@ -112,7 +112,7 @@ export function createOutcomeMeter({ instanceId = "instance", store = null, flus
     const p = agg.providers[provider] ||= { attempts: 0, outcomes: {}, creditsKnown: 0,
       creditsUnmeasured: 0, creditUnit: cr.unit, window: creditShape(provider).window,
       windowKey: windowKey(provider, now), cacheHits: 0, failoverLegs: {},
-      latencyMsTotal: 0, latencySamples: 0, latencyMsMax: null, lastOkAt: null, lastErrorAt: null };
+      latencyMsTotal: 0, latencySamples: 0, latencyMsMax: null, lastOkAt: null, lastCacheHitAt: null, lastErrorAt: null };
     p.attempts++;
     p.outcomes[c.outcome] = (p.outcomes[c.outcome] || 0) + 1;
     if (c.outcome === "CACHE_HIT") p.cacheHits++;
@@ -125,7 +125,12 @@ export function createOutcomeMeter({ instanceId = "instance", store = null, flus
       p.latencyMsMax = p.latencyMsMax === null ? ms : Math.max(p.latencyMsMax, ms);
     }
     const at = new Date(now).toISOString();
-    if (c.outcome === "OK" || c.outcome === "CACHE_HIT") p.lastOkAt = at; else p.lastErrorAt = at;
+    // Lane11: cache serve is NOT a live upstream OK (was minting
+    // LIVE/FULL evidence); client INVALID/NOT_CONFIGURED is not a
+    // provider error either. Separate timestamps, honestly.
+    if (c.outcome === "OK") p.lastOkAt = at;
+    else if (c.outcome === "CACHE_HIT") p.lastCacheHitAt = at;
+    else if (["RATE_LIMITED", "UPSTREAM_ERROR", "NO_DATA"].includes(c.outcome)) p.lastErrorAt = at;
     // Whitelist only — ip/token/payload can never enter a shard.
     agg.health.push({ at, action: clean(ev.action) || "unknown", provider,
       outcome: c.outcome, http: Number.isFinite(ev.http) ? ev.http : null,
@@ -213,13 +218,14 @@ export function createOutcomeMeter({ instanceId = "instance", store = null, flus
             creditsUnmeasured: 0, cacheHits: 0, failoverLegs: {},
             creditUnit: p.creditUnit || null, window: p.window || null,
             windowKey: p.windowKey || null, latencyMsTotal: 0, latencySamples: 0,
-            latencyMsMax: null, lastOkAt: null, lastErrorAt: null };
+            latencyMsMax: null, lastOkAt: null, lastCacheHitAt: null, lastErrorAt: null };
           t.attempts += p.attempts || 0; t.creditsKnown += p.creditsKnown || 0;
           t.creditsUnmeasured += p.creditsUnmeasured || 0; t.cacheHits += p.cacheHits || 0;
           t.latencyMsTotal += p.latencyMsTotal || 0; t.latencySamples += p.latencySamples || 0;
           if (Number.isFinite(p.latencyMsMax)) t.latencyMsMax =
             t.latencyMsMax === null ? p.latencyMsMax : Math.max(t.latencyMsMax, p.latencyMsMax);
           if (p.lastOkAt && (!t.lastOkAt || p.lastOkAt > t.lastOkAt)) t.lastOkAt = p.lastOkAt;
+          if (p.lastCacheHitAt && (!t.lastCacheHitAt || p.lastCacheHitAt > t.lastCacheHitAt)) t.lastCacheHitAt = p.lastCacheHitAt;
           if (p.lastErrorAt && (!t.lastErrorAt || p.lastErrorAt > t.lastErrorAt)) t.lastErrorAt = p.lastErrorAt;
           for (const [o, n] of Object.entries(p.outcomes || {})) t.outcomes[o] = (t.outcomes[o] || 0) + n;
           for (const [leg, n] of Object.entries(p.failoverLegs || {})) t.failoverLegs[leg] = (t.failoverLegs[leg] || 0) + n;
@@ -258,14 +264,15 @@ export function createOutcomeMeter({ instanceId = "instance", store = null, flus
 /** Health summary from outcome rows. Freshness is derived from the
  *  last OK time vs a caller window; stale data is never LIVE. */
 export function healthSummary(rows = [], { now = Date.now(), staleAfterMs = null } = {}) {
-  const outcomes = {}; let lastOkAt = null, latTotal = 0, latN = 0;
+  const outcomes = {}; let lastOkAt = null, lastCacheHitAt = null, latTotal = 0, latN = 0;
   for (const r of rows) {
     if (r.outcome) outcomes[r.outcome] = (outcomes[r.outcome] || 0) + 1;
-    if ((r.outcome === "OK" || r.outcome === "CACHE_HIT") && r.at && (!lastOkAt || r.at > lastOkAt)) lastOkAt = r.at;
+    if (r.outcome === "OK" && r.at && (!lastOkAt || r.at > lastOkAt)) lastOkAt = r.at;
+    if (r.outcome === "CACHE_HIT" && r.at && (!lastCacheHitAt || r.at > lastCacheHitAt)) lastCacheHitAt = r.at;
     if (Number.isFinite(r.latencyMs)) { latTotal += r.latencyMs; latN++; }
   }
   const ageMs = lastOkAt ? now - Date.parse(lastOkAt) : null;
-  return { samples: rows.length, outcomes, lastOkAt, ageMs,
+  return { samples: rows.length, outcomes, lastOkAt, lastCacheHitAt, ageMs,
     latencyMsAvg: latN ? Math.round(latTotal / latN) : null,
     freshness: !lastOkAt ? "NO_DATA"
       : staleAfterMs === null ? "UNMEASURED_WINDOW"
@@ -339,16 +346,20 @@ export function deriveFull(ev = {}) {
   if (!ev.configured) gaps.push("NOT_CONFIGURED");
   const liveAt = validPastDate(ev.liveMeasuredAt, now);
   if (liveAt === null) gaps.push("LIVE_UNMEASURED");
-  else if (ev.liveFresh !== true &&
-      !(Number.isFinite(ev.maxLiveAgeMs) && now - liveAt <= ev.maxLiveAgeMs))
-    gaps.push("LIVE_NOT_FRESH");
+  else if (Number.isFinite(ev.maxLiveAgeMs)
+      ? now - liveAt > ev.maxLiveAgeMs
+      : ev.liveFresh !== true)
+    gaps.push("LIVE_NOT_FRESH"); // liveFresh flag never overrides a dated age cap
   if (!ev.durableMetering) gaps.push("METERING_NOT_DURABLE");
   if (!ev.creditWeightKnown) gaps.push("CREDIT_WEIGHT_UNMEASURED");
   if (!(ev.outcomeHealthSamples >= 1)) gaps.push("OUTCOME_HEALTH_MISSING");
   if (!ev.circuitWired) gaps.push("CIRCUIT_429_NOT_WIRED");
-  if (validPastDate(ev.failoverProofAt, now) === null &&
+  const proofAt = validPastDate(ev.failoverProofAt, now);
+  const proofMaxAge = Number.isFinite(ev.maxFailoverProofAgeMs) ? ev.maxFailoverProofAgeMs : 7 * 86400000;
+  if ((proofAt === null || now - proofAt > proofMaxAge) &&
       ev.failoverWaiver !== "NO_FAILOVER_SINGLE_LEG")
-    gaps.push("FAILOVER_UNPROVEN");
+    gaps.push(proofAt === null ? "FAILOVER_UNPROVEN" : "FAILOVER_PROOF_STALE");
+  if (ev.sharedMeterAlias === true) gaps.push("SHARED_METER_ALIAS_NOT_INDEPENDENT");
   if (gaps.length) return { level: "NOT_FULL", gaps,
     waiver: ev.failoverWaiver === "NO_FAILOVER_SINGLE_LEG" ? "NO_FAILOVER_SINGLE_LEG" : null };
   const enforced = (ev.guardMode === "ratecap" || ev.guardMode === "enforce") &&
@@ -387,10 +398,16 @@ export function auditActionCoverage(actions = [], tiers = {}, providers = {}) {
 export function extractOutcomeSignals(body) {
   const d = body && typeof body === "object" && body.data && typeof body.data === "object"
     ? body.data : {};
-  const cacheState = d.cache && typeof d.cache === "object" ? d.cache.state : null;
+  const cacheState = d.cache && typeof d.cache === "object" ? d.cache.state
+    : typeof d.cache === "string" ? d.cache : null;
+  // Handlers signal cache three ways: cached:true, cache:{state},
+  // cache:"HIT" (OpenAQ/DexPaprika — previously missed, so cache
+  // serves burned credits and minted lastOk/LIVE evidence).
   const cacheHit = d.cached === true || cacheState === "FRESH" ||
-    cacheState === "STALE_EMERGENCY";
+    cacheState === "STALE_EMERGENCY" || cacheState === "HIT" || cacheState === "STALE";
   const legRaw = typeof d.provider === "string" ? d.provider
+    : d.provider && typeof d.provider.name === "string" ? d.provider.name
+    : typeof d.servedBy === "string" ? d.servedBy
     : typeof d.lane === "string" ? d.lane : null;
   const usage = d.usage && typeof d.usage === "object" ? d.usage : {};
   const num = (v) => (Number.isFinite(v) && v >= 0 ? v : null);
@@ -398,8 +415,15 @@ export function extractOutcomeSignals(body) {
     cacheHit,
     failoverLeg: legRaw ? legRaw.toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 64) || null : null,
     usageTokens: num(usage.totalTokens) ?? num(usage.total_tokens),
-    audioSeconds: num(d.audioSeconds) ?? num(d.audio_seconds),
+    // AssemblyAI handler returns durationSec (was dropped: audio
+    // weight stayed UNMEASURED forever). Cumulative creditsUsedToday/
+    // Month are deliberately NOT handlerCredits (not per-call).
+    audioSeconds: num(d.audioSeconds) ?? num(d.audio_seconds) ?? num(d.durationSec),
     handlerCredits: num(d.handlerCredits) ?? num(d.creditsUsed),
+    upstreamAttempted: typeof d.upstreamAttempted === "boolean" ? d.upstreamAttempted
+      : cacheHit ? false
+      : Array.isArray(d.attempts) && d.attempts.length ? true
+      : d.cached === false ? true : null,
   };
 }
 
@@ -422,12 +446,26 @@ export function buildFullRows({ providersConfigured = {}, meterStatus = {},
   const ALIAS = { helius: "solana", alchemy: "onchain", etherscan: "onchain",
     geoapify: "geo", locationiq: "geo", openstreetmap: "osm",
     anthropic: "star", gemini: "star" };
+  const meterCounts = {};
+  for (const name of Object.keys(providersConfigured)) {
+    const mp = ALIAS[name] || name; meterCounts[mp] = (meterCounts[mp] || 0) + 1;
+  }
   return Object.entries(providersConfigured).map(([provider, configured]) => {
     const meterProvider = ALIAS[provider] || provider;
     const row = durable[meterProvider] || local[meterProvider] || null;
     const shape = creditShape(meterProvider);
-    const creditWeightKnown = Number.isFinite(shape.perCall) ||
-      Boolean(row && row.attempts > 0 && row.creditsUnmeasured === 0 && row.creditsKnown > 0);
+    // Default call-count 1 is an internal unit, not a known provider
+    // credit weight: only an explicit PROVIDER_CREDIT shape (fixed
+    // perCall, or handler-measured tokens/audio/credits with zero
+    // unmeasured) counts. Was: every default provider "known".
+    const explicitShape = PROVIDER_CREDIT[meterProvider] || null;
+    const creditWeightKnown = Boolean(explicitShape && (Number.isFinite(explicitShape.perCall) ||
+      (row && row.attempts > 0 && row.creditsUnmeasured === 0 && row.creditsKnown > 0)));
+    const realSamples = row && row.outcomes && typeof row.outcomes === "object"
+      ? ["OK", "RATE_LIMITED", "UPSTREAM_ERROR", "NO_DATA"]
+          .reduce((n, k) => n + (row.outcomes[k] || 0), 0)
+      : row ? row.attempts || 0 : 0; // legacy rows without outcomes
+    const knownGatewayProvider = Object.values(actionProvider).includes(meterProvider);
     const chainActions = chainActionsByProvider[meterProvider] || [];
     const proofAt = chainActions.map((a) => failoverProofByAction[a]).find(Boolean) || null;
     const live = liveByProvider[provider] || {};
@@ -436,11 +474,19 @@ export function buildFullRows({ providersConfigured = {}, meterStatus = {},
       liveMeasuredAt: live.liveMeasuredAt || (row && row.lastOkAt) || null,
       liveFresh: live.liveFresh, maxLiveAgeMs, now,
       durableMetering: Boolean(totals && totals.truth === "DURABLE_OBSERVED" && durable[meterProvider]),
-      creditWeightKnown,
-      outcomeHealthSamples: row ? row.attempts || 0 : 0,
-      circuitWired: Object.values(actionProvider).includes(meterProvider),
-      failoverProofAt: proofAt,
-      failoverWaiver: chainActions.length ? null : "NO_FAILOVER_SINGLE_LEG",
+      creditWeightKnown, creditWeightKind: explicitShape ? explicitShape.kind : "internal-call-count-unmeasured",
+      outcomeHealthSamples: realSamples,
+      circuitWired: knownGatewayProvider,
+      failoverProofAt: proofAt, maxFailoverProofAgeMs: 7 * 86400000,
+      // Waiver only for a known single-leg gateway provider; rows
+      // with no gateway action (adsb/appLock/flashGate/...) and
+      // alias legs sharing another provider's meter cannot mint
+      // independent FULL from shared/no evidence.
+      failoverWaiver: !chainActions.length && knownGatewayProvider ? "NO_FAILOVER_SINGLE_LEG" : null,
+      // Sole alias representative (helius->solana) may mint; duplicate
+      // rows sharing one meter (anthropic/gemini, alchemy/etherscan,
+      // geoapify/locationiq) may not each mint from the same row.
+      sharedMeterAlias: meterProvider !== provider && meterCounts[meterProvider] > 1,
       guardMode, authEnforced: false, ownerVerifierProven: false,
     } };
   });

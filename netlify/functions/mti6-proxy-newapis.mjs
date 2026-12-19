@@ -297,7 +297,8 @@ export async function handleDexPaprikaToken(payload, apiKey, fetchImpl) {
     return fail("dexpaprika", "INVALID_REQUEST", "tokenAddress must be a token contract/mint address.", 400);
   }
   if (!apiKey) return notConfigured("dexpaprika", "MTI6_DEXPAPRIKA_API_KEY", "DexPaprika");
-  const dexCacheKey = network + ":" + tokenAddress.toLowerCase();
+  const cacheAddr = tokenAddress.startsWith("0x") ? tokenAddress.toLowerCase() : tokenAddress;
+  const dexCacheKey = network + ":" + cacheAddr;
   const dexCached = dexCache.get(dexCacheKey);
   if (dexCached && Date.now() - dexCached.at < 60000) {
     return envelope(true, "dexpaprika", { ...dexCached.data, cache: "HIT",
@@ -310,7 +311,18 @@ export async function handleDexPaprikaToken(payload, apiKey, fetchImpl) {
   }, fetchImpl, "DexPaprika", "MTI6_DEXPAPRIKA_API_KEY");
   if (result.error) return result.error;
   const d = result.data;
-  const summary = isPlainObject(d.summary) ? d.summary : {};
+  // Malformed 200 is UPSTREAM_ERROR, never NO_DATA (lane02): NO_DATA
+  // is only a well-formed summary with absent/zero/negative price.
+  if (!isPlainObject(d) || Array.isArray(d) || !isPlainObject(d.summary)) {
+    return fail("dexpaprika", "UPSTREAM_ERROR", "DexPaprika returned a malformed response; no quote is invented.", 502);
+  }
+  // Identity mismatch: never serve another token's quote (lane02).
+  const idOk = d.id === undefined || (typeof d.id === "string" &&
+    (tokenAddress.startsWith("0x") ? d.id.toLowerCase() === tokenAddress.toLowerCase() : d.id === tokenAddress));
+  if ((d.chain !== undefined && d.chain !== network) || !idOk) {
+    return fail("dexpaprika", "UPSTREAM_ERROR", "DexPaprika response identity does not match the requested token; not served or cached.", 502);
+  }
+  const summary = d.summary;
   const rawPrice = num(summary.price_usd) ?? num(d.price_usd);
   // Zero/negative price is NO_DATA, never a $0 quote (lane02).
   const priceUsd = rawPrice !== null && rawPrice > 0 ? rawPrice : null;

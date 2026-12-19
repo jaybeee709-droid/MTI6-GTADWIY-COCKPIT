@@ -39,13 +39,23 @@ export const lookupStrategy=(id:string)=>ALL_STRATEGIES.find(s=>s.id===id)||null
 export const queryStrategies=(q:{activityId?:number;family?:string;arena?:string}={})=>
  ALL_STRATEGIES.filter(s=>(!q.activityId||s.activityId===q.activityId)&&(!q.family||s.family===q.family)
   &&(!q.arena||s.arena==='AB'||s.arena===q.arena));
-export const registryCoverage=()=>({major:60,covered:60,subActivities:'GAP not invented',examples:3});
+// Derived, not hardcoded. Subs: 180 PROPOSED_V1 live server-side only
+// (netlify mti6-registry-validator SUB_TABLE 60x3, awaiting Daniel
+// ratification, execution NOT_CONNECTED); client cannot query them yet,
+// so panel must not claim client coverage or plain 'GAP' either.
+export const registryCoverage=()=>({major:ARENA_ACTIVITIES.length,
+ covered:STRATEGY_REGISTRY.length,examples:STRATEGY_EXAMPLES.length,
+ subActivities:'180 PROPOSED_V1 server-side awaiting ratification, not wired to client'});
 export interface Session{id:string;bot:string;arena:'A'|'B';strategyId:string;mode:'PAPER'|'REAL';
  approval:Approval;humanSignature:boolean;killHalted:boolean;expiresAt:number;
  spent:{sessionUsd:number;dayUsd:number;totalUsd:number};trades:number;lastTradeAt:number}
+let sessionSeq=0;
 export const newSession=(bot:string,strategyId:string,arena:'A'|'B'='A',now=Date.now()):Session|null=>{
- const s=lookupStrategy(strategyId); if(!s)return null;
- return{id:`SES-${bot}-${strategyId}`,bot,arena,strategyId,mode:'PAPER',
+ const s=lookupStrategy(strategyId);
+ if(!s||typeof bot!=='string'||!bot.trim()||!['A','B'].includes(arena)
+  ||!Number.isFinite(now)||now<=0)return null;
+ sessionSeq+=1; // A/B + repeat sessions never share an id (was deterministic)
+ return{id:`SES-${bot}-${strategyId}-${arena}-${now}-${sessionSeq}`,bot,arena,strategyId,mode:'PAPER',
   approval:s.approval,humanSignature:true,killHalted:true,
   expiresAt:now+s.expiryMin*60000,spent:{sessionUsd:0,dayUsd:0,totalUsd:0},trades:0,lastTradeAt:0};};
 const fin=(n:unknown):n is number=>typeof n==='number'&&Number.isFinite(n);
@@ -55,14 +65,22 @@ export function validateSessionTrade(ses:Session|null,i:{costUsd:number;slipBps:
  if(!ses)return{ok:false,reasons:['NO_SESSION'],executed:false as const};
  const s=lookupStrategy(ses.strategyId); if(!s)r.push('UNKNOWN_STRATEGY_ID');
  if(![i.costUsd,i.slipBps,i.impactBps,i.liquidityUsd,i.oracleAgeSec].every(fin))r.push('NON_FINITE');
- if(fin(i.costUsd)&&i.costUsd<=0)r.push('COST_NOT_POSITIVE');
+ if(fin(i.costUsd)&&i.costUsd<0.01)r.push('COST_NOT_POSITIVE');
+ if(ses.mode!=='PAPER'&&ses.mode!=='REAL')r.push('BAD_MODE');
+ if(!['A','B'].includes(ses.arena)||typeof ses.bot!=='string'||!ses.bot.trim())r.push('BAD_SESSION_STATE');
+ if(!['L0','L1','L2','L3'].includes(i.approval))r.push('BAD_APPROVAL');
+ // L3 strategies need L3 Daniel approval in PAPER too (mirror server);
+ // a downgraded session approval never lowers the strategy's level.
+ if(s&&s.approval==='L3'&&i.approval!=='L3')r.push('L3_DANIEL_APPROVAL_REQUIRED');
+ if(s&&ses.approval!==s.approval)r.push('APPROVAL_MISMATCH');
  // P1 (lane16-2): negative shield inputs are nonsense, not "extra safe" —
  // slipBps:-999 / oracleAgeSec:-5 used to pass every shield check.
  if(fin(i.slipBps)&&i.slipBps<0)r.push('SLIPPAGE_NEGATIVE');
  if(fin(i.impactBps)&&i.impactBps<0)r.push('IMPACT_NEGATIVE');
  if(fin(i.liquidityUsd)&&i.liquidityUsd<=0)r.push('LIQUIDITY_NOT_POSITIVE');
  if(fin(i.oracleAgeSec)&&i.oracleAgeSec<0)r.push('ORACLE_AGE_NEGATIVE');
- if(!fin(ses.expiresAt)||!fin(ses.trades)||ses.trades<0
+ if(!fin(ses.expiresAt)||!Number.isInteger(ses.trades)||ses.trades<0
+  ||!fin(ses.lastTradeAt)||ses.lastTradeAt<0
   ||!fin(ses.spent?.sessionUsd)||ses.spent.sessionUsd<0
   ||!fin(ses.spent?.dayUsd)||ses.spent.dayUsd<0
   ||!fin(ses.spent?.totalUsd)||ses.spent.totalUsd<0)r.push('BAD_SESSION_STATE');
@@ -80,9 +98,9 @@ export function validateSessionTrade(ses:Session|null,i:{costUsd:number;slipBps:
   if(ses.spent.totalUsd+i.costUsd>Math.min(10,s.caps.totalUsd))r.push('TOTAL_$10_CAP');}
  if(s)r.push(...validateOracle(s.tier,i.oracle).reasons);
  if(ses.mode==='REAL'){
-  if(ses.killHalted)r.push('KILL_HALTED');
-  if(i.approval!=='L3')r.push('L3_DANIEL_APPROVAL_REQUIRED');
-  if(!i.signed)r.push('HUMAN_WALLET_SIGNATURE_REQUIRED');}
+  if(ses.killHalted!==false)r.push('KILL_HALTED');
+  if(i.approval!=='L3'&&!r.includes('L3_DANIEL_APPROVAL_REQUIRED'))r.push('L3_DANIEL_APPROVAL_REQUIRED');
+  if(i.signed!==true)r.push('HUMAN_WALLET_SIGNATURE_REQUIRED');}
  return{ok:r.length===0,reasons:r,executed:false as const,
   label:ses.mode};}
 export const SESSION_RULES='L0 paper · L1 bot · L2 STAR · L3 Daniel · REAL=L3+human signature (flash/bridge/deriv/longtail too) · HALTED $10';

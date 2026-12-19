@@ -31,7 +31,7 @@ export const WS_RELAY_MAX_SYMBOLS = 50;
 const FRESH_MS = 15_000;    // mirrors services/ws-relay/src/truth.mjs
 const DELAYED_MS = 120_000;
 const FUTURE_SKEW_MS = 5_000;
-const SYMBOL_RE = /^[A-Z0-9][A-Z0-9._:-]{0,24}$/;
+const SYMBOL_RE = /^[A-Z0-9][A-Z0-9.:/_-]{0,31}$/; // mirrors relay symbols.mjs
 const TRUTHS = new Set([
   "LIVE", "DELAYED", "STALE", "DISCONNECTED", "NOT_CONNECTED",
   "NOT_CONFIGURED", "NO_DATA", "ERROR", "UNMEASURED",
@@ -105,7 +105,10 @@ export function normalizeRelayRow(row, now, socketOpen) {
     else truth = "STALE";
   }
   return {
-    symbol, price,
+    symbol,
+    // A price with no usable age (missing/future tradeTs) is not
+    // shown at all: unknown-age money figures invite misreading.
+    price: truth === "NO_DATA" || truth === "ERROR" ? null : price,
     volume: volume !== null && volume >= 0 ? volume : null,
     tradeTs, receivedAt, ageMs, truth, source: "finnhub-ws",
   };
@@ -125,9 +128,12 @@ export function relayEnvelopeTruth(rows, connectionTruth) {
 function normalizeConnection(conn) {
   const c = isPlainObject(conn) ? conn : {};
   const circuit = isPlainObject(c.circuit) ? c.circuit : {};
+  const truth = TRUTHS.has(c.truth) ? c.truth : "UNMEASURED";
   return {
-    truth: TRUTHS.has(c.truth) ? c.truth : "UNMEASURED",
-    socketOpen: c.socketOpen === true,
+    truth,
+    // socketOpen contradicting the connection truth (e.g.
+    // DISCONNECTED + open) is not believed upward into LIVE rows.
+    socketOpen: c.socketOpen === true && (truth === "LIVE" || truth === "STALE"),
     lastMessageAgeMs: num(c.lastMessageAgeMs) !== null && c.lastMessageAgeMs >= 0
       ? c.lastMessageAgeMs : null,
     circuit: {
@@ -170,31 +176,45 @@ export async function handleFinnhubWsSnapshot(payload, config, fetchImpl, now = 
       method: "GET",
       headers: { Accept: "application/json", Authorization: `Bearer ${token}` },
       signal: controller.signal,
+      // A relay domain must answer /snapshot itself; never chase a
+      // redirect with the bearer token attached.
+      redirect: "error",
     });
   } catch {
+    clearTimeout(timer);
     // Static message only: never echo URL/token/error detail.
     return fail("NOT_CONNECTED",
       "WS relay could not be reached (not deployed, asleep, or timed out). Label stays NOT_CONNECTED; no price is invented.",
       502, "NOT_CONNECTED");
-  } finally {
-    clearTimeout(timer);
   }
 
   if (res.status === 401 || res.status === 403) {
+    clearTimeout(timer);
     return fail("AUTH_REJECTED",
       "WS relay rejected the gateway token. MTI6_WS_RELAY_TOKEN in Netlify must match the relay's value (re-place both via secure entry; never in chat).",
       401, "NOT_CONNECTED");
   }
   if (res.status === 503) {
+    clearTimeout(timer);
     return fail("NOT_CONFIGURED",
       "WS relay answered NOT_CONFIGURED (its Finnhub key or relay token is not placed on the relay host yet).",
       503, "NOT_CONFIGURED");
   }
   if (res.status === 429) {
+    clearTimeout(timer);
     return fail("RATE_LIMITED", "WS relay rate limit reached; retry later.", 429, "ERROR");
   }
+  // Declared-oversize bodies are refused before parsing (a real
+  // snapshot is a few KB); the abort timer stays armed through the
+  // body read so a slow-drip body cannot hang the gateway.
+  const declared = Number(res.headers?.get?.("content-length"));
+  if (Number.isFinite(declared) && declared > 262_144) {
+    clearTimeout(timer);
+    return fail("UPSTREAM_ERROR",
+      "WS relay returned an oversized response; no figure is invented.", 502, "ERROR");
+  }
   let data = null;
-  try { data = await res.json(); } catch { data = null; }
+  try { data = await res.json(); } catch { data = null; } finally { clearTimeout(timer); }
   if (!res.ok || !isPlainObject(data) || data.provider !== "finnhub-ws"
       || data.action !== WS_RELAY_ACTION || !Array.isArray(data.data)
       || data.data.length > WS_RELAY_MAX_SYMBOLS) {
@@ -203,9 +223,16 @@ export async function handleFinnhubWsSnapshot(payload, config, fetchImpl, now = 
   }
 
   const connection = normalizeConnection(data.connection);
+  const wanted = v.symbols.length ? new Set(v.symbols) : null;
+  const seen = new Set();
   const rows = data.data
     .map((r) => normalizeRelayRow(r, now, connection.socketOpen))
-    .filter(Boolean);
+    .filter((r) => {
+      if (!r || seen.has(r.symbol)) return false; // one row per symbol
+      if (wanted && !wanted.has(r.symbol)) return false; // asked-for only
+      seen.add(r.symbol);
+      return true;
+    });
   const truth = relayEnvelopeTruth(rows, connection.truth);
   return envelope(true, "finnhub-ws", {
     state: truth,

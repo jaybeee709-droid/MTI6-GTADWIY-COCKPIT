@@ -5,9 +5,9 @@
 //   server-side GETs  {MTI6_WS_RELAY_URL}/snapshot?symbols=AAPL,MSFT
 //   with header       Authorization: Bearer {MTI6_WS_RELAY_TOKEN}
 //   and returns the envelope below to the cockpit. Poll cadence ~2-5s while
-//   the panel is open; that inbound traffic also keeps a free-tier host
-//   instance awake while Daniel is watching (spin-down when idle is fine:
-//   gateway falls back to existing finnhub.quote REST polling, DELAYED).
+//   the panel is open. Railway trial burns credit while always-on;
+//   when the relay is down the gateway falls back to finnhub.quote
+//   REST polling, labelled DELAYED.
 //
 // SECONDARY PATH (later, only after gateway auth is enforced):
 //   Cockpit opens wss://{relay}/stream with the relay token presented by a
@@ -69,7 +69,7 @@ export function cccRecordDraft() {
     id: "finnhub-websocket-relay",
     provider: "Finnhub",
     transport: "websocket",
-    host: "render-free (pending Daniel tap)",
+    host: "railway-trial (GitHub-connect tap parked; Render card-blocked)",
     endpoint: "wss://ws.finnhub.io (server-side only, key in relay-host env)",
     limits: { symbolsMax: 50, connectionsPerKey: 1, restCallsPerMin: 60 },
     credentialEnv: RELAY_ENV.finnhubKey,

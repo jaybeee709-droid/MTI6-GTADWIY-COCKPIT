@@ -205,7 +205,7 @@ export const FREE_API_GATEWAY_SEAMS: FreeApiGatewaySeam[] = [
     'Free key 60/min, 2000/hour; verification pending since Dec 13; measured NOT_CONNECTED 2026-12-18',
     'Attribution + upstream source licences',
     ['NO_DATA'],
-    `Measured NOT_CONNECTED 2026-12-18. Daniel verifies/finishes OpenAQ if wanted, then ${place('MTI6_OPENAQ_API_KEY')}`,
+    `Measured NOT_CONNECTED 2026-12-18. Daniel secure password tap (existing-account recovery, never a second account), then ${place('MTI6_OPENAQ_API_KEY')}`,
     NOT_CONNECTED_2026_12_18]),
 ];
 

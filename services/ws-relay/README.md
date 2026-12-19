@@ -13,7 +13,10 @@ npm test        # offline, fake upstream; ws test uses installed ws
 ```
 Without `MTI6_FINNHUB_API_KEY` the service still boots and reports
 `NOT_CONFIGURED`. Without `MTI6_WS_RELAY_TOKEN`, `/status`, `/snapshot`,
-and `/stream` refuse (503) — never an open public relay.
+and `/stream` refuse (503) — never an open public relay. The token
+surface is also per-IP rate limited in-process (240 req/min,
+60 auth failures/min, then 429; `/health` exempt) because the
+gateway guard is observe-only and denies nothing.
 
 ## Routes
 - `GET /health` — public, `{ok, truth}` (Railway/Render health check;

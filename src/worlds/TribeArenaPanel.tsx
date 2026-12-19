@@ -47,7 +47,7 @@ export const TribeArenaPanel: React.FC = () => {
       <aside aria-label="Session policy" className="border p-3">
         <h4 className="text-xl font-bold">🧭 AUTOMATION CENTER REGISTRY</h4>
         <p className="text-base font-bold">{SESSION_RULES}</p>
-        <p className="text-base">Registry {registryCoverage().covered}/60 · sub GAP · query by ID</p>
+        <p className="text-base">Registry {registryCoverage().covered}/{registryCoverage().major} · sub {registryCoverage().subActivities} · query by ID</p>
         <p className="text-base">Oracle: {ORACLES.map(o=>`${o.id} ${o.status}`).join(' · ')} · stale/deviation=REJECT</p>
         <p className="text-base">Shields: {Object.entries(TIER_SHIELD).map(([k,v])=>`${k} ≤${v.slipBps}bps`).join(' · ')}</p>
         <div className="max-h-64 overflow-auto text-base">

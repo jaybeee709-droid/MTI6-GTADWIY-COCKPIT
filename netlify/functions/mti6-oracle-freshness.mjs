@@ -13,6 +13,12 @@
  * invalid caps, prototype provider names, DISPLAY cross-checks, and
  * cap-less/future cached LIVE all fail closed (never throw, never LIVE).
  * Pyth 401 stays parked NOT_CONNECTED: no network/retry in this module.
+ * Retry lane10 (7a669b3): PAPER Chainlink now needs the same quorum>=2 +
+ * complete snapshot as EXECUTION_CHECK (wave3-lane01 gap 2); heartbeat
+ * capped at 24h so DISPLAY cannot be loosened to age-eons LIVE;
+ * crossCheck needs two DISTINCT known providers and a cap that can only
+ * tighten (<=100bps); serveCached validates price/provider/cap-by-purpose;
+ * gateway ignores caller nowSec (server clock only, no time-travel LIVE).
  */
 
 export const PURPOSES = ["DISPLAY", "PAPER", "EXECUTION_CHECK"];
@@ -21,6 +27,8 @@ export const TIER_MAX_AGE_SEC = { stable: 60, major: 30, mid: 60, longtail: 120 
 export const HEARTBEAT_GRACE_SEC = 300;
 export const FUTURE_SKEW_SEC = 30;
 export const PYTH_MAX_CONF_BPS = 100; // confidence/price > 1% => unusable
+export const MAX_HEARTBEAT_SEC = 86400; // longest real feed heartbeat (24h)
+export const MAX_DIVERGENCE_BPS = 100; // cross-check cap may only tighten
 
 const isInt = (v) => typeof v === "number" && Number.isFinite(v) && Number.isInteger(v);
 
@@ -67,7 +75,8 @@ function freshness(r, { nowSec, updatedAtSec, heartbeatSec, tier, maxAgeSec }) {
     return fail(r, "NO_DATA", "UNKNOWN_TIER");
   if (maxAgeSec != null && (!isInt(maxAgeSec) || maxAgeSec < 0))
     return fail(r, "NO_DATA", "INVALID_MAX_AGE");
-  if (heartbeatSec != null && (!isInt(heartbeatSec) || heartbeatSec <= 0))
+  if (heartbeatSec != null &&
+      (!isInt(heartbeatSec) || heartbeatSec <= 0 || heartbeatSec > MAX_HEARTBEAT_SEC))
     return fail(r, "NO_DATA", "INVALID_HEARTBEAT");
   if (!isInt(nowSec) || !isInt(updatedAtSec)) return fail(r, "NO_DATA", "MISSING_TIMESTAMP");
   if (updatedAtSec === 0) return fail(r, "NO_DATA", "INCOMPLETE_OR_FUTURE_ROUND");
@@ -134,6 +143,8 @@ export function evaluateChainlink(i = {}) {
     return fail(r, "BLOCKED", "ANSWER_AT_BOUND");
   if (i.startedAt != null && !isInt(i.startedAt))
     return fail(r, "NO_DATA", "INCOMPLETE_OR_FUTURE_ROUND");
+  if (i.startedAt === 0)
+    return fail(r, "NO_DATA", "INCOMPLETE_OR_FUTURE_ROUND");
   if (isInt(i.startedAt) && isInt(i.updatedAt) && i.startedAt > i.updatedAt)
     return fail(r, "NO_DATA", "INCOMPLETE_OR_FUTURE_ROUND");
   if (i.answeredInRound != null || i.roundId != null) {
@@ -145,14 +156,19 @@ export function evaluateChainlink(i = {}) {
         (i.roundId != null && rid === null))
       return fail(r, "NO_DATA", "INCOMPLETE_ROUND");
   }
-  if (i.purpose === "EXECUTION_CHECK") {
-    // Execution needs a complete snapshot + proven quorum; absence of
-    // proof is not proof (previously missing quorum passed LIVE).
+  if (i.purpose === "PAPER" || i.purpose === "EXECUTION_CHECK") {
+    // Paper fills and execution checks both need a complete snapshot +
+    // proven quorum; absence of proof is not proof (previously PAPER
+    // passed LIVE with no quorum, no decimals (silent 8dp guess), or
+    // roundId/startedAt 0). DISPLAY alone may show a single source,
+    // labeled display-purpose only.
     if (!isInt(i.quorum) || i.quorum < 2)
       return fail(r, "NO_DATA", "RPC_QUORUM_FAIL");
-    if (i.roundId == null || i.answeredInRound == null ||
-        !isInt(i.startedAt) || !isInt(i.decimals))
-      return fail(r, "NO_DATA", "EXECUTION_SNAPSHOT_INCOMPLETE");
+    const rid = parseBigInt(i.roundId), air = parseBigInt(i.answeredInRound);
+    if (rid === null || rid <= 0n || air === null || air < rid ||
+        !isInt(i.startedAt) || i.startedAt <= 0 || !isInt(i.decimals))
+      return fail(r, "NO_DATA", i.purpose === "EXECUTION_CHECK"
+        ? "EXECUTION_SNAPSHOT_INCOMPLETE" : "SNAPSHOT_INCOMPLETE");
   }
   r.price = scalePrice(answer, i.decimals ?? 8);
   r.decimals = i.decimals ?? 8;
@@ -237,8 +253,9 @@ export function crossCheck(primary, secondary, maxDivergenceBps = 100) {
   const out = { ok: true, executed: false, status: "NO_DATA", usable: false,
     reason: null, divergenceBps: null };
   if (typeof maxDivergenceBps !== "number" ||
-      !Number.isFinite(maxDivergenceBps) || maxDivergenceBps < 0)
-    return { ...out, reason: "INVALID_DIVERGENCE_CAP" };
+      !Number.isFinite(maxDivergenceBps) || maxDivergenceBps < 0 ||
+      maxDivergenceBps > MAX_DIVERGENCE_BPS)
+    return { ...out, reason: "INVALID_DIVERGENCE_CAP" }; // tighten-only
   // Both sides must be same-purpose PAPER/EXECUTION LIVE evaluations with
   // age within their applied cap. A DISPLAY evaluation (heartbeat+grace
   // cap, e.g. 598s old) or a bare {usable:true} object is not agreement
@@ -253,6 +270,12 @@ export function crossCheck(primary, secondary, maxDivergenceBps = 100) {
   if (primary.purpose !== secondary.purpose ||
       !["PAPER", "EXECUTION_CHECK"].includes(primary.purpose))
     return { ...out, reason: "PURPOSE_MISMATCH" };
+  // Agreement means two DISTINCT known providers; the same source
+  // agreeing with itself (or an unattributed object) is not agreement.
+  if (!Object.hasOwn(EVALUATORS, primary.provider ?? "") ||
+      !Object.hasOwn(EVALUATORS, secondary.provider ?? "") ||
+      primary.provider === secondary.provider)
+    return { ...out, reason: "PROVIDERS_NOT_DISTINCT" };
   const toScaled = (s) => { const [w, f = ""] = String(s).split(".");
     return BigInt(w) * 1000000n + BigInt((f + "000000").slice(0, 6)); };
   const a = toScaled(primary.price), b = toScaled(secondary.price);
@@ -277,9 +300,17 @@ export function serveCached(cached, nowSec) {
     return fail(r, "NO_DATA", "INCOMPLETE_OR_FUTURE_ROUND", { price: cached.price });
   // Only a complete LIVE/usable entry with an applied cap may serve as
   // LIVE; cap-less or non-LIVE entries never leak a PAPER/EXEC price.
+  // Cap ceiling by purpose: PAPER/EXEC caps are tier caps (<=120s);
+  // DISPLAY is heartbeat+grace (<=24h+300). A spoofed huge cap or a
+  // non-decimal/negative/object price must never serve usable.
+  const capCeiling = cached.purpose === "DISPLAY"
+    ? MAX_HEARTBEAT_SEC + HEARTBEAT_GRACE_SEC : 120;
   if (cached.status !== "LIVE" || cached.usable !== true ||
-      cached.price == null || !isInt(cached.maxAgeAppliedSec) ||
-      cached.maxAgeAppliedSec < 0)
+      typeof cached.price !== "string" ||
+      !/^\d+(\.\d+)?$/.test(cached.price) || Number(cached.price) <= 0 ||
+      !Object.hasOwn(EVALUATORS, cached.provider ?? "") ||
+      !isInt(cached.maxAgeAppliedSec) || cached.maxAgeAppliedSec < 0 ||
+      cached.maxAgeAppliedSec > capCeiling)
     return fail(r, cached.status === "LIVE" ? "NO_DATA" : (cached.status ?? "NO_DATA"),
       cached.status === "LIVE" ? "CACHE_INVALID" : (cached.reason ?? "CACHE_INVALID"),
       { price: cached.price });
@@ -304,8 +335,11 @@ export function handleOracleFreshness(payload) {
     ? "payload" : Object.keys(payload).find((k) => !ORACLE_PAYLOAD_KEYS.has(k));
   if (bad) return { ok: false, executed: false, usable: false,
     truth: "NO_DATA", reason: "INVALID_REQUEST", field: String(bad) };
+  // Server clock ONLY: a caller-supplied nowSec is accepted in the key
+  // allowlist for compatibility but ignored, so an old snapshot can
+  // never be time-travelled into a LIVE evaluation status.
   const input = { ...payload, connected: false, upstreamStatus: undefined,
-    nowSec: isInt(payload.nowSec) ? payload.nowSec : Math.floor(Date.now() / 1000) };
+    nowSec: Math.floor(Date.now() / 1000) };
   const ev = evaluateOracle(payload.provider, input);
   return { ok: true, executed: false, usable: false,
     truth: ev.status === "NOT_CONNECTED" ? "NOT_CONNECTED" : "UNVERIFIED_EVALUATION",

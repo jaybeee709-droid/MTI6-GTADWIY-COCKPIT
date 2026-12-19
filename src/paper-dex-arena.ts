@@ -207,9 +207,13 @@ export function markPaperArena(arena: PaperArena,
 
 function rollDay(bot: PaperBot, prices: Record<string, PaperPrice>, now: Date) {
   if (bot.dayKey !== dayKey(now)) {
-    bot.dayKey = dayKey(now);
     const eq = botEquity(bot, prices, now);
-    if (eq !== null) bot.dayStartEquityUsd = eq;
+    // NO_DATA mark: do not roll or clear a daily-cap pause on a guess —
+    // stale prices at midnight used to unpause with a stale day-start.
+    // Cap-paused SELL exit stays allowed once prices are fresh again.
+    if (eq === null) return;
+    bot.dayKey = dayKey(now);
+    bot.dayStartEquityUsd = eq;
     if (bot.pauseReason === 'DAILY_LOSS_CAP') { bot.paused = false; bot.pauseReason = null; }
   }
 }
@@ -312,7 +316,7 @@ export function paperTrade(
     if (total > bot.cashUsd) return reject('INSUFFICIENT_PAPER_CASH');
     if (!pos && bot.positions.length >= PAPER_RULES.maxOpenPositions)
       return reject('MAX_3_OPEN_POSITIONS');
-    if (pos && pos.costUsd + orderUsd > PAPER_RULES.maxTokenExposureUsd)
+    if (pos && pos.costUsd + total > PAPER_RULES.maxTokenExposureUsd) // incl. costs, as costUsd is stored
       return reject('TOKEN_EXPOSURE_OVER_$15');
     if (pos && pos.qty * livePx < pos.costUsd) return reject('NO_DOUBLING_DOWN_ON_LOSER');
     bot.cashUsd = r2(bot.cashUsd - total);
@@ -326,7 +330,7 @@ export function paperTrade(
     costs = paperCosts(sellUsd); // costs on FILLED $, not order $ (lane16)
     if (sellUsd - costs.feeUsd - costs.slippageUsd - costs.gasUsd < 0)
       return reject('SELL_TOO_SMALL_NET_OF_COSTS');
-    const frac = sellUsd / (pos.qty * livePx);
+    const frac = Math.min(1, sellUsd / (pos.qty * livePx)); // r2 must not oversell
     const costBasis = pos.costUsd * frac;
     const proceeds = sellUsd - costs.feeUsd - costs.slippageUsd - costs.gasUsd;
     base.netPnlUsd = r2(proceeds - costBasis);
@@ -501,6 +505,12 @@ export function parsePaperArena(raw: string | null): PaperArena {
           || t.feeUsd !== paperCosts(t.usd).feeUsd
           || t.slippageUsd !== paperCosts(t.usd).slippageUsd
           || t.gasUsd !== paperCosts(t.usd).gasUsd
+          // Filled BUY must carry its audited edge claim at >=2x costs,
+          // as paperTrade requires today; a stripped claim resets.
+          || (t.side === 'PAPER_BUY' && (!fin(t.expectedMovePct)
+            || (t.expectedMovePct as number) < (PAPER_RULES.dexFeePct
+              + paperCosts(t.usd).slippagePct
+              + (paperCosts(t.usd).gasUsd / t.usd) * 100) * PAPER_RULES.minEdgeMultiple))
           || (t.expectedMovePct !== undefined
             && (!fin(t.expectedMovePct) || t.expectedMovePct < 0))
           || (t.side === 'PAPER_BUY') !== (t.netPnlUsd === null))))

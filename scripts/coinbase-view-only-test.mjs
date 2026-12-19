@@ -65,7 +65,7 @@ test("scope-proofed read returns accounts only after key_permissions", async () 
     MTI6_COINBASE_CDP_API_KEY_NAME: "n", MTI6_COINBASE_CDP_API_PRIVATE_KEY: "p",
     MTI6_COINBASE_VIEW_ONLY: "1",
   });
-  const r = await handleCoinbaseViewOnly({}, cfg, { fetchImpl, mintJwt: async () => "test-jwt" });
+  const r = await handleCoinbaseViewOnly({}, cfg, { fetchImpl, mintJwt: async () => "test-jwt", ownerVerified: true });
   const j = await r.json();
   assert.equal(j.data.state, "LIVE");
   assert.equal(j.data.accounts[0].available, "0.1");
@@ -82,7 +82,7 @@ test("Slice A coinbase: upstream fetch carries timeout signal; 429 retryAfter su
     seenInit = init;
     return { ok: false, status: 429, headers: { get: () => "45" }, json: async () => ({}) };
   };
-  const r = await handleCoinbaseViewOnly({}, cfg, { fetchImpl, mintJwt: async () => "test-jwt" });
+  const r = await handleCoinbaseViewOnly({}, cfg, { fetchImpl, mintJwt: async () => "test-jwt", ownerVerified: true });
   assert.equal(r.status, 429);
   assert.ok(seenInit.signal, "AbortSignal timeout present");
   assert.equal((await r.json()).error.retryAfterSec, 45);
@@ -157,7 +157,7 @@ test("handler+minter end-to-end fake fetch: scope first, partial flag, no JWT/ke
     return { ok: true, status: 200, json: async () => body };
   };
   const r = await handleCoinbaseViewOnly({}, cfg,
-    { fetchImpl, mintJwt: createCoinbaseJwtMinter(cfg) });
+    { fetchImpl, mintJwt: createCoinbaseJwtMinter(cfg), ownerVerified: true });
   const text = await r.text();
   const j = JSON.parse(text);
   assert.equal(j.data.partial, true); assert.ok(j.data.fetchedAt);
@@ -169,8 +169,60 @@ test("handler error hygiene: mint/fetch internals never echoed", async () => {
   const cfg = ecCfg("placeholder");
   const r = await handleCoinbaseViewOnly({}, cfg, {
     fetchImpl: async () => { throw new Error("secret-internal-detail"); },
-    mintJwt: async () => "test-jwt" });
+    mintJwt: async () => "test-jwt", ownerVerified: true });
   const text = await r.text();
   assert.ok(!text.includes("secret-internal-detail"));
   assert.equal(JSON.parse(text).error.code, "ERROR");
+});
+
+
+// --- Retry lane7 (7a669b3): owner gate + truth hardening ---
+test("R7 owner gate: wired mint+fetch without owner proof = OWNER_GATE, zero calls", async () => {
+  const cfg = readCoinbaseConfig({
+    MTI6_COINBASE_CDP_API_KEY_NAME: "n", MTI6_COINBASE_CDP_API_PRIVATE_KEY: "p",
+    MTI6_COINBASE_VIEW_ONLY: "1" });
+  let calls = 0, mints = 0;
+  const deps = { fetchImpl: async () => { calls++; throw new Error("must not call"); },
+    mintJwt: async () => { mints++; return "test-jwt"; } };
+  for (const extra of [{}, { ownerVerified: false }, { ownerVerified: "true" }]) {
+    const r = await handleCoinbaseViewOnly({ ownerVerified: true }, cfg, { ...deps, ...extra });
+    assert.equal(r.status, 503);
+    const j = await r.json();
+    assert.equal(j.error.code, "OWNER_GATE"); assert.match(j.error.message, /NOT_CONNECTED/);
+  }
+  assert.equal(calls, 0); assert.equal(mints, 0); // payload claim never counts
+});
+
+test("R7 partial when >50 rows; malformed accounts = ERROR not NO_DATA; null rows safe", async () => {
+  const cfg = readCoinbaseConfig({
+    MTI6_COINBASE_CDP_API_KEY_NAME: "n", MTI6_COINBASE_CDP_API_PRIVATE_KEY: "p",
+    MTI6_COINBASE_VIEW_ONLY: "1" });
+  const mk = (accountsBody) => async (url) => ({ ok: true, status: 200,
+    json: async () => url.endsWith("key_permissions")
+      ? { can_view: true, can_trade: false, can_transfer: false } : accountsBody });
+  const deps = (b) => ({ fetchImpl: mk(b), mintJwt: async () => "t", ownerVerified: true });
+  let j = await (await handleCoinbaseViewOnly({}, cfg,
+    deps({ accounts: Array.from({ length: 80 }, (_, i) => ({ uuid: "u" + i })), has_next: false }))).json();
+  assert.equal(j.data.accountCount, 80); assert.equal(j.data.accounts.length, 50);
+  assert.equal(j.data.partial, true);
+  let r = await handleCoinbaseViewOnly({}, cfg, deps({ accounts: "nope" }));
+  assert.equal((await r.json()).error.code, "ERROR");
+  j = await (await handleCoinbaseViewOnly({}, cfg,
+    deps({ accounts: [null, { uuid: "u", available_balance: { value: "1e9" } }] }))).json();
+  assert.equal(j.data.accounts[0].uuid, null);
+  assert.equal(j.data.accounts[1].available, null); // non-decimal amount = UNKNOWN
+});
+
+test("R7 redirect manual + retry-after capped; readCoinbaseConfig(null) safe", async () => {
+  assert.equal(readCoinbaseConfig(null).configured, false);
+  const cfg = readCoinbaseConfig({
+    MTI6_COINBASE_CDP_API_KEY_NAME: "n", MTI6_COINBASE_CDP_API_PRIVATE_KEY: "p",
+    MTI6_COINBASE_VIEW_ONLY: "1" });
+  let init = null;
+  const fetchImpl = async (url, i) => { init = i;
+    return { ok: false, status: 429, headers: { get: () => "99999999" }, json: async () => ({}) }; };
+  const r = await handleCoinbaseViewOnly({}, cfg,
+    { fetchImpl, mintJwt: async () => "t", ownerVerified: true });
+  assert.equal(init.redirect, "manual");
+  assert.equal((await r.json()).error.retryAfterSec, 3600);
 });

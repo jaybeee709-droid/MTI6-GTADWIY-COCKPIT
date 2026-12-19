@@ -38,6 +38,7 @@ export const ASSEMBLYAI_MAX_JOBS_PER_DAY = 20;
 export const ASSEMBLYAI_MAX_AUDIO_SEC = 120;
 export const ASSEMBLYAI_POLL_INTERVAL_MS = 3000;
 export const ASSEMBLYAI_MAX_POLLS_PER_CALL = 2;
+export const ASSEMBLYAI_MAX_STATUS_PER_DAY = 120;
 const MAX_TEXT_CHARS = 20000;
 // Short language allowlist (official language_code enum subset).
 export const ASSEMBLYAI_LANGUAGES = new Set([
@@ -53,9 +54,9 @@ export function readAssemblyAiConfig(env = {}) {
 // Per-warm-instance counters. Honest limit: resets on cold start
 // and is not shared across instances; the guard budget + Daniel's
 // balance re-check are the other layers. Never a hard-cap claim.
-const counters = { concurrent: 0, day: "", jobsToday: 0 };
+const counters = { concurrent: 0, day: "", jobsToday: 0, statusToday: 0 };
 export function __resetAssemblyAiCountersForTest() {
-  counters.concurrent = 0; counters.day = ""; counters.jobsToday = 0;
+  counters.concurrent = 0; counters.day = ""; counters.jobsToday = 0; counters.statusToday = 0;
 }
 
 function fail(code, message, status, extra) {
@@ -68,8 +69,9 @@ function validateAudioUrl(value) {
   try { u = new URL(value); } catch { return null; }
   if (u.protocol !== "https:" || u.username || u.password) return null;
   if (u.port && u.port !== "443") return null;
-  const host = u.hostname.toLowerCase();
-  if (host === "localhost" || host.endsWith(".local") || host.endsWith(".internal")) return null;
+  const host = u.hostname.toLowerCase().replace(/\.$/, "");
+  if (host === "localhost" || host.endsWith(".localhost") ||
+      host.endsWith(".local") || host.endsWith(".internal")) return null;
   // Reject private/loopback/link-local IP literals; AssemblyAI
   // fetches the URL, MTI6 never does, but the key must not be
   // usable to reach non-public hosts.
@@ -77,7 +79,11 @@ function validateAudioUrl(value) {
   if (m) {
     const [a, b] = [Number(m[1]), Number(m[2])];
     if (a === 10 || a === 127 || a === 0 || (a === 172 && b >= 16 && b <= 31) ||
-        (a === 192 && b === 168) || (a === 169 && b === 254) || a >= 224) return null;
+        (a === 192 && b === 168) || (a === 169 && b === 254) || a >= 224 ||
+        (a === 100 && b >= 64 && b <= 127) || // CGNAT 100.64/10
+        (a === 198 && (b === 18 || b === 19)) || // benchmarking 198.18/15
+        (a === 192 && b === 0) || (a === 198 && b === 51) ||
+        (a === 203 && b === 0)) return null; // reserved/doc ranges
   }
   if (host.startsWith("[") || host.includes(":")) return null; // no IP-literal v6
   return u.toString();
@@ -118,8 +124,13 @@ async function callUpstream(fetchImpl, apiKey, path, init) {
 }
 
 function shapeTranscript(data) {
-  const id = typeof data.id === "string" ? data.id : null;
-  const status = typeof data.status === "string" ? data.status : "unknown";
+  // Malformed 200 must not masquerade as PENDING (false "job
+  // accepted"): require a real id + a known upstream status.
+  const id = isPlainObject(data) && typeof data.id === "string" && data.id ? data.id : null;
+  const status = isPlainObject(data) && typeof data.status === "string" ? data.status : "unknown";
+  if (!id || !["queued", "processing", "completed", "error"].includes(status)) {
+    return fail("UPSTREAM_ERROR", "AssemblyAI returned an unexpected shape; no transcript invented.", 502);
+  }
   if (status === "completed") {
     const text = typeof data.text === "string" ? data.text.slice(0, MAX_TEXT_CHARS) : "";
     return envelope(true, "assemblyai", {
@@ -181,6 +192,15 @@ export async function handleAssemblyAiTranscribe(payload, config, deps = {}) {
     ? Math.min(deps.maxPollsPerCall, 20) : ASSEMBLYAI_MAX_POLLS_PER_CALL;
 
   if (fetchStatusOnly) {
+    // Status fetches are unauthenticated by design (unguessable ID
+    // is the credential): bound enumeration hammering per instance.
+    const sDay = new Date(typeof deps.now === "function" ? deps.now() : Date.now()).toISOString().slice(0, 10);
+    if (counters.day !== sDay) { counters.day = sDay; counters.jobsToday = 0; counters.statusToday = 0; }
+    if (counters.statusToday >= ASSEMBLYAI_MAX_STATUS_PER_DAY) {
+      return fail("QUOTA", "MTI6 preview cap: " + ASSEMBLYAI_MAX_STATUS_PER_DAY +
+        " AssemblyAI status fetches/day per instance. Stop; a fresh Daniel tap raises it.", 429);
+    }
+    counters.statusToday += 1;
     const r = await callUpstream(fetchImpl, cfg.apiKey,
       "/v2/transcript/" + encodeURIComponent(p.transcriptId), { method: "GET" });
     return r.error || shapeTranscript(r.data);

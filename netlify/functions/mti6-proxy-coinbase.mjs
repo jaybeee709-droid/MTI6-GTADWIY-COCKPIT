@@ -17,6 +17,10 @@
 // preview caller read balances. Integrator wires it ONLY behind an
 // owner-session check for coinbase.viewOnly (browser.fetch pattern,
 // fail-closed). Until then: NOT_CONNECTED, zero upstream calls.
+// Retry lane7 (7a669b3): handler itself now fail-closes on owner proof
+// (deps.ownerVerified===true, server-verified by dispatcher, never from
+// payload) BEFORE any mint/fetch, so wiring mint+fetch alone can never
+// expose balances. Guard tier is "owner" for the same reason.
 
 import { createPrivateKey, randomBytes, sign } from "node:crypto";
 import { envelope, UPSTREAM_TIMEOUT_MS } from "./mti6-proxy-shared.mjs";
@@ -29,6 +33,7 @@ export const COINBASE_ENV_CANONICAL = [
 ];
 
 export function readCoinbaseConfig(env = {}) {
+  if (!env || typeof env !== "object") env = {};
   const pick = (v) => (typeof v === "string" && v.trim() ? v.trim() : null);
   const keyName = pick(env.MTI6_COINBASE_CDP_API_KEY_NAME) || pick(env.COINBASE_CDP_API_KEY_NAME);
   const privateKey = pick(env.MTI6_COINBASE_CDP_API_PRIVATE_KEY) || pick(env.COINBASE_CDP_API_PRIVATE_KEY);
@@ -83,7 +88,10 @@ const keyInvalid = () => Object.assign(new Error("KEY_INVALID: Coinbase key unus
  *  deps.nowSec / deps.nonceHex injectable for tests only. */
 export function createCoinbaseJwtMinter(config, deps = {}) {
   const cfg = config || {};
-  if (!cfg.viewOnly || !cfg.keyName || !cfg.privateKey) throw keyInvalid();
+  if (!cfg.viewOnly || typeof cfg.keyName !== "string" ||
+      !cfg.keyName.trim() || cfg.keyName.length > 512 ||
+      /[\s\u0000-\u001f\u007f]/.test(cfg.keyName) ||
+      typeof cfg.privateKey !== "string" || !cfg.privateKey) throw keyInvalid();
   let key;
   try {
     const pem = String(cfg.privateKey).replace(/\\n/g, "\n").trim();
@@ -112,7 +120,11 @@ export function createCoinbaseJwtMinter(config, deps = {}) {
 async function coinbaseGet({ path, fetchImpl, mintJwt, config }) {
   const p = assertCoinbaseGetOnly("GET", path);
   const jwt = await mintJwt("GET", p); // gateway-side only, never logged/returned
-  const init = { method: "GET", headers: { Authorization: "Bearer " + jwt } };
+  if (typeof jwt !== "string" || !jwt || /\s/.test(jwt)) throw keyInvalid();
+  // redirect:"manual": a 3xx is an ERROR below, never followed with the
+  // Authorization header attached to another host.
+  const init = { method: "GET", redirect: "manual",
+    headers: { Authorization: "Bearer " + jwt } };
   if (typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function")
     init.signal = AbortSignal.timeout(UPSTREAM_TIMEOUT_MS);
   const res = await fetchImpl("https://api.coinbase.com" + p, init);
@@ -120,7 +132,8 @@ async function coinbaseGet({ path, fetchImpl, mintJwt, config }) {
     const ra = res.headers && typeof res.headers.get === "function"
       ? Number(res.headers.get("retry-after")) : NaN;
     throw Object.assign(new Error("RATE_LIMITED: 429 — stop, do not retry"),
-      { code: "RATE_LIMITED", status: 429, retryAfterSec: Number.isFinite(ra) && ra > 0 ? ra : undefined });
+      { code: "RATE_LIMITED", status: 429,
+        retryAfterSec: Number.isFinite(ra) && ra > 0 ? Math.min(Math.ceil(ra), 3600) : undefined });
   }
   if (!res.ok)
     throw Object.assign(new Error("ERROR: upstream " + res.status), { code: "ERROR", status: res.status });
@@ -138,30 +151,49 @@ export async function handleCoinbaseViewOnly(payload, config, deps = {}) {
       message: "Coinbase view-only is OFF: place MTI6_COINBASE_CDP_API_KEY_NAME + MTI6_COINBASE_CDP_API_PRIVATE_KEY and MTI6_COINBASE_VIEW_ONLY=1 in Netlify (Deploy Previews) after the secure view-only scope check. Truth: NOT_CONNECTED.",
     }, 503);
   }
-  if (typeof deps.fetchImpl !== "function" || typeof deps.mintJwt !== "function") {
+  if (!deps || typeof deps.fetchImpl !== "function" || typeof deps.mintJwt !== "function") {
     return envelope(false, "coinbase", null, {
       code: "NOT_CONNECTED",
       message: "Coinbase env slots present but gateway JWT minting is not wired yet; no call made, no balance invented. Truth: NOT_CONNECTED.",
+    }, 503);
+  }
+  // Owner gate BEFORE mint/fetch: account data is owner-only even though
+  // the key is view-only. deps.ownerVerified must come from a server-side
+  // verifier in the dispatcher; payload claims are ignored (payload is
+  // never read). Guard observe-only ruling is untouched: this gates only
+  // this one account-data action, fail-closed.
+  if (deps.ownerVerified !== true) {
+    return envelope(false, "coinbase", null, {
+      code: "OWNER_GATE",
+      message: "Coinbase view-only is owner-only and no server-verified owner session was presented; no call made, no balance invented. Truth: NOT_CONNECTED.",
     }, 503);
   }
   try {
     const perms = await coinbaseGet({ path: "/api/v3/brokerage/key_permissions", ...deps, config: cfg });
     assertCoinbaseViewOnlyScope(perms); // proof BEFORE any account data
     const accounts = await coinbaseGet({ path: "/api/v3/brokerage/accounts", ...deps, config: cfg });
-    const rows = Array.isArray(accounts && accounts.accounts) ? accounts.accounts : [];
+    // Malformed shape is ERROR, never NO_DATA: an unreadable upstream
+    // body must not masquerade as an empty (zero-balance) account list.
+    if (!accounts || typeof accounts !== "object" || !Array.isArray(accounts.accounts))
+      throw Object.assign(new Error("ERROR: upstream accounts shape"), { code: "ERROR" });
+    const rows = accounts.accounts;
     return envelope(true, "coinbase", {
       state: rows.length ? "LIVE" : "NO_DATA",
       viewOnly: true, execution: "DISABLED",
       accountCount: rows.length,
-      partial: Boolean(accounts && accounts.has_next), // truncated page never presented as complete
+      // Truncated page (upstream has_next OR our 50-row display cap)
+      // is never presented as complete.
+      partial: Boolean(accounts.has_next) || rows.length > 50,
       fetchedAt: new Date().toISOString(),
-      accounts: rows.slice(0, 50).map((a) => ({
-        uuid: typeof a.uuid === "string" ? a.uuid : null,
-        name: typeof a.name === "string" ? a.name : null,
-        currency: typeof a.currency === "string" ? a.currency : null,
-        available: a.available_balance && typeof a.available_balance.value === "string" ? a.available_balance.value : null,
-        hold: a.hold && typeof a.hold.value === "string" ? a.hold.value : null,
-      })),
+      accounts: rows.slice(0, 50).map((raw) => {
+        const a = raw && typeof raw === "object" ? raw : {};
+        const str = (v, max) => typeof v === "string" && v.length <= max ? v : null;
+        const amt = (v) => v && typeof v === "object" &&
+          typeof v.value === "string" && /^-?\d+(\.\d+)?$/.test(v.value) ? v.value : null;
+        return { uuid: str(a.uuid, 128), name: str(a.name, 256),
+          currency: str(a.currency, 32),
+          available: amt(a.available_balance), hold: amt(a.hold) };
+      }),
       note: "Coinbase view-only balances as reported; watch-only, execution DISABLED. Null = UNKNOWN, never zero.",
     }, null, 200);
   } catch (e) {

@@ -279,7 +279,7 @@ export const GATEWAY_LIVE_TESTS: GatewayLiveTest[] = [
     quotaCaution: 'Quote observation only. Never execute a route.',
     note: 'UNMEASURED 2026-12-18: key presence true, but lifi.quote answered 502 twice. Configured, not live; presence is not a probe.' }),
   T({ id: 'openaq', provider: 'OpenAQ',
-    envNames: ['MTI6_OPENAQ_API_KEY'],
+    envNames: ['MTI6_OPENAQ_API_KEY', 'MTI6_OPENAQ_KEY'],
     recordedState: 'NOT_CONNECTED', ladderStage: 'NOT_CONNECTED',
     gatewayAction: 'openaq.locations',
     safePayload: '{ lat: 40.71, lon: -74.01, radiusM: 1000, limit: 1 }',

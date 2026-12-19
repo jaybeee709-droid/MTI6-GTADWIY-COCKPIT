@@ -40,7 +40,7 @@ export const ACTION_TIERS = {
   "cmc.globalMetrics": "keyed", "crypto.simplePrice": "keyed", "crypto.coinMarkets": "keyed",
   "crypto.coin": "keyed", "crypto.marketChart": "keyed", "crypto.search": "keyed",
   "market.prices": "keyed", "geo.geocode": "keyed", "dexpaprika.token": "keyed",
-  "openaq.locations": "keyed", "coinbase.viewOnly": "keyed", "lifi.earnVaults": "keyed", "serpapi.search": "keyed", "nasa.firmsArea": "keyed",
+  "openaq.locations": "keyed", "coinbase.viewOnly": "owner", // account data: owner-only (handler also fail-closes) "lifi.earnVaults": "keyed", "serpapi.search": "keyed", "nasa.firmsArea": "keyed",
   "transit.stopsNear": "keyed", "transit.departures": "keyed",
   "streams.twitch": "keyed", "cameras.windy": "keyed", "osm.geocode": "keyed",
   "osm.reverse": "keyed", "github.repoIntel": "keyed",

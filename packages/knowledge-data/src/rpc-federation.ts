@@ -25,7 +25,10 @@ export type RpcTier =
   | 'SELF_HOSTED_PLANNED'; // Daniel VPS nodes — not built yet
 
 export type RpcFamily = 'evm' | 'solana' | 'bitcoin-esplora' | 'rest-tip' | 'near' | 'polkadot' | 'keyed' | 'planned';
-export type RpcEndpointState = 'PROBE_VERIFIED_2026_12_13' | 'RECORDED_UNVERIFIED' | 'KEYED_SERVER_ONLY' | 'PLANNED_NOT_CONNECTED';
+export type RpcEndpointState = 'PROBE_VERIFIED_2026_12_13' | 'PROBE_VERIFIED_2026_12_19' | 'RECORDED_UNVERIFIED' | 'KEYED_SERVER_ONLY' | 'PLANNED_NOT_CONNECTED';
+/** Dated probe verification, any date. A date is a measurement
+ *  moment, never a standing LIVE claim. */
+export const isProbeVerified = (s: RpcEndpointState): boolean => s.startsWith('PROBE_VERIFIED_');
 
 export interface RpcEndpoint {
   id: string;
@@ -53,6 +56,7 @@ const E = (
 export const RPC_FEDERATION: RpcEndpoint[] = [
   /* ---- Tier 1: core money/DEX chains ---- */
   E('ethereum-publicnode', 'Ethereum', 1, 'TIER_1_CORE', 'https://ethereum-rpc.publicnode.com', 'PublicNode', 'primary', 'PROBE_VERIFIED_2026_12_13'),
+  E('ethereum-cloudflare', 'Ethereum', 1, 'TIER_1_CORE', 'https://cloudflare-eth.com', 'Cloudflare', 'fallback', 'PROBE_VERIFIED_2026_12_19', 'evm', 'eth_chainId+eth_blockNumber', 'Lane09 2026-12-19T07:18Z: chainId 0x1 + block 26662865, same height as PublicNode primary. Distinct-operator fallback; eth.llamarpc.com measured 525 same probe, not wired.'),
   E('base-official', 'Base', 8453, 'TIER_1_CORE', 'https://mainnet.base.org', 'Base (Coinbase)', 'primary', 'PROBE_VERIFIED_2026_12_13'),
   E('base-publicnode', 'Base', 8453, 'TIER_1_CORE', 'https://base-rpc.publicnode.com', 'PublicNode', 'fallback', 'PROBE_VERIFIED_2026_12_13'),
   E('arbitrum-official', 'Arbitrum One', 42161, 'TIER_1_CORE', 'https://arb1.arbitrum.io/rpc', 'Arbitrum Foundation', 'primary', 'PROBE_VERIFIED_2026_12_13'),
@@ -63,6 +67,7 @@ export const RPC_FEDERATION: RpcEndpoint[] = [
   E('avalanche-official', 'Avalanche C-Chain', 43114, 'TIER_1_CORE', 'https://api.avax.network/ext/bc/C/rpc', 'Ava Labs', 'primary', 'PROBE_VERIFIED_2026_12_13'),
   E('avalanche-publicnode', 'Avalanche C-Chain', 43114, 'TIER_1_CORE', 'https://avalanche-c-chain-rpc.publicnode.com', 'PublicNode', 'fallback', 'PROBE_VERIFIED_2026_12_13'),
   E('solana-official', 'Solana', null, 'TIER_1_CORE', 'https://api.mainnet-beta.solana.com', 'Solana Foundation', 'fallback', 'PROBE_VERIFIED_2026_12_13', 'solana', 'solana-getHealth+getSlot', 'Keyless fallback behind Helius; rate-limited by design.'),
+  E('solana-publicnode', 'Solana', null, 'TIER_1_CORE', 'https://solana-rpc.publicnode.com', 'PublicNode', 'fallback', 'PROBE_VERIFIED_2026_12_19', 'solana', 'solana-getHealth+getSlot', 'Lane09 2026-12-19T07:18Z: getHealth ok + slot 483316014. Second keyless leg behind Helius/official; order preserved.'),
   E('bitcoin-esplora', 'Bitcoin', null, 'TIER_1_CORE', 'https://blockstream.info/api/blocks/tip/height', 'Blockstream Esplora', 'observation', 'PROBE_VERIFIED_2026_12_13', 'bitcoin-esplora', 'rest-tip-get', 'Esplora REST tip, not Bitcoin Core RPC. Observation only, never broadcast.'),
   /* ---- Tier 2: major EVM ---- */
   E('zksync-era', 'zkSync Era', 324, 'TIER_2_MAJOR_EVM', 'https://mainnet.era.zksync.io', 'Matter Labs', 'observation', 'PROBE_VERIFIED_2026_12_13'),
@@ -120,10 +125,11 @@ export const RPC_TIERS: { tier: RpcTier; title: string; room: string; blurb: str
   { tier: 'SELF_HOSTED_PLANNED', title: 'Self-Hosted Planned', room: 'VPS Node Bay', blurb: 'Daniel-owned nodes on the six-VPS plan. PLANNED until a server exists.' },
 ];
 
-export type RpcHealthState = 'LIVE' | 'UNREACHABLE' | 'CHAIN_MISMATCH' | 'UNMEASURED' | 'NOT_CONNECTED';
+export type RpcHealthState = 'LIVE' | 'DEGRADED' | 'RATE_LIMITED' | 'UNREACHABLE' | 'CHAIN_MISMATCH' | 'UNMEASURED' | 'NOT_CONNECTED';
 export interface RpcHealthRow {
   id: string; chain: string; tier: RpcTier; state: RpcHealthState;
   latencyMs: number | null; blockHeight: number | null; chainIdSeen: number | null;
+  operator?: string; role?: RpcEndpoint['role']; measuredAt?: string | null;
   detail: string;
 }
 
@@ -138,10 +144,15 @@ export function deriveRpcHealth(ep: RpcEndpoint, probe: {
       detail: ep.state === 'KEYED_SERVER_ONLY' ? 'Keyed server leg — health via its own gateway action, never probed from client.' : 'PLANNED — no server/node exists yet.' };
   }
   if (!probe) return { ...base, state: 'UNMEASURED', latencyMs: null, blockHeight: null, chainIdSeen: null, detail: 'Not probed in this read — UNKNOWN, never zero.' };
+  if (!probe.ok && probe.error === 'http-429') return { ...base, state: 'RATE_LIMITED', latencyMs: probe.latencyMs ?? null, blockHeight: null, chainIdSeen: null, detail: 'Probe rate-limited (HTTP 429) — back off, never spin; UNKNOWN, never zero.' };
   if (!probe.ok) return { ...base, state: 'UNREACHABLE', latencyMs: probe.latencyMs ?? null, blockHeight: null, chainIdSeen: null, detail: `Probe failed (${probe.error ?? 'no answer'}) — UNKNOWN, never zero.` };
   if (ep.chainId !== null && probe.chainIdSeen != null && probe.chainIdSeen !== ep.chainId) {
     return { ...base, state: 'CHAIN_MISMATCH', latencyMs: probe.latencyMs ?? null, blockHeight: probe.blockHeight ?? null, chainIdSeen: probe.chainIdSeen,
       detail: `Answered chainId ${probe.chainIdSeen}, expected ${ep.chainId} — identity anchor failed, do not trust reads.` };
+  }
+  if (probe.blockHeight == null && ep.family !== 'polkadot') {
+    return { ...base, state: 'DEGRADED', latencyMs: probe.latencyMs ?? null, blockHeight: null, chainIdSeen: probe.chainIdSeen ?? null,
+      detail: 'Answered but no usable height — DEGRADED, not LIVE; height UNKNOWN, never zero.' };
   }
   return { ...base, state: 'LIVE', latencyMs: probe.latencyMs ?? null, blockHeight: probe.blockHeight ?? null, chainIdSeen: probe.chainIdSeen ?? null,
     detail: 'Measured this read: chain identity + height/latency dimensions, no score.' };
@@ -151,13 +162,13 @@ export function rpcFederationSummary(rows?: RpcHealthRow[]) {
   const byTier = RPC_TIERS.map((t) => ({
     ...t,
     endpoints: RPC_FEDERATION.filter((e) => e.tier === t.tier).length,
-    verified: RPC_FEDERATION.filter((e) => e.tier === t.tier && e.state === 'PROBE_VERIFIED_2026_12_13').length,
+    verified: RPC_FEDERATION.filter((e) => e.tier === t.tier && isProbeVerified(e.state)).length,
   }));
   const chains = new Set(RPC_FEDERATION.map((e) => e.chain));
   return {
     endpoints: RPC_FEDERATION.length,
     chains: chains.size,
-    verified: RPC_FEDERATION.filter((e) => e.state === 'PROBE_VERIFIED_2026_12_13').length,
+    verified: RPC_FEDERATION.filter((e) => isProbeVerified(e.state)).length,
     recordedUnverified: RPC_FEDERATION.filter((e) => e.state === 'RECORDED_UNVERIFIED').length,
     byTier,
     liveNow: rows ? rows.filter((r) => r.state === 'LIVE').length : null,
@@ -170,7 +181,7 @@ export function rpcFederationSummary(rows?: RpcHealthRow[]) {
 export function rpcStarLine(rows?: RpcHealthRow[]): string {
   const s = rpcFederationSummary(rows);
   const live = rows ? ` Last measured read: ${s.liveNow} LIVE of ${s.measuredNow} probed.` : ' Say "rpc health" in the RPC Infrastructure workspace for a measured probe.';
-  return `RPC Federation: ${s.endpoints} endpoints across ${s.chains} chains in 6 tiers — ${s.verified} probe-verified 2026-12-13, ${s.recordedUnverified} recorded-unverified, keyed Alchemy/Helius server-only, self-hosted VPS nodes PLANNED. Not "every RPC" — the governed set MTI6 wires, read-only, no signing or broadcast.${live}`;
+  return `RPC Federation: ${s.endpoints} endpoints across ${s.chains} chains in 6 tiers — ${s.verified} probe-verified (dated per endpoint), ${s.recordedUnverified} recorded-unverified, keyed Alchemy/Helius server-only, self-hosted VPS nodes PLANNED. Not "every RPC" — the governed set MTI6 wires, read-only, no signing or broadcast.${live}`;
 }
 
 export function rpcFederationViolations(): string[] {
@@ -181,7 +192,7 @@ export function rpcFederationViolations(): string[] {
     if (e.url && !e.url.startsWith('https://')) bad.push(`non-https-${e.id}`);
     if (e.url && /api-key|apikey|key=/.test(e.url)) bad.push(`key-in-url-${e.id}`);
     if ((e.tier === 'KEYED_PRIVATE' || e.tier === 'SELF_HOSTED_PLANNED') && e.url) bad.push(`url-on-${e.id}`);
-    if (e.family === 'evm' && e.state === 'PROBE_VERIFIED_2026_12_13' && e.chainId === null) bad.push(`no-chainid-${e.id}`);
+    if (e.family === 'evm' && isProbeVerified(e.state) && e.chainId === null) bad.push(`no-chainid-${e.id}`);
   }
   if (RPC_TIERS.length !== 6) bad.push('tiers-not-6');
   /* Slice 4 probe fixes: JSON-RPC endpoints must never regress

@@ -5,7 +5,7 @@ import { validateSessionPolicy } from '../netlify/functions/mti6-proxy-session-p
 let n=0; const t=(c,m)=>{assert(c,m);n++;};
 t(S.STRATEGY_REGISTRY.length===60,'60 registry');
 t(new Set(S.STRATEGY_REGISTRY.map(x=>x.id)).size===60,'distinct IDs');
-t(S.registryCoverage().covered===60&&/GAP/.test(S.registryCoverage().subActivities),'coverage GAP honest');
+t(S.registryCoverage().covered===60&&/PROPOSED_V1/.test(S.registryCoverage().subActivities),'coverage subs PROPOSED_V1 honest');
 t(S.lookupStrategy('STR-ARB-XDEX-001').family==='arbitrage','arb example');
 t(S.lookupStrategy('nope')===null,'unknown null');
 t(S.queryStrategies({arena:'A'}).length>=60,'query arena');
@@ -22,8 +22,8 @@ const rr=S.validateSessionTrade(real,ok);
 t(rr.reasons.includes('KILL_HALTED')&&rr.reasons.includes('L3_DANIEL_APPROVAL_REQUIRED')&&rr.reasons.includes('HUMAN_WALLET_SIGNATURE_REQUIRED'),'real L3+sig+kill');
 t(S.validateSessionTrade(null,ok).ok===false,'no session');
 const base={sessionId:'SES-1',strategyId:'STR-ARB-XDEX-001',arena:'A',mode:'PAPER',kind:'arb',tier:'major',
- trigger:{human:'spread',value:80},oracle:{provider:'chainlink',devBps:10,confBps:10},caps:{perTradeUsd:2,sessionUsd:4,dayUsd:5,totalUsd:10},
- slipBps:10,impactBps:10,liquidityUsd:100000,oracleAgeSec:5,costUsd:1,spentSessionUsd:0,spentDayUsd:0,spentTotalUsd:0,approval:'L0'};
+ trigger:{human:'spread',value:80},oracle:{provider:'chainlink',ageSec:5,devBps:10,confBps:10,heartbeatSec:60},caps:{perTradeUsd:2,sessionUsd:4,dayUsd:5,totalUsd:10},
+ slipBps:10,impactBps:10,liquidityUsd:100000,oracleAgeSec:5,costUsd:1,spentSessionUsd:0,spentDayUsd:0,spentTotalUsd:0,approval:'L0',now:2000,expiresAt:9999999,trades:0,maxTrades:5,cooldownSec:300,lastTradeAt:0};
 t(validateSessionPolicy(base).ok,'server paper ok');
 t(validateSessionPolicy({...base,mode:'REAL'}).reasons.includes('HUMAN_WALLET_SIGNATURE_REQUIRED'),'server real sig');
 t(validateSessionPolicy({...base,kind:'flash'}).reasons.includes('L3_DANIEL_APPROVAL_REQUIRED'),'flash L3');

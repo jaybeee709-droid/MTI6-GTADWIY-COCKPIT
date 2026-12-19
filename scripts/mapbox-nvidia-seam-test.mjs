@@ -23,7 +23,7 @@ ok(r429.status===429&&seenSignal,"nvidia timeout signal + 429");
 ok((await r429.json()).error.retryAfterSec===30,"nvidia retryAfterSec");
 
 // Lane5 fd38262 hardening: NOT_CONNECTED truth, no token/no scrape, fake-fetch only.
-let c5=0,url5="";const fake5=async(u)=>{c5++;url5=u;return{ok:true,status:200,json:async()=>({features:[1,2,3,4,5,6,7],attribution:"x".repeat(500)})};};
+let c5=0,url5="";const fake5=async(u)=>{c5++;url5=u;return{ok:true,status:200,json:async()=>({features:[{id:1},{id:2},{id:3},{id:4},{id:5},{id:6},{id:7}],attribution:"x".repeat(500)})};};
 let absent=await handleMapboxGeocode({query:"Yankee Stadium"},null,fake5);
 ok(absent.status===503&&c5===0,"lane5 absent zero upstream");
 ok((await absent.clone().json()).error.message.includes("NOT_CONNECTED"),"lane5 absent says NOT_CONNECTED");
@@ -53,4 +53,20 @@ const throwBody=await (await handleMapboxGeocode({query:"x"},"pk.testtoken1",thr
 ok(!throwBody.includes("testtoken1"),"lane5 throw sanitized no token echo");
 const badJson=async()=>({ok:true,status:200,json:async()=>{throw new Error("bad");}});
 ok((await handleMapboxGeocode({query:"x"},"pk.testtoken1",badJson)).status===502,"lane5 non-JSON 502");
+// Lane5 7a669b3: empty/malformed upstream is NO_DATA, never a false TEMPORARY_RESULT;
+// no-store header makes temporary-no-store literal; token never echoed via features/attribution.
+for(const body of [{features:[]},{},{features:"x"},{features:[null,"x",42]}]){
+  const f=async()=>({ok:true,status:200,json:async()=>body});
+  const rr=await handleMapboxGeocode({query:"x"},"pk.testtoken1",f);
+  const j=await rr.json();
+  ok(rr.status===200&&j.data.state==="NO_DATA"&&j.data.features.length===0,"lane5 empty/malformed NO_DATA");
+  ok(rr.headers.get("cache-control")==="no-store","lane5 NO_DATA no-store header");
+}
+const echoF=async()=>({ok:true,status:200,json:async()=>({features:[{id:"a",properties:{echo:"pk.testtoken1"}},{id:"b"}],attribution:"© Mapbox pk.testtoken1"})});
+const echoRes=await handleMapboxGeocode({query:"x",limit:5},"pk.testtoken1",echoF);
+const echoBody=await echoRes.text();
+ok(!echoBody.includes("testtoken1"),"lane5 upstream token echo stripped");
+const echoJson=JSON.parse(echoBody);
+ok(echoJson.data.state==="TEMPORARY_RESULT"&&echoJson.data.features.length===1&&echoJson.data.features[0].id==="b"&&echoJson.data.attribution.upstream===null,"lane5 clean feature kept, dirty dropped");
+ok(echoRes.headers.get("cache-control")==="no-store","lane5 success no-store header");
 console.log(`mapbox-nvidia-seam ${n}/${n} passed`);

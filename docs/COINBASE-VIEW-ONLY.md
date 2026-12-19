@@ -23,7 +23,10 @@ claims sub/iss=cdp/nbf/exp=+120s/uri=`GET api.coinbase.com<path>`,
 ieee-p1363 signature, fresh JWT per GET, re-checks GET allowlist
 itself, `\n`-escaped PEM accepted, never logs/caches/returns key
 or JWT. Dispatch still passes no deps → NOT_CONNECTED, zero calls.
-Wire ONLY behind an owner-session check for `coinbase.viewOnly`
+Handler fail-closes OWNER_GATE/NOT_CONNECTED before any mint/fetch
+unless the dispatcher passes server-verified `deps.ownerVerified===true`
+(payload claims ignored); guard tier is `owner`. Wire mint+fetch ONLY
+with that owner-session check for `coinbase.viewOnly`
 (gateway auth unenforced, guard observe-only per Daniel) AND after
 Daniel's parked phone view-only scope check (Receive OFF is only
 provable in the portal, not via key_permissions). No trade/transfer.

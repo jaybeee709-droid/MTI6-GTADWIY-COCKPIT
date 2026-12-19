@@ -128,3 +128,17 @@ test("attribution render + labels: panel renders credit, CCC/seams stay NOT_CONN
   assert.match(ccc, /id: 'openaq'[\s\S]{0,200}status: 'NOT_CONNECTED'/);
   assert.match(ccc, /OpenAQ secure password tap/);
 });
+
+test("retry 7a669b3: non-object results entries = 502, never NO_DATA/undercount", async () => {
+  for (const [lat, body] of [[35, { meta: { found: 1 }, results: ["nope"] }],
+                             [34, { meta: { found: 2 }, results: [station.results[0], null] }]]) {
+    const r = await handleOpenAqLocations({ lat, lon: -75 }, KEY,
+      async () => jsonRes(200, body));
+    assert.equal(r.status, 502);
+    assert.equal((await r.json()).error.code, "UPSTREAM_ERROR");
+  }
+  const prep = readFileSync(new URL("../src/api-live-prep-seams.ts", import.meta.url), "utf8");
+  assert.match(prep, /secure password tap \(existing-account recovery, never a second account\)/);
+  const live = readFileSync(new URL("../src/gateway-live-tests.ts", import.meta.url), "utf8");
+  assert.match(live, /envNames: \['MTI6_OPENAQ_API_KEY', 'MTI6_OPENAQ_KEY'\]/);
+});

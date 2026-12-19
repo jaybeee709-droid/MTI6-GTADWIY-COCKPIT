@@ -348,7 +348,13 @@ export async function handleOpenAqLocations(payload, apiKey, fetchImpl) {
       "OpenAQ returned an unexpected shape; no figure invented.", 502);
   }
   const meta = isPlainObject(d.meta) ? d.meta : {};
-  const rows = d.results.filter(isPlainObject).slice(0, 50).map((r) => {
+  // Non-object entries are a malformed 200, not "no station":
+  // dropping them would fabricate NO_DATA / undercount showing.
+  if (d.results.some((r) => !isPlainObject(r))) {
+    return fail("openaq", "UPSTREAM_ERROR",
+      "OpenAQ returned an unexpected shape; no figure invented.", 502);
+  }
+  const rows = d.results.slice(0, 50).map((r) => {
         const country = isPlainObject(r.country) ? r.country : {};
         return {
           id: num(r.id),

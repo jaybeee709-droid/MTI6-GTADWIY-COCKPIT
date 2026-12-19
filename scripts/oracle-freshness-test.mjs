@@ -199,8 +199,8 @@ test("L10 EXECUTION_CHECK requires quorum>=2 + complete snapshot", () => {
   assert.equal(cl({ sequencer: "down" }).reason, "SEQUENCER_UNVERIFIED");
   assert.equal(cl({ sequencer: "MAYBE" }).usable, false);
   assert.equal(cl({ sequencer: "UP" }).status, "LIVE");
-  // PAPER fixture without quorum remains evaluable (gateway-capped anyway).
-  assert.equal(cl({ purpose: "PAPER", quorum: undefined }).status, "LIVE");
+  // Retry lane10: PAPER needs quorum too (was LIVE without it).
+  assert.equal(cl({ purpose: "PAPER", quorum: undefined }).reason, "RPC_QUORUM_FAIL");
 });
 test("L10 unknown tier / invalid caps / invalid upstream fail closed", () => {
   assert.equal(cl({ tier: "longtailX" }).reason, "UNKNOWN_TIER");
@@ -284,4 +284,54 @@ test("L10 gateway: Pyth/RedStone/API3 parked NOT_CONNECTED, usable always false"
     assert.equal(r.usable, false); assert.equal(r.evaluation.usable, false);
     assert.equal(r.evaluation.price, null); assert.equal(r.executed, false);
   }
+});
+
+
+/* ---- Retry lane10 (7a669b3) ---- */
+test("R10 PAPER Chainlink: quorum + complete snapshot + positive round required", () => {
+  assert.equal(cl({ purpose: "PAPER" }).status, "LIVE"); // quorum 2 in fixture
+  assert.equal(cl({ purpose: "PAPER", quorum: 1 }).reason, "RPC_QUORUM_FAIL");
+  assert.equal(cl({ purpose: "PAPER", decimals: undefined, expectedDecimals: undefined }).reason,
+    "SNAPSHOT_INCOMPLETE"); // no silent 8dp guess
+  assert.equal(cl({ purpose: "PAPER", roundId: "0", answeredInRound: "0" }).reason,
+    "SNAPSHOT_INCOMPLETE");
+  assert.equal(cl({ purpose: "PAPER", startedAt: 0 }).reason, "INCOMPLETE_OR_FUTURE_ROUND");
+  // DISPLAY single-source still labeled display-only.
+  assert.equal(cl({ purpose: "DISPLAY", quorum: undefined }).status, "LIVE");
+});
+test("R10 heartbeat capped 24h: DISPLAY cannot loosen to eons", () => {
+  const r = cl({ purpose: "DISPLAY", heartbeatSec: 999999999,
+    updatedAt: NOW - 10000000, startedAt: NOW - 10000000 });
+  assert.equal(r.reason, "INVALID_HEARTBEAT"); assert.equal(r.usable, false);
+  assert.equal(cl({ heartbeatSec: 86400 }).status, "LIVE");
+  assert.equal(cl({ heartbeatSec: 86401 }).reason, "INVALID_HEARTBEAT");
+});
+test("R10 crossCheck: distinct known providers + tighten-only cap", () => {
+  assert.equal(crossCheck(cl(), cl()).reason, "PROVIDERS_NOT_DISTINCT");
+  assert.equal(crossCheck(cl(), { ...py(), provider: undefined }).reason,
+    "PROVIDERS_NOT_DISTINCT");
+  assert.equal(crossCheck(cl(), py({ price: "400000000000" }), 100000).reason,
+    "INVALID_DIVERGENCE_CAP");
+  assert.equal(crossCheck(cl(), py(), 100).status, "LIVE");
+  assert.equal(crossCheck(cl(), py(), 0).status, "LIVE"); // identical price
+});
+test("R10 serveCached: spoofed cap/price/provider never serves usable", () => {
+  const cached = { ...cl(), updatedAtSec: NOW - 10 };
+  for (const over of [{ maxAgeAppliedSec: 999999 }, { price: "-5" },
+      { price: { x: 1 } }, { price: "0" }, { provider: "nope" }]) {
+    const r = serveCached({ ...cached, ...over }, NOW);
+    assert.equal(r.usable, false, JSON.stringify(over));
+    assert.notEqual(r.status, "LIVE"); assert.equal(r.price, null);
+  }
+  assert.equal(serveCached(cached, NOW).status, "LIVE");
+});
+test("R10 gateway: caller nowSec ignored, old snapshot cannot time-travel LIVE", () => {
+  const old = Math.floor(Date.now() / 1000) - 100000;
+  const r = handleOracleFreshness({ provider: "chainlink", purpose: "PAPER",
+    tier: "major", nowSec: old + 10, roundId: "10", answer: "300000000000",
+    startedAt: old, updatedAt: old, answeredInRound: "10", decimals: 8,
+    heartbeatSec: 3600, quorum: 2 });
+  assert.notEqual(r.evaluation.status, "LIVE");
+  assert.equal(r.usable, false); assert.equal(r.evaluation.usable, false);
+  assert.equal(r.evaluation.price, null);
 });

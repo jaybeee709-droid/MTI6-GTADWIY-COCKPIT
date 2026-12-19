@@ -55,27 +55,46 @@ function empty(truth: WsRelayTruth, note: string): WsRelaySnapshot {
 
 /** Normalize a gateway `data` payload; malformed = ERROR, no rows
  *  invented, a row claiming LIVE without a price is downgraded. */
-export function normalizeWsRelaySnapshot(data: unknown): WsRelaySnapshot {
+const FRESH_MS = 15_000; // mirrors relay truth.mjs / gateway consumer
+const DELAYED_MS = 120_000;
+
+export function normalizeWsRelaySnapshot(data: unknown, now: number = Date.now()): WsRelaySnapshot {
   if (!data || typeof data !== 'object' || Array.isArray(data)) {
     return empty('ERROR', 'Gateway returned no WS relay snapshot; no price is invented.');
   }
   const d = data as Record<string, unknown>;
   const rawRows = Array.isArray(d.rows) ? d.rows : [];
   const rows: WsRelayRow[] = [];
+  const seen = new Set<string>();
   for (const raw of rawRows) {
     if (!raw || typeof raw !== 'object') continue;
     const r = raw as Record<string, unknown>;
     if (typeof r.symbol !== 'string' || r.symbol.length === 0) continue;
-    const price = typeof r.price === 'number' && Number.isFinite(r.price) && r.price > 0
+    const symbol = r.symbol.trim().toUpperCase();
+    if (!symbol || seen.has(symbol)) continue; // one row per symbol
+    seen.add(symbol);
+    let price = typeof r.price === 'number' && Number.isFinite(r.price) && r.price > 0
       ? r.price : null;
+    const tradeTs = typeof r.tradeTs === 'number' && Number.isFinite(r.tradeTs) ? r.tradeTs : null;
+    let ageMs = typeof r.ageMs === 'number' && Number.isFinite(r.ageMs) && r.ageMs >= 0
+      ? r.ageMs : null;
+    if (ageMs === null && tradeTs !== null) ageMs = Math.max(0, now - tradeTs);
     let truth = asTruth(r.truth);
-    if (price === null && truth === 'LIVE') truth = 'NO_DATA';
+    // Last line of truth defence: LIVE must be fresh at render, not
+    // just fresh when the gateway labelled it (poll/render lag).
+    if (truth === 'LIVE') {
+      if (price === null || ageMs === null) truth = 'NO_DATA';
+      else if (ageMs > DELAYED_MS) truth = 'STALE';
+      else if (ageMs > FRESH_MS) truth = 'DELAYED';
+    }
+    if (truth === 'NO_DATA' || truth === 'ERROR') price = null;
     rows.push({
-      symbol: r.symbol,
+      symbol,
       price,
-      volume: typeof r.volume === 'number' && Number.isFinite(r.volume) ? r.volume : null,
-      tradeTs: typeof r.tradeTs === 'number' && Number.isFinite(r.tradeTs) ? r.tradeTs : null,
-      ageMs: typeof r.ageMs === 'number' && Number.isFinite(r.ageMs) ? r.ageMs : null,
+      volume: typeof r.volume === 'number' && Number.isFinite(r.volume) && r.volume >= 0
+        ? r.volume : null,
+      tradeTs,
+      ageMs,
       truth,
     });
   }
@@ -101,7 +120,9 @@ export async function fetchWsRelaySnapshot(
   symbols: string[] = WS_RELAY_DEFAULT_SYMBOLS,
 ): Promise<WsRelaySnapshot> {
   try {
-    const data = await gatewayPost(WS_RELAY_ACTION, { symbols });
+    const asked = Array.isArray(symbols) && symbols.length > 0
+      ? symbols : WS_RELAY_DEFAULT_SYMBOLS; // [] would 400 at the gateway
+    const data = await gatewayPost(WS_RELAY_ACTION, { symbols: asked });
     return normalizeWsRelaySnapshot(data);
   } catch (err) {
     const code = err && typeof err === 'object' && 'code' in err

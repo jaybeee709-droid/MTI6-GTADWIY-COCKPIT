@@ -23,8 +23,10 @@ ok(r.status === 403 && (await r.text()).includes('BLOCKED_AGREEMENT'), 'cameras.
 ok(KNOWN_STRATEGY_IDS.size === 63, '63 known strategy ids');
 const base = { sessionId: 'S1', strategyId: 'STR-ARB-XDEX-001', arena: 'A', mode: 'PAPER', kind: 'arb', tier: 'major',
   trigger: { human: 'x', value: 1 }, caps: { perTradeUsd: 2, sessionUsd: 4, dayUsd: 5, totalUsd: 10 },
-  slipBps: 10, impactBps: 10, liquidityUsd: 100000, oracleAgeSec: 5, costUsd: 1, spentTotalUsd: 0,
-  oracle: { provider: 'chainlink', devBps: 10, confBps: 10 } };
+  slipBps: 10, impactBps: 10, liquidityUsd: 100000, oracleAgeSec: 5, costUsd: 1,
+  spentSessionUsd: 0, spentDayUsd: 0, spentTotalUsd: 0, approval: 'L0',
+  now: 2000, expiresAt: 9999999, trades: 0, maxTrades: 5, cooldownSec: 300, lastTradeAt: 0,
+  oracle: { provider: 'chainlink', ageSec: 5, devBps: 10, confBps: 10, heartbeatSec: 60 } };
 ok(validateSessionPolicy(base).ok === true, 'base PAPER ok');
 ok(validateSessionPolicy({ ...base, strategyId: 'STR-FAKE-999' }).reasons.includes('UNKNOWN_STRATEGY_ID'), 'fake strategy rejected');
 ok(validateSessionPolicy({ ...base, kind: 'Flash', mode: 'REAL', approval: 'L3', signed: true, killHalted: false }).reasons.includes('FLASH_HALTED'), 'Flash case bypass closed');

@@ -12,7 +12,7 @@
  *    here. No address => NO_DATA, amount null (never $0.00, never
  *    0), zero network calls. A MEASURED zero is the string "0"
  *    with state MEASURED — a different fact from NO_DATA.
- *  - Only federation endpoints PROBE_VERIFIED_2026_12_13 are
+ *  - Only federation endpoints PROBE_VERIFIED_<date> are
  *    read-ready. RECORDED_UNVERIFIED chains are catalogued as
  *    UNVERIFIED_NOT_CALLED and are never fetched until a measured
  *    re-probe promotes them in the federation itself.
@@ -95,7 +95,7 @@ function deriveChains(): WalletRpcChain[] {
     const ordered = [...eps].sort((a, b) => ROLE_ORDER[a.role] - ROLE_ORDER[b.role]);
     const first = ordered[0];
     const kind = first.family === 'solana' ? 'SOLANA' : 'EVM';
-    const verified = ordered.some((e) => e.state === 'PROBE_VERIFIED_2026_12_13');
+    const verified = ordered.some((e) => e.state.startsWith('PROBE_VERIFIED_'));
     const seam = kind === 'EVM'
       ? EVM_CHAIN_SEAMS.find((s) => s.chainId === first.chainId)
       : undefined;
@@ -109,10 +109,10 @@ function deriveChains(): WalletRpcChain[] {
        * unverified chain keeps its URL catalogued for the
        * re-probe but the read path below refuses it. */
       endpointIds: (verified
-        ? ordered.filter((e) => e.state === 'PROBE_VERIFIED_2026_12_13')
+        ? ordered.filter((e) => e.state.startsWith('PROBE_VERIFIED_'))
         : ordered).map((e) => e.id),
       endpoints: (verified
-        ? ordered.filter((e) => e.state === 'PROBE_VERIFIED_2026_12_13')
+        ? ordered.filter((e) => e.state.startsWith('PROBE_VERIFIED_'))
         : ordered).map((e) => e.url as string),
       nativeSymbol: kind === 'SOLANA' ? 'SOL' : (seam?.nativeSymbol ?? null),
       nativeDecimals: kind === 'SOLANA' ? 9 : (seam?.nativeDecimals ?? null),
@@ -299,16 +299,26 @@ function chainBase(chain: WalletRpcChain, address: string, tokenRef: string | nu
 async function anchorEvm(
   chain: WalletRpcChain, fetchFn: FetchFn,
 ): Promise<{ endpoint: string } | { error: string }> {
-  const id = await readRpc(chain.endpoints, 'eth_chainId', [], fetchFn);
-  if ('error' in id || typeof id.result !== 'string') {
-    return { error: 'error' in id ? id.error : 'unexpected eth_chainId shape' };
+  /* Lane09 failover: try each leg in order; a dead or
+   * chainId-mismatched leg falls through to the next, and the
+   * caller pins balance/block reads to the anchored leg only —
+   * never a balance from an unanchored leg. */
+  let lastWhy = 'no endpoint answered';
+  for (const endpoint of chain.endpoints) {
+    const id = await readRpc([endpoint], 'eth_chainId', [], fetchFn);
+    if ('error' in id || typeof id.result !== 'string') {
+      lastWhy = 'error' in id ? id.error : 'unexpected eth_chainId shape';
+      continue;
+    }
+    let seen: bigint;
+    try { seen = BigInt(id.result); } catch { lastWhy = 'unparseable eth_chainId'; continue; }
+    if (chain.chainId === null || seen !== BigInt(chain.chainId)) {
+      lastWhy = `chainId mismatch: answered ${seen}, federation says ${chain.chainId}`;
+      continue;
+    }
+    return { endpoint };
   }
-  let seen: bigint;
-  try { seen = BigInt(id.result); } catch { return { error: 'unparseable eth_chainId' }; }
-  if (chain.chainId === null || seen !== BigInt(chain.chainId)) {
-    return { error: `chainId mismatch: answered ${seen}, federation says ${chain.chainId}` };
-  }
-  return { endpoint: id.endpoint };
+  return { error: lastWhy };
 }
 
 /* ---------------- native balance reads ---------------- */
@@ -351,7 +361,7 @@ export async function readWalletNativeBalance(
       `${chain.chain} identity anchor failed (${anchor.error}) — balance not trusted, amount NO_DATA.`,
       { ...base, symbol: chain.nativeSymbol, decimals: chain.nativeDecimals, source: 'public RPC' });
   }
-  const bal = await readRpc(chain.endpoints, 'eth_getBalance', [address, 'latest'], fetchFn);
+  const bal = await readRpc([anchor.endpoint], 'eth_getBalance', [address, 'latest'], fetchFn);
   if ('error' in bal || typeof bal.result !== 'string') {
     return blank('NO_DATA',
       `${chain.chain} eth_getBalance gave no usable answer (${'error' in bal ? bal.error : 'unexpected shape'}) `
@@ -363,7 +373,7 @@ export async function readWalletNativeBalance(
     return blank('NO_DATA', `${chain.chain} balance value unparseable — amount NO_DATA.`,
       { ...base, symbol: chain.nativeSymbol, decimals: chain.nativeDecimals, source: bal.endpoint });
   }
-  const blk = await readRpc(chain.endpoints, 'eth_blockNumber', [], fetchFn);
+  const blk = await readRpc([anchor.endpoint], 'eth_blockNumber', [], fetchFn);
   let height: number | null = null;
   if (!('error' in blk) && typeof blk.result === 'string') {
     try {
@@ -489,7 +499,7 @@ export async function readWalletTokenBalance(
       `${chain.chain} identity anchor failed (${anchor.error}) — token balance not trusted, amount NO_DATA.`,
       { ...base, source: 'public RPC' });
   }
-  const res = await readRpc(chain.endpoints, 'eth_call',
+  const res = await readRpc([anchor.endpoint], 'eth_call',
     [{ to: tokenRef, data }, 'latest'], fetchFn);
   if ('error' in res || typeof res.result !== 'string') {
     return blank('NO_DATA',
@@ -574,7 +584,7 @@ export function walletRpcExpansionViolations(): string[] {
     if (chain.kind === 'EVM' && chain.chainId === null) v.push(`evm-no-chainid:${chain.chain}`);
     if (chain.state === 'READ_READY_WATCH_ONLY') {
       const anyVerified = chain.endpointIds.some((id) => RPC_FEDERATION
-        .find((e) => e.id === id)?.state === 'PROBE_VERIFIED_2026_12_13');
+        .find((e) => e.id === id)?.state.startsWith('PROBE_VERIFIED_'));
       if (!anyVerified) v.push(`ready-without-probe:${chain.chain}`);
     }
     for (const m of chain.readMethods) {

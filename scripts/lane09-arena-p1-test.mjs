@@ -112,10 +112,11 @@ check('P1-2 negative slip/impact/oracle-age/conf/heartbeat/liquidity rejected', 
 check('P1-2 server mirror: NOT_CONNECTED + negatives rejected, chainlink ok', () => {
   const base = { sessionId: 'SES-1', strategyId: 'STR-ARB-XDEX-001', arena: 'A', mode: 'PAPER',
     kind: 'arb', tier: 'major', trigger: { human: 'spread', value: 80 },
-    oracle: { provider: 'chainlink', devBps: 10, confBps: 10 },
+    oracle: { provider: 'chainlink', ageSec: 5, devBps: 10, confBps: 10, heartbeatSec: 60 },
     caps: { perTradeUsd: 2, sessionUsd: 4, dayUsd: 5, totalUsd: 10 }, // lane10 ceilings
     slipBps: 10, impactBps: 10, liquidityUsd: 100000, oracleAgeSec: 5, costUsd: 1,
-    spentTotalUsd: 0, approval: 'L0' };
+    spentSessionUsd: 0, spentDayUsd: 0, spentTotalUsd: 0, approval: 'L0',
+    now: 2000, expiresAt: 9999999, trades: 0, maxTrades: 5, cooldownSec: 300, lastTradeAt: 0 };
   assert.equal(validateSessionPolicy(base).ok, true);
   for (const p of ['pyth', 'redstone', 'api3'])
     assert.equal(validateSessionPolicy({ ...base, oracle: { ...base.oracle, provider: p } }).ok, false, p);

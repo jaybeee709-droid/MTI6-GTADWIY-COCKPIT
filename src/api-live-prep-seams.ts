@@ -128,7 +128,7 @@ export const API_LIVE_PREP_SEAMS: ApiLivePrepSeam[] = [
   seam({ id: 'openaq', provider: 'OpenAQ', family: 'air', group: 'owner-key-pending',
     envName: 'MTI6_OPENAQ_API_KEY', aliasEnvNames: ['MTI6_OPENAQ_KEY'],
     envNameState: 'EXACT_READ_BY_CODE',
-    ownerStep: `Daniel verifies/finishes OpenAQ if wanted, then ${place('MTI6_OPENAQ_API_KEY')}`,
+    ownerStep: `Daniel secure password tap (existing-account recovery, never a second account), then ${place('MTI6_OPENAQ_API_KEY')}`,
     recordedState: 'Measured NOT_CONNECTED 2026-12-18. Gateway openaq.locations wired; verification stuck/open; NOT_CONFIGURED until key placed.' }),
   seam({ id: 'helius', provider: 'Helius', family: 'onchain', group: 'stored-recorded',
     envName: 'MTI6_HELIUS_API_KEY', envNameState: 'EXACT_READ_BY_CODE',

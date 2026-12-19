@@ -15,7 +15,7 @@ export const FUTURE_SKEW_MS = 5_000;
 // Per-symbol data truth. sample: {price, tradeTs} | null. now: ms epoch.
 // socketOpen: upstream Finnhub socket currently open.
 export function symbolTruth(sample, now, socketOpen) {
-  if (!sample || typeof sample.price !== "number" || !Number.isFinite(sample.price)) {
+  if (!sample || typeof sample.price !== "number" || !Number.isFinite(sample.price) || sample.price <= 0) {
     return TRUTH.NO_DATA;
   }
   const age = now - sample.tradeTs;

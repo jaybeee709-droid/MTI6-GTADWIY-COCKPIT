@@ -64,4 +64,23 @@ j = await body(r); ok(j.ok && j.data.state === "NO_DATA" && j.data.reply === nul
 r = await handleNvidiaChat({ messages: msg }, "k", async () => ({ ok: true, status: 200, json: async () => ({ choices: [{ message: { content: "y".repeat(20000) } }] }) }));
 j = await body(r); ok(j.data.reply.length === 8000, "reply capped 8000");
 
+
+// Lane6 7a669b3 hardening: bad key types never reach upstream
+for (const k of ["   ", 123, {}, ["k"], true]) { calls = 0; const rr = await handleNvidiaChat({ messages: msg }, k, fakeOk); ok(rr.status === 503 && (await body(rr)).error.code === "NOT_CONFIGURED" && calls === 0, "bad key type refused"); }
+// Upstream model/usage echo bounded: non-allowlist model not echoed, absurd usage nulled
+r = await handleNvidiaChat({ messages: msg }, "k", async () => ({ ok: true, status: 200, headers: { get: () => null }, json: async () => ({ choices: [{ message: { content: "OK" } }], model: "x".repeat(5000), usage: { prompt_tokens: 1e15, completion_tokens: -5, total_tokens: 4 } }) }));
+j = await body(r); ok(j.data.model === NVIDIA_MODELS[0] && j.data.usage.promptTokens === null && j.data.usage.completionTokens === null && j.data.usage.totalTokens === 4, "model/usage echo bounded");
+// retry-after capped at 86400
+r = await handleNvidiaChat({ messages: msg }, "k", async () => ({ ok: false, status: 429, headers: { get: () => "999999999" }, json: async () => ({}) }));
+j = await body(r); ok(j.error.retryAfterSec === 86400, "retryAfter capped");
+// Static wiring pins: dispatch, env literal, guard, CCC truth (no silent unwire / LIVE flip)
+import { readFileSync } from "node:fs";
+const proxy = readFileSync(new URL("../netlify/functions/mti6-proxy.mjs", import.meta.url), "utf8");
+const guard = readFileSync(new URL("../netlify/functions/mti6-proxy-guard.mjs", import.meta.url), "utf8");
+const ccc = readFileSync(new URL("../src/connection-control-center.ts", import.meta.url), "utf8");
+ok(proxy.includes('case "nvidia.chat"') && proxy.includes("env.MTI6_NVIDIA_API_KEY"), "dispatch + env literal wired");
+ok(proxy.includes("nvidia.chat NOT_CONNECTED"), "gateway status note NOT_CONNECTED");
+ok(guard.includes('"nvidia.chat": "nvidia"'), "guard provider mapped (observe-only)");
+ok(/id: 'nvidia'[^}]*status: 'NOT_CONNECTED'/.test(ccc), "CCC nvidia NOT_CONNECTED");
+
 console.log(`nvidia-seam ${n}/${n} passed`);

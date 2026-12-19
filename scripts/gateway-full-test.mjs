@@ -117,7 +117,7 @@ test("failover matrix: 429/5xx/timeout reach next leg, all-fail NO_DATA", async 
   assert.equal(single.passed, false); assert.equal(single.reason, "NO_FAILOVER_SINGLE_LEG");
 });
 
-const fullEvidence = { configured: true, liveMeasuredAt: "2026-12-18T12:00:00Z",
+const fullEvidence = { now, configured: true, liveMeasuredAt: "2026-12-18T12:00:00Z",
   liveFresh: true, durableMetering: true, creditWeightKnown: true,
   outcomeHealthSamples: 3, circuitWired: true, failoverProofAt: "2026-12-18T12:00:00Z",
   guardMode: "observe", authEnforced: false, ownerVerifierProven: false };
@@ -203,7 +203,7 @@ test("buildFullRows: every provider, FULL_OBSERVE only on real evidence", () => 
 });
 test("extractOutcomeSignals + upstream 400 burns, invalid does not", () => {
   assert.deepEqual(extractOutcomeSignals({ data: { cached: true, provider: "Helius" } }),
-    { cacheHit: true, failoverLeg: "helius", usageTokens: null, audioSeconds: null, handlerCredits: null });
+    { cacheHit: true, failoverLeg: "helius", usageTokens: null, audioSeconds: null, handlerCredits: null, upstreamAttempted: false });
   assert.equal(extractOutcomeSignals({ data: { cache: { state: "STALE_EMERGENCY" }, lane: "stale-cache" } }).cacheHit, true);
   assert.equal(extractOutcomeSignals({ data: { usage: { totalTokens: 42 } } }).usageTokens, 42);
   assert.equal(classifyOutcome({ http: 400, upstreamAttempted: true }).outcome, "UPSTREAM_ERROR");
@@ -226,4 +226,45 @@ test("buildFullRows joins configured names to meter providers (helius->solana)",
   assert.equal(rows[0].evidence.durableMetering, true);
   assert.equal(rows[0].evidence.circuitWired, true);
   assert.ok(deriveFull(rows[0].evidence).gaps.includes("FAILOVER_UNPROVEN")); // chain, no proof
+});
+
+// Lane11 7a669b3 regressions: FULL must not mint from cache/aliases
+test("cache serve never mints lastOk/LIVE; cache:\"HIT\" + durationSec signals", async () => {
+  assert.equal(extractOutcomeSignals({ data: { cache: "HIT" } }).cacheHit, true);
+  assert.equal(extractOutcomeSignals({ data: { provider: "assemblyai", durationSec: 12.5 } }).audioSeconds, 12.5);
+  assert.equal(extractOutcomeSignals({ data: { creditsUsedToday: 99, creditsUsedMonth: 99 } }).handlerCredits, null);
+  assert.equal(extractOutcomeSignals({ data: { cached: false } }).upstreamAttempted, true);
+  const store = fakeStore(); const m = createOutcomeMeter({ instanceId: "c1", store });
+  m.record({ now, action: "osm.geocode", provider: "osm", http: 200, cacheHit: true });
+  m.record({ now, action: "osm.geocode", provider: "osm", http: 400, errorCode: "INVALID_REQUEST" });
+  const row = m.status().providers.osm;
+  assert.equal(row.lastOkAt, null); assert.ok(row.lastCacheHitAt); assert.equal(row.lastErrorAt, null);
+  await m.flush();
+  const totals = await m.durableTotals("2026-12-18");
+  assert.equal(totals.providers.osm.lastOkAt, null); assert.ok(totals.providers.osm.lastCacheHitAt);
+  const rows = buildFullRows({ now, providersConfigured: { openstreetmap: true },
+    meterStatus: { providers: {} }, totals,
+    actionProvider: { "osm.geocode": "osm" } });
+  const gaps = deriveFull(rows[0].evidence).gaps;
+  assert.ok(gaps.includes("LIVE_UNMEASURED") && gaps.includes("OUTCOME_HEALTH_MISSING")
+    && gaps.includes("CREDIT_WEIGHT_UNMEASURED"), gaps.join(","));
+  assert.equal(healthSummary([{ outcome: "CACHE_HIT", at: new Date(now).toISOString() }],
+    { now, staleAfterMs: 60000 }).freshness, "NO_DATA");
+});
+test("duplicate alias rows cannot each mint FULL; sole alias can; stale proof/flag cannot", () => {
+  const totals = { truth: "DURABLE_OBSERVED", providers: {
+    onchain: { attempts: 1, outcomes: { OK: 1 }, creditsKnown: 1, creditsUnmeasured: 0, lastOkAt: new Date(now - 1000).toISOString() },
+    alphavantage: { attempts: 1, outcomes: { OK: 1 }, creditsKnown: 1, creditsUnmeasured: 0, lastOkAt: new Date(now - 1000).toISOString() } } };
+  const rows = buildFullRows({ now, providersConfigured: { alchemy: true, etherscan: true, alphavantage: true, adsb: true },
+    meterStatus: { providers: {} }, totals,
+    actionProvider: { "onchain.nativeBalance": "onchain", "alphavantage.quote": "alphavantage" } });
+  const by = Object.fromEntries(rows.map((r) => [r.provider, deriveFull(r.evidence)]));
+  assert.ok(by.alchemy.gaps.includes("SHARED_METER_ALIAS_NOT_INDEPENDENT"));
+  assert.ok(by.etherscan.gaps.includes("SHARED_METER_ALIAS_NOT_INDEPENDENT"));
+  assert.equal(by.alphavantage.level, "FULL_OBSERVE"); // explicit 1/day weight, sole row
+  assert.ok(by.adsb.gaps.includes("FAILOVER_UNPROVEN")); // no gateway action, no waiver
+  assert.ok(deriveFull({ ...fullEvidence, failoverProofAt: new Date(now - 8 * 86400000).toISOString() })
+    .gaps.includes("FAILOVER_PROOF_STALE"));
+  assert.ok(deriveFull({ ...fullEvidence, liveMeasuredAt: new Date(now - 86400000).toISOString(),
+    liveFresh: true, maxLiveAgeMs: 900000 }).gaps.includes("LIVE_NOT_FRESH"));
 });

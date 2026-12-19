@@ -25,7 +25,7 @@ test("dexpaprika quote labeled DELAYED_UP_TO_60S and cached", async () => {
   const fetchImpl = async (url, init) => {
     calls++;
     assert.equal(init.headers.Authorization, "test-placeholder"); // raw, no Bearer
-    return jsonRes(200, { chain: "ethereum", id: WETH, name: "Wrapped Ether", symbol: "WETH", summary: { price_usd: 3000 } });
+    return jsonRes(200, { chain: "ethereum", id: url.split("/").pop(), name: "Wrapped Ether", symbol: "WETH", summary: { price_usd: 3000 } });
   };
   const addr = "0x1111111111111111111111111111111111111111";
   let r = await handleDexPaprikaToken({ network: "ethereum", tokenAddress: addr }, "test-placeholder", fetchImpl);
@@ -96,4 +96,27 @@ test("Slice A openaq: malformed 200 = UPSTREAM_ERROR not NO_DATA; 4dp cache key"
   j = await r.json();
   assert.equal(j.data.cache, "HIT"); assert.ok(j.data.cacheAgeMs >= 0);
   assert.match(j.data.attribution, /OpenAQ/); // preserved on HIT
+});
+
+test("lane02 dexpaprika: case-sensitive cache, malformed/mismatch 502 not cached", async () => {
+  const a = "AbC" + "1".repeat(37), b = "aBc" + "1".repeat(37);
+  let calls = 0;
+  const fetchImpl = async (url) => { calls++; const id = url.split("/").pop();
+    return jsonRes(200, { chain: "solana", id, summary: { price_usd: id === a ? 1 : 2 } }); };
+  let j = await (await handleDexPaprikaToken({ network: "solana", tokenAddress: a }, "test-placeholder", fetchImpl)).json();
+  assert.equal(j.data.priceUsd, 1);
+  j = await (await handleDexPaprikaToken({ network: "solana", tokenAddress: b }, "test-placeholder", fetchImpl)).json();
+  assert.equal(j.data.priceUsd, 2); assert.equal(j.data.cache, "MISS"); assert.equal(calls, 2);
+  for (const body of [{}, [], { summary: null }]) {
+    const addr = "0x" + String(calls).padStart(40, "3");
+    const r = await handleDexPaprikaToken({ network: "ethereum", tokenAddress: addr }, "test-placeholder", async () => jsonRes(200, body));
+    assert.equal(r.status, 502); assert.equal((await r.json()).error.code, "UPSTREAM_ERROR");
+  }
+  const addr = "0x4444444444444444444444444444444444444444";
+  let r = await handleDexPaprikaToken({ network: "ethereum", tokenAddress: addr }, "test-placeholder",
+    async () => jsonRes(200, { chain: "base", id: addr, summary: { price_usd: 5 } }));
+  assert.equal(r.status, 502);
+  r = await handleDexPaprikaToken({ network: "ethereum", tokenAddress: addr }, "test-placeholder",
+    async () => jsonRes(200, { chain: "ethereum", id: addr, summary: { price_usd: 5 } }));
+  j = await r.json(); assert.equal(j.data.cache, "MISS"); assert.equal(j.data.priceUsd, 5);
 });

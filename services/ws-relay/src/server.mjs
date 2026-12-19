@@ -17,12 +17,19 @@ import { RelayHub } from "./relay.mjs";
 import { parseSymbolList, normalizeSymbol } from "./symbols.mjs";
 import { snapshotEnvelope } from "./gateway-contract.mjs";
 
+const cleanSecret = (v) => {
+  const t = typeof v === "string" ? v.trim() : "";
+  return t.length > 0 ? t : null; // pasted env values often carry a newline
+};
+
 export function readConfig(env = process.env) {
   const { symbols, rejected, overCap } = parseSymbolList(env.MTI6_WS_SYMBOLS || "AAPL,MSFT,SPY,QQQ,BINANCE:BTCUSDT");
+  const port = Number(env.PORT);
   return {
-    port: Number(env.PORT) || 10000, // Railway/Render inject PORT
-    finnhubKey: env.MTI6_FINNHUB_API_KEY || env.MTI6_FINNHUB_KEY || null,
-    relayToken: env.MTI6_WS_RELAY_TOKEN || null,
+    // Railway/Render inject PORT; anything not a real port falls back.
+    port: Number.isInteger(port) && port >= 1 && port <= 65_535 ? port : 10000,
+    finnhubKey: cleanSecret(env.MTI6_FINNHUB_API_KEY) || cleanSecret(env.MTI6_FINNHUB_KEY),
+    relayToken: cleanSecret(env.MTI6_WS_RELAY_TOKEN),
     symbols, rejectedSymbols: rejected, overCapSymbols: overCap,
   };
 }
@@ -42,7 +49,38 @@ function sendJson(res, code, body) {
   res.end(text);
 }
 
-export function createRelayServer({ config, client, hub, log = console.log } = {}) {
+// Fixed-window per-IP limiter for the token surface (/status,
+// /snapshot, WS upgrade). The gateway guard is observe-only by
+// Daniel's ruling and denies nothing, so the relay bounds itself:
+// a leaked token or a brute-force loop cannot burn Railway egress
+// unbounded. Defaults are far above the gateway's 5s poll (12/min).
+// Keyed on socket remoteAddress only (X-Forwarded-For is spoofable
+// by a direct caller; behind the Railway edge callers may share an
+// edge address, which is why the limits stay generous).
+export function createRateLimiter({ windowMs = 60_000, maxRequests = 240, maxAuthFailures = 60, now = Date.now } = {}) {
+  const buckets = new Map(); // ip -> {windowStart, requests, authFailures}
+  const bucketFor = (ip) => {
+    const t = now();
+    let b = buckets.get(ip);
+    if (!b || t - b.windowStart >= windowMs) {
+      if (buckets.size > 10_000) { // prune expired before growing forever
+        for (const [k, v] of buckets) if (t - v.windowStart >= windowMs) buckets.delete(k);
+      }
+      b = { windowStart: t, requests: 0, authFailures: 0 };
+      buckets.set(ip, b);
+    }
+    return b;
+  };
+  return {
+    // true = allow this request; counts it either way.
+    allow(ip) { const b = bucketFor(ip || "unknown"); b.requests += 1; return b.requests <= maxRequests; },
+    authFailed(ip) { bucketFor(ip || "unknown").authFailures += 1; },
+    authBlocked(ip) { return bucketFor(ip || "unknown").authFailures >= maxAuthFailures; },
+  };
+}
+
+export function createRelayServer({ config, client, hub, log = console.log, rateLimiter } = {}) {
+  const limiter = rateLimiter || createRateLimiter();
   const cfg = config || readConfig();
   const relayHub = hub || new RelayHub({ allowlist: cfg.symbols });
   const finnhub = client || new FinnhubClient({
@@ -63,8 +101,15 @@ export function createRelayServer({ config, client, hub, log = console.log } = {
       return sendJson(res, 200, { ok: true, service: "mti6-ws-relay", truth: s.connectionTruth, execution: "DISABLED" });
     }
     if (req.method === "GET" && (url.pathname === "/status" || url.pathname === "/snapshot")) {
+      const ip = req.socket?.remoteAddress;
+      if (!limiter.allow(ip) || limiter.authBlocked(ip)) {
+        return sendJson(res, 429, { ok: false, truth: "ERROR", error: "rate limited" });
+      }
       if (!cfg.relayToken) return sendJson(res, 503, { ok: false, truth: "NOT_CONFIGURED", error: "MTI6_WS_RELAY_TOKEN not set on relay" });
-      if (!tokenOk(req, cfg.relayToken)) return sendJson(res, 401, { ok: false, truth: "ERROR", error: "unauthorized" });
+      if (!tokenOk(req, cfg.relayToken)) {
+        limiter.authFailed(ip);
+        return sendJson(res, 401, { ok: false, truth: "ERROR", error: "unauthorized" });
+      }
       if (url.pathname === "/status") {
         return sendJson(res, 200, {
           ok: true, service: "mti6-ws-relay",
@@ -74,8 +119,8 @@ export function createRelayServer({ config, client, hub, log = console.log } = {
         });
       }
       const rawSymbols = url.searchParams.get("symbols");
-      const requested = (rawSymbols || "")
-        .split(",").map(normalizeSymbol).filter((s) => s && cfg.symbols.includes(s));
+      const requested = [...new Set((rawSymbols || "")
+        .split(",").map(normalizeSymbol).filter((s) => s && cfg.symbols.includes(s)))];
       // No param = full allowlist. Param present but nothing allowlisted =
       // empty NO_DATA envelope, never silently the full allowlist.
       return sendJson(res, 200, snapshotEnvelope(finnhub, rawSymbols === null ? cfg.symbols : requested));
@@ -83,18 +128,31 @@ export function createRelayServer({ config, client, hub, log = console.log } = {
     return sendJson(res, 404, { ok: false, error: "not found" });
   });
 
-  return { httpServer, finnhub, hub: relayHub, config: cfg };
+  return { httpServer, finnhub, hub: relayHub, config: cfg, rateLimiter: limiter };
 }
 
 // Attach WS fan-out. `ws` is imported lazily so core modules/tests stay
 // dependency-free; tests may inject {WebSocketServer}.
-export async function attachWebSocket({ httpServer, hub, finnhub, config, WebSocketServer, heartbeatMs = 30_000 }) {
+export async function attachWebSocket({ httpServer, hub, finnhub, config, WebSocketServer, heartbeatMs = 30_000, rateLimiter }) {
+  const limiter = rateLimiter || createRateLimiter();
   const WSS = WebSocketServer || (await import("ws")).WebSocketServer;
   const wss = new WSS({ noServer: true, maxPayload: 16_384 });
   httpServer.on("upgrade", (req, socket, head) => {
     const url = new URL(req.url || "/", "http://relay.local");
     if (url.pathname !== "/stream") { socket.destroy(); return; }
-    if (!config.relayToken || !tokenOk(req, config.relayToken)) {
+    const ip = req.socket?.remoteAddress;
+    if (!limiter.allow(ip) || limiter.authBlocked(ip)) {
+      socket.write("HTTP/1.1 429 Too Many Requests\r\nConnection: close\r\n\r\n");
+      socket.destroy();
+      return;
+    }
+    if (!config.relayToken) { // unconfigured is 503, same as HTTP routes
+      socket.write("HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n");
+      socket.destroy();
+      return;
+    }
+    if (!tokenOk(req, config.relayToken)) {
+      limiter.authFailed(ip);
       socket.write("HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n");
       socket.destroy();
       return;
@@ -142,17 +200,34 @@ export async function attachWebSocket({ httpServer, hub, finnhub, config, WebSoc
   return wss;
 }
 
-export async function start(env = process.env) {
+export async function start(env = process.env, { exit = (code) => process.exit(code) } = {}) {
   const config = readConfig(env);
-  const { httpServer, finnhub, hub } = createRelayServer({ config });
-  await attachWebSocket({ httpServer, hub, finnhub, config });
+  const { httpServer, finnhub, hub, rateLimiter } = createRelayServer({ config });
+  const wss = await attachWebSocket({ httpServer, hub, finnhub, config, rateLimiter });
   finnhub.start();
-  await new Promise((resolve) => httpServer.listen(config.port, "0.0.0.0", resolve));
+  await new Promise((resolve, reject) => {
+    httpServer.once("error", reject); // e.g. EADDRINUSE must not hang/crash bare
+    httpServer.listen(config.port, "0.0.0.0", resolve);
+  });
   console.log(`mti6-ws-relay listening port=${config.port} symbols=${config.symbols.length} finnhubConfigured=${Boolean(config.finnhubKey)} relayTokenConfigured=${Boolean(config.relayToken)} truth=${finnhub.status().connectionTruth}`);
-  const shutdown = () => { finnhub.stop(); hub.close(); httpServer.close(() => process.exit(0)); };
+  let shuttingDown = false;
+  const shutdown = () => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    finnhub.stop();
+    hub.close();
+    // Downstream WS + keep-alive sockets would otherwise hold
+    // httpServer.close() open past Railway's SIGTERM grace period.
+    for (const ws of wss.clients || []) { try { ws.terminate(); } catch { /* gone */ } }
+    try { wss.close(); } catch { /* already closed */ }
+    const force = setTimeout(() => exit(0), 5_000);
+    force.unref?.();
+    httpServer.close(() => { clearTimeout(force); exit(0); });
+    httpServer.closeAllConnections?.();
+  };
   process.on("SIGTERM", shutdown);
   process.on("SIGINT", shutdown);
-  return { httpServer, finnhub, hub, config };
+  return { httpServer, finnhub, hub, config, wss, shutdown };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

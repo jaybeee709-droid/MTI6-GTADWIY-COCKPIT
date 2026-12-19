@@ -5,7 +5,7 @@ import { envelope, isPlainObject, unknownKey, UPSTREAM_TIMEOUT_MS } from "./mti6
 const fail=(s,c,m,st,extra)=>envelope(false,s,null,{code:c,message:m,...(extra||{})},st);
 const timeoutSignal=()=>typeof AbortSignal!=="undefined"&&typeof AbortSignal.timeout==="function"?AbortSignal.timeout(UPSTREAM_TIMEOUT_MS):undefined;
 const validPk=(t)=>typeof t==="string"&&/^pk\.[A-Za-z0-9_-]{8,}$/.test(t.trim());
-const retryAfterOf=(r)=>{const v=r&&r.headers&&typeof r.headers.get==="function"?Number(r.headers.get("retry-after")):NaN;return Number.isFinite(v)&&v>0?{retryAfterSec:v}:undefined;};
+const retryAfterOf=(r)=>{const v=r&&r.headers&&typeof r.headers.get==="function"?Number(r.headers.get("retry-after")):NaN;return Number.isFinite(v)&&v>0?{retryAfterSec:Math.min(Math.ceil(v),86400)}:undefined;};
 export const readMapboxNvidiaEnv=(env={})=>({
   mapbox: validPk(env.MTI6_MAPBOX_PUBLIC_TOKEN)?env.MTI6_MAPBOX_PUBLIC_TOKEN.trim():null,
   nvidia: typeof env.MTI6_NVIDIA_API_KEY==="string"&&env.MTI6_NVIDIA_API_KEY.trim()?env.MTI6_NVIDIA_API_KEY.trim():null,
@@ -23,7 +23,12 @@ export async function handleMapboxGeocode(payload,token,fetchImpl=fetch){
   if(r.status===429)return fail("mapbox","QUOTA","Mapbox quota/rate limit; hard stop, no retry.",429,retryAfterOf(r));
   if(!r.ok)return fail("mapbox","UPSTREAM_ERROR","Mapbox returned an error.",502);
   let d;try{d=await r.json();}catch{return fail("mapbox","UPSTREAM_ERROR","Mapbox returned invalid data.",502);}
-  return envelope(true,"mapbox",{state:"TEMPORARY_RESULT",storage:"temporary-no-store",cache:false,attribution:{text:"© Mapbox © OpenStreetMap",logoRequiredOnMap:true,improveThisMapLink:true,renderOnlyOnMapboxMap:true,upstream:typeof d?.attribution==="string"?d.attribution.slice(0,200):null},features:Array.isArray(d?.features)?d.features.slice(0,limit):[]},null,200);
+  const tok=token.trim();
+  const features=(Array.isArray(d?.features)?d.features:[]).filter((f)=>isPlainObject(f)&&!JSON.stringify(f).includes(tok)).slice(0,limit);
+  const upstreamAttr=typeof d?.attribution==="string"&&!d.attribution.includes(tok)?d.attribution.slice(0,200):null;
+  const res=envelope(true,"mapbox",{state:features.length?"TEMPORARY_RESULT":"NO_DATA",storage:"temporary-no-store",cache:false,attribution:{text:"© Mapbox © OpenStreetMap",logoRequiredOnMap:true,improveThisMapLink:true,renderOnlyOnMapboxMap:true,upstream:upstreamAttr},features},null,200);
+  res.headers.set("cache-control","no-store");
+  return res;
 }
 export const NVIDIA_MODELS=["meta/llama-3.1-8b-instruct"];
 export const NVIDIA_MAX_TOTAL_CONTENT=24000;
@@ -37,8 +42,9 @@ export async function handleNvidiaChat(payload,key,fetchImpl=fetch){
   if(total>NVIDIA_MAX_TOTAL_CONTENT)return fail("nvidia","INVALID_REQUEST","Total message content exceeds 24000 chars.",400);
   const maxTokens=payload.maxTokens===undefined?256:payload.maxTokens;
   if(!Number.isInteger(maxTokens)||maxTokens<1||maxTokens>256)return fail("nvidia","INVALID_REQUEST","maxTokens 1-256.",400);
-  if(!key)return fail("nvidia","NOT_CONFIGURED","No NVIDIA key configured (MTI6_NVIDIA_API_KEY). NOT_CONNECTED, prototype only.",503);
-  let r;try{r=await fetchImpl("https://integrate.api.nvidia.com/v1/chat/completions",{method:"POST",headers:{Authorization:"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({model,messages:payload.messages,max_tokens:maxTokens,stream:false,temperature:0}),signal:timeoutSignal()});}catch{return fail("nvidia","UPSTREAM_ERROR","NVIDIA could not be reached.",502);}
+  const apiKey=typeof key==="string"?key.trim():"";
+  if(!apiKey)return fail("nvidia","NOT_CONFIGURED","No NVIDIA key configured (MTI6_NVIDIA_API_KEY). NOT_CONNECTED, prototype only.",503);
+  let r;try{r=await fetchImpl("https://integrate.api.nvidia.com/v1/chat/completions",{method:"POST",headers:{Authorization:"Bearer "+apiKey,"Content-Type":"application/json"},body:JSON.stringify({model,messages:payload.messages,max_tokens:maxTokens,stream:false,temperature:0}),signal:timeoutSignal()});}catch{return fail("nvidia","UPSTREAM_ERROR","NVIDIA could not be reached.",502);}
   if(r.status===429||r.status===402)return fail("nvidia","QUOTA","NVIDIA quota; hard stop.",r.status,retryAfterOf(r));
   if(r.status===401||r.status===403)return fail("nvidia","AUTH_REJECTED","NVIDIA rejected key.",r.status);
   if(r.status===404)return fail("nvidia","NOT_FOUND","NVIDIA model/endpoint not found.",404);
@@ -46,7 +52,7 @@ export async function handleNvidiaChat(payload,key,fetchImpl=fetch){
   let d;try{d=await r.json();}catch{return fail("nvidia","UPSTREAM_ERROR","NVIDIA returned invalid data.",502);}
   const choice=d?.choices?.[0];
   const reply=choice?.message?.content;
-  const num=(v)=>Number.isFinite(v)&&v>=0?Math.floor(v):null;
+  const num=(v)=>Number.isFinite(v)&&v>=0&&v<=1000000?Math.floor(v):null;
   const usage=isPlainObject(d?.usage)?{promptTokens:num(d.usage.prompt_tokens),completionTokens:num(d.usage.completion_tokens),totalTokens:num(d.usage.total_tokens)}:null;
-  return envelope(true,"nvidia",{state:typeof reply==="string"&&reply.trim()?"REPLY":"NO_DATA",label:"PROTOTYPE_NOT_LIVE_VERIFIED",reply:typeof reply==="string"&&reply.trim()?reply.slice(0,8000):null,model:typeof d?.model==="string"?d.model:model,finishReason:typeof choice?.finish_reason==="string"?choice.finish_reason.slice(0,64):null,usage},null,200);
+  return envelope(true,"nvidia",{state:typeof reply==="string"&&reply.trim()?"REPLY":"NO_DATA",label:"PROTOTYPE_NOT_LIVE_VERIFIED",reply:typeof reply==="string"&&reply.trim()?reply.slice(0,8000):null,model:NVIDIA_MODELS.includes(d?.model)?d.model:model,finishReason:typeof choice?.finish_reason==="string"?choice.finish_reason.slice(0,64):null,usage},null,200);
 }

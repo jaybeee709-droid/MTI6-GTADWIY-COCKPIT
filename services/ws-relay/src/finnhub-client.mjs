@@ -7,7 +7,7 @@
 // Free plan: 50 symbols max, 1 connection per key.
 // Read-only observation only. No order/trade/execution surface exists here.
 import { backoffDelayMs, CircuitBreaker } from "./backoff.mjs";
-import { connectionTruth, symbolTruth, ageMs, TRUTH } from "./truth.mjs";
+import { connectionTruth, symbolTruth, ageMs, TRUTH, FUTURE_SKEW_MS } from "./truth.mjs";
 import { MAX_UPSTREAM_SYMBOLS } from "./symbols.mjs";
 
 export const FINNHUB_WS_URL = "wss://ws.finnhub.io";
@@ -70,6 +70,11 @@ export class FinnhubClient {
   get configured() { return Boolean(this.apiKey); }
 
   start() {
+    // Idempotent: a second start must never open a second upstream
+    // socket (Finnhub free = 1 connection/key; self-inflicted 429).
+    if (!this.stopped && (this.socket || this._reconnectTimer)) {
+      return { started: false, truth: this.status().connectionTruth, alreadyStarted: true };
+    }
     this.stopped = false;
     if (!this.configured) { this._emitState(); return { started: false, truth: TRUTH.NOT_CONFIGURED }; }
     if (this.symbols.length === 0) { this._emitState(); return { started: false, truth: TRUTH.NO_DATA }; }
@@ -119,6 +124,8 @@ export class FinnhubClient {
       this.socketOpen = true;
       this.everConnected = true;
       this.attempt = 0;
+      this.lastError = null; // stale error must not ride a LIVE status
+      this._pendingRateLimit = false;
       this.lastMessageAt = this.now();
       this.breaker.recordSuccess();
       for (const symbol of this.symbols) {
@@ -211,19 +218,26 @@ export class FinnhubClient {
     }
     if (msg?.type !== "trade" || !Array.isArray(msg.data)) return;
     const receivedAt = this.now();
-    for (const t of msg.data) {
+    // Bound one batch: an unbounded data[] is a CPU/memory lever.
+    if (msg.data.length > 1000) this.droppedTrades += msg.data.length - 1000;
+    for (const t of msg.data.slice(0, 1000)) {
       const symbol = typeof t?.s === "string" ? t.s.toUpperCase() : null;
       const price = typeof t?.p === "number" && Number.isFinite(t.p) ? t.p : null;
       const tradeTs = typeof t?.t === "number" && Number.isFinite(t.t) ? t.t : null;
-      if (!symbol || price === null || tradeTs === null || !this.symbols.includes(symbol)) {
+      // price<=0 is never a trade; a far-future tradeTs would poison
+      // `latest` and make every real trade look out-of-order forever.
+      if (!symbol || price === null || price <= 0 || tradeTs === null
+          || tradeTs <= 0 || tradeTs > receivedAt + FUTURE_SKEW_MS
+          || !this.symbols.includes(symbol)) {
         this.droppedTrades += 1;
         continue;
       }
       const sample = {
         symbol, price,
-        volume: typeof t.v === "number" ? t.v : null,
+        volume: typeof t.v === "number" && Number.isFinite(t.v) && t.v >= 0 ? t.v : null,
         tradeTs, receivedAt,
-        conditions: Array.isArray(t.c) ? t.c.slice(0, 8) : [],
+        conditions: Array.isArray(t.c)
+          ? t.c.filter((c) => typeof c === "string").slice(0, 8) : [],
       };
       const prev = this.latest.get(symbol);
       if (prev && tradeTs < prev.tradeTs) { this.outOfOrderTrades += 1; continue; }
