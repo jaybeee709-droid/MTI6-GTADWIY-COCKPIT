@@ -75,6 +75,13 @@ if (ASSET_FILES.some((f) => /^world-.*\.js$/.test(f))) {
     format: 'iife',
     outfile: SMOKE_BUNDLE_FILE,
     logLevel: 'silent',
+    // Bundle-headroom lane: the WalletConnect SDK is a
+    // standalone public asset loaded by absolute specifier
+    // only on CONNECT WALLET tap (never in smoke). Mark it
+    // external so terser reduce_vars may inline the
+    // specifier const in the shipped chunk; previously
+    // reduce_vars was disabled bundle-wide for this.
+    external: ['/walletconnect-provider.js'],
   });
   BUNDLE = '__smoke-bundle.js';
 }

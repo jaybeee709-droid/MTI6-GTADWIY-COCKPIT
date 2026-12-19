@@ -11,6 +11,7 @@ const mobile = readFileSync('mobile/src/components/SurveysWalkthroughPanel.tsx',
 const earnings = readFileSync('src/worlds/EarningsWorld.tsx', 'utf8');
 const mobileEarnings = readFileSync('mobile/src/screens/EarningsScreen.tsx', 'utf8');
 const registry = readFileSync('packages/knowledge-data/src/surveys-walkthrough.ts', 'utf8');
+const doc = readFileSync('docs/SURVEYS-WALKTHROUGH-2026-12-19.md', 'utf8');
 
 check('rank-4 pick derived: DISCOVERED never VERIFIED, surveys playbook, HIGH/LOW',
   M.SURVEYS_SOURCE.truth === 'DISCOVERED'
@@ -126,5 +127,22 @@ check('mobile parity mounted, touch.min, same registry, A14 + UNKNOWN stated',
   && mobile.includes('touch.min') && mobile.includes('surveys-walkthrough')
   && mobile.includes('SURVEYS_GALAXY_A14') && mobile.includes('UNKNOWN')
   && !/#32D74B|#FF3B30/i.test(mobile));
+
+check('mobile parity depth: laws, provenance, intel evidence, full risk locks, switch warning',
+  mobile.includes('SURVEYS_LAWS') && mobile.includes('SURVEYS_PROVENANCE')
+  && mobile.includes('intel.components[k].evidence')
+  && mobile.includes('r.rule') && mobile.includes('r.downside')
+  && mobile.includes('SURVEYS_PAYOUT_COPY.switchWarning')
+  && mobile.includes('intel.capitalStage.guardrail')
+  && mobile.includes('intel.nextOwnerStep')
+  && mobile.includes('o.badges') && mobile.includes('o.provenance'));
+check('doc: duplicate-check honest, payout-first, Kryptex last, hard lines, counts unchanged',
+  doc.includes('already landed') && doc.includes('not rebuilt')
+  && doc.includes('PICK BEFORE YOU EARN')
+  && doc.includes('Kryptex rank 6 EXPERIMENT LAST')
+  && doc.includes('never answer surveys/screeners as the')
+  && doc.includes('CAN_EXECUTE=false')
+  && doc.includes('Counts unchanged')
+  && doc.includes('NO_DATA') && doc.includes('never $0'));
 
 report();

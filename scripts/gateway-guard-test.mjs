@@ -170,3 +170,118 @@ test("Slice A dispatcher: outcome health recorded after dispatch, guard observe"
   assert.equal(nvidia.http, 503);
   assert.ok(j.data.meters.meters.providers.some((p) => p.provider === "nvidia"));
 });
+
+// --- Gateway hardening (2026-12-19): guard observe, provider
+// truth, SSRF/malformed, NOT_CONNECTED honest. Observe still
+// denies nothing; malformed input never crashes or echoes.
+import { isPrivateOrReservedHost, validSecretBaseUrl } from "../netlify/functions/mti6-proxy-shared.mjs";
+import { classifyOutcome } from "../netlify/functions/mti6-proxy-full.mjs";
+import { parseRelayBase } from "../netlify/functions/mti6-proxy-wsrelay.mjs";
+
+test("hardening: tiers swallowed by a comment are restored", () => {
+  assert.equal(ACTION_TIERS["lifi.earnVaults"], "keyed");
+  assert.equal(ACTION_TIERS["serpapi.search"], "keyed");
+  assert.equal(ACTION_TIERS["nasa.firmsArea"], "keyed");
+  assert.equal(decide({ ...base, action: "serpapi.search", mode: "observe", store: createMemoryStore() }).provider, "serpapi");
+});
+
+test("hardening: unknown actions share one meter bucket, observe allows", () => {
+  const s = createMemoryStore();
+  for (let i = 0; i < 50; i++) {
+    const r = decide({ action: "evil." + i + "x".repeat(200), ipHash: "ip1", now, mode: "observe", store: s });
+    assert.equal(r.allowed, true);
+    assert.equal(r.provider, null);
+  }
+  const day = new Date(now).toISOString().slice(0, 10);
+  assert.equal(s.get(`attempted:unknown-action:${day}`), 50);
+  assert.ok(s.size() < 10, "store keys stay bounded, got " + s.size());
+});
+
+test("hardening: malformed guard input never crashes, never denies in observe", () => {
+  assert.equal(decide().decision, "ALLOW_GUARD_STORE_UNAVAILABLE");
+  assert.equal(decide({ action: "groq.chat", mode: "observe" }).allowed, true);
+  assert.equal(decide({ action: 42, mode: "observe", store: createMemoryStore(), now: NaN, ipHash: {} }).allowed, true);
+  assert.equal(decide({ action: "gateway.ping", mode: "enforce" }).decision, "ALLOW_ALWAYS");
+  const s = createMemoryStore();
+  const r = decide({ action: "groq.chat", ipHash: "y".repeat(5000), now: Infinity, mode: "observe", store: s });
+  assert.equal(r.allowed, true);
+});
+
+test("hardening: malformed budget fails closed in ratecap, would-deny in observe", () => {
+  const budgets = { groq: { perDay: NaN, reservePerDay: -5, perIpPerDay: "x", perMinute: null } };
+  const denied = decide({ ...base, action: "groq.chat", mode: "ratecap", store: createMemoryStore(), budgets });
+  assert.equal(denied.allowed, false);
+  const observed = decide({ ...base, action: "groq.chat", mode: "observe", store: createMemoryStore(), budgets });
+  assert.equal(observed.allowed, true);
+  assert.match(observed.decision, /OBSERVE_WOULD_DENY/);
+});
+
+test("hardening: noteUpstream429 only opens circuits for known providers", () => {
+  const s = createMemoryStore();
+  assert.equal(noteUpstream429(s, "evil-" + "z".repeat(500), 60, now).provider, null);
+  assert.equal(noteUpstream429(null, "groq", 60, now).provider, null);
+  assert.equal(noteUpstream429(s, "groq", NaN, NaN).circuitOpenSec, 900);
+  assert.ok(s.circuitUntil("groq") > Date.now());
+});
+
+test("hardening: SSRF host truth (private/reserved/metadata/mapped)", () => {
+  for (const h of ["127.0.0.1", "10.0.0.5", "172.16.1.1", "192.168.1.1", "169.254.169.254",
+    "100.64.0.1", "0.0.0.0", "localhost", "x.localhost", "svc.local", "a.internal",
+    "metadata.google.com", "[::1]", "[fe80::1]", "[fd00::1]", "[::ffff:7f00:1]",
+    "[64:ff9b::a9fe:a9fe]", "", null, 42])
+    assert.equal(isPrivateOrReservedHost(h), true, String(h));
+  for (const h of ["api.openrouter.ai", "8.8.8.8", "1.1.1.1", "[2606:4700:4700::1111]"])
+    assert.equal(isPrivateOrReservedHost(h), false, h);
+});
+
+test("hardening: secret base URLs validated (STAR/relay/control-plane shape)", () => {
+  assert.equal(validSecretBaseUrl("https://openrouter.ai/api/v1"), "https://openrouter.ai/api/v1");
+  assert.equal(validSecretBaseUrl("https://openrouter.ai/api/v1/"), "https://openrouter.ai/api/v1");
+  for (const u of ["http://openrouter.ai/api/v1", "https://169.254.169.254/latest",
+    "https://127.0.0.1/admin", "https://user:pass@openrouter.ai", "https://openrouter.ai/?k=1",
+    "https://openrouter.ai/#f", "not a url", "", null, "ftp://openrouter.ai"])
+    assert.equal(validSecretBaseUrl(u), null, String(u));
+  assert.equal(validSecretBaseUrl("http://127.0.0.1:8787", { allowLoopbackHttp: true }), "http://127.0.0.1:8787");
+  assert.equal(validSecretBaseUrl("http://127.0.0.1:8787"), null);
+  assert.ok(parseRelayBase("https://169.254.169.254").error);
+  assert.ok(parseRelayBase("https://metadata.google.com").error);
+  assert.ok(!parseRelayBase("https://relay.example.test").error);
+});
+
+test("hardening: NOT_CONNECTED stays distinct from NOT_CONFIGURED", () => {
+  assert.equal(classifyOutcome({ errorCode: "NOT_CONFIGURED" }).outcome, "NOT_CONFIGURED");
+  assert.equal(classifyOutcome({ errorCode: "NOT_CONNECTED" }).outcome, "NOT_CONNECTED");
+  assert.equal(classifyOutcome({ errorCode: "NOT_CONNECTED" }).creditsEligible, false);
+});
+
+test("hardening: dispatcher malformed envelope + provider truth", async () => {
+  const handler = (await import("../netlify/functions/mti6-proxy.mjs")).default;
+  const post = (body) => handler(new Request("http://x/api/mti6", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: typeof body === "string" ? body : JSON.stringify(body),
+  }));
+  assert.equal((await post([1, 2])).status, 400); // body not an object
+  assert.equal((await post('"gateway.ping"')).status, 400);
+  assert.equal((await post({ action: "gateway.ping", payload: "x" })).status, 400);
+  assert.equal((await post({ action: "gateway.ping", payload: [] })).status, 400);
+  const extra = await post({ action: "gateway.ping", secretShapedKeyName: 1 });
+  assert.equal(extra.status, 400);
+  assert.ok(!(await extra.text()).includes("secretShapedKeyName"), "key name never echoed");
+  const badAction = await post({ action: "x".repeat(500) });
+  assert.equal(badAction.status, 400);
+  assert.ok(!(await badAction.text()).includes("xxxx"), "action value never echoed");
+  assert.equal((await post({ action: "gateway.ping" })).status, 200);
+  // Byte-accurate cap: 40k two-byte chars = 80k bytes > 64KiB.
+  const big = await post({ action: "gateway.ping", payload: { pad: "é".repeat(40000) } });
+  assert.equal(big.status, 413);
+  const st = await (await post({ action: "gateway.status" })).json();
+  assert.equal(st.data.guard.mode, "observe");
+  assert.equal(st.data.guard.observeOnly, true);
+  assert.equal(st.data.providerTruth.adsb.basis, "KEYLESS_WIRED");
+  assert.equal(st.data.providerTruth.adsb.connection, "NOT_CONNECTED");
+  assert.equal(st.data.providerTruth.adsb.probedByThisCall, false);
+  assert.equal(st.data.providerTruth.arrowspace.configured, false);
+  assert.equal(st.data.providerTruth.arrowspace.basis, "ENV_ABSENT");
+  for (const row of Object.values(st.data.providerTruth))
+    assert.equal(row.connection, "NOT_CONNECTED", "status probes nothing upstream");
+});

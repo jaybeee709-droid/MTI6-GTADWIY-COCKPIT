@@ -141,5 +141,27 @@ check('every persisted session store carries a measured persistence caption',
   && read('mobile/src/components/PersistenceCaption.tsx').includes('PERSISTED_NATIVE')
   && read('mobile/src/components/StarPanel.tsx').includes('threadStore.state'));
 
+// 2026-12-19 sweep: newest web surfaces (Paper Arena/fair scorecard,
+// World Feeds) were web-only; canonical modules moved to shared home.
+check('paper arena + world feeds canonical in shared home, src shims re-export',
+  read('src/paper-dex-arena.ts').includes("packages/knowledge-data/src/paper-dex-arena")
+  && read('src/fair-scorecard.ts').includes("packages/knowledge-data/src/fair-scorecard")
+  && read('src/world-feeds-registry.ts').includes("packages/knowledge-data/src/world-feeds-registry")
+  && read('packages/knowledge-data/src/paper-dex-arena.ts').includes('CoinGecko via preview proxy'));
+check('mobile paper arena mounted in Crypto World, PAPER ONLY, intel wired, no execution surface',
+  read('mobile/src/screens/CryptoWorldScreen.tsx').includes('<PaperArenaPanel />')
+  && read('mobile/src/components/PaperArenaPanel.tsx').includes('PAPER ONLY')
+  && read('mobile/src/components/PaperArenaPanel.tsx').includes('rankIntel')
+  && read('mobile/src/components/PaperArenaPanel.tsx').includes('NO_DATA unranked')
+  && read('mobile/src/components/PaperArenaPanel.tsx').includes('PersistenceCaption')
+  && !/signTransaction|sendTransaction|eth_send|privateKey|mnemonic/i
+    .test(read('mobile/src/components/PaperArenaPanel.tsx')));
+check('mobile world feeds mounted in GTADWIY, public only, intel context, fetches nothing',
+  read('mobile/src/screens/GtadwiyScreen.tsx').includes('<WorldFeedsPanel />')
+  && read('mobile/src/components/WorldFeedsPanel.tsx').includes('PUBLIC ONLY')
+  && read('mobile/src/components/WorldFeedsPanel.tsx').includes('NO_FEED')
+  && read('mobile/src/components/WorldFeedsPanel.tsx').includes('rankIntel')
+  && !/fetch\(|Linking/.test(read('mobile/src/components/WorldFeedsPanel.tsx')));
+
 console.log(`\n${pass}/${pass + fail} checks passed`);
 process.exit(fail ? 1 : 0);

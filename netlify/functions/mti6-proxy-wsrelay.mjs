@@ -23,7 +23,7 @@
 //     noted in relay audits: socket LIVE + stale rows != LIVE).
 //   - Prices are observation only; execution DISABLED; no order,
 //     sign, send, or subscribe surface is exposed to callers.
-import { envelope, isPlainObject, unknownKey } from "./mti6-proxy-shared.mjs";
+import { envelope, isPlainObject, unknownKey, validSecretBaseUrl } from "./mti6-proxy-shared.mjs";
 
 export const WS_RELAY_ACTION = "finnhub.wsSnapshot";
 export const WS_RELAY_TIMEOUT_MS = 4000;
@@ -48,22 +48,15 @@ const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 // ever leave this module): { url: MTI6_WS_RELAY_URL,
 // token: MTI6_WS_RELAY_TOKEN }. Returns a URL or { error }.
 export function parseRelayBase(rawUrl) {
-  let url;
-  try { url = new URL(String(rawUrl || "").trim()); } catch {
-    return { error: "MTI6_WS_RELAY_URL is not a valid URL." };
+  // The relay bearer token is sent to this URL: https to a
+  // public host only (loopback http for local dev), no embedded
+  // credentials/query/fragment, never a private/metadata host.
+  const valid = validSecretBaseUrl(
+    typeof rawUrl === "string" ? rawUrl : "", { allowLoopbackHttp: true });
+  if (!valid) {
+    return { error: "MTI6_WS_RELAY_URL must be an https public base URL (http only for localhost; no credentials, query, fragment, or private/metadata host)." };
   }
-  const local = url.hostname === "localhost" || url.hostname === "127.0.0.1";
-  if (url.protocol !== "https:" && !(local && url.protocol === "http:")) {
-    return { error: "MTI6_WS_RELAY_URL must be https (http only for localhost)." };
-  }
-  if (url.username || url.password) {
-    return { error: "MTI6_WS_RELAY_URL must not embed credentials." };
-  }
-  if (url.search || url.hash) {
-    return { error: "MTI6_WS_RELAY_URL must be a bare base URL (no query/fragment)." };
-  }
-  url.pathname = url.pathname.replace(/\/+$/, "");
-  return { url };
+  return { url: new URL(valid) };
 }
 
 function validateSymbols(payload) {

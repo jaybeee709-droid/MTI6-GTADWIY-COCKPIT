@@ -259,7 +259,7 @@ check('coarse floor: range/color/file 44px; checkbox/radio label is the target',
   css.includes("button, a[href], [role='button'] { min-height: 44px; min-width: 44px; }"));
 check('selection + translucent windows respect contrast preferences',
   css.includes('color: var(--mti6-text, #ffffff)') &&
-  (css.match(/\.mti6-float-win \{ opacity: 1 !important; \}/g) ?? []).length === 2);
+  (css.match(/\.mti6-float-win \{ opacity: 1 !important; \}/g) ?? []).length >= 2); // >=2: contrast-more + forced-colors + user contrast toggle (2026-12-19)
 const modalFiles = walk(path.join(ROOT, 'src'))
   .filter((f) => /aria-modal[=:]/.test(readFileSync(f, 'utf8')));
 check(`every aria-modal file handles Escape + is labelled (${modalFiles.length} files)`,

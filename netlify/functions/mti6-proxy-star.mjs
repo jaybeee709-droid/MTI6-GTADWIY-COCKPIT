@@ -352,11 +352,18 @@ export async function callGemini(apiKey, messages, opts = {}) {
 export async function handleStarChat(payload, keys, config) {
   const validated = validateStarChat(payload);
   if (validated.error) return validated.error;
-  if (!keys.openrouter && !keys.anthropic && !keys.gemini) {
-    return starFail("NOT_CONFIGURED", "No STAR AI key is configured on the server (Netlify MTI6_STAR_API_KEY, ANTHROPIC_API_KEY, or GEMINI_API_KEY). STAR stays in demo mode.", 503);
+  const openrouterUsable = Boolean(keys.openrouter && config &&
+    typeof config.baseUrl === "string" && config.baseUrl.length > 0);
+  if (!openrouterUsable && !keys.anthropic && !keys.gemini) {
+    return starFail("NOT_CONFIGURED", keys.openrouter
+      ? "MTI6_STAR_BASE_URL is not a valid https public base URL; the STAR key was not sent anywhere. STAR stays in demo mode."
+      : "No STAR AI key is configured on the server (Netlify MTI6_STAR_API_KEY, ANTHROPIC_API_KEY, or GEMINI_API_KEY). STAR stays in demo mode.", 503);
   }
   let lastStatus = null;
-  if (keys.openrouter) {
+  // baseUrl is validated server-side (https public host only);
+  // an invalid override means the OpenRouter leg is NOT_CONFIGURED
+  // and the key is never sent to an unvalidated origin.
+  if (keys.openrouter && config && typeof config.baseUrl === "string" && config.baseUrl.length > 0) {
     const result = await callStar(config, validated.messages);
     if (result.ok) {
       return envelope(true, "star", { reply: result.reply, model: result.model, provider: "openrouter" }, null, 200);

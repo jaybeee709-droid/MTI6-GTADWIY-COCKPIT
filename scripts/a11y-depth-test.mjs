@@ -1,0 +1,48 @@
+/* A11y depth (2026-12-19): big readable / read-to-me / 44px /
+ * contrast / one-tap. Pure logic executed via esbuild transform;
+ * CSS + bar wiring pinned statically. No rendered claim. */
+import { readFileSync } from 'node:fs';
+import { transformSync } from 'esbuild';
+let pass = 0, fail = 0;
+const check = (name, ok, d = '') => { console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${ok || !d ? '' : ` — ${d}`}`); ok ? pass++ : fail++; };
+const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+
+const src = read('src/a11y-depth.ts');
+const js = transformSync(src, { loader: 'ts', format: 'esm' }).code;
+const mod = await import(`data:text/javascript,${encodeURIComponent(js)}`);
+check('corrupt prefs fall back to defaults (never guessed ON)',
+  JSON.stringify(mod.parseA11yPrefs('{bad')) === JSON.stringify(mod.A11Y_DEFAULTS) &&
+  mod.parseA11yPrefs('{"bigText":9,"contrast":"yes"}').bigText === 0 &&
+  mod.parseA11yPrefs('{"bigText":9,"contrast":"yes"}').contrast === false);
+check('valid prefs parse exactly',
+  JSON.stringify(mod.parseA11yPrefs('{"bigText":2,"contrast":true,"bigTargets":true}')) ===
+  '{"bigText":2,"contrast":true,"bigTargets":true}');
+const chunks = mod.chunkForSpeech(`One. ${'word '.repeat(120)}Done!`);
+check('speech chunking: sentences kept, long run split <=220',
+  chunks[0] === 'One.' && chunks.every((c) => c.length <= 220) && chunks.at(-1).endsWith('Done!'));
+check('speech chunking: empty is empty (honest nothing-to-read)',
+  mod.chunkForSpeech('   ').length === 0);
+check('canSpeak false without browser speech (no fake read-to-me)', mod.canSpeak() === false);
+
+const css = read('src/index.css');
+check('44px height floor every pointer; 56px big-targets mode',
+  css.includes("button, a[href], [role='button'] { min-height: 44px; }") &&
+  css.includes("[data-a11y-targets]") && css.includes('min-height: 56px; min-width: 56px'));
+check('big text: rem scale + 8-11px floor at both levels',
+  css.includes("[data-a11y-text='1'] { font-size: 18px; }") &&
+  css.includes("[data-a11y-text='2'] { font-size: 20px; }") &&
+  css.includes('.text-\\[10px\\]') && css.includes('font-size: 15px !important'));
+check('user high contrast independent of OS setting',
+  css.includes("[data-a11y-contrast]") && css.includes('text-slate-'));
+const bar = read('src/A11yBar.tsx');
+check('one-tap bar: 56px text buttons, aria-pressed/expanded, live status',
+  bar.includes('minHeight: 56') && bar.includes('aria-pressed') &&
+  bar.includes('aria-expanded={open}') && bar.includes('aria-live="polite"') &&
+  bar.includes('Read to me') && bar.includes('Stop reading'));
+check('read-to-me honest when unavailable/empty',
+  bar.includes('not available in this browser') && bar.includes('Nothing on this screen to read'));
+const main = read('src/main.tsx');
+check('bar mounted at root (owner lock included), prefs pre-paint',
+  main.includes('<A11yBar />') && main.includes('applyA11yPrefs(loadA11yPrefs())'));
+console.log(`\na11y-depth: ${pass} pass, ${fail} fail`);
+process.exit(fail ? 1 : 0);

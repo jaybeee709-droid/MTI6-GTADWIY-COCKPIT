@@ -2,8 +2,8 @@
  * PAPER only, fake prices, no network. Covers lane16 audit P2-5 fill
  * surface, P2-7 scorecard integrity, P3 observation-frequency marks. */
 import assert from 'node:assert/strict';
-import * as A from '../src/paper-dex-arena.ts';
-import { fairScore, rankScores } from '../src/fair-scorecard.ts';
+import * as A from '../packages/knowledge-data/src/paper-dex-arena.ts';
+import { fairScore, rankScores } from '../packages/knowledge-data/src/fair-scorecard.ts';
 let n = 0; const check = (name, fn) => { fn(); n += 1; console.log(`ok ${n} - ${name}`); };
 const NOW = new Date('2026-12-19T06:00:00Z');
 const live = (s, p, src = 'Coinbase') => ({ [s]: { symbol: s, price: p, source: src, status: 'LIVE', fetchedAt: NOW.getTime() } });

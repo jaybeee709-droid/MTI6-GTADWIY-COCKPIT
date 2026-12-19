@@ -48,7 +48,7 @@ t(A.arenaRecord(arena[0],8,'flash research','c1').duplicate===true&&arena[0].act
 A.arenaRecord(arena[0],8,'again','c2'); t(arena[0].score===1,'same activity new cycle no coverage farm');
 t(/STAR/.test(A.starQuery(arena)),'star query records');
 console.log(`tribe-arena: ${n}/${n} passed`);
-import { fairScore, SCORECARD_RULES } from '../src/fair-scorecard.ts';
+import { fairScore, SCORECARD_RULES } from '../packages/knowledge-data/src/fair-scorecard.ts';
 const sc=fairScore({name:'STAR',grossUsd:10,feesUsd:1,gasUsd:1,slippageUsd:1,exitCostsUsd:1,peakUsd:60,troughUsd:54,decisions:10,goodDecisions:8,capitalUsedUsd:50,activitiesCovered:0,activityIds:[1,1,2,99]});
 t(sc.netUsd===6&&sc.drawdownPct===10&&sc.activitiesCovered===2&&sc.label==='PAPER','fair net exit+distinct');
 const nodata=fairScore({name:'X',grossUsd:0,feesUsd:0,gasUsd:0,slippageUsd:0,peakUsd:50,troughUsd:50,decisions:0,goodDecisions:0,capitalUsedUsd:50,activitiesCovered:60});
@@ -57,7 +57,7 @@ for(const bad of [{grossUsd:NaN},{feesUsd:-1},{goodDecisions:99},{activitiesCove
   t(fairScore({name:'X',grossUsd:1,feesUsd:0,gasUsd:0,slippageUsd:0,peakUsd:50,troughUsd:50,decisions:1,goodDecisions:1,capitalUsedUsd:50,activitiesCovered:1,...bad}).total===null,'fair invalid NO_DATA');
 const loser=(trough)=>fairScore({name:'L',grossUsd:-10,feesUsd:0,gasUsd:0,slippageUsd:0,peakUsd:50,troughUsd:trough,decisions:1,goodDecisions:0,capitalUsedUsd:50,activitiesCovered:0}).total;
 t(loser(0)<loser(40),'drawdown never rewards loser'); // trough<=end equity $40 (lane16 bracket)
-import { rankScores } from '../src/fair-scorecard.ts';
+import { rankScores } from '../packages/knowledge-data/src/fair-scorecard.ts';
 const mk=(name,arena='A')=>fairScore({name,arena,grossUsd:5,feesUsd:0,gasUsd:0,slippageUsd:0,peakUsd:55,troughUsd:50,decisions:2,goodDecisions:1,capitalUsedUsd:50,activitiesCovered:6});
 const ranked=rankScores([mk('B'),mk('A'),mk('C','B'),nodata]);
 t(ranked[0].rank===1&&ranked[1].rank===1&&ranked.every(x=>x.arena==='B'||x.status==='NO_DATA'?x.rank===null:true),'ties share, B/NO_DATA unranked');

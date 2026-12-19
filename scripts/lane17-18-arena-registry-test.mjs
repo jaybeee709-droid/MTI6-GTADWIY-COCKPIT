@@ -2,7 +2,7 @@
 // PAPER only, executed:false, flash HALTED, $10 cap, L3 Daniel+signature.
 import assert from 'node:assert/strict';
 import * as S from '../src/session-policy.ts';
-import * as A from '../src/paper-dex-arena.ts';
+import * as A from '../packages/knowledge-data/src/paper-dex-arena.ts';
 import { validateSessionPolicy as V, STRATEGY_META } from '../netlify/functions/mti6-proxy-session-policy.mjs';
 import { SUB_ACTIVITIES, SUB_TABLE } from '../netlify/functions/mti6-registry-validator.mjs';
 let n=0; const ok=(c,m)=>{assert.ok(c,m);n++;};

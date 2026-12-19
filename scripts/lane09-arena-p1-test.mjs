@@ -2,7 +2,7 @@
  * Covers arena-lane16 P1-1 persisted tamper, P1-2 oracle fail-open,
  * P1-3 pre-trade risk caps. Run: node scripts/lane09-arena-p1-test.mjs */
 import assert from 'node:assert/strict';
-import * as A from '../src/paper-dex-arena.ts';
+import * as A from '../packages/knowledge-data/src/paper-dex-arena.ts';
 import * as S from '../src/session-policy.ts';
 import { validateSessionPolicy } from '../netlify/functions/mti6-proxy-session-policy.mjs';
 

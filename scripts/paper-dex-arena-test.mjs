@@ -3,7 +3,7 @@
  * net-of-cost PnL, leaderboard/log, and no execution surface. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import * as A from '../src/paper-dex-arena.ts';
+import * as A from '../packages/knowledge-data/src/paper-dex-arena.ts';
 
 let n = 0;
 const check = (name, fn) => { fn(); n += 1; console.log(`ok ${n} - ${name}`); };
@@ -100,7 +100,7 @@ check('leaderboard: only real decisions rank, ties share rank', () => {
 });
 
 check('no execution surface in engine or panel', () => {
-  for (const f of ['../src/paper-dex-arena.ts', '../src/worlds/PaperDexArenaPanel.tsx']) {
+  for (const f of ['../packages/knowledge-data/src/paper-dex-arena.ts', '../src/worlds/PaperDexArenaPanel.tsx']) {
     const s = readFileSync(new URL(f, import.meta.url), 'utf8');
     assert.doesNotMatch(s, /signTransaction|sendTransaction|eth_send|privateKey|mnemonic|walletconnect/i, f);
     assert.match(s, /PAPER ONLY|PAPER only/, f);

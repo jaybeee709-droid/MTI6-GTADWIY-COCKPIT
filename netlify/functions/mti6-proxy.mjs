@@ -149,7 +149,7 @@
 // Services email vs the owner's address) and never touches this file.
 
 import { createHash, timingSafeEqual } from "node:crypto";
-import { envelope, fail, isPlainObject, unknownKey, MAX_BODY_BYTES } from "./mti6-proxy-shared.mjs";
+import { envelope, fail, isPlainObject, unknownKey, MAX_BODY_BYTES, validSecretBaseUrl } from "./mti6-proxy-shared.mjs";
 import { handleTransit } from "./mti6-proxy-transit.mjs";
 import { handleStarChat } from "./mti6-proxy-star.mjs";
 import { handleMarketPrices, handleSimplePrice, handleCoinMarkets, handleCoin, handleMarketChart, handleSearch, handleGeocode } from "./mti6-proxy-pipelines.mjs";
@@ -174,7 +174,7 @@ import { handleRpcFederation } from "./mti6-proxy-rpc.mjs";
 import { handleCmcKeyInfo, handleCmcQuotesLatest, handleCmcListingsLatest, handleCmcGlobalMetrics } from "./mti6-proxy-cmc.mjs";
 import { handleLifiQuote, handleRelayQuote, handleOpenAqLocations, handleNasaFirmsArea } from "./mti6-proxy-freequeue.mjs";
 import { handleGroqChat, handleOpenWeatherCurrent, handleDexPaprikaToken, handleAlphaVantageQuote, handleFinnhubQuote, handleSerpApiSearch } from "./mti6-proxy-newapis.mjs";
-import { handleFinnhubWsSnapshot } from "./mti6-proxy-wsrelay.mjs";
+import { handleFinnhubWsSnapshot, parseRelayBase } from "./mti6-proxy-wsrelay.mjs";
 import { createOutcomeMeter, summarizeFull, buildFullRows, extractOutcomeSignals } from "./mti6-proxy-full.mjs";
 import { handleSovereignPermissions, handleSovereignRoute, handleSovereignHealth, handleSovereignCache, handleSovereignPrices } from "./mti6-proxy-sovereign.mjs";
 import { handleAcquisitionPriority, handleAcquisitionVault, handleAcquisitionHarvesters, handleAcquisitionArchive, handleAcquisitionPolicy, handleAcquisitionCache, handleAcquisitionRefresh } from "./mti6-proxy-acquisition.mjs";
@@ -282,17 +282,13 @@ function readControlPlaneUrl() {
   return typeof v === "string" && v.trim().length > 0 ? v.trim().replace(/\/+$/, "") : null;
 }
 
-// The owner session token is sent to this URL: only https (or
-// loopback http for local development), no embedded credentials,
-// query, or fragment. Anything else fails closed.
+// The owner session token is sent to this URL: only https to a
+// public host (or loopback http for local development), no
+// embedded credentials, query, or fragment. A private/metadata
+// https host fails closed — the token must never be POSTed into
+// an internal address because an env var was mis-set.
 function validControlPlaneUrl(raw) {
-  if (typeof raw !== "string" || raw.trim().length === 0) return null;
-  let url;
-  try { url = new URL(raw.trim()); } catch { return null; }
-  const loopback = url.hostname === "localhost" || url.hostname === "127.0.0.1" || url.hostname === "[::1]";
-  if ((url.protocol !== "https:" && !(url.protocol === "http:" && loopback)) ||
-      url.username || url.password || url.search || url.hash) return null;
-  return url.href.replace(/\/+$/, "");
+  return validSecretBaseUrl(raw, { allowLoopbackHttp: true });
 }
 
 export async function requireOwnerSessionForBrowserFetch(req, deps = {}) {
@@ -411,13 +407,20 @@ function readStarConfig() {
   const apiKey = typeof env.MTI6_STAR_API_KEY === "string" && env.MTI6_STAR_API_KEY.length > 0
     ? env.MTI6_STAR_API_KEY
     : null;
-  const baseUrl = typeof env.MTI6_STAR_BASE_URL === "string" && env.MTI6_STAR_BASE_URL.length > 0
-    ? env.MTI6_STAR_BASE_URL.replace(/\/+$/, "")
+  // The STAR key travels in an Authorization header to baseUrl:
+  // an env override must be https to a public host with no
+  // embedded credentials/query/fragment, or the leg is honestly
+  // NOT_CONFIGURED (never a silent fallback, never key-to-SSRF).
+  const baseUrlRaw = typeof env.MTI6_STAR_BASE_URL === "string" && env.MTI6_STAR_BASE_URL.trim().length > 0
+    ? env.MTI6_STAR_BASE_URL
     : STAR_DEFAULT_BASE_URL;
+  const baseUrl = validSecretBaseUrl(baseUrlRaw);
   const model = typeof env.MTI6_STAR_MODEL === "string" && env.MTI6_STAR_MODEL.length > 0
     ? env.MTI6_STAR_MODEL
     : STAR_DEFAULT_MODEL;
-  return { apiKey, baseUrl, model, configured: apiKey !== null };
+  return { apiKey, baseUrl, model,
+    configured: apiKey !== null && baseUrl !== null,
+    baseUrlInvalid: baseUrl === null };
 }
 
 // Literal env reads (one named variable per provider) so the
@@ -593,7 +596,9 @@ export default async (req) => {
   } catch {
     return fail("INVALID_REQUEST", "Request could not be read.", 400);
   }
-  if (raw.length > MAX_BODY_BYTES) {
+  // Byte-accurate cap: raw.length counts UTF-16 code units, so
+  // multibyte text could exceed MAX_BODY_BYTES on the wire.
+  if (new TextEncoder().encode(raw).length > MAX_BODY_BYTES) {
     return fail("PAYLOAD_TOO_LARGE", "Request is too large.", 413);
   }
 
@@ -604,9 +609,26 @@ export default async (req) => {
     return fail("INVALID_JSON", "Request body must be valid JSON.", 400);
   }
 
-  const action = body && body.action;
+  // Malformed-envelope hardening: the envelope is exactly
+  // {action, payload?} with a plain-object payload. Anything
+  // else is refused BEFORE the guard meters it or any log line
+  // echoes it (an unbounded/secret-shaped action string must
+  // never reach logs or meter keys). Key names are never echoed.
+  if (!isPlainObject(body)) {
+    return fail("INVALID_REQUEST", "Request body must be a JSON object.", 400);
+  }
+  if (unknownKey(body, new Set(["action", "payload"]))) {
+    return fail("INVALID_REQUEST", "Unknown top-level parameter (name never echoed).", 400);
+  }
+  if (body.payload !== undefined && !isPlainObject(body.payload)) {
+    return fail("INVALID_REQUEST", "payload must be an object.", 400);
+  }
+  const action = body.action;
   if (typeof action !== "string" || !action) {
     return fail("MISSING_ACTION", "No MTI6 action was supplied.", 400);
+  }
+  if (!/^[A-Za-z][A-Za-z0-9_.-]{0,63}$/.test(action)) {
+    return fail("INVALID_REQUEST", "action shape refused (value never echoed).", 400);
   }
 
   const authGate = await requireControlPlaneAuth(req);
@@ -685,7 +707,10 @@ export default async (req) => {
         dexpaprika: readNewApiKeys().dexpaprika !== null,
         alphavantage: readNewApiKeys().alphavantage !== null,
         finnhub: readNewApiKeys().finnhub !== null,
-        finnhubWsRelay: readWsRelayConfig().url !== null && readWsRelayConfig().token !== null,
+        // Presence AND a valid public base: an invalid/private
+        // relay URL is NOT_CONFIGURED, never "configured".
+        finnhubWsRelay: readWsRelayConfig().token !== null &&
+          !parseRelayBase(readWsRelayConfig().url || "").error,
         serpapi: readNewApiKeys().serpapi !== null,
         serverBots: true,
         cloudflareDoh: true,
@@ -700,7 +725,28 @@ export default async (req) => {
         providers: ["transitland", "star", "coingecko", "geoapify", "locationiq", "adsb.lol", "nycdot", "gdacs", "caltrans", "maryland", "louisiana", "utah", "windy", "twitch", "frankfurter", "alchemy", "etherscan", "github", "jupiter", "helius", "coinmarketcap", "lifi", "relay", "openaq", "nasa-firms", "groq", "openweather", "dexpaprika", "alphavantage", "finnhub", "serpapi", "sovereign", "acquisition", "netlify-blobs", "cloudflare-doh", "openstreetmap", "arrowspace", "coinbase", "assemblyai", "mapbox", "nvidia"],
         actions: ["gateway.status", "gateway.ping", "transit.stopsNear", "transit.departures", "star.chat", "star.providers", "market.prices", "geo.geocode", "flights.nearby", "cameras.nyc", "disasters.gdacs", "cameras.california", "cameras.maryland", "cameras.louisiana", "cameras.utah", "cameras.windy", "streams.twitch", "crypto.simplePrice", "crypto.coinMarkets", "crypto.coin", "crypto.marketChart", "crypto.search", "appLock.status", "appLock.verify", "browser.fetch", "fx.rates", "onchain.nativeBalance", "github.repoIntel", "solana.jupiterQuote", "solana.balance", "solana.tokenAccounts", "solana.networkStatus", "rpc.federation", "cmc.keyInfo", "cmc.quotesLatest", "cmc.listingsLatest", "cmc.globalMetrics", "lifi.quote", "relay.quote", "openaq.locations", "nasa.firmsArea", "groq.chat", "openweather.current", "dexpaprika.token", "alphavantage.quote", "finnhub.quote", "finnhub.wsSnapshot", "serpapi.search", "sovereign.permissions", "sovereign.route", "sovereign.health", "sovereign.cache", "sovereign.prices", "acquisition.priority", "acquisition.vault", "acquisition.harvesters", "acquisition.archive", "acquisition.policy", "acquisition.cache", "acquisition.refresh", "bots.tick", "bots.serverStatus", "bots.serverRuns", "dns.lookup", "osm.geocode", "osm.reverse", "arrowspace.search", "coinbase.viewOnly", "lifi.earnVaults", "assemblyai.transcribe", "mapbox.geocodeTemporary", "nvidia.chat", "flash.status", "session.policy", "oracle.freshness", "paper.arenaStart", "paper.arenaStatus", "paper.arenaTick"],
         providersConfigured: __providersConfigured,
-        star: { configured: star.configured, model: star.configured ? star.model : null },
+        // Provider truth (2026-12-19): configured is PRESENCE
+        // only — a key in Netlify or a keyless leg wired in code.
+        // It is never connected/live: this status call probes
+        // nothing upstream, so every provider's connection truth
+        // here is NOT_CONNECTED until a dated measured outcome
+        // (full.rows / meters health) proves otherwise. Keyless
+        // legs hard-coded true above are labelled as such, not
+        // dressed as measured connections.
+        providerTruth: Object.fromEntries(Object.entries(__providersConfigured).map(([name, configured]) => {
+          const keyless = ["adsb", "nycdot", "gdacs", "caltrans", "maryland",
+            "louisiana", "utah", "frankfurter", "github", "jupiter",
+            "serverBots", "cloudflareDoh", "flashGate"].includes(name);
+          return [name, {
+            configured,
+            basis: keyless ? "KEYLESS_WIRED" : configured ? "ENV_PRESENCE_ONLY" : "ENV_ABSENT",
+            connection: "NOT_CONNECTED",
+            probedByThisCall: false,
+          }];
+        })),
+        providerTruthNote: "configured != connected != live. connection stays NOT_CONNECTED in gateway.status (no upstream probe runs here); dated OK outcomes in full.rows/meters are the only measured-connection evidence.",
+        star: { configured: star.configured, model: star.configured ? star.model : null,
+          ...(star.baseUrlInvalid ? { baseUrlInvalid: true } : {}) },
         controlPlane: { authEnforced: CONTROL_PLANE_AUTH_ENFORCED, jwtRequired: CONTROL_PLANE_AUTH_ENFORCED },
         meters: metersStatus(guardStore, budgetStore),
         full: { meter: outcomeMeter.status(), totals: __totals,
@@ -712,7 +758,7 @@ export default async (req) => {
             meterStatus: outcomeMeter.status(), totals: __totals,
             actionProvider: ACTION_PROVIDER, guardMode: guardMode() })),
           note: "FULL derived per provider, never hand-labelled; FULL_ENFORCED 0 under observe ruling. FULL_OBSERVE needs dated fresh OK outcome + durable shard row + known credit weight + failover proof or single-leg waiver." },
-        guard: { mode: guardMode(), observeOnly: true, decisionVocabulary: ["ALLOW", "ALLOW_ALWAYS", "ALLOW_GUARD_OFF", "OBSERVE_WOULD_DENY:*"], quotaAlerts: lastGuardAlerts, note: "Observe mode denies nothing; ratecap/enforce need a separate Daniel tap. Auth still NOT enforced." },
+        guard: { mode: guardMode(), observeOnly: true, decisionVocabulary: ["ALLOW", "ALLOW_ALWAYS", "ALLOW_GUARD_OFF", "ALLOW_GUARD_STORE_UNAVAILABLE", "OBSERVE_WOULD_DENY:*"], quotaAlerts: lastGuardAlerts, note: "Observe mode denies nothing; ratecap/enforce need a separate Daniel tap. Auth still NOT enforced." },
         note: "Providers sit behind the proxy as Capability Router providers; configured means the server's Netlify variable exists (presence only, never a value). CoinGecko is keyed-only via MTI6_COINGECKO_API_KEY or COINGECKO_API_KEY (Demo plan, 10,000 credits/month; no keyless fallback). STAR chat is available when star.configured is true; otherwise STAR remains in demo mode. Powered by CoinGecko. fx.rates is Frankfurter keyless ECB daily reference (not a tradable quote). onchain.nativeBalance is read-only public-address balance via Alchemy/Etherscan; no signing or broadcasting exists. github.repoIntel is fixed-repo development read-only observation; bots propose Build Queue changes, no commit/merge/main action exists. solana.jupiterQuote is Jupiter keyless quote-only: no taker is ever sent, no transaction is returned, execution is disabled. solana.balance / solana.tokenAccounts / solana.networkStatus are Helius read-only Solana observation (public address only, MTI6_HELIUS_API_KEY server-side); no signing or broadcasting exists. cmc.keyInfo/quotesLatest/listingsLatest/globalMetrics are CoinMarketCap Basic read-only market observation (MTI6_CMC_API_KEY server-side; NOT_CONFIGURED until the key is placed in Netlify, AUTH_REJECTED if CMC refuses it). lifi.quote / relay.quote are LI.FI + Relay QUOTE-ONLY route pricing (MTI6_LIFI_API_KEY / MTI6_RELAY_API_KEY server-side; NOT_CONFIGURED until Daniel places the keys; upstream transactionRequest/steps are dropped and never returned, execution DISABLED). openaq.locations is OpenAQ station metadata (MTI6_OPENAQ_API_KEY server-side, NOT_CONFIGURED until placed). nasa.firmsArea is NASA FIRMS active-fire detection counts (MTI6_NASA_FIRMS_MAP_KEY server-side in the upstream URL path, never logged, NOT_CONFIGURED until placed). sovereign.permissions/route/health/cache/prices are the Sovereign Data Federation layer (gateway cache + measured health + permission matrix + super-fallback price lanes CoinGecko -> CMC -> DefiLlama -> CoinPaprika -> labelled stale cache -> NO_DATA; EXECUTE/SIGN/BROADCAST forbidden for every role). acquisition.priority/vault/harvesters/archive/policy/cache/refresh are the Data Acquisition Federation + compliant crawler (priority queue, key-vault NAMES only, lawful harvesters, archive/cache/refresh policy; lawful only, no scraping people, no paywall/CAPTCHA bypass). bots.tick/serverStatus/serverRuns are the server bot runtime (Netlify Function + Blobs): STAR/Tribe DEX practice + research ticks, execution DISABLED; the Netlify schedule fires only on published production, preview ticks are driven via bots.tick. dns.lookup is Cloudflare DNS-over-HTTPS keyless via the gateway (fixed upstream, validated hostname + A/AAAA/CNAME/MX/TXT only; identity evidence, never verification). groq.chat is Groq free-plan inference only (MTI6_GROQ_API_KEY server-side, NOT_CONFIGURED until placed; no tools/autonomous action, STAR routing needs its own ruling). openweather.current is OpenWeather FREE current weather only (MTI6_OPENWEATHER_API_KEY, alias MTI6_OPENWEATHER_KEY; One Call is never called). dexpaprika.token is DexPaprika DEX quote observation (MTI6_DEXPAPRIKA_API_KEY, alias MTI6_DEXPAPRIKA_KEY; no keyless fallback, execution DISABLED). alphavantage.quote / finnhub.quote are free-tier stock quote observation (MTI6_ALPHAVANTAGE_API_KEY / MTI6_FINNHUB_API_KEY, _KEY aliases accepted; Alpha Vantage 25 requests/day quota reported honestly, never a trade). serpapi.search is SerpApi free SERP read (MTI6_SERPAPI_API_KEY, alias MTI6_SERPAPI_KEY; 250 searches/month hard stop). All six answer NOT_CONFIGURED until Daniel places the keys; configured booleans are presence only, never values. osm.geocode/osm.reverse are OpenStreetMap Nominatim keyless reads (max 1 request/second app-wide, identifying User-Agent via MTI6_OSM_CONTACT, cached, attribution © OpenStreetMap contributors; NOT_CONFIGURED until the contact is set in Netlify, no autocomplete/bulk; openstreetmap presence is the contact identifier only, not a live probe). lifi.earnVaults is LI.FI Earn vault APY/TVL read-only discovery (MTI6_LIFI_API_KEY server-side, no wallet, sortBy=tvl, Composer/deposit parked, execution DISABLED; LIVE only on validated vault rows, quote separately unproven). arrowspace.search is the ArrowSpace spectral-search seam (offline lambda-tau index artifact only, never in the client bundle; NOT_CONFIGURED with existing-search fallback until the artifact is loaded server-side, state NOT_CONNECTED/UNMEASURED; no key, no external call). assemblyai.transcribe/mapbox.geocodeTemporary/nvidia.chat NOT_CONNECTED until keys via secure tap plus one genuine dated call; Mapbox temporary-no-store attribution, NVIDIA prototype only. finnhub.wsSnapshot is the server-side WS relay consumer (MTI6_WS_RELAY_URL/MTI6_WS_RELAY_TOKEN Netlify only; NOT_CONFIGURED/NOT_CONNECTED until relay deployed on Railway and a snapshot measured; finnhub.quote REST fallback DELAYED; execution DISABLED)."
       }, null, 200);
     }
@@ -1107,7 +1153,8 @@ export default async (req) => {
     budgetStore.recordHealth({ action, provider: __guard.provider,
       decision: __guard.decision, mode: guardMode(),
       outcome: __response.ok ? "OK" : __isRateLimited ? "RATE_LIMITED"
-        : __code === "NOT_CONFIGURED" || __code === "NOT_CONNECTED" ? "NOT_CONFIGURED"
+        : __code === "NOT_CONFIGURED" ? "NOT_CONFIGURED"
+        : __code === "NOT_CONNECTED" ? "NOT_CONNECTED"
         : __response.status === 400 ? "INVALID" : "UPSTREAM_ERROR",
       http: __response.status, errorCode: __code,
       latencyMs: Date.now() - __dispatchStarted });
