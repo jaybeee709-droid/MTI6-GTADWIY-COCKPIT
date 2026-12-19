@@ -1,6 +1,6 @@
 // Split from src/App.tsx (v265) — move-only refactor, no behaviour change.
 // The public API is unchanged: see src/App.tsx (barrel).
-import { useEffect, useRef } from 'react';
+import React, { Suspense, useEffect, useRef } from 'react';
 import { Activity, CreditCard, Search } from 'lucide-react';
 import { TopBarClock, TopBarWeather } from './TopBarWidgets';
 import { MTI6_RAIL, MTI6_TOPBAR, MTI6_WORLD_OS } from './tokens';
@@ -11,6 +11,10 @@ import { type AppState } from './app-core';
 import { WORLD_ENGINE_STATS } from './world-engine-data';
 import { SearchField } from './app-search-field';
 import { Mti6GlobeMark } from './Mti6GlobeMark';
+// Sidebar PAPER scoreboard (Daniel 2026-12-19): lazy so the entry
+// bundle stays inside budget; only fetched when the drawer opens.
+const SidebarScoreboard = React.lazy(() => import('./SidebarScoreboard')
+  .then((m) => ({ default: m.SidebarScoreboard })));
 
 export function AppTopBar({ app }: { app: AppState }) {
   const { activeRailBtnRef, activeWorld, executionMode, menuOpen, openFloatingWindow, phoneSearchOpen, pinnedCurrency, selectFromMenu, setAccountsOpen, setActiveWorld, setExecutionMode, setMenuOpen, setNetlifyOpen, setPhoneSearchOpen, setPinnedCurrency, setViewMode, starConfigured, viewMode, visibleWorlds } = app;
@@ -217,6 +221,16 @@ export function AppTopBar({ app }: { app: AppState }) {
                   {starConfigured ? 'CONNECTED' : 'DEMO / NOT_CONNECTED'}
               </div>
             </div>
+
+            {/* PAPER bot scoreboard (Daniel 2026-12-19): STAR + 12
+                Tribes Arena A fair scorecard in the sidebar, big
+                readable + read-to-me, Arena B separate, PAPER only.
+                Rendered only while the drawer is open. */}
+            {menuOpen && (
+              <Suspense fallback={<p className="text-base text-[#B8B8B8]">Loading PAPER scoreboard…</p>}>
+                <SidebarScoreboard />
+              </Suspense>
+            )}
 
             {/* Worlds */}
             <div>
