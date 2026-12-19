@@ -23,9 +23,10 @@ export function createFlashGate() {
       rec.used = true;
       if (halted) { log('REJECT', 'KILL_HALTED'); return { ok: false, reason: 'KILL_HALTED' }; }
       if (!forkSimPassed) { log('REJECT', 'FORK_SIM_NOT_PASSED'); return { ok: false, reason: 'FORK_SIM_NOT_PASSED' }; }
-      if (!Number.isFinite(costUsd) || !(costUsd > 0) || spentUsd + costUsd > FLASH_GATE_CAP_USD) {
+      const costCents = Number.isFinite(costUsd) ? Math.ceil(costUsd * 100 - 1e-9) : NaN;
+      if (!Number.isFinite(costUsd) || !(costUsd > 0) || Math.round(spentUsd*100) + costCents > FLASH_GATE_CAP_USD*100) {
         log('REJECT', 'CAP_EXCEEDED'); return { ok: false, reason: 'CAP_EXCEEDED' }; }
-      spentUsd = Math.round((spentUsd + costUsd) * 100) / 100;
+      spentUsd = (Math.round(spentUsd*100) + costCents) / 100; // sub-cent rounds UP, never $0
       log('AUTHORIZED_PAPER', `cost=${costUsd} spent=${spentUsd}`);
       return { ok: true, spentUsd, executed: false, label: 'PAPER_ONLY' };
     },
@@ -80,8 +81,9 @@ export async function createDurableFlashGate(store, opts = {}) {
       state.tapHashes.splice(idx, 1); // one-time, consumed even on reject
       if (state.halted !== false) return reject('KILL_HALTED');
       if (!forkSimPassed) return reject('FORK_SIM_NOT_PASSED');
-      if (!Number.isFinite(costUsd) || !(costUsd>0) || state.spentUsd+costUsd > FLASH_GATE_CAP_USD) return reject('CAP_EXCEEDED');
-      state.spentUsd = Math.round((state.spentUsd+costUsd)*100)/100;
+      const costCents = Number.isFinite(costUsd) ? Math.ceil(costUsd*100 - 1e-9) : NaN;
+      if (!Number.isFinite(costUsd) || !(costUsd>0) || Math.round(state.spentUsd*100)+costCents > FLASH_GATE_CAP_USD*100) return reject('CAP_EXCEEDED');
+      state.spentUsd = (Math.round(state.spentUsd*100)+costCents)/100; // sub-cent rounds UP
       log('AUTHORIZED_PAPER', `cost=${costUsd} spent=${state.spentUsd}`);
       try { await save(); } catch { return { ok:false, reason:'STORE_UNAVAILABLE_FAIL_CLOSED', executed:false }; }
       return { ok:true, spentUsd: state.spentUsd, executed:false, label:'PAPER_ONLY' };

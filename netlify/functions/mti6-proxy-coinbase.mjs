@@ -10,9 +10,15 @@
 // GET-only allowlist, scope proof (can_view && !can_trade &&
 // !can_transfer) before any account data, execution DISABLED,
 // wallets watch-only. Truth: NOT_CONNECTED until a view-only key is
-// verified AND a GET succeeds. JWT minting is injected by the
-// gateway; without it this seam refuses honestly (no fake data).
+// verified AND a GET succeeds. JWT minter below is server-side only
+// and is NOT wired into dispatch yet: gateway auth is unenforced +
+// guard observe-only (Daniel ruling, do not re-ask) and the phone
+// view-only scope check is parked, so wiring it now would let any
+// preview caller read balances. Integrator wires it ONLY behind an
+// owner-session check for coinbase.viewOnly (browser.fetch pattern,
+// fail-closed). Until then: NOT_CONNECTED, zero upstream calls.
 
+import { createPrivateKey, randomBytes, sign } from "node:crypto";
 import { envelope, UPSTREAM_TIMEOUT_MS } from "./mti6-proxy-shared.mjs";
 
 export const COINBASE_ENV_CANONICAL = [
@@ -64,6 +70,45 @@ export function assertCoinbaseViewOnlyScope(perms) {
   return true;
 }
 
+const b64url = (buf) => Buffer.from(buf).toString("base64url");
+const keyInvalid = () => Object.assign(new Error("KEY_INVALID: Coinbase key unusable"), { code: "KEY_INVALID" });
+
+/** ES256 JWT minter factory (Coinbase App / Advanced Trade).
+ *  ECDSA P-256 only (Ed25519 unsupported by Coinbase App keys).
+ *  Fresh JWT per GET, 120s life, uri bound to the exact allowlisted
+ *  GET path. Re-runs assertCoinbaseGetOnly itself, so it can never
+ *  sign a non-GET / banned / non-allowlisted URI even if a future
+ *  caller changes. Never logs/caches/returns key material; errors
+ *  are fixed-code only (no PEM/crypto message echo).
+ *  deps.nowSec / deps.nonceHex injectable for tests only. */
+export function createCoinbaseJwtMinter(config, deps = {}) {
+  const cfg = config || {};
+  if (!cfg.viewOnly || !cfg.keyName || !cfg.privateKey) throw keyInvalid();
+  let key;
+  try {
+    const pem = String(cfg.privateKey).replace(/\\n/g, "\n").trim();
+    key = createPrivateKey(pem);
+  } catch { throw keyInvalid(); }
+  if (key.asymmetricKeyType !== "ec" || !key.asymmetricKeyDetails ||
+      key.asymmetricKeyDetails.namedCurve !== "prime256v1") throw keyInvalid();
+  const keyName = cfg.keyName;
+  return async function mintCoinbaseJwt(method, path) {
+    const p = assertCoinbaseGetOnly(method, path); // throws SCOPE_REFUSED
+    const now = Number.isFinite(deps.nowSec) ? Math.floor(deps.nowSec) : Math.floor(Date.now() / 1000);
+    const header = { alg: "ES256", typ: "JWT", kid: keyName,
+      nonce: typeof deps.nonceHex === "function" ? deps.nonceHex() : randomBytes(16).toString("hex") };
+    const payload = { sub: keyName, iss: "cdp", nbf: now, exp: now + 120,
+      uri: "GET api.coinbase.com" + p };
+    const signingInput = b64url(JSON.stringify(header)) + "." + b64url(JSON.stringify(payload));
+    let sig;
+    try {
+      sig = sign("sha256", Buffer.from(signingInput), { key, dsaEncoding: "ieee-p1363" });
+    } catch { throw keyInvalid(); }
+    if (!sig || sig.length !== 64) throw keyInvalid();
+    return signingInput + "." + b64url(sig);
+  };
+}
+
 async function coinbaseGet({ path, fetchImpl, mintJwt, config }) {
   const p = assertCoinbaseGetOnly("GET", path);
   const jwt = await mintJwt("GET", p); // gateway-side only, never logged/returned
@@ -79,7 +124,8 @@ async function coinbaseGet({ path, fetchImpl, mintJwt, config }) {
   }
   if (!res.ok)
     throw Object.assign(new Error("ERROR: upstream " + res.status), { code: "ERROR", status: res.status });
-  return res.json();
+  try { return await res.json(); }
+  catch { throw Object.assign(new Error("ERROR: upstream body unreadable"), { code: "ERROR", status: res.status }); }
 }
 
 /** coinbase.viewOnly — scope-proofed account read. Without config
@@ -107,6 +153,8 @@ export async function handleCoinbaseViewOnly(payload, config, deps = {}) {
       state: rows.length ? "LIVE" : "NO_DATA",
       viewOnly: true, execution: "DISABLED",
       accountCount: rows.length,
+      partial: Boolean(accounts && accounts.has_next), // truncated page never presented as complete
+      fetchedAt: new Date().toISOString(),
       accounts: rows.slice(0, 50).map((a) => ({
         uuid: typeof a.uuid === "string" ? a.uuid : null,
         name: typeof a.name === "string" ? a.name : null,
@@ -117,8 +165,12 @@ export async function handleCoinbaseViewOnly(payload, config, deps = {}) {
       note: "Coinbase view-only balances as reported; watch-only, execution DISABLED. Null = UNKNOWN, never zero.",
     }, null, 200);
   } catch (e) {
-    const code = e && e.code ? e.code : "ERROR";
-    return envelope(false, "coinbase", null, { code, message: String(e && e.message || "Coinbase error"),
+    const code = e && ["RATE_LIMITED","SCOPE_REFUSED","KEY_INVALID"].includes(e.code) ? e.code : "ERROR";
+    const message = code === "RATE_LIMITED" ? "RATE_LIMITED: 429 — stop, do not retry"
+      : code === "SCOPE_REFUSED" ? "SCOPE_REFUSED: not a view-only GET"
+      : code === "KEY_INVALID" ? "KEY_INVALID: Coinbase key unusable"
+      : "ERROR: Coinbase upstream failed" + (e && Number.isFinite(e.status) ? " (" + e.status + ")" : "");
+    return envelope(false, "coinbase", null, { code, message,
       ...(e && Number.isFinite(e.retryAfterSec) ? { retryAfterSec: e.retryAfterSec } : {}) },
       code === "RATE_LIMITED" ? 429 : code === "SCOPE_REFUSED" ? 403 : 502);
   }

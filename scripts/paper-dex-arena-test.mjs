@@ -8,7 +8,7 @@ import * as A from '../src/paper-dex-arena.ts';
 let n = 0;
 const check = (name, fn) => { fn(); n += 1; console.log(`ok ${n} - ${name}`); };
 const NOW = new Date('2026-12-18T18:00:00Z');
-const live = (symbol, price) => ({ [symbol]: { symbol, price, source: 'FakeFeed', status: 'LIVE', fetchedAt: NOW.getTime() } });
+const live = (symbol, price) => ({ [symbol]: { symbol, price, source: 'Coinbase', status: 'LIVE', fetchedAt: NOW.getTime() } });
 
 check('roster = STAR + 12 Tribes, matches principal registry', () => {
   const reg = readFileSync(new URL('../packages/knowledge-data/src/principal-registry.ts', import.meta.url), 'utf8');
@@ -29,7 +29,7 @@ check('every Arena A bot starts $50 PAPER, NO_DATA unranked, no trades invented'
 
 check('late worker: Arena B $0 exhibition, parent kept, never ranked fresh $50', () => {
   const a = A.newPaperArena(NOW);
-  A.paperTrade(a, { bot: 'STAR', symbol: 'ETH', side: 'PAPER_BUY', usd: 10, reason: '' }, live('ETH', 100), NOW);
+  A.paperTrade(a, { bot: 'STAR', symbol: 'ETH', side: 'PAPER_BUY', usd: 10, reason: '', expectedMovePct: 99 }, live('ETH', 100), NOW);
   const w = A.spawnPaperWorker(a, NOW, 'JUDAH');
   assert.equal(w.cashUsd, 0); assert.equal(w.arena, 'B'); assert.equal(w.parent, 'JUDAH');
   const row = A.paperLeaderboard(a, live('ETH', 100), NOW).find((r) => r.bot === w.name);
@@ -38,7 +38,7 @@ check('late worker: Arena B $0 exhibition, parent kept, never ranked fresh $50',
 
 check('PAPER buy fills on LIVE price, costs charged, PAPER-ID not tx', () => {
   const a = A.newPaperArena(NOW);
-  const t = A.paperTrade(a, { bot: 'STAR', symbol: 'ETH', side: 'PAPER_BUY', usd: 10, reason: 'test' }, live('ETH', 100), NOW);
+  const t = A.paperTrade(a, { bot: 'STAR', symbol: 'ETH', side: 'PAPER_BUY', usd: 10, reason: 'test', expectedMovePct: 99 }, live('ETH', 100), NOW);
   assert.equal(t.status, 'PAPER_FILLED');
   assert.match(t.id, /^PAPER-\d+$/);
   assert.ok(t.feeUsd > 0 && t.slippageUsd > 0 && t.gasUsd > 0);
@@ -48,17 +48,17 @@ check('PAPER buy fills on LIVE price, costs charged, PAPER-ID not tx', () => {
 
 check('rejects: non-LIVE price, size >$10, unknown bot, short sell', () => {
   const a = A.newPaperArena(NOW);
-  const stale = { ETH: { symbol: 'ETH', price: 100, source: 'X', status: 'STALE', fetchedAt: 0 } };
-  assert.match(A.paperTrade(a, { bot: 'STAR', symbol: 'ETH', side: 'PAPER_BUY', usd: 10, reason: '' }, stale, NOW).rejectReason, /PRICE_NOT_LIVE/);
-  assert.match(A.paperTrade(a, { bot: 'STAR', symbol: 'ETH', side: 'PAPER_BUY', usd: 11, reason: '' }, live('ETH', 100), NOW).rejectReason, /SIZE_OVER_MAX/);
-  assert.match(A.paperTrade(a, { bot: 'DAN', symbol: 'ETH', side: 'PAPER_BUY', usd: 5, reason: '' }, live('ETH', 100), NOW).rejectReason, /UNKNOWN_BOT/);
+  const stale = { ETH: { symbol: 'ETH', price: 100, source: 'Coinbase', status: 'STALE', fetchedAt: 0 } };
+  assert.match(A.paperTrade(a, { bot: 'STAR', symbol: 'ETH', side: 'PAPER_BUY', usd: 10, reason: '', expectedMovePct: 99 }, stale, NOW).rejectReason, /PRICE_NOT_LIVE/);
+  assert.match(A.paperTrade(a, { bot: 'STAR', symbol: 'ETH', side: 'PAPER_BUY', usd: 11, reason: '', expectedMovePct: 99 }, live('ETH', 100), NOW).rejectReason, /SIZE_OVER_MAX/);
+  assert.match(A.paperTrade(a, { bot: 'DAN', symbol: 'ETH', side: 'PAPER_BUY', usd: 5, reason: '', expectedMovePct: 99 }, live('ETH', 100), NOW).rejectReason, /UNKNOWN_BOT/);
   assert.match(A.paperTrade(a, { bot: 'STAR', symbol: 'ETH', side: 'PAPER_SELL', usd: 5, reason: '' }, live('ETH', 100), NOW).rejectReason, /NO_SHORTING/);
   assert.ok(a.trades.every((t) => t.status === 'PAPER_REJECTED'));
 });
 
 check('sell PnL is net of PAPER fee+slippage+gas both sides', () => {
   const a = A.newPaperArena(NOW);
-  A.paperTrade(a, { bot: 'JUDAH', symbol: 'ETH', side: 'PAPER_BUY', usd: 10, reason: '' }, live('ETH', 100), NOW);
+  A.paperTrade(a, { bot: 'JUDAH', symbol: 'ETH', side: 'PAPER_BUY', usd: 10, reason: '', expectedMovePct: 99 }, live('ETH', 100), NOW);
   const t = A.paperTrade(a, { bot: 'JUDAH', symbol: 'ETH', side: 'PAPER_SELL', usd: 10, reason: '' }, live('ETH', 110), NOW);
   assert.equal(t.status, 'PAPER_FILLED');
   assert.ok(t.netPnlUsd > 0 && t.netPnlUsd < 1, `net ${t.netPnlUsd} < gross $1`);
@@ -70,18 +70,18 @@ check('caps: 3 open max, $15/token, no doubling down, edge 2x', () => {
   const a = A.newPaperArena(NOW);
   const px = { ...live('ETH', 100), ...live('BTC', 100), ...live('SOL', 100), ...live('ADA', 100) };
   for (const s of ['ETH', 'BTC', 'SOL'])
-    A.paperTrade(a, { bot: 'GAD', symbol: s, side: 'PAPER_BUY', usd: 10, reason: '' }, px, NOW);
-  assert.match(A.paperTrade(a, { bot: 'GAD', symbol: 'ADA', side: 'PAPER_BUY', usd: 5, reason: '' }, px, NOW).rejectReason, /MAX_3/);
+    A.paperTrade(a, { bot: 'GAD', symbol: s, side: 'PAPER_BUY', usd: 10, reason: '', expectedMovePct: 99 }, px, NOW);
+  assert.match(A.paperTrade(a, { bot: 'GAD', symbol: 'ADA', side: 'PAPER_BUY', usd: 5, reason: '', expectedMovePct: 99 }, px, NOW).rejectReason, /MAX_3/);
   const b = A.newPaperArena(NOW);
-  A.paperTrade(b, { bot: 'GAD', symbol: 'ETH', side: 'PAPER_BUY', usd: 10, reason: '' }, live('ETH', 100), NOW);
-  assert.match(A.paperTrade(b, { bot: 'GAD', symbol: 'ETH', side: 'PAPER_BUY', usd: 10, reason: '' }, live('ETH', 100), NOW).rejectReason, /EXPOSURE/);
-  assert.match(A.paperTrade(b, { bot: 'GAD', symbol: 'ETH', side: 'PAPER_BUY', usd: 4, reason: '' }, live('ETH', 90), NOW).rejectReason, /DOUBLING/);
+  A.paperTrade(b, { bot: 'GAD', symbol: 'ETH', side: 'PAPER_BUY', usd: 10, reason: '', expectedMovePct: 99 }, live('ETH', 100), NOW);
+  assert.match(A.paperTrade(b, { bot: 'GAD', symbol: 'ETH', side: 'PAPER_BUY', usd: 10, reason: '', expectedMovePct: 99 }, live('ETH', 100), NOW).rejectReason, /EXPOSURE/);
+  assert.match(A.paperTrade(b, { bot: 'GAD', symbol: 'ETH', side: 'PAPER_BUY', usd: 4, reason: '', expectedMovePct: 99 }, live('ETH', 90), NOW).rejectReason, /DOUBLING/);
   assert.match(A.paperTrade(b, { bot: 'LEVI', symbol: 'ETH', side: 'PAPER_BUY', usd: 10, reason: '', expectedMovePct: 0.5 }, live('ETH', 100), NOW).rejectReason, /EDGE/);
 });
 
 check('stop-loss alert + daily/drawdown pause rules exist', () => {
   const a = A.newPaperArena(NOW);
-  A.paperTrade(a, { bot: 'ASHER', symbol: 'ETH', side: 'PAPER_BUY', usd: 10, reason: '' }, live('ETH', 100), NOW);
+  A.paperTrade(a, { bot: 'ASHER', symbol: 'ETH', side: 'PAPER_BUY', usd: 10, reason: '', expectedMovePct: 99 }, live('ETH', 100), NOW);
   const alerts = A.paperAlerts(a.bots.find((x) => x.name === 'ASHER'), live('ETH', 90), NOW);
   assert.ok(alerts.some((s) => /STOP-LOSS/.test(s)), alerts.join());
   assert.equal(A.PAPER_RULES.dailyLossCapUsd, -5);
@@ -93,7 +93,7 @@ check('stop-loss alert + daily/drawdown pause rules exist', () => {
 check('leaderboard: only real decisions rank, ties share rank', () => {
   const a = A.newPaperArena(NOW);
   for (const bot of ['BENJAMIN', 'JUDAH'])
-    A.paperTrade(a, { bot, symbol: 'ETH', side: 'PAPER_BUY', usd: 10, reason: '' }, live('ETH', 100), NOW);
+    A.paperTrade(a, { bot, symbol: 'ETH', side: 'PAPER_BUY', usd: 10, reason: '', expectedMovePct: 99 }, live('ETH', 100), NOW);
   const board = A.paperLeaderboard(a, live('ETH', 120), NOW);
   assert.equal(board[0].rank, 1); assert.equal(board[1].rank, 1); // tie
   assert.ok(board.slice(2).every((r) => r.rank === null && r.status === 'NO_DATA'));
@@ -125,28 +125,31 @@ check('persist parse: garbage or wrong label resets to $50 PAPER', () => {
 
 check('stale/missing/NaN/Infinity marks = NO_DATA, exit costs in equity', () => {
   const a = A.newPaperArena(NOW);
-  A.paperTrade(a, { bot: 'STAR', symbol: 'ETH', side: 'PAPER_BUY', usd: 10, reason: '' }, live('ETH', 100), NOW);
+  A.paperTrade(a, { bot: 'STAR', symbol: 'ETH', side: 'PAPER_BUY', usd: 10, reason: '', expectedMovePct: 99 }, live('ETH', 100), NOW);
   const star = a.bots[0];
   assert.ok(A.botEquity(star, live('ETH', 100), NOW) < 49.91); // exit costs deducted
-  for (const bad of [{ ETH: { symbol: 'ETH', price: 200, source: 'X', status: 'STALE', fetchedAt: NOW.getTime() } },
-    { ETH: { symbol: 'ETH', price: 200, source: 'X', status: 'LIVE', fetchedAt: 0 } },
-    { ETH: { symbol: 'ETH', price: NaN, source: 'X', status: 'LIVE', fetchedAt: NOW.getTime() } }, {}])
+  for (const bad of [{ ETH: { symbol: 'ETH', price: 200, source: 'Coinbase', status: 'STALE', fetchedAt: NOW.getTime() } },
+    { ETH: { symbol: 'ETH', price: 200, source: 'Coinbase', status: 'LIVE', fetchedAt: 0 } },
+    { ETH: { symbol: 'ETH', price: NaN, source: 'Coinbase', status: 'LIVE', fetchedAt: NOW.getTime() } }, {}])
     assert.equal(A.botEquity(star, bad, NOW), null);
   const row = A.paperLeaderboard(a, {}, NOW).find((r) => r.bot === 'STAR');
   assert.equal(row.rank, null); assert.equal(row.pnlUsd, null); assert.equal(row.status, 'NO_DATA');
-  assert.match(A.paperTrade(a, { bot: 'JUDAH', symbol: 'ETH', side: 'PAPER_BUY', usd: 10, reason: '' },
-    { ETH: { symbol: 'ETH', price: Infinity, source: 'X', status: 'LIVE', fetchedAt: NOW.getTime() } }, NOW).rejectReason, /PRICE_NOT_LIVE/);
-  assert.match(A.paperTrade(a, { bot: 'JUDAH', symbol: 'ETH', side: 'PAPER_BUY', usd: NaN, reason: '' },
+  assert.match(A.paperTrade(a, { bot: 'JUDAH', symbol: 'ETH', side: 'PAPER_BUY', usd: 10, reason: '', expectedMovePct: 99 },
+    { ETH: { symbol: 'ETH', price: Infinity, source: 'Coinbase', status: 'LIVE', fetchedAt: NOW.getTime() } }, NOW).rejectReason, /PRICE_NOT_LIVE/);
+  assert.match(A.paperTrade(a, { bot: 'JUDAH', symbol: 'ETH', side: 'PAPER_BUY', usd: NaN, reason: '', expectedMovePct: 99 },
     live('ETH', 100), NOW).rejectReason, /SIZE/);
 });
 check('anti repeat-click clientId + drawdown marks monotonic', () => {
   const a = A.newPaperArena(NOW);
-  const order = { bot: 'STAR', symbol: 'ETH', side: 'PAPER_BUY', usd: 10, reason: '', clientId: 'tap-1' };
+  const order = { bot: 'STAR', symbol: 'ETH', side: 'PAPER_BUY', usd: 10, reason: '', expectedMovePct: 99, clientId: 'tap-1' };
   const t1 = A.paperTrade(a, order, live('ETH', 100), NOW);
   const t2 = A.paperTrade(a, order, live('ETH', 100), NOW);
   assert.equal(t1.id, t2.id); assert.equal(a.trades.length, 1);
-  A.paperLeaderboard(a, live('ETH', 200), NOW);
+  A.paperLeaderboard(a, live('ETH', 200), NOW); // pure read: no mark
+  assert.equal(a.bots[0].peakEquityUsd, 50);
+  A.markPaperArena(a, live('ETH', 200), NOW); // equal-cadence mark
   const peak = a.bots[0].peakEquityUsd;
+  A.markPaperArena(a, live('ETH', 50), NOW);
   const row = A.paperLeaderboard(a, live('ETH', 50), NOW).find((r) => r.bot === 'STAR');
   assert.ok(peak > 55 && row.maxDrawdownUsd < -5);
   const row2 = A.paperLeaderboard(a, live('ETH', 200), NOW).find((r) => r.bot === 'STAR');

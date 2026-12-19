@@ -1,6 +1,11 @@
 /* Server session-policy validation. PAPER default, fail-closed.
  Real always L3 + human signature; kill HALTED; $10 total cap.
  Validation only: never signs, broadcasts, or executes. */
+import { SUB_TABLE } from "./mti6-registry-validator.mjs";
+const slug=(s)=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-');
+export const KNOWN_STRATEGY_IDS=new Set([
+ ...SUB_TABLE.map(([id,name])=>`STR-${String(id).padStart(2,'0')}-${slug(name)}`),
+ 'STR-ARB-XDEX-001','STR-YIELD-001','STR-LP-REBAL-001']);
 export const TIER_SHIELD={stable:{slipBps:10,impactBps:5,minLiqUsd:100000,oracleAgeSec:30},
  major:{slipBps:50,impactBps:30,minLiqUsd:50000,oracleAgeSec:30},
  mid:{slipBps:100,impactBps:75,minLiqUsd:10000,oracleAgeSec:20},
@@ -13,6 +18,9 @@ export function validateSessionPolicy(p={}){
  const r=[]; const fin=(n)=>typeof n==='number'&&Number.isFinite(n);
  if(typeof p.sessionId!=='string'||!p.sessionId)r.push('NO_SESSION_ID');
  if(typeof p.strategyId!=='string'||!/^STR-/.test(p.strategyId))r.push('BAD_STRATEGY_ID');
+ else if(!KNOWN_STRATEGY_IDS.has(p.strategyId))r.push('UNKNOWN_STRATEGY_ID');
+ const kind=typeof p.kind==='string'?p.kind.toLowerCase():p.kind;
+ if(p.activityId!==undefined&&(!Number.isInteger(p.activityId)||p.activityId<1||p.activityId>60))r.push('BAD_ACTIVITY_ID');
  if(!['A','B'].includes(p.arena))r.push('BAD_ARENA');
  if(!p.trigger||typeof p.trigger.human!=='string'||!fin(p.trigger.value))r.push('BAD_TRIGGER');
  const sh=TIER_SHIELD[p.tier]; if(!sh)r.push('BAD_PAIR_TIER');
@@ -43,15 +51,15 @@ export function validateSessionPolicy(p={}){
  else if(o.provider!=='chainlink')r.push('ORACLE_REQUIRED');
  if(!fin(o.devBps)||Math.abs(o.devBps)>300)r.push('ORACLE_DEVIATION');
  if(!fin(o.confBps)||o.confBps<0||o.confBps>150)r.push('ORACLE_CONFIDENCE');
- const needsL3=p.mode==='REAL'||L3_KINDS.has(p.kind)||p.tier==='longtail'||p.capChange===true||L3_ACTIVITIES.has(p.activityId);
+ const needsL3=p.mode==='REAL'||L3_KINDS.has(kind)||p.tier==='longtail'||p.capChange===true||L3_ACTIVITIES.has(p.activityId);
  if(needsL3&&p.approval!=='L3')r.push('L3_DANIEL_APPROVAL_REQUIRED');
  if(p.mode==='REAL'&&p.signed!==true)r.push('HUMAN_WALLET_SIGNATURE_REQUIRED');
  if(p.mode==='REAL'&&p.killHalted!==false)r.push('KILL_HALTED');
  if(p.mode!=='PAPER'&&p.mode!=='REAL')r.push('BAD_MODE');
- if(p.kind==='flash'&&p.mode==='REAL')r.push('FLASH_HALTED');
+ if(kind==='flash'&&p.mode==='REAL')r.push('FLASH_HALTED');
  if(fin(p.expiresAt)&&fin(p.now)&&p.now>p.expiresAt)r.push('SESSION_EXPIRED');
  if(fin(p.maxTrades)&&fin(p.trades)&&p.trades>=p.maxTrades)r.push('MAX_TRADES');
  if(fin(p.cooldownSec)&&fin(p.lastTradeAt)&&fin(p.now)&&p.lastTradeAt>0&&p.now-p.lastTradeAt<p.cooldownSec*1000)r.push('COOLDOWN');
  return{ok:r.length===0,reasons:r,executed:false,
   label:p.mode==='PAPER'?'PAPER':'REAL_BLOCKED_UNTIL_L3_SIGNATURE',
-  audit:{sessionId:p.sessionId||null,strategyId:p.strategyId||null,decision:r.length?'REJECT':'ALLOW_PAPER'}};}
+  audit:{sessionId:p.sessionId||null,strategyId:p.strategyId||null,decision:r.length?'REJECT':(p.mode==='REAL'?'ALLOW_REAL_VALIDATION_ONLY':'ALLOW_PAPER')}};}

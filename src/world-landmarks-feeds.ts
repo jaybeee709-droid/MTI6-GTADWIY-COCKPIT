@@ -17,8 +17,11 @@
  * repo checkout @960fc1a (netlify/functions/mti6-proxy.mjs
  * action allowlist + mti6-proxy-cameras.mjs /
  * mti6-proxy-windy-twitch.mjs handlers). No endpoint is invented
- * here. Wave-2 truth carried in: NYCDOT + Utah cameras LIVE via
- * gateway; the other camera actions below also exist in the
+ * here. Truth: NYCDOT BLOCKED_AGREEMENT (request sent
+ * 2026-12-18, no ingest until signed) + 511NY BLOCKED
+ * (submitted, awaiting approval); Utah etc seeded
+ * PUBLIC_TERMS/UNMEASURED, runtime label from fetch
+ * timestamp only; the other camera actions below also exist in the
  * checkout text and are seeded with their exact action names.
  * streams.twitch exists too but is NOT a street feed, so it is
  * deliberately excluded from this layer.
@@ -28,7 +31,7 @@
  * a verified public feed read GAP — never fake.
  *
  * Pure data + helpers. No fetch, no renderer, no secrets.
- * Execution DISABLED.
+ * No execution in this module (PAPER only; real execution gated elsewhere).
  */
 
 /* ---------------- Landmarks layer ---------------- */
@@ -150,7 +153,7 @@ export interface PublicFeedEntry {
 export const PUBLIC_FEED_ENTRIES: PublicFeedEntry[] = [
   {
     id: 'feed-nycdot', label: 'NYC traffic cameras (NYCDOT)', area: 'New York City, United States',
-    gatewayAction: 'cameras.nyc', source: 'NYCDOT traffic-camera list (keyless public feed)',
+    gatewayAction: 'cameras.nyc', source: 'NYCDOT traffic cameras — BLOCKED_AGREEMENT, do not ingest (reachability is not rights)',
     publicAuthorized: true, feedKind: 'SNAPSHOT_IMAGE', seedFreshness: 'UNMEASURED',
     timestampRequired: true, access: 'KEYLESS_PUBLIC',
     termsNote: 'BLOCKED_AGREEMENT: NYC DOT agreement request sent 2026-12-18, awaiting reply/signature. Gateway reachability is NOT rights — do not ingest until signed. 511NY application submitted, manual review, feeds blocked until approved.',

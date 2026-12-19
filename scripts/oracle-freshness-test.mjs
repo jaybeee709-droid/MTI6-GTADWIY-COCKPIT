@@ -3,7 +3,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { evaluateChainlink, evaluatePyth, evaluateRedStone, evaluateApi3,
-  evaluateOracle, crossCheck, serveCached, scalePrice } from "../netlify/functions/mti6-oracle-freshness.mjs";
+  evaluateOracle, crossCheck, serveCached, scalePrice,
+  handleOracleFreshness } from "../netlify/functions/mti6-oracle-freshness.mjs";
 
 const NOW = 1_800_000_000;
 const cl = (over = {}) => evaluateChainlink({ purpose: "EXECUTION_CHECK", tier: "major",
@@ -171,5 +172,116 @@ test("invariant sweep: usable => LIVE+price+age<=cap; non-DISPLAY unusable => pr
     if (r.usable) { assert.equal(r.status, "LIVE"); assert.notEqual(r.price, null);
       assert.ok(r.ageSec <= r.maxAgeAppliedSec); }
     if (!r.usable && r.purpose !== "DISPLAY") assert.equal(r.price, null);
+  }
+});
+
+/* ---- Lane10 fd38262: fail-closed hardening (no throw, never LIVE) ---- */
+test("L10 malformed BigInt fields fail closed, never throw (incl. gateway)", () => {
+  for (const over of [{ answeredInRound: "abc" }, { roundId: "1.5" },
+      { minAnswer: "abc" }, { maxAnswer: "" }, { answer: "0x10" },
+      { answer: "" }, { startedAt: "soon" }]) {
+    const r = cl(over);
+    assert.equal(r.usable, false, JSON.stringify(over));
+    assert.equal(r.price, null); assert.notEqual(r.status, "LIVE");
+  }
+  const g = handleOracleFreshness({ provider: "chainlink", purpose: "PAPER",
+    tier: "major", nowSec: NOW, answer: "300000000000", updatedAt: NOW - 5,
+    decimals: 8, minAnswer: "abc" });
+  assert.equal(g.usable, false); assert.equal(g.evaluation.usable, false);
+  assert.equal(scalePrice("", 8), null); assert.equal(scalePrice("0x10", 8), null);
+});
+test("L10 EXECUTION_CHECK requires quorum>=2 + complete snapshot", () => {
+  assert.equal(cl({ quorum: undefined }).reason, "RPC_QUORUM_FAIL");
+  assert.equal(cl({ quorum: "2" }).reason, "RPC_QUORUM_FAIL");
+  for (const over of [{ roundId: undefined }, { answeredInRound: undefined },
+      { startedAt: undefined }, { decimals: undefined, expectedDecimals: undefined }])
+    assert.equal(cl(over).reason, "EXECUTION_SNAPSHOT_INCOMPLETE", JSON.stringify(over));
+  assert.equal(cl({ sequencer: "down" }).reason, "SEQUENCER_UNVERIFIED");
+  assert.equal(cl({ sequencer: "MAYBE" }).usable, false);
+  assert.equal(cl({ sequencer: "UP" }).status, "LIVE");
+  // PAPER fixture without quorum remains evaluable (gateway-capped anyway).
+  assert.equal(cl({ purpose: "PAPER", quorum: undefined }).status, "LIVE");
+});
+test("L10 unknown tier / invalid caps / invalid upstream fail closed", () => {
+  assert.equal(cl({ tier: "longtailX" }).reason, "UNKNOWN_TIER");
+  assert.equal(cl({ maxAgeSec: -5 }).reason, "INVALID_MAX_AGE");
+  assert.equal(cl({ maxAgeSec: 1.5 }).reason, "INVALID_MAX_AGE");
+  assert.equal(cl({ heartbeatSec: 0 }).reason, "INVALID_HEARTBEAT");
+  assert.equal(py({ upstreamStatus: "401" }).reason, "UPSTREAM_STATUS_INVALID");
+  assert.equal(py({ upstreamStatus: 401 }).status, "NOT_CONNECTED"); // parked
+  assert.equal(py({ upstreamStatus: 403 }).status, "NOT_CONNECTED");
+});
+test("L10 Pyth missing/wide confidence: missing != zero, 100.9bps fails", () => {
+  assert.equal(py({ conf: undefined }).reason, "CONFIDENCE_MISSING");
+  assert.equal(py({ conf: "abc" }).reason, "INVALID_ANSWER");
+  const wide = py({ price: "100000000", conf: "1009000" }); // 100.9 bps
+  assert.equal(wide.reason, "CONFIDENCE_TOO_WIDE"); assert.equal(wide.confBps, 101);
+  assert.equal(py({ price: "100000000", conf: "1000000" }).status, "LIVE"); // =100
+});
+test("L10 RedStone signer floor cannot loosen; API3 identity checked", () => {
+  const rs = { purpose: "PAPER", tier: "major", nowSec: NOW, connected: true,
+    value: "1523.79", timestampMs: (NOW - 5) * 1000 };
+  assert.equal(evaluateRedStone({ ...rs, uniqueSigners: 0, minSigners: 0 }).reason,
+    "INSUFFICIENT_SIGNERS");
+  assert.equal(evaluateRedStone({ ...rs, uniqueSigners: 2, minSigners: 1 }).usable, false);
+  assert.equal(evaluateRedStone({ ...rs, uniqueSigners: 5, minSigners: 0 }).status, "LIVE");
+  assert.equal(evaluateRedStone({ ...rs, uniqueSigners: 5,
+    value: "9".repeat(400) }).reason, "INVALID_ANSWER");
+  const a3 = { purpose: "PAPER", tier: "major", nowSec: NOW, connected: true,
+    value: "1523791220570000000000", timestampSec: NOW - 3 };
+  assert.equal(evaluateApi3({ ...a3, decimals: 0, expectedDecimals: 18 }).reason,
+    "FEED_IDENTITY_MISMATCH");
+  assert.equal(evaluateApi3({ ...a3, value: "abc" }).reason, "INVALID_ANSWER");
+});
+test("L10 crossCheck: NaN cap, DISPLAY side, purpose mismatch, 100.9bps", () => {
+  assert.equal(crossCheck(cl(), py({ price: "400000000000" }), NaN).reason,
+    "INVALID_DIVERGENCE_CAP");
+  const disp = cl({ purpose: "DISPLAY", updatedAt: NOW - 598, startedAt: NOW - 598 });
+  assert.equal(disp.status, "LIVE"); // display cap only
+  assert.equal(crossCheck(disp, py()).reason, "PURPOSE_MISMATCH");
+  assert.equal(crossCheck(cl(), cl({ purpose: "PAPER" })).reason, "PURPOSE_MISMATCH");
+  assert.equal(crossCheck({ usable: true, price: "100" }, py()).reason,
+    "PRIMARY_NOT_USABLE");
+  const a = { ...cl(), price: "10000" }, b = { ...py(), price: "10100.9" };
+  assert.equal(crossCheck(a, b, 100).reason, "ORACLE_DIVERGENCE");
+  assert.equal(crossCheck(cl(), py()).status, "LIVE");
+});
+test("L10 serveCached: cap-less/future/non-LIVE cached never serves LIVE", () => {
+  const cached = { ...cl(), updatedAtSec: NOW - 10 };
+  assert.equal(serveCached({ ...cached, maxAgeAppliedSec: undefined },
+    NOW + 99999).status, "NO_DATA");
+  assert.equal(serveCached({ ...cached, updatedAtSec: NOW + 99999 }, NOW).reason,
+    "INCOMPLETE_OR_FUTURE_ROUND");
+  const stale = serveCached({ ...cached, status: "STALE", usable: false,
+    reason: "AGE_EXCEEDS_MAX" }, NOW);
+  assert.equal(stale.status, "STALE"); assert.equal(stale.price, null);
+  assert.equal(serveCached(cached, NOW).status, "LIVE");
+  assert.equal(serveCached(null, NOW).reason, "CACHE_INVALID");
+});
+test("L10 dispatch prototype names + null inputs fail closed", () => {
+  for (const p of ["__proto__", "constructor", "toString", null, 42]) {
+    const r = evaluateOracle(p, { purpose: "PAPER" });
+    assert.equal(r.reason, "UNKNOWN_PROVIDER", String(p));
+    assert.equal(r.usable, false);
+  }
+  assert.equal(handleOracleFreshness({ provider: "__proto__",
+    purpose: "PAPER" }).usable, false);
+  assert.equal(evaluateChainlink(null).usable, false);
+  assert.equal(evaluatePyth(null).status, "NOT_CONNECTED");
+});
+test("L10 gateway: Pyth/RedStone/API3 parked NOT_CONNECTED, usable always false", () => {
+  const cases = [
+    { provider: "pyth", purpose: "PAPER", tier: "major", nowSec: NOW,
+      price: "300000000000", conf: "1", expo: -8, publishTime: NOW },
+    { provider: "redstone", purpose: "PAPER", tier: "major", nowSec: NOW,
+      value: "3000", timestampMs: NOW * 1000, uniqueSigners: 9 },
+    { provider: "api3", purpose: "PAPER", tier: "major", nowSec: NOW,
+      value: "3000000000000000000000", timestampSec: NOW },
+  ];
+  for (const c of cases) {
+    const r = handleOracleFreshness(c);
+    assert.equal(r.truth, "NOT_CONNECTED", c.provider);
+    assert.equal(r.usable, false); assert.equal(r.evaluation.usable, false);
+    assert.equal(r.evaluation.price, null); assert.equal(r.executed, false);
   }
 });

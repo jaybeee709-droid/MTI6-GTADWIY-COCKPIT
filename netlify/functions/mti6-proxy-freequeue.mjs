@@ -113,6 +113,9 @@ function validateLifiQuote(payload) {
   if (!digits(fromAmount) || BigInt(fromAmount) <= 0n) {
     return { error: fail("lifi", "INVALID_REQUEST", "fromAmount must be a positive integer string in the token's smallest unit.", 400) };
   }
+  if (typeof fromAddress === "string" && /^0x0{40}$/i.test(fromAddress)) {
+    return { error: fail("lifi", "INVALID_REQUEST", "fromAddress is the zero/dead address; quote stays UNMEASURED until a public watch-only address is shared. No upstream call was made.", 400) };
+  }
   if (typeof fromAddress !== "string" || !EVM_ADDRESS_RE.test(fromAddress)) {
     return { error: fail("lifi", "INVALID_REQUEST", "fromAddress must be a public EVM address (pricing only; no transaction is returned).", 400) };
   }
@@ -196,6 +199,9 @@ function validateRelayQuote(payload) {
   const bad = unknownKey(payload, new Set(["user", "originChainId", "destinationChainId", "originCurrency", "destinationCurrency", "amount", "tradeType"]));
   if (bad) return { error: fail("relay", "INVALID_REQUEST", "Unknown parameter \"" + bad + "\" for relay.quote.", 400) };
   const { user, originChainId, destinationChainId, originCurrency, destinationCurrency, amount } = payload;
+  if (typeof user === "string" && /^0x0{40}$/i.test(user)) {
+    return { error: fail("relay", "INVALID_REQUEST", "user is the zero/dead address; quote stays NOT_CONNECTED/UNMEASURED until a public watch-only address is shared. No upstream call was made.", 400) };
+  }
   if (typeof user !== "string" || !EVM_ADDRESS_RE.test(user)) {
     return { error: fail("relay", "INVALID_REQUEST", "user must be a public EVM address (pricing only; no steps are returned).", 400) };
   }

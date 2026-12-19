@@ -42,7 +42,8 @@ export function classifyOutcome({ http = null, errorCode = null, cacheHit = fals
   if (errorCode === "NOT_CONFIGURED" || errorCode === "NOT_CONNECTED")
     return { outcome: "NOT_CONFIGURED", creditsEligible: false, upstreamAttempted: false };
   if (errorCode === "INVALID_REQUEST" || errorCode === "INVALID_JSON" ||
-      errorCode === "MISSING_ACTION" || errorCode === "UNSUPPORTED_ACTION" || http === 400)
+      errorCode === "MISSING_ACTION" || errorCode === "UNSUPPORTED_ACTION" ||
+      (http === 400 && upstreamAttempted !== true))
     return { outcome: "INVALID", creditsEligible: false, upstreamAttempted: false };
   if (http === 429 || errorCode === "RATE_LIMITED")
     return { outcome: "RATE_LIMITED", creditsEligible: true, upstreamAttempted: true };
@@ -82,17 +83,28 @@ const clean = (v, max = 64) => (typeof v === "string" && v ? v.slice(0, max) : n
  *  Fail-open: store errors never throw into dispatch (observe). */
 export function createOutcomeMeter({ instanceId = "instance", store = null, flushEvery = 20 } = {}) {
   const safeInstance = String(instanceId).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 48) || "instance";
-  let pending = 0, flushed = 0, storeError = null, day = null;
+  let pending = 0, flushed = 0, flushedToday = 0, storeError = null, day = null;
   let agg = null; // {providers:{}, health:[], auth:{}}
+  // Lane01 fd38262: unflushed previous-day agg is queued, never dropped
+  // on rollover; flushedToday resets so yesterday's flush cannot make
+  // today look durable. flushInFlight dedupes concurrent flushes.
+  const rolloverQueue = []; let flushInFlight = null;
   const fresh = () => ({ providers: {}, health: [],
     auth: { present: 0, absent: 0, wouldDeny: 0, byTier: {} } });
   agg = fresh();
+  function ensureDay(now) {
+    const d = new Date(now).toISOString().slice(0, 10);
+    if (day && d !== day) {
+      if (pending > 0) rolloverQueue.push({ day, agg, pending });
+      agg = fresh(); pending = 0; flushedToday = 0;
+    }
+    day = d; return d;
+  }
+  const pendingTotal = () => pending + rolloverQueue.reduce((n, q) => n + q.pending, 0);
 
   function record(ev = {}) {
     const now = Number.isFinite(ev.now) ? ev.now : Date.now();
-    const d = new Date(now).toISOString().slice(0, 10);
-    if (day && d !== day) { /* day rollover: caller flushes; reset local agg */ agg = fresh(); pending = 0; }
-    day = d;
+    ensureDay(now);
     const provider = clean(ev.provider) || "unmapped";
     const c = classifyOutcome(ev);
     const cr = creditFor({ provider, outcome: c.outcome, creditsEligible: c.creditsEligible,
@@ -105,7 +117,8 @@ export function createOutcomeMeter({ instanceId = "instance", store = null, flus
     p.outcomes[c.outcome] = (p.outcomes[c.outcome] || 0) + 1;
     if (c.outcome === "CACHE_HIT") p.cacheHits++;
     if (cr.known) p.creditsKnown += cr.credits; else p.creditsUnmeasured++;
-    if (clean(ev.failoverLeg)) p.failoverLegs[ev.failoverLeg] = (p.failoverLegs[ev.failoverLeg] || 0) + 1;
+    const leg = clean(ev.failoverLeg);
+    if (leg) p.failoverLegs[leg] = (p.failoverLegs[leg] || 0) + 1;
     if (Number.isFinite(ev.latencyMs)) {
       const ms = Math.max(0, Math.round(ev.latencyMs));
       p.latencyMsTotal += ms; p.latencySamples++;
@@ -117,15 +130,16 @@ export function createOutcomeMeter({ instanceId = "instance", store = null, flus
     agg.health.push({ at, action: clean(ev.action) || "unknown", provider,
       outcome: c.outcome, http: Number.isFinite(ev.http) ? ev.http : null,
       errorCode: clean(ev.errorCode), latencyMs: Number.isFinite(ev.latencyMs) ? Math.max(0, Math.round(ev.latencyMs)) : null,
-      cacheHit: c.outcome === "CACHE_HIT", failoverLeg: clean(ev.failoverLeg),
+      cacheHit: c.outcome === "CACHE_HIT", failoverLeg: leg,
       decision: clean(ev.decision) || "UNKNOWN", mode: clean(ev.mode) || "observe" });
     if (agg.health.length > HEALTH_MAX) agg.health.splice(0, agg.health.length - HEALTH_MAX);
     pending++;
-    return { outcome: c.outcome, credits: cr.credits, creditKnown: cr.known, pendingUnflushed: pending };
+    return { outcome: c.outcome, credits: cr.credits, creditKnown: cr.known, pendingUnflushed: pendingTotal() };
   }
 
   /** Auth-observe audit: presence + would-deny only, never a token. */
-  function recordAuthObserve({ tier = "keyed", authPresent = false, decision = "ALLOW" } = {}) {
+  function recordAuthObserve({ tier = "keyed", authPresent = false, decision = "ALLOW", now = Date.now() } = {}) {
+    ensureDay(Number.isFinite(now) ? now : Date.now());
     const t = clean(tier) || "keyed";
     agg.auth[authPresent ? "present" : "absent"]++;
     if (String(decision).startsWith("OBSERVE_WOULD_DENY")) agg.auth.wouldDeny++;
@@ -139,23 +153,42 @@ export function createOutcomeMeter({ instanceId = "instance", store = null, flus
   const shardKey = (d = day) => `meters/v1/${d}/${safeInstance}`;
   async function flush() {
     if (!store) { storeError = "STORE_NOT_CONNECTED"; return status(); }
-    if (!day || pending === 0) return status();
-    try {
-      await store.set(shardKey(), { v: 1, day, instanceId: safeInstance,
-        flushedAt: new Date().toISOString(), ...agg });
-      flushed += pending; pending = 0; storeError = null;
-    } catch { storeError = "STORE_UNAVAILABLE"; /* fail-open, keep pending */ }
-    return status();
+    if (flushInFlight) return flushInFlight;
+    flushInFlight = (async () => {
+      try {
+        while (rolloverQueue.length) {
+          const q = rolloverQueue[0];
+          await store.set(`meters/v1/${q.day}/${safeInstance}`,
+            { v: 1, day: q.day, instanceId: safeInstance,
+              flushedAt: new Date().toISOString(), ...structuredClone(q.agg) });
+          rolloverQueue.shift(); flushed += q.pending;
+        }
+        if (day && pending > 0) {
+          // Snapshot first: records landing during the await stay
+          // pending for the next flush instead of being zeroed/lost.
+          const snapPending = pending, snapAgg = structuredClone(agg), snapDay = day;
+          await store.set(shardKey(snapDay), { v: 1, day: snapDay,
+            instanceId: safeInstance, flushedAt: new Date().toISOString(), ...snapAgg });
+          flushed += snapPending; flushedToday += snapPending;
+          pending = Math.max(0, pending - snapPending);
+        }
+        storeError = null;
+      } catch { storeError = "STORE_UNAVAILABLE"; /* fail-open, keep pending */ }
+      return status();
+    })();
+    try { return await flushInFlight; } finally { flushInFlight = null; }
   }
-  const shouldFlush = () => pending >= flushEvery;
+  const shouldFlush = () => pendingTotal() >= flushEvery;
 
   function status(now = Date.now()) {
     return {
       truth: storeError === "STORE_UNAVAILABLE" ? "STORE_UNAVAILABLE"
-        : flushed > 0 && pending === 0 ? "DURABLE_OBSERVED"
-        : flushed > 0 ? "DURABLE_OBSERVED_PARTIAL_PENDING"
+        : storeError === "STORE_NOT_CONNECTED" && flushedToday === 0 ? "STORE_NOT_CONNECTED"
+        : flushedToday > 0 && pendingTotal() === 0 ? "DURABLE_OBSERVED"
+        : flushedToday > 0 ? "DURABLE_OBSERVED_PARTIAL_PENDING"
         : "OBSERVED_PER_INSTANCE",
-      durable: flushed > 0, pendingUnflushed: pending, flushedEvents: flushed,
+      durable: flushedToday > 0 && pendingTotal() === 0,
+      pendingUnflushed: pendingTotal(), flushedEvents: flushed, flushedToday,
       storeError, shardKey: day ? shardKey() : null, day,
       providers: agg.providers, authObserve: { ...agg.auth, authEnforced: false,
         truth: "AUTH_OBSERVE_ONLY_NOT_ENFORCED" },
@@ -177,18 +210,49 @@ export function createOutcomeMeter({ instanceId = "instance", store = null, flus
         shards++;
         for (const [name, p] of Object.entries(shard.providers || {})) {
           const t = providers[name] ||= { attempts: 0, outcomes: {}, creditsKnown: 0,
-            creditsUnmeasured: 0, cacheHits: 0, failoverLegs: {} };
+            creditsUnmeasured: 0, cacheHits: 0, failoverLegs: {},
+            creditUnit: p.creditUnit || null, window: p.window || null,
+            windowKey: p.windowKey || null, latencyMsTotal: 0, latencySamples: 0,
+            latencyMsMax: null, lastOkAt: null, lastErrorAt: null };
           t.attempts += p.attempts || 0; t.creditsKnown += p.creditsKnown || 0;
           t.creditsUnmeasured += p.creditsUnmeasured || 0; t.cacheHits += p.cacheHits || 0;
+          t.latencyMsTotal += p.latencyMsTotal || 0; t.latencySamples += p.latencySamples || 0;
+          if (Number.isFinite(p.latencyMsMax)) t.latencyMsMax =
+            t.latencyMsMax === null ? p.latencyMsMax : Math.max(t.latencyMsMax, p.latencyMsMax);
+          if (p.lastOkAt && (!t.lastOkAt || p.lastOkAt > t.lastOkAt)) t.lastOkAt = p.lastOkAt;
+          if (p.lastErrorAt && (!t.lastErrorAt || p.lastErrorAt > t.lastErrorAt)) t.lastErrorAt = p.lastErrorAt;
           for (const [o, n] of Object.entries(p.outcomes || {})) t.outcomes[o] = (t.outcomes[o] || 0) + n;
           for (const [leg, n] of Object.entries(p.failoverLegs || {})) t.failoverLegs[leg] = (t.failoverLegs[leg] || 0) + n;
         }
       }
       return { truth: shards ? "DURABLE_OBSERVED" : "NO_DATA", day: d, providers, shards,
-        pendingUnflushed: pending };
-    } catch { return { truth: "STORE_UNAVAILABLE", day: d, providers: {}, shards: 0, pendingUnflushed: pending }; }
+        pendingUnflushed: pendingTotal() };
+    } catch { return { truth: "STORE_UNAVAILABLE", day: d, providers: {}, shards: 0, pendingUnflushed: pendingTotal() }; }
   }
-  return { record, recordAuthObserve, flush, shouldFlush, status, durableTotals, shardKey };
+  /** Sum shards across the provider credit window (month windows
+   *  span day shards; a single-day total under-reports CMC/SerpApi/
+   *  AssemblyAI). Day/30d windows return today's shard sum + label. */
+  async function durableWindowTotals(provider, now = Date.now()) {
+    const shape = creditShape(provider), wk = windowKey(provider, now);
+    if (!store) return { truth: "NOT_CONNECTED", provider, window: shape.window, windowKey: wk, totals: null, shards: 0 };
+    try {
+      const prefix = shape.window === "month" ? `meters/v1/${wk}-` : `meters/v1/${wk}/`;
+      const keys = await store.list(prefix);
+      let shards = 0, totals = null;
+      for (const k of keys) {
+        const shard = await store.get(k);
+        const p = shard && shard.v === 1 && shard.providers ? shard.providers[provider] : null;
+        if (!p) continue; shards++;
+        totals ||= { attempts: 0, creditsKnown: 0, creditsUnmeasured: 0, cacheHits: 0 };
+        totals.attempts += p.attempts || 0; totals.creditsKnown += p.creditsKnown || 0;
+        totals.creditsUnmeasured += p.creditsUnmeasured || 0; totals.cacheHits += p.cacheHits || 0;
+      }
+      return { truth: shards ? "DURABLE_OBSERVED" : "NO_DATA", provider,
+        window: shape.window, windowKey: wk, totals, shards,
+        note: shape.window === "30d" ? "30d window: only current day shard summed, rolling 30d UNMEASURED" : null };
+    } catch { return { truth: "STORE_UNAVAILABLE", provider, window: shape.window, windowKey: wk, totals: null, shards: 0 }; }
+  }
+  return { record, recordAuthObserve, flush, shouldFlush, status, durableTotals, durableWindowTotals, shardKey };
 }
 
 /** Health summary from outcome rows. Freshness is derived from the
@@ -265,16 +329,25 @@ export async function proveFailoverMatrix(chain, { now = Date.now() } = {}) {
  *    creditWeightKnown, outcomeHealthSamples, circuitWired,
  *    failoverProofAt | failoverWaiver, guardMode, authEnforced,
  *    ownerVerifierProven} */
+const validPastDate = (v, now = Date.now()) => {
+  const t = typeof v === "string" ? Date.parse(v) : NaN;
+  return Number.isFinite(t) && t <= now + 5 * 60000 ? t : null;
+};
 export function deriveFull(ev = {}) {
+  const now = Number.isFinite(ev.now) ? ev.now : Date.now();
   const gaps = [];
   if (!ev.configured) gaps.push("NOT_CONFIGURED");
-  if (!ev.liveMeasuredAt) gaps.push("LIVE_UNMEASURED");
-  else if (ev.liveFresh !== true) gaps.push("LIVE_NOT_FRESH");
+  const liveAt = validPastDate(ev.liveMeasuredAt, now);
+  if (liveAt === null) gaps.push("LIVE_UNMEASURED");
+  else if (ev.liveFresh !== true &&
+      !(Number.isFinite(ev.maxLiveAgeMs) && now - liveAt <= ev.maxLiveAgeMs))
+    gaps.push("LIVE_NOT_FRESH");
   if (!ev.durableMetering) gaps.push("METERING_NOT_DURABLE");
   if (!ev.creditWeightKnown) gaps.push("CREDIT_WEIGHT_UNMEASURED");
   if (!(ev.outcomeHealthSamples >= 1)) gaps.push("OUTCOME_HEALTH_MISSING");
   if (!ev.circuitWired) gaps.push("CIRCUIT_429_NOT_WIRED");
-  if (!ev.failoverProofAt && ev.failoverWaiver !== "NO_FAILOVER_SINGLE_LEG")
+  if (validPastDate(ev.failoverProofAt, now) === null &&
+      ev.failoverWaiver !== "NO_FAILOVER_SINGLE_LEG")
     gaps.push("FAILOVER_UNPROVEN");
   if (gaps.length) return { level: "NOT_FULL", gaps,
     waiver: ev.failoverWaiver === "NO_FAILOVER_SINGLE_LEG" ? "NO_FAILOVER_SINGLE_LEG" : null };
@@ -289,7 +362,8 @@ export function deriveFull(ev = {}) {
 export function summarizeFull(rows = []) {
   const out = { total: rows.length, FULL_OBSERVE: 0, FULL_ENFORCED: 0, NOT_FULL: 0, gapCounts: {} };
   for (const r of rows) {
-    const d = r.level ? r : deriveFull(r.evidence || r);
+    // Never trust a hand-set level: always re-derive from evidence.
+    const d = deriveFull(r.evidence || r);
     out[d.level]++;
     for (const g of d.gaps || []) out.gapCounts[g] = (out.gapCounts[g] || 0) + 1;
   }
@@ -304,4 +378,70 @@ export function auditActionCoverage(actions = [], tiers = {}, providers = {}) {
     ["keyed", "inference", "quote", "owner"].includes(tiers[a]));
   return { total: actions.length, unmappedTier, providerless, burnProviderless,
     truth: unmappedTier.length ? "UNMAPPED_ACTIONS_PRESENT" : "ALL_ACTIONS_TIERED" };
+}
+
+/** Whitelisted outcome signals from a dispatch envelope body.
+ *  Handlers already return cached/provider/lane/usage; the
+ *  dispatcher previously dropped them, so cache hits burned
+ *  credits and token/audio weights stayed UNMEASURED forever. */
+export function extractOutcomeSignals(body) {
+  const d = body && typeof body === "object" && body.data && typeof body.data === "object"
+    ? body.data : {};
+  const cacheState = d.cache && typeof d.cache === "object" ? d.cache.state : null;
+  const cacheHit = d.cached === true || cacheState === "FRESH" ||
+    cacheState === "STALE_EMERGENCY";
+  const legRaw = typeof d.provider === "string" ? d.provider
+    : typeof d.lane === "string" ? d.lane : null;
+  const usage = d.usage && typeof d.usage === "object" ? d.usage : {};
+  const num = (v) => (Number.isFinite(v) && v >= 0 ? v : null);
+  return {
+    cacheHit,
+    failoverLeg: legRaw ? legRaw.toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 64) || null : null,
+    usageTokens: num(usage.totalTokens) ?? num(usage.total_tokens),
+    audioSeconds: num(d.audioSeconds) ?? num(d.audio_seconds),
+    handlerCredits: num(d.handlerCredits) ?? num(d.creditsUsed),
+  };
+}
+
+/** Per-provider FULL evidence rows from real gateway state.
+ *  Fixes fd38262 gateway.status summarizing only finnhubWsRelay.
+ *  LIVE evidence = dated OK outcome (lastOkAt, cache excluded) or
+ *  caller-supplied dated measure; never configured=>LIVE. */
+export function buildFullRows({ providersConfigured = {}, meterStatus = {},
+  totals = null, actionProvider = {}, guardMode = "observe",
+  failoverProofByAction = {}, liveByProvider = {}, now = Date.now(),
+  maxLiveAgeMs = 15 * 60000 } = {}) {
+  const local = meterStatus.providers || {};
+  const durable = totals && totals.providers ? totals.providers : {};
+  const chainActionsByProvider = {};
+  for (const [action, provider] of Object.entries(actionProvider))
+    if (FAILOVER_CHAINS[action]) (chainActionsByProvider[provider] ||= []).push(action);
+  // solana/sovereign/star chains keyed by action; providerless chain
+  // actions (sovereign.prices) stay unproven, never waived silently.
+  // gateway.status configured names != guard/meter provider names.
+  const ALIAS = { helius: "solana", alchemy: "onchain", etherscan: "onchain",
+    geoapify: "geo", locationiq: "geo", openstreetmap: "osm",
+    anthropic: "star", gemini: "star" };
+  return Object.entries(providersConfigured).map(([provider, configured]) => {
+    const meterProvider = ALIAS[provider] || provider;
+    const row = durable[meterProvider] || local[meterProvider] || null;
+    const shape = creditShape(meterProvider);
+    const creditWeightKnown = Number.isFinite(shape.perCall) ||
+      Boolean(row && row.attempts > 0 && row.creditsUnmeasured === 0 && row.creditsKnown > 0);
+    const chainActions = chainActionsByProvider[meterProvider] || [];
+    const proofAt = chainActions.map((a) => failoverProofByAction[a]).find(Boolean) || null;
+    const live = liveByProvider[provider] || {};
+    return { provider, evidence: {
+      configured: configured === true,
+      liveMeasuredAt: live.liveMeasuredAt || (row && row.lastOkAt) || null,
+      liveFresh: live.liveFresh, maxLiveAgeMs, now,
+      durableMetering: Boolean(totals && totals.truth === "DURABLE_OBSERVED" && durable[meterProvider]),
+      creditWeightKnown,
+      outcomeHealthSamples: row ? row.attempts || 0 : 0,
+      circuitWired: Object.values(actionProvider).includes(meterProvider),
+      failoverProofAt: proofAt,
+      failoverWaiver: chainActions.length ? null : "NO_FAILOVER_SINGLE_LEG",
+      guardMode, authEnforced: false, ownerVerifierProven: false,
+    } };
+  });
 }

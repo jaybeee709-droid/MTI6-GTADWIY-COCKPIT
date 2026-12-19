@@ -11,7 +11,7 @@ import { GATEWAY_LIVE_TESTS } from '../src/gateway-live-tests.ts';
 
 let n = 0;
 const check = (name, fn) => { fn(); n += 1; console.log(`ok ${n} - ${name}`); };
-const NOW = '2026-12-18T12:00:00Z';
+const NOW = '2026-12-19T12:00:00Z';
 const byId = Object.fromEntries(C.CONNECTION_SEED.map((r) => [r.id, r]));
 
 /* Board shape */
@@ -179,7 +179,7 @@ check('counts add up and read-to-me is plain, warns, lists taps', () => {
   assert.match(text, /Nothing here is made up/);
   assert.match(text, /Alarm: Gateway auth/);
   assert.match(text, /need your tap/);
-  assert.match(text, /Execution is disabled/);
+  assert.match(text, /real execution is HALTED/);
 });
 
 /* Panel source: big targets, read-to-me, no network */

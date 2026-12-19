@@ -42,6 +42,9 @@ function camerasFail(code, message, status) {
 }
 
 export async function handleCamerasNyc(payload) {
+  // BLOCKED_AGREEMENT (lane14): NYC DOT agreement request sent
+  // 2026-12-18, awaiting reply/signature. Reachability is not
+  // rights — refuse before any upstream fetch until signed.
   if (!isPlainObject(payload)) {
     return camerasFail("INVALID_REQUEST", "cameras.nyc payload must be an object.", 400);
   }
@@ -49,6 +52,8 @@ export async function handleCamerasNyc(payload) {
   if (bad) {
     return camerasFail("INVALID_REQUEST", "Unknown parameter \"" + bad + "\" for cameras.nyc.", 400);
   }
+  return camerasFail("BLOCKED_AGREEMENT",
+    "NYC DOT cameras BLOCKED_AGREEMENT: agreement request sent 2026-12-18, awaiting signature; no ingest until signed. 511NY also BLOCKED awaiting approval.", 403);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
   let res;

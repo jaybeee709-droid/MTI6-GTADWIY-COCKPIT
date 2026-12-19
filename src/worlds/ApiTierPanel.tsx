@@ -1430,10 +1430,11 @@ export function ApiTierPanel() {
               ? <>NOT_CONFIGURED — place {s.openaqSeam.value.envVar} in Netlify env to activate. Nothing was called upstream.</>
               : s?.openaqSeam.value?.data ? (
                 <>
-                  <div>{s.openaqSeam.value.data.reportedFound === null ? UNKNOWN : s.openaqSeam.value.data.reportedFound.toLocaleString('en-US')} stations reported near the reference point · metadata only, no measurement claimed</div>
+                  <div>{s.openaqSeam.value.data.reportedFound === null ? UNKNOWN : s.openaqSeam.value.data.reportedFound.toLocaleString('en-US')} stations reported near the reference point · showing {s.openaqSeam.value.data.locations.length} · metadata only, no measurement claimed{s.openaqSeam.value.data.measuredAt ? ` · measured ${s.openaqSeam.value.data.measuredAt.slice(0, 10)}` : ''}</div>
                   {s.openaqSeam.value.data.locations.slice(0, 4).map((r, i) => (
-                    <div key={r.id ?? i}>{r.name ?? UNKNOWN} · {r.locality ?? UNKNOWN}, {r.countryCode ?? UNKNOWN} · sensors {num(r.sensorCount, 0)} · last {r.datetimeLastUtc?.slice(0, 10) ?? UNKNOWN}</div>
+                    <div key={r.id ?? i}>{r.name ?? UNKNOWN} · {r.locality ?? UNKNOWN}, {r.countryCode ?? UNKNOWN} · sensors {num(r.sensorCount, 0)} · last {r.datetimeLastUtc?.slice(0, 10) ?? UNKNOWN}{r.provider ? ` · provider ${r.provider}` : ''}{r.owner && r.owner !== r.provider ? ` · owner ${r.owner}` : ''}{r.licenses.map((l) => l.name ? ` · ${l.name}${l.attribution ? ` (${l.attribution})` : ''}` : '').join('')}</div>
                   ))}
+                  <div>{s.openaqSeam.value.data.attribution ?? 'Air-quality station data via OpenAQ (openaq.org); credit each location provider/license as returned.'}</div>
                 </>
               ) : 'NO_DATA — press LOAD LIVE.'}
           </Card>

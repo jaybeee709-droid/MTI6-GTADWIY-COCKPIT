@@ -267,11 +267,15 @@ export interface OpenAqLocationRow {
   provider: string | null;
   owner: string | null;
   licenses: { name: string | null; attribution: string | null;
+    commercialUseAllowed: boolean | null;
     attributionRequired: boolean | null }[];
 }
 
 export interface OpenAqLocationsData {
   reportedFound: number | null;
+  showing: number | null;
+  state: string | null;
+  measuredAt: string | null;
   locations: OpenAqLocationRow[];
   attribution: string | null;
   attributionRequired: boolean;
@@ -295,6 +299,7 @@ export function parseOpenAqLocationsData(d: Record<string, unknown>): OpenAqLoca
         licenses: Array.isArray(r.licenses)
           ? (r.licenses as unknown[]).filter(isRecord).slice(0, 5).map((l) => ({
               name: str(l.name), attribution: str(l.attribution),
+              commercialUseAllowed: typeof l.commercialUseAllowed === 'boolean' ? l.commercialUseAllowed : null,
               attributionRequired: typeof l.attributionRequired === 'boolean' ? l.attributionRequired : null,
             }))
           : [],
@@ -302,7 +307,9 @@ export function parseOpenAqLocationsData(d: Record<string, unknown>): OpenAqLoca
     }
   }
   // Terms-required attribution must survive to the client render.
-  return { reportedFound: numOrNull(d.reportedFound), locations: rows,
+  return { reportedFound: numOrNull(d.reportedFound),
+    showing: numOrNull(d.showing), state: str(d.state),
+    measuredAt: str(d.measuredAt), locations: rows,
     attribution: str(d.attribution),
     attributionRequired: d.attributionRequired === true || rows.length > 0 };
 }
@@ -320,7 +327,7 @@ export function fetchOpenAqLocationsSeam(
     Number.isInteger(limit) && limit >= 1 && limit <= 50;
   return seamObservation<OpenAqLocationsData>(
     'openaq',
-    `seam:openaq:${lat.toFixed(3)}:${lon.toFixed(3)}:${radiusM}:${limit}`,
+    `seam:openaq:${lat.toFixed(4)}:${lon.toFixed(4)}:${radiusM}:${limit}`,
     6 * 60 * 60_000,
     'openaq.locations',
     valid ? { lat, lon, radiusM, limit } : null,

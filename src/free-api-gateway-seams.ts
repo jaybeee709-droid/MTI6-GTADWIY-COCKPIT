@@ -164,7 +164,7 @@ export const FREE_API_GATEWAY_SEAMS: FreeApiGatewaySeam[] = [
     'Keyless 10k credits/30d 15/min; free key 100k/30d 30/min, no card, free data up to 60s old, 7-day OHLCV',
     'Free tiers non-commercial per terms; observation/personal only',
     ['DexScreener', 'GeckoTerminal', 'NO_DATA'],
-    `Measured NOT_CONNECTED 2026-12-18. Daniel free signup, then ${place('MTI6_DEXPAPRIKA_API_KEY')}`,
+    `Measured NOT_CONNECTED 2026-12-18. Free key generated/active; paste parked, then ${place('MTI6_DEXPAPRIKA_API_KEY')} + one dated call`,
     NOT_CONNECTED_2026_12_18]),
   S(['gateway.alphavantage', 'Alpha Vantage', 'markets', 'alphavantage.quote',
     'Stock/FX/crypto quote, time-series and indicator reads; observation only, never trade',

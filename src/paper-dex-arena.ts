@@ -36,6 +36,14 @@ export const PAPER_BOTS = [
 ] as const;
 
 export const PAPER_SYMBOLS = ['BTC', 'ETH', 'SOL', 'DOGE', 'XRP', 'LTC', 'ADA'] as const;
+/** Only sources the real fetchPrice chain can return (PRICE_CHAIN in
+ *  live-data-prices.ts). An invented source labelled LIVE never fills
+ *  or marks — fairness P1 (lane16): symbol/source allowlist. */
+export const PAPER_PRICE_SOURCES = [
+  'CoinGecko', 'DefiLlama Coins', 'Coinbase', 'CoinPaprika', 'Kraken',
+  'OKX', 'KuCoin', 'Binance US', 'CoinLore', 'Bitstamp', 'Bitfinex',
+  'Gemini', 'Gate.io', 'MEXC', 'Bitget', 'Blockchain.com',
+] as const;
 
 export interface PaperPrice {
   symbol: string;
@@ -69,6 +77,7 @@ export interface PaperTrade {
   rejectReason?: string;
   arena: 'A' | 'B';
   clientId?: string;
+  expectedMovePct?: number; // BUY edge claim, audited in the log
 }
 
 export interface PaperBot {
@@ -140,9 +149,13 @@ export function paperCosts(usd: number) {
   };
 }
 
-export function freshPrice(px: PaperPrice | undefined, now = new Date()): number | null {
+export function freshPrice(px: PaperPrice | undefined, now = new Date(),
+  symbol?: string): number | null {
   if (!px || px.status !== 'LIVE' || !Number.isFinite(px.price) || !px.price
-    || px.price <= 0 || !Number.isFinite(px.fetchedAt)) return null;
+    || px.price <= 0 || !Number.isFinite(px.fetchedAt)
+    || (symbol !== undefined && px.symbol !== symbol)
+    || !PAPER_PRICE_SOURCES.includes(px.source as typeof PAPER_PRICE_SOURCES[number]))
+    return null;
   const age = now.getTime() - (px.fetchedAt as number);
   return age >= -5000 && age <= PAPER_RULES.priceMaxAgeMs ? px.price : null;
 }
@@ -153,7 +166,7 @@ export function botEquity(bot: PaperBot, prices: Record<string, PaperPrice>,
   if (!Number.isFinite(bot.cashUsd)) return null;
   let eq = bot.cashUsd;
   for (const p of bot.positions) {
-    const px = freshPrice(prices[p.symbol], now);
+    const px = freshPrice(prices[p.symbol], now, p.symbol);
     if (px === null || !Number.isFinite(p.qty) || p.qty < 0) return null;
     const gross = p.qty * px;
     const exit = paperCosts(gross);
@@ -165,7 +178,7 @@ export function exitCostsUsd(bot: PaperBot, prices: Record<string, PaperPrice>,
   now = new Date()): number | null {
   let total = 0;
   for (const p of bot.positions) {
-    const px = freshPrice(prices[p.symbol], now);
+    const px = freshPrice(prices[p.symbol], now, p.symbol);
     if (px === null) return null;
     const c = paperCosts(p.qty * px);
     total += c.feeUsd + c.slippageUsd + (p.qty * px > 0 ? c.gasUsd : 0);
@@ -181,6 +194,15 @@ export function markBot(bot: PaperBot, prices: Record<string, PaperPrice>,
   bot.troughEquityUsd = Math.min(bot.troughEquityUsd ?? eq, eq);
   bot.maxDrawdownUsd = Math.min(bot.maxDrawdownUsd ?? 0, r2(eq - bot.peakEquityUsd));
   return eq;
+}
+
+/** Equal-cadence mark: every bot marked on the SAME price snapshot.
+ *  Leaderboard reads are pure (below); peak/trough/max-drawdown only
+ *  move here or on a bot's own trade, never because a board was viewed
+ *  more often for one bot (lane16 observation-frequency fairness). */
+export function markPaperArena(arena: PaperArena,
+  prices: Record<string, PaperPrice>, now = new Date()): void {
+  for (const bot of arena.bots) markBot(bot, prices, now);
 }
 
 function rollDay(bot: PaperBot, prices: Record<string, PaperPrice>, now: Date) {
@@ -212,7 +234,11 @@ export function paperTrade(
     // order, never handed the first bot's trade (lane16 P2-4).
     const dup = arena.trades.find((t) => t.bot === order.bot
       && t.clientId === order.clientId);
-    if (dup) return dup; // anti repeat-click: no second fill, no new log row
+    if (dup && dup.symbol === order.symbol && dup.side === order.side
+      && dup.usd === r2(order.usd)) return dup; // anti repeat-click
+    if (dup) return { ...dup, status: 'PAPER_REJECTED',
+      rejectReason: 'CLIENT_ID_CONFLICT' }; // key reused for a different
+    // order: no fill, no second log row (parse forbids dup clientId)
   }
   arena.tradeSeq += 1;
   const px = prices[order.symbol];
@@ -220,6 +246,7 @@ export function paperTrade(
   const base: PaperTrade = {
     id: `PAPER-${arena.tradeSeq}`, at: now.toISOString(), bot: order.bot,
     symbol: order.symbol, side: order.side, usd: r2(order.usd),
+    expectedMovePct: order.expectedMovePct,
     fillPrice: px?.price ?? 0, priceSource: px?.source ?? 'NONE',
     feeUsd: 0, slippageUsd: 0, gasUsd: 0, netPnlUsd: null,
     reason: order.reason || 'no reason recorded', status: 'PAPER_REJECTED',
@@ -241,9 +268,11 @@ export function paperTrade(
   if (bot.paused && !(capPause && order.side === 'PAPER_SELL'))
     return reject(`BOT_PAUSED:${bot.pauseReason}`);
   if (order.side !== 'PAPER_BUY' && order.side !== 'PAPER_SELL') return reject('BAD_SIDE');
-  const livePx = freshPrice(px, now);
+  if (!PAPER_SYMBOLS.includes(order.symbol as typeof PAPER_SYMBOLS[number]))
+    return reject('UNKNOWN_SYMBOL');
+  const livePx = freshPrice(px, now, order.symbol);
   if (livePx === null)
-    return reject(`PRICE_NOT_LIVE:${px?.status ?? 'NO_DATA'}`);
+    return reject(`PRICE_NOT_LIVE:${px?.status ?? 'NO_DATA'}:${px?.source ?? 'NONE'}`);
   // P1 (lane16-3): risk caps are checked PRE-trade on a fresh mark, so a
   // price-move breach pauses the bot before its next BUY fills — caps
   // were post-trade only. Unmarkable open position => equity NO_DATA =>
@@ -260,38 +289,48 @@ export function paperTrade(
       return reject('BOT_PAUSED:DAILY_LOSS_CAP');
     }
   }
-  if (!Number.isFinite(order.usd) || !(order.usd > 0) || order.usd > PAPER_RULES.maxTradeUsd)
+  const orderUsd = r2(order.usd);
+  if (!Number.isFinite(order.usd) || !(orderUsd > 0) || orderUsd > PAPER_RULES.maxTradeUsd)
     return reject(`SIZE_OVER_MAX_$${PAPER_RULES.maxTradeUsd}`);
-  const costs = paperCosts(order.usd);
+  base.usd = orderUsd;
+  let costs = paperCosts(orderUsd);
   if (costs.slippagePct > PAPER_RULES.slippageCapPct) return reject('SLIPPAGE_OVER_CAP');
-  const costPct = PAPER_RULES.dexFeePct + costs.slippagePct
-    + (costs.gasUsd / order.usd) * 100;
-  if (order.expectedMovePct !== undefined
-    && (!Number.isFinite(order.expectedMovePct)
-      || order.expectedMovePct < costPct * PAPER_RULES.minEdgeMultiple))
-    return reject('EDGE_UNDER_2X_COSTS');
+  // Edge rule is mandatory on BUY: omitting expectedMovePct used to
+  // bypass the 2x-costs rule entirely (lane16 P2-5). SELL is exit /
+  // de-risk and stays exempt so a bot is never trapped in a position.
+  if (order.side === 'PAPER_BUY') {
+    const costPct = PAPER_RULES.dexFeePct + costs.slippagePct
+      + (costs.gasUsd / orderUsd) * 100;
+    if (!Number.isFinite(order.expectedMovePct)
+      || (order.expectedMovePct as number) < costPct * PAPER_RULES.minEdgeMultiple)
+      return reject('EDGE_UNDER_2X_COSTS');
+  }
 
   const pos = bot.positions.find((p) => p.symbol === order.symbol);
   if (order.side === 'PAPER_BUY') {
-    const total = order.usd + costs.feeUsd + costs.slippageUsd + costs.gasUsd;
+    const total = orderUsd + costs.feeUsd + costs.slippageUsd + costs.gasUsd;
     if (total > bot.cashUsd) return reject('INSUFFICIENT_PAPER_CASH');
     if (!pos && bot.positions.length >= PAPER_RULES.maxOpenPositions)
       return reject('MAX_3_OPEN_POSITIONS');
-    if (pos && pos.costUsd + order.usd > PAPER_RULES.maxTokenExposureUsd)
+    if (pos && pos.costUsd + orderUsd > PAPER_RULES.maxTokenExposureUsd)
       return reject('TOKEN_EXPOSURE_OVER_$15');
     if (pos && pos.qty * livePx < pos.costUsd) return reject('NO_DOUBLING_DOWN_ON_LOSER');
     bot.cashUsd = r2(bot.cashUsd - total);
-    const qty = order.usd / livePx;
+    const qty = orderUsd / livePx;
     if (pos) { pos.qty += qty; pos.costUsd = r2(pos.costUsd + total); }
     else bot.positions.push({ symbol: order.symbol, qty, costUsd: r2(total) });
   } else {
     if (!pos) return reject('NO_POSITION_TO_SELL_NO_SHORTING');
-    const sellUsd = Math.min(order.usd, pos.qty * livePx);
+    const sellUsd = r2(Math.min(orderUsd, pos.qty * livePx));
+    if (!(sellUsd > 0)) return reject('SELL_TOO_SMALL');
+    costs = paperCosts(sellUsd); // costs on FILLED $, not order $ (lane16)
+    if (sellUsd - costs.feeUsd - costs.slippageUsd - costs.gasUsd < 0)
+      return reject('SELL_TOO_SMALL_NET_OF_COSTS');
     const frac = sellUsd / (pos.qty * livePx);
     const costBasis = pos.costUsd * frac;
     const proceeds = sellUsd - costs.feeUsd - costs.slippageUsd - costs.gasUsd;
     base.netPnlUsd = r2(proceeds - costBasis);
-    base.usd = r2(sellUsd);
+    base.usd = sellUsd;
     bot.cashUsd = r2(bot.cashUsd + proceeds);
     pos.qty *= 1 - frac;
     pos.costUsd = r2(pos.costUsd - costBasis);
@@ -320,7 +359,7 @@ export function paperAlerts(bot: PaperBot, prices: Record<string, PaperPrice>,
   now = new Date()): string[] {
   const out: string[] = [];
   for (const p of bot.positions) {
-    const px = freshPrice(prices[p.symbol], now);
+    const px = freshPrice(prices[p.symbol], now, p.symbol);
     if (px === null || p.costUsd <= 0) continue; // stale = NO_DATA, no false alert
     const pct = ((p.qty * px - p.costUsd) / p.costUsd) * 100;
     if (pct <= PAPER_RULES.stopLossPct) out.push(`${p.symbol} STOP-LOSS ${pct.toFixed(1)}% PAPER`);
@@ -347,7 +386,7 @@ export function paperLeaderboard(
   arena: PaperArena, prices: Record<string, PaperPrice>, now = new Date(),
 ): PaperLeaderRow[] {
   const rows = arena.bots.map((bot) => {
-    const equity = markBot(bot, prices, now);
+    const equity = botEquity(bot, prices, now); // pure read, no mark mutation
     const mine = arena.trades.filter((t) => t.bot === bot.name && t.status === 'PAPER_FILLED');
     const sells = mine.filter((t) => t.side === 'PAPER_SELL');
     const wins = sells.filter((t) => (t.netPnlUsd ?? 0) > 0).length;
@@ -458,6 +497,12 @@ export function parsePaperArena(raw: string | null): PaperArena {
         || (t.status === 'PAPER_FILLED' && (t.usd <= 0
           || t.usd > PAPER_RULES.maxTradeUsd || t.fillPrice <= 0
           || !PAPER_SYMBOLS.includes(t.symbol as typeof PAPER_SYMBOLS[number])
+          || !PAPER_PRICE_SOURCES.includes(t.priceSource as typeof PAPER_PRICE_SOURCES[number])
+          || t.feeUsd !== paperCosts(t.usd).feeUsd
+          || t.slippageUsd !== paperCosts(t.usd).slippageUsd
+          || t.gasUsd !== paperCosts(t.usd).gasUsd
+          || (t.expectedMovePct !== undefined
+            && (!fin(t.expectedMovePct) || t.expectedMovePct < 0))
           || (t.side === 'PAPER_BUY') !== (t.netPnlUsd === null))))
         return newPaperArena();
       tradeIds.add(t.id);
@@ -478,6 +523,13 @@ export function parsePaperArena(raw: string | null): PaperArena {
         const tol = legs.reduce((s, t) => s + 0.01 / t.fillPrice, 0) + 1e-9;
         if (Math.abs(qty - p.qty) > tol) return newPaperArena();
       }
+      // No filled trades => equity never moved: peak/trough/day-start
+      // must equal start (dayStart=0 tamper would disable daily cap).
+      if (mine.length === 0 && (b.cashUsd !== b.startUsd
+        || b.positions.length > 0 || b.peakEquityUsd !== b.startUsd
+        || b.troughEquityUsd !== b.startUsd
+        || b.dayStartEquityUsd !== b.startUsd || b.maxDrawdownUsd !== 0))
+        return newPaperArena();
       // A held symbol with no filled buys is invented inventory.
       if (b.positions.some((p) => !mine.some((t) => t.symbol === p.symbol
         && t.side === 'PAPER_BUY'))) return newPaperArena();

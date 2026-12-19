@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { classifyOutcome, creditFor, windowKey, createOutcomeMeter,
   healthSummary, runFailoverProof, proveFailoverMatrix, deriveFull,
-  summarizeFull, auditActionCoverage, FAILOVER_CHAINS } from "../netlify/functions/mti6-proxy-full.mjs";
+  summarizeFull, auditActionCoverage, FAILOVER_CHAINS, buildFullRows, extractOutcomeSignals } from "../netlify/functions/mti6-proxy-full.mjs";
 
 const now = Date.UTC(2026, 11, 18, 12, 0, 0);
 const fakeStore = () => { const m = new Map(); return { m,
@@ -150,4 +150,80 @@ test("action coverage audit flags unmapped + providerless burn", () => {
   assert.deepEqual(r.unmappedTier, ["c.z"]);
   assert.deepEqual(r.burnProviderless, ["b.y"]);
   assert.equal(auditActionCoverage(["a.x"], { "a.x": "status" }, {}).truth, "ALL_ACTIONS_TIERED");
+});
+
+// Lane01 fd38262 regressions
+test("rollover queues unflushed day; flushedToday resets", async () => {
+  const store = fakeStore(); const m = createOutcomeMeter({ instanceId: "r1", store });
+  m.record({ now, action: "alphavantage.quote", provider: "alphavantage", http: 200 });
+  await m.flush(); assert.equal(m.status().durable, true);
+  m.record({ now: now + 86400000, action: "alphavantage.quote", provider: "alphavantage", http: 200 });
+  assert.equal(m.status().durable, false); // yesterday flush != today durable
+  const m2 = createOutcomeMeter({ instanceId: "r2", store });
+  m2.record({ now, action: "finnhub.quote", provider: "finnhub", http: 200 }); // unflushed
+  m2.record({ now: now + 86400000, action: "finnhub.quote", provider: "finnhub", http: 200 });
+  assert.equal(m2.status().pendingUnflushed, 2);
+  await m2.flush();
+  assert.equal((await m2.durableTotals("2026-12-18")).providers.finnhub.attempts, 1);
+  assert.equal((await m2.durableTotals("2026-12-19")).providers.finnhub.attempts, 1);
+});
+test("flush race: records during await stay pending; auth-first flushable", async () => {
+  let release; const gate = new Promise((r) => { release = r; });
+  const store = fakeStore(); const origSet = store.set;
+  store.set = async (k, v) => { await gate; return origSet(k, v); };
+  const m = createOutcomeMeter({ instanceId: "f1", store });
+  m.recordAuthObserve({ tier: "keyed", authPresent: false, now });
+  const flushing = m.flush();
+  m.record({ now, action: "osm.geocode", provider: "osm", http: 200 });
+  release(); await flushing;
+  assert.equal(m.status().pendingUnflushed, 1);
+  assert.equal(m.status().truth, "DURABLE_OBSERVED_PARTIAL_PENDING");
+});
+test("deriveFull validates dates; summarizeFull ignores hand level", () => {
+  const ev = { configured: true, liveMeasuredAt: "not-a-date", liveFresh: true,
+    durableMetering: true, creditWeightKnown: true, outcomeHealthSamples: 3,
+    circuitWired: true, failoverWaiver: "NO_FAILOVER_SINGLE_LEG", guardMode: "observe", now };
+  assert.ok(deriveFull(ev).gaps.includes("LIVE_UNMEASURED"));
+  assert.ok(deriveFull({ ...ev, liveMeasuredAt: new Date(now + 86400000).toISOString() }).gaps.includes("LIVE_UNMEASURED"));
+  const s = summarizeFull([{ level: "FULL_ENFORCED", evidence: {} }]);
+  assert.deepEqual([s.FULL_OBSERVE, s.FULL_ENFORCED, s.NOT_FULL], [0, 0, 1]);
+});
+test("buildFullRows: every provider, FULL_OBSERVE only on real evidence", () => {
+  const rows = buildFullRows({ now,
+    providersConfigured: { alphavantage: true, coinmarketcap: true, finnhubWsRelay: false },
+    meterStatus: { providers: {} },
+    totals: { truth: "DURABLE_OBSERVED", providers: {
+      alphavantage: { attempts: 2, creditsKnown: 2, creditsUnmeasured: 0, lastOkAt: new Date(now - 60000).toISOString() },
+      coinmarketcap: { attempts: 1, creditsKnown: 0, creditsUnmeasured: 1, lastOkAt: new Date(now - 60000).toISOString() } } },
+    actionProvider: { "alphavantage.quote": "alphavantage", "cmc.quotesLatest": "coinmarketcap", "finnhub.wsSnapshot": "finnhubWsRelay" } });
+  assert.equal(rows.length, 3);
+  const sum = summarizeFull(rows);
+  assert.deepEqual([sum.total, sum.FULL_OBSERVE, sum.FULL_ENFORCED, sum.NOT_FULL], [3, 1, 0, 2]);
+  assert.ok(deriveFull(rows[1].evidence).gaps.includes("CREDIT_WEIGHT_UNMEASURED"));
+});
+test("extractOutcomeSignals + upstream 400 burns, invalid does not", () => {
+  assert.deepEqual(extractOutcomeSignals({ data: { cached: true, provider: "Helius" } }),
+    { cacheHit: true, failoverLeg: "helius", usageTokens: null, audioSeconds: null, handlerCredits: null });
+  assert.equal(extractOutcomeSignals({ data: { cache: { state: "STALE_EMERGENCY" }, lane: "stale-cache" } }).cacheHit, true);
+  assert.equal(extractOutcomeSignals({ data: { usage: { totalTokens: 42 } } }).usageTokens, 42);
+  assert.equal(classifyOutcome({ http: 400, upstreamAttempted: true }).outcome, "UPSTREAM_ERROR");
+  assert.equal(classifyOutcome({ http: 400 }).outcome, "INVALID");
+});
+test("monthly window totals sum day shards", async () => {
+  const store = fakeStore(); const m = createOutcomeMeter({ instanceId: "w1", store });
+  m.record({ now, action: "serpapi.search", provider: "serpapi", http: 200 });
+  m.record({ now: now + 86400000, action: "serpapi.search", provider: "serpapi", http: 200 });
+  await m.flush();
+  const w = await m.durableWindowTotals("serpapi", now);
+  assert.equal(w.windowKey, "2026-12"); assert.equal(w.totals.attempts, 2); assert.equal(w.shards, 2);
+});
+
+test("buildFullRows joins configured names to meter providers (helius->solana)", () => {
+  const rows = buildFullRows({ now, providersConfigured: { helius: true },
+    meterStatus: { providers: {} },
+    totals: { truth: "DURABLE_OBSERVED", providers: { solana: { attempts: 1, creditsKnown: 1, creditsUnmeasured: 0, lastOkAt: new Date(now - 1000).toISOString() } } },
+    actionProvider: { "solana.balance": "solana" } });
+  assert.equal(rows[0].evidence.durableMetering, true);
+  assert.equal(rows[0].evidence.circuitWired, true);
+  assert.ok(deriveFull(rows[0].evidence).gaps.includes("FAILOVER_UNPROVEN")); // chain, no proof
 });

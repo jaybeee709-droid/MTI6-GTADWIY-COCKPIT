@@ -106,7 +106,7 @@ export const CONNECTION_SEED: ConnectionRow[] = [
     limits: 'Nominatim max 1 req/s, cached, ODbL attribution',
     reason: 'Measured LIVE on Deploy Preview (Yankee Stadium); contact Deploy Previews only, production NOT_CONFIGURED.' }),
   R({ id: 'adsb-lol', name: 'adsb.lol aircraft', area: 'WORLD', category: 'GEOGRAPHIC_FEED',
-    status: 'LIVE', lastVerifiedAt: D, source: GW, recovery: 'AUTO_RECONNECT',
+    status: 'LIVE', lastVerifiedAt: '2026-12-19', source: GW, recovery: 'AUTO_RECONNECT',
     limits: 'keyless, 40 aircraft cap, ODbL attribution',
     reason: 'flights.nearby measured LIVE, re-proven 2026-12-19; route never invented.' }),
   R({ id: 'nycdot-cameras', name: 'NYC DOT cameras', area: 'WORLD', category: 'GEOGRAPHIC_FEED',
@@ -171,8 +171,8 @@ export const CONNECTION_SEED: ConnectionRow[] = [
     reason: 'IBM quote measured LIVE (latestTradingDay 2026-12-17); ration, never poll.' }),
   R({ id: 'dexpaprika', name: 'DexPaprika', area: 'TRADING_INTEL', category: 'MARKET_FEED',
     status: 'NOT_CONNECTED', recovery: 'NEEDS_YOUR_TAP',
-    needsTap: 'DexPaprika Google sign-in tap, then',
-    reason: 'Gateway leg wired; signup is the' }),
+    needsTap: 'Paste DexPaprika key in Netlify Deploy Previews (parked)',
+    reason: 'Gateway leg wired; free key generated/active, not yet in Netlify; NOT_CONNECTED until paste + one dated call.' }),
   R({ id: 'serpapi', name: 'SerpApi', area: 'TRADING_INTEL', category: 'REST',
     status: 'NOT_CONNECTED', recovery: 'NEEDS_YOUR_TAP',
     needsTap: 'SerpApi signup/key placement tap',
@@ -228,7 +228,7 @@ export const CONNECTION_SEED: ConnectionRow[] = [
   R({ id: 'gateway-auth', name: 'Gateway auth + rate cap', area: 'SECURITY_RISK', category: 'GATEWAY',
     status: 'ERROR', lastVerifiedAt: D, source: 'security lane report 2026-12-18',
     recovery: 'NEEDS_YOUR_TAP',
-    needsTap: 'Turn on gateway auth + rate cap (top',
+    needsTap: 'Observe-only per Daniel ruling; decide later',
     limits: 'no rate cap measured — quota-burn risk',
     reason: 'ALARM authEnforced:false NOT claimed protected until auth+cap' }),
 
@@ -422,7 +422,7 @@ export function readToMeSummary(
     lines.push(`${taps.length} need your tap:`);
     for (const r of taps) lines.push(`${r.name}: ${r.needsTap}.`);
   } else lines.push('Nothing needs your tap right now.');
-  lines.push('Execution is disabled everywhere.');
+  lines.push('Paper only here; real execution is HALTED and gated elsewhere ($10 cap).');
   return lines.join(' ');
 }
 
@@ -471,7 +471,7 @@ export function credentialVaultStatus(rows: ConnectionRow[], nowIso: string) {
   return rows.map((r) => ({
     name: r.name,
     presence: effectiveStatus(r, nowIso) === 'LIVE' || effectiveStatus(r, nowIso) === 'DELAYED'
-      ? 'KEY PROVEN'
+      ? (/keyless/i.test(r.limits||'') ? 'KEYLESS PROVEN' : 'KEY PROVEN')
       : r.status === 'NO_DATA' ? 'KEY UNPROVEN'
       : r.status === 'ERROR' ? 'ALARM'
       : 'NO KEY',

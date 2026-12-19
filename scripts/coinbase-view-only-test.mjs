@@ -87,3 +87,90 @@ test("Slice A coinbase: upstream fetch carries timeout signal; 429 retryAfter su
   assert.ok(seenInit.signal, "AbortSignal timeout present");
   assert.equal((await r.json()).error.retryAfterSec, 45);
 });
+
+// --- Lane7 JWT minter tests: throwaway keys in-test, no network, no real secrets ---
+import { generateKeyPairSync, verify } from "node:crypto";
+import { createCoinbaseJwtMinter } from "../netlify/functions/mti6-proxy-coinbase.mjs";
+const ecCfg = (pem) => readCoinbaseConfig({
+  MTI6_COINBASE_CDP_API_KEY_NAME: "organizations/test/apiKeys/test",
+  MTI6_COINBASE_CDP_API_PRIVATE_KEY: pem, MTI6_COINBASE_VIEW_ONLY: "1" });
+const dec = (seg) => JSON.parse(Buffer.from(seg, "base64url").toString());
+
+test("minter: ES256 claims exact, signature verifies, 64-byte JOSE sig", async () => {
+  const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+  const pem = privateKey.export({ type: "pkcs8", format: "pem" });
+  const mint = createCoinbaseJwtMinter(ecCfg(pem), { nowSec: 1700000000 });
+  const jwt = await mint("GET", "/api/v3/brokerage/key_permissions");
+  const [h, p, sig] = jwt.split(".");
+  const header = dec(h), payload = dec(p);
+  assert.equal(header.alg, "ES256"); assert.equal(header.typ, "JWT");
+  assert.equal(header.kid, "organizations/test/apiKeys/test");
+  assert.ok(/^[0-9a-f]{32}$/.test(header.nonce));
+  assert.equal(payload.sub, header.kid); assert.equal(payload.iss, "cdp");
+  assert.equal(payload.exp - payload.nbf, 120);
+  assert.equal(payload.uri, "GET api.coinbase.com/api/v3/brokerage/key_permissions");
+  assert.equal(Buffer.from(sig, "base64url").length, 64);
+  assert.ok(verify("sha256", Buffer.from(h + "." + p),
+    { key: publicKey, dsaEncoding: "ieee-p1363" }, Buffer.from(sig, "base64url")));
+});
+
+test("minter: fresh nonce per call; \\n-escaped one-line PEM accepted", async () => {
+  const { privateKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+  const pem = privateKey.export({ type: "pkcs8", format: "pem" });
+  const mint = createCoinbaseJwtMinter(ecCfg(pem.replace(/\n/g, "\\n")));
+  const a = await mint("GET", "/api/v3/brokerage/accounts");
+  const b = await mint("GET", "/api/v3/brokerage/accounts");
+  assert.notEqual(a, b);
+  assert.notEqual(dec(a.split(".")[0]).nonce, dec(b.split(".")[0]).nonce);
+});
+
+test("minter: refuses non-GET / banned / non-allowlisted URIs", async () => {
+  const { privateKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+  const mint = createCoinbaseJwtMinter(ecCfg(privateKey.export({ type: "pkcs8", format: "pem" })));
+  await assert.rejects(() => mint("POST", "/api/v3/brokerage/orders"), /SCOPE_REFUSED/);
+  await assert.rejects(() => mint("GET", "/api/v3/brokerage/portfolios/move_funds"), /SCOPE_REFUSED/);
+  await assert.rejects(() => mint("GET", "/api/v3/brokerage/payment_methods"), /SCOPE_REFUSED/);
+});
+
+test("minter: Ed25519 / P-384 / garbage / gate-off refused KEY_INVALID, no key echo", () => {
+  const ed = generateKeyPairSync("ed25519").privateKey.export({ type: "pkcs8", format: "pem" });
+  const p384 = generateKeyPairSync("ec", { namedCurve: "secp384r1" }).privateKey.export({ type: "pkcs8", format: "pem" });
+  for (const bad of [ed, p384, "not-a-pem"]) {
+    assert.throws(() => createCoinbaseJwtMinter(ecCfg(bad)),
+      (e) => e.code === "KEY_INVALID" && !String(e.message).includes("PRIVATE"));
+  }
+  const { privateKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+  const off = { ...ecCfg(privateKey.export({ type: "pkcs8", format: "pem" })), viewOnly: false };
+  assert.throws(() => createCoinbaseJwtMinter(off), /KEY_INVALID/);
+});
+
+test("handler+minter end-to-end fake fetch: scope first, partial flag, no JWT/key in body", async () => {
+  const { privateKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+  const pem = privateKey.export({ type: "pkcs8", format: "pem" });
+  const cfg = ecCfg(pem);
+  const auths = [];
+  const fetchImpl = async (url, init) => {
+    auths.push(init.headers.Authorization);
+    const body = url.endsWith("key_permissions")
+      ? { can_view: true, can_trade: false, can_transfer: false }
+      : { accounts: [], has_next: true };
+    return { ok: true, status: 200, json: async () => body };
+  };
+  const r = await handleCoinbaseViewOnly({}, cfg,
+    { fetchImpl, mintJwt: createCoinbaseJwtMinter(cfg) });
+  const text = await r.text();
+  const j = JSON.parse(text);
+  assert.equal(j.data.partial, true); assert.ok(j.data.fetchedAt);
+  assert.equal(auths.length, 2); assert.notEqual(auths[0], auths[1]); // fresh JWT per GET
+  assert.ok(!text.includes("Bearer") && !text.includes("PRIVATE"));
+});
+
+test("handler error hygiene: mint/fetch internals never echoed", async () => {
+  const cfg = ecCfg("placeholder");
+  const r = await handleCoinbaseViewOnly({}, cfg, {
+    fetchImpl: async () => { throw new Error("secret-internal-detail"); },
+    mintJwt: async () => "test-jwt" });
+  const text = await r.text();
+  assert.ok(!text.includes("secret-internal-detail"));
+  assert.equal(JSON.parse(text).error.code, "ERROR");
+});

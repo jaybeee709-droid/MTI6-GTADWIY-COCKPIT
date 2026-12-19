@@ -90,7 +90,7 @@ export const PROVIDER_BUDGETS = {
   solana:       { perDay: 500, reservePerDay: 50, perIpPerDay: 60, perMinute: 20, providerCap: null },
   // Slice A (lane11/12): internal guardrails only; provider caps
   // UNMEASURED/trial until a dated live call proves them.
-  assemblyai:   { perDay: 20, reservePerDay: 0, perIpPerDay: 5, perMinute: 2, providerCap: null },
+  assemblyai:   { perDay: 16, reservePerDay: 4, perIpPerDay: 5, perMinute: 2, providerCap: null },
   mapbox:       { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 10, providerCap: null },
   nvidia:       { perDay: 50, reservePerDay: 0, perIpPerDay: 10, perMinute: 5, providerCap: null },
 };

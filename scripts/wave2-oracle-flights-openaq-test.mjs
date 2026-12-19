@@ -62,7 +62,7 @@ check('openaq client preserves attribution/provider/licenses', () => {
 });
 check('CCC adsb.lol LIVE dated row, board valid', () => {
   const row = C.CONNECTION_SEED.find((r) => r.id === 'adsb-lol');
-  assert.equal(row.status, 'LIVE'); assert.equal(row.lastVerifiedAt, '2026-12-18');
+  assert.equal(row.status, 'LIVE'); assert.equal(row.lastVerifiedAt, '2026-12-19');
   assert.deepEqual(C.connectionBoardProblems(C.CONNECTION_SEED, '2026-12-19T12:00:00Z'), []);
 });
 console.log(`wave2: ${n}/${n} passed`);

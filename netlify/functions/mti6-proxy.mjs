@@ -161,7 +161,7 @@ import { handleFxRates, handleNativeBalance } from "./mti6-proxy-fx-onchain.mjs"
 import { handleDnsLookup } from "./mti6-proxy-dns.mjs";
 import { handleOsmGeocode, handleOsmReverse } from "./mti6-proxy-osm.mjs";
 import { handleArrowSpaceSearch } from "./mti6-proxy-arrowspace.mjs";
-import { decide as guardDecide, createMemoryStore as createGuardStore, noteUpstream429 } from "./mti6-proxy-guard.mjs";
+import { decide as guardDecide, createMemoryStore as createGuardStore, noteUpstream429, ACTION_PROVIDER } from "./mti6-proxy-guard.mjs";
 import { createBudgetStore, metersStatus } from "./mti6-proxy-meters.mjs";
 import { handleCoinbaseViewOnly, readCoinbaseConfig } from "./mti6-proxy-coinbase.mjs";
 import { handleLifiEarnVaults } from "./mti6-proxy-lifi-earn.mjs";
@@ -175,7 +175,7 @@ import { handleCmcKeyInfo, handleCmcQuotesLatest, handleCmcListingsLatest, handl
 import { handleLifiQuote, handleRelayQuote, handleOpenAqLocations, handleNasaFirmsArea } from "./mti6-proxy-freequeue.mjs";
 import { handleGroqChat, handleOpenWeatherCurrent, handleDexPaprikaToken, handleAlphaVantageQuote, handleFinnhubQuote, handleSerpApiSearch } from "./mti6-proxy-newapis.mjs";
 import { handleFinnhubWsSnapshot } from "./mti6-proxy-wsrelay.mjs";
-import { createOutcomeMeter, summarizeFull } from "./mti6-proxy-full.mjs";
+import { createOutcomeMeter, summarizeFull, buildFullRows, extractOutcomeSignals } from "./mti6-proxy-full.mjs";
 import { handleSovereignPermissions, handleSovereignRoute, handleSovereignHealth, handleSovereignCache, handleSovereignPrices } from "./mti6-proxy-sovereign.mjs";
 import { handleAcquisitionPriority, handleAcquisitionVault, handleAcquisitionHarvesters, handleAcquisitionArchive, handleAcquisitionPolicy, handleAcquisitionCache, handleAcquisitionRefresh } from "./mti6-proxy-acquisition.mjs";
 import { handleBotsTick, handleBotsServerStatus, handleBotsServerRuns } from "./mti6-bot-runtime-core.mjs";
@@ -646,60 +646,71 @@ export default async (req) => {
   switch (action) {
     case "gateway.status": {
       const star = readStarConfig();
+      // Lane01: flush first (fail-open) so FULL durable evidence is
+      // current; this status call itself is recorded after dispatch.
+      await outcomeMeter.flush();
+      const __totals = await outcomeMeter.durableTotals();
+      const __providersConfigured = {
+        transitland: readTransitlandKey() !== null,
+        star: star.configured,
+        appLock: isAppLockConfigured(),
+        anthropic: readStarProviderKeys().anthropic !== null,
+        gemini: readStarProviderKeys().gemini !== null,
+        coingecko: readPipelineKeys().coingecko !== null,
+        geoapify: readPipelineKeys().geoapify !== null,
+        locationiq: readPipelineKeys().locationiq !== null,
+        adsb: true,
+        nycdot: true,
+        gdacs: true,
+        caltrans: true,
+        maryland: true,
+        louisiana: true,
+        utah: true,
+        windy: readWindyKey() !== null,
+        twitch: readTwitchKeys().clientId !== null && readTwitchKeys().clientSecret !== null,
+        frankfurter: true,
+        alchemy: readOnchainKeys().alchemy !== null,
+        etherscan: readOnchainKeys().etherscan !== null,
+        github: true,
+        jupiter: true,
+        helius: readHeliusKey() !== null,
+        coinmarketcap: readCmcKey() !== null,
+        lifi: readFreeQueueKeys().lifi !== null,
+        relay: readFreeQueueKeys().relay !== null,
+        openaq: readFreeQueueKeys().openaq !== null,
+        nasaFirms: readFreeQueueKeys().nasaFirms !== null,
+        groq: readNewApiKeys().groq !== null,
+        openweather: readNewApiKeys().openweather !== null,
+        dexpaprika: readNewApiKeys().dexpaprika !== null,
+        alphavantage: readNewApiKeys().alphavantage !== null,
+        finnhub: readNewApiKeys().finnhub !== null,
+        finnhubWsRelay: readWsRelayConfig().url !== null && readWsRelayConfig().token !== null,
+        serpapi: readNewApiKeys().serpapi !== null,
+        serverBots: true,
+        cloudflareDoh: true,
+        openstreetmap: readOsmConfig().contact !== null,
+        arrowspace: false,
+        coinbase: readCoinbaseEnv().configured,
+        assemblyai: readAssemblyAiEnv().configured,
+        mapbox: readMapboxNvidia().mapbox !== null,
+        nvidia: readMapboxNvidia().nvidia !== null, flashGate: true
+      };
       return envelope(true, "gateway", {
         providers: ["transitland", "star", "coingecko", "geoapify", "locationiq", "adsb.lol", "nycdot", "gdacs", "caltrans", "maryland", "louisiana", "utah", "windy", "twitch", "frankfurter", "alchemy", "etherscan", "github", "jupiter", "helius", "coinmarketcap", "lifi", "relay", "openaq", "nasa-firms", "groq", "openweather", "dexpaprika", "alphavantage", "finnhub", "serpapi", "sovereign", "acquisition", "netlify-blobs", "cloudflare-doh", "openstreetmap", "arrowspace", "coinbase", "assemblyai", "mapbox", "nvidia"],
         actions: ["gateway.status", "gateway.ping", "transit.stopsNear", "transit.departures", "star.chat", "star.providers", "market.prices", "geo.geocode", "flights.nearby", "cameras.nyc", "disasters.gdacs", "cameras.california", "cameras.maryland", "cameras.louisiana", "cameras.utah", "cameras.windy", "streams.twitch", "crypto.simplePrice", "crypto.coinMarkets", "crypto.coin", "crypto.marketChart", "crypto.search", "appLock.status", "appLock.verify", "browser.fetch", "fx.rates", "onchain.nativeBalance", "github.repoIntel", "solana.jupiterQuote", "solana.balance", "solana.tokenAccounts", "solana.networkStatus", "rpc.federation", "cmc.keyInfo", "cmc.quotesLatest", "cmc.listingsLatest", "cmc.globalMetrics", "lifi.quote", "relay.quote", "openaq.locations", "nasa.firmsArea", "groq.chat", "openweather.current", "dexpaprika.token", "alphavantage.quote", "finnhub.quote", "finnhub.wsSnapshot", "serpapi.search", "sovereign.permissions", "sovereign.route", "sovereign.health", "sovereign.cache", "sovereign.prices", "acquisition.priority", "acquisition.vault", "acquisition.harvesters", "acquisition.archive", "acquisition.policy", "acquisition.cache", "acquisition.refresh", "bots.tick", "bots.serverStatus", "bots.serverRuns", "dns.lookup", "osm.geocode", "osm.reverse", "arrowspace.search", "coinbase.viewOnly", "lifi.earnVaults", "assemblyai.transcribe", "mapbox.geocodeTemporary", "nvidia.chat", "flash.status", "session.policy", "oracle.freshness"],
-        providersConfigured: {
-          transitland: readTransitlandKey() !== null,
-          star: star.configured,
-          appLock: isAppLockConfigured(),
-          anthropic: readStarProviderKeys().anthropic !== null,
-          gemini: readStarProviderKeys().gemini !== null,
-          coingecko: readPipelineKeys().coingecko !== null,
-          geoapify: readPipelineKeys().geoapify !== null,
-          locationiq: readPipelineKeys().locationiq !== null,
-          adsb: true,
-          nycdot: true,
-          gdacs: true,
-          caltrans: true,
-          maryland: true,
-          louisiana: true,
-          utah: true,
-          windy: readWindyKey() !== null,
-          twitch: readTwitchKeys().clientId !== null && readTwitchKeys().clientSecret !== null,
-          frankfurter: true,
-          alchemy: readOnchainKeys().alchemy !== null,
-          etherscan: readOnchainKeys().etherscan !== null,
-          github: true,
-          jupiter: true,
-          helius: readHeliusKey() !== null,
-          coinmarketcap: readCmcKey() !== null,
-          lifi: readFreeQueueKeys().lifi !== null,
-          relay: readFreeQueueKeys().relay !== null,
-          openaq: readFreeQueueKeys().openaq !== null,
-          nasaFirms: readFreeQueueKeys().nasaFirms !== null,
-          groq: readNewApiKeys().groq !== null,
-          openweather: readNewApiKeys().openweather !== null,
-          dexpaprika: readNewApiKeys().dexpaprika !== null,
-          alphavantage: readNewApiKeys().alphavantage !== null,
-          finnhub: readNewApiKeys().finnhub !== null,
-          finnhubWsRelay: readWsRelayConfig().url !== null && readWsRelayConfig().token !== null,
-          serpapi: readNewApiKeys().serpapi !== null,
-          serverBots: true,
-          cloudflareDoh: true,
-          openstreetmap: readOsmConfig().contact !== null,
-          arrowspace: false,
-          coinbase: readCoinbaseEnv().configured,
-          assemblyai: readAssemblyAiEnv().configured,
-          mapbox: readMapboxNvidia().mapbox !== null,
-          nvidia: readMapboxNvidia().nvidia !== null, flashGate: true
-        },
+        providersConfigured: __providersConfigured,
         star: { configured: star.configured, model: star.configured ? star.model : null },
         controlPlane: { authEnforced: CONTROL_PLANE_AUTH_ENFORCED, jwtRequired: CONTROL_PLANE_AUTH_ENFORCED },
         meters: metersStatus(guardStore, budgetStore),
-        full: { meter: outcomeMeter.status(), totals: await outcomeMeter.durableTotals(),
-          summary: summarizeFull(Object.entries({ finnhubWsRelay: readWsRelayConfig().url !== null }).map(([provider, configured]) => ({ provider, evidence: { configured, liveMeasuredAt: null, liveFresh: false, durableMetering: outcomeMeter.status().durable, creditWeightKnown: false, outcomeHealthSamples: outcomeMeter.status().healthHistory.length, circuitWired: true, failoverProofAt: null, guardMode: guardMode(), authEnforced: false, ownerVerifierProven: false } }))),
-          note: "FULL derived, never hand-labelled; FULL_OBSERVE 0 / FULL_ENFORCED 0 until dated LIVE + durable shards + known credit weight + failover proof. Observe ceiling per Daniel ruling." },
+        full: { meter: outcomeMeter.status(), totals: __totals,
+          // Lane01: per-provider derived rows (was finnhubWsRelay only).
+          rows: buildFullRows({ providersConfigured: __providersConfigured,
+            meterStatus: outcomeMeter.status(), totals: __totals,
+            actionProvider: ACTION_PROVIDER, guardMode: guardMode() }),
+          summary: summarizeFull(buildFullRows({ providersConfigured: __providersConfigured,
+            meterStatus: outcomeMeter.status(), totals: __totals,
+            actionProvider: ACTION_PROVIDER, guardMode: guardMode() })),
+          note: "FULL derived per provider, never hand-labelled; FULL_ENFORCED 0 under observe ruling. FULL_OBSERVE needs dated fresh OK outcome + durable shard row + known credit weight + failover proof or single-leg waiver." },
         guard: { mode: guardMode(), observeOnly: true, decisionVocabulary: ["ALLOW", "ALLOW_ALWAYS", "ALLOW_GUARD_OFF", "OBSERVE_WOULD_DENY:*"], quotaAlerts: lastGuardAlerts, note: "Observe mode denies nothing; ratecap/enforce need a separate Daniel tap. Auth still NOT enforced." },
         note: "Providers sit behind the proxy as Capability Router providers; configured means the server's Netlify variable exists (presence only, never a value). CoinGecko is keyed-only via MTI6_COINGECKO_API_KEY or COINGECKO_API_KEY (Demo plan, 10,000 credits/month; no keyless fallback). STAR chat is available when star.configured is true; otherwise STAR remains in demo mode. Powered by CoinGecko. fx.rates is Frankfurter keyless ECB daily reference (not a tradable quote). onchain.nativeBalance is read-only public-address balance via Alchemy/Etherscan; no signing or broadcasting exists. github.repoIntel is fixed-repo development read-only observation; bots propose Build Queue changes, no commit/merge/main action exists. solana.jupiterQuote is Jupiter keyless quote-only: no taker is ever sent, no transaction is returned, execution is disabled. solana.balance / solana.tokenAccounts / solana.networkStatus are Helius read-only Solana observation (public address only, MTI6_HELIUS_API_KEY server-side); no signing or broadcasting exists. cmc.keyInfo/quotesLatest/listingsLatest/globalMetrics are CoinMarketCap Basic read-only market observation (MTI6_CMC_API_KEY server-side; NOT_CONFIGURED until the key is placed in Netlify, AUTH_REJECTED if CMC refuses it). lifi.quote / relay.quote are LI.FI + Relay QUOTE-ONLY route pricing (MTI6_LIFI_API_KEY / MTI6_RELAY_API_KEY server-side; NOT_CONFIGURED until Daniel places the keys; upstream transactionRequest/steps are dropped and never returned, execution DISABLED). openaq.locations is OpenAQ station metadata (MTI6_OPENAQ_API_KEY server-side, NOT_CONFIGURED until placed). nasa.firmsArea is NASA FIRMS active-fire detection counts (MTI6_NASA_FIRMS_MAP_KEY server-side in the upstream URL path, never logged, NOT_CONFIGURED until placed). sovereign.permissions/route/health/cache/prices are the Sovereign Data Federation layer (gateway cache + measured health + permission matrix + super-fallback price lanes CoinGecko -> CMC -> DefiLlama -> CoinPaprika -> labelled stale cache -> NO_DATA; EXECUTE/SIGN/BROADCAST forbidden for every role). acquisition.priority/vault/harvesters/archive/policy/cache/refresh are the Data Acquisition Federation + compliant crawler (priority queue, key-vault NAMES only, lawful harvesters, archive/cache/refresh policy; lawful only, no scraping people, no paywall/CAPTCHA bypass). bots.tick/serverStatus/serverRuns are the server bot runtime (Netlify Function + Blobs): STAR/Tribe DEX practice + research ticks, execution DISABLED; the Netlify schedule fires only on published production, preview ticks are driven via bots.tick. dns.lookup is Cloudflare DNS-over-HTTPS keyless via the gateway (fixed upstream, validated hostname + A/AAAA/CNAME/MX/TXT only; identity evidence, never verification). groq.chat is Groq free-plan inference only (MTI6_GROQ_API_KEY server-side, NOT_CONFIGURED until placed; no tools/autonomous action, STAR routing needs its own ruling). openweather.current is OpenWeather FREE current weather only (MTI6_OPENWEATHER_API_KEY, alias MTI6_OPENWEATHER_KEY; One Call is never called). dexpaprika.token is DexPaprika DEX quote observation (MTI6_DEXPAPRIKA_API_KEY, alias MTI6_DEXPAPRIKA_KEY; no keyless fallback, execution DISABLED). alphavantage.quote / finnhub.quote are free-tier stock quote observation (MTI6_ALPHAVANTAGE_API_KEY / MTI6_FINNHUB_API_KEY, _KEY aliases accepted; Alpha Vantage 25 requests/day quota reported honestly, never a trade). serpapi.search is SerpApi free SERP read (MTI6_SERPAPI_API_KEY, alias MTI6_SERPAPI_KEY; 250 searches/month hard stop). All six answer NOT_CONFIGURED until Daniel places the keys; configured booleans are presence only, never values. osm.geocode/osm.reverse are OpenStreetMap Nominatim keyless reads (max 1 request/second app-wide, identifying User-Agent via MTI6_OSM_CONTACT, cached, attribution © OpenStreetMap contributors; NOT_CONFIGURED until the contact is set in Netlify, no autocomplete/bulk; openstreetmap presence is the contact identifier only, not a live probe). lifi.earnVaults is LI.FI Earn vault APY/TVL read-only discovery (MTI6_LIFI_API_KEY server-side, no wallet, sortBy=tvl, Composer/deposit parked, execution DISABLED; LIVE only on validated vault rows, quote separately unproven). arrowspace.search is the ArrowSpace spectral-search seam (offline lambda-tau index artifact only, never in the client bundle; NOT_CONFIGURED with existing-search fallback until the artifact is loaded server-side, state NOT_CONNECTED/UNMEASURED; no key, no external call). assemblyai.transcribe/mapbox.geocodeTemporary/nvidia.chat NOT_CONNECTED until keys via secure tap plus one genuine dated call; Mapbox temporary-no-store attribution, NVIDIA prototype only. finnhub.wsSnapshot is the server-side WS relay consumer (MTI6_WS_RELAY_URL/MTI6_WS_RELAY_TOKEN Netlify only; NOT_CONFIGURED/NOT_CONNECTED until relay deployed on Railway and a snapshot measured; finnhub.quote REST fallback DELAYED; execution DISABLED)."
       }, null, 200);
@@ -1060,12 +1071,16 @@ export default async (req) => {
     budgetStore.recordHealth({ action, provider: __guard.provider,
       decision: __guard.decision, mode: guardMode(), outcome: "UPSTREAM_ERROR",
       http: 502, errorCode: "DISPATCH_THROW", latencyMs: Date.now() - __dispatchStarted });
+    try { outcomeMeter.record({ action, provider: __guard.provider, http: 502,
+      errorCode: "DISPATCH_THROW", latencyMs: Date.now() - __dispatchStarted,
+      decision: __guard.decision, mode: guardMode() }); } catch { /* fail-open */ }
     throw __err;
   }
   {
-    let __code = null, __retryAfterSec = null;
+    let __code = null, __retryAfterSec = null, __signals = {};
     try {
       const __body = await __response.clone().json();
+      __signals = extractOutcomeSignals(__body);
       __code = __body && __body.error && typeof __body.error.code === "string"
         ? __body.error.code : null;
       const __ra = __body && __body.error
@@ -1087,7 +1102,7 @@ export default async (req) => {
     try {
       outcomeMeter.record({ action, provider: __guard.provider, http: __response.status,
         errorCode: __code, latencyMs: Date.now() - __dispatchStarted,
-        decision: __guard.decision, mode: guardMode() });
+        decision: __guard.decision, mode: guardMode(), ...__signals });
       outcomeMeter.recordAuthObserve({ tier: __guard.tier,
         authPresent: Boolean(req && req.headers && req.headers.get("Authorization")),
         decision: __guard.decision });

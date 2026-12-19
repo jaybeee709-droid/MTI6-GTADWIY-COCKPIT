@@ -1,6 +1,6 @@
-// MTI6 WS relay server (Render free web service target).
+// MTI6 WS relay server (Railway trial target (Render card-blocked)).
 // Routes:
-//   GET /health          public, minimal: {ok, truth} for Render health check
+//   GET /health          public, minimal: {ok, truth} for Railway/Render health check
 //   GET /status          Bearer MTI6_WS_RELAY_TOKEN: full truthful status
 //   GET /snapshot        Bearer token: gateway-contract envelope
 //   WS  /stream          Bearer token (server consumers; see gateway-contract)
@@ -20,7 +20,7 @@ import { snapshotEnvelope } from "./gateway-contract.mjs";
 export function readConfig(env = process.env) {
   const { symbols, rejected, overCap } = parseSymbolList(env.MTI6_WS_SYMBOLS || "AAPL,MSFT,SPY,QQQ,BINANCE:BTCUSDT");
   return {
-    port: Number(env.PORT) || 10000, // Render injects PORT
+    port: Number(env.PORT) || 10000, // Railway/Render inject PORT
     finnhubKey: env.MTI6_FINNHUB_API_KEY || env.MTI6_FINNHUB_KEY || null,
     relayToken: env.MTI6_WS_RELAY_TOKEN || null,
     symbols, rejectedSymbols: rejected, overCapSymbols: overCap,

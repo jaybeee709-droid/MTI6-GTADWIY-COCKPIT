@@ -5,7 +5,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { fetchPrice } from '../live-data-prices';
 import {
   PAPER_RULES, PAPER_SYMBOLS, newPaperArena, paperAlerts, paperCosts,
-  paperLeaderboard, paperTrade, parsePaperArena, spawnPaperWorker,
+  markPaperArena, paperLeaderboard, paperTrade, parsePaperArena, spawnPaperWorker,
   type PaperArena, type PaperPrice,
 } from '../paper-dex-arena';
 
@@ -24,6 +24,7 @@ export const PaperDexArenaPanel: React.FC = () => {
   const [msg, setMsg] = useState('PAPER only — tap Refresh prices, then PAPER BUY/SELL.');
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [expected, setExpected] = useState(''); // BUY edge claim %, never invented
 
   const save = (a: PaperArena) => {
     setArena({ ...a });
@@ -49,6 +50,13 @@ export const PaperDexArenaPanel: React.FC = () => {
   }, []);
 
   useEffect(() => { void refresh(); }, [refresh]);
+  // Equal-cadence mark: all bots marked on the same snapshot; the
+  // leaderboard itself is a pure read and never moves peak/drawdown.
+  useEffect(() => {
+    if (!Object.keys(prices).length) return;
+    markPaperArena(arena, prices);
+    try { localStorage.setItem(KEY, JSON.stringify(arena)); } catch { /* local only */ }
+  }, [arena, prices]);
 
   const board = useMemo(() => paperLeaderboard(arena, prices), [arena, prices]);
   const costs = paperCosts(usd);
@@ -59,6 +67,7 @@ export const PaperDexArenaPanel: React.FC = () => {
     setBusy(true); setTimeout(() => setBusy(false), 900);
     const t = paperTrade(arena, {
       bot, symbol, side, usd, reason: 'Daniel tap in Paper DEX Arena',
+      expectedMovePct: side === 'PAPER_BUY' && expected !== '' ? Number(expected) : undefined,
       clientId: `${bot}|${symbol}|${side}|${usd}|${px?.fetchedAt ?? 0}`,
     }, prices);
     save(arena);
@@ -116,6 +125,11 @@ export const PaperDexArenaPanel: React.FC = () => {
             ${v} PAPER
           </button>
         ))}
+        <label className="font-mono text-sm">Expected move % (BUY, must beat 2x costs)
+          <input aria-label="Expected move percent" type="number" inputMode="decimal"
+            value={expected} onChange={(e) => setExpected(e.target.value)}
+            className="min-h-[44px] w-24 rounded-lg bg-[#151515] border border-white/20 px-2 text-base" />
+        </label>
         <button type="button" disabled={busy || loading} onClick={() => act('PAPER_BUY')}
           className={`${btn} bg-[#00C853] text-black border-[#00C853]`}>PAPER BUY {symbol}</button>
         <button type="button" disabled={busy || loading} onClick={() => act('PAPER_SELL')}
