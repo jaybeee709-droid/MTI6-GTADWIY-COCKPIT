@@ -264,11 +264,17 @@ export interface OpenAqLocationRow {
   isMonitor: boolean | null;
   sensorCount: number | null;
   datetimeLastUtc: string | null;
+  provider: string | null;
+  owner: string | null;
+  licenses: { name: string | null; attribution: string | null;
+    attributionRequired: boolean | null }[];
 }
 
 export interface OpenAqLocationsData {
   reportedFound: number | null;
   locations: OpenAqLocationRow[];
+  attribution: string | null;
+  attributionRequired: boolean;
 }
 
 export function parseOpenAqLocationsData(d: Record<string, unknown>): OpenAqLocationsData {
@@ -284,10 +290,21 @@ export function parseOpenAqLocationsData(d: Record<string, unknown>): OpenAqLoca
         isMonitor: typeof r.isMonitor === 'boolean' ? r.isMonitor : null,
         sensorCount: numOrNull(r.sensorCount),
         datetimeLastUtc: str(r.datetimeLastUtc),
+        provider: str(r.provider),
+        owner: str(r.owner),
+        licenses: Array.isArray(r.licenses)
+          ? (r.licenses as unknown[]).filter(isRecord).slice(0, 5).map((l) => ({
+              name: str(l.name), attribution: str(l.attribution),
+              attributionRequired: typeof l.attributionRequired === 'boolean' ? l.attributionRequired : null,
+            }))
+          : [],
       });
     }
   }
-  return { reportedFound: numOrNull(d.reportedFound), locations: rows };
+  // Terms-required attribution must survive to the client render.
+  return { reportedFound: numOrNull(d.reportedFound), locations: rows,
+    attribution: str(d.attribution),
+    attributionRequired: d.attributionRequired === true || rows.length > 0 };
 }
 
 export function fetchOpenAqLocationsSeam(

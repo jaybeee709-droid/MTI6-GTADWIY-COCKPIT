@@ -32,7 +32,7 @@ export const ACTION_TIERS = {
   "browser.fetch": "owner", "bots.tick": "owner", "acquisition.refresh": "owner",
   "groq.chat": "inference", "star.chat": "inference", "assemblyai.transcribe": "inference",
   "mapbox.geocodeTemporary": "keyed", "nvidia.chat": "keyed",
-  "flash.status": "status", "session.policy": "status",
+  "flash.status": "status", "session.policy": "status", "oracle.freshness": "status",
   "lifi.quote": "quote", "relay.quote": "quote", "solana.jupiterQuote": "quote",
   "alphavantage.quote": "keyed", "finnhub.quote": "keyed", "finnhub.wsSnapshot": "keyed", "openweather.current": "keyed",
   "cmc.keyInfo": "keyed", "cmc.quotesLatest": "keyed", "cmc.listingsLatest": "keyed",

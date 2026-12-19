@@ -1,4 +1,4 @@
-/* MTI6 Lane 8/20 — stale-aware oracle freshness gate (ISOLATED, dev only).
+/* MTI6 Lane 8/20 — stale-aware oracle freshness gate (gateway-wired wave2).
  * Pure functions: no network, no secrets, no signing, executed:false always.
  * Implements oracle-lane18-chainlink.md rules + normalized Pyth/RedStone/API3
  * slots. Truth labels as measured 2026-12-18: Chainlink read was STALE
@@ -203,4 +203,30 @@ export function serveCached(cached, nowSec) {
     return fail(r, "STALE", "AGE_EXCEEDS_MAX", { price: cached.price });
   }
   return r;
+}
+
+/** Gateway oracle.freshness: evaluates a caller-supplied snapshot.
+ * Source is CLIENT_SUPPLIED_UNVERIFIED: usable is ALWAYS false and
+ * status never LIVE at top level, so a fixture can never masquerade
+ * as a server-measured oracle read or unlock paper/execution.
+ * Pyth/RedStone/API3 connected is forced false (server truth:
+ * NOT_CONNECTED) regardless of caller claims. No network/secrets. */
+const ORACLE_PAYLOAD_KEYS = new Set(["provider","purpose","tier","nowSec","maxAgeSec",
+  "roundId","answer","startedAt","updatedAt","answeredInRound","decimals",
+  "expectedDecimals","description","expectedDescription","heartbeatSec",
+  "minAnswer","maxAnswer","sequencer","quorum","price","conf","expo",
+  "publishTime","value","timestampMs","timestampSec","uniqueSigners","minSigners"]);
+export function handleOracleFreshness(payload) {
+  const bad = !payload || typeof payload !== "object" || Array.isArray(payload)
+    ? "payload" : Object.keys(payload).find((k) => !ORACLE_PAYLOAD_KEYS.has(k));
+  if (bad) return { ok: false, executed: false, usable: false,
+    truth: "NO_DATA", reason: "INVALID_REQUEST", field: String(bad) };
+  const input = { ...payload, connected: false, upstreamStatus: undefined,
+    nowSec: isInt(payload.nowSec) ? payload.nowSec : Math.floor(Date.now() / 1000) };
+  const ev = evaluateOracle(payload.provider, input);
+  return { ok: true, executed: false, usable: false,
+    truth: ev.status === "NOT_CONNECTED" ? "NOT_CONNECTED" : "UNVERIFIED_EVALUATION",
+    source: "CLIENT_SUPPLIED_UNVERIFIED",
+    note: "Freshness math only; not a server oracle read. Paper/execution stay blocked until a server-fetched dated read is usable.",
+    evaluation: { ...ev, usable: false } };
 }

@@ -84,14 +84,18 @@ export async function handleFlightsNearby(payload) {
   const aircraft = [];
   for (const row of data.ac) {
     if (!row || typeof row !== "object") continue;
-    const lat = typeof row.lat === "number" && Number.isFinite(row.lat) ? row.lat : null;
-    const lon = typeof row.lon === "number" && Number.isFinite(row.lon) ? row.lon : null;
+    const lat = typeof row.lat === "number" && Number.isFinite(row.lat) && Math.abs(row.lat) <= 90 ? row.lat : null;
+    const lon = typeof row.lon === "number" && Number.isFinite(row.lon) && Math.abs(row.lon) <= 180 ? row.lon : null;
     if (lat === null || lon === null) continue;
-    const hex = typeof row.hex === "string" && row.hex.length > 0 ? row.hex : null;
+    // ICAO hex only (optional ~ non-ICAO marker); anything else dropped,
+    // never echoed. Callsign alnum only, else UNKNOWN.
+    const hex = typeof row.hex === "string" && /^~?[0-9a-fA-F]{6}$/.test(row.hex.trim())
+      ? row.hex.trim().toLowerCase() : null;
     if (!hex) continue;
-    const callsign = typeof row.flight === "string" && row.flight.trim().length > 0
-      ? row.flight.trim()
-      : "UNKNOWN";
+    const cs = typeof row.flight === "string" ? row.flight.trim().toUpperCase() : "";
+    const callsign = /^[A-Z0-9]{2,10}$/.test(cs) ? cs : "UNKNOWN";
+    const seenAgeSec = typeof row.seen_pos === "number" && Number.isFinite(row.seen_pos) && row.seen_pos >= 0
+      ? row.seen_pos : (typeof row.seen === "number" && Number.isFinite(row.seen) && row.seen >= 0 ? row.seen : null);
     const alt = row.alt_baro === "ground"
       ? "ground"
       : typeof row.alt_baro === "number" && Number.isFinite(row.alt_baro)
@@ -101,15 +105,21 @@ export async function handleFlightsNearby(payload) {
     const heading = typeof row.track === "number" && Number.isFinite(row.track) ? row.track : null;
     const clean = (v) => typeof v === "string" && /^[A-Za-z0-9 ._-]{1,16}$/.test(v.trim()) ? v.trim() : null;
     aircraft.push({
-      hex, callsign, lat, lon, alt, speed, heading,
+      hex, callsign, lat, lon, alt, speed, heading, seenAgeSec,
+      truth: seenAgeSec === null ? "NO_DATA" : seenAgeSec <= 60 ? "LIVE" : seenAgeSec <= 300 ? "DELAYED" : "STALE",
       reg: clean(row.r), type: clean(row.t),
       vrate: typeof row.baro_rate === "number" && Number.isFinite(row.baro_rate) ? row.baro_rate : null,
       distKm: haversineKm(validated.lat, validated.lon, lat, lon)
     });
   }
   aircraft.sort((a, b) => a.distKm - b.distKm);
+  const shown = aircraft.slice(0, MAX_FLIGHTS);
   return envelope(true, "adsb.lol", {
-    aircraft: aircraft.slice(0, MAX_FLIGHTS),
+    aircraft: shown, count: shown.length,
+    // Server fetch time so clients label DELAYED/STALE honestly;
+    // per-row truth from seen age; route never invented (none in ADS-B).
+    fetchedAt: new Date().toISOString(),
+    truth: shown.length === 0 ? "NO_DATA" : shown.some((a) => a.truth === "LIVE") ? "LIVE" : shown[0].truth,
     attribution: "adsb.lol — ODbL 1.0", radiusNm: validated.dist
   }, null, 200);
 }

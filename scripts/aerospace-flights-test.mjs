@@ -24,7 +24,7 @@ const { handleFlightsNearby } = await import(path.join(WORKTREE, 'netlify/functi
 const realFetch = globalThis.fetch;
 globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => ({ ac: [
   { hex: 'abc123', flight: 'UAL1 ', lat: 40.7, lon: -74.0, alt_baro: 5000, gs: 250, track: 90, r: 'N123UA', t: 'B738', baro_rate: -640 },
-  { hex: 'bad', flight: 'X', lat: 40.7, lon: -74.0, r: '<script>', t: 'A320' },
+  { hex: 'bad123', flight: 'X', lat: 40.7, lon: -74.0, r: '<script>', t: 'A320' },
   { flight: 'NOHEX', lat: 1, lon: 1 },
 ] }) });
 const res = await handleFlightsNearby({ lat: 40.7128, lon: -74.006, dist: 25 });
@@ -36,6 +36,8 @@ check('normalize reg/type/vrate/distKm + attribution', data.aircraft.length === 
   && data.aircraft[0].vrate === -640 && typeof data.aircraft[0].distKm === 'number'
   && data.attribution.includes('ODbL') && data.radiusNm === 25);
 check('unsafe reg dropped, not echoed', data.aircraft[1].reg === null);
+check('wave2 fetchedAt/truth/seenAgeSec, invalid hex dropped', typeof data.fetchedAt === 'string'
+  && data.truth === 'NO_DATA' && data.aircraft[0].seenAgeSec === null && data.count === 2);
 const panel = readFileSync(path.join(WORKTREE, 'src/worlds/GlobeLayerPanels-1.tsx'), 'utf8');
 check('panel: truth label, nearest, read-to-me, attribution',
   panel.includes('aerospaceTruthLabel') && panel.includes('NEAREST:')
