@@ -1,0 +1,11 @@
+import assert from 'node:assert';import fs from 'node:fs';
+const s=fs.readFileSync(new URL('../src/world-feeds-registry.ts',import.meta.url),'utf8');
+const panel=fs.readFileSync(new URL('../src/worlds/WorldFeedsPanel.tsx',import.meta.url),'utf8');
+let n=0;const ok=(c,m)=>{assert.ok(c,m);n++;};
+for(const k of ['CITY','TOWN','PARK','STREET','WATERWAY'])ok(s.includes(k),k);
+ok(s.includes('511NY')&&s.includes('BLOCKED'),'nyc blocked honest');
+ok(s.includes('NO_FEED')&&s.includes('GAP'),'no feed gap');
+ok(s.includes('NO FACE RECOGNITION')&&s.includes('NO PEOPLE TRACKING'),'privacy');
+ok(!/truth:'LIVE'/.test(s),'no invented live');
+ok(panel.includes('READ TO ME')&&panel.includes('PUBLIC ONLY'),'panel');
+console.log(`world-feeds ${n}/${n}`);

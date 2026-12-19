@@ -22,6 +22,7 @@ import {
   type VisibilityCategoryId, type WorldPresetId,
 } from '../world-engine-blueprint';
 import { NYC_LANDMARKS, PUBLIC_FEED_ENTRIES } from '../world-landmarks-feeds';
+import { WorldFeedsPanel } from './WorldFeedsPanel';
 import {
   LandmarkCard, LiveFeedCard, PhotoCredit, ReadBtn, bigBtn, cardBox,
   speak, stopSpeaking, verifiedPhoto,
@@ -310,6 +311,7 @@ export const NycFreeRoamPanel: React.FC<{ roster?: FreeRoamBot[] }> = ({ roster 
             <LiveFeedCard key={e.id} entry={e} />
           ))}
           <LiveFeedCard entry={null} />
+          <WorldFeedsPanel />
         </div>
       )}
 
