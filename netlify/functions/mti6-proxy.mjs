@@ -161,7 +161,7 @@ import { handleFxRates, handleNativeBalance } from "./mti6-proxy-fx-onchain.mjs"
 import { handleDnsLookup } from "./mti6-proxy-dns.mjs";
 import { handleOsmGeocode, handleOsmReverse } from "./mti6-proxy-osm.mjs";
 import { handleArrowSpaceSearch } from "./mti6-proxy-arrowspace.mjs";
-import { decide as guardDecide, createMemoryStore as createGuardStore } from "./mti6-proxy-guard.mjs";
+import { decide as guardDecide, createMemoryStore as createGuardStore, noteUpstream429 } from "./mti6-proxy-guard.mjs";
 import { createBudgetStore, metersStatus } from "./mti6-proxy-meters.mjs";
 import { handleCoinbaseViewOnly, readCoinbaseConfig } from "./mti6-proxy-coinbase.mjs";
 import { handleLifiEarnVaults } from "./mti6-proxy-lifi-earn.mjs";
@@ -598,10 +598,13 @@ export default async (req) => {
   // Gateway guard, observe only: measure + log would-deny decisions,
   // deny nothing. ipHash is a truncated hash; raw IP never logged.
   const __ipRaw = (req && req.headers && (req.headers.get("x-nf-client-connection-ip") || (req.headers.get("x-forwarded-for") || "").split(",")[0].trim())) || "unknown";
-  const __ipHash = createHash("sha256").update(__ipRaw).digest("hex").slice(0, 16);
+  // Salted when MTI6_GATEWAY_IP_SALT is set (server env only);
+  // hash is per-instance memory only, never logged or persisted.
+  const __ipSalt = (typeof process !== "undefined" && process.env && process.env.MTI6_GATEWAY_IP_SALT) || "";
+  const __ipHash = createHash("sha256").update(__ipSalt + ":" + __ipRaw).digest("hex").slice(0, 16);
   const __guard = guardDecide({ action, ipHash: __ipHash, ownerVerified: false, ownerVerifierConfigured: validControlPlaneUrl(readControlPlaneUrl()) !== null, mode: guardMode(), store: guardStore });
   if (__guard.alerts && __guard.alerts.length) lastGuardAlerts = __guard.alerts;
-  budgetStore.recordHealth({ action, provider: __guard.provider, decision: __guard.decision, mode: guardMode() });
+  const __dispatchStarted = Date.now();
   console.log(JSON.stringify({ source: "mti6-proxy", guard: true, mode: guardMode(), action, decision: __guard.decision, provider: __guard.provider, alerts: __guard.alerts }));
   if (!__guard.allowed) return fail(__guard.code || "RATE_LIMITED", "Gateway guard limit reached.", __guard.http || 429);
 
@@ -611,6 +614,12 @@ export default async (req) => {
   // transit.departures. transit.routes / transit.route /
   // transit.operators and any Routing Platform action are NOT
   // allowlisted in v1.
+  // Slice A: dispatch wrapped so outcome health + upstream-429
+  // circuit wiring see the real result (lane11/12 H1/H2). Observe
+  // mode still denies nothing: the circuit only reports would-deny.
+  let __response;
+  try {
+    __response = await (async () => {
   switch (action) {
     case "gateway.status": {
       const star = readStarConfig();
@@ -1013,4 +1022,34 @@ export default async (req) => {
     default:
       return fail("UNSUPPORTED_ACTION", "That MTI6 action is not enabled.", 400);
   }
+    })();
+  } catch (__err) {
+    budgetStore.recordHealth({ action, provider: __guard.provider,
+      decision: __guard.decision, mode: guardMode(), outcome: "UPSTREAM_ERROR",
+      http: 502, errorCode: "DISPATCH_THROW", latencyMs: Date.now() - __dispatchStarted });
+    throw __err;
+  }
+  {
+    let __code = null, __retryAfterSec = null;
+    try {
+      const __body = await __response.clone().json();
+      __code = __body && __body.error && typeof __body.error.code === "string"
+        ? __body.error.code : null;
+      const __ra = __body && __body.error
+        ? (__body.error.retryAfterSec ?? __body.error.retryAfter) : null;
+      const __raNum = Number(__ra);
+      if (Number.isFinite(__raNum) && __raNum > 0) __retryAfterSec = __raNum;
+    } catch { /* non-JSON response: outcome from status only */ }
+    const __isRateLimited = __response.status === 429 || __code === "RATE_LIMITED";
+    if (__isRateLimited && __guard.provider)
+      noteUpstream429(guardStore, __guard.provider, __retryAfterSec ?? undefined);
+    budgetStore.recordHealth({ action, provider: __guard.provider,
+      decision: __guard.decision, mode: guardMode(),
+      outcome: __response.ok ? "OK" : __isRateLimited ? "RATE_LIMITED"
+        : __code === "NOT_CONFIGURED" || __code === "NOT_CONNECTED" ? "NOT_CONFIGURED"
+        : __response.status === 400 ? "INVALID" : "UPSTREAM_ERROR",
+      http: __response.status, errorCode: __code,
+      latencyMs: Date.now() - __dispatchStarted });
+  }
+  return __response;
 };

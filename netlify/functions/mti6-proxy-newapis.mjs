@@ -300,7 +300,8 @@ export async function handleDexPaprikaToken(payload, apiKey, fetchImpl) {
   const dexCacheKey = network + ":" + tokenAddress.toLowerCase();
   const dexCached = dexCache.get(dexCacheKey);
   if (dexCached && Date.now() - dexCached.at < 60000) {
-    return envelope(true, "dexpaprika", { ...dexCached.data, cache: "HIT" }, null, 200);
+    return envelope(true, "dexpaprika", { ...dexCached.data, cache: "HIT",
+      cacheAgeMs: Date.now() - dexCached.at }, null, 200);
   }
   const url = "https://api.dexpaprika.com/networks/" + encodeURIComponent(network) +
     "/tokens/" + encodeURIComponent(tokenAddress);
@@ -310,28 +311,37 @@ export async function handleDexPaprikaToken(payload, apiKey, fetchImpl) {
   if (result.error) return result.error;
   const d = result.data;
   const summary = isPlainObject(d.summary) ? d.summary : {};
-  const priceUsd = num(summary.price_usd) ?? num(d.price_usd);
+  const rawPrice = num(summary.price_usd) ?? num(d.price_usd);
+  // Zero/negative price is NO_DATA, never a $0 quote (lane02).
+  const priceUsd = rawPrice !== null && rawPrice > 0 ? rawPrice : null;
+  const posOrNull = (x) => { const n = num(x); return n !== null && n >= 0 ? n : null; };
   if (priceUsd === null) {
     const noData = {
       state: "NO_DATA", quoteOnly: true, execution: "DISABLED",
-      network, tokenAddress, priceUsd: null, freshness: "DELAYED_UP_TO_60S", cache: "MISS",
+      network, tokenAddress, priceUsd: null, freshness: "DELAYED_UP_TO_60S",
+      source: "DexPaprika free tier", measuredAt: new Date().toISOString(),
+      cacheAgeMs: 0, cache: "MISS",
       note: "DexPaprika returned no usable price for this token; no quote is invented.",
     };
+    if (dexCache.size >= 500) dexCache.delete(dexCache.keys().next().value);
     dexCache.set(dexCacheKey, { at: Date.now(), data: noData });
     return envelope(true, "dexpaprika", noData, null, 200);
   }
   const quote = {
-    state: "QUOTE", quoteOnly: true, execution: "DISABLED", freshness: "DELAYED_UP_TO_60S", cache: "MISS",
+    state: "QUOTE", quoteOnly: true, execution: "DISABLED", freshness: "DELAYED_UP_TO_60S",
+    source: "DexPaprika free tier", measuredAt: new Date().toISOString(),
+    cacheAgeMs: 0, cache: "MISS",
     network: str(d.chain) || network,
     tokenAddress: str(d.id) || tokenAddress,
     name: str(d.name),
     symbol: str(d.symbol),
     priceUsd,
-    liquidityUsd: num(summary.liquidity_usd),
-    volumeUsd24h: num(summary.volume_usd_24h) ?? num(summary["24h"] && summary["24h"].volume_usd),
-    fdvUsd: num(summary.fdv) ?? num(d.fdv),
+    liquidityUsd: posOrNull(summary.liquidity_usd),
+    volumeUsd24h: posOrNull(summary.volume_usd_24h) ?? posOrNull(summary["24h"] && summary["24h"].volume_usd),
+    fdvUsd: posOrNull(summary.fdv) ?? posOrNull(d.fdv),
     note: "DexPaprika free-tier DEX observation only (data may lag up to 60s; non-commercial) — a quote is an observation, never a swap or trade. Null = UNKNOWN, never zero.",
   };
+  if (dexCache.size >= 500) dexCache.delete(dexCache.keys().next().value);
   dexCache.set(dexCacheKey, { at: Date.now(), data: quote });
   return envelope(true, "dexpaprika", quote, null, 200);
 }

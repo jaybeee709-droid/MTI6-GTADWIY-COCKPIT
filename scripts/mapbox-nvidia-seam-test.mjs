@@ -11,4 +11,14 @@ ok((await handleNvidiaChat({messages:[{role:"user",content:"hi"}]},null,fake)).s
 ok((await handleNvidiaChat({messages:[{role:"user",content:"hi"}],model:"deepseek/x"},"k",fake)).status===400,"deepseek refused");
 r=await (await handleNvidiaChat({messages:[{role:"user",content:"hi"}],maxTokens:16},"k",fake)).json();ok(r.ok&&r.data.reply==="OK"&&r.data.label.includes("PROTOTYPE"),"nvidia fake");
 ok(readMapboxNvidiaEnv({MTI6_MAPBOX_PUBLIC_TOKEN:"sk.x"}).mapbox===null,"presence pk only");
+// Slice A: timeouts + 429 retryAfter
+let seenSignal=false;
+const fake429=async(url,init)=>{seenSignal=!!(init&&init.signal);return{ok:false,status:429,headers:{get:()=>"30"},json:async()=>({})};};
+let r429=await handleMapboxGeocode({query:"x"},"pk.test",fake429);
+ok(r429.status===429&&seenSignal,"mapbox timeout signal + 429");
+ok((await r429.json()).error.retryAfterSec===30,"mapbox retryAfterSec");
+seenSignal=false;
+r429=await handleNvidiaChat({messages:[{role:"user",content:"hi"}]},"k",fake429);
+ok(r429.status===429&&seenSignal,"nvidia timeout signal + 429");
+ok((await r429.json()).error.retryAfterSec===30,"nvidia retryAfterSec");
 console.log(`mapbox-nvidia-seam ${n}/${n} passed`);

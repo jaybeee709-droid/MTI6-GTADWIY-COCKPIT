@@ -13,7 +13,7 @@
 // verified AND a GET succeeds. JWT minting is injected by the
 // gateway; without it this seam refuses honestly (no fake data).
 
-import { envelope } from "./mti6-proxy-shared.mjs";
+import { envelope, UPSTREAM_TIMEOUT_MS } from "./mti6-proxy-shared.mjs";
 
 export const COINBASE_ENV_CANONICAL = [
   "MTI6_COINBASE_CDP_API_KEY_NAME",
@@ -67,11 +67,16 @@ export function assertCoinbaseViewOnlyScope(perms) {
 async function coinbaseGet({ path, fetchImpl, mintJwt, config }) {
   const p = assertCoinbaseGetOnly("GET", path);
   const jwt = await mintJwt("GET", p); // gateway-side only, never logged/returned
-  const res = await fetchImpl("https://api.coinbase.com" + p, {
-    method: "GET", headers: { Authorization: "Bearer " + jwt },
-  });
-  if (res.status === 429)
-    throw Object.assign(new Error("RATE_LIMITED: 429 — stop, do not retry"), { code: "RATE_LIMITED", status: 429 });
+  const init = { method: "GET", headers: { Authorization: "Bearer " + jwt } };
+  if (typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function")
+    init.signal = AbortSignal.timeout(UPSTREAM_TIMEOUT_MS);
+  const res = await fetchImpl("https://api.coinbase.com" + p, init);
+  if (res.status === 429) {
+    const ra = res.headers && typeof res.headers.get === "function"
+      ? Number(res.headers.get("retry-after")) : NaN;
+    throw Object.assign(new Error("RATE_LIMITED: 429 — stop, do not retry"),
+      { code: "RATE_LIMITED", status: 429, retryAfterSec: Number.isFinite(ra) && ra > 0 ? ra : undefined });
+  }
   if (!res.ok)
     throw Object.assign(new Error("ERROR: upstream " + res.status), { code: "ERROR", status: res.status });
   return res.json();
@@ -113,7 +118,8 @@ export async function handleCoinbaseViewOnly(payload, config, deps = {}) {
     }, null, 200);
   } catch (e) {
     const code = e && e.code ? e.code : "ERROR";
-    return envelope(false, "coinbase", null, { code, message: String(e && e.message || "Coinbase error") },
+    return envelope(false, "coinbase", null, { code, message: String(e && e.message || "Coinbase error"),
+      ...(e && Number.isFinite(e.retryAfterSec) ? { retryAfterSec: e.retryAfterSec } : {}) },
       code === "RATE_LIMITED" ? 429 : code === "SCOPE_REFUSED" ? 403 : 502);
   }
 }

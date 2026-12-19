@@ -60,3 +60,40 @@ test("openaq preserves provider/owner/licenses/attribution; NOT_CONFIGURED zero 
   assert.equal((await r.json()).data.cache, "HIT");
   assert.equal(calls, 1);
 });
+
+test("Slice A dexpaprika: zero/negative price = NO_DATA, stale labels + cache age", async () => {
+  const addr = "0x2222222222222222222222222222222222222222";
+  let r = await handleDexPaprikaToken({ network: "ethereum", tokenAddress: addr },
+    "test-placeholder", async () => jsonRes(200, { summary: { price_usd: 0, liquidity_usd: -5 } }));
+  let j = await r.json();
+  assert.equal(j.data.state, "NO_DATA"); assert.equal(j.data.priceUsd, null);
+  assert.equal(j.data.freshness, "DELAYED_UP_TO_60S");
+  assert.equal(j.data.source, "DexPaprika free tier");
+  assert.ok(j.data.measuredAt); assert.equal(j.data.cacheAgeMs, 0);
+  r = await handleDexPaprikaToken({ network: "ethereum", tokenAddress: addr },
+    "test-placeholder", async () => { throw new Error("cache must serve"); });
+  j = await r.json();
+  assert.equal(j.data.cache, "HIT"); assert.ok(j.data.cacheAgeMs >= 0);
+  assert.ok(j.data.measuredAt);
+});
+
+test("Slice A openaq: malformed 200 = UPSTREAM_ERROR not NO_DATA; 4dp cache key", async () => {
+  let calls = 0;
+  const bad = async () => { calls++; return jsonRes(200, { meta: { found: "3" }, results: "nope" }); };
+  let r = await handleOpenAqLocations({ lat: 41.0, lon: -73.0 }, "test-placeholder", bad);
+  assert.equal(r.status, 502);
+  assert.equal((await r.json()).error.code, "UPSTREAM_ERROR");
+  const good = async () => { calls++; return jsonRes(200, { meta: { found: 0 }, results: [] }); };
+  r = await handleOpenAqLocations({ lat: 40.7111, lon: -74.0011, radiusM: 100 }, "test-placeholder", good);
+  let j = await r.json();
+  assert.equal(j.data.state, "NO_DATA"); assert.ok(j.data.measuredAt);
+  const before = calls;
+  // Distinct center ~300m away, same 2dp cell: must NOT cache-collide.
+  r = await handleOpenAqLocations({ lat: 40.7141, lon: -74.0041, radiusM: 100 }, "test-placeholder", good);
+  j = await r.json();
+  assert.equal(j.data.cache, "MISS"); assert.equal(calls, before + 1);
+  r = await handleOpenAqLocations({ lat: 40.7111, lon: -74.0011, radiusM: 100 }, "test-placeholder", good);
+  j = await r.json();
+  assert.equal(j.data.cache, "HIT"); assert.ok(j.data.cacheAgeMs >= 0);
+  assert.match(j.data.attribution, /OpenAQ/); // preserved on HIT
+});

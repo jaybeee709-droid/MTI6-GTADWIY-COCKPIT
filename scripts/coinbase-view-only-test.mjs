@@ -71,3 +71,19 @@ test("scope-proofed read returns accounts only after key_permissions", async () 
   assert.equal(j.data.accounts[0].available, "0.1");
   assert.match(seen[0], /key_permissions/);
 });
+
+test("Slice A coinbase: upstream fetch carries timeout signal; 429 retryAfter surfaced", async () => {
+  const cfg = readCoinbaseConfig({
+    MTI6_COINBASE_CDP_API_KEY_NAME: "n", MTI6_COINBASE_CDP_API_PRIVATE_KEY: "p",
+    MTI6_COINBASE_VIEW_ONLY: "1",
+  });
+  let seenInit = null;
+  const fetchImpl = async (url, init) => {
+    seenInit = init;
+    return { ok: false, status: 429, headers: { get: () => "45" }, json: async () => ({}) };
+  };
+  const r = await handleCoinbaseViewOnly({}, cfg, { fetchImpl, mintJwt: async () => "test-jwt" });
+  assert.equal(r.status, 429);
+  assert.ok(seenInit.signal, "AbortSignal timeout present");
+  assert.equal((await r.json()).error.retryAfterSec, 45);
+});

@@ -30,7 +30,9 @@ export const ACTION_TIERS = {
   "gateway.ping": "always", "appLock.status": "always", "appLock.verify": "always",
   "gateway.status": "status",
   "browser.fetch": "owner", "bots.tick": "owner", "acquisition.refresh": "owner",
-  "groq.chat": "inference", "star.chat": "inference",
+  "groq.chat": "inference", "star.chat": "inference", "assemblyai.transcribe": "inference",
+  "mapbox.geocodeTemporary": "keyed", "nvidia.chat": "keyed",
+  "flash.status": "status", "session.policy": "status",
   "lifi.quote": "quote", "relay.quote": "quote", "solana.jupiterQuote": "quote",
   "alphavantage.quote": "keyed", "finnhub.quote": "keyed", "openweather.current": "keyed",
   "cmc.keyInfo": "keyed", "cmc.quotesLatest": "keyed", "cmc.listingsLatest": "keyed",
@@ -85,6 +87,11 @@ export const PROVIDER_BUDGETS = {
   onchain:      { perDay: 500, reservePerDay: 50, perIpPerDay: 60, perMinute: 20, providerCap: null },
   coinbase:     { perDay: 50, reservePerDay: 10, perIpPerDay: 10, perMinute: 5, providerCap: null },
   solana:       { perDay: 500, reservePerDay: 50, perIpPerDay: 60, perMinute: 20, providerCap: null },
+  // Slice A (lane11/12): internal guardrails only; provider caps
+  // UNMEASURED/trial until a dated live call proves them.
+  assemblyai:   { perDay: 20, reservePerDay: 0, perIpPerDay: 5, perMinute: 2, providerCap: null },
+  mapbox:       { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 10, providerCap: null },
+  nvidia:       { perDay: 50, reservePerDay: 0, perIpPerDay: 10, perMinute: 5, providerCap: null },
 };
 
 export const ACTION_PROVIDER = {
@@ -104,6 +111,11 @@ export const ACTION_PROVIDER = {
   "cameras.windy": "windy", "github.repoIntel": "github",
   "onchain.nativeBalance": "onchain", "solana.balance": "solana",
   "solana.tokenAccounts": "solana", "solana.networkStatus": "solana",
+  "assemblyai.transcribe": "assemblyai", "mapbox.geocodeTemporary": "mapbox",
+  "nvidia.chat": "nvidia",
+  // flash.status / session.policy: status tier, provider null on
+  // purpose (no upstream burn; explicit tier stops a future
+  // enforce flip from treating them as keyed burn actions).
 };
 
 const TIER_PER_IP_PER_MINUTE = { status: 10, keyless: 60, keyed: 20, quote: 10, inference: 5, owner: 30 };
@@ -114,9 +126,30 @@ export function createMemoryStore() {
   return {
     incr(key) { const v = (counts.get(key) || 0) + 1; counts.set(key, v); return v; },
     get(key) { return counts.get(key) || 0; },
-    openCircuit(provider, untilMs) { circuits.set(provider, untilMs); },
+    openCircuit(provider, untilMs) {
+      // Never shorten an existing longer circuit (lane12 V4).
+      if ((circuits.get(provider) || 0) < untilMs) circuits.set(provider, untilMs);
+    },
     circuitUntil(provider) { return circuits.get(provider) || 0; },
     markAlerted(key) { if (alerted.has(key)) return false; alerted.add(key); return true; },
+    // Bound per-instance growth: drop minute/day/alert keys older
+    // than 2 days. Keys are ip:/provmin:…:<minute> or …:YYYY-MM-DD.
+    prune(now = Date.now()) {
+      const minMinute = Math.floor(now / 60000) - 2 * 1440;
+      const minDay = new Date(now - 2 * 86400000).toISOString().slice(0, 10);
+      let dropped = 0;
+      for (const key of [...counts.keys(), ...alerted]) {
+        const parts = key.split(":");
+        const day = parts.find((p) => /^\d{4}-\d{2}-\d{2}$/.test(p));
+        const tail = parts[parts.length - 1];
+        const stale = day ? day < minDay
+          : /^\d+$/.test(tail) ? Number(tail) < minMinute : false;
+        if (stale) { counts.delete(key); alerted.delete(key); dropped++; }
+      }
+      for (const [p, until] of circuits) if (until < now - 86400000) circuits.delete(p);
+      return dropped;
+    },
+    size() { return counts.size + alerted.size + circuits.size; },
   };
 }
 
@@ -141,38 +174,63 @@ export function decide(input) {
 
   let degraded = false;
   if (mode === "enforce" && !ownerVerifierConfigured) { mode = "ratecap"; degraded = true; }
+  if (store && typeof store.prune === "function") store.prune(now);
 
-  const deny = (code, http, decision, retryAfterSec) =>
-    mode === "observe"
-      ? { allowed: true, decision: "OBSERVE_WOULD_DENY:" + decision, tier, provider, alerts }
-      : { allowed: false, code, http, decision, tier, provider, alerts, retryAfterSec };
+  // Slice A (lane11 P0): observe meters must not freeze at cap.
+  // Every observe attempt is counted (attempted + wouldDeny split),
+  // and would-deny paths commit the same counters an allow would,
+  // because in observe the upstream IS still called. ratecap/
+  // enforce denies commit nothing (spam cannot eat the reserve).
+  const meterId = provider || action;
+  const attemptedK = `attempted:${meterId}:${dayKey(now)}`;
+  const wouldDenyK = `woulddeny:${meterId}:${dayKey(now)}`;
+  if (mode === "observe") store.incr(attemptedK);
+
+  // Counter keys up front so an early would-deny (circuit/IP rate)
+  // commits exactly what an allow would have.
+  const commits = [];
+  if (!ownerVerified) commits.push(`ip:${ipHash}:${tier}:${minuteKey(now)}`);
+  const budget = provider ? budgets[provider] : null;
+  if (budget) {
+    commits.push(`prov:${provider}:${dayKey(now)}`);
+    if (!ownerVerified) {
+      commits.push(`provip:${provider}:${ipHash}:${dayKey(now)}`);
+      commits.push(`provmin:${provider}:${minuteKey(now)}`);
+    }
+  }
+  const peek = (key) => store.get(key) + 1;
+  let committed = false;
+  const commit = () => {
+    if (committed) return; committed = true;
+    for (const k of commits) store.incr(k);
+  };
+
+  const deny = (code, http, decision, retryAfterSec) => {
+    if (mode === "observe") {
+      store.incr(wouldDenyK); commit();
+      return { allowed: true, decision: "OBSERVE_WOULD_DENY:" + decision, tier, provider, alerts };
+    }
+    return { allowed: false, code, http, decision, tier, provider, alerts, retryAfterSec };
+  };
 
   if (mode === "enforce" && tier === "owner" && !ownerVerified)
     return deny("AUTH_REQUIRED", 401, "DENY_OWNER_ONLY");
   if (mode === "enforce" && (tier === "inference" || tier === "keyed" || tier === "quote") && !ownerVerified)
     return deny("AUTH_REQUIRED", 401, "DENY_UNAUTHENTICATED_BURN_TIER");
 
-  // Upstream-429 circuit (all modes except off; observe only reports).
+  // Upstream-429 circuit (all modes except off; observe only
+  // reports — circuit observed, not protective until ratecap).
   if (provider && store.circuitUntil(provider) > now)
     return deny("RATE_LIMITED", 429, "DENY_PROVIDER_CIRCUIT_OPEN",
       Math.ceil((store.circuitUntil(provider) - now) / 1000));
 
-  // Peek-then-commit: denied requests never consume budget, so
-  // public spam cannot eat the owner reserve. Observe mode commits
-  // (it is measurement) but never denies.
-  const commits = [];
-  const peek = (key) => store.get(key) + 1;
-  const commit = () => { for (const k of commits) store.incr(k); };
-
   if (!ownerVerified) {
     const cap = TIER_PER_IP_PER_MINUTE[tier] ?? 20;
-    const key = `ip:${ipHash}:${tier}:${minuteKey(now)}`;
-    if (peek(key) > cap) return deny("RATE_LIMITED", 429, "DENY_IP_RATE", 60);
-    commits.push(key);
+    if (peek(commits[0]) > cap) return deny("RATE_LIMITED", 429, "DENY_IP_RATE", 60);
   }
 
-  if (provider && budgets[provider]) {
-    const b = budgets[provider];
+  if (budget) {
+    const b = budget;
     const hardCap = b.perDay + b.reservePerDay;
     const dayK = `prov:${provider}:${dayKey(now)}`;
     const usedDay = peek(dayK);
@@ -184,16 +242,11 @@ export function decide(input) {
     const limit = ownerVerified ? hardCap : b.perDay;
     if (usedDay > limit)
       return { ...deny("QUOTA_EXHAUSTED", 429, "DENY_PROVIDER_BUDGET"), alerts };
-    commits.push(dayK);
     if (!ownerVerified) {
-      const ipK = `provip:${provider}:${ipHash}:${dayKey(now)}`;
-      if (peek(ipK) > b.perIpPerDay)
+      if (peek(`provip:${provider}:${ipHash}:${dayKey(now)}`) > b.perIpPerDay)
         return { ...deny("QUOTA_EXHAUSTED", 429, "DENY_PROVIDER_IP_BUDGET"), alerts };
-      commits.push(ipK);
-      const minK = `provmin:${provider}:${minuteKey(now)}`;
-      if (peek(minK) > b.perMinute)
+      if (peek(`provmin:${provider}:${minuteKey(now)}`) > b.perMinute)
         return { ...deny("RATE_LIMITED", 429, "DENY_PROVIDER_RATE", 60), alerts };
-      commits.push(minK);
     }
   }
   commit();

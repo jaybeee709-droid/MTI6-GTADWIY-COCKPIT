@@ -31,11 +31,18 @@ export function createBudgetStore() {
         provider: entry.provider ?? null,
         decision: String(entry.decision || "UNKNOWN"),
         mode: String(entry.mode || "observe"),
+        // Outcome (Slice A): recorded after dispatch by the
+        // dispatcher; null/UNKNOWN until then, never invented.
+        outcome: entry.outcome ? String(entry.outcome) : null,
+        http: Number.isFinite(entry.http) ? entry.http : null,
+        errorCode: entry.errorCode ? String(entry.errorCode) : null,
+        latencyMs: Number.isFinite(entry.latencyMs) ? Math.max(0, Math.round(entry.latencyMs)) : null,
       });
       if (history.length > HISTORY_MAX) history.splice(0, history.length - HISTORY_MAX);
     },
     healthHistory(limit = 20) {
       const n = Math.max(0, Math.min(HISTORY_MAX, Math.floor(limit) || 0));
+      if (n === 0) return []; // slice(-0) would return ALL rows
       return history.slice(-n).reverse();
     },
   };
@@ -54,9 +61,15 @@ export function usageMeters(guardStore, now = Date.now(), budgets = PROVIDER_BUD
       ? guardStore.get(`prov:${provider}:${day}`) : 0;
     const circuitUntil = guardStore && typeof guardStore.circuitUntil === "function"
       ? guardStore.circuitUntil(provider) : 0;
+    const attempted = guardStore && typeof guardStore.get === "function"
+      ? guardStore.get(`attempted:${provider}:${day}`) : 0;
+    const wouldDeny = guardStore && typeof guardStore.get === "function"
+      ? guardStore.get(`woulddeny:${provider}:${day}`) : 0;
     return {
       provider,
       usedToday: used,
+      attemptedToday: attempted,
+      wouldDenyToday: wouldDeny,
       creditsUsedToday: used,
       creditUnit: "1 counted call = 1 credit (provider credit weights UNMEASURED)",
       internalCapPerDay: b.perDay,
@@ -64,6 +77,9 @@ export function usageMeters(guardStore, now = Date.now(), budgets = PROVIDER_BUD
       providerCap: b.providerCap ?? null,
       pctOfInternalCap: b.perDay > 0 ? Math.round((used / b.perDay) * 1000) / 10 : null,
       circuitOpen: circuitUntil > now,
+      circuitUntil: circuitUntil > now ? new Date(circuitUntil).toISOString() : null,
+      circuitRetryAfterSec: circuitUntil > now ? Math.ceil((circuitUntil - now) / 1000) : null,
+      circuitTruth: "OBSERVED_NOT_PROTECTIVE_UNTIL_RATECAP",
       truth: used > 0 ? METER_TRUTH : "NO_DATA",
     };
   });

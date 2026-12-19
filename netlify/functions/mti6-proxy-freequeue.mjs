@@ -296,7 +296,7 @@ function validateOpenAqLocations(payload) {
   return { lat, lon, radiusM, limit };
 }
 
-// Per-instance 15-min cache (~1km-rounded key): courtesy guard,
+// Per-instance 15-min cache (4dp key, bounded 500): courtesy guard,
 // not a global quota ledger. Truth stays NOT_CONNECTED until a
 // key is placed and one dated call succeeds.
 const openAqCache = new Map();
@@ -317,13 +317,17 @@ export async function handleOpenAqLocations(payload, apiKey, fetchImpl) {
   const v = validateOpenAqLocations(payload);
   if (v.error) return v.error;
   if (!apiKey) return notConfigured("openaq", "MTI6_OPENAQ_API_KEY", "OpenAQ");
-  const aqCacheKey = v.lat.toFixed(2) + ":" + v.lon.toFixed(2) + ":" + v.radiusM + ":" + v.limit;
+  // Slice A: 4dp key (~11m; OpenAQ truncates coords to 4dp) — the
+  // old 2dp key collided distinct 100m-radius centers. Bounded Map.
+  const aqLat = Number(v.lat.toFixed(4)), aqLon = Number(v.lon.toFixed(4));
+  const aqCacheKey = aqLat.toFixed(4) + ":" + aqLon.toFixed(4) + ":" + v.radiusM + ":" + v.limit;
   const aqCached = openAqCache.get(aqCacheKey);
   if (aqCached && Date.now() - aqCached.at < 15 * 60000) {
-    return envelope(true, "openaq", { ...aqCached.data, cache: "HIT" }, null, 200);
+    return envelope(true, "openaq", { ...aqCached.data, cache: "HIT",
+      cacheAgeMs: Date.now() - aqCached.at }, null, 200);
   }
   const url = new URL("https://api.openaq.org/v3/locations");
-  url.searchParams.set("coordinates", v.lat + "," + v.lon);
+  url.searchParams.set("coordinates", aqLat + "," + aqLon);
   url.searchParams.set("radius", String(v.radiusM));
   url.searchParams.set("limit", String(v.limit));
   const result = await callJson("openaq", url.toString(), {
@@ -331,9 +335,14 @@ export async function handleOpenAqLocations(payload, apiKey, fetchImpl) {
   }, fetchImpl, "OpenAQ", "MTI6_OPENAQ_API_KEY");
   if (result.error) return result.error;
   const d = result.data;
+  // Malformed 200 must not masquerade as NO_DATA (false "no
+  // station in radius"): unexpected shape = UPSTREAM_ERROR.
+  if (!isPlainObject(d) || !Array.isArray(d.results)) {
+    return fail("openaq", "UPSTREAM_ERROR",
+      "OpenAQ returned an unexpected shape; no figure invented.", 502);
+  }
   const meta = isPlainObject(d.meta) ? d.meta : {};
-  const rows = Array.isArray(d.results)
-    ? d.results.filter(isPlainObject).slice(0, 50).map((r) => {
+  const rows = d.results.filter(isPlainObject).slice(0, 50).map((r) => {
         const country = isPlainObject(r.country) ? r.country : {};
         return {
           id: num(r.id),
@@ -347,16 +356,22 @@ export async function handleOpenAqLocations(payload, apiKey, fetchImpl) {
           sensorCount: Array.isArray(r.sensors) ? r.sensors.length : null,
           datetimeLastUtc: isPlainObject(r.datetimeLast) ? str(r.datetimeLast.utc) : null,
         };
-      })
-    : [];
+      });
+  const measuredAt = new Date().toISOString();
   const aqData = {
     state: rows.length ? "STATIONS" : "NO_DATA",
     reportedFound: num(meta.found),
+    showing: rows.length,
     locations: rows,
+    // Attribution is terms-required: preserved server-side on MISS
+    // and HIT; client must render it before any live display.
     attribution: "Air-quality station data via OpenAQ (openaq.org); credit each location's provider/license as returned.",
+    attributionRequired: rows.some((r) => r.licenses.some((l) => l.attributionRequired === true)) || rows.length > 0,
+    measuredAt, cacheAgeMs: 0,
     cache: "MISS",
     note: "OpenAQ monitoring stations near the point as reported — station metadata only, no air-quality measurement is claimed here. Answered-but-empty means no station in radius. Null = UNKNOWN, never zero.",
   };
+  if (openAqCache.size >= 500) openAqCache.delete(openAqCache.keys().next().value);
   openAqCache.set(aqCacheKey, { at: Date.now(), data: aqData });
   return envelope(true, "openaq", aqData, null, 200);
 }

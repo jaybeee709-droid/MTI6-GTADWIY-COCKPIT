@@ -187,10 +187,71 @@ export const ENCYCLOPEDIA_COUNTS = {
 };
 `;
 
+// Lane 19 bundle headroom (2026-12-18): compact lossless encoding of
+// the index. Most frozen definitions are templates over the record's
+// own title ({T}) and/or its parent's title ({P}) — e.g. 404 records
+// share one "Monitor the open {P} position…" skeleton. Emit each
+// distinct skeleton once plus tuple rows
+// [id, title, levelIndex, parentIndex, skeletonIndex] and decode to
+// the exact same EncyclopediaIndexEntry[] at module load. No record,
+// title, or definition is cut or reworded: the generator asserts
+// byte-exact reconstruction of every definition below and refuses to
+// write on any mismatch, so drift in the frozen sources fails loudly
+// instead of silently changing text. Measured at 0836a4c: index data
+// gzip ~90.4 -> ~75.7 KB (see bundle-lane19 report).
+const titleById = new Map(index.map((e) => [e.id, e.title]));
+const indexById = new Map(index.map((e, i) => [e.id, i]));
+const skeletons = [];
+const skeletonIndex = new Map();
+const compactRows = index.map((e) => {
+  const parentTitle = e.parent ? titleById.get(e.parent) ?? '' : '';
+  let skeleton = e.definition.split(e.title).join('{T}');
+  if (parentTitle) skeleton = skeleton.split(parentTitle).join('{P}');
+  const reconstructed = skeleton.split('{T}').join(e.title).split('{P}').join(parentTitle);
+  if (reconstructed !== e.definition) {
+    console.error(`PROBLEMS: definition reconstruction mismatch for ${e.id}`);
+    process.exit(1);
+  }
+  if (!skeletonIndex.has(skeleton)) {
+    skeletonIndex.set(skeleton, skeletons.length);
+    skeletons.push(skeleton);
+  }
+  return [
+    e.id,
+    e.title,
+    LEVEL_ORDER.indexOf(e.level),
+    e.parent ? indexById.get(e.parent) : -1,
+    skeletonIndex.get(skeleton),
+  ];
+});
+console.log(`compact index: ${index.length} rows, ${skeletons.length} definition skeletons, reconstruction exact`);
+
 const indexBody = `${header}
 import type { EncyclopediaIndexEntry } from './encyclopedia-core';
 
-export const ENCYCLOPEDIA_INDEX: EncyclopediaIndexEntry[] = ${JSON.stringify(index, null, 1)};
+/* Lossless compact encoding (see generator): definition skeletons
+ * with {T}=own title, {P}=parent title, tuple rows
+ * [id, title, levelIndex, parentIndex, skeletonIndex]. Decodes to
+ * the identical 2,784 entries; generator asserts exact text. */
+const LEVELS = ${JSON.stringify(LEVEL_ORDER)};
+const SKELETONS: string[] = ${JSON.stringify(skeletons)};
+const ROWS: [string, string, number, number, number][] = ${JSON.stringify(compactRows)};
+
+export const ENCYCLOPEDIA_INDEX: EncyclopediaIndexEntry[] = /*#__PURE__*/ ROWS.map(
+  ([id, title, levelIndex, parentIndex, skeletonIndex]) => {
+    const parent = parentIndex >= 0 ? ROWS[parentIndex][0] : '';
+    const parentTitle = parentIndex >= 0 ? ROWS[parentIndex][1] : '';
+    return {
+      id,
+      title,
+      level: LEVELS[levelIndex],
+      parent,
+      definition: SKELETONS[skeletonIndex]
+        .split('{T}').join(title)
+        .split('{P}').join(parentTitle),
+    };
+  },
+);
 `;
 
 const barrelBody = `${header}
