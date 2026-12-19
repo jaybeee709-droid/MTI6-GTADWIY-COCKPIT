@@ -122,7 +122,7 @@ export const SidebarScoreboard: React.FC = () => {
         ? <ol className="mt-2 space-y-1.5">{rowsA.map((r) => row(r, 'A'))}</ol>
         : <p className="mt-2 text-base text-[#B8B8B8]">No Arena A standings yet — nothing invented.</p>}
       <h4 className="mt-3 text-base font-black text-white">
-        🎓 Arena B Academy — separate $1,000 PAPER practice, never ranked vs Arena A
+        🎓 Arena B Academy — separate $1,000 PAPER practice, UNRANKED (never vs Arena A or within B)
       </h4>
       {rowsB.length > 0
         ? <ol className="mt-1.5 space-y-1.5">{rowsB.slice(0, 5).map((r) => row(r, 'B'))}</ol>

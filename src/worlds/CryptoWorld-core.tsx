@@ -37,6 +37,7 @@ import {
   WorldEnginePanel,
 } from './CryptoWorld-panels';
 import { CryptoHealthStrip, EntityRegistriesPanel } from './CryptoWorld-registries';
+import { IntelFabricDepth2Panel } from './IntelFabricDepth2Panel';
 import { CryptoGlobe58 } from './CryptoGlobe58';
 import type { WorldId } from '../app-types';
 
@@ -222,6 +223,11 @@ export const CryptoWorld: React.FC<CryptoWorldProps> = ({ onOpenWorkspaces, onOp
       <MiningAppsPanel surface="crypto" />
 
       <CostRiskPanel />
+
+      {/* Intel Fabric depth 2 (DEX lane): scoring distributions,
+          evidence gaps, risk-lock coverage, play readiness.
+          Prepare-only, no single score, UNKNOWN never zero. */}
+      <IntelFabricDepth2Panel lane="DEX" />
 
       <WorldEnginePanel />
 

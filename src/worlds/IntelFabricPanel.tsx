@@ -4,6 +4,7 @@ import {
   type IntelLane,
 } from '../intel-fabric';
 import { intelEvidenceAudit } from '../intel-fabric-audit';
+import { IntelFabricDepth2Panel } from './IntelFabricDepth2Panel';
 
 /* Intelligence Fabric (Lane 40): earning + DEX unified
  * ranking, five SHOWN components, no single score.
@@ -97,6 +98,7 @@ export const IntelFabricPanel: React.FC = () => {
         proposals PROPOSED_NOT_ASSIGNED {audit.proposals.proposedNotAssigned}/{audit.total} · workers {audit.workers} · canExecute {String(audit.canExecute)}.
       </p>
       <p style={{ color: '#FFB020', fontSize: 12, margin: 0 }}>{s.note}</p>
+      <IntelFabricDepth2Panel />
     </section>
   );
 };

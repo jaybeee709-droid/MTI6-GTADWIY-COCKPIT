@@ -6,10 +6,14 @@ import './appearance.css';
 import { applyAppearance, loadAppearance } from './appearance';
 import { installDialogFocusTrap } from './dialog-focus';
 import { screenLock } from './screen-lock';
+import A11yBar from './A11yBar';
+import { applyA11yPrefs, loadA11yPrefs } from './a11y-depth';
 
 // Apply the saved Visual Universe before first paint, so the
 // cockpit opens in Daniel's theme instead of flashing the default.
 applyAppearance(loadAppearance());
+// A11y modes before first paint too (owner lock included).
+applyA11yPrefs(loadA11yPrefs());
 // Wave6: every modal dialog traps Tab (see dialog-focus.ts).
 installDialogFocusTrap();
 
@@ -23,5 +27,6 @@ screenLock.init();
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <App />
+    <A11yBar />
   </React.StrictMode>
 );

@@ -10,6 +10,7 @@ import { useObservation } from '../live-data';
 import {
   fetchAiComputeInference, fetchModularDa, fetchCexObservation,
 } from '../live-data-gated';
+import { dex58FlipIntelFor } from '../dex58-flip-intel';
 import { ProvenanceChip } from '../ProvenanceChip';
 import { MonoLine, Panel } from './shared';
 
@@ -129,6 +130,29 @@ const CexStrip: React.FC = () => {
   );
 };
 
+/* Flip intelligence: five shown components, no single score,
+ * UNKNOWN never zero, assignment PROPOSED_NOT_ASSIGNED. */
+const FlipIntelStrip: React.FC<{ id: string }> = ({ id }) => {
+  const i = dex58FlipIntelFor(id);
+  if (!i) return null;
+  const rows: Array<[string, string]> = [
+    ['EVIDENCE', i.evidence], ['COVERAGE', i.coverage],
+    ['SOURCE RISK', i.sourceRisk], ['FLIP RISK', i.flipRisk],
+    ['ASSIGNMENT', `${i.assignment} — PREPARE-ONLY, EXECUTION ${i.execution}, OWNER RULING OWED`],
+  ];
+  return (
+    <div className="space-y-2">
+      <MonoLine>FLIP INTELLIGENCE — FIVE COMPONENTS SHOWN, NO SINGLE SCORE</MonoLine>
+      {rows.map(([k, v]) => (
+        <Row key={k}>
+          <span className="font-semibold text-white">{k}</span>
+          <span className="min-w-0 text-[#B8B8B8]">{v}</span>
+        </Row>
+      ))}
+    </div>
+  );
+};
+
 export const Dex58GatedLegPanel: React.FC<{ id: string }> = ({ id }) => {
   if (id !== 'ai-compute' && id !== 'modular' && id !== 'cex-intelligence') return null;
   return (
@@ -142,6 +166,7 @@ export const Dex58GatedLegPanel: React.FC<{ id: string }> = ({ id }) => {
         {id === 'ai-compute' && <AiComputeStrip />}
         {id === 'modular' && <ModularStrip />}
         {id === 'cex-intelligence' && <CexStrip />}
+        <FlipIntelStrip id={id} />
       </div>
     </Panel>
   );

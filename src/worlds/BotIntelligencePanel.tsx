@@ -38,6 +38,7 @@ import {
 import { RECALL_BUDGET_NOTE, type RecallItem } from '../bot-recall';
 import { knowledgeReadSync, STAR_ACTOR } from '../knowledge-layer';
 import { getLastStarReply, type LastStarReply } from '../star-client';
+import { IntelFabricDepth2Panel } from './IntelFabricDepth2Panel';
 
 const SOURCE_TONE: Record<string, string> = {
   MEMORY: 'bg-[#8B5CFF]/15 text-[#B79CFF]',
@@ -255,6 +256,10 @@ export function BotIntelligencePanel() {
           </div>
         )}
       </div>
+      {/* Intel Fabric depth 2: what the bots prepare from —
+          scoring distributions, evidence gaps, risk locks,
+          play readiness. Prepare-only, no single score. */}
+      <IntelFabricDepth2Panel />
     </div>
   );
 }

@@ -145,12 +145,29 @@ export default defineConfig({
     // are NOT mangled (chunk cross-imports stay intact).
     minify: 'terser',
     terserOptions: {
-      // reduce_vars off: terser otherwise inlines the
-      // '/walletconnect-provider.js' dynamic-import specifier
-      // const, which breaks the route-smoke esbuild re-bundle
-      // (absolute public-asset path cannot resolve). Measured
-      // cost is tens of bytes on that chunk.
-      compress: { passes: 3, reduce_vars: false, ecma: 2022 },
+      // Bundle-headroom lane (Dec 19, 2026, base 3377120):
+      // reduce_vars back ON. It was off only because inlining
+      // the '/walletconnect-provider.js' dynamic-import
+      // specifier const broke the route-smoke esbuild
+      // re-bundle; the harness now marks that absolute
+      // public-asset specifier external instead of taxing
+      // every chunk. pure_getters: unused property reads in
+      // this app are plain data (the only getters are pure
+      // size accessors). unsafe_arrows: es2022 target.
+      // safari10 off: Vite defaults it on; target is es2022.
+      // Measured at 3377120 (same chunk graph, per-chunk
+      // terser old vs new): totalJs gzip 1666.7 -> 1656.7 KB
+      // (-10.0), entry 630.8 -> 627.2, precache 646.8 ->
+      // 643.2, CSS unchanged 15.9/16. Real vite build:
+      // 1656.8/1680 WITHIN, smoke 89/89. Extra unsafe_*
+      // options measured only -0.3 KB more — not taken.
+      safari10: false,
+      compress: {
+        passes: 3,
+        ecma: 2022,
+        pure_getters: true,
+        unsafe_arrows: true,
+      },
       format: { comments: false },
     },
     reportCompressedSize: false,
@@ -180,7 +197,7 @@ export default defineConfig({
         // paid for the boards (labels alone 1681.1 OVER at 14000;
         // cumulative 1679.5/1680 WITHIN at 60000). Re-measure
         // before raising more; budget never raised silently.
-        experimentalMinChunkSize: 120000, // Do-all CCC health slice: 60000->120000 measured -0.5KB, entry/precache unchanged; budget never raised.
+        experimentalMinChunkSize: 120000, // Do-all CCC health slice: 60000->120000 measured -0.5KB, entry/precache unchanged; budget never raised. Bundle-headroom lane re-measured 180000 at 3377120: identical chunk graph (46 chunks, same hashes), so 120000 stays.
       },
     },
   },

@@ -260,3 +260,19 @@ body { overscroll-behavior-y: none; }
   .mti6-bottom-sheet, .mti6-zoom-sheet { border: 1px solid CanvasText; }
   .mti6-sheet-handle { background: CanvasText; }
 }
+
+/* A11y depth (2026-12-19): one-tap modes from A11yBar. 44px
+ * height floor every pointer (width floor coarse-only above,
+ * 56px both in big-targets mode). */
+button, a[href], [role='button'] { min-height: 44px; }
+[data-a11y-targets] :is(button, a[href], [role='button'], summary, select, input) { min-height: 56px; min-width: 56px; }
+/* Big readable: rem scale + floor under 8-11px utility text. */
+[data-a11y-text='1'] { font-size: 18px; }
+[data-a11y-text='2'] { font-size: 20px; }
+[data-a11y-text='1'] :is(.text-\[8px\], .text-\[9px\], .text-\[10px\], .text-\[11px\]) { font-size: 13px !important; line-height: 1.5 !important; }
+[data-a11y-text='2'] :is(.text-\[8px\], .text-\[9px\], .text-\[10px\], .text-\[11px\], .text-\[12px\]) { font-size: 15px !important; line-height: 1.55 !important; }
+/* User high contrast (independent of OS): muted greys lift,
+ * translucent windows opaque; semantic
+ * green/amber/red kept. */
+[data-a11y-contrast] :is([class*='text-slate-'], [class*='text-zinc-'], [class*='text-gray-']) { color: #eef3fa !important; }
+[data-a11y-contrast] .mti6-float-win { opacity: 1 !important; }
