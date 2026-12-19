@@ -172,3 +172,5 @@ state, where they differ.
 - Dated historical docs keep their at-base count strings as record
   under a superseded banner naming the current set above; stale
   strings inside a bannered body are history, not current claims.
+
+> Addendum Dec 19 evening (Browser Command Center): sweep **523** runner-discovered suites; screens **25**; mobile parity 25/25; API panel 84 keyless + 7 keyed seams. See docs/BROWSER-COMMAND-CENTER-2026-12-19.md.

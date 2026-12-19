@@ -2,7 +2,8 @@
 // The public API is unchanged: see src/App.tsx (barrel).
 import { MTI6_COLORS } from './tokens';
 import { SPACE_BG } from './space-bg';
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useState } from 'react';
+const BrowserCommandCenter = lazy(() => import('./BrowserCommandCenter').then((m) => ({ default: m.BrowserCommandCenter })));
 // Wave2-g perf: NetlifyPanel renders only for ?panel=netlify — lazy
 // chunk (world-* naming, runtime-cached) instead of entry-static.
 const NetlifyPanel = lazy(() => import('./worlds/NetlifyPanel').then((m) => ({ default: m.NetlifyPanel })));
@@ -32,6 +33,7 @@ export function App() {
     setStarOrbOpen: shell.setStarOrbOpen,
   });
   const app: AppState = { ...shell, ...star, ...search };
+  const [browserCcOpen, setBrowserCcOpen] = useState(false);
   // The lock gate / particle layer / viewport below were written against
   // App-scope locals in the original; here those names live on `app`.
   const { activeWorld, lockState, lockUnreachable, mood, particleCount, setLockState } = app;
@@ -124,6 +126,26 @@ export function App() {
     <a href="#mti6-main" className="mti6-skip-link">Skip to main content</a>
     <AppTopBar app={app} />
     <WebTabStrip app={app} />
+    {/* Browser Command Center (owner Dec 19): permanent pinned
+        finance tabs. Pinning != connecting; NOT_CONNECTED. */}
+    <div className="border-b border-white/10 bg-[#0b0b0b]" role="region" aria-label="Pinned finance tabs">
+      <div className="mx-auto flex w-full max-w-[1600px] flex-wrap items-center gap-2 px-4 py-1.5">
+        <button type="button" onClick={() => setBrowserCcOpen(true)} aria-expanded={browserCcOpen}
+          className="flex min-h-[56px] items-center gap-2 rounded-xl border border-[#00B7FF]/60 bg-[#00B7FF]/10 px-4 text-sm font-bold">🌐 Browser</button>
+        {[['Cash App', '#00D632'], ['PayPal', '#00B7FF'], ['Chime', '#32D74B']].map(([label, accent]) => (
+          <button key={label} type="button" onClick={() => setBrowserCcOpen(true)}
+            aria-label={`${label}, pinned, not connected`}
+            className="flex min-h-[56px] items-center gap-2 rounded-xl border px-4 text-sm font-bold" style={{ borderColor: accent }}>
+            📌 {label} <span className="font-mono text-[10px] text-[#FFB020]">NOT_CONNECTED</span>
+          </button>
+        ))}
+      </div>
+    </div>
+    {browserCcOpen && (
+      <Suspense fallback={<p role="status" className="p-4 font-mono text-xs text-[#B8B8B8]">LOADING BROWSER…</p>}>
+        <BrowserCommandCenter onClose={() => setBrowserCcOpen(false)} onStar={() => { setBrowserCcOpen(false); shell.setStarOrbOpen(true); }} />
+      </Suspense>
+    )}
       {/* Main World Viewport */}
       <main id="mti6-main" tabIndex={-1} aria-label={`${activeWorld} world`} className={activeWorld === 'globe' ? 'w-full max-w-none flex-1 min-h-0 p-0' : 'mx-auto w-full max-w-[1600px] flex-1 p-4 md:p-6'}>
         <WorldContent app={app} id={activeWorld} />
