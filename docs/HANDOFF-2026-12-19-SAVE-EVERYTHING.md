@@ -2,6 +2,19 @@
 
 For Daniel J Brown. Plain words. No secrets in this file: no passwords, no API keys, no card details, no seed phrases, no private keys.
 
+> **Docs-truth addendum 2026-12-19 (base `3377120`):** this
+> handoff was written at `d38432c` and landed as commit
+> `3377120` on development, so `3377120` — not `d38432c` — is
+> the development head this file ships at. Main `f785c45`
+> frozen, PR #1 head = development tip, HOLD. Counts/queue
+> refresh: `docs/DOCS-TRUTH-REFRESH-2026-12-19.md` and the
+> counts section of `docs/NEXT-CHAT-START-HERE-2026-12-19.md`
+> (sweep 519 discovered at `3377120`, gateway 76 actions,
+> CCC seed 57 rows; the "catalog 503 rows / gateway ~75
+> actions" line below is an earlier snapshot, UNMEASURED by
+> the docs lane — do not cite it as current). Body below is
+> the 2026-12-19 ~04:09 EST snapshot, kept as record.
+
 ## Where we are
 - Repo: jaybeee709-droid/MTI6-GTADWIY-COCKPIT
 - Development head verified 2026-12-19 ~04:09 EST: d38432c (world feeds)

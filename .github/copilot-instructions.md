@@ -34,19 +34,23 @@ The project is authorized to use the following modern, free, AI-friendly stack:
 - **Zero Storage of Secrets:** Never store, log, persist, or hardcode private keys, seed phrases, mnemonic phrases, API secrets, or sensitive credentials anywhere in the repository, IndexedDB, `localStorage`, `sessionStorage`, or client state.
 - All external integrations must remain read-only or user-authorized at runtime without persisting secret material.
 
-## 5. Current State (refreshed 2026-12-15, base `43bd19d`; re-verify live head)
+## 5. Current State (refreshed 2026-12-19, base `3377120`; re-verify live head)
 
-Living pickup handoff: `docs/START-HERE-2026-12-14.md` — read it
+Living pickup handoff: `docs/NEXT-CHAT-START-HERE-2026-12-19.md`
+(counts audit `docs/DOCS-TRUTH-REFRESH-2026-12-19.md`; older
+`docs/START-HERE-2026-12-14.md` banner + dated body) — read it
 before acting; re-verify the live development head first. Preview:
 https://deploy-preview-1--mti6-gtadwiy-cockpit.netlify.app/ (URL
-constant, head changes; Owner lock ACTIVE). Main `f785c45`
-untouched; PR #1 open, unmerged — never merge without the owner.
+constant, head changes; preview unlock was still a pending
+owner tap at `3377120`). Main `f785c45` untouched; PR #1 open
+(head = development tip at `3377120`), unmerged, HOLD —
+never merge without the owner.
 
 - **Counts:** DEX58 render truth 53 live-leg + 2 structured
   (encyclopedia, globe RECORDED_ONLY) + 3 gated/no-feed shell +
   0 no-live-leg = 58 total (options leg wired; prior 52+2+3+1 and
   quoted 56/58 are superseded); app screens 25 (GTADWIY its
-  own nav section); mobile 25 sections, parity 25/25 (derive: scripts/count-truth-derivation.mjs); route smoke 89/89; modes 31;
+  own nav section); mobile 25 sections, parity 25/25 (derive: scripts/count-truth-derivation.mjs); sweep 519 runner-discovered suites at `3377120` (discovered, not passed); route smoke denominator 89 checks; modes 31;
   bots 58/58; Angels 7; API panel 84 keyless + 7 keyed seams (seam ≠ live);
   encyclopedia 2,784 records, all UNVERIFIED.
 - **Identity:** STAR 3.0 above 12 Tribe principals; **MANASSEH
@@ -54,7 +58,9 @@ untouched; PR #1 open, unmerged — never merge without the owner.
   (owner ruling Dec 14, 2026;
   `docs/MANASSEH-CANONICAL-RULING-2026-12-14.md`).
 - **Runtime gate OPEN** (Dec 14): governed runtime only,
-  `CAN_EXECUTE = false`, WORKERS ACTIVE = fresh heartbeats only.
+  `CAN_EXECUTE = false` in code (owner $10 test cap is policy,
+  flash kill HALTED, $0 spent), WORKERS ACTIVE = fresh
+  heartbeats only. Paper Arena A/B is PAPER, never real money.
 - **Mining Store** shelved in both Crypto World and Earnings World
   (owner ruling — this supersedes the strict-separation note in §3
   for the Mining Store only): 61 mining sources, 100 earning

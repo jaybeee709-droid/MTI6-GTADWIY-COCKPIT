@@ -29,7 +29,7 @@
 // 401 -> AUTH_REJECTED (stop, fix key, never regenerate blindly).
 // 402/403/429 -> QUOTA (stop; never auto-pay, never add a card).
 
-import { envelope, isPlainObject, unknownKey, UPSTREAM_TIMEOUT_MS } from "./mti6-proxy-shared.mjs";
+import { envelope, isPlainObject, unknownKey, UPSTREAM_TIMEOUT_MS, isPrivateOrReservedHost } from "./mti6-proxy-shared.mjs";
 
 export const ASSEMBLYAI_ENV = "MTI6_ASSEMBLYAI_API_KEY";
 export const ASSEMBLYAI_BASE = "https://api.assemblyai.com";
@@ -69,23 +69,13 @@ function validateAudioUrl(value) {
   try { u = new URL(value); } catch { return null; }
   if (u.protocol !== "https:" || u.username || u.password) return null;
   if (u.port && u.port !== "443") return null;
-  const host = u.hostname.toLowerCase().replace(/\.$/, "");
-  if (host === "localhost" || host.endsWith(".localhost") ||
-      host.endsWith(".local") || host.endsWith(".internal")) return null;
-  // Reject private/loopback/link-local IP literals; AssemblyAI
-  // fetches the URL, MTI6 never does, but the key must not be
-  // usable to reach non-public hosts.
-  const m = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
-  if (m) {
-    const [a, b] = [Number(m[1]), Number(m[2])];
-    if (a === 10 || a === 127 || a === 0 || (a === 172 && b >= 16 && b <= 31) ||
-        (a === 192 && b === 168) || (a === 169 && b === 254) || a >= 224 ||
-        (a === 100 && b >= 64 && b <= 127) || // CGNAT 100.64/10
-        (a === 198 && (b === 18 || b === 19)) || // benchmarking 198.18/15
-        (a === 192 && b === 0) || (a === 198 && b === 51) ||
-        (a === 203 && b === 0)) return null; // reserved/doc ranges
-  }
-  if (host.startsWith("[") || host.includes(":")) return null; // no IP-literal v6
+  // Reject private/loopback/link-local/metadata hosts (shared
+  // gateway rule); AssemblyAI fetches the URL, MTI6 never does,
+  // but the key must not be usable to reach non-public hosts.
+  // A public name resolving privately is provider-side DNS —
+  // not claimable here, so no such claim is made.
+  if (isPrivateOrReservedHost(u.hostname)) return null;
+  if (u.hostname.startsWith("[") || u.hostname.includes(":")) return null; // no IP-literal v6
   return u.toString();
 }
 

@@ -3,6 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import SectionShell, { shellStyles } from '../components/SectionShell';
 import Dex58ImmersivePanel, { DEX58_COUNTS } from '../components/Dex58ImmersivePanel';
 import MiningAppsPanel from '../components/MiningAppsPanel';
+import PaperArenaPanel from '../components/PaperArenaPanel';
 import TruthBlock from '../components/TruthBlock';
 import PersistenceCaption from '../components/PersistenceCaption';
 import { sectionById } from '../data/sections';
@@ -450,6 +451,7 @@ export default function CryptoWorldScreen() {
               docs/DEX58-IMMERSIVE.md. In-session layout only. */}
           <Dex58ImmersivePanel />
           <MiningAppsPanel surface="crypto" />
+          <PaperArenaPanel />
         </>
       )}
       {lifecycle.ok && lifecycle.data ? (

@@ -39,8 +39,13 @@ export function windowKey(provider, now = Date.now()) {
 export function classifyOutcome({ http = null, errorCode = null, cacheHit = false,
   upstreamAttempted = null } = {}) {
   if (cacheHit) return { outcome: "CACHE_HIT", creditsEligible: false, upstreamAttempted: false };
-  if (errorCode === "NOT_CONFIGURED" || errorCode === "NOT_CONNECTED")
+  // NOT_CONNECTED (configured but unreachable/unproven) is a
+  // different truth from NOT_CONFIGURED (env absent): keep them
+  // distinct in meters instead of collapsing both to one label.
+  if (errorCode === "NOT_CONFIGURED")
     return { outcome: "NOT_CONFIGURED", creditsEligible: false, upstreamAttempted: false };
+  if (errorCode === "NOT_CONNECTED")
+    return { outcome: "NOT_CONNECTED", creditsEligible: false, upstreamAttempted: upstreamAttempted === true };
   if (errorCode === "INVALID_REQUEST" || errorCode === "INVALID_JSON" ||
       errorCode === "MISSING_ACTION" || errorCode === "UNSUPPORTED_ACTION" ||
       (http === 400 && upstreamAttempted !== true))

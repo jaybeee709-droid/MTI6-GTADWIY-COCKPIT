@@ -1,22 +1,30 @@
 # Counts Refresh — 2026-12-15 (Lane 33 docs2)
 
-"> **Wave 14 banner (2026-12-16 integration, base `a237276`):
-> counts current at Wave 14 integration, re-derived from
-> code.** Current: web screens **25**; API panel **84 keyless
-> + 7 keyed seams** (separate; Tier 15–28 candidates
-> NOT_CONNECTED outside the panel); DEX58
-> **53+2+3+0 = 58** (depth-16 packet, flips flagged only);
-> mobile **25 sections, parity 25/25** (embedded-only 0,
-> gap 0; depth census cross-tab gap 12/unproven 13/claim 0,
-> device proof UNMEASURED); earning walkthroughs **19 built**
-> (#1-#19 complete, Gener8 #15 gap filled Wave70, TopCashback #19 Wave71); bots **58/58
+"> **2026-12-19 docs-truth banner (base `3377120`, development;
+> main `f785c45` frozen, PR #1 HOLD): counts re-derived from
+> code, `node scripts/count-truth-derivation.mjs`.** Current:
+> web screens **25**; API panel **84 keyless + 7 keyed seams**
+> (separate; Tier 15-28 candidates NOT_CONNECTED outside the
+> panel); assigned-principal registry **91 entries / 82 wired**
+> (different universe from the panel); DEX58
+> **53+2+3+0 = 58** (53 live-leg + 2 structured + 3
+> gated/no-feed shell + 0 no-live-leg; flips flagged only,
+> flipsApplied 0); mobile **25 sections (4 tab + 21 stack),
+> parity 25/25**, gaps none, device proof UNMEASURED; earning
+> walkthroughs **19 built** (#1-#19 complete); bots **58/58
 > presenters (presentation only, never live)**; Angels **7
-> APPROVED (approval is not activity)**; sweep **483
-> runner-discovered suites at wallet-api-key-seams 260713d integration (479 at adopt-wave, 473 after wallet-stack, 470 at next-wave 8-lane integration)**
-> (462 at data-families lane, 461 at parallel-95 lane, 454 at immersive-command lane, 451 at settings-first lane, 450 at blueprint lane, 449 at settings-roadmap, 448 at master-registry, 447 at universal-network lane, 446 at account-scoped lane, 445 at api-live2 lane, 442 at gap-audit lane, 440 at `3009c27`, 412 at Waves 56-69, 398 at Waves 40-55, 379 at Waves 28-39, 347 at Waves 14-27 integration; definition below). The
-> Waves 6-9 set and the body below are superseded history,
-> kept as record; where body and banner differ, the banner
-> wins.
+> APPROVED (approval is not activity)**; sweep **519
+> runner-discovered suites at `3377120`** (discovered is not
+> passed; 483 at wallet-api-key-seams `260713d` integration is
+> history); gateway **76** `case` actions in
+> `netlify/functions/mti6-proxy.mjs`; Connection Control
+> Center seed **57 rows** (20 LIVE + 1 DELAYED + 1 STALE + 2
+> DISCONNECTED + 21 NOT_CONNECTED + 11 NO_DATA + 1 ERROR =
+> 57; recorded statuses, not re-measured by the docs lane).
+> The Wave 14 banner, canonical paragraph, and body below are
+> superseded history, kept as record; where they differ from
+> this banner, this banner wins. Full audit:
+> `docs/DOCS-TRUTH-REFRESH-2026-12-19.md`.
 
 Canonical count set after the Dec 15 overnight lanes integrate.
 Updated Wave 14 integration (2026-12-16; base `a237276`):
@@ -127,6 +135,27 @@ moves N; cite the commit with the number.
 Web screens **25**, route smoke **89**, interaction modes **31**,
 bots present **58/58**, Angels **7**, encyclopedia **2,784
 UNVERIFIED**, IndexedDB **v3**, `CAN_EXECUTE = false`.
+
+## 2026-12-19 addendum (base `3377120`)
+
+Re-derived, not copied: API 14 tiers / 84 keyless + 7 keyed
+seams; registry 91 entries / 82 wired; screens **25** (menu
+world ids 11); mobile 25 sections (4 tab + 21 stack), parity
+25/25, gaps none; sweep **519 discovered** suites of 546
+files in `scripts/` (definition below; a result is passed /
+failed / skipped-unmeasured over 519, never discovered =
+passed). Encyclopedia 2,784 UNVERIFIED, IndexedDB v3,
+`CAN_EXECUTE = false`, flash kill HALTED, $10 total test cap,
+$0 spent. Head truth: development `3377120` (docs commit on
+`d38432c` world feeds), main `f785c45`, PR #1 head =
+development tip (verified by `git ls-remote`), HOLD,
+production untouched. The older banner base `a237276` is not
+an object in this repository (lane-local integrator base,
+cherry-picked onward) — cite `3377120`, not `a237276`, as a
+repo head. Queue truth lives in
+`docs/NEXT-CHAT-START-HERE-2026-12-19.md` (pending taps, one
+at a time); dated queue docs are snapshots, not current
+state, where they differ.
 
 ## Integration caveats
 

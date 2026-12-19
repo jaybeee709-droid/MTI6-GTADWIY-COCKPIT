@@ -40,7 +40,9 @@ export const ACTION_TIERS = {
   "cmc.globalMetrics": "keyed", "crypto.simplePrice": "keyed", "crypto.coinMarkets": "keyed",
   "crypto.coin": "keyed", "crypto.marketChart": "keyed", "crypto.search": "keyed",
   "market.prices": "keyed", "geo.geocode": "keyed", "dexpaprika.token": "keyed",
-  "openaq.locations": "keyed", "coinbase.viewOnly": "owner", // account data: owner-only (handler also fail-closes) "lifi.earnVaults": "keyed", "serpapi.search": "keyed", "nasa.firmsArea": "keyed",
+  "openaq.locations": "keyed",
+  "coinbase.viewOnly": "owner", // account data: owner-only (handler also fail-closes)
+  "lifi.earnVaults": "keyed", "serpapi.search": "keyed", "nasa.firmsArea": "keyed",
   "transit.stopsNear": "keyed", "transit.departures": "keyed",
   "streams.twitch": "keyed", "cameras.windy": "keyed", "osm.geocode": "keyed",
   "osm.reverse": "keyed", "github.repoIntel": "keyed",
@@ -162,14 +164,36 @@ const minuteKey = (now) => Math.floor(now / 60000);
 //         now, store, budgets}) -> {allowed, code?, http?, decision,
 //         provider?, alerts:[{provider,threshold,used,cap}], retryAfterSec?}
 // ipHash: caller hashes the client IP (sha256, truncated); never log raw IP.
-export function decide(input) {
-  const { action, ipHash = "unknown", ownerVerified = false,
-    ownerVerifierConfigured = false, now = Date.now(),
-    store, budgets = PROVIDER_BUDGETS } = input;
+const budgetNum = (v) => (Number.isFinite(v) && v >= 0 ? v : 0);
+
+export function decide(input = {}) {
+  const { action, ownerVerified = false,
+    ownerVerifierConfigured = false, store,
+    budgets = PROVIDER_BUDGETS } = input;
+  // Malformed-input hardening (2026-12-19): a non-finite clock,
+  // a non-string/oversized ipHash, or a missing store must never
+  // crash dispatch or mint unbounded meter keys. Observe stays
+  // observe: nothing here adds a denial in off/observe mode.
+  const now = Number.isFinite(input.now) ? input.now : Date.now();
+  const ipHash = typeof input.ipHash === "string" && input.ipHash.length > 0
+    ? input.ipHash.slice(0, 64) : "unknown";
   let mode = GUARD_MODES.includes(input.mode) ? input.mode : "observe";
-  const tier = ACTION_TIERS[action] || "keyed";
-  const provider = ACTION_PROVIDER[action] || null;
+  const knownAction = typeof action === "string" &&
+    (Object.prototype.hasOwnProperty.call(ACTION_TIERS, action) ||
+     Object.prototype.hasOwnProperty.call(ACTION_PROVIDER, action));
+  const tier = knownAction ? ACTION_TIERS[action] : "keyed";
+  const provider = knownAction ? (ACTION_PROVIDER[action] || null) : null;
   const alerts = [];
+  if (!store || typeof store.incr !== "function" ||
+      typeof store.get !== "function" ||
+      typeof store.circuitUntil !== "function" ||
+      typeof store.markAlerted !== "function") {
+    // Owner-safe: a broken/absent meter store never locks Daniel
+    // out and never masquerades as a measured ALLOW.
+    if (tier === "always") return { allowed: true, decision: "ALLOW_ALWAYS", tier, provider, alerts };
+    if (mode === "off") return { allowed: true, decision: "ALLOW_GUARD_OFF", tier, provider, alerts };
+    return { allowed: true, decision: "ALLOW_GUARD_STORE_UNAVAILABLE", tier, provider, alerts };
+  }
 
   if (tier === "always") return { allowed: true, decision: "ALLOW_ALWAYS", tier, provider, alerts };
   if (mode === "off") return { allowed: true, decision: "ALLOW_GUARD_OFF", tier, provider, alerts };
@@ -183,7 +207,10 @@ export function decide(input) {
   // and would-deny paths commit the same counters an allow would,
   // because in observe the upstream IS still called. ratecap/
   // enforce denies commit nothing (spam cannot eat the reserve).
-  const meterId = provider || action;
+  // Unknown actions share ONE meter bucket: an attacker minting
+  // random action strings must not grow the store key-per-string
+  // (dispatcher allowlist rejects them after the guard anyway).
+  const meterId = provider || (knownAction ? action : "unknown-action");
   const attemptedK = `attempted:${meterId}:${dayKey(now)}`;
   const wouldDenyK = `woulddeny:${meterId}:${dayKey(now)}`;
   if (mode === "observe") store.incr(attemptedK);
@@ -232,7 +259,13 @@ export function decide(input) {
   }
 
   if (budget) {
-    const b = budget;
+    // Malformed budget fields (NaN/negative/non-number) fail
+    // closed to 0 — NaN comparisons would otherwise allow
+    // unlimited burn in ratecap/enforce.
+    const b = { perDay: budgetNum(budget.perDay),
+      reservePerDay: budgetNum(budget.reservePerDay),
+      perIpPerDay: budgetNum(budget.perIpPerDay),
+      perMinute: budgetNum(budget.perMinute) };
     const hardCap = b.perDay + b.reservePerDay;
     const dayK = `prov:${provider}:${dayKey(now)}`;
     const usedDay = peek(dayK);
@@ -261,6 +294,14 @@ export function decide(input) {
 export function noteUpstream429(store, provider, retryAfterSec, now = Date.now()) {
   const wait = Number.isFinite(retryAfterSec) && retryAfterSec > 0
     ? Math.min(retryAfterSec, 86400) : 900;
-  store.openCircuit(provider, now + wait * 1000);
+  const at = Number.isFinite(now) ? now : Date.now();
+  // Only a known provider name may open a circuit key; anything
+  // else is a no-op (no unbounded circuit-map growth).
+  if (!store || typeof store.openCircuit !== "function" ||
+      typeof provider !== "string" ||
+      !Object.prototype.hasOwnProperty.call(PROVIDER_BUDGETS, provider)) {
+    return { provider: null, circuitOpenSec: 0, label: "STALE" };
+  }
+  store.openCircuit(provider, at + wait * 1000);
   return { provider, circuitOpenSec: wait, label: "STALE" };
 }

@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 import SectionShell, { shellStyles } from '../components/SectionShell';
 import TruthBlock from '../components/TruthBlock';
 import GtadwiyCard from '../components/GtadwiyCard';
+import WorldFeedsPanel from '../components/WorldFeedsPanel';
 import { sectionById } from '../data/sections';
 import {
   GTADWIY_BUILDINGS,
@@ -26,6 +27,7 @@ export default function GtadwiyScreen() {
   return (
     <SectionShell glyph={section.glyph} title={section.title} subtitle={section.subtitle} state={section.state}>
       <GtadwiyCard />
+      <WorldFeedsPanel />
       <Text style={shellStyles.heading}>Places (recorded names only)</Text>
       <View style={shellStyles.card}>
         {GTADWIY_PLACES.map((p) => (
