@@ -39,16 +39,30 @@ export function createFlashGate() {
    State {halted,spentUsd,audit,tapHashes[]} persisted every mutation;
    no reset. If store read/write fails -> REJECT, never authorize.
    Tap issuance is NOT exposed by gateway dispatch (owner auth first). */
-export async function createDurableFlashGate(store) {
+export async function createDurableFlashGate(store, opts = {}) {
   const KEY = 'flash-gate-v1';
+  const failClosed = (label) => ({ status: () => ({ halted: true, capUsd: FLASH_GATE_CAP_USD,
+      spentUsd: null, remainingUsd: null, auditEntries: null, durable: false, label }),
+    authorize: async () => ({ ok: false, reason: label, executed: false }) });
   let state = null;
-  try { state = await store.getJSON(KEY); } catch { state = null; }
-  if (!state || typeof state !== 'object') {
+  // Lane11 P1: a read ERROR is not an absent key. Never init/write over
+  // possibly-existing spent/audit/taps; fail closed, state untouched.
+  try { state = await store.getJSON(KEY); }
+  catch { return failClosed('STORE_UNAVAILABLE_FAIL_CLOSED'); }
+  if (state === null || state === undefined) {
+    // Proven-absent only. Status reads (readOnly) never write.
+    if (opts.readOnly) return failClosed('STORE_ABSENT_HALTED_NOT_INITIALIZED');
     state = { halted: true, spentUsd: 0, audit: [], tapHashes: [] };
     try { await store.setJSON(KEY, state); }
-    catch { return { status: () => ({ halted: true, durable: false, label: 'STORE_UNAVAILABLE_FAIL_CLOSED' }),
-      authorize: async () => ({ ok: false, reason: 'STORE_UNAVAILABLE_FAIL_CLOSED', executed: false }) }; }
+    catch { return failClosed('STORE_UNAVAILABLE_FAIL_CLOSED'); }
   }
+  // Strict shape: corrupt state fails closed, never silently reset.
+  const valid = state && typeof state === 'object' && !Array.isArray(state)
+    && typeof state.halted === 'boolean'
+    && Number.isFinite(state.spentUsd) && state.spentUsd >= 0 && state.spentUsd <= FLASH_GATE_CAP_USD
+    && Array.isArray(state.audit) && Array.isArray(state.tapHashes)
+    && state.tapHashes.every((h) => typeof h === 'string');
+  if (!valid) return failClosed('STORE_CORRUPT_FAIL_CLOSED');
   const hash = (x) => createHash('sha256').update(x).digest('hex').slice(0, 16);
   const log = (kind, detail) => state.audit.push({ seq: state.audit.length + 1, kind, detail,
     prev: state.audit.length ? state.audit[state.audit.length-1].hash : 'GENESIS',

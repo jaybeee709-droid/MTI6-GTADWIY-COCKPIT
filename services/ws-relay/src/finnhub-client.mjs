@@ -63,6 +63,8 @@ export class FinnhubClient {
     this._reconnectTimer = null;
     this._watchdogTimer = null;
     this._handshakeTimer = null;
+    this._countedSockets = new WeakSet(); // one failure per socket, ever
+    this.outOfOrderTrades = 0;
   }
 
   get configured() { return Boolean(this.apiKey); }
@@ -107,7 +109,7 @@ export class FinnhubClient {
       if (!this.socketOpen && this.socket === socket) {
         this.lastError = "handshake timeout";
         try { socket.close(); } catch { /* noop */ }
-        this._onFailure(new Error("handshake timeout"));
+        this._onFailure(new Error("handshake timeout"), { socket });
       }
     }, this.handshakeMs);
 
@@ -157,13 +159,17 @@ export class FinnhubClient {
       this._pendingRateLimit = false;
       this.lastError = this.lastError || `closed code=${event?.code ?? "?"}`;
       this.log(`finnhub ws closed code=${event?.code ?? "?"} wasOpen=${wasOpen}`);
-      this._onFailure(new Error(this.lastError), { rateLimited, wasOpen });
+      this._onFailure(new Error(this.lastError), { rateLimited, socket });
       this._emitState();
     });
   }
 
-  _onFailure(err, { rateLimited = false } = {}) {
+  _onFailure(err, { rateLimited = false, socket = null } = {}) {
     if (this.stopped) return;
+    if (socket) {
+      if (this._countedSockets.has(socket)) return; // already accounted
+      this._countedSockets.add(socket);
+    }
     this.lastError = redact(err?.message || err, this.apiKey);
     const { opened } = this.breaker.recordFailure({ rateLimited });
     const delay = opened
@@ -220,7 +226,8 @@ export class FinnhubClient {
         conditions: Array.isArray(t.c) ? t.c.slice(0, 8) : [],
       };
       const prev = this.latest.get(symbol);
-      if (!prev || tradeTs >= prev.tradeTs) this.latest.set(symbol, sample);
+      if (prev && tradeTs < prev.tradeTs) { this.outOfOrderTrades += 1; continue; }
+      this.latest.set(symbol, sample);
       this.tradeCount += 1;
       this.lastTradeAt = receivedAt;
       this.onTrade(sample);
@@ -253,6 +260,7 @@ export class FinnhubClient {
       connectCount: this.connectCount,
       tradeCount: this.tradeCount,
       droppedTrades: this.droppedTrades,
+      outOfOrderTrades: this.outOfOrderTrades,
       circuit: this.breaker.snapshot(),
       lastError: this.lastError,
       execution: "DISABLED",

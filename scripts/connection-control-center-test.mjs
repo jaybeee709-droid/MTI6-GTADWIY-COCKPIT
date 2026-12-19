@@ -32,13 +32,14 @@ check('measured LIVE seeds: Groq/Finnhub/OpenWeather dated + sourced', () => {
     assert.ok(byId[id].source, id);
   }
 });
-check('honest non-live seeds: LI.FI unmeasured, Alpha/Dex/OpenAQ/OSM not connected, NYCDOT blocked', () => {
+check('honest seeds: LI.FI unmeasured, Dex/OpenAQ not connected, Alpha/OSM dated LIVE, NYCDOT blocked', () => {
   assert.equal(byId.lifi.status, 'NO_DATA');
   assert.match(byId.lifi.reason, /UNMEASURED/);
-  for (const id of ['alphavantage', 'dexpaprika', 'openaq', 'openstreetmap', 'coinbase']) {
+  for (const id of ['dexpaprika', 'openaq', 'coinbase']) {
     assert.equal(byId[id].status, 'NOT_CONNECTED', id);
     assert.ok(byId[id].needsTap, id);
   }
+  for (const id of ['alphavantage', 'openstreetmap']) { assert.equal(byId[id].status, 'LIVE', id); assert.equal(byId[id].lastVerifiedAt, '2026-12-18', id); }
   assert.equal(byId['nycdot-cameras'].status, 'DISCONNECTED');
   assert.match(byId['nycdot-cameras'].reason, /BLOCKED_AGREEMENT/);
 });
@@ -225,7 +226,7 @@ check('adapter slots future-proof: 9 protocols, honest statuses, hookup steps', 
   assert.deepEqual(C.adapterSlotProblems(), []);
   assert.equal(C.ADAPTER_SLOTS.length, 9);
   const wss = C.ADAPTER_SLOTS.find((x) => x.protocol === 'WebSocket WSS');
-  assert.equal(wss.status, 'NO_DATA');
+  assert.equal(wss.status, 'NOT_CONNECTED'); // relay built, not deployed
   assert.equal(C.ADAPTER_SLOTS.find((x) => x.protocol === 'WebRTC').status, 'NOT_CONNECTED');
 });
 check('manager sections + credential vault names/presence only, never values', () => {
@@ -237,7 +238,7 @@ check('manager sections + credential vault names/presence only, never values', (
   assert.equal(vault.length, C.CONNECTION_SEED.length);
   assert.ok(vault.every((v) => !/[A-Za-z0-9_-]{24,}/.test(v.presence.replace(/ /g, '')) || v.presence.includes('KEY')));
   assert.match(vault.find((v) => v.name === 'Groq').presence, /PROVEN/);
-  assert.match(vault.find((v) => v.name === 'Alpha Vantage').presence, /NO KEY/);
+  assert.match(vault.find((v) => v.name === 'Alpha Vantage').presence, /PROVEN/); // measured LIVE 2026-12-18
 });
 
 console.log(`\nconnection-control-center: ${n}/${n} passed`);

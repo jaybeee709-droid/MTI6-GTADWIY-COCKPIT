@@ -208,7 +208,10 @@ export function paperTrade(
   prices: Record<string, PaperPrice>, now = new Date(),
 ): PaperTrade {
   if (order.clientId) {
-    const dup = arena.trades.find((t) => t.clientId === order.clientId);
+    // Bot-scoped idempotency: another bot reusing a clientId is its own
+    // order, never handed the first bot's trade (lane16 P2-4).
+    const dup = arena.trades.find((t) => t.bot === order.bot
+      && t.clientId === order.clientId);
     if (dup) return dup; // anti repeat-click: no second fill, no new log row
   }
   arena.tradeSeq += 1;
@@ -230,11 +233,33 @@ export function paperTrade(
   const bot = owner;
   if (!bot) return reject('UNKNOWN_BOT');
   rollDay(bot, prices, now);
-  if (bot.paused) return reject(`BOT_PAUSED:${bot.pauseReason}`);
+  // Cap-paused bots may still PAPER_SELL to exit (de-risk only); every
+  // other paused order is rejected. Integrator/Daniel ruling flagged
+  // in lane09-arena.md if strict stop-all is preferred.
+  const capPause = bot.pauseReason === 'DAILY_LOSS_CAP'
+    || bot.pauseReason === 'DRAWDOWN_CAP_REPORT_DANIEL';
+  if (bot.paused && !(capPause && order.side === 'PAPER_SELL'))
+    return reject(`BOT_PAUSED:${bot.pauseReason}`);
   if (order.side !== 'PAPER_BUY' && order.side !== 'PAPER_SELL') return reject('BAD_SIDE');
   const livePx = freshPrice(px, now);
   if (livePx === null)
     return reject(`PRICE_NOT_LIVE:${px?.status ?? 'NO_DATA'}`);
+  // P1 (lane16-3): risk caps are checked PRE-trade on a fresh mark, so a
+  // price-move breach pauses the bot before its next BUY fills — caps
+  // were post-trade only. Unmarkable open position => equity NO_DATA =>
+  // BUY fails closed rather than guessing the cap state.
+  if (order.side === 'PAPER_BUY') {
+    const equity = markBot(bot, prices, now);
+    if (equity === null) return reject('RISK_MARK_NO_DATA');
+    if (equity - bot.startUsd <= PAPER_RULES.drawdownCapUsd) {
+      bot.paused = true; bot.pauseReason = 'DRAWDOWN_CAP_REPORT_DANIEL';
+      return reject('BOT_PAUSED:DRAWDOWN_CAP_REPORT_DANIEL');
+    }
+    if (equity - bot.dayStartEquityUsd <= PAPER_RULES.dailyLossCapUsd) {
+      bot.paused = true; bot.pauseReason = 'DAILY_LOSS_CAP';
+      return reject('BOT_PAUSED:DAILY_LOSS_CAP');
+    }
+  }
   if (!Number.isFinite(order.usd) || !(order.usd > 0) || order.usd > PAPER_RULES.maxTradeUsd)
     return reject(`SIZE_OVER_MAX_$${PAPER_RULES.maxTradeUsd}`);
   const costs = paperCosts(order.usd);
@@ -274,10 +299,12 @@ export function paperTrade(
       bot.positions = bot.positions.filter((p) => p !== pos);
   }
 
-  const equity = markBot(bot, prices, now) ?? bot.cashUsd;
-  if (equity - bot.startUsd <= PAPER_RULES.drawdownCapUsd) {
+  // Post-trade cap check only on a real mark: cash alone understates
+  // equity while positions are open and would false-pause (NO_DATA).
+  const equity = markBot(bot, prices, now);
+  if (equity !== null && equity - bot.startUsd <= PAPER_RULES.drawdownCapUsd) {
     bot.paused = true; bot.pauseReason = 'DRAWDOWN_CAP_REPORT_DANIEL';
-  } else if (equity - bot.dayStartEquityUsd <= PAPER_RULES.dailyLossCapUsd) {
+  } else if (equity !== null && equity - bot.dayStartEquityUsd <= PAPER_RULES.dailyLossCapUsd) {
     bot.paused = true; bot.pauseReason = 'DAILY_LOSS_CAP';
   }
   const t: PaperTrade = {
@@ -356,35 +383,105 @@ export function paperLeaderboard(
 const fin = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
 /** Validate + migrate persisted PAPER state. Corrupt/NaN/Infinity/string
  *  numerics, dup names, missing arrays => fresh season, never a crash or
- *  invented balance. Legacy workers (fresh-$50 era) become Arena B. */
+ *  invented balance. Legacy workers (fresh-$50 era) become Arena B.
+ *  P1 (lane16-1): persisted balances are NOT trusted — Arena A startUsd
+ *  must be exactly $50, Arena B exactly $0, cash/positions must reconcile
+ *  against the filled trade log (cash + position cost - realized net PnL
+ *  == startUsd; position qty == buys - sells at fill prices), trade ids /
+ *  clientIds / seq counters must be collision-free. Any mismatch resets
+ *  to a fresh $50 PAPER season instead of ranking a tampered ledger. */
 export function parsePaperArena(raw: string | null): PaperArena {
   if (!raw) return newPaperArena();
   try {
     const a = JSON.parse(raw) as PaperArena;
     if (a.version !== 1 || a.label !== 'PAPER' || !Array.isArray(a.bots)
       || !Array.isArray(a.trades) || !fin(a.workerSeq) || !fin(a.tradeSeq)
+      || !Number.isInteger(a.workerSeq) || !Number.isInteger(a.tradeSeq)
+      || a.workerSeq < 0 || a.tradeSeq < 0
       || !PAPER_BOTS.every((n) => a.bots.some((b) => b?.name === n))) return newPaperArena();
     const names = new Set<string>();
     for (const b of a.bots) {
-      if (!b || typeof b.name !== 'string' || names.has(b.name) || !fin(b.cashUsd)
-        || !Array.isArray(b.positions) || !fin(b.peakEquityUsd)
-        || !fin(b.dayStartEquityUsd) || typeof b.dayKey !== 'string'
-        || b.positions.some((x) => !x || typeof x.symbol !== 'string'
-          || !fin(x.qty) || x.qty < 0 || !fin(x.costUsd) || x.costUsd < 0))
+      const worker = b?.kind === 'WORKER'
+        || !PAPER_BOTS.includes(b?.name as typeof PAPER_BOTS[number]);
+      const start = worker ? 0 : PAPER_START_USD; // B $0 exhibition, A $50
+      if (!b || typeof b.name !== 'string' || names.has(b.name)
+        || (worker && !/^WORKER-\d+$/.test(b.name))
+        || (!worker && b.kind !== (b.name === 'STAR' ? 'STAR' : 'TRIBE'))
+        || !fin(b.cashUsd) || b.cashUsd < 0
+        || (b.startUsd !== undefined && b.startUsd !== start)
+        || !Array.isArray(b.positions)
+        || b.positions.length > PAPER_RULES.maxOpenPositions
+        || !fin(b.peakEquityUsd) || b.peakEquityUsd < start
+        || !fin(b.dayStartEquityUsd) || b.dayStartEquityUsd < 0
+        || typeof b.dayKey !== 'string'
+        || (b.troughEquityUsd !== undefined
+          && (!fin(b.troughEquityUsd) || b.troughEquityUsd < 0
+            || b.troughEquityUsd > start || b.troughEquityUsd > b.peakEquityUsd))
+        || (b.maxDrawdownUsd !== undefined
+          && (!fin(b.maxDrawdownUsd) || b.maxDrawdownUsd > 0
+            || b.maxDrawdownUsd < -b.peakEquityUsd))
+        || b.positions.some((x) => !x
+          || !PAPER_SYMBOLS.includes(x.symbol as typeof PAPER_SYMBOLS[number])
+          || !fin(x.qty) || x.qty <= 0 || !fin(x.costUsd) || x.costUsd <= 0
+          || x.costUsd > PAPER_RULES.maxTokenExposureUsd + 1)
+        || new Set(b.positions.map((x) => x.symbol)).size !== b.positions.length)
         return newPaperArena();
       names.add(b.name);
-      const worker = b.kind === 'WORKER' || !PAPER_BOTS.includes(b.name as typeof PAPER_BOTS[number]);
+      b.kind = worker ? 'WORKER' : b.name === 'STAR' ? 'STAR' : 'TRIBE';
       b.arena = worker ? 'B' : 'A';
-      b.parent = typeof b.parent === 'string' ? b.parent : worker ? 'STAR' : null;
-      b.startUsd = fin(b.startUsd) ? b.startUsd : worker ? b.cashUsd : PAPER_START_USD;
-      b.troughEquityUsd = fin(b.troughEquityUsd) ? b.troughEquityUsd : b.peakEquityUsd;
-      b.maxDrawdownUsd = fin(b.maxDrawdownUsd) ? Math.min(0, b.maxDrawdownUsd) : 0;
+      b.parent = typeof b.parent === 'string'
+        && PAPER_BOTS.includes(b.parent as typeof PAPER_BOTS[number])
+        ? b.parent : worker ? 'STAR' : null;
+      b.startUsd = start;
+      b.troughEquityUsd = fin(b.troughEquityUsd) ? b.troughEquityUsd : start;
+      b.maxDrawdownUsd = fin(b.maxDrawdownUsd) ? b.maxDrawdownUsd : 0;
       b.paused = b.paused === true;
       b.pauseReason = typeof b.pauseReason === 'string' ? b.pauseReason : null;
     }
-    if (a.trades.some((t) => !t || typeof t.bot !== 'string' || !fin(t.usd)
-      || !fin(t.fillPrice))) return newPaperArena();
-    for (const t of a.trades) t.arena = t.arena === 'B' ? 'B' : 'A';
+    if (a.workerSeq < a.bots.filter((b) => b.arena === 'B').length)
+      return newPaperArena();
+    // Trade log integrity: known bot, unique PAPER id + bot-scoped
+    // clientId, seq counter ahead of every id, filled rows inside rules.
+    const tradeIds = new Set<string>(); const clientIds = new Set<string>();
+    for (const t of a.trades) {
+      const seq = typeof t?.id === 'string' ? /^PAPER-(\d+)$/.exec(t.id) : null;
+      if (!t || !names.has(t.bot) || !seq || tradeIds.has(t.id)
+        || Number(seq[1]) > a.tradeSeq
+        || (t.clientId !== undefined
+          && (typeof t.clientId !== 'string' || clientIds.has(`${t.bot}|${t.clientId}`)))
+        || (t.side !== 'PAPER_BUY' && t.side !== 'PAPER_SELL')
+        || (t.status !== 'PAPER_FILLED' && t.status !== 'PAPER_REJECTED')
+        || typeof t.symbol !== 'string' || !fin(t.usd) || !fin(t.fillPrice)
+        || !fin(t.feeUsd) || t.feeUsd < 0 || !fin(t.slippageUsd) || t.slippageUsd < 0
+        || !fin(t.gasUsd) || t.gasUsd < 0
+        || (t.netPnlUsd !== null && !fin(t.netPnlUsd))
+        || (t.status === 'PAPER_FILLED' && (t.usd <= 0
+          || t.usd > PAPER_RULES.maxTradeUsd || t.fillPrice <= 0
+          || !PAPER_SYMBOLS.includes(t.symbol as typeof PAPER_SYMBOLS[number])
+          || (t.side === 'PAPER_BUY') !== (t.netPnlUsd === null))))
+        return newPaperArena();
+      tradeIds.add(t.id);
+      if (t.clientId !== undefined) clientIds.add(`${t.bot}|${t.clientId}`);
+      t.arena = a.bots.find((b) => b.name === t.bot)?.arena ?? 'A';
+    }
+    // Reconcile every bot against its filled trades (r2 rounding slack).
+    for (const b of a.bots) {
+      const mine = a.trades.filter((t) => t.bot === b.name && t.status === 'PAPER_FILLED');
+      const realized = mine.reduce((s, t) => s + (t.netPnlUsd ?? 0), 0);
+      const held = b.cashUsd + b.positions.reduce((s, p) => s + p.costUsd, 0);
+      if (Math.abs(held - realized - b.startUsd) > 0.05 + 0.02 * mine.length)
+        return newPaperArena();
+      for (const p of b.positions) {
+        const legs = mine.filter((t) => t.symbol === p.symbol);
+        const qty = legs.reduce((s, t) => s
+          + (t.side === 'PAPER_BUY' ? 1 : -1) * (t.usd / t.fillPrice), 0);
+        const tol = legs.reduce((s, t) => s + 0.01 / t.fillPrice, 0) + 1e-9;
+        if (Math.abs(qty - p.qty) > tol) return newPaperArena();
+      }
+      // A held symbol with no filled buys is invented inventory.
+      if (b.positions.some((p) => !mine.some((t) => t.symbol === p.symbol
+        && t.side === 'PAPER_BUY'))) return newPaperArena();
+    }
     return a;
   } catch { return newPaperArena(); }
 }

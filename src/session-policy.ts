@@ -56,6 +56,16 @@ export function validateSessionTrade(ses:Session|null,i:{costUsd:number;slipBps:
  const s=lookupStrategy(ses.strategyId); if(!s)r.push('UNKNOWN_STRATEGY_ID');
  if(![i.costUsd,i.slipBps,i.impactBps,i.liquidityUsd,i.oracleAgeSec].every(fin))r.push('NON_FINITE');
  if(fin(i.costUsd)&&i.costUsd<=0)r.push('COST_NOT_POSITIVE');
+ // P1 (lane16-2): negative shield inputs are nonsense, not "extra safe" —
+ // slipBps:-999 / oracleAgeSec:-5 used to pass every shield check.
+ if(fin(i.slipBps)&&i.slipBps<0)r.push('SLIPPAGE_NEGATIVE');
+ if(fin(i.impactBps)&&i.impactBps<0)r.push('IMPACT_NEGATIVE');
+ if(fin(i.liquidityUsd)&&i.liquidityUsd<=0)r.push('LIQUIDITY_NOT_POSITIVE');
+ if(fin(i.oracleAgeSec)&&i.oracleAgeSec<0)r.push('ORACLE_AGE_NEGATIVE');
+ if(!fin(ses.expiresAt)||!fin(ses.trades)||ses.trades<0
+  ||!fin(ses.spent?.sessionUsd)||ses.spent.sessionUsd<0
+  ||!fin(ses.spent?.dayUsd)||ses.spent.dayUsd<0
+  ||!fin(ses.spent?.totalUsd)||ses.spent.totalUsd<0)r.push('BAD_SESSION_STATE');
  if(now>ses.expiresAt)r.push('SESSION_EXPIRED');
  if(s&&ses.trades>=s.maxTrades)r.push('MAX_TRADES');
  if(s&&ses.lastTradeAt&&now-ses.lastTradeAt<s.cooldownSec*1000)r.push('COOLDOWN');
@@ -86,9 +96,15 @@ export const ORACLE_SHIELD:Record<PairTier,{maxAgeSec:number;maxDevBps:number;ma
  longtail:{maxAgeSec:10,maxDevBps:300,maxConfBps:150,heartbeatSec:3600}};
 export function validateOracle(tier:PairTier,o?:{provider?:string;ageSec?:number;devBps?:number;confBps?:number;heartbeatSec?:number}|null){
  const r:string[]=[];const sh=ORACLE_SHIELD[tier];
- if(!o||!ORACLES.some(x=>x.id===o.provider))r.push('ORACLE_REQUIRED');
- if(!o||!fin(o.ageSec)||o.ageSec>sh.maxAgeSec)r.push('ORACLE_STALE');
+ // P1 (lane16-2) fail-closed: a NOT_CONNECTED oracle slot (pyth/redstone/
+ // api3 today) can never validate, however good the supplied numbers look.
+ // Only a LIVE_READ provider (chainlink today) may pass. Negative age/
+ // confidence/heartbeat are invalid, not fresh. devBps stays signed.
+ const prov=o?ORACLES.find(x=>x.id===o.provider):undefined;
+ if(!prov)r.push('ORACLE_REQUIRED');
+ else if(prov.status!=='LIVE_READ')r.push('ORACLE_NOT_CONNECTED');
+ if(!o||!fin(o.ageSec)||o.ageSec<0||o.ageSec>sh.maxAgeSec)r.push('ORACLE_STALE');
  if(!o||!fin(o.devBps)||Math.abs(o.devBps)>sh.maxDevBps)r.push('ORACLE_DEVIATION');
- if(!o||!fin(o.confBps)||o.confBps>sh.maxConfBps)r.push('ORACLE_CONFIDENCE');
- if(!o||!fin(o.heartbeatSec)||o.heartbeatSec>sh.heartbeatSec)r.push('ORACLE_HEARTBEAT');
+ if(!o||!fin(o.confBps)||o.confBps<0||o.confBps>sh.maxConfBps)r.push('ORACLE_CONFIDENCE');
+ if(!o||!fin(o.heartbeatSec)||o.heartbeatSec<=0||o.heartbeatSec>sh.heartbeatSec)r.push('ORACLE_HEARTBEAT');
  return{ok:r.length===0,reasons:r};}

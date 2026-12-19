@@ -36,7 +36,7 @@ export class RelayHub {
   // Returns {subscribed:[], rejected:[]} — rejected = not on allowlist/invalid.
   subscribe(client, rawSymbols) {
     const subscribed = [], rejected = [];
-    for (const raw of Array.isArray(rawSymbols) ? rawSymbols : []) {
+    for (const raw of (Array.isArray(rawSymbols) ? rawSymbols : []).slice(0, 100)) {
       const s = normalizeSymbol(raw);
       if (s && this.allowlist.has(s)) { client.symbols.add(s); subscribed.push(s); }
       else rejected.push(String(raw));
@@ -45,7 +45,7 @@ export class RelayHub {
   }
 
   unsubscribe(client, rawSymbols) {
-    for (const raw of Array.isArray(rawSymbols) ? rawSymbols : []) {
+    for (const raw of (Array.isArray(rawSymbols) ? rawSymbols : []).slice(0, 100)) {
       const s = normalizeSymbol(raw);
       if (s) { client.symbols.delete(s); client.pending.delete(s); }
     }

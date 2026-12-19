@@ -73,9 +73,12 @@ export function createRelayServer({ config, client, hub, log = console.log } = {
           ...finnhub.status(),
         });
       }
-      const requested = (url.searchParams.get("symbols") || "")
+      const rawSymbols = url.searchParams.get("symbols");
+      const requested = (rawSymbols || "")
         .split(",").map(normalizeSymbol).filter((s) => s && cfg.symbols.includes(s));
-      return sendJson(res, 200, snapshotEnvelope(finnhub, requested.length ? requested : cfg.symbols));
+      // No param = full allowlist. Param present but nothing allowlisted =
+      // empty NO_DATA envelope, never silently the full allowlist.
+      return sendJson(res, 200, snapshotEnvelope(finnhub, rawSymbols === null ? cfg.symbols : requested));
     }
     return sendJson(res, 404, { ok: false, error: "not found" });
   });
@@ -85,9 +88,9 @@ export function createRelayServer({ config, client, hub, log = console.log } = {
 
 // Attach WS fan-out. `ws` is imported lazily so core modules/tests stay
 // dependency-free; tests may inject {WebSocketServer}.
-export async function attachWebSocket({ httpServer, hub, finnhub, config, WebSocketServer }) {
+export async function attachWebSocket({ httpServer, hub, finnhub, config, WebSocketServer, heartbeatMs = 30_000 }) {
   const WSS = WebSocketServer || (await import("ws")).WebSocketServer;
-  const wss = new WSS({ noServer: true });
+  const wss = new WSS({ noServer: true, maxPayload: 16_384 });
   httpServer.on("upgrade", (req, socket, head) => {
     const url = new URL(req.url || "/", "http://relay.local");
     if (url.pathname !== "/stream") { socket.destroy(); return; }
@@ -122,7 +125,20 @@ export async function attachWebSocket({ httpServer, hub, finnhub, config, WebSoc
     });
     ws.on("close", () => hub.removeClient(client.id));
     ws.on("error", () => hub.removeClient(client.id));
+    // Server heartbeat: dead downstream sockets are terminated, not kept
+    // in the hub forever receiving flushes into the void.
+    ws.isAlive = true;
+    ws.on("pong", () => { ws.isAlive = true; });
   });
+  const heartbeat = setInterval(() => {
+    for (const ws of wss.clients || []) {
+      if (ws.isAlive === false) { try { ws.terminate(); } catch { /* gone */ } continue; }
+      ws.isAlive = false;
+      try { ws.ping(); } catch { /* gone */ }
+    }
+  }, heartbeatMs);
+  heartbeat.unref?.();
+  wss.on("close", () => clearInterval(heartbeat));
   return wss;
 }
 

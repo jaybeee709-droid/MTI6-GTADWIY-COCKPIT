@@ -97,6 +97,8 @@ export const API_KEY_SEAMS: ApiKeySeam[] = [
   seam('MTI6_ALPHAVANTAGE_API_KEY', 'Alpha Vantage', 'server-only', PROXY, false),
   seam('MTI6_ALPHAVANTAGE_KEY', 'Alpha Vantage (alias name)', 'server-only', PROXY, false),
   seam('MTI6_FINNHUB_API_KEY', 'Finnhub', 'server-only', PROXY, false),
+  seam('MTI6_WS_RELAY_URL', 'Finnhub WS relay (base URL)', 'server-only', PROXY, false),
+  seam('MTI6_WS_RELAY_TOKEN', 'Finnhub WS relay', 'server-only', PROXY, false),
   seam('MTI6_FINNHUB_KEY', 'Finnhub (alias name)', 'server-only', PROXY, false),
   seam('MTI6_SERPAPI_API_KEY', 'SerpApi', 'server-only', PROXY, false),
   seam('MTI6_SERPAPI_KEY', 'SerpApi (alias name)', 'server-only', PROXY, false),

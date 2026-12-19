@@ -34,14 +34,15 @@ export const RELAY_ENV = Object.freeze({
 export function snapshotEnvelope(client, requestedSymbols, now = Date.now()) {
   const status = client.status();
   const rows = client.snapshot(requestedSymbols);
-  const anyData = rows.some((r) => r.price !== null);
+  // Envelope LIVE requires at least one genuinely fresh row. A live socket
+  // carrying only old prices (weekend/holiday) is DELAYED/STALE, never LIVE.
+  const rowTruth = ["LIVE", "DELAYED", "STALE", "ERROR"]
+    .find((t) => rows.some((r) => r.truth === t)) || "NO_DATA";
   const truth = !status.configured
     ? "NOT_CONFIGURED"
-    : status.connectionTruth === "LIVE" && anyData
-      ? "LIVE"
-      : status.connectionTruth === "LIVE"
-        ? "NO_DATA" // socket alive, market quiet / pre-open: honest, not fake LIVE prices
-        : status.connectionTruth;
+    : status.connectionTruth === "LIVE"
+      ? rowTruth // quiet socket = NO_DATA; stale rows stay STALE
+      : status.connectionTruth;
   return {
     ok: status.configured,
     provider: "finnhub-ws",

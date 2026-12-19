@@ -153,7 +153,7 @@ export const PUBLIC_FEED_ENTRIES: PublicFeedEntry[] = [
     gatewayAction: 'cameras.nyc', source: 'NYCDOT traffic-camera list (keyless public feed)',
     publicAuthorized: true, feedKind: 'SNAPSHOT_IMAGE', seedFreshness: 'UNMEASURED',
     timestampRequired: true, access: 'KEYLESS_PUBLIC',
-    termsNote: 'BLOCKED: NYC DOT denser cameras need a signed data-sharing agreement before shipping. Gateway reachability (wave-2 LIVE) is NOT rights — do not ingest; render BLOCKED/link-out with this reason until Daniel signs. 511NY is the lawful NYC launch path (free reviewed access, redistribution allowed) pending Daniel tap.',
+    termsNote: 'BLOCKED_AGREEMENT: NYC DOT agreement request sent 2026-12-18, awaiting reply/signature. Gateway reachability is NOT rights — do not ingest until signed. 511NY application submitted, manual review, feeds blocked until approved.',
     coverageNote: 'NYC streets with an online NYCDOT camera only; every other street is a GAP, not a guess.', rightsGate: 'BLOCKED_AGREEMENT',
   },
   {
@@ -201,7 +201,7 @@ export const PUBLIC_FEED_ENTRIES: PublicFeedEntry[] = [
 /** Streets/areas with NO verified public feed wired — named
  *  GAPs from the checkout comments, never filled by invention. */
 export const FEED_GAPS = [
-  { id: 'gap-511ny', label: '511NY cameras', reason: 'Lawful NYC launch path: free reviewed access, redistribution allowed, some true live video. BLOCKED until Daniel tap to apply; not wired yet. Labels LIVE/SNAPSHOT+age/STALE/NO FEED with source+timestamp; nearest-feed fallback with real distance.' },
+  { id: 'gap-511ny', label: '511NY cameras', reason: 'Lawful NYC launch path: free reviewed access, redistribution allowed, some true live video. Application submitted, manual review; BLOCKED until approved, not wired yet. Labels LIVE/SNAPSHOT+age/STALE/NO FEED with source+timestamp; nearest-feed fallback with real distance.' },
   { id: 'gap-earthcam', label: 'EarthCam (e.g. Times Square)', reason: 'Link-out only; no rebroadcast/embed ingest without permission.' },
   { id: 'gap-german-autobahn', label: 'German Autobahn webcams', reason: 'API answers but returned zero webcams on every road probed; NOT wired.' },
   { id: 'gap-hawaii', label: 'Hawaii traffic cameras', reason: 'ArcGIS service requires a token; NOT wired.' },
