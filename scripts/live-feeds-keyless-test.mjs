@@ -1,0 +1,17 @@
+import {readFileSync} from 'node:fs';
+const r=p=>readFileSync(new URL(`../${p}`,import.meta.url),'utf8');
+const s=r('src/live-feeds-keyless.ts'),p=r('src/LiveFeedsPanel.tsx'),a=r('src/app-core.tsx');
+let pass=0,fail=0;const c=(n,ok)=>{console.log(`${ok?'PASS':'FAIL'} ${n}`);ok?pass++:fail++;};
+c('13 keyless feeds',(s.match(/id: '/g)||[]).length===13);
+c('all https public urls',(s.match(/url: 'https:\/\//g)||[]).length===13);
+c('no key/account/credential params',!/api[_-]?key|apikey|access_token|Authorization|password/i.test(s));
+c('probe verified note',s.includes('probe-verified 2026-12-19')&&s.includes('Access-Control-Allow-Origin'));
+c('sources present',['DexScreener','DefiLlama','mempool.space','Hedera','Open-Meteo','USGS','National Weather Service','NOAA CO-OPS','Frankfurter','CityBikes','GBIF','Spaceflight News','Hacker News'].every(x=>s.includes(x)));
+c('honest states',s.includes("'LIVE' | 'NO_DATA' | 'ERROR'")&&s.includes('never a fabricated value'));
+c('timeout abort',s.includes('AbortController')&&s.includes('12000'));
+c('fetch all parallel',s.includes('Promise.all'));
+c('panel fetch on open refresh',p.includes('useEffect')&&p.includes('Refresh all')&&p.includes('minHeight: 56'));
+c('panel honest labels',p.includes('keyless public · no account · no key')&&p.includes('LIVE only when it just answered'));
+c('strip button wired',a.includes('📡 Live Feeds')&&a.includes('<LiveFeedsPanel'));
+c('can execute false note',s.includes('CAN_EXECUTE=false'));
+console.log(`\n${pass}/${pass+fail}`);process.exit(fail?1:0);

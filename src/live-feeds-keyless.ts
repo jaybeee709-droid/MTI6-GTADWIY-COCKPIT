@@ -1,0 +1,88 @@
+/* Live Feeds — keyless public sources only (owner Dec 19, 2026).
+ * NO accounts, NO credentials, NO API keys, NO sign-ups: every source
+ * below was probe-verified 2026-12-19 returning HTTP 200 with
+ * Access-Control-Allow-Origin for a browser Origin, no key sent.
+ * Fetch-on-demand from the panel; a failed/empty fetch is NO_DATA or
+ * ERROR with the reason — never a fabricated value, never $0.
+ * CAN_EXECUTE=false: observation only. */
+export type FeedState = 'LIVE' | 'NO_DATA' | 'ERROR';
+export interface KeylessFeed {
+  id: string; label: string; category: string; url: string;
+  attribution: string; parse: (j: any) => string | null;
+}
+export interface FeedReading {
+  id: string; label: string; category: string; state: FeedState;
+  value: string; attribution: string; fetchedAt: string | null;
+}
+const num = (v: unknown, d = 2) =>
+  typeof v === 'number' && Number.isFinite(v) ? v.toLocaleString('en-US', { maximumFractionDigits: d }) : null;
+
+export const KEYLESS_FEEDS: KeylessFeed[] = [
+  { id: 'dexscreener-weth', label: 'DEX price — WETH (Base)', category: 'DEX / Crypto',
+    url: 'https://api.dexscreener.com/latest/dex/tokens/0x4200000000000000000000000000000000000006',
+    attribution: 'DexScreener public API',
+    parse: j => { const p = j?.pairs?.[0]; const v = p ? Number(p.priceUsd) : NaN;
+      return Number.isFinite(v) ? `$${num(v)} on ${p.dexId || 'DEX'} (liquidity $${num(p.liquidity?.usd, 0) ?? 'NO_DATA'})` : null; } },
+  { id: 'defillama-chains', label: 'Chain TVL leaderboard', category: 'DEX / Crypto',
+    url: 'https://api.llama.fi/v2/chains', attribution: 'DefiLlama public API',
+    parse: j => Array.isArray(j) && j[0] ? `Top: ${j[0].name} $${num(j[0].tvl / 1e9)}B TVL · ${j.length} chains tracked` : null },
+  { id: 'mempool-fees', label: 'Bitcoin network fees', category: 'DEX / Crypto',
+    url: 'https://mempool.space/api/v1/fees/recommended', attribution: 'mempool.space public API',
+    parse: j => j?.fastestFee != null ? `Fastest ${j.fastestFee} sat/vB · half-hour ${j.halfHourFee} · economy ${j.economyFee}` : null },
+  { id: 'hedera-nodes', label: 'Hedera network nodes', category: 'DEX / Crypto',
+    url: 'https://mainnet-public.mirrornode.hedera.com/api/v1/network/nodes?limit=1',
+    attribution: 'Hedera Mirror Node public API',
+    parse: j => j?.nodes?.[0] ? `Node ${j.nodes[0].node_id} · stake ${num(Number(j.nodes[0].stake) / 1e8, 0) ?? 'NO_DATA'} HBAR` : null },
+  { id: 'open-meteo-nyc', label: 'Weather — Bronx, NY', category: 'World',
+    url: 'https://api.open-meteo.com/v1/forecast?latitude=40.85&longitude=-73.87&current=temperature_2m,wind_speed_10m&temperature_unit=fahrenheit&wind_speed_unit=mph',
+    attribution: 'Open-Meteo (CC BY 4.0)',
+    parse: j => j?.current ? `${num(j.current.temperature_2m, 1)}°F · wind ${num(j.current.wind_speed_10m, 1)} mph at ${j.current.time}` : null },
+  { id: 'usgs-quakes', label: 'Earthquakes M2.5+ (past day)', category: 'World',
+    url: 'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geojson',
+    attribution: 'USGS Earthquake Hazards Program',
+    parse: j => Array.isArray(j?.features) ? (j.features.length
+      ? `${j.features.length} quakes · latest M${j.features[0].properties.mag} ${j.features[0].properties.place}`
+      : '0 quakes M2.5+ in past day (recorded empty)') : null },
+  { id: 'nws-alerts', label: 'US weather alerts (active)', category: 'World',
+    url: 'https://api.weather.gov/alerts/active?status=actual', attribution: 'NOAA / National Weather Service',
+    parse: j => Array.isArray(j?.features) ? `${j.features.length} active alerts${j.features[0] ? ` · first: ${j.features[0].properties.event}` : ''}` : null },
+  { id: 'noaa-tide-battery', label: 'Tide — The Battery, NYC', category: 'World',
+    url: 'https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?date=latest&station=8518750&product=water_level&datum=MLLW&time_zone=gmt&units=english&format=json',
+    attribution: 'NOAA CO-OPS station 8518750',
+    parse: j => j?.data?.[0] ? `Water level ${j.data[0].v} ft MLLW at ${j.data[0].t} GMT` : null },
+  { id: 'frankfurter-fx', label: 'FX rates (USD base)', category: 'Money',
+    url: 'https://api.frankfurter.dev/v1/latest?base=USD&symbols=EUR,GBP,JPY',
+    attribution: 'Frankfurter / ECB reference rates',
+    parse: j => j?.rates ? `€${j.rates.EUR} · £${j.rates.GBP} · ¥${j.rates.JPY} per $1 (${j.date})` : null },
+  { id: 'citybikes', label: 'Bike-share networks worldwide', category: 'World',
+    url: 'https://api.citybik.es/v2/networks', attribution: 'CityBikes public API',
+    parse: j => Array.isArray(j?.networks) ? `${j.networks.length} networks · e.g. ${j.networks[0]?.location?.city ?? 'NO_DATA'}` : null },
+  { id: 'gbif', label: 'Species occurrences (GBIF)', category: 'Knowledge',
+    url: 'https://api.gbif.org/v1/occurrence/search?limit=1', attribution: 'GBIF public API',
+    parse: j => typeof j?.count === 'number' ? `${num(j.count, 0)} occurrence records indexed` : null },
+  { id: 'spaceflight-news', label: 'Spaceflight news', category: 'News',
+    url: 'https://api.spaceflightnewsapi.net/v4/articles/?limit=3', attribution: 'Spaceflight News API',
+    parse: j => j?.results?.[0] ? j.results[0].title : null },
+  { id: 'hn-top', label: 'Hacker News top stories', category: 'News',
+    url: 'https://hacker-news.firebaseio.com/v0/topstories.json', attribution: 'Hacker News Firebase API',
+    parse: j => Array.isArray(j) && j.length ? `${j.length} top stories ranked · #1 id ${j[0]}` : null },
+];
+
+export async function fetchKeylessFeed(f: KeylessFeed, fetchFn: typeof fetch = fetch): Promise<FeedReading> {
+  const base = { id: f.id, label: f.label, category: f.category, attribution: f.attribution };
+  try {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 12000);
+    const r = await fetchFn(f.url, { signal: ctl.signal, headers: { accept: 'application/json' } });
+    clearTimeout(t);
+    if (!r.ok) return { ...base, state: 'ERROR', value: `HTTP ${r.status} — source answered with an error, no value claimed`, fetchedAt: new Date().toISOString() };
+    const v = f.parse(await r.json());
+    return v
+      ? { ...base, state: 'LIVE', value: v, fetchedAt: new Date().toISOString() }
+      : { ...base, state: 'NO_DATA', value: 'Source answered but the expected field was empty — NO_DATA, never guessed', fetchedAt: new Date().toISOString() };
+  } catch (e) {
+    return { ...base, state: 'ERROR', value: `Fetch failed (${e instanceof Error ? e.name : 'unknown'}) — NO_DATA until it answers`, fetchedAt: null };
+  }
+}
+export const fetchAllKeylessFeeds = (fetchFn: typeof fetch = fetch) =>
+  Promise.all(KEYLESS_FEEDS.map(f => fetchKeylessFeed(f, fetchFn)));

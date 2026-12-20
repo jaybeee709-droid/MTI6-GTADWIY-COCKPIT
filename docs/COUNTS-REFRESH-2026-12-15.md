@@ -181,3 +181,5 @@ state, where they differ.
 > Addendum Dec 19 evening (Inventories): sweep **524** runner-discovered suites; screens **25**; mobile parity 25/25; API panel 84 keyless + 7 keyed seams; earning 101/16; CCC seed 48 derived (docs 57 drift flagged). See docs/INVENTORIES-2026-12-19.md.
 
 > Addendum Dec 19 evening (inventories+world zoom): sweep **538** runner-discovered suites; screens **25**.
+
+> Addendum Dec 19 evening (live feeds keyless): sweep **539** runner-discovered suites; screens **25**; API panel 84 keyless + 7 keyed seams. See docs/LIVE-FEEDS-KEYLESS-2026-12-19.md.
