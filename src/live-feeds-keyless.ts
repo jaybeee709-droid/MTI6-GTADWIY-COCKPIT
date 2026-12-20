@@ -1,6 +1,6 @@
 /* Live Feeds — keyless public sources only (owner Dec 19, 2026).
  * NO accounts, NO credentials, NO API keys, NO sign-ups: every source
- * below was probe-verified 2026-12-19 returning HTTP 200 with
+ * below was probe-verified 2026-12-19/20 returning HTTP 200 with
  * Access-Control-Allow-Origin for a browser Origin, no key sent.
  * Fetch-on-demand from the panel; a failed/empty fetch is NO_DATA or
  * ERROR with the reason — never a fabricated value, never $0.
@@ -94,6 +94,37 @@ export const KEYLESS_FEEDS: KeylessFeed[] = [
     url: 'https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v2/accounting/od/avg_interest_rates?sort=-record_date&page%5Bsize%5D=1',
     attribution: 'US Treasury Fiscal Data (dated monthly, not live)',
     parse: j => j?.data?.[0] ? `${j.data[0].security_desc}: ${j.data[0].avg_interest_rate_amt}% (${j.data[0].record_date})` : null },
+  { id: 'fear-greed', label: 'Crypto Fear & Greed index', category: 'DEX / Crypto',
+    url: 'https://api.alternative.me/fng/?limit=1', attribution: 'Alternative.me public API (daily index)',
+    parse: j => j?.data?.[0] ? `${j.data[0].value}/100 — ${j.data[0].value_classification}` : null },
+  { id: 'jupiter-sol', label: 'SOL spot — Jupiter (Solana DEX)', category: 'DEX / Crypto',
+    url: 'https://lite-api.jup.ag/price/v3?ids=So11111111111111111111111111111111111111112', attribution: 'Jupiter public price API',
+    parse: j => { const v = j?.So11111111111111111111111111111111111111112?.usdPrice; return Number.isFinite(v) ? `$${num(v)} SOL/USD` : null; } },
+  { id: 'goplus-weth-base', label: 'Token safety — WETH on Base (GoPlus)', category: 'DEX / Crypto',
+    url: 'https://api.gopluslabs.io/api/v1/token_security/8453?contract_addresses=0x4200000000000000000000000000000000000006', attribution: 'GoPlus public token-security API',
+    parse: j => { const r = j?.result?.['0x4200000000000000000000000000000000000006'];
+      return r ? `honeypot flag ${r.is_honeypot ?? 'NO_DATA'} · hidden owner ${r.hidden_owner ?? 'NO_DATA'} · buy tax ${r.buy_tax ?? 'NO_DATA'}` : null; } },
+  { id: 'honeypot-weth-base', label: 'Honeypot check — WETH on Base', category: 'DEX / Crypto',
+    url: 'https://api.honeypot.is/v2/IsHoneypot?address=0x4200000000000000000000000000000000000006&chainID=8453', attribution: 'Honeypot.is public API',
+    parse: j => j?.honeypotResult ? `isHoneypot: ${j.honeypotResult.isHoneypot} · holders ${num(j.token?.totalHolders, 0) ?? 'NO_DATA'}` : null },
+  { id: 'nasa-eonet', label: 'Natural events — NASA EONET (open)', category: 'World',
+    url: 'https://eonet.gsfc.nasa.gov/api/v3/events?limit=3&status=open', attribution: 'NASA EONET public API',
+    parse: j => Array.isArray(j?.events) && j.events[0] ? `${j.events[0].title} (${j.events[0].categories?.[0]?.title ?? 'event'})` : null },
+  { id: 'noaa-swpc', label: 'Space weather scales — NOAA SWPC', category: 'World',
+    url: 'https://services.swpc.noaa.gov/products/noaa-scales.json', attribution: 'NOAA Space Weather Prediction Center',
+    parse: j => j?.['0'] ? `R${j['0'].R?.Scale ?? 'NO_DATA'} radio · S${j['0'].S?.Scale ?? 'NO_DATA'} solar · G${j['0'].G?.Scale ?? 'NO_DATA'} geomagnetic (${j['0'].DateStamp})` : null },
+  { id: 'snapshot-aave', label: 'Governance space — Aave (Snapshot)', category: 'Knowledge',
+    url: 'https://hub.snapshot.org/api/spaces/aave.eth', attribution: 'Snapshot public hub API',
+    parse: j => j?.name ? `${j.name} space · network ${j.network ?? 'NO_DATA'}` : null },
+  { id: 'raydium-pools', label: 'Solana DEX pools — Raydium', category: 'DEX / Crypto',
+    url: 'https://api-v3.raydium.io/pools/info/list?poolType=all&poolSortField=default&sortType=desc&pageSize=1&page=1', attribution: 'Raydium public API',
+    parse: j => j?.data?.count != null ? `${num(j.data.count, 0)} pools tracked` : null },
+  { id: 'blockscout-eth', label: 'Ethereum explorer stats — Blockscout', category: 'DEX / Crypto',
+    url: 'https://eth.blockscout.com/api/v2/stats', attribution: 'Blockscout public API (rate-limited, cache minutes)',
+    parse: j => j?.coin_price ? `ETH $${num(Number(j.coin_price))} · avg block ${j.average_block_time ?? 'NO_DATA'}s` : null },
+  { id: 'celestrak-stations', label: 'Space stations tracked — CelesTrak', category: 'World',
+    url: 'https://celestrak.org/NORAD/elements/gp.php?GROUP=stations&FORMAT=json', attribution: 'CelesTrak public orbital elements',
+    parse: j => Array.isArray(j) && j[0] ? `${j.length} station objects · e.g. ${j[0].OBJECT_NAME ?? 'NO_DATA'}` : null },
 ];
 
 export async function fetchKeylessFeed(f: KeylessFeed, fetchFn: typeof fetch = fetch): Promise<FeedReading> {

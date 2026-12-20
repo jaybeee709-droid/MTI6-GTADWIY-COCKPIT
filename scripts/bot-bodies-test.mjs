@@ -38,4 +38,5 @@ const catalog=readFileSync('src/bot-lab-catalog.ts','utf8');
 t(catalog.includes('BOT_LAB_CATALOG') && catalog.includes('commons.wikimedia.org') && catalog.includes('metmuseum.org') && catalog.includes('si.edu'),'catalog official public links');
 t(catalog.includes('NO copyrighted assets') && panel.includes('Wear this style') && panel.includes('Internet catalog'),'catalog wear procedural no copyrighted embed');
 t(catalog.includes('High Brand') && catalog.includes('Independent') && s.includes('function Outfit') && s.includes('NO trademark logos'),'brand tiers custom clothes no logos');
+t([["'armor', '--mti6-bot-armor'"],["'cape', '--mti6-bot-cape'"],["'wingsColor', '--mti6-bot-wings'"],["'crownColor', '--mti6-bot-crown'"],["'crownJewel', '--mti6-bot-crown-jewel'"],["'outfitColor', '--mti6-bot-outfit'"],["'outfitAccent', '--mti6-bot-outfit-accent'"]].every(([m])=>lab.includes(m)),'labVars maps ornate/catalog colours to figure vars');
 console.log(`bot-bodies ${n-fail}/${n}`); process.exit(fail?1:0);

@@ -4,8 +4,8 @@ const s=r('src/rpc-api-catalog.ts'),f=r('src/live-feeds-keyless.ts'),p=r('src/Li
 let pass=0,fail=0;const c=(n,ok)=>{console.log(`${ok?'PASS':'FAIL'} ${n}`);ok?pass++:fail++;};
 const chains=(s.match(/kind: '(evm|solana)'/g)||[]).length;
 const endpoints=(s.match(/'https:\/\/[^']+'/g)||[]).length;
-c('11 rpc chains own denominator',chains===12);
-c('17 keyless rpc endpoints',endpoints===17);
+c('15 rpc chains own denominator',chains===16);
+c('21 keyless rpc endpoints',endpoints===21);
 c('all endpoints https',!/'http:\/\//.test(s));
 c('no key/account/credential params',!/api[_-]?key|apikey|access_token|Authorization|password/i.test(s));
 c('read-only methods only',s.includes("'eth_blockNumber'")&&s.includes("'getSlot'")&&s.includes('read-only methods only')&&!/eth_send|personal_sign|eth_sign/.test(s));
@@ -23,6 +23,6 @@ c('every feature feed ref resolves in KEYLESS_FEEDS',refs.length>0&&refs.every(i
 const chainIds=[...s.matchAll(/\{ id: '([^']+)', label:/g)].map(m=>m[1]);
 const rpcRefs=[...s.matchAll(/rpcChains: \[([^\]]*)\]/g)].flatMap(m=>[...m[1].matchAll(/'([^']+)'/g)].map(x=>x[1]));
 c('every feature rpc ref resolves',rpcRefs.length>0&&rpcRefs.every(id=>chainIds.includes(id)));
-c('22 keyless feeds',feedIds.length===22);
+c('32 keyless feeds',feedIds.length===32);
 c('panel rpc section wired',p.includes('Chain RPCs — keyless, read-only')&&p.includes('fetchAllRpcChains'));
 console.log(`\n${pass}/${pass+fail}`);process.exit(fail?1:0);

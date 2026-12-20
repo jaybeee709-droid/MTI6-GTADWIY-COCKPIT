@@ -115,6 +115,13 @@ export function labVars(look: BotLabLook): Record<string, string> {
     ['skin', '--mti6-bot-skin'], ['eyes', '--mti6-bot-eyes'], ['hair', '--mti6-bot-hair'],
     ['beard', '--mti6-bot-beard'], ['robe', '--mti6-bot-robe'], ['trim', '--mti6-bot-trim'],
     ['jewelry', '--mti6-bot-jewelry'], ['gem', '--mti6-bot-gem'],
+    /* Ornate/catalog colours (Dec 19 scout finding): BotEmbodiment
+     * reads these vars, so labVars must set them or armor/cape/
+     * wings/crown/outfit colours save but never show on the figure. */
+    ['armor', '--mti6-bot-armor'], ['cape', '--mti6-bot-cape'],
+    ['wingsColor', '--mti6-bot-wings'], ['crownColor', '--mti6-bot-crown'],
+    ['crownJewel', '--mti6-bot-crown-jewel'],
+    ['outfitColor', '--mti6-bot-outfit'], ['outfitAccent', '--mti6-bot-outfit-accent'],
     ['angelMetal', '--mti6-bot-angel-metal'], ['angelGlow', '--mti6-bot-angel-glow'],
     ['worker', '--mti6-bot-worker'],
   ];

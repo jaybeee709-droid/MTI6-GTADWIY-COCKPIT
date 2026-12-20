@@ -34,7 +34,11 @@ export interface RpcReading {
  * 200 then 429 under repeat probes — kept as fallback, rate-limit honest.
  * api.mainnet-beta.solana.com answered 403 — excluded, PublicNode used.
  * rpc.ankr.com answered 200 with an unauthorized/key-required body —
- * excluded as no longer keyless (scout probe Dec 19). */
+ * excluded as no longer keyless (scout probe Dec 19).
+ * Next wave probed 2026-12-20: zkSync Era, Mantle, Celo, Sonic wired
+ * (200 + CORS, keyless). Excluded: Blast/Mode/Fraxtal timed out,
+ * Moonbeam 402 key-required allowance used, Blockscout Base stats
+ * timed out, Hyperliquid info is POST-only (feed model is GET). */
 export const RPC_CHAINS: RpcChain[] = [
   { id: 'ethereum', label: 'Ethereum', chainId: 1, kind: 'evm',
     endpoints: ['https://ethereum-rpc.publicnode.com', 'https://eth.drpc.org', 'https://cloudflare-eth.com'],
@@ -63,6 +67,14 @@ export const RPC_CHAINS: RpcChain[] = [
     endpoints: ['https://rpc.scroll.io'], features: ['dex'] },
   { id: 'gnosis', label: 'Gnosis', chainId: 100, kind: 'evm',
     endpoints: ['https://rpc.gnosischain.com'], features: ['dex'] },
+  { id: 'zksync', label: 'zkSync Era', chainId: 324, kind: 'evm',
+    endpoints: ['https://mainnet.era.zksync.io'], features: ['dex'] },
+  { id: 'mantle', label: 'Mantle', chainId: 5000, kind: 'evm',
+    endpoints: ['https://rpc.mantle.xyz'], features: ['dex'] },
+  { id: 'celo', label: 'Celo', chainId: 42220, kind: 'evm',
+    endpoints: ['https://forno.celo.org'], features: ['dex', 'wallet-watch'] },
+  { id: 'sonic', label: 'Sonic', chainId: 146, kind: 'evm',
+    endpoints: ['https://rpc.soniclabs.com'], features: ['dex'] },
   { id: 'solana', label: 'Solana', chainId: null, kind: 'solana',
     endpoints: ['https://solana-rpc.publicnode.com'],
     features: ['dex', 'wallet-watch'] },
@@ -74,19 +86,19 @@ export const RPC_CHAINS: RpcChain[] = [
  * Feed ids reference KEYLESS_FEEDS in live-feeds-keyless.ts. */
 export interface FeatureSources { feature: string; feeds: string[]; rpcChains: string[]; note: string }
 export const FEATURE_API_MAP: FeatureSources[] = [
-  { feature: 'dex', feeds: ['dexscreener-weth', 'defillama-chains', 'geckoterminal-base'],
-    rpcChains: ['ethereum', 'base', 'arbitrum', 'optimism', 'polygon', 'bnb', 'avalanche', 'linea', 'scroll', 'gnosis', 'solana'],
+  { feature: 'dex', feeds: ['dexscreener-weth', 'defillama-chains', 'geckoterminal-base', 'jupiter-sol', 'raydium-pools', 'blockscout-eth', 'goplus-weth-base', 'honeypot-weth-base', 'fear-greed'],
+    rpcChains: ['ethereum', 'base', 'arbitrum', 'optimism', 'polygon', 'bnb', 'avalanche', 'linea', 'scroll', 'gnosis', 'zksync', 'mantle', 'celo', 'sonic', 'solana'],
     note: 'DEX prices/TVL keyless; chain heads read-only' },
   { feature: 'paper-race', feeds: ['coinbase-btc', 'kraken-btc', 'binanceus-btc', 'coinpaprika-btc'],
     rpcChains: ['ethereum', 'base'], note: 'Paper prices cross-checked across venues, never one source alone' },
   { feature: 'wallet-watch', feeds: ['mempool-fees', 'blockstream-tip'],
     rpcChains: ['ethereum', 'base', 'arbitrum', 'optimism', 'polygon', 'bnb', 'avalanche', 'solana'],
     note: 'Watch-only heads/fees; no signing, no keys' },
-  { feature: 'world-zoom', feeds: ['open-meteo-nyc', 'open-meteo-air', 'usgs-quakes', 'nws-alerts', 'noaa-tide-battery', 'citybikes', 'iss-position'],
+  { feature: 'world-zoom', feeds: ['open-meteo-nyc', 'open-meteo-air', 'usgs-quakes', 'nws-alerts', 'noaa-tide-battery', 'citybikes', 'iss-position', 'celestrak-stations', 'nasa-eonet', 'noaa-swpc'],
     rpcChains: [], note: 'Weather/alerts/tides/bikes/ISS public layers' },
   { feature: 'money', feeds: ['frankfurter-fx', 'treasury-rates'],
     rpcChains: [], note: 'ECB FX + Treasury average rates (dated, never labelled live)' },
-  { feature: 'news-knowledge', feeds: ['spaceflight-news', 'hn-top', 'gbif', 'hedera-nodes'],
+  { feature: 'news-knowledge', feeds: ['spaceflight-news', 'hn-top', 'gbif', 'hedera-nodes', 'snapshot-aave'],
     rpcChains: [], note: 'Headlines + knowledge counts' },
 ];
 

@@ -1,0 +1,5014 @@
+{
+  "tick": 2,
+  "tickedAt": "2026-12-20T04:28:04.896Z",
+  "referee": "STAR",
+  "startUsd": 60,
+  "goalUsd": 2000,
+  "label": "PAPER",
+  "canExecute": false,
+  "realMoney": false,
+  "seedReplay": "OK — seed tick reproduced exactly before ticking",
+  "valid": {
+    "ok": true,
+    "reasons": []
+  },
+  "prices": {
+    "BTC": {
+      "symbol": "BTC",
+      "price": 46452,
+      "change24h": -1.0342542694988808,
+      "source": "CoinGecko",
+      "status": "LIVE",
+      "updatedAt": 1797740849000,
+      "fetchedAt": 1797740884896
+    },
+    "ETH": {
+      "symbol": "ETH",
+      "price": 1547.5,
+      "change24h": -0.5449623780690829,
+      "source": "CoinGecko",
+      "status": "LIVE",
+      "updatedAt": 1797740849000,
+      "fetchedAt": 1797740884896
+    },
+    "SOL": {
+      "symbol": "SOL",
+      "price": 59.35,
+      "change24h": -0.7158631329954604,
+      "source": "CoinGecko",
+      "status": "LIVE",
+      "updatedAt": 1797740849000,
+      "fetchedAt": 1797740884896
+    },
+    "DOGE": {
+      "symbol": "DOGE",
+      "price": 0.04934615,
+      "change24h": -0.24049316884290098,
+      "source": "CoinGecko",
+      "status": "LIVE",
+      "updatedAt": 1797740867000,
+      "fetchedAt": 1797740884896
+    },
+    "XRP": {
+      "symbol": "XRP",
+      "price": 0.782136,
+      "change24h": -1.2458889510626425,
+      "source": "CoinGecko",
+      "status": "LIVE",
+      "updatedAt": 1797740839000,
+      "fetchedAt": 1797740884896
+    },
+    "LTC": {
+      "symbol": "LTC",
+      "price": 42.38,
+      "change24h": -0.7179244411898994,
+      "source": "CoinGecko",
+      "status": "LIVE",
+      "updatedAt": 1797740849000,
+      "fetchedAt": 1797740884896
+    },
+    "ADA": {
+      "symbol": "ADA",
+      "price": 0.131168,
+      "change24h": -2.5420224767540933,
+      "source": "CoinGecko",
+      "status": "LIVE",
+      "updatedAt": 1797740839000,
+      "fetchedAt": 1797740884896
+    }
+  },
+  "decisions": [
+    {
+      "bot": "JUDAH",
+      "arena": "A",
+      "symbol": "ETH",
+      "action": "HOLD",
+      "reason": "MOMENTUM scan best ETH score 0.21 inside threshold 3.1% — cash is a position",
+      "tradeId": null,
+      "activityId": 2,
+      "strategyId": "STR-02-cex-spot",
+      "activityCoverage": "2/60"
+    },
+    {
+      "bot": "REUBEN",
+      "arena": "A",
+      "symbol": "SOL",
+      "action": "HOLD",
+      "reason": "DIP scan best ADA score 2.54 inside threshold 3.1% — cash is a position",
+      "tradeId": null,
+      "activityId": 3,
+      "strategyId": "STR-03-limit-orders",
+      "activityCoverage": "2/60"
+    },
+    {
+      "bot": "GAD",
+      "arena": "A",
+      "symbol": "DOGE",
+      "action": "HOLD",
+      "reason": "MOMENTUM scan best ETH score -0.54 inside threshold 4% — cash is a position",
+      "tradeId": null,
+      "activityId": 4,
+      "strategyId": "STR-04-dca",
+      "activityCoverage": "2/60"
+    },
+    {
+      "bot": "ASHER",
+      "arena": "A",
+      "symbol": "XRP",
+      "action": "HOLD",
+      "reason": "DIP scan best ADA score 2.54 inside threshold 3.1% — cash is a position",
+      "tradeId": null,
+      "activityId": 5,
+      "strategyId": "STR-05-grid-trading",
+      "activityCoverage": "2/60"
+    },
+    {
+      "bot": "NAPHTALI",
+      "arena": "A",
+      "symbol": "LTC",
+      "action": "HOLD",
+      "reason": "MOMENTUM scan best DOGE score -0.24 inside threshold 3.1% — cash is a position",
+      "tradeId": null,
+      "activityId": 6,
+      "strategyId": "STR-06-arbitrage-cex-dex",
+      "activityCoverage": "2/60"
+    },
+    {
+      "bot": "MANASSEH",
+      "arena": "A",
+      "symbol": "ADA",
+      "action": "PAPER_REJECTED",
+      "reason": "DIP scan best ADA 24h -2.54% score 3.29 threshold -3.1% PAPER (EDGE_UNDER_2X_COSTS)",
+      "tradeId": "PAPER-11",
+      "activityId": 7,
+      "strategyId": "STR-07-triangular-arbitrage",
+      "activityCoverage": "2/60"
+    },
+    {
+      "bot": "SIMEON",
+      "arena": "A",
+      "symbol": "BTC",
+      "action": "HOLD",
+      "reason": "DIP scan best ADA score 2.54 inside threshold 3.1% — cash is a position",
+      "tradeId": null,
+      "activityId": 8,
+      "strategyId": "STR-08-flash-loans",
+      "activityCoverage": "2/60"
+    },
+    {
+      "bot": "LEVI",
+      "arena": "A",
+      "symbol": "ETH",
+      "action": "HOLD",
+      "reason": "DIP scan best ADA score 2.54 inside threshold 3.1% — cash is a position",
+      "tradeId": null,
+      "activityId": 9,
+      "strategyId": "STR-09-yield-farming",
+      "activityCoverage": "2/60"
+    },
+    {
+      "bot": "ISSACHAR",
+      "arena": "A",
+      "symbol": "SOL",
+      "action": "HOLD",
+      "reason": "MOMENTUM scan best SOL score 0.03 inside threshold 3.1% — cash is a position",
+      "tradeId": null,
+      "activityId": 10,
+      "strategyId": "STR-10-liquidity-providing",
+      "activityCoverage": "2/60"
+    },
+    {
+      "bot": "ZEBULUN",
+      "arena": "A",
+      "symbol": "DOGE",
+      "action": "HOLD",
+      "reason": "DIP scan best ADA score 2.54 inside threshold 4% — cash is a position",
+      "tradeId": null,
+      "activityId": 11,
+      "strategyId": "STR-11-staking",
+      "activityCoverage": "2/60"
+    },
+    {
+      "bot": "JOSEPH",
+      "arena": "A",
+      "symbol": "XRP",
+      "action": "HOLD",
+      "reason": "MOMENTUM scan best DOGE score -0.24 inside threshold 3.1% — cash is a position",
+      "tradeId": null,
+      "activityId": 12,
+      "strategyId": "STR-12-restaking",
+      "activityCoverage": "2/60"
+    },
+    {
+      "bot": "BENJAMIN",
+      "arena": "A",
+      "symbol": "LTC",
+      "action": "HOLD",
+      "reason": "DIP scan best ADA score 2.54 inside threshold 3.1% — cash is a position",
+      "tradeId": null,
+      "activityId": 13,
+      "strategyId": "STR-13-lending",
+      "activityCoverage": "2/60"
+    },
+    {
+      "bot": "JUDAH",
+      "arena": "B",
+      "symbol": "ETH",
+      "action": "HOLD",
+      "reason": "MOMENTUM scan best ETH score 0.21 inside threshold 3.1% — cash is a position",
+      "tradeId": null,
+      "activityId": 2,
+      "strategyId": "STR-02-cex-spot",
+      "activityCoverage": "2/60"
+    },
+    {
+      "bot": "REUBEN",
+      "arena": "B",
+      "symbol": "SOL",
+      "action": "HOLD",
+      "reason": "DIP scan best ADA score 2.54 inside threshold 3.1% — cash is a position",
+      "tradeId": null,
+      "activityId": 3,
+      "strategyId": "STR-03-limit-orders",
+      "activityCoverage": "2/60"
+    },
+    {
+      "bot": "GAD",
+      "arena": "B",
+      "symbol": "DOGE",
+      "action": "HOLD",
+      "reason": "MOMENTUM scan best ETH score -0.54 inside threshold 4% — cash is a position",
+      "tradeId": null,
+      "activityId": 4,
+      "strategyId": "STR-04-dca",
+      "activityCoverage": "2/60"
+    },
+    {
+      "bot": "ASHER",
+      "arena": "B",
+      "symbol": "XRP",
+      "action": "HOLD",
+      "reason": "DIP scan best ADA score 2.54 inside threshold 3.1% — cash is a position",
+      "tradeId": null,
+      "activityId": 5,
+      "strategyId": "STR-05-grid-trading",
+      "activityCoverage": "2/60"
+    },
+    {
+      "bot": "NAPHTALI",
+      "arena": "B",
+      "symbol": "LTC",
+      "action": "HOLD",
+      "reason": "MOMENTUM scan best DOGE score -0.24 inside threshold 3.1% — cash is a position",
+      "tradeId": null,
+      "activityId": 6,
+      "strategyId": "STR-06-arbitrage-cex-dex",
+      "activityCoverage": "2/60"
+    },
+    {
+      "bot": "MANASSEH",
+      "arena": "B",
+      "symbol": "ADA",
+      "action": "PAPER_FILLED",
+      "reason": "DIP scan best ADA 24h -2.54% score 3.29 threshold -3.1% PAPER",
+      "tradeId": "PAPER-12",
+      "activityId": 7,
+      "strategyId": "STR-07-triangular-arbitrage",
+      "activityCoverage": "2/60"
+    },
+    {
+      "bot": "SIMEON",
+      "arena": "B",
+      "symbol": "BTC",
+      "action": "HOLD",
+      "reason": "DIP scan best ADA score 2.54 inside threshold 3.1% — cash is a position",
+      "tradeId": null,
+      "activityId": 8,
+      "strategyId": "STR-08-flash-loans",
+      "activityCoverage": "2/60"
+    },
+    {
+      "bot": "LEVI",
+      "arena": "B",
+      "symbol": "ETH",
+      "action": "HOLD",
+      "reason": "DIP scan best ADA score 2.54 inside threshold 3.1% — cash is a position",
+      "tradeId": null,
+      "activityId": 9,
+      "strategyId": "STR-09-yield-farming",
+      "activityCoverage": "2/60"
+    },
+    {
+      "bot": "ISSACHAR",
+      "arena": "B",
+      "symbol": "SOL",
+      "action": "HOLD",
+      "reason": "MOMENTUM scan best SOL score 0.03 inside threshold 3.1% — cash is a position",
+      "tradeId": null,
+      "activityId": 10,
+      "strategyId": "STR-10-liquidity-providing",
+      "activityCoverage": "2/60"
+    },
+    {
+      "bot": "ZEBULUN",
+      "arena": "B",
+      "symbol": "DOGE",
+      "action": "HOLD",
+      "reason": "DIP scan best ADA score 2.54 inside threshold 4% — cash is a position",
+      "tradeId": null,
+      "activityId": 11,
+      "strategyId": "STR-11-staking",
+      "activityCoverage": "2/60"
+    },
+    {
+      "bot": "JOSEPH",
+      "arena": "B",
+      "symbol": "XRP",
+      "action": "HOLD",
+      "reason": "MOMENTUM scan best DOGE score -0.24 inside threshold 3.1% — cash is a position",
+      "tradeId": null,
+      "activityId": 12,
+      "strategyId": "STR-12-restaking",
+      "activityCoverage": "2/60"
+    },
+    {
+      "bot": "BENJAMIN",
+      "arena": "B",
+      "symbol": "LTC",
+      "action": "HOLD",
+      "reason": "DIP scan best ADA score 2.54 inside threshold 3.1% — cash is a position",
+      "tradeId": null,
+      "activityId": 13,
+      "strategyId": "STR-13-lending",
+      "activityCoverage": "2/60"
+    }
+  ],
+  "decisionsArenaA": [
+    {
+      "bot": "JUDAH",
+      "arena": "A",
+      "symbol": "ETH",
+      "action": "HOLD",
+      "reason": "MOMENTUM scan best ETH score 0.21 inside threshold 3.1% — cash is a position",
+      "tradeId": null,
+      "activityId": 2,
+      "strategyId": "STR-02-cex-spot",
+      "activityCoverage": "2/60"
+    },
+    {
+      "bot": "REUBEN",
+      "arena": "A",
+      "symbol": "SOL",
+      "action": "HOLD",
+      "reason": "DIP scan best ADA score 2.54 inside threshold 3.1% — cash is a position",
+      "tradeId": null,
+      "activityId": 3,
+      "strategyId": "STR-03-limit-orders",
+      "activityCoverage": "2/60"
+    },
+    {
+      "bot": "GAD",
+      "arena": "A",
+      "symbol": "DOGE",
+      "action": "HOLD",
+      "reason": "MOMENTUM scan best ETH score -0.54 inside threshold 4% — cash is a position",
+      "tradeId": null,
+      "activityId": 4,
+      "strategyId": "STR-04-dca",
+      "activityCoverage": "2/60"
+    },
+    {
+      "bot": "ASHER",
+      "arena": "A",
+      "symbol": "XRP",
+      "action": "HOLD",
+      "reason": "DIP scan best ADA score 2.54 inside threshold 3.1% — cash is a position",
+      "tradeId": null,
+      "activityId": 5,
+      "strategyId": "STR-05-grid-trading",
+      "activityCoverage": "2/60"
+    },
+    {
+      "bot": "NAPHTALI",
+      "arena": "A",
+      "symbol": "LTC",
+      "action": "HOLD",
+      "reason": "MOMENTUM scan best DOGE score -0.24 inside threshold 3.1% — cash is a position",
+      "tradeId": null,
+      "activityId": 6,
+      "strategyId": "STR-06-arbitrage-cex-dex",
+      "activityCoverage": "2/60"
+    },
+    {
+      "bot": "MANASSEH",
+      "arena": "A",
+      "symbol": "ADA",
+      "action": "PAPER_REJECTED",
+      "reason": "DIP scan best ADA 24h -2.54% score 3.29 threshold -3.1% PAPER (EDGE_UNDER_2X_COSTS)",
+      "tradeId": "PAPER-11",
+      "activityId": 7,
+      "strategyId": "STR-07-triangular-arbitrage",
+      "activityCoverage": "2/60"
+    },
+    {
+      "bot": "SIMEON",
+      "arena": "A",
+      "symbol": "BTC",
+      "action": "HOLD",
+      "reason": "DIP scan best ADA score 2.54 inside threshold 3.1% — cash is a position",
+      "tradeId": null,
+      "activityId": 8,
+      "strategyId": "STR-08-flash-loans",
+      "activityCoverage": "2/60"
+    },
+    {
+      "bot": "LEVI",
+      "arena": "A",
+      "symbol": "ETH",
+      "action": "HOLD",
+      "reason": "DIP scan best ADA score 2.54 inside threshold 3.1% — cash is a position",
+      "tradeId": null,
+      "activityId": 9,
+      "strategyId": "STR-09-yield-farming",
+      "activityCoverage": "2/60"
+    },
+    {
+      "bot": "ISSACHAR",
+      "arena": "A",
+      "symbol": "SOL",
+      "action": "HOLD",
+      "reason": "MOMENTUM scan best SOL score 0.03 inside threshold 3.1% — cash is a position",
+      "tradeId": null,
+      "activityId": 10,
+      "strategyId": "STR-10-liquidity-providing",
+      "activityCoverage": "2/60"
+    },
+    {
+      "bot": "ZEBULUN",
+      "arena": "A",
+      "symbol": "DOGE",
+      "action": "HOLD",
+      "reason": "DIP scan best ADA score 2.54 inside threshold 4% — cash is a position",
+      "tradeId": null,
+      "activityId": 11,
+      "strategyId": "STR-11-staking",
+      "activityCoverage": "2/60"
+    },
+    {
+      "bot": "JOSEPH",
+      "arena": "A",
+      "symbol": "XRP",
+      "action": "HOLD",
+      "reason": "MOMENTUM scan best DOGE score -0.24 inside threshold 3.1% — cash is a position",
+      "tradeId": null,
+      "activityId": 12,
+      "strategyId": "STR-12-restaking",
+      "activityCoverage": "2/60"
+    },
+    {
+      "bot": "BENJAMIN",
+      "arena": "A",
+      "symbol": "LTC",
+      "action": "HOLD",
+      "reason": "DIP scan best ADA score 2.54 inside threshold 3.1% — cash is a position",
+      "tradeId": null,
+      "activityId": 13,
+      "strategyId": "STR-13-lending",
+      "activityCoverage": "2/60"
+    }
+  ],
+  "board": [
+    {
+      "rank": 1,
+      "bot": "GAD",
+      "kind": "TRIBE",
+      "arena": "A",
+      "strategy": "MOMENTUM",
+      "symbol": "DOGE",
+      "status": "SCORED",
+      "equityUsd": 59.77,
+      "pnlUsd": -0.23,
+      "pnlPct": -0.38,
+      "exitCostsUsd": 0.08,
+      "cashUsd": 53.92,
+      "openPositions": 1,
+      "positions": [
+        {
+          "symbol": "DOGE",
+          "qty": 120.12281356458843,
+          "costUsd": 6.08
+        }
+      ],
+      "trades": 1,
+      "tradesInLog": 1,
+      "archivedTrades": 0,
+      "sells": 0,
+      "wins": 0,
+      "winPct": null,
+      "maxDrawdownUsd": -0.23,
+      "decisions": 2,
+      "goodDecisions": 0,
+      "paused": false,
+      "pauseReason": null,
+      "activityCoverage": "2/60",
+      "activityIds": [
+        3,
+        4
+      ],
+      "stage": "Simulation",
+      "liveReadiness": "BLOCKED_HALTED",
+      "championship": [
+        {
+          "category": "Profit PAPER",
+          "value": -0.23,
+          "unit": "USD PAPER",
+          "status": "SCORED",
+          "label": "PAPER"
+        },
+        {
+          "category": "Risk control",
+          "value": -0.23,
+          "unit": "USD PAPER max drawdown",
+          "status": "SCORED",
+          "label": "PAPER"
+        },
+        {
+          "category": "Research quality",
+          "value": 3.33,
+          "unit": "% of 60 activities",
+          "status": "SCORED",
+          "label": "PAPER"
+        },
+        {
+          "category": "Verification",
+          "value": null,
+          "unit": "not tracked separately",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        },
+        {
+          "category": "Speed",
+          "value": null,
+          "unit": "not tracked",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        },
+        {
+          "category": "Teamwork",
+          "value": null,
+          "unit": "no shared missions tracked",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        },
+        {
+          "category": "Learning",
+          "value": null,
+          "unit": "% winning PAPER sells",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        }
+      ],
+      "lastDecision": {
+        "at": "2026-12-20T04:28:04.896Z",
+        "action": "HOLD",
+        "reason": "MOMENTUM scan best ETH score -0.54 inside threshold 4% — cash is a position",
+        "symbol": "DOGE",
+        "activityId": 4,
+        "strategyId": "STR-04-dca"
+      },
+      "goalUsd": 2000,
+      "goalProgressPct": 2.99,
+      "goalReached": false,
+      "fairScore": -0.34
+    },
+    {
+      "rank": 2,
+      "bot": "ISSACHAR",
+      "kind": "TRIBE",
+      "arena": "A",
+      "strategy": "MOMENTUM",
+      "symbol": "SOL",
+      "status": "SCORED",
+      "equityUsd": 59.66,
+      "pnlUsd": -0.34,
+      "pnlPct": -0.57,
+      "exitCostsUsd": 0.08,
+      "cashUsd": 53.92,
+      "openPositions": 1,
+      "positions": [
+        {
+          "symbol": "LTC",
+          "qty": 0.13739409205404168,
+          "costUsd": 6.08
+        }
+      ],
+      "trades": 1,
+      "tradesInLog": 1,
+      "archivedTrades": 0,
+      "sells": 0,
+      "wins": 0,
+      "winPct": null,
+      "maxDrawdownUsd": -0.34,
+      "decisions": 2,
+      "goodDecisions": 0,
+      "paused": false,
+      "pauseReason": null,
+      "activityCoverage": "2/60",
+      "activityIds": [
+        9,
+        10
+      ],
+      "stage": "Simulation",
+      "liveReadiness": "BLOCKED_HALTED",
+      "championship": [
+        {
+          "category": "Profit PAPER",
+          "value": -0.34,
+          "unit": "USD PAPER",
+          "status": "SCORED",
+          "label": "PAPER"
+        },
+        {
+          "category": "Risk control",
+          "value": -0.34,
+          "unit": "USD PAPER max drawdown",
+          "status": "SCORED",
+          "label": "PAPER"
+        },
+        {
+          "category": "Research quality",
+          "value": 3.33,
+          "unit": "% of 60 activities",
+          "status": "SCORED",
+          "label": "PAPER"
+        },
+        {
+          "category": "Verification",
+          "value": null,
+          "unit": "not tracked separately",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        },
+        {
+          "category": "Speed",
+          "value": null,
+          "unit": "not tracked",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        },
+        {
+          "category": "Teamwork",
+          "value": null,
+          "unit": "no shared missions tracked",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        },
+        {
+          "category": "Learning",
+          "value": null,
+          "unit": "% winning PAPER sells",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        }
+      ],
+      "lastDecision": {
+        "at": "2026-12-20T04:28:04.896Z",
+        "action": "HOLD",
+        "reason": "MOMENTUM scan best SOL score 0.03 inside threshold 3.1% — cash is a position",
+        "symbol": "SOL",
+        "activityId": 10,
+        "strategyId": "STR-10-liquidity-providing"
+      },
+      "goalUsd": 2000,
+      "goalProgressPct": 2.98,
+      "goalReached": false,
+      "fairScore": -0.51
+    },
+    {
+      "rank": 2,
+      "bot": "JOSEPH",
+      "kind": "TRIBE",
+      "arena": "A",
+      "strategy": "MOMENTUM",
+      "symbol": "XRP",
+      "status": "SCORED",
+      "equityUsd": 59.66,
+      "pnlUsd": -0.34,
+      "pnlPct": -0.57,
+      "exitCostsUsd": 0.08,
+      "cashUsd": 53.92,
+      "openPositions": 1,
+      "positions": [
+        {
+          "symbol": "LTC",
+          "qty": 0.13739409205404168,
+          "costUsd": 6.08
+        }
+      ],
+      "trades": 1,
+      "tradesInLog": 1,
+      "archivedTrades": 0,
+      "sells": 0,
+      "wins": 0,
+      "winPct": null,
+      "maxDrawdownUsd": -0.34,
+      "decisions": 2,
+      "goodDecisions": 0,
+      "paused": false,
+      "pauseReason": null,
+      "activityCoverage": "2/60",
+      "activityIds": [
+        11,
+        12
+      ],
+      "stage": "Simulation",
+      "liveReadiness": "BLOCKED_HALTED",
+      "championship": [
+        {
+          "category": "Profit PAPER",
+          "value": -0.34,
+          "unit": "USD PAPER",
+          "status": "SCORED",
+          "label": "PAPER"
+        },
+        {
+          "category": "Risk control",
+          "value": -0.34,
+          "unit": "USD PAPER max drawdown",
+          "status": "SCORED",
+          "label": "PAPER"
+        },
+        {
+          "category": "Research quality",
+          "value": 3.33,
+          "unit": "% of 60 activities",
+          "status": "SCORED",
+          "label": "PAPER"
+        },
+        {
+          "category": "Verification",
+          "value": null,
+          "unit": "not tracked separately",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        },
+        {
+          "category": "Speed",
+          "value": null,
+          "unit": "not tracked",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        },
+        {
+          "category": "Teamwork",
+          "value": null,
+          "unit": "no shared missions tracked",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        },
+        {
+          "category": "Learning",
+          "value": null,
+          "unit": "% winning PAPER sells",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        }
+      ],
+      "lastDecision": {
+        "at": "2026-12-20T04:28:04.896Z",
+        "action": "HOLD",
+        "reason": "MOMENTUM scan best DOGE score -0.24 inside threshold 3.1% — cash is a position",
+        "symbol": "XRP",
+        "activityId": 12,
+        "strategyId": "STR-12-restaking"
+      },
+      "goalUsd": 2000,
+      "goalProgressPct": 2.98,
+      "goalReached": false,
+      "fairScore": -0.51
+    },
+    {
+      "rank": 2,
+      "bot": "JUDAH",
+      "kind": "TRIBE",
+      "arena": "A",
+      "strategy": "MOMENTUM",
+      "symbol": "ETH",
+      "status": "SCORED",
+      "equityUsd": 59.66,
+      "pnlUsd": -0.34,
+      "pnlPct": -0.57,
+      "exitCostsUsd": 0.08,
+      "cashUsd": 53.92,
+      "openPositions": 1,
+      "positions": [
+        {
+          "symbol": "LTC",
+          "qty": 0.13739409205404168,
+          "costUsd": 6.08
+        }
+      ],
+      "trades": 1,
+      "tradesInLog": 1,
+      "archivedTrades": 0,
+      "sells": 0,
+      "wins": 0,
+      "winPct": null,
+      "maxDrawdownUsd": -0.34,
+      "decisions": 2,
+      "goodDecisions": 0,
+      "paused": false,
+      "pauseReason": null,
+      "activityCoverage": "2/60",
+      "activityIds": [
+        1,
+        2
+      ],
+      "stage": "Simulation",
+      "liveReadiness": "BLOCKED_HALTED",
+      "championship": [
+        {
+          "category": "Profit PAPER",
+          "value": -0.34,
+          "unit": "USD PAPER",
+          "status": "SCORED",
+          "label": "PAPER"
+        },
+        {
+          "category": "Risk control",
+          "value": -0.34,
+          "unit": "USD PAPER max drawdown",
+          "status": "SCORED",
+          "label": "PAPER"
+        },
+        {
+          "category": "Research quality",
+          "value": 3.33,
+          "unit": "% of 60 activities",
+          "status": "SCORED",
+          "label": "PAPER"
+        },
+        {
+          "category": "Verification",
+          "value": null,
+          "unit": "not tracked separately",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        },
+        {
+          "category": "Speed",
+          "value": null,
+          "unit": "not tracked",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        },
+        {
+          "category": "Teamwork",
+          "value": null,
+          "unit": "no shared missions tracked",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        },
+        {
+          "category": "Learning",
+          "value": null,
+          "unit": "% winning PAPER sells",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        }
+      ],
+      "lastDecision": {
+        "at": "2026-12-20T04:28:04.896Z",
+        "action": "HOLD",
+        "reason": "MOMENTUM scan best ETH score 0.21 inside threshold 3.1% — cash is a position",
+        "symbol": "ETH",
+        "activityId": 2,
+        "strategyId": "STR-02-cex-spot"
+      },
+      "goalUsd": 2000,
+      "goalProgressPct": 2.98,
+      "goalReached": false,
+      "fairScore": -0.51
+    },
+    {
+      "rank": 2,
+      "bot": "NAPHTALI",
+      "kind": "TRIBE",
+      "arena": "A",
+      "strategy": "MOMENTUM",
+      "symbol": "LTC",
+      "status": "SCORED",
+      "equityUsd": 59.66,
+      "pnlUsd": -0.34,
+      "pnlPct": -0.57,
+      "exitCostsUsd": 0.08,
+      "cashUsd": 53.92,
+      "openPositions": 1,
+      "positions": [
+        {
+          "symbol": "LTC",
+          "qty": 0.13739409205404168,
+          "costUsd": 6.08
+        }
+      ],
+      "trades": 1,
+      "tradesInLog": 1,
+      "archivedTrades": 0,
+      "sells": 0,
+      "wins": 0,
+      "winPct": null,
+      "maxDrawdownUsd": -0.34,
+      "decisions": 2,
+      "goodDecisions": 0,
+      "paused": false,
+      "pauseReason": null,
+      "activityCoverage": "2/60",
+      "activityIds": [
+        5,
+        6
+      ],
+      "stage": "Simulation",
+      "liveReadiness": "BLOCKED_HALTED",
+      "championship": [
+        {
+          "category": "Profit PAPER",
+          "value": -0.34,
+          "unit": "USD PAPER",
+          "status": "SCORED",
+          "label": "PAPER"
+        },
+        {
+          "category": "Risk control",
+          "value": -0.34,
+          "unit": "USD PAPER max drawdown",
+          "status": "SCORED",
+          "label": "PAPER"
+        },
+        {
+          "category": "Research quality",
+          "value": 3.33,
+          "unit": "% of 60 activities",
+          "status": "SCORED",
+          "label": "PAPER"
+        },
+        {
+          "category": "Verification",
+          "value": null,
+          "unit": "not tracked separately",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        },
+        {
+          "category": "Speed",
+          "value": null,
+          "unit": "not tracked",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        },
+        {
+          "category": "Teamwork",
+          "value": null,
+          "unit": "no shared missions tracked",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        },
+        {
+          "category": "Learning",
+          "value": null,
+          "unit": "% winning PAPER sells",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        }
+      ],
+      "lastDecision": {
+        "at": "2026-12-20T04:28:04.896Z",
+        "action": "HOLD",
+        "reason": "MOMENTUM scan best DOGE score -0.24 inside threshold 3.1% — cash is a position",
+        "symbol": "LTC",
+        "activityId": 6,
+        "strategyId": "STR-06-arbitrage-cex-dex"
+      },
+      "goalUsd": 2000,
+      "goalProgressPct": 2.98,
+      "goalReached": false,
+      "fairScore": -0.51
+    },
+    {
+      "rank": null,
+      "bot": "ASHER",
+      "kind": "TRIBE",
+      "arena": "A",
+      "strategy": "DIP",
+      "symbol": "XRP",
+      "status": "NO_DATA",
+      "equityUsd": 60,
+      "pnlUsd": 0,
+      "pnlPct": 0,
+      "exitCostsUsd": 0,
+      "cashUsd": 60,
+      "openPositions": 0,
+      "positions": [],
+      "trades": 0,
+      "tradesInLog": 0,
+      "archivedTrades": 0,
+      "sells": 0,
+      "wins": 0,
+      "winPct": null,
+      "maxDrawdownUsd": 0,
+      "decisions": 2,
+      "goodDecisions": 0,
+      "paused": false,
+      "pauseReason": null,
+      "activityCoverage": "2/60",
+      "activityIds": [
+        4,
+        5
+      ],
+      "stage": "Academy",
+      "liveReadiness": "BLOCKED_HALTED",
+      "championship": [
+        {
+          "category": "Profit PAPER",
+          "value": null,
+          "unit": "USD PAPER",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        },
+        {
+          "category": "Risk control",
+          "value": null,
+          "unit": "USD PAPER max drawdown",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        },
+        {
+          "category": "Research quality",
+          "value": 3.33,
+          "unit": "% of 60 activities",
+          "status": "SCORED",
+          "label": "PAPER"
+        },
+        {
+          "category": "Verification",
+          "value": null,
+          "unit": "not tracked separately",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        },
+        {
+          "category": "Speed",
+          "value": null,
+          "unit": "not tracked",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        },
+        {
+          "category": "Teamwork",
+          "value": null,
+          "unit": "no shared missions tracked",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        },
+        {
+          "category": "Learning",
+          "value": null,
+          "unit": "% winning PAPER sells",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        }
+      ],
+      "lastDecision": {
+        "at": "2026-12-20T04:28:04.896Z",
+        "action": "HOLD",
+        "reason": "DIP scan best ADA score 2.54 inside threshold 3.1% — cash is a position",
+        "symbol": "XRP",
+        "activityId": 5,
+        "strategyId": "STR-05-grid-trading"
+      },
+      "goalUsd": 2000,
+      "goalProgressPct": 3,
+      "goalReached": false,
+      "fairScore": null
+    },
+    {
+      "rank": null,
+      "bot": "BENJAMIN",
+      "kind": "TRIBE",
+      "arena": "A",
+      "strategy": "DIP",
+      "symbol": "LTC",
+      "status": "NO_DATA",
+      "equityUsd": 60,
+      "pnlUsd": 0,
+      "pnlPct": 0,
+      "exitCostsUsd": 0,
+      "cashUsd": 60,
+      "openPositions": 0,
+      "positions": [],
+      "trades": 0,
+      "tradesInLog": 0,
+      "archivedTrades": 0,
+      "sells": 0,
+      "wins": 0,
+      "winPct": null,
+      "maxDrawdownUsd": 0,
+      "decisions": 2,
+      "goodDecisions": 0,
+      "paused": false,
+      "pauseReason": null,
+      "activityCoverage": "2/60",
+      "activityIds": [
+        12,
+        13
+      ],
+      "stage": "Academy",
+      "liveReadiness": "BLOCKED_HALTED",
+      "championship": [
+        {
+          "category": "Profit PAPER",
+          "value": null,
+          "unit": "USD PAPER",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        },
+        {
+          "category": "Risk control",
+          "value": null,
+          "unit": "USD PAPER max drawdown",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        },
+        {
+          "category": "Research quality",
+          "value": 3.33,
+          "unit": "% of 60 activities",
+          "status": "SCORED",
+          "label": "PAPER"
+        },
+        {
+          "category": "Verification",
+          "value": null,
+          "unit": "not tracked separately",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        },
+        {
+          "category": "Speed",
+          "value": null,
+          "unit": "not tracked",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        },
+        {
+          "category": "Teamwork",
+          "value": null,
+          "unit": "no shared missions tracked",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        },
+        {
+          "category": "Learning",
+          "value": null,
+          "unit": "% winning PAPER sells",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        }
+      ],
+      "lastDecision": {
+        "at": "2026-12-20T04:28:04.896Z",
+        "action": "HOLD",
+        "reason": "DIP scan best ADA score 2.54 inside threshold 3.1% — cash is a position",
+        "symbol": "LTC",
+        "activityId": 13,
+        "strategyId": "STR-13-lending"
+      },
+      "goalUsd": 2000,
+      "goalProgressPct": 3,
+      "goalReached": false,
+      "fairScore": null
+    },
+    {
+      "rank": null,
+      "bot": "LEVI",
+      "kind": "TRIBE",
+      "arena": "A",
+      "strategy": "DIP",
+      "symbol": "ETH",
+      "status": "NO_DATA",
+      "equityUsd": 60,
+      "pnlUsd": 0,
+      "pnlPct": 0,
+      "exitCostsUsd": 0,
+      "cashUsd": 60,
+      "openPositions": 0,
+      "positions": [],
+      "trades": 0,
+      "tradesInLog": 0,
+      "archivedTrades": 0,
+      "sells": 0,
+      "wins": 0,
+      "winPct": null,
+      "maxDrawdownUsd": 0,
+      "decisions": 2,
+      "goodDecisions": 0,
+      "paused": false,
+      "pauseReason": null,
+      "activityCoverage": "2/60",
+      "activityIds": [
+        8,
+        9
+      ],
+      "stage": "Academy",
+      "liveReadiness": "BLOCKED_HALTED",
+      "championship": [
+        {
+          "category": "Profit PAPER",
+          "value": null,
+          "unit": "USD PAPER",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        },
+        {
+          "category": "Risk control",
+          "value": null,
+          "unit": "USD PAPER max drawdown",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        },
+        {
+          "category": "Research quality",
+          "value": 3.33,
+          "unit": "% of 60 activities",
+          "status": "SCORED",
+          "label": "PAPER"
+        },
+        {
+          "category": "Verification",
+          "value": null,
+          "unit": "not tracked separately",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        },
+        {
+          "category": "Speed",
+          "value": null,
+          "unit": "not tracked",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        },
+        {
+          "category": "Teamwork",
+          "value": null,
+          "unit": "no shared missions tracked",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        },
+        {
+          "category": "Learning",
+          "value": null,
+          "unit": "% winning PAPER sells",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        }
+      ],
+      "lastDecision": {
+        "at": "2026-12-20T04:28:04.896Z",
+        "action": "HOLD",
+        "reason": "DIP scan best ADA score 2.54 inside threshold 3.1% — cash is a position",
+        "symbol": "ETH",
+        "activityId": 9,
+        "strategyId": "STR-09-yield-farming"
+      },
+      "goalUsd": 2000,
+      "goalProgressPct": 3,
+      "goalReached": false,
+      "fairScore": null
+    },
+    {
+      "rank": null,
+      "bot": "MANASSEH",
+      "kind": "TRIBE",
+      "arena": "A",
+      "strategy": "DIP",
+      "symbol": "ADA",
+      "status": "NO_DATA",
+      "equityUsd": 60,
+      "pnlUsd": 0,
+      "pnlPct": 0,
+      "exitCostsUsd": 0,
+      "cashUsd": 60,
+      "openPositions": 0,
+      "positions": [],
+      "trades": 0,
+      "tradesInLog": 0,
+      "archivedTrades": 0,
+      "sells": 0,
+      "wins": 0,
+      "winPct": null,
+      "maxDrawdownUsd": 0,
+      "decisions": 2,
+      "goodDecisions": 0,
+      "paused": false,
+      "pauseReason": null,
+      "activityCoverage": "2/60",
+      "activityIds": [
+        6,
+        7
+      ],
+      "stage": "Academy",
+      "liveReadiness": "BLOCKED_HALTED",
+      "championship": [
+        {
+          "category": "Profit PAPER",
+          "value": null,
+          "unit": "USD PAPER",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        },
+        {
+          "category": "Risk control",
+          "value": null,
+          "unit": "USD PAPER max drawdown",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        },
+        {
+          "category": "Research quality",
+          "value": 3.33,
+          "unit": "% of 60 activities",
+          "status": "SCORED",
+          "label": "PAPER"
+        },
+        {
+          "category": "Verification",
+          "value": null,
+          "unit": "not tracked separately",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        },
+        {
+          "category": "Speed",
+          "value": null,
+          "unit": "not tracked",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        },
+        {
+          "category": "Teamwork",
+          "value": null,
+          "unit": "no shared missions tracked",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        },
+        {
+          "category": "Learning",
+          "value": null,
+          "unit": "% winning PAPER sells",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        }
+      ],
+      "lastDecision": {
+        "at": "2026-12-20T04:28:04.896Z",
+        "action": "PAPER_REJECTED",
+        "reason": "DIP scan best ADA 24h -2.54% score 3.29 threshold -3.1% PAPER (EDGE_UNDER_2X_COSTS)",
+        "symbol": "ADA",
+        "activityId": 7,
+        "strategyId": "STR-07-triangular-arbitrage"
+      },
+      "goalUsd": 2000,
+      "goalProgressPct": 3,
+      "goalReached": false,
+      "fairScore": null
+    },
+    {
+      "rank": null,
+      "bot": "REUBEN",
+      "kind": "TRIBE",
+      "arena": "A",
+      "strategy": "DIP",
+      "symbol": "SOL",
+      "status": "NO_DATA",
+      "equityUsd": 60,
+      "pnlUsd": 0,
+      "pnlPct": 0,
+      "exitCostsUsd": 0,
+      "cashUsd": 60,
+      "openPositions": 0,
+      "positions": [],
+      "trades": 0,
+      "tradesInLog": 0,
+      "archivedTrades": 0,
+      "sells": 0,
+      "wins": 0,
+      "winPct": null,
+      "maxDrawdownUsd": 0,
+      "decisions": 2,
+      "goodDecisions": 0,
+      "paused": false,
+      "pauseReason": null,
+      "activityCoverage": "2/60",
+      "activityIds": [
+        2,
+        3
+      ],
+      "stage": "Academy",
+      "liveReadiness": "BLOCKED_HALTED",
+      "championship": [
+        {
+          "category": "Profit PAPER",
+          "value": null,
+          "unit": "USD PAPER",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        },
+        {
+          "category": "Risk control",
+          "value": null,
+          "unit": "USD PAPER max drawdown",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        },
+        {
+          "category": "Research quality",
+          "value": 3.33,
+          "unit": "% of 60 activities",
+          "status": "SCORED",
+          "label": "PAPER"
+        },
+        {
+          "category": "Verification",
+          "value": null,
+          "unit": "not tracked separately",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        },
+        {
+          "category": "Speed",
+          "value": null,
+          "unit": "not tracked",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        },
+        {
+          "category": "Teamwork",
+          "value": null,
+          "unit": "no shared missions tracked",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        },
+        {
+          "category": "Learning",
+          "value": null,
+          "unit": "% winning PAPER sells",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        }
+      ],
+      "lastDecision": {
+        "at": "2026-12-20T04:28:04.896Z",
+        "action": "HOLD",
+        "reason": "DIP scan best ADA score 2.54 inside threshold 3.1% — cash is a position",
+        "symbol": "SOL",
+        "activityId": 3,
+        "strategyId": "STR-03-limit-orders"
+      },
+      "goalUsd": 2000,
+      "goalProgressPct": 3,
+      "goalReached": false,
+      "fairScore": null
+    },
+    {
+      "rank": null,
+      "bot": "SIMEON",
+      "kind": "TRIBE",
+      "arena": "A",
+      "strategy": "DIP",
+      "symbol": "BTC",
+      "status": "NO_DATA",
+      "equityUsd": 60,
+      "pnlUsd": 0,
+      "pnlPct": 0,
+      "exitCostsUsd": 0,
+      "cashUsd": 60,
+      "openPositions": 0,
+      "positions": [],
+      "trades": 0,
+      "tradesInLog": 0,
+      "archivedTrades": 0,
+      "sells": 0,
+      "wins": 0,
+      "winPct": null,
+      "maxDrawdownUsd": 0,
+      "decisions": 2,
+      "goodDecisions": 0,
+      "paused": false,
+      "pauseReason": null,
+      "activityCoverage": "2/60",
+      "activityIds": [
+        7,
+        8
+      ],
+      "stage": "Academy",
+      "liveReadiness": "BLOCKED_HALTED",
+      "championship": [
+        {
+          "category": "Profit PAPER",
+          "value": null,
+          "unit": "USD PAPER",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        },
+        {
+          "category": "Risk control",
+          "value": null,
+          "unit": "USD PAPER max drawdown",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        },
+        {
+          "category": "Research quality",
+          "value": 3.33,
+          "unit": "% of 60 activities",
+          "status": "SCORED",
+          "label": "PAPER"
+        },
+        {
+          "category": "Verification",
+          "value": null,
+          "unit": "not tracked separately",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        },
+        {
+          "category": "Speed",
+          "value": null,
+          "unit": "not tracked",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        },
+        {
+          "category": "Teamwork",
+          "value": null,
+          "unit": "no shared missions tracked",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        },
+        {
+          "category": "Learning",
+          "value": null,
+          "unit": "% winning PAPER sells",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        }
+      ],
+      "lastDecision": {
+        "at": "2026-12-20T04:28:04.896Z",
+        "action": "HOLD",
+        "reason": "DIP scan best ADA score 2.54 inside threshold 3.1% — cash is a position",
+        "symbol": "BTC",
+        "activityId": 8,
+        "strategyId": "STR-08-flash-loans"
+      },
+      "goalUsd": 2000,
+      "goalProgressPct": 3,
+      "goalReached": false,
+      "fairScore": null
+    },
+    {
+      "rank": null,
+      "bot": "ZEBULUN",
+      "kind": "TRIBE",
+      "arena": "A",
+      "strategy": "DIP",
+      "symbol": "DOGE",
+      "status": "NO_DATA",
+      "equityUsd": 60,
+      "pnlUsd": 0,
+      "pnlPct": 0,
+      "exitCostsUsd": 0,
+      "cashUsd": 60,
+      "openPositions": 0,
+      "positions": [],
+      "trades": 0,
+      "tradesInLog": 0,
+      "archivedTrades": 0,
+      "sells": 0,
+      "wins": 0,
+      "winPct": null,
+      "maxDrawdownUsd": 0,
+      "decisions": 2,
+      "goodDecisions": 0,
+      "paused": false,
+      "pauseReason": null,
+      "activityCoverage": "2/60",
+      "activityIds": [
+        10,
+        11
+      ],
+      "stage": "Academy",
+      "liveReadiness": "BLOCKED_HALTED",
+      "championship": [
+        {
+          "category": "Profit PAPER",
+          "value": null,
+          "unit": "USD PAPER",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        },
+        {
+          "category": "Risk control",
+          "value": null,
+          "unit": "USD PAPER max drawdown",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        },
+        {
+          "category": "Research quality",
+          "value": 3.33,
+          "unit": "% of 60 activities",
+          "status": "SCORED",
+          "label": "PAPER"
+        },
+        {
+          "category": "Verification",
+          "value": null,
+          "unit": "not tracked separately",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        },
+        {
+          "category": "Speed",
+          "value": null,
+          "unit": "not tracked",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        },
+        {
+          "category": "Teamwork",
+          "value": null,
+          "unit": "no shared missions tracked",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        },
+        {
+          "category": "Learning",
+          "value": null,
+          "unit": "% winning PAPER sells",
+          "status": "NO_DATA",
+          "label": "PAPER"
+        }
+      ],
+      "lastDecision": {
+        "at": "2026-12-20T04:28:04.896Z",
+        "action": "HOLD",
+        "reason": "DIP scan best ADA score 2.54 inside threshold 4% — cash is a position",
+        "symbol": "DOGE",
+        "activityId": 11,
+        "strategyId": "STR-11-staking"
+      },
+      "goalUsd": 2000,
+      "goalProgressPct": 3,
+      "goalReached": false,
+      "fairScore": null
+    }
+  ],
+  "arenaB": {
+    "startUsd": 1000,
+    "rules": {
+      "startUsd": 1000,
+      "maxTradeUsd": 100,
+      "maxExposureUsd": 150,
+      "dailyLossCapUsd": -100,
+      "drawdownCapUsd": -300
+    },
+    "ranked": false,
+    "note": "Academy hypothetical PAPER, separate, unranked — never ranked vs Arena A or within B",
+    "board": [
+      {
+        "rank": null,
+        "bot": "MANASSEH",
+        "kind": "TRIBE",
+        "arena": "B",
+        "strategy": "DIP",
+        "symbol": "ADA",
+        "status": "ACADEMY",
+        "equityUsd": 999.4,
+        "pnlUsd": -0.6,
+        "pnlPct": -0.06,
+        "exitCostsUsd": 0.3,
+        "cashUsd": 949.7,
+        "openPositions": 1,
+        "positions": [
+          {
+            "symbol": "ADA",
+            "qty": 381.19053427665284,
+            "costUsd": 50.3
+          }
+        ],
+        "trades": 1,
+        "tradesInLog": 1,
+        "archivedTrades": 0,
+        "sells": 0,
+        "wins": 0,
+        "winPct": null,
+        "maxDrawdownUsd": 0,
+        "decisions": 2,
+        "goodDecisions": 0,
+        "paused": false,
+        "pauseReason": null,
+        "activityCoverage": "2/60",
+        "activityIds": [
+          6,
+          7
+        ],
+        "stage": "Simulation",
+        "liveReadiness": "BLOCKED_HALTED",
+        "championship": [
+          {
+            "category": "Profit PAPER",
+            "value": -0.6,
+            "unit": "USD PAPER",
+            "status": "SCORED",
+            "label": "PAPER"
+          },
+          {
+            "category": "Risk control",
+            "value": 0,
+            "unit": "USD PAPER max drawdown",
+            "status": "SCORED",
+            "label": "PAPER"
+          },
+          {
+            "category": "Research quality",
+            "value": 3.33,
+            "unit": "% of 60 activities",
+            "status": "SCORED",
+            "label": "PAPER"
+          },
+          {
+            "category": "Verification",
+            "value": null,
+            "unit": "not tracked separately",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          },
+          {
+            "category": "Speed",
+            "value": null,
+            "unit": "not tracked",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          },
+          {
+            "category": "Teamwork",
+            "value": null,
+            "unit": "no shared missions tracked",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          },
+          {
+            "category": "Learning",
+            "value": null,
+            "unit": "% winning PAPER sells",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          }
+        ],
+        "lastDecision": {
+          "at": "2026-12-20T04:28:04.896Z",
+          "action": "PAPER_FILLED",
+          "reason": "DIP scan best ADA 24h -2.54% score 3.29 threshold -3.1% PAPER",
+          "symbol": "ADA",
+          "activityId": 7,
+          "strategyId": "STR-07-triangular-arbitrage"
+        },
+        "goalUsd": null,
+        "goalProgressPct": null,
+        "goalReached": false,
+        "fairScore": null
+      },
+      {
+        "rank": null,
+        "bot": "GAD",
+        "kind": "TRIBE",
+        "arena": "B",
+        "strategy": "MOMENTUM",
+        "symbol": "DOGE",
+        "status": "ACADEMY",
+        "equityUsd": 997.5,
+        "pnlUsd": -2.5,
+        "pnlPct": -0.25,
+        "exitCostsUsd": 0.64,
+        "cashUsd": 899.35,
+        "openPositions": 1,
+        "positions": [
+          {
+            "symbol": "DOGE",
+            "qty": 2002.0468927431405,
+            "costUsd": 100.65
+          }
+        ],
+        "trades": 1,
+        "tradesInLog": 1,
+        "archivedTrades": 0,
+        "sells": 0,
+        "wins": 0,
+        "winPct": null,
+        "maxDrawdownUsd": -2.5,
+        "decisions": 2,
+        "goodDecisions": 0,
+        "paused": false,
+        "pauseReason": null,
+        "activityCoverage": "2/60",
+        "activityIds": [
+          3,
+          4
+        ],
+        "stage": "Simulation",
+        "liveReadiness": "BLOCKED_HALTED",
+        "championship": [
+          {
+            "category": "Profit PAPER",
+            "value": -2.5,
+            "unit": "USD PAPER",
+            "status": "SCORED",
+            "label": "PAPER"
+          },
+          {
+            "category": "Risk control",
+            "value": -2.5,
+            "unit": "USD PAPER max drawdown",
+            "status": "SCORED",
+            "label": "PAPER"
+          },
+          {
+            "category": "Research quality",
+            "value": 3.33,
+            "unit": "% of 60 activities",
+            "status": "SCORED",
+            "label": "PAPER"
+          },
+          {
+            "category": "Verification",
+            "value": null,
+            "unit": "not tracked separately",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          },
+          {
+            "category": "Speed",
+            "value": null,
+            "unit": "not tracked",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          },
+          {
+            "category": "Teamwork",
+            "value": null,
+            "unit": "no shared missions tracked",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          },
+          {
+            "category": "Learning",
+            "value": null,
+            "unit": "% winning PAPER sells",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          }
+        ],
+        "lastDecision": {
+          "at": "2026-12-20T04:28:04.896Z",
+          "action": "HOLD",
+          "reason": "MOMENTUM scan best ETH score -0.54 inside threshold 4% — cash is a position",
+          "symbol": "DOGE",
+          "activityId": 4,
+          "strategyId": "STR-04-dca"
+        },
+        "goalUsd": null,
+        "goalProgressPct": null,
+        "goalReached": false,
+        "fairScore": null
+      },
+      {
+        "rank": null,
+        "bot": "ISSACHAR",
+        "kind": "TRIBE",
+        "arena": "B",
+        "strategy": "MOMENTUM",
+        "symbol": "SOL",
+        "status": "ACADEMY",
+        "equityUsd": 995.77,
+        "pnlUsd": -4.23,
+        "pnlPct": -0.42,
+        "exitCostsUsd": 0.63,
+        "cashUsd": 899.35,
+        "openPositions": 1,
+        "positions": [
+          {
+            "symbol": "LTC",
+            "qty": 2.2899015342340276,
+            "costUsd": 100.65
+          }
+        ],
+        "trades": 1,
+        "tradesInLog": 1,
+        "archivedTrades": 0,
+        "sells": 0,
+        "wins": 0,
+        "winPct": null,
+        "maxDrawdownUsd": -4.23,
+        "decisions": 2,
+        "goodDecisions": 0,
+        "paused": false,
+        "pauseReason": null,
+        "activityCoverage": "2/60",
+        "activityIds": [
+          9,
+          10
+        ],
+        "stage": "Simulation",
+        "liveReadiness": "BLOCKED_HALTED",
+        "championship": [
+          {
+            "category": "Profit PAPER",
+            "value": -4.23,
+            "unit": "USD PAPER",
+            "status": "SCORED",
+            "label": "PAPER"
+          },
+          {
+            "category": "Risk control",
+            "value": -4.23,
+            "unit": "USD PAPER max drawdown",
+            "status": "SCORED",
+            "label": "PAPER"
+          },
+          {
+            "category": "Research quality",
+            "value": 3.33,
+            "unit": "% of 60 activities",
+            "status": "SCORED",
+            "label": "PAPER"
+          },
+          {
+            "category": "Verification",
+            "value": null,
+            "unit": "not tracked separately",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          },
+          {
+            "category": "Speed",
+            "value": null,
+            "unit": "not tracked",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          },
+          {
+            "category": "Teamwork",
+            "value": null,
+            "unit": "no shared missions tracked",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          },
+          {
+            "category": "Learning",
+            "value": null,
+            "unit": "% winning PAPER sells",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          }
+        ],
+        "lastDecision": {
+          "at": "2026-12-20T04:28:04.896Z",
+          "action": "HOLD",
+          "reason": "MOMENTUM scan best SOL score 0.03 inside threshold 3.1% — cash is a position",
+          "symbol": "SOL",
+          "activityId": 10,
+          "strategyId": "STR-10-liquidity-providing"
+        },
+        "goalUsd": null,
+        "goalProgressPct": null,
+        "goalReached": false,
+        "fairScore": null
+      },
+      {
+        "rank": null,
+        "bot": "JOSEPH",
+        "kind": "TRIBE",
+        "arena": "B",
+        "strategy": "MOMENTUM",
+        "symbol": "XRP",
+        "status": "ACADEMY",
+        "equityUsd": 995.77,
+        "pnlUsd": -4.23,
+        "pnlPct": -0.42,
+        "exitCostsUsd": 0.63,
+        "cashUsd": 899.35,
+        "openPositions": 1,
+        "positions": [
+          {
+            "symbol": "LTC",
+            "qty": 2.2899015342340276,
+            "costUsd": 100.65
+          }
+        ],
+        "trades": 1,
+        "tradesInLog": 1,
+        "archivedTrades": 0,
+        "sells": 0,
+        "wins": 0,
+        "winPct": null,
+        "maxDrawdownUsd": -4.23,
+        "decisions": 2,
+        "goodDecisions": 0,
+        "paused": false,
+        "pauseReason": null,
+        "activityCoverage": "2/60",
+        "activityIds": [
+          11,
+          12
+        ],
+        "stage": "Simulation",
+        "liveReadiness": "BLOCKED_HALTED",
+        "championship": [
+          {
+            "category": "Profit PAPER",
+            "value": -4.23,
+            "unit": "USD PAPER",
+            "status": "SCORED",
+            "label": "PAPER"
+          },
+          {
+            "category": "Risk control",
+            "value": -4.23,
+            "unit": "USD PAPER max drawdown",
+            "status": "SCORED",
+            "label": "PAPER"
+          },
+          {
+            "category": "Research quality",
+            "value": 3.33,
+            "unit": "% of 60 activities",
+            "status": "SCORED",
+            "label": "PAPER"
+          },
+          {
+            "category": "Verification",
+            "value": null,
+            "unit": "not tracked separately",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          },
+          {
+            "category": "Speed",
+            "value": null,
+            "unit": "not tracked",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          },
+          {
+            "category": "Teamwork",
+            "value": null,
+            "unit": "no shared missions tracked",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          },
+          {
+            "category": "Learning",
+            "value": null,
+            "unit": "% winning PAPER sells",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          }
+        ],
+        "lastDecision": {
+          "at": "2026-12-20T04:28:04.896Z",
+          "action": "HOLD",
+          "reason": "MOMENTUM scan best DOGE score -0.24 inside threshold 3.1% — cash is a position",
+          "symbol": "XRP",
+          "activityId": 12,
+          "strategyId": "STR-12-restaking"
+        },
+        "goalUsd": null,
+        "goalProgressPct": null,
+        "goalReached": false,
+        "fairScore": null
+      },
+      {
+        "rank": null,
+        "bot": "JUDAH",
+        "kind": "TRIBE",
+        "arena": "B",
+        "strategy": "MOMENTUM",
+        "symbol": "ETH",
+        "status": "ACADEMY",
+        "equityUsd": 995.77,
+        "pnlUsd": -4.23,
+        "pnlPct": -0.42,
+        "exitCostsUsd": 0.63,
+        "cashUsd": 899.35,
+        "openPositions": 1,
+        "positions": [
+          {
+            "symbol": "LTC",
+            "qty": 2.2899015342340276,
+            "costUsd": 100.65
+          }
+        ],
+        "trades": 1,
+        "tradesInLog": 1,
+        "archivedTrades": 0,
+        "sells": 0,
+        "wins": 0,
+        "winPct": null,
+        "maxDrawdownUsd": -4.23,
+        "decisions": 2,
+        "goodDecisions": 0,
+        "paused": false,
+        "pauseReason": null,
+        "activityCoverage": "2/60",
+        "activityIds": [
+          1,
+          2
+        ],
+        "stage": "Simulation",
+        "liveReadiness": "BLOCKED_HALTED",
+        "championship": [
+          {
+            "category": "Profit PAPER",
+            "value": -4.23,
+            "unit": "USD PAPER",
+            "status": "SCORED",
+            "label": "PAPER"
+          },
+          {
+            "category": "Risk control",
+            "value": -4.23,
+            "unit": "USD PAPER max drawdown",
+            "status": "SCORED",
+            "label": "PAPER"
+          },
+          {
+            "category": "Research quality",
+            "value": 3.33,
+            "unit": "% of 60 activities",
+            "status": "SCORED",
+            "label": "PAPER"
+          },
+          {
+            "category": "Verification",
+            "value": null,
+            "unit": "not tracked separately",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          },
+          {
+            "category": "Speed",
+            "value": null,
+            "unit": "not tracked",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          },
+          {
+            "category": "Teamwork",
+            "value": null,
+            "unit": "no shared missions tracked",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          },
+          {
+            "category": "Learning",
+            "value": null,
+            "unit": "% winning PAPER sells",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          }
+        ],
+        "lastDecision": {
+          "at": "2026-12-20T04:28:04.896Z",
+          "action": "HOLD",
+          "reason": "MOMENTUM scan best ETH score 0.21 inside threshold 3.1% — cash is a position",
+          "symbol": "ETH",
+          "activityId": 2,
+          "strategyId": "STR-02-cex-spot"
+        },
+        "goalUsd": null,
+        "goalProgressPct": null,
+        "goalReached": false,
+        "fairScore": null
+      },
+      {
+        "rank": null,
+        "bot": "NAPHTALI",
+        "kind": "TRIBE",
+        "arena": "B",
+        "strategy": "MOMENTUM",
+        "symbol": "LTC",
+        "status": "ACADEMY",
+        "equityUsd": 995.77,
+        "pnlUsd": -4.23,
+        "pnlPct": -0.42,
+        "exitCostsUsd": 0.63,
+        "cashUsd": 899.35,
+        "openPositions": 1,
+        "positions": [
+          {
+            "symbol": "LTC",
+            "qty": 2.2899015342340276,
+            "costUsd": 100.65
+          }
+        ],
+        "trades": 1,
+        "tradesInLog": 1,
+        "archivedTrades": 0,
+        "sells": 0,
+        "wins": 0,
+        "winPct": null,
+        "maxDrawdownUsd": -4.23,
+        "decisions": 2,
+        "goodDecisions": 0,
+        "paused": false,
+        "pauseReason": null,
+        "activityCoverage": "2/60",
+        "activityIds": [
+          5,
+          6
+        ],
+        "stage": "Simulation",
+        "liveReadiness": "BLOCKED_HALTED",
+        "championship": [
+          {
+            "category": "Profit PAPER",
+            "value": -4.23,
+            "unit": "USD PAPER",
+            "status": "SCORED",
+            "label": "PAPER"
+          },
+          {
+            "category": "Risk control",
+            "value": -4.23,
+            "unit": "USD PAPER max drawdown",
+            "status": "SCORED",
+            "label": "PAPER"
+          },
+          {
+            "category": "Research quality",
+            "value": 3.33,
+            "unit": "% of 60 activities",
+            "status": "SCORED",
+            "label": "PAPER"
+          },
+          {
+            "category": "Verification",
+            "value": null,
+            "unit": "not tracked separately",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          },
+          {
+            "category": "Speed",
+            "value": null,
+            "unit": "not tracked",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          },
+          {
+            "category": "Teamwork",
+            "value": null,
+            "unit": "no shared missions tracked",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          },
+          {
+            "category": "Learning",
+            "value": null,
+            "unit": "% winning PAPER sells",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          }
+        ],
+        "lastDecision": {
+          "at": "2026-12-20T04:28:04.896Z",
+          "action": "HOLD",
+          "reason": "MOMENTUM scan best DOGE score -0.24 inside threshold 3.1% — cash is a position",
+          "symbol": "LTC",
+          "activityId": 6,
+          "strategyId": "STR-06-arbitrage-cex-dex"
+        },
+        "goalUsd": null,
+        "goalProgressPct": null,
+        "goalReached": false,
+        "fairScore": null
+      },
+      {
+        "rank": null,
+        "bot": "ASHER",
+        "kind": "TRIBE",
+        "arena": "B",
+        "strategy": "DIP",
+        "symbol": "XRP",
+        "status": "NO_DATA",
+        "equityUsd": 1000,
+        "pnlUsd": 0,
+        "pnlPct": 0,
+        "exitCostsUsd": 0,
+        "cashUsd": 1000,
+        "openPositions": 0,
+        "positions": [],
+        "trades": 0,
+        "tradesInLog": 0,
+        "archivedTrades": 0,
+        "sells": 0,
+        "wins": 0,
+        "winPct": null,
+        "maxDrawdownUsd": 0,
+        "decisions": 2,
+        "goodDecisions": 0,
+        "paused": false,
+        "pauseReason": null,
+        "activityCoverage": "2/60",
+        "activityIds": [
+          4,
+          5
+        ],
+        "stage": "Academy",
+        "liveReadiness": "BLOCKED_HALTED",
+        "championship": [
+          {
+            "category": "Profit PAPER",
+            "value": null,
+            "unit": "USD PAPER",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          },
+          {
+            "category": "Risk control",
+            "value": null,
+            "unit": "USD PAPER max drawdown",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          },
+          {
+            "category": "Research quality",
+            "value": 3.33,
+            "unit": "% of 60 activities",
+            "status": "SCORED",
+            "label": "PAPER"
+          },
+          {
+            "category": "Verification",
+            "value": null,
+            "unit": "not tracked separately",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          },
+          {
+            "category": "Speed",
+            "value": null,
+            "unit": "not tracked",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          },
+          {
+            "category": "Teamwork",
+            "value": null,
+            "unit": "no shared missions tracked",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          },
+          {
+            "category": "Learning",
+            "value": null,
+            "unit": "% winning PAPER sells",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          }
+        ],
+        "lastDecision": {
+          "at": "2026-12-20T04:28:04.896Z",
+          "action": "HOLD",
+          "reason": "DIP scan best ADA score 2.54 inside threshold 3.1% — cash is a position",
+          "symbol": "XRP",
+          "activityId": 5,
+          "strategyId": "STR-05-grid-trading"
+        },
+        "goalUsd": null,
+        "goalProgressPct": null,
+        "goalReached": false,
+        "fairScore": null
+      },
+      {
+        "rank": null,
+        "bot": "BENJAMIN",
+        "kind": "TRIBE",
+        "arena": "B",
+        "strategy": "DIP",
+        "symbol": "LTC",
+        "status": "NO_DATA",
+        "equityUsd": 1000,
+        "pnlUsd": 0,
+        "pnlPct": 0,
+        "exitCostsUsd": 0,
+        "cashUsd": 1000,
+        "openPositions": 0,
+        "positions": [],
+        "trades": 0,
+        "tradesInLog": 0,
+        "archivedTrades": 0,
+        "sells": 0,
+        "wins": 0,
+        "winPct": null,
+        "maxDrawdownUsd": 0,
+        "decisions": 2,
+        "goodDecisions": 0,
+        "paused": false,
+        "pauseReason": null,
+        "activityCoverage": "2/60",
+        "activityIds": [
+          12,
+          13
+        ],
+        "stage": "Academy",
+        "liveReadiness": "BLOCKED_HALTED",
+        "championship": [
+          {
+            "category": "Profit PAPER",
+            "value": null,
+            "unit": "USD PAPER",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          },
+          {
+            "category": "Risk control",
+            "value": null,
+            "unit": "USD PAPER max drawdown",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          },
+          {
+            "category": "Research quality",
+            "value": 3.33,
+            "unit": "% of 60 activities",
+            "status": "SCORED",
+            "label": "PAPER"
+          },
+          {
+            "category": "Verification",
+            "value": null,
+            "unit": "not tracked separately",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          },
+          {
+            "category": "Speed",
+            "value": null,
+            "unit": "not tracked",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          },
+          {
+            "category": "Teamwork",
+            "value": null,
+            "unit": "no shared missions tracked",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          },
+          {
+            "category": "Learning",
+            "value": null,
+            "unit": "% winning PAPER sells",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          }
+        ],
+        "lastDecision": {
+          "at": "2026-12-20T04:28:04.896Z",
+          "action": "HOLD",
+          "reason": "DIP scan best ADA score 2.54 inside threshold 3.1% — cash is a position",
+          "symbol": "LTC",
+          "activityId": 13,
+          "strategyId": "STR-13-lending"
+        },
+        "goalUsd": null,
+        "goalProgressPct": null,
+        "goalReached": false,
+        "fairScore": null
+      },
+      {
+        "rank": null,
+        "bot": "LEVI",
+        "kind": "TRIBE",
+        "arena": "B",
+        "strategy": "DIP",
+        "symbol": "ETH",
+        "status": "NO_DATA",
+        "equityUsd": 1000,
+        "pnlUsd": 0,
+        "pnlPct": 0,
+        "exitCostsUsd": 0,
+        "cashUsd": 1000,
+        "openPositions": 0,
+        "positions": [],
+        "trades": 0,
+        "tradesInLog": 0,
+        "archivedTrades": 0,
+        "sells": 0,
+        "wins": 0,
+        "winPct": null,
+        "maxDrawdownUsd": 0,
+        "decisions": 2,
+        "goodDecisions": 0,
+        "paused": false,
+        "pauseReason": null,
+        "activityCoverage": "2/60",
+        "activityIds": [
+          8,
+          9
+        ],
+        "stage": "Academy",
+        "liveReadiness": "BLOCKED_HALTED",
+        "championship": [
+          {
+            "category": "Profit PAPER",
+            "value": null,
+            "unit": "USD PAPER",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          },
+          {
+            "category": "Risk control",
+            "value": null,
+            "unit": "USD PAPER max drawdown",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          },
+          {
+            "category": "Research quality",
+            "value": 3.33,
+            "unit": "% of 60 activities",
+            "status": "SCORED",
+            "label": "PAPER"
+          },
+          {
+            "category": "Verification",
+            "value": null,
+            "unit": "not tracked separately",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          },
+          {
+            "category": "Speed",
+            "value": null,
+            "unit": "not tracked",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          },
+          {
+            "category": "Teamwork",
+            "value": null,
+            "unit": "no shared missions tracked",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          },
+          {
+            "category": "Learning",
+            "value": null,
+            "unit": "% winning PAPER sells",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          }
+        ],
+        "lastDecision": {
+          "at": "2026-12-20T04:28:04.896Z",
+          "action": "HOLD",
+          "reason": "DIP scan best ADA score 2.54 inside threshold 3.1% — cash is a position",
+          "symbol": "ETH",
+          "activityId": 9,
+          "strategyId": "STR-09-yield-farming"
+        },
+        "goalUsd": null,
+        "goalProgressPct": null,
+        "goalReached": false,
+        "fairScore": null
+      },
+      {
+        "rank": null,
+        "bot": "REUBEN",
+        "kind": "TRIBE",
+        "arena": "B",
+        "strategy": "DIP",
+        "symbol": "SOL",
+        "status": "NO_DATA",
+        "equityUsd": 1000,
+        "pnlUsd": 0,
+        "pnlPct": 0,
+        "exitCostsUsd": 0,
+        "cashUsd": 1000,
+        "openPositions": 0,
+        "positions": [],
+        "trades": 0,
+        "tradesInLog": 0,
+        "archivedTrades": 0,
+        "sells": 0,
+        "wins": 0,
+        "winPct": null,
+        "maxDrawdownUsd": 0,
+        "decisions": 2,
+        "goodDecisions": 0,
+        "paused": false,
+        "pauseReason": null,
+        "activityCoverage": "2/60",
+        "activityIds": [
+          2,
+          3
+        ],
+        "stage": "Academy",
+        "liveReadiness": "BLOCKED_HALTED",
+        "championship": [
+          {
+            "category": "Profit PAPER",
+            "value": null,
+            "unit": "USD PAPER",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          },
+          {
+            "category": "Risk control",
+            "value": null,
+            "unit": "USD PAPER max drawdown",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          },
+          {
+            "category": "Research quality",
+            "value": 3.33,
+            "unit": "% of 60 activities",
+            "status": "SCORED",
+            "label": "PAPER"
+          },
+          {
+            "category": "Verification",
+            "value": null,
+            "unit": "not tracked separately",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          },
+          {
+            "category": "Speed",
+            "value": null,
+            "unit": "not tracked",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          },
+          {
+            "category": "Teamwork",
+            "value": null,
+            "unit": "no shared missions tracked",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          },
+          {
+            "category": "Learning",
+            "value": null,
+            "unit": "% winning PAPER sells",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          }
+        ],
+        "lastDecision": {
+          "at": "2026-12-20T04:28:04.896Z",
+          "action": "HOLD",
+          "reason": "DIP scan best ADA score 2.54 inside threshold 3.1% — cash is a position",
+          "symbol": "SOL",
+          "activityId": 3,
+          "strategyId": "STR-03-limit-orders"
+        },
+        "goalUsd": null,
+        "goalProgressPct": null,
+        "goalReached": false,
+        "fairScore": null
+      },
+      {
+        "rank": null,
+        "bot": "SIMEON",
+        "kind": "TRIBE",
+        "arena": "B",
+        "strategy": "DIP",
+        "symbol": "BTC",
+        "status": "NO_DATA",
+        "equityUsd": 1000,
+        "pnlUsd": 0,
+        "pnlPct": 0,
+        "exitCostsUsd": 0,
+        "cashUsd": 1000,
+        "openPositions": 0,
+        "positions": [],
+        "trades": 0,
+        "tradesInLog": 0,
+        "archivedTrades": 0,
+        "sells": 0,
+        "wins": 0,
+        "winPct": null,
+        "maxDrawdownUsd": 0,
+        "decisions": 2,
+        "goodDecisions": 0,
+        "paused": false,
+        "pauseReason": null,
+        "activityCoverage": "2/60",
+        "activityIds": [
+          7,
+          8
+        ],
+        "stage": "Academy",
+        "liveReadiness": "BLOCKED_HALTED",
+        "championship": [
+          {
+            "category": "Profit PAPER",
+            "value": null,
+            "unit": "USD PAPER",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          },
+          {
+            "category": "Risk control",
+            "value": null,
+            "unit": "USD PAPER max drawdown",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          },
+          {
+            "category": "Research quality",
+            "value": 3.33,
+            "unit": "% of 60 activities",
+            "status": "SCORED",
+            "label": "PAPER"
+          },
+          {
+            "category": "Verification",
+            "value": null,
+            "unit": "not tracked separately",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          },
+          {
+            "category": "Speed",
+            "value": null,
+            "unit": "not tracked",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          },
+          {
+            "category": "Teamwork",
+            "value": null,
+            "unit": "no shared missions tracked",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          },
+          {
+            "category": "Learning",
+            "value": null,
+            "unit": "% winning PAPER sells",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          }
+        ],
+        "lastDecision": {
+          "at": "2026-12-20T04:28:04.896Z",
+          "action": "HOLD",
+          "reason": "DIP scan best ADA score 2.54 inside threshold 3.1% — cash is a position",
+          "symbol": "BTC",
+          "activityId": 8,
+          "strategyId": "STR-08-flash-loans"
+        },
+        "goalUsd": null,
+        "goalProgressPct": null,
+        "goalReached": false,
+        "fairScore": null
+      },
+      {
+        "rank": null,
+        "bot": "ZEBULUN",
+        "kind": "TRIBE",
+        "arena": "B",
+        "strategy": "DIP",
+        "symbol": "DOGE",
+        "status": "NO_DATA",
+        "equityUsd": 1000,
+        "pnlUsd": 0,
+        "pnlPct": 0,
+        "exitCostsUsd": 0,
+        "cashUsd": 1000,
+        "openPositions": 0,
+        "positions": [],
+        "trades": 0,
+        "tradesInLog": 0,
+        "archivedTrades": 0,
+        "sells": 0,
+        "wins": 0,
+        "winPct": null,
+        "maxDrawdownUsd": 0,
+        "decisions": 2,
+        "goodDecisions": 0,
+        "paused": false,
+        "pauseReason": null,
+        "activityCoverage": "2/60",
+        "activityIds": [
+          10,
+          11
+        ],
+        "stage": "Academy",
+        "liveReadiness": "BLOCKED_HALTED",
+        "championship": [
+          {
+            "category": "Profit PAPER",
+            "value": null,
+            "unit": "USD PAPER",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          },
+          {
+            "category": "Risk control",
+            "value": null,
+            "unit": "USD PAPER max drawdown",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          },
+          {
+            "category": "Research quality",
+            "value": 3.33,
+            "unit": "% of 60 activities",
+            "status": "SCORED",
+            "label": "PAPER"
+          },
+          {
+            "category": "Verification",
+            "value": null,
+            "unit": "not tracked separately",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          },
+          {
+            "category": "Speed",
+            "value": null,
+            "unit": "not tracked",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          },
+          {
+            "category": "Teamwork",
+            "value": null,
+            "unit": "no shared missions tracked",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          },
+          {
+            "category": "Learning",
+            "value": null,
+            "unit": "% winning PAPER sells",
+            "status": "NO_DATA",
+            "label": "PAPER"
+          }
+        ],
+        "lastDecision": {
+          "at": "2026-12-20T04:28:04.896Z",
+          "action": "HOLD",
+          "reason": "DIP scan best ADA score 2.54 inside threshold 4% — cash is a position",
+          "symbol": "DOGE",
+          "activityId": 11,
+          "strategyId": "STR-11-staking"
+        },
+        "goalUsd": null,
+        "goalProgressPct": null,
+        "goalReached": false,
+        "fairScore": null
+      }
+    ],
+    "trades": [
+      {
+        "id": "PAPER-12",
+        "at": "2026-12-20T04:28:04.896Z",
+        "bot": "MANASSEH",
+        "arena": "B",
+        "symbol": "ADA",
+        "side": "PAPER_BUY",
+        "usd": 50,
+        "activityId": 4,
+        "strategyId": "STR-04-dca",
+        "fillPrice": 0.131168,
+        "priceSource": "CoinGecko",
+        "priceUpdatedAt": "2026-12-20T04:27:19.000Z",
+        "change24h": -2.54,
+        "feeUsd": 0.15,
+        "slippageUsd": 0.1,
+        "gasUsd": 0.05,
+        "netPnlUsd": null,
+        "reason": "DIP scan best ADA 24h -2.54% score 3.29 threshold -3.1% PAPER",
+        "expectedMovePct": 1.98,
+        "status": "PAPER_FILLED"
+      },
+      {
+        "id": "PAPER-10",
+        "at": "2026-12-20T00:17:10.676Z",
+        "bot": "JOSEPH",
+        "arena": "B",
+        "symbol": "LTC",
+        "side": "PAPER_BUY",
+        "usd": 100,
+        "activityId": 30,
+        "strategyId": "STR-30-bot-trading",
+        "fillPrice": 43.67,
+        "priceSource": "CoinGecko",
+        "priceUpdatedAt": "2026-12-20T00:16:26.000Z",
+        "change24h": 4.27,
+        "feeUsd": 0.3,
+        "slippageUsd": 0.3,
+        "gasUsd": 0.05,
+        "netPnlUsd": null,
+        "reason": "MOMENTUM scan best LTC 24h 4.27% score 4.27 threshold 3.1% PAPER",
+        "expectedMovePct": 2.56,
+        "status": "PAPER_FILLED"
+      },
+      {
+        "id": "PAPER-9",
+        "at": "2026-12-20T00:17:10.676Z",
+        "bot": "ISSACHAR",
+        "arena": "B",
+        "symbol": "LTC",
+        "side": "PAPER_BUY",
+        "usd": 100,
+        "activityId": 30,
+        "strategyId": "STR-30-bot-trading",
+        "fillPrice": 43.67,
+        "priceSource": "CoinGecko",
+        "priceUpdatedAt": "2026-12-20T00:16:26.000Z",
+        "change24h": 4.27,
+        "feeUsd": 0.3,
+        "slippageUsd": 0.3,
+        "gasUsd": 0.05,
+        "netPnlUsd": null,
+        "reason": "MOMENTUM scan best LTC 24h 4.27% score 4.27 threshold 3.1% PAPER",
+        "expectedMovePct": 2.56,
+        "status": "PAPER_FILLED"
+      },
+      {
+        "id": "PAPER-8",
+        "at": "2026-12-20T00:17:10.676Z",
+        "bot": "NAPHTALI",
+        "arena": "B",
+        "symbol": "LTC",
+        "side": "PAPER_BUY",
+        "usd": 100,
+        "activityId": 30,
+        "strategyId": "STR-30-bot-trading",
+        "fillPrice": 43.67,
+        "priceSource": "CoinGecko",
+        "priceUpdatedAt": "2026-12-20T00:16:26.000Z",
+        "change24h": 4.27,
+        "feeUsd": 0.3,
+        "slippageUsd": 0.3,
+        "gasUsd": 0.05,
+        "netPnlUsd": null,
+        "reason": "MOMENTUM scan best LTC 24h 4.27% score 5.02 threshold 3.1% PAPER",
+        "expectedMovePct": 3.01,
+        "status": "PAPER_FILLED"
+      },
+      {
+        "id": "PAPER-7",
+        "at": "2026-12-20T00:17:10.676Z",
+        "bot": "GAD",
+        "arena": "B",
+        "symbol": "DOGE",
+        "side": "PAPER_BUY",
+        "usd": 100,
+        "activityId": 30,
+        "strategyId": "STR-30-bot-trading",
+        "fillPrice": 0.04994888,
+        "priceSource": "CoinGecko",
+        "priceUpdatedAt": "2026-12-20T00:16:35.000Z",
+        "change24h": 4.03,
+        "feeUsd": 0.3,
+        "slippageUsd": 0.3,
+        "gasUsd": 0.05,
+        "netPnlUsd": null,
+        "reason": "MOMENTUM scan best DOGE 24h 4.03% score 4.78 threshold 4% PAPER",
+        "expectedMovePct": 2.87,
+        "status": "PAPER_FILLED"
+      },
+      {
+        "id": "PAPER-6",
+        "at": "2026-12-20T00:17:10.676Z",
+        "bot": "JUDAH",
+        "arena": "B",
+        "symbol": "LTC",
+        "side": "PAPER_BUY",
+        "usd": 100,
+        "activityId": 30,
+        "strategyId": "STR-30-bot-trading",
+        "fillPrice": 43.67,
+        "priceSource": "CoinGecko",
+        "priceUpdatedAt": "2026-12-20T00:16:26.000Z",
+        "change24h": 4.27,
+        "feeUsd": 0.3,
+        "slippageUsd": 0.3,
+        "gasUsd": 0.05,
+        "netPnlUsd": null,
+        "reason": "MOMENTUM scan best LTC 24h 4.27% score 4.27 threshold 3.1% PAPER",
+        "expectedMovePct": 2.56,
+        "status": "PAPER_FILLED"
+      }
+    ]
+  },
+  "trades": [
+    {
+      "id": "PAPER-11",
+      "at": "2026-12-20T04:28:04.896Z",
+      "bot": "MANASSEH",
+      "arena": "A",
+      "symbol": "ADA",
+      "side": "PAPER_BUY",
+      "usd": 3,
+      "activityId": 4,
+      "strategyId": "STR-04-dca",
+      "fillPrice": 0.131168,
+      "priceSource": "CoinGecko",
+      "priceUpdatedAt": "2026-12-20T04:27:19.000Z",
+      "change24h": -2.54,
+      "feeUsd": 0,
+      "slippageUsd": 0,
+      "gasUsd": 0,
+      "netPnlUsd": null,
+      "reason": "DIP scan best ADA 24h -2.54% score 3.29 threshold -3.1% PAPER",
+      "expectedMovePct": 1.98,
+      "status": "PAPER_REJECTED",
+      "rejectReason": "EDGE_UNDER_2X_COSTS"
+    },
+    {
+      "id": "PAPER-5",
+      "at": "2026-12-20T00:17:10.676Z",
+      "bot": "JOSEPH",
+      "arena": "A",
+      "symbol": "LTC",
+      "side": "PAPER_BUY",
+      "usd": 6,
+      "activityId": 30,
+      "strategyId": "STR-30-bot-trading",
+      "fillPrice": 43.67,
+      "priceSource": "CoinGecko",
+      "priceUpdatedAt": "2026-12-20T00:16:26.000Z",
+      "change24h": 4.27,
+      "feeUsd": 0.02,
+      "slippageUsd": 0.01,
+      "gasUsd": 0.05,
+      "netPnlUsd": null,
+      "reason": "MOMENTUM scan best LTC 24h 4.27% score 4.27 threshold 3.1% PAPER",
+      "expectedMovePct": 2.56,
+      "status": "PAPER_FILLED"
+    },
+    {
+      "id": "PAPER-4",
+      "at": "2026-12-20T00:17:10.676Z",
+      "bot": "ISSACHAR",
+      "arena": "A",
+      "symbol": "LTC",
+      "side": "PAPER_BUY",
+      "usd": 6,
+      "activityId": 30,
+      "strategyId": "STR-30-bot-trading",
+      "fillPrice": 43.67,
+      "priceSource": "CoinGecko",
+      "priceUpdatedAt": "2026-12-20T00:16:26.000Z",
+      "change24h": 4.27,
+      "feeUsd": 0.02,
+      "slippageUsd": 0.01,
+      "gasUsd": 0.05,
+      "netPnlUsd": null,
+      "reason": "MOMENTUM scan best LTC 24h 4.27% score 4.27 threshold 3.1% PAPER",
+      "expectedMovePct": 2.56,
+      "status": "PAPER_FILLED"
+    },
+    {
+      "id": "PAPER-3",
+      "at": "2026-12-20T00:17:10.676Z",
+      "bot": "NAPHTALI",
+      "arena": "A",
+      "symbol": "LTC",
+      "side": "PAPER_BUY",
+      "usd": 6,
+      "activityId": 30,
+      "strategyId": "STR-30-bot-trading",
+      "fillPrice": 43.67,
+      "priceSource": "CoinGecko",
+      "priceUpdatedAt": "2026-12-20T00:16:26.000Z",
+      "change24h": 4.27,
+      "feeUsd": 0.02,
+      "slippageUsd": 0.01,
+      "gasUsd": 0.05,
+      "netPnlUsd": null,
+      "reason": "MOMENTUM scan best LTC 24h 4.27% score 5.02 threshold 3.1% PAPER",
+      "expectedMovePct": 3.01,
+      "status": "PAPER_FILLED"
+    },
+    {
+      "id": "PAPER-2",
+      "at": "2026-12-20T00:17:10.676Z",
+      "bot": "GAD",
+      "arena": "A",
+      "symbol": "DOGE",
+      "side": "PAPER_BUY",
+      "usd": 6,
+      "activityId": 30,
+      "strategyId": "STR-30-bot-trading",
+      "fillPrice": 0.04994888,
+      "priceSource": "CoinGecko",
+      "priceUpdatedAt": "2026-12-20T00:16:35.000Z",
+      "change24h": 4.03,
+      "feeUsd": 0.02,
+      "slippageUsd": 0.01,
+      "gasUsd": 0.05,
+      "netPnlUsd": null,
+      "reason": "MOMENTUM scan best DOGE 24h 4.03% score 4.78 threshold 4% PAPER",
+      "expectedMovePct": 2.87,
+      "status": "PAPER_FILLED"
+    },
+    {
+      "id": "PAPER-1",
+      "at": "2026-12-20T00:17:10.676Z",
+      "bot": "JUDAH",
+      "arena": "A",
+      "symbol": "LTC",
+      "side": "PAPER_BUY",
+      "usd": 6,
+      "activityId": 30,
+      "strategyId": "STR-30-bot-trading",
+      "fillPrice": 43.67,
+      "priceSource": "CoinGecko",
+      "priceUpdatedAt": "2026-12-20T00:16:26.000Z",
+      "change24h": 4.27,
+      "feeUsd": 0.02,
+      "slippageUsd": 0.01,
+      "gasUsd": 0.05,
+      "netPnlUsd": null,
+      "reason": "MOMENTUM scan best LTC 24h 4.27% score 4.27 threshold 3.1% PAPER",
+      "expectedMovePct": 2.56,
+      "status": "PAPER_FILLED"
+    }
+  ],
+  "priceFreshness": {
+    "freshSymbols": [
+      "BTC",
+      "ETH",
+      "SOL",
+      "DOGE",
+      "XRP",
+      "LTC",
+      "ADA"
+    ],
+    "staleSymbols": [],
+    "maxAgeMs": 900000,
+    "source": "CoinGecko"
+  },
+  "nextTickEarliestAt": "2026-12-20T04:38:04.896Z",
+  "state": {
+    "version": 1,
+    "label": "PAPER",
+    "seasonId": "PAPER-SEASON-60-TO-2000",
+    "referee": "STAR",
+    "goalUsd": 2000,
+    "startedAt": "2026-12-20T00:17:10.676Z",
+    "lastTickAt": "2026-12-20T04:28:04.896Z",
+    "tickSeq": 2,
+    "tradeSeq": 12,
+    "lastPrices": {
+      "BTC": {
+        "symbol": "BTC",
+        "price": 46452,
+        "change24h": -1.0342542694988808,
+        "source": "CoinGecko",
+        "status": "LIVE",
+        "updatedAt": 1797740849000,
+        "fetchedAt": 1797740884896
+      },
+      "ETH": {
+        "symbol": "ETH",
+        "price": 1547.5,
+        "change24h": -0.5449623780690829,
+        "source": "CoinGecko",
+        "status": "LIVE",
+        "updatedAt": 1797740849000,
+        "fetchedAt": 1797740884896
+      },
+      "SOL": {
+        "symbol": "SOL",
+        "price": 59.35,
+        "change24h": -0.7158631329954604,
+        "source": "CoinGecko",
+        "status": "LIVE",
+        "updatedAt": 1797740849000,
+        "fetchedAt": 1797740884896
+      },
+      "DOGE": {
+        "symbol": "DOGE",
+        "price": 0.04934615,
+        "change24h": -0.24049316884290098,
+        "source": "CoinGecko",
+        "status": "LIVE",
+        "updatedAt": 1797740867000,
+        "fetchedAt": 1797740884896
+      },
+      "XRP": {
+        "symbol": "XRP",
+        "price": 0.782136,
+        "change24h": -1.2458889510626425,
+        "source": "CoinGecko",
+        "status": "LIVE",
+        "updatedAt": 1797740839000,
+        "fetchedAt": 1797740884896
+      },
+      "LTC": {
+        "symbol": "LTC",
+        "price": 42.38,
+        "change24h": -0.7179244411898994,
+        "source": "CoinGecko",
+        "status": "LIVE",
+        "updatedAt": 1797740849000,
+        "fetchedAt": 1797740884896
+      },
+      "ADA": {
+        "symbol": "ADA",
+        "price": 0.131168,
+        "change24h": -2.5420224767540933,
+        "source": "CoinGecko",
+        "status": "LIVE",
+        "updatedAt": 1797740839000,
+        "fetchedAt": 1797740884896
+      }
+    },
+    "ticks": [
+      {
+        "tick": 2,
+        "at": "2026-12-20T04:28:04.896Z",
+        "prices": {
+          "BTC": {
+            "price": 46452,
+            "change24h": -1.03,
+            "status": "LIVE",
+            "source": "CoinGecko"
+          },
+          "ETH": {
+            "price": 1547.5,
+            "change24h": -0.54,
+            "status": "LIVE",
+            "source": "CoinGecko"
+          },
+          "SOL": {
+            "price": 59.35,
+            "change24h": -0.72,
+            "status": "LIVE",
+            "source": "CoinGecko"
+          },
+          "DOGE": {
+            "price": 0.04934615,
+            "change24h": -0.24,
+            "status": "LIVE",
+            "source": "CoinGecko"
+          },
+          "XRP": {
+            "price": 0.782136,
+            "change24h": -1.25,
+            "status": "LIVE",
+            "source": "CoinGecko"
+          },
+          "LTC": {
+            "price": 42.38,
+            "change24h": -0.72,
+            "status": "LIVE",
+            "source": "CoinGecko"
+          },
+          "ADA": {
+            "price": 0.131168,
+            "change24h": -2.54,
+            "status": "LIVE",
+            "source": "CoinGecko"
+          }
+        },
+        "filled": 1
+      },
+      {
+        "tick": 1,
+        "at": "2026-12-20T00:17:10.676Z",
+        "prices": {
+          "BTC": {
+            "price": 46886,
+            "change24h": 2.4,
+            "status": "LIVE",
+            "source": "CoinGecko"
+          },
+          "ETH": {
+            "price": 1558.78,
+            "change24h": 2.37,
+            "status": "LIVE",
+            "source": "CoinGecko"
+          },
+          "SOL": {
+            "price": 60,
+            "change24h": 3.36,
+            "status": "LIVE",
+            "source": "CoinGecko"
+          },
+          "DOGE": {
+            "price": 0.04994888,
+            "change24h": 4.03,
+            "status": "LIVE",
+            "source": "CoinGecko"
+          },
+          "XRP": {
+            "price": 0.790339,
+            "change24h": 2.24,
+            "status": "LIVE",
+            "source": "CoinGecko"
+          },
+          "LTC": {
+            "price": 43.67,
+            "change24h": 4.27,
+            "status": "LIVE",
+            "source": "CoinGecko"
+          },
+          "ADA": {
+            "price": 0.133174,
+            "change24h": 1.14,
+            "status": "LIVE",
+            "source": "CoinGecko"
+          }
+        },
+        "filled": 10
+      }
+    ],
+    "arenaA": {
+      "bots": [
+        {
+          "name": "JUDAH",
+          "kind": "TRIBE",
+          "arena": "A",
+          "strategy": "MOMENTUM",
+          "symbol": "ETH",
+          "thresholdPct": 3.1,
+          "startUsd": 60,
+          "cashUsd": 53.92,
+          "positions": [
+            {
+              "symbol": "LTC",
+              "qty": 0.13739409205404168,
+              "costUsd": 6.08
+            }
+          ],
+          "peakEquityUsd": 60,
+          "troughEquityUsd": 59.66,
+          "maxDrawdownUsd": -0.34,
+          "dayKey": "2026-12-20",
+          "dayStartEquityUsd": 60,
+          "paused": false,
+          "pauseReason": null,
+          "decisions": 2,
+          "goodDecisions": 0,
+          "lastDecision": {
+            "at": "2026-12-20T04:28:04.896Z",
+            "action": "HOLD",
+            "reason": "MOMENTUM scan best ETH score 0.21 inside threshold 3.1% — cash is a position",
+            "symbol": "ETH",
+            "activityId": 2,
+            "strategyId": "STR-02-cex-spot"
+          },
+          "activityIds": [
+            1,
+            2
+          ],
+          "researchLog": [
+            {
+              "at": "2026-12-20T04:28:04.896Z",
+              "activityId": 2,
+              "activity": "CEX spot",
+              "strategyId": "STR-02-cex-spot",
+              "mode": "PAPER_RESEARCH",
+              "executed": false
+            },
+            {
+              "at": "2026-12-20T00:17:10.676Z",
+              "activityId": 1,
+              "activity": "Spot DEX swaps",
+              "strategyId": "STR-01-spot-dex-swaps",
+              "mode": "PAPER_RESEARCH",
+              "executed": false
+            }
+          ],
+          "archived": {
+            "trades": 0,
+            "realizedUsd": 0,
+            "legs": {}
+          }
+        },
+        {
+          "name": "REUBEN",
+          "kind": "TRIBE",
+          "arena": "A",
+          "strategy": "DIP",
+          "symbol": "SOL",
+          "thresholdPct": -3.1,
+          "startUsd": 60,
+          "cashUsd": 60,
+          "positions": [],
+          "peakEquityUsd": 60,
+          "troughEquityUsd": 60,
+          "maxDrawdownUsd": 0,
+          "dayKey": "2026-12-20",
+          "dayStartEquityUsd": 60,
+          "paused": false,
+          "pauseReason": null,
+          "decisions": 2,
+          "goodDecisions": 0,
+          "lastDecision": {
+            "at": "2026-12-20T04:28:04.896Z",
+            "action": "HOLD",
+            "reason": "DIP scan best ADA score 2.54 inside threshold 3.1% — cash is a position",
+            "symbol": "SOL",
+            "activityId": 3,
+            "strategyId": "STR-03-limit-orders"
+          },
+          "activityIds": [
+            2,
+            3
+          ],
+          "researchLog": [
+            {
+              "at": "2026-12-20T04:28:04.896Z",
+              "activityId": 3,
+              "activity": "Limit orders",
+              "strategyId": "STR-03-limit-orders",
+              "mode": "PAPER_RESEARCH",
+              "executed": false
+            },
+            {
+              "at": "2026-12-20T00:17:10.676Z",
+              "activityId": 2,
+              "activity": "CEX spot",
+              "strategyId": "STR-02-cex-spot",
+              "mode": "PAPER_RESEARCH",
+              "executed": false
+            }
+          ],
+          "archived": {
+            "trades": 0,
+            "realizedUsd": 0,
+            "legs": {}
+          }
+        },
+        {
+          "name": "GAD",
+          "kind": "TRIBE",
+          "arena": "A",
+          "strategy": "MOMENTUM",
+          "symbol": "DOGE",
+          "thresholdPct": 4,
+          "startUsd": 60,
+          "cashUsd": 53.92,
+          "positions": [
+            {
+              "symbol": "DOGE",
+              "qty": 120.12281356458843,
+              "costUsd": 6.08
+            }
+          ],
+          "peakEquityUsd": 60,
+          "troughEquityUsd": 59.77,
+          "maxDrawdownUsd": -0.23,
+          "dayKey": "2026-12-20",
+          "dayStartEquityUsd": 60,
+          "paused": false,
+          "pauseReason": null,
+          "decisions": 2,
+          "goodDecisions": 0,
+          "lastDecision": {
+            "at": "2026-12-20T04:28:04.896Z",
+            "action": "HOLD",
+            "reason": "MOMENTUM scan best ETH score -0.54 inside threshold 4% — cash is a position",
+            "symbol": "DOGE",
+            "activityId": 4,
+            "strategyId": "STR-04-dca"
+          },
+          "activityIds": [
+            3,
+            4
+          ],
+          "researchLog": [
+            {
+              "at": "2026-12-20T04:28:04.896Z",
+              "activityId": 4,
+              "activity": "DCA",
+              "strategyId": "STR-04-dca",
+              "mode": "PAPER_RESEARCH",
+              "executed": false
+            },
+            {
+              "at": "2026-12-20T00:17:10.676Z",
+              "activityId": 3,
+              "activity": "Limit orders",
+              "strategyId": "STR-03-limit-orders",
+              "mode": "PAPER_RESEARCH",
+              "executed": false
+            }
+          ],
+          "archived": {
+            "trades": 0,
+            "realizedUsd": 0,
+            "legs": {}
+          }
+        },
+        {
+          "name": "ASHER",
+          "kind": "TRIBE",
+          "arena": "A",
+          "strategy": "DIP",
+          "symbol": "XRP",
+          "thresholdPct": -3.1,
+          "startUsd": 60,
+          "cashUsd": 60,
+          "positions": [],
+          "peakEquityUsd": 60,
+          "troughEquityUsd": 60,
+          "maxDrawdownUsd": 0,
+          "dayKey": "2026-12-20",
+          "dayStartEquityUsd": 60,
+          "paused": false,
+          "pauseReason": null,
+          "decisions": 2,
+          "goodDecisions": 0,
+          "lastDecision": {
+            "at": "2026-12-20T04:28:04.896Z",
+            "action": "HOLD",
+            "reason": "DIP scan best ADA score 2.54 inside threshold 3.1% — cash is a position",
+            "symbol": "XRP",
+            "activityId": 5,
+            "strategyId": "STR-05-grid-trading"
+          },
+          "activityIds": [
+            4,
+            5
+          ],
+          "researchLog": [
+            {
+              "at": "2026-12-20T04:28:04.896Z",
+              "activityId": 5,
+              "activity": "Grid trading",
+              "strategyId": "STR-05-grid-trading",
+              "mode": "PAPER_RESEARCH",
+              "executed": false
+            },
+            {
+              "at": "2026-12-20T00:17:10.676Z",
+              "activityId": 4,
+              "activity": "DCA",
+              "strategyId": "STR-04-dca",
+              "mode": "PAPER_RESEARCH",
+              "executed": false
+            }
+          ],
+          "archived": {
+            "trades": 0,
+            "realizedUsd": 0,
+            "legs": {}
+          }
+        },
+        {
+          "name": "NAPHTALI",
+          "kind": "TRIBE",
+          "arena": "A",
+          "strategy": "MOMENTUM",
+          "symbol": "LTC",
+          "thresholdPct": 3.1,
+          "startUsd": 60,
+          "cashUsd": 53.92,
+          "positions": [
+            {
+              "symbol": "LTC",
+              "qty": 0.13739409205404168,
+              "costUsd": 6.08
+            }
+          ],
+          "peakEquityUsd": 60,
+          "troughEquityUsd": 59.66,
+          "maxDrawdownUsd": -0.34,
+          "dayKey": "2026-12-20",
+          "dayStartEquityUsd": 60,
+          "paused": false,
+          "pauseReason": null,
+          "decisions": 2,
+          "goodDecisions": 0,
+          "lastDecision": {
+            "at": "2026-12-20T04:28:04.896Z",
+            "action": "HOLD",
+            "reason": "MOMENTUM scan best DOGE score -0.24 inside threshold 3.1% — cash is a position",
+            "symbol": "LTC",
+            "activityId": 6,
+            "strategyId": "STR-06-arbitrage-cex-dex"
+          },
+          "activityIds": [
+            5,
+            6
+          ],
+          "researchLog": [
+            {
+              "at": "2026-12-20T04:28:04.896Z",
+              "activityId": 6,
+              "activity": "Arbitrage CEX-DEX",
+              "strategyId": "STR-06-arbitrage-cex-dex",
+              "mode": "PAPER_RESEARCH",
+              "executed": false
+            },
+            {
+              "at": "2026-12-20T00:17:10.676Z",
+              "activityId": 5,
+              "activity": "Grid trading",
+              "strategyId": "STR-05-grid-trading",
+              "mode": "PAPER_RESEARCH",
+              "executed": false
+            }
+          ],
+          "archived": {
+            "trades": 0,
+            "realizedUsd": 0,
+            "legs": {}
+          }
+        },
+        {
+          "name": "MANASSEH",
+          "kind": "TRIBE",
+          "arena": "A",
+          "strategy": "DIP",
+          "symbol": "ADA",
+          "thresholdPct": -3.1,
+          "startUsd": 60,
+          "cashUsd": 60,
+          "positions": [],
+          "peakEquityUsd": 60,
+          "troughEquityUsd": 60,
+          "maxDrawdownUsd": 0,
+          "dayKey": "2026-12-20",
+          "dayStartEquityUsd": 60,
+          "paused": false,
+          "pauseReason": null,
+          "decisions": 2,
+          "goodDecisions": 0,
+          "lastDecision": {
+            "at": "2026-12-20T04:28:04.896Z",
+            "action": "PAPER_REJECTED",
+            "reason": "DIP scan best ADA 24h -2.54% score 3.29 threshold -3.1% PAPER (EDGE_UNDER_2X_COSTS)",
+            "symbol": "ADA",
+            "activityId": 7,
+            "strategyId": "STR-07-triangular-arbitrage"
+          },
+          "activityIds": [
+            6,
+            7
+          ],
+          "researchLog": [
+            {
+              "at": "2026-12-20T04:28:04.896Z",
+              "activityId": 7,
+              "activity": "Triangular arbitrage",
+              "strategyId": "STR-07-triangular-arbitrage",
+              "mode": "PAPER_RESEARCH",
+              "executed": false
+            },
+            {
+              "at": "2026-12-20T00:17:10.676Z",
+              "activityId": 6,
+              "activity": "Arbitrage CEX-DEX",
+              "strategyId": "STR-06-arbitrage-cex-dex",
+              "mode": "PAPER_RESEARCH",
+              "executed": false
+            }
+          ],
+          "archived": {
+            "trades": 0,
+            "realizedUsd": 0,
+            "legs": {}
+          }
+        },
+        {
+          "name": "SIMEON",
+          "kind": "TRIBE",
+          "arena": "A",
+          "strategy": "DIP",
+          "symbol": "BTC",
+          "thresholdPct": -3.1,
+          "startUsd": 60,
+          "cashUsd": 60,
+          "positions": [],
+          "peakEquityUsd": 60,
+          "troughEquityUsd": 60,
+          "maxDrawdownUsd": 0,
+          "dayKey": "2026-12-20",
+          "dayStartEquityUsd": 60,
+          "paused": false,
+          "pauseReason": null,
+          "decisions": 2,
+          "goodDecisions": 0,
+          "lastDecision": {
+            "at": "2026-12-20T04:28:04.896Z",
+            "action": "HOLD",
+            "reason": "DIP scan best ADA score 2.54 inside threshold 3.1% — cash is a position",
+            "symbol": "BTC",
+            "activityId": 8,
+            "strategyId": "STR-08-flash-loans"
+          },
+          "activityIds": [
+            7,
+            8
+          ],
+          "researchLog": [
+            {
+              "at": "2026-12-20T04:28:04.896Z",
+              "activityId": 8,
+              "activity": "Flash loans",
+              "strategyId": "STR-08-flash-loans",
+              "mode": "PAPER_RESEARCH",
+              "executed": false
+            },
+            {
+              "at": "2026-12-20T00:17:10.676Z",
+              "activityId": 7,
+              "activity": "Triangular arbitrage",
+              "strategyId": "STR-07-triangular-arbitrage",
+              "mode": "PAPER_RESEARCH",
+              "executed": false
+            }
+          ],
+          "archived": {
+            "trades": 0,
+            "realizedUsd": 0,
+            "legs": {}
+          }
+        },
+        {
+          "name": "LEVI",
+          "kind": "TRIBE",
+          "arena": "A",
+          "strategy": "DIP",
+          "symbol": "ETH",
+          "thresholdPct": -3.1,
+          "startUsd": 60,
+          "cashUsd": 60,
+          "positions": [],
+          "peakEquityUsd": 60,
+          "troughEquityUsd": 60,
+          "maxDrawdownUsd": 0,
+          "dayKey": "2026-12-20",
+          "dayStartEquityUsd": 60,
+          "paused": false,
+          "pauseReason": null,
+          "decisions": 2,
+          "goodDecisions": 0,
+          "lastDecision": {
+            "at": "2026-12-20T04:28:04.896Z",
+            "action": "HOLD",
+            "reason": "DIP scan best ADA score 2.54 inside threshold 3.1% — cash is a position",
+            "symbol": "ETH",
+            "activityId": 9,
+            "strategyId": "STR-09-yield-farming"
+          },
+          "activityIds": [
+            8,
+            9
+          ],
+          "researchLog": [
+            {
+              "at": "2026-12-20T04:28:04.896Z",
+              "activityId": 9,
+              "activity": "Yield farming",
+              "strategyId": "STR-09-yield-farming",
+              "mode": "PAPER_RESEARCH",
+              "executed": false
+            },
+            {
+              "at": "2026-12-20T00:17:10.676Z",
+              "activityId": 8,
+              "activity": "Flash loans",
+              "strategyId": "STR-08-flash-loans",
+              "mode": "PAPER_RESEARCH",
+              "executed": false
+            }
+          ],
+          "archived": {
+            "trades": 0,
+            "realizedUsd": 0,
+            "legs": {}
+          }
+        },
+        {
+          "name": "ISSACHAR",
+          "kind": "TRIBE",
+          "arena": "A",
+          "strategy": "MOMENTUM",
+          "symbol": "SOL",
+          "thresholdPct": 3.1,
+          "startUsd": 60,
+          "cashUsd": 53.92,
+          "positions": [
+            {
+              "symbol": "LTC",
+              "qty": 0.13739409205404168,
+              "costUsd": 6.08
+            }
+          ],
+          "peakEquityUsd": 60,
+          "troughEquityUsd": 59.66,
+          "maxDrawdownUsd": -0.34,
+          "dayKey": "2026-12-20",
+          "dayStartEquityUsd": 60,
+          "paused": false,
+          "pauseReason": null,
+          "decisions": 2,
+          "goodDecisions": 0,
+          "lastDecision": {
+            "at": "2026-12-20T04:28:04.896Z",
+            "action": "HOLD",
+            "reason": "MOMENTUM scan best SOL score 0.03 inside threshold 3.1% — cash is a position",
+            "symbol": "SOL",
+            "activityId": 10,
+            "strategyId": "STR-10-liquidity-providing"
+          },
+          "activityIds": [
+            9,
+            10
+          ],
+          "researchLog": [
+            {
+              "at": "2026-12-20T04:28:04.896Z",
+              "activityId": 10,
+              "activity": "Liquidity providing",
+              "strategyId": "STR-10-liquidity-providing",
+              "mode": "PAPER_RESEARCH",
+              "executed": false
+            },
+            {
+              "at": "2026-12-20T00:17:10.676Z",
+              "activityId": 9,
+              "activity": "Yield farming",
+              "strategyId": "STR-09-yield-farming",
+              "mode": "PAPER_RESEARCH",
+              "executed": false
+            }
+          ],
+          "archived": {
+            "trades": 0,
+            "realizedUsd": 0,
+            "legs": {}
+          }
+        },
+        {
+          "name": "ZEBULUN",
+          "kind": "TRIBE",
+          "arena": "A",
+          "strategy": "DIP",
+          "symbol": "DOGE",
+          "thresholdPct": -4,
+          "startUsd": 60,
+          "cashUsd": 60,
+          "positions": [],
+          "peakEquityUsd": 60,
+          "troughEquityUsd": 60,
+          "maxDrawdownUsd": 0,
+          "dayKey": "2026-12-20",
+          "dayStartEquityUsd": 60,
+          "paused": false,
+          "pauseReason": null,
+          "decisions": 2,
+          "goodDecisions": 0,
+          "lastDecision": {
+            "at": "2026-12-20T04:28:04.896Z",
+            "action": "HOLD",
+            "reason": "DIP scan best ADA score 2.54 inside threshold 4% — cash is a position",
+            "symbol": "DOGE",
+            "activityId": 11,
+            "strategyId": "STR-11-staking"
+          },
+          "activityIds": [
+            10,
+            11
+          ],
+          "researchLog": [
+            {
+              "at": "2026-12-20T04:28:04.896Z",
+              "activityId": 11,
+              "activity": "Staking",
+              "strategyId": "STR-11-staking",
+              "mode": "PAPER_RESEARCH",
+              "executed": false
+            },
+            {
+              "at": "2026-12-20T00:17:10.676Z",
+              "activityId": 10,
+              "activity": "Liquidity providing",
+              "strategyId": "STR-10-liquidity-providing",
+              "mode": "PAPER_RESEARCH",
+              "executed": false
+            }
+          ],
+          "archived": {
+            "trades": 0,
+            "realizedUsd": 0,
+            "legs": {}
+          }
+        },
+        {
+          "name": "JOSEPH",
+          "kind": "TRIBE",
+          "arena": "A",
+          "strategy": "MOMENTUM",
+          "symbol": "XRP",
+          "thresholdPct": 3.1,
+          "startUsd": 60,
+          "cashUsd": 53.92,
+          "positions": [
+            {
+              "symbol": "LTC",
+              "qty": 0.13739409205404168,
+              "costUsd": 6.08
+            }
+          ],
+          "peakEquityUsd": 60,
+          "troughEquityUsd": 59.66,
+          "maxDrawdownUsd": -0.34,
+          "dayKey": "2026-12-20",
+          "dayStartEquityUsd": 60,
+          "paused": false,
+          "pauseReason": null,
+          "decisions": 2,
+          "goodDecisions": 0,
+          "lastDecision": {
+            "at": "2026-12-20T04:28:04.896Z",
+            "action": "HOLD",
+            "reason": "MOMENTUM scan best DOGE score -0.24 inside threshold 3.1% — cash is a position",
+            "symbol": "XRP",
+            "activityId": 12,
+            "strategyId": "STR-12-restaking"
+          },
+          "activityIds": [
+            11,
+            12
+          ],
+          "researchLog": [
+            {
+              "at": "2026-12-20T04:28:04.896Z",
+              "activityId": 12,
+              "activity": "Restaking",
+              "strategyId": "STR-12-restaking",
+              "mode": "PAPER_RESEARCH",
+              "executed": false
+            },
+            {
+              "at": "2026-12-20T00:17:10.676Z",
+              "activityId": 11,
+              "activity": "Staking",
+              "strategyId": "STR-11-staking",
+              "mode": "PAPER_RESEARCH",
+              "executed": false
+            }
+          ],
+          "archived": {
+            "trades": 0,
+            "realizedUsd": 0,
+            "legs": {}
+          }
+        },
+        {
+          "name": "BENJAMIN",
+          "kind": "TRIBE",
+          "arena": "A",
+          "strategy": "DIP",
+          "symbol": "LTC",
+          "thresholdPct": -3.1,
+          "startUsd": 60,
+          "cashUsd": 60,
+          "positions": [],
+          "peakEquityUsd": 60,
+          "troughEquityUsd": 60,
+          "maxDrawdownUsd": 0,
+          "dayKey": "2026-12-20",
+          "dayStartEquityUsd": 60,
+          "paused": false,
+          "pauseReason": null,
+          "decisions": 2,
+          "goodDecisions": 0,
+          "lastDecision": {
+            "at": "2026-12-20T04:28:04.896Z",
+            "action": "HOLD",
+            "reason": "DIP scan best ADA score 2.54 inside threshold 3.1% — cash is a position",
+            "symbol": "LTC",
+            "activityId": 13,
+            "strategyId": "STR-13-lending"
+          },
+          "activityIds": [
+            12,
+            13
+          ],
+          "researchLog": [
+            {
+              "at": "2026-12-20T04:28:04.896Z",
+              "activityId": 13,
+              "activity": "Lending",
+              "strategyId": "STR-13-lending",
+              "mode": "PAPER_RESEARCH",
+              "executed": false
+            },
+            {
+              "at": "2026-12-20T00:17:10.676Z",
+              "activityId": 12,
+              "activity": "Restaking",
+              "strategyId": "STR-12-restaking",
+              "mode": "PAPER_RESEARCH",
+              "executed": false
+            }
+          ],
+          "archived": {
+            "trades": 0,
+            "realizedUsd": 0,
+            "legs": {}
+          }
+        }
+      ],
+      "trades": [
+        {
+          "id": "PAPER-11",
+          "at": "2026-12-20T04:28:04.896Z",
+          "bot": "MANASSEH",
+          "arena": "A",
+          "symbol": "ADA",
+          "side": "PAPER_BUY",
+          "usd": 3,
+          "activityId": 4,
+          "strategyId": "STR-04-dca",
+          "fillPrice": 0.131168,
+          "priceSource": "CoinGecko",
+          "priceUpdatedAt": "2026-12-20T04:27:19.000Z",
+          "change24h": -2.54,
+          "feeUsd": 0,
+          "slippageUsd": 0,
+          "gasUsd": 0,
+          "netPnlUsd": null,
+          "reason": "DIP scan best ADA 24h -2.54% score 3.29 threshold -3.1% PAPER",
+          "expectedMovePct": 1.98,
+          "status": "PAPER_REJECTED",
+          "rejectReason": "EDGE_UNDER_2X_COSTS"
+        },
+        {
+          "id": "PAPER-5",
+          "at": "2026-12-20T00:17:10.676Z",
+          "bot": "JOSEPH",
+          "arena": "A",
+          "symbol": "LTC",
+          "side": "PAPER_BUY",
+          "usd": 6,
+          "activityId": 30,
+          "strategyId": "STR-30-bot-trading",
+          "fillPrice": 43.67,
+          "priceSource": "CoinGecko",
+          "priceUpdatedAt": "2026-12-20T00:16:26.000Z",
+          "change24h": 4.27,
+          "feeUsd": 0.02,
+          "slippageUsd": 0.01,
+          "gasUsd": 0.05,
+          "netPnlUsd": null,
+          "reason": "MOMENTUM scan best LTC 24h 4.27% score 4.27 threshold 3.1% PAPER",
+          "expectedMovePct": 2.56,
+          "status": "PAPER_FILLED"
+        },
+        {
+          "id": "PAPER-4",
+          "at": "2026-12-20T00:17:10.676Z",
+          "bot": "ISSACHAR",
+          "arena": "A",
+          "symbol": "LTC",
+          "side": "PAPER_BUY",
+          "usd": 6,
+          "activityId": 30,
+          "strategyId": "STR-30-bot-trading",
+          "fillPrice": 43.67,
+          "priceSource": "CoinGecko",
+          "priceUpdatedAt": "2026-12-20T00:16:26.000Z",
+          "change24h": 4.27,
+          "feeUsd": 0.02,
+          "slippageUsd": 0.01,
+          "gasUsd": 0.05,
+          "netPnlUsd": null,
+          "reason": "MOMENTUM scan best LTC 24h 4.27% score 4.27 threshold 3.1% PAPER",
+          "expectedMovePct": 2.56,
+          "status": "PAPER_FILLED"
+        },
+        {
+          "id": "PAPER-3",
+          "at": "2026-12-20T00:17:10.676Z",
+          "bot": "NAPHTALI",
+          "arena": "A",
+          "symbol": "LTC",
+          "side": "PAPER_BUY",
+          "usd": 6,
+          "activityId": 30,
+          "strategyId": "STR-30-bot-trading",
+          "fillPrice": 43.67,
+          "priceSource": "CoinGecko",
+          "priceUpdatedAt": "2026-12-20T00:16:26.000Z",
+          "change24h": 4.27,
+          "feeUsd": 0.02,
+          "slippageUsd": 0.01,
+          "gasUsd": 0.05,
+          "netPnlUsd": null,
+          "reason": "MOMENTUM scan best LTC 24h 4.27% score 5.02 threshold 3.1% PAPER",
+          "expectedMovePct": 3.01,
+          "status": "PAPER_FILLED"
+        },
+        {
+          "id": "PAPER-2",
+          "at": "2026-12-20T00:17:10.676Z",
+          "bot": "GAD",
+          "arena": "A",
+          "symbol": "DOGE",
+          "side": "PAPER_BUY",
+          "usd": 6,
+          "activityId": 30,
+          "strategyId": "STR-30-bot-trading",
+          "fillPrice": 0.04994888,
+          "priceSource": "CoinGecko",
+          "priceUpdatedAt": "2026-12-20T00:16:35.000Z",
+          "change24h": 4.03,
+          "feeUsd": 0.02,
+          "slippageUsd": 0.01,
+          "gasUsd": 0.05,
+          "netPnlUsd": null,
+          "reason": "MOMENTUM scan best DOGE 24h 4.03% score 4.78 threshold 4% PAPER",
+          "expectedMovePct": 2.87,
+          "status": "PAPER_FILLED"
+        },
+        {
+          "id": "PAPER-1",
+          "at": "2026-12-20T00:17:10.676Z",
+          "bot": "JUDAH",
+          "arena": "A",
+          "symbol": "LTC",
+          "side": "PAPER_BUY",
+          "usd": 6,
+          "activityId": 30,
+          "strategyId": "STR-30-bot-trading",
+          "fillPrice": 43.67,
+          "priceSource": "CoinGecko",
+          "priceUpdatedAt": "2026-12-20T00:16:26.000Z",
+          "change24h": 4.27,
+          "feeUsd": 0.02,
+          "slippageUsd": 0.01,
+          "gasUsd": 0.05,
+          "netPnlUsd": null,
+          "reason": "MOMENTUM scan best LTC 24h 4.27% score 4.27 threshold 3.1% PAPER",
+          "expectedMovePct": 2.56,
+          "status": "PAPER_FILLED"
+        }
+      ]
+    },
+    "arenaB": {
+      "bots": [
+        {
+          "name": "JUDAH",
+          "kind": "TRIBE",
+          "arena": "B",
+          "strategy": "MOMENTUM",
+          "symbol": "ETH",
+          "thresholdPct": 3.1,
+          "startUsd": 1000,
+          "cashUsd": 899.35,
+          "positions": [
+            {
+              "symbol": "LTC",
+              "qty": 2.2899015342340276,
+              "costUsd": 100.65
+            }
+          ],
+          "peakEquityUsd": 1000,
+          "troughEquityUsd": 995.77,
+          "maxDrawdownUsd": -4.23,
+          "dayKey": "2026-12-20",
+          "dayStartEquityUsd": 1000,
+          "paused": false,
+          "pauseReason": null,
+          "decisions": 2,
+          "goodDecisions": 0,
+          "lastDecision": {
+            "at": "2026-12-20T04:28:04.896Z",
+            "action": "HOLD",
+            "reason": "MOMENTUM scan best ETH score 0.21 inside threshold 3.1% — cash is a position",
+            "symbol": "ETH",
+            "activityId": 2,
+            "strategyId": "STR-02-cex-spot"
+          },
+          "activityIds": [
+            1,
+            2
+          ],
+          "researchLog": [
+            {
+              "at": "2026-12-20T04:28:04.896Z",
+              "activityId": 2,
+              "activity": "CEX spot",
+              "strategyId": "STR-02-cex-spot",
+              "mode": "PAPER_RESEARCH",
+              "executed": false
+            },
+            {
+              "at": "2026-12-20T00:17:10.676Z",
+              "activityId": 1,
+              "activity": "Spot DEX swaps",
+              "strategyId": "STR-01-spot-dex-swaps",
+              "mode": "PAPER_RESEARCH",
+              "executed": false
+            }
+          ],
+          "archived": {
+            "trades": 0,
+            "realizedUsd": 0,
+            "legs": {}
+          }
+        },
+        {
+          "name": "REUBEN",
+          "kind": "TRIBE",
+          "arena": "B",
+          "strategy": "DIP",
+          "symbol": "SOL",
+          "thresholdPct": -3.1,
+          "startUsd": 1000,
+          "cashUsd": 1000,
+          "positions": [],
+          "peakEquityUsd": 1000,
+          "troughEquityUsd": 1000,
+          "maxDrawdownUsd": 0,
+          "dayKey": "2026-12-20",
+          "dayStartEquityUsd": 1000,
+          "paused": false,
+          "pauseReason": null,
+          "decisions": 2,
+          "goodDecisions": 0,
+          "lastDecision": {
+            "at": "2026-12-20T04:28:04.896Z",
+            "action": "HOLD",
+            "reason": "DIP scan best ADA score 2.54 inside threshold 3.1% — cash is a position",
+            "symbol": "SOL",
+            "activityId": 3,
+            "strategyId": "STR-03-limit-orders"
+          },
+          "activityIds": [
+            2,
+            3
+          ],
+          "researchLog": [
+            {
+              "at": "2026-12-20T04:28:04.896Z",
+              "activityId": 3,
+              "activity": "Limit orders",
+              "strategyId": "STR-03-limit-orders",
+              "mode": "PAPER_RESEARCH",
+              "executed": false
+            },
+            {
+              "at": "2026-12-20T00:17:10.676Z",
+              "activityId": 2,
+              "activity": "CEX spot",
+              "strategyId": "STR-02-cex-spot",
+              "mode": "PAPER_RESEARCH",
+              "executed": false
+            }
+          ],
+          "archived": {
+            "trades": 0,
+            "realizedUsd": 0,
+            "legs": {}
+          }
+        },
+        {
+          "name": "GAD",
+          "kind": "TRIBE",
+          "arena": "B",
+          "strategy": "MOMENTUM",
+          "symbol": "DOGE",
+          "thresholdPct": 4,
+          "startUsd": 1000,
+          "cashUsd": 899.35,
+          "positions": [
+            {
+              "symbol": "DOGE",
+              "qty": 2002.0468927431405,
+              "costUsd": 100.65
+            }
+          ],
+          "peakEquityUsd": 1000,
+          "troughEquityUsd": 997.5,
+          "maxDrawdownUsd": -2.5,
+          "dayKey": "2026-12-20",
+          "dayStartEquityUsd": 1000,
+          "paused": false,
+          "pauseReason": null,
+          "decisions": 2,
+          "goodDecisions": 0,
+          "lastDecision": {
+            "at": "2026-12-20T04:28:04.896Z",
+            "action": "HOLD",
+            "reason": "MOMENTUM scan best ETH score -0.54 inside threshold 4% — cash is a position",
+            "symbol": "DOGE",
+            "activityId": 4,
+            "strategyId": "STR-04-dca"
+          },
+          "activityIds": [
+            3,
+            4
+          ],
+          "researchLog": [
+            {
+              "at": "2026-12-20T04:28:04.896Z",
+              "activityId": 4,
+              "activity": "DCA",
+              "strategyId": "STR-04-dca",
+              "mode": "PAPER_RESEARCH",
+              "executed": false
+            },
+            {
+              "at": "2026-12-20T00:17:10.676Z",
+              "activityId": 3,
+              "activity": "Limit orders",
+              "strategyId": "STR-03-limit-orders",
+              "mode": "PAPER_RESEARCH",
+              "executed": false
+            }
+          ],
+          "archived": {
+            "trades": 0,
+            "realizedUsd": 0,
+            "legs": {}
+          }
+        },
+        {
+          "name": "ASHER",
+          "kind": "TRIBE",
+          "arena": "B",
+          "strategy": "DIP",
+          "symbol": "XRP",
+          "thresholdPct": -3.1,
+          "startUsd": 1000,
+          "cashUsd": 1000,
+          "positions": [],
+          "peakEquityUsd": 1000,
+          "troughEquityUsd": 1000,
+          "maxDrawdownUsd": 0,
+          "dayKey": "2026-12-20",
+          "dayStartEquityUsd": 1000,
+          "paused": false,
+          "pauseReason": null,
+          "decisions": 2,
+          "goodDecisions": 0,
+          "lastDecision": {
+            "at": "2026-12-20T04:28:04.896Z",
+            "action": "HOLD",
+            "reason": "DIP scan best ADA score 2.54 inside threshold 3.1% — cash is a position",
+            "symbol": "XRP",
+            "activityId": 5,
+            "strategyId": "STR-05-grid-trading"
+          },
+          "activityIds": [
+            4,
+            5
+          ],
+          "researchLog": [
+            {
+              "at": "2026-12-20T04:28:04.896Z",
+              "activityId": 5,
+              "activity": "Grid trading",
+              "strategyId": "STR-05-grid-trading",
+              "mode": "PAPER_RESEARCH",
+              "executed": false
+            },
+            {
+              "at": "2026-12-20T00:17:10.676Z",
+              "activityId": 4,
+              "activity": "DCA",
+              "strategyId": "STR-04-dca",
+              "mode": "PAPER_RESEARCH",
+              "executed": false
+            }
+          ],
+          "archived": {
+            "trades": 0,
+            "realizedUsd": 0,
+            "legs": {}
+          }
+        },
+        {
+          "name": "NAPHTALI",
+          "kind": "TRIBE",
+          "arena": "B",
+          "strategy": "MOMENTUM",
+          "symbol": "LTC",
+          "thresholdPct": 3.1,
+          "startUsd": 1000,
+          "cashUsd": 899.35,
+          "positions": [
+            {
+              "symbol": "LTC",
+              "qty": 2.2899015342340276,
+              "costUsd": 100.65
+            }
+          ],
+          "peakEquityUsd": 1000,
+          "troughEquityUsd": 995.77,
+          "maxDrawdownUsd": -4.23,
+          "dayKey": "2026-12-20",
+          "dayStartEquityUsd": 1000,
+          "paused": false,
+          "pauseReason": null,
+          "decisions": 2,
+          "goodDecisions": 0,
+          "lastDecision": {
+            "at": "2026-12-20T04:28:04.896Z",
+            "action": "HOLD",
+            "reason": "MOMENTUM scan best DOGE score -0.24 inside threshold 3.1% — cash is a position",
+            "symbol": "LTC",
+            "activityId": 6,
+            "strategyId": "STR-06-arbitrage-cex-dex"
+          },
+          "activityIds": [
+            5,
+            6
+          ],
+          "researchLog": [
+            {
+              "at": "2026-12-20T04:28:04.896Z",
+              "activityId": 6,
+              "activity": "Arbitrage CEX-DEX",
+              "strategyId": "STR-06-arbitrage-cex-dex",
+              "mode": "PAPER_RESEARCH",
+              "executed": false
+            },
+            {
+              "at": "2026-12-20T00:17:10.676Z",
+              "activityId": 5,
+              "activity": "Grid trading",
+              "strategyId": "STR-05-grid-trading",
+              "mode": "PAPER_RESEARCH",
+              "executed": false
+            }
+          ],
+          "archived": {
+            "trades": 0,
+            "realizedUsd": 0,
+            "legs": {}
+          }
+        },
+        {
+          "name": "MANASSEH",
+          "kind": "TRIBE",
+          "arena": "B",
+          "strategy": "DIP",
+          "symbol": "ADA",
+          "thresholdPct": -3.1,
+          "startUsd": 1000,
+          "cashUsd": 949.7,
+          "positions": [
+            {
+              "symbol": "ADA",
+              "qty": 381.19053427665284,
+              "costUsd": 50.3
+            }
+          ],
+          "peakEquityUsd": 1000,
+          "troughEquityUsd": 1000,
+          "maxDrawdownUsd": 0,
+          "dayKey": "2026-12-20",
+          "dayStartEquityUsd": 1000,
+          "paused": false,
+          "pauseReason": null,
+          "decisions": 2,
+          "goodDecisions": 0,
+          "lastDecision": {
+            "at": "2026-12-20T04:28:04.896Z",
+            "action": "PAPER_FILLED",
+            "reason": "DIP scan best ADA 24h -2.54% score 3.29 threshold -3.1% PAPER",
+            "symbol": "ADA",
+            "activityId": 7,
+            "strategyId": "STR-07-triangular-arbitrage"
+          },
+          "activityIds": [
+            6,
+            7
+          ],
+          "researchLog": [
+            {
+              "at": "2026-12-20T04:28:04.896Z",
+              "activityId": 7,
+              "activity": "Triangular arbitrage",
+              "strategyId": "STR-07-triangular-arbitrage",
+              "mode": "PAPER_RESEARCH",
+              "executed": false
+            },
+            {
+              "at": "2026-12-20T00:17:10.676Z",
+              "activityId": 6,
+              "activity": "Arbitrage CEX-DEX",
+              "strategyId": "STR-06-arbitrage-cex-dex",
+              "mode": "PAPER_RESEARCH",
+              "executed": false
+            }
+          ],
+          "archived": {
+            "trades": 0,
+            "realizedUsd": 0,
+            "legs": {}
+          }
+        },
+        {
+          "name": "SIMEON",
+          "kind": "TRIBE",
+          "arena": "B",
+          "strategy": "DIP",
+          "symbol": "BTC",
+          "thresholdPct": -3.1,
+          "startUsd": 1000,
+          "cashUsd": 1000,
+          "positions": [],
+          "peakEquityUsd": 1000,
+          "troughEquityUsd": 1000,
+          "maxDrawdownUsd": 0,
+          "dayKey": "2026-12-20",
+          "dayStartEquityUsd": 1000,
+          "paused": false,
+          "pauseReason": null,
+          "decisions": 2,
+          "goodDecisions": 0,
+          "lastDecision": {
+            "at": "2026-12-20T04:28:04.896Z",
+            "action": "HOLD",
+            "reason": "DIP scan best ADA score 2.54 inside threshold 3.1% — cash is a position",
+            "symbol": "BTC",
+            "activityId": 8,
+            "strategyId": "STR-08-flash-loans"
+          },
+          "activityIds": [
+            7,
+            8
+          ],
+          "researchLog": [
+            {
+              "at": "2026-12-20T04:28:04.896Z",
+              "activityId": 8,
+              "activity": "Flash loans",
+              "strategyId": "STR-08-flash-loans",
+              "mode": "PAPER_RESEARCH",
+              "executed": false
+            },
+            {
+              "at": "2026-12-20T00:17:10.676Z",
+              "activityId": 7,
+              "activity": "Triangular arbitrage",
+              "strategyId": "STR-07-triangular-arbitrage",
+              "mode": "PAPER_RESEARCH",
+              "executed": false
+            }
+          ],
+          "archived": {
+            "trades": 0,
+            "realizedUsd": 0,
+            "legs": {}
+          }
+        },
+        {
+          "name": "LEVI",
+          "kind": "TRIBE",
+          "arena": "B",
+          "strategy": "DIP",
+          "symbol": "ETH",
+          "thresholdPct": -3.1,
+          "startUsd": 1000,
+          "cashUsd": 1000,
+          "positions": [],
+          "peakEquityUsd": 1000,
+          "troughEquityUsd": 1000,
+          "maxDrawdownUsd": 0,
+          "dayKey": "2026-12-20",
+          "dayStartEquityUsd": 1000,
+          "paused": false,
+          "pauseReason": null,
+          "decisions": 2,
+          "goodDecisions": 0,
+          "lastDecision": {
+            "at": "2026-12-20T04:28:04.896Z",
+            "action": "HOLD",
+            "reason": "DIP scan best ADA score 2.54 inside threshold 3.1% — cash is a position",
+            "symbol": "ETH",
+            "activityId": 9,
+            "strategyId": "STR-09-yield-farming"
+          },
+          "activityIds": [
+            8,
+            9
+          ],
+          "researchLog": [
+            {
+              "at": "2026-12-20T04:28:04.896Z",
+              "activityId": 9,
+              "activity": "Yield farming",
+              "strategyId": "STR-09-yield-farming",
+              "mode": "PAPER_RESEARCH",
+              "executed": false
+            },
+            {
+              "at": "2026-12-20T00:17:10.676Z",
+              "activityId": 8,
+              "activity": "Flash loans",
+              "strategyId": "STR-08-flash-loans",
+              "mode": "PAPER_RESEARCH",
+              "executed": false
+            }
+          ],
+          "archived": {
+            "trades": 0,
+            "realizedUsd": 0,
+            "legs": {}
+          }
+        },
+        {
+          "name": "ISSACHAR",
+          "kind": "TRIBE",
+          "arena": "B",
+          "strategy": "MOMENTUM",
+          "symbol": "SOL",
+          "thresholdPct": 3.1,
+          "startUsd": 1000,
+          "cashUsd": 899.35,
+          "positions": [
+            {
+              "symbol": "LTC",
+              "qty": 2.2899015342340276,
+              "costUsd": 100.65
+            }
+          ],
+          "peakEquityUsd": 1000,
+          "troughEquityUsd": 995.77,
+          "maxDrawdownUsd": -4.23,
+          "dayKey": "2026-12-20",
+          "dayStartEquityUsd": 1000,
+          "paused": false,
+          "pauseReason": null,
+          "decisions": 2,
+          "goodDecisions": 0,
+          "lastDecision": {
+            "at": "2026-12-20T04:28:04.896Z",
+            "action": "HOLD",
+            "reason": "MOMENTUM scan best SOL score 0.03 inside threshold 3.1% — cash is a position",
+            "symbol": "SOL",
+            "activityId": 10,
+            "strategyId": "STR-10-liquidity-providing"
+          },
+          "activityIds": [
+            9,
+            10
+          ],
+          "researchLog": [
+            {
+              "at": "2026-12-20T04:28:04.896Z",
+              "activityId": 10,
+              "activity": "Liquidity providing",
+              "strategyId": "STR-10-liquidity-providing",
+              "mode": "PAPER_RESEARCH",
+              "executed": false
+            },
+            {
+              "at": "2026-12-20T00:17:10.676Z",
+              "activityId": 9,
+              "activity": "Yield farming",
+              "strategyId": "STR-09-yield-farming",
+              "mode": "PAPER_RESEARCH",
+              "executed": false
+            }
+          ],
+          "archived": {
+            "trades": 0,
+            "realizedUsd": 0,
+            "legs": {}
+          }
+        },
+        {
+          "name": "ZEBULUN",
+          "kind": "TRIBE",
+          "arena": "B",
+          "strategy": "DIP",
+          "symbol": "DOGE",
+          "thresholdPct": -4,
+          "startUsd": 1000,
+          "cashUsd": 1000,
+          "positions": [],
+          "peakEquityUsd": 1000,
+          "troughEquityUsd": 1000,
+          "maxDrawdownUsd": 0,
+          "dayKey": "2026-12-20",
+          "dayStartEquityUsd": 1000,
+          "paused": false,
+          "pauseReason": null,
+          "decisions": 2,
+          "goodDecisions": 0,
+          "lastDecision": {
+            "at": "2026-12-20T04:28:04.896Z",
+            "action": "HOLD",
+            "reason": "DIP scan best ADA score 2.54 inside threshold 4% — cash is a position",
+            "symbol": "DOGE",
+            "activityId": 11,
+            "strategyId": "STR-11-staking"
+          },
+          "activityIds": [
+            10,
+            11
+          ],
+          "researchLog": [
+            {
+              "at": "2026-12-20T04:28:04.896Z",
+              "activityId": 11,
+              "activity": "Staking",
+              "strategyId": "STR-11-staking",
+              "mode": "PAPER_RESEARCH",
+              "executed": false
+            },
+            {
+              "at": "2026-12-20T00:17:10.676Z",
+              "activityId": 10,
+              "activity": "Liquidity providing",
+              "strategyId": "STR-10-liquidity-providing",
+              "mode": "PAPER_RESEARCH",
+              "executed": false
+            }
+          ],
+          "archived": {
+            "trades": 0,
+            "realizedUsd": 0,
+            "legs": {}
+          }
+        },
+        {
+          "name": "JOSEPH",
+          "kind": "TRIBE",
+          "arena": "B",
+          "strategy": "MOMENTUM",
+          "symbol": "XRP",
+          "thresholdPct": 3.1,
+          "startUsd": 1000,
+          "cashUsd": 899.35,
+          "positions": [
+            {
+              "symbol": "LTC",
+              "qty": 2.2899015342340276,
+              "costUsd": 100.65
+            }
+          ],
+          "peakEquityUsd": 1000,
+          "troughEquityUsd": 995.77,
+          "maxDrawdownUsd": -4.23,
+          "dayKey": "2026-12-20",
+          "dayStartEquityUsd": 1000,
+          "paused": false,
+          "pauseReason": null,
+          "decisions": 2,
+          "goodDecisions": 0,
+          "lastDecision": {
+            "at": "2026-12-20T04:28:04.896Z",
+            "action": "HOLD",
+            "reason": "MOMENTUM scan best DOGE score -0.24 inside threshold 3.1% — cash is a position",
+            "symbol": "XRP",
+            "activityId": 12,
+            "strategyId": "STR-12-restaking"
+          },
+          "activityIds": [
+            11,
+            12
+          ],
+          "researchLog": [
+            {
+              "at": "2026-12-20T04:28:04.896Z",
+              "activityId": 12,
+              "activity": "Restaking",
+              "strategyId": "STR-12-restaking",
+              "mode": "PAPER_RESEARCH",
+              "executed": false
+            },
+            {
+              "at": "2026-12-20T00:17:10.676Z",
+              "activityId": 11,
+              "activity": "Staking",
+              "strategyId": "STR-11-staking",
+              "mode": "PAPER_RESEARCH",
+              "executed": false
+            }
+          ],
+          "archived": {
+            "trades": 0,
+            "realizedUsd": 0,
+            "legs": {}
+          }
+        },
+        {
+          "name": "BENJAMIN",
+          "kind": "TRIBE",
+          "arena": "B",
+          "strategy": "DIP",
+          "symbol": "LTC",
+          "thresholdPct": -3.1,
+          "startUsd": 1000,
+          "cashUsd": 1000,
+          "positions": [],
+          "peakEquityUsd": 1000,
+          "troughEquityUsd": 1000,
+          "maxDrawdownUsd": 0,
+          "dayKey": "2026-12-20",
+          "dayStartEquityUsd": 1000,
+          "paused": false,
+          "pauseReason": null,
+          "decisions": 2,
+          "goodDecisions": 0,
+          "lastDecision": {
+            "at": "2026-12-20T04:28:04.896Z",
+            "action": "HOLD",
+            "reason": "DIP scan best ADA score 2.54 inside threshold 3.1% — cash is a position",
+            "symbol": "LTC",
+            "activityId": 13,
+            "strategyId": "STR-13-lending"
+          },
+          "activityIds": [
+            12,
+            13
+          ],
+          "researchLog": [
+            {
+              "at": "2026-12-20T04:28:04.896Z",
+              "activityId": 13,
+              "activity": "Lending",
+              "strategyId": "STR-13-lending",
+              "mode": "PAPER_RESEARCH",
+              "executed": false
+            },
+            {
+              "at": "2026-12-20T00:17:10.676Z",
+              "activityId": 12,
+              "activity": "Restaking",
+              "strategyId": "STR-12-restaking",
+              "mode": "PAPER_RESEARCH",
+              "executed": false
+            }
+          ],
+          "archived": {
+            "trades": 0,
+            "realizedUsd": 0,
+            "legs": {}
+          }
+        }
+      ],
+      "trades": [
+        {
+          "id": "PAPER-12",
+          "at": "2026-12-20T04:28:04.896Z",
+          "bot": "MANASSEH",
+          "arena": "B",
+          "symbol": "ADA",
+          "side": "PAPER_BUY",
+          "usd": 50,
+          "activityId": 4,
+          "strategyId": "STR-04-dca",
+          "fillPrice": 0.131168,
+          "priceSource": "CoinGecko",
+          "priceUpdatedAt": "2026-12-20T04:27:19.000Z",
+          "change24h": -2.54,
+          "feeUsd": 0.15,
+          "slippageUsd": 0.1,
+          "gasUsd": 0.05,
+          "netPnlUsd": null,
+          "reason": "DIP scan best ADA 24h -2.54% score 3.29 threshold -3.1% PAPER",
+          "expectedMovePct": 1.98,
+          "status": "PAPER_FILLED"
+        },
+        {
+          "id": "PAPER-10",
+          "at": "2026-12-20T00:17:10.676Z",
+          "bot": "JOSEPH",
+          "arena": "B",
+          "symbol": "LTC",
+          "side": "PAPER_BUY",
+          "usd": 100,
+          "activityId": 30,
+          "strategyId": "STR-30-bot-trading",
+          "fillPrice": 43.67,
+          "priceSource": "CoinGecko",
+          "priceUpdatedAt": "2026-12-20T00:16:26.000Z",
+          "change24h": 4.27,
+          "feeUsd": 0.3,
+          "slippageUsd": 0.3,
+          "gasUsd": 0.05,
+          "netPnlUsd": null,
+          "reason": "MOMENTUM scan best LTC 24h 4.27% score 4.27 threshold 3.1% PAPER",
+          "expectedMovePct": 2.56,
+          "status": "PAPER_FILLED"
+        },
+        {
+          "id": "PAPER-9",
+          "at": "2026-12-20T00:17:10.676Z",
+          "bot": "ISSACHAR",
+          "arena": "B",
+          "symbol": "LTC",
+          "side": "PAPER_BUY",
+          "usd": 100,
+          "activityId": 30,
+          "strategyId": "STR-30-bot-trading",
+          "fillPrice": 43.67,
+          "priceSource": "CoinGecko",
+          "priceUpdatedAt": "2026-12-20T00:16:26.000Z",
+          "change24h": 4.27,
+          "feeUsd": 0.3,
+          "slippageUsd": 0.3,
+          "gasUsd": 0.05,
+          "netPnlUsd": null,
+          "reason": "MOMENTUM scan best LTC 24h 4.27% score 4.27 threshold 3.1% PAPER",
+          "expectedMovePct": 2.56,
+          "status": "PAPER_FILLED"
+        },
+        {
+          "id": "PAPER-8",
+          "at": "2026-12-20T00:17:10.676Z",
+          "bot": "NAPHTALI",
+          "arena": "B",
+          "symbol": "LTC",
+          "side": "PAPER_BUY",
+          "usd": 100,
+          "activityId": 30,
+          "strategyId": "STR-30-bot-trading",
+          "fillPrice": 43.67,
+          "priceSource": "CoinGecko",
+          "priceUpdatedAt": "2026-12-20T00:16:26.000Z",
+          "change24h": 4.27,
+          "feeUsd": 0.3,
+          "slippageUsd": 0.3,
+          "gasUsd": 0.05,
+          "netPnlUsd": null,
+          "reason": "MOMENTUM scan best LTC 24h 4.27% score 5.02 threshold 3.1% PAPER",
+          "expectedMovePct": 3.01,
+          "status": "PAPER_FILLED"
+        },
+        {
+          "id": "PAPER-7",
+          "at": "2026-12-20T00:17:10.676Z",
+          "bot": "GAD",
+          "arena": "B",
+          "symbol": "DOGE",
+          "side": "PAPER_BUY",
+          "usd": 100,
+          "activityId": 30,
+          "strategyId": "STR-30-bot-trading",
+          "fillPrice": 0.04994888,
+          "priceSource": "CoinGecko",
+          "priceUpdatedAt": "2026-12-20T00:16:35.000Z",
+          "change24h": 4.03,
+          "feeUsd": 0.3,
+          "slippageUsd": 0.3,
+          "gasUsd": 0.05,
+          "netPnlUsd": null,
+          "reason": "MOMENTUM scan best DOGE 24h 4.03% score 4.78 threshold 4% PAPER",
+          "expectedMovePct": 2.87,
+          "status": "PAPER_FILLED"
+        },
+        {
+          "id": "PAPER-6",
+          "at": "2026-12-20T00:17:10.676Z",
+          "bot": "JUDAH",
+          "arena": "B",
+          "symbol": "LTC",
+          "side": "PAPER_BUY",
+          "usd": 100,
+          "activityId": 30,
+          "strategyId": "STR-30-bot-trading",
+          "fillPrice": 43.67,
+          "priceSource": "CoinGecko",
+          "priceUpdatedAt": "2026-12-20T00:16:26.000Z",
+          "change24h": 4.27,
+          "feeUsd": 0.3,
+          "slippageUsd": 0.3,
+          "gasUsd": 0.05,
+          "netPnlUsd": null,
+          "reason": "MOMENTUM scan best LTC 24h 4.27% score 4.27 threshold 3.1% PAPER",
+          "expectedMovePct": 2.56,
+          "status": "PAPER_FILLED"
+        }
+      ]
+    }
+  },
+  "note": "Local evidence tick; server Blobs ledger untouched. Winner = first team to $2,000 PAPER; leader meanwhile is scored P&L."
+}

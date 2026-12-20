@@ -129,13 +129,13 @@ function GoldenCrown({ gem, accent = '#38bdf8', y = 0, design = 'royal' }: { gem
     <g className="mti6-golden-crown" transform={y ? `translate(0 ${y})` : undefined}>
       <path d="M70 30 L76 6 L90 22 L100 2 L110 22 L124 6 L130 30 q-30 9 -60 0 Z"
         style={vf('--mti6-bot-crown', '#f5c542')} stroke="#8a6d1f" strokeWidth={1.8} strokeLinejoin="round" />
-      <path d="M70 30 q30 9 60 0 l-2 8 q-28 8 -56 0 Z" fill="#e8b64c" stroke="#8a6d1f" strokeWidth={1.5} />
-      <circle cx="76" cy="6" r="3.5" fill="#f5c542" stroke="#8a6d1f" />
-      <circle cx="100" cy="2" r="4" fill="#f5c542" stroke="#8a6d1f" />
-      <circle cx="124" cy="6" r="3.5" fill="#f5c542" stroke="#8a6d1f" />
+      <path d="M70 30 q30 9 60 0 l-2 8 q-28 8 -56 0 Z" style={vf('--mti6-bot-crown', '#e8b64c')} stroke="#8a6d1f" strokeWidth={1.5} />
+      <circle cx="76" cy="6" r="3.5" style={vf('--mti6-bot-crown', '#f5c542')} stroke="#8a6d1f" />
+      <circle cx="100" cy="2" r="4" style={vf('--mti6-bot-crown', '#f5c542')} stroke="#8a6d1f" />
+      <circle cx="124" cy="6" r="3.5" style={vf('--mti6-bot-crown', '#f5c542')} stroke="#8a6d1f" />
       <circle cx="82" cy="28" r="4.5" style={vf('--mti6-bot-crown-jewel', gem)} stroke="#8a6d1f" strokeWidth={1.2} />
       <circle cx="100" cy="24" r="5.5" style={vf('--mti6-bot-crown-jewel', gem)} stroke="#8a6d1f" strokeWidth={1.2} />
-      <circle cx="118" cy="28" r="4.5" fill={accent} stroke="#8a6d1f" strokeWidth={1.2} />
+      <circle cx="118" cy="28" r="4.5" style={vf('--mti6-bot-crown-jewel', accent)} stroke="#8a6d1f" strokeWidth={1.2} />
       <circle cx="98.2" cy="22.2" r="1.4" fill="#ffffff" />
       <circle cx="91" cy="33" r="2.4" fill="#ffffff" stroke="#8a6d1f" />
       <circle cx="109" cy="33" r="2.4" fill="#ffffff" stroke="#8a6d1f" />
