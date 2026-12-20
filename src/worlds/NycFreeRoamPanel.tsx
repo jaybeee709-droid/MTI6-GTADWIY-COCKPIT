@@ -24,6 +24,7 @@ import {
 import { NYC_LANDMARKS, PUBLIC_FEED_ENTRIES } from '../world-landmarks-feeds';
 import { WorldFeedsPanel } from './WorldFeedsPanel';
 import { WorldZoomPanel } from './WorldZoomPanel';
+import { UltraHdEarthPanel } from './UltraHdEarthPanel';
 import {
   LandmarkCard, LiveFeedCard, PhotoCredit, ReadBtn, bigBtn, cardBox,
   speak, stopSpeaking, verifiedPhoto,
@@ -313,6 +314,7 @@ export const NycFreeRoamPanel: React.FC<{ roster?: FreeRoamBot[] }> = ({ roster 
           ))}
           <LiveFeedCard entry={null} />
           <WorldFeedsPanel />
+          <UltraHdEarthPanel />
           <WorldZoomPanel />
         </div>
       )}

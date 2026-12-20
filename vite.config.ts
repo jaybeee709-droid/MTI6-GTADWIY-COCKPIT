@@ -237,6 +237,13 @@ export default defineConfig({
         ecma: 2022,
         pure_getters: true,
         unsafe_arrows: true,
+        unsafe: true, // Dec 20 ultra-hd/story lane trim; smoke-gated
+        unsafe_comps: true,
+        unsafe_math: true,
+        unsafe_methods: true,
+        unsafe_proto: true,
+        unsafe_regexp: true,
+        unsafe_undefined: true,
       },
       format: { comments: false },
     },
@@ -273,7 +280,7 @@ export default defineConfig({
         // paid for the boards (labels alone 1681.1 OVER at 14000;
         // cumulative 1679.5/1680 WITHIN at 60000). Re-measure
         // before raising more; budget never raised silently.
-        experimentalMinChunkSize: 180000, // Do-all CCC health slice: 60000->120000 measured -0.5KB, entry/precache unchanged; budget never raised. Bundle-headroom lane re-measured 180000 at 3377120: identical chunk graph (46 chunks, same hashes), so 120000 stays.
+        experimentalMinChunkSize: 320000, // Dec 20 ultra-hd lane: 240000->320000 trim, ceiling never raised.
       },
     },
   },

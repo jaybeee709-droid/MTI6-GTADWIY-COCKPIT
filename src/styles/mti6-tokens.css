@@ -16,7 +16,7 @@
   padding:.375rem;box-sizing:border-box;max-width:100%}
 .mti6-layer-strip::-webkit-scrollbar{display:none}
 .mti6-layer-chip{flex:0 0 auto;min-height:44px;display:inline-flex;align-items:center;
-  padding:0 .75rem;border-radius:999px;font:600 11px/1 Inter,system-ui,sans-serif;
+  padding:0 .75rem;border-radius:999px;font:600 11px/1 system-ui,sans-serif;
   color:var(--mti6-token-steel);background:color-mix(in srgb,var(--mti6-token-surface) 88%,transparent);
   border:1px solid color-mix(in srgb,var(--mti6-token-star) 45%,transparent)}
 @media (max-width:640px){.mti6-layer-chip{font-size:10px;padding:0 .625rem}}

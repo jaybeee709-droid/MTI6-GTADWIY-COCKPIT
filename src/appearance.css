@@ -319,8 +319,12 @@ button[aria-label='STAR Orb'][data-orb-state='idle'] {
  * remapped — meaning stays true. ---- */
 html[data-mti6-design-screens='on'] [class*='bg-[#050505]' i] { background-color: var(--mti6-bg) !important; }
 html[data-mti6-design-screens='on'] [class*='bg-[#0a0a0a]' i],
+html[data-mti6-design-screens='on'] [class*='bg-[#0b0b0b]' i],
 html[data-mti6-design-screens='on'] [class*='bg-[#101010]' i] { background-color: var(--mti6-surface) !important; }
-html[data-mti6-design-screens='on'] [class*='bg-[#151515]' i] { background-color: var(--mti6-surface2) !important; }
+html[data-mti6-design-screens='on'] [class*='bg-[#151515]' i],
+html[data-mti6-design-screens='on'] [class*='bg-[#0e1834]' i],
+html[data-mti6-design-screens='on'] [class*='bg-[#0b1226]' i] { background-color: var(--mti6-surface2) !important; }
+html[data-mti6-design-screens='on'] [class*='border-[#2a2a3a]' i] { border-color: var(--mti6-border) !important; }
 html[data-mti6-design-screens='on'] [class*='bg-[#202020]' i] { background-color: var(--mti6-border) !important; }
 html[data-mti6-design-screens='on'] [class*='text-[#b8b8b8]' i] { color: var(--mti6-muted) !important; }
 html[data-mti6-design-screens='on'] [class*='text-white'] { color: var(--mti6-text) !important; }

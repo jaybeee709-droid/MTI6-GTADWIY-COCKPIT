@@ -138,7 +138,8 @@ export function RegionalVoiceInspectionPanel() {
                 style={{ cursor: 'grab', fontWeight: 900, padding: '8px 0' }}
                 onPointerDown={(ev) => { drag.current = { id: w.entityId, dx: ev.clientX - w.x, dy: ev.clientY - w.y }; }}
                 onPointerMove={(ev) => { if (drag.current?.id === w.entityId) patchWin(w.entityId, { x: Math.max(0, Math.min(120, ev.clientX - drag.current.dx)), y: ev.clientY - drag.current.dy }); }}
-                onPointerUp={() => { drag.current = null; }}>
+                onPointerUp={() => { drag.current = null; }}
+                onKeyDown={(ev) => { if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') { ev.preventDefault(); patchWin(w.entityId, { x: Math.max(0, Math.min(120, w.x + (ev.key === 'ArrowRight' ? 12 : -12))) }); } }}>
                 ⠿ {e.icon} {e.name} [{e.status}]{w.pinned ? ' 📌' : ''}
               </div>
               <div>

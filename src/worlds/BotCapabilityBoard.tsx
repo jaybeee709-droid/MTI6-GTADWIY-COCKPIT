@@ -87,7 +87,7 @@ export const BotCapabilityBoard: React.FC = () => {
           className={`shrink-0 rounded-xl border p-2 text-center ${presenter === 'star' ? 'border-[#8B5CFF] bg-[#8B5CFF]/15' : 'border-white/10 bg-[#151515]'}`}>
           <StarFigure size={74} />
           <span className="block font-mono text-[10px] font-bold text-white">STAR</span>
-          <span className="block font-mono text-[8px] text-[#B8B8B8]">body with a face</span>
+          <span className="block font-mono text-[10px] text-[#B8B8B8]">body with a face</span>
         </button>
         {TRIBE_PRINCIPALS.map((p) => (
           <button key={p.id} type="button" onClick={() => setPresenter(p.id)}
