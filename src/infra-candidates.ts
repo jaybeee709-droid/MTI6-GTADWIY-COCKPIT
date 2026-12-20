@@ -1,17 +1,17 @@
-/* Infrastructure candidates — CesiumJS / Temporal / Earth View /
- * Mappls EarthView / InterServer, placed smartly in the existing
- * architecture. Catalog + prototype seam only: nothing installed,
+/* Infrastructure candidates — CesiumJS (+ satellite intelligence
+ * features) / InterServer, placed smartly in the existing
+ * architecture. Owner ruling Dec 20: no extra workflow-engine or
+ * satellite-app candidate — CesiumJS only, satellite features kept
+ * in-app. Catalog + prototype seam only: nothing installed,
  * deployed, purchased or connected. Cesium (Apache-2.0 library) is
  * the proposed Ultra-HD globe renderer; imagery/ion is a separate
  * licensed service, NOT_CONNECTED until the owner connects it.
- * Temporal is evaluated locally first — never two workflow engines.
  * InterServer is paid (published $3/slice, no free trial, card
  * acceptance unverified) — owner tap only. CAN_EXECUTE=false. */
 export const INFRA_CANDIDATES_CAN_EXECUTE = false as const;
 
 export type CandidateStatus =
-  | 'PROTOTYPE_SEAM' | 'EVALUATE_LOCAL' | 'REFERENCE_KEYLESS'
-  | 'OPTIONAL_LOW' | 'OWNER_GATED_PAID';
+  | 'PROTOTYPE_SEAM' | 'OWNER_GATED_PAID';
 export interface InfraCandidate {
   id: string; name: string; role: string; priority: string;
   status: CandidateStatus; access: string; budget: string;
@@ -20,10 +20,7 @@ export interface InfraCandidate {
 /* Rows: id|name|role|priority|status|access|budget|fallback|next */
 const ROWS = [
  'cesiumjs|🌐 CesiumJS|Proposed primary 3D Ultra-HD globe renderer, all map screens|HIGHEST|PROTOTYPE_SEAM|Library Apache-2.0 free; ion imagery separate, community=noncommercial only|Imagery tile requests + licensing quota|Existing globe + keyless Esri/OSM tiles, then NO_DATA|Prototype seam here; owner connects licensed imagery later',
- 'temporal|⭐ Temporal|STAR mission scheduling, checkpoints, recovery|HIGH|EVALUATE_LOCAL|Local dev server free; cloud/self-host owner decision|Workflow operations + storage|Existing mission queue + failover sim, then NO_DATA|Test locally vs lightweight queue; one workflow engine only',
- 'earth-view|🛰️ Earth View (NASA)|Satellite imagery + environmental reference|HIGH|REFERENCE_KEYLESS|NASA GIBS keyless, attribution required; Blue Marble static composite, never live|Imagery freshness + source timestamps|Existing keyless feeds (EONET/USGS/NOAA), then NO_DATA|Catalog layers/timelines; never replace cockpit architecture',
- 'mappls-earthview|🗺️ Mappls EarthView|Optional embeddable geographic viewer|LOW|OPTIONAL_LOW|Invite-only beta, key after approval, pricing unpublished, logo attribution mandatory|Embed quota UNKNOWN|Cesium seam / existing globe, then NO_DATA|Reference only until terms verified',
- 'interserver|🖥️ InterServer VPS|Future persistent STAR/bot compute|MEDIUM|OWNER_GATED_PAID|Paid, no free trial/money-back; Cash App card acceptance unverified|Fixed monthly hosting + extras|Railway/Render existing slots, then NO_DATA|1 slice probe, 2 workers, 4 Temporal core; owner buys after measuring, never auto',
+ 'interserver|🖥️ InterServer VPS|Future persistent STAR/bot compute|MEDIUM|OWNER_GATED_PAID|Paid, no free trial/money-back; Cash App card acceptance unverified|Fixed monthly hosting + extras|Railway/Render existing slots, then NO_DATA|1 slice probe, 2 workers, 4 mission core; owner buys after measuring, never auto',
 ];
 export const INFRA_CANDIDATES: InfraCandidate[] = ROWS.map(r => {
   const [id, name, role, priority, status, access, budget, fallback, next] = r.split('|');
@@ -37,25 +34,34 @@ export const searchCandidates = (q: string): InfraCandidate[] => {
     `${c.name} ${c.role} ${c.status}`.toLowerCase().includes(s)) : INFRA_CANDIDATES;
 };
 
-/* Temporal workflow families (design only, none running). */
-export const TEMPORAL_WORKFLOWS = [
-  'STAR command missions', 'Tribe worker assignments', 'Geographic research',
-  'Provider discovery', 'API quota monitoring', 'Failed-task recovery',
-  'Worker reassignment', 'Data verification', 'Scheduled World Engine updates',
-  'Infrastructure health checks',
-] as const;
-
 /* Cesium globe modes over the one shared Ultra-HD Earth. */
 export const CESIUM_GLOBE_MODES = [
   'Orbital Earth', 'Satellite', 'Terrain', 'City', 'Drone',
   'Intelligence', 'Crypto', 'Earnings', 'Free Roam',
 ] as const;
 
-/* Earth View satellite-intelligence catalog entries. */
-export const EARTH_VIEW_LAYERS = [
-  'NASA imagery', 'MODIS', 'VIIRS', 'Image timelines', 'Historical comparison',
-  'Environmental overlays', 'Earthquake overlays', 'Source timestamps',
-] as const;
+/* Satellite intelligence features (catalogued from satellite apps,
+ * kept in-app — no satellite-app candidate). Rows:
+ * id|label|placement|truth. Placement = where it sits in MTI6;
+ * truth = honest backing today, never claimed live/connected. */
+const SAT_ROWS = [
+ 'nasa-gibs|🛰️ NASA GIBS imagery|Ultra-HD Earth imagery layer|KEYLESS_REFERENCE',
+ 'modis|🌍 MODIS daily imagery|Ultra-HD Earth satellite card|KEYLESS_REFERENCE',
+ 'viirs|🌃 VIIRS day/night lights|Night Earth mode + satellite card|KEYLESS_REFERENCE',
+ 'blue-marble|🔵 Blue Marble base|Orbital Earth backdrop|STATIC_COMPOSITE',
+ 'timelines|🕰️ Image timelines + date picker|Satellite card date control|NOT_CONNECTED',
+ 'historical|↔️ Historical before/after compare|Satellite card compare slider|NOT_CONNECTED',
+ 'environment|🌫️ Environmental overlays|Earth layers: weather/alerts|EXISTING_FEEDS',
+ 'earthquakes|🌐 Earthquake overlays|Earth alerts + Live Feeds USGS|EXISTING_FEEDS',
+ 'regional|🔎 Regional satellite analysis|Inspection window for a place|NOT_CONNECTED',
+ 'freshness|🏷️ Source timestamps + freshness|Every imagery label|LOCAL_RULE',
+ 'opacity|🎚️ Layer opacity + attribution|Earth layers strip|LOCAL_RULE',
+ 'sentinel-landsat|🛰️ Sentinel / Landsat / NOAA GOES|Satellite card provider list|NOT_CONNECTED',
+];
+export interface SatelliteFeature { id: string; label: string; placement: string; truth: string }
+export const SATELLITE_INTELLIGENCE_FEATURES: SatelliteFeature[] =
+  SAT_ROWS.map(r => { const [id, label, placement, truth] = r.split('|');
+    return { id, label, placement, truth }; });
 
 /* InterServer published slices (base price, checkout total unverified)
  * and proposed VPS roles — roles, not purchases. */
@@ -74,7 +80,7 @@ export const VPS_ASSIGNMENTS = [
 export const INFRA_ROADMAP = [
   '1 CesiumJS prototype seam (existing Globe untouched)',
   '2 Geographic provider + quota registry (NASA/Overture/OSM/licensed)',
-  '3 STAR mission persistence (Temporal local vs lightweight queue)',
+  '3 STAR mission persistence (existing lightweight queue + failover)',
   '4 Provider failover + recovery (missions survive interruptions)',
   '5 Independent VPS evaluation (InterServer only after measuring)',
   '6 GTADWIY Free Roam on the geographic foundation',
@@ -84,7 +90,7 @@ export const INFRA_CANDIDATE_RULES = [
   'Catalog/seam only — nothing installed, deployed, purchased or connected',
   'Cesium library ≠ Cesium ion imagery: separate license and quota',
   'Satellite imagery is dated, never live footage; freshness labelled',
-  'Temporal needs durable storage + workers; one workflow engine only',
+  'Satellite features stay in-app; no satellite-app candidate',
   'Another account on one provider is not disaster recovery',
   'Quota Governor conserves before limits; exhausted = degraded, honest',
   'Paid/keyed steps are owner tap only; CAN_EXECUTE=false',
@@ -113,9 +119,8 @@ export async function loadCesiumPrototype(ownerEnabled: boolean): Promise<Cesium
 export const infraCandidateCounts = () => ({
   candidates: INFRA_CANDIDATES.length,
   connected: 0,
-  workflows: TEMPORAL_WORKFLOWS.length,
   globeModes: CESIUM_GLOBE_MODES.length,
-  earthLayers: EARTH_VIEW_LAYERS.length,
+  satelliteFeatures: SATELLITE_INTELLIGENCE_FEATURES.length,
   vpsRoles: VPS_ASSIGNMENTS.length,
   roadmapSteps: INFRA_ROADMAP.length,
 });

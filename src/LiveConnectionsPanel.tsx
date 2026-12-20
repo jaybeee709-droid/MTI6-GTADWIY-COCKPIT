@@ -8,7 +8,7 @@ import { CONNECTION_ENCYCLOPEDIA, ENCYCLOPEDIA_DOMAINS, searchEncyclopedia } fro
 import { WIRELESS_CATEGORIES, WIRELESS_LABELS, selectWireless } from './wireless-encyclopedia';
 import { ROTATION_FUNCTIONS, governorDecision, governorRegistry, loadRotation, saveRotation, recordUse, recordLimitHit, type RotationState } from './api-rotation';
 import { UNIVERSAL_FAMILIES, UNIVERSAL_FILTERS, selectUniversal, universalCounts, WIRELESS_KEYLESS_WIRED, WIRELESS_SIGNUP_QUEUE, KEYLESS_CATALOGS, ACCESS_LABELS, STATUS_LABELS } from './universal-connection-encyclopedia';
-import { INFRA_CANDIDATES, TEMPORAL_WORKFLOWS, CESIUM_GLOBE_MODES, EARTH_VIEW_LAYERS, INTERSERVER_SLICES, VPS_ASSIGNMENTS, INFRA_ROADMAP, infraCandidateCounts } from './infra-candidates';
+import { INFRA_CANDIDATES, CESIUM_GLOBE_MODES, SATELLITE_INTELLIGENCE_FEATURES, INTERSERVER_SLICES, VPS_ASSIGNMENTS, INFRA_ROADMAP, infraCandidateCounts } from './infra-candidates';
 
 /* 🔌 Live Connections — sockets (tap to connect), DEX search/trending/
  * yields, prediction markets, per-screen function map, API shopping
@@ -261,7 +261,7 @@ export function LiveConnectionsPanel() {
           Today {b.todayAllowance==null?'?':b.todayAllowance.toFixed(1)} · {rotChoice.period} {b.periodAllowance==null?'?':b.periodAllowance.toFixed(1)} · left {b.periodRemaining==null?'?':b.periodRemaining.toFixed(1)} · {b.daysLeftInMonth}d left</p>
         </article>))}
       </div>
-      <h3 style={h3}>🧩 Infrastructure candidates — Cesium · Temporal · Earth View · Mappls · InterServer</h3>
+      <h3 style={h3}>🧩 Infrastructure candidates — CesiumJS + satellite intelligence · InterServer</h3>
       <p style={{color:'#B8B8B8',marginTop:0}}>{infraCandidateCounts().candidates} candidates · {infraCandidateCounts().connected} connected — catalog + prototype seam only, nothing installed/bought. Paid/keyed steps your tap.</p>
       <div style={grid}>
         {INFRA_CANDIDATES.map(c=>(<article key={c.id} style={card}><strong>{c.name}</strong>
@@ -269,8 +269,7 @@ export function LiveConnectionsPanel() {
           <p style={{margin:'6px 0',fontSize:15}}>{c.role}<br/><span style={{color:'#9aa4b2',fontSize:13}}>{c.access}<br/>Budget: {c.budget}<br/>Fallback: {c.fallback}<br/>Next: {c.next}</span></p></article>))}
       </div>
       <p style={{fontSize:15,lineHeight:1.6}}>🌐 Cesium modes: {CESIUM_GLOBE_MODES.join(' · ')}<br/>
-      ⭐ Temporal workflows: {TEMPORAL_WORKFLOWS.join(' · ')}<br/>
-      🛰️ Earth View: {EARTH_VIEW_LAYERS.join(' · ')}<br/>
+      🛰️ Satellite intelligence ({SATELLITE_INTELLIGENCE_FEATURES.length}, in Ultra-HD Earth): {SATELLITE_INTELLIGENCE_FEATURES.map(f=>f.label).join(' · ')}<br/>
       🖥️ InterServer published: {INTERSERVER_SLICES.map(s=>`${s.slices} slice ${s.ramGb}GB/${s.ssdGb}GB $${s.usdMonth}/mo`).join(' · ')} (checkout unverified)<br/>
       {VPS_ASSIGNMENTS.join(' · ')}<br/>{INFRA_ROADMAP.join(' → ')}</p>
     </div>
