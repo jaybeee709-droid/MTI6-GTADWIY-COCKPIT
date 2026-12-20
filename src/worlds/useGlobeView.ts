@@ -11,7 +11,7 @@ export function useGlobeView() {
   const readViewSel = (): ViewSel => {
     try {
       const raw = localStorage.getItem(MAP_VIEW_SEL_KEY);
-      if (!raw) return { base: 'streets', terrain: 'off', lens: 'world', night: true, places: false, flights: false, weather: false, cameras: false, quakes: false, disasters: false, streams: false, timeTravel: false, cinematic: false, simTime: null, tilt: 0, yaw: 0 };
+      if (!raw) return { base: 'satellite', terrain: 'hillshade', lens: 'world', night: true, places: false, flights: false, weather: false, cameras: true, quakes: false, disasters: false, streams: false, timeTravel: false, cinematic: false, simTime: null, tilt: 0, yaw: 0 };
       const parsed = JSON.parse(raw) as Partial<{ base: string; terrain: string; lens: string; night: unknown; places: unknown; flights: unknown; weather: unknown; cameras: unknown; quakes: unknown; disasters: unknown; streams: unknown; timeTravel: unknown; cinematic: unknown; simTime: unknown; tilt: unknown; yaw: unknown }>;
       return {
         base: parsed.base === 'satellite' || parsed.base === 'floor' ? (parsed.base as MapBaseStyle) : 'streets',
@@ -29,7 +29,7 @@ export function useGlobeView() {
         flights: parsed.flights === true,
         weather: parsed.weather === true,
         // v233 — cameras + quakes, off by default.
-        cameras: parsed.cameras === true,
+        cameras: parsed.cameras === false ? false : true, // Ultra-HD flagship: public cameras on unless owner turned off
         quakes: parsed.quakes === true,
         // v234 — disasters, off by default.
         disasters: parsed.disasters === true,
@@ -46,7 +46,7 @@ export function useGlobeView() {
         yaw: typeof parsed.yaw === 'number' && Number.isFinite(parsed.yaw) ? ((parsed.yaw % 360) + 360) % 360 : 0,
       };
     } catch {
-      return { base: 'streets', terrain: 'off', lens: 'world', night: true, places: false, flights: false, weather: false, cameras: false, quakes: false, disasters: false, streams: false, timeTravel: false, cinematic: false, simTime: null, tilt: 0, yaw: 0 };
+      return { base: 'satellite', terrain: 'hillshade', lens: 'world', night: true, places: false, flights: false, weather: false, cameras: true, quakes: false, disasters: false, streams: false, timeTravel: false, cinematic: false, simTime: null, tilt: 0, yaw: 0 };
     }
   };
 

@@ -17,8 +17,8 @@ check('photorealistic/street-reality NOT_CONNECTED, never claimed',
 check('satellite keyless tiles labelled never-live',
   m.mapModeById('ultra-hd-satellite').truth === 'KEYLESS_TILES'
   && m.ULTRA_HD_RULES.some(r => r.includes('never live footage')));
-check('layers 15 with honest truth, buildings NOT_CONNECTED',
-  m.EARTH_LAYERS.length === 15
+check('layers 16 with honest truth, buildings NOT_CONNECTED',
+  m.EARTH_LAYERS.length === 16
   && m.EARTH_LAYERS.find(l => l.id === 'buildings').truth === 'NOT_CONNECTED'
   && m.EARTH_LAYERS.find(l => l.id === 'imagery').defaultOn === true);
 check('quality profiles smart/maximum/cinematic', m.QUALITY_PROFILES.length === 3);
@@ -60,4 +60,6 @@ localStorage.setItem(m.ULTRA_HD_KEY, '{broken');
 check('corrupt storage -> flagship default, never crash', m.loadEarth().modeId === 'ultra-hd-everything');
 check('self-check violations empty', m.ultraHdViolations().length === 0);
 check('CAN_EXECUTE false', m.ULTRA_HD_CAN_EXECUTE === false);
+check('public cameras + NPC life default on, honest truths', m.defaultEarth().layers['public-cameras']===true && m.defaultEarth().layers['simulated-life']===true && m.PUBLIC_CAMERA_SOURCES.length>=9 && m.PUBLIC_CAMERA_SOURCES.some(c=>c.truth==='AGREEMENT_REQUIRED'));
+check('camera freshness LIVE/STALE/NO_DATA', m.cameraFreshness(Date.now(),Date.now(),5)==='LIVE' && m.cameraFreshness(Date.now()-86400000,Date.now(),5)==='STALE' && m.cameraFreshness(0,Date.now(),5)==='NO_DATA');
 finish(report());

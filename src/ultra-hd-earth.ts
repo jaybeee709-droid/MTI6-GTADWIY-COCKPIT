@@ -67,7 +67,8 @@ const LAYER_ROWS = [
  'transit|🚉 Transit|LIVE_WHEN_CONNECTED|0', 'businesses|🏢 Businesses|LOCAL|1',
  'earnings|💰 Earnings|LOCAL|0', 'tribes|🤖 Tribes|LOCAL|0',
  'knowledge|📚 Knowledge|LOCAL|1', 'labels|🏷️ Labels|LOCAL|1',
- 'simulated-life|🚶 Simulated Life|SIMULATED|0',
+ 'simulated-life|🚶 Simulated Life (NPCs)|SIMULATED|1',
+ 'public-cameras|📹 Public Cameras|KEYLESS_TILES|1',
 ];
 export const EARTH_LAYERS: EarthLayer[] = LAYER_ROWS.map(r => {
   const [id, label, truth, on] = r.split('|');
@@ -234,6 +235,26 @@ export const VEHICLE_PROFILES: { id: string; label: string; controls: string }[]
   ['boat', '🚤 Boat', 'Throttle · steering · reverse'],
 ].map(([id, label, controls]) => ({ id, label, controls }));
 
+/* Public agency cameras only — every street on Earth has no
+ * camera; coverage is where agencies publish. LIVE only with a
+ * fresh measured timestamp; stills labelled LIVE_STILL with
+ * cadence; stale shown STALE; agreement/key sources never
+ * scraped. No face/plate ID, no tracking people. */
+export type CameraTruth='LIVE_STILL'|'NEAR_REALTIME'|'STALE'|'STREET_PHOTO'|'AGREEMENT_REQUIRED'|'KEY_REQUIRED'|'NOT_CONNECTED';
+export interface CameraSource{id:string;label:string;area:string;truth:CameraTruth;cadence:string;url:string}
+export const PUBLIC_CAMERA_SOURCES:CameraSource[]=[
+ {id:'nyc-speeds',label:'NYC DOT Traffic Speeds',area:'New York City arterials',truth:'NEAR_REALTIME',cadence:'sensor feed; STALE if data_as_of old',url:'https://data.cityofnewyork.us/resource/i4gi-tjb9.json'},
+ {id:'caltrans',label:'Caltrans CCTV',area:'California highways',truth:'LIVE_STILL',cadence:'stills 1-60 min per camera',url:'https://cwwp2.dot.ca.gov/data/d7/cctv/cctvStatusD07.json'},
+ {id:'tfl',label:'TfL JamCams',area:'London',truth:'LIVE_STILL',cadence:'stills minutes-old; Powered by TfL Open Data',url:'https://api.tfl.gov.uk/Place/Type/JamCam'},
+ {id:'austin',label:'City of Austin cameras',area:'Austin intersections',truth:'LIVE_STILL',cadence:'stills ~4-5 min',url:'https://data.austintexas.gov/resource/b4k4-adkb.json'},
+ {id:'digitraffic',label:'Fintraffic Digitraffic',area:'Finland roads',truth:'LIVE_STILL',cadence:'~10 min, CC BY 4.0',url:'https://tie.digitraffic.fi/api/weathercam/v1/stations'},
+ {id:'toronto',label:'Toronto traffic cameras',area:'Toronto',truth:'LIVE_STILL',cadence:'stills 2-3 min',url:'https://gis.toronto.ca/arcgis/rest/services/cot_geospatial2/MapServer/3'},
+ {id:'panoramax',label:'Panoramax street photos',area:'crowdsourced, sparse US',truth:'STREET_PHOTO',cadence:'historic, capture date shown, never live',url:'https://api.panoramax.xyz/api/search'},
+ {id:'nyc-dot-cams',label:'NYC DOT cameras',area:'five boroughs',truth:'AGREEMENT_REQUIRED',cadence:'data-sharing agreement first',url:'https://www.nyc.gov/html/dot/html/about/datafeeds.shtml'},
+ {id:'511ny',label:'511NY cameras',area:'New York State',truth:'KEY_REQUIRED',cadence:'free developer key, owner sign-up',url:'https://511ny.org/'},
+];
+export const cameraFreshness=(tsMs:number,nowMs:number,cadenceMin:number):'LIVE'|'STALE'|'NO_DATA'=>
+ !Number.isFinite(tsMs)||tsMs<=0?'NO_DATA':nowMs-tsMs<=cadenceMin*2*60000?'LIVE':'STALE';
 export const ULTRA_HD_RULES = [
   'Ultra-HD Everything flagship default; all modes stay',
   'One shared Earth resumes same place everywhere',
@@ -242,7 +263,8 @@ export const ULTRA_HD_RULES = [
   'Artistic/futuristic = rendering only',
   'DEX panels stationary; no invented HQ',
   'Free Roam interiors = game content',
-  'CAN_EXECUTE=false — viewing and game movement only',
+  'Public cameras: agency sources only, LIVE only fresh+timestamped, no tracking people',
+ 'CAN_EXECUTE=false — viewing and game movement only',
 ];
 export function ultraHdViolations(): string[] {
   const bad: string[] = [];

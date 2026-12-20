@@ -1,5 +1,5 @@
 import React,{useState} from 'react';
-import {CRYPTO_ANCHORS,DRONE_BUTTONS,EARTH_LAYERS,EARTH_SURFACES,EARNINGS_EARTH_LAYERS,MAP_MODES,QUALITY_PROFILES,ULTRA_HD_RULES,VEHICLE_PROFILES,altitudeBand,anchorVisibility,applyDrone,detailFor,loadEarth,mapModeById,saveEarth,starfieldOpacity,switchSurface,type DroneAction,type SharedEarth} from '../ultra-hd-earth';
+import {CRYPTO_ANCHORS,DRONE_BUTTONS,EARTH_LAYERS,EARTH_SURFACES,EARNINGS_EARTH_LAYERS,MAP_MODES,QUALITY_PROFILES,ULTRA_HD_RULES,VEHICLE_PROFILES,altitudeBand,anchorVisibility,applyDrone,detailFor,loadEarth,mapModeById,saveEarth,starfieldOpacity,switchSurface,PUBLIC_CAMERA_SOURCES,cameraFreshness,type DroneAction,type SharedEarth} from '../ultra-hd-earth';
 import {SATELLITE_INTELLIGENCE_FEATURES} from '../infra-candidates';
 import {STORY_HEROES,STORY_RULES,STORY_TONES,choose,completeObjective,currentChapter,currentObjective,directionLabel,generateStory,loadSave,newSave,saveStory,storyComplete,type StorySave,type StoryTone} from '../story-time';
 /** Ultra-HD Everything panel. Inline styles (CSS cap), 56px. */
@@ -10,7 +10,7 @@ export const UltraHdEarthPanel:React.FC=()=>{
  const [s,setS]=useState<SharedEarth>(loadEarth);const [showModes,setShowModes]=useState(false);
  const [save,setSave]=useState<StorySave>(loadSave);const [hero,setHero]=useState('STAR');const [tone,setTone]=useState<StoryTone>('gritty');
  const updSave=(n:StorySave)=>{setSave(n);saveStory(n);};const story=generateStory(save.seed,save.hero,save.tone),chap=currentChapter(save),obj=currentObjective(save);
- const upd=(n:SharedEarth)=>{setS(n);saveEarth(n);};const act=(a:DroneAction)=>upd(applyDrone(s,a));
+ const upd=(n:SharedEarth)=>{setS(n);saveEarth(n);};const [cam,setCam]=useState('Tap CHECK LIVE SOURCES — LIVE only if timestamp fresh.');const checkCams=async()=>{setCam('Checking…');try{const r=await fetch('https://data.cityofnewyork.us/resource/i4gi-tjb9.json?$limit=1&$order=data_as_of%20DESC');const j=await r.json();const t=Date.parse(j?.[0]?.data_as_of??'');const f=cameraFreshness(t,Date.now(),5);setCam(`NYC DOT speeds: ${f} · last reading ${j?.[0]?.data_as_of??'NO_DATA'} · ${j?.[0]?.link_name??''} ${j?.[0]?.speed??'NO_DATA'} mph`);}catch{setCam('NYC DOT speeds: ERROR / NO_DATA — never faked.');}};const act=(a:DroneAction)=>upd(applyDrone(s,a));
  const B=({on,fn,label,title}:{on?:boolean;fn:()=>void;label:string;title?:string})=>(
   <button type="button" aria-pressed={on} style={chip(!!on)} title={title} onClick={fn}>{label}</button>);
  const mode=mapModeById(s.modeId),band=altitudeBand(s.altKm),stars=Math.round(starfieldOpacity(s.altKm)*100);
@@ -49,6 +49,11 @@ export const UltraHdEarthPanel:React.FC=()=>{
      label={`${l.label} ${s.layers[l.id]?'ON':'OFF'} · ${l.truth}`}
      fn={()=>upd({...s,layers:{...s.layers,[l.id]:!s.layers[l.id]}})}/>)}
    </div></article>
+  <article style={card}><strong style={{fontSize:21}}>📹 PUBLIC CAMERAS — REAL STREETS, HONEST LIVE</strong>
+   <div style={{fontSize:16}}>Agency traffic/weather cameras where published — not every street has one. NPCs are simulated life; real people only as published public camera stills, no ID/tracking.</div>
+   {PUBLIC_CAMERA_SOURCES.map(c=><div key={c.id} style={{fontSize:16}}>{c.label} — {c.area} · {c.truth} · {c.cadence}</div>)}
+   <div style={row}><B label="📹 CHECK LIVE SOURCES" fn={checkCams}/></div>
+   <div aria-live="polite" style={{fontSize:17}}>{cam}</div></article>
   <article style={card}><strong style={{fontSize:21}}>🛰️ SATELLITE INTELLIGENCE</strong>
    <div style={{fontSize:16}}>CesiumJS seam for this Earth; imagery dated, never live. Features sit here:</div>
    {SATELLITE_INTELLIGENCE_FEATURES.map(f=><div key={f.id} style={{fontSize:16}}>{f.label} — {f.placement} · {f.truth}</div>)}
