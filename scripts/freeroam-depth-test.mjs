@@ -1,0 +1,18 @@
+import { readFileSync } from 'node:fs';
+const read=(p)=>readFileSync(new URL(`../${p}`,import.meta.url),'utf8');
+const d=read('src/freeroam-depth.ts'),panel=read('src/worlds/FreeRoamDepthPanel.tsx'),world=read('src/worlds/GtadwiyWorld.tsx'),types=read('src/app-types.tsx');
+let pass=0,fail=0;const check=(n,ok)=>{console.log(`${ok?'PASS':'FAIL'}  ${n}`);ok?pass++:fail++;};
+check('STAR default roster 20',d.includes("'STAR','JUDAH'")&&d.includes("'REMIEL'"));
+check('movement walk run ride fly',['walk','run','ride','fly'].every(m=>d.includes(`'${m}'`)));
+check('businesses invest prepare',d.includes('FREEROAM_BUSINESSES')&&d.includes('PREPARE_ONLY')&&d.includes('NO_DATA'));
+check('floorplan conceptual public only',d.includes("state: 'CONCEPTUAL'")&&d.includes('no social/private scraping'));
+check('commands prepare recorded',d.includes('mti6_freeroam_commands_v1'));
+check('minimap compass team dots',panel.includes('Minimap compass')&&panel.includes('FREEROAM_TEAM_DOTS')&&panel.includes('GPS route'));
+check('become any bot',panel.includes('Become any bot'));
+check('enter building floor plan',panel.includes('Enter building — floor plan'));
+check('56px targets',panel.includes('minHeight: 56'));
+check('integrated roam',world.includes('FreeRoamDepthPanel'));
+check('menu beside bots',types.indexOf("id: 'gtadwiy'")<types.indexOf("id: 'bots'")&&types.indexOf("id: 'earnings'")<types.indexOf("id: 'gtadwiy'"));
+check('no execution',d.includes('FREEROAM_CAN_EXECUTE = false'));
+check('world map mode toggle free roam',read('src/worlds/GlobeMapViewBar.tsx').includes('FREE ROAM'));
+console.log(`\n${pass}/${pass+fail} checks passed`);process.exit(fail?1:0);

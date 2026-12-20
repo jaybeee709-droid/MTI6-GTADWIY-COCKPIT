@@ -1,0 +1,14 @@
+import { readFileSync } from 'node:fs';
+const s = readFileSync('src/worlds/BotEmbodiment.tsx','utf8');
+const board = readFileSync('src/worlds/BotCapabilityBoard.tsx','utf8');
+let n=0, fail=0; const t=(c,m)=>{n++; if(!c){fail++; console.log('FAIL',m);}};
+t(s.includes('FacelessHead'),'faceless head');
+t(!s.includes('useStarAvatar') && !s.includes('<img'),'no portrait face');
+t(!/circle cx="90" cy="50"/.test(s),'no eyes');
+t(s.includes('WorkerFigure') && s.includes('BotBodiesGallery'),'worker+gallery');
+t(s.includes('robot Angel') && s.includes('halo-tech'),'robot angels');
+t(s.includes('TRIBE_LOOKS.length') && s.includes('ANGEL_LOOKS.length'),'derived counts');
+t(s.includes('prefers-reduced-motion'),'reduced motion');
+t((s.match(/role="img"/g)||[]).length>=4,'a11y role img');
+t(board.includes('<BotBodiesGallery />'),'gallery integrated');
+console.log(`bot-bodies ${n-fail}/${n}`); process.exit(fail?1:0);

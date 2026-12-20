@@ -38,7 +38,7 @@ const bar = read('src/A11yBar.tsx');
 check('one-tap bar: 56px text buttons, aria-pressed/expanded, live status',
   bar.includes('minHeight: 56') && bar.includes('aria-pressed') &&
   bar.includes('aria-expanded={open}') && bar.includes('aria-live="polite"') &&
-  bar.includes('Read to me') && bar.includes('Stop reading'));
+  bar.includes('STAR read to me') && bar.includes('Stop reading'));
 check('read-to-me honest when unavailable/empty',
   bar.includes('not available in this browser') && bar.includes('Nothing on this screen to read'));
 const main = read('src/main.tsx');
