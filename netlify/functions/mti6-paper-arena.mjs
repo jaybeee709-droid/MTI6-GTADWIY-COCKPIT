@@ -1,7 +1,6 @@
 // MTI6 Paper Competition — server ledger (2026-12-19, Daniel:
 // "Start paper competition now"). PAPER ONLY: no real money, no
-// signing, no orders, no wallet. STAR + 12 Tribes, Arena A $50
-// PAPER each ranked fair; Arena B Academy separate hypothetical
+// signing, no orders, no wallet. 12 Tribe teams, STAR referee (not ranked), Arena A $60 PAPER each goal $2,000; Arena B Academy separate hypothetical
 // $1,000 PAPER, never ranked against A. Autonomous tick: every
 // bot evaluated on the SAME server-fetched CoinGecko snapshot;
 // stale/missing price = NO_DATA, no fill. Fees/slippage/gas are
@@ -21,13 +20,14 @@ import { envelope, isPlainObject, unknownKey, UPSTREAM_TIMEOUT_MS } from "./mti6
 export const PAPER_ARENA_LABEL = "PAPER";
 export const PAPER_TICK_MIN_MS = 10 * 60 * 1000;
 export const PAPER_PRICE_MAX_AGE_MS = 15 * 60 * 1000;
-export const PAPER_BOTS = ["STAR","JUDAH","REUBEN","GAD","ASHER","NAPHTALI","MANASSEH","SIMEON","LEVI","ISSACHAR","ZEBULUN","JOSEPH","BENJAMIN"];
+export const PAPER_REFEREE="STAR";
+export const PAPER_GOAL_USD=2000;
+export const PAPER_BOTS = ["JUDAH","REUBEN","GAD","ASHER","NAPHTALI","MANASSEH","SIMEON","LEVI","ISSACHAR","ZEBULUN","JOSEPH","BENJAMIN"];
 export const PAPER_IDS = { BTC:"bitcoin", ETH:"ethereum", SOL:"solana", DOGE:"dogecoin", XRP:"ripple", LTC:"litecoin", ADA:"cardano" };
 // Distinct strategy per bot: momentum buys strength, dip buys
 // weakness; thresholds in 24h-change %. Expected move estimate =
 // |change24h| * 0.6, must beat 2x PAPER costs (edge rule).
 export const PAPER_STRATEGIES = {
-  STAR:{symbol:"BTC",kind:"MOMENTUM",thresholdPct:3.1},
   JUDAH:{symbol:"ETH",kind:"MOMENTUM",thresholdPct:3.1},
   REUBEN:{symbol:"SOL",kind:"DIP",thresholdPct:-3.1},
   GAD:{symbol:"DOGE",kind:"MOMENTUM",thresholdPct:4},
@@ -45,7 +45,7 @@ export const PAPER_ACTIVITIES=["Spot DEX swaps","CEX spot","Limit orders","DCA",
 const slug=(x)=>x.toLowerCase().replace(/[^a-z0-9]+/g,"-");
 export const strategyIdFor=(activityId)=>`STR-${String(activityId).padStart(2,"0")}-${slug(PAPER_ACTIVITIES[activityId-1])}`;
 const RULES = {
-  A:{startUsd:50,maxTradeUsd:10,maxExposureUsd:15,dailyLossCapUsd:-5,drawdownCapUsd:-15},
+  A:{startUsd:60,goalUsd:2000,maxTradeUsd:6,maxExposureUsd:12,dailyLossCapUsd:-3,drawdownCapUsd:-9},
   B:{startUsd:1000,maxTradeUsd:100,maxExposureUsd:150,dailyLossCapUsd:-100,drawdownCapUsd:-300},
 };
 export const PAPER_MAX_OPEN_POSITIONS = 3;
@@ -60,7 +60,7 @@ export function paperCosts(usd){
 }
 function newBot(name,arena,now){
   const s=PAPER_STRATEGIES[name]; const start=RULES[arena].startUsd;
-  return {name,kind:name==="STAR"?"STAR":"TRIBE",arena,strategy:s.kind,symbol:s.symbol,
+  return {name,kind:"TRIBE",arena,strategy:s.kind,symbol:s.symbol,
     thresholdPct:s.thresholdPct,startUsd:start,cashUsd:start,positions:[],
     peakEquityUsd:start,troughEquityUsd:start,maxDrawdownUsd:0,
     dayKey:now.toISOString().slice(0,10),dayStartEquityUsd:start,
@@ -68,7 +68,7 @@ function newBot(name,arena,now){
     archived:{trades:0,realizedUsd:0,legs:{}}};
 }
 export function newPaperSeason(now=new Date()){
-  return {version:1,label:"PAPER",seasonId:"PAPER-SEASON-1",startedAt:now.toISOString(),
+  return {version:1,label:"PAPER",seasonId:"PAPER-SEASON-60-TO-2000",referee:"STAR",goalUsd:2000,startedAt:now.toISOString(),
     lastTickAt:null,tickSeq:0,tradeSeq:0,lastPrices:{},ticks:[],
     arenaA:{bots:PAPER_BOTS.map((n)=>newBot(n,"A",now)),trades:[]},
     arenaB:{bots:PAPER_BOTS.map((n)=>newBot(n,"B",now)),trades:[]}};
@@ -200,7 +200,7 @@ export function runPaperTick(state,prices,now=new Date()){
         else if(bot.positions.length>=PAPER_MAX_OPEN_POSITIONS){reason="max 3 open positions, holding";}
         else if(best.score>=Math.abs(bot.thresholdPct)){
           const expected=r2(best.score*0.6);
-          const size=best.score>=5?rules.maxTradeUsd:best.score>=3.5?r2(rules.maxTradeUsd*0.75):r2(rules.maxTradeUsd*0.5);
+          const size=best.score>=4?rules.maxTradeUsd:best.score>=3.5?r2(rules.maxTradeUsd*0.75):r2(rules.maxTradeUsd*0.5);
           filled=trade(state,arenaKey,bot,"PAPER_BUY",size,prices[best.sym],
             `${bot.strategy} scan best ${best.sym} 24h ${r2(best.change)}% score ${r2(best.score)} threshold ${bot.thresholdPct}% PAPER`,
             expected,now,best.sym,bot.strategy==="DIP"?4:30);
@@ -306,7 +306,7 @@ export function validatePaperSeason(state){
       const mine=book.trades.filter((t)=>t.bot===bot.name&&t.status==="PAPER_FILLED");
       const sells=mine.filter((t)=>t.side==="PAPER_SELL");
       const filledTotal=mine.length+(Number.isInteger(arch.trades)?arch.trades:0);
-      if(bot.kind!==(bot.name==="STAR"?"STAR":"TRIBE")||bot.arena!==arena
+      if(bot.kind!=="TRIBE"||bot.arena!==arena
         ||bot.strategy!==s.kind||bot.symbol!==s.symbol||bot.thresholdPct!==s.thresholdPct
         ||bot.startUsd!==rules.startUsd||!fin(bot.cashUsd)||bot.cashUsd<0
         ||!Array.isArray(bot.positions)||bot.positions.length>PAPER_MAX_OPEN_POSITIONS
@@ -429,7 +429,7 @@ export function paperBoard(state,prices,now=new Date()){
         stage:academy.stage,liveReadiness:academy.liveReadiness,
         championship:academy.championship,
         lastDecision:bot.lastDecision,
-        fairScore:bot.arena==="A"&&scored?r2((eq-bot.startUsd)-Math.abs(bot.maxDrawdownUsd)*0.5):null};
+        goalUsd:bot.arena==="A"?2000:null,goalProgressPct:bot.arena==="A"&&eq!==null?r2((eq/2000)*100):null,goalReached:bot.arena==="A"&&eq!==null&&eq>=2000,fairScore:bot.arena==="A"&&scored?r2((eq-bot.startUsd)-Math.abs(bot.maxDrawdownUsd)*0.5):null};
     });
     if(arenaKey==="arenaB"){
       // Unranked practice order: evidence first, NO_DATA last.
@@ -449,7 +449,7 @@ export function paperBoard(state,prices,now=new Date()){
     priceFreshness:{freshSymbols,
       staleSymbols:Object.keys(PAPER_IDS).filter((s)=>!freshSymbols.includes(s)),
       maxAgeMs:PAPER_PRICE_MAX_AGE_MS,source:"CoinGecko"},
-    arenaA:{startUsd:50,rules:RULES.A,board:board("arenaA"),trades:state.arenaA.trades.slice(0,50)},
+    arenaA:{startUsd:60,goalUsd:2000,referee:"STAR",rules:RULES.A,board:board("arenaA"),trades:state.arenaA.trades.slice(0,50)},
     arenaB:{startUsd:1000,rules:RULES.B,ranked:false,
       note:"Academy hypothetical PAPER, separate, unranked — never ranked vs Arena A or within B",
       board:board("arenaB"),trades:state.arenaB.trades.slice(0,50)},
@@ -476,7 +476,7 @@ async function fetchPrices(key,fetchImpl){
   }
   return {prices};
 }
-const KEY="season-v1";
+const KEY="season-60-to-2000-v1";
 async function loadState(store,now){
   const raw=await store.get(KEY,{type:"json"});
   if(raw===null||raw===undefined){

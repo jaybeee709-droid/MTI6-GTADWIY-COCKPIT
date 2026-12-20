@@ -11,8 +11,8 @@ const js = transformSync(read('src/paper-standings.ts'), { loader: 'ts', format:
   .replace(/from\s*['"]\.\/tribe-arena['"]/, `from '${arenaUrl}'`);
 const m = await import(`data:text/javascript,${encodeURIComponent(js)}`);
 const d = m.defaultPaperState();
-check('13 bots STAR+12, P&L NO_DATA (null), CAN_EXECUTE false',
-  d.bots.length === 13 && d.bots[0].name === 'STAR' &&
+check('12 teams STAR referee, P&L NO_DATA (null), CAN_EXECUTE false',
+  d.bots.length === 12 && m.PAPER_REFEREE==='STAR' && m.PAPER_START_USD===60 && m.PAPER_GOAL_USD===2000 &&
   d.bots.every((b) => b.paperPnlUsd === null) && m.PAPER_CAN_EXECUTE === false && m.validatePaper().length === 0);
 check('no fake winner when all NO_DATA', m.winningTeam(d) === 'NO_WINNER_YET');
 const s2 = m.parsePaperState(JSON.stringify({ bots: [
@@ -20,7 +20,7 @@ const s2 = m.parsePaperState(JSON.stringify({ bots: [
   { name: 'GAD', paperPnlUsd: null, distinct: 60, records: 99 },
   { name: 'EVIL', paperPnlUsd: 9999 }], commands: [] }));
 check('recorded P&L wins, NO_DATA never outranks, unknown bot dropped',
-  m.winningTeam(s2) === 'JUDAH' && m.standings(s2)[0].name === 'JUDAH' && s2.bots.length === 13);
+  m.winningTeam(s2) === 'JUDAH' && m.standings(s2)[0].name === 'JUDAH' && s2.bots.length === 12);
 check('corrupt state falls back honest', m.winningTeam(m.parsePaperState('{bad')) === 'NO_WINNER_YET');
 const s3 = m.ownerCommand(d, 'JUDAH research DEX swaps');
 check('owner command assigned PREPARE_ONLY to named bot',

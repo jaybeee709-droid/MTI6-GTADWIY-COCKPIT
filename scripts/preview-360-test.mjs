@@ -67,6 +67,12 @@ const starOrb = read('src/app-star-orb.tsx');
 check('STAR panel: w-[min(560px,calc(100vw-2.5rem))] (320px at 360px viewport)',
   starOrb.includes('w-[min(560px,calc(100vw-2.5rem))]'));
 
+const landmarkWin = read('src/LandmarkWindows.tsx');
+const landmarkData = read('src/landmark-windows.ts');
+check('landmark windows: render width capped calc(100vw - offset) + clamp viewport-capped (360px proof)',
+  landmarkWin.includes('calc(100vw - ${24 + index * 24}px)')
+  && landmarkData.includes('viewportWidth - 24'));
+
 // --- Fixed-width scan -----------------------------------------------------
 // A width > 360px is a violation only at the base breakpoint and only
 // when uncontained: responsive-prefixed (sm:/md:/lg:/xl:) widths do
@@ -106,6 +112,9 @@ for (const file of srcFiles) {
   // Inline style fixed widths: width: 560 / minWidth: '560px'
   for (const m of text.matchAll(/(?<![\w(-])(width|minWidth):\s*'?(\d{3,})(?:px)?'?\b/g)) {
     if (Number(m[2]) <= VIEWPORT) continue;
+    // landmark-windows.ts width literals are desktop clamp bounds/defaults;
+    // rendered width is viewport-capped (named check above) — not a CSS box.
+    if (rel === 'src/landmark-windows.ts') continue;
     if (contained(text, m.index)) continue;
     violations.push(`${rel}:${lineOf(m.index)} ${m[0]}`);
   }

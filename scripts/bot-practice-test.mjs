@@ -1,0 +1,20 @@
+/* Bot Practice: drills derived, honest scores, paper only. */
+import { readFileSync } from 'node:fs';
+import { buildSync } from 'esbuild';
+let pass=0, fail=0;
+const check=(n,ok,d='')=>{console.log(`${ok?'PASS':'FAIL'} ${n}${ok||!d?'':` — ${d}`}`); ok?pass++:fail++;};
+const out=buildSync({entryPoints:['src/bot-practice.ts'],bundle:true,format:'esm',write:false,logLevel:'silent'});
+const m=await import(`data:text/javascript,${encodeURIComponent(out.outputFiles[0].text)}`);
+const s=m.practiceSummary();
+check('roster STAR referee + 12 Tribes + 7 Angels + worker', s.roster===21 && s.tribes===12 && s.angels===7);
+check('drills toolbox+strategy+inventory+paper derived', s.drills===s.byKind.toolbox+s.byKind.strategy+s.byKind.inventory+s.byKind.paper && s.byKind.paper===12, JSON.stringify(s));
+check('validator clean, CAN_EXECUTE false', m.validatePractice().length===0 && m.PRACTICE_CAN_EXECUTE===false);
+check('every drill steps/pass/cap/stop/source', m.PRACTICE_DRILLS.every(d=>d.steps.length&&d.pass&&d.cap&&d.stop&&d.source));
+check('no record = NO_DATA score null never 0', m.practiceScore('JUDAH',[]).state==='NO_DATA' && m.practiceScore('JUDAH',[]).score===null);
+check('recorded completion scores', m.practiceScore('JUDAH',[{drillId:'x',bot:'JUDAH',doneAt:'2026-12-19',note:''}]).state==='RECORDED');
+check('schedule design local only', m.PRACTICE_SCHEDULE.every(x=>x.state==='DESIGN_LOCAL'));
+const ui=readFileSync('src/BotPracticePanel.tsx','utf8');
+const core=readFileSync('src/app-core.tsx','utf8');
+check('UI dialog 56px NO_DATA CAN_EXECUTE, mounted pinned', ui.includes('role="dialog"')&&ui.includes('min-h-[56px]')&&ui.includes('NO_DATA')&&core.includes('Bot Practice'));
+console.log(`bot-practice: ${pass}/${pass+fail}`);
+process.exit(fail?1:0);
