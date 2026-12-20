@@ -1,10 +1,10 @@
-/* Embodied bot figures — owner Dec 19, 2026: ALL bots
- * faceless bodies; Angels robot-looking. STAR + 12 Tribes:
- * armored heroic bodies, smooth faceless visor (no eyes/
- * nose/mouth/portrait), braids + robes + distinct jewelry.
- * Angels: dark shiny metal robots, segmented wings,
- * halo-tech ring, glowing visor slit + chest core.
- * Workers: smaller faceless mech bodies. Illustration,
+/* Embodied bot figures — owner Dec 19, 2026 evening:
+ * put faces on their bodies. STAR + 12 Tribes: armored
+ * heroic bodies with procedural SVG faces (brows, eyes,
+ * nose, mouth, beard), braids + robes + distinct jewelry.
+ * Angels: robot-looking metal bodies with robot faces
+ * (visor eyes with pupils, nose sensor, mouth grille).
+ * Workers: mech bodies with face screens. Illustration,
  * never photoreal. Talking bob ONLY when speaking=true. */
 import React from 'react';
 import { ANGEL_LOOKS, TRIBE_LOOKS, type BotExpression } from '../bot-embodiment';
@@ -62,16 +62,31 @@ function HeroBody({ robe, trim, skin, jewelry }: { robe: string; trim: string; s
 }
 
 
-/** Faceless visor head: smooth dome + one glowing slit.
- *  No eyes, nose, mouth or portrait — owner ruling. */
-function FacelessHead({ skin, glow, speaking }: { skin: string; glow: string; speaking?: boolean }) {
+/** Face head: brows, eyes (blink), nose, mouth, beard.
+ *  Procedural SVG only — owner ruling Dec 19 evening. */
+function FaceHead({ skin, glow, speaking, beard = '#17110b' }: { skin: string; glow: string; speaking?: boolean; beard?: string }) {
   return (
     <g>
       <ellipse cx="100" cy="48" rx="27" ry="31" fill={skin} />
+      <ellipse cx="73" cy="50" rx="4" ry="7" fill={skin} /><ellipse cx="127" cy="50" rx="4" ry="7" fill={skin} />
       <path d="M73 42 q4 -30 27 -30 q23 0 27 30 q-27 -12 -54 0 Z" fill="#17110b" />
-      <rect x="78" y="44" width="44" height="13" rx="6.5" fill="#05070f" stroke={glow} strokeWidth={1.5} />
-      <rect className="mti6-core" x="84" y="49" width="32" height={speaking ? 4 : 3} rx="2" fill={glow} />
-      <circle cx="78" cy="50" r="2.5" fill={glow} /><circle cx="122" cy="50" r="2.5" fill={glow} />
+      {/* brows */}
+      <path d="M80 42 q7 -4 14 -1 M106 41 q7 -3 14 1" stroke="#17110b" strokeWidth={3.5} strokeLinecap="round" fill="none" />
+      {/* eyes: white, iris in bot glow colour, pupil, highlight */}
+      <g className="mti6-eyes">
+        <ellipse cx="87" cy="49" rx="6.5" ry="4.5" fill="#ffffff" />
+        <ellipse cx="113" cy="49" rx="6.5" ry="4.5" fill="#ffffff" />
+        <circle cx="87" cy="49" r="3.2" fill={glow} /><circle cx="113" cy="49" r="3.2" fill={glow} />
+        <circle cx="87" cy="49" r="1.6" fill="#050505" /><circle cx="113" cy="49" r="1.6" fill="#050505" />
+        <circle cx="88.2" cy="47.8" r="0.9" fill="#ffffff" /><circle cx="114.2" cy="47.8" r="0.9" fill="#ffffff" />
+      </g>
+      {/* nose */}
+      <path d="M100 50 q3 8 0 11 q-3 2 -6 0 M100 61 q3 2 6 0" stroke="rgba(0,0,0,.45)" strokeWidth={2.2} strokeLinecap="round" fill="none" />
+      {/* beard framing jaw */}
+      <path d="M78 58 q2 22 22 24 q20 -2 22 -24 q-4 12 -22 12 q-18 0 -22 -12 Z" fill={beard} opacity={0.92} />
+      {/* mouth: opens while speaking (real state only) */}
+      <ellipse className="mti6-mouth" cx="100" cy="68" rx="7" ry={speaking ? 4.5 : 2.2} fill="#5b2418" stroke="#2a1008" strokeWidth={1} />
+      <path d="M93 68 q7 3 14 0" stroke="#e8a598" strokeWidth={1.6} fill="none" opacity={speaking ? 0 : 0.8} />
     </g>
   );
 }
@@ -82,13 +97,13 @@ export const TribeFigure: React.FC<{
   const look = TRIBE_LOOKS.find((l) => l.principalId === principalId) ?? TRIBE_LOOKS[0];
   return (
     <svg viewBox="0 0 200 220" width={size} height={size * 1.1} role="img"
-      aria-label={`${look.name} — faceless armored body, glowing visor, long ${look.hair}, ancient Israelite robes, ${look.jewelryKind} (illustration)`}
+      aria-label={`${look.name} — armored body with a face — eyes, nose and mouth, long ${look.hair}, ancient Israelite robes, ${look.jewelryKind} (illustration)`}
       className={speaking ? 'mti6-speaking' : undefined}>
       <style>{STYLE}</style>
       <Braids x={66} strands={3} length={104} />
       <Braids x={134} strands={3} length={104} />
       <HeroBody robe={look.robe} trim={look.robeTrim} skin={look.skin} jewelry={look.jewelry} />
-      <FacelessHead skin={look.skin} glow={look.robeTrim} speaking={speaking} />
+      <FaceHead skin={look.skin} glow={look.robeTrim} speaking={speaking} />
       {/* arm band: distinct jewelry */}
       <circle cx="73" cy="58" r="4" fill="none" stroke={look.jewelry} strokeWidth={2.5} />
       <rect x="14" y="128" width="20" height="9" rx="4" fill={look.jewelry} transform="rotate(14 24 132)" />
@@ -100,7 +115,7 @@ export const StarFigure: React.FC<{
   size?: number; expression?: BotExpression; speaking?: boolean;
 }> = ({ size = 170, speaking = false }) => (
   <svg viewBox="0 0 200 220" width={size} height={size * 1.1} role="img"
-    aria-label="STAR — faceless violet armored body, glowing visor, gem crown, braids, ruby chains (illustration)"
+    aria-label="STAR — violet armored body with a face — eyes, nose and mouth, gem crown, braids, ruby chains (illustration)"
     className={speaking ? 'mti6-speaking' : undefined}>
     <style>{STYLE}</style>
     <ellipse cx="100" cy="34" rx="46" ry="10" fill="none" stroke="#8B5CFF" strokeWidth={2.5} opacity={0.8} />
@@ -110,7 +125,7 @@ export const StarFigure: React.FC<{
     <path d="M68 90 q32 46 64 0" stroke="#e11d48" strokeWidth={4} fill="none" strokeDasharray="1 7" strokeLinecap="round" />
     <circle cx="100" cy="130" r="6" fill="#e11d48" stroke="#e8b64c" strokeWidth={2} />
     <circle cx="178" cy="168" r="10" fill="#050505" stroke="#e8b64c" strokeWidth={4} />
-    <FacelessHead skin="#7a4a28" glow="#8B5CFF" speaking={speaking} />
+    <FaceHead skin="#7a4a28" glow="#8B5CFF" speaking={speaking} />
     <path d="M72 26 L80 4 L92 20 L100 0 L108 20 L120 4 L128 26 q-28 8 -56 0 Z" fill="#e8b64c" stroke="#8a6d1f" strokeWidth={1.5} />
     <circle cx="84" cy="20" r="4" fill="#e11d48" /><circle cx="100" cy="14" r="5" fill="#38bdf8" /><circle cx="116" cy="20" r="4" fill="#32d74b" />
   </svg>
@@ -123,7 +138,7 @@ export const AngelFigure: React.FC<{
   const glow = look.glow;
   return (
     <svg viewBox="0 0 200 220" width={size} height={size * 1.1} role="img"
-      aria-label={`${look.name} — robot Angel, faceless metal body, segmented wings, halo-tech ring, glowing visor (illustration)`}
+      aria-label={`${look.name} — robot Angel, metal body with a robot face — visor eyes, nose sensor and mouth grille, segmented wings, halo-tech ring (illustration)`}
       className={speaking ? 'mti6-speaking' : undefined}>
       <style>{STYLE}</style>
       <defs>
@@ -146,23 +161,34 @@ export const AngelFigure: React.FC<{
       <circle cx="100" cy="118" r="6" fill="#ffffff" opacity={0.9} />
       <path d="M62 96 q38 14 76 0 M64 152 q36 12 72 0" stroke={glow} strokeWidth={2.5} fill="none" opacity={0.85} />
       <path d="M100 84 v20 M100 134 v34" stroke={glow} strokeWidth={2.5} opacity={0.7} />
-      {/* head: dark metal helm, glowing visor eyes, no letters/emblems */}
+      {/* head: dark metal helm with robot face — visor eyes
+          with pupils, nose sensor, mouth grille */}
       <ellipse cx="100" cy="50" rx="28" ry="32" fill={`url(#metal-${look.id})`} stroke="#6b7280" strokeWidth={1.5} />
       <path d="M74 38 q26 -14 52 0 l-4 14 q-22 -9 -44 0 Z" fill="#030712" />
-      <rect x="80" y="48" width="16" height="6" rx="3" fill={glow} className="mti6-core" />
-      <rect x="104" y="48" width="16" height="6" rx="3" fill={glow} className="mti6-core" />
-      <rect x="86" y="66" width="28" height={speaking ? 4 : 2.5} rx="2" fill={glow} opacity={0.85} />
+      <path d="M79 44 q8 -4 16 -1 M105 43 q8 -3 16 1" stroke={glow} strokeWidth={2.5} strokeLinecap="round" fill="none" opacity={0.9} />
+      <g className="mti6-eyes">
+        <rect x="79" y="47" width="17" height="9" rx="4.5" fill="#05070f" stroke={glow} strokeWidth={1.5} />
+        <rect x="104" y="47" width="17" height="9" rx="4.5" fill="#05070f" stroke={glow} strokeWidth={1.5} />
+        <circle cx="87.5" cy="51.5" r="3" fill={glow} className="mti6-core" />
+        <circle cx="112.5" cy="51.5" r="3" fill={glow} className="mti6-core" />
+        <circle cx="88.5" cy="50.5" r="1" fill="#ffffff" /><circle cx="113.5" cy="50.5" r="1" fill="#ffffff" />
+      </g>
+      <path d="M100 54 l-3 8 h6 Z" fill="none" stroke={glow} strokeWidth={1.8} opacity={0.9} />
+      <g className="mti6-mouth">
+        <rect x="86" y="66" width="28" height={speaking ? 8 : 6} rx="3" fill="#05070f" stroke={glow} strokeWidth={1.2} />
+        {[0,1,2,3].map((i) => <line key={i} x1={91 + i * 6} y1="67" x2={91 + i * 6} y2={speaking ? 73 : 71} stroke={glow} strokeWidth={1.6} opacity={0.85} />)}
+      </g>
       <ellipse cx="100" cy="12" rx="30" ry="7" fill="none" stroke={glow} strokeWidth={3} strokeDasharray="10 6" className="mti6-core" /><circle cx="130" cy="12" r="4" fill={glow} />
     </svg>
   );
 };
 
 
-/** Worker bot: smaller faceless mech body, backpack unit. */
+/** Worker bot: smaller mech body, face screen, backpack unit. */
 export const WorkerFigure: React.FC<{ name?: string; size?: number; speaking?: boolean }> =
 ({ name = 'Worker', size = 110, speaking = false }) => (
   <svg viewBox="0 0 200 220" width={size} height={size * 1.1} role="img"
-    aria-label={`${name} — faceless worker robot body, glowing visor (illustration)`}
+    aria-label={`${name} — worker robot body with a face screen — eyes, nose and mouth (illustration)`}
     className={speaking ? 'mti6-speaking' : undefined}>
     <style>{STYLE}</style>
     <rect x="34" y="86" width="132" height="86" rx="14" fill="#16213f" stroke="#64748b" strokeWidth={2} />
@@ -170,8 +196,14 @@ export const WorkerFigure: React.FC<{ name?: string; size?: number; speaking?: b
     <circle className="mti6-core" cx="100" cy="122" r="11" fill="#00B7FF" opacity={0.9} />
     <path d="M44 100 q-20 26 -16 58 l18 4 q2 -34 14 -50 Z M156 100 q20 26 16 58 l-18 4 q-2 -34 -14 -50 Z" fill="#334155" stroke="#94a3b8" />
     <ellipse cx="100" cy="52" rx="26" ry="29" fill="#475569" stroke="#94a3b8" strokeWidth={1.5} />
-    <rect x="79" y="46" width="42" height="12" rx="6" fill="#05070f" stroke="#00B7FF" strokeWidth={1.5} />
-    <rect className="mti6-core" x="85" y="50.5" width="30" height="3" rx="1.5" fill="#00B7FF" />
+    <rect x="77" y="34" width="46" height="42" rx="12" fill="#05070f" stroke="#00B7FF" strokeWidth={1.5} />
+    <g className="mti6-eyes">
+      <circle cx="90" cy="50" r="4.5" fill="#00B7FF" className="mti6-core" />
+      <circle cx="110" cy="50" r="4.5" fill="#00B7FF" className="mti6-core" />
+      <circle cx="91.4" cy="48.6" r="1.3" fill="#ffffff" /><circle cx="111.4" cy="48.6" r="1.3" fill="#ffffff" />
+    </g>
+    <path d="M100 54 q2 4 0 6" stroke="#00B7FF" strokeWidth={2} strokeLinecap="round" fill="none" />
+    <path className="mti6-mouth" d={speaking ? 'M90 66 q10 8 20 0 q-10 4 -20 0 Z' : 'M90 65 q10 7 20 0'} stroke="#00B7FF" strokeWidth={2.5} strokeLinecap="round" fill={speaking ? '#00B7FF' : 'none'} />
     <path d="M100 23 v-14" stroke="#94a3b8" strokeWidth={3} strokeLinecap="round" />
     <circle className="mti6-core" cx="100" cy="7" r="4" fill="#00B7FF" />
   </svg>
@@ -180,12 +212,12 @@ export const WorkerFigure: React.FC<{ name?: string; size?: number; speaking?: b
 /** Gallery: every bot body in one place — STAR, 12 Tribes,
  *  7 robot Angels, worker. Counts derived from registries. */
 export const BotBodiesGallery: React.FC = () => (
-  <section aria-label="Bot bodies gallery — faceless STAR and Tribes, robot Angels"
+  <section aria-label="Bot bodies gallery — STAR and Tribes with faces, robot Angels with robot faces"
     className="rounded-xl border border-[#8B5CFF]/40 bg-[#050505] p-4">
     <h3 className="font-mono text-xs font-bold tracking-widest text-white">
-      BOT BODIES — FACELESS STAR + {TRIBE_LOOKS.length} TRIBES · {ANGEL_LOOKS.length} ROBOT ANGELS
+      BOT BODIES — STAR + {TRIBE_LOOKS.length} TRIBES · {ANGEL_LOOKS.length} ROBOT ANGELS
     </h3>
-    <p className="mt-1 text-xs text-zinc-400">Every bot has a body. No faces — glowing visors only. Angels are robots with segmented wings and halo-tech rings.</p>
+    <p className="mt-1 text-xs text-zinc-400">Every bot has a body and a face. STAR and the Tribes have eyes, nose and mouth; Angels are robots with visor eyes, nose sensors and mouth grilles, segmented wings and halo-tech rings.</p>
     <div className="mt-3 flex flex-wrap gap-2">
       <figure className="rounded-lg border border-[#8B5CFF]/50 p-2 text-center"><StarFigure size={96} /><figcaption className="font-mono text-[10px] font-bold text-white">STAR</figcaption></figure>
       {TRIBE_LOOKS.map((l) => (
@@ -246,8 +278,7 @@ export const BotPresenter: React.FC<{
           )}
         </div>
         <p className="mt-3 border-t border-white/10 pt-2 font-mono text-[9px] text-[#B8B8B8]">
-          RECORDED STATE ONLY — THE FIGURE IS AN ILLUSTRATION (FACELESS VISORS, ROBOT ANGELS);
-          FACELESS BODIES; TALKING FOLLOWS REAL UI STATE, NEVER A SCRIPT.
+          RECORDED STATE ONLY — THE FIGURE IS AN ILLUSTRATION (FACES ON EVERY BODY, ROBOT ANGELS); TALKING FOLLOWS REAL UI STATE, NEVER A SCRIPT.
         </p>
       </div>
     </div>
