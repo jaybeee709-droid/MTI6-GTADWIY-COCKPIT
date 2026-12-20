@@ -3,10 +3,11 @@
  * save presets. Live preview is the real figure component. */
 import { useState } from 'react';
 import {
-  BOT_LAB_BUILTIN_PRESETS, crownOn, loadBotLab, saveBotLab,
+  armorOn, BOT_LAB_BUILTIN_PRESETS, capeOn, crownOn, loadBotLab, saveBotLab, wingsOn,
   type BotLabLook, type BotLabStore,
 } from './bot-lab';
 import { ANGEL_LOOKS, TRIBE_LOOKS } from './bot-embodiment';
+import { catalogSearchLinks, searchCatalog } from './bot-lab-catalog';
 import { AngelFigure, StarFigure, TribeFigure, WorkerFigure } from './worlds/BotEmbodiment';
 
 const btn = 'flex min-h-[56px] items-center justify-center gap-2 rounded-xl border px-4 text-base font-bold';
@@ -27,6 +28,13 @@ const COLOR_ROWS: Array<{ field: keyof BotLabLook; label: string; fallback: stri
   { field: 'trim', label: 'Robe trim', fallback: '#e8b64c', kinds: 'star tribe' },
   { field: 'jewelry', label: 'Jewelry / crown gold', fallback: '#e8b64c', kinds: 'star tribe angel worker' },
   { field: 'gem', label: 'Gems / crown jewels', fallback: '#e11d48', kinds: 'star tribe angel worker' },
+  { field: 'armor', label: 'Ornate armor', fallback: '#e8b64c', kinds: 'star tribe angel' },
+  { field: 'cape', label: 'Cape', fallback: '#4c1d95', kinds: 'star tribe' },
+  { field: 'wingsColor', label: 'Feather wings', fallback: '#f8fafc', kinds: 'star tribe angel' },
+  { field: 'crownColor', label: 'Crown metal', fallback: '#f5c542', kinds: 'star tribe angel worker' },
+  { field: 'crownJewel', label: 'Crown jewels', fallback: '#e11d48', kinds: 'star tribe angel worker' },
+  { field: 'outfitColor', label: 'Clothes colour', fallback: '#111827', kinds: 'star tribe' },
+  { field: 'outfitAccent', label: 'Clothes accent', fallback: '#f5c542', kinds: 'star tribe' },
   { field: 'angelMetal', label: 'Robot metal', fallback: '#374151', kinds: 'angel' },
   { field: 'angelGlow', label: 'Angel glow', fallback: '#00b7ff', kinds: 'angel' },
   { field: 'worker', label: 'Worker body', fallback: '#334155', kinds: 'worker' },
@@ -37,6 +45,7 @@ export function BotLabPanel() {
   const [botId, setBotId] = useState('STAR');
   const [presetName, setPresetName] = useState('');
   const [note, setNote] = useState('');
+  const [catalogTerm, setCatalogTerm] = useState('');
   const [tick, setTick] = useState(0);
   const bot = BOTS.find((b) => b.id === botId) ?? BOTS[0];
   const look: BotLabLook = store.looks[botId] ?? {};
@@ -67,8 +76,8 @@ export function BotLabPanel() {
   );
   /* Golden crown defaults ON for everybody (owner Dec 19) —
    * its toggle reads crownOn, not the raw unset field. */
-  const toggle = (label: string, field: 'crown' | 'earrings' | 'necklace') => {
-    const on = field === 'crown' ? crownOn(look) : !!look[field];
+  const toggle = (label: string, field: 'crown' | 'earrings' | 'necklace' | 'wings' | 'armorOn' | 'capeOn') => {
+    const on = field === 'crown' ? crownOn(look) : field === 'wings' ? wingsOn(look) : field === 'armorOn' ? armorOn(look) : field === 'capeOn' ? capeOn(look) : !!look[field];
     return (
       <button type="button" aria-pressed={on} onClick={() => patch({ [field]: !on })}
         className={btn} style={{ borderColor: 'var(--mti6-accent, #00B7FF)', background: on ? 'rgba(0,183,255,.2)' : 'transparent' }}>
@@ -81,7 +90,7 @@ export function BotLabPanel() {
     <section aria-label="Bot Lab — design one bot head to toe" className="mt-5 rounded-2xl border border-[#D9A441]/50 p-3">
       <h3 className="text-lg font-extrabold">🧪 Bot Lab — pick one bot, design him head to toe</h3>
       <p className="mt-1 text-base" style={{ color: 'var(--mti6-muted, #B8B8B8)' }}>
-        Glasses, jewelry, weapons, hair, beard, robe — every colour. Changes show everywhere that bot appears and save on this device.
+        Ornate armor, feather wings, cape, custom jewel crowns, glasses, jewelry, weapons — every colour, different variants per bot. Changes show everywhere that bot appears and save on this device.
       </p>
       <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Choose a bot">
         {BOTS.map((b) => (
@@ -120,6 +129,12 @@ export function BotLabPanel() {
           {select('Glasses', look.glasses ?? 'none', [
             ['none', 'No glasses'], ['round', 'Round glasses'], ['square', 'Square glasses'], ['shades', 'Shades 🕶️'], ['gold', 'Gold frames'],
           ], (v) => patch({ glasses: v as BotLabLook['glasses'] }))}
+          {(bot.kind === 'star' || bot.kind === 'tribe') && select('Custom clothes (no logos)', look.outfit ?? 'royal-robe', [
+            ['royal-robe', '👑 Royal robe + armor'], ['tailored-suit', '🤵 Tailored suit'], ['streetwear', '🧢 Streetwear'], ['athletic', '🏃 Athletic'], ['denim', '👖 Denim'], ['leather', '🧥 Leather jacket'], ['none', 'No outfit overlay'],
+          ], (v) => patch({ outfit: v as BotLabLook['outfit'] }))}
+          {select('Crown design — custom-made', look.crownDesign ?? 'royal', [
+            ['royal', '👑 Royal spikes'], ['tall', '👑 Tall crown'], ['halo', '👑 Halo crown'], ['sun', '☀️ Sun crown'], ['laurel', '🌿 Laurel crown'], ['gem-band', '💎 Gem band'],
+          ], (v) => patch({ crownDesign: v as BotLabLook['crownDesign'], crown: true }))}
           {(bot.kind === 'star' || bot.kind === 'tribe') && select('Weapon', look.weapon ?? '', [
             ['', 'His own weapon'], ['sword', 'Sword'], ['axe', 'Axe'], ['spear', 'Spear'], ['bow', 'Bow'], ['staff', 'Staff'], ['shield', 'Shield'], ['none', 'No weapon'],
           ], (v) => patch({ weapon: (v || undefined) as BotLabLook['weapon'] }))}
@@ -128,6 +143,9 @@ export function BotLabPanel() {
 
       <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Golden crown and jewelry">
         {toggle('👑 Golden crown with jewels', 'crown')}
+        {toggle('🪽 Feather wings', 'wings')}
+        {(bot.kind !== 'worker') && toggle('🛡️ Ornate armor', 'armorOn')}
+        {(bot.kind === 'star' || bot.kind === 'tribe') && toggle('🧥 Cape', 'capeOn')}
         {(bot.kind === 'star' || bot.kind === 'tribe') && <>{toggle('💎 Earrings', 'earrings')}{toggle('📿 Necklace', 'necklace')}</>}
       </div>
 
@@ -163,6 +181,33 @@ export function BotLabPanel() {
             Copy look to all 12 Tribes
           </button>
         )}
+      </div>
+
+      <h4 className="mt-4 text-base font-extrabold">🌐 Internet catalog — public items, official links</h4>
+      <p className="mt-1 text-base" style={{ color: 'var(--mti6-muted, #B8B8B8)' }}>
+        Search crowns, armor, wings, robes, weapons, jewelry, clothes — high brand, low/everyday, independent. No trademark logos copied. No copyrighted images embedded — tap a source to view, tap Wear to put that style on {bot.name} in procedural colours you can recolour above.
+      </p>
+      <label className="sr-only" htmlFor="lab-catalog-search">Search catalog</label>
+      <input id="lab-catalog-search" value={catalogTerm} onChange={(e) => setCatalogTerm(e.target.value)}
+        placeholder="Search: crown, armor, wings, robe…" className="mt-2 min-h-[56px] w-full rounded-xl border border-white/25 bg-black px-4 text-base text-white" />
+      <div className="mt-2 flex flex-wrap gap-2">
+        {catalogSearchLinks(catalogTerm).map((l) => (
+          <a key={l.label} href={l.url} target="_blank" rel="noreferrer" className={`${btn} border-[#00B7FF]/60`}>🔎 {l.label}</a>
+        ))}
+      </div>
+      <div className="mt-2 grid gap-2" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(230px,1fr))' }}>
+        {searchCatalog(catalogTerm).map((item) => (
+          <div key={item.id} className="rounded-xl border border-white/15 p-3">
+            <div aria-hidden="true" className="mb-2 flex h-14 items-center justify-center rounded-lg text-2xl" style={{ background: item.swatch }}>👑</div>
+            <p className="text-base font-bold">{item.name}</p>
+            <p className="text-sm" style={{ color: 'var(--mti6-muted, #B8B8B8)' }}>{item.category} · {item.source} · procedural style, no image copied</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <button type="button" className={`${btn} border-[#32D74B]/70`}
+                onClick={() => patch(item.look, `${item.name} style on ${bot.name} — recolour it above.`)}>Wear this style</button>
+              <a href={item.url} target="_blank" rel="noreferrer" className={`${btn} border-white/25`}>View source ↗</a>
+            </div>
+          </div>
+        ))}
       </div>
       <p role="status" aria-live="polite" className="mt-2 min-h-[24px] text-base font-semibold">{note}</p>
     </section>

@@ -29,4 +29,13 @@ t((s.match(/crownOn\(lab\)/g)||[]).length>=4,'every figure honours crown toggle'
 t(!s.includes('Afro crown=') && !s.includes("effPreset==='royal'||effPreset==='braided'"),'no double/preset-only crown band');
 t(panel.includes("toggle('👑 Golden crown with jewels', 'crown')"),'Bot Lab crown toggle');
 t(s.includes('golden crown with jewels'),'a11y crown labels');
+t(s.includes('function FeatherWings') && s.includes('function OrnateArmor') && s.includes('function Cape'),'ornate armor feather wings cape');
+t(lab.includes('wingsOn') && lab.includes('armorOn') && lab.includes('capeOn'),'wings armor cape default on');
+t((lab.match(/lab-ornate-/g)||[]).length>=6,'ornate colour variant presets');
+t(lab.includes('LabCrown') && ['royal','tall','halo','sun','laurel','gem-band'].every(d=>lab.includes(d)&&s.includes(d)),'custom crown designs');
+t(panel.includes('Crown design — custom-made') && panel.includes('Feather wings') && panel.includes('Ornate armor'),'Bot Lab crown/armor/wings controls');
+const catalog=readFileSync('src/bot-lab-catalog.ts','utf8');
+t(catalog.includes('BOT_LAB_CATALOG') && catalog.includes('commons.wikimedia.org') && catalog.includes('metmuseum.org') && catalog.includes('si.edu'),'catalog official public links');
+t(catalog.includes('NO copyrighted assets') && panel.includes('Wear this style') && panel.includes('Internet catalog'),'catalog wear procedural no copyrighted embed');
+t(catalog.includes('High Brand') && catalog.includes('Independent') && s.includes('function Outfit') && s.includes('NO trademark logos'),'brand tiers custom clothes no logos');
 console.log(`bot-bodies ${n-fail}/${n}`); process.exit(fail?1:0);
