@@ -1,0 +1,2 @@
+# Master Connection Encyclopedia — 2026-12-20
+140 categories = 14 domains (crypto prices, DEX, RPC, wallets read-only, yield, news, weather, maps, transport, finance, sports, cloud, AI, earning) × 10 (live feed, historical, search, alerts, websocket, REST, webhook, cache, health, fallback). Each: provider, fallback chain ending NO_DATA, STAR command, honest status. In Live Connections panel, searchable. Free/no-card first, CAN_EXECUTE=false.

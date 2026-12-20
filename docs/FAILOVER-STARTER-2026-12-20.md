@@ -1,0 +1,3 @@
+# Failover Starter — 2026-12-20 (in-repo, no external download)
+
+Gateway routing primary railway-1 → secondary railway-2 → tertiary render-1 (BLOCKED card, out of live chain), read-only status only, auth placeholder (owner sets secret in provider), 9 recovery scenarios, STAR controls (auto failover sim, primary/backup, recovery, worker restart, monitor, emergency pause, history), sample backend. Package: `failover-starter/` (gateway-worker.mjs, sample-backend.mjs, README). NOT deployed, no live providers, no 24/7 claim, CAN_EXECUTE=false. Next: Cloudflare gateway → persistent mission DB → Railway/Render → worker recovery → STAR panel, test each before operational.

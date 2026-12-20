@@ -4,6 +4,8 @@ import {
   dexSearch, dexTrending, dexYields, predictionMarkets, liveConnectionCounts, INFRA_INVENTORY, infraCounts,
   type ConnState, type DexReading,
 } from './live-connections';
+import { CONNECTION_ENCYCLOPEDIA, ENCYCLOPEDIA_DOMAINS, searchEncyclopedia } from './connection-encyclopedia';
+import { WIRELESS_CATEGORIES, WIRELESS_LABELS, selectWireless } from './wireless-encyclopedia';
 
 /* 🔌 Live Connections — sockets (tap to connect), DEX search/trending/
  * yields, prediction markets, per-screen function map, API shopping
@@ -26,6 +28,8 @@ export function LiveConnectionsPanel() {
   const [dex, setDex] = useState<DexReading | null>(null);
   const [busy, setBusy] = useState(false);
   const counts = liveConnectionCounts();
+  const [encQ,setEncQ]=useState(''); const enc=searchEncyclopedia(encQ).slice(0,24);
+  const [wlCat,setWlCat]=useState('All'); const [wlLab,setWlLab]=useState('All'); const wl=selectWireless(wlCat,wlLab);
 
   const disconnect = (id: string) => {
     try { refs.current[id]?.close(); } catch { /* already closed */ }
@@ -174,6 +178,27 @@ export function LiveConnectionsPanel() {
             <div style={{ fontSize: 12, color: '#9aa4b2' }}>{a.note}</div>
           </article>
         ))}
+      </div>
+      <h3 style={{fontSize:20,fontWeight:900,margin:'20px 0 4px'}}>📚 Master Connection Encyclopedia — 140 categories</h3>
+      <p style={{color:'#B8B8B8',marginTop:0}}>{ENCYCLOPEDIA_DOMAINS.length} domains × 10 categories. Providers, fallback chain, STAR command each. Free/no-card first, NO_DATA never $0, CAN_EXECUTE=false.</p>
+      <input aria-label="Search connection encyclopedia" value={encQ} onChange={e=>setEncQ(e.target.value)} placeholder="Search domain, category, provider…" style={{minHeight:56,width:'100%',borderRadius:12,padding:'0 14px',fontSize:16,background:'#111',color:'#fff',border:'1px solid #00B7FF'}} />
+      <p style={{fontFamily:'monospace',fontSize:12}}>Showing {enc.length} of {CONNECTION_ENCYCLOPEDIA.length}</p>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(280px,1fr))',gap:12}}>
+        {enc.map(c=>(<article key={c.id} style={card}><strong>{c.id} {c.domain} — {c.category}</strong>
+          <div style={{fontFamily:'monospace',fontSize:11,color:'#FFB020'}}>{c.status}</div>
+          <p style={{margin:'6px 0',fontSize:15}}>Provider: {c.provider}<br/>Fallback: {c.fallback}<br/>Say: “{c.starCommand}”</p></article>))}
+      </div>
+      <h3 style={{fontSize:20,fontWeight:900,margin:'20px 0 4px'}}>📶 Wireless Encyclopedia — 180 entries</h3>
+      <p style={{color:'#B8B8B8',marginTop:0}}>18 categories × 10 labels. Reference only, owner permission for device setup, no tracking people.</p>
+      <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+        <select aria-label="Wireless category" value={wlCat} onChange={e=>setWlCat(e.target.value)} style={{minHeight:56,borderRadius:12,fontSize:16,background:'#111',color:'#fff'}}><option>All</option>{WIRELESS_CATEGORIES.map(c=><option key={c}>{c}</option>)}</select>
+        <select aria-label="Wireless label" value={wlLab} onChange={e=>setWlLab(e.target.value)} style={{minHeight:56,borderRadius:12,fontSize:16,background:'#111',color:'#fff'}}><option>All</option>{WIRELESS_LABELS.map(c=><option key={c}>{c}</option>)}</select>
+      </div>
+      <p style={{fontFamily:'monospace',fontSize:12}}>Showing {Math.min(wl.length,24)} of {wl.length} selected / 180 total</p>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(280px,1fr))',gap:12}}>
+        {wl.slice(0,24).map(e=>(<article key={e.id} style={card}><strong>{e.id} {e.category} — {e.label}</strong>
+          <div style={{fontFamily:'monospace',fontSize:11,color:'#FFB020'}}>{e.status}</div>
+          <p style={{margin:'6px 0',fontSize:15}}>{e.summary}<br/>Say: “{e.starCommand}”</p></article>))}
       </div>
     </div>
   );

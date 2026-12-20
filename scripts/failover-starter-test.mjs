@@ -1,0 +1,13 @@
+import { readFileSync, existsSync } from 'node:fs';
+import { transformSync } from 'esbuild';
+let pass=0,fail=0; const check=(n,ok)=>{console.log(`${ok?'PASS':'FAIL'} ${n}`);ok?pass++:fail++;};
+const read=(p)=>readFileSync(new URL(`../${p}`,import.meta.url),'utf8');
+const m=await import(`data:text/javascript,${encodeURIComponent(transformSync(read('src/failover-starter.ts'),{loader:'ts',format:'esm'}).code)}`);
+check('validate clean, 9 scenarios, 3 tiers, not deployed', m.validateFailoverStarter().length===0 && m.RECOVERY_SCENARIOS.length===9);
+check('primary ok routes primary', m.routeGatewayStatus({'railway-1':'ok'},{authorized:true,paused:false}).backendId==='railway-1');
+check('primary down routes secondary', m.routeGatewayStatus({'railway-1':'down','railway-2':'ok'},{authorized:true,paused:false}).backendId==='railway-2');
+check('all down honest unavailable, render blocked out', m.routeGatewayStatus({'railway-1':'down','railway-2':'sleeping','render-1':'ok'},{authorized:true,paused:false}).outcome==='BACKEND_UNAVAILABLE');
+check('unauthorized 401, paused', m.routeGatewayStatus({},{authorized:false,paused:false}).outcome==='DENIED_401' && m.routeGatewayStatus({},{authorized:true,paused:true}).outcome==='PAUSED');
+check('package files in repo, no secret values', ['failover-starter/gateway-worker.mjs','failover-starter/sample-backend.mjs','failover-starter/README.md'].every(p=>existsSync(new URL(`../${p}`,import.meta.url))) && !/Bearer [A-Za-z0-9]{16,}/.test(read('failover-starter/gateway-worker.mjs')));
+check('controls 8', m.STAR_FAILOVER_CONTROLS.length===8);
+console.log(`failover-starter ${pass}/${pass+fail}`); process.exit(fail?1:0);

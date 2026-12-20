@@ -8,6 +8,8 @@ import {
   saveStarFailover, setSimNodeHealth, starFailoverSummary, tickStarFailover,
   STAR_FAILOVER_CHAIN, type BackendNode, type StarFailoverSim,
 } from './cloud-continuity';
+import { MasterCommandPanel } from './MasterCommandPanel';
+import { GATEWAY_BACKENDS, GATEWAY_PACKAGE, RECOVERY_SCENARIOS, STAR_FAILOVER_CONTROLS, routeGatewayStatus } from './failover-starter';
 const btn = 'flex min-h-[56px] items-center justify-center gap-2 rounded-xl border px-4 text-sm font-bold';
 const SIM_NODES: BackendNode[] = [
   { id:'railway-1', priority:1, healthy:true, version:'sim-1' },
@@ -18,6 +20,7 @@ export function CloudOperations({ onClose }: { onClose: () => void }) {
   const [paused, setPaused] = useState(false);
   const [down, setDown] = useState<string[]>([]);
   const [log, setLog] = useState<string[]>([]);
+  const [gwLog, setGwLog] = useState<string[]>([]);
   const sum = useMemo(() => continuitySummary(), []);
   const [star, setStar] = useState<StarFailoverSim>(() => loadStarFailover(
     typeof localStorage !== 'undefined' ? localStorage : null, Date.now()).sim);
@@ -95,6 +98,20 @@ export function CloudOperations({ onClose }: { onClose: () => void }) {
           <li key={q.id}>{q.id} {q.principal} {q.state} step {q.stepIndex}/{q.steps.length} on {q.assignedNode ?? 'unassigned'} attempts {q.attempts}</li>))}</ul>}
         <ul className="mt-2 font-mono text-xs" aria-live="polite">{star.audit.slice(-12).map((l, i) => <li key={i}>{l}</li>)}</ul>
       </section>
+      <section aria-label="Failover Starter gateway" className="mt-4 rounded-2xl border p-3">
+        <h3 className="font-bold">📦 Failover Starter — in-repo, NOT deployed</h3>
+        <p className="mt-1 text-sm text-[#B8B8B8]">Cloudflare gateway → primary/secondary/tertiary read-only status routing. Auth placeholder only (owner sets secret in provider, never in repo). No external download, no live providers, no 24/7 claim, CAN_EXECUTE=false.</p>
+        <div className="mt-2 flex flex-wrap gap-2">{GATEWAY_BACKENDS.map((b)=><span key={b.id} className="rounded-xl border px-3 py-2 text-xs font-bold">{b.tier}: {b.id} {b.status}</span>)}</div>
+        <div className="mt-2 flex flex-wrap gap-2">{STAR_FAILOVER_CONTROLS.map((c)=><span key={c.id} className="rounded-xl border px-3 py-2 text-xs font-bold">{c.label}: {c.state}</span>)}</div>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <button type="button" className={`${btn} border-[#00B7FF]`} onClick={()=>{const r=routeGatewayStatus({'railway-1':'down','railway-2':'ok'},{authorized:true,paused:false});setGwLog([`Primary down sim → ${r.outcome} via ${r.backendId??'none'}`,...r.attempts]);}}>Simulate primary down</button>
+          <button type="button" className={`${btn} border-[#FFB020]`} onClick={()=>{const r=routeGatewayStatus({'railway-1':'down','railway-2':'sleeping'},{authorized:true,paused:false});setGwLog([`All unavailable sim → ${r.outcome}`,...r.attempts]);}}>Simulate all unavailable</button>
+        </div>
+        {gwLog.length>0 && <ul className="mt-2 font-mono text-xs" aria-live="polite">{gwLog.map((l,i)=><li key={i}>{l}</li>)}</ul>}
+        <ul className="mt-2 text-sm text-[#B8B8B8]">{RECOVERY_SCENARIOS.map((r)=><li key={r.id}><strong>{r.id}. {r.title}:</strong> {r.gateway} — {r.truth}</li>)}</ul>
+        <ul className="mt-2 font-mono text-xs">{GATEWAY_PACKAGE.map((f)=><li key={f}>{f}</li>)}</ul>
+      </section>
+    <MasterCommandPanel />
     </div>
   );
 }

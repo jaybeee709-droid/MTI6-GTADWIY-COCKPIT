@@ -1,0 +1,2 @@
+# Wireless Encyclopedia — 2026-12-20
+180 entries = 18 categories (Wi-Fi, Bluetooth, Cellular, NFC, GPS, LoRa, Zigbee, Z-Wave, Thread/Matter, UWB, Satellite, Mesh, Hotspot, Wireless charging, RFID, Infrared, Wireless audio, Wireless display) × 10 labels (overview, standards, range, speed, security, power, devices, setup, troubleshooting, STAR command). Category+label selectors in Live Connections panel. Reference only, owner permission for setup, no tracking.

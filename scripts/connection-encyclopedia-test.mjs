@@ -1,0 +1,10 @@
+import { readFileSync } from 'node:fs';
+import { transformSync } from 'esbuild';
+let pass=0,fail=0; const check=(n,ok)=>{console.log(`${ok?'PASS':'FAIL'} ${n}`);ok?pass++:fail++;};
+const m=await import(`data:text/javascript,${encodeURIComponent(transformSync(readFileSync(new URL('../src/connection-encyclopedia.ts',import.meta.url),'utf8'),{loader:'ts',format:'esm'}).code)}`);
+check('140 categories 14 domains unique', m.validateEncyclopedia().length===0 && m.CONNECTION_ENCYCLOPEDIA.length===140 && m.ENCYCLOPEDIA_DOMAINS.length===14);
+check('every fallback+provider+STAR command', m.CONNECTION_ENCYCLOPEDIA.every(c=>c.provider&&c.fallback&&c.starCommand.startsWith('STAR,')));
+check('search works', m.searchEncyclopedia('weather').length===10);
+check('STAR command parse', m.parseStarConnectionCommand('STAR, show weather live feed').action==='OPEN_CATEGORY');
+check('no match honest', m.parseStarConnectionCommand('STAR, banana').action==='NO_MATCH');
+console.log(`connection-encyclopedia ${pass}/${pass+fail}`); process.exit(fail?1:0);
