@@ -1,0 +1,14 @@
+import {readFileSync} from 'node:fs';const r=p=>readFileSync(new URL(`../${p}`,import.meta.url),'utf8');
+const d=r('src/freeroam-mega.ts'),p=r('src/worlds/FreeRoamMegaPanel.tsx'),depth=r('src/worlds/FreeRoamDepthPanel.tsx');
+let pass=0,fail=0;const c=(n,ok)=>{console.log(`${ok?'PASS':'FAIL'} ${n}`);ok?pass++:fail++};
+c('phone bots join',p.includes('Take out phone')&&p.includes('joined you in Free Roam'));
+c('real call tel owner tap',p.includes('tel:')&&p.includes('Call for real'));
+c('worlds settings',['Crypto World','World Map Engine','Earnings World','Bot Operations'].every(x=>d.includes(x)));
+c('services police ambulance fire',['Police','Ambulance','Fire'].every(x=>d.includes(x)));
+c('fight styles combos finishers',d.includes('FIGHT_STYLES')&&d.includes('COMBOS')&&d.includes('FINISHERS'));
+c('bullet time slow motion',p.includes('Bullet time')&&p.includes('SLOW MOTION'));
+c('controls assign',p.includes('assign keys')&&d.includes('DEFAULT_BINDS'));
+c('tactical breach voice',d.includes('Breach door')&&p.includes('Voice command squad')&&d.includes('parseVoiceCommand'));
+c('wired depth',depth.includes('FreeRoamMegaPanel'));
+c('no execute',d.includes('MEGA_CAN_EXECUTE=false'));
+console.log(`\n${pass}/${pass+fail} checks passed`);process.exit(fail?1:0);

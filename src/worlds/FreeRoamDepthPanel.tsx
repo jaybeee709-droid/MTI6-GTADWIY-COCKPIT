@@ -6,6 +6,7 @@ import {
   type FreeroamCharacter, type FreeroamMovement,
 } from '../freeroam-depth';
 import { FreeRoamHealthPanel } from './FreeRoamHealthPanel';
+import { FreeRoamMegaPanel } from './FreeRoamMegaPanel';
 import { PlaceEarningsPanel } from './PlaceEarningsPanel';
 import { PlaceMoneyLine } from './PlaceMoneyLine';
 import type { EarningField } from '../place-earnings';
@@ -84,7 +85,7 @@ export function FreeRoamDepthPanel() {
           </svg>
           <p style={{ fontSize: 12, color: '#fcd34d' }}>{FREEROAM_FLOORPLAN.state} — {FREEROAM_FLOORPLAN.source}</p>
         </div>)}
-      <FreeRoamHealthPanel character={character} />
+      <FreeRoamHealthPanel character={character} /><FreeRoamMegaPanel />
     </section>
   );
 }
