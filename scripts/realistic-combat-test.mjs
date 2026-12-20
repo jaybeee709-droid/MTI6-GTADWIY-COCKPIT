@@ -1,0 +1,18 @@
+import { readFileSync } from 'node:fs';
+const r = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+const d = r('src/realistic-combat.ts'), p = r('src/worlds/RealisticCombatPanel.tsx'), w = r('src/worlds/FreeRoamDepthPanel.tsx');
+let pass = 0, fail = 0;
+const t = (n, ok) => { console.log(`${ok ? 'PASS' : 'FAIL'} ${n}`); ok ? pass++ : fail++; };
+const count = (s, re) => (s.match(re) ?? []).length;
+t('supernatural removed grounded', ['Energy powers', 'Elemental powers', 'Dimensional powers', 'Magic attacks', 'Supernatural transformations', 'Teleportation'].every((x) => d.includes(x)) && d.includes('REMOVED_SUPERNATURAL'));
+t('9 styles 12 mechanics', count(d, /id: '(boxing|kickboxing|muay-thai|wrestling|judo|bjj|street|military|mma)'/g) === 9 && d.includes('Brazilian Jiu-Jitsu') && d.includes('Contextual finishing sequences'));
+t('dazed finish 6 types library 78', d.includes('FINISH_TYPES') && d.includes('CHARACTERS.length * FINISH_TYPES.length') && p.includes('OPPONENT STATUS: DAZED') && p.includes('FINISH AVAILABLE') && d.includes('non-graphic') && d.includes('nextFinish'));
+t('fictional equipment shops game coins only', d.includes('EQUIPMENT_CATEGORIES') && d.includes('GAME_SHOPS') && d.includes('Game coins') && d.includes('real-world weapon purchasing') && d.includes('not offered'));
+t('combo presets creator validate', ['AGGRESSIVE', 'TECHNICAL', 'POWER', 'SPEED', 'BALANCED'].every((x) => d.includes(x)) && d.includes('COMBO_CREATOR_STEPS') && d.includes('validateCombo'));
+t('voice dialogue categories', d.includes('DIALOGUE_CATEGORIES') && d.includes('Profanity filter (default ON)') && d.includes('Stay down!'));
+t('bot fight controls 8', d.includes('BOT_FIGHT_CONTROLS') && ['Aggression', 'Teamwork', 'Finishing Sequences', 'Formation'].every((x) => d.includes(x)));
+t('assignable buttons remap persist', d.includes('COMBAT_BUTTONS') && p.includes('Remap') && d.includes('mti6_realistic_combat_v1') && d.includes('loadCombat'));
+t('satellite minimap top-right separate no tracking', d.includes('MINIMAP_LAYERS') && d.includes('no tracking people') && d.includes('off by default') && p.includes('borderRadius: \'50%\'') && p.includes('top: 8, right: 8'));
+t('wired honesty no execute', w.includes('RealisticCombatPanel') && d.includes('COMBAT_CAN_EXECUTE = false') && d.includes('CAN_EXECUTE=false') && p.includes('GAME ONLY'));
+console.log(`\n${pass}/${pass + fail} checks passed`);
+process.exit(fail ? 1 : 0);

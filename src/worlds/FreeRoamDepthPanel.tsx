@@ -8,6 +8,9 @@ import {
 import { FreeRoamHealthPanel } from './FreeRoamHealthPanel';
 import { FreeRoamMegaPanel } from './FreeRoamMegaPanel';
 import { GtadwiyMasterPanel } from './GtadwiyMasterPanel';
+import { SpecialMovesPanel } from './SpecialMovesPanel';
+import { RealisticCombatPanel } from './RealisticCombatPanel';
+import { LivingTownPanel } from './LivingTownPanel';
 import { PlaceEarningsPanel } from './PlaceEarningsPanel';
 import { PlaceMoneyLine } from './PlaceMoneyLine';
 import type { EarningField } from '../place-earnings';
@@ -86,7 +89,7 @@ export function FreeRoamDepthPanel() {
           </svg>
           <p style={{ fontSize: 12, color: '#fcd34d' }}>{FREEROAM_FLOORPLAN.state} — {FREEROAM_FLOORPLAN.source}</p>
         </div>)}
-      <FreeRoamHealthPanel character={character} /><FreeRoamMegaPanel /><GtadwiyMasterPanel />
+      <FreeRoamHealthPanel character={character} /><FreeRoamMegaPanel /><GtadwiyMasterPanel /><SpecialMovesPanel /><RealisticCombatPanel /><LivingTownPanel />
     </section>
   );
 }

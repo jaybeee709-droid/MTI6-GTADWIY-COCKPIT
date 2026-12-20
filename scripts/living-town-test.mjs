@@ -1,0 +1,17 @@
+import { readFileSync } from 'node:fs';
+const r = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+const d = r('src/living-town.ts'), p = r('src/worlds/LivingTownPanel.tsx'), w = r('src/worlds/FreeRoamDepthPanel.tsx');
+let pass = 0, fail = 0;
+const t = (n, ok) => { console.log(`${ok ? 'PASS' : 'FAIL'} ${n}`); ok ? pass++ : fail++; };
+t('gauges 8 simulated tick band', d.includes('GAUGES') && d.includes('Police heat (game)') && d.includes('tickTown') && d.includes('gaugeBand') && p.includes('role="meter"'));
+t('town entry 6 towns districts rules', ['Harbor City', 'Desert Junction', 'Neon District', 'Farm Belt'].every((x) => d.includes(x)) && d.includes('TOWN_ENTRY_STEPS') && p.includes('Enter'));
+t('pedestrians fictional click-only no tracking', d.includes('PEDESTRIAN_ROUTINES') && d.includes('no tracking people') && d.includes('clothing colours') && d.includes('pedestrianCard'));
+t('police game heat services', d.includes('POLICE_UNITS') && d.includes('POLICE_SERVICES') && d.includes('game never dials'));
+t('traffic kinds rules label', d.includes('TRAFFIC_KINDS') && d.includes('trafficLabel') && d.includes('Gridlock'));
+t('weather modes 8 feed honest', ['Clear', 'Rain', 'Storm', 'Snow', 'Fog', 'Heatwave'].every((x) => d.includes(x)) && d.includes('NOT_CONNECTED') && d.includes('never invented'));
+t('inheritance game only heir', d.includes('INHERITANCE_KINDS') && d.includes('Real money, property, accounts') && p.includes('Prepare will (game)'));
+t('intelligence kinds honest labels', d.includes('INTELLIGENCE_KINDS') && d.includes('UNKNOWN never zero') && d.includes('NO_DATA'));
+t('living modes persist', d.includes('LIVING_TOWN_MODES') && d.includes('mti6_living_town_v1') && d.includes('loadTown'));
+t('wired honesty no execute', w.includes('LivingTownPanel') && d.includes('LIVING_CAN_EXECUTE = false') && d.includes('CAN_EXECUTE=false') && p.includes('GAME SIMULATION'));
+console.log(`\n${pass}/${pass + fail} checks passed`);
+process.exit(fail ? 1 : 0);
