@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
 import { KEYLESS_FEEDS, fetchAllKeylessFeeds, type FeedReading } from './live-feeds-keyless';
+import { RPC_CHAINS, FEATURE_API_MAP, catalogCounts, fetchAllRpcChains, type RpcReading } from './rpc-api-catalog';
 
 /* 📡 Live Feeds — keyless public sources, fetched on open/refresh.
  * No accounts, no keys. LIVE only with a measured fetch timestamp;
  * failure is ERROR/NO_DATA in plain words. Inline styles: CSS ceiling. */
 export function LiveFeedsPanel({ onClose }: { onClose: () => void }) {
   const [rows, setRows] = useState<FeedReading[] | null>(null);
+  const [rpc, setRpc] = useState<RpcReading[] | null>(null);
   const [busy, setBusy] = useState(false);
-  const load = async () => { setBusy(true); setRows(await fetchAllKeylessFeeds()); setBusy(false); };
+  const load = async () => { setBusy(true); const [f, r] = await Promise.all([fetchAllKeylessFeeds(), fetchAllRpcChains()]); setRows(f); setRpc(r); setBusy(false); };
   useEffect(() => { void load(); }, []);
   const live = rows?.filter(r => r.state === 'LIVE').length ?? 0;
   return (
@@ -43,6 +45,28 @@ export function LiveFeedsPanel({ onClose }: { onClose: () => void }) {
             <p style={{ margin: '8px 0', fontSize: 17 }}>{r.value}</p>
             <div style={{ fontSize: 11, color: '#9aa4b2' }}>
               {r.attribution}{r.fetchedAt ? ` · fetched ${new Date(r.fetchedAt).toLocaleTimeString()}` : ''}
+            </div>
+          </article>
+        ))}
+      </div>
+
+      <h3 style={{ fontSize: 20, fontWeight: 900, margin: '20px 0 4px' }}>⛓️ Chain RPCs — keyless, read-only</h3>
+      <p style={{ color: '#B8B8B8', maxWidth: 900, marginTop: 0 }}>
+        {catalogCounts().rpcChains} chains · {catalogCounts().rpcEndpoints} public endpoints with fallback ·
+        block/slot heads only, no signing, no wallet, no key. Catalog maps {FEATURE_API_MAP.length} features
+        to their public sources — new features add their APIs here.
+      </p>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(240px,1fr))', gap: 12 }}>
+        {(rpc ?? RPC_CHAINS.map(c => ({ id: c.id, label: c.label, state: 'NO_DATA' as const, value: 'Fetching…', endpoint: null, fetchedAt: null }))).map(r => (
+          <article key={r.id} style={{ border: '1px solid rgba(139,92,255,.4)', borderRadius: 14, padding: 14, background: 'rgba(139,92,255,.06)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+              <strong>{r.label}</strong>
+              <span style={{ fontFamily: 'monospace', fontSize: 11, fontWeight: 900,
+                color: r.state === 'LIVE' ? '#00B7FF' : r.state === 'ERROR' ? '#FFB020' : '#B8B8B8' }}>{r.state}</span>
+            </div>
+            <p style={{ margin: '8px 0', fontSize: 17 }}>{r.value}</p>
+            <div style={{ fontSize: 11, color: '#9aa4b2', wordBreak: 'break-all' }}>
+              {r.endpoint ?? 'keyless public RPC'}{r.fetchedAt ? ` · fetched ${new Date(r.fetchedAt).toLocaleTimeString()}` : ''}
             </div>
           </article>
         ))}
