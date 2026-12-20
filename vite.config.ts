@@ -32,7 +32,7 @@ const stripLucideKeys = {
 // landmarks+freeroam: totalJs 1711 -> ~1587, entry ~586,
 // largest world ~140, CSS 15.6 (cssCodeSplit below).
 const LAZY_GROUP_ROOTS = new Set([
-  'BrowserCommandCenter', 'CloudOperations', 'LandmarkWindows',
+  'BrowserCommandCenter', 'CloudOperations', 'LandmarkWindows', 'DesignSettingsPanel', 'AssistantAppPanel',
   'PaperStandingsPanel', 'SidebarScoreboard', 'StarAssistOverlay',
   'StarSearchOverlay', 'StrategyBox', 'ToolboxPanel', 'VoicePanel',
   'ImmersiveCommandPanel', 'PaymentMoneyWalletSummaryPanel',

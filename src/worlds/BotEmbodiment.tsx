@@ -9,6 +9,7 @@
 import React, { useState } from 'react';
 import { TRIBE_PRESETS, loadAppearance, saveAppearance, BROWN_EYES, type TribePreset } from '../tribe-appearance';
 import { ANGEL_LOOKS, TRIBE_LOOKS, type BotExpression } from '../bot-embodiment';
+import { labLookFor, labVars, type BotLabLook } from '../bot-lab';
 
 const STYLE = `
 @keyframes mti6-talk-bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
@@ -22,9 +23,12 @@ const STYLE = `
 @media (prefers-reduced-motion: reduce) { .mti6-speaking, .mti6-speaking .mti6-mouth, .mti6-core, .mti6-eyes { animation: none; } }
 `;
 
+/* Design Settings (owner Dec 19): bot colours read owner CSS vars with the ruled identity colour as fallback — unset slot = identity stays. */
+const vf=(v:string,f:string)=>({fill:`var(${v}, ${f})`});
+const vs=(v:string,f:string)=>({stroke:`var(${v}, ${f})`});
 function Braids({ x, color = '#17110b', strands = 5, length = 86 }: { x: number; color?: string; strands?: number; length?: number }) {
   return (
-    <g stroke={color} strokeWidth={5} strokeLinecap="round" fill="none">
+    <g style={vs('--mti6-bot-hair',color)} strokeWidth={5} strokeLinecap="round" fill="none">
       {Array.from({ length: strands }, (_, i) => {
         const sx = x + (i - (strands - 1) / 2) * 9;
         return <path key={i} d={`M ${sx} 34 q ${i % 2 ? 5 : -5} ${length / 2} 0 ${length}`} strokeDasharray="7 4" />;
@@ -33,31 +37,31 @@ function Braids({ x, color = '#17110b', strands = 5, length = 86 }: { x: number;
   );
 }
 
-function HeroBody({ robe, trim, skin, jewelry }: { robe: string; trim: string; skin: string; jewelry: string }) {
+function HeroBody({ robe, trim, skin, jewelry, robeVar = '--mti6-bot-robe' }: { robe: string; trim: string; skin: string; jewelry: string; robeVar?: string }) {
   return (
     <g>
       {/* heroic muscular arms */}
-      <path d="M38 96 q-26 10 -30 52 q-2 26 8 44 l16 -4 q-8 -34 2 -62 q6 -18 16 -24 Z" fill={skin} />
-      <path d="M162 96 q26 10 30 52 q2 26 -8 44 l-16 -4 q8 -34 -2 -62 q-6 -18 -16 -24 Z" fill={skin} />
-      <ellipse cx="34" cy="104" rx="17" ry="20" fill={skin} />
-      <ellipse cx="166" cy="104" rx="17" ry="20" fill={skin} />
+      <path d="M38 96 q-26 10 -30 52 q-2 26 8 44 l16 -4 q-8 -34 2 -62 q6 -18 16 -24 Z" style={vf('--mti6-bot-skin',skin)} />
+      <path d="M162 96 q26 10 30 52 q2 26 -8 44 l-16 -4 q8 -34 -2 -62 q-6 -18 -16 -24 Z" style={vf('--mti6-bot-skin',skin)} />
+      <ellipse cx="34" cy="104" rx="17" ry="20" style={vf('--mti6-bot-skin',skin)} />
+      <ellipse cx="166" cy="104" rx="17" ry="20" style={vf('--mti6-bot-skin',skin)} />
       {/* broad chest under open robe */}
-      <path d="M52 84 q48 -18 96 0 l10 96 q-58 16 -116 0 Z" fill={skin} />
+      <path d="M52 84 q48 -18 96 0 l10 96 q-58 16 -116 0 Z" style={vf('--mti6-bot-skin',skin)} />
       <path d="M100 92 v78" stroke="rgba(0,0,0,.35)" strokeWidth={3} />
       <path d="M62 112 q38 14 76 0" stroke="rgba(0,0,0,.3)" strokeWidth={3} fill="none" />
       {/* robe draped over shoulders, fringed hem */}
-      <path d="M44 78 q56 -24 112 0 l16 118 q-72 20 -144 0 Z" fill={robe} opacity={0.92} />
-      <path d="M76 72 L100 150 L124 72 L112 66 L100 118 L88 66 Z" fill={skin} />
-      <path d="M44 78 q56 -24 112 0" stroke={trim} strokeWidth={6} fill="none" />
+      <path d="M44 78 q56 -24 112 0 l16 118 q-72 20 -144 0 Z" style={vf(robeVar,robe)} opacity={0.92} />
+      <path d="M76 72 L100 150 L124 72 L112 66 L100 118 L88 66 Z" style={vf('--mti6-bot-skin',skin)} />
+      <path d="M44 78 q56 -24 112 0" style={vs('--mti6-bot-trim',trim)} strokeWidth={6} fill="none" />
       {Array.from({ length: 13 }, (_, i) => (
-        <line key={i} x1={34 + i * 11} y1={196} x2={34 + i * 11} y2={210} stroke={trim} strokeWidth={3} />
+        <line key={i} x1={34 + i * 11} y1={196} x2={34 + i * 11} y2={210} style={vs('--mti6-bot-trim',trim)} strokeWidth={3} />
       ))}
       {/* jewelry: layered chains + pendant */}
-      <path d="M74 78 q26 30 52 0" stroke={jewelry} strokeWidth={4} fill="none" />
-      <path d="M70 84 q30 40 60 0" stroke={jewelry} strokeWidth={3} fill="none" opacity={0.8} />
-      <circle cx="100" cy="116" r="7" fill={jewelry} stroke="#050505" strokeWidth={1.5} />
+      <path d="M74 78 q26 30 52 0" style={vs('--mti6-bot-jewelry',jewelry)} strokeWidth={4} fill="none" />
+      <path d="M70 84 q30 40 60 0" style={vs('--mti6-bot-jewelry',jewelry)} strokeWidth={3} fill="none" opacity={0.8} />
+      <circle cx="100" cy="116" r="7" style={vf('--mti6-bot-jewelry',jewelry)} stroke="#050505" strokeWidth={1.5} />
       {/* belt */}
-      <rect x="52" y="168" width="96" height="12" rx="4" fill={trim} />
+      <rect x="52" y="168" width="96" height="12" rx="4" style={vf('--mti6-bot-trim',trim)} />
     </g>
   );
 }
@@ -68,23 +72,24 @@ function HeroBody({ robe, trim, skin, jewelry }: { robe: string; trim: string; s
 function FaceHead({ skin, glow, speaking, beard = '#17110b', beardStyle = 'full' }: { skin: string; glow: string; speaking?: boolean; beard?: string; beardStyle?: string }) {
   return (
     <g>
-      <ellipse cx="100" cy="48" rx="27" ry="31" fill={skin} />
-      <ellipse cx="73" cy="50" rx="4" ry="7" fill={skin} /><ellipse cx="127" cy="50" rx="4" ry="7" fill={skin} />
-      <path d="M73 42 q4 -30 27 -30 q23 0 27 30 q-27 -12 -54 0 Z" fill="#17110b" />
+      <ellipse cx="100" cy="48" rx="27" ry="31" style={vf('--mti6-bot-skin',skin)} />
+      <ellipse cx="73" cy="50" rx="4" ry="7" style={vf('--mti6-bot-skin',skin)} /><ellipse cx="127" cy="50" rx="4" ry="7" style={vf('--mti6-bot-skin',skin)} />
+      <path d="M73 42 q4 -30 27 -30 q23 0 27 30 q-27 -12 -54 0 Z" style={vf('--mti6-bot-hair','#17110b')} />
       {/* brows */}
-      <path d="M80 42 q7 -4 14 -1 M106 41 q7 -3 14 1" stroke="#17110b" strokeWidth={3.5} strokeLinecap="round" fill="none" />
+      <path d="M80 42 q7 -4 14 -1 M106 41 q7 -3 14 1" style={vs('--mti6-bot-hair','#17110b')} strokeWidth={3.5} strokeLinecap="round" fill="none" />
       {/* eyes: white, iris in bot glow colour, pupil, highlight */}
       <g className="mti6-eyes">
         <ellipse cx="87" cy="49" rx="6.5" ry="4.5" fill="#ffffff" />
         <ellipse cx="113" cy="49" rx="6.5" ry="4.5" fill="#ffffff" />
-        <circle cx="87" cy="49" r="3.4" fill={BROWN_EYES} /><circle cx="113" cy="49" r="3.4" fill={BROWN_EYES} />
+        <circle cx="87" cy="49" r="3.4" style={vf('--mti6-bot-eyes',BROWN_EYES)} /><circle cx="113" cy="49" r="3.4" style={vf('--mti6-bot-eyes',BROWN_EYES)} />
         <circle cx="87" cy="49" r="1.6" fill="#050505" /><circle cx="113" cy="49" r="1.6" fill="#050505" />
         <circle cx="88.2" cy="47.8" r="0.9" fill="#ffffff" /><circle cx="114.2" cy="47.8" r="0.9" fill="#ffffff" />
       </g>
       {/* nose */}
       <path d="M100 50 q3 8 0 11 q-3 2 -6 0 M100 61 q3 2 6 0" stroke="rgba(0,0,0,.45)" strokeWidth={2.2} strokeLinecap="round" fill="none" />
       {/* beard framing jaw */}
-      <path d={beardStyle==='long' ? 'M76 56 q0 34 24 44 q24 -10 24 -44 q-6 14 -24 14 q-18 0 -24 -14 Z' : beardStyle==='pointed' ? 'M78 58 q4 26 22 36 q18 -10 22 -36 q-4 12 -22 12 q-18 0 -22 -12 Z' : 'M76 56 q0 28 24 34 q24 -6 24 -34 q-6 14 -24 14 q-18 0 -24 -14 Z'} fill={beard} opacity={0.95} />
+      {beardStyle !== 'none' && (
+      <path d={beardStyle==='long' ? 'M76 56 q0 34 24 44 q24 -10 24 -44 q-6 14 -24 14 q-18 0 -24 -14 Z' : beardStyle==='pointed' ? 'M78 58 q4 26 22 36 q18 -10 22 -36 q-4 12 -22 12 q-18 0 -22 -12 Z' : 'M76 56 q0 28 24 34 q24 -6 24 -34 q-6 14 -24 14 q-18 0 -24 -14 Z'} style={vf('--mti6-bot-beard',beard)} opacity={0.95} />)}
       {/* mouth: opens while speaking (real state only) */}
       <ellipse className="mti6-mouth" cx="100" cy="68" rx="7" ry={speaking ? 4.5 : 2.2} fill="#5b2418" stroke="#2a1008" strokeWidth={1} />
       <path d="M93 68 q7 3 14 0" stroke="#e8a598" strokeWidth={1.6} fill="none" opacity={speaking ? 0 : 0.8} />
@@ -94,24 +99,40 @@ function FaceHead({ skin, glow, speaking, beard = '#17110b', beardStyle = 'full'
 
 
 function Afro({ crown }: { crown?: string }) {
-  return (<g>{[[100,14,30],[74,24,20],[126,24,20],[84,8,20],[116,8,20]].map(([cx,cy,r],i)=>(<circle key={i} cx={cx} cy={cy} r={r} fill="#17110b" />))}
-  {crown && <path d="M72 30 q28 -12 56 0 l-4 10 q-24 -8 -48 0 Z" fill={crown} stroke="#8a6d1f" />}</g>);
+  return (<g>{[[100,14,30],[74,24,20],[126,24,20],[84,8,20],[116,8,20]].map(([cx,cy,r],i)=>(<circle key={i} cx={cx} cy={cy} r={r} style={vf('--mti6-bot-hair','#17110b')} />))}
+  {crown && <path d="M72 30 q28 -12 56 0 l-4 10 q-24 -8 -48 0 Z" style={vf('--mti6-bot-jewelry',crown)} stroke="#8a6d1f" />}</g>);
 }
 function Weapon({ kind, trim, gem }: { kind: string; trim: string; gem: string }) {
   const gold = trim;
-  if (kind==='axe') return (<g><line x1="176" y1="70" x2="168" y2="196" stroke="#6b4423" strokeWidth={6} strokeLinecap="round"/><path d="M176 62 q30 8 24 34 q-16 6 -26 -6 Z" fill="#c8cfd8" stroke={gold} strokeWidth={2}/><circle cx="178" cy="82" r="5" fill={gem}/></g>);
-  if (kind==='spear') return (<g><line x1="178" y1="44" x2="170" y2="200" stroke="#6b4423" strokeWidth={5} strokeLinecap="round"/><path d="M178 16 L188 48 L168 48 Z" fill="#e5e7eb" stroke={gold} strokeWidth={2}/></g>);
-  if (kind==='bow') return (<g><path d="M178 44 q26 66 0 132" stroke="#6b4423" strokeWidth={6} fill="none" strokeLinecap="round"/><line x1="178" y1="44" x2="178" y2="176" stroke="#e8dcc3" strokeWidth={2}/><line x1="150" y1="110" x2="196" y2="110" stroke={gold} strokeWidth={3}/><path d="M196 110 l-10 -5 v10 Z" fill={gem}/></g>);
-  if (kind==='staff') return (<g><line x1="176" y1="40" x2="168" y2="200" stroke={gold} strokeWidth={6} strokeLinecap="round"/><circle cx="177" cy="30" r="11" fill={gem} stroke={gold} strokeWidth={3}/><circle cx="173" cy="26" r="3" fill="#fff"/></g>);
-  if (kind==='shield') return (<g><path d="M146 92 h52 v44 q0 34 -26 46 q-26 -12 -26 -46 Z" fill="#3b2f1a" stroke={gold} strokeWidth={4}/><circle cx="172" cy="128" r="11" fill={gem} stroke={gold} strokeWidth={3}/></g>);
-  return (<g><line x1="172" y1="96" x2="186" y2="34" stroke="#e5e7eb" strokeWidth={7} strokeLinecap="round"/><path d="M186 34 l4 -18 l6 16 Z" fill="#e5e7eb"/><line x1="158" y1="104" x2="184" y2="88" stroke={gold} strokeWidth={6} strokeLinecap="round"/><line x1="172" y1="96" x2="164" y2="116" stroke="#6b4423" strokeWidth={7} strokeLinecap="round"/><circle cx="162" cy="120" r="6" fill={gem} stroke={gold} strokeWidth={2}/></g>);
+  if (kind==='axe') return (<g><line x1="176" y1="70" x2="168" y2="196" stroke="#6b4423" strokeWidth={6} strokeLinecap="round"/><path d="M176 62 q30 8 24 34 q-16 6 -26 -6 Z" style={vf('--mti6-bot-weapon','#c8cfd8')} stroke={gold} strokeWidth={2}/><circle cx="178" cy="82" r="5" style={vf('--mti6-bot-gem',gem)}/></g>);
+  if (kind==='spear') return (<g><line x1="178" y1="44" x2="170" y2="200" stroke="#6b4423" strokeWidth={5} strokeLinecap="round"/><path d="M178 16 L188 48 L168 48 Z" style={vf('--mti6-bot-weapon','#e5e7eb')} stroke={gold} strokeWidth={2}/></g>);
+  if (kind==='bow') return (<g><path d="M178 44 q26 66 0 132" stroke="#6b4423" strokeWidth={6} fill="none" strokeLinecap="round"/><line x1="178" y1="44" x2="178" y2="176" stroke="#e8dcc3" strokeWidth={2}/><line x1="150" y1="110" x2="196" y2="110" stroke={gold} strokeWidth={3}/><path d="M196 110 l-10 -5 v10 Z" style={vf('--mti6-bot-gem',gem)}/></g>);
+  if (kind==='staff') return (<g><line x1="176" y1="40" x2="168" y2="200" stroke={gold} strokeWidth={6} strokeLinecap="round"/><circle cx="177" cy="30" r="11" style={vf('--mti6-bot-gem',gem)} stroke={gold} strokeWidth={3}/><circle cx="173" cy="26" r="3" fill="#fff"/></g>);
+  if (kind==='shield') return (<g><path d="M146 92 h52 v44 q0 34 -26 46 q-26 -12 -26 -46 Z" fill="#3b2f1a" stroke={gold} strokeWidth={4}/><circle cx="172" cy="128" r="11" style={vf('--mti6-bot-gem',gem)} stroke={gold} strokeWidth={3}/></g>);
+  return (<g><line x1="172" y1="96" x2="186" y2="34" style={vs('--mti6-bot-weapon','#e5e7eb')} strokeWidth={7} strokeLinecap="round"/><path d="M186 34 l4 -18 l6 16 Z" style={vf('--mti6-bot-weapon','#e5e7eb')}/><line x1="158" y1="104" x2="184" y2="88" stroke={gold} strokeWidth={6} strokeLinecap="round"/><line x1="172" y1="96" x2="164" y2="116" stroke="#6b4423" strokeWidth={7} strokeLinecap="round"/><circle cx="162" cy="120" r="6" style={vf('--mti6-bot-gem',gem)} stroke={gold} strokeWidth={2}/></g>);
 }
 function Luxury({ trim, jewelry, gem }: { trim: string; jewelry: string; gem: string }) {
   return (<g>
-    <path d="M58 92 q42 18 84 0 M56 150 q44 16 88 0" stroke={trim} strokeWidth={3} fill="none" strokeDasharray="6 4" opacity={0.9}/>
-    {[70,85,100,115,130].map((x,i)=>(<circle key={x} cx={x} cy={104 + Math.abs(i-2)*-3} r="4" fill={i%2?gem:jewelry} stroke="#050505"/>))}
-    <circle cx="30" cy="150" r="6" fill={gem} stroke={jewelry} strokeWidth={3}/><circle cx="170" cy="150" r="6" fill={gem} stroke={jewelry} strokeWidth={3}/>
-    <rect x="88" y="166" width="24" height="16" rx="3" fill={gem} stroke={trim} strokeWidth={2}/>
+    <path d="M58 92 q42 18 84 0 M56 150 q44 16 88 0" style={vs('--mti6-bot-trim',trim)} strokeWidth={3} fill="none" strokeDasharray="6 4" opacity={0.9}/>
+    {[70,85,100,115,130].map((x,i)=>(<circle key={x} cx={x} cy={104 + Math.abs(i-2)*-3} r="4" style={vf(i%2?'--mti6-bot-gem':'--mti6-bot-jewelry',i%2?gem:jewelry)} stroke="#050505"/>))}
+    <circle cx="30" cy="150" r="6" style={{...vf('--mti6-bot-gem',gem),...vs('--mti6-bot-jewelry',jewelry)}} strokeWidth={3}/><circle cx="170" cy="150" r="6" style={{...vf('--mti6-bot-gem',gem),...vs('--mti6-bot-jewelry',jewelry)}} strokeWidth={3}/>
+    <rect x="88" y="166" width="24" height="16" rx="3" style={{...vf('--mti6-bot-gem',gem),...vs('--mti6-bot-trim',trim)}} strokeWidth={2}/>
+  </g>);
+}
+
+
+/* Bot Lab extras (owner Dec 19): glasses, earrings, necklace, crown. */
+function Glasses({ kind, color = '#e8b64c' }: { kind?: string; color?: string }) {
+  if (!kind || kind === 'none') return null;
+  if (kind === 'shades') return (<g><rect x="72" y="42" width="24" height="13" rx="4" fill="#050505" stroke={color} strokeWidth={2.5}/><rect x="104" y="42" width="24" height="13" rx="4" fill="#050505" stroke={color} strokeWidth={2.5}/><path d="M96 47 h8 M72 46 L64 42 M128 46 L136 42" stroke={color} strokeWidth={2.5} fill="none"/></g>);
+  const rx = kind === 'round' ? 9 : 3;
+  return (<g fill="rgba(255,255,255,.08)" stroke={color} strokeWidth={2.5}><rect x="74" y="41" width="24" height="16" rx={rx}/><rect x="102" y="41" width="24" height="16" rx={rx}/><path d="M98 47 h4 M74 46 L66 42 M126 46 L134 42" fill="none"/></g>);
+}
+function LabExtras({ lab, jewelry, gem }: { lab: BotLabLook; jewelry: string; gem: string }) {
+  return (<g>
+    {lab.earrings && <><circle cx="71" cy="60" r="4.5" fill="none" style={vs('--mti6-bot-jewelry',jewelry)} strokeWidth={2.5}/><circle cx="129" cy="60" r="4.5" fill="none" style={vs('--mti6-bot-jewelry',jewelry)} strokeWidth={2.5}/></>}
+    {lab.necklace && <><path d="M72 82 q28 38 56 0" fill="none" style={vs('--mti6-bot-jewelry',jewelry)} strokeWidth={4} strokeDasharray="1 6" strokeLinecap="round"/><circle cx="100" cy="116" r="7" style={vf('--mti6-bot-gem',gem)} stroke={jewelry} strokeWidth={2}/></>}
+    <Glasses kind={lab.glasses} color={lab.glassesColor} />
   </g>);
 }
 
@@ -120,94 +141,99 @@ export const TribeFigure: React.FC<{
 }> = ({ principalId, size = 150, expression = 'idle', speaking = false, preset }) => {
   const look = TRIBE_LOOKS.find((l) => l.principalId === principalId) ?? TRIBE_LOOKS[0];
   const effPreset: TribePreset = preset ?? loadAppearance().overrides[look.name] ?? loadAppearance().global;
-  const hairKind = effPreset==='afro' ? 'afro' : effPreset==='braided' ? 'braids' : look.hair;
+  const lab = labLookFor(look.principalId);
+  const hairKind = lab.hairStyle ?? (effPreset==='afro' ? 'afro' : effPreset==='braided' ? 'braids' : look.hair);
   return (
     <svg viewBox="0 0 200 220" width={size} height={size * 1.1} role="img"
       aria-label={`${look.name} — Black man of the 12 Tribes of Israel, brown eyes, face, ${hairKind} hair, long beard, ancient luxurious robes, ${look.jewelryKind}, jewels, ${look.weapon} (illustration)`}
-      className={speaking ? 'mti6-speaking' : undefined}>
+      className={speaking ? 'mti6-speaking' : undefined} style={labVars(lab) as React.CSSProperties}>
       <style>{STYLE}</style>
       {hairKind!=='afro' && <><Braids x={66} strands={3} length={112} /><Braids x={134} strands={3} length={112} /></>}
       <HeroBody robe={effPreset==='ceremonial' ? '#f5f0e1' : look.robe} trim={look.robeTrim} skin={look.skin} jewelry={look.jewelry} />
       <Luxury trim={look.robeTrim} jewelry={look.jewelry} gem={look.gem} />
-      <Weapon kind={look.weapon} trim={look.robeTrim} gem={look.gem} />
-      <FaceHead skin={look.skin} glow={look.robeTrim} speaking={speaking} beardStyle={look.beard} />
+      {lab.weapon !== 'none' && <Weapon kind={lab.weapon ?? look.weapon} trim={look.robeTrim} gem={look.gem} />}
+      <FaceHead skin={look.skin} glow={look.robeTrim} speaking={speaking} beardStyle={lab.beardStyle ?? look.beard} />
+      <LabExtras lab={lab} jewelry={look.jewelry} gem={look.gem} />
       {hairKind==='afro' && <Afro crown={look.jewelry} />}
-      {(effPreset==='royal'||effPreset==='braided'||effPreset==='ceremonial') && <path d="M74 28 q26 -12 52 0 l-4 10 q-22 -8 -44 0 Z" fill={look.jewelry} stroke="#8a6d1f" />}
+      {(lab.crown ?? (effPreset==='royal'||effPreset==='braided'||effPreset==='ceremonial')) && <path d="M74 28 q26 -12 52 0 l-4 10 q-22 -8 -44 0 Z" style={vf('--mti6-bot-jewelry',look.jewelry)} stroke="#8a6d1f" />}
       {/* arm band: distinct jewelry */}
-      <circle cx="73" cy="58" r="4" fill="none" stroke={look.jewelry} strokeWidth={2.5} />
-      <rect x="14" y="128" width="20" height="9" rx="4" fill={look.jewelry} transform="rotate(14 24 132)" />
+      <circle cx="73" cy="58" r="4" fill="none" style={vs('--mti6-bot-jewelry',look.jewelry)} strokeWidth={2.5} />
+      <rect x="14" y="128" width="20" height="9" rx="4" style={vf('--mti6-bot-jewelry',look.jewelry)} transform="rotate(14 24 132)" />
     </svg>
   );
 };
 
 export const StarFigure: React.FC<{
   size?: number; expression?: BotExpression; speaking?: boolean;
-}> = ({ size = 170, speaking = false }) => (
+}> = ({ size = 170, speaking = false }) => { const lab = labLookFor('STAR'); return (
   <svg viewBox="0 0 200 220" width={size} height={size * 1.1} role="img"
     aria-label="STAR — violet armored body with a face — eyes, nose and mouth, gem crown, braids, ruby chains (illustration)"
-    className={speaking ? 'mti6-speaking' : undefined}>
+    className={speaking ? 'mti6-speaking' : undefined} style={labVars(lab) as React.CSSProperties}>
     <style>{STYLE}</style>
     <ellipse cx="100" cy="34" rx="46" ry="10" fill="none" stroke="#8B5CFF" strokeWidth={2.5} opacity={0.8} />
     <Braids x={62} strands={3} length={112} />
     <Braids x={138} strands={3} length={112} />
-    <HeroBody robe="#6d28d9" trim="#e8b64c" skin="#7a4a28" jewelry="#e11d48" />
+    <HeroBody robe="#6d28d9" robeVar="--mti6-bot-star-robe" trim="#e8b64c" skin="#7a4a28" jewelry="#e11d48" />
     <path d="M68 90 q32 46 64 0" stroke="#e11d48" strokeWidth={4} fill="none" strokeDasharray="1 7" strokeLinecap="round" />
     <circle cx="100" cy="130" r="6" fill="#e11d48" stroke="#e8b64c" strokeWidth={2} />
     <circle cx="178" cy="168" r="10" fill="#050505" stroke="#e8b64c" strokeWidth={4} />
-    <FaceHead skin="#7a4a28" glow="#8B5CFF" speaking={speaking} />
+    {lab.weapon && lab.weapon !== 'none' && <Weapon kind={lab.weapon} trim="#e8b64c" gem="#e11d48" />}
+    <FaceHead skin="#7a4a28" glow="#8B5CFF" speaking={speaking} beardStyle={lab.beardStyle ?? 'full'} />
+    <LabExtras lab={lab} jewelry="#e8b64c" gem="#e11d48" />
     <path d="M72 26 L80 4 L92 20 L100 0 L108 20 L120 4 L128 26 q-28 8 -56 0 Z" fill="#e8b64c" stroke="#8a6d1f" strokeWidth={1.5} />
     <circle cx="84" cy="20" r="4" fill="#e11d48" /><circle cx="100" cy="14" r="5" fill="#38bdf8" /><circle cx="116" cy="20" r="4" fill="#32d74b" />
   </svg>
-);
+); };
 
 export const AngelFigure: React.FC<{
   angelId: string; size?: number; active?: boolean; speaking?: boolean;
 }> = ({ angelId, size = 130, active = false, speaking = false }) => {
   const look = ANGEL_LOOKS.find((a) => a.id === angelId) ?? ANGEL_LOOKS[0];
-  const glow = look.glow;
+  const glow = look.glow; const lab = labLookFor(look.id);
   return (
     <svg viewBox="0 0 200 220" width={size} height={size * 1.1} role="img"
       aria-label={`${look.name} — robot Angel, metal body with a robot face — visor eyes, nose sensor and mouth grille, segmented wings, halo-tech ring (illustration)`}
-      className={speaking ? 'mti6-speaking' : undefined}>
+      className={speaking ? 'mti6-speaking' : undefined} style={labVars(lab) as React.CSSProperties}>
       <style>{STYLE}</style>
       <defs>
         <linearGradient id={`metal-${look.id}`} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stopColor="#4b5563" />
           <stop offset="35%" stopColor="#111827" />
-          <stop offset="60%" stopColor="#374151" />
+          <stop offset="60%" style={{stopColor:'var(--mti6-bot-angel-metal, #374151)'}} />
           <stop offset="100%" stopColor="#030712" />
         </linearGradient>
       </defs>
       {/* wings: dark metal plates */}
-      <path d="M58 84 L8 40 L26 96 L6 84 L34 140 L58 128 Z" fill={`url(#metal-${look.id})`} stroke={glow} strokeWidth={1.5} opacity={0.95} />
-      <path d="M142 84 L192 40 L174 96 L194 84 L166 140 L142 128 Z" fill={`url(#metal-${look.id})`} stroke={glow} strokeWidth={1.5} opacity={0.95} />
+      <path d="M58 84 L8 40 L26 96 L6 84 L34 140 L58 128 Z" fill={`url(#metal-${look.id})`} style={vs('--mti6-bot-angel-glow',glow)} strokeWidth={1.5} opacity={0.95} />
+      <path d="M142 84 L192 40 L174 96 L194 84 L166 140 L142 128 Z" fill={`url(#metal-${look.id})`} style={vs('--mti6-bot-angel-glow',glow)} strokeWidth={1.5} opacity={0.95} />
       {/* heroic robot torso */}
       <path d="M56 84 q44 -18 88 0 l12 92 q-56 18 -112 0 Z" fill={`url(#metal-${look.id})`} stroke="#6b7280" strokeWidth={1.5} />
       <path d="M40 96 q-22 14 -24 52 l18 6 q4 -34 18 -48 Z" fill={`url(#metal-${look.id})`} stroke="#6b7280" />
       <path d="M160 96 q22 14 24 52 l-18 6 q-4 -34 -18 -48 Z" fill={`url(#metal-${look.id})`} stroke="#6b7280" />
       {/* glowing chest core + accent lines */}
-      <circle className="mti6-core" cx="100" cy="118" r={active ? 15 : 12} fill={glow} opacity={0.9} />
+      <circle className="mti6-core" cx="100" cy="118" r={active ? 15 : 12} style={vf('--mti6-bot-angel-glow',glow)} opacity={0.9} />
       <circle cx="100" cy="118" r="6" fill="#ffffff" opacity={0.9} />
-      <path d="M62 96 q38 14 76 0 M64 152 q36 12 72 0" stroke={glow} strokeWidth={2.5} fill="none" opacity={0.85} />
-      <path d="M100 84 v20 M100 134 v34" stroke={glow} strokeWidth={2.5} opacity={0.7} />
+      <path d="M62 96 q38 14 76 0 M64 152 q36 12 72 0" style={vs('--mti6-bot-angel-glow',glow)} strokeWidth={2.5} fill="none" opacity={0.85} />
+      <path d="M100 84 v20 M100 134 v34" style={vs('--mti6-bot-angel-glow',glow)} strokeWidth={2.5} opacity={0.7} />
       {/* head: dark metal helm with robot face — visor eyes
           with pupils, nose sensor, mouth grille */}
       <ellipse cx="100" cy="50" rx="28" ry="32" fill={`url(#metal-${look.id})`} stroke="#6b7280" strokeWidth={1.5} />
       <path d="M74 38 q26 -14 52 0 l-4 14 q-22 -9 -44 0 Z" fill="#030712" />
-      <path d="M79 44 q8 -4 16 -1 M105 43 q8 -3 16 1" stroke={glow} strokeWidth={2.5} strokeLinecap="round" fill="none" opacity={0.9} />
+      <path d="M79 44 q8 -4 16 -1 M105 43 q8 -3 16 1" style={vs('--mti6-bot-angel-glow',glow)} strokeWidth={2.5} strokeLinecap="round" fill="none" opacity={0.9} />
       <g className="mti6-eyes">
-        <rect x="79" y="47" width="17" height="9" rx="4.5" fill="#05070f" stroke={glow} strokeWidth={1.5} />
-        <rect x="104" y="47" width="17" height="9" rx="4.5" fill="#05070f" stroke={glow} strokeWidth={1.5} />
-        <circle cx="87.5" cy="51.5" r="3" fill={glow} className="mti6-core" />
-        <circle cx="112.5" cy="51.5" r="3" fill={glow} className="mti6-core" />
+        <rect x="79" y="47" width="17" height="9" rx="4.5" fill="#05070f" style={vs('--mti6-bot-angel-glow',glow)} strokeWidth={1.5} />
+        <rect x="104" y="47" width="17" height="9" rx="4.5" fill="#05070f" style={vs('--mti6-bot-angel-glow',glow)} strokeWidth={1.5} />
+        <circle cx="87.5" cy="51.5" r="3" style={vf('--mti6-bot-angel-glow',glow)} className="mti6-core" />
+        <circle cx="112.5" cy="51.5" r="3" style={vf('--mti6-bot-angel-glow',glow)} className="mti6-core" />
         <circle cx="88.5" cy="50.5" r="1" fill="#ffffff" /><circle cx="113.5" cy="50.5" r="1" fill="#ffffff" />
       </g>
-      <path d="M100 54 l-3 8 h6 Z" fill="none" stroke={glow} strokeWidth={1.8} opacity={0.9} />
+      <path d="M100 54 l-3 8 h6 Z" fill="none" style={vs('--mti6-bot-angel-glow',glow)} strokeWidth={1.8} opacity={0.9} />
       <g className="mti6-mouth">
-        <rect x="86" y="66" width="28" height={speaking ? 8 : 6} rx="3" fill="#05070f" stroke={glow} strokeWidth={1.2} />
-        {[0,1,2,3].map((i) => <line key={i} x1={91 + i * 6} y1="67" x2={91 + i * 6} y2={speaking ? 73 : 71} stroke={glow} strokeWidth={1.6} opacity={0.85} />)}
+        <rect x="86" y="66" width="28" height={speaking ? 8 : 6} rx="3" fill="#05070f" style={vs('--mti6-bot-angel-glow',glow)} strokeWidth={1.2} />
+        {[0,1,2,3].map((i) => <line key={i} x1={91 + i * 6} y1="67" x2={91 + i * 6} y2={speaking ? 73 : 71} style={vs('--mti6-bot-angel-glow',glow)} strokeWidth={1.6} opacity={0.85} />)}
       </g>
-      <ellipse cx="100" cy="12" rx="30" ry="7" fill="none" stroke={glow} strokeWidth={3} strokeDasharray="10 6" className="mti6-core" /><circle cx="130" cy="12" r="4" fill={glow} />
+      <Glasses kind={lab.glasses} color={lab.glassesColor} />
+      <ellipse cx="100" cy="12" rx="30" ry="7" fill="none" style={vs('--mti6-bot-angel-glow',glow)} strokeWidth={3} strokeDasharray="10 6" className="mti6-core" /><circle cx="130" cy="12" r="4" style={vf('--mti6-bot-angel-glow',glow)} />
     </svg>
   );
 };
@@ -215,16 +241,16 @@ export const AngelFigure: React.FC<{
 
 /** Worker bot: smaller mech body, face screen, backpack unit. */
 export const WorkerFigure: React.FC<{ name?: string; size?: number; speaking?: boolean }> =
-({ name = 'Worker', size = 110, speaking = false }) => (
+({ name = 'Worker', size = 110, speaking = false }) => { const lab = labLookFor('WORKER'); return (
   <svg viewBox="0 0 200 220" width={size} height={size * 1.1} role="img"
     aria-label={`${name} — worker robot body with a face screen — eyes, nose and mouth (illustration)`}
-    className={speaking ? 'mti6-speaking' : undefined}>
+    className={speaking ? 'mti6-speaking' : undefined} style={labVars(lab) as React.CSSProperties}>
     <style>{STYLE}</style>
     <rect x="34" y="86" width="132" height="86" rx="14" fill="#16213f" stroke="#64748b" strokeWidth={2} />
-    <path d="M56 92 q44 -16 88 0 l10 84 q-54 16 -108 0 Z" fill="#334155" stroke="#94a3b8" strokeWidth={1.5} />
+    <path d="M56 92 q44 -16 88 0 l10 84 q-54 16 -108 0 Z" style={vf('--mti6-bot-worker','#334155')} stroke="#94a3b8" strokeWidth={1.5} />
     <circle className="mti6-core" cx="100" cy="122" r="11" fill="#00B7FF" opacity={0.9} />
-    <path d="M44 100 q-20 26 -16 58 l18 4 q2 -34 14 -50 Z M156 100 q20 26 16 58 l-18 4 q-2 -34 -14 -50 Z" fill="#334155" stroke="#94a3b8" />
-    <ellipse cx="100" cy="52" rx="26" ry="29" fill="#475569" stroke="#94a3b8" strokeWidth={1.5} />
+    <path d="M44 100 q-20 26 -16 58 l18 4 q2 -34 14 -50 Z M156 100 q20 26 16 58 l-18 4 q-2 -34 -14 -50 Z" style={vf('--mti6-bot-worker','#334155')} stroke="#94a3b8" />
+    <ellipse cx="100" cy="52" rx="26" ry="29" style={vf('--mti6-bot-worker','#475569')} stroke="#94a3b8" strokeWidth={1.5} />
     <rect x="77" y="34" width="46" height="42" rx="12" fill="#05070f" stroke="#00B7FF" strokeWidth={1.5} />
     <g className="mti6-eyes">
       <circle cx="90" cy="50" r="4.5" fill="#00B7FF" className="mti6-core" />
@@ -235,8 +261,9 @@ export const WorkerFigure: React.FC<{ name?: string; size?: number; speaking?: b
     <path className="mti6-mouth" d={speaking ? 'M90 66 q10 8 20 0 q-10 4 -20 0 Z' : 'M90 65 q10 7 20 0'} stroke="#00B7FF" strokeWidth={2.5} strokeLinecap="round" fill={speaking ? '#00B7FF' : 'none'} />
     <path d="M100 23 v-14" stroke="#94a3b8" strokeWidth={3} strokeLinecap="round" />
     <circle className="mti6-core" cx="100" cy="7" r="4" fill="#00B7FF" />
+    <Glasses kind={lab.glasses} color={lab.glassesColor} />
   </svg>
-);
+); };
 
 /** Gallery: every bot body in one place — STAR, 12 Tribes,
  *  7 robot Angels, worker. Counts derived from registries. */

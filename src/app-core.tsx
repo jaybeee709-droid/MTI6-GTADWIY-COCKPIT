@@ -1,6 +1,5 @@
 // Split from src/App.tsx (v265) — move-only refactor, no behaviour change.
 // The public API is unchanged: see src/App.tsx (barrel).
-import { MTI6_COLORS } from './tokens';
 import { SPACE_BG } from './space-bg';
 import { lazy, Suspense, useState } from 'react';
 const BrowserCommandCenter = lazy(() => import('./BrowserCommandCenter').then((m) => ({ default: m.BrowserCommandCenter })));
@@ -10,6 +9,8 @@ const StrategyBox = lazy(() => import('./StrategyBox').then((m) => ({ default: m
 const CloudOperations = lazy(() => import('./CloudOperations').then((m) => ({ default: m.CloudOperations })));
 const StarAssistOverlay = lazy(() => import('./StarAssistOverlay').then((m) => ({ default: m.StarAssistOverlay })));
 const LandmarkWindows = lazy(() => import('./LandmarkWindows').then((m) => ({ default: m.LandmarkWindows })));
+const DesignSettingsPanel = lazy(() => import('./DesignSettingsPanel').then((m) => ({ default: m.DesignSettingsPanel })));
+const AssistantAppPanel = lazy(() => import('./AssistantAppPanel').then((m) => ({ default: m.AssistantAppPanel })));
 // Wave2-g perf: NetlifyPanel renders only for ?panel=netlify — lazy
 // chunk (world-* naming, runtime-cached) instead of entry-static.
 const NetlifyPanel = lazy(() => import('./worlds/NetlifyPanel').then((m) => ({ default: m.NetlifyPanel })));
@@ -45,6 +46,8 @@ export function App() {
   const [strategyBoxOpen, setStrategyBoxOpen] = useState(false);
   const [cloudOpsOpen, setCloudOpsOpen] = useState(false);
   const [starAssistOpen, setStarAssistOpen] = useState(false);
+  const [designOpen, setDesignOpen] = useState(false);
+  const [assistantOpen, setAssistantOpen] = useState(false);
   // The lock gate / particle layer / viewport below were written against
   // App-scope locals in the original; here those names live on `app`.
   const { activeWorld, lockState, lockUnreachable, mood, particleCount, setLockState } = app;
@@ -102,7 +105,7 @@ export function App() {
   return (
     <div
       className={`${activeWorld === 'globe' ? 'h-dvh overflow-hidden' : 'min-h-screen'} text-white flex flex-col`}
-      style={{ backgroundColor: MTI6_COLORS.bgVoid, ...SPACE_BG }}
+      style={{ backgroundColor: 'var(--mti6-bg, #050505)', ...SPACE_BG }}
       data-mti6-mood={mood}
     >
       {/* v223 — particle layer: pure CSS dots, count from the
@@ -144,6 +147,12 @@ export function App() {
         <button type="button" onClick={() => setStarAssistOpen(true)} aria-haspopup="dialog"
           aria-label="STAR Assist: huge text, talk or type, read aloud"
           className="flex min-h-[64px] items-center gap-2 rounded-xl border-2 border-[#8B5CFF] bg-[#8B5CFF]/20 px-5 text-lg font-extrabold">★ STAR Assist</button>
+        <button type="button" onClick={() => setAssistantOpen(true)} aria-expanded={assistantOpen} aria-haspopup="dialog"
+          aria-label="STAR App: your assistant inside MTI6"
+          className="flex min-h-[64px] items-center gap-2 rounded-xl border-2 border-[#8B5CFF] bg-[#8B5CFF]/25 px-5 text-lg font-extrabold">★ STAR App</button>
+        <button type="button" onClick={() => setDesignOpen(true)} aria-expanded={designOpen} aria-haspopup="dialog"
+          aria-label="Design Settings: change any colour, screens to bots"
+          className="flex min-h-[56px] items-center gap-2 rounded-xl border border-[#D9A441]/70 bg-[#D9A441]/10 px-4 text-sm font-bold">🎨 Design</button>
         <button type="button" onClick={() => setBrowserCcOpen(true)} aria-expanded={browserCcOpen}
           className="flex min-h-[56px] items-center gap-2 rounded-xl border border-[#00B7FF]/60 bg-[#00B7FF]/10 px-4 text-sm font-bold">🌐 Browser</button>
         <button type="button" onClick={() => setToolboxOpen(true)} aria-expanded={toolboxOpen}
@@ -187,6 +196,16 @@ export function App() {
     {strategyBoxOpen && (
       <Suspense fallback={<p role="status" className="p-4 font-mono text-xs text-[#B8B8B8]">LOADING STRATEGY BOX…</p>}>
         <StrategyBox onClose={() => setStrategyBoxOpen(false)} onStar={() => { setStrategyBoxOpen(false); shell.setStarOrbOpen(true); }} />
+      </Suspense>
+    )}
+    {designOpen && (
+      <Suspense fallback={<p role="status" className="p-4 font-mono text-xs text-[#B8B8B8]">LOADING DESIGN SETTINGS…</p>}>
+        <DesignSettingsPanel onClose={() => setDesignOpen(false)} />
+      </Suspense>
+    )}
+    {assistantOpen && (
+      <Suspense fallback={<p role="status" className="p-4 font-mono text-xs text-[#B8B8B8]">STAR IS COMING…</p>}>
+        <AssistantAppPanel onClose={() => setAssistantOpen(false)} onDesign={() => { setAssistantOpen(false); setDesignOpen(true); }} />
       </Suspense>
     )}
       {/* Main World Viewport */}

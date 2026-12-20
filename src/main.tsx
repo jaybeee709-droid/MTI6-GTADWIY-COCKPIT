@@ -8,10 +8,15 @@ import { installDialogFocusTrap } from './dialog-focus';
 import { screenLock } from './screen-lock';
 import A11yBar from './A11yBar';
 import { applyA11yPrefs, loadA11yPrefs } from './a11y-depth';
+import { applyDesign, loadDesign } from './design-settings';
 
 // Apply the saved Visual Universe before first paint, so the
 // cockpit opens in Daniel's theme instead of flashing the default.
 applyAppearance(loadAppearance());
+// Design Settings overrides (owner colours, screens to bots) on top.
+applyDesign(loadDesign());
+// If the Appearance Studio repaints the theme, owner design colours win again.
+window.addEventListener('mti6:appearance', () => applyDesign(loadDesign()));
 // A11y modes before first paint too (owner lock included).
 applyA11yPrefs(loadA11yPrefs());
 // Wave6: every modal dialog traps Tab (see dialog-focus.ts).

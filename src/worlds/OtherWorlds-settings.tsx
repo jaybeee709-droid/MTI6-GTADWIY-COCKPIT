@@ -37,7 +37,11 @@ import { ScrollSelector, ToggleSwitch } from '../screens/shared';
 /* ============================================================================
  * 5. SettingsWorld — local UI preferences only; no live claims.
  * ============================================================================ */
+const DesignSettingsPanel = lazy(() => import('../DesignSettingsPanel').then((m) => ({ default: m.DesignSettingsPanel })));
+const AssistantAppPanel = lazy(() => import('../AssistantAppPanel').then((m) => ({ default: m.AssistantAppPanel })));
 const SETTINGS_TABS = [
+  'Design',
+  'STAR App',
   'Roadmap',
   'Appearance Studio',
   'Voice',
@@ -56,7 +60,7 @@ export const SettingsWorld: React.FC<{
   appearance: AppearanceSettings;
   onAppearanceChange: (next: AppearanceSettings) => void;
 }> = ({ appearance, onAppearanceChange }) => {
-  const [tab, setTab] = useState<SettingsTab>('Roadmap');
+  const [tab, setTab] = useState<SettingsTab>('Design');
   const [voiceEnabled, setVoiceEnabled] = useState<boolean>(true);
   const [reducedMotion, setReducedMotion] = useState<boolean>(false);
 
@@ -86,6 +90,16 @@ export const SettingsWorld: React.FC<{
       </div>
 
       <div className="rounded-2xl border border-white/10 bg-[#101010] p-5 text-xs">
+        {tab === 'Design' && (
+          <Suspense fallback={<p role="status" className="font-mono text-xs text-[#B8B8B8]">LOADING DESIGN SETTINGS…</p>}>
+            <DesignSettingsPanel embedded />
+          </Suspense>
+        )}
+        {tab === 'STAR App' && (
+          <Suspense fallback={<p role="status" className="font-mono text-xs text-[#B8B8B8]">STAR IS COMING…</p>}>
+            <AssistantAppPanel embedded onDesign={() => setTab('Design')} />
+          </Suspense>
+        )}
         {tab === 'Roadmap' && (
           <div className="space-y-4">
             <Suspense fallback={<p role="status" className="font-mono text-xs text-[#B8B8B8]">LOADING SOUND &amp; CONTROLS…</p>}>

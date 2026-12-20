@@ -311,3 +311,28 @@ button[aria-label='STAR Orb'][data-orb-state='idle'] {
     animation: none !important;
   }
 }
+
+/* ---- Design Settings (owner Dec 19): when the owner paints
+ * screen colours, the common chrome hex classes across all 25
+ * screens follow the variables. Status colours (verified green,
+ * caution amber, alert red, STAR violet, value gold) are never
+ * remapped — meaning stays true. ---- */
+html[data-mti6-design-screens='on'] [class*='bg-[#050505]' i] { background-color: var(--mti6-bg) !important; }
+html[data-mti6-design-screens='on'] [class*='bg-[#0a0a0a]' i],
+html[data-mti6-design-screens='on'] [class*='bg-[#101010]' i] { background-color: var(--mti6-surface) !important; }
+html[data-mti6-design-screens='on'] [class*='bg-[#151515]' i] { background-color: var(--mti6-surface2) !important; }
+html[data-mti6-design-screens='on'] [class*='bg-[#202020]' i] { background-color: var(--mti6-border) !important; }
+html[data-mti6-design-screens='on'] [class*='text-[#b8b8b8]' i] { color: var(--mti6-muted) !important; }
+html[data-mti6-design-screens='on'] [class*='text-white'] { color: var(--mti6-text) !important; }
+html[data-mti6-design-screens='on'] [class*='border-white/'] { border-color: var(--mti6-border) !important; }
+html[data-design-topbar='on'] #root > div > header { background-color: var(--mti6-design-topbar) !important; }
+html[data-design-strip='on'] [aria-label='Pinned finance tabs'] { background-color: var(--mti6-design-strip) !important; }
+html[data-design-button='on'] [aria-label='Pinned finance tabs'] button { background-color: var(--mti6-design-button) !important; }
+html[data-design-button-text='on'] [aria-label='Pinned finance tabs'] button { color: var(--mti6-design-button-text) !important; }
+html[data-design-heading='on'] h1, html[data-design-heading='on'] h2,
+html[data-design-heading='on'] h3, html[data-design-heading='on'] h4 { color: var(--mti6-design-heading) !important; }
+html[data-design-link='on'] a { color: var(--mti6-design-link) !important; }
+html[data-design-input='on'] input:not([type='color']),
+html[data-design-input='on'] textarea, html[data-design-input='on'] select {
+  background-color: var(--mti6-design-input) !important; color: var(--mti6-text) !important;
+}
