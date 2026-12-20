@@ -5,6 +5,10 @@ import {
   loadFreeroamCommands, recordFreeroamCommand,
   type FreeroamCharacter, type FreeroamMovement,
 } from '../freeroam-depth';
+import { FreeRoamHealthPanel } from './FreeRoamHealthPanel';
+import { PlaceEarningsPanel } from './PlaceEarningsPanel';
+import { PlaceMoneyLine } from './PlaceMoneyLine';
+import type { EarningField } from '../place-earnings';
 
 // Free Roam depth panel: minimap compass top-right with team dots
 // (own bots), character switching, movement, businesses + investment
@@ -62,8 +66,8 @@ export function FreeRoamDepthPanel() {
       <div style={{ display: 'grid', gap: 8, marginTop: 8 }}>
         {FREEROAM_BUSINESSES.map((b) => (
           <button key={b.id} type="button" aria-expanded={biz === b.id} onClick={() => setBiz(biz === b.id ? null : b.id)} style={{ ...btn, textAlign: 'left' }}>
-            {b.label} <span style={{ color: '#fcd34d', fontSize: 12 }}>{b.state} · invest {b.investSignal}</span>
-            {biz === b.id && <span style={{ display: 'block', fontWeight: 400, fontSize: 13, marginTop: 6 }}>{b.note}<br />{FREEROAM_INVEST_CHECKLIST.join(' · ')}</span>}
+            {b.label} <span style={{ color: '#fcd34d', fontSize: 12 }}>{b.state} · invest {b.investSignal}</span><PlaceMoneyLine place={b.id} />
+            {biz === b.id && <span style={{ display: 'block', fontWeight: 400, fontSize: 13, marginTop: 6 }}>{b.note}<br />{FREEROAM_INVEST_CHECKLIST.join(' · ')}<PlaceEarningsPanel field={(b.id==='retail'||b.id==='food'?b.id:'general') as EarningField} /></span>}
           </button>))}
       </div>
 
@@ -80,6 +84,7 @@ export function FreeRoamDepthPanel() {
           </svg>
           <p style={{ fontSize: 12, color: '#fcd34d' }}>{FREEROAM_FLOORPLAN.state} — {FREEROAM_FLOORPLAN.source}</p>
         </div>)}
+      <FreeRoamHealthPanel character={character} />
     </section>
   );
 }
