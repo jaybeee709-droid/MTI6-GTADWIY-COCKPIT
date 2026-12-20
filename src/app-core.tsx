@@ -13,6 +13,7 @@ const LandmarkWindows = lazy(() => import('./LandmarkWindows').then((m) => ({ de
 const DesignSettingsPanel = lazy(() => import('./DesignSettingsPanel').then((m) => ({ default: m.DesignSettingsPanel })));
 const AssistantAppPanel = lazy(() => import('./AssistantAppPanel').then((m) => ({ default: m.AssistantAppPanel })));
 const LiveFeedsPanel = lazy(() => import('./LiveFeedsPanel').then((m) => ({ default: m.LiveFeedsPanel })));
+const UniversalCatalogPanel = lazy(() => import('./UniversalCatalogPanel').then((m) => ({ default: m.UniversalCatalogPanel })));
 // Wave2-g perf: NetlifyPanel renders only for ?panel=netlify — lazy
 // chunk (world-* naming, runtime-cached) instead of entry-static.
 const NetlifyPanel = lazy(() => import('./worlds/NetlifyPanel').then((m) => ({ default: m.NetlifyPanel })));
@@ -52,6 +53,7 @@ export function App() {
   const [designOpen, setDesignOpen] = useState(false);
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [liveFeedsOpen, setLiveFeedsOpen] = useState(false);
+  const [catalogOpen, setCatalogOpen] = useState(false);
   // The lock gate / particle layer / viewport below were written against
   // App-scope locals in the original; here those names live on `app`.
   const { activeWorld, lockState, lockUnreachable, mood, particleCount, setLockState } = app;
@@ -160,6 +162,9 @@ export function App() {
         <button type="button" onClick={() => setLiveFeedsOpen(true)} aria-expanded={liveFeedsOpen} aria-haspopup="dialog"
           aria-label="Live Feeds: keyless public sources, no account, no key"
           className="flex min-h-[56px] items-center gap-2 rounded-xl border border-[#00B7FF]/70 bg-[#00B7FF]/15 px-4 text-sm font-bold">📡 Live Feeds</button>
+        <button type="button" onClick={() => setCatalogOpen(true)} aria-expanded={catalogOpen} aria-haspopup="dialog"
+          aria-label="Universal Catalog: wear jewels cars planes bikes watches hats phones sneakers land formal"
+          className="flex min-h-[56px] items-center gap-2 rounded-xl border border-[#D9A441] bg-[#D9A441]/15 px-4 text-sm font-bold">🌐 Catalog</button>
         <button type="button" onClick={() => setBrowserCcOpen(true)} aria-expanded={browserCcOpen}
           className="flex min-h-[56px] items-center gap-2 rounded-xl border border-[#00B7FF]/60 bg-[#00B7FF]/10 px-4 text-sm font-bold">🌐 Browser</button>
         <button type="button" onClick={() => setToolboxOpen(true)} aria-expanded={toolboxOpen}
@@ -220,6 +225,11 @@ export function App() {
     {liveFeedsOpen && (
       <Suspense fallback={<p role="status" className="p-4 font-mono text-xs text-[#B8B8B8]">FETCHING LIVE FEEDS…</p>}>
         <LiveFeedsPanel onClose={() => setLiveFeedsOpen(false)} />
+      </Suspense>
+    )}
+    {catalogOpen && (
+      <Suspense fallback={<p role="status" className="p-4 font-mono text-xs text-[#B8B8B8]">LOADING CATALOG…</p>}>
+        <UniversalCatalogPanel onClose={() => setCatalogOpen(false)} />
       </Suspense>
     )}
     {assistantOpen && (

@@ -1,0 +1,14 @@
+import { readFileSync } from 'node:fs';
+let pass=0,fail=0; const ok=(n,c)=>{c?pass++:fail++; console.log(c?'PASS':'FAIL',n);};
+const src=readFileSync('src/universal-catalog.ts','utf8');
+const panel=readFileSync('src/UniversalCatalogPanel.tsx','utf8');
+const core=readFileSync('src/app-core.tsx','utf8');
+for(const c of ['wear','jewels','cars','planes','bikes','watches','hats','phones','sneakers','land','formal']) ok('category '+c, src.includes(`id:'${c}'`));
+ok('STAR parser', src.includes('parseStarCatalogCommand'));
+ok('simulation labelled', src.includes('SIMULATION_FREE')&&panel.includes('FREE SIMULATION'));
+ok('real owner approves', panel.includes('OWNER APPROVES')&&src.includes('REAL_BUY_OWNER_APPROVES'));
+ok('NO_DATA price', panel.includes('NO_DATA'));
+ok('toggles scroll rail', panel.includes('aria-pressed')&&panel.includes('overflow-x-auto'));
+ok('strip button', core.includes('🌐 Catalog'));
+ok('CAN_EXECUTE false note', panel.includes('CAN_EXECUTE=false'));
+console.log(`${pass}/${pass+fail}`); process.exit(fail?1:0);
