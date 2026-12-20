@@ -87,7 +87,6 @@ body { overscroll-behavior-y: none; }
 }
 /* Touch floor utility: uniform 44px (Wave5 ratchet supersedes
  * the 36px compact-desktop shrink). */
-.mti6-touch { min-height: 44px; min-width: 44px; }
 @media (pointer: coarse) {
   /* Wave5: the coarse floor covered inputs/selects but not the
    * 306 buttons with no explicit height (padding-sized, some

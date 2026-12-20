@@ -185,3 +185,5 @@ state, where they differ.
 > Addendum Dec 19 evening (live feeds keyless): sweep **539** runner-discovered suites; screens **25**; API panel 84 keyless + 7 keyed seams. See docs/LIVE-FEEDS-KEYLESS-2026-12-19.md.
 
 > Addendum Dec 19 evening (integrate20: lanes5-8 + paper60 + practice): sweep **548** runner-discovered suites; screens **25**; mobile parity 25/25; API panel 84 keyless + 7 keyed seams.
+
+> Addendum Dec 20 (STAR failover sim, no new suite): sweep **548** runner-discovered suites; screens **25**. See docs/STAR-FAILOVER-2026-12-20.md.

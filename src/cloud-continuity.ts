@@ -107,3 +107,146 @@ export function dedupeTasks(tasks: DurableTask[]): DurableTask[] {
 }
 export const CLOUD_PANELS = ['Provider Registry','Server Inventory','Active Relay','Backup Relays','Cloud Health','VPS Health','Worker Health','Failover Status','Credit Monitor','Resource Usage','Deployment Versions','Security Alerts','Recovery History','Emergency Controls'] as const;
 export const COST_POLICY = { policy:'$0 FIRST', card:'NO CREDIT CARD', paidUpgrades:'OWNER APPROVAL ONLY', usageUnknown:'NO_DATA' } as const;
+
+// ---- STAR Automatic Failover simulation (owner Dec 20 spec) ----
+// Design: Netlify frontend -> Cloudflare API controller (sim) -> STAR
+// command bus -> PRIMARY railway-1 / BACKUP railway-2 (existing registry
+// slots only) -> mission queue -> persistent checkpoint recovery.
+// NO EXTRA ACCOUNTS: redundancy comes from failover + resume, never from
+// duplicate free accounts (provider terms / sleep / allowance limits).
+// Render reserve stays BLOCKED (card) and out of the chain. SIMULATED
+// ONLY: no network, no accounts created, no 24/7 claim, CAN_EXECUTE=false.
+export const STAR_FAILOVER_NO_EXTRA_ACCOUNTS = true as const;
+export const STAR_FAILOVER_STORAGE_KEY = 'mti6_star_failover_sim_v1' as const;
+export const STAR_FAILOVER_CHAIN = [
+  { id:'netlify-1', role:'Cockpit frontend', kind:'frontend' },
+  { id:'cloudflare-1', role:'API controller (simulated health checks)', kind:'controller' },
+  { id:'railway-1', role:'PRIMARY STAR backend', kind:'primary' },
+  { id:'railway-2', role:'BACKUP STAR backend', kind:'backup' },
+] as const;
+export type SimNodeHealth = 'healthy'|'down'|'sleeping';
+export interface StarMission {
+  id: string; principal: string; title: string; steps: string[];
+  stepIndex: number; completedSteps: string[]; state: TaskState;
+  assignedNode: string|null; heartbeatAt: number|null; attempts: number;
+  idempotencyKey: string; financial: boolean;
+}
+export interface StarFailoverSim {
+  version: 1; paused: boolean; seq: number;
+  health: Record<string, SimNodeHealth>; wakeAttempts: Record<string, number>;
+  queue: StarMission[]; audit: string[]; lastOutcome: string;
+}
+export const newStarFailoverSim = (): StarFailoverSim => ({
+  version:1, paused:false, seq:0,
+  health:{ 'railway-1':'healthy', 'railway-2':'healthy' },
+  wakeAttempts:{}, queue:[], audit:['STAR failover sim ready — SIMULATED, no extra accounts, auto-failover live OFF'],
+  lastOutcome:'NO_DATA',
+});
+const auditTail = (a: string[]) => a.slice(-60);
+export function enqueueStarMission(sim: StarFailoverSim, m: Omit<StarMission,'stepIndex'|'completedSteps'|'state'|'assignedNode'|'heartbeatAt'|'attempts'>): StarFailoverSim {
+  if (sim.queue.some((q) => q.idempotencyKey === m.idempotencyKey))
+    return { ...sim, audit:auditTail([...sim.audit, `duplicate mission ${m.id} ignored (idempotency ${m.idempotencyKey})`]) };
+  const mission: StarMission = { ...m, stepIndex:0, completedSteps:[], state:'QUEUED', assignedNode:null, heartbeatAt:null, attempts:0 };
+  return { ...sim, queue:[...sim.queue, mission], audit:auditTail([...sim.audit, `queued ${m.id} for ${m.principal}: ${m.title} (${m.steps.length} steps)`]) };
+}
+export function setSimNodeHealth(sim: StarFailoverSim, id: string, health: SimNodeHealth): StarFailoverSim {
+  return { ...sim, health:{ ...sim.health, [id]:health },
+    audit:auditTail([...sim.audit, `controller health check: ${id} -> ${health} (simulated)`]) };
+}
+// One controller tick: health-check, route via routeSimulated, run ONE
+// checkpointed step. Primary failure mid-mission -> backup resumes at
+// stepIndex; completedSteps are never re-run. All down/sleeping ->
+// HONEST_OUTAGE, queue preserved, nothing fake-completed.
+export function tickStarFailover(sim: StarFailoverSim, now = 0): StarFailoverSim {
+  const audit = [...sim.audit]; const log = (s: string) => audit.push(s);
+  if (sim.paused) { log('PAUSED emergency pause — queue preserved'); return { ...sim, audit:auditTail(audit), lastOutcome:'PAUSED' }; }
+  const idx = sim.queue.findIndex((q) => ['QUEUED','AUTHORIZED','RUNNING','CHECKPOINTED'].includes(q.state));
+  if (idx < 0) { log('queue empty — NO_DATA, nothing invented'); return { ...sim, audit:auditTail(audit), lastOutcome:'NO_DATA' }; }
+  const mission = { ...sim.queue[idx], completedSteps:[...sim.queue[idx].completedSteps] };
+  const health = { ...sim.health }; const wakeAttempts = { ...sim.wakeAttempts };
+  // Sleeping backup: controller sends one wake request; it answers next tick.
+  for (const id of ['railway-1','railway-2']) if (health[id] === 'sleeping') {
+    wakeAttempts[id] = (wakeAttempts[id] ?? 0) + 1;
+    log(`wake request -> ${id} (attempt ${wakeAttempts[id]}, simulated; sleeping services cannot coordinate instant failover)`);
+  }
+  const nodes: BackendNode[] = ['railway-1','railway-2'].map((id, i) => ({
+    id, priority:i+1, healthy:health[id] === 'healthy', version:'sim-1',
+  }));
+  const routed = routeSimulated(nodes,
+    { id:mission.id, idempotent:!mission.financial, financial:mission.financial,
+      correlationId:mission.id, expectedVersion:'sim-1', authorized:true },
+    { emergencyPaused:false, circuitOpen:{}, audit:[] }, now);
+  audit.push(...routed.audit);
+  const queue = sim.queue.map((q, i) => i === idx ? mission : q);
+  if (routed.outcome !== 'ROUTED' || !routed.backendId) {
+    mission.state = mission.stepIndex > 0 ? 'CHECKPOINTED' : 'QUEUED';
+    mission.assignedNode = null;
+    log(`HONEST_OUTAGE ${mission.id} preserved at checkpoint step ${mission.stepIndex}/${mission.steps.length} — no fake completion`);
+    // A woken node comes up for the next tick.
+    for (const id of ['railway-1','railway-2']) if (health[id] === 'sleeping') health[id] = 'healthy';
+    return { ...sim, health, wakeAttempts, queue, audit:auditTail(audit), lastOutcome:'HONEST_OUTAGE', seq:sim.seq+1 };
+  }
+  const node = routed.backendId;
+  if (mission.assignedNode && mission.assignedNode !== node)
+    log(`FAILOVER ${mission.id}: ${mission.assignedNode} -> ${node}, resuming at step ${mission.stepIndex+1} (completed steps not re-run)`);
+  mission.assignedNode = node; mission.heartbeatAt = now; mission.attempts += 1;
+  const step = mission.steps[mission.stepIndex];
+  if (step !== undefined && !mission.completedSteps.includes(step)) mission.completedSteps.push(step);
+  mission.stepIndex += 1;
+  mission.state = mission.stepIndex >= mission.steps.length ? 'COMPLETED' : 'CHECKPOINTED';
+  log(`${node} ran ${mission.id} step ${mission.stepIndex}/${mission.steps.length}: ${step ?? 'done'} -> ${mission.state} (checkpoint saved)`);
+  return { ...sim, health, wakeAttempts, queue, audit:auditTail(audit),
+    lastOutcome: mission.state === 'COMPLETED' ? 'COMPLETED' : `ROUTED:${node}`, seq:sim.seq+1 };
+}
+// Persistent recovery: serialize/validate/rehydrate. RUNNING with stale
+// heartbeat on reload -> CHECKPOINTED unassigned, checkpoint preserved.
+export function serializeStarFailover(sim: StarFailoverSim): string { return JSON.stringify(sim); }
+const TASK_STATES: TaskState[] = ['QUEUED','AUTHORIZED','RUNNING','CHECKPOINTED','COMPLETED','FAILED','RETRY_PENDING','CANCELLED','PAUSED'];
+export function parseStarFailover(raw: string|null, now = 0): { sim: StarFailoverSim; dropped: number; recovered: number } {
+  if (!raw) return { sim:newStarFailoverSim(), dropped:0, recovered:0 };
+  try {
+    const p = JSON.parse(raw) as Partial<StarFailoverSim>;
+    if (p.version !== 1 || !Array.isArray(p.queue)) return { sim:newStarFailoverSim(), dropped:1, recovered:0 };
+    let dropped = 0; let recovered = 0;
+    const queue: StarMission[] = [];
+    for (const q of p.queue as StarMission[]) {
+      if (!q || typeof q.id !== 'string' || !Array.isArray(q.steps) || !TASK_STATES.includes(q.state)
+        || typeof q.stepIndex !== 'number' || q.stepIndex < 0 || q.stepIndex > q.steps.length
+        || typeof q.idempotencyKey !== 'string') { dropped += 1; continue; }
+      const m: StarMission = { ...q, completedSteps:Array.isArray(q.completedSteps) ? q.completedSteps : [],
+        assignedNode:q.assignedNode ?? null, heartbeatAt:q.heartbeatAt ?? null,
+        attempts:q.attempts ?? 0, financial:q.financial === true };
+      if (m.state === 'RUNNING' && (m.heartbeatAt === null || now - m.heartbeatAt > 60000)) {
+        m.state = 'CHECKPOINTED'; m.assignedNode = null; recovered += 1;
+      }
+      queue.push(m);
+    }
+    const deduped = queue.filter((q, i) => queue.findIndex((x) => x.idempotencyKey === q.idempotencyKey) === i);
+    dropped += queue.length - deduped.length;
+    const health: Record<string, SimNodeHealth> = { 'railway-1':'healthy', 'railway-2':'healthy' };
+    for (const id of Object.keys(health)) {
+      const h = (p.health ?? {})[id]; if (h === 'healthy' || h === 'down' || h === 'sleeping') health[id] = h;
+    }
+    return { dropped, recovered, sim:{ version:1, paused:p.paused === true, seq:p.seq ?? 0, health,
+      wakeAttempts:p.wakeAttempts ?? {}, queue:deduped.slice(-50),
+      audit:auditTail(Array.isArray(p.audit) ? p.audit.filter((a) => typeof a === 'string') : []),
+      lastOutcome:typeof p.lastOutcome === 'string' ? p.lastOutcome : 'NO_DATA' } };
+  } catch { return { sim:newStarFailoverSim(), dropped:1, recovered:0 }; }
+}
+export interface SimStorage { getItem(k: string): string|null; setItem(k: string, v: string): void; }
+export function loadStarFailover(storage: SimStorage|null, now = 0) {
+  try { return parseStarFailover(storage?.getItem(STAR_FAILOVER_STORAGE_KEY) ?? null, now); }
+  catch { return { sim:newStarFailoverSim(), dropped:0, recovered:0 }; }
+}
+export function saveStarFailover(storage: SimStorage|null, sim: StarFailoverSim): boolean {
+  try { storage?.setItem(STAR_FAILOVER_STORAGE_KEY, serializeStarFailover(sim)); return storage !== null; }
+  catch { return false; }
+}
+export function starFailoverSummary(sim: StarFailoverSim) {
+  const by = (s: TaskState) => sim.queue.filter((q) => q.state === s).length;
+  return { total:sim.queue.length, queued:by('QUEUED'), running:by('RUNNING'),
+    checkpointed:by('CHECKPOINTED'), completed:by('COMPLETED'),
+    primary:sim.health['railway-1'], backup:sim.health['railway-2'],
+    accountsCreated:0, noExtraAccounts:true, autoFailoverLive:false, canExecute:false,
+    readiness:'SIMULATED_ONLY' as const };
+}

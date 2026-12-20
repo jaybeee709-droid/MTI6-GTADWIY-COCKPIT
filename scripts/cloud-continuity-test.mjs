@@ -43,4 +43,57 @@ check('UI panels, 56px, simulated, no connect/provision buttons, CAN_EXECUTE fal
   m.CLOUD_PANELS.length===14 && ui.includes('min-h-[56px]') && ui.includes('SIMULATED') && ui.includes('CAN_EXECUTE=false') &&
   !/>Connect<|>Provision<|>Fund</.test(ui) && !/fetch\(|type="password"/.test(ui));
 check('shell lazy Cloud Ops, screens unchanged surface', core.includes("import('./CloudOperations')") && core.includes('Cloud Ops'));
+
+// STAR Automatic Failover simulation (no extra accounts)
+let sim=m.newStarFailoverSim();
+check('star failover chain existing slots only, no extra accounts',
+  m.STAR_FAILOVER_NO_EXTRA_ACCOUNTS===true && m.STAR_FAILOVER_CHAIN.map(n=>n.id).join()=== 'netlify-1,cloudflare-1,railway-1,railway-2' &&
+  m.STAR_FAILOVER_CHAIN.every(n=>m.PROVIDER_REGISTRY.some(r=>r.id===n.id)) &&
+  m.starFailoverSummary(sim).accountsCreated===0 && m.starFailoverSummary(sim).autoFailoverLive===false);
+sim=m.enqueueStarMission(sim,{id:'m1',principal:'STAR',title:'sync',steps:['a','b','c'],idempotencyKey:'k-m1',financial:false});
+sim=m.enqueueStarMission(sim,{id:'m1-dup',principal:'STAR',title:'sync',steps:['a'],idempotencyKey:'k-m1',financial:false});
+check('mission queue dedupe by idempotency', sim.queue.length===1);
+sim=m.tickStarFailover(sim,1000);
+check('primary runs step 1 checkpointed', sim.queue[0].assignedNode==='railway-1' && sim.queue[0].stepIndex===1 && sim.queue[0].state==='CHECKPOINTED');
+sim=m.setSimNodeHealth(sim,'railway-1','down');
+sim=m.tickStarFailover(sim,2000);
+check('primary down -> backup resumes, completed step not re-run',
+  sim.queue[0].assignedNode==='railway-2' && sim.queue[0].stepIndex===2 &&
+  sim.queue[0].completedSteps.join()=== 'a,b' && sim.audit.some(a=>a.includes('FAILOVER')));
+sim=m.tickStarFailover(sim,3000);
+check('mission completes on backup', sim.queue[0].state==='COMPLETED' && sim.lastOutcome==='COMPLETED');
+// honest outage preserves queue
+let sim2=m.enqueueStarMission(m.newStarFailoverSim(),{id:'m2',principal:'JUDAH',title:'t',steps:['x','y'],idempotencyKey:'k-m2',financial:false});
+sim2=m.tickStarFailover(sim2,1000);
+sim2=m.setSimNodeHealth(m.setSimNodeHealth(sim2,'railway-1','down'),'railway-2','down');
+sim2=m.tickStarFailover(sim2,2000);
+check('all down HONEST_OUTAGE queue+checkpoint preserved, never fake-completed',
+  sim2.lastOutcome==='HONEST_OUTAGE' && sim2.queue[0].state==='CHECKPOINTED' && sim2.queue[0].stepIndex===1);
+// sleeping backup wake
+let sim3=m.enqueueStarMission(m.newStarFailoverSim(),{id:'m3',principal:'STAR',title:'t',steps:['x'],idempotencyKey:'k-m3',financial:false});
+sim3=m.setSimNodeHealth(m.setSimNodeHealth(sim3,'railway-1','down'),'railway-2','sleeping');
+sim3=m.tickStarFailover(sim3,1000);
+const woke=sim3.wakeAttempts['railway-2']===1 && sim3.lastOutcome==='HONEST_OUTAGE';
+sim3=m.tickStarFailover(sim3,2000);
+check('sleeping backup wake attempt then resumes next tick', woke && sim3.queue[0].state==='COMPLETED' && sim3.queue[0].assignedNode==='railway-2');
+// financial mission no blind failover retry
+let sim4=m.enqueueStarMission(m.newStarFailoverSim(),{id:'m4',principal:'STAR',title:'pay',steps:['x'],idempotencyKey:'k-m4',financial:true});
+sim4=m.setSimNodeHealth(sim4,'railway-1','down'); sim4=m.tickStarFailover(sim4,1000);
+check('financial mission stops, no blind retry to backup', sim4.lastOutcome==='HONEST_OUTAGE' && sim4.queue[0].stepIndex===0);
+// persistent recovery round-trip + stale RUNNING recovery + invalid drop
+const store={v:null,getItem(){return this.v;},setItem(k,v){this.v=v;}};
+let sim5=m.enqueueStarMission(m.newStarFailoverSim(),{id:'m5',principal:'STAR',title:'t',steps:['a','b'],idempotencyKey:'k-m5',financial:false});
+sim5=m.tickStarFailover(sim5,1000);
+sim5={...sim5,queue:sim5.queue.map(q=>({...q,state:'RUNNING',heartbeatAt:0}))};
+check('save to storage key', m.saveStarFailover(store,sim5)===true && store.v.includes('m5'));
+const loaded=m.loadStarFailover(store,120000);
+check('reload recovers stale RUNNING -> CHECKPOINTED unassigned, checkpoint kept',
+  loaded.recovered===1 && loaded.sim.queue[0].state==='CHECKPOINTED' && loaded.sim.queue[0].assignedNode===null && loaded.sim.queue[0].stepIndex===1);
+const bad=m.parseStarFailover(JSON.stringify({version:1,queue:[{id:'bad'},{...sim5.queue[0],id:'ok'}],health:{'railway-1':'bogus'}}),0);
+check('invalid persisted records dropped, bogus health reset', bad.dropped===1 && bad.sim.queue.length===1 && bad.sim.health['railway-1']==='healthy');
+check('corrupt storage -> fresh sim, dropped counted', m.parseStarFailover('{nope',0).dropped===1);
+check('paused tick preserves queue', (()=>{const s=m.tickStarFailover({...sim5,paused:true},5000);return s.lastOutcome==='PAUSED' && s.queue[0].stepIndex===1;})());
+check('empty queue NO_DATA not invented', m.tickStarFailover(m.newStarFailoverSim(),0).lastOutcome==='NO_DATA');
+check('UI star failover section honest labels', ui.includes('STAR Automatic Failover') && ui.includes('No extra accounts') && ui.includes('mti6_star_failover_sim_v1'));
+
 console.log(`\ncloud-continuity: ${pass} pass, ${fail} fail`); process.exit(fail?1:0);
