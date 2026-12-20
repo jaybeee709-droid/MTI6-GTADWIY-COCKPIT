@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { ArrowLeft, Building2, Gamepad2, MapPin, Play, Save, Settings as SettingsIcon, ShoppingBag, Sparkles } from 'lucide-react';
 import { BotNameplatesPanel } from './BotNameplatesPanel';
 import { NycFreeRoamPanel } from './NycFreeRoamPanel';
+import { FreeRoamDepthPanel } from './FreeRoamDepthPanel';
 import {
   GTADWIY_BUILDINGS,
   GTADWIY_HONESTY,
@@ -216,6 +217,7 @@ export function GtadwiyWorld({ onExit, onNavigate }: { onExit: () => void; onNav
             </div>
             {notice && <p role="status" className="mt-2 text-xs text-amber-300">{notice}</p>}
 
+            <div className="mt-4"><FreeRoamDepthPanel /></div>
             <div className="mt-4"><NycFreeRoamPanel /></div>
 
             <div className="mt-4"><BotNameplatesPanel /></div>

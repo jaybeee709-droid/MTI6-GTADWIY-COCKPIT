@@ -12,7 +12,8 @@
 // read as zero (dashboard.js fix-up #3, defect A), and the same rule
 // applies here.
 
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
+const InventoryDashboardPanel = lazy(() => import('./InventoryDashboardPanel').then((m) => ({ default: m.InventoryDashboardPanel })));
 import { LayoutDashboard, Search } from 'lucide-react';
 import { EmptyState, MonoLine, Panel, ScreenHeader, StatusPill } from './shared';
 import { ScreenControlDeckStrip } from './ScreenControlDeckStrip';
@@ -176,6 +177,7 @@ const QUICK_NAV = ['Knowledge Vault', 'Mission Control', 'Resource Tracker', 'Pr
 
 export const CockpitStatusScreen: React.FC = () => {
   const [query, setQuery] = useState('');
+  const [invOpen, setInvOpen] = useState(false);
 
   return (
     <div className="space-y-5 text-white">
@@ -191,6 +193,19 @@ export const CockpitStatusScreen: React.FC = () => {
       {/* Command Decision Board (v219) — the queue that is not
           code: decisions, authorizations, inputs, activations */}
       <DecisionBoardPanel />
+
+      {/* Inventories (owner Dec 19): every registry, derived counts,
+          gap queue. Nested lazy; screens stay 25. */}
+      <button type="button" aria-expanded={invOpen} aria-controls="inventory-dashboard"
+        onClick={() => setInvOpen((v) => !v)}
+        className="flex min-h-[56px] w-full items-center gap-2 rounded-xl border border-[#00B7FF]/60 bg-[#00B7FF]/10 px-4 text-sm font-bold">
+        Inventories — every registry {invOpen ? '— hide' : '— show'}
+      </button>
+      {invOpen && (
+        <Suspense fallback={<p role="status" className="font-mono text-xs text-[#B8B8B8]">LOADING INVENTORIES…</p>}>
+          <div id="inventory-dashboard"><InventoryDashboardPanel /></div>
+        </Suspense>
+      )}
 
       <Panel title="Search your cockpit">
         <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-[#151515] px-3 py-2">

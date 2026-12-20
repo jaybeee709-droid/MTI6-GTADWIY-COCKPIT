@@ -2,6 +2,73 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
+// Bundle trim (Dec 19, 2026): lucide icon nodes carry a random
+// `key: "xxxxxx"` per SVG element (111 icons imported). React
+// only needs those keys to silence dev warnings; production
+// rendering is identical without them, and random hashes are
+// gzip-incompressible. Strip them at build time only.
+const stripLucideKeys = {
+  name: 'mti6-strip-lucide-keys',
+  apply: 'build' as const,
+  transform(code: string, id: string) {
+    if (!id.includes('lucide-react/dist/esm/icons/')) return null;
+    return code.replace(/, key: "[a-z0-9]+"/g, '');
+  },
+};
+
+// Bundle trim (Dec 19, 2026): ~30 small lazy panels/screens each
+// paid per-chunk gzip dictionary + import boilerplate, and
+// experimentalMinChunkSize merged the smallest into the entry
+// (measured: 20000 totalJs +6.1 KB vs 120000; 300000 entry
+// 774.2 OVER, total worse). Group ONLY lazy-root modules (never
+// statically reachable from the entry; heavy screens
+// Cockpit/CryptoMarket/MoneyRadar/BotProfile and big worlds +
+// avatar images keep their own chunks) into 24 deterministic
+// world-group chunks sharing gzip dictionaries; shared deps
+// stay rollup-managed (entry may statically import a group for
+// shared code, same as the pre-existing shared world chunks,
+// runtime-cached CacheFirst). Loading one panel also loads its
+// group-mates' code — no feature change. Measured with
+// landmarks+freeroam: totalJs 1711 -> ~1587, entry ~586,
+// largest world ~140, CSS 15.6 (cssCodeSplit below).
+const LAZY_GROUP_ROOTS = new Set([
+  'BrowserCommandCenter', 'CloudOperations', 'LandmarkWindows',
+  'PaperStandingsPanel', 'SidebarScoreboard', 'StarAssistOverlay',
+  'StarSearchOverlay', 'StrategyBox', 'ToolboxPanel', 'VoicePanel',
+  'ImmersiveCommandPanel', 'PaymentMoneyWalletSummaryPanel',
+  'ScreenControlsPanel', 'InventoryDashboardPanel',
+  'ConnectionControlCenterPanel', 'FlashLoanPanel',
+  'Gener8WalkthroughPanel', 'NetlifyPanel', 'PaperDexArenaPanel',
+  'TopCashbackWalkthroughPanel', 'TribeArenaPanel', 'UrbanWallet',
+  'AccountsFinanceScreen', 'DataAnalyticsScreen', 'OperationsScreen', 'OpportunityDashboardScreen',
+]);
+const entryReachableMemo = new Map<string, boolean>();
+const isEntryReachable = (id: string, getModuleInfo: any, seen = new Set<string>()): boolean => {
+  const memo = entryReachableMemo.get(id);
+  if (memo !== undefined) return memo;
+  if (seen.has(id)) return false;
+  seen.add(id);
+  const info = getModuleInfo(id);
+  let result = !!info?.isEntry;
+  if (!result && info) {
+    for (const importer of info.importers ?? []) {
+      if (isEntryReachable(importer, getModuleInfo, seen)) { result = true; break; }
+    }
+  }
+  entryReachableMemo.set(id, result);
+  return result;
+};
+const lazyGroupChunk = (id: string, { getModuleInfo }: any) => {
+  const base = id.split('/').pop()?.replace(/\.(tsx?|jsx?)$/, '');
+  if (base && LAZY_GROUP_ROOTS.has(base) && id.includes('/src/')
+      && !isEntryReachable(id, getModuleInfo)) {
+    let h = 0;
+    for (const c of base) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+    return `group-${h % 24}`;
+  }
+  return undefined;
+};
+
 export default defineConfig({
   // Web build imports a few data modules from mobile/src (cross-
   // surface parity records). Without this, esbuild resolves
@@ -28,6 +95,7 @@ export default defineConfig({
     __MTI6_BUILD_ID__: JSON.stringify(process.env.COMMIT_REF ?? 'local'),
   },
   plugins: [
+    stripLucideKeys,
     react(),
     // Wave 9: this generated worker/manifest (dist/sw.js,
     // dist/manifest.webmanifest) is the PWA authority for the
@@ -171,6 +239,11 @@ export default defineConfig({
       format: { comments: false },
     },
     reportCompressedSize: false,
+    // Bundle trim (Dec 19, 2026): the one lazy CSS file
+    // (mti6-tokens, 1.2 KB raw) paid a second gzip dictionary;
+    // merging it into the entry CSS measured totalCss
+    // 16.2 -> 15.6 KB. Same rules, loaded with the shell.
+    cssCodeSplit: false,
     modulePreload: { polyfill: false },
     rollupOptions: {
       treeshake: { propertyReadSideEffects: false, tryCatchDeoptimization: false, unknownGlobalSideEffects: false },
@@ -183,6 +256,7 @@ export default defineConfig({
         // rejected it: route-smoke loads the entry as a
         // self-contained bundle, and precache total is unchanged.
         chunkFileNames: 'assets/world-[name]-[hash].js',
+        manualChunks: lazyGroupChunk,
         // Wave-3 lane 4 (bundle budget): merge sub-6 KB chunks
         // into their importers. At 960fc1a, 78 world chunks
         // included single-icon / tiny shared chunks (terminal,

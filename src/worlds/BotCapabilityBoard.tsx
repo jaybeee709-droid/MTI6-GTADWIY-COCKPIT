@@ -15,7 +15,7 @@ import { loadAssignments } from '../principal-assignments';
 import { loadLessons } from '../bot-lessons';
 import { fetchServerBotStatus, type ServerBotStatus } from '../server-bot-runtime';
 import { TRIBE_PRINCIPALS } from '../worlds-data';
-import { AngelFigure, BotPresenter, StarFigure, TribeFigure, speakLines } from './BotEmbodiment';
+import { AngelFigure, BotBodiesGallery, BotPresenter, StarFigure, TribeFigure, speakLines } from './BotEmbodiment';
 import { APPROVED_ANGELS } from '../bot-presence-v4';
 
 const STATE_STYLE: Record<CapabilityState, string> = {
@@ -87,7 +87,7 @@ export const BotCapabilityBoard: React.FC = () => {
           className={`shrink-0 rounded-xl border p-2 text-center ${presenter === 'star' ? 'border-[#8B5CFF] bg-[#8B5CFF]/15' : 'border-white/10 bg-[#151515]'}`}>
           <StarFigure size={74} />
           <span className="block font-mono text-[10px] font-bold text-white">STAR</span>
-          <span className="block font-mono text-[8px] text-[#B8B8B8]">he/him · Daniel's portrait</span>
+          <span className="block font-mono text-[8px] text-[#B8B8B8]">faceless visor body</span>
         </button>
         {TRIBE_PRINCIPALS.map((p) => (
           <button key={p.id} type="button" onClick={() => setPresenter(p.id)}
@@ -107,6 +107,8 @@ export const BotCapabilityBoard: React.FC = () => {
           </div>
         ))}
       </div>
+
+      <BotBodiesGallery />
 
       <BotPresenter figure={figure} name={sel.name}
         title={`${sel.name} PRESENTS — CAPABILITY + ASSIGNMENT (RECORDED STATE)`}
