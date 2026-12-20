@@ -31,7 +31,7 @@ function linesFor(bot: BotRef): string[] {
     'Visuals Phase 1 illustration; photoreal digital-human Phase 2 PLANNED / NOT_CONNECTED.',
   ];
   if (bot.kind === 'ANGEL') return [
-    `${bot.name} — Angel, separate registry, never a Tribe member. Dark shiny metal, glowing visor/core.`,
+    `${bot.name} — Angel, separate registry, never a Tribe member. Sleek humanoid robot, dark glass face shield, glowing eyes and center chest core, golden crown with jewels.`,
     'Alert work only: red only when confirmed and active. No alert is invented for this stage.',
     'Execution DISABLED — Angels guard, they never trade or move funds.',
   ];

@@ -2,14 +2,15 @@
  * put faces on their bodies. STAR + 12 Tribes: armored
  * heroic bodies with procedural SVG faces (brows, eyes,
  * nose, mouth, beard), braids + robes + distinct jewelry.
- * Angels: robot-looking metal bodies with robot faces
- * (visor eyes with pupils, nose sensor, mouth grille).
+ * Angels: sleek humanoid robots — dark glass face shield,
+ * glowing eyes, hands and feet, glowing center chest core,
+ * golden crown with jewels (everybody wears one).
  * Workers: mech bodies with face screens. Illustration,
  * never photoreal. Talking bob ONLY when speaking=true. */
 import React, { useState } from 'react';
 import { TRIBE_PRESETS, loadAppearance, saveAppearance, BROWN_EYES, type TribePreset } from '../tribe-appearance';
 import { ANGEL_LOOKS, TRIBE_LOOKS, type BotExpression } from '../bot-embodiment';
-import { labLookFor, labVars, type BotLabLook } from '../bot-lab';
+import { crownOn, labLookFor, labVars, type BotLabLook } from '../bot-lab';
 
 const STYLE = `
 @keyframes mti6-talk-bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
@@ -98,9 +99,31 @@ function FaceHead({ skin, glow, speaking, beard = '#17110b', beardStyle = 'full'
 }
 
 
-function Afro({ crown }: { crown?: string }) {
-  return (<g>{[[100,14,30],[74,24,20],[126,24,20],[84,8,20],[116,8,20]].map(([cx,cy,r],i)=>(<circle key={i} cx={cx} cy={cy} r={r} style={vf('--mti6-bot-hair','#17110b')} />))}
-  {crown && <path d="M72 30 q28 -12 56 0 l-4 10 q-24 -8 -48 0 Z" style={vf('--mti6-bot-jewelry',crown)} stroke="#8a6d1f" />}</g>);
+function Afro() {
+  return (<g>{[[100,14,30],[74,24,20],[126,24,20],[84,8,20],[116,8,20]].map(([cx,cy,r],i)=>(<circle key={i} cx={cx} cy={cy} r={r} style={vf('--mti6-bot-hair','#17110b')} />))}</g>);
+}
+
+/** Golden crown with jewels (owner Dec 19): EVERYBODY wears one —
+ * STAR, the 12 Tribes, the 7 robot Angels, the worker. Gold
+ * spikes + band, jewels in the bot's own gem colour. Bot Lab
+ * crown toggle takes it off (crownOn in bot-lab.ts). */
+function GoldenCrown({ gem, accent = '#38bdf8', y = 0 }: { gem: string; accent?: string; y?: number }) {
+  return (
+    <g className="mti6-golden-crown" transform={y ? `translate(0 ${y})` : undefined}>
+      <path d="M70 30 L76 6 L90 22 L100 2 L110 22 L124 6 L130 30 q-30 9 -60 0 Z"
+        style={vf('--mti6-bot-jewelry', '#f5c542')} stroke="#8a6d1f" strokeWidth={1.8} strokeLinejoin="round" />
+      <path d="M70 30 q30 9 60 0 l-2 8 q-28 8 -56 0 Z" fill="#e8b64c" stroke="#8a6d1f" strokeWidth={1.5} />
+      <circle cx="76" cy="6" r="3.5" fill="#f5c542" stroke="#8a6d1f" />
+      <circle cx="100" cy="2" r="4" fill="#f5c542" stroke="#8a6d1f" />
+      <circle cx="124" cy="6" r="3.5" fill="#f5c542" stroke="#8a6d1f" />
+      <circle cx="82" cy="28" r="4.5" style={vf('--mti6-bot-gem', gem)} stroke="#8a6d1f" strokeWidth={1.2} />
+      <circle cx="100" cy="24" r="5.5" style={vf('--mti6-bot-gem', gem)} stroke="#8a6d1f" strokeWidth={1.2} />
+      <circle cx="118" cy="28" r="4.5" fill={accent} stroke="#8a6d1f" strokeWidth={1.2} />
+      <circle cx="98.2" cy="22.2" r="1.4" fill="#ffffff" />
+      <circle cx="91" cy="33" r="2.4" fill="#ffffff" stroke="#8a6d1f" />
+      <circle cx="109" cy="33" r="2.4" fill="#ffffff" stroke="#8a6d1f" />
+    </g>
+  );
 }
 function Weapon({ kind, trim, gem }: { kind: string; trim: string; gem: string }) {
   const gold = trim;
@@ -145,7 +168,7 @@ export const TribeFigure: React.FC<{
   const hairKind = lab.hairStyle ?? (effPreset==='afro' ? 'afro' : effPreset==='braided' ? 'braids' : look.hair);
   return (
     <svg viewBox="0 0 200 220" width={size} height={size * 1.1} role="img"
-      aria-label={`${look.name} — Black man of the 12 Tribes of Israel, brown eyes, face, ${hairKind} hair, long beard, ancient luxurious robes, ${look.jewelryKind}, jewels, ${look.weapon} (illustration)`}
+      aria-label={`${look.name} — Black man of the 12 Tribes of Israel, brown eyes, face, ${hairKind} hair, long beard, ${crownOn(lab) ? 'golden crown with jewels, ' : ''}ancient luxurious robes, ${look.jewelryKind}, jewels, ${look.weapon} (illustration)`}
       className={speaking ? 'mti6-speaking' : undefined} style={labVars(lab) as React.CSSProperties}>
       <style>{STYLE}</style>
       {hairKind!=='afro' && <><Braids x={66} strands={3} length={112} /><Braids x={134} strands={3} length={112} /></>}
@@ -154,8 +177,8 @@ export const TribeFigure: React.FC<{
       {lab.weapon !== 'none' && <Weapon kind={lab.weapon ?? look.weapon} trim={look.robeTrim} gem={look.gem} />}
       <FaceHead skin={look.skin} glow={look.robeTrim} speaking={speaking} beardStyle={lab.beardStyle ?? look.beard} />
       <LabExtras lab={lab} jewelry={look.jewelry} gem={look.gem} />
-      {hairKind==='afro' && <Afro crown={look.jewelry} />}
-      {(lab.crown ?? (effPreset==='royal'||effPreset==='braided'||effPreset==='ceremonial')) && <path d="M74 28 q26 -12 52 0 l-4 10 q-22 -8 -44 0 Z" style={vf('--mti6-bot-jewelry',look.jewelry)} stroke="#8a6d1f" />}
+      {hairKind==='afro' && <Afro />}
+      {crownOn(lab) && <GoldenCrown gem={look.gem} y={hairKind==='afro' ? 8 : 0} />}
       {/* arm band: distinct jewelry */}
       <circle cx="73" cy="58" r="4" fill="none" style={vs('--mti6-bot-jewelry',look.jewelry)} strokeWidth={2.5} />
       <rect x="14" y="128" width="20" height="9" rx="4" style={vf('--mti6-bot-jewelry',look.jewelry)} transform="rotate(14 24 132)" />
@@ -167,7 +190,7 @@ export const StarFigure: React.FC<{
   size?: number; expression?: BotExpression; speaking?: boolean;
 }> = ({ size = 170, speaking = false }) => { const lab = labLookFor('STAR'); return (
   <svg viewBox="0 0 200 220" width={size} height={size * 1.1} role="img"
-    aria-label="STAR — violet armored body with a face — eyes, nose and mouth, gem crown, braids, ruby chains (illustration)"
+    aria-label={`STAR — violet armored body with a face — eyes, nose and mouth, ${crownOn(lab) ? 'golden crown with jewels, ' : ''}braids, ruby chains (illustration)`}
     className={speaking ? 'mti6-speaking' : undefined} style={labVars(lab) as React.CSSProperties}>
     <style>{STYLE}</style>
     <ellipse cx="100" cy="34" rx="46" ry="10" fill="none" stroke="#8B5CFF" strokeWidth={2.5} opacity={0.8} />
@@ -180,8 +203,7 @@ export const StarFigure: React.FC<{
     {lab.weapon && lab.weapon !== 'none' && <Weapon kind={lab.weapon} trim="#e8b64c" gem="#e11d48" />}
     <FaceHead skin="#7a4a28" glow="#8B5CFF" speaking={speaking} beardStyle={lab.beardStyle ?? 'full'} />
     <LabExtras lab={lab} jewelry="#e8b64c" gem="#e11d48" />
-    <path d="M72 26 L80 4 L92 20 L100 0 L108 20 L120 4 L128 26 q-28 8 -56 0 Z" fill="#e8b64c" stroke="#8a6d1f" strokeWidth={1.5} />
-    <circle cx="84" cy="20" r="4" fill="#e11d48" /><circle cx="100" cy="14" r="5" fill="#38bdf8" /><circle cx="116" cy="20" r="4" fill="#32d74b" />
+    {crownOn(lab) && <GoldenCrown gem="#e11d48" accent="#32d74b" />}
   </svg>
 ); };
 
@@ -190,50 +212,80 @@ export const AngelFigure: React.FC<{
 }> = ({ angelId, size = 130, active = false, speaking = false }) => {
   const look = ANGEL_LOOKS.find((a) => a.id === angelId) ?? ANGEL_LOOKS[0];
   const glow = look.glow; const lab = labLookFor(look.id);
+  const metal = `url(#metal-${look.id})`;
   return (
     <svg viewBox="0 0 200 220" width={size} height={size * 1.1} role="img"
-      aria-label={`${look.name} — robot Angel, metal body with a robot face — visor eyes, nose sensor and mouth grille, segmented wings, halo-tech ring (illustration)`}
+      aria-label={`${look.name} \u2014 sleek humanoid robot Angel, dark glass face shield with glowing eyes, ${crownOn(lab) ? 'golden crown with jewels, ' : ''}hands and feet, glowing center chest core, segmented wings, halo-tech ring (illustration)`}
       className={speaking ? 'mti6-speaking' : undefined} style={labVars(lab) as React.CSSProperties}>
       <style>{STYLE}</style>
       <defs>
         <linearGradient id={`metal-${look.id}`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#4b5563" />
+          <stop offset="0%" stopColor="#5b6675" />
           <stop offset="35%" stopColor="#111827" />
           <stop offset="60%" style={{stopColor:'var(--mti6-bot-angel-metal, #374151)'}} />
           <stop offset="100%" stopColor="#030712" />
         </linearGradient>
+        <linearGradient id={`glass-${look.id}`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#1e293b" />
+          <stop offset="45%" stopColor="#02040a" />
+          <stop offset="100%" stopColor="#0b1220" />
+        </linearGradient>
       </defs>
-      {/* wings: dark metal plates */}
-      <path d="M58 84 L8 40 L26 96 L6 84 L34 140 L58 128 Z" fill={`url(#metal-${look.id})`} style={vs('--mti6-bot-angel-glow',glow)} strokeWidth={1.5} opacity={0.95} />
-      <path d="M142 84 L192 40 L174 96 L194 84 L166 140 L142 128 Z" fill={`url(#metal-${look.id})`} style={vs('--mti6-bot-angel-glow',glow)} strokeWidth={1.5} opacity={0.95} />
-      {/* heroic robot torso */}
-      <path d="M56 84 q44 -18 88 0 l12 92 q-56 18 -112 0 Z" fill={`url(#metal-${look.id})`} stroke="#6b7280" strokeWidth={1.5} />
-      <path d="M40 96 q-22 14 -24 52 l18 6 q4 -34 18 -48 Z" fill={`url(#metal-${look.id})`} stroke="#6b7280" />
-      <path d="M160 96 q22 14 24 52 l-18 6 q-4 -34 -18 -48 Z" fill={`url(#metal-${look.id})`} stroke="#6b7280" />
-      {/* glowing chest core + accent lines */}
-      <circle className="mti6-core" cx="100" cy="118" r={active ? 15 : 12} style={vf('--mti6-bot-angel-glow',glow)} opacity={0.9} />
-      <circle cx="100" cy="118" r="6" fill="#ffffff" opacity={0.9} />
-      <path d="M62 96 q38 14 76 0 M64 152 q36 12 72 0" style={vs('--mti6-bot-angel-glow',glow)} strokeWidth={2.5} fill="none" opacity={0.85} />
-      <path d="M100 84 v20 M100 134 v34" style={vs('--mti6-bot-angel-glow',glow)} strokeWidth={2.5} opacity={0.7} />
-      {/* head: dark metal helm with robot face — visor eyes
-          with pupils, nose sensor, mouth grille */}
-      <ellipse cx="100" cy="50" rx="28" ry="32" fill={`url(#metal-${look.id})`} stroke="#6b7280" strokeWidth={1.5} />
-      <path d="M74 38 q26 -14 52 0 l-4 14 q-22 -9 -44 0 Z" fill="#030712" />
-      <path d="M79 44 q8 -4 16 -1 M105 43 q8 -3 16 1" style={vs('--mti6-bot-angel-glow',glow)} strokeWidth={2.5} strokeLinecap="round" fill="none" opacity={0.9} />
+      {/* sleek segmented blade wings */}
+      <path d="M62 86 L10 34 L30 88 L8 78 L38 132 L62 120 Z" fill={metal} style={vs('--mti6-bot-angel-glow',glow)} strokeWidth={1.5} opacity={0.95} />
+      <path d="M138 86 L190 34 L170 88 L192 78 L162 132 L138 120 Z" fill={metal} style={vs('--mti6-bot-angel-glow',glow)} strokeWidth={1.5} opacity={0.95} />
+      <path d="M56 96 L24 62 M144 96 L176 62" style={vs('--mti6-bot-angel-glow',glow)} strokeWidth={2} opacity={0.7} />
+      {/* legs + feet: sleek humanoid, knee joints, boot feet */}
+      <path d="M82 148 q-4 26 -6 54 l14 0 q4 -28 8 -50 Z" fill={metal} stroke="#6b7280" strokeWidth={1.5} />
+      <path d="M118 148 q4 26 6 54 l-14 0 q-4 -28 -8 -50 Z" fill={metal} stroke="#6b7280" strokeWidth={1.5} />
+      <circle cx="84" cy="176" r="6" fill="#030712" style={vs('--mti6-bot-angel-glow',glow)} strokeWidth={1.5} />
+      <circle cx="116" cy="176" r="6" fill="#030712" style={vs('--mti6-bot-angel-glow',glow)} strokeWidth={1.5} />
+      <g className="mti6-angel-foot">
+        <path d="M72 202 h20 q10 2 12 8 q-16 5 -34 2 q-2 -6 2 -10 Z" fill={metal} stroke="#94a3b8" strokeWidth={1.5} />
+        <path d="M108 202 h20 q4 4 2 10 q-18 3 -34 -2 q2 -6 12 -8 Z" fill={metal} stroke="#94a3b8" strokeWidth={1.5} />
+        <path d="M74 210 h28 M98 210 h28" style={vs('--mti6-bot-angel-glow',glow)} strokeWidth={2} opacity={0.8} />
+      </g>
+      {/* pelvis + tapered sleek torso */}
+      <path d="M74 138 h52 l-4 18 q-22 7 -44 0 Z" fill={metal} stroke="#6b7280" strokeWidth={1.5} />
+      <path d="M58 84 q42 -16 84 0 l-10 58 q-32 10 -64 0 Z" fill={metal} stroke="#6b7280" strokeWidth={1.5} />
+      <path d="M66 92 q34 12 68 0 M72 134 q28 8 56 0" style={vs('--mti6-bot-angel-glow',glow)} strokeWidth={2.5} fill="none" opacity={0.85} />
+      {/* glowing CENTER chest core */}
+      <circle cx="100" cy="114" r={active ? 17 : 14} fill="#030712" style={vs('--mti6-bot-angel-glow',glow)} strokeWidth={2.5} />
+      <circle className="mti6-core" cx="100" cy="114" r={active ? 11 : 9} style={vf('--mti6-bot-angel-glow',glow)} opacity={0.95} />
+      <circle cx="100" cy="114" r="4" fill="#ffffff" opacity={0.95} />
+      {/* arms: shoulder pauldrons, segmented, hands with fingers */}
+      <ellipse cx="54" cy="90" rx="14" ry="11" fill={metal} stroke="#94a3b8" strokeWidth={1.5} />
+      <ellipse cx="146" cy="90" rx="14" ry="11" fill={metal} stroke="#94a3b8" strokeWidth={1.5} />
+      <path d="M48 98 q-10 24 -12 52 l14 3 q4 -28 10 -48 Z" fill={metal} stroke="#6b7280" strokeWidth={1.5} />
+      <path d="M152 98 q10 24 12 52 l-14 3 q-4 -28 -10 -48 Z" fill={metal} stroke="#6b7280" strokeWidth={1.5} />
+      <circle cx="42" cy="126" r="5.5" fill="#030712" style={vs('--mti6-bot-angel-glow',glow)} strokeWidth={1.5} />
+      <circle cx="158" cy="126" r="5.5" fill="#030712" style={vs('--mti6-bot-angel-glow',glow)} strokeWidth={1.5} />
+      <g className="mti6-angel-hand" stroke="#94a3b8" strokeWidth={2.6} strokeLinecap="round">
+        <ellipse cx="42" cy="158" rx="8" ry="9" fill={metal} />
+        <path d="M36 165 v10 M41 167 v11 M46 166 v10 M50 162 q6 3 5 9" fill="none" />
+        <ellipse cx="158" cy="158" rx="8" ry="9" fill={metal} />
+        <path d="M164 165 v10 M159 167 v11 M154 166 v10 M150 162 q-6 3 -5 9" fill="none" />
+      </g>
+      {/* neck + sleek helm */}
+      <rect x="92" y="72" width="16" height="14" rx="4" fill={metal} stroke="#6b7280" />
+      <ellipse cx="100" cy="48" rx="27" ry="31" fill={metal} stroke="#94a3b8" strokeWidth={1.5} />
+      {/* DARK GLASS FACE SHIELD: glossy black shield over the face */}
+      <path d="M77 32 q23 -13 46 0 q5 27 -7 42 q-16 11 -32 0 q-12 -15 -7 -42 Z"
+        fill={`url(#glass-${look.id})`} style={vs('--mti6-bot-angel-glow',glow)} strokeWidth={1.8} />
+      <path d="M84 30 q-4 20 2 36" stroke="#ffffff" strokeWidth={4} strokeLinecap="round" fill="none" opacity={0.22} />
+      <path d="M116 28 q5 14 2 28" stroke="#ffffff" strokeWidth={2.5} strokeLinecap="round" fill="none" opacity={0.14} />
+      {/* glowing eyes behind the glass */}
       <g className="mti6-eyes">
-        <rect x="79" y="47" width="17" height="9" rx="4.5" fill="#05070f" style={vs('--mti6-bot-angel-glow',glow)} strokeWidth={1.5} />
-        <rect x="104" y="47" width="17" height="9" rx="4.5" fill="#05070f" style={vs('--mti6-bot-angel-glow',glow)} strokeWidth={1.5} />
-        <circle cx="87.5" cy="51.5" r="3" style={vf('--mti6-bot-angel-glow',glow)} className="mti6-core" />
-        <circle cx="112.5" cy="51.5" r="3" style={vf('--mti6-bot-angel-glow',glow)} className="mti6-core" />
-        <circle cx="88.5" cy="50.5" r="1" fill="#ffffff" /><circle cx="113.5" cy="50.5" r="1" fill="#ffffff" />
+        <path d="M80 54 q7 -6 15 -1 q-7 6 -15 1 Z" style={vf('--mti6-bot-angel-glow',glow)} className="mti6-core" />
+        <path d="M105 53 q8 -5 15 1 q-8 5 -15 -1 Z" style={vf('--mti6-bot-angel-glow',glow)} className="mti6-core" />
+        <circle cx="87.5" cy="53.5" r="1.8" fill="#ffffff" /><circle cx="112.5" cy="53.5" r="1.8" fill="#ffffff" />
       </g>
-      <path d="M100 54 l-3 8 h6 Z" fill="none" style={vs('--mti6-bot-angel-glow',glow)} strokeWidth={1.8} opacity={0.9} />
-      <g className="mti6-mouth">
-        <rect x="86" y="66" width="28" height={speaking ? 8 : 6} rx="3" fill="#05070f" style={vs('--mti6-bot-angel-glow',glow)} strokeWidth={1.2} />
-        {[0,1,2,3].map((i) => <line key={i} x1={91 + i * 6} y1="67" x2={91 + i * 6} y2={speaking ? 73 : 71} style={vs('--mti6-bot-angel-glow',glow)} strokeWidth={1.6} opacity={0.85} />)}
-      </g>
+      {/* nose sensor + mouth light (opens while speaking) */}
+      <path d="M100 56 l-2.5 7 h5 Z" fill="none" style={vs('--mti6-bot-angel-glow',glow)} strokeWidth={1.6} opacity={0.9} />
+      <ellipse className="mti6-mouth" cx="100" cy="69" rx="8" ry={speaking ? 3.6 : 1.6} style={vf('--mti6-bot-angel-glow',glow)} opacity={0.9} />
       <Glasses kind={lab.glasses} color={lab.glassesColor} />
-      <ellipse cx="100" cy="12" rx="30" ry="7" fill="none" style={vs('--mti6-bot-angel-glow',glow)} strokeWidth={3} strokeDasharray="10 6" className="mti6-core" /><circle cx="130" cy="12" r="4" style={vf('--mti6-bot-angel-glow',glow)} />
+      <ellipse cx="100" cy="9" rx="33" ry="6.5" fill="none" style={vs('--mti6-bot-angel-glow',glow)} strokeWidth={3} strokeDasharray="10 6" className="mti6-core" /><circle cx="133" cy="9" r="4" style={vf('--mti6-bot-angel-glow',glow)} />
+      {crownOn(lab) && <GoldenCrown gem={glow} y={2} />}
     </svg>
   );
 };
@@ -243,7 +295,7 @@ export const AngelFigure: React.FC<{
 export const WorkerFigure: React.FC<{ name?: string; size?: number; speaking?: boolean }> =
 ({ name = 'Worker', size = 110, speaking = false }) => { const lab = labLookFor('WORKER'); return (
   <svg viewBox="0 0 200 220" width={size} height={size * 1.1} role="img"
-    aria-label={`${name} — worker robot body with a face screen — eyes, nose and mouth (illustration)`}
+    aria-label={`${name} — worker robot body with a face screen — eyes, nose and mouth${crownOn(lab) ? ', golden crown with jewels' : ''} (illustration)`}
     className={speaking ? 'mti6-speaking' : undefined} style={labVars(lab) as React.CSSProperties}>
     <style>{STYLE}</style>
     <rect x="34" y="86" width="132" height="86" rx="14" fill="#16213f" stroke="#64748b" strokeWidth={2} />
@@ -261,6 +313,7 @@ export const WorkerFigure: React.FC<{ name?: string; size?: number; speaking?: b
     <path className="mti6-mouth" d={speaking ? 'M90 66 q10 8 20 0 q-10 4 -20 0 Z' : 'M90 65 q10 7 20 0'} stroke="#00B7FF" strokeWidth={2.5} strokeLinecap="round" fill={speaking ? '#00B7FF' : 'none'} />
     <path d="M100 23 v-14" stroke="#94a3b8" strokeWidth={3} strokeLinecap="round" />
     <circle className="mti6-core" cx="100" cy="7" r="4" fill="#00B7FF" />
+    {crownOn(lab) && <GoldenCrown gem="#00B7FF" y={4} />}
     <Glasses kind={lab.glasses} color={lab.glassesColor} />
   </svg>
 ); };
@@ -268,7 +321,7 @@ export const WorkerFigure: React.FC<{ name?: string; size?: number; speaking?: b
 /** Gallery: every bot body in one place — STAR, 12 Tribes,
  *  7 robot Angels, worker. Counts derived from registries. */
 export const BotBodiesGallery: React.FC = () => { const [appearance, setAppearance] = useState(loadAppearance); const setPreset=(p:TribePreset)=>{const a={global:p,overrides:{}}; setAppearance(a); saveAppearance(a);}; return (
-  <section aria-label="Bot bodies gallery — STAR and Tribes with faces, robot Angels with robot faces"
+  <section aria-label="Bot bodies gallery — STAR and Tribes with faces, sleek humanoid robot Angels with dark glass face shields"
     className="rounded-xl border border-[#8B5CFF]/40 bg-[#050505] p-4">
     <h3 className="font-mono text-xs font-bold tracking-widest text-white">
       BOT BODIES — STAR + {TRIBE_LOOKS.length} TRIBES · {ANGEL_LOOKS.length} ROBOT ANGELS
@@ -276,7 +329,7 @@ export const BotBodiesGallery: React.FC = () => { const [appearance, setAppearan
     <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Tribe appearance — owner command, change anytime">
       {TRIBE_PRESETS.map((p)=>(<button key={p.id} type="button" aria-pressed={appearance.global===p.id} onClick={()=>setPreset(p.id)} className="min-h-[56px] rounded-lg border border-[#e8b64c]/60 px-3 font-mono text-xs font-bold text-white">{p.label}</button>))}
     </div>
-    <p className="mt-1 text-xs text-zinc-400">12 Tribes of Israel — different Black skin shades, brown eyes, ancient luxurious robes, lots of jewelry and jewels, weapons, long beards, braids or afro. Change their look anytime above. Every bot has a body and a face. STAR and the Tribes have eyes, nose and mouth; Angels are robots with visor eyes, nose sensors and mouth grilles, segmented wings and halo-tech rings.</p>
+    <p className="mt-1 text-xs text-zinc-400">12 Tribes of Israel — different Black skin shades, brown eyes, ancient luxurious robes, lots of jewelry and jewels, weapons, long beards, braids or afro. Change their look anytime above. Everybody wears a golden crown with jewels — STAR, the Tribes, the Angels and the worker (Bot Lab crown toggle takes it off). Every bot has a body and a face. STAR and the Tribes have eyes, nose and mouth; Angels are sleek humanoid robots with dark glass face shields, glowing eyes and a glowing center chest core, hands and feet, segmented wings and halo-tech rings.</p>
     <div className="mt-3 flex flex-wrap gap-2">
       <figure className="rounded-lg border border-[#8B5CFF]/50 p-2 text-center"><StarFigure size={96} /><figcaption className="font-mono text-[10px] font-bold text-white">STAR</figcaption></figure>
       {TRIBE_LOOKS.map((l) => (

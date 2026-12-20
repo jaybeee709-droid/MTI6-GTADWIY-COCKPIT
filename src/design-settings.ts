@@ -50,7 +50,7 @@ export const DESIGN_SLOTS: DesignSlot[] = [
   S('eyes', 'Eyes', 'Bots', '--mti6-bot-eyes', '#4a2a12', 'Unset = brown eyes stay'),
   S('weapon', 'Weapon metal', 'Bots', '--mti6-bot-weapon', '#e5e7eb', 'Swords, axes, spears'),
   S('angelMetal', 'Angel robot metal', 'Bots', '--mti6-bot-angel-metal', '#374151', 'Robot Angel bodies'),
-  S('angelGlow', 'Angel glow', 'Bots', '--mti6-bot-angel-glow', '#00B7FF', 'Angel cores and visor eyes'),
+  S('angelGlow', 'Angel glow', 'Bots', '--mti6-bot-angel-glow', '#00B7FF', 'Angel glowing eyes, center chest core, crown jewels'),
   S('worker', 'Worker bots', 'Bots', '--mti6-bot-worker', '#334155', 'Worker mech bodies'),
   S('starRobe', 'STAR robe', 'Bots', '--mti6-bot-star-robe', '#6d28d9', 'STAR himself'),
   S('starGlow', 'STAR glow', 'Bots', '--mti6-star-glow', '#8B5CFF', 'STAR orb and aura'),

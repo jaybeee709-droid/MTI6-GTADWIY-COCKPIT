@@ -10,9 +10,10 @@
  *    jewelry each, heroic builds. Identity is permanent and
  *    canonical (TRIBE_PRINCIPALS); robe/jewelry colours below are
  *    presentation only — a look, never a role or a claim.
- *  - Angels are dark shiny metal robots with bright glowing
- *    lights (blue visor eyes, chest cores, accent lines;
- *    RAPHAEL keeps teal glow; no letters/emblems). Only the
+ *  - Angels are sleek humanoid robots: dark glass face shield
+ *    with glowing eyes, hands and feet, glowing center CHEST
+ *    core (not face), golden crown with jewels
+ *    (RAPHAEL keeps teal glow; no letters/emblems). Only the
  *    seven approved Angels are embodied.
  * Figures are CSS/SVG illustration (+ STAR's real portrait) —
  * never claimed photoreal. Expressions/talking animation are
@@ -100,13 +101,13 @@ export interface AngelLook {
 /* Identity derived from ANGEL_REGISTRY (single home); only
  * the presentation glow/note is local, keyed by Angel id. */
 const ANGEL_GLOWS: Record<string, { glow: string; note: string }> = {
-  'angel-michael': { glow: '#38bdf8', note: 'dark shiny metal · blue visor eyes + chest core' },
-  'angel-gabriel': { glow: '#60a5fa', note: 'dark shiny metal · blue visor eyes + chest core' },
-  'angel-raphael': { glow: '#2dd4bf', note: 'dark shiny metal · TEAL glow (owner ruling)' },
-  'angel-uriel': { glow: '#93c5fd', note: 'dark shiny metal · blue visor eyes + chest core' },
-  'angel-raguel': { glow: '#7dd3fc', note: 'dark shiny metal · blue visor eyes + chest core' },
-  'angel-sariel': { glow: '#a5b4fc', note: 'dark shiny metal · blue visor eyes + chest core' },
-  'angel-remiel': { glow: '#67e8f9', note: 'dark shiny metal · blue visor eyes + chest core' },
+  'angel-michael': { glow: '#38bdf8', note: 'sleek humanoid robot · dark glass face shield, glowing eyes, glowing center chest core, golden crown with jewels' },
+  'angel-gabriel': { glow: '#60a5fa', note: 'sleek humanoid robot · dark glass face shield, glowing eyes, glowing center chest core, golden crown with jewels' },
+  'angel-raphael': { glow: '#2dd4bf', note: 'sleek humanoid robot · dark glass face shield, TEAL glowing eyes + glowing center chest core, golden crown with jewels (owner ruling)' },
+  'angel-uriel': { glow: '#93c5fd', note: 'sleek humanoid robot · dark glass face shield, glowing eyes, glowing center chest core, golden crown with jewels' },
+  'angel-raguel': { glow: '#7dd3fc', note: 'sleek humanoid robot · dark glass face shield, glowing eyes, glowing center chest core, golden crown with jewels' },
+  'angel-sariel': { glow: '#a5b4fc', note: 'sleek humanoid robot · dark glass face shield, glowing eyes, glowing center chest core, golden crown with jewels' },
+  'angel-remiel': { glow: '#67e8f9', note: 'sleek humanoid robot · dark glass face shield, glowing eyes, glowing center chest core, golden crown with jewels' },
 };
 export const ANGEL_LOOKS: AngelLook[] = ANGEL_REGISTRY
   .filter((a) => a.approval === 'APPROVED' && ANGEL_GLOWS[a.id])

@@ -3,7 +3,7 @@
  * save presets. Live preview is the real figure component. */
 import { useState } from 'react';
 import {
-  BOT_LAB_BUILTIN_PRESETS, loadBotLab, saveBotLab,
+  BOT_LAB_BUILTIN_PRESETS, crownOn, loadBotLab, saveBotLab,
   type BotLabLook, type BotLabStore,
 } from './bot-lab';
 import { ANGEL_LOOKS, TRIBE_LOOKS } from './bot-embodiment';
@@ -25,8 +25,8 @@ const COLOR_ROWS: Array<{ field: keyof BotLabLook; label: string; fallback: stri
   { field: 'glassesColor', label: 'Glasses colour', fallback: '#e8b64c', kinds: 'star tribe angel worker' },
   { field: 'robe', label: 'Robe', fallback: '#6d28d9', kinds: 'star tribe' },
   { field: 'trim', label: 'Robe trim', fallback: '#e8b64c', kinds: 'star tribe' },
-  { field: 'jewelry', label: 'Jewelry', fallback: '#e8b64c', kinds: 'star tribe' },
-  { field: 'gem', label: 'Gems', fallback: '#e11d48', kinds: 'star tribe' },
+  { field: 'jewelry', label: 'Jewelry / crown gold', fallback: '#e8b64c', kinds: 'star tribe angel worker' },
+  { field: 'gem', label: 'Gems / crown jewels', fallback: '#e11d48', kinds: 'star tribe angel worker' },
   { field: 'angelMetal', label: 'Robot metal', fallback: '#374151', kinds: 'angel' },
   { field: 'angelGlow', label: 'Angel glow', fallback: '#00b7ff', kinds: 'angel' },
   { field: 'worker', label: 'Worker body', fallback: '#334155', kinds: 'worker' },
@@ -65,12 +65,17 @@ export function BotLabPanel() {
       </select>
     </label>
   );
-  const toggle = (label: string, field: 'crown' | 'earrings' | 'necklace') => (
-    <button type="button" aria-pressed={!!look[field]} onClick={() => patch({ [field]: !look[field] })}
-      className={btn} style={{ borderColor: 'var(--mti6-accent, #00B7FF)', background: look[field] ? 'rgba(0,183,255,.2)' : 'transparent' }}>
-      {label} {look[field] ? 'ON' : 'OFF'}
-    </button>
-  );
+  /* Golden crown defaults ON for everybody (owner Dec 19) —
+   * its toggle reads crownOn, not the raw unset field. */
+  const toggle = (label: string, field: 'crown' | 'earrings' | 'necklace') => {
+    const on = field === 'crown' ? crownOn(look) : !!look[field];
+    return (
+      <button type="button" aria-pressed={on} onClick={() => patch({ [field]: !on })}
+        className={btn} style={{ borderColor: 'var(--mti6-accent, #00B7FF)', background: on ? 'rgba(0,183,255,.2)' : 'transparent' }}>
+        {label} {on ? 'ON' : 'OFF'}
+      </button>
+    );
+  };
 
   return (
     <section aria-label="Bot Lab — design one bot head to toe" className="mt-5 rounded-2xl border border-[#D9A441]/50 p-3">
@@ -121,11 +126,10 @@ export function BotLabPanel() {
         </div>
       </div>
 
-      {(bot.kind === 'star' || bot.kind === 'tribe') && (
-        <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Add jewelry and crown">
-          {toggle('👑 Crown', 'crown')}{toggle('💎 Earrings', 'earrings')}{toggle('📿 Necklace', 'necklace')}
-        </div>
-      )}
+      <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Golden crown and jewelry">
+        {toggle('👑 Golden crown with jewels', 'crown')}
+        {(bot.kind === 'star' || bot.kind === 'tribe') && <>{toggle('💎 Earrings', 'earrings')}{toggle('📿 Necklace', 'necklace')}</>}
+      </div>
 
       <h4 className="mt-4 text-base font-extrabold">Presets — tap to dress {bot.name}</h4>
       <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Bot Lab presets">

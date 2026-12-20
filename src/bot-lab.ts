@@ -83,6 +83,14 @@ export function labLookFor(botId: string): BotLabLook {
   return loadBotLab().looks[botId] ?? {};
 }
 
+/** Golden crown with jewels (owner Dec 19): EVERYBODY wears one
+ * by default — STAR, all 12 Tribes, all 7 Angels, the worker.
+ * Only an explicit Bot Lab crown:false (owner toggled it off, or
+ * a preset he applied that says so) takes it off. */
+export function crownOn(look: BotLabLook): boolean {
+  return look.crown ?? true;
+}
+
 /** CSS variables for one bot's figure — per-bot look beats the
  * platform-wide Design colour, identity colour is the fallback. */
 export function labVars(look: BotLabLook): Record<string, string> {
