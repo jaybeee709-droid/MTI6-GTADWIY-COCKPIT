@@ -6,6 +6,7 @@ import {
 } from './live-connections';
 import { CONNECTION_ENCYCLOPEDIA, ENCYCLOPEDIA_DOMAINS, searchEncyclopedia } from './connection-encyclopedia';
 import { WIRELESS_CATEGORIES, WIRELESS_LABELS, selectWireless } from './wireless-encyclopedia';
+import { UNIVERSAL_FAMILIES, UNIVERSAL_FILTERS, selectUniversal, universalCounts, WIRELESS_KEYLESS_WIRED, WIRELESS_SIGNUP_QUEUE, KEYLESS_CATALOGS, ACCESS_LABELS, STATUS_LABELS } from './universal-connection-encyclopedia';
 
 /* 🔌 Live Connections — sockets (tap to connect), DEX search/trending/
  * yields, prediction markets, per-screen function map, API shopping
@@ -30,6 +31,7 @@ export function LiveConnectionsPanel() {
   const counts = liveConnectionCounts();
   const [encQ,setEncQ]=useState(''); const enc=searchEncyclopedia(encQ).slice(0,24);
   const [wlCat,setWlCat]=useState('All'); const [wlLab,setWlLab]=useState('All'); const wl=selectWireless(wlCat,wlLab);
+  const [ucF,setUcF]=useState('ALL'); const [ucFam,setUcFam]=useState('All'); const uc=selectUniversal(ucF,ucFam); const ucc=universalCounts();
 
   const disconnect = (id: string) => {
     try { refs.current[id]?.close(); } catch { /* already closed */ }
@@ -175,7 +177,7 @@ export function LiveConnectionsPanel() {
                 color: a.route === 'WIRED_KEYLESS' ? '#32D74B' : a.route === 'FREE_SIGNUP_NO_CARD' ? '#00B7FF' : '#FFB020' }}>{a.route}</span>
             </div>
             <p style={{ margin: '6px 0', fontSize: 15 }}>{a.gives}</p>
-            <div style={{ fontSize: 12, color: '#9aa4b2' }}>{a.note}</div>
+            <div style={{ fontSize: 12, color: '#9aa4b2' }}>owner tap</div>
           </article>
         ))}
       </div>
@@ -199,6 +201,34 @@ export function LiveConnectionsPanel() {
         {wl.slice(0,24).map(e=>(<article key={e.id} style={card}><strong>{e.id} {e.category} — {e.label}</strong>
           <div style={{fontFamily:'monospace',fontSize:11,color:'#FFB020'}}>{e.status}</div>
           <p style={{margin:'6px 0',fontSize:15}}>{e.summary}<br/>Say: “{e.starCommand}”</p></article>))}
+      </div>
+      <h3 style={{fontSize:20,fontWeight:900,margin:'20px 0 4px'}}>🌐 Universal — 24 families</h3>
+      <p style={{color:'#B8B8B8',marginTop:0}}>{ucc.families} families · {ucc.entries} entries. Discovery proposes only. CONNECTED = wired/local.</p>
+      <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+        {UNIVERSAL_FILTERS.map(f=>(<button key={f} type="button" style={btn(ucF===f)} onClick={()=>setUcF(f)}>{f}</button>))}
+        <select aria-label="Universal family" value={ucFam} onChange={e=>setUcFam(e.target.value)} style={{minHeight:56,borderRadius:12,fontSize:16,background:'#111',color:'#fff'}}><option>All</option>{UNIVERSAL_FAMILIES.map(c=><option key={c}>{c}</option>)}</select>
+      </div>
+      <p style={{fontFamily:'monospace',fontSize:12}}>{uc.length} selected / {ucc.entries}</p>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(280px,1fr))',gap:12}}>
+        {uc.slice(0,24).map(e=>(<article key={e.id} style={card}><strong>{e.id} {e.family} — {e.subcategory}</strong>
+          <div style={{fontFamily:'monospace',fontSize:11,color:'#FFB020'}}>{e.type} · {ACCESS_LABELS[e.access]} · {STATUS_LABELS[e.status]}</div>
+          <p style={{margin:'6px 0',fontSize:15}}>{e.providers}<br/>Fallback: {e.fallback}<br/>{e.assignment}</p></article>))}
+      </div>
+      <h3 style={{fontSize:20,fontWeight:900,margin:'20px 0 4px'}}>🔌 RPC/Sockets/Tech/Data/GitHub keyless</h3>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(280px,1fr))',gap:12}}>
+        {KEYLESS_CATALOGS.map(a=>(<article key={a.area} style={card}><strong>{a.area}</strong>
+          <div style={{fontFamily:'monospace',fontSize:11,color:a.route==='FREE_NO_KEY'?'#32D74B':'#00B7FF'}}>{a.route}</div>
+          <p style={{margin:'6px 0',fontSize:15}}>{a.items}</p></article>))}
+      </div>
+      <h3 style={{fontSize:20,fontWeight:900,margin:'20px 0 4px'}}>📶 Wireless APIs keyless + sign-up</h3>
+      <p style={{color:'#B8B8B8',marginTop:0}}>{ucc.keylessWired} keyless wired · {ucc.signupQueue} sign-ups queued, free/no-card, your tap.</p>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(280px,1fr))',gap:12}}>
+        {WIRELESS_KEYLESS_WIRED.map(a=>(<article key={a.name} style={card}><strong>{a.name}</strong>
+          <div style={{fontFamily:'monospace',fontSize:11,color:'#32D74B'}}>{ACCESS_LABELS[a.route]??a.route} · WIRED</div>
+          </article>))}
+        {WIRELESS_SIGNUP_QUEUE.map(a=>(<article key={a.name} style={card}><strong>{a.name}</strong>
+          <div style={{fontFamily:'monospace',fontSize:11,color:'#00B7FF'}}>SIGN-UP QUEUE</div>
+          <p style={{margin:'6px 0',fontSize:15}}><span style={{color:'#9aa4b2',fontSize:12}}>owner tap</span></p></article>))}
       </div>
     </div>
   );

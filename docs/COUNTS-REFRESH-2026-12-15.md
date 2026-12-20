@@ -195,3 +195,5 @@ state, where they differ.
 > Addendum Dec 20 (regional voice + universal inspection, +1 suite): sweep **552** runner-discovered suites; screens **25**. See docs/REGIONAL-VOICE-INSPECTION-2026-12-20.md.
 
 > Addendum Dec 20 (live connections + workspace CRUD, +1 suite): sweep **553** runner-discovered suites; screens **25**. See docs/LIVE-CONNECTIONS-2026-12-20.md.
+
+> Addendum Dec 20 (failover/connection/wireless/universal encyclopedias): sweep **557** runner-discovered suites; screens **25**. See docs/UNIVERSAL-CONNECTION-ENCYCLOPEDIA-2026-12-20.md.
