@@ -20,7 +20,7 @@ export function LandmarkWindows() {
   const openLandmark = (id: string) => setWindows((ws) =>
     ws.some((w) => w.landmarkId === id)
       ? ws.map((w) => (w.landmarkId === id ? restoreWindow(w) : w))
-      : [...ws, defaultWindow(id)]);
+      : [...ws, defaultWindow(id, typeof window !== 'undefined' ? window.innerWidth : undefined)]);
   const minimized = windows.filter((w) => w.open && w.minimized);
   const visible = windows.filter((w) => w.open && !w.minimized);
 
@@ -86,7 +86,7 @@ function LandmarkWindow({ landmark: l, state: w, index, onUpdate, onClose }: {
       const d = drag.current; if (!d) return;
       const size = clampWindowSize(
         d.edge.includes('e') ? d.width + (ev.clientX - d.x) : d.width,
-        d.edge.includes('s') ? d.height + (ev.clientY - d.y) : d.height);
+        d.edge.includes('s') ? d.height + (ev.clientY - d.y) : d.height, window.innerWidth);
       onUpdate((s) => ({ ...s, ...size, sizeMode: 'medium' }));
     };
     const up = () => { drag.current = null; window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
@@ -97,7 +97,7 @@ function LandmarkWindow({ landmark: l, state: w, index, onUpdate, onClose }: {
     <section role="dialog" aria-label={`${l.name} information screen`}
       style={full
         ? { position: 'fixed', inset: 8, zIndex: 90 + index, background: '#0b1220' }
-        : { position: 'fixed', right: 12 + index * 24, bottom: 56 + index * 24, width: `min(${w.width}px, 96vw)`, height: `min(${w.height}px, 88dvh)`, zIndex: 90 + index, background: '#0b1220' }}
+        : { position: 'fixed', right: 12 + index * 24, bottom: 56 + index * 24, width: `min(${w.width}px, calc(100vw - ${24 + index * 24}px))`, height: `min(${w.height}px, 88dvh)`, zIndex: 90 + index, background: '#0b1220' }}
       className="flex flex-col overflow-hidden rounded-2xl border-2 text-white">
       <header className="flex items-center gap-2 border-b border-white/15 px-3 py-2" style={{ borderColor: l.accent }}>
         <h2 className="flex-1 text-lg font-black">{l.icon} {l.name} <span className="text-sm font-normal" style={{ color: '#B8B8B8' }}>{l.place} · {l.kind}</span></h2>

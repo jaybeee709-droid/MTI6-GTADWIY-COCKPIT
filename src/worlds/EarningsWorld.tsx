@@ -38,6 +38,7 @@ import { BotVerificationPanel } from './BotVerificationPanel';
 import { EarningsVenturesPanel } from './EarningsVenturesPanel';
 import { EarningsVenturesDepthPanel } from './EarningsVenturesDepthPanel';
 import { SwagbucksWalkthroughPanel } from './SwagbucksWalkthroughPanel';
+import { EarningQueuePanel } from './EarningQueuePanel';
 import { BraveRewardsWalkthroughPanel } from './BraveRewardsWalkthroughPanel';
 import { SurveysWalkthroughPanel } from './SurveysWalkthroughPanel';
 import { CointiplyWalkthroughPanel } from './CointiplyWalkthroughPanel';
@@ -200,6 +201,8 @@ export const EarningsWorld: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
 
       {/* Universal Dashboard: recorded opportunities adapted honestly;
           every unconnected registry reads UNKNOWN / NO_DATA. */}
+      {/* Lane 8: earning queue — Honeygain joined, Swagbucks next one-by-one, Kryptex last. */}
+      <EarningQueuePanel />
       <UniversalDashboardPanel earningsRecords={records} />
 
       <EarningsLivePanel onRecordListing={(input) => {

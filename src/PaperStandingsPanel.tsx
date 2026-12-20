@@ -35,7 +35,7 @@ export function PaperStandingsPanel({ onClose }: { onClose: () => void }) {
       <div className="mx-auto w-full max-w-[1600px]">
         <div className="flex flex-wrap items-center gap-3">
           <h2 className="text-xl font-black">🏆 Paper Standings</h2>
-          <span className="font-mono text-xs text-[#00B7FF]">PAPER MONEY · NO REAL EARNING · CAN_EXECUTE=false</span>
+          <span className="font-mono text-xs text-[#00B7FF]">STAR REFEREE · 12 TEAMS · $60 PAPER EACH → $2,000 GOAL · CAN_EXECUTE=false</span>
           <button type="button" onClick={onClose} className="ml-auto min-h-[56px] rounded-xl border border-white/30 px-5 text-base font-bold">Close</button>
         </div>
         <p aria-live="polite" className="mt-2 text-lg font-bold text-[#D9A441]">

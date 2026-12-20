@@ -99,7 +99,7 @@ export const SidebarScoreboard: React.FC = () => {
       className="rounded-2xl border-2 border-[#FFB020]/60 bg-[#0d1a12] p-3">
       <h3 className="text-xl font-black text-white">🏆 BOT SCOREBOARD — PAPER ONLY</h3>
       <p className="text-sm font-bold text-[#FFB020]">
-        Arena A: STAR + 12 Tribes, $50 PAPER each · NO REAL MONEY
+        Arena A: STAR referee, 12 Tribe teams, $60 PAPER each toward $2,000 · NO REAL MONEY
       </p>
       <p className="font-mono text-xs text-[#B8B8B8]" role="status">
         {state === 'LOADING' && 'Loading live server board…'}

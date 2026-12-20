@@ -77,12 +77,19 @@ export interface LandmarkWindowState {
 }
 export const WINDOW_MIN = { width: 320, height: 380 } as const;
 export const WINDOW_MAX = { width: 1400, height: 1100 } as const;
-export function defaultWindow(landmarkId: string): LandmarkWindowState {
-  return { landmarkId, open: true, minimized: false, sizeMode: 'medium', width: 560, height: 720, photoId: '', videoKind: 'live', videoId: '' };
+export function defaultWindow(landmarkId: string, viewportWidth?: number): LandmarkWindowState {
+  const size = clampWindowSize(560, 720, viewportWidth);
+  return { landmarkId, open: true, minimized: false, sizeMode: 'medium', ...size, photoId: '', videoKind: 'live', videoId: '' };
 }
-export function clampWindowSize(width: number, height: number): { width: number; height: number } {
+/** Viewport-capped clamp (Lane 5 mobile proof): on a 360px phone the
+ *  window can never exceed viewport-24px, so right-offset stacking
+ *  cannot push it off the left edge. Desktop max stays 1400. */
+export function clampWindowSize(width: number, height: number, viewportWidth?: number): { width: number; height: number } {
+  const cap = viewportWidth && viewportWidth > 0
+    ? Math.min(WINDOW_MAX.width, Math.max(280, viewportWidth - 24))
+    : WINDOW_MAX.width;
   return {
-    width: Math.min(WINDOW_MAX.width, Math.max(WINDOW_MIN.width, Math.round(width))),
+    width: Math.min(cap, Math.max(Math.min(WINDOW_MIN.width, cap), Math.round(width))),
     height: Math.min(WINDOW_MAX.height, Math.max(WINDOW_MIN.height, Math.round(height))),
   };
 }

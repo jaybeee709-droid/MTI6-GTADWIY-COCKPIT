@@ -4,7 +4,11 @@
    recorded — never invented, never $0 for missing. */
 import { TRIBES, ARENA_ACTIVITIES } from './tribe-arena';
 export const PAPER_CAN_EXECUTE = false;
-export const PAPER_KEY = 'mti6_paper_standings_v1';
+export const PAPER_KEY = 'mti6_paper_standings_v2';
+export const PAPER_REFEREE='STAR';
+export const PAPER_START_USD=60;
+export const PAPER_GOAL_USD=2000;
+export const PAPER_TEAMS=TRIBES.filter((t)=>t!=='STAR');
 export interface PaperBot {
   name: string; task: string; activity: string;
   paperPnlUsd: number | null; // null = NO_DATA
@@ -14,9 +18,10 @@ export interface PaperBot {
 export interface PaperState { bots: PaperBot[]; commands: string[] }
 export function defaultPaperState(): PaperState {
   return {
-    bots: TRIBES.map((name, i) => ({
+    bots: PAPER_TEAMS.map((name, i) => ({
       name,
-      task: 'Not started', activity: 'NO_DATA',
+      task: 'Paper research — $60 toward $2,000',
+      activity: ARENA_ACTIVITIES[i % ARENA_ACTIVITIES.length].name,
       paperPnlUsd: null, distinct: 0, records: 0, updatedAt: null,
     })),
     commands: [],
@@ -59,7 +64,7 @@ export function winningTeam(state: PaperState): string {
 export function ownerCommand(state: PaperState, text: string): PaperState {
   const cmd = text.trim().slice(0, 200);
   if (!cmd) return state;
-  const target = TRIBES.find((t) => cmd.toUpperCase().includes(t)) ?? 'STAR';
+  const target = PAPER_TEAMS.find((t) => cmd.toUpperCase().includes(t)) ?? PAPER_TEAMS[0];
   return {
     commands: [...state.commands, cmd].slice(-20),
     bots: state.bots.map((b) => b.name === target
@@ -70,7 +75,7 @@ export function validatePaper(): string[] {
   const e: string[] = [];
   if (PAPER_CAN_EXECUTE !== false) e.push('CAN_EXECUTE');
   const d = defaultPaperState();
-  if (d.bots.length !== 13) e.push('roster');
+  if (d.bots.length !== 12) e.push('roster');
   if (d.bots.some((b) => b.paperPnlUsd !== null)) e.push('invented pnl');
   if (winningTeam(d) !== 'NO_WINNER_YET') e.push('fake winner');
   return e;

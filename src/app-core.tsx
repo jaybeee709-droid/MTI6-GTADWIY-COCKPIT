@@ -6,6 +6,7 @@ const BrowserCommandCenter = lazy(() => import('./BrowserCommandCenter').then((m
 const ToolboxPanel = lazy(() => import('./ToolboxPanel').then((m) => ({ default: m.ToolboxPanel })));
 const PaperStandingsPanel = lazy(() => import('./PaperStandingsPanel').then((m) => ({ default: m.PaperStandingsPanel })));
 const StrategyBox = lazy(() => import('./StrategyBox').then((m) => ({ default: m.StrategyBox })));
+const BotPracticePanel = lazy(() => import('./BotPracticePanel').then((m) => ({ default: m.BotPracticePanel })));
 const CloudOperations = lazy(() => import('./CloudOperations').then((m) => ({ default: m.CloudOperations })));
 const StarAssistOverlay = lazy(() => import('./StarAssistOverlay').then((m) => ({ default: m.StarAssistOverlay })));
 const LandmarkWindows = lazy(() => import('./LandmarkWindows').then((m) => ({ default: m.LandmarkWindows })));
@@ -45,6 +46,7 @@ export function App() {
   const [toolboxOpen, setToolboxOpen] = useState(false);
   const [paperOpen, setPaperOpen] = useState(false);
   const [strategyBoxOpen, setStrategyBoxOpen] = useState(false);
+  const [practiceOpen, setPracticeOpen] = useState(false);
   const [cloudOpsOpen, setCloudOpsOpen] = useState(false);
   const [starAssistOpen, setStarAssistOpen] = useState(false);
   const [designOpen, setDesignOpen] = useState(false);
@@ -173,6 +175,8 @@ export function App() {
         ))}
         <button type="button" onClick={() => setPaperOpen(true)} aria-expanded={paperOpen}
           className="flex min-h-[56px] items-center gap-2 rounded-xl border border-[#D9A441]/70 bg-[#D9A441]/10 px-4 text-sm font-bold">🏆 Paper Standings</button>
+        <button type="button" onClick={() => setPracticeOpen(true)} aria-expanded={practiceOpen}
+          className="flex min-h-[56px] items-center gap-2 rounded-xl border border-[#32D74B]/60 bg-[#32D74B]/10 px-4 text-sm font-bold">🥋 Bot Practice</button>
         <button type="button" onClick={() => setStrategyBoxOpen(!strategyBoxOpen)} aria-expanded={strategyBoxOpen}
           aria-label="Strategy Box, paper playbooks"
           className="flex min-h-[56px] items-center gap-2 rounded-xl border border-[#D9A441]/60 bg-[#D9A441]/10 px-4 text-sm font-bold">🧰 Strategy Box</button>
@@ -196,6 +200,11 @@ export function App() {
     {toolboxOpen && (
       <Suspense fallback={<p role="status" className="p-4 font-mono text-xs text-[#B8B8B8]">LOADING TOOLBOX…</p>}>
         <ToolboxPanel onClose={() => setToolboxOpen(false)} />
+      </Suspense>
+    )}
+    {practiceOpen && (
+      <Suspense fallback={<p role="status" className="p-4 font-mono text-xs text-[#B8B8B8]">LOADING BOT PRACTICE…</p>}>
+        <BotPracticePanel onClose={() => setPracticeOpen(false)} />
       </Suspense>
     )}
     {strategyBoxOpen && (
