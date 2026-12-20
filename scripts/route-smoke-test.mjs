@@ -210,7 +210,7 @@ async function waitFor(fn, timeoutMs, what) {
     if (v) return v;
     await sleep(100);
   }
-  throw new Error(`timed out waiting for: ${what}`);
+  throw new Error(`timed out waiting for: ${what}${typeof errors!=='undefined'&&errors.length?` — page errors: ${errors.slice(0,3).join(' | ')}`:''}`);
 }
 
 const server = await serveDist();

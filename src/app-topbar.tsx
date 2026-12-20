@@ -71,7 +71,7 @@ export function AppTopBar({ app }: { app: AppState }) {
           {/* 1b — world clock + weather (owner spec 2026-11-24):
               the time flips down the world time zones; the
               weather flips down home detail + world cities */}
-          <TopBarClock />
+          <div className="hidden min-[420px]:block"><TopBarClock /></div>
           {/* Weather yields first on narrow phones so the rail keeps room */}
           <div className="hidden min-[420px]:block"><TopBarWeather /></div>
 
@@ -105,11 +105,11 @@ export function AppTopBar({ app }: { app: AppState }) {
               dollar box → REAL CRYPTO section (watch / NO DATA)
               separate from FAKE/PAPER (set amount + any crypto,
               simulation only). */}
-          <MoneyBoxMenu
+<div className="hidden min-[420px]:block">          <MoneyBoxMenu
             pinnedCurrency={pinnedCurrency}
             setPinnedCurrency={setPinnedCurrency}
             setAccountsOpen={setAccountsOpen}
-          />
+          /></div>
           {/* 5 — screens rail (v212, owner spec 2026-11-24):
               IN the one top line now — the flexible tail after
               the asset amount; scrollable, never wraps, active

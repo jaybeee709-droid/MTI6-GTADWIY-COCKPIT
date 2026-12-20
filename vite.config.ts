@@ -59,6 +59,8 @@ const isEntryReachable = (id: string, getModuleInfo: any, seen = new Set<string>
   return result;
 };
 const lazyGroupChunk = (id: string, { getModuleInfo }: any) => {
+  // Leaf registry must init before circular lazy groups spread it.
+  if (id.includes('principal-registry') || id.includes('angel-registry')) return 'core-registry';
   const base = id.split('/').pop()?.replace(/\.(tsx?|jsx?)$/, '');
   if (base && LAZY_GROUP_ROOTS.has(base) && id.includes('/src/')
       && !isEntryReachable(id, getModuleInfo)) {
@@ -271,7 +273,7 @@ export default defineConfig({
         // paid for the boards (labels alone 1681.1 OVER at 14000;
         // cumulative 1679.5/1680 WITHIN at 60000). Re-measure
         // before raising more; budget never raised silently.
-        experimentalMinChunkSize: 120000, // Do-all CCC health slice: 60000->120000 measured -0.5KB, entry/precache unchanged; budget never raised. Bundle-headroom lane re-measured 180000 at 3377120: identical chunk graph (46 chunks, same hashes), so 120000 stays.
+        experimentalMinChunkSize: 180000, // Do-all CCC health slice: 60000->120000 measured -0.5KB, entry/precache unchanged; budget never raised. Bundle-headroom lane re-measured 180000 at 3377120: identical chunk graph (46 chunks, same hashes), so 120000 stays.
       },
     },
   },

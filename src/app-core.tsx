@@ -149,7 +149,7 @@ export function App() {
     {/* Browser Command Center (owner Dec 19): permanent pinned
         finance tabs. Pinning != connecting; NOT_CONNECTED. */}
     <div className="border-b border-white/10 bg-[#0b0b0b]" role="region" aria-label="Pinned finance tabs">
-      <div className="mx-auto flex w-full max-w-[1600px] flex-wrap items-center gap-2 px-4 py-1.5">
+      <div className="mx-auto flex w-full max-w-[1600px] flex-nowrap items-center gap-2 overflow-x-auto px-4 py-1.5 [&>button]:shrink-0">
         <button type="button" onClick={() => setStarAssistOpen(true)} aria-haspopup="dialog"
           aria-label="STAR Assist: huge text, talk or type, read aloud"
           className="flex min-h-[64px] items-center gap-2 rounded-xl border-2 border-[#8B5CFF] bg-[#8B5CFF]/20 px-5 text-lg font-extrabold">★ STAR Assist</button>
@@ -238,7 +238,7 @@ export function App() {
       </Suspense>
     )}
       {/* Main World Viewport */}
-      <main id="mti6-main" tabIndex={-1} aria-label={`${activeWorld} world`} className={activeWorld === 'globe' ? 'w-full max-w-none flex-1 min-h-0 p-0' : 'mx-auto w-full max-w-[1600px] flex-1 p-4 md:p-6'}>
+      <main id="mti6-main" tabIndex={-1} aria-label={`${activeWorld} world`} className={activeWorld === 'globe' ? 'w-full max-w-none flex-1 min-h-0 p-0' : 'mx-auto w-full max-w-[1600px] flex-1 p-4 pb-24 md:p-6 md:pb-24'}>
         <WorldContent app={app} id={activeWorld} />
       </main>
     <Suspense fallback={null}><LandmarkWindows /></Suspense>

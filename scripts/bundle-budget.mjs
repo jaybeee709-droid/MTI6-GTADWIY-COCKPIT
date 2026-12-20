@@ -94,7 +94,7 @@ const assets = walk(DIST)
     const raw = readFileSync(p);
     return {
       file: path.relative(DIST, p), rawKb: kb(raw.length),
-      gzipKb: kb(gzipSync(raw).length),
+      gzipBytes: gzipSync(raw).length, gzipKb: kb(gzipSync(raw).length),
       brotliKb: kb(brotliCompressSync(raw, {
         params: { [zlibConstants.BROTLI_PARAM_QUALITY]: 5 },
       }).length),
@@ -105,7 +105,7 @@ const assets = walk(DIST)
   .sort((a, b) => b.gzipKb - a.gzipKb);
 
 const entry = assets.find((a) => /^assets\/index-[^/]+\.js$/.test(a.file));
-const sum = (list) => Math.round(list.reduce((s, a) => s + a.gzipKb, 0) * 10) / 10;
+const sum = (list) => kb(list.reduce((s, a) => s + a.gzipBytes, 0)); // sum exact bytes, round once
 const appAssets = assets.filter((a) => a.file.startsWith('assets/'));
 const measured = {
   entryGzipKb: entry?.gzipKb ?? null,
