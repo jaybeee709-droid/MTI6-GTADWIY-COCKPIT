@@ -39,7 +39,7 @@ export const ProvenanceChip: React.FC<{ obs: Observation<unknown>; compact?: boo
         {!compact && obs.fetchedAt !== null && <> · {fmtTime(obs.fetchedAt)}</>}
       </button>
       {open && (
-        <span className="mt-1 block w-64 rounded-lg border border-white/15 bg-[#0b0b0b] p-2.5 text-left font-mono text-[9px] leading-relaxed text-[#B8B8B8] shadow-xl">
+        <span className="mt-1 block w-64 rounded-lg border border-white/15 bg-[#0b0b0b] p-2.5 text-left font-mono text-[10px] leading-relaxed text-[#B8B8B8] shadow-xl">
           <span className="block">
             <span className="text-white">SOURCE:</span> {obs.source ?? '—'}
           </span>

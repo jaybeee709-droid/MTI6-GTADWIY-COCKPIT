@@ -874,7 +874,7 @@ export function StarSearchOverlay({
               }
               className={`flex sso-h64 min-w-[72px] shrink-0 flex-col items-center justify-center gap-1 rounded-2xl border-2 px-3  transition ${FOCUS} ${
                 listening
-                  ? 'sso-listening border-[#8B5CFF]/60 bg-[#8B5CFF] text-white'
+                  ? 'sso-listening border-[#8B5CFF]/60 bg-[#8B5CFF] text-black'
                   : 'border-[#8B5CFF]/60 bg-[#8B5CFF]/20 text-white hover:bg-[#8B5CFF]/25'
               }`}
             >

@@ -44,5 +44,11 @@ check('read-to-me honest when unavailable/empty',
 const main = read('src/main.tsx');
 check('bar mounted at root (owner lock included), prefs pre-paint',
   main.includes('<A11yBar />') && main.includes('applyA11yPrefs(loadA11yPrefs())'));
+check('root error boundary: App + A11yBar wrapped, alert + big reload, no blank screen',
+  main.includes('class RootErrorBoundary') && main.includes('getDerivedStateFromError') &&
+  main.includes('role="alert"') && main.includes('Reload MTI6') &&
+  main.includes('<RootErrorBoundary compact>'));
+check('pre-mount init guarded: bad saved pref cannot block mounting',
+  main.includes('const safeInit') && main.includes('safeInit(() => applyA11yPrefs(loadA11yPrefs()))'));
 console.log(`\na11y-depth: ${pass} pass, ${fail} fail`);
 process.exit(fail ? 1 : 0);

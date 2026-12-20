@@ -111,7 +111,7 @@ function LandmarkWindow({ landmark: l, state: w, index, onUpdate, onClose }: {
         {photo.photo ? (
           <figure className="h-full w-full">
             <img src={photo.photo.imageUrl} alt={photo.photo.title}
-              className="h-full w-full" style={{ objectFit: 'cover' }} loading="lazy" />
+              className="h-full w-full" style={{ objectFit: 'cover' }} loading="lazy" decoding="async" />
             <figcaption className="absolute inset-x-0 top-0 px-3 py-1 text-xs" style={{ background: 'rgba(0,0,0,.6)' }}>
               {photo.photo.attribution} · {photo.photo.license} ·{' '}
               <a href={photo.photo.sourceUrl} target="_blank" rel="noreferrer" className="underline">source</a>
