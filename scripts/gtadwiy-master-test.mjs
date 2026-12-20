@@ -1,0 +1,17 @@
+import {readFileSync} from 'node:fs';const r=p=>readFileSync(new URL(`../${p}`,import.meta.url),'utf8');
+const d=r('src/gtadwiy-master.ts'),p=r('src/worlds/GtadwiyMasterPanel.tsx'),depth=r('src/worlds/FreeRoamDepthPanel.tsx');
+let pass=0,fail=0;const c=(n,ok)=>{console.log(`${ok?'PASS':'FAIL'} ${n}`);ok?pass++:fail++};
+c('controls contextual modes',d.includes('CONTEXT_ACTIONS')&&d.includes('Commander')&&d.includes('Creator'));
+c('fighting styles levels',d.includes('MASTER_STYLES')&&d.includes('Legendary'));
+c('objects ownership',d.includes('WORLD_OBJECTS')&&d.includes('OWNERSHIP'));
+c('holster fictional',d.includes('HOLSTERS')&&d.includes('fictional'));
+c('spawn engine',d.includes('SPAWN_CATEGORIES')&&p.includes('Spawn engine'));
+c('bot hierarchy backup',d.includes('BOT_TEAMS')&&d.includes('BACKUP_MODES'));
+c('command menus voice wheel',d.includes('COMMAND_MENUS')&&p.includes('Voice wheel')&&d.includes('parseMasterVoice'));
+c('independence master status',d.includes('INDEPENDENCE')&&p.includes('master status')||d.includes('Master status')&&d.includes('masterStatus'));
+c('cities culture',d.includes('CITY_REGIONS')&&d.includes('CULTURE_AXES')&&d.includes('never appearance')===false&&p.includes('never appearance'));
+c('intelligence emergency camera',d.includes('INTELLIGENCE_SOURCES')&&d.includes('EMERGENCY_STAFF')&&d.includes('CAMERA_KINDS'));
+c('commerce separate brain continuity',d.includes('COMMERCE_LANES')&&d.includes('BRAIN_ENGINES')&&d.includes('CONTINUITY'));
+c('universal controls profiles favorites remap',d.includes('CONTROL_PROFILES')&&d.includes('Xbox')&&d.includes('PlayStation')&&p.includes('Favorites + remap'));
+c('wired depth no execute',depth.includes('GtadwiyMasterPanel')&&d.includes('MASTER_CAN_EXECUTE=false'));
+console.log(`\n${pass}/${pass+fail} checks passed`);process.exit(fail?1:0);
