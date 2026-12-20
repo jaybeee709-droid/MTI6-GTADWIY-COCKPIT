@@ -108,16 +108,23 @@ export function pickVoice(
 
 /** Speak as a bot. Returns chunk count; 0 = no speech engine
  * or nothing to say (caller shows the honest fallback). */
-export function speakAs(botId: string, text: string, onDone?: () => void): number {
+export interface SpeakRegional { langPrefix?: string; pitch?: number; rate?: number; volume?: number }
+export function speakAs(botId: string, text: string, onDone?: () => void, regional?: SpeakRegional): number {
   if (!canSpeak()) return 0;
   const chunks = chunkForSpeech(text);
   if (!chunks.length) return 0;
   const profile = voiceFor(botId);
-  const voice = pickVoice(systemVoices(), loadVoicePicks()[profile.kind]);
+  const voices = systemVoices();
+  // Regional: only a real device voice whose lang matches; never a fake accent.
+  const regionalVoice = regional?.langPrefix
+    ? voices.find((v) => v.lang.toLowerCase().startsWith(regional.langPrefix!.toLowerCase()))
+    : undefined;
+  const voice = regionalVoice ?? pickVoice(voices, loadVoicePicks()[profile.kind]);
   window.speechSynthesis.cancel();
   chunks.forEach((c, i) => {
     const u = new SpeechSynthesisUtterance(c);
-    u.pitch = profile.pitch; u.rate = profile.rate;
+    u.pitch = regional?.pitch ?? profile.pitch; u.rate = regional?.rate ?? profile.rate;
+    if (regional?.volume !== undefined) u.volume = regional.volume;
     if (voice) u.voice = voice as SpeechSynthesisVoice;
     if (i === chunks.length - 1 && onDone) { u.onend = onDone; u.onerror = onDone; }
     window.speechSynthesis.speak(u);

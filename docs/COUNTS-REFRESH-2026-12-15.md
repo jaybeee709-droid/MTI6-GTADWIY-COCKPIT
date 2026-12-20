@@ -191,3 +191,5 @@ state, where they differ.
 > Addendum Dec 20 (realistic combat engine, +1 suite): sweep **550** runner-discovered suites; screens **25**. See docs/REALISTIC-COMBAT-ENGINE-2026-12-20.md.
 
 > Addendum Dec 20 (living world town, +1 suite): sweep **551** runner-discovered suites; screens **25**. See docs/LIVING-WORLD-TOWN-2026-12-20.md.
+
+> Addendum Dec 20 (regional voice + universal inspection, +1 suite): sweep **552** runner-discovered suites; screens **25**. See docs/REGIONAL-VOICE-INSPECTION-2026-12-20.md.
