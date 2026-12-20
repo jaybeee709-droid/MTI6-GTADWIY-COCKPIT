@@ -6,7 +6,9 @@ import {
 } from './live-connections';
 import { CONNECTION_ENCYCLOPEDIA, ENCYCLOPEDIA_DOMAINS, searchEncyclopedia } from './connection-encyclopedia';
 import { WIRELESS_CATEGORIES, WIRELESS_LABELS, selectWireless } from './wireless-encyclopedia';
+import { ROTATION_FUNCTIONS, governorDecision, governorRegistry, loadRotation, saveRotation, recordUse, recordLimitHit, type RotationState } from './api-rotation';
 import { UNIVERSAL_FAMILIES, UNIVERSAL_FILTERS, selectUniversal, universalCounts, WIRELESS_KEYLESS_WIRED, WIRELESS_SIGNUP_QUEUE, KEYLESS_CATALOGS, ACCESS_LABELS, STATUS_LABELS } from './universal-connection-encyclopedia';
+import { INFRA_CANDIDATES, TEMPORAL_WORKFLOWS, CESIUM_GLOBE_MODES, EARTH_VIEW_LAYERS, INTERSERVER_SLICES, VPS_ASSIGNMENTS, INFRA_ROADMAP, infraCandidateCounts } from './infra-candidates';
 
 /* 🔌 Live Connections — sockets (tap to connect), DEX search/trending/
  * yields, prediction markets, per-screen function map, API shopping
@@ -20,6 +22,9 @@ const card: React.CSSProperties = {
   border: '1px solid rgba(255,255,255,.16)', borderRadius: 14, padding: 14,
   background: 'rgba(255,255,255,.04)',
 };
+const grid: React.CSSProperties = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))', gap: 12 };
+const h3: React.CSSProperties = { fontSize: 20, fontWeight: 900, margin: '20px 0 4px' };
+const sel: React.CSSProperties = { minHeight: 56, borderRadius: 12, fontSize: 16, background: '#111', color: '#fff' };
 const stateColor = (s: string) => s === 'LIVE' ? '#00B7FF' : s === 'ERROR' ? '#FFB020' : '#B8B8B8';
 
 export function LiveConnectionsPanel() {
@@ -31,6 +36,12 @@ export function LiveConnectionsPanel() {
   const counts = liveConnectionCounts();
   const [encQ,setEncQ]=useState(''); const enc=searchEncyclopedia(encQ).slice(0,24);
   const [wlCat,setWlCat]=useState('All'); const [wlLab,setWlLab]=useState('All'); const wl=selectWireless(wlCat,wlLab);
+  const [rotFn,setRotFn]=useState(ROTATION_FUNCTIONS[0].id);
+  const [rot,setRot]=useState<RotationState>(()=>loadRotation());
+  const rotGov=governorDecision(ROTATION_FUNCTIONS.find(f=>f.id===rotFn)??ROTATION_FUNCTIONS[0],rot,new Date());
+  const rotChoice=rotGov.choice; const rotReg=governorRegistry(rot,new Date());
+  const rotCounts={functions:ROTATION_FUNCTIONS.length,providers:ROTATION_FUNCTIONS.reduce((n,f)=>n+f.providers.length,0),minProvidersPerFunction:Math.min(...ROTATION_FUNCTIONS.map(f=>f.providers.length))};
+  const rotAct=(fn:(st:RotationState)=>RotationState)=>{const next=fn(rot);setRot(next);saveRotation(next);};
   const [ucF,setUcF]=useState('ALL'); const [ucFam,setUcFam]=useState('All'); const uc=selectUniversal(ucF,ucFam); const ucc=universalCounts();
 
   const disconnect = (id: string) => {
@@ -181,48 +192,48 @@ export function LiveConnectionsPanel() {
           </article>
         ))}
       </div>
-      <h3 style={{fontSize:20,fontWeight:900,margin:'20px 0 4px'}}>📚 Master Connection Encyclopedia — 140 categories</h3>
+      <h3 style={h3}>📚 Master Connection Encyclopedia — 140 categories</h3>
       <p style={{color:'#B8B8B8',marginTop:0}}>{ENCYCLOPEDIA_DOMAINS.length} domains × 10 categories. Providers, fallback chain, STAR command each. Free/no-card first, NO_DATA never $0, CAN_EXECUTE=false.</p>
       <input aria-label="Search connection encyclopedia" value={encQ} onChange={e=>setEncQ(e.target.value)} placeholder="Search domain, category, provider…" style={{minHeight:56,width:'100%',borderRadius:12,padding:'0 14px',fontSize:16,background:'#111',color:'#fff',border:'1px solid #00B7FF'}} />
       <p style={{fontFamily:'monospace',fontSize:12}}>Showing {enc.length} of {CONNECTION_ENCYCLOPEDIA.length}</p>
-      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(280px,1fr))',gap:12}}>
+      <div style={grid}>
         {enc.map(c=>(<article key={c.id} style={card}><strong>{c.id} {c.domain} — {c.category}</strong>
           <div style={{fontFamily:'monospace',fontSize:11,color:'#FFB020'}}>{c.status}</div>
           <p style={{margin:'6px 0',fontSize:15}}>Provider: {c.provider}<br/>Fallback: {c.fallback}<br/>Say: “{c.starCommand}”</p></article>))}
       </div>
-      <h3 style={{fontSize:20,fontWeight:900,margin:'20px 0 4px'}}>📶 Wireless Encyclopedia — 180 entries</h3>
+      <h3 style={h3}>📶 Wireless Encyclopedia — 180 entries</h3>
       <p style={{color:'#B8B8B8',marginTop:0}}>18 categories × 10 labels. Reference only, owner permission for device setup, no tracking people.</p>
       <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
-        <select aria-label="Wireless category" value={wlCat} onChange={e=>setWlCat(e.target.value)} style={{minHeight:56,borderRadius:12,fontSize:16,background:'#111',color:'#fff'}}><option>All</option>{WIRELESS_CATEGORIES.map(c=><option key={c}>{c}</option>)}</select>
-        <select aria-label="Wireless label" value={wlLab} onChange={e=>setWlLab(e.target.value)} style={{minHeight:56,borderRadius:12,fontSize:16,background:'#111',color:'#fff'}}><option>All</option>{WIRELESS_LABELS.map(c=><option key={c}>{c}</option>)}</select>
+        <select aria-label="Wireless category" value={wlCat} onChange={e=>setWlCat(e.target.value)} style={sel}><option>All</option>{WIRELESS_CATEGORIES.map(c=><option key={c}>{c}</option>)}</select>
+        <select aria-label="Wireless label" value={wlLab} onChange={e=>setWlLab(e.target.value)} style={sel}><option>All</option>{WIRELESS_LABELS.map(c=><option key={c}>{c}</option>)}</select>
       </div>
       <p style={{fontFamily:'monospace',fontSize:12}}>Showing {Math.min(wl.length,24)} of {wl.length} selected / 180 total</p>
-      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(280px,1fr))',gap:12}}>
+      <div style={grid}>
         {wl.slice(0,24).map(e=>(<article key={e.id} style={card}><strong>{e.id} {e.category} — {e.label}</strong>
           <div style={{fontFamily:'monospace',fontSize:11,color:'#FFB020'}}>{e.status}</div>
           <p style={{margin:'6px 0',fontSize:15}}>{e.summary}<br/>Say: “{e.starCommand}”</p></article>))}
       </div>
-      <h3 style={{fontSize:20,fontWeight:900,margin:'20px 0 4px'}}>🌐 Universal — 24 families</h3>
+      <h3 style={h3}>🌐 Universal — 24 families</h3>
       <p style={{color:'#B8B8B8',marginTop:0}}>{ucc.families} families · {ucc.entries} entries. Discovery proposes only. CONNECTED = wired/local.</p>
       <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
         {UNIVERSAL_FILTERS.map(f=>(<button key={f} type="button" style={btn(ucF===f)} onClick={()=>setUcF(f)}>{f}</button>))}
-        <select aria-label="Universal family" value={ucFam} onChange={e=>setUcFam(e.target.value)} style={{minHeight:56,borderRadius:12,fontSize:16,background:'#111',color:'#fff'}}><option>All</option>{UNIVERSAL_FAMILIES.map(c=><option key={c}>{c}</option>)}</select>
+        <select aria-label="Universal family" value={ucFam} onChange={e=>setUcFam(e.target.value)} style={sel}><option>All</option>{UNIVERSAL_FAMILIES.map(c=><option key={c}>{c}</option>)}</select>
       </div>
       <p style={{fontFamily:'monospace',fontSize:12}}>{uc.length} selected / {ucc.entries}</p>
-      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(280px,1fr))',gap:12}}>
+      <div style={grid}>
         {uc.slice(0,24).map(e=>(<article key={e.id} style={card}><strong>{e.id} {e.family} — {e.subcategory}</strong>
           <div style={{fontFamily:'monospace',fontSize:11,color:'#FFB020'}}>{e.type} · {ACCESS_LABELS[e.access]} · {STATUS_LABELS[e.status]}</div>
           <p style={{margin:'6px 0',fontSize:15}}>{e.providers}<br/>Fallback: {e.fallback}<br/>{e.assignment}</p></article>))}
       </div>
-      <h3 style={{fontSize:20,fontWeight:900,margin:'20px 0 4px'}}>🔌 RPC/Sockets/Tech/Data/GitHub keyless</h3>
-      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(280px,1fr))',gap:12}}>
+      <h3 style={h3}>🔌 RPC/Sockets/Tech/Data/GitHub keyless</h3>
+      <div style={grid}>
         {KEYLESS_CATALOGS.map(a=>(<article key={a.area} style={card}><strong>{a.area}</strong>
           <div style={{fontFamily:'monospace',fontSize:11,color:a.route==='FREE_NO_KEY'?'#32D74B':'#00B7FF'}}>{a.route}</div>
           <p style={{margin:'6px 0',fontSize:15}}>{a.items}</p></article>))}
       </div>
-      <h3 style={{fontSize:20,fontWeight:900,margin:'20px 0 4px'}}>📶 Wireless APIs keyless + sign-up</h3>
+      <h3 style={h3}>📶 Wireless APIs keyless + sign-up</h3>
       <p style={{color:'#B8B8B8',marginTop:0}}>{ucc.keylessWired} keyless wired · {ucc.signupQueue} sign-ups queued, free/no-card, your tap.</p>
-      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(280px,1fr))',gap:12}}>
+      <div style={grid}>
         {WIRELESS_KEYLESS_WIRED.map(a=>(<article key={a.name} style={card}><strong>{a.name}</strong>
           <div style={{fontFamily:'monospace',fontSize:11,color:'#32D74B'}}>{ACCESS_LABELS[a.route]??a.route} · WIRED</div>
           </article>))}
@@ -230,6 +241,38 @@ export function LiveConnectionsPanel() {
           <div style={{fontFamily:'monospace',fontSize:11,color:'#00B7FF'}}>SIGN-UP QUEUE</div>
           <p style={{margin:'6px 0',fontSize:15}}><span style={{color:'#9aa4b2',fontSize:12}}>owner tap</span></p></article>))}
       </div>
+      <h3 style={h3}>🔄 API Rotation — 3+ per function</h3>
+      <p style={{color:'#B8B8B8',marginTop:0}}>{rotCounts.functions} functions · {rotCounts.providers} APIs · min {rotCounts.minProvidersPerFunction} each · month÷days, day70/night30</p>
+      <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+        <select aria-label="Rotation function" value={rotFn} onChange={e=>setRotFn(e.target.value)} style={sel}>
+          {ROTATION_FUNCTIONS.map(f=><option key={f.id} value={f.id}>{f.label} ({f.providers.length})</option>)}
+        </select>
+        {rotChoice.chosen&&<button type="button" style={btn(true)} onClick={()=>rotAct(st=>recordUse(st,rotChoice.chosen!.provider.id,new Date()))}>Record use: {rotChoice.chosen.provider.name}</button>}
+        {rotChoice.chosen&&<button type="button" style={btn()} onClick={()=>rotAct(st=>recordLimitHit(st,rotChoice.chosen!.provider.id,new Date()))}>Limit hit → next</button>}
+      </div>
+      <p style={{fontSize:16}}>{rotChoice.period} · Governor <strong>{rotGov.level}</strong> → {rotGov.action} · Chosen: <strong>{rotChoice.chosen?rotChoice.chosen.provider.name:'NO_DATA — none eligible'}</strong><br/>
+      <span style={{color:'#B8B8B8',fontSize:14}}>N{rotReg.normal} W{rotReg.watch} R{rotReg.rotate} C{rotReg.critical} E{rotReg.exhausted} U{rotReg.unknown}</span></p>
+      <div style={grid}>
+        {rotChoice.budgets.map(b=>(<article key={b.provider.id} style={{...card,borderColor:rotChoice.chosen?.provider.id===b.provider.id?'#32D74B':undefined}}>
+          <strong>{b.provider.name}</strong>
+          <div style={{fontFamily:'monospace',fontSize:11,color:b.eligible?'#32D74B':'#FFB020'}}>{b.provider.status} · {b.reason}</div>
+          <p style={{margin:'6px 0',fontSize:15}}>Cap min/day/mo {b.provider.perMinute??'?'} / {b.provider.perDay??'?'} / {b.provider.perMonth??'?'} (?=UNKNOWN)<br/>
+          Used mo {b.usedMonth} · {rotChoice.period.toLowerCase()} {b.usedPeriod} · mo left {b.monthRemaining==null?'?':Math.floor(b.monthRemaining)}<br/>
+          Today {b.todayAllowance==null?'?':b.todayAllowance.toFixed(1)} · {rotChoice.period} {b.periodAllowance==null?'?':b.periodAllowance.toFixed(1)} · left {b.periodRemaining==null?'?':b.periodRemaining.toFixed(1)} · {b.daysLeftInMonth}d left</p>
+        </article>))}
+      </div>
+      <h3 style={h3}>🧩 Infrastructure candidates — Cesium · Temporal · Earth View · Mappls · InterServer</h3>
+      <p style={{color:'#B8B8B8',marginTop:0}}>{infraCandidateCounts().candidates} candidates · {infraCandidateCounts().connected} connected — catalog + prototype seam only, nothing installed/bought. Paid/keyed steps your tap.</p>
+      <div style={grid}>
+        {INFRA_CANDIDATES.map(c=>(<article key={c.id} style={card}><strong>{c.name}</strong>
+          <div style={{fontFamily:'monospace',fontSize:11,color:'#FFB020'}}>{c.priority} · {c.status}</div>
+          <p style={{margin:'6px 0',fontSize:15}}>{c.role}<br/><span style={{color:'#9aa4b2',fontSize:13}}>{c.access}<br/>Budget: {c.budget}<br/>Fallback: {c.fallback}<br/>Next: {c.next}</span></p></article>))}
+      </div>
+      <p style={{fontSize:15,lineHeight:1.6}}>🌐 Cesium modes: {CESIUM_GLOBE_MODES.join(' · ')}<br/>
+      ⭐ Temporal workflows: {TEMPORAL_WORKFLOWS.join(' · ')}<br/>
+      🛰️ Earth View: {EARTH_VIEW_LAYERS.join(' · ')}<br/>
+      🖥️ InterServer published: {INTERSERVER_SLICES.map(s=>`${s.slices} slice ${s.ramGb}GB/${s.ssdGb}GB $${s.usdMonth}/mo`).join(' · ')} (checkout unverified)<br/>
+      {VPS_ASSIGNMENTS.join(' · ')}<br/>{INFRA_ROADMAP.join(' → ')}</p>
     </div>
   );
 }
