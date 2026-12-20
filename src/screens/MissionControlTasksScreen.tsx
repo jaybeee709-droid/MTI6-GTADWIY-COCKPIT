@@ -12,6 +12,7 @@ import React, { useState } from 'react';
 import { ListChecks } from 'lucide-react';
 import { EmptyState, MonoLine, Panel, ScreenHeader } from './shared';
 import { ScreenControlDeckStrip } from './ScreenControlDeckStrip';
+import { WorkspaceCrud } from './WorkspaceCrud';
 
 const STATUSES = ['Not Started', 'In Progress', 'Blocked', 'Done'] as const;
 const PRIORITIES = ['Low', 'Medium', 'High', 'Critical'] as const;
@@ -91,6 +92,7 @@ export const MissionControlTasksScreen: React.FC = () => {
           </div>
         </div>
       </Panel>
+      <WorkspaceCrud kind="tasks" />
     </div>
   );
 };

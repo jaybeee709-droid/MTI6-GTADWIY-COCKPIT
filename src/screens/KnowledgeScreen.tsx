@@ -15,6 +15,7 @@ import React, { useState } from 'react';
 import { BookOpen, Search } from 'lucide-react';
 import { EmptyState, MonoLine, Panel, ScreenHeader, TabBar } from './shared';
 import { ScreenControlDeckStrip } from './ScreenControlDeckStrip';
+import { WorkspaceCrud } from './WorkspaceCrud';
 
 const VIEWS = ['Active', 'Research Archive', 'All'] as const;
 type VaultView = (typeof VIEWS)[number];
@@ -79,6 +80,7 @@ export const KnowledgeScreen: React.FC = () => {
           actions. New notes require a title or content before saving.
         </p>
       </Panel>
+      <WorkspaceCrud kind="knowledge" />
     </div>
   );
 };

@@ -13,6 +13,7 @@ import React, { useState } from 'react';
 import { Wallet } from 'lucide-react';
 import { EmptyState, MonoLine, Panel, ScreenHeader } from './shared';
 import { ScreenControlDeckStrip } from './ScreenControlDeckStrip';
+import { WorkspaceCrud } from './WorkspaceCrud';
 
 const KINDS = [
   { id: 'expense', label: 'Expense' },
@@ -88,6 +89,7 @@ export const ResourceTrackerScreen: React.FC = () => {
           and an amount of zero or more.
         </p>
       </Panel>
+      <WorkspaceCrud kind="resources" />
     </div>
   );
 };

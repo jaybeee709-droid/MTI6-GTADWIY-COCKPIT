@@ -1,0 +1,18 @@
+import {readFileSync} from 'node:fs';
+const r=p=>readFileSync(new URL(`../${p}`,import.meta.url),'utf8');
+const s=r('src/live-connections.ts'),p=r('src/LiveConnectionsPanel.tsx'),f=r('src/LiveFeedsPanel.tsx');
+let pass=0,fail=0;const c=(n,ok)=>{console.log(`${ok?'PASS':'FAIL'} ${n}`);ok?pass++:fail++;};
+c('6 public sockets',(s.match(/url: 'wss:\/\//g)||[]).length===6);
+c('socket venues',['Kraken','Coinbase','Binance US','Bitstamp','mempool.space','Hyperliquid'].every(x=>s.includes(x)));
+c('no keys in sockets',!/api[_-]?key|apikey|access_token|Authorization|password/i.test(s));
+c('dex search trending yields prediction',['dexSearch','dexTrending','dexYields','predictionMarkets'].every(x=>s.includes(x)));
+c('25 screen functions',(s.match(/truth: '/g)||[]).length===25);
+c('api shopping list routes',['WIRED_KEYLESS','FREE_SIGNUP_NO_CARD','AVOID_CARD'].every(x=>s.includes(x)));
+c('free no card stated',s.includes('FREE / NO-CARD ONLY')&&s.includes('no credit card'));
+c('can execute false',s.includes('CAN_EXECUTE=false'));
+c('honest no data',s.includes('never a fabricated price')&&s.includes('NO_DATA'));
+c('validate fn',s.includes('validateLiveConnections'));
+c('panel tap connect only',p.includes('tap to connect')&&p.includes('new WebSocket')&&p.includes('Disconnect'));
+c('panel 56px',p.includes('minHeight: 56'));
+c('wired into live feeds',f.includes('<LiveConnectionsPanel'));
+console.log(`\n${pass}/${pass+fail}`);process.exit(fail?1:0);

@@ -12,6 +12,7 @@ import React from 'react';
 import { FolderKanban } from 'lucide-react';
 import { EmptyState, MonoLine, Panel, ScreenHeader } from './shared';
 import { ScreenControlDeckStrip } from './ScreenControlDeckStrip';
+import { WorkspaceCrud } from './WorkspaceCrud';
 
 const PROJECT_STATUSES = ['Active', 'On Hold', 'Completed', 'Cancelled'] as const;
 
@@ -54,6 +55,7 @@ export const MissionControlProjectsScreen: React.FC = () => {
           and Edit Project / Delete Project actions. Deleting a project deletes its milestones too.
         </p>
       </Panel>
+      <WorkspaceCrud kind="projects" />
     </div>
   );
 };
