@@ -49,7 +49,7 @@ export function parseBrowserCcState(raw: string | null): BrowserCcState {
     const known = new Set(['home', ...FINANCE_TABS.map((t) => t.id)]);
     return {
       activeTab: typeof p.activeTab === 'string' && known.has(p.activeTab) ? p.activeTab : 'home',
-      pinned: Array.isArray(p.pinned) ? p.pinned.filter((x): x is string => typeof x === 'string' && known.has(x) && x !== 'home') : [...BROWSER_CC_DEFAULTS.pinned],
+      pinned: Array.isArray(p.pinned) ? [...new Set(p.pinned.filter((x): x is string => typeof x === 'string' && known.has(x) && x !== 'home'))] : [...BROWSER_CC_DEFAULTS.pinned],
       expanded: p.expanded === true,
     };
   } catch { return { ...BROWSER_CC_DEFAULTS, pinned: [...BROWSER_CC_DEFAULTS.pinned] }; }

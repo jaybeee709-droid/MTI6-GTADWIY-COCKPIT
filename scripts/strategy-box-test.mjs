@@ -1,0 +1,21 @@
+/* Strategy Box: full playbooks, paper only, caps/stops/diversify. */
+import { readFileSync } from 'node:fs';
+import { buildSync } from 'esbuild';
+let pass=0,fail=0; const check=(n,ok,d='')=>{console.log(`${ok?'PASS':'FAIL'} ${n}${ok||!d?'':` — ${d}`}`);ok?pass++:fail++;};
+const read=p=>readFileSync(new URL(`../${p}`,import.meta.url),'utf8');
+const out=buildSync({entryPoints:[new URL('../src/strategy-box.ts',import.meta.url).pathname],bundle:true,format:'esm',write:false}).outputFiles[0].text;
+const m=await import(`data:text/javascript,${encodeURIComponent(out)}`);
+check('28 playbooks, 7 categories x4',m.PLAYBOOKS.length===28&&m.PLAYBOOK_CATEGORIES.length===7&&m.PLAYBOOK_CATEGORIES.every(c=>m.playbooksByCategory(c).length===4));
+check('categories earning/dex/risk/cloud/recovery/research/comms',m.PLAYBOOK_CATEGORIES.join()==='earning,dex,risk,cloud,recovery,research,comms');
+check('every playbook cap+stop+diversify+bot+steps',m.PLAYBOOKS.every(p=>p.cap&&p.stop&&p.diversify&&p.bot&&p.steps.length>=3));
+check('intel components, no single score',m.PLAYBOOKS.every(p=>p.intel.evidence&&p.intel.risk&&p.intel.readiness&&p.intel.cost&&!('score' in p)));
+check('PAPER/PREPARE_ONLY CAN_EXECUTE false',m.CAN_EXECUTE===false&&m.PLAYBOOKS.every(p=>p.status==='PREPARE_ONLY'));
+const s=m.strategyBoxSummary();
+check('registry 60 + examples derived',s.registry===60&&s.examples===3&&s.canExecute===false,JSON.stringify(s));
+check('unique ids',new Set(m.PLAYBOOKS.map(p=>p.id)).size===28);
+const ui=read('src/StrategyBox.tsx');
+check('UI 56px tablist aria-expanded STAR',ui.includes('min-h-[56px]')&&ui.includes('role="tablist"')&&ui.includes('aria-expanded')&&ui.includes('Ask STAR'));
+check('UI honest PAPER CAN_EXECUTE',ui.includes('CAN_EXECUTE=false')&&ui.includes('owner approves'));
+const core=read('src/app-core.tsx');
+check('wired lazy + strip button',core.includes("lazy(() => import('./StrategyBox')")&&core.includes('🧰 Strategy Box'));
+console.log(`\n${pass}/${pass+fail} strategy-box checks passed`); process.exit(fail?1:0);

@@ -4,6 +4,12 @@ import { MTI6_COLORS } from './tokens';
 import { SPACE_BG } from './space-bg';
 import { lazy, Suspense, useState } from 'react';
 const BrowserCommandCenter = lazy(() => import('./BrowserCommandCenter').then((m) => ({ default: m.BrowserCommandCenter })));
+const ToolboxPanel = lazy(() => import('./ToolboxPanel').then((m) => ({ default: m.ToolboxPanel })));
+const PaperStandingsPanel = lazy(() => import('./PaperStandingsPanel').then((m) => ({ default: m.PaperStandingsPanel })));
+const StrategyBox = lazy(() => import('./StrategyBox').then((m) => ({ default: m.StrategyBox })));
+const CloudOperations = lazy(() => import('./CloudOperations').then((m) => ({ default: m.CloudOperations })));
+const StarAssistOverlay = lazy(() => import('./StarAssistOverlay').then((m) => ({ default: m.StarAssistOverlay })));
+const LandmarkWindows = lazy(() => import('./LandmarkWindows').then((m) => ({ default: m.LandmarkWindows })));
 // Wave2-g perf: NetlifyPanel renders only for ?panel=netlify — lazy
 // chunk (world-* naming, runtime-cached) instead of entry-static.
 const NetlifyPanel = lazy(() => import('./worlds/NetlifyPanel').then((m) => ({ default: m.NetlifyPanel })));
@@ -34,6 +40,11 @@ export function App() {
   });
   const app: AppState = { ...shell, ...star, ...search };
   const [browserCcOpen, setBrowserCcOpen] = useState(false);
+  const [toolboxOpen, setToolboxOpen] = useState(false);
+  const [paperOpen, setPaperOpen] = useState(false);
+  const [strategyBoxOpen, setStrategyBoxOpen] = useState(false);
+  const [cloudOpsOpen, setCloudOpsOpen] = useState(false);
+  const [starAssistOpen, setStarAssistOpen] = useState(false);
   // The lock gate / particle layer / viewport below were written against
   // App-scope locals in the original; here those names live on `app`.
   const { activeWorld, lockState, lockUnreachable, mood, particleCount, setLockState } = app;
@@ -130,8 +141,15 @@ export function App() {
         finance tabs. Pinning != connecting; NOT_CONNECTED. */}
     <div className="border-b border-white/10 bg-[#0b0b0b]" role="region" aria-label="Pinned finance tabs">
       <div className="mx-auto flex w-full max-w-[1600px] flex-wrap items-center gap-2 px-4 py-1.5">
+        <button type="button" onClick={() => setStarAssistOpen(true)} aria-haspopup="dialog"
+          aria-label="STAR Assist: huge text, talk or type, read aloud"
+          className="flex min-h-[64px] items-center gap-2 rounded-xl border-2 border-[#8B5CFF] bg-[#8B5CFF]/20 px-5 text-lg font-extrabold">★ STAR Assist</button>
         <button type="button" onClick={() => setBrowserCcOpen(true)} aria-expanded={browserCcOpen}
           className="flex min-h-[56px] items-center gap-2 rounded-xl border border-[#00B7FF]/60 bg-[#00B7FF]/10 px-4 text-sm font-bold">🌐 Browser</button>
+        <button type="button" onClick={() => setToolboxOpen(true)} aria-expanded={toolboxOpen}
+          className="flex min-h-[56px] items-center gap-2 rounded-xl border border-[#8B5CFF]/60 bg-[#8B5CFF]/10 px-4 text-sm font-bold">🧰 Toolbox</button>
+        <button type="button" onClick={() => setCloudOpsOpen(true)} aria-expanded={cloudOpsOpen}
+          className="flex min-h-[56px] items-center gap-2 rounded-xl border border-[#00B7FF]/60 bg-[#00B7FF]/10 px-4 text-sm font-bold">☁️ Cloud Ops <span className="font-mono text-[10px] text-[#FFB020]">NOT_READY</span></button>
         {[['Cash App', '#00D632'], ['PayPal', '#00B7FF'], ['Chime', '#32D74B']].map(([label, accent]) => (
           <button key={label} type="button" onClick={() => setBrowserCcOpen(true)}
             aria-label={`${label}, pinned, not connected`}
@@ -139,23 +157,55 @@ export function App() {
             📌 {label} <span className="font-mono text-[10px] text-[#FFB020]">NOT_CONNECTED</span>
           </button>
         ))}
+        <button type="button" onClick={() => setPaperOpen(true)} aria-expanded={paperOpen}
+          className="flex min-h-[56px] items-center gap-2 rounded-xl border border-[#D9A441]/70 bg-[#D9A441]/10 px-4 text-sm font-bold">🏆 Paper Standings</button>
+        <button type="button" onClick={() => setStrategyBoxOpen(!strategyBoxOpen)} aria-expanded={strategyBoxOpen}
+          aria-label="Strategy Box, paper playbooks"
+          className="flex min-h-[56px] items-center gap-2 rounded-xl border border-[#D9A441]/60 bg-[#D9A441]/10 px-4 text-sm font-bold">🧰 Strategy Box</button>
       </div>
     </div>
+    {paperOpen && (
+      <Suspense fallback={<p role="status" className="p-4 font-mono text-xs text-[#B8B8B8]">LOADING PAPER STANDINGS…</p>}>
+        <PaperStandingsPanel onClose={() => setPaperOpen(false)} />
+      </Suspense>
+    )}
+    {cloudOpsOpen && (
+      <Suspense fallback={<p role="status" className="p-4 font-mono text-xs text-[#B8B8B8]">LOADING CLOUD OPS…</p>}>
+        <CloudOperations onClose={() => setCloudOpsOpen(false)} />
+      </Suspense>
+    )}
     {browserCcOpen && (
       <Suspense fallback={<p role="status" className="p-4 font-mono text-xs text-[#B8B8B8]">LOADING BROWSER…</p>}>
         <BrowserCommandCenter onClose={() => setBrowserCcOpen(false)} onStar={() => { setBrowserCcOpen(false); shell.setStarOrbOpen(true); }} />
+      </Suspense>
+    )}
+    {toolboxOpen && (
+      <Suspense fallback={<p role="status" className="p-4 font-mono text-xs text-[#B8B8B8]">LOADING TOOLBOX…</p>}>
+        <ToolboxPanel onClose={() => setToolboxOpen(false)} />
+      </Suspense>
+    )}
+    {strategyBoxOpen && (
+      <Suspense fallback={<p role="status" className="p-4 font-mono text-xs text-[#B8B8B8]">LOADING STRATEGY BOX…</p>}>
+        <StrategyBox onClose={() => setStrategyBoxOpen(false)} onStar={() => { setStrategyBoxOpen(false); shell.setStarOrbOpen(true); }} />
       </Suspense>
     )}
       {/* Main World Viewport */}
       <main id="mti6-main" tabIndex={-1} aria-label={`${activeWorld} world`} className={activeWorld === 'globe' ? 'w-full max-w-none flex-1 min-h-0 p-0' : 'mx-auto w-full max-w-[1600px] flex-1 p-4 md:p-6'}>
         <WorldContent app={app} id={activeWorld} />
       </main>
+    <Suspense fallback={null}><LandmarkWindows /></Suspense>
     <FloatingWindows app={app} />
       {/* Pinned panels layer (v247) — mounted once at the app root;
           renders open pinned panels whose source screen is not mounted. */}
       <PinnedPanels />
     <NetlifyOverlay app={app} />
     <WalletSlideOver app={app} />
+    {starAssistOpen && (
+      <Suspense fallback={<p role="status" className="fixed inset-0 z-[80] flex items-center justify-center bg-black text-2xl font-bold">STAR is coming…</p>}>
+        <StarAssistOverlay onClose={() => setStarAssistOpen(false)}
+          sendStar={(t) => { star.sendStar(t); }} />
+      </Suspense>
+    )}
     <StarOrb app={app} />
     </div>
   );

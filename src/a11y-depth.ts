@@ -6,7 +6,7 @@
  * to defaults (never guessed ON). */
 export interface A11yPrefs { bigText: 0 | 1 | 2; contrast: boolean; bigTargets: boolean }
 export const A11Y_KEY = 'mti6_a11y_v1';
-export const A11Y_DEFAULTS: A11yPrefs = { bigText: 0, contrast: false, bigTargets: false };
+export const A11Y_DEFAULTS: A11yPrefs = { bigText: 1, contrast: true, bigTargets: true };
 
 export function parseA11yPrefs(raw: string | null): A11yPrefs {
   if (!raw) return { ...A11Y_DEFAULTS };

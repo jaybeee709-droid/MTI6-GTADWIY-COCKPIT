@@ -4,11 +4,13 @@
  * Toggles persist via a11y-depth.ts. Read-to-me reads the main
  * screen aloud and becomes Stop while speaking; if the browser
  * has no speech engine it says so instead of pretending. */
-import { useEffect, useState, type CSSProperties } from 'react';
+import { Suspense, lazy, useEffect, useState, type CSSProperties } from 'react';
 import {
   applyA11yPrefs, canSpeak, loadA11yPrefs, mainReadableText,
-  speakText, stopSpeaking, type A11yPrefs,
+  stopSpeaking, type A11yPrefs,
 } from './a11y-depth';
+import { speakAs } from './voice-profiles';
+const VoicePanel = lazy(() => import('./VoicePanel'));
 
 const btn: CSSProperties = {
   minHeight: 56, minWidth: 56, padding: '0.6rem 1rem', borderRadius: 14,
@@ -23,6 +25,7 @@ export default function A11yBar() {
   const [prefs, setPrefs] = useState<A11yPrefs>(() => loadA11yPrefs());
   const [speaking, setSpeaking] = useState(false);
   const [note, setNote] = useState('');
+  const [voices, setVoices] = useState(false);
 
   useEffect(() => { applyA11yPrefs(prefs); }, [prefs]);
   useEffect(() => () => stopSpeaking(), []);
@@ -33,7 +36,7 @@ export default function A11yBar() {
   const read = () => {
     if (speaking) { stopSpeaking(); setSpeaking(false); setNote('Reading stopped.'); return; }
     if (!canSpeak()) { setNote('Read to me is not available in this browser.'); return; }
-    const n = speakText(mainReadableText(), () => { setSpeaking(false); setNote('Finished reading.'); });
+    const n = speakAs('STAR', mainReadableText(), () => { setSpeaking(false); setNote('Finished reading.'); });
     if (n === 0) { setNote('Nothing on this screen to read.'); return; }
     setSpeaking(true); setNote('Reading this screen aloud. Tap Stop to stop.');
   };
@@ -65,8 +68,18 @@ export default function A11yBar() {
             Big buttons
           </button>
           <button type="button" style={speaking ? on : btn} aria-pressed={speaking} onClick={read}>
-            {speaking ? 'Stop reading' : 'Read to me'}
+            {speaking ? 'Stop reading' : 'STAR read to me'}
           </button>
+          <button type="button" style={voices ? on : btn} aria-pressed={voices}
+            aria-label="Bot voices: hear STAR, the Tribes and the Angels, pick voices"
+            onClick={() => setVoices((v) => !v)}>
+            Bot voices
+          </button>
+          {voices && (
+            <Suspense fallback={<span style={{ color: '#fff', fontSize: 16 }}>Loading voices…</span>}>
+              <VoicePanel />
+            </Suspense>
+          )}
         </div>
       )}
       <span role="status" aria-live="polite" className="sr-only">{note}</span>

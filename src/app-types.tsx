@@ -134,6 +134,7 @@ export const WORLDS: WorldDef[] = [
   { id: 'globe', label: 'World Map', tier: 'Standard', accent: '#00B7FF', icon: <Globe className="h-4 w-4" /> },
   { id: 'crypto', label: 'Crypto World', tier: 'Standard', accent: '#8B5CFF', icon: <Coins className="h-4 w-4" /> },
   { id: 'earnings', label: 'Earnings World', tier: 'Standard', accent: '#C8CFD8', icon: <DollarSign className="h-4 w-4" /> },
+  { id: 'gtadwiy', label: 'GTADWIY', tier: 'Standard', accent: '#00B7FF', icon: <Gamepad2 className="h-4 w-4" /> },
   { id: 'bots', label: 'Bot Operations', tier: 'Advanced', accent: '#00B7FF', icon: <Bot className="h-4 w-4" /> },
   { id: 'wallet', label: 'Urban Wallet', tier: 'Standard', accent: '#00B7FF', icon: <Wallet className="h-4 w-4" /> },
   { id: 'opportunities', label: 'Opportunities', tier: 'Standard', accent: '#8B5CFF', icon: <Compass className="h-4 w-4" /> },
@@ -164,7 +165,6 @@ export const WORLDS: WorldDef[] = [
   { id: 'opportunity-dashboard', label: 'Opportunity Dashboard', tier: 'Standard', accent: '#8B5CFF', icon: <Telescope className="h-4 w-4" /> },
   // Owner Dec 14, 2026 — GTADWIY Free Roam: own major section, free-roam
   // layer over the World Engine reality layer.
-  { id: 'gtadwiy', label: 'GTADWIY', tier: 'Standard', accent: '#00B7FF', icon: <Gamepad2 className="h-4 w-4" /> },
 ];
 
 /* Platform menu content (owner revision, 2026-11-23): the menu inside
@@ -176,6 +176,7 @@ export const MENU_WORLD_IDS: WorldId[] = [
   'globe',
   'crypto',
   'earnings',
+  'gtadwiy',
   'bots',
   'wallet',
   'opportunities',
@@ -183,7 +184,6 @@ export const MENU_WORLD_IDS: WorldId[] = [
   'encyclopedia',
   'security',
   'settings',
-  'gtadwiy',
 ];
 
 export const MENU_DESC: Record<WorldId, string> = {
@@ -211,5 +211,5 @@ export const MENU_DESC: Record<WorldId, string> = {
   'crypto-workspaces': 'All 58 crypto workspaces',
   'money-radar': 'Scan surface — signals vs the stored baseline, feeds NOT_CONNECTED until a scan runs',
   'opportunity-dashboard': 'Pipeline ends at PREPARED — costs UNKNOWN, no return figures, nothing executes',
-  gtadwiy: 'Free-roam layer over World Engine — interiors NOT_CONNECTED, checkpoints local-recorded',
+  gtadwiy: 'GTADWIY Free Roam — businesses, floor plans conceptual, become any bot, minimap GPS',
 };

@@ -5,7 +5,11 @@
 // Earnings and the API panel, each with provenance + recorded truth
 // state, keyboard/touch navigation and a pop-up detail sheet. The
 // web leg stays a separate labelled exit card, never blended in.
-import { Globe, Info, Search, Sparkles, X } from 'lucide-react';
+import { lazy, Suspense, useState } from 'react';
+import { Globe, Info, Search, Sparkles, Star, X } from 'lucide-react';
+// Lane2 Dec19: STAR full-screen search + Browser Extensions,
+// lazy so the entry bundle stays within ceiling.
+const StarSearchOverlay = lazy(() => import('./StarSearchOverlay'));
 import { MTI6_TOPBAR } from './tokens';
 import { type AppState } from './app-core';
 import { type SearchHit } from './global-search';
@@ -34,6 +38,7 @@ export function SearchField({ app }: { app: AppState }) {
     voiceState,
   } = app;
   // SCREENS scope deep-searches recorded cockpit records (25 screens + registries); WEB opens a real browser tab. Mic talks to STAR.
+  const [starOpen, setStarOpen] = useState(false);
   const showDeep = searchFocus && searchQuery.trim() && searchScope === 'screens';
   const indexedTotal = Object.values(deepResults.indexed).reduce((a, b) => a + b, 0);
 
@@ -43,6 +48,9 @@ export function SearchField({ app }: { app: AppState }) {
         className="flex min-h-[44px] items-center gap-2 rounded-xl border px-3"
         style={{ backgroundColor: MTI6_TOPBAR.raised, borderColor: MTI6_TOPBAR.border }}
       >
+        <button type="button" onClick={() => setStarOpen(true)} aria-label="Open STAR full-screen search" title="STAR search" className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg text-[#8B5CFF] hover:bg-[#8B5CFF]/15">
+          <Star className="h-5 w-5" fill="currentColor" />
+        </button>
         <Search className="h-4 w-4 shrink-0 text-[#B8B8B8]" />
         <input
           value={searchQuery}
@@ -261,6 +269,11 @@ export function SearchField({ app }: { app: AppState }) {
           {' '}{WEB_SEARCH_LEG.providerLabel}, {WEB_SEARCH_LEG.note}). The cockpit keeps a tab for it below the
           bar, so you can pin it like a browser.
         </div>
+      )}
+      {starOpen && (
+        <Suspense fallback={null}>
+          <StarSearchOverlay app={app} open={starOpen} onClose={() => setStarOpen(false)} />
+        </Suspense>
       )}
     </div>
   );
