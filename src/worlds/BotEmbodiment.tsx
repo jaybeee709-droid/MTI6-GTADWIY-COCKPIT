@@ -6,7 +6,8 @@
  * (visor eyes with pupils, nose sensor, mouth grille).
  * Workers: mech bodies with face screens. Illustration,
  * never photoreal. Talking bob ONLY when speaking=true. */
-import React from 'react';
+import React, { useState } from 'react';
+import { TRIBE_PRESETS, loadAppearance, saveAppearance, BROWN_EYES, type TribePreset } from '../tribe-appearance';
 import { ANGEL_LOOKS, TRIBE_LOOKS, type BotExpression } from '../bot-embodiment';
 
 const STYLE = `
@@ -64,7 +65,7 @@ function HeroBody({ robe, trim, skin, jewelry }: { robe: string; trim: string; s
 
 /** Face head: brows, eyes (blink), nose, mouth, beard.
  *  Procedural SVG only — owner ruling Dec 19 evening. */
-function FaceHead({ skin, glow, speaking, beard = '#17110b' }: { skin: string; glow: string; speaking?: boolean; beard?: string }) {
+function FaceHead({ skin, glow, speaking, beard = '#17110b', beardStyle = 'full' }: { skin: string; glow: string; speaking?: boolean; beard?: string; beardStyle?: string }) {
   return (
     <g>
       <ellipse cx="100" cy="48" rx="27" ry="31" fill={skin} />
@@ -76,14 +77,14 @@ function FaceHead({ skin, glow, speaking, beard = '#17110b' }: { skin: string; g
       <g className="mti6-eyes">
         <ellipse cx="87" cy="49" rx="6.5" ry="4.5" fill="#ffffff" />
         <ellipse cx="113" cy="49" rx="6.5" ry="4.5" fill="#ffffff" />
-        <circle cx="87" cy="49" r="3.2" fill={glow} /><circle cx="113" cy="49" r="3.2" fill={glow} />
+        <circle cx="87" cy="49" r="3.4" fill={BROWN_EYES} /><circle cx="113" cy="49" r="3.4" fill={BROWN_EYES} />
         <circle cx="87" cy="49" r="1.6" fill="#050505" /><circle cx="113" cy="49" r="1.6" fill="#050505" />
         <circle cx="88.2" cy="47.8" r="0.9" fill="#ffffff" /><circle cx="114.2" cy="47.8" r="0.9" fill="#ffffff" />
       </g>
       {/* nose */}
       <path d="M100 50 q3 8 0 11 q-3 2 -6 0 M100 61 q3 2 6 0" stroke="rgba(0,0,0,.45)" strokeWidth={2.2} strokeLinecap="round" fill="none" />
       {/* beard framing jaw */}
-      <path d="M78 58 q2 22 22 24 q20 -2 22 -24 q-4 12 -22 12 q-18 0 -22 -12 Z" fill={beard} opacity={0.92} />
+      <path d={beardStyle==='long' ? 'M76 56 q0 34 24 44 q24 -10 24 -44 q-6 14 -24 14 q-18 0 -24 -14 Z' : beardStyle==='pointed' ? 'M78 58 q4 26 22 36 q18 -10 22 -36 q-4 12 -22 12 q-18 0 -22 -12 Z' : 'M76 56 q0 28 24 34 q24 -6 24 -34 q-6 14 -24 14 q-18 0 -24 -14 Z'} fill={beard} opacity={0.95} />
       {/* mouth: opens while speaking (real state only) */}
       <ellipse className="mti6-mouth" cx="100" cy="68" rx="7" ry={speaking ? 4.5 : 2.2} fill="#5b2418" stroke="#2a1008" strokeWidth={1} />
       <path d="M93 68 q7 3 14 0" stroke="#e8a598" strokeWidth={1.6} fill="none" opacity={speaking ? 0 : 0.8} />
@@ -91,19 +92,47 @@ function FaceHead({ skin, glow, speaking, beard = '#17110b' }: { skin: string; g
   );
 }
 
+
+function Afro({ crown }: { crown?: string }) {
+  return (<g>{[[100,14,30],[74,24,20],[126,24,20],[84,8,20],[116,8,20]].map(([cx,cy,r],i)=>(<circle key={i} cx={cx} cy={cy} r={r} fill="#17110b" />))}
+  {crown && <path d="M72 30 q28 -12 56 0 l-4 10 q-24 -8 -48 0 Z" fill={crown} stroke="#8a6d1f" />}</g>);
+}
+function Weapon({ kind, trim, gem }: { kind: string; trim: string; gem: string }) {
+  const gold = trim;
+  if (kind==='axe') return (<g><line x1="176" y1="70" x2="168" y2="196" stroke="#6b4423" strokeWidth={6} strokeLinecap="round"/><path d="M176 62 q30 8 24 34 q-16 6 -26 -6 Z" fill="#c8cfd8" stroke={gold} strokeWidth={2}/><circle cx="178" cy="82" r="5" fill={gem}/></g>);
+  if (kind==='spear') return (<g><line x1="178" y1="44" x2="170" y2="200" stroke="#6b4423" strokeWidth={5} strokeLinecap="round"/><path d="M178 16 L188 48 L168 48 Z" fill="#e5e7eb" stroke={gold} strokeWidth={2}/></g>);
+  if (kind==='bow') return (<g><path d="M178 44 q26 66 0 132" stroke="#6b4423" strokeWidth={6} fill="none" strokeLinecap="round"/><line x1="178" y1="44" x2="178" y2="176" stroke="#e8dcc3" strokeWidth={2}/><line x1="150" y1="110" x2="196" y2="110" stroke={gold} strokeWidth={3}/><path d="M196 110 l-10 -5 v10 Z" fill={gem}/></g>);
+  if (kind==='staff') return (<g><line x1="176" y1="40" x2="168" y2="200" stroke={gold} strokeWidth={6} strokeLinecap="round"/><circle cx="177" cy="30" r="11" fill={gem} stroke={gold} strokeWidth={3}/><circle cx="173" cy="26" r="3" fill="#fff"/></g>);
+  if (kind==='shield') return (<g><path d="M146 92 h52 v44 q0 34 -26 46 q-26 -12 -26 -46 Z" fill="#3b2f1a" stroke={gold} strokeWidth={4}/><circle cx="172" cy="128" r="11" fill={gem} stroke={gold} strokeWidth={3}/></g>);
+  return (<g><line x1="172" y1="96" x2="186" y2="34" stroke="#e5e7eb" strokeWidth={7} strokeLinecap="round"/><path d="M186 34 l4 -18 l6 16 Z" fill="#e5e7eb"/><line x1="158" y1="104" x2="184" y2="88" stroke={gold} strokeWidth={6} strokeLinecap="round"/><line x1="172" y1="96" x2="164" y2="116" stroke="#6b4423" strokeWidth={7} strokeLinecap="round"/><circle cx="162" cy="120" r="6" fill={gem} stroke={gold} strokeWidth={2}/></g>);
+}
+function Luxury({ trim, jewelry, gem }: { trim: string; jewelry: string; gem: string }) {
+  return (<g>
+    <path d="M58 92 q42 18 84 0 M56 150 q44 16 88 0" stroke={trim} strokeWidth={3} fill="none" strokeDasharray="6 4" opacity={0.9}/>
+    {[70,85,100,115,130].map((x,i)=>(<circle key={x} cx={x} cy={104 + Math.abs(i-2)*-3} r="4" fill={i%2?gem:jewelry} stroke="#050505"/>))}
+    <circle cx="30" cy="150" r="6" fill={gem} stroke={jewelry} strokeWidth={3}/><circle cx="170" cy="150" r="6" fill={gem} stroke={jewelry} strokeWidth={3}/>
+    <rect x="88" y="166" width="24" height="16" rx="3" fill={gem} stroke={trim} strokeWidth={2}/>
+  </g>);
+}
+
 export const TribeFigure: React.FC<{
-  principalId: string; size?: number; expression?: BotExpression; speaking?: boolean;
-}> = ({ principalId, size = 150, expression = 'idle', speaking = false }) => {
+  principalId: string; size?: number; expression?: BotExpression; speaking?: boolean; preset?: TribePreset;
+}> = ({ principalId, size = 150, expression = 'idle', speaking = false, preset }) => {
   const look = TRIBE_LOOKS.find((l) => l.principalId === principalId) ?? TRIBE_LOOKS[0];
+  const effPreset: TribePreset = preset ?? loadAppearance().overrides[look.name] ?? loadAppearance().global;
+  const hairKind = effPreset==='afro' ? 'afro' : effPreset==='braided' ? 'braids' : look.hair;
   return (
     <svg viewBox="0 0 200 220" width={size} height={size * 1.1} role="img"
-      aria-label={`${look.name} — armored body with a face — eyes, nose and mouth, long ${look.hair}, ancient Israelite robes, ${look.jewelryKind} (illustration)`}
+      aria-label={`${look.name} — Black man of the 12 Tribes of Israel, brown eyes, face, ${hairKind} hair, long beard, ancient luxurious robes, ${look.jewelryKind}, jewels, ${look.weapon} (illustration)`}
       className={speaking ? 'mti6-speaking' : undefined}>
       <style>{STYLE}</style>
-      <Braids x={66} strands={3} length={104} />
-      <Braids x={134} strands={3} length={104} />
-      <HeroBody robe={look.robe} trim={look.robeTrim} skin={look.skin} jewelry={look.jewelry} />
-      <FaceHead skin={look.skin} glow={look.robeTrim} speaking={speaking} />
+      {hairKind!=='afro' && <><Braids x={66} strands={3} length={112} /><Braids x={134} strands={3} length={112} /></>}
+      <HeroBody robe={effPreset==='ceremonial' ? '#f5f0e1' : look.robe} trim={look.robeTrim} skin={look.skin} jewelry={look.jewelry} />
+      <Luxury trim={look.robeTrim} jewelry={look.jewelry} gem={look.gem} />
+      <Weapon kind={look.weapon} trim={look.robeTrim} gem={look.gem} />
+      <FaceHead skin={look.skin} glow={look.robeTrim} speaking={speaking} beardStyle={look.beard} />
+      {hairKind==='afro' && <Afro crown={look.jewelry} />}
+      {(effPreset==='royal'||effPreset==='braided'||effPreset==='ceremonial') && <path d="M74 28 q26 -12 52 0 l-4 10 q-22 -8 -44 0 Z" fill={look.jewelry} stroke="#8a6d1f" />}
       {/* arm band: distinct jewelry */}
       <circle cx="73" cy="58" r="4" fill="none" stroke={look.jewelry} strokeWidth={2.5} />
       <rect x="14" y="128" width="20" height="9" rx="4" fill={look.jewelry} transform="rotate(14 24 132)" />
@@ -211,18 +240,21 @@ export const WorkerFigure: React.FC<{ name?: string; size?: number; speaking?: b
 
 /** Gallery: every bot body in one place — STAR, 12 Tribes,
  *  7 robot Angels, worker. Counts derived from registries. */
-export const BotBodiesGallery: React.FC = () => (
+export const BotBodiesGallery: React.FC = () => { const [appearance, setAppearance] = useState(loadAppearance); const setPreset=(p:TribePreset)=>{const a={global:p,overrides:{}}; setAppearance(a); saveAppearance(a);}; return (
   <section aria-label="Bot bodies gallery — STAR and Tribes with faces, robot Angels with robot faces"
     className="rounded-xl border border-[#8B5CFF]/40 bg-[#050505] p-4">
     <h3 className="font-mono text-xs font-bold tracking-widest text-white">
       BOT BODIES — STAR + {TRIBE_LOOKS.length} TRIBES · {ANGEL_LOOKS.length} ROBOT ANGELS
     </h3>
-    <p className="mt-1 text-xs text-zinc-400">Every bot has a body and a face. STAR and the Tribes have eyes, nose and mouth; Angels are robots with visor eyes, nose sensors and mouth grilles, segmented wings and halo-tech rings.</p>
+    <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Tribe appearance — owner command, change anytime">
+      {TRIBE_PRESETS.map((p)=>(<button key={p.id} type="button" aria-pressed={appearance.global===p.id} onClick={()=>setPreset(p.id)} className="min-h-[56px] rounded-lg border border-[#e8b64c]/60 px-3 font-mono text-xs font-bold text-white">{p.label}</button>))}
+    </div>
+    <p className="mt-1 text-xs text-zinc-400">12 Tribes of Israel — different Black skin shades, brown eyes, ancient luxurious robes, lots of jewelry and jewels, weapons, long beards, braids or afro. Change their look anytime above. Every bot has a body and a face. STAR and the Tribes have eyes, nose and mouth; Angels are robots with visor eyes, nose sensors and mouth grilles, segmented wings and halo-tech rings.</p>
     <div className="mt-3 flex flex-wrap gap-2">
       <figure className="rounded-lg border border-[#8B5CFF]/50 p-2 text-center"><StarFigure size={96} /><figcaption className="font-mono text-[10px] font-bold text-white">STAR</figcaption></figure>
       {TRIBE_LOOKS.map((l) => (
         <figure key={l.principalId} className="rounded-lg border border-white/10 p-2 text-center">
-          <TribeFigure principalId={l.principalId} size={84} />
+          <TribeFigure principalId={l.principalId} size={84} preset={appearance.overrides[l.name] ?? appearance.global} />
           <figcaption className="font-mono text-[10px] font-bold text-white">{l.name}</figcaption>
         </figure>
       ))}
@@ -236,7 +268,7 @@ export const BotBodiesGallery: React.FC = () => (
       <figure className="rounded-lg border border-white/10 p-2 text-center"><WorkerFigure size={84} /><figcaption className="font-mono text-[10px] font-bold text-white">WORKER</figcaption></figure>
     </div>
   </section>
-);
+); };
 
 /** Presenter / big-screen stage: the bot stands BEFORE the big
  *  screen presenting recorded lines. Talking animation only

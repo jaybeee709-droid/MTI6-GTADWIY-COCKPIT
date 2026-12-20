@@ -77,9 +77,9 @@ check('STAR male, Daniel portrait, crown/ruby/watch spec',
   /gem crown/.test(bots.STAR_LOOK.crown) && /ruby/.test(bots.STAR_LOOK.jewelry));
 check('12 tribe looks canonical order', bots.TRIBE_LOOKS.length === 12 &&
   bots.TRIBE_LOOKS.every((l, i) => l.name === TRIBE_PRINCIPALS[i].displayName));
-check('tribe jewelry distinct, hair braids/twists/plaits',
+check('tribe jewelry distinct, hair braids/twists/plaits/afro/long',
   new Set(bots.TRIBE_LOOKS.map((l) => l.jewelryKind)).size === 12 &&
-  bots.TRIBE_LOOKS.every((l) => ['braids', 'twists', 'plaits'].includes(l.hair)));
+  bots.TRIBE_LOOKS.every((l) => ['braids', 'twists', 'plaits', 'afro', 'long'].includes(l.hair)));
 check('7 angels, Raphael teal',
   bots.ANGEL_LOOKS.length === 7 && bots.ANGEL_LOOKS[2].name === 'RAPHAEL' &&
   bots.ANGEL_LOOKS[2].glow === '#2dd4bf');

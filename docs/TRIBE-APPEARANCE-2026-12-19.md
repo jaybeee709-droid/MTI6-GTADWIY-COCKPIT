@@ -1,0 +1,3 @@
+# Tribe Appearance — Dec 19, 2026
+
+Owner design: 12 Tribes of Israel, different Black skin shades (12 distinct), brown eyes (STAR too), ancient luxurious robes, lots of jewelry/jewels, weapons per roster (sword/axe/spear/bow/staff/shield), long beards, long hair braids or afro. Appearance presets Royal Ancient / Warrior / Ceremonial / Afro Crown / Braided King in Bot Bodies gallery, one-tap 56px, persisted `mti6_tribe_appearance_v1`, changeable anytime owner commands. Presets change styling only; skin/face/robe/jewel/weapon identity stays. STAR/Angels robot retained. Procedural SVG illustration.

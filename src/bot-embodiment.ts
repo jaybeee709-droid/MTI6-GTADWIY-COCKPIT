@@ -40,25 +40,32 @@ export interface TribeLook {
   robeTrim: string;
   jewelry: string;
   jewelryKind: string;
-  hair: 'braids' | 'twists' | 'plaits';
+  hair: 'braids' | 'twists' | 'plaits' | 'afro' | 'long';
   skin: string;
+  weapon: 'sword'|'axe'|'spear'|'bow'|'staff'|'shield';
+  beard: 'long'|'full'|'pointed';
+  gem: string;
 }
 
-const SKINS = ['#6b4226', '#5d3a1f', '#7a4a28', '#54331c', '#66401f', '#71462a'];
+/* 12 distinct Black skin shades, varied undertones — identity, never rank */
+const SKINS = ['#4a2c17','#6b3a22','#3d2415','#8a5a33','#553119','#5f3a20','#472a16','#7a4a28','#96683c','#5d3a1f','#a06a3b','#6e4023'];
+const WEAPONS: TribeLook['weapon'][] = ['sword','spear','axe','bow','bow','staff','sword','staff','shield','spear','sword','bow'];
+const BEARDS: TribeLook['beard'][] = ['long','full','full','full','full','full','pointed','long','full','full','full','pointed'];
+const GEMS = ['#e11d48','#dc2626','#111827','#10b981','#2563eb','#14b8a6','#991b1b','#f59e0b','#a855f7','#38bdf8','#2563eb','#f59e0b'];
 const LOOK_SEED: Array<[string, string, string, string, TribeLook['hair']]> = [
   // robe, trim, jewelry colour, jewelry kind, hair — distinct per principal
-  ['#7a1f2b', '#d9a441', '#e8b64c', 'gold lion-head chain + signet ring', 'braids'],
+  ['#7a1f2b', '#d9a441', '#e8b64c', 'gold lion-head chain + signet ring', 'long'],
   ['#1f3a6e', '#c8cfd8', '#c8cfd8', 'silver wave pendant + arm band', 'twists'],
-  ['#14532d', '#d9a441', '#32d74b', 'emerald-studded torc', 'plaits'],
+  ['#14532d', '#d9a441', '#32d74b', 'emerald-studded torc', 'afro'],
   ['#5b2a86', '#e8b64c', '#b388ff', 'amethyst bead strands', 'braids'],
   ['#0e4d5c', '#7dd3fc', '#7dd3fc', 'turquoise + shell necklace', 'twists'],
   ['#6e3410', '#f2c14e', '#f2c14e', 'amber + bronze cuff pair', 'plaits'],
   ['#3f3f46', '#d9a441', '#ffd166', 'hammered gold breastplate disc', 'braids'],
-  ['#f5f0e1', '#8a6d1f', '#e8b64c', 'gold ephod chains + onyx stones', 'twists'],
-  ['#274e13', '#f2c14e', '#a3e635', 'jade + gold bead necklace', 'plaits'],
+  ['#f5f0e1', '#8a6d1f', '#e8b64c', 'gold ephod chains + onyx stones', 'long'],
+  ['#274e13', '#f2c14e', '#a3e635', 'jade + gold bead necklace', 'afro'],
   ['#123a5c', '#7dd3fc', '#38bdf8', 'sapphire anchor pendant', 'braids'],
   ['#7c2d12', '#ffd166', '#fb923c', 'carnelian + gold layered chains', 'twists'],
-  ['#4a1942', '#e8b64c', '#f472b6', 'ruby-studded arm band + ring', 'plaits'],
+  ['#4a1942', '#e8b64c', '#f472b6', 'ruby-studded arm band + ring', 'afro'],
 ];
 
 export const TRIBE_LOOKS: TribeLook[] = TRIBE_PRINCIPALS.map((p, i) => ({
@@ -69,7 +76,7 @@ export const TRIBE_LOOKS: TribeLook[] = TRIBE_PRINCIPALS.map((p, i) => ({
   jewelry: LOOK_SEED[i][2],
   jewelryKind: LOOK_SEED[i][3],
   hair: LOOK_SEED[i][4],
-  skin: SKINS[i % SKINS.length],
+  skin: SKINS[i], weapon: WEAPONS[i], beard: BEARDS[i], gem: GEMS[i],
 }));
 
 export const STAR_LOOK = {
