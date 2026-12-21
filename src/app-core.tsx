@@ -14,6 +14,7 @@ const DesignSettingsPanel = lazy(() => import('./DesignSettingsPanel').then((m) 
 const AssistantAppPanel = lazy(() => import('./AssistantAppPanel').then((m) => ({ default: m.AssistantAppPanel })));
 const LiveFeedsPanel = lazy(() => import('./LiveFeedsPanel').then((m) => ({ default: m.LiveFeedsPanel })));
 const UniversalCatalogPanel = lazy(() => import('./UniversalCatalogPanel').then((m) => ({ default: m.UniversalCatalogPanel })));
+const StartMenu = lazy(() => import('./StartMenu').then((m) => ({ default: m.StartMenu })));
 // Wave2-g perf: NetlifyPanel renders only for ?panel=netlify — lazy
 // chunk (world-* naming, runtime-cached) instead of entry-static.
 const NetlifyPanel = lazy(() => import('./worlds/NetlifyPanel').then((m) => ({ default: m.NetlifyPanel })));
@@ -54,6 +55,7 @@ export function App() {
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [liveFeedsOpen, setLiveFeedsOpen] = useState(false);
   const [catalogOpen, setCatalogOpen] = useState(false);
+  const [entered, setEntered] = useState(() => { try { return sessionStorage.getItem('mti6_entered') === '1'; } catch { return false; } });
   // The lock gate / particle layer / viewport below were written against
   // App-scope locals in the original; here those names live on `app`.
   const { activeWorld, lockState, lockUnreachable, mood, particleCount, setLockState } = app;
@@ -88,6 +90,11 @@ export function App() {
     typeof window !== 'undefined'
       ? new URLSearchParams(window.location.search).get('panel')
       : null;
+  if (!entered && !panelParam) {
+    return (<Suspense fallback={<div className="min-h-screen bg-[#050505]" />}>
+      <StartMenu onEnter={() => { try { sessionStorage.setItem('mti6_entered', '1'); } catch {} setEntered(true); }} />
+    </Suspense>);
+  }
   if (panelParam === 'netlify') {
     return (
       <div className="min-h-screen bg-[#050505] p-4 text-white">

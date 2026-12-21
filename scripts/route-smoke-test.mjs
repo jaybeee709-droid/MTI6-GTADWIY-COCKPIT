@@ -234,6 +234,7 @@ try {
     // every other live-data call behaves exactly as before (no fetch
     // → NOT_CONNECTED), and only the lock gate gets its answer.
     beforeParse(window) {
+      try { window.sessionStorage.setItem('mti6_entered', '1'); } catch {}
       window.fetch = async (url, opts) => {
         const u = String(url);
         if (u === '/api/mti6' || u.startsWith('/api/mti6?') || u.startsWith('/api/mti6/')) {

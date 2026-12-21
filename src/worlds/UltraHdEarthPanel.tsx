@@ -1,7 +1,9 @@
 import React,{useState} from 'react';
 import {DRONE_BUTTONS,EARTH_LAYERS,EARTH_SURFACES,MAP_MODES,altitudeBand,applyDrone,detailFor,loadEarth,mapModeById,saveEarth,starfieldOpacity,switchSurface,cameraFreshness,type DroneAction,type SharedEarth} from '../ultra-hd-earth';
-import {ACCOUNT_POLICY,CAMERA_MODES,ENGINE,ENTRY_SLOTS,GIBS_CATALOG,FREE_PROVIDER_LAYERS,BUBBLE,CUSTOM_SETTINGS,QUALITY_TIERS,QUOTA,effectiveTier,googleBadge,loadQuota,saveQuota,tierById,type QuotaState} from '../cesium-yahawah';
+import {ACCOUNT_POLICY,CAMERA_MODES,ENGINE,GIBS_CATALOG,FREE_PROVIDER_LAYERS,BUBBLE,CUSTOM_SETTINGS,QUALITY_TIERS,QUOTA,effectiveTier,googleBadge,loadQuota,saveQuota,tierById,type QuotaState} from '../cesium-yahawah';
 import {SELECTOR,TOGGLES,TEAM_COLORS,plan,parseVoice,hoverName} from '../gps-compass';
+import {ARMY_BASE,BOT_TOOLS_MISSING,SPAWN_CATALOG,armyByKind,customSpawn,spawnSearch} from '../yahawah-entry';
+import {LiveTiles} from '../StartMenu';
 import {STORY_HEROES,STORY_TONES,choose,completeObjective,currentChapter,currentObjective,directionLabel,generateStory,loadSave,newSave,saveStory,storyComplete,type StorySave,type StoryTone} from '../story-time';
 /** Ultra-HD Everything panel. Inline styles (CSS cap), 56px. */
 const chip=(on:boolean):React.CSSProperties=>({fontSize:17,padding:'10px 14px',minHeight:56,borderRadius:999,border:'2px solid currentColor',fontWeight:on?800:500,cursor:'pointer'});
@@ -10,7 +12,7 @@ const card:React.CSSProperties={border:'2px solid currentColor',borderRadius:14,
 export const UltraHdEarthPanel:React.FC=()=>{
  const [s,setS]=useState<SharedEarth>(loadEarth);const [showModes,setShowModes]=useState(false);
  const [gps,setGps]=useState(false);const [pin,setPin]=useState({lat:40.8448,lon:-73.8648,name:'Bronx',kind:'CITY',color:TEAM_COLORS[0],assignee:'STAR'});const [travel,setTravel]=useState<'SPAWN'|'CRUISE'|'MANUAL'>('MANUAL');const [sel,setSel]=useState('gps');const [tog,setTog]=useState<Record<string,boolean>>({GPS:true,ROUTE_LINE:true,LABELS:true});
- const [save,setSave]=useState<StorySave>(loadSave);const [tier,setTier]=useState('3D');const [quota,setQuota]=useState<QuotaState>(loadQuota);const [camMode,setCamMode]=useState('third');const [pip,setPip]=useState(false);const [gibs,setGibs]=useState('viirs-true');const [hero,setHero]=useState('STAR');const [tone,setTone]=useState<StoryTone>('gritty');
+ const [save,setSave]=useState<StorySave>(loadSave);const [tier,setTier]=useState('3D');const [quota,setQuota]=useState<QuotaState>(loadQuota);const [camMode,setCamMode]=useState('third');const [pip,setPip]=useState(false);const [gibs,setGibs]=useState('viirs-true');const [hero,setHero]=useState('STAR');const [armyKind,setArmyKind]=useState('ALL');const [spawned,setSpawned]=useState('');const [custom,setCustom]=useState('');const [onePlace,setOnePlace]=useState('');const [tone,setTone]=useState<StoryTone>('gritty');
  const updSave=(n:StorySave)=>{setSave(n);saveStory(n);};const story=generateStory(save.seed,save.hero,save.tone),chap=currentChapter(save),obj=currentObjective(save);
  const upd=(n:SharedEarth)=>{setS(n);saveEarth(n);};const [cam,setCam]=useState('CHECK LIVE SOURCES');const checkCams=async()=>{setCam('Checking…');try{const r=await fetch('https://data.cityofnewyork.us/resource/i4gi-tjb9.json?$limit=1&$order=data_as_of%20DESC');const j=await r.json();const t=Date.parse(j?.[0]?.data_as_of??'');const f=cameraFreshness(t,Date.now(),5);setCam(`NYC DOT speeds: ${f} · last reading ${j?.[0]?.data_as_of??'NO_DATA'} · ${j?.[0]?.link_name??''} ${j?.[0]?.speed??'NO_DATA'} mph`);}catch{setCam('NYC DOT speeds: ERROR / NO_DATA — never faked.');}};const act=(a:DroneAction)=>upd(applyDrone(s,a));
  const B=({on,fn,label,title}:{on?:boolean;fn:()=>void;label:string;title?:string})=>(
@@ -76,14 +78,22 @@ export const UltraHdEarthPanel:React.FC=()=>{
    </div>
   </article>)}
   <article style={{...card,borderWidth:3,display:'grid',gap:10,background:'#050505',color:'#eaf6ff'}}>
-   <strong style={{fontSize:24,color:'#00B7FF',textShadow:'2px 2px 0 #003a8c'}}>YAHAWAH 🌎 WORLD</strong>
-   <div style={{fontSize:16}}>CesiumJS {ENGINE.scene} · {ACCOUNT_POLICY.note}</div>
-   <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))',gap:0,border:0}}>
-    {ENTRY_SLOTS.map((e,i)=><button key={e.id} type="button" onClick={()=>{if(e.id==='roam'||e.id==='story')act('ENTER_FREEROAM');}}
-     style={{minHeight:i===0?150:96,border:0,outline:0,margin:0,padding:12,textAlign:'left',cursor:'pointer',
-      background:i===0?'linear-gradient(135deg,#003a8c,#00B7FF)':`hsl(${205+i*14} 70% ${18+i*3}%)`,color:'#fff',fontSize:17}}>
-     <strong>{e.title}</strong><br/><span style={{fontSize:14}}>{e.note}</span></button>)}
+   <LiveTiles yahawah onePlace={onePlace||undefined}/>
+   <div style={row}><B label="🎮 Free Roam" fn={()=>act('ENTER_FREEROAM')}/><B label="📖 Story Time" fn={()=>act('ENTER_FREEROAM')}/></div>
+   <label style={{fontSize:16,display:'grid',gap:6}}>⭐ STAR: one place in all squares
+    <input aria-label="One place all squares" placeholder="NY, Manhattan" value={onePlace} onChange={e=>setOnePlace(e.target.value)} style={{minHeight:56,fontSize:17}}/></label>
+   <strong style={{fontSize:21}}>🪖 ARMY BASE A–Z · spawn anywhere (game)</strong>
+   <div role="group" aria-label="Army kinds" style={row}>
+    {['ALL','ground','air','water','space','gear','companion'].map(k=><B key={k} on={armyKind===k} label={k.toUpperCase()} fn={()=>setArmyKind(k)}/>)}
    </div>
+   <div role="listbox" aria-label="Army base spawn" style={{display:'flex',overflowX:'auto',gap:8,paddingBottom:8}}>
+    {(armyKind==='ALL'?spawnSearch(custom):armyByKind(armyKind)).map(a=><B key={a.name} label={`⚡ ${a.name}`} fn={()=>setSpawned(`${a.name} spawned here · GAME_ONLY`)}/>)}
+   </div>
+   <div style={row}><input aria-label="Custom spawn name" placeholder="Custom spaceship name" value={custom}
+     onChange={e=>setCustom(e.target.value)} style={{minHeight:56,fontSize:17,flex:1}}/>
+    <B label="🛠️ Spawn custom" fn={()=>setSpawned(`${customSpawn(custom,'space').name} spawned here · GAME_ONLY`)}/></div>
+   {spawned&&<div aria-live="polite" style={{fontSize:17}}>✅ {spawned} · {ARMY_BASE.length+SPAWN_CATALOG.length} spawn catalog</div>}
+   <div style={{fontSize:15}}>🧰 Bot tools still missing: {BOT_TOOLS_MISSING.join(' · ')}</div>
    <div role="group" aria-label="Cesium quality tier" style={row}>
     {QUALITY_TIERS.map(t=><B key={t.id} on={tier===t.id} label={`${t.label} SSE ${t.sse}`} fn={()=>setTier(t.id)}/>)}
    </div>

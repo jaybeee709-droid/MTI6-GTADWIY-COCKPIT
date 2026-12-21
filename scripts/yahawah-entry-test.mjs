@@ -1,0 +1,11 @@
+import {loadBundled,makeChecks,finish} from './workforce-test-helpers.mjs';
+const m=await loadBundled('src/yahawah-entry.ts');
+const {check,state}=makeChecks();
+check('violations empty',m.entryViolations().length===0);
+check('6 tiles staggered 15s/6s',m.TILE_TIMING.tiles===6&&m.TILE_TIMING.changeMs===15000&&m.TILE_TIMING.clipMs===6000&&new Set([0,1,2,3,4,5].map(m.tileDelay)).size===6);
+check('place names + NO_DATA',m.PLACE_TILES[0].place==='NY, Manhattan'&&m.PLACE_TILES.every(t=>t.media==='NO_DATA'));
+check('one place all squares',m.onePlaceAllTiles('TX, Dallas').every(t=>t.place==='TX, Dallas'));
+check('army A-Z spaceships custom',m.ARMY_BASE.length>=32&&m.armyByKind('space').length>=3&&m.customSpawn('My Ship').truth==='GAME_ONLY');
+check('pin rule 6 alnum',m.validPin('A1b2C3')&&m.validPin('123456')&&!m.validPin('12345')&&!m.validPin('12345!'));
+check('title graffiti/script',m.YAHAWAH_TITLE.main==="YAHAWAH'S WORLD"&&m.YAHAWAH_TITLE.sub==='Hell and Heaven on Earth');
+finish('yahawah-entry',state);
