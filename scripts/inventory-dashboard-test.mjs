@@ -39,8 +39,8 @@ const seedRows = (seed.match(/R\(\{ id: '/g) || []).length +
 check('CCC seed derived matches dashboard 48 (incl generated)', seedRows <= 48 &&
   m.INVENTORY_SECTIONS.find((s) => s.id === 'connections').total.includes('48'), `seedRows=${seedRows}`);
 // Earning/mining pinned by canonical test
-check('earning 101/16 mining 61 pin exists',
-  read('scripts/mining-catalogue-refs-test.mjs').includes('101/16/61') &&
+check('earning 101/16 mining 67 pin exists',
+  read('scripts/mining-catalogue-refs-test.mjs').includes('101/16/67') &&
   m.INVENTORY_SECTIONS.find((s) => s.id === 'earning').total.includes('101'));
 check('encyclopedia 2784 UNVERIFIED, tools 16 disabled, roster 20',
   read('src/encyclopedia-adoption.ts').includes('2784') &&

@@ -244,7 +244,7 @@ check('stale regex catches 24 screens, passes 25 screens',
 /* --- Mining registry gaps (worker audit) ------------------------- */
 const ms = await loadBundled('packages/knowledge-data/src/mining-sources.ts', 'mining-sources-depth2');
 const msSum = ms.miningSourcesSummary();
-check('mining sources exact census 61', msSum.total === 61, `got ${msSum.total}`);
+check('mining sources exact census 67', msSum.total === 67, `got ${msSum.total}`);
 check('miningSourcesByKind partitions registry',
   Object.keys(msSum.byKind).every((k) => ms.miningSourcesByKind(k).length === msSum.byKind[k])
   && ms.miningSourcesByKind('NO_SUCH_KIND').length === 0);
