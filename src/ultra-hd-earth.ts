@@ -93,16 +93,16 @@ export const detailFor = (band: AltitudeBand, q: QualityProfile): string =>
   band === 'ORBIT' ? 'Continents, oceans, boundaries, labels'
   : band === 'DESCENT' ? 'Cities, roads, terrain, weather systems'
   : band === 'CITY' ? 'Buildings, bridges, streets, businesses'
-  : q === 'SMART' ? 'Storefronts and streets (device-adapted detail)'
-  : 'Storefronts, sidewalks, signs, simulated life where enabled';
+  : q === 'SMART' ? 'Storefronts/streets'
+  : 'Storefronts, sidewalks, signs, NPC life';
 
 /* One shared Earth state across surfaces. Switching surface keeps
  * location/mode/layers — resume the same place, never restart. */
 export type EarthSurface = 'WORLD' | 'EARNINGS' | 'CRYPTO' | 'FREEROAM';
 export const EARTH_SURFACES: { id: EarthSurface; label: string; note: string }[] = [
   { id: 'WORLD', label: '🌎 World Engine', note: 'Master geographical intelligence' },
-  { id: 'EARNINGS', label: '💰 Earnings World', note: 'Same Earth, economic layers, slightly smaller globe' },
-  { id: 'CRYPTO', label: '💱 Crypto World', note: 'Same Earth spinning under stationary DEX panels' },
+  { id: 'EARNINGS', label: '💰 Earnings World', note: 'Same Earth, economic layers' },
+  { id: 'CRYPTO', label: '💱 Crypto World', note: 'Same Earth, DEX panels' },
   { id: 'FREEROAM', label: '🎮 GTADWIY Free Roam', note: 'Become STAR at street level (game world)' },
 ];
 export interface SharedEarth {
@@ -256,14 +256,14 @@ export const PUBLIC_CAMERA_SOURCES:CameraSource[]=[
 export const cameraFreshness=(tsMs:number,nowMs:number,cadenceMin:number):'LIVE'|'STALE'|'NO_DATA'=>
  !Number.isFinite(tsMs)||tsMs<=0?'NO_DATA':nowMs-tsMs<=cadenceMin*2*60000?'LIVE':'STALE';
 export const ULTRA_HD_RULES = [
-  'Ultra-HD Everything flagship default; all modes stay',
-  'One shared Earth resumes same place everywhere',
+  'Ultra-HD default; modes stay',
+  'One Earth, same place',
   'Imagery never live footage; date UNKNOWN',
-  'Photorealistic 3D NOT_CONNECTED until licensed provider (key via proxy)',
+  'Photoreal 3D NOT_CONNECTED',
   'Artistic/futuristic = rendering only',
   'DEX panels stationary; no invented HQ',
   'Free Roam interiors = game content',
-  'Public cameras: agency sources only, LIVE only fresh+timestamped, no tracking people',
+  'Cameras: agency only, LIVE=fresh+timestamp',
  'CAN_EXECUTE=false — viewing and game movement only',
 ];
 export function ultraHdViolations(): string[] {

@@ -198,3 +198,5 @@ state, where they differ.
 
 > Addendum Dec 20 (failover/connection/wireless/universal encyclopedias): sweep **560** runner-discovered suites; screens **25**. See docs/ULTRA-HD-EARTH-2026-12-20.md.
 > Addendum Dec 20 (infra candidates CesiumJS+satellite-intelligence/InterServer): sweep **562**; screens **25**. See docs/INFRA-CANDIDATES-2026-12-20.md.
+
+> Addendum Dec 21 (GPS compass + town media): sweep **566** runner-discovered suites; screens **25**. See docs/GPS-COMPASS-2026-12-21.md + docs/TOWN-MEDIA-2026-12-21.md.

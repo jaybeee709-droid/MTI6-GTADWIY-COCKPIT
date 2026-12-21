@@ -1,6 +1,7 @@
 import React,{useState} from 'react';
 import {DRONE_BUTTONS,EARTH_LAYERS,EARTH_SURFACES,MAP_MODES,altitudeBand,applyDrone,detailFor,loadEarth,mapModeById,saveEarth,starfieldOpacity,switchSurface,cameraFreshness,type DroneAction,type SharedEarth} from '../ultra-hd-earth';
 import {ACCOUNT_POLICY,CAMERA_MODES,ENGINE,ENTRY_SLOTS,GIBS_CATALOG,FREE_PROVIDER_LAYERS,BUBBLE,CUSTOM_SETTINGS,QUALITY_TIERS,QUOTA,effectiveTier,googleBadge,loadQuota,saveQuota,tierById,type QuotaState} from '../cesium-yahawah';
+import {SELECTOR,TOGGLES,TEAM_COLORS,plan,parseVoice,hoverName} from '../gps-compass';
 import {STORY_HEROES,STORY_TONES,choose,completeObjective,currentChapter,currentObjective,directionLabel,generateStory,loadSave,newSave,saveStory,storyComplete,type StorySave,type StoryTone} from '../story-time';
 /** Ultra-HD Everything panel. Inline styles (CSS cap), 56px. */
 const chip=(on:boolean):React.CSSProperties=>({fontSize:17,padding:'10px 14px',minHeight:56,borderRadius:999,border:'2px solid currentColor',fontWeight:on?800:500,cursor:'pointer'});
@@ -8,6 +9,7 @@ const row:React.CSSProperties={display:'flex',flexWrap:'wrap',gap:8};
 const card:React.CSSProperties={border:'2px solid currentColor',borderRadius:14,padding:14};
 export const UltraHdEarthPanel:React.FC=()=>{
  const [s,setS]=useState<SharedEarth>(loadEarth);const [showModes,setShowModes]=useState(false);
+ const [gps,setGps]=useState(false);const [pin,setPin]=useState({lat:40.8448,lon:-73.8648,name:'Bronx',kind:'CITY',color:TEAM_COLORS[0],assignee:'STAR'});const [travel,setTravel]=useState<'SPAWN'|'CRUISE'|'MANUAL'>('MANUAL');const [sel,setSel]=useState('gps');const [tog,setTog]=useState<Record<string,boolean>>({GPS:true,ROUTE_LINE:true,LABELS:true});
  const [save,setSave]=useState<StorySave>(loadSave);const [tier,setTier]=useState('3D');const [quota,setQuota]=useState<QuotaState>(loadQuota);const [camMode,setCamMode]=useState('third');const [pip,setPip]=useState(false);const [gibs,setGibs]=useState('viirs-true');const [hero,setHero]=useState('STAR');const [tone,setTone]=useState<StoryTone>('gritty');
  const updSave=(n:StorySave)=>{setSave(n);saveStory(n);};const story=generateStory(save.seed,save.hero,save.tone),chap=currentChapter(save),obj=currentObjective(save);
  const upd=(n:SharedEarth)=>{setS(n);saveEarth(n);};const [cam,setCam]=useState('CHECK LIVE SOURCES');const checkCams=async()=>{setCam('Checking…');try{const r=await fetch('https://data.cityofnewyork.us/resource/i4gi-tjb9.json?$limit=1&$order=data_as_of%20DESC');const j=await r.json();const t=Date.parse(j?.[0]?.data_as_of??'');const f=cameraFreshness(t,Date.now(),5);setCam(`NYC DOT speeds: ${f} · last reading ${j?.[0]?.data_as_of??'NO_DATA'} · ${j?.[0]?.link_name??''} ${j?.[0]?.speed??'NO_DATA'} mph`);}catch{setCam('NYC DOT speeds: ERROR / NO_DATA — never faked.');}};const act=(a:DroneAction)=>upd(applyDrone(s,a));
@@ -15,8 +17,8 @@ export const UltraHdEarthPanel:React.FC=()=>{
   <button type="button" aria-pressed={on} style={chip(!!on)} title={title} onClick={fn}>{label}</button>);
  const mode=mapModeById(s.modeId),band=altitudeBand(s.altKm),stars=Math.round(starfieldOpacity(s.altKm)*100);
  return(<section aria-label="Ultra-HD Everything" style={{display:'grid',gap:12}}>
-  <h3 style={{fontSize:26,margin:0}}>🌎 ULTRA-HD EVERYTHING — ONE SHARED EARTH</h3>
-  <p style={{fontSize:18,margin:0}}>Imagery <strong>never live</strong>; 3D tiles <strong>NOT_CONNECTED</strong>.</p>
+  <h3 style={{fontSize:26,margin:0}}>🌎 ULTRA-HD EARTH</h3>
+  <p style={{fontSize:18,margin:0}}>Imagery <strong>never live</strong>.</p>
   <div role="group" aria-label="Earth surface" style={row}>
    {EARTH_SURFACES.map(x=><B key={x.id} on={s.surface===x.id} title={x.note} label={x.label} fn={()=>upd(switchSurface(s,x.id))}/>)}
   </div>
@@ -30,7 +32,7 @@ export const UltraHdEarthPanel:React.FC=()=>{
   </article>
   <div style={row}>
    <B on={showModes} label={`🎨 MODE — ${MAP_MODES.length} map modes`} fn={()=>setShowModes(!showModes)}/>
-   <B on={s.surface==='FREEROAM'} label={s.surface==='FREEROAM'?'🎮 EXIT FREE ROAM':'🎮 FREE ROAM — BECOME STAR'}
+   <B on={s.surface==='FREEROAM'} label={s.surface==='FREEROAM'?'🎮 EXIT':'🎮 FREE ROAM'}
     fn={()=>act(s.surface==='FREEROAM'?'EXIT_FREEROAM':'ENTER_FREEROAM')}/>
   </div>
   {showModes&&(['REALISTIC','FUTURISTIC','ARTISTIC'] as const).map(f=>(
@@ -39,18 +41,18 @@ export const UltraHdEarthPanel:React.FC=()=>{
      {MAP_MODES.filter(m=>m.family===f).map(m=><B key={m.id} on={s.modeId===m.id} label={m.label}
       title={`${m.truth} — ${m.note}`} fn={()=>upd({...s,modeId:m.id})}/>)}
     </div></div>))}
-  <article style={card}><strong style={{fontSize:21}}>🎛️ LAYERS (right-side strip)</strong>
+  <article style={card}><strong style={{fontSize:21}}>🎛️ LAYERS</strong>
    <div role="group" aria-label="Earth layers" style={{...row,marginTop:8}}>
     {EARTH_LAYERS.map(l=><B key={l.id} on={!!s.layers[l.id]} title={l.truth}
      label={`${l.label} ${s.layers[l.id]?'ON':'OFF'} · ${l.truth}`}
      fn={()=>upd({...s,layers:{...s.layers,[l.id]:!s.layers[l.id]}})}/>)}
    </div></article>
-  <article style={card}><strong style={{fontSize:21}}>📹 PUBLIC CAMERAS — REAL STREETS, HONEST LIVE</strong>
-   <div style={row}><B label="📹 CHECK LIVE SOURCES" fn={checkCams}/></div>
+  <article style={card}><strong style={{fontSize:21}}>📹 PUBLIC CAMERAS</strong>
+   <div style={row}><B label="📹 CHECK" fn={checkCams}/></div>
    <div aria-live="polite" style={{fontSize:17}}>{cam}</div></article>
   <article style={{...card,borderWidth:3,display:'grid',gap:10}}>
-   <strong style={{fontSize:21}}>🚁 DRONE — {s.droneControl} MODE</strong>
-   <div style={{fontSize:17}}>{s.droneControl==='MOVE'?'Arrows fly. Center = LOOK.':'Arrows look around. Center = MOVE.'}
+   <strong style={{fontSize:21}}>🚁 DRONE {s.droneControl}</strong>
+   <div style={{fontSize:17}}>{s.droneControl==='MOVE'?'Arrows fly':'Arrows look'}
 </div>
    <div style={{display:'grid',gridTemplateColumns:'repeat(3,72px)',gap:8,justifyContent:'center'}}>
     <span/><B label="▲" fn={()=>act('UP')}/><span/>
@@ -61,13 +63,13 @@ export const UltraHdEarthPanel:React.FC=()=>{
     {DRONE_BUTTONS.map(b=><B key={b.action} label={b.label}
      on={(b.action==='BOOST'&&s.boost)||(b.action==='HOVER'&&s.hovering)} fn={()=>act(b.action)}/>)}
    </div>
-   <label style={{fontSize:17,display:'grid',gap:6}}>Altitude (orbit ↔ street)
+   <label style={{fontSize:17,display:'grid',gap:6}}>Altitude
     <input type="range" min={-1.3} max={4.6} step={0.05} value={Math.log10(s.altKm)} aria-label="Altitude"
      onChange={e=>upd({...s,altKm:Math.pow(10,Number(e.target.value))})} style={{minHeight:56,width:'100%'}}/></label>
   </article>
   {s.surface==='FREEROAM'&&(<article style={card}>
-   <strong style={{fontSize:21}}>⭐ YOU ARE STAR (game character)</strong>
-   <div style={{fontSize:17}}>Game streets/interiors — not real private buildings.</div>
+   <strong style={{fontSize:21}}>⭐ YOU ARE STAR</strong>
+   <div style={{fontSize:17}}>Game streets/interiors.</div>
    <div role="group" aria-label="STAR camera" style={{...row,marginTop:8}}>
     {(['FIRST','THIRD','CINEMATIC'] as const).map(c=><B key={c} on={s.starCamera===c}
      label={`${c} PERSON${c==='CINEMATIC'?' CAMERA':''}`} fn={()=>upd({...s,starCamera:c})}/>)}
@@ -90,7 +92,7 @@ export const UltraHdEarthPanel:React.FC=()=>{
     {' '}· roots est {quota.roots}/{QUOTA.googleRootMonth} · stream est {quota.streamGb}/{QUOTA.streamGbMonth}GB LOCAL_ESTIMATE</div>
    <div style={row}><B on={quota.locked} label={quota.locked?'🔒 Google tiles LOCKED':'🔓 Lock Google tiles'}
      fn={()=>setQuota(saveQuota({...quota,locked:!quota.locked}))}/></div>
-   <label style={{fontSize:16,display:'grid',gap:6}}>🛰️ GIBS (dated)
+   <label style={{fontSize:16,display:'grid',gap:6}}>🛰️ GIBS
     <select aria-label="NASA GIBS layer" value={gibs} onChange={e=>setGibs(e.target.value)} style={{minHeight:56,fontSize:17}}>
      {GIBS_CATALOG.map(l=><option key={l.id} value={l.id}>{l.label} · {l.dateMode} · {l.truth}</option>)}
     </select></label>
@@ -99,12 +101,30 @@ export const UltraHdEarthPanel:React.FC=()=>{
      fn={()=>{setCamMode(c.id);setPip(c.id==='pip');}}/>)}
    </div>
    {pip&&<div role="dialog" aria-label="Bot command PiP" style={{...card,background:'#101010'}}>
-    <strong style={{fontSize:18}}>📺 BOT PiP — NO_DATA live camera</strong>
-    <div style={{fontSize:16}}>One viewer/root. <button type="button" style={chip(false)} onClick={()=>setPip(false)}>Close PiP</button></div></div>}
-   <div style={{fontSize:15}}>⚙️ Custom (owner): {CUSTOM_SETTINGS.map(c=>c.id).join(' · ')}<br/>🧩 Bubble Ultra ≤{BUBBLE.ultraM}m · HD ≤{BUBBLE.hdM}m · rest 3D · Free layers: {FREE_PROVIDER_LAYERS.map(l=>l.label).join(' · ')}</div>
+    <strong style={{fontSize:18}}>📺 PiP NO_DATA</strong>
+    <div style={{fontSize:16}}><button type="button" style={chip(false)} onClick={()=>setPip(false)}>Close PiP</button></div></div>}
+   <div style={{fontSize:15}}>⚙️ Custom (owner): {CUSTOM_SETTINGS.length} settings<br/>🧩 Bubble Ultra ≤{BUBBLE.ultraM}m · HD ≤{BUBBLE.hdM}m · rest 3D · Free layers: {FREE_PROVIDER_LAYERS.length} layers</div>
   </article>
+  <div style={row}><B on={gps} label="🧭 GPS MAP" fn={()=>setGps(!gps)}/></div>
+  {gps&&<article style={{...card,borderWidth:3,display:'grid',gap:10,background:'#050505',color:'#eaf6ff'}}>
+   <strong style={{fontSize:24,textAlign:'center',color:'#00B7FF'}}>{hoverName(pin,[pin])}</strong>
+   <div role="button" aria-label="GPS map tap to pin" tabIndex={0} style={{minHeight:260,borderRadius:12,background:'linear-gradient(135deg,#06283d,#0a4d2e 55%,#123)',position:'relative',cursor:'crosshair'}}
+    onClick={e=>{const r=(e.currentTarget as HTMLDivElement).getBoundingClientRect();const lon=-180+360*(e.clientX-r.left)/r.width;const lat=85-170*(e.clientY-r.top)/r.height;setPin({...pin,lat,lon,name:'NO_DATA — resolving…'});}}>
+    <span style={{position:'absolute',left:`${(pin.lon+180)/360*100}%`,top:`${(85-pin.lat)/170*100}%`,fontSize:34,color:pin.color,transform:'translate(-50%,-100%)'}}>📍</span>
+    <span style={{position:'absolute',bottom:8,left:8,fontSize:15}}>Tap/drag pin · {pin.lat.toFixed(3)},{pin.lon.toFixed(3)} · {pin.assignee}</span></div>
+   <div style={row}>{(['SPAWN','CRUISE','MANUAL'] as const).map(t=><B key={t} on={travel===t} label={t==='SPAWN'?'⚡ SPAWN NOW':t==='CRUISE'?'🚗 AUTO-CRUISE':'🚶 MANUAL PIN'} fn={()=>{setTravel(t);if(t==='SPAWN')upd({...s,lat:pin.lat,lng:pin.lon});}}/>)}</div>
+   <div aria-live="polite" style={{fontSize:16}}>{(()=>{const p=plan({lat:s.lat,lon:s.lng},pin,travel,'CAR');return `${p.compass} ${Math.round(p.bearing)}° · ${p.km.toFixed(1)} km · ETA ${Math.round(p.etaMin)} min · ${p.note}`;})()}</div>
+   <label style={{fontSize:16,display:'grid',gap:6}}>🎤 Voice go-to
+    <input aria-label="Voice destination" placeholder="spawn team GAD to Miami" style={{minHeight:56,fontSize:17}}
+     onKeyDown={e=>{if(e.key==='Enter'){const v=parseVoice((e.target as HTMLInputElement).value);setTravel(v.mode);setPin({...pin,name:v.destination??'NO_DATA'});}}}/></label>
+   <div role="listbox" aria-label="GPS selector" style={{display:'flex',overflowX:'auto',gap:8,paddingBottom:8}}>
+    {SELECTOR.map(([id,label])=><B key={id} on={sel===id} label={label} fn={()=>setSel(id)}/>)}</div>
+   <div role="group" aria-label="GPS toggles" style={row}>
+    {TOGGLES.map(t=><B key={t} on={!!tog[t]} label={`${t} ${tog[t]?'ON':'OFF'}`} fn={()=>setTog({...tog,[t]:!tog[t]})}/>)}</div>
+   <div style={{fontSize:15}}>Prepare-only · NO_DATA</div>
+  </article>}
   <article style={{...card,borderWidth:3,display:'grid',gap:10}}>
-   <strong style={{fontSize:22}}>🎮 YAHAWAH WORLD — NEW GAME · 📖 STORY TIME</strong>
+   <strong style={{fontSize:22}}>🎮 YAHAWAH · STORY TIME</strong>
    <div role="group" aria-label="Story hero" style={row}>
     {STORY_HEROES.map(h=><B key={h} on={hero===h} label={h} fn={()=>setHero(h)}/>)}
    </div>
@@ -114,21 +134,21 @@ export const UltraHdEarthPanel:React.FC=()=>{
    <div style={row}>
     {[1,2,3].map(slot=><B key={slot} label={`▶ NEW GAME — SLOT ${slot}`}
      fn={()=>updSave(newSave(slot,Math.floor(Math.random()*999999)+1,hero,tone))}/>)}
-    <B label="🎲 GENERATE NEW STORY" fn={()=>updSave(newSave(save.slot,Math.floor(Math.random()*999999)+1,hero,tone))}/>
-    <B label="🌎 FREE ROAM (story waits)" fn={()=>act('ENTER_FREEROAM')}/>
+    <B label="🎲 NEW STORY" fn={()=>updSave(newSave(save.slot,Math.floor(Math.random()*999999)+1,hero,tone))}/>
+    <B label="🌎 FREE ROAM" fn={()=>act('ENTER_FREEROAM')}/>
    </div>
    {save.started?(<div aria-live="polite" style={{fontSize:18,display:'grid',gap:8}}>
     <strong style={{fontSize:20}}>{story.title} · slot {save.slot} · 🪙 {save.coins} game coins</strong>
-    {storyComplete(save)?<div>🏆 Story complete! Generate a new story or free roam.</div>:chap&&obj&&(<>
+    {storyComplete(save)?<div>🏆 Story complete!</div>:chap&&obj&&(<>
      <div>{chap.title} · 📍 {chap.place} · mission: {chap.mission}</div>
      <div>🎯 Objective {save.objective+1}/3: {obj.label}</div>
      <div style={{fontSize:20}}>🧭 Direction: <span aria-hidden style={{display:'inline-block',transform:`rotate(${obj.bearing}deg)`}}>⬆</span>
       {' '}{directionLabel(obj.bearing)} ({obj.bearing}°) · {obj.distanceM} m (game marker)</div>
      <div style={row}>{chap.choices.map(c=><B key={c} label={`💬 ${c}`} fn={()=>updSave(choose(save,c))}/>)}</div>
-     <B label="✅ COMPLETE OBJECTIVE" fn={()=>updSave(completeObjective(save))}/>
+     <B label="✅ DONE" fn={()=>updSave(completeObjective(save))}/>
     </>)}
     {save.choices.length>0&&<div>Choices: {save.choices.join(' · ')}</div>}
-   </div>):<div style={{fontSize:18}}>Pick hero + tone, tap NEW GAME.</div>}
+   </div>):<div style={{fontSize:18}}>Tap NEW GAME.</div>}
   </article>
  </section>);};
 export default UltraHdEarthPanel;

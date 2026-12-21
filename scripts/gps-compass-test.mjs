@@ -1,0 +1,15 @@
+import{loadBundled,makeChecks,finish}from'./workforce-test-helpers.mjs';
+let f=0;globalThis.fetch=()=>{f++;throw new Error('TRIPWIRE')};
+const{check,report}=makeChecks('gps-compass');
+const m=await loadBundled('src/gps-compass.ts','gps-compass');
+const pin={lat:40.8448,lon:-73.8648,name:'Bronx',kind:'CITY',color:'#00B7FF',assignee:'STAR'};
+check('selector+toggles',m.SELECTOR.length>=20&&m.TOGGLES.includes('GPS'));
+check('spawn eta0',m.plan({lat:0,lon:0},pin,'SPAWN','WALK').etaMin===0);
+check('cruise eta>0 bearing',m.plan({lat:40,lon:-74},pin,'CRUISE','CAR').etaMin>0);
+check('voice spawn',m.parseVoice('spawn team GAD to Miami').mode==='SPAWN');
+check('voice cruise dest',m.parseVoice('cruise to Bronx').destination==='bronx');
+check('hover name',m.hoverName(pin,[pin])==='Bronx');
+check('hover unknown NO_DATA',m.hoverName({lat:0,lon:0,name:'',kind:'TOWN',color:'',assignee:''},[pin]).startsWith('NO_DATA'));
+check('urls keyless',m.reverseGeocodeUrl(1,2).includes('photon')&&m.routeUrl({lat:1,lon:2},pin,'CAR').includes('valhalla'));
+check('no execute/no fetch',m.GPS_CAN_EXECUTE===false&&f===0);
+finish(report);

@@ -6,7 +6,7 @@ c('6 public sockets',(s.match(/url: 'wss:\/\//g)||[]).length===6);
 c('socket venues',['Kraken','Coinbase','Binance US','Bitstamp','mempool.space','Hyperliquid'].every(x=>s.includes(x)));
 c('no keys in sockets',!/api[_-]?key|apikey|access_token|Authorization|password/i.test(s));
 c('dex search trending yields prediction',['dexSearch','dexTrending','dexYields','predictionMarkets'].every(x=>s.includes(x)));
-c('25 screen functions',(s.match(/truth: '/g)||[]).length===25);
+c('25 screen functions',(s.match(/'(LIVE_KEYLESS|LOCAL_FUNCTION|MIXED|OWNER_GATED)'\]/g)||[]).length===25);
 c('api shopping list routes',['WIRED_KEYLESS','FREE_SIGNUP_NO_CARD','AVOID_CARD'].every(x=>s.includes(x)));
 c('free no card stated',s.includes('FREE / NO-CARD ONLY')&&s.includes('no credit card'));
 c('can execute false',s.includes('CAN_EXECUTE=false'));

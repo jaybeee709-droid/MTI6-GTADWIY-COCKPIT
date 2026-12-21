@@ -1,0 +1,5 @@
+# GPS Compass — Dec 21, 2026
+Tap compass in Free Roam/Drone/Story: full map zooms up, place name top-center scrolling as pin hovers state/city/town/water, bottom scrollable selector + toggle buttons (GPS, route, spawn, cruise, manual, team assign, voice, town info, invest, earnings, cameras, weather, news, traffic, air, quakes, marine, places, people/things click-describe, quality, layers, remap).
+Pin: drag/click/voice, colour-assigned per team. Travel: SPAWN immediately (game), auto-CRUISE route, or MANUAL pin (walk/bike/car/boat/plane). State approach toggle shows full state info incl towns/cities/waters.
+Free keyless: Photon reverse/search, Valhalla/OSRM routing demo fair-use, browser geolocation consent-only own device. Keyed queue owner tap: Geoapify, OpenRouteService. No tracking people; invest prepare-only; earnings NO_DATA never $0; CAN_EXECUTE=false.
+Honest: panel map is governed placeholder until Cesium viewer bundled; geocode/route URLs generated, live fetch on tap only, offline NO_DATA.

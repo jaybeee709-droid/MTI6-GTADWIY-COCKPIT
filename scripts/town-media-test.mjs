@@ -1,0 +1,13 @@
+import{loadBundled,makeChecks,finish}from'./workforce-test-helpers.mjs';
+let f=0;globalThis.fetch=()=>{f++;throw new Error('TRIPWIRE')};
+const{check,report}=makeChecks('town-media');
+const m=await loadBundled('src/town-media.ts','town-media');
+const bronx={name:'Bronx',admin1:'NY',country:'United States',cc:'US',lat:40.8448,lon:-73.8648,kind:'CITY',radiusKm:5};
+const rows=m.townMedia(bronx);
+check('18 sources',rows.length===18);
+check('categories photos/videos/articles/news/social',m.mediaByCategory(bronx).length>=5);
+check('every row source+attribution+url',rows.every(r=>r.source&&r.attribution&&r.url.startsWith('https://')));
+check('youtube link-out keyless, api key-required',rows.find(r=>r.id==='youtube-search').truth==='LINK_OUT'&&rows.find(r=>r.id==='youtube-api').truth==='KEY_REQUIRED');
+check('commons geo photos keyless',rows.find(r=>r.id==='wikimedia-commons').url.includes('40.8448'));
+check('no fetch at import',f===0);
+finish(report);

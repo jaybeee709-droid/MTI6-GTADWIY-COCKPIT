@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   PUBLIC_SOCKETS, SCREEN_FUNCTIONS, API_SHOPPING_LIST, DEX_NETWORKS,
-  dexSearch, dexTrending, dexYields, predictionMarkets, liveConnectionCounts, INFRA_INVENTORY, infraCounts,
+  dexSearch, dexTrending, dexYields, predictionMarkets, INFRA_INVENTORY,
   type ConnState, type DexReading,
 } from './live-connections';
 import { CONNECTION_ENCYCLOPEDIA, ENCYCLOPEDIA_DOMAINS, searchEncyclopedia } from './connection-encyclopedia';
 import { WIRELESS_CATEGORIES, WIRELESS_LABELS, selectWireless } from './wireless-encyclopedia';
 import { ROTATION_FUNCTIONS, FREE_API_CATALOG, LIVE_TOWN_APIS, governorDecision, governorRegistry, loadRotation, saveRotation, recordUse, recordLimitHit, type RotationState } from './api-rotation';
 import { UNIVERSAL_FAMILIES, UNIVERSAL_FILTERS, selectUniversal, universalCounts, WIRELESS_KEYLESS_WIRED, WIRELESS_SIGNUP_QUEUE, KEYLESS_CATALOGS, ACCESS_LABELS, STATUS_LABELS } from './universal-connection-encyclopedia';
-import { INFRA_CANDIDATES, infraCandidateCounts } from './infra-candidates';
+import { INFRA_CANDIDATES } from './infra-candidates';
 
 /* 🔌 Live Connections — sockets (tap to connect), DEX search/trending/
  * yields, prediction markets, per-screen function map, API shopping
@@ -35,7 +35,6 @@ export function LiveConnectionsPanel() {
   const [q, setQ] = useState('');
   const [dex, setDex] = useState<DexReading | null>(null);
   const [busy, setBusy] = useState(false);
-  const counts = liveConnectionCounts();
   const [encQ,setEncQ]=useState(''); const enc=searchEncyclopedia(encQ).slice(0,24);
   const [wlCat,setWlCat]=useState('All'); const [wlLab,setWlLab]=useState('All'); const wl=selectWireless(wlCat,wlLab);
   const [rotFn,setRotFn]=useState(ROTATION_FUNCTIONS[0].id);
@@ -48,7 +47,7 @@ export function LiveConnectionsPanel() {
   const disconnect = (id: string) => {
     try { refs.current[id]?.close(); } catch { /* already closed */ }
     delete refs.current[id];
-    setSock(s => ({ ...s, [id]: { state: 'OFF', value: 'Disconnected by you', at: null } }));
+    setSock(s => ({ ...s, [id]: { state: 'OFF', value: 'Disconnected', at: null } }));
   };
   const connect = (id: string) => {
     const def = PUBLIC_SOCKETS.find(s => s.id === id);
@@ -65,14 +64,14 @@ export function LiveConnectionsPanel() {
           if (v) setSock(s => ({ ...s, [id]: { state: 'LIVE', value: v, at: new Date().toISOString() } }));
         } catch { /* non-JSON keepalive ignored, never guessed */ }
       };
-      ws.onerror = () => setSock(s => ({ ...s, [id]: { state: 'ERROR', value: 'Socket error — NO_DATA', at: null } }));
+      ws.onerror = () => setSock(s => ({ ...s, [id]: { state: 'ERROR', value: 'Error — NO_DATA', at: null } }));
       ws.onclose = () => {
         delete refs.current[id];
         setSock(s => s[id]?.state === 'OFF' ? s
-          : { ...s, [id]: { state: 'NO_DATA', value: 'Socket closed — not live', at: s[id]?.at ?? null } });
+          : { ...s, [id]: { state: 'NO_DATA', value: 'Closed — not live', at: s[id]?.at ?? null } });
       };
     } catch {
-      setSock(s => ({ ...s, [id]: { state: 'ERROR', value: 'Socket failed — NO_DATA', at: null } }));
+      setSock(s => ({ ...s, [id]: { state: 'ERROR', value: 'Failed — NO_DATA', at: null } }));
     }
   };
   useEffect(() => () => { Object.values(refs.current).forEach(ws => { try { ws.close(); } catch { /* noop */ } }); }, []);
@@ -83,55 +82,55 @@ export function LiveConnectionsPanel() {
 
   return (
     <div>
-      <h3 style={{ fontSize: 20, fontWeight: 900, margin: '20px 0 4px' }}>🔌 Live Sockets</h3>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))', gap: 12 }}>
+      <h3 style={h3}>🔌 Sockets</h3>
+      <div style={grid}>
         {PUBLIC_SOCKETS.map(def => {
-          const r = sock[def.id] ?? { state: 'OFF' as ConnState, value: 'Not connected — tap Connect', at: null };
+          const r = sock[def.id] ?? { state: 'OFF' as ConnState, value: 'Tap Connect', at: null };
           return (
             <article key={def.id} style={card}>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
                 <strong>{def.label}</strong>
-                <span style={{ fontFamily: 'monospace', fontSize: 11, fontWeight: 900, color: stateColor(r.state) }}>{r.state}</span>
+                <span style={mono(stateColor(r.state))}>{r.state}</span>
               </div>
               <p style={{ margin: '8px 0', fontSize: 17 }}>{r.value}</p>
               <div style={{ fontSize: 11, color: '#9aa4b2', marginBottom: 10 }}>
                 {def.attribution}{r.at ? ` · last message ${new Date(r.at).toLocaleTimeString()}` : ''}
               </div>
               <button type="button" style={btn(r.state === 'LIVE' || r.state === 'CONNECTING')} onClick={() => connect(def.id)}>
-                {refs.current[def.id] || r.state === 'CONNECTING' ? 'Disconnect' : 'Connect socket'}
+                {refs.current[def.id] || r.state === 'CONNECTING' ? 'Disconnect' : 'Connect'}
               </button>
             </article>
           );
         })}
       </div>
 
-      <h3 style={{ fontSize: 20, fontWeight: 900, margin: '20px 0 4px' }}>🪙 DEX Live</h3>
+      <h3 style={h3}>🪙 DEX</h3>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
-        <input value={q} onChange={e => setQ(e.target.value)} placeholder="Token name or address…"
-          aria-label="Search DEX token"
+        <input value={q} onChange={e => setQ(e.target.value)} placeholder="Token…"
+          aria-label="Search token"
           style={{ minHeight: 56, flex: '1 1 240px', borderRadius: 12, border: '1px solid rgba(255,255,255,.35)',
             background: 'rgba(0,0,0,.35)', color: '#fff', padding: '0 16px', fontSize: 17 }} />
-        <button type="button" style={btn()} disabled={busy} onClick={() => void run(() => dexSearch(q))}>Search DEX</button>
+        <button type="button" style={btn()} disabled={busy} onClick={() => void run(() => dexSearch(q))}>Search</button>
         {DEX_NETWORKS.map(net => (
           <button key={net} type="button" style={btn()} disabled={busy}
-            onClick={() => void run(() => dexTrending(net))}>Trending {net}</button>
+            onClick={() => void run(() => dexTrending(net))}>{net}</button>
         ))}
-        <button type="button" style={btn()} disabled={busy} onClick={() => void run(dexYields)}>Top yields</button>
-        <button type="button" style={btn()} disabled={busy} onClick={() => void run(predictionMarkets)}>Prediction markets</button>
+        <button type="button" style={btn()} disabled={busy} onClick={() => void run(dexYields)}>Yields</button>
+        <button type="button" style={btn()} disabled={busy} onClick={() => void run(predictionMarkets)}>Predictions</button>
       </div>
       {dex && (
         <article style={{ ...card, marginTop: 12 }}>
-          <span style={{ fontFamily: 'monospace', fontSize: 11, fontWeight: 900, color: stateColor(dex.state) }}>{dex.state}</span>
+          <span style={mono(stateColor(dex.state))}>{dex.state}</span>
           <p style={{ margin: '8px 0', fontSize: 16, lineHeight: 1.5 }}>{busy ? 'Fetching…' : dex.value}</p>
           <div style={{ fontSize: 11, color: '#9aa4b2' }}>
-            DexScreener / GeckoTerminal / DefiLlama / Polymarket public APIs — observation only, no trading
+            Public APIs — observation only
             {dex.fetchedAt ? ` · fetched ${new Date(dex.fetchedAt).toLocaleTimeString()}` : ''}
           </div>
         </article>
       )}
 
-      <h3 style={{ fontSize: 20, fontWeight: 900, margin: '20px 0 4px' }}>🧭 Every screen + live source</h3>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))', gap: 12 }}>
+      <h3 style={h3}>🧭 Screens</h3>
+      <div style={grid}>
         {SCREEN_FUNCTIONS.map(s => (
           <article key={s.id} style={card}>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
@@ -139,14 +138,14 @@ export function LiveConnectionsPanel() {
               <span style={{ fontFamily: 'monospace', fontSize: 10, fontWeight: 900,
                 color: s.truth === 'LIVE_KEYLESS' ? '#00B7FF' : s.truth === 'OWNER_GATED' ? '#FFB020' : '#8B5CFF' }}>{s.truth}</span>
             </div>
-            <p style={{ margin: '6px 0', fontSize: 15 }}>{s.fn}</p>
+            <p style={p15}>{s.fn}</p>
             <div style={{ fontSize: 12, color: '#9aa4b2' }}>{s.live}</div>
           </article>
         ))}
       </div>
 
-      <h3 style={{ fontSize: 20, fontWeight: 900, margin: '20px 0 4px' }}>🏗️ Infra inventory</h3>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))', gap: 12 }}>
+      <h3 style={h3}>🏗️ Infra</h3>
+      <div style={grid}>
         {INFRA_INVENTORY.map(i => (
           <article key={i.name} style={card}>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
@@ -155,14 +154,14 @@ export function LiveConnectionsPanel() {
                 color: i.status === 'LIVE_KEYLESS' ? '#32D74B' : i.status === 'DEVICE' ? '#00B7FF' : i.status === 'OWNER_GATED' ? '#FFB020' : '#8B5CFF' }}>{i.status}</span>
             </div>
             <div style={{ fontSize: 11, color: '#8B5CFF', fontWeight: 800 }}>{i.area}</div>
-            <p style={{ margin: '6px 0', fontSize: 15 }}>{i.detail}</p>
+            <p style={p15}>{i.detail}</p>
             <div style={{ fontSize: 12, color: '#9aa4b2' }}>Next: {i.next}</div>
           </article>
         ))}
       </div>
 
-      <h3 style={{ fontSize: 20, fontWeight: 900, margin: '20px 0 4px' }}>🛒 APIs to get — free, no card</h3>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))', gap: 12 }}>
+      <h3 style={h3}>🛒 APIs free</h3>
+      <div style={grid}>
         {API_SHOPPING_LIST.map(a => (
           <article key={a.name} style={card}>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
@@ -170,19 +169,19 @@ export function LiveConnectionsPanel() {
               <span style={{ fontFamily: 'monospace', fontSize: 10, fontWeight: 900,
                 color: a.route === 'WIRED_KEYLESS' ? '#32D74B' : a.route === 'FREE_SIGNUP_NO_CARD' ? '#00B7FF' : '#FFB020' }}>{a.route}</span>
             </div>
-            <p style={{ margin: '6px 0', fontSize: 15 }}>{a.gives}</p>
+            <p style={p15}>{a.gives}</p>
             <div style={{ fontSize: 12, color: '#9aa4b2' }}>owner tap</div>
           </article>
         ))}
       </div>
-      <h3 style={h3}>📚 Connections — 140</h3>
+      <h3 style={h3}>📚 Connections</h3>
       <input aria-label="Search" value={encQ} onChange={e=>setEncQ(e.target.value)} placeholder="Search…" style={{minHeight:56,width:'100%',borderRadius:12,padding:'0 14px',fontSize:16,background:'#111',color:'#fff',border:'1px solid #00B7FF'}} />
       <div style={grid}>
         {enc.map(c=>(<article key={c.id} style={card}><strong>{c.id} {c.domain} — {c.category}</strong>
           <div style={mono('#FFB020')}>{c.status}</div>
           <p style={p15}>Provider: {c.provider}<br/>Fallback: {c.fallback}<br/>Say: “{c.starCommand}”</p></article>))}
       </div>
-      <h3 style={h3}>📶 Wireless — 180</h3>
+      <h3 style={h3}>📶 Wireless</h3>
       <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
         <select aria-label="Wireless category" value={wlCat} onChange={e=>setWlCat(e.target.value)} style={sel}><option>All</option>{WIRELESS_CATEGORIES.map(c=><option key={c}>{c}</option>)}</select>
         <select aria-label="Wireless label" value={wlLab} onChange={e=>setWlLab(e.target.value)} style={sel}><option>All</option>{WIRELESS_LABELS.map(c=><option key={c}>{c}</option>)}</select>
@@ -192,7 +191,7 @@ export function LiveConnectionsPanel() {
           <div style={mono('#FFB020')}>{e.status}</div>
           <p style={p15}>{e.summary}<br/>Say: “{e.starCommand}”</p></article>))}
       </div>
-      <h3 style={h3}>🌐 Universal — 24</h3>
+      <h3 style={h3}>🌐 Universal</h3>
       <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
         {UNIVERSAL_FILTERS.map(f=>(<button key={f} type="button" style={btn(ucF===f)} onClick={()=>setUcF(f)}>{f}</button>))}
         <select aria-label="Universal family" value={ucFam} onChange={e=>setUcFam(e.target.value)} style={sel}><option>All</option>{UNIVERSAL_FAMILIES.map(c=><option key={c}>{c}</option>)}</select>
@@ -202,13 +201,13 @@ export function LiveConnectionsPanel() {
           <div style={mono('#FFB020')}>{e.type} · {ACCESS_LABELS[e.access]} · {STATUS_LABELS[e.status]}</div>
           <p style={p15}>{e.providers}<br/>Fallback: {e.fallback}<br/>{e.assignment}</p></article>))}
       </div>
-      <h3 style={h3}>🔌 RPC/Sockets/Data keyless</h3>
+      <h3 style={h3}>🔌 Keyless</h3>
       <div style={grid}>
         {KEYLESS_CATALOGS.map(a=>(<article key={a.area} style={card}><strong>{a.area}</strong>
           <div style={mono(a.route==='FREE_NO_KEY'?'#32D74B':'#00B7FF')}>{a.route}</div>
           <p style={p15}>{a.items}</p></article>))}
       </div>
-      <h3 style={h3}>📶 Wireless APIs</h3>
+      <h3 style={h3}>📶 Wireless</h3>
       <p style={{color:'#B8B8B8',marginTop:0}}>{ucc.keylessWired} keyless · {ucc.signupQueue} sign-ups queued.</p>
       <div style={grid}>
         {WIRELESS_KEYLESS_WIRED.map(a=>(<article key={a.name} style={card}><strong>{a.name}</strong>
@@ -218,7 +217,7 @@ export function LiveConnectionsPanel() {
           <div style={mono('#00B7FF')}>QUEUED</div>
 </article>))}
       </div>
-      <h3 style={h3}>🔄 API Rotation</h3>
+      <h3 style={h3}>🔄 Rotation</h3>
       <p style={{color:'#B8B8B8',marginTop:0}}>{FREE_API_CATALOG.length+LIVE_TOWN_APIS.length} APIs · {LIVE_TOWN_APIS.length} town · NO TRACKING ({FREE_API_CATALOG.filter(a=>a.keyless).length} keyless, keys owner-tap) · {ROTATION_FUNCTIONS.length} functions</p>
       <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
         <select aria-label="Rotation function" value={rotFn} onChange={e=>setRotFn(e.target.value)} style={sel}>
@@ -232,8 +231,8 @@ export function LiveConnectionsPanel() {
         {rotChoice.budgets.map(b=>(<article key={b.provider.id} style={{...card,borderColor:rotChoice.chosen?.provider.id===b.provider.id?'#32D74B':undefined}}>
           <strong>{b.provider.name}</strong>
           <div style={mono(b.eligible?'#32D74B':'#FFB020')}>{b.provider.status} · {b.reason}</div>
-          <p style={p15}>Cap m/d/mo {b.provider.perMinute??'?'} / {b.provider.perDay??'?'} / {b.provider.perMonth??'?'} (?=?)<br/>
-          Used mo {b.usedMonth} · {rotChoice.period.toLowerCase()} {b.usedPeriod} · mo left {b.monthRemaining==null?'?':Math.floor(b.monthRemaining)}<br/>
+          <p style={p15}>Cap {b.provider.perMinute??'?'} / {b.provider.perDay??'?'} / {b.provider.perMonth??'?'} (?=?)<br/>
+          Used {b.usedMonth} · {rotChoice.period.toLowerCase()} {b.usedPeriod} · mo left {b.monthRemaining==null?'?':Math.floor(b.monthRemaining)}<br/>
           Today {b.todayAllowance==null?'?':b.todayAllowance.toFixed(1)} · {rotChoice.period} {b.periodAllowance==null?'?':b.periodAllowance.toFixed(1)} · left {b.periodRemaining==null?'?':b.periodRemaining.toFixed(1)} · {b.daysLeftInMonth}d left</p>
         </article>))}
       </div>
