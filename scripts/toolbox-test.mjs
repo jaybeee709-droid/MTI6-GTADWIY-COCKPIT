@@ -6,11 +6,11 @@ const check = (n, ok, d = '') => { console.log(`${ok ? 'PASS' : 'FAIL'} ${n}${ok
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const js = transformSync(read('src/toolbox.ts'), { loader: 'ts', format: 'esm' }).code;
 const m = await import(`data:text/javascript,${encodeURIComponent(js)}`);
-check('10 categories all non-empty', m.TOOLBOX_CATEGORIES.length === 10 &&
+check('12 categories all non-empty', m.TOOLBOX_CATEGORIES.length === 12 &&
   m.TOOLBOX_CATEGORIES.every((c) => m.toolboxByCategory(c).length > 0),
   m.TOOLBOX_CATEGORIES.join());
-check('32 tools unique ids, validator clean', m.TOOLBOX_TOOLS.length === 32 &&
-  new Set(m.TOOLBOX_TOOLS.map((x) => x.id)).size === 32 && m.validateToolbox().length === 0,
+check('46 tools unique ids, validator clean', m.TOOLBOX_TOOLS.length === 46 &&
+  new Set(m.TOOLBOX_TOOLS.map((x) => x.id)).size === 46 && m.validateToolbox().length === 0,
   m.validateToolbox().join(';'));
 check('CAN_EXECUTE false, permissions NOT_GRANTED/PREPARE_ONLY only',
   m.TOOLBOX_CAN_EXECUTE === false &&

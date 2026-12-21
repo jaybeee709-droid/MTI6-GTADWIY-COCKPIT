@@ -6,7 +6,7 @@
 // default; finance is PREPARE_ONLY. CAN_EXECUTE=false always.
 export const TOOLBOX_CAN_EXECUTE = false as const;
 export const TOOLBOX_CATEGORIES = [
-  'research','data','code','files','media','comms','finance-prepare','cloud','security','a11y',
+  'research','data','code','files','media','comms','finance-prepare','cloud','security','a11y','geo','ops',
 ] as const;
 export type ToolboxCategory = typeof TOOLBOX_CATEGORIES[number];
 export interface ToolboxTool {
@@ -53,6 +53,20 @@ export const TOOLBOX_TOOLS: ToolboxTool[] = [
   t('a11y-bar','Accessibility Bar','a11y','device','WIRED','STAR','vision-first','big text/contrast/read-to-me'),
   t('star-assist','STAR Assist Overlay','a11y','voice','STRUCTURED','STAR','voice fallback honest','one-tap type-or-speak help'),
   t('browser-cc','Browser Command Center','research','web','WIRED','STAR','pinning is not connecting','pinned tabs, official links'),
+  t('translation','Translation','research','web','STRUCTURED','ISSACHAR','accent never faked','translate text, label source'),
+  t('scheduling','Scheduling / Calendar','ops','device','NOT_CONNECTED','REUBEN','private calendar','prepare reminders, owner connects'),
+  t('maps-gps','Maps / GPS / Town Intel','geo','web','WIRED','GAD','no tracking people','place info, public cameras only'),
+  t('weather','Weather / Environment','geo','web','WIRED','NAPHTALI','stale labelled','timestamped forecasts/alerts'),
+  t('spawn','Spawn / World Building','ops','local-compute','STRUCTURED','JOSEPH','game only','spawn catalog, GAME_ONLY'),
+  t('aggregator','Aggregator Prepare','finance-prepare','aggregator','STRUCTURED','JUDAH','execution DISABLED','compare routes, owner signs'),
+  t('bridge','Bridge Prepare','finance-prepare','bridge','STRUCTURED','JUDAH','execution DISABLED','compare, owner signs'),
+  t('lending','Lending Prepare','finance-prepare','lending','STRUCTURED','MANASSEH','liquidation risk','simulate only'),
+  t('staking','Staking Prepare','finance-prepare','staking','STRUCTURED','MANASSEH','lockup risk','simulate only'),
+  t('yield','Yield Prepare','finance-prepare','yield','STRUCTURED','MANASSEH','APR/APY labelled','simulate only'),
+  t('derivatives','Derivatives Prepare','finance-prepare','derivatives','STRUCTURED','GAD','high risk','paper only'),
+  t('nft-rwa','NFT / RWA Prepare','finance-prepare','nft','STRUCTURED','BENJAMIN','illiquid risk','research only'),
+  t('backup','Backup / Recovery','ops','files','STRUCTURED','ASHER','private data','owner-approved saves'),
+  t('monitoring','Monitoring / Health','ops','cloud-compute','STRUCTURED','URIEL','false alerts','health checks, NO_DATA honest'),
 ];
 export function toolboxByCategory(c: ToolboxCategory): ToolboxTool[] {
   return TOOLBOX_TOOLS.filter((x) => x.category === c);
