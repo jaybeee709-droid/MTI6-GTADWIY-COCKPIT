@@ -9,7 +9,7 @@
 ## Implemented
 - `src/universal-capability.ts`: any of STAR+12 Tribes x 14 assignments, preferred-not-locked, cross-tribe plan, AUTOMATIC/MANUAL/STAR_COORDINATED modes, 10-step equip lifecycle, finance PREPARE_ONLY, DAN->MANASSEH, CAN_EXECUTE=false.
 - Tools Board: bot picker, assignment picker, mode picker, live equip plan with status PROPOSED_NO_GRANT.
-- Test `scripts/universal-capability-test.mjs` 11 checks; sweep pin 568.
+- Test `scripts/universal-capability-test.mjs` 13 checks; sweep pin 568.
 
 ## Still owner-gated
 Grant confirmation for principals/workers (picker ruling), Angel actor RQ5, keyed seams, financial execution. Proposal != grant; enforceToolUse remains runtime gate.
