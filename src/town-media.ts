@@ -39,4 +39,4 @@ export function townMedia(p:ApproachPlace):MediaRow[]{
 export const mediaByCategory=(p:ApproachPlace)=>MEDIA_CATEGORIES
  .map(c=>({category:c,rows:townMedia(p).filter(r=>r.category===c)}))
  .filter(g=>g.rows.length>0);
-export const TOWN_MEDIA_RULES=['real media only, source named','links out, no scraping/rehosting','empty = NO_DATA','license+author shown','social public only, no tracking','API keys owner-tap'] as const;
+export const TOWN_MEDIA_RULES=['real media only, source named','links out, no scrap…','empty = NO_DATA','license+author shown','social public only,…','API keys owner-tap'] as const;

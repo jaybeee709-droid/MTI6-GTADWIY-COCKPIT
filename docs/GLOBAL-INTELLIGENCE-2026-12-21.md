@@ -1,0 +1,2 @@
+# Global Live World Intelligence
+One universal dashboard (30 categories) adapts per place: continent→neighborhood, islands, waters. Bronx pilot keyless 311/weather/air-model/quakes/aircraft/news; 511NY+OpenAQ owner-tap keys; Bluesky PARTIAL. Universal toggles, scanner, controller, earnings ledgers (real/paper, NO_DATA), entity directory. Truth labels, red verified only, no tracking people, CAN_EXECUTE=false.

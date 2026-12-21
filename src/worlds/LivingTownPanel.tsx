@@ -7,6 +7,7 @@ import {
 } from '../living-town';
 import { CHARACTERS } from '../special-moves';
 import { mediaByCategory } from '../town-media';
+import { dashboard, scan, PILOT } from '../global-intelligence';
 
 const btn = { minHeight: 56, borderRadius: 12, padding: '10px 14px', fontWeight: 800, margin: 2 } as const;
 const TABS = ['Gauges', 'Town Entry', 'Pedestrians', 'Police', 'Traffic', 'Weather', 'Inheritance', 'Intelligence'] as const;
@@ -123,11 +124,11 @@ export function LivingTownPanel() {
           <div aria-label="Invest" style={{ maxHeight: 160, overflowY: 'auto' }}>
             {['Business','Property','DEX','Earning app','Market'].map(r => <p key={r}>💼 {r} — NO_DATA</p>)}
           </div>
-          <h5>📸 Town media</h5>
+          <h5>🌎 {scan(PILOT.place).connected}/30</h5>{dashboard(PILOT.place).map(c=><p key={c.id}>{c.icon} {c.label} · {c.status} · {c.source}</p>)}<h5>📸 Town media</h5>
           {mediaByCategory({name:'Bronx',admin1:'NY',country:'United States',cc:'US',lat:40.8448,lon:-73.8648,kind:'CITY',radiusKm:5}).map(g=>(
             <div key={g.category}><strong>{g.category}</strong>{g.rows.map(r=>(
               <p key={r.id}><a href={r.url} target="_blank" rel="noreferrer">{r.label}</a> · {r.truth} · {r.attribution}</p>))}</div>))}
-          <p>Empty = NO_DATA. Official channels NOT_CONNECTED.</p>
+          <p>NO_DATA.</p>
           </div>}
       </div>
       <div role="status" aria-label="Living world log">
