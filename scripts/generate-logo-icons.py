@@ -385,8 +385,8 @@ def write_base64_source(imgs):
 
 
 def write_geometry_ts():
-    land = "\n".join(
-        "  'M" + " L".join(f"{x:g} {y:g}" for x, y in poly) + " Z',"
+    land = "|".join(
+        "M" + " ".join(f"{round(x)} {round(y)}" for x, y in poly) + "Z"
         for poly in LAND)
     specks = "\n".join(
         f"  [{x}, {y}, {r}, '{col}']," for x, y, r, col in SPECKS)
@@ -395,9 +395,7 @@ def write_geometry_ts():
  * js/data/world-map.js, orthographic lon -18 / lat 20) and the
  * little different-colour twinkling stars, in 512 space, shared
  * by the logo globe and the Crypto Globe (one unified mark). */
-export const MTI6_GLOBE_LAND_PATHS: string[] = [
-{land}
-];
+export const MTI6_GLOBE_LAND_PATHS: string[] = '{land}'.split('|');
 export const MTI6_GLOBE_SPECKS: Array<[number, number, number, string]> = [
 {specks}
 ];

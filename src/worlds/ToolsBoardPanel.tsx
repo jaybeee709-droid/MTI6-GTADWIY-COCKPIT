@@ -22,7 +22,8 @@ import { getDecisionLog, summary } from '../tool-router';
 import {
   confirmStarGrants, revokeStarGrants, starGrantState,
 } from '../tool-router-grants';
-import { SPACE_BG } from './CryptoWorld';
+import { SPACE_BG } from '../space-bg';
+import { TRIBES, ASSIGNMENTS, planEquipment, type Assignment, type EquipMode } from '../universal-capability';
 
 const CONNECTED_STYLE: Record<ToolEquipment['connected'], string> = {
   WIRED: 'border-[#00B7FF]/40 bg-[#00B7FF]/10 text-[#00B7FF]',
@@ -41,6 +42,10 @@ export function ToolsBoardPanel() {
   const grantState = useMemo(() => starGrantState(), [tick]);
   const [grantMsg, setGrantMsg] = useState('');
   const [sel, setSel] = useState<ToolEquipment | null>(null);
+  const [bot, setBot] = useState<string>('JOSEPH');
+  const [assign, setAssign] = useState<Assignment>('research');
+  const [mode, setMode] = useState<EquipMode>('AUTOMATIC');
+  const plan = planEquipment(bot, assign, mode);
 
   return (
     <div className="rounded-xl border border-[#8B5CFF]/25 p-4 space-y-4" style={SPACE_BG}>
@@ -51,7 +56,7 @@ export function ToolsBoardPanel() {
         </div>
         <div className="flex items-center gap-2 font-mono text-[10px] text-white/60">
           <ShieldCheck className="h-3.5 w-3.5 text-[#00B7FF]" />
-          <span>REGISTRATION ≠ AUTHORIZATION — GRANT NULL RUNS NOTHING</span>
+          <span>GRANT NULL RUNS NOTHING</span>
         </div>
       </div>
 
@@ -62,6 +67,15 @@ export function ToolsBoardPanel() {
         Capability comes from the router, not identity; roles are assignments only.
       </p>
 
+      <div className="rounded-lg border border-[#00B7FF]/40 bg-[#0b0b12] p-3 font-mono text-[11px] text-white/75">
+        <div className="text-xs font-semibold text-[#00B7FF]">UNIVERSAL CAPABILITY · ANY BOT · ANY AUTHORIZED ASSIGNMENT</div>
+        <div>Preference, never lock.</div>
+        <div className="mt-2 flex flex-wrap gap-1">{['STAR',...TRIBES].map(b=><button key={b} type="button" onClick={()=>setBot(b)} className="min-h-[44px] rounded border border-white/20 px-2" style={bot===b?{background:'#00B7FF',color:'#000'}:{}}>{b}</button>)}</div>
+        <div className="mt-2 flex flex-wrap gap-1">{ASSIGNMENTS.map(a=><button key={a} type="button" onClick={()=>setAssign(a)} className="min-h-[44px] rounded border border-white/20 px-2" style={assign===a?{background:'#8B5CFF',color:'#fff'}:{}}>{a}</button>)}</div>
+        <div className="mt-2 flex flex-wrap gap-1">{(['AUTOMATIC','MANUAL','STAR_COORDINATED'] as EquipMode[]).map(m=><button key={m} type="button" onClick={()=>setMode(m)} className="min-h-[44px] rounded border border-white/20 px-2" style={mode===m?{background:'#FFB020',color:'#000'}:{}}>{m}</button>)}</div>
+        <div className="mt-2">{plan.bot} → {plan.assignment} · {plan.crossTribe?'CROSS-TRIBE OK':'PREFERRED'} · {plan.status} · equip: {plan.tools.join(', ')}</div>
+        <div className="text-white/50">{plan.note}</div>
+      </div>
       <div className="space-y-2">
         {equipment.map((e) => (
           <button
@@ -95,8 +109,7 @@ export function ToolsBoardPanel() {
           <div>connected {sel.connected} · disabled {String(sel.disabled)} · permissions {sel.permissions.join(', ')}</div>
           <div>cost {sel.cost} · reliability {sel.reliability} · risk {sel.risk}</div>
           <div className="text-white/50">
-            Reliability and risk come only from recorded probe evidence; UNKNOWN is never a score
-            and never zero.
+            UNKNOWN never zero.
           </div>
         </div>
       )}

@@ -108,7 +108,7 @@ check('shared globe mark: same colours/geometry, centred label default on',
   mark.includes('fontSize="25"') && mark.includes('twinkling stars') &&
   mark.includes('mti6-twinkle') && mark.includes('prefers-reduced-motion') &&
   mark.includes('MTI6_GLOBE_LAND_PATHS') && mark.includes('MTI6_GLOBE_SPECKS') &&
-  (geom.match(/'M[\d.]+ [\d.]+ L/g) || []).length >= 100 &&
+  (geom.match(/M[\d.]+ [\d.]+ /g) || []).length >= 100 &&
   ['#8B5CFF', '#32D74B', '#00F0FF', '#2E7CFF'].every((c) => geom.includes(c)) &&
   /showLabel = true/.test(mark) && mark.includes('MTI6 GTADWIY') &&
   !/ff5050/i.test(mark));

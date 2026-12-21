@@ -1,0 +1,18 @@
+import{loadBundled,makeChecks,finish}from'./workforce-test-helpers.mjs';
+let f=0;globalThis.fetch=()=>{f++;throw new Error('TRIPWIRE')};
+const{check,report}=makeChecks('universal-capability');
+const m=await loadBundled('src/universal-capability.ts','universal-capability');
+check('12 tribes',m.TRIBES.length===12);
+check('any bot any assignment',m.TRIBES.every(t=>m.ASSIGNMENTS.every(a=>m.planEquipment(t,a).tools.length>0)));
+check('joseph research cross-tribe',m.planEquipment('JOSEPH','research').crossTribe===true);
+check('dan alias manasseh',m.planEquipment('DAN','earning').bot==='MANASSEH');
+check('finance prepare only',m.planEquipment('JUDAH','finance-prepare').status==='PREPARE_ONLY');
+check('manual mode tools',m.planEquipment('GAD','research','MANUAL',['search']).tools.join()==='search');
+check('star coordinated',m.planEquipment('LEVI','business','STAR_COORDINATED').mode==='STAR_COORDINATED');
+check('10 steps',m.EQUIP_STEPS.length===10);
+check('validate clean',m.validateUniversal().length===0);
+check('can execute false',m.UNIVERSAL_CAN_EXECUTE===false);
+check('no fetch',f===0);
+check('23 categories covered',Object.keys(m.CATEGORY_COVERAGE).length===23);
+check('7 angels',m.ANGELS.length===7);
+finish(report);
