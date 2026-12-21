@@ -10,7 +10,7 @@
 export const CESIUM_YAHAWAH_CAN_EXECUTE=false as const;
 export const ACCOUNT_POLICY={accountsAllowed:1,duplicateAccountsForQuota:false,
  strategy:'single-account-quota-governor-plus-fallback',
- note:'One ion account; quota out = fallback'} as const;
+ note:''} as const;
 export type Badge='CONNECTED'|'QUOTA-LIMITED'|'OFFLINE'|'NO_DATA';
 /* Surfaces sharing the one engine; earnings:* isolated from crypto. */
 export const ENGINE_SURFACES=['WORLD_GLOBE','ULTRA_HD_MAP','EARNINGS','CRYPTO','FREE_ROAM','STORY_TIME'] as const;
@@ -21,9 +21,9 @@ export const canAccessNamespace=(actor:string,ns:string)=>actor==='OWNER'||actor
 /* 3D/HD/Ultra HD on every map. Ultra HD opt-in protects quota. */
 export interface Tier{id:string;label:string;sse:number;dynamic:boolean;google:boolean;hideGlobe:boolean;note:string}
 export const QUALITY_TIERS:Tier[]=[
- {id:'3D',label:'🌐 3D',sse:16,dynamic:false,google:false,hideGlobe:false,note:'DEFAULT Sentinel-2+Terrain+OSM · 0 Google'},
- {id:'HD',label:'🛰️ HD',sse:8,dynamic:false,google:false,hideGlobe:false,note:'+World Bathymetry+GIBS overlays+atmosphere'},
- {id:'ULTRA_HD',label:'🔥 ULTRA HD',sse:3,dynamic:true,google:true,hideGlobe:true,note:'OPT-IN Google 3D Tiles, globe hidden, +glTF/3DGS'}];
+ {id:'3D',label:'🌐 3D',sse:16,dynamic:false,google:false,hideGlobe:false,note:''},
+ {id:'HD',label:'🛰️ HD',sse:8,dynamic:false,google:false,hideGlobe:false,note:''},
+ {id:'ULTRA_HD',label:'🔥 ULTRA HD',sse:3,dynamic:true,google:true,hideGlobe:true,note:''}];
 export const tierById=(id:string)=>QUALITY_TIERS.find(t=>t.id===id)??QUALITY_TIERS[0];
 /* Quota governor: local estimate, never provider truth. */
 export const QUOTA={googleRootMonth:1000,streamGbMonth:15,imagerySessionsMonth:1000,storageGb:10,dailySoftCap:20,warn:.7,critical:.9} as const;
@@ -95,7 +95,7 @@ export const MODEL_SLOTS=MROWS.map(r=>{const[id,label,format,maxMbPhone,license]
   note:'Empty owner/CC0 slot'};});
 export const validateModelSlot=(mb:number,license:string,phone=true)=>
  license==='UNKNOWN'||license==='BLOCKED'?'BLOCKED_LICENSE':mb>(phone?25:100)?'TOO_BIG':'OK';
-export const CESIUM_RULES=['Free: CesiumJS+ion Community+GIBS+CC0 glTF','Ultra HD never auto-loads','Google tiles never cached offline','Google active ⇒ globe hidden','Quota LOCAL_ESTIMATE','glTF/3DGS for eye-level close-up','People/vehicles = entity layer','Attribution visible'] as const;
+export const CESIUM_RULES=['','Ultra never auto-loads; Google never cached','','Google active ⇒ globe hidden','Quota LOCAL_ESTIMATE','','People/vehicles = entity layer','Attribution visible'] as const;
 export function cesiumViolations():string[]{const v:string[]=[];
  if(ENGINE.flat2d)v.push('flat2d');if(ACCOUNT_POLICY.duplicateAccountsForQuota)v.push('dup-accounts');
  if(tierById('3D').google)v.push('default-google');if(!tierById('ULTRA_HD').hideGlobe)v.push('hide-globe');
@@ -108,30 +108,30 @@ export function cesiumViolations():string[]{const v:string[]=[];
 const PROWS=[
 'esri|Esri Imagery|imagery|KEYLESS|osm>NO_DATA',
 'osm|OSM raster/roads|imagery|KEYLESS|natural-earth>NO_DATA',
-'openfreemap|OpenFreeMap styles|imagery|KEYLESS|osm>NO_DATA',
-'protomaps|Protomaps PMTiles|imagery|SLOT|osm>NO_DATA',
+'openfreemap|OpenFreeMap|imagery|KEYLESS|osm>NO_DATA',
+'protomaps|Protomaps|imagery|SLOT|osm>NO_DATA',
 'eox|EOX Sentinel-2|imagery|KEYLESS|gibs>NO_DATA',
 'gibs|NASA GIBS WMTS|satellite|KEYLESS|blue-marble>NO_DATA',
-'usgs|USGS imagery/NAIP|imagery|SLOT|esri>NO_DATA',
-'copernicus|Copernicus Sentinel|satellite|SLOT|gibs>NO_DATA',
+'usgs|USGS|imagery|SLOT|esri>NO_DATA',
+'copernicus|Copernicus|satellite|SLOT|gibs>NO_DATA',
 'ion-terrain|Cesium Terrain|terrain|ION1|aws-terrain>ellipsoid>NO_DATA',
 'aws-terrain|AWS Terrain Tiles|terrain|KEYLESS|ellipsoid>NO_DATA',
-'ellipsoid|Ellipsoid (no terrain)|terrain|LOCAL|NO_DATA',
+'ellipsoid|Ellipsoid|terrain|LOCAL|NO_DATA',
 'ion-bathy|Cesium Bathymetry|water|ION1|gebco>NO_DATA',
 'gebco|GEBCO bathymetry|water|SLOT|NO_DATA',
-'ion-osm-bldg|Cesium OSM Buildings|buildings|ION1|overture>NO_DATA',
+'ion-osm-bldg|OSM Buildings|buildings|ION1|overture>NO_DATA',
 'overture|Overture|buildings|KEYLESS|osm>NO_DATA',
 'ms-footprints|MS footprints|buildings|SLOT|overture>NO_DATA',
 'natural-earth|Natural Earth|labels|KEYLESS|NO_DATA',
 'google-3d|Google 3D Tiles|3d|ION1|ion-osm-bldg>NO_DATA',
-'sentinel-ion|Sentinel-2 (ion)|imagery|ION1|eox>gibs>NO_DATA',
+'sentinel-ion|Sentinel-2|imagery|ION1|eox>gibs>NO_DATA',
 'cc0-gltf|CC0 glTF|models|KEYLESS|NO_DATA',
 'reearth|ReEarth|terrain|SLOT|aws-terrain>NO_DATA',
-'nowcoast|NOAA nowCOAST|weather|KEYLESS|gibs>NO_DATA',
-'quakes|USGS earthquakes|hazards|KEYLESS|NO_DATA',
+'nowcoast|nowCOAST|weather|KEYLESS|gibs>NO_DATA',
+'quakes|Quakes|hazards|KEYLESS|NO_DATA',
 'panoramax|Panoramax|street|KEYLESS|NO_DATA',
-'photon|Photon geocoding|search|KEYLESS|NO_DATA',
-'valhalla|Valhalla routing|routing|SLOT|NO_DATA'];
+'photon|Photon|search|KEYLESS|NO_DATA',
+'valhalla|Valhalla|routing|SLOT|NO_DATA'];
 export interface ProviderLayer{id:string;label:string;kind:string;access:string;fallback:string}
 export const FREE_PROVIDER_LAYERS:ProviderLayer[]=PROWS.map(r=>{const[id,label,kind,access,fallback]=r.split('|');return{id,label,kind,access,fallback};});
 export const providerFallback=(id:string)=>FREE_PROVIDER_LAYERS.find(l=>l.id===id)?.fallback??'NO_DATA';

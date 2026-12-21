@@ -6,7 +6,7 @@ import {
 } from './live-connections';
 import { CONNECTION_ENCYCLOPEDIA, ENCYCLOPEDIA_DOMAINS, searchEncyclopedia } from './connection-encyclopedia';
 import { WIRELESS_CATEGORIES, WIRELESS_LABELS, selectWireless } from './wireless-encyclopedia';
-import { ROTATION_FUNCTIONS, FREE_API_CATALOG, governorDecision, governorRegistry, loadRotation, saveRotation, recordUse, recordLimitHit, type RotationState } from './api-rotation';
+import { ROTATION_FUNCTIONS, FREE_API_CATALOG, LIVE_TOWN_APIS, governorDecision, governorRegistry, loadRotation, saveRotation, recordUse, recordLimitHit, type RotationState } from './api-rotation';
 import { UNIVERSAL_FAMILIES, UNIVERSAL_FILTERS, selectUniversal, universalCounts, WIRELESS_KEYLESS_WIRED, WIRELESS_SIGNUP_QUEUE, KEYLESS_CATALOGS, ACCESS_LABELS, STATUS_LABELS } from './universal-connection-encyclopedia';
 import { INFRA_CANDIDATES, infraCandidateCounts } from './infra-candidates';
 
@@ -25,6 +25,8 @@ const card: React.CSSProperties = {
 const grid: React.CSSProperties = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))', gap: 12 };
 const h3: React.CSSProperties = { fontSize: 20, fontWeight: 900, margin: '20px 0 4px' };
 const sel: React.CSSProperties = { minHeight: 56, borderRadius: 12, fontSize: 16, background: '#111', color: '#fff' };
+const mono=(color:string):React.CSSProperties=>({fontFamily:'monospace',fontSize:11,color});
+const p15:React.CSSProperties={margin:'6px 0',fontSize:15};
 const stateColor = (s: string) => s === 'LIVE' ? '#00B7FF' : s === 'ERROR' ? '#FFB020' : '#B8B8B8';
 
 export function LiveConnectionsPanel() {
@@ -39,8 +41,7 @@ export function LiveConnectionsPanel() {
   const [rotFn,setRotFn]=useState(ROTATION_FUNCTIONS[0].id);
   const [rot,setRot]=useState<RotationState>(()=>loadRotation());
   const rotGov=governorDecision(ROTATION_FUNCTIONS.find(f=>f.id===rotFn)??ROTATION_FUNCTIONS[0],rot,new Date());
-  const rotChoice=rotGov.choice; const rotReg=governorRegistry(rot,new Date());
-  const rotCounts={functions:ROTATION_FUNCTIONS.length,providers:ROTATION_FUNCTIONS.reduce((n,f)=>n+f.providers.length,0),minProvidersPerFunction:Math.min(...ROTATION_FUNCTIONS.map(f=>f.providers.length))};
+  const rotChoice=rotGov.choice;
   const rotAct=(fn:(st:RotationState)=>RotationState)=>{const next=fn(rot);setRot(next);saveRotation(next);};
   const [ucF,setUcF]=useState('ALL'); const [ucFam,setUcFam]=useState('All'); const uc=selectUniversal(ucF,ucFam); const ucc=universalCounts();
 
@@ -64,14 +65,14 @@ export function LiveConnectionsPanel() {
           if (v) setSock(s => ({ ...s, [id]: { state: 'LIVE', value: v, at: new Date().toISOString() } }));
         } catch { /* non-JSON keepalive ignored, never guessed */ }
       };
-      ws.onerror = () => setSock(s => ({ ...s, [id]: { state: 'ERROR', value: 'Socket error — NO_DATA, tap to retry', at: null } }));
+      ws.onerror = () => setSock(s => ({ ...s, [id]: { state: 'ERROR', value: 'Socket error — NO_DATA', at: null } }));
       ws.onclose = () => {
         delete refs.current[id];
         setSock(s => s[id]?.state === 'OFF' ? s
-          : { ...s, [id]: { state: 'NO_DATA', value: 'Socket closed — last value not claimed live', at: s[id]?.at ?? null } });
+          : { ...s, [id]: { state: 'NO_DATA', value: 'Socket closed — not live', at: s[id]?.at ?? null } });
       };
     } catch {
-      setSock(s => ({ ...s, [id]: { state: 'ERROR', value: 'Could not open socket — NO_DATA', at: null } }));
+      setSock(s => ({ ...s, [id]: { state: 'ERROR', value: 'Socket failed — NO_DATA', at: null } }));
     }
   };
   useEffect(() => () => { Object.values(refs.current).forEach(ws => { try { ws.close(); } catch { /* noop */ } }); }, []);
@@ -104,7 +105,7 @@ export function LiveConnectionsPanel() {
         })}
       </div>
 
-      <h3 style={{ fontSize: 20, fontWeight: 900, margin: '20px 0 4px' }}>🪙 DEX Live — search, trending, yields</h3>
+      <h3 style={{ fontSize: 20, fontWeight: 900, margin: '20px 0 4px' }}>🪙 DEX Live</h3>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
         <input value={q} onChange={e => setQ(e.target.value)} placeholder="Token name or address…"
           aria-label="Search DEX token"
@@ -129,7 +130,7 @@ export function LiveConnectionsPanel() {
         </article>
       )}
 
-      <h3 style={{ fontSize: 20, fontWeight: 900, margin: '20px 0 4px' }}>🧭 Every screen — its function + live source</h3>
+      <h3 style={{ fontSize: 20, fontWeight: 900, margin: '20px 0 4px' }}>🧭 Every screen + live source</h3>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))', gap: 12 }}>
         {SCREEN_FUNCTIONS.map(s => (
           <article key={s.id} style={card}>
@@ -144,7 +145,7 @@ export function LiveConnectionsPanel() {
         ))}
       </div>
 
-      <h3 style={{ fontSize: 20, fontWeight: 900, margin: '20px 0 4px' }}>🏗️ Infrastructure inventory</h3>
+      <h3 style={{ fontSize: 20, fontWeight: 900, margin: '20px 0 4px' }}>🏗️ Infra inventory</h3>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))', gap: 12 }}>
         {INFRA_INVENTORY.map(i => (
           <article key={i.name} style={card}>
@@ -160,7 +161,7 @@ export function LiveConnectionsPanel() {
         ))}
       </div>
 
-      <h3 style={{ fontSize: 20, fontWeight: 900, margin: '20px 0 4px' }}>🛒 APIs to get — free route, no credit card</h3>
+      <h3 style={{ fontSize: 20, fontWeight: 900, margin: '20px 0 4px' }}>🛒 APIs to get — free, no card</h3>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))', gap: 12 }}>
         {API_SHOPPING_LIST.map(a => (
           <article key={a.name} style={card}>
@@ -174,65 +175,64 @@ export function LiveConnectionsPanel() {
           </article>
         ))}
       </div>
-      <h3 style={h3}>📚 Master Connection Encyclopedia — 140 categories</h3>
-      <input aria-label="Search connection encyclopedia" value={encQ} onChange={e=>setEncQ(e.target.value)} placeholder="Search domain, category, provider…" style={{minHeight:56,width:'100%',borderRadius:12,padding:'0 14px',fontSize:16,background:'#111',color:'#fff',border:'1px solid #00B7FF'}} />
+      <h3 style={h3}>📚 Connections — 140</h3>
+      <input aria-label="Search" value={encQ} onChange={e=>setEncQ(e.target.value)} placeholder="Search…" style={{minHeight:56,width:'100%',borderRadius:12,padding:'0 14px',fontSize:16,background:'#111',color:'#fff',border:'1px solid #00B7FF'}} />
       <div style={grid}>
         {enc.map(c=>(<article key={c.id} style={card}><strong>{c.id} {c.domain} — {c.category}</strong>
-          <div style={{fontFamily:'monospace',fontSize:11,color:'#FFB020'}}>{c.status}</div>
-          <p style={{margin:'6px 0',fontSize:15}}>Provider: {c.provider}<br/>Fallback: {c.fallback}<br/>Say: “{c.starCommand}”</p></article>))}
+          <div style={mono('#FFB020')}>{c.status}</div>
+          <p style={p15}>Provider: {c.provider}<br/>Fallback: {c.fallback}<br/>Say: “{c.starCommand}”</p></article>))}
       </div>
-      <h3 style={h3}>📶 Wireless Encyclopedia — 180 entries</h3>
+      <h3 style={h3}>📶 Wireless — 180</h3>
       <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
         <select aria-label="Wireless category" value={wlCat} onChange={e=>setWlCat(e.target.value)} style={sel}><option>All</option>{WIRELESS_CATEGORIES.map(c=><option key={c}>{c}</option>)}</select>
         <select aria-label="Wireless label" value={wlLab} onChange={e=>setWlLab(e.target.value)} style={sel}><option>All</option>{WIRELESS_LABELS.map(c=><option key={c}>{c}</option>)}</select>
       </div>
       <div style={grid}>
         {wl.slice(0,24).map(e=>(<article key={e.id} style={card}><strong>{e.id} {e.category} — {e.label}</strong>
-          <div style={{fontFamily:'monospace',fontSize:11,color:'#FFB020'}}>{e.status}</div>
-          <p style={{margin:'6px 0',fontSize:15}}>{e.summary}<br/>Say: “{e.starCommand}”</p></article>))}
+          <div style={mono('#FFB020')}>{e.status}</div>
+          <p style={p15}>{e.summary}<br/>Say: “{e.starCommand}”</p></article>))}
       </div>
-      <h3 style={h3}>🌐 Universal — 24 families</h3>
+      <h3 style={h3}>🌐 Universal — 24</h3>
       <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
         {UNIVERSAL_FILTERS.map(f=>(<button key={f} type="button" style={btn(ucF===f)} onClick={()=>setUcF(f)}>{f}</button>))}
         <select aria-label="Universal family" value={ucFam} onChange={e=>setUcFam(e.target.value)} style={sel}><option>All</option>{UNIVERSAL_FAMILIES.map(c=><option key={c}>{c}</option>)}</select>
       </div>
       <div style={grid}>
         {uc.slice(0,24).map(e=>(<article key={e.id} style={card}><strong>{e.id} {e.family} — {e.subcategory}</strong>
-          <div style={{fontFamily:'monospace',fontSize:11,color:'#FFB020'}}>{e.type} · {ACCESS_LABELS[e.access]} · {STATUS_LABELS[e.status]}</div>
-          <p style={{margin:'6px 0',fontSize:15}}>{e.providers}<br/>Fallback: {e.fallback}<br/>{e.assignment}</p></article>))}
+          <div style={mono('#FFB020')}>{e.type} · {ACCESS_LABELS[e.access]} · {STATUS_LABELS[e.status]}</div>
+          <p style={p15}>{e.providers}<br/>Fallback: {e.fallback}<br/>{e.assignment}</p></article>))}
       </div>
-      <h3 style={h3}>🔌 RPC/Sockets/Tech/Data/GitHub keyless</h3>
+      <h3 style={h3}>🔌 RPC/Sockets/Data keyless</h3>
       <div style={grid}>
         {KEYLESS_CATALOGS.map(a=>(<article key={a.area} style={card}><strong>{a.area}</strong>
-          <div style={{fontFamily:'monospace',fontSize:11,color:a.route==='FREE_NO_KEY'?'#32D74B':'#00B7FF'}}>{a.route}</div>
-          <p style={{margin:'6px 0',fontSize:15}}>{a.items}</p></article>))}
+          <div style={mono(a.route==='FREE_NO_KEY'?'#32D74B':'#00B7FF')}>{a.route}</div>
+          <p style={p15}>{a.items}</p></article>))}
       </div>
-      <h3 style={h3}>📶 Wireless APIs keyless + sign-up</h3>
-      <p style={{color:'#B8B8B8',marginTop:0}}>{ucc.keylessWired} keyless wired · {ucc.signupQueue} sign-ups queued, free/no-card, your tap.</p>
+      <h3 style={h3}>📶 Wireless APIs</h3>
+      <p style={{color:'#B8B8B8',marginTop:0}}>{ucc.keylessWired} keyless · {ucc.signupQueue} sign-ups queued.</p>
       <div style={grid}>
         {WIRELESS_KEYLESS_WIRED.map(a=>(<article key={a.name} style={card}><strong>{a.name}</strong>
-          <div style={{fontFamily:'monospace',fontSize:11,color:'#32D74B'}}>{ACCESS_LABELS[a.route]??a.route} · WIRED</div>
+          <div style={mono('#32D74B')}>{ACCESS_LABELS[a.route]??a.route} · WIRED</div>
           </article>))}
         {WIRELESS_SIGNUP_QUEUE.map(a=>(<article key={a.name} style={card}><strong>{a.name}</strong>
-          <div style={{fontFamily:'monospace',fontSize:11,color:'#00B7FF'}}>SIGN-UP QUEUE</div>
-          <p style={{margin:'6px 0',fontSize:15}}><span style={{color:'#9aa4b2',fontSize:12}}>owner tap</span></p></article>))}
+          <div style={mono('#00B7FF')}>QUEUED</div>
+</article>))}
       </div>
-      <h3 style={h3}>🔄 API Rotation — 3+ per function</h3>
-      <p style={{color:'#B8B8B8',marginTop:0}}>{FREE_API_CATALOG.length} free APIs ({FREE_API_CATALOG.filter(a=>a.keyless).length} keyless wired, keys owner-tap) · {rotCounts.functions} functions · {rotCounts.providers} APIs · min {rotCounts.minProvidersPerFunction} each · month÷days, day70/night30</p>
+      <h3 style={h3}>🔄 API Rotation</h3>
+      <p style={{color:'#B8B8B8',marginTop:0}}>{FREE_API_CATALOG.length+LIVE_TOWN_APIS.length} APIs · {LIVE_TOWN_APIS.length} town · NO TRACKING ({FREE_API_CATALOG.filter(a=>a.keyless).length} keyless, keys owner-tap) · {ROTATION_FUNCTIONS.length} functions</p>
       <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
         <select aria-label="Rotation function" value={rotFn} onChange={e=>setRotFn(e.target.value)} style={sel}>
           {ROTATION_FUNCTIONS.map(f=><option key={f.id} value={f.id}>{f.label} ({f.providers.length})</option>)}
         </select>
-        {rotChoice.chosen&&<button type="button" style={btn(true)} onClick={()=>rotAct(st=>recordUse(st,rotChoice.chosen!.provider.id,new Date()))}>Record use: {rotChoice.chosen.provider.name}</button>}
-        {rotChoice.chosen&&<button type="button" style={btn()} onClick={()=>rotAct(st=>recordLimitHit(st,rotChoice.chosen!.provider.id,new Date()))}>Limit hit → next</button>}
+        {rotChoice.chosen&&<button type="button" style={btn(true)} onClick={()=>rotAct(st=>recordUse(st,rotChoice.chosen!.provider.id,new Date()))}>Use: {rotChoice.chosen.provider.name}</button>}
+        {rotChoice.chosen&&<button type="button" style={btn()} onClick={()=>rotAct(st=>recordLimitHit(st,rotChoice.chosen!.provider.id,new Date()))}>Limit → next</button>}
       </div>
-      <p style={{fontSize:16}}>{rotChoice.period} · Governor <strong>{rotGov.level}</strong> → {rotGov.action} · Chosen: <strong>{rotChoice.chosen?rotChoice.chosen.provider.name:'NO_DATA — none eligible'}</strong><br/>
-      <span style={{color:'#B8B8B8',fontSize:14}}>N{rotReg.normal} W{rotReg.watch} R{rotReg.rotate} C{rotReg.critical} E{rotReg.exhausted} U{rotReg.unknown}</span></p>
+      <p style={{fontSize:16}}>{rotChoice.period} · Governor <strong>{rotGov.level}</strong> → {rotGov.action} · Chosen: <strong>{rotChoice.chosen?rotChoice.chosen.provider.name:'NO_DATA'}</strong></p>
       <div style={grid}>
         {rotChoice.budgets.map(b=>(<article key={b.provider.id} style={{...card,borderColor:rotChoice.chosen?.provider.id===b.provider.id?'#32D74B':undefined}}>
           <strong>{b.provider.name}</strong>
-          <div style={{fontFamily:'monospace',fontSize:11,color:b.eligible?'#32D74B':'#FFB020'}}>{b.provider.status} · {b.reason}</div>
-          <p style={{margin:'6px 0',fontSize:15}}>Cap min/day/mo {b.provider.perMinute??'?'} / {b.provider.perDay??'?'} / {b.provider.perMonth??'?'} (?=UNKNOWN)<br/>
+          <div style={mono(b.eligible?'#32D74B':'#FFB020')}>{b.provider.status} · {b.reason}</div>
+          <p style={p15}>Cap m/d/mo {b.provider.perMinute??'?'} / {b.provider.perDay??'?'} / {b.provider.perMonth??'?'} (?=?)<br/>
           Used mo {b.usedMonth} · {rotChoice.period.toLowerCase()} {b.usedPeriod} · mo left {b.monthRemaining==null?'?':Math.floor(b.monthRemaining)}<br/>
           Today {b.todayAllowance==null?'?':b.todayAllowance.toFixed(1)} · {rotChoice.period} {b.periodAllowance==null?'?':b.periodAllowance.toFixed(1)} · left {b.periodRemaining==null?'?':b.periodRemaining.toFixed(1)} · {b.daysLeftInMonth}d left</p>
         </article>))}
@@ -240,8 +240,8 @@ export function LiveConnectionsPanel() {
       <h3 style={h3}>🧩 Infrastructure candidates</h3>
       <div style={grid}>
         {INFRA_CANDIDATES.map(c=>(<article key={c.id} style={card}><strong>{c.name}</strong>
-          <div style={{fontFamily:'monospace',fontSize:11,color:'#FFB020'}}>{c.priority} · {c.status}</div>
-          <p style={{margin:'6px 0',fontSize:15}}>{c.role}<br/><span style={{color:'#9aa4b2',fontSize:13}}>{c.access}<br/>Next: {c.next}</span></p></article>))}
+          <div style={mono('#FFB020')}>{c.priority} · {c.status}</div>
+          <p style={p15}>{c.role}<br/><span style={{color:'#9aa4b2',fontSize:13}}>{c.access}<br/>Next: {c.next}</span></p></article>))}
       </div>
     </div>
   );

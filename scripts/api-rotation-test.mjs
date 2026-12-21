@@ -101,7 +101,12 @@ check('governor no-provider is honest NO_PROVIDER/EXHAUSTED',
   m.governorDecision(spot, cool, day).action === 'NO_PROVIDER'
   && m.governorDecision(spot, cool, day).level === 'EXHAUSTED');
 
-check('35 free APIs: 33 keyless wired, 2 owner-tap',m.FREE_API_CATALOG.length===35&&m.FREE_API_CATALOG.filter(a=>a.keyless).length===33&&m.FREE_API_CATALOG.filter(a=>a.ownerTap).length===2);
+check('64 free APIs merged: 50 keyless wired, 14 owner-tap',m.FREE_API_CATALOG.length===64&&m.FREE_API_CATALOG.filter(a=>a.keyless).length===50&&m.FREE_API_CATALOG.filter(a=>a.ownerTap).length===14&&new Set(m.FREE_API_CATALOG.map(a=>a.id)).size===64);
+check('batch30: 30 APIs 6 categories, 18 keyless probes, 12 owner-tap',m.FREE_API_BATCH30.length===30&&m.FREE_API_BATCH30.every(Boolean)&&m.BATCH30_PROBES.length===18&&m.FREE_API_BATCH30.filter(a=>a.ownerTap).length===12&&['sports','media','space','monitor','qr-sec'].every(c=>m.FREE_API_BATCH30.some(a=>a.fn===c)));
+check('ankr/quicknode/helius owner-tap never keyless-chosen',m.FREE_API_BATCH30.filter(a=>['ankr','quicknode','helius'].includes(a.id)).every(a=>a.ownerTap));
 check('25 keyless probes rotation backoff',m.KEYLESS_PROBES.length===25&&m.backoffMs(0)===1000&&m.backoffMs(10)===60000&&m.nextProbe(m.KEYLESS_PROBES[24].id).id===m.KEYLESS_PROBES[0].id);
-check('JSON registry all APIs structured',m.API_REGISTRY_JSON.length===35&&m.API_REGISTRY_JSON.every(a=>a.category&&a.baseUrl.startsWith('https://')&&a.authType&&a.fallbackOrder>=1));
+check('JSON registry all APIs structured, server keys flagged',m.API_REGISTRY_JSON.length===88&&m.API_REGISTRY_JSON.every(a=>a.category&&a.baseUrl.startsWith('https://')&&a.authType&&a.fallbackOrder>=1)&&m.API_REGISTRY_JSON.filter(a=>a.authType==='api-key-owner-tap-server').length===8&&m.API_REGISTRY_JSON.every(a=>!/[!@#$%^&*~+]$/.test(a.baseUrl))&&m.FREE_API_CATALOG.find(a=>a.id==='tvmaze').host==='api.tvmaze.com');
+check('new rotation functions 5x5 providers, monitoring honest no-provider',m.ROTATION_FUNCTIONS.length===21&&m.ROTATION_FUNCTIONS.slice(16).every(f=>f.providers.length===5)&&m.governorDecision(m.ROTATION_FUNCTIONS.find(f=>f.id==='monitoring'),{},day).action==='NO_PROVIDER');
+check('24 social/camera/traffic/wireless, no tracking',m.LIVE_TOWN_APIS.length===24&&m.LIVE_TOWN_APIS.every(a=>a.privacy==='NO_TRACKING')&&m.API_REGISTRY_JSON.slice(64).every(a=>a.baseUrl.startsWith('https://')));
+check('Road511 trial reference, keys owner-tap',m.LIVE_TOWN_APIS.find(a=>a.id==='road511').status==='REFERENCE'&&['youtube','511ny','openaq'].every(id=>m.LIVE_TOWN_APIS.find(a=>a.id===id).status==='SIGNUP_QUEUE'));
 finish(report);

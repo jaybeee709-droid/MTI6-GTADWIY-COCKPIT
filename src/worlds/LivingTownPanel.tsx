@@ -13,6 +13,7 @@ const TABS = ['Gauges', 'Town Entry', 'Pedestrians', 'Police', 'Traffic', 'Weath
 export function LivingTownPanel() {
   const [s, setS] = useState<TownState>(() => loadTown());
   const [tab, setTab] = useState<(typeof TABS)[number]>('Gauges');
+  const [ap, setAp] = useState('');
   useEffect(() => { saveTown(s); }, [s]);
   const town = TOWNS.find((t) => t.id === s.townId) ?? TOWNS[0];
   const say = (line: string, patch: Partial<TownState> = {}) =>
@@ -43,7 +44,7 @@ export function LivingTownPanel() {
               <div style={{ width: `${v}%`, height: '100%', background: v < 55 ? '#00B7FF' : v < 80 ? '#FFB020' : '#FF453A' }} />
             </div>
           </div>); })}
-        <p>Simulated, not measured. Missing real data = NO_DATA, never shown as a fake zero gauge.</p>
+        <p>Simulated. Missing = NO_DATA.</p>
       </div>}
 
       {tab === 'Town Entry' && <div>
@@ -61,7 +62,7 @@ export function LivingTownPanel() {
         <p>{PEDESTRIAN_RULE}</p>
         <p>Routines: {PEDESTRIAN_ROUTINES.join(' · ')}</p>
         {[0, 1, 2, 3, 4, 5].map((i) => (
-          <button key={i} style={btn} onClick={() => say(pedestrianCard(Date.now() + i * 7919))}>🚶 Pedestrian {i + 1} (click to describe)</button>))}
+          <button key={i} style={btn} onClick={() => say(pedestrianCard(Date.now() + i * 7919))}>🚶 Pedestrian {i + 1}</button>))}
       </div>}
 
       {tab === 'Police' && <div>
@@ -112,6 +113,16 @@ export function LivingTownPanel() {
         <p>{INTELLIGENCE_RULE}</p>
       </div>}
 
+      <div aria-label="Town approach dashboard"><h5>🏘️ Town toggle — Bronx</h5>
+        <button style={btn} onClick={() => setAp('shown')}>Approach</button>
+        {ap === 'shown' && <span><button style={btn} onClick={() => setAp('open')}>📍 Open info</button>
+          <button style={btn} onClick={() => setAp('')}>Bypass</button></span>}
+        {ap === 'open' && <div>
+          <p>Weather·Air·Cameras·311·News·Social·Aircraft·Quakes·Marine·People·Places·Cars</p>
+          <div aria-label="Invest selector" style={{ maxHeight: 160, overflowY: 'auto' }}>
+            {['Business','Property','DEX','Earning app','Market'].map(r => <p key={r}>💼 {r} — NO_DATA</p>)}
+          </div></div>}
+      </div>
       <div role="status" aria-label="Living world log">
         {s.log.slice(0, 4).map((l, i) => <p key={i}>{l}</p>)}
       </div>

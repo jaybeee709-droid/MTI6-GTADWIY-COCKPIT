@@ -233,7 +233,7 @@ export default defineConfig({
       // options measured only -0.3 KB more — not taken.
       safari10: false,
       compress: {
-        passes: 3,
+        passes: 4,
         ecma: 2022,
         pure_getters: true,
         unsafe_arrows: true,
