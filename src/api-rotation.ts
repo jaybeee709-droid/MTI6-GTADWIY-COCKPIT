@@ -239,3 +239,20 @@ export function governorRegistry(state: RotationState, now: Date) {
     normal: byLevel('NORMAL'), watch: byLevel('WATCH'), rotate: byLevel('ROTATE'),
     critical: byLevel('CRITICAL'), exhausted: byLevel('EXHAUSTED'), unknown: byLevel('UNKNOWN') };
 }
+/* 35 free APIs catalog: K=keyless wired, S=owner-tap key queue.
+ * Rotation/quota via providerBudget above; keys never in code. */
+const AROWS='coinbase|spot|K,kraken|spot|K,binance-us|spot|K,dexscreener|dex|K,geckoterminal|dex|K,jupiter|dex|K,defillama|defi|K,mempool|btc|K,blockstream|btc|K,open-meteo|weather|K,nws|weather|K,frankfurter|fx|K,publicnode|rpc|K,drpc|rpc|K,goplus|safety|K,honeypot|safety|K,blockscout|explorer|K,polymarket|prediction|K,usgs|earth|K,nasa-eonet|earth|K,noaa|earth|K,celestrak|space|K,hacker-news|news|K,gdelt|news|K,overpass|geo|K,nominatim|geo|K,photon|geo|K,valhalla|routing|K,panoramax|street|K,nowcoast|weather|K,openfreemap|maps|K,eox|maps|K,gibs|satellite|K,coingecko|spot|S,etherscan|explorer|S';
+export const FREE_API_CATALOG=AROWS.split(',').map(r=>{const[id,fn,st]=r.split('|');return{id,fn,status:STATUS[st],keyless:st==='K',ownerTap:st==='S'};});
+/* 25 keyless APIs probe/wire: rotation + exponential backoff.
+ * Probe only on owner/bot tap; 429/5xx backs off, never hammer. */
+export const KEYLESS_PROBES=FREE_API_CATALOG.filter(a=>a.keyless).slice(0,25);
+export const backoffMs=(fails:number)=>Math.min(60000,1000*2**Math.max(0,fails));
+export const nextProbe=(id:string)=>{const i=KEYLESS_PROBES.findIndex(a=>a.id===id);return KEYLESS_PROBES[(i+1)%KEYLESS_PROBES.length];};
+export async function probeKeyless(url:string,ms=8000):Promise<'LIVE'|'ERROR'|'NO_DATA'>{
+ try{const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);
+ const r=await fetch(url,{signal:c.signal});clearTimeout(t);
+ return r.ok?'LIVE':r.status===429?'ERROR':'NO_DATA';}catch{return 'ERROR';}}
+/* Structured JSON registry: category/baseUrl/authType/rateLimit/
+ * fallbackOrder for every catalog API. rateLimit null=UNKNOWN. */
+const BASE:Record<string,string>={coinbase:'api.exchange.coinbase.com',kraken:'api.kraken.com','binance-us':'api.binance.us',dexscreener:'api.dexscreener.com',geckoterminal:'api.geckoterminal.com',jupiter:'quote-api.jup.ag',defillama:'api.llama.fi',mempool:'mempool.space/api',blockstream:'blockstream.info/api','open-meteo':'api.open-meteo.com',nws:'api.weather.gov',frankfurter:'api.frankfurter.app',publicnode:'ethereum-rpc.publicnode.com',drpc:'eth.drpc.org',goplus:'api.gopluslabs.io',honeypot:'api.honeypot.is',blockscout:'eth.blockscout.com/api',polymarket:'gamma-api.polymarket.com',usgs:'earthquake.usgs.gov/fdsnws','nasa-eonet':'eonet.gsfc.nasa.gov/api',noaa:'api.weather.gov',celestrak:'celestrak.org','hacker-news':'hacker-news.firebaseio.com',gdelt:'api.gdeltproject.org',overpass:'overpass-api.de/api',nominatim:'nominatim.openstreetmap.org',photon:'photon.komoot.io',valhalla:'valhalla1.openstreetmap.de',panoramax:'api.panoramax.xyz',nowcoast:'nowcoast.noaa.gov',openfreemap:'tiles.openfreemap.org',eox:'tiles.maps.eox.at',gibs:'gibs.earthdata.nasa.gov',coingecko:'api.coingecko.com',etherscan:'api.etherscan.io'};
+export const API_REGISTRY_JSON=FREE_API_CATALOG.map((a,i)=>({id:a.id,category:a.fn,baseUrl:'https://'+(BASE[a.id]??''),authType:a.keyless?'none':'api-key-owner-tap',rateLimit:null as number|null,fallbackOrder:i+1}));

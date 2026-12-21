@@ -6,9 +6,9 @@ import {
 } from './live-connections';
 import { CONNECTION_ENCYCLOPEDIA, ENCYCLOPEDIA_DOMAINS, searchEncyclopedia } from './connection-encyclopedia';
 import { WIRELESS_CATEGORIES, WIRELESS_LABELS, selectWireless } from './wireless-encyclopedia';
-import { ROTATION_FUNCTIONS, governorDecision, governorRegistry, loadRotation, saveRotation, recordUse, recordLimitHit, type RotationState } from './api-rotation';
+import { ROTATION_FUNCTIONS, FREE_API_CATALOG, governorDecision, governorRegistry, loadRotation, saveRotation, recordUse, recordLimitHit, type RotationState } from './api-rotation';
 import { UNIVERSAL_FAMILIES, UNIVERSAL_FILTERS, selectUniversal, universalCounts, WIRELESS_KEYLESS_WIRED, WIRELESS_SIGNUP_QUEUE, KEYLESS_CATALOGS, ACCESS_LABELS, STATUS_LABELS } from './universal-connection-encyclopedia';
-import { INFRA_CANDIDATES, CESIUM_GLOBE_MODES, SATELLITE_INTELLIGENCE_FEATURES, INTERSERVER_SLICES, VPS_ASSIGNMENTS, INFRA_ROADMAP, infraCandidateCounts } from './infra-candidates';
+import { INFRA_CANDIDATES, infraCandidateCounts } from './infra-candidates';
 
 /* 🔌 Live Connections — sockets (tap to connect), DEX search/trending/
  * yields, prediction markets, per-screen function map, API shopping
@@ -82,11 +82,7 @@ export function LiveConnectionsPanel() {
 
   return (
     <div>
-      <h3 style={{ fontSize: 20, fontWeight: 900, margin: '20px 0 4px' }}>🔌 Live Sockets — streaming prices, tap to connect</h3>
-      <p style={{ color: '#B8B8B8', maxWidth: 900, marginTop: 0 }}>
-        {counts.sockets} public keyless sockets. Nothing connects until you tap; tap again to disconnect.
-        LIVE only after a real message arrives — silence is NO_DATA, never a made-up price.
-      </p>
+      <h3 style={{ fontSize: 20, fontWeight: 900, margin: '20px 0 4px' }}>🔌 Live Sockets</h3>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))', gap: 12 }}>
         {PUBLIC_SOCKETS.map(def => {
           const r = sock[def.id] ?? { state: 'OFF' as ConnState, value: 'Not connected — tap Connect', at: null };
@@ -134,10 +130,6 @@ export function LiveConnectionsPanel() {
       )}
 
       <h3 style={{ fontSize: 20, fontWeight: 900, margin: '20px 0 4px' }}>🧭 Every screen — its function + live source</h3>
-      <p style={{ color: '#B8B8B8', maxWidth: 900, marginTop: 0 }}>
-        {counts.screens} screens · {counts.liveScreens} fully live keyless · {counts.ownerGated} owner-gated
-        (your tap connects them) · the rest local/mixed with honest labels.
-      </p>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))', gap: 12 }}>
         {SCREEN_FUNCTIONS.map(s => (
           <article key={s.id} style={card}>
@@ -153,11 +145,6 @@ export function LiveConnectionsPanel() {
       </div>
 
       <h3 style={{ fontSize: 20, fontWeight: 900, margin: '20px 0 4px' }}>🏗️ Infrastructure inventory</h3>
-      <p style={{ color: '#B8B8B8', maxWidth: 900, marginTop: 0 }}>
-        {infraCounts().total} systems across {infraCounts().areas} areas — {infraCounts().live} live keyless ·{' '}
-        {infraCounts().device} on your device/phone · {infraCounts().gated} waiting on your tap ·{' '}
-        {infraCounts().simulated} simulated honestly.
-      </p>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))', gap: 12 }}>
         {INFRA_INVENTORY.map(i => (
           <article key={i.name} style={card}>
@@ -174,11 +161,6 @@ export function LiveConnectionsPanel() {
       </div>
 
       <h3 style={{ fontSize: 20, fontWeight: 900, margin: '20px 0 4px' }}>🛒 APIs to get — free route, no credit card</h3>
-      <p style={{ color: '#B8B8B8', maxWidth: 900, marginTop: 0 }}>
-        {counts.wired} already wired keyless (nothing to get) · {counts.freeSignup} free sign-ups with no card
-        (you tap sign-up yourself, one by one, keys stay in your hands) · {counts.avoidCard} avoid (card/paid).
-        Wallets come after this, together, your tap.
-      </p>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))', gap: 12 }}>
         {API_SHOPPING_LIST.map(a => (
           <article key={a.name} style={card}>
@@ -193,33 +175,27 @@ export function LiveConnectionsPanel() {
         ))}
       </div>
       <h3 style={h3}>📚 Master Connection Encyclopedia — 140 categories</h3>
-      <p style={{color:'#B8B8B8',marginTop:0}}>{ENCYCLOPEDIA_DOMAINS.length} domains × 10 categories. Providers, fallback chain, STAR command each. Free/no-card first, NO_DATA never $0, CAN_EXECUTE=false.</p>
       <input aria-label="Search connection encyclopedia" value={encQ} onChange={e=>setEncQ(e.target.value)} placeholder="Search domain, category, provider…" style={{minHeight:56,width:'100%',borderRadius:12,padding:'0 14px',fontSize:16,background:'#111',color:'#fff',border:'1px solid #00B7FF'}} />
-      <p style={{fontFamily:'monospace',fontSize:12}}>Showing {enc.length} of {CONNECTION_ENCYCLOPEDIA.length}</p>
       <div style={grid}>
         {enc.map(c=>(<article key={c.id} style={card}><strong>{c.id} {c.domain} — {c.category}</strong>
           <div style={{fontFamily:'monospace',fontSize:11,color:'#FFB020'}}>{c.status}</div>
           <p style={{margin:'6px 0',fontSize:15}}>Provider: {c.provider}<br/>Fallback: {c.fallback}<br/>Say: “{c.starCommand}”</p></article>))}
       </div>
       <h3 style={h3}>📶 Wireless Encyclopedia — 180 entries</h3>
-      <p style={{color:'#B8B8B8',marginTop:0}}>18 categories × 10 labels. Reference only, owner permission for device setup, no tracking people.</p>
       <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
         <select aria-label="Wireless category" value={wlCat} onChange={e=>setWlCat(e.target.value)} style={sel}><option>All</option>{WIRELESS_CATEGORIES.map(c=><option key={c}>{c}</option>)}</select>
         <select aria-label="Wireless label" value={wlLab} onChange={e=>setWlLab(e.target.value)} style={sel}><option>All</option>{WIRELESS_LABELS.map(c=><option key={c}>{c}</option>)}</select>
       </div>
-      <p style={{fontFamily:'monospace',fontSize:12}}>Showing {Math.min(wl.length,24)} of {wl.length} selected / 180 total</p>
       <div style={grid}>
         {wl.slice(0,24).map(e=>(<article key={e.id} style={card}><strong>{e.id} {e.category} — {e.label}</strong>
           <div style={{fontFamily:'monospace',fontSize:11,color:'#FFB020'}}>{e.status}</div>
           <p style={{margin:'6px 0',fontSize:15}}>{e.summary}<br/>Say: “{e.starCommand}”</p></article>))}
       </div>
       <h3 style={h3}>🌐 Universal — 24 families</h3>
-      <p style={{color:'#B8B8B8',marginTop:0}}>{ucc.families} families · {ucc.entries} entries. Discovery proposes only. CONNECTED = wired/local.</p>
       <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
         {UNIVERSAL_FILTERS.map(f=>(<button key={f} type="button" style={btn(ucF===f)} onClick={()=>setUcF(f)}>{f}</button>))}
         <select aria-label="Universal family" value={ucFam} onChange={e=>setUcFam(e.target.value)} style={sel}><option>All</option>{UNIVERSAL_FAMILIES.map(c=><option key={c}>{c}</option>)}</select>
       </div>
-      <p style={{fontFamily:'monospace',fontSize:12}}>{uc.length} selected / {ucc.entries}</p>
       <div style={grid}>
         {uc.slice(0,24).map(e=>(<article key={e.id} style={card}><strong>{e.id} {e.family} — {e.subcategory}</strong>
           <div style={{fontFamily:'monospace',fontSize:11,color:'#FFB020'}}>{e.type} · {ACCESS_LABELS[e.access]} · {STATUS_LABELS[e.status]}</div>
@@ -242,7 +218,7 @@ export function LiveConnectionsPanel() {
           <p style={{margin:'6px 0',fontSize:15}}><span style={{color:'#9aa4b2',fontSize:12}}>owner tap</span></p></article>))}
       </div>
       <h3 style={h3}>🔄 API Rotation — 3+ per function</h3>
-      <p style={{color:'#B8B8B8',marginTop:0}}>{rotCounts.functions} functions · {rotCounts.providers} APIs · min {rotCounts.minProvidersPerFunction} each · month÷days, day70/night30</p>
+      <p style={{color:'#B8B8B8',marginTop:0}}>{FREE_API_CATALOG.length} free APIs ({FREE_API_CATALOG.filter(a=>a.keyless).length} keyless wired, keys owner-tap) · {rotCounts.functions} functions · {rotCounts.providers} APIs · min {rotCounts.minProvidersPerFunction} each · month÷days, day70/night30</p>
       <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
         <select aria-label="Rotation function" value={rotFn} onChange={e=>setRotFn(e.target.value)} style={sel}>
           {ROTATION_FUNCTIONS.map(f=><option key={f.id} value={f.id}>{f.label} ({f.providers.length})</option>)}
@@ -261,17 +237,12 @@ export function LiveConnectionsPanel() {
           Today {b.todayAllowance==null?'?':b.todayAllowance.toFixed(1)} · {rotChoice.period} {b.periodAllowance==null?'?':b.periodAllowance.toFixed(1)} · left {b.periodRemaining==null?'?':b.periodRemaining.toFixed(1)} · {b.daysLeftInMonth}d left</p>
         </article>))}
       </div>
-      <h3 style={h3}>🧩 Infrastructure candidates — CesiumJS + satellite intelligence · InterServer</h3>
-      <p style={{color:'#B8B8B8',marginTop:0}}>{infraCandidateCounts().candidates} candidates · {infraCandidateCounts().connected} connected — catalog + prototype seam only, nothing installed/bought. Paid/keyed steps your tap.</p>
+      <h3 style={h3}>🧩 Infrastructure candidates</h3>
       <div style={grid}>
         {INFRA_CANDIDATES.map(c=>(<article key={c.id} style={card}><strong>{c.name}</strong>
           <div style={{fontFamily:'monospace',fontSize:11,color:'#FFB020'}}>{c.priority} · {c.status}</div>
-          <p style={{margin:'6px 0',fontSize:15}}>{c.role}<br/><span style={{color:'#9aa4b2',fontSize:13}}>{c.access}<br/>Budget: {c.budget}<br/>Fallback: {c.fallback}<br/>Next: {c.next}</span></p></article>))}
+          <p style={{margin:'6px 0',fontSize:15}}>{c.role}<br/><span style={{color:'#9aa4b2',fontSize:13}}>{c.access}<br/>Next: {c.next}</span></p></article>))}
       </div>
-      <p style={{fontSize:15,lineHeight:1.6}}>🌐 Cesium modes: {CESIUM_GLOBE_MODES.join(' · ')}<br/>
-      🛰️ Satellite intelligence ({SATELLITE_INTELLIGENCE_FEATURES.length}, in Ultra-HD Earth): {SATELLITE_INTELLIGENCE_FEATURES.map(f=>f.label).join(' · ')}<br/>
-      🖥️ InterServer published: {INTERSERVER_SLICES.map(s=>`${s.slices} slice ${s.ramGb}GB/${s.ssdGb}GB $${s.usdMonth}/mo`).join(' · ')} (checkout unverified)<br/>
-      {VPS_ASSIGNMENTS.join(' · ')}<br/>{INFRA_ROADMAP.join(' → ')}</p>
     </div>
   );
 }

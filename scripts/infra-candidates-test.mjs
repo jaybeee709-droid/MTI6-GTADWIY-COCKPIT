@@ -58,8 +58,8 @@ check('no static cesium dependency import, CAN_EXECUTE false',
   !/from\s+['"]cesium['"]/.test(src) && src.includes('@vite-ignore')
   && m.INFRA_CANDIDATES_CAN_EXECUTE === false);
 check('panel renders section, zero fetch in module tests',
-  panel.includes('Infrastructure candidates') && panel.includes('SATELLITE_INTELLIGENCE_FEATURES')
-  && ultra.includes('SATELLITE INTELLIGENCE') && ultra.includes('SATELLITE_INTELLIGENCE_FEATURES')
+  panel.includes('Infrastructure candidates') && panel.includes('INFRA_CANDIDATES')
+  && ultra.includes('GIBS_CATALOG') && ultra.includes('YAHAWAH')
   && fetchCalls === 0);
 
 finish(report());

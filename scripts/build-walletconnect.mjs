@@ -11,7 +11,7 @@ await build({
   bundle: true,
   format: 'esm',
   minify: true,
-  platform: 'browser',
+  platform: 'browser', target: 'es2022', legalComments: 'none', drop: ['console','debugger'],
   outfile: 'public/walletconnect-provider.js',
   define: { 'process.env.NODE_ENV': '"production"' },
   logLevel: 'warning',
@@ -23,8 +23,8 @@ await build({
 const bundled = readFileSync('public/walletconnect-provider.js', 'utf8');
 const { code } = await minify(bundled, {
   module: true,
-  compress: { passes: 2, ecma: 2022 },
-  mangle: true,
+  compress: { passes: 5, ecma: 2022, unsafe: true, unsafe_arrows: true, unsafe_comps: true, unsafe_math: true, unsafe_methods: true, unsafe_proto: true, unsafe_regexp: true, unsafe_undefined: true, pure_getters: true, drop_console: true, drop_debugger: true, toplevel: true },
+  mangle: { toplevel: true, properties: { regex: /^_/ } },
   format: { comments: false },
 });
 if (!code || !code.includes('as EthereumProvider')) {

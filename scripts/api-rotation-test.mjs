@@ -101,4 +101,7 @@ check('governor no-provider is honest NO_PROVIDER/EXHAUSTED',
   m.governorDecision(spot, cool, day).action === 'NO_PROVIDER'
   && m.governorDecision(spot, cool, day).level === 'EXHAUSTED');
 
+check('35 free APIs: 33 keyless wired, 2 owner-tap',m.FREE_API_CATALOG.length===35&&m.FREE_API_CATALOG.filter(a=>a.keyless).length===33&&m.FREE_API_CATALOG.filter(a=>a.ownerTap).length===2);
+check('25 keyless probes rotation backoff',m.KEYLESS_PROBES.length===25&&m.backoffMs(0)===1000&&m.backoffMs(10)===60000&&m.nextProbe(m.KEYLESS_PROBES[24].id).id===m.KEYLESS_PROBES[0].id);
+check('JSON registry all APIs structured',m.API_REGISTRY_JSON.length===35&&m.API_REGISTRY_JSON.every(a=>a.category&&a.baseUrl.startsWith('https://')&&a.authType&&a.fallbackOrder>=1));
 finish(report);

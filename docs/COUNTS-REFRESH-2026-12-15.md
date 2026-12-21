@@ -197,4 +197,4 @@ state, where they differ.
 > Addendum Dec 20 (live connections + workspace CRUD, +1 suite): sweep **553** runner-discovered suites; screens **25**. See docs/LIVE-CONNECTIONS-2026-12-20.md.
 
 > Addendum Dec 20 (failover/connection/wireless/universal encyclopedias): sweep **560** runner-discovered suites; screens **25**. See docs/ULTRA-HD-EARTH-2026-12-20.md.
-> Addendum Dec 20 (infra candidates CesiumJS+satellite-intelligence/InterServer): sweep **561**; screens **25**. See docs/INFRA-CANDIDATES-2026-12-20.md.
+> Addendum Dec 20 (infra candidates CesiumJS+satellite-intelligence/InterServer): sweep **562**; screens **25**. See docs/INFRA-CANDIDATES-2026-12-20.md.
