@@ -3,8 +3,8 @@
  * smart in knowledge to the mining for me top of the line
  * strategy"). Knowledge brain for STAR/Tribes + ranked
  * playbooks for the owner situation (phone-only, no capital,
- * US). Builds against sibling contracts (61 mining sources,
- * 100 earning sources, Mining Store cards, perfection layer
+ * US). Builds against sibling contracts (67 mining sources,
+ * 101 earning sources, Mining Store cards, perfection layer
  * earn-vs-mine/reality/advisor) — this file adds knowledge +
  * strategy only, never a second source catalogue; integrator
  * reconciles ONE registry.

@@ -15,7 +15,7 @@ export const CityModePanel: React.FC = () => {
   const beacons = beaconLegend(records);
   const guidance = starEarningsGuidance({
     recordedOpportunities: records.length,
-    discoverySeams: 23, earningSources: 100, miningSources: 61, workersActive: 0,
+    discoverySeams: 23, earningSources: 101, miningSources: 67, workersActive: 0,
   });
   return (
     <section className="space-y-3 rounded-xl border border-[#D9A441]/30 bg-[#060B1E] p-4">

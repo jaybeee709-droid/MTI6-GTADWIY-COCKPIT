@@ -63,7 +63,7 @@ never merge without the owner.
   heartbeats only. Paper Arena A/B is PAPER, never real money.
 - **Mining Store** shelved in both Crypto World and Earnings World
   (owner ruling — this supersedes the strict-separation note in §3
-  for the Mining Store only): 61 mining sources, 100 earning
+  for the Mining Store only): 67 mining sources, 101 earning
   sources, cloud mining 0 verified. Bots prepare/hunt; the owner
   joins himself. Earning order: **Honeygain first, Kryptex last**.
 - **Honesty:** UNKNOWN is never zero; DISCOVERED ≠ VERIFIED;

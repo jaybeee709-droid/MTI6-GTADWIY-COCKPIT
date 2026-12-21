@@ -1,8 +1,8 @@
 /* Mining Store Perfection Pass + Mining Operations Command
  * Center — single home, shared web + Expo mobile (owner
- * Dec 14, 2026). Builds against sibling contracts: 61-source
+ * Dec 14, 2026). Builds against sibling contracts: 67-source
  * mining registry (mining-sources lane), Mining Store cards +
- * earnings evidence (mining-apps lane), 100 earning sources
+ * earnings evidence (mining-apps lane), 101 earning sources
  * (earn-sources lane). Integrator reconciles ONE registry —
  * this file adds the perfection layer (Family 61 tiers,
  * source quality, cloud protection, reality engine, mobile
@@ -31,7 +31,7 @@ export const FAMILY_61_MINING: MiningTier[] = [
     { id: 'storage-pospace', label: 'Storage / Proof-of-Space Mining', state: 'STRUCTURED', note: 'Catalogued in earning sources (storage/DePIN); payout evidence DISCOVERED only.' },
   ]},
   { id: 'tier-2-infrastructure', label: 'Tier 2 · Mining Infrastructure', nodes: [
-    { id: 'pools', label: 'Mining Pools', state: 'PARTIAL', note: 'Pool public/account APIs in 61-source registry; account APIs KEY_REQUIRED, no keys held.' },
+    { id: 'pools', label: 'Mining Pools', state: 'PARTIAL', note: 'Pool public/account APIs in 67-source registry; account APIs KEY_REQUIRED, no keys held.' },
     { id: 'solo', label: 'Solo Mining', state: 'STRUCTURED', note: 'Catalogued; variance extreme, no solo setup recorded.' },
     { id: 'cloud', label: 'Cloud Services — 0 VERIFIED', state: 'NOT_CONNECTED', note: 'Zero verified cloud-mining providers. Protection layer below; UNKNOWN never ranked.' },
     { id: 'mining-os', label: 'Mining OS', state: 'STRUCTURED', note: 'HiveOS-class systems catalogued under Mining Apps; owner installs himself.' },
@@ -39,7 +39,7 @@ export const FAMILY_61_MINING: MiningTier[] = [
     { id: 'wallet-connections', label: 'Wallet Connections', state: 'NOT_CONNECTED', note: 'Watch-only pipeline only. No wallet connected, no signing, secret wall absolute.' },
   ]},
   { id: 'tier-3-data', label: 'Tier 3 · Data Sources', nodes: [
-    { id: 'pool-apis', label: 'Pool APIs', state: 'PARTIAL', note: '17 pool public + 8 account APIs registered; 19 sources LIVE_PROBED Dec 14.' },
+    { id: 'pool-apis', label: 'Pool APIs', state: 'PARTIAL', note: '18 pool public + 8 account APIs registered; 19 sources LIVE_PROBED Dec 14.' },
     { id: 'network-apis', label: 'Network APIs', state: 'PARTIAL', note: '13 network/explorer APIs registered, keyless probed where claimed live.' },
     { id: 'explorers', label: 'Blockchain Explorers', state: 'PARTIAL', note: 'Blockchair/mempool-class explorers attribute blocks to pools.' },
     { id: 'public-rpc', label: 'Public RPC Endpoints', state: 'PARTIAL', note: '7 public RPCs registered; stranger-node warning — never trust for signing.' },
@@ -216,7 +216,7 @@ const bot = (id: string, label: string, note: string): CommandNode =>
   ({ id, label, state: 'STRUCTURED', note: `${note} Governed runtime, MANUAL, prepare-only — owner executes.` });
 export const COMMAND_CENTER: CommandCategory[] = [
   { id: 'sources', label: 'Sources', nodes: [
-    { id: 'src-registry', label: '61-source mining registry', state: 'PARTIAL', note: '19 LIVE_PROBED, key-required named, cloud-mining 0 catalogued (sibling lane).' },
+    { id: 'src-registry', label: '67-source mining registry', state: 'PARTIAL', note: '19 LIVE_PROBED, key-required named, cloud-mining 0 catalogued (sibling lane).' },
     { id: 'src-quality', label: 'Source quality cards', state: 'STRUCTURED', note: 'Verified/checked/key/freshness/reliability components/cost/status per source.' },
   ]},
   { id: 'infrastructure', label: 'Infrastructure', nodes: FAMILY_61_MINING[1].nodes },
@@ -245,7 +245,7 @@ export const COMMAND_CENTER: CommandCategory[] = [
     { id: 'auto-execute', label: 'Autonomous execution', state: 'NOT_CONNECTED', note: 'CAN_EXECUTE=false. No autonomous mining, joining, installing, or wallet action.' },
   ]},
   { id: 'web-earning', label: 'Web Earning', nodes: [
-    { id: 'web-tree', label: 'Web Earning tree', state: 'PARTIAL', note: '100 earning sources / 16 categories (sibling lane) comparable under one earnings intelligence: same quality, reality, and quest rules as mining.' },
+    { id: 'web-tree', label: 'Web Earning tree', state: 'PARTIAL', note: '101 earning sources / 16 categories (sibling lane) comparable under one earnings intelligence: same quality, reality, and quest rules as mining.' },
     { id: 'web-compare', label: 'Earn-vs-Mine comparison', state: 'STRUCTURED', note: 'One intelligence compares mining against every web-earning method and can recommend NOT mining.' },
   ]},
 ];
