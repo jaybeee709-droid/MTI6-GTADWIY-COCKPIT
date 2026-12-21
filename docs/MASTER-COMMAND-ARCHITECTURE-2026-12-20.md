@@ -1,0 +1,2 @@
+# Master Bot Command Architecture — Dec 20, 2026
+Simulation in Cloud Operations: STAR command bus, Manual/Supervised/Autonomous-within-limits, persistent mission checkpoints (localStorage), 12 Tribe assignments, phone terminal modes, security core, emergency shutdown, Authorized Access Engine (unauthorized = DENIED), infrastructure map, 6 phases. Real cloud workers/database NOT_CONNECTED; no credentials, no intrusion, CAN_EXECUTE=false. Sweep 549.

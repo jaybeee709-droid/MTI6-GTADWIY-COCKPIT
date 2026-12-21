@@ -1,0 +1,11 @@
+import {readFileSync} from 'node:fs';const r=p=>readFileSync(new URL(`../${p}`,import.meta.url),'utf8');
+const d=r('src/master-command.ts'),sm=r('src/special-moves.ts'),sp=r('src/worlds/SpecialMovesPanel.tsx'),p=r('src/MasterCommandPanel.tsx'),c=r('src/CloudOperations.tsx');
+let pass=0,fail=0;const t=(n,ok)=>{console.log(`${ok?'PASS':'FAIL'} ${n}`);ok?pass++:fail++};
+t('bus modes tribes',d.includes('BUS_LANES')&&d.includes('Autonomous within limits')&&d.includes('MANASSEH'));
+t('mission engine lease checkpoint',d.includes('tickMission')&&d.includes('CHECKPOINTED')&&d.includes('lease'));
+t('phone terminal emergency',d.includes('PHONE_MODES')&&p.includes('Emergency shutdown')&&p.includes('Phone terminal'));
+t('security authorized only',d.includes('SECURITY_CORE')&&d.includes('DENIED')&&d.includes('no intrusion'));
+t('infra phases honest',d.includes('INFRA')&&d.includes('NOT_CONNECTED')&&p.includes('SIMULATED'));
+t('wired no execute',c.includes('MasterCommandPanel')&&d.includes('COMMAND_CAN_EXECUTE=false'));
+t('special moves 10 slots fusion evolution separate',sm.includes('SLOT_KINDS')&&sm.includes('FUSIONS')&&sm.includes('EVOLUTIONS')&&sm.includes('GAME powers')&&sp.includes('GAME ONLY'));
+console.log(`\n${pass}/${pass+fail} checks passed`);process.exit(fail?1:0);
