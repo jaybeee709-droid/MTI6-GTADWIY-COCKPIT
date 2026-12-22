@@ -19,12 +19,14 @@ export const CesiumGlobe:React.FC<{surface:string}>=({surface})=>{
   if(busy.current)return;busy.current=true;
   setOn(true);setMsg('Loading CesiumJS…');await new Promise(r=>setTimeout(r,50));
   try{g.current=await mountCesium(ref.current!,s.lat,s.lng);g.current.setBots(bots);
-   if(tier!=='3D')setMsg(await g.current.setTier(tier,tok.trim()));
+   if(tier!=='3D')await applyTier(tier,tok.trim());
    else setMsg('3D free · dated imagery, flat until Ultra+ion');
   }catch{setMsg('NOT_CONNECTED — CDN unreachable, NO_DATA');}
   busy.current=false;};
- const pickTier=async(t:string)=>{setTier(t);
-  if(g.current)setMsg(await g.current.setTier(t,tok.trim()));};
+ const applyTier=async(t:string,tk:string)=>{if(!g.current)return;
+  const m=await g.current.setTier(t,tk);setMsg(m);
+  if(t==='ULTRA_HD'&&!m.includes('CONNECTED'))setTier('HD');};
+ const pickTier=async(t:string)=>{setTier(t);await applyTier(t,tok.trim());};
  const runCmd=(raw:string)=>{const q=raw.toLowerCase();setCmd('');
   for(const t of['ULTRA_HD','HD','3D'])if(q.includes(t==='ULTRA_HD'?'ultra':t.toLowerCase()))return pickTier(t);
   if(q.includes('bot')){const v=!q.includes('off');setBots(v);g.current?.setBots(v);setMsg(`⭐ bots ${v?'ON':'OFF'}`);return;}
@@ -60,7 +62,7 @@ export const CesiumGlobe:React.FC<{surface:string}>=({surface})=>{
     onKeyDown={e=>e.key==='Enter'&&runCmd(cmd)} style={inp}/>
    <button style={chip(false)} onClick={()=>runCmd(cmd)}>▶</button></div>}
   <IonTokenField onSaved={t=>{setTok(t);
-   if(t){setTier('ULTRA_HD');if(g.current)g.current.setTier('ULTRA_HD',t).then(setMsg);
+   if(t){setTier('ULTRA_HD');if(g.current)applyTier('ULTRA_HD',t);
     else setMsg('✅ Token saved — tap OPEN 3D GLOBE, ULTRA HD ready');}
-   else if(g.current){setTier('HD');g.current.setTier('HD','').then(setMsg);}}}/>
+   else if(g.current){setTier('HD');applyTier('HD','');}}}/>
  </article>);};
