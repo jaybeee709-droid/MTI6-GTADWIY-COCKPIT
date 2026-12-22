@@ -1,6 +1,7 @@
 import React,{useState} from 'react';
 import {IonTokenField} from './IonTokenField';
 import {changePins,pinIsSet,pinOptional,setPinOptional,setupPins,validPin} from './yahawah-entry';
+import {QUALITY_MODES,loadQMode,saveQMode} from './cesium-yahawah';
 /* Needed settings boxes, big + one-tap (owner vision-first):
  * Cesium token · start PIN (optional, set/change here later) ·
  * API keys queue (owner tap, official links, no keys in chat) ·
@@ -49,6 +50,18 @@ const PinBox:React.FC=()=>{
    disabled={!ready} onClick={submit}>{set?'💾 CHANGE PINs':'💾 SET PINs'}</button>
   {msg&&<div role="status" aria-live="polite" style={{fontSize:20}}>{msg}</div>}
  </section>);};
+const QualityBox:React.FC=()=>{const [m,setM]=useState(loadQMode);
+ return(<section aria-label="Map quality settings" style={box}>
+  <strong style={{fontSize:26}}>🌐 Quality — one Earth, every screen</strong>
+  <div style={{fontSize:20}}>Drone · Free Roam · Yahawah's World · Crypto ·
+   Earnings · World Map Engine. AUTO SMART is best day-and-night on your
+   phone. ULTRA/CINEMATIC need your Cesium token, tap only, quota-guarded,
+   step down free — never charges. Cinematic 8K is sharpest near you;
+   far away it steps down so your phone stays smooth. Sky + waters clear worldwide; bot/NPC bodies + names readable near you.</div>
+  {QUALITY_MODES.map(x=>(<button key={x.id} type="button" aria-pressed={m===x.id}
+    style={btn(m===x.id?'#0a2e14':'#04263a',m===x.id?'#32D74B':'#00B7FF')}
+    onClick={()=>{setM(x.id);saveQMode(x.id);}}>{x.label} — {x.note}</button>))}
+ </section>);};
 export const SettingsBoxes:React.FC=()=>(
  <div style={{display:'grid',gap:16}}>
   <section aria-label="Cesium token settings" style={box}><IonTokenField/></section>
@@ -61,10 +74,5 @@ export const SettingsBoxes:React.FC=()=>(
     <a href={u} target="_blank" rel="noreferrer" style={{color:'#00B7FF'}}>{n}</a>
     {' '}· NOT_CONNECTED · {d}</div>))}
   </section>
-  <section aria-label="Map quality settings" style={box}>
-   <strong style={{fontSize:26}}>🌐 Map quality — one Earth, every screen</strong>
-   <div style={{fontSize:20}}>3D free · HD free · ULTRA HD needs Cesium token (tap only,
-    quota-guarded, steps down free — never charges). Same map: Crypto globe,
-    Earnings World, World Map Engine, Yahawah's World / Free Roam / Drone.</div>
-  </section>
+  <QualityBox/>
  </div>);

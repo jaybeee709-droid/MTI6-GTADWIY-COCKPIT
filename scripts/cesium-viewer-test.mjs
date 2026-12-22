@@ -40,5 +40,6 @@ check('all surfaces wire globe: Yahawah/Crypto/Earnings/WorldEngine',
 check('tiers 3D/HD/Ultra + bots 20 + NPC simulated',
   m.GLOBE_BOTS.length===20 && m.GLOBE_BOTS[0]==='STAR' && m.NPC_COUNT===24
   && src.includes('createGooglePhotorealistic3DTileset')
-  && src.includes('maximumScreenSpaceError') && panel.includes('ULTRA_HD'));
+  && src.includes('maximumScreenSpaceError') && panel.includes('ULTRA_HD')
+  && panel.includes('QUALITY_MODES') && panel.includes('CINEMATIC') && src.includes('resolutionScale'));
 finish(report);

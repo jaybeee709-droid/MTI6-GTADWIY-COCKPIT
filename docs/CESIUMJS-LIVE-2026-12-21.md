@@ -42,3 +42,16 @@ globe, Earnings maps, World Map Engine, Yahawah's World — same place).
 - STAR pill on globe card: text + 🎤 voice (SpeechRecognition where
   available, NO_DATA honest fallback) commands — fly <place>, ultra,
   hd, 3d, bots on/off.
+
+## Quality modes (Dec 22, 2026)
+AUTO SMART (default, picks by camera height + quota) · CLEAR (fast free) ·
+HD (free detail) · ULTRA HD (photorealistic, token tap) · CINEMATIC 8K
+(sharpest near you, SSE 1.5, resolution capped to phone screen for phone;
+steps down far away / quota / no token — source detail is the limit,
+never fake 8K everywhere). Same picker on every globe surface
+(Drone/Free Roam/Yahawah/Crypto/Earnings/World Map Engine) + Settings
+Keys & PIN; choice remembered per device; STAR commands: auto/clear/
+hd/ultra/cinematic 8k. Steps down free, never charges.
+Bodies/sky/waters: STAR+Tribes+Angels render head+body+name, NPC bodies
+simulated; sky atmosphere/sun/moon on, fog only in CLEAR, water effect
++ atmosphere lighting in Ultra/Cinematic — worldwide, source-limited.

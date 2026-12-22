@@ -44,6 +44,32 @@ export const canStartGoogle=(q:QuotaState,explicitTap:boolean,online=true,token=
  explicitTap&&googleBadge(q,online,token)==='CONNECTED';
 export const recordRootStart=(q:QuotaState)=>saveQuota({...q,roots:q.roots+1});
 export const effectiveTier=(id:string,q:QuotaState)=>id==='ULTRA_HD'&&quotaRatio(q)>=QUOTA.warn?'HD':id;
+/* Quality modes, every map (Drone/Free Roam/game/dashboards):
+ * AUTO SMART picks by height+quota; CLEAR fast free; HD free
+ * detail; ULTRA HD photorealistic (token, tap); CINEMATIC 8K
+ * sharpest render near you only — phone-capped scale, source
+ * detail is the limit (never fake 8K everywhere). Steps down
+ * free, never charges. Choice remembered on this device. */
+export interface QMode{id:string;label:string;sse:number;scale:number;google:boolean;note:string}
+export const QUALITY_MODES:QMode[]=[
+ {id:'AUTO',label:'🧠 AUTO SMART',sse:8,scale:.75,google:false,note:'picks for your phone + height'},
+ {id:'CLEAR',label:'✨ CLEAR',sse:16,scale:.5,google:false,note:'fast + free, whole Earth'},
+ {id:'HD',label:'🛰️ HD',sse:8,scale:.75,google:false,note:'free detail, streets + labels'},
+ {id:'ULTRA_HD',label:'🔥 ULTRA HD',sse:3,scale:1,google:true,note:'photorealistic places, token tap'},
+ {id:'CINEMATIC_8K',label:'🎬 CINEMATIC 8K',sse:1.5,scale:1,google:true,note:'sharpest near you, phone-safe cap'}];
+export const QKEY='mti6_quality_mode_v1';
+export const loadQMode=()=>{try{const v=localStorage.getItem(QKEY)??'AUTO';
+ return QUALITY_MODES.some(m=>m.id===v)?v:'AUTO';}catch{return'AUTO';}};
+export const saveQMode=(id:string)=>{try{localStorage.setItem(QKEY,id);
+ window.dispatchEvent(new Event('mti6-quality'));}catch{/*noop*/}return id;};
+export const qMode=(id:string)=>QUALITY_MODES.find(m=>m.id===id)??QUALITY_MODES[0];
+/* Resolve picked mode -> what actually renders now. */
+export function resolveQMode(id:string,altKm:number,q:QuotaState,token:boolean):QMode{
+ let want=id;
+ if(id==='AUTO')want=altKm>50?'CLEAR':altKm>3?'HD':token?'ULTRA_HD':'HD';
+ if(want==='CINEMATIC_8K'&&altKm>5)want=token?'ULTRA_HD':'HD'; /* bubble */
+ if(qMode(want).google&&(!token||quotaRatio(q)>=QUOTA.warn))want='HD';
+ return qMode(want);}
 /* NASA GIBS catalog (keyless WMTS). HLS/SAR = slot only, no invented ID. */
 const G='id|label|category|layer|dateMode|truth';
 const GROWS=[G,
@@ -138,7 +164,7 @@ export const providerFallback=(id:string)=>FREE_PROVIDER_LAYERS.find(l=>l.id===i
 /* Proximity bubble: Ultra HD only near character (quota saver);
  * outside bubble HD, far 3D. Google tiles never whole-globe. */
 export const BUBBLE={ultraM:250,hdM:3000,quotaSaver:true};
-export const tierAtDistance=(m:number):Tier['id']=>m<=BUBBLE.ultraM?'ULTRA':m<=BUBBLE.hdM?'HD':'3D';
+export const tierAtDistance=(m:number):Tier['id']=>m<=BUBBLE.ultraM?'ULTRA_HD':m<=BUBBLE.hdM?'HD':'3D';
 /* Owner-only custom settings: everything customizable, consent-gated.
  * Voice record/mimic, video/song/movie/pic search: owner consent
  * only, own media/licensed sources, never impersonate others. */

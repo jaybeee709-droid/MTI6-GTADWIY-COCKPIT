@@ -23,7 +23,28 @@ export const DAMAGE_EVENTS=[
  {id:'fall',label:'🪂 Hard fall',health:-20,vehicle:null,vehicleDamage:0},
  {id:'rough-sea',label:'🌊 Rough sea',health:-10,vehicle:'boat',vehicleDamage:-25},
  {id:'turbulence',label:'🛩️ Turbulence / rough landing',health:-10,vehicle:'plane',vehicleDamage:-30},
+ {id:'dive',label:'🤿 Deep dive / breath low',health:-8,vehicle:null,vehicleDamage:0},
+ {id:'drown-risk',label:'🌊 Underwater too long',health:-30,vehicle:null,vehicleDamage:0},
+ {id:'boat-crash',label:'⛵💥 Boat crash',health:-20,vehicle:'boat',vehicleDamage:-45},
+ {id:'plane-crash',label:'🛩️💥 Plane crash landing',health:-45,vehicle:'plane',vehicleDamage:-70},
+ {id:'weapon-hit',label:'🎯 Game weapon hit',health:-18,vehicle:null,vehicleDamage:0},
+ {id:'explosion',label:'💥 Explosion nearby',health:-28,vehicle:'car',vehicleDamage:-35},
+ {id:'fire',label:'🔥 Fire / burn',health:-15,vehicle:null,vehicleDamage:0},
+ {id:'electric',label:'⚡ Electric shock',health:-12,vehicle:null,vehicleDamage:0},
 ] as const;
+/* All game effects, miss none: visual+sound+health, simulation only.
+ * Realistic weapon effects are game-only; no real weapon buying. */
+export const GAME_EFFECTS=[
+ ['🤿 Dive/water','splash, bubbles, muffled sound, breath meter, blur, slow swim, surface gasp, wet clothes'],
+ ['❤️ Health','damage flash, heartbeat, limp, dazed, stamina drain, heal glow, hospital wake-up'],
+ ['🚗 Vehicle crash','crumple, smoke, sparks, glass crack, tire burst, spin, airbag, tow/repair'],
+ ['🛩️⛵ Air/sea crash','alarm, shake, splash/wake, sinking list, rescue, repair at hangar/marina'],
+ ['🎯 Weapons (game)','muzzle flash, tracer, recoil, shell, impact dust/sparks, reload, jam, scope sway'],
+ ['💥 Explosion/fire','flash, shockwave, debris, smoke, scorch, alarm, fire spread + water put-out'],
+ ['🌦️ Weather/sky','rain, thunder, lightning, snow, fog, wind, sunrise/sunset, stars, moon'],
+ ['🌊 Waters','waves, foam, reflections, underwater caustics, currents, tide, waterfall mist'],
+ ['🏃 Body','run breath, sweat, dust, footprints, swim strokes, climb grip, fall roll'],
+ ['🔊 Sound','distance echo, underwater muffle, crash crunch, sirens, crowd, nature']] as const;
 export interface GameState{health:number;coins:number;herbs:number;vehicles:Record<VehicleKind,number>;log:string[]}
 export const initialState=():GameState=>({health:100,coins:200,herbs:1,vehicles:{car:100,plane:100,boat:100},log:[]});
 const clamp=(n:number)=>Math.max(0,Math.min(100,Math.round(n)));

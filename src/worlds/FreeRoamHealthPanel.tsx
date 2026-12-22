@@ -1,5 +1,5 @@
 import React,{useState} from 'react';
-import {SHOPS,VEHICLES,DAMAGE_EVENTS,loadState,saveState,applyDamage,heal,buy,type GameState} from '../freeroam-health';
+import {SHOPS,VEHICLES,DAMAGE_EVENTS,GAME_EFFECTS,loadState,saveState,applyDamage,heal,buy,type GameState} from '../freeroam-health';
 import {FINANCE_PLACES,ATM_PUBLIC_SOURCE} from '../freeroam-finance';
 import {StoreOrderingPanel} from './StoreOrderingPanel';
 import {ForSalePanel} from './ForSalePanel';
@@ -35,6 +35,8 @@ export function FreeRoamHealthPanel({character}:{character:string}){
   <div style={{display:'flex',flexWrap:'wrap',gap:8,marginTop:6}}>{DAMAGE_EVENTS.map(e=>
    <button key={e.id} type="button" style={btn} onClick={()=>upd(applyDamage(s,e.id))}>{e.label} {e.health}</button>)}</div>
   {s.log.map((l,i)=><p key={i} style={{fontSize:13,color:'#fcd34d',marginTop:6}}>▸ {l}</p>)}
+  <h5 style={{marginTop:16,fontWeight:800}}>✨ All effects — dive · health · crash · weapons · sky · waters</h5>
+  {GAME_EFFECTS.map(([n,d])=><p key={n} style={{fontSize:14,marginTop:6}}><strong>{n}:</strong> {d}</p>)}
   <h5 style={{marginTop:16,fontWeight:800}}>🏦 Walk in — DEX / stock / bank / crypto ATM / earning</h5>
   <div style={{display:'flex',flexWrap:'wrap',gap:8,marginTop:6}}>{FINANCE_PLACES.map(f=>
    <button key={f.id} type="button" style={btn} aria-expanded={place===f.id} onClick={()=>setPlace(place===f.id?null:f.id)}>{f.icon} Enter {f.label}<PlaceMoneyLine place={f.id}/></button>)}</div>

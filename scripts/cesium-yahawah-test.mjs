@@ -56,6 +56,16 @@ check('free provider layers 26, fallback ends NO_DATA, ion=one account',
   m.FREE_PROVIDER_LAYERS.length===26 && m.FREE_PROVIDER_LAYERS.every(l=>l.fallback.endsWith('NO_DATA'))
   && m.FREE_PROVIDER_LAYERS.filter(l=>l.access==='ION1').length===5
   && m.providerFallback('google-3d').includes('ion-osm-bldg'));
-check('proximity bubble Ultra<=250m HD<=3km else 3D',m.tierAtDistance(100)==='ULTRA'&&m.tierAtDistance(1000)==='HD'&&m.tierAtDistance(9000)==='3D'&&m.BUBBLE.quotaSaver);
+check('proximity bubble Ultra<=250m HD<=3km else 3D',m.tierAtDistance(100)==='ULTRA_HD'&&m.tierAtDistance(1000)==='HD'&&m.tierAtDistance(9000)==='3D'&&m.BUBBLE.quotaSaver);
+check('quality modes AUTO/CLEAR/HD/ULTRA/CINEMATIC phone-safe resolve',
+  m.QUALITY_MODES.length===5 && m.resolveQMode('AUTO',9000,q,true).id==='CLEAR'
+  && m.resolveQMode('AUTO',10,q,true).id==='HD'
+  && m.resolveQMode('AUTO',1,q,true).id==='ULTRA_HD'
+  && m.resolveQMode('AUTO',1,q,false).id==='HD'
+  && m.resolveQMode('CINEMATIC_8K',1,q,true).sse===1.5
+  && m.resolveQMode('CINEMATIC_8K',100,q,true).id==='ULTRA_HD'
+  && m.resolveQMode('ULTRA_HD',1,{...q,roots:800},true).id==='HD'
+  && m.QUALITY_MODES.every(x=>x.scale<=1)
+  && (m.saveQMode('HD'),m.loadQMode()==='HD'));
 check('custom everything owner+consent only',m.CUSTOM_SETTINGS.length===22&&m.canCustomize('voice-mimic',true,true)&&!m.canCustomize('voice-mimic',true,false)&&!m.canCustomize('sound',false,true));
 finish(report());

@@ -22,7 +22,7 @@ function loadCesium():Promise<Any>{
   sc.onerror=()=>{loading=null;rej(new Error('CDN unreachable'));};
   document.head.append(sc);});
  return loading;}
-import {canStartGoogle,effectiveTier,loadQuota,recordRootStart} from './cesium-yahawah';
+import {canStartGoogle,loadQuota,recordRootStart,resolveQMode} from './cesium-yahawah';
 import {CANONICAL_TRIBE,APPROVED_ANGELS} from './principal-registry';
 import {loadEarth,saveEarth} from './ultra-hd-earth';
 export const GLOBE_BOTS=['STAR',...CANONICAL_TRIBE,...APPROVED_ANGELS];
@@ -34,7 +34,7 @@ export async function mountCesium(el:HTMLElement,lat:number,lng:number):Promise<
  const mk=(l:typeof FREE_LAYERS[number])=>new C.ImageryLayer(new C.UrlTemplateImageryProvider(
   {url:l.url,maximumLevel:l.max,credit:l.credit}));
  const viewer=new C.Viewer(el,{baseLayer:mk(FREE_LAYERS[0]),baseLayerPicker:false,geocoder:false,
-  timeline:false,animation:false,infoBox:false,selectionIndicator:false});
+  timeline:false,animation:false,infoBox:false,selectionIndicator:false,useBrowserRecommendedResolution:false});
  const osm=viewer.imageryLayers.add(mk(FREE_LAYERS[1]));osm.show=false;
  const bots:Any[]=[];let botsOn=true,google:any=null,buildings:any=null,ultra:Promise<void>|null=null,ultraTok='';
  const teardown=()=>{if(google)google.show=false;if(buildings)buildings.show=false;
@@ -44,11 +44,12 @@ export async function mountCesium(el:HTMLElement,lat:number,lng:number):Promise<
  const place=(la:number,ln:number)=>{bots.forEach(b=>viewer.entities.remove(b));bots.length=0;
   GLOBE_BOTS.forEach((n,i)=>{const a=i/GLOBE_BOTS.length*6.283,r=i?0.02:0;
    bots.push(viewer.entities.add({name:n,show:botsOn,position:C.Cartesian3.fromDegrees(ln+Math.cos(a)*r,la+Math.sin(a)*r,60),
-    point:{pixelSize:i?10:16,color:i<13?C.Color.GOLD:C.Color.VIOLET},
-    label:{text:n,font:'13px sans-serif',pixelOffset:new C.Cartesian2(0,-18)}}));});
+    point:{pixelSize:i?14:20,color:i<13?C.Color.GOLD:C.Color.VIOLET,outlineColor:C.Color.WHITE,outlineWidth:2,disableDepthTestDistance:1e7},
+    cylinder:{length:90,topRadius:6,bottomRadius:10,material:i<13?C.Color.GOLD:C.Color.VIOLET},
+    label:{text:'🧍 '+n,font:'bold 15px sans-serif',fillColor:C.Color.WHITE,outlineColor:C.Color.BLACK,outlineWidth:3,style:C.LabelStyle.FILL_AND_OUTLINE,pixelOffset:new C.Cartesian2(0,-26),disableDepthTestDistance:1e7}}));});
   for(let i=0;i<NPC_COUNT;i++){const a=i*2.399,r=0.004+0.0016*i;
    bots.push(viewer.entities.add({show:botsOn,position:C.Cartesian3.fromDegrees(ln+Math.cos(a)*r,la+Math.sin(a)*r,30),
-    point:{pixelSize:6,color:C.Color.CYAN}}));}};
+    point:{pixelSize:9,color:C.Color.CYAN,outlineColor:C.Color.WHITE,outlineWidth:1,disableDepthTestDistance:1e7},cylinder:{length:70,topRadius:4,bottomRadius:7,material:C.Color.CYAN}}));}};
  const flyTo=(la:number,ln:number,altKm:number)=>{place(la,ln);
   viewer.camera.flyTo({destination:C.Cartesian3.fromDegrees(ln,la,Math.max(altKm,2)*1000),duration:1.6});};
  flyTo(lat,lng,9000);
@@ -57,13 +58,20 @@ export async function mountCesium(el:HTMLElement,lat:number,lng:number):Promise<
  return{destroy:()=>{try{viewer.destroy();}catch{/*noop*/}},flyTo,
   setBots:(on)=>{botsOn=on;bots.forEach(b=>b.show=on);},
   setTier:async(id,token)=>{const q=loadQuota();
-   if(id==='ULTRA_HD'&&effectiveTier(id,q)!=='ULTRA_HD')id='HD';
-   const sse=id==='ULTRA_HD'?3:id==='HD'?8:16;
-   viewer.scene.globe.maximumScreenSpaceError=sse;osm.show=id!=='3D';
-   if(id!=='ULTRA_HD'){teardown();return`${id} SSE${sse} free`;}
-   if(!token){teardown();return'ULTRA needs token — HD free';}
+   const altKm=viewer.camera.positionCartographic.height/1000;
+   const m=resolveQMode(id==='3D'?'CLEAR':id,altKm,q,!!token),sse=m.sse;
+   viewer.resolutionScale=m.scale;viewer.scene.requestRenderMode=!m.google;
+   try{viewer.scene.postProcessStages.fxaa.enabled=m.id!=='CLEAR';}catch{/*noop*/}
+   viewer.scene.globe.maximumScreenSpaceError=sse;osm.show=m.id!=='CLEAR';
+   try{const sc=viewer.scene;sc.skyAtmosphere.show=true;sc.sun.show=true;sc.moon.show=true;
+    sc.fog.enabled=m.id==='CLEAR';sc.fog.density=.0001;
+    sc.globe.enableLighting=m.google;sc.globe.atmosphereLightIntensity=m.google?12:8;
+    sc.globe.showWaterEffect=true;}catch{/*noop*/}
+   const tag=id==='AUTO'?`AUTO→${m.label}`:m.label;
+   if(!m.google){teardown();return`${tag} SSE${sse} free`;}
+   if(!token){teardown();return`${tag} needs token — HD free`;}
    if(!canStartGoogle(q,true,navigator.onLine,true)){teardown();
-    return'ULTRA quota-guarded — HD free, never charges';}
+    return`${tag} quota-guarded — HD free, never charges`;} 
    try{C.Ion.defaultAccessToken=token;
     if(ultra&&ultraTok!==token){ /* replacement token: reload assets */
      if(google)viewer.scene.primitives.remove(google);
@@ -72,10 +80,10 @@ export async function mountCesium(el:HTMLElement,lat:number,lng:number):Promise<
     ultraTok=token;
     ultra??=(async()=>{viewer.terrainProvider=await C.createWorldTerrainAsync();
      buildings=viewer.scene.primitives.add(await C.createOsmBuildingsAsync());
-     google=viewer.scene.primitives.add(await C.createGooglePhotorealistic3DTileset());
-     google.maximumScreenSpaceError=3;recordRootStart(loadQuota());})();
-    await ultra;google.show=true;if(buildings)buildings.show=true;
+     google=viewer.scene.primitives.add(await C.createGooglePhotorealistic3DTileset());google.cacheBytes=192*1024*1024;google.preloadAncestors=false;google.preloadSiblings=false;
+     google.maximumScreenSpaceError=sse;recordRootStart(loadQuota());})();
+    await ultra;google.show=true;google.maximumScreenSpaceError=sse;if(buildings)buildings.show=true;
     viewer.scene.globe.show=false;
-    return'ULTRA CONNECTED Google opt-in quota-guarded';
+    return`${tag} CONNECTED photorealistic, quota-guarded`;
    }catch{ultra=null;teardown();
-    return'ULTRA ERROR (token/quota/network) — HD free';}}};}
+    return`${tag} ERROR (token/quota/network) — HD free`;}}};}
