@@ -128,7 +128,7 @@ export const COINGECKO_CANDY_GALAXY_A14 = {
   device: 'Galaxy A14 (base model recorded in this repo as 4 GB RAM)',
   points: [
     'Recorded platform is Web / app — which app, and A14 performance, are UNVERIFIED here; owner checks before any join.',
-    'Battery, data and storage impact amounts are NOT RECORDED — UNKNOWN, never assumed zero. Stop if the phone slows.',
+    'Impact NOT RECORDED — UNKNOWN, never zero.',
     'Use the official site yourself and check the domain — lookalike Candy/airdrop pages are a stop signal. Bots never sign up or claim.',
     'Never enter a password, ID, card, wallet address, or seed phrase into MTI6 or chat to "connect" or "unlock" anything.',
   ],
@@ -155,7 +155,7 @@ export const COINGECKO_CANDY_EVIDENCE_PATH = [
   'Same venture-evidence ledger as walkthroughs #1-#17 (mti6_venture_evidence_v1, localStorage; IndexedDB v3, no new store), subjectId coingecko-candy only — other subjects never leak in. Gener8 #15 gap flagged separately, not filled by this subject.',
   'Record in order: PLAYBOOK_READ → PAYOUT_MODE_RECORDED (CUSTODIAL_PAYOUT_ACCOUNT = vendor points account; self-custody recorded-only, never selectable) → JOIN_CONFIRMED → SETUP_ATTESTED → BALANCE_SNAPSHOT → PAYOUT_RECEIVED (known amount + destination verifies; UNKNOWN never verifies).',
   'Corrections are new records; SKIPPED needs a reason; secret-shaped notes refused; codes/addresses/ID never enter MTI6.',
-  'Mobile parity reads the same registry, UNKNOWN/NO_DATA until evidence recorded — mobile never invents progress. NOT_CONNECTED.',
+  'Mobile parity: UNKNOWN/NO_DATA until evidence recorded. NOT_CONNECTED.',
 ] as const;
 
 export interface CoinGeckoCandyRisk { id: string; title: string; detail: string; label: string }
@@ -183,7 +183,7 @@ export const COINGECKO_CANDY_INTEL = {
     mission: 'Research Candy perk/expiry terms, prepare owner join card, record first perk evidence. Prepare-only; never claim or collect.',
   },
   nextOwnerStep: intel?.nextOwnerStep
-    ?? 'Owner reviews prepared card and joins himself if he chooses; bots never sign up.',
+    ?? 'Owner joins himself; bots never sign up.',
   seams: intel?.seams ?? { recorded: 'RECORDED' as const, live: 'NOT_CONNECTED' as const },
   capitalStage: seedStage
     ? { stage: seedStage.stage, id: seedStage.id, title: seedStage.title,

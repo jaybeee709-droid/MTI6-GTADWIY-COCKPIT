@@ -235,7 +235,7 @@ export const KRYPTEX_INTEL: {
     mission: 'Research Kryptex terms/thresholds, prepare owner experiment card, record first withdrawal evidence. Prepare-only; never mine, install, or deposit.',
   },
   nextOwnerStep: intel?.nextOwnerStep
-    ?? 'Owner reviews prepared card and joins himself if he chooses; bots never sign up.',
+    ?? 'Owner joins himself; bots never sign up.',
   seams: intel?.seams ?? { recorded: 'RECORDED' as const, live: 'NOT_CONNECTED' as const },
   capitalStage: seedStage
     ? { stage: seedStage.stage, id: seedStage.id, title: seedStage.title,

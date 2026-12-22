@@ -184,8 +184,8 @@ export const INBOXDOLLARS_QUEST_STEPS: QuestStep[] = [
 export const INBOXDOLLARS_EVIDENCE_PATH = [
   'Same append-only venture-evidence ledger as Honeygain/Swagbucks/Brave/Surveys/Cointiply/Kryptex/Freecash/KashKick/Mistplay/Fetch (mti6_venture_evidence_v1, localStorage; IndexedDB stays v3, no new store), subjectId inboxdollars only — other subjects never leak into this quest.',
   'Record in order: PLAYBOOK_READ → PAYOUT_MODE_RECORDED (PAYPAL or GIFT_CARD, the recorded routes; destination kind in your note, never account details or card codes) → JOIN_CONFIRMED (owner-joined, no deposit, no spend-to-earn) → SETUP_ATTESTED (terms screenshotted, time line set by owner) → BALANCE_SNAPSHOT (amount or UNKNOWN, time noted) → PAYOUT_RECEIVED (known amount + destination kind verifies; UNKNOWN amount never verifies).',
-  'Corrections are new records (CORRECTION / PAYOUT_MODE_CHANGED), originals stay visible; SKIPPED needs a reason, STOPPED records a stop-rule exit. Secret-shaped notes are refused by the ledger validator; card codes, wallet addresses, ID details and account details never enter MTI6.',
-  'Mobile parity reads the same registry and shows UNKNOWN/NO_DATA until evidence is recorded on web — mobile never invents progress. Observation-only: no live seam, NOT_CONNECTED.',
+  'Corrections are new records; SKIPPED needs a reason; secret-shaped notes refused; card codes/receipts/ID never enter MTI6.',
+  'Mobile parity: UNKNOWN/NO_DATA until evidence recorded. NOT_CONNECTED.',
 ] as const;
 
 // ------------------------------------------------ risks (labelled honestly)
@@ -227,7 +227,7 @@ export const INBOXDOLLARS_INTEL = {
     mission: 'Research InboxDollars terms/minimums, prepare owner join card, record first payout evidence. Prepare-only; never answer, pay, or deposit.',
   },
   nextOwnerStep: intel?.nextOwnerStep
-    ?? 'Owner reviews prepared card and joins himself if he chooses; bots never sign up.',
+    ?? 'Owner joins himself; bots never sign up.',
   seams: intel?.seams ?? { recorded: 'RECORDED' as const, live: 'NOT_CONNECTED' as const },
   capitalStage: seedStage
     ? { stage: seedStage.stage, id: seedStage.id, title: seedStage.title,

@@ -148,8 +148,8 @@ export const BRAVE_QUEST_STEPS: QuestStep[] = [
 export const BRAVE_EVIDENCE_PATH = [
   'Same append-only venture-evidence ledger as Honeygain/Swagbucks (mti6_venture_evidence_v1, localStorage; IndexedDB stays v3, no new store), subjectId brave-rewards only — other subjects never leak into this quest.',
   'Record in order: PLAYBOOK_READ → PAYOUT_MODE_RECORDED (route kind only) → JOIN_CONFIRMED → SETUP_ATTESTED (payout route connected by owner) → BALANCE_SNAPSHOT (amount or UNKNOWN) → PAYOUT_RECEIVED (known amount + destination kind verifies; UNKNOWN amount never verifies).',
-  'Corrections are new records (CORRECTION / PAYOUT_MODE_CHANGED), originals stay visible; SKIPPED needs a reason, STOPPED records a stop-rule exit. Secret-shaped notes are refused by the ledger validator.',
-  'Mobile parity reads the same registry and shows UNKNOWN/NO_DATA until evidence is recorded on web — mobile never invents progress.',
+  'Corrections are new records; SKIPPED needs a reason; secret-shaped notes refused; codes/ID never enter MTI6.',
+  'Mobile parity: UNKNOWN/NO_DATA until evidence recorded.',
 ] as const;
 
 // ------------------------------------------------ risks (labelled honestly)
@@ -189,7 +189,7 @@ export const BRAVE_INTEL = {
     mission: 'Research Brave Rewards US payout terms, prepare owner join card, record first payout evidence. Prepare-only.',
   },
   nextOwnerStep: intel?.nextOwnerStep
-    ?? 'Owner reviews prepared card and joins himself if he chooses; bots never sign up.',
+    ?? 'Owner joins himself; bots never sign up.',
   seams: intel?.seams ?? { recorded: 'RECORDED' as const, live: 'NOT_CONNECTED' as const },
   capitalStage: seedStage
     ? { stage: seedStage.stage, id: seedStage.id, title: seedStage.title,
