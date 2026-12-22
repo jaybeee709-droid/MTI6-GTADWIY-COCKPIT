@@ -265,7 +265,7 @@ export function fetchTideLevel(stationId = '8518750'): Promise<Observation<TideL
       ? {
           value,
           source: 'NOAA CO-OPS',
-          note: 'Observed water level (feet, MLLW) at the named NOAA CO-OPS station; quality "p" means preliminary. Not a flood warning. Missing fields are UNKNOWN, never zero.',
+          note:'Observed water level (feet, MLLW) at the named NOAA CO-OPS station; quality "p" means preliminary.',
         }
       : null;
   });

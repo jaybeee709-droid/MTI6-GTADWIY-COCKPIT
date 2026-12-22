@@ -286,7 +286,7 @@ export function mobileParityExpansion(
     sonicAudibleMobile: 'NOT_CONNECTED',
     checklist: [...checklist], checklistCounts,
     violations: [...new Set(violations)],
-    note: 'Mobile parity expansion: 25/25 structure and sheet specs measured from code; 360px/Galaxy/preview proof UNMEASURED (Daniel), mobile sound NOT_CONNECTED (no expo-audio), locked gates stay locked. Execution DISABLED.',
+    note:'Mobile parity expansion: 25/25 structure and sheet specs measured from code; 360px/Galaxy/preview proof UNMEASURED (Daniel), mobile sound NOT_CONNECTED (no expo-audio), locked gates stay locked.',
   };
 }
 

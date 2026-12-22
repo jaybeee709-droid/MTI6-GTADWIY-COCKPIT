@@ -110,7 +110,7 @@ export function fetchAptosLedger(): Promise<Observation<AptosLedger>> {
       ? {
           value,
           source: 'Aptos fullnode',
-          note: 'Aptos mainnet ledger info as the public fullnode reports it at fetch time — integer fields carried raw as reported. Observation only; nothing is prepared, signed, or sent. Missing fields are UNKNOWN.',
+          note:'Aptos mainnet ledger info as the public fullnode reports it at fetch time — integer fields carried raw as reported.',
         }
       : null;
   });
@@ -147,7 +147,7 @@ export function fetchNpmDownloads(packageName = 'react'): Promise<Observation<Np
       ? {
           value,
           source: 'npm',
-          note: 'npm download count for the last-week window as npm reports it — a usage count only, never earnings, revenue, or a demand signal. Missing fields are UNKNOWN.',
+          note:'npm download count for the last-week window as npm reports it — a usage count only, never earnings, revenue, or a demand signal.',
         }
       : null;
   });
@@ -220,7 +220,7 @@ export function fetchRorSearch(query = 'Harvard University'): Promise<Observatio
       ? {
           value,
           source: 'ROR',
-          note: 'Research organizations ROR reports for the query (fuzzy search — the total is the source count, not exact matches). Identity anchor only, not verification. Domains, external ids and coordinates are not carried. Missing fields are UNKNOWN.',
+          note:'Research organizations ROR reports for the query (fuzzy search — the total is the source count, not exact matches).',
         }
       : null;
   });
@@ -266,7 +266,7 @@ export function fetchPubChemCompound(compound = 'aspirin'): Promise<Observation<
       ? {
           value,
           source: 'PubChem',
-          note: 'Compound properties as PubChem reports them for the name — registry metadata only, not medical, safety, or handling advice. Missing fields are UNKNOWN.',
+          note:'Compound properties as PubChem reports them for the name — registry metadata only, not medical, safety, or handling advice.',
         }
       : null;
   });
@@ -320,7 +320,7 @@ export function fetchNasaImageSearch(query = 'moon'): Promise<Observation<NasaIm
       ? {
           value,
           source: 'NASA Image Library',
-          note: 'NASA Image Library image records matching the topic — catalogue metadata only; descriptions and asset links are not carried. Missing fields are UNKNOWN.',
+          note:'NASA Image Library image records matching the topic — catalogue metadata only; descriptions and asset links are not carried.',
         }
       : null;
   });
@@ -385,7 +385,7 @@ export function fetchNasaPowerDaily(lat: number, lon: number): Promise<Observati
       ? {
           value,
           source: 'NASA POWER',
-          note: 'Modelled daily solar resource and 2 m temperature at the reference point as NASA POWER reports them (window ends a week ago; data lags real time). Fill values read UNKNOWN; not a site survey or a yield promise.',
+          note:'Modelled daily solar resource and 2 m temperature at the reference point as NASA POWER reports them (window ends a week ago; data lags real time).',
         }
       : null;
   });

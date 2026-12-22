@@ -88,7 +88,7 @@ export const RECOMMENDED_WALLETS: readonly RecommendedWallet[] = [
       { scope: 'jaysonb0777@gmail.com', evidence: 'MetaMask Sign in with Google 2026-07-27' },
     ],
     earningsGuaranteed: false,
-    note: 'Two emails = two separate accounts, both kept. Watch-only once Daniel gives a public address; seed phrase never requested.',
+    note:'Two emails = two separate accounts, both kept.',
   },
   {
     rank: 2, app: 'Phantom',
@@ -110,7 +110,7 @@ export const RECOMMENDED_WALLETS: readonly RecommendedWallet[] = [
       { scope: 'jaysonb0777@gmail.com', evidence: 'Marketing mail only, not account evidence' },
     ],
     earningsGuaranteed: false,
-    note: 'Only the rich169 scope has account evidence; marketing-only scopes are never counted as accounts. No buying or moving assets from MTI6.',
+    note:'Only the rich169 scope has account evidence; marketing-only scopes are never counted as accounts.',
   },
   {
     rank: 4, app: 'Trezor',
@@ -340,7 +340,7 @@ export function roundTripCost(input: RoundTripInput): RoundTripVerdict {
   if (fee === null || input.otherCostsPct === null) {
     return { ...base, feePctOneWay: fee, roundTripFeePct: fee === null ? null : fee * 2,
       breakEvenEdgePct: null, verdict: 'REJECT_UNMEASURED_COSTS',
-      note: 'Costs UNMEASURED (UNKNOWN is not zero): proposal rejected until real dated costs exist. Hypothetical example only.' };
+      note:'Costs UNMEASURED (UNKNOWN is not zero): proposal rejected until real dated costs exist.' };
   }
   const roundTrip = fee * 2 + input.otherCostsPct;
   const clears = input.hypotheticalEdgePct > roundTrip;

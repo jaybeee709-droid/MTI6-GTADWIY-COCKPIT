@@ -494,8 +494,7 @@ const SEEDS: SeedDraft[] = [
   {
     kind: 'HANDOFF',
     title: 'v242 — Bot team loop',
-    summary:
-      'TEAM LOOP panel on Bot Operations: Radar finds candidates and dispatches Tribe work orders, tasks run with evidence recorded, the dry-run evaluates the strongest candidate on paper, STAR coordinates, and the Swap Desk still only prepares — every action still needs the owner\u2019s approval. STAR default model fixed to google/gemma-4-31b-it:free after the old Meta model vanished from OpenRouter.',
+    summary:'TEAM LOOP panel on Bot Operations: Radar finds candidates and dispatches Tribe work orders,',
     source: 'build',
     sourceRef: 'memory/2026-11-25.md — v242, remote 0886d9df',
     recordedAt: '2026-11-25T22:14:00.000Z',
@@ -503,7 +502,7 @@ const SEEDS: SeedDraft[] = [
   {
     kind: 'HANDOFF',
     title: 'v243 — Builder track / build queue',
-    summary: 'BUILD QUEUE panel on Bot Operations seeded with four prepared build items (F2 Desk radar strip, F3 dry-run rotation, F4 STAR task creation, F6 Windy + Twitch wiring), each with spec and evidence; STAR answers what is ready to build.',
+    summary:'BUILD QUEUE panel on Bot Operations seeded with four prepared build items (F2.',
     source: 'build',
     sourceRef: 'memory/2026-11-25.md — v243, remote 65a9ea8c',
     recordedAt: '2026-11-25T22:32:00.000Z',
@@ -511,7 +510,7 @@ const SEEDS: SeedDraft[] = [
   {
     kind: 'HANDOFF',
     title: 'STAR live check 2026-11-25 17:27 EST — configured, rate-limited',
-    summary: 'One-off live check on Deploy Preview #1: gateway.status ok, star.configured true, model google/gemma-4-31b-it:free.',
+    summary:'One-off live check on Deploy Preview #1: gateway.status ok, star.configured true,',
     source: 'build',
     sourceRef: 'memory/2026-11-25.md — v242 STAR live verification, 17:29 EST',
     recordedAt: '2026-11-25T22:29:00.000Z',
@@ -519,8 +518,7 @@ const SEEDS: SeedDraft[] = [
   {
     kind: 'HANDOFF',
     title: 'v244 — STAR model fallback',
-    summary:
-      'STAR_DEFAULT_MODEL switched to nvidia/nemotron-3.5-lightning:free after Gemma 4 31B rate-limited (429); the new model was verified live on OpenRouter\u2019s public models list the same day. MTI6_STAR_MODEL env override still wins; no key or env changes.',
+    summary:'STAR_DEFAULT_MODEL switched to nvidia/nemotron-3.5-lightning:free after Gemma 4.',
     source: 'build',
     sourceRef: 'memory/2026-11-25.md — v244, remote 47a2ecac',
     recordedAt: '2026-11-25T22:38:00.000Z',
@@ -528,8 +526,7 @@ const SEEDS: SeedDraft[] = [
   {
     kind: 'HANDOFF',
     title: 'v245 — Bot browser session',
-    summary:
-      'BOT BROWSER panel on Bot Operations: session state (NOT SIGNED IN / SIGNED IN — OWNER CONFIRMED), scope github.com + this repo + development branch only. The bot never acts inside GitHub — an approved in-scope page opens in a new tab FOR THE OWNER to perform and verify. Sign-in is the owner\u2019s step; the app never asks for or stores a password, token, or cookie.',
+    summary:'BOT BROWSER panel on Bot Operations: session state (NOT SIGNED IN / SIGNED IN —.',
     source: 'build',
     sourceRef: 'memory/2026-11-25.md — v245, remote 7980468f',
     recordedAt: '2026-11-25T22:43:00.000Z',
@@ -537,7 +534,7 @@ const SEEDS: SeedDraft[] = [
   {
     kind: 'HANDOFF',
     title: 'v246 — STAR fallback chain (Claude first, then Gemini)',
-    summary: 'STAR answers via OpenRouter first, then Claude (ANTHROPIC_API_KEY) as first fallback, then Gemini (GEMINI_API_KEY) as second fallback.',
+    summary:'STAR answers via OpenRouter first, then Claude (ANTHROPIC_API_KEY) as first fallback,',
     source: 'build',
     sourceRef: 'memory/2026-11-25.md — v246, remote 095edf1a',
     recordedAt: '2026-11-25T23:24:00.000Z',
@@ -545,7 +542,7 @@ const SEEDS: SeedDraft[] = [
   {
     kind: 'KEY_NOTICE',
     title: 'Keys-needed inventory — Netlify dashboard check 2026-11-25 5:37 PM EST',
-    summary: 'Present in Netlify by NAME ONLY: MTI6_STAR_API_KEY, ANTHROPIC_API_KEY, GEMINI_API_KEY, MTI6_WINDY_API_KEY, MTI6_TWITCH_CLIENT_ID/SECRET, OPENROUTER_API_KEY, ALCHEMY_API_KEY, ETHERSCAN_API_KEY, COINGECKO_API_KEY, TRANSITLAND_API_KEY.',
+    summary:'Present in Netlify by NAME ONLY: MTI6_STAR_API_KEY, ANTHROPIC_API_KEY, GEMINI_API_KEY,',
     source: 'drive',
     sourceRef: 'KEYS-NEEDED-2026-11-25.md (goal papers)',
     recordedAt: '2026-11-25T22:37:00.000Z',
@@ -553,8 +550,7 @@ const SEEDS: SeedDraft[] = [
   {
     kind: 'DIRECTIVE',
     title: 'D1 — Execution enabled (YES)',
-    summary:
-      'Owner decision 2026-11-24: "Go. We want to start trading and swapping." D1\u2019s YES opens the execution track; it does not skip D2–D5 or any per-action approval.',
+    summary:'Owner decision 2026-11-24: "Go. We want to start trading and swapping.".',
     source: 'drive',
     sourceRef: 'EXECUTION-DECISION-PAPER-2026-11-24.md (goal papers)',
     recordedAt: '2026-11-24T05:00:00.000Z',
@@ -562,7 +558,7 @@ const SEEDS: SeedDraft[] = [
   {
     kind: 'DIRECTIVE',
     title: 'D2 FINAL — DEX only, no KYC, account-free',
-    summary: 'Owner re-decision 2026-11-24, superseding "do both": DEX only — the owner signs swaps in his own wallet, account-free, no exchange leg, no KYC.',
+    summary:'Owner re-decision 2026-11-24, superseding "do both": DEX only — the owner signs.',
     source: 'drive',
     sourceRef: 'EXECUTION-DECISION-PAPER-2026-11-24.md (goal papers)',
     recordedAt: '2026-11-24T06:00:00.000Z',
@@ -570,7 +566,7 @@ const SEEDS: SeedDraft[] = [
   {
     kind: 'DIRECTIVE',
     title: 'D3 — Starting capital $50',
-    summary: 'Owner: "i got 50 to start with." Starting trading capital is $50, funded by the owner into his own wallet himself; any increase is a new owner statement.',
+    summary:'Owner: "i got 50 to start with." Starting trading capital is $50,',
     source: 'drive',
     sourceRef: 'EXECUTION-DECISION-PAPER-2026-11-24.md (goal papers)',
     recordedAt: '2026-11-24T06:00:00.000Z',
@@ -578,8 +574,7 @@ const SEEDS: SeedDraft[] = [
   {
     kind: 'DIRECTIVE',
     title: 'D4 — Per-action owner approval for every swap',
-    summary:
-      'Every swap needs per-action owner approval plus the owner\u2019s own signature. Bots find, prepare, and queue; the owner approves and signs. "Start earning and reinvesting" is a prepared swap the owner signs, not an autonomous act — the platform holds no keys and nothing can sign for him.',
+    summary:'Every swap needs per-action owner approval plus the owner\u2019s own signature.',
     source: 'drive',
     sourceRef: 'EXECUTION-DECISION-PAPER-2026-11-24.md (goal papers)',
     recordedAt: '2026-11-24T06:00:00.000Z',
@@ -587,7 +582,7 @@ const SEEDS: SeedDraft[] = [
   {
     kind: 'DIRECTIVE',
     title: 'D5 — Gated execution build series (accepted)',
-    summary: 'Accepted as presented: wallet leg built as a gated series — (1) read-only watch + balances, (2) quote + preparation desk, (3) owner-sign handoff, (4) first live swap only as a specific per-action approval.',
+    summary:'Accepted as presented: wallet leg built as a gated series — (1) read-only watch + balances,',
     source: 'drive',
     sourceRef: 'EXECUTION-DECISION-PAPER-2026-11-24.md (goal papers)',
     recordedAt: '2026-11-24T06:00:00.000Z',
@@ -595,7 +590,7 @@ const SEEDS: SeedDraft[] = [
   {
     kind: 'DIRECTIVE',
     title: 'D6 — Dry-run gate only (accepted with constraints)',
-    summary: 'Owner decision recorded 2026-11-24 (attribution wording disputed by Daniel 2026-11-28; substance not disowned): ACCEPTED WITH CONSTRAINTS — dry-run stage only.',
+    summary:'Owner decision recorded 2026-11-24 (attribution wording disputed by Daniel 2026-11-28;',
     source: 'drive',
     sourceRef: 'D6-DECISION-2026-11-24.md (goal papers)',
     recordedAt: '2026-11-25T04:40:00.000Z',
@@ -603,8 +598,7 @@ const SEEDS: SeedDraft[] = [
   {
     kind: 'DEPLOY_NOTICE',
     title: 'Netlify — one site, preview vs production',
-    summary:
-      'One site: mti6-gtadwiy-cockpit (project 9349ce19-1fb5-4f2e-a08e-cf9603b45727, team "Jay Beee\u2019s team", created Oct 19, 2026). Production is main @ f785c45 (Nov 3, 2026) — the initial PWA shell only, 0 functions. Development is live only as Deploy Preview #1 (PR #1), redeployed automatically on every push. The gateway proxy lives on the preview only; production calls 404.',
+    summary:'One site: mti6-gtadwiy-cockpit (project 9349ce19-1fb5-4f2e-a08e-cf9603b45727,',
     source: 'repo',
     sourceRef: 'src/netlify-knowledge.ts (owner-verified Netlify facts, 2026-11-25)',
     recordedAt: '2026-11-25T22:00:00.000Z',
@@ -612,8 +606,7 @@ const SEEDS: SeedDraft[] = [
   {
     kind: 'MANIFEST',
     title: 'Backup v230 set — Drive Current, email sent, no new bounce',
-    summary:
-      'Backup v230 set completed 2026-11-25 (covers v229 + v230): full-history bundle, source tarball, papers zip, START-HERE handoff, manifest. v230\u2019s 5 files uploaded into Drive Current; v228\u2019s 5 moved Current to Recovery Points. Backup email sent with only the two .md files attached, per the Gmail attachment rule; bounce check clean.',
+    summary:'Backup v230 set completed 2026-11-25 (covers v229 + v230): full-history bundle,.',
     source: 'gmail',
     sourceRef: 'memory/2026-11-25.md — v230 backup set',
     recordedAt: '2026-11-25T08:00:00.000Z',
@@ -629,7 +622,7 @@ const SEEDS: SeedDraft[] = [
   {
     kind: 'PAPER',
     title: 'Entity Batches 1 and 2 — frozen, all UNVERIFIED',
-    summary: 'Batch 1 frozen: 26 entities, owner review pass approved as FOUNDATION SEED (not a limit), 0 errors, all UNVERIFIED.',
+    summary:'Batch 1 frozen: 26 entities, owner review pass approved as FOUNDATION SEED (not a limit),',
     source: 'drive',
     sourceRef: 'entity-batch-1-artifact.md + entity-batch-2-artifact.md (goal papers)',
     recordedAt: '2026-11-16T05:00:00.000Z',
@@ -640,7 +633,7 @@ const REFRESH_SEEDS_V2: SeedDraft[] = [
   {
     kind: 'HANDOFF',
     title: 'Development 98139e8c — Workbench, CW-6, search, candidates, knowledge, mobile',
-    summary: 'Dec 11, 2026 development reached 98139e8c with main untouched: STAR Workbench slices 1-4, CW-6 Routing + Derivatives, Universal Search Phase 2, Candidate Discovery, Bot Knowledge, Lane B slice 2 encrypted MMKV, Opportunities L4-B to PREPARED, Gemini fix, and Swap Desk Base + $10 defaults.',
+    summary:'Dec 11, 2026 development reached 98139e8c with main untouched: STAR Workbench slices 1-4,',
     source: 'build',
     sourceRef: 'development 98139e8c (2026-12-11)',
     recordedAt: '2026-12-12T02:28:53.000Z',
@@ -669,7 +662,7 @@ const REFRESH_SEEDS_V2: SeedDraft[] = [
   {
     kind: 'MANIFEST',
     title: 'Backup 98139e8c set — Drive Current, email landed',
-    summary: 'Dec 11, 2026 backup for development 98139e8c: bundle, source, papers, manifest, and handoff verified locally and uploaded to Drive Current; manifest + handoff emailed with no new bounce.',
+    summary:'Dec 11, 2026 backup for development 98139e8c: bundle, source, papers, manifest,',
     source: 'drive',
     sourceRef: 'BACKUP-MANIFEST-2026-12-11-98139e8c.md',
     recordedAt: '2026-12-12T05:18:25.000Z',
@@ -679,7 +672,7 @@ const REFRESH_SEEDS_V2: SeedDraft[] = [
   {
     kind: 'DEPLOY_NOTICE',
     title: 'Deploy Preview restored 2026-12-11 — OpenRouter primary, Gemini fallback',
-    summary: 'Deploy Preview PR #1 restored at development 98139e8c after forced Gemini verification; STAR answered via OpenRouter Nemotron primary.',
+    summary:'Deploy Preview PR #1 restored at development 98139e8c after forced Gemini verification;',
     source: 'build',
     sourceRef: 'Deploy Preview PR #1, development 98139e8c (2026-12-11)',
     recordedAt: '2026-12-12T02:31:54.000Z',

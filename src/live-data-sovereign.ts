@@ -48,7 +48,7 @@ export function fetchSovereignPrices(symbols: string[] = ['BTC', 'ETH', 'SOL']):
           attempts: (body.data.attempts ?? []) as SovereignAttempt[],
         },
         source: `MTI6 gateway sovereign.prices via ${body.data.lane}`,
-        note: 'Super fallback: CoinGecko → CMC → DefiLlama → CoinPaprika → labelled stale cache → NO_DATA. Observation only.',
+        note:'Super fallback: CoinGecko → CMC → DefiLlama → CoinPaprika → labelled stale cache → NO_DATA.',
       };
     });
 }

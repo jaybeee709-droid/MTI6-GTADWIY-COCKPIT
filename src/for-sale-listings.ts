@@ -15,7 +15,7 @@ export const FOR_SALE_SOURCES:ForSaleSource[]=[
  S('bizquest','BizQuest','💼','business','https://www.bizquest.com/','Businesses for sale — public listings on official site.'),
 ];
 export const FOR_SALE_MAP={houses:'NO_DATA',businesses:'NO_DATA',
- note:'Map pins appear only with recorded public listing evidence + credit. Until then NO_DATA — no house, business, price or pin invented.'} as const;
+ note:'Map pins appear only with recorded public listing evidence + credit.'} as const;
 export function validateForSale():string[]{const e:string[]=[];
  if(FOR_SALE_SOURCES.filter(s=>s.kind==='house').length!==3)e.push('houses');
  if(FOR_SALE_SOURCES.filter(s=>s.kind==='business').length!==3)e.push('businesses');

@@ -110,6 +110,6 @@ export function dexIntelDepth9Packet(
       ? 'MEASURED_FROM_SUPPLIED_INPUT' : 'NO_INPUT_SUPPLIED',
     canExecuteProofs,
     violations,
-    note: 'Depth-9 evidence packet only: depth-8 packet carried whole (DEX58 partition re-derived 53+2+3+0=58 preserved or drift flagged, parked seats flagged with rulings owed and zero flips applied), depth-9 tail/trimmed-mean contrast, deviation spread/sign flips and liquidity Gini concentration measured only from supplied inputs, and every touched execution surface enumerated with canExecute false.',
+    note: 'Depth-9 evidence packet only: prior packet carried whole, canExecute false.',
   };
 }

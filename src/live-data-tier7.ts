@@ -139,7 +139,7 @@ export function fetchFemaDeclarations(): Promise<Observation<FemaDeclarations>> 
       ? {
           value,
           source: 'OpenFEMA',
-          note: 'Most recent FEMA disaster declarations as OpenFEMA publishes them, deduped from one row per designated area to one per disaster+state. Declaration records only — not a live incident feed. Missing fields are UNKNOWN.',
+          note:'Most recent FEMA disaster declarations as OpenFEMA publishes them, deduped from one row per designated area to one per disaster+state.',
         }
       : null;
   });
@@ -182,7 +182,7 @@ export function fetchCarbonIntensity(): Promise<Observation<CarbonIntensity>> {
       ? {
           value,
           source: 'NESO Carbon Intensity',
-          note: 'Great Britain grid carbon intensity for the current half-hour as NESO reports it. Actual is UNKNOWN until the half-hour settles — never zero-filled.',
+          note:'Great Britain grid carbon intensity for the current half-hour as NESO reports it.',
         }
       : null;
   });
@@ -244,7 +244,7 @@ export function fetchClinicalTrialsSearch(query = 'bitcoin'): Promise<Observatio
       ? {
           value,
           source: 'ClinicalTrials.gov',
-          note: 'Registered studies ClinicalTrials.gov reports for the topic — registry metadata only, not a safety, efficacy, or eligibility judgement. Contacts and facility locations are not carried. Missing fields are UNKNOWN.',
+          note:'Registered studies ClinicalTrials.gov reports for the topic — registry metadata only, not a safety, efficacy, or eligibility judgement.',
         }
       : null;
   });
@@ -306,7 +306,7 @@ export function fetchFederalRegisterSearch(query = 'bitcoin'): Promise<Observati
       ? {
           value,
           source: 'Federal Register',
-          note: 'Federal Register documents matching the topic, newest first, as the Office of the Federal Register publishes them — document metadata only, not legal advice. Missing fields are UNKNOWN.',
+          note:'Federal Register documents matching the topic, newest first, as the Office of the Federal Register publishes them — document metadata only, not legal advice.',
         }
       : null;
   });
@@ -358,7 +358,7 @@ export function fetchTflTubeStatus(): Promise<Observation<TflTubeStatus>> {
       ? {
           value,
           source: 'Transport for London',
-          note: 'London Underground line status as TfL reports it at fetch time — status descriptions only, disruption reason text is not carried. A line with no reported status is UNKNOWN, never assumed good.',
+          note:'London Underground line status as TfL reports it at fetch time — status descriptions only, disruption reason text is not carried.',
         }
       : null;
   });
@@ -409,7 +409,7 @@ export function fetchLidoStethApr(): Promise<Observation<LidoStethApr>> {
       ? {
           value,
           source: 'Lido',
-          note: 'stETH staking APR as Lido reports it (simple moving average plus the latest daily point). Variable rate — not a promised, guaranteed, or earned return. Observation only; nothing is staked. Missing fields are UNKNOWN.',
+          note:'stETH staking APR as Lido reports it (simple moving average plus the latest daily point).',
         }
       : null;
   });

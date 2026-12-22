@@ -241,7 +241,7 @@ export const CBOM_ENTRIES: CbomEntry[] = [
     status: 'ACTIVE',
     custody: 'SERVER',
     source: 'netlify.toml',
-    note: 'All gateway calls are same-origin POST /api/mti6 over HTTPS. Certificates are the host platform\'s; the app holds no certificates and pins none.',
+    note:'All gateway calls are same-origin POST /api/mti6 over HTTPS.',
   },
   {
     id: 'cbom-legacy-backup-pbkdf2-aesgcm',
@@ -263,7 +263,7 @@ export const CBOM_ENTRIES: CbomEntry[] = [
     status: 'NONE_IN_APP',
     custody: 'EXTERNAL_WALLET',
     source: 'src/injected-wallets.ts + Master Wallet spec',
-    note: 'The app holds NO seed phrases, private keys, or signing secrets — not in the frontend, GitHub, IndexedDB, localStorage, logs, or memory. Wallet detection only (EIP-1193); signing happens inside the user\'s wallet, never in the app, never by STAR, never by a bot. Connecting a wallet NEVER implies signing authority. CAN_EXECUTE = false.',
+    note:'The app holds NO seed phrases, private keys, or signing secrets — not in the frontend, GitHub, IndexedDB, localStorage, logs, or memory.',
   },
   {
     id: 'cbom-certificates',

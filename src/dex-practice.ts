@@ -698,7 +698,7 @@ export function practiceCurriculumProgress(state: PracticeState): {
     currentDay: days.find((x) => x.day === state.currentDay) ?? null,
     scheduledTasks, recordedTasks,
     remainingTasks: scheduledTasks - recordedTasks,
-    note: 'Distinct scheduled tasks with a recorded outcome, per day. Repeat runs do not inflate coverage; NO_DATA recorded is evidence about a source, not a pass. No score, winrate or ranking.',
+    note:'Distinct scheduled tasks with a recorded outcome, per day.',
     execution: 'DISABLED',
   };
 }

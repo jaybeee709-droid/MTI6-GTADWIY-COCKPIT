@@ -194,7 +194,7 @@ export function practiceEvidenceDepth(
     gapOnlyWorkspaces: workspaces
       .filter((w) => w.outcomes > 0 && w.byState.OBSERVED === 0)
       .map((w) => w.workspaceId),
-    note: 'Qualitative depth bands from distinct recorded kinds/states only — no score, winrate, ranking or return. NO_DATA/NOT_CONNECTED/GATED is evidence about a source or seat, not a bot grade. Ladder caps at PREPARE; EXECUTE does not exist.',
+    note:'Qualitative depth bands from distinct recorded kinds/states only — no score, winrate, ranking or return.',
     execution: 'DISABLED',
   };
 }

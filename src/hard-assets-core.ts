@@ -345,7 +345,7 @@ export const COINBASE_CARD_CHECKLIST: readonly CoinbaseChecklistItem[] = [
     detail: 'Daniel is in New York. Coinbase Card availability/terms for NY residents must be confirmed on Coinbase\u2019s own current terms when he applies — eligibility recorded here as NY-eligible to verify, never assumed from memory.',
     state: 'NOT_STARTED', actor: 'DANIEL' },
   { id: 'identity-verification', label: 'Identity verification (Daniel only)',
-    detail: 'KYC/identity steps are Daniel\u2019s alone, on Coinbase\u2019s own site/app. MTI6 never collects identity documents or credentials.',
+    detail:'KYC/identity steps are Daniel\u2019s alone, on Coinbase\u2019s own site/app.',
     state: 'NOT_STARTED', actor: 'DANIEL' },
   { id: 'funding-source', label: 'Decide funding source: verified profits only',
     detail: 'The card is funded only from verified profits under the profits-only gate.',
