@@ -6,6 +6,7 @@ import {ARMY_BASE,BOT_TOOLS_MISSING,SPAWN_CATALOG,armyByKind,customSpawn,spawnSe
 import {LiveTiles} from '../StartMenu';
 import { CesiumGlobe } from './CesiumGlobe';
 const TalkingBotsPanel=lazy(()=>import('./TalkingBotsPanel'));
+const MessengerPanel=lazy(()=>import('./MessengerPanel'));
 import {STORY_HEROES,STORY_TONES,choose,completeObjective,currentChapter,currentObjective,directionLabel,generateStory,loadSave,newSave,saveStory,storyComplete,type StorySave,type StoryTone} from '../story-time';
 /** Ultra-HD Everything panel. Inline styles (CSS cap), 56px. */
 const chip=(on:boolean):React.CSSProperties=>({fontSize:17,padding:'10px 14px',minHeight:56,borderRadius:999,border:'2px solid currentColor',fontWeight:on?800:500,cursor:'pointer'});
@@ -70,7 +71,7 @@ export const UltraHdEarthPanel:React.FC=()=>{
     <input type="range" min={-1.3} max={4.6} step={0.05} value={Math.log10(s.altKm)} aria-label="Altitude"
      onChange={e=>upd({...s,altKm:Math.pow(10,Number(e.target.value))})} style={{minHeight:56,width:'100%'}}/></label>
   </article>
-  <Suspense fallback={<div style={{fontSize:18}}>🗣️ Talking bots loading…</div>}><TalkingBotsPanel context={s.surface==='FREEROAM'?'FREE ROAM':'DRONE'}/></Suspense>
+  <Suspense fallback={<div style={{fontSize:18}}>🗣️ Talking bots loading…</div>}><TalkingBotsPanel context={s.surface==='FREEROAM'?'FREE ROAM':'DRONE'}/><MessengerPanel context={s.surface==='FREEROAM'?'FREE ROAM':'DRONE'}/></Suspense>
   {s.surface==='FREEROAM'&&(<article style={card}>
    <strong style={{fontSize:21}}>⭐ YOU ARE STAR</strong>
    <div style={{fontSize:17}}>Game streets/interiors.</div>

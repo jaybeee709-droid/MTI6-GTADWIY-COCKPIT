@@ -4,6 +4,7 @@ import { BotNameplatesPanel } from './BotNameplatesPanel';
 import { NycFreeRoamPanel } from './NycFreeRoamPanel';
 import { FreeRoamDepthPanel } from './FreeRoamDepthPanel';
 const TalkingBotsPanel = lazy(() => import('./TalkingBotsPanel'));
+const MessengerPanel = lazy(() => import('./MessengerPanel'));
 import {
   GTADWIY_BUILDINGS,
   GTADWIY_HONESTY,
@@ -218,7 +219,7 @@ export function GtadwiyWorld({ onExit, onNavigate }: { onExit: () => void; onNav
             </div>
             {notice && <p role="status" className="mt-2 text-xs text-amber-300">{notice}</p>}
 
-            <div className="mt-4"><Suspense fallback={<div>🗣️ Talking bots loading…</div>}><TalkingBotsPanel context="FREE ROAM" /></Suspense></div>
+            <div className="mt-4"><Suspense fallback={<div>🗣️ Talking bots loading…</div>}><TalkingBotsPanel context="FREE ROAM" /><MessengerPanel context="FREE ROAM" /></Suspense></div>
             <div className="mt-4"><FreeRoamDepthPanel /></div>
             <div className="mt-4"><NycFreeRoamPanel /></div>
 

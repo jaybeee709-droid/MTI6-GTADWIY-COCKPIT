@@ -12,4 +12,4 @@ t(gtad.includes('TalkingBotsPanel') && gtad.includes('context="FREE ROAM"'), 'GT
 t(panel.includes('WAVE') && panel.includes('LISTEN') && panel.includes('webkitSpeechRecognition'), 'gestures + honest listening');
 t(panel.includes('One identity everywhere') && panel.includes('never stereotype') && panel.includes('Regional authenticity'), 'identity bridge + authenticity slider simulation-only');
 t(panel.includes('CITY GAUGES') && panel.includes('CASUAL') && panel.includes('MISSION') && panel.includes('news is not a crime rate'),'living city modes + gauges game-only');
-console.log(`talking-bots ${n - fail}/${n}`); process.exit(fail ? 1 : 0);
+console.log(`talking-bots ${n - fail}/${n} passed`); process.exit(fail ? 1 : 0);

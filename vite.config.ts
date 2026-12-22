@@ -42,7 +42,8 @@ const LAZY_GROUP_ROOTS = new Set([
   'TopCashbackWalkthroughPanel', 'TribeArenaPanel', 'UrbanWallet',
   'AccountsFinanceScreen', 'DataAnalyticsScreen', 'OperationsScreen', 'OpportunityDashboardScreen',
   'BotPracticePanel', 'WorldEngineMapPanel', 'GtadwiyWorld', // Dec 21 GPS/town-media trim
-  'TalkingBotsPanel', // Dec 22 realistic talking bots trim
+  'TalkingBotsPanel',
+  'MessengerPanel', // Dec 22 realistic talking bots trim
 ]);
 const entryReachableMemo = new Map<string, boolean>();
 const isEntryReachable = (id: string, getModuleInfo: any, seen = new Set<string>()): boolean => {
