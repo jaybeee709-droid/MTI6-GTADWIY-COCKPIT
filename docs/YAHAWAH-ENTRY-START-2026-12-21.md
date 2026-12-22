@@ -9,9 +9,13 @@ countries). Each tile changes every 15 seconds, staggered so they
 never all change at the same time; the clip inside replays every
 6 seconds. Place name on each tile (NY, Manhattan / TX, Dallas).
 STAR/bot can show one place in all squares. MTI6 logo top-center.
-START opens a 6-character PIN box (letters and/or numbers).
-Admin PIN required to change PINs. PINs set in-app only, never
-in chat or code.
+START enters. PIN is OPTIONAL (owner ruling Dec 21, 2026,
+accessibility): a huge ENTER WITHOUT PIN button on the start menu
+and PIN screens bypasses it in one tap and remembers the choice on
+that device, so START goes straight in after that. Owner lock
+(Google + app password) stays the authority. PIN setup/change stay
+available as smaller buttons; admin PIN required to change PINs.
+PINs set in-app only, never in chat or code.
 
 YAHAWAH'S WORLD game menu: same 6 live-pic tiles. Title top-center
 in blue graffiti: YAHAWAH'S WORLD. Under it, smaller red script:

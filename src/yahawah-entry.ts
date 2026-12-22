@@ -72,6 +72,12 @@ export async function hashPin(salt:string,pin:string){
  return hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+':'+pin)));}
 const load=():PinRec|null=>{try{return JSON.parse(localStorage.getItem(KEY)??'null');}catch{return null;}};
 export const pinIsSet=()=>!!load();
+/* PIN is OPTIONAL (owner ruling Dec 21, 2026, accessibility): owner lock
+ * (Google + app password) is the authority; the PIN is convenience only.
+ * One huge tap bypasses it, choice remembered on this device. */
+const OPT_KEY='mti6_pin_optional_v1';
+export const pinOptional=()=>{try{return localStorage.getItem(OPT_KEY)==='1';}catch{return false;}};
+export const setPinOptional=(on:boolean)=>{try{on?localStorage.setItem(OPT_KEY,'1'):localStorage.removeItem(OPT_KEY);}catch{}};
 export async function setupPins(entry:string,admin:string){
  if(!validPin(entry)||!validPin(admin)||entry===admin)return'INVALID';
  const salt=hex(crypto.getRandomValues(new Uint8Array(16)).buffer);
@@ -86,7 +92,7 @@ export async function changePins(admin:string,entry:string,nextAdmin:string){
 export const START_RULES=['MTI6 logo top-center on start menu',
  "YAHAWAH'S WORLD graffiti blue, Hell and Heaven on Earth script red under it",
  '6 live-pic tiles, 15s change staggered, 6s clip replay, place name on tile',
- 'START opens 6-char PIN box; admin PIN changes PINs; PINs never in chat/code',
+ 'START enters; PIN optional with huge ENTER WITHOUT PIN bypass (accessibility), admin PIN changes PINs; PINs never in chat/code',
  'Army base A-Z + spaceships + custom: game spawn anywhere, GAME_ONLY'] as const;
 export function entryViolations():string[]{const v:string[]=[];
  if(TILE_TIMING.tiles!==6||tileDelay(1)===tileDelay(2))v.push('stagger');

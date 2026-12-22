@@ -1,4 +1,5 @@
-import {loadBundled,makeChecks,finish} from './workforce-test-helpers.mjs';
+import {installLocalStorageShim,loadBundled,makeChecks,finish} from './workforce-test-helpers.mjs';
+installLocalStorageShim();
 const m=await loadBundled('src/yahawah-entry.ts');
 const {check,state}=makeChecks();
 check('violations empty',m.entryViolations().length===0);
@@ -8,4 +9,6 @@ check('one place all squares',m.onePlaceAllTiles('TX, Dallas').every(t=>t.place=
 check('army A-Z spaceships custom',m.ARMY_BASE.length>=32&&m.armyByKind('space').length>=3&&m.customSpawn('My Ship').truth==='GAME_ONLY');
 check('pin rule 6 alnum',m.validPin('A1b2C3')&&m.validPin('123456')&&!m.validPin('12345')&&!m.validPin('12345!'));
 check('title graffiti/script',m.YAHAWAH_TITLE.main==="YAHAWAH'S WORLD"&&m.YAHAWAH_TITLE.sub==='Hell and Heaven on Earth');
+check('pin optional bypass remembered',m.pinOptional()===false&&(m.setPinOptional(true),m.pinOptional()===true)&&(m.setPinOptional(false),m.pinOptional()===false));
+check('start rules say pin optional',m.START_RULES.some(r=>r.includes('ENTER WITHOUT PIN')));
 finish('yahawah-entry',state);

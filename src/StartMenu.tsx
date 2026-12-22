@@ -1,9 +1,14 @@
 import React,{useEffect,useState} from 'react';
-import {PLACE_TILES,TILE_TIMING,YAHAWAH_TITLE,changePins,checkPin,pinIsSet,setupPins,tileAt,tileDelay,validPin} from './yahawah-entry';
+import {PLACE_TILES,TILE_TIMING,YAHAWAH_TITLE,changePins,checkPin,pinIsSet,pinOptional,setPinOptional,setupPins,tileAt,tileDelay,validPin} from './yahawah-entry';
 /** MTI6 start menu (after owner sign-in): 6 live-pic tiles staggered,
- * MTI6 logo top-center, START -> 6-char PIN. Yahawah variant title. */
+ * MTI6 logo top-center, START enters. PIN is OPTIONAL (accessibility,
+ * owner ruling Dec 21 2026): huge ENTER WITHOUT PIN bypass, remembered.
+ * Owner lock stays the authority. Yahawah variant title. */
 const btn:React.CSSProperties={minHeight:64,padding:'12px 28px',borderRadius:999,border:'3px solid #00B7FF',
- background:'#050505',color:'#fff',fontSize:24,fontWeight:900,cursor:'pointer'};
+ background:'#050505',color:'#fff',fontSize:24,fontWeight:900,cursor:'pointer',touchAction:'manipulation'};
+const big:React.CSSProperties={...btn,minHeight:96,width:'min(92vw,560px)',fontSize:32,
+ border:'4px solid #32D74B',background:'#0a2e14'};
+const bigBlue:React.CSSProperties={...big,border:'4px solid #00B7FF',background:'#04263a'};
 const inp:React.CSSProperties={minHeight:64,fontSize:28,textAlign:'center',letterSpacing:6,width:280,
  borderRadius:14,border:'3px solid #00B7FF',background:'#101010',color:'#fff'};
 export const LiveTiles:React.FC<{yahawah?:boolean;onePlace?:string}>=({yahawah,onePlace})=>{
@@ -27,22 +32,28 @@ export const LiveTiles:React.FC<{yahawah?:boolean;onePlace?:string}>=({yahawah,o
 export const StartMenu:React.FC<{onEnter:()=>void}>=({onEnter})=>{
  const [mode,setMode]=useState<'menu'|'pin'|'setup'|'change'>('menu');
  const [a,setA]=useState('');const [b,setB]=useState('');const [c,setC]=useState('');const [msg,setMsg]=useState('');
+ const bypass=()=>{setPinOptional(true);onEnter();};
+ const start=()=>{if(pinOptional()||!pinIsSet())onEnter();else setMode('pin');};
  const submit=async()=>{if(mode==='setup'){const r=await setupPins(a,b);
-    if(r==='OK'){setMsg('PINs set. Tap START.');setMode('menu');}else setMsg('Use two different 6-character PINs (letters/numbers).');}
+    if(r==='OK'){setPinOptional(false);setMsg('PINs set. Tap START.');setMode('menu');}else setMsg('Use two different 6-character PINs (letters/numbers).');}
    else if(mode==='change'){const r=await changePins(a,b,c);
-    if(r==='OK'){setMsg('PINs changed.');setMode('menu');}else setMsg('Admin PIN wrong or PINs invalid.');}
+    if(r==='OK'){setPinOptional(false);setMsg('PINs changed.');setMode('menu');}else setMsg('Admin PIN wrong or PINs invalid.');}
    else if(await checkPin(a))onEnter();else setMsg('Wrong PIN.');setA('');setB('');setC('');};
  return(<main aria-label="MTI6 start menu" style={{minHeight:'100vh',background:'#050505',color:'#fff',display:'grid',alignContent:'start'}}>
   <LiveTiles/>
   <div style={{display:'grid',gap:14,justifyItems:'center',padding:24}}>
-   {mode==='menu'?(<><button type="button" style={btn} onClick={()=>setMode(pinIsSet()?'pin':'setup')}>▶ START</button>
+   {mode==='menu'?(<><button type="button" style={bigBlue} aria-label="Start" onClick={start}>▶ START</button>
+    <button type="button" style={big} aria-label="Enter without PIN" onClick={bypass}>✅ ENTER WITHOUT PIN</button>
+    {pinOptional()&&<div style={{fontSize:19}}>PIN is off on this device — START goes straight in.</div>}
+    {pinOptional()&&pinIsSet()&&<button type="button" style={{...btn,fontSize:18,minHeight:56}} onClick={()=>{setPinOptional(false);setMsg('PIN back on. Tap START.');}}>🔢 Turn PIN back on</button>}
     {pinIsSet()&&<button type="button" style={{...btn,fontSize:18,minHeight:56}} onClick={()=>setMode('change')}>⚙️ Change PINs (admin PIN)</button>}
-    {!pinIsSet()&&<div style={{fontSize:17}}>First start: create your entry PIN + admin PIN here — never send them in chat.</div>}</>)
+    {!pinIsSet()&&<button type="button" style={{...btn,fontSize:18,minHeight:56}} onClick={()=>setMode('setup')}>🔢 Set up a PIN (optional)</button>}</>)
    :(<><strong style={{fontSize:24}}>{mode==='setup'?'Create entry PIN + admin PIN':mode==='change'?'Admin PIN, then new PINs':'Enter PIN'}</strong>
     <input aria-label="PIN" style={inp} maxLength={6} autoComplete="off" value={a} onChange={e=>setA(e.target.value.replace(/[^A-Za-z0-9]/g,''))}/>
     {mode!=='pin'&&<input aria-label="Second PIN" style={inp} maxLength={6} autoComplete="off" value={b} onChange={e=>setB(e.target.value.replace(/[^A-Za-z0-9]/g,''))}/>}
     {mode==='change'&&<input aria-label="New admin PIN" style={inp} maxLength={6} autoComplete="off" value={c} onChange={e=>setC(e.target.value.replace(/[^A-Za-z0-9]/g,''))}/>}
     <button type="button" style={btn} disabled={!validPin(a)||(mode!=='pin'&&!validPin(b))||(mode==='change'&&!validPin(c))} onClick={submit}>ENTER</button>
+    <button type="button" style={big} aria-label="Enter without PIN" onClick={bypass}>✅ ENTER WITHOUT PIN</button>
     <button type="button" style={{...btn,fontSize:18,minHeight:56}} onClick={()=>setMode('menu')}>Back</button></>)}
    {msg&&<div role="status" style={{fontSize:18}}>{msg}</div>}
   </div></main>);};
