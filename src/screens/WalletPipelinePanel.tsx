@@ -236,7 +236,7 @@ export const WalletPipelinePanel: React.FC = () => {
           </div>
           <p className="mt-1 text-xs text-[#B8B8B8]">
             {RECORDED_SPENDERS.length === 0
-              ? 'No recorded spenders yet, so approvals exposure is UNKNOWN — not assumed safe. Owner records approved spender contracts and allowance(owner, spender) reads measure exposure watch-only; unlimited approvals surface by name. Revoke stays PREPARE-only: the owner signs approve(spender, 0) himself, bots never execute.'
+              ? 'No recorded spenders — approvals exposure UNKNOWN, not assumed safe. allowance reads measure watch-only. Revoke PREPARE-only; owner signs, bots never execute.'
               : `${RECORDED_SPENDERS.length} recorded spender(s) watched via eth_call allowance. Revoke is PREPARE-only.`}
           </p>
         </div>
@@ -260,7 +260,7 @@ export const WalletPipelinePanel: React.FC = () => {
           </div>
           <p className="mt-1 text-xs text-[#B8B8B8]">
             {RECORDED_COLLECTIONS.length === 0
-              ? 'No recorded collections yet, so NFT ownership is UNKNOWN. Owner records a collection contract and ERC-721 balanceOf measures the count watch-only; tokenURI is recorded UNVERIFIED and metadata behind it is never fetched from untrusted URIs.'
+              ? 'No recorded collections — NFT ownership UNKNOWN. balanceOf measures watch-only; tokenURI UNVERIFIED, never fetched untrusted.'
               : `${RECORDED_COLLECTIONS.length} recorded collection(s) watched via eth_call balanceOf; tokenURI UNVERIFIED, metadata never fetched.`}
           </p>
         </div>

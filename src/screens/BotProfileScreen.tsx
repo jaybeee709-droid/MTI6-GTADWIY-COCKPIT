@@ -224,7 +224,7 @@ export const BotProfileScreen: React.FC = () => {
           <strong className="text-white">Why?</strong>{' '}
           {selected === 'star'
             ? 'STAR\u2019s state comes from the gateway status check, not the assignment store. Provenance chain: result \u2192 source \u2192 derivation \u2192 freshness.'
-            : 'Identity comes from the canonical roster (js/tribe-principals.js); role, task and history come from the owner\u2019s assignment records in the canonical store (mti6_principal_assignments_v1), written in Bot Operations. An assignment is a record of the owner\u2019s intent — it is not bot activity. Runtime work is a separate record: tasks with a runtime executor, below, are executed for real by the in-page engine while the app is open.'}
+            : 'Identity: canonical roster. Role/task/history: owner assignment records (mti6_principal_assignments_v1) — intent, not bot activity. Runtime tasks below execute in-page while open.'}
         </p>
       </Panel>
       </div>

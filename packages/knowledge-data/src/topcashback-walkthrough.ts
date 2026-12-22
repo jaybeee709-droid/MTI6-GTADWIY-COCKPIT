@@ -62,9 +62,9 @@ export const TOPCASHBACK_SOURCE = {
   playbookTitle: 'NOT RECORDED — no TOP_STRATEGY playbook names TopCashback',
   playbookPlay: 'NOT RECORDED',
   effort: 'NOT RECORDED',
-  cost: 'NOT RECORDED — no spend is ever required by this quest',
+  cost: 'NOT RECORDED — no spend required',
   risk: 'NOT RECORDED beyond catalogue risk flags',
-  decisionRule: 'NOT RECORDED — owner sets his own time line; MTI6 states no rate',
+  decisionRule: 'NOT RECORDED — owner sets time line; no rate stated',
   payoutState: 'VENDOR_CLAIM_UNTIL_RECORDED_PAYOUT',
   labelNote: 'Cashback shape: value only follows spending the owner already planned, payable only after retailer approval (weeks/months, catalogue flag). Cashback is never a reason to spend, and a tracked/pending balance is a vendor IOU until a known amount lands.',
 } as const;
@@ -110,14 +110,14 @@ export const TOPCASHBACK_PAYOUT_COPY = {
 } as const;
 
 export const TOPCASHBACK_GALAXY_A14 = {
-  device: 'Galaxy A14 (base model recorded in this repo as 4 GB RAM)',
+  device: 'Galaxy A14 (base, 4 GB RAM)',
   points: [
     'Recorded platform is shown from the catalogue row; A14 performance is UNVERIFIED here — owner checks before any join.',
     'Impact NOT RECORDED — UNKNOWN, never zero.',
     'Use the official site yourself and check the domain — lookalike reward pages are a stop signal. Bots never sign up or claim.',
     'Never enter a password, ID, card, wallet address, or seed phrase into MTI6 or chat to "connect" or "unlock" anything.',
   ],
-  provenance: 'mining-knowledge.ts (base Galaxy A14 4 GB); earning-sources.ts platform/eligibility. Impact NOT RECORDED.',
+  provenance: 'mining-knowledge.ts; earning-sources.ts. Impact NOT RECORDED.',
 } as const;
 
 export const TOPCASHBACK_QUEST_STEPS: QuestStep[] = [
@@ -127,7 +127,7 @@ export const TOPCASHBACK_QUEST_STEPS: QuestStep[] = [
     instruction: TOPCASHBACK_PAYOUT_COPY.body },
   { id: 'join', label: 'Join — yourself, never pay', completesOn: 'JOIN_CONFIRMED',
     lockNote: 'Locked — pick your route first.',
-    instruction: 'You join yourself, in your own name, on the official site only — never a sent link, one account, no VPN. Never deposit, gamble, spend to earn faster, or pay to unlock. Only ever route spending already planned through it; never spend to earn. Bots never sign up, shop, click retailer links for rewards, or handle credentials/card codes. Screenshot the terms first.' },
+    instruction: 'You join yourself, official site only — never a sent link, one account, no VPN. Never deposit, gamble, spend to earn faster, or pay to unlock. Only ever route spending already planned through it; never spend to earn. Bots never sign up, shop, click retailer links for rewards, or handle credentials/card codes. Screenshot the terms first.' },
   { id: 'terms', label: 'Screenshot terms + set your time line', completesOn: 'SETUP_ATTESTED', lockNote: null,
     instruction: 'Screenshot eligibility, payout and expiry terms before earning, set your own time line, stop at your line. Anything needing purchase/deposit beyond spending already planned is a stop, not a shortcut.' },
   { id: 'snapshot', label: 'First balance + time check', completesOn: 'BALANCE_SNAPSHOT', lockNote: null,
@@ -137,10 +137,10 @@ export const TOPCASHBACK_QUEST_STEPS: QuestStep[] = [
 ];
 
 export const TOPCASHBACK_EVIDENCE_PATH = [
-  'Same venture-evidence ledger as walkthroughs #1-#18 (mti6_venture_evidence_v1, localStorage; IndexedDB v3, no new store), subjectId topcashback only — other subjects never leak in.',
-  'Record in order: PLAYBOOK_READ → PAYOUT_MODE_RECORDED → JOIN_CONFIRMED → SETUP_ATTESTED → BALANCE_SNAPSHOT → PAYOUT_RECEIVED (known amount + destination verifies; UNKNOWN never verifies).',
-  'Corrections are new records; SKIPPED needs a reason; secret-shaped notes refused; codes/addresses/ID never enter MTI6.',
-  'Mobile parity: UNKNOWN/NO_DATA until evidence recorded. NOT_CONNECTED.',
+  'Shared ledger mti6_venture_evidence_v1 (localStorage; IndexedDB stays v3), subjectId topcashback only.',
+  'Record in order: PLAYBOOK_READ → PAYOUT_MODE_RECORDED → JOIN_CONFIRMED → SETUP_ATTESTED → BALANCE_SNAPSHOT → PAYOUT_RECEIVED. UNKNOWN never verifies.',
+  'Corrections are new records; SKIPPED needs reason; secret notes refused; codes/ID never enter.',
+  'Mobile: UNKNOWN/NO_DATA until recorded. NOT_CONNECTED.',
 ] as const;
 
 export interface TopCashbackRisk { id: string; title: string; detail: string; label: string }
@@ -161,11 +161,11 @@ export const TOPCASHBACK_INTEL = {
   opportunityId: 'earn:topcashback',
   truth: intel?.truth ?? 'DISCOVERED',
   components: intel?.components ?? null,
-  rankReason: intel?.rankReason ?? 'UNKNOWN — intel opportunity not found; never assumed.',
+  rankReason: intel?.rankReason ?? 'UNKNOWN — intel not found; never assumed.',
   assignmentProposal: intel?.assignmentProposal ?? {
     tribe: 'JOSEPH', role: 'Rewards optimisation', state: 'PROPOSED_NOT_ASSIGNED' as const,
     denied: ['execute', 'sign', 'sign-up', 'wallet-connect', 'credential-handling'],
-    mission: 'Research TopCashback terms, prepare owner join card, record first payout evidence. Prepare-only; never join, install, shop, or claim.',
+    mission: 'Research TopCashback terms, prep join card, record payout evidence. Prepare-only; never join, install, shop, or claim.',
   },
   nextOwnerStep: intel?.nextOwnerStep
     ?? 'Owner joins himself; bots never sign up.',
@@ -174,7 +174,7 @@ export const TOPCASHBACK_INTEL = {
     ? { stage: seedStage.stage, id: seedStage.id, title: seedStage.title,
         entryEvidence: seedStage.entryEvidence, guardrail: seedStage.guardrail }
     : { stage: 1, id: 'seed', title: 'SEED — first recorded payouts',
-        entryEvidence: 'NOT RECORDED', guardrail: 'In-app balance = $0 for planning until a payout lands.' },
+        entryEvidence: 'NOT RECORDED', guardrail: 'Balance $0 for planning until payout lands.' },
   strategyPlay: null as null | {
     id: string; title: string; play: string;
     downside: string; scaleGate: string; riskLockIds: string[];

@@ -1,0 +1,15 @@
+import { readFileSync } from 'node:fs';
+const panel = readFileSync('src/worlds/TalkingBotsPanel.tsx', 'utf8');
+const earth = readFileSync('src/worlds/UltraHdEarthPanel.tsx', 'utf8');
+const gtad = readFileSync('src/worlds/GtadwiyWorld.tsx', 'utf8');
+let n = 0, fail = 0; const t = (c, m) => { n++; if (!c) { fail++; console.log('FAIL', m); } };
+t(panel.includes('TALKING BOTS') && panel.includes('TRIBE_LOOKS') && panel.includes('ANGEL_LOOKS'), 'picker STAR+Tribes+Angels derived');
+t(panel.includes('speakAs') && panel.includes('SPEAKING NOW (real voice)') && panel.includes('scripted game line'), 'real voice only, scripted lines labelled');
+t(panel.includes('StarFigure') && panel.includes('TribeFigure') && panel.includes('AngelFigure'), 'realistic figures talk');
+t(panel.includes('minHeight: 56') && panel.includes('aria-live'), 'one-tap 56px + live bubble');
+t(earth.includes('TalkingBotsPanel') && earth.includes("'DRONE'") && earth.includes("'FREE ROAM'"), 'Drone + Free Roam earth panel');
+t(gtad.includes('TalkingBotsPanel') && gtad.includes('context="FREE ROAM"'), 'GTADWIY Free Roam');
+t(panel.includes('WAVE') && panel.includes('LISTEN') && panel.includes('webkitSpeechRecognition'), 'gestures + honest listening');
+t(panel.includes('One identity everywhere') && panel.includes('never stereotype') && panel.includes('Regional authenticity'), 'identity bridge + authenticity slider simulation-only');
+t(panel.includes('CITY GAUGES') && panel.includes('CASUAL') && panel.includes('MISSION') && panel.includes('news is not a crime rate'),'living city modes + gauges game-only');
+console.log(`talking-bots ${n - fail}/${n}`); process.exit(fail ? 1 : 0);

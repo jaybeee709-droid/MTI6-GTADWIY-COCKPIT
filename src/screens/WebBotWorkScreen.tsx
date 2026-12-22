@@ -88,7 +88,7 @@ export const WebBotWorkScreen: React.FC = () => {
       addLog('Fetching public page text (no bypass if blocked)…');
       addLog('Page fetching lives in the Tribe Web Harvest on Bot Operations — assign it there, it saves the excerpt.');
       setWindowText(
-        'This window does not fetch page text itself. The Tribe Web Harvest on Bot Operations does — assign any source there (JUDAH, ISSACHAR, and ZEBULUN already scout prices, yields, and pairs) and it saves the excerpt to the RAW harvest store. Pages that block browser fetches are never bypassed — open them in your phone’s default browser instead.',
+        'This window does not fetch page text. Tribe Web Harvest (Bot Operations) does — assign sources there; excerpts save to RAW harvest store. Blocked pages are never bypassed.',
       );
       setWindowLink(safe ? { href: safe, label: 'Open in your phone’s default browser' } : null);
       return;

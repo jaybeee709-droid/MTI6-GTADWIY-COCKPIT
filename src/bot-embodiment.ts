@@ -15,8 +15,11 @@
  *    core (not face), golden crown with jewels
  *    (RAPHAEL keeps teal glow; no letters/emblems). Only the
  *    seven approved Angels are embodied.
- * Figures are CSS/SVG illustration (+ STAR's real portrait) —
- * never claimed photoreal. Expressions/talking animation are
+ * Figures are realistic shaded CSS/SVG illustration (owner
+ * Dec 22, "as real as it gets like real people": dimensional
+ * skin, detailed eyes, textured hair/beards, fabric folds,
+ * metallic armor/crowns) + STAR's real portrait — never claimed
+ * to be photographs of real people. Expressions/talking are
  * driven only by real UI state passed in by the caller.
  *
  * Capability matrix: "everything a bot can do", honestly stated.
