@@ -9,6 +9,7 @@ import {
 import { ANGEL_LOOKS, TRIBE_LOOKS } from './bot-embodiment';
 import { catalogSearchLinks, searchCatalog } from './bot-lab-catalog';
 import { AngelFigure, StarFigure, TribeFigure, WorkerFigure } from './worlds/BotEmbodiment';
+import { MOTIONS, type Motion } from './bot-animation';
 
 const btn = 'flex min-h-[56px] items-center justify-center gap-2 rounded-xl border px-4 text-base font-bold';
 interface BotChoice { id: string; name: string; kind: 'star' | 'tribe' | 'angel' | 'worker'; }
@@ -47,6 +48,7 @@ export function BotLabPanel() {
   const [note, setNote] = useState('');
   const [catalogTerm, setCatalogTerm] = useState('');
   const [tick, setTick] = useState(0);
+  const [motion, setMotion] = useState<Motion>('idle');
   const bot = BOTS.find((b) => b.id === botId) ?? BOTS[0];
   const look: BotLabLook = store.looks[botId] ?? {};
 
@@ -90,7 +92,7 @@ export function BotLabPanel() {
     <section aria-label="Bot Lab — design one bot head to toe" className="mt-5 rounded-2xl border border-[#D9A441]/50 p-3">
       <h3 className="text-lg font-extrabold">🧪 Bot Lab — pick one bot, design him head to toe</h3>
       <p className="mt-1 text-base" style={{ color: 'var(--mti6-muted, #B8B8B8)' }}>
-        Ornate armor, feather wings, cape, custom jewel crowns, glasses, jewelry, weapons — every colour, different variants per bot. Changes show everywhere that bot appears and save on this device.
+        Design him head to toe — changes show everywhere, save on this device.
       </p>
       <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Choose a bot">
         {BOTS.map((b) => (
@@ -103,11 +105,17 @@ export function BotLabPanel() {
 
       <div className="mt-3 flex flex-wrap items-start gap-4">
         <figure key={`${botId}-${tick}`} className="rounded-2xl border border-white/15 p-3 text-center" aria-label={`${bot.name} live preview`}>
-          {bot.kind === 'star' ? <StarFigure size={170} />
-            : bot.kind === 'tribe' ? <TribeFigure principalId={bot.id} size={170} />
-            : bot.kind === 'angel' ? <AngelFigure angelId={bot.id} size={170} />
-            : <WorkerFigure size={170} />}
+          {bot.kind === 'star' ? <StarFigure size={170} motion={motion} />
+            : bot.kind === 'tribe' ? <TribeFigure principalId={bot.id} size={170} motion={motion} />
+            : bot.kind === 'angel' ? <AngelFigure angelId={bot.id} size={170} motion={motion} />
+            : <WorkerFigure size={170} motion={motion} />}
           <figcaption className="mt-1 text-base font-extrabold">{bot.name}</figcaption>
+          <div className="mt-2 flex flex-wrap justify-center gap-2" role="group" aria-label="Animation">
+            {MOTIONS.map((m) => (
+              <button key={m.id} type="button" aria-pressed={motion === m.id} onClick={() => setMotion(m.id)}
+                className={btn} style={{ borderColor: '#8B5CFF', background: motion === m.id ? 'rgba(139,92,255,.3)' : 'transparent' }}>{m.label}</button>
+            ))}
+          </div>
         </figure>
 
         <div className="grid flex-1 gap-2" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(210px,1fr))', minWidth: 260 }}>

@@ -203,7 +203,7 @@ export function createAlert(
         to: 'DETECTED',
         at: stamp,
         by: 'owner',
-        note: 'Alert created at DETECTED with provenance (source + detectedAt). No evidence recorded yet — record-only until evidence is attached.',
+        note:'Alert created at DETECTED with provenance (source + detectedAt).',
       },
     ],
     relatedAssets: [],

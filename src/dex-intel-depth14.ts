@@ -186,7 +186,7 @@ export function dexIntelDepth14Packet(
     },
     canExecuteProofs,
     violations,
-    note: 'Depth-14 evidence packet only: depth-12 packet carried whole (DEX58 partition preserved or drift flagged, parked seats flagged with rulings owed and zero flips applied), depth-14 coverage band, lane-partition agreement and liquidity concentration share measured only from supplied inputs, depth-13 recorded as not in base 3f35e5f under the assumed Wave42 parallel pick for integration re-check, and every touched execution surface enumerated with canExecute false.',
+    note: 'Depth-14 evidence packet only: prior packet carried whole, canExecute false.',
   };
 }
 

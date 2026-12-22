@@ -224,7 +224,7 @@ export function dexIntelDepth11Packet(
     },
     canExecuteProofs,
     violations,
-    note: 'Depth-11 evidence packet only: depth-10 and depth-9 packets carried whole and cross-checked for agreement on shared depth-8 evidence (DEX58 partition re-derived 53+2+3+0=58 preserved or drift flagged, parked seats flagged with rulings owed and zero flips applied), depth-11 lane-measurement partition, dispersion monotonicity flag and liquidity bucket disjointness measured only from supplied inputs, and every touched execution surface enumerated with canExecute false.',
+    note: 'Depth-11 evidence packet only: prior packet carried whole, canExecute false.',
   };
 }
 

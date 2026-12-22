@@ -267,6 +267,6 @@ export function dexIntelDepth7Packet(
     },
     canExecuteProofs,
     violations,
-    note: 'Depth-7 evidence packet only: DEX58 partition re-derived (53+2+3+0=58 preserved or drift flagged), parked seats flagged with rulings owed and zero flips applied, quote/liquidity/risk evidence measured only from supplied inputs, intel censuses are counts of recorded states, and every touched execution surface is enumerated with canExecute false.',
+    note: 'Depth-7 evidence packet only: prior packet carried whole, canExecute false.',
   };
 }

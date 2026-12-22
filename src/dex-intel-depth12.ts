@@ -191,7 +191,7 @@ export function dexIntelDepth12Packet(
     },
     canExecuteProofs,
     violations,
-    note: 'Depth-12 evidence packet only: depth-10 packet carried whole (DEX58 partition re-derived 53+2+3+0=58 preserved or drift flagged, parked seats flagged with rulings owed and zero flips applied), depth-12 lane persistence, cell coverage and dispersion-direction arithmetic and liquidity source partition measured only from supplied inputs, depth-11 recorded as not in base 5373c23 under the assumed Wave28 parallel pick for integration re-check, and every touched execution surface enumerated with canExecute false.',
+    note: 'Depth-12 evidence packet only: prior packet carried whole, canExecute false.',
   };
 }
 

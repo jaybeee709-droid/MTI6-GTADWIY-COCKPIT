@@ -25,10 +25,11 @@ function loadCesium():Promise<Any>{
 import {canStartGoogle,loadQuota,recordRootStart,resolveQMode} from './cesium-yahawah';
 import {CANONICAL_TRIBE,APPROVED_ANGELS} from './principal-registry';
 import {loadEarth,saveEarth} from './ultra-hd-earth';
+import {poseAt,strollAt} from './bot-animation';
 export const GLOBE_BOTS=['STAR',...CANONICAL_TRIBE,...APPROVED_ANGELS];
 export const NPC_COUNT=24; /* simulated life, never real people */
 export interface GlobeHandle{destroy:()=>void;flyTo:(lat:number,lng:number,altKm:number)=>void;
- setTier:(id:string,token:string)=>Promise<string>;setBots:(on:boolean)=>void;}
+ setTier:(id:string,token:string)=>Promise<string>;setBots:(on:boolean)=>void;setAnimation:(on:boolean)=>void;}
 export async function mountCesium(el:HTMLElement,lat:number,lng:number):Promise<GlobeHandle>{
  const C=await loadCesium();
  const mk=(l:typeof FREE_LAYERS[number])=>new C.ImageryLayer(new C.UrlTemplateImageryProvider(
@@ -36,31 +37,48 @@ export async function mountCesium(el:HTMLElement,lat:number,lng:number):Promise<
  const viewer=new C.Viewer(el,{baseLayer:mk(FREE_LAYERS[0]),baseLayerPicker:false,geocoder:false,
   timeline:false,animation:false,infoBox:false,selectionIndicator:false,useBrowserRecommendedResolution:false});
  const osm=viewer.imageryLayers.add(mk(FREE_LAYERS[1]));osm.show=false;
- const bots:Any[]=[];let botsOn=true,google:any=null,buildings:any=null,ultra:Promise<void>|null=null,ultraTok='';
+ const bots:Any[]=[],anchors:{la:number,ln:number,alt:number,npc:boolean}[]=[];
+ let botsOn=true,animOn=true,googleOn=false,google:any=null,buildings:any=null,ultra:Promise<void>|null=null,ultraTok='';
+ const renderMode=()=>{viewer.scene.requestRenderMode=!googleOn&&!(animOn&&botsOn);};
  const teardown=()=>{if(google)google.show=false;if(buildings)buildings.show=false;
   viewer.scene.globe.show=true;
   try{viewer.terrainProvider=new C.EllipsoidTerrainProvider();}catch{/*noop*/}
   try{C.Ion.defaultAccessToken='';}catch{/*noop*/}};
- const place=(la:number,ln:number)=>{bots.forEach(b=>viewer.entities.remove(b));bots.length=0;
+ const place=(la:number,ln:number)=>{bots.forEach(b=>viewer.entities.remove(b));bots.length=0;anchors.length=0;
   GLOBE_BOTS.forEach((n,i)=>{const a=i/GLOBE_BOTS.length*6.283,r=i?0.02:0;
+   anchors.push({la:la+Math.sin(a)*r,ln:ln+Math.cos(a)*r,alt:60,npc:false});
    bots.push(viewer.entities.add({name:n,show:botsOn,position:C.Cartesian3.fromDegrees(ln+Math.cos(a)*r,la+Math.sin(a)*r,60),
     point:{pixelSize:i?14:20,color:i<13?C.Color.GOLD:C.Color.VIOLET,outlineColor:C.Color.WHITE,outlineWidth:2,disableDepthTestDistance:1e7},
     cylinder:{length:90,topRadius:6,bottomRadius:10,material:i<13?C.Color.GOLD:C.Color.VIOLET},
     label:{text:'🧍 '+n,font:'bold 15px sans-serif',fillColor:C.Color.WHITE,outlineColor:C.Color.BLACK,outlineWidth:3,style:C.LabelStyle.FILL_AND_OUTLINE,pixelOffset:new C.Cartesian2(0,-26),disableDepthTestDistance:1e7}}));});
   for(let i=0;i<NPC_COUNT;i++){const a=i*2.399,r=0.004+0.0016*i;
+   anchors.push({la:la+Math.sin(a)*r,ln:ln+Math.cos(a)*r,alt:30,npc:true});
    bots.push(viewer.entities.add({show:botsOn,position:C.Cartesian3.fromDegrees(ln+Math.cos(a)*r,la+Math.sin(a)*r,30),
     point:{pixelSize:9,color:C.Color.CYAN,outlineColor:C.Color.WHITE,outlineWidth:1,disableDepthTestDistance:1e7},cylinder:{length:70,topRadius:4,bottomRadius:7,material:C.Color.CYAN}}));}};
  const flyTo=(la:number,ln:number,altKm:number)=>{place(la,ln);
   viewer.camera.flyTo({destination:C.Cartesian3.fromDegrees(ln,la,Math.max(altKm,2)*1000),duration:1.6});};
  flyTo(lat,lng,9000);
+ /* Animation: bots bob/idle-sway, NPCs stroll simulated loops.
+  * Throttled ~10fps, off with ANIM/bots toggle, still cylinders. */
+ let lastTick=0;
+ const tick=()=>{const now=performance.now();
+  if(!animOn||!botsOn||now-lastTick<100)return;lastTick=now;
+  const t=now/1000;
+  bots.forEach((b,i)=>{const a=anchors[i];if(!a)return;
+   if(a.npc){const st=strollAt(i,t);
+    b.position=C.Cartesian3.fromDegrees(a.ln+st.dLng,a.la+st.dLat,a.alt+st.bob);}
+   else b.position=C.Cartesian3.fromDegrees(a.ln,a.la,a.alt+poseAt('idle',t,i).bob*6);});};
+ viewer.scene.preUpdate.addEventListener(tick);
  viewer.camera.moveEnd.addEventListener(()=>{const c=viewer.camera.positionCartographic;
   saveEarth({...loadEarth(),lat:C.Math.toDegrees(c.latitude),lng:C.Math.toDegrees(c.longitude),altKm:c.height/1000});});
- return{destroy:()=>{try{viewer.destroy();}catch{/*noop*/}},flyTo,
-  setBots:(on)=>{botsOn=on;bots.forEach(b=>b.show=on);},
+ return{destroy:()=>{try{viewer.scene.preUpdate.removeEventListener(tick);}catch{/*noop*/}
+   try{viewer.destroy();}catch{/*noop*/}},flyTo,
+  setBots:(on)=>{botsOn=on;bots.forEach(b=>b.show=on);renderMode();},
+  setAnimation:(on)=>{animOn=on;renderMode();},
   setTier:async(id,token)=>{const q=loadQuota();
    const altKm=viewer.camera.positionCartographic.height/1000;
    const m=resolveQMode(id==='3D'?'CLEAR':id,altKm,q,!!token),sse=m.sse;
-   viewer.resolutionScale=m.scale;viewer.scene.requestRenderMode=!m.google;
+   viewer.resolutionScale=m.scale;googleOn=m.google;renderMode();
    try{viewer.scene.postProcessStages.fxaa.enabled=m.id!=='CLEAR';}catch{/*noop*/}
    viewer.scene.globe.maximumScreenSpaceError=sse;osm.show=m.id!=='CLEAR';
    try{const sc=viewer.scene;sc.skyAtmosphere.show=true;sc.sun.show=true;sc.moon.show=true;

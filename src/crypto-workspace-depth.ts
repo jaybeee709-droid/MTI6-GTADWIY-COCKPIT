@@ -87,7 +87,7 @@ function dataStateFor(id: string): { state: ObservationDataState; note: string }
     return { state: 'RECORDED_ONLY', note: 'Recorded knowledge/structure only; no live figure is claimed from records.' };
   return {
     state: 'PANEL_OWNED',
-    note: 'Live state is owned by this workspace\u2019s governed panel (real governed data or its honest NOT_CONNECTED / NO_DATA state). This brief derives no live figure of its own.',
+    note:'Live state is owned by this workspace\u2019s governed panel (real governed data or its honest NOT_CONNECTED / NO_DATA state).',
   };
 }
 
