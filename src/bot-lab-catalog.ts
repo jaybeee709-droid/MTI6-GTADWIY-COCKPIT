@@ -15,7 +15,7 @@ const WMC = 'https://commons.wikimedia.org/w/index.php?search=';
 const MET = 'https://www.metmuseum.org/art/collection/search#!?q=';
 const SI = 'https://www.si.edu/search/collection-images?edan_q=';
 
-export const CATALOG_CATEGORIES = ['Crowns', 'Armor', 'Wings', 'Robes & Capes', 'Weapons', 'Jewelry', 'Clothes — High Brand', 'Clothes — Low / Everyday', 'Clothes — Independent'] as const;
+export const CATALOG_CATEGORIES = ['Crowns', 'Armor', 'Robes & Capes', 'Weapons', 'Jewelry', 'Clothes — High Brand', 'Clothes — Low / Everyday', 'Clothes — Independent'] as const;
 
 export const BOT_LAB_CATALOG: CatalogItem[] = [
   { id: 'cat-crown-royal', name: 'Royal gold crown, jewel spikes', category: 'Crowns', source: 'Wikimedia Commons', url: q(WMC, 'gold crown jewels'), swatch: '#f5c542', look: { crown: true, crownDesign: 'royal', crownColor: '#f5c542', crownJewel: '#e11d48' } },
@@ -25,9 +25,6 @@ export const BOT_LAB_CATALOG: CatalogItem[] = [
   { id: 'cat-armor-gold', name: 'Ornate gold breastplate armor', category: 'Armor', source: 'Met Open Access', url: q(MET, 'gold breastplate armor'), swatch: '#e8b64c', look: { armorOn: true, armor: '#e8b64c', trim: '#f5c542', gem: '#e11d48' } },
   { id: 'cat-armor-silver', name: 'Silver parade armor, engraved', category: 'Armor', source: 'Wikimedia Commons', url: q(WMC, 'silver parade armor engraved'), swatch: '#c8cfd8', look: { armorOn: true, armor: '#c8cfd8', trim: '#e5e7eb', gem: '#38bdf8' } },
   { id: 'cat-armor-black', name: 'Black & gold armor', category: 'Armor', source: 'Smithsonian Open Access', url: q(SI, 'black gold armor'), swatch: '#111827', look: { armorOn: true, armor: '#1f2937', trim: '#d9a441', gem: '#f59e0b' } },
-  { id: 'cat-wings-white', name: 'White feather angel wings', category: 'Wings', source: 'Wikimedia Commons', url: q(WMC, 'angel wings feathers'), swatch: '#f8fafc', look: { wings: true, wingsColor: '#f8fafc' } },
-  { id: 'cat-wings-gold', name: 'Golden feather wings', category: 'Wings', source: 'Met Open Access', url: q(MET, 'gold wings'), swatch: '#fef3c7', look: { wings: true, wingsColor: '#fef3c7' } },
-  { id: 'cat-wings-silver', name: 'Silver feather wings', category: 'Wings', source: 'Smithsonian Open Access', url: q(SI, 'silver wings'), swatch: '#e2e8f0', look: { wings: true, wingsColor: '#e2e8f0' } },
   { id: 'cat-robe-white', name: 'White & gold ceremonial robe + cape', category: 'Robes & Capes', source: 'Wikimedia Commons', url: q(WMC, 'white gold ceremonial robe'), swatch: '#f5f0e1', look: { robe: '#f5f0e1', capeOn: true, cape: '#ffffff', trim: '#8a6d1f' } },
   { id: 'cat-robe-purple', name: 'Purple royal robe + cape', category: 'Robes & Capes', source: 'Met Open Access', url: q(MET, 'purple royal robe'), swatch: '#4c1d95', look: { robe: '#4c1d95', capeOn: true, cape: '#2e1065', trim: '#e8b64c' } },
   { id: 'cat-robe-crimson', name: 'Crimson robe, gold trim', category: 'Robes & Capes', source: 'Smithsonian Open Access', url: q(SI, 'crimson robe gold'), swatch: '#7a1f2b', look: { robe: '#7a1f2b', capeOn: true, cape: '#450a0a', trim: '#d9a441' } },
@@ -53,7 +50,7 @@ export function searchCatalog(term: string): CatalogItem[] {
 }
 /** Official public search links for any typed term. */
 export function catalogSearchLinks(term: string): Array<{ label: string; url: string }> {
-  const t = term.trim() || 'gold crown armor wings';
+  const t = term.trim() || 'gold crown armor robe';
   return [
     { label: 'Wikimedia Commons images', url: q(WMC, t) },
     { label: 'Met Open Access', url: q(MET, t) },

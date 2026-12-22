@@ -11,7 +11,7 @@ import React, { useState } from 'react';
 import { motionClass, type Motion } from '../bot-animation';
 import { TRIBE_PRESETS, loadAppearance, saveAppearance, BROWN_EYES, type TribePreset } from '../tribe-appearance';
 import { ANGEL_LOOKS, TRIBE_LOOKS, type BotExpression } from '../bot-embodiment';
-import { armorOn, capeOn, crownOn, labLookFor, labVars, wingsOn, type BotLabLook } from '../bot-lab';
+import { armorOn, capeOn, crownOn, labLookFor, labVars, type BotLabLook } from '../bot-lab';
 
 const STYLE = ` @keyframes mti6-talk-bob{0%,100%{transform:translateY(0);} 50%{transform:translateY(-3px);}} @keyframes mti6-talk-mouth{0%,100%{transform:scaleY(0.35);} 50%{transform:scaleY(1);}} @keyframes mti6-blink{0%,92%,100%{transform:scaleY(1);} 95%{transform:scaleY(.12);}} .mti6-eyes{transform-origin:center;transform-box:fill-box;animation:mti6-blink 4.6s ease-in-out infinite;} @keyframes mti6-core-pulse{0%,100%{opacity:.75;} 50%{opacity:1;}} .mti6-speaking{animation:mti6-talk-bob .45s ease-in-out infinite;} .mti6-speaking .mti6-mouth{transform-origin:center;transform-box:fill-box;animation:mti6-talk-mouth .28s ease-in-out infinite;} .mti6-core{animation:mti6-core-pulse 2.2s ease-in-out infinite;} @keyframes mti6-idle{0%,100%{transform:rotate(-1.1deg) translateY(0);} 50%{transform:rotate(1.1deg) translateY(-1.5px);}} @keyframes mti6-walk{0%,100%{transform:rotate(-2.6deg) translateY(0);} 50%{transform:rotate(2.6deg) translateY(-4px);}} @keyframes mti6-run{0%,100%{transform:rotate(3deg) translateY(0);} 50%{transform:rotate(8deg) translateY(-7px);}} @keyframes mti6-arm-wave{0%,100%{transform:rotate(-128deg);} 50%{transform:rotate(-158deg);}} @keyframes mti6-arm-swing{0%,100%{transform:rotate(-24deg);} 50%{transform:rotate(24deg);}} .mm-idle{transform-origin:50% 100%;animation:mti6-idle 3.8s ease-in-out infinite;} .mm-walk{transform-origin:50% 100%;animation:mti6-walk .62s ease-in-out infinite;} .mm-run{transform-origin:50% 100%;animation:mti6-run .36s ease-in-out infinite;} .mm-wave .mti6-arm-r, .mm-talk .mti6-arm-r{transform-origin:162px 98px;} .mm-wave .mti6-arm-r{animation:mti6-arm-wave .55s ease-in-out infinite;} .mm-walk .mti6-arm-r, .mm-run .mti6-arm-r{transform-origin:162px 98px;animation:mti6-arm-swing .62s ease-in-out infinite;} .mm-run .mti6-arm-r{animation-duration:.36s;} .mti6-speaking .mti6-arm-r{transform-origin:162px 98px;animation:mti6-arm-swing .8s ease-in-out infinite;} @media (prefers-reduced-motion:reduce){.mti6-speaking, .mti6-speaking .mti6-mouth, .mti6-core, .mti6-eyes, [class*=mm-]{animation:none;}} `;
 
@@ -134,17 +134,6 @@ function GoldenCrown({ gem, accent = '#38bdf8', y = 0, design = 'royal' }: { gem
   );
 }
 
-/** Feather wings (owner photos Dec 19 late): layered feather
- * fans behind the body, colour variant per bot. */
-function FeatherWings({ color, trim }: { color: string; trim: string }) {
-  const feather=(side:number)=>Array.from({length:6},(_,i)=>{
-    const x=100+side*(34+i*7), y=88-i*9;
-    return <path key={i} d={`M ${100+side*24} 96 Q ${x} ${y-34} ${100+side*(86-i*4)} ${34+i*13} Q ${x} ${y+16} ${100+side*26} 124 Z`}
-      style={vf('--mti6-bot-wings',color)} stroke={trim} strokeWidth={1.4} opacity={0.96-i*0.06}/>;
-  });
-  return (<g className="mti6-feather-wings">{feather(-1)}{feather(1)}
-    <path d="M52 92 q48 -20 96 0" style={vs('--mti6-bot-trim',trim)} strokeWidth={4} fill="none"/></g>);
-}
 /** Luxurious cape behind robe, colour variant per bot. */
 function Cape({ color, trim }: { color: string; trim: string }) {
   return (<g className="mti6-cape"><path d="M48 76 q52 -22 104 0 l24 132 q-76 18 -152 0 Z"
@@ -235,7 +224,6 @@ export const TribeFigure: React.FC<{
       aria-label={`${look.name} of the 12 Tribes — face — eyes, nose and mouth, ${hairKind} hair, beard, robes, golden crown with jewels, ${look.weapon} (illustration)`}
       className={motionClass(motion, speaking)} style={labVars(lab) as React.CSSProperties}>
       <style>{STYLE}</style>
-      {wingsOn(lab) && <FeatherWings color="#f8fafc" trim={look.robeTrim} />}
       {capeOn(lab) && <Cape color={look.robe} trim={look.robeTrim} />}
       {hairKind!=='afro' && <><Braids x={66} strands={3} length={112} /><Braids x={134} strands={3} length={112} /></>}
       <HeroBody robe={effPreset==='ceremonial' ? '#f5f0e1' : look.robe} trim={look.robeTrim} skin={look.skin} jewelry={look.jewelry} />
@@ -257,10 +245,9 @@ export const StarFigure: React.FC<{
   size?: number; expression?: BotExpression; speaking?: boolean; motion?: Motion;
 }> = ({ size = 170, speaking = false, motion = 'idle' }) => { const lab = labLookFor('STAR'); return (
   <svg viewBox="0 0 200 220" width={size} height={size * 1.1} role="img"
-    aria-label="STAR — violet armor, wings, cape, face, braids (illustration)"
+    aria-label="STAR — violet armor, cape, face, braids (illustration)"
     className={motionClass(motion, speaking)} style={labVars(lab) as React.CSSProperties}>
     <style>{STYLE}</style>
-    {wingsOn(lab) && <FeatherWings color="#ede9fe" trim="#e8b64c" />}
     {capeOn(lab) && <Cape color="#4c1d95" trim="#e8b64c" />}
     <ellipse cx="100" cy="34" rx="46" ry="10" fill="none" stroke="#8B5CFF" strokeWidth={2.5} opacity={0.8} />
     <Braids x={62} strands={3} length={112} />
@@ -301,11 +288,6 @@ export const AngelFigure: React.FC<{
           <stop offset="100%" stopColor="#0b1220" />
         </linearGradient>
       </defs>
-      {wingsOn(lab) && <FeatherWings color="#e2e8f0" trim={glow} />}
-      {/* sleek segmented blade wings */}
-      <path d="M62 86 L10 34 L30 88 L8 78 L38 132 L62 120 Z" fill={metal} style={vs('--mti6-bot-angel-glow',glow)} strokeWidth={1.5} opacity={0.95} />
-      <path d="M138 86 L190 34 L170 88 L192 78 L162 132 L138 120 Z" fill={metal} style={vs('--mti6-bot-angel-glow',glow)} strokeWidth={1.5} opacity={0.95} />
-      <path d="M56 96 L24 62 M144 96 L176 62" style={vs('--mti6-bot-angel-glow',glow)} strokeWidth={2} opacity={0.7} />
       {/* legs + feet: sleek humanoid, knee joints, boot feet */}
       <path d="M82 148 q-4 26 -6 54 l14 0 q4 -28 8 -50 Z" fill={metal} stroke="#6b7280" strokeWidth={1.5} />
       <path d="M118 148 q4 26 6 54 l-14 0 q-4 -28 -8 -50 Z" fill={metal} stroke="#6b7280" strokeWidth={1.5} />

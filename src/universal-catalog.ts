@@ -26,7 +26,7 @@ export const UC_ITEMS: UcItem[] = [
  ...mk('sneakers',[['Luxury sneaker style','high','#f8fafc','#f5c542'],['High-top sneaker style','mid','#7a1f2b','#fff'],['Running sneaker','low','#14532d','#32d74b'],['Independent custom sneaker','independent','#f59e0b','#111827']]),
  ...mk('land',[['Luxury estate land','high','#14532d','#f5c542'],['City plot','mid','#334155','#38bdf8'],['Country land','low','#65a30d','#fff'],['Island land','independent','#0ea5e9','#fef3c7']]),
  ...mk('formal',[['Black-tie tuxedo style','high','#111827','#f5c542'],['White formal suit','high','#f8fafc','#d9a441'],['Everyday formal blazer','low','#334155','#fff'],['Independent formal couture','independent','#4c1d95','#e8b64c']]),
- ...mk('crowns',[['Royal jewel crown','high','#f5c542','#e11d48'],['Ornate gold armor + wings','high','#e8b64c','#f8fafc'],['Silver armor + wings','high','#c8cfd8','#38bdf8'],['Custom crown design','independent','#a855f7','#f5c542']]),
+ ...mk('crowns',[['Royal jewel crown','high','#f5c542','#e11d48'],['Ornate gold armor + cape','high','#e8b64c','#f8fafc'],['Silver armor + cape','high','#c8cfd8','#38bdf8'],['Custom crown design','independent','#a855f7','#f5c542']]),
 ];
 export function ucSearch(term:string,cat?:string){const t=term.trim().toLowerCase();return UC_ITEMS.filter(i=>(!cat||cat==='all'||i.category===cat)&&(!t||`${i.name} ${i.category} ${i.tier}`.toLowerCase().includes(t)));}
 export function ucWebLinks(term:string){const t=encodeURIComponent(term.trim()||'luxury crown armor');return[

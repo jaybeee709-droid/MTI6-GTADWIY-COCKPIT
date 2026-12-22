@@ -43,7 +43,7 @@ export const OWNERSHIP=['Public','Player-owned','Bot-owned','Shop-owned','Missio
 // 4 Equipment + holster (fictional game props only)
 export const HOLSTERS=[
  {slot:'Hip',item:'Small sidearm prop (fictional)'},{slot:'Alternate hip',item:'Secondary prop (fictional)'},
- {slot:'Back',item:'Large equipment / wings / cape'},{slot:'Belt',item:'Utility tool'},
+ {slot:'Back',item:'Large equipment / cape'},{slot:'Belt',item:'Utility tool'},
  {slot:'Hand',item:'Handheld prop'},{slot:'Backpack',item:'Small supplies'},
 ] as const;
 export const EQUIPMENT_CUSTOM=['Color','Finish','Engraving','Cosmetic attachments','Skins','Holster look','Outfit match'] as const;

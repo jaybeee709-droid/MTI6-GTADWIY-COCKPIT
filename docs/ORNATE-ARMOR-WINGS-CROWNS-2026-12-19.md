@@ -1,4 +1,10 @@
-# Ornate armor, feather wings, custom crowns — Dec 19, 2026 late
+# Ornate armor, custom crowns — Dec 19, 2026 late
+
+> **Dec 22, 2026 owner ruling:** ALL wings on ALL bots deleted
+> from the platform entirely (feather and Angel blade wings) — figure rendering, Bot Lab toggle/colour,
+> presets, catalog Wings category, and Design Settings slot all
+> removed; saved looks drop the old fields on load. The Dec 19
+> notes below are history where they mention wings.
 
 Owner reference photos: "Like this but different color ones" +
 custom-made jewel crowns different designs/colors in Bot Lab.

@@ -3,7 +3,7 @@
  * save presets. Live preview is the real figure component. */
 import { useState } from 'react';
 import {
-  armorOn, BOT_LAB_BUILTIN_PRESETS, capeOn, crownOn, loadBotLab, saveBotLab, wingsOn,
+  armorOn, BOT_LAB_BUILTIN_PRESETS, capeOn, crownOn, loadBotLab, saveBotLab,
   type BotLabLook, type BotLabStore,
 } from './bot-lab';
 import { ANGEL_LOOKS, TRIBE_LOOKS } from './bot-embodiment';
@@ -31,7 +31,6 @@ const COLOR_ROWS: Array<{ field: keyof BotLabLook; label: string; fallback: stri
   { field: 'gem', label: 'Gems / crown jewels', fallback: '#e11d48', kinds: 'star tribe angel worker' },
   { field: 'armor', label: 'Ornate armor', fallback: '#e8b64c', kinds: 'star tribe angel' },
   { field: 'cape', label: 'Cape', fallback: '#4c1d95', kinds: 'star tribe' },
-  { field: 'wingsColor', label: 'Feather wings', fallback: '#f8fafc', kinds: 'star tribe angel' },
   { field: 'crownColor', label: 'Crown metal', fallback: '#f5c542', kinds: 'star tribe angel worker' },
   { field: 'crownJewel', label: 'Crown jewels', fallback: '#e11d48', kinds: 'star tribe angel worker' },
   { field: 'outfitColor', label: 'Clothes colour', fallback: '#111827', kinds: 'star tribe' },
@@ -78,8 +77,8 @@ export function BotLabPanel() {
   );
   /* Golden crown defaults ON for everybody (owner Dec 19) —
    * its toggle reads crownOn, not the raw unset field. */
-  const toggle = (label: string, field: 'crown' | 'earrings' | 'necklace' | 'wings' | 'armorOn' | 'capeOn') => {
-    const on = field === 'crown' ? crownOn(look) : field === 'wings' ? wingsOn(look) : field === 'armorOn' ? armorOn(look) : field === 'capeOn' ? capeOn(look) : !!look[field];
+  const toggle = (label: string, field: 'crown' | 'earrings' | 'necklace' | 'armorOn' | 'capeOn') => {
+    const on = field === 'crown' ? crownOn(look) : field === 'armorOn' ? armorOn(look) : field === 'capeOn' ? capeOn(look) : !!look[field];
     return (
       <button type="button" aria-pressed={on} onClick={() => patch({ [field]: !on })}
         className={btn} style={{ borderColor: 'var(--mti6-accent, #00B7FF)', background: on ? 'rgba(0,183,255,.2)' : 'transparent' }}>
@@ -151,7 +150,6 @@ export function BotLabPanel() {
 
       <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Golden crown and jewelry">
         {toggle('👑 Golden crown with jewels', 'crown')}
-        {toggle('🪽 Feather wings', 'wings')}
         {(bot.kind !== 'worker') && toggle('🛡️ Ornate armor', 'armorOn')}
         {(bot.kind === 'star' || bot.kind === 'tribe') && toggle('🧥 Cape', 'capeOn')}
         {(bot.kind === 'star' || bot.kind === 'tribe') && <>{toggle('💎 Earrings', 'earrings')}{toggle('📿 Necklace', 'necklace')}</>}
@@ -193,11 +191,11 @@ export function BotLabPanel() {
 
       <h4 className="mt-4 text-base font-extrabold">🌐 Internet catalog — public items, official links</h4>
       <p className="mt-1 text-base" style={{ color: 'var(--mti6-muted, #B8B8B8)' }}>
-        Search crowns, armor, wings, robes, weapons, jewelry, clothes — high brand, low/everyday, independent. No trademark logos copied. No copyrighted images embedded — tap a source to view, tap Wear to put that style on {bot.name} in procedural colours you can recolour above.
+        Search crowns, armor, robes, weapons, jewelry, clothes — high brand, low/everyday, independent. No trademark logos copied. No copyrighted images embedded — tap a source to view, tap Wear to put that style on {bot.name} in procedural colours you can recolour above.
       </p>
       <label className="sr-only" htmlFor="lab-catalog-search">Search catalog</label>
       <input id="lab-catalog-search" value={catalogTerm} onChange={(e) => setCatalogTerm(e.target.value)}
-        placeholder="Search: crown, armor, wings, robe…" className="mt-2 min-h-[56px] w-full rounded-xl border border-white/25 bg-black px-4 text-base text-white" />
+        placeholder="Search: crown, armor, robe…" className="mt-2 min-h-[56px] w-full rounded-xl border border-white/25 bg-black px-4 text-base text-white" />
       <div className="mt-2 flex flex-wrap gap-2">
         {catalogSearchLinks(catalogTerm).map((l) => (
           <a key={l.label} href={l.url} target="_blank" rel="noreferrer" className={`${btn} border-[#00B7FF]/60`}>🔎 {l.label}</a>

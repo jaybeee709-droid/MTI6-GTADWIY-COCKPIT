@@ -56,7 +56,6 @@ export const DESIGN_SLOTS: DesignSlot[] = [
   S('starGlow', 'STAR glow', 'Bots', '--mti6-star-glow', '#8B5CFF', 'STAR orb and aura'),
   S('armor', 'Ornate armor', 'Bots', '--mti6-bot-armor', '#e8b64c', 'Gold/silver armor plates'),
   S('cape', 'Capes', 'Bots', '--mti6-bot-cape', '#4c1d95', 'Luxurious capes'),
-  S('wings', 'Feather wings', 'Bots', '--mti6-bot-wings', '#f8fafc', 'Angel/Tribe feather wings'),
   S('crown', 'Crown metal', 'Bots', '--mti6-bot-crown', '#f5c542', 'Golden crowns, everybody'),
   S('crownJewel', 'Crown jewels', 'Bots', '--mti6-bot-crown-jewel', '#e11d48', 'Jewels in the crowns'),
   S('outfit', 'Outfits', 'Bots', '--mti6-bot-outfit', '#6d28d9', 'Bot Lab custom clothes'),
