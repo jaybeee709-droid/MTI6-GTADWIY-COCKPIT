@@ -77,7 +77,7 @@ export function dexIntelDepth16Packet(
     },
     canExecuteProofs: depth15.depth14.canExecuteProofs.length,
     violations,
-    note: 'Depth-16 observation packet only: both depth-15 implementations carried whole and checked for flip agreement, parked seats flagged with rulings owed to Daniel and zero flips applied, absent inputs labelled NO_LADDER_SUPPLIED/NO_INPUT_SUPPLIED never zero. No execution, signing, broadcast, numeric returns, or recommendation.',
+    note: 'Depth-16 observation packet only: both depth-15 implementations carried whole and checked for flip agreement, parked seats flagged with rulings owed to Daniel and zero flips applied, absent inputs labelled NO_LADDER_SUPPLIED/NO_INPUT_SUPPLIED never zero.',
   };
 }
 

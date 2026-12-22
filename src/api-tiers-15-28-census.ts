@@ -88,6 +88,6 @@ export function apiTiers1528Census() {
     limitsDocumented: all.filter((c) => !c.limitsNote.includes('UNKNOWN')).length,
     providerOverlaps, violations,
     canExecute: CAN_EXECUTE, execution: 'DISABLED' as const,
-    note: '84 keyless candidates across tiers 15-28, ALL NOT_CONNECTED / health UNMEASURED. Census only — nothing wired, probed, or signed up. Provider overlaps must be resolved before any wiring wave counts providers.',
+    note: '84 keyless candidates across tiers 15-28, ALL NOT_CONNECTED / health UNMEASURED.',
   };
 }

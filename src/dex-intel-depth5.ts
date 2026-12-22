@@ -166,6 +166,6 @@ export function dexIntelDepth5Packet(
       violations: intel.violations,
     },
     violations,
-    note: 'Depth-5 evidence packet only: DEX58 partition re-derived (53+2+3=58 preserved or drift flagged), parked seats flagged with rulings owed and zero flips applied, quote evidence measured only from a supplied ladder, intel censuses are counts of recorded states. No execution, no returns, no recommendation.',
+    note: 'Depth-5 evidence packet only: DEX58 partition re-derived (53+2+3=58 preserved or drift flagged), parked seats flagged with rulings owed and zero flips applied, quote evidence measured only from a supplied ladder, intel censuses are counts of recorded states.',
   };
 }

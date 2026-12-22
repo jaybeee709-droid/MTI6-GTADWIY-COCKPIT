@@ -497,7 +497,7 @@ export function governedBotKnowledgeRead(
       query: null,
       retrieval: null,
       provenance: null,
-      note: 'Malformed actor refused before the gate — no entries built or revealed. No runtime/worker activation; no live-memory claim.',
+      note: 'Malformed actor refused before the gate — no entries built or revealed.',
     };
   }
   const by = actor.kind === 'star' ? 'star' : actor.kind === 'angel' ? 'angel' : 'system';
@@ -515,7 +515,7 @@ export function governedBotKnowledgeRead(
       query: null,
       retrieval: null,
       provenance: null,
-      note: 'Knowledge Layer gate denied this read — no entries built or revealed. No runtime/worker activation; no live-memory claim.',
+      note: 'Knowledge Layer gate denied this read — no entries built or revealed.',
     };
   }
   const secretLabel = findSecretShapedValue(query);
@@ -539,7 +539,7 @@ export function governedBotKnowledgeRead(
     query,
     retrieval,
     provenance: botKnowledgeProvenanceReport(index),
-    note: 'Recorded local knowledge only, gate-governed and provenance-carrying. No runtime/worker activation; no live-memory claim.',
+    note: 'Recorded local knowledge only, gate-governed and provenance-carrying.',
   };
 }
 

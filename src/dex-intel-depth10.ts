@@ -220,7 +220,7 @@ export function dexIntelDepth10Packet(
     },
     canExecuteProofs,
     violations,
-    note: 'Depth-10 evidence packet only: depth-8 packet carried whole (DEX58 partition re-derived 53+2+3+0=58 preserved or drift flagged, parked seats flagged with rulings owed and zero flips applied), depth-10 cell coverage, sign-flip and dispersion-trend arithmetic and liquidity concentration flags measured only from supplied inputs, depth-9 recorded as not in base a237276 for integration re-check, and every touched execution surface enumerated with canExecute false. No execution, no numeric returns, no recommendation.',
+    note: 'Depth-10 evidence packet only: depth-8 packet carried whole (DEX58 partition re-derived 53+2+3+0=58 preserved or drift flagged, parked seats flagged with rulings owed and zero flips applied), depth-10 cell coverage, sign-flip and dispersion-trend arithmetic and liquidity concentration flags measured only from supplied inputs, depth-9 recorded as not in base a237276 for integration re-check, and every touched execution surface enumerated with canExecute false.',
   };
 }
 

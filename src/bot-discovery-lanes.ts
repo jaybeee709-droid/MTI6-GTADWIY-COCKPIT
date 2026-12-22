@@ -148,7 +148,7 @@ export function discoveryLaneHealth(
       notFetched,
       state: notFetched === def.providerIds.length ? 'NOT_FETCHED' : 'MEASURED',
       principalsAssigned: [...new Set(def.providerIds.map(principalForTier9Provider))],
-      note: 'Measured Observation-status counts only — no lane score, no fabricated bot activity. Discovery proposals stay UNVERIFIED until owner gates.',
+      note: 'Measured Observation-status counts only — no lane score, no fabricated bot activity.',
     };
   });
 }

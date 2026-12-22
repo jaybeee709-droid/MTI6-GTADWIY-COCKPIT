@@ -108,7 +108,7 @@ export const AGI_CHAIN: AgiChainTier[] = [
     id: 'TRIBE',
     label: 'TRIBE PRINCIPALS',
     members: TRIBE_PRINCIPALS.map((p) => p.displayName),
-    note: 'The 12 canonical principals, Revelation-7 order. Identity is permanent; role and task are assignments only.',
+    note: 'The 12 canonical principals, Revelation-7 order.',
   },
   {
     id: 'SPECIALISTS',
