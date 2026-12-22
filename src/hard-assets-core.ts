@@ -270,9 +270,9 @@ export function hardAssetPins(
     ? [{ dealerId: d.id, ...d.pin }] : []);
   return pins.length === 0
     ? { state: 'NO_PINS', pins: [],
-        note: 'NO_PINS: no dealer location has been sourced and recorded, so nothing pins. A pin is born only from a sourced real location; holdings and vault locations never pin.' }
+        note: 'NO_PINS: no dealer location has been sourced and recorded, so nothing pins.' }
     : { state: 'SOURCED_PINS', pins,
-        note: 'Pins show sourced dealer locations only, each with its source. Holdings and vault locations never pin.' };
+        note: 'Pins show sourced dealer locations only, each with its source.' };
 }
 
 /* ---------------- dashboard (honest empty state) ---------------- */
@@ -339,7 +339,7 @@ export const COINBASE_CARD_PREP_NOTE =
 
 export const COINBASE_CARD_CHECKLIST: readonly CoinbaseChecklistItem[] = [
   { id: 'existing-account-check', label: 'Check for an existing Coinbase account first',
-    detail: 'Before any signup: check whether Daniel already has a Coinbase account (including under a second email). An existing account always takes precedence over a new signup.',
+    detail: 'Before any signup: check whether Daniel already has a Coinbase account (including under a second email).',
     state: 'EXISTING_ACCOUNT_CHECK', actor: 'DANIEL' },
   { id: 'ny-eligibility', label: 'Confirm New York eligibility at signup time',
     detail: 'Daniel is in New York. Coinbase Card availability/terms for NY residents must be confirmed on Coinbase\u2019s own current terms when he applies — eligibility recorded here as NY-eligible to verify, never assumed from memory.',
@@ -348,13 +348,13 @@ export const COINBASE_CARD_CHECKLIST: readonly CoinbaseChecklistItem[] = [
     detail: 'KYC/identity steps are Daniel\u2019s alone, on Coinbase\u2019s own site/app. MTI6 never collects identity documents or credentials.',
     state: 'NOT_STARTED', actor: 'DANIEL' },
   { id: 'funding-source', label: 'Decide funding source: verified profits only',
-    detail: 'The card is funded only from verified profits under the profits-only gate. No verified profit recorded => funding stays UNKNOWN and nothing is loaded.',
+    detail: 'The card is funded only from verified profits under the profits-only gate.',
     state: 'NOT_STARTED', actor: 'MTI6_PREPARES' },
   { id: 'rewards-terms', label: 'Read current rewards/fees terms at the source',
     detail: 'Rewards rates, fees and limits change; they are read on Coinbase\u2019s current terms at application time and recorded with provenance — never quoted from memory here.',
     state: 'NOT_STARTED', actor: 'DANIEL' },
   { id: 'no-card-data', label: 'No card data in MTI6 — ever',
-    detail: 'Card number, CVV, PIN and expiry are never entered into, stored by, or displayed in MTI6. The checklist tracks preparation state only.',
+    detail: 'Card number, CVV, PIN and expiry are never entered into, stored by, or displayed in MTI6.',
     state: 'NOT_STARTED', actor: 'MTI6_PREPARES' },
 ];
 

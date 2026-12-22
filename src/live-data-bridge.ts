@@ -173,7 +173,7 @@ export function fetchDebridgeBridgeQuote(): Promise<Observation<BridgeQuoteObs>>
       ? {
           value,
           source: 'deBridge DLN',
-          note: 'Quote-only estimation (keyless); any tx/order payload in the response was discarded unread. No signing, approval, or execution.',
+          note: 'Quote-only estimation (keyless); any tx/order payload in the response was discarded unread.',
         }
       : null;
   });
@@ -193,7 +193,7 @@ export function fetchBridgeQuote(): Promise<Observation<BridgeQuoteObs>> {
         return {
           value: across,
           source: 'Across',
-          note: 'Quote-only observation (keyless Across suggested-fees, first in the Across -> deBridge DLN availability chain). Fee/output/fill-time are the source figures; no transfer is built or signed.',
+          note: 'Quote-only observation (keyless Across suggested-fees, first in the Across -> deBridge DLN availability chain).',
         };
       }
     } catch {
@@ -204,7 +204,7 @@ export function fetchBridgeQuote(): Promise<Observation<BridgeQuoteObs>> {
       ? {
           value: debridge,
           source: 'deBridge DLN',
-          note: 'Across lane failed, so this is the deBridge DLN fallback quote (keyless estimation; any tx/order payload discarded unread). deBridge reports no single total fee or fill time, so both stay null — never derived. No signing, approval, or execution.',
+          note: 'Across lane failed, so this is the deBridge DLN fallback quote (keyless estimation; any tx/order payload discarded unread).',
         }
       : null;
   });

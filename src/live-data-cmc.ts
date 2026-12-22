@@ -37,7 +37,7 @@ export function fetchCmcQuotes(symbols: string[] = ['BTC', 'ETH', 'SOL']): Promi
       return {
         value: { quotes: body.data.quotes as CmcQuote[], missing: (body.data.missing ?? []) as string[] },
         source: 'MTI6 gateway cmc.quotesLatest',
-        note: 'CoinMarketCap Basic observation only. Missing symbol = UNKNOWN, never zero. Not a tradable quote.',
+        note: 'CoinMarketCap Basic observation only.',
       };
     });
 }

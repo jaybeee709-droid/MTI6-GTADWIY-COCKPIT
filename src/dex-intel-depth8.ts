@@ -110,6 +110,6 @@ export function dexIntelDepth8Packet(
       ? 'MEASURED_FROM_SUPPLIED_INPUT' : 'NO_INPUT_SUPPLIED',
     canExecuteProofs,
     violations,
-    note: 'Depth-8 evidence packet only: depth-7 packet carried whole (DEX58 partition re-derived 53+2+3+0=58 preserved or drift flagged, parked seats flagged with rulings owed and zero flips applied), depth-8 IQR/MAD dispersion, sign persistence and liquidity concentration measured only from supplied inputs, and every touched execution surface enumerated with canExecute false. No execution, no numeric returns, no recommendation.',
+    note: 'Depth-8 evidence packet only: depth-7 packet carried whole (DEX58 partition re-derived 53+2+3+0=58 preserved or drift flagged, parked seats flagged with rulings owed and zero flips applied), depth-8 IQR/MAD dispersion, sign persistence and liquidity concentration measured only from supplied inputs, and every touched execution surface enumerated with canExecute false.',
   };
 }

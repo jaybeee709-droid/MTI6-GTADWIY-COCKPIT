@@ -61,7 +61,7 @@ export function earningQueueSummary() {
     queued: EARNING_QUEUE.filter((q) => q.state === 'QUEUED').length,
     last: EARNING_QUEUE[EARNING_QUEUE.length - 1].id,
     violations, canExecute: CAN_EXECUTE,
-    note: 'Honeygain owner-reported joined Dec 19; balance/payout NO_DATA until recorded. One-by-one: Swagbucks next, Kryptex last. Bots never join/install/mine.',
+    note: 'Honeygain owner-reported joined Dec 19; balance/payout NO_DATA until recorded.',
   };
 }
 

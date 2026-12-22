@@ -56,8 +56,8 @@ export const KNOWLEDGE_DIRECT_IMPORTERS: readonly KnowledgeDirectImporter[] = [
   { path: 'src/worlds/OtherWorlds-opportunities.tsx', classification: 'owner-surface', note: 'Owner world surface.', symbols: ['CANONICAL_60'] },
   { path: 'src/worlds/OtherWorlds-positions.tsx', classification: 'owner-surface', note: 'Owner world surface.', symbols: ['CANONICAL_60'] },
   { path: 'src/encyclopedia-adoption.ts', classification: 'owner-surface', note: 'Encyclopedia screen adoption contract (next-wave); display/nav only, execution DISABLED.', symbols: ['ENCYCLOPEDIA_COUNTS', 'ENCYCLOPEDIA_INDEX', 'EncyclopediaIndexEntry'] },
-  { path: 'src/mission-executors.ts', classification: 'workforce-remainder', note: 'OPEN: mission executor code reads CANONICAL_60/index directly, no gate. Route via knowledgeReadSync or rule owner-only.', symbols: ['CANONICAL_60', 'ENCYCLOPEDIA_COUNTS', 'ENCYCLOPEDIA_FAMILIES', 'ENCYCLOPEDIA_INDEX'] },
-  { path: 'src/worker-runtime-core.ts', classification: 'workforce-remainder', note: 'OPEN: worker runtime core reads counts/index directly, no gate. Runtime is HOLD, so no live worker reads today; still a bypass surface.', symbols: ['CANONICAL_60', 'ENCYCLOPEDIA_COUNTS', 'ENCYCLOPEDIA_FAMILIES', 'ENCYCLOPEDIA_INDEX'] },
+  { path: 'src/mission-executors.ts', classification: 'workforce-remainder', note: 'OPEN: mission executor code reads CANONICAL_60/index directly, no gate.', symbols: ['CANONICAL_60', 'ENCYCLOPEDIA_COUNTS', 'ENCYCLOPEDIA_FAMILIES', 'ENCYCLOPEDIA_INDEX'] },
+  { path: 'src/worker-runtime-core.ts', classification: 'workforce-remainder', note: 'OPEN: worker runtime core reads counts/index directly, no gate.', symbols: ['CANONICAL_60', 'ENCYCLOPEDIA_COUNTS', 'ENCYCLOPEDIA_FAMILIES', 'ENCYCLOPEDIA_INDEX'] },
 ] as const;
 
 /** F2-OPEN-1 stays OPEN while any workforce-remainder importer
@@ -245,7 +245,7 @@ export const KNOWLEDGE_MOBILE_IMPORTERS: readonly KnowledgeExternalImporter[] = 
   { path: 'mobile/src/screens/EncyclopediaScreen.tsx', module: 'encyclopedia-explorer', classification: 'mobile-owner-surface', symbols: ['ENCYCLOPEDIA_LEVELS', 'ancestryOf', 'citationOf', 'descendantCensus', 'encyclopediaChildrenOf', 'provenanceOf', 'relatedOf', 'searchEncyclopedia', 'searchFacets', 'verificationChecklist', 'EncyclopediaLevel'], note: 'Mobile owner encyclopedia screen; widest mobile ungated read.' },
   { path: 'mobile/src/screens/EncyclopediaScreen.tsx', module: 'encyclopedia-evidence-depth', classification: 'mobile-owner-surface', symbols: ['depthHeadline'], note: 'Mobile owner encyclopedia screen.' },
   { path: 'mobile/src/screens/KnowledgeScreen.tsx', module: 'encyclopedia-data', classification: 'mobile-owner-surface', symbols: ['ENCYCLOPEDIA_COUNTS'], note: 'Mobile owner knowledge screen; counts only.' },
-  { path: 'mobile/src/star/localBrain.ts', module: 'encyclopedia-data', classification: 'mobile-star', symbols: ['ENCYCLOPEDIA_COUNTS', 'ENCYCLOPEDIA_INDEX'], note: 'OPEN-adjacent: mobile STAR local brain (DEMO) gate-checks counts, then reads ENCYCLOPEDIA_INDEX directly — a whole-index read no gated query kind offers. Parked with the F2-OPEN-1 ruling; not blessed, not rewired here.' },
+  { path: 'mobile/src/star/localBrain.ts', module: 'encyclopedia-data', classification: 'mobile-star', symbols: ['ENCYCLOPEDIA_COUNTS', 'ENCYCLOPEDIA_INDEX'], note: 'OPEN-adjacent: mobile STAR local brain (DEMO) gate-checks counts, then reads ENCYCLOPEDIA_INDEX directly — a whole-index read no gated query kind offers.' },
 ] as const;
 
 /** Every packages/knowledge-data-internal encyclopedia import.

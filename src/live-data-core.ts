@@ -330,7 +330,7 @@ export async function governedCoinGecko<T>(
         source: hit.source,
         fetchedAt: hit.fetchedAt,
         chain,
-        note: 'CoinGecko monthly budget exhausted (QUOTA_EXHAUSTED) — serving the last known value. This device only; the CoinGecko dashboard is authoritative.',
+        note: 'CoinGecko monthly budget exhausted (QUOTA_EXHAUSTED) — serving the last known value.',
       };
       recordProvenance(key, obs);
       return obs;

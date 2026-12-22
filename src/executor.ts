@@ -183,7 +183,7 @@ export function closePilotPosition(): ExecutorRun {
     halted: executorHalted(),
     decisions: [],
     wouldBeVolumeUsd: 0,
-    note: 'PILOT POSITION CLOSED (dry-run record only — nothing real was open, nothing was sold). The one-position rule is free again.',
+    note: 'PILOT POSITION CLOSED (dry-run record only — nothing real was open, nothing was sold).',
   };
   saveRuns([run, ...loadExecutorRuns()]);
   return run;
@@ -216,7 +216,7 @@ export async function runDryRunCycle(): Promise<ExecutorRun> {
       ...base,
       decisions: [],
       wouldBeVolumeUsd: 0,
-      note: 'WOULD_SKIP — ONE_OPEN_POSITION: the pilot already holds one would-be position. Close it from the console before the next evaluation.',
+      note: 'WOULD_SKIP — ONE_OPEN_POSITION: the pilot already holds one would-be position.',
     };
     saveRuns([run, ...loadExecutorRuns()]);
     return run;
@@ -237,7 +237,7 @@ export async function runDryRunCycle(): Promise<ExecutorRun> {
       ...base,
       decisions: [],
       wouldBeVolumeUsd: 0,
-      note: 'NO_CANDIDATE — the radar holds no candidates, so there is nothing to evaluate. The cycle ran and found nothing; that is a result, not a failure.',
+      note: 'NO_CANDIDATE — the radar holds no candidates, so there is nothing to evaluate.',
     };
     saveRuns([run, ...loadExecutorRuns()]);
     return run;
@@ -269,7 +269,7 @@ export async function runDryRunCycle(): Promise<ExecutorRun> {
         },
       ],
       wouldBeVolumeUsd: 0,
-      note: 'LOSS_STOP NOT_MEASURABLE — no hot wallet exists yet, so there is no funding mark; the 20% stop arms when Daniel funds the wallet. Slippage NOT_MEASURED — the keyless quote carries no slippage figure; the bound is enforced at signing from the venue quote.',
+      note: 'LOSS_STOP NOT_MEASURABLE — no hot wallet exists yet, so there is no funding mark; the 20% stop arms when Daniel funds the wallet.',
     };
     saveRuns([run, ...loadExecutorRuns()]);
     return run;
@@ -280,7 +280,7 @@ export async function runDryRunCycle(): Promise<ExecutorRun> {
       ...base,
       decisions: [],
       wouldBeVolumeUsd: 0,
-      note: 'WOULD_SKIP — USDC is not swappable on Base in the catalogue, so the pilot leg cannot be priced. This is a catalogue gap, not a market signal.',
+      note: 'WOULD_SKIP — USDC is not swappable on Base in the catalogue, so the pilot leg cannot be priced.',
     };
     saveRuns([run, ...loadExecutorRuns()]);
     return run;
@@ -381,7 +381,7 @@ export async function runDryRunCycle(): Promise<ExecutorRun> {
       },
     ],
     wouldBeVolumeUsd: EXECUTOR_PILOT_SIZE_USD,
-    note: 'LOSS_STOP NOT_MEASURABLE — no hot wallet exists yet, so there is no funding mark; the 20% stop arms when Daniel funds the wallet. Slippage NOT_MEASURED — the keyless quote carries no slippage figure; the bound is enforced at signing from the venue quote. Candidate basis: radar evidence ' + candidate.evidenceCount + ' signal(s), board ' + candidate.boardState + '.',
+    note: 'LOSS_STOP NOT_MEASURABLE — no hot wallet exists yet, so there is no funding mark; the 20% stop arms when Daniel funds the wallet.' + candidate.evidenceCount + ' signal(s), board ' + candidate.boardState + '.',
   };
   saveRuns([run, ...loadExecutorRuns()]);
   return run;

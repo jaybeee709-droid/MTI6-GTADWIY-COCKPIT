@@ -37,7 +37,7 @@ export function fetchDepth2(kind: Depth2Kind): Promise<Observation<Depth2Row[]>>
       rows = parseCurveGauges(await fetchJson('https://api.curve.finance/api/getGauges'));
     }
     return rows.length
-      ? { value: rows, source, note: 'Keyless public read-only observation at fetch time. No execution, no vote, no promise.' }
+      ? { value: rows, source, note: 'Keyless public read-only observation at fetch time.' }
       : null;
   });
 }

@@ -411,7 +411,7 @@ export function fetchTokenizedMetalPrices(): Promise<Observation<TokenMetalPrice
         });
         const rows = parseGatewayMetalPrices(data);
         if (anyPriced(rows)) {
-          return { value: rows, source: 'CoinGecko', note: 'Tokenized metal prices from CoinGecko via the keyed gateway. Powered by CoinGecko. A token price is not spot and not a dealer price.' };
+          return { value: rows, source: 'CoinGecko', note: 'Tokenized metal prices from CoinGecko via the keyed gateway.' };
         }
       } catch (err) {
         if (err instanceof StarError && err.code === 'AUTH_REQUIRED') authRequired = true;
@@ -571,7 +571,7 @@ export function compareVenues(rows: VenueQuote[]): VenueComparison {
     : null;
   return {
     bestBid, bestAsk, grossCrossVenueDiffUsd: gross,
-    note: 'Cross-venue difference is an observation only, never claimed arbitrage profit: fees, transfer time, withdrawal state and staleness are UNKNOWN unless separately sourced. USDT rows are excluded from USD comparison.',
+    note: 'Cross-venue difference is an observation only, never claimed arbitrage profit: fees, transfer time, withdrawal state and staleness are UNKNOWN unless separately sourced.',
   };
 }
 
@@ -608,7 +608,7 @@ export const HARD_ASSET_BOT_FUNCTIONS: HardAssetBotFunction[] = [
   { id: 'monitor-premiums', label: 'Monitor premiums to spot', roleLabel: 'Intelligence', description: 'Premium/discount arithmetic only when token price, spot and sourced backing ratio are all present; KAG stays UNKNOWN until troy equivalence is sourced.', lane: 'premiumToSpot arithmetic on sourced observations', state: 'OBSERVATION_READY' },
   { id: 'compare-venues', label: 'Compare dealers and on-chain venues', roleLabel: 'Research', description: 'Public venue quotes (Coinbase/Kraken/OKX) compared like-for-like; dealer listings UNKNOWN until a lawful dealer source is probe-verified.', lane: 'Public tickers; dealer lane NOT_CONNECTED', state: 'OBSERVATION_READY' },
   { id: 'quote-swaps', label: 'Quote swaps', roleLabel: 'Routing', description: 'DEX quotes through the existing governed quote chain (fetchSwapQuote) using verified anchors only; a quote is an observation, never a trade.', lane: 'Existing Swap Desk quote chain (Paraswap/KyberSwap/CoW/Velora/OpenOcean)', state: 'PREPARE_ONLY' },
-  { id: 'prepare-dex-trades', label: 'Prepare DEX trades (unsigned intent)', roleLabel: 'Operations', description: 'Record an unsigned PREPARED intent with the quote observed at preparation time. No calldata, no signing, no broadcast; Daniel signs in his own wallet after approval.', lane: 'prepareTokenizedMetalIntent record only', state: 'PREPARE_ONLY' },
+  { id: 'prepare-dex-trades', label: 'Prepare DEX trades (unsigned intent)', roleLabel: 'Operations', description: 'Record an unsigned PREPARED intent with the quote observed at preparation time.', lane: 'prepareTokenizedMetalIntent record only', state: 'PREPARE_ONLY' },
   { id: 'alerts', label: 'Premium and spread alerts', roleLabel: 'Monitoring', description: 'Alert only against an owner-set threshold on a fully sourced premium; unknown inputs never alert.', lane: 'evaluatePremiumAlert on sourced observations', state: 'OBSERVATION_READY' },
   { id: 'spreads-arbitrage-observation', label: 'Spreads and arbitrage observation', roleLabel: 'Intelligence', description: 'Bid/ask spreads and gross cross-venue differences as observations; fees/transfer/withdrawal UNKNOWN, so profit is never claimed.', lane: 'compareVenues arithmetic on public tickers', state: 'OBSERVATION_READY' },
 ];
@@ -769,10 +769,10 @@ export interface PhysicalDesk {
 }
 
 export const PHYSICAL_DESKS: PhysicalDesk[] = [
-  { id: 'desk-gold', metal: 'Gold', spotSymbol: 'XAU', tokenIds: ['paxg', 'xaut'], dealers: [], dealerState: 'UNKNOWN', note: 'Spot via Gold API; tokenized leg PAXG/XAUT. Dealer coins/bars and their premiums are UNKNOWN until sourced — spot is never presented as a dealer price.' },
-  { id: 'desk-silver', metal: 'Silver', spotSymbol: 'XAG', tokenIds: ['kag'], dealers: [], dealerState: 'UNKNOWN', note: 'Spot via Gold API; tokenized leg KAG (premium gated until troy equivalence is sourced). Dealer listings UNKNOWN until sourced.' },
-  { id: 'desk-platinum', metal: 'Platinum', spotSymbol: 'XPT', tokenIds: ['planned-platinum-token'], dealers: [], dealerState: 'UNKNOWN', note: 'Spot via Gold API; tokenized platinum is a PLANNED slot with IDENTITY ANCHOR UNKNOWN. Dealer listings UNKNOWN until sourced.' },
-  { id: 'desk-diamond', metal: 'Diamond', spotSymbol: null, tokenIds: ['planned-gem-rwa'], dealers: [], dealerState: 'UNKNOWN', note: 'Diamonds have no fungible spot price; valuation is UNKNOWN until a sourced appraisal method exists. No price is invented for this desk.' },
+  { id: 'desk-gold', metal: 'Gold', spotSymbol: 'XAU', tokenIds: ['paxg', 'xaut'], dealers: [], dealerState: 'UNKNOWN', note: 'Spot via Gold API; tokenized leg PAXG/XAUT.' },
+  { id: 'desk-silver', metal: 'Silver', spotSymbol: 'XAG', tokenIds: ['kag'], dealers: [], dealerState: 'UNKNOWN', note: 'Spot via Gold API; tokenized leg KAG (premium gated until troy equivalence is sourced).' },
+  { id: 'desk-platinum', metal: 'Platinum', spotSymbol: 'XPT', tokenIds: ['planned-platinum-token'], dealers: [], dealerState: 'UNKNOWN', note: 'Spot via Gold API; tokenized platinum is a PLANNED slot with IDENTITY ANCHOR UNKNOWN.' },
+  { id: 'desk-diamond', metal: 'Diamond', spotSymbol: null, tokenIds: ['planned-gem-rwa'], dealers: [], dealerState: 'UNKNOWN', note: 'Diamonds have no fungible spot price; valuation is UNKNOWN until a sourced appraisal method exists.' },
 ];
 
 /* ---------------- profits-only distribution ---------------- */
