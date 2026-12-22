@@ -19,7 +19,7 @@ export function wave74Verdict(input: DexIntelDepth16Input = {}) {
     agreeOnFlips: dex16.depth15ImplementationsAgreeOnFlips,
     canExecuteProofs: dex16.canExecuteProofs,
     violations: dexIntelDepth16Violations(input),
-    note: 'Wave74 verdict only: DEX depth-16 observation packet, both depth-15 implementations agree flips flagged with ruling owed to Daniel, flipsApplied 0. Execution DISABLED.',
+    note:'Wave74 verdict only: DEX depth-16 observation packet, both depth-15 implementations agree flips flagged with ruling owed to Daniel, flipsApplied 0.',
   };
 }
 

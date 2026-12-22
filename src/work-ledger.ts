@@ -1605,7 +1605,7 @@ export function evaluateLedgerWrite(check: LedgerWriteCheck): LedgerPermissionVe
   if (snap.actorKind === 'angel') {
     return {
       verdict: 'WOULD-DENY',
-      rule: 'Angel actor kind is open (RQ5): no Angel actor kind exists in the router today and an Angel actor is denied as unknown-actor. Read-only auditor is the target, not a grant.',
+      rule:'Angel actor kind is open (RQ5): no Angel actor kind exists in the router today and an Angel actor is denied as unknown-actor.',
       levelHeld: 'UNKNOWN_ACTOR',
       levelRequired: 'READ',
       scopeMatch: 'oversight scope (unruled)',
@@ -1616,7 +1616,7 @@ export function evaluateLedgerWrite(check: LedgerWriteCheck): LedgerPermissionVe
   if (snap.actorKind === 'worker' || snap.actorKind === 'micro-worker') {
     return {
       verdict: 'WOULD-DENY',
-      rule: 'No worker writes before the runtime: 1 STAR + 12 principals + 0 workers; Runtime HOLD (WF-1A-3). A worker writes only its assigned mission within scope.',
+      rule:'No worker writes before the runtime: 1 STAR + 12 principals + 0 workers; Runtime HOLD (WF-1A-3).',
       levelHeld: 'NO_RUNTIME',
       levelRequired: 'READ_WRITE',
       scopeMatch: snap.scopeId ?? 'no scope — no runtime',

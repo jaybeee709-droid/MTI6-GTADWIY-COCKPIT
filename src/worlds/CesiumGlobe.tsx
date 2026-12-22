@@ -11,7 +11,7 @@ const row:React.CSSProperties={display:'flex',flexWrap:'wrap',gap:8,alignItems:'
 const inp:React.CSSProperties={minHeight:56,fontSize:16,flex:1,borderRadius:999,padding:'0 16px'};
 export const CesiumGlobe:React.FC<{surface:string}>=({surface})=>{
  const ref=useRef<HTMLDivElement>(null),g=useRef<GlobeHandle|null>(null),busy=useRef(false);
- const [on,setOn]=useState(false),[tier,setTier]=useState(loadQMode),[bots,setBots]=useState(true);
+ const [on,setOn]=useState(false),[tier,setTier]=useState(loadQMode),[bots,setBots]=useState(true),[anim,setAnim]=useState(true);
  const [tok,setTok]=useState(loadIonToken),[cmd,setCmd]=useState(''),[chat,setChat]=useState(false),[live,setLive]=useState(false);
  const [msg,setMsg]=useState('NOT_CONNECTED — tap OPEN (free)');
  useEffect(()=>()=>{g.current?.destroy();g.current=null;},[]);
@@ -21,7 +21,7 @@ export const CesiumGlobe:React.FC<{surface:string}>=({surface})=>{
   if(g.current){g.current.flyTo(s.lat,s.lng,s.altKm);return;}
   if(busy.current)return;busy.current=true;
   setOn(true);setMsg('Loading CesiumJS…');await new Promise(r=>setTimeout(r,50));
-  try{g.current=await mountCesium(ref.current!,s.lat,s.lng);g.current.setBots(bots);
+  try{g.current=await mountCesium(ref.current!,s.lat,s.lng);g.current.setBots(bots);g.current.setAnimation(anim);
    await applyTier(tier,tok.trim());
   }catch{setMsg('NOT_CONNECTED — CDN unreachable, NO_DATA');}
   busy.current=false;};
@@ -33,10 +33,11 @@ export const CesiumGlobe:React.FC<{surface:string}>=({surface})=>{
   for(const t of['CINEMATIC_8K','ULTRA_HD','AUTO','CLEAR','HD'])
    if(q.includes(t==='CINEMATIC_8K'?'cinematic':t==='ULTRA_HD'?'ultra':t.toLowerCase())||(t==='CINEMATIC_8K'&&q.includes('8k')))return pickTier(t);
   if(q.includes('bot')){const v=!q.includes('off');setBots(v);g.current?.setBots(v);setMsg(`⭐ bots ${v?'ON':'OFF'}`);return;}
+  if(q.includes('anim')||q.includes('wave')||q.includes('walk')){const v=!q.includes('off');setAnim(v);g.current?.setAnimation(v);setMsg(`⭐ animation ${v?'ON — bots bob, people stroll':'OFF'}`);return;}
   const P:Record<string,[number,number]>={bronx:[40.84,-73.86],miami:[25.76,-80.19],dallas:[32.78,-96.8],london:[51.51,-0.13],tokyo:[35.68,139.65]};
   const hit=Object.keys(P).find(k=>q.includes(k));
   if(hit){g.current?.flyTo(P[hit][0],P[hit][1],60);setMsg(`⭐ flying ${hit}`);return;}
-  setMsg('⭐ try: auto · clear · hd · ultra · cinematic 8k · bots off · fly Miami');};
+  setMsg('⭐ try: auto · clear · hd · ultra · cinematic 8k · bots off · anim off · fly Miami');};
  const voice=()=>{const R=(window as any).SpeechRecognition||(window as any).webkitSpeechRecognition;
   if(!R){setMsg('⭐ voice NO_DATA — tap 💬 type');setChat(true);return;}
   const r=new R();setLive(true);setMsg('⭐ listening…');
@@ -50,6 +51,7 @@ export const CesiumGlobe:React.FC<{surface:string}>=({surface})=>{
    {QUALITY_MODES.map(m=><button key={m.id} aria-pressed={tier===m.id} title={m.note}
      style={{...chip(tier===m.id),minHeight:64,fontSize:17}} onClick={()=>pickTier(m.id)}>{m.label}</button>)}
    <button aria-pressed={bots} style={chip(bots)} onClick={()=>{setBots(!bots);g.current?.setBots(!bots);}}>🤖 BOTS {bots?'ON':'OFF'}</button>
+   <button aria-pressed={anim} style={chip(anim)} onClick={()=>{setAnim(!anim);g.current?.setAnimation(!anim);}}>🎬 ANIM {anim?'ON':'OFF'}</button>
   </div>
   {on&&<div ref={ref} style={{height:420,borderRadius:12,overflow:'hidden',position:'relative'}}/>}
   <div aria-live="polite" style={{fontSize:15}}>{msg} · {GLOBE_BOTS.length} bots · {NPC_COUNT} NPC sim · NASA GIBS · © OpenStreetMap</div>

@@ -249,7 +249,7 @@ export const MANASSEH_DAN_STATE = {
   seatOrder: 6,
   label: 'MANASSEH/DAN — UNRESOLVED',
   gate: 'MANASSEH_DAN_RULING',
-  note: 'Code roster seats a name at order 6; that record is not treated here as Daniel\u2019s ruling. Phase 6 lead is held, no second seat is created, and neither name is asserted canonical by this module.',
+  note:'Code roster seats a name at order 6; that record is not treated here as Daniel\u2019s ruling.',
 } as const;
 
 export const WORKFORCE_ROADMAP: readonly RoadmapPhase[] = PHASE_SEEDS.map(

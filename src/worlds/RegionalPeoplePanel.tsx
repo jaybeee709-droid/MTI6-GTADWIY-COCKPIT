@@ -16,6 +16,7 @@ export function RegionalPeoplePanel(){
  const[sel,setSel]=useState(0),[gSel,setGSel]=useState(''),[rp,setRp]=useState('CITY');
  const[live,setLive]=useState<Record<string,number>>({});
  const[news,setNews]=useState<{title:string;url:string;domain:string}[]>([]);
+ const[talk,setTalk]=useState(-1);
  useEffect(()=>saveRp(s),[s]);
  const region=regionById(s.regionId);
  const placeName=place?[place.name,place.admin1,place.country].filter(Boolean).join(', '):region.label;
@@ -57,7 +58,7 @@ export function RegionalPeoplePanel(){
   try{const u=new SpeechSynthesisUtterance(p.greeting);u.lang=p.lang;
    u.pitch=p.pitch;u.rate=p.rate;
    const v=speechSynthesis.getVoices().find(v=>v.lang.toLowerCase().startsWith(p.lang.toLowerCase()));
-   if(v)u.voice=v;speechSynthesis.speak(u);
+   if(v)u.voice=v;setTalk(i);u.onend=()=>setTalk(-1);u.onerror=()=>setTalk(-1);speechSynthesis.speak(u);
    setMsg(v?`Speaking ${p.lang} device voice.`:`NO_DATA: no ${p.lang} device voice — default voice, accent never faked.`);}
   catch{setMsg('NO_DATA — speech not available here.');}};
  const gs=gauges(placeName,s.kind,live);
@@ -105,9 +106,15 @@ export function RegionalPeoplePanel(){
    <button style={btn} onClick={()=>setS(v=>({...v,seedBase:v.seedBase+100}))}>
     🎲 NEW PEOPLE</button></div>
   <div style={{display:'grid',gap:8}}>
+   <style>{`@keyframes rp-bob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-4px) rotate(2deg)}}
+    @keyframes rp-wave{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(22deg)}}
+    .rp-anim{display:inline-block;animation:rp-bob 1.1s ease-in-out infinite}
+    .rp-talk{display:inline-block;animation:rp-wave .45s ease-in-out infinite}
+    @media (prefers-reduced-motion:reduce){.rp-anim,.rp-talk{animation:none}}`}</style>
    {folks.map((p,i)=><button key={p.seed} onClick={()=>setSel(i)}
     style={{...btn,textAlign:'left',minHeight:64}}>
-    👤 {p.role} · {p.personality} · {p.fashion} · {p.hair} · {p.walk}
+    <span className={talk===i?'rp-talk':'rp-anim'} style={{animationDelay:`${i*0.13}s`}}>{talk===i?'👋':'🚶'}</span>
+    {' '}👤 {p.role} · {p.personality} · {p.fashion} · {p.hair} · {p.walk}
     {sel===i&&<span style={{display:'block',fontWeight:500}}>
      Talk: {p.talk} · Car: {p.car} · Phone: {p.phone} · “{p.greeting}”
      <span role="button" tabIndex={0} style={{display:'inline-block',marginLeft:8,

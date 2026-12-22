@@ -99,7 +99,7 @@ export const BROWSER_FETCH_ALLOWLIST_SEED: AllowlistVersion = {
       id: 1,
       host: 'github.com',
       pathRule: `/${BROWSER_FETCH_REPO} only, development branch context only (main refused)`,
-      why: 'The existing bot-browser allowlist already permits exactly this (src/bot-browser.ts); main is refused there and is refused here. This is the repo the workforce builds.',
+      why:'The existing bot-browser allowlist already permits exactly this (src/bot-browser.ts); main is refused there and is refused here.',
     },
     {
       id: 2,

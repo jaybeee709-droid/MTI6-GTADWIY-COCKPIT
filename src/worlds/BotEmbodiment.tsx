@@ -8,21 +8,12 @@
  * Workers: mech bodies with face screens. Illustration,
  * never photoreal. Talking bob ONLY when speaking=true. */
 import React, { useState } from 'react';
+import { motionClass, type Motion } from '../bot-animation';
 import { TRIBE_PRESETS, loadAppearance, saveAppearance, BROWN_EYES, type TribePreset } from '../tribe-appearance';
 import { ANGEL_LOOKS, TRIBE_LOOKS, type BotExpression } from '../bot-embodiment';
 import { armorOn, capeOn, crownOn, labLookFor, labVars, wingsOn, type BotLabLook } from '../bot-lab';
 
-const STYLE = `
-@keyframes mti6-talk-bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
-@keyframes mti6-talk-mouth { 0%,100% { transform: scaleY(0.35); } 50% { transform: scaleY(1); } }
-@keyframes mti6-blink { 0%,92%,100% { transform: scaleY(1); } 95% { transform: scaleY(.12); } }
-.mti6-eyes { transform-origin: center; transform-box: fill-box; animation: mti6-blink 4.6s ease-in-out infinite; }
-@keyframes mti6-core-pulse { 0%,100% { opacity: .75; } 50% { opacity: 1; } }
-.mti6-speaking { animation: mti6-talk-bob .45s ease-in-out infinite; }
-.mti6-speaking .mti6-mouth { transform-origin: center; transform-box: fill-box; animation: mti6-talk-mouth .28s ease-in-out infinite; }
-.mti6-core { animation: mti6-core-pulse 2.2s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { .mti6-speaking, .mti6-speaking .mti6-mouth, .mti6-core, .mti6-eyes { animation: none; } }
-`;
+const STYLE = ` @keyframes mti6-talk-bob{0%,100%{transform:translateY(0);} 50%{transform:translateY(-3px);}} @keyframes mti6-talk-mouth{0%,100%{transform:scaleY(0.35);} 50%{transform:scaleY(1);}} @keyframes mti6-blink{0%,92%,100%{transform:scaleY(1);} 95%{transform:scaleY(.12);}} .mti6-eyes{transform-origin:center;transform-box:fill-box;animation:mti6-blink 4.6s ease-in-out infinite;} @keyframes mti6-core-pulse{0%,100%{opacity:.75;} 50%{opacity:1;}} .mti6-speaking{animation:mti6-talk-bob .45s ease-in-out infinite;} .mti6-speaking .mti6-mouth{transform-origin:center;transform-box:fill-box;animation:mti6-talk-mouth .28s ease-in-out infinite;} .mti6-core{animation:mti6-core-pulse 2.2s ease-in-out infinite;} @keyframes mti6-idle{0%,100%{transform:rotate(-1.1deg) translateY(0);} 50%{transform:rotate(1.1deg) translateY(-1.5px);}} @keyframes mti6-walk{0%,100%{transform:rotate(-2.6deg) translateY(0);} 50%{transform:rotate(2.6deg) translateY(-4px);}} @keyframes mti6-run{0%,100%{transform:rotate(3deg) translateY(0);} 50%{transform:rotate(8deg) translateY(-7px);}} @keyframes mti6-arm-wave{0%,100%{transform:rotate(-128deg);} 50%{transform:rotate(-158deg);}} @keyframes mti6-arm-swing{0%,100%{transform:rotate(-24deg);} 50%{transform:rotate(24deg);}} .mm-idle{transform-origin:50% 100%;animation:mti6-idle 3.8s ease-in-out infinite;} .mm-walk{transform-origin:50% 100%;animation:mti6-walk .62s ease-in-out infinite;} .mm-run{transform-origin:50% 100%;animation:mti6-run .36s ease-in-out infinite;} .mm-wave .mti6-arm-r, .mm-talk .mti6-arm-r{transform-origin:162px 98px;} .mm-wave .mti6-arm-r{animation:mti6-arm-wave .55s ease-in-out infinite;} .mm-walk .mti6-arm-r, .mm-run .mti6-arm-r{transform-origin:162px 98px;animation:mti6-arm-swing .62s ease-in-out infinite;} .mm-run .mti6-arm-r{animation-duration:.36s;} .mti6-speaking .mti6-arm-r{transform-origin:162px 98px;animation:mti6-arm-swing .8s ease-in-out infinite;} @media (prefers-reduced-motion:reduce){.mti6-speaking, .mti6-speaking .mti6-mouth, .mti6-core, .mti6-eyes, [class*=mm-]{animation:none;}} `;
 
 /* Design Settings (owner Dec 19): bot colours read owner CSS vars with the ruled identity colour as fallback — unset slot = identity stays. */
 const vf=(v:string,f:string)=>({fill:`var(${v}, ${f})`});
@@ -43,7 +34,7 @@ function HeroBody({ robe, trim, skin, jewelry, robeVar = '--mti6-bot-robe' }: { 
     <g>
       {/* heroic muscular arms */}
       <path d="M38 96 q-26 10 -30 52 q-2 26 8 44 l16 -4 q-8 -34 2 -62 q6 -18 16 -24 Z" style={vf('--mti6-bot-skin',skin)} />
-      <path d="M162 96 q26 10 30 52 q2 26 -8 44 l-16 -4 q8 -34 -2 -62 q-6 -18 -16 -24 Z" style={vf('--mti6-bot-skin',skin)} />
+      <g className="mti6-arm-r"><path d="M162 96 q26 10 30 52 q2 26 -8 44 l-16 -4 q8 -34 -2 -62 q-6 -18 -16 -24 Z" style={vf('--mti6-bot-skin',skin)} /></g>
       <ellipse cx="34" cy="104" rx="17" ry="20" style={vf('--mti6-bot-skin',skin)} />
       <ellipse cx="166" cy="104" rx="17" ry="20" style={vf('--mti6-bot-skin',skin)} />
       {/* broad chest under open robe */}
@@ -233,16 +224,16 @@ function LabExtras({ lab, jewelry, gem }: { lab: BotLabLook; jewelry: string; ge
 }
 
 export const TribeFigure: React.FC<{
-  principalId: string; size?: number; expression?: BotExpression; speaking?: boolean; preset?: TribePreset;
-}> = ({ principalId, size = 150, expression = 'idle', speaking = false, preset }) => {
+  principalId: string; size?: number; expression?: BotExpression; speaking?: boolean; preset?: TribePreset; motion?: Motion;
+}> = ({ principalId, size = 150, expression = 'idle', speaking = false, preset, motion = 'idle' }) => {
   const look = TRIBE_LOOKS.find((l) => l.principalId === principalId) ?? TRIBE_LOOKS[0];
   const effPreset: TribePreset = preset ?? loadAppearance().overrides[look.name] ?? loadAppearance().global;
   const lab = labLookFor(look.principalId);
   const hairKind = lab.hairStyle ?? (effPreset==='afro' ? 'afro' : effPreset==='braided' ? 'braids' : look.hair);
   return (
     <svg viewBox="0 0 200 220" width={size} height={size * 1.1} role="img"
-      aria-label={`${look.name} — Black man of the 12 Tribes of Israel, brown eyes, face, ${hairKind} hair, long beard, ${crownOn(lab) ? 'golden crown with jewels, ' : ''}ornate armor, feather wings, cape, ancient luxurious robes, ${look.jewelryKind}, jewels, ${look.weapon} (illustration)`}
-      className={speaking ? 'mti6-speaking' : undefined} style={labVars(lab) as React.CSSProperties}>
+      aria-label={`${look.name} of the 12 Tribes — face — eyes, nose and mouth, ${hairKind} hair, beard, robes, golden crown with jewels, ${look.weapon} (illustration)`}
+      className={motionClass(motion, speaking)} style={labVars(lab) as React.CSSProperties}>
       <style>{STYLE}</style>
       {wingsOn(lab) && <FeatherWings color="#f8fafc" trim={look.robeTrim} />}
       {capeOn(lab) && <Cape color={look.robe} trim={look.robeTrim} />}
@@ -263,11 +254,11 @@ export const TribeFigure: React.FC<{
 };
 
 export const StarFigure: React.FC<{
-  size?: number; expression?: BotExpression; speaking?: boolean;
-}> = ({ size = 170, speaking = false }) => { const lab = labLookFor('STAR'); return (
+  size?: number; expression?: BotExpression; speaking?: boolean; motion?: Motion;
+}> = ({ size = 170, speaking = false, motion = 'idle' }) => { const lab = labLookFor('STAR'); return (
   <svg viewBox="0 0 200 220" width={size} height={size * 1.1} role="img"
-    aria-label={`STAR — violet ornate armor, feather wings and cape, body with a face — eyes, nose and mouth, ${crownOn(lab) ? 'golden crown with jewels, ' : ''}braids, ruby chains (illustration)`}
-    className={speaking ? 'mti6-speaking' : undefined} style={labVars(lab) as React.CSSProperties}>
+    aria-label="STAR — violet armor, wings, cape, face, braids (illustration)"
+    className={motionClass(motion, speaking)} style={labVars(lab) as React.CSSProperties}>
     <style>{STYLE}</style>
     {wingsOn(lab) && <FeatherWings color="#ede9fe" trim="#e8b64c" />}
     {capeOn(lab) && <Cape color="#4c1d95" trim="#e8b64c" />}
@@ -287,15 +278,15 @@ export const StarFigure: React.FC<{
 ); };
 
 export const AngelFigure: React.FC<{
-  angelId: string; size?: number; active?: boolean; speaking?: boolean;
-}> = ({ angelId, size = 130, active = false, speaking = false }) => {
+  angelId: string; size?: number; active?: boolean; speaking?: boolean; motion?: Motion;
+}> = ({ angelId, size = 130, active = false, speaking = false, motion = 'idle' }) => {
   const look = ANGEL_LOOKS.find((a) => a.id === angelId) ?? ANGEL_LOOKS[0];
   const glow = look.glow; const lab = labLookFor(look.id);
   const metal = `url(#metal-${look.id})`;
   return (
     <svg viewBox="0 0 200 220" width={size} height={size * 1.1} role="img"
-      aria-label={`${look.name} \u2014 sleek humanoid robot Angel, dark glass face shield with glowing eyes, ${crownOn(lab) ? 'golden crown with jewels, ' : ''}hands and feet, glowing center chest core, feather wings, segmented wings, halo-tech ring (illustration)`}
-      className={speaking ? 'mti6-speaking' : undefined} style={labVars(lab) as React.CSSProperties}>
+      aria-label={`${look.name} — robot Angel, dark glass shield, glowing chest core (illustration)`}
+      className={motionClass(motion, speaking)} style={labVars(lab) as React.CSSProperties}>
       <style>{STYLE}</style>
       <defs>
         <linearGradient id={`metal-${look.id}`} x1="0" y1="0" x2="1" y2="1">
@@ -372,11 +363,11 @@ export const AngelFigure: React.FC<{
 
 
 /** Worker bot: smaller mech body, face screen, backpack unit. */
-export const WorkerFigure: React.FC<{ name?: string; size?: number; speaking?: boolean }> =
-({ name = 'Worker', size = 110, speaking = false }) => { const lab = labLookFor('WORKER'); return (
+export const WorkerFigure: React.FC<{ name?: string; size?: number; speaking?: boolean; motion?: Motion }> =
+({ name = 'Worker', size = 110, speaking = false, motion = 'idle' }) => { const lab = labLookFor('WORKER'); return (
   <svg viewBox="0 0 200 220" width={size} height={size * 1.1} role="img"
-    aria-label={`${name} — worker robot body with a face screen — eyes, nose and mouth${crownOn(lab) ? ', golden crown with jewels' : ''} (illustration)`}
-    className={speaking ? 'mti6-speaking' : undefined} style={labVars(lab) as React.CSSProperties}>
+    aria-label={`${name} — worker robot (illustration)`}
+    className={motionClass(motion, speaking)} style={labVars(lab) as React.CSSProperties}>
     <style>{STYLE}</style>
     <rect x="34" y="86" width="132" height="86" rx="14" fill="#16213f" stroke="#64748b" strokeWidth={2} />
     <path d="M56 92 q44 -16 88 0 l10 84 q-54 16 -108 0 Z" style={vf('--mti6-bot-worker','#334155')} stroke="#94a3b8" strokeWidth={1.5} />
@@ -409,7 +400,7 @@ export const BotBodiesGallery: React.FC = () => { const [appearance, setAppearan
     <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Tribe appearance — owner command, change anytime">
       {TRIBE_PRESETS.map((p)=>(<button key={p.id} type="button" aria-pressed={appearance.global===p.id} onClick={()=>setPreset(p.id)} className="min-h-[56px] rounded-lg border border-[#e8b64c]/60 px-3 font-mono text-xs font-bold text-white">{p.label}</button>))}
     </div>
-    <p className="mt-1 text-xs text-zinc-400">12 Tribes of Israel — different Black skin shades, brown eyes, ancient luxurious robes, lots of jewelry and jewels, weapons, long beards, braids or afro. Change their look anytime above. Everybody wears a golden crown with jewels — STAR, the Tribes, the Angels and the worker (Bot Lab crown toggle takes it off). Ornate gold/silver armor, feather wings, luxurious capes and robes in different colour variants per bot (Bot Lab presets/toggles). Every bot has a body and a face. STAR and the Tribes have eyes, nose and mouth; Angels are sleek humanoid robots with dark glass face shields, glowing eyes and a glowing center chest core, hands and feet, segmented wings and halo-tech rings.</p>
+    <p className="mt-1 text-xs text-zinc-400">Faces on every body: Tribes in ancient luxurious robes + jewel crowns; Angels sleek robots, dark glass shields, glowing chest cores. Change looks in Bot Lab.</p>
     <div className="mt-3 flex flex-wrap gap-2">
       <figure className="rounded-lg border border-[#8B5CFF]/50 p-2 text-center"><StarFigure size={96} /><figcaption className="font-mono text-[10px] font-bold text-white">STAR</figcaption></figure>
       {TRIBE_LOOKS.map((l) => (
@@ -470,7 +461,7 @@ export const BotPresenter: React.FC<{
           )}
         </div>
         <p className="mt-3 border-t border-white/10 pt-2 font-mono text-[9px] text-[#B8B8B8]">
-          RECORDED STATE ONLY — THE FIGURE IS AN ILLUSTRATION (FACES ON EVERY BODY, ROBOT ANGELS); TALKING FOLLOWS REAL UI STATE, NEVER A SCRIPT.
+          RECORDED STATE ONLY — ILLUSTRATION; TALKING FOLLOWS REAL UI STATE.
         </p>
       </div>
     </div>

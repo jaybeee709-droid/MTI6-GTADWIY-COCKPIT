@@ -104,7 +104,7 @@ export function wave56Verdict(
       canExecuteProofs: dex.canExecuteProofs,
     },
     violations,
-    note: 'Wave56 verdict only: CoinGecko Candy #18 is queue-derived next after DutchyCorp #17 with Gener8 #15 gap flagged not built, points perks not cash, profitability UNKNOWN; Tier 26 is a NOT_CONNECTED UNVERIFIED catalog (KEY STORED != CONNECTED, DeepSeek excluded); DEX depth-15 is observation only with flips flagged and ruling owed. Execution DISABLED.',
+    note:'Wave56 verdict only: CoinGecko Candy #18 is queue-derived next after DutchyCorp #17 with Gener8 #15 gap flagged not built, points perks not cash, profitability UNKNOWN; Tier 26 is a NOT_CONNECTED UNVERIFIED catalog (KEY STORED != CONNECTED, DeepSeek excluded); DEX depth-15 is observation only with flips flagged and ruling owed.',
   };
 }
 

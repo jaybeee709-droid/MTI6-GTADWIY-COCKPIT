@@ -70,7 +70,7 @@ export function wave75MobileCompletion(
     worldMap: { routeId: 'globe', noneLive: true, rowsTotal: w57.worldMap.rowsTotal },
     totalsBySurface: { ...w57.totalsBySurface },
     violations,
-    note: 'Mobile completion census only: structure 25/25 measured from code is not device proof; Galaxy proof UNMEASURED, restart BLOCKED_UNMEASURED, MEASURED_LIVE 0, totals per surface never summed. Execution DISABLED.',
+    note:'Mobile completion census only: structure 25/25 measured from code is not device proof; Galaxy proof UNMEASURED, restart BLOCKED_UNMEASURED, MEASURED_LIVE 0, totals per surface never summed.',
   };
 }
 

@@ -146,7 +146,7 @@ function notConnectedRead(network: string, symbol: string): NativeBalanceRead {
     amount: null, rawUnits: null, height: null,
     fetchedAt: null, freshness: 'UNKNOWN',
     source: 'none',
-    note: 'No public address registered yet — add one in Wallet Strategy A and this read goes live. Nothing is guessed.',
+    note:'No public address registered yet — add one in Wallet Strategy A and this read goes live.',
   };
 }
 
@@ -266,7 +266,7 @@ export async function readSolanaNativeBalance(
     rawUnits: lamports.toString(),
     height: slot, fetchedAt: now, freshness: freshnessFor(now, now),
     source: 'endpoint' in bal ? bal.endpoint : 'public RPC',
-    note: 'Measured via public keyless RPC (getBalance, lamports). Watch-only: no connection, no signature.',
+    note:'Measured via public keyless RPC (getBalance, lamports).',
   };
 }
 
@@ -403,7 +403,7 @@ export async function readEvmGasPrice(
     gasPriceGwei: rawToDecimal(wei, 9),
     fetchedAt: now, freshness: freshnessFor(now, now),
     source: res.endpoint,
-    note: 'Measured via public keyless RPC (eth_gasPrice). Final cost is set in the owner wallet at signing.',
+    note:'Measured via public keyless RPC (eth_gasPrice).',
   };
 }
 
@@ -599,7 +599,7 @@ export async function readErc20Allowance(
     tokenContract: recorded.tokenContract, spenderAddress: recorded.spenderAddress,
     spenderLabel: recorded.label, rawAllowance: null, amount: null, decimals,
     unlimited: null, fetchedAt: null, freshness: 'UNKNOWN', source: 'none',
-    note: 'No public address registered yet — allowance read waits for the owner address. Exposure UNKNOWN, not assumed safe.',
+    note:'No public address registered yet — allowance read waits for the owner address.',
   };
   if (!ownerAddress) return base;
   const data = erc20AllowanceCallData(ownerAddress, recorded.spenderAddress);
@@ -679,7 +679,7 @@ export function prepareRevokeIntent(read: AllowanceRead): RevokePrepare | null {
     executable: false, canExecute: false,
     network: read.network, tokenContract: read.tokenContract,
     spenderAddress: read.spenderAddress, spenderLabel: read.spenderLabel,
-    note: 'PREPARE only: owner reviews and signs approve(spender, 0) in his own wallet. MTI6 never broadcasts, signs, or executes a revoke. CAN_EXECUTE = false.',
+    note:'PREPARE only: owner reviews and signs approve(spender, 0) in his own wallet.',
   };
 }
 

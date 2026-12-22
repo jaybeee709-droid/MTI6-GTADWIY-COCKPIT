@@ -295,7 +295,7 @@ export type VerificationState = 'VERIFIED' | 'UNVERIFIED' | 'DISPUTED' | 'STALE'
 export const KNOWLEDGE_VERIFICATION_CENSUS = {
   totalRecords: 2834,
   verified: 0,
-  note: '0 of 2,834 knowledge records VERIFIED today. Census reconciled 2026-12-12: 2,784 encyclopedia records + 50 canonical entities = 2,834. Verification-rate target remains OPEN (O-KM-1).',
+  note:'0 of 2,834 knowledge records VERIFIED today.',
 } as const;
 
 export interface VerificationEvidence {
@@ -485,7 +485,7 @@ export function fuseRetrievalHits(
   return {
     knowledge,
     suggestions,
-    note: 'Fusion ranks/merges retrieval signals, never creates a fact. A result with no canonical record behind it is a labelled retrieval suggestion, never knowledge.',
+    note:'Fusion ranks/merges retrieval signals, never creates a fact.',
   };
 }
 

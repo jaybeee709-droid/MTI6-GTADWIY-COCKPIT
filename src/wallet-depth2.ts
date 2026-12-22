@@ -67,7 +67,7 @@ export const WALLET_DEPTH2_PROBES: ProbeRecord[] = [
     note: 'Optimism address transaction history, keyless.' },
   { source: 'Blockscout v2 (base / polygon instances)', probedAt: '2026-12-14',
     http: 403, cors: 'UNKNOWN', rateLimit: 'UNKNOWN', verdict: 'NOT_WIRED',
-    note: 'Closed door from this egress — recorded, not routed around. History on these chains is nonce-only until a probed instance answers.' },
+    note:'Closed door from this egress — recorded, not routed around.' },
   { source: 'Blockscout v2 (avalanche / bnb instances)', probedAt: '2026-12-14',
     http: 404, cors: 'UNKNOWN', rateLimit: 'UNKNOWN', verdict: 'NOT_WIRED',
     note: 'No such instance at the probed host. Nonce-only history.' },
@@ -433,7 +433,7 @@ export async function readPrices(
       fetchedAt: now,
       freshness: freshnessFor(sourceTimestamp, now),
       source: 'coins.llama.fi',
-      note: 'Sourced price (DefiLlama coins, keyless, probed 2026-12-14). Freshness judged from the source timestamp.',
+      note:'Sourced price (DefiLlama coins, keyless, probed 2026-12-14).',
     };
   });
 }

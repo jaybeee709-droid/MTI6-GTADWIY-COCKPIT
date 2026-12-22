@@ -188,7 +188,7 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
   'yield-trading': {
     workspaceId: 'yield-trading',
     panels: [
-      { kind: 'pendle', note: 'Yield-trading markets (Pendle, Ethereum/Base, keyless). Implied APY is the market\u2019s own observed figure — a market price, not a promise of yield.' },
+      { kind: 'pendle', note:'Yield-trading markets (Pendle, Ethereum/Base, keyless).' },
     ],
     notConnectedLegs: [
       { id: 'pt-yt-pricing', title: 'PT / YT instrument pricing', state: 'NOT_CONNECTED', reason: 'The Pendle markets feed wired here carries implied APY and expiry only; PT/YT instruments are not priced.' },

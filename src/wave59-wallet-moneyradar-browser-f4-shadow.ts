@@ -102,7 +102,7 @@ export function wave59Census(input: Wave59Input = {}): Wave59Census {
     },
     defects: [...w53.defects],
     violations,
-    note: 'Shadow census only: wallet NO_DATA never $0.00 with EXECUTE disabled and no address invented, MoneyRadar capped at PREPARED with return figures quarantined, Browser Stage 0 shadow with no live fetch, F4 shadow/read-only with enforcement/gate/dual-write OFF and unauthenticated denied. Execution DISABLED, runtime NOT_ACTIVATED.',
+    note:'Shadow census only: wallet NO_DATA never $0.00 with EXECUTE disabled and no address invented, MoneyRadar capped at PREPARED with return figures quarantined, Browser Stage 0 shadow with no live fetch, F4 shadow/read-only with enforcement/gate/dual-write OFF and unauthenticated denied.',
   };
 }
 
