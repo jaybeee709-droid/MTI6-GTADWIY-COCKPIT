@@ -90,9 +90,9 @@ export const MICROSOFT_REWARDS_SOURCE = {
   playbookTitle: 'NOT RECORDED — no TOP_STRATEGY playbook names Microsoft Rewards',
   playbookPlay: 'NOT RECORDED',
   effort: 'Searches/daily activities recorded; amount NOT RECORDED, automated searching prohibited',
-  cost: 'NOT RECORDED — no spend is ever required by this quest',
+  cost: 'NOT RECORDED — no spend required',
   risk: 'NOT RECORDED',
-  decisionRule: 'NOT RECORDED — owner sets his own time line; MTI6 states no rate',
+  decisionRule: 'NOT RECORDED — owner sets time line; no rate stated',
   payoutState: 'VENDOR_CLAIM_UNTIL_RECORDED_PAYOUT',
   labelNote: 'Catalogue records points for searches, daily activities and Microsoft/Xbox activity, redeemable toward gift cards/sweepstakes, with region-locked catalogs, expiring points and automated searching prohibited. Points are not cash and not a balance you own: value exists only when a gift card lands, works, and you record it. Sweepstakes redemption is recorded-only here, never offered.',
 } as const;
@@ -130,39 +130,39 @@ export const MICROSOFT_REWARDS_PAYOUT_COPY = {
 
 // ------------------------------------------------ Galaxy A14 impact (honest)
 export const MICROSOFT_REWARDS_GALAXY_A14 = {
-  device: 'Galaxy A14 (base model recorded in this repo as 4 GB RAM)',
+  device: 'Galaxy A14 (base, 4 GB RAM)',
   points: [
     'Recorded platforms are Edge / Bing / Xbox — no Android app is recorded, so phone-browser use on the A14 is UNVERIFIED and must be checked before any walkthrough.',
     'Impact NOT RECORDED — UNKNOWN, never zero.',
     'Enroll only on the official site yourself — a lookalike listing or a sent link is a stop signal. Bots never enroll, search, or redeem; automated searching is prohibited.',
     'Never buy hardware, subscriptions or anything to earn faster, and never enter a password, ID document, card, or seed phrase into MTI6 or chat to "connect" or "unlock" anything.',
   ],
-  provenance: 'mining-knowledge.ts (base Galaxy A14 4 GB); earning-sources.ts platform/eligibility fields. Impact amounts NOT RECORDED.',
+  provenance: 'mining-knowledge.ts; earning-sources.ts. Impact NOT RECORDED.',
 } as const;
 
 // ------------------------------------------------ step-by-step (owner does each)
 export const MICROSOFT_REWARDS_QUEST_STEPS: QuestStep[] = [
   { id: 'read', label: 'Read the play', completesOn: 'PLAYBOOK_READ', lockNote: null,
-    instruction: 'Microsoft Rewards is recorded DISCOVERED, not VERIFIED: points for searches, daily activities and Microsoft/Xbox activity, toward gift cards/sweepstakes, with region-locked catalogs, expiring points and automated searching prohibited. MTI6 states no rate, no point value and no TOP_STRATEGY rank. Until a gift card lands in a destination you control and you record it here, treat the points balance as $0 for planning.' },
+    instruction: 'Microsoft Rewards is DISCOVERED, not VERIFIED: points for searches, daily activities and Microsoft/Xbox activity, toward gift cards/sweepstakes, with region-locked catalogs, expiring points and automated searching prohibited. MTI6 states no rate, no point value and no TOP_STRATEGY rank. Until a gift card lands in a destination you control and you record it here, treat the points balance as $0 for planning.' },
   { id: 'pick-mode', label: 'Pick payout route before earning', completesOn: 'PAYOUT_MODE_RECORDED', lockNote: null,
     instruction: MICROSOFT_REWARDS_PAYOUT_COPY.body },
   { id: 'join', label: 'Enroll — yourself, never pay, never automate', completesOn: 'JOIN_CONFIRMED',
     lockNote: 'Locked — pick your payout route first.',
-    instruction: 'You enroll yourself, in your own name, with your own Microsoft account on the official site only — never a link someone sent you, one account only, no VPN, and never automated searching (recorded as prohibited). Never deposit, never gamble (including sweepstakes redemption), never spend to earn faster, never pay to unlock, and no card for "free trials" without a cancel plan you control. Bots never sign up, search, redeem, connect an account, or handle your password, ID documents, or card codes. Screenshot the point cost, expiry and eligibility terms first.' },
+    instruction: 'You enroll yourself, in your own name, with your own Microsoft account on the official site only — never a link someone sent you, one account only, no VPN, and never automated searching (recorded as prohibited). Never deposit, never gamble (including sweepstakes redemption), never spend to earn faster, never pay to unlock, no card for "free trials" without a cancel plan you control. Bots never sign up, search, redeem, connect an account, or handle your password, ID documents, or card codes. Screenshot the point cost, expiry and eligibility terms first.' },
   { id: 'terms', label: 'Screenshot terms + set your time line', completesOn: 'SETUP_ATTESTED', lockNote: null,
-    instruction: 'Screenshot the gift-card point cost, points-expiry and region-catalog terms before earning, and set your own time line: searches/daily activities only inside time you choose, by hand, and stop at your line. The line is yours; MTI6 states no rate and no expected amount. An offer that needs a purchase or subscription to progress is a stop, not a shortcut.' },
+    instruction: 'Screenshot the gift-card point cost, points-expiry and region-catalog terms before earning, and set your own time line: searches/daily activities only inside time you choose, by hand, and stop at your line. MTI6 states no rate/expected amount. An offer that needs a purchase or subscription to progress is a stop, not a shortcut.' },
   { id: 'snapshot', label: 'First points + time check', completesOn: 'BALANCE_SNAPSHOT', lockNote: null,
     instruction: 'Record the points the account shows, even if tiny or unknown, and note the time you spent. A snapshot is evidence, not income; points are not cash, and without the time your effective pay stays UNKNOWN, never assumed.' },
   { id: 'payout', label: 'First gift card landed', completesOn: 'PAYOUT_RECEIVED', lockNote: null,
-    instruction: 'This is the first moment Microsoft Rewards counts as earning: a gift card of known amount landing, working at its store, and recorded here (amount + store kind, never the card code). Everything before this was a vendor claim. Points, pending redemption and sweepstakes entries are not a landed payout.' },
+    instruction: 'First moment Microsoft Rewards counts as earning: a gift card of known amount landing, working at its store, and recorded here (amount + store kind, never the card code). Before this: vendor claim only. Points, pending redemption and sweepstakes entries are not a landed payout.' },
 ];
 
 // ------------------------------------------------ venture-evidence path
 export const MICROSOFT_REWARDS_EVIDENCE_PATH = [
-  'Same append-only venture-evidence ledger as earlier walkthroughs (mti6_venture_evidence_v1, localStorage; IndexedDB stays v3, no new store), subjectId microsoft-rewards only — other subjects never leak into this quest.',
-  'Record in order: PLAYBOOK_READ -> PAYOUT_MODE_RECORDED (GIFT_CARD — the recorded route with a ledger mode; sweepstakes recorded-only, never selectable) -> JOIN_CONFIRMED (owner-enrolled, no deposit, no automated searching) -> SETUP_ATTESTED (terms screenshotted, time line set by owner) -> BALANCE_SNAPSHOT (points or UNKNOWN, time noted) -> PAYOUT_RECEIVED (known amount + store kind verifies; UNKNOWN amount never verifies).',
-  'Corrections are new records; SKIPPED needs a reason; secret-shaped notes refused; codes/ID never enter MTI6.',
-  'Mobile parity: UNKNOWN/NO_DATA until evidence recorded. NOT_CONNECTED.',
+  'Shared ledger mti6_venture_evidence_v1 (localStorage; IndexedDB stays v3), subjectId microsoft-rewards only.',
+  'Record in order: PLAYBOOK_READ → PAYOUT_MODE_RECORDED → JOIN_CONFIRMED → SETUP_ATTESTED → BALANCE_SNAPSHOT → PAYOUT_RECEIVED. UNKNOWN never verifies.',
+  'Corrections are new records; SKIPPED needs reason; secret notes refused; codes/ID never enter.',
+  'Mobile: UNKNOWN/NO_DATA until recorded. NOT_CONNECTED.',
 ] as const;
 
 // ------------------------------------------------ risks (labelled honestly)
@@ -191,11 +191,11 @@ export const MICROSOFT_REWARDS_INTEL = {
   opportunityId: 'earn:microsoft-rewards',
   truth: intel?.truth ?? 'DISCOVERED',
   components: intel?.components ?? null,
-  rankReason: intel?.rankReason ?? 'UNKNOWN — intel opportunity not found; never assumed.',
+  rankReason: intel?.rankReason ?? 'UNKNOWN — intel not found; never assumed.',
   assignmentProposal: intel?.assignmentProposal ?? {
     tribe: 'JOSEPH', role: 'Rewards optimisation', state: 'PROPOSED_NOT_ASSIGNED' as const,
     denied: ['execute', 'sign', 'sign-up', 'wallet-connect', 'credential-handling'],
-    mission: 'Research Microsoft Rewards terms/point costs, prepare owner enroll card, record first gift-card evidence. Prepare-only; never search, automate, pay, or deposit.',
+    mission: 'Research Microsoft Rewards terms/point costs, prep enroll card, record gift-card evidence. Prepare-only; never search, automate, pay, or deposit.',
   },
   nextOwnerStep: intel?.nextOwnerStep
     ?? 'Owner joins himself; bots never sign up.',
@@ -204,7 +204,7 @@ export const MICROSOFT_REWARDS_INTEL = {
     ? { stage: seedStage.stage, id: seedStage.id, title: seedStage.title,
         entryEvidence: seedStage.entryEvidence, guardrail: seedStage.guardrail }
     : { stage: 1, id: 'seed', title: 'SEED — first recorded payouts',
-        entryEvidence: 'NOT RECORDED', guardrail: 'In-app balance = $0 for planning until a payout lands.' },
+        entryEvidence: 'NOT RECORDED', guardrail: 'Balance $0 for planning until payout lands.' },
   strategyPlay: null as null | {
     id: string; title: string; play: string;
     downside: string; scaleGate: string; riskLockIds: string[];
@@ -259,7 +259,7 @@ export function deriveMicrosoftRewardsQuest(
   for (const r of verifiedPayouts)
     byCurrency.set(r.currency ?? 'USD', (byCurrency.get(r.currency ?? 'USD') ?? 0) + (r.amount ?? 0));
   const recordedPayoutLabel = verifiedPayouts.length === 0
-    ? 'RECORDED PAYOUTS: NO_DATA — nothing has landed yet. In-app balance is not money you own.'
+    ? 'RECORDED PAYOUTS: NO_DATA — nothing landed. In-app balance is not your money.'
     : `RECORDED PAYOUTS (VERIFIED): ${[...byCurrency.entries()].map(([c, t]) => `${t} ${c}`).join(' + ')}`
       + (unknownAmountPayouts ? ` + ${unknownAmountPayouts} payout(s) with UNKNOWN amount not counted` : '');
   return {

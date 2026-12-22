@@ -165,14 +165,14 @@ export const FREECASH_PAYOUT_COPY = {
   header: 'PICK BEFORE YOU EARN',
   body: 'Pick your payout route — PayPal, gift card, bank, or crypto to a wallet you control — and verify the current first-cashout gate, ID-check terms, fees and region availability on the official site before you join or earn anything. Earning coins toward a gate you cannot or will not clear strands the balance, and an in-app coin balance is a vendor IOU, not money you own.',
   starPrep: 'STAR prep, not a promise: rank 2 is the selective-offer play — only offers whose claimed reward for the estimated hours beats your survey baseline, strict no-pay, terms screenshotted first. MTI6 states no rate and no expected amount — anyone promising one is guessing. Never pay for an offer and never put a card on a "free trial" to chase a bigger credit; that turns free earning into spending.',
-  switchWarning: 'Switching payout route may strand a balance below the old route gate. Record the stranded amount if the site shows one — or UNKNOWN if it does not. UNKNOWN is never recorded as $0.',
+  switchWarning: 'Switching route may strand a balance. Record stranded amount or UNKNOWN — never $0.',
 } as const;
 
 // ------------------------------------------------ Galaxy A14 impact (honest)
 export const FREECASH_GALAXY_A14 = {
-  device: 'Galaxy A14 (base model recorded in this repo as 4 GB RAM)',
+  device: 'Galaxy A14 (base, 4 GB RAM)',
   points: [
-    'Recorded platforms are Web / Android / iOS, so the A14 can reach it by browser or app; no mining, no 6 GB RAM requirement like the Kryptex experiment.',
+    'Web / Android / iOS — A14 can reach it; no mining, no 6 GB RAM need like the Kryptex experiment.',
     'Game offers are the real cost on the base 4 GB RAM A14: installs take storage, sessions take battery and data, and impact amounts are NOT RECORDED in MTI6 — UNKNOWN, never assumed zero. Uninstall finished offer games and stop if the phone slows.',
     'Install only from official stores/site yourself: discovery reports the app was pulled from both stores in April 2026 and returned by June 2026, so a lookalike listing or a sent link is a stop signal. Bots never install, sign up, or play.',
     'Never buy hardware, storage, or a paid offer for this rung, and never enter a password, ID document, card, or seed phrase into MTI6 or chat to "connect" or "unlock" anything.',
@@ -183,26 +183,26 @@ export const FREECASH_GALAXY_A14 = {
 // ------------------------------------------------ step-by-step (owner does each)
 export const FREECASH_QUEST_STEPS: QuestStep[] = [
   { id: 'read', label: 'Read the play', completesOn: 'PLAYBOOK_READ', lockNote: null,
-    instruction: 'Freecash is recorded DISCOVERED, not VERIFIED: an offerwall of game milestones, surveys and trials paying coins. MTI6 states no rate. The rank-2 play is selective offers only, strict no-pay — and discovery reports a $25 first-cashout gate with an ID check in the US, so the first proof of payment is not a small one. Until a payout lands in a destination you control and you record it here, treat the coin balance as $0 for planning.' },
+    instruction: 'Freecash is DISCOVERED, not VERIFIED: an offerwall of game milestones, surveys and trials paying coins. MTI6 states no rate. The rank-2 play is selective offers only, strict no-pay — and discovery reports a $25 first-cashout gate with an ID check in the US, so the first proof of payment is not a small one. Until a payout lands in a destination you control and you record it here, treat the coin balance as $0 for planning.' },
   { id: 'pick-mode', label: 'Pick payout route before earning', completesOn: 'PAYOUT_MODE_RECORDED', lockNote: null,
     instruction: FREECASH_PAYOUT_COPY.body },
   { id: 'join', label: 'Join — yourself, never pay', completesOn: 'JOIN_CONFIRMED',
     lockNote: 'Locked — pick your payout route first.',
-    instruction: 'You join yourself, in your own name, on the official site/app only — never a link someone sent you, one account only, no VPN. Never deposit, never gamble, never buy an offer, never pay to withdraw or unlock, and no card for "free trials" without a cancel plan you control. Bots never sign up, play, answer, install, or handle your password, ID documents, card, or seed phrase. Screenshot the cashout gate, fee and ID-check terms the site shows you first.' },
+    instruction: 'You join yourself, official site/app only — never a sent link, one account, no VPN. Never deposit, never gamble, never buy an offer, never pay to withdraw or unlock, no card for "free trials" without a cancel plan you control. Bots never sign up, play, answer, install, or handle your password, ID documents, card, or seed phrase. Screenshot the cashout gate, fee and ID-check terms the site shows you first.' },
   { id: 'terms', label: 'Screenshot terms + set your offer floor', completesOn: 'SETUP_ATTESTED', lockNote: null,
     instruction: 'Screenshot the terms of any offer before starting it, and set your own floor: only start offers whose claimed reward for the estimated hours beats your survey baseline (the floor is yours; MTI6 states no rate and no expected amount). Rules from the playbook: selective offers, cash out at the lowest threshold your route allows, log every payout, never pay for an offer. An offer that needs spending is a stop, not a shortcut.' },
   { id: 'snapshot', label: 'First coin balance + time check', completesOn: 'BALANCE_SNAPSHOT', lockNote: null,
-    instruction: 'Record what the site shows, even if tiny or unknown, and note the time you spent. A snapshot is evidence, not income — offer credits can be held or reversed while partners verify, and without the time your effective pay stays UNKNOWN, never assumed.' },
+    instruction: 'Record what the site shows + time spent. A snapshot is evidence, not income — offer credits can be held or reversed while partners verify, and without the time your effective pay stays UNKNOWN, never assumed.' },
   { id: 'payout', label: 'First payout landed', completesOn: 'PAYOUT_RECEIVED', lockNote: null,
-    instruction: 'This is the first moment Freecash counts as earning: a known amount landing via your picked route in an account, card, or wallet you control, recorded here. Everything before this was a vendor claim. A pending or held cashout is not a landed payout.' },
+    instruction: 'First moment Freecash counts as earning: a known amount landing via your picked route in an account, card, or wallet you control, recorded here. Before this: vendor claim only. A pending or held cashout is not a landed payout.' },
 ];
 
 // ------------------------------------------------ venture-evidence path
 export const FREECASH_EVIDENCE_PATH = [
-  'Same append-only venture-evidence ledger as Honeygain/Swagbucks/Brave/Surveys/Cointiply/Kryptex (mti6_venture_evidence_v1, localStorage; IndexedDB stays v3, no new store), subjectId freecash only — other subjects never leak into this quest.',
-  'Record in order: PLAYBOOK_READ → PAYOUT_MODE_RECORDED (route kind only) → JOIN_CONFIRMED (owner-joined, no deposit, no paid offer) → SETUP_ATTESTED (terms screenshotted, offer floor set by owner) → BALANCE_SNAPSHOT (amount or UNKNOWN, time noted) → PAYOUT_RECEIVED (known amount + destination kind verifies; UNKNOWN amount never verifies).',
-  'Corrections are new records; SKIPPED needs a reason; secret-shaped notes refused; codes/ID never enter MTI6.',
-  'Mobile parity: UNKNOWN/NO_DATA until evidence recorded. NOT_CONNECTED.',
+  'Shared ledger mti6_venture_evidence_v1 (localStorage; IndexedDB stays v3), subjectId freecash only.',
+  'Record in order: PLAYBOOK_READ → PAYOUT_MODE_RECORDED → JOIN_CONFIRMED → SETUP_ATTESTED → BALANCE_SNAPSHOT → PAYOUT_RECEIVED. UNKNOWN never verifies.',
+  'Corrections are new records; SKIPPED needs reason; secret notes refused; codes/ID never enter.',
+  'Mobile: UNKNOWN/NO_DATA until recorded. NOT_CONNECTED.',
 ] as const;
 
 // ------------------------------------------------ risks (labelled honestly)
@@ -236,11 +236,11 @@ export const FREECASH_INTEL = {
   opportunityId: 'earn:freecash',
   truth: intel?.truth ?? 'DISCOVERED',
   components: intel?.components ?? null,
-  rankReason: intel?.rankReason ?? 'UNKNOWN — intel opportunity not found; never assumed.',
+  rankReason: intel?.rankReason ?? 'UNKNOWN — intel not found; never assumed.',
   assignmentProposal: intel?.assignmentProposal ?? {
     tribe: 'JOSEPH', role: 'Rewards optimisation', state: 'PROPOSED_NOT_ASSIGNED' as const,
     denied: ['execute', 'sign', 'sign-up', 'wallet-connect', 'credential-handling'],
-    mission: 'Research Freecash terms/thresholds, prepare owner join card, record first payout evidence. Prepare-only; never play, pay, or deposit.',
+    mission: 'Research Freecash terms/thresholds, prep join card, record payout evidence. Prepare-only; never play, pay, or deposit.',
   },
   nextOwnerStep: intel?.nextOwnerStep
     ?? 'Owner joins himself; bots never sign up.',
@@ -249,7 +249,7 @@ export const FREECASH_INTEL = {
     ? { stage: seedStage.stage, id: seedStage.id, title: seedStage.title,
         entryEvidence: seedStage.entryEvidence, guardrail: seedStage.guardrail }
     : { stage: 1, id: 'seed', title: 'SEED — first recorded payouts',
-        entryEvidence: 'NOT RECORDED', guardrail: 'In-app balance = $0 for planning until a payout lands.' },
+        entryEvidence: 'NOT RECORDED', guardrail: 'Balance $0 for planning until payout lands.' },
   strategyPlay: activeHour
     ? { id: activeHour.id, title: activeHour.title, play: activeHour.play,
         downside: activeHour.downside, scaleGate: activeHour.scaleGate,

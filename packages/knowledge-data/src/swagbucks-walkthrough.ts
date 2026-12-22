@@ -98,7 +98,7 @@ export const SWAGBUCKS_PAYOUT_COPY = {
 // ------------------------------------------------ step-by-step (owner does each)
 export const SWAGBUCKS_QUEST_STEPS: QuestStep[] = [
   { id: 'read', label: 'Read the play', completesOn: 'PLAYBOOK_READ', lockNote: null,
-    instruction: 'Swagbucks is recorded DISCOVERED, not VERIFIED: points for surveys, shopping, games, offers and receipts, with small, slow earnings and common screen-outs. Until a payout lands in an account you control and you record it here, treat the points balance as $0 for planning.' },
+    instruction: 'Swagbucks is DISCOVERED, not VERIFIED: points for surveys, shopping, games, offers and receipts, with small, slow earnings and common screen-outs. Until a payout lands in an account you control and you record it here, treat the points balance as $0 for planning.' },
   { id: 'pick-mode', label: 'Pick payout mode before earning', completesOn: 'PAYOUT_MODE_RECORDED', lockNote: null,
     instruction: SWAGBUCKS_PAYOUT_COPY.body },
   { id: 'join', label: 'Join — yourself', completesOn: 'JOIN_CONFIRMED',
@@ -109,7 +109,7 @@ export const SWAGBUCKS_QUEST_STEPS: QuestStep[] = [
   { id: 'snapshot', label: 'First points check', completesOn: 'BALANCE_SNAPSHOT', lockNote: null,
     instruction: 'Record what the app shows, even if it is tiny or unknown. A points snapshot is evidence, not income — points are an IOU until redeemed and landed.' },
   { id: 'payout', label: 'First payout landed', completesOn: 'PAYOUT_RECEIVED', lockNote: null,
-    instruction: 'This is the first moment Swagbucks counts as earning: a known amount landing in PayPal or a gift card you control, recorded here. Everything before this was a vendor claim.' },
+    instruction: 'First moment Swagbucks counts as earning: a known amount landing in PayPal or a gift card you control, recorded here. Before this: vendor claim only.' },
 ];
 
 // ------------------------------------------------ risks (labelled honestly)
@@ -140,11 +140,11 @@ export const SWAGBUCKS_INTEL = {
   opportunityId: 'earn:swagbucks',
   truth: intel?.truth ?? 'DISCOVERED',
   components: intel?.components ?? null,
-  rankReason: intel?.rankReason ?? 'UNKNOWN — intel opportunity not found; never assumed.',
+  rankReason: intel?.rankReason ?? 'UNKNOWN — intel not found; never assumed.',
   assignmentProposal: intel?.assignmentProposal ?? {
     tribe: 'JOSEPH', role: 'Rewards optimisation', state: 'PROPOSED_NOT_ASSIGNED' as const,
     denied: ['execute', 'sign', 'sign-up', 'wallet-connect', 'credential-handling'],
-    mission: 'Research Swagbucks terms/thresholds, prepare owner join card, record first payout evidence. Prepare-only.',
+    mission: 'Research Swagbucks terms/thresholds, prep join card, record payout evidence. Prepare-only.',
   },
   nextOwnerStep: intel?.nextOwnerStep
     ?? 'Owner joins himself; bots never sign up.',
@@ -153,7 +153,7 @@ export const SWAGBUCKS_INTEL = {
     ? { stage: seedStage.stage, id: seedStage.id, title: seedStage.title,
         entryEvidence: seedStage.entryEvidence, guardrail: seedStage.guardrail }
     : { stage: 1, id: 'seed', title: 'SEED — first recorded payouts',
-        entryEvidence: 'NOT RECORDED', guardrail: 'In-app balance = $0 for planning until a payout lands.' },
+        entryEvidence: 'NOT RECORDED', guardrail: 'Balance $0 for planning until payout lands.' },
   strategyPlay: activeHour
     ? { id: activeHour.id, title: activeHour.title, play: activeHour.play,
         downside: activeHour.downside, scaleGate: activeHour.scaleGate,

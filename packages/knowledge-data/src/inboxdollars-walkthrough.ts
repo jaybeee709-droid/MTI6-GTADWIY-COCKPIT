@@ -153,7 +153,7 @@ export const INBOXDOLLARS_PAYOUT_COPY = {
 
 // ------------------------------------------------ Galaxy A14 impact (honest)
 export const INBOXDOLLARS_GALAXY_A14 = {
-  device: 'Galaxy A14 (base model recorded in this repo as 4 GB RAM)',
+  device: 'Galaxy A14 (base, 4 GB RAM)',
   points: [
     'Recorded platforms are Web / Android / iOS, so the A14 can run it in the browser or as an app; no mining, no 6 GB RAM requirement like the Kryptex experiment.',
     'Surveys, games and offer emails use screen time, data and storage for the app; battery, data and storage impact amounts are NOT RECORDED in MTI6 — UNKNOWN, never assumed zero. Stop if the phone slows.',
@@ -166,26 +166,26 @@ export const INBOXDOLLARS_GALAXY_A14 = {
 // ------------------------------------------------ step-by-step (owner does each)
 export const INBOXDOLLARS_QUEST_STEPS: QuestStep[] = [
   { id: 'read', label: 'Read the play', completesOn: 'PLAYBOOK_READ', lockNote: null,
-    instruction: 'InboxDollars is recorded DISCOVERED, not VERIFIED: cash-balance rewards for surveys, offers, games and emails, payouts recorded as PayPal USD, prepaid Visa and gift cards, with higher/conflicting minimums and slow payout flagged. MTI6 states no rate, no minimum figure and no TOP_STRATEGY rank names InboxDollars. Until a known amount lands in a destination you control and you record it here, treat the in-app balance as $0 for planning.' },
+    instruction: 'InboxDollars is DISCOVERED, not VERIFIED: cash-balance rewards for surveys, offers, games and emails, payouts recorded as PayPal USD, prepaid Visa and gift cards, with higher/conflicting minimums and slow payout flagged. MTI6 states no rate, no minimum figure and no TOP_STRATEGY rank names InboxDollars. Until a known amount lands in a destination you control and you record it here, treat the in-app balance as $0 for planning.' },
   { id: 'pick-mode', label: 'Pick payout route before earning', completesOn: 'PAYOUT_MODE_RECORDED', lockNote: null,
     instruction: INBOXDOLLARS_PAYOUT_COPY.body },
   { id: 'join', label: 'Join — yourself, never pay', completesOn: 'JOIN_CONFIRMED',
     lockNote: 'Locked — pick your payout route first.',
-    instruction: 'You join yourself, in your own name, on the official site/app only — never a link someone sent you, one account only, no VPN (US only, 18+ recorded). Never deposit, never gamble, never spend on an offer to earn, never pay to withdraw or unlock, and no card for "free trials" without a cancel plan you control. Bots never sign up, answer surveys, play games, install, or handle your password, ID documents, card, or seed phrase. Screenshot the minimum, fee and eligibility terms the site shows you first.' },
+    instruction: 'You join yourself, official site/app only — never a sent link, one account, no VPN (US only, 18+ recorded). Never deposit, never gamble, never spend on an offer to earn, never pay to withdraw or unlock, no card for "free trials" without a cancel plan you control. Bots never sign up, answer surveys, play games, install, or handle your password, ID documents, card, or seed phrase. Screenshot the minimum, fee and eligibility terms the site shows you first.' },
   { id: 'terms', label: 'Screenshot terms + set your time line', completesOn: 'SETUP_ATTESTED', lockNote: null,
-    instruction: 'Screenshot the minimum, fee, timing and eligibility terms before earning, and set your own time line: no-spend offers only, a daily minutes cap you choose, and stop at your line. The line is yours; MTI6 states no rate and no expected amount. An offer that needs a purchase, deposit, or gamble to progress is a stop, not a shortcut.' },
+    instruction: 'Screenshot the minimum, fee, timing and eligibility terms before earning, and set your own time line: no-spend offers only, a daily minutes cap you choose, and stop at your line. MTI6 states no rate/expected amount. An offer that needs a purchase, deposit, or gamble to progress is a stop, not a shortcut.' },
   { id: 'snapshot', label: 'First balance + time check', completesOn: 'BALANCE_SNAPSHOT', lockNote: null,
-    instruction: 'Record what the app shows, even if tiny or unknown, and note the time you spent. A snapshot is evidence, not income; without the time your effective pay stays UNKNOWN, never assumed, and a balance below a higher/conflicting minimum may never become withdrawable.' },
+    instruction: 'Record what the app shows + time spent. Snapshot = evidence, not income; effective pay UNKNOWN, never assumed, and a balance below a higher/conflicting minimum may never become withdrawable.' },
   { id: 'payout', label: 'First payout landed', completesOn: 'PAYOUT_RECEIVED', lockNote: null,
-    instruction: 'This is the first moment InboxDollars counts as earning: a known amount landing via your picked route (PayPal USD, prepaid Visa, or gift card) and working, recorded here (amount + destination kind, never account details or card codes). Everything before this was a vendor claim. A pending payout is not a landed payout, and slow payout is recorded — do not chase it with spending.' },
+    instruction: 'First moment InboxDollars counts as earning: a known amount landing via your picked route (PayPal USD, prepaid Visa, or gift card) and working, recorded here (amount + destination kind, never account details or card codes). Before this: vendor claim only. A pending payout is not a landed payout, and slow payout is recorded — do not chase it with spending.' },
 ];
 
 // ------------------------------------------------ venture-evidence path
 export const INBOXDOLLARS_EVIDENCE_PATH = [
-  'Same append-only venture-evidence ledger as Honeygain/Swagbucks/Brave/Surveys/Cointiply/Kryptex/Freecash/KashKick/Mistplay/Fetch (mti6_venture_evidence_v1, localStorage; IndexedDB stays v3, no new store), subjectId inboxdollars only — other subjects never leak into this quest.',
-  'Record in order: PLAYBOOK_READ → PAYOUT_MODE_RECORDED (PAYPAL or GIFT_CARD, the recorded routes; destination kind in your note, never account details or card codes) → JOIN_CONFIRMED (owner-joined, no deposit, no spend-to-earn) → SETUP_ATTESTED (terms screenshotted, time line set by owner) → BALANCE_SNAPSHOT (amount or UNKNOWN, time noted) → PAYOUT_RECEIVED (known amount + destination kind verifies; UNKNOWN amount never verifies).',
+  'Shared ledger mti6_venture_evidence_v1 (localStorage; IndexedDB stays v3), subjectId inboxdollars only.',
+  'Record in order: PLAYBOOK_READ → PAYOUT_MODE_RECORDED → PAYPAL → JOIN_CONFIRMED → SETUP_ATTESTED → BALANCE_SNAPSHOT → PAYOUT_RECEIVED. UNKNOWN never verifies.',
   'Corrections are new records; SKIPPED needs a reason; secret-shaped notes refused; card codes/receipts/ID never enter MTI6.',
-  'Mobile parity: UNKNOWN/NO_DATA until evidence recorded. NOT_CONNECTED.',
+  'Mobile: UNKNOWN/NO_DATA until recorded. NOT_CONNECTED.',
 ] as const;
 
 // ------------------------------------------------ risks (labelled honestly)
@@ -220,11 +220,11 @@ export const INBOXDOLLARS_INTEL = {
   opportunityId: 'earn:inboxdollars',
   truth: intel?.truth ?? 'DISCOVERED',
   components: intel?.components ?? null,
-  rankReason: intel?.rankReason ?? 'UNKNOWN — intel opportunity not found; never assumed.',
+  rankReason: intel?.rankReason ?? 'UNKNOWN — intel not found; never assumed.',
   assignmentProposal: intel?.assignmentProposal ?? {
     tribe: 'JOSEPH', role: 'Rewards optimisation', state: 'PROPOSED_NOT_ASSIGNED' as const,
     denied: ['execute', 'sign', 'sign-up', 'wallet-connect', 'credential-handling'],
-    mission: 'Research InboxDollars terms/minimums, prepare owner join card, record first payout evidence. Prepare-only; never answer, pay, or deposit.',
+    mission: 'Research InboxDollars terms/minimums, prep join card, record payout evidence. Prepare-only; never answer, pay, or deposit.',
   },
   nextOwnerStep: intel?.nextOwnerStep
     ?? 'Owner joins himself; bots never sign up.',
@@ -233,7 +233,7 @@ export const INBOXDOLLARS_INTEL = {
     ? { stage: seedStage.stage, id: seedStage.id, title: seedStage.title,
         entryEvidence: seedStage.entryEvidence, guardrail: seedStage.guardrail }
     : { stage: 1, id: 'seed', title: 'SEED — first recorded payouts',
-        entryEvidence: 'NOT RECORDED', guardrail: 'In-app balance = $0 for planning until a payout lands.' },
+        entryEvidence: 'NOT RECORDED', guardrail: 'Balance $0 for planning until payout lands.' },
   strategyPlay: null as null | {
     id: string; title: string; play: string;
     downside: string; scaleGate: string; riskLockIds: string[];

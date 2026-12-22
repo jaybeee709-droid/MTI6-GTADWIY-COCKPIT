@@ -85,9 +85,9 @@ export const COINGECKO_CANDY_SOURCE = {
   playbookTitle: 'NOT RECORDED — no TOP_STRATEGY playbook names CoinGecko Candy',
   playbookPlay: 'NOT RECORDED',
   effort: 'Campaign/quiz time; amount NOT RECORDED',
-  cost: 'NOT RECORDED — no spend is ever required by this quest',
+  cost: 'NOT RECORDED — no spend required',
   risk: 'NOT RECORDED',
-  decisionRule: 'NOT RECORDED — owner sets his own time line; MTI6 states no rate and no points value',
+  decisionRule: 'NOT RECORDED — owner sets time line; no rate stated and no points value',
   payoutState: 'VENDOR_CLAIM_UNTIL_RECORDED_PAYOUT',
   labelNote: 'Catalogue records education campaigns tied to Candy loyalty points; points are perks, not cash/crypto by default. Until a perk actually lands and works and you record it, points are a vendor IOU with UNKNOWN value in MTI6 — never converted to dollars or crypto here.',
 } as const;
@@ -125,14 +125,14 @@ export const COINGECKO_CANDY_PAYOUT_COPY = {
 } as const;
 
 export const COINGECKO_CANDY_GALAXY_A14 = {
-  device: 'Galaxy A14 (base model recorded in this repo as 4 GB RAM)',
+  device: 'Galaxy A14 (base, 4 GB RAM)',
   points: [
     'Recorded platform is Web / app — which app, and A14 performance, are UNVERIFIED here; owner checks before any join.',
     'Impact NOT RECORDED — UNKNOWN, never zero.',
     'Use the official site yourself and check the domain — lookalike Candy/airdrop pages are a stop signal. Bots never sign up or claim.',
     'Never enter a password, ID, card, wallet address, or seed phrase into MTI6 or chat to "connect" or "unlock" anything.',
   ],
-  provenance: 'mining-knowledge.ts (base Galaxy A14 4 GB); earning-sources.ts platform/eligibility. Impact NOT RECORDED.',
+  provenance: 'mining-knowledge.ts; earning-sources.ts. Impact NOT RECORDED.',
 } as const;
 
 export const COINGECKO_CANDY_QUEST_STEPS: QuestStep[] = [
@@ -142,7 +142,7 @@ export const COINGECKO_CANDY_QUEST_STEPS: QuestStep[] = [
     instruction: COINGECKO_CANDY_PAYOUT_COPY.body },
   { id: 'join', label: 'Join — yourself, never pay', completesOn: 'JOIN_CONFIRMED',
     lockNote: 'Locked — pick your route first.',
-    instruction: 'You join yourself, in your own name, on the official site only — never a sent link, one account, no VPN. Never deposit, gamble, spend to earn faster, or pay to unlock. Bots never sign up, claim, collect Candy, connect a wallet/account, or handle password, ID, card, or seed phrase. Screenshot perk/expiry terms first.' },
+    instruction: 'You join yourself, official site only — never a sent link, one account, no VPN. Never deposit, gamble, spend to earn faster, or pay to unlock. Bots never sign up, claim, collect Candy, connect a wallet/account, or handle password, ID, card, or seed phrase. Screenshot perk/expiry terms first.' },
   { id: 'terms', label: 'Screenshot terms + set your time line', completesOn: 'SETUP_ATTESTED', lockNote: null,
     instruction: 'Screenshot perk catalogue, point expiry and campaign terms before earning, set your own time line, stop at your line. A campaign needing purchase/deposit is a stop, not a shortcut.' },
   { id: 'snapshot', label: 'First points + time check', completesOn: 'BALANCE_SNAPSHOT', lockNote: null,
@@ -152,10 +152,10 @@ export const COINGECKO_CANDY_QUEST_STEPS: QuestStep[] = [
 ];
 
 export const COINGECKO_CANDY_EVIDENCE_PATH = [
-  'Same venture-evidence ledger as walkthroughs #1-#17 (mti6_venture_evidence_v1, localStorage; IndexedDB v3, no new store), subjectId coingecko-candy only — other subjects never leak in. Gener8 #15 gap flagged separately, not filled by this subject.',
-  'Record in order: PLAYBOOK_READ → PAYOUT_MODE_RECORDED (CUSTODIAL_PAYOUT_ACCOUNT = vendor points account; self-custody recorded-only, never selectable) → JOIN_CONFIRMED → SETUP_ATTESTED → BALANCE_SNAPSHOT → PAYOUT_RECEIVED (known amount + destination verifies; UNKNOWN never verifies).',
-  'Corrections are new records; SKIPPED needs a reason; secret-shaped notes refused; codes/addresses/ID never enter MTI6.',
-  'Mobile parity: UNKNOWN/NO_DATA until evidence recorded. NOT_CONNECTED.',
+  'Shared ledger mti6_venture_evidence_v1 (localStorage; IndexedDB stays v3), subjectId coingecko-candy only.',
+  'Record in order: PLAYBOOK_READ → PAYOUT_MODE_RECORDED → CUSTODIAL_PAYOUT_ACCOUNT → JOIN_CONFIRMED → SETUP_ATTESTED → BALANCE_SNAPSHOT → PAYOUT_RECEIVED. UNKNOWN never verifies.',
+  'Corrections are new records; SKIPPED needs reason; secret notes refused; codes/ID never enter.',
+  'Mobile: UNKNOWN/NO_DATA until recorded. NOT_CONNECTED.',
 ] as const;
 
 export interface CoinGeckoCandyRisk { id: string; title: string; detail: string; label: string }
@@ -176,11 +176,11 @@ export const COINGECKO_CANDY_INTEL = {
   opportunityId: 'earn:coingecko-candy',
   truth: intel?.truth ?? 'DISCOVERED',
   components: intel?.components ?? null,
-  rankReason: intel?.rankReason ?? 'UNKNOWN — intel opportunity not found; never assumed.',
+  rankReason: intel?.rankReason ?? 'UNKNOWN — intel not found; never assumed.',
   assignmentProposal: intel?.assignmentProposal ?? {
     tribe: 'JOSEPH', role: 'Rewards optimisation', state: 'PROPOSED_NOT_ASSIGNED' as const,
     denied: ['execute', 'sign', 'sign-up', 'wallet-connect', 'credential-handling'],
-    mission: 'Research Candy perk/expiry terms, prepare owner join card, record first perk evidence. Prepare-only; never claim or collect.',
+    mission: 'Research Candy perk/expiry terms, prep join card, record perk evidence. Prepare-only; never claim or collect.',
   },
   nextOwnerStep: intel?.nextOwnerStep
     ?? 'Owner joins himself; bots never sign up.',
@@ -189,7 +189,7 @@ export const COINGECKO_CANDY_INTEL = {
     ? { stage: seedStage.stage, id: seedStage.id, title: seedStage.title,
         entryEvidence: seedStage.entryEvidence, guardrail: seedStage.guardrail }
     : { stage: 1, id: 'seed', title: 'SEED — first recorded payouts',
-        entryEvidence: 'NOT RECORDED', guardrail: 'In-app balance = $0 for planning until a payout lands.' },
+        entryEvidence: 'NOT RECORDED', guardrail: 'Balance $0 for planning until payout lands.' },
   strategyPlay: null as null | {
     id: string; title: string; play: string;
     downside: string; scaleGate: string; riskLockIds: string[];

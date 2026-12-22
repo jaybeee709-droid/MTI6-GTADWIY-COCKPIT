@@ -135,7 +135,7 @@ export const SURVEYS_PAYOUT_COPY = {
 
 // ------------------------------------------------ Galaxy A14 impact (honest)
 export const SURVEYS_GALAXY_A14 = {
-  device: 'Galaxy A14 (base model recorded in this repo as 4 GB RAM)',
+  device: 'Galaxy A14 (base, 4 GB RAM)',
   points: [
     'Recorded platforms split the candidates: Survey Junkie, Branded Surveys, Pinecone Research, UserTesting and dscout record Android; Prolific and Respondent record Web only — phone-browser use is UNVERIFIED, never assumed to work well on the A14.',
     'Cost is time, attention, personal-data answers, and data/battery for sessions on the base 4 GB RAM A14. Impact amounts are NOT RECORDED in MTI6 — UNKNOWN, never assumed zero. No mining, no 6 GB RAM requirement like the Kryptex experiment.',
@@ -159,14 +159,14 @@ export const SURVEYS_QUEST_STEPS: QuestStep[] = [
   { id: 'snapshot', label: 'First balance + time check', completesOn: 'BALANCE_SNAPSHOT', lockNote: null,
     instruction: 'Record what the panel shows, even if tiny or unknown, and note the time you spent including screen-outs. A snapshot is evidence, not income — and without the time, your effective $/hour stays UNKNOWN, never assumed.' },
   { id: 'payout', label: 'First payout landed', completesOn: 'PAYOUT_RECEIVED', lockNote: null,
-    instruction: 'This is the first moment surveys count as earning: a known amount landing via your picked payout kind in a destination you control, recorded here. Everything before this was a vendor claim.' },
+    instruction: 'First moment surveys count as earning: a known amount landing via your picked payout kind in a destination you control, recorded here. Before this: vendor claim only.' },
 ];
 
 // ------------------------------------------------ venture-evidence path
 export const SURVEYS_EVIDENCE_PATH = [
-  'Same append-only venture-evidence ledger as Honeygain/Swagbucks/Brave (mti6_venture_evidence_v1, localStorage; IndexedDB stays v3, no new store), subjectId surveys only — other subjects never leak into this quest.',
-  'Record in order: PLAYBOOK_READ → PAYOUT_MODE_RECORDED (payout kind only) → JOIN_CONFIRMED (one panel, owner-joined) → SETUP_ATTESTED ($/hour floor set by owner) → BALANCE_SNAPSHOT (amount or UNKNOWN, time noted) → PAYOUT_RECEIVED (known amount + destination kind verifies; UNKNOWN amount never verifies).',
-  'Corrections are new records; SKIPPED needs a reason; secret-shaped notes refused; codes/ID never enter MTI6.',
+  'Shared ledger mti6_venture_evidence_v1 (localStorage; IndexedDB stays v3), subjectId surveys only.',
+  'Record in order: PLAYBOOK_READ → PAYOUT_MODE_RECORDED → JOIN_CONFIRMED → SETUP_ATTESTED → BALANCE_SNAPSHOT → PAYOUT_RECEIVED. UNKNOWN never verifies.',
+  'Corrections are new records; SKIPPED needs reason; secret notes refused; codes/ID never enter.',
   'Mobile parity: UNKNOWN/NO_DATA until evidence recorded.',
 ] as const;
 
@@ -216,7 +216,7 @@ export const SURVEYS_INTEL = {
   assignmentProposal: {
     tribe: 'BENJAMIN', role: 'Survey floor watch', state: 'PROPOSED_NOT_ASSIGNED' as const,
     denied: ['execute', 'sign', 'sign-up', 'wallet-connect', 'credential-handling', 'survey-answering'],
-    mission: 'Research survey panel terms/minimums, prepare owner join card and $/hour-floor worksheet, record first payout evidence. Prepare-only; never answer surveys as the owner.',
+    mission: 'Research survey panel terms/minimums, prep join card + $/hour worksheet, record payout evidence. Prepare-only; never answer surveys as the owner.',
   },
   nextOwnerStep: 'Owner reviews prepared card, picks payout kind and one panel, and joins himself if he chooses; bots never sign up or answer.',
   seams: { recorded: 'RECORDED' as const, live: 'NOT_CONNECTED' as const },
@@ -224,7 +224,7 @@ export const SURVEYS_INTEL = {
     ? { stage: seedStage.stage, id: seedStage.id, title: seedStage.title,
         entryEvidence: seedStage.entryEvidence, guardrail: seedStage.guardrail }
     : { stage: 1, id: 'seed', title: 'SEED — first recorded payouts',
-        entryEvidence: 'NOT RECORDED', guardrail: 'In-app balance = $0 for planning until a payout lands.' },
+        entryEvidence: 'NOT RECORDED', guardrail: 'Balance $0 for planning until payout lands.' },
   strategyPlay: activeHour
     ? { id: activeHour.id, title: activeHour.title, play: activeHour.play,
         downside: activeHour.downside, scaleGate: activeHour.scaleGate,

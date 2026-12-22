@@ -123,7 +123,7 @@ export const FETCH_SOURCE = {
   decisionRule: 'NOT RECORDED — owner sets his own data-sharing line; MTI6 states no rate',
   payoutState: 'VENDOR_CLAIM_UNTIL_RECORDED_PAYOUT',
   /** Platform-list + purchase-data tensions, shown. */
-  labelNote: 'Catalogue lists platforms "Android / iOS / extension", gift-discovery lists Android/iOS only — both are shown, neither is hidden. Either way the recorded payout is gift cards only, no PayPal, and the recorded cost is purchase-data sharing: receipts teach brands what people buy, so a points balance is a vendor IOU bought with data until a card code lands and works.',
+  labelNote: 'Catalogue lists platforms "Android / iOS / extension", gift-discovery lists Android/iOS only — both are shown, neither is hidden. Either way the recorded payout is gift cards only, no PayPal, cost: purchase-data sharing: receipts teach brands what people buy, so a points balance is a vendor IOU bought with data until a card code lands and works.',
 } as const;
 
 // ------------------------------------------------ payout route BEFORE earning
@@ -160,11 +160,11 @@ export const FETCH_PAYOUT_COPY = {
 
 // ------------------------------------------------ Galaxy A14 impact (honest)
 export const FETCH_GALAXY_A14 = {
-  device: 'Galaxy A14 (base model recorded in this repo as 4 GB RAM)',
+  device: 'Galaxy A14 (base, 4 GB RAM)',
   points: [
     'Recorded platforms are Android / iOS (catalogue also lists an extension, discovery does not), so the A14 can run it as an app; no mining, no 6 GB RAM requirement like the Kryptex experiment.',
     'Receipt scanning uses the camera and storage for the app; battery, data and storage impact amounts are NOT RECORDED in MTI6 — UNKNOWN, never assumed zero. Stop if the phone slows.',
-    'Install only from official stores/site yourself and check the publisher — a lookalike listing or a sent link is a stop signal. Bots never install, sign up, or scan.',
+    'Install from official stores/site only, check publisher — lookalike/sent link = stop. Bots never install, sign up, or scan.',
     'Never buy hardware, storage, or anything to scan for points, and never enter a password, ID document, card, receipt, or seed phrase into MTI6 or chat to "connect" or "unlock" anything.',
   ],
   provenance: 'mining-knowledge.ts (base Galaxy A14 4 GB, Kryptex contrast); earning-sources.ts + mining-gift-discovery.ts platform fields. Impact amounts NOT RECORDED.',
@@ -173,33 +173,33 @@ export const FETCH_GALAXY_A14 = {
 // ------------------------------------------------ step-by-step (owner does each)
 export const FETCH_QUEST_STEPS: QuestStep[] = [
   { id: 'read', label: 'Read the play', completesOn: 'PLAYBOOK_READ', lockNote: null,
-    instruction: 'Fetch is recorded DISCOVERED, not VERIFIED: points for scanning receipts and shopping, redeemable for gift cards only, no PayPal route recorded, and the recorded cost is purchase-data sharing. MTI6 states no rate and no TOP_STRATEGY rank names Fetch. Until a gift card lands in a store account you control and you record it here, treat the points balance as $0 for planning.' },
+    instruction: 'Fetch is DISCOVERED, not VERIFIED: points for receipt scans/shopping, gift cards only, no PayPal route, cost: purchase-data sharing. No rate stated; no TOP_STRATEGY rank names Fetch. Until a gift card lands and you record it, points = $0 for planning.' },
   { id: 'pick-mode', label: 'Pick gift-card store before earning', completesOn: 'PAYOUT_MODE_RECORDED', lockNote: null,
     instruction: FETCH_PAYOUT_COPY.body },
   { id: 'join', label: 'Join — yourself, never pay', completesOn: 'JOIN_CONFIRMED',
     lockNote: 'Locked — pick your gift-card store first.',
-    instruction: 'You join yourself, in your own name, on the official site/app only — never a link someone sent you, one account only, no VPN. Never deposit, never gamble, never buy anything to earn points, never pay to withdraw or unlock, and no card for "free trials" without a cancel plan you control. Bots never sign up, scan, install, link accounts, or handle your password, ID documents, card, receipts, or seed phrase. Screenshot the point, expiry and eligibility terms the app shows you first.' },
+    instruction: 'You join yourself, official site/app only — never a sent link, one account, no VPN. Never deposit, never gamble, never buy anything to earn points, never pay to withdraw or unlock, no card for "free trials" without a cancel plan you control. Bots never sign up, scan, install, link accounts, or handle your password, ID documents, card, receipts, or seed phrase. Screenshot the point, expiry and eligibility terms the app shows you first.' },
   { id: 'terms', label: 'Screenshot terms + set your data line', completesOn: 'SETUP_ATTESTED', lockNote: null,
-    instruction: 'Screenshot the point-threshold, expiry and data terms before scanning for points, and set your own data line: receipts only from shopping you already did, eReceipt email/retailer linking only if you separately decide that data trade, and stop at your line. The line is yours; MTI6 states no rate and no expected amount. An offer that needs a purchase to progress is a stop, not a shortcut.' },
+    instruction: 'Screenshot threshold/expiry/data terms first, and set your data line: receipts only from shopping you already did, eReceipt email/retailer linking only if you separately decide that data trade, and stop at your line. MTI6 states no rate/expected amount. Purchase-to-progress offer = stop.' },
   { id: 'snapshot', label: 'First points balance + time check', completesOn: 'BALANCE_SNAPSHOT', lockNote: null,
-    instruction: 'Record what the app shows, even if tiny or unknown, and note the time you spent — never upload a receipt. A snapshot is evidence, not income; without the time your effective pay stays UNKNOWN, never assumed, and expiry (90 days inactive reported) means a stale snapshot may already be gone.' },
+    instruction: 'Record what the app shows + time spent — never upload receipts. Snapshot = evidence, not income; effective pay UNKNOWN, never assumed, and expiry (90 days inactive reported) means a stale snapshot may already be gone.' },
   { id: 'payout', label: 'First gift card landed', completesOn: 'PAYOUT_RECEIVED', lockNote: null,
-    instruction: 'This is the first moment Fetch counts as earning: a known gift-card amount landing for your picked store and working, recorded here (amount + store kind, never the card code). Everything before this was a vendor claim. A pending redemption is not a landed payout.' },
+    instruction: 'First moment Fetch counts as earning: a known gift-card amount landing + working, recorded here (amount + store kind, never code). Before this: vendor claim only. Pending ≠ landed.' },
 ];
 
 // ------------------------------------------------ venture-evidence path
 export const FETCH_EVIDENCE_PATH = [
-  'Same append-only venture-evidence ledger as Honeygain/Swagbucks/Brave/Surveys/Cointiply/Kryptex/Freecash/KashKick/Mistplay (mti6_venture_evidence_v1, localStorage; IndexedDB stays v3, no new store), subjectId fetch only — other subjects never leak into this quest.',
-  'Record in order: PLAYBOOK_READ → PAYOUT_MODE_RECORDED (GIFT_CARD, the only recorded route; store kind in your note, never a card code or receipt) → JOIN_CONFIRMED (owner-joined, no deposit, no purchase-to-earn) → SETUP_ATTESTED (terms screenshotted, data line set by owner) → BALANCE_SNAPSHOT (amount or UNKNOWN, time noted) → PAYOUT_RECEIVED (known amount + destination kind verifies; UNKNOWN amount never verifies).',
-  'Corrections are new records; SKIPPED needs a reason; secret-shaped notes refused; codes/receipts/ID never enter MTI6.',
-  'Mobile parity: UNKNOWN/NO_DATA until evidence recorded. NOT_CONNECTED.',
+  'Shared ledger mti6_venture_evidence_v1 (localStorage; IndexedDB stays v3), subjectId fetch only.',
+  'Record in order: PLAYBOOK_READ → PAYOUT_MODE_RECORDED → JOIN_CONFIRMED → SETUP_ATTESTED → BALANCE_SNAPSHOT → PAYOUT_RECEIVED. UNKNOWN never verifies.',
+  'Corrections are new records; SKIPPED needs reason; secret notes refused; receipts never enter.',
+  'Mobile: UNKNOWN/NO_DATA until recorded. NOT_CONNECTED.',
 ] as const;
 
 // ------------------------------------------------ risks (labelled honestly)
 export interface FetchRisk { id: string; title: string; detail: string; label: string }
 
 export const FETCH_RISKS: FetchRisk[] = [
-  { id: 'gift-cards-only', title: 'Gift cards only — no PayPal route recorded', label: 'RECORDED (DISCOVERY + CATALOGUE)',
+  { id: 'gift-cards-only', title: 'Gift cards only — no PayPal route', label: 'RECORDED (DISCOVERY + CATALOGUE)',
     detail: 'Discovery registry: "gift cards only, no PayPal", with Amazon/Target/Walmart/Visa-Mastercard prepaid and 600+ brand cards recorded; catalogue payouts read "Gift cards only". If no listed store is one you already spend at, the rung is SKIPPED with that reason — points toward an unusable card are stranded value, not earnings.' },
   { id: 'purchase-data-cost', title: 'The cost is purchase-data sharing', label: 'RECORDED (DISCOVERY + CATALOGUE)',
     detail: 'Discovery cost: "Free; cost is purchase-data sharing", and "Receipts also teach brands what people buy"; catalogue flags "purchase-data collection". What you buy, where and when is the product. Decide the data line before scanning; MTI6 never receives receipts.' },
@@ -226,11 +226,11 @@ export const FETCH_INTEL = {
   opportunityId: 'earn:fetch',
   truth: intel?.truth ?? 'DISCOVERED',
   components: intel?.components ?? null,
-  rankReason: intel?.rankReason ?? 'UNKNOWN — intel opportunity not found; never assumed.',
+  rankReason: intel?.rankReason ?? 'UNKNOWN — intel not found; never assumed.',
   assignmentProposal: intel?.assignmentProposal ?? {
     tribe: 'JOSEPH', role: 'Rewards optimisation', state: 'PROPOSED_NOT_ASSIGNED' as const,
     denied: ['execute', 'sign', 'sign-up', 'wallet-connect', 'credential-handling'],
-    mission: 'Research Fetch terms/thresholds, prepare owner join card, record first payout evidence. Prepare-only; never scan, pay, or deposit.',
+    mission: 'Research Fetch terms/thresholds, prep join card, record payout evidence. Prepare-only; never scan, pay, or deposit.',
   },
   nextOwnerStep: intel?.nextOwnerStep
     ?? 'Owner joins himself; bots never sign up.',
@@ -239,7 +239,7 @@ export const FETCH_INTEL = {
     ? { stage: seedStage.stage, id: seedStage.id, title: seedStage.title,
         entryEvidence: seedStage.entryEvidence, guardrail: seedStage.guardrail }
     : { stage: 1, id: 'seed', title: 'SEED — first recorded payouts',
-        entryEvidence: 'NOT RECORDED', guardrail: 'In-app balance = $0 for planning until a payout lands.' },
+        entryEvidence: 'NOT RECORDED', guardrail: 'Balance $0 for planning until payout lands.' },
   strategyPlay: null as null | {
     id: string; title: string; play: string;
     downside: string; scaleGate: string; riskLockIds: string[];

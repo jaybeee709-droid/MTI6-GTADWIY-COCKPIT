@@ -117,7 +117,7 @@ export const BRAVE_PAYOUT_COPY = {
 
 // ------------------------------------------------ Galaxy A14 impact (honest)
 export const BRAVE_GALAXY_A14 = {
-  device: 'Galaxy A14 (base model recorded in this repo as 4 GB RAM)',
+  device: 'Galaxy A14 (base, 4 GB RAM)',
   points: [
     'Android is a recorded earning platform for Brave Rewards (iOS cannot earn, per mining-gift-discovery) — the A14 is on the right side of that line; no mining, no 6 GB RAM requirement like the Kryptex experiment.',
     'Cost is a second browser on a 4 GB base phone plus attention to opt-in ads. Storage, RAM, battery and data impact amounts are NOT RECORDED in MTI6 — UNKNOWN, never assumed zero; judge from your own use and stop if the phone slows.',
@@ -130,7 +130,7 @@ export const BRAVE_GALAXY_A14 = {
 // ------------------------------------------------ step-by-step (owner does each)
 export const BRAVE_QUEST_STEPS: QuestStep[] = [
   { id: 'read', label: 'Read the play', completesOn: 'PLAYBOOK_READ', lockNote: null,
-    instruction: 'Brave Rewards is recorded DISCOVERED, not VERIFIED: opt-in Brave Ads earn BAT to a connected payout account, amount varies by region/ads — pocket change, not income. Until BAT lands in an account you control and you record it here, treat the in-browser balance as $0 for planning.' },
+    instruction: 'Brave Rewards is DISCOVERED, not VERIFIED: opt-in Brave Ads earn BAT to a connected payout account, amount varies by region/ads — pocket change, not income. Until BAT lands in an account you control and you record it here, treat the in-browser balance as $0 for planning.' },
   { id: 'pick-mode', label: 'Pick payout route before earning', completesOn: 'PAYOUT_MODE_RECORDED', lockNote: null,
     instruction: BRAVE_PAYOUT_COPY.body },
   { id: 'join', label: 'Install + enable — yourself', completesOn: 'JOIN_CONFIRMED',
@@ -141,14 +141,14 @@ export const BRAVE_QUEST_STEPS: QuestStep[] = [
   { id: 'snapshot', label: 'First BAT check', completesOn: 'BALANCE_SNAPSHOT', lockNote: null,
     instruction: 'Record what Brave shows, even if it is tiny or unknown. A BAT snapshot is evidence, not income — in-browser BAT is an IOU until it deposits to your payout route.' },
   { id: 'payout', label: 'First payout landed', completesOn: 'PAYOUT_RECEIVED', lockNote: null,
-    instruction: 'This is the first moment Brave Rewards counts as earning: a known BAT amount (and value if shown) landing in a custodial account or wallet you control, recorded here. Everything before this was a vendor claim.' },
+    instruction: 'First moment Brave Rewards counts as earning: a known BAT amount (and value if shown) landing in a custodial account or wallet you control, recorded here. Before this: vendor claim only.' },
 ];
 
 // ------------------------------------------------ venture-evidence path
 export const BRAVE_EVIDENCE_PATH = [
-  'Same append-only venture-evidence ledger as Honeygain/Swagbucks (mti6_venture_evidence_v1, localStorage; IndexedDB stays v3, no new store), subjectId brave-rewards only — other subjects never leak into this quest.',
-  'Record in order: PLAYBOOK_READ → PAYOUT_MODE_RECORDED (route kind only) → JOIN_CONFIRMED → SETUP_ATTESTED (payout route connected by owner) → BALANCE_SNAPSHOT (amount or UNKNOWN) → PAYOUT_RECEIVED (known amount + destination kind verifies; UNKNOWN amount never verifies).',
-  'Corrections are new records; SKIPPED needs a reason; secret-shaped notes refused; codes/ID never enter MTI6.',
+  'Shared ledger mti6_venture_evidence_v1 (localStorage; IndexedDB stays v3), subjectId brave-rewards only.',
+  'Record in order: PLAYBOOK_READ → PAYOUT_MODE_RECORDED → JOIN_CONFIRMED → SETUP_ATTESTED → BALANCE_SNAPSHOT → PAYOUT_RECEIVED. UNKNOWN never verifies.',
+  'Corrections are new records; SKIPPED needs reason; secret notes refused; codes/ID never enter.',
   'Mobile parity: UNKNOWN/NO_DATA until evidence recorded.',
 ] as const;
 
@@ -182,11 +182,11 @@ export const BRAVE_INTEL = {
   opportunityId: 'earn:brave-rewards',
   truth: intel?.truth ?? 'DISCOVERED',
   components: intel?.components ?? null,
-  rankReason: intel?.rankReason ?? 'UNKNOWN — intel opportunity not found; never assumed.',
+  rankReason: intel?.rankReason ?? 'UNKNOWN — intel not found; never assumed.',
   assignmentProposal: intel?.assignmentProposal ?? {
     tribe: 'REUBEN', role: 'Browser rewards watch', state: 'PROPOSED_NOT_ASSIGNED' as const,
     denied: ['execute', 'sign', 'sign-up', 'wallet-connect', 'credential-handling'],
-    mission: 'Research Brave Rewards US payout terms, prepare owner join card, record first payout evidence. Prepare-only.',
+    mission: 'Research Brave Rewards US payout terms, prep join card, record payout evidence. Prepare-only.',
   },
   nextOwnerStep: intel?.nextOwnerStep
     ?? 'Owner joins himself; bots never sign up.',
@@ -195,7 +195,7 @@ export const BRAVE_INTEL = {
     ? { stage: seedStage.stage, id: seedStage.id, title: seedStage.title,
         entryEvidence: seedStage.entryEvidence, guardrail: seedStage.guardrail }
     : { stage: 1, id: 'seed', title: 'SEED — first recorded payouts',
-        entryEvidence: 'NOT RECORDED', guardrail: 'In-app balance = $0 for planning until a payout lands.' },
+        entryEvidence: 'NOT RECORDED', guardrail: 'Balance $0 for planning until payout lands.' },
   strategyPlay: passiveStack
     ? { id: passiveStack.id, title: passiveStack.title, play: passiveStack.play,
         downside: passiveStack.downside, scaleGate: passiveStack.scaleGate,

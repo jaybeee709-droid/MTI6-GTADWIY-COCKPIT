@@ -143,7 +143,7 @@ export const KRYPTEX_PAYOUT_COPY = {
 
 // ------------------------------------------------ Galaxy A14 impact (honest)
 export const KRYPTEX_GALAXY_A14 = {
-  device: 'Galaxy A14 (base model recorded in this repo as 4 GB RAM)',
+  device: 'Galaxy A14 (base, 4 GB RAM)',
   points: [
     'RAM gate first: the Android miner is recorded as needing 6 GB real RAM (virtual RAM does not count) and Android 9+; the base 4 GB A14 may not run it. If it will not run, the experiment is over — never buy hardware for this rung and never sideload a mirror build to force it.',
     'Battery impact HIGH and heat impact HIGH (mining-perfection MOBILE_MINING_FACTS): continuous mining load, sustained heat accelerates battery wear, and the vendor discourages mining on a primary phone. This is your main phone — wear is a real cost, not a footnote.',
@@ -167,13 +167,13 @@ export const KRYPTEX_QUEST_STEPS: QuestStep[] = [
   { id: 'snapshot', label: 'First balance + cost check', completesOn: 'BALANCE_SNAPSHOT', lockNote: null,
     instruction: 'Record what the app shows, even if tiny or unknown, alongside the measured battery/heat/data cost. A snapshot is evidence, not income — and without the costs, net stays UNKNOWN, never assumed positive and never $0.' },
   { id: 'payout', label: 'First withdrawal landed', completesOn: 'PAYOUT_RECEIVED', lockNote: null,
-    instruction: 'This is the first moment the experiment counts as earning: a known amount landing via your picked route in a wallet or gift card you control, recorded here. Everything before this was a vendor claim. A pending withdrawal is not a landed payout, and one landed payout still does not make phone mining income without recorded net after costs.' },
+    instruction: 'First moment the experiment counts as earning: a known amount landing via your picked route in a wallet or gift card you control, recorded here. Before this: vendor claim only. A pending withdrawal is not a landed payout, and one landed payout still does not make phone mining income without recorded net after costs.' },
 ];
 
 // ------------------------------------------------ venture-evidence path
 export const KRYPTEX_EVIDENCE_PATH = [
-  'Same append-only venture-evidence ledger as Honeygain/Swagbucks/Brave/Surveys/Cointiply (mti6_venture_evidence_v1, localStorage; IndexedDB stays v3, no new store), subjectId kryptex only — other subjects never leak into this quest.',
-  'Record in order: PLAYBOOK_READ → PAYOUT_MODE_RECORDED (route kind only) → JOIN_CONFIRMED (owner-joined, no deposit, official source) → SETUP_ATTESTED (experiment bounds + stop rules set by owner) → BALANCE_SNAPSHOT (amount or UNKNOWN, measured costs noted) → PAYOUT_RECEIVED (known amount + destination kind verifies; UNKNOWN amount never verifies).',
+  'Shared ledger mti6_venture_evidence_v1 (localStorage; IndexedDB stays v3), subjectId kryptex only.',
+  'Record in order: PLAYBOOK_READ → PAYOUT_MODE_RECORDED → JOIN_CONFIRMED → SETUP_ATTESTED → BALANCE_SNAPSHOT → PAYOUT_RECEIVED. UNKNOWN never verifies.',
   'Corrections are new records (CORRECTION / PAYOUT_MODE_CHANGED), originals stay visible; SKIPPED needs a reason (for example the 4 GB RAM gate), STOPPED records a stop-rule exit. Secret-shaped notes are refused by the ledger validator; wallet addresses and account details never enter MTI6.',
   'Mobile parity reads the same registry and shows UNKNOWN/NO_DATA until evidence is recorded on web — mobile never invents progress and never mines. Observation-only: no live seam, NOT_CONNECTED.',
 ] as const;
@@ -228,11 +228,11 @@ export const KRYPTEX_INTEL: {
   opportunityId: 'earn:kryptex',
   truth: intel?.truth ?? 'DISCOVERED',
   components: intel?.components ?? null,
-  rankReason: intel?.rankReason ?? 'UNKNOWN — intel opportunity not found; never assumed.',
+  rankReason: intel?.rankReason ?? 'UNKNOWN — intel not found; never assumed.',
   assignmentProposal: intel?.assignmentProposal ?? {
     tribe: 'JUDAH', role: 'Mining operations watch', state: 'PROPOSED_NOT_ASSIGNED' as const,
     denied: ['execute', 'sign', 'sign-up', 'wallet-connect', 'credential-handling'],
-    mission: 'Research Kryptex terms/thresholds, prepare owner experiment card, record first withdrawal evidence. Prepare-only; never mine, install, or deposit.',
+    mission: 'Research Kryptex terms/thresholds, prep experiment card, record withdrawal evidence. Prepare-only; never mine, install, or deposit.',
   },
   nextOwnerStep: intel?.nextOwnerStep
     ?? 'Owner joins himself; bots never sign up.',
@@ -241,7 +241,7 @@ export const KRYPTEX_INTEL: {
     ? { stage: seedStage.stage, id: seedStage.id, title: seedStage.title,
         entryEvidence: seedStage.entryEvidence, guardrail: seedStage.guardrail }
     : { stage: 1, id: 'seed', title: 'SEED — first recorded payouts',
-        entryEvidence: 'NOT RECORDED', guardrail: 'In-app balance = $0 for planning until a payout lands.' },
+        entryEvidence: 'NOT RECORDED', guardrail: 'Balance $0 for planning until payout lands.' },
   strategyPlay: null,
   strategyPlayNote: 'No intel strategy play endorses phone mining; this rung is a measured experiment last, scaled by nothing except recorded net after costs over a full week.',
   /** All six intel risk locks, shown in full. */

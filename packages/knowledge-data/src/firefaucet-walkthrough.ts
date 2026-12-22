@@ -90,9 +90,9 @@ export const FIREFAUCET_SOURCE = {
   playbookTitle: 'NOT RECORDED — no TOP_STRATEGY playbook names FireFaucet',
   playbookPlay: 'NOT RECORDED',
   effort: 'Faucet/task time; amount NOT RECORDED',
-  cost: 'NOT RECORDED — no spend is ever required by this quest',
+  cost: 'NOT RECORDED — no spend required',
   risk: 'NOT RECORDED',
-  decisionRule: 'NOT RECORDED — owner sets his own time line; MTI6 states no rate',
+  decisionRule: 'NOT RECORDED — owner sets time line; no rate stated',
   payoutState: 'VENDOR_CLAIM_UNTIL_RECORDED_PAYOUT',
   labelNote: 'Catalogue records a 30-minute faucet plus an auto-faucet converting task points to crypto, with a daily withdrawal cap and opaque point conversion. Opaque conversion means the point balance cannot be valued from MTI6 records — UNKNOWN, never converted by invention. Until a payout lands in a destination you control, a point balance is a vendor IOU, not money you own.',
 } as const;
@@ -131,39 +131,39 @@ export const FIREFAUCET_PAYOUT_COPY = {
 
 // ------------------------------------------------ Galaxy A14 impact (honest)
 export const FIREFAUCET_GALAXY_A14 = {
-  device: 'Galaxy A14 (base model recorded in this repo as 4 GB RAM)',
+  device: 'Galaxy A14 (base, 4 GB RAM)',
   points: [
-    'Recorded platform is Web only — no Android app is recorded, so phone-browser use on the A14 is UNVERIFIED and must be checked by the owner before any join.',
+    'Web only recorded — A14 phone-browser use UNVERIFIED, check by the owner before any join.',
     'Impact NOT RECORDED — UNKNOWN, never zero.',
     'Use the official site yourself and check the domain — a lookalike site or a sent link is a stop signal. Bots never sign up, claim, auto-claim, or play tasks.',
-    'Never buy hardware or anything to earn faster, and never enter a password, ID document, card, wallet address, or seed phrase into MTI6 or chat to "connect" or "unlock" anything.',
+    'Never buy hardware to earn faster; never enter password/ID/card/wallet/seed into MTI6 or chat.',
   ],
-  provenance: 'mining-knowledge.ts (base Galaxy A14 4 GB); earning-sources.ts platform/eligibility fields. Impact amounts NOT RECORDED.',
+  provenance: 'mining-knowledge.ts; earning-sources.ts. Impact NOT RECORDED.',
 } as const;
 
 // ------------------------------------------------ step-by-step (owner does each)
 export const FIREFAUCET_QUEST_STEPS: QuestStep[] = [
   { id: 'read', label: 'Read the play', completesOn: 'PLAYBOOK_READ', lockNote: null,
-    instruction: 'FireFaucet is recorded DISCOVERED, not VERIFIED: a 30-minute faucet plus auto-faucet converting task points to crypto, daily withdrawal cap, opaque point conversion, verified email account required. MTI6 states no rate, no return and no TOP_STRATEGY rank names FireFaucet. Until a payout lands in a destination you control and you record it here, treat the point balance as $0 for planning.' },
+    instruction: 'FireFaucet is DISCOVERED, not VERIFIED: a 30-minute faucet plus auto-faucet converting task points to crypto, daily withdrawal cap, opaque point conversion, verified email account required. MTI6 states no rate, no return and no TOP_STRATEGY rank names FireFaucet. Until a payout lands in a destination you control and you record it here, treat the point balance as $0 for planning.' },
   { id: 'pick-mode', label: 'Pick payout route before earning', completesOn: 'PAYOUT_MODE_RECORDED', lockNote: null,
     instruction: FIREFAUCET_PAYOUT_COPY.body },
   { id: 'join', label: 'Join — yourself, never pay', completesOn: 'JOIN_CONFIRMED',
     lockNote: 'Locked — pick your payout route first.',
-    instruction: 'You join yourself, in your own name, on the official site only — never a link someone sent you, one account only, no VPN. Never deposit, never gamble, never spend to earn faster, never pay to withdraw or unlock, and no card for "free trials" without a cancel plan you control. Bots never sign up, claim, auto-claim, play tasks, connect a wallet/account, or handle your password, ID documents, card, or seed phrase. Screenshot the minimum, cap, conversion and eligibility terms the site shows you first.' },
+    instruction: 'You join yourself, official site only — never a sent link, one account, no VPN. Never deposit, never gamble, never spend to earn faster, never pay to withdraw or unlock, no card for "free trials" without a cancel plan you control. Bots never sign up/claim/play/connect wallets or handle password/ID/card/seed. Screenshot the minimum, cap, conversion and eligibility terms the site shows you first.' },
   { id: 'terms', label: 'Screenshot terms + set your time line', completesOn: 'SETUP_ATTESTED', lockNote: null,
-    instruction: 'Screenshot the payout minimum, daily cap, point-conversion, fees, timing and eligibility terms before earning, and set your own time line: faucet/task time only inside time you choose, and stop at your line. The line is yours; MTI6 states no rate and no expected amount. A task that needs a purchase or deposit to progress is a stop, not a shortcut.' },
+    instruction: 'Screenshot the payout minimum, daily cap, point-conversion, fees, timing and eligibility terms before earning, and set your own time line: faucet/task time only inside time you choose, and stop at your line. MTI6 states no rate/expected amount. Purchase/deposit task = stop.' },
   { id: 'snapshot', label: 'First balance + time check', completesOn: 'BALANCE_SNAPSHOT', lockNote: null,
-    instruction: 'Record what the site shows, even if tiny or unknown, and note the time you spent. A snapshot is evidence, not income; opaque conversion means the point value stays UNKNOWN, and without the time your effective pay stays UNKNOWN, never assumed.' },
+    instruction: 'Record what the site shows + time spent. A snapshot is evidence, not income; opaque conversion means the point value stays UNKNOWN, and without the time your effective pay stays UNKNOWN, never assumed.' },
   { id: 'payout', label: 'First payout landed', completesOn: 'PAYOUT_RECEIVED', lockNote: null,
-    instruction: 'This is the first moment FireFaucet counts as earning: a known amount landing in your picked destination and working, recorded here (amount + destination kind, never account details or a card code). Everything before this was a vendor claim. A pending withdrawal under the daily cap is not a landed payout.' },
+    instruction: 'First moment FireFaucet counts as earning: a known amount landing in your picked destination and working, recorded here (amount + destination kind, never account details or a card code). Before this: vendor claim only. A pending withdrawal under the daily cap is not a landed payout.' },
 ];
 
 // ------------------------------------------------ venture-evidence path
 export const FIREFAUCET_EVIDENCE_PATH = [
-  'Same append-only venture-evidence ledger as walkthroughs #1-#12 (mti6_venture_evidence_v1, localStorage; IndexedDB stays v3, no new store), subjectId firefaucet only — other subjects never leak into this quest.',
-  'Record in order: PLAYBOOK_READ \→ PAYOUT_MODE_RECORDED (GIFT_CARD — the recorded route with a ledger mode; the 13 crypto routes recorded-only, never selectable) \→ JOIN_CONFIRMED (owner-joined, no deposit, no spend-to-earn) \→ SETUP_ATTESTED (terms screenshotted, time line set by owner) \→ BALANCE_SNAPSHOT (amount or UNKNOWN, time noted) \→ PAYOUT_RECEIVED (known amount + destination kind verifies; UNKNOWN amount never verifies).',
-  'Corrections are new records; SKIPPED needs a reason; secret-shaped notes refused; codes/ID never enter MTI6.',
-  'Mobile parity: UNKNOWN/NO_DATA until evidence recorded. NOT_CONNECTED.',
+  'Shared ledger mti6_venture_evidence_v1 (localStorage; IndexedDB stays v3), subjectId firefaucet only.',
+  'Record in order: PLAYBOOK_READ → PAYOUT_MODE_RECORDED → JOIN_CONFIRMED → SETUP_ATTESTED → BALANCE_SNAPSHOT → PAYOUT_RECEIVED. UNKNOWN never verifies.',
+  'Corrections are new records; SKIPPED needs reason; secret notes refused; codes/ID never enter.',
+  'Mobile: UNKNOWN/NO_DATA until recorded. NOT_CONNECTED.',
 ] as const;
 
 // ------------------------------------------------ risks (labelled honestly)
@@ -177,11 +177,11 @@ export const FIREFAUCET_RISKS: FireFaucetRisk[] = [
   { id: 'terms-not-recorded', title: 'Minimum, fees, timing not recorded', label: 'NOT RECORDED — UNVERIFIED TERMS',
     detail: 'No minimum, fee, payout-timing, conversion or ID-check term for FireFaucet is recorded in this repo. Verify current terms on the official site before earning; nothing here is a promise.' },
   { id: 'balance-iou', title: 'Point balance is a vendor IOU, not money', label: 'VENDOR FRAMING — SHOWN, NOT ADOPTED',
-    detail: 'Value exists only when a known amount lands in your picked destination, works, and you record it. MTI6 has observed no payout and derives no balance value.' },
+    detail: 'Value only when a known amount lands and you record it. No payout observed; no balance derived.' },
   { id: 'crypto-recorded-only', title: 'Crypto routes recorded-only here', label: 'RECORDED (CATALOGUE), NO LEDGER MODE',
     detail: 'The row records 13 crypto payout routes, but this quest never offers them as selectable: a crypto route is a wallet decision MTI6 never makes, connects, or signs for, and belongs to Crypto World, not this earning walkthrough.' },
   { id: 'spend-to-earn-trap', title: 'Spending to earn faster is spending, not earning', label: 'HARD LINE',
-    detail: 'Task offers that need purchases, deposits, trials or gambling convert free earning into spending. MTI6 never buys, deposits, or gambles, and neither should the quest.' },
+    detail: 'Purchase/deposit/trial/gambling offers turn earning into spending. MTI6 never buys, deposits, or gambles.' },
 ];
 
 // ------------------------------------------------ intel locks (wired, shown)
@@ -192,11 +192,11 @@ export const FIREFAUCET_INTEL = {
   opportunityId: 'earn:firefaucet',
   truth: intel?.truth ?? 'DISCOVERED',
   components: intel?.components ?? null,
-  rankReason: intel?.rankReason ?? 'UNKNOWN — intel opportunity not found; never assumed.',
+  rankReason: intel?.rankReason ?? 'UNKNOWN — intel not found; never assumed.',
   assignmentProposal: intel?.assignmentProposal ?? {
     tribe: 'JOSEPH', role: 'Rewards optimisation', state: 'PROPOSED_NOT_ASSIGNED' as const,
     denied: ['execute', 'sign', 'sign-up', 'wallet-connect', 'credential-handling'],
-    mission: 'Research FireFaucet terms/thresholds, prepare owner join card, record first payout evidence. Prepare-only; never claim, play, pay, or deposit.',
+    mission: 'Research FireFaucet terms/thresholds, prep join card, record payout evidence. Prepare-only; never claim, play, pay, or deposit.',
   },
   nextOwnerStep: intel?.nextOwnerStep
     ?? 'Owner joins himself; bots never sign up.',
@@ -205,7 +205,7 @@ export const FIREFAUCET_INTEL = {
     ? { stage: seedStage.stage, id: seedStage.id, title: seedStage.title,
         entryEvidence: seedStage.entryEvidence, guardrail: seedStage.guardrail }
     : { stage: 1, id: 'seed', title: 'SEED — first recorded payouts',
-        entryEvidence: 'NOT RECORDED', guardrail: 'In-app balance = $0 for planning until a payout lands.' },
+        entryEvidence: 'NOT RECORDED', guardrail: 'Balance $0 for planning until payout lands.' },
   strategyPlay: null as null | {
     id: string; title: string; play: string;
     downside: string; scaleGate: string; riskLockIds: string[];
@@ -260,7 +260,7 @@ export function deriveFireFaucetQuest(
   for (const r of verifiedPayouts)
     byCurrency.set(r.currency ?? 'USD', (byCurrency.get(r.currency ?? 'USD') ?? 0) + (r.amount ?? 0));
   const recordedPayoutLabel = verifiedPayouts.length === 0
-    ? 'RECORDED PAYOUTS: NO_DATA — nothing has landed yet. In-app balance is not money you own.'
+    ? 'RECORDED PAYOUTS: NO_DATA — nothing landed. In-app balance is not your money.'
     : `RECORDED PAYOUTS (VERIFIED): ${[...byCurrency.entries()].map(([c, t]) => `${t} ${c}`).join(' + ')}`
       + (unknownAmountPayouts ? ` + ${unknownAmountPayouts} payout(s) with UNKNOWN amount not counted` : '');
   return {

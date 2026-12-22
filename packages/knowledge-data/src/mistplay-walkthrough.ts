@@ -162,7 +162,7 @@ export const MISTPLAY_PAYOUT_COPY = {
 
 // ------------------------------------------------ Galaxy A14 impact (honest)
 export const MISTPLAY_GALAXY_A14 = {
-  device: 'Galaxy A14 (base model recorded in this repo as 4 GB RAM)',
+  device: 'Galaxy A14 (base, 4 GB RAM)',
   points: [
     'Recorded platforms are Android / iOS, so the A14 can run it as an app; no mining, no 6 GB RAM requirement like the Kryptex experiment.',
     'Listed games are the real cost on the base 4 GB RAM A14: installs take storage, sessions take battery and data, and impact amounts are NOT RECORDED in MTI6 — UNKNOWN, never assumed zero. Uninstall finished games and stop if the phone slows.',
@@ -175,26 +175,26 @@ export const MISTPLAY_GALAXY_A14 = {
 // ------------------------------------------------ step-by-step (owner does each)
 export const MISTPLAY_QUEST_STEPS: QuestStep[] = [
   { id: 'read', label: 'Read the play', completesOn: 'PLAYBOOK_READ', lockNote: null,
-    instruction: 'Mistplay is recorded DISCOVERED, not VERIFIED: play listed mobile games, earn units from playtime and milestones, redeem gift cards — gift cards only, no cash route recorded, and recorded earnings are small/slow. MTI6 states no rate and no TOP_STRATEGY rank names Mistplay. Until a gift card lands in a store account you control and you record it here, treat the units balance as $0 for planning.' },
+    instruction: 'Mistplay is DISCOVERED, not VERIFIED: play listed mobile games, earn units from playtime and milestones, redeem gift cards — gift cards only, no cash route recorded, and recorded earnings are small/slow. No rate stated; no TOP_STRATEGY rank names Mistplay. Until a gift card lands in a store account you control and you record it here, treat the units balance as $0 for planning.' },
   { id: 'pick-mode', label: 'Pick gift-card store before earning', completesOn: 'PAYOUT_MODE_RECORDED', lockNote: null,
     instruction: MISTPLAY_PAYOUT_COPY.body },
   { id: 'join', label: 'Join — yourself, never pay', completesOn: 'JOIN_CONFIRMED',
     lockNote: 'Locked — pick your gift-card store first.',
-    instruction: 'You join yourself, in your own name, on the official site/app only — never a link someone sent you, one account only, no VPN. Never deposit, never gamble, never buy in-game items or a paid offer to earn faster, never pay to withdraw or unlock, and no card for "free trials" without a cancel plan you control. Bots never sign up, play, install, or handle your password, ID documents, card, or seed phrase. Screenshot the Shop range, unit and eligibility terms the app shows you first.' },
+    instruction: 'You join yourself, official site/app only — never a sent link, one account, no VPN. Never deposit, never gamble, never buy in-game items or a paid offer to earn faster, never pay to withdraw or unlock, no card for "free trials" without a cancel plan you control. Bots never sign up, play, install, or handle your password, ID documents, card, or seed phrase. Screenshot the Shop range, unit and eligibility terms the app shows you first.' },
   { id: 'terms', label: 'Screenshot terms + set your time cap', completesOn: 'SETUP_ATTESTED', lockNote: null,
     instruction: 'Screenshot the Shop and unit terms before playing for units, and set your own time cap: only games you would play anyway, launched through Mistplay (idling does not count, per discovery), and stop at your cap. The cap is yours; MTI6 states no rate and no expected amount. A game that needs in-game purchases to progress is a stop, not a shortcut.' },
   { id: 'snapshot', label: 'First units balance + time check', completesOn: 'BALANCE_SNAPSHOT', lockNote: null,
-    instruction: 'Record what the app shows, even if tiny or unknown, and note the time you spent. A snapshot is evidence, not income — recorded earnings are small/slow, and without the time your effective pay stays UNKNOWN, never assumed.' },
+    instruction: 'Record what the app shows + time spent. A snapshot is evidence, not income — recorded earnings are small/slow, and without the time your effective pay stays UNKNOWN, never assumed.' },
   { id: 'payout', label: 'First gift card landed', completesOn: 'PAYOUT_RECEIVED', lockNote: null,
-    instruction: 'This is the first moment Mistplay counts as earning: a known gift-card amount landing for your picked store and working, recorded here (amount + store kind, never the card code). Everything before this was a vendor claim. A pending redemption is not a landed payout.' },
+    instruction: 'First moment Mistplay counts as earning: a known gift-card amount landing + working, recorded here (amount + store kind, never code). Before this: vendor claim only. Pending ≠ landed.' },
 ];
 
 // ------------------------------------------------ venture-evidence path
 export const MISTPLAY_EVIDENCE_PATH = [
-  'Same append-only venture-evidence ledger as Honeygain/Swagbucks/Brave/Surveys/Cointiply/Kryptex/Freecash/KashKick (mti6_venture_evidence_v1, localStorage; IndexedDB stays v3, no new store), subjectId mistplay only — other subjects never leak into this quest.',
-  'Record in order: PLAYBOOK_READ → PAYOUT_MODE_RECORDED (GIFT_CARD, the only recorded route; store kind in your note, never a card code) → JOIN_CONFIRMED (owner-joined, no deposit, no in-game purchase, no paid offer) → SETUP_ATTESTED (terms screenshotted, time cap set by owner) → BALANCE_SNAPSHOT (amount or UNKNOWN, time noted) → PAYOUT_RECEIVED (known amount + destination kind verifies; UNKNOWN amount never verifies).',
-  'Corrections are new records; SKIPPED needs a reason; secret-shaped notes refused; codes/ID never enter MTI6.',
-  'Mobile parity: UNKNOWN/NO_DATA until evidence recorded. NOT_CONNECTED.',
+  'Shared ledger mti6_venture_evidence_v1 (localStorage; IndexedDB stays v3), subjectId mistplay only.',
+  'Record in order: PLAYBOOK_READ → PAYOUT_MODE_RECORDED → JOIN_CONFIRMED → SETUP_ATTESTED → BALANCE_SNAPSHOT → PAYOUT_RECEIVED. UNKNOWN never verifies.',
+  'Corrections are new records; SKIPPED needs reason; secret notes refused; codes/ID never enter.',
+  'Mobile: UNKNOWN/NO_DATA until recorded. NOT_CONNECTED.',
 ] as const;
 
 // ------------------------------------------------ risks (labelled honestly)
@@ -229,11 +229,11 @@ export const MISTPLAY_INTEL = {
   opportunityId: 'earn:mistplay',
   truth: intel?.truth ?? 'DISCOVERED',
   components: intel?.components ?? null,
-  rankReason: intel?.rankReason ?? 'UNKNOWN — intel opportunity not found; never assumed.',
+  rankReason: intel?.rankReason ?? 'UNKNOWN — intel not found; never assumed.',
   assignmentProposal: intel?.assignmentProposal ?? {
     tribe: 'NAPHTALI', role: 'Play-economy research', state: 'PROPOSED_NOT_ASSIGNED' as const,
     denied: ['execute', 'sign', 'sign-up', 'wallet-connect', 'credential-handling'],
-    mission: 'Research Mistplay terms/thresholds, prepare owner join card, record first payout evidence. Prepare-only; never play, pay, or deposit.',
+    mission: 'Research Mistplay terms/thresholds, prep join card, record payout evidence. Prepare-only; never play, pay, or deposit.',
   },
   nextOwnerStep: intel?.nextOwnerStep
     ?? 'Owner joins himself; bots never sign up.',
@@ -242,7 +242,7 @@ export const MISTPLAY_INTEL = {
     ? { stage: seedStage.stage, id: seedStage.id, title: seedStage.title,
         entryEvidence: seedStage.entryEvidence, guardrail: seedStage.guardrail }
     : { stage: 1, id: 'seed', title: 'SEED — first recorded payouts',
-        entryEvidence: 'NOT RECORDED', guardrail: 'In-app balance = $0 for planning until a payout lands.' },
+        entryEvidence: 'NOT RECORDED', guardrail: 'Balance $0 for planning until payout lands.' },
   strategyPlay: activeHour
     ? { id: activeHour.id, title: activeHour.title, play: activeHour.play,
         downside: activeHour.downside, scaleGate: activeHour.scaleGate,

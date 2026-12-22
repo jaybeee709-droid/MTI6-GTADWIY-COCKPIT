@@ -141,9 +141,9 @@ export const COINTIPLY_PAYOUT_COPY = {
 
 // ------------------------------------------------ Galaxy A14 impact (honest)
 export const COINTIPLY_GALAXY_A14 = {
-  device: 'Galaxy A14 (base model recorded in this repo as 4 GB RAM)',
+  device: 'Galaxy A14 (base, 4 GB RAM)',
   points: [
-    'Recorded platforms are Web / Android / iOS, so the A14 can reach it by browser or app; no mining, no 6 GB RAM requirement like the Kryptex experiment.',
+    'Web / Android / iOS — A14 can reach it; no mining, no 6 GB RAM need like the Kryptex experiment.',
     'Cost is capped minutes of attention plus data/battery for sessions on the base 4 GB RAM A14. Impact amounts are NOT RECORDED in MTI6 — UNKNOWN, never assumed zero; judge from your own use and stop if the phone slows.',
     'The minute cap protects the phone and the day: this is rank 5, behind Honeygain, gift/offerwall, Brave and surveys — it never displaces them or real work, and sessions stop at the cap even mid-grind.',
     'Use the official site/app yourself only; bots never install, sign up, or claim. Never enter a seed phrase or password into MTI6 or chat to "connect" or "unlock" anything.',
@@ -154,26 +154,26 @@ export const COINTIPLY_GALAXY_A14 = {
 // ------------------------------------------------ step-by-step (owner does each)
 export const COINTIPLY_QUEST_STEPS: QuestStep[] = [
   { id: 'read', label: 'Read the play', completesOn: 'PLAYBOOK_READ', lockNote: null,
-    instruction: 'Cointiply is recorded DISCOVERED, not VERIFIED: a get-paid-to rewards site (games, surveys, offerwalls, PTC ads) paying Coins convertible to crypto — the classic hourly faucet is gone. MTI6 states no rate. Until a payout lands in a destination you control and you record it here, treat the on-site Coins balance as $0 for planning.' },
+    instruction: 'Cointiply is DISCOVERED, not VERIFIED: a get-paid-to rewards site (games, surveys, offerwalls, PTC ads) paying Coins convertible to crypto — the classic hourly faucet is gone. MTI6 states no rate. Until a payout lands in a destination you control and you record it here, treat the on-site Coins balance as $0 for planning.' },
   { id: 'pick-mode', label: 'Pick payout coin + destination before earning', completesOn: 'PAYOUT_MODE_RECORDED', lockNote: null,
     instruction: COINTIPLY_PAYOUT_COPY.body },
   { id: 'join', label: 'Join — yourself, never deposit', completesOn: 'JOIN_CONFIRMED',
     lockNote: 'Locked — pick your payout route first.',
-    instruction: 'You join yourself, in your own name, on the official site/app only — never a link someone sent you, one account only, no VPN (recorded: VPN/multi-account bans with balance loss). Never deposit, never gamble the balance on-site, never pay to withdraw or unlock. Bots never sign up, claim, play, or answer as you, and never handle your password or seed phrase. Screenshot the threshold/fee/hold terms the site shows you first.' },
+    instruction: 'You join yourself, official site/app only — never a sent link, one account, no VPN (recorded: VPN/multi-account bans with balance loss). Never deposit, never gamble the balance on-site, never pay to withdraw or unlock. Bots never sign up, claim, play, or answer as you, and never handle your password or seed phrase. Screenshot the threshold/fee/hold terms the site shows you first.' },
   { id: 'cap', label: 'Set your daily minute cap', completesOn: 'SETUP_ATTESTED', lockNote: null,
     instruction: 'Set a daily minute cap you choose and record that it is set (the number is yours; MTI6 states no rate and no expected amount). Rules from the playbook: only if enjoyed as a game, withdraw at threshold rather than accumulating a custodial balance, batch withdrawals because fees can erase micro-balances, never deposit, never gamble. Past the cap is a stop, not a grind.' },
   { id: 'snapshot', label: 'First balance + time check', completesOn: 'BALANCE_SNAPSHOT', lockNote: null,
     instruction: 'Record what the site shows, even if tiny or unknown, and note the capped minutes you spent. A snapshot is evidence, not income — and without the time, your effective pay stays UNKNOWN, never assumed.' },
   { id: 'payout', label: 'First payout landed', completesOn: 'PAYOUT_RECEIVED', lockNote: null,
-    instruction: 'This is the first moment Cointiply counts as earning: a known amount landing via your picked route in a wallet or account you control, recorded here. Everything before this was a vendor claim. Withdrawal holds are recorded as possible — a pending withdrawal is not a landed payout.' },
+    instruction: 'First moment Cointiply counts as earning: a known amount landing via your picked route in a wallet or account you control, recorded here. Before this: vendor claim only. Withdrawal holds are recorded as possible — a pending withdrawal is not a landed payout.' },
 ];
 
 // ------------------------------------------------ venture-evidence path
 export const COINTIPLY_EVIDENCE_PATH = [
-  'Same append-only venture-evidence ledger as Honeygain/Swagbucks/Brave/Surveys (mti6_venture_evidence_v1, localStorage; IndexedDB stays v3, no new store), subjectId cointiply only — other subjects never leak into this quest.',
-  'Record in order: PLAYBOOK_READ → PAYOUT_MODE_RECORDED (route kind only) → JOIN_CONFIRMED (owner-joined, no deposit) → SETUP_ATTESTED (daily minute cap set by owner) → BALANCE_SNAPSHOT (amount or UNKNOWN, minutes noted) → PAYOUT_RECEIVED (known amount + destination kind verifies; UNKNOWN amount never verifies).',
-  'Corrections are new records; SKIPPED needs a reason; secret-shaped notes refused; codes/ID never enter MTI6.',
-  'Mobile parity: UNKNOWN/NO_DATA until evidence recorded. NOT_CONNECTED.',
+  'Shared ledger mti6_venture_evidence_v1 (localStorage; IndexedDB stays v3), subjectId cointiply only.',
+  'Record in order: PLAYBOOK_READ → PAYOUT_MODE_RECORDED → JOIN_CONFIRMED → SETUP_ATTESTED → BALANCE_SNAPSHOT → PAYOUT_RECEIVED. UNKNOWN never verifies.',
+  'Corrections are new records; SKIPPED needs reason; secret notes refused; codes/ID never enter.',
+  'Mobile: UNKNOWN/NO_DATA until recorded. NOT_CONNECTED.',
 ] as const;
 
 // ------------------------------------------------ risks (labelled honestly)
@@ -207,11 +207,11 @@ export const COINTIPLY_INTEL = {
   opportunityId: 'earn:cointiply',
   truth: intel?.truth ?? 'DISCOVERED',
   components: intel?.components ?? null,
-  rankReason: intel?.rankReason ?? 'UNKNOWN — intel opportunity not found; never assumed.',
+  rankReason: intel?.rankReason ?? 'UNKNOWN — intel not found; never assumed.',
   assignmentProposal: intel?.assignmentProposal ?? {
     tribe: 'BENJAMIN', role: 'Micro-earnings scout', state: 'PROPOSED_NOT_ASSIGNED' as const,
     denied: ['execute', 'sign', 'sign-up', 'wallet-connect', 'credential-handling'],
-    mission: 'Research Cointiply terms/thresholds, prepare owner join card, record first payout evidence. Prepare-only; never claim, deposit, or gamble.',
+    mission: 'Research Cointiply terms/thresholds, prep join card, record payout evidence. Prepare-only; never claim, deposit, or gamble.',
   },
   nextOwnerStep: intel?.nextOwnerStep
     ?? 'Owner joins himself; bots never sign up.',
@@ -220,7 +220,7 @@ export const COINTIPLY_INTEL = {
     ? { stage: seedStage.stage, id: seedStage.id, title: seedStage.title,
         entryEvidence: seedStage.entryEvidence, guardrail: seedStage.guardrail }
     : { stage: 1, id: 'seed', title: 'SEED — first recorded payouts',
-        entryEvidence: 'NOT RECORDED', guardrail: 'In-app balance = $0 for planning until a payout lands.' },
+        entryEvidence: 'NOT RECORDED', guardrail: 'Balance $0 for planning until payout lands.' },
   strategyPlay: activeHour
     ? { id: activeHour.id, title: activeHour.title, play: activeHour.play,
         downside: activeHour.downside, scaleGate: activeHour.scaleGate,
