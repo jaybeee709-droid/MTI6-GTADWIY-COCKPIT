@@ -42,6 +42,7 @@ const LAZY_GROUP_ROOTS = new Set([
   'TopCashbackWalkthroughPanel', 'TribeArenaPanel', 'UrbanWallet',
   'AccountsFinanceScreen', 'DataAnalyticsScreen', 'OperationsScreen', 'OpportunityDashboardScreen',
   'BotPracticePanel', 'WorldEngineMapPanel', 'GtadwiyWorld', // Dec 21 GPS/town-media trim
+  'TalkingBotsPanel', // Dec 22 realistic talking bots trim
 ]);
 const entryReachableMemo = new Map<string, boolean>();
 const isEntryReachable = (id: string, getModuleInfo: any, seen = new Set<string>()): boolean => {
@@ -63,6 +64,9 @@ const lazyGroupChunk = (id: string, { getModuleInfo }: any) => {
   // Leaf registry must init before circular lazy groups spread it.
   if (id.includes('principal-registry') || id.includes('angel-registry')) return 'core-registry';
   const base = id.split('/').pop()?.replace(/\.(tsx?|jsx?)$/, '');
+  // Dec 22: 18 walkthrough panels ~80% identical template; isolating
+  // them lets repeats compress within gzip window (measured -8.8 KB).
+  if (base && /WalkthroughPanel$/.test(base) && id.includes('/src/')) return 'walkthroughs';
   if (base && LAZY_GROUP_ROOTS.has(base) && id.includes('/src/')
       && !isEntryReachable(id, getModuleInfo)) {
     let h = 0;

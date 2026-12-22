@@ -69,7 +69,7 @@ export const AppearanceStudioPanels: React.FC<AppearanceStudioPanelsProps> = ({ 
     
           {section(
             'Visual Effects Studio',
-            'Everything that moves. Particles are pure CSS dots — no data, no telemetry, just light. Minimal to Extreme sets particle count and glow strength together.',
+            'Particles are pure CSS light — no data/telemetry. Minimal–Extreme sets count + glow.',
             <div className="space-y-3">
               <label className="flex items-center gap-2 text-xs text-[#B8B8B8]">
                 <input type="checkbox" checked={a.particlesEnabled} onChange={(e) => set({ particlesEnabled: e.target.checked })} />
@@ -87,7 +87,7 @@ export const AppearanceStudioPanels: React.FC<AppearanceStudioPanelsProps> = ({ 
     
           {section(
             'Alert Styles',
-            'Four renderings for the Security register\u2019s alert cards. The severity stripe always uses the law\u2019s colours — the pickers below change only the shade inside each meaning. Critical can never become green; success can never become red.',
+            'Alert card renderings. Severity colours stay law — critical never green, success never red.',
             <div className="space-y-3">
               <div className="flex flex-wrap gap-1.5">
                 {(['futuristic', 'tactical', 'executive', 'ai'] as const).map((s) => (
@@ -123,7 +123,7 @@ export const AppearanceStudioPanels: React.FC<AppearanceStudioPanelsProps> = ({ 
     
           {section(
             'Dynamic Living World',
-            'The cockpit reacts to real state without opening settings. Alert mood fires only from a verified active alert — ACTIVE with a CONFIRMED step and recorded evidence (the same canonical bar as the map turning red). Profit mood has no live source — no profit is recorded anywhere in this build — so it is unwired and says so, rather than faking a gold glow.',
+            'Alert mood only from a verified active alert. Profit mood unwired — no live source, never faked.',
             <div className="space-y-2 text-xs text-[#B8B8B8]">
               <label className="flex items-center gap-2">
                 <input type="checkbox" checked={a.dynamicMood} onChange={(e) => set({ dynamicMood: e.target.checked })} />
@@ -136,7 +136,7 @@ export const AppearanceStudioPanels: React.FC<AppearanceStudioPanelsProps> = ({ 
     
           {section(
             'Media Library — wallpapers',
-            'Import your own images and assign them as the cockpit wallpaper. Every asset records its source and licence, so the library stays copyright-clean by construction. Files cap at 1.5 MB each, ~4 MB total (localStorage).',
+            'Import wallpaper images; source + licence recorded. Cap 1.5 MB each, ~4 MB total.',
             <div className="space-y-3">
               <div className="flex flex-wrap gap-2">
                 <select

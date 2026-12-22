@@ -34,7 +34,7 @@ export const SwagbucksWalkthroughPanel: React.FC = () => {
   };
   const recordStep = (type: VentureEvidenceType, noteText: string) =>
     submit({ type, subjectId: 'swagbucks', note: noteText, attestation: true },
-      'Recorded. Progress counts records only — UNKNOWN stays UNKNOWN, never $0.');
+      'Recorded. UNKNOWN stays UNKNOWN, never $0.');
 
   return (
     <section className="space-y-4" aria-label="Swagbucks walkthrough">

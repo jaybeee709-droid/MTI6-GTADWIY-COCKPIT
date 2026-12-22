@@ -1,8 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { Suspense, lazy, useMemo, useState } from 'react';
 import { ArrowLeft, Building2, Gamepad2, MapPin, Play, Save, Settings as SettingsIcon, ShoppingBag, Sparkles } from 'lucide-react';
 import { BotNameplatesPanel } from './BotNameplatesPanel';
 import { NycFreeRoamPanel } from './NycFreeRoamPanel';
 import { FreeRoamDepthPanel } from './FreeRoamDepthPanel';
+const TalkingBotsPanel = lazy(() => import('./TalkingBotsPanel'));
 import {
   GTADWIY_BUILDINGS,
   GTADWIY_HONESTY,
@@ -217,6 +218,7 @@ export function GtadwiyWorld({ onExit, onNavigate }: { onExit: () => void; onNav
             </div>
             {notice && <p role="status" className="mt-2 text-xs text-amber-300">{notice}</p>}
 
+            <div className="mt-4"><Suspense fallback={<div>🗣️ Talking bots loading…</div>}><TalkingBotsPanel context="FREE ROAM" /></Suspense></div>
             <div className="mt-4"><FreeRoamDepthPanel /></div>
             <div className="mt-4"><NycFreeRoamPanel /></div>
 

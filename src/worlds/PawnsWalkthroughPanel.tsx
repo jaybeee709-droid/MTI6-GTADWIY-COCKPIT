@@ -38,7 +38,7 @@ export const PawnsWalkthroughPanel: React.FC = () => {
   };
   const recordStep = (type: VentureEvidenceType, noteText: string) =>
     submit({ type, subjectId: 'pawns', note: noteText, attestation: true },
-      'Recorded. Progress counts records only — UNKNOWN stays UNKNOWN, never $0.');
+      'Recorded. UNKNOWN stays UNKNOWN, never $0.');
 
   return (
     <section className="space-y-4" aria-label="Pawns walkthrough">
@@ -117,8 +117,8 @@ export const PawnsWalkthroughPanel: React.FC = () => {
                 <button type="button" className={`${btnCls} mt-2 border border-white/20 text-white`}
                   onClick={() => recordStep(step.completesOn, step.label)}>
                   {step.id === 'read' ? 'I read this — record it'
-                    : step.id === 'join' ? 'I joined myself, official source, no deposit, no spend-to-earn — record it'
-                    : step.id === 'terms' ? 'Terms screenshotted + my time line is set — record it'
+                    : step.id === 'join' ? 'I joined myself, official, no deposit/spend — record it'
+                    : step.id === 'terms' ? 'Terms saved + time line set — record it'
                     : 'Record snapshot — amount UNKNOWN'}
                 </button>
               )}

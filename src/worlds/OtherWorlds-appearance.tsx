@@ -183,7 +183,7 @@ export const AppearanceStudio: React.FC<{
 
       {section(
         'Themes — one click changes the cockpit',
-        'Eleven named themes plus your Custom build. The shell (top bar, surfaces, glows, windows) follows the theme; screens keep their content colours and every status colour stays law.',
+        'Eleven themes + Custom. Shell follows theme; status colours stay law.',
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           {THEMES.map((t) => (
             <button
@@ -248,7 +248,7 @@ export const AppearanceStudio: React.FC<{
 
       {section(
         'Presets — save entire worlds',
-        'A preset is a snapshot of every setting on this page. Built-ins are the four example worlds; yours are private to this cockpit. Presets change look only — applying or importing one can never touch canonical data, IDs, taxonomy, provenance, permissions, routing, credentials or execution.',
+        'Preset = snapshot of these settings. Look only — never touches data, IDs, permissions, credentials or execution.',
         <div className="space-y-2">
           <div className="flex flex-wrap gap-2">
             <input
@@ -309,7 +309,7 @@ export const AppearanceStudio: React.FC<{
 
       {section(
         'Globe Designer',
-        'Globe type is a preset over the map controls (base + terrain + floor). Galaxy has no geography source and is not offered. Route lines need a routing provider — routing is NOT_CONNECTED today, so only PULSE visibly animates the map markers; the other styles are stored and apply when route lines exist.',
+        'Globe type presets map controls. Routing NOT_CONNECTED — only PULSE animates markers today.',
         <div className="space-y-3">
           <div className="flex flex-wrap gap-1.5">
             {(['realistic', 'satellite', 'wireframe', 'terrain', 'tron', 'holographic', 'data', 'network', 'steel', 'electric'] as const).map((g) => (
