@@ -6,14 +6,11 @@
  * GitHub); Ultra assets load once, quota step-down to free layers.
  * Imagery dated, never live. CAN_EXECUTE=false. */
 export const CESIUM_CDN='https://cesium.com/downloads/cesiumjs/releases/1.147/Build/Cesium';
-export const ION_SIGNUP='https://cesium.com/ion/signup/';
-const KEY='mti6_ion_token_v1';
+export {ION_SIGNUP,loadIonToken,saveIonToken} from './ion-token';
 export const FREE_LAYERS=[
  {credit:'NASA GIBS',max:8,
   url:'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/default/GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpeg'},
  {credit:'© OpenStreetMap',max:19,url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png'}] as const;
-export const loadIonToken=()=>{try{return localStorage.getItem(KEY)??'';}catch{return'';}};
-export const saveIonToken=(t:string)=>{try{t?localStorage.setItem(KEY,t.trim()):localStorage.removeItem(KEY);}catch{/*noop*/}};
 type Any=Record<string,any>;
 let loading:Promise<Any>|null=null;
 function loadCesium():Promise<Any>{

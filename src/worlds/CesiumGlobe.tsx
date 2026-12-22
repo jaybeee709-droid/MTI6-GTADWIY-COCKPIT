@@ -1,6 +1,8 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {loadEarth} from '../ultra-hd-earth';
-import {GLOBE_BOTS,ION_SIGNUP,NPC_COUNT,loadIonToken,mountCesium,saveIonToken,type GlobeHandle} from '../cesium-viewer';
+import {GLOBE_BOTS,NPC_COUNT,mountCesium,type GlobeHandle} from '../cesium-viewer';
+import {loadIonToken} from '../ion-token';
+import {IonTokenField} from '../IonTokenField';
 /* One CesiumJS Earth every map surface: 3D/HD/Ultra, STAR team +
  * simulated NPCs, free layers, ion owner tap, STAR pill commands. */
 const chip=(on:boolean):React.CSSProperties=>({fontSize:16,padding:'10px 14px',minHeight:56,borderRadius:999,fontWeight:on?800:500});
@@ -57,9 +59,8 @@ export const CesiumGlobe:React.FC<{surface:string}>=({surface})=>{
    <input aria-label="STAR command" placeholder="fly Miami · ultra · bots off" value={cmd} onChange={e=>setCmd(e.target.value)}
     onKeyDown={e=>e.key==='Enter'&&runCmd(cmd)} style={inp}/>
    <button style={chip(false)} onClick={()=>runCmd(cmd)}>▶</button></div>}
-  <div style={{fontSize:15}}>🔑 ion ONE free: <a href={ION_SIGNUP} target="_blank" rel="noreferrer" style={{color:'#00B7FF'}}>cesium.com/ion/signup</a> stop if card.</div>
-  <div style={row}>
-   <input aria-label="Cesium ion token" type="password" placeholder="ion token" value={tok} onChange={e=>setTok(e.target.value)} style={inp}/>
-   <button style={chip(false)} onClick={()=>{saveIonToken(tok);setMsg('Saved — tap ULTRA HD');}}>💾 CONNECT</button>
-   <button aria-label="Remove token" style={chip(false)} onClick={()=>{setTok('');saveIonToken('');setMsg('Removed — free layers');}}>🗑️</button>
-  </div></article>);};
+  <IonTokenField onSaved={t=>{setTok(t);
+   if(t){setTier('ULTRA_HD');if(g.current)g.current.setTier('ULTRA_HD',t).then(setMsg);
+    else setMsg('✅ Token saved — tap OPEN 3D GLOBE, ULTRA HD ready');}
+   else if(g.current){setTier('HD');g.current.setTier('HD','').then(setMsg);}}}/>
+ </article>);};

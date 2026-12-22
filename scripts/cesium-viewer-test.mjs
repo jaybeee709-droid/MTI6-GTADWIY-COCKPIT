@@ -6,8 +6,9 @@ installLocalStorageShim();
 const { check, report } = makeChecks('cesium-viewer');
 const m = await loadBundled('src/cesium-viewer.ts', 'cesium-viewer');
 const src = readFileSync(path.join(WORKTREE, 'src/cesium-viewer.ts'), 'utf8');
-const panel = ['UltraHdEarthPanel','CryptoGlobe58','EarningsWorld','WorldEngineMapPanel','CesiumGlobe']
-  .map(f=>readFileSync(path.join(WORKTREE,`src/worlds/${f}.tsx`),'utf8')).join('\n');
+const panel = ['UltraHdEarthPanel','CryptoGlobe58','EarningsWorld','WorldEngineMapPanel','CesiumGlobe','OtherWorlds-settings']
+  .map(f=>readFileSync(path.join(WORKTREE,`src/worlds/${f}.tsx`),'utf8')).join('\n')
+  + ['IonTokenField','SettingsBoxes'].map(f=>readFileSync(path.join(WORKTREE,`src/${f}.tsx`),'utf8')).join('\n');
 const pkg = readFileSync(path.join(WORKTREE, 'package.json'), 'utf8');
 check('pinned CDN 1.147, no cesium dependency bundled',
   m.CESIUM_CDN.includes('cesium.com/downloads/cesiumjs/releases/1.147')
@@ -24,6 +25,10 @@ check('STAR pill voice+text command wired',
 check('token local only, round-trip + remove',
   (m.saveIonToken('tok-test'), m.loadIonToken() === 'tok-test')
   && (m.saveIonToken(''), m.loadIonToken() === ''));
+check('big token box in Settings Keys & PIN + globe, PIN/API boxes',
+  panel.includes('PASTE TOKEN HERE') && panel.includes('Keys & PIN')
+  && panel.includes('ENTER WITHOUT PIN') && panel.includes('API keys')
+  && panel.includes('validIonToken'));
 check('no token/secret hardcoded, violations empty',
   !/eyJ[A-Za-z0-9_-]{20,}/.test(src));
 check('viewer: token-free defaults, terrain/buildings only with token',
