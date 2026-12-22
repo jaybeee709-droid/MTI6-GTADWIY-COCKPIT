@@ -130,7 +130,7 @@ const PANELS: { name: string; state: string; note: string }[] = [
   {
     name: 'Star 3.0 Command Chat',
     state: 'NOT_CONNECTED',
-    note: 'Primary AI assistant panel in vanilla. STAR is demo in this build — no provider is connected, so no chat is offered here.',
+    note: 'Primary AI assistant panel in vanilla.',
   },
   {
     name: 'Price Scouts',
@@ -140,7 +140,7 @@ const PANELS: { name: string; state: string; note: string }[] = [
   {
     name: 'API Health & Usage',
     state: 'NO_DATA',
-    note: 'Live API usage counts live here in vanilla. No usage store is wired in this build.',
+    note: 'Live API usage counts live here in vanilla.',
   },
   {
     name: 'Scouts & Bot Knowledge',
@@ -155,7 +155,7 @@ const PANELS: { name: string; state: string; note: string }[] = [
   {
     name: 'World Engine Health',
     state: 'NO_DATA',
-    note: 'The v103 integrity report in vanilla. The WorldEngine / IntegrityEngine / WorldQuery layers are not wired in this build, so no report is claimed.',
+    note: 'The v103 integrity report in vanilla.',
   },
 ];
 

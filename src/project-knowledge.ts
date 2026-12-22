@@ -503,8 +503,7 @@ const SEEDS: SeedDraft[] = [
   {
     kind: 'HANDOFF',
     title: 'v243 — Builder track / build queue',
-    summary:
-      'BUILD QUEUE panel on Bot Operations seeded with four prepared build items (F2 Desk radar strip, F3 dry-run rotation, F4 STAR task creation, F6 Windy + Twitch wiring), each with spec and evidence; STAR answers what is ready to build. In-app bots do NOT write code or run builds — their build-help leg is research, spec, checks, and verification recorded as evidence.',
+    summary: 'BUILD QUEUE panel on Bot Operations seeded with four prepared build items (F2 Desk radar strip, F3 dry-run rotation, F4 STAR task creation, F6 Windy + Twitch wiring), each with spec and evidence; STAR answers what is ready to build.',
     source: 'build',
     sourceRef: 'memory/2026-11-25.md — v243, remote 65a9ea8c',
     recordedAt: '2026-11-25T22:32:00.000Z',
@@ -512,8 +511,7 @@ const SEEDS: SeedDraft[] = [
   {
     kind: 'HANDOFF',
     title: 'STAR live check 2026-11-25 17:27 EST — configured, rate-limited',
-    summary:
-      'One-off live check on Deploy Preview #1: gateway.status ok, star.configured true, model google/gemma-4-31b-it:free. One star.chat call plus one retry both returned RATE_LIMITED (upstream 429, no retry-after). STAR is configured but was not answering live yet — rate-limited at the provider, not a config or dead-model failure.',
+    summary: 'One-off live check on Deploy Preview #1: gateway.status ok, star.configured true, model google/gemma-4-31b-it:free.',
     source: 'build',
     sourceRef: 'memory/2026-11-25.md — v242 STAR live verification, 17:29 EST',
     recordedAt: '2026-11-25T22:29:00.000Z',
@@ -539,8 +537,7 @@ const SEEDS: SeedDraft[] = [
   {
     kind: 'HANDOFF',
     title: 'v246 — STAR fallback chain (Claude first, then Gemini)',
-    summary:
-      'STAR answers via OpenRouter first, then Claude (ANTHROPIC_API_KEY) as first fallback, then Gemini (GEMINI_API_KEY) as second fallback. star.chat replies carry a provider field (openrouter | anthropic | gemini); new star.providers diagnostic reports booleans only. All-fail returns honest UPSTREAM_ERROR and the client falls back to the local DEMO brain.',
+    summary: 'STAR answers via OpenRouter first, then Claude (ANTHROPIC_API_KEY) as first fallback, then Gemini (GEMINI_API_KEY) as second fallback.',
     source: 'build',
     sourceRef: 'memory/2026-11-25.md — v246, remote 095edf1a',
     recordedAt: '2026-11-25T23:24:00.000Z',
@@ -548,8 +545,7 @@ const SEEDS: SeedDraft[] = [
   {
     kind: 'KEY_NOTICE',
     title: 'Keys-needed inventory — Netlify dashboard check 2026-11-25 5:37 PM EST',
-    summary:
-      'Present in Netlify by NAME ONLY: MTI6_STAR_API_KEY, ANTHROPIC_API_KEY, GEMINI_API_KEY, MTI6_WINDY_API_KEY, MTI6_TWITCH_CLIENT_ID/SECRET, OPENROUTER_API_KEY, ALCHEMY_API_KEY, ETHERSCAN_API_KEY, COINGECKO_API_KEY, TRANSITLAND_API_KEY. Absent: MTI6_COINGECKO_API_KEY, MTI6_GEOAPIFY_KEY, MTI6_LOCATIONIQ_KEY. Gateway reports coingecko false — the proxy expects MTI6_COINGECKO_API_KEY but Netlify holds COINGECKO_API_KEY (name mismatch).',
+    summary: 'Present in Netlify by NAME ONLY: MTI6_STAR_API_KEY, ANTHROPIC_API_KEY, GEMINI_API_KEY, MTI6_WINDY_API_KEY, MTI6_TWITCH_CLIENT_ID/SECRET, OPENROUTER_API_KEY, ALCHEMY_API_KEY, ETHERSCAN_API_KEY, COINGECKO_API_KEY, TRANSITLAND_API_KEY.',
     source: 'drive',
     sourceRef: 'KEYS-NEEDED-2026-11-25.md (goal papers)',
     recordedAt: '2026-11-25T22:37:00.000Z',
@@ -566,8 +562,7 @@ const SEEDS: SeedDraft[] = [
   {
     kind: 'DIRECTIVE',
     title: 'D2 FINAL — DEX only, no KYC, account-free',
-    summary:
-      'Owner re-decision 2026-11-24, superseding "do both": DEX only — the owner signs swaps in his own wallet, account-free, no exchange leg, no KYC. The exchange leg is closed unless the owner names it again. DEX activity is pseudonymous on a public ledger, not anonymous.',
+    summary: 'Owner re-decision 2026-11-24, superseding "do both": DEX only — the owner signs swaps in his own wallet, account-free, no exchange leg, no KYC.',
     source: 'drive',
     sourceRef: 'EXECUTION-DECISION-PAPER-2026-11-24.md (goal papers)',
     recordedAt: '2026-11-24T06:00:00.000Z',
@@ -575,8 +570,7 @@ const SEEDS: SeedDraft[] = [
   {
     kind: 'DIRECTIVE',
     title: 'D3 — Starting capital $50',
-    summary:
-      'Owner: "i got 50 to start with." Starting trading capital is $50, funded by the owner into his own wallet himself; any increase is a new owner statement. The Swap Desk enforces the $50 boundary — a stablecoin preparation over $50 is refused at the desk.',
+    summary: 'Owner: "i got 50 to start with." Starting trading capital is $50, funded by the owner into his own wallet himself; any increase is a new owner statement.',
     source: 'drive',
     sourceRef: 'EXECUTION-DECISION-PAPER-2026-11-24.md (goal papers)',
     recordedAt: '2026-11-24T06:00:00.000Z',
@@ -593,8 +587,7 @@ const SEEDS: SeedDraft[] = [
   {
     kind: 'DIRECTIVE',
     title: 'D5 — Gated execution build series (accepted)',
-    summary:
-      'Accepted as presented: wallet leg built as a gated series — (1) read-only watch + balances, (2) quote + preparation desk, (3) owner-sign handoff, (4) first live swap only as a specific per-action approval. Steps 1–2 shipped as the Swap Desk (v210); step 3 as the sign handoff (v211).',
+    summary: 'Accepted as presented: wallet leg built as a gated series — (1) read-only watch + balances, (2) quote + preparation desk, (3) owner-sign handoff, (4) first live swap only as a specific per-action approval.',
     source: 'drive',
     sourceRef: 'EXECUTION-DECISION-PAPER-2026-11-24.md (goal papers)',
     recordedAt: '2026-11-24T06:00:00.000Z',
@@ -602,8 +595,7 @@ const SEEDS: SeedDraft[] = [
   {
     kind: 'DIRECTIVE',
     title: 'D6 — Dry-run gate only (accepted with constraints)',
-    summary:
-      'Owner decision recorded 2026-11-24 (attribution wording disputed by Daniel 2026-11-28; substance not disowned): ACCEPTED WITH CONSTRAINTS — dry-run stage only. The executor decides and logs and signs nothing. Caps: $10/trade, $25/day, one open position, 20% loss stop, Base only, DEX only, catalogue only. Live pilot, wallet creation, key placement, and the scheduled function are NOT built and NOT authorized.',
+    summary: 'Owner decision recorded 2026-11-24 (attribution wording disputed by Daniel 2026-11-28; substance not disowned): ACCEPTED WITH CONSTRAINTS — dry-run stage only.',
     source: 'drive',
     sourceRef: 'D6-DECISION-2026-11-24.md (goal papers)',
     recordedAt: '2026-11-25T04:40:00.000Z',
@@ -629,8 +621,7 @@ const SEEDS: SeedDraft[] = [
   {
     kind: 'PAPER',
     title: 'Batch C freeze (Option A) + import — 1,014 Action records',
-    summary:
-      'Owner chose Batch C freeze Option A (full Action layer) 2026-11-24; imported the same morning. Encyclopedia now holds 1,840 records (28 families + 60 majors + 738 Types/Strategies + 1,014 Actions), 0 unresolved parent links. The frozen artifact is byte-identical; all imported records stay UNVERIFIED. Sub-Actions remain zero — a future batch, a future freeze.',
+    summary: 'Owner chose Batch C freeze Option A (full Action layer) 2026-11-24; imported the same morning.',
     source: 'drive',
     sourceRef: 'BATCH-C-FREEZE-2026-11-24.md (goal papers)',
     recordedAt: '2026-11-24T14:00:00.000Z',
@@ -638,8 +629,7 @@ const SEEDS: SeedDraft[] = [
   {
     kind: 'PAPER',
     title: 'Entity Batches 1 and 2 — frozen, all UNVERIFIED',
-    summary:
-      'Batch 1 frozen: 26 entities, owner review pass approved as FOUNDATION SEED (not a limit), 0 errors, all UNVERIFIED. Batch 2 frozen: 22 records (3 networks, 8 assets, 11 protocols), all UNVERIFIED. Frozen datasets are never silently edited — any data change returns for a new owner freeze.',
+    summary: 'Batch 1 frozen: 26 entities, owner review pass approved as FOUNDATION SEED (not a limit), 0 errors, all UNVERIFIED.',
     source: 'drive',
     sourceRef: 'entity-batch-1-artifact.md + entity-batch-2-artifact.md (goal papers)',
     recordedAt: '2026-11-16T05:00:00.000Z',
@@ -650,8 +640,7 @@ const REFRESH_SEEDS_V2: SeedDraft[] = [
   {
     kind: 'HANDOFF',
     title: 'Development 98139e8c — Workbench, CW-6, search, candidates, knowledge, mobile',
-    summary:
-      'Dec 11, 2026 development reached 98139e8c with main untouched: STAR Workbench slices 1-4, CW-6 Routing + Derivatives, Universal Search Phase 2, Candidate Discovery, Bot Knowledge, Lane B slice 2 encrypted MMKV, Opportunities L4-B to PREPARED, Gemini fix, and Swap Desk Base + $10 defaults. Server worker runtime remains HOLD; financial execution disabled.',
+    summary: 'Dec 11, 2026 development reached 98139e8c with main untouched: STAR Workbench slices 1-4, CW-6 Routing + Derivatives, Universal Search Phase 2, Candidate Discovery, Bot Knowledge, Lane B slice 2 encrypted MMKV, Opportunities L4-B to PREPARED, Gemini fix, and Swap Desk Base + $10 defaults.',
     source: 'build',
     sourceRef: 'development 98139e8c (2026-12-11)',
     recordedAt: '2026-12-12T02:28:53.000Z',
@@ -667,8 +656,7 @@ const REFRESH_SEEDS_V2: SeedDraft[] = [
   {
     kind: 'KEY_NOTICE',
     title: 'Provider status 2026-12-11 — CoinGecko, LocationIQ, Geoapify, Gemini verified',
-    summary:
-      'Gateway providers all configured true Dec 11, 2026. CoinGecko keyed prices verified live, LocationIQ configured with fresh token, Geoapify answering geocode first, and Gemini fallback verified live answering GEMINI OK via gemini-3.8-flash. Anthropic key installed but account unfunded ($0 credits), so Claude fallback remains unproven. Key names only, never values.',
+    summary: 'Gateway providers all configured true Dec 11, 2026.',
     source: 'build',
     sourceRef: 'Deploy Preview gateway checks 2026-12-11',
     recordedAt: '2026-12-12T02:28:38.000Z',
@@ -681,8 +669,7 @@ const REFRESH_SEEDS_V2: SeedDraft[] = [
   {
     kind: 'MANIFEST',
     title: 'Backup 98139e8c set — Drive Current, email landed',
-    summary:
-      'Dec 11, 2026 backup for development 98139e8c: bundle, source, papers, manifest, and handoff verified locally and uploaded to Drive Current; manifest + handoff emailed with no new bounce. One prior 8bd1277a source archive move approval expired and awaited retry at record time. Older sets retained as recovery points.',
+    summary: 'Dec 11, 2026 backup for development 98139e8c: bundle, source, papers, manifest, and handoff verified locally and uploaded to Drive Current; manifest + handoff emailed with no new bounce.',
     source: 'drive',
     sourceRef: 'BACKUP-MANIFEST-2026-12-11-98139e8c.md',
     recordedAt: '2026-12-12T05:18:25.000Z',
@@ -692,8 +679,7 @@ const REFRESH_SEEDS_V2: SeedDraft[] = [
   {
     kind: 'DEPLOY_NOTICE',
     title: 'Deploy Preview restored 2026-12-11 — OpenRouter primary, Gemini fallback',
-    summary:
-      'Deploy Preview PR #1 restored at development 98139e8c after forced Gemini verification; STAR answered via OpenRouter Nemotron primary. Production main remains untouched and the gateway remains preview-only.',
+    summary: 'Deploy Preview PR #1 restored at development 98139e8c after forced Gemini verification; STAR answered via OpenRouter Nemotron primary.',
     source: 'build',
     sourceRef: 'Deploy Preview PR #1, development 98139e8c (2026-12-11)',
     recordedAt: '2026-12-12T02:31:54.000Z',
@@ -705,8 +691,7 @@ const REFRESH_SEEDS_V3: SeedDraft[] = [
   {
     kind: 'PAPER',
     title: 'Sub-Action Option B earning-core — 944 records imported',
-    summary:
-      'Daniel authorized Sub-Action Option B 2026-12-12. Frozen artifact c9d805be holds 944 scaffold-grade SUB_ACTION records, exactly two governed steps under each of 472 earning-core actions (liquidity, yield farming, staking/restaking, lending/credit, trading terminal). Encyclopedia census is now 2,784 records; with 50 entities, knowledge census is 2,834, 0 VERIFIED. Every sub-action is UNVERIFIED/PENDING, parent ACTION, no return/APY/execution fields.',
+    summary: 'Daniel authorized Sub-Action Option B 2026-12-12.',
     source: 'build',
     sourceRef: 'docs/SUBACTION-B-FREEZE-2026-12-12.md',
     recordedAt: '2026-12-12T05:44:59.000Z',

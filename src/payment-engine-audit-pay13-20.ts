@@ -4,8 +4,8 @@
  * proves nothing about today. Design/record only: no account accessed,
  * no funds moved, no quote/balance fabricated, execution DISABLED. */
 export const AUDIT_BASES=[
- {id:'historical-handoff',ref:'c3d2065',date:'2026-12-15',role:'Google Drive backup MTI6-Copilot-Full-Project-Handoff-c3d2065.txt',currentHead:false,note:'Historical checkpoint only; architecture React/TypeScript/Vite/Tailwind/Expo, wallet watch-only, execution disabled at that time. Never cite as today state.'},
- {id:'current-code',ref:'d64fef0',date:'2026-12-16',role:'integration/live-prep HEAD when this audit was written (PAY-1..12 Universal Payment Engine)',currentHead:true,note:'Verify live branch before relying on this ref; it moves as lanes land. Push/save held to Daniel 95% rule.'},
+ {id:'historical-handoff',ref:'c3d2065',date:'2026-12-15',role:'Google Drive backup MTI6-Copilot-Full-Project-Handoff-c3d2065.txt',currentHead:false,note: 'Historical checkpoint only; architecture React/TypeScript/Vite/Tailwind/Expo, wallet watch-only, execution disabled at that time.'},
+ {id:'current-code',ref:'d64fef0',date:'2026-12-16',role:'integration/live-prep HEAD when this audit was written (PAY-1..12 Universal Payment Engine)',currentHead:true,note: 'Verify live branch before relying on this ref; it moves as lanes land.'},
 ] as const;
 export type AuditStatus='EXISTING_FOUNDATION'|'PARTIAL'|'DESIGN_ONLY_NOT_CONNECTED'|'NOT_VERIFIED'|'PROPOSED';
 export interface AuditRow{component:string;status:AuditStatus;evidence:string;missing:string}

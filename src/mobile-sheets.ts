@@ -203,7 +203,7 @@ export function mobileSheetsCensus(
     device: { galaxyProof: 'UNMEASURED', rendered360px: 'UNMEASURED', owner: 'Daniel' },
     wiring: [...wiring],
     violations: [...new Set(violations)],
-    note: 'Mobile sheets wired on web: 25 decks as bottom sheets and contextual zoom as full-screen sheet at <=640px (360px included), STAR orb/popout preserved, safe-area + reduced motion in CSS. Galaxy/rendered-360px proof UNMEASURED (Daniel). Execution DISABLED.',
+    note: 'Mobile sheets wired on web: 25 decks as bottom sheets and contextual zoom as full-screen sheet at <=640px (360px included), STAR orb/popout preserved, safe-area + reduced motion in CSS.',
   };
 }
 

@@ -147,7 +147,7 @@ export function fetchNearStatus(): Promise<Observation<NearStatus>> {
       ? {
           value,
           source: 'FastNear public RPC',
-          note: 'NEAR mainnet status as the FastNear public RPC reports it at fetch time. Observation only; nothing is prepared, signed, or sent. Validator/node keys and hashes are not carried. Missing fields are UNKNOWN.',
+          note: 'NEAR mainnet status as the FastNear public RPC reports it at fetch time.',
         }
       : null;
   });
@@ -190,7 +190,7 @@ export function fetchCosmosNodeInfo(): Promise<Observation<CosmosNodeInfo>> {
       ? {
           value,
           source: 'cosmos.directory REST',
-          note: 'Cosmos Hub node identity/version as the cosmos.directory public REST endpoint reports it — no block height is claimed from this endpoint. Observation only; node id, listen address, moniker and build details are not carried. Missing fields are UNKNOWN.',
+          note: 'Cosmos Hub node identity/version as the cosmos.directory public REST endpoint reports it — no block height is claimed from this endpoint.',
         }
       : null;
   });
@@ -247,7 +247,7 @@ export function fetchEuropePmcSearch(query = 'bitcoin'): Promise<Observation<Eur
       ? {
           value,
           source: 'Europe PMC',
-          note: 'Literature records Europe PMC reports for the query — catalogue metadata only, not medical, safety, or investment advice. Author strings are not carried. Missing fields are UNKNOWN.',
+          note: 'Literature records Europe PMC reports for the query — catalogue metadata only, not medical, safety, or investment advice.',
         }
       : null;
   });
@@ -309,7 +309,7 @@ export function fetchDataCiteSearch(query = 'bitcoin'): Promise<Observation<Data
       ? {
           value,
           source: 'DataCite',
-          note: 'DOI/dataset records DataCite reports for the query — registry metadata only, not verification of the underlying work. Creators and funding details are not carried. Missing fields are UNKNOWN.',
+          note: 'DOI/dataset records DataCite reports for the query — registry metadata only, not verification of the underlying work.',
         }
       : null;
   });
@@ -391,7 +391,7 @@ export function fetchDnsLookup(
         ? {
             value,
             source: 'Cloudflare DoH via MTI6 gateway',
-            note: 'DNS answer as Cloudflare DNS-over-HTTPS reports it through the MTI6 gateway — identity evidence for discovery review, never verification or a trust verdict. An answered-empty result means no records of that type were reported. Missing fields are UNKNOWN.',
+            note: 'DNS answer as Cloudflare DNS-over-HTTPS reports it through the MTI6 gateway — identity evidence for discovery review, never verification or a trust verdict.',
           }
         : null;
     },
@@ -463,7 +463,7 @@ export function fetchRdapDomain(domain = 'example.com'): Promise<Observation<Rda
         ? {
             value,
             source: 'Verisign RDAP',
-            note: 'Domain registration record as Verisign RDAP reports it — identity evidence for discovery review, never verification or a trust verdict. Registrant/registrar contact entities are not carried. Missing fields are UNKNOWN.',
+            note: 'Domain registration record as Verisign RDAP reports it — identity evidence for discovery review, never verification or a trust verdict.',
           }
         : null;
     },

@@ -37,7 +37,7 @@ const CHANNELS: { name: string; note: string }[] = [
   },
   {
     name: 'Etsy',
-    note: 'Sell handmade, vintage, and craft supplies. Payouts require identity and bank verification. Balance: not connected.',
+    note: 'Sell handmade, vintage, and craft supplies.',
   },
   {
     name: 'Temu (seller)',

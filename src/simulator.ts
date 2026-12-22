@@ -102,8 +102,7 @@ export function simulate(
     ],
     expectedOutcome: {
       state: 'UNKNOWN',
-      detail:
-        'Expected net is null while the gross or any required cost is UNKNOWN. Numeric return fields are forbidden in opportunity records, so no outcome figure is computed.',
+      detail: 'Expected net is null while the gross or any required cost is UNKNOWN.',
     },
   };
 }

@@ -247,7 +247,7 @@ export async function observeTokenAddress(
     return {
       address: addr, state: 'INVALID_ADDRESS', truthState: 'UNVERIFIED',
       pairIntel: null, geckoPrice: null,
-      note: 'Not a 0x + 40-hex EVM address — nothing was fetched. A contract address is never guessed from a symbol.',
+      note: 'Not a 0x + 40-hex EVM address — nothing was fetched.',
     };
   }
   const pairFn = deps.pairIntel ?? fetchDexPairIntel;

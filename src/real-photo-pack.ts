@@ -86,7 +86,7 @@ export const REAL_PHOTO_PACK: RealPhoto[] = [
     sourceUrl: 'https://commons.wikimedia.org/wiki/File:New_Yankee_Stadium.JPG',
     lat: null,
     lng: null,
-    note: 'Uploaded 5 February 2009, released into the public domain by the author. Commons records no coordinates.',
+    note: 'Uploaded 5 February 2009, released into the public domain by the author.',
   },
   {
     id: 'yankee-jerome-exterior',
@@ -101,7 +101,7 @@ export const REAL_PHOTO_PACK: RealPhoto[] = [
       'https://commons.wikimedia.org/wiki/File:Yankee_stadium_exterior.jpg',
     lat: null,
     lng: null,
-    note: 'Taken 22 June 2006 — this is the OLD (1923) stadium, demolished 2009-2010, not the current one. Labelled honestly; drop it if only current-day places should show. Multi-licensed GFDL 1.2+ / CC-BY-SA 2.5, 2.0, 1.0, migrated to CC BY-SA 3.0 in Commons metadata. Commons records no coordinates.',
+    note: 'Taken 22 June 2006 — this is the OLD (1923) stadium, demolished 2009-2010, not the current one.',
   },
   {
     id: 'kingsbridge-road-real',
@@ -159,7 +159,7 @@ export const REAL_PHOTO_PACK: RealPhoto[] = [
     sourceUrl: 'https://commons.wikimedia.org/wiki/File:Bronx_Library_Center.jpg',
     lat: 40.862778,
     lng: -73.894,
-    note: 'Taken 25 May 2012, view from Kingsbridge Road looking northwest. Commons original is only 852x558, so the original is the rendition. ShareAlike: adaptations must be CC BY-SA 3.0 or compatible.',
+    note: 'Taken 25 May 2012, view from Kingsbridge Road looking northwest.',
   },
   {
     id: 'times-square-real',
@@ -174,7 +174,7 @@ export const REAL_PHOTO_PACK: RealPhoto[] = [
       'https://commons.wikimedia.org/wiki/File:Times_Square,_NYC_(12482671445).jpg',
     lat: null,
     lng: null,
-    note: 'Taken 7 February 2014; HDR-style processing by the photographer. Commons records no coordinates.',
+    note: 'Taken 7 February 2014; HDR-style processing by the photographer.',
   },
   {
     id: 'central-park-midtown-real',
@@ -204,7 +204,7 @@ export const REAL_PHOTO_PACK: RealPhoto[] = [
       'https://commons.wikimedia.org/wiki/File:Brooklyn_Heights_Promenade_NY1.jpg',
     lat: 40.696583,
     lng: -73.997811,
-    note: 'Taken 21 July 2017; Manhattan skyline and Brooklyn Bridge. ShareAlike: adaptations must be CC BY-SA 4.0 or compatible.',
+    note: 'Taken 21 July 2017; Manhattan skyline and Brooklyn Bridge.',
   },
   {
     id: 'astoria-queens-real',
@@ -234,7 +234,7 @@ export const REAL_PHOTO_PACK: RealPhoto[] = [
       'https://commons.wikimedia.org/wiki/File:St._George_Ferry_Terminal%2C_Staten_Island%2C_New_York_City%2C_20231002_1621_1749.jpg',
     lat: 40.645925,
     lng: -74.066976,
-    note: 'Taken 2 October 2023, view from the Staten Island Ferry. Coordinates are the Commons-recorded camera position on the water approaching the terminal.',
+    note: 'Taken 2 October 2023, view from the Staten Island Ferry.',
   },
   {
     id: 'verrazzano-bridge-real',
@@ -249,7 +249,7 @@ export const REAL_PHOTO_PACK: RealPhoto[] = [
       'https://commons.wikimedia.org/wiki/File:View_of_Verrazzano-Narrows_Bridge_from_Staten_Island_Ferry%2C_New_York_City%2C_20231002_1614_1741.jpg',
     lat: 40.675440,
     lng: -74.043235,
-    note: 'Taken 2 October 2023 from the Staten Island Ferry; orange ferry at right. Coordinates are the Commons-recorded camera position on the water, not the bridge centre. Bridge connects Staten Island and Brooklyn.',
+    note: 'Taken 2 October 2023 from the Staten Island Ferry; orange ferry at right.',
   },
   {
     id: 'snug-harbor-greenhouse-real',
@@ -279,7 +279,7 @@ export const REAL_PHOTO_PACK: RealPhoto[] = [
       'https://commons.wikimedia.org/wiki/File:Brooklyn_Bridge_August_2017.jpg',
     lat: null,
     lng: null,
-    note: 'Taken 15 August 2017 on the bridge deck looking toward Manhattan. Commons records no coordinates. ShareAlike: adaptations must be CC BY-SA 4.0 or compatible.',
+    note: 'Taken 15 August 2017 on the bridge deck looking toward Manhattan.',
   },
   {
     id: 'george-washington-bridge-real',
@@ -309,7 +309,7 @@ export const REAL_PHOTO_PACK: RealPhoto[] = [
       'https://commons.wikimedia.org/wiki/File:Triborough_lift_bridge_NY1.jpg',
     lat: 40.795222,
     lng: -73.927972,
-    note: 'Taken 21 July 2017, seen from the south. Water + bridge pin: the Harlem River between the Bronx and Manhattan/Randalls Island. ShareAlike: adaptations must be CC BY-SA 4.0 or compatible.',
+    note: 'Taken 21 July 2017, seen from the south.',
   },
   {
     id: 'grand-concourse-bronx-real',
@@ -324,7 +324,7 @@ export const REAL_PHOTO_PACK: RealPhoto[] = [
       'https://commons.wikimedia.org/wiki/File:Grand_Concourse_2007-11.jpg',
     lat: null,
     lng: null,
-    note: 'Taken 1 November 2007, looking northeast at Grand Concourse and McClellan Street. Street pin. Commons records no coordinates. ShareAlike: adaptations must be CC BY-SA 3.0 or compatible.',
+    note: 'Taken 1 November 2007, looking northeast at Grand Concourse and McClellan Street.',
   },
   {
     id: 'flushing-meadows-unisphere-real',

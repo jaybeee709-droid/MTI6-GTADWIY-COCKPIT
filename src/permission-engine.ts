@@ -829,7 +829,7 @@ export function createTemporaryPermission(
     return { ok: false, reason: 'temp-permission-invalid', detail: 'A temporary permission may not name an OWNER_ONLY domain.' };
   }
   if (draft.grantedBy !== 'owner') {
-    return { ok: false, reason: 'grant-not-owner', detail: 'STAR may propose a temporary permission, never grant one. Grants carry grantedBy: owner and nothing else.' };
+    return { ok: false, reason: 'grant-not-owner', detail: 'STAR may propose a temporary permission, never grant one.' };
   }
   if (config.tempPermissionMaxMs == null || !Number.isFinite(config.tempPermissionMaxMs) || config.tempPermissionMaxMs <= 0) {
     return { ok: false, reason: 'temp-permission-invalid', detail: 'The temporary-permission maximum lifetime is not configured (OQ-5, unruled) — creation is refused rather than assuming a default.' };
@@ -910,7 +910,7 @@ export function validateGrantForRecording(grant: PermissionGrant): GrantRecordin
     return { ok: false, reason: 'malformed-check', detail: 'A Citizen holds no permissions and a Division holds no permissions; neither can be granted one.' };
   }
   if (grant.actor.kind === 'angel') {
-    return { ok: false, reason: 'angel-actor-unruled', detail: 'Angels hold no capability until Daniel rules (RQ5). No grant is recorded for an Angel actor.' };
+    return { ok: false, reason: 'angel-actor-unruled', detail: 'Angels hold no capability until Daniel rules (RQ5).' };
   }
   if (
     grant.actor.kind === 'browser-session' &&
@@ -921,7 +921,7 @@ export function validateGrantForRecording(grant: PermissionGrant): GrantRecordin
       PERMISSION_LEVEL_RANK[grant.level] <= PERMISSION_LEVEL_RANK.READ
     )
   ) {
-    return { ok: false, reason: 'owner-gated-class', detail: 'A browser-session grant may name only the Stage 0 governed read-only browser.fetch path. NAVIGATE / CLICK / TYPE, sign-in, forms, and submissions remain refused outright.' };
+    return { ok: false, reason: 'owner-gated-class', detail: 'A browser-session grant may name only the Stage 0 governed read-only browser.fetch path.' };
   }
   return { ok: true, grant: { ...grant, actor: canonicalActorRef(grant.actor) } };
 }

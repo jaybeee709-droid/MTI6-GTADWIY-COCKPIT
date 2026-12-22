@@ -67,7 +67,7 @@ export const PROVIDER_ADAPTERS: ProviderAdapter[] = [
     called: false,
     requiresOwnerApproval: false,
     secretHandling: 'LOCAL_VENDORED',
-    note: 'Public-domain geography bundled in the repo (js/data/world-map.js). The floor: no state in which the map is blank; works offline.',
+    note: 'Public-domain geography bundled in the repo (js/data/world-map.js).',
   },
   {
     id: 'aws-terrain-tiles',
@@ -80,7 +80,7 @@ export const PROVIDER_ADAPTERS: ProviderAdapter[] = [
     requiresOwnerApproval: false,
     secretHandling: 'NONE_KEYLESS',
     attribution: 'Terrain Tiles — Terarium (AWS Open Data)',
-    note: 'Elevation candidate (terrarium encoding). Registered only — hillshade renders only when an adapter package wires it under the governor.',
+    note: 'Elevation candidate (terrarium encoding).',
   },
   {
     id: 'mapbox',
@@ -131,7 +131,7 @@ export const PLACE_DETAIL_ADAPTER: ProviderAdapter = {
   called: false,
   requiresOwnerApproval: true,
   secretHandling: 'NETLIFY_PROXY_ONLY',
-  note: 'No place-detail provider is registered. Overpass POI was ruled a later follow-on (D2). Until an adapter is approved, placeDetail answers NOT_CONNECTED.',
+  note: 'No place-detail provider is registered.',
 };
 
 export const ALL_ADAPTERS: ProviderAdapter[] = [...PROVIDER_ADAPTERS, PLACE_DETAIL_ADAPTER];

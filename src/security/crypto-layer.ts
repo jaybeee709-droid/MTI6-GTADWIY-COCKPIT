@@ -95,7 +95,7 @@ export const CURRENT_ALGORITHMS: AlgorithmSlot[] = [
     standard: 'FIPS 180-4',
     status: 'ACTIVE',
     runsAt: 'netlify/functions/mti6-proxy.mjs (server-side, node:crypto)',
-    note: 'Owner-lock password verification: SHA-256 + timingSafeEqual against MTI6_APP_LOCK_HASH. Also the hash() operation of this layer, via Web Crypto.',
+    note: 'Owner-lock password verification: SHA-256 + timingSafeEqual against MTI6_APP_LOCK_HASH.',
   },
   {
     id: 'TLS-1.2+',
@@ -103,7 +103,7 @@ export const CURRENT_ALGORITHMS: AlgorithmSlot[] = [
     standard: null,
     status: 'ACTIVE',
     runsAt: 'Netlify hosting + gateway transport (no in-app TLS config)',
-    note: 'All gateway traffic is same-origin POST /api/mti6 over HTTPS. The app configures no TLS itself; transport security is provided by the host.',
+    note: 'All gateway traffic is same-origin POST /api/mti6 over HTTPS.',
   },
   {
     id: 'RS256-GOOGLE-ID-TOKEN',
@@ -111,7 +111,7 @@ export const CURRENT_ALGORITHMS: AlgorithmSlot[] = [
     standard: 'RFC 7519 (JWT) / RS256',
     status: 'ACTIVE',
     runsAt: 'Google Identity Services (signature verified by Google, not by this app)',
-    note: 'Owner-lock step 1: the app base64-decodes the ID token for its email claim only (src/owner-lock.ts). The token is never stored and its signature is never verified in-app.',
+    note: 'Owner-lock step 1: the app base64-decodes the ID token for its email claim only (src/owner-lock.ts).',
   },
 ];
 

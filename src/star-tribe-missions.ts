@@ -57,7 +57,7 @@ export const MANASSEH_DAN_FLAG = {
   label: 'Tribe Principal Slot 06 — MANASSEH/DAN FLAG_ONLY_UNRESOLVED',
   gate: 'MANASSEH_DAN_RULING' as OwnerGate,
   canonicalChange: 'NONE',
-  note: 'Neither Manasseh nor Dan is asserted canonical here and no second seat is created. The slot-6 mission stays GATED until Daniel rules with a specific yes; every other slot is unaffected.',
+  note: 'Neither Manasseh nor Dan is asserted canonical here and no second seat is created.',
 } as const;
 
 /* ---------------- Coordinator, slots, oversight, ranks ---------------- */

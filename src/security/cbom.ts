@@ -87,7 +87,7 @@ export const CBOM_ENTRIES: CbomEntry[] = [
     status: 'ACTIVE',
     custody: 'SERVER',
     source: 'netlify/functions/mti6-proxy.mjs + src/security-posture-data.ts',
-    note: 'Alternate form of the lock secret: the proxy accepts the stored password and hashes it server-side for comparison. Name only — the value lives only in the Netlify environment.',
+    note: 'Alternate form of the lock secret: the proxy accepts the stored password and hashes it server-side for comparison.',
   },
   {
     id: 'cbom-star-api-key',
@@ -109,7 +109,7 @@ export const CBOM_ENTRIES: CbomEntry[] = [
     status: 'ACTIVE',
     custody: 'SERVER',
     source: 'src/security-posture-data.ts + src/api-registry-catalog-1.ts',
-    note: 'Claude fallback for STAR, wired but UNPROVEN (no live answer recorded). Key name only; value server-side only.',
+    note: 'Claude fallback for STAR, wired but UNPROVEN (no live answer recorded).',
   },
   {
     id: 'cbom-gemini-api-key',
@@ -120,7 +120,7 @@ export const CBOM_ENTRIES: CbomEntry[] = [
     status: 'ACTIVE',
     custody: 'SERVER',
     source: 'src/security-posture-data.ts + src/api-registry-catalog-1.ts',
-    note: 'Gemini fallback for STAR, wired but UNPROVEN (no live answer recorded). Key name only; value server-side only. Not the Gemini EXCHANGE public ticker, which is keyless.',
+    note: 'Gemini fallback for STAR, wired but UNPROVEN (no live answer recorded).',
   },
   {
     id: 'cbom-coingecko-api-key',
@@ -131,7 +131,7 @@ export const CBOM_ENTRIES: CbomEntry[] = [
     status: 'ACTIVE',
     custody: 'SERVER',
     source: 'src/security-posture-data.ts + src/api-registry-catalog-1.ts',
-    note: 'Proxy reads MTI6_COINGECKO_API_KEY first and falls back to COINGECKO_API_KEY, the existing Demo key in Netlify. Name only; value server-side only.',
+    note: 'Proxy reads MTI6_COINGECKO_API_KEY first and falls back to COINGECKO_API_KEY, the existing Demo key in Netlify.',
   },
   {
     id: 'cbom-geoapify-key',
@@ -153,7 +153,7 @@ export const CBOM_ENTRIES: CbomEntry[] = [
     status: 'ACTIVE',
     custody: 'SERVER',
     source: 'src/security-posture-data.ts',
-    note: 'Copy into Netlify still needs the owner approval (Dec 3 record). Name only; value server-side only.',
+    note: 'Copy into Netlify still needs the owner approval (Dec 3 record).',
   },
   {
     id: 'cbom-transitland-api-key',
@@ -208,7 +208,7 @@ export const CBOM_ENTRIES: CbomEntry[] = [
     status: 'ACTIVE',
     custody: 'BROWSER',
     source: 'src/owner-lock.ts',
-    note: 'Google OAuth client ID for the owner-lock Google step. A client ID is public by design; it is not a secret and grants nothing on its own. Null when never set — the Google step then reports "not set up yet".',
+    note: 'Google OAuth client ID for the owner-lock Google step.',
   },
   {
     id: 'cbom-google-id-token',
@@ -219,7 +219,7 @@ export const CBOM_ENTRIES: CbomEntry[] = [
     status: 'ACTIVE',
     custody: 'GOOGLE',
     source: 'src/owner-lock.ts',
-    note: 'Owner-lock step 1: the app base64-decodes the token payload for its email claim and drops the token. The signature is verified by Google, never in-app; the token is never stored. No key material is held.',
+    note: 'Owner-lock step 1: the app base64-decodes the token payload for its email claim and drops the token.',
   },
   {
     id: 'cbom-session-flag',
@@ -230,7 +230,7 @@ export const CBOM_ENTRIES: CbomEntry[] = [
     status: 'ACTIVE',
     custody: 'BROWSER',
     source: 'src/owner-lock.ts',
-    note: 'A "1" flag meaning this tab passed BOTH lock steps this session. Not a secret, not a credential, not a token: it grants nothing without the session that earned it, and the password, its hash, and the Google token are never stored on the client.',
+    note: 'A "1" flag meaning this tab passed BOTH lock steps this session.',
   },
   {
     id: 'cbom-tls-transport',
@@ -252,7 +252,7 @@ export const CBOM_ENTRIES: CbomEntry[] = [
     status: 'NOT_DEPLOYED',
     custody: 'NONE',
     source: 'js/backup.js (unreferenced by src/, index.html, netlify.toml)',
-    note: 'On-device encrypted backup export from the old vanilla line. NOT live in the React build: nothing imports it, index.html loads only /src/main.tsx, and Netlify publishes dist/ (Vite output). Recorded so the capability is not lost or mistaken for live — it must be deliberately ported, never silently assumed present.',
+    note: 'On-device encrypted backup export from the old vanilla line.',
   },
   {
     id: 'cbom-wallet-signing-keys',
