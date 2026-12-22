@@ -481,7 +481,7 @@ export function ApiTierPanel() {
         source: null,
         fetchedAt: null,
         chain,
-        note: 'Invalid lat/lon input — nothing was fetched. Enter latitude -90..90 and longitude -180..180.',
+        note: 'Invalid lat/lon input — nothing was fetched.',
       });
       setState({
         beefy,

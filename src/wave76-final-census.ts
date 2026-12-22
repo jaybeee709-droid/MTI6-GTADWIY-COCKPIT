@@ -104,7 +104,7 @@ export function wave76Census() {
       mobileSections: mobile.structure.sectionsTotal,
     },
     violations,
-    note: 'Waves70-76 final census only: earning #1-#19 complete sequence (Gener8 #15 gap filled, TopCashback #19), queue remainder cashback-only NOT_CONNECTED profitability UNKNOWN; Tier27+28 NOT_CONNECTED outside 84+7 panel; DEX depth-16 flipsApplied 0 ruling owed; mobile structure 25/25 device UNMEASURED. Totals per surface, never summed. Execution DISABLED.',
+    note: 'Waves70-76 final census only: earning #1-#19 complete sequence (Gener8 #15 gap filled, TopCashback #19), queue remainder cashback-only NOT_CONNECTED profitability UNKNOWN; Tier27+28 NOT_CONNECTED outside 84+7 panel; DEX depth-16 flipsApplied 0 ruling owed; mobile structure 25/25 device UNMEASURED.',
   };
 }
 

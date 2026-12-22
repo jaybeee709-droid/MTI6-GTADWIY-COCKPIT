@@ -258,7 +258,7 @@ export const BRONX_PILOT_ROUTE: FreeRoamRoute = {
   label: 'Bronx pilot: Yankee Stadium → Kingsbridge Rd (Concourse B/D) → Kingsbridge Rd (Jerome 4)',
   pinIds: BRONX_PILOT_PINS.map((p) => p.id),
   coverage: 'PARTIAL_SEED',
-  note: 'Named pilot route inside the NYC all-borough seed. No routing engine, no live transit, no street walk-through connected.',
+  note: 'Named pilot route inside the NYC all-borough seed.',
 };
 
 export function pinsForBand(band: ZoomBand): FreeRoamPin[] {
@@ -506,6 +506,6 @@ export function freeRoamCoverage(): FreeRoamCoverage {
     layersSeedOnly: VISIBILITY_LAYERS.filter((l) => l.state === 'SEED_ONLY').length,
     layersNotConnected: VISIBILITY_LAYERS.filter((l) => l.state === 'NOT_CONNECTED').length,
     layersWired: VISIBILITY_LAYERS.filter((l) => l.state === 'WIRED').length,
-    note: 'NYC seed, unwired: no screen renders this yet, no base-map tiles or street walk-through connected, and no place outside NYC has pins. GAP cards name what is missing.',
+    note: 'NYC seed, unwired: no screen renders this yet, no base-map tiles or street walk-through connected, and no place outside NYC has pins.',
   };
 }

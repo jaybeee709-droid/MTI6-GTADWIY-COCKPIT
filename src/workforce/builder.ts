@@ -114,14 +114,14 @@ export function validateBuilderBranch(
 
 export const BUILDER_GATES = [
   { id: 'tests', name: 'Tests', detail: 'The package harness plus the full suite; baselines must not move.' },
-  { id: 'linting', name: 'Linting', detail: 'MISSING today — W5 decision on tools (now TypeScript-aware, since the live app is React + Vite + TS). The lint surface must be chosen before the first Builder PR, not after.' },
-  { id: 'validation-harnesses', name: 'Validation harnesses', detail: 'Per-package validation with pass/fail counts. Every new package ships with its harness.' },
+  { id: 'linting', name: 'Linting', detail: 'MISSING today — W5 decision on tools (now TypeScript-aware, since the live app is React + Vite + TS).' },
+  { id: 'validation-harnesses', name: 'Validation harnesses', detail: 'Per-package validation with pass/fail counts.' },
   { id: 'schema-checks', name: 'Schema checks', detail: 'Repo-wide canonical-record schema check is a Builder-build deliverable; until it exists, schema conformance is checked per-module and recorded as such.' },
-  { id: 'security-scans', name: 'Security scans', detail: 'Secret scan, dependency scan, vulnerability scan, permission scan. Any secret-shaped value fails the build.' },
-  { id: 'ui-regression', name: 'UI regression checks', detail: 'Automated UI regression; preview verification at each tier. The manual preview check remains until an automated suite exists.' },
-  { id: 'accessibility', name: 'Accessibility checks', detail: 'MISSING today — no accessibility check exists anywhere in the repo or suite. W5 decision: pick the checks.' },
+  { id: 'security-scans', name: 'Security scans', detail: 'Secret scan, dependency scan, vulnerability scan, permission scan.' },
+  { id: 'ui-regression', name: 'UI regression checks', detail: 'Automated UI regression; preview verification at each tier.' },
+  { id: 'accessibility', name: 'Accessibility checks', detail: 'MISSING today — no accessibility check exists anywhere in the repo or suite.' },
   { id: 'performance', name: 'Performance checks', detail: 'Load-time budget and regression harness. The cold-load test is the seed.' },
-  { id: 'service-worker-cache', name: 'Service-worker / cache checks', detail: 'sw-cache behaviour; the preview stale-build defect. A dedicated check harness for the stale-build defect is a Builder-build deliverable.' },
+  { id: 'service-worker-cache', name: 'Service-worker / cache checks', detail: 'sw-cache behaviour; the preview stale-build defect.' },
 ] as const;
 
 export type BuilderGateId = (typeof BUILDER_GATES)[number]['id'];
@@ -152,7 +152,7 @@ export function evaluateGateRun(gateId: BuilderGateId, records: GateRecord[]): B
       gateId,
       records,
       overall: 'UNMEASURED',
-      note: 'Gate did not run — UNMEASURED, not passed. A Builder PR with no evidence for a gate is not reviewable.',
+      note: 'Gate did not run — UNMEASURED, not passed.',
     };
   }
   if (records.some((r) => r.result === 'FAIL')) {

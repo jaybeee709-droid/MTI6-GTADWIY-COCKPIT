@@ -125,7 +125,7 @@ export const BASE_MAP_CHAIN: ChainEntry[] = [
     label: 'Natural Earth vector floor (vendored)',
     costClass: 'LOCAL',
     state: 'FLOOR',
-    note: 'Public-domain geography bundled in the repo. Always available, works offline — the map is never blank.',
+    note: 'Public-domain geography bundled in the repo.',
   },
 ];
 
@@ -135,7 +135,7 @@ export const TERRAIN_CHAIN: ChainEntry[] = [
     label: 'AWS Terrain Tiles (terrarium)',
     costClass: 'FREE_WITH_LIMITS',
     state: 'IN_CHAIN',
-    note: 'Elevation wired in v222 — terrarium tiles, fetch-on-settle, viewport-only, CORS-clean (ACAO *), native z15 (over-zoomed past z15). Hillshade renders between the floor and the raster as a transparent overlay; flat ground stays transparent.',
+    note: 'Elevation wired in v222 — terrarium tiles, fetch-on-settle, viewport-only, CORS-clean (ACAO *), native z15 (over-zoomed past z15).',
   },
 ];
 

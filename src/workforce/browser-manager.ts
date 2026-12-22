@@ -188,7 +188,7 @@ export const BROWSER_FETCH_TOOL_CLASS = {
   permissionClass: 'READ_ONLY / NAVIGATIONAL',
   status: 'SHADOW / OBSERVE',
   grant: BROWSER_FETCH_SHADOW_GRANT,
-  note: 'Enabled in shadow/observe only by Daniel (2026-12-08 08:34 EST). The gate evaluates the Stage 0 read shape and records WOULD_ALLOW / WOULD_DENY; no fetch plan is issued and no live fetch runs. NAVIGATE/CLICK/TYPE, sign-in, forms, and submissions remain refused outright.',
+  note: 'Enabled in shadow/observe only by Daniel (2026-12-08 08:34 EST).',
 } as const;
 
 /** Runtime class state. Starts in SHADOW_OBSERVE under the

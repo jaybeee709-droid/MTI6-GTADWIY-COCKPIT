@@ -99,10 +99,10 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
   liquidity: {
     workspaceId: 'liquidity',
     panels: [
-      { kind: 'dex-volumes', note: 'Where liquidity is actually traded: 24h DEX volume observation (DefiLlama DEX Overview, keyless). Volume is not a liquidity-depth or slippage figure.' },
+      { kind: 'dex-volumes', note: 'Where liquidity is actually traded: 24h DEX volume observation (DefiLlama DEX Overview, keyless).' },
       { kind: 'yields', projects: ['curve-dex', 'uniswap-v3'], note: `LP pools in the watched set (Curve, Uniswap v3). ${YIELDS_SOURCE_NOTE}` },
-          { kind: 'dexdepth', dexdepth: 'pairs', note: 'DEX depth: Base + Ethereum WETH pairs by source-reported liquidity (DexScreener, keyless). Liquidity is not a slippage guarantee for any size.' },
-      { kind: 'dexdepth', dexdepth: 'pools', note: 'DEX depth: Base + Ethereum pools by reserve (GeckoTerminal, keyless). Reserve is not executable depth.' },
+          { kind: 'dexdepth', dexdepth: 'pairs', note: 'DEX depth: Base + Ethereum WETH pairs by source-reported liquidity (DexScreener, keyless).' },
+      { kind: 'dexdepth', dexdepth: 'pools', note: 'DEX depth: Base + Ethereum pools by reserve (GeckoTerminal, keyless).' },
     ],
     notConnectedLegs: [
       { id: 'pool-depth', title: 'Pool depth / slippage observation', state: 'NOT_CONNECTED', reason: 'Executable slippage for a given trade size is not simulated here; source-reported liquidity/reserve above is never relabelled as a fill guarantee.' },
@@ -112,7 +112,7 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
     workspaceId: 'yield-farming',
     panels: [
       { kind: 'yields', projects: ['curve-dex', 'uniswap-v3', 'yearn-finance'], note: `Farming-relevant pools in the watched set (Curve, Uniswap v3, Yearn). ${YIELDS_SOURCE_NOTE}` },
-          { kind: 'dexdepth', dexdepth: 'pools', note: 'DEX depth: Base + Ethereum pool reserves/volume context (GeckoTerminal, keyless). Reserve/volume is not a farming return.' },
+          { kind: 'dexdepth', dexdepth: 'pools', note: 'DEX depth: Base + Ethereum pool reserves/volume context (GeckoTerminal, keyless).' },
     ],
     notConnectedLegs: [
       { id: 'incentive-emissions', title: 'Incentive emission / reward-token observation', state: 'NOT_CONNECTED', reason: 'The yields feed carries no reward-emission fields here; no reward rate is derived from pool APY.' },
@@ -122,7 +122,7 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
     workspaceId: 'staking',
     panels: [
       { kind: 'yields', projects: ['lido'], note: `Staking pools in the watched set (Lido). A liquid-staking pool rate is context for staking, not a native validator rate. ${YIELDS_SOURCE_NOTE}` },
-      { kind: 'depth2', depth2: 'lido-apr', note: 'Lido-reported stETH APR (7-day SMA + latest daily, keyless). Source-reported and variable — not a promise and not a native validator rate.' },
+      { kind: 'depth2', depth2: 'lido-apr', note: 'Lido-reported stETH APR (7-day SMA + latest daily, keyless).' },
     ],
     notConnectedLegs: [
       { id: 'native-staking-rates', title: 'Native validator staking rates', state: 'NOT_CONNECTED', reason: 'No native staking-rate source is wired; the Lido pool figure is never relabelled as one.' },
@@ -133,7 +133,7 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
     panels: [
       { kind: 'yields', projects: ['lido'], note: `Liquid-staking pools in the watched set (Lido). ${YIELDS_SOURCE_NOTE}` },
           { kind: 'dexdepth', dexdepth: 'curve', note: 'DEX depth: Curve main pools incl. ETH/stETH pool state (keyless). Pool total/coin prices are source-reported, not a peg or redemption guarantee.' },
-      { kind: 'depth2', depth2: 'lido-apr', note: 'Lido-reported stETH APR (7-day SMA + latest daily, keyless). Source-reported and variable — not a promise; APR says nothing about peg or redemption-queue state.' },
+      { kind: 'depth2', depth2: 'lido-apr', note: 'Lido-reported stETH APR (7-day SMA + latest daily, keyless).' },
     ],
     notConnectedLegs: [
       { id: 'lst-peg', title: 'LST peg / redemption-queue observation', state: 'NOT_CONNECTED', reason: 'No LST peg or withdrawal-queue source is wired; pool APY says nothing about peg state.' },
@@ -151,7 +151,7 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
   borrowing: {
     workspaceId: 'borrowing',
     panels: [
-      { kind: 'lending', note: 'The same governed lending panel as the Lending Center: supply pools plus sourced Morpho Blue / Kamino borrow rates. Borrow APYs are never derived from supply APYs; uncovered protocols read NO DATA.' },
+      { kind: 'lending', note: 'The same governed lending panel as the Lending Center: supply pools plus sourced Morpho Blue / Kamino borrow rates.' },
     ],
     notConnectedLegs: [
       { id: 'borrow-position', title: 'Borrow position / health-factor observation', state: 'NOT_CONNECTED', reason: 'No wallet address is on record and no position feed is wired. This workspace holds no positions.' },
@@ -160,7 +160,7 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
   liquidations: {
     workspaceId: 'liquidations',
     panels: [
-      { kind: 'stablecoins', note: 'Collateral context only: stablecoin peg observation (DefiLlama Stablecoins, keyless). Peg state is not liquidation state.' },
+      { kind: 'stablecoins', note: 'Collateral context only: stablecoin peg observation (DefiLlama Stablecoins, keyless).' },
     ],
     notConnectedLegs: [
       { id: 'liquidation-feed', title: 'Liquidation event / auction observation', state: 'NOT_CONNECTED', reason: 'No keyless liquidation feed is wired in the live-data layer; no liquidation figure is invented or derived from peg data.' },
@@ -217,23 +217,23 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
   'live-data': {
     workspaceId: 'live-data',
     panels: [
-      { kind: 'live-surfaces', note: 'Every governed live surface in one place — the same bundle as Crypto World home, mounted here where live data is the subject. One governed call per panel; the governor dedupes and TTL-caches.' },
+      { kind: 'live-surfaces', note: 'Every governed live surface in one place — the same bundle as Crypto World home, mounted here where live data is the subject.' },
     ],
     notConnectedLegs: [],
   },
   intelligence: {
     workspaceId: 'intelligence',
     panels: [
-      { kind: 'protocol-index', note: 'Protocol identity and audit-evidence observation (DefiLlama Protocols, keyless). Identity evidence only — no TVL or market-cap figure is carried.' },
-      { kind: 'protocol-fees', note: 'Protocol fee observation (DefiLlama Fees Overview, keyless). A fee collected by a protocol is not owner income and not a token-holder return.' },
-          { kind: 'dexdepth', dexdepth: 'pairs', note: 'DEX depth: pair-level liquidity/volume intelligence, Base + Ethereum WETH (DexScreener, keyless). Observation, not a signal.' },
+      { kind: 'protocol-index', note: 'Protocol identity and audit-evidence observation (DefiLlama Protocols, keyless).' },
+      { kind: 'protocol-fees', note: 'Protocol fee observation (DefiLlama Fees Overview, keyless).' },
+          { kind: 'dexdepth', dexdepth: 'pairs', note: 'DEX depth: pair-level liquidity/volume intelligence, Base + Ethereum WETH (DexScreener, keyless).' },
     ],
     notConnectedLegs: [],
   },
   protocols: {
     workspaceId: 'protocols',
     panels: [
-      { kind: 'protocol-index', note: 'Protocol identity and audit-evidence observation (DefiLlama Protocols, keyless). "Not recorded" means the source did not say, not that no audit exists.' },
+      { kind: 'protocol-index', note: 'Protocol identity and audit-evidence observation (DefiLlama Protocols, keyless).' },
     ],
     notConnectedLegs: [],
   },
@@ -242,10 +242,10 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
   trading: {
     workspaceId: 'trading',
     panels: [
-      { kind: 'dex-volumes', note: 'Where trading volume actually sits: 24h DEX volume observation (DefiLlama DEX Overview, keyless). High volume is not a recommendation.' },
+      { kind: 'dex-volumes', note: 'Where trading volume actually sits: 24h DEX volume observation (DefiLlama DEX Overview, keyless).' },
       { kind: 'protocol-fees', note: 'Protocol fee observation (DefiLlama Fees Overview, keyless) — the venues\u2019 own fee lines, never owner earnings.' },
           { kind: 'dexdepth', dexdepth: 'pairs', note: 'DEX depth: Base + Ethereum WETH pairs by liquidity (DexScreener, keyless).' },
-      { kind: 'dexdepth', dexdepth: 'dydx', note: 'DEX depth: dYdX perpetual markets, oracle/volume/open interest/funding (indexer, keyless). Funding is not a return; no position held.' },
+      { kind: 'dexdepth', dexdepth: 'dydx', note: 'DEX depth: dYdX perpetual markets, oracle/volume/open interest/funding (indexer, keyless).' },
     ],
     notConnectedLegs: [],
   },
@@ -254,7 +254,7 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
     panels: [
       { kind: 'dex-volumes', note: 'The venues an aggregator would route across: 24h DEX volume observation (DefiLlama DEX Overview, keyless).' },
       { kind: 'protocol-fees', note: 'Venue fee observation (DefiLlama Fees Overview, keyless).' },
-          { kind: 'dexdepth', dexdepth: 'quotes', note: 'DEX depth: all five quote lanes compared, Base 10/25/100 USDC to WETH (Paraswap/KyberSwap/CoW/Velora/OpenOcean, keyless, quote-only). Range is arithmetic across quotes, no lane recommended.' },
+          { kind: 'dexdepth', dexdepth: 'quotes', note: 'DEX depth: all five quote lanes compared, Base 10/25/100 USDC to WETH (Paraswap/KyberSwap/CoW/Velora/OpenOcean, keyless, quote-only).' },
     ],
     notConnectedLegs: [
       { id: 'best-route-claim', title: 'Best-route / execution claim', state: 'NOT_CONNECTED', reason: 'Quotes above are compared as observations only; no best-route recommendation is made and nothing executes here.' },
@@ -263,9 +263,9 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
   arbitrage: {
     workspaceId: 'arbitrage',
     panels: [
-      { kind: 'dex-volumes', note: 'Venue activity context only: 24h DEX volume observation (DefiLlama DEX Overview, keyless). Volume is not a spread and not an arbitrage signal.' },
+      { kind: 'dex-volumes', note: 'Venue activity context only: 24h DEX volume observation (DefiLlama DEX Overview, keyless).' },
       { kind: 'protocol-fees', note: 'Venue fee context (DefiLlama Fees Overview, keyless) — a cost input, never a profit figure.' },
-          { kind: 'dexdepth', dexdepth: 'quotes', note: 'DEX depth: simultaneous aggregator quotes, Base 10/25/100 USDC to WETH, with observed quote range in bps. A quote range is not an executable spread or arbitrage profit.' },
+          { kind: 'dexdepth', dexdepth: 'quotes', note: 'DEX depth: simultaneous aggregator quotes, Base 10/25/100 USDC to WETH, with observed quote range in bps.' },
     ],
     notConnectedLegs: [
       { id: 'cross-venue-spread', title: 'Cross-venue spread observation', state: 'NOT_CONNECTED', reason: 'Executable cross-venue spread (after fees, gas, slippage, latency) is not observed; the quote range above is arithmetic across quotes only, never profit.' },
@@ -276,7 +276,7 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
   governance: {
     workspaceId: 'governance',
     panels: [
-      { kind: 'governance', note: 'Governance proposals in watched Snapshot spaces (keyless GraphQL). Read-only: this panel holds no voting power, casts no vote, and represents no delegation.' },
+      { kind: 'governance', note: 'Governance proposals in watched Snapshot spaces (keyless GraphQL).' },
     ],
     notConnectedLegs: [
       { id: 'onchain-governance', title: 'On-chain voting / delegation observation', state: 'NOT_CONNECTED', reason: 'No on-chain governance source is wired and no wallet is on record; Snapshot proposals are never relabelled as on-chain votes.' },
@@ -289,7 +289,7 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
   home: {
     workspaceId: 'home',
     panels: [
-      { kind: 'live-surfaces', note: 'Command-center observation: every governed live surface in one place — the same bundle as Crypto World home. One governed call per panel; the governor dedupes and TTL-caches.' },
+      { kind: 'live-surfaces', note: 'Command-center observation: every governed live surface in one place — the same bundle as Crypto World home.' },
     ],
     notConnectedLegs: [
       { id: 'owner-summary', title: 'Owner balance / earnings summary', state: 'NOT_CONNECTED', reason: 'No wallet address is on record; no balance, earnings or profit figure is shown or invented.' },
@@ -298,9 +298,9 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
   swap: {
     workspaceId: 'swap',
     panels: [
-      { kind: 'dex-volumes', note: 'The venues a swap would route across: 24h DEX volume observation (DefiLlama DEX Overview, keyless). Volume is not a quote and not a best-route claim.' },
+      { kind: 'dex-volumes', note: 'The venues a swap would route across: 24h DEX volume observation (DefiLlama DEX Overview, keyless).' },
       { kind: 'protocol-fees', note: 'Venue fee observation (DefiLlama Fees Overview, keyless) — a cost input, never owner earnings.' },
-          { kind: 'dexdepth', dexdepth: 'quotes', note: 'DEX depth: all five quote lanes, Base 10/25/100 USDC to WETH (keyless, quote-only). Nothing here signs or sends; the Swap Desk remains the prepare/handoff surface.' },
+          { kind: 'dexdepth', dexdepth: 'quotes', note: 'DEX depth: all five quote lanes, Base 10/25/100 USDC to WETH (keyless, quote-only).' },
       { kind: 'dexdepth', dexdepth: 'solana', note: 'DEX depth: Jupiter 10 USDC to SOL quote + Raydium pool context (keyless, quote-only, no transaction built).' },
     ],
     notConnectedLegs: [
@@ -310,9 +310,9 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
   networks: {
     workspaceId: 'networks',
     panels: [
-      { kind: 'bitcoin-tip', note: 'Bitcoin network observation: current block height (Blockstream Esplora public read API, keyless, read-only). One network only — never relabelled as multi-chain state.' },
-      { kind: 'protocol-index', note: 'Protocol identity and audit-evidence observation across chains (DefiLlama Protocols, keyless). Identity evidence only.' },
-          { kind: 'dexdepth', dexdepth: 'gas', note: 'DEX depth: Ethereum/Base/Arbitrum/Optimism/Polygon gas price + block height via public RPC (keyless). Gas price is a network observation, not a cost quote.' },
+      { kind: 'bitcoin-tip', note: 'Bitcoin network observation: current block height (Blockstream Esplora public read API, keyless, read-only).' },
+      { kind: 'protocol-index', note: 'Protocol identity and audit-evidence observation across chains (DefiLlama Protocols, keyless).' },
+          { kind: 'dexdepth', dexdepth: 'gas', note: 'DEX depth: Ethereum/Base/Arbitrum/Optimism/Polygon gas price + block height via public RPC (keyless).' },
     ],
     notConnectedLegs: [
       { id: 'solana-network', title: 'Solana network observation (Helius / public RPC)', state: 'NOT_CONNECTED', reason: 'No Solana panel is mounted in this detail yet. The gateway reads slot/health/epoch via Helius with a keyless Solana public RPC fallback, labelled by actual source; nothing is shown here until a panel mounts it.' },
@@ -322,9 +322,9 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
   mining: {
     workspaceId: 'mining',
     panels: [
-      { kind: 'bitcoin-tip', note: 'Proof-of-work network observation: Bitcoin block height (Blockstream Esplora, keyless, read-only). Height is not hashrate, difficulty, or mining income.' },
-      { kind: 'depth2', depth2: 'mining', note: 'Mining observation: network hashrate, difficulty, and next-adjustment estimate (mempool.space, keyless). Hashrate/difficulty is not miner revenue or income.' },
-      { kind: 'mining-live', note: 'Mining turned on (2026-12-14): BTC pool distribution, network reward/fee totals, recent blocks with pool attribution, fee market, plus Litecoin, Dogecoin, Kaspa and Monero network observation — all keyless, probe-recorded. Network rewards are not owner income; profitability is not computed because electricity/hardware/pool-fee costs are UNKNOWN, never zero. Prepare-only pipeline, CAN_EXECUTE=false.' },
+      { kind: 'bitcoin-tip', note: 'Proof-of-work network observation: Bitcoin block height (Blockstream Esplora, keyless, read-only).' },
+      { kind: 'depth2', depth2: 'mining', note: 'Mining observation: network hashrate, difficulty, and next-adjustment estimate (mempool.space, keyless).' },
+      { kind: 'mining-live', note: 'Mining turned on (2026-12-14): BTC pool distribution, network reward/fee totals, recent blocks with pool attribution, fee market, plus Litecoin, Dogecoin, Kaspa and Monero network observation — all keyless, probe-recorded.' },
     ],
     notConnectedLegs: [
       { id: 'miner-revenue', title: 'Owner miner revenue / income observation', state: 'NOT_CONNECTED', reason: 'Network-wide reward totals are observed above, but no owner miner, pool account, or wallet is connected; owner revenue is never derived from network totals, hashrate, difficulty, or block height.' },
@@ -334,7 +334,7 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
   btcfi: {
     workspaceId: 'btcfi',
     panels: [
-      { kind: 'bitcoin-tip', note: 'Underlying-network context only: Bitcoin block height (Blockstream Esplora, keyless). This is NOT a BTCFi protocol, yield, or bridge figure.' },
+      { kind: 'bitcoin-tip', note: 'Underlying-network context only: Bitcoin block height (Blockstream Esplora, keyless).' },
     ],
     notConnectedLegs: [
       { id: 'btcfi-protocols', title: 'BTCFi protocol / wrapped-BTC observation', state: 'NOT_CONNECTED', reason: 'No BTCFi protocol source is wired; no protocol, reserve or rate figure is invented.' },
@@ -343,8 +343,8 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
   payments: {
     workspaceId: 'payments',
     panels: [
-      { kind: 'stablecoins', note: 'Settlement-asset context: stablecoin peg and circulating-supply observation (DefiLlama Stablecoins, keyless). Peg state is not payment volume.' },
-          { kind: 'dexdepth', dexdepth: 'curve', note: 'DEX depth: Curve stable pools and coin prices (keyless). Pool state is not payment/settlement volume.' },
+      { kind: 'stablecoins', note: 'Settlement-asset context: stablecoin peg and circulating-supply observation (DefiLlama Stablecoins, keyless).' },
+          { kind: 'dexdepth', dexdepth: 'curve', note: 'DEX depth: Curve stable pools and coin prices (keyless).' },
     ],
     notConnectedLegs: [
       { id: 'payment-volume', title: 'Payment / settlement volume observation', state: 'NOT_CONNECTED', reason: 'No payments-volume source is wired; no settlement figure is derived from peg or supply data.' },
@@ -354,8 +354,8 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
     workspaceId: 'gauges',
     panels: [
       { kind: 'yields', projects: ['curve-dex'], note: `Gauge-adjacent context only: Curve pools in the watched set. A pool rate is NOT a gauge vote, bribe, or incentive figure. ${YIELDS_SOURCE_NOTE}` },
-          { kind: 'dexdepth', dexdepth: 'curve', note: 'DEX depth: Curve main pool totals/coin prices (keyless). Pool state is not a gauge vote, bribe, or incentive figure.' },
-      { kind: 'depth2', depth2: 'curve-gauges', note: 'Curve gauge relative weights (keyless, Curve-reported). Weight is not a bribe, incentive, or emission figure; no vote is cast here.' },
+          { kind: 'dexdepth', dexdepth: 'curve', note: 'DEX depth: Curve main pool totals/coin prices (keyless).' },
+      { kind: 'depth2', depth2: 'curve-gauges', note: 'Curve gauge relative weights (keyless, Curve-reported).' },
     ],
     notConnectedLegs: [
       { id: 'gauge-bribes', title: 'Gauge bribe / incentive-market observation', state: 'NOT_CONNECTED', reason: 'No bribe-market or incentive source is wired; nothing is derived from gauge weight or pool APY.' },
@@ -364,8 +364,8 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
   'bot-ops': {
     workspaceId: 'bot-ops',
     panels: [
-      { kind: 'server-bots', note: 'Server bot runtime observation: STAR supervising ALL 12 Tribe principals + workers on the Netlify scheduled tick (bots.serverStatus gateway). Practice/research only — execution DISABLED, no earnings claimed. NOT_YET_RUN / STALE / DATA_UNAVAILABLE render as-is.' },
-          { kind: 'dexdepth', dexdepth: 'quotes', note: 'DEX depth: the quote lanes bots practice against, Base 10/25/100 USDC to WETH (keyless, quote-only). Practice observation, execution disabled.' },
+      { kind: 'server-bots', note: 'Server bot runtime observation: STAR supervising ALL 12 Tribe principals + workers on the Netlify scheduled tick (bots.serverStatus gateway).' },
+          { kind: 'dexdepth', dexdepth: 'quotes', note: 'DEX depth: the quote lanes bots practice against, Base 10/25/100 USDC to WETH (keyless, quote-only).' },
     ],
     notConnectedLegs: [
       { id: 'worker-runtime', title: 'Always-on worker runtime', state: 'NOT_CONNECTED', reason: 'The in-page worker runtime runs only while the page is open; server ticks are the recorded practice/research runs above, nothing more.' },
@@ -376,7 +376,7 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
    * keep gated A; wallet read-only) ---- */
   'prediction': {
     workspaceId: 'prediction',
-    panels: [{ kind: 'ungate', ungate: 'prediction', note: 'Polymarket Gamma keyless market observation. Market price is not probability truth.' }],
+    panels: [{ kind: 'ungate', ungate: 'prediction', note: 'Polymarket Gamma keyless market observation.' }],
     notConnectedLegs: [],
   },
   'oracle': {
@@ -406,52 +406,52 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
   },
   'validators': {
     workspaceId: 'validators',
-    panels: [{ kind: 'ungate', ungate: 'validators', note: 'PublicNode Beacon finality checkpoints. No per-validator uptime or slashing claim.' }],
+    panels: [{ kind: 'ungate', ungate: 'validators', note: 'PublicNode Beacon finality checkpoints.' }],
     notConnectedLegs: [],
   },
   'nodes': {
     workspaceId: 'nodes',
-    panels: [{ kind: 'rpc-federation', note: 'RPC Federation workshop: 6 tiers, measured health intelligence, infrastructure rooms. Dimensions only, no score; platform operates no node yet.' },
-      { kind: 'federated-data', note: 'Federated Data Architecture: 30 categories x 5 slots, STAR supervises, Tribe owners. WIRED only where code calls it.' }],
+    panels: [{ kind: 'rpc-federation', note: 'RPC Federation workshop: 6 tiers, measured health intelligence, infrastructure rooms.' },
+      { kind: 'federated-data', note: 'Federated Data Architecture: 30 categories x 5 slots, STAR supervises, Tribe owners.' }],
     notConnectedLegs: [],
   },
   'rpc-infrastructure': {
     workspaceId: 'rpc-infrastructure',
-    panels: [{ kind: 'rpc-federation', note: 'RPC Federation: every wired keyless RPC in tiers, gateway allowlist health probes, STAR conversation line. Read-only, no broadcast.' },
-      { kind: 'federated-data', note: 'Federated Data Architecture + CoinMarketCap Basic gateway leg (cmc.*). No single API controls MTI6.' }],
+    panels: [{ kind: 'rpc-federation', note: 'RPC Federation: every wired keyless RPC in tiers, gateway allowlist health probes, STAR conversation line.' },
+      { kind: 'federated-data', note: 'Federated Data Architecture + CoinMarketCap Basic gateway leg (cmc.*).' }],
     notConnectedLegs: [],
   },
   'security': {
     workspaceId: 'security',
-    panels: [{ kind: 'ungate', ungate: 'security', note: 'GoPlus flags for a watched contract, individually. Null is UNKNOWN, never a SAFE verdict.' },
-      { kind: 'dexdepth', dexdepth: 'safety', note: 'DEX depth: Honeypot.is buy/sell simulation for Base WETH/USDC (keyless). A simulation observation, never a SAFE verdict.' },
+    panels: [{ kind: 'ungate', ungate: 'security', note: 'GoPlus flags for a watched contract, individually.' },
+      { kind: 'dexdepth', dexdepth: 'safety', note: 'DEX depth: Honeypot.is buy/sell simulation for Base WETH/USDC (keyless).' },
     ],
     notConnectedLegs: [],
   },
   'flash-loans': {
     workspaceId: 'flash-loans',
-    panels: [{ kind: 'ungate', ungate: 'flash-loans', note: 'Balancer Vault WETH balance context via eth_call. flashLoan never called; execution never in ladder.' }],
+    panels: [{ kind: 'ungate', ungate: 'flash-loans', note: 'Balancer Vault WETH balance context via eth_call.' }],
     notConnectedLegs: [],
   },
   'cex-intelligence': {
     workspaceId: 'cex-intelligence',
-    panels: [{ kind: 'ungate', ungate: 'cex', note: 'CEX OBSERVATION ONLY: Lane F renders 5-venue public tickers in the no-feed shell (Dex58GatedLegPanel); this mapping record is not counted live. No account, key, order.' }],
+    panels: [{ kind: 'ungate', ungate: 'cex', note: 'CEX OBSERVATION ONLY: Lane F renders 5-venue public tickers in the no-feed shell (Dex58GatedLegPanel); this mapping record is not counted live.' }],
     notConnectedLegs: [],
   },
   'ai-compute': {
     workspaceId: 'ai-compute',
-    panels: [{ kind: 'ungate', ungate: 'ai-lens', note: 'Lane F renders OpenRouter inference pricing in the gated shell (Dex58GatedLegPanel); this lens record is not counted live. No canonical major invented.' }],
+    panels: [{ kind: 'ungate', ungate: 'ai-lens', note: 'Lane F renders OpenRouter inference pricing in the gated shell (Dex58GatedLegPanel); this lens record is not counted live.' }],
     notConnectedLegs: [],
   },
   'modular': {
     workspaceId: 'modular',
-    panels: [{ kind: 'ungate', ungate: 'modular-lens', note: 'Lane F renders Celestia DA (Celenium) in the gated shell (Dex58GatedLegPanel); this lens record is not counted live. Architecture property, not a canonical major.' }],
+    panels: [{ kind: 'ungate', ungate: 'modular-lens', note: 'Lane F renders Celestia DA (Celenium) in the gated shell (Dex58GatedLegPanel); this lens record is not counted live.' }],
     notConnectedLegs: [],
   },
   'opportunities': {
     workspaceId: 'opportunities',
     panels: [
-      { kind: 'dex-volumes', note: 'Discovery context only: 24h DEX volume observation (DefiLlama DEX Overview, keyless, registry-recorded for this workspace 2026-12-14). Volume is not a candidate, not verification, and the pipeline still caps at PREPARED.' },
+      { kind: 'dex-volumes', note: 'Discovery context only: 24h DEX volume observation (DefiLlama DEX Overview, keyless, registry-recorded for this workspace 2026-12-14).' },
       { kind: 'yields', note: `Discovery context only: watched-pool yields the Money Radar scanner already reads for candidate generation. A pool row is not an opportunity record until identity-anchored on the board. ${YIELDS_SOURCE_NOTE}` },
     ],
     notConnectedLegs: [
@@ -462,7 +462,7 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
   'risk': {
     workspaceId: 'risk',
     panels: [
-      { kind: 'ungate', ungate: 'security', note: 'Contract-dimension observation: GoPlus flags for a watched contract, individually (keyless, registry-recorded for this workspace 2026-12-14). Each flag fills only its own dimension; null is UNKNOWN, never a SAFE verdict, never a single score.' },
+      { kind: 'ungate', ungate: 'security', note: 'Contract-dimension observation: GoPlus flags for a watched contract, individually (keyless, registry-recorded for this workspace 2026-12-14).' },
     ],
     notConnectedLegs: [
       { id: 'other-dimensions', title: 'Remaining risk dimensions (of 19)', state: 'NOT_CONNECTED', reason: 'Dimensions GoPlus does not observe rest on recorded evidence or read UNKNOWN per dimension — one source never fills another dimension.' },
@@ -471,31 +471,31 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
   },
   'positions': {
     workspaceId: 'positions',
-    panels: [{ kind: 'wallet', note: 'Read-only watch-wallet balances from the recorded public address only. No address on record reads NO_DATA, never zero. No seed, signing or execution.' }],
+    panels: [{ kind: 'wallet', note: 'Read-only watch-wallet balances from the recorded public address only.' }],
     notConnectedLegs: [{ id: 'wallet-address', title: 'Owner wallet address / connect', state: 'NOT_CONNECTED', reason: 'Until Daniel connects a wallet or records a public watch address, no position or holdings figure exists.' }],
   },
   'portfolio': {
     workspaceId: 'portfolio',
-    panels: [{ kind: 'wallet', note: 'Read-only watch-wallet balances from the recorded public address only. No address on record reads NO_DATA, never zero. No seed, signing or execution.' }],
+    panels: [{ kind: 'wallet', note: 'Read-only watch-wallet balances from the recorded public address only.' }],
     notConnectedLegs: [{ id: 'wallet-address', title: 'Owner wallet address / connect', state: 'NOT_CONNECTED', reason: 'Until Daniel connects a wallet or records a public watch address, no position or holdings figure exists.' }],
   },
   'identity': {
     workspaceId: 'identity',
-    panels: [{ kind: 'ungate', ungate: 'identity', note: 'Identity observation (gate lifted by owner ruling 2026-12-14): DefiLlama Identity & Reputation category + Snapshot ENS-anchored space registry, keyless and probed. Space existence and protocol context only — never personhood proof; null TVL reads UNKNOWN.' }],
+    panels: [{ kind: 'ungate', ungate: 'identity', note: 'Identity observation (gate lifted by owner ruling 2026-12-14): DefiLlama Identity & Reputation category + Snapshot ENS-anchored space registry, keyless and probed.' }],
     notConnectedLegs: [
       { id: 'personhood', title: 'Personhood / credential verification', state: 'NOT_CONNECTED', reason: 'No credential or proof-of-personhood source is wired; category/space records are never relabelled as verified identity.' },
     ],
   },
   'gamefi': {
     workspaceId: 'gamefi',
-    panels: [{ kind: 'ungate', ungate: 'gamefi', note: 'GameFi observation (gate lifted by owner ruling 2026-12-14): DefiLlama Gaming category, keyless and probed (97 protocols). Protocol-reported TVL context only — not player activity, not rewards truth.' }],
+    panels: [{ kind: 'ungate', ungate: 'gamefi', note: 'GameFi observation (gate lifted by owner ruling 2026-12-14): DefiLlama Gaming category, keyless and probed (97 protocols).' }],
     notConnectedLegs: [
       { id: 'player-activity', title: 'Player activity / rewards observation', state: 'NOT_CONNECTED', reason: 'No player-activity or rewards source is wired; protocol TVL is never relabelled as either.' },
     ],
   },
   'socialfi': {
     workspaceId: 'socialfi',
-    panels: [{ kind: 'ungate', ungate: 'socialfi', note: 'SocialFi observation (gate lifted by owner ruling 2026-12-14): DefiLlama SoFi category, keyless and probed (86 protocols). Protocol-reported TVL context only — not follower counts, not a social feed.' }],
+    panels: [{ kind: 'ungate', ungate: 'socialfi', note: 'SocialFi observation (gate lifted by owner ruling 2026-12-14): DefiLlama SoFi category, keyless and probed (86 protocols).' }],
     notConnectedLegs: [
       { id: 'social-feed', title: 'Social feed / follower observation', state: 'NOT_CONNECTED', reason: 'No social-graph or feed source is wired; protocol TVL is never relabelled as audience.' },
     ],

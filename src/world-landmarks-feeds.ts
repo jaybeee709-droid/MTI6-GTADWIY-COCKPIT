@@ -66,7 +66,7 @@ const nyc = (
   visualTruth: 'REAL_PHOTO',
   coverage: 'REAL_ONLY',
   attributionRequired: true,
-  note: 'Verified real photo(s) in the lane-2/6 pack; render pack attribution + source link with the image. Coordinates, where recorded, live in the pack (null there = UNKNOWN, never guessed).',
+  note: 'Verified real photo(s) in the lane-2/6 pack; render pack attribution + source link with the image.',
 });
 
 /** NYC all-at-once first (Daniel decision): every lane-2/6 photo
@@ -102,7 +102,7 @@ const gap = (id: string, label: string, area: string, country: string): Landmark
   visualTruth: 'NONE_GAP',
   coverage: 'NONE',
   attributionRequired: true,
-  note: 'GAP: named world landmark, no verified real photo + credit recorded yet. Stays pictureless until a Commons/open-source photo is credit-verified into the photo pack. Never AI/fake imagery.',
+  note: 'GAP: named world landmark, no verified real photo + credit recorded yet.',
 });
 
 /** World landmark GAP seed — the expansion queue, honestly

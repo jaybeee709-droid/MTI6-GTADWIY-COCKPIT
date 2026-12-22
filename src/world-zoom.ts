@@ -39,7 +39,7 @@ export function zoomLayersFor(f:{kind?:ZoomKind|'ALL';query?:string}={}):ZoomLay
   &&(!q||`${x.label} ${x.source} ${x.coverage} ${x.kinds.join(' ')}`.toLowerCase().includes(q)));}
 export function zoomVerdict(query:string,kind?:ZoomKind):{truth:ZoomTruth;layers:ZoomLayer[];note:string}{
  const layers=zoomLayersFor({query,kind});
- if(!layers.length)return{truth:'NO_DATA',layers,note:'NO_DATA/GAP: no public/authorized layer matches yet. Place stays honest — never fake photo, feed, name or money signal.'};
+ if(!layers.length)return{truth:'NO_DATA',layers,note: 'NO_DATA/GAP: no public/authorized layer matches yet.'};
  if(layers.every(x=>x.truth==='BLOCKED'))return{truth:'BLOCKED',layers,note:'BLOCKED: rights/approval unsigned — no ingest until approved.'};
  if(layers.some(x=>x.truth==='UNMEASURED'))return{truth:'UNMEASURED',layers,note:'UNMEASURED: layer registered; LIVE only from measured fetch + timestamp + credit.'};
  return{truth:'NOT_CONNECTED',layers,note:'NOT_CONNECTED: source known, not wired/verified here yet = GAP until wired.'};}
