@@ -4,6 +4,7 @@ import {ACCOUNT_POLICY,CAMERA_MODES,ENGINE,GIBS_CATALOG,FREE_PROVIDER_LAYERS,BUB
 import {SELECTOR,TOGGLES,TEAM_COLORS,plan,parseVoice,hoverName} from '../gps-compass';
 import {ARMY_BASE,BOT_TOOLS_MISSING,SPAWN_CATALOG,armyByKind,customSpawn,spawnSearch} from '../yahawah-entry';
 import {LiveTiles} from '../StartMenu';
+import { CesiumGlobe } from './CesiumGlobe';
 import {STORY_HEROES,STORY_TONES,choose,completeObjective,currentChapter,currentObjective,directionLabel,generateStory,loadSave,newSave,saveStory,storyComplete,type StorySave,type StoryTone} from '../story-time';
 /** Ultra-HD Everything panel. Inline styles (CSS cap), 56px. */
 const chip=(on:boolean):React.CSSProperties=>({fontSize:17,padding:'10px 14px',minHeight:56,borderRadius:999,border:'2px solid currentColor',fontWeight:on?800:500,cursor:'pointer'});
@@ -12,8 +13,7 @@ const card:React.CSSProperties={border:'2px solid currentColor',borderRadius:14,
 export const UltraHdEarthPanel:React.FC=()=>{
  const [s,setS]=useState<SharedEarth>(loadEarth);const [showModes,setShowModes]=useState(false);
  const [gps,setGps]=useState(false);const [pin,setPin]=useState({lat:40.8448,lon:-73.8648,name:'Bronx',kind:'CITY',color:TEAM_COLORS[0],assignee:'STAR'});const [travel,setTravel]=useState<'SPAWN'|'CRUISE'|'MANUAL'>('MANUAL');const [sel,setSel]=useState('gps');const [tog,setTog]=useState<Record<string,boolean>>({GPS:true,ROUTE_LINE:true,LABELS:true});
- const [save,setSave]=useState<StorySave>(loadSave);const [tier,setTier]=useState('3D');const [quota,setQuota]=useState<QuotaState>(loadQuota);const [camMode,setCamMode]=useState('third');const [pip,setPip]=useState(false);const [gibs,setGibs]=useState('viirs-true');const [hero,setHero]=useState('STAR');const [armyKind,setArmyKind]=useState('ALL');const [spawned,setSpawned]=useState('');const [custom,setCustom]=useState('');const [onePlace,setOnePlace]=useState('');const [tone,setTone]=useState<StoryTone>('gritty');
- const updSave=(n:StorySave)=>{setSave(n);saveStory(n);};const story=generateStory(save.seed,save.hero,save.tone),chap=currentChapter(save),obj=currentObjective(save);
+ const [save,setSave]=useState<StorySave>(loadSave);const [tier,setTier]=useState('3D');const [quota,setQuota]=useState<QuotaState>(loadQuota);const [camMode,setCamMode]=useState('third');const [pip,setPip]=useState(false);const [gibs,setGibs]=useState('viirs-true');const [hero,setHero]=useState('STAR');const [armyKind,setArmyKind]=useState('ALL');const [spawned,setSpawned]=useState('');const [custom,setCustom]=useState('');const [onePlace,setOnePlace]=useState('');const [tone,setTone]=useState<StoryTone>('gritty'); const updSave=(n:StorySave)=>{setSave(n);saveStory(n);};const story=generateStory(save.seed,save.hero,save.tone),chap=currentChapter(save),obj=currentObjective(save);
  const upd=(n:SharedEarth)=>{setS(n);saveEarth(n);};const [cam,setCam]=useState('CHECK LIVE SOURCES');const checkCams=async()=>{setCam('Checking…');try{const r=await fetch('https://data.cityofnewyork.us/resource/i4gi-tjb9.json?$limit=1&$order=data_as_of%20DESC');const j=await r.json();const t=Date.parse(j?.[0]?.data_as_of??'');const f=cameraFreshness(t,Date.now(),5);setCam(`NYC DOT speeds: ${f} · last reading ${j?.[0]?.data_as_of??'NO_DATA'} · ${j?.[0]?.link_name??''} ${j?.[0]?.speed??'NO_DATA'} mph`);}catch{setCam('NYC DOT speeds: ERROR / NO_DATA — never faked.');}};const act=(a:DroneAction)=>upd(applyDrone(s,a));
  const B=({on,fn,label,title}:{on?:boolean;fn:()=>void;label:string;title?:string})=>(
   <button type="button" aria-pressed={on} style={chip(!!on)} title={title} onClick={fn}>{label}</button>);
@@ -133,6 +133,7 @@ export const UltraHdEarthPanel:React.FC=()=>{
     {TOGGLES.map(t=><B key={t} on={!!tog[t]} label={`${t} ${tog[t]?'ON':'OFF'}`} fn={()=>setTog({...tog,[t]:!tog[t]})}/>)}</div>
    <div style={{fontSize:15}}>Prepare-only · NO_DATA</div>
   </article>}
+  <CesiumGlobe surface="YAHAWAH'S WORLD"/>
   <article style={{...card,borderWidth:3,display:'grid',gap:10}}>
    <strong style={{fontSize:22}}>🎮 YAHAWAH · STORY TIME</strong>
    <div role="group" aria-label="Story hero" style={row}>

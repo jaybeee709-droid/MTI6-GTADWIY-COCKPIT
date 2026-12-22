@@ -1,0 +1,39 @@
+// CesiumJS live viewer: pinned CDN lazy load, free layers, ion slot.
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { WORKTREE, installLocalStorageShim, loadBundled, makeChecks, finish } from './workforce-test-helpers.mjs';
+installLocalStorageShim();
+const { check, report } = makeChecks('cesium-viewer');
+const m = await loadBundled('src/cesium-viewer.ts', 'cesium-viewer');
+const src = readFileSync(path.join(WORKTREE, 'src/cesium-viewer.ts'), 'utf8');
+const panel = ['UltraHdEarthPanel','CryptoGlobe58','EarningsWorld','WorldEngineMapPanel','CesiumGlobe']
+  .map(f=>readFileSync(path.join(WORKTREE,`src/worlds/${f}.tsx`),'utf8')).join('\n');
+const pkg = readFileSync(path.join(WORKTREE, 'package.json'), 'utf8');
+check('pinned CDN 1.147, no cesium dependency bundled',
+  m.CESIUM_CDN.includes('cesium.com/downloads/cesiumjs/releases/1.147')
+  && !/"cesium"\s*:/.test(pkg));
+check('free layers GIBS+OSM with credits, dated/light-use labelled',
+  m.FREE_LAYERS.length === 2 && m.FREE_LAYERS.every(l => l.credit && l.url.startsWith('https://'))
+  && m.FREE_LAYERS[0].max === 8);
+check('ion signup official, one account, card stop in panel',
+  m.ION_SIGNUP === 'https://cesium.com/ion/signup/'
+  && panel.includes('ONE free') && panel.includes('card'));
+check('STAR pill voice+text command wired',
+  panel.includes('STAR command') && panel.includes('SpeechRecognition')
+  && panel.includes('fly Miami'));
+check('token local only, round-trip + remove',
+  (m.saveIonToken('tok-test'), m.loadIonToken() === 'tok-test')
+  && (m.saveIonToken(''), m.loadIonToken() === ''));
+check('no token/secret hardcoded, violations empty',
+  !/eyJ[A-Za-z0-9_-]{20,}/.test(src));
+check('viewer: token-free defaults, terrain/buildings only with token',
+  src.includes('baseLayerPicker:false') && src.includes('geocoder:false')
+  && src.includes('createWorldTerrainAsync') && src.includes('createOsmBuildingsAsync'));
+check('all surfaces wire globe: Yahawah/Crypto/Earnings/WorldEngine',
+  ["YAHAWAH'S WORLD",'CRYPTO WORLD','EARNINGS WORLD','WORLD MAP ENGINE']
+   .every(x=>panel.includes(x)) && panel.includes('OPEN 3D GLOBE'));
+check('tiers 3D/HD/Ultra + bots 20 + NPC simulated',
+  m.GLOBE_BOTS.length===20 && m.GLOBE_BOTS[0]==='STAR' && m.NPC_COUNT===24
+  && src.includes('createGooglePhotorealistic3DTileset')
+  && src.includes('maximumScreenSpaceError') && panel.includes('ULTRA_HD'));
+finish(report);

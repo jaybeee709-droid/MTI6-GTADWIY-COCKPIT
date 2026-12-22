@@ -3,6 +3,7 @@
  * Records start empty: NO_DATA / NOT_CONNECTED said plainly, zero
  * fake pins. Contract: src/world-engine-map.ts (shared package). */
 import React, { useMemo, useState } from 'react';
+import { CesiumGlobe } from './CesiumGlobe';
 import {
   BUSINESS_RELATIONSHIPS, BUSINESS_ROOMS, CATEGORY_SECTIONS,
   FREE_ROAM_LEVELS, ROOM_BLURBS, SPECIALIZED_STORES,
@@ -60,7 +61,7 @@ export const WorldEngineMapPanel: React.FC<{
         Positions and Bot Ops. {rule.note} Pins come only from recorded businesses with recorded
         coordinates + provenance; nothing is invented to fill the map.
       </p>
-
+      {surface!=='earnings'&&surface!=='hard-assets'&&<CesiumGlobe surface="WORLD MAP ENGINE"/>}
       <div className="flex flex-wrap gap-2" role="group" aria-label="Business relationship filter">
         {BUSINESS_RELATIONSHIPS.map((r) => (
           <button key={r.id} type="button" style={btn(rels.includes(r.id))} title={r.blurb}

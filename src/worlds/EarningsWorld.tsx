@@ -17,6 +17,7 @@ import {
 } from '../worlds-data';
 import { SPACE_BG } from '../space-bg';
 import { EarningsWorldMap } from './EarningsWorldMap';
+import { CesiumGlobe } from './CesiumGlobe';
 import { EarningsMapModesPanel } from './EarningsMapModesPanel';
 import { EarningsImmersiveShell } from './EarningsImmersiveShell';
 import {
@@ -181,6 +182,7 @@ export const EarningsWorld: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
 
       <EarningsWorldMap records={records} summary={summary}
         selectedCategory={selectedCategory} onSelectCategory={selectCategory} />
+      <CesiumGlobe surface="EARNINGS WORLD"/>
 
       {/* Lane AA: Earnings World lens — VIEW orb, map styles,
           filters, beacons, special modes, building panel.

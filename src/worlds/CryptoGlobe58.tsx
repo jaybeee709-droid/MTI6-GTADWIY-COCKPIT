@@ -45,6 +45,7 @@ import { Mti6GlobeMark } from '../Mti6GlobeMark';
 import type { WorldId } from '../app-types';
 // Pop/pin rule single home (shared web + mobile/tablet).
 import { togglePin as sharedTogglePin } from '../parity-surface';
+import { CesiumGlobe } from './CesiumGlobe';
 
 type PopSize = 'S' | 'M' | 'L' | 'XL';
 const SIZE_CLASS: Record<PopSize, string> = {
@@ -228,6 +229,7 @@ export const CryptoGlobe58: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
   return (
     <div className="space-y-4">
       <CryptoCommandStrip />
+      <CesiumGlobe surface="CRYPTO WORLD"/>
       {/* Layer rail: 8 master categories + All (toggle/select) */}
       <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Crypto categories">
         {[{ id: 'all', label: 'ALL 58', accent: '#B8B8B8' }, ...CRYPTO_CATEGORIES].map((c) => (
