@@ -114,7 +114,7 @@ export function fetchBlsLatest(): Promise<Observation<BlsValue>> {
     return {
       value,
       source: 'US Bureau of Labor Statistics',
-      note: 'Latest BLS CPI (CUSR0000SA0, index) and unemployment rate (LNS14000000, percent) as reported, with their own reference periods. Missing readings are UNKNOWN, never zero.',
+      note: 'Latest BLS CPI (CUSR0000SA0, index) and unemployment rate (LNS14000000, percent) as reported, with their own reference periods.',
     };
   });
 }
@@ -169,7 +169,7 @@ export function fetchWorldBankGdp(countryIso3 = 'USA'): Promise<Observation<Worl
       ? {
           value,
           source: 'World Bank',
-          note: 'GDP (current US$, indicator NY.GDP.MKTP.CD) as reported by the World Bank for the year shown — the latest reported year, which can lag the calendar year. Missing values are UNKNOWN, never zero.',
+          note: 'GDP (current US$, indicator NY.GDP.MKTP.CD) as reported by the World Bank for the year shown — the latest reported year, which can lag the calendar year.',
         }
       : null;
   });
@@ -218,7 +218,7 @@ export function fetchRipeNetworkInfo(resource = '8.8.8.8'): Promise<Observation<
       ? {
           value,
           source: 'RIPEstat',
-          note: 'Announcing ASN and prefix for the queried resource as reported by RIPEstat (RIPE NCC). This identifies the network, not a person or a precise location. Missing fields are UNKNOWN.',
+          note: 'Announcing ASN and prefix for the queried resource as reported by RIPEstat (RIPE NCC).',
         }
       : null;
   });
@@ -309,7 +309,7 @@ export function fetchSunTimes(lat: number, lon: number): Promise<Observation<Sun
       ? {
           value,
           source: 'Sunrise-Sunset.org',
-          note: 'Sun times (UTC) for the reference point, data via Sunrise-Sunset.org with attribution. Missing fields are UNKNOWN, never zero.',
+          note: 'Sun times (UTC) for the reference point, data via Sunrise-Sunset.org with attribution.',
         }
       : null;
   });
@@ -359,7 +359,7 @@ export function fetchGbifOccurrences(lat: number, lon: number): Promise<Observat
       ? {
           value,
           source: 'GBIF',
-          note: 'Species occurrence records GBIF reports within 5 km of the reference point — historical observations, not a live presence claim. Precise occurrence coordinates are not carried. Missing fields are UNKNOWN.',
+          note: 'Species occurrence records GBIF reports within 5 km of the reference point — historical observations, not a live presence claim.',
         }
       : null;
   });

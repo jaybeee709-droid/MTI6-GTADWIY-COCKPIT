@@ -119,7 +119,7 @@ export function fetchCrossrefWorks(query = 'bitcoin'): Promise<Observation<Cross
       ? {
           value,
           source: 'Crossref',
-          note: 'Scholarly works Crossref reports for the topic — DOI metadata as registered by publishers, not a quality or relevance judgement. Missing fields are UNKNOWN, never zero.',
+          note: 'Scholarly works Crossref reports for the topic — DOI metadata as registered by publishers, not a quality or relevance judgement.',
         }
       : null;
   });
@@ -183,7 +183,7 @@ export function fetchWikipediaPageviews(article = 'Bitcoin'): Promise<Observatio
       ? {
           value,
           source: 'Wikimedia Foundation',
-          note: 'English Wikipedia daily pageviews (all access, all agents) as reported by Wikimedia for the days shown — an attention observation, not a sentiment or price signal. Unreported days are absent, never zero.',
+          note: 'English Wikipedia daily pageviews (all access, all agents) as reported by Wikimedia for the days shown — an attention observation, not a sentiment or price signal.',
         }
       : null;
   });
@@ -234,7 +234,7 @@ export function fetchINaturalistNear(lat: number, lon: number): Promise<Observat
       ? {
           value,
           source: 'iNaturalist',
-          note: 'Recent species observations iNaturalist reports within 5 km of the reference point — community observations, not verified presence. Observer identity and precise coordinates are not carried. Missing fields are UNKNOWN.',
+          note: 'Recent species observations iNaturalist reports within 5 km of the reference point — community observations, not verified presence.',
         }
       : null;
   });
@@ -278,7 +278,7 @@ export function fetchOpenFoodFactsProduct(barcode = '3017620422003'): Promise<Ob
       ? {
           value,
           source: 'Open Food Facts',
-          note: 'Community-contributed product record for the barcode as reported by Open Food Facts — not a safety, nutrition, or authenticity judgement, and no source grade is shown. Missing fields are UNKNOWN.',
+          note: 'Community-contributed product record for the barcode as reported by Open Food Facts — not a safety, nutrition, or authenticity judgement, and no source grade is shown.',
         }
       : null;
   });
@@ -320,7 +320,7 @@ export function fetchInternetArchiveSearch(query = 'bitcoin'): Promise<Observati
       ? {
           value,
           source: 'Internet Archive',
-          note: 'Items the Internet Archive reports for the topic — catalogue metadata as contributed, not a rights or accuracy judgement. Missing fields are UNKNOWN, never zero.',
+          note: 'Items the Internet Archive reports for the topic — catalogue metadata as contributed, not a rights or accuracy judgement.',
         }
       : null;
   });
@@ -367,7 +367,7 @@ export function fetchOpenLibrarySearch(query = 'bitcoin'): Promise<Observation<O
       ? {
           value,
           source: 'Open Library',
-          note: 'Books Open Library reports for the topic — catalogue metadata as contributed. Missing fields are UNKNOWN, never zero.',
+          note: 'Books Open Library reports for the topic — catalogue metadata as contributed.',
         }
       : null;
   });

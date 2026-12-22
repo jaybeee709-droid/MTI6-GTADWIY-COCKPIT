@@ -154,7 +154,7 @@ export function fetchSeismicEvents(): Promise<Observation<SeismicEvents>> {
       ? {
           value,
           source: 'EMSC SeismicPortal',
-          note: 'Most recent events as EMSC SeismicPortal reports them — agency magnitudes as stated, never a verified-alert claim by itself. Missing fields are UNKNOWN.',
+          note: 'Most recent events as EMSC SeismicPortal reports them — agency magnitudes as stated, never a verified-alert claim by itself.',
         }
       : null;
   });
@@ -209,7 +209,7 @@ export function fetchMbtaAlerts(): Promise<Observation<MbtaAlerts>> {
       ? {
           value,
           source: 'MBTA V3 API',
-          note: 'MBTA service alerts as the agency reports them; severity is the agency scale, never an MTI6 score. Boston-area transit only. Missing fields are UNKNOWN.',
+          note: 'MBTA service alerts as the agency reports them; severity is the agency scale, never an MTI6 score.',
         }
       : null;
   });
@@ -255,7 +255,7 @@ export function fetchMarineAisSummary(): Promise<Observation<MarineAisSummary>> 
       ? {
           value,
           source: 'Digitraffic marine',
-          note: 'AIS snapshot summary for Finland waters as Digitraffic reports it — counts only, vessel identifiers never carried, never a global shipping claim. Missing fields are UNKNOWN.',
+          note: 'AIS snapshot summary for Finland waters as Digitraffic reports it — counts only, vessel identifiers never carried, never a global shipping claim.',
         }
       : null;
   });
@@ -290,7 +290,7 @@ export function fetchStacksStatus(): Promise<Observation<StacksStatus>> {
       ? {
           value,
           source: 'Hiro Stacks API',
-          note: 'Stacks indexer status as the Hiro API reports it at fetch time. Observation only; block hashes are not carried. Missing fields are UNKNOWN.',
+          note: 'Stacks indexer status as the Hiro API reports it at fetch time.',
         }
       : null;
   });
@@ -333,7 +333,7 @@ export function fetchXrplServerInfo(): Promise<Observation<XrplServerInfo>> {
       ? {
           value,
           source: 'xrplcluster',
-          note: 'One public XRP Ledger server as it reports itself at fetch time. Observation only; host identity and node key are not carried. Missing fields are UNKNOWN.',
+          note: 'One public XRP Ledger server as it reports itself at fetch time.',
         }
       : null;
   });
@@ -384,7 +384,7 @@ export function fetchEnsemblGene(symbol = 'BRCA2'): Promise<Observation<EnsemblG
       ? {
           value,
           source: 'Ensembl REST',
-          note: 'Gene record as Ensembl reports it for the symbol — catalogue metadata only, never a clinical claim. Missing fields are UNKNOWN.',
+          note: 'Gene record as Ensembl reports it for the symbol — catalogue metadata only, never a clinical claim.',
         }
       : null;
   });

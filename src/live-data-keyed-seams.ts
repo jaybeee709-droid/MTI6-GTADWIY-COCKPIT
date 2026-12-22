@@ -427,7 +427,7 @@ export function fetchKeyedSeamStatus(): Promise<Observation<KeyedSeamStatus>> {
       return {
         value: parseKeyedSeamStatus(reply.data),
         source: 'MTI6 gateway gateway.status',
-        note: 'Configured means the server Netlify variable exists (presence only, never a value). A seam reading NOT_CONFIGURED is wired end to end and activates when the owner places its env var.',
+        note: 'Configured means the server Netlify variable exists (presence only, never a value).',
       };
     },
   );

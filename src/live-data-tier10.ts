@@ -127,7 +127,7 @@ export function fetchAlgorandStatus(): Promise<Observation<AlgorandStatus>> {
       ? {
           value,
           source: 'AlgoNode public API',
-          note: 'Algorand mainnet node status as the AlgoNode public API reports it at fetch time. Observation only; nothing is prepared, signed, or sent. Missing fields are UNKNOWN.',
+          note: 'Algorand mainnet node status as the AlgoNode public API reports it at fetch time.',
         }
       : null;
   });
@@ -167,7 +167,7 @@ export function fetchArweaveInfo(): Promise<Observation<ArweaveInfo>> {
       ? {
           value,
           source: 'Arweave public gateway',
-          note: 'Arweave network state as the public gateway reports it at fetch time. Observation only; git hash and block hash are not carried. Missing fields are UNKNOWN.',
+          note: 'Arweave network state as the public gateway reports it at fetch time.',
         }
       : null;
   });
@@ -228,7 +228,7 @@ export function fetchUniProtSearch(query = 'insulin'): Promise<Observation<UniPr
       ? {
           value,
           source: 'UniProtKB',
-          note: 'Protein records UniProtKB reports for the query — catalogue metadata only, not medical advice. Sequences and organism lineage are not carried. Missing fields are UNKNOWN.',
+          note: 'Protein records UniProtKB reports for the query — catalogue metadata only, not medical advice.',
         }
       : null;
   });
@@ -281,7 +281,7 @@ export function fetchHnSearch(query = 'bitcoin'): Promise<Observation<HnSearch>>
       ? {
           value,
           source: 'Algolia HN Search',
-          note: 'Hacker News stories the Algolia HN index reports for the query — community signal only, points as reported, never a quality or investment verdict. Author handles are not carried. Missing fields are UNKNOWN.',
+          note: 'Hacker News stories the Algolia HN index reports for the query — community signal only, points as reported, never a quality or investment verdict.',
         }
       : null;
   });
@@ -342,7 +342,7 @@ export function fetchClevelandSearch(query = 'monet'): Promise<Observation<Cleve
       ? {
           value,
           source: 'Cleveland Museum Open Access',
-          note: 'Artwork records the Cleveland Museum Open Access API reports for the query — catalogue metadata only. Creator biographies, provenance and image URLs are not carried. Missing fields are UNKNOWN.',
+          note: 'Artwork records the Cleveland Museum Open Access API reports for the query — catalogue metadata only.',
         }
       : null;
   });
@@ -386,7 +386,7 @@ export function fetchIssPosition(): Promise<Observation<IssPosition>> {
       ? {
           value,
           source: 'wheretheiss.at',
-          note: 'ISS position as wheretheiss.at reports it at fetch time — a moving target, never a prediction. Missing fields are UNKNOWN.',
+          note: 'ISS position as wheretheiss.at reports it at fetch time — a moving target, never a prediction.',
         }
       : null;
   });

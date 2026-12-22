@@ -145,7 +145,7 @@ export function fetchTezosHead(): Promise<Observation<TezosHead>> {
       ? {
           value,
           source: 'TzKT',
-          note: 'Tezos head as the TzKT indexer reports it at fetch time. Observation only; block hash and quote prices are not carried. Missing fields are UNKNOWN.',
+          note: 'Tezos head as the TzKT indexer reports it at fetch time.',
         }
       : null;
   });
@@ -186,7 +186,7 @@ export function fetchMultiversxStats(): Promise<Observation<MultiversxStats>> {
       ? {
           value,
           source: 'MultiversX public API',
-          note: 'MultiversX network counters as the public API reports them at fetch time. Observation only. Missing fields are UNKNOWN.',
+          note: 'MultiversX network counters as the public API reports them at fetch time.',
         }
       : null;
   });
@@ -241,7 +241,7 @@ export function fetchPythFeedCatalogue(query = 'BTC'): Promise<Observation<PythF
       ? {
           value,
           source: 'Pyth Hermes',
-          note: 'Price feeds the Pyth Hermes catalogue reports for the query — catalogue metadata only, no price value read here. Feed ids are not carried. Missing fields are UNKNOWN.',
+          note: 'Price feeds the Pyth Hermes catalogue reports for the query — catalogue metadata only, no price value read here.',
         }
       : null;
   });
@@ -279,7 +279,7 @@ export function fetchDeribitIndex(): Promise<Observation<DeribitIndex>> {
       ? {
           value,
           source: 'Deribit public API',
-          note: 'BTC index price as Deribit reports it at fetch time — one venue index, never a valuation or investment verdict. Missing fields are UNKNOWN.',
+          note: 'BTC index price as Deribit reports it at fetch time — one venue index, never a valuation or investment verdict.',
         }
       : null;
   });
@@ -331,7 +331,7 @@ export function fetchDoajArticleSearch(query = 'bitcoin'): Promise<Observation<D
       ? {
           value,
           source: 'DOAJ',
-          note: 'Open-access articles the DOAJ index reports for the query — catalogue metadata only, never a quality verdict. Author details are not carried. Missing fields are UNKNOWN.',
+          note: 'Open-access articles the DOAJ index reports for the query — catalogue metadata only, never a quality verdict.',
         }
       : null;
   });
@@ -382,7 +382,7 @@ export function fetchMlbTeams(): Promise<Observation<MlbTeams>> {
       ? {
           value,
           source: 'MLB Stats API',
-          note: 'MLB teams catalogue as the Stats API reports it — catalogue only, no scores or standings read. Missing fields are UNKNOWN.',
+          note: 'MLB teams catalogue as the Stats API reports it — catalogue only, no scores or standings read.',
         }
       : null;
   });

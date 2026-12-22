@@ -101,7 +101,7 @@ export function fetchAiComputeInference(): Promise<Observation<AiComputeObs>> {
       return {
         value,
         source: 'OpenRouter public models API',
-        note: 'Inference list pricing as OpenRouter reports it at fetch time (USD per 1M tokens, arithmetic from per-token prices) — not GPU lease price, not quality, cheapest is not a recommendation. FREE_WITH_LIMITS, exact limit UNKNOWN. No account or key.',
+        note: 'Inference list pricing as OpenRouter reports it at fetch time (USD per 1M tokens, arithmetic from per-token prices) — not GPU lease price, not quality, cheapest is not a recommendation.',
       };
     },
   );
@@ -159,7 +159,7 @@ export function fetchModularDa(): Promise<Observation<ModularDaObs>> {
       return {
         value: { ...head, blobs },
         source: 'Celenium Celestia indexer API',
-        note: 'Celestia data-availability layer as the Celenium indexer reports it at fetch time — DA head/blobs/namespaces only, no sequencing or settlement figure blended in. FREE_WITH_LIMITS, exact limit UNKNOWN. Indexer-reported, not a DA proof.',
+        note: 'Celestia data-availability layer as the Celenium indexer reports it at fetch time — DA head/blobs/namespaces only, no sequencing or settlement figure blended in.',
       };
     },
   );
@@ -228,7 +228,7 @@ export function fetchCexObservation(): Promise<Observation<CexTickerRow[]>> {
       return {
         value: rows,
         source: 'Coinbase/Kraken/Binance/OKX/Gemini public tickers',
-        note: 'Public BTC tickers as each venue reports them at fetch time — observation only, USDT pairs are not USD, no account/key/order, no reserve/flow/market-structure claim. FREE_WITH_LIMITS, exact limits UNKNOWN.',
+        note: 'Public BTC tickers as each venue reports them at fetch time — observation only, USDT pairs are not USD, no account/key/order, no reserve/flow/market-structure claim.',
       };
     },
   );

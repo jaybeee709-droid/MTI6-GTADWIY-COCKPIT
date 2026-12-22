@@ -122,7 +122,7 @@ export function fetchBrightSkyWeather(lat = 52.52, lon = 13.405): Promise<Observ
         ? {
             value,
             source: 'Bright Sky (DWD)',
-            note: 'Current weather at the Berlin reference point as Bright Sky reports DWD open data — Germany coverage only, never a global claim. Missing fields are UNKNOWN.',
+            note: 'Current weather at the Berlin reference point as Bright Sky reports DWD open data — Germany coverage only, never a global claim.',
           }
         : null;
     },
@@ -187,7 +187,7 @@ export function fetchSwissStationboard(station = 'Zürich HB'): Promise<Observat
         ? {
             value,
             source: 'transport.opendata.ch',
-            note: 'Next departures as Swiss transport open data reports them; delay is as reported, UNKNOWN when absent. Switzerland timetable only. Missing fields are UNKNOWN.',
+            note: 'Next departures as Swiss transport open data reports them; delay is as reported, UNKNOWN when absent.',
           }
         : null;
     },
@@ -222,7 +222,7 @@ export function fetchTonMasterchainInfo(): Promise<Observation<TonMasterchainInf
       ? {
           value,
           source: 'TON Center',
-          note: 'TON masterchain head as TON Center reports it at fetch time, keyless. Observation only; block hashes are not carried. Missing fields are UNKNOWN.',
+          note: 'TON masterchain head as TON Center reports it at fetch time, keyless.',
         }
       : null;
   });
@@ -272,7 +272,7 @@ export function fetchRcsbPdbEntry(pdbId = '4HHB'): Promise<Observation<RcsbPdbEn
         ? {
             value,
             source: 'RCSB PDB',
-            note: 'Protein Data Bank entry as RCSB reports it for the PDB id — catalogue metadata only, never a clinical claim. Missing fields are UNKNOWN.',
+            note: 'Protein Data Bank entry as RCSB reports it for the PDB id — catalogue metadata only, never a clinical claim.',
           }
         : null;
     },
@@ -341,7 +341,7 @@ export function fetchIpWhoLookup(ip = '8.8.8.8'): Promise<Observation<IpWhoLooku
         ? {
             value,
             source: 'ipwho.is',
-            note: 'Approximate registry geolocation for the explicitly entered IP only — never the user own IP, never a person-location claim. Missing fields are UNKNOWN.',
+            note: 'Approximate registry geolocation for the explicitly entered IP only — never the user own IP, never a person-location claim.',
           }
         : null;
     },
@@ -420,7 +420,7 @@ export function fetchEcbExrRate(): Promise<Observation<EcbExrRate>> {
       ? {
           value,
           source: 'ECB Data Portal',
-          note: 'ECB daily euro reference rate (USD per EUR) as published — never a tradable quote, never inverted or derived here. Missing fields are UNKNOWN.',
+          note: 'ECB daily euro reference rate (USD per EUR) as published — never a tradable quote, never inverted or derived here.',
         }
       : null;
   });

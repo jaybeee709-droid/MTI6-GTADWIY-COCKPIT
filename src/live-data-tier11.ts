@@ -163,7 +163,7 @@ export function fetchPostalLookup(country = 'us', postal = '90210'): Promise<Obs
       ? {
           value,
           source: 'Zippopotam',
-          note: 'Places Zippopotam reports for the postal code — place catalogue only, not a verified address. Missing fields are UNKNOWN.',
+          note: 'Places Zippopotam reports for the postal code — place catalogue only, not a verified address.',
         }
       : null;
   });
@@ -219,7 +219,7 @@ export function fetchGithubRepoSearch(query = 'bitcoin'): Promise<Observation<Gi
       ? {
           value,
           source: 'GitHub Search',
-          note: 'Repositories the GitHub search index reports for the query — catalogue metadata only, stars as reported, never a quality or investment verdict. Owner details are not carried. Missing fields are UNKNOWN.',
+          note: 'Repositories the GitHub search index reports for the query — catalogue metadata only, stars as reported, never a quality or investment verdict.',
         }
       : null;
   });
@@ -273,7 +273,7 @@ export function fetchHfModelSearch(query = 'llama'): Promise<Observation<HfModel
       ? {
           value,
           source: 'Hugging Face Hub',
-          note: 'Models the Hugging Face Hub reports for the query — catalogue metadata only, likes/downloads as reported, never a quality verdict. Trending scores and tag lists are not carried. Missing fields are UNKNOWN.',
+          note: 'Models the Hugging Face Hub reports for the query — catalogue metadata only, likes/downloads as reported, never a quality verdict.',
         }
       : null;
   });
@@ -331,7 +331,7 @@ export function fetchMastodonTrends(): Promise<Observation<MastodonTrends>> {
       ? {
           value,
           source: 'Mastodon (mastodon.social)',
-          note: 'Trending tags on the mastodon.social instance only — community signal, uses as reported, never a whole-network claim or quality verdict. Missing fields are UNKNOWN.',
+          note: 'Trending tags on the mastodon.social instance only — community signal, uses as reported, never a whole-network claim or quality verdict.',
         }
       : null;
   });
@@ -385,7 +385,7 @@ export function fetchRainViewerFrames(): Promise<Observation<RainViewerFrames>> 
       ? {
           value,
           source: 'RainViewer',
-          note: 'Radar frame index RainViewer reports at fetch time — frame counts and times only, no tiles fetched and no weather claim at any point. Missing fields are UNKNOWN.',
+          note: 'Radar frame index RainViewer reports at fetch time — frame counts and times only, no tiles fetched and no weather claim at any point.',
         }
       : null;
   });
@@ -429,7 +429,7 @@ export function fetchKaspaBlockdag(): Promise<Observation<KaspaBlockdag>> {
       ? {
           value,
           source: 'Kaspa public API',
-          note: 'Kaspa blockDAG state as the public API reports it at fetch time. Observation only; hashes are not carried. Missing fields are UNKNOWN.',
+          note: 'Kaspa blockDAG state as the public API reports it at fetch time.',
         }
       : null;
   });

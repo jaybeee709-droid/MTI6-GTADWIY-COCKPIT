@@ -18,6 +18,6 @@ export function fetchRpcFederation(tier?: RpcTier): Promise<Observation<RpcFeder
     const body = await res.json().catch(() => null);
     if (!res.ok || !body?.ok || !body.data || !Array.isArray(body.data.rows)) return null;
     return { value: body.data as RpcFederationRead, source: 'MTI6 gateway rpc.federation',
-      note: 'Measured allowlist probes at fetch time. UNREACHABLE = UNKNOWN, never zero. Read-only.' };
+      note: 'Measured allowlist probes at fetch time.' };
   });
 }

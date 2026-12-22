@@ -112,7 +112,7 @@ export function fetchKpIndex(): Promise<Observation<KpValue>> {
       ? {
           value,
           source: 'NOAA SWPC',
-          note: 'Planetary K-index (geomagnetic activity, 3-hour window) as reported by NOAA SWPC. Missing fields are UNKNOWN, never zero.',
+          note: 'Planetary K-index (geomagnetic activity, 3-hour window) as reported by NOAA SWPC.',
         }
       : null;
   });
@@ -174,7 +174,7 @@ export function fetchGeocode(query: string, count = 5): Promise<Observation<Geoc
         ? {
             value,
             source: 'Open-Meteo Geocoding (GeoNames)',
-            note: 'Place matches from GeoNames via Open-Meteo. Missing fields are UNKNOWN, never zero. An empty list means the source answered with no match.',
+            note: 'Place matches from GeoNames via Open-Meteo.',
           }
         : null;
     },
@@ -204,7 +204,7 @@ export function fetchElevation(lat: number, lon: number): Promise<Observation<El
       ? {
           value,
           source: 'Open-Meteo Elevation',
-          note: 'Elevation from a digital elevation model via Open-Meteo, not a survey measurement. UNKNOWN is shown as such, never zero.',
+          note: 'Elevation from a digital elevation model via Open-Meteo, not a survey measurement.',
         }
       : null;
   });
@@ -243,7 +243,7 @@ export function fetchMempoolFees(): Promise<Observation<MempoolFees>> {
       ? {
           value,
           source: 'mempool.space',
-          note: 'Recommended Bitcoin fee rates (sat/vB) as reported by mempool.space — read-only observation, no transaction is prepared or broadcast. Missing fields are UNKNOWN, never zero.',
+          note: 'Recommended Bitcoin fee rates (sat/vB) as reported by mempool.space — read-only observation, no transaction is prepared or broadcast.',
         }
       : null;
   });
@@ -293,7 +293,7 @@ export function fetchBlockscoutStats(): Promise<Observation<BlockscoutStats>> {
       ? {
           value,
           source: 'Blockscout',
-          note: 'Ethereum chain statistics as reported by Blockscout (read-only observation). The payload coin price is not used — prices belong to the governed price chain. Missing fields are UNKNOWN, never zero.',
+          note: 'Ethereum chain statistics as reported by Blockscout (read-only observation).',
         }
       : null;
   });
@@ -335,7 +335,7 @@ export function fetchTreasuryDebt(): Promise<Observation<TreasuryDebt>> {
       ? {
           value,
           source: 'US Treasury FiscalData',
-          note: 'Total US public debt outstanding as reported by Treasury FiscalData (Debt to the Penny), amounts kept as exact source strings. Missing fields are UNKNOWN, never zero.',
+          note: 'Total US public debt outstanding as reported by Treasury FiscalData (Debt to the Penny), amounts kept as exact source strings.',
         }
       : null;
   });

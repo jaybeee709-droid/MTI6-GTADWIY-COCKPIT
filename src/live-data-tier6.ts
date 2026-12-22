@@ -106,7 +106,7 @@ export function fetchPubMedSearch(query = 'bitcoin'): Promise<Observation<PubMed
       ? {
           value,
           source: 'NCBI PubMed',
-          note: 'PubMed records NCBI reports for the topic — index metadata only, not a medical or quality judgement. Missing fields are UNKNOWN, never zero.',
+          note: 'PubMed records NCBI reports for the topic — index metadata only, not a medical or quality judgement.',
         }
       : null;
   });
@@ -161,7 +161,7 @@ export function fetchFdaEnforcement(): Promise<Observation<FdaEnforcement>> {
       ? {
           value,
           source: 'openFDA',
-          note: 'Most recent drug enforcement reports as openFDA publishes them. openFDA states: do not rely on openFDA to make decisions regarding medical care; assume results are unvalidated. Missing fields are UNKNOWN.',
+          note: 'Most recent drug enforcement reports as openFDA publishes them.',
         }
       : null;
   });
@@ -215,7 +215,7 @@ export function fetchStackExchangeSearch(query = 'bitcoin'): Promise<Observation
       ? {
           value,
           source: 'Stack Exchange',
-          note: 'Stack Overflow questions Stack Exchange reports for the topic, most recently active first — community content, not a correctness judgement. Asker identity is not carried. Missing fields are UNKNOWN.',
+          note: 'Stack Overflow questions Stack Exchange reports for the topic, most recently active first — community content, not a correctness judgement.',
         }
       : null;
   });
@@ -263,7 +263,7 @@ export function fetchDevArticles(tag = 'bitcoin'): Promise<Observation<DevArticl
       ? {
           value,
           source: 'DEV Community',
-          note: 'Published DEV articles for the tag as the source reports them — community writing, not an endorsement. Author identity is not carried; reactions are attention only. Missing fields are UNKNOWN.',
+          note: 'Published DEV articles for the tag as the source reports them — community writing, not an endorsement.',
         }
       : null;
   });
@@ -312,7 +312,7 @@ export function fetchHdxDatasets(query = 'population'): Promise<Observation<HdxD
       ? {
           value,
           source: 'HDX (UN OCHA)',
-          note: 'Humanitarian datasets HDX reports for the topic — catalogue metadata as contributed by each organization, not a completeness judgement. Missing fields are UNKNOWN, never zero.',
+          note: 'Humanitarian datasets HDX reports for the topic — catalogue metadata as contributed by each organization, not a completeness judgement.',
         }
       : null;
   });

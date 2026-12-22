@@ -135,7 +135,7 @@ export function fetchStellarLedger(): Promise<Observation<StellarLedger>> {
       ? {
           value,
           source: 'Stellar Horizon',
-          note: 'Latest closed Stellar ledger as reported by the public Horizon instance — public ledger observation only, not a balance or transaction capability. Missing fields are UNKNOWN, never zero.',
+          note: 'Latest closed Stellar ledger as reported by the public Horizon instance — public ledger observation only, not a balance or transaction capability.',
         }
       : null;
   });
@@ -173,7 +173,7 @@ export function fetchHederaSupply(): Promise<Observation<HederaSupply>> {
       ? {
           value,
           source: 'Hedera Mirror Node',
-          note: 'Hedera network supply as reported by the public mirror node, in raw tinybar exactly as served (1 HBAR = 100,000,000 tinybar; no conversion applied here). Missing fields are UNKNOWN, never zero.',
+          note: 'Hedera network supply as reported by the public mirror node, in raw tinybar exactly as served (1 HBAR = 100,000,000 tinybar; no conversion applied here).',
         }
       : null;
   });
@@ -236,7 +236,7 @@ export function fetchGleifSearch(query = 'Coinbase'): Promise<Observation<GleifS
       ? {
           value,
           source: 'GLEIF',
-          note: 'Legal entities GLEIF reports for the name — an LEI is an identity anchor with provenance, not a verification of any MTI6 record. Street addresses are not carried. Missing fields are UNKNOWN, never zero.',
+          note: 'Legal entities GLEIF reports for the name — an LEI is an identity anchor with provenance, not a verification of any MTI6 record.',
         }
       : null;
   });
@@ -358,7 +358,7 @@ export function fetchNextHolidays(countryCode = 'US'): Promise<Observation<NextH
       ? {
           value,
           source: 'Nager.Date',
-          note: 'Upcoming public holidays Nager.Date reports for the country — planning context only, not an official gazette. Missing fields are UNKNOWN.',
+          note: 'Upcoming public holidays Nager.Date reports for the country — planning context only, not an official gazette.',
         }
       : null;
   });
@@ -406,7 +406,7 @@ export function fetchWikidataSearch(query = 'bitcoin'): Promise<Observation<Wiki
       ? {
           value,
           source: 'Wikidata',
-          note: 'Wikidata entities matching the topic — a QID is an identity anchor with provenance only; it never promotes an MTI6 record to VERIFIED. Missing fields are UNKNOWN.',
+          note: 'Wikidata entities matching the topic — a QID is an identity anchor with provenance only; it never promotes an MTI6 record to VERIFIED.',
         }
       : null;
   });

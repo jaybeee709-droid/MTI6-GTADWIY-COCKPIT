@@ -46,7 +46,7 @@ export function fetchMiningLive(): Promise<Observation<MiningRow[]>> {
       ? {
           value: rows,
           source: answered.join(' + '),
-          note: 'Keyless public read-only mining observation at fetch time. Network rewards are not owner income; profitability not computed (costs UNKNOWN).',
+          note: 'Keyless public read-only mining observation at fetch time.',
         }
       : null;
   });

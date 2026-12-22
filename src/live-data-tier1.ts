@@ -179,7 +179,7 @@ export function fetchAirQuality(lat: number, lon: number): Promise<Observation<A
     );
     const value = parseAirQuality(raw);
     return value
-      ? { value, source: 'Open-Meteo Air Quality (CAMS)', note: 'Modelled air quality (Copernicus CAMS via Open-Meteo), not a local sensor reading. Missing fields are UNKNOWN, never zero.' }
+      ? { value, source: 'Open-Meteo Air Quality (CAMS)', note: 'Modelled air quality (Copernicus CAMS via Open-Meteo), not a local sensor reading.' }
       : null;
   });
 }
@@ -222,7 +222,7 @@ export function fetchMarine(lat: number, lon: number): Promise<Observation<Marin
     );
     const value = parseMarine(raw);
     return value
-      ? { value, source: 'Open-Meteo Marine', note: 'Modelled marine conditions at the returned grid point, not a buoy measurement. Not for navigation. Missing fields are UNKNOWN, never zero.' }
+      ? { value, source: 'Open-Meteo Marine', note: 'Modelled marine conditions at the returned grid point, not a buoy measurement.' }
       : null;
   });
 }
@@ -269,7 +269,7 @@ export function fetchFlood(lat: number, lon: number): Promise<Observation<FloodF
     );
     const value = parseFlood(raw);
     return value
-      ? { value, source: 'Open-Meteo Flood (GloFAS)', note: 'Modelled river-discharge forecast (Copernicus GloFAS via Open-Meteo), not a gauge measurement and not a flood warning. Missing values are UNKNOWN, never zero.' }
+      ? { value, source: 'Open-Meteo Flood (GloFAS)', note: 'Modelled river-discharge forecast (Copernicus GloFAS via Open-Meteo), not a gauge measurement and not a flood warning.' }
       : null;
   });
 }
@@ -354,7 +354,7 @@ export function fetchEonetEvents(limit = 25): Promise<Observation<EonetEvent[]>>
     const value = parseEonetEvents(raw);
     // Answered-but-empty is a value (see header), not null.
     return value
-      ? { value, source: 'NASA EONET', note: 'Curated open natural events (NASA EONET v3). Event position/magnitude are as reported by the named sources; missing fields are UNKNOWN, never zero.' }
+      ? { value, source: 'NASA EONET', note: 'Curated open natural events (NASA EONET v3).' }
       : null;
   });
 }
@@ -418,7 +418,7 @@ export function fetchBlockchairStats(
     const raw = await fetchJson(`https://api.blockchair.com/${chain}/stats`);
     const value = parseBlockchairStats(chain, raw);
     return value
-      ? { value, source: 'Blockchair', note: 'Chain statistics as reported by Blockchair (read-only observation; no broadcast). Missing fields are UNKNOWN, never zero.' }
+      ? { value, source: 'Blockchair', note: 'Chain statistics as reported by Blockchair (read-only observation; no broadcast).' }
       : null;
   });
 }
