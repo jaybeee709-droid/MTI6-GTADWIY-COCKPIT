@@ -105,7 +105,7 @@ export function wave57Census(input: Wave57Input = {}): Wave57Census {
       worldmap: w43.worldMap.rowsTotal,
     },
     violations,
-    note: 'Census only: mobile parity 25/25 structure with MEASURED_LIVE 0 and Galaxy device proof UNMEASURED (restart claim blocked, owner session owed), Crypto World 58 partitions exact with gaps NOT_RECORDED and execution DISABLED 58/58, World Map route globe partitions exactly once with none live and absent input null. Totals per surface, never summed. Execution DISABLED.',
+    note: 'Census only: mobile parity 25/25 structure with MEASURED_LIVE 0 and Galaxy device proof UNMEASURED (restart claim blocked, owner session owed), Crypto World 58 partitions exact with gaps NOT_RECORDED and execution DISABLED 58/58, World Map route globe partitions exactly once with none live and absent input null.',
   };
 }
 

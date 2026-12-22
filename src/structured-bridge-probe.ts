@@ -88,7 +88,7 @@ export async function reprobeStructuredBridge(
   if (!bridge || bridge.bridgeState !== 'REGISTRY_RECORDED_PROBED_NOT_MOUNTED' || !endpoints) {
     return {
       workspaceId, state: 'NOT_RECORDED', probedAt, endpoints: [],
-      note: 'No registry-recorded probe for this workspace; nothing fetched. Draft and gated bridges are never probed.',
+      note: 'No registry-recorded probe for this workspace; nothing fetched.',
       execution: 'DISABLED',
     };
   }

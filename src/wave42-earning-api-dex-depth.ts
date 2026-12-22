@@ -193,7 +193,7 @@ export function dexIntelDepth13Packet(
     },
     canExecuteProofs: depth12.canExecuteProofs.length,
     violations,
-    note: 'Depth-13 evidence packet only: depth-12 and depth-11 packets carried whole and checked for flip agreement (DEX58 53+2+3+0=58 preserved inside them or drift flagged), parked seats flagged with rulings owed and zero flips applied, every touched execution surface enumerated with canExecute false. No execution, no numeric returns, no recommendation.',
+    note: 'Depth-13 evidence packet only: depth-12 and depth-11 packets carried whole and checked for flip agreement (DEX58 53+2+3+0=58 preserved inside them or drift flagged), parked seats flagged with rulings owed and zero flips applied, every touched execution surface enumerated with canExecute false.',
   };
 }
 

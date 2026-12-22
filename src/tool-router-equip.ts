@@ -86,8 +86,7 @@ const SEAM_TOOLS: SeamToolDef[] = [
       id: "market-data-read",
       classId: "market-data",
       name: "Market Data Read",
-      description:
-        "Governed price/market reads through the live-data seams (DefiLlama, price legs). Read-only observations with provenance and freshness; never a trade, never a fabricated figure.",
+      description: "Governed price/market reads through the live-data seams (DefiLlama, price legs).",
       capabilities: ["read", "prices", "markets"],
       accessKinds: ["READ", "NON_FINANCIAL"],
       permissionRequirement: "READ_ONLY",
@@ -111,8 +110,7 @@ const SEAM_TOOLS: SeamToolDef[] = [
       id: "dex58-live-read",
       classId: "market-data",
       name: "DEX58 Live Read",
-      description:
-        "Read legs of the 53 live-leg DEX58 screens (opportunities via DefiLlama yields/dex-volumes, risk via GoPlus contract dimensions). Observation only: candidate-quote and execution legs are NOT_CONNECTED; pipeline caps at PREPARED.",
+      description: "Read legs of the 53 live-leg DEX58 screens (opportunities via DefiLlama yields/dex-volumes, risk via GoPlus contract dimensions).",
       capabilities: ["read", "opportunities", "risk-dimensions"],
       accessKinds: ["READ", "NON_FINANCIAL"],
       permissionRequirement: "READ_ONLY",
@@ -136,8 +134,7 @@ const SEAM_TOOLS: SeamToolDef[] = [
       id: "api-panel-read",
       classId: "web",
       name: "API Panel Read",
-      description:
-        "Keyless public API panel reads (84 providers) through the registry. Keyed seams stay NOT_CONNECTED until the owner places keys; no key fetching, no sign-ups by bots.",
+      description: "Keyless public API panel reads (84 providers) through the registry.",
       capabilities: ["read", "public-api"],
       accessKinds: ["READ", "NETWORK", "EXTERNAL"],
       permissionRequirement: "ASSISTED",
@@ -161,8 +158,7 @@ const SEAM_TOOLS: SeamToolDef[] = [
       id: "earnings-discovery",
       classId: "market-data",
       name: "Earnings Discovery",
-      description:
-        "Earnings discovery pipeline seams (23) and vault/ventures records. Discovery and preparation only; no live earnings claim, no fabricated yield, PREPARED is terminal.",
+      description: "Earnings discovery pipeline seams (23) and vault/ventures records.",
       capabilities: ["discover", "prepare"],
       accessKinds: ["READ", "NON_FINANCIAL"],
       permissionRequirement: "READ_ONLY",
@@ -186,8 +182,7 @@ const SEAM_TOOLS: SeamToolDef[] = [
       id: "wallet-watch-read",
       classId: "wallet-data",
       name: "Wallet Watch Read",
-      description:
-        "Watch-only wallet reads (balances, allowances, NFT ownership, accounting) for an owner-registered public address. Ships NOT_CONNECTED; no signing, no connection by bots, CAN_EXECUTE=false.",
+      description: "Watch-only wallet reads (balances, allowances, NFT ownership, accounting) for an owner-registered public address.",
       capabilities: ["read", "balances", "allowances", "nft-ownership"],
       accessKinds: ["READ", "SENSITIVE"],
       permissionRequirement: "READ_ONLY",
@@ -211,8 +206,7 @@ const SEAM_TOOLS: SeamToolDef[] = [
       id: "rpc-network-read",
       classId: "rpc-network",
       name: "RPC Network Read",
-      description:
-        "Blockchain RPC reads through the proxy-primary/direct-fallback seam. Reads only; no contract writes, no signing.",
+      description: "Blockchain RPC reads through the proxy-primary/direct-fallback seam.",
       capabilities: ["read", "chain-state"],
       accessKinds: ["READ", "NETWORK", "EXTERNAL"],
       permissionRequirement: "ASSISTED",
@@ -236,8 +230,7 @@ const SEAM_TOOLS: SeamToolDef[] = [
       id: "security-scan-read",
       classId: "security",
       name: "Security Scan Read",
-      description:
-        "Angel security model reads: evidence-gated alert state, prepare-only remediations. Threat knowledge never becomes transactional; Globe red only for verified active alerts.",
+      description: "Angel security model reads: evidence-gated alert state, prepare-only remediations.",
       capabilities: ["read", "alert-state", "prepare-remediation"],
       accessKinds: ["READ", "SENSITIVE"],
       permissionRequirement: "ASSISTED",
@@ -261,8 +254,7 @@ const SEAM_TOOLS: SeamToolDef[] = [
       id: "earnings-live-read",
       classId: "market-data",
       name: "Earnings Live Read",
-      description:
-        "Earnings-live keyless source reads (8 sources in src/earnings-live.ts). Registered 2026-12-15 alignment P0 so the router can see/grant/deny this seam; fetch path enforcement wiring remains open, grant null, disabled.",
+      description: "Earnings-live keyless source reads (8 sources in src/earnings-live.ts).",
       capabilities: ["read", "listings"],
       accessKinds: ["READ", "NON_FINANCIAL"],
       permissionRequirement: "READ_ONLY",
@@ -282,8 +274,7 @@ const SEAM_TOOLS: SeamToolDef[] = [
       id: "globe-read",
       classId: "web",
       name: "Globe Read",
-      description:
-        "World Engine / globe source reads (alerts, layers, infrastructure). Registered 2026-12-15 alignment P0; community evidence never lights verified pins; grant null, disabled.",
+      description: "World Engine / globe source reads (alerts, layers, infrastructure).",
       capabilities: ["read", "globe-layers", "alerts"],
       accessKinds: ["READ", "NETWORK", "EXTERNAL"],
       permissionRequirement: "ASSISTED",

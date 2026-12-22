@@ -56,7 +56,7 @@ export function recoverInterruptedTasks(tasks: WorkerTask[], kinds: RuntimeKindM
   let current = tasks; const recovered: string[] = [];
   for (const task of tasks) {
     if (task.state === 'ACTIVE' && kinds[task.id] && !runningIds.includes(task.id)) {
-      const r = transitionTask(current, task.id, 'PAUSED', { note: 'STAR Workbench recovery: page reload/close interrupted this page-open run; execution did not continue. Re-queue deliberately to run again.' });
+      const r = transitionTask(current, task.id, 'PAUSED', { note: 'STAR Workbench recovery: page reload/close interrupted this page-open run; execution did not continue.' });
       if (!r.error) { current = r.tasks; recovered.push(task.id); }
     }
   }

@@ -73,8 +73,7 @@ const KNOWLEDGE_TOOLS: ToolInput[] = [
     id: "encyclopedia-read",
     classId: "knowledge",
     name: "Encyclopedia Read",
-    description:
-      "Reads encyclopedia records through the Knowledge Layer gate (by id, children, title search). Read-only: never writes, never executes, never invents a figure. The gate — not this tool — decides whether the actor may read.",
+    description: "Reads encyclopedia records through the Knowledge Layer gate (by id, children, title search).",
     capabilities: ["read", "byId", "children", "searchTitle"],
     accessKinds: ["READ", "NON_FINANCIAL"],
     permissionRequirement: "READ_ONLY",
@@ -88,8 +87,7 @@ const KNOWLEDGE_TOOLS: ToolInput[] = [
     id: "world-engine-read",
     classId: "knowledge",
     name: "World Engine Read",
-    description:
-      "Reads World Engine nodes, relationships, and stats through the Knowledge Layer gate. Frozen-run only in v1. Read-only: never writes, never executes, never invents a figure.",
+    description: "Reads World Engine nodes, relationships, and stats through the Knowledge Layer gate.",
     capabilities: ["read", "node", "related", "stats"],
     accessKinds: ["READ", "NON_FINANCIAL"],
     permissionRequirement: "READ_ONLY",
@@ -103,8 +101,7 @@ const KNOWLEDGE_TOOLS: ToolInput[] = [
     id: "search",
     classId: "knowledge",
     name: "Search",
-    description:
-      "Search across navigation and recall surfaces through the Knowledge Layer gate. Navigation/recall only: the web surface is not a bot tool — it returns a link for the owner to open in a real browser tab, and is never granted to a bot. Read-only: never writes, never executes.",
+    description: "Search across navigation and recall surfaces through the Knowledge Layer gate.",
     capabilities: ["search", "navigation", "recall"],
     accessKinds: ["READ", "NON_FINANCIAL"],
     permissionRequirement: "READ_ONLY",
@@ -118,8 +115,7 @@ const KNOWLEDGE_TOOLS: ToolInput[] = [
     id: "knowledge-layer-query",
     classId: "knowledge",
     name: "Knowledge Layer Query",
-    description:
-      "The governed entry point itself (knowledgeRead / knowledgeReadSync): demanding a decision on K4 demands a decision before any Knowledge Layer read. Read-only: never writes, never executes; the KL gate remains the only enforcer for the read itself.",
+    description: "The governed entry point itself (knowledgeRead / knowledgeReadSync): demanding a decision on K4 demands a decision before any Knowledge Layer read.",
     capabilities: ["query", "read"],
     accessKinds: ["READ", "NON_FINANCIAL"],
     permissionRequirement: "READ_ONLY",
@@ -132,8 +128,7 @@ const KNOWLEDGE_TOOLS: ToolInput[] = [
     id: "relationship-lookup",
     classId: "knowledge",
     name: "Relationship Lookup",
-    description:
-      "Looks up World Engine relationships (graph neighbours) through the Knowledge Layer gate. World Engine half only: the dex/bridge/pool-vault candidate registries are ungated executor-internal stores and are NOT covered by this registration. Read-only: never writes, never executes.",
+    description: "Looks up World Engine relationships (graph neighbours) through the Knowledge Layer gate.",
     capabilities: ["read", "related"],
     accessKinds: ["READ", "NON_FINANCIAL"],
     permissionRequirement: "READ_ONLY",
@@ -147,8 +142,7 @@ const KNOWLEDGE_TOOLS: ToolInput[] = [
     id: "reference-resolution",
     classId: "knowledge",
     name: "Reference Resolution",
-    description:
-      "Resolves recorded references to titles through the Knowledge Layer gate (steps 1–2, KL-gated). Steps 3–4 (mission/task store reads) are ungated today — this registration covers the tool but does not close that gap (ownership amendment pending). Read-only: never writes, never executes.",
+    description: "Resolves recorded references to titles through the Knowledge Layer gate (steps 1–2, KL-gated).",
     capabilities: ["read", "resolveRefs"],
     accessKinds: ["READ", "NON_FINANCIAL"],
     permissionRequirement: "READ_ONLY",

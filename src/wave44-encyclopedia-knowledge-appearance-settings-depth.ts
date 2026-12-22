@@ -167,7 +167,7 @@ export function wave44Verdict(input: Wave44Input = {}): Wave44Verdict {
       absentInputFailsClosed: absentFailsClosed,
     },
     violations,
-    note: 'Depth verdict only: encyclopedia structure audited from supplied rows with truth UNVERIFIED and F2-OPEN-1 flagged untouched, knowledge gate never allows financial/settings and STAR creates no canonical truth, appearance is look-only, Owner Lock fails closed while Screen Lock never authenticates. Execution DISABLED, runtime NOT_ACTIVATED.',
+    note: 'Depth verdict only: encyclopedia structure audited from supplied rows with truth UNVERIFIED and F2-OPEN-1 flagged untouched, knowledge gate never allows financial/settings and STAR creates no canonical truth, appearance is look-only, Owner Lock fails closed while Screen Lock never authenticates.',
   };
 }
 

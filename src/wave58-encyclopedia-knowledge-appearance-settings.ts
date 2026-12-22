@@ -112,7 +112,7 @@ export function wave58Census(input: Wave58Input = {}): Wave58Census {
       settings30Combos: w52 ? w52.settings30.combos : null,
     },
     violations,
-    note: 'Census only: encyclopedia truth UNVERIFIED with F2-OPEN-1 flagged untouched, knowledge gate never allows financial/settings and STAR creates no canonical truth (Manasseh/Dan flag only), appearance look-only with forbidden keys dropped and no media bytes, Owner Lock fails closed while Screen Lock never authenticates. Execution DISABLED, runtime NOT_ACTIVATED.',
+    note: 'Census only: encyclopedia truth UNVERIFIED with F2-OPEN-1 flagged untouched, knowledge gate never allows financial/settings and STAR creates no canonical truth (Manasseh/Dan flag only), appearance look-only with forbidden keys dropped and no media bytes, Owner Lock fails closed while Screen Lock never authenticates.',
   };
 }
 

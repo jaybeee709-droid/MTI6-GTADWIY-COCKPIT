@@ -129,7 +129,7 @@ export function wave43Verdict(input: Wave43Input = {}): Wave43Verdict {
     },
     worldMap,
     violations,
-    note: 'Cross-surface depth verdict only: mobile parity 25/25 is structure with MEASURED_LIVE 0 and device proof UNMEASURED, Crypto World 58 matrix/gap partitions exact with gaps NOT_RECORDED, World Map rows/layers partition exactly once with none live. Execution DISABLED, canExecute false.',
+    note: 'Cross-surface depth verdict only: mobile parity 25/25 is structure with MEASURED_LIVE 0 and device proof UNMEASURED, Crypto World 58 matrix/gap partitions exact with gaps NOT_RECORDED, World Map rows/layers partition exactly once with none live.',
   };
 }
 

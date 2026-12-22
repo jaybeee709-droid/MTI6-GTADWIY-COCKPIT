@@ -179,7 +179,7 @@ export function dexIntelDepth15Packet(
     },
     canExecuteProofs: depth14.canExecuteProofs.length,
     violations,
-    note: 'Depth-15 evidence packet only: depth-14 and depth-13 packets carried whole and checked for flip agreement (DEX58 partition preserved inside them or drift flagged), parked seats flagged with rulings owed and zero flips applied, absent ladder/liquidity input stays NO_LADDER_SUPPLIED/NO_INPUT_SUPPLIED never zero. No execution, no numeric returns, no recommendation.',
+    note: 'Depth-15 evidence packet only: depth-14 and depth-13 packets carried whole and checked for flip agreement (DEX58 partition preserved inside them or drift flagged), parked seats flagged with rulings owed and zero flips applied, absent ladder/liquidity input stays NO_LADDER_SUPPLIED/NO_INPUT_SUPPLIED never zero.',
   };
 }
 

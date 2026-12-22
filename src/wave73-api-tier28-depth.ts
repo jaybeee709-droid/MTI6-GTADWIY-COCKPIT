@@ -44,7 +44,7 @@ export function tier28Verdict(): Tier28Verdict {
     docsUnverified: TIER28_CANDIDATES.every((c) => c.verificationState === 'UNVERIFIED'),
     preview: TIER28_COUNT_PREVIEW,
     violations,
-    note: 'Tier 28 is a NOT_CONNECTED UNVERIFIED hunt catalog outside the 84+7 panel (KEY STORED != CONNECTED, health UNMEASURED, limits UNKNOWN, DeepSeek excluded). Wiring needs a future authorized wave: docs verify, keyless probe (429 hard stop), governed fetcher+parser, panel leg, derived counts in the same commit. Execution DISABLED.',
+    note: 'Tier 28 is a NOT_CONNECTED UNVERIFIED hunt catalog outside the 84+7 panel (KEY STORED != CONNECTED, health UNMEASURED, limits UNKNOWN, DeepSeek excluded).',
   };
 }
 

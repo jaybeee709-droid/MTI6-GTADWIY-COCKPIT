@@ -120,7 +120,7 @@ export const PLACE_INFO_SOURCES=[
  {id:'osm-poi',label:'Shops & places (OSM)',auth:'KEYLESS',
   note:'',
   url:(_p:ApproachPlace)=>'https://overpass-api.de/api/interpreter'},
- {id:'census-acs',label:'Population & income',auth:'KEYLESS',
+ {id:'census-acs',label:'Population & income (free key, owner tap)',auth:'KEY_REQUIRED',
   note:'',
   url:(_p:ApproachPlace)=>'https://api.census.gov/data/2023/acs/acs5'},
  {id:'nws',label:'Official alerts (US)',auth:'KEYLESS',
