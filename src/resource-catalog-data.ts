@@ -626,8 +626,8 @@ export const RESOURCE_PROVIDERS: ResourceProvider[] = [
   "stage": "DISCOVERED",
   "costState": "UNKNOWN",
   "credentialState": "UNKNOWN",
-  "ownerApprovalState": "NOT_REQUESTED",
-  "fallbackRole": "CANDIDATE (a family of per-jurisdiction candidates — each member must be researched and governed individually before any activation; 511NY-specific API/key facts are UNVERIFIED in the sources)"
+  "ownerApprovalState": "PENDING",
+  "fallbackRole": "CANDIDATE (a family of per-jurisdiction candidates — each member must be researched and governed individually before any activation; 511NY-specific API/key facts are UNVERIFIED in the sources) 511NY submitted — do not re-apply; BLOCKED until approved."
  },
  {
   "id": "resource-public-webcam-networks",

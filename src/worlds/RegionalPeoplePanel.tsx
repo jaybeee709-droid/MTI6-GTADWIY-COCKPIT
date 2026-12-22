@@ -119,7 +119,7 @@ export function RegionalPeoplePanel(){
      Talk: {p.talk} · Car: {p.car} · Phone: {p.phone} · “{p.greeting}”
      <span role="button" tabIndex={0} style={{display:'inline-block',marginLeft:8,
        padding:'10px 14px',borderRadius:999,background:'#8B5CFF',color:'#fff'}}
-       onClick={e=>{e.stopPropagation();speak(i);}}>🔊 HEAR GREETING</span>
+       onClick={e=>{e.stopPropagation();speak(i);}} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();speak(i);}}}>🔊 HEAR GREETING</span>
     </span>}
    </button>)}
   </div>

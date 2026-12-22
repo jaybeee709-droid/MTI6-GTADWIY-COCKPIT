@@ -118,7 +118,7 @@ export const UltraHdEarthPanel:React.FC=()=>{
   <div style={row}><B on={gps} label="🧭 GPS MAP" fn={()=>setGps(!gps)}/></div>
   {gps&&<article style={{...card,borderWidth:3,display:'grid',gap:10,background:'#050505',color:'#eaf6ff'}}>
    <strong style={{fontSize:24,textAlign:'center',color:'#00B7FF'}}>{hoverName(pin,[pin])}</strong>
-   <div role="button" aria-label="GPS map tap to pin" tabIndex={0} style={{minHeight:260,borderRadius:12,background:'linear-gradient(135deg,#06283d,#0a4d2e 55%,#123)',position:'relative',cursor:'crosshair'}}
+   <div role="button" aria-label="GPS map tap to pin, arrow keys move pin" tabIndex={0} onKeyDown={e=>{const d=e.shiftKey?10:1,k=e.key;if(k.startsWith('Arrow')){e.preventDefault();setPin({...pin,lat:Math.max(-85,Math.min(85,pin.lat+(k==='ArrowUp'?d:k==='ArrowDown'?-d:0))),lon:Math.max(-180,Math.min(180,pin.lon+(k==='ArrowRight'?d:k==='ArrowLeft'?-d:0)))})}}} style={{minHeight:260,borderRadius:12,background:'linear-gradient(135deg,#06283d,#0a4d2e 55%,#123)',position:'relative',cursor:'crosshair'}}
     onClick={e=>{const r=(e.currentTarget as HTMLDivElement).getBoundingClientRect();const lon=-180+360*(e.clientX-r.left)/r.width;const lat=85-170*(e.clientY-r.top)/r.height;setPin({...pin,lat,lon,name:'NO_DATA — resolving…'});}}>
     <span style={{position:'absolute',left:`${(pin.lon+180)/360*100}%`,top:`${(85-pin.lat)/170*100}%`,fontSize:34,color:pin.color,transform:'translate(-50%,-100%)'}}>📍</span>
     <span style={{position:'absolute',bottom:8,left:8,fontSize:15}}>Tap/drag pin · {pin.lat.toFixed(3)},{pin.lon.toFixed(3)} · {pin.assignee}</span></div>

@@ -151,7 +151,7 @@ export const PAWNS_GALAXY_A14 = {
   device: 'Galaxy A14 (base model recorded in this repo as 4 GB RAM)',
   points: [
     'Recorded platforms are Android / iOS, so the A14 can run it as an app; active time is required — this is not a passive background earner by the recorded row.',
-    'Battery, data and storage impact amounts are NOT RECORDED in MTI6 — UNKNOWN, never assumed zero. Stop if the phone slows.',
+    'Impact NOT RECORDED — UNKNOWN, never zero.',
     'Install only from official stores/site yourself and check the publisher — a lookalike listing or a sent link is a stop signal. Bots never install, sign up, or play.',
     'Never buy hardware or anything to earn faster, and never enter a password, ID document, card, or seed phrase into MTI6 or chat to "connect" or "unlock" anything.',
   ],
@@ -179,8 +179,8 @@ export const PAWNS_QUEST_STEPS: QuestStep[] = [
 export const PAWNS_EVIDENCE_PATH = [
   'Same append-only venture-evidence ledger as walkthroughs #1-#10 (mti6_venture_evidence_v1, localStorage; IndexedDB stays v3, no new store), subjectId pawns only — other subjects never leak into this quest.',
   'Record in order: PLAYBOOK_READ → PAYOUT_MODE_RECORDED (PAYPAL, BANK or GIFT_CARD — the recorded routes with a ledger mode; Venmo/BTC recorded-only, never selectable) → JOIN_CONFIRMED (owner-joined, no deposit, no spend-to-earn) → SETUP_ATTESTED (terms screenshotted, time line set by owner) → BALANCE_SNAPSHOT (amount or UNKNOWN, time noted) → PAYOUT_RECEIVED (known amount + destination kind verifies; UNKNOWN amount never verifies).',
-  'Corrections are new records (CORRECTION / PAYOUT_MODE_CHANGED), originals stay visible; SKIPPED needs a reason, STOPPED records a stop-rule exit. Secret-shaped notes are refused by the ledger validator; card codes, wallet addresses, ID details and account details never enter MTI6.',
-  'Mobile parity reads the same registry and shows UNKNOWN/NO_DATA until evidence is recorded on web — mobile never invents progress. Observation-only: no live seam, NOT_CONNECTED.',
+  'Corrections are new records; SKIPPED needs a reason; secret-shaped notes refused; codes/ID never enter MTI6.',
+  'Mobile parity: UNKNOWN/NO_DATA until evidence recorded. NOT_CONNECTED.',
 ] as const;
 
 // ------------------------------------------------ risks (labelled honestly)
@@ -216,7 +216,7 @@ export const PAWNS_INTEL = {
     mission: 'Research Pawns.app terms/minimums, prepare owner join card, record first payout evidence. Prepare-only; never play, pay, or deposit.',
   },
   nextOwnerStep: intel?.nextOwnerStep
-    ?? 'Owner reviews prepared card and joins himself if he chooses; bots never sign up.',
+    ?? 'Owner joins himself; bots never sign up.',
   seams: intel?.seams ?? { recorded: 'RECORDED' as const, live: 'NOT_CONNECTED' as const },
   capitalStage: seedStage
     ? { stage: seedStage.stage, id: seedStage.id, title: seedStage.title,

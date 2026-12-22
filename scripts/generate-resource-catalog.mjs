@@ -22,6 +22,10 @@ if (!seeds || !Array.isArray(seeds.candidates) || !Array.isArray(seeds.gaps)) {
   throw new Error('js/data/resource-seeds.js: ResourceSeeds {candidates, gaps} not found');
 }
 
+/* Dated live-status overrides (seed frozen Nov 16): 511NY application
+ * submitted Dec 2026, manual review — do not re-apply. */
+const OVERRIDES = { 'resource-dot-511-traffic-feeds': { ownerApprovalState: 'PENDING',
+  note: ' 511NY submitted — do not re-apply; BLOCKED until approved.' } };
 const providers = seeds.candidates.map((r) => ({
   id: r.id,
   name: r.name,
@@ -32,8 +36,8 @@ const providers = seeds.candidates.map((r) => ({
   stage: r.pipelineStage,
   costState: r.freeState,
   credentialState: r.credentialState,
-  ownerApprovalState: r.ownerApprovalState,
-  fallbackRole: typeof r.fallbackRole === 'string' ? r.fallbackRole : null,
+  ownerApprovalState: OVERRIDES[r.id]?.ownerApprovalState ?? r.ownerApprovalState,
+  fallbackRole: typeof r.fallbackRole === 'string' ? r.fallbackRole + (OVERRIDES[r.id]?.note ?? '') : null,
 }));
 
 const gaps = seeds.gaps.map((g) => ({

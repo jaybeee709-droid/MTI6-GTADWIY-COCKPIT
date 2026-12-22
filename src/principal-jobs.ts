@@ -98,6 +98,7 @@ const SERVER_APIS: string[] = [
   'Public RPC (Solana/Ethereum/Base)', 'CoinGecko (server, keyed when configured)',
 ];
 
+const RN='No fixed role in code — all principals start UNASSIGNED; roles are owner-assigned from the closed list (principal-assignments.ts).';
 const ROUTED_WORK: string =
   'Receives role-routed Bot Work Queue orders when the owner assigns it a role — Money Radar verification orders route to the Yield role, decline reviews to Risk, capital-flow reviews to Analysis, and build-queue items assign the Builder role.';
 
@@ -106,8 +107,7 @@ const SCOUT_JOBS: PrincipalJob[] = [
     principalId: 'tribe-judah',
     principal: 'JUDAH',
     role: null,
-    roleNote:
-      'No fixed role in code — all principals start UNASSIGNED; roles are owner-assigned from the closed list (principal-assignments.ts).',
+    roleNote: RN,
     job: 'Scouts CoinGecko market prices and hunts Texas traffic-camera services.',
     whatItDoes: [
       'Harvests the seeded CoinGecko Markets source (PRICES) into the bounded RAW store via the governed web-harvest.',
@@ -122,8 +122,7 @@ const SCOUT_JOBS: PrincipalJob[] = [
     principalId: 'tribe-reuben',
     principal: 'REUBEN',
     role: null,
-    roleNote:
-      'No fixed role in code — all principals start UNASSIGNED; roles are owner-assigned from the closed list (principal-assignments.ts).',
+    roleNote: RN,
     job: 'Scouts the Coinbase ETH spot price and hunts Arizona traffic-camera services.',
     whatItDoes: [
       'Harvests the seeded Coinbase ETH Spot source (PRICES) into the bounded RAW store via the governed web-harvest.',
@@ -138,8 +137,7 @@ const SCOUT_JOBS: PrincipalJob[] = [
     principalId: 'tribe-gad',
     principal: 'GAD',
     role: null,
-    roleNote:
-      'No fixed role in code — all principals start UNASSIGNED; roles are owner-assigned from the closed list (principal-assignments.ts).',
+    roleNote: RN,
     job: 'Scouts the DefiLlama protocol index and hunts Pennsylvania traffic-camera services.',
     whatItDoes: [
       'Harvests the seeded DefiLlama Protocols source into the bounded RAW store via the governed web-harvest — the same index the DEX/Bridge/Pool/Vault scans classify.',
@@ -154,8 +152,7 @@ const SCOUT_JOBS: PrincipalJob[] = [
     principalId: 'tribe-asher',
     principal: 'ASHER',
     role: null,
-    roleNote:
-      'No fixed role in code — all principals start UNASSIGNED; roles are owner-assigned from the closed list (principal-assignments.ts).',
+    roleNote: RN,
     job: 'Scouts DefiLlama chain data and hunts Colorado traffic-camera services.',
     whatItDoes: [
       'Harvests the seeded DefiLlama Chains source into the bounded RAW store via the governed web-harvest.',
@@ -170,8 +167,7 @@ const SCOUT_JOBS: PrincipalJob[] = [
     principalId: 'tribe-naphtali',
     principal: 'NAPHTALI',
     role: null,
-    roleNote:
-      'No fixed role in code — all principals start UNASSIGNED; roles are owner-assigned from the closed list (principal-assignments.ts).',
+    roleNote: RN,
     job: 'Scouts DefiLlama stablecoin data.',
     whatItDoes: [
       'Harvests the seeded DefiLlama Stablecoins source (PRICES) into the bounded RAW store via the governed web-harvest.',
@@ -185,8 +181,7 @@ const SCOUT_JOBS: PrincipalJob[] = [
     principalId: 'tribe-manasseh',
     principal: 'MANASSEH',
     role: null,
-    roleNote:
-      'No fixed role in code — all principals start UNASSIGNED; roles are owner-assigned from the closed list (principal-assignments.ts).',
+    roleNote: RN,
     job: 'Scouts DefiLlama fee data.',
     whatItDoes: [
       'Harvests the seeded DefiLlama Fees source into the bounded RAW store via the governed web-harvest.',
@@ -200,8 +195,7 @@ const SCOUT_JOBS: PrincipalJob[] = [
     principalId: 'tribe-simeon',
     principal: 'SIMEON',
     role: null,
-    roleNote:
-      'No fixed role in code — all principals start UNASSIGNED; roles are owner-assigned from the closed list (principal-assignments.ts).',
+    roleNote: RN,
     job: 'Scouts Pendle fixed-yield markets on Ethereum.',
     whatItDoes: [
       'Harvests the seeded Pendle Markets ETH source (YIELDS) into the bounded RAW store via the governed web-harvest.',
@@ -215,8 +209,7 @@ const SCOUT_JOBS: PrincipalJob[] = [
     principalId: 'tribe-levi',
     principal: 'LEVI',
     role: null,
-    roleNote:
-      'No fixed role in code — all principals start UNASSIGNED; roles are owner-assigned from the closed list (principal-assignments.ts).',
+    roleNote: RN,
     job: 'Scouts Hacker News top stories.',
     whatItDoes: [
       'Harvests the seeded Hacker News Top Stories source (NEWS) into the bounded RAW store via the governed web-harvest.',
@@ -230,8 +223,7 @@ const SCOUT_JOBS: PrincipalJob[] = [
     principalId: 'tribe-issachar',
     principal: 'ISSACHAR',
     role: null,
-    roleNote:
-      'No fixed role in code — all principals start UNASSIGNED; roles are owner-assigned from the closed list (principal-assignments.ts).',
+    roleNote: RN,
     job: 'Scouts DefiLlama yield pools.',
     whatItDoes: [
       'Harvests the seeded DefiLlama Pools source (YIELDS) into the bounded RAW store via the governed web-harvest — the same yields feed Money Radar diffs against its baseline.',
@@ -245,8 +237,7 @@ const SCOUT_JOBS: PrincipalJob[] = [
     principalId: 'tribe-zebulun',
     principal: 'ZEBULUN',
     role: null,
-    roleNote:
-      'No fixed role in code — all principals start UNASSIGNED; roles are owner-assigned from the closed list (principal-assignments.ts).',
+    roleNote: RN,
     job: 'Scouts DexScreener pair data for ETH.',
     whatItDoes: [
       'Harvests the seeded DexScreener Search ETH source (PAIRS) into the bounded RAW store via the governed web-harvest.',
@@ -260,8 +251,7 @@ const SCOUT_JOBS: PrincipalJob[] = [
     principalId: 'tribe-joseph',
     principal: 'JOSEPH',
     role: null,
-    roleNote:
-      'No fixed role in code — all principals start UNASSIGNED; roles are owner-assigned from the closed list (principal-assignments.ts).',
+    roleNote: RN,
     job: 'Scouts the Fear & Greed Index.',
     whatItDoes: [
       'Harvests the seeded Fear & Greed Index source into the bounded RAW store via the governed web-harvest.',
@@ -275,8 +265,7 @@ const SCOUT_JOBS: PrincipalJob[] = [
     principalId: 'tribe-benjamin',
     principal: 'BENJAMIN',
     role: null,
-    roleNote:
-      'No fixed role in code — all principals start UNASSIGNED; roles are owner-assigned from the closed list (principal-assignments.ts).',
+    roleNote: RN,
     job: 'Scouts the Honeypot.is check for WETH.',
     whatItDoes: [
       'Harvests the seeded Honeypot.is WETH Check source into the bounded RAW store via the governed web-harvest — the same honeypot check that gates every Swap Desk handoff.',

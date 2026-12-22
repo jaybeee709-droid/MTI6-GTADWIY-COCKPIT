@@ -133,7 +133,7 @@ export const MICROSOFT_REWARDS_GALAXY_A14 = {
   device: 'Galaxy A14 (base model recorded in this repo as 4 GB RAM)',
   points: [
     'Recorded platforms are Edge / Bing / Xbox — no Android app is recorded, so phone-browser use on the A14 is UNVERIFIED and must be checked before any walkthrough.',
-    'Battery, data and storage impact amounts are NOT RECORDED in MTI6 — UNKNOWN, never assumed zero. Stop if the phone slows.',
+    'Impact NOT RECORDED — UNKNOWN, never zero.',
     'Enroll only on the official site yourself — a lookalike listing or a sent link is a stop signal. Bots never enroll, search, or redeem; automated searching is prohibited.',
     'Never buy hardware, subscriptions or anything to earn faster, and never enter a password, ID document, card, or seed phrase into MTI6 or chat to "connect" or "unlock" anything.',
   ],
@@ -161,8 +161,8 @@ export const MICROSOFT_REWARDS_QUEST_STEPS: QuestStep[] = [
 export const MICROSOFT_REWARDS_EVIDENCE_PATH = [
   'Same append-only venture-evidence ledger as earlier walkthroughs (mti6_venture_evidence_v1, localStorage; IndexedDB stays v3, no new store), subjectId microsoft-rewards only — other subjects never leak into this quest.',
   'Record in order: PLAYBOOK_READ -> PAYOUT_MODE_RECORDED (GIFT_CARD — the recorded route with a ledger mode; sweepstakes recorded-only, never selectable) -> JOIN_CONFIRMED (owner-enrolled, no deposit, no automated searching) -> SETUP_ATTESTED (terms screenshotted, time line set by owner) -> BALANCE_SNAPSHOT (points or UNKNOWN, time noted) -> PAYOUT_RECEIVED (known amount + store kind verifies; UNKNOWN amount never verifies).',
-  'Corrections are new records (CORRECTION / PAYOUT_MODE_CHANGED), originals stay visible; SKIPPED needs a reason, STOPPED records a stop-rule exit. Secret-shaped notes are refused by the ledger validator; card codes, account details and ID details never enter MTI6.',
-  'Mobile parity reads the same registry and shows UNKNOWN/NO_DATA until evidence is recorded on web — mobile never invents progress. Observation-only: no live seam, NOT_CONNECTED.',
+  'Corrections are new records; SKIPPED needs a reason; secret-shaped notes refused; codes/ID never enter MTI6.',
+  'Mobile parity: UNKNOWN/NO_DATA until evidence recorded. NOT_CONNECTED.',
 ] as const;
 
 // ------------------------------------------------ risks (labelled honestly)
@@ -198,7 +198,7 @@ export const MICROSOFT_REWARDS_INTEL = {
     mission: 'Research Microsoft Rewards terms/point costs, prepare owner enroll card, record first gift-card evidence. Prepare-only; never search, automate, pay, or deposit.',
   },
   nextOwnerStep: intel?.nextOwnerStep
-    ?? 'Owner reviews prepared card and joins himself if he chooses; bots never sign up.',
+    ?? 'Owner joins himself; bots never sign up.',
   seams: intel?.seams ?? { recorded: 'RECORDED' as const, live: 'NOT_CONNECTED' as const },
   capitalStage: seedStage
     ? { stage: seedStage.stage, id: seedStage.id, title: seedStage.title,

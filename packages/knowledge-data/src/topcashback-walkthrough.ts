@@ -113,7 +113,7 @@ export const TOPCASHBACK_GALAXY_A14 = {
   device: 'Galaxy A14 (base model recorded in this repo as 4 GB RAM)',
   points: [
     'Recorded platform is shown from the catalogue row; A14 performance is UNVERIFIED here — owner checks before any join.',
-    'Battery, data and storage impact amounts are NOT RECORDED — UNKNOWN, never assumed zero. Stop if the phone slows.',
+    'Impact NOT RECORDED — UNKNOWN, never zero.',
     'Use the official site yourself and check the domain — lookalike reward pages are a stop signal. Bots never sign up or claim.',
     'Never enter a password, ID, card, wallet address, or seed phrase into MTI6 or chat to "connect" or "unlock" anything.',
   ],
@@ -140,7 +140,7 @@ export const TOPCASHBACK_EVIDENCE_PATH = [
   'Same venture-evidence ledger as walkthroughs #1-#18 (mti6_venture_evidence_v1, localStorage; IndexedDB v3, no new store), subjectId topcashback only — other subjects never leak in.',
   'Record in order: PLAYBOOK_READ → PAYOUT_MODE_RECORDED → JOIN_CONFIRMED → SETUP_ATTESTED → BALANCE_SNAPSHOT → PAYOUT_RECEIVED (known amount + destination verifies; UNKNOWN never verifies).',
   'Corrections are new records; SKIPPED needs a reason; secret-shaped notes refused; codes/addresses/ID never enter MTI6.',
-  'Mobile parity reads the same registry, UNKNOWN/NO_DATA until evidence recorded — mobile never invents progress. NOT_CONNECTED.',
+  'Mobile parity: UNKNOWN/NO_DATA until evidence recorded. NOT_CONNECTED.',
 ] as const;
 
 export interface TopCashbackRisk { id: string; title: string; detail: string; label: string }
@@ -168,7 +168,7 @@ export const TOPCASHBACK_INTEL = {
     mission: 'Research TopCashback terms, prepare owner join card, record first payout evidence. Prepare-only; never join, install, shop, or claim.',
   },
   nextOwnerStep: intel?.nextOwnerStep
-    ?? 'Owner reviews prepared card and joins himself if he chooses; bots never sign up.',
+    ?? 'Owner joins himself; bots never sign up.',
   seams: intel?.seams ?? { recorded: 'RECORDED' as const, live: 'NOT_CONNECTED' as const },
   capitalStage: seedStage
     ? { stage: seedStage.stage, id: seedStage.id, title: seedStage.title,

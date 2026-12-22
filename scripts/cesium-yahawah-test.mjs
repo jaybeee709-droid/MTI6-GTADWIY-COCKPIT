@@ -50,7 +50,7 @@ check('rules: no offline google cache, ultra never auto, CAN_EXECUTE false',
   m.CESIUM_RULES.some(r=>r.includes('never cached')) && m.CESIUM_RULES.some(r=>r.includes('never auto-loads'))
   && m.CESIUM_YAHAWAH_CAN_EXECUTE===false && m.cesiumViolations().length===0);
 check('panel Yahawah entry/tier/GIBS/PiP, zero fetch',
-  panel.includes('YAHAWAH') && panel.includes('ENTRY_SLOTS') && panel.includes('QUALITY_TIERS')
+  panel.includes('YAHAWAH') && panel.includes('LiveTiles') && panel.includes('QUALITY_TIERS')
   && panel.includes('GIBS_CATALOG') && panel.includes('Bot command PiP') && fetchCalls===0);
 check('free provider layers 26, fallback ends NO_DATA, ion=one account',
   m.FREE_PROVIDER_LAYERS.length===26 && m.FREE_PROVIDER_LAYERS.every(l=>l.fallback.endsWith('NO_DATA'))

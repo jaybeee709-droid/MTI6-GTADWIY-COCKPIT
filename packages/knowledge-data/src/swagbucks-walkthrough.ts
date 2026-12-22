@@ -147,7 +147,7 @@ export const SWAGBUCKS_INTEL = {
     mission: 'Research Swagbucks terms/thresholds, prepare owner join card, record first payout evidence. Prepare-only.',
   },
   nextOwnerStep: intel?.nextOwnerStep
-    ?? 'Owner reviews prepared card and joins himself if he chooses; bots never sign up.',
+    ?? 'Owner joins himself; bots never sign up.',
   seams: intel?.seams ?? { recorded: 'RECORDED' as const, live: 'NOT_CONNECTED' as const },
   capitalStage: seedStage
     ? { stage: seedStage.stage, id: seedStage.id, title: seedStage.title,

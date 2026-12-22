@@ -16,7 +16,7 @@ export const CesiumGlobe:React.FC<{surface:string}>=({surface})=>{
  const [msg,setMsg]=useState('NOT_CONNECTED — tap OPEN (free)');
  useEffect(()=>()=>{g.current?.destroy();g.current=null;},[]);
  useEffect(()=>{const f=()=>{const m=loadQMode();setTier(m);if(g.current)applyTier(m,tok.trim());};
-  window.addEventListener('mti6-quality',f);return()=>window.removeEventListener('mti6-quality',f);});
+  window.addEventListener('mti6-quality',f);return()=>window.removeEventListener('mti6-quality',f);},[tok]);
  const open=async()=>{const s=loadEarth();
   if(g.current){g.current.flyTo(s.lat,s.lng,s.altKm);return;}
   if(busy.current)return;busy.current=true;
@@ -25,9 +25,10 @@ export const CesiumGlobe:React.FC<{surface:string}>=({surface})=>{
    await applyTier(tier,tok.trim());
   }catch{setMsg('NOT_CONNECTED — CDN unreachable, NO_DATA');}
   busy.current=false;};
- const applyTier=async(t:string,tk:string)=>{if(!g.current)return;
-  const m=await g.current.setTier(t,tk);setMsg(m);
-  if((t==='ULTRA_HD'||t==='CINEMATIC_8K')&&!m.includes('CONNECTED'))setTier('HD');};
+ const inflight=useRef('');
+ const applyTier=async(t:string,tk:string)=>{if(!g.current||inflight.current===t+tk)return;inflight.current=t+tk;
+  try{const m=await g.current.setTier(t,tk);setMsg(m);
+   if((t==='ULTRA_HD'||t==='CINEMATIC_8K')&&!m.includes('CONNECTED'))setTier('HD');}finally{inflight.current='';}};
  const pickTier=async(t:string)=>{setTier(t);saveQMode(t);await applyTier(t,tok.trim());};
  const runCmd=(raw:string)=>{const q=raw.toLowerCase();setCmd('');
   for(const t of['CINEMATIC_8K','ULTRA_HD','AUTO','CLEAR','HD'])

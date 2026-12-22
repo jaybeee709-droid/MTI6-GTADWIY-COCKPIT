@@ -3,18 +3,20 @@
  * No seed/private key ever; no address recorded; balances NO_DATA;
  * earnings proven none; execution DISABLED; canExecuteTransaction false.
  * Treasury separate from high-risk; STAR no unrestricted signing. */
+const N='Mapped provider only; verify support layer, licence, quota and dated live test before any LIVE claim.';
+const NP="No purchase/creation authorized by this record.";
 export type WalletAppStatus='ACCOUNT_EVIDENCE'|'RECOMMENDED_NOT_CREATED'|'PURCHASE_GATED'|'NOT_CONNECTED';
 export interface WalletApp{rank:number;id:string;app:string;responsibility:string;status:WalletAppStatus;execution:'DISABLED';earningsGuaranteed:false;note:string}
 export const WALLET_APPS:readonly WalletApp[]=[
  {rank:1,id:"metamask",app:"MetaMask",responsibility:"Ethereum and EVM ecosystem",status:"ACCOUNT_EVIDENCE",execution:'DISABLED',earningsGuaranteed:false,note:"Duplicate accounts separate per email; marketing is not an account."},
- {rank:2,id:"rabby",app:"Rabby Wallet",responsibility:"Advanced multichain EVM operations",status:"RECOMMENDED_NOT_CREATED",execution:'DISABLED',earningsGuaranteed:false,note:"No purchase/creation authorized by this record."},
- {rank:3,id:"phantom",app:"Phantom",responsibility:"Solana and supported multichain assets",status:"RECOMMENDED_NOT_CREATED",execution:'DISABLED',earningsGuaranteed:false,note:"No purchase/creation authorized by this record."},
+ {rank:2,id:"rabby",app:"Rabby Wallet",responsibility:"Advanced multichain EVM operations",status:"RECOMMENDED_NOT_CREATED",execution:'DISABLED',earningsGuaranteed:false,note:NP},
+ {rank:3,id:"phantom",app:"Phantom",responsibility:"Solana and supported multichain assets",status:"RECOMMENDED_NOT_CREATED",execution:'DISABLED',earningsGuaranteed:false,note:NP},
  {rank:4,id:"coinbase",app:"Coinbase Wallet",responsibility:"Coinbase ecosystem, Base and payments; follow current SDK naming",status:"ACCOUNT_EVIDENCE",execution:'DISABLED',earningsGuaranteed:false,note:"Duplicate accounts separate per email; marketing is not an account."},
- {rank:5,id:"xverse",app:"Xverse",responsibility:"Bitcoin, BTCFi, Ordinals, Runes",status:"RECOMMENDED_NOT_CREATED",execution:'DISABLED',earningsGuaranteed:false,note:"No purchase/creation authorized by this record."},
- {rank:6,id:"keplr",app:"Keplr",responsibility:"Cosmos, IBC, staking observation",status:"RECOMMENDED_NOT_CREATED",execution:'DISABLED',earningsGuaranteed:false,note:"No purchase/creation authorized by this record."},
- {rank:7,id:"slush",app:"Sui Wallet (Slush)",responsibility:"Sui ecosystem",status:"RECOMMENDED_NOT_CREATED",execution:'DISABLED',earningsGuaranteed:false,note:"No purchase/creation authorized by this record."},
- {rank:8,id:"ledger",app:"Ledger",responsibility:"Hardware-secured assets",status:"PURCHASE_GATED",execution:'DISABLED',earningsGuaranteed:false,note:"No purchase/creation authorized by this record."},
- {rank:9,id:"trezor",app:"Trezor",responsibility:"Independent hardware custody",status:"PURCHASE_GATED",execution:'DISABLED',earningsGuaranteed:false,note:"No purchase/creation authorized by this record."},
+ {rank:5,id:"xverse",app:"Xverse",responsibility:"Bitcoin, BTCFi, Ordinals, Runes",status:"RECOMMENDED_NOT_CREATED",execution:'DISABLED',earningsGuaranteed:false,note:NP},
+ {rank:6,id:"keplr",app:"Keplr",responsibility:"Cosmos, IBC, staking observation",status:"RECOMMENDED_NOT_CREATED",execution:'DISABLED',earningsGuaranteed:false,note:NP},
+ {rank:7,id:"slush",app:"Sui Wallet (Slush)",responsibility:"Sui ecosystem",status:"RECOMMENDED_NOT_CREATED",execution:'DISABLED',earningsGuaranteed:false,note:NP},
+ {rank:8,id:"ledger",app:"Ledger",responsibility:"Hardware-secured assets",status:"PURCHASE_GATED",execution:'DISABLED',earningsGuaranteed:false,note:NP},
+ {rank:9,id:"trezor",app:"Trezor",responsibility:"Independent hardware custody",status:"PURCHASE_GATED",execution:'DISABLED',earningsGuaranteed:false,note:NP},
  {rank:10,id:"safe",app:"Safe",responsibility:"Smart accounts, treasury and multisignature",status:"NOT_CONNECTED",execution:'DISABLED',earningsGuaranteed:false,note:"No Safe deployed; Daniel ruling first."},
 ];
 export interface AccountCategory{order:number;name:string;purpose:string;riskTier:'TREASURY'|'OPERATING'|'HIGH_RISK'|'COLLECTION';status:'RECORD_ONLY';execution:'DISABLED';separateFromTreasury:boolean}
@@ -37,36 +39,36 @@ export const ACCOUNT_CATEGORIES:readonly AccountCategory[]=[
  {order:16,name:"Experimental",purpose:"Restricted high-risk testing record",riskTier:"HIGH_RISK",status:'RECORD_ONLY',execution:'DISABLED',separateFromTreasury:true},
 ];
 export const CONNECTION_COMPONENTS=[
- {component:"Universal wallet connection",provider:"Reown AppKit",status:'NOT_CONNECTED' as const,execution:'DISABLED' as const,note:'Mapped provider only; verify support layer, licence, quota and dated live test before any LIVE claim.'},
- {component:"WalletConnect protocol",provider:"WalletConnect",status:'NOT_CONNECTED' as const,execution:'DISABLED' as const,note:'Mapped provider only; verify support layer, licence, quota and dated live test before any LIVE claim.'},
- {component:"EVM provider discovery",provider:"EIP-6963",status:'NOT_CONNECTED' as const,execution:'DISABLED' as const,note:'Mapped provider only; verify support layer, licence, quota and dated live test before any LIVE claim.'},
- {component:"EVM blockchain interaction",provider:"Viem (reads only)",status:'NOT_CONNECTED' as const,execution:'DISABLED' as const,note:'Mapped provider only; verify support layer, licence, quota and dated live test before any LIVE claim.'},
- {component:"MetaMask integration",provider:"MetaMask Connect",status:'NOT_CONNECTED' as const,execution:'DISABLED' as const,note:'Mapped provider only; verify support layer, licence, quota and dated live test before any LIVE claim.'},
- {component:"Solana wallet integration",provider:"Solana Wallet Standard",status:'NOT_CONNECTED' as const,execution:'DISABLED' as const,note:'Mapped provider only; verify support layer, licence, quota and dated live test before any LIVE claim.'},
- {component:"Bitcoin transaction signing",provider:"PSBT-compatible integrations (signing in wallet only)",status:'NOT_CONNECTED' as const,execution:'DISABLED' as const,note:'Mapped provider only; verify support layer, licence, quota and dated live test before any LIVE claim.'},
- {component:"Smart contract accounts",provider:"Safe",status:'NOT_CONNECTED' as const,execution:'DISABLED' as const,note:'Mapped provider only; verify support layer, licence, quota and dated live test before any LIVE claim.'},
- {component:"Base account integration",provider:"Coinbase Wallet SDK (current)",status:'NOT_CONNECTED' as const,execution:'DISABLED' as const,note:'Mapped provider only; verify support layer, licence, quota and dated live test before any LIVE claim.'},
+ {component:"Universal wallet connection",provider:"Reown AppKit",status:'NOT_CONNECTED' as const,execution:'DISABLED' as const,note:N},
+ {component:"WalletConnect protocol",provider:"WalletConnect",status:'NOT_CONNECTED' as const,execution:'DISABLED' as const,note:N},
+ {component:"EVM provider discovery",provider:"EIP-6963",status:'NOT_CONNECTED' as const,execution:'DISABLED' as const,note:N},
+ {component:"EVM blockchain interaction",provider:"Viem (reads only)",status:'NOT_CONNECTED' as const,execution:'DISABLED' as const,note:N},
+ {component:"MetaMask integration",provider:"MetaMask Connect",status:'NOT_CONNECTED' as const,execution:'DISABLED' as const,note:N},
+ {component:"Solana wallet integration",provider:"Solana Wallet Standard",status:'NOT_CONNECTED' as const,execution:'DISABLED' as const,note:N},
+ {component:"Bitcoin transaction signing",provider:"PSBT-compatible integrations (signing in wallet only)",status:'NOT_CONNECTED' as const,execution:'DISABLED' as const,note:N},
+ {component:"Smart contract accounts",provider:"Safe",status:'NOT_CONNECTED' as const,execution:'DISABLED' as const,note:N},
+ {component:"Base account integration",provider:"Coinbase Wallet SDK (current)",status:'NOT_CONNECTED' as const,execution:'DISABLED' as const,note:N},
 ] as const;
 export const INTELLIGENCE_COMPONENTS=[
- {component:"Multichain balance tracking",provider:"Alchemy",status:'NOT_CONNECTED' as const,execution:'DISABLED' as const,note:'Mapped provider only; verify support layer, licence, quota and dated live test before any LIVE claim.'},
- {component:"Blockchain RPC access",provider:"Alchemy",status:'NOT_CONNECTED' as const,execution:'DISABLED' as const,note:'Mapped provider only; verify support layer, licence, quota and dated live test before any LIVE claim.'},
- {component:"Independent RPC fallback",provider:"Approved secondary RPC providers",status:'NOT_CONNECTED' as const,execution:'DISABLED' as const,note:'Mapped provider only; verify support layer, licence, quota and dated live test before any LIVE claim.'},
- {component:"Price intelligence",provider:"Chainlink",status:'NOT_CONNECTED' as const,execution:'DISABLED' as const,note:'Mapped provider only; verify support layer, licence, quota and dated live test before any LIVE claim.'},
- {component:"Transaction history",provider:"Alchemy Portfolio APIs",status:'NOT_CONNECTED' as const,execution:'DISABLED' as const,note:'Mapped provider only; verify support layer, licence, quota and dated live test before any LIVE claim.'},
- {component:"Portfolio calculations",provider:"MTI6 Portfolio Engine",status:'NOT_CONNECTED' as const,execution:'DISABLED' as const,note:'Mapped provider only; verify support layer, licence, quota and dated live test before any LIVE claim.'},
- {component:"Earnings reconciliation",provider:"MTI6 Earnings Engine",status:'NOT_CONNECTED' as const,execution:'DISABLED' as const,note:'Mapped provider only; verify support layer, licence, quota and dated live test before any LIVE claim.'},
- {component:"Wallet verification",provider:"MTI6 Security Engine",status:'NOT_CONNECTED' as const,execution:'DISABLED' as const,note:'Mapped provider only; verify support layer, licence, quota and dated live test before any LIVE claim.'},
+ {component:"Multichain balance tracking",provider:"Alchemy",status:'NOT_CONNECTED' as const,execution:'DISABLED' as const,note:N},
+ {component:"Blockchain RPC access",provider:"Alchemy",status:'NOT_CONNECTED' as const,execution:'DISABLED' as const,note:N},
+ {component:"Independent RPC fallback",provider:"Approved secondary RPC providers",status:'NOT_CONNECTED' as const,execution:'DISABLED' as const,note:N},
+ {component:"Price intelligence",provider:"Chainlink",status:'NOT_CONNECTED' as const,execution:'DISABLED' as const,note:N},
+ {component:"Transaction history",provider:"Alchemy Portfolio APIs",status:'NOT_CONNECTED' as const,execution:'DISABLED' as const,note:N},
+ {component:"Portfolio calculations",provider:"MTI6 Portfolio Engine",status:'NOT_CONNECTED' as const,execution:'DISABLED' as const,note:N},
+ {component:"Earnings reconciliation",provider:"MTI6 Earnings Engine",status:'NOT_CONNECTED' as const,execution:'DISABLED' as const,note:N},
+ {component:"Wallet verification",provider:"MTI6 Security Engine",status:'NOT_CONNECTED' as const,execution:'DISABLED' as const,note:N},
 ] as const;
 export const TRANSACTION_COMPONENTS=[
- {component:"EVM swap quotes",provider:"0x",status:'NOT_CONNECTED' as const,execution:'DISABLED' as const,note:'Mapped provider only; verify support layer, licence, quota and dated live test before any LIVE claim.'},
- {component:"Cross-chain routes",provider:"LI.FI",status:'NOT_CONNECTED' as const,execution:'DISABLED' as const,note:'Mapped provider only; verify support layer, licence, quota and dated live test before any LIVE claim.'},
- {component:"Transaction simulation",provider:"Tenderly",status:'NOT_CONNECTED' as const,execution:'DISABLED' as const,note:'Mapped provider only; verify support layer, licence, quota and dated live test before any LIVE claim.'},
- {component:"Network fee calculations",provider:"Chain-specific RPCs",status:'NOT_CONNECTED' as const,execution:'DISABLED' as const,note:'Mapped provider only; verify support layer, licence, quota and dated live test before any LIVE claim.'},
- {component:"Swap fee analysis",provider:"0x",status:'NOT_CONNECTED' as const,execution:'DISABLED' as const,note:'Mapped provider only; verify support layer, licence, quota and dated live test before any LIVE claim.'},
- {component:"Bridge fee analysis",provider:"LI.FI and route-specific quotes",status:'NOT_CONNECTED' as const,execution:'DISABLED' as const,note:'Mapped provider only; verify support layer, licence, quota and dated live test before any LIVE claim.'},
- {component:"Profit calculations",provider:"MTI6 Cost Engine",status:'NOT_CONNECTED' as const,execution:'DISABLED' as const,note:'Mapped provider only; verify support layer, licence, quota and dated live test before any LIVE claim.'},
- {component:"Risk decisions",provider:"MTI6 Risk Engine",status:'NOT_CONNECTED' as const,execution:'DISABLED' as const,note:'Mapped provider only; verify support layer, licence, quota and dated live test before any LIVE claim.'},
- {component:"Transaction authorization",provider:"Wallet signing and MTI6 permissions (owner only)",status:'NOT_CONNECTED' as const,execution:'DISABLED' as const,note:'Mapped provider only; verify support layer, licence, quota and dated live test before any LIVE claim.'},
+ {component:"EVM swap quotes",provider:"0x",status:'NOT_CONNECTED' as const,execution:'DISABLED' as const,note:N},
+ {component:"Cross-chain routes",provider:"LI.FI",status:'NOT_CONNECTED' as const,execution:'DISABLED' as const,note:N},
+ {component:"Transaction simulation",provider:"Tenderly",status:'NOT_CONNECTED' as const,execution:'DISABLED' as const,note:N},
+ {component:"Network fee calculations",provider:"Chain-specific RPCs",status:'NOT_CONNECTED' as const,execution:'DISABLED' as const,note:N},
+ {component:"Swap fee analysis",provider:"0x",status:'NOT_CONNECTED' as const,execution:'DISABLED' as const,note:N},
+ {component:"Bridge fee analysis",provider:"LI.FI and route-specific quotes",status:'NOT_CONNECTED' as const,execution:'DISABLED' as const,note:N},
+ {component:"Profit calculations",provider:"MTI6 Cost Engine",status:'NOT_CONNECTED' as const,execution:'DISABLED' as const,note:N},
+ {component:"Risk decisions",provider:"MTI6 Risk Engine",status:'NOT_CONNECTED' as const,execution:'DISABLED' as const,note:N},
+ {component:"Transaction authorization",provider:"Wallet signing and MTI6 permissions (owner only)",status:'NOT_CONNECTED' as const,execution:'DISABLED' as const,note:N},
 ] as const;
 
 export interface ProfitabilityInput{grossEarnings:number|null;tradingFees:number|null;networkGas:number|null;bridgeFees:number|null;slippage:number|null;borrowingCosts:number|null;platformCosts:number|null;otherExpenses:number|null}

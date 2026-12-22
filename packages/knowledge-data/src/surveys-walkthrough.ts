@@ -166,8 +166,8 @@ export const SURVEYS_QUEST_STEPS: QuestStep[] = [
 export const SURVEYS_EVIDENCE_PATH = [
   'Same append-only venture-evidence ledger as Honeygain/Swagbucks/Brave (mti6_venture_evidence_v1, localStorage; IndexedDB stays v3, no new store), subjectId surveys only — other subjects never leak into this quest.',
   'Record in order: PLAYBOOK_READ → PAYOUT_MODE_RECORDED (payout kind only) → JOIN_CONFIRMED (one panel, owner-joined) → SETUP_ATTESTED ($/hour floor set by owner) → BALANCE_SNAPSHOT (amount or UNKNOWN, time noted) → PAYOUT_RECEIVED (known amount + destination kind verifies; UNKNOWN amount never verifies).',
-  'Corrections are new records (CORRECTION / PAYOUT_MODE_CHANGED), originals stay visible; SKIPPED needs a reason, STOPPED records a stop-rule exit. Secret-shaped notes are refused by the ledger validator; bank/PayPal details never enter MTI6.',
-  'Mobile parity reads the same registry and shows UNKNOWN/NO_DATA until evidence is recorded on web — mobile never invents progress.',
+  'Corrections are new records; SKIPPED needs a reason; secret-shaped notes refused; codes/ID never enter MTI6.',
+  'Mobile parity: UNKNOWN/NO_DATA until evidence recorded.',
 ] as const;
 
 // ------------------------------------------------ risks (labelled honestly)

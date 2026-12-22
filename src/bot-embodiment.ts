@@ -100,14 +100,15 @@ export interface AngelLook {
 
 /* Identity derived from ANGEL_REGISTRY (single home); only
  * the presentation glow/note is local, keyed by Angel id. */
+const AN='sleek humanoid robot · dark glass face shield, glowing eyes, glowing center chest core, golden crown with jewels';
 const ANGEL_GLOWS: Record<string, { glow: string; note: string }> = {
-  'angel-michael': { glow: '#38bdf8', note: 'sleek humanoid robot · dark glass face shield, glowing eyes, glowing center chest core, golden crown with jewels' },
-  'angel-gabriel': { glow: '#60a5fa', note: 'sleek humanoid robot · dark glass face shield, glowing eyes, glowing center chest core, golden crown with jewels' },
+  'angel-michael': { glow: '#38bdf8', note: AN },
+  'angel-gabriel': { glow: '#60a5fa', note: AN },
   'angel-raphael': { glow: '#2dd4bf', note: 'sleek humanoid robot · dark glass face shield, TEAL glowing eyes + glowing center chest core, golden crown with jewels (owner ruling)' },
-  'angel-uriel': { glow: '#93c5fd', note: 'sleek humanoid robot · dark glass face shield, glowing eyes, glowing center chest core, golden crown with jewels' },
-  'angel-raguel': { glow: '#7dd3fc', note: 'sleek humanoid robot · dark glass face shield, glowing eyes, glowing center chest core, golden crown with jewels' },
-  'angel-sariel': { glow: '#a5b4fc', note: 'sleek humanoid robot · dark glass face shield, glowing eyes, glowing center chest core, golden crown with jewels' },
-  'angel-remiel': { glow: '#67e8f9', note: 'sleek humanoid robot · dark glass face shield, glowing eyes, glowing center chest core, golden crown with jewels' },
+  'angel-uriel': { glow: '#93c5fd', note: AN },
+  'angel-raguel': { glow: '#7dd3fc', note: AN },
+  'angel-sariel': { glow: '#a5b4fc', note: AN },
+  'angel-remiel': { glow: '#67e8f9', note: AN },
 };
 export const ANGEL_LOOKS: AngelLook[] = ANGEL_REGISTRY
   .filter((a) => a.approval === 'APPROVED' && ANGEL_GLOWS[a.id])
