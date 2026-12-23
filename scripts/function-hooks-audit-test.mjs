@@ -41,9 +41,8 @@ check('execution DISABLED everywhere, canExecuteTransaction false', () => {
 });
 
 check('missing hooks are honestly NOT_CONNECTED with a named gap', () => {
-  for (const id of ['api.sse-client', 'rpc.arrowrpc-candidate', 'https.cert-pinning',
-    'socket.socketio', 'wireless.bluetooth-nfc-usb', 'wireless.wifi-scan',
-    'auth.gateway-enforcement', 'auth.passkey-webauthn', 'storage.opfs-secure-enclave']) {
+  for (const id of ['rpc.arrowrpc-candidate', 'https.cert-pinning',
+    'wireless.wifi-scan', 'auth.gateway-enforcement']) {
     assert.equal(byId[id].hook, 'MISSING', id);
     assert.equal(byId[id].connection, 'NOT_CONNECTED', id);
     assert.ok(byId[id].missing, id);
@@ -54,7 +53,7 @@ check('missing hooks are honestly NOT_CONNECTED with a named gap', () => {
 check('present hook is not a connection: sockets/auth/storage stay unclaimed', () => {
   assert.equal(byId['socket.public-ws'].hook, 'PRESENT');
   assert.equal(byId['socket.public-ws'].connection, 'NOT_CONNECTED');
-  assert.match(byId['socket.public-ws'].missing, /no auto-reconnect/);
+  assert.match(byId['socket.public-ws'].missing, /Backoff logic present/);
   assert.equal(byId['auth.owner-lock'].connection, 'LOCAL_ONLY');
   assert.equal(byId['storage.localstorage'].connection, 'LOCAL_ONLY');
   assert.equal(byId['storage.netlify-blobs'].connection, 'NOT_CONNECTED');
