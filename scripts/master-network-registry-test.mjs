@@ -48,4 +48,10 @@ check('DeepSeek absent', !R.some((r) => /deepseek/i.test(r.id + r.name + r.provi
 const src = readFileSync(path.join(WORKTREE, 'src/master-network-registry.ts'), 'utf8');
 check('no network/env/key value in module',
   !/fetch\(|XMLHttpRequest|process\.env|import\.meta\.env/.test(src) && !/\bsk-[A-Za-z0-9]{8,}/.test(src));
+const roadmap = readFileSync(path.join(WORKTREE, 'src/settings-roadmap.ts'), 'utf8');
+check('settings-roadmap literal counts, no registry import (bundle trim)',
+  !roadmap.includes("from './master-network-registry'")
+  && roadmap.includes(`records:${M.MASTER_REGISTRY_COUNTS.records}`)
+  && roadmap.includes(`liveVerified:${M.MASTER_REGISTRY_COUNTS.liveVerified}`)
+  && roadmap.includes(`notConnected:${M.MASTER_REGISTRY_COUNTS.notConnected}`));
 finish(report);

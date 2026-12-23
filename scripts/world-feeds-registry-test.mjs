@@ -35,4 +35,17 @@ ok(q[0].truth==='BLOCKED'&&q[1].truth==='BLOCKED','unlock blocked first NYC');
 ok(W.worldFeedsDepth().renderableFromRegistryAlone===0,'registry renders zero');
 ok(Object.values(W.worldFeedsDepth().byTruth).reduce((a,b)=>a+b,0)===W.WORLD_FEED_PROVIDERS.length,'truth counts sum');
 ok(panel.includes('aria-pressed')&&panel.includes('VERDICT')&&panel.includes('UNLOCK QUEUE'),'panel depth a11y');
+/* provider hookups (owner Dec 22 2026) */
+const H=await import('../src/provider-hookups.ts').catch(()=>null);
+if(H){
+  const c=H.hookupCounts();
+  ok(H.HOOKUP_CATS.every(k=>c[k]>0),'hookup cats populated '+JSON.stringify(c));
+  ok(new Set(H.PROVIDER_HOOKUPS.map(x=>x.cat+x.name)).size===H.PROVIDER_HOOKUPS.length,'hookup unique');
+  ok(H.PROVIDER_HOOKUPS.every(x=>H.HOOKUP_ACCESS[x.access]&&H.HOOKUP_STATUS[x.status]&&H.HOOKUP_TYPES.includes(x.hookup)),'hookup codes valid');
+  ok(H.hookupsFor('CAMERAS').some(x=>x.name.includes('Caltrans')),'caltrans cameras');
+  ok(H.hookupsFor('TRAFFIC').some(x=>x.name.includes('TomTom')),'tomtom traffic');
+  ok(H.PROVIDER_HOOKUPS.find(x=>x.name.startsWith('511NY')).status==='B','511NY blocked submitted');
+  ok(H.PROVIDER_HOOKUPS.every(x=>x.status!=='LIVE'),'registry never LIVE');
+  ok(panel.includes('PROVIDER HOOKUPS')&&panel.includes('aria-pressed'),'panel hookups section');
+}
 console.log(`world-feeds ${n}/${n}`);

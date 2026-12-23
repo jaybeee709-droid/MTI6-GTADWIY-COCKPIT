@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { HOOKUP_ACCESS, HOOKUP_CATS, HOOKUP_RULES, HOOKUP_STATUS, HOOKUP_TYPES, hookupCounts, hookupsFor, type HookupCat } from '../provider-hookups';
 import { WORLD_FEED_GAPS, WORLD_FEED_KINDS, WORLD_FEED_RULES, WORLD_FEED_TRUTHS,
   feedProvidersFor, placeFeedVerdict, worldFeedUnlockQueue, worldFeedsCoverage, worldFeedsDepth,
   type FeedPlaceKind, type FeedTruth } from '../world-feeds-registry';
@@ -11,6 +12,9 @@ export const WorldFeedsPanel: React.FC = () => {
   const [kind,setKind]=useState<FeedPlaceKind|'ALL'>('ALL');
   const [truth,setTruth]=useState<FeedTruth|'ALL'>('ALL');
   const [query,setQuery]=useState('');
+  const [cat,setCat]=useState<HookupCat|'ALL'>('ALL');
+  const hookups=useMemo(()=>hookupsFor(cat,query),[cat,query]);
+  const hCounts=hookupCounts();
   const cov=worldFeedsCoverage(), depth=worldFeedsDepth();
   const list=useMemo(()=>feedProvidersFor({kind,truth,query}),[kind,truth,query]);
   const verdict=useMemo(()=>placeFeedVerdict(query,kind==='ALL'?undefined:kind),[query,kind]);
@@ -60,6 +64,20 @@ export const WorldFeedsPanel: React.FC = () => {
           <strong style={{fontSize:22}}>{g.label} — {g.truth}</strong>
           <div style={{fontSize:17}}>{g.reason}</div>
         </article>))}
+      <h4 style={{fontSize:24,margin:0}}>🔌 PROVIDER HOOKUPS — SATELLITE · WIRELESS · RPC · HTTPS · CAMERAS · TRAFFIC</h4>
+      <p style={{fontSize:17,margin:0}}>{HOOKUP_CATS.map(c=>`${c} ${hCounts[c]}`).join(' · ')} — separate counts, never summed.
+        Hookup types: {HOOKUP_TYPES.join(' · ')}.</p>
+      <div role="group" aria-label="Provider category" style={{display:'flex',flexWrap:'wrap',gap:8}}>
+        {(['ALL',...HOOKUP_CATS] as const).map(c=>(
+          <button key={c} type="button" aria-pressed={cat===c} style={chip(cat===c)} onClick={()=>setCat(c)}>{c}{c!=='ALL'?` ${hCounts[c]}`:''}</button>))}
+      </div>
+      {hookups.map(h=>(
+        <article key={h.cat+h.name} style={{border:'2px solid currentColor',borderRadius:14,padding:14}}>
+          <strong style={{fontSize:21}}>{h.name} — {HOOKUP_STATUS[h.status]}</strong>
+          <div style={{fontSize:18}}>{h.cat} · {h.hookup} · {HOOKUP_ACCESS[h.access]}</div>
+          <div style={{fontSize:17}}>{h.note}</div>
+        </article>))}
+      <p style={{fontSize:16,margin:0}}>{HOOKUP_RULES.join(' · ')}</p>
       <p style={{fontSize:16,margin:0}}>{WORLD_FEED_RULES.join(' · ')}</p>
     </section>
   );

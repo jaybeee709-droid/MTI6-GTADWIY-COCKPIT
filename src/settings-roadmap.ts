@@ -31,7 +31,12 @@
  * and counts are unchanged — only labels/details refreshed.
  * Wallet API keys: YES, dashboard -> Netlify secret only.
  * Seed phrase / private key: NEVER asked, stored or sent. */
-import { MASTER_REGISTRY_COUNTS } from './master-network-registry';
+/* Literal counts (bundle trim Dec 22 2026): importing the
+ * 175-record registry just to print 3 numbers shipped it all.
+ * Pinned equal to MASTER_REGISTRY_COUNTS by test. */
+const MASTER_REGISTRY_COUNTS = { categories:35, records:175, liveVerified:56,
+  configuredUntested:15, partiallyConnected:10, notConnected:69, planned:22,
+  error:2, disabled:1 } as const;
 
 export const ROADMAP_WORKFLOW = [
   'DISCOVER', 'RESEARCH', 'VERIFY', 'COMPARE', 'CLASSIFY',
