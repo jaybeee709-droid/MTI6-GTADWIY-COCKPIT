@@ -43,8 +43,11 @@ const AssistantAppPanel = lazy(() => import('../AssistantAppPanel').then((m) => 
 const SettingsBoxes = lazy(() => import('../SettingsBoxes').then((m) => ({ default: m.SettingsBoxes })));
 const ScreenSettingsPanel = lazy(() => import('../components/settings/ScreenSettingsPanel')
   .then((m) => ({ default: m.ScreenSettingsPanel })));
+const FunctionHooksPanel = lazy(() => import('../components/settings/FunctionHooksPanel')
+  .then((m) => ({ default: m.FunctionHooksPanel })));
 const SETTINGS_TABS = [
   'Screen Settings',
+  'Function Hooks',
   'Keys & PIN',
   'Design',
   'STAR App',
@@ -99,6 +102,11 @@ export const SettingsWorld: React.FC<{
         {tab === 'Screen Settings' && (
           <Suspense fallback={<p role="status" className="text-lg text-[#B8B8B8]">LOADING SCREEN SETTINGS…</p>}>
             <ScreenSettingsPanel />
+          </Suspense>
+        )}
+        {tab === 'Function Hooks' && (
+          <Suspense fallback={<p role="status" className="text-lg text-[#B8B8B8]">LOADING FUNCTION HOOKS…</p>}>
+            <FunctionHooksPanel />
           </Suspense>
         )}
         {tab === 'Keys & PIN' && (
