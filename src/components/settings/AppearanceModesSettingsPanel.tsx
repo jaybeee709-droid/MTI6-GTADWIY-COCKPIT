@@ -13,12 +13,27 @@ import {
   APPEARANCE_MODES,
   loadAppearanceMode,
   saveAppearanceMode,
+  loadGraphicsControl,
+  saveGraphicsControl,
+  readDeviceCaps,
+  pickGraphics,
+  type GraphicsControl,
   type AppearanceMode,
 } from '../../appearance-modes';
 
 export const AppearanceModesSettingsPanel: React.FC = () => {
-  const [mode, setMode] = useState<AppearanceMode>(loadAppearanceMode);
-  const pick = (m: AppearanceMode) => { setMode(m); saveAppearanceMode(m); };
+  const [control, setControl] = useState<GraphicsControl>(loadGraphicsControl);
+  const caps = readDeviceCaps();
+  const auto = pickGraphics(caps);
+  const [mode, setMode] = useState<AppearanceMode>(
+    () => (loadGraphicsControl() === 'AUTO' ? auto.mode : loadAppearanceMode()));
+  const pick = (m: AppearanceMode) => {
+    setMode(m); saveAppearanceMode(m);
+    setControl('MANUAL'); saveGraphicsControl('MANUAL');
+  };
+  const pickAuto = () => {
+    setControl('AUTO'); saveGraphicsControl('AUTO'); setMode(auto.mode);
+  };
   const current = APPEARANCE_MODES.find((m) => m.id === mode);
 
   return (
@@ -37,6 +52,25 @@ export const AppearanceModesSettingsPanel: React.FC = () => {
       <p aria-live="polite" className="mt-2 font-mono text-xs font-bold text-[#00B7FF]">
         NOW: {current?.label} — {current?.blurb}
       </p>
+      <div className="mt-3 rounded-lg border border-[#00B7FF]/40 bg-[#00B7FF]/5 p-3">
+        <p className="font-mono text-xs font-bold text-white">GRAPHICS MODE</p>
+        <p className="mt-1 text-xs leading-relaxed text-[#B8B8B8]">
+          AUTO: bots read this device and set the best look. Weak device gets
+          ARROWS, strong device gets LIVE DIGITAL / HOLOGRAM. Tap a mode below
+          any time to override — your pick sticks.
+        </p>
+        <p aria-live="polite" className="mt-2 font-mono text-xs font-bold text-[#00B7FF]">
+          {control === 'AUTO'
+            ? `AUTO ON — device ${auto.tier}, bots set ${auto.mode.replace('_', ' ')} · animation ${auto.animation}`
+            : `MANUAL — your pick ${mode.replace('_', ' ')} · device ${auto.tier}, bots would set ${auto.mode.replace('_', ' ')}`}
+        </p>
+        <p className="mt-1 font-mono text-[10px] text-[#B8B8B8]">{auto.reason}</p>
+        <button type="button" aria-pressed={control === 'AUTO'} onClick={pickAuto}
+          className={`mt-2 min-h-[56px] w-full rounded-lg border px-3 py-2 font-mono text-sm font-bold text-white ${
+            control === 'AUTO' ? 'border-[#00B7FF] bg-[#00B7FF]/15' : 'border-white/20 bg-white/5'}`}>
+          {control === 'AUTO' ? '✓ ' : ''}AUTO — BOTS SET BEST FOR THIS DEVICE
+        </button>
+      </div>
       <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3" role="group"
         aria-label="Appearance modes">
         {APPEARANCE_MODES.map((m) => (

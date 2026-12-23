@@ -8,7 +8,7 @@ import React, { useRef, useState } from 'react';
 import { DIGITAL_HUMANS, DIGITAL_HUMAN_MOTIONS, gazeAt, captionWordAt, type DigitalHuman } from '../live-digital-humans';
 import type { Motion } from '../bot-animation';
 import { AngelFigure, StarFigure, TribeFigure, WorkerFigure } from './BotEmbodiment';
-import { APPEARANCE_MODES, identityColor, loadAppearanceMode, saveAppearanceMode, tilt3d, type AppearanceMode } from '../appearance-modes';
+import { APPEARANCE_MODES, identityColor, effectiveAppearanceMode, saveAppearanceMode, saveGraphicsControl, tilt3d, type AppearanceMode } from '../appearance-modes';
 
 export const LiveDigitalHumansPanel: React.FC = () => {
   const [sel, setSel] = useState<DigitalHuman>(DIGITAL_HUMANS[0]);
@@ -17,9 +17,9 @@ export const LiveDigitalHumansPanel: React.FC = () => {
   const [word, setWord] = useState(-1);
   const [note, setNote] = useState('');
   const [gaze, setGaze] = useState({ x: 0, y: 0, tilt: 0 });
-  const [mode, setMode] = useState<AppearanceMode>(loadAppearanceMode);
+  const [mode, setMode] = useState<AppearanceMode>(effectiveAppearanceMode);
   const [tilt, setTilt] = useState({ rotateX: 0, rotateY: 0 });
-  const pickMode = (m: AppearanceMode) => { setMode(m); saveAppearanceMode(m); };
+  const pickMode = (m: AppearanceMode) => { setMode(m); saveAppearanceMode(m); saveGraphicsControl('MANUAL'); };
   const stageRef = useRef<HTMLDivElement>(null);
 
   const figure = sel.kind === 'STAR' ? <StarFigure size={210} speaking={speaking} motion={speaking ? 'talk' : motion} />

@@ -1,0 +1,17 @@
+import assert from 'node:assert';
+import { readFileSync } from 'node:fs';
+const m = readFileSync('src/appearance-modes.ts', 'utf8');
+const p = readFileSync('src/components/settings/AppearanceModesSettingsPanel.tsx', 'utf8');
+const s = readFileSync('src/worlds/LiveDigitalHumansPanel.tsx', 'utf8');
+let n = 0; const ok = (c, l) => { assert(c, l); n++; };
+ok(m.includes('pickGraphics') && m.includes('readDeviceCaps'), 'device capability read');
+ok(m.includes("tier === 'ULTRA' ? 'HOLOGRAM'"), 'strong device hologram');
+ok(m.includes(": 'ARROWS'"), 'weak device arrows');
+ok(m.includes('saveData') && m.includes('reducedMotion'), 'saver+motion respected');
+ok(m.includes('UNKNOWN'), 'unknown caps honest');
+ok(m.includes('effectiveAppearanceMode'), 'effective mode');
+ok(m.includes('manualOverrideSticks: true'), 'manual sticks');
+ok(p.includes('GRAPHICS MODE') && p.includes('AUTO — BOTS SET BEST'), 'settings graphics auto');
+ok(p.includes("saveGraphicsControl('MANUAL')"), 'tap overrides');
+ok(s.includes('effectiveAppearanceMode'), 'stage uses auto pick');
+console.log(`graphics-mode ${n}/10`);

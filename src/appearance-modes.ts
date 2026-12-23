@@ -66,3 +66,76 @@ export function validateAppearanceModes(): string[] {
   if (APPEARANCE_MODE_TRUTH.execution !== 'NOT_CONNECTED') bad.push('execution');
   return bad;
 }
+
+/* Graphics mode (owner Dec 23 2026: "some devices might not
+ * handle the graphics so bots set the best modes depending on
+ * device; graphics mode in settings"). AUTO: bots read device
+ * capability (cores, memory, pixel ratio, screen, data saver,
+ * reduced motion, connection) and pick the best of the 6 modes
+ * + quality. MANUAL: Daniel's tap overrides and sticks.
+ * Capability is measured from the browser where available;
+ * unknown values are UNKNOWN, never invented as strong. */
+export type GraphicsControl = 'AUTO' | 'MANUAL';
+export type GraphicsTier = 'LOW' | 'MEDIUM' | 'HIGH' | 'ULTRA';
+export interface DeviceCaps {
+  cores: number | null; memoryGb: number | null; dpr: number | null;
+  screenW: number | null; saveData: boolean; reducedMotion: boolean;
+  connection: string | null;
+}
+export interface GraphicsPick {
+  tier: GraphicsTier; mode: AppearanceMode; score: number;
+  animation: 'OFF' | 'REDUCED' | 'FULL'; shadows: boolean; particles: boolean;
+  reason: string;
+}
+export function readDeviceCaps(): DeviceCaps {
+  const nav = typeof navigator !== 'undefined' ? (navigator as any) : {};
+  const conn = nav.connection ?? {};
+  return {
+    cores: nav.hardwareConcurrency ?? null,
+    memoryGb: nav.deviceMemory ?? null,
+    dpr: typeof window !== 'undefined' ? window.devicePixelRatio ?? null : null,
+    screenW: typeof window !== 'undefined' ? window.screen?.width ?? null : null,
+    saveData: conn.saveData === true,
+    reducedMotion: typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+    connection: conn.effectiveType ?? null,
+  };
+}
+export function pickGraphics(c: DeviceCaps): GraphicsPick {
+  let score = 0;
+  if (c.cores != null) score += c.cores >= 8 ? 3 : c.cores >= 4 ? 2 : c.cores >= 2 ? 1 : 0;
+  if (c.memoryGb != null) score += c.memoryGb >= 8 ? 3 : c.memoryGb >= 4 ? 2 : c.memoryGb >= 2 ? 1 : 0;
+  if (c.dpr != null && c.dpr >= 2) score += 1;
+  if (c.screenW != null && c.screenW >= 1200) score += 1;
+  if (c.saveData) score -= 3;
+  if (c.connection === '2g' || c.connection === 'slow-2g') score -= 2;
+  if (c.connection === '3g') score -= 1;
+  const tier: GraphicsTier = score >= 7 ? 'ULTRA' : score >= 5 ? 'HIGH' : score >= 3 ? 'MEDIUM' : 'LOW';
+  const mode: AppearanceMode = tier === 'ULTRA' ? 'HOLOGRAM' : tier === 'HIGH' ? 'LIVE_DIGITAL'
+    : tier === 'MEDIUM' ? 'REALISTIC' : 'ARROWS';
+  return {
+    tier, mode, score,
+    animation: c.reducedMotion ? 'OFF' : tier === 'LOW' ? 'REDUCED' : 'FULL',
+    shadows: tier === 'HIGH' || tier === 'ULTRA',
+    particles: tier === 'ULTRA',
+    reason: `score ${score} from cores ${c.cores ?? 'UNKNOWN'}, memory ${c.memoryGb ?? 'UNKNOWN'}GB, dpr ${c.dpr ?? 'UNKNOWN'}${c.saveData ? ', data saver on' : ''}${c.reducedMotion ? ', reduced motion' : ''}`,
+  };
+}
+const GKEY = 'mti6-graphics-control';
+export function loadGraphicsControl(): GraphicsControl {
+  try {
+    const v = localStorage.getItem(GKEY);
+    if (v === 'AUTO' || v === 'MANUAL') return v;
+    return localStorage.getItem(KEY) ? 'MANUAL' : 'AUTO';
+  } catch { return 'AUTO'; }
+}
+export function saveGraphicsControl(g: GraphicsControl): void {
+  try { localStorage.setItem(GKEY, g); } catch { /* local pref only */ }
+}
+/** Effective mode: AUTO = bots pick best for this device. */
+export function effectiveAppearanceMode(): AppearanceMode {
+  return loadGraphicsControl() === 'AUTO' ? pickGraphics(readDeviceCaps()).mode : loadAppearanceMode();
+}
+export const GRAPHICS_TRUTH = {
+  autoPicksBestForDevice: true, manualOverrideSticks: true,
+  unknownCapsNeverInvented: true, affectsCanonical: false, execution: 'NOT_CONNECTED',
+} as const;
