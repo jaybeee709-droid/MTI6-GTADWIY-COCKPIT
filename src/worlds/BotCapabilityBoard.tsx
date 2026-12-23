@@ -17,6 +17,7 @@ import { fetchServerBotStatus, type ServerBotStatus } from '../server-bot-runtim
 import { TRIBE_PRINCIPALS } from '../worlds-data';
 import { AngelFigure, BotBodiesGallery, BotPresenter, StarFigure, TribeFigure, speakLines } from './BotEmbodiment';
 import { APPROVED_ANGELS } from '../bot-presence-v4';
+import { LiveDigitalHumansPanel } from './LiveDigitalHumansPanel';
 
 const STATE_STYLE: Record<CapabilityState, string> = {
   LIVE: 'bg-[#00B7FF]/20 text-[#00B7FF] border-[#00B7FF]/60',
@@ -107,6 +108,8 @@ export const BotCapabilityBoard: React.FC = () => {
           </div>
         ))}
       </div>
+
+      <LiveDigitalHumansPanel />
 
       <BotBodiesGallery />
 
