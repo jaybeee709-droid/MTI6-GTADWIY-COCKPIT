@@ -41,7 +41,10 @@ import { ScrollSelector, ToggleSwitch } from '../screens/shared';
 const DesignSettingsPanel = lazy(() => import('../DesignSettingsPanel').then((m) => ({ default: m.DesignSettingsPanel })));
 const AssistantAppPanel = lazy(() => import('../AssistantAppPanel').then((m) => ({ default: m.AssistantAppPanel })));
 const SettingsBoxes = lazy(() => import('../SettingsBoxes').then((m) => ({ default: m.SettingsBoxes })));
+const ScreenSettingsPanel = lazy(() => import('../components/settings/ScreenSettingsPanel')
+  .then((m) => ({ default: m.ScreenSettingsPanel })));
 const SETTINGS_TABS = [
+  'Screen Settings',
   'Keys & PIN',
   'Design',
   'STAR App',
@@ -63,7 +66,7 @@ export const SettingsWorld: React.FC<{
   appearance: AppearanceSettings;
   onAppearanceChange: (next: AppearanceSettings) => void;
 }> = ({ appearance, onAppearanceChange }) => {
-  const [tab, setTab] = useState<SettingsTab>('Keys & PIN');
+  const [tab, setTab] = useState<SettingsTab>('Screen Settings');
   const [voiceEnabled, setVoiceEnabled] = useState<boolean>(true);
   const [reducedMotion, setReducedMotion] = useState<boolean>(false);
 
@@ -93,6 +96,11 @@ export const SettingsWorld: React.FC<{
       </div>
 
       <div className="rounded-2xl border border-white/10 bg-[#101010] p-5 text-xs">
+        {tab === 'Screen Settings' && (
+          <Suspense fallback={<p role="status" className="text-lg text-[#B8B8B8]">LOADING SCREEN SETTINGS…</p>}>
+            <ScreenSettingsPanel />
+          </Suspense>
+        )}
         {tab === 'Keys & PIN' && (
           <Suspense fallback={<p role="status" className="text-lg text-[#B8B8B8]">LOADING KEYS &amp; PIN…</p>}>
             <SettingsBoxes />

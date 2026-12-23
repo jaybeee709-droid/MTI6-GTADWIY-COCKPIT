@@ -1,0 +1,12 @@
+import { readFileSync } from 'node:fs';
+let pass=0,fail=0; const ok=(n,c)=>{c?pass++:fail++; console.log((c?'PASS ':'FAIL ')+n)};
+const reg=readFileSync('src/screen-settings.ts','utf8');
+const panel=readFileSync('src/components/settings/ScreenSettingsPanel.tsx','utf8');
+const wire=readFileSync('src/worlds/OtherWorlds-settings.tsx','utf8');
+for(const s of ['World Map','Earnings World','Game GTADWIY','World Engine','Crypto World','Bots / Tribes','Wallet','Opportunities','Security / Angels','Knowledge','Data','Operations','Settings']) ok('screen '+s, reg.includes(s));
+ok('named modes', /Flat.*Globe.*Satellite.*Hologram/s.test(reg)&&reg.includes('Free Roam'));
+ok('locked gates off', reg.includes('LOCKED_GATE')&&reg.includes('defaultOn: false'));
+ok('storage key', reg.includes('mti6.screen-settings.v1'));
+ok('panel big buttons', panel.includes('56')&&panel.includes('aria-pressed'));
+ok('settings tab wired', wire.includes("'Screen Settings'")&&wire.includes('<ScreenSettingsPanel />'));
+console.log(`${pass}/${pass+fail}`); process.exit(fail?1:0);
