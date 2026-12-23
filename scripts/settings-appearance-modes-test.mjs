@@ -1,0 +1,17 @@
+import assert from 'node:assert';
+import { readFileSync } from 'node:fs';
+const panel = readFileSync('src/components/settings/AppearanceModesSettingsPanel.tsx', 'utf8');
+const settings = readFileSync('src/worlds/OtherWorlds-settings.tsx', 'utf8');
+const modes = readFileSync('src/appearance-modes.ts', 'utf8');
+let n = 0; const ok = (c, l) => { assert(c, l); n++; };
+ok(panel.includes('APPEARANCE_MODES.map'), 'settings selector lists modes');
+ok(['ARROWS', 'REALISTIC', '3D', 'LIVE_DIGITAL', 'HOLOGRAM', 'ROBOT'].every((x) => modes.includes(x)), '6 modes exist');
+ok(panel.includes('loadAppearanceMode') && panel.includes('saveAppearanceMode'), 'same saved pref as stage');
+ok(panel.includes('aria-pressed'), 'pressed state for screen readers');
+ok(panel.includes('min-h-[64px]'), 'big tap targets');
+ok(panel.includes('CHOOSE 1 OF 6 MODES'), 'plain heading');
+ok(panel.includes('room AR/VR NOT_CONNECTED'), 'hologram honest');
+ok(panel.includes('not a photoreal 3D model'), '3d honest');
+ok(settings.includes('AppearanceModesSettingsPanel'), 'wired into Settings');
+ok(settings.lastIndexOf('<AppearanceModesSettingsPanel />') > settings.indexOf("tab === 'Appearance Studio'"), 'inside Appearance Studio tab');
+console.log(`settings-appearance-modes ${n}/10`);

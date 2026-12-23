@@ -17,6 +17,7 @@ import { MissionControlPanel } from './MissionControlPanel';
 import { SettingsRoadmapPanel } from './SettingsRoadmapPanel';
 import { GamifiedSettingsRoadmap } from '../components/settings/GamifiedSettingsRoadmap';
 import { SettingsFirstPanel } from '../components/settings/SettingsFirstPanel';
+import { AppearanceModesSettingsPanel } from '../components/settings/AppearanceModesSettingsPanel';
 /* Lane 6: the two heavy Roadmap panels (immersive-command +
  * screen-controls data) code-split out of the Settings chunk;
  * they load in parallel on the Roadmap tab with a status
@@ -119,7 +120,12 @@ export const SettingsWorld: React.FC<{
         )}
 
         {tab === 'Appearance Studio' && (
-          <AppearanceStudio appearance={appearance} onAppearanceChange={onAppearanceChange} />
+          <div>
+            {/* Owner Dec 23 2026: Daniel chooses the team look
+                (6 modes) right here in Settings. */}
+            <AppearanceModesSettingsPanel />
+            <AppearanceStudio appearance={appearance} onAppearanceChange={onAppearanceChange} />
+          </div>
         )}
 
         {tab === 'Victory System' && <DailyVictoryPanel />}
