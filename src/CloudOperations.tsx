@@ -41,7 +41,7 @@ export function CloudOperations({ onClose }: { onClose: () => void }) {
         <h2 className="flex items-center gap-2 text-base font-bold"><Cloud className="h-5 w-5 text-[#00B7FF]" /> Cloud Operations — Multi-Cloud Continuity</h2>
         <button type="button" onClick={onClose} aria-label="Close Cloud Operations" className={`${btn} border-white/25`}><X className="h-5 w-5" /> Close</button>
       </div>
-      <p className="mt-2 text-sm text-[#B8B8B8]">CONTINUITY: <strong className="text-[#FFB020]">{sum.readiness}</strong> · Connected {sum.connected}/{sum.total} · Verified {sum.verified}/{sum.total} · Usage NO_DATA · Auto-failover live: OFF (simulated only) · CAN_EXECUTE=false. {COST_POLICY.policy} · {COST_POLICY.card} · paid upgrades: {COST_POLICY.paidUpgrades}. No live bots, uptime or servers are claimed.</p>
+      <p className="mt-2 text-sm text-[#B8B8B8]">CONTINUITY: <strong className="text-[#FFB020]">{sum.readiness}</strong> · Connected {sum.connected}/{sum.total} · Verified {sum.verified}/{sum.total} · Usage NO_DATA · CAN_EXECUTE=false. {COST_POLICY.policy} · {COST_POLICY.card} · paid upgrades: {COST_POLICY.paidUpgrades}. </p>
       <div className="mt-3 flex flex-wrap gap-2" aria-label="Cloud Operations panels">
         {CLOUD_PANELS.map((p) => <span key={p} className="rounded-xl border px-3 py-2 text-xs font-bold">{p}: <span className="font-mono text-[#FFB020]">NO_DATA</span></span>)}
       </div>
@@ -50,13 +50,13 @@ export function CloudOperations({ onClose }: { onClose: () => void }) {
           <article key={s.id} className="rounded-2xl border p-3">
             <h3 className="font-bold">{s.provider}{s.slot ? ` ${s.slot}` : ''} <span className="rounded-xl border px-2 font-mono text-xs text-[#FFB020]">{s.status}</span></h3>
             <p className="mt-1 text-sm">{s.role}</p>
-            <p className="font-mono text-[11px] text-[#B8B8B8]">{s.layer} · {s.verification} · {s.connection} · {s.provisioning} · {s.funding} · health {s.health} · usage NO_DATA · cost NO_DATA</p>
+            <p className="font-mono text-[11px] text-[#B8B8B8]">{s.layer} · {s.verification} · {s.connection} · {s.provisioning} · {s.funding} · health {s.health} · NO_DATA</p>
             <p className="mt-1 text-sm text-[#B8B8B8]">Risk: {s.risk}</p>
             <p className="text-sm">Next: {s.nextStep}</p>
           </article>
         ))}
       </section>
-      <p className="mt-3 text-sm text-[#B8B8B8]">Excluded: {EXCLUDED_GPU[0].provider} — {EXCLUDED_GPU[0].reason}. VPS onboarding: {VPS_ONBOARDING_TEMPLATE.join(' → ')}.</p>
+      <p className="mt-3 text-sm text-[#B8B8B8]">Excluded {EXCLUDED_GPU[0].provider} — {EXCLUDED_GPU[0].reason}.</p>
       <section aria-label="Simulated failover" className="mt-4 rounded-2xl border p-3">
         <h3 className="flex items-center gap-2 font-bold"><ShieldCheck className="h-5 w-5 text-[#00B7FF]" /> Simulated Failover + Emergency Controls</h3>
         <div className="mt-2 flex flex-wrap gap-2">
@@ -71,19 +71,19 @@ export function CloudOperations({ onClose }: { onClose: () => void }) {
           <button type="button" onClick={runSim} className={`${btn} border-[#00B7FF] bg-[#00B7FF]/15`}>Run simulated route</button>
         </div>
         {log.length > 0 && <ul className="mt-2 font-mono text-xs" aria-live="polite">{log.map((l, i) => <li key={i}>{l}</li>)}</ul>}
-        <p className="mt-2 text-sm text-[#B8B8B8]">STAR + 12 Tribe identities persist; workers run only when assigned. Task states QUEUED→AUTHORIZED→RUNNING→CHECKPOINTED→COMPLETED with heartbeat recovery and duplicate protection — architecture simulated, 24/7 not yet claimed.</p>
+        <p className="mt-2 text-sm text-[#B8B8B8]">STAR + Tribes persist. QUEUED→AUTHORIZED→RUNNING→CHECKPOINTED→COMPLETED, heartbeat recovery — simulated, 24/7 not claimed.</p>
       </section>
 
       <section aria-label="STAR Automatic Failover simulation" className="mt-4 rounded-2xl border p-3">
         <h3 className="flex items-center gap-2 font-bold"><ShieldCheck className="h-5 w-5 text-[#00B7FF]" /> ⭐ STAR Automatic Failover — SIMULATED</h3>
-        <p className="mt-1 text-sm text-[#B8B8B8]">Netlify → Cloudflare controller (sim) → STAR command bus → PRIMARY railway-1 / BACKUP railway-2 → mission queue → persistent checkpoint recovery. <strong>No extra accounts</strong> (accounts created: 0) — redundancy from failover + resume, not duplicate free accounts. Render reserve stays BLOCKED (card) and out of the chain. Auto-failover live: OFF · CAN_EXECUTE=false · queue/checkpoints persist on this device only ({'mti6_star_failover_sim_v1'}); reload recovers stale missions to CHECKPOINTED. No 24/7 or live-server claim.</p>
+        <p className="mt-1 text-sm text-[#B8B8B8]">Netlify → Cloudflare (sim) → STAR bus → railway-1/2 → queue → recovery. <strong>No extra accounts</strong> (accounts created: 0) — failover + resume, not duplicate accounts. Render BLOCKED (card). Auto-failover OFF · CAN_EXECUTE=false · device-only checkpoints; reload recovers stale to CHECKPOINTED. No 24/7 claim.</p>
         <div className="mt-2 flex flex-wrap gap-2" aria-label="Failover chain">
           {STAR_FAILOVER_CHAIN.map((n) => <span key={n.id} className="rounded-xl border px-3 py-2 text-xs font-bold">{n.id}: {n.role}{star.health[n.id] ? ` — ${star.health[n.id]} (sim)` : ''}</span>)}
         </div>
         <p className="mt-2 font-mono text-xs" aria-live="polite">Outcome: {star.lastOutcome} · missions {starSum.total} = queued {starSum.queued} + checkpointed {starSum.checkpointed} + completed {starSum.completed} + running {starSum.running}</p>
         <div className="mt-2 flex flex-wrap gap-2">
           <button type="button" onClick={demoMission} className={`${btn} border-[#00B7FF] bg-[#00B7FF]/15`}>Queue STAR mission (sim)</button>
-          <button type="button" onClick={() => setStar((s) => tickStarFailover(s, Date.now()))} className={`${btn} border-[#32D74B]`}>Controller tick — run one checkpointed step</button>
+          <button type="button" onClick={() => setStar((s) => tickStarFailover(s, Date.now()))} className={`${btn} border-[#32D74B]`}>Controller tick</button>
           {(['railway-1','railway-2'] as const).map((id) => (
             <button key={id} type="button" aria-pressed={star.health[id] !== 'healthy'}
               onClick={() => setStar((s) => setSimNodeHealth(s, id, s.health[id] === 'healthy' ? 'down' : 'healthy'))}
@@ -91,8 +91,8 @@ export function CloudOperations({ onClose }: { onClose: () => void }) {
           ))}
           <button type="button" aria-pressed={star.health['railway-2'] === 'sleeping'}
             onClick={() => setStar((s) => setSimNodeHealth(s, 'railway-2', s.health['railway-2'] === 'sleeping' ? 'healthy' : 'sleeping'))}
-            className={`${btn} border-[#FFB020]`}>Backup sleeping (sim): {star.health['railway-2'] === 'sleeping' ? 'ON' : 'OFF'}</button>
-          <button type="button" aria-pressed={star.paused} onClick={() => setStar((s) => ({ ...s, paused:!s.paused }))} className={`${btn} border-[#FFB020]`}>Failover pause: {star.paused ? 'ON' : 'OFF'}</button>
+            className={`${btn} border-[#FFB020]`}>Backup sleeping: {star.health['railway-2'] === 'sleeping' ? 'ON' : 'OFF'}</button>
+          <button type="button" aria-pressed={star.paused} onClick={() => setStar((s) => ({ ...s, paused:!s.paused }))} className={`${btn} border-[#FFB020]`}>Pause: {star.paused ? 'ON' : 'OFF'}</button>
         </div>
         {star.queue.length > 0 && <ul className="mt-2 font-mono text-xs">{star.queue.map((q) => (
           <li key={q.id}>{q.id} {q.principal} {q.state} step {q.stepIndex}/{q.steps.length} on {q.assignedNode ?? 'unassigned'} attempts {q.attempts}</li>))}</ul>}
@@ -100,12 +100,12 @@ export function CloudOperations({ onClose }: { onClose: () => void }) {
       </section>
       <section aria-label="Failover Starter gateway" className="mt-4 rounded-2xl border p-3">
         <h3 className="font-bold">📦 Failover Starter — in-repo, NOT deployed</h3>
-        <p className="mt-1 text-sm text-[#B8B8B8]">Cloudflare gateway → primary/secondary/tertiary read-only status routing. Auth placeholder only (owner sets secret in provider, never in repo). No external download, no live providers, no 24/7 claim, CAN_EXECUTE=false.</p>
+        <p className="mt-1 text-sm text-[#B8B8B8]">Cloudflare gateway read-only routing. Auth placeholder (secret in provider, never repo). No live/24/7 claim, CAN_EXECUTE=false.</p>
         <div className="mt-2 flex flex-wrap gap-2">{GATEWAY_BACKENDS.map((b)=><span key={b.id} className="rounded-xl border px-3 py-2 text-xs font-bold">{b.tier}: {b.id} {b.status}</span>)}</div>
         <div className="mt-2 flex flex-wrap gap-2">{STAR_FAILOVER_CONTROLS.map((c)=><span key={c.id} className="rounded-xl border px-3 py-2 text-xs font-bold">{c.label}: {c.state}</span>)}</div>
         <div className="mt-2 flex flex-wrap gap-2">
-          <button type="button" className={`${btn} border-[#00B7FF]`} onClick={()=>{const r=routeGatewayStatus({'railway-1':'down','railway-2':'ok'},{authorized:true,paused:false});setGwLog([`Primary down sim → ${r.outcome} via ${r.backendId??'none'}`,...r.attempts]);}}>Simulate primary down</button>
-          <button type="button" className={`${btn} border-[#FFB020]`} onClick={()=>{const r=routeGatewayStatus({'railway-1':'down','railway-2':'sleeping'},{authorized:true,paused:false});setGwLog([`All unavailable sim → ${r.outcome}`,...r.attempts]);}}>Simulate all unavailable</button>
+          <button type="button" className={`${btn} border-[#00B7FF]`} onClick={()=>{const r=routeGatewayStatus({'railway-1':'down','railway-2':'ok'},{authorized:true,paused:false});setGwLog([`Primary down sim → ${r.outcome} via ${r.backendId??'none'}`,...r.attempts]);}}>Primary down sim</button>
+          <button type="button" className={`${btn} border-[#FFB020]`} onClick={()=>{const r=routeGatewayStatus({'railway-1':'down','railway-2':'sleeping'},{authorized:true,paused:false});setGwLog([`All unavailable sim → ${r.outcome}`,...r.attempts]);}}>All unavailable sim</button>
         </div>
         {gwLog.length>0 && <ul className="mt-2 font-mono text-xs" aria-live="polite">{gwLog.map((l,i)=><li key={i}>{l}</li>)}</ul>}
         <ul className="mt-2 text-sm text-[#B8B8B8]">{RECOVERY_SCENARIOS.map((r)=><li key={r.id}><strong>{r.id}. {r.title}:</strong> {r.gateway} — {r.truth}</li>)}</ul>

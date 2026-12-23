@@ -14,18 +14,18 @@ const BOTS = ['STAR', ...TRIBE_LOOKS.map((l) => l.name), ...ANGEL_LOOKS.map((a) 
 const MODES = ['CASUAL', 'BUSINESS', 'INFO', 'MISSION', 'JOBS', 'COMMANDS', 'FRIENDS'] as const;
 const LEVELS = ['OFF', 'LOW', 'MED', 'HIGH'] as const;
 const LINES = (name: string, ctx: string, mode = 'CASUAL') => [
-  mode === 'BUSINESS' ? `${name} here — business talk: shops, prices and honest deals, prepare-only.`
-    : mode === 'MISSION' ? `${name} here — mission talk: pick a marker and we move together, game only.`
-    : mode === 'JOBS' ? `${name} here — work talk: honest earning routes, you join yourself, no fake balances.`
-    : mode === 'COMMANDS' ? `${name} ready for commands: wave, walk, run, follow — say it or tap it.`
-    : mode === 'INFO' ? `${name} here — info talk: place, weather and news stay source-labelled, NO_DATA stays NO_DATA.`
+  mode === 'BUSINESS' ? `${name} here — business: shops, honest deals, prepare-only.`
+    : mode === 'MISSION' ? `${name} here — mission: pick a marker, we move together, game only.`
+    : mode === 'JOBS' ? `${name} here — work: honest routes, you join yourself, no fake balances.`
+    : mode === 'COMMANDS' ? `${name} ready: wave, walk, run, follow — say or tap it.`
+    : mode === 'INFO' ? `${name} here — info: place/weather/news source-labelled, NO_DATA stays NO_DATA.`
     : mode === 'FRIENDS' ? `${name} here, family — we look out for each other in this city.`
     : `${name} reporting in ${ctx}. I am with you, family — say the word.`,
-  `Streets look clear from here. We move smart, we move together.`,
-  `Eyes open: shops, missions and people to meet all around us.`,
-  `If trouble comes, we handle it in the game — nobody real gets hurt.`,
-  `Coins are game coins, wins are game wins. Real money stays yours to approve.`,
-  `Want a new spot? Pick a place and I will walk, ride or fly with you.`,
+  `Streets clear. We move smart, together.`,
+  `Eyes open: shops, missions, people around us.`,
+  `Trouble stays in the game — nobody real hurt.`,
+  `Game coins, game wins. Real money yours to approve.`,
+  `New spot? Pick a place — walk, ride or fly with you.`,
 ];
 
 export const TalkingBotsPanel: React.FC<{ context?: string }> = ({ context = 'FREE ROAM' }) => {
@@ -39,10 +39,10 @@ export const TalkingBotsPanel: React.FC<{ context?: string }> = ({ context = 'FR
   const gesture = (m: Motion) => { setMotion(m); window.setTimeout(() => setMotion('idle'), 2400); };
   const listen = () => {
     const SR = (window as unknown as { webkitSpeechRecognition?: new () => { lang: string; onresult: (e: { results: { [i: number]: { [j: number]: { transcript: string } } } }) => void; onerror: () => void; start: () => void } }).webkitSpeechRecognition;
-    if (!SR) { setVoice('Listening not available on this browser — tap TALK instead, family.'); return; }
+    if (!SR) { setVoice('No listening here — tap TALK, family.'); return; }
     const r = new SR(); r.lang = 'en-US';
     r.onresult = (e) => setVoice(`Heard you: “${e.results[0][0].transcript}” — ${bot} is listening (game).`);
-    r.onerror = () => setVoice('Did not catch that — tap LISTEN and try again.');
+    r.onerror = () => setVoice('Did not catch that — try again.');
     setVoice('Listening… speak now.'); r.start();
   };
   const [mode, setMode] = useState<string>('CASUAL');
@@ -55,7 +55,7 @@ export const TalkingBotsPanel: React.FC<{ context?: string }> = ({ context = 'FR
     const id = tribe?.principalId ?? angel?.id ?? 'STAR';
     setSpeaking(true);
     const n = speakAs(id, lines[line], () => setSpeaking(false));
-    if (!n) { setSpeaking(false); setVoice('No device voice here — read the bubble, family.'); } else setVoice('');
+    if (!n) { setSpeaking(false); setVoice('No voice here — read bubble.'); } else setVoice('');
   };
   const pick = (b: string) => { setBot(b); setLine(0); };
   const btn: React.CSSProperties = { minHeight: 56, padding: '10px 16px', borderRadius: 999, border: '2px solid #8B5CFF', background: '#0b0b12', color: '#fff', fontSize: 17, fontWeight: 800, cursor: 'pointer' };
@@ -95,10 +95,10 @@ export const TalkingBotsPanel: React.FC<{ context?: string }> = ({ context = 'FR
         ))}
       </div>
       <div style={{ fontSize: 15, color: '#B8B8B8' }}>
-        One identity everywhere: same {bot} in Cockpit, Bot Ops, Globe, Free Roam, Drone, Story — same Bot Lab face/robe/crown. Regional style is reference, never stereotype; accents never faked.
+        One identity everywhere: same {bot} — Cockpit, Bot Ops, Globe, Free Roam, Drone, Story; never stereotype, accents never faked.
       </div>
       <div aria-label="City Gauge Control Center — game gauges" style={{ display: 'grid', gap: 8 }}>
-        <strong style={{ fontSize: 18 }}>🏙️ CITY GAUGES — GAME (real gauges stay separate, source-labelled)</strong>
+        <strong style={{ fontSize: 18 }}>🏙️ CITY GAUGES — GAME</strong>
         {(['Crime events', 'Police patrols', 'City events', 'Crowd density'] as const).map((g) => (
           <div key={g} style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
             <span style={{ fontSize: 16, minWidth: 130 }}>{g}</span>
@@ -108,10 +108,10 @@ export const TalkingBotsPanel: React.FC<{ context?: string }> = ({ context = 'FR
             ))}
           </div>
         ))}
-        <div style={{ fontSize: 14, color: '#B8B8B8' }}>Fictional game activity only — never a claim about real people/neighborhoods; news is not a crime rate. Pedestrians have identity/role; Tribe workers ≠ ordinary NPCs.</div>
+        <div style={{ fontSize: 14, color: '#B8B8B8' }}>Fictional only; news is not a crime rate.</div>
       </div>
       <label style={{ fontSize: 16, display: 'grid', gap: 6 }}>
-        🌍 Regional authenticity {auth}% (simulation reference strength)
+        🌍 Regional authenticity {auth}% (simulation)
         <input type="range" min={0} max={100} value={auth} aria-label="Regional authenticity" onChange={(e) => setAuth(Number(e.target.value))} style={{ minHeight: 56, width: '100%' }} />
       </label>
     </article>
