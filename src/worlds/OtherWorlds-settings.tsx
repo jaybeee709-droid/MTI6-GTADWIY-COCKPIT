@@ -18,6 +18,7 @@ import { SettingsRoadmapPanel } from './SettingsRoadmapPanel';
 import { GamifiedSettingsRoadmap } from '../components/settings/GamifiedSettingsRoadmap';
 import { SettingsFirstPanel } from '../components/settings/SettingsFirstPanel';
 import { AppearanceModesSettingsPanel } from '../components/settings/AppearanceModesSettingsPanel';
+import { TimeframeSettingsPanel } from '../components/settings/TimeframeSettingsPanel';
 /* Lane 6: the two heavy Roadmap panels (immersive-command +
  * screen-controls data) code-split out of the Settings chunk;
  * they load in parallel on the Roadmap tab with a status
@@ -47,6 +48,7 @@ const FunctionHooksPanel = lazy(() => import('../components/settings/FunctionHoo
   .then((m) => ({ default: m.FunctionHooksPanel })));
 const SETTINGS_TABS = [
   'Screen Settings',
+  'Timeframe',
   'Function Hooks',
   'Keys & PIN',
   'Design',
@@ -103,6 +105,11 @@ export const SettingsWorld: React.FC<{
           <Suspense fallback={<p role="status" className="text-lg text-[#B8B8B8]">LOADING SCREEN SETTINGS…</p>}>
             <ScreenSettingsPanel />
           </Suspense>
+        )}
+        {tab === 'Timeframe' && (
+          <div className="mt-4">
+            <TimeframeSettingsPanel />
+          </div>
         )}
         {tab === 'Function Hooks' && (
           <Suspense fallback={<p role="status" className="text-lg text-[#B8B8B8]">LOADING FUNCTION HOOKS…</p>}>

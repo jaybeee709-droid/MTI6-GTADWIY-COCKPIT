@@ -34,9 +34,10 @@ import {
 } from '../live-data';
 import { ProvenanceChip } from '../ProvenanceChip';
 import { SwapDeskPanel } from './SwapDeskPanel';
+import { TimeframeSelector } from '../components/TimeframeSelector';
+import { loadTimeframeSettings, saveTimeframeSettings, withManualTimeframe } from '../timeframe-settings';
 
 const PRICE_COINS = ['BTC', 'ETH', 'SOL', 'DOGE', 'XRP', 'LTC', 'ADA'] as const;
-const CHART_RANGES = ['1d', '7d', '30d'] as const;
 
 interface Proposal {
   id: number;
@@ -103,7 +104,8 @@ const CoinRow: React.FC<{
 
 export const CryptoMarketScreen: React.FC = () => {
   const [coin, setCoin] = useState<string>('BTC');
-  const [range, setRange] = useState<string>('7d');
+  const [range, setRange] = useState<string>(() => loadTimeframeSettings().manualId);
+  const pickRange = (id: string) => { setRange(id); saveTimeframeSettings(withManualTimeframe(loadTimeframeSettings(), id)); };
   const [side, setSide] = useState<'BUY' | 'SELL'>('BUY');
   const [amount, setAmount] = useState<string>('');
   const [limit, setLimit] = useState<string>('');
@@ -117,7 +119,7 @@ export const CryptoMarketScreen: React.FC = () => {
   // source fails the observation is NO_DATA and the chart keeps its
   // honest empty frame — no series is ever drawn from made-up data.
   const hist = useObservation(
-    () => fetchHistory(coin, range as '1d' | '7d' | '30d'),
+    () => fetchHistory(coin, range),
     [coin, range, refreshSignal],
   );
   const points = hist.obs.value?.points ?? null;
@@ -245,24 +247,9 @@ export const CryptoMarketScreen: React.FC = () => {
         {/* Chart — phone full width ~45vh, tablet ~55vh, desktop main column */}
         <div className="md:col-start-1 md:row-start-1 xl:col-start-2">
           <Panel title={`Chart — ${coin}/USD · ${range}`}>
-            <div className="mb-2 flex flex-wrap gap-1">
-              {CHART_RANGES.map((r) => (
-                <button
-                  key={r}
-                  type="button"
-                  onClick={() => setRange(r)}
-                  className={`rounded border min-h-[44px] px-2 py-1 font-mono text-[10px] ${
-                    range === r
-                      ? 'border-[#00B7FF] bg-[#00B7FF]/15 text-white'
-                      : 'border-white/10 bg-[#151515] text-[#B8B8B8] hover:text-white'
-                  }`}
-                >
-                  {r}
-                </button>
-              ))}
-              <span className="ml-auto flex items-center gap-2">
-                <ProvenanceChip obs={hist.obs} compact />
-              </span>
+            <TimeframeSelector value={range} onChange={pickRange} />
+            <div className="mb-2 flex justify-end">
+              <ProvenanceChip obs={hist.obs} compact />
             </div>
             <div
               ref={chartRef}

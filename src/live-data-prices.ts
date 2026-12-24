@@ -4,7 +4,8 @@
  * The P9 keyed-proxy CoinGecko leg lives here (gatewayPost).
  * COINGECKO_IDS stays module-internal, as in the original. */
 import { gatewayPost, StarError } from './star-client';
-import { governed, governedCoinGecko, COINGECKO_TTL, fetchJson, fetchText, isRecord, num, type Observation } from './live-data-core';
+import { governed, governedCoinGecko, COINGECKO_TTL, fetchJson, fetchText, isRecord, noData, num, type Observation } from './live-data-core';
+import { fetchPlanFor } from './timeframe-selector';
 
 /* ---------------- prices ---------------- */
 
@@ -422,28 +423,50 @@ export const HISTORY_CHAIN = ['CoinGecko', 'Coinbase'];
 
 export function fetchHistory(
   sym: string,
-  range: '1d' | '7d' | '30d',
+  range: string,
 ): Promise<Observation<HistoryValue>> {
-  // Wired to the ruled CoinGecko governor in P9 (P3 promise) — see
-  // fetchPrice. The 2-h TTL is the PROPOSED U10 chart TTL.
-  return governedCoinGecko<HistoryValue>(`history:${sym}:${range}`, COINGECKO_TTL.charts, HISTORY_CHAIN, async () => {
+  // ALL timeframes (Daniel 2026-12-24): 1s..max via the registry in
+  // src/timeframe-selector.ts. Sub-minute has NO tick feed connected:
+  // honest NO_DATA, no made-up points, no network call. Observe-only;
+  // execution stays DISABLED at every timeframe.
+  const plan = fetchPlanFor(range);
+  if (!plan) {
+    return Promise.resolve(noData(HISTORY_CHAIN, `Unknown timeframe "${range}" — NO_DATA, not zero.`));
+  }
+  if (plan.state === 'NOT_CONNECTED' || plan.granularity === null) {
+    return Promise.resolve(noData(HISTORY_CHAIN,
+      `${range} needs a tick feed — NOT_CONNECTED. No chart is drawn from made-up data. Fastest honest chart is 1m.`));
+  }
+  const granularity = plan.granularity;
+  const windowSec = plan.windowSeconds;
+  // A chart needs enough bars to read: span at least 24 candles, and
+  // at most the selected window when the window already has >=24.
+  // 'max' (window null) spans 10 years of daily candles, chunked.
+  const spanSec = windowSec === null
+    ? 10 * 365 * 86400
+    : Math.max(windowSec, 24 * granularity);
+  return governedCoinGecko<HistoryValue>(`history:${sym}:${plan.timeframeId}`, COINGECKO_TTL.charts, HISTORY_CHAIN, async () => {
+    const endMs = Date.now();
+    const startMs = endMs - spanSec * 1000;
+    const trim = (pts: { t: number; p: number }[]) =>
+      pts.filter((pt) => pt.t >= startMs).sort((a, b) => a.t - b.t);
     // CoinGecko market_chart first — keyed proxy, no keyless fallback.
+    // Only where the gateway days value can cover the window (>=1d).
     try {
       const id = COINGECKO_IDS[sym];
-      if (id) {
-        const days = range === '1d' ? 1 : range === '7d' ? 7 : 30;
-        const data = (await gatewayPost('crypto.marketChart', { id, days })) as {
+      if (id && plan.coinGeckoDays !== null && windowSec !== null && windowSec >= 86400) {
+        const data = (await gatewayPost('crypto.marketChart', { id, days: plan.coinGeckoDays })) as {
           points?: unknown;
         } | null;
         if (isRecord(data) && Array.isArray(data.points)) {
-          const points = data.points
+          const points = trim(data.points
             .filter((pt): pt is { t: number; p: number } => isRecord(pt) && typeof pt.t === 'number' && typeof pt.p === 'number')
-            .map(({ t, p }) => ({ t, p }));
+            .map(({ t, p }) => ({ t, p })));
           if (points.length > 1) {
             return {
               value: { points },
               source: 'CoinGecko',
-              note: 'Fetched just now from CoinGecko via the keyed proxy. Powered by CoinGecko.',
+              note: `Fetched just now from CoinGecko via the keyed proxy (${range} window). Powered by CoinGecko.`,
             };
           }
         }
@@ -451,18 +474,35 @@ export function fetchHistory(
     } catch {
       /* fall through to Coinbase */
     }
-    // Coinbase candles.
+    // Coinbase candles, chunked at the venue's 300-candle cap so
+    // months/years/max windows are real daily history, not a stub.
     try {
-      const granularity = range === '1d' ? 3600 : range === '7d' ? 21600 : 86400;
-      const data = await fetchJson(
-        `https://api.exchange.coinbase.com/products/${sym}-USD/candles?granularity=${granularity}`,
-      );
-      if (Array.isArray(data)) {
-        const points = data
-          .filter((c): c is number[] => Array.isArray(c) && typeof c[0] === 'number' && typeof c[4] === 'number')
-          .map((c) => ({ t: c[0] * 1000, p: c[4] }))
-          .sort((a, b) => a.t - b.t);
-        if (points.length > 1) return { value: { points }, source: 'Coinbase' };
+      const chunkSec = 300 * granularity;
+      const all: { t: number; p: number }[] = [];
+      for (let chunkEnd = endMs; chunkEnd > startMs; chunkEnd -= chunkSec * 1000) {
+        const chunkStart = Math.max(startMs, chunkEnd - chunkSec * 1000);
+        const url = `https://api.exchange.coinbase.com/products/${sym}-USD/candles?granularity=${granularity}` +
+          `&start=${encodeURIComponent(new Date(chunkStart).toISOString())}` +
+          `&end=${encodeURIComponent(new Date(chunkEnd).toISOString())}`;
+        const data = await fetchJson(url);
+        if (!Array.isArray(data)) break;
+        for (const c of data) {
+          if (Array.isArray(c) && typeof c[0] === 'number' && typeof c[4] === 'number') {
+            all.push({ t: c[0] * 1000, p: c[4] });
+          }
+        }
+        if (data.length === 0) break;
+      }
+      const seen = new Set<number>();
+      const points = trim(all).filter((pt) => (seen.has(pt.t) ? false : (seen.add(pt.t), true)));
+      if (points.length > 1) {
+        return {
+          value: { points },
+          source: 'Coinbase',
+          note: plan.state === 'DERIVED'
+            ? `Coinbase daily candles aggregated for the ${range} window (derived, labelled). Observe-only.`
+            : `Coinbase ${granularity}s candles for the ${range} timeframe. Observe-only.`,
+        };
       }
     } catch {
       /* fall through */

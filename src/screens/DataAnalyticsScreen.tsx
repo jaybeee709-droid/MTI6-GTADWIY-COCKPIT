@@ -46,9 +46,10 @@ import {
   type AnalyticsPoint,
 } from '../analytics-graphs';
 import { loadMiningEarnings, MINING_APP_CARDS } from '../mining-apps';
+import { TimeframeSelector } from '../components/TimeframeSelector';
+import { loadTimeframeSettings, saveTimeframeSettings, withManualTimeframe } from '../timeframe-settings';
 
 const COINS = ['BTC', 'ETH', 'SOL'] as const;
-const RANGES = ['1d', '7d', '30d'] as const;
 const CHANGE_COINS = ['BTC', 'ETH', 'SOL', 'DOGE', 'XRP', 'LTC', 'ADA'] as const;
 
 /** Provenance + freshness line under every graph. Source and fetch
@@ -91,9 +92,10 @@ const Picker: React.FC<{
  *  NO_DATA draws no line at all — an honest empty frame. */
 const PriceChart: React.FC = () => {
   const [coin, setCoin] = useState<string>('BTC');
-  const [range, setRange] = useState<string>('7d');
+  const [range, setRange] = useState<string>(() => loadTimeframeSettings().manualId);
+  const pickRange = (id: string) => { setRange(id); saveTimeframeSettings(withManualTimeframe(loadTimeframeSettings(), id)); };
   const { obs, loading } = useObservation(
-    () => fetchHistory(coin, range as '1d' | '7d' | '30d'),
+    () => fetchHistory(coin, range),
     [coin, range],
   );
   const raw = obs.value?.points ?? [];
@@ -123,7 +125,7 @@ const PriceChart: React.FC = () => {
     <div>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <Picker options={COINS} active={coin} onSelect={setCoin} label="Coin" />
-        <Picker options={RANGES} active={range} onSelect={setRange} label="Range" />
+        <TimeframeSelector value={range} onChange={pickRange} compact />
       </div>
       {loading && !path ? (
         <EmptyState>LOADING — fetching {coin} price history; no verdict yet, this is not NO_DATA.</EmptyState>
