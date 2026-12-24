@@ -3,9 +3,13 @@
  *
  * Daniel asked for Bollinger volatility bands and Alligator trend lines;
  * those are "technical indicators" — math drawn over price history. This
- * module is the catalog of the standard set plus honest pure calculations
- * for every one of them, so a chart/bot lane can draw them without
- * re-deriving formulas or inventing values.
+ * module is the full catalog — every category filled (trend, momentum,
+ * volatility, volume, support/resistance, cycle, breadth, and relative
+ * strength vs a benchmark) — plus honest pure calculations for every
+ * entry (see INDICATOR_CALCULATIONS), so a chart/bot lane can draw them
+ * without re-deriving formulas or inventing values. Breadth entries take
+ * a basket of aligned close series and relative-strength entries take a
+ * benchmark series; neither can be faked from one symbol's chart.
  *
  * Self-contained: no imports, no DOM, no React, no fetching, no storage.
  * Callers own fetching candles, provenance, and freshness labels.
@@ -59,7 +63,22 @@ export type IndicatorCategory =
   | 'momentum'
   | 'volatility'
   | 'volume'
-  | 'support-resistance';
+  | 'support-resistance'
+  | 'cycle'
+  | 'breadth'
+  | 'relative-strength';
+
+/** Every category in the box, in display order. */
+export const INDICATOR_CATEGORIES: readonly IndicatorCategory[] = [
+  'trend',
+  'momentum',
+  'volatility',
+  'volume',
+  'support-resistance',
+  'cycle',
+  'breadth',
+  'relative-strength',
+];
 
 export type IndicatorId =
   | 'bollinger-bands'
@@ -78,7 +97,57 @@ export type IndicatorId =
   | 'obv'
   | 'cci'
   | 'williams-r'
-  | 'parabolic-sar';
+  | 'parabolic-sar'
+  // Trend, filled out
+  | 'wma'
+  | 'hull-moving-average'
+  | 'supertrend'
+  | 'aroon'
+  | 'vortex-indicator'
+  // Momentum, filled out
+  | 'rate-of-change'
+  | 'trix'
+  | 'ultimate-oscillator'
+  | 'awesome-oscillator'
+  | 'stochastic-rsi'
+  | 'chande-momentum-oscillator'
+  // Volatility, filled out
+  | 'keltner-channels'
+  | 'standard-deviation'
+  | 'historical-volatility'
+  | 'mass-index'
+  | 'ulcer-index'
+  | 'choppiness-index'
+  // Volume, filled out
+  | 'money-flow-index'
+  | 'chaikin-money-flow'
+  | 'accumulation-distribution-line'
+  | 'chaikin-oscillator'
+  | 'force-index'
+  | 'ease-of-movement'
+  | 'volume-oscillator'
+  // Support/resistance, filled out
+  | 'donchian-channels'
+  | 'camarilla-pivots'
+  | 'fibonacci-extension'
+  | 'swing-levels'
+  | 'volume-profile'
+  | 'anchored-vwap'
+  // Cycle (was missing)
+  | 'detrended-price-oscillator'
+  | 'fisher-transform'
+  | 'center-of-gravity-oscillator'
+  | 'inverse-fisher-transform'
+  // Breadth (was missing; needs many symbols, not one chart)
+  | 'advance-decline-line'
+  | 'percent-above-moving-average'
+  | 'new-highs-new-lows'
+  | 'mcclellan-oscillator'
+  // Relative strength vs a benchmark (was missing)
+  | 'relative-strength-ratio'
+  | 'rolling-correlation'
+  | 'rolling-beta'
+  | 'relative-momentum';
 
 export interface IndicatorCatalogEntry {
   id: IndicatorId;
@@ -408,6 +477,392 @@ export const INDICATOR_CATALOG: readonly IndicatorCatalogEntry[] = [
     minBars: 2,
     defaultSettings: 'Acceleration step 0.02, maximum 0.20',
   },
+  // ---- Trend, filled out ----
+  {
+    id: 'wma', name: 'WMA (Weighted Moving Average)', category: 'trend',
+    shows: 'A moving average where the newest bar counts most and older bars count less in a straight ramp. Smoother than EMA, faster than SMA.',
+    helpful: 5, helpfulWhy: 'A middle-ground trend line; also the building block of the Hull average.',
+    bestTimeframes: ['1h', '4h', '1d'],
+    falseSignalWarning: 'Still lags at turns and whipsaws in sideways chop, like every moving average.',
+    defaultOn: false, dataNeeded: ['close'], minBars: 20,
+    defaultSettings: '20 periods, linear weights',
+  },
+  {
+    id: 'hull-moving-average', name: 'Hull Moving Average', category: 'trend',
+    shows: 'A trend line engineered to hug price with very little lag while staying smooth, built from weighted averages.',
+    helpful: 6, helpfulWhy: 'Turns earlier than SMA/EMA of the same length, so trend flips show sooner.',
+    bestTimeframes: ['15m', '1h', '4h', '1d'],
+    falseSignalWarning: 'Low lag also means it can overshoot and wiggle at sharp turns; early is not the same as right.',
+    defaultOn: false, dataNeeded: ['close'], minBars: 20,
+    defaultSettings: '20 periods (WMA of 2*WMA(n/2) - WMA(n), smoothed by WMA(sqrt(n)))',
+  },
+  {
+    id: 'supertrend', name: 'Supertrend', category: 'trend',
+    shows: 'One trailing line that sits below price in an uptrend and above price in a downtrend, spaced by volatility (ATR). The line flipping sides marks a trend-mode change.',
+    helpful: 7, helpfulWhy: 'The clearest single-line trend picture; the distance adapts to how jumpy price is.',
+    bestTimeframes: ['15m', '1h', '4h', '1d'],
+    falseSignalWarning: 'In sideways chop it flips back and forth repeatedly. A flip describes what price already did; it does not promise the new trend continues.',
+    defaultOn: false, dataNeeded: ['high', 'low', 'close'], minBars: 11,
+    defaultSettings: '10-period ATR, multiplier 3',
+  },
+  {
+    id: 'aroon', name: 'Aroon', category: 'trend',
+    shows: 'Two 0-100 lines: how recently price made its highest high (Aroon Up) and lowest low (Aroon Down) in the lookback window. Up near 100 = fresh highs, a live uptrend.',
+    helpful: 6, helpfulWhy: 'Measures trend freshness directly instead of price distance; both lines low = sideways.',
+    bestTimeframes: ['4h', '1d', '1w'],
+    falseSignalWarning: 'Only cares WHEN the extreme happened, not how far price moved; a tiny new high resets it to 100.',
+    defaultOn: false, dataNeeded: ['high', 'low'], minBars: 26,
+    defaultSettings: '25 periods, plus oscillator (Up minus Down)',
+  },
+  {
+    id: 'vortex-indicator', name: 'Vortex Indicator', category: 'trend',
+    shows: 'Two lines comparing upward vs downward bar-to-bar movement. +VI above -VI = upward movement dominating; crossing over hints the balance shifted.',
+    helpful: 5, helpfulWhy: 'A different trend lens based on range expansion direction, not averages.',
+    bestTimeframes: ['1h', '4h', '1d'],
+    falseSignalWarning: 'Crosses are frequent and late in chop; it confirms trends better than it predicts starts.',
+    defaultOn: false, dataNeeded: ['high', 'low', 'close'], minBars: 15,
+    defaultSettings: '14 periods',
+  },
+  // ---- Momentum, filled out ----
+  {
+    id: 'rate-of-change', name: 'ROC (Rate of Change)', category: 'momentum',
+    shows: 'Percent change of price versus N bars ago. Positive = higher than then; the size says how fast.',
+    helpful: 6, helpfulWhy: 'The plainest momentum number there is; comparable across prices because it is a percent.',
+    bestTimeframes: ['1h', '4h', '1d'],
+    falseSignalWarning: 'Jumps when an old extreme bar drops out of the window even if price did nothing today.',
+    defaultOn: false, dataNeeded: ['close'], minBars: 13,
+    defaultSettings: '12 periods, percent',
+  },
+  {
+    id: 'trix', name: 'TRIX', category: 'momentum',
+    shows: 'Percent rate of change of a triple-smoothed EMA. Smoothing strips small noise so only bigger momentum swings remain; crossing zero = momentum flipped sign.',
+    helpful: 5, helpfulWhy: 'A quieter momentum line for spotting major turns without every wiggle.',
+    bestTimeframes: ['4h', '1d', '1w'],
+    falseSignalWarning: 'Triple smoothing means real lag; by the zero cross, part of the move is history.',
+    defaultOn: false, dataNeeded: ['close'], minBars: 46,
+    defaultSettings: '15-period triple EMA, 9-period signal line',
+  },
+  {
+    id: 'ultimate-oscillator', name: 'Ultimate Oscillator', category: 'momentum',
+    shows: 'A 0-100 momentum gauge blending three timeframes (short, medium, long) so one timeframe cannot dominate the read.',
+    helpful: 5, helpfulWhy: 'Fewer false extremes than single-period oscillators because three windows must agree.',
+    bestTimeframes: ['1h', '4h', '1d'],
+    falseSignalWarning: 'Still pins near extremes in strong trends; divergence reads are judgement, not measurement.',
+    defaultOn: false, dataNeeded: ['high', 'low', 'close'], minBars: 29,
+    defaultSettings: '7/14/28 periods, weighted 4/2/1, 70/30 guides',
+  },
+  {
+    id: 'awesome-oscillator', name: 'Awesome Oscillator', category: 'momentum',
+    shows: 'Histogram of a fast (5) minus slow (34) average of median price. Bars above zero = short-term momentum above the longer average.',
+    helpful: 5, helpfulWhy: 'Very visual momentum picture; bar color flips show momentum speeding or slowing.',
+    bestTimeframes: ['15m', '1h', '4h'],
+    falseSignalWarning: 'It is just two moving averages subtracted — in chop the histogram flip-flops around zero meaninglessly.',
+    defaultOn: false, dataNeeded: ['high', 'low'], minBars: 34,
+    defaultSettings: '5 vs 34 SMA of median price',
+  },
+  {
+    id: 'stochastic-rsi', name: 'Stochastic RSI', category: 'momentum',
+    shows: 'Stochastic applied to RSI itself: where RSI sits inside its own recent range, 0-100. Much more sensitive than plain RSI.',
+    helpful: 5, helpfulWhy: 'Shows RSI extremes forming earlier; useful timing refinement when RSI is already stretched.',
+    bestTimeframes: ['15m', '1h', '4h'],
+    falseSignalWarning: 'Sensitivity cuts both ways — it slams 0 to 100 on small moves and cries wolf constantly in trends.',
+    defaultOn: false, dataNeeded: ['close'], minBars: 30,
+    defaultSettings: '14-period RSI, 14-period stochastic, 3/3 smoothing',
+  },
+  {
+    id: 'chande-momentum-oscillator', name: 'Chande Momentum Oscillator', category: 'momentum',
+    shows: 'Gains minus losses over the window, scaled -100 to +100. Near +100 = almost every bar up; near -100 = almost every bar down.',
+    helpful: 5, helpfulWhy: 'Unlike RSI it keeps the sign, so strength and direction read in one number.',
+    bestTimeframes: ['1h', '4h', '1d'],
+    falseSignalWarning: 'Unsmoothed, so it is jumpy bar to bar; extremes persist through trends like RSI.',
+    defaultOn: false, dataNeeded: ['close'], minBars: 15,
+    defaultSettings: '14 periods, +/-50 guides',
+  },
+  // ---- Volatility, filled out ----
+  {
+    id: 'keltner-channels', name: 'Keltner Channels', category: 'volatility',
+    shows: 'An EMA middle line with upper/lower bands spaced by ATR. Like Bollinger Bands but the width follows true range (including gaps) instead of standard deviation.',
+    helpful: 7, helpfulWhy: 'Smoother bands than Bollinger; price closing outside the channel is a cleaner volatility-breakout picture.',
+    bestTimeframes: ['15m', '1h', '4h', '1d'],
+    falseSignalWarning: 'Riding the upper band is strength, not an automatic sell; bands widen after the move, not before.',
+    defaultOn: false, dataNeeded: ['high', 'low', 'close'], minBars: 21,
+    defaultSettings: '20-period EMA, 10-period ATR x2',
+  },
+  {
+    id: 'standard-deviation', name: 'Standard Deviation', category: 'volatility',
+    shows: 'How spread out recent closes are around their average, in price units. Rising = price swinging wider; falling = calming down.',
+    helpful: 5, helpfulWhy: 'The raw ingredient inside Bollinger Bands, readable on its own as a volatility gauge.',
+    bestTimeframes: ['1h', '4h', '1d'],
+    falseSignalWarning: 'A steady trend also raises it (closes spread along the slope) even with no extra jumpiness.',
+    defaultOn: false, dataNeeded: ['close'], minBars: 20,
+    defaultSettings: '20 periods, population deviation',
+  },
+  {
+    id: 'historical-volatility', name: 'Historical Volatility', category: 'volatility',
+    shows: 'Annualized percent volatility from log returns: roughly how much price has been swinging per year at the recent pace.',
+    helpful: 6, helpfulWhy: 'The standard risk number options and position sizing speak in; comparable across assets.',
+    bestTimeframes: ['1d', '1w'],
+    falseSignalWarning: 'It is backward-looking — quiet history does not cap tomorrow. Annualizing short windows exaggerates.',
+    defaultOn: false, dataNeeded: ['close'], minBars: 21,
+    defaultSettings: '20 log returns, x sqrt(252) x 100 (daily bars)',
+  },
+  {
+    id: 'mass-index', name: 'Mass Index', category: 'volatility',
+    shows: 'Watches the high-low range bulge and contract. A rise above 27 then a fall below 26.5 (a "reversal bulge") says volatility expanded then shrank, often near turns.',
+    helpful: 4, helpfulWhy: 'A volatility-only turn warning that ignores direction, so it can flag turns other tools miss.',
+    bestTimeframes: ['1d', '1w'],
+    falseSignalWarning: 'Says a turn may be near, never which way; bulges also happen mid-trend with no reversal.',
+    defaultOn: false, dataNeeded: ['high', 'low'], minBars: 34,
+    defaultSettings: '9-period EMA of range, summed over 25',
+  },
+  {
+    id: 'ulcer-index', name: 'Ulcer Index', category: 'volatility',
+    shows: 'Downside-only volatility: how deep and long price has sat below its recent high. It measures drawdown pain, not upside swings.',
+    helpful: 5, helpfulWhy: 'Matches how risk actually feels — only drops count, rallies do not add "risk".',
+    bestTimeframes: ['1d', '1w'],
+    falseSignalWarning: 'In a long uptrend it sits near zero and says nothing about how far a fall could go.',
+    defaultOn: false, dataNeeded: ['close'], minBars: 14,
+    defaultSettings: '14 periods, root-mean-square percent drawdown',
+  },
+  {
+    id: 'choppiness-index', name: 'Choppiness Index', category: 'volatility',
+    shows: 'A 0-100 gauge of sideways vs trending: near 100 = price chopping in place; near 0 = moving in a straight line. It does not say up or down.',
+    helpful: 6, helpfulWhy: 'Tells you which tools to trust: trend tools in low chop, range tools in high chop.',
+    bestTimeframes: ['1h', '4h', '1d'],
+    falseSignalWarning: 'It is a regime label, not a signal; chop can stay high for a long time before any trend starts.',
+    defaultOn: false, dataNeeded: ['high', 'low', 'close'], minBars: 15,
+    defaultSettings: '14 periods, 61.8/38.2 guides',
+  },
+  // ---- Volume, filled out ----
+  {
+    id: 'money-flow-index', name: 'MFI (Money Flow Index)', category: 'volume',
+    shows: 'RSI with volume mixed in, 0-100: are up moves carrying more money than down moves? Above 80 stretched, below 20 washed out.',
+    helpful: 7, helpfulWhy: 'Momentum plus volume confirmation in one gauge; divergence vs price is its main value.',
+    bestTimeframes: ['15m', '1h', '4h', '1d'],
+    falseSignalWarning: 'Pins at extremes through trends like RSI, and is only as honest as the volume feed.',
+    defaultOn: false, dataNeeded: ['high', 'low', 'close', 'volume'], minBars: 15,
+    defaultSettings: '14 periods, 80/20 guides',
+  },
+  {
+    id: 'chaikin-money-flow', name: 'Chaikin Money Flow', category: 'volume',
+    shows: 'Between -1 and +1: did closes land near bar highs on volume (buying pressure, positive) or near lows (selling pressure, negative)?',
+    helpful: 6, helpfulWhy: 'Reads pressure inside the bar, not just up/down closes.',
+    bestTimeframes: ['1h', '4h', '1d'],
+    falseSignalWarning: 'Gaps between bars are invisible to it; one huge-volume bar can dominate the window.',
+    defaultOn: false, dataNeeded: ['high', 'low', 'close', 'volume'], minBars: 20,
+    defaultSettings: '20 periods',
+  },
+  {
+    id: 'accumulation-distribution-line', name: 'Accumulation/Distribution Line', category: 'volume',
+    shows: 'A running total of volume signed by where each close sat in its bar range. Rising with price = accumulation confirming; falling while price rises = warning.',
+    helpful: 6, helpfulWhy: 'Like OBV but grades each bar instead of all-or-nothing signing.',
+    bestTimeframes: ['1h', '4h', '1d'],
+    falseSignalWarning: 'Ignores gaps entirely, so gap-driven moves never register. Level means nothing, direction vs price is the read.',
+    defaultOn: false, dataNeeded: ['high', 'low', 'close', 'volume'], minBars: 2,
+    defaultSettings: 'Cumulative money-flow volume; first bar is NO_DATA anchor',
+  },
+  {
+    id: 'chaikin-oscillator', name: 'Chaikin Oscillator', category: 'volume',
+    shows: 'Fast (3) minus slow (10) EMA of the Accumulation/Distribution line: momentum of money flow itself.',
+    helpful: 5, helpfulWhy: 'Turns the A/D line into a zero-crossing momentum picture.',
+    bestTimeframes: ['1h', '4h', '1d'],
+    falseSignalWarning: 'Inherits A/D blindness to gaps and adds EMA lag on top.',
+    defaultOn: false, dataNeeded: ['high', 'low', 'close', 'volume'], minBars: 11,
+    defaultSettings: 'EMA 3 minus EMA 10 of A/D line',
+  },
+  {
+    id: 'force-index', name: 'Force Index', category: 'volume',
+    shows: 'Price change times volume: how much force (money) behind each move. Smoothed, it shows whether moves are powered or empty.',
+    helpful: 5, helpfulWhy: 'Separates big-price-small-volume drifts from moves with real participation.',
+    bestTimeframes: ['15m', '1h', '4h', '1d'],
+    falseSignalWarning: 'Raw values are huge and spiky; only the smoothed sign/shape means anything, and volume quality decides.',
+    defaultOn: false, dataNeeded: ['close', 'volume'], minBars: 14,
+    defaultSettings: '13-period EMA of (close change x volume)',
+  },
+  {
+    id: 'ease-of-movement', name: 'Ease of Movement', category: 'volume',
+    shows: 'How far price moved per unit of volume: big moves on light volume score high (easy), heavy volume with no progress scores near zero (effort without result).',
+    helpful: 4, helpfulWhy: 'Spots moves that travel easily vs grinding into supply/demand.',
+    bestTimeframes: ['1h', '4h', '1d'],
+    falseSignalWarning: 'Very spiky unsmoothed, and the scale depends on the asset and volume units.',
+    defaultOn: false, dataNeeded: ['high', 'low', 'volume'], minBars: 15,
+    defaultSettings: '14-period SMA, scaled x10000',
+  },
+  {
+    id: 'volume-oscillator', name: 'Volume Oscillator', category: 'volume',
+    shows: 'Fast volume average versus slow volume average as a percent: is participation surging or drying up versus its own norm?',
+    helpful: 6, helpfulWhy: 'Normalizes volume so surges are comparable across time and assets.',
+    bestTimeframes: ['15m', '1h', '4h', '1d'],
+    falseSignalWarning: 'Volume surges happen at tops, bottoms, and news alike — it says attention arrived, not direction.',
+    defaultOn: false, dataNeeded: ['volume'], minBars: 28,
+    defaultSettings: '5 vs 28 SMA of volume, percent',
+  },
+  // ---- Support/resistance, filled out ----
+  {
+    id: 'donchian-channels', name: 'Donchian Channels', category: 'support-resistance',
+    shows: 'The highest high and lowest low of the last N bars as two lines, with the midpoint. Price at the upper line = at its N-bar high (breakout territory).',
+    helpful: 7, helpfulWhy: 'The original breakout map; the lines are literal recent extremes, no smoothing choices.',
+    bestTimeframes: ['4h', '1d', '1w'],
+    falseSignalWarning: 'Breakouts beyond the channel fail often in ranges; the line steps suddenly when an old extreme leaves the window.',
+    defaultOn: false, dataNeeded: ['high', 'low'], minBars: 20,
+    defaultSettings: '20 periods, upper/lower/middle',
+  },
+  {
+    id: 'camarilla-pivots', name: 'Camarilla Pivots', category: 'support-resistance',
+    shows: 'Eight intraday levels (R1-R4, S1-S4) packed around the prior close using fractions of the prior range. Inner levels = likely bounce zones, outer = breakout zones.',
+    helpful: 5, helpfulWhy: 'Tighter, close-anchored intraday map than classic pivots.',
+    bestTimeframes: ['5m', '15m', '1h (from prior day)'],
+    falseSignalWarning: 'Arithmetic levels, not walls; strong trends slice through R4/S4. Needs the correct prior completed period.',
+    defaultOn: false, dataNeeded: ['prior high', 'prior low', 'prior close'], minBars: 1,
+    defaultSettings: 'Range fractions 1.1/12, 1.1/6, 1.1/4, 1.1/2 around prior close',
+  },
+  {
+    id: 'fibonacci-extension', name: 'Fibonacci Extension', category: 'support-resistance',
+    shows: 'Projected levels beyond a swing (127.2%, 161.8%, 261.8% of the swing size) where an extended move might pause. Needs three points: swing start, swing end, pullback end.',
+    helpful: 4, helpfulWhy: 'Gives watched target zones past prior highs/lows where no old price history exists.',
+    bestTimeframes: ['1h', '4h', '1d'],
+    falseSignalWarning: 'Entirely dependent on which three points you pick; with many ratios, price is always near one after the fact.',
+    defaultOn: false, dataNeeded: ['swing start', 'swing end', 'pullback end'], minBars: 3,
+    defaultSettings: 'Ratios 0.618 / 1 / 1.272 / 1.618 / 2.618 of the first leg',
+  },
+  {
+    id: 'swing-levels', name: 'Swing High/Low Levels', category: 'support-resistance',
+    shows: 'Confirmed local peaks and troughs (a bar higher/lower than its neighbors on both sides). The most recent swing high/low are the nearest real support/resistance.',
+    helpful: 8, helpfulWhy: 'Levels where price actually turned, not arithmetic; the backbone of market-structure reading.',
+    bestTimeframes: ['15m', '1h', '4h', '1d'],
+    falseSignalWarning: 'A swing is only confirmed bars later, so the freshest level is always a little old. Small swings in chop are noise.',
+    defaultOn: false, dataNeeded: ['high', 'low'], minBars: 5,
+    defaultSettings: '2 bars each side (5-bar fractal), value shown at confirmation bar',
+  },
+  {
+    id: 'volume-profile', name: 'Volume Profile (POC + Value Area)', category: 'support-resistance',
+    shows: 'Volume grouped by price level over a slice: the Point of Control is the price where the most volume traded; the value area holds about 70% of volume. High-volume prices act as magnets/support.',
+    helpful: 7, helpfulWhy: 'Shows where business was actually done, not where lines happen to sit.',
+    bestTimeframes: ['15m', '1h (session slice)', '1d'],
+    falseSignalWarning: 'Built from bar typical price, not tick data, so it is an approximation; the slice you choose changes the answer.',
+    defaultOn: false, dataNeeded: ['high', 'low', 'close', 'volume'], minBars: 1,
+    defaultSettings: '24 price bins, 70% value area; caller slices the session/range',
+  },
+  {
+    id: 'anchored-vwap', name: 'Anchored VWAP', category: 'support-resistance',
+    shows: 'VWAP started from a chosen event bar (a low, a breakout, news) instead of session start: the average price paid since that moment, acting as support/resistance.',
+    helpful: 7, helpfulWhy: 'Ties fair value to the event that matters instead of the calendar.',
+    bestTimeframes: ['15m', '1h', '4h', '1d'],
+    falseSignalWarning: 'Anchor choice is judgement; a cherry-picked anchor can make any story look supported.',
+    defaultOn: false, dataNeeded: ['high', 'low', 'close', 'volume', 'anchor bar'], minBars: 1,
+    defaultSettings: 'Cumulative from the anchor bar; null before it',
+  },
+  // ---- Cycle (category was missing) ----
+  {
+    id: 'detrended-price-oscillator', name: 'Detrended Price Oscillator (DPO)', category: 'cycle',
+    shows: 'Price with the trend removed: close minus a displaced moving average. What remains is the cycle wiggle around trend, for spotting cycle highs/lows.',
+    helpful: 4, helpfulWhy: 'Isolates cycle timing that trend lines hide.',
+    bestTimeframes: ['1d', '1w'],
+    falseSignalWarning: 'It is displaced into the past by design — the newest bars have no value, so it cannot time the present bar.',
+    defaultOn: false, dataNeeded: ['close'], minBars: 20,
+    defaultSettings: '20-period SMA displaced (20/2 + 1) bars',
+  },
+  {
+    id: 'fisher-transform', name: 'Fisher Transform', category: 'cycle',
+    shows: 'Turns price position in its range into sharp spikes: turning points stand out as clear peaks/troughs instead of rounded waves.',
+    helpful: 4, helpfulWhy: 'Makes cycle turns visually unmistakable when they happen.',
+    bestTimeframes: ['1h', '4h', '1d'],
+    falseSignalWarning: 'Spikes also fire mid-trend; sharpness is a math artifact, not extra information.',
+    defaultOn: false, dataNeeded: ['high', 'low'], minBars: 10,
+    defaultSettings: '10-period range position, trigger = prior bar',
+  },
+  {
+    id: 'center-of-gravity-oscillator', name: 'Center of Gravity Oscillator', category: 'cycle',
+    shows: 'An Ehlers oscillator that weights recent prices like a balance point; it turns with almost no lag at cycle highs/lows.',
+    helpful: 4, helpfulWhy: 'Among the lowest-lag cycle turn indicators.',
+    bestTimeframes: ['1h', '4h', '1d'],
+    falseSignalWarning: 'Low lag means noise passes through; in trends it can stay pinned one side.',
+    defaultOn: false, dataNeeded: ['close'], minBars: 10,
+    defaultSettings: '10 periods, trigger = 1-bar lag',
+  },
+  {
+    id: 'inverse-fisher-transform', name: 'Inverse Fisher Transform (of RSI)', category: 'cycle',
+    shows: 'RSI squeezed through the inverse Fisher function into a -1..+1 wave with flat tops/bottoms, so extremes and crosses read cleanly.',
+    helpful: 4, helpfulWhy: 'Cleaner overbought/oversold plateaus than raw RSI.',
+    bestTimeframes: ['15m', '1h', '4h', '1d'],
+    falseSignalWarning: 'It is still RSI underneath — same trend-pinning trap, prettier shape.',
+    defaultOn: false, dataNeeded: ['close'], minBars: 19,
+    defaultSettings: '5-period smoothing of 14-period RSI, scaled x0.1',
+  },
+  // ---- Breadth (category was missing; needs a basket, not one symbol) ----
+  {
+    id: 'advance-decline-line', name: 'Advance/Decline Line', category: 'breadth',
+    shows: 'Running total of (symbols up minus symbols down) across a basket. Rising while an index rises = broad participation; falling while the index rises = narrow, fragile rally.',
+    helpful: 7, helpfulWhy: 'The classic health check: is the whole market moving, or just a few heavy names?',
+    bestTimeframes: ['1d', '1w'],
+    falseSignalWarning: 'Needs a real constituent basket with aligned bars; a handful of symbols is not breadth. Level is arbitrary, direction vs price matters.',
+    defaultOn: false, dataNeeded: ['close series for every basket symbol'], minBars: 2,
+    defaultSettings: 'Cumulative net advances; first bar is NO_DATA anchor',
+  },
+  {
+    id: 'percent-above-moving-average', name: '% Above Moving Average', category: 'breadth',
+    shows: 'Percent of basket symbols trading above their own N-period average. High = broad uptrend participation; collapsing percent = deterioration under the surface.',
+    helpful: 7, helpfulWhy: 'One honest percent for market health; extremes mark washed-out or stretched breadth.',
+    bestTimeframes: ['1d', '1w'],
+    falseSignalWarning: 'Basket choice drives it; percent can stay extreme through long trends.',
+    defaultOn: false, dataNeeded: ['close series for every basket symbol'], minBars: 50,
+    defaultSettings: '50-period SMA per symbol, percent above',
+  },
+  {
+    id: 'new-highs-new-lows', name: 'New Highs minus New Lows', category: 'breadth',
+    shows: 'Count of symbols making a new N-bar high minus count making a new N-bar low. Strongly positive = broad breakout power; negative = broad breakdown.',
+    helpful: 6, helpfulWhy: 'Shows whether extremes are being made by many symbols or a lonely few.',
+    bestTimeframes: ['1d', '1w'],
+    falseSignalWarning: 'Needs long aligned history per symbol; a short lookback makes "new high" meaningless.',
+    defaultOn: false, dataNeeded: ['close series for every basket symbol'], minBars: 252,
+    defaultSettings: '252-bar lookback (52-week on daily), net count',
+  },
+  {
+    id: 'mcclellan-oscillator', name: 'McClellan Oscillator', category: 'breadth',
+    shows: 'Fast (19) minus slow (39) EMA of daily net advances. Above zero = breadth momentum positive; thrusts from deep negative mark broad buying waves.',
+    helpful: 6, helpfulWhy: 'Momentum version of breadth; breadth thrusts are among the more studied market-health signals.',
+    bestTimeframes: ['1d'],
+    falseSignalWarning: 'Needs true exchange advance/decline counts; feeding it a small basket produces noise dressed as breadth.',
+    defaultOn: false, dataNeeded: ['daily net advances (advancers minus decliners)'], minBars: 39,
+    defaultSettings: 'EMA 19 minus EMA 39 of net advances',
+  },
+  // ---- Relative strength vs benchmark (category was missing) ----
+  {
+    id: 'relative-strength-ratio', name: 'Relative Strength Ratio', category: 'relative-strength',
+    shows: 'Asset price divided by benchmark price. Rising line = asset outperforming the benchmark, whatever the market is doing.',
+    helpful: 7, helpfulWhy: 'Answers "is this actually strong, or just floating up with everything?"',
+    bestTimeframes: ['4h', '1d', '1w'],
+    falseSignalWarning: 'Outperforming in a crash still loses money; ratio strength is not absolute safety. Benchmark choice changes the story.',
+    defaultOn: false, dataNeeded: ['asset close', 'benchmark close'], minBars: 1,
+    defaultSettings: 'Plain ratio, aligned bars',
+  },
+  {
+    id: 'rolling-correlation', name: 'Rolling Correlation', category: 'relative-strength',
+    shows: 'How tightly asset and benchmark returns moved together over the window, -1 to +1. Near +1 = they move as one; near 0 = independent.',
+    helpful: 6, helpfulWhy: 'Tells whether diversification is real or the same bet twice.',
+    bestTimeframes: ['1d', '1w'],
+    falseSignalWarning: 'Correlations spike toward 1 in panics exactly when independence was counted on.',
+    defaultOn: false, dataNeeded: ['asset close', 'benchmark close'], minBars: 21,
+    defaultSettings: '20 returns, Pearson',
+  },
+  {
+    id: 'rolling-beta', name: 'Rolling Beta', category: 'relative-strength',
+    shows: 'How much the asset moves per 1% benchmark move over the window. Beta 2 = roughly twice as jumpy as the benchmark; 0.5 = half.',
+    helpful: 6, helpfulWhy: 'The standard sizing input: the same dollars in a beta-2 asset are double the market risk.',
+    bestTimeframes: ['1d', '1w'],
+    falseSignalWarning: 'Beta is unstable and backward-looking; it describes the window, not a promise. Meaningless if the benchmark barely moved.',
+    defaultOn: false, dataNeeded: ['asset close', 'benchmark close'], minBars: 61,
+    defaultSettings: '60 returns, covariance over benchmark variance',
+  },
+  {
+    id: 'relative-momentum', name: 'Relative Momentum', category: 'relative-strength',
+    shows: 'Asset percent change minus benchmark percent change over N bars, in percentage points. Positive = beating the benchmark over that stretch.',
+    helpful: 6, helpfulWhy: 'A single comparable number for ranking strength across assets.',
+    bestTimeframes: ['4h', '1d', '1w'],
+    falseSignalWarning: 'Window choice flips rankings; past outperformance does not guarantee continuation.',
+    defaultOn: false, dataNeeded: ['asset close', 'benchmark close'], minBars: 21,
+    defaultSettings: '20-bar percent change difference',
+  },
 ];
 
 export function indicatorById(id: IndicatorId): IndicatorCatalogEntry | null {
@@ -424,6 +879,81 @@ export function indicatorsByCategory(
 export function defaultIndicatorIds(): IndicatorId[] {
   return INDICATOR_CATALOG.filter((e) => e.defaultOn).map((e) => e.id);
 }
+
+/** How many catalog entries each category holds (every category filled). */
+export function indicatorCategoryCounts(): Record<IndicatorCategory, number> {
+  const out = {} as Record<IndicatorCategory, number>;
+  for (const c of INDICATOR_CATEGORIES) out[c] = indicatorsByCategory(c).length;
+  return out;
+}
+
+/**
+ * Catalog id -> exported calculation function name in this module.
+ * Every catalog entry has a real pure calculation here; breadth and
+ * relative-strength entries take basket/benchmark inputs, the rest take
+ * candles or closes. No entry is catalog-only decoration.
+ */
+export const INDICATOR_CALCULATIONS: Record<IndicatorId, string> = {
+  'bollinger-bands': 'bollingerBands',
+  alligator: 'alligator',
+  sma: 'sma',
+  ema: 'ema',
+  rsi: 'rsi',
+  macd: 'macd',
+  stochastic: 'stochastic',
+  atr: 'atr',
+  adx: 'adx',
+  vwap: 'vwap',
+  ichimoku: 'ichimoku',
+  'fibonacci-retracement': 'fibonacciRetracement',
+  'pivot-support-resistance': 'pivotSupportResistance',
+  obv: 'obv',
+  cci: 'cci',
+  'williams-r': 'williamsR',
+  'parabolic-sar': 'parabolicSar',
+  wma: 'wma',
+  'hull-moving-average': 'hullMovingAverage',
+  supertrend: 'supertrend',
+  aroon: 'aroon',
+  'vortex-indicator': 'vortexIndicator',
+  'rate-of-change': 'rateOfChange',
+  trix: 'trix',
+  'ultimate-oscillator': 'ultimateOscillator',
+  'awesome-oscillator': 'awesomeOscillator',
+  'stochastic-rsi': 'stochasticRsi',
+  'chande-momentum-oscillator': 'chandeMomentumOscillator',
+  'keltner-channels': 'keltnerChannels',
+  'standard-deviation': 'standardDeviation',
+  'historical-volatility': 'historicalVolatility',
+  'mass-index': 'massIndex',
+  'ulcer-index': 'ulcerIndex',
+  'choppiness-index': 'choppinessIndex',
+  'money-flow-index': 'moneyFlowIndex',
+  'chaikin-money-flow': 'chaikinMoneyFlow',
+  'accumulation-distribution-line': 'accumulationDistributionLine',
+  'chaikin-oscillator': 'chaikinOscillator',
+  'force-index': 'forceIndex',
+  'ease-of-movement': 'easeOfMovement',
+  'volume-oscillator': 'volumeOscillator',
+  'donchian-channels': 'donchianChannels',
+  'camarilla-pivots': 'camarillaPivots',
+  'fibonacci-extension': 'fibonacciExtension',
+  'swing-levels': 'swingLevels',
+  'volume-profile': 'volumeProfile',
+  'anchored-vwap': 'anchoredVwap',
+  'detrended-price-oscillator': 'detrendedPriceOscillator',
+  'fisher-transform': 'fisherTransform',
+  'center-of-gravity-oscillator': 'centerOfGravityOscillator',
+  'inverse-fisher-transform': 'inverseFisherTransform',
+  'advance-decline-line': 'advanceDeclineLine',
+  'percent-above-moving-average': 'percentAboveMovingAverage',
+  'new-highs-new-lows': 'newHighsNewLows',
+  'mcclellan-oscillator': 'mcclellanOscillator',
+  'relative-strength-ratio': 'relativeStrengthRatio',
+  'rolling-correlation': 'rollingCorrelation',
+  'rolling-beta': 'rollingBeta',
+  'relative-momentum': 'relativeMomentum',
+};
 
 // ---------------------------------------------------------------------------
 // Small shared helpers
@@ -1278,4 +1808,1320 @@ export function parabolicSar(
     trend[i] = mode;
   }
   return { sar, trend };
+}
+
+// ---------------------------------------------------------------------------
+// Expansion helpers (same NO_DATA rules: gaps poison what they touch,
+// recursive series restart after a gap, degenerate windows => null)
+// ---------------------------------------------------------------------------
+
+function closesOf(candles: readonly Candle[]): (number | null)[] {
+  return candles.map((c) => (candleOk(c) ? (c.close as number) : null));
+}
+
+function typicalOf(c: Candle | null | undefined): number | null {
+  return candleOk(c)
+    ? ((c.high as number) + (c.low as number) + (c.close as number)) / 3
+    : null;
+}
+
+function volumeOk(c: Candle | null | undefined): c is Candle {
+  return candleOk(c) && isNum(c.volume) && (c.volume as number) >= 0;
+}
+
+/** Clean numeric window values[i-period+1..i], or null if any is missing. */
+function cleanWindow(
+  values: readonly (number | null)[],
+  period: number,
+  i: number,
+): number[] | null {
+  if (i - period + 1 < 0) return null;
+  const out: number[] = [];
+  for (let j = i - period + 1; j <= i; j++) {
+    const v = values[j];
+    if (!isNum(v)) return null;
+    out.push(v);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Trend, filled out: WMA / Hull / Supertrend / Aroon / Vortex
+// ---------------------------------------------------------------------------
+
+/** Weighted moving average, linear weights (newest weighs `period`). */
+export function wma(
+  values: readonly (number | null)[],
+  period = 20,
+): IndicatorSeries {
+  const out = nulls(values.length);
+  if (!validPeriod(period)) return out;
+  const denom = (period * (period + 1)) / 2;
+  for (let i = period - 1; i < values.length; i++) {
+    const w = cleanWindow(values, period, i);
+    if (!w) continue;
+    let sum = 0;
+    for (let j = 0; j < period; j++) sum += w[j] * (j + 1);
+    out[i] = sum / denom;
+  }
+  return out;
+}
+
+/** Hull moving average: WMA(sqrt(n)) of (2*WMA(n/2) - WMA(n)). */
+export function hullMovingAverage(
+  values: readonly (number | null)[],
+  period = 20,
+): IndicatorSeries {
+  const n = values.length;
+  if (!validPeriod(period) || period < 2) return nulls(n);
+  const half = wma(values, Math.max(1, Math.floor(period / 2)));
+  const full = wma(values, period);
+  const raw: (number | null)[] = values.map((_, i) =>
+    isNum(half[i]) && isNum(full[i]) ? 2 * (half[i] as number) - (full[i] as number) : null,
+  );
+  return wma(raw, Math.max(1, Math.round(Math.sqrt(period))));
+}
+
+export interface Supertrend {
+  line: IndicatorSeries;
+  /** Trend mode; null where the line itself is NO_DATA. */
+  direction: ('up' | 'down' | null)[];
+}
+
+/**
+ * Supertrend: ATR bands around the median price, ratcheted so the active
+ * band only moves toward price until price closes through it and the mode
+ * flips. Observe-only trend picture, not an order.
+ */
+export function supertrend(
+  candles: readonly Candle[],
+  period = 10,
+  multiplier = 3,
+): Supertrend {
+  const n = candles.length;
+  const line = nulls(n);
+  const direction: ('up' | 'down' | null)[] = new Array(n).fill(null);
+  if (!validPeriod(period) || !isNum(multiplier) || multiplier <= 0) {
+    return { line, direction };
+  }
+  const atrSeries = atr(candles, period);
+  let mode: 'up' | 'down' | null = null;
+  let finalUpper = 0;
+  let finalLower = 0;
+  let prevClose: number | null = null;
+  for (let i = 0; i < n; i++) {
+    const c = candles[i];
+    const a = atrSeries[i];
+    if (!candleOk(c) || !isNum(a)) {
+      mode = null;
+      prevClose = null;
+      continue;
+    }
+    const median = ((c.high as number) + (c.low as number)) / 2;
+    const basicUpper = median + multiplier * a;
+    const basicLower = median - multiplier * a;
+    const close = c.close as number;
+    if (mode === null || prevClose === null) {
+      finalUpper = basicUpper;
+      finalLower = basicLower;
+      mode = close >= median ? 'up' : 'down';
+    } else {
+      finalUpper =
+        basicUpper < finalUpper || prevClose > finalUpper ? basicUpper : finalUpper;
+      finalLower =
+        basicLower > finalLower || prevClose < finalLower ? basicLower : finalLower;
+      if (mode === 'up' && close < finalLower) mode = 'down';
+      else if (mode === 'down' && close > finalUpper) mode = 'up';
+    }
+    line[i] = mode === 'up' ? finalLower : finalUpper;
+    direction[i] = mode;
+    prevClose = close;
+  }
+  return { line, direction };
+}
+
+export interface Aroon {
+  up: IndicatorSeries;
+  down: IndicatorSeries;
+  oscillator: IndicatorSeries;
+}
+
+/** Aroon: recency of the window high/low, 0-100. Needs period+1 bars. */
+export function aroon(candles: readonly Candle[], period = 25): Aroon {
+  const n = candles.length;
+  const out: Aroon = { up: nulls(n), down: nulls(n), oscillator: nulls(n) };
+  if (!validPeriod(period)) return out;
+  for (let i = period; i < n; i++) {
+    let hh = -Infinity;
+    let ll = Infinity;
+    let hhAt = -1;
+    let llAt = -1;
+    let clean = true;
+    for (let j = i - period; j <= i; j++) {
+      const c = candles[j];
+      if (!candleOk(c)) {
+        clean = false;
+        break;
+      }
+      if ((c.high as number) >= hh) {
+        hh = c.high as number;
+        hhAt = j;
+      }
+      if ((c.low as number) <= ll) {
+        ll = c.low as number;
+        llAt = j;
+      }
+    }
+    if (!clean) continue;
+    out.up[i] = (100 * (period - (i - hhAt))) / period;
+    out.down[i] = (100 * (period - (i - llAt))) / period;
+    out.oscillator[i] = (out.up[i] as number) - (out.down[i] as number);
+  }
+  return out;
+}
+
+export interface Vortex {
+  plus: IndicatorSeries;
+  minus: IndicatorSeries;
+}
+
+/** Vortex Indicator: summed directional movement over summed true range. */
+export function vortexIndicator(candles: readonly Candle[], period = 14): Vortex {
+  const n = candles.length;
+  const out: Vortex = { plus: nulls(n), minus: nulls(n) };
+  if (!validPeriod(period)) return out;
+  const tr = trueRange(candles);
+  const vmPlus: (number | null)[] = nulls(n);
+  const vmMinus: (number | null)[] = nulls(n);
+  for (let i = 1; i < n; i++) {
+    const c = candles[i];
+    const prev = candles[i - 1];
+    if (!candleOk(c) || !candleOk(prev)) continue;
+    vmPlus[i] = Math.abs((c.high as number) - (prev.low as number));
+    vmMinus[i] = Math.abs((c.low as number) - (prev.high as number));
+  }
+  const sumWindow = (s: IndicatorSeries, i: number): number | null => {
+    const w = cleanWindow(s, period, i);
+    return w ? w.reduce((a, b) => a + b, 0) : null;
+  };
+  for (let i = period; i < n; i++) {
+    const trSum = sumWindow(tr, i);
+    const plusSum = sumWindow(vmPlus, i);
+    const minusSum = sumWindow(vmMinus, i);
+    if (trSum === null || plusSum === null || minusSum === null || trSum === 0) {
+      continue;
+    }
+    out.plus[i] = plusSum / trSum;
+    out.minus[i] = minusSum / trSum;
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Momentum, filled out: ROC / TRIX / Ultimate / Awesome / StochRSI / CMO
+// ---------------------------------------------------------------------------
+
+/** Rate of change, percent versus `period` bars ago. */
+export function rateOfChange(
+  values: readonly (number | null)[],
+  period = 12,
+): IndicatorSeries {
+  const out = nulls(values.length);
+  if (!validPeriod(period)) return out;
+  for (let i = period; i < values.length; i++) {
+    const now = values[i];
+    const then = values[i - period];
+    if (!isNum(now) || !isNum(then) || then === 0) continue;
+    out[i] = (100 * (now - then)) / then;
+  }
+  return out;
+}
+
+export interface Trix {
+  trix: IndicatorSeries;
+  signal: IndicatorSeries;
+}
+
+/** TRIX: 1-bar percent change of a triple EMA, with EMA signal line. */
+export function trix(
+  closes: readonly (number | null)[],
+  period = 15,
+  signalPeriod = 9,
+): Trix {
+  const n = closes.length;
+  const line = nulls(n);
+  if (validPeriod(period)) {
+    const triple = ema(ema(ema(closes, period), period), period);
+    for (let i = 1; i < n; i++) {
+      const now = triple[i];
+      const prev = triple[i - 1];
+      if (isNum(now) && isNum(prev) && prev !== 0) {
+        line[i] = (100 * (now - prev)) / prev;
+      }
+    }
+  }
+  return {
+    trix: line,
+    signal: validPeriod(signalPeriod) ? ema(line, signalPeriod) : nulls(n),
+  };
+}
+
+/** Ultimate Oscillator: buying pressure blended over 7/14/28 windows. */
+export function ultimateOscillator(
+  candles: readonly Candle[],
+  shortPeriod = 7,
+  mediumPeriod = 14,
+  longPeriod = 28,
+): IndicatorSeries {
+  const n = candles.length;
+  const out = nulls(n);
+  if (
+    !validPeriod(shortPeriod) ||
+    !validPeriod(mediumPeriod) ||
+    !validPeriod(longPeriod) ||
+    !(shortPeriod < mediumPeriod && mediumPeriod < longPeriod)
+  ) {
+    return out;
+  }
+  const bp: (number | null)[] = nulls(n);
+  const tr: (number | null)[] = nulls(n);
+  for (let i = 1; i < n; i++) {
+    const c = candles[i];
+    const prev = candles[i - 1];
+    if (!candleOk(c) || !candleOk(prev)) continue;
+    const lowOrPrevClose = Math.min(c.low as number, prev.close as number);
+    const highOrPrevClose = Math.max(c.high as number, prev.close as number);
+    bp[i] = (c.close as number) - lowOrPrevClose;
+    tr[i] = highOrPrevClose - lowOrPrevClose;
+  }
+  const ratio = (period: number, i: number): number | null => {
+    const bpW = cleanWindow(bp, period, i);
+    const trW = cleanWindow(tr, period, i);
+    if (!bpW || !trW) return null;
+    const trSum = trW.reduce((a, b) => a + b, 0);
+    if (trSum === 0) return null;
+    return bpW.reduce((a, b) => a + b, 0) / trSum;
+  };
+  for (let i = longPeriod; i < n; i++) {
+    const s = ratio(shortPeriod, i);
+    const m = ratio(mediumPeriod, i);
+    const l = ratio(longPeriod, i);
+    if (s === null || m === null || l === null) continue;
+    out[i] = (100 * (4 * s + 2 * m + l)) / 7;
+  }
+  return out;
+}
+
+/** Awesome Oscillator: SMA(5) - SMA(34) of median price. */
+export function awesomeOscillator(
+  candles: readonly Candle[],
+  fastPeriod = 5,
+  slowPeriod = 34,
+): IndicatorSeries {
+  const n = candles.length;
+  const out = nulls(n);
+  if (!validPeriod(fastPeriod) || !validPeriod(slowPeriod) || fastPeriod >= slowPeriod) {
+    return out;
+  }
+  const median: (number | null)[] = candles.map((c) =>
+    candleOk(c) ? ((c.high as number) + (c.low as number)) / 2 : null,
+  );
+  const fast = sma(median, fastPeriod);
+  const slow = sma(median, slowPeriod);
+  for (let i = 0; i < n; i++) {
+    if (isNum(fast[i]) && isNum(slow[i])) {
+      out[i] = (fast[i] as number) - (slow[i] as number);
+    }
+  }
+  return out;
+}
+
+export interface StochasticRsi {
+  k: IndicatorSeries;
+  d: IndicatorSeries;
+}
+
+/** Stochastic RSI: stochastic of RSI, smoothed. Flat RSI window => null. */
+export function stochasticRsi(
+  closes: readonly (number | null)[],
+  rsiPeriod = 14,
+  stochPeriod = 14,
+  kSmooth = 3,
+  dSmooth = 3,
+): StochasticRsi {
+  const n = closes.length;
+  const raw = nulls(n);
+  if (validPeriod(rsiPeriod) && validPeriod(stochPeriod)) {
+    const r = rsi(closes, rsiPeriod);
+    for (let i = stochPeriod - 1; i < n; i++) {
+      const w = cleanWindow(r, stochPeriod, i);
+      if (!w) continue;
+      const hh = Math.max(...w);
+      const ll = Math.min(...w);
+      if (hh === ll) continue;
+      // Mathematically 0..100; clamp float dust at the bounds.
+      raw[i] = Math.max(0, Math.min(100, (100 * ((r[i] as number) - ll)) / (hh - ll)));
+    }
+  }
+  const clamp100 = (s: IndicatorSeries): IndicatorSeries =>
+    s.map((v) => (isNum(v) ? Math.max(0, Math.min(100, v)) : null));
+  const k = clamp100(validPeriod(kSmooth) ? sma(raw, kSmooth) : nulls(n));
+  const d = clamp100(validPeriod(dSmooth) ? sma(k, dSmooth) : nulls(n));
+  return { k, d };
+}
+
+/** Chande Momentum Oscillator: (gains - losses)/(gains + losses) x100. */
+export function chandeMomentumOscillator(
+  closes: readonly (number | null)[],
+  period = 14,
+): IndicatorSeries {
+  const out = nulls(closes.length);
+  if (!validPeriod(period)) return out;
+  for (let i = period; i < closes.length; i++) {
+    let gains = 0;
+    let losses = 0;
+    let clean = true;
+    for (let j = i - period + 1; j <= i; j++) {
+      const now = closes[j];
+      const prev = closes[j - 1];
+      if (!isNum(now) || !isNum(prev)) {
+        clean = false;
+        break;
+      }
+      const change = now - prev;
+      if (change > 0) gains += change;
+      else losses -= change;
+    }
+    if (!clean || gains + losses === 0) continue; // flat => undefined, not 0
+    out[i] = (100 * (gains - losses)) / (gains + losses);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Volatility, filled out: Keltner / StDev / HistVol / Mass / Ulcer / Chop
+// ---------------------------------------------------------------------------
+
+export interface KeltnerChannels {
+  middle: IndicatorSeries;
+  upper: IndicatorSeries;
+  lower: IndicatorSeries;
+}
+
+/** Keltner Channels: EMA middle, ATR-spaced bands. */
+export function keltnerChannels(
+  candles: readonly Candle[],
+  emaPeriod = 20,
+  atrPeriod = 10,
+  multiplier = 2,
+): KeltnerChannels {
+  const n = candles.length;
+  const middle = ema(closesOf(candles), emaPeriod);
+  const upper = nulls(n);
+  const lower = nulls(n);
+  if (!validPeriod(atrPeriod) || !isNum(multiplier) || multiplier < 0) {
+    return { middle: nulls(n), upper, lower };
+  }
+  const a = atr(candles, atrPeriod);
+  for (let i = 0; i < n; i++) {
+    if (isNum(middle[i]) && isNum(a[i])) {
+      upper[i] = (middle[i] as number) + multiplier * (a[i] as number);
+      lower[i] = (middle[i] as number) - multiplier * (a[i] as number);
+    } else {
+      middle[i] = null; // channel exists only whole, never a lone middle
+    }
+  }
+  return { middle, upper, lower };
+}
+
+/** Rolling population standard deviation. A flat window is a real 0. */
+export function standardDeviation(
+  values: readonly (number | null)[],
+  period = 20,
+): IndicatorSeries {
+  const out = nulls(values.length);
+  if (!validPeriod(period)) return out;
+  const mean = sma(values, period);
+  for (let i = period - 1; i < values.length; i++) {
+    const m = mean[i];
+    const w = cleanWindow(values, period, i);
+    if (!isNum(m) || !w) continue;
+    const variance = w.reduce((acc, v) => acc + (v - m) * (v - m), 0) / period;
+    out[i] = Math.sqrt(variance);
+  }
+  return out;
+}
+
+/**
+ * Historical volatility: sample stdev of log returns, annualized.
+ * `periodsPerYear` must match the bar size (252 daily, 52 weekly...);
+ * non-positive closes make log returns undefined => null window.
+ */
+export function historicalVolatility(
+  closes: readonly (number | null)[],
+  period = 20,
+  periodsPerYear = 252,
+): IndicatorSeries {
+  const out = nulls(closes.length);
+  if (!validPeriod(period) || period < 2 || !isNum(periodsPerYear) || periodsPerYear <= 0) {
+    return out;
+  }
+  const returns: (number | null)[] = closes.map((v, i) => {
+    const prev = closes[i - 1];
+    return i > 0 && isNum(v) && isNum(prev) && v > 0 && prev > 0
+      ? Math.log(v / prev)
+      : null;
+  });
+  for (let i = period; i < closes.length; i++) {
+    const w = cleanWindow(returns, period, i);
+    if (!w) continue;
+    const mean = w.reduce((a, b) => a + b, 0) / period;
+    const variance =
+      w.reduce((acc, v) => acc + (v - mean) * (v - mean), 0) / (period - 1);
+    out[i] = Math.sqrt(variance) * Math.sqrt(periodsPerYear) * 100;
+  }
+  return out;
+}
+
+/** Mass Index: 25-bar sum of EMA(range)/EMA(EMA(range)). */
+export function massIndex(
+  candles: readonly Candle[],
+  emaPeriod = 9,
+  sumPeriod = 25,
+): IndicatorSeries {
+  const n = candles.length;
+  const out = nulls(n);
+  if (!validPeriod(emaPeriod) || !validPeriod(sumPeriod)) return out;
+  const range: (number | null)[] = candles.map((c) =>
+    candleOk(c) ? (c.high as number) - (c.low as number) : null,
+  );
+  const single = ema(range, emaPeriod);
+  const double = ema(single, emaPeriod);
+  const ratio: (number | null)[] = candles.map((_, i) =>
+    isNum(single[i]) && isNum(double[i]) && (double[i] as number) !== 0
+      ? (single[i] as number) / (double[i] as number)
+      : null,
+  );
+  for (let i = sumPeriod - 1; i < n; i++) {
+    const w = cleanWindow(ratio, sumPeriod, i);
+    if (w) out[i] = w.reduce((a, b) => a + b, 0);
+  }
+  return out;
+}
+
+/** Ulcer Index: RMS percent drawdown from the window high close. */
+export function ulcerIndex(
+  closes: readonly (number | null)[],
+  period = 14,
+): IndicatorSeries {
+  const out = nulls(closes.length);
+  if (!validPeriod(period)) return out;
+  for (let i = period - 1; i < closes.length; i++) {
+    const w = cleanWindow(closes, period, i);
+    if (!w) continue;
+    const hh = Math.max(...w);
+    if (hh <= 0) continue;
+    const meanSq =
+      w.reduce((acc, v) => {
+        const dd = (100 * (v - hh)) / hh;
+        return acc + dd * dd;
+      }, 0) / period;
+    out[i] = Math.sqrt(meanSq);
+  }
+  return out;
+}
+
+/** Choppiness Index: 100 = sideways chop, 0 = straight-line trend. */
+export function choppinessIndex(
+  candles: readonly Candle[],
+  period = 14,
+): IndicatorSeries {
+  const n = candles.length;
+  const out = nulls(n);
+  if (!validPeriod(period) || period < 2) return out;
+  const tr = trueRange(candles);
+  for (let i = period; i < n; i++) {
+    const trW = cleanWindow(tr, period, i);
+    const w = rangeWindow(candles, period, i);
+    if (!trW || !w) continue;
+    const range = w.hh - w.ll;
+    const trSum = trW.reduce((a, b) => a + b, 0);
+    if (range <= 0 || trSum <= 0) continue;
+    out[i] = (100 * Math.log10(trSum / range)) / Math.log10(period);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Volume, filled out: MFI / CMF / A-D / Chaikin Osc / Force / EoM / VolOsc
+// ---------------------------------------------------------------------------
+
+/** Money Flow Index: volume-weighted RSI form, 0-100. */
+export function moneyFlowIndex(candles: readonly Candle[], period = 14): IndicatorSeries {
+  const n = candles.length;
+  const out = nulls(n);
+  if (!validPeriod(period)) return out;
+  const posFlow: (number | null)[] = nulls(n);
+  const negFlow: (number | null)[] = nulls(n);
+  for (let i = 1; i < n; i++) {
+    const tp = typicalOf(candles[i]);
+    const prevTp = typicalOf(candles[i - 1]);
+    const c = candles[i];
+    if (tp === null || prevTp === null || !volumeOk(c)) continue;
+    const flow = tp * (c.volume as number);
+    posFlow[i] = tp > prevTp ? flow : 0;
+    negFlow[i] = tp < prevTp ? flow : 0;
+  }
+  for (let i = period; i < n; i++) {
+    const posW = cleanWindow(posFlow, period, i);
+    const negW = cleanWindow(negFlow, period, i);
+    if (!posW || !negW) continue;
+    const pos = posW.reduce((a, b) => a + b, 0);
+    const neg = negW.reduce((a, b) => a + b, 0);
+    if (pos === 0 && neg === 0) continue; // no flow at all => NO_DATA
+    out[i] = neg === 0 ? 100 : 100 - 100 / (1 + pos / neg);
+  }
+  return out;
+}
+
+function moneyFlowMultiplier(c: Candle): number | null {
+  if (!candleOk(c)) return null;
+  const range = (c.high as number) - (c.low as number);
+  if (range === 0) return null; // close position in a zero range is undefined
+  return (
+    ((c.close as number) - (c.low as number) - ((c.high as number) - (c.close as number))) /
+    range
+  );
+}
+
+/** Chaikin Money Flow: summed money-flow volume over summed volume. */
+export function chaikinMoneyFlow(
+  candles: readonly Candle[],
+  period = 20,
+): IndicatorSeries {
+  const n = candles.length;
+  const out = nulls(n);
+  if (!validPeriod(period)) return out;
+  const mfv: (number | null)[] = candles.map((c) => {
+    const mult = moneyFlowMultiplier(c);
+    return mult !== null && volumeOk(c) ? mult * (c.volume as number) : null;
+  });
+  const vols = volumeSeries(candles);
+  for (let i = period - 1; i < n; i++) {
+    const mfvW = cleanWindow(mfv, period, i);
+    const volW = cleanWindow(vols, period, i);
+    if (!mfvW || !volW) continue;
+    const volSum = volW.reduce((a, b) => a + b, 0);
+    if (volSum === 0) continue;
+    out[i] = mfvW.reduce((a, b) => a + b, 0) / volSum;
+  }
+  return out;
+}
+
+/**
+ * Accumulation/Distribution line. First bar is a null anchor and a gap
+ * restarts the cumulative, same honesty rules as OBV. A zero-range bar
+ * has no defined multiplier, so it breaks the segment too.
+ */
+export function accumulationDistributionLine(
+  candles: readonly Candle[],
+): IndicatorSeries {
+  const out = nulls(candles.length);
+  let cumulative: number | null = null;
+  for (let i = 0; i < candles.length; i++) {
+    const c = candles[i];
+    const mult = moneyFlowMultiplier(c);
+    if (mult === null || !volumeOk(c)) {
+      cumulative = null;
+      continue;
+    }
+    if (cumulative === null) {
+      cumulative = 0; // internal anchor only; out[i] stays null
+      continue;
+    }
+    cumulative += mult * (c.volume as number);
+    out[i] = cumulative;
+  }
+  return out;
+}
+
+/** Chaikin Oscillator: EMA(fast) - EMA(slow) of the A/D line. */
+export function chaikinOscillator(
+  candles: readonly Candle[],
+  fastPeriod = 3,
+  slowPeriod = 10,
+): IndicatorSeries {
+  const n = candles.length;
+  const out = nulls(n);
+  if (!validPeriod(fastPeriod) || !validPeriod(slowPeriod) || fastPeriod >= slowPeriod) {
+    return out;
+  }
+  const adl = accumulationDistributionLine(candles);
+  const fast = ema(adl, fastPeriod);
+  const slow = ema(adl, slowPeriod);
+  for (let i = 0; i < n; i++) {
+    if (isNum(fast[i]) && isNum(slow[i])) {
+      out[i] = (fast[i] as number) - (slow[i] as number);
+    }
+  }
+  return out;
+}
+
+/** Force Index: EMA of (close change x volume). */
+export function forceIndex(candles: readonly Candle[], period = 13): IndicatorSeries {
+  const raw: (number | null)[] = candles.map((c, i) => {
+    const prev = candles[i - 1];
+    return i > 0 && volumeOk(c) && candleOk(prev)
+      ? ((c.close as number) - (prev.close as number)) * (c.volume as number)
+      : null;
+  });
+  return validPeriod(period) ? ema(raw, period) : nulls(candles.length);
+}
+
+/** Ease of Movement: midpoint move per volume, SMA-smoothed, x10000. */
+export function easeOfMovement(
+  candles: readonly Candle[],
+  period = 14,
+): IndicatorSeries {
+  const raw: (number | null)[] = candles.map((c, i) => {
+    const prev = candles[i - 1];
+    if (i === 0 || !volumeOk(c) || !candleOk(prev)) return null;
+    const range = (c.high as number) - (c.low as number);
+    const volume = c.volume as number;
+    if (range === 0 || volume === 0) return null;
+    const midpointMove =
+      ((c.high as number) + (c.low as number)) / 2 -
+      ((prev.high as number) + (prev.low as number)) / 2;
+    const boxRatio = volume / 10000 / range;
+    return midpointMove / boxRatio;
+  });
+  return validPeriod(period) ? sma(raw, period) : nulls(candles.length);
+}
+
+/** Volume Oscillator: (fast SMA - slow SMA) / slow SMA x100, percent. */
+export function volumeOscillator(
+  candles: readonly Candle[],
+  fastPeriod = 5,
+  slowPeriod = 28,
+): IndicatorSeries {
+  const n = candles.length;
+  const out = nulls(n);
+  if (!validPeriod(fastPeriod) || !validPeriod(slowPeriod) || fastPeriod >= slowPeriod) {
+    return out;
+  }
+  const vols = volumeSeries(candles);
+  const fast = sma(vols, fastPeriod);
+  const slow = sma(vols, slowPeriod);
+  for (let i = 0; i < n; i++) {
+    if (isNum(fast[i]) && isNum(slow[i]) && (slow[i] as number) !== 0) {
+      out[i] = (100 * ((fast[i] as number) - (slow[i] as number))) / (slow[i] as number);
+    }
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Support/resistance, filled out: Donchian / Camarilla / FibExt / Swings /
+// Volume Profile / Anchored VWAP
+// ---------------------------------------------------------------------------
+
+export interface DonchianChannels {
+  upper: IndicatorSeries;
+  lower: IndicatorSeries;
+  middle: IndicatorSeries;
+}
+
+/** Donchian Channels: window highest high / lowest low / midpoint. */
+export function donchianChannels(
+  candles: readonly Candle[],
+  period = 20,
+): DonchianChannels {
+  const n = candles.length;
+  const out: DonchianChannels = { upper: nulls(n), lower: nulls(n), middle: nulls(n) };
+  if (!validPeriod(period)) return out;
+  for (let i = period - 1; i < n; i++) {
+    const w = rangeWindow(candles, period, i);
+    if (!w) continue;
+    out.upper[i] = w.hh;
+    out.lower[i] = w.ll;
+    out.middle[i] = (w.hh + w.ll) / 2;
+  }
+  return out;
+}
+
+export interface CamarillaLevels {
+  r1: number;
+  r2: number;
+  r3: number;
+  r4: number;
+  s1: number;
+  s2: number;
+  s3: number;
+  s4: number;
+}
+
+/** Camarilla pivots from ONE prior completed period. Invalid => null. */
+export function camarillaPivots(prior: {
+  high: number | null;
+  low: number | null;
+  close: number | null;
+}): CamarillaLevels | null {
+  if (!prior || !isNum(prior.high) || !isNum(prior.low) || !isNum(prior.close)) {
+    return null;
+  }
+  const { high: h, low: l, close: c } = prior as {
+    high: number;
+    low: number;
+    close: number;
+  };
+  if (h < l) return null;
+  const range = h - l;
+  const level = (fraction: number) => (range * 1.1) / fraction;
+  return {
+    r1: c + level(12),
+    r2: c + level(6),
+    r3: c + level(4),
+    r4: c + level(2),
+    s1: c - level(12),
+    s2: c - level(6),
+    s3: c - level(4),
+    s4: c - level(2),
+  };
+}
+
+export const FIBONACCI_EXTENSION_RATIOS = [0.618, 1, 1.272, 1.618, 2.618] as const;
+
+/**
+ * Fibonacci extension from three swing points: leg A->B, pullback ends at
+ * C, levels project from C in the A->B direction. Degenerate leg => null.
+ */
+export function fibonacciExtension(
+  swingStart: number,
+  swingEnd: number,
+  pullbackEnd: number,
+): FibonacciLevel[] | null {
+  if (!isNum(swingStart) || !isNum(swingEnd) || !isNum(pullbackEnd)) return null;
+  const leg = swingEnd - swingStart;
+  if (leg === 0) return null;
+  return FIBONACCI_EXTENSION_RATIOS.map((ratio) => ({
+    ratio,
+    price: pullbackEnd + ratio * leg,
+  }));
+}
+
+export interface SwingLevels {
+  /** Confirmed swing-high price, shown at its confirmation bar; else null. */
+  swingHigh: IndicatorSeries;
+  swingLow: IndicatorSeries;
+  /** Most recent confirmed swing high/low carried as levels; null until one exists. */
+  lastSwingHigh: IndicatorSeries;
+  lastSwingLow: IndicatorSeries;
+}
+
+/**
+ * Swing (fractal) levels: a bar strictly higher/lower than `strength`
+ * bars on each side. The value is stamped at the confirmation bar
+ * (center + strength), never backdated — no lookahead. The last-level
+ * series carry the most recent confirmed level forward as a level (that
+ * is what a level is); they stay null until the first confirmation.
+ */
+export function swingLevels(candles: readonly Candle[], strength = 2): SwingLevels {
+  const n = candles.length;
+  const out: SwingLevels = {
+    swingHigh: nulls(n),
+    swingLow: nulls(n),
+    lastSwingHigh: nulls(n),
+    lastSwingLow: nulls(n),
+  };
+  if (!validPeriod(strength)) return out;
+  let lastHigh: number | null = null;
+  let lastLow: number | null = null;
+  for (let center = strength; center + strength < n; center++) {
+    const c = candles[center];
+    if (!candleOk(c)) continue;
+    let isHigh = true;
+    let isLow = true;
+    let clean = true;
+    for (let j = center - strength; j <= center + strength; j++) {
+      if (j === center) continue;
+      const other = candles[j];
+      if (!candleOk(other)) {
+        clean = false;
+        break;
+      }
+      if ((other.high as number) >= (c.high as number)) isHigh = false;
+      if ((other.low as number) <= (c.low as number)) isLow = false;
+    }
+    if (!clean) continue;
+    const confirmAt = center + strength;
+    if (isHigh) out.swingHigh[confirmAt] = c.high as number;
+    if (isLow) out.swingLow[confirmAt] = c.low as number;
+  }
+  for (let i = 0; i < n; i++) {
+    if (isNum(out.swingHigh[i])) lastHigh = out.swingHigh[i] as number;
+    if (isNum(out.swingLow[i])) lastLow = out.swingLow[i] as number;
+    out.lastSwingHigh[i] = lastHigh;
+    out.lastSwingLow[i] = lastLow;
+  }
+  return out;
+}
+
+export interface VolumeProfileBin {
+  priceLow: number;
+  priceHigh: number;
+  volume: number;
+}
+
+export interface VolumeProfile {
+  bins: VolumeProfileBin[];
+  /** Point of Control: center price of the highest-volume bin. */
+  poc: number;
+  valueAreaHigh: number;
+  valueAreaLow: number;
+  totalVolume: number;
+}
+
+/**
+ * Volume profile over the supplied slice, binning each bar's volume at
+ * its typical price (bar-data approximation, not tick data). Any bar
+ * with unknown volume, zero total volume, or a flat price range makes
+ * the whole profile NO_DATA (null) rather than a partial guess.
+ */
+export function volumeProfile(
+  candles: readonly Candle[],
+  binCount = 24,
+  valueAreaFraction = 0.7,
+): VolumeProfile | null {
+  if (
+    !validPeriod(binCount) ||
+    !isNum(valueAreaFraction) ||
+    valueAreaFraction <= 0 ||
+    valueAreaFraction > 1 ||
+    candles.length === 0
+  ) {
+    return null;
+  }
+  let lo = Infinity;
+  let hi = -Infinity;
+  let totalVolume = 0;
+  const points: { price: number; volume: number }[] = [];
+  for (const c of candles) {
+    const tp = typicalOf(c);
+    if (tp === null || !volumeOk(c)) return null;
+    points.push({ price: tp, volume: c.volume as number });
+    lo = Math.min(lo, tp);
+    hi = Math.max(hi, tp);
+    totalVolume += c.volume as number;
+  }
+  if (totalVolume <= 0 || hi <= lo) return null;
+  const width = (hi - lo) / binCount;
+  const bins: VolumeProfileBin[] = Array.from({ length: binCount }, (_, i) => ({
+    priceLow: lo + i * width,
+    priceHigh: lo + (i + 1) * width,
+    volume: 0,
+  }));
+  for (const p of points) {
+    const idx = Math.min(binCount - 1, Math.floor((p.price - lo) / width));
+    bins[idx].volume += p.volume;
+  }
+  let pocIdx = 0;
+  for (let i = 1; i < binCount; i++) {
+    if (bins[i].volume > bins[pocIdx].volume) pocIdx = i;
+  }
+  // Grow the value area from the POC, taking the heavier neighbor first.
+  let vaLow = pocIdx;
+  let vaHigh = pocIdx;
+  let vaVolume = bins[pocIdx].volume;
+  const target = valueAreaFraction * totalVolume;
+  while (vaVolume < target && (vaLow > 0 || vaHigh < binCount - 1)) {
+    const below = vaLow > 0 ? bins[vaLow - 1].volume : -1;
+    const above = vaHigh < binCount - 1 ? bins[vaHigh + 1].volume : -1;
+    if (above >= below) {
+      vaHigh++;
+      vaVolume += bins[vaHigh].volume;
+    } else {
+      vaLow--;
+      vaVolume += bins[vaLow].volume;
+    }
+  }
+  return {
+    bins,
+    poc: (bins[pocIdx].priceLow + bins[pocIdx].priceHigh) / 2,
+    valueAreaHigh: bins[vaHigh].priceHigh,
+    valueAreaLow: bins[vaLow].priceLow,
+    totalVolume,
+  };
+}
+
+/**
+ * Anchored VWAP from `anchorIndex`: null before the anchor, then the
+ * same cumulative rules as VWAP (unknown volume poisons the rest).
+ */
+export function anchoredVwap(
+  candles: readonly Candle[],
+  anchorIndex: number,
+): IndicatorSeries {
+  const out = nulls(candles.length);
+  if (!Number.isInteger(anchorIndex) || anchorIndex < 0 || anchorIndex >= candles.length) {
+    return out;
+  }
+  const tail = vwap(candles.slice(anchorIndex));
+  for (let i = 0; i < tail.length; i++) out[anchorIndex + i] = tail[i];
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Cycle: DPO / Fisher Transform / Center of Gravity / Inverse Fisher
+// ---------------------------------------------------------------------------
+
+/**
+ * Detrended Price Oscillator: close minus the SMA displaced back by
+ * (period/2 + 1) bars. The newest bars are null by construction.
+ */
+export function detrendedPriceOscillator(
+  closes: readonly (number | null)[],
+  period = 20,
+): IndicatorSeries {
+  const out = nulls(closes.length);
+  if (!validPeriod(period)) return out;
+  const displacement = Math.floor(period / 2) + 1;
+  const mean = sma(closes, period);
+  for (let i = 0; i < closes.length; i++) {
+    const src = i + displacement;
+    if (src < closes.length && isNum(closes[i]) && isNum(mean[src])) {
+      out[i] = (closes[i] as number) - (mean[src] as number);
+    }
+  }
+  return out;
+}
+
+export interface FisherTransform {
+  fisher: IndicatorSeries;
+  trigger: IndicatorSeries;
+}
+
+/** Fisher Transform of median-price range position; trigger lags 1 bar. */
+export function fisherTransform(
+  candles: readonly Candle[],
+  period = 10,
+): FisherTransform {
+  const n = candles.length;
+  const fisher = nulls(n);
+  const trigger = nulls(n);
+  if (!validPeriod(period)) return { fisher, trigger };
+  let prevValue: number | null = null;
+  let prevFisher: number | null = null;
+  for (let i = period - 1; i < n; i++) {
+    const w = rangeWindow(candles, period, i);
+    const c = candles[i];
+    if (!w || !candleOk(c) || w.hh === w.ll) {
+      prevValue = null;
+      prevFisher = null;
+      continue;
+    }
+    const median = ((c.high as number) + (c.low as number)) / 2;
+    let value = (2 * (median - w.ll)) / (w.hh - w.ll) - 1;
+    value = 0.66 * value + 0.67 * (prevValue ?? 0);
+    value = Math.max(-0.999, Math.min(0.999, value));
+    const f: number =
+      0.5 * Math.log((1 + value) / (1 - value)) + 0.5 * (prevFisher ?? 0);
+    fisher[i] = f;
+    trigger[i] = prevFisher;
+    prevValue = value;
+    prevFisher = f;
+  }
+  return { fisher, trigger };
+}
+
+export interface CenterOfGravity {
+  cog: IndicatorSeries;
+  trigger: IndicatorSeries;
+}
+
+/** Ehlers Center of Gravity oscillator; trigger lags 1 bar. */
+export function centerOfGravityOscillator(
+  closes: readonly (number | null)[],
+  period = 10,
+): CenterOfGravity {
+  const n = closes.length;
+  const cog = nulls(n);
+  const trigger = nulls(n);
+  if (!validPeriod(period)) return { cog, trigger };
+  for (let i = period - 1; i < n; i++) {
+    const w = cleanWindow(closes, period, i);
+    if (!w) continue;
+    let num = 0;
+    let den = 0;
+    for (let j = 0; j < period; j++) {
+      const price = w[period - 1 - j]; // j=0 is the newest bar
+      num += (j + 1) * price;
+      den += price;
+    }
+    if (den === 0) continue;
+    cog[i] = -num / den;
+    trigger[i] = i > 0 ? cog[i - 1] : null;
+  }
+  return { cog, trigger };
+}
+
+/** Inverse Fisher Transform of smoothed RSI, output -1..+1. */
+export function inverseFisherTransform(
+  closes: readonly (number | null)[],
+  rsiPeriod = 14,
+  smoothPeriod = 5,
+): IndicatorSeries {
+  const n = closes.length;
+  const out = nulls(n);
+  if (!validPeriod(rsiPeriod) || !validPeriod(smoothPeriod)) return out;
+  const smoothed = ema(rsi(closes, rsiPeriod), smoothPeriod);
+  for (let i = 0; i < n; i++) {
+    const v = smoothed[i];
+    if (!isNum(v)) continue;
+    const x = 0.1 * (v - 50);
+    const e2x = Math.exp(2 * x);
+    out[i] = (e2x - 1) / (e2x + 1);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Breadth: basket inputs. Every symbol must be present and aligned —
+// a partial basket is NO_DATA, never a percent/count of whoever showed up.
+// ---------------------------------------------------------------------------
+
+export type BasketCloses = readonly (readonly (number | null)[])[];
+
+function basketLength(basket: BasketCloses): number | null {
+  if (!Array.isArray(basket) || basket.length === 0) return null;
+  const n = basket[0].length;
+  return basket.every((s) => Array.isArray(s) && s.length === n) ? n : null;
+}
+
+/**
+ * Advance/Decline line over a basket of aligned close series.
+ * First bar is a null anchor; a bar where any symbol is missing breaks
+ * the cumulative (fresh null anchor after), same rules as OBV.
+ */
+export function advanceDeclineLine(basket: BasketCloses): IndicatorSeries {
+  const n = basketLength(basket);
+  if (n === null) return [];
+  const out = nulls(n);
+  let cumulative: number | null = null;
+  for (let i = 1; i < n; i++) {
+    let net = 0;
+    let clean = true;
+    for (const series of basket) {
+      const now = series[i];
+      const prev = series[i - 1];
+      if (!isNum(now) || !isNum(prev)) {
+        clean = false;
+        break;
+      }
+      if (now > prev) net++;
+      else if (now < prev) net--;
+    }
+    if (!clean) {
+      cumulative = null;
+      continue;
+    }
+    if (cumulative === null) {
+      cumulative = 0; // internal anchor only; out[i] stays null
+      continue;
+    }
+    cumulative += net;
+    out[i] = cumulative;
+  }
+  return out;
+}
+
+/** Percent of basket symbols closing above their own SMA(period). */
+export function percentAboveMovingAverage(
+  basket: BasketCloses,
+  period = 50,
+): IndicatorSeries {
+  const n = basketLength(basket);
+  if (n === null) return [];
+  const out = nulls(n);
+  if (!validPeriod(period)) return out;
+  const averages = basket.map((s) => sma(s, period));
+  for (let i = 0; i < n; i++) {
+    let above = 0;
+    let clean = true;
+    for (let s = 0; s < basket.length; s++) {
+      const close = basket[s][i];
+      const avg = averages[s][i];
+      if (!isNum(close) || !isNum(avg)) {
+        clean = false;
+        break;
+      }
+      if (close > avg) above++;
+    }
+    if (clean) out[i] = (100 * above) / basket.length;
+  }
+  return out;
+}
+
+/**
+ * Net new highs minus new lows: symbols closing above their prior
+ * `lookback`-bar high close, minus symbols closing below their prior
+ * low close. Null until every symbol has a full clean lookback.
+ */
+export function newHighsNewLows(basket: BasketCloses, lookback = 252): IndicatorSeries {
+  const n = basketLength(basket);
+  if (n === null) return [];
+  const out = nulls(n);
+  if (!validPeriod(lookback)) return out;
+  for (let i = lookback; i < n; i++) {
+    let net = 0;
+    let clean = true;
+    for (const series of basket) {
+      const now = series[i];
+      const prior = cleanWindow(series, lookback, i - 1);
+      if (!isNum(now) || !prior) {
+        clean = false;
+        break;
+      }
+      if (now > Math.max(...prior)) net++;
+      else if (now < Math.min(...prior)) net--;
+    }
+    if (clean) out[i] = net;
+  }
+  return out;
+}
+
+/** McClellan Oscillator: EMA(19) - EMA(39) of daily net advances. */
+export function mcclellanOscillator(
+  netAdvances: readonly (number | null)[],
+  fastPeriod = 19,
+  slowPeriod = 39,
+): IndicatorSeries {
+  const n = netAdvances.length;
+  const out = nulls(n);
+  if (!validPeriod(fastPeriod) || !validPeriod(slowPeriod) || fastPeriod >= slowPeriod) {
+    return out;
+  }
+  const fast = ema(netAdvances, fastPeriod);
+  const slow = ema(netAdvances, slowPeriod);
+  for (let i = 0; i < n; i++) {
+    if (isNum(fast[i]) && isNum(slow[i])) {
+      out[i] = (fast[i] as number) - (slow[i] as number);
+    }
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Relative strength vs a benchmark: aligned asset + benchmark closes.
+// Mismatched lengths => all null (never silently truncated alignment).
+// ---------------------------------------------------------------------------
+
+function alignedPair(
+  asset: readonly (number | null)[],
+  benchmark: readonly (number | null)[],
+): number | null {
+  return Array.isArray(asset) && Array.isArray(benchmark) && asset.length === benchmark.length
+    ? asset.length
+    : null;
+}
+
+function simpleReturns(values: readonly (number | null)[]): (number | null)[] {
+  return values.map((v, i) => {
+    const prev = values[i - 1];
+    return i > 0 && isNum(v) && isNum(prev) && prev !== 0 ? v / prev - 1 : null;
+  });
+}
+
+/** Asset / benchmark price ratio. Zero benchmark => null, never Infinity. */
+export function relativeStrengthRatio(
+  asset: readonly (number | null)[],
+  benchmark: readonly (number | null)[],
+): IndicatorSeries {
+  const n = alignedPair(asset, benchmark);
+  if (n === null) return nulls(Math.max(asset?.length ?? 0, benchmark?.length ?? 0));
+  return asset.map((v, i) => {
+    const b = benchmark[i];
+    return isNum(v) && isNum(b) && b !== 0 ? v / b : null;
+  });
+}
+
+/** Rolling Pearson correlation of returns, -1..+1. Flat window => null. */
+export function rollingCorrelation(
+  asset: readonly (number | null)[],
+  benchmark: readonly (number | null)[],
+  period = 20,
+): IndicatorSeries {
+  const n = alignedPair(asset, benchmark);
+  const out = nulls(n ?? Math.max(asset?.length ?? 0, benchmark?.length ?? 0));
+  if (n === null || !validPeriod(period) || period < 2) return out;
+  const aRet = simpleReturns(asset);
+  const bRet = simpleReturns(benchmark);
+  for (let i = period; i < n; i++) {
+    const a = cleanWindow(aRet, period, i);
+    const b = cleanWindow(bRet, period, i);
+    if (!a || !b) continue;
+    const aMean = a.reduce((x, y) => x + y, 0) / period;
+    const bMean = b.reduce((x, y) => x + y, 0) / period;
+    let cov = 0;
+    let aVar = 0;
+    let bVar = 0;
+    for (let j = 0; j < period; j++) {
+      cov += (a[j] - aMean) * (b[j] - bMean);
+      aVar += (a[j] - aMean) * (a[j] - aMean);
+      bVar += (b[j] - bMean) * (b[j] - bMean);
+    }
+    if (aVar === 0 || bVar === 0) continue;
+    out[i] = cov / Math.sqrt(aVar * bVar);
+  }
+  return out;
+}
+
+/**
+ * Rolling beta: covariance(asset, benchmark returns) / variance(benchmark
+ * returns). A benchmark that did not move => null, never a fake beta.
+ */
+export function rollingBeta(
+  asset: readonly (number | null)[],
+  benchmark: readonly (number | null)[],
+  period = 60,
+): IndicatorSeries {
+  const n = alignedPair(asset, benchmark);
+  const out = nulls(n ?? Math.max(asset?.length ?? 0, benchmark?.length ?? 0));
+  if (n === null || !validPeriod(period) || period < 2) return out;
+  const aRet = simpleReturns(asset);
+  const bRet = simpleReturns(benchmark);
+  for (let i = period; i < n; i++) {
+    const a = cleanWindow(aRet, period, i);
+    const b = cleanWindow(bRet, period, i);
+    if (!a || !b) continue;
+    const aMean = a.reduce((x, y) => x + y, 0) / period;
+    const bMean = b.reduce((x, y) => x + y, 0) / period;
+    let cov = 0;
+    let bVar = 0;
+    for (let j = 0; j < period; j++) {
+      cov += (a[j] - aMean) * (b[j] - bMean);
+      bVar += (b[j] - bMean) * (b[j] - bMean);
+    }
+    if (bVar === 0) continue;
+    out[i] = cov / bVar;
+  }
+  return out;
+}
+
+/** Relative momentum: asset % change minus benchmark % change, points. */
+export function relativeMomentum(
+  asset: readonly (number | null)[],
+  benchmark: readonly (number | null)[],
+  period = 20,
+): IndicatorSeries {
+  const n = alignedPair(asset, benchmark);
+  const out = nulls(n ?? Math.max(asset?.length ?? 0, benchmark?.length ?? 0));
+  if (n === null || !validPeriod(period)) return out;
+  const aRoc = rateOfChange(asset, period);
+  const bRoc = rateOfChange(benchmark, period);
+  for (let i = 0; i < n; i++) {
+    if (isNum(aRoc[i]) && isNum(bRoc[i])) {
+      out[i] = (aRoc[i] as number) - (bRoc[i] as number);
+    }
+  }
+  return out;
 }

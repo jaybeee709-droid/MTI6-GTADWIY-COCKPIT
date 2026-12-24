@@ -16,12 +16,7 @@ const src = readFileSync('src/trading-risk-settings.ts', 'utf8');
 const panel = readFileSync(
   'src/components/settings/TradingRiskSettingsPanel.tsx', 'utf8');
 
-const INDICATOR_IDS = [
-  'bollinger', 'alligator', 'sma', 'ema', 'rsi', 'macd',
-  'stochastic', 'atr', 'adx', 'vwap', 'ichimoku',
-  'fibonacci', 'pivots', 'obv', 'cci', 'williams-r',
-  'parabolic-sar',
-];
+const INDICATOR_IDS = ['bollinger-bands', 'alligator', 'sma', 'ema', 'rsi', 'macd', 'stochastic', 'atr', 'adx', 'vwap', 'ichimoku', 'fibonacci-retracement', 'pivot-support-resistance', 'obv', 'cci', 'williams-r', 'parabolic-sar', 'wma', 'hull-moving-average', 'supertrend', 'aroon', 'vortex-indicator', 'rate-of-change', 'trix', 'ultimate-oscillator', 'awesome-oscillator', 'stochastic-rsi', 'chande-momentum-oscillator', 'keltner-channels', 'standard-deviation', 'historical-volatility', 'mass-index', 'ulcer-index', 'choppiness-index', 'money-flow-index', 'chaikin-money-flow', 'accumulation-distribution-line', 'chaikin-oscillator', 'force-index', 'ease-of-movement', 'volume-oscillator', 'donchian-channels', 'camarilla-pivots', 'fibonacci-extension', 'swing-levels', 'volume-profile', 'anchored-vwap', 'detrended-price-oscillator', 'fisher-transform', 'center-of-gravity-oscillator', 'inverse-fisher-transform', 'advance-decline-line', 'percent-above-moving-average', 'new-highs-new-lows', 'mcclellan-oscillator', 'relative-strength-ratio', 'rolling-correlation', 'rolling-beta', 'relative-momentum'];
 
 /* ---- static: model + panel shape ---- */
 ok(src.includes("'mti6.trading-risk-settings.v1'"), 'storage key');
@@ -68,17 +63,17 @@ try {
   const m = await import(outfile);
 
   // Catalog: exact ids, exact order, unique, plain words.
-  ok(m.INDICATOR_CATALOG.length === 17, '17 indicators in the box');
+  ok(m.INDICATOR_CATALOG.length === 59, '59 indicators in the box');
   ok(JSON.stringify(m.INDICATOR_CATALOG.map((i) => i.id)) ===
     JSON.stringify(INDICATOR_IDS), 'catalog ids exact + ordered');
-  ok(new Set(INDICATOR_IDS).size === 17, 'catalog ids unique');
+  ok(new Set(INDICATOR_IDS).size === 59, 'catalog ids unique');
   for (const i of m.INDICATOR_CATALOG) {
     ok(i.label && i.plain && i.timeframeNote && i.group,
       `indicator ${i.id} labelled`);
   }
   const grouped = m.groupedIndicators()
     .flatMap((g) => g.items.map((i) => i.id));
-  ok(grouped.length === 17 && new Set(grouped).size === 17,
+  ok(grouped.length === 59 && new Set(grouped).size === 59,
     'grouped indicators cover catalog once');
 
   // Profiles + guards shape.
@@ -183,7 +178,7 @@ try {
   ok(evil.guards['news-event-pause'] ===
     d.guards['news-event-pause'], 'non-boolean guard falls back');
   ok(!('evil-guard' in evil.guards), 'unknown guard dropped');
-  ok(evil.indicators.bollinger === false, 'saved indicator kept');
+  ok(evil.indicators['bollinger-bands'] === false, 'saved indicator kept');
   ok(evil.indicators.rsi === d.indicators.rsi,
     'non-boolean indicator falls back');
   ok(!('evil-indicator' in evil.indicators), 'unknown indicator dropped');

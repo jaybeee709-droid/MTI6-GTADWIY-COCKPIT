@@ -1,6 +1,7 @@
 // Trading risk inventory test — lane A.
 // Run: node scripts/trading-risk-inventory-test.mjs
-// Verifies: complete risk box (every required risk family with
+// Verifies: complete risk box — 91 risks, 13 categories x 7
+// each, filled A-Z (every required risk family with
 // plain name, warning signs, bot checks, mitigation, timeframe
 // relevance, severity, default guard, escalate trigger, honest
 // UNMEASURED state), the 5 risk profiles with OFF_OBSERVE_ONLY
@@ -28,8 +29,31 @@ const REQUIRED = [
   'ruin', 'oracle-manipulation', 'market-manipulation', 'mev-frontrunning',
   'halt-delisting', 'short-squeeze', 'currency-fx', 'lockup-vesting',
   'infrastructure-outage', 'tail-systemic', 'opportunity-inflation',
+  // Expansion: every category filled to 7 (A-Z box).
+  'false-breakout', 'range-chop',
+  'conversion-fee', 'minimum-order-fee', 'withdrawal-transfer-fees',
+  'margin-call', 'cross-margin-contagion', 'auto-deleveraging',
+  'leveraged-token-decay',
+  'macro-rate-shock', 'hack-announcement', 'whale-transfer-event',
+  'airdrop-snapshot-dump',
+  'duplicate-exposure', 'hedge-basis-mismatch', 'position-sprawl',
+  'custodian-insolvency', 'banking-partner-failure', 'settlement-failure',
+  'market-maker-withdrawal', 'insurance-fund-shortfall', 'lender-counterparty',
+  'approval-drainer', 'fake-support-scam', 'password-reuse',
+  'backup-media-decay', 'insider-access',
+  'impermanent-loss', 'governance-attack', 'validator-slashing',
+  'sanctions-exposure', 'kyc-aml-freeze', 'unlicensed-venue',
+  'estate-access', 'reporting-obligation',
+  'websocket-disconnect', 'api-rate-limit', 'clock-skew',
+  'index-price-divergence', 'lookahead-data-leak',
+  'indicator-lag', 'survivorship-bias', 'sample-size-illusion',
+  'parameter-fragility', 'ai-hallucinated-signal',
+  'wrong-network-transfer', 'decimal-unit-error', 'alert-failure',
+  'runaway-bot-loop',
+  'life-money-trading', 'death-by-small-losses', 'recovery-time',
+  'burnout-decision-fatigue',
 ];
-check('count: at least 36 risks', risks.length >= 36, String(risks.length));
+check('count: exactly 91 risks (13 categories x 7)', risks.length === 91, String(risks.length));
 check('all required risk ids present', REQUIRED.every((id) => ids.includes(id)),
   REQUIRED.filter((id) => !ids.includes(id)).join(','));
 check('ids unique', new Set(ids).size === ids.length);
@@ -63,6 +87,43 @@ check('risksByCategory partitions the box',
    'CUSTODY_SECURITY', 'PROTOCOL', 'LEGAL', 'DATA_LATENCY', 'MODEL',
    'OPERATIONAL', 'SURVIVAL']
     .reduce((n, c) => n + t.risksByCategory(c).length, 0) === risks.length);
+
+
+/* A-Z box: every category filled equally, index honest + gated */
+const CATS = ['COST', 'COUNTERPARTY', 'CUSTODY_SECURITY', 'DATA_LATENCY',
+  'EVENT', 'LEGAL', 'LEVERAGE', 'MARKET', 'MODEL', 'OPERATIONAL',
+  'PORTFOLIO', 'PROTOCOL', 'SURVIVAL'];
+check('every category filled: exactly 7 risks each',
+  CATS.every((c) => t.risksByCategory(c).length === 7),
+  CATS.map((c) => `${c}:${t.risksByCategory(c).length}`).join(' '));
+check('categories listed A-Z, plain name + description filled',
+  t.TRADING_RISK_CATEGORIES.map((c) => c.id).join(',') === CATS.join(',') &&
+  t.TRADING_RISK_CATEGORIES.every((c) =>
+    c.plainName.length >= 10 && c.plainDescription.length >= 20));
+const summaries = t.riskCategorySummariesAZ();
+check('category summaries A-Z: 13 x 7 = 91, UNMEASURED, gated',
+  summaries.length === 13 &&
+  summaries.reduce((n, c) => n + c.riskCount, 0) === 91 &&
+  summaries.every((c) => c.riskCount === 7 &&
+    c.honestState === 'UNMEASURED' && c.canExecute === false &&
+    c.guaranteedProfit === false));
+const az = t.risksSortedAZ();
+check('risksSortedAZ: whole box A-Z by plain name, copy not catalogue',
+  az.length === 91 && az !== risks &&
+  az.every((r, i) => i === 0 ||
+    az[i - 1].plainName.localeCompare(r.plainName) <= 0) &&
+  az.every((r) => r.honestState === 'UNMEASURED' && r.canExecute === false));
+check('every risk: >=3 warning signs, bot checks, mitigations',
+  risks.every((r) => r.warningSigns.length >= 3 &&
+    r.botChecks.length >= 3 && r.mitigation.length >= 3));
+check('spot guards: life money refused, test transfer, AI unverified, no unlimited approval',
+  /life money is refused/i.test(t.tradingRiskById('life-money-trading').defaultGuard) &&
+  /test amount/i.test(t.tradingRiskById('wrong-network-transfer').defaultGuard) &&
+  /UNVERIFIED/i.test(t.tradingRiskById('ai-hallucinated-signal').defaultGuard) &&
+  /never prepare unlimited approvals/i.test(t.tradingRiskById('approval-drainer').defaultGuard));
+check('every category has a CRITICAL or HIGH risk (no soft category)',
+  CATS.every((c) => t.risksByCategory(c)
+    .some((r) => r.severity === 'CRITICAL' || r.severity === 'HIGH')));
 
 /* Truth block */
 check('truth: OBSERVE_PREPARE_ONLY / DISABLED / no guarantees',

@@ -117,7 +117,7 @@ export const TradingRiskSettingsPanel: React.FC = () => {
       {groupedIndicators().map(({ group, items }) => (
         <div key={group} className="mt-2">
           <p className="font-mono text-[10px] font-bold tracking-widest text-[#B8B8B8]">
-            {group.toUpperCase()}
+            {group.toUpperCase()} ({items.length})
           </p>
           <div className="mt-1 grid grid-cols-1 gap-2 sm:grid-cols-2"
             role="group" aria-label={`${group} indicators`}>
@@ -145,7 +145,7 @@ export const TradingRiskSettingsPanel: React.FC = () => {
           {TRADING_RISKS.map((r) => (
             <div key={r.id} className="rounded-lg border border-white/10 bg-white/5 px-3 py-2">
               <p className="font-mono text-xs font-bold text-white">
-                {r.plainName} · {r.severity}
+                {r.plainName} · {r.category} · {r.severity}
               </p>
               <p className="mt-1 text-xs leading-relaxed text-[#B8B8B8]">
                 {r.whatItIs} Guard: {r.defaultGuard}
