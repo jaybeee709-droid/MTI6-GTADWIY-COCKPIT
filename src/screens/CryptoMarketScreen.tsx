@@ -40,6 +40,9 @@ import { PocketChartChrome } from '../components/PocketChartChrome';
 import { PocketTradingPanel, type PocketPreparedItem } from '../components/PocketTradingPanel';
 import { pocketTradingAudit } from '../pocket-trading-layout';
 import { INDICATOR_CATALOG, loadTradingRiskSettings, saveTradingRiskSettings, withIndicatorToggle, type IndicatorId } from '../trading-risk-settings';
+import { analyzeCloses } from '../trading-analysis';
+import { OrderBookPanel, AlertsPanel, JournalPanel, RiskSummaryPanel } from '../components/PocketDeskPanels';
+import { pocketCompletenessAudit } from '../pocket-completeness';
 
 const PRICE_COINS = ['BTC', 'ETH', 'SOL', 'DOGE', 'XRP', 'LTC', 'ADA'] as const;
 
@@ -120,6 +123,7 @@ export const CryptoMarketScreen: React.FC = () => {
   const [pocketPrepared, setPocketPrepared] = useState<PocketPreparedItem[]>([]);
   const [riskSettings, setRiskSettings] = useState(() => loadTradingRiskSettings());
   const pocketAudit = pocketTradingAudit();
+  const completeness = pocketCompletenessAudit();
   const chartRef = useRef<HTMLDivElement | null>(null);
 
   // Live chart history for the selected coin + range. When every
@@ -130,6 +134,8 @@ export const CryptoMarketScreen: React.FC = () => {
     [coin, range, refreshSignal],
   );
   const points = hist.obs.value?.points ?? null;
+  const enabledIndicators = INDICATOR_CATALOG.filter((i) => riskSettings.indicators[i.id]).map((i) => i.id);
+  const analysis = analyzeCloses(points ? points.map((pt) => pt.p) : [], enabledIndicators as never);
   const priceMin = points ? Math.min(...points.map((pt) => pt.p)) : null;
   const priceMax = points ? Math.max(...points.map((pt) => pt.p)) : null;
   const polyline =
@@ -272,6 +278,30 @@ export const CryptoMarketScreen: React.FC = () => {
           prepared={pocketPrepared}
           onPrepare={(d) => setPocketPrepared((prev) => [{ id: String(prev.length + 1), assetLabel: d.assetLabel, direction: d.direction, expiry: d.expiry, amount: d.amount, preparedAtLabel: new Date().toLocaleTimeString() }, ...prev])}
         />
+      </section>
+
+      {/* Analysis + desk: indicator readings from real chart closes,
+          order book / alerts / journal / risk — observe/prepare only */}
+      <section aria-label="Trading analysis and desk panels" className="space-y-4">
+        <Panel title={`Analysis — ${coin}/USD · ${range}`}>
+          <p className="text-lg font-bold">Lean: {analysis.lean.replace('_', ' ')} · {analysis.counts.ready} ready · {analysis.counts.noData} NO DATA of {analysis.counts.enabled} indicators on</p>
+          <p className="text-sm text-[#B8B8B8]">Bots read this analysis. Observe and prepare only — no trade is placed, profit never guaranteed.</p>
+          <div className="mt-2 grid gap-2 md:grid-cols-2">
+            {analysis.readings.map((r) => (
+              <div key={r.id} className="rounded-xl bg-[#151515] p-3">
+                <p className="font-semibold">{r.name}: {r.value === 'NO_DATA' ? 'NO DATA' : Number(r.value).toFixed(4)}</p>
+                <p className="text-sm text-[#B8B8B8]">{r.reading}</p>
+              </div>
+            ))}
+          </div>
+          <MonoLine>COMPLETENESS: {completeness.featureCount} POCKET FEATURES · PRESENT {completeness.byStatus.PRESENT} · PARTIAL {completeness.byStatus.PARTIAL} · MISSING {completeness.byStatus.MISSING} · GATED {completeness.byStatus.GATED} · NOT_CONNECTED {completeness.byStatus.NOT_CONNECTED}</MonoLine>
+        </Panel>
+        <div className="grid gap-4 xl:grid-cols-2">
+          <OrderBookPanel assetLabel={`${coin}/USD`} />
+          <AlertsPanel />
+          <JournalPanel />
+          <RiskSummaryPanel />
+        </div>
       </section>
 
       {/* 2 — THE TERMINAL GRID (per-tier layout, directive step 6) */}
