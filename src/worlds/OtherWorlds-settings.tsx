@@ -46,9 +46,12 @@ const ScreenSettingsPanel = lazy(() => import('../components/settings/ScreenSett
   .then((m) => ({ default: m.ScreenSettingsPanel })));
 const FunctionHooksPanel = lazy(() => import('../components/settings/FunctionHooksPanel')
   .then((m) => ({ default: m.FunctionHooksPanel })));
+const TradingRiskSettingsPanel = lazy(() => import('../components/settings/TradingRiskSettingsPanel')
+  .then((m) => ({ default: m.TradingRiskSettingsPanel })));
 const SETTINGS_TABS = [
   'Screen Settings',
   'Timeframe',
+  'Trading Risk',
   'Function Hooks',
   'Keys & PIN',
   'Design',
@@ -110,6 +113,11 @@ export const SettingsWorld: React.FC<{
           <div className="mt-4">
             <TimeframeSettingsPanel />
           </div>
+        )}
+        {tab === 'Trading Risk' && (
+          <Suspense fallback={<p role="status" className="text-lg text-[#B8B8B8]">LOADING TRADING RISK…</p>}>
+            <TradingRiskSettingsPanel />
+          </Suspense>
         )}
         {tab === 'Function Hooks' && (
           <Suspense fallback={<p role="status" className="text-lg text-[#B8B8B8]">LOADING FUNCTION HOOKS…</p>}>
