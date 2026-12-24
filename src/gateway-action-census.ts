@@ -1,0 +1,516 @@
+/* MTI6 gateway action census (lane-fn-gateway, base cddbe62).
+ *
+ * Manually verified against the code at that base:
+ *  - netlify/functions/mti6-proxy.mjs dispatcher allowlist +
+ *    switch (82 actions, 43 families; the two lists agree),
+ *    its literal env reads, and each handler module it imports;
+ *  - netlify/functions/mti6-proxy-guard.mjs ACTION_TIERS
+ *    (78 tiered; the 4 memory.* actions are the untiered gap);
+ *  - src/next-fn-gateway-probes.ts (14 probe definitions) and
+ *    src/free-signup-queue.ts (14 signup items), cross-referenced
+ *    below by id and DERIVED, never re-typed as state.
+ *
+ * Census only: this module fetches nothing, probes nothing,
+ * signs up for nothing, and reads no env. Key entries are env
+ * NAMES only (canonical first, accepted aliases after) — no
+ * values anywhere. Nothing here claims LIVE or CONNECTED:
+ * probe readiness repeats the probe registry's recorded state
+ * (KEY_STORED is not connected; recorded-live is not
+ * remeasured), and families with no probe definition say so.
+ * Execution is DISABLED for every entry; the validator below
+ * only checks this census's own honesty shape and can never
+ * execute, sign, broadcast, or move money. */
+
+import { GATEWAY_PROBE_REGISTRY } from './next-fn-gateway-probes.ts';
+import { FREE_SIGNUP_QUEUE } from './free-signup-queue.ts';
+
+export type GatewayAccess =
+  | 'READ_ONLY' | 'QUOTE_ONLY' | 'INFERENCE_ONLY'
+  | 'VALIDATOR_ONLY' | 'REFUSED_STAGE_0'
+  | 'UPSTREAM_JOB_CREATE' | 'LOCAL_STATE_WRITE'
+  | 'PAPER_LEDGER_WRITE';
+
+export interface GatewayFamilyCensus {
+  family: string;
+  actions: string[];
+  /** Handler module under netlify/functions/ (entry = dispatcher). */
+  handler: string;
+  provider: string;
+  /** Env NAMES only, canonical first; [] = keyless/internal. */
+  keyEnvNames: string[];
+  /** Non-key config env NAMES the code reads, if any. */
+  configEnvNames: string[];
+  access: GatewayAccess;
+  /** No provider/account/financial mutation in this family. */
+  readOnly: boolean;
+  /** Family writes MTI6 local/durable state (Blobs/meter). */
+  localWrite: boolean;
+  guardCoverage: 'TIERED' | 'UNTIERED_GAP';
+  probeIds: string[];
+  signupIds: string[];
+  /** Family-specific missing steps, beyond the derived ones. */
+  extraSteps: string[];
+  liveClaim: false;
+  execution: 'DISABLED';
+}
+
+type Input = Omit<GatewayFamilyCensus,
+  'configEnvNames' | 'localWrite' | 'guardCoverage'
+  | 'probeIds' | 'signupIds' | 'extraSteps'
+  | 'liveClaim' | 'execution'> & Partial<Pick<GatewayFamilyCensus,
+  'configEnvNames' | 'localWrite' | 'guardCoverage'
+  | 'probeIds' | 'signupIds' | 'extraSteps'>>;
+
+const F = (i: Input): GatewayFamilyCensus => ({
+  configEnvNames: [], localWrite: false, guardCoverage: 'TIERED',
+  probeIds: [], signupIds: [], extraSteps: [],
+  ...i, liveClaim: false, execution: 'DISABLED',
+});
+
+export const GATEWAY_ACTION_CENSUS: GatewayFamilyCensus[] = [
+  F({ family: 'gateway', actions: ['gateway.status', 'gateway.ping'],
+    handler: 'mti6-proxy.mjs', provider: 'MTI6 gateway (internal)',
+    keyEnvNames: [], access: 'READ_ONLY', readOnly: true, localWrite: true,
+    extraSteps: ['gateway.status reports env-presence booleans only and flushes outcome-meter shards to Blobs; it probes no upstream, so presence is never connected/live.'] }),
+  F({ family: 'transit', actions: ['transit.stopsNear', 'transit.departures'],
+    handler: 'mti6-proxy-transit.mjs', provider: 'Transitland',
+    keyEnvNames: ['TRANSITLAND_API_KEY'], access: 'READ_ONLY', readOnly: true }),
+  F({ family: 'star', actions: ['star.chat', 'star.providers'],
+    handler: 'mti6-proxy-star.mjs',
+    provider: 'OpenRouter (primary config) with Anthropic/Gemini fallback legs',
+    keyEnvNames: ['MTI6_STAR_API_KEY', 'ANTHROPIC_API_KEY', 'GEMINI_API_KEY'],
+    configEnvNames: ['MTI6_STAR_BASE_URL', 'MTI6_STAR_MODEL'],
+    access: 'INFERENCE_ONLY', readOnly: true,
+    extraSteps: ['Probe each fallback leg separately and name the answering source; a fallback answer proves nothing about the primary. star.providers is presence-only.'] }),
+  F({ family: 'market', actions: ['market.prices'],
+    handler: 'mti6-proxy-pipelines.mjs', provider: 'CoinGecko',
+    keyEnvNames: ['MTI6_COINGECKO_API_KEY', 'COINGECKO_API_KEY'],
+    access: 'QUOTE_ONLY', readOnly: true,
+    extraSteps: ['Shares the CoinGecko key with crypto.*; the coingecko probe definition names crypto.simplePrice, not market.prices.'] }),
+  F({ family: 'geo', actions: ['geo.geocode'],
+    handler: 'mti6-proxy-pipelines.mjs',
+    provider: 'Geoapify, falling back to LocationIQ',
+    keyEnvNames: ['MTI6_GEOAPIFY_KEY', 'MTI6_LOCATIONIQ_KEY'],
+    access: 'READ_ONLY', readOnly: true,
+    extraSteps: ['Probe must name which chain leg answered; neither key configured answers NOT_CONFIGURED.'] }),
+  F({ family: 'flights', actions: ['flights.nearby'],
+    handler: 'mti6-proxy-flights.mjs', provider: 'adsb.lol (keyless)',
+    keyEnvNames: [], access: 'READ_ONLY', readOnly: true }),
+  F({ family: 'cameras',
+    actions: ['cameras.nyc', 'cameras.california', 'cameras.maryland',
+      'cameras.louisiana', 'cameras.utah', 'cameras.windy'],
+    handler: 'mti6-proxy-cameras.mjs + mti6-proxy-windy-twitch.mjs',
+    provider: 'NYCDOT / Caltrans / MDOT SHA / Louisiana (Baton Rouge, St. George) / UDOT keyless feeds; Windy webcams keyed',
+    keyEnvNames: ['MTI6_WINDY_API_KEY'], access: 'READ_ONLY', readOnly: true,
+    extraSteps: ['Split probe: five keyless state/city feeds vs the keyed Windy leg; one answering proves nothing about the others.'] }),
+  F({ family: 'disasters', actions: ['disasters.gdacs'],
+    handler: 'mti6-proxy-flights.mjs', provider: 'GDACS (keyless)',
+    keyEnvNames: [], access: 'READ_ONLY', readOnly: true }),
+  F({ family: 'streams', actions: ['streams.twitch'],
+    handler: 'mti6-proxy-windy-twitch.mjs', provider: 'Twitch',
+    keyEnvNames: ['MTI6_TWITCH_CLIENT_ID', 'MTI6_TWITCH_CLIENT_SECRET'],
+    access: 'READ_ONLY', readOnly: true }),
+  F({ family: 'crypto',
+    actions: ['crypto.simplePrice', 'crypto.coinMarkets', 'crypto.coin',
+      'crypto.marketChart', 'crypto.search'],
+    handler: 'mti6-proxy-pipelines.mjs', provider: 'CoinGecko',
+    keyEnvNames: ['MTI6_COINGECKO_API_KEY', 'COINGECKO_API_KEY'],
+    access: 'QUOTE_ONLY', readOnly: true, probeIds: ['coingecko'] }),
+  F({ family: 'appLock', actions: ['appLock.status', 'appLock.verify'],
+    handler: 'mti6-proxy.mjs', provider: 'MTI6 owner lock (internal)',
+    keyEnvNames: ['MTI6_APP_LOCK_HASH', 'MTI6_APP_LOCK_PASSWORD'],
+    access: 'READ_ONLY', readOnly: true,
+    extraSteps: ['Never probe appLock.verify with a real password; status (configured boolean) is the only safe probe surface.'] }),
+  F({ family: 'browser', actions: ['browser.fetch'],
+    handler: 'mti6-proxy.mjs (dispatch refuses; mti6-proxy-browser.mjs seam unwired)',
+    provider: 'Browser Manager Stage 0 (shadow/observe only)',
+    keyEnvNames: [],
+    configEnvNames: ['MTI6_CONTROL_PLANE_URL', 'VITE_MTI6_CONTROL_PLANE_URL'],
+    access: 'REFUSED_STAGE_0', readOnly: true,
+    extraSteps: ['Dispatch refuses with REFUSED_NOT_STAGE_0 even for an owner session; live fetch needs a separate Daniel ruling before any probe can run.'] }),
+  F({ family: 'fx', actions: ['fx.rates'],
+    handler: 'mti6-proxy-fx-onchain.mjs',
+    provider: 'Frankfurter (keyless ECB reference rates)',
+    keyEnvNames: [], access: 'READ_ONLY', readOnly: true }),
+  F({ family: 'onchain', actions: ['onchain.nativeBalance'],
+    handler: 'mti6-proxy-fx-onchain.mjs',
+    provider: 'Alchemy primary, Etherscan fallback, public RPC legs',
+    keyEnvNames: ['ALCHEMY_API_KEY', 'ETHERSCAN_API_KEY'],
+    access: 'READ_ONLY', readOnly: true,
+    extraSteps: ['Probe must name the answering leg; public-address balance observation only, no signing/broadcasting exists.'] }),
+  F({ family: 'github', actions: ['github.repoIntel'],
+    handler: 'mti6-proxy-github.mjs',
+    provider: 'GitHub public API (keyless, fixed repo + development branch)',
+    keyEnvNames: [], access: 'READ_ONLY', readOnly: true }),
+  F({ family: 'solana',
+    actions: ['solana.jupiterQuote', 'solana.balance',
+      'solana.tokenAccounts', 'solana.networkStatus'],
+    handler: 'mti6-proxy-jupiter.mjs + mti6-proxy-helius.mjs',
+    provider: 'Jupiter keyless quote; Helius keyed Solana reads',
+    keyEnvNames: ['MTI6_HELIUS_API_KEY'],
+    access: 'QUOTE_ONLY', readOnly: true,
+    extraSteps: ['Split probe: keyless Jupiter quote vs keyed Helius reads. An optional Jupiter key name appears in a code comment only; no code reads it.'] }),
+  F({ family: 'rpc', actions: ['rpc.federation'],
+    handler: 'mti6-proxy-rpc.mjs',
+    provider: 'Allowlisted public RPC endpoints (keyless probes)',
+    keyEnvNames: [], access: 'READ_ONLY', readOnly: true,
+    extraSteps: ['Read-only chainId/blockNumber-style probes only; keyed/planned legs are never probed by this handler.'] }),
+  F({ family: 'cmc',
+    actions: ['cmc.keyInfo', 'cmc.quotesLatest', 'cmc.listingsLatest',
+      'cmc.globalMetrics'],
+    handler: 'mti6-proxy-cmc.mjs', provider: 'CoinMarketCap Basic',
+    keyEnvNames: ['MTI6_CMC_API_KEY'], access: 'READ_ONLY', readOnly: true,
+    probeIds: ['coinmarketcap'] }),
+  F({ family: 'lifi', actions: ['lifi.quote', 'lifi.earnVaults'],
+    handler: 'mti6-proxy-freequeue.mjs + mti6-proxy-lifi-earn.mjs',
+    provider: 'LI.FI quote + LI.FI Earn vault discovery',
+    keyEnvNames: ['MTI6_LIFI_API_KEY'], access: 'QUOTE_ONLY', readOnly: true,
+    probeIds: ['lifi'], signupIds: ['lifi'],
+    extraSteps: ['Quote observation only; executable material is dropped by construction. Earn vault reads are a separate leg from the quote probe.'] }),
+  F({ family: 'relay', actions: ['relay.quote'],
+    handler: 'mti6-proxy-freequeue.mjs', provider: 'Relay Protocol',
+    keyEnvNames: ['MTI6_RELAY_API_KEY'], access: 'QUOTE_ONLY', readOnly: true,
+    signupIds: ['relay'],
+    extraSteps: ['Signup queue records a keyless public quote tier, but the gateway handler answers NOT_CONFIGURED without the key; no keyless fallback is wired.'] }),
+  F({ family: 'openaq', actions: ['openaq.locations'],
+    handler: 'mti6-proxy-freequeue.mjs', provider: 'OpenAQ',
+    keyEnvNames: ['MTI6_OPENAQ_API_KEY', 'MTI6_OPENAQ_KEY'],
+    access: 'READ_ONLY', readOnly: true,
+    probeIds: ['openaq'], signupIds: ['openaq'] }),
+  F({ family: 'nasa', actions: ['nasa.firmsArea'],
+    handler: 'mti6-proxy-freequeue.mjs', provider: 'NASA FIRMS',
+    keyEnvNames: ['MTI6_NASA_FIRMS_MAP_KEY'],
+    access: 'READ_ONLY', readOnly: true, probeIds: ['nasa-firms'] }),
+  F({ family: 'groq', actions: ['groq.chat'],
+    handler: 'mti6-proxy-newapis.mjs', provider: 'Groq',
+    keyEnvNames: ['MTI6_GROQ_API_KEY'], access: 'INFERENCE_ONLY',
+    readOnly: true, probeIds: ['groq'], signupIds: ['groq'] }),
+  F({ family: 'openweather', actions: ['openweather.current'],
+    handler: 'mti6-proxy-newapis.mjs',
+    provider: 'OpenWeather (free current weather only, never One Call)',
+    keyEnvNames: ['MTI6_OPENWEATHER_API_KEY', 'MTI6_OPENWEATHER_KEY'],
+    access: 'READ_ONLY', readOnly: true,
+    probeIds: ['openweather'], signupIds: ['openweather'],
+    extraSteps: ['Signup queue env name is the accepted alias; canonical placement name is MTI6_OPENWEATHER_API_KEY.'] }),
+  F({ family: 'dexpaprika', actions: ['dexpaprika.token'],
+    handler: 'mti6-proxy-newapis.mjs', provider: 'DexPaprika',
+    keyEnvNames: ['MTI6_DEXPAPRIKA_API_KEY', 'MTI6_DEXPAPRIKA_KEY'],
+    access: 'QUOTE_ONLY', readOnly: true,
+    probeIds: ['dexpaprika'], signupIds: ['dexpaprika'],
+    extraSteps: ['No keyless fallback is wired even though the provider offers a keyless tier.'] }),
+  F({ family: 'alphavantage', actions: ['alphavantage.quote'],
+    handler: 'mti6-proxy-newapis.mjs', provider: 'Alpha Vantage',
+    keyEnvNames: ['MTI6_ALPHAVANTAGE_API_KEY', 'MTI6_ALPHAVANTAGE_KEY',
+      'MTI6_ALPHA_VANTAGE_API_KEY'],
+    access: 'QUOTE_ONLY', readOnly: true,
+    probeIds: ['alpha-vantage'], signupIds: ['alphavantage'],
+    extraSteps: ['Signup queue env name is an accepted alias; canonical placement name is MTI6_ALPHAVANTAGE_API_KEY. Free quota is small (25/day per code notes); probe sparingly.'] }),
+  F({ family: 'finnhub', actions: ['finnhub.quote', 'finnhub.wsSnapshot'],
+    handler: 'mti6-proxy-newapis.mjs + mti6-proxy-wsrelay.mjs',
+    provider: 'Finnhub REST quote; Finnhub WS via separate relay service',
+    keyEnvNames: ['MTI6_FINNHUB_API_KEY', 'MTI6_FINNHUB_KEY',
+      'MTI6_WS_RELAY_TOKEN'],
+    configEnvNames: ['MTI6_WS_RELAY_URL'],
+    access: 'QUOTE_ONLY', readOnly: true,
+    probeIds: ['finnhub'], signupIds: ['finnhub'],
+    extraSteps: ['The finnhub probe names finnhub.quote only; finnhub.wsSnapshot additionally needs the relay deployed and its env names placed, and stays NOT_CONFIGURED/NOT_CONNECTED until a snapshot is measured.'] }),
+  F({ family: 'serpapi', actions: ['serpapi.search'],
+    handler: 'mti6-proxy-newapis.mjs', provider: 'SerpApi',
+    keyEnvNames: ['MTI6_SERPAPI_API_KEY', 'MTI6_SERPAPI_KEY'],
+    access: 'READ_ONLY', readOnly: true,
+    probeIds: ['serpapi'], signupIds: ['serpapi'],
+    extraSteps: ['Guard budget for serpapi is 0 (parked until a Daniel ruling in mti6-proxy-guard.mjs); a probe would burn the small free quota.'] }),
+  F({ family: 'sovereign',
+    actions: ['sovereign.permissions', 'sovereign.route',
+      'sovereign.health', 'sovereign.cache', 'sovereign.prices'],
+    handler: 'mti6-proxy-sovereign.mjs',
+    provider: 'Sovereign Data Federation (internal recorded state; prices chain CoinGecko -> CoinMarketCap -> DefiLlama -> CoinPaprika -> labelled stale cache -> NO_DATA)',
+    keyEnvNames: ['MTI6_COINGECKO_API_KEY', 'COINGECKO_API_KEY',
+      'MTI6_CMC_API_KEY'],
+    access: 'READ_ONLY', readOnly: true,
+    extraSteps: ['Only sovereign.prices calls upstream (with the crypto/cmc keys above); permissions/route/health/cache serve recorded state. A prices probe must name the answering lane; EXECUTE/SIGN/BROADCAST are forbidden for every role.'] }),
+  F({ family: 'acquisition',
+    actions: ['acquisition.priority', 'acquisition.vault',
+      'acquisition.harvesters', 'acquisition.archive',
+      'acquisition.policy', 'acquisition.cache', 'acquisition.refresh'],
+    handler: 'mti6-proxy-acquisition.mjs',
+    provider: 'Data Acquisition Federation (internal recorded catalog; key-vault NAMES only)',
+    keyEnvNames: [], access: 'READ_ONLY', readOnly: true,
+    extraSteps: ['Recorded-state reads and a qualitative refresh decision only; this handler never signs up, scrapes, fetches upstream, or returns a key value.'] }),
+  F({ family: 'bots',
+    actions: ['bots.tick', 'bots.serverStatus', 'bots.serverRuns'],
+    handler: 'mti6-bot-runtime-core.mjs (+ mti6-bot-runtime.mjs schedule)',
+    provider: 'MTI6 server bot runtime (Netlify Blobs; tick research legs incl. CoinGecko keyed, DexScreener/GeckoTerminal/DefiLlama keyless)',
+    keyEnvNames: ['MTI6_COINGECKO_API_KEY', 'COINGECKO_API_KEY'],
+    access: 'LOCAL_STATE_WRITE', readOnly: false, localWrite: true,
+    extraSteps: ['bots.tick writes a run ledger and is owner-tier; probe bots.serverStatus/serverRuns only. The scheduled function fires only on published production, not Deploy Preview.'] }),
+  F({ family: 'dns', actions: ['dns.lookup'],
+    handler: 'mti6-proxy-dns.mjs',
+    provider: 'Cloudflare DNS-over-HTTPS (keyless)',
+    keyEnvNames: [], access: 'READ_ONLY', readOnly: true }),
+  F({ family: 'osm', actions: ['osm.geocode', 'osm.reverse'],
+    handler: 'mti6-proxy-osm.mjs',
+    provider: 'OpenStreetMap Nominatim (keyless)',
+    keyEnvNames: [],
+    configEnvNames: ['MTI6_OSM_CONTACT', 'MTI6_OSM_REFERER'],
+    access: 'READ_ONLY', readOnly: true,
+    extraSteps: ['Keyless but NOT_CONFIGURED until the identifying contact config name is set; 1 request/second app-wide policy, no autocomplete/bulk.'] }),
+  F({ family: 'arrowspace', actions: ['arrowspace.search'],
+    handler: 'mti6-proxy-arrowspace.mjs',
+    provider: 'ArrowSpace offline index artifact (not loaded)',
+    keyEnvNames: [], access: 'READ_ONLY', readOnly: true,
+    extraSteps: ['Dispatcher passes empty config, so the leg answers NOT_CONFIGURED with existing-search fallback; loading the index artifact server-side is the missing step. No key, no external call.'] }),
+  F({ family: 'coinbase', actions: ['coinbase.viewOnly'],
+    handler: 'mti6-proxy-coinbase.mjs',
+    provider: 'Coinbase CDP (view-only scope proof required)',
+    keyEnvNames: ['MTI6_COINBASE_CDP_API_KEY_NAME',
+      'COINBASE_CDP_API_KEY_NAME',
+      'MTI6_COINBASE_CDP_API_PRIVATE_KEY',
+      'COINBASE_CDP_API_PRIVATE_KEY'],
+    configEnvNames: ['MTI6_COINBASE_PORTFOLIO_UUID',
+      'COINBASE_PORTFOLIO_UUID', 'MTI6_COINBASE_VIEW_ONLY',
+      'COINBASE_VIEW_ONLY'],
+    access: 'READ_ONLY', readOnly: true, probeIds: ['coinbase'],
+    extraSteps: ['Handler fail-closes without server-verified owner proof, which dispatch does not pass yet, so zero upstream calls run today; wiring behind an owner-session check is the missing step before any probe.'] }),
+  F({ family: 'assemblyai', actions: ['assemblyai.transcribe'],
+    handler: 'mti6-proxy-assemblyai.mjs',
+    provider: 'AssemblyAI pre-recorded transcription',
+    keyEnvNames: ['MTI6_ASSEMBLYAI_API_KEY'],
+    access: 'UPSTREAM_JOB_CREATE', readOnly: false,
+    extraSteps: ['Submits an upstream transcription job (not a pure read); NOT_CONNECTED until the key name is placed and one genuine dated call succeeds.'] }),
+  F({ family: 'mapbox', actions: ['mapbox.geocodeTemporary'],
+    handler: 'mti6-proxy-mapbox-nvidia.mjs',
+    provider: 'Mapbox temporary geocoding (public token only)',
+    keyEnvNames: ['MTI6_MAPBOX_PUBLIC_TOKEN'],
+    access: 'READ_ONLY', readOnly: true,
+    extraSteps: ['NOT_CONNECTED until env presence plus one genuine dated call; temporary/no-store results only.'] }),
+  F({ family: 'nvidia', actions: ['nvidia.chat'],
+    handler: 'mti6-proxy-mapbox-nvidia.mjs',
+    provider: 'NVIDIA prototype chat',
+    keyEnvNames: ['MTI6_NVIDIA_API_KEY'],
+    access: 'INFERENCE_ONLY', readOnly: true,
+    extraSteps: ['NOT_CONNECTED until env presence plus one genuine dated call; prototype only.'] }),
+  F({ family: 'flash', actions: ['flash.status'],
+    handler: 'mti6-proxy-flash-gate.mjs',
+    provider: 'MTI6 durable flash gate (internal, HALTED)',
+    keyEnvNames: [], access: 'READ_ONLY', readOnly: true,
+    extraSteps: ['Status only; tap issuance/authorize is not exposed until gateway owner auth is enforced.'] }),
+  F({ family: 'session', actions: ['session.policy'],
+    handler: 'mti6-proxy-session-policy.mjs',
+    provider: 'MTI6 session-policy validator (pure, internal)',
+    keyEnvNames: [], access: 'VALIDATOR_ONLY', readOnly: true,
+    extraSteps: ['Pure validator over the payload; fixture tests are its proof, not a provider probe.'] }),
+  F({ family: 'oracle', actions: ['oracle.freshness'],
+    handler: 'mti6-oracle-freshness.mjs',
+    provider: 'Oracle freshness validator (pure; Chainlink/Pyth/RedStone/API3 slots, no network in module)',
+    keyEnvNames: [], access: 'VALIDATOR_ONLY', readOnly: true,
+    extraSteps: ['Pure freshness gate over supplied inputs, executed:false always; a fixture price can never masquerade as a live connection.'] }),
+  F({ family: 'paper',
+    actions: ['paper.arenaStart', 'paper.arenaStatus', 'paper.arenaTick'],
+    handler: 'mti6-paper-arena.mjs',
+    provider: 'MTI6 paper arena (Netlify Blobs ledger; CoinGecko fills)',
+    keyEnvNames: ['MTI6_COINGECKO_API_KEY', 'COINGECKO_API_KEY'],
+    access: 'PAPER_LEDGER_WRITE', readOnly: false, localWrite: true,
+    extraSteps: ['Paper only, no signing/orders/wallet; arenaStart/arenaTick write the ledger, so probe paper.arenaStatus only.'] }),
+  F({ family: 'memory',
+    actions: ['memory.status', 'memory.save', 'memory.load', 'memory.clear'],
+    handler: 'mti6-cloud-memory.mjs',
+    provider: 'MTI6 cloud memory (Netlify Blobs)',
+    keyEnvNames: [], access: 'LOCAL_STATE_WRITE',
+    readOnly: false, localWrite: true, guardCoverage: 'UNTIERED_GAP',
+    extraSteps: ['Only family missing from guard ACTION_TIERS (observe mode meters it as unknown-action); memory.save/clear are writes, so probe memory.status/load only.'] }),
+];
+
+/* Probe/signup entries with NO gateway action family: named so
+ * the gap is explicit, never papered over with an invented
+ * action. Actions stay [] until a handler is actually wired. */
+export interface GatewayCensusOrphan {
+  id: string;
+  provider: string;
+  actions: [];
+  keyEnvNames: string[];
+  probeIds: string[];
+  signupIds: string[];
+  missingSteps: string[];
+  liveClaim: false;
+  execution: 'DISABLED';
+}
+
+const O = (o: Omit<GatewayCensusOrphan,
+  'actions' | 'liveClaim' | 'execution'>): GatewayCensusOrphan =>
+  ({ ...o, actions: [], liveClaim: false, execution: 'DISABLED' });
+
+export const GATEWAY_CENSUS_ORPHANS: GatewayCensusOrphan[] = [
+  O({ id: 'uphold', provider: 'Uphold', keyEnvNames: [],
+    probeIds: ['uphold'], signupIds: [],
+    missingSteps: ['No verified gateway action and no signup-queue entry; account/key state must be established before any handler or probe is designed.'] }),
+  O({ id: 'tailscale', provider: 'Tailscale', keyEnvNames: [],
+    probeIds: ['tailscale'], signupIds: ['tailscale'],
+    missingSteps: ['No gateway action; device-mesh join needs Daniel approval tap, never a silent join.'] }),
+  O({ id: 'socket', provider: 'Socket (Bungee)',
+    keyEnvNames: ['MTI6_SOCKET_API_KEY'],
+    probeIds: [], signupIds: ['socket'],
+    missingSteps: ['Signup queue records REQUEST_ACCESS (affiliate approval); no gateway handler, probe definition, or env read exists in code. Quote observation only if ever wired.'] }),
+  O({ id: 'newsapi', provider: 'NewsAPI.org', keyEnvNames: [],
+    probeIds: [], signupIds: ['newsapi'],
+    missingSteps: ['Signup queue records SKIP_NOT_FREE; do not sign up or wire on the free key.'] }),
+  O({ id: 'dune', provider: 'Dune', keyEnvNames: [],
+    probeIds: [], signupIds: ['dune'],
+    missingSteps: ['Signup queue records SKIP_NOT_FREE; do not start the card trial.'] }),
+  O({ id: 'wireless-free', provider: 'Free wireless seams (device capabilities)',
+    keyEnvNames: [], probeIds: [], signupIds: ['wireless-free'],
+    missingSteps: ['No gateway action; Wi-Fi/GPS/Bluetooth/NFC etc. are per-permission device capabilities, owner-explicit activation only.'] }),
+];
+
+/* ---------- derived probe/signup readiness + missing steps ---------- */
+
+export type ProbeReadiness =
+  | 'PROBE_DEFINED_KEY_STORED_NOT_CONNECTED'
+  | 'PROBE_DEFINED_RECORDED_LIVE_NOT_REMEASURED'
+  | 'PROBE_DEFINED_NOT_CONNECTED_OPEN'
+  | 'NO_PROBE_DEFINITION';
+
+export type SignupReadiness =
+  | 'SIGNUP_QUEUE_ENTRY' | 'NO_SIGNUP_QUEUE_ENTRY'
+  | 'NOT_APPLICABLE_KEYLESS_OR_INTERNAL';
+
+const probeById = new Map(GATEWAY_PROBE_REGISTRY.map((p) => [p.id, p]));
+const signupById = new Map(FREE_SIGNUP_QUEUE.map((s) => [s.id, s]));
+
+export function probeReadiness(f: GatewayFamilyCensus): ProbeReadiness {
+  const states = f.probeIds.map((id) => probeById.get(id)?.recordedState);
+  if (states.includes('KEY_STORED_NOT_CONNECTED'))
+    return 'PROBE_DEFINED_KEY_STORED_NOT_CONNECTED';
+  if (states.includes('NOT_CONNECTED_OPEN'))
+    return 'PROBE_DEFINED_NOT_CONNECTED_OPEN';
+  if (states.includes('RECORDED_LIVE_NOT_REMEASURED'))
+    return 'PROBE_DEFINED_RECORDED_LIVE_NOT_REMEASURED';
+  return 'NO_PROBE_DEFINITION';
+}
+
+export function signupReadiness(f: GatewayFamilyCensus): SignupReadiness {
+  if (f.signupIds.length) return 'SIGNUP_QUEUE_ENTRY';
+  return f.keyEnvNames.length
+    ? 'NO_SIGNUP_QUEUE_ENTRY'
+    : 'NOT_APPLICABLE_KEYLESS_OR_INTERNAL';
+}
+
+/** Derived missing steps; [] only when probe + signup are both
+ *  already recorded AND no family-specific step remains. A
+ *  recorded state is never promoted here. */
+export function missingSteps(f: GatewayFamilyCensus): string[] {
+  const steps: string[] = [];
+  const pr = probeReadiness(f);
+  if (pr === 'NO_PROBE_DEFINITION')
+    steps.push('Add a dated read-only probe definition to src/next-fn-gateway-probes.ts (none today), then run it only under separate authorization.');
+  else if (pr === 'PROBE_DEFINED_KEY_STORED_NOT_CONNECTED')
+    steps.push('Key stored per record is not connected: verify env NAME presence in Netlify, then a dated measured probe with matched shape before any CONNECTION_TESTED claim.');
+  else if (pr === 'PROBE_DEFINED_NOT_CONNECTED_OPEN')
+    steps.push('Open/not connected: finish signup or verification, place the key by env NAME in Netlify, then a dated measured probe.');
+  else
+    steps.push('Recorded live previously, not remeasured: a fresh dated measured probe is required before any current LIVE claim.');
+  const sr = signupReadiness(f);
+  if (sr === 'NO_SIGNUP_QUEUE_ENTRY')
+    steps.push('No free-signup-queue entry: verify whether an account/key already exists (env NAME presence only) or add a queue entry before any signup.');
+  else if (sr === 'SIGNUP_QUEUE_ENTRY')
+    for (const id of f.signupIds) {
+      const s = signupById.get(id);
+      if (s) steps.push(`Signup queue: ${s.id} is ${s.action} and NOT_CONNECTED in the queue record; key placement + dated probe still required.`);
+    }
+  steps.push(...f.extraSteps);
+  return steps;
+}
+
+export const GATEWAY_CENSUS_COUNTS = {
+  families: GATEWAY_ACTION_CENSUS.length,
+  actions: GATEWAY_ACTION_CENSUS.reduce((n, f) => n + f.actions.length, 0),
+  keyedFamilies: GATEWAY_ACTION_CENSUS.filter((f) => f.keyEnvNames.length).length,
+  keylessOrInternalFamilies:
+    GATEWAY_ACTION_CENSUS.filter((f) => !f.keyEnvNames.length).length,
+  readOnlyFamilies: GATEWAY_ACTION_CENSUS.filter((f) => f.readOnly).length,
+  localWriteFamilies: GATEWAY_ACTION_CENSUS.filter((f) => f.localWrite).length,
+  untieredFamilies:
+    GATEWAY_ACTION_CENSUS.filter((f) => f.guardCoverage === 'UNTIERED_GAP').length,
+  probeDefinedFamilies:
+    GATEWAY_ACTION_CENSUS.filter((f) => f.probeIds.length).length,
+  noProbeFamilies:
+    GATEWAY_ACTION_CENSUS.filter((f) => !f.probeIds.length).length,
+  signupQueuedFamilies:
+    GATEWAY_ACTION_CENSUS.filter((f) => f.signupIds.length).length,
+  orphans: GATEWAY_CENSUS_ORPHANS.length,
+} as const;
+
+/** Structural honesty checks; empty array means clean. This
+ *  validator executes nothing and authorizes nothing. */
+export function gatewayActionCensusProblems(
+  census: GatewayFamilyCensus[] = GATEWAY_ACTION_CENSUS,
+  orphans: GatewayCensusOrphan[] = GATEWAY_CENSUS_ORPHANS,
+): string[] {
+  const problems: string[] = [];
+  const families = new Set<string>();
+  const actions = new Set<string>();
+  const probeUse = new Map<string, number>();
+  const signupUse = new Map<string, number>();
+  const envName = /^[A-Z][A-Z0-9_]+$/;
+  for (const f of census) {
+    if (families.has(f.family)) problems.push(`duplicate family: ${f.family}`);
+    families.add(f.family);
+    if (!f.actions.length) problems.push(`family with no actions: ${f.family}`);
+    for (const a of f.actions) {
+      if (actions.has(a)) problems.push(`duplicate action: ${a}`);
+      actions.add(a);
+      if (!a.startsWith(`${f.family}.`))
+        problems.push(`action outside its family: ${a} in ${f.family}`);
+    }
+    for (const name of [...f.keyEnvNames, ...f.configEnvNames])
+      if (!envName.test(name))
+        problems.push(`env entry is not a bare NAME: ${f.family}`);
+    if (f.execution !== 'DISABLED')
+      problems.push(`execution not DISABLED: ${f.family}`);
+    if (f.liveClaim !== false) problems.push(`live claim: ${f.family}`);
+    for (const id of f.probeIds) {
+      probeUse.set(id, (probeUse.get(id) ?? 0) + 1);
+      const p = probeById.get(id);
+      if (!p) problems.push(`unknown probe id: ${id}`);
+      else if (!p.probeAction || !f.actions.includes(p.probeAction))
+        problems.push(`probe action not in family: ${id} -> ${p.probeAction}`);
+    }
+    for (const id of f.signupIds) {
+      signupUse.set(id, (signupUse.get(id) ?? 0) + 1);
+      if (!signupById.has(id)) problems.push(`unknown signup id: ${id}`);
+    }
+  }
+  for (const o of orphans) {
+    if (o.actions.length) problems.push(`orphan with actions: ${o.id}`);
+    if (o.execution !== 'DISABLED' || o.liveClaim !== false)
+      problems.push(`orphan honesty: ${o.id}`);
+    for (const id of o.probeIds) {
+      probeUse.set(id, (probeUse.get(id) ?? 0) + 1);
+      const p = probeById.get(id);
+      if (!p) problems.push(`unknown orphan probe id: ${id}`);
+      else if (p.probeAction !== null)
+        problems.push(`orphan probe has an action: ${id}`);
+    }
+    for (const id of o.signupIds) {
+      signupUse.set(id, (signupUse.get(id) ?? 0) + 1);
+      if (!signupById.has(id)) problems.push(`unknown orphan signup id: ${id}`);
+    }
+  }
+  // Every probe/signup record is accounted for exactly once.
+  for (const p of GATEWAY_PROBE_REGISTRY)
+    if (probeUse.get(p.id) !== 1)
+      problems.push(`probe not accounted exactly once: ${p.id}`);
+  for (const s of FREE_SIGNUP_QUEUE)
+    if (signupUse.get(s.id) !== 1)
+      problems.push(`signup not accounted exactly once: ${s.id}`);
+  return problems;
+}
+
+/** Execution is disabled by design; the census validator
+ *  authorizes no probe, signup, trade, or transaction. */
+export function canExecuteGatewayActionCensus(
+  entry?: GatewayFamilyCensus | GatewayCensusOrphan,
+): false {
+  void entry;
+  return false;
+}
