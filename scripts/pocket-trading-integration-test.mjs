@@ -1,0 +1,10 @@
+import { readFileSync } from 'node:fs';
+let pass=0, fail=0; const ck=(n,c)=>{c?pass++:fail++; console.log((c?'PASS ':'FAIL ')+n)};
+const screen=readFileSync('src/screens/CryptoMarketScreen.tsx','utf8');
+ck('chrome wired', screen.includes('PocketChartChrome'));
+ck('panel wired', screen.includes('PocketTradingPanel'));
+ck('audit wired', screen.includes('pocketTradingAudit'));
+ck('indicators from settings', screen.includes('withIndicatorToggle'));
+ck('no payout percent invented', !/payout[^<]{0,20}\d+\s*%/i.test(screen));
+ck('execute disabled remains', screen.includes('EXECUTE — DISABLED'));
+console.log(`${pass}/${pass+fail} passed`); process.exit(fail?1:0);

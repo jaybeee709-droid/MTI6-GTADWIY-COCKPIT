@@ -36,6 +36,10 @@ import { ProvenanceChip } from '../ProvenanceChip';
 import { SwapDeskPanel } from './SwapDeskPanel';
 import { TimeframeSelector } from '../components/TimeframeSelector';
 import { loadTimeframeSettings, saveTimeframeSettings, withManualTimeframe } from '../timeframe-settings';
+import { PocketChartChrome } from '../components/PocketChartChrome';
+import { PocketTradingPanel, type PocketPreparedItem } from '../components/PocketTradingPanel';
+import { pocketTradingAudit } from '../pocket-trading-layout';
+import { INDICATOR_CATALOG, loadTradingRiskSettings, saveTradingRiskSettings, withIndicatorToggle, type IndicatorId } from '../trading-risk-settings';
 
 const PRICE_COINS = ['BTC', 'ETH', 'SOL', 'DOGE', 'XRP', 'LTC', 'ADA'] as const;
 
@@ -113,6 +117,9 @@ export const CryptoMarketScreen: React.FC = () => {
   const [proposals, setProposals] = useState<Proposal[]>([]);
   const [crosshair, setCrosshair] = useState<{ x: number; y: number } | null>(null);
   const [refreshSignal, setRefreshSignal] = useState(0);
+  const [pocketPrepared, setPocketPrepared] = useState<PocketPreparedItem[]>([]);
+  const [riskSettings, setRiskSettings] = useState(() => loadTradingRiskSettings());
+  const pocketAudit = pocketTradingAudit();
   const chartRef = useRef<HTMLDivElement | null>(null);
 
   // Live chart history for the selected coin + range. When every
@@ -241,6 +248,31 @@ export const CryptoMarketScreen: React.FC = () => {
       </section>
 
       <ScreenControlDeckStrip screenId="crypto-market" />
+
+      {/* Pocket Option style layout, MTI6 setup — asset strip, chart
+          chrome, right-rail amount/expiry/UP/DOWN prepare. Payout and
+          balance NO_DATA, execution GATED. */}
+      <section aria-label="Pocket style trading layout" className="grid gap-4 xl:grid-cols-[1fr_360px]">
+        <div className="space-y-3">
+          <PocketChartChrome
+            assets={PRICE_COINS.map((c) => `${c}/USD`)}
+            selectedAsset={`${coin}/USD`}
+            onSelectAsset={(a) => setCoin(a.replace('/USD', ''))}
+            chartType="line"
+            indicators={INDICATOR_CATALOG.filter((i) => i.defaultOn || riskSettings.indicators[i.id]).map((i) => ({ id: i.id, label: i.label, on: !!riskSettings.indicators[i.id] }))}
+            onToggleIndicator={(id) => { const next = withIndicatorToggle(riskSettings, id as IndicatorId); setRiskSettings(next); saveTradingRiskSettings(next); }}
+            timeframeLabel={range}
+          />
+          <MonoLine>
+            POCKET-STYLE AUDIT: PRESENT {pocketAudit.byStatus.PRESENT} · PARTIAL {pocketAudit.byStatus.PARTIAL} · MISSING {pocketAudit.byStatus.MISSING} · GATED {pocketAudit.byStatus.GATED} OF {pocketAudit.featureCount} — PAYOUT/BALANCE NO_DATA, NOT INVENTED
+          </MonoLine>
+        </div>
+        <PocketTradingPanel
+          assetLabel={`${coin} / USD`}
+          prepared={pocketPrepared}
+          onPrepare={(d) => setPocketPrepared((prev) => [{ id: String(prev.length + 1), assetLabel: d.assetLabel, direction: d.direction, expiry: d.expiry, amount: d.amount, preparedAtLabel: new Date().toLocaleTimeString() }, ...prev])}
+        />
+      </section>
 
       {/* 2 — THE TERMINAL GRID (per-tier layout, directive step 6) */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-[1fr_280px] xl:grid-cols-[220px_1fr_320px] 2xl:grid-cols-[220px_1fr_240px_240px_360px]">
