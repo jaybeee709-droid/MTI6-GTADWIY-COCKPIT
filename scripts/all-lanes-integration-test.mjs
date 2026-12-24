@@ -1,0 +1,15 @@
+import assert from 'node:assert';
+import { buildSync } from 'esbuild';
+const out = buildSync({ entryPoints: [new URL('../src/all-lanes-integration.ts', import.meta.url).pathname], bundle: true, format: 'esm', write: false, logLevel: 'silent' }).outputFiles[0].text;
+const m = await import(`data:text/javascript,${encodeURIComponent(out)}`);
+let n=0; const ok=(c,msg)=>{assert(c,msg);n++};
+ok(m.ALL_LANES.length===4,'4 lanes');
+ok(m.ALL_LANES.every(l=>l.seam==='BUILT'&&l.live===false),'built not live');
+const s=m.allLanesSummary();
+ok(s.liveClaims===0&&s.execution==='DISABLED','no live');
+ok(s.recordedCiEvidence===0,'no fabricated CI');
+ok(s.manifestConnected===0,'manifest none connected');
+ok(s.gated.length===4&&s.waitingOwner.length===9,'gated/waiting honest');
+ok(m.canExecuteAllLanes()===false,'exec false');
+assert.deepEqual(m.allLanesProblems(),[]); n++;
+console.log(`all-lanes-integration ${n}/${n}`);
