@@ -1,0 +1,15 @@
+import { readFileSync } from 'node:fs';
+let pass = 0, fail = 0;
+const ok = (c, m) => { if (c) pass++; else { fail++; console.error('FAIL', m); } };
+const panel = readFileSync('src/components/settings/TradingProSettingsPanel.tsx', 'utf8');
+const settings = readFileSync('src/worlds/OtherWorlds-settings.tsx', 'utf8');
+ok(panel.includes('ORDER_BOOK_VENUE_FEED.status'), 'orderbook status shown');
+ok(panel.includes('ALERT_KIND_CATALOG'), 'alerts shown');
+ok(panel.includes('JOURNAL_STAGES'), 'journal shown');
+ok(panel.includes('TRADING_SCREEN_PRO_PANELS'), 'pro panels shown');
+ok(panel.includes('aria-pressed') && panel.includes('min-h-[56px]'), 'big toggles');
+ok(panel.includes('trading LOCKED'), 'gate labelled');
+ok(!/fetch\(|WebSocket/.test(panel), 'no network');
+ok(settings.includes('TradingProSettingsPanel'), 'wired in settings');
+console.log(`trading-pro-integration ${pass}/${pass + fail}`);
+process.exit(fail ? 1 : 0);
