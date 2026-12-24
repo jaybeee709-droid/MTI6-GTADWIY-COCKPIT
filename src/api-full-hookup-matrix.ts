@@ -1,0 +1,413 @@
+/* MTI6 full API hookup matrix (lane B, base 0b2eaeb).
+ *
+ * One row per provider/seam covering EVERY row of
+ * src/function-connection-master.ts, EVERY family of
+ * src/gateway-action-census.ts, and EVERY census orphan —
+ * coverage is derived and validated below, never hand-counted.
+ * Each row classifies: key env NAME(s) only (never values),
+ * transport (HTTPS / socket / RPC / wireless / GraphQL / SSE /
+ * webhook / local), gateway action(s), fallback, honest status,
+ * and the next test that could move the status.
+ *
+ * Status precedence (newest record wins, conflicts named):
+ *  1. Owner update 2026-12-24: DexPaprika, Cesium and Guardian
+ *     keys are NOW STORED -> KEY_STORED (not connected, not
+ *     tested). This supersedes Cesium/Guardian NOT_CONNECTED
+ *     in the master registry; DexPaprika was already KEY_STORED.
+ *  2. Master registry / probe registry recorded states
+ *     (Alpha Vantage and LI.FI KEY_STORED there supersede the
+ *     older gateway-live-tests labels; no live claim is kept
+ *     for Alpha Vantage).
+ *  3. gateway-live-tests.ts dated 2026-12-16/18 measurements
+ *     for legs the master does not name (keyless feeds etc.).
+ * RECORDED_LIVE means a dated measurement is on record and was
+ * NOT remeasured here — never shortened to plain live/connected.
+ * KEY_STORED is not connected: KEY_STORED -> BACKEND_CONFIGURED
+ * -> CONNECTION_TESTED -> PROVIDER_AVAILABLE -> routing
+ * authorized. CONFIGURED_UNTESTED = handler/config wired in
+ * code, no dated measured result on record for that leg.
+ * Nothing here fetches, probes, signs up, or executes.
+ * Execution DISABLED, main FROZEN, money OWNER_ONLY.
+ * DeepSeek is REVOKED and absent. */
+
+import { FUNCTION_CONNECTION_MASTER } from './function-connection-master.ts';
+import {
+  GATEWAY_ACTION_CENSUS, GATEWAY_CENSUS_ORPHANS,
+} from './gateway-action-census.ts';
+
+export const HOOKUP_STATUSES = [
+  'KEY_STORED', 'CONFIGURED_UNTESTED', 'RECORDED_LIVE', 'NOT_CONNECTED',
+] as const;
+export type HookupStatus = (typeof HOOKUP_STATUSES)[number];
+
+export const HOOKUP_TRANSPORTS = [
+  'HTTPS', 'WEBSOCKET', 'SOCKET', 'RPC', 'WIRELESS',
+  'GRAPHQL', 'SSE', 'WEBHOOK', 'LOCAL',
+] as const;
+export type HookupTransport = (typeof HOOKUP_TRANSPORTS)[number];
+
+export interface ApiHookupRow {
+  id: string;
+  provider: string;
+  /** Source coverage: every master id / census family / orphan
+   *  appears in exactly one row (validator-enforced). */
+  masterIds: string[];
+  censusFamilies: string[];
+  orphanIds: string[];
+  /** Env NAMES only, canonical first; [] = keyless/local/none. */
+  keyEnvNames: string[];
+  transport: HookupTransport;
+  transportDetail: string;
+  /** Verified gateway actions; [] = no gateway action exists. */
+  gatewayActions: string[];
+  fallback: string;
+  status: HookupStatus;
+  statusBasis: string;
+  nextTest: string;
+  liveClaim: false;
+  execution: 'DISABLED';
+}
+
+const REC = 'RECORDED_LIVE' as const;
+const KEY = 'KEY_STORED' as const;
+const CFG = 'CONFIGURED_UNTESTED' as const;
+const NC = 'NOT_CONNECTED' as const;
+const REC_BASIS = 'Dated measurement on record (2026-12-16/18 gateway records), not remeasured here; no current live claim.';
+const KEY_BASIS = 'Key stored per record; KEY_STORED is not connected and not connection-tested.';
+
+/* ---- classification per gateway census family ---- */
+interface Cls {
+  transport: HookupTransport; detail: string; fallback: string;
+  status: HookupStatus; basis: string; nextTest: string;
+}
+const C = (transport: HookupTransport, detail: string, fallback: string,
+  status: HookupStatus, basis: string, nextTest: string): Cls =>
+  ({ transport, detail, fallback, status, basis, nextTest });
+
+const FAMILY_CLS: Record<string, Cls> = {
+  gateway: C('HTTPS', 'Netlify function dispatcher, server-side proxy', 'Per-leg NO_DATA; presence booleans only', CFG,
+    'Dispatcher wired in code; gateway.status probes no upstream, so no leg is proven by it.',
+    'Enforce gateway auth, then dated per-provider probe naming the answering leg.'),
+  transit: C('HTTPS', 'HTTPS REST via gateway', 'NO_DATA when unmeasured', REC, REC_BASIS,
+    'Re-measure transit.stopsNear with a dated probe before relying on it.'),
+  star: C('HTTPS', 'HTTPS inference via gateway (OpenRouter primary config)', 'Anthropic/Gemini fallback legs, then local STAR fallback', CFG,
+    'STAR/OpenRouter and Gemini configured-untested on record; Anthropic keys lapsed 2026-12-18 by owner ruling, no replacement.',
+    'Probe each leg separately and name the answering source; STAR routing needs its own owner authorization.'),
+  market: C('HTTPS', 'HTTPS REST via gateway (CoinGecko)', 'Sovereign price chain, then labelled stale cache, then NO_DATA', REC, REC_BASIS,
+    'Re-measure market.prices; shares the CoinGecko key with crypto.*.'),
+  geo: C('HTTPS', 'HTTPS REST via gateway (Geoapify primary)', 'LocationIQ leg (token validity unverified, earlier token revoked) then NO_DATA', REC, REC_BASIS,
+    'Dated geo.geocode probe naming which chain leg answered; never reuse a revoked LocationIQ token.'),
+  flights: C('HTTPS', 'HTTPS REST via gateway (adsb.lol keyless)', 'NO_DATA when unmeasured', REC, REC_BASIS,
+    'Re-measure flights.nearby with a dated probe.'),
+  cameras: C('HTTPS', 'HTTPS feeds via gateway (keyless state/city + keyed Windy)', 'Per-feed NO_DATA; one feed answering proves nothing about the others', REC,
+    'Windy, NYCDOT and Utah measured 2026-12-18 on record, not remeasured; Caltrans/MDOT/Louisiana legs unmeasured.',
+    'Split dated probe per feed: five keyless feeds vs the keyed Windy leg.'),
+  disasters: C('HTTPS', 'HTTPS REST via gateway (GDACS keyless)', 'NO_DATA when unmeasured', REC, REC_BASIS,
+    'Re-measure disasters.gdacs with a dated probe.'),
+  streams: C('HTTPS', 'HTTPS REST via gateway (Twitch)', 'NO_DATA when unmeasured', REC, REC_BASIS,
+    'Re-measure streams.twitch with a dated probe.'),
+  crypto: C('HTTPS', 'HTTPS REST via gateway (CoinGecko)', 'Sovereign price chain, then NO_DATA; observation only', REC, REC_BASIS,
+    'Re-measure crypto.simplePrice; watch free Demo limit change; no trading.'),
+  appLock: C('LOCAL', 'Server-side owner lock check via gateway action', 'Locked state; never bypassed', CFG,
+    'Lock handler wired; only the configured-boolean status surface is safe to probe.',
+    'Probe appLock.status only; never probe verify with a real password.'),
+  browser: C('HTTPS', 'Browser Manager Stage 0 shadow seam', 'Refusal (REFUSED_NOT_STAGE_0); no fetch', NC,
+    'Dispatch refuses even for an owner session; live fetch needs a separate owner ruling.',
+    'No probe until owner live-fetch ruling; then shadow-then-measured fetch test.'),
+  fx: C('HTTPS', 'HTTPS REST via gateway (Frankfurter keyless ECB rates)', 'NO_DATA; a rate is never invented', REC, REC_BASIS,
+    'Re-measure fx.rates with a dated probe.'),
+  onchain: C('RPC', 'JSON-RPC/REST read via gateway (Alchemy primary)', 'Etherscan leg, then public RPC legs; probe must name the answering leg', CFG,
+    'Alchemy/Etherscan keyed legs unmeasured on record (a keyless fallback answering proves nothing about them).',
+    'Dated onchain.nativeBalance probe per leg; public-address observation only, no signing/broadcasting.'),
+  github: C('HTTPS', 'HTTPS REST via gateway (GitHub public API keyless)', 'NO_DATA when unmeasured', REC, REC_BASIS,
+    'Re-measure github.repoIntel with a dated probe.'),
+  solana: C('RPC', 'JSON-RPC HTTPS via gateway (Helius keyed reads, Jupiter keyless quote)', 'Solana public RPC fallback (recorded live); keyed Helius leg unproven', REC,
+    'Solana public RPC fallback recorded live 2026-12-18, not remeasured; Helius keyed leg configured-untested.',
+    'Split dated probe: keyless Jupiter quote / public RPC vs keyed Helius reads, naming the leg.'),
+  rpc: C('RPC', 'JSON-RPC HTTPS keyless endpoint probes via gateway', 'Health-scored read-only endpoint failover; never a write path', REC, REC_BASIS,
+    'Re-measure rpc.federation per endpoint; chainId/blockNumber-style reads only.'),
+  cmc: C('HTTPS', 'HTTPS REST via gateway (CoinMarketCap Basic)', 'Sovereign price chain, then NO_DATA', REC, REC_BASIS,
+    'Re-measure cmc.keyInfo with a dated probe; free Basic limits apply.'),
+  lifi: C('HTTPS', 'HTTPS REST via gateway (quote/Earn vault observation)', 'No execution fallback; quote dropped to observation only', KEY, KEY_BASIS,
+    'Verify env NAME presence, then dated lifi.quote probe; any DEX/execution flip needs owner ruling.'),
+  relay: C('HTTPS', 'HTTPS REST via gateway (Relay quote observation)', 'None wired: handler answers NOT_CONFIGURED without the key', NC,
+    'Not connected on record; keyless public tier exists but no keyless fallback is wired.',
+    'Owner signup/key placement by env NAME, then dated relay.quote probe; quote only.'),
+  openaq: C('HTTPS', 'HTTPS REST via gateway', 'NO_DATA when unmeasured', NC,
+    'Not connected on record; password reset / fresh free key still open.',
+    'Fresh free key by owner flow, env NAME only, then dated openaq.locations probe.'),
+  nasa: C('HTTPS', 'HTTPS REST via gateway (NASA FIRMS)', 'NO_DATA when unmeasured', REC, REC_BASIS,
+    'Re-measure nasa.firmsArea with a dated probe.'),
+  groq: C('HTTPS', 'HTTPS inference via gateway', 'Local STAR fallback; provider output labelled as such', REC, REC_BASIS,
+    'Re-measure groq.chat; STAR routing still needs its own owner authorization.'),
+  openweather: C('HTTPS', 'HTTPS REST via gateway (free current weather only)', 'NO_DATA; weather is never invented', REC, REC_BASIS,
+    'Re-measure openweather.current with a dated probe; never One Call.'),
+  dexpaprika: C('HTTPS', 'HTTPS REST via gateway (DEX pools/tokens observation)', 'None wired, even though a keyless tier exists', KEY,
+    'Owner update 2026-12-24: key now stored. KEY_STORED is not connected and not connection-tested.',
+    'Verify env NAME presence in Netlify, then dated dexpaprika.token probe with matched shape.'),
+  alphavantage: C('HTTPS', 'HTTPS REST via gateway (stocks/FX observation)', 'NO_DATA; small free quota (25/day per code notes)', KEY,
+    'KEY_STORED per master/probe registry, superseding the older gateway-live-tests live label; not connected.',
+    'Dated alphavantage.quote probe, sparingly; confirm canonical env NAME leg answered.'),
+  finnhub: C('HTTPS', 'HTTPS REST quote via gateway; WSS snapshot via separate relay service', 'REST quote leg; WS relay leg stays NOT_CONNECTED until a snapshot is measured', REC,
+    'finnhub.quote recorded live 2026-12-18, not remeasured; finnhub.wsSnapshot relay leg unmeasured.',
+    'Re-measure finnhub.quote; deploy relay + env NAMEs, then dated wsSnapshot measurement.'),
+  serpapi: C('HTTPS', 'HTTPS REST via gateway (search-results observation)', 'NO_DATA; guard budget 0 (parked)', NC,
+    'Not connected; owner phone verification open and guard budget parked until owner ruling.',
+    'Owner phone verification + ruling to unpark budget, key by env NAME, then dated serpapi.search probe.'),
+  sovereign: C('HTTPS', 'Internal recorded state; prices chain over HTTPS', 'CoinGecko -> CoinMarketCap -> DefiLlama -> CoinPaprika -> labelled stale cache -> NO_DATA', CFG,
+    'Only sovereign.prices calls upstream; permissions/route/health/cache serve recorded state.',
+    'Dated sovereign.prices probe naming the answering lane; EXECUTE/SIGN/BROADCAST stay forbidden.'),
+  acquisition: C('LOCAL', 'Internal recorded catalog; key-vault NAMES only', 'Recorded-state reads; never fetches upstream', CFG,
+    'Handler wired over recorded state; it never signs up, scrapes, or returns a key value.',
+    'Fixture/status read of acquisition.priority; no upstream probe exists to run.'),
+  bots: C('LOCAL', 'Server bot runtime over Netlify Blobs; research legs HTTPS', 'Status/run-ledger reads; scheduled tick only on published production', CFG,
+    'Runtime handler wired; tick writes a run ledger and is owner-tier.',
+    'Probe bots.serverStatus/serverRuns only; never probe bots.tick as a read test.'),
+  dns: C('HTTPS', 'DNS-over-HTTPS JSON via gateway (Cloudflare keyless)', 'NO_DATA when unmeasured; lookup only', REC, REC_BASIS,
+    'Re-measure dns.lookup with a dated probe.'),
+  osm: C('HTTPS', 'HTTPS geocode via gateway (Nominatim keyless)', 'NO_DATA; NOT_CONFIGURED until identifying contact config is set', CFG,
+    'Handler wired but gated on contact config NAME; 1 request/second policy, no bulk.',
+    'Set contact config by NAME, then dated osm.geocode probe within usage policy.'),
+  arrowspace: C('LOCAL', 'Offline index artifact (not loaded)', 'Existing-search fallback; answers NOT_CONFIGURED', NC,
+    'Dispatcher passes empty config; no key and no external call.',
+    'Load the index artifact server-side, then dated arrowspace.search fixture test.'),
+  coinbase: C('HTTPS', 'HTTPS REST via gateway (CDP view-only scope)', 'Fail-closed: zero upstream calls without owner proof wiring', NC,
+    'Not connected; account existence unverified and dispatch passes no owner proof yet.',
+    'Owner confirms account, view-only key by env NAME, wire owner-session check, then dated read probe; no trading.'),
+  assemblyai: C('HTTPS', 'HTTPS job submission via gateway (transcription)', 'NO_DATA; no local transcription claim', NC,
+    'Not connected until the key NAME is placed and one genuine dated call succeeds; submits an upstream job, not a pure read.',
+    'Place key by env NAME, then one owner-approved dated transcription job test.'),
+  mapbox: C('HTTPS', 'HTTPS temporary geocoding via gateway (public token)', 'OSM/geocode chain legs, then NO_DATA', NC,
+    'Not connected until env presence plus one genuine dated call; temporary/no-store only.',
+    'Place public token by env NAME, then dated mapbox.geocodeTemporary probe.'),
+  nvidia: C('HTTPS', 'HTTPS inference via gateway (prototype chat)', 'Local STAR fallback', NC,
+    'Not connected until env presence plus one genuine dated call; prototype only.',
+    'Place key by env NAME, then dated nvidia.chat probe; STAR routing needs separate authorization.'),
+  flash: C('LOCAL', 'Internal durable flash gate (HALTED)', 'Status only; no tap issuance exposed', CFG,
+    'Gate handler wired and halted; authorize path not exposed until gateway owner auth is enforced.',
+    'Probe flash.status only.'),
+  session: C('LOCAL', 'Pure internal session-policy validator', 'Fixture verdicts; no provider leg', CFG,
+    'Pure validator over the payload; fixture tests are its proof, not a provider probe.',
+    'Run session.policy fixture tests.'),
+  oracle: C('LOCAL', 'Pure internal freshness validator (Chainlink/Pyth/RedStone/API3 slots)', 'Stale/fixture inputs rejected; executed:false always', CFG,
+    'No network in module; a fixture price can never masquerade as a live connection.',
+    'Run oracle.freshness fixture tests per oracle slot.'),
+  paper: C('LOCAL', 'Paper arena ledger over Netlify Blobs; CoinGecko fills HTTPS', 'Paper only; no signing/orders/wallet fallback', CFG,
+    'Ledger handler wired; arenaStart/arenaTick write, so they are not read probes.',
+    'Probe paper.arenaStatus only.'),
+  memory: C('LOCAL', 'Cloud memory over Netlify Blobs via gateway', 'Local storage fallback, labelled session-only when applicable', CFG,
+    'Handler wired; only family missing from guard ACTION_TIERS (untiered gap).',
+    'Probe memory.status/load only; tier the family in the guard before widening writes.'),
+  guardian: C('HTTPS', 'HTTPS REST via gateway (guardian.search)', 'Other news legs, then NO_DATA headlines', KEY,
+    'Owner update 2026-12-24: Guardian key stored in Netlify and gateway leg wired; KEY_STORED is not connection-tested.',
+    'Dated guardian.search probe after redeploy; measured headlines only.'),
+  cesium: C('HTTPS', 'HTTPS 3D tiles / ion token; gateway cesium.status presence-only', '2D World Map / OSM base; 3D NO_DATA until measured', KEY,
+    'Owner update 2026-12-24: Cesium token stored; presence-only status, token never exposed, not connection-tested.',
+    'Dated preview 3D tiles load test; presence alone never proves connection.'),
+};
+
+/* ---- classification per census orphan (no gateway action) ---- */
+const ORPHAN_CLS: Record<string, Cls> = {
+  uphold: C('HTTPS', 'HTTPS REST (view-only) — no handler wired', 'NO_DATA balance; never zero', NC,
+    'Not connected; no verified gateway action and no signup-queue entry.',
+    'Establish account/key state first, then design handler + dated view-only probe; no transfers.'),
+  tailscale: C('WIRELESS', 'WireGuard mesh VPN (device join)', 'No private reach; public legs only', NC,
+    'Not connected; device-mesh join needs owner approval tap, never a silent join.',
+    'Owner joins devices on free plan, then measure tailnet reach before claiming connected.'),
+  socket: C('HTTPS', 'HTTPS REST quote observation — no handler wired', 'LI.FI/Relay quote legs, observation only', NC,
+    'Not connected; signup queue records REQUEST_ACCESS, no handler/probe/env read in code.',
+    'Affiliate approval first, then handler + dated quote probe; quote only.'),
+  newsapi: C('HTTPS', 'HTTPS REST — deliberately not wired', 'Guardian/other news legs, then NO_DATA', NC,
+    'Not connected; signup queue records SKIP_NOT_FREE.',
+    'No test: do not sign up or wire on the free key unless owner rules otherwise.'),
+  dune: C('HTTPS', 'HTTPS REST/GraphQL — deliberately not wired', 'On-chain RPC reads, then NO_DATA', NC,
+    'Not connected; signup queue records SKIP_NOT_FREE.',
+    'No test: do not start the card trial unless owner rules otherwise.'),
+  'wireless-free': C('WIRELESS', 'Device capabilities (Wi-Fi/GPS/Bluetooth/NFC etc.)', 'Per-permission local state; no scan claim from a PWA', NC,
+    'Not connected; owner-explicit activation only per capability.',
+    'Per-capability owner-tap measured test on the target device.'),
+};
+
+/* Master rows folded into a census-family / orphan row.
+ * Every other master row becomes its own matrix row. */
+const MASTER_FOLD: Record<string, string> = {
+  'api.gateway-proxy': 'gateway', 'https.server-proxy-fetch': 'gateway',
+  'auth.gateway-enforcement': 'gateway', 'auth.api-key-injection': 'gateway',
+  'api.coingecko': 'crypto', 'api.coinmarketcap': 'cmc',
+  'api.alpha-vantage': 'alphavantage', 'api.dexpaprika': 'dexpaprika',
+  'data.finnhub': 'finnhub', 'socket.ws-relay': 'finnhub',
+  'data.openweather': 'openweather', 'data.nasa-firms': 'nasa',
+  'data.serpapi': 'serpapi', 'data.openaq': 'openaq',
+  'ai.groq': 'groq', 'maps.openstreetmap': 'osm',
+  'maps.locationiq': 'geo', 'https.doh-dns': 'dns',
+  'rpc.evm-read': 'onchain', 'rpc.solana-read': 'solana',
+  'rpc.federation-failover': 'rpc', 'auth.app-lock': 'appLock',
+  'storage.netlify-blobs': 'memory', 'wallet.coinbase': 'coinbase',
+  'wallet.lifi': 'lifi', 'data.guardian': 'guardian', 'maps.cesium': 'cesium',
+  'wireless.tailscale': 'orphan:tailscale',
+  'wallet.uphold': 'orphan:uphold',
+};
+
+/* Owner 2026-12-24 key-stored update + recorded overrides for
+ * master rows that stand as their own matrix row. */
+const MASTER_OVERRIDE: Record<string, Partial<Cls>> = {
+  'maps.cesium': { status: KEY, basis: 'Owner update 2026-12-24: Cesium ion token now stored. KEY_STORED is not connected and not connection-tested (supersedes master NOT_CONNECTED / verification-expired record).',
+    fallback: '2D World Map / OSM base layer; 3D layer shows NO_DATA until measured',
+    nextTest: 'Verify MTI6_CESIUM_ION_TOKEN presence by NAME in Netlify, then dated measured 3D tiles load test in preview.' },
+  'data.guardian': { status: KEY, basis: 'Owner update 2026-12-24: Guardian key now stored. KEY_STORED is not connected and not connection-tested (supersedes master NOT_CONNECTED record).',
+    fallback: 'Other news legs, then NO_DATA headlines',
+    nextTest: 'Verify MTI6_GUARDIAN_API_KEY presence by NAME in Netlify, wire/confirm gateway leg, then dated headlines probe.' },
+  'socket.socketio-mqtt-grpc': { transport: 'SOCKET' },
+  'wallet.walletconnect-read': { status: CFG, basis: 'Reown/WalletConnect configured-untested on record (gateway-live-tests); no owner session measured.',
+    fallback: 'Watch-only public-address read, then NO_DATA',
+    nextTest: 'Owner-approved session plus dated measured account/chain read; signing requests stay refused.' },
+};
+
+const FAMILY_TRANSPORT: Record<string, HookupTransport> = {
+  API: 'HTTPS', DATA: 'HTTPS', AI: 'HTTPS', MAPS: 'HTTPS',
+  WIRELESS: 'WIRELESS', SOCKET: 'WEBSOCKET', RPC: 'RPC',
+  HTTPS: 'HTTPS', GRAPHQL: 'GRAPHQL', SSE: 'SSE',
+  WEBHOOK: 'WEBHOOK', AUTH: 'LOCAL', STORAGE: 'LOCAL',
+  WALLET_READONLY: 'HTTPS',
+};
+
+function masterStatus(s: string): { status: HookupStatus; basis: string } {
+  if (s === 'RECORDED_LIVE_NOT_REMEASURED') return { status: REC, basis: REC_BASIS };
+  if (s === 'KEY_STORED') return { status: KEY, basis: KEY_BASIS };
+  if (s === 'LOCAL_ONLY') return { status: NC, basis: 'LOCAL_ONLY in master registry: on-device mechanism only, no remote leg claimed, so not connected to any provider.' };
+  return { status: NC, basis: 'NOT_CONNECTED in master registry: seam/candidate may exist, no measured connection claimed.' };
+}
+
+function buildMatrix(): ApiHookupRow[] {
+  const rows: ApiHookupRow[] = [];
+  const folded = new Map<string, string[]>();
+  for (const [masterId, target] of Object.entries(MASTER_FOLD)) {
+    folded.set(target, [...(folded.get(target) ?? []), masterId]);
+  }
+  for (const f of GATEWAY_ACTION_CENSUS) {
+    const cls = FAMILY_CLS[f.family];
+    if (!cls) throw new Error(`unclassified census family: ${f.family}`);
+    rows.push({
+      id: `gateway.${f.family}`, provider: f.provider,
+      masterIds: folded.get(f.family) ?? [],
+      censusFamilies: [f.family], orphanIds: [],
+      keyEnvNames: [...f.keyEnvNames, ...f.configEnvNames],
+      transport: cls.transport, transportDetail: cls.detail,
+      gatewayActions: [...f.actions], fallback: cls.fallback,
+      status: cls.status, statusBasis: cls.basis, nextTest: cls.nextTest,
+      liveClaim: false, execution: 'DISABLED',
+    });
+  }
+  for (const o of GATEWAY_CENSUS_ORPHANS) {
+    const cls = ORPHAN_CLS[o.id];
+    if (!cls) throw new Error(`unclassified census orphan: ${o.id}`);
+    rows.push({
+      id: `orphan.${o.id}`, provider: o.provider,
+      masterIds: folded.get(`orphan:${o.id}`) ?? [],
+      censusFamilies: [], orphanIds: [o.id],
+      keyEnvNames: [...o.keyEnvNames],
+      transport: cls.transport, transportDetail: cls.detail,
+      gatewayActions: [], fallback: cls.fallback,
+      status: cls.status, statusBasis: cls.basis, nextTest: cls.nextTest,
+      liveClaim: false, execution: 'DISABLED',
+    });
+  }
+  for (const r of FUNCTION_CONNECTION_MASTER) {
+    if (r.id in MASTER_FOLD) continue;
+    const base = masterStatus(r.status);
+    const ov = MASTER_OVERRIDE[r.id] ?? {};
+    rows.push({
+      id: `master.${r.id}`, provider: r.provider ?? r.name,
+      masterIds: [r.id], censusFamilies: [], orphanIds: [],
+      keyEnvNames: r.netlifyEnvName ? [r.netlifyEnvName] : [],
+      transport: ov.transport ?? FAMILY_TRANSPORT[r.family],
+      transportDetail: ov.detail ?? r.transport,
+      gatewayActions: [],
+      fallback: ov.fallback ?? 'NO_DATA / local seam only; unmeasured data is never invented or shown as zero',
+      status: ov.status ?? base.status,
+      statusBasis: ov.basis ?? base.basis,
+      nextTest: ov.nextTest ?? r.nextAction,
+      liveClaim: false, execution: 'DISABLED',
+    });
+  }
+  return rows;
+}
+
+export const API_FULL_HOOKUP_MATRIX: ApiHookupRow[] = buildMatrix();
+
+/** The three owner-updated key-stored providers, pinned. */
+export const OWNER_KEY_STORED_2026_12_24 = ['DexPaprika', 'Cesium', 'Guardian'] as const;
+
+export function apiHookupCounts(rows: ApiHookupRow[] = API_FULL_HOOKUP_MATRIX) {
+  const byStatus = Object.fromEntries(HOOKUP_STATUSES.map((s) => [s, 0])) as Record<HookupStatus, number>;
+  const byTransport = Object.fromEntries(HOOKUP_TRANSPORTS.map((t) => [t, 0])) as Record<HookupTransport, number>;
+  for (const r of rows) { byStatus[r.status] += 1; byTransport[r.transport] += 1; }
+  return {
+    total: rows.length, byStatus, byTransport,
+    masterCovered: rows.reduce((n, r) => n + r.masterIds.length, 0),
+    censusFamiliesCovered: rows.reduce((n, r) => n + r.censusFamilies.length, 0),
+    orphansCovered: rows.reduce((n, r) => n + r.orphanIds.length, 0),
+    gatewayActionsCovered: rows.reduce((n, r) => n + r.gatewayActions.length, 0),
+    keyedRows: rows.filter((r) => r.keyEnvNames.length).length,
+  };
+}
+
+/** Structural + truth validator; [] = valid. Executes nothing. */
+export function validateApiFullHookupMatrix(
+  rows: ApiHookupRow[] = API_FULL_HOOKUP_MATRIX,
+): string[] {
+  const errors: string[] = [];
+  const ids = new Set<string>();
+  const censusActions = new Set(GATEWAY_ACTION_CENSUS.flatMap((f) => f.actions));
+  for (const r of rows) {
+    if (ids.has(r.id)) errors.push(`duplicate id: ${r.id}`);
+    ids.add(r.id);
+    if (!HOOKUP_STATUSES.includes(r.status)) errors.push(`${r.id}: unknown status ${r.status}`);
+    if (!HOOKUP_TRANSPORTS.includes(r.transport)) errors.push(`${r.id}: unknown transport ${r.transport}`);
+    if (!r.provider.trim() || !r.transportDetail.trim()) errors.push(`${r.id}: empty provider/detail`);
+    if (!r.fallback.trim()) errors.push(`${r.id}: missing fallback`);
+    if (!r.nextTest.trim()) errors.push(`${r.id}: missing nextTest`);
+    if (!r.statusBasis.trim()) errors.push(`${r.id}: missing statusBasis`);
+    if (r.liveClaim !== false) errors.push(`${r.id}: live claim`);
+    if (r.execution !== 'DISABLED') errors.push(`${r.id}: execution not DISABLED`);
+    if (r.status === 'KEY_STORED' && r.keyEnvNames.length === 0)
+      errors.push(`${r.id}: KEY_STORED with no key env NAME`);
+    if (r.status === 'RECORDED_LIVE' && !/not remeasured|unmeasured/i.test(r.statusBasis))
+      errors.push(`${r.id}: RECORDED_LIVE basis must say not remeasured`);
+    for (const n of r.keyEnvNames)
+      if (!/^[A-Z][A-Z0-9_]*$/.test(n)) errors.push(`${r.id}: env entry not a bare NAME`);
+    for (const a of r.gatewayActions)
+      if (!censusActions.has(a)) errors.push(`${r.id}: invented gateway action ${a}`);
+    const blob = JSON.stringify(r);
+    if (/deepseek/i.test(blob)) errors.push(`${r.id}: excluded provider present`);
+    if (/(sk-[A-Za-z0-9]|ghp_[A-Za-z0-9]|AKIA[A-Z0-9]|-----BEGIN)/.test(blob))
+      errors.push(`${r.id}: secret-shaped value present`);
+  }
+  const exactlyOnce = (label: string, want: string[], got: string[]) => {
+    const counts = new Map<string, number>();
+    for (const g of got) counts.set(g, (counts.get(g) ?? 0) + 1);
+    for (const w of want) if (counts.get(w) !== 1) errors.push(`${label} not covered exactly once: ${w}`);
+    for (const g of counts.keys()) if (!want.includes(g)) errors.push(`${label} unknown entry: ${g}`);
+  };
+  exactlyOnce('master', FUNCTION_CONNECTION_MASTER.map((r) => r.id), rows.flatMap((r) => r.masterIds));
+  exactlyOnce('census family', GATEWAY_ACTION_CENSUS.map((f) => f.family), rows.flatMap((r) => r.censusFamilies));
+  exactlyOnce('orphan', GATEWAY_CENSUS_ORPHANS.map((o) => o.id), rows.flatMap((r) => r.orphanIds));
+  exactlyOnce('gateway action', [...censusActions], rows.flatMap((r) => r.gatewayActions));
+  for (const p of OWNER_KEY_STORED_2026_12_24) {
+    const matches = rows.filter((r) => r.provider === p || r.provider.startsWith(p + ' ') || r.provider.startsWith('The ' + p + ' '));
+    if (matches.length !== 1) errors.push(`${p}: expected exactly 1 row, found ${matches.length}`);
+    else if (matches[0].status !== 'KEY_STORED') errors.push(`${p}: status ${matches[0].status} != KEY_STORED`);
+  }
+  const counts = apiHookupCounts(rows);
+  if (Object.values(counts.byStatus).reduce((a, b) => a + b, 0) !== counts.total)
+    errors.push('byStatus does not sum to total');
+  if (Object.values(counts.byTransport).reduce((a, b) => a + b, 0) !== counts.total)
+    errors.push('byTransport does not sum to total');
+  return errors;
+}
+
+/** Execution is disabled unconditionally; this matrix authorizes
+ *  no probe, signup, trade, or transaction. */
+export function apiFullHookupCanExecute(): false {
+  return false;
+}

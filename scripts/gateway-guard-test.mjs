@@ -178,6 +178,18 @@ import { isPrivateOrReservedHost, validSecretBaseUrl } from "../netlify/function
 import { classifyOutcome } from "../netlify/functions/mti6-proxy-full.mjs";
 import { parseRelayBase } from "../netlify/functions/mti6-proxy-wsrelay.mjs";
 
+test("lane A: guardian.search keyed+budgeted, cesium.status status/no provider", () => {
+  assert.equal(ACTION_TIERS["guardian.search"], "keyed");
+  assert.equal(ACTION_PROVIDER["guardian.search"], "guardian");
+  assert.ok(PROVIDER_BUDGETS.guardian.perDay > 0);
+  assert.equal(PROVIDER_BUDGETS.guardian.providerCap, null); // UNMEASURED
+  assert.equal(ACTION_TIERS["cesium.status"], "status");
+  assert.equal(ACTION_PROVIDER["cesium.status"], undefined);
+  const s = createMemoryStore();
+  assert.equal(decide({ ...base, action: "guardian.search", mode: "observe", store: s }).allowed, true);
+  assert.equal(decide({ ...base, action: "cesium.status", mode: "observe", store: s }).allowed, true);
+});
+
 test("hardening: tiers swallowed by a comment are restored", () => {
   assert.equal(ACTION_TIERS["lifi.earnVaults"], "keyed");
   assert.equal(ACTION_TIERS["serpapi.search"], "keyed");

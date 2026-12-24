@@ -1,4 +1,4 @@
-/* Gateway action census: 82 dispatcher actions / 43 families pinned
+/* Gateway action census: 84 dispatcher actions / 45 families pinned
  * against the actual netlify/functions source, probe/signup records
  * accounted exactly once, env NAMES literal in code, no LIVE claim,
  * validator execution disabled. */
@@ -19,18 +19,18 @@ const proxy = readFileSync(`${root}netlify/functions/mti6-proxy.mjs`, 'utf8');
 const listed = [...proxy.match(/actions: \[(.*?)\]/s)[1].matchAll(/"([^"]+)"/g)].map((x) => x[1]);
 const cased = [...proxy.matchAll(/case "([^"]+)":/g)].map((x) => x[1]);
 const censusActions = census.flatMap((f) => f.actions);
-check('dispatcher allowlist = switch cases = 82 actions',
-  listed.length === 82 && cased.length === 82
+check('dispatcher allowlist = switch cases = 84 actions',
+  listed.length === 84 && cased.length === 84
   && listed.every((a) => cased.includes(a)));
 check('census actions exactly match dispatcher (no invented/missing)',
-  censusActions.length === 82
+  censusActions.length === 84
   && [...censusActions].sort().join() === [...listed].sort().join(),
   censusActions.filter((a) => !listed.includes(a)).join(','));
-check('43 families, counts derived agree',
-  m.GATEWAY_CENSUS_COUNTS.families === 43
-  && m.GATEWAY_CENSUS_COUNTS.actions === 82
+check('45 families, counts derived agree',
+  m.GATEWAY_CENSUS_COUNTS.families === 45
+  && m.GATEWAY_CENSUS_COUNTS.actions === 84
   && m.GATEWAY_CENSUS_COUNTS.keyedFamilies
-    + m.GATEWAY_CENSUS_COUNTS.keylessOrInternalFamilies === 43);
+    + m.GATEWAY_CENSUS_COUNTS.keylessOrInternalFamilies === 45);
 check('every action sits in its named family',
   census.every((f) => f.actions.every((a) => a.startsWith(`${f.family}.`))));
 
@@ -38,8 +38,8 @@ check('every action sits in its named family',
 const guard = readFileSync(`${root}netlify/functions/mti6-proxy-guard.mjs`, 'utf8');
 const tiered = [...guard.match(/ACTION_TIERS = \{(.*?)\n\};/s)[1]
   .matchAll(/"([^"]+)":/g)].map((x) => x[1]);
-check('guard tiers 78; untiered gap is exactly memory.*',
-  tiered.length === 78
+check('guard tiers 80; untiered gap is exactly memory.*',
+  tiered.length === 80
   && listed.filter((a) => !tiered.includes(a)).sort().join()
     === 'memory.clear,memory.load,memory.save,memory.status'
   && byFamily.get('memory').guardCoverage === 'UNTIERED_GAP'
@@ -63,9 +63,9 @@ check('handler modules named exist (or dispatcher-internal)',
 check('census validator clean (probe+signup accounted exactly once)',
   m.gatewayActionCensusProblems().length === 0,
   m.gatewayActionCensusProblems().join('; '));
-check('12 probe-defined families, 31 with no probe definition',
+check('12 probe-defined families, 33 with no probe definition',
   m.GATEWAY_CENSUS_COUNTS.probeDefinedFamilies === 12
-  && m.GATEWAY_CENSUS_COUNTS.noProbeFamilies === 31);
+  && m.GATEWAY_CENSUS_COUNTS.noProbeFamilies === 33);
 check('9 signup-queued families; 6 orphans with no invented action',
   m.GATEWAY_CENSUS_COUNTS.signupQueuedFamilies === 9
   && orphans.length === 6 && orphans.every((o) => o.actions.length === 0)
@@ -99,6 +99,10 @@ check('quote families stay quote-only (lifi/relay/crypto/dexpaprika)',
       && byFamily.get(id).readOnly === true));
 
 /* --- no fake live, execution disabled --- */
+check('guardian/cesium families: env NAMES only, alpha canonical first',
+  byFamily.get('guardian').keyEnvNames.join() === 'MTI6_GUARDIAN_API_KEY'
+  && byFamily.get('cesium').keyEnvNames.join() === 'MTI6_CESIUM_ION_TOKEN'
+  && byFamily.get('alphavantage').keyEnvNames[0] === 'MTI6_ALPHA_VANTAGE_API_KEY');
 check('no LIVE claim anywhere; execution DISABLED; validator cannot execute',
   census.every((f) => f.liveClaim === false && f.execution === 'DISABLED')
   && orphans.every((o) => o.liveClaim === false && o.execution === 'DISABLED')

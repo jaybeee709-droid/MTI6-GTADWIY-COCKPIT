@@ -1,11 +1,12 @@
-/* MTI6 gateway action census (lane-fn-gateway, base cddbe62).
+/* MTI6 gateway action census (lane-fn-gateway, base cddbe62;
+ * guardian.search + cesium.status added lane A on 0b2eaeb).
  *
- * Manually verified against the code at that base:
+ * Manually verified against the code:
  *  - netlify/functions/mti6-proxy.mjs dispatcher allowlist +
- *    switch (82 actions, 43 families; the two lists agree),
+ *    switch (84 actions, 45 families; the two lists agree),
  *    its literal env reads, and each handler module it imports;
  *  - netlify/functions/mti6-proxy-guard.mjs ACTION_TIERS
- *    (78 tiered; the 4 memory.* actions are the untiered gap);
+ *    (80 tiered; the 4 memory.* actions are the untiered gap);
  *  - src/next-fn-gateway-probes.ts (14 probe definitions) and
  *    src/free-signup-queue.ts (14 signup items), cross-referenced
  *    below by id and DERIVED, never re-typed as state.
@@ -200,11 +201,11 @@ export const GATEWAY_ACTION_CENSUS: GatewayFamilyCensus[] = [
     extraSteps: ['No keyless fallback is wired even though the provider offers a keyless tier.'] }),
   F({ family: 'alphavantage', actions: ['alphavantage.quote'],
     handler: 'mti6-proxy-newapis.mjs', provider: 'Alpha Vantage',
-    keyEnvNames: ['MTI6_ALPHAVANTAGE_API_KEY', 'MTI6_ALPHAVANTAGE_KEY',
-      'MTI6_ALPHA_VANTAGE_API_KEY'],
+    keyEnvNames: ['MTI6_ALPHA_VANTAGE_API_KEY',
+      'MTI6_ALPHAVANTAGE_API_KEY', 'MTI6_ALPHAVANTAGE_KEY'],
     access: 'QUOTE_ONLY', readOnly: true,
     probeIds: ['alpha-vantage'], signupIds: ['alphavantage'],
-    extraSteps: ['Signup queue env name is an accepted alias; canonical placement name is MTI6_ALPHAVANTAGE_API_KEY. Free quota is small (25/day per code notes); probe sparingly.'] }),
+    extraSteps: ['Canonical placement name is MTI6_ALPHA_VANTAGE_API_KEY (the name stored in Netlify, read first); MTI6_ALPHAVANTAGE_API_KEY / MTI6_ALPHAVANTAGE_KEY are fallback aliases only. Free quota is small (25/day per code notes); probe sparingly.'] }),
   F({ family: 'finnhub', actions: ['finnhub.quote', 'finnhub.wsSnapshot'],
     handler: 'mti6-proxy-newapis.mjs + mti6-proxy-wsrelay.mjs',
     provider: 'Finnhub REST quote; Finnhub WS via separate relay service',
@@ -312,6 +313,18 @@ export const GATEWAY_ACTION_CENSUS: GatewayFamilyCensus[] = [
     keyEnvNames: ['MTI6_COINGECKO_API_KEY', 'COINGECKO_API_KEY'],
     access: 'PAPER_LEDGER_WRITE', readOnly: false, localWrite: true,
     extraSteps: ['Paper only, no signing/orders/wallet; arenaStart/arenaTick write the ledger, so probe paper.arenaStatus only.'] }),
+  F({ family: 'guardian', actions: ['guardian.search'],
+    handler: 'mti6-proxy-newapis.mjs',
+    provider: 'The Guardian Open Platform (headline search)',
+    keyEnvNames: ['MTI6_GUARDIAN_API_KEY'],
+    access: 'READ_ONLY', readOnly: true,
+    extraSteps: ['NOT_CONFIGURED until MTI6_GUARDIAN_API_KEY is placed in Netlify; a dated measured search is required before any connected claim. Fixed HTTPS upstream, key server-side only.'] }),
+  F({ family: 'cesium', actions: ['cesium.status'],
+    handler: 'mti6-proxy-newapis.mjs',
+    provider: 'Cesium ion (token presence only; no upstream call)',
+    keyEnvNames: ['MTI6_CESIUM_ION_TOKEN'],
+    access: 'READ_ONLY', readOnly: true,
+    extraSteps: ['Presence boolean only: the dispatcher discards the token value and the handler receives a boolean, so the token can never appear in a response. Presence is not connected; a dated measured ion load test is still required.'] }),
   F({ family: 'memory',
     actions: ['memory.status', 'memory.save', 'memory.load', 'memory.clear'],
     handler: 'mti6-cloud-memory.mjs',

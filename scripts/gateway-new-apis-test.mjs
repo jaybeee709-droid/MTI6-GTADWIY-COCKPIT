@@ -1,7 +1,8 @@
 /* Gateway new free APIs (2026-12-16, Lane 2) contract test.
  * Pure fixtures — no network. Pins: groq.chat /
  * openweather.current / dexpaprika.token / alphavantage.quote /
- * finnhub.quote / serpapi.search answer NOT_CONFIGURED with no
+ * finnhub.quote / serpapi.search / guardian.search answer
+ * NOT_CONFIGURED with no
  * key (nothing called upstream, no keyless fallback), strict
  * validation, normalized read/quote-only responses, key hygiene
  * (never in response; header where the provider allows it),
@@ -15,7 +16,8 @@ import { readFileSync } from 'node:fs';
 import { loadBundled, makeChecks } from './workforce-test-helpers.mjs';
 import {
   handleGroqChat, handleOpenWeatherCurrent, handleDexPaprikaToken,
-  handleAlphaVantageQuote, handleFinnhubQuote, handleSerpApiSearch, GROQ_MODELS,
+  handleAlphaVantageQuote, handleFinnhubQuote, handleSerpApiSearch,
+  handleGuardianSearch, handleCesiumStatus, GROQ_MODELS,
 } from '../netlify/functions/mti6-proxy-newapis.mjs';
 
 const { check, report } = makeChecks('Gateway new APIs');
@@ -41,9 +43,10 @@ const noKeyCases = [
   ['groq', handleGroqChat({ messages: [{ role: 'user', content: 'hi' }] }, null, countingFetch), 'MTI6_GROQ_API_KEY'],
   ['openweather', handleOpenWeatherCurrent({ lat: 40.7, lon: -74 }, null, countingFetch), 'MTI6_OPENWEATHER_API_KEY'],
   ['dexpaprika', handleDexPaprikaToken({ network: 'ethereum', tokenAddress: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2' }, null, countingFetch), 'MTI6_DEXPAPRIKA_API_KEY'],
-  ['alphavantage', handleAlphaVantageQuote({ symbol: 'IBM' }, null, countingFetch), 'MTI6_ALPHAVANTAGE_API_KEY'],
+  ['alphavantage', handleAlphaVantageQuote({ symbol: 'IBM' }, null, countingFetch), 'MTI6_ALPHA_VANTAGE_API_KEY'],
   ['finnhub', handleFinnhubQuote({ symbol: 'AAPL' }, null, countingFetch), 'MTI6_FINNHUB_API_KEY'],
   ['serpapi', handleSerpApiSearch({ q: 'mt i6' }, null, countingFetch), 'MTI6_SERPAPI_API_KEY'],
+  ['guardian', handleGuardianSearch({ q: 'world' }, null, countingFetch), 'MTI6_GUARDIAN_API_KEY'],
 ];
 for (const [name, pending, envName] of noKeyCases) {
   const r = await body(await pending);
@@ -67,6 +70,12 @@ const badCases = [
   ['serpapi empty q', handleSerpApiSearch({ q: '  ' }, 'k', countingFetch)],
   ['serpapi non-allowlisted engine', handleSerpApiSearch({ q: 'x', engine: 'yandex' }, 'k', countingFetch)],
   ['serpapi num out of range', handleSerpApiSearch({ q: 'x', num: 100 }, 'k', countingFetch)],
+  ['guardian unknown param (api-key refused)', handleGuardianSearch({ q: 'x', 'api-key': 'k' }, 'k', countingFetch)],
+  ['guardian empty q', handleGuardianSearch({ q: '  ' }, 'k', countingFetch)],
+  ['guardian bad section', handleGuardianSearch({ section: 'World News!' }, 'k', countingFetch)],
+  ['guardian pageSize out of range', handleGuardianSearch({ pageSize: 100 }, 'k', countingFetch)],
+  ['guardian bad orderBy', handleGuardianSearch({ orderBy: 'random' }, 'k', countingFetch)],
+  ['cesium unknown param (token refused)', handleCesiumStatus({ token: 'x' }, true)],
 ];
 for (const [name, pending] of badCases) {
   const r = await body(await pending);
@@ -212,24 +221,92 @@ const boom = await body(await handleSerpApiSearch({ q: 'x' }, 'test-key',
 check('upstream failure message static, key never echoed',
   boom.status === 502 && !JSON.stringify(boom.json).includes('test-key'));
 
+/* --- Guardian: headline search, fixed HTTPS upstream --- */
+const guCap = {};
+const gu = await body(await handleGuardianSearch(
+  { q: 'climate', section: 'environment', pageSize: 5 }, 'test-key',
+  jsonFetch({ response: {
+    status: 'ok', total: 42, currentPage: 1, pages: 9,
+    results: [
+      { id: 'environment/2026/dec/24/story', sectionId: 'environment',
+        sectionName: 'Environment', webPublicationDate: '2026-12-24T10:00:00Z',
+        webTitle: 'A headline', webUrl: 'https://www.theguardian.com/environment/2026/dec/24/story',
+        apiUrl: 'https://content.guardianapis.com/environment/2026/dec/24/story' },
+      { id: 'x', sectionId: 'world', sectionName: 'World',
+        webPublicationDate: null, webTitle: 'Off-host link dropped',
+        webUrl: 'https://evil.example/phish' },
+    ],
+  } }, guCap)));
+check('guardian results normalized, off-host URL dropped, key never in response',
+  gu.status === 200 && gu.json.data.state === 'RESULTS'
+  && gu.json.data.results.length === 2
+  && gu.json.data.results[0].title === 'A headline'
+  && gu.json.data.results[0].url.startsWith('https://www.theguardian.com/')
+  && gu.json.data.results[1].url === null
+  && gu.json.data.total === 42
+  && !JSON.stringify(gu.json).includes('test-key')
+  && !JSON.stringify(gu.json).includes('apiUrl'));
+check('guardian fixed HTTPS upstream with bounded params',
+  guCap.url.startsWith('https://content.guardianapis.com/search?')
+  && guCap.url.includes('q=climate') && guCap.url.includes('section=environment')
+  && guCap.url.includes('page-size=5') && guCap.url.includes('order-by=newest'));
+const guEmpty = await body(await handleGuardianSearch({ q: 'zzzznope' }, 'test-key',
+  jsonFetch({ response: { status: 'ok', total: 0, currentPage: 1, pages: 0, results: [] } }, null)));
+check('guardian empty -> NO_DATA with empty results',
+  guEmpty.status === 200 && guEmpty.json.data.state === 'NO_DATA'
+  && guEmpty.json.data.results.length === 0);
+const guBad = await body(await handleGuardianSearch({ q: 'x' }, 'test-key',
+  jsonFetch({ response: { status: 'error', message: 'bad' } }, null)));
+check('guardian non-ok body -> 502 UPSTREAM_ERROR, nothing invented',
+  guBad.status === 502 && guBad.json.error.code === 'UPSTREAM_ERROR');
+const gu401 = await body(await handleGuardianSearch({ q: 'x' }, 'test-key', statusFetch(401)));
+check('guardian 401 -> AUTH_REJECTED naming MTI6_GUARDIAN_API_KEY, key not echoed',
+  gu401.status === 401 && gu401.json.error.code === 'AUTH_REJECTED'
+  && gu401.json.error.message.includes('MTI6_GUARDIAN_API_KEY')
+  && !JSON.stringify(gu401.json).includes('test-key'));
+
+/* --- Cesium: presence boolean only, token never exposed --- */
+const ceOn = await body(await handleCesiumStatus({}, true));
+check('cesium present -> CONFIGURED_PRESENCE_ONLY, NOT_CONNECTED, unprobed',
+  ceOn.status === 200 && ceOn.json.data.configured === true
+  && ceOn.json.data.state === 'CONFIGURED_PRESENCE_ONLY'
+  && ceOn.json.data.connection === 'NOT_CONNECTED'
+  && ceOn.json.data.probedByThisCall === false
+  && ceOn.json.data.envName === 'MTI6_CESIUM_ION_TOKEN');
+const ceOff = await body(await handleCesiumStatus({}, false));
+check('cesium absent -> NOT_CONFIGURED presence state, still 200 status shape',
+  ceOff.status === 200 && ceOff.json.data.configured === false
+  && ceOff.json.data.state === 'NOT_CONFIGURED'
+  && ceOff.json.data.connection === 'NOT_CONNECTED');
+const ceJunk = await body(await handleCesiumStatus({}, 'some-token-value'));
+check('cesium handler ignores non-boolean input (value can never pass through)',
+  ceJunk.json.data.configured === false
+  && !JSON.stringify(ceJunk.json).includes('some-token-value'));
+
 /* --- gateway wiring (static: dispatch, status, env names) --- */
 const proxy = readFileSync('netlify/functions/mti6-proxy.mjs', 'utf8');
-check('six new actions allowlisted + dispatched',
+check('eight new actions allowlisted + dispatched',
   ['"groq.chat"', '"openweather.current"', '"dexpaprika.token"',
-   '"alphavantage.quote"', '"finnhub.quote"', '"serpapi.search"'].every((a) => proxy.includes(a))
+   '"alphavantage.quote"', '"finnhub.quote"', '"serpapi.search"',
+   '"guardian.search"', '"cesium.status"'].every((a) => proxy.includes(a))
   && proxy.includes('handleGroqChat(payload, readNewApiKeys().groq)')
   && proxy.includes('handleOpenWeatherCurrent(payload, readNewApiKeys().openweather)')
   && proxy.includes('handleDexPaprikaToken(payload, readNewApiKeys().dexpaprika)')
   && proxy.includes('handleAlphaVantageQuote(payload, readNewApiKeys().alphavantage)')
   && proxy.includes('handleFinnhubQuote(payload, readNewApiKeys().finnhub)')
-  && proxy.includes('handleSerpApiSearch(payload, readNewApiKeys().serpapi)'));
-check('gateway.status reports six new configured booleans (presence only)',
+  && proxy.includes('handleSerpApiSearch(payload, readNewApiKeys().serpapi)')
+  && proxy.includes('handleGuardianSearch(payload, readGuardianKey())')
+  && proxy.includes('handleCesiumStatus(payload, readCesiumTokenPresence())'));
+check('gateway.status reports eight new configured booleans (presence only)',
   ['groq: readNewApiKeys().groq !== null',
    'openweather: readNewApiKeys().openweather !== null',
    'dexpaprika: readNewApiKeys().dexpaprika !== null',
    'alphavantage: readNewApiKeys().alphavantage !== null',
    'finnhub: readNewApiKeys().finnhub !== null',
-   'serpapi: readNewApiKeys().serpapi !== null'].every((n) => proxy.includes(n)));
+   'serpapi: readNewApiKeys().serpapi !== null',
+   'guardian: readGuardianKey() !== null',
+   'cesium: readCesiumTokenPresence()'].every((n) => proxy.includes(n))
+  && proxy.includes('"guardian", "cesium"'));
 check('canonical env names read literally, _KEY aliases as fallback',
   ['env.MTI6_GROQ_API_KEY',
    'env.MTI6_OPENWEATHER_API_KEY', 'env.MTI6_OPENWEATHER_KEY',
@@ -237,15 +314,69 @@ check('canonical env names read literally, _KEY aliases as fallback',
    'env.MTI6_ALPHAVANTAGE_API_KEY', 'env.MTI6_ALPHAVANTAGE_KEY', 'env.MTI6_ALPHA_VANTAGE_API_KEY',
    'env.MTI6_FINNHUB_API_KEY', 'env.MTI6_FINNHUB_KEY',
    'env.MTI6_SERPAPI_API_KEY', 'env.MTI6_SERPAPI_KEY',
+   'env.MTI6_GUARDIAN_API_KEY', 'env.MTI6_CESIUM_ION_TOKEN',
    'env.MTI6_LIFI_API_KEY', 'env.MTI6_OPENAQ_API_KEY', 'env.MTI6_OPENAQ_KEY']
     .every((n) => proxy.includes(n))
   && proxy.includes('pick(env.MTI6_OPENWEATHER_API_KEY) || pick(env.MTI6_OPENWEATHER_KEY)')
-  && proxy.includes('pick(env.MTI6_OPENAQ_API_KEY) || pick(env.MTI6_OPENAQ_KEY)'));
+  && proxy.includes('pick(env.MTI6_OPENAQ_API_KEY) || pick(env.MTI6_OPENAQ_KEY)')
+  // Alpha: the stored Netlify name wins over older aliases.
+  && proxy.includes('pick(env.MTI6_ALPHA_VANTAGE_API_KEY) || pick(env.MTI6_ALPHAVANTAGE_API_KEY) || pick(env.MTI6_ALPHAVANTAGE_KEY)'));
+check('cesium token value is discarded at the env read (boolean only)',
+  proxy.includes('return typeof v === "string" && v.trim().length > 0;')
+  && !proxy.includes('pick(env.MTI6_CESIUM_ION_TOKEN)')
+  && !/MTI6_CESIUM_ION_TOKEN[^\n]*\|\|/.test(proxy));
 const mod = readFileSync('netlify/functions/mti6-proxy-newapis.mjs', 'utf8');
 check('newapis module: no execution surface, no key logging, no One Call/pro host',
   !/sendTransaction|eth_sendRawTransaction|broadcastTransaction|console\.(log|error|warn)/.test(mod)
   && !/onecall|api-pro\.dexpaprika/.test(mod.replace(/\/\/[^\n]*/g, ''))
   && mod.includes('NOT_CONFIGURED'));
+
+/* --- dispatcher env behaviour (fake values, no upstream) --- */
+{
+  const saved = {};
+  for (const k of ['MTI6_ALPHA_VANTAGE_API_KEY', 'MTI6_ALPHAVANTAGE_API_KEY',
+    'MTI6_ALPHAVANTAGE_KEY', 'MTI6_GUARDIAN_API_KEY', 'MTI6_CESIUM_ION_TOKEN']) {
+    saved[k] = process.env[k]; delete process.env[k];
+  }
+  process.env.MTI6_ALPHA_VANTAGE_API_KEY = 'fake-alpha-value';
+  process.env.MTI6_CESIUM_ION_TOKEN = 'fake-cesium-token-value';
+  try {
+    const handler = (await import('../netlify/functions/mti6-proxy.mjs')).default;
+    const call = async (action, payload = {}) => {
+      const r = await handler(new Request('http://x/api/mti6', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ action, payload }),
+      }));
+      return { status: r.status, json: await r.json() };
+    };
+    const st = await call('gateway.status');
+    check('dispatcher status: alpha via MTI6_ALPHA_VANTAGE_API_KEY only, guardian absent, cesium present',
+      st.json.data.providersConfigured.alphavantage === true
+      && st.json.data.providersConfigured.guardian === false
+      && st.json.data.providersConfigured.cesium === true
+      && st.json.data.actions.includes('guardian.search')
+      && st.json.data.actions.includes('cesium.status')
+      && st.json.data.providers.includes('guardian')
+      && st.json.data.providers.includes('cesium')
+      && st.json.data.providerTruth.cesium.connection === 'NOT_CONNECTED');
+    check('dispatcher status never echoes fake secret values',
+      !JSON.stringify(st.json).includes('fake-alpha-value')
+      && !JSON.stringify(st.json).includes('fake-cesium-token-value'));
+    const ce = await call('cesium.status');
+    check('dispatcher cesium.status presence-only, token never in response',
+      ce.status === 200 && ce.json.data.configured === true
+      && ce.json.data.connection === 'NOT_CONNECTED'
+      && !JSON.stringify(ce.json).includes('fake-cesium-token-value'));
+    const guNc = await call('guardian.search', { q: 'world' });
+    check('dispatcher guardian.search no key -> NOT_CONFIGURED naming env',
+      guNc.status === 503 && guNc.json.error.code === 'NOT_CONFIGURED'
+      && guNc.json.error.message.includes('MTI6_GUARDIAN_API_KEY'));
+  } finally {
+    for (const [k, v] of Object.entries(saved)) {
+      if (v === undefined) delete process.env[k]; else process.env[k] = v;
+    }
+  }
+}
 
 /* --- client seams: wired but NOT_CONNECTED until tested --- */
 const S = await loadBundled('src/free-api-gateway-seams.ts', 'free-api-gateway-seams');

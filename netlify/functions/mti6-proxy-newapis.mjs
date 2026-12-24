@@ -3,11 +3,12 @@ import { envelope, isPlainObject, unknownKey, isIntInRange, isFiniteNumber, UPST
 // MTI6 proxy — new free-API gateway legs (2026-12-16, Lane 2
 // GATEWAY-ACTIONS-NEW-APIS): groq.chat, openweather.current,
 // dexpaprika.token, alphavantage.quote, finnhub.quote,
-// serpapi.search. LI.FI (lifi.quote) and OpenAQ
+// serpapi.search, guardian.search, cesium.status.
+// LI.FI (lifi.quote) and OpenAQ
 // (openaq.locations) already live in mti6-proxy-freequeue.mjs.
 //
-// Code side only: no key for any of these six is placed in
-// Netlify yet. Each leg is wired ready-but-honest: with no key
+// Code side only: key placement in Netlify is Daniel's step.
+// Each leg is wired ready-but-honest: with no key
 // configured it answers NOT_CONFIGURED (503) and calls nothing
 // upstream — no keyless fallback invents data, even where the
 // provider offers a keyless tier (DexPaprika). Keys are read
@@ -27,7 +28,15 @@ import { envelope, isPlainObject, unknownKey, isIntInRange, isFiniteNumber, UPST
 //   Groq          MTI6_GROQ_API_KEY          (no alias)
 //   OpenWeather   MTI6_OPENWEATHER_API_KEY   alias MTI6_OPENWEATHER_KEY
 //   DexPaprika    MTI6_DEXPAPRIKA_API_KEY    alias MTI6_DEXPAPRIKA_KEY
-//   Alpha Vantage MTI6_ALPHAVANTAGE_API_KEY  alias MTI6_ALPHAVANTAGE_KEY
+//   Alpha Vantage MTI6_ALPHA_VANTAGE_API_KEY (the name the key
+//                 is stored under in Netlify; read FIRST so a
+//                 stale value under an older name can never
+//                 shadow it) aliases MTI6_ALPHAVANTAGE_API_KEY,
+//                 MTI6_ALPHAVANTAGE_KEY
+//   Guardian      MTI6_GUARDIAN_API_KEY      (no alias)
+//   Cesium ion    MTI6_CESIUM_ION_TOKEN      (presence only: the
+//                 dispatcher passes a boolean, the token value
+//                 never enters this module or any response)
 //   Finnhub       MTI6_FINNHUB_API_KEY       alias MTI6_FINNHUB_KEY
 //   SerpApi       MTI6_SERPAPI_API_KEY       alias MTI6_SERPAPI_KEY
 //   LI.FI         MTI6_LIFI_API_KEY          (freequeue module)
@@ -75,7 +84,7 @@ async function callJson(source, url, init, fetchImpl, providerName, envName) {
     res = await doFetch(url, { ...init, signal: controller.signal });
   } catch {
     // Static message only: some upstream URLs carry the key in
-    // the query string (OpenWeather/Alpha Vantage/SerpApi), so
+    // the query string (OpenWeather/Alpha Vantage/SerpApi/Guardian), so
     // the URL is never logged or echoed.
     return { error: fail(source, "UPSTREAM_ERROR", providerName + " could not be reached.", 502) };
   } finally {
@@ -372,14 +381,14 @@ export async function handleAlphaVantageQuote(payload, apiKey, fetchImpl) {
   if (!AV_SYMBOL_RE.test(symbol)) {
     return fail("alphavantage", "INVALID_REQUEST", "symbol must be a ticker symbol (e.g. IBM).", 400);
   }
-  if (!apiKey) return notConfigured("alphavantage", "MTI6_ALPHAVANTAGE_API_KEY", "Alpha Vantage");
+  if (!apiKey) return notConfigured("alphavantage", "MTI6_ALPHA_VANTAGE_API_KEY", "Alpha Vantage");
   const url = new URL("https://www.alphavantage.co/query");
   url.searchParams.set("function", "GLOBAL_QUOTE");
   url.searchParams.set("symbol", symbol);
   url.searchParams.set("apikey", apiKey);
   const result = await callJson("alphavantage", url.toString(), {
     headers: { Accept: "application/json" },
-  }, fetchImpl, "Alpha Vantage", "MTI6_ALPHAVANTAGE_API_KEY");
+  }, fetchImpl, "Alpha Vantage", "MTI6_ALPHA_VANTAGE_API_KEY");
   if (result.error) return result.error;
   const d = result.data;
   if (str(d.Note) || str(d.Information)) {
@@ -526,5 +535,110 @@ export async function handleSerpApiSearch(payload, apiKey, fetchImpl) {
     reportedTotalResults: num(info.total_results),
     results: rows,
     note: "SerpApi free-tier SERP read only (250 searches/month, 50/hour; cache, quota is a hard stop). Answered-but-empty means no organic results returned. Null = UNKNOWN, never zero.",
+  }, null, 200);
+}
+
+/* ---------------- Guardian search (read only) ---------------- */
+
+const GUARDIAN_SECTION_RE = /^[a-z0-9][a-z0-9/-]{0,63}$/;
+const GUARDIAN_ORDER_BY = new Set(["newest", "oldest", "relevance"]);
+
+/** guardian.search — Guardian Open Platform headline search
+ *  observation only. Fixed HTTPS upstream; the key travels only
+ *  in the server-to-server api-key query parameter (the shape
+ *  the provider requires) and is never logged or echoed.
+ *  Results are normalized field-by-field; only Guardian article
+ *  URLs on www.theguardian.com are returned. */
+export async function handleGuardianSearch(payload, apiKey, fetchImpl) {
+  const v = validatePayload("guardian", "guardian.search", payload,
+    ["q", "section", "pageSize", "orderBy"]);
+  if (v.error) return v.error;
+  const q = payload.q === undefined ? null
+    : typeof payload.q === "string" ? payload.q.trim() : "";
+  if (q !== null && (q.length < 1 || q.length > 200)) {
+    return fail("guardian", "INVALID_REQUEST",
+      "q must be a search query of 1 to 200 characters.", 400);
+  }
+  const section = payload.section === undefined ? null : payload.section;
+  if (section !== null &&
+      (typeof section !== "string" || !GUARDIAN_SECTION_RE.test(section))) {
+    return fail("guardian", "INVALID_REQUEST",
+      "section must be a Guardian section id (e.g. world, technology).", 400);
+  }
+  const pageSize = payload.pageSize === undefined ? 10 : payload.pageSize;
+  if (!isIntInRange(pageSize, 1, 20)) {
+    return fail("guardian", "INVALID_REQUEST",
+      "pageSize must be an integer from 1 to 20.", 400);
+  }
+  const orderBy = payload.orderBy === undefined ? "newest" : payload.orderBy;
+  if (!GUARDIAN_ORDER_BY.has(orderBy)) {
+    return fail("guardian", "INVALID_REQUEST",
+      "orderBy must be newest, oldest, or relevance.", 400);
+  }
+  if (!apiKey) return notConfigured("guardian", "MTI6_GUARDIAN_API_KEY", "Guardian");
+  const url = new URL("https://content.guardianapis.com/search");
+  url.searchParams.set("api-key", apiKey);
+  url.searchParams.set("format", "json");
+  url.searchParams.set("page-size", String(pageSize));
+  url.searchParams.set("order-by", orderBy);
+  if (q !== null) url.searchParams.set("q", q);
+  if (section !== null) url.searchParams.set("section", section);
+  const result = await callJson("guardian", url.toString(), {
+    headers: { Accept: "application/json" },
+  }, fetchImpl, "Guardian", "MTI6_GUARDIAN_API_KEY");
+  if (result.error) return result.error;
+  const resp = isPlainObject(result.data.response) ? result.data.response : null;
+  if (resp === null || resp.status !== "ok" || !Array.isArray(resp.results)) {
+    return fail("guardian", "UPSTREAM_ERROR",
+      "Guardian returned an unexpected response; no headlines are invented.", 502);
+  }
+  const articleUrl = (raw) => {
+    if (typeof raw !== "string") return null;
+    try {
+      const u = new URL(raw);
+      return u.protocol === "https:" && u.hostname === "www.theguardian.com"
+        ? u.toString() : null;
+    } catch { return null; }
+  };
+  const results = resp.results.filter(isPlainObject).slice(0, 20).map((r) => ({
+    id: str(r.id),
+    sectionId: str(r.sectionId),
+    sectionName: str(r.sectionName),
+    publishedAt: str(r.webPublicationDate),
+    title: str(r.webTitle),
+    url: articleUrl(r.webUrl),
+  }));
+  return envelope(true, "guardian", {
+    state: results.length > 0 ? "RESULTS" : "NO_DATA",
+    q, section, orderBy, pageSize,
+    total: num(resp.total),
+    currentPage: num(resp.currentPage),
+    pages: num(resp.pages),
+    results,
+    note: "Guardian Open Platform headline observation only via the MTI6 gateway; the key stays server-side. Answered-but-empty means no matching headlines returned. Null = UNKNOWN, never zero.",
+  }, null, 200);
+}
+
+/* ---------------- Cesium ion status (presence only) ---------------- */
+
+/** cesium.status — reports ONLY whether MTI6_CESIUM_ION_TOKEN is
+ *  present in the server env. The dispatcher passes a boolean;
+ *  the token value never enters this handler, is never returned,
+ *  and no upstream call is made. Presence is not connected: the
+ *  ion leg stays NOT_CONNECTED until a dated measured load test.
+ *  This status does not hand the token to the browser viewer. */
+export async function handleCesiumStatus(payload, tokenPresent) {
+  const v = validatePayload("cesium", "cesium.status", payload, []);
+  if (v.error) return v.error;
+  const configured = tokenPresent === true;
+  return envelope(true, "cesium", {
+    state: configured ? "CONFIGURED_PRESENCE_ONLY" : "NOT_CONFIGURED",
+    configured,
+    connection: "NOT_CONNECTED",
+    probedByThisCall: false,
+    envName: "MTI6_CESIUM_ION_TOKEN",
+    note: configured
+      ? "Cesium ion token is present in the server env (presence only, value never returned). Presence is not connected: NOT_CONNECTED until a dated measured load test."
+      : "No Cesium ion token is configured on the server yet (Netlify MTI6_CESIUM_ION_TOKEN). Status leg is wired; token placement is pending.",
   }, null, 200);
 }

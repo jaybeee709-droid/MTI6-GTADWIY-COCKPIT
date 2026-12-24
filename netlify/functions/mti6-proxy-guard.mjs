@@ -33,6 +33,7 @@ export const ACTION_TIERS = {
   "groq.chat": "inference", "star.chat": "inference", "assemblyai.transcribe": "inference",
   "mapbox.geocodeTemporary": "keyed", "nvidia.chat": "keyed",
   "flash.status": "status", "session.policy": "status", "oracle.freshness": "status",
+  "guardian.search": "keyed", "cesium.status": "status",
   "paper.arenaStatus": "status", "paper.arenaStart": "owner", "paper.arenaTick": "owner",
   "lifi.quote": "quote", "relay.quote": "quote", "solana.jupiterQuote": "quote",
   "alphavantage.quote": "keyed", "finnhub.quote": "keyed", "finnhub.wsSnapshot": "keyed", "openweather.current": "keyed",
@@ -93,6 +94,7 @@ export const PROVIDER_BUDGETS = {
   solana:       { perDay: 500, reservePerDay: 50, perIpPerDay: 60, perMinute: 20, providerCap: null },
   // Slice A (lane11/12): internal guardrails only; provider caps
   // UNMEASURED/trial until a dated live call proves them.
+  guardian:     { perDay: 200, reservePerDay: 40, perIpPerDay: 40, perMinute: 10, providerCap: null },
   assemblyai:   { perDay: 16, reservePerDay: 4, perIpPerDay: 5, perMinute: 2, providerCap: null },
   mapbox:       { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 10, providerCap: null },
   nvidia:       { perDay: 50, reservePerDay: 0, perIpPerDay: 10, perMinute: 5, providerCap: null },
@@ -115,10 +117,11 @@ export const ACTION_PROVIDER = {
   "cameras.windy": "windy", "github.repoIntel": "github",
   "onchain.nativeBalance": "onchain", "solana.balance": "solana",
   "solana.tokenAccounts": "solana", "solana.networkStatus": "solana",
+  "guardian.search": "guardian",
   "assemblyai.transcribe": "assemblyai", "mapbox.geocodeTemporary": "mapbox",
   "nvidia.chat": "nvidia",
-  // flash.status / session.policy: status tier, provider null on
-  // purpose (no upstream burn; explicit tier stops a future
+  // cesium.status / flash.status / session.policy: status tier,
+  // provider null on purpose (no upstream burn; explicit tier stops a future
   // enforce flip from treating them as keyed burn actions).
 };
 
