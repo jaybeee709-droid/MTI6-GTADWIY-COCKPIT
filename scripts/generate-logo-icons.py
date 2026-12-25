@@ -410,6 +410,11 @@ export const MTI6_GLOBE_SPECKS: Array<[number, number, number, string]> = [
 
 
 def main():
+    # RETIRED Dec 25 2026: owner logo is the water-edge compass shield
+    # (scripts/logo-icons-data.mjs). This script draws the OLD globe;
+    # running it would overwrite the owner logo icons. Crypto Globe
+    # geometry/SVG regeneration needs a deliberate, separate ruling.
+    raise SystemExit("retired: owner logo lives in scripts/logo-icons-data.mjs")
     (ROOT / "icons" / "icon.svg").write_text(svg(512, "MTI6 GTADWIY globe logo"))
     (ROOT / "favicon.svg").write_text(svg(64, "MTI6 GTADWIY favicon"))
     print("icons/icon.svg + favicon.svg written")

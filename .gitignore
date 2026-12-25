@@ -11,6 +11,8 @@ public/pwa-192x192.png
 public/pwa-512x512.png
 public/apple-touch-icon.png
 public/icons/
+public/logo-768.webp
+public/logo-512.webp
 
 # Secret wall: never commit env/keys (audit 2026-12-14)
 .env*

@@ -113,7 +113,7 @@ export default defineConfig({
     // readiness (see src/pwa-offline-truth.ts).
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'icons/icon-512-maskable.png'],
+      includeAssets: ['logo-768.webp', 'logo-512.webp', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'icons/icon-512-maskable.png'],
       manifest: {
         name: 'MTI6-GTADWIY Cockpit',
         short_name: 'MTI6 Cockpit',
@@ -142,7 +142,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,webp}'],
         // WalletConnect SDK is a lazy chunk loaded only when
         // Daniel taps CONNECT WALLET; keep it out of the offline
         // precache so install weight does not grow for a

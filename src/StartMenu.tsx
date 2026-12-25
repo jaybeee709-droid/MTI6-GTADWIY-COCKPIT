@@ -1,4 +1,5 @@
 import React,{useEffect,useState} from 'react';
+import {Mti6LogoWater} from './Mti6LogoWater';
 import {PLACE_TILES,TILE_TIMING,YAHAWAH_TITLE,changePins,checkPin,pinIsSet,pinOptional,setPinOptional,setupPins,tileAt,tileDelay,validPin} from './yahawah-entry';
 /** MTI6 start menu (after owner sign-in): 6 live-pic tiles staggered,
  * MTI6 logo top-center, START enters. PIN is OPTIONAL (accessibility,
@@ -41,6 +42,7 @@ export const StartMenu:React.FC<{onEnter:()=>void}>=({onEnter})=>{
    else if(await checkPin(a))onEnter();else setMsg('Wrong PIN.');setA('');setB('');setC('');};
  return(<main aria-label="MTI6 start menu" style={{minHeight:'100vh',background:'#050505',color:'#fff',display:'grid',alignContent:'start'}}>
   <LiveTiles/>
+  <div style={{display:'grid',justifyItems:'center',padding:'28px 24px 4px',background:'#050505'}}><Mti6LogoWater size={260}/></div>
   <div style={{display:'grid',gap:14,justifyItems:'center',padding:24}}>
    {mode==='menu'?(<><button type="button" style={bigBlue} aria-label="Start" onClick={start}>▶ START</button>
     <button type="button" style={big} aria-label="Enter without PIN" onClick={bypass}>✅ ENTER WITHOUT PIN</button>

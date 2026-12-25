@@ -10,6 +10,7 @@ const BotTheater = lazy(() =>
   import('./worlds/BotTheater').then((m) => ({ default: m.BotTheater })),
 );
 import { TRIBE_PRINCIPALS } from './worlds-data';
+import { Mti6LogoWater } from './Mti6LogoWater';
 import { formatBuildId } from './build-identity';
 import { loadTasks, type WorkerTask } from './worker-tasks';
 import { loadHarvestAssignments, loadHarvestRecords, type HarvestAssignment, type HarvestRecord } from './web-harvest';
@@ -211,6 +212,7 @@ export function OwnerLockScreen({
   return (
     <div className="flex min-h-screen items-center justify-center bg-[#050505] p-4 text-white">
       <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#101010] p-6">
+        <div className="mb-3 flex justify-center"><Mti6LogoWater size={168} /></div>
         <div className="mb-1 flex items-center gap-2">
           <LockKeyhole className="h-5 w-5 text-[#00B7FF]" />
           <h1 className="text-lg font-bold">MTI6 — Owner lock</h1>

@@ -116,9 +116,11 @@ check('icon svg: realistic land + twinkling stars, reduced-motion respected',
   icon.includes('Natural Earth') && icon.includes('mti6-twinkle') &&
   icon.includes('prefers-reduced-motion') &&
   (icon.match(/class="mti6-speck"/g) || []).length >= 40);
-check('top bar uses the shared globe logo mark, no separate MTI6 wordmark',
-  topbar.includes("from './Mti6GlobeMark'") && /<Mti6GlobeMark/.test(topbar) &&
-  !/>\s*MTI6\s*</.test(topbar));
+check('top bar uses owner water-edge logo (Dec 25), Crypto Globe mark stays in CryptoGlobe58',
+  topbar.includes('logo-512.webp') && !/<Mti6GlobeMark/.test(topbar) &&
+  readFileSync('src/Mti6LogoWater.tsx', 'utf8').includes('data-eye-comfort') &&
+  readFileSync('src/StartMenu.tsx', 'utf8').includes('Mti6LogoWater') &&
+  readFileSync('index.html', 'utf8').includes('icons/icon-192.png'));
 check('crypto globe IS the logo: MTI6 GTADWIY centre on desktop + phone',
   (cg.match(/<Mti6GlobeMark className=/g) || []).length === 2 &&
   !cg.includes('showLabel={false}') &&

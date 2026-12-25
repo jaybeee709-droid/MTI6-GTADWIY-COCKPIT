@@ -10,7 +10,6 @@ import { ViewMode, ExecutionMode, WORLDS, MENU_WORLD_IDS, MENU_DESC } from './ap
 import { type AppState } from './app-core';
 import { WORLD_ENGINE_STATS } from './world-engine-data';
 import { SearchField } from './app-search-field';
-import { Mti6GlobeMark } from './Mti6GlobeMark';
 // Sidebar PAPER scoreboard (Daniel 2026-12-19): lazy so the entry
 // bundle stays inside budget; only fetched when the drawer opens.
 const SidebarScoreboard = React.lazy(() => import('./SidebarScoreboard')
@@ -65,7 +64,7 @@ export function AppTopBar({ app }: { app: AppState }) {
             {/* MTI6 writing lives in the CENTRE of the globe
                 mark itself (Daniel 2026-12-13) — no separate
                 top-left wordmark beside it. */}
-            <Mti6GlobeMark className="h-11 w-11 shrink-0 md:h-12 md:w-12" />
+            <img src="./logo-512.webp" alt="" width={48} height={48} className="h-11 w-11 shrink-0 rounded-full md:h-12 md:w-12" draggable={false} />
           </button>
 
           {/* 1b — world clock + weather (owner spec 2026-11-24):

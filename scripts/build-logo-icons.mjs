@@ -10,6 +10,8 @@ import {
   ICON_192_B64,
   ICON_512_B64,
   ICON_512_MASKABLE_B64,
+  LOGO_768_WEBP_B64,
+  LOGO_512_WEBP_B64,
 } from './logo-icons-data.mjs';
 
 const targets = [
@@ -22,6 +24,8 @@ const targets = [
   ['public/icons/icon-192.png', ICON_192_B64],
   ['public/icons/icon-512.png', ICON_512_B64],
   ['public/icons/icon-512-maskable.png', ICON_512_MASKABLE_B64],
+  ['public/logo-768.webp', LOGO_768_WEBP_B64],
+  ['public/logo-512.webp', LOGO_512_WEBP_B64],
   ['public/icons/icon.svg', null], // filled from icons/icon.svg below
 ];
 
@@ -32,4 +36,4 @@ for (const [path, b64] of targets) {
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, b64 ? Buffer.from(b64, 'base64') : iconSvg);
 }
-console.log('logo icons written (192/512/maskable, pwa + apple-touch)');
+console.log('logo icons written (192/512/maskable, pwa + apple-touch + hero webp)');
