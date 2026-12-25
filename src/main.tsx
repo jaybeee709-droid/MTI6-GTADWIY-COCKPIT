@@ -9,6 +9,7 @@ import { screenLock } from './screen-lock';
 import A11yBar from './A11yBar';
 import { applyA11yPrefs, loadA11yPrefs } from './a11y-depth';
 import { applyDesign, loadDesign } from './design-settings';
+import { applyEyeComfort, loadEyeComfort, startEyeComfortClock } from './eye-comfort';
 
 // Apply the saved Visual Universe before first paint, so the
 // cockpit opens in Daniel's theme instead of flashing the default.
@@ -20,6 +21,8 @@ safeInit(() => applyDesign(loadDesign()));
 window.addEventListener('mti6:appearance', () => safeInit(() => applyDesign(loadDesign())));
 // A11y modes before first paint too (owner lock included).
 safeInit(() => applyA11yPrefs(loadA11yPrefs()));
+// Eye Comfort on top, pre-paint; clock re-checks the auto tint.
+safeInit(() => { applyEyeComfort(loadEyeComfort()); startEyeComfortClock(); });
 // Wave6: every modal dialog traps Tab (see dialog-focus.ts).
 safeInit(() => installDialogFocusTrap());
 

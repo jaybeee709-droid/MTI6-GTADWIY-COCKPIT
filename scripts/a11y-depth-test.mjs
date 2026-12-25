@@ -50,5 +50,45 @@ check('root error boundary: App + A11yBar wrapped, alert + big reload, no blank 
   main.includes('<RootErrorBoundary compact>'));
 check('pre-mount init guarded: bad saved pref cannot block mounting',
   main.includes('const safeInit') && main.includes('safeInit(() => applyA11yPrefs(loadA11yPrefs()))'));
+/* Eye Comfort (owner Dec 25): pure logic executed, CSS + wiring
+ * pinned statically. Status hexes must never enter its block. */
+const eyeJs = transformSync(read('src/eye-comfort.ts'), { loader: 'ts', format: 'esm' }).code;
+const eye = await import(`data:text/javascript,${encodeURIComponent(eyeJs)}`);
+const at = (h, m = 0) => new Date(2026, 11, 25, h, m);
+check('eye comfort auto clock: day/night/late boundaries exact',
+  eye.resolveEyeComfort('auto', at(18, 59)) === 'day' &&
+  eye.resolveEyeComfort('auto', at(19)) === 'night' &&
+  eye.resolveEyeComfort('auto', at(21, 59)) === 'night' &&
+  eye.resolveEyeComfort('auto', at(22)) === 'late' &&
+  eye.resolveEyeComfort('auto', at(5, 59)) === 'late' &&
+  eye.resolveEyeComfort('auto', at(6)) === 'night' &&
+  eye.resolveEyeComfort('auto', at(6, 59)) === 'night' &&
+  eye.resolveEyeComfort('auto', at(7)) === 'day');
+check('eye comfort forced modes: night stays night, day stays day, off is off',
+  eye.resolveEyeComfort('night', at(12)) === 'night' &&
+  eye.resolveEyeComfort('night', at(23)) === 'night' &&
+  eye.resolveEyeComfort('day', at(23)) === 'day' &&
+  eye.resolveEyeComfort('off', at(23)) === 'off');
+check('eye comfort parse/load: absent or corrupt is off, never guessed ON',
+  eye.EYE_COMFORT_KEY === 'mti6_eye_comfort_v1' &&
+  eye.parseEyeComfort(null) === 'off' && eye.parseEyeComfort('{bad') === 'off' &&
+  eye.parseEyeComfort('purple') === 'off' && eye.parseEyeComfort('night') === 'night' &&
+  eye.loadEyeComfort() === 'off');
+/* Stylesheet is injected from eye-comfort.ts (CSS bundle at
+ * ceiling, JS has headroom — measured Dec 25). */
+const eyeSrc = read('src/eye-comfort.ts');
+const eyeBlock = eyeSrc.slice(eyeSrc.indexOf('EYE_COMFORT_CSS')).toLowerCase();
+check('eye comfort CSS not in appearance.css (bundle ceiling)', !read('src/appearance.css').includes('data-eye-comfort'));
+check('eye comfort CSS: data attr, warm palettes, glow dimmed, status hexes absent',
+  eyeBlock.includes('html[data-eye-comfort]') &&
+  eyeBlock.includes('#121a26') && eyeBlock.includes('#181410') &&
+  eyeBlock.includes('#fff8ec') && eyeBlock.includes('--mti6-win-glow: 0') &&
+  !eyeBlock.includes('#32d74b') && !eyeBlock.includes('#ff3b30') &&
+  !eyeBlock.includes('#ffb020'));
+check('eye comfort wiring: bar toggle, design 4 modes, pre-paint + clock',
+  bar.includes('Eye Comfort:') && bar.includes("aria-pressed={eyeMode !== 'off'}") &&
+  read('src/DesignSettingsPanel.tsx').includes('EYE_COMFORT_MODES') &&
+  main.includes('applyEyeComfort(loadEyeComfort())') &&
+  main.includes('startEyeComfortClock()'));
 console.log(`\na11y-depth: ${pass} pass, ${fail} fail`);
 process.exit(fail ? 1 : 0);

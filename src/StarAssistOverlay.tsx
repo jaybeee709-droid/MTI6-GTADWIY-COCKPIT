@@ -16,6 +16,7 @@ import {
   VOICE_UNAVAILABLE, voiceInputSupported,
 } from './star-assist';
 import { useStarAvatar } from './star-avatar-data';
+import { loadEyeComfort, setEyeComfort, type EyeComfortMode } from './eye-comfort';
 
 const bigBtn: CSSProperties = {
   minHeight: 72, width: '100%', padding: '1rem 1.25rem', borderRadius: 20,
@@ -36,6 +37,7 @@ export function StarAssistOverlay({ onClose, sendStar }: {
   const [showType, setShowType] = useState(false);
   const [listening, setListening] = useState(false);
   const [speaking, setSpeaking] = useState(false);
+  const [eyeMode, setEyeMode] = useState<EyeComfortMode>(() => loadEyeComfort());
   const closeRef = useRef<HTMLButtonElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const reduced = typeof window !== 'undefined' &&
@@ -116,6 +118,11 @@ export function StarAssistOverlay({ onClose, sendStar }: {
       const next = ((prefs.bigText + 1) % 3) as A11yPrefs['bigText'];
       setPrefs((p) => ({ ...p, bigText: next }));
       say(next === 0 ? 'Big text off.' : next === 1 ? 'Big text on.' : 'Extra big text on.');
+    } else if (id === 'eye-comfort') {
+      const next: EyeComfortMode = eyeMode === 'off' ? 'auto' : 'off';
+      setEyeComfort(next); setEyeMode(next);
+      say(next === 'off' ? 'Eye Comfort off.'
+        : 'Eye Comfort on. Warm soft colours, glow dimmed.');
     } else if (id === 'contrast') {
       setPrefs((p) => ({ ...p, contrast: !p.contrast, bigTargets: true }));
       say(prefs.contrast ? 'High contrast off.' : 'High contrast on. Big buttons on.');
@@ -160,11 +167,14 @@ export function StarAssistOverlay({ onClose, sendStar }: {
             <button key={a.id} type="button" style={bigBtn}
               ref={a.id === 'close' ? closeRef : undefined}
               aria-label={`${a.label}. ${a.hint}`}
-              aria-pressed={a.id === 'contrast' ? prefs.contrast
+              aria-pressed={a.id === 'eye-comfort' ? eyeMode !== 'off'
+                : a.id === 'contrast' ? prefs.contrast
                 : a.id === 'big-text' ? prefs.bigText > 0
                 : a.id === 'talk' ? listening : undefined}
               onClick={() => act(a.id)}>
-              {a.id === 'read' && speaking ? 'Stop reading' : a.label}
+              {a.id === 'read' && speaking ? 'Stop reading'
+                : a.id === 'eye-comfort' ? `Eye Comfort: ${eyeMode === 'off' ? 'Off' : 'On'}`
+                : a.label}
               <span style={hint}>{a.hint}</span>
             </button>
           ))}

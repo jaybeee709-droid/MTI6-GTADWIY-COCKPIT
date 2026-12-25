@@ -10,8 +10,7 @@
     overflow-x: clip;
     background-color: var(--mti6-bg, #050505);
     color: var(--mti6-text, #e6edf7);
-    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    -webkit-font-smoothing: antialiased;
+    font-family: system-ui, sans-serif;
   }
 }
 
@@ -21,12 +20,10 @@
   select { min-height: 44px; }
   .mti6-touch { min-height: 44px; min-width: 44px; }
 }
-:focus-visible {
-  /* Wave5: shade-guarded by applyAppearance (>=3:1 on bg+surface;
-   * raw #00B7FF is 2.07:1 on the light theme). */
-  outline: 2px solid var(--mti6-focus, #00B7FF);
-  outline-offset: 2px;
-}
+/* Wave5: focus ring shade-guarded by applyAppearance (>=3:1;
+ * raw #00B7FF is 2.07:1 on the light theme). Eye Comfort lane
+ * Dec 25: plain :focus-visible rule dropped as duplicate of the
+ * #root guard below (CSS bundle at ceiling). */
 /* Wave9: Tailwind's focus:outline-none (.focus\:outline-none:focus,
  * specificity 0-2-0) beat the plain :focus-visible rule above
  * (0-1-0), so 7 search/password inputs showed only a 1px border
@@ -44,10 +41,6 @@
   height: 6px;
 }
 
-::-webkit-scrollbar-track {
-  background: var(--mti6-bg, #050505);
-}
-
 ::-webkit-scrollbar-thumb {
   background: var(--mti6-border, #202020);
   border-radius: 9999px;
@@ -60,9 +53,6 @@
 @layer base {
   img, video, canvas, svg { max-width: 100%; }
   table { border-collapse: collapse; }
-}
-@media (max-width: 640px) {
-  button, a[role='button'] { touch-action: manipulation; }
 }
 /* Track 7 visual/a11y polish (2026-12-13). Colour law unchanged:
    violet #8B5CFF STAR/AI, blue #00B7FF live/focus, green profit/
@@ -83,10 +73,7 @@ body { overscroll-behavior-y: none; }
   transition: top 0.15s ease;
 }
 .mti6-skip-link:focus-visible { top: calc(0.75rem + env(safe-area-inset-top)); }
-/* Focus ring also on programmatic / role-button targets. */
-[tabindex]:focus-visible, summary:focus-visible, a:focus-visible {
-  outline: 2px solid var(--mti6-focus, #00B7FF); outline-offset: 2px;
-}
+/* Focus ring on programmatic targets: covered by #root guard. */
 /* Touch floor utility: uniform 44px (Wave5 ratchet supersedes
  * the 36px compact-desktop shrink). */
 @media (pointer: coarse) {

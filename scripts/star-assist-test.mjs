@@ -9,9 +9,9 @@ const m = await import(`data:text/javascript,${encodeURIComponent(js)}`);
 check('greeting + CAN_EXECUTE false + validates',
   m.STAR_ASSIST_GREETING === 'How can I assist you?' &&
   m.STAR_ASSIST_CAN_EXECUTE === false && m.validateStarAssist().length === 0);
-check('six unique one-tap actions incl talk/type/read/close',
-  m.STAR_ASSIST_ACTIONS.length === 6 &&
-  ['talk','type','read','big-text','contrast','close'].every((id) =>
+check('seven unique one-tap actions incl talk/type/read/eye-comfort/close',
+  m.STAR_ASSIST_ACTIONS.length === 7 &&
+  ['talk','type','read','big-text','contrast','eye-comfort','close'].every((id) =>
     m.STAR_ASSIST_ACTIONS.some((a) => a.id === id && a.label && a.hint)));
 check('voice support honest detection',
   m.voiceInputSupported({ SpeechRecognition: function () {} }) === true &&
@@ -34,6 +34,9 @@ check('UI: zoom animation + reduced motion respected',
 check('UI: read-aloud + voice with honest fallback',
   ui.includes('speakText') && ui.includes('stopSpeaking') &&
   ui.includes('voiceInputSupported(window)') && ui.includes('VOICE_UNAVAILABLE'));
+check('UI: eye-comfort toggle wired, aria-pressed, spoken note',
+  ui.includes("id === 'eye-comfort'") && ui.includes('setEyeComfort') &&
+  ui.includes("eyeMode !== 'off'") && ui.includes('Eye Comfort on'));
 check('UI: no camera, no credentials, no fetch',
   !/getUserMedia|type="password"|fetch\(|iframe/i.test(ui) &&
   ui.includes('CAMERA_NOTE'));

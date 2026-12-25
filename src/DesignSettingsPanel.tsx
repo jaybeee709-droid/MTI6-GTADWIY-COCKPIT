@@ -2,7 +2,7 @@
  * the pinned strip and from Settings. Every colour on the
  * platform — screens to bots — one tap, live preview, persisted.
  * Unset slot = platform default (identity colours stay). */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Palette, RotateCcw, X } from 'lucide-react';
 import {
   DESIGN_PRESETS, DESIGN_SLOTS, applyDesign, loadDesign, saveDesign,
@@ -10,6 +10,10 @@ import {
 } from './design-settings';
 import { applyAppearance, loadAppearance } from './appearance';
 import { BotLabPanel } from './BotLabPanel';
+import {
+  EYE_COMFORT_EVENT, EYE_COMFORT_MODES, loadEyeComfort, setEyeComfort,
+  type EyeComfortMode,
+} from './eye-comfort';
 
 const btn = 'flex min-h-[56px] items-center justify-center gap-2 rounded-xl border px-4 text-base font-bold';
 const GROUPS: DesignGroup[] = ['Screens', 'Bots', 'STAR App'];
@@ -18,6 +22,14 @@ export function DesignSettingsPanel({ onClose, embedded = false }: { onClose?: (
   const [design, setDesign] = useState<DesignSettings>(loadDesign);
   const [group, setGroup] = useState<DesignGroup>('Screens');
   const [note, setNote] = useState('');
+  const [eyeMode, setEyeMode] = useState<EyeComfortMode>(loadEyeComfort);
+  // Stay in sync when Eye Comfort changes elsewhere (bar, STAR).
+  useEffect(() => {
+    const onEye = (e: Event) =>
+      setEyeMode((e as CustomEvent<{ mode: EyeComfortMode }>).detail?.mode ?? loadEyeComfort());
+    window.addEventListener(EYE_COMFORT_EVENT, onEye);
+    return () => window.removeEventListener(EYE_COMFORT_EVENT, onEye);
+  }, []);
 
   const commit = (next: DesignSettings, msg: string) => {
     setDesign(next); saveDesign(next);
@@ -69,6 +81,22 @@ export function DesignSettingsPanel({ onClose, embedded = false }: { onClose?: (
           onClick={() => commit({ overrides: {}, presetId: null }, 'All colours back to the platform design.')}>
           <RotateCcw className="h-5 w-5" /> Reset everything
         </button>
+      </div>
+
+      <h3 className="mt-4 text-lg font-bold">👁 Eye Comfort</h3>
+      <p className="mt-1 text-base" style={{ color: 'var(--mti6-muted, #B8B8B8)' }}>
+        Warm soft colours, glow dimmed. Auto = day colours, warmer at night.
+      </p>
+      <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Eye Comfort mode">
+        {EYE_COMFORT_MODES.map((m) => (
+          <button key={m} type="button" aria-pressed={eyeMode === m} className={btn}
+            style={{ borderColor: 'var(--mti6-accent, #00B7FF)',
+              background: eyeMode === m ? 'rgba(94,214,197,.22)' : 'transparent' }}
+            onClick={() => { setEyeComfort(m); setEyeMode(m);
+              setNote(`Eye Comfort: ${m.toUpperCase()}.`); }}>
+            {m.toUpperCase()}
+          </button>
+        ))}
       </div>
 
       <div className="mt-4 flex flex-wrap gap-2" role="tablist" aria-label="Colour groups">

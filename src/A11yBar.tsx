@@ -10,6 +10,9 @@ import {
   stopSpeaking, type A11yPrefs,
 } from './a11y-depth';
 import { speakAs } from './voice-profiles';
+import {
+  EYE_COMFORT_EVENT, loadEyeComfort, setEyeComfort, type EyeComfortMode,
+} from './eye-comfort';
 const VoicePanel = lazy(() => import('./VoicePanel'));
 
 const btn: CSSProperties = {
@@ -26,9 +29,17 @@ export default function A11yBar() {
   const [speaking, setSpeaking] = useState(false);
   const [note, setNote] = useState('');
   const [voices, setVoices] = useState(false);
+  const [eyeMode, setEyeMode] = useState<EyeComfortMode>(() => loadEyeComfort());
 
   useEffect(() => { applyA11yPrefs(prefs); }, [prefs]);
   useEffect(() => () => stopSpeaking(), []);
+  // Stay in sync when Eye Comfort changes elsewhere (Design, STAR).
+  useEffect(() => {
+    const onEye = (e: Event) =>
+      setEyeMode((e as CustomEvent<{ mode: EyeComfortMode }>).detail?.mode ?? loadEyeComfort());
+    window.addEventListener(EYE_COMFORT_EVENT, onEye);
+    return () => window.removeEventListener(EYE_COMFORT_EVENT, onEye);
+  }, []);
 
   const set = (patch: Partial<A11yPrefs>, msg: string) => {
     setPrefs((p) => ({ ...p, ...patch })); setNote(msg);
@@ -66,6 +77,17 @@ export default function A11yBar() {
           <button type="button" style={prefs.bigTargets ? on : btn} aria-pressed={prefs.bigTargets}
             onClick={() => set({ bigTargets: !prefs.bigTargets }, prefs.bigTargets ? 'Big buttons off.' : 'Big buttons on.')}>
             Big buttons
+          </button>
+          <button type="button" style={eyeMode !== 'off' ? on : btn}
+            aria-pressed={eyeMode !== 'off'}
+            aria-label="Eye Comfort: warm soft colours, glow dimmed. Tap to turn on or off"
+            onClick={() => {
+              const next: EyeComfortMode = eyeMode === 'off' ? 'auto' : 'off';
+              setEyeComfort(next); setEyeMode(next);
+              setNote(next === 'off' ? 'Eye Comfort off.'
+                : 'Eye Comfort on: warm soft colours, glow dimmed.');
+            }}>
+            👁 Eye Comfort: {eyeMode === 'off' ? 'Off' : eyeMode === 'auto' ? 'Auto' : eyeMode === 'night' ? 'Night' : 'Day'}
           </button>
           <button type="button" style={speaking ? on : btn} aria-pressed={speaking} onClick={read}>
             {speaking ? 'Stop reading' : 'STAR read to me'}
