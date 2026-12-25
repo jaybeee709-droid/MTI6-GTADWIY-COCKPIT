@@ -1,6 +1,6 @@
 /* Living logo splash pins (owner Dec 25): static-source checks only,
  * no rendered claim. Contract: src/LogoSplash.tsx exports LogoSplash
- * + LOGO_SPLASH_MS=5000, full-screen overlay, tap/key skip, 5s timer
+ * + LOGO_SPLASH_MS=7000, full-screen overlay, tap/key skip, 7s timer
  * firing onDone once, pulse + twinkling stars over landmass zones
  * (x outside the 40-60% shield band, no red), reduced-motion and
  * html[data-eye-comfort] handling, TS-injected CSS. StartMenu wires
@@ -47,10 +47,10 @@ if (raw !== null) {
     /export\s+(?:default\s+)?(?:function|const|class)\s+LogoSplash\b/.test(src) ||
     /export\s*\{[^}]*\bLogoSplash\b/.test(src) ||
     /export\s+default\s+LogoSplash\b/.test(src));
-  check('LOGO_SPLASH_MS exported and exactly 5000',
-    /const\s+LOGO_SPLASH_MS\s*(?::\s*number\s*)?=\s*5_?000\b/.test(src) &&
+  check('LOGO_SPLASH_MS exported and exactly 7000',
+    /const\s+LOGO_SPLASH_MS\s*(?::\s*number\s*)?=\s*7_?000\b/.test(src) &&
     (/export\s+const\s+LOGO_SPLASH_MS\b/.test(src) || /export\s*\{[^}]*\bLOGO_SPLASH_MS\b/.test(src)),
-    'want export const LOGO_SPLASH_MS = 5000');
+    'want export const LOGO_SPLASH_MS = 7000');
   const timerAt = [...src.matchAll(/setTimeout\s*\(/g)];
   check('timer scheduled from LOGO_SPLASH_MS (not a second hard-coded delay)',
     timerAt.some((m) => src.slice(m.index, m.index + 300).includes('LOGO_SPLASH_MS')) ||

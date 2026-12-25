@@ -3,9 +3,9 @@ import { Mti6LogoWater } from './Mti6LogoWater';
 
 /** Living logo splash (owner, Dec 25 2026): the MTI6 earth-logo
  * pulses like a heart, little stars twinkle in the landmasses,
- * tap / key / 5s enters. Fail-open: onDone fires exactly once.
+ * tap / key / 7s enters. Fail-open: onDone fires exactly once.
  * CSS is TS-injected (stylesheet is at its ceiling). */
-export const LOGO_SPLASH_MS = 5000;
+export const LOGO_SPLASH_MS = 7000;
 const CSS = `
 .lsp-pulse{animation:lspPulse 2.5s ease-in-out infinite;will-change:transform}
 .lsp-pulse .mlw{width:100%!important;max-width:100%!important;flex:none;display:block}
