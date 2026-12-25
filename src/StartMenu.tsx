@@ -1,5 +1,6 @@
 import React,{useEffect,useState} from 'react';
 import {Mti6LogoWater} from './Mti6LogoWater';
+import {LogoSplash} from './LogoSplash';
 import {PLACE_TILES,TILE_TIMING,YAHAWAH_TITLE,changePins,checkPin,pinIsSet,pinOptional,setPinOptional,setupPins,tileAt,tileDelay,validPin} from './yahawah-entry';
 /** MTI6 start menu (after owner sign-in): 6 live-pic tiles staggered,
  * MTI6 logo top-center, START enters. PIN is OPTIONAL (accessibility,
@@ -31,15 +32,17 @@ export const LiveTiles:React.FC<{yahawah?:boolean;onePlace?:string}>=({yahawah,o
    :<div style={{fontSize:48,fontWeight:900,color:'#00B7FF',textShadow:'3px 3px 0 #003a8c'}}>MTI6</div>}
   </div></div>);};
 export const StartMenu:React.FC<{onEnter:()=>void}>=({onEnter})=>{
- const [mode,setMode]=useState<'menu'|'pin'|'setup'|'change'>('menu');
+ const [mode,setMode]=useState<'menu'|'pin'|'setup'|'change'>('menu');const [splash,setSplash]=useState(false);
  const [a,setA]=useState('');const [b,setB]=useState('');const [c,setC]=useState('');const [msg,setMsg]=useState('');
- const bypass=()=>{setPinOptional(true);onEnter();};
- const start=()=>{if(pinOptional()||!pinIsSet())onEnter();else setMode('pin');};
+ const enter=()=>setSplash(true);
+ const bypass=()=>{setPinOptional(true);enter();};
+ const start=()=>{if(pinOptional()||!pinIsSet())enter();else setMode('pin');};
  const submit=async()=>{if(mode==='setup'){const r=await setupPins(a,b);
     if(r==='OK'){setPinOptional(false);setMsg('PINs set. Tap START.');setMode('menu');}else setMsg('Use two different 6-character PINs (letters/numbers).');}
    else if(mode==='change'){const r=await changePins(a,b,c);
     if(r==='OK'){setPinOptional(false);setMsg('PINs changed.');setMode('menu');}else setMsg('Admin PIN wrong or PINs invalid.');}
-   else if(await checkPin(a))onEnter();else setMsg('Wrong PIN.');setA('');setB('');setC('');};
+   else if(await checkPin(a))enter();else setMsg('Wrong PIN.');setA('');setB('');setC('');};
+ if(splash)return <LogoSplash onDone={onEnter}/>;
  return(<main aria-label="MTI6 start menu" style={{minHeight:'100vh',background:'#050505',color:'#fff',display:'grid',alignContent:'start'}}>
   <LiveTiles/>
   <div style={{display:'grid',justifyItems:'center',padding:'28px 24px 4px',background:'#050505'}}><Mti6LogoWater size={260}/></div>
