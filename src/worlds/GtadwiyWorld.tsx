@@ -74,7 +74,19 @@ function ConceptualSkyline() {
 }
 
 export function GtadwiyWorld({ onExit, onNavigate }: { onExit: () => void; onNavigate?: (worldId: string) => void }) {
-  const [stage, setStage] = useState<Stage>('launch');
+  // One Map handoff (owner Dec 25): zoom-all-the-way-in / GPS
+  // NAVIGATE lands the character in Free-Roam at that place.
+  const [entry] = useState<{ lat: number; lon: number; label: string } | null>(() => {
+    try {
+      const raw = sessionStorage.getItem('mti6_freeroam_entry');
+      if (!raw) return null;
+      sessionStorage.removeItem('mti6_freeroam_entry');
+      const e = JSON.parse(raw);
+      return typeof e?.lat === 'number' && typeof e?.lon === 'number'
+        ? { lat: e.lat, lon: e.lon, label: String(e.label ?? 'Pinned place') } : null;
+    } catch { return null; }
+  });
+  const [stage, setStage] = useState<Stage>(entry ? 'roam' : 'launch');
   const [checkpoints, setCheckpoints] = useState<GtadwiyCheckpoint[]>(() => loadCheckpoints(storage()));
   const [place, setPlace] = useState<GtadwiyPlace>(GTADWIY_PLACES[0]);
   const [entered, setEntered] = useState<GtadwiyPlace | null>(null);
@@ -202,6 +214,12 @@ export function GtadwiyWorld({ onExit, onNavigate }: { onExit: () => void; onNav
 
         {stage === 'roam' && (
           <div className="mt-6 w-full max-w-2xl text-left">
+            {entry && (
+              <div role="status" className="mb-3 rounded-xl border-2 border-[#32D74B] bg-black/70 p-4 text-left">
+                <p className="text-lg font-extrabold">🧭 YOU ARE HERE — {entry.label}</p>
+                <p className="text-sm text-white/80">Character spawned in Free-Roam at {entry.lat.toFixed(4)}, {entry.lon.toFixed(4)} (One Map pin). Arrows on the GPS map guide you back; 🗺️ MAPS top-right returns to any map, same place.</p>
+              </div>
+            )}
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="flex items-center gap-2 text-base font-bold text-cyan-100">
                 <MapPin className="h-5 w-5 text-cyan-300" /> FREE ROAM — {place.label}

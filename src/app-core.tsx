@@ -18,6 +18,7 @@ const StartMenu = lazy(() => import('./StartMenu').then((m) => ({ default: m.Sta
 // Wave2-g perf: NetlifyPanel renders only for ?panel=netlify — lazy
 // chunk (world-* naming, runtime-cached) instead of entry-static.
 const NetlifyPanel = lazy(() => import('./worlds/NetlifyPanel').then((m) => ({ default: m.NetlifyPanel })));
+const OneMapOverlay = lazy(() => import('./worlds/OneMapOverlay').then((m) => ({ default: m.OneMapOverlay })));
 import { PinnedPanels } from './worlds/PinnedPanels';
 import { useAppShellState } from './app-shell-state';
 import { useStarChat } from './app-star';
@@ -55,6 +56,7 @@ export function App() {
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [liveFeedsOpen, setLiveFeedsOpen] = useState(false);
   const [catalogOpen, setCatalogOpen] = useState(false);
+  const [oneMap, setOneMap] = useState<null | 'selector' | 'crypto' | 'gps'>(null);
   const [entered, setEntered] = useState(() => { try { return sessionStorage.getItem('mti6_entered') === '1'; } catch { return false; } });
   // The lock gate / particle layer / viewport below were written against
   // App-scope locals in the original; here those names live on `app`.
@@ -259,6 +261,22 @@ export function App() {
       <Suspense fallback={<p role="status" className="fixed inset-0 z-[80] flex items-center justify-center bg-black text-2xl font-bold">STAR is coming…</p>}>
         <StarAssistOverlay onClose={() => setStarAssistOpen(false)}
           sendStar={(t) => { star.sendStar(t); }} />
+      </Suspense>
+    )}
+    {['globe','crypto','earnings','bots','opportunities','positions','gtadwiy'].includes(activeWorld) && (
+      <div className="fixed right-2 top-2 z-[60] flex gap-2" role="group" aria-label="One Map toggle">
+        <button type="button" onClick={() => setOneMap('selector')} aria-haspopup="dialog"
+          aria-label="One Map: switch between World Map, Crypto Globe, Earnings, World Engine, GPS and Free-Roam"
+          className="flex min-h-[56px] items-center gap-1 rounded-xl border-2 border-cyan-300 bg-black/85 px-3 text-base font-extrabold text-cyan-100">🗺️ MAPS</button>
+        <button type="button" onClick={() => setOneMap('gps')} aria-haspopup="dialog"
+          aria-label="GPS map: residents, businesses, exchanges, earning, all"
+          className="flex min-h-[56px] items-center gap-1 rounded-xl border-2 border-[#32D74B] bg-black/85 px-3 text-base font-extrabold text-green-100">🧭 GPS</button>
+      </div>
+    )}
+    {oneMap && (
+      <Suspense fallback={<p role="status" className="fixed inset-0 z-[90] flex items-center justify-center bg-black text-2xl font-bold">ONE MAP…</p>}>
+        <OneMapOverlay initial={oneMap} onClose={() => setOneMap(null)}
+          onNavigate={(id) => shell.setActiveWorld(id as typeof activeWorld)} />
       </Suspense>
     )}
     <StarOrb app={app} />
