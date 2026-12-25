@@ -1,20 +1,26 @@
-/* OneMapCryptoGlobe (W3, owner Dec 25, 2026): Crypto World Globe
- * on the ONE MAP. Twinkling stars on a spinning globe; tap-and-hold
- * drag spins it, double-tap zooms a little each time and at the top
- * step enters Free-Roam automatically. Exchange panels (stock +
- * crypto) sit slid out to the edges and REMAIN STILL while the
- * globe spins; lines run from each visible exchange on the globe
- * to its stationary panel. Click a panel or a line for the zoom-up
- * information screen (name + town/state/country + analysis).
- * Honesty: places are DISCOVERED city-level (one-map.ts); BTC price
- * only from the wired keyless PRICE_SOURCES venue feed, else
- * NO_DATA; stock analysis NOT_CONNECTED — never invented. */
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+/* OneMapCryptoGlobe (owner Dec 25, 2026): Crypto World Globe on
+ * the ONE MAP, SUPER BIG in the centre. The 27 exchange toggles
+ * are ant-size chips on a stationary orbit ring OUTSIDE the globe
+ * (stocks arc gold, crypto arc cyan), each with a line from its
+ * globe surface point to its toggle; toggles never move while the
+ * globe spins. Currency chips sit on the globe at each country's
+ * point. Tap a toggle name -> ExchangeZoomWindow; tap a currency
+ * -> CountryZoomWindow (both lazy). Hold+drag spins, pinch/wheel
+ * zooms, double-tap zooms a step and at the top step enters
+ * Free-Roam. Honesty: exchange/currency places are DISCOVERED
+ * city-level; prices/rates live only inside the zoom windows from
+ * wired keyless feeds, else NO_DATA — never invented here. */
+import React, {
+  Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState,
+} from 'react';
 import {
   EXCHANGES, distKm, exchangePlaceLabel, globeProject, loadOneMap,
   nextZoomStep, saveOneMap, type ExchangePlace,
 } from '../one-map';
-import { PRICE_SOURCES } from '../live-data-prices';
+import { COUNTRY_CURRENCIES, type CountryCurrency } from '../country-currencies';
+
+const ExchangeZoomWindow = lazy(() => import('./ExchangeZoomWindow'));
+const CountryZoomWindow = lazy(() => import('./CountryZoomWindow'));
 
 const normLon = (lon: number): number => ((lon + 540) % 360) - 180;
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
@@ -42,9 +48,48 @@ const STARS = Array.from({ length: 44 }, (_, i) => {
   };
 });
 
-type PriceState =
-  | { state: 'idle' | 'loading' | 'nodata' }
-  | { state: 'live'; price: number; change24h: number | null; at: string };
+/* Orbit-ring anchors: n points at EQUAL ARC LENGTH around an
+ * ellipse (uniform angle would cluster chips at the flat ends),
+ * starting at the top and going clockwise, so the ordered list
+ * (stocks first, then crypto) forms two contiguous arcs. Odd
+ * chips sit on a slightly outer ring (alternating radius) so
+ * neighbours clear each other on a 360px phone; every anchor is
+ * clamped inside the stage so no chip leaves the screen. */
+function orbitAnchors(
+  cx: number, cy: number, rx: number, ry: number, n: number,
+  alt: number, box: { w: number; h: number; mx: number; my: number },
+): Array<{ x: number; y: number }> {
+  const SAMPLES = 720;
+  const pts: Array<{ t: number; len: number }> = [];
+  let total = 0;
+  let prev = { x: cx, y: cy - ry };
+  for (let i = 0; i <= SAMPLES; i += 1) {
+    const t = -Math.PI / 2 + (i / SAMPLES) * Math.PI * 2;
+    const p = { x: cx + rx * Math.cos(t), y: cy + ry * Math.sin(t) };
+    if (i > 0) total += Math.hypot(p.x - prev.x, p.y - prev.y);
+    pts.push({ t, len: total });
+    prev = p;
+  }
+  const avgR = Math.max(40, (rx + ry) / 2);
+  const out: Array<{ x: number; y: number }> = [];
+  let j = 0;
+  for (let i = 0; i < n; i += 1) {
+    const target = ((i + 0.5) / n) * total;
+    while (j < SAMPLES && pts[j + 1].len < target) j += 1;
+    const a = pts[j];
+    const b = pts[Math.min(SAMPLES, j + 1)];
+    const f = b.len > a.len ? (target - a.len) / (b.len - a.len) : 0;
+    const t = a.t + (b.t - a.t) * f;
+    const scale = i % 2 === 1 ? 1 + alt / avgR : 1;
+    out.push({
+      x: clamp(cx + rx * Math.cos(t) * scale, box.mx, box.w - box.mx),
+      y: clamp(cy + ry * Math.sin(t) * scale, box.my, box.h - box.my),
+    });
+  }
+  return out;
+}
+
+type Layer = 'exchanges' | 'currencies' | 'both';
 
 export function OneMapCryptoGlobe({ onFreeRoam, onClose }: {
   onFreeRoam: (lat: number, lon: number, label: string) => void;
@@ -55,8 +100,8 @@ export function OneMapCryptoGlobe({ onFreeRoam, onClose }: {
   const [centreLat, setCentreLat] = useState(clamp(initial.lat, -60, 60));
   const [zoom, setZoom] = useState(clamp(initial.zoom || 1, 1, 6.5));
   const [selected, setSelected] = useState<ExchangePlace | null>(null);
-  const [price, setPrice] = useState<PriceState>({ state: 'idle' });
-  const [pinMsg, setPinMsg] = useState('');
+  const [selectedCountry, setSelectedCountry] = useState<CountryCurrency | null>(null);
+  const [layer, setLayer] = useState<Layer>('both');
   const [size, setSize] = useState({ w: 960, h: 640 });
 
   const mainRef = useRef<HTMLDivElement | null>(null);
@@ -68,15 +113,49 @@ export function OneMapCryptoGlobe({ onFreeRoam, onClose }: {
   const stateRef = useRef({ rotation, centreLat, zoom });
   stateRef.current = { rotation, centreLat, zoom };
 
+  /* ---- geometry: globe as big as the stage allows, ring outside ---- */
   const phone = size.w < 640;
-  const panelW = phone ? 0 : clamp(size.w * 0.24, 196, 268);
-  const bottomH = phone ? 118 : 0;
+  const chipW = phone ? 54 : 76; // visual toggle width (hit area >= 44)
+  const chipHalfW = chipW / 2;
+  const chipHalfH = phone ? 15 : 18;
   const cx = size.w / 2;
-  const cy = (size.h - bottomH) / 2;
-  const baseR = Math.max(90, Math.min(size.w - panelW * 2, size.h - bottomH) * 0.42);
-  const R = baseR * Math.sqrt(zoom);
+  const cy = size.h / 2;
+  const ringRx = Math.max(60, size.w / 2 - chipHalfW - 3);
+  const ringRy = Math.max(60, size.h / 2 - chipHalfH - 5);
+  /* R0: ~0.44 of the smaller stage side, but never so big that a
+   * ring toggle's inner edge crosses the globe rim. */
+  const R0 = Math.max(70, Math.min(
+    Math.min(size.w, size.h) * 0.44,
+    ringRx - chipHalfW - 2,
+    ringRy - chipHalfH - 2,
+  ));
+  /* Zoomed globe may overflow the stage (cropped) but is capped so
+   * it never grows without bound; the ring fades/shrinks as the
+   * globe grows over it. */
+  const R = Math.min(R0 * Math.sqrt(zoom), Math.max(R0, Math.min(size.w, size.h) * 0.8));
+  const ringOpacity = clamp(1.15 - (zoom - 1) * 0.5, 0.15, 1);
+  const ringScale = clamp(1 - (zoom - 1) * 0.06, 0.78, 1);
 
-  /* Measure the stage so lines/dots/panel anchors share one space. */
+  const ordered = useMemo(
+    () => [
+      ...EXCHANGES.filter((e) => e.kind === 'stock'),
+      ...EXCHANGES.filter((e) => e.kind === 'crypto'),
+    ],
+    [],
+  );
+  const anchors = useMemo(
+    () => orbitAnchors(cx, cy, ringRx, ringRy, ordered.length, phone ? 8 : 10, {
+      w: size.w, h: size.h, mx: chipHalfW + 2, my: chipHalfH + 3,
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [size.w, size.h, phone],
+  );
+  const anchorOf = useCallback(
+    (e: ExchangePlace) => anchors[ordered.indexOf(e)] ?? { x: cx, y: cy },
+    [anchors, ordered, cx, cy],
+  );
+
+  /* Measure the stage so globe/lines/ring share one space. */
   useEffect(() => {
     const el = mainRef.current;
     if (!el) return;
@@ -88,17 +167,17 @@ export function OneMapCryptoGlobe({ onFreeRoam, onClose }: {
     return () => ro.disconnect();
   }, []);
 
-  /* Idle slow spin — paused while dragging, while reading a panel,
+  /* Idle slow spin — paused while dragging, while reading a window,
    * under Eye Comfort, and under prefers-reduced-motion. */
   useEffect(() => {
     const id = window.setInterval(() => {
-      if (drag.current || selected) return;
+      if (drag.current || selected || selectedCountry) return;
       if (document.documentElement.hasAttribute('data-eye-comfort')) return;
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       setRotation((r) => normLon(r + 0.35));
     }, 60);
     return () => window.clearInterval(id);
-  }, [selected]);
+  }, [selected, selectedCountry]);
 
   const centreLabel = useCallback((): string => {
     const { rotation: lon, centreLat: lat } = stateRef.current;
@@ -198,48 +277,8 @@ export function OneMapCryptoGlobe({ onFreeRoam, onClose }: {
     setZoom((z) => clamp(z * Math.exp(-e.deltaY * 0.0012), 1, 6.5));
   };
 
-  /* ---- zoom-up analysis: wired keyless venue BTC price only ---- */
-  useEffect(() => {
-    setPinMsg('');
-    if (!selected) { setPrice({ state: 'idle' }); return; }
-    const src = selected.priceSource;
-    const fn = src ? PRICE_SOURCES[src] : undefined;
-    if (!fn) { setPrice({ state: 'idle' }); return; }
-    let live = true;
-    setPrice({ state: 'loading' });
-    fn('BTC')
-      .then((v) => {
-        if (!live) return;
-        if (v && v.price > 0) {
-          setPrice({
-            state: 'live', price: v.price, change24h: v.change24h,
-            at: new Date().toLocaleTimeString(),
-          });
-        } else setPrice({ state: 'nodata' });
-      })
-      .catch(() => { if (live) setPrice({ state: 'nodata' }); });
-    return () => { live = false; };
-  }, [selected]);
-
-  const stocks = EXCHANGES.filter((e) => e.kind === 'stock');
-  const cryptos = EXCHANGES.filter((e) => e.kind === 'crypto');
-
-  /* Stationary panel anchors (panels never move; lines follow). */
-  const anchorFor = (e: ExchangePlace): { x: number; y: number } => {
-    if (phone) {
-      const i = EXCHANGES.indexOf(e);
-      return { x: ((i + 0.5) / EXCHANGES.length) * size.w, y: size.h - bottomH + 8 };
-    }
-    if (e.kind === 'stock') {
-      const i = stocks.indexOf(e);
-      return { x: panelW + 4, y: ((i + 0.5) / stocks.length) * size.h };
-    }
-    const i = cryptos.indexOf(e);
-    return { x: size.w - panelW - 4, y: ((i + 0.5) / cryptos.length) * size.h };
-  };
-
-  const pointFor = (e: ExchangePlace) => {
-    const p = globeProject(e.lat, e.lon, rotation);
+  const pointFor = (lat: number, lon: number) => {
+    const p = globeProject(lat, lon, rotation);
     return {
       visible: p.visible,
       x: cx + p.x * R,
@@ -247,39 +286,83 @@ export function OneMapCryptoGlobe({ onFreeRoam, onClose }: {
     };
   };
 
-  const panelBtn = (e: ExchangePlace) => {
-    const p = pointFor(e);
+  const showExchanges = layer !== 'currencies';
+  const showCurrencies = layer !== 'exchanges';
+  /* BOTH: major currencies only (clutter); CURRENCIES: all of them. */
+  const currencies = layer === 'both'
+    ? COUNTRY_CURRENCIES.filter((c) => c.major)
+    : COUNTRY_CURRENCIES;
+
+  /* Ant-size orbit toggle: tiny visual chip, >=44px hit area. */
+  const ringBtn = (e: ExchangePlace) => {
+    const a = anchorOf(e);
+    const p = pointFor(e.lat, e.lon);
     const active = selected?.id === e.id;
+    const col = e.kind === 'crypto' ? '#00CFFF' : '#F5C542';
     return (
-      <button key={e.id} type="button" onClick={() => setSelected(e)}
-        aria-label={`${e.name}, ${exchangePlaceLabel(e)}`}
-        className="w-full text-left rounded-xl border px-3 py-2 shrink-0"
+      <button key={e.id} type="button"
+        onPointerDown={(ev) => ev.stopPropagation()}
+        onClick={(ev) => { ev.stopPropagation(); setSelected(e); }}
+        aria-label={`${e.name}, ${exchangePlaceLabel(e)}${p.visible ? '' : ', far side of globe'}`}
+        title={`${e.name} — ${exchangePlaceLabel(e)}`}
         style={{
-          minHeight: 56, minWidth: phone ? 168 : undefined,
-          color: 'var(--mti6-text,#fff)',
-          background: active ? 'rgba(124,58,237,.38)' : 'rgba(4,18,38,.88)',
-          borderColor: active ? '#a78bfa' : e.kind === 'crypto' ? 'rgba(0,207,255,.55)' : 'rgba(245,197,66,.5)',
-          opacity: p.visible ? 1 : 0.62,
+          position: 'absolute', left: a.x, top: a.y, zIndex: 20,
+          transform: `translate(-50%,-50%) scale(${ringScale})`,
+          width: Math.max(44, chipW), minHeight: 44, padding: 0,
+          background: 'transparent', border: 'none', cursor: 'pointer',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          opacity: ringOpacity * (p.visible ? 1 : 0.45),
+          pointerEvents: 'auto',
         }}>
-        <span className="flex items-center gap-2">
-          <span aria-hidden>{e.kind === 'crypto' ? '🪙' : '📈'}</span>
-          <strong className="text-sm leading-tight">{e.name}</strong>
-          <span className="ml-auto text-[10px] font-bold px-1.5 py-0.5 rounded"
-            style={{
-              background: e.kind === 'crypto' ? 'rgba(0,207,255,.2)' : 'rgba(245,197,66,.2)',
-              color: e.kind === 'crypto' ? '#7DF9FF' : '#FDE68A',
-            }}>
-            {e.kind === 'crypto' ? 'CRYPTO' : 'STOCK'}
+        <span style={{
+          display: 'block', maxWidth: chipW, padding: '2px 5px',
+          borderRadius: 8, textAlign: 'center', lineHeight: 1.15,
+          background: active ? 'rgba(124,58,237,.55)' : 'rgba(4,18,38,.9)',
+          border: `1px solid ${active ? '#a78bfa' : col}`,
+          boxShadow: `0 0 6px ${col}55`,
+          color: 'var(--mti6-text,#fff)',
+        }}>
+          <span style={{
+            display: 'block', fontSize: phone ? 9 : 10, fontWeight: 800,
+            whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+            maxWidth: chipW - 10,
+          }}>
+            {e.kind === 'crypto' ? '🪙' : '📈'} {e.name}
           </span>
-        </span>
-        <span className="block text-xs mt-0.5" style={{ color: 'var(--mti6-muted,#a9bfd6)' }}>
-          {exchangePlaceLabel(e)}{p.visible ? '' : ' · far side'}
+          <span style={{
+            display: 'block', fontSize: phone ? 7.5 : 8.5,
+            color: 'var(--mti6-muted,#a9bfd6)',
+            whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+            maxWidth: chipW - 10,
+          }}>
+            {phone ? e.town : exchangePlaceLabel(e)}
+          </span>
         </span>
       </button>
     );
   };
 
-  const selPoint = selected ? pointFor(selected) : null;
+  const layerBtn = (value: Layer, label: string) => (
+    <button key={value} type="button" aria-pressed={layer === value}
+      onClick={() => setLayer(value)}
+      style={{
+        minHeight: 40, padding: '4px 10px', borderRadius: 999,
+        fontSize: 11, fontWeight: 900, letterSpacing: 0.5, cursor: 'pointer',
+        border: `1px solid ${layer === value ? '#00CFFF' : 'rgba(0,207,255,.35)'}`,
+        background: layer === value ? 'rgba(0,207,255,.28)' : 'rgba(4,18,38,.9)',
+        color: 'var(--mti6-text,#fff)',
+      }}>
+      {label}
+    </button>
+  );
+
+  const loadingFallback = (
+    <div className="fixed inset-0 z-[95] flex items-center justify-center p-4"
+      style={{ background: 'rgba(0,0,0,.72)', color: 'var(--mti6-text,#fff)' }}
+      role="status" aria-label="Loading information window">
+      <p style={{ fontSize: 28, fontWeight: 900 }}>⏳ Loading…</p>
+    </div>
+  );
 
   return (
     <div className="fixed inset-0 z-[90] flex flex-col overflow-hidden"
@@ -288,35 +371,43 @@ export function OneMapCryptoGlobe({ onFreeRoam, onClose }: {
       <style>{`
         @keyframes omcg-twinkle{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:1;transform:scale(1.25)}}
         .omcg-star{animation:omcg-twinkle 2.6s ease-in-out infinite}
-        @keyframes omcg-zoomup{from{opacity:0;transform:scale(.72) translateY(26px)}to{opacity:1;transform:scale(1) translateY(0)}}
-        .omcg-zoomup{animation:omcg-zoomup .28s ease-out}
         html[data-eye-comfort] .omcg-star{animation:none;opacity:.25}
-        html[data-eye-comfort] .omcg-zoomup{animation:none}
-        @media (prefers-reduced-motion:reduce){.omcg-star,.omcg-zoomup{animation:none}}
+        @media (prefers-reduced-motion:reduce){.omcg-star{animation:none}}
       `}</style>
 
-      {/* Header */}
-      <header className="flex items-center gap-3 px-3 py-2 shrink-0"
+      {/* Header: title row + hint/layer-toggle row (toggle lives in
+          the header so it never covers a ring toggle or the globe) */}
+      <header className="px-3 py-2 shrink-0"
         style={{ background: 'rgba(2,10,24,.92)', borderBottom: '1px solid rgba(0,207,255,.35)' }}>
-        <div className="min-w-0">
-          <h2 className="text-lg sm:text-2xl font-black tracking-wide truncate">
+        <div className="flex items-center gap-3">
+          <h2 className="text-lg sm:text-2xl font-black tracking-wide truncate min-w-0">
             🌐 CRYPTO WORLD GLOBE — ONE MAP
           </h2>
-          <p className="text-xs sm:text-sm" style={{ color: 'var(--mti6-muted,#a9bfd6)' }}>
-            Hold + drag to spin · double-tap zooms in (top step → Free-Roam) ·
-            tap a panel or line · centre {centreLat.toFixed(1)}°, {normLon(rotation).toFixed(1)}° · zoom {zoom.toFixed(1)}×
-          </p>
+          <button type="button" onClick={onClose} aria-label="Close Crypto World Globe"
+            className="ml-auto rounded-xl border font-black text-2xl shrink-0"
+            style={{ minWidth: 56, minHeight: 56, borderColor: 'rgba(0,207,255,.6)', background: 'rgba(4,18,38,.9)', color: 'var(--mti6-text,#fff)' }}>
+            ✕
+          </button>
         </div>
-        <button type="button" onClick={onClose} aria-label="Close Crypto World Globe"
-          className="ml-auto rounded-xl border font-black text-2xl shrink-0"
-          style={{ minWidth: 56, minHeight: 56, borderColor: 'rgba(0,207,255,.6)', background: 'rgba(4,18,38,.9)', color: 'var(--mti6-text,#fff)' }}>
-          ✕
-        </button>
+        <div className="flex items-center gap-2 flex-wrap" style={{ marginTop: 2 }}>
+          <p className="text-xs sm:text-sm" style={{
+            color: 'var(--mti6-muted,#a9bfd6)', flex: '1 1 120px', minWidth: 0,
+          }}>
+            Drag to spin · double-tap zooms (top step → Free-Roam) · tap a ring
+            name or a currency · centre {centreLat.toFixed(1)}°,{' '}
+            {normLon(rotation).toFixed(1)}° · zoom {zoom.toFixed(1)}×
+          </p>
+          <div className="flex gap-1.5 shrink-0" role="group" aria-label="Globe layer">
+            {layerBtn('exchanges', 'EXCHANGES')}
+            {layerBtn('currencies', 'CURRENCIES')}
+            {layerBtn('both', 'BOTH')}
+          </div>
+        </div>
       </header>
 
-      {/* Stage + stationary outside panels + lines overlay */}
-      <div ref={mainRef} className="relative flex-1 min-h-0">
-        {/* Globe (centre; scales with zoom, spins with rotation) */}
+      {/* Stage: super-big globe centre, orbit ring + lines outside */}
+      <div ref={mainRef} className="relative flex-1 min-h-0 overflow-hidden">
+        {/* Globe (spins with rotation, scales with zoom) */}
         <div className="absolute inset-0" style={{ touchAction: 'none', cursor: 'grab' }}
           onPointerDown={onPointerDown} onPointerMove={onPointerMove}
           onPointerUp={onPointerUp} onPointerCancel={onPointerUp}
@@ -367,175 +458,150 @@ export function OneMapCryptoGlobe({ onFreeRoam, onClose }: {
           </div>
         </div>
 
-        {/* Lines: globe point → stationary panel (clickable) */}
-        <svg className="absolute inset-0 w-full h-full" style={{ pointerEvents: 'none' }}
-          viewBox={`0 0 ${size.w} ${size.h}`} preserveAspectRatio="none" aria-hidden={false}>
-          {EXCHANGES.map((e) => {
-            const p = pointFor(e);
-            if (!p.visible) return null;
-            const a = anchorFor(e);
-            const mx = (p.x + a.x) / 2;
-            const my = (p.y + a.y) / 2 - 18;
-            const d = `M ${p.x} ${p.y} Q ${mx} ${my} ${a.x} ${a.y}`;
-            const active = selected?.id === e.id;
-            const col = e.kind === 'crypto' ? '#00CFFF' : '#F5C542';
-            return (
-              <g key={e.id}>
-                <path d={d} fill="none" stroke={col}
-                  strokeWidth={active ? 3 : 1.6} opacity={active ? 1 : 0.6} />
-                <path d={d} fill="none" stroke="transparent" strokeWidth="20"
-                  style={{ pointerEvents: 'stroke', cursor: 'pointer' }}
-                  onClick={() => setSelected(e)}>
-                  <title>{e.name} — {exchangePlaceLabel(e)}</title>
-                </path>
-                <circle cx={p.x} cy={p.y} r={active ? 7 : 5} fill={col}
-                  stroke="#fff" strokeWidth="1.5"
-                  style={{ pointerEvents: 'all', cursor: 'pointer' }}
-                  onClick={() => setSelected(e)}>
-                  <title>{e.name}</title>
-                </circle>
-              </g>
-            );
-          })}
-        </svg>
-
-        {/* Stationary panels, slid to the outside edges */}
-        {phone ? (
-          <div className="absolute inset-x-0 bottom-0 flex gap-2 overflow-x-auto px-2 py-2"
-            style={{ height: bottomH, background: 'rgba(0,0,0,.72)' }}
-            aria-label="Exchange panels">
-            {EXCHANGES.map(panelBtn)}
-          </div>
-        ) : (
-          <>
-            <div className="absolute left-0 top-0 bottom-0 flex flex-col gap-1.5 overflow-y-auto px-1.5 py-2"
-              style={{ width: panelW }} aria-label="Stock exchange panels">
-              <p className="text-xs font-black tracking-widest px-1" style={{ color: '#FDE68A' }}>📈 STOCK EXCHANGES</p>
-              {stocks.map(panelBtn)}
-            </div>
-            <div className="absolute right-0 top-0 bottom-0 flex flex-col gap-1.5 overflow-y-auto px-1.5 py-2"
-              style={{ width: panelW }} aria-label="Crypto exchange panels">
-              <p className="text-xs font-black tracking-widest px-1" style={{ color: '#7DF9FF' }}>🪙 CRYPTO EXCHANGES</p>
-              {cryptos.map(panelBtn)}
-            </div>
-          </>
+        {/* Lines: globe surface point -> stationary orbit toggle
+            (visible side only; clickable) */}
+        {showExchanges && (
+          <svg className="absolute inset-0 w-full h-full"
+            style={{ pointerEvents: 'none', zIndex: 10, opacity: ringOpacity }}
+            viewBox={`0 0 ${size.w} ${size.h}`} preserveAspectRatio="none" aria-hidden={false}>
+            {ordered.map((e) => {
+              const p = pointFor(e.lat, e.lon);
+              if (!p.visible) return null;
+              const a = anchorOf(e);
+              const mx = (p.x + a.x) / 2;
+              const my = (p.y + a.y) / 2;
+              const dx = mx - cx;
+              const dy = my - cy;
+              const dl = Math.hypot(dx, dy) || 1;
+              const qx = mx + (dx / dl) * 16;
+              const qy = my + (dy / dl) * 16;
+              const d = `M ${p.x} ${p.y} Q ${qx} ${qy} ${a.x} ${a.y}`;
+              const active = selected?.id === e.id;
+              const col = e.kind === 'crypto' ? '#00CFFF' : '#F5C542';
+              return (
+                <g key={e.id}>
+                  <path d={d} fill="none" stroke={col}
+                    strokeWidth={active ? 3 : 1.6} opacity={active ? 1 : 0.6} />
+                  <path d={d} fill="none" stroke="transparent" strokeWidth="20"
+                    style={{ pointerEvents: 'stroke', cursor: 'pointer' }}
+                    onClick={() => setSelected(e)}>
+                    <title>{e.name} — {exchangePlaceLabel(e)}</title>
+                  </path>
+                  <circle cx={p.x} cy={p.y} r={active ? 7 : 5} fill={col}
+                    stroke="#fff" strokeWidth="1.5"
+                    style={{ pointerEvents: 'all', cursor: 'pointer' }}
+                    onClick={() => setSelected(e)}>
+                    <title>{e.name}</title>
+                  </circle>
+                </g>
+              );
+            })}
+          </svg>
         )}
 
-        {/* Big zoom buttons */}
-        <div className="absolute flex flex-col gap-2" style={{
-          right: phone ? 10 : panelW + 10, bottom: phone ? bottomH + 10 : 12, zIndex: 5,
-        }}>
-          <button type="button" onClick={zoomInStep} aria-label="Zoom in"
-            className="rounded-full border font-black text-3xl"
-            style={{ minWidth: 60, minHeight: 60, background: 'rgba(4,18,38,.92)', borderColor: '#00CFFF', color: 'var(--mti6-text,#fff)' }}>+</button>
-          <button type="button" onClick={zoomOutStep} aria-label="Zoom out"
-            className="rounded-full border font-black text-3xl"
-            style={{ minWidth: 60, minHeight: 60, background: 'rgba(4,18,38,.92)', borderColor: 'rgba(0,207,255,.6)', color: 'var(--mti6-text,#fff)' }}>−</button>
-        </div>
+        {/* Currency chips on the globe (visible side only; tap opens
+            the country window, never starts a drag) */}
+        {showCurrencies && (
+          <div className="absolute inset-0" style={{ pointerEvents: 'none', zIndex: 12 }}
+            aria-label="Country currencies on the globe">
+            {currencies.map((c) => {
+              const p = pointFor(c.lat, c.lon);
+              if (!p.visible) return null;
+              if (p.x < -30 || p.x > size.w + 30 || p.y < -30 || p.y > size.h + 30) return null;
+              const active = selectedCountry?.code === c.code;
+              return (
+                <button key={c.code} type="button"
+                  onPointerDown={(ev) => ev.stopPropagation()}
+                  onClick={(ev) => { ev.stopPropagation(); setSelectedCountry(c); }}
+                  aria-label={`${c.country}, ${c.name} ${c.code}`}
+                  title={`${c.country} — ${c.name} (${c.code})`}
+                  style={{
+                    position: 'absolute', left: p.x, top: p.y,
+                    transform: 'translate(-50%,-50%)',
+                    minWidth: 44, minHeight: 32, padding: 0,
+                    background: 'transparent', border: 'none', cursor: 'pointer',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    pointerEvents: 'auto',
+                  }}>
+                  <span style={{
+                    display: 'block', padding: '1px 5px', borderRadius: 999,
+                    fontSize: layer === 'currencies' ? 8.5 : 9.5, fontWeight: 800,
+                    lineHeight: 1.2, whiteSpace: 'nowrap',
+                    background: active ? 'rgba(124,58,237,.6)' : 'rgba(2,20,14,.88)',
+                    border: `1px solid ${active ? '#a78bfa' : 'rgba(110,231,183,.75)'}`,
+                    color: '#A7F3D0',
+                  }}>
+                    {c.symbol} {c.code}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Stationary orbit ring of exchange toggles (outside globe) */}
+        {showExchanges && (
+          <div className="absolute inset-0" style={{ pointerEvents: 'none', zIndex: 20 }}
+            aria-label="Exchange orbit toggles">
+            {ordered.map(ringBtn)}
+          </div>
+        )}
+
+        {/* Big zoom buttons in the empty corners (+ top, − bottom) */}
+        <button type="button" onClick={zoomInStep} aria-label="Zoom in"
+          className="absolute rounded-full border font-black text-3xl"
+          style={{
+            right: 10, top: 10, zIndex: 30, minWidth: 56, minHeight: 56,
+            background: 'rgba(4,18,38,.92)', borderColor: '#00CFFF',
+            color: 'var(--mti6-text,#fff)',
+          }}>+</button>
+        <button type="button" onClick={zoomOutStep} aria-label="Zoom out"
+          className="absolute rounded-full border font-black text-3xl"
+          style={{
+            right: 10, bottom: 10, zIndex: 30, minWidth: 56, minHeight: 56,
+            background: 'rgba(4,18,38,.92)', borderColor: 'rgba(0,207,255,.6)',
+            color: 'var(--mti6-text,#fff)',
+          }}>−</button>
       </div>
 
       <footer className="px-3 py-1.5 text-[11px] sm:text-xs shrink-0"
         style={{ color: 'var(--mti6-muted,#a9bfd6)', background: 'rgba(2,10,24,.92)' }}>
-        Exchange places are DISCOVERED city-level public locations — not verified street
-        addresses. Prices show only from a wired keyless venue feed, else NO_DATA;
-        stock analysis NOT_CONNECTED. UNKNOWN is never shown as zero. Prepare-only —
-        nothing here trades or moves money.
+        Exchange and currency places are DISCOVERED city-level public locations —
+        not verified street addresses. Prices/rates show only from a wired keyless
+        feed inside the zoom windows, else NO_DATA / NOT_CONNECTED. UNKNOWN is
+        never shown as zero. Prepare-only — nothing here trades or moves money.
       </footer>
 
-      {/* Zoom-up information screen */}
+      {/* Zoom-up windows (lazy; PIN / FREE ROAM keep prior behaviour) */}
       {selected && (
-        <div className="fixed inset-0 z-[95] flex items-center justify-center p-3"
-          style={{ background: 'rgba(0,0,0,.72)' }}
-          onClick={() => setSelected(null)}>
-          <div className="omcg-zoomup w-full max-w-lg rounded-2xl border p-5"
-            role="dialog" aria-modal="true" aria-label={`${selected.name} information`}
-            style={{
-              background: 'linear-gradient(160deg,#06203f,#020d1c)',
-              borderColor: selected.kind === 'crypto' ? '#00CFFF' : '#F5C542',
-              color: 'var(--mti6-text,#fff)', maxHeight: '92vh', overflowY: 'auto',
+        <Suspense fallback={loadingFallback}>
+          <ExchangeZoomWindow
+            exchange={selected}
+            onClose={() => setSelected(null)}
+            onPin={() => {
+              saveOneMap({
+                pin: {
+                  lat: selected.lat, lon: selected.lon,
+                  label: `${selected.name} — ${exchangePlaceLabel(selected)}`,
+                },
+                lat: selected.lat, lon: selected.lon, zoom,
+                map: 'crypto', placeLabel: exchangePlaceLabel(selected),
+              });
             }}
-            onClick={(e) => e.stopPropagation()}>
-            <p className="text-xs font-black tracking-widest"
-              style={{ color: selected.kind === 'crypto' ? '#7DF9FF' : '#FDE68A' }}>
-              {selected.kind === 'crypto' ? '🪙 CRYPTO EXCHANGE' : '📈 STOCK EXCHANGE'} · DISCOVERED (city-level)
-            </p>
-            <h3 className="text-2xl sm:text-3xl font-black mt-1">{selected.name}</h3>
-            <p className="text-base sm:text-lg mt-1">
-              📍 {exchangePlaceLabel(selected)}
-            </p>
-            <p className="text-sm" style={{ color: 'var(--mti6-muted,#a9bfd6)' }}>
-              {selected.lat.toFixed(2)}°, {selected.lon.toFixed(2)}°
-              {selPoint && !selPoint.visible ? ' · currently on the far side of the globe — drag to spin it into view' : ''}
-            </p>
-
-            <div className="rounded-xl border px-4 py-3 mt-4"
-              style={{ borderColor: 'rgba(0,207,255,.4)', background: 'rgba(0,0,0,.35)' }}>
-              <p className="text-xs font-black tracking-widest" style={{ color: 'var(--mti6-muted,#a9bfd6)' }}>
-                ANALYSIS
-              </p>
-              {selected.priceSource ? (
-                price.state === 'loading' ? (
-                  <p className="text-lg mt-1">Loading BTC from {selected.priceSource}…</p>
-                ) : price.state === 'live' ? (
-                  <>
-                    <p className="text-2xl font-black mt-1">
-                      BTC ${price.price.toLocaleString(undefined, { maximumFractionDigits: 2 })}
-                      {price.change24h !== null && (
-                        <span style={{ color: price.change24h >= 0 ? '#6EE7B7' : '#FCA5A5' }}>
-                          {' '}{price.change24h >= 0 ? '▲' : '▼'} {Math.abs(price.change24h).toFixed(2)}% 24h
-                        </span>
-                      )}
-                    </p>
-                    <p className="text-sm" style={{ color: '#6EE7B7' }}>
-                      ● LIVE — {selected.priceSource} keyless public feed · {price.at}
-                    </p>
-                  </>
-                ) : (
-                  <p className="text-lg mt-1">
-                    BTC price NO_DATA — {selected.priceSource} feed did not answer. Nothing invented.
-                  </p>
-                )
-              ) : (
-                <p className="text-lg mt-1">
-                  Stock analysis NOT_CONNECTED · NO_DATA — never invented.
-                </p>
-              )}
-            </div>
-
-            {pinMsg && <p className="text-base mt-3" style={{ color: '#6EE7B7' }}>{pinMsg}</p>}
-
-            <div className="flex flex-wrap gap-2 mt-5">
-              <button type="button" className="rounded-xl border font-bold px-4"
-                style={{ minHeight: 56, borderColor: '#F5C542', background: 'rgba(245,197,66,.14)', color: 'var(--mti6-text,#fff)' }}
-                onClick={() => {
-                  saveOneMap({
-                    pin: {
-                      lat: selected.lat, lon: selected.lon,
-                      label: `${selected.name} — ${exchangePlaceLabel(selected)}`,
-                    },
-                    lat: selected.lat, lon: selected.lon, zoom,
-                    map: 'crypto', placeLabel: exchangePlaceLabel(selected),
-                  });
-                  setPinMsg(`📍 Pinned ${selected.name} on the One Map — every map now carries this pin.`);
-                }}>
-                📍 PIN HERE
-              </button>
-              <button type="button" className="rounded-xl border font-bold px-4"
-                style={{ minHeight: 56, borderColor: '#00CFFF', background: 'rgba(0,207,255,.16)', color: 'var(--mti6-text,#fff)' }}
-                onClick={() => onFreeRoam(
-                  selected.lat, selected.lon,
-                  `${selected.name} — ${exchangePlaceLabel(selected)}`,
-                )}>
-                🎮 FREE ROAM HERE
-              </button>
-              <button type="button" className="rounded-xl border font-bold px-4"
-                style={{ minHeight: 56, borderColor: 'rgba(255,255,255,.4)', background: 'rgba(0,0,0,.4)', color: 'var(--mti6-text,#fff)' }}
-                onClick={() => setSelected(null)}>
-                ✕ CLOSE
-              </button>
-            </div>
-          </div>
-        </div>
+            onFreeRoam={() => onFreeRoam(
+              selected.lat, selected.lon,
+              `${selected.name} — ${exchangePlaceLabel(selected)}`,
+            )}
+          />
+        </Suspense>
+      )}
+      {selectedCountry && (
+        <Suspense fallback={loadingFallback}>
+          <CountryZoomWindow
+            country={selectedCountry}
+            onClose={() => setSelectedCountry(null)}
+          />
+        </Suspense>
       )}
     </div>
   );
