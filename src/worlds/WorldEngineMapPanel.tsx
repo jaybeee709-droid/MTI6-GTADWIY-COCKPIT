@@ -56,12 +56,15 @@ export const WorldEngineMapPanel: React.FC<{
           {summary.state} · ENGINE {summary.engine} · {summary.pins} PIN{summary.pins === 1 ? '' : 'S'} · {summary.recorded} RECORDED
         </span>
       </div>
+      {/* Owner Dec 25: map first in this section, auto-opened free
+          Earth. earnings/hard-assets excluded here — EarningsWorld
+          renders its own autoOpen Cesium (no double CDN/quota). */}
+      {surface!=='earnings'&&surface!=='hard-assets'&&<CesiumGlobe surface="WORLD MAP ENGINE" autoOpen/>}
       <p className="text-sm text-[#B8B8B8]">
         The one master world map — same map on Home, World, Earnings, Opportunities, Hard Assets,
         Positions and Bot Ops. {rule.note} Pins come only from recorded businesses with recorded
         coordinates + provenance; nothing is invented to fill the map.
       </p>
-      {surface!=='earnings'&&surface!=='hard-assets'&&<CesiumGlobe surface="WORLD MAP ENGINE"/>}
       <div className="flex flex-wrap gap-2" role="group" aria-label="Business relationship filter">
         {BUSINESS_RELATIONSHIPS.map((r) => (
           <button key={r.id} type="button" style={btn(rels.includes(r.id))} title={r.blurb}

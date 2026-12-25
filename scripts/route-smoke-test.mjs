@@ -466,13 +466,15 @@ await waitFor(
 
   // v224 — Living World: day/night terminator on the World Map
   // route (NIGHT toggle in the MAP VIEW bar + NIGHT line in the
-  // Map Position panel, on by default).
+  // Map Position panel). Owner Dec 25, 2026 ("menus/panels but
+  // no map"): landing view is bright — night terminator OFF on
+  // entry, owner toggles it in the MAP VIEW bar per session.
   const worldMapText = routeTexts[ROUTES.findIndex(([l]) => l === 'World Map')] ?? '';
   check('night toggle present', worldMapText.includes('NIGHT'), 'MAP VIEW bar has NIGHT');
   check(
     'night line present',
-    worldMapText.includes('NIGHT: ON'),
-    'Map Position panel reports the terminator live',
+    worldMapText.includes('NIGHT: OFF'),
+    'Map Position panel reports terminator off on landing (bright map)',
   );
   check(
     'place intelligence gated',

@@ -11,7 +11,7 @@ export function useGlobeView() {
   const readViewSel = (): ViewSel => {
     try {
       const raw = localStorage.getItem(MAP_VIEW_SEL_KEY);
-      if (!raw) return { base: 'satellite', terrain: 'hillshade', lens: 'world', night: true, places: false, flights: false, weather: false, cameras: true, quakes: false, disasters: false, streams: false, timeTravel: false, cinematic: false, simTime: null, tilt: 0, yaw: 0 };
+      if (!raw) return { base: 'satellite', terrain: 'hillshade', lens: 'world', night: false, places: false, flights: false, weather: false, cameras: true, quakes: false, disasters: false, streams: false, timeTravel: false, cinematic: false, simTime: null, tilt: 0, yaw: 0 };
       const parsed = JSON.parse(raw) as Partial<{ base: string; terrain: string; lens: string; night: unknown; places: unknown; flights: unknown; weather: unknown; cameras: unknown; quakes: unknown; disasters: unknown; streams: unknown; timeTravel: unknown; cinematic: unknown; simTime: unknown; tilt: unknown; yaw: unknown }>;
       return {
         base: parsed.base === 'satellite' || parsed.base === 'floor' ? (parsed.base as MapBaseStyle) : 'streets',
@@ -19,9 +19,12 @@ export function useGlobeView() {
         lens: ['world', 'crypto', 'earnings', 'security', 'transit', 'coverage'].includes(parsed.lens ?? '')
           ? (parsed.lens as MapLens)
           : 'world',
-        // v224 — day/night terminator, on by default. An old saved
-        // selection without the key reads ON.
-        night: parsed.night === false ? false : true,
+        // Landing normalization (owner Dec 25: "menus/panels but
+        // no map"): persisted night/cinematic/tilt/yaw do NOT apply
+        // on landing — the map must read bright and flat first.
+        // Owner can re-enable each in the MAP VIEW bar this session;
+        // base/terrain/layer prefs below still carry over.
+        night: false,
         // v226 — POI/business layer, off by default. An old saved
         // selection without the key reads OFF.
         places: parsed.places === true,
@@ -35,18 +38,19 @@ export function useGlobeView() {
         disasters: parsed.disasters === true,
         // v237 — social live streams (YouTube), off by default.
         streams: parsed.streams === true,
-        // v228 — time travel + cinematic, off by default; a
-        // persisted simulated time survives reloads.
+        // v228 — time travel, off by default; a persisted
+        // simulated time survives reloads. Cinematic: landing
+        // normalization above (forced off on entry).
         timeTravel: parsed.timeTravel === true,
-        cinematic: parsed.cinematic === true,
+        cinematic: false,
         simTime: typeof parsed.simTime === 'number' && Number.isFinite(parsed.simTime) ? parsed.simTime : null,
-        // v239 — tilt/orbit, top-down by default. An old saved
-        // selection without the keys reads 0.
-        tilt: typeof parsed.tilt === 'number' && Number.isFinite(parsed.tilt) ? Math.max(0, Math.min(75, parsed.tilt)) : 0,
-        yaw: typeof parsed.yaw === 'number' && Number.isFinite(parsed.yaw) ? ((parsed.yaw % 360) + 360) % 360 : 0,
+        // v239 — tilt/orbit: landing normalization above (a
+        // persisted floor/tilt view must not greet the owner).
+        tilt: 0,
+        yaw: 0,
       };
     } catch {
-      return { base: 'satellite', terrain: 'hillshade', lens: 'world', night: true, places: false, flights: false, weather: false, cameras: true, quakes: false, disasters: false, streams: false, timeTravel: false, cinematic: false, simTime: null, tilt: 0, yaw: 0 };
+      return { base: 'satellite', terrain: 'hillshade', lens: 'world', night: false, places: false, flights: false, weather: false, cameras: true, quakes: false, disasters: false, streams: false, timeTravel: false, cinematic: false, simTime: null, tilt: 0, yaw: 0 };
     }
   };
 

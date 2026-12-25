@@ -90,10 +90,12 @@ export const MTI6_AMOUNT = {
 } as const;
 
 export const MTI6_MAP = {
-  ocean: '#04121E',
-  oceanDeep: '#020A12',
-  land: '#0E1A12',
-  landHigh: '#16241A',
+  // Brightened Dec 25 (owner: "menus/panels but no map") so the
+  // vector floor reads as geography before/without any tiles.
+  ocean: '#0A2E4A',
+  oceanDeep: '#061E33',
+  land: '#1E5C3A',
+  landHigh: '#2E7D4F',
   coastline: MTI6_COLORS.accentBlue,
   borderLine: 'rgba(0,183,255,0.35)',
   routeArc: MTI6_COLORS.accentCyan,
@@ -101,7 +103,7 @@ export const MTI6_MAP = {
   markerCrypto: MTI6_COLORS.accentViolet,
   markerEarnings: MTI6_COLORS.metalSilver,
   markerCritical: MTI6_COLORS.statusDanger,
-  graticule: 'rgba(255,255,255,0.06)',
+  graticule: 'rgba(255,255,255,0.14)',
   selectionRing: MTI6_COLORS.accentBlue,
 } as const;
 

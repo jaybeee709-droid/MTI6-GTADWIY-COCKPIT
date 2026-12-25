@@ -59,6 +59,12 @@ import { loadAssignments } from '../principal-assignments';
 import { exploreFromRecordedFocus, focusHistorySummary, recordGlobeFocus } from '../globe-focus';
 import { loadFocusHistory, saveFocusRecord } from '../globe-focus-store';
 
+// Owner Dec 25 ("menus/panels but no map"): the Cesium Earth is the
+// globe-home centrepiece, auto-opened free-tier over the flat map
+// (which stays rendered underneath as the never-blank fallback).
+// Lazy so CesiumGlobe + viewer stay out of the entry/WorldGlobe chunk.
+const CesiumGlobe = React.lazy(() => import('./CesiumGlobe').then((m) => ({ default: m.CesiumGlobe })));
+
 export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
 
   const cockpitDb = useCockpitDb();
@@ -113,7 +119,7 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
     nativeTileZoom: 19,
     terrain: 'OFF',
     shadeTiles: 0,
-    night: true,
+    night: false,
     simTime: null,
     cinematic: false,
   });
@@ -510,7 +516,12 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
       </div>
     );
   };
-  const [bubblesOn, setBubblesOn] = useState(true);
+  // Phone landing: info bubbles off by default so the map itself
+  // is what the owner sees first (toggle above brings them back).
+  const [bubblesOn, setBubblesOn] = useState(
+    () => typeof window === 'undefined' || typeof window.matchMedia !== 'function'
+      || !window.matchMedia('(max-width: 639px)').matches);
+  const [earthOpen, setEarthOpen] = useState(true);
   useEffect(() => {
     const html = document.documentElement;
     const prev = {
@@ -607,6 +618,33 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
       <div className={`absolute inset-0 transition duration-300 ${talkOpen ? 'scale-[1.02] opacity-40 blur-[3px]' : menu || edges.top || edges.left || edges.right || edges.bottom ? 'opacity-80' : 'opacity-100'}`}>
         <GlobeMapContainer ctx={ctx} />
       </div>
+      {/* Earth centrepiece (z-45: above edge tabs z-40 so menus/panels
+          never cover the map, below dropdown menus z-50; owner
+          Dec 25 screenshot proof). Flat map stays underneath. */}
+      {!talkOpen && earthOpen && (
+        <div role="region" aria-label="World map Earth" style={{
+          position: 'absolute', left: '50%', top: '54%', transform: 'translate(-50%,-50%)',
+          width: 'min(96vw,760px)', maxHeight: '62dvh', overflow: 'auto', zIndex: 45,
+          borderRadius: 16, background: '#050505', boxShadow: '0 0 34px rgba(0,183,255,.45)',
+        }}>
+          <button type="button" onClick={() => setEarthOpen(false)}
+            style={{ position: 'sticky', top: 0, zIndex: 1, width: '100%', minHeight: 56,
+              fontSize: 20, fontWeight: 800, cursor: 'pointer' }}>
+            ✕ CLOSE EARTH — SEE FLAT MAP
+          </button>
+          <React.Suspense fallback={null}>
+            <CesiumGlobe surface="WORLD MAP — EARTH" autoOpen />
+          </React.Suspense>
+        </div>
+      )}
+      {!talkOpen && !earthOpen && (
+        <button type="button" onClick={() => setEarthOpen(true)}
+          style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)', zIndex: 45,
+            bottom: 'calc(4rem + env(safe-area-inset-bottom))', minHeight: 56,
+            padding: '10px 22px', borderRadius: 999, fontSize: 20, fontWeight: 800, cursor: 'pointer' }}>
+          🌐 OPEN EARTH
+        </button>
+      )}
       <PlanetaryControlCenter
         onSelectWorld={(w) => onSelectWorld?.(w)}
         alerts={recordedAlerts.map((a) => ({ id: a.id, category: 'security' as const, title: a.title, state: a.state, verifiedActive: isCanonicalRedAlert(a) }))}

@@ -92,7 +92,7 @@ export function App() {
       : null;
   if (!entered && !panelParam) {
     return (<Suspense fallback={<div className="min-h-screen bg-[#050505]" />}>
-      <StartMenu onEnter={() => { try { sessionStorage.setItem('mti6_entered', '1'); } catch {} setEntered(true); }} />
+      <StartMenu onEnter={() => { try { sessionStorage.setItem('mti6_entered', '1'); } catch {} shell.setActiveWorld('globe'); setEntered(true); }} />
     </Suspense>);
   }
   if (panelParam === 'netlify') {

@@ -5,31 +5,55 @@ import {loadIonToken} from '../ion-token';
 import {QUALITY_MODES,loadQMode,saveQMode} from '../cesium-yahawah';
 import {IonTokenField} from '../IonTokenField';
 /* One CesiumJS Earth every map surface: 3D/HD/Ultra, STAR team +
- * simulated NPCs, free layers, ion owner tap, STAR pill commands. */
+ * simulated NPCs, free layers, ion owner tap, STAR pill commands.
+ * autoOpen (owner Dec 25: "menus/panels but no map"): entry surfaces
+ * mount the FREE Earth on arrival — no OPEN tap needed. Persisted
+ * ULTRA_HD/CINEMATIC_8K never auto-load Google tiles: entry clamps
+ * to HD, AUTO/CLEAR/HD kept, and no token is passed until an
+ * explicit tier-button/token tap on THIS surface (AUTO at low
+ * altitude + token would otherwise resolve to a Google tier). */
 const chip=(on:boolean):React.CSSProperties=>({fontSize:16,padding:'10px 14px',minHeight:56,borderRadius:999,fontWeight:on?800:500});
 const row:React.CSSProperties={display:'flex',flexWrap:'wrap',gap:8,alignItems:'center'};
 const inp:React.CSSProperties={minHeight:56,fontSize:16,flex:1,borderRadius:999,padding:'0 16px'};
-export const CesiumGlobe:React.FC<{surface:string}>=({surface})=>{
+const entryTier=(t:string)=>t==='ULTRA_HD'||t==='CINEMATIC_8K'?'HD':t;
+export const CesiumGlobe:React.FC<{surface:string;autoOpen?:boolean}>=({surface,autoOpen})=>{
  const ref=useRef<HTMLDivElement>(null),g=useRef<GlobeHandle|null>(null),busy=useRef(false);
- const [on,setOn]=useState(false),[tier,setTier]=useState(loadQMode),[bots,setBots]=useState(true),[anim,setAnim]=useState(true);
+ const explicit=useRef(false),autoStarted=useRef(false);
+ const [on,setOn]=useState(false),[tier,setTier]=useState(()=>autoOpen?entryTier(loadQMode()):loadQMode()),[bots,setBots]=useState(true),[anim,setAnim]=useState(true);
  const [tok,setTok]=useState(loadIonToken),[cmd,setCmd]=useState(''),[chat,setChat]=useState(false),[live,setLive]=useState(false);
- const [msg,setMsg]=useState('NOT_CONNECTED — tap OPEN (free)');
+ const [failed,setFailed]=useState(false);
+ const [msg,setMsg]=useState(autoOpen?'Loading free Earth…':'NOT_CONNECTED — tap OPEN (free)');
+ /* Non-explicit autoOpen application: free tier only, no token.
+  * Every other surface (and any explicit tap here) is unchanged. */
+ const guarded=(t:string,tk:string):[string,string]=>autoOpen&&!explicit.current?[entryTier(t),'']:[t,tk];
  useEffect(()=>()=>{g.current?.destroy();g.current=null;},[]);
- useEffect(()=>{const f=()=>{const m=loadQMode();setTier(m);if(g.current)applyTier(m,tok.trim());};
-  window.addEventListener('mti6-quality',f);return()=>window.removeEventListener('mti6-quality',f);},[tok]);
+ useEffect(()=>{const f=()=>{const[gt,gtk]=guarded(loadQMode(),tok.trim());setTier(gt);if(g.current)applyTier(gt,gtk);};
+  window.addEventListener('mti6-quality',f);return()=>window.removeEventListener('mti6-quality',f);},[tok,autoOpen]);
  const open=async()=>{const s=loadEarth();
   if(g.current){g.current.flyTo(s.lat,s.lng,s.altKm);return;}
   if(busy.current)return;busy.current=true;
-  setOn(true);setMsg('Loading CesiumJS…');await new Promise(r=>setTimeout(r,50));
-  try{g.current=await mountCesium(ref.current!,s.lat,s.lng);g.current.setBots(bots);g.current.setAnimation(anim);
-   await applyTier(tier,tok.trim());
-  }catch{setMsg('NOT_CONNECTED — CDN unreachable, NO_DATA');}
+  setOn(true);setFailed(false);
+  setMsg(autoOpen&&!explicit.current?'Loading free Earth…':'Loading CesiumJS…');
+  await new Promise(r=>setTimeout(r,50));
+  /* CesiumJS 1.147 needs TransformStream + WebGL; without them the
+   * CDN script throws uncaught. Honest NOT_CONNECTED instead —
+   * flat map stays visible underneath on entry surfaces. */
+  if(typeof (window as any).TransformStream==='undefined'){
+   setFailed(true);setMsg('🌐 EARTH NOT_CONNECTED — this browser cannot run the 3D Earth, NO_DATA');
+   busy.current=false;return;}
+  try{if(ref.current)ref.current.innerHTML='';
+   g.current=await mountCesium(ref.current!,s.lat,s.lng);g.current.setBots(bots);g.current.setAnimation(anim);
+   const[gt,gtk]=guarded(tier,tok.trim());await applyTier(gt,gtk);
+  }catch{setFailed(true);setMsg('🌐 EARTH NOT_CONNECTED — CDN unreachable, NO_DATA');}
   busy.current=false;};
  const inflight=useRef('');
  const applyTier=async(t:string,tk:string)=>{if(!g.current||inflight.current===t+tk)return;inflight.current=t+tk;
   try{const m=await g.current.setTier(t,tk);setMsg(m);
    if((t==='ULTRA_HD'||t==='CINEMATIC_8K')&&!m.includes('CONNECTED'))setTier('HD');}finally{inflight.current='';}};
- const pickTier=async(t:string)=>{setTier(t);saveQMode(t);await applyTier(t,tok.trim());};
+ const pickTier=async(t:string)=>{explicit.current=true;setTier(t);saveQMode(t);await applyTier(t,tok.trim());};
+ useEffect(()=>{if(autoOpen&&!autoStarted.current){autoStarted.current=true;void open();}},
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  []);
  const runCmd=(raw:string)=>{const q=raw.toLowerCase();setCmd('');
   for(const t of['CINEMATIC_8K','ULTRA_HD','AUTO','CLEAR','HD'])
    if(q.includes(t==='CINEMATIC_8K'?'cinematic':t==='ULTRA_HD'?'ultra':t.toLowerCase())||(t==='CINEMATIC_8K'&&q.includes('8k')))return pickTier(t);
@@ -47,14 +71,21 @@ export const CesiumGlobe:React.FC<{surface:string}>=({surface})=>{
   r.onend=()=>setLive(false);r.start();};
  return(<article style={{position:'relative',border:'3px solid',borderRadius:14,padding:14,display:'grid',gap:10,background:'#050505',color:'#eaf6ff'}}>
   <strong style={{fontSize:21}}>🌐 CESIUMJS {surface}</strong>
+  {/* Map FIRST (owner Dec 25: menus/panels but no map) — Earth
+      viewport above controls so the world is the first thing seen. */}
+  {(on||autoOpen)&&<div style={{height:420,borderRadius:12,overflow:'hidden',position:'relative',
+    background:'linear-gradient(180deg,#0A2E4A,#061E33)',border:'2px solid #00B7FF'}}>
+   <div ref={ref} style={{position:'absolute',inset:0}}/>
+   {!on&&!failed&&<div role="status" style={{position:'absolute',inset:0,display:'flex',alignItems:'center',justifyContent:'center',textAlign:'center',padding:20,fontSize:24,fontWeight:800,pointerEvents:'none'}}>🌐 Loading free Earth…</div>}
+   {failed&&<div role="alert" style={{position:'absolute',inset:0,display:'flex',alignItems:'center',justifyContent:'center',textAlign:'center',padding:20,fontSize:24,fontWeight:800,pointerEvents:'none'}}>🌐 EARTH NOT_CONNECTED — CDN unreachable, NO_DATA</div>}
+  </div>}
   <div style={row}>
-   <button style={chip(on)} onClick={open}>{on?'🎯 FLY':'🌐 OPEN 3D GLOBE'}</button>
+   <button style={{...chip(on||failed),...(failed&&!g.current?{minHeight:64,fontSize:20,fontWeight:800}:{})}} onClick={open}>{failed&&!g.current?'🔁 RETRY':on?'🎯 FLY':'🌐 OPEN 3D GLOBE'}</button>
    {QUALITY_MODES.map(m=><button key={m.id} aria-pressed={tier===m.id} title={m.note}
      style={{...chip(tier===m.id),minHeight:64,fontSize:17}} onClick={()=>pickTier(m.id)}>{m.label}</button>)}
    <button aria-pressed={bots} style={chip(bots)} onClick={()=>{setBots(!bots);g.current?.setBots(!bots);}}>🤖 BOTS {bots?'ON':'OFF'}</button>
    <button aria-pressed={anim} style={chip(anim)} onClick={()=>{setAnim(!anim);g.current?.setAnimation(!anim);}}>🎬 ANIM {anim?'ON':'OFF'}</button>
   </div>
-  {on&&<div ref={ref} style={{height:420,borderRadius:12,overflow:'hidden',position:'relative'}}/>}
   <div aria-live="polite" style={{fontSize:15}}>{msg} · {GLOBE_BOTS.length} bots · {NPC_COUNT} NPC sim · NASA GIBS · © OpenStreetMap</div>
   {/* STAR oval pill, side, lights when live: 💬 text · 🎤 voice */}
   <div style={{position:'absolute',right:10,top:'42%',display:'grid',gap:6,justifyItems:'center',
@@ -69,7 +100,7 @@ export const CesiumGlobe:React.FC<{surface:string}>=({surface})=>{
     onKeyDown={e=>e.key==='Enter'&&runCmd(cmd)} style={inp}/>
    <button style={chip(false)} onClick={()=>runCmd(cmd)}>▶</button></div>}
   <IonTokenField onSaved={t=>{setTok(t);
-   if(t){setTier('ULTRA_HD');if(g.current)applyTier('ULTRA_HD',t);
-    else setMsg('✅ Token saved — tap OPEN 3D GLOBE, ULTRA HD ready');}
+   if(t){explicit.current=true;setTier('ULTRA_HD');if(g.current)applyTier('ULTRA_HD',t);
+    else setMsg(autoOpen?'✅ Token saved — tap RETRY, ULTRA HD ready':'✅ Token saved — tap OPEN 3D GLOBE, ULTRA HD ready');}
    else if(g.current){setTier('HD');applyTier('HD','');}}}/>
  </article>);};

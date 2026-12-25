@@ -182,7 +182,7 @@ export const EarningsWorld: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
 
       <EarningsWorldMap records={records} summary={summary}
         selectedCategory={selectedCategory} onSelectCategory={selectCategory} />
-      <CesiumGlobe surface="EARNINGS WORLD"/>
+      <CesiumGlobe surface="EARNINGS WORLD" autoOpen/>
 
       {/* Lane AA: Earnings World lens — VIEW orb, map styles,
           filters, beacons, special modes, building panel.
