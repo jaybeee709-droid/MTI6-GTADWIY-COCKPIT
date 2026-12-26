@@ -346,7 +346,16 @@ export function MarketsWorld({ onFreeRoam }: { onFreeRoam?: () => void }) {
       {globe && (
         <Suspense fallback={<p role="status" style={{ fontSize: 22 }}>⏳ Loading Markets Globe…</p>}>
           <OneMapCryptoGlobe onClose={() => setGlobe(false)}
-            onFreeRoam={() => { setGlobe(false); onFreeRoam?.(); }} />
+            onFreeRoam={(lat, lon, label) => {
+              /* Zoom all the way down lands AT the place (owner
+               * Dec 26): carry coords like OneMapOverlay does,
+               * never drop them on the launch screen. */
+              try {
+                sessionStorage.setItem('mti6_freeroam_entry', JSON.stringify({ lat, lon, label }));
+              } catch { /* storage unavailable: navigation still happens */ }
+              setGlobe(false);
+              onFreeRoam?.();
+            }} />
         </Suspense>
       )}
     </div>

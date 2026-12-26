@@ -20,7 +20,7 @@ import React, {
   Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState,
 } from 'react';
 import {
-  EXCHANGES, distKm, exchangePlaceLabel, globeProject, loadOneMap,
+  EXCHANGES, distKm, exchangePlaceLabel, loadOneMap,
   nextZoomStep, saveOneMap, type ExchangePlace,
 } from '../one-map';
 import { COUNTRY_CURRENCIES, type CountryCurrency } from '../country-currencies';
@@ -28,6 +28,7 @@ import { CRYPTO_WORKSPACES } from '../crypto-workspaces-data';
 import { categoryForWorkspace } from '../crypto-categories';
 import { STOCK_CATEGORIES, STOCK_SCREENS, type StockScreen } from '../stocks-world-data';
 import type { AssetFilter } from '../markets-unified-data';
+import { getWorldGeo } from '../world-data';
 
 const ExchangeZoomWindow = lazy(() => import('./ExchangeZoomWindow'));
 const CountryZoomWindow = lazy(() => import('./CountryZoomWindow'));
@@ -40,16 +41,40 @@ const normLon = (lon: number): number => ((lon + 540) % 360) - 180;
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 const rad = (d: number): number => (d * Math.PI) / 180;
 
-/* Continent-ish land blobs (centre lat/lon + size) drawn through the
- * same orthographic projection as the exchanges, so the land moves
- * with the spin. Stylised, not a coastline claim. */
-const LAND: Array<{ lat: number; lon: number; rx: number; ry: number }> = [
+/* Real land (owner Dec 26: "what happen the land making the world
+ * u can zoom down in"): the globe used to draw 9 faint blue
+ * ellipses that read as no land at all on a phone. Now the real
+ * Natural Earth country rings already vendored in-repo
+ * (js/data/world-map.js via world-data, public domain) are
+ * projected orthographically, so continents are recognisable,
+ * move with the spin/drag, and gain detail as you zoom down the
+ * ladder toward Free-Roam. Fallback ellipses only if the vendored
+ * geography somehow failed to load — never a blank ocean. */
+const LAND_FALLBACK: Array<{ lat: number; lon: number; rx: number; ry: number }> = [
   { lat: 46, lon: -102, rx: 30, ry: 17 }, { lat: 18, lon: -96, rx: 13, ry: 9 },
   { lat: -12, lon: -60, rx: 17, ry: 22 }, { lat: 52, lon: 18, rx: 20, ry: 11 },
   { lat: 6, lon: 20, rx: 21, ry: 24 }, { lat: 48, lon: 88, rx: 34, ry: 16 },
   { lat: 22, lon: 78, rx: 12, ry: 14 }, { lat: 33, lon: 112, rx: 17, ry: 12 },
   { lat: -25, lon: 134, rx: 16, ry: 11 },
 ];
+
+/** Proper orthographic projection about (centreLat, rotation):
+ * x/y in [-1,1] disc units, visible on the facing hemisphere. */
+export function orthoProject(
+  lat: number, lon: number, centreLat: number, rotation: number,
+): { x: number; y: number; visible: boolean } {
+  const phi = rad(lat);
+  const phi0 = rad(centreLat);
+  const dLon = rad(lon - rotation);
+  const cosC = Math.sin(phi0) * Math.sin(phi)
+    + Math.cos(phi0) * Math.cos(phi) * Math.cos(dLon);
+  return {
+    x: Math.cos(phi) * Math.sin(dLon),
+    y: -(Math.cos(phi0) * Math.sin(phi)
+      - Math.sin(phi0) * Math.cos(phi) * Math.cos(dLon)),
+    visible: cosC > 0.02,
+  };
+}
 
 /* Deterministic twinkling stars inside the globe disc (% coords). */
 const STARS = Array.from({ length: 44 }, (_, i) => {
@@ -154,6 +179,15 @@ export function OneMapCryptoGlobe({ onFreeRoam, onClose }: {
   /* Markets unified (owner Dec 25 20:26): CRYPTO/STOCKS/BOTH */
   const [asset, setAsset] = useState<AssetFilter>('both');
   const [selectedStock, setSelectedStock] = useState<StockScreen | null>(null);
+  /* Satellite mode (owner Dec 26 01:46/01:47): see the land from
+   * satellites, zoom down, Free-Roam/Drone at that place. Honest:
+   * Esri imagery is DATED photos, never live; NASA GIBS is
+   * NEAR-LIVE (about 10 min behind), labelled with its date. */
+  const [satMode, setSatMode] = useState(false);
+  const [satLayer, setSatLayer] = useState<'esri' | 'gibs'>('esri');
+  const [moveDots, setMoveDots] = useState<Array<{ kind: string; lat: number; lon: number; label: string }>>([]);
+  const [moveMsg, setMoveMsg] = useState('Live movement not loaded yet — tap LOAD LIVE MOVEMENT.');
+  const [moveLayers, setMoveLayers] = useState<string[]>(['planes', 'ships', 'traffic', 'cameras', 'iss', 'satellites']);
   const [size, setSize] = useState({ w: 960, h: 640 });
 
   const mainRef = useRef<HTMLDivElement | null>(null);
@@ -334,12 +368,98 @@ export function OneMapCryptoGlobe({ onFreeRoam, onClose }: {
   };
 
   const pointFor = (lat: number, lon: number) => {
-    const p = globeProject(lat, lon, rotation);
-    return {
-      visible: p.visible,
-      x: cx + p.x * R,
-      y: cy + (p.y + Math.sin(rad(centreLat))) * R,
-    };
+    const p = orthoProject(lat, lon, centreLat, rotation);
+    return { visible: p.visible, x: cx + p.x * R, y: cy + p.y * R };
+  };
+
+  /* Real continent paths in disc units (-100..100), rebuilt as the
+   * globe spins/tilts. Segments break at the horizon so far-side
+   * land never smears across the disc. */
+  const landPaths = useMemo(() => {
+    const geo = getWorldGeo();
+    if (!geo) return null;
+    const paths: string[] = [];
+    for (const country of geo.countries) {
+      for (const ring of country.p) {
+        let d = '';
+        let pen = false;
+        for (let i = 0; i + 1 < ring.length; i += 2) {
+          const p = orthoProject(ring[i + 1], ring[i], centreLat, rotation);
+          if (!p.visible) { pen = false; continue; }
+          d += `${pen ? 'L' : 'M'}${(p.x * 100).toFixed(1)} ${(p.y * 100).toFixed(1)}`;
+          pen = true;
+        }
+        if (d) paths.push(`${d}Z`);
+      }
+    }
+    return paths;
+  }, [rotation, centreLat]);
+
+  /* Satellite tile mosaic around the globe centre. Zoom ladder
+   * drives tile zoom, so zooming down goes globe → satellite →
+   * Free-Roam/Drone at the same place. */
+  const satZ = satLayer === 'gibs'
+    ? Math.min(7, zoom <= 1 ? 3 : zoom <= 1.6 ? 5 : 7)
+    : (zoom <= 1 ? 3 : zoom <= 1.6 ? 5 : zoom <= 2.5 ? 7 : zoom <= 4 ? 9 : 11);
+  const satTiles = useMemo(() => {
+    const n = 2 ** satZ;
+    const fx = ((rotation + 180) / 360) * n;
+    const r = rad(clamp(centreLat, -80, 80));
+    const fy = ((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * n;
+    const tilePx = Math.max(128, Math.ceil(Math.max(size.w, size.h) / 3));
+    const tiles: Array<{ key: string; url: string; left: number; top: number; size: number }> = [];
+    for (let dy = -2; dy <= 2; dy += 1) {
+      for (let dx = -2; dx <= 2; dx += 1) {
+        const tx = Math.floor(fx) + dx;
+        const ty = Math.floor(fy) + dy;
+        if (ty < 0 || ty >= n) continue;
+        const xx = ((tx % n) + n) % n;
+        const url = satLayer === 'gibs'
+          ? `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/GOES-East_ABI_GeoColor/default/default/GoogleMapsCompatible_Level7/${satZ}/${ty}/${xx}.png`
+          : `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${satZ}/${ty}/${xx}`;
+        tiles.push({
+          key: `${tx}-${ty}`, url, size: tilePx,
+          left: cx + (tx - fx) * tilePx, top: cy + (ty - fy) * tilePx,
+        });
+      }
+    }
+    return tiles;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [satZ, satLayer, rotation, centreLat, size.w, size.h]);
+
+  const loadMovement = useCallback(async () => {
+    setMoveMsg('Loading live movement…');
+    const dots: Array<{ kind: string; lat: number; lon: number; label: string }> = [];
+    const notes: string[] = [];
+    try {
+      const iss = await fetch('https://api.wheretheiss.at/v1/satellites/25544').then((x) => x.json());
+      if (typeof iss.latitude === 'number') {
+        dots.push({ kind: 'iss', lat: iss.latitude, lon: iss.longitude, label: '🛰️ ISS (satellite)' });
+        notes.push('ISS live');
+      }
+    } catch { notes.push('ISS NO_DATA'); }
+    try {
+      const ac = await fetch(`https://api.adsb.lol/v2/point/${centreLat.toFixed(3)}/${normLon(rotation).toFixed(3)}/100`).then((x) => x.json());
+      const list = Array.isArray(ac.ac) ? ac.ac : [];
+      for (const a of list.slice(0, 60)) {
+        if (typeof a.lat === 'number' && typeof a.lon === 'number') {
+          dots.push({ kind: 'planes', lat: a.lat, lon: a.lon, label: `✈️ ${a.flight?.trim() || a.hex || 'plane'}` });
+        }
+      }
+      notes.push(list.length ? `${list.length} planes live (adsb.lol)` : 'planes NO_DATA here');
+    } catch { notes.push('planes NO_DATA'); }
+    setMoveDots(dots);
+    setMoveMsg(`${notes.join(' · ')} · ships/traffic/cameras layers are in Live Feeds + town cameras (NO_DATA on this view until a feed answers) · ${new Date().toLocaleTimeString()}`);
+  }, [centreLat, rotation]);
+
+  const goPlace = (drone: boolean) => {
+    persistCentre();
+    try {
+      const entry = JSON.stringify({ lat: centreLat, lon: normLon(rotation), label: centreLabel() });
+      sessionStorage.setItem('mti6_freeroam_entry', entry);
+      if (drone) sessionStorage.setItem('mti6_drone_entry', entry);
+    } catch { /* ignore */ }
+    onFreeRoam(centreLat, normLon(rotation), centreLabel());
   };
 
   const showExchanges = layer !== 'currencies';
@@ -534,6 +654,16 @@ export function OneMapCryptoGlobe({ onFreeRoam, onClose }: {
             {layerBtn('exchanges', 'EXCHANGES')}
             {layerBtn('currencies', 'CURRENCIES')}
             {layerBtn('both', 'BOTH')}
+            <button type="button" aria-pressed={satMode} onClick={() => setSatMode((v) => !v)}
+              style={{
+                minHeight: 44, padding: '4px 12px', borderRadius: 999, fontSize: 12,
+                fontWeight: 900, cursor: 'pointer',
+                border: `1px solid ${satMode ? '#57E389' : 'rgba(255,255,255,.35)'}`,
+                background: satMode ? 'rgba(30,122,70,.55)' : 'rgba(4,18,38,.9)',
+                color: 'var(--mti6-text,#fff)',
+              }}>
+              🛰️ SATELLITE
+            </button>
           </div>
         </div>
       </header>
@@ -549,30 +679,35 @@ export function OneMapCryptoGlobe({ onFreeRoam, onClose }: {
           <div className="absolute rounded-full overflow-hidden"
             style={{
               width: R * 2, height: R * 2, left: cx - R, top: cy - R,
-              background: 'radial-gradient(circle at 42% 38%, #07294d 0%, #03162e 58%, #01040d 100%)',
+              background: 'radial-gradient(circle at 42% 38%, #0A3A6E 0%, #052344 58%, #01040d 100%)',
               border: '3px solid #00CFFF',
               boxShadow: '0 0 34px rgba(0,207,255,.55), inset 0 0 60px rgba(0,120,255,.35)',
             }}>
-            <svg viewBox="-100 -100 200 200" className="absolute inset-0 w-full h-full" aria-hidden>
-              {LAND.map((l, i) => {
-                const p = globeProject(l.lat, l.lon, rotation);
-                if (!p.visible) return null;
-                return (
-                  <ellipse key={i} cx={p.x * 100}
-                    cy={(p.y + Math.sin(rad(centreLat))) * 100}
-                    rx={l.rx} ry={l.ry} fill="#0B4F8A" opacity="0.75"
-                    stroke="#35B6FF" strokeWidth="1" />
-                );
-              })}
+            <svg viewBox="-100 -100 200 200" className="absolute inset-0 w-full h-full" aria-hidden
+              data-testid="globe-land" data-land-paths={landPaths ? landPaths.length : 0}>
+              {landPaths
+                ? landPaths.map((d, i) => (
+                  <path key={i} d={d} fill="#1E7A46" fillOpacity="0.95"
+                    stroke="#57E389" strokeWidth="0.55" strokeLinejoin="round" />
+                ))
+                : LAND_FALLBACK.map((l, i) => {
+                  const p = orthoProject(l.lat, l.lon, centreLat, rotation);
+                  if (!p.visible) return null;
+                  return (
+                    <ellipse key={i} cx={p.x * 100} cy={p.y * 100}
+                      rx={l.rx} ry={l.ry} fill="#1E7A46" opacity="0.9"
+                      stroke="#57E389" strokeWidth="1" />
+                  );
+                })}
               <g fill="none" stroke="#00CFFF" strokeWidth="0.7" opacity="0.5">
                 {[-60, -30, 0, 30, 60].map((la) => (
                   <ellipse key={la} cx="0"
-                    cy={(-Math.sin(rad(la)) + Math.sin(rad(centreLat))) * 100}
-                    rx={Math.cos(rad(la)) * 100} ry={Math.cos(rad(la)) * 14} />
+                    cy={orthoProject(la, rotation, centreLat, rotation).y * 100}
+                    rx={Math.cos(rad(la - centreLat)) * 100} ry={Math.cos(rad(la)) * 14} />
                 ))}
                 {[0, 30, 60, 90, 120, 150].map((off) => {
                   const rx = Math.abs(Math.cos(rad(rotation + off))) * 100;
-                  return <ellipse key={off} cx="0" cy={Math.sin(rad(centreLat)) * 100} rx={Math.max(1.5, rx)} ry="100" />;
+                  return <ellipse key={off} cx="0" cy="0" rx={Math.max(1.5, rx)} ry="100" />;
                 })}
               </g>
             </svg>
@@ -721,17 +856,103 @@ export function OneMapCryptoGlobe({ onFreeRoam, onClose }: {
         <button type="button" onClick={zoomInStep} aria-label="Zoom in"
           className="absolute rounded-full border font-black text-3xl"
           style={{
-            right: 8, top: 'calc(50% - 62px)', zIndex: 30, minWidth: 56, minHeight: 56,
+            right: 8, top: 'calc(50% - 62px)', zIndex: 40, minWidth: 56, minHeight: 56,
             background: 'rgba(4,18,38,.92)', borderColor: '#00CFFF',
             color: 'var(--mti6-text,#fff)',
           }}>+</button>
         <button type="button" onClick={zoomOutStep} aria-label="Zoom out"
           className="absolute rounded-full border font-black text-3xl"
           style={{
-            right: 8, top: 'calc(50% + 6px)', zIndex: 30, minWidth: 56, minHeight: 56,
+            right: 8, top: 'calc(50% + 6px)', zIndex: 40, minWidth: 56, minHeight: 56,
             background: 'rgba(4,18,38,.92)', borderColor: 'rgba(0,207,255,.6)',
             color: 'var(--mti6-text,#fff)',
           }}>−</button>
+
+        {/* Satellite mode: land from satellites at the same centre.
+            Dated imagery labelled, near-live NASA labelled, live
+            movement on top, zoom down to Free-Roam/Drone here. */}
+        {satMode && (
+          <div className="absolute inset-0" data-testid="satellite-mode"
+            style={{ zIndex: 35, background: '#01040d', overflow: 'hidden', touchAction: 'none' }}
+            onPointerDown={onPointerDown} onPointerMove={onPointerMove}
+            onPointerUp={onPointerUp} onPointerCancel={onPointerUp}
+            onWheel={onWheel} onDoubleClick={zoomInStep}
+            aria-label="Satellite view of the land. Drag to move, double-tap to zoom down.">
+            {satTiles.map((t) => (
+              <img key={t.key} src={t.url} alt="" draggable={false}
+                style={{ position: 'absolute', left: t.left, top: t.top, width: t.size, height: t.size }} />
+            ))}
+            {/* Live movement dots (approx equirect offset from centre) */}
+            {moveDots.filter((d) => moveLayers.includes(d.kind) || (d.kind === 'iss' && moveLayers.includes('satellites'))).map((d, i) => {
+              const degPerPx = 360 / ((2 ** satZ) * 256) * (256 / Math.max(128, Math.ceil(Math.max(size.w, size.h) / 3)));
+              const x = cx + (normLon(d.lon - rotation)) / degPerPx;
+              const y = cy - (d.lat - centreLat) / degPerPx;
+              if (x < -40 || x > size.w + 40 || y < -40 || y > size.h + 40) return null;
+              return (
+                <span key={i} title={d.label} style={{
+                  position: 'absolute', left: x, top: y, transform: 'translate(-50%,-50%)',
+                  fontSize: 16, textShadow: '0 0 6px #000', pointerEvents: 'none',
+                }}>{d.kind === 'iss' ? '🛰️' : '✈️'}</span>
+              );
+            })}
+            <span aria-hidden style={{
+              position: 'absolute', left: cx, top: cy, transform: 'translate(-50%,-50%)',
+              color: '#fff', fontSize: 22, textShadow: '0 0 8px #000', pointerEvents: 'none',
+            }}>◎</span>
+            <div className="absolute inset-x-0 top-0 p-2" style={{ background: 'rgba(2,10,24,.88)' }}>
+              <p className="text-sm font-black" style={{ color: '#fff' }}>
+                {satLayer === 'esri'
+                  ? '🛰️ Satellite photos of the land — dated pictures, not live video'
+                  : `🌎 NEAR-LIVE Earth photo from NASA satellites — about 10 minutes behind, Americas view, not live video`}
+              </p>
+              <p className="text-xs" style={{ color: '#a9bfd6' }}>
+                {centreLabel()} · {centreLat.toFixed(2)}°, {normLon(rotation).toFixed(2)}° · zoom {zoom.toFixed(1)}×
+                {' '}· {satLayer === 'esri' ? 'Esri, Maxar, Earthstar Geographics' : 'NASA GIBS'} · Ultra HD stays tap-only in World Earth
+              </p>
+              <div className="flex gap-1.5 flex-wrap" style={{ marginTop: 4 }}>
+                {([['esri', '🛰️ DATED SATELLITE'], ['gibs', '🌎 NEAR-LIVE NASA']] as const).map(([v, label]) => (
+                  <button key={v} type="button" aria-pressed={satLayer === v}
+                    onPointerDown={(ev) => ev.stopPropagation()}
+                    onClick={() => setSatLayer(v)}
+                    style={{
+                      minHeight: 44, padding: '4px 10px', borderRadius: 999, fontSize: 12, fontWeight: 900, cursor: 'pointer',
+                      border: `1px solid ${satLayer === v ? '#57E389' : 'rgba(255,255,255,.35)'}`,
+                      background: satLayer === v ? 'rgba(30,122,70,.55)' : 'rgba(4,18,38,.9)', color: '#fff',
+                    }}>{label}</button>
+                ))}
+                {['planes', 'ships', 'traffic', 'cameras', 'iss', 'satellites'].map((k) => (
+                  <button key={k} type="button" aria-pressed={moveLayers.includes(k)}
+                    onPointerDown={(ev) => ev.stopPropagation()}
+                    onClick={() => setMoveLayers((cur) => (cur.includes(k) ? cur.filter((x) => x !== k) : [...cur, k]))}
+                    style={{
+                      minHeight: 44, padding: '4px 10px', borderRadius: 999, fontSize: 12, fontWeight: 800, cursor: 'pointer',
+                      border: `1px solid ${moveLayers.includes(k) ? '#00CFFF' : 'rgba(255,255,255,.3)'}`,
+                      background: moveLayers.includes(k) ? 'rgba(0,90,140,.6)' : 'rgba(4,18,38,.9)', color: '#fff',
+                    }}>{k === 'planes' ? '✈️ planes' : k === 'ships' ? '🚢 ships' : k === 'traffic' ? '🚗 traffic' : k === 'cameras' ? '📹 cameras' : k === 'iss' ? '🛰️ ISS' : '🛰️ satellites'}</button>
+                ))}
+              </div>
+            </div>
+            <div className="absolute inset-x-0 bottom-0 p-2" style={{ background: 'rgba(2,10,24,.9)' }}>
+              <p className="text-xs" style={{ color: '#a9bfd6' }}>{moveMsg}</p>
+              <div className="flex gap-1.5 flex-wrap" style={{ marginTop: 4 }}>
+                {[
+                  ['📡 LOAD LIVE MOVEMENT', () => { void loadMovement(); }],
+                  ['🎮 FREE ROAM HERE', () => goPlace(false)],
+                  ['🚁 DRONE HERE', () => goPlace(true)],
+                  ['🗺️ MAPS — BACK TO GLOBE', () => { persistCentre(); setSatMode(false); }],
+                ].map(([label, fn]) => (
+                  <button key={label as string} type="button"
+                    onPointerDown={(ev) => ev.stopPropagation()}
+                    onClick={fn as () => void}
+                    style={{
+                      minHeight: 52, padding: '6px 12px', borderRadius: 12, fontSize: 13, fontWeight: 900, cursor: 'pointer',
+                      border: '1px solid #57E389', background: 'rgba(10,40,24,.92)', color: '#fff',
+                    }}>{label as string}</button>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       <footer className="px-3 py-1.5 text-[11px] sm:text-xs shrink-0"
