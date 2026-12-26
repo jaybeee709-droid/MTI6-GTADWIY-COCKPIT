@@ -76,7 +76,7 @@ export const EarningsWorldMap: React.FC<{
   const pct = Math.min(100, Math.round((summary.xpIntoLevel / Math.max(1, summary.xpForNextLevel)) * 100));
 
   return (
-    <div className="space-y-3 rounded-xl border border-[#00B7FF]/30 bg-[#0B1226] p-4">
+    <div className="space-y-3 rounded-xl border border-[#00B7FF]/30 bg-[#0B1226] p-2">
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-mono text-xs font-bold tracking-widest text-white">
           EARNINGS WORLD MAP — WHERE RECORDED EARNING LIVES
@@ -130,7 +130,7 @@ export const EarningsWorldMap: React.FC<{
       <div className="relative overflow-hidden rounded-xl border border-[#2E7CF6]/20 bg-[#050505]"
         style={{ backgroundImage: 'radial-gradient(700px 360px at 50% 45%, rgba(0,183,255,.12), transparent 65%)' }}>
         <MovementLayerBar />
-        <svg viewBox={`0 0 ${W} ${H}`} className="block w-full" role="img" style={{ height: 'min(68dvh,720px)' }} preserveAspectRatio="xMidYMid meet"
+        <svg viewBox={`0 0 ${W} ${H}`} className="block w-full" role="img" style={{ height: 'min(88dvh,980px)' }} preserveAspectRatio="xMidYMid slice"
           aria-label={`World map with ${pins.length} recorded Earnings pin(s). Zero pins means no recorded opportunity carries a real location yet.`}>
           {landPath
             ? <path d={landPath} fill="#0a2540" stroke="#00B7FF" strokeWidth={0.7} />

@@ -17,6 +17,7 @@ import {
 } from '../worlds-data';
 import { SPACE_BG } from '../space-bg';
 import { EarningsWorldMap } from './EarningsWorldMap';
+import { UniversalMapEdgeBar } from './UniversalMapEdgeBar';
 import { CesiumGlobe } from './CesiumGlobe';
 import { CameraProximityPopups, TownCamerasPanel } from './TownCamerasPanel';
 import { EarningsMapModesPanel } from './EarningsMapModesPanel';
@@ -178,15 +179,22 @@ export const EarningsWorld: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
           DEX58 — smaller master World Engine Map centre, screen
           stars around it, click pops large centre. Full D4 map
           detail stays below; hub panels unchanged. */}
+      {/* Owner Dec 26: Earnings flat map ENLARGED nearly
+          full-screen, dominant element, edge-to-edge; shared
+          universal edge toggles; panels below collapse. */}
+      <div className="-mx-4 md:-mx-6 space-y-2 px-2">
+        <UniversalMapEdgeBar surface="earnings-world" />
+        <EarningsWorldMap records={records} summary={summary}
+          selectedCategory={selectedCategory} onSelectCategory={selectCategory} />
+      </div>
+
       <EarningsImmersiveShell records={records} summary={summary}
         onOpenWorld={onOpenWorld} onSelectCategory={selectCategory} />
-
-      <EarningsWorldMap records={records} summary={summary}
-        selectedCategory={selectedCategory} onSelectCategory={selectCategory} />
       <section aria-label="Earnings GPS big map live feeds satellite" style={{display:'grid',gap:12}}>
         <h2 style={{fontSize:28,margin:0}}>🧭 Earnings GPS — Big Map</h2>
         <p style={{fontSize:17,opacity:.9,margin:0}}>All live feeds + satellite providers + live movements on the Earnings map: satellite Earth (NASA GIBS dated imagery, never claimed live), camera places pop up as you move, town cameras country → state → town. Same layers in Drone / Free Roam and every mode.</p>
-        <CesiumGlobe surface="EARNINGS WORLD" autoOpen height={640}/>
+        <UniversalMapEdgeBar surface="earnings-world" />
+        <CesiumGlobe surface="EARNINGS WORLD" autoOpen height={820}/>
         <CameraProximityPopups />
         <TownCamerasPanel />
       </section>

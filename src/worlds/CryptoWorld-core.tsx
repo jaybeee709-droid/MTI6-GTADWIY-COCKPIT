@@ -39,6 +39,7 @@ import {
 import { CryptoHealthStrip, EntityRegistriesPanel } from './CryptoWorld-registries';
 import { IntelFabricDepth2Panel } from './IntelFabricDepth2Panel';
 import { CryptoGlobe58 } from './CryptoGlobe58';
+import { UniversalMapEdgeBar } from './UniversalMapEdgeBar';
 import type { WorldId } from '../app-types';
 
 export { SPACE_BG } from '../space-bg';
@@ -197,6 +198,7 @@ export const CryptoWorld: React.FC<CryptoWorldProps> = ({ onOpenWorkspaces, onOp
         )}
       </div>
 
+      <UniversalMapEdgeBar surface="crypto-world" />
       {globe58 ? <CryptoGlobe58 onOpenWorld={onOpenWorld} /> : (<>
       <LiveYieldsPanel />
 
