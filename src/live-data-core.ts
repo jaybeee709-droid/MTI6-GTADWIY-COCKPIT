@@ -310,6 +310,11 @@ export async function governedCoinGecko<T>(
   ttlMs: number,
   chain: string[],
   fetcher: () => Promise<{ value: T; source: string; note?: string } | null>,
+  /* Dec 26: when CoinGecko quota/window is full, the keyless fallback
+   * chain still runs (it never touches CoinGecko) instead of the
+   * governor blocking every provider. Only CoinGecko-sourced LIVE
+   * answers count against the CoinGecko ledger. */
+  fallbackFetcher?: () => Promise<{ value: T; source: string; note?: string } | null>,
 ): Promise<Observation<T>> {
   const now = Date.now();
   const month = coinGeckoMonthKey(new Date(now));
@@ -322,6 +327,7 @@ export async function governedCoinGecko<T>(
   // 8,000, so the check applies; the null branch keeps the type honest.)
   const monthlyBudget = COINGECKO_QUOTA.monthlyBudget;
   if (monthlyBudget !== null && ledger.monthCalls >= monthlyBudget) {
+    if (fallbackFetcher) { const fb = await governed<T>(key, ttlMs, chain, fallbackFetcher); if (fb.status === 'LIVE' || fb.status === 'CACHED') return fb; }
     const hit = cache.get(key) as CacheEntry | undefined;
     if (hit) {
       const obs: Observation<T> = {
@@ -345,6 +351,7 @@ export async function governedCoinGecko<T>(
 
   // Per-minute window full: same serve-from-cache discipline, no fetch.
   if (ledger.recent.length >= (COINGECKO_QUOTA.perMinute ?? 50)) {
+    if (fallbackFetcher) { const fb = await governed<T>(key, ttlMs, chain, fallbackFetcher); if (fb.status === 'LIVE' || fb.status === 'CACHED') return fb; }
     const hit = cache.get(key) as CacheEntry | undefined;
     if (hit) {
       const obs: Observation<T> = {
@@ -371,7 +378,7 @@ export async function governedCoinGecko<T>(
   if (wait > 0) await sleep(wait);
 
   const obs = await governed<T>(key, ttlMs, chain, fetcher);
-  if (obs.status === 'LIVE') {
+  if (obs.status === 'LIVE' && obs.source === 'CoinGecko') {
     lastCoinGeckoCallAt = Date.now();
     const fresh = readCoinGeckoLedger();
     const current: CoinGeckoUsageLedger =
@@ -386,13 +393,25 @@ export async function governedCoinGecko<T>(
 
 /* ---------------- fetch helper ---------------- */
 
+/* 429 discipline (Dec 26): a throttled host cools down (Retry-After
+ * honoured, default 60s) and is skipped, never hammered; callers fall
+ * to the next provider. Near-limit headroom lives in api-rotation. */
+const hostCooldownUntil = new Map<string, number>();
+export function hostCoolingDown(url: string): boolean {
+  try { return (hostCooldownUntil.get(new URL(url).hostname) ?? 0) > Date.now(); } catch { return false; }
+}
+function note429(url: string, res: Response): void {
+  try { const ra = Number(res.headers.get('retry-after')); const secs = Number.isFinite(ra) && ra > 0 ? Math.min(ra, 900) : 60;
+    hostCooldownUntil.set(new URL(url).hostname, Date.now() + secs * 1000); } catch { /* ignore */ }
+}
 export async function fetchJson(url: string, timeoutMs = 12000): Promise<unknown> {
+  if (hostCoolingDown(url)) throw new Error('HTTP 429 cooldown');
   if (typeof fetch !== 'function') throw new Error('fetch unavailable');
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetch(url, { signal: controller.signal, headers: { Accept: 'application/json' } });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (!res.ok) { if (res.status === 429) note429(url, res); throw new Error(`HTTP ${res.status}`); }
     const data = await res.json();
     /* Raw Archive Layer (Fabric Layer 2): every governed fetch
      * is archived as received — source, endpoint, timestamp,
@@ -418,7 +437,7 @@ export async function fetchText(url: string, timeoutMs = 12000): Promise<string>
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetch(url, { signal: controller.signal, headers: { Accept: 'text/plain' } });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (!res.ok) { if (res.status === 429) note429(url, res); throw new Error(`HTTP ${res.status}`); }
     const text = await res.text();
     try {
       recordRawArchive(new URL(url).hostname, url, text.slice(0, 200));
@@ -452,7 +471,7 @@ export async function fetchJsonPost(url: string, body: unknown, timeoutMs = 1500
       headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (!res.ok) { if (res.status === 429) note429(url, res); throw new Error(`HTTP ${res.status}`); }
     const data = await res.json();
     try {
       recordRawArchive(new URL(url).hostname, url, JSON.stringify(data) ?? '');

@@ -25,6 +25,7 @@ import {
   properConnectionCounts,
   type ProperConnectionVerdict,
 } from '../../proper-connection-census';
+import { DEX_CEX_FUNCTIONS, dexCexCounts } from '../../dex-cex-screen-functions';
 
 export const FUNCTION_HOOKS_STORAGE_KEY = 'mti6.function-hooks.v1';
 /** Hook toggles are local preferences; they affect no canonical state. */
@@ -165,6 +166,27 @@ function ProperConnectionCensus() {
   );
 }
 
+function DexCexScreenFunctions() {
+  const c = dexCexCounts();
+  const [area, setArea] = useState<'ALL'|'DEX'|'CEX'|'BOTH'>('ALL');
+  const rows = DEX_CEX_FUNCTIONS.filter(f => area === 'ALL' || f.area === area);
+  return (
+    <section aria-label="DEX and CEX screen functions">
+      <h3>DEX + CEX screens — every function, fallback, rate-limit plan</h3>
+      <p>{c.total} functions ({c.dex} DEX · {c.cex} CEX · {c.both} both) across {c.screens} screens. Live-capable {c.liveCapable}, recorded live {c.recordedLive}, key stored {c.keyStored}, not connected {c.notConnected}, gated {c.gated}. Execution DISABLED — observe/prepare only.</p>
+      <div>{(['ALL','DEX','CEX','BOTH'] as const).map(a => (
+        <button key={a} type="button" aria-pressed={area===a} onClick={() => setArea(a)} style={{minHeight:56,padding:'0 16px'}}>{a}</button>))}
+      </div>
+      {rows.map(f => (
+        <article key={f.id}>
+          <strong>{f.area} · {f.need}</strong> — {f.state}<br/>
+          Screens: {f.screens.join(', ')}<br/>
+          Primary: {f.primary}. Fallback: {f.fallbacks.join(' → ')}<br/>
+          {f.nearLimit}<br/><em>{f.truth}</em>
+        </article>))}
+    </section>
+  );
+}
 export function FunctionHooksPanel() {
   const [choices, setChoices] = useState<FunctionHooksState>(() => loadFunctionHooks());
   const [category, setCategory] = useState<HookCategory>(HOOK_CATEGORIES[0]);
@@ -281,6 +303,7 @@ export function FunctionHooksPanel() {
         ) : null}
       </div>
       <ProperConnectionCensus />
+      <DexCexScreenFunctions />
     </section>
   );
 }

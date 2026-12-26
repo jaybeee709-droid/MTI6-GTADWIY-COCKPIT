@@ -294,9 +294,10 @@ export function fetchPrice(sym: string): Promise<Observation<PriceValue>> {
   // to the CoinGecko leg; on exhaustion it serves cache / STALE /
   // NO_DATA with the QUOTA_EXHAUSTED note and makes zero network
   // attempts. The 5-min TTL is the PROPOSED U10 price TTL.
-  return governedCoinGecko<PriceValue>(`price:${sym}`, COINGECKO_TTL.prices, PRICE_CHAIN, async () => {
+  const runChain = async (skipCoinGecko: boolean) => {
     let coinGeckoAuthRequired = false;
     for (const [source, fn] of Object.entries(PRICE_SOURCES)) {
+      if (skipCoinGecko && source === 'CoinGecko') continue;
       try {
         const value = await fn(sym);
         if (value) {
@@ -328,7 +329,9 @@ export function fetchPrice(sym: string): Promise<Observation<PriceValue>> {
       }
     }
     return null;
-  });
+  };
+  return governedCoinGecko<PriceValue>(`price:${sym}`, COINGECKO_TTL.prices, PRICE_CHAIN,
+    () => runChain(false), () => runChain(true));
 }
 
 /* ------------- DEX pair intel + Bitcoin chain (keyless — v220) --------
@@ -432,7 +435,7 @@ export function fetchBitcoinTip(): Promise<Observation<{ height: number }>> {
 /* ---------------- price history (chart) ---------------- */
 
 export interface HistoryValue {
-  points: { t: number; p: number }[];
+  points: { t: number; p: number; o?: number; h?: number; l?: number; v?: number }[];
 }
 
 export const HISTORY_CHAIN = ['CoinGecko', 'Coinbase'];
@@ -461,7 +464,7 @@ export function fetchHistory(
   const spanSec = windowSec === null
     ? 10 * 365 * 86400
     : Math.max(windowSec, 24 * granularity);
-  return governedCoinGecko<HistoryValue>(`history:${sym}:${plan.timeframeId}`, COINGECKO_TTL.charts, HISTORY_CHAIN, async () => {
+  const runHistory = async (skipCoinGecko: boolean) => {
     const endMs = Date.now();
     const startMs = endMs - spanSec * 1000;
     const trim = (pts: { t: number; p: number }[]) =>
@@ -470,7 +473,7 @@ export function fetchHistory(
     // Only where the gateway days value can cover the window (>=1d).
     try {
       const id = COINGECKO_IDS[sym];
-      if (id && plan.coinGeckoDays !== null && windowSec !== null && windowSec >= 86400) {
+      if (!skipCoinGecko && id && plan.coinGeckoDays !== null && windowSec !== null && windowSec >= 86400) {
         const data = (await gatewayPost('crypto.marketChart', { id, days: plan.coinGeckoDays })) as {
           points?: unknown;
         } | null;
@@ -494,7 +497,7 @@ export function fetchHistory(
     // months/years/max windows are real daily history, not a stub.
     try {
       const chunkSec = 300 * granularity;
-      const all: { t: number; p: number }[] = [];
+      const all: HistoryValue['points'] = [];
       for (let chunkEnd = endMs; chunkEnd > startMs; chunkEnd -= chunkSec * 1000) {
         const chunkStart = Math.max(startMs, chunkEnd - chunkSec * 1000);
         const url = `https://api.exchange.coinbase.com/products/${sym}-USD/candles?granularity=${granularity}` +
@@ -504,7 +507,12 @@ export function fetchHistory(
         if (!Array.isArray(data)) break;
         for (const c of data) {
           if (Array.isArray(c) && typeof c[0] === 'number' && typeof c[4] === 'number') {
-            all.push({ t: c[0] * 1000, p: c[4] });
+            /* Coinbase candle: [time, low, high, open, close, volume] — retain OHLCV (Dec 26). */
+            all.push({ t: c[0] * 1000, p: c[4],
+              ...(typeof c[3] === 'number' ? { o: c[3] } : {}),
+              ...(typeof c[2] === 'number' ? { h: c[2] } : {}),
+              ...(typeof c[1] === 'number' ? { l: c[1] } : {}),
+              ...(typeof c[5] === 'number' ? { v: c[5] } : {}) });
           }
         }
         if (data.length === 0) break;
@@ -524,5 +532,7 @@ export function fetchHistory(
       /* fall through */
     }
     return null;
-  });
+  };
+  return governedCoinGecko<HistoryValue>(`history:${sym}:${plan.timeframeId}`, COINGECKO_TTL.charts, HISTORY_CHAIN,
+    () => runHistory(false), () => runHistory(true));
 }
