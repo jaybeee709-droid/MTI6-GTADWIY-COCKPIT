@@ -7,9 +7,14 @@
  * Imagery dated, never live. CAN_EXECUTE=false. */
 export const CESIUM_CDN='https://cesium.com/downloads/cesiumjs/releases/1.147/Build/Cesium';
 export {ION_SIGNUP,loadIonToken,saveIonToken} from './ion-token';
+/* Exact-tile free stack (map-tile-photoreal-design.ts): GIBS far,
+ * Esri dated aerial detail, OSM streets/labels. All dated, never
+ * live; attribution credits ride every layer. */
 export const FREE_LAYERS=[
  {credit:'NASA GIBS',max:8,
   url:'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/default/GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpeg'},
+ {credit:'Esri, Maxar, Earthstar Geographics',max:19,
+  url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'},
  {credit:'© OpenStreetMap',max:19,url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png'}] as const;
 type Any=Record<string,any>;
 let loading:Promise<Any>|null=null;
@@ -36,7 +41,8 @@ export async function mountCesium(el:HTMLElement,lat:number,lng:number):Promise<
   {url:l.url,maximumLevel:l.max,credit:l.credit}));
  const viewer=new C.Viewer(el,{baseLayer:mk(FREE_LAYERS[0]),baseLayerPicker:false,geocoder:false,
   timeline:false,animation:false,infoBox:false,selectionIndicator:false,useBrowserRecommendedResolution:false});
- const osm=viewer.imageryLayers.add(mk(FREE_LAYERS[1]));osm.show=false;
+ const esri=viewer.imageryLayers.add(mk(FREE_LAYERS[1]));esri.show=false;
+ const osm=viewer.imageryLayers.add(mk(FREE_LAYERS[2]));osm.show=false;osm.alpha=.55;
  const bots:Any[]=[],anchors:{la:number,ln:number,alt:number,npc:boolean}[]=[];
  let botsOn=true,animOn=true,googleOn=false,google:any=null,buildings:any=null,ultra:Promise<void>|null=null,ultraTok='';
  const renderMode=()=>{viewer.scene.requestRenderMode=!googleOn&&!(animOn&&botsOn);};
@@ -80,7 +86,7 @@ export async function mountCesium(el:HTMLElement,lat:number,lng:number):Promise<
    const m=resolveQMode(id==='3D'?'CLEAR':id,altKm,q,!!token),sse=m.sse;
    viewer.resolutionScale=m.scale;googleOn=m.google;renderMode();
    try{viewer.scene.postProcessStages.fxaa.enabled=m.id!=='CLEAR';}catch{/*noop*/}
-   viewer.scene.globe.maximumScreenSpaceError=sse;osm.show=m.id!=='CLEAR';
+   viewer.scene.globe.maximumScreenSpaceError=sse;esri.show=m.id!=='CLEAR';osm.show=m.id==='HD';
    try{const sc=viewer.scene;sc.skyAtmosphere.show=true;sc.sun.show=true;sc.moon.show=true;
     sc.fog.enabled=m.id==='CLEAR';sc.fog.density=.0001;
     sc.globe.enableLighting=m.google;sc.globe.atmosphereLightIntensity=m.google?12:8;
@@ -96,12 +102,21 @@ export async function mountCesium(el:HTMLElement,lat:number,lng:number):Promise<
      if(buildings)viewer.scene.primitives.remove(buildings);
      google=buildings=null;ultra=null;}
     ultraTok=token;
-    ultra??=(async()=>{viewer.terrainProvider=await C.createWorldTerrainAsync();
-     buildings=viewer.scene.primitives.add(await C.createOsmBuildingsAsync());
+    /* Most-real exact tile wins alone: Google photoreal mesh only,
+     * OSM Buildings never stacked under it (double buildings). */
+    ultra??=(async()=>{
      google=viewer.scene.primitives.add(await C.createGooglePhotorealistic3DTileset());google.cacheBytes=192*1024*1024;google.preloadAncestors=false;google.preloadSiblings=false;
      google.maximumScreenSpaceError=sse;recordRootStart(loadQuota());})();
-    await ultra;google.show=true;google.maximumScreenSpaceError=sse;if(buildings)buildings.show=true;
+    await ultra;google.show=true;google.maximumScreenSpaceError=sse;
+    if(buildings)buildings.show=false;
     viewer.scene.globe.show=false;
     return`${tag} CONNECTED photorealistic, quota-guarded`;
-   }catch{ultra=null;teardown();
-    return`${tag} ERROR (token/quota/network) — HD free`;}}};}
+   }catch{ultra=null;
+    /* Google refused/absent: honest step-down tier — real terrain +
+     * OSM building shapes + Esri dated aerial drape. */
+    try{viewer.terrainProvider=await C.createWorldTerrainAsync();
+     buildings??=viewer.scene.primitives.add(await C.createOsmBuildingsAsync());
+     buildings.show=true;viewer.scene.globe.show=true;esri.show=true;osm.show=false;
+     return`${tag} terrain+buildings+dated aerial — Google photoreal unavailable`;
+    }catch{teardown();
+     return`${tag} ERROR (token/quota/network) — HD free`;}}}};}
