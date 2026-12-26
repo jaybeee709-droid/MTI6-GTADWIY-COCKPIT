@@ -11,7 +11,7 @@ check('owner categories present', ['houses', 'land', 'my-homes', 'family-homes',
   'gas-ev', 'stays', 'parks', 'beaches', 'cities', 'trains', 'flights', 'rivers', 'lakes',
   'mountains', 'forests', 'deserts', 'islands', 'countries', 'states']
   .every((id) => ids.includes(id)));
-check('never tracking people label', m.gpsCategory('residents').note.includes('never tracking'));
+check('residents simulated label', m.gpsCategory('residents').note.includes('SIMULATED'));
 const catalogTotal = Object.values(m.CATALOGS).reduce((a, c) => a + c.length, 0);
 check('catalog places sane coords DISCOVERED', catalogTotal > 150
   && Object.values(m.CATALOGS).flat().every((p) =>

@@ -24,7 +24,7 @@ export interface GpsCategory {
 }
 export const GPS_CATEGORIES: GpsCategory[] = [
   { id: 'all', label: '🌐 ALL', icon: '🌐', source: 'all', note: 'Everything loaded' },
-  { id: 'residents', label: '👥 ONLY RESIDENTS', icon: '🧍', source: 'simulated', note: 'SIMULATED spawned public people — never tracking real people' },
+  { id: 'residents', label: '👥 ONLY RESIDENTS', icon: '🧍', source: 'simulated', note: 'SIMULATED spawned public people + public directory/demographics A-Z' },
   { id: 'houses', label: '🏠 ONLY HOUSES', icon: '🏠', source: 'osm', note: 'Houses near centre (OSM) + official for-sale/BnB listing links — yellow-pages style' },
   { id: 'land', label: '🌄 ONLY LAND', icon: '🌄', source: 'links', note: 'Land for sale: official listing links, owner tap; prices NO_DATA until a real listing is opened' },
   { id: 'my-homes', label: '🏡 MY HOMES', icon: '🏡', source: 'records', note: 'Your homes from app records only — empty is honest' },

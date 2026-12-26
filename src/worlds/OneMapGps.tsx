@@ -32,6 +32,9 @@ import {
   TRAIN_ROUTES, FLIGHT_ROUTES, routePosition, loadHomes, saveHome,
   MY_HOMES_KEY, FAMILY_HOMES_KEY, type CatalogPlace,
 } from '../gps-categories';
+import {
+  providersForCategory, HOUSE_PORTALS_BY_COUNTRY, DIRECTORY_BY_COUNTRY,
+} from '../gps-providers';
 
 type PinKind = GpsFilter | 'pin';
 interface GpsPin extends OneMapPin {
@@ -512,6 +515,38 @@ export function OneMapGps({ onFreeRoam, onClose }: {
         </div>
       )}
 
+      {/* source providers for this category, A-Z, status honest */}
+      {filter !== 'all' && providersForCategory(filter).length > 0 && (
+        <div aria-label="Source providers A-Z" className="omg-scroll flex gap-2 px-3 pb-1" style={{ overflowX: 'auto' }}>
+          {providersForCategory(filter).map((p) => (
+            <a key={p.name} href={p.url} target="_blank" rel="noreferrer" title={`${p.countries} · ${p.note}`}
+              style={{ ...btn(false), fontSize: 15, textDecoration: 'none', display: 'flex', alignItems: 'center', whiteSpace: 'nowrap' }}>
+              {p.name} · {p.status.replace(/_/g, ' ')}
+            </a>
+          ))}
+        </div>
+      )}
+      {(filter === 'houses' || filter === 'land') && (
+        <div aria-label="Homes portals by country A-Z" className="omg-scroll flex gap-2 px-3 pb-1" style={{ overflowX: 'auto' }}>
+          {HOUSE_PORTALS_BY_COUNTRY.flatMap((c) => c.portals.map((p) => (
+            <a key={`${c.country}-${p.name}`} href={p.url} target="_blank" rel="noreferrer"
+              style={{ ...btn(false), fontSize: 15, textDecoration: 'none', display: 'flex', alignItems: 'center', whiteSpace: 'nowrap' }}>
+              {c.country}: {p.name}
+            </a>
+          )))}
+        </div>
+      )}
+      {filter === 'businesses' && (
+        <div aria-label="Yellow Pages directories by country A-Z" className="omg-scroll flex gap-2 px-3 pb-1" style={{ overflowX: 'auto' }}>
+          {DIRECTORY_BY_COUNTRY.flatMap((c) => c.portals.map((p) => (
+            <a key={`${c.country}-${p.name}`} href={p.url} target="_blank" rel="noreferrer"
+              style={{ ...btn(false), fontSize: 15, textDecoration: 'none', display: 'flex', alignItems: 'center', whiteSpace: 'nowrap' }}>
+              📒 {c.country}: {p.name}
+            </a>
+          )))}
+        </div>
+      )}
+
       {/* flat equirect map */}
       <div role="button" tabIndex={0}
         aria-label="GPS map. Tap to drop a precise pin. Double-tap to zoom in; at the top zoom step double-tap enters Free-Roam."
@@ -634,7 +669,7 @@ export function OneMapGps({ onFreeRoam, onClose }: {
       </div>
 
       <div className="px-3 pb-3" style={{ fontSize: 13, color: 'var(--mti6-muted,#b8c7dd)' }}>
-        Never tracking people · residents SIMULATED · catalogs DISCOVERED · prices NO_DATA unless a real source carries them · trains/flights SIMULATED unless labelled LIVE ·
+        residents SIMULATED · catalogs DISCOVERED · prices NO_DATA unless a real source carries them · trains/flights SIMULATED unless labelled LIVE ·
         businesses © OpenStreetMap when you query · earning NO_DATA, never $0 ·
         telephone only with a real catalog number, your tap dials.
       </div>
