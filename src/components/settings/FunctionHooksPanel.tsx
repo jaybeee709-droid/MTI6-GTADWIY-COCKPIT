@@ -27,6 +27,9 @@ import {
 } from '../../proper-connection-census';
 import { DEX_CEX_FUNCTIONS, dexCexCounts } from '../../dex-cex-screen-functions';
 import { UniversalBotExpressionPanel } from './UniversalBotExpressionPanel';
+import {
+  MASTER_API_DOMAINS, MASTER_PROTECTIONS, masterRegistryCounts,
+} from '../../master-universal-api-registry';
 
 export const FUNCTION_HOOKS_STORAGE_KEY = 'mti6.function-hooks.v1';
 /** Hook toggles are local preferences; they affect no canonical state. */
@@ -188,6 +191,72 @@ function DexCexScreenFunctions() {
     </section>
   );
 }
+const MASTER_STATE_WORDS: Record<string, string> = {
+  RECORDED_LIVE: 'WORKED BEFORE — RECHECK',
+  KEY_STORED: 'KEY STORED — NOT CONNECTED',
+  CONFIGURED_UNTESTED: 'WIRED — NOT TESTED',
+  LOCAL_ONLY: 'ON THIS DEVICE ONLY',
+  NOT_CONNECTED: 'NOT CONNECTED',
+  CANDIDATE_NOT_CONNECTED: 'CANDIDATE — NOT CONNECTED',
+  DEAD_DO_NOT_GET: 'DEAD — DO NOT GET',
+  SKIP_DELIBERATE: 'SKIP',
+  GATED_OWNER_RULING: 'NEEDS YOUR RULING',
+};
+
+function MasterUniversalRegistry() {
+  const c = masterRegistryCounts();
+  const [query, setQuery] = useState('');
+  const rows = MASTER_API_DOMAINS.filter((d) => !query ||
+    `${d.label} ${d.screens.join(' ')} ${d.chain.map((l) => l.provider).join(' ')}`
+      .toLowerCase().includes(query.toLowerCase()));
+  return (
+    <section aria-label="Master universal API registry" style={{ marginTop: 32 }}>
+      <h3 style={{ fontSize: 26, margin: '0 0 8px' }}>
+        Master API registry — every screen, fallback behind each provider
+      </h3>
+      <p style={{ fontSize: 18, margin: '0 0 12px' }}>
+        {c.domains} capability areas · {c.chainLegs} provider legs · all{' '}
+        {c.screensCovered} of {c.screensTotal} main screens · {c.censusRows}{' '}
+        census rows placed · {c.fallbackLanes} fallback lanes · {c.hookupTypes}{' '}
+        hookup types. Candidate means not connected. Key stored is not
+        connected. At 80% of a limit the next provider takes over before the
+        limit hits; a 429 hard-stops that provider. Execution DISABLED.
+      </p>
+      <input
+        aria-label="Search master registry"
+        placeholder="Search area, screen, provider…"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        style={{ width: '100%', minHeight: 60, fontSize: 20, borderRadius: 14,
+          border: `2px solid ${ACCENT}`, background: BG, color: WHITE,
+          padding: '12px 16px', marginBottom: 12, boxSizing: 'border-box' }}
+      />
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        {rows.map((d) => (
+          <div key={d.id} style={{ border: `2px solid ${ACCENT}`,
+            borderRadius: 14, padding: 16, fontSize: 17, lineHeight: 1.45 }}>
+            <div style={{ fontSize: 21, fontWeight: 800 }}>{d.label}</div>
+            <div>Screens: {d.screens.join(', ')}
+              {d.surfaces.length ? ` · ${d.surfaces.join(', ')}` : ''}</div>
+            <div>Hookups: {d.connectionMethods.join(' · ')}</div>
+            <div>Chain: {d.chain.map((l) =>
+              `${l.provider} (${MASTER_STATE_WORDS[l.state] ?? l.state})`,
+            ).join(' → ')}</div>
+            <div>Local fallback: {d.localFallback} Floor: {d.floor}.</div>
+            <div><em>{d.truth}</em></div>
+          </div>
+        ))}
+      </div>
+      <h4 style={{ fontSize: 22, margin: '20px 0 8px' }}>Protections</h4>
+      {MASTER_PROTECTIONS.map((p) => (
+        <div key={p.id} style={{ fontSize: 17, lineHeight: 1.45, marginBottom: 8 }}>
+          <strong>{p.label} — {p.state.replace(/_/g, ' ')}</strong>. {p.note}
+        </div>
+      ))}
+    </section>
+  );
+}
+
 export function FunctionHooksPanel() {
   const [choices, setChoices] = useState<FunctionHooksState>(() => loadFunctionHooks());
   const [category, setCategory] = useState<HookCategory>(HOOK_CATEGORIES[0]);
@@ -303,6 +372,7 @@ export function FunctionHooksPanel() {
           <p style={{ fontSize: 20, margin: 0 }}>No hooks in this family yet.</p>
         ) : null}
       </div>
+      <MasterUniversalRegistry />
       <ProperConnectionCensus />
       <DexCexScreenFunctions />
       <UniversalBotExpressionPanel />
