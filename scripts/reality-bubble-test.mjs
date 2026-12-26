@@ -19,8 +19,20 @@ check('6 surfaces incl Free-Roam + Drone', BUBBLE_SURFACES.length === 6 &&
   BUBBLE_SURFACES.includes('FREE_ROAM') && BUBBLE_SURFACES.includes('DRONE'));
 check('builtins: Reality Bubble + custom examples from owner spec',
   ['reality-bubble', 'my-reality-bubble', 'cinematic-world',
-   'maximum-performance', 'drone-explorer'].every((id) =>
+   'maximum-performance', 'drone-explorer', 'data-saving'].every((id) =>
    BUILTIN_PROFILES.some((p) => p.id === id)));
+const saver = BUILTIN_PROFILES.find((p) => p.id === 'data-saving');
+check('Data Saving bubble: no preload, tiny bubble/cache, half res',
+  saver.settings.preloadAhead === false && saver.settings.innerRadiusM === 120 &&
+  saver.settings.cacheMb === 48 && saver.settings.resolutionScale === 0.5 &&
+  saver.settings.vegetation === false && saver.settings.shadows === false);
+const saverPlan = planBubble({ profile: saver, surface: 'FREE_ROAM',
+  altitudeM: 2, fps: 60,
+  caps: { cores: 8, memoryGb: 8, dpr: 2, screenW: 1440,
+    saveData: false, reducedMotion: false, connection: '4g' } });
+check('Data Saving plan fetches nothing ahead',
+  saverPlan.preloadAncestors === false && saverPlan.preloadSiblings === false &&
+  saverPlan.cacheBytes === 48 * 1024 * 1024);
 const phone = { cores: 4, memoryGb: 4, dpr: 2, screenW: 360,
   saveData: false, reducedMotion: false, connection: '4g' };
 const ground = planBubble({ profile: BUILTIN_PROFILES[0], surface: 'FREE_ROAM',
@@ -70,6 +82,10 @@ const r = settingsFromInstruction(
 check('instruction creator applies supported, names unsupported',
   r.applied.length >= 3 && r.settings.smoothFirst === true &&
   r.unsupported.length === 2 && r.unsupported.join(' ').includes('NOT_CONNECTED'));
+const ds = settingsFromInstruction('data saving please, less data');
+check('instruction "data saving" shrinks bubble + kills preload',
+  ds.settings.preloadAhead === false && ds.settings.cacheMb <= 48 &&
+  ds.settings.innerRadiusM <= 200 && ds.settings.resolutionScale <= 0.5);
 check('truth locks', BUBBLE_TRUTH.googleTapQuotaRulesUnchanged === true &&
   BUBBLE_TRUTH.sourceDetailIsTheLimit === true && BUBBLE_TRUTH.execution === 'DISABLED');
 const read = (p) => readFileSync(path.join(WORKTREE, p), 'utf8');

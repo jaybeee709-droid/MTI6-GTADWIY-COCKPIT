@@ -9,7 +9,8 @@ const { check, report } = makeChecks('Map quality modes');
 const m = await loadBundled('src/map-quality-modes.ts', 'map-quality-modes');
 const {
   MAP_QUALITY_MODES, MAP_QUALITY_PROFILES, MAP_DISPLAY_MODES,
-  MAP_QUALITY_SCREENS, effectiveQuality, sanitizeMapQualityPrefs,
+  MAP_QUALITY_SCREENS, effectiveQuality, applyMapQualityProfile,
+  sanitizeMapQualityPrefs,
   sanitizeWorldRendering, saveMapQualityPrefs, loadMapQualityPrefs,
   mapQualityViolations, MAP_QUALITY_EXECUTION,
 } = m;
@@ -30,11 +31,29 @@ check('14 display modes, nothing removed, axes combine',
   ['flat-2d', 'globe-3d', 'satellite', 'city-3d', 'terrain-3d', 'hd', 'full-hd',
     'ultra-hd-4k', 'ultra-3d', 'ultra-8k', 'photorealistic', 'drone', 'free-roam', 'command']
     .every((id) => MAP_DISPLAY_MODES.some((d) => d.id === id)));
-check('4 profiles Everyday/Cinematic/Maximum/Performance',
+check('5 profiles Everyday/Cinematic/Maximum/Performance/Data Saving',
   MAP_QUALITY_PROFILES.map((p) => p.label).join('|') ===
-    'Everyday|Cinematic|Maximum|Performance' &&
+    'Everyday|Cinematic|Maximum|Performance|Data Saving' &&
   MAP_QUALITY_PROFILES[2].quality === 'ULTRA_8K' &&
-  MAP_QUALITY_PROFILES[3].quality === 'STANDARD');
+  MAP_QUALITY_PROFILES[3].quality === 'STANDARD' &&
+  MAP_QUALITY_PROFILES[4].quality === 'STANDARD');
+const saverPrefs = applyMapQualityProfile(
+  sanitizeMapQualityPrefs({ quality: 'ULTRA_8K', profile: 'maximum' }),
+  'data-saving');
+check('Data Saving one tap: Standard free, half res, low/off controls',
+  saverPrefs.profile === 'data-saving' && saverPrefs.quality === 'STANDARD' &&
+  saverPrefs.controls.resolutionScale === 0.5 &&
+  saverPrefs.controls.textureQuality === 'LOW' &&
+  saverPrefs.controls.vegetationDetail === 'OFF' &&
+  saverPrefs.controls.lightingShadows === false &&
+  saverPrefs.controls.drawDistanceKm === 10 &&
+  saverPrefs.controls.frameRateTarget === 30 &&
+  effectiveQuality(saverPrefs.quality,
+    { canvasWidth: 360, devicePixelRatio: 2, cores: 8, memoryGb: 4 },
+    saverPrefs.controls).photoreal === false &&
+  effectiveQuality(saverPrefs.quality,
+    { canvasWidth: 360, devicePixelRatio: 2, cores: 8, memoryGb: 4 },
+    saverPrefs.controls).resolutionScale === 0.5);
 check('6 screens covered', MAP_QUALITY_SCREENS.join(',') ===
   'world-map,world-globe,crypto-world,earnings-world,drone,free-roam');
 

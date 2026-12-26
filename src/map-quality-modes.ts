@@ -76,12 +76,27 @@ export const mapQualityById = (id: string): MapQualityMode =>
 export interface MapQualityProfile {
   id: string; icon: string; label: string; combo: string;
   quality: MapQualityId; display: string; note: string;
+  /* Advanced controls this profile applies in one tap (owner
+   * Dec 26 Data Saving). Absent = keep Daniel's controls. */
+  controls?: Partial<WorldRenderingControls>;
 }
 export const MAP_QUALITY_PROFILES: MapQualityProfile[] = [
   { id: 'everyday', icon: '🌤️', label: 'Everyday', combo: 'Satellite + HD', quality: 'HD', display: 'satellite', note: 'Free, fast, every day' },
   { id: 'cinematic', icon: '🎬', label: 'Cinematic', combo: 'Photorealistic + Ultra 3D + 4K', quality: 'ULTRA_3D', display: 'photorealistic', note: 'Lighting + atmosphere, explicit tap for photoreal' },
   { id: 'maximum', icon: '👑', label: 'Maximum', combo: 'Photorealistic + Ultra 3D + 8K', quality: 'ULTRA_8K', display: 'photorealistic', note: 'Everything maxed where hardware + source allow' },
   { id: 'performance', icon: '⚡', label: 'Performance', combo: 'Standard + smooth', quality: 'STANDARD', display: 'flat-2d', note: 'Optimized detail, smooth movement first' },
+  /* Data Saving (owner Dec 26): least data that still shows the
+   * real world — Standard free layers only (never photoreal
+   * Google tiles), half resolution, low detail everywhere,
+   * vegetation/effects off, short draw distance, 30fps. Pair
+   * with the Reality Bubble Data Saving profile (no preload,
+   * small bubble + cache) so tiles are fetched only for what
+   * Daniel is actually looking at. */
+  { id: 'data-saving', icon: '📉', label: 'Data Saving', combo: 'Standard + no preload', quality: 'STANDARD', display: 'flat-2d', note: 'Least data: free layers, low detail, no photoreal tiles',
+    controls: { resolutionScale: 0.5, textureQuality: 'LOW', terrainDetail: 'LOW',
+      buildingDetail: 'LOW', lightingShadows: false, waterReflections: false,
+      atmosphere: false, vegetationDetail: 'OFF', drawDistanceKm: 10,
+      antiAliasing: false, frameRateTarget: 30, autoOptimize: true } },
 ];
 
 /* ---- Advanced quality controls (Settings → Appearance
@@ -152,6 +167,18 @@ export function sanitizeMapQualityPrefs(raw: unknown): MapQualityPrefs {
     controls: sanitizeWorldRendering(r.controls),
     affectsCanonical: false,
   };
+}
+/* One tap applies a profile whole: quality + display + any
+ * advanced controls the profile carries (Data Saving). */
+export function applyMapQualityProfile(
+  prefs: MapQualityPrefs, profileId: string,
+): MapQualityPrefs {
+  const p = MAP_QUALITY_PROFILES.find((x) => x.id === profileId);
+  if (!p) return sanitizeMapQualityPrefs(prefs);
+  return sanitizeMapQualityPrefs({
+    ...prefs, quality: p.quality, profile: p.id, display: p.display,
+    controls: p.controls ? { ...prefs.controls, ...p.controls } : prefs.controls,
+  });
 }
 export function loadMapQualityPrefs(): MapQualityPrefs {
   try { return sanitizeMapQualityPrefs(JSON.parse(localStorage.getItem(MAP_QUALITY_PREFS_KEY) ?? 'null')); }
@@ -228,7 +255,13 @@ export function mapQualityViolations(): string[] {
   const ids = MAP_QUALITY_MODES.map((m) => m.id).join(',');
   if (ids !== 'AUTO,STANDARD,HD,FULL_HD,ULTRA_HD_4K,ULTRA_3D,ULTRA_8K,CUSTOM') v.push('ladder-order');
   if (MAP_DISPLAY_MODES.length !== 14) v.push('display-modes');
-  if (MAP_QUALITY_PROFILES.length !== 4) v.push('profiles');
+  if (MAP_QUALITY_PROFILES.length !== 5) v.push('profiles');
+  const saver = MAP_QUALITY_PROFILES.find((p) => p.id === 'data-saving');
+  if (!saver || saver.quality !== 'STANDARD'
+    || mapQualityById(saver.quality).photoreal
+    || saver.controls?.resolutionScale !== 0.5
+    || saver.controls?.vegetationDetail !== 'OFF'
+    || (saver.controls?.drawDistanceKm ?? 999) > 10) v.push('data-saving-not-lean');
   if (MAP_QUALITY_MODES.some((m) => m.scaleCap > 1)) v.push('scale-over-1');
   if (MAP_QUALITY_MODES.filter((m) => m.photoreal).some((m) => m.qMode !== 'ULTRA_HD' && m.qMode !== 'CINEMATIC_8K')) v.push('photoreal-not-ultra');
   if (MAP_DISPLAY_MODES.some((d) => d.state === 'NOT_CONNECTED')) v.push('dead-display-mode');

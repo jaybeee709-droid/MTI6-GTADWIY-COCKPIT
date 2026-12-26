@@ -97,6 +97,16 @@ export const BUILTIN_PROFILES: BubbleProfile[] = [
   { id: 'maximum', name: '👑 Maximum', builtin: true,
     note: 'Photorealistic + Ultra 3D + 8K target where hardware + source allow',
     settings: S({ innerRadiusM: 1000, focus: 0.85, cacheMb: 384, fpsTarget: 24, smoothFirst: false }) },
+  /* Data Saving (owner Dec 26): fetch only what Daniel looks
+   * at — no preload ahead, tiny bubble + cache, half
+   * resolution, effects/vegetation off, distant stays cheap.
+   * Pairs with the 💎 QUALITY Data Saving profile (Standard
+   * free layers, never photoreal Google tiles). */
+  { id: 'data-saving', name: '📉 Data Saving', builtin: true,
+    note: 'Least data: no preload, small bubble + cache, free layers',
+    settings: S({ innerRadiusM: 120, focus: 0.9, resolutionScale: 0.5,
+      cacheMb: 48, shadows: false, water: false, vegetation: false,
+      fpsTarget: 30, preloadAhead: false }) },
 ];
 export const builtinProfile = (id: string) =>
   BUILTIN_PROFILES.find((p) => p.id === id) ?? BUILTIN_PROFILES[0];
@@ -313,8 +323,11 @@ export function settingsFromInstruction(text: string,
     () => { s.characters = true; });
   hit(/trees|grass|vegetation|nature/, 'vegetation near you',
     () => { s.vegetation = true; });
-  hit(/save data|less data|low data/, 'lower data use',
-    () => { s.preloadAhead = false; s.cacheMb = Math.min(s.cacheMb, 96); });
+  hit(/save data|data saving|less data|low data/, 'data saving: no preload, small bubble + cache',
+    () => { s.preloadAhead = false; s.cacheMb = Math.min(s.cacheMb, 48);
+      s.innerRadiusM = Math.min(s.innerRadiusM, 200);
+      s.resolutionScale = Math.min(s.resolutionScale, 0.5);
+      s.vegetation = false; s.shadows = false; });
   hit(/battery/, 'battery saver', () => {
     s.resolutionScale = Math.min(s.resolutionScale, 0.75); s.fpsTarget = 30; });
   for (const [re, label] of [

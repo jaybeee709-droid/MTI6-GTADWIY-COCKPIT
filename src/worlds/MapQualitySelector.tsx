@@ -8,8 +8,8 @@
  * honestly — 8K never fakes detail the source/device lacks. */
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  MAP_QUALITY_MODES, MAP_QUALITY_PROFILES, effectiveQuality,
-  loadMapQualityPrefs, saveMapQualityPrefs,
+  MAP_QUALITY_MODES, MAP_QUALITY_PROFILES, applyMapQualityProfile,
+  effectiveQuality, loadMapQualityPrefs, saveMapQualityPrefs,
   type MapQualityId, type MapQualityPrefs,
 } from '../map-quality-modes';
 
@@ -46,10 +46,13 @@ export const MapQualitySelector: React.FC<{
   const eff = effectiveQuality(prefs.quality, caps, prefs.controls);
   const current = MAP_QUALITY_MODES.find((m) => m.id === prefs.quality);
 
-  const pick = (quality: MapQualityId, profile: string | null, display?: string) => {
-    const next = saveMapQualityPrefs({
-      ...prefs, quality, profile, display: display ?? prefs.display,
-    });
+  const pick = (quality: MapQualityId, profile: string | null) => {
+    /* Profile tap applies whole profile incl. its controls
+     * (Data Saving low-detail set); plain quality tap keeps
+     * Daniel's controls. */
+    const next = saveMapQualityPrefs(profile
+      ? applyMapQualityProfile(prefs, profile)
+      : { ...prefs, quality, profile });
     setPrefs(next);
     setOpen(false);
     btnRef.current?.focus();
@@ -88,7 +91,7 @@ export const MapQualitySelector: React.FC<{
           {MAP_QUALITY_PROFILES.map((p) => (
             <button key={p.id} type="button" role="option"
               aria-selected={prefs.profile === p.id}
-              onClick={() => pick(p.quality, p.id, p.display)}
+              onClick={() => pick(p.quality, p.id)}
               className="block min-h-[56px] w-full rounded-lg px-3 text-left font-mono text-[13px] text-white hover:bg-[#0E1834]">
               {p.icon} {p.label}{prefs.profile === p.id ? ' ✓' : ''}
               <span className="block text-[11px] text-[#B8B8B8]">{p.combo} — {p.note}</span>

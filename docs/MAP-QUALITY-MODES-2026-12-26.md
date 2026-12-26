@@ -45,6 +45,14 @@ broadcasts to every mounted Earth.
 - 🎬 Cinematic — Photorealistic + Ultra 3D + 4K
 - 👑 Maximum — Photorealistic + Ultra 3D + 8K
 - ⚡ Performance — Standard + smooth
+- 📉 Data Saving — Standard + no preload (owner Dec 26): one tap applies
+  Standard free layers only (never photoreal Google tiles), half
+  resolution, LOW texture/terrain/building, vegetation/shadows/water/
+  atmosphere/anti-aliasing off, 10km draw distance, 30fps. Pairs with the
+  Reality Bubble 📉 Data Saving profile (no preload ahead, 120m bubble,
+  48MB tile cache) so tiles fetch only for what Daniel is looking at.
+  Picking any other profile/quality restores higher detail; nothing is
+  removed.
 
 ## Settings → Appearance Studio → World Rendering
 
@@ -69,6 +77,7 @@ Tapping any advanced control sets quality CUSTOM. Prefs persist on-device.
 ## Verification
 
 `scripts/map-quality-modes-test.mjs` — ladder order/targets, photoreal only
-on ultra tiers, 14 display modes, 4 profiles, 6 screens, phone 8K cap,
+on ultra tiers, 14 display modes, 5 profiles (incl. Data Saving lean
+controls), 6 screens, phone 8K cap,
 4K-on-4K reach, AUTO weak-device step-down, unknown-device honesty, prefs
 sanitize/persist/broadcast, wiring pins, quota-guard pin.

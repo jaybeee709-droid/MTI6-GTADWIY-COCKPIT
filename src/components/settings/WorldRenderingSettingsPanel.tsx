@@ -1,7 +1,7 @@
 /* Settings → Appearance Studio → World Rendering (owner
  * Dec 26, 2026): map quality ladder (Auto/Standard/HD/Full
  * HD/Ultra HD 4K/Ultra 3D/8K Ultra/Custom), one-tap profiles
- * (Everyday/Cinematic/Maximum/Performance) and advanced
+ * (Everyday/Cinematic/Maximum/Performance/Data Saving) and advanced
  * controls. One shared pref for every map screen; Auto
  * adjusts to the device so phones stay smooth. Resolution
  * targets are device-capped — an 8K setting cannot create
@@ -10,7 +10,8 @@
 import React, { useEffect, useState } from 'react';
 import {
   MAP_DISPLAY_MODES, MAP_QUALITY_MODES, MAP_QUALITY_PROFILES,
-  effectiveQuality, loadMapQualityPrefs, saveMapQualityPrefs,
+  applyMapQualityProfile, effectiveQuality, loadMapQualityPrefs,
+  saveMapQualityPrefs,
   type MapQualityPrefs, type WorldRenderingControls,
 } from '../../map-quality-modes';
 
@@ -92,7 +93,7 @@ export const WorldRenderingSettingsPanel: React.FC = () => {
       <div className="mt-2 grid grid-cols-2 gap-2" role="group" aria-label="Quality profiles">
         {MAP_QUALITY_PROFILES.map((p) => (
           <button key={p.id} type="button" aria-pressed={prefs.profile === p.id}
-            onClick={() => save({ ...prefs, quality: p.quality, profile: p.id, display: p.display })}
+            onClick={() => save(applyMapQualityProfile(prefs, p.id))}
             className={btn(prefs.profile === p.id)}>
             {prefs.profile === p.id ? '✓ ' : ''}{p.icon} {p.label}
             <span className="mt-1 block text-[10px] font-normal leading-snug text-[#B8B8B8]">
