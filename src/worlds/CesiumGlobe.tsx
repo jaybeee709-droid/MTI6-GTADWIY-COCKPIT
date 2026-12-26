@@ -1,6 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {loadEarth} from '../ultra-hd-earth';
-import {GLOBE_BOTS,NPC_COUNT,mountCesium,type GlobeHandle} from '../cesium-viewer';
+import {ANIMAL_COUNT,GLOBE_BOTS,NPC_COUNT,VEHICLE_COUNT,mountCesium,type GlobeHandle} from '../cesium-viewer';
 import {loadIonToken,fetchServerIonToken} from '../ion-token';
 import {getSessionToken} from '../identity/session';
 import {QUALITY_MODES,loadQMode,saveQMode} from '../cesium-yahawah';
@@ -100,7 +100,7 @@ export const CesiumGlobe:React.FC<{surface:string;autoOpen?:boolean;height?:numb
    <button aria-pressed={bots} style={chip(bots)} onClick={()=>{setBots(!bots);g.current?.setBots(!bots);}}>🤖 BOTS {bots?'ON':'OFF'}</button>
    <button aria-pressed={anim} style={chip(anim)} onClick={()=>{setAnim(!anim);g.current?.setAnimation(!anim);}}>🎬 ANIM {anim?'ON':'OFF'}</button>
   </div>
-  <div aria-live="polite" style={{fontSize:15}}>{msg} · {GLOBE_BOTS.length} bots · {NPC_COUNT} NPC sim · NASA GIBS · © OpenStreetMap</div>
+  <div aria-live="polite" style={{fontSize:15}}>{msg} · {GLOBE_BOTS.length} bots · {NPC_COUNT} people SIM · {ANIMAL_COUNT} animals SIM · {VEHICLE_COUNT} vehicles SIM · sky/water local · NASA GIBS · © OpenStreetMap</div>
   {/* STAR oval pill, side, lights when live: 💬 text · 🎤 voice */}
   <div style={{position:'absolute',right:10,top:'42%',display:'grid',gap:6,justifyItems:'center',
    background:'#8B5CFF',borderRadius:999,padding:'14px 10px',fontWeight:800,

@@ -7,6 +7,12 @@ import { FreeRoamDepthPanel } from './FreeRoamDepthPanel';
 const TalkingBotsPanel = lazy(() => import('./TalkingBotsPanel'));
 const MessengerPanel = lazy(() => import('./MessengerPanel'));
 const DroneFloorPanel = lazy(() => import('./DroneFloorPanel'));
+// Owner Dec 26: Free-Roam + Drone get the same CesiumJS Earth as
+// World Map (photoreal providers, sky/water, SIM life). Lazy so
+// Cesium stays out of the entry chunk; autoOpen = FREE tier only,
+// ULTRA photoreal still needs Daniel's explicit tap (quota-safe).
+const CesiumGlobe = lazy(() => import('./CesiumGlobe').then((m) => ({ default: m.CesiumGlobe })));
+const RealismProvidersPanel = lazy(() => import('./RealismProvidersPanel').then((m) => ({ default: m.RealismProvidersPanel })));
 import {
   GTADWIY_BUILDINGS,
   GTADWIY_HONESTY,
@@ -242,6 +248,8 @@ export function GtadwiyWorld({ onExit, onNavigate }: { onExit: () => void; onNav
             <div className="mt-4"><Suspense fallback={<div>🗣️ Talking bots loading…</div>}><TalkingBotsPanel context="FREE ROAM" /><MessengerPanel context="FREE ROAM" /></Suspense></div>
             <div className="mt-4"><FreeRoamDepthPanel /></div>
             <div className="mt-4"><CameraProximityPopups /></div>
+            <div className="mt-4"><Suspense fallback={<div>🌐 Free-Roam Earth loading…</div>}><CesiumGlobe surface="FREE-ROAM + DRONE — EARTH" autoOpen height={520} /></Suspense></div>
+            <div className="mt-4"><Suspense fallback={<div>🎬 Realism providers loading…</div>}><RealismProvidersPanel /></Suspense></div>
             <div className="mt-4"><Suspense fallback={<div>🚁 Drone loading…</div>}><DroneFloorPanel /></Suspense></div>
             <div className="mt-4"><NycFreeRoamPanel /></div>
 
