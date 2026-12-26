@@ -923,3 +923,119 @@ export async function handleFredSeries(payload, apiKey, fetchImpl) {
   return envelope(true, "fred", { state: results.length ? "RESULTS" : "NO_DATA", seriesId, connection: "NOT_CONNECTED", results,
     note: "FRED series metadata observation only; NOT_CONNECTED until a dated measured probe. Null = UNKNOWN, never zero." }, null, 200);
 }
+
+/* ---- Dec 26 get-next batch: EIA/RIDB/Congress/CourtListener/USDA/Census ----
+ * Free email-only-or-stop signups, paste boxes already in
+ * src/api-keys.ts with these exact official read-only endpoints.
+ * No key yet: NOT_CONFIGURED, nothing called, NOT_CONNECTED until
+ * signup + key placement + dated measured probe. App box default;
+ * Netlify env NAME read only if Daniel chooses Netlify (one home).
+ * Hard ones skipped to next: YouTube (Google project), AirLabs
+ * (waitlist), GeoNames (username), TwelveData/N2YO/MediaStack/
+ * API-SPORTS/Mapricot/Sparcero/OpenGeocoding/USAJobs/VA (next). */
+export async function handleEiaPrices(payload, apiKey, fetchImpl) {
+  const v = validatePayload("eia", "eia.prices", payload, ["limit"]);
+  if (v.error) return v.error;
+  const limit = limitOf(payload, 10, 20);
+  if (badLimit(limit, 20)) return fail("eia", "INVALID_REQUEST", "limit must be an integer from 1 to 20.", 400);
+  if (!apiKey) return notConfigured("eia", "MTI6_EIA_API_KEY", "EIA");
+  const url = new URL("https://api.eia.gov/v2/petroleum/pri/gnd/data/");
+  url.searchParams.set("frequency", "weekly"); url.searchParams.set("data[0]", "value");
+  url.searchParams.set("length", String(limit)); url.searchParams.set("api_key", apiKey);
+  const result = await callJson("eia", url.toString(), { headers: { Accept: "application/json" } }, fetchImpl, "EIA", "MTI6_EIA_API_KEY");
+  if (result.error) return result.error;
+  if (!Array.isArray(result.data.response?.data)) return fail("eia", "UPSTREAM_ERROR", "EIA returned an unexpected response; no prices are invented.", 502);
+  const results = result.data.response.data.filter(isPlainObject).slice(0, limit).map((r) => ({
+    period: str(r.period), area: str(r.areaName) || str(r.duoarea), product: str(r.productName) || str(r.product),
+    value: num(r.value), units: str(r.units),
+  }));
+  return envelope(true, "eia", { state: results.length ? "RESULTS" : "NO_DATA", connection: "NOT_CONNECTED", results,
+    note: "EIA energy price observation only; NOT_CONNECTED until a dated measured probe. Null = UNKNOWN, never zero." }, null, 200);
+}
+export async function handleRidbFacilities(payload, apiKey, fetchImpl) {
+  const v = validatePayload("ridb", "ridb.facilities", payload, ["limit", "q"]);
+  if (v.error) return v.error;
+  const limit = limitOf(payload, 10, 20);
+  if (badLimit(limit, 20)) return fail("ridb", "INVALID_REQUEST", "limit must be an integer from 1 to 20.", 400);
+  const q = payload.q === undefined ? null : typeof payload.q === "string" ? payload.q.trim() : "";
+  if (q !== null && (q.length < 1 || q.length > 100)) return fail("ridb", "INVALID_REQUEST", "q must be 1 to 100 characters.", 400);
+  if (!apiKey) return notConfigured("ridb", "MTI6_RIDB_API_KEY", "RIDB");
+  const url = new URL("https://ridb.recreation.gov/api/v1/facilities");
+  url.searchParams.set("limit", String(limit)); if (q !== null) url.searchParams.set("query", q);
+  const result = await callJson("ridb", url.toString(), { headers: { Accept: "application/json", apikey: apiKey } }, fetchImpl, "RIDB", "MTI6_RIDB_API_KEY");
+  if (result.error) return result.error;
+  if (!Array.isArray(result.data.RECDATA)) return fail("ridb", "UPSTREAM_ERROR", "RIDB returned an unexpected response; no facilities are invented.", 502);
+  const results = result.data.RECDATA.filter(isPlainObject).slice(0, limit).map((r) => ({
+    name: str(r.FacilityName), type: str(r.FacilityTypeDescription), lat: num(r.FacilityLatitude), lon: num(r.FacilityLongitude),
+  }));
+  return envelope(true, "ridb", { state: results.length ? "RESULTS" : "NO_DATA", total: num(result.data.METADATA?.RESULTS?.TOTAL_COUNT), connection: "NOT_CONNECTED", results,
+    note: "RIDB recreation facility observation only; NOT_CONNECTED until a dated measured probe. Null = UNKNOWN, never zero." }, null, 200);
+}
+export async function handleCongressBills(payload, apiKey, fetchImpl) {
+  const v = validatePayload("congress", "congress.bills", payload, ["limit"]);
+  if (v.error) return v.error;
+  const limit = limitOf(payload, 10, 20);
+  if (badLimit(limit, 20)) return fail("congress", "INVALID_REQUEST", "limit must be an integer from 1 to 20.", 400);
+  if (!apiKey) return notConfigured("congress", "MTI6_CONGRESS_API_KEY", "Congress.gov");
+  const url = new URL("https://api.congress.gov/v3/bill");
+  url.searchParams.set("limit", String(limit)); url.searchParams.set("api_key", apiKey);
+  const result = await callJson("congress", url.toString(), { headers: { Accept: "application/json" } }, fetchImpl, "Congress.gov", "MTI6_CONGRESS_API_KEY");
+  if (result.error) return result.error;
+  if (!Array.isArray(result.data.bills)) return fail("congress", "UPSTREAM_ERROR", "Congress.gov returned an unexpected response; no bills are invented.", 502);
+  const results = result.data.bills.filter(isPlainObject).slice(0, limit).map((r) => ({
+    title: str(r.title), congress: num(r.congress), type: str(r.type), number: str(r.number), url: httpsUrl(r.url),
+  }));
+  return envelope(true, "congress", { state: results.length ? "RESULTS" : "NO_DATA", connection: "NOT_CONNECTED", results,
+    note: "Congress.gov bill observation only; NOT_CONNECTED until a dated measured probe. Null = UNKNOWN, never zero." }, null, 200);
+}
+export async function handleCourtListenerSearch(payload, apiKey, fetchImpl) {
+  const v = validatePayload("courtlistener", "courtlistener.search", payload, ["q", "limit"]);
+  if (v.error) return v.error;
+  const q = typeof payload.q === "string" ? payload.q.trim() : "";
+  if (q.length < 1 || q.length > 200) return fail("courtlistener", "INVALID_REQUEST", "q must be 1 to 200 characters.", 400);
+  const limit = limitOf(payload, 10, 20);
+  if (badLimit(limit, 20)) return fail("courtlistener", "INVALID_REQUEST", "limit must be an integer from 1 to 20.", 400);
+  if (!apiKey) return notConfigured("courtlistener", "MTI6_COURTLISTENER_API_KEY", "CourtListener");
+  const url = new URL("https://www.courtlistener.com/api/rest/v4/search/");
+  url.searchParams.set("q", q); url.searchParams.set("page_size", String(limit));
+  const result = await callJson("courtlistener", url.toString(), { headers: { Accept: "application/json", Authorization: "Token " + apiKey } }, fetchImpl, "CourtListener", "MTI6_COURTLISTENER_API_KEY");
+  if (result.error) return result.error;
+  if (!Array.isArray(result.data.results)) return fail("courtlistener", "UPSTREAM_ERROR", "CourtListener returned an unexpected response; no cases are invented.", 502);
+  const results = result.data.results.filter(isPlainObject).slice(0, limit).map((r) => ({
+    caseName: str(r.caseName), court: str(r.court), dateFiled: str(r.dateFiled),
+  }));
+  return envelope(true, "courtlistener", { state: results.length ? "RESULTS" : "NO_DATA", total: num(result.data.count), connection: "NOT_CONNECTED", results,
+    note: "CourtListener public case search observation only; NOT_CONNECTED until a dated measured probe. Null = UNKNOWN, never zero." }, null, 200);
+}
+export async function handleUsdaCounts(payload, apiKey, fetchImpl) {
+  const v = validatePayload("usda", "usda.counts", payload, ["commodity", "year"]);
+  if (v.error) return v.error;
+  const commodity = typeof payload.commodity === "string" ? payload.commodity.trim().toUpperCase() : "";
+  if (!/^[A-Z][A-Z ]{0,39}$/.test(commodity)) return fail("usda", "INVALID_REQUEST", "commodity must be a USDA commodity name (e.g. CORN).", 400);
+  const year = payload.year === undefined ? 2024 : payload.year;
+  if (!isIntInRange(year, 1900, 2100)) return fail("usda", "INVALID_REQUEST", "year must be an integer from 1900 to 2100.", 400);
+  if (!apiKey) return notConfigured("usda", "MTI6_USDA_QUICKSTATS_API_KEY", "USDA QuickStats");
+  const url = new URL("https://quickstats.nass.usda.gov/api/get_counts/");
+  url.searchParams.set("key", apiKey); url.searchParams.set("commodity_desc", commodity); url.searchParams.set("year", String(year));
+  const result = await callJson("usda", url.toString(), { headers: { Accept: "application/json" } }, fetchImpl, "USDA QuickStats", "MTI6_USDA_QUICKSTATS_API_KEY");
+  if (result.error) return result.error;
+  if (typeof result.data.count !== "number") return fail("usda", "UPSTREAM_ERROR", "USDA QuickStats returned an unexpected response; no count is invented.", 502);
+  return envelope(true, "usda", { state: "RESULTS", commodity, year, count: num(result.data.count), connection: "NOT_CONNECTED", results: [{ commodity, year, count: num(result.data.count) }],
+    note: "USDA QuickStats record-count observation only; NOT_CONNECTED until a dated measured probe. Null = UNKNOWN, never zero." }, null, 200);
+}
+export async function handleCensusPopulation(payload, apiKey, fetchImpl) {
+  const v = validatePayload("census", "census.population", payload, ["state"]);
+  if (v.error) return v.error;
+  const state = typeof payload.state === "string" ? payload.state.trim() : "";
+  if (!/^\d{2}$/.test(state)) return fail("census", "INVALID_REQUEST", "state must be a 2-digit Census state FIPS code (e.g. 36).", 400);
+  if (!apiKey) return notConfigured("census", "MTI6_CENSUS_API_KEY", "Census ACS");
+  const url = new URL("https://api.census.gov/data/2023/acs/acs5");
+  url.searchParams.set("get", "NAME,B01003_001E"); url.searchParams.set("for", "state:" + state); url.searchParams.set("key", apiKey);
+  const result = await callJson("census", url.toString(), { headers: { Accept: "application/json" } }, fetchImpl, "Census ACS", "MTI6_CENSUS_API_KEY");
+  if (result.error) return result.error;
+  if (!Array.isArray(result.data) || !Array.isArray(result.data[1])) return fail("census", "UPSTREAM_ERROR", "Census ACS returned an unexpected response; no population is invented.", 502);
+  const row = result.data[1];
+  const results = [{ name: str(row[0]), population: numStr(row[1]), stateFips: str(row[2]) }];
+  return envelope(true, "census", { state: "RESULTS", connection: "NOT_CONNECTED", results,
+    note: "Census ACS 2023 5-year population observation only (dated survey, never live); NOT_CONNECTED until a dated measured probe. Null = UNKNOWN, never zero." }, null, 200);
+}

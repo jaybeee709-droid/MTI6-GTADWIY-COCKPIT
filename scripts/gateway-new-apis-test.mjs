@@ -19,7 +19,8 @@ import {
   handleAlphaVantageQuote, handleFinnhubQuote, handleSerpApiSearch,
   handleGuardianSearch, handleCesiumStatus, handleCesiumToken, handleEdenAiModels, handleOllamaModels,
   handleNytTopStories, handleOpenChargeMapPoi, handleNrelStations, handleNpsParks,
-  handleGNewsTopHeadlines, handleFredSeries, GROQ_MODELS,
+  handleGNewsTopHeadlines, handleFredSeries, handleEiaPrices, handleRidbFacilities,
+  handleCongressBills, handleCourtListenerSearch, handleUsdaCounts, handleCensusPopulation, GROQ_MODELS,
 } from '../netlify/functions/mti6-proxy-newapis.mjs';
 
 const { check, report } = makeChecks('Gateway new APIs');
@@ -501,5 +502,41 @@ const fred = await body(await handleFredSeries({ seriesId: 'gdp' }, 'test-key',
 check('fred normalized', fred.status === 200 && fred.json.data.results[0].id === 'GDP');
 const fredBadShape = await body(await handleFredSeries({ seriesId: 'GDP' }, 'test-key', jsonFetch({ nope: [] }, null)));
 check('fred malformed 200 -> UPSTREAM_ERROR, nothing invented', fredBadShape.status === 502);
+
+/* --- Dec 26 get-next batch: EIA/RIDB/Congress/CourtListener/USDA/Census --- */
+const getNextNoKey = [
+  ['eia', handleEiaPrices({}, null, countingFetch), 'MTI6_EIA_API_KEY'],
+  ['ridb', handleRidbFacilities({}, null, countingFetch), 'MTI6_RIDB_API_KEY'],
+  ['congress', handleCongressBills({}, null, countingFetch), 'MTI6_CONGRESS_API_KEY'],
+  ['courtlistener', handleCourtListenerSearch({ q: 'contract' }, null, countingFetch), 'MTI6_COURTLISTENER_API_KEY'],
+  ['usda', handleUsdaCounts({ commodity: 'CORN' }, null, countingFetch), 'MTI6_USDA_QUICKSTATS_API_KEY'],
+  ['census', handleCensusPopulation({ state: '36' }, null, countingFetch), 'MTI6_CENSUS_API_KEY'],
+];
+for (const [name, pending, envName] of getNextNoKey) {
+  const r = await body(await pending);
+  check(`${name} no key -> 503 NOT_CONFIGURED naming ${envName}`,
+    r.status === 503 && r.json.error.code === 'NOT_CONFIGURED' && r.json.error.message.includes(envName));
+}
+const eia = await body(await handleEiaPrices({}, 'test-key',
+  jsonFetch({ response: { data: [{ period: '2026-12-22', areaName: 'New York', productName: 'Regular Gasoline', value: 3.1, units: '$/gal' }] } }, null)));
+check('eia normalized, NOT_CONNECTED', eia.status === 200 && eia.json.data.results[0].value === 3.1 && eia.json.data.connection === 'NOT_CONNECTED');
+const ridbCap = {};
+const ridb = await body(await handleRidbFacilities({}, 'test-key',
+  jsonFetch({ METADATA: { RESULTS: { TOTAL_COUNT: 1 } }, RECDATA: [{ FacilityName: 'Camp', FacilityTypeDescription: 'Campground', FacilityLatitude: 40.8, FacilityLongitude: -73.8 }] }, ridbCap)));
+check('ridb normalized, key in header not url', ridb.status === 200 && ridb.json.data.results[0].name === 'Camp' && ridbCap.init.headers.apikey === 'test-key' && !ridbCap.url.includes('test-key'));
+const congress = await body(await handleCongressBills({}, 'test-key',
+  jsonFetch({ bills: [{ title: 'Bill', congress: 119, type: 'HR', number: '1', url: 'https://api.congress.gov/v3/bill/119/hr/1' }] }, null)));
+check('congress normalized', congress.status === 200 && congress.json.data.results[0].congress === 119);
+const courtCap = {};
+const court = await body(await handleCourtListenerSearch({ q: 'contract' }, 'test-key',
+  jsonFetch({ count: 1, results: [{ caseName: 'A v B', court: 'ca2', dateFiled: '2026-01-01' }] }, courtCap)));
+check('courtlistener normalized, token header', court.status === 200 && court.json.data.results[0].caseName === 'A v B' && courtCap.init.headers.Authorization === 'Token test-key');
+const usda = await body(await handleUsdaCounts({ commodity: 'corn', year: 2024 }, 'test-key', jsonFetch({ count: 42 }, null)));
+check('usda normalized', usda.status === 200 && usda.json.data.count === 42 && usda.json.data.results[0].commodity === 'CORN');
+const census = await body(await handleCensusPopulation({ state: '36' }, 'test-key',
+  jsonFetch([['NAME', 'B01003_001E', 'state'], ['New York', '19500000', '36']], null)));
+check('census normalized dated population', census.status === 200 && census.json.data.results[0].population === 19500000);
+const censusBad = await body(await handleCensusPopulation({ state: 'NY' }, 'k', countingFetch));
+check('census bad state refused 400', censusBad.status === 400);
 
 report();

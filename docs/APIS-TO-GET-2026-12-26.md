@@ -92,8 +92,13 @@ Helius/Alchemy (solana/onchain), CoinGecko, NASA FIRMS (APOD key is
 separate). Skipped this batch (next, skip-hard rule): NASA APOD
 (family split), YouTube (Google project/restrict), Mapricot,
 Sparcero, GeoNames (username), TwelveData, AirLabs (waitlist),
-EIA, RIDB, OpenGeocoding, API-SPORTS, N2YO, MediaStack, USDA,
-Census, USAJobs, CourtListener, Congress.gov, VA.
+OpenGeocoding, API-SPORTS, N2YO, MediaStack, USAJobs, VA.
+Gateway legs wired Dec 26 get-next (leg ready, key TO GET,
+NOT_CONNECTED): EIA, RIDB, Congress.gov, CourtListener, USDA
+QuickStats, Census ACS — app box default, Netlify env NAMEs
+MTI6_EIA_API_KEY / MTI6_RIDB_API_KEY / MTI6_CONGRESS_API_KEY /
+MTI6_COURTLISTENER_API_KEY / MTI6_USDA_QUICKSTATS_API_KEY /
+MTI6_CENSUS_API_KEY only if Netlify placement is chosen.
 ## Resource-registry taps also queued
 FRED, USDA QuickStats, Census ACS, USAJobs, CourtListener, Congress.gov,
 VA Lighthouse — email-only gate at signup, paste boxes added Dec 26.

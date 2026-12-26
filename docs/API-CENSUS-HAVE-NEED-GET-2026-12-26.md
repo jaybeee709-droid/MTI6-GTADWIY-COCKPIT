@@ -1,8 +1,8 @@
 # API census — have / need / get (Dec 26, 2026)
 
 Derived from code, not hand-counted: `src/api-full-hookup-matrix.ts`
-(92 hookup rows), `src/gateway-action-census.ts` (93 gateway actions /
-53 families), `src/api-acquisition-registry.ts` + `src/api-keys.ts`
+(98 hookup rows), `src/gateway-action-census.ts` (99 gateway actions /
+59 families), `src/api-acquisition-registry.ts` + `src/api-keys.ts`
 (33 paste boxes, signup order 33). No key values anywhere. Execution
 DISABLED. KEY_STORED is not connected.
 
@@ -43,7 +43,7 @@ app box default (NREL app first), Netlify env NAME only if Daniel
 chooses Netlify — one home per key. NOT_CONNECTED until email-only
 signup + key placement + dated measured probe; 429 hard stop.
 Counts (integrated with Cesium finish): actions 86->93, families 47->53, matrix rows 86->92,
-NOT_CONNECTED 41 + LOCAL_ONLY 10 (local rows no longer flattened), paste boxes still 33. See docs/PROPER-CONNECTION-CENSUS-2026-12-26.md.
+NOT_CONNECTED 47 + LOCAL_ONLY 10 (local rows no longer flattened), paste boxes still 33. See docs/PROPER-CONNECTION-CENSUS-2026-12-26.md.
 
 ## NEED — wired, waiting on a tap or a test
 
@@ -66,6 +66,27 @@ N2YO, GNews, MediaStack, plus Dec 26 additions FRED, USDA
 QuickStats, Census ACS, USAJobs, CourtListener, Congress.gov,
 VA Lighthouse. AISStream removed: shutting down Dec 31, 2026,
 DO NOT GET — Digitraffic AIS (keyless) is the ship leg.
-NOT_CONNECTED 41 matrix rows include these queued signups plus
+NOT_CONNECTED 47 matrix rows include these queued signups plus
 gated/orphan seams (browser live-fetch, socket, uphold, tailscale,
 newsapi/dune deliberately not wired). Card/ID/phone ask = stop, skip.
+
+## WIRED Dec 26 get-next batch — leg ready, no key yet (NOT_CONNECTED)
+
+EIA `eia.prices` (MTI6_EIA_API_KEY), RIDB `ridb.facilities`
+(MTI6_RIDB_API_KEY), Congress.gov `congress.bills`
+(MTI6_CONGRESS_API_KEY), CourtListener `courtlistener.search`
+(MTI6_COURTLISTENER_API_KEY), USDA QuickStats `usda.counts`
+(MTI6_USDA_QUICKSTATS_API_KEY), Census ACS `census.population`
+(MTI6_CENSUS_API_KEY): read-only gateway legs + guard tiers +
+probes wired; paste boxes already in Settings; endpoints from
+src/api-keys.ts TEST LIVE definitions. App box default, Netlify
+env NAME only if Daniel chooses Netlify — one home per key.
+NOT_CONNECTED until email-only signup + key placement + dated
+measured probe; 429 hard stop. Counts: actions 93->99, families
+53->59, matrix rows 92->98, NOT_CONNECTED 41->47, paste boxes 33.
+Skipped hard to next: YouTube (Google project/restrict), AirLabs
+(waitlist), GeoNames (username), TwelveData, N2YO, MediaStack,
+API-SPORTS, Mapricot, Sparcero, OpenGeocoding, USAJobs, VA
+Lighthouse, NASA APOD (family split). Browser signups are the
+parent browser's job: email-only-or-skip, abort card/phone/human,
+key to app paste box or Netlify secret NAME, never chat.

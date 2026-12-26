@@ -4,8 +4,8 @@ Owner direction: every function/provider hookup put together the way
 it is supposed to be, every hookup from one provider, hooked up all
 the way for proper connection. Source of truth in code:
 `src/proper-connection-census.ts`, derived from the 92-row
-`src/api-full-hookup-matrix.ts`, 93 gateway actions / 53 families,
-62 function-master rows, 53 probe definitions, 30 hookup types.
+`src/api-full-hookup-matrix.ts`, 99 gateway actions / 59 families,
+62 function-master rows, 59 probe definitions, 30 hookup types.
 Visible in Settings → Function Hooks → "Every provider — proper
 connection path" (search + state filter, big text).
 
@@ -21,7 +21,7 @@ Execution DISABLED. 429 is a hard stop. DeepSeek excluded.
 ## Counts (sum to 92)
 
 By status: RECORDED_LIVE 19 · KEY_STORED 8 · CONFIGURED_UNTESTED 14 ·
-LOCAL_ONLY 10 · NOT_CONNECTED 41.
+LOCAL_ONLY 10 · NOT_CONNECTED 47.
 
 By plain verdict: worked before, recheck owed 19 · key stored, test
 next 8 · wired, not tested 14 · on this device only 10 · seam ready,
@@ -44,7 +44,7 @@ GRAPHQL 3 · SSE 2 · WEBHOOK 3 · SOCKET 1.
 - LOCAL_ONLY ten were being flattened to NOT_CONNECTED; they are now
   counted honestly as on-device only.
 - Memory gateway family guard-tiered (status=status;
-  load/save/clear=owner): all 93 gateway actions now have a guard
+  load/save/clear=owner): all 99 gateway actions now have a guard
   tier, no untiered gap.
 - One-home placement in Settings paste boxes: Guardian, OpenAQ,
   CoinGecko, YouTube, Helius, Alchemy are Netlify-home — Settings
@@ -73,8 +73,8 @@ load, wireless-free sensitive activation.
 
 ## Still not connected — honest remainder
 
-41 NOT_CONNECTED + 14 wired-untested rows are seams/candidates, not
-connections. 47 of 92 rows have no safe probe definition yet (writes,
+47 NOT_CONNECTED + 14 wired-untested rows are seams/candidates, not
+connections. 47 of 98 rows have no safe probe definition yet (writes,
 status-only, and gated legs must not be probed as reads). A row only
 becomes connected after its named next step plus a dated measured
 test. KEY STORED → BACKEND CONFIGURED → CONNECTION TESTED →

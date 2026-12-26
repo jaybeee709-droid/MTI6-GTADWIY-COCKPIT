@@ -18,15 +18,15 @@ const byId = new Map(rows.map((r) => [r.id, r]));
 
 check('validator clean', m.properConnectionProblems().length === 0,
   m.properConnectionProblems().join('; '));
-check('92 rows; verdicts sum to total',
-  counts.total === 92
-  && Object.values(counts.byVerdict).reduce((a, b) => a + b, 0) === 92,
+check('98 rows; verdicts sum to total',
+  counts.total === 98
+  && Object.values(counts.byVerdict).reduce((a, b) => a + b, 0) === 98,
   JSON.stringify(counts.byVerdict));
-check('statuses: 19 recorded / 8 key-stored / 14 wired-untested / 10 local / 41 not-connected',
+check('statuses: 19 recorded / 8 key-stored / 14 wired-untested / 10 local / 47 not-connected',
   counts.byStatus.RECORDED_LIVE === 19 && counts.byStatus.KEY_STORED === 8
   && counts.byStatus.CONFIGURED_UNTESTED === 14
   && counts.byStatus.LOCAL_ONLY === 10
-  && counts.byStatus.NOT_CONNECTED === 41,
+  && counts.byStatus.NOT_CONNECTED === 47,
   JSON.stringify(counts.byStatus));
 check('Alpha Vantage recorded-live (Dec 26 re-verified), not key-stored',
   byId.get('gateway.alphavantage').verdict === 'MEASURED_BEFORE_RECHECK');
@@ -49,13 +49,13 @@ check('one key home: app-box defaults vs Netlify env names',
   && byId.get('gateway.nrel').keyHome === 'APP_BOX_OR_NETLIFY_ONE_HOME'
   && byId.get('gateway.guardian').keyHome === 'NETLIFY_ENV_NAMES'
   && byId.get('gateway.openaq').keyHome === 'NETLIFY_ENV_NAMES');
-check('every gateway row guard-tiered; 93 gateway actions covered',
+check('every gateway row guard-tiered; 99 gateway actions covered',
   rows.filter((r) => r.gatewayActions.length)
     .every((r) => r.guard === 'TIERED')
-  && counts.gatewayActions === 93);
+  && counts.gatewayActions === 99);
 check('probe definitions counted honestly (with + without = total)',
-  counts.rowsWithProbe + counts.rowsWithoutProbe === 92
-  && counts.probeDefinitions === 53);
+  counts.rowsWithProbe + counts.rowsWithoutProbe === 98
+  && counts.probeDefinitions === 59);
 check('no live claim, execution DISABLED, cannot execute',
   rows.every((r) => r.liveClaim === false && r.execution === 'DISABLED')
   && m.properConnectionCanExecute() === false);
