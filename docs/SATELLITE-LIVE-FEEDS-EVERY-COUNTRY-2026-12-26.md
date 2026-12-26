@@ -15,8 +15,8 @@ any provider connect by?
   GOES-West (Pacific/W Americas) · GOES-East (Americas) · Meteosat 0°
   (Europe/Africa/Atlantic) · Meteosat IODC (Indian Ocean/Middle East) ·
   Himawari (Asia/Pacific). `geoSectorForLongitude()` picks the sector.
-- Census: **62 providers** — 7 wired free · 2 key stored not connected
-  (Cesium, Mapbox) · 31 not connected · 13 paid skip · 8 park/verify ·
+- Census: **66 providers** — 7 wired free · 2 key stored not connected
+  (Cesium, Mapbox) · 35 not connected · 13 paid skip · 8 park/verify ·
   1 dead (AISStream, shutting down 2026-12-31, DO NOT GET).
 - Hookup types: **30** — 9 present seam · 15 partial · 6 missing/gated.
   A present seam is not a connection.
@@ -48,8 +48,9 @@ allowlist · device permission (owner tap) · agency approval.
 ## Get-next order (free, email-only-or-skip, skip hard → next)
 
 1. Keyless, wire + dated test: GOES-West/Himawari GIBS sector layers,
-   EUMETView Meteosat WMS, Planetary Computer STAC, Earth Search STAC,
-   INPE STAC, SatNOGS, RainViewer, GTFS-RT, official YouTube embeds.
+   EUMETView Meteosat WMS, GK-2A/JPSS public S3, CoastWatch ERDDAP,
+   DSCOVR EPIC, Planetary Computer/Earth Search/INPE STAC, SatNOGS,
+   RainViewer, GTFS-RT, official YouTube embeds.
 2. Free accounts, no card, keys to Netlify `MTI6_*` names in census:
    Copernicus CDSE, NASA Earthdata, USGS, EUMETSAT, JAXA G-Portal,
    ISRO Bhoonidhi, CSA EODMS, Space-Track, N2YO, Windy Webcams.
