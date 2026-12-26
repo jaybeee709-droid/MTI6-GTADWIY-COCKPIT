@@ -53,6 +53,8 @@ import { GlobeXPanel } from './GlobeXPanel';
 import { MeaningStarsLayer } from './MeaningStarsLayer';
 import { GlobeViewModeOrb } from './GlobeViewModeOrb';
 import { FreeRoamToggle } from './FreeRoamToggle';
+import { WorldMapEdgeControls } from './WorldMapEdgeControls';
+import { loadWorldMapPrefs, saveWorldMapPrefs, type WorldMapEdgePrefs, type WorldMapLayerId, type WorldMapViewId } from '../world-map-fullscreen';
 import type { InfraMeasuredCounts } from '../globe-infrastructure';
 import { globeBaseLabel, globeRowsLabel } from '../globe-data-honesty';
 import { loadAssignments } from '../principal-assignments';
@@ -522,6 +524,46 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
     () => typeof window === 'undefined' || typeof window.matchMedia !== 'function'
       || !window.matchMedia('(max-width: 639px)').matches);
   const [earthOpen, setEarthOpen] = useState(true);
+  // Full-screen display design (owner Dec 26): VIEW / LAYERS edge
+  // selectors + one-tap clean map. Prefs persist on-device;
+  // cleanMap hides every optional toggle (top bar + STAR orb are
+  // app-shell and stay). Views/layers map onto existing seams.
+  const [mapPrefs, setMapPrefs] = useState<WorldMapEdgePrefs>(() => loadWorldMapPrefs());
+  const [mapViewId, setMapViewId] = useState<WorldMapViewId>(() => loadWorldMapPrefs().defaultView);
+  const cleanMap = mapPrefs.cleanMap;
+  const applyMapView = (id: WorldMapViewId) => {
+    setMapViewId(id);
+    if (id === 'flat') { setEarthOpen(false); setViewSel({ base: 'floor', terrain: 'off' }); }
+    else if (id === 'satellite') { setEarthOpen(false); setViewSel({ base: 'satellite' }); }
+    else if (id === 'streets') { setEarthOpen(false); setViewSel({ base: 'streets' }); }
+    else if (id === 'terrain') { setEarthOpen(false); setViewSel({ base: 'streets', terrain: 'hillshade' }); }
+    else if (id === 'globe-3d' || id === 'city-3d') setEarthOpen(true);
+    else if (id === 'command') { setEarthOpen(false); setViewSel({ base: 'floor', terrain: 'off', night: false }); }
+    else if (id === 'markets') { applyLens('crypto'); setSphereOpen(true); }
+    else if (id === 'weather') { setViewSel({ weather: true }); void queryWeather(); }
+    else if (id === 'live-activity') setViewSel({ flights: true, cameras: true, streams: true });
+    else if (id === 'free-roam' || id === 'drone') onSelectWorld?.('gtadwiy');
+    // traffic is NOT_CONNECTED in the registry — never applied.
+  };
+  const mapLayerOn = (id: WorldMapLayerId): boolean =>
+    id === 'aircraft' ? viewSel.flights
+    : id === 'trains' || id === 'buses' ? transitOn
+    : id === 'cameras' ? viewSel.cameras
+    : id === 'weather' ? viewSel.weather
+    : id === 'businesses' || id === 'poi' ? viewSel.places
+    : id === 'markets' ? cryptoOn
+    : id === 'opportunities' ? activeLayers.includes('opportunities')
+    : false;
+  const toggleMapLayer = (id: WorldMapLayerId) => {
+    if (id === 'aircraft') setViewSel({ flights: !viewSel.flights });
+    else if (id === 'trains' || id === 'buses') toggleLayer('transit');
+    else if (id === 'cameras') setViewSel({ cameras: !viewSel.cameras });
+    else if (id === 'weather') setViewSel({ weather: !viewSel.weather });
+    else if (id === 'businesses' || id === 'poi') setViewSel({ places: !viewSel.places });
+    else if (id === 'markets') toggleLayer('crypto');
+    else if (id === 'opportunities') toggleLayer('opportunities');
+    // always-on + NOT_CONNECTED rows are disabled in the selector.
+  };
   useEffect(() => {
     const html = document.documentElement;
     const prev = {
@@ -621,7 +663,7 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
       {/* Earth centrepiece (z-45: above edge tabs z-40 so menus/panels
           never cover the map, below dropdown menus z-50; owner
           Dec 25 screenshot proof). Flat map stays underneath. */}
-      {!talkOpen && earthOpen && (
+      {!talkOpen && !cleanMap && earthOpen && (
         <div role="region" aria-label="World map Earth" style={{
           position: 'absolute', left: '50%', top: '54%', transform: 'translate(-50%,-50%)',
           width: 'min(96vw,760px)', maxHeight: '62dvh', overflow: 'auto', zIndex: 45,
@@ -637,7 +679,7 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
           </React.Suspense>
         </div>
       )}
-      {!talkOpen && !earthOpen && (
+      {!talkOpen && !cleanMap && !earthOpen && (
         <button type="button" onClick={() => setEarthOpen(true)}
           style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)', zIndex: 45,
             bottom: 'calc(4rem + env(safe-area-inset-bottom))', minHeight: 56,
@@ -645,6 +687,18 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
           🌐 OPEN EARTH
         </button>
       )}
+      {!talkOpen && (
+        <WorldMapEdgeControls
+          prefs={mapPrefs}
+          onPrefs={(next) => setMapPrefs(saveWorldMapPrefs(next))}
+          currentView={mapViewId}
+          onApplyView={applyMapView}
+          layerOn={mapLayerOn}
+          onToggleLayer={toggleMapLayer}
+          onOpenSettings={() => onSelectWorld?.('settings')}
+        />
+      )}
+      {!cleanMap && (<>
       <PlanetaryControlCenter
         onSelectWorld={(w) => onSelectWorld?.(w)}
         alerts={recordedAlerts.map((a) => ({ id: a.id, category: 'security' as const, title: a.title, state: a.state, verifiedActive: isCanonicalRedAlert(a) }))}
@@ -713,22 +767,23 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
           onBubbles={setBubblesOn} confirmedActiveAlert={redAlerts.length > 0}
         />
       )}
+      </>)}
       {talkOpen && <BotTalkFullScreen onClose={closeTalk} />}
-      {edges.top && (
+      {!cleanMap && edges.top && (
         <div className="absolute inset-x-2 top-11 z-30 max-h-[68dvh] space-y-3 overflow-y-auto rounded-xl border border-[#00B7FF]/30 bg-[#050505]/95 p-3 backdrop-blur">
           <GlobeHeader ctx={ctx} />
           <GlobeMapColumnHead ctx={ctx} />
           <GlobeMapViewBar ctx={ctx} />
         </div>
       )}
-      {edges.left && (
+      {!cleanMap && edges.left && (
         <div className="absolute bottom-11 left-11 top-11 z-30 w-[min(340px,calc(100vw-3.5rem))] space-y-4 overflow-y-auto rounded-xl border border-[#00B7FF]/30 bg-[#050505]/95 p-3 backdrop-blur">
           <GlobeStatusCard ctx={ctx} />
           <GlobeProviderContracts ctx={ctx} />
           <GlobeGoToPlace ctx={ctx} />
         </div>
       )}
-      {edges.right && (
+      {!cleanMap && edges.right && (
         <div className="absolute bottom-11 right-11 top-11 z-30 w-[min(340px,calc(100vw-3.5rem))] space-y-4 overflow-y-auto rounded-xl border border-[#00B7FF]/30 bg-[#050505]/95 p-3 backdrop-blur">
           <GlobePlaceIntel ctx={ctx} />
           <GlobeWeatherCard ctx={ctx} />
@@ -738,7 +793,7 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
           <GlobeActivityCard ctx={ctx} />
         </div>
       )}
-      {edges.bottom && (
+      {!cleanMap && edges.bottom && (
         <div className="absolute inset-x-2 bottom-11 z-30 max-h-[68dvh] space-y-3 overflow-y-auto rounded-xl border border-[#00B7FF]/30 bg-[#050505]/95 p-3 backdrop-blur">
           <GlobeTiltBar ctx={ctx} />
           <GlobeCoverageBar ctx={ctx} />
