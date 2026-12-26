@@ -144,7 +144,12 @@ export const CesiumGlobe:React.FC<{surface:string;autoOpen?:boolean;height?:numb
    <button aria-pressed={anim} style={chip(anim)} onClick={()=>{setAnim(!anim);g.current?.setAnimation(!anim);}}>🎬 ANIM {anim?'ON':'OFF'}</button>
    <button style={{...chip(false),minHeight:64,fontSize:17}} onClick={weatherSky}>🌦 WEATHER SKY</button>
   </div>
-  <RealityBubblePanel onPick={(p)=>void pickBubble(p)}/>
+  <RealityBubblePanel onPick={(p)=>void pickBubble(p)}
+   onSize={(scale,profile)=>{/* Slider: live resize only —
+     never reloads tier/token/Google (quota-safe). */
+    if(g.current){const plan=g.current.applyBubble(profile,bubbleSurface());
+     setMsg(`💠 Bubble ${Math.round(scale*100)}% · ${plan.label}`);}
+    else setMsg(`💠 Bubble size ${Math.round(scale*100)}% saved — tap OPEN 3D GLOBE`);}}/>
   <div aria-live="polite" style={{fontSize:15}}>{msg} · {GLOBE_BOTS.length} bots · {NPC_COUNT} people SIM · {ANIMAL_COUNT} animals SIM · {VEHICLE_COUNT} vehicles SIM · sky/water local · NASA GIBS · © OpenStreetMap</div>
   <div aria-live="polite" style={{fontSize:15}}>{sky}</div>
   {/* STAR oval pill, side, lights when live: 💬 text · 🎤 voice */}

@@ -5,9 +5,10 @@
  * every profile to this device before it renders. */
 import React, { useState } from 'react';
 import {
-  BUILTIN_PROFILES, BUBBLE_ZONES, createCustomProfile, deleteProfile,
+  BUILTIN_PROFILES, BUBBLE_SIZE_MAX, BUBBLE_SIZE_MIN, BUBBLE_ZONES,
+  bubbleSizeLabel, createCustomProfile, deleteProfile,
   duplicateProfile, guardianClamp, loadBubblePrefs, profileById,
-  renameProfile, setActiveProfile, setDefaultProfile,
+  renameProfile, setActiveProfile, setBubbleSizeScale, setDefaultProfile,
   settingsFromInstruction, type BubblePrefs, type BubbleProfile,
 } from '../reality-bubble';
 
@@ -21,7 +22,9 @@ const inp: React.CSSProperties = { minHeight: 56, fontSize: 16, flex: 1, borderR
 
 export const RealityBubblePanel: React.FC<{
   onPick: (profile: BubbleProfile) => void;
-}> = ({ onPick }) => {
+  /** Live slider apply — must NOT reload tiers/tokens. */
+  onSize?: (scale: number, profile: BubbleProfile) => void;
+}> = ({ onPick, onSize }) => {
   const [open, setOpen] = useState(false);
   const [prefs, setPrefs] = useState<BubblePrefs>(loadBubblePrefs);
   const [name, setName] = useState('');
@@ -29,6 +32,10 @@ export const RealityBubblePanel: React.FC<{
   const [note, setNote] = useState('');
   const active = profileById(prefs, prefs.activeId);
   const guard = guardianClamp(active.settings);
+  const slide = (scale: number) => {
+    const next = setBubbleSizeScale(prefs, scale);
+    setPrefs(next); onSize?.(next.sizeScale, active);
+  };
   const pick = (p: BubbleProfile) => {
     setPrefs(setActiveProfile(prefs, p.id)); onPick(p); setOpen(false);
   };
@@ -57,6 +64,29 @@ export const RealityBubblePanel: React.FC<{
         <span style={{ fontSize: 14 }}>
           {BUBBLE_ZONES.slice(0, 3).map((z) => z.label).join(' → ')} → 🌐 Beyond
         </span>
+      </div>
+      {/* Bubble size slider (owner Dec 26): slide big/small
+          around drone or character. Always visible, big touch
+          target, live-applies, saved on-device. Bigger bubble
+          = more detail area + more data; smaller = less. */}
+      <div style={{ display: 'grid', gap: 4 }}>
+        <label htmlFor="bubble-size" style={{ fontSize: 16, fontWeight: 700 }}>
+          💠 BUBBLE SIZE around drone / character: {bubbleSizeLabel(prefs.sizeScale)}
+          {' '}· ~{Math.round(guard.settings.innerRadiusM * prefs.sizeScale)}m
+        </label>
+        <div style={row}>
+          <span aria-hidden style={{ fontSize: 15 }}>◍ Small</span>
+          <input id="bubble-size" type="range"
+            aria-label="Bubble size around drone or character"
+            min={BUBBLE_SIZE_MIN * 100} max={BUBBLE_SIZE_MAX * 100} step={5}
+            value={Math.round(prefs.sizeScale * 100)}
+            onChange={(e) => slide(Number(e.target.value) / 100)}
+            style={{ flex: 1, minHeight: 56, height: 56, accentColor: '#00B7FF',
+              cursor: 'pointer' }} />
+          <span aria-hidden style={{ fontSize: 15 }}>⬤ Big</span>
+          <button style={small} aria-label="Reset bubble size to 100 percent"
+            onClick={() => slide(1)}>100%</button>
+        </div>
       </div>
       {open && (
         <div role="listbox" aria-label="Quality profiles"

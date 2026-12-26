@@ -53,3 +53,15 @@ Code: `src/reality-bubble.ts`, `src/worlds/RealityBubblePanel.tsx`,
 viewer `applyBubble` in `src/cesium-viewer.ts`, wired in
 `src/worlds/CesiumGlobe.tsx`. Test: `scripts/reality-bubble-test.mjs`.
 Rendered Galaxy/tablet proof + hosted CI: UNMEASURED until checked.
+
+## Bubble size slider (owner Dec 26)
+💠 **BUBBLE SIZE** slide bar sits under 💎 QUALITY on every Cesium
+Earth surface, always visible: slide **◍ Small ↔ ⬤ Big** to make
+the high-detail bubble around the drone / character **25%–300%**
+of the profile size (100% reset button). It live-applies while
+sliding, saves on-device (`mti6.reality-bubble.v1` `sizeScale`),
+and shows the approximate inner radius in metres. Bigger bubble =
+more detail area and more tile data/cache; smaller = less data.
+Sliding never reloads a tier, token, or Google tiles (quota-safe);
+Guardian device caps still clamp the base profile, and source
+detail remains the limit — no fake 8K.

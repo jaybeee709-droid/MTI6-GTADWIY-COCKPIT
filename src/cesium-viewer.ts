@@ -32,7 +32,7 @@ import {CANONICAL_TRIBE,APPROVED_ANGELS} from './principal-registry';
 import {loadEarth,saveEarth} from './ultra-hd-earth';
 import {poseAt,strollAt} from './bot-animation';
 import {planTileSections,type GraphicsTier,type SectionPlan} from './world-tile-sections';
-import {planBubble,type BubblePlan,type BubbleProfile,type BubbleSurface} from './reality-bubble';
+import {loadBubblePrefs,planBubble,type BubblePlan,type BubbleProfile,type BubbleSurface} from './reality-bubble';
 export {BUBBLE_ZONES,BUILTIN_PROFILES} from './reality-bubble';
 import {paintCesiumWeatherSky,type WeatherSkyPaintHandle,type WeatherSkyPaintPlan} from './weather-sky-paint';
 export {fetchWeatherSky,planWeatherSky,WEATHER_SKY_NOT_CONNECTED_LABEL,type WeatherSkyPaintPlan} from './weather-sky-paint';
@@ -84,9 +84,12 @@ export async function mountCesium(el:HTMLElement,lat:number,lng:number):Promise<
   viewer.scene.requestRender();};
  const adaptBubble=()=>{if(!bubble)return;
   const plan=planBubble({profile:bubble.profile,surface:bubble.surface,
+   sizeScale:loadBubblePrefs().sizeScale,
    altitudeM:viewer.camera.positionCartographic.height,fps:fpsSeen});
   if(Math.abs(plan.sse-bubble.plan.sse)/bubble.plan.sse>.1
-   ||plan.resolutionScale!==bubble.plan.resolutionScale){bubble.plan=plan;applyPlan(plan);}};
+   ||plan.resolutionScale!==bubble.plan.resolutionScale
+   ||plan.radiusM!==bubble.plan.radiusM
+   ||plan.cacheBytes!==bubble.plan.cacheBytes){bubble.plan=plan;applyPlan(plan);}};
  const teardown=()=>{if(google)google.show=false;if(buildings)buildings.show=false;
   viewer.scene.globe.show=true;
   try{viewer.terrainProvider=new C.EllipsoidTerrainProvider();}catch{/*noop*/}
@@ -143,6 +146,7 @@ export async function mountCesium(el:HTMLElement,lat:number,lng:number):Promise<
  viewer.camera.moveEnd.addEventListener(()=>{const c=viewer.camera.positionCartographic;
   saveEarth({...loadEarth(),lat:C.Math.toDegrees(c.latitude),lng:C.Math.toDegrees(c.longitude),altKm:c.height/1000});});
  return{applyBubble:(profile,surface)=>{const plan=planBubble({profile,surface,
+   sizeScale:loadBubblePrefs().sizeScale,
    altitudeM:viewer.camera.positionCartographic.height,fps:fpsSeen});
   bubble={profile,surface,plan};frames=0;adaptAt=performance.now();
   applyPlan(plan);return plan;},

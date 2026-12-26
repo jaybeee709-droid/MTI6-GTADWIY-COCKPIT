@@ -154,10 +154,24 @@ export interface BubblePlan {
   /** 0..1 adapter health; <1 means it stepped down to hold fps. */
   health: number; label: string; truth: string;
 }
+/* Bubble size slider (owner Dec 26): Daniel slides the bubble
+ * big or small around his drone / character. 1 = profile size,
+ * 0.25 = tight quarter, 3 = triple. Saved on-device in prefs;
+ * bigger = more tiles/data, smaller = less. Guardian device
+ * caps still clamp the base profile first. */
+export const BUBBLE_SIZE_MIN = 0.25;
+export const BUBBLE_SIZE_MAX = 3;
+export const clampBubbleSize = (v: unknown): number => {
+  const n = Number(v);
+  return Number.isFinite(n)
+    ? Math.min(BUBBLE_SIZE_MAX, Math.max(BUBBLE_SIZE_MIN, n)) : 1;
+};
+export const bubbleSizeLabel = (scale: number): string =>
+  `${Math.round(clampBubbleSize(scale) * 100)}%`;
 export function planBubble(input: {
   profile: BubbleProfile; surface: BubbleSurface;
   altitudeM?: number; speedMps?: number; fps?: number | null;
-  caps?: DeviceCaps;
+  caps?: DeviceCaps; sizeScale?: number;
 }): BubblePlan {
   const g = guardianClamp(input.profile.settings, input.caps);
   const s = g.settings;
@@ -167,7 +181,9 @@ export function planBubble(input: {
    * structures) and speed (prepare where Daniel is heading),
    * shrinks when fps falls below target (smooth movement wins
    * when the profile says so). Unknown fps never shrinks it. */
-  let radius = s.innerRadiusM * (1 + Math.min(alt, 5000) / 2500)
+  const sizeScale = clampBubbleSize(input.sizeScale ?? 1);
+  let radius = s.innerRadiusM * sizeScale
+    * (1 + Math.min(alt, 5000) / 2500)
     * (1 + Math.min(speed, 60) / 120);
   let health = 1;
   if (input.fps != null && Number.isFinite(input.fps) && input.fps > 0
@@ -184,11 +200,11 @@ export function planBubble(input: {
     surface: input.surface, profileId: input.profile.id,
     radiusM: Math.round(radius), sse: Math.min(sse, 16),
     resolutionScale: s.resolutionScale,
-    cacheBytes: s.cacheMb * 1024 * 1024,
+    cacheBytes: Math.round(s.cacheMb * Math.min(sizeScale, 2) * 1024 * 1024),
     preloadAncestors: s.preloadAhead, preloadSiblings: s.preloadAhead,
     shadows: s.shadows && g.tier !== 'LOW',
     atmosphere: s.atmosphere, water: s.water, health: +health.toFixed(2),
-    label: `${input.profile.name} · bubble ${Math.round(radius)}m · SSE ${Math.min(sse, 16)} · ${g.tier}`,
+    label: `${input.profile.name} · bubble ${Math.round(radius)}m (${bubbleSizeLabel(sizeScale)}) · SSE ${Math.min(sse, 16)} · ${g.tier}`,
     truth: 'Adaptive focus rendering over dated/source-limited tiles — '
       + 'never live reconstruction, never fake 8K where source detail ends',
   };
@@ -200,6 +216,8 @@ export function planBubble(input: {
 export const BUBBLE_PREFS_KEY = 'mti6.reality-bubble.v1';
 export interface BubblePrefs {
   activeId: string; defaultId: string;
+  /** Slider size around drone/character: 0.25 tight … 3 big. */
+  sizeScale: number;
   custom: BubbleProfile[]; affectsCanonical: false;
 }
 const cleanName = (n: unknown) =>
@@ -239,6 +257,7 @@ export function sanitizeBubblePrefs(raw: unknown): BubblePrefs {
   const known = (id: unknown) => typeof id === 'string'
     && (BUILTIN_PROFILES.some((b) => b.id === id) || seen.has(id)) ? id : 'reality-bubble';
   return { activeId: known(p.activeId), defaultId: known(p.defaultId),
+    sizeScale: clampBubbleSize(p.sizeScale ?? 1),
     custom, affectsCanonical: false };
 }
 export const allProfiles = (prefs: BubblePrefs): BubbleProfile[] =>
@@ -293,6 +312,9 @@ export const setActiveProfile = (prefs: BubblePrefs, id: string) =>
   saveBubblePrefs({ ...prefs, activeId: id });
 export const setDefaultProfile = (prefs: BubblePrefs, id: string) =>
   saveBubblePrefs({ ...prefs, defaultId: id, activeId: id });
+/** Slide bubble big/small; persists + broadcasts for live apply. */
+export const setBubbleSizeScale = (prefs: BubblePrefs, scale: number) =>
+  saveBubblePrefs({ ...prefs, sizeScale: clampBubbleSize(scale) });
 
 /* ---- Type-or-speak creator: STAR/bots interpret only settings
  * the renderer actually supports; the rest is named unsupported,
@@ -340,6 +362,7 @@ export function settingsFromInstruction(text: string,
 }
 export const BUBBLE_TRUTH = {
   followsCharacterOrDrone: true, zones: 4, customProfiles: true,
+  sizeSlider: '0.25x-3x around drone/character, saved on-device',
   unsupportedNamedNeverFaked: true, googleTapQuotaRulesUnchanged: true,
   sourceDetailIsTheLimit: true, affectsCanonical: false,
   execution: 'DISABLED',

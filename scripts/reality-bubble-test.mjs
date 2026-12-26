@@ -8,7 +8,9 @@ const m = await loadBundled('src/reality-bubble.ts', 'reality-bubble');
 const { BUBBLE_ZONES, BUBBLE_SURFACES, BUILTIN_PROFILES, zoneForDistance,
   planBubble, guardianClamp, sanitizeBubblePrefs, createCustomProfile,
   renameProfile, duplicateProfile, deleteProfile, setDefaultProfile,
-  profileById, settingsFromInstruction, BUBBLE_TRUTH } = m;
+  profileById, settingsFromInstruction, BUBBLE_TRUTH,
+  clampBubbleSize, bubbleSizeLabel, setBubbleSizeScale,
+  BUBBLE_SIZE_MIN, BUBBLE_SIZE_MAX } = m;
 check('4 zones inner→beyond, SSE rises outward',
   BUBBLE_ZONES.map((z) => z.id).join(',') === 'INNER,MID,OUTER,BEYOND' &&
   BUBBLE_ZONES[0].sse < BUBBLE_ZONES[1].sse && BUBBLE_ZONES[1].sse < BUBBLE_ZONES[2].sse);
@@ -97,4 +99,29 @@ check('panel wired in CesiumGlobe + STAR bubble command',
   read('src/worlds/CesiumGlobe.tsx').includes('<RealityBubblePanel') &&
   read('src/worlds/CesiumGlobe.tsx').includes("q.includes('bubble')") &&
   read('src/worlds/RealityBubblePanel.tsx').includes('CUSTOM'));
+/* Bubble size slider (owner Dec 26): big/small around drone
+ * or character, 25%..300%, saved, live-applied, quota-safe. */
+check('slider clamp 0.25..3, junk -> 100%',
+  clampBubbleSize(0) === BUBBLE_SIZE_MIN && clampBubbleSize(99) === BUBBLE_SIZE_MAX
+  && clampBubbleSize('junk') === 1 && bubbleSizeLabel(2) === '200%');
+const smallB = planBubble({ profile: BUILTIN_PROFILES[0], surface: 'DRONE',
+  altitudeM: 100, fps: 60, caps: phone, sizeScale: 0.25 });
+const bigB = planBubble({ profile: BUILTIN_PROFILES[0], surface: 'DRONE',
+  altitudeM: 100, fps: 60, caps: phone, sizeScale: 3 });
+const midB = planBubble({ profile: BUILTIN_PROFILES[0], surface: 'FREE_ROAM',
+  altitudeM: 100, fps: 60, caps: phone });
+check('slider scales radius around drone/character (12x small->big)',
+  bigB.radiusM > midB.radiusM && midB.radiusM > smallB.radiusM
+  && Math.abs(bigB.radiusM / smallB.radiusM - 12) < 0.2
+  && bigB.label.includes('(300%)') && smallB.cacheBytes < bigB.cacheBytes);
+check('slider size persists in prefs, junk sanitized',
+  sanitizeBubblePrefs({ sizeScale: 2 }).sizeScale === 2
+  && sanitizeBubblePrefs({ sizeScale: 99 }).sizeScale === 3
+  && sanitizeBubblePrefs({}).sizeScale === 1
+  && setBubbleSizeScale(sanitizeBubblePrefs(null), 0.5).sizeScale === 0.5);
+check('slider UI always visible, live onSize, never tier/token reload',
+  read('src/worlds/RealityBubblePanel.tsx').includes('BUBBLE SIZE around drone / character')
+  && read('src/worlds/RealityBubblePanel.tsx').includes('type="range"')
+  && read('src/worlds/CesiumGlobe.tsx').includes('onSize=')
+  && read('src/cesium-viewer.ts').includes('sizeScale:loadBubblePrefs().sizeScale'));
 report();
