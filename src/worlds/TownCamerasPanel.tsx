@@ -13,6 +13,8 @@ import { WORLD_FEED_PROVIDERS } from '../world-feeds-registry';
 import { loadOneMap, ONE_MAP_EVENT, saveOneMap, type OneMapState } from '../one-map';
 import { approachTick, bypass, type Approach } from '../town-approach';
 import { COUNTRY_SOURCE_LEGS, COUNTRY_SOURCE_QUEUE, countryCoverage, countrySourceCounts } from '../country-sources-data';
+import { SAT_PROVIDERS, geoSectorForLongitude, satCounts } from '../satellite-live-feed-census';
+import { HOOKUP_TYPES, hookupCounts } from '../provider-hookup-types';
 
 const btn: React.CSSProperties = { minHeight: 56, borderRadius: 14, padding: '12px 16px', fontSize: 17, fontWeight: 700, border: '1px solid rgba(255,255,255,.25)', background: '#101820', color: '#fff', cursor: 'pointer', textAlign: 'left' };
 const card: React.CSSProperties = { border: '1px solid rgba(255,255,255,.16)', borderRadius: 18, padding: 16, background: '#0D1218' };
@@ -92,6 +94,26 @@ export function TownCamerasPanel() {
             <strong>{l.gate === 'KEYLESS_LIVE' ? '●' : '◐'} {l.category}</strong> [{l.gate}] — {l.providers}. {l.note}
           </p>))}
         <p style={{ fontSize: 15 }}><strong>Get-together queue:</strong> {COUNTRY_SOURCE_QUEUE.join(' · ')}</p>
+        <div data-testid="satellite-census">
+          <h4 style={{ fontSize: 19 }}>🛰️ Satellites + live feeds census — every country</h4>
+          <p style={{ fontSize: 15 }}>
+            {satCounts().total} providers: {satCounts().wiredFree} wired free · {satCounts().keyStored} key stored not connected ·
+            {' '}{satCounts().notConnected} not connected · {satCounts().skipPaid} paid skip · {satCounts().park} park/verify ·
+            {' '}{satCounts().dead} dead. No live satellite video anywhere: GEO weather stills every ~10-15 min
+            (GOES Americas · Meteosat Europe/Africa/Indian Ocean · Himawari Asia/Pacific), optical/SAR dated scenes,
+            live only planes/ships/cameras/radar/tracking.
+            {town ? ` ${town.town} sky sector: ${geoSectorForLongitude(town.lon).sector}.` : ''}
+          </p>
+          <p style={{ fontSize: 15 }}>
+            Hookup types a provider can connect by: {hookupCounts().total} ({hookupCounts().present} present seam ·
+            {' '}{hookupCounts().partial} partial · {hookupCounts().missingGated} missing/gated) —{' '}
+            {HOOKUP_TYPES.map((h) => h.name).join(' · ')}.
+          </p>
+          <p style={{ fontSize: 14, opacity: .85 }}>
+            Free get-next: {SAT_PROVIDERS.filter((p) => p.verdict === 'GET_FREE' && p.state === 'NOT_CONNECTED')
+              .slice(0, 12).map((p) => p.name).join(' · ')}.
+          </p>
+        </div>
         <div style={{ ...grid, maxHeight: 300 }} role="list" aria-label="Country coverage A to Z">
           {countryCoverage().map((c) => (
             <button key={c.country} style={btn} onClick={() => setCountry(c.country)}>
