@@ -20,6 +20,7 @@ import { PROFIT_PIPELINE, pipelineEstimate } from '../profit-pipeline-data';
 import { CASHOUT_NOTE, CASHOUT_ROUTES, PINNED_FINANCE_TABS } from '../cashout-center-data';
 import { CASHOUT_PRIVACY_RANK, DATA_FLOWS, PRIVACY_RULES } from '../privacy-architecture-data';
 
+const FixedTimeArenaPanel = lazy(() => import('./FixedTimeArenaPanel').then((m) => ({ default: m.FixedTimeArenaPanel })));
 const OneMapCryptoGlobe = lazy(() => import('./OneMapCryptoGlobe')
   .then((m) => ({ default: m.OneMapCryptoGlobe })));
 
@@ -279,6 +280,8 @@ export function MarketsWorld({ onFreeRoam }: { onFreeRoam?: () => void }) {
         {CASHOUT_PRIVACY_RANK.map((r) => (
           <p key={r.route}>{r.intermediaries} parties · <strong>{r.route}</strong> — {r.note}</p>))}
       </section>
+
+      <Suspense fallback={<p role="status">⏳ Loading fixed-time arena…</p>}><FixedTimeArenaPanel /></Suspense>
 
       {globe && (
         <Suspense fallback={<p role="status" style={{ fontSize: 22 }}>⏳ Loading Markets Globe…</p>}>
