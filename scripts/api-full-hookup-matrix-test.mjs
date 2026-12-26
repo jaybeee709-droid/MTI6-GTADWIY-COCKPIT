@@ -29,8 +29,8 @@ check('every master row covered exactly once',
 check('every census family + orphan covered exactly once',
   counts.censusFamiliesCovered === census.GATEWAY_ACTION_CENSUS.length
   && counts.orphansCovered === census.GATEWAY_CENSUS_ORPHANS.length);
-check('every gateway action covered exactly once (86)',
-  counts.gatewayActionsCovered === 86
+check('every gateway action covered exactly once (93)',
+  counts.gatewayActionsCovered === 93
   && counts.gatewayActionsCovered === census.GATEWAY_CENSUS_COUNTS.actions);
 check('counts derived sum to total',
   Object.values(counts.byStatus).reduce((a, b) => a + b, 0) === counts.total

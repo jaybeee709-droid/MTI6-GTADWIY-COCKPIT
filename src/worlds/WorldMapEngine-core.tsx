@@ -4,6 +4,7 @@ import { Minus, Plus, RotateCcw } from 'lucide-react';
 
 import { MTI6_MAP, zoomLevelFor } from '../tokens';
 import { WorldData, projectLat, unprojectLat, type MapBaseStyle } from '../world-data';
+import { MapFallback2D } from './WorldMapEngine-fallback2d';
 import { buildFloorCanvas } from './WorldMapEngine-floor';
 import { INITIAL_VIEW, TILT_MIN_PERSP_DEG, clampView, projectPoint } from './WorldMapEngine-math';
 import { buildNightCanvas } from './WorldMapEngine-night';
@@ -411,14 +412,7 @@ export const WorldMapEngine: React.FC<WorldMapEngineProps> = ({
     >
       <div ref={glRef} className="absolute inset-0" />
 
-      {engineDown && (
-        <div className="absolute inset-0 flex items-center justify-center p-6 text-center">
-          <p className="max-w-sm font-mono text-[11px] text-[#B8B8B8]">
-            MAP ENGINE UNAVAILABLE IN THIS ENVIRONMENT — WebGL is required for the
-            flat map. Geography data is vendored locally; nothing was fetched.
-          </p>
-        </div>
-      )}
+      {engineDown && <MapFallback2D view={view} size={size} floorMode={floorMode} />}
 
       {/* DOM markers, positioned by projection. 44px targets. */}
       <div className="pointer-events-none absolute inset-0">
@@ -433,8 +427,8 @@ export const WorldMapEngine: React.FC<WorldMapEngineProps> = ({
               // as the markers, so the lines track the map in
               // tilt mode too; a line with an end off-screen
               // (behind the camera) is not drawn.
-              const from = projectPoint(l.from.lon, l.from.lat, view, size.w, size.h, tilt, yaw);
-              const to = projectPoint(l.to.lon, l.to.lat, view, size.w, size.h, tilt, yaw);
+              const from = projectPoint(l.from.lon, l.from.lat, view, size.w, size.h, engineDown ? 0 : tilt, engineDown ? 0 : yaw);
+              const to = projectPoint(l.to.lon, l.to.lat, view, size.w, size.h, engineDown ? 0 : tilt, engineDown ? 0 : yaw);
               if (!from || !to) return null;
               return (
                 <line
@@ -457,7 +451,7 @@ export const WorldMapEngine: React.FC<WorldMapEngineProps> = ({
           markers.map((m) => {
             // v239 — markers project through the active camera,
             // so they stay pinned to the ground in tilt mode.
-            const p = projectPoint(m.lon, m.lat, view, size.w, size.h, tilt, yaw);
+            const p = projectPoint(m.lon, m.lat, view, size.w, size.h, engineDown ? 0 : tilt, engineDown ? 0 : yaw);
             if (!p) return null;
             const { left, top } = p;
             if (left < -5 || left > 105 || top < -5 || top > 105) return null;

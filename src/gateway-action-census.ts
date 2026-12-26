@@ -3,10 +3,11 @@
  *
  * Manually verified against the code:
  *  - netlify/functions/mti6-proxy.mjs dispatcher allowlist +
- *    switch (86 actions, 47 families; the two lists agree),
+ *    switch (93 actions, 53 families; the two lists agree;
+ *    cesium.token + 6 API legs added 2026-12-26),
  *    its literal env reads, and each handler module it imports;
  *  - netlify/functions/mti6-proxy-guard.mjs ACTION_TIERS
- *    (82 tiered; the 4 memory.* actions are the untiered gap);
+ *    (89 tiered; the 4 memory.* actions are the untiered gap);
  *  - src/next-fn-gateway-probes.ts (14 probe definitions) and
  *    src/free-signup-queue.ts (14 signup items), cross-referenced
  *    below by id and DERIVED, never re-typed as state.
@@ -319,12 +320,12 @@ export const GATEWAY_ACTION_CENSUS: GatewayFamilyCensus[] = [
     keyEnvNames: ['MTI6_GUARDIAN_API_KEY'],
     access: 'READ_ONLY', readOnly: true,
     extraSteps: ['NOT_CONFIGURED until MTI6_GUARDIAN_API_KEY is placed in Netlify; a dated measured search is required before any connected claim. Fixed HTTPS upstream, key server-side only.'] }),
-  F({ family: 'cesium', actions: ['cesium.status'],
+  F({ family: 'cesium', actions: ['cesium.status', 'cesium.token'],
     handler: 'mti6-proxy-newapis.mjs',
-    provider: 'Cesium ion (token presence only; no upstream call)',
+    provider: 'Cesium ion (status presence-only; token hand-off owner+preview only)',
     keyEnvNames: ['MTI6_CESIUM_ION_TOKEN'],
     access: 'READ_ONLY', readOnly: true,
-    extraSteps: ['Presence boolean only: the dispatcher discards the token value and the handler receives a boolean, so the token can never appear in a response. Presence is not connected; a dated measured ion load test is still required.'] }),
+    extraSteps: ['Token stored in Netlify 2026-12-24, URL-restricted to the Deploy Preview origin (editing the restriction would regenerate it). cesium.status stays presence-boolean only; cesium.token hands the client token only to a valid owner session in deploy-preview context and refuses other contexts honestly. KEY_STORED is not connected; a dated measured ion tiles load in preview is still required, and production needs its own token/restriction.'] }),
   F({ family: 'edenai', actions: ['edenai.models'],
     handler: 'mti6-proxy-newapis.mjs',
     provider: 'Eden AI (model catalog observation; no inference)',
@@ -337,6 +338,30 @@ export const GATEWAY_ACTION_CENSUS: GatewayFamilyCensus[] = [
     keyEnvNames: ['MTI6_OLLAMA_API_KEY'],
     access: 'READ_ONLY', readOnly: true,
     extraSteps: ['Key stored in Netlify 2026-12-24 (Danieljrich169 account), KEY_STORED not connection-tested. ollama.com/api/tags requires the Bearer key, so a dated measured 200 is the connection test. No inference/credits; DeepSeek models excluded.'] }),
+  F({ family: 'nyt', actions: ['nyt.topStories'],
+    handler: 'mti6-proxy-newapis.mjs', provider: 'NYT Top Stories (headline observation)',
+    keyEnvNames: ['MTI6_NYT_API_KEY'], access: 'READ_ONLY', readOnly: true,
+    extraSteps: ['Dec 26 next batch: paste box ready, no key yet, NOT_CONNECTED. App box default; Netlify NAME read only if Daniel chooses Netlify (one home per key). Dated measured probe after signup+placement.'] }),
+  F({ family: 'openchargemap', actions: ['openchargemap.poi'],
+    handler: 'mti6-proxy-newapis.mjs', provider: 'OpenChargeMap (EV charging point observation)',
+    keyEnvNames: ['MTI6_OPENCHARGEMAP_API_KEY'], access: 'READ_ONLY', readOnly: true,
+    extraSteps: ['Dec 26 next batch: paste box ready, no key yet, NOT_CONNECTED. App box default; Netlify NAME only if chosen. Dated measured probe after signup+placement.'] }),
+  F({ family: 'nrel', actions: ['nrel.stations'],
+    handler: 'mti6-proxy-newapis.mjs', provider: 'NREL/NLR (alt-fuel station observation)',
+    keyEnvNames: ['MTI6_NREL_API_KEY'], access: 'READ_ONLY', readOnly: true,
+    extraSteps: ['Dec 26 next batch: paste box ready, no key yet, NOT_CONNECTED. App box first (either home, one only). Dated measured probe after signup+placement.'] }),
+  F({ family: 'nps', actions: ['nps.parks'],
+    handler: 'mti6-proxy-newapis.mjs', provider: 'NPS (national park observation)',
+    keyEnvNames: ['MTI6_NPS_API_KEY'], access: 'READ_ONLY', readOnly: true,
+    extraSteps: ['Dec 26 next batch: paste box ready, no key yet, NOT_CONNECTED. App box default; Netlify NAME only if chosen. Dated measured probe after signup+placement.'] }),
+  F({ family: 'gnews', actions: ['gnews.topHeadlines'],
+    handler: 'mti6-proxy-newapis.mjs', provider: 'GNews (headline observation)',
+    keyEnvNames: ['MTI6_GNEWS_API_KEY'], access: 'READ_ONLY', readOnly: true,
+    extraSteps: ['Dec 26 next batch: paste box ready, no key yet, NOT_CONNECTED. App box default; free ~100/day, 429 hard stop. Dated measured probe after signup+placement.'] }),
+  F({ family: 'fred', actions: ['fred.series'],
+    handler: 'mti6-proxy-newapis.mjs', provider: 'FRED (economic series metadata observation)',
+    keyEnvNames: ['MTI6_FRED_API_KEY'], access: 'READ_ONLY', readOnly: true,
+    extraSteps: ['Dec 26 next batch: paste box ready, no key yet, NOT_CONNECTED. App box default; Netlify NAME only if chosen. Dated measured probe after signup+placement.'] }),
   F({ family: 'memory',
     actions: ['memory.status', 'memory.save', 'memory.load', 'memory.clear'],
     handler: 'mti6-cloud-memory.mjs',

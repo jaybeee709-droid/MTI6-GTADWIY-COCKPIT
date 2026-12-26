@@ -184,6 +184,7 @@ test("lane A: guardian.search keyed+budgeted, cesium.status status/no provider",
   assert.ok(PROVIDER_BUDGETS.guardian.perDay > 0);
   assert.equal(PROVIDER_BUDGETS.guardian.providerCap, null); // UNMEASURED
   assert.equal(ACTION_TIERS["cesium.status"], "status");
+  assert.equal(ACTION_TIERS["cesium.token"], "owner");
   assert.equal(ACTION_PROVIDER["cesium.status"], undefined);
   const s = createMemoryStore();
   assert.equal(decide({ ...base, action: "guardian.search", mode: "observe", store: s }).allowed, true);

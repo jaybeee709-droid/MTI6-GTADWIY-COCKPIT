@@ -42,4 +42,14 @@ check('tiers 3D/HD/Ultra + bots 20 + NPC simulated',
   && src.includes('createGooglePhotorealistic3DTileset')
   && src.includes('maximumScreenSpaceError') && panel.includes('ULTRA_HD')
   && panel.includes('QUALITY_MODES') && panel.includes('CINEMATIC') && src.includes('resolutionScale'));
+const ion = readFileSync(path.join(WORKTREE,'src/ion-token.ts'),'utf8');
+check('stored preview token auto-loads on explicit ULTRA tap, memory only',
+  panel.includes('fetchServerIonToken(getSessionToken())')
+  && panel.includes('preview-only')
+  && ion.includes("action:'cesium.token'")
+  && ion.includes('URL_RESTRICTED_DEPLOY_PREVIEW_ONLY')
+  && !/fetchServerIonToken[\s\S]*localStorage\.setItem/.test(ion));
+check('token box honest: stored in Netlify preview only, paste is fallback',
+  panel.includes('stored in Netlify (preview only)')
+  && panel.includes('paste below is the fallback'));
 finish(report);

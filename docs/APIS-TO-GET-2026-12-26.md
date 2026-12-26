@@ -81,6 +81,18 @@ API-SPORTS, OpenAQ, N2YO, GNews, MediaStack.
 NETLIFY (server-required / all-devices / shared quota): YouTube (restrict +
 cache), Helius, Alchemy (RPC keys server-side preferred), Groq/OpenWeather/
 Finnhub (already there). One home per key, not both. NREL either; app first.
+Gateway legs wired Dec 26 (leg ready, key still TO GET, NOT_CONNECTED):
+NYT, OpenChargeMap, NREL, NPS, GNews, FRED — app box default,
+Netlify env NAMEs MTI6_NYT_API_KEY / MTI6_OPENCHARGEMAP_API_KEY /
+MTI6_NREL_API_KEY / MTI6_NPS_API_KEY / MTI6_GNEWS_API_KEY /
+MTI6_FRED_API_KEY only if Netlify placement is chosen (one home).
+Already had legs: Guardian, Geoapify, Transitland, Windy, OpenAQ,
+Helius/Alchemy (solana/onchain), CoinGecko, NASA FIRMS (APOD key is
+separate). Skipped this batch (next, skip-hard rule): NASA APOD
+(family split), YouTube (Google project/restrict), Mapricot,
+Sparcero, GeoNames (username), TwelveData, AirLabs (waitlist),
+EIA, RIDB, OpenGeocoding, API-SPORTS, N2YO, MediaStack, USDA,
+Census, USAJobs, CourtListener, Congress.gov, VA.
 ## Resource-registry taps also queued
 FRED, USDA QuickStats, Census ACS, USAJobs, CourtListener, Congress.gov,
 VA Lighthouse — email-only gate at signup, paste boxes added Dec 26.

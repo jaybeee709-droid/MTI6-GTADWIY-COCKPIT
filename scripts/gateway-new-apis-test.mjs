@@ -17,7 +17,9 @@ import { loadBundled, makeChecks } from './workforce-test-helpers.mjs';
 import {
   handleGroqChat, handleOpenWeatherCurrent, handleDexPaprikaToken,
   handleAlphaVantageQuote, handleFinnhubQuote, handleSerpApiSearch,
-  handleGuardianSearch, handleCesiumStatus, handleEdenAiModels, handleOllamaModels, GROQ_MODELS,
+  handleGuardianSearch, handleCesiumStatus, handleCesiumToken, handleEdenAiModels, handleOllamaModels,
+  handleNytTopStories, handleOpenChargeMapPoi, handleNrelStations, handleNpsParks,
+  handleGNewsTopHeadlines, handleFredSeries, GROQ_MODELS,
 } from '../netlify/functions/mti6-proxy-newapis.mjs';
 
 const { check, report } = makeChecks('Gateway new APIs');
@@ -76,6 +78,7 @@ const badCases = [
   ['guardian pageSize out of range', handleGuardianSearch({ pageSize: 100 }, 'k', countingFetch)],
   ['guardian bad orderBy', handleGuardianSearch({ orderBy: 'random' }, 'k', countingFetch)],
   ['cesium unknown param (token refused)', handleCesiumStatus({ token: 'x' }, true)],
+  ['cesium.token unknown param refused', handleCesiumToken({ token: 'x' }, 'fake-cesium-token-value', 'deploy-preview')],
 ];
 for (const [name, pending] of badCases) {
   const r = await body(await pending);
@@ -283,12 +286,32 @@ check('cesium handler ignores non-boolean input (value can never pass through)',
   ceJunk.json.data.configured === false
   && !JSON.stringify(ceJunk.json).includes('some-token-value'));
 
+/* --- Cesium token hand-off: owner+preview only (dispatcher gates
+ * the session; handler enforces context), still NOT_CONNECTED --- */
+const ceTok = await body(await handleCesiumToken({}, 'fake-cesium-token-value', 'deploy-preview'));
+check('cesium.token preview -> hand-off + restriction, NOT_CONNECTED unprobed',
+  ceTok.status === 200 && ceTok.json.data.token === 'fake-cesium-token-value'
+  && ceTok.json.data.restriction === 'URL_RESTRICTED_DEPLOY_PREVIEW_ONLY'
+  && ceTok.json.data.connection === 'NOT_CONNECTED'
+  && ceTok.json.data.probedByThisCall === false);
+const ceProd = await body(await handleCesiumToken({}, 'fake-cesium-token-value', 'production'));
+check('cesium.token production -> PREVIEW_ONLY refusal, token never in response',
+  ceProd.status === 403 && ceProd.json.error.code === 'PREVIEW_ONLY'
+  && !JSON.stringify(ceProd.json).includes('fake-cesium-token-value'));
+const ceBranch = await body(await handleCesiumToken({}, 'fake-cesium-token-value', 'branch-deploy'));
+check('cesium.token branch-deploy -> PREVIEW_ONLY refusal, no token',
+  ceBranch.status === 403 && !JSON.stringify(ceBranch.json).includes('fake-cesium-token-value'));
+const ceNone = await body(await handleCesiumToken({}, null, 'deploy-preview'));
+check('cesium.token no stored token -> NOT_CONFIGURED naming env',
+  ceNone.status === 503 && ceNone.json.error.code === 'NOT_CONFIGURED'
+  && ceNone.json.error.message.includes('MTI6_CESIUM_ION_TOKEN'));
+
 /* --- gateway wiring (static: dispatch, status, env names) --- */
 const proxy = readFileSync('netlify/functions/mti6-proxy.mjs', 'utf8');
 check('eight new actions allowlisted + dispatched',
   ['"groq.chat"', '"openweather.current"', '"dexpaprika.token"',
    '"alphavantage.quote"', '"finnhub.quote"', '"serpapi.search"',
-   '"guardian.search"', '"cesium.status"'].every((a) => proxy.includes(a))
+   '"guardian.search"', '"cesium.status"', '"cesium.token"'].every((a) => proxy.includes(a))
   && proxy.includes('handleGroqChat(payload, readNewApiKeys().groq)')
   && proxy.includes('handleOpenWeatherCurrent(payload, readNewApiKeys().openweather)')
   && proxy.includes('handleDexPaprikaToken(payload, readNewApiKeys().dexpaprika)')
@@ -296,7 +319,9 @@ check('eight new actions allowlisted + dispatched',
   && proxy.includes('handleFinnhubQuote(payload, readNewApiKeys().finnhub)')
   && proxy.includes('handleSerpApiSearch(payload, readNewApiKeys().serpapi)')
   && proxy.includes('handleGuardianSearch(payload, readGuardianKey())')
-  && proxy.includes('handleCesiumStatus(payload, readCesiumTokenPresence())'));
+  && proxy.includes('handleCesiumStatus(payload, readCesiumTokenPresence())')
+  && proxy.includes('handleCesiumToken(payload, readCesiumTokenValue(),')
+  && proxy.includes('requireOwnerSessionForBrowserFetch(req)'));
 check('gateway.status reports eight new configured booleans (presence only)',
   ['groq: readNewApiKeys().groq !== null',
    'openweather: readNewApiKeys().openweather !== null',
@@ -321,10 +346,11 @@ check('canonical env names read literally, _KEY aliases as fallback',
   && proxy.includes('pick(env.MTI6_OPENAQ_API_KEY) || pick(env.MTI6_OPENAQ_KEY)')
   // Alpha: the stored Netlify name wins over older aliases.
   && proxy.includes('pick(env.MTI6_ALPHA_VANTAGE_API_KEY) || pick(env.MTI6_ALPHAVANTAGE_API_KEY) || pick(env.MTI6_ALPHAVANTAGE_KEY)'));
-check('cesium token value is discarded at the env read (boolean only)',
+check('cesium status discards value; token value read only for owner+preview leg',
   proxy.includes('return typeof v === "string" && v.trim().length > 0;')
   && !proxy.includes('pick(env.MTI6_CESIUM_ION_TOKEN)')
-  && !/MTI6_CESIUM_ION_TOKEN[^\n]*\|\|/.test(proxy));
+  && !/MTI6_CESIUM_ION_TOKEN[^\n]*\|\|/.test(proxy)
+  && proxy.includes('function readCesiumTokenValue()'));
 const mod = readFileSync('netlify/functions/mti6-proxy-newapis.mjs', 'utf8');
 check('newapis module: no execution surface, no key logging, no One Call/pro host',
   !/sendTransaction|eth_sendRawTransaction|broadcastTransaction|console\.(log|error|warn)/.test(mod)
@@ -367,6 +393,10 @@ check('newapis module: no execution surface, no key logging, no One Call/pro hos
       ce.status === 200 && ce.json.data.configured === true
       && ce.json.data.connection === 'NOT_CONNECTED'
       && !JSON.stringify(ce.json).includes('fake-cesium-token-value'));
+    const ceNoAuth = await call('cesium.token');
+    check('dispatcher cesium.token without owner session -> 401, token never in response',
+      ceNoAuth.status === 401 && ceNoAuth.json.error.code === 'AUTH_REQUIRED'
+      && !JSON.stringify(ceNoAuth.json).includes('fake-cesium-token-value'));
     const guNc = await call('guardian.search', { q: 'world' });
     check('dispatcher guardian.search no key -> NOT_CONFIGURED naming env',
       guNc.status === 503 && guNc.json.error.code === 'NOT_CONFIGURED'
@@ -416,5 +446,60 @@ check('ollama model list read, excluded models filtered, key proven on rows',
   && ollama.json.data.connection === 'KEY_STORED_NOT_TESTED');
 const ollamaBad = await body(await handleOllamaModels({ limit: 99 }, 'k', countingFetch));
 check('ollama bad limit refused before upstream', ollamaBad.status === 400);
+
+/* --- Dec 26 next batch: NYT/OCM/NREL/NPS/GNews/FRED, no key yet --- */
+const batchNoKey = [
+  ['nyt', handleNytTopStories({}, null, countingFetch), 'MTI6_NYT_API_KEY'],
+  ['openchargemap', handleOpenChargeMapPoi({}, null, countingFetch), 'MTI6_OPENCHARGEMAP_API_KEY'],
+  ['nrel', handleNrelStations({}, null, countingFetch), 'MTI6_NREL_API_KEY'],
+  ['nps', handleNpsParks({}, null, countingFetch), 'MTI6_NPS_API_KEY'],
+  ['gnews', handleGNewsTopHeadlines({}, null, countingFetch), 'MTI6_GNEWS_API_KEY'],
+  ['fred', handleFredSeries({ seriesId: 'GDP' }, null, countingFetch), 'MTI6_FRED_API_KEY'],
+];
+for (const [name, pending, envName] of batchNoKey) {
+  const r = await body(await pending);
+  check(`${name} no key -> 503 NOT_CONFIGURED naming ${envName}`,
+    r.status === 503 && r.json.error.code === 'NOT_CONFIGURED' && r.json.error.message.includes(envName));
+}
+const batchBad = [
+  ['nyt bad section', handleNytTopStories({ section: 'nope' }, 'k', countingFetch)],
+  ['ocm bad country', handleOpenChargeMapPoi({ countryCode: 'usa' }, 'k', countingFetch)],
+  ['nrel bad limit', handleNrelStations({ limit: 99 }, 'k', countingFetch)],
+  ['nps unknown param', handleNpsParks({ apiKey: 'x' }, 'k', countingFetch)],
+  ['gnews bad category', handleGNewsTopHeadlines({ category: 'nope' }, 'k', countingFetch)],
+  ['fred bad series', handleFredSeries({ seriesId: 'a b' }, 'k', countingFetch)],
+];
+for (const [name, pending] of batchBad) {
+  const r = await body(await pending);
+  check(`${name} refused 400 before upstream`, r.status === 400);
+}
+const nytCap = {};
+const nyt = await body(await handleNytTopStories({ limit: 2 }, 'test-key',
+  jsonFetch({ results: [{ title: 'Headline', section: 'home', published_date: '2026-12-26T00:00:00-05:00', url: 'https://www.nytimes.com/x' }] }, nytCap)));
+check('nyt normalized, NOT_CONNECTED, key not echoed',
+  nyt.status === 200 && nyt.json.data.results[0].title === 'Headline'
+  && nyt.json.data.connection === 'NOT_CONNECTED'
+  && nytCap.url.startsWith('https://api.nytimes.com/svc/topstories/v2/home.json')
+  && !JSON.stringify(nyt.json).includes('test-key'));
+const ocm = await body(await handleOpenChargeMapPoi({ limit: 2 }, 'test-key',
+  jsonFetch([{ ID: 7, NumberOfPoints: 2, AddressInfo: { Title: 'Garage', Town: 'Bronx', Latitude: 40.85, Longitude: -73.87 } }], null)));
+check('openchargemap array normalized, NOT_CONNECTED',
+  ocm.status === 200 && ocm.json.data.results[0].title === 'Garage' && ocm.json.data.results[0].points === 2);
+const nrel = await body(await handleNrelStations({}, 'test-key',
+  jsonFetch({ total_results: 1, fuel_stations: [{ station_name: 'Station', city: 'Bronx', state: 'NY', fuel_type_code: 'ELEC' }] }, null)));
+check('nrel normalized with total', nrel.status === 200 && nrel.json.data.total === 1 && nrel.json.data.results[0].name === 'Station');
+const nps = await body(await handleNpsParks({}, 'test-key',
+  jsonFetch({ total: '1', data: [{ fullName: 'Park', parkCode: 'park', states: 'NY', url: 'https://www.nps.gov/park' }] }, null)));
+check('nps normalized, string total parsed', nps.status === 200 && nps.json.data.total === 1 && nps.json.data.results[0].parkCode === 'park');
+const gnews429 = await body(await handleGNewsTopHeadlines({}, 'test-key', statusFetch(429)));
+check('gnews 429 -> RATE_LIMITED hard stop', gnews429.status === 429 && gnews429.json.error.code === 'RATE_LIMITED');
+const gnews = await body(await handleGNewsTopHeadlines({}, 'test-key',
+  jsonFetch({ totalArticles: 1, articles: [{ title: 'News', publishedAt: '2026-12-26T00:00:00Z', url: 'https://example.com/a', source: { name: 'Wire' } }] }, null)));
+check('gnews normalized', gnews.status === 200 && gnews.json.data.results[0].source === 'Wire');
+const fred = await body(await handleFredSeries({ seriesId: 'gdp' }, 'test-key',
+  jsonFetch({ seriess: [{ id: 'GDP', title: 'Gross Domestic Product', units: 'Billions', frequency: 'Quarterly', last_updated: '2026-12-01' }] }, null)));
+check('fred normalized', fred.status === 200 && fred.json.data.results[0].id === 'GDP');
+const fredBadShape = await body(await handleFredSeries({ seriesId: 'GDP' }, 'test-key', jsonFetch({ nope: [] }, null)));
+check('fred malformed 200 -> UPSTREAM_ERROR, nothing invented', fredBadShape.status === 502);
 
 report();

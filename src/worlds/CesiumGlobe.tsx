@@ -1,7 +1,8 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {loadEarth} from '../ultra-hd-earth';
 import {GLOBE_BOTS,NPC_COUNT,mountCesium,type GlobeHandle} from '../cesium-viewer';
-import {loadIonToken} from '../ion-token';
+import {loadIonToken,fetchServerIonToken} from '../ion-token';
+import {getSessionToken} from '../identity/session';
 import {QUALITY_MODES,loadQMode,saveQMode} from '../cesium-yahawah';
 import {IonTokenField} from '../IonTokenField';
 /* One CesiumJS Earth every map surface: 3D/HD/Ultra, STAR team +
@@ -50,7 +51,20 @@ export const CesiumGlobe:React.FC<{surface:string;autoOpen?:boolean;height?:numb
  const applyTier=async(t:string,tk:string)=>{if(!g.current||inflight.current===t+tk)return;inflight.current=t+tk;
   try{const m=await g.current.setTier(t,tk);setMsg(m);
    if((t==='ULTRA_HD'||t==='CINEMATIC_8K')&&!m.includes('CONNECTED'))setTier('HD');}finally{inflight.current='';}};
- const pickTier=async(t:string)=>{explicit.current=true;setTier(t);saveQMode(t);await applyTier(t,tok.trim());};
+ const pickTier=async(t:string)=>{explicit.current=true;setTier(t);saveQMode(t);
+  let tk=tok.trim();
+  /* Stored preview token (Netlify, URL-restricted to Deploy
+   * Preview): explicit ULTRA/CINEMATIC tap with no pasted token
+   * fetches it via the owner-session gateway leg — Daniel never
+   * re-pastes. Memory only; failure stays honest HD free. */
+  if(!tk&&(t==='ULTRA_HD'||t==='CINEMATIC_8K')){
+   setMsg('Loading stored Cesium token (preview)…');
+   const r=await fetchServerIonToken(getSessionToken());
+   if(r.state==='OK'){tk=r.token;setTok(tk);}
+   else setMsg(r.state==='PREVIEW_ONLY'
+    ?'Stored Cesium token is preview-only — HD free here'
+    :'Stored Cesium token unavailable — HD free, paste box below still works');}
+  await applyTier(t,tk);};
  useEffect(()=>{if(autoOpen&&!autoStarted.current){autoStarted.current=true;void open();}},
   // eslint-disable-next-line react-hooks/exhaustive-deps
   []);

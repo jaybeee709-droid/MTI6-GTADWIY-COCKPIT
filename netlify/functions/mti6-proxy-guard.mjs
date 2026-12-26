@@ -33,8 +33,10 @@ export const ACTION_TIERS = {
   "groq.chat": "inference", "star.chat": "inference", "assemblyai.transcribe": "inference",
   "mapbox.geocodeTemporary": "keyed", "nvidia.chat": "keyed",
   "flash.status": "status", "session.policy": "status", "oracle.freshness": "status",
-  "guardian.search": "keyed", "cesium.status": "status",
+  "guardian.search": "keyed", "cesium.status": "status", "cesium.token": "owner",
   "edenai.models": "keyed", "ollama.models": "keyed",
+  "nyt.topStories": "keyed", "openchargemap.poi": "keyed", "nrel.stations": "keyed",
+  "nps.parks": "keyed", "gnews.topHeadlines": "keyed", "fred.series": "keyed",
   "paper.arenaStatus": "status", "paper.arenaStart": "owner", "paper.arenaTick": "owner",
   "lifi.quote": "quote", "relay.quote": "quote", "solana.jupiterQuote": "quote",
   "alphavantage.quote": "keyed", "finnhub.quote": "keyed", "finnhub.wsSnapshot": "keyed", "openweather.current": "keyed",
@@ -101,6 +103,12 @@ export const PROVIDER_BUDGETS = {
   nvidia:       { perDay: 50, reservePerDay: 0, perIpPerDay: 10, perMinute: 5, providerCap: null },
   edenai:       { perDay: 50, reservePerDay: 0, perIpPerDay: 10, perMinute: 5, providerCap: null },
   ollama:       { perDay: 50, reservePerDay: 0, perIpPerDay: 10, perMinute: 5, providerCap: null },
+  nyt:          { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 5, providerCap: null },
+  openchargemap:{ perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 5, providerCap: null },
+  nrel:         { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 5, providerCap: null },
+  nps:          { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 5, providerCap: null },
+  gnews:        { perDay: 50, reservePerDay: 0, perIpPerDay: 10, perMinute: 2, providerCap: "~100/day free (paste-box record)" },
+  fred:         { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 5, providerCap: null },
 };
 
 export const ACTION_PROVIDER = {
@@ -122,6 +130,8 @@ export const ACTION_PROVIDER = {
   "solana.tokenAccounts": "solana", "solana.networkStatus": "solana",
   "guardian.search": "guardian",
   "edenai.models": "edenai", "ollama.models": "ollama",
+  "nyt.topStories": "nyt", "openchargemap.poi": "openchargemap", "nrel.stations": "nrel",
+  "nps.parks": "nps", "gnews.topHeadlines": "gnews", "fred.series": "fred",
   "assemblyai.transcribe": "assemblyai", "mapbox.geocodeTemporary": "mapbox",
   "nvidia.chat": "nvidia",
   // cesium.status / flash.status / session.policy: status tier,

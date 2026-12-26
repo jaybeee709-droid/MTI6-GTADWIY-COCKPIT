@@ -173,7 +173,7 @@ import { handleSolanaBalance, handleSolanaTokenAccounts, handleSolanaNetworkStat
 import { handleRpcFederation } from "./mti6-proxy-rpc.mjs";
 import { handleCmcKeyInfo, handleCmcQuotesLatest, handleCmcListingsLatest, handleCmcGlobalMetrics } from "./mti6-proxy-cmc.mjs";
 import { handleLifiQuote, handleRelayQuote, handleOpenAqLocations, handleNasaFirmsArea } from "./mti6-proxy-freequeue.mjs";
-import { handleGroqChat, handleOpenWeatherCurrent, handleDexPaprikaToken, handleAlphaVantageQuote, handleFinnhubQuote, handleSerpApiSearch, handleGuardianSearch, handleCesiumStatus, handleEdenAiModels, handleOllamaModels } from "./mti6-proxy-newapis.mjs";
+import { handleGroqChat, handleOpenWeatherCurrent, handleDexPaprikaToken, handleAlphaVantageQuote, handleFinnhubQuote, handleSerpApiSearch, handleGuardianSearch, handleCesiumStatus, handleCesiumToken, handleEdenAiModels, handleOllamaModels, handleNytTopStories, handleOpenChargeMapPoi, handleNrelStations, handleNpsParks, handleGNewsTopHeadlines, handleFredSeries } from "./mti6-proxy-newapis.mjs";
 import { handleFinnhubWsSnapshot, parseRelayBase } from "./mti6-proxy-wsrelay.mjs";
 import { createOutcomeMeter, summarizeFull, buildFullRows, extractOutcomeSignals } from "./mti6-proxy-full.mjs";
 import { handleSovereignPermissions, handleSovereignRoute, handleSovereignHealth, handleSovereignCache, handleSovereignPrices } from "./mti6-proxy-sovereign.mjs";
@@ -566,6 +566,17 @@ function readCesiumTokenPresence() {
   return typeof v === "string" && v.trim().length > 0;
 }
 
+// The ONE place the Cesium token value is read: cesium.token,
+// after the owner-session gate, deploy-preview context only
+// (handleCesiumToken enforces the context). Ion tokens are
+// client tokens URL-restricted to the preview origin; the value
+// is never logged and never appears in gateway.status.
+function readCesiumTokenValue() {
+  const env = typeof process !== "undefined" && process.env ? process.env : {};
+  const v = env.MTI6_CESIUM_ION_TOKEN;
+  return typeof v === "string" && v.trim().length > 0 ? v.trim() : null;
+}
+
 // Literal env reads for Eden AI / Ollama catalog legs (keys
 // stored 2026-12-24). Presence only in gateway.status; values
 // travel only server-to-server inside the handlers.
@@ -575,6 +586,21 @@ function readEdenOllamaKeys() {
     return t.length > 0 ? t : null; };
   return { edenai: pick(env.MTI6_EDENAI_API_KEY),
     ollama: pick(env.MTI6_OLLAMA_API_KEY) };
+}
+
+// Literal env reads for Dec 26 next batch (NYT/OpenChargeMap/
+// NREL/NPS/GNews/FRED). No key yet: NOT_CONNECTED. Placement is
+// app box by default; these Netlify NAMEs are read only if Daniel
+// chooses Netlify instead (one home per key). Presence only in
+// gateway.status; values travel only server-to-server.
+function readNextBatchKeys() {
+  const env = typeof process !== "undefined" && process.env ? process.env : {};
+  const pick = (v) => { const t = typeof v === "string" ? v.trim() : "";
+    return t.length > 0 ? t : null; };
+  return { nyt: pick(env.MTI6_NYT_API_KEY),
+    openchargemap: pick(env.MTI6_OPENCHARGEMAP_API_KEY),
+    nrel: pick(env.MTI6_NREL_API_KEY), nps: pick(env.MTI6_NPS_API_KEY),
+    gnews: pick(env.MTI6_GNEWS_API_KEY), fred: pick(env.MTI6_FRED_API_KEY) };
 }
 
 function readTwitchKeys() {
@@ -761,11 +787,17 @@ export default async (req) => {
         guardian: readGuardianKey() !== null,
         cesium: readCesiumTokenPresence(),
         edenai: readEdenOllamaKeys().edenai !== null,
-        ollama: readEdenOllamaKeys().ollama !== null
+        ollama: readEdenOllamaKeys().ollama !== null,
+        nyt: readNextBatchKeys().nyt !== null,
+        openchargemap: readNextBatchKeys().openchargemap !== null,
+        nrel: readNextBatchKeys().nrel !== null,
+        nps: readNextBatchKeys().nps !== null,
+        gnews: readNextBatchKeys().gnews !== null,
+        fred: readNextBatchKeys().fred !== null
       };
       return envelope(true, "gateway", {
-        providers: ["transitland", "star", "coingecko", "geoapify", "locationiq", "adsb.lol", "nycdot", "gdacs", "caltrans", "maryland", "louisiana", "utah", "windy", "twitch", "frankfurter", "alchemy", "etherscan", "github", "jupiter", "helius", "coinmarketcap", "lifi", "relay", "openaq", "nasa-firms", "groq", "openweather", "dexpaprika", "alphavantage", "finnhub", "serpapi", "sovereign", "acquisition", "netlify-blobs", "cloudflare-doh", "openstreetmap", "arrowspace", "coinbase", "assemblyai", "mapbox", "nvidia", "guardian", "cesium", "edenai", "ollama"],
-        actions: ["gateway.status", "gateway.ping", "transit.stopsNear", "transit.departures", "star.chat", "star.providers", "market.prices", "geo.geocode", "flights.nearby", "cameras.nyc", "disasters.gdacs", "cameras.california", "cameras.maryland", "cameras.louisiana", "cameras.utah", "cameras.windy", "streams.twitch", "crypto.simplePrice", "crypto.coinMarkets", "crypto.coin", "crypto.marketChart", "crypto.search", "appLock.status", "appLock.verify", "browser.fetch", "fx.rates", "onchain.nativeBalance", "github.repoIntel", "solana.jupiterQuote", "solana.balance", "solana.tokenAccounts", "solana.networkStatus", "rpc.federation", "cmc.keyInfo", "cmc.quotesLatest", "cmc.listingsLatest", "cmc.globalMetrics", "lifi.quote", "relay.quote", "openaq.locations", "nasa.firmsArea", "groq.chat", "openweather.current", "dexpaprika.token", "alphavantage.quote", "finnhub.quote", "finnhub.wsSnapshot", "serpapi.search", "sovereign.permissions", "sovereign.route", "sovereign.health", "sovereign.cache", "sovereign.prices", "acquisition.priority", "acquisition.vault", "acquisition.harvesters", "acquisition.archive", "acquisition.policy", "acquisition.cache", "acquisition.refresh", "bots.tick", "bots.serverStatus", "bots.serverRuns", "dns.lookup", "osm.geocode", "osm.reverse", "arrowspace.search", "coinbase.viewOnly", "lifi.earnVaults", "assemblyai.transcribe", "mapbox.geocodeTemporary", "nvidia.chat", "flash.status", "session.policy", "oracle.freshness", "paper.arenaStart", "paper.arenaStatus", "paper.arenaTick", "memory.status", "memory.save", "memory.load", "memory.clear", "guardian.search", "cesium.status", "edenai.models", "ollama.models"],
+        providers: ["transitland", "star", "coingecko", "geoapify", "locationiq", "adsb.lol", "nycdot", "gdacs", "caltrans", "maryland", "louisiana", "utah", "windy", "twitch", "frankfurter", "alchemy", "etherscan", "github", "jupiter", "helius", "coinmarketcap", "lifi", "relay", "openaq", "nasa-firms", "groq", "openweather", "dexpaprika", "alphavantage", "finnhub", "serpapi", "sovereign", "acquisition", "netlify-blobs", "cloudflare-doh", "openstreetmap", "arrowspace", "coinbase", "assemblyai", "mapbox", "nvidia", "guardian", "cesium", "edenai", "ollama", "nyt", "openchargemap", "nrel", "nps", "gnews", "fred"],
+        actions: ["gateway.status", "gateway.ping", "transit.stopsNear", "transit.departures", "star.chat", "star.providers", "market.prices", "geo.geocode", "flights.nearby", "cameras.nyc", "disasters.gdacs", "cameras.california", "cameras.maryland", "cameras.louisiana", "cameras.utah", "cameras.windy", "streams.twitch", "crypto.simplePrice", "crypto.coinMarkets", "crypto.coin", "crypto.marketChart", "crypto.search", "appLock.status", "appLock.verify", "browser.fetch", "fx.rates", "onchain.nativeBalance", "github.repoIntel", "solana.jupiterQuote", "solana.balance", "solana.tokenAccounts", "solana.networkStatus", "rpc.federation", "cmc.keyInfo", "cmc.quotesLatest", "cmc.listingsLatest", "cmc.globalMetrics", "lifi.quote", "relay.quote", "openaq.locations", "nasa.firmsArea", "groq.chat", "openweather.current", "dexpaprika.token", "alphavantage.quote", "finnhub.quote", "finnhub.wsSnapshot", "serpapi.search", "sovereign.permissions", "sovereign.route", "sovereign.health", "sovereign.cache", "sovereign.prices", "acquisition.priority", "acquisition.vault", "acquisition.harvesters", "acquisition.archive", "acquisition.policy", "acquisition.cache", "acquisition.refresh", "bots.tick", "bots.serverStatus", "bots.serverRuns", "dns.lookup", "osm.geocode", "osm.reverse", "arrowspace.search", "coinbase.viewOnly", "lifi.earnVaults", "assemblyai.transcribe", "mapbox.geocodeTemporary", "nvidia.chat", "flash.status", "session.policy", "oracle.freshness", "paper.arenaStart", "paper.arenaStatus", "paper.arenaTick", "memory.status", "memory.save", "memory.load", "memory.clear", "guardian.search", "cesium.status", "cesium.token", "edenai.models", "ollama.models", "nyt.topStories", "openchargemap.poi", "nrel.stations", "nps.parks", "gnews.topHeadlines", "fred.series"],
         providersConfigured: __providersConfigured,
         // Provider truth (2026-12-19): configured is PRESENCE
         // only — a key in Netlify or a keyless leg wired in code.
@@ -801,7 +833,7 @@ export default async (req) => {
             actionProvider: ACTION_PROVIDER, guardMode: guardMode() })),
           note: "FULL derived per provider, never hand-labelled; FULL_ENFORCED 0 under observe ruling. FULL_OBSERVE needs dated fresh OK outcome + durable shard row + known credit weight + failover proof or single-leg waiver." },
         guard: { mode: guardMode(), observeOnly: true, decisionVocabulary: ["ALLOW", "ALLOW_ALWAYS", "ALLOW_GUARD_OFF", "ALLOW_GUARD_STORE_UNAVAILABLE", "OBSERVE_WOULD_DENY:*"], quotaAlerts: lastGuardAlerts, note: "Observe mode denies nothing; ratecap/enforce need a separate Daniel tap. Auth still NOT enforced." },
-        note: "Providers sit behind the proxy as Capability Router providers; configured means the server's Netlify variable exists (presence only, never a value). CoinGecko is keyed-only via MTI6_COINGECKO_API_KEY or COINGECKO_API_KEY (Demo plan, 10,000 credits/month; no keyless fallback). STAR chat is available when star.configured is true; otherwise STAR remains in demo mode. Powered by CoinGecko. fx.rates is Frankfurter keyless ECB daily reference (not a tradable quote). onchain.nativeBalance is read-only public-address balance via Alchemy/Etherscan; no signing or broadcasting exists. github.repoIntel is fixed-repo development read-only observation; bots propose Build Queue changes, no commit/merge/main action exists. solana.jupiterQuote is Jupiter keyless quote-only: no taker is ever sent, no transaction is returned, execution is disabled. solana.balance / solana.tokenAccounts / solana.networkStatus are Helius read-only Solana observation (public address only, MTI6_HELIUS_API_KEY server-side); no signing or broadcasting exists. cmc.keyInfo/quotesLatest/listingsLatest/globalMetrics are CoinMarketCap Basic read-only market observation (MTI6_CMC_API_KEY server-side; NOT_CONFIGURED until the key is placed in Netlify, AUTH_REJECTED if CMC refuses it). lifi.quote / relay.quote are LI.FI + Relay QUOTE-ONLY route pricing (MTI6_LIFI_API_KEY / MTI6_RELAY_API_KEY server-side; NOT_CONFIGURED until Daniel places the keys; upstream transactionRequest/steps are dropped and never returned, execution DISABLED). openaq.locations is OpenAQ station metadata (MTI6_OPENAQ_API_KEY server-side, NOT_CONFIGURED until placed). nasa.firmsArea is NASA FIRMS active-fire detection counts (MTI6_NASA_FIRMS_MAP_KEY server-side in the upstream URL path, never logged, NOT_CONFIGURED until placed). sovereign.permissions/route/health/cache/prices are the Sovereign Data Federation layer (gateway cache + measured health + permission matrix + super-fallback price lanes CoinGecko -> CMC -> DefiLlama -> CoinPaprika -> labelled stale cache -> NO_DATA; EXECUTE/SIGN/BROADCAST forbidden for every role). acquisition.priority/vault/harvesters/archive/policy/cache/refresh are the Data Acquisition Federation + compliant crawler (priority queue, key-vault NAMES only, lawful harvesters, archive/cache/refresh policy; lawful only, no scraping people, no paywall/CAPTCHA bypass). bots.tick/serverStatus/serverRuns are the server bot runtime (Netlify Function + Blobs): STAR/Tribe DEX practice + research ticks, execution DISABLED; the Netlify schedule fires only on published production, preview ticks are driven via bots.tick. dns.lookup is Cloudflare DNS-over-HTTPS keyless via the gateway (fixed upstream, validated hostname + A/AAAA/CNAME/MX/TXT only; identity evidence, never verification). groq.chat is Groq free-plan inference only (MTI6_GROQ_API_KEY server-side, NOT_CONFIGURED until placed; no tools/autonomous action, STAR routing needs its own ruling). openweather.current is OpenWeather FREE current weather only (MTI6_OPENWEATHER_API_KEY, alias MTI6_OPENWEATHER_KEY; One Call is never called). dexpaprika.token is DexPaprika DEX quote observation (MTI6_DEXPAPRIKA_API_KEY, alias MTI6_DEXPAPRIKA_KEY; no keyless fallback, execution DISABLED). alphavantage.quote / finnhub.quote are free-tier stock quote observation (MTI6_ALPHA_VANTAGE_API_KEY read first, MTI6_ALPHAVANTAGE_API_KEY / MTI6_ALPHAVANTAGE_KEY fallback aliases; MTI6_FINNHUB_API_KEY, _KEY alias accepted; Alpha Vantage 25 requests/day quota reported honestly, never a trade). serpapi.search is SerpApi free SERP read (MTI6_SERPAPI_API_KEY, alias MTI6_SERPAPI_KEY; 250 searches/month hard stop). Those six answer NOT_CONFIGURED until Daniel places the keys; configured booleans are presence only, never values. osm.geocode/osm.reverse are OpenStreetMap Nominatim keyless reads (max 1 request/second app-wide, identifying User-Agent via MTI6_OSM_CONTACT, cached, attribution © OpenStreetMap contributors; NOT_CONFIGURED until the contact is set in Netlify, no autocomplete/bulk; openstreetmap presence is the contact identifier only, not a live probe). lifi.earnVaults is LI.FI Earn vault APY/TVL read-only discovery (MTI6_LIFI_API_KEY server-side, no wallet, sortBy=tvl, Composer/deposit parked, execution DISABLED; LIVE only on validated vault rows, quote separately unproven). arrowspace.search is the ArrowSpace spectral-search seam (offline lambda-tau index artifact only, never in the client bundle; NOT_CONFIGURED with existing-search fallback until the artifact is loaded server-side, state NOT_CONNECTED/UNMEASURED; no key, no external call). assemblyai.transcribe/mapbox.geocodeTemporary/nvidia.chat NOT_CONNECTED until keys via secure tap plus one genuine dated call; Mapbox temporary-no-store attribution, NVIDIA prototype only. finnhub.wsSnapshot is the server-side WS relay consumer (MTI6_WS_RELAY_URL/MTI6_WS_RELAY_TOKEN Netlify only; NOT_CONFIGURED/NOT_CONNECTED until relay deployed on Railway and a snapshot measured; finnhub.quote REST fallback DELAYED; execution DISABLED). guardian.search is Guardian Open Platform headline observation (MTI6_GUARDIAN_API_KEY server-side, NOT_CONFIGURED until placed; fixed HTTPS upstream, key never echoed). cesium.status is Cesium ion token PRESENCE ONLY (MTI6_CESIUM_ION_TOKEN boolean; the token value is never returned and no upstream probe runs; NOT_CONNECTED until a dated measured load test). edenai.models/ollama.models are model-catalog observation only (MTI6_EDENAI_API_KEY / MTI6_OLLAMA_API_KEY server-side, stored 2026-12-24, KEY_STORED not connection-tested; no inference, no credits, STAR routing not authorized; DeepSeek models excluded)."
+        note: "Providers sit behind the proxy as Capability Router providers; configured means the server's Netlify variable exists (presence only, never a value). CoinGecko is keyed-only via MTI6_COINGECKO_API_KEY or COINGECKO_API_KEY (Demo plan, 10,000 credits/month; no keyless fallback). STAR chat is available when star.configured is true; otherwise STAR remains in demo mode. Powered by CoinGecko. fx.rates is Frankfurter keyless ECB daily reference (not a tradable quote). onchain.nativeBalance is read-only public-address balance via Alchemy/Etherscan; no signing or broadcasting exists. github.repoIntel is fixed-repo development read-only observation; bots propose Build Queue changes, no commit/merge/main action exists. solana.jupiterQuote is Jupiter keyless quote-only: no taker is ever sent, no transaction is returned, execution is disabled. solana.balance / solana.tokenAccounts / solana.networkStatus are Helius read-only Solana observation (public address only, MTI6_HELIUS_API_KEY server-side); no signing or broadcasting exists. cmc.keyInfo/quotesLatest/listingsLatest/globalMetrics are CoinMarketCap Basic read-only market observation (MTI6_CMC_API_KEY server-side; NOT_CONFIGURED until the key is placed in Netlify, AUTH_REJECTED if CMC refuses it). lifi.quote / relay.quote are LI.FI + Relay QUOTE-ONLY route pricing (MTI6_LIFI_API_KEY / MTI6_RELAY_API_KEY server-side; NOT_CONFIGURED until Daniel places the keys; upstream transactionRequest/steps are dropped and never returned, execution DISABLED). openaq.locations is OpenAQ station metadata (MTI6_OPENAQ_API_KEY server-side, NOT_CONFIGURED until placed). nasa.firmsArea is NASA FIRMS active-fire detection counts (MTI6_NASA_FIRMS_MAP_KEY server-side in the upstream URL path, never logged, NOT_CONFIGURED until placed). sovereign.permissions/route/health/cache/prices are the Sovereign Data Federation layer (gateway cache + measured health + permission matrix + super-fallback price lanes CoinGecko -> CMC -> DefiLlama -> CoinPaprika -> labelled stale cache -> NO_DATA; EXECUTE/SIGN/BROADCAST forbidden for every role). acquisition.priority/vault/harvesters/archive/policy/cache/refresh are the Data Acquisition Federation + compliant crawler (priority queue, key-vault NAMES only, lawful harvesters, archive/cache/refresh policy; lawful only, no scraping people, no paywall/CAPTCHA bypass). bots.tick/serverStatus/serverRuns are the server bot runtime (Netlify Function + Blobs): STAR/Tribe DEX practice + research ticks, execution DISABLED; the Netlify schedule fires only on published production, preview ticks are driven via bots.tick. dns.lookup is Cloudflare DNS-over-HTTPS keyless via the gateway (fixed upstream, validated hostname + A/AAAA/CNAME/MX/TXT only; identity evidence, never verification). groq.chat is Groq free-plan inference only (MTI6_GROQ_API_KEY server-side, NOT_CONFIGURED until placed; no tools/autonomous action, STAR routing needs its own ruling). openweather.current is OpenWeather FREE current weather only (MTI6_OPENWEATHER_API_KEY, alias MTI6_OPENWEATHER_KEY; One Call is never called). dexpaprika.token is DexPaprika DEX quote observation (MTI6_DEXPAPRIKA_API_KEY, alias MTI6_DEXPAPRIKA_KEY; no keyless fallback, execution DISABLED). alphavantage.quote / finnhub.quote are free-tier stock quote observation (MTI6_ALPHA_VANTAGE_API_KEY read first, MTI6_ALPHAVANTAGE_API_KEY / MTI6_ALPHAVANTAGE_KEY fallback aliases; MTI6_FINNHUB_API_KEY, _KEY alias accepted; Alpha Vantage 25 requests/day quota reported honestly, never a trade). serpapi.search is SerpApi free SERP read (MTI6_SERPAPI_API_KEY, alias MTI6_SERPAPI_KEY; 250 searches/month hard stop). Those six answer NOT_CONFIGURED until Daniel places the keys; configured booleans are presence only, never values. osm.geocode/osm.reverse are OpenStreetMap Nominatim keyless reads (max 1 request/second app-wide, identifying User-Agent via MTI6_OSM_CONTACT, cached, attribution © OpenStreetMap contributors; NOT_CONFIGURED until the contact is set in Netlify, no autocomplete/bulk; openstreetmap presence is the contact identifier only, not a live probe). lifi.earnVaults is LI.FI Earn vault APY/TVL read-only discovery (MTI6_LIFI_API_KEY server-side, no wallet, sortBy=tvl, Composer/deposit parked, execution DISABLED; LIVE only on validated vault rows, quote separately unproven). arrowspace.search is the ArrowSpace spectral-search seam (offline lambda-tau index artifact only, never in the client bundle; NOT_CONFIGURED with existing-search fallback until the artifact is loaded server-side, state NOT_CONNECTED/UNMEASURED; no key, no external call). assemblyai.transcribe/mapbox.geocodeTemporary/nvidia.chat NOT_CONNECTED until keys via secure tap plus one genuine dated call; Mapbox temporary-no-store attribution, NVIDIA prototype only. finnhub.wsSnapshot is the server-side WS relay consumer (MTI6_WS_RELAY_URL/MTI6_WS_RELAY_TOKEN Netlify only; NOT_CONFIGURED/NOT_CONNECTED until relay deployed on Railway and a snapshot measured; finnhub.quote REST fallback DELAYED; execution DISABLED). guardian.search is Guardian Open Platform headline observation (MTI6_GUARDIAN_API_KEY server-side, NOT_CONFIGURED until placed; fixed HTTPS upstream, key never echoed). cesium.status is Cesium ion token PRESENCE ONLY (MTI6_CESIUM_ION_TOKEN boolean, no upstream probe); cesium.token hands the URL-restricted client token only to a valid owner session in the deploy-preview context (stored 2026-12-24, preview-origin restricted; other contexts refuse honestly); NOT_CONNECTED until a dated measured load test. edenai.models/ollama.models are model-catalog observation only (MTI6_EDENAI_API_KEY / MTI6_OLLAMA_API_KEY server-side, stored 2026-12-24, KEY_STORED not connection-tested; no inference, no credits, STAR routing not authorized; DeepSeek models excluded). nyt.topStories/openchargemap.poi/nrel.stations/nps.parks/gnews.topHeadlines/fred.series are Dec 26 read-only legs (MTI6_NYT_API_KEY / MTI6_OPENCHARGEMAP_API_KEY / MTI6_NREL_API_KEY / MTI6_NPS_API_KEY / MTI6_GNEWS_API_KEY / MTI6_FRED_API_KEY server-side if Netlify placement is chosen, app box default, one home per key; no key yet, NOT_CONNECTED, NOT_CONFIGURED until placed, 429 hard stop)."
       }, null, 200);
     }
     case "flash.status": {
@@ -1096,8 +1128,19 @@ export default async (req) => {
     case "cesium.status": {
       const payload = body.payload === undefined ? {} : body.payload;
       // Presence boolean only — the token value never leaves
-      // readCesiumTokenPresence().
+      // readCesiumTokenPresence() on this leg.
       return handleCesiumStatus(payload, readCesiumTokenPresence());
+    }
+    case "cesium.token": {
+      const payload = body.payload === undefined ? {} : body.payload;
+      // Owner session ALWAYS (browser.fetch gate), then the
+      // handler enforces deploy-preview context: the stored
+      // token is URL-restricted to the preview origin.
+      const session = await requireOwnerSessionForBrowserFetch(req);
+      if (!session.allowed) return fail(session.code, session.reason, 401, "cesium");
+      const env = typeof process !== "undefined" && process.env ? process.env : {};
+      return handleCesiumToken(payload, readCesiumTokenValue(),
+        typeof env.CONTEXT === "string" ? env.CONTEXT : "UNKNOWN");
     }
     case "edenai.models": {
       const payload = body.payload === undefined ? {} : body.payload;
@@ -1106,6 +1149,30 @@ export default async (req) => {
     case "ollama.models": {
       const payload = body.payload === undefined ? {} : body.payload;
       return handleOllamaModels(payload, readEdenOllamaKeys().ollama);
+    }
+    case "nyt.topStories": {
+      const payload = body.payload === undefined ? {} : body.payload;
+      return handleNytTopStories(payload, readNextBatchKeys().nyt);
+    }
+    case "openchargemap.poi": {
+      const payload = body.payload === undefined ? {} : body.payload;
+      return handleOpenChargeMapPoi(payload, readNextBatchKeys().openchargemap);
+    }
+    case "nrel.stations": {
+      const payload = body.payload === undefined ? {} : body.payload;
+      return handleNrelStations(payload, readNextBatchKeys().nrel);
+    }
+    case "nps.parks": {
+      const payload = body.payload === undefined ? {} : body.payload;
+      return handleNpsParks(payload, readNextBatchKeys().nps);
+    }
+    case "gnews.topHeadlines": {
+      const payload = body.payload === undefined ? {} : body.payload;
+      return handleGNewsTopHeadlines(payload, readNextBatchKeys().gnews);
+    }
+    case "fred.series": {
+      const payload = body.payload === undefined ? {} : body.payload;
+      return handleFredSeries(payload, readNextBatchKeys().fred);
     }
     case "sovereign.permissions": {
       const payload = body.payload === undefined ? {} : body.payload;

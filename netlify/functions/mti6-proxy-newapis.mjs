@@ -34,9 +34,10 @@ import { envelope, isPlainObject, unknownKey, isIntInRange, isFiniteNumber, UPST
 //                 shadow it) aliases MTI6_ALPHAVANTAGE_API_KEY,
 //                 MTI6_ALPHAVANTAGE_KEY
 //   Guardian      MTI6_GUARDIAN_API_KEY      (no alias)
-//   Cesium ion    MTI6_CESIUM_ION_TOKEN      (presence only: the
-//                 dispatcher passes a boolean, the token value
-//                 never enters this module or any response)
+//   Cesium ion    MTI6_CESIUM_ION_TOKEN      (cesium.status is
+//                 presence-only boolean; cesium.token hands the
+//                 URL-restricted client token to the owner-session
+//                 preview viewer only — see handleCesiumToken)
 //   Finnhub       MTI6_FINNHUB_API_KEY       alias MTI6_FINNHUB_KEY
 //   SerpApi       MTI6_SERPAPI_API_KEY       alias MTI6_SERPAPI_KEY
 //   LI.FI         MTI6_LIFI_API_KEY          (freequeue module)
@@ -643,6 +644,46 @@ export async function handleCesiumStatus(payload, tokenPresent) {
   }, null, 200);
 }
 
+/* ------------- Cesium ion token hand-off (preview only) ------------- */
+
+/** cesium.token — Cesium ion access tokens are CLIENT tokens by
+ *  design: the viewer must present one, and this token is
+ *  URL-restricted to the Deploy Preview origin (stored in Netlify
+ *  2026-12-24; editing the restriction would regenerate it, so it
+ *  was left as-is). The dispatcher only calls this after a valid
+ *  owner session (same gate as browser.fetch) AND only in the
+ *  deploy-preview context, so the value reaches Daniel's unlocked
+ *  preview viewer and nowhere else. Any other context refuses:
+ *  on production/branch origins Cesium itself would reject this
+ *  token, and a fresh token/restriction is an owner step there.
+ *  Handing over the token is NOT a connection test: connection
+ *  stays NOT_CONNECTED until a dated measured tiles load. */
+export async function handleCesiumToken(payload, token, deployContext) {
+  const v = validatePayload("cesium", "cesium.token", payload, []);
+  if (v.error) return v.error;
+  if (typeof token !== "string" || token.trim().length === 0) {
+    return fail("cesium", "NOT_CONFIGURED",
+      "No Cesium ion token is configured on the server yet (Netlify MTI6_CESIUM_ION_TOKEN). Token leg is wired; token placement is pending.",
+      503);
+  }
+  if (deployContext !== "deploy-preview") {
+    return fail("cesium", "PREVIEW_ONLY",
+      "The stored Cesium ion token is URL-restricted to the Deploy Preview origin, so it is only handed to the preview viewer. This context (" +
+      (typeof deployContext === "string" && deployContext ? deployContext : "UNKNOWN") +
+      ") needs its own token/restriction before ion loads here; free layers still work.",
+      403);
+  }
+  return envelope(true, "cesium", {
+    state: "TOKEN_HANDED_TO_OWNER_PREVIEW",
+    token: token.trim(),
+    restriction: "URL_RESTRICTED_DEPLOY_PREVIEW_ONLY",
+    connection: "NOT_CONNECTED",
+    probedByThisCall: false,
+    envName: "MTI6_CESIUM_ION_TOKEN",
+    note: "Owner-session preview hand-off of the URL-restricted Cesium ion client token for the 3D viewer. This is not a connection test: NOT_CONNECTED until a dated measured tiles load in preview.",
+  }, null, 200);
+}
+
 /* ------------- Eden AI + Ollama model catalogs (read only) ------------- */
 // Keys stored in Netlify 2026-12-24 (MTI6_EDENAI_API_KEY,
 // MTI6_OLLAMA_API_KEY) had no gateway leg until this census wire.
@@ -721,4 +762,164 @@ export async function handleOllamaModels(payload, apiKey, fetchImpl) {
     connection: "KEY_STORED_NOT_TESTED",
     note: "Ollama Cloud model-list observation only; no inference, no credits spent, STAR routing not authorized. A dated measured 200 here is the connection test for the stored key. DeepSeek models are excluded.",
   }, null, 200);
+}
+
+/* ---- Dec 26 next batch: NYT/OpenChargeMap/NREL/NPS/GNews/FRED ----
+ * Endpoints + auth shape verified from the paste-box TEST LIVE
+ * definitions in src/api-keys.ts (same official read-only URLs).
+ * No key yet for any of these: NOT_CONFIGURED, nothing called,
+ * NOT_CONNECTED until signup + key placement + dated measured
+ * probe. Placement per docs/APIS-TO-GET-2026-12-26.md is app box
+ * by default (FRED app box added Dec 26); the gateway leg reads
+ * the Netlify env NAME only if Daniel chooses Netlify instead —
+ * one home per key, not both. 429 = RATE_LIMITED hard stop. */
+const httpsUrl = (raw) => {
+  if (typeof raw !== "string") return null;
+  try { const u = new URL(raw); return u.protocol === "https:" ? u.toString() : null; }
+  catch { return null; }
+};
+const limitOf = (payload, dflt, max) =>
+  payload.limit === undefined ? dflt : payload.limit;
+const badLimit = (limit, max) => !isIntInRange(limit, 1, max);
+
+/** nyt.topStories — NYT Top Stories headline observation. */
+const NYT_SECTIONS = new Set(["home","world","us","politics","business","technology","science","health","arts","books","movies","sports","travel","food","opinion"]);
+export async function handleNytTopStories(payload, apiKey, fetchImpl) {
+  const v = validatePayload("nyt", "nyt.topStories", payload, ["section", "limit"]);
+  if (v.error) return v.error;
+  const section = payload.section === undefined ? "home" : payload.section;
+  if (!NYT_SECTIONS.has(section)) return fail("nyt", "INVALID_REQUEST", "section must be a NYT Top Stories section id (e.g. home, world).", 400);
+  const limit = limitOf(payload, 10, 20);
+  if (badLimit(limit, 20)) return fail("nyt", "INVALID_REQUEST", "limit must be an integer from 1 to 20.", 400);
+  if (!apiKey) return notConfigured("nyt", "MTI6_NYT_API_KEY", "NYT");
+  const url = new URL("https://api.nytimes.com/svc/topstories/v2/" + section + ".json");
+  url.searchParams.set("api-key", apiKey);
+  const result = await callJson("nyt", url.toString(), { headers: { Accept: "application/json" } }, fetchImpl, "NYT", "MTI6_NYT_API_KEY");
+  if (result.error) return result.error;
+  if (!Array.isArray(result.data.results)) return fail("nyt", "UPSTREAM_ERROR", "NYT returned an unexpected response; no headlines are invented.", 502);
+  const results = result.data.results.filter(isPlainObject).slice(0, limit).map((r) => ({
+    title: str(r.title), section: str(r.section), publishedAt: str(r.published_date), url: httpsUrl(r.url),
+  }));
+  return envelope(true, "nyt", { state: results.length ? "RESULTS" : "NO_DATA", section, connection: "NOT_CONNECTED", results,
+    note: "NYT Top Stories headline observation only; NOT_CONNECTED until a dated measured probe. Null = UNKNOWN, never zero." }, null, 200);
+}
+
+/** openchargemap.poi — EV charging point observation. */
+export async function handleOpenChargeMapPoi(payload, apiKey, fetchImpl) {
+  const v = validatePayload("openchargemap", "openchargemap.poi", payload, ["limit", "countryCode"]);
+  if (v.error) return v.error;
+  const limit = limitOf(payload, 10, 20);
+  if (badLimit(limit, 20)) return fail("openchargemap", "INVALID_REQUEST", "limit must be an integer from 1 to 20.", 400);
+  const countryCode = payload.countryCode === undefined ? null : payload.countryCode;
+  if (countryCode !== null && (typeof countryCode !== "string" || !/^[A-Z]{2}$/.test(countryCode)))
+    return fail("openchargemap", "INVALID_REQUEST", "countryCode must be a 2-letter uppercase code (e.g. US).", 400);
+  if (!apiKey) return notConfigured("openchargemap", "MTI6_OPENCHARGEMAP_API_KEY", "OpenChargeMap");
+  const url = new URL("https://api.openchargemap.io/v3/poi/");
+  url.searchParams.set("output", "json");
+  url.searchParams.set("maxresults", String(limit));
+  if (countryCode) url.searchParams.set("countrycode", countryCode);
+  url.searchParams.set("key", apiKey);
+  const result = await callJson("openchargemap", url.toString(), { headers: { Accept: "application/json" } }, fetchImpl, "OpenChargeMap", "MTI6_OPENCHARGEMAP_API_KEY");
+  if (result.error) return result.error;
+  if (!Array.isArray(result.data)) return fail("openchargemap", "UPSTREAM_ERROR", "OpenChargeMap returned an unexpected response; no charging points are invented.", 502);
+  const results = result.data.filter(isPlainObject).slice(0, limit).map((r) => {
+    const a = isPlainObject(r.AddressInfo) ? r.AddressInfo : {};
+    return { id: num(r.ID), title: str(a.Title), town: str(a.Town), points: num(r.NumberOfPoints),
+      lat: num(a.Latitude), lon: num(a.Longitude) };
+  });
+  return envelope(true, "openchargemap", { state: results.length ? "RESULTS" : "NO_DATA", countryCode, connection: "NOT_CONNECTED", results,
+    note: "OpenChargeMap EV charging point observation only; NOT_CONNECTED until a dated measured probe. Null = UNKNOWN, never zero." }, null, 200);
+}
+
+/** nrel.stations — NREL/NLR alternative-fuel station observation. */
+export async function handleNrelStations(payload, apiKey, fetchImpl) {
+  const v = validatePayload("nrel", "nrel.stations", payload, ["limit"]);
+  if (v.error) return v.error;
+  const limit = limitOf(payload, 10, 20);
+  if (badLimit(limit, 20)) return fail("nrel", "INVALID_REQUEST", "limit must be an integer from 1 to 20.", 400);
+  if (!apiKey) return notConfigured("nrel", "MTI6_NREL_API_KEY", "NREL");
+  const url = new URL("https://developer.nrel.gov/api/alt-fuel-stations/v1.json");
+  url.searchParams.set("limit", String(limit));
+  url.searchParams.set("api_key", apiKey);
+  const result = await callJson("nrel", url.toString(), { headers: { Accept: "application/json" } }, fetchImpl, "NREL", "MTI6_NREL_API_KEY");
+  if (result.error) return result.error;
+  if (!Array.isArray(result.data.fuel_stations)) return fail("nrel", "UPSTREAM_ERROR", "NREL returned an unexpected response; no stations are invented.", 502);
+  const results = result.data.fuel_stations.filter(isPlainObject).slice(0, limit).map((r) => ({
+    name: str(r.station_name), city: str(r.city), state: str(r.state), fuelType: str(r.fuel_type_code),
+  }));
+  return envelope(true, "nrel", { state: results.length ? "RESULTS" : "NO_DATA", total: num(result.data.total_results), connection: "NOT_CONNECTED", results,
+    note: "NREL/NLR alt-fuel station observation only; NOT_CONNECTED until a dated measured probe. Null = UNKNOWN, never zero." }, null, 200);
+}
+
+/** nps.parks — National Park Service park observation. */
+export async function handleNpsParks(payload, apiKey, fetchImpl) {
+  const v = validatePayload("nps", "nps.parks", payload, ["limit", "q"]);
+  if (v.error) return v.error;
+  const limit = limitOf(payload, 10, 20);
+  if (badLimit(limit, 20)) return fail("nps", "INVALID_REQUEST", "limit must be an integer from 1 to 20.", 400);
+  const q = payload.q === undefined ? null : typeof payload.q === "string" ? payload.q.trim() : "";
+  if (q !== null && (q.length < 1 || q.length > 100)) return fail("nps", "INVALID_REQUEST", "q must be 1 to 100 characters.", 400);
+  if (!apiKey) return notConfigured("nps", "MTI6_NPS_API_KEY", "NPS");
+  const url = new URL("https://developer.nps.gov/api/v1/parks");
+  url.searchParams.set("limit", String(limit));
+  if (q !== null) url.searchParams.set("q", q);
+  url.searchParams.set("api_key", apiKey);
+  const result = await callJson("nps", url.toString(), { headers: { Accept: "application/json" } }, fetchImpl, "NPS", "MTI6_NPS_API_KEY");
+  if (result.error) return result.error;
+  if (!Array.isArray(result.data.data)) return fail("nps", "UPSTREAM_ERROR", "NPS returned an unexpected response; no parks are invented.", 502);
+  const results = result.data.data.filter(isPlainObject).slice(0, limit).map((r) => ({
+    name: str(r.fullName), parkCode: str(r.parkCode), states: str(r.states), url: httpsUrl(r.url),
+  }));
+  return envelope(true, "nps", { state: results.length ? "RESULTS" : "NO_DATA", total: numStr(result.data.total), connection: "NOT_CONNECTED", results,
+    note: "NPS park observation only; NOT_CONNECTED until a dated measured probe. Null = UNKNOWN, never zero." }, null, 200);
+}
+
+/** gnews.topHeadlines — GNews headline observation (free ~100/day). */
+const GNEWS_CATEGORIES = new Set(["general","world","nation","business","technology","entertainment","sports","science","health"]);
+export async function handleGNewsTopHeadlines(payload, apiKey, fetchImpl) {
+  const v = validatePayload("gnews", "gnews.topHeadlines", payload, ["category", "lang", "limit"]);
+  if (v.error) return v.error;
+  const category = payload.category === undefined ? "general" : payload.category;
+  if (!GNEWS_CATEGORIES.has(category)) return fail("gnews", "INVALID_REQUEST", "category must be a GNews category (e.g. general, world).", 400);
+  const lang = payload.lang === undefined ? "en" : payload.lang;
+  if (typeof lang !== "string" || !/^[a-z]{2}$/.test(lang)) return fail("gnews", "INVALID_REQUEST", "lang must be a 2-letter lowercase code (e.g. en).", 400);
+  const limit = limitOf(payload, 10, 10);
+  if (badLimit(limit, 10)) return fail("gnews", "INVALID_REQUEST", "limit must be an integer from 1 to 10 (free tier).", 400);
+  if (!apiKey) return notConfigured("gnews", "MTI6_GNEWS_API_KEY", "GNews");
+  const url = new URL("https://gnews.io/api/v4/top-headlines");
+  url.searchParams.set("category", category);
+  url.searchParams.set("lang", lang);
+  url.searchParams.set("max", String(limit));
+  url.searchParams.set("apikey", apiKey);
+  const result = await callJson("gnews", url.toString(), { headers: { Accept: "application/json" } }, fetchImpl, "GNews", "MTI6_GNEWS_API_KEY");
+  if (result.error) return result.error;
+  if (!Array.isArray(result.data.articles)) return fail("gnews", "UPSTREAM_ERROR", "GNews returned an unexpected response; no headlines are invented.", 502);
+  const results = result.data.articles.filter(isPlainObject).slice(0, limit).map((r) => ({
+    title: str(r.title), publishedAt: str(r.publishedAt), url: httpsUrl(r.url),
+    source: isPlainObject(r.source) ? str(r.source.name) : null,
+  }));
+  return envelope(true, "gnews", { state: results.length ? "RESULTS" : "NO_DATA", category, lang, total: num(result.data.totalArticles), connection: "NOT_CONNECTED", results,
+    note: "GNews headline observation only (free tier ~100/day, 429 hard stop); NOT_CONNECTED until a dated measured probe. Null = UNKNOWN, never zero." }, null, 200);
+}
+
+/** fred.series — FRED economic series metadata observation. */
+export async function handleFredSeries(payload, apiKey, fetchImpl) {
+  const v = validatePayload("fred", "fred.series", payload, ["seriesId"]);
+  if (v.error) return v.error;
+  const seriesId = typeof payload.seriesId === "string" ? payload.seriesId.trim().toUpperCase() : "";
+  if (!/^[A-Z0-9][A-Z0-9._-]{0,63}$/.test(seriesId)) return fail("fred", "INVALID_REQUEST", "seriesId must be a FRED series id (e.g. GDP).", 400);
+  if (!apiKey) return notConfigured("fred", "MTI6_FRED_API_KEY", "FRED");
+  const url = new URL("https://api.stlouisfed.org/fred/series");
+  url.searchParams.set("series_id", seriesId);
+  url.searchParams.set("api_key", apiKey);
+  url.searchParams.set("file_type", "json");
+  const result = await callJson("fred", url.toString(), { headers: { Accept: "application/json" } }, fetchImpl, "FRED", "MTI6_FRED_API_KEY");
+  if (result.error) return result.error;
+  if (!Array.isArray(result.data.seriess)) return fail("fred", "UPSTREAM_ERROR", "FRED returned an unexpected response; no series is invented.", 502);
+  const results = result.data.seriess.filter(isPlainObject).slice(0, 5).map((r) => ({
+    id: str(r.id), title: str(r.title), units: str(r.units), frequency: str(r.frequency),
+    lastUpdated: str(r.last_updated),
+  }));
+  return envelope(true, "fred", { state: results.length ? "RESULTS" : "NO_DATA", seriesId, connection: "NOT_CONNECTED", results,
+    note: "FRED series metadata observation only; NOT_CONNECTED until a dated measured probe. Null = UNKNOWN, never zero." }, null, 200);
 }

@@ -7,7 +7,7 @@ const btn=(bg:string,bd:string):React.CSSProperties=>({minHeight:72,padding:'14p
  border:`4px solid ${bd}`,background:bg,color:'#fff',fontSize:24,fontWeight:900,cursor:'pointer',touchAction:'manipulation'});
 export const IonTokenField:React.FC<{onSaved?:(tok:string)=>void}>=({onSaved})=>{
  const [tok,setTok]=useState(''),[saved,setSaved]=useState(ionTokenSet);
- const [msg,setMsg]=useState(saved?'✅ Token saved on this device — ULTRA HD ready':'No token yet — free 3D/HD still works');
+ const [msg,setMsg]=useState(saved?'✅ Token saved on this device — ULTRA HD ready':'✅ Token stored in Netlify (preview only) — tap ULTRA HD and it loads itself; free 3D/HD works everywhere');
  const connect=()=>{const t=tok.trim();
   if(!t){setMsg('Paste the token in the big box first');return;}
   if(!validIonToken(t)){setMsg('That looks too short — paste the WHOLE token');return;}
@@ -17,7 +17,7 @@ export const IonTokenField:React.FC<{onSaved?:(tok:string)=>void}>=({onSaved})=>
  return(<div style={{display:'grid',gap:12}}>
   <strong style={{fontSize:26}}>🔑 Cesium ion token {saved?'✅':''}</strong>
   <div style={{fontSize:19}}>ONE free account: <a href={ION_SIGNUP} target="_blank" rel="noreferrer"
-   style={{color:'#00B7FF'}}>cesium.com/ion/signup</a> — stop if any card screen. Copy token there, paste below.</div>
+   style={{color:'#00B7FF'}}>cesium.com/ion/signup</a> — stop if any card screen. Stored token works on the preview only; paste below is the fallback for other places.</div>
   <input aria-label="Cesium ion token" type="password" autoComplete="off" placeholder="👉 PASTE TOKEN HERE"
    value={tok} onChange={e=>setTok(e.target.value)}
    onKeyDown={e=>e.key==='Enter'&&connect()}
