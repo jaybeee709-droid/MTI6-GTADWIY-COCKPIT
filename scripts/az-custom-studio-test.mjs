@@ -60,4 +60,43 @@ check('bots apply supported, name unsupported logo/real-money',
   bot.applied.length >= 3 && bot.unsupported.length === 2 && bot.credits > 0);
 check('panel shows shops + bots + own brand',
   panel.includes('CUSTOM SHOPS') && panel.includes('BOTS CUSTOMIZE') && panel.includes('MAKE MY BRAND'));
+
+/* Any color, any part + delivery wherever (owner Dec 26 follow-up) */
+const colored = makeBuild('ride-c', 'HOME', defaultOptions(), undefined,
+  { body: '#FF00AA', wheels: '#0f0', interior: 'junk', bogus: '#123456' });
+check('any-color per part: hex normalized, junk part/color dropped',
+  colored.partColors.body === '#ff00aa' && colored.partColors.wheels === '#00ff00' &&
+  !('interior' in colored.partColors) && Object.keys(colored.partColors).length === 2);
+check('custom part colors add game credits, recomputed on sanitize',
+  colored.credits === buildCredits(azItem('ride-c'), colored.options, colored.partColors) &&
+  colored.credits > buildCredits(azItem('ride-c'), colored.options));
+const prefs2 = sanitizeAzPrefs({ builds: [{ itemId: 'float-b', place: 'HOME', credits: 1,
+  partColors: { hull: '#ABC', sails: 'red' } }],
+  recentColors: ['#FF0000', 'junk', '#ff0000'], favoriteColors: ['#00f'] });
+check('prefs: part colors + recent/favorite sanitized, credits recomputed',
+  prefs2.builds[0].partColors.hull === '#aabbcc' && !('sails' in prefs2.builds[0].partColors) &&
+  prefs2.recentColors.length === 1 && prefs2.favoriteColors[0] === '#0000ff' &&
+  prefs2.builds[0].credits > azItem('float-b').baseCredits);
+check('hue slide finds any color (hsl->hex round trip hue)',
+  m.sanitizeColor(m.hslToHex(300, 90, 55)) !== null &&
+  Math.abs(m.hexToHue(m.hslToHex(300, 90, 55)) - 300) <= 2 &&
+  m.partsForItem(azItem('float-b')).includes('hull') &&
+  m.partsForItem(azItem('wear-chain')).includes('wearable'));
+const here = shops.orderDelivery(colored, 'internet', { kind: 'HERE' }, shops.fakeWallet(50000));
+const homeD = shops.orderDelivery(colored, 'dealer', { kind: 'HOME' }, shops.fakeWallet(50000));
+const mapD = shops.orderDelivery(colored, 'home', { kind: 'MAP_PLACE', label: 'Bronx corner' }, shops.fakeWallet(50000));
+check('delivery wherever: here / home / picked map place, in-game simulated',
+  here.ok && homeD.ok && mapD.ok && here.order.point.kind === 'HERE' &&
+  homeD.order.point.kind === 'HOME' && mapD.order.point.label === 'Bronx corner' &&
+  here.order.state === 'IN_GAME_DELIVERY_SIMULATED' && here.order.realOrder === false &&
+  here.wallet.credits === 50000 - colored.credits);
+check('delivery refuses unknown shop + overspend, real order still gated',
+  shops.orderDelivery(colored, 'nope', { kind: 'HERE' }, shops.fakeWallet(50000)).ok === false &&
+  shops.orderDelivery(colored, 'internet', { kind: 'HERE' }, shops.fakeWallet(10)).ok === false &&
+  shops.realPurchase().reason === 'OWNER_GATE' &&
+  /wherever you are/.test(shops.SHOPS_TRUTH.delivery));
+check('panel: color picker + hue slide + part buttons + order-deliver present',
+  panel.includes('ANY COLOR, ANY PART') && panel.includes('type="color"') &&
+  panel.includes('Hue slide bar') && panel.includes('ORDER + DELIVER TO ME') &&
+  panel.includes('Where I am now'));
 report();

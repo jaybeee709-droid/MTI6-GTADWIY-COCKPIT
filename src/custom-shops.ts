@@ -32,7 +32,7 @@ export const CUSTOM_SHOPS: CustomShop[] = [
     realPurchase: 'GATED_OWNER_ONLY', note: 'Customize at home, same tools as the dealer.' },
   { id: 'internet', name: '🌐 Internet Shop', kind: 'INTERNET_SHOP', where: 'Online inside MTI6 (in-game web)',
     sells: ['full A-Z catalog', 'wearables', 'custom orders'], money: 'FAKE_CREDITS_ONLY',
-    realPurchase: 'GATED_OWNER_ONLY', note: 'Order in-game, delivered to home garage. Not a real store.' },
+    realPurchase: 'GATED_OWNER_ONLY', note: 'Order in-game, delivered wherever you are. Not a real store.' },
 ];
 
 /* Fake money wallet: game credits earned in GTADWIY, never convertible. */
@@ -108,5 +108,39 @@ export const SHOPS_TRUTH = {
   fakeMoney: 'Fake money = GTADWIY game credits. Earned in game, spent in game, never convertible to real money.',
   realMoney: 'Real purchases are GATED: nothing in these shops can charge real money. A real buy needs Daniel specific yes for that named thing.',
   brand: 'Brand-independent: style references only, no logos. Make your own brand name/colors/crest.',
-  internet: 'Internet shop is in-game online ordering delivered to your home garage — not a real-world store.',
+  internet: 'Internet shop is in-game online ordering delivered wherever you are — not a real-world store.',
+  delivery: 'Delivery is IN-GAME SIMULATED: order from home or any shop, delivered wherever you are, home, or a picked map place. Fake game credits only, never a real-world order.',
 } as const;
+
+/* Order + delivery wherever Daniel is (owner Dec 26): order a car (or
+ * anything) from home or any custom shop and they deliver it to his
+ * current Free-Roam spot, home, or a picked map place. IN-GAME
+ * SIMULATED delivery, fake game credits only; real orders gated. */
+export type DeliveryKind = 'HERE' | 'HOME' | 'MAP_PLACE';
+export interface DeliveryPoint { kind: DeliveryKind; label: string }
+export function sanitizeDeliveryPoint(raw: unknown): DeliveryPoint {
+  const rec = raw && typeof raw === 'object' ? raw as Record<string, unknown> : {};
+  const kind: DeliveryKind = rec.kind === 'HOME' ? 'HOME' : rec.kind === 'MAP_PLACE' ? 'MAP_PLACE' : 'HERE';
+  const fallback = kind === 'HOME' ? '🏠 Home garage' : kind === 'MAP_PLACE' ? '📍 Picked map place' : '📍 Where I am now';
+  const label = typeof rec.label === 'string' && rec.label.trim() ? rec.label.trim().slice(0, 64) : fallback;
+  return { kind, label };
+}
+export interface DeliveryOrder {
+  id: string; buildId: string; buildName: string; shopId: string;
+  point: DeliveryPoint; credits: number; etaMinutes: number;
+  state: 'IN_GAME_DELIVERY_SIMULATED'; realOrder: false; execution: 'DISABLED';
+}
+export function orderDelivery(build: AzBuild, shopId: string, pointRaw: unknown, wallet: FakeWallet):
+  { ok: true; order: DeliveryOrder; wallet: FakeWallet }
+  | { ok: false; reason: 'UNKNOWN_SHOP' | 'NOT_ENOUGH_FAKE_CREDITS'; needed?: number; have?: number } {
+  const shop = CUSTOM_SHOPS.find((x) => x.id === shopId);
+  if (!shop) return { ok: false, reason: 'UNKNOWN_SHOP' };
+  const spend = spendFakeCredits(wallet, build);
+  if (!spend.ok) return { ok: false, reason: 'NOT_ENOUGH_FAKE_CREDITS', needed: spend.needed, have: spend.have };
+  const point = sanitizeDeliveryPoint(pointRaw);
+  const etaMinutes = point.kind === 'HERE' ? 5 : point.kind === 'HOME' ? 15 : 25;
+  return { ok: true, wallet: spend.wallet, order: {
+    id: `delivery-${build.id}-${Date.now().toString(36)}`, buildId: build.id,
+    buildName: build.name, shopId: shop.id, point, credits: build.credits,
+    etaMinutes, state: 'IN_GAME_DELIVERY_SIMULATED', realOrder: false, execution: 'DISABLED' } };
+}

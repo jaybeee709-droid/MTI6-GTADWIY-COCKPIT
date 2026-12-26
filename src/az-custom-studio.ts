@@ -82,6 +82,69 @@ export type AzOptionGroup = keyof typeof AZ_CUSTOM_OPTIONS;
 export interface AzBuild {
   id: string; itemId: string; place: AzPlace;
   options: Record<AzOptionGroup, string>; name: string; credits: number;
+  partColors: Partial<Record<AzPart, string>>; // any-color per part, hex only
+}
+
+/* Any color, any part (owner Dec 26): full color picker in custom shops
+ * on the map AND at home — same tools both places. Hex colors only,
+ * junk rejected. Parts cover ride/fly/float/wear. */
+export type AzPart = 'body' | 'accent' | 'wheels' | 'interior' | 'lights'
+  | 'extras' | 'hull' | 'sails' | 'livery' | 'wearable';
+export const AZ_PART_LABEL: Record<AzPart, string> = {
+  body: '🎨 Body / Paint', accent: '✨ Accent / Trim', wheels: '🛞 Wheels / Rims',
+  interior: '💺 Interior', lights: '💡 Lights / Underglow', extras: '🔩 Extras',
+  hull: '⛵ Hull', sails: '⛵ Sails', livery: '✈️ Livery / Stripes', wearable: '👑 Fabric / Metal',
+};
+export function partsForItem(item: AzItem): AzPart[] {
+  if (item.mode === 'WEAR') return ['wearable', 'accent', 'extras'];
+  if (item.mode === 'FLOAT') return ['hull', 'sails', 'body', 'accent', 'interior', 'lights', 'extras'];
+  if (item.mode === 'FLY') return ['body', 'livery', 'accent', 'interior', 'lights', 'extras'];
+  return ['body', 'accent', 'wheels', 'interior', 'lights', 'extras'];
+}
+export const PART_COLOR_CREDITS = 120; // game credits per custom-painted part
+export function sanitizeColor(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const t = raw.trim().toLowerCase();
+  const short = /^#([0-9a-f]{3})$/.exec(t);
+  if (short) return '#' + short[1].split('').map((c) => c + c).join('');
+  return /^#[0-9a-f]{6}$/.test(t) ? t : null;
+}
+export function sanitizePartColors(raw: unknown): Partial<Record<AzPart, string>> {
+  const out: Partial<Record<AzPart, string>> = {};
+  if (raw && typeof raw === 'object') {
+    for (const part of Object.keys(AZ_PART_LABEL) as AzPart[]) {
+      const c = sanitizeColor((raw as Record<string, unknown>)[part]);
+      if (c) out[part] = c;
+    }
+  }
+  return out;
+}
+export function sanitizeColorList(raw: unknown, cap = 12): string[] {
+  if (!Array.isArray(raw)) return [];
+  const out: string[] = [];
+  for (const v of raw) { const c = sanitizeColor(v); if (c && !out.includes(c)) out.push(c); if (out.length >= cap) break; }
+  return out;
+}
+/* Hue slider math: slide to find ANY color, not just named paints. */
+export function hslToHex(h: number, sPct: number, lPct: number): string {
+  const hN = ((h % 360) + 360) % 360 / 360, sN = Math.min(100, Math.max(0, sPct)) / 100,
+    lN = Math.min(100, Math.max(0, lPct)) / 100;
+  const f = (n: number) => {
+    const k = (n + hN * 12) % 12;
+    const a = sN * Math.min(lN, 1 - lN);
+    const v = lN - a * Math.max(-1, Math.min(k - 3, Math.min(9 - k, 1)));
+    return Math.round(255 * v).toString(16).padStart(2, '0');
+  };
+  return `#${f(0)}${f(8)}${f(4)}`;
+}
+export function hexToHue(hex: string): number {
+  const c = sanitizeColor(hex); if (!c) return 0;
+  const r = parseInt(c.slice(1, 3), 16) / 255, g = parseInt(c.slice(3, 5), 16) / 255,
+    b = parseInt(c.slice(5, 7), 16) / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  if (!d) return 0;
+  const h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return Math.round(((h * 60) + 360) % 360);
 }
 
 export const AZ_TRUTH = {
@@ -89,6 +152,7 @@ export const AZ_TRUTH = {
   money: 'GTADWIY game credits only. No real purchase, no real money, financial execution DISABLED.',
   dealer: 'Auto-body dealer = in-game shop in Free-Roam. Home = your garage/wardrobe at home in Free-Roam. Same customizer both places.',
   live: 'Catalog + customizer are local game content. Real vehicle/boat/aircraft positions stay with their live feeds, never faked here.',
+  color: 'Any color on any part: full picker + hue slide + hex, same in map custom shops and at home. Custom part colors cost game credits each.',
 } as const;
 
 export function azByLetter(letter: string): AzItem[] {
@@ -106,21 +170,25 @@ const OPTION_CREDITS: Record<string, number> = {
   'Chrome Spokes': 650, 'Gold Rims': 950, 'Spinner Style': 1100, 'Quilted Luxury': 850,
   Leather: 500, 'Neon Underglow': 450, 'Lift Kit': 750, 'Sound System': 550,
 };
-export function buildCredits(item: AzItem, options: Record<AzOptionGroup, string>): number {
+export function buildCredits(item: AzItem, options: Record<AzOptionGroup, string>,
+  partColors?: Partial<Record<AzPart, string>>): number {
   let total = item.baseCredits;
   for (const v of Object.values(options)) total += OPTION_CREDITS[v] ?? 0;
+  total += Object.keys(sanitizePartColors(partColors)).length * PART_COLOR_CREDITS;
   return total;
 }
 export function makeBuild(itemId: string, place: AzPlace,
-  options: Record<AzOptionGroup, string>, name?: string): AzBuild | null {
+  options: Record<AzOptionGroup, string>, name?: string,
+  partColors?: Partial<Record<AzPart, string>>): AzBuild | null {
   const item = azItem(itemId);
   if (!item) return null;
   const clean = sanitizeOptions(options);
+  const colors = sanitizePartColors(partColors);
   return {
     id: `build-${itemId}-${Date.now().toString(36)}`, itemId,
     place: place === 'HOME' ? 'HOME' : 'DEALER', options: clean,
     name: (name || `${item.name} Custom`).slice(0, 48),
-    credits: buildCredits(item, clean),
+    credits: buildCredits(item, clean, colors), partColors: colors,
   };
 }
 export function sanitizeOptions(raw: unknown): Record<AzOptionGroup, string> {
@@ -133,7 +201,7 @@ export function sanitizeOptions(raw: unknown): Record<AzOptionGroup, string> {
   }
   return out;
 }
-export interface AzPrefs { builds: AzBuild[]; affectsCanonical: false }
+export interface AzPrefs { builds: AzBuild[]; recentColors: string[]; favoriteColors: string[]; affectsCanonical: false }
 export const AZ_PREFS_KEY = 'mti6.az-custom-studio.v1';
 export function sanitizeAzPrefs(raw: unknown): AzPrefs {
   const builds: AzBuild[] = [];
@@ -145,19 +213,23 @@ export function sanitizeAzPrefs(raw: unknown): AzPrefs {
       const item = typeof rec.itemId === 'string' ? azItem(rec.itemId) : null;
       if (!item) continue;
       const options = sanitizeOptions(rec.options);
+      const partColors = sanitizePartColors(rec.partColors);
       builds.push({
         id: typeof rec.id === 'string' ? rec.id.slice(0, 64) : `build-${item.id}`,
         itemId: item.id, place: rec.place === 'HOME' ? 'HOME' : 'DEALER', options,
         name: typeof rec.name === 'string' ? rec.name.slice(0, 48) : `${item.name} Custom`,
-        credits: buildCredits(item, options), // recomputed, junk credits never trusted
+        credits: buildCredits(item, options, partColors), // recomputed, junk never trusted
+        partColors,
       });
     }
   }
-  return { builds, affectsCanonical: false };
+  const rec = raw && typeof raw === 'object' ? raw as Record<string, unknown> : {};
+  return { builds, recentColors: sanitizeColorList(rec.recentColors),
+    favoriteColors: sanitizeColorList(rec.favoriteColors), affectsCanonical: false };
 }
 export function loadAzPrefs(): AzPrefs {
   try { return sanitizeAzPrefs(JSON.parse(localStorage.getItem(AZ_PREFS_KEY) || 'null')); }
-  catch { return { builds: [], affectsCanonical: false }; }
+  catch { return { builds: [], recentColors: [], favoriteColors: [], affectsCanonical: false }; }
 }
 export function saveAzPrefs(p: AzPrefs): void {
   try { localStorage.setItem(AZ_PREFS_KEY, JSON.stringify(sanitizeAzPrefs(p))); } catch { /* on-device only */ }

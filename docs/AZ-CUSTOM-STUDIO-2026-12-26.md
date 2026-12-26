@@ -34,3 +34,17 @@ vehicle/aircraft/boat positions stay with their live feeds.
 - Brand-independent: make your own brand name/colors/crest; known
   trademark names refused. Bots customize from typed instruction,
   applying only supported options and naming unsupported wishes.
+
+## Any color, any part + delivery wherever (Dec 26 follow-up)
+
+- 🎨 Full color picker in custom shops on the map AND at home: pick a
+  part (body/accent/wheels/interior/lights/extras; hull/sails on boats;
+  livery on flyers; fabric/metal on wearables), then find ANY color —
+  color picker, rainbow hue slide bar, or hex code. Recent + ⭐ favorite
+  swatches saved on-device. Each custom-painted part = 120 game credits;
+  junk colors/parts rejected, credits recomputed on load.
+- 🚚 Order from home or any shop (dealer/marina/airfield/boutique/home/
+  internet) and they deliver wherever Daniel is: 📍 where I am now,
+  🏠 home garage, or 🗺️ a picked map place. In-game SIMULATED delivery,
+  fake game credits only, overspend refused, real orders still gated
+  (OWNER_GATE, execution DISABLED).
