@@ -6,7 +6,7 @@ quota step-down 85%/429 cooldown, TEST CHAIN), src/api-keys.ts
 (27 paste boxes + TEST LIVE, Guardian→NASA→NYT→YouTube first),
 src/local-news.ts (GDELT→local RSS→Patch→Guardian/NYT→GNews/MediaStack,
 51 US states/DC + 58 countries chains, gaps named),
-src/resource-registry-az.ts (31 categories A-Z).
+src/resource-registry-az.ts (32 categories A-Z; depth-audited Dec 26 — every category 5-6 legs, mislabelled keyless legs relabelled, broken Met/NWS/data.gov/CourtListener legs fixed).
 Law: EMAIL-ONLY OR STOP (card/ID = over), headline+link only,
 NO_DATA honest, UNKNOWN quota never zero, never charge/auto-upgrade.
 Gaps: US station gas NO_DATA; live stocks key-tap only; translation
