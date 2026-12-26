@@ -13,3 +13,5 @@ Gaps: US station gas NO_DATA; live stocks key-tap only; translation
 self-host owed; per-town RSS growing; housing prices link-out;
 no independent keyless feed in NK/Cuba/Belarus/Myanmar/Afghanistan/
 Syria/Yemen/Sudan/Eritrea/Turkmenistan (state/exile link-out labelled).
+Signup list in order (27 paste boxes + also-queued + skip/dead):
+docs/APIS-TO-GET-2026-12-26.md (owner Dec 26: list on repo + email copy).

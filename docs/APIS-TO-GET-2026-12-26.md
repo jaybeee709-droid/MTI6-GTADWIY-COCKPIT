@@ -1,0 +1,72 @@
+# APIs we have to get — MTI6 signup list (owner Dec 26, 2026)
+
+One list, in order. We do these together, one at a time, finished and
+TEST LIVE proven before the next. Law: EMAIL-ONLY OR STOP — if a signup
+asks for a card or ID, it is over, we skip it and mark NOT_CONNECTED.
+Keys go in the masked box inside MTI6 (Settings -> Keys & PIN), never in
+chat, never in GitHub. Most keys live in the app box on your device; only
+server-required / all-devices keys go in Netlify — decided per key together.
+No key values are in this document.
+
+## Order — 27 paste boxes ready in the app
+
+| # | API | What it lights up / note | Official signup | Status |
+|---|-----|--------------------------|-----------------|--------|
+| 1 | Guardian news | registered Dec 22, key created Dec 24 — paste + TEST LIVE first, free no card | https://open-platform.theguardian.com/ | REGISTERED Dec 22, key created Dec 24 — paste into app box + TEST LIVE first (do not re-register) |
+| 2 | NASA api.nasa.gov | free key, no card | https://api.nasa.gov/ | TO GET — free, no card, owner tap |
+| 3 | NYT news | free key, no card | https://developer.nytimes.com/ | TO GET — free, no card, owner tap |
+| 4 | YouTube Data API | free quota, no card — restrict key to this site | https://console.cloud.google.com/ | Google account + Cloud project tap, no card; restrict key to this site |
+| 5 | Mapricot geocoding/places | email-only free key, no card, 250k req/30 days | https://mapricot.com/ | TO GET — free, no card, owner tap |
+| 6 | Sparcero EU/UK stocks | email-only free key, no card, 15-min delayed labelled DELAYED | https://sparcero.com/apis/eu-uk-exchanges | TO GET — free, no card, owner tap |
+| 7 | OpenChargeMap EV | free key, no card | https://openchargemap.org/site/develop/api | TO GET — free, no card, owner tap |
+| 8 | NREL/NLR energy+EV | free key, no card | https://developer.nlr.gov/signup/ | TO GET — free, no card, owner tap |
+| 9 | GeoNames places username | free username (not a key), no card — enable free web services | https://www.geonames.org/login | TO GET — free, no card, owner tap |
+| 10 | Geoapify geocoding/places | free key, no card, 3k credits/day | https://www.geoapify.com/ | TO GET — free, no card, owner tap |
+| 11 | TwelveData stocks | free key, no card, 800 credits/day | https://twelvedata.com/ | TO GET — free, no card, owner tap |
+| 12 | CoinGecko Demo | free demo key, no card, ~10k calls/mo | https://www.coingecko.com/en/api | Verify stored Dec 18 demo key first, re-sign-up only if dead |
+| 13 | Transitland transit | free key, no card, non-commercial | https://www.transit.land/ | TO GET — free, no card, owner tap |
+| 14 | AirLabs flights | free key, no card, 1k/mo — waitlist first | https://airlabs.co/ | TO GET — free, no card, owner tap |
+| 15 | Windy Webcams | free key, no card, stills NEAR-LIVE never LIVE VIDEO | https://api.windy.com/ | TO GET — free, no card, owner tap |
+| 16 | EIA energy prices | free key, no card | https://www.eia.gov/opendata/ | TO GET — free, no card, owner tap |
+| 17 | NPS national parks | free key, no card | https://www.nps.gov/subjects/developer/ | TO GET — free, no card, owner tap |
+| 18 | RIDB recreation/campsites | free key, no card | https://ridb.recreation.gov/ | TO GET — free, no card, owner tap |
+| 19 | OpenGeocoding | email-only free key, no card, 50k/mo pauses at cap | https://opengeocoding.com/geocoding-api | TO GET — free, no card, owner tap |
+| 20 | API-SPORTS scores | free key, no card, 100/day per sport | https://api-sports.io/ | TO GET — free, no card, owner tap |
+| 21 | OpenAQ air quality | free key, no card — verification pending, no second account | https://openaq.org/ | VERIFY EXISTING — verification pending, no second account |
+| 22 | Helius Solana RPC | free key, no card, dashboard signup only never CLI | https://www.helius.dev/ | TO GET — free, no card, owner tap |
+| 23 | Alchemy multi-chain RPC | free key, no card — never tap upgrade | https://www.alchemy.com/ | TO GET — free, no card, owner tap |
+| 24 | N2YO satellites | free key, no card | https://www.n2yo.com/api/ | TO GET — free, no card, owner tap |
+| 25 | AISStream ships | free key, no card — websocket feed, no REST test leg | https://aisstream.io/ | DO NOT GET — service shutting down Dec 31, 2026, new keys disabled; Digitraffic AIS is the ship leg |
+| 26 | GNews local/world news | email-only free key, no card, ~100/day | https://gnews.io/ | TO GET — free, no card, owner tap |
+| 27 | MediaStack news | email-only free key, no card, ~100/mo thin | https://mediastack.com/ | TO GET — free, no card, owner tap |
+
+## Also queued (free-signup queue, src/free-signup-queue.ts)
+
+- Groq (AI) — free no card; server-side key (Netlify) if we take it.
+- OpenWeather — free plan only, NEVER One Call (card); rotate the exposed Dec 16 key if wired.
+- DexPaprika (DEX data) — keyless works; free key for more, non-commercial.
+- Alpha Vantage + Finnhub (stocks) — verify stored Dec 18 keys first, no re-sign-up.
+- SerpApi (search) — free 250/mo, hard stop, never auto-upgrade.
+- LI.FI (routing quotes) — VERIFY EXISTING, verification pending; quote-only, never execute.
+- Relay — keyless quotes already; optional key only for higher limits.
+- Socket/Bungee — REQUEST ACCESS (affiliate approval); quote-only, server-side.
+- Tailscale — personal free, owner devices only, join needs owner tap.
+- FRED (economic data) — email-only candidate from stocks lane, paste box owed.
+- Cesium ion — one Community account, token already pasted Dec 22; verify, no second account.
+- 511NY — application already submitted, DO NOT re-apply. NYC DOT cameras blocked (agreement).
+
+## Skip / dead — do not sign up
+
+NewsAPI.org (dev-only terms), Dune free (view-only, trial charges), Yelp (trial->paid),
+Google Maps/Places + Google Translate (billing/card), QuickNode (trial then paid),
+CryptoCompare free (retired), IEX Cloud (shut down), Amadeus self-service (closed),
+DeepL API Free (closed to new), REST Countries v1-v4 (dead, v5 key or demote),
+Yellow Pages API (discontinued), Pawns.app (discontinued), AISStream (shutting Dec 31, 2026),
+Pocket Option / offshore binary (no US service, CFTC RED list — never).
+
+## Fallbacks
+
+Every function has primary + 2-3 fallbacks (20 functions,
+src/api-acquisition-registry.ts): quota step-down at 85%, 429 cooldown,
+next leg takes over, never charge / never auto-upgrade. Full registry:
+docs/API-RESOURCE-REGISTRY-AZ-2026-12-25.md
