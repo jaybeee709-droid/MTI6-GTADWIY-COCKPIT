@@ -4,7 +4,7 @@
 // jsdom with runScripts enabled, mounts it, then for EACH of the 25 screens
 // clicks its nav entry and asserts the screen renders non-empty content
 // containing its expected heading. Also asserts:
-//   - the nav lists all 26 screens
+//   - the nav lists all 27 screens
 //   - World Globe is the default route
 //   - the STAR orb button (aria-label="STAR Orb") is present
 //   - no 'Live' execution option exists (execution modes are Read-Only /
@@ -125,6 +125,7 @@ const ROUTES = [
   ['Opportunity Dashboard', 'OPPORTUNITY DASHBOARD'],
   ['GTADWIY', 'Grand Theft AI: Do What Is Yours'],
   ['📹 Live Feed / Cameras', 'Live Feed / Cameras — Safety'],
+  ['Stocks World', 'STOCKS WORLD GLOBE'],
 ];
 
 const FABRICATED = ['$2,842,610', 'EXECUTE READY', 'Harvested 1,240 USDC', '$95,240', '14 gwei', 'Subsea cable failover', 'Transit corridor congestion'];
@@ -306,12 +307,12 @@ await waitFor(
     'edge drawers to open with World Map header + status',
   );
 
-  // Nav lists all 26 screens.
+  // Nav lists all 27 screens.
   const navLabels = navButtons().map((b) => b.textContent.trim());
   const missingNav = ROUTES.map(([label]) => label).filter((l) => !navLabels.includes(l));
   check(
-    'nav lists all 26 screens',
-    navLabels.length === 26 && missingNav.length === 0,
+    'nav lists all 27 screens',
+    navLabels.length === 27 && missingNav.length === 0,
     `${navLabels.length} nav buttons${missingNav.length ? `; missing: ${missingNav.join(', ')}` : ''}`,
   );
 
@@ -419,8 +420,8 @@ await waitFor(
   const hashes = routeTexts.map((t) => crypto.createHash('md5').update(t).digest('hex'));
   const uniqueHashes = new Set(hashes);
   check(
-    'all 26 route renders are distinct',
-    routeTexts.length === 26 && uniqueHashes.size === 26,
+    'all 27 route renders are distinct',
+    routeTexts.length === 27 && uniqueHashes.size === 27,
     `${uniqueHashes.size} distinct renders of ${routeTexts.length} routes`,
   );
 

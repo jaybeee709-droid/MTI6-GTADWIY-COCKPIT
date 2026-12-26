@@ -263,7 +263,7 @@ export function App() {
           sendStar={(t) => { star.sendStar(t); }} />
       </Suspense>
     )}
-    {['globe','crypto','earnings','bots','opportunities','positions','gtadwiy'].includes(activeWorld) && (
+    {['globe','crypto','stocks','earnings','bots','opportunities','positions','gtadwiy'].includes(activeWorld) && (
       <div className="fixed right-2 top-2 z-[60] flex gap-2" role="group" aria-label="One Map toggle">
         <button type="button" onClick={() => setOneMap('selector')} aria-haspopup="dialog"
           aria-label="One Map: switch between World Map, Crypto Globe, Earnings, World Engine, GPS and Free-Roam"

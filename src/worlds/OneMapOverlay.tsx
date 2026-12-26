@@ -12,6 +12,7 @@ import { OneMapGps } from './OneMapGps';
 const MAPS: Array<{ id: OneMapId; label: string; blurb: string; world?: string }> = [
   { id: 'world', label: '🗺️ WORLD MAP', blurb: 'Living Earth, map first', world: 'globe' },
   { id: 'crypto', label: '🌐 CRYPTO WORLD GLOBE', blurb: 'Twinkling stars · exchange lines · spin + zoom' },
+  { id: 'stocks', label: '📈 STOCKS WORLD', blurb: '16 stock exchanges · 19 work screens · legal/paper', world: 'stocks' },
   { id: 'earnings', label: '💰 EARNINGS WORLD', blurb: 'Same Earth, earnings layer', world: 'earnings' },
   { id: 'engine', label: '⚙️ WORLD ENGINE', blurb: 'Same Earth in Bot Ops / Opportunities / Positions', world: 'bots' },
   { id: 'gps', label: '🧭 GPS MAP', blurb: 'Residents · businesses · exchanges · earning · all' },

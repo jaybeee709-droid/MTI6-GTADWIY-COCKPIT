@@ -1,0 +1,17 @@
+import fs from 'node:fs';
+const data=fs.readFileSync('src/stocks-world-data.ts','utf8');
+const world=fs.readFileSync('src/worlds/StocksWorld.tsx','utf8');
+const types=fs.readFileSync('src/app-types.tsx','utf8');
+let n=0,f=0; const c=(name,ok)=>{n++; if(!ok){f++;console.log('FAIL',name);} else console.log('ok',name);};
+c('19 screens', (data.match(/\{ id: '/g)||[]).length>=19);
+c('brokerage+funding+tax+trade', ['brokerage','add-money','tax-reporting','trade-prepare'].every(id=>data.includes(`id: '${id}'`)));
+c('CAN_EXECUTE false', data.includes('STOCKS_CAN_EXECUTE = false'));
+c('paper cap+pending', data.includes('REJECTED_CAP')&&data.includes('PENDING_NO_DATA'));
+c('tax csv 1099', data.includes('taxCsv')&&world.includes('1099'));
+c('outer no lines work toggles', world.includes('data-testid="stock-work-toggles"'));
+c('exchange lines', world.includes('<line'));
+c('16 stock filter', world.includes("kind === 'stock'"));
+c('finnhub gateway quote', world.includes("gatewayPost('finnhub.quote'"));
+c('nav stocks group', types.includes('STOCKS — ALL TOGETHER'));
+c('no watchPosition', !world.includes('watchPosition'));
+c('email-only no-card label', world.includes('EMAIL-ONLY MODE')&&world.includes('NO card')); console.log(`${n-f}/${n}`); process.exit(f?1:0);

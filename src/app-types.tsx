@@ -37,7 +37,8 @@ export type WorldId =
   | 'money-radar'
   | 'opportunity-dashboard'
   | 'gtadwiy'
-  | 'cameras';
+  | 'cameras'
+  | 'stocks';
 
 export interface WorldDef {
   id: WorldId;
@@ -136,6 +137,7 @@ export const WORLDS: WorldDef[] = [
   { id: 'crypto', label: 'Crypto World', tier: 'Standard', accent: '#8B5CFF', icon: <Coins className="h-4 w-4" /> },
   { id: 'crypto-market', label: 'Crypto Market', tier: 'Standard', accent: '#8B5CFF', icon: <TrendingUp className="h-4 w-4" /> },
   { id: 'crypto-workspaces', label: 'Crypto Workspaces', tier: 'Advanced', accent: '#8B5CFF', icon: <LayoutGrid className="h-4 w-4" /> },
+  { id: 'stocks', label: 'Stocks World', tier: 'Standard', accent: '#F5C542', icon: <TrendingUp className="h-4 w-4" /> },
   { id: 'earnings', label: 'Earnings World', tier: 'Standard', accent: '#C8CFD8', icon: <DollarSign className="h-4 w-4" /> },
   { id: 'gtadwiy', label: 'GTADWIY', tier: 'Standard', accent: '#00B7FF', icon: <Gamepad2 className="h-4 w-4" /> },
   { id: 'bots', label: 'Bot Operations', tier: 'Advanced', accent: '#00B7FF', icon: <Bot className="h-4 w-4" /> },
@@ -177,6 +179,7 @@ export const WORLDS: WorldDef[] = [
 export const MENU_WORLD_IDS: WorldId[] = [
   'globe',
   'crypto',
+  'stocks',
   'earnings',
   'gtadwiy',
   'bots',
@@ -214,6 +217,7 @@ export const MENU_DESC: Record<WorldId, string> = {
   'crypto-workspaces': 'All 58 crypto workspaces',
   'money-radar': 'Scan surface — signals vs the stored baseline, feeds NOT_CONNECTED until a scan runs',
   'opportunity-dashboard': 'Pipeline ends at PREPARED — costs UNKNOWN, no return figures, nothing executes',
+  stocks: '16 exchanges · 19 work screens · legal data/brokerage · paper/prepare-only · tax center',
   cameras: 'Your car/body/room cameras — safety alerts, playback, officer view; nothing auto-shared',
   gtadwiy: 'GTADWIY Free Roam — businesses, floor plans conceptual, become any bot, minimap GPS',
 };
@@ -223,6 +227,7 @@ export const MENU_DESC: Record<WorldId, string> = {
 export const MENU_GROUPS: { title: string; ids: WorldId[] }[] = [
   { title: '🗺️ MAPS & WORLDS', ids: ['globe', 'gtadwiy', 'earnings'] },
   { title: '🪙 CRYPTO — ALL TOGETHER', ids: ['crypto', 'crypto-market', 'crypto-workspaces', 'wallet', 'positions', 'money-radar', 'data-analytics'] },
+  { title: '📈 STOCKS — ALL TOGETHER', ids: ['stocks'] },
   { title: '📹 CAMERAS & SAFETY', ids: ['cameras', 'security'] },
   { title: '💰 MONEY & OPPORTUNITIES', ids: ['opportunities', 'opportunity-dashboard', 'accounts-finance'] },
   { title: '🤖 BOTS & OPERATIONS', ids: ['bots', 'bot-profile', 'operations', 'mission-tasks', 'mission-projects', 'web-bot-work', 'resource-tracker', 'cockpit-status'] },

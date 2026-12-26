@@ -13,7 +13,7 @@ const check = (name, ok) => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' :
 // Nav: cameras in rail beside opportunities, crypto grouped adjacent
 check('cameras world id + label', types.includes("| 'cameras'") && types.includes('📹 Live Feed / Cameras'));
 const order = [...types.matchAll(/\{ id: '([\w-]+)', label:/g)].map((m) => m[1]);
-check('26 sections', order.length === 26);
+check('27 sections', order.length === 27);
 check('crypto trio adjacent', order.indexOf('crypto-market') === order.indexOf('crypto') + 1
   && order.indexOf('crypto-workspaces') === order.indexOf('crypto') + 2);
 check('cameras next to opportunities', Math.abs(order.indexOf('cameras') - order.indexOf('opportunities')) === 1);
@@ -21,7 +21,7 @@ const groups = types.slice(types.indexOf('MENU_GROUPS'));
 const grouped = [...groups.matchAll(/'([\w-]+)'/g)].map((m) => m[1])
   .filter((id) => order.includes(id));
 check('drawer groups cover every section exactly once',
-  grouped.length === 26 && new Set(grouped).size === 26);
+  grouped.length === 27 && new Set(grouped).size === 27);
 check('crypto group holds all crypto', /CRYPTO — ALL TOGETHER.*'crypto', 'crypto-market', 'crypto-workspaces'/.test(groups));
 check('cameras+safety group', groups.includes('📹 CAMERAS & SAFETY'));
 

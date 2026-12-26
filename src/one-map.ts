@@ -11,7 +11,7 @@
  * else NO_DATA (never $0). Telephone only when a real number is
  * in a catalog record; none is shipped, so TELEPHONE is honest
  * NOT_CONNECTED until a record carries one. */
-export type OneMapId = 'world' | 'crypto' | 'earnings' | 'engine' | 'freeroam' | 'gps';
+export type OneMapId = 'world' | 'crypto' | 'stocks' | 'earnings' | 'engine' | 'freeroam' | 'gps';
 export type GpsFilter = 'all' | 'residents' | 'houses' | 'land' | 'my-homes'
   | 'family-homes' | 'businesses' | 'earning' | 'opportunities' | 'exchanges'
   | 'gas-ev' | 'stays' | 'parks' | 'beaches' | 'cities' | 'trains' | 'flights'
