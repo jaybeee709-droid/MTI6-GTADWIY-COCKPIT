@@ -31,10 +31,12 @@ export const LiveTiles:React.FC<{yahawah?:boolean;onePlace?:string}>=({yahawah,o
      textShadow:'2px 2px 0 #400'}}>{YAHAWAH_TITLE.sub}</div></>)
    :<div style={{fontSize:48,fontWeight:900,color:'#00B7FF',textShadow:'3px 3px 0 #003a8c'}}>MTI6</div>}
   </div></div>);};
-export const StartMenu:React.FC<{onEnter:()=>void}>=({onEnter})=>{
+export const StartMenu:React.FC<{onEnter:()=>void;skipSplash?:boolean}>=({onEnter,skipSplash})=>{
  const [mode,setMode]=useState<'menu'|'pin'|'setup'|'change'>('menu');const [splash,setSplash]=useState(false);
  const [a,setA]=useState('');const [b,setB]=useState('');const [c,setC]=useState('');const [msg,setMsg]=useState('');
- const enter=()=>setSplash(true);
+ // skipSplash: app-core already showed the big logo right after
+ // sign-in (owner Dec 26) — enter straight in, never logo twice.
+ const enter=()=>{if(skipSplash)onEnter();else setSplash(true);};
  const bypass=()=>{setPinOptional(true);enter();};
  const start=()=>{if(pinOptional()||!pinIsSet())enter();else setMode('pin');};
  const submit=async()=>{if(mode==='setup'){const r=await setupPins(a,b);

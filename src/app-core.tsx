@@ -15,6 +15,7 @@ const AssistantAppPanel = lazy(() => import('./AssistantAppPanel').then((m) => (
 const LiveFeedsPanel = lazy(() => import('./LiveFeedsPanel').then((m) => ({ default: m.LiveFeedsPanel })));
 const UniversalCatalogPanel = lazy(() => import('./UniversalCatalogPanel').then((m) => ({ default: m.UniversalCatalogPanel })));
 const StartMenu = lazy(() => import('./StartMenu').then((m) => ({ default: m.StartMenu })));
+const LogoSplash = lazy(() => import('./LogoSplash').then((m) => ({ default: m.LogoSplash })));
 // Wave2-g perf: NetlifyPanel renders only for ?panel=netlify — lazy
 // chunk (world-* naming, runtime-cached) instead of entry-static.
 const NetlifyPanel = lazy(() => import('./worlds/NetlifyPanel').then((m) => ({ default: m.NetlifyPanel })));
@@ -60,6 +61,12 @@ export function App() {
   useEffect(() => { const h = (e: Event) => setOneMap(((e as CustomEvent).detail === 'gps' ? 'gps' : 'selector') as typeof oneMap);
     window.addEventListener('mti6:open-onemap', h); return () => window.removeEventListener('mti6:open-onemap', h); }, []);
   const [entered, setEntered] = useState(() => { try { return sessionStorage.getItem('mti6_entered') === '1'; } catch { return false; } });
+  // Big logo screen (owner Dec 26): after signing in, before the
+  // platform. logoGate arms on every fresh unlock; a not-yet-entered
+  // session arms it too (below). A plain reload while already entered
+  // and still unlocked does not replay it. Tap / key / 7s enters.
+  const [logoGate, setLogoGate] = useState(false);
+  const [logoDone, setLogoDone] = useState(false);
   // The lock gate / particle layer / viewport below were written against
   // App-scope locals in the original; here those names live on `app`.
   const { activeWorld, lockState, lockUnreachable, mood, particleCount, setLockState } = app;
@@ -80,7 +87,7 @@ export function App() {
     return (
       <OwnerLockScreen
         unreachable={lockUnreachable}
-        onUnlocked={() => setLockState('unlocked')}
+        onUnlocked={() => { setLockState('unlocked'); setLogoDone(false); setLogoGate(true); }}
       />
     );
   }
@@ -94,9 +101,18 @@ export function App() {
     typeof window !== 'undefined'
       ? new URLSearchParams(window.location.search).get('panel')
       : null;
+  // Big logo gate: sign-in (fresh unlock) or first entry this session
+  // shows the full-screen MTI6 logo before the start menu / platform.
+  // ?panel= pop-outs never see it. StartMenu gets skipSplash so the
+  // logo shows exactly once per entry, never twice in a row.
+  if (!panelParam && !logoDone && (logoGate || !entered)) {
+    return (<Suspense fallback={<div className="min-h-screen bg-[#000]" />}>
+      <LogoSplash onDone={() => setLogoDone(true)} />
+    </Suspense>);
+  }
   if (!entered && !panelParam) {
     return (<Suspense fallback={<div className="min-h-screen bg-[#050505]" />}>
-      <StartMenu onEnter={() => { try { sessionStorage.setItem('mti6_entered', '1'); } catch {} shell.setActiveWorld('globe'); setEntered(true); }} />
+      <StartMenu skipSplash onEnter={() => { try { sessionStorage.setItem('mti6_entered', '1'); } catch {} shell.setActiveWorld('globe'); setEntered(true); }} />
     </Suspense>);
   }
   if (panelParam === 'netlify') {

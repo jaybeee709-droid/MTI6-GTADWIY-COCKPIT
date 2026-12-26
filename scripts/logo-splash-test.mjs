@@ -192,5 +192,25 @@ check('splash shows before onEnter on all paths (single enter funnel, or initial
 check('existing entry paths retained (PIN check + optional-PIN bypass)',
   /checkPin\s*\(/.test(menu) && /pinOptional\s*\(/.test(menu) && /bypass|ENTER WITHOUT PIN/.test(menu));
 
+/* Big logo after sign-in (owner Dec 26): app-core gates the logo
+ * between the owner-lock sign-in and the start menu / platform.
+ * Fresh unlock arms it even when the session already entered (the
+ * reported bug: sign-in went straight to the platform, no logo);
+ * first entry arms it too; ?panel= pop-outs skip it; StartMenu
+ * skipSplash prevents a double logo in one entry. */
+const coreRaw = readOrNull('src/app-core.tsx');
+const core = coreRaw === null ? '' : stripComments(coreRaw);
+check('app-core imports LogoSplash', /import\(\s*['"]\.\/LogoSplash['"]\s*\)/.test(core));
+check('fresh unlock arms the logo gate (onUnlocked sets logoGate)',
+  /onUnlocked=\{[^}]*setLogoGate\(\s*true\s*\)/.test(core));
+check('logo gate renders before start menu / platform, pop-outs skipped',
+  /!panelParam\s*&&\s*!logoDone\s*&&\s*\(\s*logoGate\s*\|\|\s*!entered\s*\)/.test(core) &&
+  core.indexOf('<LogoSplash') >= 0 &&
+  core.indexOf('<LogoSplash') < core.indexOf('<StartMenu'));
+check('app-core passes skipSplash to StartMenu (logo once per entry)',
+  /<StartMenu\s+skipSplash\b/.test(core));
+check('StartMenu honours skipSplash (enter goes straight to onEnter)',
+  /skipSplash/.test(menu) && /if\s*\(\s*skipSplash\s*\)\s*onEnter\(\s*\)/.test(menu));
+
 console.log(`\nlogo-splash: ${pass} pass, ${fail} fail`);
 process.exit(fail ? 1 : 0);
