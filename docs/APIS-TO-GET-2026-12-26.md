@@ -23,7 +23,7 @@ No key values are in this document.
 | 9 | GeoNames places username | free username (not a key), no card — enable free web services | https://www.geonames.org/login | TO GET — free, no card, owner tap |
 | 10 | Geoapify geocoding/places | free key, no card, 3k credits/day | https://www.geoapify.com/ | TO GET — free, no card, owner tap |
 | 11 | TwelveData stocks | free key, no card, 800 credits/day | https://twelvedata.com/ | TO GET — free, no card, owner tap |
-| 12 | CoinGecko Demo | free demo key, no card, ~10k calls/mo | https://www.coingecko.com/en/api | Verify stored Dec 18 demo key first, re-sign-up only if dead |
+| 12 | CoinGecko Demo | free demo key, no card, ~10k calls/mo | https://www.coingecko.com/en/api | LIVE_VERIFIED Dec 26 09:30 EST via gateway crypto.simplePrice (BTC answered) — stored key works, do not re-get |
 | 13 | Transitland transit | free key, no card, non-commercial | https://www.transit.land/ | TO GET — free, no card, owner tap |
 | 14 | AirLabs flights | free key, no card, 1k/mo — waitlist first | https://airlabs.co/ | TO GET — free, no card, owner tap |
 | 15 | Windy Webcams | free key, no card, stills NEAR-LIVE never LIVE VIDEO | https://api.windy.com/ | TO GET — free, no card, owner tap |
@@ -42,9 +42,10 @@ No key values are in this document.
 
 ## Also queued (free-signup queue, src/free-signup-queue.ts)
 
-- Groq + OpenWeather + Finnhub — already LIVE_VERIFIED Dec 18, keys in Netlify, do not re-get. OpenWeather: never One Call (card); rotate exposed Dec 16 key if wired.
+- Groq + OpenWeather + Finnhub — LIVE_VERIFIED Dec 18, re-verified LIVE Dec 26 09:31 EST via gateway (groq.chat, openweather.current, finnhub.quote AAPL), keys in Netlify, do not re-get. OpenWeather: never One Call (card); rotate exposed Dec 16 key if wired.
 - DexPaprika (DEX data) — keyless works; free key for more, non-commercial.
-- Alpha Vantage (stocks) — verify existing / env fix owed, no re-sign-up until measured.
+- Alpha Vantage (stocks) — LIVE_VERIFIED Dec 26 09:31 EST via gateway alphavantage.quote (IBM answered); stored key works, no re-sign-up. 25 req/day quota.
+- NASA FIRMS (active-fire) — LIVE_VERIFIED Dec 26 09:31 EST via gateway nasa.firmsArea (NYC box answered, 0 detections reported); stored MAP_KEY works, do not re-get.
 - SerpApi (search) — free 250/mo, hard stop, never auto-upgrade.
 - LI.FI (routing quotes) — VERIFY EXISTING, verification pending; quote-only, never execute.
 - Relay — keyless quotes already; optional key only for higher limits.
