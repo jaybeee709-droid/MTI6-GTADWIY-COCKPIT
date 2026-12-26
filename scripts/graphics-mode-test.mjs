@@ -14,4 +14,12 @@ ok(m.includes('manualOverrideSticks: true'), 'manual sticks');
 ok(p.includes('GRAPHICS MODE') && p.includes('AUTO — BOTS SET BEST'), 'settings graphics auto');
 ok(p.includes("saveGraphicsControl('MANUAL')"), 'tap overrides');
 ok(s.includes('effectiveAppearanceMode'), 'stage uses auto pick');
-console.log(`graphics-mode ${n}/10`);
+/* Phone/tablet (Dec 26): AUTO reads the live viewport, not
+ * physical screen width, classifies PHONE/TABLET/DESKTOP at
+ * the 640/1024 blueprint breakpoints, and re-picks on
+ * rotate/resize in Settings + stage; MANUAL still sticks. */
+ok(m.includes('window.innerWidth') && m.includes('viewportClass'), 'live viewport caps');
+ok(m.includes("widthPx <= 640 ? 'PHONE'") && m.includes("widthPx <= 1024 ? 'TABLET'"), 'phone tablet breakpoints');
+ok(p.includes("addEventListener('resize'") && p.includes("addEventListener('orientationchange'"), 'settings auto re-pick');
+ok(s.includes("loadGraphicsControl() === 'AUTO'") && s.includes("addEventListener('resize'"), 'stage auto re-pick manual sticks');
+console.log(`graphics-mode ${n}/14`);

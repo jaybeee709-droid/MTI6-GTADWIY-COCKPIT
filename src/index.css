@@ -230,6 +230,16 @@ body { overscroll-behavior-y: none; }
   }
   .mti6-bottom-sheet, .mti6-zoom-sheet { max-width: 100%; }
 }
+/* Tablet (641-1024px, blueprint tablet breakpoint): inline
+ * decks return, but floating windows stay inside the viewport
+ * with safe-area margins in both orientations. */
+@media (min-width: 641px) and (max-width: 1024px) {
+  .mti6-popout-window {
+    width: min(420px, calc(100vw - 2rem));
+    max-width: calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right));
+    max-height: calc(100dvh - 9rem - env(safe-area-inset-bottom));
+  }
+}
 @media (max-width: 360px) {
   .mti6-bottom-sheet {
     padding-left: calc(0.5rem + env(safe-area-inset-left));

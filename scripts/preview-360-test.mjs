@@ -157,6 +157,11 @@ check('pinned strip one-row internal scroll at 360 (flex-nowrap overflow-x-auto)
 check('topbar clock/weather/MoneyBox yield below 420px',
   (read('src/app-topbar.tsx').match(/hidden min-\[420px\]:block/g) ?? []).length >= 3);
 
+// --- Tablet guard (Dec 26 phone/tablet check) ------------------------------
+check('tablet 641-1024 popout capped inside viewport + safe-area',
+  read('src/index.css').includes('@media (min-width: 641px) and (max-width: 1024px)')
+  && read('src/index.css').includes('width: min(420px, calc(100vw - 2rem))'));
+
 // --- Honest state ----------------------------------------------------------
 console.log('UNMEASURED  rendered 360px overflow on live preview (home/lock + drawer, STAR orb, GSI) — no live browser in this lane; static checks above do not claim it.');
 

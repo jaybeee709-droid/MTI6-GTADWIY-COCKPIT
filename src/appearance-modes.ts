@@ -87,6 +87,15 @@ export interface GraphicsPick {
   animation: 'OFF' | 'REDUCED' | 'FULL'; shadows: boolean; particles: boolean;
   reason: string;
 }
+/** Viewport class for phone/tablet/desktop (blueprint
+ * breakpoints: 360 phone, 640 large phone, 1024 tablet).
+ * Measured from the live viewport, so rotate, split-screen
+ * and foldable posture changes reclassify honestly. */
+export type ViewportClass = 'PHONE' | 'TABLET' | 'DESKTOP' | 'UNKNOWN';
+export function viewportClass(widthPx: number | null): ViewportClass {
+  if (widthPx == null || !Number.isFinite(widthPx) || widthPx <= 0) return 'UNKNOWN';
+  return widthPx <= 640 ? 'PHONE' : widthPx <= 1024 ? 'TABLET' : 'DESKTOP';
+}
 export function readDeviceCaps(): DeviceCaps {
   const nav = typeof navigator !== 'undefined' ? (navigator as any) : {};
   const conn = nav.connection ?? {};
@@ -94,7 +103,11 @@ export function readDeviceCaps(): DeviceCaps {
     cores: nav.hardwareConcurrency ?? null,
     memoryGb: nav.deviceMemory ?? null,
     dpr: typeof window !== 'undefined' ? window.devicePixelRatio ?? null : null,
-    screenW: typeof window !== 'undefined' ? window.screen?.width ?? null : null,
+    /* Live viewport width, not physical screen width: a
+     * tablet in split-screen or a rotated phone must pick
+     * graphics for the space MTI6 actually has. */
+    screenW: typeof window !== 'undefined'
+      ? window.innerWidth || window.screen?.width || null : null,
     saveData: conn.saveData === true,
     reducedMotion: typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
     connection: conn.effectiveType ?? null,
@@ -117,7 +130,7 @@ export function pickGraphics(c: DeviceCaps): GraphicsPick {
     animation: c.reducedMotion ? 'OFF' : tier === 'LOW' ? 'REDUCED' : 'FULL',
     shadows: tier === 'HIGH' || tier === 'ULTRA',
     particles: tier === 'ULTRA',
-    reason: `score ${score} from cores ${c.cores ?? 'UNKNOWN'}, memory ${c.memoryGb ?? 'UNKNOWN'}GB, dpr ${c.dpr ?? 'UNKNOWN'}${c.saveData ? ', data saver on' : ''}${c.reducedMotion ? ', reduced motion' : ''}`,
+    reason: `score ${score} from cores ${c.cores ?? 'UNKNOWN'}, memory ${c.memoryGb ?? 'UNKNOWN'}GB, dpr ${c.dpr ?? 'UNKNOWN'}, viewport ${c.screenW ?? 'UNKNOWN'}px ${viewportClass(c.screenW)}${c.saveData ? ', data saver on' : ''}${c.reducedMotion ? ', reduced motion' : ''}`,
   };
 }
 const GKEY = 'mti6-graphics-control';

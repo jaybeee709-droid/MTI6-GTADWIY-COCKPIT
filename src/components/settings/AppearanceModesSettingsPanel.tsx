@@ -8,7 +8,7 @@
  * routing, credentials or execution. Honest limits: 3D is
  * styled depth (not a photoreal 3D model yet); hologram is
  * an in-page projection, room AR/VR NOT_CONNECTED. */
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   APPEARANCE_MODES,
   loadAppearanceMode,
@@ -23,10 +23,25 @@ import {
 
 export const AppearanceModesSettingsPanel: React.FC = () => {
   const [control, setControl] = useState<GraphicsControl>(loadGraphicsControl);
-  const caps = readDeviceCaps();
+  /* Live caps: rotate / resize / split-screen re-picks in
+   * AUTO; a MANUAL tap still sticks and is never overridden. */
+  const [caps, setCaps] = useState(readDeviceCaps);
   const auto = pickGraphics(caps);
   const [mode, setMode] = useState<AppearanceMode>(
     () => (loadGraphicsControl() === 'AUTO' ? auto.mode : loadAppearanceMode()));
+  useEffect(() => {
+    const sync = () => {
+      const next = readDeviceCaps();
+      setCaps(next);
+      if (loadGraphicsControl() === 'AUTO') setMode(pickGraphics(next).mode);
+    };
+    window.addEventListener('resize', sync);
+    window.addEventListener('orientationchange', sync);
+    return () => {
+      window.removeEventListener('resize', sync);
+      window.removeEventListener('orientationchange', sync);
+    };
+  }, []);
   const pick = (m: AppearanceMode) => {
     setMode(m); saveAppearanceMode(m);
     setControl('MANUAL'); saveGraphicsControl('MANUAL');

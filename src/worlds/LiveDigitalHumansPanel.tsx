@@ -4,11 +4,11 @@
  * SPEAK uses real browser voice — mouth + caption highlight
  * follow actual speech, never faked. Reduced-motion respected
  * by figure CSS. PAGE_OPEN only; execution NOT_CONNECTED. */
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { DIGITAL_HUMANS, DIGITAL_HUMAN_MOTIONS, gazeAt, captionWordAt, type DigitalHuman } from '../live-digital-humans';
 import type { Motion } from '../bot-animation';
 import { AngelFigure, StarFigure, TribeFigure, WorkerFigure } from './BotEmbodiment';
-import { APPEARANCE_MODES, identityColor, effectiveAppearanceMode, saveAppearanceMode, saveGraphicsControl, tilt3d, type AppearanceMode } from '../appearance-modes';
+import { APPEARANCE_MODES, identityColor, effectiveAppearanceMode, loadGraphicsControl, saveAppearanceMode, saveGraphicsControl, tilt3d, type AppearanceMode } from '../appearance-modes';
 
 export const LiveDigitalHumansPanel: React.FC = () => {
   const [sel, setSel] = useState<DigitalHuman>(DIGITAL_HUMANS[0]);
@@ -20,6 +20,19 @@ export const LiveDigitalHumansPanel: React.FC = () => {
   const [mode, setMode] = useState<AppearanceMode>(effectiveAppearanceMode);
   const [tilt, setTilt] = useState({ rotateX: 0, rotateY: 0 });
   const pickMode = (m: AppearanceMode) => { setMode(m); saveAppearanceMode(m); saveGraphicsControl('MANUAL'); };
+  /* AUTO re-picks on rotate/resize (phone <-> tablet space);
+   * MANUAL picks stick and are never overridden here. */
+  useEffect(() => {
+    const sync = () => {
+      if (loadGraphicsControl() === 'AUTO') setMode(effectiveAppearanceMode());
+    };
+    window.addEventListener('resize', sync);
+    window.addEventListener('orientationchange', sync);
+    return () => {
+      window.removeEventListener('resize', sync);
+      window.removeEventListener('orientationchange', sync);
+    };
+  }, []);
   const stageRef = useRef<HTMLDivElement>(null);
 
   const figure = sel.kind === 'STAR' ? <StarFigure size={210} speaking={speaking} motion={speaking ? 'talk' : motion} />
