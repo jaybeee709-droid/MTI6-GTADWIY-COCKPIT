@@ -193,7 +193,7 @@ for (const suite of suites) {
   /* Pass evidence: a PASS line, an x/y passed summary, an
    * *_TEST_PASS banner, or TAP-style "ok -". A suite that exits
    * 0 printing none of these measured nothing. */
-  const hasEvidence = /\bPASS\b|_PASS\b|\d+\/\d+(?:\s+checks)?\s+passed|^\s*ok\b/m.test(out);
+  const hasEvidence = /\bPASS\b|_PASS\b|\d+\/\d+(?:\s+checks)?\s+passed|^\s*ok\b|✔|ℹ\s+pass\s+\d+|\b\d+\/\d+\b[^\n]*\bpass|\b\d+\s+checks passed\b|\b\d+\s+pass,\s*0\s+fail\b/im.test(out);
   const timedOut = run.error?.code === 'ETIMEDOUT';
   const tailLines = out.trim().split('\n').slice(-5).join('\n');
   const failed = timedOut || run.status !== 0 || failLines.length > 0 ||

@@ -1,7 +1,7 @@
 // Split from src/App.tsx (v265) — move-only refactor, no behaviour change.
 // The public API is unchanged: see src/App.tsx (barrel).
 import { SPACE_BG } from './space-bg';
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 const BrowserCommandCenter = lazy(() => import('./BrowserCommandCenter').then((m) => ({ default: m.BrowserCommandCenter })));
 const ToolboxPanel = lazy(() => import('./ToolboxPanel').then((m) => ({ default: m.ToolboxPanel })));
 const PaperStandingsPanel = lazy(() => import('./PaperStandingsPanel').then((m) => ({ default: m.PaperStandingsPanel })));
@@ -57,6 +57,8 @@ export function App() {
   const [liveFeedsOpen, setLiveFeedsOpen] = useState(false);
   const [catalogOpen, setCatalogOpen] = useState(false);
   const [oneMap, setOneMap] = useState<null | 'selector' | 'crypto' | 'gps'>(null);
+  useEffect(() => { const h = (e: Event) => setOneMap(((e as CustomEvent).detail === 'gps' ? 'gps' : 'selector') as typeof oneMap);
+    window.addEventListener('mti6:open-onemap', h); return () => window.removeEventListener('mti6:open-onemap', h); }, []);
   const [entered, setEntered] = useState(() => { try { return sessionStorage.getItem('mti6_entered') === '1'; } catch { return false; } });
   // The lock gate / particle layer / viewport below were written against
   // App-scope locals in the original; here those names live on `app`.
@@ -263,14 +265,14 @@ export function App() {
           sendStar={(t) => { star.sendStar(t); }} />
       </Suspense>
     )}
-    {['globe','crypto','stocks','markets','earnings','bots','opportunities','positions','gtadwiy'].includes(activeWorld) && (
+    {activeWorld === 'gtadwiy' /* owner Dec 26: MAPS/GPS top-right ONLY in Free-Roam/Drone */ && (
       <div className="fixed right-2 top-2 z-[60] flex gap-2" role="group" aria-label="One Map toggle">
         <button type="button" onClick={() => setOneMap('selector')} aria-haspopup="dialog"
-          aria-label="One Map: switch between World Map, Crypto Globe, Earnings, World Engine, GPS and Free-Roam"
-          className="flex min-h-[56px] items-center gap-1 rounded-xl border-2 border-cyan-300 bg-black/85 px-3 text-base font-extrabold text-cyan-100">🗺️ MAPS</button>
+          aria-label="MAPS: switch map view — World, DEX and CEX, Markets, Earnings, Free-Roam, Drone. One tap, same place"
+          className="flex min-h-[64px] min-w-[64px] items-center justify-center gap-1 rounded-2xl border-2 border-cyan-300 bg-black/85 px-3 text-base font-extrabold text-cyan-100">🗺️ MAPS</button>
         <button type="button" onClick={() => setOneMap('gps')} aria-haspopup="dialog"
-          aria-label="GPS map: residents, businesses, exchanges, earning, all"
-          className="flex min-h-[56px] items-center gap-1 rounded-xl border-2 border-[#32D74B] bg-black/85 px-3 text-base font-extrabold text-green-100">🧭 GPS</button>
+          aria-label="GPS: guide and navigate to places — pins, arrows, categories: residents, businesses, exchanges, earning, all"
+          className="flex min-h-[64px] min-w-[64px] items-center justify-center gap-1 rounded-2xl border-2 border-[#32D74B] bg-black/85 px-3 text-base font-extrabold text-green-100">🧭 GPS</button>
       </div>
     )}
     {oneMap && (

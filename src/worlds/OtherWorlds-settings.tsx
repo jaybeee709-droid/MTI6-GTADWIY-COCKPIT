@@ -97,6 +97,15 @@ export const SettingsWorld: React.FC<{
           </div>
         </div>
 
+        <div className="mt-4 flex flex-wrap gap-3" role="group" aria-label="Maps and GPS entries">
+          <button type="button" className="min-h-[64px] rounded-2xl border-2 border-cyan-300 bg-black/85 px-5 text-lg font-extrabold text-cyan-100"
+            onClick={() => window.dispatchEvent(new CustomEvent('mti6:open-onemap', { detail: 'selector' }))}>
+            🗺️ MAPS — switch map view</button>
+          <button type="button" className="min-h-[64px] rounded-2xl border-2 border-[#32D74B] bg-black/85 px-5 text-lg font-extrabold text-green-100"
+            onClick={() => window.dispatchEvent(new CustomEvent('mti6:open-onemap', { detail: 'gps' }))}>
+            🧭 GPS — guide me to places</button>
+          <p className="w-full text-sm text-[#B8B8B8]">MAPS switches the map view. GPS guides and navigates to places with pins, arrows and categories. In Free-Roam and Drone Mode both sit top-right on the map.</p>
+        </div>
         <div className="mt-4">
           <ScrollSelector
             label="Settings section"

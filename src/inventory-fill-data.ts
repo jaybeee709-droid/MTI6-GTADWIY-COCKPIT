@@ -35,7 +35,7 @@ export function inventoryRows(): InventoryRow[] {
     { category: '📰 News places', count: NEWS_COUNTRIES.length, detail: `countries + ${US_STATES.length} US states/DC local chains`, gap: 'per-town RSS growth ongoing' },
     { category: '🖥️ DEX/CEX screens', count: CRYPTO_WORKSPACES.length, detail: 'Core 14 · Trading 6 · Routing 2 · Yield 12 · Derivatives 5 · Infra 8 · Specialized 11 + PO Trading named screen', gap: 'cex-intelligence/ai-compute/modular gated seats faded' },
     { category: '🎛️ Trading modes', count: TRADING_MODES.length, detail: `${TRADING_MODES.filter((m) => m.wired).length} bright (spot, PO) · ${TRADING_MODES.filter((m) => !m.wired).length} faded (perps/futures/options/margin)`, gap: 'derivatives venues not wired — catalog/education only' },
-    { category: '🔀 Screen ways', count: sw.ways, detail: `${sw.brightWays} bright bot-paper ways · ${sw.fadedWays} faded across ${SCREEN_WAYS.length} screen groups`, gap: 'audit: 317 ways across 77 screens, most observe-only — paper engines are the fill target' },
+    { category: '🔀 Screen ways', count: sw.ways, detail: `${sw.botPaperWays} bot-paper ways · ${sw.brightWays} bright · ${sw.fadedWays} faded across ${SCREEN_WAYS.length} screen groups`, gap: `${sw.brightObserveWays} bright-observe ways remain; paper engines fill perps/options/prediction/yield first` },
   ];
 }
 export const BOT_EQUIP_FLOW = [

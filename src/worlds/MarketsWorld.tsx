@@ -19,6 +19,8 @@ import { assetAvailability, availabilityStyle, coinAvailability } from '../asset
 import { SCREEN_OPS, TRADING_MODES, tradingModeCounts } from '../trading-modes-data';
 import { BOT_EARN_RULES, SCREEN_WAYS, screenWaysCounts } from '../screen-ways-data';
 import { BOT_EQUIP_FLOW, inventoryRows } from '../inventory-fill-data';
+import { PAPER_ENGINES, PAPER_CAPS } from '../paper-engines';
+import { DEX_VENUES, dexVenueCounts } from '../dex-venues-data';
 import { COIN_CATALOG, COIN_CATEGORIES, coinCounts } from '../coin-catalog-data';
 import { fetchCoinMarket, fmtUsd, type CoinMarket } from '../coin-market-data';
 import { KEYLESS_LEG_NOTES, checkPhishingDomain, fetchCisaKev, fetchForex, fetchTreasuryRates, type LegResult } from '../keyless-data-legs';
@@ -170,15 +172,26 @@ export function MarketsWorld({ onFreeRoam }: { onFreeRoam?: () => void }) {
               {s.ways.map((w) => (
                 <button key={w.label} type="button" style={{ ...big, flex: '0 0 auto', textAlign: 'left', ...availabilityStyle(w.wired) }}
                   aria-label={`${s.screen} ${w.label} ${w.paper ? 'wired, bots earn paper' : w.wired ? 'bright observe, bots watch only' : 'faded off, tap why'}`}
-                  onClick={() => setStatus(w.wired
+                  onClick={() => setStatus(w.paper && !w.wired
+                    ? `◐ ${s.screen} — ${w.label}: paper engine simulated on verified input, real venue faded OFF. Bots: ${w.botPaper}.`
+                    : w.wired
                     ? `● ${s.screen} — ${w.label}: wired in. Bots: ${w.botPaper}. Caps $10/$25, 20% stop, verified-only, ledger honest, never guaranteed. Real money prepare-only, you approve and sign.`
                     : `◐ ${s.screen} — ${w.label}: faded OFF, nothing hooked up, so bots and paper do nothing here. ${w.botPaper}.`)}>
                   <span style={{ display: 'block', fontWeight: 900 }}>{w.wired ? '●' : '◐'} {w.label}</span>
-                  <span style={{ display: 'block', fontSize: 13 }}>{w.paper ? '🤖 bots earn paper' : w.wired ? '👁 bright-observe — bots watch, no paper engine yet' : 'faded OFF — tap why'}</span>
+                  <span style={{ display: 'block', fontSize: 13 }}>{w.paper && !w.wired ? '🤖 paper simulated · real faded OFF' : w.paper ? '🤖 bots earn paper' : w.wired ? '👁 bright-observe — bots watch, no paper engine yet' : 'faded OFF — tap why'}</span>
                 </button>))}
             </div>
           </div>))}
         {BOT_EARN_RULES.map((r) => <p key={r}>• {r}</p>)}
+        <h3>🧪 Paper engines — perps, options, prediction, yield and the rest</h3>
+        <p>{PAPER_ENGINES.length} engines · caps ${PAPER_CAPS.perTradeUsd}/trade, ${PAPER_CAPS.perDayUsd}/day, {PAPER_CAPS.stopPct}% stop, max {PAPER_CAPS.maxLeverage}×.
+          Fill only on verified fresh input, else PENDING_NO_DATA. PAPER_SIMULATED, venue NOT_CONNECTED, real prepare-only.</p>
+        {PAPER_ENGINES.map((e) => <p key={e.kind}><strong>{e.label}</strong> — input: {e.input} · risk: {e.risk}.</p>)}
+        <h3>🏦 DEX venues seeded — {dexVenueCounts().venues} DISCOVERED</h3>
+        <p>AMM {dexVenueCounts().amm} · aggregators {dexVenueCounts().aggregators} · perps {dexVenueCounts().perps} ·
+          lending {dexVenueCounts().lending} · options {dexVenueCounts().options} · prediction {dexVenueCounts().prediction}.
+          No-signup wallet seam, bots prepare quotes, you sign. DISCOVERED is not VERIFIED.</p>
+        {DEX_VENUES.map((v) => <p key={v.id}><strong>{v.name}</strong> {v.kind} · {v.chains.join(', ')} · {v.feeNote} · data: {v.keylessLeg} · risk: {v.risk}.</p>)}
         <h3>📦 Inventories filled — bots knowledgeable &amp; equipped</h3>
         <p>Every inventory counted per category, never summed. Gaps named honest, DISCOVERED is not VERIFIED.</p>
         {inventoryRows().map((r) => (
