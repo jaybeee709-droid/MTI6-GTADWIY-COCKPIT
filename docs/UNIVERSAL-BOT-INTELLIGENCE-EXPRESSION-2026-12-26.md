@@ -45,7 +45,7 @@ recorded evidence). Quiet register = nothing recorded, not all-clear.
 
 - Local today: deterministic STAR brain, browser TTS/STT (where
   supported), Live Digital stage. Not photoreal, not autonomous.
-- Recorded live, recheck owed: Groq (2026-12-18).
+- Recorded live, recheck owed: Groq (re-verified 2026-12-26, dated).
 - Key stored, NOT connected: Ollama, Eden AI (catalog legs only).
 - Configured untested: OpenRouter chain, Gemini leg.
 - Not connected candidates: Simli, Tavus, Anam, ElevenLabs, Deepgram,

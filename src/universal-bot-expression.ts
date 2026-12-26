@@ -151,7 +151,7 @@ export const ROUTER_PROVIDERS: readonly RouterProvider[] = [
   P('openrouter', 'OpenRouter (STAR gateway chain)', ['reasoning'], 'HTTPS via gateway', 'CONFIGURED_UNTESTED', 'MTI6_STAR_API_KEY', 'NETLIFY_GATEWAY', 10,
     'Existing star.chat chain head. Sensitive data: some never sent, rest ZDR-only (from 2027-01-10). Recheck owed.'),
   P('groq', 'Groq', ['reasoning'], 'HTTPS via gateway', 'RECORDED_LIVE_RECHECK', 'MTI6_GROQ_API_KEY', 'NETLIFY_GATEWAY', 11,
-    'Measured LIVE via gateway 2026-12-18, dated not remeasured. Bot routing still needs Daniel authorization.'),
+    'Measured LIVE via gateway, re-verified 2026-12-26, dated not current-live. Bot routing still needs Daniel authorization.'),
   P('gemini', 'Google Gemini', ['reasoning'], 'HTTPS via gateway', 'CONFIGURED_UNTESTED', 'GEMINI_API_KEY', 'NETLIFY_GATEWAY', 12,
     'Fallback leg in star.chat chain; Gemini Live (voice/video) is a separate NOT_CONNECTED candidate.'),
   P('ollama', 'Ollama Cloud', ['reasoning'], 'HTTPS via gateway', 'KEY_STORED', 'MTI6_OLLAMA_API_KEY', 'NETLIFY_GATEWAY', 13,
