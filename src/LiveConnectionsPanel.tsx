@@ -9,6 +9,7 @@ import { WIRELESS_CATEGORIES, WIRELESS_LABELS, selectWireless } from './wireless
 import { ROTATION_FUNCTIONS, FREE_API_CATALOG, LIVE_TOWN_APIS, governorDecision, governorRegistry, loadRotation, saveRotation, recordUse, recordLimitHit, type RotationState } from './api-rotation';
 import { UNIVERSAL_FAMILIES, UNIVERSAL_FILTERS, selectUniversal, universalCounts, WIRELESS_KEYLESS_WIRED, WIRELESS_SIGNUP_QUEUE, KEYLESS_CATALOGS, ACCESS_LABELS, STATUS_LABELS } from './universal-connection-encyclopedia';
 import { INFRA_CANDIDATES } from './infra-candidates';
+import { WirelessLivePanel } from './WirelessLivePanel';
 
 /* 🔌 Live Connections — sockets (tap to connect), DEX search/trending/
  * yields, prediction markets, per-screen function map, API shopping
@@ -82,7 +83,8 @@ export function LiveConnectionsPanel() {
 
   return (
     <div>
-      <h3 style={h3}>🔌 Sockets</h3>
+      <WirelessLivePanel />
+      <h3 style={h3}>🔌 Sockets — 20 tap-connect</h3>
       <div style={grid}>
         {PUBLIC_SOCKETS.map(def => {
           const r = sock[def.id] ?? { state: 'OFF' as ConnState, value: 'Tap Connect', at: null };

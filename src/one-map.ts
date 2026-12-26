@@ -26,13 +26,13 @@ export const GPS_FILTERS: GpsFilter[] = [
 export interface OneMapPin { lat: number; lon: number; label: string; phone?: string }
 export interface OneMapState {
   lat: number; lon: number; zoom: number; filter: GpsFilter;
-  pin: OneMapPin | null; map: OneMapId; placeLabel: string;
+  pin: OneMapPin | null; map: OneMapId; placeLabel: string; layers: string[];
 }
 export const ONE_MAP_KEY = 'mti6_one_map_v1';
 export const ONE_MAP_EVENT = 'mti6:one-map';
 export const ONE_MAP_DEFAULT: OneMapState = {
   lat: 40.8448, lon: -73.8648, zoom: 1, filter: 'all', pin: null,
-  map: 'world', placeLabel: 'Bronx, New York, USA',
+  map: 'world', placeLabel: 'Bronx, New York, USA', layers: ['planes','satellites','cameras'],
 };
 export function loadOneMap(): OneMapState {
   try {
@@ -46,6 +46,7 @@ export function loadOneMap(): OneMapState {
       filter: p.filter && GPS_FILTERS.includes(p.filter) ? p.filter : 'all',
       pin: p.pin ?? null,
       map: p.map ?? 'world', placeLabel: p.placeLabel ?? ONE_MAP_DEFAULT.placeLabel,
+      layers: Array.isArray(p.layers) ? p.layers.filter(x=>typeof x==='string') : [...ONE_MAP_DEFAULT.layers],
     };
   } catch { return { ...ONE_MAP_DEFAULT }; }
 }

@@ -46,6 +46,48 @@ export const PUBLIC_SOCKETS: SocketDef[] = [
     subscribe: JSON.stringify({ method: 'subscribe', subscription: { type: 'allMids' } }),
     attribution: 'Hyperliquid WS',
     parse: j => { const m = j?.data?.mids; return m?.BTC ? `BTC mid $${n(m.BTC)} · ETH mid $${n(m.ETH) ?? 'NO_DATA'} · ${Object.keys(m).length} markets` : null; } },
+  { id: 'okx-ws', label: 'OKX BTC-USDT', url: 'wss://ws.okx.com/ws/v5/public',
+    subscribe: JSON.stringify({ op: 'subscribe', args: [{ channel: 'tickers', instId: 'BTC-USDT' }] }),
+    attribution: 'OKX WS probed Dec 25', parse: j => j?.data?.[0]?.last ? `$${n(j.data[0].last)} BTC-USDT` : null },
+  { id: 'bybit-ws', label: 'Bybit BTCUSDT', url: 'wss://stream.bybit.com/v5/public/spot',
+    subscribe: JSON.stringify({ op: 'subscribe', args: ['tickers.BTCUSDT'] }),
+    attribution: 'Bybit WS probed Dec 25', parse: j => j?.data?.lastPrice ? `$${n(j.data.lastPrice)} BTCUSDT` : null },
+  { id: 'bitget-ws', label: 'Bitget BTCUSDT', url: 'wss://ws.bitget.com/v2/ws/public',
+    subscribe: JSON.stringify({ op: 'subscribe', args: [{ instType: 'SPOT', channel: 'ticker', instId: 'BTCUSDT' }] }),
+    attribution: 'Bitget WS probed Dec 25', parse: j => j?.data?.[0]?.lastPr ? `$${n(j.data[0].lastPr)} BTCUSDT` : null },
+  { id: 'gate-ws', label: 'Gate.io BTC_USDT', url: 'wss://api.gateio.ws/ws/v4/',
+    subscribe: JSON.stringify({ time: 0, channel: 'spot.tickers', event: 'subscribe', payload: ['BTC_USDT'] }),
+    attribution: 'Gate.io WS probed Dec 25', parse: j => j?.result?.last ? `$${n(j.result.last)} BTC_USDT` : null },
+  { id: 'coinbase-adv-ws', label: 'Coinbase Advanced BTC-USD', url: 'wss://advanced-trade-ws.coinbase.com',
+    subscribe: JSON.stringify({ type: 'subscribe', product_ids: ['BTC-USD'], channel: 'ticker' }),
+    attribution: 'Coinbase Advanced WS probed Dec 25', parse: j => { const t = j?.events?.[0]?.tickers?.[0]; return t?.price ? `$${n(t.price)} BTC-USD` : null; } },
+  { id: 'kraken-futures-ws', label: 'Kraken Futures PF_XBTUSD', url: 'wss://futures.kraken.com/ws/v1',
+    subscribe: JSON.stringify({ event: 'subscribe', feed: 'ticker', product_ids: ['PF_XBTUSD'] }),
+    attribution: 'Kraken Futures WS probed Dec 25', parse: j => j?.product_id ? `${j.product_id} funding ${n(j.funding_rate, 6) ?? 'NO_DATA'}` : null },
+  { id: 'eth-heads-ws', label: 'Ethereum new heads', url: 'wss://ethereum-rpc.publicnode.com',
+    subscribe: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_subscribe', params: ['newHeads'] }),
+    attribution: 'PublicNode WS probed Dec 25', parse: j => j?.params?.result?.number ? `ETH block ${parseInt(j.params.result.number, 16).toLocaleString()}` : null },
+  { id: 'base-heads-ws', label: 'Base new heads', url: 'wss://base-rpc.publicnode.com',
+    subscribe: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_subscribe', params: ['newHeads'] }),
+    attribution: 'PublicNode WS probed Dec 25', parse: j => j?.params?.result?.number ? `Base block ${parseInt(j.params.result.number, 16).toLocaleString()}` : null },
+  { id: 'solana-slot-ws', label: 'Solana slots', url: 'wss://solana-rpc.publicnode.com',
+    subscribe: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'slotSubscribe' }),
+    attribution: 'PublicNode WS probed Dec 25', parse: j => j?.params?.result?.slot ? `Solana slot ${Number(j.params.result.slot).toLocaleString()}` : null },
+  { id: 'xrpl-ws', label: 'XRPL ledgers', url: 'wss://xrplcluster.com',
+    subscribe: JSON.stringify({ command: 'subscribe', streams: ['ledger'] }),
+    attribution: 'XRPL cluster probed Dec 25', parse: j => j?.ledger_index ? `XRPL ledger ${Number(j.ledger_index).toLocaleString()}` : null },
+  { id: 'btc-blocks-ws', label: 'Bitcoin blocks', url: 'wss://ws.blockchain.info/inv',
+    subscribe: JSON.stringify({ op: 'blocks_sub' }),
+    attribution: 'Blockchain.info WS probed Dec 25', parse: j => j?.x?.height ? `BTC block ${Number(j.x.height).toLocaleString()}` : null },
+  { id: 'p2pquake-ws', label: 'P2PQuake Japan seismic', url: 'wss://api.p2pquake.net/v2/ws',
+    subscribe: null, attribution: 'P2PQuake probed Dec 25, sparse by nature',
+    parse: j => j?.code ? `P2PQuake frame code ${j.code}` : null },
+  { id: 'bluesky-ws', label: 'Bluesky Jetstream posts', url: 'wss://jetstream2.us-east.bsky.network/subscribe?wantedCollections=app.bsky.feed.post',
+    subscribe: null, attribution: 'Bluesky Jetstream probed Dec 25',
+    parse: j => j?.commit?.record?.text ? String(j.commit.record.text).slice(0, 120) : null },
+  { id: 'ripe-ws', label: 'RIPE RIS BGP updates', url: 'wss://ris-live.ripe.net/v1/ws/?client=mti6',
+    subscribe: JSON.stringify({ type: 'ris_subscribe', data: { type: 'UPDATE', host: 'rrc21', socketOptions: { includeRaw: false } } }),
+    attribution: 'RIPE RIS Live probed Dec 25', parse: j => j?.data?.peer_asn ? `BGP update peer AS${j.data.peer_asn}` : null },
 ];
 
 /* DEX / Crypto live REST beyond the 32 feeds: search any token,
@@ -180,7 +222,7 @@ export const liveConnectionCounts = () => ({
 });
 export function validateLiveConnections(): string[] {
   const e: string[] = [];
-  if (PUBLIC_SOCKETS.length !== 6) e.push('sockets');
+  if (PUBLIC_SOCKETS.length !== 20) e.push('sockets');
   if (!PUBLIC_SOCKETS.every(s => s.url.startsWith('wss://'))) e.push('wss-only');
   if (SCREEN_FUNCTIONS.length !== 25) e.push('screens-25');
   if (new Set(SCREEN_FUNCTIONS.map(s => s.id)).size !== 25) e.push('screen-ids-unique');
@@ -201,7 +243,7 @@ export interface InfraItem { area: string; name: string; status: InfraTruth; det
 export const INFRA_INVENTORY: InfraItem[] = ([
   ['Connection Center','Connection Control Center registry','SIMULATED','Rows NOT_CONNECTED until measured','Measure rows'],
   ['Connection Center','STAR gateway (Netlify functions)','OWNER_GATED','NOT_CONFIGURED without server keys','Owner places keys'],
-  ['Websockets','6 public price sockets','LIVE_KEYLESS','Kraken/Coinbase/BinanceUS/Bitstamp/mempool/Hyperliquid tap-connect','Live'],
+  ['Websockets','20 public sockets','LIVE_KEYLESS','Kraken/Coinbase/BinanceUS/Bitstamp/mempool/Hyperliquid tap-connect','Live'],
   ['Websockets','Finnhub WS relay (Railway)','OWNER_GATED','Wired, not deployed','Owner deploy+key'],
   ['Websockets','Chain log subscriptions (eth_subscribe)','OWNER_GATED','WS RPC needs provider','Free WS endpoint'],
   ['RPC','15 chains / 21 public endpoints','LIVE_KEYLESS','eth_blockNumber/getSlot read-only with fallback','Add chains'],

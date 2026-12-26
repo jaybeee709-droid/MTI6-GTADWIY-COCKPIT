@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs';
 const r=p=>readFileSync(new URL(`../${p}`,import.meta.url),'utf8');
 const s=r('src/live-connections.ts'),p=r('src/LiveConnectionsPanel.tsx'),f=r('src/LiveFeedsPanel.tsx');
 let pass=0,fail=0;const c=(n,ok)=>{console.log(`${ok?'PASS':'FAIL'} ${n}`);ok?pass++:fail++;};
-c('6 public sockets',(s.match(/url: 'wss:\/\//g)||[]).length===6);
+c('20 public sockets',(s.match(/url: 'wss:\/\//g)||[]).length===20);
 c('socket venues',['Kraken','Coinbase','Binance US','Bitstamp','mempool.space','Hyperliquid'].every(x=>s.includes(x)));
 c('no keys in sockets',!/api[_-]?key|apikey|access_token|Authorization|password/i.test(s));
 c('dex search trending yields prediction',['dexSearch','dexTrending','dexYields','predictionMarkets'].every(x=>s.includes(x)));
