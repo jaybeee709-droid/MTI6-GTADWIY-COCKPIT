@@ -8,6 +8,7 @@ const TalkingBotsPanel = lazy(() => import('./TalkingBotsPanel'));
 const MessengerPanel = lazy(() => import('./MessengerPanel'));
 const DroneFloorPanel = lazy(() => import('./DroneFloorPanel'));
 const EnterableBuildingPanel = lazy(() => import('./EnterableBuildingPanel').then((m) => ({ default: m.EnterableBuildingPanel })));
+const EnterableEverythingPanel = lazy(() => import('./EnterableEverythingPanel').then((m) => ({ default: m.EnterableEverythingPanel })));
 // Owner Dec 26: Free-Roam + Drone get the same CesiumJS Earth as
 // World Map (photoreal providers, sky/water, SIM life). Lazy so
 // Cesium stays out of the entry chunk; autoOpen = FREE tier only,
@@ -254,6 +255,7 @@ export function GtadwiyWorld({ onExit, onNavigate }: { onExit: () => void; onNav
             <div className="mt-4"><Suspense fallback={<div>🎬 Realism providers loading…</div>}><RealismProvidersPanel /></Suspense></div>
             <div className="mt-4"><Suspense fallback={<div>🚁 Drone loading…</div>}><DroneFloorPanel /></Suspense></div>
             <div className="mt-4"><Suspense fallback={<div>🚪 Enterable buildings loading…</div>}><EnterableBuildingPanel placeLabel={place.label} /></Suspense></div>
+            <div className="mt-4"><Suspense fallback={<div>🚪 Everything enterable loading…</div>}><EnterableEverythingPanel /></Suspense></div>
             <div className="mt-4"><Suspense fallback={<div>🔧 A–Z custom studio loading…</div>}><AzCustomStudioPanel /></Suspense></div>
             <div className="mt-4"><NycFreeRoamPanel /></div>
 
