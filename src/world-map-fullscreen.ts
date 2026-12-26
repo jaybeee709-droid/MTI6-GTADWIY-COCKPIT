@@ -13,7 +13,7 @@
  */
 
 export type WorldMapViewId =
-  | 'flat' | 'satellite' | 'streets' | 'terrain' | 'globe-3d'
+  | 'flat' | 'landmask' | 'satellite' | 'streets' | 'terrain' | 'globe-3d'
   | 'city-3d' | 'command' | 'markets' | 'traffic' | 'weather'
   | 'live-activity' | 'free-roam' | 'drone';
 
@@ -29,7 +29,8 @@ export interface WorldMapView {
 
 export const WORLD_MAP_VIEWS: WorldMapView[] = [
   { id: 'flat', icon: '🌍', label: 'Flat Map', blurb: 'Traditional flat world map, edge to edge', state: 'WIRED' },
-  { id: 'satellite', icon: '🛰️', label: 'Satellite', blurb: 'Satellite imagery base (tile date UNKNOWN, never live)', state: 'WIRED' },
+  { id: 'landmask', icon: '🗺️', label: 'Landmask', blurb: 'Land edges + country lines worldwide + US state lines, electric blue on dark — nothing else', state: 'WIRED' },
+  { id: 'satellite', icon: '🛰️', label: 'Satellite', blurb: 'STARTING VIEW: satellite picture (dated, tile date UNKNOWN, never live video) + live movement layers on top', state: 'WIRED' },
   { id: 'streets', icon: '🗺️', label: 'Streets', blurb: 'Roads, streets and place names', state: 'WIRED' },
   { id: 'terrain', icon: '⛰️', label: 'Terrain', blurb: 'Mountains, elevation and landscape shading', state: 'WIRED' },
   { id: 'globe-3d', icon: '🌐', label: '3D Globe', blurb: 'Cesium Earth overlay, free tier; ULTRA is your explicit tap', state: 'WIRED' },
@@ -106,7 +107,7 @@ export const DEFAULT_WORLD_MAP_PREFS: WorldMapEdgePrefs = {
   toggleSize: 56,
   opacity: 0.92,
   autoCollapse: true,
-  defaultView: 'flat',
+  defaultView: 'satellite',
   affectsCanonical: false,
 };
 
@@ -129,7 +130,7 @@ export function sanitizeWorldMapPrefs(raw: unknown): WorldMapEdgePrefs {
     opacity,
     autoCollapse: p.autoCollapse !== false,
     defaultView: typeof p.defaultView === 'string' && VIEW_IDS.has(p.defaultView)
-      ? (p.defaultView as WorldMapViewId) : 'flat',
+      ? (p.defaultView as WorldMapViewId) : 'satellite',
     affectsCanonical: false,
   };
 }

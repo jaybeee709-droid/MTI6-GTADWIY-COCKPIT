@@ -4,6 +4,8 @@ import { BotNameplatesPanel } from './BotNameplatesPanel';
 import { NycFreeRoamPanel } from './NycFreeRoamPanel';
 import { CameraProximityPopups } from './TownCamerasPanel';
 import { FreeRoamDepthPanel } from './FreeRoamDepthPanel';
+import { RoamMiniMap } from './RoamMiniMap';
+import { MapQualitySelector } from './MapQualitySelector';
 const TalkingBotsPanel = lazy(() => import('./TalkingBotsPanel'));
 const MessengerPanel = lazy(() => import('./MessengerPanel'));
 const DroneFloorPanel = lazy(() => import('./DroneFloorPanel'));
@@ -225,10 +227,15 @@ export function GtadwiyWorld({ onExit, onNavigate }: { onExit: () => void; onNav
 
         {stage === 'roam' && (
           <div className="mt-6 w-full max-w-2xl text-left">
+            <RoamMiniMap placeLabel={place.label} />
+            <div className="mb-3 flex items-center gap-2" aria-label="Quality bubble">
+              <span className="rounded-full border border-[#00B7FF]/50 bg-black/80 px-3 py-2 font-mono text-[11px] font-bold text-cyan-100">🎛️ QUALITY starts CUSTOM — your controls decide</span>
+              <MapQualitySelector />
+            </div>
             {entry && (
               <div role="status" className="mb-3 rounded-xl border-2 border-[#32D74B] bg-black/70 p-4 text-left">
                 <p className="text-lg font-extrabold">🧭 YOU ARE HERE — {entry.label}</p>
-                <p className="text-sm text-white/80">Character spawned in Free-Roam at {entry.lat.toFixed(4)}, {entry.lon.toFixed(4)} (One Map pin). Arrows on the GPS map guide you back; 🗺️ MAPS top-right returns to any map, same place.</p>
+                <p className="text-sm text-white/80">Character spawned in Free-Roam at {entry.lat.toFixed(4)}, {entry.lon.toFixed(4)} (One Map pin). Arrows on the GPS map guide you back; 🗺️ MAPS on the map edge returns to any map, same place. Bots mimic people slightly-not-them in roam.</p>
               </div>
             )}
             <div className="flex flex-wrap items-center justify-between gap-2">

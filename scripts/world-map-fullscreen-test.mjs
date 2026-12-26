@@ -1,5 +1,5 @@
 /* World Map full-screen display design (owner Dec 26, 2026):
- * VIEW selector (13 views) separate from LAYERS selector (15
+ * VIEW selector (14 views) separate from LAYERS selector (15
  * layers, multi-select), one-tap clean map, persisted edge
  * prefs. Static + bundled-module checks — no rendered claim.
  * Run: node scripts/world-map-fullscreen-test.mjs */
@@ -12,13 +12,13 @@ const m = await loadBundled('src/world-map-fullscreen.ts', 'world-map-fullscreen
 const { WORLD_MAP_VIEWS, WORLD_MAP_LAYERS, sanitizeWorldMapPrefs,
   canApplyWorldMapView, worldMapViewById, DEFAULT_WORLD_MAP_PREFS } = m;
 
-check('13 views in owner order', WORLD_MAP_VIEWS.length === 13 &&
+check('14 views in owner order', WORLD_MAP_VIEWS.length === 14 &&
   WORLD_MAP_VIEWS.map((v) => v.label).join('|') ===
-  'Flat Map|Satellite|Streets|Terrain|3D Globe|3D City|Command|Markets|Traffic|Weather|Live Activity|Free-Roam|Drone');
-check('traffic NOT_CONNECTED, never applies; other 12 wired',
+  'Flat Map|Landmask|Satellite|Streets|Terrain|3D Globe|3D City|Command|Markets|Traffic|Weather|Live Activity|Free-Roam|Drone');
+check('traffic NOT_CONNECTED, never applies; other 13 wired',
   worldMapViewById('traffic').state === 'NOT_CONNECTED' &&
   !canApplyWorldMapView(worldMapViewById('traffic')) &&
-  WORLD_MAP_VIEWS.filter((v) => v.state === 'WIRED').length === 12);
+  WORLD_MAP_VIEWS.filter((v) => v.state === 'WIRED').length === 13);
 check('satellite honesty: tile date UNKNOWN, never live',
   worldMapViewById('satellite').blurb.includes('UNKNOWN'));
 check('15 layers, ships+traffic NOT_CONNECTED, base rows always-on',
@@ -29,7 +29,7 @@ check('15 layers, ships+traffic NOT_CONNECTED, base rows always-on',
 check('prefs sanitize: junk clamped, affectsCanonical false',
   (() => {
     const p = sanitizeWorldMapPrefs({ toggleSize: 999, opacity: 0.1, defaultView: 'nope', cleanMap: 'yes', viewEdge: 'up' });
-    return p.toggleSize === 64 && p.opacity === 0.5 && p.defaultView === 'flat' &&
+    return p.toggleSize === 64 && p.opacity === 0.5 && p.defaultView === 'satellite' &&
       p.cleanMap === false && p.viewEdge === 'right' && p.affectsCanonical === false;
   })());
 check('prefs defaults: VIEW right, LAYERS left, 56px, auto-collapse',
@@ -44,7 +44,9 @@ check('edge controls mounted in WorldGlobe core, prefs persisted',
   core.includes('<WorldMapEdgeControls') && core.includes('saveWorldMapPrefs') &&
   core.includes('loadWorldMapPrefs'));
 check('views apply through existing seams only',
-  core.includes("setViewSel({ base: 'satellite' })") &&
+  core.includes("base: 'satellite', flights: true") &&
+  core.includes("setFloorMode('landmask')") &&
+  core.includes('One Map toggle on the map') &&
   core.includes('setEarthOpen(true)') &&
   core.includes("applyLens('crypto')") &&
   core.includes("onSelectWorld?.('gtadwiy')") &&

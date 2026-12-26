@@ -76,7 +76,7 @@ check('overlay sized min(96vw,760px), maxHeight 62dvh, scrollable, z-45',
   && core.includes("overflow: 'auto'") && /zIndex: 45/.test(core));
 check('big CLOSE EARTH / OPEN EARTH buttons, session useState, min-height 56',
   core.includes('✕ CLOSE EARTH — SEE FLAT MAP') && core.includes('🌐 OPEN EARTH')
-  && /const \[earthOpen, setEarthOpen\] = useState\(true\)/.test(core)
+  && /const \[earthOpen, setEarthOpen\] = useState\(false\)/.test(core) /* owner Dec 26: satellite map start, Earth on tap */
   && (core.match(/minHeight: 56/g) || []).length >= 2);
 check('bubbles default off on phone (<640px matchMedia initial state)',
   /matchMedia\('\(max-width: 639px\)'\)\.matches/.test(core)

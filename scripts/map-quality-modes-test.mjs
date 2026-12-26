@@ -75,7 +75,7 @@ check('unknown device stays UNKNOWN, never claimed',
   eUnknown.effectiveWidth === null && eUnknown.label.includes('UNKNOWN'));
 
 check('prefs sanitize junk to AUTO, execution disabled',
-  sanitizeMapQualityPrefs({ quality: 'MEGA', profile: 'nope', display: 'x' }).quality === 'AUTO' &&
+  sanitizeMapQualityPrefs({ quality: 'MEGA', profile: 'nope', display: 'x' }).quality === 'CUSTOM' &&
   sanitizeMapQualityPrefs(null).affectsCanonical === false &&
   MAP_QUALITY_EXECUTION === 'DISABLED');
 const c = sanitizeWorldRendering({ resolutionScale: 9, drawDistanceKm: -5,

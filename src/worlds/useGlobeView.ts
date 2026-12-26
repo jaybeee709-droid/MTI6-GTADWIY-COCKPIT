@@ -14,7 +14,7 @@ export function useGlobeView() {
       if (!raw) return { base: 'satellite', terrain: 'hillshade', lens: 'world', night: false, places: false, flights: false, weather: false, cameras: true, quakes: false, disasters: false, streams: false, timeTravel: false, cinematic: false, simTime: null, tilt: 0, yaw: 0 };
       const parsed = JSON.parse(raw) as Partial<{ base: string; terrain: string; lens: string; night: unknown; places: unknown; flights: unknown; weather: unknown; cameras: unknown; quakes: unknown; disasters: unknown; streams: unknown; timeTravel: unknown; cinematic: unknown; simTime: unknown; tilt: unknown; yaw: unknown }>;
       return {
-        base: parsed.base === 'satellite' || parsed.base === 'floor' ? (parsed.base as MapBaseStyle) : 'streets',
+        base: ((parsed as { floorMode?: string }).floorMode === 'landmask' ? 'floor' : 'satellite') as MapBaseStyle, // owner Dec 26: starting view satellite (dated picture + live movement on top); saved landmask still lands landmask; switch any time in VIEW
         terrain: parsed.terrain === 'hillshade' ? 'hillshade' : 'off',
         lens: ['world', 'crypto', 'earnings', 'security', 'transit', 'coverage'].includes(parsed.lens ?? '')
           ? (parsed.lens as MapLens)
@@ -29,15 +29,15 @@ export function useGlobeView() {
         // selection without the key reads OFF.
         places: parsed.places === true,
         // v227 — flights + weather, off by default.
-        flights: parsed.flights === true,
-        weather: parsed.weather === true,
+        flights: true, // live movement on at start (owner Dec 26)
+        weather: true,
         // v233 — cameras + quakes, off by default.
         cameras: parsed.cameras === false ? false : true, // Ultra-HD flagship: public cameras on unless owner turned off
         quakes: parsed.quakes === true,
         // v234 — disasters, off by default.
         disasters: parsed.disasters === true,
         // v237 — social live streams (YouTube), off by default.
-        streams: parsed.streams === true,
+        streams: true,
         // v228 — time travel, off by default; a persisted
         // simulated time survives reloads. Cinematic: landing
         // normalization above (forced off on entry).
@@ -75,13 +75,24 @@ export function useGlobeView() {
   // colour / pulse). The MAP VIEW bar stays the live source of
   // truth — changing BASE or TERRAIN there does not rewrite the
   // Studio's stored globe type.
-  const [floorMode, setFloorMode] = useState<'filled' | 'wireframe'>(() => {
+  const [floorMode, setFloorModeState] = useState<'filled' | 'wireframe' | 'landmask'>(() => {
     try {
+      const raw = localStorage.getItem(MAP_VIEW_SEL_KEY);
+      const saved = raw ? (JSON.parse(raw) as { floorMode?: string }).floorMode : null;
+      if (saved === 'landmask') return 'landmask';
       return globeTypeToMap(loadAppearance().globeType).floorMode;
     } catch {
       return 'filled';
     }
   });
+  const setFloorMode = (next: 'filled' | 'wireframe' | 'landmask') => {
+    setFloorModeState(next);
+    try {
+      const raw = localStorage.getItem(MAP_VIEW_SEL_KEY);
+      const merged = { ...(raw ? JSON.parse(raw) : {}), floorMode: next };
+      localStorage.setItem(MAP_VIEW_SEL_KEY, JSON.stringify(merged));
+    } catch { /* persistence is a nicety */ }
+  };
 
   const [routeColor, setRouteColor] = useState<string>(() => {
     try {
@@ -125,5 +136,5 @@ export function useGlobeView() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return { viewSel, setViewSel, floorMode, routeColor, markerPulse };
+  return { viewSel, setViewSel, floorMode, setFloorMode, routeColor, markerPulse };
 }

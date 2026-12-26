@@ -60,7 +60,7 @@ export interface WorldMapEngineProps {
   terrain?: MapTerrainMode;
   // v223 — Visual Universe: wireframe floor (Globe Designer) and
   // the route colour / pulse for markers.
-  floorMode?: 'filled' | 'wireframe';
+  floorMode?: 'filled' | 'wireframe' | 'landmask';
   defaultMarkerColor?: string;
   markerPulse?: boolean;
   // v224 — Living World: day/night terminator (default on).

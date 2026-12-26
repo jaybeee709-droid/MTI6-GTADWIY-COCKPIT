@@ -88,7 +88,7 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
 
   const [sphereOpen, setSphereOpen] = useState<boolean>(false);
 
-  const { viewSel, setViewSel, floorMode, routeColor, markerPulse } = useGlobeView();
+  const { viewSel, setViewSel, floorMode, setFloorMode, routeColor, markerPulse } = useGlobeView();
 
   const provenance = useProvenanceLog();
 
@@ -344,7 +344,7 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
     tourActive, setTourActive,
     applyLens, toggleLayer, handleViewChange,
     focusedMeta, cryptoOn, transitOn, baseLabel, starConfigured,
-    viewSel, setViewSel, floorMode, routeColor, markerPulse,
+    viewSel, setViewSel, floorMode, setFloorMode, routeColor, markerPulse,
     transitStops, setTransitStops, transitQuery, selectedStop, setSelectedStop, stopKeys, departures, setDepartures, departuresDay, setDeparturesDay, queryDepartures, queryTransitStops,
     poiMarkers, setPoiMarkers, poiRecords, setPoiRecords, selectedPoi, setSelectedPoi, poiQuery, queryPlaces,
     flightMarkers, setFlightMarkers, flightRecords, setFlightRecords, selectedFlight, setSelectedFlight, flightQuery, queryFlights,
@@ -523,22 +523,23 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
   const [bubblesOn, setBubblesOn] = useState(
     () => typeof window === 'undefined' || typeof window.matchMedia !== 'function'
       || !window.matchMedia('(max-width: 639px)').matches);
-  const [earthOpen, setEarthOpen] = useState(true);
+  const [earthOpen, setEarthOpen] = useState(false); // owner Dec 26: map itself is the screen, satellite start; OPEN EARTH / VIEW globe-3d brings big globe
   // Full-screen display design (owner Dec 26): VIEW / LAYERS edge
   // selectors + one-tap clean map. Prefs persist on-device;
   // cleanMap hides every optional toggle (top bar + STAR orb are
   // app-shell and stay). Views/layers map onto existing seams.
   const [mapPrefs, setMapPrefs] = useState<WorldMapEdgePrefs>(() => loadWorldMapPrefs());
-  const [mapViewId, setMapViewId] = useState<WorldMapViewId>(() => loadWorldMapPrefs().defaultView);
+  const [mapViewId, setMapViewId] = useState<WorldMapViewId>(() => floorMode === 'landmask' ? 'landmask' : 'satellite'); // starting view satellite + live movement
   const cleanMap = mapPrefs.cleanMap;
   const applyMapView = (id: WorldMapViewId) => {
     setMapViewId(id);
-    if (id === 'flat') { setEarthOpen(false); setViewSel({ base: 'floor', terrain: 'off' }); }
-    else if (id === 'satellite') { setEarthOpen(false); setViewSel({ base: 'satellite' }); }
-    else if (id === 'streets') { setEarthOpen(false); setViewSel({ base: 'streets' }); }
-    else if (id === 'terrain') { setEarthOpen(false); setViewSel({ base: 'streets', terrain: 'hillshade' }); }
+    if (id === 'flat') { setEarthOpen(false); setFloorMode('filled'); setViewSel({ base: 'floor', terrain: 'off' }); }
+    else if (id === 'landmask') { setEarthOpen(false); setFloorMode('landmask'); setViewSel({ base: 'floor', terrain: 'off', night: false }); }
+    else if (id === 'satellite') { setEarthOpen(false); setFloorMode('filled'); setViewSel({ base: 'satellite', flights: true, cameras: true, streams: true, weather: true }); void queryFlights(); void queryCameras(); void queryWeather(); }
+    else if (id === 'streets') { setEarthOpen(false); setFloorMode('filled'); setViewSel({ base: 'streets' }); }
+    else if (id === 'terrain') { setEarthOpen(false); setFloorMode('filled'); setViewSel({ base: 'streets', terrain: 'hillshade' }); }
     else if (id === 'globe-3d' || id === 'city-3d') setEarthOpen(true);
-    else if (id === 'command') { setEarthOpen(false); setViewSel({ base: 'floor', terrain: 'off', night: false }); }
+    else if (id === 'command') { setEarthOpen(false); setFloorMode('filled'); setViewSel({ base: 'floor', terrain: 'off', night: false }); }
     else if (id === 'markets') { applyLens('crypto'); setSphereOpen(true); }
     else if (id === 'weather') { setViewSel({ weather: true }); void queryWeather(); }
     else if (id === 'live-activity') setViewSel({ flights: true, cameras: true, streams: true });
@@ -698,18 +699,28 @@ export const WorldGlobe: React.FC<WorldGlobeProps> = ({ onSelectWorld }) => {
           onOpenSettings={() => onSelectWorld?.('settings')}
         />
       )}
+      {!talkOpen && !cleanMap && (
+        <div className="absolute right-[calc(0.5rem+env(safe-area-inset-right))] top-[calc(21rem+env(safe-area-inset-top))] z-40 flex flex-col gap-2" role="group" aria-label="One Map toggle on the map">
+          <button type="button" aria-haspopup="dialog" aria-label="MAPS: switch map view — flat, landmask, satellite, big globe, Free-Roam, Drone. Same place"
+            onClick={() => window.dispatchEvent(new CustomEvent('mti6:open-onemap', { detail: 'selector' }))}
+            className="flex min-h-[64px] min-w-[64px] items-center justify-center gap-1 rounded-2xl border-2 border-cyan-300 bg-black/85 px-3 text-base font-extrabold text-cyan-100">🗺️ MAPS</button>
+          <button type="button" aria-haspopup="dialog" aria-label="GPS: guide and navigate to places — pins, arrows, categories"
+            onClick={() => window.dispatchEvent(new CustomEvent('mti6:open-onemap', { detail: 'gps' }))}
+            className="flex min-h-[64px] min-w-[64px] items-center justify-center gap-1 rounded-2xl border-2 border-[#32D74B] bg-black/85 px-3 text-base font-extrabold text-green-100">🧭 GPS</button>
+        </div>
+      )}
       {!cleanMap && (<>
       <PlanetaryControlCenter
         onSelectWorld={(w) => onSelectWorld?.(w)}
         alerts={recordedAlerts.map((a) => ({ id: a.id, category: 'security' as const, title: a.title, state: a.state, verifiedActive: isCanonicalRedAlert(a) }))}
       />
-      {edgeBtn('top', 'TOP', 'left-1/2 top-[calc(0.5rem+env(safe-area-inset-top))] -translate-x-1/2')}
+      {edgeBtn('top', 'TOP', 'left-1/2 top-[calc(12.5rem+env(safe-area-inset-top))] -translate-x-1/2')}
       <GlobeViewModeOrb ctx={ctx} />
       <span className="absolute left-0 top-1/2 z-40 flex max-h-[calc(100dvh-7rem)] -translate-y-1/2 flex-col gap-1.5 overflow-y-auto" aria-label="Left globe edge tabs">{LEFT_TABS.map(t=>edgeTab(t,'left'))}</span>
       <span className="absolute right-0 top-1/2 z-40 flex max-h-[calc(100dvh-7rem)] -translate-y-1/2 flex-col items-end gap-1.5 overflow-y-auto" aria-label="Right globe edge tabs">{RIGHT_TABS.map(t=>edgeTab(t,'right'))}</span>
       {tabPanel()}
       {edgeBtn('bottom', 'BOTTOM', 'bottom-[calc(0.5rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2')}
-      <span className="absolute left-[calc(0.5rem+env(safe-area-inset-left))] top-[calc(0.5rem+env(safe-area-inset-top))] z-40 flex max-w-[calc(100vw-7rem)] flex-wrap gap-1.5">
+      <span className="absolute left-[calc(0.5rem+env(safe-area-inset-left))] top-[calc(16.5rem+env(safe-area-inset-top))] z-40 flex max-w-[calc(100vw-7rem)] flex-wrap gap-1.5">
         <button type="button" onClick={collapseAll} aria-label="Collapse all panels"
           className="flex min-h-[44px] items-center rounded-md border border-white/25 bg-[#050505]/85 px-2 font-mono text-[9px] font-bold text-white backdrop-blur hover:border-[#00B7FF]/70">
           COLLAPSE ALL

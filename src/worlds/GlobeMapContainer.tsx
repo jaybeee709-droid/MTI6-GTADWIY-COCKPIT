@@ -164,7 +164,7 @@ export function GlobeMapContainer({ ctx }: { ctx: WorldGlobeCtx }) {
             overlay, scrolls horizontally. Tablet/Desktop: overlay,
             wraps. Ultra-wide: the chips move to a LEFT RAIL
             (owner ruling R2). */}
-        <div className="absolute top-14 left-14 right-14 z-10 pointer-events-none flex flex-col gap-1.5 2xl:right-auto 2xl:bottom-2 2xl:w-48">
+        <div className="absolute top-[12.5rem] left-20 right-20 z-10 pointer-events-none flex flex-col gap-1.5 2xl:right-auto 2xl:bottom-2 2xl:w-48">
           <GlobeLayerChips ctx={ctx} />
           <GlobeGpsPanel />
           <GlobeCryptoNotice ctx={ctx} />

@@ -137,7 +137,7 @@ export function App() {
 
   return (
     <div
-      className={`${activeWorld === 'globe' ? 'h-dvh overflow-hidden' : 'min-h-screen'} text-white flex flex-col`}
+      className={`relative ${activeWorld === 'globe' ? 'h-dvh overflow-hidden' : 'min-h-screen'} text-white flex flex-col`}
       style={{ backgroundColor: 'var(--mti6-bg, #050505)', ...SPACE_BG }}
       data-mti6-mood={mood}
     >
@@ -171,11 +171,14 @@ export function App() {
           fit; they do not fit a 1600px bar, so that condition is
           never met. */}
     <a href="#mti6-main" className="mti6-skip-link">Skip to main content</a>
+    {/* Owner Dec 26: map covers the entire screen, everything sits
+        on it. On globe home chrome floats over the full-screen map. */}
+    <div className={activeWorld === 'globe' ? 'pointer-events-none absolute inset-x-0 top-0 z-30 [&>*]:pointer-events-auto' : undefined}>
     <AppTopBar app={app} />
     <WebTabStrip app={app} />
     {/* Browser Command Center (owner Dec 19): permanent pinned
         finance tabs. Pinning != connecting; NOT_CONNECTED. */}
-    <div className="border-b border-white/10 bg-[#0b0b0b]" role="region" aria-label="Pinned finance tabs">
+    <div className="border-b border-white/10 bg-[#0b0b0b]/85 backdrop-blur" role="region" aria-label="Pinned finance tabs">
       <div className="mx-auto flex w-full max-w-[1600px] flex-nowrap items-center gap-2 overflow-x-auto px-4 py-1.5 [&>button]:shrink-0">
         <button type="button" onClick={() => setStarAssistOpen(true)} aria-haspopup="dialog"
           aria-label="STAR Assist: huge text, talk or type, read aloud"
@@ -213,6 +216,7 @@ export function App() {
           aria-label="Strategy Box, paper playbooks"
           className="flex min-h-[56px] items-center gap-2 rounded-xl border border-[#D9A441]/60 bg-[#D9A441]/10 px-4 text-sm font-bold">🧰 Strategy Box</button>
       </div>
+    </div>
     </div>
     {paperOpen && (
       <Suspense fallback={<p role="status" className="p-4 font-mono text-xs text-[#B8B8B8]">LOADING PAPER STANDINGS…</p>}>
@@ -265,7 +269,7 @@ export function App() {
       </Suspense>
     )}
       {/* Main World Viewport */}
-      <main id="mti6-main" tabIndex={-1} aria-label={`${activeWorld} world`} className={activeWorld === 'globe' ? 'w-full max-w-none flex-1 min-h-0 p-0' : 'mx-auto w-full max-w-[1600px] flex-1 p-4 pb-24 md:p-6 md:pb-24'}>
+      <main id="mti6-main" tabIndex={-1} aria-label={`${activeWorld} world`} className={activeWorld === 'globe' ? 'absolute inset-0 z-0 w-full max-w-none p-0' : 'mx-auto w-full max-w-[1600px] flex-1 p-4 pb-24 md:p-6 md:pb-24'}>
         <WorldContent app={app} id={activeWorld} />
       </main>
     <Suspense fallback={null}><LandmarkWindows /></Suspense>
@@ -281,8 +285,8 @@ export function App() {
           sendStar={(t) => { star.sendStar(t); }} />
       </Suspense>
     )}
-    {activeWorld === 'gtadwiy' /* owner Dec 26: MAPS/GPS top-right ONLY in Free-Roam/Drone */ && (
-      <div className="fixed right-2 top-2 z-[60] flex gap-2" role="group" aria-label="One Map toggle">
+    {activeWorld === 'gtadwiy' /* owner Dec 26: MAPS/GPS ON the map edge in Free-Roam/Drone, never screen top-right */ && (
+      <div className="fixed right-2 top-[21rem] z-[60] flex flex-col gap-2" role="group" aria-label="One Map toggle">
         <button type="button" onClick={() => setOneMap('selector')} aria-haspopup="dialog"
           aria-label="MAPS: switch map view — World, DEX and CEX, Markets, Earnings, Free-Roam, Drone. One tap, same place"
           className="flex min-h-[64px] min-w-[64px] items-center justify-center gap-1 rounded-2xl border-2 border-cyan-300 bg-black/85 px-3 text-base font-extrabold text-cyan-100">🗺️ MAPS</button>

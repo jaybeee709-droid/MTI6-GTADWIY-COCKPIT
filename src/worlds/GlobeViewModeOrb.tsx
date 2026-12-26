@@ -131,7 +131,7 @@ export function GlobeViewModeOrb({ ctx }: { ctx: WorldGlobeCtx }) {
         aria-expanded={open}
         ref={orbRef}
         aria-label={`View mode: ${activeMode ? `${activeMode.label}, ${activeMode.state}` : 'CUSTOM / MIXED'}. Tap to change.`}
-        className="absolute right-[calc(0.5rem+env(safe-area-inset-right))] top-[calc(3.5rem+env(safe-area-inset-top))] z-40 flex h-14 w-14 flex-col items-center justify-center rounded-full border bg-[#050505]/85 font-mono text-[10px] font-bold text-white backdrop-blur transition active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#00B7FF]"
+        className="absolute left-[calc(0.5rem+env(safe-area-inset-left))] top-[calc(12.5rem+env(safe-area-inset-top))] z-40 flex h-14 w-14 flex-col items-center justify-center rounded-full border bg-[#050505]/85 font-mono text-[10px] font-bold text-white backdrop-blur transition active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#00B7FF]"
         style={{ borderColor: `${orbRing}B3`, boxShadow: `0 0 18px ${orbRing}59` }}
       >
         <Globe2 className="h-5 w-5" style={{ color: orbRing }} aria-hidden />
@@ -144,7 +144,7 @@ export function GlobeViewModeOrb({ ctx }: { ctx: WorldGlobeCtx }) {
         <div
           role="dialog"
           aria-label="Globe view mode sheet"
-          className="absolute right-[calc(0.5rem+env(safe-area-inset-right))] top-[calc(7.5rem+env(safe-area-inset-top))] z-50 max-h-[calc(100dvh-9rem)] w-[min(320px,86vw)] overflow-y-auto rounded-xl border border-[#00B7FF]/30 bg-[#050505]/95 p-3 font-mono backdrop-blur"
+          className="absolute left-[calc(0.5rem+env(safe-area-inset-left))] top-[calc(16.5rem+env(safe-area-inset-top))] z-50 max-h-[calc(100dvh-9rem)] w-[min(320px,86vw)] overflow-y-auto rounded-xl border border-[#00B7FF]/30 bg-[#050505]/95 p-3 font-mono backdrop-blur"
         >
           <div className="sticky top-0 z-10 -mx-3 -mt-3 flex items-center justify-between gap-2 border-b border-white/10 bg-[#050505]/95 px-3 pb-2 pt-3">
             <p className="text-[11px] font-bold text-white">

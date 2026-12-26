@@ -19,13 +19,13 @@ import type { ViewState } from './WorldMapEngine-types';
 export const MapFallback2D: React.FC<{
   view: ViewState;
   size: { w: number; h: number };
-  floorMode: 'filled' | 'wireframe';
+  floorMode: 'filled' | 'wireframe' | 'landmask';
 }> = ({ view, size, floorMode }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const floor = useMemo(() => {
     if (typeof document === 'undefined' || !('CanvasRenderingContext2D' in window)) return null;
     try {
-      return buildFloorCanvas(floorMode === 'wireframe');
+      return buildFloorCanvas(floorMode);
     } catch {
       return null; // no 2D canvas either: ocean + honest label
     }

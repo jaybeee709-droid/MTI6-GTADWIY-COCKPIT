@@ -24,7 +24,7 @@ export function PlanetaryControlCenter({ onSelectWorld, alerts = [] }: {
   return (
     <>
       {/* Top blue bubble slider */}
-      <nav aria-label="Planetary worlds" className="absolute left-1/2 top-[calc(3.25rem+env(safe-area-inset-top))] z-40 flex max-w-[min(94vw,760px)] -translate-x-1/2 gap-1.5 overflow-x-auto rounded-full border border-[#00B7FF]/35 bg-[#02060F]/85 p-1 backdrop-blur [scrollbar-width:none]">
+      <nav aria-label="Planetary worlds" className="absolute left-1/2 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 flex max-w-[min(94vw,760px)] -translate-x-1/2 gap-1.5 overflow-x-auto rounded-full border border-[#00B7FF]/35 bg-[#02060F]/85 p-1 backdrop-blur [scrollbar-width:none]">
         {PCC_WORLDS.map((w) => (
           <button key={w.id} type="button" title={w.note} onClick={() => onSelectWorld?.(w.worldId)}
             className={`min-h-[44px] shrink-0 rounded-full border px-3 font-mono text-[10px] font-bold ${w.id === 'world' ? 'border-[#00B7FF] bg-[#00B7FF]/25 text-white shadow-[0_0_14px_rgba(0,183,255,.55)]' : 'border-white/15 text-[#B8B8B8] hover:border-[#00B7FF]/60 hover:text-white'}`}>

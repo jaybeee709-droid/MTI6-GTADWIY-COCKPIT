@@ -159,7 +159,7 @@ export function sanitizeMapQualityPrefs(raw: unknown): MapQualityPrefs {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   return {
     quality: MAP_QUALITY_MODES.some((m) => m.id === r.quality)
-      ? (r.quality as MapQualityId) : 'AUTO',
+      ? (r.quality as MapQualityId) : 'CUSTOM', // owner Dec 26: start quality custom mode
     profile: MAP_QUALITY_PROFILES.some((p) => p.id === r.profile)
       ? (r.profile as string) : null,
     display: MAP_DISPLAY_MODES.some((d) => d.id === r.display)

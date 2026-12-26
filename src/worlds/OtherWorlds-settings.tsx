@@ -104,7 +104,7 @@ export const SettingsWorld: React.FC<{
           <button type="button" className="min-h-[64px] rounded-2xl border-2 border-[#32D74B] bg-black/85 px-5 text-lg font-extrabold text-green-100"
             onClick={() => window.dispatchEvent(new CustomEvent('mti6:open-onemap', { detail: 'gps' }))}>
             🧭 GPS — guide me to places</button>
-          <p className="w-full text-sm text-[#B8B8B8]">MAPS switches the map view. GPS guides and navigates to places with pins, arrows and categories. In Free-Roam and Drone Mode both sit top-right on the map.</p>
+          <p className="w-full text-sm text-[#B8B8B8]">MAPS switches the map view. GPS guides and navigates to places with pins, arrows and categories. On the world map both sit on the map edge; same in Free-Roam and Drone Mode. Starting view is satellite with live movement layers on.</p>
         </div>
         <div className="mt-4">
           <ScrollSelector
