@@ -49,7 +49,7 @@ check('markets mode selector rendered', mw.includes('data-testid="trading-modes"
 check('PO Trading named screen', read('src/worlds/FixedTimeArenaPanel.tsx').includes('PO TRADING') && read('src/screens/CryptoWorkspaces-index.tsx').includes('PO Trading — named screen'));
 check('PO bot earn board caps ledger', read('src/worlds/FixedTimeArenaPanel.tsx').includes('Bot earn board'));
 
-check('screen ways + bot earn', read('src/screen-ways-data.ts').includes('SCREEN_WAYS') && mw.includes('bots earn paper on every bright way'));
+check('screen ways + bot earn', read('src/screen-ways-data.ts').includes('SCREEN_WAYS') && mw.includes('bots earn paper where a paper engine is wired'));
 
 check('bot learning loop', read('src/bot-learning-data.ts').includes('Auto cut losers') && read('src/worlds/FixedTimeArenaPanel.tsx').includes('Lessons registry'));
 

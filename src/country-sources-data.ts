@@ -9,6 +9,7 @@
 import { NEWS_COUNTRIES } from './local-news';
 import { HOUSE_PORTALS_BY_COUNTRY, DIRECTORY_BY_COUNTRY } from './gps-providers';
 import { COUNTRY_CURRENCIES } from './country-currencies';
+import { canonCountry } from './town-cameras';
 
 export type SourceGate = 'KEYLESS_LIVE' | 'EMAIL_ONLY_QUEUE' | 'LICENSED_BILLING_GATE' | 'CATALOG_LINK_OUT' | 'GAP_NO_DATA';
 export interface CountrySourceLeg {
@@ -31,17 +32,16 @@ export interface CountryCoverage {
   currency: boolean; gaps: string[];
 }
 export function countryCoverage(): CountryCoverage[] {
+  const canon = (c: string) => { const k = canonCountry(c); return k === 'USA' ? 'United States' : k === 'UAE' ? 'United Arab Emirates' : k; };
   const names = new Set<string>([
-    ...NEWS_COUNTRIES,
-    ...HOUSE_PORTALS_BY_COUNTRY.map((c) => c.country),
-    ...DIRECTORY_BY_COUNTRY.map((c) => c.country),
-    ...COUNTRY_CURRENCIES.map((c) => c.country),
-  ]);
+    ...NEWS_COUNTRIES, ...HOUSE_PORTALS_BY_COUNTRY.map((c) => c.country),
+    ...DIRECTORY_BY_COUNTRY.map((c) => c.country), ...COUNTRY_CURRENCIES.map((c) => c.country),
+  ].map(canon));
   return [...names].sort((a, b) => a.localeCompare(b)).map((country) => {
-    const news = NEWS_COUNTRIES.includes(country);
-    const portals = HOUSE_PORTALS_BY_COUNTRY.some((c) => c.country === country);
-    const directory = DIRECTORY_BY_COUNTRY.some((c) => c.country === country);
-    const currency = COUNTRY_CURRENCIES.some((c) => c.country === country);
+    const news = NEWS_COUNTRIES.some((c) => canon(c) === country);
+    const portals = HOUSE_PORTALS_BY_COUNTRY.some((c) => canon(c.country) === country);
+    const directory = DIRECTORY_BY_COUNTRY.some((c) => canon(c.country) === country);
+    const currency = COUNTRY_CURRENCIES.some((c) => canon(c.country) === country);
     const gaps: string[] = [];
     if (!news) gaps.push('local news chain not catalogued yet — GDELT/world fallback only');
     if (!portals) gaps.push('house/land portal not catalogued yet');

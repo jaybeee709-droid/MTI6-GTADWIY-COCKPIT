@@ -158,7 +158,7 @@ export function MarketsWorld({ onFreeRoam }: { onFreeRoam?: () => void }) {
             Screens: {m.screenIds.join(' · ')}
             {m.id === 'fixed-time' && <> · <button type="button" style={big} onClick={() => document.getElementById('fixed-time-arena')?.scrollIntoView({ behavior: 'smooth' })}>⏱️ OPEN PO TRADING SCREEN</button></>}
           </p>))}
-        <h3>🔀 Other ways of doing each screen — bots earn paper on every bright way</h3>
+        <h3>🔀 Other ways of doing each screen — bots earn paper where a paper engine is wired; bright-observe ways bots watch/compare only</h3>
         <p>Like PO Trading is another way to trade, most screens have several ways. Bright way =
           wired, bots earn paper with caps/stops/ledger. Faded way = OFF, inert, tap explains.
           Ways {screenWaysCounts().ways} · bright {screenWaysCounts().brightWays} · faded {screenWaysCounts().fadedWays} ·
@@ -169,12 +169,12 @@ export function MarketsWorld({ onFreeRoam }: { onFreeRoam?: () => void }) {
             <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 4 }} role="group" aria-label={`${s.screen} ways, scroll sideways`}>
               {s.ways.map((w) => (
                 <button key={w.label} type="button" style={{ ...big, flex: '0 0 auto', textAlign: 'left', ...availabilityStyle(w.wired) }}
-                  aria-label={`${s.screen} ${w.label} ${w.wired ? 'wired, bots earn paper' : 'faded off, tap why'}`}
+                  aria-label={`${s.screen} ${w.label} ${w.paper ? 'wired, bots earn paper' : w.wired ? 'bright observe, bots watch only' : 'faded off, tap why'}`}
                   onClick={() => setStatus(w.wired
                     ? `● ${s.screen} — ${w.label}: wired in. Bots: ${w.botPaper}. Caps $10/$25, 20% stop, verified-only, ledger honest, never guaranteed. Real money prepare-only, you approve and sign.`
                     : `◐ ${s.screen} — ${w.label}: faded OFF, nothing hooked up, so bots and paper do nothing here. ${w.botPaper}.`)}>
                   <span style={{ display: 'block', fontWeight: 900 }}>{w.wired ? '●' : '◐'} {w.label}</span>
-                  <span style={{ display: 'block', fontSize: 13 }}>{w.wired ? '🤖 bots earn paper' : 'faded OFF — tap why'}</span>
+                  <span style={{ display: 'block', fontSize: 13 }}>{w.paper ? '🤖 bots earn paper' : w.wired ? '👁 bright-observe — bots watch, no paper engine yet' : 'faded OFF — tap why'}</span>
                 </button>))}
             </div>
           </div>))}

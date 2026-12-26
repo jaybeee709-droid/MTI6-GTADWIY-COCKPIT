@@ -7,13 +7,16 @@
  * ledger; real money prepare-only, owner approves/signs, never
  * guaranteed, CAN_EXECUTE=false. */
 export interface ScreenWay {
-  screen: string; ways: { label: string; wired: boolean; botPaper: string }[];
+  screen: string; ways: { label: string; wired: boolean; paper: boolean; botPaper: string }[];
 }
-const W = (label: string, wired: boolean, botPaper: string) => ({ label, wired, botPaper });
+/* paper=true only where a real bot paper engine exists today
+ * (W6 audit: spot, PO, stocks paperFill). Bright-observe ways
+ * are wired for watching/comparing, bots do NOT earn there yet. */
+const W = (label: string, wired: boolean, botPaper: string, paper = false) => ({ label, wired, paper, botPaper });
 export const SCREEN_WAYS: ScreenWay[] = [
   { screen: 'Trading (spot / PO / perps)', ways: [
-    W('Spot buy/sell', true, 'STAR+Tribes $10 paper, verified quote only'),
-    W('PO Trading fixed-time', true, 'bot pick HIGHER/LOWER, caps $10/$25, 20% stop, ledger'),
+    W('Spot buy/sell', true, 'STAR+Tribes $10 paper, verified quote only', true),
+    W('PO Trading fixed-time', true, 'bot pick HIGHER/LOWER, caps $10/$25, 20% stop, ledger', true),
     W('Perps', false, 'faded OFF — no venue wired'),
     W('Margin', false, 'faded OFF — never bot-automated')] },
   { screen: 'Swap', ways: [
@@ -46,9 +49,9 @@ export const SCREEN_WAYS: ScreenWay[] = [
     W('DePIN / bandwidth', true, 'bot paper earnings tracker, joins your tap'),
     W('RPC providing', false, 'faded OFF — no provider account wired')] },
   { screen: 'Stocks / Bonds', ways: [
-    W('Spot stocks/ETFs paper', true, 'bot $10 paper, Finnhub verified quote'),
-    W('PO Trading on stocks/ETFs', true, 'bot HIGHER/LOWER paper, caps/stops'),
-    W('Bond ETF income', true, 'bot paper AGG/TLT/SGOV/HYG'),
+    W('Spot stocks/ETFs paper', true, 'bot $10 paper, Finnhub verified quote', true),
+    W('PO Trading on stocks/ETFs', true, 'bot HIGHER/LOWER paper, caps/stops', true),
+    W('Bond ETF income', true, 'bot paper AGG/TLT/SGOV/HYG', true),
     W('Direct bonds / munis', false, 'faded OFF — FRED tap + licensed broker parked'),
     W('Options / margin', false, 'faded OFF — licensed broker parked')] },
   { screen: 'Specialized (NFT/RWA/GameFi/SocialFi)', ways: [
@@ -69,6 +72,7 @@ export const screenWaysCounts = () => {
     ways: ways.length,
     brightWays: ways.filter((w) => w.wired).length,
     fadedWays: ways.filter((w) => !w.wired).length,
-    botPaperWays: ways.filter((w) => w.wired).length,
+    botPaperWays: ways.filter((w) => w.paper).length,
+    brightObserveWays: ways.filter((w) => w.wired && !w.paper).length,
   };
 };
