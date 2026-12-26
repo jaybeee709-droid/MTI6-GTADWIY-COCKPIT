@@ -6,6 +6,7 @@ import { CameraProximityPopups } from './TownCamerasPanel';
 import { FreeRoamDepthPanel } from './FreeRoamDepthPanel';
 const TalkingBotsPanel = lazy(() => import('./TalkingBotsPanel'));
 const MessengerPanel = lazy(() => import('./MessengerPanel'));
+const DroneFloorPanel = lazy(() => import('./DroneFloorPanel'));
 import {
   GTADWIY_BUILDINGS,
   GTADWIY_HONESTY,
@@ -241,6 +242,7 @@ export function GtadwiyWorld({ onExit, onNavigate }: { onExit: () => void; onNav
             <div className="mt-4"><Suspense fallback={<div>🗣️ Talking bots loading…</div>}><TalkingBotsPanel context="FREE ROAM" /><MessengerPanel context="FREE ROAM" /></Suspense></div>
             <div className="mt-4"><FreeRoamDepthPanel /></div>
             <div className="mt-4"><CameraProximityPopups /></div>
+            <div className="mt-4"><Suspense fallback={<div>🚁 Drone loading…</div>}><DroneFloorPanel /></Suspense></div>
             <div className="mt-4"><NycFreeRoamPanel /></div>
 
             <div className="mt-4"><BotNameplatesPanel /></div>
