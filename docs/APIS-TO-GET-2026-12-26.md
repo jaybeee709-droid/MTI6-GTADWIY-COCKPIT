@@ -72,3 +72,20 @@ Every function has primary + 2-3 fallbacks (20 functions,
 src/api-acquisition-registry.ts): quota step-down at 85%, 429 cooldown,
 next leg takes over, never charge / never auto-upgrade. Full registry:
 docs/API-RESOURCE-REGISTRY-AZ-2026-12-25.md
+
+## Placement — app box or Netlify (decided per key together)
+APP BOX (default, this device, re-paste on other devices): Guardian, NASA,
+NYT, Mapricot, Sparcero, OpenChargeMap, GeoNames, Geoapify, TwelveData,
+CoinGecko, Transitland, AirLabs, Windy, EIA, NPS, RIDB, OpenGeocoding,
+API-SPORTS, OpenAQ, N2YO, GNews, MediaStack.
+NETLIFY (server-required / all-devices / shared quota): YouTube (restrict +
+cache), Helius, Alchemy (RPC keys server-side preferred), Groq/OpenWeather/
+Finnhub (already there). One home per key, not both. NREL either; app first.
+## Resource-registry taps also queued
+FRED, USDA QuickStats, Census ACS, USAJobs, CourtListener, Congress.gov,
+VA Lighthouse — email-only gate at signup, paste boxes owed.
+## Sitting checklist
+One API per sitting: Muse preps screen -> owner tap personal/terms/Register
+-> paste key in masked box -> TEST LIVE -> tick done+date -> next. If a
+screen asks card/ID/phone: stop, tell Muse, move on, mark SKIP.
+Never reply to the email copy with a key/password/PIN.
