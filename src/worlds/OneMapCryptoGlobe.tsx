@@ -26,11 +26,15 @@ import {
 import { COUNTRY_CURRENCIES, type CountryCurrency } from '../country-currencies';
 import { CRYPTO_WORKSPACES } from '../crypto-workspaces-data';
 import { categoryForWorkspace } from '../crypto-categories';
+import { STOCK_CATEGORIES, STOCK_SCREENS, type StockScreen } from '../stocks-world-data';
+import type { AssetFilter } from '../markets-unified-data';
 
 const ExchangeZoomWindow = lazy(() => import('./ExchangeZoomWindow'));
 const CountryZoomWindow = lazy(() => import('./CountryZoomWindow'));
 const WorkspaceDetail = lazy(() => import('../screens/CryptoWorkspaces-detail')
   .then((m) => ({ default: m.WorkspaceDetail })));
+const StockDetail = lazy(() => import('./StocksWorld')
+  .then((m) => ({ default: m.StockDetail })));
 
 const normLon = (lon: number): number => ((lon + 540) % 360) - 180;
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
@@ -147,6 +151,9 @@ export function OneMapCryptoGlobe({ onFreeRoam, onClose }: {
   const [selectedCountry, setSelectedCountry] = useState<CountryCurrency | null>(null);
   const [selectedWork, setSelectedWork] = useState<string | null>(null);
   const [layer, setLayer] = useState<Layer>('both');
+  /* Markets unified (owner Dec 25 20:26): CRYPTO/STOCKS/BOTH */
+  const [asset, setAsset] = useState<AssetFilter>('both');
+  const [selectedStock, setSelectedStock] = useState<StockScreen | null>(null);
   const [size, setSize] = useState({ w: 960, h: 640 });
 
   const mainRef = useRef<HTMLDivElement | null>(null);
@@ -187,17 +194,17 @@ export function OneMapCryptoGlobe({ onFreeRoam, onClose }: {
 
   const ordered = useMemo(
     () => [
-      ...EXCHANGES.filter((e) => e.kind === 'stock'),
-      ...EXCHANGES.filter((e) => e.kind === 'crypto'),
+      ...EXCHANGES.filter((e) => e.kind === 'stock' && asset !== 'crypto'),
+      ...EXCHANGES.filter((e) => e.kind === 'crypto' && asset !== 'stocks'),
     ],
-    [],
+    [asset],
   );
   const anchors = useMemo(
     () => orbitAnchors(cx, cy, ringRx, ringRy, ordered.length, phone ? 8 : 10, {
       w: size.w, h: size.h, mx: chipHalfW + 2, my: chipHalfH + 3,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [size.w, size.h, phone],
+    [size.w, size.h, phone, ordered.length],
   );
   const anchorOf = useCallback(
     (e: ExchangePlace) => anchors[ordered.indexOf(e)] ?? { x: cx, y: cy },
@@ -220,13 +227,13 @@ export function OneMapCryptoGlobe({ onFreeRoam, onClose }: {
    * under Eye Comfort, and under prefers-reduced-motion. */
   useEffect(() => {
     const id = window.setInterval(() => {
-      if (drag.current || selected || selectedCountry || selectedWork) return;
+      if (drag.current || selected || selectedCountry || selectedWork || selectedStock) return;
       if (document.documentElement.hasAttribute('data-eye-comfort')) return;
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       setRotation((r) => normLon(r + 0.35));
     }, 60);
     return () => window.clearInterval(id);
-  }, [selected, selectedCountry, selectedWork]);
+  }, [selected, selectedCountry, selectedWork, selectedStock]);
 
   const centreLabel = useCallback((): string => {
     const { rotation: lon, centreLat: lat } = stateRef.current;
@@ -394,20 +401,40 @@ export function OneMapCryptoGlobe({ onFreeRoam, onClose }: {
   /* Crypto work-screen chip: original CryptoGlobe58 look (dark
    * pill, category-accent border, mono, star, short title) with
    * just a little futuristic glow on the edge. NO line to globe. */
+  /* Unified outer work screens: 58 crypto + 19 stock, grouped by
+   * asset filter, NO lines. Crypto opens WorkspaceDetail, stock
+   * opens StockDetail. */
+  type WorkChip = { key: string; title: string; kind: 'crypto' | 'stock'; accent: string; group: string };
+  const workChips: WorkChip[] = [
+    ...(asset !== 'stocks' ? CRYPTO_WORKSPACES.map((w) => ({
+      key: `crypto-${w.id}`, title: w.title, kind: 'crypto' as const,
+      accent: categoryForWorkspace(w.id)?.accent ?? '#00B7FF',
+      group: categoryForWorkspace(w.id)?.label ?? 'Crypto',
+    })) : []),
+    ...(asset !== 'crypto' ? STOCK_SCREENS.map((w) => ({
+      key: `stock-${w.id}`, title: w.title, kind: 'stock' as const,
+      accent: STOCK_CATEGORIES[w.group] ?? '#F5C542', group: w.group,
+    })) : []),
+  ];
   const workAnchors = useMemo(
-    () => perimeterAnchors(size.w, size.h, CRYPTO_WORKSPACES.length),
-    [size.w, size.h],
+    () => perimeterAnchors(size.w, size.h, Math.max(1, workChips.length)),
+    [size.w, size.h, workChips.length],
   );
-  const workChip = (w: (typeof CRYPTO_WORKSPACES)[number], style: React.CSSProperties) => {
-    const cat = categoryForWorkspace(w.id);
-    const accent = cat?.accent ?? '#00B7FF';
-    const active = selectedWork === w.id;
+  const workChip = (w: WorkChip, style: React.CSSProperties) => {
+    const accent = w.accent;
+    const active = w.kind === 'crypto'
+      ? selectedWork === w.key.slice(7) : selectedStock?.id === w.key.slice(6);
     return (
-      <button key={w.id} type="button" data-work-screen={w.id}
+      <button key={w.key} type="button" data-work-screen={w.key.slice(w.kind === 'crypto' ? 7 : 6)}
+        data-work-kind={w.kind}
         onPointerDown={(ev) => ev.stopPropagation()}
-        onClick={(ev) => { ev.stopPropagation(); setSelectedWork(w.id); }}
-        aria-label={`${w.title} crypto work screen${cat ? `, ${cat.label}` : ''}`}
-        title={`${w.title}${cat ? ` — ${cat.label}` : ''}`}
+        onClick={(ev) => {
+          ev.stopPropagation();
+          if (w.kind === 'crypto') setSelectedWork(w.key.slice(7));
+          else setSelectedStock(STOCK_SCREENS.find((x) => x.id === w.key.slice(6)) ?? null);
+        }}
+        aria-label={`${w.title} ${w.kind} work screen, ${w.group}`}
+        title={`${w.title} — ${w.group} (${w.kind})`}
         style={{
           minWidth: 44, minHeight: 44, padding: 0, background: 'transparent',
           border: 'none', cursor: 'pointer', flex: '0 0 auto',
@@ -427,7 +454,7 @@ export function OneMapCryptoGlobe({ onFreeRoam, onClose }: {
           backdropFilter: 'blur(3px)',
         }}>
           <span style={{ color: active ? '#050505' : accent }}>★</span>{' '}
-          {w.title.replace(/ Center| Command Center/g, '')}
+          {w.kind === 'stock' ? '📈 ' : ''}{w.title.replace(/ Center| Command Center/g, '')}
         </span>
       </button>
     );
@@ -459,7 +486,7 @@ export function OneMapCryptoGlobe({ onFreeRoam, onClose }: {
   return (
     <div className="fixed inset-0 z-[90] flex flex-col overflow-hidden"
       style={{ background: '#000', color: 'var(--mti6-text,#fff)' }}
-      role="dialog" aria-label="Crypto World Globe, one map">
+      role="dialog" aria-label="Markets Globe, stocks and crypto, one map">
       <style>{`
         @keyframes omcg-twinkle{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:1;transform:scale(1.25)}}
         .omcg-star{animation:omcg-twinkle 2.6s ease-in-out infinite}
@@ -473,9 +500,9 @@ export function OneMapCryptoGlobe({ onFreeRoam, onClose }: {
         style={{ background: 'rgba(2,10,24,.92)', borderBottom: '1px solid rgba(0,207,255,.35)' }}>
         <div className="flex items-center gap-3">
           <h2 className="text-lg sm:text-2xl font-black tracking-wide truncate min-w-0">
-            🌐 CRYPTO WORLD GLOBE — ONE MAP
+            🌐 MARKETS GLOBE — STOCKS + CRYPTO · ONE MAP
           </h2>
-          <button type="button" onClick={onClose} aria-label="Close Crypto World Globe"
+          <button type="button" onClick={onClose} aria-label="Close Markets Globe"
             className="ml-auto rounded-xl border font-black text-2xl shrink-0"
             style={{ minWidth: 56, minHeight: 56, borderColor: 'rgba(0,207,255,.6)', background: 'rgba(4,18,38,.9)', color: 'var(--mti6-text,#fff)' }}>
             ✕
@@ -489,6 +516,20 @@ export function OneMapCryptoGlobe({ onFreeRoam, onClose }: {
             name, a currency, or an outer ★ work screen · centre {centreLat.toFixed(1)}°,{' '}
             {normLon(rotation).toFixed(1)}° · zoom {zoom.toFixed(1)}×
           </p>
+          <div className="flex gap-1.5 shrink-0" role="group" aria-label="Asset filter stocks crypto both">
+            {(['crypto', 'stocks', 'both'] as AssetFilter[]).map((a) => (
+              <button key={a} type="button" aria-pressed={asset === a} onClick={() => setAsset(a)}
+                style={{
+                  minHeight: 44, padding: '4px 12px', borderRadius: 999, fontSize: 12,
+                  fontWeight: 900, cursor: 'pointer',
+                  border: `1px solid ${asset === a ? (a === 'stocks' ? '#F5C542' : '#00CFFF') : 'rgba(255,255,255,.35)'}`,
+                  background: asset === a ? 'rgba(139,92,255,.4)' : 'rgba(4,18,38,.9)',
+                  color: 'var(--mti6-text,#fff)',
+                }}>
+                {a === 'crypto' ? '🪙 CRYPTO' : a === 'stocks' ? '📈 STOCKS' : '🌐 BOTH'}
+              </button>
+            ))}
+          </div>
           <div className="flex gap-1.5 shrink-0" role="group" aria-label="Globe layer">
             {layerBtn('exchanges', 'EXCHANGES')}
             {layerBtn('currencies', 'CURRENCIES')}
@@ -645,7 +686,7 @@ export function OneMapCryptoGlobe({ onFreeRoam, onClose }: {
             Phone: scrollable arcs along the top and bottom. */}
         <div data-testid="work-screen-toggles" className="absolute inset-0"
           style={{ pointerEvents: 'none', zIndex: 25 }}
-          aria-label="Crypto work screens around the globe">
+          aria-label="Crypto and stock work screens around the globe">
           {phone ? (
             <>
               {[0, 1].map((half) => (
@@ -657,16 +698,16 @@ export function OneMapCryptoGlobe({ onFreeRoam, onClose }: {
                     scrollbarWidth: 'thin', WebkitOverflowScrolling: 'touch',
                   } as React.CSSProperties}
                   aria-label={half === 0
-                    ? 'Crypto work screens, first half, scroll sideways'
-                    : 'Crypto work screens, second half, scroll sideways'}>
-                  {CRYPTO_WORKSPACES
-                    .slice(half * 29, half * 29 + 29)
+                    ? 'Work screens, first half, scroll sideways'
+                    : 'Work screens, second half, scroll sideways'}>
+                  {workChips
+                    .slice(half * Math.ceil(workChips.length / 2), (half + 1) * Math.ceil(workChips.length / 2))
                     .map((w) => workChip(w, {}))}
                 </div>
               ))}
             </>
           ) : (
-            CRYPTO_WORKSPACES.map((w, i) => {
+            workChips.map((w, i) => {
               const a = workAnchors[i] ?? { x: cx, y: 27 };
               return workChip(w, {
                 position: 'absolute', left: a.x, top: a.y,
@@ -695,7 +736,7 @@ export function OneMapCryptoGlobe({ onFreeRoam, onClose }: {
 
       <footer className="px-3 py-1.5 text-[11px] sm:text-xs shrink-0"
         style={{ color: 'var(--mti6-muted,#a9bfd6)', background: 'rgba(2,10,24,.92)' }}>
-        Outer ★ chips are your 58 crypto work screens (tap to open; no lines).
+        Outer ★ chips are your 58 crypto + 19 stock work screens (tap to open; no lines; CRYPTO/STOCKS/BOTH filters).
         Exchange and currency places are DISCOVERED city-level public locations —
         not verified street addresses. Prices/rates show only from a wired keyless
         feed inside the zoom windows, else NO_DATA / NOT_CONNECTED. UNKNOWN is
@@ -731,6 +772,12 @@ export function OneMapCryptoGlobe({ onFreeRoam, onClose }: {
             country={selectedCountry}
             onClose={() => setSelectedCountry(null)}
           />
+        </Suspense>
+      )}
+      {selectedStock && (
+        <Suspense fallback={loadingFallback}>
+          <StockDetail screen={selectedStock} onClose={() => setSelectedStock(null)}
+            onOpen={setSelectedStock} />
         </Suspense>
       )}
       {selWork && (

@@ -27,7 +27,7 @@ const save = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.str
 
 interface Quote { symbol: string; price: number | null; changePercent: number | null; quotedAt: string | null; state: string }
 
-function Detail({ screen, onClose, onOpen }: { screen: StockScreen; onClose: () => void; onOpen: (s: StockScreen) => void }) {
+export function StockDetail({ screen, onClose, onOpen }: { screen: StockScreen; onClose: () => void; onOpen: (s: StockScreen) => void }) {
   const [watch, setWatch] = useState<string[]>(() => load('mti6_stocks_watchlist_v1', DEFAULT_WATCHLIST));
   const [sym, setSym] = useState('AAPL');
   const [quote, setQuote] = useState<Quote | null>(null);
@@ -157,7 +157,7 @@ export function StocksWorld({ onFreeRoam }: { onFreeRoam?: (lat: number, lon: nu
         {STOCK_SCREENS.slice(10).map((s) => <button key={s.id} type="button" data-stock-screen={s.id} style={chip(s)} onClick={() => setSelected(s)}>★ {s.title}</button>)}
       </div>
       <p style={{ fontSize: 14 }}>Prices only from licensed feed inside windows (Finnhub personal · Alpha EOD · Twelve/FRED owner-tap · SEC open) else NO_DATA/NOT_CONNECTED · UNKNOWN never $0 · reporting center included · nothing trades or moves money today.</p>
-      {selected && <Detail screen={selected} onClose={() => setSelected(null)} onOpen={setSelected} />}
+      {selected && <StockDetail screen={selected} onClose={() => setSelected(null)} onOpen={setSelected} />}
       {exchange && (
         <Suspense fallback={<p role="status">⏳ Loading exchange…</p>}>
           <ExchangeZoomWindow exchange={exchange} onClose={() => setExchange(null)} onPin={() => setExchange(null)} onFreeRoam={(e) => { setExchange(null); onFreeRoam?.(e.lat, e.lon, e.name); }} />

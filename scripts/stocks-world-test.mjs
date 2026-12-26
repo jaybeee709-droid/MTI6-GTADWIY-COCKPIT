@@ -12,6 +12,6 @@ c('outer no lines work toggles', world.includes('data-testid="stock-work-toggles
 c('exchange lines', world.includes('<line'));
 c('16 stock filter', world.includes("kind === 'stock'"));
 c('finnhub gateway quote', world.includes("gatewayPost('finnhub.quote'"));
-c('nav stocks group', types.includes('STOCKS — ALL TOGETHER'));
+c('nav stocks group', types.includes('MARKETS — STOCKS + CRYPTO TOGETHER'));
 c('no watchPosition', !world.includes('watchPosition'));
 c('email-only no-card label', world.includes('EMAIL-ONLY MODE')&&world.includes('NO card')); console.log(`${n-f}/${n}`); process.exit(f?1:0);

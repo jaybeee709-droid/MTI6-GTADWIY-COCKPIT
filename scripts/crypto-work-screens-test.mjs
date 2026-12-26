@@ -25,9 +25,9 @@ const globe = strip(readFileSync('src/worlds/OneMapCryptoGlobe.tsx', 'utf8'));
 check('work toggles container + all 58 mapped',
   globe.includes('data-testid="work-screen-toggles"')
   && globe.includes('CRYPTO_WORKSPACES.map')
-  && globe.includes('data-work-screen={w.id}'));
+  && globe.includes('data-work-screen={w.key.slice'));
 check('work chip tap opens screen, no drag',
-  globe.includes('setSelectedWork(w.id)') && globe.includes('ev.stopPropagation()'));
+  globe.includes('setSelectedWork(w.key.slice(7))') && globe.includes('ev.stopPropagation()'));
 check('work window lazy WorkspaceDetail',
   globe.includes("import('../screens/CryptoWorkspaces-detail')")
   && globe.includes('CRYPTO WORK SCREEN'));
