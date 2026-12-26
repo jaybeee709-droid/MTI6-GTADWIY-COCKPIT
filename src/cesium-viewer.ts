@@ -93,9 +93,15 @@ export async function mountCesium(el:HTMLElement,lat:number,lng:number):Promise<
  let ambientCfg:{tier:GraphicsTier;mode:'MAP'|'DRONE'|'FREE_ROAM'}|null={tier:'MEDIUM',mode:'FREE_ROAM'};
  const applyAmbient=()=>{ambient?.clear();ambient=null;
   if(!ambientCfg)return['ambient off'];
+  /* Local device flags only (no fetch): Data Saving caps ambient
+   * density/animation, reduced motion stills flutter/flap/sway. */
+  const conn=(navigator as any).connection;
   ambient=paintAmbientTiles(C,viewer,{lat:anchor.lat,lng:anchor.lng,
    altitudeM:viewer.camera.positionCartographic.height,
-   tier:ambientCfg.tier,mode:ambientCfg.mode,googleLoaded:googleOn});
+   tier:ambientCfg.tier,mode:ambientCfg.mode,googleLoaded:googleOn,
+   dataSaving:conn?.saveData===true,
+   reducedMotion:typeof matchMedia==='function'
+    &&matchMedia('(prefers-reduced-motion: reduce)').matches});
   ambient.setShow(botsOn);
   return[...ambient.applied,ambient.label];};
  /* Vehicle models (vehicle-realistic-models.ts): composite 3D

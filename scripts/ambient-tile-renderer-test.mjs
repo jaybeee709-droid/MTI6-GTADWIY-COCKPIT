@@ -65,11 +65,56 @@ const f = fakeCesium();
 const h = m.paintAmbientTiles(f.C, f.viewerStub,
   { lat: 40.7, lng: -74, altitudeM: 60, tier: 'MEDIUM', mode: 'FREE_ROAM' });
 check('adapter: instanced points + ONE on-screen SIMULATED label, counts match plan',
-  f.added.points.length === h.total && h.total === at(60, 'MEDIUM').total
+  f.added.points.length >= h.total && h.total === at(60, 'MEDIUM').total
+  && f.added.points.length <= h.total + m.AMBIENT_TUFT_POINT_CAP.MEDIUM
   && f.added.labels.length === 1
   && f.added.labels[0].label.text.includes('SIMULATED ambient')
   && f.added.labels[0].label.text.includes('not real live')
-  && h.applied[0].includes('grass 2000'));
+  && h.applied[0].includes('grass tufts 2000')
+  && h.applied[0].includes('SIMULATED'));
+check('grass tufts: blade clusters + shaded patchy greens, tier-scaled',
+  ground.instances.filter(x => x.kind === 'grass')
+    .every(x => x.tuftBlades >= 2 && x.shade >= 0 && x.shade <= 1)
+  && new Set(ground.instances.filter(x => x.kind === 'grass')
+    .map(x => x.color.map(c => c.toFixed(2)).join(','))).size > 20
+  && Math.max(...at(60, 'ULTRA').instances.filter(x => x.kind === 'grass')
+    .map(x => x.tuftBlades))
+    > Math.max(...at(60, 'MEDIUM').instances.filter(x => x.kind === 'grass')
+    .map(x => x.tuftBlades)));
+check('bug flutter + bird flap/glide motion bounded, wingbeat varies size',
+  (() => { const bug = ground.instances.find(x => x.kind === 'bug');
+    const bird = ground.instances.find(x => x.kind === 'bird');
+    const bugSizes = new Set(), birdModes = new Set();
+    for (let t = 0; t < 20; t += 0.13) {
+      const bm = m.ambientMotionAt(bug, t), dm = m.ambientMotionAt(bird, t);
+      bugSizes.add(bm.pixelScale.toFixed(2)); birdModes.add(dm.gliding);
+      if (Math.abs(bm.dLat) > 0.0002 || Math.abs(dm.dAltM) > 12
+        || bm.flap < 0 || bm.flap > 1 || dm.flap < 0 || dm.flap > 1)
+        return false; }
+    return bug.wingHz > 5 && bird.wingHz > 1 && bugSizes.size > 3
+      && birdModes.has(true) && birdModes.has(false); })());
+check('Data Saving caps every tier, names itself, still SIM-labelled',
+  ['MEDIUM', 'HIGH', 'ULTRA'].every(tier => {
+    const ds = m.planAmbientTiles({ lat: 40.7, lng: -74, altitudeM: 60,
+      tier, mode: 'FREE_ROAM', dataSaving: true });
+    return ds.total <= m.AMBIENT_DATA_SAVING_CAP.total
+      && ds.counts.grass <= m.AMBIENT_DATA_SAVING_CAP.grass
+      && ds.counts.bug <= m.AMBIENT_DATA_SAVING_CAP.bug
+      && ds.total < at(60, tier).total
+      && ds.label.includes('Data Saving')
+      && ds.label.includes('SIMULATED ambient')
+      && ds.skipped.some(s => s.reason.includes('Data Saving')); }));
+check('reduced motion: instances shown, motion exactly still, label honest',
+  (() => { const rm = m.planAmbientTiles({ lat: 40.7, lng: -74,
+      altitudeM: 60, tier: 'HIGH', mode: 'FREE_ROAM', reducedMotion: true });
+    return rm.total === ground.total && rm.label.includes('reduced motion')
+      && rm.instances.slice(0, 40).every(x => {
+        const mo = m.ambientMotionAt(x, 5, true);
+        return mo.dLat === 0 && mo.dLng === 0 && mo.pixelScale === 1; }); })());
+check('LOD fade: grass smaller/fainter near 300m band top than at ground',
+  (() => { const lo = at(30, 'MEDIUM').instances.find(x => x.kind === 'grass');
+    const hi = at(290, 'MEDIUM').instances.find(x => x.kind === 'grass');
+    return hi.pixelSize < lo.pixelSize && hi.color[3] < lo.color[3]; })());
 h.update(10); h.setShow(false); h.clear(); h.clear();
 check('adapter: update/setShow safe, clear removes collection+label once',
   f.added.removed === 2);
@@ -86,5 +131,6 @@ check('viewer wired: setAmbientTiles on handle, moveEnd band refresh, default ME
   viewer.includes('setAmbientTiles') && viewer.includes("from './ambient-tile-renderer'")
   && viewer.includes("ambientCfg:{tier:GraphicsTier")
   && viewer.includes('if(ambientCfg)applyAmbient(); /* altitude bands')
+  && viewer.includes('saveData') && viewer.includes('prefers-reduced-motion')
   && !/eyJ[A-Za-z0-9_-]{20,}/.test(viewer));
 finish(report);
