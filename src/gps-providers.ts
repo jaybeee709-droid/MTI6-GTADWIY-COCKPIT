@@ -13,7 +13,7 @@
 import type { GpsFilter } from './one-map';
 
 export type ProviderStatus =
-  | 'LIVE_KEYLESS' | 'OFFICIAL_LINK' | 'OWNER_TAP_KEY' | 'PARTNER' | 'NOT_CONNECTED';
+  | 'LIVE_KEYLESS' | 'OFFICIAL_LINK' | 'OWNER_TAP_KEY' | 'PARTNER' | 'NOT_CONNECTED' | 'DEAD_KEY_REQUIRED';
 
 export interface GpsProvider {
   name: string;
@@ -91,7 +91,7 @@ export const GPS_PROVIDERS: GpsProvider[] = [
   Pv('Recreation.gov RIDB', ['stays', 'parks'], 'USA', 'OWNER_TAP_KEY', 'https://ridb.recreation.gov/', 'Campgrounds/federal stays official API free key', 1),
   Pv('Redfin', ['houses', 'land'], 'USA/Canada', 'OFFICIAL_LINK', 'https://www.redfin.com/', 'Homes official search; no public API', 2),
   Pv('Regrid', ['land', 'houses'], 'USA/Canada', 'PARTNER', 'https://regrid.com/', 'Parcel data commercial licence', 3),
-  Pv('REST Countries', ['countries'], 'Global', 'LIVE_KEYLESS', 'https://restcountries.com/', 'Country cards A-Z keyless', 1),
+  Pv('REST Countries', ['countries'], 'Global', 'DEAD_KEY_REQUIRED', 'https://restcountries.com/', 'v1-v4 dead Dec 25 probe; v5 needs key — demoted, use World Bank/GeoNames queue', 3),
   Pv('Rightmove', ['houses', 'land'], 'United Kingdom', 'OFFICIAL_LINK', 'https://www.rightmove.co.uk/', 'Homes portal official search; partner feeds only', 1),
   Pv('SeLoger', ['houses', 'land'], 'France', 'OFFICIAL_LINK', 'https://www.seloger.com/', 'Homes portal official search', 1),
   Pv('SNCF', ['trains'], 'France', 'LIVE_KEYLESS', 'https://www.sncf-connect.com/', 'GTFS-RT keyless Licence Ouverte; fares official link', 2),

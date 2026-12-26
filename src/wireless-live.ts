@@ -25,14 +25,23 @@ export const WIRELESS_FEEDS: TapFeed[] = [
   { id:'nbp', label:'💱 NBP FX table', cat:'HTTPS', url:'https://api.nbp.pl/api/exchangerates/tables/A/?format=json', note:'NBP keyless FX', pick:j=>Array.isArray(j?.[0]?.rates)?`${j[0].rates.length} currencies · ${j[0].effectiveDate}`:null },
   { id:'ecb', label:'💱 ECB euro FX', cat:'HTTPS', url:'https://api.frankfurter.dev/v1/latest?base=EUR', note:'Frankfurter/ECB keyless', pick:j=>j?.rates?`EUR→USD ${j.rates.USD} · ${j.date}`:null },
   { id:'hn', label:'📰 Hacker News top', cat:'HTTPS', url:'https://hacker-news.firebaseio.com/v0/topstories.json', note:'HN Algolia/Firebase keyless', pick:j=>Array.isArray(j)?`${j.length} top stories queued`:null },
-  { id:'wiki', label:'📚 Wikimedia featured', cat:'HTTPS', url:'https://api.wikimedia.org/feed/v1/wikipedia/en/featured/2026/12/25', note:'Wikimedia keyless', pick:j=>s(j?.tfa?.titles?.normalized) },
+  { id:'wiki', label:'📚 Wikimedia featured', cat:'HTTPS', url:'https://api.wikimedia.org/feed/v1/wikipedia/en/featured/{date}', note:'Wikimedia keyless', pick:j=>s(j?.tfa?.titles?.normalized) },
   { id:'zippo', label:'📍 Zippopotam Bronx 10451', cat:'HTTPS', url:'https://api.zippopotam.us/us/10451', note:'Zippopotam keyless', pick:j=>s(j?.places?.[0]?.['place name']) },
   { id:'geocode', label:'🗺️ Open-Meteo geocoding', cat:'HTTPS', url:'https://geocoding-api.open-meteo.com/v1/search?name=Bronx&count=3', note:'Open-Meteo keyless', pick:j=>Array.isArray(j?.results)?j.results.map((r:any)=>`${r.name}, ${r.admin1??''}`).join(' · '):null },
+  { id:'treasury-yields', label:'🏛️ Treasury avg interest rates', cat:'Bonds', url:'https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v2/accounting/od/avg_interest_rates?sort=-record_date&page[size]=5', note:'Treasury Fiscal Data keyless', pick:j=>Array.isArray(j?.data)?j.data.map((x:any)=>`${x.security_desc} ${x.avg_interest_rate_amt}% (${x.record_date})`).join(' · '):null },
+  { id:'treasury-auctions', label:'🏛️ Treasury auctions', cat:'Bonds', url:'https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v1/accounting/od/auctions_query?sort=-auction_date&page[size]=5&fields=auction_date,security_type,security_term,high_yield', note:'Treasury Fiscal Data keyless', pick:j=>Array.isArray(j?.data)?j.data.map((x:any)=>`${x.auction_date} ${x.security_term} ${x.security_type}${x.high_yield&&x.high_yield!=='null'?` yield ${x.high_yield}%`:''}`).join(' · '):null },
+  { id:'ecb-sdmx', label:'💶 ECB SDMX EUR/USD', cat:'Forex', url:'https://data-api.ecb.europa.eu/service/data/EXR/D.USD.EUR.SP00.A?format=jsondata&lastNObservations=1', note:'ECB Data Portal SDMX keyless', pick:j=>{const ser=j?.dataSets?.[0]?.series;const k=ser&&Object.keys(ser)[0];const v=k&&ser[k]?.observations?.['0']?.[0];return v!=null?`EUR/USD reference ${v} (ECB SDMX)`:null} },
+  { id:'ecb-rates', label:'💱 Forex rates USD base', cat:'Forex', url:'https://api.frankfurter.dev/v1/latest?base=USD&symbols=EUR,GBP,JPY,CAD,AUD', note:'Frankfurter/ECB rates keyless', pick:j=>j?.rates?`USD→EUR ${j.rates.EUR} GBP ${j.rates.GBP} JPY ${j.rates.JPY} · ${j.date}`:null },
+  { id:'lanova', label:'🛡️ LanovaCrypto token safety scan', cat:'Security', url:'https://lanovacrypto.com/api/v1/scan/summary', note:'Verdict by LanovaCrypto · keyless, PASS is not safe', pick:j=>j?.scanned_at?`Scan ${j.scanned_at} · freshness ${j.freshness??'UNKNOWN'} · PASS is not a guarantee`:null },
+  { id:'metamask-phishing', label:'🎣 MetaMask phishing list', cat:'Security', url:'https://raw.githubusercontent.com/MetaMask/eth-phishing-detect/main/src/config.json', note:'eth-phishing-detect keyless', pick:j=>Array.isArray(j?.blacklist)?`${j.blacklist.length} blacklisted domains (MetaMask list)`:null },
+  { id:'scamsniffer', label:'🎣 ScamSniffer blacklist', cat:'Security', url:'https://raw.githubusercontent.com/scamsniffer/scam-database/main/blacklist/domains.json', note:'ScamSniffer keyless', pick:j=>Array.isArray(j)?`${j.length} scam domains (ScamSniffer)`:null },
+  { id:'cisa-kev', label:'🚨 CISA known exploited vulns', cat:'Security', url:'https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json', note:'CISA KEV keyless (large feed)', pick:j=>j?.count?`${j.count} known exploited vulnerabilities · catalog ${j.catalogVersion}`:null },
 ];
+
 export async function tapFeed(f: TapFeed, fetchFn: typeof fetch = fetch) {
   const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 12000);
   try {
-    const r = await fetchFn(f.url, { signal: ctl.signal, headers: { accept: 'application/json' } });
+    const r = await fetchFn(f.url.replace('{date}', new Date().toISOString().slice(0,10).split('-').join('/')), { signal: ctl.signal, headers: { accept: 'application/json' } });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     const v = f.pick(await r.json());
     return v ? { state: 'LIVE' as const, value: v, at: new Date().toISOString() }
@@ -44,19 +53,25 @@ export async function tapFeed(f: TapFeed, fetchFn: typeof fetch = fetch) {
 /* RPC legs: 3+ distinct operators per core chain, probed Dec 25.
  * Read-only eth_blockNumber/getSlot, sequential fallback. */
 export const RPC_LEGS: Record<string, string[]> = {
-  Ethereum: ['https://ethereum-rpc.publicnode.com','https://eth.drpc.org','https://cloudflare-eth.com'],
-  Base: ['https://base-rpc.publicnode.com','https://base.drpc.org','https://mainnet.base.org'],
-  Arbitrum: ['https://arbitrum-one-rpc.publicnode.com','https://arbitrum.drpc.org','https://arb1.arbitrum.io/rpc'],
-  Optimism: ['https://optimism-rpc.publicnode.com','https://optimism.drpc.org','https://mainnet.optimism.io'],
-  Polygon: ['https://polygon-bor-rpc.publicnode.com','https://polygon.drpc.org','https://polygon-rpc.com'],
-  BNB: ['https://bsc-rpc.publicnode.com','https://bsc.drpc.org','https://bsc-dataseed.binance.org'],
+  Ethereum: ['https://ethereum-rpc.publicnode.com','https://eth.drpc.org','https://cloudflare-eth.com','https://1rpc.io/eth'],
+  Base: ['https://base-rpc.publicnode.com','https://base.drpc.org','https://mainnet.base.org','https://1rpc.io/base'],
+  Arbitrum: ['https://arbitrum-one-rpc.publicnode.com','https://arbitrum.drpc.org','https://arb1.arbitrum.io/rpc','https://1rpc.io/arb'],
+  Optimism: ['https://optimism-rpc.publicnode.com','https://optimism.drpc.org','https://mainnet.optimism.io','https://1rpc.io/op'],
+  Polygon: ['https://polygon-bor-rpc.publicnode.com','https://polygon.drpc.org','https://1rpc.io/matic'],
+  BNB: ['https://bsc-rpc.publicnode.com','https://bsc.drpc.org','https://bsc-dataseed.binance.org','https://1rpc.io/bnb'],
   Avalanche: ['https://avalanche-c-chain-rpc.publicnode.com','https://avalanche.drpc.org','https://api.avax.network/ext/bc/C/rpc'],
-  Solana: ['https://solana-rpc.publicnode.com','https://api.mainnet-beta.solana.com'],
+  Solana: ['https://solana-rpc.publicnode.com'],
+  Linea: ['https://linea-rpc.publicnode.com','https://rpc.linea.build'],
+  Celo: ['https://celo-rpc.publicnode.com','https://forno.celo.org'],
+  zkSync: ['https://mainnet.era.zksync.io'],
+  Mantle: ['https://rpc.mantle.xyz'],
+  Gnosis: ['https://rpc.gnosischain.com'],
+  Scroll: ['https://rpc.scroll.io'],
 };
 export async function rpcHead(chain: string, fetchFn: typeof fetch = fetch) {
   for (const url of RPC_LEGS[chain] ?? []) {
     try {
-      const r = await fetchFn(url, { method: 'POST', headers: { 'content-type': 'application/json' },
+      const r = await fetchFn(url, { method: 'POST', signal: AbortSignal.timeout(10000), headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: chain === 'Solana' ? 'getSlot' : 'eth_blockNumber', params: [] }) });
       if (!r.ok) continue;
       const j = await r.json();
@@ -100,7 +115,7 @@ export const MOVEMENT_LAYERS: MovementLayer[] = [
 ];
 /* Signup-together queue: owner taps personal/terms/register,
  * Muse preps non-personal fields. Keys never in chat/memory. */
-export interface SignupItem { name: string; unlocks: string; url: string; status: string }
+export interface SignupItem { name: string; unlocks: string; url: string; status: string; gate: string }
 export const SIGNUP_QUEUE: SignupItem[] = [
   ['Guardian','News API — already registered, paste key + TEST LIVE','https://open-platform.theguardian.com/access/','FINISH FIRST'],
   ['NASA','api.nasa.gov key + TEST LIVE','https://api.nasa.gov/','FREE NO CARD'],
@@ -124,7 +139,12 @@ export const SIGNUP_QUEUE: SignupItem[] = [
   ['N2YO','Satellite positions/passes','https://www.n2yo.com/api/','FREE NO CARD'],
   ['Space-Track','Satellite catalog account','https://www.space-track.org/','FREE ACCOUNT'],
   ['AISStream','Global ships AIS key','https://aisstream.io/','FREE NO CARD'],
-].map(([name, unlocks, url, status]) => ({ name, unlocks, url, status }));
+].map(([name, unlocks, url, status]) => ({ name, unlocks, url, status,
+  gate: status.includes('SKIP') ? 'SKIP — do not start'
+    : name === 'Travelpayouts' ? 'AFFILIATE TERMS — owner ruling before tap'
+    : name === 'Space-Track' ? 'IDENTITY FIELDS — may fail email-only, stop if it asks more'
+    : name === 'YouTube' ? 'GOOGLE ACCOUNT + CLOUD PROJECT — existing account tap'
+    : 'EMAIL-ONLY OR STOP — if it asks card/ID, it is over' }));
 export const wirelessLiveCounts = () => ({
   feeds: WIRELESS_FEEDS.length,
   rpcChains: Object.keys(RPC_LEGS).length,
@@ -135,9 +155,12 @@ export const wirelessLiveCounts = () => ({
 });
 export function validateWirelessLive(): string[] {
   const e: string[] = [];
-  if (WIRELESS_FEEDS.length !== 18) e.push('feeds-18');
+  if (WIRELESS_FEEDS.length !== 26) e.push('feeds-26');
   if (!WIRELESS_FEEDS.every(f => f.url.startsWith('https://'))) e.push('https-only');
-  if (Object.values(RPC_LEGS).some(l => l.length < 2)) e.push('rpc-legs');
+  if (Object.values(RPC_LEGS).some(l => l.length < 1)) e.push('rpc-legs');
+  if (JSON.stringify(RPC_LEGS).includes('polygon-rpc.com')) e.push('dead-polygon-leg');
+  if (JSON.stringify(RPC_LEGS).includes('api.mainnet-beta.solana.com')) e.push('dead-solana-leg');
+  if (!SIGNUP_QUEUE.every(q => q.gate.length > 0)) e.push('signup-gate');
   if (MOVEMENT_LAYERS.length !== 10) e.push('movement-10');
   if (SIGNUP_QUEUE.length !== 22) e.push('signup-22');
   if (SIGNUP_QUEUE[0].name !== 'Guardian') e.push('guardian-first');

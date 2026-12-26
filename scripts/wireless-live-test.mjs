@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs';
 const r=p=>readFileSync(new URL(`../${p}`,import.meta.url),'utf8');
 const s=r('src/wireless-live.ts'),p=r('src/WirelessLivePanel.tsx'),l=r('src/live-connections.ts'),o=r('src/one-map.ts'),e=r('src/worlds/EarningsWorldMap.tsx');
 let pass=0,fail=0;const c=(n,ok)=>{console.log(`${ok?'PASS':'FAIL'} ${n}`);ok?pass++:fail++;};
-c('18 tap feeds + 10 movement labels',(s.match(/label:'/g)||[]).length===28);
+c('26 tap feeds + 10 movement labels',(s.match(/label:'/g)||[]).length===36);
 c('https only feeds',!s.includes("url: 'http://"));
 c('rpc 8 chains 3+ legs core',['Ethereum','Base','Arbitrum','Optimism','Polygon','BNB','Avalanche','Solana'].every(x=>s.includes(x+':')));
 c('satellite categories 18',s.includes('Starlink')&&s.includes('GPS GNSS')&&s.includes('Weather LEO'));

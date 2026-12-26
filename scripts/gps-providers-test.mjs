@@ -27,7 +27,7 @@ check('directories A-Z incl YP/Yell/PagesJaunes',
 check('owner tap queue free-first https', m.OWNER_TAP_QUEUE.length >= 10 &&
   m.OWNER_TAP_QUEUE.every((q) => q.url.startsWith('https://')));
 check('statuses valid + urls https', m.GPS_PROVIDERS.every((p) =>
-  ['LIVE_KEYLESS', 'OFFICIAL_LINK', 'OWNER_TAP_KEY', 'PARTNER', 'NOT_CONNECTED'].includes(p.status) &&
+  ['LIVE_KEYLESS', 'OFFICIAL_LINK', 'OWNER_TAP_KEY', 'PARTNER', 'NOT_CONNECTED', 'DEAD_KEY_REQUIRED'].includes(p.status) &&
   p.url.startsWith('https://')));
 const gps = readFileSync('src/worlds/OneMapGps.tsx', 'utf8');
 check('gps screen wires provider strip + country portals',

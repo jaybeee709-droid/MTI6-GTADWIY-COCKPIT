@@ -45,7 +45,7 @@ export const PawnsWalkthroughPanel: React.FC = () => {
       <div className="rounded-2xl border p-4" style={{ borderColor: `${EARN.cyan}55`, background: cardGradient(EARN.cyan) }}>
         <div className="mb-3 h-[2px] w-full" style={{ background: goldTrim }} />
         <QuestHeader eyebrow="WALKTHROUGH #12 · QUEUE 2 AFTER FETCH #10 · ACTIVE TIME, NOT PASSIVE BANDWIDTH · NO RANK CLAIMED"
-          title="Pawns.app — pick payout route first, active-time surveys/games/quests, never spend to earn"
+          title="Pawns.app — DISCONTINUED (corrected Dec 25): do not join or spend time; kept as record only"
           right={<QuestRing done={quest.done} total={quest.total} label="PAWNS QUEST" accent={EARN.gold} />} />
         <div className="mt-2 flex flex-wrap gap-1.5">
           <EarnBadge tone="amber">{PAWNS_SOURCE.truth} — NOT VERIFIED</EarnBadge>

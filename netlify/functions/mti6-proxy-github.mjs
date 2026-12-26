@@ -31,9 +31,14 @@ async function getJson(fetchImpl, url) {
   });
   let data = null;
   try { data = await res.json(); } catch { data = null; }
-  if (res.status === 403 || res.status === 429) throw Object.assign(new Error("rate"), { code: "RATE_LIMITED" });
-  if (!res.ok || data === null) throw Object.assign(new Error("upstream"), { code: "UPSTREAM_ERROR" });
-  return data;
+  const rate = { limit: Number(res.headers?.get?.("x-ratelimit-limit")) || null,
+    remaining: Number(res.headers?.get?.("x-ratelimit-remaining")) || null,
+    resetAt: res.headers?.get?.("x-ratelimit-reset")
+      ? new Date(Number(res.headers.get("x-ratelimit-reset")) * 1000).toISOString() : null };
+  if (res.status === 403 || res.status === 429)
+    throw Object.assign(new Error("rate"), { code: "RATE_LIMITED", rate });
+  if (!res.ok || data === null) throw Object.assign(new Error("upstream"), { code: "UPSTREAM_ERROR", rate });
+  return { data, rate };
 }
 
 const brief = (x) => ({
@@ -56,7 +61,7 @@ export async function handleGithubRepoIntel(payload, deps = {}) {
   try {
     let data;
     if (v.path) {
-      const item = await getJson(fetchImpl, `${API}/contents/${v.path.split("/").map(encodeURIComponent).join("/")}?ref=${GITHUB_BRANCH}`);
+      const { data: item } = await getJson(fetchImpl, `${API}/contents/${v.path.split("/").map(encodeURIComponent).join("/")}?ref=${GITHUB_BRANCH}`);
       if (Array.isArray(item)) {
         data = { state: "DIRECTORY", repo: GITHUB_REPO, branch: GITHUB_BRANCH, path: v.path,
           entries: item.slice(0, 200).map((e) => ({ name: e.name, path: e.path, type: e.type, size: e.size ?? null, sha: e.sha })) };
@@ -72,26 +77,42 @@ export async function handleGithubRepoIntel(payload, deps = {}) {
           note: text === null ? "Binary or oversized file: metadata only, content UNKNOWN." : "Read-only development file text, capped." };
       }
     } else {
-      const [repo, branch, pulls, issues, commits] = await Promise.all([
+      const legs = await Promise.allSettled([
         getJson(fetchImpl, API),
         getJson(fetchImpl, `${API}/branches/${GITHUB_BRANCH}`),
         getJson(fetchImpl, `${API}/pulls?state=open&per_page=20`),
         getJson(fetchImpl, `${API}/issues?state=open&per_page=20`),
         getJson(fetchImpl, `${API}/commits?sha=${GITHUB_BRANCH}&per_page=10`),
+        getJson(fetchImpl, `${API}/branches?per_page=100`),
+        getJson(fetchImpl, `${API}/actions/runs?branch=${GITHUB_BRANCH}&per_page=8`),
       ]);
-      data = { state: "SNAPSHOT", repo: GITHUB_REPO, branch: GITHUB_BRANCH, visibility: repo.private ? "private" : "public",
-        defaultBranch: repo.default_branch, pushedAt: repo.pushed_at, openIssuesCount: repo.open_issues_count,
-        headSha: branch.commit?.sha ?? null,
+      const leg = (i) => legs[i].status === "fulfilled" ? legs[i].value.data : null;
+      const rateLimit = legs.map((l) => l.status === "fulfilled" ? l.value.rate : l.reason?.rate)
+        .find((r) => r && r.remaining !== null) ?? null;
+      const [repo, branch, pulls, issues, commits, branches, runs] = [0,1,2,3,4,5,6].map(leg);
+      if (!repo && !branch) throw Object.assign(new Error("upstream"),
+        { code: legs.some((l) => l.reason?.code === "RATE_LIMITED") ? "RATE_LIMITED" : "UPSTREAM_ERROR", rate: rateLimit });
+      data = { state: "SNAPSHOT", repo: GITHUB_REPO, branch: GITHUB_BRANCH, visibility: repo ? (repo.private ? "private" : "public") : null,
+        defaultBranch: repo?.default_branch ?? null, pushedAt: repo?.pushed_at ?? null, openIssuesCount: repo?.open_issues_count ?? null,
+        headSha: branch?.commit?.sha ?? null,
         pulls: Array.isArray(pulls) ? pulls.map(brief) : [],
         issues: Array.isArray(issues) ? issues.filter((i) => !i.pull_request).map(brief) : [],
         commits: Array.isArray(commits) ? commits.map((c) => ({ sha: c.sha, message: String(c.commit?.message ?? "").split("\n")[0].slice(0, 200), at: c.commit?.author?.date ?? null, url: c.html_url })) : [],
+        branches: Array.isArray(branches) ? branches.map((b) => ({ name: b.name, headSha: b.commit?.sha ?? null, protected: !!b.protected })) : null,
+        ciRuns: Array.isArray(runs?.workflow_runs) ? runs.workflow_runs.map((r) => ({
+          name: r.name, runNumber: r.run_number, headSha: r.head_sha, status: r.status,
+          conclusion: r.conclusion ?? null, at: r.created_at ?? null, url: r.html_url })) : null,
+        rateLimit,
         note: "Public read-only observation. Bots propose; Muse implements; Daniel approves push. No commit/merge/main action exists." };
     }
     const out = { ...data, cached: false, readOnly: true, fetchedAt: new Date(now).toISOString() };
     cache.set(key, { at: now, data: out });
     return envelope(true, "github", out, null, 200);
   } catch (e) {
-    if (e?.code === "RATE_LIMITED") return fail("RATE_LIMITED", "GitHub public rate limit reached; serve cached observation.", 429);
+    if (hit) return envelope(true, "github",
+      { ...hit.data, cached: true, stale: true, staleAgeSec: Math.round((now - hit.at) / 1000),
+        rateLimit: e?.rate ?? hit.data.rateLimit ?? null }, null, 200);
+    if (e?.code === "RATE_LIMITED") return fail("RATE_LIMITED", "GitHub public rate limit reached; no cached observation held — state UNKNOWN.", 429);
     return fail("UPSTREAM_ERROR", "GitHub could not be read; state UNKNOWN, nothing invented.", 502);
   }
 }

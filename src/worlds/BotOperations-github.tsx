@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { TRIBE_PRINCIPALS } from '../worlds-data';
 import { proposeGithubChange, readGithubIntel, type GithubSnapshot } from '../github-intelligence';
+import { ciVerdict } from '../hookups-full';
 
 /* GITHUB INTELLIGENCE — bots read development, propose Build Queue
  * changes with evidence. No commit/merge/main/secret path exists. */
@@ -54,6 +55,12 @@ export function GithubIntelSection() {
           {(snap.pulls ?? []).map((p) => <p key={`pr-${p.number}`}>PR #{p.number} {p.title} ({p.head} → {p.base})</p>)}
           {(snap.issues ?? []).map((i) => <p key={`is-${i.number}`}>ISSUE #{i.number} {i.title}</p>)}
           {(snap.commits ?? []).slice(0, 5).map((c) => <p key={c.sha}>{c.sha.slice(0, 8)} {c.message}</p>)}
+          {(() => { const v = ciVerdict(snap.headSha ?? null, snap.ciRuns ?? undefined);
+            return <p>CI workforce-ci @ head: <span className="text-white">{v.verdict}</span>
+              {v.run ? ` · run #${v.run.runNumber} ${v.run.headSha.slice(0, 8)} ${v.run.conclusion ?? v.run.status}` : ' · no run measured'}
+              {snap.stale ? ` · STALE ${snap.staleAgeSec ?? '?'}s` : ''}
+              {snap.rateLimit?.remaining != null ? ` · GitHub rate remaining ${snap.rateLimit.remaining}` : ''}</p>; })()}
+          {(snap.branches ?? []).map((b) => <p key={b.name}>BRANCH {b.name} {b.headSha?.slice(0, 8) ?? 'UNKNOWN'}{b.name === 'main' ? ' · DO NOT TOUCH' : ''}</p>)}
         </div>
       )}
       {fileText !== null && <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-lg border border-white/10 bg-[#050505] p-3 font-mono text-[10px] text-[#B8B8B8]">{fileText.slice(0, 12000)}</pre>}

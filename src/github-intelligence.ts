@@ -12,7 +12,12 @@ export interface GithubSnapshot {
   visibility?: string; pushedAt?: string; openIssuesCount?: number;
   pulls?: Array<{ number: number; title: string; state: string; url: string; head: string | null; base: string | null }>;
   issues?: Array<{ number: number; title: string; state: string; url: string }>;
-  commits?: Array<{ sha: string; message: string; at: string | null }>;
+  commits?: Array<{ sha: string; message: string; at: string | null; url?: string }>;
+  branches?: Array<{ name: string; headSha: string | null; protected: boolean }> | null;
+  ciRuns?: Array<{ name: string; runNumber: number; headSha: string; status: string;
+    conclusion: string | null; at: string | null; url: string }> | null;
+  rateLimit?: { limit: number | null; remaining: number | null; resetAt: string | null } | null;
+  stale?: boolean; staleAgeSec?: number;
   path?: string; text?: string | null; note?: string; fetchedAt?: string; cached?: boolean;
 }
 
