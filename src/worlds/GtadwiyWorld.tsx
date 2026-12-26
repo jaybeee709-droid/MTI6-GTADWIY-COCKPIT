@@ -7,6 +7,7 @@ import { FreeRoamDepthPanel } from './FreeRoamDepthPanel';
 const TalkingBotsPanel = lazy(() => import('./TalkingBotsPanel'));
 const MessengerPanel = lazy(() => import('./MessengerPanel'));
 const DroneFloorPanel = lazy(() => import('./DroneFloorPanel'));
+const EnterableBuildingPanel = lazy(() => import('./EnterableBuildingPanel').then((m) => ({ default: m.EnterableBuildingPanel })));
 // Owner Dec 26: Free-Roam + Drone get the same CesiumJS Earth as
 // World Map (photoreal providers, sky/water, SIM life). Lazy so
 // Cesium stays out of the entry chunk; autoOpen = FREE tier only,
@@ -251,6 +252,7 @@ export function GtadwiyWorld({ onExit, onNavigate }: { onExit: () => void; onNav
             <div className="mt-4"><Suspense fallback={<div>🌐 Free-Roam Earth loading…</div>}><CesiumGlobe surface="FREE-ROAM + DRONE — EARTH" autoOpen height={520} /></Suspense></div>
             <div className="mt-4"><Suspense fallback={<div>🎬 Realism providers loading…</div>}><RealismProvidersPanel /></Suspense></div>
             <div className="mt-4"><Suspense fallback={<div>🚁 Drone loading…</div>}><DroneFloorPanel /></Suspense></div>
+            <div className="mt-4"><Suspense fallback={<div>🚪 Enterable buildings loading…</div>}><EnterableBuildingPanel placeLabel={place.label} /></Suspense></div>
             <div className="mt-4"><NycFreeRoamPanel /></div>
 
             <div className="mt-4"><BotNameplatesPanel /></div>
@@ -282,7 +284,7 @@ export function GtadwiyWorld({ onExit, onNavigate }: { onExit: () => void; onNav
                 </button>
                 {entered && (
                   <p role="status" className="mt-2 text-xs text-slate-300">
-                    Interior of {entered.label}: NOT_CONNECTED — no recorded interior data yet. Exterior presence only.
+                    Interior of {entered.label}: real recorded interior NOT_CONNECTED — walk the SIMULATED inside in 🚪 Enterable buildings above.
                   </p>
                 )}
               </section>
