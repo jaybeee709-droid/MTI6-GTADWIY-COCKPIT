@@ -53,4 +53,7 @@ check('screen ways + bot earn', read('src/screen-ways-data.ts').includes('SCREEN
 
 check('bot learning loop', read('src/bot-learning-data.ts').includes('Auto cut losers') && read('src/worlds/FixedTimeArenaPanel.tsx').includes('Lessons registry'));
 
+check('circle cache button top bar', read('src/app-topbar.tsx').includes('<CacheCircleButton />') && read('src/CacheCircleButton.tsx').includes('cache-circle-button'));
+check('cache clear keeps saved data', read('src/CacheCircleButton.tsx').includes('saved PIN, settings and data stay untouched'));
+
 finish(report);

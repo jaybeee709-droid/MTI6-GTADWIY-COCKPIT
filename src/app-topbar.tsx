@@ -10,6 +10,7 @@ import { ViewMode, ExecutionMode, WORLDS, MENU_DESC, MENU_GROUPS } from './app-t
 import { type AppState } from './app-core';
 import { WORLD_ENGINE_STATS } from './world-engine-data';
 import { SearchField } from './app-search-field';
+import { CacheCircleButton } from './CacheCircleButton';
 // Sidebar PAPER scoreboard (Daniel 2026-12-19): lazy so the entry
 // bundle stays inside budget; only fetched when the drawer opens.
 const SidebarScoreboard = React.lazy(() => import('./SidebarScoreboard')
@@ -73,6 +74,11 @@ export function AppTopBar({ app }: { app: AppState }) {
           <div className="hidden min-[420px]:block"><TopBarClock /></div>
           {/* Weather yields first on narrow phones so the rail keeps room */}
           <div className="hidden min-[420px]:block"><TopBarWeather /></div>
+
+          {/* Circle cache button (owner Dec 26 02:54): next to the
+              globe logo, between the degrees and the search bar.
+              Tap refresh + fresh-build check; hold = cache menu. */}
+          <CacheCircleButton />
 
           {/* 2 — search: inline from tablet up; icon + sheet on phone */}
           <div className="hidden min-w-0 max-w-md flex-1 md:block"><SearchField app={app} /></div>
