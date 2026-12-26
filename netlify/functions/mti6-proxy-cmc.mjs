@@ -52,7 +52,7 @@ async function callCmc(path, searchParams, apiKey, fetchImpl) {
   if (res.status === 429) {
     const retryAfter = res.headers ? res.headers.get("retry-after") : null;
     return { error: cmcFail("RATE_LIMITED",
-      "CoinMarketCap rate/credit limit reached. The federated price chain serves its next lane.",
+      "CoinMarketCap rate/credit limit reached (429) — hard stop, no fallback rotation in this request.",
       429, retryAfter ? { retryAfter } : undefined) };
   }
   if (res.status === 404) {

@@ -259,11 +259,13 @@ export function validateAcquisition(): string[] {
 
 /* Quota governor step-down: a leg at ≥85% of known month cap, or in
  * 429 cooldown, is skipped for the next leg — never charged, never
- * auto-upgraded. Unknown cap = rotate by order + health, labelled. */
+ * auto-upgraded. Unknown cap = rotate by order + health, labelled.
+ * A leg that ANSWERS 429 in this run HARD STOPS the chain
+ * (Lane A 2026-12-26): no later leg is called as rotation. */
 export const STEP_DOWN_RATIO = 0.85;
 export interface ChainAttempt { leg: string; result: string }
-export interface ChainResult { state: 'LIVE' | 'NO_DATA'; servedBy: string | null;
-  line: string; attempts: ChainAttempt[] }
+export interface ChainResult { state: 'LIVE' | 'NO_DATA' | 'RATE_LIMITED'; servedBy: string | null;
+  line: string; attempts: ChainAttempt[]; hardStop?: boolean }
 export async function runFallbackChain(fnId: string,
   f: typeof fetch = fetch, now = new Date()): Promise<ChainResult> {
   const fn = API_FUNCTIONS.find(x => x.id === fnId);
@@ -291,6 +293,13 @@ export async function runFallbackChain(fnId: string,
         continue;
       }
       const t = await testApiProvider(leg.keyId, f);
+      if (t.status === 'RATE_LIMITED') {
+        state = recordLimitHit(state, leg.id, now); saveRotation(state);
+        attempts.push({ leg: leg.id, result: '429 HARD STOP' });
+        return { state: 'RATE_LIMITED', servedBy: null, hardStop: true,
+          line: 'RATE_LIMITED — 429 hard stop, no fallback rotation; NO_DATA, never invented',
+          attempts };
+      }
       state = recordUse(state, leg.id, now, t.status === 'LIVE');
       if (t.status === 'LIVE') { saveRotation(state);
         return { state: 'LIVE', servedBy: leg.id,
@@ -304,9 +313,11 @@ export async function runFallbackChain(fnId: string,
     try {
       const r = await f(leg.testUrl);
       if (r.status === 429) {
-        state = recordLimitHit(state, leg.id, now);
-        attempts.push({ leg: leg.id, result: '429 cooldown, next leg' });
-        continue;
+        state = recordLimitHit(state, leg.id, now); saveRotation(state);
+        attempts.push({ leg: leg.id, result: '429 HARD STOP' });
+        return { state: 'RATE_LIMITED', servedBy: null, hardStop: true,
+          line: 'RATE_LIMITED — 429 hard stop, no fallback rotation; NO_DATA, never invented',
+          attempts };
       }
       if (!r.ok) { state = recordUse(state, leg.id, now, false);
         attempts.push({ leg: leg.id, result: `HTTP ${r.status}` }); continue; }

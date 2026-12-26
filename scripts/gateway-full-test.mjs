@@ -103,7 +103,7 @@ test("health freshness: LIVE only inside window, else STALE/NO_DATA", () => {
   assert.equal(healthSummary(rows, { now }).latencyMsAvg, 30);
 });
 
-test("failover matrix: 429/5xx/timeout reach next leg, all-fail NO_DATA", async () => {
+test("failover matrix: 429 HARD STOPS, 5xx/timeout reach next leg, all-fail NO_DATA", async () => {
   for (const chain of Object.values(FAILOVER_CHAINS)) {
     const proof = await proveFailoverMatrix(chain, { now });
     assert.equal(proof.passed, true, chain.join(">"));
@@ -113,6 +113,15 @@ test("failover matrix: 429/5xx/timeout reach next leg, all-fail NO_DATA", async 
   const stale = await runFailoverProof(["a", "stale-cache"],
     { a: async () => ({ ok: false, kind: "RATE_LIMITED" }), "stale-cache": async () => ({ ok: true, stale: true }) }, { now });
   assert.equal(stale.terminal, "STALE"); // labelled, never LIVE
+  assert.equal(stale.hardStop, true);
+  // 429 must never call the next upstream leg (Lane A 2026-12-26)
+  let bCalls = 0;
+  const stopped = await runFailoverProof(["a", "b"],
+    { a: async () => ({ ok: false, kind: "RATE_LIMITED" }),
+      b: async () => { bCalls++; return { ok: true }; } }, { now });
+  assert.equal(stopped.terminal, "RATE_LIMITED_HARD_STOP");
+  assert.equal(stopped.servedBy, null); assert.equal(bCalls, 0);
+  assert.equal(stopped.attempts.length, 1);
   const single = await proveFailoverMatrix(["only"], { now });
   assert.equal(single.passed, false); assert.equal(single.reason, "NO_FAILOVER_SINGLE_LEG");
 });

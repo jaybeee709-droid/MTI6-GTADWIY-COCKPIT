@@ -57,4 +57,16 @@ check('resources A-Z 30+ categories valid', res.resourceCounts().categories >= 3
   res.validateResources().length === 0 && res.resourceCounts().gaps.length >= 4);
 check('local news A-Z states+countries coverage', news.US_STATES.length === 51 &&
   news.NEWS_COUNTRIES.length >= 55 && news.NEWS_GAPS.length >= 3);
+// 429 HARD STOP (Lane A 2026-12-26): first keyless leg 429 -> chain
+// stops, second leg never fetched, state RATE_LIMITED not NO_DATA.
+{
+  const calls = [];
+  const r = await m.runFallbackChain('news', async (url) => {
+    calls.push(url);
+    return { ok: false, status: 429, json: async () => ({}) };
+  });
+  check('fallback chain 429 hard stop, no rotation',
+    r.state === 'RATE_LIMITED' && r.hardStop === true
+    && r.servedBy === null && calls.length === 1);
+}
 finish(report);

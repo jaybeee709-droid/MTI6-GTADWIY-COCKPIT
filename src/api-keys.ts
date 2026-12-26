@@ -170,7 +170,7 @@ const PROOF=(id:string)=>`mti6_key_proof_${id}_v1`;
 export const loadApiTestProof=(id:string):ApiTestProof|null=>{try{const r=localStorage.getItem(PROOF(id));return r?JSON.parse(r) as ApiTestProof:null;}catch{return null;}};
 export const saveApiTestProof=(id:string,status:string)=>{try{localStorage.setItem(PROOF(id),JSON.stringify({status,date:new Date().toISOString().slice(0,10)}));}catch{/*noop*/}};
 export const validApiKey=(k:string,minLen=8)=>k.trim().length>=minLen&&!/\s/.test(k.trim());
-export type ApiTest={status:'LIVE'|'NO_DATA'|'NOT_CONNECTED'|'ERROR';line:string};
+export type ApiTest={status:'LIVE'|'NO_DATA'|'NOT_CONNECTED'|'ERROR'|'RATE_LIMITED';line:string};
 /** Real tap-to-test: LIVE only with parsed provider content. */
 export async function testApiProvider(id:string,
  f:typeof fetch=fetch):Promise<ApiTest>{
@@ -180,7 +180,7 @@ export async function testApiProvider(id:string,
    headers:{...(p.headers?p.headers(k):{}),
      ...(p.body?{'content-type':'application/json'}:{})},
    ...(p.body?{body:p.body}:{})});
-  if(r.status===429)return{status:'ERROR',line:'ERROR 429 — quota hit, step down to fallback, NO_DATA'};
+  if(r.status===429)return{status:'RATE_LIMITED',line:'RATE_LIMITED 429 — quota hit, HARD STOP, no fallback rotation, NO_DATA'};
   if(!r.ok)return{status:'ERROR',line:`ERROR ${r.status} — key/quota, NO_DATA`};
   const line=p.parse(await r.json().catch(()=>null));
   return line?{status:'LIVE',line:`✅ LIVE — ${line}`}

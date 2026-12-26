@@ -101,6 +101,8 @@ export interface GatewayProbeRunResult {
   /** Envelope source actually seen; null when none was reported. */
   sourceSeen: string | null;
   shape: GatewayProbeShapeVerdict;
+  /** True only on a measured 429: batch hard-stops after this. */
+  hardStop: boolean;
   /** Dated, non-secret evidence line (no payload/data values). */
   evidence: string;
   reason: string;
@@ -282,6 +284,7 @@ function refused(
     httpStatus: null,
     sourceSeen: null,
     shape: 'NOT_MEASURED',
+    hardStop: false,
     evidence: 'Not measured: probe refused before any fetch; no evidence claimed.',
     reason,
   };
@@ -351,7 +354,7 @@ export async function runGatewayProbe(
     });
     return {
       ...base, state: c.state, httpStatus: null, sourceSeen: null,
-      shape: 'MISMATCH',
+      shape: 'MISMATCH', hardStop: c.hardStop,
       evidence: `${measuredAt} ${def.probeAction}: transport failed before a gateway answer; no data claimed.`,
       reason: 'Injected fetch threw; UNKNOWN, never zero. State stays NOT_CONNECTED.',
     };
@@ -389,16 +392,23 @@ export async function runGatewayProbe(
   });
   return {
     ...base, state: c.state, httpStatus: status, sourceSeen,
-    shape, evidence, reason: c.reason,
+    shape, hardStop: c.hardStop, evidence, reason: c.reason,
   };
 }
 
 export interface GatewayProbeBatchSummary {
   results: GatewayProbeRunResult[];
   total: number;
+  /** Unique ids requested; total < requestedTotal only after a
+   *  429 hard stop left the rest NOT_RUN (never fetched). */
+  requestedTotal: number;
   connectionTested: number;
   notConfigured: number;
   notConnected: number;
+  rateLimitedHardStop: number;
+  hardStopped: boolean;
+  hardStopId: string | null;
+  notRun: number;
   notMeasured: number;
   /** Always 0: this runner never claims LIVE for any entry. */
   liveClaims: 0;
@@ -417,17 +427,29 @@ export async function runGatewayProbeBatch(
 ): Promise<GatewayProbeBatchSummary> {
   const unique = [...new Set(ids)];
   const results: GatewayProbeRunResult[] = [];
+  let hardStopId: string | null = null;
   for (const id of unique) {
-    results.push(await runGatewayProbe(id, deps, payloadsById[id]));
+    // 429 HARD STOP (Lane A 2026-12-26): after a rate-limited
+    // probe, later ids are NOT_RUN — never fetched, never
+    // rotated to another provider in the same batch.
+    if (hardStopId !== null) break;
+    const r = await runGatewayProbe(id, deps, payloadsById[id]);
+    results.push(r);
+    if (r.hardStop) hardStopId = id;
   }
   const count = (s: GatewayProbeClassificationState) =>
     results.filter((r) => r.state === s).length;
   return {
     results,
     total: results.length,
+    requestedTotal: unique.length,
     connectionTested: count('CONNECTION_TESTED'),
     notConfigured: count('NOT_CONFIGURED'),
     notConnected: count('NOT_CONNECTED'),
+    rateLimitedHardStop: count('RATE_LIMITED_HARD_STOP'),
+    hardStopped: hardStopId !== null,
+    hardStopId,
+    notRun: unique.length - results.length,
     notMeasured: results.filter((r) => !r.measured).length,
     liveClaims: 0,
     execution: 'DISABLED',

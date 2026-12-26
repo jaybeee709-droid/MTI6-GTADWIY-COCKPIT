@@ -113,6 +113,31 @@ export const PROVIDER_BUDGETS = {
   nps:          { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 5, providerCap: null },
   gnews:        { perDay: 50, reservePerDay: 0, perIpPerDay: 10, perMinute: 2, providerCap: "~100/day free (paste-box record)" },
   fred:         { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 5, providerCap: null },
+  // Lane A 2026-12-26 burn-budget gaps. Internal guardrails only
+  // (providerCap null = UNMEASURED). OBSERVE CAVEAT: dispatcher
+  // clamps mode to off|observe, so these budgets deny NOTHING
+  // today — they meter attempted/would-deny per warm instance
+  // and arm the 429 circuit label; ratecap/enforce still needs
+  // a separate Daniel tap. Multi-leg actions count ONCE per
+  // gateway call, not per internal upstream leg.
+  eia:          { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 5, providerCap: null },
+  ridb:         { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 5, providerCap: null },
+  congress:     { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 5, providerCap: null },
+  courtlistener:{ perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 5, providerCap: null },
+  usda:         { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 5, providerCap: null },
+  census:       { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 5, providerCap: null },
+  // sovereign.prices: one call can burn CoinGecko+CMC+keyless
+  // lanes; counted once here, lanes not separately metered.
+  sovereign:    { perDay: 100, reservePerDay: 20, perIpPerDay: 20, perMinute: 5, providerCap: null },
+  // rpc.federation: one call probes many public endpoints
+  // (cached/inflight-shared); low per-minute on purpose.
+  rpcFederation:{ perDay: 50, reservePerDay: 10, perIpPerDay: 10, perMinute: 2, providerCap: null },
+  // bots.tick: one tick burns research fetches + Blobs writes.
+  botsTick:     { perDay: 100, reservePerDay: 20, perIpPerDay: 10, perMinute: 2, providerCap: null },
+  // paper.arenaStart: store load/create only, NO CoinGecko fetch
+  // (arenaTick carries the coingecko budget); own bucket so a
+  // CoinGecko circuit can never block starting the board.
+  paperArena:   { perDay: 50, reservePerDay: 10, perIpPerDay: 10, perMinute: 2, providerCap: null },
 };
 
 export const ACTION_PROVIDER = {
@@ -140,6 +165,10 @@ export const ACTION_PROVIDER = {
   "courtlistener.search": "courtlistener", "usda.counts": "usda", "census.population": "census",
   "assemblyai.transcribe": "assemblyai", "mapbox.geocodeTemporary": "mapbox",
   "nvidia.chat": "nvidia",
+  // Lane A 2026-12-26: burn actions previously providerless
+  // (no budget, no 429 circuit). Observe-only metering today.
+  "sovereign.prices": "sovereign", "rpc.federation": "rpcFederation",
+  "bots.tick": "botsTick", "paper.arenaStart": "paperArena",
   // cesium.status / flash.status / session.policy: status tier,
   // provider null on purpose (no upstream burn; explicit tier stops a future
   // enforce flip from treating them as keyed burn actions).

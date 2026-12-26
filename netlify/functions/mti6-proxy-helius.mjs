@@ -108,7 +108,9 @@ async function rpc(url, method, params, fetchImpl) {
 /* Helius first (when a key is configured), then the keyless
  * Solana public RPC with the identical method/params. If both
  * fail, the PRIMARY (Helius) error category is reported so an
- * auth/rate problem is never masked by the fallback. */
+ * auth/rate problem is never masked by the fallback. EXCEPTION
+ * (Lane A 2026-12-26): a Helius 429 HARD STOPS — the public RPC
+ * is never called as rotation after a rate limit. */
 async function rpcChain(apiKey, method, params, fetchImpl) {
   if (!apiKey) {
     return { result: await rpc(PUBLIC_RPC_URL, method, params, fetchImpl), source: "solana-public-rpc", keyed: false };
@@ -117,6 +119,7 @@ async function rpcChain(apiKey, method, params, fetchImpl) {
     const url = "https://mainnet.helius-rpc.com/?api-key=" + encodeURIComponent(apiKey);
     return { result: await rpc(url, method, params, fetchImpl), source: "helius", keyed: true };
   } catch (primaryErr) {
+    if (primaryErr && primaryErr.code === "RATE_LIMITED") throw primaryErr;
     try {
       return { result: await rpc(PUBLIC_RPC_URL, method, params, fetchImpl), source: "solana-public-rpc", keyed: false };
     } catch {
@@ -279,6 +282,10 @@ export async function handleSolanaNetworkStatus(payload, apiKey, deps = {}) {
     settled = await trio("https://mainnet.helius-rpc.com/?api-key=" + encodeURIComponent(apiKey));
     if (slotOk(settled)) via = { source: "helius", keyed: true };
     else primaryErr = settled[0].status === "rejected" ? settled[0].reason : null;
+    // 429 anywhere in the Helius trio: HARD STOP, no public-RPC
+    // rotation trio after a rate limit (Lane A 2026-12-26).
+    const limited = settled.find((t) => t.status === "rejected" && t.reason && t.reason.code === "RATE_LIMITED");
+    if (limited && !slotOk(settled)) return rpcFail(limited.reason, "Solana network status");
   }
   if (!slotOk(settled ?? [])) {
     const pub = await trio(PUBLIC_RPC_URL);

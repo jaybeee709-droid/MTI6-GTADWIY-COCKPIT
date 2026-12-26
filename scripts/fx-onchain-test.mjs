@@ -93,6 +93,22 @@ check('bad address rejected', r.status === 400);
 r = await json(await handleNativeBalance({ address: ADDR, network: 'solana' }, { alchemy: 'k' }, {}));
 check('bad network rejected', r.status === 400);
 
+
+// 429 HARD STOP (Lane A 2026-12-26): Alchemy 429 -> no Etherscan/public rotation.
+{
+  const calls = [];
+  const r429 = await json(await handleNativeBalance(
+    { address: '0x000000000000000000000000000000000000d00d', network: 'base' },
+    { alchemy: 'k1', etherscan: 'k2' },
+    { fetchImpl: async (url) => { calls.push(url);
+        return { ok: false, status: 429, headers: { get: () => '30' },
+          json: async () => ({}) }; },
+      now: 900000, logger: () => {} }));
+  check('alchemy 429 hard stop RATE_LIMITED, one call only',
+    r429.status === 429 && r429.body.error.code === 'RATE_LIMITED'
+    && r429.body.error.hardStop === true && r429.body.error.retryAfter === '30'
+    && calls.length === 1);
+}
 // Source guards
 const mod = readFileSync('netlify/functions/mti6-proxy-fx-onchain.mjs', 'utf8');
 const entry = readFileSync('netlify/functions/mti6-proxy.mjs', 'utf8');

@@ -1763,7 +1763,10 @@ export async function handleSovereignCache(payload) {
  * Basic (keyed) -> DefiLlama Coins (keyless) -> CoinPaprika
  * (keyless) -> labelled stale cache -> NO_DATA. Every attempt is
  * measured into health; a lane that answers partially still
- * counts, missing symbols stay UNKNOWN. */
+ * counts, missing symbols stay UNKNOWN. EXCEPTION (Lane A
+ * 2026-12-26): any lane 429 is a HARD STOP — no later upstream
+ * lane is called; only the labelled stale cache (no burn) may
+ * serve, else RATE_LIMITED 429, never a rotated live answer. */
 const SYMBOLS = {
   BTC: { gecko: "bitcoin", paprika: "btc-bitcoin" },
   ETH: { gecko: "ethereum", paprika: "eth-ethereum" },
@@ -1783,7 +1786,9 @@ async function timedFetch(url, headers, fetchImpl) {
     const res = await doFetch(url, { signal: controller.signal, headers: { Accept: "application/json", ...headers } });
     let data = null;
     try { data = await res.json(); } catch { data = null; }
-    return { status: res.status, data, latencyMs: Date.now() - started };
+    let retryAfter = null;
+    try { retryAfter = res.headers && res.headers.get ? res.headers.get("retry-after") : null; } catch { retryAfter = null; }
+    return { status: res.status, data, latencyMs: Date.now() - started, retryAfter };
   } catch {
     return { status: 0, data: null, latencyMs: Date.now() - started };
   } finally {
@@ -1796,7 +1801,7 @@ async function laneCoinGecko(symbols, key, fetchImpl) {
   const ids = symbols.map((s) => SYMBOLS[s].gecko).join(",");
   const r = await timedFetch("https://api.coingecko.com/api/v3/simple/price?ids=" + ids + "&vs_currencies=usd&include_24hr_change=true",
     { "x-cg-demo-api-key": key }, fetchImpl);
-  if (r.status === 429) return { provider: "CoinGecko", state: "RATE_LIMITED", prices: {}, latencyMs: r.latencyMs, detail: "Rate limit." };
+  if (r.status === 429) return { provider: "CoinGecko", state: "RATE_LIMITED", prices: {}, latencyMs: r.latencyMs, retryAfter: r.retryAfter, detail: "Rate limit." };
   if (r.status !== 200 || !isPlainObject(r.data)) return { provider: "CoinGecko", state: "UNREACHABLE", prices: {}, latencyMs: r.latencyMs, detail: "HTTP " + r.status + "." };
   const prices = {};
   for (const s of symbols) {
@@ -1810,7 +1815,7 @@ async function laneCoinMarketCap(symbols, key, fetchImpl) {
   if (!key) return { provider: "CoinMarketCap Basic", state: "NOT_CONNECTED", prices: {}, detail: "No CMC key configured (MTI6_CMC_API_KEY)." };
   const r = await timedFetch("https://pro-api.coinmarketcap.com/v1/cryptocurrency/quotes/latest?symbol=" + symbols.join(",") + "&convert=USD",
     { "X-CMC_PRO_API_KEY": key }, fetchImpl);
-  if (r.status === 429) return { provider: "CoinMarketCap Basic", state: "RATE_LIMITED", prices: {}, latencyMs: r.latencyMs, detail: "Rate/credit limit." };
+  if (r.status === 429) return { provider: "CoinMarketCap Basic", state: "RATE_LIMITED", prices: {}, latencyMs: r.latencyMs, retryAfter: r.retryAfter, detail: "Rate/credit limit." };
   const data = isPlainObject(r.data) && isPlainObject(r.data.data) ? r.data.data : null;
   if (r.status !== 200 || !data) return { provider: "CoinMarketCap Basic", state: "UNREACHABLE", prices: {}, latencyMs: r.latencyMs, detail: "HTTP " + r.status + "." };
   const prices = {};
@@ -1826,6 +1831,7 @@ async function laneDefiLlama(symbols, fetchImpl) {
   const keys = symbols.map((s) => "coingecko:" + SYMBOLS[s].gecko).join(",");
   const r = await timedFetch("https://coins.llama.fi/prices/current/" + keys, {}, fetchImpl);
   const coins = isPlainObject(r.data) && isPlainObject(r.data.coins) ? r.data.coins : null;
+  if (r.status === 429) return { provider: "DefiLlama Coins", state: "RATE_LIMITED", prices: {}, latencyMs: r.latencyMs, retryAfter: r.retryAfter, detail: "Rate limit." };
   if (r.status !== 200 || !coins) return { provider: "DefiLlama Coins", state: "UNREACHABLE", prices: {}, latencyMs: r.latencyMs, detail: "HTTP " + r.status + "." };
   const prices = {};
   for (const s of symbols) {
@@ -1843,6 +1849,8 @@ async function laneCoinPaprika(symbols, fetchImpl) {
   for (const s of symbols) {
     const r = await timedFetch("https://api.coinpaprika.com/v1/tickers/" + SYMBOLS[s].paprika, {}, fetchImpl);
     latencyMs = r.latencyMs;
+    // 429 mid-loop: stop calling further symbols at once.
+    if (r.status === 429) return { provider: "CoinPaprika", state: "RATE_LIMITED", prices: {}, latencyMs, retryAfter: r.retryAfter, detail: "Rate limit." };
     const usd = isPlainObject(r.data) && isPlainObject(r.data.quotes) && isPlainObject(r.data.quotes.USD) ? r.data.quotes.USD : null;
     if (r.status === 200 && usd && num(usd.price) !== null) {
       prices[s] = { priceUsd: usd.price, change24hPct: num(usd.percent_change_24h) };
@@ -1896,6 +1904,22 @@ export async function handleSovereignPrices(payload, keys, fetchImpl) {
     const result = await lanes[i]();
     recordHealth(result.provider, result.state, result.latencyMs, result.detail);
     attempts.push({ provider: result.provider, state: result.state, latencyMs: num(result.latencyMs), detail: result.detail });
+    if (result.state === "RATE_LIMITED") {
+      // HARD STOP: no later upstream lane. Labelled stale cache
+      // (zero burn) may still serve; otherwise RATE_LIMITED.
+      if (decision.state === "STALE_EMERGENCY" && cached) {
+        return envelope(true, "sovereign", {
+          prices: cached.value, lane: cached.lane, cache: decision, attempts,
+          rateLimited: { provider: result.provider, hardStop: true },
+          note: result.provider + " 429 hard stop; no later lane called. Labelled STALE emergency cache served with its age. Never presented as live.",
+        }, null, 200);
+      }
+      const err = { code: "RATE_LIMITED",
+        message: result.provider + " rate limit reached (429) — hard stop, no fallback rotation in this request. UNKNOWN, never zero.",
+        attempts, hardStop: true };
+      if (result.retryAfter) err.retryAfter = result.retryAfter;
+      return envelope(false, "sovereign", null, err, 429);
+    }
     if (Object.keys(result.prices).length > 0) {
       const missing = wanted.filter((s) => !result.prices[s]);
       cache.set(cacheKey, { at: Date.now(), value: result.prices, lane: result.provider });

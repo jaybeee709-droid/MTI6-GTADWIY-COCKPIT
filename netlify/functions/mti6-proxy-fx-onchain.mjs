@@ -12,8 +12,10 @@
 // upstream bodies are normalized, never returned raw.
 import { envelope, isPlainObject, unknownKey, UPSTREAM_TIMEOUT_MS } from "./mti6-proxy-shared.mjs";
 
-function fail(source, code, message, status) {
-  return envelope(false, source, null, { code, message }, status);
+function fail(source, code, message, status, extra) {
+  const error = { code, message };
+  if (extra) for (const k of Object.keys(extra)) error[k] = extra[k];
+  return envelope(false, source, null, error, status);
 }
 
 /* Frankfurter v1 serves ECB reference currencies only (~30).
@@ -153,6 +155,11 @@ function categoryOf(err, res) {
 function unusable(res) {
   const e = new Error("unusable");
   e.category = res ? categoryOf(null, res) : "unusable-body";
+  // Carry the status class so a 429 can HARD STOP the fallback
+  // chain instead of rotating sources (Lane A 2026-12-26).
+  e.status = res && typeof res.status === "number" ? res.status : null;
+  try { e.retryAfter = res && res.headers && res.headers.get ? res.headers.get("retry-after") : null; }
+  catch { e.retryAfter = null; }
   return e;
 }
 const balanceCache = new Map();
@@ -213,6 +220,12 @@ async function etherscanBalance(network, address, apiKey, fetchImpl) {
   let data = null;
   try { data = await res.json(); } catch { data = null; }
   if (!res.ok || !data || data.status !== "1" || typeof data.result !== "string" || !/^[0-9]+$/.test(data.result)) {
+    // Etherscan also reports rate limits in-body on HTTP 200.
+    const bodyText = data && (typeof data.message === "string" ? data.message
+      : typeof data.result === "string" ? data.result : "");
+    if (res.ok && /rate limit/i.test(bodyText)) {
+      const e = unusable(res); e.status = 429; e.category = "http-429"; throw e;
+    }
     throw unusable(res);
   }
   return BigInt(data.result);
@@ -274,9 +287,15 @@ export async function handleNativeBalance(payload, keys, deps = {}) {
       balanceCache.set(cacheKey, { at: now, data: out });
       return envelope(true, "onchain", out, null, 200);
     } catch (err) {
-      /* Fall through to the next read-only source. Log the
-       * status category only — never a URL, body, or key. */
       try { log("onchain.nativeBalance source=" + source + " status=" + categoryOf(err)); } catch { /* logging yields */ }
+      /* 429 HARD STOP (Lane A 2026-12-26): never rotate to the
+       * next source after a rate limit. Other failures fall
+       * through. Log status category only — never URL/body/key. */
+      if (err && err.status === 429) {
+        return fail("onchain", "RATE_LIMITED",
+          source + " rate limit reached (429) — hard stop, no fallback rotation in this request. UNKNOWN, never zero.",
+          429, err.retryAfter ? { retryAfter: err.retryAfter, hardStop: true } : { hardStop: true });
+      }
     }
   }
   return fail("onchain", "UPSTREAM_ERROR", "On-chain balance could not be read from Alchemy, Etherscan, or the public RPC fallback.", 502);

@@ -260,7 +260,15 @@ function validateGeocode(payload) {
   return { q: payload.q.trim() };
 }
 
-async function geocodeViaGeoapify(q, apiKey) {
+// Lane result: results[] | {rateLimited,provider,retryAfter} | null.
+// 429 is distinguished so the chain can HARD STOP instead of
+// rotating to the next geocoder (Lane A 2026-12-26).
+function geoRateLimited(provider, res) {
+  let retryAfter = null;
+  try { retryAfter = res.headers && res.headers.get ? res.headers.get("retry-after") : null; } catch { retryAfter = null; }
+  return { rateLimited: true, provider, retryAfter };
+}
+async function geocodeViaGeoapify(q, apiKey, fetchImpl) {
   const url = new URL("https://api.geoapify.com/v1/geocode/search");
   url.searchParams.set("text", q);
   url.searchParams.set("limit", "5");
@@ -269,12 +277,13 @@ async function geocodeViaGeoapify(q, apiKey) {
   const timer = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
   let res;
   try {
-    res = await fetch(url.toString(), { signal: controller.signal, headers: { Accept: "application/json" } });
+    res = await (fetchImpl || fetch)(url.toString(), { signal: controller.signal, headers: { Accept: "application/json" } });
   } catch {
     return null;
   } finally {
     clearTimeout(timer);
   }
+  if (res.status === 429) return geoRateLimited("geoapify", res);
   if (!res.ok) return null;
   let data = null;
   try {
@@ -294,7 +303,7 @@ async function geocodeViaGeoapify(q, apiKey) {
   return results;
 }
 
-async function geocodeViaLocationIQ(q, apiKey) {
+async function geocodeViaLocationIQ(q, apiKey, fetchImpl) {
   const url = new URL("https://us1.locationiq.com/v1/search");
   url.searchParams.set("q", q);
   url.searchParams.set("format", "json");
@@ -304,12 +313,13 @@ async function geocodeViaLocationIQ(q, apiKey) {
   const timer = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
   let res;
   try {
-    res = await fetch(url.toString(), { signal: controller.signal, headers: { Accept: "application/json" } });
+    res = await (fetchImpl || fetch)(url.toString(), { signal: controller.signal, headers: { Accept: "application/json" } });
   } catch {
     return null;
   } finally {
     clearTimeout(timer);
   }
+  if (res.status === 429) return geoRateLimited("locationiq", res);
   if (!res.ok) return null;
   let data = null;
   try {
@@ -331,10 +341,13 @@ async function geocodeViaLocationIQ(q, apiKey) {
 
 // The geocoding fallback chain: Geoapify first (the owner's
 // researched primary), LocationIQ second. A provider that errors
-// or returns nothing falls through to the next; the response
-// names the provider that actually answered. Neither configured →
-// NOT_CONFIGURED, and nothing is placed anywhere.
-export async function handleGeocode(payload, pipelineKeys) {
+// or returns nothing falls through to the next — EXCEPT 429,
+// which HARD STOPS the chain as RATE_LIMITED with no rotation
+// (Lane A 2026-12-26); the response names the provider that
+// actually answered. Neither configured → NOT_CONFIGURED, and
+// nothing is placed anywhere.
+export async function handleGeocode(payload, pipelineKeys, deps = {}) {
+  const fetchImpl = deps.fetchImpl ?? null;
   const validated = validateGeocode(payload);
   if (validated.error) return validated.error;
   const geoapifyKey = pipelineKeys.geoapify;
@@ -342,14 +355,19 @@ export async function handleGeocode(payload, pipelineKeys) {
   if (!geoapifyKey && !locationiqKey) {
     return pipelineFail("geoapify", "NOT_CONFIGURED", "No geocoding key is configured on the server (Netlify MTI6_GEOAPIFY_KEY or MTI6_LOCATIONIQ_KEY).", 503);
   }
+  const hardStop = (r) => pipelineFail(r.provider, "RATE_LIMITED",
+    r.provider + " rate limit reached (429) — hard stop, no fallback rotation in this request. Retry later.",
+    429, r.retryAfter ? { retryAfter: r.retryAfter, hardStop: true } : { hardStop: true });
   if (geoapifyKey) {
-    const results = await geocodeViaGeoapify(validated.q, geoapifyKey);
+    const results = await geocodeViaGeoapify(validated.q, geoapifyKey, fetchImpl);
+    if (results && results.rateLimited) return hardStop(results);
     if (results && results.length > 0) {
       return envelope(true, "geoapify", { results, provider: "geoapify" }, null, 200);
     }
   }
   if (locationiqKey) {
-    const results = await geocodeViaLocationIQ(validated.q, locationiqKey);
+    const results = await geocodeViaLocationIQ(validated.q, locationiqKey, fetchImpl);
+    if (results && results.rateLimited) return hardStop(results);
     if (results && results.length > 0) {
       return envelope(true, "locationiq", { results, provider: "locationiq" }, null, 200);
     }

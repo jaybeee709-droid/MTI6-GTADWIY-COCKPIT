@@ -182,6 +182,7 @@ export interface GatewayProbeResult {
 export type GatewayProbeClassificationState =
   | 'CONNECTION_TESTED'
   | 'NOT_CONFIGURED'
+  | 'RATE_LIMITED_HARD_STOP'
   | 'NOT_CONNECTED';
 
 export interface GatewayProbeClassification {
@@ -189,8 +190,16 @@ export interface GatewayProbeClassification {
   /** The classifier can never establish LIVE. */
   live: false;
   execution: 'DISABLED';
+  /** True only on 429/rate-limit: batch stops, never auto-retry
+   *  or rotate to another provider (Lane A 2026-12-26). */
+  hardStop: boolean;
+  retry: 'NEVER_AUTO' | 'MANUAL_ONLY';
   reason: string;
 }
+
+const RATE_LIMIT_CODES = new Set([
+  'RATE_LIMITED', 'QUOTA_EXHAUSTED', 'QUOTA', 'TOO_MANY_REQUESTS',
+]);
 
 function isValidMeasuredDate(value: string | null | undefined): boolean {
   if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -200,17 +209,27 @@ function isValidMeasuredDate(value: string | null | undefined): boolean {
 
 /**
  * Label one measured probe result. Rules, in order:
- *  1. 503 / NOT_CONFIGURED -> NOT_CONFIGURED.
- *  2. ok + valid measured date + non-empty evidence + matched
+ *  1. 429 / rate-limit code -> RATE_LIMITED_HARD_STOP, even on a
+ *     contradictory ok (a limited answer verifies nothing; the
+ *     batch stops, no auto-retry, no rotation to evade).
+ *  2. 503 / NOT_CONFIGURED -> NOT_CONFIGURED.
+ *  3. ok + valid measured date + non-empty evidence + matched
  *     shape + this provider as source -> CONNECTION_TESTED
  *     (never LIVE; availability/routing need separate steps).
- *  3. Everything else — errors, undated or evidence-free ok,
+ *  4. Everything else — errors, undated or evidence-free ok,
  *     shape mismatch, fallback source — stays NOT_CONNECTED.
  */
 export function classifyGatewayProbeResult(
   result: GatewayProbeResult,
 ): GatewayProbeClassification {
-  const base = { live: false as const, execution: 'DISABLED' as const };
+  const base = { live: false as const, execution: 'DISABLED' as const,
+    hardStop: false, retry: 'MANUAL_ONLY' as const };
+  if (result.status === 429
+    || (typeof result.code === 'string' && RATE_LIMIT_CODES.has(result.code))) {
+    return { ...base, state: 'RATE_LIMITED_HARD_STOP', hardStop: true,
+      retry: 'NEVER_AUTO' as const,
+      reason: '429/rate limit measured. HARD STOP: no auto-retry, no rotation to evade; the batch stops here. State does not move toward CONNECTION_TESTED.' };
+  }
   if (result.status === 503 || result.code === 'NOT_CONFIGURED') {
     return { ...base, state: 'NOT_CONFIGURED',
       reason: 'Gateway reported NOT_CONFIGURED (503); no key/config reached the provider.' };

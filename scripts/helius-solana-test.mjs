@@ -112,6 +112,25 @@ check('401 both legs -> AUTH_REJECTED (primary category kept), key not echoed', 
 r = await json(await handleSolanaBalance({ address: '11111111111111111111111111111113' }, KEY, { fetchImpl: async () => mockRes({}, 403), now: 900000 }));
 check('403 both legs -> ACCESS_DENIED, key not echoed', r.status === 502 && r.body.error.code === 'ACCESS_DENIED' && !JSON.stringify(r.body).includes(KEY));
 
+
+// 429 HARD STOP (Lane A 2026-12-26): Helius 429 -> public RPC never called.
+{
+  const calls = [];
+  const r429 = await json(await handleSolanaBalance(
+    { address: '11111111111111111111111111111115' }, KEY,
+    { fetchImpl: async (url) => { calls.push(url); return mockRes({}, 429); },
+      now: 950000 }));
+  check('helius 429 hard stop, public fallback not called',
+    r429.status === 429 && r429.body.error.code === 'RATE_LIMITED'
+    && calls.length === 1 && calls[0].includes('helius'));
+  const netCalls = [];
+  const rNet = await json(await handleSolanaNetworkStatus({}, KEY,
+    { fetchImpl: async (url) => { netCalls.push(url); return mockRes({}, 429); },
+      now: 960000 }));
+  check('network trio helius 429 hard stop, no public trio',
+    rNet.status === 429 && rNet.body.error.code === 'RATE_LIMITED'
+    && netCalls.length === 3 && netCalls.every((u) => u.includes('helius')));
+}
 // Source guard: only read methods named, no execution path
 const src = readFileSync(new URL('../netlify/functions/mti6-proxy-helius.mjs', import.meta.url), 'utf8');
 const methods = [...new Set([...src.matchAll(/"(get[A-Za-z]+)"/g)].map((m) => m[1]))].sort();

@@ -143,4 +143,28 @@ ok(res.status === 403 && (await bodyOf(res)).error.code === 'PERMISSION_DENIED',
 res = await handleSovereignPrices({ symbols: ['DOGE2'] }, {}, async () => jsonRes(200, {}));
 ok(res.status === 400, 'unlisted symbol rejected');
 
+
+// 429 HARD STOP (Lane A 2026-12-26): CoinGecko 429 -> no CMC/keyless call.
+__resetSovereignState();
+{
+  const calls = [];
+  res = await handleSovereignPrices({ symbols: ['BTC'] },
+    { coingecko: 'cg-test', coinmarketcap: 'cmc-test' },
+    async (url) => { calls.push(url); return jsonRes(429, {}); });
+  body = await bodyOf(res);
+  ok(res.status === 429 && body.error.code === 'RATE_LIMITED'
+    && body.error.hardStop === true && calls.length === 1
+    && calls[0].includes('coingecko'), 'sovereign CG 429 hard stops chain');
+}
+// CoinPaprika 429 mid-loop stops further symbols.
+__resetSovereignState();
+{
+  const calls = [];
+  res = await handleSovereignPrices({ symbols: ['BTC', 'ETH'],
+      disabled: ['CoinGecko', 'CoinMarketCap Basic', 'DefiLlama Coins'] },
+    {}, async (url) => { calls.push(url); return jsonRes(429, {}); });
+  body = await bodyOf(res);
+  ok(res.status === 429 && body.error.code === 'RATE_LIMITED'
+    && calls.length === 1, 'paprika 429 stops symbol loop');
+}
 console.log(`sovereign-federation ${n}/${n} checks passed`);

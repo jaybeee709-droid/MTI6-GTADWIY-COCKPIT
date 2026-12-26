@@ -186,6 +186,23 @@ const GOOD = {
     && calls.map((c) => c.action).join(',') === 'groq.chat,finnhub.quote,serpapi.search');
 }
 
+/* --- batch 429 hard stop: later ids NOT_RUN, never fetched --- */
+{
+  const { calls, deps } = fakeFetch({
+    'groq.chat': { status: 429, body: { ok: false, source: 'groq',
+      error: { code: 'RATE_LIMITED', message: 'slow down' } } },
+    'finnhub.quote': okBody('finnhub', { state: 'QUOTE', symbol: 'AAPL', price: 1 }),
+  });
+  const s = await M.runGatewayProbeBatch(['groq', 'finnhub'], deps);
+  check('batch 429 hard stops: finnhub never fetched, notRun counted',
+    s.hardStopped === true && s.hardStopId === 'groq'
+    && s.rateLimitedHardStop === 1 && s.total === 1
+    && s.requestedTotal === 2 && s.notRun === 1
+    && s.results[0].state === 'RATE_LIMITED_HARD_STOP'
+    && s.results[0].hardStop === true
+    && calls.map((c) => c.action).join(',') === 'groq.chat');
+}
+
 /* --- cross-registry plan lookup + registry untouched --- */
 check('live-test plan lookup resolves alpha alias; coinbase/uphold have none',
   M.gatewayLiveTestPlanFor('alpha-vantage')?.gatewayAction === 'alphavantage.quote'

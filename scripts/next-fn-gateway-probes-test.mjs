@@ -19,18 +19,21 @@ const idsIn = (state) => reg.filter((p) => p.recordedState === state)
   .map((p) => p.id).sort().join(',');
 
 check('validator clean', M.gatewayProbeRegistryProblems().length === 0);
-check('counts 14 = 3 key-stored + 6 recorded-live + 5 open',
+// Stale pins repaired Lane A 2026-12-26: alpha-vantage moved to
+// recorded-live (re-verified 2026-12-26) and openaq to key-stored
+// (stored 2026-12-24) in the registry; pins now match it exactly.
+check('counts 14 = 3 key-stored + 7 recorded-live + 4 open',
   M.GATEWAY_PROBE_COUNTS.total === 14
   && M.GATEWAY_PROBE_COUNTS.keyStoredNotConnected === 3
-  && M.GATEWAY_PROBE_COUNTS.recordedLiveNotRemeasured === 6
-  && M.GATEWAY_PROBE_COUNTS.notConnectedOpen === 5);
+  && M.GATEWAY_PROBE_COUNTS.recordedLiveNotRemeasured === 7
+  && M.GATEWAY_PROBE_COUNTS.notConnectedOpen === 4);
 check('KEY_STORED not-connected set exact',
   idsIn('KEY_STORED_NOT_CONNECTED')
-    === 'alpha-vantage,dexpaprika,lifi');
+    === 'dexpaprika,lifi,openaq');
 check('recorded-live not-remeasured set exact',
-  idsIn('RECORDED_LIVE_NOT_REMEASURED') === 'coingecko,coinmarketcap,finnhub,groq,nasa-firms,openweather');
+  idsIn('RECORDED_LIVE_NOT_REMEASURED') === 'alpha-vantage,coingecko,coinmarketcap,finnhub,groq,nasa-firms,openweather');
 check('not-connected/open set exact',
-  idsIn('NOT_CONNECTED_OPEN') === 'coinbase,openaq,serpapi,tailscale,uphold');
+  idsIn('NOT_CONNECTED_OPEN') === 'coinbase,serpapi,tailscale,uphold');
 check('no entry claims live or remeasured; execution DISABLED everywhere',
   reg.every((p) => p.liveClaim === false && p.remeasured === false
     && p.execution === 'DISABLED' && M.canExecuteGatewayProbe(p) === false));
@@ -75,6 +78,14 @@ check('ok without date/evidence/shape stays NOT_CONNECTED',
   && C({ ...good, shapeMatched: undefined }).state === 'NOT_CONNECTED');
 check('fallback source answering stays NOT_CONNECTED',
   C({ ...good, sourceMatches: false }).state === 'NOT_CONNECTED');
+check('429 -> RATE_LIMITED_HARD_STOP hardStop NEVER_AUTO, even on ok',
+  C({ ok: false, status: 429 }).state === 'RATE_LIMITED_HARD_STOP'
+  && C({ ok: false, status: 429 }).hardStop === true
+  && C({ ok: false, status: 429 }).retry === 'NEVER_AUTO'
+  && C({ ...good, status: 429 }).state === 'RATE_LIMITED_HARD_STOP'
+  && C({ ok: false, code: 'RATE_LIMITED' }).state === 'RATE_LIMITED_HARD_STOP'
+  && C({ ok: false, code: 'QUOTA' }).state === 'RATE_LIMITED_HARD_STOP'
+  && C(good).hardStop === false);
 check('classifier never returns LIVE for any input shape',
   [good, { ok: true }, { ok: false, status: 503 }, {}]
     .every((r) => C(r).live === false && C(r).state !== 'LIVE'));

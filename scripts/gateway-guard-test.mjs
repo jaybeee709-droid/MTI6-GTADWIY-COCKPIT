@@ -298,3 +298,34 @@ test("hardening: dispatcher malformed envelope + provider truth", async () => {
   for (const row of Object.values(st.data.providerTruth))
     assert.equal(row.connection, "NOT_CONNECTED", "status probes nothing upstream");
 });
+
+test("Lane A 2026-12-26: burn budgets sovereign/bots/rpc/paper + get-next legs", () => {
+  const want = { "sovereign.prices": "sovereign", "bots.tick": "botsTick",
+    "rpc.federation": "rpcFederation", "paper.arenaStart": "paperArena",
+    "eia.prices": "eia", "ridb.facilities": "ridb", "congress.bills": "congress",
+    "courtlistener.search": "courtlistener", "usda.counts": "usda",
+    "census.population": "census" };
+  for (const [action, provider] of Object.entries(want)) {
+    assert.equal(ACTION_PROVIDER[action], provider, action);
+    assert.ok(PROVIDER_BUDGETS[provider].perDay > 0, provider);
+    assert.ok(PROVIDER_BUDGETS[provider].perMinute > 0, provider);
+    assert.equal(PROVIDER_BUDGETS[provider].providerCap, null, provider); // UNMEASURED
+  }
+  // Every mapped provider now carries a budget (no circuit no-ops).
+  for (const p of new Set(Object.values(ACTION_PROVIDER)))
+    assert.ok(PROVIDER_BUDGETS[p], "budget for " + p);
+  // Observe caveat: budgets deny NOTHING in observe, even past cap.
+  const s = createMemoryStore(); let last;
+  for (let i = 0; i < 150; i++)
+    last = decide({ ...base, action: "sovereign.prices", mode: "observe", store: s });
+  assert.equal(last.allowed, true);
+  assert.match(last.decision, /OBSERVE_WOULD_DENY/);
+  assert.equal(last.provider, "sovereign");
+  // 429 circuit arms for the new providers (was a no-op).
+  const s2 = createMemoryStore();
+  noteUpstream429(s2, "sovereign", 60, now);
+  assert.equal(s2.circuitUntil("sovereign"), now + 60000);
+  const ro = decide({ ...base, action: "sovereign.prices", mode: "observe", store: s2 });
+  assert.equal(ro.allowed, true);
+  assert.match(ro.decision, /OBSERVE_WOULD_DENY:DENY_PROVIDER_CIRCUIT_OPEN/);
+});

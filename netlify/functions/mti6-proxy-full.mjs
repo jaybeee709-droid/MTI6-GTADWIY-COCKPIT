@@ -302,6 +302,7 @@ export async function runFailoverProof(chain, legFns, { now = Date.now() } = {})
   for (const leg of chain) {
     const fn = legFns[leg];
     if (!fn) { attempts.push({ leg, result: "NOT_CONFIGURED" }); continue; }
+    let kind = null;
     try {
       const r = await fn();
       if (r && r.ok) {
@@ -309,15 +310,39 @@ export async function runFailoverProof(chain, legFns, { now = Date.now() } = {})
         return { passed: true, servedBy: leg, terminal: r.stale ? "STALE" : "OK",
           attempts, provenAt: new Date(now).toISOString() };
       }
-      attempts.push({ leg, result: (r && r.kind) || "UPSTREAM_ERROR" });
-    } catch (e) { attempts.push({ leg, result: (e && e.kind) || "TIMEOUT" }); }
+      kind = (r && r.kind) || "UPSTREAM_ERROR";
+    } catch (e) { kind = (e && e.kind) || "TIMEOUT"; }
+    attempts.push({ leg, result: kind });
+    // 429 HARD STOP (Lane A 2026-12-26): no later UPSTREAM leg is
+    // called after RATE_LIMITED. A labelled stale-cache leg
+    // (zero burn) may still serve; otherwise terminal is
+    // RATE_LIMITED_HARD_STOP, never a rotated live answer.
+    if (kind === "RATE_LIMITED") {
+      const staleLeg = chain.slice(chain.indexOf(leg) + 1)
+        .find((l) => l === "stale-cache" && legFns[l]);
+      if (staleLeg) {
+        try {
+          const r = await legFns[staleLeg]();
+          if (r && r.ok) {
+            attempts.push({ leg: staleLeg, result: "STALE" });
+            return { passed: true, servedBy: staleLeg, terminal: "STALE",
+              hardStop: true, attempts, provenAt: new Date(now).toISOString() };
+          }
+        } catch { /* stale unavailable: hard-stop terminal below */ }
+        attempts.push({ leg: staleLeg, result: "NO_DATA" });
+      }
+      return { passed: true, servedBy: null, terminal: "RATE_LIMITED_HARD_STOP",
+        hardStop: true, attempts, provenAt: new Date(now).toISOString() };
+    }
   }
   return { passed: true, servedBy: null, terminal: "NO_DATA", attempts,
     provenAt: new Date(now).toISOString() };
 }
 
-/** Matrix proof: 429, 5xx and timeout on leg 1 must each reach a
- *  later leg or labelled STALE/NO_DATA. All-fail must end NO_DATA. */
+/** Matrix proof: 5xx/timeout on leg 1 must reach a later leg or
+ *  labelled STALE/NO_DATA; 429 on leg 1 must HARD STOP (no later
+ *  upstream leg; stale-cache or RATE_LIMITED_HARD_STOP only).
+ *  All-fail (5xx) must end NO_DATA. */
 export async function proveFailoverMatrix(chain, { now = Date.now() } = {}) {
   if (!Array.isArray(chain) || chain.length < 2)
     return { passed: false, reason: "NO_FAILOVER_SINGLE_LEG", scenarios: [], provenAt: null };
@@ -326,7 +351,12 @@ export async function proveFailoverMatrix(chain, { now = Date.now() } = {}) {
     const fns = { [chain[0]]: async () => ({ ok: false, kind }),
       [chain[1]]: async () => ({ ok: true }) };
     const r = await runFailoverProof(chain, fns, { now });
-    scenarios.push({ kind, ...r, passed: r.servedBy === chain[1] });
+    const passed = kind === "RATE_LIMITED"
+      ? r.hardStop === true && r.servedBy !== chain[1]
+        && (r.terminal === "RATE_LIMITED_HARD_STOP" || r.terminal === "STALE")
+        && !r.attempts.some((a) => a.leg === chain[1] && chain[1] !== "stale-cache")
+      : r.servedBy === chain[1];
+    scenarios.push({ kind, ...r, passed });
   }
   const allFail = {}; for (const leg of chain) allFail[leg] = async () => ({ ok: false, kind: "UPSTREAM_5XX" });
   const tail = await runFailoverProof(chain, allFail, { now });

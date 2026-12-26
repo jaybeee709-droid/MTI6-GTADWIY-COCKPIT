@@ -10,6 +10,7 @@
  * validator catching tampered seams. */
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { loadBundled, makeChecks, WORKTREE } from './workforce-test-helpers.mjs';
 
 const S = await loadBundled(
@@ -139,4 +140,21 @@ check('existing proxy action names present (transit.* + geo.geocode NOT_CONFIGUR
   && proxyPipelines.includes('geo.geocode')
   && proxyPipelines.includes('NOT_CONFIGURED'));
 
+
+// Geo 429 HARD STOP (Lane A 2026-12-26): Geoapify 429 -> LocationIQ never called.
+{
+  const { handleGeocode } = await import(
+    pathToFileURL(path.join(WORKTREE, 'netlify/functions/mti6-proxy-pipelines.mjs')).href);
+  const calls = [];
+  const res = await handleGeocode({ q: 'Albany' },
+    { geoapify: 'g-test', locationiq: 'l-test' },
+    { fetchImpl: async (url) => { calls.push(url);
+        return { ok: false, status: 429, headers: { get: () => '45' },
+          json: async () => ({}) }; } });
+  const body = await res.json();
+  check('geoapify 429 hard stop RATE_LIMITED, locationiq not called',
+    res.status === 429 && body.error.code === 'RATE_LIMITED'
+    && body.error.hardStop === true && calls.length === 1
+    && calls[0].includes('geoapify'));
+}
 report();
