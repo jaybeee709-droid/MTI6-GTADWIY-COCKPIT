@@ -416,7 +416,7 @@ check('all 8 seams gatewayWired, honest dated states, execution DISABLED',
     && s.execution === 'DISABLED'
     && (s.state !== 'LIVE_VERIFIED'
       || (s.healthState === 'MEASURED_OK' && s.verificationState === 'VERIFIED'
-        && s.measuredDate === '2026-12-18'))
+        && ['2026-12-18', '2026-12-26'].includes(s.measuredDate)))
     && (s.state === 'LIVE_VERIFIED' || S.gatewayReadState(s) === 'NO_DATA')));
 check('seam gateway methods match dispatched gateway actions',
   S.FREE_API_GATEWAY_SEAMS.every((s) => proxy.includes(`"${s.gatewayMethod}"`)));

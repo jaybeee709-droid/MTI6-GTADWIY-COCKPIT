@@ -15,10 +15,10 @@
  *     -> KEY_STORED (not connected, not
  *     tested). This supersedes Cesium/Guardian NOT_CONNECTED
  *     in the master registry; DexPaprika was already KEY_STORED.
- *  2. Master registry / probe registry recorded states
- *     (Alpha Vantage and LI.FI KEY_STORED there supersede the
- *     older gateway-live-tests labels; no live claim is kept
- *     for Alpha Vantage).
+ *  2. Dec 26 gateway re-verification: CoinGecko, Groq,
+ *     OpenWeather, Finnhub, Alpha Vantage and NASA FIRMS answered
+ *     through the gateway with stored keys. That is a dated
+ *     recorded measurement, not a current live claim.
  *  3. gateway-live-tests.ts dated 2026-12-16/18 measurements
  *     for legs the master does not name (keyless feeds etc.).
  * RECORDED_LIVE means a dated measurement is on record and was
@@ -37,7 +37,8 @@ import {
 } from './gateway-action-census.ts';
 
 export const HOOKUP_STATUSES = [
-  'KEY_STORED', 'CONFIGURED_UNTESTED', 'RECORDED_LIVE', 'NOT_CONNECTED',
+  'KEY_STORED', 'CONFIGURED_UNTESTED', 'RECORDED_LIVE',
+  'LOCAL_ONLY', 'NOT_CONNECTED',
 ] as const;
 export type HookupStatus = (typeof HOOKUP_STATUSES)[number];
 
@@ -73,7 +74,8 @@ const REC = 'RECORDED_LIVE' as const;
 const KEY = 'KEY_STORED' as const;
 const CFG = 'CONFIGURED_UNTESTED' as const;
 const NC = 'NOT_CONNECTED' as const;
-const REC_BASIS = 'Dated measurement on record (2026-12-16/18 gateway records), not remeasured here; no current live claim.';
+const REC_BASIS = 'Dated measurement on record (2026-12-16/18 gateway records; six legs re-verified 2026-12-26), not remeasured here; no current live claim.';
+const REC_2026_12_26_BASIS = 'Dated gateway measurement re-verified 2026-12-26 with the stored key; not remeasured here and no current live claim.';
 const KEY_BASIS = 'Key stored per record; KEY_STORED is not connected and not connection-tested.';
 
 /* ---- classification per gateway census family ---- */
@@ -94,7 +96,7 @@ const FAMILY_CLS: Record<string, Cls> = {
   star: C('HTTPS', 'HTTPS inference via gateway (OpenRouter primary config)', 'Anthropic/Gemini fallback legs, then local STAR fallback', CFG,
     'STAR/OpenRouter and Gemini configured-untested on record; Anthropic keys lapsed 2026-12-18 by owner ruling, no replacement.',
     'Probe each leg separately and name the answering source; STAR routing needs its own owner authorization.'),
-  market: C('HTTPS', 'HTTPS REST via gateway (CoinGecko)', 'Sovereign price chain, then labelled stale cache, then NO_DATA', REC, REC_BASIS,
+  market: C('HTTPS', 'HTTPS REST via gateway (CoinGecko)', 'Sovereign price chain, then labelled stale cache, then NO_DATA', REC, REC_2026_12_26_BASIS,
     'Re-measure market.prices; shares the CoinGecko key with crypto.*.'),
   geo: C('HTTPS', 'HTTPS REST via gateway (Geoapify primary)', 'LocationIQ leg (token validity unverified, earlier token revoked) then NO_DATA', REC, REC_BASIS,
     'Dated geo.geocode probe naming which chain leg answered; never reuse a revoked LocationIQ token.'),
@@ -107,7 +109,7 @@ const FAMILY_CLS: Record<string, Cls> = {
     'Re-measure disasters.gdacs with a dated probe.'),
   streams: C('HTTPS', 'HTTPS REST via gateway (Twitch)', 'NO_DATA when unmeasured', REC, REC_BASIS,
     'Re-measure streams.twitch with a dated probe.'),
-  crypto: C('HTTPS', 'HTTPS REST via gateway (CoinGecko)', 'Sovereign price chain, then NO_DATA; observation only', REC, REC_BASIS,
+  crypto: C('HTTPS', 'HTTPS REST via gateway (CoinGecko)', 'Sovereign price chain, then NO_DATA; observation only', REC, REC_2026_12_26_BASIS,
     'Re-measure crypto.simplePrice; watch free Demo limit change; no trading.'),
   appLock: C('LOCAL', 'Server-side owner lock check via gateway action', 'Locked state; never bypassed', CFG,
     'Lock handler wired; only the configured-boolean status surface is safe to probe.',
@@ -135,22 +137,22 @@ const FAMILY_CLS: Record<string, Cls> = {
     'Not connected on record; keyless public tier exists but no keyless fallback is wired.',
     'Owner signup/key placement by env NAME, then dated relay.quote probe; quote only.'),
   openaq: C('HTTPS', 'HTTPS REST via gateway', 'NO_DATA when unmeasured', KEY,
-    'Not connected on record; password reset / fresh free key still open.',
-    'Fresh free key by owner flow, env NAME only, then dated openaq.locations probe.'),
-  nasa: C('HTTPS', 'HTTPS REST via gateway (NASA FIRMS)', 'NO_DATA when unmeasured', REC, REC_BASIS,
+    'Owner update 2026-12-24: OpenAQ key stored in Netlify. KEY_STORED is not connected and not connection-tested.',
+    'Dated openaq.locations probe after redeploy; do not paste a second copy in the app box.'),
+  nasa: C('HTTPS', 'HTTPS REST via gateway (NASA FIRMS)', 'NO_DATA when unmeasured', REC, REC_2026_12_26_BASIS,
     'Re-measure nasa.firmsArea with a dated probe.'),
-  groq: C('HTTPS', 'HTTPS inference via gateway', 'Local STAR fallback; provider output labelled as such', REC, REC_BASIS,
+  groq: C('HTTPS', 'HTTPS inference via gateway', 'Local STAR fallback; provider output labelled as such', REC, REC_2026_12_26_BASIS,
     'Re-measure groq.chat; STAR routing still needs its own owner authorization.'),
-  openweather: C('HTTPS', 'HTTPS REST via gateway (free current weather only)', 'NO_DATA; weather is never invented', REC, REC_BASIS,
+  openweather: C('HTTPS', 'HTTPS REST via gateway (free current weather only)', 'NO_DATA; weather is never invented', REC, REC_2026_12_26_BASIS,
     'Re-measure openweather.current with a dated probe; never One Call.'),
   dexpaprika: C('HTTPS', 'HTTPS REST via gateway (DEX pools/tokens observation)', 'None wired, even though a keyless tier exists', KEY,
     'Owner update 2026-12-24: key now stored. KEY_STORED is not connected and not connection-tested.',
     'Verify env NAME presence in Netlify, then dated dexpaprika.token probe with matched shape.'),
-  alphavantage: C('HTTPS', 'HTTPS REST via gateway (stocks/FX observation)', 'NO_DATA; small free quota (25/day per code notes)', KEY,
-    'KEY_STORED per master/probe registry, superseding the older gateway-live-tests live label; not connected.',
-    'Dated alphavantage.quote probe, sparingly; confirm canonical env NAME leg answered.'),
+  alphavantage: C('HTTPS', 'HTTPS REST via gateway (stocks/FX observation)', 'NO_DATA; small free quota (25/day per code notes)', REC,
+    REC_2026_12_26_BASIS,
+    'Re-measure alphavantage.quote sparingly; confirm canonical env NAME leg answered.'),
   finnhub: C('HTTPS', 'HTTPS REST quote via gateway; WSS snapshot via separate relay service', 'REST quote leg; WS relay leg stays NOT_CONNECTED until a snapshot is measured', REC,
-    'finnhub.quote recorded live 2026-12-18, not remeasured; finnhub.wsSnapshot relay leg unmeasured.',
+    'finnhub.quote re-verified through gateway 2026-12-26, not remeasured here; finnhub.wsSnapshot relay leg unmeasured.',
     'Re-measure finnhub.quote; deploy relay + env NAMEs, then dated wsSnapshot measurement.'),
   serpapi: C('HTTPS', 'HTTPS REST via gateway (search-results observation)', 'NO_DATA; guard budget 0 (parked)', NC,
     'Not connected; owner phone verification open and guard budget parked until owner ruling.',
@@ -179,8 +181,8 @@ const FAMILY_CLS: Record<string, Cls> = {
     'Not connected until the key NAME is placed and one genuine dated call succeeds; submits an upstream job, not a pure read.',
     'Place key by env NAME, then one owner-approved dated transcription job test.'),
   mapbox: C('HTTPS', 'HTTPS temporary geocoding via gateway (public token)', 'OSM/geocode chain legs, then NO_DATA', KEY,
-    'Not connected until env presence plus one genuine dated call; temporary/no-store only.',
-    'Place public token by env NAME, then dated mapbox.geocodeTemporary probe.'),
+    'Owner update 2026-12-24: Mapbox public token stored in Netlify. KEY_STORED is not connected and not connection-tested; temporary/no-store only.',
+    'Dated mapbox.geocodeTemporary probe after redeploy; confirm the gateway reads the stored public-token NAME.'),
   nvidia: C('HTTPS', 'HTTPS inference via gateway (prototype chat)', 'Local STAR fallback', NC,
     'Not connected until env presence plus one genuine dated call; prototype only.',
     'Place key by env NAME, then dated nvidia.chat probe; STAR routing needs separate authorization.'),
@@ -197,8 +199,8 @@ const FAMILY_CLS: Record<string, Cls> = {
     'Ledger handler wired; arenaStart/arenaTick write, so they are not read probes.',
     'Probe paper.arenaStatus only.'),
   memory: C('LOCAL', 'Cloud memory over Netlify Blobs via gateway', 'Local storage fallback, labelled session-only when applicable', CFG,
-    'Handler wired; only family missing from guard ACTION_TIERS (untiered gap).',
-    'Probe memory.status/load only; tier the family in the guard before widening writes.'),
+    'Handler wired and guard-tiered Dec 26 (status=status; load/save/clear=owner); no dated measured round-trip claimed here.',
+    'Probe memory.status/load only; save/clear stay owner-tier writes.'),
   guardian: C('HTTPS', 'HTTPS REST via gateway (guardian.search)', 'Other news legs, then NO_DATA headlines', KEY,
     'Owner update 2026-12-24: Guardian key stored in Netlify and gateway leg wired; KEY_STORED is not connection-tested.',
     'Dated guardian.search probe after redeploy; measured headlines only.'),
@@ -274,10 +276,10 @@ const MASTER_FOLD: Record<string, string> = {
 /* Owner 2026-12-24 key-stored update + recorded overrides for
  * master rows that stand as their own matrix row. */
 const MASTER_OVERRIDE: Record<string, Partial<Cls>> = {
-  'maps.cesium': { status: KEY, basis: 'Owner update 2026-12-24: Cesium ion token now stored. KEY_STORED is not connected and not connection-tested (supersedes master NOT_CONNECTED / verification-expired record).',
+  'maps.cesium': { status: KEY, basis: 'Owner update 2026-12-24: Cesium ion token stored. KEY_STORED is not connected and not connection-tested.',
     fallback: '2D World Map / OSM base layer; 3D layer shows NO_DATA until measured',
     nextTest: 'Dated measured ULTRA 3D tiles load in Deploy Preview via cesium.token hand-off; production token/restriction is a separate owner step.' },
-  'data.guardian': { status: KEY, basis: 'Owner update 2026-12-24: Guardian key now stored. KEY_STORED is not connected and not connection-tested (supersedes master NOT_CONNECTED record).',
+  'data.guardian': { status: KEY, basis: 'Owner update 2026-12-24: Guardian key stored. KEY_STORED is not connected and not connection-tested.',
     fallback: 'Other news legs, then NO_DATA headlines',
     nextTest: 'Verify MTI6_GUARDIAN_API_KEY presence by NAME in Netlify, wire/confirm gateway leg, then dated headlines probe.' },
   'socket.socketio-mqtt-grpc': { transport: 'SOCKET' },
@@ -297,7 +299,7 @@ const FAMILY_TRANSPORT: Record<string, HookupTransport> = {
 function masterStatus(s: string): { status: HookupStatus; basis: string } {
   if (s === 'RECORDED_LIVE_NOT_REMEASURED') return { status: REC, basis: REC_BASIS };
   if (s === 'KEY_STORED') return { status: KEY, basis: KEY_BASIS };
-  if (s === 'LOCAL_ONLY') return { status: NC, basis: 'LOCAL_ONLY in master registry: on-device mechanism only, no remote leg claimed, so not connected to any provider.' };
+  if (s === 'LOCAL_ONLY') return { status: 'LOCAL_ONLY', basis: 'LOCAL_ONLY in master registry: on-device mechanism only, no remote provider leg claimed.' };
   return { status: NC, basis: 'NOT_CONNECTED in master registry: seam/candidate may exist, no measured connection claimed.' };
 }
 

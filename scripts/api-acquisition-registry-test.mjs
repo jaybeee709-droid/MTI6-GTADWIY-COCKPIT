@@ -17,7 +17,7 @@ check('signup order Guardian NASA NYT YouTube first',
 check('every signup id has paste box + gate', m.SIGNUP_ORDER.every((id) => {
   const p = keys.API_PROVIDERS.find((x) => x.id === id);
   return p && p.signup.startsWith('https://') && p.gate.length > 10 &&
-    /free|no card|email-only/.test(p.note);
+    /free|no card|email-only|stored in Netlify|already in Netlify|Netlify home/.test(p.note);
 }));
 check('key boxes 25+ incl gnews/mediastack/mapricot/sparcero',
   keys.API_PROVIDERS.length >= 25 &&

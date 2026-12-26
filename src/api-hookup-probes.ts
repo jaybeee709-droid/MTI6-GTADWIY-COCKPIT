@@ -48,6 +48,7 @@ export type ApiHookupRecordedState =
   | 'VALIDITY_UNVERIFIED'
   | 'NOT_CONNECTED'
   | 'CONFLICTING_RECORDS_NOT_REMEASURED'
+  | 'KEY_STORED_NOT_CONNECTED'
   | 'UNKNOWN_NOT_REMEASURED';
 
 export type ShapeKind =
@@ -198,28 +199,28 @@ export const API_HOOKUP_PROBES: ApiHookupProbe[] = [
     quotaCaution: 'One call fans out; narrowest tier only, cached 60s.',
     note: 'UNREACHABLE rows are UNKNOWN, never zero.' }),
 
-  /* ---- conflicting records: named, not resolved here ---- */
+  /* ---- reconciled Dec 26 records ---- */
   P({ id: 'alpha-vantage', provider: 'Alpha Vantage', action: 'alphavantage.quote',
-    access: 'QUOTE_ONLY', recordedState: 'CONFLICTING_RECORDS_NOT_REMEASURED',
+    access: 'QUOTE_ONLY', recordedState: 'RECORDED_LIVE_NOT_REMEASURED',
     payload: { symbol: 'IBM' }, expectedSource: 'alphavantage', stateEquals: 'QUOTE',
     shape: [S('symbol', 'nonEmptyString'), S('price', 'positiveNumber')],
     quotaCaution: 'Free key 25 requests/day recorded — probe budget is precious; one symbol.',
-    note: 'gateway-live-tests records LIVE 2026-12-18; next-fn registry records KEY_STORED not connected. Only a fresh measured probe settles it. DELAYED/EOD-leaning, never tick-LIVE.' }),
+    note: 'Re-verified through gateway 2026-12-26 with stored key; not remeasured here. DELAYED/EOD-leaning, never tick-LIVE.' }),
   P({ id: 'dexpaprika', provider: 'DexPaprika', action: 'dexpaprika.token',
-    access: 'QUOTE_ONLY', recordedState: 'CONFLICTING_RECORDS_NOT_REMEASURED',
+    access: 'QUOTE_ONLY', recordedState: 'KEY_STORED_NOT_CONNECTED',
     payload: { network: 'solana', tokenAddress: 'So11111111111111111111111111111111111111112' },
     expectedSource: 'dexpaprika', stateEquals: 'QUOTE',
     shape: [S('priceUsd', 'positiveNumber')],
     quotaCaution: 'Free tiers recorded non-commercial; observation only.',
-    note: 'gateway-live-tests records NOT_CONNECTED 2026-12-18; next-fn registry records KEY_STORED. NOT_CONFIGURED would settle it as unplaced; a shape-matched ok settles it as tested. Public SOL mint only.' }),
+    note: 'Key stored 2026-12-24, not connected. NOT_CONFIGURED would settle placement; a shape-matched ok settles it as tested. Public SOL mint only.' }),
   P({ id: 'lifi', provider: 'LI.FI', action: 'lifi.quote',
-    access: 'QUOTE_ONLY', recordedState: 'CONFLICTING_RECORDS_NOT_REMEASURED',
+    access: 'QUOTE_ONLY', recordedState: 'KEY_STORED_NOT_CONNECTED',
     payload: null,
     callerInput: 'public pricing address + from/to chain/token/amount (smallest unit); no recipient/refund fields, ever',
     expectedSource: 'lifi', stateEquals: 'QUOTE',
     shape: [S('toAmount', 'digitString')],
     quotaCaution: 'Quote observation only; a 502 is UPSTREAM_ERROR, never a quote.',
-    note: 'Recorded key presence true with quote 502 twice (2026-12-18) vs KEY_STORED in next-fn registry. Never execute or bridge a route.' }),
+    note: 'Key stored, not connected; quote returned 502 twice on 2026-12-18. Never execute or bridge a route.' }),
 
   /* ---- configured / validity-unverified, keyed leg unproven ---- */
   P({ id: 'helius', provider: 'Helius', action: 'solana.networkStatus',
@@ -266,11 +267,11 @@ export const API_HOOKUP_PROBES: ApiHookupProbe[] = [
 
   /* ---- not connected / open, gateway leg wired ---- */
   P({ id: 'openaq', provider: 'OpenAQ', action: 'openaq.locations',
-    access: 'READ_ONLY', recordedState: 'NOT_CONNECTED',
+    access: 'READ_ONLY', recordedState: 'KEY_STORED_NOT_CONNECTED',
     payload: { ...NYC, radiusM: 1000, limit: 1 }, expectedSource: 'openaq',
     shape: [S('locations', 'array')],
     quotaCaution: 'Free key 60/min, 2000/hour recorded once verified.',
-    note: 'Until key placed the honest answer is NOT_CONFIGURED.' }),
+    note: 'Key stored in Netlify 2026-12-24, not connected; dated locations probe after redeploy. Do not paste a second app-box copy.' }),
   P({ id: 'serpapi', provider: 'SerpApi', action: 'serpapi.search',
     access: 'READ_ONLY', recordedState: 'NOT_CONNECTED',
     payload: { q: 'MTI6', num: 1 }, expectedSource: 'serpapi', stateEquals: 'RESULTS',
@@ -325,11 +326,11 @@ export const API_HOOKUP_PROBES: ApiHookupProbe[] = [
     quotaCaution: 'OSM usage policy: single small query, no bulk.',
     note: 'Keyless fallback geocoder.' }),
   P({ id: 'mapbox', provider: 'Mapbox geocode', action: 'mapbox.geocodeTemporary',
-    access: 'READ_ONLY', recordedState: 'UNKNOWN_NOT_REMEASURED',
+    access: 'READ_ONLY', recordedState: 'KEY_STORED_NOT_CONNECTED',
     payload: { q: 'New York' }, expectedSource: 'mapbox', stateEquals: 'TEMPORARY_RESULT',
     shape: [S('features', 'array')],
     quotaCaution: 'Temporary geocoding only; results must not be stored.',
-    note: 'NOT_CONFIGURED is the honest answer until a token is placed.' }),
+    note: 'Public token stored in Netlify 2026-12-24, not connected; dated temporary-geocode probe after redeploy.' }),
   P({ id: 'nvidia', provider: 'NVIDIA chat', action: 'nvidia.chat',
     access: 'READ_ONLY', recordedState: 'UNKNOWN_NOT_REMEASURED',
     payload: { messages: [{ role: 'user', content: 'Reply with OK' }] },
@@ -356,19 +357,19 @@ export const API_HOOKUP_PROBES: ApiHookupProbe[] = [
 
   /* ---- status-only: no verified gateway action, none invented ---- */
   P({ id: 'guardian', provider: 'Guardian news', action: 'guardian.search',
-    access: 'READ_ONLY', recordedState: 'UNKNOWN_NOT_REMEASURED',
+    access: 'READ_ONLY', recordedState: 'KEY_STORED_NOT_CONNECTED',
     payload: { pageSize: 1 }, expectedSource: 'guardian',
     shape: [S('results', 'array')],
     quotaCaution: 'Free developer tier; one smallest headlines read.',
     note: 'Key stored 2026-12-24 and gateway leg wired; not connection-tested until dated measured probe after redeploy.' }),
   P({ id: 'edenai', provider: 'Eden AI', action: 'edenai.models',
-    access: 'READ_ONLY', recordedState: 'UNKNOWN_NOT_REMEASURED',
+    access: 'READ_ONLY', recordedState: 'KEY_STORED_NOT_CONNECTED',
     payload: { limit: 3 }, expectedSource: 'edenai',
     shape: [S('models', 'array')],
     quotaCaution: 'Catalog read only; no inference, no credits spent.',
     note: 'Key stored 2026-12-24. Catalog may answer keyless, so a measured catalog is NOT key proof and never CONNECTION_TESTED for the key.' }),
   P({ id: 'ollama', provider: 'Ollama Cloud', action: 'ollama.models',
-    access: 'READ_ONLY', recordedState: 'UNKNOWN_NOT_REMEASURED',
+    access: 'READ_ONLY', recordedState: 'KEY_STORED_NOT_CONNECTED',
     payload: { limit: 3 }, expectedSource: 'ollama',
     shape: [S('models', 'array')],
     quotaCaution: 'Model-list read only; no inference, no credits spent.',
@@ -410,7 +411,7 @@ export const API_HOOKUP_PROBES: ApiHookupProbe[] = [
     quotaCaution: 'Free key; one series metadata read; 429 hard stop.',
     note: 'Dec 26 leg wired, paste box ready, no key yet. NOT_CONNECTED until dated measured probe.' }),
   P({ id: 'cesium', provider: 'Cesium ion', action: null,
-    access: 'STATUS_ONLY', recordedState: 'NOT_CONNECTED',
+    access: 'STATUS_ONLY', recordedState: 'KEY_STORED_NOT_CONNECTED',
     payload: null, shape: [],
     quotaCaution: 'No probe exists; tile quota untouched.',
     note: 'Token stored 2026-12-24 (preview-URL-restricted); cesium.status presence-only, cesium.token owner+preview hand-off wired 2026-12-26 — neither is a probe or CONNECTION_TESTED; dated preview ULTRA tiles load required.' }),
@@ -450,6 +451,8 @@ export const API_HOOKUP_COUNTS = {
     .filter((p) => p.action !== null && p.payload === null).length,
   conflictingRecords: API_HOOKUP_PROBES
     .filter((p) => p.recordedState === 'CONFLICTING_RECORDS_NOT_REMEASURED').length,
+  keyStoredNotConnected: API_HOOKUP_PROBES
+    .filter((p) => p.recordedState === 'KEY_STORED_NOT_CONNECTED').length,
 } as const;
 
 export function apiHookupProbeById(id: string): ApiHookupProbe | null {

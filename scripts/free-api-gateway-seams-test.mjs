@@ -37,12 +37,13 @@ check('8 gateway seams derived', seams.length === 8 && M.FREE_API_GATEWAY_COUNT 
 check('exact provider set Groq/OpenWeather/DexPaprika/AlphaVantage/Finnhub/SerpApi/LI.FI/OpenAQ',
   ['Groq', 'OpenWeather', 'DexPaprika', 'Alpha Vantage', 'Finnhub', 'SerpApi', 'LI.FI', 'OpenAQ']
     .every((p) => byProvider[p]));
-check('honest dated states: 3 LIVE_VERIFIED Dec 18, rest not promoted, DISABLED',
-  seams.filter((s) => s.state === 'LIVE_VERIFIED').length === 3
+check('honest dated states: 4 LIVE_VERIFIED (Alpha Dec 26), rest not promoted, DISABLED',
+  seams.filter((s) => s.state === 'LIVE_VERIFIED').length === 4
+  && byProvider['Alpha Vantage'].measuredDate === '2026-12-26'
   && seams.every((s) => s.execution === 'DISABLED'
     && (s.state !== 'LIVE_VERIFIED'
       || (s.healthState === 'MEASURED_OK' && s.verificationState === 'VERIFIED'
-        && s.measuredDate === '2026-12-18'))));
+        && ['2026-12-18', '2026-12-26'].includes(s.measuredDate)))));
 check('key states Dec 26: 7 KEY_STORED + SerpApi KEY_NOT_YET (phone)',
   seams.filter((s) => s.keyState === 'KEY_STORED').length === 7
   && byProvider.SerpApi.keyState === 'KEY_NOT_YET');

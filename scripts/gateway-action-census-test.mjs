@@ -38,12 +38,11 @@ check('every action sits in its named family',
 const guard = readFileSync(`${root}netlify/functions/mti6-proxy-guard.mjs`, 'utf8');
 const tiered = [...guard.match(/ACTION_TIERS = \{(.*?)\n\};/s)[1]
   .matchAll(/"([^"]+)":/g)].map((x) => x[1]);
-check('guard tiers 89; untiered gap is exactly memory.*',
-  tiered.length === 89
-  && listed.filter((a) => !tiered.includes(a)).sort().join()
-    === 'memory.clear,memory.load,memory.save,memory.status'
-  && byFamily.get('memory').guardCoverage === 'UNTIERED_GAP'
-  && census.filter((f) => f.guardCoverage === 'UNTIERED_GAP').length === 1);
+check('guard tiers cover all 93 actions incl memory.* (Dec 26)',
+  tiered.length === 93
+  && listed.every((a) => tiered.includes(a))
+  && byFamily.get('memory').guardCoverage === 'TIERED'
+  && census.filter((f) => f.guardCoverage === 'UNTIERED_GAP').length === 0);
 
 /* --- env NAMES only, each literal in functions code --- */
 const fnSource = readdirSync(`${root}netlify/functions`)

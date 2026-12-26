@@ -58,15 +58,15 @@ check('recorded-live set is exactly the dated-record legs',
   === ['gateway.cameras', 'gateway.cmc', 'gateway.crypto', 'gateway.disasters',
     'gateway.dns', 'gateway.finnhub', 'gateway.flights', 'gateway.fx',
     'gateway.geo', 'gateway.github', 'gateway.groq', 'gateway.market',
-    'gateway.nasa', 'gateway.openweather', 'gateway.rpc', 'gateway.solana',
+    'gateway.alphavantage', 'gateway.nasa', 'gateway.openweather', 'gateway.rpc', 'gateway.solana',
     'gateway.streams', 'gateway.transit'].sort().join(),
   rows.filter((r) => r.status === 'RECORDED_LIVE').map((r) => r.id).join(','));
 check('every RECORDED_LIVE basis says not remeasured; none claims live',
   rows.filter((r) => r.status === 'RECORDED_LIVE')
     .every((r) => /not remeasured|unmeasured/i.test(r.statusBasis) && r.liveClaim === false));
-check('KEY_STORED set: Alpha Vantage, LI.FI, DexPaprika, Cesium, Guardian, Mapbox, OpenAQ, Eden AI, Ollama',
+check('KEY_STORED set: LI.FI, DexPaprika, Cesium, Guardian, Mapbox, OpenAQ, Eden AI, Ollama (Alpha live Dec 26)',
   rows.filter((r) => r.status === 'KEY_STORED').map((r) => r.id).sort().join()
-  === 'gateway.alphavantage,gateway.cesium,gateway.dexpaprika,gateway.edenai,gateway.guardian,gateway.lifi,gateway.mapbox,gateway.ollama,gateway.openaq',
+  === 'gateway.cesium,gateway.dexpaprika,gateway.edenai,gateway.guardian,gateway.lifi,gateway.mapbox,gateway.ollama,gateway.openaq',
   rows.filter((r) => r.status === 'KEY_STORED').map((r) => r.id).join(','));
 check('open items stay NOT_CONNECTED (SerpApi/Coinbase/Uphold/Tailscale/Relay/browser)',
   ['gateway.serpapi', 'gateway.coinbase', 'orphan.uphold',

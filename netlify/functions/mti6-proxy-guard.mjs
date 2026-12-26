@@ -38,6 +38,8 @@ export const ACTION_TIERS = {
   "nyt.topStories": "keyed", "openchargemap.poi": "keyed", "nrel.stations": "keyed",
   "nps.parks": "keyed", "gnews.topHeadlines": "keyed", "fred.series": "keyed",
   "paper.arenaStatus": "status", "paper.arenaStart": "owner", "paper.arenaTick": "owner",
+  "memory.status": "status", "memory.load": "owner",
+  "memory.save": "owner", "memory.clear": "owner",
   "lifi.quote": "quote", "relay.quote": "quote", "solana.jupiterQuote": "quote",
   "alphavantage.quote": "keyed", "finnhub.quote": "keyed", "finnhub.wsSnapshot": "keyed", "openweather.current": "keyed",
   "cmc.keyInfo": "keyed", "cmc.quotesLatest": "keyed", "cmc.listingsLatest": "keyed",

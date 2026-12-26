@@ -22,13 +22,15 @@ check('counts derived and consistent',
   && M.API_HOOKUP_COUNTS.withAction + M.API_HOOKUP_COUNTS.statusOnly
     === probes.length
   && M.API_HOOKUP_COUNTS.needsCallerInput === 2
-  && M.API_HOOKUP_COUNTS.conflictingRecords === 3);
+  && M.API_HOOKUP_COUNTS.conflictingRecords === 0
+  && M.API_HOOKUP_COUNTS.keyStoredNotConnected === 8);
 check('guardian runnable, cesium presence status-only',
   byId.guardian.action === 'guardian.search' && byId.guardian.access === 'READ_ONLY'
   && byId.cesium.action === null && byId.cesium.access === 'STATUS_ONLY');
-check('alpha/dexpaprika/lifi conflicting records named, not resolved',
-  ['alpha-vantage', 'dexpaprika', 'lifi'].every(
-    (id) => byId[id].recordedState === 'CONFLICTING_RECORDS_NOT_REMEASURED'));
+check('alpha recorded-live Dec 26; dexpaprika/lifi key-stored not connected',
+  byId['alpha-vantage'].recordedState === 'RECORDED_LIVE_NOT_REMEASURED'
+  && ['dexpaprika', 'lifi', 'openaq', 'mapbox', 'guardian', 'edenai', 'ollama', 'cesium']
+    .every((id) => byId[id].recordedState === 'KEY_STORED_NOT_CONNECTED'));
 check('lifi quote-only, no default payload, caller input named',
   byId.lifi.access === 'QUOTE_ONLY' && byId.lifi.action === 'lifi.quote'
   && byId.lifi.payload === null && /public pricing address/.test(byId.lifi.callerInput)

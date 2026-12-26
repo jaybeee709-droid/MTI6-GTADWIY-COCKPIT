@@ -38,14 +38,15 @@ check('snapshot efa9b50 unpushed/unsaved, derived counts pinned',
   && M.ROADMAP_COUNTS.inProgress === 7 && M.ROADMAP_COUNTS.next === 5
   && M.ROADMAP_COUNTS.waitingOwner === 6 && M.ROADMAP_COUNTS.gated === 7
   && M.ROADMAP_COUNTS.planned === 3);
-check('free-signup queue: six IN_PROGRESS via secure cards, keys not in Netlify',
+check('free-signup queue Dec 26: 3 live, 2 key-stored, SerpApi phone-blocked',
   M.FREE_SIGNUP_PROGRESS.map((q) => q.provider).join(',')
     === 'Groq,OpenWeather,DexPaprika,Finnhub,SerpApi,OpenAQ'
-  && M.FREE_SIGNUP_PROGRESS.every((q) => q.state === 'IN_PROGRESS'
-    && q.via === 'SECURE_CARD' && q.keyInNetlify === false
-    && ['KEY_NOT_YET', 'VERIFICATION_PENDING'].includes(q.codeState))
+  && M.FREE_SIGNUP_PROGRESS.filter((q) => q.state === 'LIVE_VERIFIED').length === 3
+  && M.FREE_SIGNUP_PROGRESS.filter((q) => q.state === 'KEY_STORED'
+    && q.keyInNetlify === true).length === 2
+  && M.FREE_SIGNUP_PROGRESS.find((q) => q.provider === 'SerpApi').state === 'BLOCKED_PHONE'
   && items.find((i) => i.id === 'api.free-signup').state === 'IN_PROGRESS'
-  && /NOT yet in Netlify/.test(items.find((i) => i.id === 'api.free-signup').detail));
+  && /keys stored in Netlify/.test(items.find((i) => i.id === 'api.free-signup').detail));
 check('wallet API keys yes, seed/private never',
   M.WALLET_KEY_RULE.walletApiKeys === 'YES_DASHBOARD_TO_NETLIFY_SECRET_ONLY'
   && M.WALLET_KEY_RULE.seedPhrase === 'NEVER'
@@ -54,7 +55,7 @@ check('wallet API keys yes, seed/private never',
     items.find((i) => i.id === 'wal.api-keys').detail));
 check('next steps list present, ends gated, mentions 95 push-then-save',
   M.ROADMAP_NEXT_STEPS.length === 7
-  && /secure cards/.test(M.ROADMAP_NEXT_STEPS[0])
+  && /re-verified 2026-12-26/.test(M.ROADMAP_NEXT_STEPS[0])
   && /At 95%: push with Daniel tap, then save/.test(M.ROADMAP_NEXT_STEPS[5])
   && /Keep gated/.test(M.ROADMAP_NEXT_STEPS[6]));
 check('every phase has honest states only, gated never toggleable anywhere',

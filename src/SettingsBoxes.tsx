@@ -2,7 +2,7 @@ import React,{useState} from 'react';
 import {IonTokenField} from './IonTokenField';
 import {changePins,pinIsSet,pinOptional,setPinOptional,setupPins,validPin} from './yahawah-entry';
 import {QUALITY_MODES,loadQMode,saveQMode} from './cesium-yahawah';
-import {API_PROVIDERS,loadApiKey,saveApiKey,testApiProvider,validApiKey,type ApiProvider} from './api-keys';
+import {API_PROVIDERS,loadApiKey,loadApiTestProof,saveApiKey,saveApiTestProof,testApiProvider,validApiKey,type ApiProvider} from './api-keys';
 /* Needed settings boxes, big + one-tap (owner vision-first):
  * Cesium token · start PIN (optional, set/change here later) ·
  * API keys queue (owner tap, official links, no keys in chat) ·
@@ -14,14 +14,20 @@ const btn=(bg:string,bd:string):React.CSSProperties=>({minHeight:72,padding:'14p
 const inp:React.CSSProperties={minHeight:76,fontSize:30,textAlign:'center',letterSpacing:8,width:'min(92vw,420px)',
  borderRadius:16,border:'4px solid #00B7FF',background:'#101010',color:'#fff'};
 const API_QUEUE:[string,string,string][]=[
- ['511NY traffic','application already sent — check, do not re-apply','https://511ny.org/'],
- ['OpenAQ air','verification pending — no second account','https://openaq.org/']];
+ ['511NY traffic','application already sent — check, do not re-apply','https://511ny.org/']];
 const ApiKeyRow:React.FC<{p:ApiProvider}>=({p})=>{
- const [v,setV]=useState(''),[set,setSet]=useState(()=>!!loadApiKey(p.id)),[msg,setMsg]=useState('');
+ const [v,setV]=useState(''),[set,setSet]=useState(()=>!!loadApiKey(p.id)),[msg,setMsg]=useState(''),[proof,setProof]=useState(()=>loadApiTestProof(p.id));
  const small=(bg:string,bd:string)=>({...btn(bg,bd),minHeight:60,fontSize:19,padding:'10px 18px'});
  return(<div style={{display:'grid',gap:8,borderTop:'1px solid #333',paddingTop:10}}>
   <div style={{fontSize:20}}><a href={p.signup} target="_blank" rel="noreferrer"
-   style={{color:'#00B7FF'}}>{p.name}</a> · {set?'KEY SAVED':'NOT_CONNECTED'} · {p.note}<br/>{p.gate}</div>
+   style={{color:'#00B7FF'}}>{p.name}</a> · {p.home==='NETLIFY'
+     ?`NETLIFY HOME${p.netlifyState?` · ${p.netlifyState}`:' · NO KEY PLACED'}`
+     :proof?.status==='LIVE'?`✅ LIVE proven ${proof.date}`
+     :set?'KEY SAVED — NOT TESTED':'NOT_CONNECTED'} · {p.note}<br/>{p.gate}
+   {p.nextAction&&<><br/>Next: {p.nextAction}</>}</div>
+  {p.home==='NETLIFY'
+   ?<div style={{fontSize:19}}>🔒 No paste box here — one home per key, in Netlify.</div>
+   :<>
   <input aria-label={`${p.name} key`} type="password" autoComplete="off"
    placeholder="👉 PASTE KEY HERE" value={v} onChange={e=>setV(e.target.value)}
    style={{...inp,width:'100%',fontSize:20,letterSpacing:2}}/>
@@ -30,10 +36,10 @@ const ApiKeyRow:React.FC<{p:ApiProvider}>=({p})=>{
      if(!validApiKey(v,p.minLen)){setMsg('Key looks too short — paste the whole key');return;}
      saveApiKey(p.id,v);setV('');setSet(true);setMsg('✅ Saved on this device — tap TEST LIVE');}}>💾 SAVE KEY</button>
    <button type="button" style={small('#04263a','#00B7FF')} onClick={async()=>{
-     setMsg('Testing live…');setMsg((await testApiProvider(p.id)).line);}}>▶ TEST LIVE</button>
+     setMsg('Testing live…');const r=await testApiProvider(p.id);saveApiTestProof(p.id,r.status);setProof(loadApiTestProof(p.id));setMsg(r.line);}}>▶ TEST LIVE</button>
    {set&&<button type="button" style={small('#2e0a0a','#ff453a')} onClick={()=>{
      saveApiKey(p.id,'');setSet(false);setMsg('🗑️ Key removed');}}>🗑️ REMOVE</button>}
-  </div>
+  </div></>}
   {msg&&<div role="status" aria-live="polite" style={{fontSize:18}}>{msg}</div>}
  </div>);};
 const PinBox:React.FC=()=>{
@@ -80,7 +86,7 @@ export const SettingsBoxes:React.FC=()=>(
   <PinBox/>
   <section aria-label="API keys settings" style={box}>
    <strong style={{fontSize:26}}>🗝️ API keys — your tap, one by one</strong>
-   <div style={{fontSize:19}}>Guardian first, then NASA, NYT, YouTube, then the rest one by one. Email-only or stop — card/ID asked means it is over. Keys never in chat.</div>
+   <div style={{fontSize:19}}>Guardian first, then NASA, NYT, YouTube, then the rest one by one. Email-only or stop — card/ID/phone/human asked means skip to next. One home per key. Keys never in chat.</div>
    {API_QUEUE.map(([n,d,u])=>(<div key={n} style={{fontSize:20}}>
     <a href={u} target="_blank" rel="noreferrer" style={{color:'#00B7FF'}}>{n}</a>
     {' '}· NOT_CONNECTED · {d}</div>))}

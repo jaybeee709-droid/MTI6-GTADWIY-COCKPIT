@@ -4,10 +4,12 @@
  * code/GitHub), stored this device, removable, tap TEST LIVE real
  * fetch, NO_DATA on failure, never fake LIVE. EMAIL-ONLY OR STOP:
  * if a signup asks card/ID, it is over — mark SKIP, never queue. */
+export type ApiKeyHome='APP'|'NETLIFY'|'EITHER';
 export interface ApiProvider{id:string;name:string;signup:string;note:string;
+ home?:ApiKeyHome;netlifyState?:'KEY_STORED'|'LIVE_VERIFIED'|'NAME_RECORDED_UNTESTED'|null;nextAction?:string;
  gate:string;minLen?:number;headers?:(k:string)=>Record<string,string>;
  body?:string;url:(k:string)=>string;parse:(j:any)=>string;}
-const GATE='EMAIL-ONLY OR STOP — if it asks card/ID, it is over';
+const GATE='EMAIL-ONLY OR STOP — if it asks card/ID/phone/human check, skip to next';
 const titles=(a:any[],f:(x:any)=>string)=>a.map(f).filter(Boolean).slice(0,3).join(' · ');
 const anyJson=(j:any)=>j&&typeof j==='object'
  ?Object.keys(j).slice(0,4).join(', '):'';
@@ -17,9 +19,10 @@ const P=(id:string,name:string,signup:string,note:string,
  ({id,name,signup,note,gate:GATE,url,parse,...extra});
 export const API_PROVIDERS:ApiProvider[]=[
  P('guardian','Guardian news','https://open-platform.theguardian.com/',
-  'registered Dec 22, key created Dec 24 — paste + TEST LIVE first, free no card',
+  'key stored in Netlify Dec 24 — do not paste a second copy here',
   k=>`https://content.guardianapis.com/search?page-size=3&api-key=${encodeURIComponent(k)}`,
-  j=>titles(j?.response?.results??[],x=>x?.webTitle??'')),
+  j=>titles(j?.response?.results??[],x=>x?.webTitle??''),
+  {home:'NETLIFY',netlifyState:'KEY_STORED',nextAction:'Dated guardian.search gateway probe after redeploy'}),
  P('nasa','NASA api.nasa.gov','https://api.nasa.gov/','free key, no card',
   k=>`https://api.nasa.gov/planetary/apod?api_key=${encodeURIComponent(k)}`,
   j=>j?.title?`${j.title} (${j.date??''})`:''),
@@ -27,10 +30,10 @@ export const API_PROVIDERS:ApiProvider[]=[
   k=>`https://api.nytimes.com/svc/topstories/v2/home.json?api-key=${encodeURIComponent(k)}`,
   j=>titles(j?.results??[],x=>x?.title??'')),
  P('youtube','YouTube Data API','https://console.cloud.google.com/',
-  'free quota, no card — restrict key to this site',
+  'free quota, no card — Netlify home, restrict key to this site',
   k=>`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=3&q=world%20news&key=${encodeURIComponent(k)}`,
   j=>titles(j?.items??[],x=>x?.snippet?.title??''),
-  {gate:'GOOGLE ACCOUNT + CLOUD PROJECT — existing account tap, no card'}),
+  {gate:'GOOGLE ACCOUNT + CLOUD PROJECT — existing account tap, no card',home:'NETLIFY',netlifyState:null,nextAction:'Key belongs in Netlify by env NAME only; do not paste here'}),
  P('mapricot','Mapricot geocoding/places','https://mapricot.com/',
   'email-only free key, no card, 250k req/30 days',
   k=>`https://api.mapricot.com/geocode?q=Bronx&key=${encodeURIComponent(k)}`),
@@ -42,7 +45,7 @@ export const API_PROVIDERS:ApiProvider[]=[
   k=>`https://api.openchargemap.io/v3/poi/?output=json&maxresults=3&key=${encodeURIComponent(k)}`,
   j=>Array.isArray(j)&&j.length?`${j.length} charging points`:''),
  P('nrel','NREL/NLR energy+EV','https://developer.nlr.gov/signup/',
-  'free key, no card',
+  'free key, no card — app box first OR Netlify, one home only',
   k=>`https://developer.nrel.gov/api/alt-fuel-stations/v1.json?limit=3&api_key=${encodeURIComponent(k)}`,
   j=>j?.total_results!=null?`${j.total_results} stations`:''),
  P('geonames','GeoNames places username','https://www.geonames.org/login',
@@ -58,10 +61,10 @@ export const API_PROVIDERS:ApiProvider[]=[
   k=>`https://api.twelvedata.com/quote?symbol=SPY&apikey=${encodeURIComponent(k)}`,
   j=>j?.symbol?`${j.symbol} ${j.close??'NO_DATA'}`:''),
  P('coingecko','CoinGecko Demo','https://www.coingecko.com/en/api',
-  'free demo key, no card, ~10k calls/mo',
+  'key already in Netlify, re-verified Dec 26 — do not paste a second copy here',
   ()=>'https://api.coingecko.com/api/v3/ping',
   j=>j?.gecko_says??'',
-  {headers:k=>({'x-cg-demo-api-key':k})}),
+  {headers:k=>({'x-cg-demo-api-key':k}),home:'NETLIFY',netlifyState:'LIVE_VERIFIED',nextAction:'Re-measure through gateway before relying on it'}),
  P('transitland','Transitland transit','https://www.transit.land/',
   'free key, no card, non-commercial',
   k=>`https://transit.land/api/v2/rest/feeds?limit=3&apikey=${encodeURIComponent(k)}`,
@@ -96,20 +99,20 @@ export const API_PROVIDERS:ApiProvider[]=[
   j=>j?.response?.account?.firstname?'account live':'',
   {headers:k=>({'x-apisports-key':k})}),
  P('openaq','OpenAQ air quality','https://openaq.org/',
-  'free key, no card — verification pending, no second account',
+  'key stored in Netlify Dec 24 — do not paste a second copy here',
   ()=>'https://api.openaq.org/v3/locations?limit=3',
   j=>Array.isArray(j?.results)?`${j.results.length} stations`:'',
-  {headers:k=>({'X-API-Key':k})}),
+  {headers:k=>({'X-API-Key':k}),home:'NETLIFY',netlifyState:'KEY_STORED',nextAction:'Dated openaq.locations gateway probe after redeploy'}),
  P('helius','Helius Solana RPC','https://www.helius.dev/',
-  'free key, no card, dashboard signup only never CLI',
+  'Netlify home — dashboard signup only never CLI; do not paste here',
   k=>`https://mainnet.helius-rpc.com/?api-key=${encodeURIComponent(k)}`,
   j=>j?.result!=null?`slot ${j.result}`:'',
-  {body:JSON.stringify({jsonrpc:'2.0',id:1,method:'getSlot'})}),
+  {body:JSON.stringify({jsonrpc:'2.0',id:1,method:'getSlot'}),home:'NETLIFY',netlifyState:'NAME_RECORDED_UNTESTED',nextAction:'Verify env NAME presence, then dated read-only RPC probe'}),
  P('alchemy','Alchemy multi-chain RPC','https://www.alchemy.com/',
-  'free key, no card — never tap upgrade',
+  'Netlify home — never tap upgrade; do not paste here',
   k=>`https://eth-mainnet.g.alchemy.com/v2/${encodeURIComponent(k)}`,
   j=>j?.result?`block ${parseInt(j.result,16)}`:'',
-  {body:JSON.stringify({jsonrpc:'2.0',id:1,method:'eth_blockNumber',params:[]})}),
+  {body:JSON.stringify({jsonrpc:'2.0',id:1,method:'eth_blockNumber',params:[]}),home:'NETLIFY',netlifyState:null,nextAction:'Key belongs in Netlify by env NAME only; dated read-only RPC probe after placement'}),
  P('n2yo','N2YO satellites','https://www.n2yo.com/api/',
   'free key, no card',
   k=>`https://api.n2yo.com/rest/v1/satellite/positions/25544/40.85/-73.87/0/2/&apiKey=${encodeURIComponent(k)}`,
@@ -162,6 +165,10 @@ export const API_PROVIDERS:ApiProvider[]=[
 const KEY=(id:string)=>`mti6_key_${id}_v1`;
 export const loadApiKey=(id:string)=>{try{return localStorage.getItem(KEY(id))??'';}catch{return'';}};
 export const saveApiKey=(id:string,k:string)=>{try{k.trim()?localStorage.setItem(KEY(id),k.trim()):localStorage.removeItem(KEY(id));}catch{/*noop*/}};
+export interface ApiTestProof{status:string;date:string}
+const PROOF=(id:string)=>`mti6_key_proof_${id}_v1`;
+export const loadApiTestProof=(id:string):ApiTestProof|null=>{try{const r=localStorage.getItem(PROOF(id));return r?JSON.parse(r) as ApiTestProof:null;}catch{return null;}};
+export const saveApiTestProof=(id:string,status:string)=>{try{localStorage.setItem(PROOF(id),JSON.stringify({status,date:new Date().toISOString().slice(0,10)}));}catch{/*noop*/}};
 export const validApiKey=(k:string,minLen=8)=>k.trim().length>=minLen&&!/\s/.test(k.trim());
 export type ApiTest={status:'LIVE'|'NO_DATA'|'NOT_CONNECTED'|'ERROR';line:string};
 /** Real tap-to-test: LIVE only with parsed provider content. */

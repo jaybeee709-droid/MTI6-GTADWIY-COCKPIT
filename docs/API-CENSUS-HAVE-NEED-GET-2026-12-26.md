@@ -8,12 +8,14 @@ DISABLED. KEY_STORED is not connected.
 
 ## HAVE — measured or stored
 
-- RECORDED_LIVE 18 rows: dated 2026-12-16/18 gateway measurements,
-  not remeasured — transit, market/crypto (CoinGecko), geo, flights,
-  cameras, disasters, streams, fx, github, solana, rpc, cmc, nasa
-  FIRMS, groq, openweather, finnhub, dns. Re-probe before relying.
-- KEY_STORED 9 rows (key in Netlify, NOT connection-tested):
-  Alpha Vantage, LI.FI, DexPaprika, Cesium, Guardian, Mapbox, OpenAQ,
+- RECORDED_LIVE 19 rows: dated gateway measurements, not remeasured
+  here — transit, market/crypto (CoinGecko), geo, flights, cameras,
+  disasters, streams, fx, github, solana, rpc, cmc, nasa FIRMS, groq,
+  openweather, finnhub, dns, alpha vantage. CoinGecko/Groq/
+  OpenWeather/Finnhub/NASA FIRMS/Alpha Vantage re-verified through
+  the gateway Dec 26. Re-probe before relying.
+- KEY_STORED 8 rows (key in Netlify, NOT connection-tested):
+  LI.FI, DexPaprika, Cesium, Guardian, Mapbox, OpenAQ,
   Eden AI, Ollama. Eden AI + Ollama had no gateway leg until Dec 26:
   `edenai.models` (catalog, may answer keyless, never proves key) and
   `ollama.models` (Bearer-required, measured rows = key proof) are now
@@ -41,11 +43,11 @@ app box default (NREL app first), Netlify env NAME only if Daniel
 chooses Netlify — one home per key. NOT_CONNECTED until email-only
 signup + key placement + dated measured probe; 429 hard stop.
 Counts (integrated with Cesium finish): actions 86->93, families 47->53, matrix rows 86->92,
-NOT_CONNECTED 45->51, paste boxes still 33.
+NOT_CONNECTED 41 + LOCAL_ONLY 10 (local rows no longer flattened), paste boxes still 33. See docs/PROPER-CONNECTION-CENSUS-2026-12-26.md.
 
 ## NEED — wired, waiting on a tap or a test
 
-- Connection tests after redeploy for all 9 KEY_STORED legs
+- Connection tests after redeploy for all 8 KEY_STORED legs
   (safe read-only probes in `src/api-hookup-probes.ts`, 429 hard stop).
 - AssemblyAI: key created, Netlify variable empty — owner paste/save.
 - Relay: human checkbox, then app key. NVIDIA + SerpApi: phone
@@ -54,7 +56,7 @@ NOT_CONNECTED 45->51, paste boxes still 33.
 
 ## GET — to sign up, email-only or stop
 
-33 paste boxes ready in Settings (signup order in
+33 paste boxes ready in Settings (Guardian/OpenAQ/CoinGecko/YouTube/Helius/Alchemy are Netlify-home: status + next step, no paste box; signup order in
 `docs/APIS-TO-GET-2026-12-26.md`): Guardian first (key already
 created Dec 24), then NASA, NYT, YouTube, Mapricot, Sparcero,
 OpenChargeMap, NREL, GeoNames, Geoapify, TwelveData, CoinGecko
@@ -64,6 +66,6 @@ N2YO, GNews, MediaStack, plus Dec 26 additions FRED, USDA
 QuickStats, Census ACS, USAJobs, CourtListener, Congress.gov,
 VA Lighthouse. AISStream removed: shutting down Dec 31, 2026,
 DO NOT GET — Digitraffic AIS (keyless) is the ship leg.
-NOT_CONNECTED 51 matrix rows include these queued signups plus
+NOT_CONNECTED 41 matrix rows include these queued signups plus
 gated/orphan seams (browser live-fetch, socket, uphold, tailscale,
 newsapi/dune deliberately not wired). Card/ID/phone ask = stop, skip.

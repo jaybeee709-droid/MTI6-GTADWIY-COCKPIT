@@ -20,6 +20,11 @@ import {
   type FunctionHookRow,
   type HookCategory,
 } from '../../function-hooks-audit';
+import {
+  PROPER_CONNECTION_CENSUS,
+  properConnectionCounts,
+  type ProperConnectionVerdict,
+} from '../../proper-connection-census';
 
 export const FUNCTION_HOOKS_STORAGE_KEY = 'mti6.function-hooks.v1';
 /** Hook toggles are local preferences; they affect no canonical state. */
@@ -87,6 +92,78 @@ const bigButton: React.CSSProperties = {
   textAlign: 'left',
 };
 const chosenButton: React.CSSProperties = { ...bigButton, background: ACCENT, color: BG };
+
+const VERDICT_WORDS: Record<ProperConnectionVerdict, string> = {
+  MEASURED_BEFORE_RECHECK: 'WORKED BEFORE — RECHECK',
+  KEY_STORED_TEST_NEXT: 'KEY STORED — TEST NEXT',
+  WIRED_UNTESTED: 'WIRED — NOT TESTED',
+  LOCAL_ONLY: 'ON THIS DEVICE ONLY',
+  SEAM_READY_NOT_CONNECTED: 'SEAM READY — NOT CONNECTED',
+  BLOCKED_OR_GATED: 'BLOCKED / LOCKED',
+};
+
+function ProperConnectionCensus() {
+  const [verdict, setVerdict] = useState<ProperConnectionVerdict | 'ALL'>('ALL');
+  const [query, setQuery] = useState('');
+  const rows = PROPER_CONNECTION_CENSUS.filter((r) =>
+    (verdict === 'ALL' || r.verdict === verdict) &&
+    (!query || `${r.provider} ${r.transports.join(' ')} ${r.status}`
+      .toLowerCase().includes(query.toLowerCase())));
+  const c = properConnectionCounts();
+  return (
+    <div style={{ marginTop: 32 }}>
+      <h3 style={{ fontSize: 26, margin: '0 0 8px' }}>
+        Every provider — proper connection path
+      </h3>
+      <p style={{ fontSize: 18, margin: '0 0 12px' }}>
+        {c.total} rows: {c.byVerdict.MEASURED_BEFORE_RECHECK} worked before (recheck owed) ·{' '}
+        {c.byVerdict.KEY_STORED_TEST_NEXT} key stored, test next · {c.byVerdict.WIRED_UNTESTED} wired, not tested ·{' '}
+        {c.byVerdict.LOCAL_ONLY} on this device only · {c.byVerdict.SEAM_READY_NOT_CONNECTED} seam ready, not connected ·{' '}
+        {c.byVerdict.BLOCKED_OR_GATED} blocked/locked. Key stored is not connected.
+        Nothing here runs or connects by itself.
+      </p>
+      <input
+        aria-label="Search providers"
+        placeholder="Search provider, socket, RPC…"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        style={{ width: '100%', minHeight: 60, fontSize: 20, borderRadius: 14,
+          border: `2px solid ${ACCENT}`, background: BG, color: WHITE,
+          padding: '12px 16px', marginBottom: 12, boxSizing: 'border-box' }}
+      />
+      <div role="group" aria-label="Filter by connection state"
+        style={{ display: 'flex', gap: 12, overflowX: 'auto', paddingBottom: 12 }}>
+        {(['ALL', ...Object.keys(VERDICT_WORDS)] as const).map((v) => (
+          <button key={v} type="button" aria-pressed={verdict === v}
+            onClick={() => setVerdict(v as ProperConnectionVerdict | 'ALL')}
+            style={{ ...(verdict === v ? chosenButton : bigButton),
+              flex: '0 0 auto', textAlign: 'center' }}>
+            {v === 'ALL' ? 'ALL' : VERDICT_WORDS[v as ProperConnectionVerdict]}
+          </button>
+        ))}
+      </div>
+      <p aria-live="polite" style={{ fontSize: 20, fontWeight: 700 }}>
+        Showing {rows.length} of {c.total}
+      </p>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        {rows.map((r) => (
+          <div key={r.id} style={{ border: `2px solid ${ACCENT}`,
+            borderRadius: 14, padding: 16, fontSize: 17, lineHeight: 1.45 }}>
+            <div style={{ fontSize: 21, fontWeight: 800 }}>
+              {r.provider} · {VERDICT_WORDS[r.verdict]}
+            </div>
+            <div>Hookup: {r.transports.join(' + ')} — {r.transportDetail}</div>
+            <div>Key home: {r.keyHome.replace(/_/g, ' ')}
+              {r.keyEnvNames.length ? ` · env NAME${r.keyEnvNames.length > 1 ? 's' : ''}: ${r.keyEnvNames.join(', ')}` : ''}</div>
+            <div>Path: {r.path.join(' → ')}</div>
+            <div>Fallback: {r.fallback}</div>
+            <div><strong>Next:</strong> {r.nextStep}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export function FunctionHooksPanel() {
   const [choices, setChoices] = useState<FunctionHooksState>(() => loadFunctionHooks());
@@ -203,6 +280,7 @@ export function FunctionHooksPanel() {
           <p style={{ fontSize: 20, margin: 0 }}>No hooks in this family yet.</p>
         ) : null}
       </div>
+      <ProperConnectionCensus />
     </section>
   );
 }

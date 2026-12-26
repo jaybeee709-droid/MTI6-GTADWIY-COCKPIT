@@ -6,9 +6,9 @@
  * (LIVE_VERIFIED / MEASURED_OK, measuredDate 2026-12-18).
  * LI.FI UNMEASURED: key presence true, quote answered 502
  * twice (CONFIGURED_UNTESTED / MEASURED_FAILED — configured,
- * not live). Alpha Vantage, DexPaprika, OpenAQ and SerpApi
- * measured NOT_CONNECTED (Alpha env fix is happening
- * separately in the browser; NOT_CONNECTED until measured,
+ * not live). Alpha Vantage re-verified through gateway
+ * 2026-12-26; DexPaprika/OpenAQ keys stored Dec 24, not
+ * connected, probe owed; SerpApi phone-blocked (
  * not claimed fixed).
  * This module is a catalog/contract only — it performs no fetch,
  * reads no env value, stores no key, and routes nothing (Groq
@@ -126,6 +126,14 @@ const LIVE_2026_12_18 = {
   verificationState: 'VERIFIED', measuredDate: '2026-12-18',
 } as const;
 const NOT_CONNECTED_2026_12_18 = { measuredDate: '2026-12-18' } as const;
+const LIVE_2026_12_26 = {
+  state: 'LIVE_VERIFIED', healthState: 'MEASURED_OK',
+  verificationState: 'VERIFIED', measuredDate: '2026-12-26',
+} as const;
+const KEY_STORED_2026_12_24 = {
+  state: 'CONFIGURED_UNTESTED', healthState: 'UNMEASURED',
+  verificationState: 'UNVERIFIED', measuredDate: '2026-12-24',
+} as const;
 
 const S = (r: Row): FreeApiGatewaySeam => ({
   id: r[0], provider: r[1], family: r[2],
@@ -164,22 +172,22 @@ export const FREE_API_GATEWAY_SEAMS: FreeApiGatewaySeam[] = [
     'Keyless 10k credits/30d 15/min; free key 100k/30d 30/min, no card, free data up to 60s old, 7-day OHLCV',
     'Free tiers non-commercial per terms; observation/personal only',
     ['DexScreener', 'GeckoTerminal', 'NO_DATA'],
-    `Measured NOT_CONNECTED 2026-12-18. Free key generated/active; paste parked, then ${place('MTI6_DEXPAPRIKA_API_KEY')} + one dated call`,
-    NOT_CONNECTED_2026_12_18]),
+    'Key stored in Netlify 2026-12-24, not connected; dated dexpaprika.token probe after redeploy',
+    KEY_STORED_2026_12_24]),
   S(['gateway.alphavantage', 'Alpha Vantage', 'markets', 'alphavantage.quote',
     'Stock/FX/crypto quote, time-series and indicator reads; observation only, never trade',
     'QUOTE_ONLY', 'MTI6_ALPHAVANTAGE_API_KEY', 'MTI6_ALPHAVANTAGE_KEY', 'KEY_STORED',
     'Free key 25 requests/day most datasets, no card (scarce: cache and budget calls, never poll)',
     'Personal non-commercial by default',
     ['Finnhub (measured LIVE 2026-12-18)', 'NO_DATA'],
-    'Measured NOT_CONNECTED 2026-12-18. Env fix happening separately in the browser; label stays NOT_CONNECTED until a dated measured ok — not claimed fixed',
-    NOT_CONNECTED_2026_12_18]),
+    'Re-verified through gateway 2026-12-26 with stored key; re-probe sparingly, 25/day quota',
+    LIVE_2026_12_26]),
   S(['gateway.finnhub', 'Finnhub', 'markets', 'finnhub.quote',
     'US stock quote, company news and fundamentals subset reads; observation only, never trade',
     'QUOTE_ONLY', 'MTI6_FINNHUB_API_KEY', 'MTI6_FINNHUB_KEY', 'KEY_STORED',
     'Free 60 calls/min, US quotes/news/fundamentals subset, websocket 50 symbols',
     'Personal use only on listed plans',
-    ['Alpha Vantage (also NOT_CONNECTED)', 'NO_DATA'],
+    ['Alpha Vantage (re-verified 2026-12-26)', 'NO_DATA'],
     'Measured LIVE via gateway 2026-12-18; re-probe after env/deploy changes',
     LIVE_2026_12_18]),
   S(['gateway.serpapi', 'SerpApi', 'search', 'serpapi.search',
@@ -188,7 +196,7 @@ export const FREE_API_GATEWAY_SEAMS: FreeApiGatewaySeam[] = [
     'Free 250 searches/month, 50/hour, successful searches only (scarce: cache, quota is a hard stop)',
     'No Legal Shield on free; quota hard stop, never auto-upgrade',
     ['Governed browser/search seam if separately authorized', 'NO_DATA'],
-    `Measured NOT_CONNECTED 2026-12-18. Daniel free signup, then ${place('MTI6_SERPAPI_API_KEY')}`,
+    'Signed in free; phone verification blocks key — Daniel owner step or skip, budget parked',
     NOT_CONNECTED_2026_12_18]),
   S(['gateway.lifi', 'LI.FI', 'crypto-routing-quote', 'lifi.quote',
     'Cross-chain route quote observation only; gateway must drop any transactionRequest/calldata, never execute or bridge',
@@ -202,11 +210,11 @@ export const FREE_API_GATEWAY_SEAMS: FreeApiGatewaySeam[] = [
   S(['gateway.openaq', 'OpenAQ', 'air-quality', 'openaq.locations',
     'Air-quality monitoring station locations and measurements reads, with upstream source attribution',
     'READ_ONLY', 'MTI6_OPENAQ_API_KEY', 'MTI6_OPENAQ_KEY', 'KEY_STORED',
-    'Free key 60/min, 2000/hour; verification pending since Dec 13; measured NOT_CONNECTED 2026-12-18',
+    'Free key 60/min, 2000/hour; key stored in Netlify Dec 24, not connected',
     'Attribution + upstream source licences',
     ['NO_DATA'],
-    `Measured NOT_CONNECTED 2026-12-18. Daniel secure password tap (existing-account recovery, never a second account), then ${place('MTI6_OPENAQ_API_KEY')}`,
-    NOT_CONNECTED_2026_12_18]),
+    'Key stored in Netlify 2026-12-24, not connected; dated openaq.locations probe after redeploy, no second app-box copy',
+    KEY_STORED_2026_12_24]),
 ];
 
 export const FREE_API_GATEWAY_COUNT = FREE_API_GATEWAY_SEAMS.length;

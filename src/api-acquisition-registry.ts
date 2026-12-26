@@ -9,7 +9,7 @@
  * UNKNOWN quota is never zero/unlimited. CAN_EXECUTE=false. */
 import { loadRotation, saveRotation, recordUse, recordLimitHit,
   rollUsage } from './api-rotation';
-import { loadApiKey, testApiProvider } from './api-keys';
+import { API_PROVIDERS, loadApiKey, testApiProvider } from './api-keys';
 
 export type ApiStatus = 'LIVE_KEYLESS' | 'OWNER_TAP_EMAIL_ONLY' | 'DEAD' | 'SKIP';
 export interface ApiLeg { id: string; name: string; status: ApiStatus;
@@ -33,7 +33,7 @@ export const API_FUNCTIONS: ApiFunction[] = [
      'https://api.gdeltproject.org/api/v2/doc/doc?query=world&mode=artlist&maxrecords=3&format=json'),
    K('hacker-news', 'Hacker News + Spaceflight News', 'fair-use', 'tech/space verticals wired',
      'https://hacker-news.firebaseio.com/v0/topstories.json'),
-   T('guardian', 'Guardian', '~5,000/day', 'registered Dec 22, key Dec 24 email — paste first',
+   T('guardian', 'Guardian', '~5,000/day', 'key stored in Netlify Dec 24 — gateway probe owed, no app paste',
      'https://open-platform.theguardian.com/', 150000),
    T('nyt', 'NYT', '~500/day', 'top stories depth, queue after NASA',
      'https://developer.nytimes.com/', 15000),
@@ -67,7 +67,7 @@ export const API_FUNCTIONS: ApiFunction[] = [
      'https://api.coinpaprika.com/v1/tickers/btc-bitcoin'),
    K('dexscreener', 'DexScreener + GeckoTerminal + DefiLlama', 'fair-use', 'DEX pairs/TVL',
      'https://api.dexscreener.com/latest/dex/search?q=ETH'),
-   T('coingecko', 'CoinGecko Demo', '~10k/mo', 'depth, governor 8k+2k reserve',
+   T('coingecko', 'CoinGecko Demo', '~10k/mo', 'key in Netlify, re-verified Dec 26; governor 8k+2k reserve',
      'https://www.coingecko.com/en/api', 10000),
    X('cryptocompare', 'CryptoCompare free', 'DEAD', 'free tier retired May 2026')] },
  { id: 'stocks', label: '📈 Stock quotes', legs: [
@@ -192,6 +192,22 @@ export const API_FUNCTIONS: ApiFunction[] = [
    K('mymemory', 'MyMemory', '~1k words/day anon', 'DISCOVERED, probe+terms before wiring'),
    X('deepl-free', 'DeepL API Free', 'DEAD', 'closed to new signups mid-2026'),
    X('google-translate', 'Google Translate', 'SKIP', 'billing/card gate')] },
+ { id: 'economics', label: '🏦 Economics / farms / census', legs: [
+   T('fred', 'FRED', 'free key', 'series metadata + observations, gateway leg wired Dec 26',
+     'https://fred.stlouisfed.org/docs/api/api_key.html'),
+   T('usda-quickstats', 'USDA QuickStats', 'free key', 'farm counts, app-box TEST LIVE',
+     'https://quickstats.nass.usda.gov/api'),
+   T('census-acs', 'Census ACS', 'free key', 'population/demographics, keyless leg dead Dec 26',
+     'https://api.census.gov/data/key_signup.html')] },
+ { id: 'jobs-civic', label: '💼 Jobs / courts / congress / VA', legs: [
+   T('usajobs', 'USAJobs', 'free key', 'federal jobs search, app-box TEST LIVE',
+     'https://developer.usajobs.gov/'),
+   T('courtlistener', 'CourtListener', 'free token', 'court records, 401 keyless Dec 26',
+     'https://www.courtlistener.com/'),
+   T('congress', 'Congress.gov', 'free key', 'bills/members, app-box TEST LIVE',
+     'https://api.congress.gov/'),
+   T('va-lighthouse', 'VA Lighthouse', 'free key', 'VA facilities, app-box TEST LIVE',
+     'https://developer.va.gov/')] },
 ];
 
 /* Signup order: Guardian→NASA→NYT→YouTube first (owner ruling),
@@ -204,7 +220,7 @@ export const SIGNUP_ORDER = ['guardian', 'nasa', 'nyt', 'youtube',
   'fred', 'usda-quickstats', 'census-acs', 'usajobs', 'courtlistener',
   'congress', 'va-lighthouse'];
 export const SIGNUP_GATE =
-  'EMAIL-ONLY OR STOP — if it asks card/ID, it is over';
+  'EMAIL-ONLY OR STOP — if it asks card/ID/phone/human check, skip to next';
 
 export function acquisitionCounts() {
   const legs = API_FUNCTIONS.flatMap(f => f.legs);
@@ -232,6 +248,12 @@ export function validateAcquisition(): string[] {
   }
   if (SIGNUP_ORDER.slice(0, 4).join() !== 'guardian,nasa,nyt,youtube')
     e.push('signup-order');
+  const keyIds = new Set(API_FUNCTIONS.flatMap(f => f.legs)
+    .map(l => l.keyId).filter(Boolean));
+  for (const id of SIGNUP_ORDER)
+    if (!keyIds.has(id)) e.push(`signup-no-leg:${id}`);
+  for (const p of API_PROVIDERS)
+    if (!keyIds.has(p.id)) e.push(`pastebox-no-leg:${p.id}`);
   return e;
 }
 

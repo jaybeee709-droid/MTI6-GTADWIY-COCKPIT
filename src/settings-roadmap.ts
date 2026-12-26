@@ -73,25 +73,23 @@ export const WALLET_KEY_RULE = {
   passwordInChat: 'NEVER',
 } as const;
 
-/** Free-signup queue progress, measured 2026-12-18: Groq,
- * OpenWeather and Finnhub LIVE via gateway (key in Netlify,
- * dated measured ok); DexPaprika/SerpApi/OpenAQ measured
- * NOT_CONNECTED, still in progress via secure cards
- * (codeState from src/free-api-gateway-seams.ts; key stored
- * != connected, LIVE only after a dated measured test). */
+/** Free-signup queue progress, refreshed 2026-12-26: Groq,
+ * OpenWeather, Finnhub and Alpha Vantage re-verified through
+ * gateway; DexPaprika/OpenAQ keys stored Dec 24 (not connected,
+ * probe owed); SerpApi phone-blocked. Key stored != connected. */
 export const FREE_SIGNUP_PROGRESS = [
   { provider: 'Groq', state: 'LIVE_VERIFIED', via: 'SECURE_CARD', keyInNetlify: true, codeState: 'LIVE_VERIFIED', envName: 'MTI6_GROQ_API_KEY' },
   { provider: 'OpenWeather', state: 'LIVE_VERIFIED', via: 'SECURE_CARD', keyInNetlify: true, codeState: 'LIVE_VERIFIED', envName: 'MTI6_OPENWEATHER_API_KEY' },
-  { provider: 'DexPaprika', state: 'IN_PROGRESS', via: 'SECURE_CARD', keyInNetlify: false, codeState: 'KEY_NOT_YET', envName: 'MTI6_DEXPAPRIKA_API_KEY' },
+  { provider: 'DexPaprika', state: 'KEY_STORED', via: 'SECURE_CARD', keyInNetlify: true, codeState: 'KEY_STORED_NOT_CONNECTED', envName: 'MTI6_DEXPAPRIKA_API_KEY' },
   { provider: 'Finnhub', state: 'LIVE_VERIFIED', via: 'SECURE_CARD', keyInNetlify: true, codeState: 'LIVE_VERIFIED', envName: 'MTI6_FINNHUB_API_KEY' },
-  { provider: 'SerpApi', state: 'IN_PROGRESS', via: 'SECURE_CARD', keyInNetlify: false, codeState: 'KEY_NOT_YET', envName: 'MTI6_SERPAPI_API_KEY' },
-  { provider: 'OpenAQ', state: 'IN_PROGRESS', via: 'SECURE_CARD', keyInNetlify: false, codeState: 'VERIFICATION_PENDING', envName: 'MTI6_OPENAQ_API_KEY' },
+  { provider: 'SerpApi', state: 'BLOCKED_PHONE', via: 'OWNER_STEP', keyInNetlify: false, codeState: 'NOT_CONNECTED', envName: 'MTI6_SERPAPI_API_KEY' },
+  { provider: 'OpenAQ', state: 'KEY_STORED', via: 'SECURE_CARD', keyInNetlify: true, codeState: 'KEY_STORED_NOT_CONNECTED', envName: 'MTI6_OPENAQ_API_KEY' },
 ] as const;
 
 /** Ordered next steps at snapshot efa9b50. */
 export const ROADMAP_NEXT_STEPS = [
-  'Groq/OpenWeather/Finnhub measured LIVE 2026-12-18. Finish the remaining free-signup secure cards (DexPaprika, SerpApi, OpenAQ — measured NOT_CONNECTED); Daniel taps approvals only.',
-  'Move each new key dashboard -> Netlify secret in-browser (never chat), then gateway-test; LIVE only after dated measured ok. Alpha Vantage env fix is separate — NOT_CONNECTED until measured.',
+  'Groq/OpenWeather/Finnhub/Alpha Vantage re-verified 2026-12-26. DexPaprika/OpenAQ keys stored — dated gateway probes owed; SerpApi phone step is Daniel tap or skip.',
+  'Move each new key to its one home (app box or Netlify, never both, never chat), then dated test; LIVE only after measured ok.',
   'Re-probe LI.FI (presence true, quote 502 twice 2026-12-18) and the unmeasured keyed legs (Helius, LocationIQ, Alchemy, Etherscan) via the 28 gateway probe plans; configured/untested is not live, a fallback answer proves nothing.',
   'Daniel device checks: preview unlock, rendered 360px, APPROVE (SHADOW), public wallet address + chains.',
   'Expand missing chains and fix Blast/Moonbeam free read routes, re-probe honestly.',
@@ -171,9 +169,9 @@ export const SETTINGS_ROADMAP: RoadmapPhase[] = [
       I('api.stored', 'Keys stored, test next',
         'UNMEASURED keyed 2026-12-18 (keyless fallback answered): Alchemy, Etherscan, Helius, LocationIQ; LI.FI presence true, quote 502 twice; Gemini, Reown not re-measured; 28 gateway probe plans built, LIVE refused without dated measured ok',
         'IN_PROGRESS', 'Test one by one through gateway; key stored ≠ connected, fallback ≠ proof.'),
-      I('api.free-signup', 'Free-signup queue: 3 live, 3 not connected',
-        'Groq, OpenWeather, Finnhub measured LIVE via gateway 2026-12-18; DexPaprika, SerpApi, OpenAQ measured NOT_CONNECTED, still via secure cards (KEY_NOT_YET / OpenAQ VERIFICATION_PENDING)',
-        'IN_PROGRESS', 'Finish remaining secure cards, key dashboard → Netlify, gateway-test; never in chat, never auto-upgrade or add card.'),
+      I('api.free-signup', 'Free-signup queue: 3 live, 2 key-stored, 1 phone-blocked',
+        'Groq, OpenWeather, Finnhub re-verified via gateway 2026-12-26; DexPaprika + OpenAQ keys stored in Netlify Dec 24, not connected, probe owed; SerpApi phone verification blocks key',
+        'IN_PROGRESS', 'Dated gateway probes for stored keys; SerpApi phone step is Daniel tap or skip; never in chat, never auto-upgrade or add card.'),
       I('api.need-key', 'Have account, need key in Netlify',
         'AssemblyAI, Mapbox, Ollama, NVIDIA, Eden AI, OpenStreetMap (Danieljrich169)',
         'NEXT', 'Move key dashboard → Netlify in-browser for Daniel; never in chat.'),
@@ -378,14 +376,13 @@ export function roadmapProblems(): string[] {
     problems.push('wallet key rule must be API keys yes, seed/private never');
   }
   const queueProviders = FREE_SIGNUP_PROGRESS.map((q) => q.provider).join(',');
-  // Measured 2026-12-18: Groq/OpenWeather/Finnhub LIVE_VERIFIED
-  // with key in Netlify; DexPaprika/SerpApi/OpenAQ IN_PROGRESS,
-  // no key yet. LIVE state and keyInNetlify must agree.
+  // Refreshed 2026-12-26: LIVE_VERIFIED and KEY_STORED rows have
+  // keys in Netlify; BLOCKED_PHONE (SerpApi) does not.
   if (queueProviders !== 'Groq,OpenWeather,DexPaprika,Finnhub,SerpApi,OpenAQ'
-    || FREE_SIGNUP_PROGRESS.some((q) => q.via !== 'SECURE_CARD'
-      || (q.state === 'LIVE_VERIFIED') !== q.keyInNetlify
-      || (q.state !== 'LIVE_VERIFIED' && q.state !== 'IN_PROGRESS'))) {
-    problems.push('free-signup queue must be six providers via secure cards; LIVE_VERIFIED exactly when key in Netlify (measured 2026-12-18)');
+    || FREE_SIGNUP_PROGRESS.some((q) =>
+      ((q.state === 'LIVE_VERIFIED' || q.state === 'KEY_STORED') !== q.keyInNetlify)
+      || !['LIVE_VERIFIED', 'KEY_STORED', 'BLOCKED_PHONE'].includes(q.state))) {
+    problems.push('free-signup queue must be six providers; LIVE_VERIFIED/KEY_STORED exactly when key in Netlify (refreshed 2026-12-26)');
   }
   if (!ROADMAP_NEXT_STEPS.length || ROADMAP_NEXT_STEPS.some((s) => !s)) {
     problems.push('next steps list empty');

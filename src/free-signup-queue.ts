@@ -8,7 +8,10 @@
  *
  * Evaluated 2026-12-16 against provider free terms. This is
  * a QUEUE for the browser lane, not a claim any account was
- * created. All NOT_CONNECTED until key stored + tested.
+ * created. States refreshed Dec 26: Groq/OpenWeather/Finnhub/
+ * Alpha Vantage re-verified through gateway; DexPaprika/LI.FI/
+ * OpenAQ KEY_STORED not connected; SerpApi phone-blocked,
+ * Relay human-check-blocked, Tailscale unreachable.
  * Free != commercial rights: licence notes are binding.
  * Execution DISABLED; quote/data observation only. */
 
@@ -28,16 +31,28 @@ export interface SignupItem {
   freeTerms: string;
   licence: string;
   envName: string | null; // Netlify secret name, value never in code
-  state: 'NOT_CONNECTED';
+  state: 'NOT_CONNECTED' | 'KEY_STORED_NOT_CONNECTED' | 'RECORDED_LIVE_NOT_REMEASURED' | 'BLOCKED_OWNER_STEP';
   execution: 'DISABLED';
 }
 
+const STATES: Record<string, SignupItem['state']> = {
+  groq: 'RECORDED_LIVE_NOT_REMEASURED',
+  openweather: 'RECORDED_LIVE_NOT_REMEASURED',
+  finnhub: 'RECORDED_LIVE_NOT_REMEASURED',
+  alphavantage: 'RECORDED_LIVE_NOT_REMEASURED',
+  dexpaprika: 'KEY_STORED_NOT_CONNECTED',
+  lifi: 'KEY_STORED_NOT_CONNECTED',
+  openaq: 'KEY_STORED_NOT_CONNECTED',
+  serpapi: 'BLOCKED_OWNER_STEP',
+  relay: 'BLOCKED_OWNER_STEP',
+  tailscale: 'BLOCKED_OWNER_STEP',
+};
 const I = (id: string, provider: string, category: SignupItem['category'],
   action: SignupAction, freeTerms: string, licence: string,
   envName: string | null): SignupItem =>
   ({ id, provider, category, accountEmail: 'jaybeee709@gmail.com',
      action, freeTerms, licence, envName,
-     state: 'NOT_CONNECTED', execution: 'DISABLED' });
+     state: STATES[id] ?? 'NOT_CONNECTED', execution: 'DISABLED' });
 
 export const FREE_SIGNUP_QUEUE: SignupItem[] = [
   I('groq', 'Groq', 'ai', 'SIGNUP_FREE',
@@ -61,19 +76,19 @@ export const FREE_SIGNUP_QUEUE: SignupItem[] = [
     'Personal use only on listed plans',
     'MTI6_FINNHUB_KEY'),
   I('serpapi', 'SerpApi', 'data', 'SIGNUP_FREE',
-    'Free 250 searches/month, 50/hour, successful searches only',
+    'Free 250 searches/month; signed in, phone verification blocks key — owner step, skip for now',
     'No Legal Shield on free; quota hard stop, never auto-upgrade',
     'MTI6_SERPAPI_KEY'),
   I('lifi', 'LI.FI', 'crypto-routing', 'VERIFY_EXISTING',
-    'Keyless quote 75/2h; free Partner Portal key default 100/min; verification pending since Dec 13',
+    'Keyless quote 75/2h; free Partner Portal key stored, quote 502 on record, probe owed',
     'Quote observation only; never execute routes',
     'MTI6_LIFI_API_KEY'),
   I('openaq', 'OpenAQ', 'data', 'VERIFY_EXISTING',
-    'Free key 60/min, 2000/hour; verification pending since Dec 13',
+    'Free key 60/min, 2000/hour; key stored in Netlify Dec 24, probe owed',
     'Attribution + upstream source licences',
     'MTI6_OPENAQ_API_KEY'),
   I('relay', 'Relay Protocol', 'crypto-routing', 'KEYLESS_FREE',
-    'Public API keyless for quotes; optional key for higher limits/requests API',
+    'Public API keyless for quotes; dashboard human check blocks optional key — owner step',
     'Quote observation only; fees apply only if executed, which is disabled',
     'MTI6_RELAY_API_KEY'),
   I('socket', 'Socket (Bungee)', 'crypto-routing', 'REQUEST_ACCESS',
@@ -89,7 +104,7 @@ export const FREE_SIGNUP_QUEUE: SignupItem[] = [
     'Do not start trial; paid only with Daniel specific yes',
     null),
   I('tailscale', 'Tailscale', 'wireless', 'SIGNUP_FREE',
-    'Personal free plan; private mesh for Daniel devices, join needs his approval tap',
+    'Personal free plan; site unreachable Dec 17/24, join needs his approval tap',
     'Owner devices only; never silent join',
     null),
   I('wireless-free', 'Free wireless seams', 'wireless', 'KEYLESS_FREE',
@@ -117,7 +132,7 @@ export function freeSignupProblems(): string[] {
       envs.add(i.envName);
       if (!/^MTI6_[A-Z0-9_]+$/.test(i.envName)) p.push(`env shape ${i.id}`);
     }
-    if (i.state !== 'NOT_CONNECTED') p.push(`state ${i.id}`);
+    if (!['NOT_CONNECTED','KEY_STORED_NOT_CONNECTED','RECORDED_LIVE_NOT_REMEASURED','BLOCKED_OWNER_STEP'].includes(i.state)) p.push(`state ${i.id}`);
     if (i.execution !== 'DISABLED') p.push(`execution ${i.id}`);
     if (/deepseek/i.test(i.provider)) p.push('deepseek excluded');
     if (i.action === 'SKIP_NOT_FREE' && i.envName) p.push(`skip has env ${i.id}`);

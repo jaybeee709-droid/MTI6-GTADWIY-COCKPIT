@@ -27,16 +27,16 @@ check('families cover APIs/wireless/sockets/RPC/HTTPS/GraphQL/SSE/webhook/auth/s
     .every((f) => M.FUNCTION_FAMILIES.includes(f)));
 
 const byProvider = (s) => rows.filter((r) => r.status === s && r.provider).map((r) => r.provider).sort();
-check('recorded live not remeasured: exactly Groq/Finnhub/OpenWeather/CoinGecko/CoinMarketCap/NASA FIRMS',
+check('recorded live not remeasured: Groq/Finnhub/OpenWeather/CoinGecko/CoinMarketCap/NASA FIRMS/Alpha (Dec 26)',
   JSON.stringify(byProvider('RECORDED_LIVE_NOT_REMEASURED'))
-  === JSON.stringify(['CoinGecko', 'CoinMarketCap', 'Finnhub', 'Groq', 'NASA FIRMS', 'OpenWeather']));
-check('KEY_STORED (not connected): exactly Alpha Vantage/LI.FI/DexPaprika',
+  === JSON.stringify(['Alpha Vantage', 'CoinGecko', 'CoinMarketCap', 'Finnhub', 'Groq', 'NASA FIRMS', 'OpenWeather']));
+check('KEY_STORED (not connected): LI.FI/DexPaprika/OpenAQ/Cesium/Guardian',
   JSON.stringify(byProvider('KEY_STORED'))
-  === JSON.stringify(['Alpha Vantage', 'DexPaprika', 'LI.FI'])
-  && counts.keyStoredNotConnected === 3);
-check('NOT_CONNECTED named: exactly SerpApi/OpenAQ/Coinbase/Uphold/Tailscale/Cesium/Guardian',
+  === JSON.stringify(['Cesium', 'DexPaprika', 'Guardian', 'LI.FI', 'OpenAQ'])
+  && counts.keyStoredNotConnected === 5);
+check('NOT_CONNECTED named: exactly SerpApi/Coinbase/Uphold/Tailscale',
   JSON.stringify(byProvider('NOT_CONNECTED'))
-  === JSON.stringify(['Cesium', 'Coinbase', 'Guardian', 'OpenAQ', 'SerpApi', 'Tailscale', 'Uphold']));
+  === JSON.stringify(['Coinbase', 'SerpApi', 'Tailscale', 'Uphold']));
 check('named providers = 16 recorded states, each exactly once',
   counts.namedProviders === 16
   && Object.keys(M.RECORDED_PROVIDER_STATES).length === 16);

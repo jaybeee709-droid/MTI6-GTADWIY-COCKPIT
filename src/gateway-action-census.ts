@@ -7,7 +7,8 @@
  *    cesium.token + 6 API legs added 2026-12-26),
  *    its literal env reads, and each handler module it imports;
  *  - netlify/functions/mti6-proxy-guard.mjs ACTION_TIERS
- *    (89 tiered; the 4 memory.* actions are the untiered gap);
+ *    (93 tiered; memory.status=status and memory.load/save/clear
+ *    =owner, wired Dec 26 so no gateway action is untiered);
  *  - src/next-fn-gateway-probes.ts (14 probe definitions) and
  *    src/free-signup-queue.ts (14 signup items), cross-referenced
  *    below by id and DERIVED, never re-typed as state.
@@ -367,8 +368,8 @@ export const GATEWAY_ACTION_CENSUS: GatewayFamilyCensus[] = [
     handler: 'mti6-cloud-memory.mjs',
     provider: 'MTI6 cloud memory (Netlify Blobs)',
     keyEnvNames: [], access: 'LOCAL_STATE_WRITE',
-    readOnly: false, localWrite: true, guardCoverage: 'UNTIERED_GAP',
-    extraSteps: ['Only family missing from guard ACTION_TIERS (observe mode meters it as unknown-action); memory.save/clear are writes, so probe memory.status/load only.'] }),
+    readOnly: false, localWrite: true, guardCoverage: 'TIERED',
+    extraSteps: ['Guard tiered Dec 26: memory.status=status; memory.load/save/clear=owner. memory.save/clear are writes, so probe memory.status/load only.'] }),
 ];
 
 /* Probe/signup entries with NO gateway action family: named so

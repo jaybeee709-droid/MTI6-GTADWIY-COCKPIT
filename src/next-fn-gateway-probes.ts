@@ -9,17 +9,18 @@
  *
  * Recorded states are exactly as briefed for this lane and are
  * NOT remeasured here:
- *  - Alpha Vantage, LI.FI and DexPaprika: KEY_STORED, not
- *    connected. KEY STORED is not
+ *  - LI.FI, DexPaprika and OpenAQ: KEY_STORED, not connected.
+ *    Alpha Vantage was re-verified through the gateway
+ *    2026-12-26. KEY STORED is not
  *    CONNECTED (KEY_STORED -> BACKEND_CONFIGURED ->
  *    CONNECTION_TESTED -> PROVIDER_AVAILABLE -> routing
  *    authorized; no step may be skipped or inferred).
  *  - Groq, Finnhub, OpenWeather (measured LIVE via gateway
- *    2026-12-18 per gateway-live-tests.ts), CoinGecko,
+ *    2026-12-18 and re-verified 2026-12-26), CoinGecko,
  *    CoinMarketCap and NASA FIRMS: recorded live
  *    in prior records, NOT remeasured by this registry, so
  *    this module claims no current LIVE state for them.
- *  - SerpApi, OpenAQ, Coinbase, Uphold and Tailscale:
+ *  - SerpApi, Coinbase, Uphold and Tailscale:
  *    NOT_CONNECTED / open.
  *
  * The classifier is pure: it only labels a probe result that
@@ -78,8 +79,9 @@ export const GATEWAY_PROBE_REGISTRY: GatewayProbeDefinition[] = [
     recordedState: 'RECORDED_LIVE_NOT_REMEASURED',
     probeAction: 'openweather.current', access: 'READ_ONLY', note: RECORDED_LIVE_NOTE }),
   P({ id: 'alpha-vantage', provider: 'Alpha Vantage',
-    recordedState: 'KEY_STORED_NOT_CONNECTED',
-    probeAction: 'alphavantage.quote', access: 'QUOTE_ONLY', note: KEY_STORED_NOTE }),
+    recordedState: 'RECORDED_LIVE_NOT_REMEASURED',
+    probeAction: 'alphavantage.quote', access: 'QUOTE_ONLY',
+    note: 'Re-verified through gateway 2026-12-26; not remeasured here, no current LIVE claim.' }),
   P({ id: 'lifi', provider: 'LI.FI',
     recordedState: 'KEY_STORED_NOT_CONNECTED',
     probeAction: 'lifi.quote', access: 'QUOTE_ONLY',
@@ -104,8 +106,9 @@ export const GATEWAY_PROBE_REGISTRY: GatewayProbeDefinition[] = [
     recordedState: 'NOT_CONNECTED_OPEN',
     probeAction: 'serpapi.search', access: 'READ_ONLY', note: OPEN_NOTE }),
   P({ id: 'openaq', provider: 'OpenAQ',
-    recordedState: 'NOT_CONNECTED_OPEN',
-    probeAction: 'openaq.locations', access: 'READ_ONLY', note: OPEN_NOTE }),
+    recordedState: 'KEY_STORED_NOT_CONNECTED',
+    probeAction: 'openaq.locations', access: 'READ_ONLY',
+    note: 'Key stored in Netlify 2026-12-24, not connected; dated probe after redeploy.' }),
   P({ id: 'coinbase', provider: 'Coinbase',
     recordedState: 'NOT_CONNECTED_OPEN',
     probeAction: 'coinbase.viewOnly', access: 'READ_ONLY',

@@ -17,9 +17,13 @@ check('verify existing lifi+openaq, keyless relay+wireless, socket request',
 check('skip newsapi dev-only + dune no free api, no env names',
   byId('newsapi').action === 'SKIP_NOT_FREE' && byId('dune').action === 'SKIP_NOT_FREE'
   && !byId('newsapi').envName && !byId('dune').envName);
-check('all jaybeee709, NOT_CONNECTED, execution DISABLED, licence noted',
+check('all jaybeee709, honest Dec 26 states, execution DISABLED, licence noted',
   M.FREE_SIGNUP_QUEUE.every((i) => i.accountEmail === 'jaybeee709@gmail.com'
-    && i.state === 'NOT_CONNECTED' && i.execution === 'DISABLED' && i.licence.length > 10));
+    && ['NOT_CONNECTED','KEY_STORED_NOT_CONNECTED','RECORDED_LIVE_NOT_REMEASURED','BLOCKED_OWNER_STEP'].includes(i.state)
+    && i.execution === 'DISABLED' && i.licence.length > 10)
+  && M.FREE_SIGNUP_QUEUE.filter((i) => i.state === 'RECORDED_LIVE_NOT_REMEASURED').length === 4
+  && M.FREE_SIGNUP_QUEUE.filter((i) => i.state === 'KEY_STORED_NOT_CONNECTED').length === 3
+  && M.FREE_SIGNUP_QUEUE.filter((i) => i.state === 'BLOCKED_OWNER_STEP').length === 3);
 check('no password/key values, DeepSeek absent',
   !JSON.stringify(M.FREE_SIGNUP_QUEUE).match(/deepseek|sk-[a-z0-9]/i));
 finish(report);
