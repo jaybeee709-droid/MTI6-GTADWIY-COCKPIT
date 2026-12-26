@@ -31,6 +31,7 @@ const PaymentMoneyWalletSummaryPanel = lazy(
   () => import('../components/settings/PaymentMoneyWalletSummaryPanel')
     .then((m) => ({ default: m.PaymentMoneyWalletSummaryPanel })));
 /* Connection Control Center: lazy, loads only on its tab. */
+const CameraSettingsPanel = lazy(() => import('./CameraSafetyWorld').then((m) => ({ default: m.CameraSettingsPanel })));
 const ConnectionControlCenterPanel = lazy(
   () => import('./ConnectionControlCenterPanel')
     .then((m) => ({ default: m.ConnectionControlCenterPanel })));
@@ -67,6 +68,7 @@ const SETTINGS_TABS = [
   'Victory System',
   'Mission Control',
   'Connections',
+  '📹 Cameras & Safety',
 ] as const;
 type SettingsTab = (typeof SETTINGS_TABS)[number];
 const SETTINGS_TAB_OPTIONS = SETTINGS_TABS.map((t) => ({ id: t, label: t }));
@@ -169,6 +171,13 @@ export const SettingsWorld: React.FC<{
         {tab === 'Connections' && (
           <Suspense fallback={<p role="status" className="text-lg text-[#B8B8B8]">LOADING CONNECTIONS…</p>}>
             <ConnectionControlCenterPanel />
+          </Suspense>
+        )}
+
+        {tab === '📹 Cameras & Safety' && (
+          <Suspense fallback={<p role="status" className="text-lg text-[#B8B8B8]">LOADING CAMERA SAFETY…</p>}>
+            <CameraSettingsPanel />
+            <p className="mt-3 text-base text-[#B8B8B8]">Cameras themselves live in the top slide bar: 📹 Live Feed / Cameras.</p>
           </Suspense>
         )}
 

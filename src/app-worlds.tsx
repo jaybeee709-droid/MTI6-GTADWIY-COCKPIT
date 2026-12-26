@@ -25,6 +25,7 @@ const EncyclopediaWorld = lazy(() => import('./worlds/OtherWorlds').then((m) => 
 const SecurityWorld = lazy(() => import('./worlds/OtherWorlds').then((m) => ({ default: m.SecurityWorld })));
 const SettingsWorld = lazy(() => import('./worlds/OtherWorlds').then((m) => ({ default: m.SettingsWorld })));
 const WorldEngineMapPanel = lazy(() => import('./worlds/WorldEngineMapPanel').then((m) => ({ default: m.WorldEngineMapPanel })));
+const CameraSafetyWorld = lazy(() => import('./worlds/CameraSafetyWorld').then((m) => ({ default: m.CameraSafetyWorld })));
 const GtadwiyWorld = lazy(() => import('./worlds/GtadwiyWorld').then((m) => ({ default: m.GtadwiyWorld })));
 const BotExpansionPanel = lazy(() => import('./worlds/BotExpansionPanel').then((m) => ({ default: m.BotExpansionPanel })));
 const CockpitStatusScreen = lazy(() => import('./screens/CockpitStatusScreen').then((m) => ({ default: m.CockpitStatusScreen })));
@@ -162,6 +163,8 @@ export function WorldContent({ app, id }: { app: AppState; id: WorldId }) {
             }}
           />
         );
+      case 'cameras':
+        return <CameraSafetyWorld />;
       case 'gtadwiy':
         return <GtadwiyWorld onExit={() => setActiveWorld('globe')} onNavigate={(id) => setActiveWorld(id as Parameters<typeof setActiveWorld>[0])} />;
       default:

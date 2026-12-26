@@ -1,7 +1,7 @@
 // Split from src/App.tsx (v265) — move-only refactor, no behaviour change.
 // The public API is unchanged: see src/App.tsx (barrel).
 import React from 'react';
-import { BookOpen, Bot, ChartColumn, Coins, Compass, Cpu, DollarSign, FolderKanban, Gauge, Gamepad2, Globe, Landmark, LayoutGrid, Library, ListChecks, Monitor, PieChart, Radar, Settings, Shield, Telescope, TrendingUp, User, Wallet, Wrench } from 'lucide-react';
+import { BookOpen, Bot, Camera, ChartColumn, Coins, Compass, Cpu, DollarSign, FolderKanban, Gauge, Gamepad2, Globe, Landmark, LayoutGrid, Library, ListChecks, Monitor, PieChart, Radar, Settings, Shield, Telescope, TrendingUp, User, Wallet, Wrench } from 'lucide-react';
 import { isWebSearchUrl } from './search-web-leg';
 
 // The manual web leg's provider lives in ONE seam
@@ -36,7 +36,8 @@ export type WorldId =
   | 'crypto-workspaces'
   | 'money-radar'
   | 'opportunity-dashboard'
-  | 'gtadwiy';
+  | 'gtadwiy'
+  | 'cameras';
 
 export interface WorldDef {
   id: WorldId;
@@ -133,11 +134,14 @@ export function loadDisplayCurrency(): string {
 export const WORLDS: WorldDef[] = [
   { id: 'globe', label: 'World Map', tier: 'Standard', accent: '#00B7FF', icon: <Globe className="h-4 w-4" /> },
   { id: 'crypto', label: 'Crypto World', tier: 'Standard', accent: '#8B5CFF', icon: <Coins className="h-4 w-4" /> },
+  { id: 'crypto-market', label: 'Crypto Market', tier: 'Standard', accent: '#8B5CFF', icon: <TrendingUp className="h-4 w-4" /> },
+  { id: 'crypto-workspaces', label: 'Crypto Workspaces', tier: 'Advanced', accent: '#8B5CFF', icon: <LayoutGrid className="h-4 w-4" /> },
   { id: 'earnings', label: 'Earnings World', tier: 'Standard', accent: '#C8CFD8', icon: <DollarSign className="h-4 w-4" /> },
   { id: 'gtadwiy', label: 'GTADWIY', tier: 'Standard', accent: '#00B7FF', icon: <Gamepad2 className="h-4 w-4" /> },
   { id: 'bots', label: 'Bot Operations', tier: 'Advanced', accent: '#00B7FF', icon: <Bot className="h-4 w-4" /> },
   { id: 'wallet', label: 'Urban Wallet', tier: 'Standard', accent: '#00B7FF', icon: <Wallet className="h-4 w-4" /> },
   { id: 'opportunities', label: 'Opportunities', tier: 'Standard', accent: '#8B5CFF', icon: <Compass className="h-4 w-4" /> },
+  { id: 'cameras', label: '📹 Live Feed / Cameras', tier: 'Standard', accent: '#5ED6C5', icon: <Camera className="h-4 w-4" /> },
   { id: 'positions', label: 'Positions & Assets', tier: 'Standard', accent: '#0080FF', icon: <PieChart className="h-4 w-4" /> },
   { id: 'encyclopedia', label: 'Encyclopedia', tier: 'Advanced', accent: '#8B5CFF', icon: <BookOpen className="h-4 w-4" /> },
   { id: 'security', label: 'Security World', tier: 'Advanced', accent: '#00B7FF', icon: <Shield className="h-4 w-4" /> },
@@ -150,13 +154,11 @@ export const WORLDS: WorldDef[] = [
   { id: 'mission-tasks', label: 'Mission Control Tasks', tier: 'Standard', accent: '#00B7FF', icon: <ListChecks className="h-4 w-4" /> },
   { id: 'mission-projects', label: 'Mission Control Projects', tier: 'Standard', accent: '#00B7FF', icon: <FolderKanban className="h-4 w-4" /> },
   { id: 'resource-tracker', label: 'Resource Tracker', tier: 'Advanced', accent: '#0080FF', icon: <Cpu className="h-4 w-4" /> },
-  { id: 'crypto-market', label: 'Crypto Market', tier: 'Standard', accent: '#8B5CFF', icon: <TrendingUp className="h-4 w-4" /> },
   { id: 'bot-profile', label: 'Bot Profile', tier: 'Advanced', accent: '#00B7FF', icon: <User className="h-4 w-4" /> },
   { id: 'operations', label: 'Operations', tier: 'Standard', accent: '#00B7FF', icon: <Wrench className="h-4 w-4" /> },
   { id: 'accounts-finance', label: 'Accounts & Finance', tier: 'Standard', accent: '#C8CFD8', icon: <Landmark className="h-4 w-4" /> },
   { id: 'web-bot-work', label: 'Web — Bot Work', tier: 'Advanced', accent: '#00B7FF', icon: <Monitor className="h-4 w-4" /> },
   { id: 'data-analytics', label: 'Data Analytics', tier: 'Standard', accent: '#8B5CFF', icon: <ChartColumn className="h-4 w-4" /> },
-  { id: 'crypto-workspaces', label: 'Crypto Workspaces', tier: 'Advanced', accent: '#8B5CFF', icon: <LayoutGrid className="h-4 w-4" /> },
   // Lane 2 build, Dec 4, 2026 — Money Radar + Opportunity dashboard
   // (spec MTI6-Money-Radar-Opportunity-Dashboard-Spec-Draft-2026-12-04).
   // Standard tier: everyday command-center screens. Derived views
@@ -180,6 +182,7 @@ export const MENU_WORLD_IDS: WorldId[] = [
   'bots',
   'wallet',
   'opportunities',
+  'cameras',
   'positions',
   'encyclopedia',
   'security',
@@ -211,5 +214,17 @@ export const MENU_DESC: Record<WorldId, string> = {
   'crypto-workspaces': 'All 58 crypto workspaces',
   'money-radar': 'Scan surface — signals vs the stored baseline, feeds NOT_CONNECTED until a scan runs',
   'opportunity-dashboard': 'Pipeline ends at PREPARED — costs UNKNOWN, no return figures, nothing executes',
+  cameras: 'Your car/body/room cameras — safety alerts, playback, officer view; nothing auto-shared',
   gtadwiy: 'GTADWIY Free Roam — businesses, floor plans conceptual, become any bot, minimap GPS',
 };
+
+/* Logo drawer groups (owner Dec 25 19:13): all crypto together,
+ * cameras with safety, nothing lost — every WorldId exactly once. */
+export const MENU_GROUPS: { title: string; ids: WorldId[] }[] = [
+  { title: '🗺️ MAPS & WORLDS', ids: ['globe', 'gtadwiy', 'earnings'] },
+  { title: '🪙 CRYPTO — ALL TOGETHER', ids: ['crypto', 'crypto-market', 'crypto-workspaces', 'wallet', 'positions', 'money-radar', 'data-analytics'] },
+  { title: '📹 CAMERAS & SAFETY', ids: ['cameras', 'security'] },
+  { title: '💰 MONEY & OPPORTUNITIES', ids: ['opportunities', 'opportunity-dashboard', 'accounts-finance'] },
+  { title: '🤖 BOTS & OPERATIONS', ids: ['bots', 'bot-profile', 'operations', 'mission-tasks', 'mission-projects', 'web-bot-work', 'resource-tracker', 'cockpit-status'] },
+  { title: '📚 KNOWLEDGE & SETTINGS', ids: ['encyclopedia', 'knowledge', 'settings'] },
+];

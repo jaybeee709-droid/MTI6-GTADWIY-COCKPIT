@@ -6,7 +6,7 @@ import { TopBarClock, TopBarWeather } from './TopBarWidgets';
 import { MTI6_RAIL, MTI6_TOPBAR, MTI6_WORLD_OS } from './tokens';
 import { MoneyBoxMenu } from './MoneyBoxMenu';
 import { PinnedList } from './worlds/PinnedPanels';
-import { ViewMode, ExecutionMode, WORLDS, MENU_WORLD_IDS, MENU_DESC } from './app-types';
+import { ViewMode, ExecutionMode, WORLDS, MENU_DESC, MENU_GROUPS } from './app-types';
 import { type AppState } from './app-core';
 import { WORLD_ENGINE_STATS } from './world-engine-data';
 import { SearchField } from './app-search-field';
@@ -55,7 +55,7 @@ export function AppTopBar({ app }: { app: AppState }) {
           <button
             ref={logoRef}
             onClick={() => setMenuOpen((v) => !v)}
-            aria-label="MTI6 menu"
+            aria-label="MTI6 logo — open menu" title="MTI6 menu"
             aria-expanded={menuOpen}
             aria-haspopup="dialog"
             aria-controls="mti6-platform-menu"
@@ -231,73 +231,29 @@ export function AppTopBar({ app }: { app: AppState }) {
               </Suspense>
             )}
 
-            {/* Worlds */}
-            <div>
-              <div className="mb-2 font-mono text-[10px] tracking-widest text-[#00B7FF]">WORLDS</div>
-              <div className="grid grid-cols-2 gap-2">
-                {MENU_WORLD_IDS.map((id) => WORLDS.find((w) => w.id === id)!).map((w) => {
-                  const active = activeWorld === w.id;
-                  return (
-                    <button
-                      key={w.id}
-                      type="button"
-                      onClick={() => selectFromMenu(w.id)}
-                      className={`rounded-xl border p-3 text-left transition ${
-                        active
-                          ? 'border-[#00B7FF] bg-[#00B7FF]/10'
-                          : 'border-white/10 bg-[#101010] hover:border-[#00B7FF]/50'
-                      }`}
-                    >
-                      <span
-                        className="mb-2 flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-[#151515] [&>svg]:h-4 [&>svg]:w-4"
-                        style={{ color: w.accent }}
-                      >
-                        {w.icon}
-                      </span>
-                      <span className="block text-xs font-semibold text-white">{w.label}</span>
-                      <span className="mt-0.5 block text-[10px] leading-snug text-[#B8B8B8]">
-                        {MENU_DESC[w.id]}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Screens */}
-            <div>
-              <div className="mb-2 font-mono text-[10px] tracking-widest text-[#00B7FF]">SCREENS</div>
-              <div className="grid grid-cols-2 gap-1.5">
-                {WORLDS.filter((w) => !MENU_WORLD_IDS.includes(w.id)).map((w) => {
-                  const active = activeWorld === w.id;
-                  return (
-                    <button
-                      key={w.id}
-                      type="button"
-                      onClick={() => selectFromMenu(w.id)}
-                      className={`flex min-h-[44px] items-center gap-2 rounded-lg border px-2.5 py-2 text-left transition ${
-                        active
-                          ? 'border-[#00B7FF] bg-[#00B7FF]/10 text-white'
-                          : 'border-white/10 bg-[#101010] text-[#B8B8B8] hover:border-[#00B7FF]/50 hover:text-white'
-                      }`}
-                    >
-                      <span
-                        className="flex h-4 w-4 shrink-0 items-center justify-center [&>svg]:h-4 [&>svg]:w-4"
-                        style={{ color: w.accent }}
-                      >
-                        {w.icon}
-                      </span>
-                      <span className="min-w-0">
-                        <span className="block truncate text-[11px] font-semibold">{w.label}</span>
-                        <span className="block truncate text-[10px] text-[#B8B8B8]">
-                          {MENU_DESC[w.id]}
+            {/* Grouped sections (owner Dec 25 19:13): logo drawer,
+                all crypto together, cameras & safety, huge targets. */}
+            {MENU_GROUPS.map((g) => (
+              <div key={g.title}>
+                <div className="mb-2 font-mono text-[12px] font-bold tracking-widest text-[#00B7FF]">{g.title}</div>
+                <div className="grid grid-cols-1 gap-2">
+                  {g.ids.map((id) => WORLDS.find((w) => w.id === id)!).map((w) => {
+                    const active = activeWorld === w.id;
+                    return (
+                      <button key={w.id} type="button" onClick={() => selectFromMenu(w.id)}
+                        aria-current={active ? 'page' : undefined}
+                        className={`flex min-h-[60px] items-center gap-3 rounded-xl border px-4 py-3 text-left transition ${active ? 'border-[#00B7FF] bg-[#00B7FF]/10' : 'border-white/10 bg-[#101010] hover:border-[#00B7FF]/50'}`}>
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-[#151515] [&>svg]:h-5 [&>svg]:w-5" style={{ color: w.accent }}>{w.icon}</span>
+                        <span className="min-w-0">
+                          <span className="block text-[16px] font-bold text-white">{w.label}</span>
+                          <span className="block text-[12px] leading-snug text-[#B8B8B8]">{MENU_DESC[w.id]}</span>
                         </span>
-                      </span>
-                    </button>
-                  );
-                })}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
+            ))}
 
             {/* Pinned panels (v247) — the general pinning system:
                 any pop-out panel can be pinned anywhere on screen,
