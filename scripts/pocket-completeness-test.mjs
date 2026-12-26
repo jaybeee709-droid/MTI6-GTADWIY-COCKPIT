@@ -99,9 +99,14 @@ check('signals/social/tournaments MISSING, ruling named as next step',
 check('chart-types names Line-only; indicators name missing overlay',
   /Only Line is live/.test(t.pocketCompletenessById('chart-types').reason) &&
   /overlay/.test(t.pocketCompletenessById('indicators').reason));
-check('expiry/amount mismatches recorded, not hidden',
-  /3m, 10m, 30m, 2h, 3h and 4h/.test(t.pocketCompletenessById('expiry').reason) &&
-  /differ/.test(t.pocketCompletenessById('amount').reason));
+check('expiry/amount aligned to one canonical list, limits still named',
+  /14 rungs, 5s\.\.4h/.test(t.pocketCompletenessById('expiry').reason) &&
+  /derives its time/.test(t.pocketCompletenessById('expiry').reason) &&
+  /8 presets, \$1\.\.\$500/.test(t.pocketCompletenessById('amount').reason) &&
+  /UNKNOWN/.test(t.pocketCompletenessById('amount').reason) &&
+  !/differ|Mismatch to fix/.test(
+    t.pocketCompletenessById('expiry').reason +
+    t.pocketCompletenessById('amount').reason));
 
 /* Derived counts */
 const audit = t.pocketCompletenessAudit();

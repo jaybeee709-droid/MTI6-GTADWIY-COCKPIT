@@ -21,10 +21,11 @@ const code = src
   .replace(/\/\*[\s\S]*?\*\//g, '')
   .replace(/^\s*\/\/.*$/gm, '');
 
-/* Imports: only react + tokens, both present at base */
+/* Imports: react + tokens + the canonical layout module only */
 const imports = [...code.matchAll(/from\s+'([^']+)'/g)].map((m) => m[1]);
-check('imports are exactly react and ../tokens',
-  imports.join(',') === 'react,../tokens', imports.join(','));
+check('imports are exactly react, ../tokens, ../pocket-trading-layout',
+  imports.join(',') === 'react,../tokens,../pocket-trading-layout',
+  imports.join(','));
 const tokens = readFileSync('src/tokens.ts', 'utf8');
 check('src/tokens.ts exports MTI6_CHART with up/down',
   /export const MTI6_CHART = \{/.test(tokens)
@@ -33,24 +34,39 @@ check('panel uses MTI6_CHART.up and MTI6_CHART.down (no hard-coded trend colours
   code.includes('MTI6_CHART.up') && code.includes('MTI6_CHART.down')
   && !code.includes('#32D74B') && !code.includes('#FF3B30'));
 
-/* Expiry ladder: exact Pocket set, exact order */
-check('expiries are exactly 5s 15s 30s 1m 2m 5m 15m 1h in order',
-  /POCKET_EXPIRIES[^=]*=\s*\[\s*'5s',\s*'15s',\s*'30s',\s*'1m',\s*'2m',\s*'5m',\s*'15m',\s*'1h',?\s*\]/.test(code));
-check('every expiry has plain words',
+/* Expiry ladder: ONE canonical list in pocket-trading-layout.
+ * The panel derives from EXPIRY_OPTIONS and keeps no list of its
+ * own, so panel and prepare logic cannot drift (2026-12-26). */
+const layout = readFileSync('src/pocket-trading-layout.ts', 'utf8');
+check('panel expiries derive from canonical EXPIRY_OPTIONS, no own list',
+  code.includes('EXPIRY_OPTIONS.map((option) => option.id)')
+  && code.includes('export type PocketExpiry = ExpiryId')
+  && !/POCKET_EXPIRIES[^=]*=\s*\[/.test(code));
+check('canonical ladder is exactly 14 rungs 5s..4h in order',
+  [...layout.matchAll(/\{ id: '([0-9]+[smh])', label:/g)]
+    .map((m) => m[1]).join() ===
+    '5s,15s,30s,1m,2m,3m,5m,10m,15m,30m,1h,2h,3h,4h');
+check('every expiry has plain words in the canonical ladder',
   ['5 seconds', '15 seconds', '30 seconds', '1 minute', '2 minutes',
-    '5 minutes', '15 minutes', '1 hour'].every((w) => code.includes(`'${w}'`)));
+    '3 minutes', '5 minutes', '10 minutes', '15 minutes',
+    '30 minutes', '1 hour', '2 hours', '3 hours', '4 hours']
+    .every((w) => layout.includes(`plainLabel: '${w}'`))
+  && code.includes('option.plainLabel'));
 check('expiry buttons render from POCKET_EXPIRIES with aria-pressed',
   code.includes('POCKET_EXPIRIES.map') && code.includes('aria-pressed={picked}'));
 
 /* Amount presets + input */
-check('amount presets are 1 5 10 25 50 100',
-  /POCKET_AMOUNT_PRESETS[^=]*=\s*\[\s*1,\s*5,\s*10,\s*25,\s*50,\s*100,?\s*\]/.test(code));
+check('amount presets are the canonical AMOUNT_PRESETS (1..500), re-exported',
+  code.includes('POCKET_AMOUNT_PRESETS: readonly number[] = AMOUNT_PRESETS')
+  && /AMOUNT_PRESETS: readonly number\[\] =\s*\[1, 5, 10, 25, 50, 100, 250, 500\]/.test(layout)
+  && !/POCKET_AMOUNT_PRESETS[^=]*=\s*\[/.test(code));
 check('amount presets render as buttons and a typed input exists',
   code.includes('POCKET_AMOUNT_PRESETS.map')
   && code.includes('inputMode="decimal"')
   && code.includes('Or type an amount'));
-check('amount must be finite and bigger than 0, else prepare is off',
-  code.includes('Number.isFinite(value) && value > 0')
+check('amount must be valid and bigger than 0, else prepare is off',
+  code.includes('validateAmount(Number(text)).amount')
+  && code.includes("text.trim() === ''")
   && (code.match(/disabled=\{!amountReady\}/g) ?? []).length === 2
   && code.includes('Type an amount bigger than 0 to prepare.'));
 
@@ -124,5 +140,11 @@ check('exports: named panel, default panel, props + draft types',
   && code.includes('export default PocketTradingPanel')
   && code.includes('export interface PocketTradingPanelProps')
   && code.includes('export interface PocketPrepareDraft'));
+
+check('time, amount and UP/DOWN together: order + plain Picked line',
+  code.indexOf('Pick a time') < code.indexOf('Pick an amount')
+  && code.indexOf('Pick an amount') < code.lastIndexOf('Picked:')
+  && code.lastIndexOf('Picked:') < code.indexOf('▲ UP')
+  && code.includes('· Prepare only'));
 
 report();

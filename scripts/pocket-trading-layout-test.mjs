@@ -67,13 +67,21 @@ check('expiry ladder strictly increasing, ids unique, notes present',
   exp.every((e, i) => i === 0 || e.seconds > exp[i - 1].seconds) &&
   new Set(exp.map((e) => e.id)).size === exp.length &&
   exp.every((e) => e.label.length > 0 && e.riskNote.length >= 20));
+check('canonical ladder exact ids + plain words (panel derives from this)',
+  exp.map((e) => e.id).join() ===
+    '5s,15s,30s,1m,2m,3m,5m,10m,15m,30m,1h,2h,3h,4h' &&
+  exp.map((e) => e.plainLabel).join('|') ===
+    '5 seconds|15 seconds|30 seconds|1 minute|2 minutes|3 minutes|' +
+    '5 minutes|10 minutes|15 minutes|30 minutes|1 hour|2 hours|' +
+    '3 hours|4 hours');
 check('expiry lookups: by id and by seconds; off-ladder -> null',
   t.expiryById('5m').seconds === 300 && t.expiryBySeconds(3600).id === '1h' &&
   t.expiryById('7m') === null && t.expiryBySeconds(7) === null &&
   t.expiryBySeconds(99999) === null);
 
 /* Amount presets + validation */
-check('amount presets: 8 ascending positive presets',
+check('amount presets: canonical 8 presets $1..$500 (panel re-exports)',
+  t.AMOUNT_PRESETS.join() === '1,5,10,25,50,100,250,500' &&
   t.AMOUNT_PRESETS.length === 8 &&
   t.AMOUNT_PRESETS.every((a, i) => a > 0 &&
     (i === 0 || a > t.AMOUNT_PRESETS[i - 1])));

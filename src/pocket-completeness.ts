@@ -173,33 +173,36 @@ export const POCKET_COMPLETENESS: PocketCompletenessRow[] = [
     category: 'TRADE_TICKET', status: 'PRESENT',
     pocketExpectation: 'Pick how long the trade runs (seconds to ' +
       'hours) before tapping UP or DOWN.',
-    reason: 'PocketTradingPanel offers 8 expiries (5s..1h) with ' +
-      'plain-words labels and carries the pick into the prepared ' +
-      'draft; pocket-trading-layout defines the fuller 14-rung ' +
-      '5s..4h ladder with a risk note per rung and validates ' +
-      'tickets against it. Mismatch to fix: the panel is missing ' +
-      '3m, 10m, 30m, 2h, 3h and 4h from the layout ladder.',
-    nextStep: 'Align the panel expiry list to EXPIRY_OPTIONS so ' +
-      'the screen and the layout spec cannot drift apart.',
-    evidence: ['src/components/PocketTradingPanel.tsx (POCKET_EXPIRIES)',
+    reason: 'One canonical ladder since 2026-12-26: ' +
+      'pocket-trading-layout EXPIRY_OPTIONS (14 rungs, 5s..4h, ' +
+      'plain-words label and risk note per rung) is the only ' +
+      'list, and PocketTradingPanel derives its time buttons ' +
+      'from it and carries the pick into the prepared draft. ' +
+      'Limit stays: this is prepare-only time — no venue expiry ' +
+      'exists while execution is gated.',
+    nextStep: 'Keep the panel deriving from EXPIRY_OPTIONS (never ' +
+      'a second list); venue expiry stays gated with execution.',
+    evidence: ['src/components/PocketTradingPanel.tsx ' +
+      '(POCKET_EXPIRIES derived from EXPIRY_OPTIONS)',
       'src/pocket-trading-layout.ts (EXPIRY_OPTIONS, expiryById)'] }),
 
   F({ id: 'amount', feature: 'Amount box with presets',
     category: 'TRADE_TICKET', status: 'PRESENT',
     pocketExpectation: 'Type an amount or tap a preset; +/- steps ' +
       'adjust it against the account balance.',
-    reason: 'PocketTradingPanel has 6 amount presets plus a typed ' +
-      'amount box (must be above 0 to prepare), and the layout ' +
-      'module adds validateAmount plus a risk-profile cap check. ' +
-      'Limits: panel presets (1..100) and layout presets (1..500) ' +
-      'differ, there are no +/- steppers, the cap check is not ' +
-      'wired into the panel, and venue minimum/maximum are ' +
-      'UNKNOWN because no venue is connected.',
-    nextStep: 'Use one shared preset list, wire checkRiskCap into ' +
-      'the panel with Daniel\'s cap values, and add steppers; ' +
-      'venue limits stay UNKNOWN until a venue ruling exists.',
+    reason: 'One canonical preset list since 2026-12-26: the ' +
+      'layout module AMOUNT_PRESETS (8 presets, $1..$500) is ' +
+      're-exported by PocketTradingPanel, whose typed amount box ' +
+      'validates through the same validateAmount (above 0 to ' +
+      'prepare, blank is UNKNOWN never 0). Limits: there are no ' +
+      '+/- steppers, the risk-profile cap check is not wired ' +
+      'into the panel, and venue minimum/maximum are UNKNOWN ' +
+      'because no venue is connected.',
+    nextStep: 'Wire checkRiskCap into the panel with Daniel\'s cap ' +
+      'values and add steppers; venue limits stay UNKNOWN until ' +
+      'a venue ruling exists.',
     evidence: ['src/components/PocketTradingPanel.tsx ' +
-      '(POCKET_AMOUNT_PRESETS, amount input)',
+      '(POCKET_AMOUNT_PRESETS = AMOUNT_PRESETS, amount input)',
       'src/pocket-trading-layout.ts (AMOUNT_PRESETS, validateAmount, ' +
       'checkRiskCap)'] }),
 

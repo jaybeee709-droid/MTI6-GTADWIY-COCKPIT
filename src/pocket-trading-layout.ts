@@ -175,44 +175,58 @@ export function layoutRegionById(id: string): LayoutRegion | null {
 
 /* ------------------------------------------------------------------ */
 /* Expiry ladder: 5s .. 4h.                                            */
+/*                                                                     */
+/* CANONICAL SOURCE (2026-12-26): EXPIRY_OPTIONS below and             */
+/* AMOUNT_PRESETS further down are the ONE list for the whole          */
+/* Pocket screen. PocketTradingPanel derives its time buttons,         */
+/* plain-words labels, and amount presets from these two exports       */
+/* and keeps no list of its own, so the panel and this logic           */
+/* cannot drift apart again (they did: panel 8 rungs 5s..1h and       */
+/* $1..$100 vs layout 14 rungs 5s..4h and $1..$500).                   */
 /* ------------------------------------------------------------------ */
 
+export type ExpiryId =
+  | '5s' | '15s' | '30s' | '1m' | '2m' | '3m' | '5m' | '10m'
+  | '15m' | '30m' | '1h' | '2h' | '3h' | '4h';
+
 export interface ExpiryOption {
-  id: string;
+  id: ExpiryId;
   label: string;
+  /** Plain words for big-label display, e.g. '5 minutes'. */
+  plainLabel: string;
   seconds: number;
   /** Plain-words risk note; shortest expiries are mostly noise. */
   riskNote: string;
 }
 
 export const EXPIRY_OPTIONS: ExpiryOption[] = [
-  { id: '5s', label: '5 sec', seconds: 5,
+  { id: '5s', label: '5 sec', plainLabel: '5 seconds', seconds: 5,
     riskNote: 'Almost pure noise; spread alone can decide it.' },
-  { id: '15s', label: '15 sec', seconds: 15,
+  { id: '15s', label: '15 sec', plainLabel: '15 seconds', seconds: 15,
     riskNote: 'Noise-dominated; no indicator is meaningful here.' },
-  { id: '30s', label: '30 sec', seconds: 30,
+  { id: '30s', label: '30 sec', plainLabel: '30 seconds', seconds: 30,
     riskNote: 'Still mostly noise; one tick can flip the result.' },
-  { id: '1m', label: '1 min', seconds: 60,
+  { id: '1m', label: '1 min', plainLabel: '1 minute', seconds: 60,
     riskNote: 'Very short; fees/spread weigh heavily.' },
-  { id: '2m', label: '2 min', seconds: 120,
+  { id: '2m', label: '2 min', plainLabel: '2 minutes', seconds: 120,
     riskNote: 'Short; needs a strong, immediate move.' },
-  { id: '3m', label: '3 min', seconds: 180,
+  { id: '3m', label: '3 min', plainLabel: '3 minutes', seconds: 180,
     riskNote: 'Short; trend must already be moving.' },
-  { id: '5m', label: '5 min', seconds: 300,
+  { id: '5m', label: '5 min', plainLabel: '5 minutes', seconds: 300,
     riskNote: 'Common short expiry; still noise-prone.' },
-  { id: '10m', label: '10 min', seconds: 600,
+  { id: '10m', label: '10 min', plainLabel: '10 minutes', seconds: 600,
     riskNote: 'Short-term; indicators start to mean something.' },
-  { id: '15m', label: '15 min', seconds: 900,
+  { id: '15m', label: '15 min', plainLabel: '15 minutes', seconds: 900,
     riskNote: 'Short-term; aligns with a 15m chart timeframe.' },
-  { id: '30m', label: '30 min', seconds: 1800,
+  { id: '30m', label: '30 min', plainLabel: '30 minutes', seconds: 1800,
     riskNote: 'Medium-short; news can land inside the window.' },
-  { id: '1h', label: '1 hour', seconds: 3600,
+  { id: '1h', label: '1 hour', plainLabel: '1 hour', seconds: 3600,
     riskNote: 'Medium; session/news context matters.' },
-  { id: '2h', label: '2 hours', seconds: 7200,
+  { id: '2h', label: '2 hours', plainLabel: '2 hours', seconds: 7200,
     riskNote: 'Medium-long; trend has room, reversal risk grows.' },
-  { id: '3h', label: '3 hours', seconds: 10800,
+  { id: '3h', label: '3 hours', plainLabel: '3 hours', seconds: 10800,
     riskNote: 'Long for this style; event risk inside window.' },
-  { id: '4h', label: '4 hours', seconds: 14400,
+  { id: '4h', label: '4 hours', plainLabel: '4 hours', seconds: 14400,
     riskNote: 'Longest on the ladder; aligns with a 4h timeframe.' },
 ];
 
@@ -228,7 +242,9 @@ export function expiryBySeconds(seconds: number): ExpiryOption | null {
 /* Amount presets + validation.                                        */
 /* ------------------------------------------------------------------ */
 
-/** MTI6 prepare presets (plain amounts). These are NOT venue
+/** CANONICAL amount presets for the whole Pocket screen (see the
+ *  expiry-ladder note above): PocketTradingPanel re-exports this
+ *  exact list. MTI6 prepare presets (plain amounts). NOT venue
  *  minimums/maximums — no venue is connected, so venue limits
  *  are UNKNOWN and are never implied by this list. */
 export const AMOUNT_PRESETS: readonly number[] =
@@ -597,18 +613,20 @@ export const POCKET_FEATURE_AUDIT: PocketFeatureRow[] = [
       'owner favorites to the chart edge; no new build needed.' }),
   F({ id: 'expiry', feature: 'Expiry time picker',
     status: 'PARTIAL',
-    mti6State: 'Full 5s..4h expiry ladder is defined in this ' +
-      'module for preparing tickets; no venue expiry exists ' +
-      'because execution is gated and nothing is placed.',
-    nextStep: 'Wire the right-rail picker to EXPIRY_OPTIONS; venue ' +
-      'expiry stays gated with execution.' }),
+    mti6State: 'Full 14-rung 5s..4h expiry ladder is defined in ' +
+      'this module and the right-rail panel derives its time ' +
+      'buttons from it (one canonical list, 2026-12-26); no venue ' +
+      'expiry exists because execution is gated, nothing placed.',
+    nextStep: 'Venue expiry stays gated with execution; keep the ' +
+      'panel deriving from EXPIRY_OPTIONS, never a second list.' }),
   F({ id: 'amount', feature: 'Amount box with presets',
     status: 'PARTIAL',
-    mti6State: 'Amount presets, typed-amount validation, and the ' +
-      'risk-profile cap check are defined here (local logic); ' +
+    mti6State: 'The 8 amount presets ($1..$500) are defined here ' +
+      'and the right-rail panel re-exports that exact list and ' +
+      'validates typed amounts with validateAmount (2026-12-26); ' +
       'venue minimum/maximum are UNKNOWN, never implied.',
-    nextStep: 'Wire the right-rail amount box to AMOUNT_PRESETS + ' +
-      'validateAmount + checkRiskCap with Daniel\'s cap values.' }),
+    nextStep: 'Wire checkRiskCap into the panel with Daniel\'s cap ' +
+      'values; keep one preset list, never a second one.' }),
   F({ id: 'up-down', feature: 'UP / DOWN buttons',
     status: 'GATED',
     mti6State: 'UP/DOWN prepare classifier exists here and forms a ' +

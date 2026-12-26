@@ -11,7 +11,15 @@
  * keeps no list of its own and fetches nothing.
  *
  * Vision-impaired first: every tap target is at least 56px tall,
- * labels are large, bold, and in plain words.
+ * labels are large, bold, and in plain words. Time, amount, and
+ * the big UP / DOWN buttons sit together in that order, with one
+ * plain "Picked:" line right above UP / DOWN.
+ *
+ * ONE canonical list (2026-12-26): the time buttons, plain-words
+ * labels, and amount presets are derived from EXPIRY_OPTIONS and
+ * AMOUNT_PRESETS in src/pocket-trading-layout.ts — the same list
+ * the prepare logic validates against (14 rungs 5s..4h, presets
+ * $1..$500). This panel keeps no expiry/preset list of its own.
  *
  * Chart colour law is scoped to these order controls only:
  * green = UP, red = DOWN (MTI6_CHART tokens). NO DATA lines never
@@ -19,33 +27,32 @@
  */
 import React, { useState } from 'react';
 import { MTI6_CHART } from '../tokens';
+import {
+  AMOUNT_PRESETS,
+  EXPIRY_OPTIONS,
+  expiryById,
+  validateAmount,
+  type ExpiryId,
+} from '../pocket-trading-layout';
 
 export type PocketDirection = 'UP' | 'DOWN';
 
-export type PocketExpiry =
-  | '5s' | '15s' | '30s' | '1m' | '2m' | '5m' | '15m' | '1h';
+/** Same 14 rungs the prepare logic validates against. */
+export type PocketExpiry = ExpiryId;
 
-export const POCKET_EXPIRIES: readonly PocketExpiry[] = [
-  '5s', '15s', '30s', '1m', '2m', '5m', '15m', '1h',
-] as const;
+export const POCKET_EXPIRIES: readonly PocketExpiry[] =
+  EXPIRY_OPTIONS.map((option) => option.id);
 
-/** Plain words for each expiry, shown under the short label. */
-export const POCKET_EXPIRY_PLAIN: Record<PocketExpiry, string> = {
-  '5s': '5 seconds',
-  '15s': '15 seconds',
-  '30s': '30 seconds',
-  '1m': '1 minute',
-  '2m': '2 minutes',
-  '5m': '5 minutes',
-  '15m': '15 minutes',
-  '1h': '1 hour',
-};
+/** Plain words for each expiry, from the canonical ladder. */
+export const POCKET_EXPIRY_PLAIN: Record<PocketExpiry, string> =
+  Object.fromEntries(
+    EXPIRY_OPTIONS.map((option) => [option.id, option.plainLabel]),
+  ) as Record<PocketExpiry, string>;
 
-/** Quick amount choices. These are choices the owner taps, not a
- *  balance and not a promise of any payout. */
-export const POCKET_AMOUNT_PRESETS: readonly number[] = [
-  1, 5, 10, 25, 50, 100,
-] as const;
+/** Quick amount choices: the canonical preset list, re-exported.
+ *  These are choices the owner taps, not a balance and not a
+ *  promise of any payout. */
+export const POCKET_AMOUNT_PRESETS: readonly number[] = AMOUNT_PRESETS;
 
 /** Execution is gated off. This is a fixed fact, not a setting. */
 export const POCKET_EXECUTION_STATE = 'DISABLED' as const;
@@ -91,9 +98,12 @@ export interface PocketTradingPanelProps {
 const TAP =
   'min-h-[56px] min-w-[56px] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#00B7FF]';
 
+/* Typed amount goes through the same validateAmount the prepare
+ * logic uses: known and above 0, or no prepare. Empty/blank text
+ * is UNKNOWN (null), never 0. */
 function parseAmount(text: string): number | null {
-  const value = Number(text);
-  return Number.isFinite(value) && value > 0 ? value : null;
+  if (text.trim() === '') return null;
+  return validateAmount(Number(text)).amount;
 }
 
 export const PocketTradingPanel: React.FC<PocketTradingPanelProps> = ({
@@ -103,7 +113,9 @@ export const PocketTradingPanel: React.FC<PocketTradingPanelProps> = ({
   defaultExpiry = '1m',
   defaultAmount = 10,
 }) => {
-  const [expiry, setExpiry] = useState<PocketExpiry>(defaultExpiry);
+  const [expiry, setExpiry] = useState<PocketExpiry>(
+    expiryById(defaultExpiry) ? defaultExpiry : '1m',
+  );
   const [amountText, setAmountText] = useState<string>(String(defaultAmount));
   const amount = parseAmount(amountText);
   const amountReady = amount !== null;
@@ -181,7 +193,7 @@ export const PocketTradingPanel: React.FC<PocketTradingPanelProps> = ({
 
       {/* Amount: quick taps plus a big type-in box */}
       <h3 className="mt-5 text-lg font-extrabold">Amount</h3>
-      <div className="mt-2 grid grid-cols-3 gap-2" role="group" aria-label="Pick an amount">
+      <div className="mt-2 grid grid-cols-4 gap-2" role="group" aria-label="Pick an amount">
         {POCKET_AMOUNT_PRESETS.map((preset) => {
           const picked = amount === preset;
           return (
@@ -221,8 +233,15 @@ export const PocketTradingPanel: React.FC<PocketTradingPanelProps> = ({
           : 'Type an amount bigger than 0 to prepare.'}
       </p>
 
+      {/* One plain line tying time + amount together above UP/DOWN */}
+      <p className="mt-5 text-lg font-extrabold" aria-live="polite">
+        Picked: {POCKET_EXPIRY_PLAIN[expiry]}
+        {amountReady ? ` · $${amount.toFixed(2)}` : ' · no amount yet'}
+        {' · Prepare only'}
+      </p>
+
       {/* Big UP / DOWN: prepare only, never place */}
-      <div className="mt-5 space-y-3">
+      <div className="mt-3 space-y-3">
         <button
           type="button"
           onClick={() => prepare('UP')}
