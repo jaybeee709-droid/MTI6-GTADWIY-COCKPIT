@@ -7,6 +7,7 @@ import {
 } from '../living-town';
 import { CHARACTERS } from '../special-moves';
 import { mediaByCategory } from '../town-media';
+import { localNewsChain } from '../local-news';
 import { dashboard, scan, PILOT } from '../global-intelligence';
 
 const btn = { minHeight: 56, borderRadius: 12, padding: '10px 14px', fontWeight: 800, margin: 2 } as const;
@@ -128,7 +129,10 @@ export function LivingTownPanel() {
           {mediaByCategory({name:'Bronx',admin1:'NY',country:'United States',cc:'US',lat:40.8448,lon:-73.8648,kind:'CITY',radiusKm:5}).map(g=>(
             <div key={g.category}><strong>{g.category}</strong>{g.rows.map(r=>(
               <p key={r.id}><a href={r.url} target="_blank" rel="noreferrer">{r.label}</a> · {r.truth} · {r.attribution}</p>))}</div>))}
-          <p>NO_DATA.</p>
+          <h5>📰 Local news — Bronx / NY / US chain</h5>
+          {localNewsChain({name:'Bronx',admin1:'New York',country:'United States'}).map(l=>(
+            <p key={l.id}><a href={l.url} target="_blank" rel="noreferrer">{l.label}</a> · {l.status} · {l.note}</p>))}
+          <p>NO_DATA where no source answers — never invented.</p>
           </div>}
       </div>
       <div role="status" aria-label="Living world log">

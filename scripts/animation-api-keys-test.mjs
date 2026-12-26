@@ -28,7 +28,7 @@ check('Cesium bots bob + NPC stroll, ANIM toggle, render-mode honest',
   && read('src/worlds/CesiumGlobe.tsx').includes('🎬 ANIM')
   && read('src/worlds/RegionalPeoplePanel.tsx').includes('rp-wave'));
 check('4 providers wired, official signup, free/no-card notes',
-  keys.API_PROVIDERS.map(p => p.id).join() === 'youtube,guardian,nyt,nasa'
+  keys.API_PROVIDERS.slice(0,4).map(p => p.id).join() === 'guardian,nasa,nyt,youtube' && keys.API_PROVIDERS.length >= 25
   && keys.API_PROVIDERS.every(p => p.signup.startsWith('https://') && /free|no card/.test(p.note)));
 check('key storage local round-trip + remove, valid check',
   (keys.saveApiKey('nasa', 'test-key-123'), keys.loadApiKey('nasa') === 'test-key-123')

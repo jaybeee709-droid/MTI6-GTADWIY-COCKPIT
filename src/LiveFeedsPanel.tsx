@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { KEYLESS_FEEDS, fetchAllKeylessFeeds, type FeedReading } from './live-feeds-keyless';
 import { RPC_CHAINS, FEATURE_API_MAP, catalogCounts, fetchAllRpcChains, type RpcReading } from './rpc-api-catalog';
 import { LiveConnectionsPanel } from './LiveConnectionsPanel';
+import { ApiAcquisitionPanel } from './ApiAcquisitionPanel';
 
 /* 📡 Live Feeds — keyless public sources, fetched on open/refresh.
  * No accounts, no keys. LIVE only with a measured fetch timestamp;
@@ -72,6 +73,7 @@ export function LiveFeedsPanel({ onClose }: { onClose: () => void }) {
           </article>
         ))}
       </div>
+      <ApiAcquisitionPanel />
       <LiveConnectionsPanel />
     </section>
   );

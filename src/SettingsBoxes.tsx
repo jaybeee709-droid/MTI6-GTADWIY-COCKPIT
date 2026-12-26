@@ -21,13 +21,13 @@ const ApiKeyRow:React.FC<{p:ApiProvider}>=({p})=>{
  const small=(bg:string,bd:string)=>({...btn(bg,bd),minHeight:60,fontSize:19,padding:'10px 18px'});
  return(<div style={{display:'grid',gap:8,borderTop:'1px solid #333',paddingTop:10}}>
   <div style={{fontSize:20}}><a href={p.signup} target="_blank" rel="noreferrer"
-   style={{color:'#00B7FF'}}>{p.name}</a> · {set?'KEY SAVED':'NOT_CONNECTED'} · {p.note}</div>
+   style={{color:'#00B7FF'}}>{p.name}</a> · {set?'KEY SAVED':'NOT_CONNECTED'} · {p.note}<br/>{p.gate}</div>
   <input aria-label={`${p.name} key`} type="password" autoComplete="off"
    placeholder="👉 PASTE KEY HERE" value={v} onChange={e=>setV(e.target.value)}
    style={{...inp,width:'100%',fontSize:20,letterSpacing:2}}/>
   <div style={{display:'flex',flexWrap:'wrap',gap:8}}>
    <button type="button" style={small('#0a2e14','#32D74B')} onClick={()=>{
-     if(!validApiKey(v)){setMsg('Key looks too short — paste the whole key');return;}
+     if(!validApiKey(v,p.minLen)){setMsg('Key looks too short — paste the whole key');return;}
      saveApiKey(p.id,v);setV('');setSet(true);setMsg('✅ Saved on this device — tap TEST LIVE');}}>💾 SAVE KEY</button>
    <button type="button" style={small('#04263a','#00B7FF')} onClick={async()=>{
      setMsg('Testing live…');setMsg((await testApiProvider(p.id)).line);}}>▶ TEST LIVE</button>
@@ -80,7 +80,7 @@ export const SettingsBoxes:React.FC=()=>(
   <PinBox/>
   <section aria-label="API keys settings" style={box}>
    <strong style={{fontSize:26}}>🗝️ API keys — your tap, one by one</strong>
-   <div style={{fontSize:19}}>Free / no card only. Stop at any card screen. Keys never in chat.</div>
+   <div style={{fontSize:19}}>Guardian first, then NASA, NYT, YouTube, then the rest one by one. Email-only or stop — card/ID asked means it is over. Keys never in chat.</div>
    {API_QUEUE.map(([n,d,u])=>(<div key={n} style={{fontSize:20}}>
     <a href={u} target="_blank" rel="noreferrer" style={{color:'#00B7FF'}}>{n}</a>
     {' '}· NOT_CONNECTED · {d}</div>))}
