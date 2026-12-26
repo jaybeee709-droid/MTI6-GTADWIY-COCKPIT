@@ -10,6 +10,8 @@ import {
   type CameraEvent, type CameraKind, type CameraSettings, type CameraSource,
   type OfficerShare, type OwnerCamera,
 } from '../camera-safety';
+import { TownCamerasPanel } from './TownCamerasPanel';
+import { loadTownCamSettings, saveTownCamSettings } from '../town-cameras';
 
 const btn: React.CSSProperties = { minHeight: 56, borderRadius: 14, padding: '12px 16px', fontSize: 17, fontWeight: 700, border: '1px solid rgba(255,255,255,.25)', background: '#101820', color: '#fff', cursor: 'pointer' };
 const big: React.CSSProperties = { ...btn, minHeight: 68, fontSize: 20, width: '100%' };
@@ -27,6 +29,8 @@ function beep() {
 
 export function CameraSettingsPanel() {
   const [s, setS] = useState<CameraSettings>(loadCamSettings);
+  const [tc, setTc] = useState(loadTownCamSettings);
+  const setTown = (p: Partial<typeof tc>) => { const n = { ...tc, ...p }; setTc(n); saveTownCamSettings(n); };
   const set = (p: Partial<CameraSettings>) => { const n = { ...s, ...p }; setS(n); saveCamSettings(n); };
   const row = (label: string, el: React.ReactNode) => (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', justifyContent: 'space-between', padding: '10px 0', borderBottom: '1px solid rgba(255,255,255,.08)' }}>
@@ -48,6 +52,13 @@ export function CameraSettingsPanel() {
       {row('👁️ Who can view', seg(s.viewers, ['only-me', 'officer-link'], (v) => set({ viewers: v })))}
       {row('⏳ Officer share expires (hours)', seg(String(s.shareExpiryHrs), ['2', '24', '72'], (v) => set({ shareExpiryHrs: Number(v) })))}
       {row('📍 Include my location in officer summary', tog(s.shareLocationInSummary, (v) => set({ shareLocationInSummary: v })))}
+      {row('📹 Roam/Drone camera pop-ups', tog(tc.proximityPopups, (v) => setTown({ proximityPopups: v })))}
+      {row('📏 Camera pop-up radius', seg(String(tc.radiusKm), ['5', '25', '60'], (v) => setTown({ radiusKm: Number(v) })))}
+      {row('🤖 Bots become everything in live videos', tog(tc.mimicForms, (v) => setTown({ mimicForms: v })))}
+      {row('🚗 Traffic moving layer (all modes)', tog(tc.trafficLayer, (v) => setTown({ trafficLayer: v })))}
+      {row('🧍 People layer (all modes)', tog(tc.peopleLayer, (v) => setTown({ peopleLayer: v })))}
+      {row('🐘 Animals / wildlife layer', tog(tc.animalsLayer, (v) => setTown({ animalsLayer: v })))}
+      {row('🐠 Fish / underwater layer', tog(tc.fishLayer, (v) => setTown({ fishLayer: v })))}
     </section>
   );
 }
@@ -192,6 +203,7 @@ export function CameraSafetyWorld() {
         <h1 style={{ fontSize: 32, margin: 0 }}>📹 Live Feed / Cameras — Safety</h1>
         <p style={{ fontSize: 18, opacity: .9 }}>Your cameras are the bots' eyes — car, on you, or set up where you're staying. They alert <b>you</b>. Nothing is shared and nobody is called unless you tap it.</p>
       </header>
+      <TownCamerasPanel />
       <a href="tel:911" style={{ ...big, display: 'grid', placeItems: 'center', background: '#7A1020', textDecoration: 'none', boxSizing: 'border-box' }}>🚨 CALL LAW ENFORCEMENT — 911</a>
       {alert && (
         <section role="alert" style={{ ...card, border: '3px solid #FFC46B', background: '#241A08' }}>

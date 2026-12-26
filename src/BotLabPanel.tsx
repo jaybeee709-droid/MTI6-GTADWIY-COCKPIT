@@ -3,7 +3,7 @@
  * save presets. Live preview is the real figure component. */
 import { useState } from 'react';
 import {
-  armorOn, BOT_LAB_BUILTIN_PRESETS, capeOn, crownOn, loadBotLab, saveBotLab,
+  armorOn, BOT_FORMS, BOT_LAB_BUILTIN_PRESETS, capeOn, crownOn, loadBotLab, saveBotLab,
   type BotLabLook, type BotLabStore,
 } from './bot-lab';
 import { ANGEL_LOOKS, TRIBE_LOOKS } from './bot-embodiment';
@@ -133,6 +133,13 @@ export function BotLabPanel() {
           {(bot.kind === 'star' || bot.kind === 'tribe') && select('Beard style', look.beardStyle ?? '', [
             ['', 'His own beard'], ['long', 'Long beard'], ['full', 'Full beard'], ['pointed', 'Pointed beard'], ['none', 'No beard'],
           ], (v) => patch({ beardStyle: (v || undefined) as BotLabLook['beardStyle'] }))}
+          {select('🤖 Become — everything in live videos', look.form ?? 'person',
+            BOT_FORMS.map((f) => [f.id, f.label] as [string, string]),
+            (v) => patch({ form: v as BotLabLook['form'], formKind: BOT_FORMS.find((f) => f.id === v)?.kinds[0] },
+              `${bot.name} becomes ${v} — simulation form in Roam/Drone/live feeds.`))}
+          {select('Become kind', look.formKind ?? '',
+            (BOT_FORMS.find((f) => f.id === (look.form ?? 'person'))?.kinds ?? []).map((k) => [k, k] as [string, string]),
+            (v) => patch({ formKind: v }))}
           {select('Glasses', look.glasses ?? 'none', [
             ['none', 'No glasses'], ['round', 'Round glasses'], ['square', 'Square glasses'], ['shades', 'Shades 🕶️'], ['gold', 'Gold frames'],
           ], (v) => patch({ glasses: v as BotLabLook['glasses'] }))}

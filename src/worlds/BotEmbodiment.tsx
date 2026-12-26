@@ -14,7 +14,7 @@ import React, { useState } from 'react';
 import { motionClass, type Motion } from '../bot-animation';
 import { TRIBE_PRESETS, loadAppearance, saveAppearance, BROWN_EYES, type TribePreset } from '../tribe-appearance';
 import { ANGEL_LOOKS, TRIBE_LOOKS, type BotExpression } from '../bot-embodiment';
-import { armorOn, capeOn, crownOn, labLookFor, labVars, type BotLabLook } from '../bot-lab';
+import { armorOn, BOT_FORMS, capeOn, crownOn, labLookFor, labVars, type BotLabLook } from '../bot-lab';
 
 const STYLE = `@keyframes mti6-talk-bob{0%,100%{transform:translateY(0);} 50%{transform:translateY(-3px);}} @keyframes mti6-talk-mouth{0%,100%{transform:scaleY(0.35);} 50%{transform:scaleY(1);}} @keyframes mti6-blink{0%,92%,100%{transform:scaleY(1);} 95%{transform:scaleY(.12);}} .mti6-eyes{transform-origin:center;transform-box:fill-box;animation:mti6-blink 4.6s ease-in-out infinite;} @keyframes mti6-core-pulse{0%,100%{opacity:.75;} 50%{opacity:1;}} .mti6-speaking{animation:mti6-talk-bob .45s ease-in-out infinite;} .mti6-speaking .mti6-mouth{transform-origin:center;transform-box:fill-box;animation:mti6-talk-mouth .28s ease-in-out infinite;} .mti6-core{animation:mti6-core-pulse 2.2s ease-in-out infinite;} @keyframes mti6-idle{0%,100%{transform:rotate(-1.1deg) translateY(0);} 50%{transform:rotate(1.1deg) translateY(-1.5px);}} @keyframes mti6-walk{0%,100%{transform:rotate(-2.6deg) translateY(0);} 50%{transform:rotate(2.6deg) translateY(-4px);}} @keyframes mti6-run{0%,100%{transform:rotate(3deg) translateY(0);} 50%{transform:rotate(8deg) translateY(-7px);}} @keyframes mti6-arm-wave{0%,100%{transform:rotate(-128deg);} 50%{transform:rotate(-158deg);}} @keyframes mti6-arm-swing{0%,100%{transform:rotate(-24deg);} 50%{transform:rotate(24deg);}} .mm-idle{transform-origin:50% 100%;animation:mti6-idle 3.8s ease-in-out infinite;} .mm-walk{transform-origin:50% 100%;animation:mti6-walk .62s ease-in-out infinite;} .mm-run{transform-origin:50% 100%;animation:mti6-run .36s ease-in-out infinite;} .mm-wave .mti6-arm-r,.mm-talk .mti6-arm-r{transform-origin:162px 98px;} .mm-wave .mti6-arm-r{animation:mti6-arm-wave .55s ease-in-out infinite;} .mm-walk .mti6-arm-r,.mm-run .mti6-arm-r{transform-origin:162px 98px;animation:mti6-arm-swing .62s ease-in-out infinite;} .mm-run .mti6-arm-r{animation-duration:.36s;} .mti6-speaking .mti6-arm-r{transform-origin:162px 98px;animation:mti6-arm-swing .8s ease-in-out infinite;} @media (prefers-reduced-motion:reduce){.mti6-speaking,.mti6-speaking .mti6-mouth,.mti6-core,.mti6-eyes,[class*=mm-]{animation:none;}}`;
 
@@ -298,12 +298,31 @@ function LabExtras({ lab, jewelry, gem }: { lab: BotLabLook; jewelry: string; ge
   </g>);
 }
 
+
+/* Bots become everything (owner Dec 25 19:36): vehicle/object/
+ * animal/building simulation form, nameplate kept. */
+export const FormFigure: React.FC<{ name: string; size?: number; lab: BotLabLook; motion?: Motion }> =
+({ name, size = 150, lab, motion = 'idle' }) => {
+  const f = BOT_FORMS.find((x) => x.id === lab.form) ?? BOT_FORMS[0];
+  const kind = lab.formKind ?? f.kinds[0];
+  const icon: Record<string,string> = { car:'🚗',bus:'🚌',truck:'🚚',motorcycle:'🏍️',train:'🚆',plane:'✈️',boat:'⛵',camera:'📹',lamp:'💡',bench:'🪑',sign:'🪧',tree:'🌳',statue:'🗽',dog:'🐕',cat:'🐈',bird:'🐦',horse:'🐎',elephant:'🐘',house:'🏠',tower:'🏢',shop:'🏪',bridge:'🌉',station:'🚉',walker:'🧍',runner:'🏃',cyclist:'🚴',worker:'👷',elder:'🧓' };
+  return (
+    <span role="img" aria-label={`${name} as ${kind} — simulation form`}
+      className={motionClass(motion, false)}
+      style={{ display:'inline-grid', placeItems:'center', width:size, height:size*1.1, fontSize:size*0.62, lineHeight:1 }}>
+      <span aria-hidden>{icon[kind] ?? f.icon}</span>
+      <span style={{ fontSize:13, fontWeight:800, color:'#fff' }}>{name} · {kind} · SIMULATED</span>
+    </span>);
+};
+const formOf = (lab: BotLabLook) => lab.form && lab.form !== 'person' ? lab.form : null;
+
 export const TribeFigure: React.FC<{
   principalId: string; size?: number; expression?: BotExpression; speaking?: boolean; preset?: TribePreset; motion?: Motion;
 }> = ({ principalId, size = 150, expression = 'idle', speaking = false, preset, motion = 'idle' }) => {
   const look = TRIBE_LOOKS.find((l) => l.principalId === principalId) ?? TRIBE_LOOKS[0];
   const effPreset: TribePreset = preset ?? loadAppearance().overrides[look.name] ?? loadAppearance().global;
   const lab = labLookFor(look.principalId);
+  if (formOf(lab)) return <FormFigure name={look.name} size={size} lab={lab} motion={motion} />;
   const hairKind = lab.hairStyle ?? (effPreset==='afro' ? 'afro' : effPreset==='braided' ? 'braids' : look.hair);
   return (
     <svg viewBox="0 0 200 220" width={size} height={size * 1.1} role="img"
@@ -329,7 +348,7 @@ export const TribeFigure: React.FC<{
 
 export const StarFigure: React.FC<{
   size?: number; expression?: BotExpression; speaking?: boolean; motion?: Motion;
-}> = ({ size = 170, speaking = false, motion = 'idle' }) => { const lab = labLookFor('STAR'); return (
+}> = ({ size = 170, speaking = false, motion = 'idle' }) => { const lab = labLookFor('STAR'); if (formOf(lab)) return <FormFigure name="STAR" size={size} lab={lab} motion={motion} />; return (
   <svg viewBox="0 0 200 220" width={size} height={size * 1.1} role="img"
     aria-label="STAR — violet armor, cape, face, braids (realistic illustration)"
     className={motionClass(motion, speaking)} style={labVars(lab) as React.CSSProperties}>
@@ -355,6 +374,7 @@ export const AngelFigure: React.FC<{
 }> = ({ angelId, size = 130, active = false, speaking = false, motion = 'idle' }) => {
   const look = ANGEL_LOOKS.find((a) => a.id === angelId) ?? ANGEL_LOOKS[0];
   const glow = look.glow; const lab = labLookFor(look.id);
+  if (formOf(lab)) return <FormFigure name={look.name} size={size} lab={lab} motion={motion} />;
   const metal = `url(#metal-${look.id})`;
   return (
     <svg viewBox="0 0 200 220" width={size} height={size * 1.1} role="img"
@@ -437,7 +457,7 @@ export const AngelFigure: React.FC<{
 
 /** Worker bot: smaller mech body, face screen, backpack unit. */
 export const WorkerFigure: React.FC<{ name?: string; size?: number; speaking?: boolean; motion?: Motion }> =
-({ name = 'Worker', size = 110, speaking = false, motion = 'idle' }) => { const lab = labLookFor('WORKER'); return (
+({ name = 'Worker', size = 110, speaking = false, motion = 'idle' }) => { const lab = labLookFor('WORKER'); if (formOf(lab)) return <FormFigure name={name} size={size} lab={lab} motion={motion} />; return (
   <svg viewBox="0 0 200 220" width={size} height={size * 1.1} role="img"
     aria-label={`${name} — worker robot (realistic illustration)`}
     className={motionClass(motion, speaking)} style={labVars(lab) as React.CSSProperties}>

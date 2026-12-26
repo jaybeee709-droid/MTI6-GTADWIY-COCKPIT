@@ -16,7 +16,7 @@ const chip=(on:boolean):React.CSSProperties=>({fontSize:16,padding:'10px 14px',m
 const row:React.CSSProperties={display:'flex',flexWrap:'wrap',gap:8,alignItems:'center'};
 const inp:React.CSSProperties={minHeight:56,fontSize:16,flex:1,borderRadius:999,padding:'0 16px'};
 const entryTier=(t:string)=>t==='ULTRA_HD'||t==='CINEMATIC_8K'?'HD':t;
-export const CesiumGlobe:React.FC<{surface:string;autoOpen?:boolean}>=({surface,autoOpen})=>{
+export const CesiumGlobe:React.FC<{surface:string;autoOpen?:boolean;height?:number}>=({surface,autoOpen,height=420})=>{
  const ref=useRef<HTMLDivElement>(null),g=useRef<GlobeHandle|null>(null),busy=useRef(false);
  const explicit=useRef(false),autoStarted=useRef(false);
  const [on,setOn]=useState(false),[tier,setTier]=useState(()=>autoOpen?entryTier(loadQMode()):loadQMode()),[bots,setBots]=useState(true),[anim,setAnim]=useState(true);
@@ -73,7 +73,7 @@ export const CesiumGlobe:React.FC<{surface:string;autoOpen?:boolean}>=({surface,
   <strong style={{fontSize:21}}>🌐 CESIUMJS {surface}</strong>
   {/* Map FIRST (owner Dec 25: menus/panels but no map) — Earth
       viewport above controls so the world is the first thing seen. */}
-  {(on||autoOpen)&&<div style={{height:420,borderRadius:12,overflow:'hidden',position:'relative',
+  {(on||autoOpen)&&<div style={{height,borderRadius:12,overflow:'hidden',position:'relative',
     background:'linear-gradient(180deg,#0A2E4A,#061E33)',border:'2px solid #00B7FF'}}>
    <div ref={ref} style={{position:'absolute',inset:0}}/>
    {!on&&!failed&&<div role="status" style={{position:'absolute',inset:0,display:'flex',alignItems:'center',justifyContent:'center',textAlign:'center',padding:20,fontSize:24,fontWeight:800,pointerEvents:'none'}}>🌐 Loading free Earth…</div>}

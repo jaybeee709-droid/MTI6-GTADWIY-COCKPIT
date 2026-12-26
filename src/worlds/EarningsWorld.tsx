@@ -18,6 +18,7 @@ import {
 import { SPACE_BG } from '../space-bg';
 import { EarningsWorldMap } from './EarningsWorldMap';
 import { CesiumGlobe } from './CesiumGlobe';
+import { CameraProximityPopups, TownCamerasPanel } from './TownCamerasPanel';
 import { EarningsMapModesPanel } from './EarningsMapModesPanel';
 import { EarningsImmersiveShell } from './EarningsImmersiveShell';
 import {
@@ -182,7 +183,13 @@ export const EarningsWorld: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
 
       <EarningsWorldMap records={records} summary={summary}
         selectedCategory={selectedCategory} onSelectCategory={selectCategory} />
-      <CesiumGlobe surface="EARNINGS WORLD" autoOpen/>
+      <section aria-label="Earnings GPS big map live feeds satellite" style={{display:'grid',gap:12}}>
+        <h2 style={{fontSize:28,margin:0}}>🧭 Earnings GPS — Big Map</h2>
+        <p style={{fontSize:17,opacity:.9,margin:0}}>All live feeds + satellite providers + live movements on the Earnings map: satellite Earth (NASA GIBS dated imagery, never claimed live), camera places pop up as you move, town cameras country → state → town. Same layers in Drone / Free Roam and every mode.</p>
+        <CesiumGlobe surface="EARNINGS WORLD" autoOpen height={640}/>
+        <CameraProximityPopups />
+        <TownCamerasPanel />
+      </section>
 
       {/* Lane AA: Earnings World lens — VIEW orb, map styles,
           filters, beacons, special modes, building panel.

@@ -14,6 +14,17 @@ export type LabWeapon = 'sword' | 'axe' | 'spear' | 'bow' | 'staff' | 'shield' |
 export type LabGlasses = 'none' | 'round' | 'square' | 'shades' | 'gold';
 export type LabOutfit = 'royal-robe' | 'tailored-suit' | 'streetwear' | 'athletic' | 'denim' | 'leather' | 'none';
 export type LabCrown = 'royal' | 'tall' | 'halo' | 'sun' | 'laurel' | 'gem-band';
+/* Bots become everything in live videos (owner Dec 25 19:36):
+ * person (slightly-not-them) / vehicle / object / animal /
+ * building. Presentation only, labelled simulation. */
+export type LabForm = 'person' | 'vehicle' | 'object' | 'animal' | 'building';
+export const BOT_FORMS: { id: LabForm; label: string; icon: string; kinds: string[] }[] = [
+  { id: 'person', label: '🧍 Person (slightly not them)', icon: '🧍', kinds: ['walker', 'runner', 'cyclist', 'worker', 'elder'] },
+  { id: 'vehicle', label: '🚗 Vehicle', icon: '🚗', kinds: ['car', 'bus', 'truck', 'motorcycle', 'train', 'plane', 'boat'] },
+  { id: 'object', label: '📦 Object', icon: '📦', kinds: ['camera', 'lamp', 'bench', 'sign', 'tree', 'statue'] },
+  { id: 'animal', label: '🐕 Animal', icon: '🐕', kinds: ['dog', 'cat', 'bird', 'horse', 'elephant'] },
+  { id: 'building', label: '🏢 Building', icon: '🏢', kinds: ['house', 'tower', 'shop', 'bridge', 'station'] },
+];
 
 export interface BotLabLook {
   skin?: string; eyes?: string;
@@ -27,6 +38,7 @@ export interface BotLabLook {
   outfit?: LabOutfit; outfitColor?: string; outfitAccent?: string;
   crownDesign?: LabCrown; crownColor?: string; crownJewel?: string;
   weapon?: LabWeapon;
+  form?: LabForm; formKind?: string;
   angelMetal?: string; angelGlow?: string; worker?: string;
 }
 export interface BotLabPreset { id: string; name: string; look: BotLabLook; }
@@ -53,6 +65,11 @@ export function normalizeLook(input: unknown): BotLabLook {
   out.glasses = oneOf(r.glasses, ['none', 'round', 'square', 'shades', 'gold'] as const);
   out.outfit = oneOf(r.outfit, ['royal-robe', 'tailored-suit', 'streetwear', 'athletic', 'denim', 'leather', 'none'] as const);
   out.crownDesign = oneOf(r.crownDesign, ['royal', 'tall', 'halo', 'sun', 'laurel', 'gem-band'] as const);
+  out.form = oneOf(r.form, ['person', 'vehicle', 'object', 'animal', 'building'] as const);
+  if (out.form && typeof r.formKind === 'string') {
+    const kinds = BOT_FORMS.find((f) => f.id === out.form)?.kinds ?? [];
+    if (kinds.includes(r.formKind)) out.formKind = r.formKind;
+  }
   for (const f of ['earrings', 'necklace', 'crown', 'armorOn', 'capeOn'] as const) {
     if (typeof r[f] === 'boolean') out[f] = r[f];
   }
