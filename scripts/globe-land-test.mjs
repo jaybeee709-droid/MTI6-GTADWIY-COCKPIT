@@ -34,4 +34,5 @@ check('live water NOAA + ocean temp', src.includes('tidesandcurrents.noaa.gov') 
 const reg = readFileSync('src/earth-provider-registry.ts', 'utf8');
 check('registry fields + states', ['APPROVAL_REQUIRED','RATE_LIMITED','RESTRICTED','LIVE POSITION','511NY','AISStream'].every((t) => reg.includes(t)));
 check('water modes settings', readFileSync('src/DesignSettingsPanel.tsx','utf8').includes('Water — all maps') && readFileSync('src/water-display.ts','utf8').includes('Bright Glow'));
+check('asset bright faded availability', readFileSync('src/worlds/FixedTimeArenaPanel.tsx','utf8').includes('Bright name = wired in'));
 finish(report);

@@ -88,18 +88,42 @@ export function FixedTimeArenaPanel() {
           Payout {FT_PAYOUT_PCT}% paper · break-even win rate {breakEvenWinRate(FT_PAYOUT_PCT)}% ·
           expected value at 50/50 on ${stake}: ${expectedValuePerTrade(stake, FT_PAYOUT_PCT)} per trade (house edge honest) ·
           caps ${FT_CAPS.maxTradeUsd}/trade ${FT_CAPS.maxDayUsd}/day {FT_CAPS.stopPct}% stop · CAN_EXECUTE=false</p>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+        {/* Asset toggle: scroll through assets (owner Dec 26).
+            Bright = exchange/feed wired in, working. Faded =
+            needs a feed or a KYC exchange signup not yet signed
+            (still readable, tap explains next step). Paper is
+            always available; real money stays prepare-only. */}
+        <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 4 }} role="group" aria-label="Asset class toggle, scroll sideways">
           {['all','crypto','stock','etf','index','fx','commodity','bond'].map((c) => (
-            <button key={c} type="button" style={{ ...big, outline: cls === c ? '3px solid #FFD166' : 'none' }} onClick={() => setCls(c)}>{c.toUpperCase()}</button>
+            <button key={c} type="button" style={{ ...big, flex: '0 0 auto', outline: cls === c ? '3px solid #FFD166' : 'none' }} onClick={() => setCls(c)}>{c.toUpperCase()}</button>
           ))}
         </div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-          {shown.map((a) => (
-            <button key={`${a.cls}:${a.symbol}`} type="button" style={{ ...big, outline: asset.symbol === a.symbol && asset.cls === a.cls ? '3px solid #00FFC8' : 'none' }}
-              onClick={() => { setAsset(a); setStatus(`${a.symbol} ${a.name} · ${a.cls} · ${a.note}`); }}>
-              {a.symbol} · {a.cls}
-            </button>
-          ))}
+        <p style={{ fontSize: 15 }}>
+          <b style={{ color: '#FFFFFF' }}>Bright name = wired in and working (paper).</b>{' '}
+          <span style={{ color: '#C9D4E3' }}>Faded name = needs a price feed or an exchange signup (KYC) you have not signed yet — tap it and I explain the next step. Real-money trading is prepare-only for every asset until you rule a licensed venue and sign yourself; CAN_EXECUTE=false. Wallet-connected crypto: bots prepare, you approve and sign.</span>
+        </p>
+        <div style={{ display: 'flex', gap: 8, marginTop: 8, overflowX: 'auto', paddingBottom: 4 }} role="group" aria-label="Assets, scroll sideways">
+          {shown.map((a) => {
+            const wired = a.feed === 'crypto-chain' || a.feed === 'finnhub';
+            const reason = wired
+              ? `✅ ${a.symbol} is wired in (${a.feed === 'crypto-chain' ? 'keyless crypto price chain' : 'Finnhub gateway'}) — paper HIGHER/LOWER works now. Real money: faded until a licensed exchange signup is signed by you.`
+              : `◐ ${a.symbol} is faded: no live price feed wired yet (${a.feed}). Next step: connect a lawful feed or sign a licensed exchange yourself (email-only-or-nothing rule; KYC venues stay parked until you rule). Paper ticket will be PENDING_NO_DATA, never a fake price.`;
+            return (
+              <button key={`${a.cls}:${a.symbol}`} type="button"
+                aria-label={`${a.symbol} ${a.cls} ${wired ? 'wired in, working' : 'faded, needs feed or signup'}`}
+                style={{
+                  ...big, flex: '0 0 auto', textAlign: 'left',
+                  outline: asset.symbol === a.symbol && asset.cls === a.cls ? '3px solid #00FFC8' : 'none',
+                  opacity: wired ? 1 : 0.72,
+                  color: wired ? '#FFFFFF' : '#C9D4E3',
+                  borderColor: wired ? '#57E389' : '#5B6B82',
+                }}
+                onClick={() => { setAsset(a); setStatus(`${a.symbol} ${a.name} · ${a.cls} · ${reason} ${a.note}`); }}>
+                <span style={{ display: 'block', fontWeight: 900 }}>{wired ? '●' : '◐'} {a.symbol} · {a.cls}</span>
+                <span style={{ display: 'block', fontSize: 13 }}>{wired ? 'PAPER ✓ wired' : 'faded — tap why'}</span>
+              </button>
+            );
+          })}
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
           {FT_EXPIRIES.map((e) => (
