@@ -14,6 +14,7 @@ const EnterableBuildingPanel = lazy(() => import('./EnterableBuildingPanel').the
 // ULTRA photoreal still needs Daniel's explicit tap (quota-safe).
 const CesiumGlobe = lazy(() => import('./CesiumGlobe').then((m) => ({ default: m.CesiumGlobe })));
 const RealismProvidersPanel = lazy(() => import('./RealismProvidersPanel').then((m) => ({ default: m.RealismProvidersPanel })));
+const AzCustomStudioPanel = lazy(() => import('./AzCustomStudioPanel').then((m) => ({ default: m.AzCustomStudioPanel })));
 import {
   GTADWIY_BUILDINGS,
   GTADWIY_HONESTY,
@@ -253,6 +254,7 @@ export function GtadwiyWorld({ onExit, onNavigate }: { onExit: () => void; onNav
             <div className="mt-4"><Suspense fallback={<div>🎬 Realism providers loading…</div>}><RealismProvidersPanel /></Suspense></div>
             <div className="mt-4"><Suspense fallback={<div>🚁 Drone loading…</div>}><DroneFloorPanel /></Suspense></div>
             <div className="mt-4"><Suspense fallback={<div>🚪 Enterable buildings loading…</div>}><EnterableBuildingPanel placeLabel={place.label} /></Suspense></div>
+            <div className="mt-4"><Suspense fallback={<div>🔧 A–Z custom studio loading…</div>}><AzCustomStudioPanel /></Suspense></div>
             <div className="mt-4"><NycFreeRoamPanel /></div>
 
             <div className="mt-4"><BotNameplatesPanel /></div>
