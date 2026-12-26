@@ -37,6 +37,8 @@ export {BUBBLE_ZONES,BUILTIN_PROFILES} from './reality-bubble';
 import {paintCesiumWeatherSky,type WeatherSkyPaintHandle,type WeatherSkyPaintPlan} from './weather-sky-paint';
 export {fetchWeatherSky,planWeatherSky,WEATHER_SKY_NOT_CONNECTED_LABEL,type WeatherSkyPaintPlan} from './weather-sky-paint';
 export {TILE_SECTIONS,planTileSections} from './world-tile-sections';
+import {paintAmbientTiles,type AmbientPaintHandle} from './ambient-tile-renderer';
+export {planAmbientTiles,AMBIENT_SIMULATED_LABEL} from './ambient-tile-renderer';
 export const GLOBE_BOTS=['STAR',...CANONICAL_TRIBE,...APPROVED_ANGELS];
 export const NPC_COUNT=24; /* simulated life, never real people */
 export const ANIMAL_COUNT=20; /* 12 birds + 8 critters, SIM only,
@@ -46,7 +48,10 @@ export interface GlobeHandle{destroy:()=>void;flyTo:(lat:number,lng:number,altKm
  setTier:(id:string,token:string,scaleOverride?:number)=>Promise<string>;setBots:(on:boolean)=>void;setAnimation:(on:boolean)=>void;
  setWeatherSky:(plan:WeatherSkyPaintPlan|null)=>string[];
  sectionPlan:(tier:GraphicsTier,mode:'MAP'|'DRONE'|'FREE_ROAM')=>SectionPlan;
- applyBubble:(profile:BubbleProfile,surface:BubbleSurface)=>BubblePlan;}
+ applyBubble:(profile:BubbleProfile,surface:BubbleSurface)=>BubblePlan;
+ /* Ambient tile renderer: SIMULATED grass/bugs/birds/animals/people
+  * points, tier-capped, altitude-banded; null tier = off. */
+ setAmbientTiles:(tier:GraphicsTier|null,mode:'MAP'|'DRONE'|'FREE_ROAM')=>string[];}
 export async function mountCesium(el:HTMLElement,lat:number,lng:number):Promise<GlobeHandle>{
  const C=await loadCesium();
  const mk=(l:typeof FREE_LAYERS[number])=>new C.ImageryLayer(new C.UrlTemplateImageryProvider(
@@ -68,6 +73,18 @@ export async function mountCesium(el:HTMLElement,lat:number,lng:number):Promise<
   * OpenWeather gateway data; null = local clear sky, NO_DATA. */
  let skyPlan:WeatherSkyPaintPlan|null=null,skyPaint:WeatherSkyPaintHandle|null=null,anchor={lat,lng};
  const applySky=()=>{skyPaint?.clear();skyPaint=paintCesiumWeatherSky(C,viewer,skyPlan,anchor);return skyPaint.applied;};
+ /* Ambient tiles default ON at MEDIUM/FREE_ROAM caps: at globe
+  * altitude the planner yields zero instances (no label); zooming
+  * to ground (moveEnd) grows labelled SIMULATED ambient life. */
+ let ambient:AmbientPaintHandle|null=null;
+ let ambientCfg:{tier:GraphicsTier;mode:'MAP'|'DRONE'|'FREE_ROAM'}|null={tier:'MEDIUM',mode:'FREE_ROAM'};
+ const applyAmbient=()=>{ambient?.clear();ambient=null;
+  if(!ambientCfg)return['ambient off'];
+  ambient=paintAmbientTiles(C,viewer,{lat:anchor.lat,lng:anchor.lng,
+   altitudeM:viewer.camera.positionCartographic.height,
+   tier:ambientCfg.tier,mode:ambientCfg.mode,googleLoaded:googleOn});
+  ambient.setShow(botsOn);
+  return[...ambient.applied,ambient.label];};
  const renderMode=()=>{viewer.scene.requestRenderMode=!googleOn&&!(animOn&&botsOn);};
  /* Reality Bubble: adaptive focus — SSE/scale/cache/preload follow
   * camera height + measured fps. One tileset, one SSE: the plan
@@ -94,7 +111,7 @@ export async function mountCesium(el:HTMLElement,lat:number,lng:number):Promise<
   viewer.scene.globe.show=true;
   try{viewer.terrainProvider=new C.EllipsoidTerrainProvider();}catch{/*noop*/}
   try{C.Ion.defaultAccessToken='';}catch{/*noop*/}};
- const place=(la:number,ln:number)=>{anchor={lat:la,lng:ln};if(skyPlan)applySky();bots.forEach(b=>viewer.entities.remove(b));bots.length=0;anchors.length=0;
+ const place=(la:number,ln:number)=>{anchor={lat:la,lng:ln};if(skyPlan)applySky();if(ambientCfg)applyAmbient();bots.forEach(b=>viewer.entities.remove(b));bots.length=0;anchors.length=0;
   life.forEach(b=>viewer.entities.remove(b));life.length=0;lifeAnchors.length=0;
   GLOBE_BOTS.forEach((n,i)=>{const a=i/GLOBE_BOTS.length*6.283,r=i?0.02:0;
    anchors.push({la:la+Math.sin(a)*r,ln:ln+Math.cos(a)*r,alt:60,npc:false});
@@ -138,24 +155,27 @@ export async function mountCesium(el:HTMLElement,lat:number,lng:number):Promise<
    else{const sp=a.kind==='bird'?0.05:0.03,ang=t*sp+i*2.399;
     b.position=C.Cartesian3.fromDegrees(a.ln+Math.cos(ang)*a.r,a.la+Math.sin(ang)*a.r,
      a.alt+(a.kind==='bird'?Math.sin(t*0.7+i)*18:0));}});
+  ambient?.update(t); /* bug flutter / bird drift, SIMULATED */
   bots.forEach((b,i)=>{const a=anchors[i];if(!a)return;
    if(a.npc){const st=strollAt(i,t);
     b.position=C.Cartesian3.fromDegrees(a.ln+st.dLng,a.la+st.dLat,a.alt+st.bob);}
    else b.position=C.Cartesian3.fromDegrees(a.ln,a.la,a.alt+poseAt('idle',t,i).bob*6);});};
  viewer.scene.preUpdate.addEventListener(tick);
  viewer.camera.moveEnd.addEventListener(()=>{const c=viewer.camera.positionCartographic;
-  saveEarth({...loadEarth(),lat:C.Math.toDegrees(c.latitude),lng:C.Math.toDegrees(c.longitude),altKm:c.height/1000});});
+  saveEarth({...loadEarth(),lat:C.Math.toDegrees(c.latitude),lng:C.Math.toDegrees(c.longitude),altKm:c.height/1000});
+  if(ambientCfg)applyAmbient(); /* altitude bands: bugs<120m, grass<300m */});
  return{applyBubble:(profile,surface)=>{const plan=planBubble({profile,surface,
    sizeScale:loadBubblePrefs().sizeScale,
    altitudeM:viewer.camera.positionCartographic.height,fps:fpsSeen});
   bubble={profile,surface,plan};frames=0;adaptAt=performance.now();
   applyPlan(plan);return plan;},
   sectionPlan:(tier,mode)=>planTileSections({altitudeM:viewer.camera.positionCartographic.height,tier,mode,googleLoaded:googleOn,online:navigator.onLine}),
-  destroy:()=>{skyPaint?.clear();skyPaint=null;skyPlan=null;try{viewer.scene.preUpdate.removeEventListener(tick);}catch{/*noop*/}
+  destroy:()=>{ambient?.clear();ambient=null;ambientCfg=null;skyPaint?.clear();skyPaint=null;skyPlan=null;try{viewer.scene.preUpdate.removeEventListener(tick);}catch{/*noop*/}
    try{viewer.destroy();}catch{/*noop*/}},flyTo,
-  setBots:(on)=>{botsOn=on;bots.forEach(b=>b.show=on);life.forEach(b=>b.show=on);renderMode();},
+  setBots:(on)=>{botsOn=on;bots.forEach(b=>b.show=on);life.forEach(b=>b.show=on);ambient?.setShow(on);renderMode();},
   setAnimation:(on)=>{animOn=on;renderMode();},
   setWeatherSky:(plan)=>{skyPlan=plan;return applySky();},
+  setAmbientTiles:(tier,mode)=>{ambientCfg=tier?{tier,mode}:null;return applyAmbient();},
   setTier:async(id,token,scaleOverride)=>{const q=loadQuota();
    const altKm=viewer.camera.positionCartographic.height/1000;
    const m=resolveQMode(id==='3D'?'CLEAR':id,altKm,q,!!token),sse=m.sse;
