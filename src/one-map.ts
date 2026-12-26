@@ -12,7 +12,17 @@
  * in a catalog record; none is shipped, so TELEPHONE is honest
  * NOT_CONNECTED until a record carries one. */
 export type OneMapId = 'world' | 'crypto' | 'earnings' | 'engine' | 'freeroam' | 'gps';
-export type GpsFilter = 'residents' | 'businesses' | 'exchanges' | 'earning' | 'all';
+export type GpsFilter = 'all' | 'residents' | 'houses' | 'land' | 'my-homes'
+  | 'family-homes' | 'businesses' | 'earning' | 'opportunities' | 'exchanges'
+  | 'gas-ev' | 'stays' | 'parks' | 'beaches' | 'cities' | 'trains' | 'flights'
+  | 'rivers' | 'lakes' | 'mountains' | 'forests' | 'deserts' | 'islands'
+  | 'countries' | 'states';
+export const GPS_FILTERS: GpsFilter[] = [
+  'all', 'residents', 'houses', 'land', 'my-homes', 'family-homes',
+  'businesses', 'earning', 'opportunities', 'exchanges', 'gas-ev', 'stays',
+  'parks', 'beaches', 'cities', 'trains', 'flights', 'rivers', 'lakes',
+  'mountains', 'forests', 'deserts', 'islands', 'countries', 'states',
+];
 export interface OneMapPin { lat: number; lon: number; label: string; phone?: string }
 export interface OneMapState {
   lat: number; lon: number; zoom: number; filter: GpsFilter;
@@ -33,7 +43,8 @@ export function loadOneMap(): OneMapState {
       lat: typeof p.lat === 'number' ? p.lat : ONE_MAP_DEFAULT.lat,
       lon: typeof p.lon === 'number' ? p.lon : ONE_MAP_DEFAULT.lon,
       zoom: typeof p.zoom === 'number' ? p.zoom : 1,
-      filter: p.filter ?? 'all', pin: p.pin ?? null,
+      filter: p.filter && GPS_FILTERS.includes(p.filter) ? p.filter : 'all',
+      pin: p.pin ?? null,
       map: p.map ?? 'world', placeLabel: p.placeLabel ?? ONE_MAP_DEFAULT.placeLabel,
     };
   } catch { return { ...ONE_MAP_DEFAULT }; }

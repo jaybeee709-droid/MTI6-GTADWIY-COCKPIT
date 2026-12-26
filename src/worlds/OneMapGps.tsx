@@ -16,7 +16,7 @@
  * invented. Earning has no recorded places shipped: NO_DATA,
  * never $0, zero pins. TELEPHONE is a tel: link only when a real
  * number is in the record — the owner's tap dials, never auto.
- * MY LOCATION is one-shot geolocation on tap, no watchPosition.
+ * MY LOCATION is one-shot geolocation on tap, no position watching.
  * Double-tap zooms the one-map ladder; at the top step the next
  * double-tap enters Free-Roam at the pin (or centre). The +/-
  * buttons zoom deeper than the ladder so local residents and
@@ -27,21 +27,22 @@ import {
   simulatedResidents, distKm, bearingDeg, compass8, projectPct,
   nextZoomStep, type GpsFilter, type OneMapPin,
 } from '../one-map';
+import {
+  GPS_CATEGORIES, gpsCategory, CATALOGS, listingLinks, INVEST_JOIN,
+  TRAIN_ROUTES, FLIGHT_ROUTES, routePosition, loadHomes, saveHome,
+  MY_HOMES_KEY, FAMILY_HOMES_KEY, type CatalogPlace,
+} from '../gps-categories';
 
-type PinKind = 'resident' | 'business' | 'exchange' | 'earning' | 'pin';
-interface GpsPin extends OneMapPin { kind: PinKind; detail?: string }
+type PinKind = GpsFilter | 'pin';
+interface GpsPin extends OneMapPin {
+  kind: PinKind; detail?: string; price?: string;
+  links?: Array<{ label: string; url: string }>; heading?: number;
+}
 type BizState = 'not-queried' | 'loading' | 'ok' | 'empty' | 'error';
 
-const FILTERS: Array<{ id: GpsFilter; label: string }> = [
-  { id: 'residents', label: '👥 ONLY RESIDENTS' },
-  { id: 'businesses', label: '🏪 ONLY BUSINESSES' },
-  { id: 'exchanges', label: '📈 ONLY EXCHANGES' },
-  { id: 'earning', label: '💰 ONLY EARNING' },
-  { id: 'all', label: '🌐 ALL' },
-];
-const KIND_ICON: Record<PinKind, string> = {
-  resident: '🧍', business: '🏪', exchange: '📈', earning: '💰', pin: '📍',
-};
+const FILTERS = GPS_CATEGORIES;
+const KIND_ICON: Record<string, string> = Object.fromEntries(
+  [...GPS_CATEGORIES.map((c) => [c.id, c.icon] as const), ['pin', '📍'] as const]);
 /* +/- button zooms: the double-tap ladder, then deeper local
  * steps (span 360/zoom degrees) so nearby pins separate. */
 const BUTTON_ZOOMS = [1, 1.6, 2.5, 4, 6.5, 12, 25, 50, 100, 250, 600, 1500, 3600, 7200];
@@ -80,6 +81,13 @@ export function OneMapGps({ onFreeRoam, onClose }: {
   const [biz, setBiz] = useState<GpsPin[]>([]);
   const [bizState, setBizState] = useState<BizState>('not-queried');
   const [bizCentre, setBizCentre] = useState<string>('');
+  const [osm, setOsm] = useState<Partial<Record<GpsFilter, GpsPin[]>>>({});
+  const [osmState, setOsmState] = useState<Partial<Record<GpsFilter, BizState>>>({});
+  const [homesTick, setHomesTick] = useState(0);
+  const [tick, setTick] = useState(0);
+  const [liveFlights, setLiveFlights] = useState<GpsPin[] | null>(null);
+  const reducedMotion = typeof window !== 'undefined'
+    && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const [msg, setMsg] = useState('');
   const tapRef = useRef<{ t: number; x: number; y: number; timer: number } | null>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -94,6 +102,14 @@ export function OneMapGps({ onFreeRoam, onClose }: {
     saveOneMap({ map: 'gps' });
     return () => { abortRef.current?.abort(); if (tapRef.current) window.clearTimeout(tapRef.current.timer); };
   }, []);
+
+  /* model train/plane movement (paused: reduced motion/Eye Comfort) */
+  useEffect(() => {
+    if ((filter !== 'trains' && filter !== 'flights') || reducedMotion) return;
+    if (document.documentElement.hasAttribute('data-eye-comfort')) return;
+    const id = window.setInterval(() => setTick((t) => t + 1), 1000);
+    return () => window.clearInterval(id);
+  }, [filter, reducedMotion]);
 
   /* ---- view window: span 360/zoom lon, 180/zoom lat, centred
    * on the one-map centre, clamped inside the world. Pins are
@@ -115,22 +131,74 @@ export function OneMapGps({ onFreeRoam, onClose }: {
 
   /* ---- pin sets per kind (honest sources only) ---- */
   const residents = useMemo<GpsPin[]>(() => simulatedResidents(centre).map((r) => ({
-    lat: r.lat, lon: r.lon, label: r.label, kind: 'resident' as const,
+    lat: r.lat, lon: r.lon, label: r.label, kind: 'residents' as const,
     detail: 'SIMULATED spawned public person — game resident, not a real person, no tracking',
   })), [centre]);
   const exchanges = useMemo<GpsPin[]>(() => EXCHANGES.map((e) => ({
-    lat: e.lat, lon: e.lon, label: e.name, kind: 'exchange' as const,
+    lat: e.lat, lon: e.lon, label: e.name, kind: 'exchanges' as const,
     detail: `${e.kind === 'crypto' ? 'Crypto' : 'Stock'} exchange · ${exchangePlaceLabel(e)} · DISCOVERED city-level`,
   })), []);
-  /* Earning: no recorded earning places are shipped — zero pins,
-   * honest NO_DATA panel below, never invented, never $0. */
+  /* Earning: app records only — no recorded earning places with
+   * coordinates are shipped: zero pins, honest NO_DATA, never $0. */
   const earning: GpsPin[] = [];
-  const pins: GpsPin[] =
-    filter === 'residents' ? residents
-    : filter === 'businesses' ? biz
-    : filter === 'exchanges' ? exchanges
-    : filter === 'earning' ? earning
-    : [...residents, ...biz, ...exchanges, ...earning];
+  const catalogPins = (places: CatalogPlace[], kind: GpsFilter): GpsPin[] =>
+    places.map((pl) => ({ lat: pl.lat, lon: pl.lon, label: pl.name, kind, detail: pl.detail }));
+  const myHomes = useMemo<GpsPin[]>(() => loadHomes(MY_HOMES_KEY).map((h) => ({
+    lat: h.lat, lon: h.lon, label: h.label, kind: 'my-homes' as const,
+    detail: 'My home — your app record', ...(h.phone ? { phone: h.phone } : {}),
+  })), [homesTick]);
+  const familyHomes = useMemo<GpsPin[]>(() => loadHomes(FAMILY_HOMES_KEY).map((h) => ({
+    lat: h.lat, lon: h.lon, label: h.label, kind: 'family-homes' as const,
+    detail: 'Family home — your app record', ...(h.phone ? { phone: h.phone } : {}),
+  })), [homesTick]);
+  const opportunities = useMemo<GpsPin[]>(() => {
+    let recs: GpsPin[] = [];
+    try {
+      const rows = JSON.parse(localStorage.getItem('mti6_opportunities_v1') ?? '[]') as
+        Array<{ title?: string; label?: string; lat?: number; lon?: number }>;
+      if (Array.isArray(rows)) recs = rows
+        .filter((r) => typeof r.lat === 'number' && typeof r.lon === 'number')
+        .map((r) => ({ lat: r.lat as number, lon: r.lon as number,
+          label: r.title ?? r.label ?? 'Opportunity', kind: 'opportunities' as const,
+          detail: 'Opportunity record — prepare-only, you approve' }));
+    } catch { recs = []; }
+    return [...recs, ...catalogPins(INVEST_JOIN, 'opportunities')];
+  }, []);
+  const nowSec = Date.now() / 1000 + tick;
+  const modelPins = (routes: typeof TRAIN_ROUTES, kind: 'trains' | 'flights'): GpsPin[] =>
+    routes.flatMap((r, i) => {
+      const pos = routePosition(r, nowSec, i * 0.37);
+      return [
+        { lat: pos.lat, lon: pos.lon, label: `${kind === 'trains' ? '🚆' : '✈️'} ${r.name}`,
+          kind, heading: pos.heading,
+          detail: `SIMULATED model ${kind === 'trains' ? 'train' : 'plane'} on route ${r.from.name} → ${r.to.name} — not real-time position. Fare price NOT_CONNECTED (no keyless fare feed).`,
+          price: 'Fare: NO_DATA / NOT_CONNECTED — official site has real prices now or later',
+          links: [{ label: kind === 'trains' ? '🚆 Official train site — routes + prices' : '✈️ Google Flights — best prices', url: r.official }] },
+        { lat: r.from.lat, lon: r.from.lon, label: r.from.name, kind,
+          detail: `Route start · ${r.name} · DISCOVERED` },
+        { lat: r.to.lat, lon: r.to.lon, label: r.to.name, kind,
+          detail: `Route end · ${r.name} · DISCOVERED` },
+      ];
+    });
+  const trainPins = modelPins(TRAIN_ROUTES, 'trains');
+  const flightPins = liveFlights ?? modelPins(FLIGHT_ROUTES, 'flights');
+  const pinsFor = (f: GpsFilter): GpsPin[] => {
+    if (f === 'residents') return residents;
+    if (f === 'businesses') return biz;
+    if (f === 'exchanges') return exchanges;
+    if (f === 'earning') return earning;
+    if (f === 'my-homes') return myHomes;
+    if (f === 'family-homes') return familyHomes;
+    if (f === 'opportunities') return opportunities;
+    if (f === 'trains') return trainPins;
+    if (f === 'flights') return flightPins;
+    if (CATALOGS[f]) return catalogPins(CATALOGS[f] as CatalogPlace[], f);
+    if (osm[f]) return osm[f] as GpsPin[];
+    return [];
+  };
+  const pins: GpsPin[] = filter === 'all'
+    ? [...residents, ...biz, ...exchanges, ...earning, ...myHomes, ...familyHomes]
+    : pinsFor(filter);
   const visiblePins = pins.filter((p) => inView(p.lat, p.lon));
   const bizStale = bizState !== 'not-queried' && bizCentre !== `${centre.lat.toFixed(3)},${centre.lon.toFixed(3)}`;
 
@@ -157,7 +225,7 @@ export function OneMapGps({ onFreeRoam, onClose }: {
           if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
           const phone = r.extratags?.phone ?? r.extratags?.['contact:phone'];
           return {
-            lat, lon, kind: 'business' as const,
+            lat, lon, kind: 'businesses' as const,
             label: r.name || (r.display_name ?? 'Business').split(',')[0],
             detail: `${r.display_name ?? ''} · OpenStreetMap (Nominatim)`,
             ...(phone ? { phone } : {}),
@@ -174,6 +242,92 @@ export function OneMapGps({ onFreeRoam, onClose }: {
     }
   };
 
+  /* ---- local places: keyless Overpass (CORS-open), owner tap
+   * only, small box around centre, fallback mirror, NO_DATA on
+   * failure — never invented. Prices NO_DATA (OSM has none). ---- */
+  const OSM_TAGS: Partial<Record<GpsFilter, string>> = {
+    houses: 'nwr["building"~"^(house|residential|apartments|detached|terrace)$"]',
+    'gas-ev': 'nwr["amenity"~"^(fuel|charging_station)$"]',
+    stays: 'nwr["tourism"~"^(hotel|motel|hostel|guest_house|apartment|chalet|camp_site|caravan_site)$"]',
+    parks: 'nwr["leisure"~"^(park|nature_reserve|water_park)$"];nwr["tourism"="theme_park"]',
+    beaches: 'nwr["natural"="beach"]',
+    land: 'nwr["landuse"~"^(meadow|farmland|grass)$"]',
+  };
+  const queryOsm = async (f: GpsFilter) => {
+    const tags = OSM_TAGS[f];
+    if (!tags) return;
+    setOsmState((st) => ({ ...st, [f]: 'loading' }));
+    const d = 0.06;
+    const bbox = `${(centre.lat - d).toFixed(5)},${(centre.lon - d).toFixed(5)},${(centre.lat + d).toFixed(5)},${(centre.lon + d).toFixed(5)}`;
+    const q = `[out:json][timeout:25];(${tags.split(';').map((t) => `${t}(${bbox});`).join('')});out center 40;`;
+    const hosts = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
+    for (const host of hosts) {
+      try {
+        const res = await fetch(host, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: `data=${encodeURIComponent(q)}`,
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = (await res.json()) as { elements?: Array<{
+          lat?: number; lon?: number; center?: { lat: number; lon: number };
+          tags?: Record<string, string>;
+        }> };
+        const when = new Date().toLocaleString();
+        const found: GpsPin[] = (data.elements ?? []).flatMap((el): GpsPin[] => {
+          const lat = el.lat ?? el.center?.lat; const lon = el.lon ?? el.center?.lon;
+          if (typeof lat !== 'number' || typeof lon !== 'number') return [];
+          const t = el.tags ?? {};
+          const phone = t.phone ?? t['contact:phone'];
+          const kindWord = t.amenity === 'charging_station' ? 'EV charging'
+            : t.amenity === 'fuel' ? 'Gas station' : t.tourism ?? t.leisure ?? t.natural ?? t.building ?? t.landuse ?? f;
+          return [{
+            lat, lon, kind: f,
+            label: t.name ?? `${gpsCategory(f).label.replace(/^[^ ]+ /, '')} (${kindWord})`,
+            detail: `${kindWord}${t.operator ? ` · ${t.operator}` : ''}${t['addr:street'] ? ` · ${t['addr:street']}` : ''} · OpenStreetMap fetched ${when}${f === 'houses' ? ' · house building — sale status/price NO_DATA, official listings below' : ''}${f === 'land' ? ' · open land — sale status/price NO_DATA, official listings below' : ''}`,
+            price: 'Price: NO_DATA in OpenStreetMap — official links show real prices; good-price UNVERIFIED without area median',
+            ...(phone ? { phone } : {}),
+            ...(t.website ? { links: [{ label: '🌐 Official website', url: t.website }] } : {}),
+          }];
+        });
+        setOsm((o) => ({ ...o, [f]: found }));
+        setOsmState((st) => ({ ...st, [f]: found.length ? 'ok' : 'empty' }));
+        return;
+      } catch { /* try mirror, then NO_DATA */ }
+    }
+    setOsm((o) => ({ ...o, [f]: [] }));
+    setOsmState((st) => ({ ...st, [f]: 'error' }));
+  };
+
+  /* flights live probe: adsb.lol keyless — LIVE only if the fetch
+   * truly succeeds from this browser; else SIMULATED models. */
+  const probeFlights = async () => {
+    try {
+      const res = await fetch(
+        `https://api.adsb.lol/v2/lat/${centre.lat.toFixed(3)}/lon/${centre.lon.toFixed(3)}/dist/100`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = (await res.json()) as { ac?: Array<{
+        flight?: string; lat?: number; lon?: number; track?: number; alt_baro?: number;
+      }> };
+      const when = new Date().toLocaleTimeString();
+      const found: GpsPin[] = (data.ac ?? [])
+        .filter((a) => typeof a.lat === 'number' && typeof a.lon === 'number')
+        .slice(0, 40)
+        .map((a) => ({
+          lat: a.lat as number, lon: a.lon as number, kind: 'flights' as const,
+          label: `✈️ ${(a.flight ?? 'Flight').trim()}`,
+          heading: a.track,
+          detail: `LIVE position via adsb.lol fetched ${when}${a.alt_baro ? ` · altitude ${a.alt_baro} ft` : ''}. Fare NOT_CONNECTED.`,
+          price: 'Fare: NO_DATA / NOT_CONNECTED — official flight sites have real prices',
+          links: [{ label: '✈️ Google Flights — best prices', url: 'https://www.google.com/travel/flights' }],
+        }));
+      if (found.length) { setLiveFlights(found); setMsg(`✈️ ${found.length} LIVE flights near centre (adsb.lol ${when}).`); }
+      else setMsg('✈️ Live flight feed answered with no planes near centre — showing SIMULATED model planes.');
+    } catch {
+      setMsg('✈️ Live flights NOT_CONNECTED from this browser — showing SIMULATED model planes, never claimed real-time.');
+    }
+  };
+
   const chooseFilter = (f: GpsFilter) => {
     setFilter(f);
     saveOneMap({ filter: f, map: 'gps' });
@@ -182,6 +336,8 @@ export function OneMapGps({ onFreeRoam, onClose }: {
     if ((f === 'businesses' || f === 'all') && (bizState === 'not-queried' || bizStale)) {
       void queryBusinesses();
     }
+    if (OSM_TAGS[f] && !osm[f]) void queryOsm(f);
+    if (f === 'flights' && !liveFlights) void probeFlights();
   };
 
   const openPin = (p: GpsPin) => {
@@ -288,17 +444,22 @@ export function OneMapGps({ onFreeRoam, onClose }: {
     border: `2px solid ${active ? 'var(--mti6-accent,#00b7ff)' : 'var(--mti6-border,#2a2a3a)'}`,
   });
 
+  const cat = gpsCategory(filter);
+  const osmSt = osmState[filter];
   const statusLine =
-    filter === 'residents' ? `👥 ${residents.length} SIMULATED residents around ${placeLabel} — spawned public people, not real tracking. Zoom + to separate them.`
-    : filter === 'exchanges' ? `📈 ${exchanges.length} exchanges pinned — DISCOVERED city-level places (${visiblePins.length} in view).`
-    : filter === 'earning' ? '💰 EARNING: NO_DATA — no recorded earning places yet, never $0.'
-    : filter === 'businesses'
-      ? bizState === 'not-queried' ? '🏪 Businesses NOT QUERIED yet — tap QUERY BUSINESSES (keyless OpenStreetMap, around the centre).'
-        : bizState === 'loading' ? '🏪 Querying OpenStreetMap Nominatim around the centre…'
-        : bizState === 'error' ? '🏪 Businesses NO_DATA — the OpenStreetMap query failed (offline or blocked). Nothing invented.'
-        : bizState === 'empty' ? '🏪 Businesses NO_DATA — OpenStreetMap returned no shops near the centre. Nothing invented.'
-        : `🏪 ${biz.length} businesses from OpenStreetMap around the centre${bizStale ? ' (centre moved — QUERY again for the new centre)' : ''}. © OpenStreetMap contributors.`
-    : `🌐 ALL: ${residents.length} SIMULATED residents · ${bizState === 'ok' ? biz.length : 'NO_DATA'} businesses · ${exchanges.length} exchanges · earning NO_DATA (${visiblePins.length} pins in view).`;
+    filter === 'all' ? `🌐 ALL loaded: ${residents.length} SIMULATED residents · ${bizState === 'ok' ? biz.length : 'NO_DATA'} businesses · ${exchanges.length} exchanges · ${myHomes.length} my homes · ${familyHomes.length} family homes · earning NO_DATA (${visiblePins.length} in view). Pick a category to see ONLY that kind.`
+    : filter === 'earning' ? '💰 ONLY EARNING: NO_DATA — no recorded earning places yet, never $0. Only your earnings show here.'
+    : filter === 'my-homes' ? `🏡 MY HOMES: ${myHomes.length} from your records${myHomes.length ? '' : ' — none yet. Drop a pin anywhere and tap SAVE AS MY HOME'}.`
+    : filter === 'family-homes' ? `🏘️ FAMILY HOMES: ${familyHomes.length} from your records${familyHomes.length ? '' : ' — none yet. Drop a pin and tap SAVE AS FAMILY HOME'}.`
+    : filter === 'trains' ? `🚆 TRAINS: model trains moving on ${TRAIN_ROUTES.length} routes — SIMULATED movement (no keyless live Amtrak feed; MTA live needs probe). Tap a train/route for official prices.`
+    : filter === 'flights' ? (liveFlights
+      ? `✈️ FLIGHTS: ${liveFlights.length} LIVE planes near centre (adsb.lol). Fares NOT_CONNECTED + official links.`
+      : `✈️ FLIGHTS: model planes moving on ${FLIGHT_ROUTES.length} routes — SIMULATED unless live feed connects. Fares NOT_CONNECTED + official links.`)
+    : cat.source === 'osm' ? (osmSt === 'loading' ? `${cat.label}: querying OpenStreetMap around ${placeLabel}…`
+      : osmSt === 'error' ? `${cat.label}: NO_DATA — OpenStreetMap query failed (offline/blocked). Official links below. Nothing invented.`
+      : osmSt === 'empty' ? `${cat.label}: NO_DATA — none mapped near centre in OpenStreetMap. Official links below.`
+      : `${cat.label}: ${pins.length} pinned near centre · ${cat.note} · © OpenStreetMap contributors.`)
+    : `${cat.label}: ${pins.length} pinned (${visiblePins.length} in view — zoom out for the world list) · ${cat.note}.`;
 
   return (
     <div role="dialog" aria-modal="true" aria-label="GPS — One Map"
@@ -318,7 +479,7 @@ export function OneMapGps({ onFreeRoam, onClose }: {
       </div>
 
       {/* scrollable filter selector */}
-      <div role="listbox" aria-label="GPS pin selector — only residents, businesses, exchanges, earning, or all"
+      <div role="listbox" aria-label="GPS category selector — select one, only that kind shows"
         className="omg-scroll flex gap-2 px-3 py-2" style={{ overflowX: 'auto' }}>
         {FILTERS.map((f) => (
           <button key={f.id} type="button" role="option" aria-selected={filter === f.id}
@@ -331,9 +492,25 @@ export function OneMapGps({ onFreeRoam, onClose }: {
             🔎 QUERY BUSINESSES
           </button>
         )}
+        {OSM_TAGS[filter] && osmState[filter] !== 'loading' && (
+          <button type="button" style={btn(false)} onClick={() => void queryOsm(filter)}>
+            🔎 QUERY {cat.label.replace(/^[^ ]+ /, '')} HERE
+          </button>
+        )}
       </div>
       <div aria-live="polite" className="px-3" style={{ fontSize: 16, minHeight: 24 }}>{statusLine}</div>
       {msg && <div aria-live="polite" className="px-3" style={{ fontSize: 15, color: 'var(--mti6-accent,#00b7ff)' }}>{msg}</div>}
+
+      {(filter === 'houses' || filter === 'land' || filter === 'stays') && (
+        <div aria-label="Official listing links" className="omg-scroll flex gap-2 px-3 pb-1" style={{ overflowX: 'auto' }}>
+          {listingLinks(filter === 'stays' ? 'stays' : filter, placeLabel).map((l) => (
+            <a key={l.url + l.label} href={l.url} target="_blank" rel="noreferrer"
+              style={{ ...btn(false), fontSize: 16, textDecoration: 'none', display: 'flex', alignItems: 'center' }}>
+              {l.label} — real prices there
+            </a>
+          ))}
+        </div>
+      )}
 
       {/* flat equirect map */}
       <div role="button" tabIndex={0}
@@ -391,6 +568,7 @@ export function OneMapGps({ onFreeRoam, onClose }: {
                 fontSize: selected ? 36 : 29, background: 'transparent', border: 'none',
                 cursor: 'pointer', padding: 0, zIndex: selected ? 3 : 2,
                 filter: selected ? 'drop-shadow(0 0 7px #ffb020)' : 'drop-shadow(0 1px 3px rgba(0,0,0,.8))',
+                rotate: typeof p.heading === 'number' ? `${p.heading}deg` : undefined,
               }}>
               {KIND_ICON[p.kind]}
             </button>
@@ -456,7 +634,7 @@ export function OneMapGps({ onFreeRoam, onClose }: {
       </div>
 
       <div className="px-3 pb-3" style={{ fontSize: 13, color: 'var(--mti6-muted,#b8c7dd)' }}>
-        No live tracking of real people · residents SIMULATED · exchanges DISCOVERED city-level ·
+        Never tracking people · residents SIMULATED · catalogs DISCOVERED · prices NO_DATA unless a real source carries them · trains/flights SIMULATED unless labelled LIVE ·
         businesses © OpenStreetMap when you query · earning NO_DATA, never $0 ·
         telephone only with a real catalog number, your tap dials.
       </div>
@@ -490,6 +668,23 @@ export function OneMapGps({ onFreeRoam, onClose }: {
             <button type="button" aria-label="Close pin selector"
               style={{ ...btn(false), minWidth: 56, fontSize: 22 }}
               onClick={() => setSheetOpen(false)}>✕</button>
+          </div>
+          {pin.price && <div style={{ fontSize: 16 }}>{pin.price}</div>}
+          {pin.links?.map((l) => (
+            <a key={l.url} href={l.url} target="_blank" rel="noreferrer"
+              style={{ ...btn(false), fontSize: 18, textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              {l.label}
+            </a>
+          ))}
+          <div className="flex gap-2" style={{ flexWrap: 'wrap' }}>
+            <button type="button" style={{ ...btn(false), flex: '1 1 150px', fontSize: 16 }}
+              onClick={() => { saveHome(MY_HOMES_KEY, { label: pin.label, lat: pin.lat, lon: pin.lon, ...(pin.phone ? { phone: pin.phone } : {}) }); setHomesTick((t) => t + 1); setMsg(`🏡 Saved to MY HOMES: ${pin.label}`); }}>
+              🏡 SAVE AS MY HOME
+            </button>
+            <button type="button" style={{ ...btn(false), flex: '1 1 150px', fontSize: 16 }}
+              onClick={() => { saveHome(FAMILY_HOMES_KEY, { label: pin.label, lat: pin.lat, lon: pin.lon, ...(pin.phone ? { phone: pin.phone } : {}) }); setHomesTick((t) => t + 1); setMsg(`🏘️ Saved to FAMILY HOMES: ${pin.label}`); }}>
+              🏘️ SAVE AS FAMILY HOME
+            </button>
           </div>
           <button type="button" style={{ ...btn(true), fontSize: 21, minHeight: 64 }} onClick={navigate}>
             🧭 NAVIGATE — character in Free-Roam gets there

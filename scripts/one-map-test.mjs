@@ -29,7 +29,7 @@ const overlay = strip(readFileSync('src/worlds/OneMapOverlay.tsx', 'utf8'));
 check('selector all maps', ['WORLD MAP', 'CRYPTO WORLD GLOBE', 'EARNINGS WORLD', 'WORLD ENGINE', 'GPS MAP', 'FREE-ROAM'].every((t) => overlay.includes(t)));
 const globe = strip(readFileSync('src/worlds/OneMapCryptoGlobe.tsx', 'utf8'));
 check('crypto globe stars/spin/lines/zoomup', /twinkl/i.test(globe) && globe.includes('EXCHANGES') && globe.includes('NOT_CONNECTED'));
-const gps = strip(readFileSync('src/worlds/OneMapGps.tsx', 'utf8'));
+const gps = strip(readFileSync('src/worlds/OneMapGps.tsx', 'utf8')) + strip(readFileSync('src/gps-categories.ts', 'utf8'));
 check('gps filters navigate telephone', ['ONLY RESIDENTS', 'ONLY BUSINESSES', 'ONLY EXCHANGES', 'ONLY EARNING', 'NAVIGATE', 'TELEPHONE'].every((t) => gps.includes(t)));
 check('no watchPosition tracking', !gps.includes('watchPosition') && !globe.includes('watchPosition'));
 const gt = strip(readFileSync('src/worlds/GtadwiyWorld.tsx', 'utf8'));
