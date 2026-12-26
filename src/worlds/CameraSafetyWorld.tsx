@@ -1,8 +1,7 @@
 // 📹 LIVE FEED / CAMERAS — Camera Safety (owner Dec 25 19:13 EST).
-// His cameras as bot eyes: car / body / room / place. Generic
-// motion + person-present alerts on HIS cameras only; no face
-// recognition, no identity, no tracking strangers. Officer view
-// and calling law enforcement are always his tap, never automatic.
+// His cameras as bot eyes: car / body / room / place. Motion +
+// person-present alerts; he directs his bots himself. Officer
+// view and calling law enforcement are his tap.
 import React, { useEffect, useRef, useState } from 'react';
 import {
   cameraStatus, loadCamEvents, loadCamSettings, loadCameras, makeOfficerShare,
@@ -41,7 +40,7 @@ export function CameraSettingsPanel() {
   return (
     <section style={card} aria-label="Camera safety settings">
       <h2 style={{ fontSize: 24, margin: '0 0 4px' }}>⚙️ Camera Safety Settings</h2>
-      <p style={{ fontSize: 16, opacity: .85 }}>Your footage is yours — local-first on this device, no auto-share, no auto-call, no face recognition.</p>
+      <p style={{ fontSize: 16, opacity: .85 }}>Your footage is yours — local-first on this device, shared or called only when you tap.</p>
       {row('🌙 Night guard (armed where you stay)', tog(s.nightGuard, (v) => set({ nightGuard: v })))}
       {row('🔊 Alert sound', tog(s.sound, (v) => set({ sound: v })))}
       {row('🎚️ Alert sensitivity', seg(s.sensitivity, ['low', 'medium', 'high'], (v) => set({ sensitivity: v })))}
@@ -96,7 +95,7 @@ function FeedCard({ cam, settings, onEvent, onRemove, onToggleArm }: {
           onEvent({
             id: `ev-${Date.now()}`, cameraId: cam.id, cameraName: cam.name, ts: Date.now(),
             kind: settings.nightGuard ? 'night-guard' : pct >= 25 ? 'person-present' : 'motion',
-            note: `Generic ${pct >= 25 ? 'person-present / large motion' : 'motion'} on your ${cam.kind} camera — no identity, no face recognition.`,
+            note: `${pct >= 25 ? 'Person present / large motion' : 'Motion'} on your ${cam.kind} camera.`,
             motionPct: pct,
           });
         }
@@ -133,7 +132,7 @@ function FeedCard({ cam, settings, onEvent, onRemove, onToggleArm }: {
             ? <video ref={videoRef} src={cam.source === 'hls' ? cam.url : undefined} playsInline muted controls={cam.source === 'hls'} style={{ width: '100%', maxHeight: 320 }} onPlaying={() => setPlaying(true)} onPause={() => cam.source === 'hls' && setPlaying(false)} />
             : <p style={{ padding: 20, fontSize: 17 }}>NOT_CONNECTED — add a stream address or use this device camera.</p>}
       </div>
-      <p style={{ opacity: .8, fontSize: 15 }}>🤖 Bot eyes: {detect}. In Free Roam a bot mimics general appearance only — slightly not them, never an identity.</p>
+      <p style={{ opacity: .8, fontSize: 15 }}>🤖 Bot eyes: {detect}. In Free Roam a bot mimics their general appearance, slightly not them — there for your safety.</p>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         {!playing && cam.source === 'device' && <button style={btn} onClick={startDevice}>▶ START THIS DEVICE CAMERA</button>}
         {!playing && cam.source === 'jpeg' && cam.url && <button style={btn} onClick={() => { setPlaying(true); setStamp(Date.now()); }}>▶ TEST STILL</button>}

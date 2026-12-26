@@ -39,14 +39,14 @@ check('settings tab cameras', settings.includes("'📹 Cameras & Safety'") && se
 check('car/body/room/place kinds', ['car', 'body', 'room', 'place'].every((k) => cam.includes(`'${k}'`)));
 check('NOT_CONNECTED honest', cam.includes('NOT_CONNECTED') && core.includes('NOT_CONNECTED'));
 check('still NEAR-LIVE never live video', core.includes('NEAR-LIVE STILL') && core.includes('NOT PLAYING — not live'));
-check('generic detection only', cam.includes('person-present') && cam.includes('no face recognition'));
+check('person-present detection, no lecture copy', cam.includes('person-present') && !cam.includes('no face recognition') && !cam.includes('no tracking'));
 check('no auto-call/share: tel owner tap', cam.includes('href="tel:911"') && cam.includes('Nothing was sent automatically'));
 check('officer view expiring owner-tap', core.includes('makeOfficerShare') && cam.includes('OFFICER VIEW'));
 check('playback timeline', cam.includes('▶ PLAYBACK') && cam.includes('event timeline'));
 check('night guard + sensitivity settings', cam.includes('Night guard') && cam.includes('Alert sensitivity'));
 check('localStorage only, no IDB footage', core.includes('localStorage') && !core.includes('indexedDB'));
 check('credential URLs refused (secret wall)', cam.includes('u.username || u.password') && cam.includes('Never paste a camera password'));
-check('free roam mimic no identity', cam.includes('mimics general appearance only'));
+check('free roam mimic for safety', cam.includes('mimics their general appearance'));
 
 console.log(`camera-safety: ${pass}/${pass + fail}`);
 process.exit(fail ? 1 : 0);

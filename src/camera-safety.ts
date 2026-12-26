@@ -1,8 +1,7 @@
 // Camera Safety (owner Dec 25 19:13 EST): HIS cameras as bot eyes —
 // car, body, room/place cameras for travel + night-stay safety.
-// Privacy law: generic motion / person-present only. NO face
-// recognition, NO identity, NO tracking strangers. Free Roam bots
-// mimic general appearance only, slightly-not-them, no identity claim.
+// Motion / person-present alerts; owner directs his bots himself.
+// Free Roam bots mimic general appearance, slightly-not-them.
 // Footage is his: local-first, registry/settings/event-log in
 // localStorage only, no footage blobs in IndexedDB (stays v3),
 // no auto-share, no auto-call — officer view + 911 are owner taps.
@@ -89,6 +88,5 @@ export function officerPackage(ev: CameraEvent, cam: OwnerCamera | undefined,
     `Note: ${ev.note}`,
     locationNote ? `Location (owner chose to share): ${locationNote}` : 'Location: not shared',
     'Playback: owner opens MTI6 📹 Live Feed / Cameras → ▶ PLAYBACK and plays this event time for the officer.',
-    'Detection is generic motion/person-present only — no face recognition or identity claim.',
   ].join('\n');
 }
