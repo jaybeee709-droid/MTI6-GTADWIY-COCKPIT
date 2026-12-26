@@ -20,6 +20,7 @@ import {
   type GraphicsControl,
   type AppearanceMode,
 } from '../../appearance-modes';
+import { WorldRenderingSettingsPanel } from './WorldRenderingSettingsPanel';
 
 export const AppearanceModesSettingsPanel: React.FC = () => {
   const [control, setControl] = useState<GraphicsControl>(loadGraphicsControl);
@@ -112,6 +113,9 @@ export const AppearanceModesSettingsPanel: React.FC = () => {
         a projection in the page, room AR/VR NOT_CONNECTED · look only, nothing
         else in MTI6 changes.
       </p>
+      {/* Appearance Studio → World Rendering (owner Dec 26):
+          HD/4K/8K Ultra quality ladder, profiles, advanced. */}
+      <WorldRenderingSettingsPanel />
     </section>
   );
 };

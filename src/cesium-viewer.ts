@@ -32,8 +32,6 @@ import {CANONICAL_TRIBE,APPROVED_ANGELS} from './principal-registry';
 import {loadEarth,saveEarth} from './ultra-hd-earth';
 import {poseAt,strollAt} from './bot-animation';
 import {planTileSections,type GraphicsTier,type SectionPlan} from './world-tile-sections';
-import {planBubble,type BubblePlan,type BubbleProfile,type BubbleSurface} from './reality-bubble';
-export {BUBBLE_ZONES,BUILTIN_PROFILES} from './reality-bubble';
 export {TILE_SECTIONS,planTileSections} from './world-tile-sections';
 export const GLOBE_BOTS=['STAR',...CANONICAL_TRIBE,...APPROVED_ANGELS];
 export const NPC_COUNT=24; /* simulated life, never real people */
@@ -41,9 +39,8 @@ export const ANIMAL_COUNT=20; /* 12 birds + 8 critters, SIM only,
  * never a real animal claimed there (freeroam-drone-realism.ts) */
 export const VEHICLE_COUNT=8; /* simulated traffic, never real cars */
 export interface GlobeHandle{destroy:()=>void;flyTo:(lat:number,lng:number,altKm:number)=>void;
- setTier:(id:string,token:string)=>Promise<string>;setBots:(on:boolean)=>void;setAnimation:(on:boolean)=>void;
- sectionPlan:(tier:GraphicsTier,mode:'MAP'|'DRONE'|'FREE_ROAM')=>SectionPlan;
- applyBubble:(profile:BubbleProfile,surface:BubbleSurface)=>BubblePlan;}
+ setTier:(id:string,token:string,scaleOverride?:number)=>Promise<string>;setBots:(on:boolean)=>void;setAnimation:(on:boolean)=>void;
+ sectionPlan:(tier:GraphicsTier,mode:'MAP'|'DRONE'|'FREE_ROAM')=>SectionPlan;}
 export async function mountCesium(el:HTMLElement,lat:number,lng:number):Promise<GlobeHandle>{
  const C=await loadCesium();
  const mk=(l:typeof FREE_LAYERS[number])=>new C.ImageryLayer(new C.UrlTemplateImageryProvider(
@@ -62,24 +59,6 @@ export async function mountCesium(el:HTMLElement,lat:number,lng:number):Promise<
  const life:Any[]=[],lifeAnchors:{la:number,ln:number,alt:number,kind:string,r:number}[]=[];
  let botsOn=true,animOn=true,googleOn=false,google:any=null,buildings:any=null,ultra:Promise<void>|null=null,ultraTok='';
  const renderMode=()=>{viewer.scene.requestRenderMode=!googleOn&&!(animOn&&botsOn);};
- /* Reality Bubble: adaptive focus — SSE/scale/cache/preload follow
-  * camera height + measured fps. One tileset, one SSE: the plan
-  * biases detail to what Daniel looks at; outer/beyond stay cheap
-  * via Cesium screen-space error. Never loads Google by itself. */
- let bubble:{profile:BubbleProfile;surface:BubbleSurface;plan:BubblePlan}|null=null;
- let frames=0,adaptAt=0,fpsSeen:number|null=null;
- const applyPlan=(plan:BubblePlan)=>{viewer.resolutionScale=plan.resolutionScale;
-  viewer.scene.globe.maximumScreenSpaceError=plan.sse;
-  if(google){google.maximumScreenSpaceError=plan.sse;google.cacheBytes=plan.cacheBytes;
-   google.preloadAncestors=plan.preloadAncestors;google.preloadSiblings=plan.preloadSiblings;}
-  try{viewer.shadows=plan.shadows;viewer.scene.skyAtmosphere.show=plan.atmosphere;
-   viewer.scene.globe.showWaterEffect=plan.water;}catch{/*noop*/}
-  viewer.scene.requestRender();};
- const adaptBubble=()=>{if(!bubble)return;
-  const plan=planBubble({profile:bubble.profile,surface:bubble.surface,
-   altitudeM:viewer.camera.positionCartographic.height,fps:fpsSeen});
-  if(Math.abs(plan.sse-bubble.plan.sse)/bubble.plan.sse>.1
-   ||plan.resolutionScale!==bubble.plan.resolutionScale){bubble.plan=plan;applyPlan(plan);}};
  const teardown=()=>{if(google)google.show=false;if(buildings)buildings.show=false;
   viewer.scene.globe.show=true;
   try{viewer.terrainProvider=new C.EllipsoidTerrainProvider();}catch{/*noop*/}
@@ -115,9 +94,7 @@ export async function mountCesium(el:HTMLElement,lat:number,lng:number):Promise<
  /* Animation: bots bob/idle-sway, NPCs stroll simulated loops.
   * Throttled ~10fps, off with ANIM/bots toggle, still cylinders. */
  let lastTick=0,lastClock=0;
- const tick=()=>{const now=performance.now();frames++;
-  if(bubble&&now-adaptAt>2000){fpsSeen=adaptAt?frames*1000/(now-adaptAt):null;
-   frames=0;adaptAt=now;adaptBubble();}
+ const tick=()=>{const now=performance.now();
   if(!animOn||!botsOn||now-lastTick<100)return;lastTick=now;
   const t=now/1000;
   if(now-lastClock>60000){lastClock=now;
@@ -135,19 +112,19 @@ export async function mountCesium(el:HTMLElement,lat:number,lng:number):Promise<
  viewer.scene.preUpdate.addEventListener(tick);
  viewer.camera.moveEnd.addEventListener(()=>{const c=viewer.camera.positionCartographic;
   saveEarth({...loadEarth(),lat:C.Math.toDegrees(c.latitude),lng:C.Math.toDegrees(c.longitude),altKm:c.height/1000});});
- return{applyBubble:(profile,surface)=>{const plan=planBubble({profile,surface,
-   altitudeM:viewer.camera.positionCartographic.height,fps:fpsSeen});
-  bubble={profile,surface,plan};frames=0;adaptAt=performance.now();
-  applyPlan(plan);return plan;},
-  sectionPlan:(tier,mode)=>planTileSections({altitudeM:viewer.camera.positionCartographic.height,tier,mode,googleLoaded:googleOn,online:navigator.onLine}),
+ return{sectionPlan:(tier,mode)=>planTileSections({altitudeM:viewer.camera.positionCartographic.height,tier,mode,googleLoaded:googleOn,online:navigator.onLine}),
   destroy:()=>{try{viewer.scene.preUpdate.removeEventListener(tick);}catch{/*noop*/}
    try{viewer.destroy();}catch{/*noop*/}},flyTo,
   setBots:(on)=>{botsOn=on;bots.forEach(b=>b.show=on);life.forEach(b=>b.show=on);renderMode();},
   setAnimation:(on)=>{animOn=on;renderMode();},
-  setTier:async(id,token)=>{const q=loadQuota();
+  setTier:async(id,token,scaleOverride)=>{const q=loadQuota();
    const altKm=viewer.camera.positionCartographic.height/1000;
    const m=resolveQMode(id==='3D'?'CLEAR':id,altKm,q,!!token),sse=m.sse;
-   viewer.resolutionScale=m.scale;googleOn=m.google;renderMode();
+   /* Quality ladder (map-quality-modes.ts) may raise/lower the
+    * render scale toward its HD/4K/8K target — phone-safe cap
+    * 0.5–1 always, device canvas is the real ceiling. */
+   viewer.resolutionScale=typeof scaleOverride==='number'&&Number.isFinite(scaleOverride)
+    ?Math.min(1,Math.max(.5,scaleOverride)):m.scale;googleOn=m.google;renderMode();
    try{viewer.scene.postProcessStages.fxaa.enabled=m.id!=='CLEAR';}catch{/*noop*/}
    viewer.scene.globe.maximumScreenSpaceError=sse;esri.show=m.id!=='CLEAR';osm.show=m.id==='HD';
    try{const sc=viewer.scene;sc.skyAtmosphere.show=true;sc.sun.show=true;sc.moon.show=true;

@@ -8,6 +8,7 @@ import {
   sanitizeUniversalMapPrefs, type MapSurfaceId,
 } from '../universal-realistic-maps';
 import { WORLD_MAP_VIEWS, WORLD_MAP_LAYERS } from '../world-map-fullscreen';
+import { MapQualitySelector } from './MapQualitySelector';
 
 const load = () => {
   try { return sanitizeUniversalMapPrefs(JSON.parse(localStorage.getItem(UNIVERSAL_MAP_PREFS_KEY) ?? 'null')); }
@@ -51,6 +52,9 @@ export const UniversalMapEdgeBar: React.FC<{ surface: MapSurfaceId }> = ({ surfa
           {t.icon} {t.label}{t.id === 'expand' && prefs.expanded ? ' ✓' : ''}
         </button>
       ))}
+      {/* 💎 QUALITY — HD/4K/8K Ultra ladder + profiles, same
+          selector every map screen (owner Dec 26). */}
+      <MapQualitySelector />
       {open && (
         <div role="listbox" aria-label={`${open} options`}
           style={{ flexBasis: '100%', maxHeight: 260, overflowY: 'auto' }}

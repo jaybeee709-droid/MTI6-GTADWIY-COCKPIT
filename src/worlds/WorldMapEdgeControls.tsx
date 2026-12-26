@@ -15,6 +15,7 @@ import {
   WORLD_MAP_LAYERS, WORLD_MAP_VIEWS, canApplyWorldMapView,
   type WorldMapEdgePrefs, type WorldMapLayerId, type WorldMapViewId,
 } from '../world-map-fullscreen';
+import { MapQualitySelector } from './MapQualitySelector';
 
 export interface WorldMapEdgeControlsProps {
   prefs: WorldMapEdgePrefs;
@@ -91,6 +92,13 @@ export const WorldMapEdgeControls: React.FC<WorldMapEdgeControlsProps> = ({
         className={`absolute top-[calc(4rem+env(safe-area-inset-top))] z-40 ${sideCls(prefs.viewEdge)} ${btnCls}`}>
         ◉{prefs.iconOnly ? '' : ' VIEW'}
       </button>
+      {/* 💎 QUALITY — same edge, under VIEW (owner Dec 26):
+          Auto/Standard/HD/Full HD/Ultra HD 4K/Ultra 3D/8K
+          Ultra/Custom + profiles, scrollable, closes on pick. */}
+      <div className={`absolute z-40 ${sideCls(prefs.viewEdge)}`}
+        style={{ top: `calc(4rem + ${prefs.toggleSize + 6}px + env(safe-area-inset-top))` }}>
+        <MapQualitySelector buttonStyle={btnStyle} buttonClassName={btnCls} />
+      </div>
       {open === 'view' && (
         <div id="mti6-worldmap-view-selector" role="listbox" aria-label="Map views — scroll, tap one"
           className={`${selectorCls(prefs.viewEdge)} top-[calc(4rem+env(safe-area-inset-top))]`}
