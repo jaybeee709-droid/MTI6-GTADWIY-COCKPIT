@@ -1,4 +1,4 @@
-/* Wave 43 (2026-12-16, base 3f35e5f): mobile / Crypto World /
+/* Wave 43 (2026-12-16, base 3f35e5f): mobile / DEX and CEX World /
  * World Map depth — one cross-surface verdict joining the
  * Wave29 censuses without changing any of them.
  *
@@ -11,7 +11,7 @@
  * per-check census re-partitioned; uncategorised stays
  * UNCATEGORISED_NOT_RECORDED, a gap stays NOT_RECORDED (cost
  * UNKNOWN never zero, unprofiled risk never "safe").
- * Taxonomy: crypto = Crypto World; non-crypto money =
+ * Taxonomy: crypto = DEX and CEX World; non-crypto money =
  * Earnings and never appears here. No ladder top is EXECUTE.
  * World Map: home route id `globe` unchanged; every layer/
  * row partitions exactly once; UNKNOWN coordinates never
@@ -129,7 +129,7 @@ export function wave43Verdict(input: Wave43Input = {}): Wave43Verdict {
     },
     worldMap,
     violations,
-    note: 'Cross-surface depth verdict only: mobile parity 25/25 is structure with MEASURED_LIVE 0 and device proof UNMEASURED, Crypto World 58 matrix/gap partitions exact with gaps NOT_RECORDED, World Map rows/layers partition exactly once with none live.',
+    note: 'Cross-surface depth verdict only: mobile parity 25/25 is structure with MEASURED_LIVE 0 and device proof UNMEASURED, DEX and CEX World 58 matrix/gap partitions exact with gaps NOT_RECORDED, World Map rows/layers partition exactly once with none live.',
   };
 }
 

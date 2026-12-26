@@ -4,7 +4,7 @@
  *
  * One ranked board over everything the bots already find:
  * Money Radar signals + radar/opportunity candidates, each
- * entry tagged to a Crypto World lane (the canonical 24
+ * entry tagged to a DEX and CEX World lane (the canonical 24
  * contents in js/worlds.js govern — lanes are those names).
  *
  * Ranking is by EVIDENCE DIMENSIONS ONLY — board state,

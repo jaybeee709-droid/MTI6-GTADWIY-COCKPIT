@@ -23,7 +23,7 @@ export const EXECUTION_STATE = 'DISABLED' as const;
 export const STACK_PRINCIPLE =
   'Complete architecture from the beginning. Controlled activation afterward.' as const;
 export const PERMANENT_OBJECTIVE =
-  'One sovereign, expandable ecosystem where STAR, the Tribes, Crypto World, World Globe, financial infrastructure, intelligence, security and automation operate through a unified architecture.' as const;
+  'One sovereign, expandable ecosystem where STAR, the Tribes, DEX and CEX World, World Globe, financial infrastructure, intelligence, security and automation operate through a unified architecture.' as const;
 
 export type ImplementationStatus =
   | 'BUILT' | 'PARTIAL' | 'RECORD_ONLY' | 'NOT_BUILT';
@@ -72,7 +72,7 @@ export const STACK_LAYERS: StackLayer[] = [
     'BUILT', 'PARTIAL',
     'Live resolver record 2026-12-16: 976 nodes / 1,026 edges; frozen snapshot 892 / 960 kept separate, never merged',
     'Live-feed activation per source, dated probe before any LIVE claim'),
-  L(4, 'crypto-world', 'Crypto World',
+  L(4, 'crypto-world', 'DEX and CEX World',
     ['60 historical major activities', '28 families', 'Expandable types, strategies, actions, sub-actions', 'DEX observation registry', 'DISCOVERED_BUT_UNCLASSIFIED holding'],
     'BUILT', 'PARTIAL',
     'Encyclopedia census 2,784 records; DEX58 = 53+2+3+0, flips 0, execution DISABLED',

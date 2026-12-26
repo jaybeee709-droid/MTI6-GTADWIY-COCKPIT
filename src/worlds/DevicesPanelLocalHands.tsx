@@ -265,7 +265,7 @@ export function DevicesLocalHands({ s }: { s: DevicesPanelState }): React.ReactN
         </p>
         {handsCommands.length === 0 ? (
           <p style={NOTE_STYLE}>
-            No commands yet. Ask STAR in chat — e.g. &ldquo;open Crypto World
+            No commands yet. Ask STAR in chat — e.g. &ldquo;open DEX and CEX World
             on my phone&rdquo; — and the command lands here as PENDING once its
             target is in the allowlist and its device is registered.
           </p>

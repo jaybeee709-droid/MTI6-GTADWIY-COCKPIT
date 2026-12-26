@@ -403,7 +403,7 @@ export function capitalIntelligenceOf(a: CapitalAsset): CapitalIntelligence {
           : ['Network utility / gas or governance', 'Collateral asset', 'DeFi settlement'],
     ecosystem: fiat
       ? ['Banking system', 'Government securities market', 'FX conversion venues', 'Earnings World routes (cashback, bonuses, referrals)']
-      : ['Native network', 'Wrapped forms (verify custodian/bridge)', 'Bridges (exploit-risk category)', 'Major protocols per Crypto World workspaces'],
+      : ['Native network', 'Wrapped forms (verify custodian/bridge)', 'Bridges (exploit-risk category)', 'Major protocols per DEX and CEX World workspaces'],
     market: fiat
       ? ['Volatility vs USD: see ECB reference state, never invented', 'Liquidity: deepest in reserve currencies', 'Maturity: established monetary system']
       : ['Volatility: high vs fiat (qualitative)', 'Liquidity: check pair depth before preparing', 'Maturity: catalogue entry, UNVERIFIED until sourced'],
@@ -431,7 +431,7 @@ export function capitalIntelligenceOf(a: CapitalAsset): CapitalIntelligence {
     globe: {
       geographic: fiat ? a.region : 'Global, network-native (no single country)',
       network: fiat ? 'Banking / FX rails' : a.region,
-      protocol: fiat ? 'Government securities + banking products' : 'Crypto World workspaces for this asset class',
+      protocol: fiat ? 'Government securities + banking products' : 'DEX and CEX World workspaces for this asset class',
       risk: 'Concentrations/dependencies: catalogue map only — live concentration data NOT_CONNECTED',
       opportunity: 'Yield sources / activity centres: named routes only, evidenced before any claim',
     },

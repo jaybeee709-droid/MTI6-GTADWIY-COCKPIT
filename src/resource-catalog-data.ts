@@ -432,7 +432,7 @@ export const RESOURCE_PROVIDERS: ResourceProvider[] = [
   "costState": "FREE_KEYLESS",
   "credentialState": "NONE_REQUIRED",
   "ownerApprovalState": "NOT_REQUESTED",
-  "fallbackRole": "CANDIDATE (sole source — a labeled sentiment context line for Crypto World; display-only context, never a signal to act, matching the no-advice posture of the opportunity pipeline)"
+  "fallbackRole": "CANDIDATE (sole source — a labeled sentiment context line for DEX and CEX World; display-only context, never a signal to act, matching the no-advice posture of the opportunity pipeline)"
  },
  {
   "id": "resource-hacker-news",

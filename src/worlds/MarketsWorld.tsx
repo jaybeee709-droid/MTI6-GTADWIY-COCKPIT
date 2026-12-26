@@ -15,6 +15,9 @@ import {
 } from '../markets-unified-data';
 import { paperFill, type TaxLot } from '../stocks-world-data';
 import { STOCK_DERIVATIVES, derivKindLabel } from '../stock-derivatives-data';
+import { assetAvailability, availabilityStyle, coinAvailability } from '../asset-availability';
+import { SCREEN_OPS, TRADING_MODES, tradingModeCounts } from '../trading-modes-data';
+import { BOT_EARN_RULES, SCREEN_WAYS, screenWaysCounts } from '../screen-ways-data';
 import { COIN_CATALOG, COIN_CATEGORIES, coinCounts } from '../coin-catalog-data';
 import { fetchCoinMarket, fmtUsd, type CoinMarket } from '../coin-market-data';
 import { KEYLESS_LEG_NOTES, checkPhishingDomain, fetchCisaKev, fetchForex, fetchTreasuryRates, type LegResult } from '../keyless-data-legs';
@@ -50,6 +53,7 @@ export function MarketsWorld({ onFreeRoam }: { onFreeRoam?: () => void }) {
   const [corr, setCorr] = useState<string>('Correlation not run yet — tap RUN: BTC history (CoinGecko→Coinbase) vs SPY history (licensed leg owed).');
   const [derivFilter, setDerivFilter] = useState('all');
   const [coinCat, setCoinCat] = useState('all');
+  const [tradeMode, setTradeMode] = useState('fixed-time');
   const [coinMkt, setCoinMkt] = useState<Map<string, CoinMarket>>(new Map());
   const [coinNote, setCoinNote] = useState('Tap LOAD LIVE COIN DATA — keyless batch price/mcap/volume for every coin that has a leg.');
   const [legs, setLegs] = useState<LegResult[]>([]);
@@ -87,6 +91,8 @@ export function MarketsWorld({ onFreeRoam }: { onFreeRoam?: () => void }) {
   };
 
   const preparePaper = (w: WatchItem) => {
+    const av = assetAvailability(w.symbol, w.kind);
+    if (!av.wired) { setStatus(av.reason); return; }
     const quote = quotes[w.symbol];
     const bot = arena[trades.length % arena.length]?.bot ?? 'STAR';
     const t: UnifiedTrade = {
@@ -125,17 +131,70 @@ export function MarketsWorld({ onFreeRoam }: { onFreeRoam?: () => void }) {
       </button>
       <button type="button" style={{ ...big, fontSize: 20, width: '100%', marginTop: 8, borderColor: '#57E389' }}
         onClick={() => document.getElementById('fixed-time-arena')?.scrollIntoView({ behavior: 'smooth' })}>
-        ⏱️ PAPER FIXED-TIME — HIGHER / LOWER · stocks · crypto · everything
+        ⏱️ PO TRADING — PAPER FIXED-TIME HIGHER / LOWER · stocks · crypto · everything
       </button>
+
+      <section style={card} aria-label="Trading modes and screen operations" data-testid="trading-modes">
+        <h2>🎛️ Trading modes — pick how to trade</h2>
+        <p>58 DEX and CEX screens, each doing different things. CEX assets do what CEX venues do,
+          DEX assets what DEX venues do, bonds/stocks their own operations. Pocket-style fixed-time
+          is ONE mode here, not the only way. Bright mode = feed/exchange wired, paper works.
+          Faded mode = nothing hooked up, fully OFF — tap explains. Real money prepare-only always.
+          Modes {tradingModeCounts().modes} · bright {tradingModeCounts().brightModes} · faded {tradingModeCounts().fadedModes} · screens {tradingModeCounts().screens}.</p>
+        <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 4 }} role="group" aria-label="Trading mode selector, scroll sideways">
+          {TRADING_MODES.map((m) => (
+            <button key={m.id} type="button" aria-pressed={tradeMode === m.id}
+              aria-label={`${m.label} ${m.wired ? 'wired in, paper works' : 'faded off, tap why'}`}
+              style={{ ...big, flex: '0 0 auto', textAlign: 'left', outline: tradeMode === m.id ? '3px solid #FFD166' : 'none', ...availabilityStyle(m.wired) }}
+              onClick={() => { setTradeMode(m.id); setStatus(`${m.label}: ${m.plain} ${m.wiredNote}`); }}>
+              <span style={{ display: 'block', fontWeight: 900 }}>{m.wired ? '●' : '◐'} {m.label}</span>
+              <span style={{ display: 'block', fontSize: 13 }}>{m.venues.join(' · ')} · {m.wired ? 'paper ✓ wired' : 'faded OFF — tap why'}</span>
+            </button>))}
+        </div>
+        {TRADING_MODES.filter((m) => m.id === tradeMode).map((m) => (
+          <p key={m.id} role="status" style={{ fontSize: 16 }}>
+            <strong>{m.label}</strong> — {m.plain}<br />{m.wiredNote}<br />
+            Screens: {m.screenIds.join(' · ')}
+            {m.id === 'fixed-time' && <> · <button type="button" style={big} onClick={() => document.getElementById('fixed-time-arena')?.scrollIntoView({ behavior: 'smooth' })}>⏱️ OPEN PO TRADING SCREEN</button></>}
+          </p>))}
+        <h3>🔀 Other ways of doing each screen — bots earn paper on every bright way</h3>
+        <p>Like PO Trading is another way to trade, most screens have several ways. Bright way =
+          wired, bots earn paper with caps/stops/ledger. Faded way = OFF, inert, tap explains.
+          Ways {screenWaysCounts().ways} · bright {screenWaysCounts().brightWays} · faded {screenWaysCounts().fadedWays} ·
+          bot-paper ways {screenWaysCounts().botPaperWays} · screen groups {screenWaysCounts().screens}.</p>
+        {SCREEN_WAYS.map((s) => (
+          <div key={s.screen} style={{ marginTop: 8 }}>
+            <strong>{s.screen}</strong>
+            <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 4 }} role="group" aria-label={`${s.screen} ways, scroll sideways`}>
+              {s.ways.map((w) => (
+                <button key={w.label} type="button" style={{ ...big, flex: '0 0 auto', textAlign: 'left', ...availabilityStyle(w.wired) }}
+                  aria-label={`${s.screen} ${w.label} ${w.wired ? 'wired, bots earn paper' : 'faded off, tap why'}`}
+                  onClick={() => setStatus(w.wired
+                    ? `● ${s.screen} — ${w.label}: wired in. Bots: ${w.botPaper}. Caps $10/$25, 20% stop, verified-only, ledger honest, never guaranteed. Real money prepare-only, you approve and sign.`
+                    : `◐ ${s.screen} — ${w.label}: faded OFF, nothing hooked up, so bots and paper do nothing here. ${w.botPaper}.`)}>
+                  <span style={{ display: 'block', fontWeight: 900 }}>{w.wired ? '●' : '◐'} {w.label}</span>
+                  <span style={{ display: 'block', fontSize: 13 }}>{w.wired ? '🤖 bots earn paper' : 'faded OFF — tap why'}</span>
+                </button>))}
+            </div>
+          </div>))}
+        {BOT_EARN_RULES.map((r) => <p key={r}>• {r}</p>)}
+        <h3>🗂️ What each screen category does (58 screens)</h3>
+        {SCREEN_OPS.map((r) => (
+          <p key={r.group}><strong>{r.label}</strong> — {r.screens} screens · venues {r.venues.join(' · ')} · {r.operations}. {r.brightNote}</p>))}
+      </section>
 
       <section style={card} aria-label="Unified search watchlist portfolio">
         <h2>🔎 One search · ⭐ one watchlist · 💼 one portfolio</h2>
         <input aria-label="Search stocks and crypto" value={q} onChange={(e) => setQ(e.target.value)}
           placeholder="Search BTC, AAPL, staking, dividends…" style={{ minHeight: 56, width: '100%', fontSize: 18, borderRadius: 12, padding: '0 14px', background: '#0B1526', color: '#FFF2D9', border: '1px solid #00B7FF', boxSizing: 'border-box' }} />
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-          {hits.map((h) => (
-            <button key={`${h.kind}-${h.symbol}-${h.label}`} type="button" style={big}
+          {hits.map((h) => {
+            const av = h.kind === 'screen' ? null : assetAvailability(h.symbol, h.kind);
+            return (
+            <button key={`${h.kind}-${h.symbol}-${h.label}`} type="button" style={{ ...big, ...(av ? availabilityStyle(av.wired) : {}) }}
+              aria-label={av && !av.wired ? `${h.label} faded off, tap why` : h.label}
               onClick={() => {
+                if (av && !av.wired) { setStatus(av.reason); return; }
                 if (h.kind === 'screen') { setStatus(`${h.label} — open it from the Markets Globe outer ★ screens.`); return; }
                 const item = { symbol: h.symbol, kind: h.kind, name: h.label };
                 if (!watch.some((w) => w.symbol === h.symbol)) {
@@ -143,25 +202,26 @@ export function MarketsWorld({ onFreeRoam }: { onFreeRoam?: () => void }) {
                 }
                 void fetchQuote(item);
               }}>
-              {h.kind === 'crypto' ? '🪙' : h.kind === 'stock' ? '📈' : '★'} {h.label}
-            </button>))}
+              {h.kind === 'crypto' ? '🪙' : h.kind === 'stock' ? '📈' : '★'} {av && !av.wired ? '◐ ' : ''}{h.label}{av && !av.wired ? ' · faded OFF — tap why' : ''}
+            </button>); })}
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
-          {watch.map((w) => (
+          {watch.map((w) => { const av = assetAvailability(w.symbol, w.kind); return (
             <span key={`${w.kind}-${w.symbol}`} style={{ display: 'inline-flex', gap: 4 }}>
-              <button type="button" style={big} onClick={() => void fetchQuote(w)}>
+              <button type="button" style={{ ...big, ...availabilityStyle(av.wired) }} onClick={() => { if (!av.wired) { setStatus(av.reason); return; } void fetchQuote(w); }}>
                 {w.kind === 'crypto' ? '🪙' : '📈'} {w.symbol}
                 {quotes[w.symbol]?.price != null ? ` $${quotes[w.symbol].price}` : ''}
               </button>
-              <button type="button" style={big} aria-label={`Paper buy ${w.symbol}`} onClick={() => preparePaper(w)}>🤖 $10 paper</button>
-              <button type="button" style={big} aria-label={`Alert ${w.symbol}`} onClick={() => {
+              <button type="button" style={{ ...big, ...availabilityStyle(av.wired) }} aria-label={`Paper buy ${w.symbol}`} onClick={() => { if (!av.wired) { setStatus(av.reason); return; } preparePaper(w); }}>🤖 $10 paper</button>
+              <button type="button" style={{ ...big, ...availabilityStyle(av.wired) }} aria-label={`Alert ${w.symbol}`} onClick={() => {
+                if (!av.wired) { setStatus(av.reason); return; }
                 const px = quotes[w.symbol]?.price;
                 if (px == null) { setStatus(`Alert needs a verified ${w.symbol} price first — tap the symbol.`); return; }
                 const n = [...alerts, { symbol: w.symbol, kind: w.kind, above: +(px * 1.05).toFixed(2) }].slice(0, 24);
                 setAlerts(n); save('mti6_markets_alerts_v1', n);
                 setStatus(`Alert set: ${w.symbol} above $${(px * 1.05).toFixed(2)} (+5% from verified quote)`);
               }}>🔔</button>
-            </span>))}
+            </span>); })}
         </div>
         <p role="status" style={{ fontSize: 16 }}>{status}</p>
         {alerts.length > 0 && <p>🔔 Alerts: {alerts.map((a) => `${a.symbol} > $${a.above}`).join(' · ')}</p>}
@@ -217,7 +277,7 @@ export function MarketsWorld({ onFreeRoam }: { onFreeRoam?: () => void }) {
       <section style={card} aria-label="Coin catalog">
         <h2>🪙 Coin catalog — {COIN_CATALOG.length} coins, nothing missing</h2>
         <p>Counts per category, never summed: {COIN_CATEGORIES.map((c) => `${c.label} ${coinCounts()[c.id]}`).join(' · ')}.
-          Tap a coin to add it to your watchlist + paper. Prices keyless chain or NO_DATA, never $0.
+          Bright coin = wired in, tap adds watchlist + paper. Faded coin = no exchange/feed hooked up, fully OFF (no paper, alerts, bots, analysis) — tap only explains. Prices keyless chain or NO_DATA, never $0.
           ⚠️ flags = illiquid/scam/distressed — DISCOVERED is not VERIFIED. AVOID_SCAM shown as warnings only, never routed.</p>
         <button type="button" style={big} onClick={() => { setCoinNote('Fetching keyless batch…');
           void fetchCoinMarket().then(({ rows, note }) => { setCoinMkt(rows); setCoinNote(note); }); }}>
@@ -229,17 +289,18 @@ export function MarketsWorld({ onFreeRoam }: { onFreeRoam?: () => void }) {
               onClick={() => setCoinCat(k)}>{k === 'all' ? 'ALL COINS' : COIN_CATEGORIES.find((c) => c.id === k)?.label}</button>))}
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
-          {COIN_CATALOG.filter((c) => coinCat === 'all' || c.cat === coinCat).map((c) => (
-            <button key={c.symbol} type="button" style={big} disabled={c.status === 'AVOID_SCAM'}
-              aria-label={`${c.symbol} ${c.name} ${c.status} ${c.flags}`}
+          {COIN_CATALOG.filter((c) => coinCat === 'all' || c.cat === coinCat).map((c) => { const av = coinAvailability(c.symbol); return (
+            <button key={c.symbol} type="button" style={{ ...big, ...availabilityStyle(av.wired) }}
+              aria-label={`${c.symbol} ${c.name} ${c.status} ${av.wired ? 'wired in' : 'faded off, tap why'} ${c.flags}`}
               onClick={() => {
+                if (!av.wired) { setCoinNote(av.reason); setStatus(av.reason); return; }
                 const w = { symbol: c.symbol, kind: 'crypto' as const, name: c.name };
                 setWatch((prev) => { const next = prev.some((x) => x.symbol === c.symbol && x.kind === 'crypto') ? prev : [...prev, w]; save('mti6_markets_watchlist_v1', next); return next; });
                 void fetchQuote(w);
               }}>
               {c.symbol} · {c.name}{c.status !== 'CATALOGUED' ? ` ⚠️ ${c.status}` : ''}
-              {coinMkt.get(c.symbol) ? ` · ${fmtUsd(coinMkt.get(c.symbol)!.price)} · mcap ${fmtUsd(coinMkt.get(c.symbol)!.marketCap)} · vol ${fmtUsd(coinMkt.get(c.symbol)!.volume24h)}` : c.priceLeg === 'NO_DATA' ? ' · NO_DATA' : ''}
-            </button>))}
+              {coinMkt.get(c.symbol) ? ` · ${fmtUsd(coinMkt.get(c.symbol)!.price)} · mcap ${fmtUsd(coinMkt.get(c.symbol)!.marketCap)} · vol ${fmtUsd(coinMkt.get(c.symbol)!.volume24h)}` : c.priceLeg === 'NO_DATA' ? ' · NO_DATA' : ''}{av.wired ? '' : ' · ◐ faded OFF'}
+            </button>); })}
         </div>
       </section>
 
@@ -269,7 +330,7 @@ export function MarketsWorld({ onFreeRoam }: { onFreeRoam?: () => void }) {
       <section style={card} aria-label="Stock derivatives in crypto">
         <h2>🧬 Derivatives in crypto that use stocks</h2>
         <p>Tokenized stocks · stock perpetuals/futures · synthetic stocks · stock options on crypto venues.
-          Catalog DISCOVERED, paper analysis only. Most crypto-venue stock derivatives are RESTRICTED for US
+          Catalog DISCOVERED, faded OFF — no venue hooked up, so no paper, alerts, bots or analysis actions; reading the catalog card is tap-to-explain only. Most crypto-venue stock derivatives are RESTRICTED for US
           persons — MTI6 never routes to restricted/no-KYC venues, never VPN evasion. Regulated US routes
           (CME futures, listed options) need licensed broker KYC, so they fail email-only-or-nothing today.</p>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
@@ -278,8 +339,8 @@ export function MarketsWorld({ onFreeRoam }: { onFreeRoam?: () => void }) {
               onClick={() => setDerivFilter(k)}>{k === 'all' ? 'ALL' : derivKindLabel(k as never)}</button>))}
         </div>
         {STOCK_DERIVATIVES.filter((d) => derivFilter === 'all' || d.kind === derivFilter).map((d) => (
-          <article key={d.id} style={{ borderTop: '1px solid #00CFFF33', padding: '10px 0' }}>
-            <strong>{derivKindLabel(d.kind)} — {d.product}</strong> <span>DISCOVERED</span>
+          <article key={d.id} style={{ borderTop: '1px solid #00CFFF33', padding: '10px 0', opacity: 0.72, color: '#C9D4E3' }}>
+            <strong>◐ {derivKindLabel(d.kind)} — {d.product}</strong> <span>DISCOVERED · faded OFF — no exchange hooked up</span>
             <br />Venue: {d.venue} · Underlying: {d.underlying} · Leverage: {d.leverage}
             <br />🇺🇸 US availability: {d.usAvailability}
             <br />⚖️ {d.legalFlags}

@@ -135,7 +135,7 @@ export function loadDisplayCurrency(): string {
 
 export const WORLDS: WorldDef[] = [
   { id: 'globe', label: 'World Map', tier: 'Standard', accent: '#00B7FF', icon: <Globe className="h-4 w-4" /> },
-  { id: 'crypto', label: 'Crypto World', tier: 'Standard', accent: '#8B5CFF', icon: <Coins className="h-4 w-4" /> },
+  { id: 'crypto', label: 'DEX and CEX World', tier: 'Standard', accent: '#8B5CFF', icon: <Coins className="h-4 w-4" /> },
   { id: 'crypto-market', label: 'Crypto Market', tier: 'Standard', accent: '#8B5CFF', icon: <TrendingUp className="h-4 w-4" /> },
   { id: 'crypto-workspaces', label: 'Crypto Workspaces', tier: 'Advanced', accent: '#8B5CFF', icon: <LayoutGrid className="h-4 w-4" /> },
   { id: 'stocks', label: 'Stocks World', tier: 'Standard', accent: '#F5C542', icon: <TrendingUp className="h-4 w-4" /> },
@@ -230,7 +230,7 @@ export const MENU_DESC: Record<WorldId, string> = {
  * cameras with safety, nothing lost — every WorldId exactly once. */
 export const MENU_GROUPS: { title: string; ids: WorldId[] }[] = [
   { title: '🗺️ MAPS & WORLDS', ids: ['globe', 'gtadwiy', 'earnings'] },
-  { title: '🪙 CRYPTO — ALL TOGETHER', ids: ['crypto', 'crypto-market', 'crypto-workspaces', 'wallet', 'positions', 'money-radar', 'data-analytics'] },
+  { title: '🪙 DEX AND CEX — ALL TOGETHER', ids: ['crypto', 'crypto-market', 'crypto-workspaces', 'wallet', 'positions', 'money-radar', 'data-analytics'] },
   { title: '🌐 MARKETS — STOCKS + CRYPTO TOGETHER', ids: ['markets', 'stocks'] },
   { title: '📹 CAMERAS & SAFETY', ids: ['cameras', 'security'] },
   { title: '💰 MONEY & OPPORTUNITIES', ids: ['opportunities', 'opportunity-dashboard', 'accounts-finance'] },

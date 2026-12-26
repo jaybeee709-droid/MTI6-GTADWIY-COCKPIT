@@ -171,14 +171,14 @@ export const graphHealthExecutor = {
 };
 
 /* ---- 4. ui-inventory -------------------------------------------------
- * Build-prep readout for the UI team: which Crypto World workspaces have
+ * Build-prep readout for the UI team: which DEX and CEX World workspaces have
  * real registry coverage versus shells, so UI work can target the gaps
  * rather than guess. Reads registry data only; no DOM, no screen list.
  */
 export const uiInventoryExecutor = {
   id: 'ui-inventory',
   label: 'UI INVENTORY',
-  does: 'Counts Crypto World workspaces by recorded status and frame so UI work can target the unbuilt ones. Reports registry state only — it does not read the rendered screens.',
+  does: 'Counts DEX and CEX World workspaces by recorded status and frame so UI work can target the unbuilt ones. Reports registry state only — it does not read the rendered screens.',
   run: async (): Promise<string> => {
     const byStatus = new Map<string, number>();
     for (const w of CRYPTO_WORKSPACES) {

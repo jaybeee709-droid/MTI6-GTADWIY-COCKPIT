@@ -3,7 +3,7 @@
  *
  * One second pass that runs the four surfaces' own honesty
  * checks side by side and refuses to merge their universes:
- *  - Crypto World (Wave 19 census over the canonical 58):
+ *  - DEX and CEX World (Wave 19 census over the canonical 58):
  *    data states stay distinct, gaps NOT_RECORDED, ladder
  *    top never EXECUTE, execution DISABLED on all 58.
  *  - World Map/Globe (Wave 19 honesty): UNKNOWN coords never
@@ -22,7 +22,7 @@
  * rows, and gate cells are different universes, and a combined
  * number would be a fabricated claim. Pure; fetches nothing,
  * prices nothing. Execution DISABLED, canExecute false.
- * Taxonomy law unchanged: crypto = Crypto World; non-crypto
+ * Taxonomy law unchanged: crypto = DEX and CEX World; non-crypto
  * money-making = Earnings and never appears here.
  */
 import {

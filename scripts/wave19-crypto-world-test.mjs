@@ -42,5 +42,5 @@ check('violations empty; deterministic across calls',
 check('source fetches/prices/scores nothing, taxonomy law present',
   !/fetch\(|WebSocket/.test(readFileSync('src/crypto-world-depth19.ts', 'utf8'))
   && readFileSync('src/crypto-world-depth19.ts', 'utf8')
-    .includes('crypto = Crypto World'));
+    .includes('crypto = DEX and CEX World'));
 report();

@@ -31,11 +31,11 @@
  * stays DISABLED; no record is invented, promoted past
  * UNVERIFIED, or re-parented.
  *
- * TAXONOMY LAW (strict): Crypto = Crypto World. Anything
+ * TAXONOMY LAW (strict): Crypto = DEX and CEX World. Anything
  * that makes money and is not crypto is Earnings and is
  * never placed in this encyclopedia or relabeled Crypto
  * World. The encyclopedia corpus is crypto taxonomy, so
- * every record here sits in Crypto World; a discovered
+ * every record here sits in DEX and CEX World; a discovered
  * non-crypto money item classifies to Earnings, and an
  * item whose kind or path cannot be evidenced lands in
  * DISCOVERED_BUT_UNCLASSIFIED — never guessed.
@@ -83,7 +83,7 @@ export const ENCYCLOPEDIA_ADOPTION = {
   truthState: 'UNVERIFIED',
   world: 'Crypto World',
   taxonomyLaw:
-    'Crypto = Crypto World; non-crypto money-making = Earnings. ' +
+    'Crypto = DEX and CEX World; non-crypto money-making = Earnings. ' +
     'Nothing is relabeled across that line, and Earnings items ' +
     'are never placed in this encyclopedia.',
 } as const;
@@ -832,7 +832,7 @@ export interface DiscoveredItem {
 
 export interface Placement {
   itemId: string;
-  /** 'Crypto World' | 'Earnings' | 'NOT_APPLICABLE' | bucket id. */
+  /** 'DEX and CEX World' | 'Earnings' | 'NOT_APPLICABLE' | bucket id. */
   placement: string;
   bucket: 'DISCOVERED_BUT_UNCLASSIFIED' | null;
   encyclopediaEligible: boolean;
@@ -844,7 +844,7 @@ export interface Placement {
 
 /**
  * Taxonomy placement for a discovered item. Crypto with a
- * valid recorded path places in Crypto World at that depth;
+ * valid recorded path places in DEX and CEX World at that depth;
  * crypto without one, and unknown kind, go to the bucket.
  * Non-crypto money is Earnings — classified, but never
  * encyclopedia-eligible. An invalid claimed path is never
@@ -856,7 +856,7 @@ export function classifyDiscoveredItem(item: DiscoveredItem): Placement {
     return {
       ...base, placement: classifyMoney('non-crypto-money'), bucket: null,
       encyclopediaEligible: false,
-      reason: 'Non-crypto money-making is Earnings, never Crypto World encyclopedia.',
+      reason: 'Non-crypto money-making is Earnings, never DEX and CEX World encyclopedia.',
     };
   }
   if (item.kind === 'other') {
@@ -1026,7 +1026,7 @@ export function encyclopediaAdoptionProblems(): string[] {
     bad.push('selector-levels-root-shape');
   }
   // Taxonomy strictness.
-  if (classifyMoney('crypto') !== 'Crypto World') bad.push('crypto!=Crypto World');
+  if (classifyMoney('crypto') !== 'DEX and CEX World') bad.push('crypto!=DEX and CEX World');
   if (classifyMoney('non-crypto-money') !== 'Earnings') bad.push('non-crypto!=Earnings');
   if (classifyDiscoveredItem({ id: 'x', label: 'x', kind: 'unknown' }).bucket
     !== 'DISCOVERED_BUT_UNCLASSIFIED') bad.push('unknown-not-bucketed');

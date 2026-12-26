@@ -1,4 +1,4 @@
-/* Crypto World workspace depth panel (Wave7 lane B).
+/* DEX and CEX World workspace depth panel (Wave7 lane B).
  * Observation brief + checklist + related workspaces for one of
  * the 58, derived only from recorded registry/coverage data
  * (src/crypto-workspace-depth.ts). Renders on every workspace
@@ -23,7 +23,7 @@ export const CryptoWorkspaceDepthPanel: React.FC<{
   if (!brief) return null;
   const related = relatedWorkspaces(id);
   return (
-    <Panel title="Observation depth — recorded brief & checklist (Crypto World)">
+    <Panel title="Observation depth — recorded brief & checklist (DEX and CEX World)">
       <div className="flex flex-wrap items-center gap-2">
         <StatusPill status={brief.dataState} tone={brief.dataState === 'PANEL_OWNED' ? 'neutral' : 'warn'} />
         <StatusPill status={`LADDER TOP ${brief.ladderTop}`} tone="neutral" />

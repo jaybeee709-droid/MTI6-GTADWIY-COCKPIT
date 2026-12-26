@@ -11,8 +11,13 @@ export type FtClass = 'crypto'|'stock'|'etf'|'index'|'fx'|'commodity'|'bond';
 export interface FtAsset { symbol: string; name: string; cls: FtClass; feed: 'crypto-chain'|'finnhub'|'frankfurter-daily'|'NO_DATA'; note: string }
 const A = (symbol: string, name: string, cls: FtClass, feed: FtAsset['feed'], note = ''): FtAsset => ({ symbol, name, cls, feed, note });
 export const FT_ASSETS: FtAsset[] = [
-  ...COIN_CATALOG.filter((c) => c.priceLeg === 'keyless-chain' && c.status !== 'AVOID_SCAM' && c.cat !== 'stablecoin')
-    .map((c) => A(c.symbol, c.name, 'crypto', 'crypto-chain', 'keyless chain, source+time' + (c.flags ? ' · ' + c.flags : ''))),
+  /* Bright only CATALOGUED + keyless leg; unverified/distressed/
+   * NO_DATA coins stay listed faded inert (owner Dec 26). */
+  ...COIN_CATALOG.filter((c) => c.status !== 'AVOID_SCAM' && c.cat !== 'stablecoin')
+    .map((c) => A(c.symbol, c.name, 'crypto',
+      c.status === 'CATALOGUED' && c.priceLeg === 'keyless-chain' ? 'crypto-chain' : 'NO_DATA',
+      (c.status === 'CATALOGUED' && c.priceLeg === 'keyless-chain' ? 'keyless chain, source+time' : `faded OFF — ${c.status}, no wired feed`)
+      + (c.flags ? ' · ' + c.flags : ''))),
   ...[['AAPL','Apple'],['MSFT','Microsoft'],['NVDA','NVIDIA'],['AMZN','Amazon'],['GOOGL','Alphabet'],['META','Meta'],['TSLA','Tesla']]
     .map(([s,n]) => A(s, n, 'stock', 'finnhub', 'Finnhub gateway, delay labelled')),
   // ETFs incl crypto spot, index, sector, bond, commodity (owner: ETF too)

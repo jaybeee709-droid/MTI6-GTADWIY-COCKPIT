@@ -9,6 +9,7 @@
  * gateway (unsupported fiat reads NO_DATA), balances follow the truth
  * hierarchy, paper is amber PAPER and cannot prepare/sign. */
 import React, { useEffect, useRef, useState } from 'react';
+import { coinAvailability } from './asset-availability';
 import { BookOpen, TrendingUp, ShieldAlert, Compass } from 'lucide-react';
 import { DISPLAY_CURRENCIES } from './currencies';
 import { CAPITAL_ASSETS, CAPITAL_BOT_COVERAGE, CAPITAL_COMPARISON, FX_SUPPORTED, capitalAssetOf, capitalIntelligenceOf, type CapitalAsset } from './capital-hub';
@@ -134,7 +135,7 @@ export function MoneyBoxMenu({
     apply({ ...sel, source: 'REAL', realAsset: code });
     const a = capitalAssetOf(code);
     setMsg(
-      `REAL ${code} selected — balance state: ${BALANCE_TRUTH_LABEL[balanceTruth({ code, kind: a?.kind ?? 'crypto', watchSaved: !!watchAddress })]}. Exchange rate: ${a?.kind === 'fiat' ? fxLine(code) : 'crypto — see Crypto World prices'}.`,
+      `REAL ${code} selected — balance state: ${BALANCE_TRUTH_LABEL[balanceTruth({ code, kind: a?.kind ?? 'crypto', watchSaved: !!watchAddress })]}. Exchange rate: ${a?.kind === 'fiat' ? fxLine(code) : 'crypto — see DEX and CEX World prices'}.`,
     );
   };
 
@@ -149,6 +150,10 @@ export function MoneyBoxMenu({
       setMsg('Paper amount must be a positive number.');
       return;
     }
+    /* Faded = fully inert (owner Dec 26): no paper capital for an
+     * asset with no exchange/feed hooked up. */
+    const av = asset === 'USD' ? { wired: true, reason: '' } : coinAvailability(asset);
+    if (!av.wired) { setMsg(av.reason); return; }
     apply({ ...sel, source: 'PAPER', paperAsset: asset, paperAmount: amount, updatedAt: Date.now() });
     setMsg(
       `FAKE/PAPER ${formatPaperAmount(amount)} ${asset} selected for SIMULATION only — not a balance, cannot be spent or signed.`,
@@ -333,7 +338,7 @@ export function MoneyBoxMenu({
                   <p><span className="font-semibold text-white">Risk overview:</span> {intel.riskOverview.join(' · ')}</p>
                   <p className="font-mono text-[10px]">
                     HOLDINGS: {BALANCE_TRUTH_LABEL[balanceTruth({ code: detailAsset.code, kind: detailAsset.kind, watchSaved: !!watchAddress })]}
-                    {' '}· EXCHANGE RATE: {detailAsset.kind === 'fiat' ? fxLine(detailAsset.code) : detailAsset.code === 'SOL' ? jupLine() : 'crypto — see Crypto World prices'}
+                    {' '}· EXCHANGE RATE: {detailAsset.kind === 'fiat' ? fxLine(detailAsset.code) : detailAsset.code === 'SOL' ? jupLine() : 'crypto — see DEX and CEX World prices'}
                     {detailAsset.kind === 'crypto' && <> · ADDRESS: {watchAddress ?? 'NOT CONNECTED'} · COST BASIS: NO DATA · LAST UPDATED: {watchAddress ? 'DATA UNAVAILABLE here' : 'NOT CONNECTED'}</>}
                   </p>
                   {detailAsset.code === 'SOL' && (
@@ -506,7 +511,7 @@ export function MoneyBoxMenu({
           {/* FAKE / PAPER */}
           <div className={`${micro} mt-4 text-[#FFB020]`}>B · PAPER CAPITAL — FAKE MONEY / SIMULATION 🟠 PAPER</div>
           <p className="mt-1 text-[11px] leading-snug text-[#B8B8B8]">
-            Simulated cash, crypto, portfolios and strategies. Permanent 🟠 PAPER badge. Restrictions: no signing, no execution, no broadcasting, no wallet interaction. Set any amount of any crypto; feeds the simulator only, never a balance.
+            Simulated cash, crypto, portfolios and strategies. Permanent 🟠 PAPER badge. Restrictions: no signing, no execution, no broadcasting, no wallet interaction. Set any amount of a bright (wired-in) crypto; faded assets are OFF and inert. Feeds the simulator only, never a balance.
           </p>
           <div className="mt-2 flex flex-wrap gap-1">
             {PAPER_QUICK_ASSETS.map((a) => (

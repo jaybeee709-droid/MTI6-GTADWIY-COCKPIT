@@ -111,7 +111,7 @@ export function computeProgress(args: {
     c.workspaceIds.some((id) => perWorkspace[id].mastery !== 'UNDISCOVERED')).length;
   const missions: Mission[] = [
     { id: 'discover-10', label: 'Discover 10 of 58 workspaces', done: discoveredIds.length >= 10, progress: `${discoveredIds.length}/10 recorded visits` },
-    { id: 'discover-29', label: 'Discover half the Crypto World (29/58)', done: discoveredIds.length >= 29, progress: `${discoveredIds.length}/29 recorded visits` },
+    { id: 'discover-29', label: 'Discover half the DEX and CEX World (29/58)', done: discoveredIds.length >= 29, progress: `${discoveredIds.length}/29 recorded visits` },
     { id: 'discover-58', label: 'Discover all 58 workspaces', done: discoveredIds.length >= 58, progress: `${discoveredIds.length}/58 recorded visits` },
     { id: 'practice-5', label: 'Record DEX Practice outcomes in 5 workspaces', done: practicedWs >= 5, progress: `${practicedWs}/5 workspaces practiced` },
     { id: 'categories-8', label: 'Touch all 8 master categories', done: categoriesTouched >= 8, progress: `${categoriesTouched}/8 categories touched` },

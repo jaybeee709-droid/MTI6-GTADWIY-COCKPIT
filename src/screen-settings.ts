@@ -188,7 +188,7 @@ export const SCREEN_SETTINGS: readonly ScreenSettingDef[] = [
   },
   {
     id: 'crypto',
-    label: 'Crypto World',
+    label: 'DEX and CEX World',
     modes: ['Overview', 'Market', 'Workspaces', 'Observe'],
     defaultMode: 'Overview',
     toggles: [

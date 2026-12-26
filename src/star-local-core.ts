@@ -379,7 +379,7 @@ export function answerLocally(raw: string): string | null {
       actions: number;
       subActions: number;
     };
-    return `${FROM_RECORDS}the encyclopedia holds ${c.total} activity records — ${c.families} families, ${c.majors} major activities (the canonical 60 backbone), ${c.types} types, ${c.strategies} strategies, ${c.actions} actions, and ${c.subActions} sub-actions. Crypto World has ${CRYPTO_WORLD_CONTENTS.length} canonical contents and Earnings World ${EARNINGS_CATEGORIES.length} categories. All records are UNVERIFIED. ${provenanceCite(res)}.`;
+    return `${FROM_RECORDS}the encyclopedia holds ${c.total} activity records — ${c.families} families, ${c.majors} major activities (the canonical 60 backbone), ${c.types} types, ${c.strategies} strategies, ${c.actions} actions, and ${c.subActions} sub-actions. DEX and CEX World has ${CRYPTO_WORLD_CONTENTS.length} canonical contents and Earnings World ${EARNINGS_CATEGORIES.length} categories. All records are UNVERIFIED. ${provenanceCite(res)}.`;
   }
 
   if (/(ready to build|build queue|build list|what.*build|builds ready|prepared to build)/.test(q))
@@ -538,7 +538,7 @@ export function answerLocally(raw: string): string | null {
   if (/(live|price|provenance|source|fresh)/.test(q)) {
     const log = getProvenanceLog();
     if (log.length === 0)
-      return 'No live observations have been served this session yet — open the Crypto Market or Crypto World screens and the governed feeds (CoinGecko \u2192 Coinbase \u2192 CoinPaprika for prices; DefiLlama for yields) record their provenance here. Nothing is claimed before it is observed.';
+      return 'No live observations have been served this session yet — open the Crypto Market or DEX and CEX World screens and the governed feeds (CoinGecko \u2192 Coinbase \u2192 CoinPaprika for prices; DefiLlama for yields) record their provenance here. Nothing is claimed before it is observed.';
     const latest = log.slice(0, 3).map((r) => `${r.label} via ${r.source} (${r.status})`).join('; ');
     return `${FROM_RECORDS}${log.length} governed observations this session. Latest: ${latest}. Every figure carries its source, status and fetch time — stale data is labelled STALE, never passed off as current.`;
   }

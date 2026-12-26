@@ -6,7 +6,7 @@ import {
   miningAppsSummary, recordMiningEarning, type MiningAppCard,
 } from '../mining-apps';
 
-/* Mining Store in Crypto World + Earnings World (Lane AC,
+/* Mining Store in DEX and CEX World + Earnings World (Lane AC,
  * owner Dec 14: Earnings mining surface is the "Mining Store" —
  * every mining platform/app of any kind shows up in that store;
  * all discovery catalogue entries + future candidates land there.
@@ -105,7 +105,7 @@ export const MiningAppsPanel: React.FC<{ surface: 'crypto' | 'earnings' }> = ({ 
       <div className="flex flex-wrap items-center gap-2">
         <Pickaxe className="h-4 w-4 text-[#D9A441]" />
         <h2 className="font-mono text-xs text-[#D9A441]">
-          MINING STORE — {surface === 'crypto' ? 'CRYPTO WORLD' : 'EARNINGS WORLD'}
+          MINING STORE — {surface === 'crypto' ? 'DEX AND CEX WORLD' : 'EARNINGS WORLD'}
         </h2>
         <span className="rounded border border-[#8B5CFF]/50 px-1.5 py-0.5 font-mono text-[10px] text-[#8B5CFF]">
           BOTS PREPARE · OWNER JOINS HIMSELF

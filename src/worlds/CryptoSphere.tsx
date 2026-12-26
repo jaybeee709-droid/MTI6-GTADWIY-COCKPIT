@@ -375,7 +375,7 @@ export const CryptoSphere: React.FC<{ onClose: () => void }> = ({ onClose }) => 
                 CONTENT GROUP: {CRYPTO_CONTENT_GROUPS[selectedContent] ?? '—'}
               </div>
               <p className="mt-1.5 text-[11px] leading-relaxed text-[#B8B8B8]">
-                A canonical Crypto World content (js/worlds.js). No live feed is
+                A canonical DEX and CEX World content (js/worlds.js). No live feed is
                 connected for any content — the sphere renders recorded registry
                 state only, never prices or activity.
               </p>

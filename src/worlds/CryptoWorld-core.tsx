@@ -98,7 +98,7 @@ const CRYPTO_EVENT_LOG = [
 const GROUPS: CryptoGroup[] = ['Markets', 'Yield & Credit', 'Infrastructure', 'Assets & Sectors'];
 
 export const CryptoWorld: React.FC<CryptoWorldProps> = ({ onOpenWorkspaces, onOpenWorld }) => {
-  // Daniel design (2026-12-12): Crypto World opens on the big
+  // Daniel design (2026-12-12): DEX and CEX World opens on the big
   // Crypto Globe with all 58 selections surrounding it; the
   // classic panels stay one toggle away (session-persisted).
   const [globe58, setGlobe58] = useState<boolean>(() => {
@@ -180,7 +180,7 @@ export const CryptoWorld: React.FC<CryptoWorldProps> = ({ onOpenWorkspaces, onOp
         ))}
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Crypto World view">
+      <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="DEX and CEX World view">
         <button type="button" role="tab" aria-selected={globe58} onClick={() => pickView(true)}
           className={`min-h-[44px] rounded-full border px-4 font-mono text-[11px] ${globe58 ? 'bg-[#8B5CFF] font-bold text-[#050505]' : 'border-white/20 bg-[#101010] text-[#050505]'}`}>
           CRYPTO GLOBE · 58 SCREENS

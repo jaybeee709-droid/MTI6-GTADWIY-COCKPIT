@@ -14,7 +14,7 @@ check('20 layers numbered 1-20, unique ids',
   && new Set(S.STACK_LAYERS.map((l) => l.id)).size === 20);
 check('paste layer labels preserved in order',
   S.STACK_LAYERS.map((l) => l.label).join('|') ===
-  'Command Center|Artificial Intelligence|World Engine|Crypto World|Wallet Infrastructure|Financial Operations|Earning Engines|Automation|Intelligence|Infrastructure|Security|Development|Communications|Visualization|Knowledge|Data Infrastructure|Cost Engine|Asset Management|Expansion|Sovereign Controls');
+  'Command Center|Artificial Intelligence|World Engine|DEX and CEX World|Wallet Infrastructure|Financial Operations|Earning Engines|Automation|Intelligence|Infrastructure|Security|Development|Communications|Visualization|Knowledge|Data Infrastructure|Cost Engine|Asset Management|Expansion|Sovereign Controls');
 check('no MVP stripping: every layer >=3 components, stripped 0',
   S.STACK_LAYERS.every((l) => l.components.length >= 3 && l.strippedForMvp === false)
   && S.stackSummary().strippedLayers === 0

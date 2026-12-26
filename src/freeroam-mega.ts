@@ -3,7 +3,7 @@
 // tel: link the owner taps himself; bots are simulation. CAN_EXECUTE=false.
 export const MEGA_CAN_EXECUTE=false as const;
 export const MEGA_WORLDS=[
- {id:'freeroam',label:'🎮 Free Roam / GTADWIY'},{id:'crypto',label:'🪙 Crypto World'},
+ {id:'freeroam',label:'🎮 Free Roam / GTADWIY'},{id:'crypto',label:'🪙 DEX and CEX World'},
  {id:'worldmap',label:'🌍 World Map Engine'},{id:'earnings',label:'💰 Earnings World'},
  {id:'botops',label:'🤖 Bot Operations'},{id:'dex',label:'📈 DEX'},{id:'catalog',label:'🌐 Catalog'},
 ] as const;

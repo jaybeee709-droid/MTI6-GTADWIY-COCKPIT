@@ -102,7 +102,7 @@ export type EarthSurface = 'WORLD' | 'EARNINGS' | 'CRYPTO' | 'FREEROAM';
 export const EARTH_SURFACES: { id: EarthSurface; label: string; note: string }[] = [
   { id: 'WORLD', label: '🌎 World Engine', note: 'Master geographical intelligence' },
   { id: 'EARNINGS', label: '💰 Earnings World', note: 'Same Earth, economic layers' },
-  { id: 'CRYPTO', label: '💱 Crypto World', note: 'Same Earth, DEX panels' },
+  { id: 'CRYPTO', label: '💱 DEX and CEX World', note: 'Same Earth, DEX panels' },
   { id: 'FREEROAM', label: '🎮 GTADWIY Free Roam', note: 'Become STAR at street level (game world)' },
 ];
 export interface SharedEarth {

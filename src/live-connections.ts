@@ -155,7 +155,7 @@ export interface ScreenFunction { id: string; label: string; fn: string; live: s
 export const SCREEN_FUNCTIONS: ScreenFunction[] = ([
 
   ['globe','World Map','Globe, zoom, landmarks','Keyless feeds','MIXED'],
-  ['crypto','Crypto World','DEX58, paper, strategy','DEX/RPC keyless','LIVE_KEYLESS'],
+  ['crypto','DEX and CEX World','DEX58, paper, strategy','DEX/RPC keyless','LIVE_KEYLESS'],
   ['earnings','Earnings World','Earning queue, ledger','Owner accounts only','OWNER_GATED'],
   ['gtadwiy','GTADWIY','Free roam, combat, town','Game sim; weather labelled','LOCAL_FUNCTION'],
   ['bots','Bot Operations','Roster 20, missions','Local; cloud NOT_CONNECTED','LOCAL_FUNCTION'],

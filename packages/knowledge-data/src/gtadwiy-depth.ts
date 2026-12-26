@@ -66,9 +66,9 @@ export const GTADWIY_DISTRICTS: GtadwiyDistrict[] = [
     id: 'crypto',
     label: 'Crypto District',
     anchorPlaceId: 'manhattan',
-    theme: 'Crypto World workspaces and market screens',
+    theme: 'DEX and CEX World workspaces and market screens',
     buildings: [
-      b('crypto', 'Crypto World', '24 contents · 58 workspaces — feeds NOT_CONNECTED'),
+      b('crypto', 'DEX and CEX World', '24 contents · 58 workspaces — feeds NOT_CONNECTED'),
       b('crypto-market', 'Crypto Market', 'Market screens — feeds NOT_CONNECTED'),
       b('crypto-workspaces', 'Crypto Workspaces', 'All 58 crypto workspaces'),
     ],

@@ -1,6 +1,6 @@
-/* Crypto World workspace depth (Wave7 lane B, 2026-12-15).
+/* DEX and CEX World workspace depth (Wave7 lane B, 2026-12-15).
  *
- * Pure, record-derived depth over the canonical 58 Crypto World
+ * Pure, record-derived depth over the canonical 58 DEX and CEX World
  * workspaces: an observation brief + checklist per workspace,
  * related-workspace joins, a two-workspace depth comparison, a
  * measured census, and deterministic index search.
@@ -15,9 +15,9 @@
  * quote-reading only — execution is DISABLED on every workspace,
  * canExecute is false, and no ladder top is EXECUTE.
  *
- * Taxonomy law: crypto = Crypto World. Anything that makes money
+ * Taxonomy law: crypto = DEX and CEX World. Anything that makes money
  * and is not crypto is Earnings and is never relabeled as a
- * Crypto World workspace here.
+ * DEX and CEX World workspace here.
  */
 import { CRYPTO_WORKSPACES, CRYPTO_WORKSPACE_GROUPS } from './crypto-workspaces-data';
 import { CRYPTO_CATEGORIES, categoryForWorkspace } from './crypto-categories';
@@ -26,7 +26,7 @@ import { WORKSPACE_COVERAGE } from './workspace-coverage-data';
 export const CRYPTO_TAXONOMY = {
   crypto: 'Crypto World',
   nonCryptoMoney: 'Earnings',
-  law: 'Crypto = Crypto World; non-crypto money-making = Earnings. Nothing is relabeled across that line.',
+  law: 'Crypto = DEX and CEX World; non-crypto money-making = Earnings. Nothing is relabeled across that line.',
 } as const;
 
 /** Which world a money surface belongs to, by taxonomy only. */
@@ -146,7 +146,7 @@ export function workspaceObservationBrief(id: string): WorkspaceObservationBrief
       id: 'taxonomy',
       label: 'Taxonomy placement',
       state: 'RECORDED',
-      detail: `Crypto World workspace (${cat?.label ?? 'uncategorized'} category). ${CRYPTO_TAXONOMY.law}`,
+      detail: `DEX and CEX World workspace (${cat?.label ?? 'uncategorized'} category). ${CRYPTO_TAXONOMY.law}`,
     },
   ];
 

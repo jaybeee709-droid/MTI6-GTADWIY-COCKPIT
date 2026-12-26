@@ -31,7 +31,7 @@
  *  in this repo: UNKNOWN, never invented, verify on the
  *  official site. DISCOVERED is not VERIFIED; MTI6 has
  *  observed no payout. Taxonomy: the crypto payout leg
- *  is Crypto World territory and a wallet/custodial
+ *  is DEX and CEX World territory and a wallet/custodial
  *  decision MTI6 never makes or connects; the only
  *  selectable ledger mode here records that the owner
  *  picked a custodial payout account he controls.

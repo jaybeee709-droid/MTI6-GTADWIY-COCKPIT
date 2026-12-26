@@ -32,7 +32,7 @@ export const FROM_RECORDS = 'From the platform\u2019s own records: ';
 // at issue — a command may wait PENDING while the owner installs
 // the companion.
 const HANDS_SCREENS: Record<string, string> = {
-  'crypto world': 'Crypto World',
+  'DEX and CEX World': 'DEX and CEX World',
   globe: 'World Globe',
   'world globe': 'World Globe',
   settings: 'Settings',
@@ -105,7 +105,7 @@ export function workspaceWhy(q: string): string | null {
  *  federation; measured health lives in the workshop probe. */
 export function rpcFederationAnswer(q: string): string | null {
   if (!/(rpc|node health|every rpc|rpc federation|rpc health|infrastructure layer)/.test(q)) return null;
-  return `${FROM_RECORDS}${rpcStarLine()} Open Crypto World → RPC Infrastructure for the workshop tier rooms and measured probe.`;
+  return `${FROM_RECORDS}${rpcStarLine()} Open DEX and CEX World → RPC Infrastructure for the workshop tier rooms and measured probe.`;
 }
 
 /** Bot harvester rotation: who harvests what, under STAR. */
@@ -130,7 +130,7 @@ export function earningsAnswer(q: string): string | null {
  *  catalog; live health comes from each leg's verify action. */
 export function federatedDataAnswer(q: string): string | null {
   if (!/(federated|sovereign|super fallback|every api|all the apis|coinmarketcap|cmc\b|primary secondary|fallback chain|data architecture|gateway cache|lane health|cache layer|refresh interval)/.test(q)) return null;
-  return `${FROM_RECORDS}${federatedStarLine()} ${sovereignStarLine()} Open Crypto World \u2192 RPC Infrastructure for the full catalog, CMC read, and sovereign super fallback.`;
+  return `${FROM_RECORDS}${federatedStarLine()} ${sovereignStarLine()} Open DEX and CEX World \u2192 RPC Infrastructure for the full catalog, CMC read, and sovereign super fallback.`;
 }
 
 /** AGI districts / doctrine conversation (2026-12-13):

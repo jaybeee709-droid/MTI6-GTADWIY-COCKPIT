@@ -202,14 +202,14 @@ export const INVENTORY_AZ_A_M: readonly InventoryAzBox[] = [
     'SHADOW_ONLY',
   ),
   box(
-    'D', 'DEX and Crypto World (observation)',
+    'D', 'DEX and CEX World (observation)',
     [
-      'Crypto World taxonomy: coins, contracts, DEX workspaces, pools, and token lists as data',
+      'DEX and CEX World taxonomy: coins, contracts, DEX workspaces, pools, and token lists as data',
       'DEX58 workspace records: live-leg, structured, and gated/no-feed shells kept distinct',
       'Price/liquidity observation seams with provenance and freshness words',
       'Opportunity records that end at PREPARED, with no numeric return attached',
     ],
-    'JUDAH (monitor/prepare) owns Crypto World observation; STAR reviews anything leaving PREPARED',
+    'JUDAH (monitor/prepare) owns DEX and CEX World observation; STAR reviews anything leaving PREPARED',
     [
       '1. Confirm the record is observation data (price, token list, contract info) and label its source/date',
       '2. Check freshness and provenance; stale or sourceless data is UNVERIFIED, never zero',
@@ -218,7 +218,7 @@ export const INVENTORY_AZ_A_M: readonly InventoryAzBox[] = [
       '5. Keep gated shells gated; prepare the evidence packet instead of flipping anything',
     ],
     [
-      'Crypto means Crypto World; non-crypto money-making belongs in Earnings (box E), never mixed',
+      'Crypto means DEX and CEX World; non-crypto money-making belongs in Earnings (box E), never mixed',
       'Every figure has a source and timestamp, or is marked NO_DATA / UNMEASURED',
       'Unknown fees/spread/slippage reject the idea; unknown is never treated as 0',
       'No wallet, signing, or transaction path is involved at any step',

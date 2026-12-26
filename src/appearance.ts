@@ -193,7 +193,7 @@ export function builtinPresets(): ThemePreset[] {
   return [
     { id: 'preset-electric-blue', name: 'MTI6 Electric Blue', createdAt: 0, builtin: true, snapshot: base({ themeId: 'electric-blue', windowStyle: 'deck', tribePresence: 'hologram', effectsLevel: 'standard' }) },
     { id: 'preset-stainless', name: 'Stainless Steel', createdAt: 0, builtin: true, snapshot: base({ themeId: 'stainless-steel', windowStyle: 'steel', starGlow: 'silver', tribePresence: 'realistic', effectsLevel: 'minimal' }) },
-    { id: 'preset-crypto', name: 'Crypto World', createdAt: 0, builtin: true, snapshot: base({ themeId: 'electric-blue', globeRoute: 'gold', routeStyle: 'stream', globeParticles: true, effectsLevel: 'enhanced', windowStyle: 'glass' }) },
+    { id: 'preset-crypto', name: 'DEX and CEX World', createdAt: 0, builtin: true, snapshot: base({ themeId: 'electric-blue', globeRoute: 'gold', routeStyle: 'stream', globeParticles: true, effectsLevel: 'enhanced', windowStyle: 'glass' }) },
     { id: 'preset-ai-civ', name: 'AI Civilization', createdAt: 0, builtin: true, snapshot: base({ themeId: 'purple-star', starGlow: 'purple', particlesEnabled: true, effectsLevel: 'cinematic', tribePresence: 'futuristic', windowStyle: 'neon' }) },
   ];
 }

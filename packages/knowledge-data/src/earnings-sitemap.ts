@@ -8,7 +8,7 @@
  * nodes with no canonical fit carry canonicalRefs: [] and are
  * labelled expansion lanes. Crypto Earnings maps to no canonical
  * Earnings category at all — by the membership rule crypto
- * belongs in Crypto World, so that branch is a cross-world seam.
+ * belongs in DEX and CEX World, so that branch is a cross-world seam.
  *
  * Honest states (qualitative bands only, never a numeric rating):
  *  - LIVE: a real navigable surface and/or a real recorded or
@@ -265,11 +265,11 @@ export const EARNINGS_SITEMAP: EarningsSitemapNode[] = [
     children: plannedKids(['Domains', 'Websites', 'Digital Products', 'Licenses'],
       'Digital-asset lane declared; no asset, traffic, or revenue is claimed without a sourced record.') }, null),
   build({ label: 'Crypto Earnings', state: 'STRUCTURED', canonicalRefs: [], route: 'crypto-workspaces',
-    summary: 'Cross-world seam into Crypto World (membership rule: crypto belongs there, not in canonical Earnings). Crypto Globe stays crypto-only.',
+    summary: 'Cross-world seam into DEX and CEX World (membership rule: crypto belongs there, not in canonical Earnings). Crypto Globe stays crypto-only.',
     evidence: 'Crypto Workspaces screen on head (53/58 screens live, 2 structured, bots present 58/58 — counts kept distinct, never collapsed).',
     children: structuredKids(['Staking', 'Yield', 'Nodes', 'DeFi', 'RWAs'],
-      'Crypto lane seam into Crypto World workspaces; no yield, balance, or position is claimed here.',
-      'Related Crypto World workspace surface exists on head; this sitemap node claims no live figure.') }, null),
+      'Crypto lane seam into DEX and CEX World workspaces; no yield, balance, or position is claimed here.',
+      'Related DEX and CEX World workspace surface exists on head; this sitemap node claims no live figure.') }, null),
   build({ label: 'Businesses We Use', state: 'PLANNED', pinRule: 'PIN_FROM_RECORD', templateId: 'immersive-store:marketplace-row',
     summary: 'Registry architecture for businesses Daniel actually uses; entries only from his recorded word.',
     evidence: NO_SURFACE }, null),

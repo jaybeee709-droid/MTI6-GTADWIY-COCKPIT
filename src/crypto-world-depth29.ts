@@ -1,13 +1,13 @@
-/* Crypto World census depth (Wave29, 2026-12-16): joins the
+/* DEX and CEX World census depth (Wave29, 2026-12-16): joins the
  * Wave19 dataState x gap cross-tab with the Wave15 gap-pattern
- * census over the canonical 58 Crypto World workspaces,
+ * census over the canonical 58 DEX and CEX World workspaces,
  * without changing either, and adds the category x dataState
  * matrix plus per-check-id state census. Pure and
  * record-derived: fetches nothing, prices nothing, scores
  * nothing. A gap stays NOT_RECORDED — never zero cost, never
  * "safe", never filled by invention. Execution DISABLED on
  * every workspace, canExecute false, no ladder top is
- * EXECUTE. Taxonomy law unchanged: crypto = Crypto World;
+ * EXECUTE. Taxonomy law unchanged: crypto = DEX and CEX World;
  * non-crypto money-making = Earnings and never appears here. */
 import { CRYPTO_WORKSPACES } from './crypto-workspaces-data';
 import {

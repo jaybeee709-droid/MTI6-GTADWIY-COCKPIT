@@ -3,7 +3,7 @@
  *
  * This is a CATALOGUE: the currencies the cockpit can display, what
  * each one is, and the platform routes through which it can earn —
- * named from the canonical Crypto World contents and Earnings World
+ * named from the canonical DEX and CEX World contents and Earnings World
  * categories in js/worlds.js. A route listed here is a catalogue
  * entry, NOT live income: no wallet is connected, feeds are
  * NOT_CONNECTED, execution is DISABLED, and no earnings are claimed
@@ -75,7 +75,7 @@ export const DISPLAY_CURRENCIES: DisplayCurrency[] = [
     code: 'BTC',
     name: 'Bitcoin',
     kind: 'crypto',
-    info: 'Bitcoin. The platform tracks BTC through the Trading and BTCFi contents of Crypto World. No wallet is connected, so no holding exists to show.',
+    info: 'Bitcoin. The platform tracks BTC through the Trading and BTCFi contents of DEX and CEX World. No wallet is connected, so no holding exists to show.',
     earnRoutes: ['Trading', 'BTCFi', 'Lending', 'Borrowing', 'Vaults', 'Cross-Chain'],
     earnWorld: 'Crypto World',
   },
@@ -83,7 +83,7 @@ export const DISPLAY_CURRENCIES: DisplayCurrency[] = [
     code: 'ETH',
     name: 'Ethereum',
     kind: 'crypto',
-    info: 'Ethereum. The platform tracks ETH through the Staking, Restaking and Trading contents of Crypto World. No wallet is connected, so no holding exists to show.',
+    info: 'Ethereum. The platform tracks ETH through the Staking, Restaking and Trading contents of DEX and CEX World. No wallet is connected, so no holding exists to show.',
     earnRoutes: ['Trading', 'Staking', 'Restaking', 'Yield Farming', 'Lending', 'Vaults', 'Derivatives'],
     earnWorld: 'Crypto World',
   },
@@ -91,7 +91,7 @@ export const DISPLAY_CURRENCIES: DisplayCurrency[] = [
     code: 'SOL',
     name: 'Solana',
     kind: 'crypto',
-    info: 'Solana. The platform tracks SOL through the Trading and Staking contents of Crypto World. No wallet is connected, so no holding exists to show.',
+    info: 'Solana. The platform tracks SOL through the Trading and Staking contents of DEX and CEX World. No wallet is connected, so no holding exists to show.',
     earnRoutes: ['Trading', 'Staking', 'Yield Farming', 'Liquidity', 'DePIN'],
     earnWorld: 'Crypto World',
   },
@@ -99,7 +99,7 @@ export const DISPLAY_CURRENCIES: DisplayCurrency[] = [
     code: 'USDC',
     name: 'USD Coin',
     kind: 'crypto',
-    info: 'USD Coin — a dollar-denominated stablecoin tracked through the Lending and Vaults contents of Crypto World. No wallet is connected, so no holding exists to show.',
+    info: 'USD Coin — a dollar-denominated stablecoin tracked through the Lending and Vaults contents of DEX and CEX World. No wallet is connected, so no holding exists to show.',
     earnRoutes: ['Lending', 'Yield Farming', 'Vaults', 'Liquidity', 'Trading'],
     earnWorld: 'Crypto World',
   },
@@ -107,7 +107,7 @@ export const DISPLAY_CURRENCIES: DisplayCurrency[] = [
     code: 'USDT',
     name: 'Tether',
     kind: 'crypto',
-    info: 'Tether — a dollar-denominated stablecoin tracked through the Lending and Vaults contents of Crypto World. No wallet is connected, so no holding exists to show.',
+    info: 'Tether — a dollar-denominated stablecoin tracked through the Lending and Vaults contents of DEX and CEX World. No wallet is connected, so no holding exists to show.',
     earnRoutes: ['Lending', 'Yield Farming', 'Vaults', 'Liquidity', 'Trading'],
     earnWorld: 'Crypto World',
   },

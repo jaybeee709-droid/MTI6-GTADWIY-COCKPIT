@@ -39,7 +39,7 @@ import { handsSummary, loadHandsDevices } from './local-hands';
  * at runtime (counts are computed, not typed) — including the
  * World Engine figures, which since v158 are the canonical
  * engine's own output over the frozen canonical records, exactly
- * as the Crypto World screen displays them. STAR is instructed
+ * as the DEX and CEX World screen displays them. STAR is instructed
  * to treat anything not in this snapshot as unknown rather than
  * invent it — the same truth discipline the whole platform runs
  * on. Refreshed 2026-11-23 (v148) for the backbone/entity/
@@ -331,14 +331,14 @@ export function buildStarSystemPrompt(): string {
       : `Knowledge Layer (governed read path): the encyclopedia counts read did not return (${countsRes.provenance.note}); the World Engine stats read did not return (${statsRes.provenance.note}). No figures invented.`;
 
   return [
-    'You are STAR, the persistent named assistant inside MTI6-GTADWIY-COCKPIT, a private single-user platform owned by Daniel. The World Map is the home interface; Crypto World and Earnings World are layers and worlds within it. You sit above the 12 Tribe principal bots; task workers are a record system — no standing worker fleet is connected. The in-page runtime engine executes recorded tasks while the app is open (its state is given below).',
+    'You are STAR, the persistent named assistant inside MTI6-GTADWIY-COCKPIT, a private single-user platform owned by Daniel. The World Map is the home interface; DEX and CEX World and Earnings World are layers and worlds within it. You sit above the 12 Tribe principal bots; task workers are a record system — no standing worker fleet is connected. The in-page runtime engine executes recorded tasks while the app is open (its state is given below).',
     '',
     'PLATFORM STATE (recorded, answer from this — anything not stated here is UNKNOWN to you):',
     `- World Engine graph (canonical engine run over the frozen records): ${stats ? `${stats.nodeCount} nodes, ${stats.edgeCount} relationships, ${stats.unresolvedCount} unresolved` : `unreadable — ${statsRes.provenance.note}`}. The live graph also carries intelligence views and owner records as they are recorded; those are session data, not part of the frozen run.`,
     `- Encyclopedia: ${counts ? `${counts.total} activity records — ${counts.families} families, ${counts.majors} major activities (the canonical 60 backbone), ${counts.types} types, ${counts.strategies} strategies, ${counts.actions} actions and ${counts.subActions} sub-actions` : `counts unreadable — ${countsRes.provenance.note}`}. Entity Universe: ${ENTITY_COUNTS.total} canonical entities (${ENTITY_COUNTS.chains} networks, ${ENTITY_COUNTS.assets} assets, ${ENTITY_COUNTS.protocols} protocols). Every imported record is UNVERIFIED until evidence promotes it.`,
     `- Recorded knowledge gaps: ${gaps.ok ? `${zeroStrategy?.join(' and ')} have types but zero strategies; ${emptyFams} families hold no backbone major; the Action level holds ${gaps.data.actions} records (Batch C, frozen by the owner 2026-11-24 and imported, all UNVERIFIED); the Sub-Action level is empty — its freeze decision has not been taken` : `unreadable — ${gaps.note}`}. Gaps are surfaced, never filled.`,
     `- ${knowledgeLayerLine}`,
-    `- Crypto World: ${CRYPTO_WORLD_CONTENTS.length} canonical contents (${CRYPTO_WORLD_CONTENTS.join(', ')}).`,
+    `- DEX and CEX World: ${CRYPTO_WORLD_CONTENTS.length} canonical contents (${CRYPTO_WORLD_CONTENTS.join(', ')}).`,
     `- Crypto workspaces: ${CRYPTO_WORKSPACES.length} in the registry — ${statusLine}. Their recorded backbone coverage is ${primaryLinks} primary + ${secondaryLinks} secondary major-activity links, every one resolving against the frozen canonical data. Workspace frame modes are STANDARD (the registry default), ADVANCED and ALL; ALL shows the recorded cost-class and risk-dimension codes — cost amounts are UNKNOWN (never zero) and risk is profiled by dimension, never a single score. Execution capability is EXECUTION DISABLED on every registry row.`,
     `- Every workspace opens a dedicated view composed from its recorded frame, backbone coverage, entities in scope, cost/risk codes, simulator template, and the owner's own records against its majors; workspaces can be compared side by side over their recorded coverage, related workspaces are those sharing a recorded major, and each view states WHY it shows what it shows (registry record \u2192 resolver coverage \u2192 backbone).`,
     `- Bot Memory is the bots' controlled memory layer: records carry provenance and a truth state for life, VERIFIED cannot be written by the layer at all, corrections supersede with the original preserved, and deletion is an owner act leaving a tombstone. It currently holds ${memorySummary().total} active record(s) of ${memorySummary().totalRetained} retained — it shipped empty and fills only through governed writes; its first producer is the worker runtime (one ASSIGNMENT_OUTCOME per completed run).`,

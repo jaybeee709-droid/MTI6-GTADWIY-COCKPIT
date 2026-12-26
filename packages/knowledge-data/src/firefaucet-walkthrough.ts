@@ -32,7 +32,7 @@
  *  are NOT RECORDED in this repo: UNKNOWN, never invented,
  *  verify on the official site. DISCOVERED is not VERIFIED;
  *  MTI6 has observed no payout. Taxonomy: the crypto payout
- *  leg is Crypto World territory and a wallet decision MTI6
+ *  leg is DEX and CEX World territory and a wallet decision MTI6
  *  never makes, so crypto routes are recorded-only here and
  *  never selectable; gift cards are the only recorded route
  *  with a venture-ledger mode. No return, APY, deposit or
@@ -179,7 +179,7 @@ export const FIREFAUCET_RISKS: FireFaucetRisk[] = [
   { id: 'balance-iou', title: 'Point balance is a vendor IOU, not money', label: 'VENDOR FRAMING — SHOWN, NOT ADOPTED',
     detail: 'Value only when a known amount lands and you record it. No payout observed; no balance derived.' },
   { id: 'crypto-recorded-only', title: 'Crypto routes recorded-only here', label: 'RECORDED (CATALOGUE), NO LEDGER MODE',
-    detail: 'The row records 13 crypto payout routes, but this quest never offers them as selectable: a crypto route is a wallet decision MTI6 never makes, connects, or signs for, and belongs to Crypto World, not this earning walkthrough.' },
+    detail: 'The row records 13 crypto payout routes, but this quest never offers them as selectable: a crypto route is a wallet decision MTI6 never makes, connects, or signs for, and belongs to DEX and CEX World, not this earning walkthrough.' },
   { id: 'spend-to-earn-trap', title: 'Spending to earn faster is spending, not earning', label: 'HARD LINE',
     detail: 'Purchase/deposit/trial/gambling offers turn earning into spending. MTI6 never buys, deposits, or gambles.' },
 ];

@@ -1,4 +1,4 @@
-/* MTI6-GTADWIY-COCKPIT — Crypto World live surfaces (v252, Priority 1)
+/* MTI6-GTADWIY-COCKPIT — DEX and CEX World live surfaces (v252, Priority 1)
  *
  * Surfaces the live-data capabilities that already existed in
  * src/live-data.ts but were consumed by no screen. NO new APIs, NO

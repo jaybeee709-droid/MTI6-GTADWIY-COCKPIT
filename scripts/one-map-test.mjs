@@ -26,7 +26,7 @@ const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')
 const core = strip(readFileSync('src/app-core.tsx', 'utf8'));
 check('toggle top-right lazy overlay', core.includes("import('./worlds/OneMapOverlay')") && core.includes('🗺️ MAPS') && core.includes('🧭 GPS'));
 const overlay = strip(readFileSync('src/worlds/OneMapOverlay.tsx', 'utf8'));
-check('selector all maps', ['WORLD MAP', 'CRYPTO WORLD GLOBE', 'EARNINGS WORLD', 'WORLD ENGINE', 'GPS MAP', 'FREE-ROAM'].every((t) => overlay.includes(t)));
+check('selector all maps', ['WORLD MAP', 'DEX AND CEX WORLD GLOBE', 'EARNINGS WORLD', 'WORLD ENGINE', 'GPS MAP', 'FREE-ROAM'].every((t) => overlay.includes(t)));
 const globe = strip(readFileSync('src/worlds/OneMapCryptoGlobe.tsx', 'utf8'));
 check('crypto globe stars/spin/lines/zoomup', /twinkl/i.test(globe) && globe.includes('EXCHANGES') && globe.includes('NOT_CONNECTED'));
 const gps = strip(readFileSync('src/worlds/OneMapGps.tsx', 'utf8')) + strip(readFileSync('src/gps-categories.ts', 'utf8'));

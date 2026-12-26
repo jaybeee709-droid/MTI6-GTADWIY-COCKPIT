@@ -90,7 +90,7 @@ export function GlobeProvenanceCard({ ctx }: { ctx: WorldGlobeCtx }) {
         </div>
         {ctx.provenance.length === 0 ? (
           <p className="font-mono text-[10px] leading-relaxed text-[#B8B8B8]">
-            NO OBSERVATIONS YET — visit Crypto Market or Crypto World and
+            NO OBSERVATIONS YET — visit Crypto Market or DEX and CEX World and
             every live figure the app serves registers here with its
             source, status, and fetch time. Failures register too.
           </p>

@@ -106,13 +106,22 @@ export const CryptoWorkspacesScreen: React.FC<{
       <ScreenHeader
         icon={Layers}
         title="Crypto Workspaces — All 58"
-        subtitle="Index of every Crypto World workspace from the CW-2 registry, grouped by the registry's 7 groups"
+        subtitle="Index of every DEX and CEX World workspace from the CW-2 registry, grouped by the registry's 7 groups"
         note="A workspace is a working surface over the canonical records, never a new record. Execution is DISABLED on every row — no workspace here can execute anything."
       />
 
       {/* Gamified command center: level/XP/missions from recorded
           progress only + toggle/select navigation to all 58. */}
       <CryptoCommandStrip />
+      <Panel title="PO Trading — named screen (Pocket Option way)">
+        <p className="text-base">
+          <strong>⏱️ PO Trading</strong> — timed HIGHER/LOWER fixed-time trading, its own screen in the
+          DEX and CEX World list, alongside the canonical 58. STAR + 12 Tribes bots trade it paper
+          with caps, stops and a ledger; bright assets only, faded assets inert. Open it in Markets
+          World → 🎛️ Trading modes → PO Trading, or the ⏱️ PO TRADING button at the top of Markets.
+          Real money prepare-only — offshore Pocket Option itself stays NO_LINK_NO_ROUTE.
+        </p>
+      </Panel>
       <Panel title="Select a screen — all 58">
         <label className="flex flex-wrap items-center gap-2 font-mono text-[10px] text-[#B8B8B8]">
           TOGGLE / SELECT
@@ -181,7 +190,7 @@ export const CryptoWorkspacesScreen: React.FC<{
           · RECORDED-ONLY {depthCensus.byDataState.RECORDED_ONLY} · NOT_CONNECTED{' '}
           {depthCensus.byDataState.NOT_CONNECTED} · OWNER-GATED{' '}
           {depthCensus.byDataState.OWNER_GATED} · EXECUTION DISABLED {depthCensus.executionDisabled}/
-          {total}. CRYPTO = CRYPTO WORLD; NON-CRYPTO MONEY = EARNINGS.
+          {total}. CRYPTO = DEX AND CEX WORLD; NON-CRYPTO MONEY = EARNINGS.
         </MonoLine>
         <MonoLine>
           TOTAL: {total} WORKSPACES · PARTIAL {countOf('PARTIAL')} · EXISTS {countOf('EXISTS')} ·

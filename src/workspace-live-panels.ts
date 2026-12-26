@@ -1,4 +1,4 @@
-/* Workspace live-panel mounts (2026-12-12, Crypto World package 2;
+/* Workspace live-panel mounts (2026-12-12, DEX and CEX World package 2;
  * header corrected 2026-12-13 — counts below are MEASURED by
  * workspacePanelCoverage()/workspaceLiveSummary() and pinned by
  * scripts/platform-evidence-test.mjs so they cannot drift again).
@@ -19,7 +19,7 @@
  * routing/derivatives panels), while
  * governed keyless feeds already existed adjacent — DefiLlama
  * yields/fees/volumes/stablecoins/protocol index, Pendle, Snapshot
- * governance, Hyperliquid — surfaced on Crypto World home but not
+ * governance, Hyperliquid — surfaced on DEX and CEX World home but not
  * inside the workspace details they belong to.
  *
  * This module is the ONE recorded mapping from workspace id to the
@@ -217,7 +217,7 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
   'live-data': {
     workspaceId: 'live-data',
     panels: [
-      { kind: 'live-surfaces', note: 'Every governed live surface in one place — the same bundle as Crypto World home, mounted here where live data is the subject.' },
+      { kind: 'live-surfaces', note: 'Every governed live surface in one place — the same bundle as DEX and CEX World home, mounted here where live data is the subject.' },
     ],
     notConnectedLegs: [],
   },
@@ -289,7 +289,7 @@ export const WORKSPACE_LIVE_MOUNTS: Record<string, WorkspaceLiveMount> = {
   home: {
     workspaceId: 'home',
     panels: [
-      { kind: 'live-surfaces', note: 'Command-center observation: every governed live surface in one place — the same bundle as Crypto World home.' },
+      { kind: 'live-surfaces', note: 'Command-center observation: every governed live surface in one place — the same bundle as DEX and CEX World home.' },
     ],
     notConnectedLegs: [
       { id: 'owner-summary', title: 'Owner balance / earnings summary', state: 'NOT_CONNECTED', reason: 'No wallet address is on record; no balance, earnings or profit figure is shown or invented.' },

@@ -60,7 +60,7 @@ export interface CryptoWorkspaceRow {
 
 export const CRYPTO_WORKSPACES: CryptoWorkspaceRow[] = [
   // Core (14)
-  { id: 'home', title: 'Crypto World Home / Command Center', group: 'core', status: 'PARTIAL', ladderTop: 'MONITOR', gated: false, frame: 'full' },
+  { id: 'home', title: 'DEX and CEX World Home / Command Center', group: 'core', status: 'PARTIAL', ladderTop: 'MONITOR', gated: false, frame: 'full' },
   { id: 'globe', title: 'Crypto Globe', group: 'core', status: 'PARTIAL', ladderTop: 'MONITOR', gated: false, frame: 'full' },
   { id: 'markets-assets', title: 'Markets & Assets', group: 'core', status: 'PARTIAL', ladderTop: 'ANALYZE', gated: false, frame: 'full' },
   { id: 'networks', title: 'Networks / Chains', group: 'core', status: 'PARTIAL', ladderTop: 'ANALYZE', gated: false, frame: 'full' },

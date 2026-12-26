@@ -23,7 +23,7 @@ const { check, report } = makeChecks('Crypto workspace depth');
 
 check('taxonomy: crypto = Crypto World', taxonomyWorldFor('crypto') === 'Crypto World');
 check('taxonomy: non-crypto money = Earnings', taxonomyWorldFor('non-crypto-money') === 'Earnings');
-check('taxonomy law names both sides', /Crypto World/.test(CRYPTO_TAXONOMY.law) && /Earnings/.test(CRYPTO_TAXONOMY.law));
+check('taxonomy law names both sides', /DEX and CEX World/.test(CRYPTO_TAXONOMY.law) && /Earnings/.test(CRYPTO_TAXONOMY.law));
 
 const briefs = CRYPTO_WORKSPACES.map((w) => workspaceObservationBrief(w.id));
 check('58 workspaces, 58 briefs', CRYPTO_WORKSPACES.length === 58 && briefs.every(Boolean));

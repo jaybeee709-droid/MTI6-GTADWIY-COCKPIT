@@ -170,7 +170,7 @@ export function concentrationOf(opts: {
 export function dataQualityOf(a: CapitalAsset, watchSaved: boolean): Array<{ source: string; state: string }> {
   return [
     { source: 'Asset catalogue entry', state: 'UNVERIFIED — imported catalogue, not externally verified' },
-    { source: 'FX reference (fiat)', state: a.kind === 'fiat' ? 'ECB daily reference via Frankfurter where supported; NO DATA outside the set' : 'NOT APPLICABLE — crypto prices read in Crypto World' },
+    { source: 'FX reference (fiat)', state: a.kind === 'fiat' ? 'ECB daily reference via Frankfurter where supported; NO DATA outside the set' : 'NOT APPLICABLE — crypto prices read in DEX and CEX World' },
     { source: 'Real balances', state: watchSaved ? 'DATA UNAVAILABLE here — measured on the Swap Desk' : 'NOT CONNECTED' },
     { source: 'Risk dimension measurements', state: 'UNMEASURED — no governed live risk feed wired; nothing is scored' },
     { source: 'Alerts', state: 'Owner-recorded intake only; shown once CONFIRMED or beyond; no detector feed exists' },

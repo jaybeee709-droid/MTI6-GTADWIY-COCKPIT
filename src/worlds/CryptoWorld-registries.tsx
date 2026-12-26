@@ -35,7 +35,7 @@ export const CryptoHealthStrip: React.FC = () => {
 
 /** ENTITY REGISTRIES (Copilot CW-0 Gap 4 / CW-3): the canonical
  *  11 networks / 18 assets / 19 protocols listed BY NAME inside
- *  Crypto World — previously they appeared here only as counts.
+ *  DEX and CEX World — previously they appeared here only as counts.
  *  Data is the generated frozen-batch data (v137); all UNVERIFIED. */
 export const EntityRegistriesPanel: React.FC = () => {
   const groups: { key: string; label: string; render: (e: (typeof ENTITY_UNIVERSE)[number]) => string }[] = [

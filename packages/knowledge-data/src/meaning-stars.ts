@@ -28,7 +28,7 @@
  *  - Priority is qualitative (WATCHING / NOTED / ACTION_SUGGESTED /
  *    ATTENTION / HIGH_PRIORITY). There is no numeric score.
  *  - Counts recorded elsewhere are preserved, never collapsed
- *    (Crypto World: 58 screens, 53/58 reported live + 2 structured,
+ *    (DEX and CEX World: 58 screens, 53/58 reported live + 2 structured,
  *    modes on 31, bots present 58/58).
  */
 import { TRIBE_PRINCIPALS } from './worlds-data';

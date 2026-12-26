@@ -42,7 +42,7 @@ interface UniverseCard {
 const CARDS: UniverseCard[] = [
   {
     id: 'crypto',
-    label: 'CRYPTO WORLD',
+    label: 'DEX AND CEX WORLD',
     icon: <Coins className="h-5 w-5" />,
     accent: '#00B7FF',
     headline: `${DEX.live}/${DEX.total} LIVE-LEG`,

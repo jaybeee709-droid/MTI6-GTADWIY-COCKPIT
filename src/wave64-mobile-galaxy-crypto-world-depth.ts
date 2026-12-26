@@ -17,7 +17,7 @@
  * and are never summed into a grand total; a promoted
  * deviceProof or worldmap count over UNMEASURED evidence is
  * a defect, flagged, never papered over. Taxonomy: crypto
- * = Crypto World; non-crypto money = Earnings, absent here.
+ * = DEX and CEX World; non-crypto money = Earnings, absent here.
  * Manasseh/Dan and F2-OPEN-1 flags only. No device access,
  * no fetch, no install. Execution DISABLED, canExecute
  * false. Pure composition over caller-supplied inputs. */

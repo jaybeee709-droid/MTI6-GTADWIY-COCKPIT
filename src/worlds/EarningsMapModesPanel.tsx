@@ -194,7 +194,7 @@ export const EarningsMapModesPanel: React.FC<{
       </div>
 
       <p className="font-mono text-[10px] leading-relaxed text-[#B8B8B8]">
-        WORLD ENGINE = PLANET EARTH · EARNINGS WORLD = PLANET OPPORTUNITIES · CRYPTO WORLD =
+        WORLD ENGINE = PLANET EARTH · EARNINGS WORLD = PLANET OPPORTUNITIES · DEX AND CEX WORLD =
         PLANET CRYPTO · GTADWIY = PLANET EXPLORATION — same Earth, different lens, one tap apart.
       </p>
     </section>

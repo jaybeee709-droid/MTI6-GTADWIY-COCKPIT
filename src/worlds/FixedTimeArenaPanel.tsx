@@ -11,6 +11,8 @@ import {
 } from '../fixed-time-arena-data';
 import { ASSET_UNIVERSE, NFT_COLLECTIONS, NFT_RULES, ingredientsFor } from '../asset-universe-data';
 import { RESEARCH_DEPARTMENTS, RESEARCH_FLOW, RESEARCH_RULES } from '../research-workforce-data';
+import { availabilityStyle, feedAvailability, feedWired } from '../asset-availability';
+import { LEARNING_RULES, lessonsFromTrades, strategyScorecards } from '../bot-learning-data';
 
 const big: React.CSSProperties = { minHeight: 56, padding: '12px 16px', borderRadius: 12, border: '1px solid #00CFFF88', background: 'rgba(16,24,44,.94)', color: '#FFF2D9', fontSize: 16, cursor: 'pointer' };
 const card: React.CSSProperties = { border: '1px solid #00CFFF44', borderRadius: 16, padding: 16, margin: '14px 0', background: 'rgba(7,13,26,.92)' };
@@ -59,6 +61,8 @@ export function FixedTimeArenaPanel() {
   }, [now, trades, asset]);
 
   const place = async (dir: 'HIGHER'|'LOWER', bot = 'STAR') => {
+    /* Faded = fully inert (owner Dec 26): no paper, no bots. */
+    if (!feedWired(asset.feed)) { setStatus(feedAvailability(asset.symbol, asset.feed).reason); return; }
     if (stake > FT_CAPS.maxTradeUsd) { setStatus(`Cap $${FT_CAPS.maxTradeUsd}/trade — stake lowered by rule.`); return; }
     setStatus(`Fetching verified ${asset.symbol} strike…`);
     try {
@@ -83,44 +87,41 @@ export function FixedTimeArenaPanel() {
   return (
     <>
       <section style={card} aria-label="Paper fixed-time arena" data-testid="fixedtime-arena">
-        <h2>⏱️ PAPER FIXED-TIME ARENA — HIGHER / LOWER, ALL ASSETS</h2>
+        <h2>⏱️ PO TRADING — PAPER FIXED-TIME ARENA · HIGHER / LOWER, ALL ASSETS</h2>
+        <p><strong>PO Trading</strong> is the Pocket-Option way as its own named screen in DEX and CEX World + Markets: timed HIGHER/LOWER, fixed payout, honest house-edge math. STAR + 12 Tribes bots trade it paper with caps/stops and a ledger below — bots earn paper only, real money prepare-only, you approve and sign. Bright asset = wired, full operations. Faded asset = OFF, inert, tap explains.</p>
         <p>Timed direction like Pocket Option style, but PAPER ONLY in MTI6 — no offshore venue, no real binary.
           Payout {FT_PAYOUT_PCT}% paper · break-even win rate {breakEvenWinRate(FT_PAYOUT_PCT)}% ·
           expected value at 50/50 on ${stake}: ${expectedValuePerTrade(stake, FT_PAYOUT_PCT)} per trade (house edge honest) ·
           caps ${FT_CAPS.maxTradeUsd}/trade ${FT_CAPS.maxDayUsd}/day {FT_CAPS.stopPct}% stop · CAN_EXECUTE=false</p>
         {/* Asset toggle: scroll through assets (owner Dec 26).
-            Bright = exchange/feed wired in, working. Faded =
-            needs a feed or a KYC exchange signup not yet signed
-            (still readable, tap explains next step). Paper is
-            always available; real money stays prepare-only. */}
+            Bright = exchange/feed wired in, full operations. Faded =
+            no exchange/feed hooked up: fully inert — no paper,
+            no alerts, no bots, no analysis; tap only explains.
+            Real money stays prepare-only for every asset. */}
         <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 4 }} role="group" aria-label="Asset class toggle, scroll sideways">
           {['all','crypto','stock','etf','index','fx','commodity','bond'].map((c) => (
             <button key={c} type="button" style={{ ...big, flex: '0 0 auto', outline: cls === c ? '3px solid #FFD166' : 'none' }} onClick={() => setCls(c)}>{c.toUpperCase()}</button>
           ))}
         </div>
         <p style={{ fontSize: 15 }}>
-          <b style={{ color: '#FFFFFF' }}>Bright name = wired in and working (paper).</b>{' '}
-          <span style={{ color: '#C9D4E3' }}>Faded name = needs a price feed or an exchange signup (KYC) you have not signed yet — tap it and I explain the next step. Real-money trading is prepare-only for every asset until you rule a licensed venue and sign yourself; CAN_EXECUTE=false. Wallet-connected crypto: bots prepare, you approve and sign.</span>
+          <b style={{ color: '#FFFFFF' }}>Bright name = exchange/feed wired in — full operations (paper, alerts, bots, analysis).</b>{' '}
+          <span style={{ color: '#C9D4E3' }}>Faded name = no exchange hooked up, so it does nothing on the platform — no paper trade, no alerts, no bots, no analysis. Tap it and I explain what turns it on. Real-money trading is prepare-only for every asset until you rule a licensed venue and sign yourself; CAN_EXECUTE=false.</span>
         </p>
         <div style={{ display: 'flex', gap: 8, marginTop: 8, overflowX: 'auto', paddingBottom: 4 }} role="group" aria-label="Assets, scroll sideways">
           {shown.map((a) => {
-            const wired = a.feed === 'crypto-chain' || a.feed === 'finnhub';
-            const reason = wired
-              ? `✅ ${a.symbol} is wired in (${a.feed === 'crypto-chain' ? 'keyless crypto price chain' : 'Finnhub gateway'}) — paper HIGHER/LOWER works now. Real money: faded until a licensed exchange signup is signed by you.`
-              : `◐ ${a.symbol} is faded: no live price feed wired yet (${a.feed}). Next step: connect a lawful feed or sign a licensed exchange yourself (email-only-or-nothing rule; KYC venues stay parked until you rule). Paper ticket will be PENDING_NO_DATA, never a fake price.`;
+            const wired = feedWired(a.feed);
+            const reason = feedAvailability(a.symbol, a.feed).reason;
             return (
               <button key={`${a.cls}:${a.symbol}`} type="button"
                 aria-label={`${a.symbol} ${a.cls} ${wired ? 'wired in, working' : 'faded, needs feed or signup'}`}
                 style={{
                   ...big, flex: '0 0 auto', textAlign: 'left',
                   outline: asset.symbol === a.symbol && asset.cls === a.cls ? '3px solid #00FFC8' : 'none',
-                  opacity: wired ? 1 : 0.72,
-                  color: wired ? '#FFFFFF' : '#C9D4E3',
-                  borderColor: wired ? '#57E389' : '#5B6B82',
+                  ...availabilityStyle(wired),
                 }}
-                onClick={() => { setAsset(a); setStatus(`${a.symbol} ${a.name} · ${a.cls} · ${reason} ${a.note}`); }}>
+                onClick={() => { if (wired) setAsset(a); setStatus(`${a.symbol} ${a.name} · ${a.cls} · ${reason} ${a.note}`); }}>
                 <span style={{ display: 'block', fontWeight: 900 }}>{wired ? '●' : '◐'} {a.symbol} · {a.cls}</span>
-                <span style={{ display: 'block', fontSize: 13 }}>{wired ? 'PAPER ✓ wired' : 'faded — tap why'}</span>
+                <span style={{ display: 'block', fontSize: 13 }}>{wired ? '● wired — full operations' : '◐ faded OFF — tap why'}</span>
               </button>
             );
           })}
@@ -139,6 +140,14 @@ export function FixedTimeArenaPanel() {
         </div>
         <button type="button" style={{ ...big, width: '100%', marginTop: 10 }} onClick={botsRun}>🤖 STAR + TRIBES PAPER PICK (strategy labelled)</button>
         <p role="status" style={{ fontSize: 17 }}>{status}</p>
+        <h3>🤖 Bot earn board — PO Trading paper (STAR + Tribes)</h3>
+        <p>Caps ${FT_CAPS.maxTradeUsd}/trade · ${FT_CAPS.maxDayUsd}/day · {FT_CAPS.stopPct}% stop · strategies: {FT_STRATEGIES.join(' · ')}. Paper earnings only, never a balance, never guaranteed.</p>
+        {FT_BOTS.map((b) => {
+          const mine = trades.filter((t) => t.bot === b);
+          const pnl = mine.reduce((s, t) => s + (t.pnl ?? 0), 0);
+          const settled = mine.filter((t) => t.status === 'WIN' || t.status === 'LOSS').length;
+          return <p key={b}>{b} · PO paper trades {mine.length} · settled {settled} · paper P&amp;L {mine.length ? `$${pnl.toFixed(2)}` : 'NO_DATA — no trades yet, never $0 claimed as earnings'}</p>;
+        })}
         <p>Ledger: settled {stats.settled} · wins {stats.wins} · losses {stats.losses} ·
           win rate {stats.winRatePct ?? 'NO_DATA'}% · paper P&amp;L {stats.pnl ?? 'NO_DATA'} · voids {stats.voids}</p>
         {trades.slice(0, 12).map((t) => (
@@ -146,6 +155,18 @@ export function FixedTimeArenaPanel() {
             {t.status === 'OPEN' ? ` ⏳ ${Math.max(0, Math.ceil((Date.parse(t.expiresAt) - now) / 1000))}s left` : ` ${t.status} settle ${t.settlePrice ?? 'NO_DATA'} P&L ${t.pnl ?? 'NO_DATA'}`}
             · {t.strategy}</p>
         ))}
+        <h3>🧠 Bot learning — learn from mistakes, cut any loss</h3>
+        {LEARNING_RULES.map((r) => <p key={r}>• {r}</p>)}
+        <h4>Strategy scorecards (paper, settled only)</h4>
+        {strategyScorecards(trades).length === 0
+          ? <p>NO_DATA — no paper trades yet, no scorecard invented.</p>
+          : strategyScorecards(trades).map((s) => (
+            <p key={s.strategy} style={s.paused ? { opacity: 0.72, color: '#C9D4E3' } : undefined}>
+              {s.paused ? '⏸️' : '●'} {s.strategy} · settled {s.settled} · wins {s.wins} · losses {s.losses} ·
+              win rate {s.winRatePct ?? 'NO_DATA'}% · paper P&amp;L ${s.pnl} — {s.verdict}
+            </p>))}
+        <h4>Lessons registry (plain words)</h4>
+        {lessonsFromTrades(trades).map((l, i) => <p key={i}>• {l}</p>)}
         <h3>Legal labels</h3>
         {FT_LEGAL.map((l) => <p key={l.venue}>{l.venue} — {l.label}: {l.note}</p>)}
       </section>
@@ -153,9 +174,12 @@ export function FixedTimeArenaPanel() {
       <section style={card} aria-label="Asset universe A to Z" data-testid="asset-universe">
         <h2>🌍 OUR ASSETS — EVERYTHING A–Z</h2>
         <p>Every asset class in one universe: paper arena + unified watchlist/portfolio · lawful data or NO_DATA · email-only-or-nothing.</p>
-        {ASSET_UNIVERSE.map((r) => (
-          <p key={r.id}><strong>{r.title}</strong> [{r.status}] — {r.examples} · data: {r.dataRoute} · charts: {ingredientsFor(r).charts} · paper: {ingredientsFor(r).paper} · alerts: {ingredientsFor(r).alerts} · bots: {ingredientsFor(r).bots} · tax: {ingredientsFor(r).tax} · risk: {r.risk} · learn: {ingredientsFor(r).education} · access: {ingredientsFor(r).accessibility}</p>
-        ))}
+        {ASSET_UNIVERSE.map((r) => {
+          const wiredCls = r.status === 'LIVE_KEYLESS' || r.status === 'GATEWAY';
+          return (
+          <p key={r.id} style={wiredCls ? undefined : { opacity: 0.72, color: '#C9D4E3' }}><strong>{wiredCls ? '●' : '◐'} {r.title}</strong> [{r.status}]{wiredCls ? '' : ' faded OFF — no exchange/feed hooked up: no paper, alerts, bots or analysis until wired'} — {r.examples} · data: {r.dataRoute} · charts: {ingredientsFor(r).charts} · paper: {wiredCls ? ingredientsFor(r).paper : 'OFF until wired'} · alerts: {wiredCls ? ingredientsFor(r).alerts : 'OFF'} · bots: {wiredCls ? ingredientsFor(r).bots : 'OFF'} · tax: {ingredientsFor(r).tax} · risk: {r.risk} · learn: {ingredientsFor(r).education} · access: {ingredientsFor(r).accessibility}</p>
+          );
+        })}
         <h3>🖼️ NFTs</h3>
         <p>{NFT_RULES}</p>
         {NFT_COLLECTIONS.map((n) => (

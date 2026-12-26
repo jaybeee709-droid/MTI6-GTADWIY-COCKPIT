@@ -137,7 +137,7 @@ export const GlobeInfrastructurePanel: React.FC<{
       {onOpenCrypto && (
         <button type="button" onClick={onOpenCrypto}
           className="min-h-[44px] w-full rounded-lg border border-[#00B7FF]/50 px-3 font-mono text-[11px] font-bold text-white">
-          OPEN RPC INFRASTRUCTURE WORKSHOP (CRYPTO WORLD) →
+          OPEN RPC INFRASTRUCTURE WORKSHOP (DEX AND CEX WORLD) →
         </button>
       )}
     </div>

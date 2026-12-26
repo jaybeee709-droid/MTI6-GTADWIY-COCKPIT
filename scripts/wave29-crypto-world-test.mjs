@@ -35,5 +35,5 @@ check('no percent/score/directional claim; source fetches nothing',
   && !/fetch\(|WebSocket/.test(readFileSync('src/crypto-world-depth29.ts', 'utf8')));
 check('taxonomy law in note: crypto = Crypto World, Earnings separate',
   readFileSync('src/crypto-world-depth29.ts', 'utf8')
-    .includes('crypto = Crypto World'));
+    .includes('crypto = DEX and CEX World'));
 report();

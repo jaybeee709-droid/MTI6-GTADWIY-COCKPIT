@@ -340,7 +340,7 @@ export const EarningsImmersiveShell: React.FC<{
                       <p>AMOUNT / EARNINGS: {EARNINGS_AMOUNT_UNKNOWN} (never zero-filled).</p>
                       <p>
                         {sel.crossWorld
-                          ? 'CROSS-WORLD SEAM: crypto belongs in Crypto World; this screen never pins on the flat master map.'
+                          ? 'CROSS-WORLD SEAM: crypto belongs in DEX and CEX World; this screen never pins on the flat master map.'
                           : sel.pinRule === 'NEVER'
                             ? 'D4: this lane never carries location and never pins.'
                             : 'Pins only from a specific recorded opportunity with a sourced real location, else NO_PINS.'}

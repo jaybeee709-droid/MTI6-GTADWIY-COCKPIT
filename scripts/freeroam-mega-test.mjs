@@ -3,7 +3,7 @@ const d=r('src/freeroam-mega.ts'),p=r('src/worlds/FreeRoamMegaPanel.tsx'),depth=
 let pass=0,fail=0;const c=(n,ok)=>{console.log(`${ok?'PASS':'FAIL'} ${n}`);ok?pass++:fail++};
 c('phone bots join',p.includes('Take out phone')&&p.includes('joined you in Free Roam'));
 c('real call tel owner tap',p.includes('tel:')&&p.includes('Call for real'));
-c('worlds settings',['Crypto World','World Map Engine','Earnings World','Bot Operations'].every(x=>d.includes(x)));
+c('worlds settings',['DEX and CEX World','World Map Engine','Earnings World','Bot Operations'].every(x=>d.includes(x)));
 c('services police ambulance fire',['Police','Ambulance','Fire'].every(x=>d.includes(x)));
 c('fight styles combos finishers',d.includes('FIGHT_STYLES')&&d.includes('COMBOS')&&d.includes('FINISHERS'));
 c('bullet time slow motion',p.includes('Bullet time')&&p.includes('SLOW MOTION'));

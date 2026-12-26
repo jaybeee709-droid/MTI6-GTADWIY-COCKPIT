@@ -1,5 +1,5 @@
 /* DEX Practice evidence depth (2026-12-13) — measured depth of
- * recorded practice evidence across ALL 58 Crypto World
+ * recorded practice evidence across ALL 58 DEX and CEX World
  * workspaces, on top of src/dex-practice.ts (curriculum, session
  * store, per-principal ledger, per-day progress).
  *

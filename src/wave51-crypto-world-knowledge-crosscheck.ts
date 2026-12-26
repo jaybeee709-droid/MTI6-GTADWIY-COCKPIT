@@ -12,7 +12,7 @@
  * Totals stay per-surface and are deliberately NOT summed:
  * workspaces, encyclopedia rows, gate cells and check cells
  * are different universes. Taxonomy law unchanged: crypto =
- * Crypto World; non-crypto money-making = Earnings and never
+ * DEX and CEX World; non-crypto money-making = Earnings and never
  * appears here. Manasseh/Dan and F2-OPEN-1 are flags only —
  * never ruled or closed here. Pure; fetches nothing, prices
  * nothing. Execution DISABLED, canExecute false. */

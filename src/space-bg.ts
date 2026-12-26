@@ -8,7 +8,7 @@ import type React from 'react';
  *
  *  Lane L (Dec 14, 2026): moved verbatim out of CryptoWorld-core
  *  into this leaf module. Fifteen files imported SPACE_BG from
- *  CryptoWorld, which statically pinned the whole Crypto World
+ *  CryptoWorld, which statically pinned the whole DEX and CEX World
  *  into the entry bundle and defeated lazy world chunks. */
 export const SPACE_BG: React.CSSProperties = {
   backgroundImage:

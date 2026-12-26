@@ -103,7 +103,7 @@ export interface ScreenCleanAdoption {
 /* Labels mirror WORLDS in app-types.tsx (not imported: that
  * module is React; this registry stays pure data). */
 const LABELS: Record<string, string> = {
-  globe: 'World Map', crypto: 'Crypto World',
+  globe: 'World Map', crypto: 'DEX and CEX World',
   earnings: 'Earnings World', bots: 'Bot Operations',
   wallet: 'Urban Wallet', opportunities: 'Opportunities',
   positions: 'Positions & Assets', encyclopedia: 'Encyclopedia',

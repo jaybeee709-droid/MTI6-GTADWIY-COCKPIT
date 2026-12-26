@@ -65,7 +65,7 @@ export const ACQUISITION_QUEUE: AcquisitionCard[] = [
     id: 'coinmarketcap', order: 3, kind: 'KEYED_API', state: 'OWNER_STEP_QUEUED',
     name: 'CoinMarketCap — Basic market observation', provider: 'CoinMarketCap',
     officialUrl: 'https://coinmarketcap.com/api/', envVar: 'MTI6_CMC_API_KEY',
-    unlocks: 'CMC quotes, listings and global metrics in Crypto World.',
+    unlocks: 'CMC quotes, listings and global metrics in DEX and CEX World.',
     ownerSteps: steps('coinmarketcap.com/api', 'MTI6_CMC_API_KEY'),
     seamState: 'LIVE-VERIFIED 2026-12-13 via cmc.keyInfo (Basic, 15,000 credits/mo recorded). Card kept as verify-only; no owner step unless gateway.status disagrees.',
     checkedAt: '2026-12-15',

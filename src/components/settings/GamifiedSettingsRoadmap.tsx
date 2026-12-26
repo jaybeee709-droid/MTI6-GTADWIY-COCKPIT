@@ -10,7 +10,7 @@ export const GamifiedSettingsRoadmap: React.FC = () => (
     <div className="mti6-blueprint-card p-4">
       <h3 className="text-sm font-semibold">Blueprint — 5-layer world model</h3>
       <p className="mt-1 text-xs text-[#B8B8B8]">
-        Spatial root {config.spatialRoot} · Crypto = Crypto World, non-crypto
+        Spatial root {config.spatialRoot} · Crypto = DEX and CEX World, non-crypto
         money = Earnings · unknown = {config.unclassified} · execution{' '}
         {config.execution} · push at {config.pushAtPercent}% · save at {config.saveAtPercent}%
       </p>

@@ -44,7 +44,7 @@ export const EARNINGS_VIEW_CATEGORIES: EarningsViewCategory[] = [
   { id: 'businesses', label: 'Businesses', state: 'PARTIAL', note: 'Only businesses named on a recorded opportunity; no business dataset is connected.' },
   { id: 'income', label: 'Income', state: 'PARTIAL', note: '20 earning categories catalogue; no income amount or rate is ever shown.' },
   { id: 'real-estate', label: 'Real Estate', state: 'NOT_CONNECTED', note: 'No property dataset connected; Rental lane records can pin, parcels cannot.' },
-  { id: 'investments', label: 'Investments', state: 'NOT_CONNECTED', note: 'No investment location layer; markets live in Crypto World, not invented here.' },
+  { id: 'investments', label: 'Investments', state: 'NOT_CONNECTED', note: 'No investment location layer; markets live in DEX and CEX World, not invented here.' },
   { id: 'markets', label: 'Markets', state: 'NOT_CONNECTED', note: 'No market-location feed connected to the Earnings map.' },
   { id: 'bots', label: 'Bots', state: 'PARTIAL', note: 'Bot discoveries = recorded opportunities with source provenance; no live bot positions.' },
   { id: 'everything', label: 'Everything', state: 'PARTIAL', note: 'All recorded layers together; NOT_CONNECTED layers stay named, never filled.' },

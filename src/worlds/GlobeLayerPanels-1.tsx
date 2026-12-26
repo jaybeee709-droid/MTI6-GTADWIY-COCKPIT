@@ -77,7 +77,7 @@ export function GlobeCryptoNotice({ ctx }: { ctx: WorldGlobeCtx }) {
               onClick={() => onSelectWorld('crypto')}
               className="ml-2 font-semibold text-white underline decoration-[#8B5CFF] underline-offset-2"
             >
-              OPEN CRYPTO WORLD
+              OPEN DEX AND CEX WORLD
             </button>
           )}
         </div>

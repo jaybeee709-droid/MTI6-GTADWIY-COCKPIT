@@ -113,7 +113,7 @@ export const INVENTORY_AZ_N_Z: InventoryAzBoxNZ[] = [
     'Research and prepare: find opportunities, sort them honestly, and build walkthroughs the owner can follow; the box ends at PREPARED.',
     [
       '1. Record the source and discovery date before describing the opportunity',
-      '2. Classify it: Crypto World for crypto, Earnings for non-crypto money-making',
+      '2. Classify it: DEX and CEX World for crypto, Earnings for non-crypto money-making',
       '3. List what joining requires: account, identity check, deposit, device, time',
       '4. Mark every unverified claim UNVERIFIED and every missing number UNKNOWN',
       '5. Prepare the walkthrough up to the owner step, then stop at PREPARED',
@@ -240,7 +240,7 @@ export const INVENTORY_AZ_N_Z: InventoryAzBoxNZ[] = [
     ],
     [
       'Check the id is stable and unique before writing the record',
-      'Check taxonomy: crypto stays Crypto World, non-crypto money stays Earnings',
+      'Check taxonomy: crypto stays DEX and CEX World, non-crypto money stays Earnings',
       'Check whether a display rename would break ids, routes, or saved state',
     ],
     [

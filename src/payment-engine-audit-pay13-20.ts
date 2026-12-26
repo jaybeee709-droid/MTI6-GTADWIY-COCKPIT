@@ -11,7 +11,7 @@ export type AuditStatus='EXISTING_FOUNDATION'|'PARTIAL'|'DESIGN_ONLY_NOT_CONNECT
 export interface AuditRow{component:string;status:AuditStatus;evidence:string;missing:string}
 export const INTEGRATION_AUDIT:readonly AuditRow[]=[
  {component:'Urban Wallet',status:'EXISTING_FOUNDATION',evidence:'src/worlds/UrbanWallet.tsx + master-wallet-stack/wallet-master-plan records',missing:'Payment apps not connected into it; balances NO_DATA, no public address recorded'},
- {component:'Crypto World',status:'EXISTING_FOUNDATION',evidence:'Crypto World screens/taxonomy in src (60 majors encyclopedia)',missing:'No payment/off-ramp execution path; observation only'},
+ {component:'DEX and CEX World',status:'EXISTING_FOUNDATION',evidence:'DEX and CEX World screens/taxonomy in src (60 majors encyclopedia)',missing:'No payment/off-ramp execution path; observation only'},
  {component:'STAR and Tribes',status:'EXISTING_FOUNDATION',evidence:'STAR governed/record layer, Tribe slots; runtime not operational',missing:'No payment authority; proposals only, Daniel authorizes'},
  {component:'Wallet intelligence',status:'PARTIAL',evidence:'Watch-only wallet stack, RPC federation read-only, portfolio NO_DATA aggregator',missing:'No address, no live balances, Reown CONFIGURED_UNTESTED'},
  {component:'PayPal integration',status:'DESIGN_ONLY_NOT_CONNECTED',evidence:'PAY-1..12 record in universal-payment-engine.ts; mentions elsewhere are catalog/walkthrough text',missing:'No API connection, no account accessed, Payouts needs Business+approval'},

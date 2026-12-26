@@ -18,7 +18,7 @@ export const CONNECTION_AREAS = [
 ] as const;
 export type ConnectionArea = (typeof CONNECTION_AREAS)[number];
 export const AREA_LABELS: Record<ConnectionArea, string> = {
-  WORLD: 'World Globe / Crypto World', STAR_TRIBES: 'STAR + 12 Tribes',
+  WORLD: 'World Globe / DEX and CEX World', STAR_TRIBES: 'STAR + 12 Tribes',
   EARNINGS_YIELD: 'Earnings / Yield', TRADING_INTEL: 'Trading / Market Intel',
   WALLETS_ASSETS: 'Wallets / Assets', SECURITY_RISK: 'Security / Risk',
   OPERATIONS: 'Operations',

@@ -33,7 +33,7 @@ export const BLUEPRINT = {
     framework8: ['TopBar', 'SpatialRoot', 'WorldPanel', 'LayerChips', 'STAROrb', 'PopOut', 'BottomNav', 'OwnerLock'],
     verticalFlow9: ['Status', 'Search', 'Selector', 'Hero', 'Cards', 'Toggles', 'Detail', 'Provenance', 'Gate'],
     breakpoints4: ['360 phone', '640 large phone', '1024 tablet', '1440 desktop'],
-    worlds10: ['World Map', 'Crypto World', 'Earnings', 'Bots', 'Knowledge', 'Networks', 'Wallet', 'Browser', 'Appearance', 'Settings'],
+    worlds10: ['World Map', 'DEX and CEX World', 'Earnings', 'Bots', 'Knowledge', 'Networks', 'Wallet', 'Browser', 'Appearance', 'Settings'],
   },
   tokens11: ['#050505', '#101010', '#151515', '#00B7FF', '#0080FF', '#8B5CFF',
     '#FF3B30', '#32D74B', '#FFFFFF', '#B8B8B8', '#C8CFD8'],
@@ -71,7 +71,7 @@ export function blueprintProblems(): string[] {
   if (BLUEPRINT.worldLayers.length !== 5) bad.push('layers!=5');
   if (BLUEPRINT.taxonomyLevels.length !== 7) bad.push('taxonomy!=7');
   if (BLUEPRINT.tokens11.length !== 11) bad.push('tokens!=11');
-  if (classifyMoney('crypto') !== 'Crypto World') bad.push('crypto-separation');
+  if (classifyMoney('crypto') !== 'DEX and CEX World') bad.push('crypto-separation');
   if (classifyMoney('non-crypto-money') !== 'Earnings') bad.push('earnings-separation');
   if (classifyMoney('unknown') !== 'DISCOVERED_BUT_UNCLASSIFIED') bad.push('unclassified');
   if (BLUEPRINT.canExecute !== false) bad.push('execution');

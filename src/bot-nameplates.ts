@@ -16,7 +16,7 @@ export const BOT_TRUTH_STATUSES = [
 export type BotTruthStatus = (typeof BOT_TRUTH_STATUSES)[number];
 
 export const CONNECTION_AREAS = [
-  'World Globe / Crypto World', 'STAR + 12 Tribes', 'Earnings / Yield',
+  'World Globe / DEX and CEX World', 'STAR + 12 Tribes', 'Earnings / Yield',
   'Trading / Arbitrage / Market Intelligence', 'Wallets / Positions / Assets',
   'Security / Risk', 'Operations / Connection Control Center',
 ] as const;
@@ -30,7 +30,7 @@ export interface BotNameplate {
 
 /* role -> [connection area, plain-words job, status, watchOnly] */
 const ROLE_BOARD: Record<RoleLabel, [ConnectionArea, string, BotTruthStatus, boolean]> = {
-  Research: ['World Globe / Crypto World', 'Find real places, photos and sources. Show credits.', 'NOT_CONNECTED', false],
+  Research: ['World Globe / DEX and CEX World', 'Find real places, photos and sources. Show credits.', 'NOT_CONNECTED', false],
   Builder: ['Operations / Connection Control Center', 'Build the next small slice. Test it. Report plainly.', 'NOT_CONNECTED', false],
   Knowledge: ['STAR + 12 Tribes', 'Keep names, roles and records straight. No made-up facts.', 'NOT_CONNECTED', false],
   Intelligence: ['Trading / Arbitrage / Market Intelligence', 'Watch markets and explain moves. Never trade.', 'NOT_CONNECTED', true],
@@ -39,7 +39,7 @@ const ROLE_BOARD: Record<RoleLabel, [ConnectionArea, string, BotTruthStatus, boo
   Security: ['Security / Risk', 'Guard accounts, keys and sign-ins. Never share secrets.', 'NOT_CONNECTED', false],
   Routing: ['Operations / Connection Control Center', 'Send each job to the right bot lane, then roll to next.', 'NOT_CONNECTED', false],
   Operations: ['Operations / Connection Control Center', 'Watch connections and report what is really on or off.', 'NOT_CONNECTED', false],
-  Monitoring: ['World Globe / Crypto World', 'Watch public feeds and label live, stale or blocked.', 'NOT_CONNECTED', false],
+  Monitoring: ['World Globe / DEX and CEX World', 'Watch public feeds and label live, stale or blocked.', 'NOT_CONNECTED', false],
   Wallet: ['Wallets / Positions / Assets', 'Show balances and positions read-only. Never move money.', 'NEEDS YOUR TAP', true],
   Automation: ['STAR + 12 Tribes', 'Run approved repeat checks and report changes.', 'NOT_CONNECTED', false],
 };

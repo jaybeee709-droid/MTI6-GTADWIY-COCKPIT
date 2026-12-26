@@ -22,7 +22,7 @@ const grouped = [...groups.matchAll(/'([\w-]+)'/g)].map((m) => m[1])
   .filter((id) => order.includes(id));
 check('drawer groups cover every section exactly once',
   grouped.length === 28 && new Set(grouped).size === 28);
-check('crypto group holds all crypto', /CRYPTO — ALL TOGETHER.*'crypto', 'crypto-market', 'crypto-workspaces'/.test(groups));
+check('crypto group holds all crypto', /DEX AND CEX — ALL TOGETHER.*'crypto', 'crypto-market', 'crypto-workspaces'/.test(groups));
 check('cameras+safety group', groups.includes('📹 CAMERAS & SAFETY'));
 
 // Logo drawer

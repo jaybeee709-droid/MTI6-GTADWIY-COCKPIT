@@ -1,4 +1,4 @@
-/* Wave57 (2026-12-16, base e95dee7): mobile / Crypto World /
+/* Wave57 (2026-12-16, base e95dee7): mobile / DEX and CEX World /
  * World Map census — one verdict composing Wave43 (mobile
  * parity + Crypto 58 + WorldMap partitions), Wave50 Galaxy/
  * Lane B prep self-check, and Wave51 crypto agreement,
@@ -9,7 +9,7 @@
  * family untouched, no new route/section.
  * Crypto: 58 workspaces, matrix/gap partitions exact, gaps
  * NOT_RECORDED (cost UNKNOWN never zero, unprofiled risk
- * never "safe"), taxonomy crypto=Crypto World, non-crypto
+ * never "safe"), taxonomy crypto=DEX and CEX World, non-crypto
  * money=Earnings never here, execution DISABLED 58/58.
  * WorldMap: home route id `globe` unchanged, rows/layers
  * partition exactly once, UNKNOWN coordinates never 0,0,
@@ -105,7 +105,7 @@ export function wave57Census(input: Wave57Input = {}): Wave57Census {
       worldmap: w43.worldMap.rowsTotal,
     },
     violations,
-    note: 'Census only: mobile parity 25/25 structure with MEASURED_LIVE 0 and Galaxy device proof UNMEASURED (restart claim blocked, owner session owed), Crypto World 58 partitions exact with gaps NOT_RECORDED and execution DISABLED 58/58, World Map route globe partitions exactly once with none live and absent input null.',
+    note: 'Census only: mobile parity 25/25 structure with MEASURED_LIVE 0 and Galaxy device proof UNMEASURED (restart claim blocked, owner session owed), DEX and CEX World 58 partitions exact with gaps NOT_RECORDED and execution DISABLED 58/58, World Map route globe partitions exactly once with none live and absent input null.',
   };
 }
 

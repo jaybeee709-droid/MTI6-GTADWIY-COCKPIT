@@ -155,7 +155,7 @@ export function ApiRegistryPanel() {
         FEDERATED DATA: {federatedSummary().categories} categories × 5 slots
         (PRIMARY → SECONDARY → TERTIARY → FALLBACK → EMERGENCY) — {federatedSummary().wired} WIRED,{' '}
         {federatedSummary().documented} DOCUMENTED, {federatedSummary().planned} PLANNED,{' '}
-        {federatedSummary().notConnected} NOT_CONNECTED. Full catalog in Crypto World → RPC
+        {federatedSummary().notConnected} NOT_CONNECTED. Full catalog in DEX and CEX World → RPC
         Infrastructure. No single API controls MTI6.
       </p>
 

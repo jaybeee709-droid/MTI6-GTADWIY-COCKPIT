@@ -38,6 +38,7 @@ import { TimeframeSelector } from '../components/TimeframeSelector';
 import { loadTimeframeSettings, saveTimeframeSettings, withManualTimeframe } from '../timeframe-settings';
 import { PocketChartChrome } from '../components/PocketChartChrome';
 import { PocketTradingPanel, type PocketPreparedItem } from '../components/PocketTradingPanel';
+import { coinAvailability } from '../asset-availability';
 import { pocketTradingAudit } from '../pocket-trading-layout';
 import { INDICATOR_CATALOG, loadTradingRiskSettings, saveTradingRiskSettings, withIndicatorToggle, type IndicatorId } from '../trading-risk-settings';
 import { analyzeCloses } from '../trading-analysis';
@@ -155,7 +156,11 @@ export const CryptoMarketScreen: React.FC = () => {
 
   const amountNum = Number(amount);
   const limitNum = Number(limit);
+  /* Faded = fully inert (owner Dec 26): proposal/Pocket prepare
+   * only for a wired coin with real chart points. */
+  const coinAv = coinAvailability(coin);
   const proposalReady =
+    coinAv.wired && !!points?.length &&
     amount.trim() !== '' && limit.trim() !== '' && amountNum > 0 && limitNum > 0;
 
   const buildProposal = () => {
@@ -276,7 +281,7 @@ export const CryptoMarketScreen: React.FC = () => {
         <PocketTradingPanel
           assetLabel={`${coin} / USD`}
           prepared={pocketPrepared}
-          onPrepare={(d) => setPocketPrepared((prev) => [{ id: String(prev.length + 1), assetLabel: d.assetLabel, direction: d.direction, expiry: d.expiry, amount: d.amount, preparedAtLabel: new Date().toLocaleTimeString() }, ...prev])}
+          onPrepare={(d) => { if (!coinAv.wired || !points?.length) return; setPocketPrepared((prev) => [{ id: String(prev.length + 1), assetLabel: d.assetLabel, direction: d.direction, expiry: d.expiry, amount: d.amount, preparedAtLabel: new Date().toLocaleTimeString() }, ...prev]); }}
         />
       </section>
 

@@ -35,7 +35,7 @@ check('viewer: token-free defaults, terrain/buildings only with token',
   src.includes('baseLayerPicker:false') && src.includes('geocoder:false')
   && src.includes('createWorldTerrainAsync') && src.includes('createOsmBuildingsAsync'));
 check('all surfaces wire globe: Yahawah/Crypto/Earnings/WorldEngine',
-  ["YAHAWAH'S WORLD",'CRYPTO WORLD','EARNINGS WORLD','WORLD MAP ENGINE']
+  ["YAHAWAH'S WORLD",'DEX AND CEX WORLD','EARNINGS WORLD','WORLD MAP ENGINE']
    .every(x=>panel.includes(x)) && panel.includes('OPEN 3D GLOBE'));
 check('tiers 3D/HD/Ultra + bots 20 + NPC simulated',
   m.GLOBE_BOTS.length===20 && m.GLOBE_BOTS[0]==='STAR' && m.NPC_COUNT===24

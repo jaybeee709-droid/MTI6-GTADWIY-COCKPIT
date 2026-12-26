@@ -1,4 +1,4 @@
-/* 12-Tribe Crypto World Master Training Arena — PAPER only.
+/* 12-Tribe DEX and CEX World Master Training Arena — PAPER only.
    Arena A: $50 challenge, all 60 activities research, costs truth.
    Arena B: Unlimited Academy hypothetical budgets, NOT competition.
    Real money gated: Daniel $10 cap + kill HALTED + per-trade tap. */

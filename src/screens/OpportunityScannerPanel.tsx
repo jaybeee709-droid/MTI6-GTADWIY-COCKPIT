@@ -1,4 +1,4 @@
-/* Opportunity Scanner panel (v214) — Crypto World's unified
+/* Opportunity Scanner panel (v214) — DEX and CEX World's unified
  * board over everything the bots find (Money Radar signals +
  * candidates), ranked by evidence dimensions. Design adopted
  * from the owner's relayed scanner spec with the platform's

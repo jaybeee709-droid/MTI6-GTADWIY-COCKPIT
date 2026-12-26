@@ -100,7 +100,7 @@ const MIME = {
 // Nav label -> expected heading text (exact substring, checked inside <main>).
 const ROUTES = [
   ['World Map', 'WORLD MAP · MASTER COMMAND'],
-  ['Crypto World', 'CRYPTO INTEL COMMAND'],
+  ['DEX and CEX World', 'CRYPTO INTEL COMMAND'],
   ['Earnings World', 'EARNINGS WORLD · OPERATIONAL HUB'],
   ['Bot Operations', 'OPERATIONAL HUB · BOT OPERATIONS'],
   ['Urban Wallet', 'Urban Wallet & Treasury'],
@@ -510,7 +510,7 @@ await waitFor(
   // check below runs on the full document, so instead collect rendered text
   // per route; simpler: re-check the two key screens now).
   const seenText = [];
-  for (const label of ['World Map', 'Crypto Market', 'Crypto World']) {
+  for (const label of ['World Map', 'Crypto Market', 'DEX and CEX World']) {
     navButtons().find((b) => b.textContent.trim() === label)?.click();
     seenText.push(await settledMainText());
   }
@@ -610,7 +610,7 @@ await waitFor(
     allSeen.includes('NOT_CONNECTED'),
     'NOT_CONNECTED present across visited routes',
   );
-  const cryptoText = routeTexts[ROUTES.findIndex(([l]) => l === 'Crypto World')] ?? '';
+  const cryptoText = routeTexts[ROUTES.findIndex(([l]) => l === 'DEX and CEX World')] ?? '';
   // Package 2: Crypto World opens on the Crypto Globe 58 (sphere +
   // 58 selections + gamified command strip); classic panels are
   // one toggle away and lifecycle lives there now.
@@ -622,7 +622,7 @@ await waitFor(
     cryptoText.includes('DERIVATIVES') && cryptoText.includes('YIELD / CAPITAL') &&
     cryptoText.includes('SELECT SCREEN'),
     '8 master categories + 58 select render');
-  navButtons().find((b) => b.textContent.trim() === 'Crypto World')?.click();
+  navButtons().find((b) => b.textContent.trim() === 'DEX and CEX World')?.click();
   await settledMainText();
   [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'CLASSIC PANELS')?.click();
   const classicText = await settledMainText();

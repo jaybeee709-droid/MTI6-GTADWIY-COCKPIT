@@ -1,4 +1,4 @@
-/** Crypto World screen — barrel (split v268, move-only).
+/** DEX and CEX World screen — barrel (split v268, move-only).
  *  Public API is exactly the original file's: CryptoWorld, SPACE_BG,
  *  CryptoSectionId, CryptoWorldProps. Panels live in
  *  CryptoWorld-panels.tsx / CryptoWorld-registries.tsx; the screen

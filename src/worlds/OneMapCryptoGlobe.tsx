@@ -1,4 +1,4 @@
-/* OneMapCryptoGlobe (owner Dec 25, 2026): Crypto World Globe on
+/* OneMapCryptoGlobe (owner Dec 25, 2026): DEX and CEX World Globe on
  * the ONE MAP, SUPER BIG in the centre. The 27 exchange toggles
  * are ant-size chips on a stationary orbit ring OUTSIDE the globe
  * (stocks arc gold, crypto arc cyan), each with a line from its
@@ -505,12 +505,15 @@ export function OneMapCryptoGlobe({ onFreeRoam, onClose, onFixedTime }: {
     const a = anchorOf(e);
     const p = pointFor(e.lat, e.lon);
     const active = selected?.id === e.id;
-    const col = e.kind === 'crypto' ? '#00CFFF' : '#F5C542';
+    /* Bright = price feed wired; faded = no exchange/feed hooked
+     * up yet, tap only explains (owner Dec 26). */
+    const wired = !!e.priceSource;
+    const col = wired ? (e.kind === 'crypto' ? '#00CFFF' : '#F5C542') : '#5B6B82';
     return (
       <button key={e.id} type="button"
         onPointerDown={(ev) => ev.stopPropagation()}
         onClick={(ev) => { ev.stopPropagation(); setSelected(e); }}
-        aria-label={`${e.name}, ${exchangePlaceLabel(e)}${p.visible ? '' : ', far side of globe'}`}
+        aria-label={`${e.name}, ${exchangePlaceLabel(e)}${wired ? ', wired in' : ', faded off, no feed hooked up, tap why'}${p.visible ? '' : ', far side of globe'}`}
         title={`${e.name} — ${exchangePlaceLabel(e)}`}
         style={{
           position: 'absolute', left: a.x, top: a.y, zIndex: 20,
@@ -518,7 +521,7 @@ export function OneMapCryptoGlobe({ onFreeRoam, onClose, onFixedTime }: {
           width: Math.max(44, chipW), minHeight: 44, padding: 0,
           background: 'transparent', border: 'none', cursor: 'pointer',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
-          opacity: ringOpacity * (p.visible ? 1 : 0.45),
+          opacity: ringOpacity * (p.visible ? 1 : 0.45) * (wired ? 1 : 0.72),
           pointerEvents: 'auto',
         }}>
         <span style={{
@@ -526,7 +529,7 @@ export function OneMapCryptoGlobe({ onFreeRoam, onClose, onFixedTime }: {
           borderRadius: 8, textAlign: 'center', lineHeight: 1.15,
           background: active ? 'rgba(124,58,237,.55)' : 'rgba(4,18,38,.9)',
           border: `1px solid ${active ? '#a78bfa' : col}`,
-          boxShadow: `0 0 6px ${col}55`,
+          boxShadow: wired ? `0 0 6px ${col}55` : 'none',
           color: 'var(--mti6-text,#fff)',
         }}>
           <span style={{
@@ -534,7 +537,7 @@ export function OneMapCryptoGlobe({ onFreeRoam, onClose, onFixedTime }: {
             whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
             maxWidth: chipW - 10,
           }}>
-            {e.kind === 'crypto' ? '🪙' : '📈'} {e.name}
+            {wired ? (e.kind === 'crypto' ? '🪙' : '📈') : '◐'} {e.name}
           </span>
           <span style={{
             display: 'block', fontSize: phone ? 7.5 : 8.5,

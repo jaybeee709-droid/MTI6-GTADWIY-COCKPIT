@@ -129,7 +129,7 @@ export const SidebarScoreboard: React.FC = () => {
         : <p className="mt-1 text-sm text-[#B8B8B8]">No Arena B standings yet — nothing invented.</p>}
       {rowsB.length > 5 && (
         <p className="mt-1 text-sm text-[#B8B8B8]">
-          + {rowsB.length - 5} more Academy bots PAPER (full board in Crypto World).
+          + {rowsB.length - 5} more Academy bots PAPER (full board in DEX and CEX World).
         </p>
       )}
     </section>

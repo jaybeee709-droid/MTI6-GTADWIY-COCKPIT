@@ -3,7 +3,7 @@ let pass=0,fail=0; const ok=(n,c)=>{c?pass++:fail++; console.log((c?'PASS ':'FAI
 const reg=readFileSync('src/screen-settings.ts','utf8');
 const panel=readFileSync('src/components/settings/ScreenSettingsPanel.tsx','utf8');
 const wire=readFileSync('src/worlds/OtherWorlds-settings.tsx','utf8');
-for(const s of ['World Map','Earnings World','Game GTADWIY','World Engine','Crypto World','Bots / Tribes','Wallet','Opportunities','Security / Angels','Knowledge','Data','Operations','Settings']) ok('screen '+s, reg.includes(s));
+for(const s of ['World Map','Earnings World','Game GTADWIY','World Engine','DEX and CEX World','Bots / Tribes','Wallet','Opportunities','Security / Angels','Knowledge','Data','Operations','Settings']) ok('screen '+s, reg.includes(s));
 ok('named modes', /Flat.*Globe.*Satellite.*Hologram/s.test(reg)&&reg.includes('Free Roam'));
 ok('locked gates off', reg.includes('LOCKED_GATE')&&reg.includes('defaultOn: false'));
 ok('storage key', reg.includes('mti6.screen-settings.v1'));

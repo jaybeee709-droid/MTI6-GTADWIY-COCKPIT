@@ -148,7 +148,7 @@ const PROJECT_PHRASES = [
   'mti6',
   'gtadwiy',
   'world globe',
-  'crypto world',
+  'DEX and CEX World',
   'bot operations',
   'swap desk',
   'money radar',

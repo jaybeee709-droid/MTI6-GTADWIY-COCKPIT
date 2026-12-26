@@ -102,7 +102,7 @@ export const UNIVERSAL_STORES: UniversalStore[] = [
   { id: 'collectibles', label: 'Collectibles', earningsCategories: [], locationRule: 'PIN_FROM_RECORD', note: 'Collectibles dealers/listings recorded with provenance; pin only from a recorded location. No scraping of listings.' },
   { id: 'jobs', label: 'Jobs', earningsCategories: ['Gig Economy Opportunities', 'Freelance Opportunities', 'Side Hustles', 'Survey Opportunities', 'Content Creation Earnings'], locationRule: 'PIN_FROM_RECORD', note: 'Work/gig lanes; the original D4 category rule still governs each record (e.g. Survey NEVER pins).' },
   { id: 'businesses', label: 'Businesses', earningsCategories: ['Local Money-Making Opportunities'], locationRule: 'PLACE_BOUND', note: 'Local businesses/opportunities; pin only from a recorded business location.' },
-  { id: 'crypto-earnings', label: 'Crypto Earnings', earningsCategories: [], locationRule: 'NEVER', note: 'Crypto belongs to Crypto World / the Crypto Globe (separate globe-ball, crypto only, no local businesses). Aggregated here for command view; never pins on the earnings map, never executes.' },
+  { id: 'crypto-earnings', label: 'Crypto Earnings', earningsCategories: [], locationRule: 'NEVER', note: 'Crypto belongs to DEX and CEX World / the Crypto Globe (separate globe-ball, crypto only, no local businesses). Aggregated here for command view; never pins on the earnings map, never executes.' },
 ];
 
 /** A future bot-discovered category, admitted only with provenance. */

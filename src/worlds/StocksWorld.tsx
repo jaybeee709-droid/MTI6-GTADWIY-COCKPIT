@@ -11,6 +11,7 @@ import {
   STOCKS_CAN_EXECUTE, TRIBES, paperFill, taxCsv, type PaperTrade, type StockScreen,
 } from '../stocks-world-data';
 import { gatewayPost } from '../star-client';
+import { availabilityStyle, stockAvailability } from '../asset-availability';
 
 const ExchangeZoomWindow = lazy(() => import('./ExchangeZoomWindow'));
 const LAND = [
@@ -52,12 +53,12 @@ export function StockDetail({ screen, onClose, onOpen }: { screen: StockScreen; 
         {(screen.id === 'watchlist' || screen.id === 'markets' || screen.id === 'analysis' || screen.id === 'trade-prepare' || screen.id === 'bots-paper-arena') && (
           <section>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-              {watch.map((w) => <button key={w} type="button" style={big} onClick={() => { setSym(w); void fetchQuote(w); }}>{w}</button>)}
+              {watch.map((w) => { const av = stockAvailability(w); return <button key={w} type="button" style={{ ...big, ...availabilityStyle(av.wired) }} aria-label={av.wired ? w : `${w} faded off, tap why`} onClick={() => { setSym(w); if (!av.wired) { setQState(av.reason); return; } void fetchQuote(w); }}>{av.wired ? w : `◐ ${w} faded OFF`}</button>; })}
             </div>
             <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
               <input aria-label="Ticker" value={sym} onChange={(e) => setSym(e.target.value.toUpperCase().slice(0, 8))} style={{ minHeight: 56, fontSize: 18, borderRadius: 12, padding: '0 14px', background: '#0B1526', color: '#FFF2D9', border: '1px solid #00B7FF' }} />
-              <button type="button" style={big} onClick={() => void fetchQuote(sym)}>▶ TEST LIVE QUOTE</button>
-              <button type="button" style={big} onClick={() => { const n = [...new Set([...watch, sym])].slice(0, 24); setWatch(n); save('mti6_stocks_watchlist_v1', n); }}>＋ WATCH</button>
+              <button type="button" style={{ ...big, ...availabilityStyle(stockAvailability(sym).wired) }} onClick={() => { const av = stockAvailability(sym); if (!av.wired) { setQState(av.reason); return; } void fetchQuote(sym); }}>▶ TEST LIVE QUOTE</button>
+              <button type="button" style={{ ...big, ...availabilityStyle(stockAvailability(sym).wired) }} onClick={() => { const av = stockAvailability(sym); if (!av.wired) { setQState(av.reason); return; } const n = [...new Set([...watch, sym])].slice(0, 24); setWatch(n); save('mti6_stocks_watchlist_v1', n); }}>＋ WATCH</button>
             </div>
             <p role="status" style={{ fontSize: 16 }}>{qState}</p>
             {quote?.price != null && <p style={{ fontSize: 28 }}>{quote.symbol} ${quote.price} <span style={{ fontSize: 16 }}>{quote.changePercent ?? 'UNKNOWN'}% · Finnhub · {quote.quotedAt ?? 'time UNKNOWN'}</span></p>}
@@ -66,7 +67,9 @@ export function StockDetail({ screen, onClose, onOpen }: { screen: StockScreen; 
         {screen.id === 'bots-paper-arena' && (
           <section>
             <p>STAR benchmark + 12 Tribes · $50 paper each · cap $10/trade, $25/day, 20% stop · fills only on verified quote.</p>
-            <button type="button" style={big} onClick={() => {
+            <button type="button" style={{ ...big, ...availabilityStyle(stockAvailability(sym).wired && quote?.price != null) }} onClick={() => {
+              const av = stockAvailability(sym);
+              if (!av.wired || quote?.price == null) { setQState(av.wired ? `◐ ${sym} faded OFF right now: no verified quote yet — paper, alerts, bots and analysis stay inert until a live quote lands. Tap TEST LIVE QUOTE.` : av.reason); return; }
               const t = paperFill({ bot: TRIBES[trades.length % 12], symbol: sym, side: 'BUY', usd: 10, price: quote?.price ?? null, source: quote ? 'Finnhub gateway' : '', quotedAt: quote?.quotedAt ?? null });
               const n = [t, ...trades].slice(0, 100); setTrades(n); save('mti6_paper_stock_trades_v1', n);
             }}>🤖 PREPARE PAPER TRADE (owner approves)</button>
@@ -77,7 +80,9 @@ export function StockDetail({ screen, onClose, onOpen }: { screen: StockScreen; 
         {(screen.id === 'brokerage' || screen.id === 'add-money' || screen.id === 'trade-prepare') && (
           <section>
             <p style={{ fontSize: 17 }}>EMAIL-ONLY MODE today: paper/watchlist/alerts/analysis, no card, no platform signup. Licensed live route (future, only if you rule it): your licensed brokerage account, your KYC, your funding inside their official screens. DEX stays no-signup wallet-seam prepare-only, connection is a reserved gate; no no-KYC platform signups/routing anywhere. MTI6 never holds your money or keys in the browser. Bots prepare tickets; you approve each real trade. <strong>CAN_EXECUTE = {String(STOCKS_CAN_EXECUTE)}</strong> until your specific reserved-gate ruling.</p>
-            {BROKERAGE_ROUTES.map((r) => <p key={r.name}><a href={r.url} target="_blank" rel="noreferrer" style={{ color: '#7DF9FF', fontSize: 18 }}>{r.name} ↗</a> — {r.note}</p>)}
+            {BROKERAGE_ROUTES.map((r) => /SKIP|NOT_CONNECTED/i.test(r.note)
+              ? <p key={r.name} style={{ opacity: 0.72, color: '#C9D4E3' }}><strong>◐ {r.name} — faded OFF, not hooked up</strong> — {r.note}</p>
+              : <p key={r.name}><a href={r.url} target="_blank" rel="noreferrer" style={{ color: '#7DF9FF', fontSize: 18 }}>{r.name} ↗</a> — {r.note}</p>)}
           </section>
         )}
         {screen.id === 'tax-reporting' && (

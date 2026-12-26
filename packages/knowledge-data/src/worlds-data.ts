@@ -6,7 +6,7 @@
 // driftable copy of the lists. If the directive changes, change
 // js/worlds.js first, then mirror the change here.
 //
-// The 24 Crypto World contents and the 20 Earnings categories below are
+// The 24 DEX and CEX World contents and the 20 Earnings categories below are
 // verbatim, in the directive's order. Do not rename, reorder, add, or
 // remove entries.
 //
@@ -74,25 +74,25 @@ export const EARNINGS_CATEGORIES: string[] = [
 ];
 
 export const SIMPLE_RULE = {
-  cryptoWorld: 'Crypto = Crypto World',
+  cryptoWorld: 'Crypto = DEX and CEX World',
   earnings: 'Anything that makes money and is NOT crypto = Earnings',
 };
 
 export const MEMBERSHIP_RULE = {
   cryptoWorld:
-    'If it is fundamentally a crypto activity, asset, protocol, chain, token, validator, LP position, or on-chain strategy, it belongs in Crypto World.',
+    'If it is fundamentally a crypto activity, asset, protocol, chain, token, validator, LP position, or on-chain strategy, it belongs in DEX and CEX World.',
   earnings: 'If it is not primarily a crypto activity, it belongs in Earnings.',
 };
 
-// Rule note (verbatim from js/worlds.js): the 24 named Crypto World
+// Rule note (verbatim from js/worlds.js): the 24 named DEX and CEX World
 // contents do not name every Master Directive scope item (Mining,
 // Prediction Markets, GameFi, SocialFi, DeSci, ReFi, AI Compute,
 // Bridges, DEX, Routing as named). The RULE decides anything not named:
-// those are fundamentally crypto activities, so they remain Crypto World
+// those are fundamentally crypto activities, so they remain DEX and CEX World
 // under the rule, not under the list. Nothing was removed by the list.
 // The rule is the authority for anything the list does not name.
 export const RULE_NOTE =
-  'The 24 named Crypto World contents do not name every scope item (Mining, Prediction Markets, GameFi, SocialFi, DeSci, ReFi, AI Compute, Bridges, DEX, Routing). The RULE decides anything not named: those are fundamentally crypto activities, so they remain Crypto World under the rule, not under the list. Nothing was removed by the list.';
+  'The 24 named DEX and CEX World contents do not name every scope item (Mining, Prediction Markets, GameFi, SocialFi, DeSci, ReFi, AI Compute, Bridges, DEX, Routing). The RULE decides anything not named: those are fundamentally crypto activities, so they remain DEX and CEX World under the rule, not under the list. Nothing was removed by the list.';
 
 // Rule-covered extras shown ONLY in a separate section explicitly
 // labelled as rule-covered under the membership rule — never as named
@@ -107,7 +107,7 @@ export const RULE_COVERED_EXTRAS: string[] = [
   'SocialFi',
 ];
 
-// UI-only grouping of the 24 contents, used solely so Crypto World's
+// UI-only grouping of the 24 contents, used solely so DEX and CEX World's
 // section tabs can filter the grid. This is NOT a canonical
 // classification and must never be presented as one.
 export type CryptoGroup = 'Markets' | 'Yield & Credit' | 'Infrastructure' | 'Assets & Sectors';

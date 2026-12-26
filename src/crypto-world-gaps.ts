@@ -1,4 +1,4 @@
-/* Crypto World coverage-gap depth (Wave11 lane A, 2026-12-15).
+/* DEX and CEX World coverage-gap depth (Wave11 lane A, 2026-12-15).
  *
  * Pure, record-derived gap census over the canonical 58 Crypto
  * World workspaces: which workspaces lack recorded identity
@@ -6,7 +6,7 @@
  * category. A gap is NOT_RECORDED — never zero, never "no cost",
  * never "no risk". This module fetches nothing, prices nothing,
  * scores nothing; execution stays DISABLED on every workspace.
- * Taxonomy law unchanged: crypto = Crypto World; non-crypto
+ * Taxonomy law unchanged: crypto = DEX and CEX World; non-crypto
  * money-making = Earnings and never appears here. */
 import { CRYPTO_WORKSPACES } from './crypto-workspaces-data';
 import {

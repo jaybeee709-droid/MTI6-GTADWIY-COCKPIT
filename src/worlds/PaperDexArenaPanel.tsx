@@ -181,10 +181,12 @@ export const PaperDexArenaPanel: React.FC = () => {
             value={expected} onChange={(e) => setExpected(e.target.value)}
             className="min-h-[44px] w-24 rounded-lg bg-[#151515] border border-white/20 px-2 text-base" />
         </label>
-        <button type="button" disabled={busy || loading} onClick={() => act('PAPER_BUY')}
-          className={`${btn} bg-[#00C853] text-black border-[#00C853]`}>PAPER BUY {symbol}</button>
-        <button type="button" disabled={busy || loading} onClick={() => act('PAPER_SELL')}
-          className={`${btn} bg-[#FF3B30] text-black border-[#FF3B30]`}>PAPER SELL {symbol}</button>
+        <button type="button" disabled={busy || loading || !px?.price} onClick={() => act('PAPER_BUY')}
+          aria-label={px?.price ? `Paper buy ${symbol}` : `${symbol} faded off, no live price, paper buy inert`}
+          className={`${btn} ${px?.price ? 'bg-[#00C853] text-black border-[#00C853]' : 'bg-[#151515] text-[#C9D4E3] border-white/20 opacity-70'}`}>PAPER BUY {symbol}{px?.price ? '' : ' · ◐ faded OFF'}</button>
+        <button type="button" disabled={busy || loading || !px?.price} onClick={() => act('PAPER_SELL')}
+          aria-label={px?.price ? `Paper sell ${symbol}` : `${symbol} faded off, no live price, paper sell inert`}
+          className={`${btn} ${px?.price ? 'bg-[#FF3B30] text-black border-[#FF3B30]' : 'bg-[#151515] text-[#C9D4E3] border-white/20 opacity-70'}`}>PAPER SELL {symbol}{px?.price ? '' : ' · ◐ faded OFF'}</button>
         <button type="button" className={`${btn} border-white/20 bg-[#151515]`}
           onClick={() => { const w = spawnPaperWorker(arena, new Date(), bot); save(arena); setMsg(`${w.name} of ${w.parent} Arena B $0 exhibition, unranked.`); }}>
            + SPAWN WORKER (ARENA B $0)

@@ -1,4 +1,4 @@
-/* Wave77 (2026-12-16, base 55a8f4f): Crypto World depth honesty.
+/* Wave77 (2026-12-16, base 55a8f4f): DEX and CEX World depth honesty.
  * Three-way agreement, without changing any leg: Wave51
  * crosscheck (supplied input; absent = UNMEASURED, never
  * assumed), Wave43 crypto surface, Crypto29 census direct.
@@ -8,7 +8,7 @@
  * category matrix rows sum to 58, uncategorised stays named
  * UNCATEGORISED_NOT_RECORDED (never assigned by invention).
  * Gaps NOT_RECORDED: cost UNKNOWN never zero, unprofiled
- * risk never safe. Taxonomy: crypto = Crypto World;
+ * risk never safe. Taxonomy: crypto = DEX and CEX World;
  * non-crypto money = Earnings, absent here. No prices, no
  * scores, no fetch. Execution DISABLED 58/58, canExecute
  * false, runtime NOT_ACTIVATED. Manasseh/Dan flag only. */

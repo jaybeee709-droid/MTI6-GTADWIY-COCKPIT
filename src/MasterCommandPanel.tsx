@@ -1,7 +1,7 @@
 import {useEffect,useState} from 'react';
 import {ACCESS_SERVICES,ASSIGNMENTS,BUS_LANES,COMMAND_MODES,INFRA,PHONE_CAPS,PHONE_MODES,PHASES,SECURITY_CORE,TRIBES12,emergencyStop,enqueue,tickMission,type Mission} from './master-command';
 const KEY='mti6_master_command_sim_v1';const btn={minHeight:56,borderRadius:14,padding:'10px 14px',fontWeight:800} as const;
-export function MasterCommandPanel(){const [mode,setMode]=useState<string>(COMMAND_MODES[1]);const [cmd,setCmd]=useState('STAR, activate Crypto World research');
+export function MasterCommandPanel(){const [mode,setMode]=useState<string>(COMMAND_MODES[1]);const [cmd,setCmd]=useState('STAR, activate DEX and CEX World research');
  const [missions,setMissions]=useState<Mission[]>(()=>{try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch{return[]}});
  const [paused,setPaused]=useState(false);const [phone,setPhone]=useState<string>(PHONE_MODES[0]);
  useEffect(()=>{try{localStorage.setItem(KEY,JSON.stringify(missions))}catch{}},[missions]);

@@ -1,5 +1,5 @@
 /* MTI6 Universal Money Movement Engine — Daniel paste 2026-12-16 21:51 EST.
- * Sits inside Urban Wallet; connects STAR/Tribes, Crypto World, World Globe,
+ * Sits inside Urban Wallet; connects STAR/Tribes, DEX and CEX World, World Globe,
  * Earnings, Cost Engine, Treasury, Security, Accounts & Finance, Universal
  * Search. Design/record only: no app installed, no financial account opened
  * or accessed, no funds moved, no quote/balance fabricated, execution

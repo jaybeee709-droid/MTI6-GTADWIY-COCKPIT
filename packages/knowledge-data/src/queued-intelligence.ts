@@ -329,7 +329,7 @@ export function perTokenSurface(
           ? ['bridge-cascade', 'liquidity-cascade', 'custody-cascade'].includes(c.id)
           : ['contract-cascade', 'governance-cascade', 'liquidity-cascade', 'custody-cascade'].includes(c.id)),
     note: asset.contract
-      ? 'Contract is catalogued with its network; the record stays UNVERIFIED until external evidence promotes it. Price is NO_DATA on this surface — live prices read in Crypto World, never copied here.'
+      ? 'Contract is catalogued with its network; the record stays UNVERIFIED until external evidence promotes it. Price is NO_DATA on this surface — live prices read in DEX and CEX World, never copied here.'
       : 'CONTRACT UNKNOWN — no catalogued contract for this symbol; its contract is a discovery task, never a guess from the symbol. Price is NO_DATA on this surface.',
   };
 }

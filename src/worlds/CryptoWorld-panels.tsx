@@ -218,7 +218,7 @@ export const StarPresenterCard: React.FC = () => (
       <span>STAR — PRESENTER OF THIS WORLD</span>
     </div>
     <p className="text-xs leading-relaxed text-[#B8B8B8]">
-      STAR presents Crypto World and answers for it in the STAR panel
+      STAR presents DEX and CEX World and answers for it in the STAR panel
       (bottom-right). STAR sits above the 12 Tribe principals; the
       principals are embodied Israelite elders in robes — never the
       robot analysts or invented personas shown in concept art. Until

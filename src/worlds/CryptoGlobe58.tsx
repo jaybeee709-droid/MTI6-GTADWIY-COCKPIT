@@ -1,5 +1,5 @@
 /* Crypto Globe 58 (2026-12-12, Daniel design direction).
- * Crypto World opens on a big Crypto Globe (sphere, not the world
+ * DEX and CEX World opens on a big Crypto Globe (sphere, not the world
  * map): all 58 workspace selections surround it, category toggles
  * filter/highlight, selecting a screen pops it large in the
  * middle over the sphere, layers/submenus (category rail +
@@ -8,7 +8,7 @@
  * Gamified look, honest data: level/XP/mastery/missions come
  * from recorded progress only (src/crypto-progress.ts); every
  * screen shows its real governed panel or honest NO_DATA panel.
- * World Globe home is unchanged — this is Crypto World's surface.
+ * World Globe home is unchanged — this is DEX and CEX World's surface.
  * 2026-12-13 (Daniel, latest direction supersedes the earlier
  * no-centre-text one): the Crypto Globe IS the platform logo —
  * the shared MTI6 electric-blue wireframe globe (realistic
@@ -229,7 +229,7 @@ export const CryptoGlobe58: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
   return (
     <div className="space-y-4">
       <CryptoCommandStrip />
-      <CesiumGlobe surface="CRYPTO WORLD"/>
+      <CesiumGlobe surface="DEX AND CEX WORLD"/>
       {/* Layer rail: 8 master categories + All (toggle/select) */}
       <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Crypto categories">
         {[{ id: 'all', label: 'ALL 58', accent: '#B8B8B8' }, ...CRYPTO_CATEGORIES].map((c) => (

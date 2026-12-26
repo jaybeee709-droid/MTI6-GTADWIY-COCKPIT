@@ -1,11 +1,11 @@
-/* Crypto World depth (Wave15 lane A, 2026-12-16).
+/* DEX and CEX World depth (Wave15 lane A, 2026-12-16).
  * Cross-axis gap-pattern census over the canonical 58: how gaps
  * co-occur (pattern + pair counts), missing-count partition, and
  * per-category completeness class. Derived only from the Wave11
  * gap census; fetches/prices/scores nothing. A gap stays
  * NOT_RECORDED — never zero cost, never "safe". Execution
  * DISABLED on every workspace; taxonomy law unchanged
- * (crypto = Crypto World, non-crypto money = Earnings). */
+ * (crypto = DEX and CEX World, non-crypto money = Earnings). */
 import { cryptoGapCensus, type GapAxis } from './crypto-world-gaps';
 
 const AXES: GapAxis[] = ['identity', 'cost', 'risk'];
