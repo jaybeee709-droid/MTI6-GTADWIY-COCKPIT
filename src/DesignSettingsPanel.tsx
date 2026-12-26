@@ -14,6 +14,7 @@ import {
   EYE_COMFORT_EVENT, EYE_COMFORT_MODES, loadEyeComfort, setEyeComfort,
   type EyeComfortMode,
 } from './eye-comfort';
+import { WATER_DISPLAY_MODES, loadWaterDisplay, setWaterDisplay, type WaterDisplayMode } from './water-display';
 
 const btn = 'flex min-h-[56px] items-center justify-center gap-2 rounded-xl border px-4 text-base font-bold';
 const GROUPS: DesignGroup[] = ['Screens', 'Bots', 'STAR App'];
@@ -23,6 +24,7 @@ export function DesignSettingsPanel({ onClose, embedded = false }: { onClose?: (
   const [group, setGroup] = useState<DesignGroup>('Screens');
   const [note, setNote] = useState('');
   const [eyeMode, setEyeMode] = useState<EyeComfortMode>(loadEyeComfort);
+  const [waterMode, setWaterMode] = useState<WaterDisplayMode>(loadWaterDisplay);
   // Stay in sync when Eye Comfort changes elsewhere (bar, STAR).
   useEffect(() => {
     const onEye = (e: Event) =>
@@ -95,6 +97,21 @@ export function DesignSettingsPanel({ onClose, embedded = false }: { onClose?: (
             onClick={() => { setEyeComfort(m); setEyeMode(m);
               setNote(`Eye Comfort: ${m.toUpperCase()}.`); }}>
             {m.toUpperCase()}
+          </button>
+        ))}
+      </div>
+
+      <h3 className="mt-4 text-lg font-bold">🌊 Water — all maps</h3>
+      <p className="mt-1 text-base" style={{ color: 'var(--mti6-muted, #B8B8B8)' }}>
+        Natural real-life water colour with a glow, everywhere water shows.
+        Eye Comfort at night dims the glow automatically.
+      </p>
+      <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Water display mode">
+        {WATER_DISPLAY_MODES.map((m) => (
+          <button key={m.id} type="button" aria-pressed={waterMode === m.id} className={btn}
+            style={{ borderColor: '#57E389', background: waterMode === m.id ? 'rgba(11,79,108,.55)' : 'transparent' }}
+            onClick={() => { setWaterDisplay(m.id); setWaterMode(m.id); setNote(`Water: ${m.label} — ${m.blurb}.`); }}>
+            {m.label}
           </button>
         ))}
       </div>

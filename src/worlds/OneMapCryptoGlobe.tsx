@@ -29,6 +29,7 @@ import { categoryForWorkspace } from '../crypto-categories';
 import { STOCK_CATEGORIES, STOCK_SCREENS, type StockScreen } from '../stocks-world-data';
 import type { AssetFilter } from '../markets-unified-data';
 import { getWorldGeo } from '../world-data';
+import { CONNECTION_GUARDIAN_NOTE, EARTH_PROVIDERS } from '../earth-provider-registry';
 
 const ExchangeZoomWindow = lazy(() => import('./ExchangeZoomWindow'));
 const CountryZoomWindow = lazy(() => import('./CountryZoomWindow'));
@@ -184,10 +185,22 @@ export function OneMapCryptoGlobe({ onFreeRoam, onClose }: {
    * Esri imagery is DATED photos, never live; NASA GIBS is
    * NEAR-LIVE (about 10 min behind), labelled with its date. */
   const [satMode, setSatMode] = useState(false);
-  const [satLayer, setSatLayer] = useState<'esri' | 'gibs'>('esri');
+  const [satLayer, setSatLayer] = useState<'esri' | 'gibs' | 'osm' | 'sst'>('esri');
   const [moveDots, setMoveDots] = useState<Array<{ kind: string; lat: number; lon: number; label: string }>>([]);
   const [moveMsg, setMoveMsg] = useState('Live movement not loaded yet — tap LOAD LIVE MOVEMENT.');
   const [moveLayers, setMoveLayers] = useState<string[]>(['planes', 'ships', 'traffic', 'cameras', 'iss', 'satellites']);
+  /* Full-screen map design (owner Dec 26 02:06): map is the
+   * screen, floating edge toggles, VIEW selector, separate
+   * LAYERS, ONE-TAP CLEAN MAP, Appearance Studio persisted. */
+  const [cleanMap, setCleanMap] = useState(false);
+  const [showGuardian, setShowGuardian] = useState(false);
+  const [landColor, setLandColor] = useState<string>(() => {
+    try { return localStorage.getItem('mti6_globe_land_color') || '#1E7A46'; } catch { return '#1E7A46'; }
+  });
+  const pickLandColor = (c: string) => {
+    setLandColor(c);
+    try { localStorage.setItem('mti6_globe_land_color', c); } catch { /* ignore */ }
+  };
   const [size, setSize] = useState({ w: 960, h: 640 });
 
   const mainRef = useRef<HTMLDivElement | null>(null);
@@ -398,7 +411,7 @@ export function OneMapCryptoGlobe({ onFreeRoam, onClose }: {
   /* Satellite tile mosaic around the globe centre. Zoom ladder
    * drives tile zoom, so zooming down goes globe → satellite →
    * Free-Roam/Drone at the same place. */
-  const satZ = satLayer === 'gibs'
+  const satZ = satLayer === 'gibs' || satLayer === 'sst'
     ? Math.min(7, zoom <= 1 ? 3 : zoom <= 1.6 ? 5 : 7)
     : (zoom <= 1 ? 3 : zoom <= 1.6 ? 5 : zoom <= 2.5 ? 7 : zoom <= 4 ? 9 : 11);
   const satTiles = useMemo(() => {
@@ -414,7 +427,11 @@ export function OneMapCryptoGlobe({ onFreeRoam, onClose }: {
         const ty = Math.floor(fy) + dy;
         if (ty < 0 || ty >= n) continue;
         const xx = ((tx % n) + n) % n;
-        const url = satLayer === 'gibs'
+        const url = satLayer === 'sst'
+          ? `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/GHRSST_L4_MUR_Sea_Surface_Temperature/default/default/GoogleMapsCompatible_Level7/${satZ}/${ty}/${xx}.png`
+          : satLayer === 'osm'
+          ? `https://tile.openstreetmap.org/${satZ}/${xx}/${ty}.png`
+          : satLayer === 'gibs'
           ? `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/GOES-East_ABI_GeoColor/default/default/GoogleMapsCompatible_Level7/${satZ}/${ty}/${xx}.png`
           : `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${satZ}/${ty}/${xx}`;
         tiles.push({
@@ -451,6 +468,19 @@ export function OneMapCryptoGlobe({ onFreeRoam, onClose }: {
     setMoveDots(dots);
     setMoveMsg(`${notes.join(' · ')} · ships/traffic/cameras layers are in Live Feeds + town cameras (NO_DATA on this view until a feed answers) · ${new Date().toLocaleTimeString()}`);
   }, [centreLat, rotation]);
+
+  const loadWater = useCallback(async () => {
+    setMoveMsg('Loading live water data (NOAA)…');
+    try {
+      const j = await fetch('https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?date=latest&station=8518750&product=water_level&datum=MLLW&time_zone=lst_ldt&units=english&format=json').then((x) => x.json());
+      const d = j.data?.[0];
+      setMoveMsg(d
+        ? `🌊 LIVE water level ${d.v} ft at The Battery, NYC (NOAA station 8518750) at ${d.t} — live gauge data; satellite water pictures are dated/near-live, never live video. Ocean temp layer: 🌊 OCEAN TEMP (NASA GIBS, near-live labelled).`
+        : '🌊 Water gauge NO_DATA right now — satellite water pictures are dated/near-live, never live video.');
+    } catch {
+      setMoveMsg('🌊 Water gauge NO_DATA (feed did not answer) — satellite water pictures are dated/near-live, never live video.');
+    }
+  }, []);
 
   const goPlace = (drone: boolean) => {
     persistCentre();
@@ -610,6 +640,10 @@ export function OneMapCryptoGlobe({ onFreeRoam, onClose }: {
       <style>{`
         @keyframes omcg-twinkle{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:1;transform:scale(1.25)}}
         .omcg-star{animation:omcg-twinkle 2.6s ease-in-out infinite}
+        @keyframes omcg-water{0%{background-position:0 0,60px 30px}100%{background-position:240px 90px,300px 150px}}
+        .omcg-water{animation:omcg-water 14s linear infinite}
+        html[data-eye-comfort] .omcg-water{animation:none}
+        @media (prefers-reduced-motion:reduce){.omcg-water{animation:none}}
         html[data-eye-comfort] .omcg-star{animation:none;opacity:.25}
         @media (prefers-reduced-motion:reduce){.omcg-star{animation:none}}
       `}</style>
@@ -666,6 +700,75 @@ export function OneMapCryptoGlobe({ onFreeRoam, onClose }: {
             </button>
           </div>
         </div>
+        {!cleanMap && (
+          <>
+            {/* VIEW selector: scrollable, one Earth engine many views */}
+            <div className="flex gap-1.5" role="group" aria-label="Map view selector"
+              style={{ marginTop: 4, overflowX: 'auto', paddingBottom: 2 }}>
+              {([
+                ['🗺️ Flat', () => setSatMode(false)],
+                ['🛰️ Satellite', () => { setSatLayer('esri'); setSatMode(true); }],
+                ['🏙️ Streets', () => { setSatLayer('osm'); setSatMode(true); }],
+                ['⛰️ Terrain', () => { setSatLayer('esri'); setSatMode(true); }],
+                ['🌐 3D Globe', () => setSatMode(false)],
+                ['🏢 3D City', () => goPlace(false)],
+                ['🎛️ Command', () => setShowGuardian(true)],
+                ['📈 Markets', () => setSatMode(false)],
+                ['🚗 Traffic', () => { setSatMode(true); void loadMovement(); }],
+                ['🌦️ Weather', () => { setSatLayer('gibs'); setSatMode(true); }],
+                ['📡 Live Activity', () => { setSatMode(true); void loadMovement(); }],
+                ['🎮 Free-Roam', () => goPlace(false)],
+                ['🚁 Drone', () => goPlace(true)],
+              ] as Array<[string, () => void]>).map(([label, fn]) => (
+                <button key={label} type="button" onClick={fn}
+                  style={{
+                    minHeight: 48, padding: '4px 12px', borderRadius: 999, fontSize: 13,
+                    fontWeight: 900, cursor: 'pointer', whiteSpace: 'nowrap', flex: '0 0 auto',
+                    border: '1px solid rgba(0,207,255,.5)', background: 'rgba(4,18,38,.9)',
+                    color: 'var(--mti6-text,#fff)',
+                  }}>{label}</button>
+              ))}
+            </div>
+            {/* Appearance Studio + Connection Guardian */}
+            <div className="flex items-center gap-1.5 flex-wrap" style={{ marginTop: 2 }}>
+              <span className="text-xs font-black">🎨 Land:</span>
+              {[['#1E7A46', 'green'], ['#0E7490', 'teal'], ['#B45309', 'gold'], ['#6D28D9', 'purple']].map(([c, name]) => (
+                <button key={c} type="button" aria-label={`Land colour ${name}`} aria-pressed={landColor === c}
+                  onClick={() => pickLandColor(c)}
+                  style={{
+                    minWidth: 48, minHeight: 48, borderRadius: 999, cursor: 'pointer',
+                    border: landColor === c ? '3px solid #fff' : '1px solid rgba(255,255,255,.4)',
+                    background: c,
+                  }} />
+              ))}
+              <button type="button" onClick={() => setShowGuardian((v) => !v)}
+                style={{
+                  minHeight: 48, padding: '4px 12px', borderRadius: 999, fontSize: 13, fontWeight: 900,
+                  cursor: 'pointer', border: '1px solid #F5C542', background: 'rgba(40,30,4,.92)', color: '#fff',
+                }}>🛡️ CONNECTION GUARDIAN</button>
+            </div>
+          </>
+        )}
+        <button type="button" onClick={() => setCleanMap((v) => !v)} aria-pressed={cleanMap}
+          style={{
+            marginTop: 4, minHeight: 52, width: '100%', borderRadius: 12, fontSize: 15, fontWeight: 900,
+            cursor: 'pointer', border: '1px solid #57E389',
+            background: cleanMap ? 'rgba(30,122,70,.6)' : 'rgba(4,18,38,.92)', color: '#fff',
+          }}>
+          {cleanMap ? '👁️ SHOW CONTROLS' : '✨ ONE-TAP CLEAN MAP'}
+        </button>
+        {showGuardian && !cleanMap && (
+          <div data-testid="connection-guardian" className="text-xs"
+            style={{ marginTop: 6, maxHeight: 220, overflowY: 'auto', background: 'rgba(2,10,24,.95)', border: '1px solid #F5C542', borderRadius: 12, padding: 10 }}>
+            <p className="font-black text-sm">🛡️ Connection Guardian — Earth providers</p>
+            <p style={{ color: '#a9bfd6' }}>{CONNECTION_GUARDIAN_NOTE} Transit labels: LIVE POSITION / PREDICTED / SCHEDULED / ESTIMATED / UNAVAILABLE.</p>
+            {EARTH_PROVIDERS.map((p) => (
+              <p key={p.provider} style={{ marginTop: 6 }}>
+                <b>{p.provider}</b> · {p.category} · <b>{p.status}</b> · {p.keyless ? 'keyless' : p.auth} · {p.cost} · {p.coverage} · {p.dataType} · refresh {p.refresh} · {p.license} · layers {p.layers.join('/')} · fallback {p.fallback}
+              </p>
+            ))}
+          </div>
+        )}
       </header>
 
       {/* Stage: super-big globe centre, orbit ring + lines outside */}
@@ -679,7 +782,7 @@ export function OneMapCryptoGlobe({ onFreeRoam, onClose }: {
           <div className="absolute rounded-full overflow-hidden"
             style={{
               width: R * 2, height: R * 2, left: cx - R, top: cy - R,
-              background: 'radial-gradient(circle at 42% 38%, #0A3A6E 0%, #052344 58%, #01040d 100%)',
+              background: 'radial-gradient(circle at 42% 38%, #14608A 0%, #0B4F6C 45%, #06334D 78%, #02182B 100%)',
               border: '3px solid #00CFFF',
               boxShadow: '0 0 34px rgba(0,207,255,.55), inset 0 0 60px rgba(0,120,255,.35)',
             }}>
@@ -687,7 +790,7 @@ export function OneMapCryptoGlobe({ onFreeRoam, onClose }: {
               data-testid="globe-land" data-land-paths={landPaths ? landPaths.length : 0}>
               {landPaths
                 ? landPaths.map((d, i) => (
-                  <path key={i} d={d} fill="#1E7A46" fillOpacity="0.95"
+                  <path key={i} d={d} fill={landColor} fillOpacity="0.95"
                     stroke="#57E389" strokeWidth="0.55" strokeLinejoin="round" />
                 ))
                 : LAND_FALLBACK.map((l, i) => {
@@ -695,7 +798,7 @@ export function OneMapCryptoGlobe({ onFreeRoam, onClose }: {
                   if (!p.visible) return null;
                   return (
                     <ellipse key={i} cx={p.x * 100} cy={p.y * 100}
-                      rx={l.rx} ry={l.ry} fill="#1E7A46" opacity="0.9"
+                      rx={l.rx} ry={l.ry} fill={landColor} opacity="0.9"
                       stroke="#57E389" strokeWidth="1" />
                   );
                 })}
@@ -711,6 +814,14 @@ export function OneMapCryptoGlobe({ onFreeRoam, onClose }: {
                 })}
               </g>
             </svg>
+            {/* Moving water: animated currents/waves sheen over true-colour
+                ocean; pauses Eye Comfort/reduced-motion. Effect, not live video. */}
+            <span aria-hidden className="omcg-water absolute inset-0 pointer-events-none"
+              style={{
+                borderRadius: '50%', mixBlendMode: 'screen', opacity: 'var(--mti6-water-glow, 0.4)' as unknown as number,
+                backgroundImage: 'repeating-radial-gradient(ellipse 90px 26px at 30% 40%, rgba(125,249,255,.16) 0 6px, transparent 7px 22px), repeating-radial-gradient(ellipse 120px 34px at 70% 65%, rgba(255,255,255,.10) 0 5px, transparent 6px 26px)',
+                backgroundSize: '240px 120px, 300px 150px',
+              }} />
             {STARS.map((s, i) => (
               <span key={i} aria-hidden className="omcg-star absolute rounded-full"
                 style={{
@@ -819,7 +930,7 @@ export function OneMapCryptoGlobe({ onFreeRoam, onClose }: {
             stationary while the globe spins, NO lines to the globe.
             Desktop: perimeter frame around the exchange orbit.
             Phone: scrollable arcs along the top and bottom. */}
-        <div data-testid="work-screen-toggles" className="absolute inset-0"
+        {!cleanMap && (<div data-testid="work-screen-toggles" className="absolute inset-0"
           style={{ pointerEvents: 'none', zIndex: 25 }}
           aria-label="Crypto and stock work screens around the globe">
           {phone ? (
@@ -850,8 +961,8 @@ export function OneMapCryptoGlobe({ onFreeRoam, onClose }: {
               });
             })
           )}
-        </div>
 
+        </div>)}
         {/* Big zoom buttons, right-middle clear of the outer frame */}
         <button type="button" onClick={zoomInStep} aria-label="Zoom in"
           className="absolute rounded-full border font-black text-3xl"
@@ -902,15 +1013,19 @@ export function OneMapCryptoGlobe({ onFreeRoam, onClose }: {
             <div className="absolute inset-x-0 top-0 p-2" style={{ background: 'rgba(2,10,24,.88)' }}>
               <p className="text-sm font-black" style={{ color: '#fff' }}>
                 {satLayer === 'esri'
-                  ? '🛰️ Satellite photos of the land — dated pictures, not live video'
-                  : `🌎 NEAR-LIVE Earth photo from NASA satellites — about 10 minutes behind, Americas view, not live video`}
+                  ? '🛰️ Satellite photos of land and water in true colour — dated pictures, not live video'
+                  : satLayer === 'osm'
+                    ? '🏙️ Streets map — © OpenStreetMap contributors, dated map data'
+                    : satLayer === 'sst'
+                      ? '🌊 Ocean surface temperature from NASA satellites — near-live data picture, not live video'
+                      : '🌎 NEAR-LIVE Earth photo from NASA satellites — about 10 minutes behind, Americas view, not live video'}
               </p>
               <p className="text-xs" style={{ color: '#a9bfd6' }}>
                 {centreLabel()} · {centreLat.toFixed(2)}°, {normLon(rotation).toFixed(2)}° · zoom {zoom.toFixed(1)}×
                 {' '}· {satLayer === 'esri' ? 'Esri, Maxar, Earthstar Geographics' : 'NASA GIBS'} · Ultra HD stays tap-only in World Earth
               </p>
               <div className="flex gap-1.5 flex-wrap" style={{ marginTop: 4 }}>
-                {([['esri', '🛰️ DATED SATELLITE'], ['gibs', '🌎 NEAR-LIVE NASA']] as const).map(([v, label]) => (
+                {([['esri', '🛰️ DATED SATELLITE'], ['gibs', '🌎 NEAR-LIVE NASA'], ['osm', '🏙️ STREETS'], ['sst', '🌊 OCEAN TEMP']] as const).map(([v, label]) => (
                   <button key={v} type="button" aria-pressed={satLayer === v}
                     onPointerDown={(ev) => ev.stopPropagation()}
                     onClick={() => setSatLayer(v)}
@@ -937,6 +1052,7 @@ export function OneMapCryptoGlobe({ onFreeRoam, onClose }: {
               <div className="flex gap-1.5 flex-wrap" style={{ marginTop: 4 }}>
                 {[
                   ['📡 LOAD LIVE MOVEMENT', () => { void loadMovement(); }],
+                  ['🌊 LIVE WATER (NOAA TIDE)', () => { void loadWater(); }],
                   ['🎮 FREE ROAM HERE', () => goPlace(false)],
                   ['🚁 DRONE HERE', () => goPlace(true)],
                   ['🗺️ MAPS — BACK TO GLOBE', () => { persistCentre(); setSatMode(false); }],
@@ -955,14 +1071,14 @@ export function OneMapCryptoGlobe({ onFreeRoam, onClose }: {
         )}
       </div>
 
-      <footer className="px-3 py-1.5 text-[11px] sm:text-xs shrink-0"
+      {!cleanMap && (<footer className="px-3 py-1.5 text-[11px] sm:text-xs shrink-0"
         style={{ color: 'var(--mti6-muted,#a9bfd6)', background: 'rgba(2,10,24,.92)' }}>
         Outer ★ chips are your 58 crypto + 19 stock work screens (tap to open; no lines; CRYPTO/STOCKS/BOTH filters).
         Exchange and currency places are DISCOVERED city-level public locations —
         not verified street addresses. Prices/rates show only from a wired keyless
         feed inside the zoom windows, else NO_DATA / NOT_CONNECTED. UNKNOWN is
         never shown as zero. Prepare-only — nothing here trades or moves money.
-      </footer>
+      </footer>)}
 
       {/* Zoom-up windows (lazy; PIN / FREE ROAM keep prior behaviour) */}
       {selected && (
