@@ -56,4 +56,6 @@ check('bot learning loop', read('src/bot-learning-data.ts').includes('Auto cut l
 check('circle cache button top bar', read('src/app-topbar.tsx').includes('<CacheCircleButton />') && read('src/CacheCircleButton.tsx').includes('cache-circle-button'));
 check('cache clear keeps saved data', read('src/CacheCircleButton.tsx').includes('saved PIN, settings and data stay untouched'));
 
+check('country sources registry', read('src/country-sources-data.ts').includes('LICENSED_BILLING_GATE') && read('src/worlds/TownCamerasPanel.tsx').includes('country-sources'));
+
 finish(report);

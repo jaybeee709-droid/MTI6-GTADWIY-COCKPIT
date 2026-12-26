@@ -18,6 +18,7 @@ import { STOCK_DERIVATIVES, derivKindLabel } from '../stock-derivatives-data';
 import { assetAvailability, availabilityStyle, coinAvailability } from '../asset-availability';
 import { SCREEN_OPS, TRADING_MODES, tradingModeCounts } from '../trading-modes-data';
 import { BOT_EARN_RULES, SCREEN_WAYS, screenWaysCounts } from '../screen-ways-data';
+import { BOT_EQUIP_FLOW, inventoryRows } from '../inventory-fill-data';
 import { COIN_CATALOG, COIN_CATEGORIES, coinCounts } from '../coin-catalog-data';
 import { fetchCoinMarket, fmtUsd, type CoinMarket } from '../coin-market-data';
 import { KEYLESS_LEG_NOTES, checkPhishingDomain, fetchCisaKev, fetchForex, fetchTreasuryRates, type LegResult } from '../keyless-data-legs';
@@ -178,6 +179,12 @@ export function MarketsWorld({ onFreeRoam }: { onFreeRoam?: () => void }) {
             </div>
           </div>))}
         {BOT_EARN_RULES.map((r) => <p key={r}>• {r}</p>)}
+        <h3>📦 Inventories filled — bots knowledgeable &amp; equipped</h3>
+        <p>Every inventory counted per category, never summed. Gaps named honest, DISCOVERED is not VERIFIED.</p>
+        {inventoryRows().map((r) => (
+          <p key={r.category}><strong>{r.category}: {r.count}</strong> — {r.detail}. Gap: {r.gap}.</p>))}
+        <h4>🤖 Bot equip flow — equip → verify → report → release</h4>
+        {BOT_EQUIP_FLOW.map((r) => <p key={r}>• {r}</p>)}
         <h3>🗂️ What each screen category does (58 screens)</h3>
         {SCREEN_OPS.map((r) => (
           <p key={r.group}><strong>{r.label}</strong> — {r.screens} screens · venues {r.venues.join(' · ')} · {r.operations}. {r.brightNote}</p>))}

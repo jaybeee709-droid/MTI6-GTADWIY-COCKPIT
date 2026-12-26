@@ -12,6 +12,7 @@ import type { CameraRecord } from './WorldGlobe-data';
 import { WORLD_FEED_PROVIDERS } from '../world-feeds-registry';
 import { loadOneMap, ONE_MAP_EVENT, saveOneMap, type OneMapState } from '../one-map';
 import { approachTick, bypass, type Approach } from '../town-approach';
+import { COUNTRY_SOURCE_LEGS, COUNTRY_SOURCE_QUEUE, countryCoverage, countrySourceCounts } from '../country-sources-data';
 
 const btn: React.CSSProperties = { minHeight: 56, borderRadius: 14, padding: '12px 16px', fontSize: 17, fontWeight: 700, border: '1px solid rgba(255,255,255,.25)', background: '#101820', color: '#fff', cursor: 'pointer', textAlign: 'left' };
 const card: React.CSSProperties = { border: '1px solid rgba(255,255,255,.16)', borderRadius: 18, padding: 16, background: '#0D1218' };
@@ -74,6 +75,35 @@ export function TownCamerasPanel() {
         pick the town and every catalogued live camera there pops up.
         {' '}{countries.length} countries · {towns.length} towns in catalog.
       </p>
+      <section aria-label="Per-country sources A to Z" data-testid="country-sources" style={{ marginBottom: 14 }}>
+        <h3 style={{ fontSize: 21 }}>🌐 Every country — map, satellite, live feeds, news, social sources</h3>
+        <p style={{ fontSize: 16 }}>
+          Mapping + satellite: YES, every country, free — OpenStreetMap streets, Esri dated satellite,
+          NASA GIBS/GOES near-live, Cesium Earth. Google Maps/Street View is licensed + billing, parked
+          under the no-card rule, never scraped. Live cameras, news and social vary by country —
+          counted below, gaps named, official embeds/APIs only.
+          Countries catalogued {countrySourceCounts().countries} · news {countrySourceCounts().news} ·
+          house portals {countrySourceCounts().portals} · directories {countrySourceCounts().directory} ·
+          currencies {countrySourceCounts().currency} · source legs {countrySourceCounts().legs}
+          ({countrySourceCounts().keylessLegs} keyless live).
+        </p>
+        {COUNTRY_SOURCE_LEGS.map((l) => (
+          <p key={l.category} style={{ fontSize: 15, opacity: l.gate === 'KEYLESS_LIVE' ? 1 : 0.78 }}>
+            <strong>{l.gate === 'KEYLESS_LIVE' ? '●' : '◐'} {l.category}</strong> [{l.gate}] — {l.providers}. {l.note}
+          </p>))}
+        <p style={{ fontSize: 15 }}><strong>Get-together queue:</strong> {COUNTRY_SOURCE_QUEUE.join(' · ')}</p>
+        <div style={{ ...grid, maxHeight: 300 }} role="list" aria-label="Country coverage A to Z">
+          {countryCoverage().map((c) => (
+            <button key={c.country} style={btn} onClick={() => setCountry(c.country)}>
+              {c.country}<br />
+              <small>
+                {c.news ? '📰 news ✓' : '📰 news gap'} · {c.portals ? '🏠 portals ✓' : '🏠 gap'} ·
+                {c.directory ? ' 📖 directory ✓' : ' 📖 gap'} · {c.currency ? '💱 currency ✓' : '💱 gap'}
+                <br />Gaps: {c.gaps.join('; ')}
+              </small>
+            </button>))}
+        </div>
+      </section>
       <nav aria-label="Breadcrumb" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
         <button style={btn} onClick={() => { setCountry(''); setState(''); setTown(null); }}>🌍 ALL COUNTRIES</button>
         {country && <button style={btn} onClick={() => { setState(''); setTown(null); }}>{country}</button>}
