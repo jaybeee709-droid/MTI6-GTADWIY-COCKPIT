@@ -26,6 +26,7 @@ import {
   type ProperConnectionVerdict,
 } from '../../proper-connection-census';
 import { DEX_CEX_FUNCTIONS, dexCexCounts } from '../../dex-cex-screen-functions';
+import { UniversalBotExpressionPanel } from './UniversalBotExpressionPanel';
 
 export const FUNCTION_HOOKS_STORAGE_KEY = 'mti6.function-hooks.v1';
 /** Hook toggles are local preferences; they affect no canonical state. */
@@ -304,6 +305,7 @@ export function FunctionHooksPanel() {
       </div>
       <ProperConnectionCensus />
       <DexCexScreenFunctions />
+      <UniversalBotExpressionPanel />
     </section>
   );
 }

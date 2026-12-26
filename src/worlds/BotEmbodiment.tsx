@@ -371,14 +371,17 @@ export const StarFigure: React.FC<{
 
 export const AngelFigure: React.FC<{
   angelId: string; size?: number; active?: boolean; speaking?: boolean; motion?: Motion;
-}> = ({ angelId, size = 130, active = false, speaking = false, motion = 'idle' }) => {
+  /* Same expression engine as STAR/Tribes. 'alert' must only be
+   * passed from a verified active alert record — never theme. */
+  expression?: BotExpression;
+}> = ({ angelId, size = 130, active = false, speaking = false, motion = 'idle', expression = 'idle' }) => {
   const look = ANGEL_LOOKS.find((a) => a.id === angelId) ?? ANGEL_LOOKS[0];
   const glow = look.glow; const lab = labLookFor(look.id);
   if (formOf(lab)) return <FormFigure name={look.name} size={size} lab={lab} motion={motion} />;
   const metal = `url(#metal-${look.id})`;
   return (
     <svg viewBox="0 0 200 220" width={size} height={size * 1.1} role="img"
-      aria-label={`${look.name} — robot Angel, dark glass shield, glowing chest core (realistic illustration)`}
+      aria-label={`${look.name} — robot Angel, dark glass shield, glowing chest core, ${expression} expression (realistic illustration)`}
       className={motionClass(motion, speaking)} style={labVars(lab) as React.CSSProperties}>
       <style>{STYLE}</style><Ground/>
       <defs>
@@ -441,6 +444,15 @@ export const AngelFigure: React.FC<{
         <path d="M105 53 q8 -5 15 1 q-8 5 -15 -1 Z" style={vf('--mti6-bot-angel-glow',glow)} className="mti6-core" />
         {C(87.5,53.5,1.8,'"#ffffff"')}{C(112.5,53.5,1.8,'"#ffffff"')}
       </g>
+      {/* expression brow: thinking/concerned slant, alert steep.
+          Red is never used here; alert glow stays identity colour
+          and the red law lives on globe/orb verified state. */}
+      {expression !== 'idle' && expression !== 'talking' && (
+        <g style={vs('--mti6-bot-angel-glow',glow)} strokeWidth={2.4} strokeLinecap="round" fill="none">
+          <path d={expression === 'alert' ? 'M79 45 L96 50' : expression === 'thinking' ? 'M79 47 L96 45' : 'M79 46 L96 48'} />
+          <path d={expression === 'alert' ? 'M121 45 L104 50' : expression === 'thinking' ? 'M121 47 L104 45' : 'M121 46 L104 48'} />
+        </g>
+      )}
       {/* nose sensor + mouth light (opens while speaking) */}
       <path d="M100 56 l-2.5 7 h5 Z" fill="none" style={vs('--mti6-bot-angel-glow',glow)} strokeWidth={1.6} opacity={0.9} />
       <ellipse className="mti6-mouth" cx="100" cy="69" rx="8" ry={speaking ? 3.6 : 1.6} style={vf('--mti6-bot-angel-glow',glow)} opacity={0.9} />
