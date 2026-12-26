@@ -42,10 +42,9 @@ No key values are in this document.
 
 ## Also queued (free-signup queue, src/free-signup-queue.ts)
 
-- Groq (AI) — free no card; server-side key (Netlify) if we take it.
-- OpenWeather — free plan only, NEVER One Call (card); rotate the exposed Dec 16 key if wired.
+- Groq + OpenWeather + Finnhub — already LIVE_VERIFIED Dec 18, keys in Netlify, do not re-get. OpenWeather: never One Call (card); rotate exposed Dec 16 key if wired.
 - DexPaprika (DEX data) — keyless works; free key for more, non-commercial.
-- Alpha Vantage + Finnhub (stocks) — verify stored Dec 18 keys first, no re-sign-up.
+- Alpha Vantage (stocks) — verify existing / env fix owed, no re-sign-up until measured.
 - SerpApi (search) — free 250/mo, hard stop, never auto-upgrade.
 - LI.FI (routing quotes) — VERIFY EXISTING, verification pending; quote-only, never execute.
 - Relay — keyless quotes already; optional key only for higher limits.
@@ -53,6 +52,9 @@ No key values are in this document.
 - Tailscale — personal free, owner devices only, join needs owner tap.
 - FRED (economic data) — email-only candidate from stocks lane, paste box owed.
 - Cesium ion — one Community account, token already pasted Dec 22; verify, no second account.
+- OpenSky (flights OAuth), Deutsche Bahn, National Rail Darwin, OpenCorporates, TomTom — free-key candidates, email-only gate at signup.
+- Space-Track (identity fields) + Travelpayouts (affiliate) + Socket (affiliate approval) — owner ruling before tap, may fail email-only.
+- Catalog tier: Copernicus, USGS Landsat, OpenCelliD, WiGLE, LocationIQ (verify existing, tokens revoked Dec 11), TTN, aprs.fi, Etherscan, Infura, Chainstack, state 511 family, MTA Bus Time, Singapore LTA, UK National Highways.
 - 511NY — application already submitted, DO NOT re-apply. NYC DOT cameras blocked (agreement).
 
 ## Skip / dead — do not sign up
