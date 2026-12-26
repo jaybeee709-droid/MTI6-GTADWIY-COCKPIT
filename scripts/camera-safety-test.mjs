@@ -45,6 +45,7 @@ check('officer view expiring owner-tap', core.includes('makeOfficerShare') && ca
 check('playback timeline', cam.includes('▶ PLAYBACK') && cam.includes('event timeline'));
 check('night guard + sensitivity settings', cam.includes('Night guard') && cam.includes('Alert sensitivity'));
 check('localStorage only, no IDB footage', core.includes('localStorage') && !core.includes('indexedDB'));
+check('credential URLs refused (secret wall)', cam.includes('u.username || u.password') && cam.includes('Never paste a camera password'));
 check('free roam mimic no identity', cam.includes('mimics general appearance only'));
 
 console.log(`camera-safety: ${pass}/${pass + fail}`);

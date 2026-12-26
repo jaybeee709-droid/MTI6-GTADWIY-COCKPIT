@@ -161,8 +161,16 @@ export function CameraSafetyWorld() {
     setEvents((prev) => { const n = [e, ...prev].slice(0, 300); saveCamEvents(n); return n; });
     if (e.kind !== 'manual') { setAlert(e); if (settings.sound) beep(); try { navigator.vibrate?.(300); } catch { /* optional */ } }
   };
+  const [formWarn, setFormWarn] = useState('');
   const addCam = () => {
     if (!form.name.trim()) return;
+    // Secret wall: never store a camera address carrying a password
+    // (localStorage rides the workspace backup export).
+    try {
+      const u = new URL(form.url.trim());
+      if (u.username || u.password) { setFormWarn('That address carries a password — not saved. Use an address without login details, or this device camera.'); return; }
+    } catch { if (form.url.trim()) { setFormWarn('That stream address does not look valid — check it and try again.'); return; } }
+    setFormWarn('');
     persistCams([...cams, { id: `cam-${Date.now()}`, name: form.name.trim(), kind: form.kind, place: form.place.trim(), source: form.source, url: form.url.trim(), armed: true, createdAt: Date.now() }]);
     setForm({ name: '', kind: 'room', place: '', source: 'device', url: '' });
   };
@@ -212,6 +220,8 @@ export function CameraSafetyWorld() {
           </div>
           {(form.source === 'hls' || form.source === 'jpeg') && (
             <input style={input} placeholder="Your camera stream address (https://…)" value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} aria-label="Stream address" inputMode="url" />)}
+          {formWarn && <p role="alert" style={{ fontSize: 17, color: '#FFC46B' }}>{formWarn}</p>}
+          <p style={{ opacity: .8, fontSize: 15 }}>Stream note: HLS plays where the browser supports it natively; plain-http home cameras may be blocked by the browser — then the camera honestly shows NOT_CONNECTED. Never paste a camera password here.</p>
           <button style={{ ...big, background: '#00B7FF', color: '#000' }} onClick={addCam}>ADD CAMERA</button>
         </div>
       </section>
