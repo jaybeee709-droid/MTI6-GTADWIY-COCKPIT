@@ -37,13 +37,15 @@ check('8 gateway seams derived', seams.length === 8 && M.FREE_API_GATEWAY_COUNT 
 check('exact provider set Groq/OpenWeather/DexPaprika/AlphaVantage/Finnhub/SerpApi/LI.FI/OpenAQ',
   ['Groq', 'OpenWeather', 'DexPaprika', 'Alpha Vantage', 'Finnhub', 'SerpApi', 'LI.FI', 'OpenAQ']
     .every((p) => byProvider[p]));
-check('all NOT_CONNECTED/UNMEASURED/UNVERIFIED/DISABLED',
-  seams.every((s) => s.state === 'NOT_CONNECTED' && s.healthState === 'UNMEASURED'
-    && s.verificationState === 'UNVERIFIED' && s.execution === 'DISABLED'));
-check('keys not yet: 6 KEY_NOT_YET + LI.FI/OpenAQ VERIFICATION_PENDING',
-  seams.filter((s) => s.keyState === 'KEY_NOT_YET').length === 6
-  && byProvider['LI.FI'].keyState === 'VERIFICATION_PENDING'
-  && byProvider.OpenAQ.keyState === 'VERIFICATION_PENDING');
+check('honest dated states: 3 LIVE_VERIFIED Dec 18, rest not promoted, DISABLED',
+  seams.filter((s) => s.state === 'LIVE_VERIFIED').length === 3
+  && seams.every((s) => s.execution === 'DISABLED'
+    && (s.state !== 'LIVE_VERIFIED'
+      || (s.healthState === 'MEASURED_OK' && s.verificationState === 'VERIFIED'
+        && s.measuredDate === '2026-12-18'))));
+check('key states Dec 26: 7 KEY_STORED + SerpApi KEY_NOT_YET (phone)',
+  seams.filter((s) => s.keyState === 'KEY_STORED').length === 7
+  && byProvider.SerpApi.keyState === 'KEY_NOT_YET');
 check('canonical MTI6_<PROVIDER>_API_KEY env names, unique',
   seams.every((s) => /^MTI6_[A-Z0-9_]+_API_KEY$/.test(s.envName))
   && new Set(seams.map((s) => s.envName)).size === 8
@@ -62,7 +64,7 @@ check('queue aliases recorded for reconciliation, none collides with canonical',
 check('quote/read only, execution never enabled, unconnected read is NO_DATA',
   seams.every((s) => ['QUOTE_ONLY', 'READ_ONLY'].includes(s.accessMode)
     && M.canExecuteGatewaySeam(s) === false
-    && M.gatewayReadState(s) === 'NO_DATA'));
+    && (s.state === 'LIVE_VERIFIED' || M.gatewayReadState(s) === 'NO_DATA')));
 check('DEX/routing/markets seams are QUOTE_ONLY',
   ['DexPaprika', 'Alpha Vantage', 'Finnhub', 'LI.FI']
     .every((p) => byProvider[p].accessMode === 'QUOTE_ONLY'));

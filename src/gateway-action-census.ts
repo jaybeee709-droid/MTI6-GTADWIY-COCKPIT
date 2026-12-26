@@ -3,10 +3,10 @@
  *
  * Manually verified against the code:
  *  - netlify/functions/mti6-proxy.mjs dispatcher allowlist +
- *    switch (84 actions, 45 families; the two lists agree),
+ *    switch (86 actions, 47 families; the two lists agree),
  *    its literal env reads, and each handler module it imports;
  *  - netlify/functions/mti6-proxy-guard.mjs ACTION_TIERS
- *    (80 tiered; the 4 memory.* actions are the untiered gap);
+ *    (82 tiered; the 4 memory.* actions are the untiered gap);
  *  - src/next-fn-gateway-probes.ts (14 probe definitions) and
  *    src/free-signup-queue.ts (14 signup items), cross-referenced
  *    below by id and DERIVED, never re-typed as state.
@@ -325,6 +325,18 @@ export const GATEWAY_ACTION_CENSUS: GatewayFamilyCensus[] = [
     keyEnvNames: ['MTI6_CESIUM_ION_TOKEN'],
     access: 'READ_ONLY', readOnly: true,
     extraSteps: ['Presence boolean only: the dispatcher discards the token value and the handler receives a boolean, so the token can never appear in a response. Presence is not connected; a dated measured ion load test is still required.'] }),
+  F({ family: 'edenai', actions: ['edenai.models'],
+    handler: 'mti6-proxy-newapis.mjs',
+    provider: 'Eden AI (model catalog observation; no inference)',
+    keyEnvNames: ['MTI6_EDENAI_API_KEY'],
+    access: 'READ_ONLY', readOnly: true,
+    extraSteps: ['Key stored in Netlify 2026-12-24, KEY_STORED not connection-tested. Catalog may answer keyless, so edenai.models never proves the key; no inference/credits, STAR routing needs its own ruling. DeepSeek models excluded.'] }),
+  F({ family: 'ollama', actions: ['ollama.models'],
+    handler: 'mti6-proxy-newapis.mjs',
+    provider: 'Ollama Cloud (model list observation; no inference)',
+    keyEnvNames: ['MTI6_OLLAMA_API_KEY'],
+    access: 'READ_ONLY', readOnly: true,
+    extraSteps: ['Key stored in Netlify 2026-12-24 (Danieljrich169 account), KEY_STORED not connection-tested. ollama.com/api/tags requires the Bearer key, so a dated measured 200 is the connection test. No inference/credits; DeepSeek models excluded.'] }),
   F({ family: 'memory',
     actions: ['memory.status', 'memory.save', 'memory.load', 'memory.clear'],
     handler: 'mti6-cloud-memory.mjs',

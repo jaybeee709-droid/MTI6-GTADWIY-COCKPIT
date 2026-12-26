@@ -182,8 +182,9 @@ export const API_FUNCTIONS: ApiFunction[] = [
    K('recreation-link', 'Recreation.gov link-out', 'official link', 'booking stays official')] },
  { id: 'ships', label: '🚢 Ships AIS', legs: [
    K('digitraffic-ais', 'Digitraffic AIS MQTT', 'keyless subscribe-only', 'probe-verified Dec 25'),
-   T('aisstream', 'AISStream', 'free key websocket', 'global AIS depth, no REST test leg',
-     'https://aisstream.io/'),
+   X('aisstream', 'AISStream', 'DEAD', 'shutting down Dec 31 2026, new keys disabled — DO NOT GET; Digitraffic AIS is the ship leg'),
+   K('digitraffic-marine-rest', 'Digitraffic Marine REST', 'keyless', 'AIS locations REST leg, same provider as MQTT',
+     'https://meri.digitraffic.fi/api/ais/v1/locations'),
    K('osm-ports', 'OSM ports/harbours', 'keyless tap-fetch', 'static geography')] },
  { id: 'translation', label: '🌐 Translation', legs: [
    K('libretranslate-selfhost', 'LibreTranslate self-host', 'unlimited once hosted', 'AGPL, needs host tap — honest gap'),
@@ -199,7 +200,9 @@ export const SIGNUP_ORDER = ['guardian', 'nasa', 'nyt', 'youtube',
   'mapricot', 'sparcero', 'openchargemap', 'nrel', 'geonames',
   'geoapify', 'twelvedata', 'coingecko', 'transitland', 'airlabs',
   'windy', 'eia', 'nps', 'ridb', 'opengeocoding', 'apisports',
-  'openaq', 'helius', 'alchemy', 'n2yo', 'aisstream', 'gnews', 'mediastack'];
+  'openaq', 'helius', 'alchemy', 'n2yo', 'gnews', 'mediastack',
+  'fred', 'usda-quickstats', 'census-acs', 'usajobs', 'courtlistener',
+  'congress', 'va-lighthouse'];
 export const SIGNUP_GATE =
   'EMAIL-ONLY OR STOP — if it asks card/ID, it is over';
 

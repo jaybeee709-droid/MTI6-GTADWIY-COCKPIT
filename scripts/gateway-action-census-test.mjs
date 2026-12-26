@@ -1,4 +1,4 @@
-/* Gateway action census: 84 dispatcher actions / 45 families pinned
+/* Gateway action census: 86 dispatcher actions / 47 families pinned
  * against the actual netlify/functions source, probe/signup records
  * accounted exactly once, env NAMES literal in code, no LIVE claim,
  * validator execution disabled. */
@@ -19,18 +19,18 @@ const proxy = readFileSync(`${root}netlify/functions/mti6-proxy.mjs`, 'utf8');
 const listed = [...proxy.match(/actions: \[(.*?)\]/s)[1].matchAll(/"([^"]+)"/g)].map((x) => x[1]);
 const cased = [...proxy.matchAll(/case "([^"]+)":/g)].map((x) => x[1]);
 const censusActions = census.flatMap((f) => f.actions);
-check('dispatcher allowlist = switch cases = 84 actions',
-  listed.length === 84 && cased.length === 84
+check('dispatcher allowlist = switch cases = 86 actions',
+  listed.length === 86 && cased.length === 86
   && listed.every((a) => cased.includes(a)));
 check('census actions exactly match dispatcher (no invented/missing)',
-  censusActions.length === 84
+  censusActions.length === 86
   && [...censusActions].sort().join() === [...listed].sort().join(),
   censusActions.filter((a) => !listed.includes(a)).join(','));
-check('45 families, counts derived agree',
-  m.GATEWAY_CENSUS_COUNTS.families === 45
-  && m.GATEWAY_CENSUS_COUNTS.actions === 84
+check('47 families, counts derived agree',
+  m.GATEWAY_CENSUS_COUNTS.families === 47
+  && m.GATEWAY_CENSUS_COUNTS.actions === 86
   && m.GATEWAY_CENSUS_COUNTS.keyedFamilies
-    + m.GATEWAY_CENSUS_COUNTS.keylessOrInternalFamilies === 45);
+    + m.GATEWAY_CENSUS_COUNTS.keylessOrInternalFamilies === 47);
 check('every action sits in its named family',
   census.every((f) => f.actions.every((a) => a.startsWith(`${f.family}.`))));
 
@@ -38,8 +38,8 @@ check('every action sits in its named family',
 const guard = readFileSync(`${root}netlify/functions/mti6-proxy-guard.mjs`, 'utf8');
 const tiered = [...guard.match(/ACTION_TIERS = \{(.*?)\n\};/s)[1]
   .matchAll(/"([^"]+)":/g)].map((x) => x[1]);
-check('guard tiers 80; untiered gap is exactly memory.*',
-  tiered.length === 80
+check('guard tiers 82; untiered gap is exactly memory.*',
+  tiered.length === 82
   && listed.filter((a) => !tiered.includes(a)).sort().join()
     === 'memory.clear,memory.load,memory.save,memory.status'
   && byFamily.get('memory').guardCoverage === 'UNTIERED_GAP'
@@ -63,9 +63,9 @@ check('handler modules named exist (or dispatcher-internal)',
 check('census validator clean (probe+signup accounted exactly once)',
   m.gatewayActionCensusProblems().length === 0,
   m.gatewayActionCensusProblems().join('; '));
-check('12 probe-defined families, 33 with no probe definition',
+check('12 probe-defined families, 35 with no probe definition',
   m.GATEWAY_CENSUS_COUNTS.probeDefinedFamilies === 12
-  && m.GATEWAY_CENSUS_COUNTS.noProbeFamilies === 33);
+  && m.GATEWAY_CENSUS_COUNTS.noProbeFamilies === 35);
 check('9 signup-queued families; 6 orphans with no invented action',
   m.GATEWAY_CENSUS_COUNTS.signupQueuedFamilies === 9
   && orphans.length === 6 && orphans.every((o) => o.actions.length === 0)

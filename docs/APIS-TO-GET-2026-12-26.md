@@ -8,7 +8,7 @@ chat, never in GitHub. Most keys live in the app box on your device; only
 server-required / all-devices keys go in Netlify — decided per key together.
 No key values are in this document.
 
-## Order — 27 paste boxes ready in the app
+## Order — 33 paste boxes ready in the app (AISStream removed Dec 26: DO NOT GET; FRED/USDA/Census/USAJobs/CourtListener/Congress/VA boxes added)
 
 | # | API | What it lights up / note | Official signup | Status |
 |---|-----|--------------------------|-----------------|--------|
@@ -50,7 +50,7 @@ No key values are in this document.
 - Relay — keyless quotes already; optional key only for higher limits.
 - Socket/Bungee — REQUEST ACCESS (affiliate approval); quote-only, server-side.
 - Tailscale — personal free, owner devices only, join needs owner tap.
-- FRED (economic data) — email-only candidate from stocks lane, paste box owed.
+- FRED (economic data) — email-only candidate, paste box added Dec 26.
 - Cesium ion — one Community account, token already pasted Dec 22; verify, no second account.
 - OpenSky (flights OAuth), Deutsche Bahn, National Rail Darwin, OpenCorporates, TomTom — free-key candidates, email-only gate at signup.
 - Space-Track (identity fields) + Travelpayouts (affiliate) + Socket (affiliate approval) — owner ruling before tap, may fail email-only.
@@ -83,7 +83,7 @@ cache), Helius, Alchemy (RPC keys server-side preferred), Groq/OpenWeather/
 Finnhub (already there). One home per key, not both. NREL either; app first.
 ## Resource-registry taps also queued
 FRED, USDA QuickStats, Census ACS, USAJobs, CourtListener, Congress.gov,
-VA Lighthouse — email-only gate at signup, paste boxes owed.
+VA Lighthouse — email-only gate at signup, paste boxes added Dec 26.
 ## Sitting checklist
 One API per sitting: Muse preps screen -> owner tap personal/terms/Register
 -> paste key in masked box -> TEST LIVE -> tick done+date -> next. If a

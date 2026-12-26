@@ -29,8 +29,8 @@ check('every master row covered exactly once',
 check('every census family + orphan covered exactly once',
   counts.censusFamiliesCovered === census.GATEWAY_ACTION_CENSUS.length
   && counts.orphansCovered === census.GATEWAY_CENSUS_ORPHANS.length);
-check('every gateway action covered exactly once (84)',
-  counts.gatewayActionsCovered === 84
+check('every gateway action covered exactly once (86)',
+  counts.gatewayActionsCovered === 86
   && counts.gatewayActionsCovered === census.GATEWAY_CENSUS_COUNTS.actions);
 check('counts derived sum to total',
   Object.values(counts.byStatus).reduce((a, b) => a + b, 0) === counts.total
@@ -64,12 +64,12 @@ check('recorded-live set is exactly the dated-record legs',
 check('every RECORDED_LIVE basis says not remeasured; none claims live',
   rows.filter((r) => r.status === 'RECORDED_LIVE')
     .every((r) => /not remeasured|unmeasured/i.test(r.statusBasis) && r.liveClaim === false));
-check('KEY_STORED set: Alpha Vantage, LI.FI, DexPaprika, Cesium, Guardian',
+check('KEY_STORED set: Alpha Vantage, LI.FI, DexPaprika, Cesium, Guardian, Mapbox, OpenAQ, Eden AI, Ollama',
   rows.filter((r) => r.status === 'KEY_STORED').map((r) => r.id).sort().join()
-  === 'gateway.alphavantage,gateway.cesium,gateway.dexpaprika,gateway.guardian,gateway.lifi',
+  === 'gateway.alphavantage,gateway.cesium,gateway.dexpaprika,gateway.edenai,gateway.guardian,gateway.lifi,gateway.mapbox,gateway.ollama,gateway.openaq',
   rows.filter((r) => r.status === 'KEY_STORED').map((r) => r.id).join(','));
-check('open items stay NOT_CONNECTED (SerpApi/OpenAQ/Coinbase/Uphold/Tailscale/Relay/browser)',
-  ['gateway.serpapi', 'gateway.openaq', 'gateway.coinbase', 'orphan.uphold',
+check('open items stay NOT_CONNECTED (SerpApi/Coinbase/Uphold/Tailscale/Relay/browser)',
+  ['gateway.serpapi', 'gateway.coinbase', 'orphan.uphold',
     'orphan.tailscale', 'gateway.relay', 'gateway.browser']
     .every((id) => byId.get(id)?.status === 'NOT_CONNECTED'));
 check('configured-untested legs named (star/onchain/osm/sovereign/memory)',

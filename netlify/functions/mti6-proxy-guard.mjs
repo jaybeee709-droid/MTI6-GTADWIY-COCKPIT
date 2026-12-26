@@ -34,6 +34,7 @@ export const ACTION_TIERS = {
   "mapbox.geocodeTemporary": "keyed", "nvidia.chat": "keyed",
   "flash.status": "status", "session.policy": "status", "oracle.freshness": "status",
   "guardian.search": "keyed", "cesium.status": "status",
+  "edenai.models": "keyed", "ollama.models": "keyed",
   "paper.arenaStatus": "status", "paper.arenaStart": "owner", "paper.arenaTick": "owner",
   "lifi.quote": "quote", "relay.quote": "quote", "solana.jupiterQuote": "quote",
   "alphavantage.quote": "keyed", "finnhub.quote": "keyed", "finnhub.wsSnapshot": "keyed", "openweather.current": "keyed",
@@ -98,6 +99,8 @@ export const PROVIDER_BUDGETS = {
   assemblyai:   { perDay: 16, reservePerDay: 4, perIpPerDay: 5, perMinute: 2, providerCap: null },
   mapbox:       { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 10, providerCap: null },
   nvidia:       { perDay: 50, reservePerDay: 0, perIpPerDay: 10, perMinute: 5, providerCap: null },
+  edenai:       { perDay: 50, reservePerDay: 0, perIpPerDay: 10, perMinute: 5, providerCap: null },
+  ollama:       { perDay: 50, reservePerDay: 0, perIpPerDay: 10, perMinute: 5, providerCap: null },
 };
 
 export const ACTION_PROVIDER = {
@@ -118,6 +121,7 @@ export const ACTION_PROVIDER = {
   "onchain.nativeBalance": "onchain", "solana.balance": "solana",
   "solana.tokenAccounts": "solana", "solana.networkStatus": "solana",
   "guardian.search": "guardian",
+  "edenai.models": "edenai", "ollama.models": "ollama",
   "assemblyai.transcribe": "assemblyai", "mapbox.geocodeTemporary": "mapbox",
   "nvidia.chat": "nvidia",
   // cesium.status / flash.status / session.policy: status tier,

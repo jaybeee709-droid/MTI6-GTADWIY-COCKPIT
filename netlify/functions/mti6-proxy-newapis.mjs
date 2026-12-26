@@ -642,3 +642,83 @@ export async function handleCesiumStatus(payload, tokenPresent) {
       : "No Cesium ion token is configured on the server yet (Netlify MTI6_CESIUM_ION_TOKEN). Status leg is wired; token placement is pending.",
   }, null, 200);
 }
+
+/* ------------- Eden AI + Ollama model catalogs (read only) ------------- */
+// Keys stored in Netlify 2026-12-24 (MTI6_EDENAI_API_KEY,
+// MTI6_OLLAMA_API_KEY) had no gateway leg until this census wire.
+// Catalog reads only: no inference call is made, so no credits are
+// spent and STAR routing is NOT authorized by these legs existing.
+// DeepSeek is revoked/excluded: any deepseek* model id returned by
+// an upstream catalog is filtered out, never listed or routed.
+
+const modelNames = (rows, fields) => rows.filter(isPlainObject)
+  .map((r) => fields.map((f) => str(r[f])).find(Boolean) ?? null)
+  .filter((n) => n !== null && !/deepseek/i.test(n));
+
+/** edenai.models — Eden AI v3 model catalog observation. The
+ *  catalog may answer without auth, so a 200 proves the catalog
+ *  answered, NOT that the stored key is valid: keyProven stays
+ *  false and the leg stays KEY_STORED until a dated measured
+ *  authenticated call. Key travels only in the Bearer header. */
+export async function handleEdenAiModels(payload, apiKey, fetchImpl) {
+  const v = validatePayload("edenai", "edenai.models", payload, ["limit"]);
+  if (v.error) return v.error;
+  const limit = payload.limit === undefined ? 20 : payload.limit;
+  if (!isIntInRange(limit, 1, 50)) {
+    return fail("edenai", "INVALID_REQUEST",
+      "limit must be an integer from 1 to 50.", 400);
+  }
+  if (!apiKey) return notConfigured("edenai", "MTI6_EDENAI_API_KEY", "Eden AI");
+  const result = await callJson("edenai", "https://api.edenai.run/v3/models", {
+    headers: { Accept: "application/json", Authorization: "Bearer " + apiKey },
+  }, fetchImpl, "Eden AI", "MTI6_EDENAI_API_KEY");
+  if (result.error) return result.error;
+  const rows = Array.isArray(result.data.data) ? result.data.data
+    : Array.isArray(result.data.models) ? result.data.models : null;
+  if (rows === null) {
+    return fail("edenai", "UPSTREAM_ERROR",
+      "Eden AI returned an unexpected catalog shape; no models are invented.", 502);
+  }
+  const names = modelNames(rows, ["id", "name", "model"]);
+  return envelope(true, "edenai", {
+    state: names.length > 0 ? "RESULTS" : "NO_DATA",
+    total: names.length,
+    models: names.slice(0, limit),
+    keyProven: false,
+    connection: "KEY_STORED_NOT_TESTED",
+    note: "Eden AI catalog observation only; no inference, no credits spent, STAR routing not authorized. Catalog may answer keyless, so this does not prove the stored key. DeepSeek models are excluded.",
+  }, null, 200);
+}
+
+/** ollama.models — Ollama Cloud model list (GET ollama.com/api/tags,
+ *  Bearer key). Unlike Eden, this endpoint requires the key, so a
+ *  measured 200 with model rows is connection evidence for the
+ *  stored key; until that dated probe runs the leg is KEY_STORED.
+ *  No inference call, no credits spent. */
+export async function handleOllamaModels(payload, apiKey, fetchImpl) {
+  const v = validatePayload("ollama", "ollama.models", payload, ["limit"]);
+  if (v.error) return v.error;
+  const limit = payload.limit === undefined ? 20 : payload.limit;
+  if (!isIntInRange(limit, 1, 50)) {
+    return fail("ollama", "INVALID_REQUEST",
+      "limit must be an integer from 1 to 50.", 400);
+  }
+  if (!apiKey) return notConfigured("ollama", "MTI6_OLLAMA_API_KEY", "Ollama");
+  const result = await callJson("ollama", "https://ollama.com/api/tags", {
+    headers: { Accept: "application/json", Authorization: "Bearer " + apiKey },
+  }, fetchImpl, "Ollama", "MTI6_OLLAMA_API_KEY");
+  if (result.error) return result.error;
+  if (!Array.isArray(result.data.models)) {
+    return fail("ollama", "UPSTREAM_ERROR",
+      "Ollama returned an unexpected model-list shape; no models are invented.", 502);
+  }
+  const names = modelNames(result.data.models, ["name", "model"]);
+  return envelope(true, "ollama", {
+    state: names.length > 0 ? "RESULTS" : "NO_DATA",
+    total: names.length,
+    models: names.slice(0, limit),
+    keyProven: names.length > 0,
+    connection: "KEY_STORED_NOT_TESTED",
+    note: "Ollama Cloud model-list observation only; no inference, no credits spent, STAR routing not authorized. A dated measured 200 here is the connection test for the stored key. DeepSeek models are excluded.",
+  }, null, 200);
+}

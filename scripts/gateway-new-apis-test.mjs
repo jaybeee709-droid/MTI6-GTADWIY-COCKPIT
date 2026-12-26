@@ -17,7 +17,7 @@ import { loadBundled, makeChecks } from './workforce-test-helpers.mjs';
 import {
   handleGroqChat, handleOpenWeatherCurrent, handleDexPaprikaToken,
   handleAlphaVantageQuote, handleFinnhubQuote, handleSerpApiSearch,
-  handleGuardianSearch, handleCesiumStatus, GROQ_MODELS,
+  handleGuardianSearch, handleCesiumStatus, handleEdenAiModels, handleOllamaModels, GROQ_MODELS,
 } from '../netlify/functions/mti6-proxy-newapis.mjs';
 
 const { check, report } = makeChecks('Gateway new APIs');
@@ -148,7 +148,7 @@ check('dexpaprika free host (never api-pro), key is entire Authorization value',
   && !JSON.stringify(dex.json).includes('test-key'));
 const dexNoData = await body(await handleDexPaprikaToken(
   { network: 'solana', tokenAddress: 'So11111111111111111111111111111111111111112' }, 'test-key',
-  jsonFetch({ id: 'x', chain: 'solana', summary: {} }, null)));
+  jsonFetch({ id: 'So11111111111111111111111111111111111111112', chain: 'solana', summary: {} }, null)));
 check('dexpaprika no price -> NO_DATA, price null never 0',
   dexNoData.status === 200 && dexNoData.json.data.state === 'NO_DATA' && dexNoData.json.data.priceUsd === null);
 
@@ -380,16 +380,41 @@ check('newapis module: no execution surface, no key logging, no One Call/pro hos
 
 /* --- client seams: wired but NOT_CONNECTED until tested --- */
 const S = await loadBundled('src/free-api-gateway-seams.ts', 'free-api-gateway-seams');
-check('all 8 seams gatewayWired yet NOT_CONNECTED/UNMEASURED/UNVERIFIED',
+check('all 8 seams gatewayWired, honest dated states, execution DISABLED',
   S.FREE_API_GATEWAY_SEAMS.length === 8
   && S.FREE_API_GATEWAY_SEAMS.every((s) => s.gatewayWired === true
-    && s.state === 'NOT_CONNECTED' && s.healthState === 'UNMEASURED'
-    && s.verificationState === 'UNVERIFIED' && s.execution === 'DISABLED'
-    && S.gatewayReadState(s) === 'NO_DATA'));
+    && s.execution === 'DISABLED'
+    && (s.state !== 'LIVE_VERIFIED'
+      || (s.healthState === 'MEASURED_OK' && s.verificationState === 'VERIFIED'
+        && s.measuredDate === '2026-12-18'))
+    && (s.state === 'LIVE_VERIFIED' || S.gatewayReadState(s) === 'NO_DATA')));
 check('seam gateway methods match dispatched gateway actions',
   S.FREE_API_GATEWAY_SEAMS.every((s) => proxy.includes(`"${s.gatewayMethod}"`)));
 check('duplicate-account seam not gateway-wired (suffixed env unread)',
   S.duplicateAccountSeam(S.FREE_API_GATEWAY_SEAMS[0], 'Danieljrich169@gmail.com', 'RICH169').gatewayWired === false);
 check('seam validator clean', S.freeApiGatewayProblems().length === 0);
+
+/* --- Eden AI / Ollama catalogs: stored keys, no inference --- */
+const edenNoKey = await body(await handleEdenAiModels({}, null, countingFetch));
+const ollamaNoKey = await body(await handleOllamaModels({}, null, countingFetch));
+check('edenai/ollama no key -> NOT_CONFIGURED naming env, nothing upstream',
+  edenNoKey.status === 503 && edenNoKey.json.error.message.includes('MTI6_EDENAI_API_KEY')
+  && ollamaNoKey.status === 503 && ollamaNoKey.json.error.message.includes('MTI6_OLLAMA_API_KEY'));
+const edenCap = {};
+const eden = await body(await handleEdenAiModels({ limit: 3 }, 'test-key',
+  jsonFetch({ data: [{ id: 'openai/gpt-x' }, { id: 'deepseek/deepseek-v3' }] }, edenCap)));
+check('edenai catalog read, Bearer header, excluded models filtered, key not proven',
+  eden.status === 200 && eden.json.data.models.join() === 'openai/gpt-x'
+  && eden.json.data.keyProven === false
+  && edenCap.init.headers.Authorization === 'Bearer test-key'
+  && !JSON.stringify(eden.json).includes('test-key'));
+const ollama = await body(await handleOllamaModels({}, 'test-key',
+  jsonFetch({ models: [{ name: 'gpt-oss:120b' }, { name: 'deepseek-v3.1:671b' }] }, null)));
+check('ollama model list read, excluded models filtered, key proven on rows',
+  ollama.status === 200 && ollama.json.data.models.join() === 'gpt-oss:120b'
+  && ollama.json.data.keyProven === true
+  && ollama.json.data.connection === 'KEY_STORED_NOT_TESTED');
+const ollamaBad = await body(await handleOllamaModels({ limit: 99 }, 'k', countingFetch));
+check('ollama bad limit refused before upstream', ollamaBad.status === 400);
 
 report();

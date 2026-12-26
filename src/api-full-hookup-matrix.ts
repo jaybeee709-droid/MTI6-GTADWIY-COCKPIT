@@ -10,8 +10,9 @@
  * and the next test that could move the status.
  *
  * Status precedence (newest record wins, conflicts named):
- *  1. Owner update 2026-12-24: DexPaprika, Cesium and Guardian
- *     keys are NOW STORED -> KEY_STORED (not connected, not
+ *  1. Owner update 2026-12-24: DexPaprika, Cesium, Guardian,
+ *     Mapbox, Eden AI, OpenAQ and Ollama keys are NOW STORED
+ *     -> KEY_STORED (not connected, not
  *     tested). This supersedes Cesium/Guardian NOT_CONNECTED
  *     in the master registry; DexPaprika was already KEY_STORED.
  *  2. Master registry / probe registry recorded states
@@ -133,7 +134,7 @@ const FAMILY_CLS: Record<string, Cls> = {
   relay: C('HTTPS', 'HTTPS REST via gateway (Relay quote observation)', 'None wired: handler answers NOT_CONFIGURED without the key', NC,
     'Not connected on record; keyless public tier exists but no keyless fallback is wired.',
     'Owner signup/key placement by env NAME, then dated relay.quote probe; quote only.'),
-  openaq: C('HTTPS', 'HTTPS REST via gateway', 'NO_DATA when unmeasured', NC,
+  openaq: C('HTTPS', 'HTTPS REST via gateway', 'NO_DATA when unmeasured', KEY,
     'Not connected on record; password reset / fresh free key still open.',
     'Fresh free key by owner flow, env NAME only, then dated openaq.locations probe.'),
   nasa: C('HTTPS', 'HTTPS REST via gateway (NASA FIRMS)', 'NO_DATA when unmeasured', REC, REC_BASIS,
@@ -177,7 +178,7 @@ const FAMILY_CLS: Record<string, Cls> = {
   assemblyai: C('HTTPS', 'HTTPS job submission via gateway (transcription)', 'NO_DATA; no local transcription claim', NC,
     'Not connected until the key NAME is placed and one genuine dated call succeeds; submits an upstream job, not a pure read.',
     'Place key by env NAME, then one owner-approved dated transcription job test.'),
-  mapbox: C('HTTPS', 'HTTPS temporary geocoding via gateway (public token)', 'OSM/geocode chain legs, then NO_DATA', NC,
+  mapbox: C('HTTPS', 'HTTPS temporary geocoding via gateway (public token)', 'OSM/geocode chain legs, then NO_DATA', KEY,
     'Not connected until env presence plus one genuine dated call; temporary/no-store only.',
     'Place public token by env NAME, then dated mapbox.geocodeTemporary probe.'),
   nvidia: C('HTTPS', 'HTTPS inference via gateway (prototype chat)', 'Local STAR fallback', NC,
@@ -204,6 +205,10 @@ const FAMILY_CLS: Record<string, Cls> = {
   cesium: C('HTTPS', 'HTTPS 3D tiles / ion token; gateway cesium.status presence-only', '2D World Map / OSM base; 3D NO_DATA until measured', KEY,
     'Owner update 2026-12-24: Cesium token stored; presence-only status, token never exposed, not connection-tested.',
     'Dated preview 3D tiles load test; presence alone never proves connection.'),
+  edenai: C('HTTPS', 'HTTPS model catalog via gateway (edenai.models, no inference)', 'Groq/Ollama catalog legs, then NO_DATA; STAR routing not authorized', KEY, KEY_BASIS,
+    'Catalog may answer keyless, so edenai.models never proves the key; dated authenticated call required before any connected claim.'),
+  ollama: C('HTTPS', 'HTTPS model list via gateway (ollama.models, no inference)', 'Groq/Eden catalog legs, then NO_DATA; STAR routing not authorized', KEY, KEY_BASIS,
+    'Dated ollama.models probe after redeploy; Bearer-required endpoint, measured model rows = connection evidence.'),
 };
 
 /* ---- classification per census orphan (no gateway action) ---- */
@@ -335,8 +340,8 @@ function buildMatrix(): ApiHookupRow[] {
 
 export const API_FULL_HOOKUP_MATRIX: ApiHookupRow[] = buildMatrix();
 
-/** The three owner-updated key-stored providers, pinned. */
-export const OWNER_KEY_STORED_2026_12_24 = ['DexPaprika', 'Cesium', 'Guardian'] as const;
+/** Owner-updated 2026-12-24 key-stored providers, pinned. */
+export const OWNER_KEY_STORED_2026_12_24 = ['DexPaprika', 'Cesium', 'Guardian', 'Mapbox', 'Eden AI', 'OpenAQ', 'Ollama'] as const;
 
 export function apiHookupCounts(rows: ApiHookupRow[] = API_FULL_HOOKUP_MATRIX) {
   const byStatus = Object.fromEntries(HOOKUP_STATUSES.map((s) => [s, 0])) as Record<HookupStatus, number>;

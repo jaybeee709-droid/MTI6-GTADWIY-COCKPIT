@@ -160,7 +160,7 @@ export const FREE_API_GATEWAY_SEAMS: FreeApiGatewaySeam[] = [
     LIVE_2026_12_18]),
   S(['gateway.dexpaprika', 'DexPaprika', 'dex-observation', 'dexpaprika.token',
     'DEX pool/token price and OHLCV observation; quote/read only, never swap or sign',
-    'QUOTE_ONLY', 'MTI6_DEXPAPRIKA_API_KEY', 'MTI6_DEXPAPRIKA_KEY', 'KEY_NOT_YET',
+    'QUOTE_ONLY', 'MTI6_DEXPAPRIKA_API_KEY', 'MTI6_DEXPAPRIKA_KEY', 'KEY_STORED',
     'Keyless 10k credits/30d 15/min; free key 100k/30d 30/min, no card, free data up to 60s old, 7-day OHLCV',
     'Free tiers non-commercial per terms; observation/personal only',
     ['DexScreener', 'GeckoTerminal', 'NO_DATA'],
@@ -168,7 +168,7 @@ export const FREE_API_GATEWAY_SEAMS: FreeApiGatewaySeam[] = [
     NOT_CONNECTED_2026_12_18]),
   S(['gateway.alphavantage', 'Alpha Vantage', 'markets', 'alphavantage.quote',
     'Stock/FX/crypto quote, time-series and indicator reads; observation only, never trade',
-    'QUOTE_ONLY', 'MTI6_ALPHAVANTAGE_API_KEY', 'MTI6_ALPHAVANTAGE_KEY', 'KEY_NOT_YET',
+    'QUOTE_ONLY', 'MTI6_ALPHAVANTAGE_API_KEY', 'MTI6_ALPHAVANTAGE_KEY', 'KEY_STORED',
     'Free key 25 requests/day most datasets, no card (scarce: cache and budget calls, never poll)',
     'Personal non-commercial by default',
     ['Finnhub (measured LIVE 2026-12-18)', 'NO_DATA'],
@@ -201,7 +201,7 @@ export const FREE_API_GATEWAY_SEAMS: FreeApiGatewaySeam[] = [
       verificationState: 'UNVERIFIED', measuredDate: '2026-12-18' }]),
   S(['gateway.openaq', 'OpenAQ', 'air-quality', 'openaq.locations',
     'Air-quality monitoring station locations and measurements reads, with upstream source attribution',
-    'READ_ONLY', 'MTI6_OPENAQ_API_KEY', 'MTI6_OPENAQ_KEY', 'VERIFICATION_PENDING',
+    'READ_ONLY', 'MTI6_OPENAQ_API_KEY', 'MTI6_OPENAQ_KEY', 'KEY_STORED',
     'Free key 60/min, 2000/hour; verification pending since Dec 13; measured NOT_CONNECTED 2026-12-18',
     'Attribution + upstream source licences',
     ['NO_DATA'],
@@ -295,6 +295,9 @@ export function freeApiGatewayProblems(
     }
     if (s.execution !== 'DISABLED') {
       p.push(`execution must stay DISABLED: ${s.id}`);
+    }
+    if (!['NOT_CONNECTED', 'CONFIGURED_UNTESTED', 'LIVE_VERIFIED'].includes(s.state)) {
+      p.push(`unknown seam state (never plain CONNECTED): ${s.id}`);
     }
     if (s.state === 'LIVE_VERIFIED'
       && (s.healthState !== 'MEASURED_OK'
