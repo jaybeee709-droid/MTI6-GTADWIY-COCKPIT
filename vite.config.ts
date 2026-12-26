@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
@@ -158,10 +159,34 @@ export default defineConfig({
         // precache; the files are still served online.
         globIgnores: [
           '**/walletconnect-provider.js',
-          '**/assets/world-*.js',
           'apple-touch-icon.png',
           'icons/icon-512.png',
           'icons/icon.svg',
+        ],
+        // White-screen fix (owner Dec 25 2026): the entry
+        // statically imports ~12 world-* group chunks (shared
+        // code), and index.html modulepreloads them — but the
+        // old globIgnore kept every world-* chunk out of the
+        // precache. After a deploy deleted the old hashes, a
+        // phone booting the precached old shell requested dead
+        // chunks, React never mounted, blank white page. Now
+        // the precache carries exactly the boot graph named in
+        // dist/index.html (entry + modulepreloads + CSS) plus
+        // shell assets; truly lazy world chunks stay
+        // runtime-cached CacheFirst as before.
+        manifestTransforms: [
+          (entries: any[]) => {
+            let boot = new Set<string>();
+            try {
+              const html = readFileSync('dist/index.html', 'utf8');
+              boot = new Set([...html.matchAll(/assets\/[^"']+\.(?:js|css)/g)].map((m) => m[0]));
+            } catch { /* fall back to shell-only precache */ }
+            return {
+              manifest: entries.filter((e) =>
+                !/^assets\/world-[^/]+\.js$/.test(e.url) || boot.has(e.url)),
+              warnings: [],
+            };
+          },
         ],
         runtimeCaching: [
           {
@@ -203,6 +228,9 @@ export default defineConfig({
         // Map + Wallet Strategy) took the bundle to 5.26 MB, past
         // the 5 MiB limit; raised to 6 MiB on the same reasoning.
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
+        // Drop precaches from older deploys on activate so a
+        // phone through many updates never mixes shells.
+        cleanupOutdatedCaches: true,
       },
     }),
   ],

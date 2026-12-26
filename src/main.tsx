@@ -50,14 +50,63 @@ class RootErrorBoundary extends React.Component<{ children: React.ReactNode; com
           <h1 style={{ fontSize: 28, margin: '0 0 12px' }}>MTI6 hit a display error</h1>
           <p style={{ fontSize: 18, lineHeight: 1.5, margin: '0 0 20px' }}>Your saved data on this device was not changed. Tap reload to restart the cockpit.</p>
           <button type="button" onClick={() => window.location.reload()}
-            style={{ minHeight: 64, minWidth: 220, fontSize: 20, fontWeight: 700, borderRadius: 16, border: '2px solid #00B7FF', background: '#101010', color: '#e6edf7' }}>
+            style={{ minHeight: 64, minWidth: 220, fontSize: 20, fontWeight: 700, borderRadius: 16, border: '2px solid #00B7FF', background: '#101010', color: '#e6edf7', display: 'block', margin: '0 auto 14px' }}>
             Reload MTI6
+          </button>
+          <button type="button" onClick={() => {
+            // Stale service-worker copy recovery; saved device
+            // data (localStorage/IndexedDB) is never touched.
+            const done = () => window.location.reload();
+            const jobs: Promise<unknown>[] = [];
+            try {
+              if ('serviceWorker' in navigator) jobs.push(navigator.serviceWorker.getRegistrations().then((rs) => Promise.all(rs.map((r) => r.unregister()))));
+              if (window.caches) jobs.push(caches.keys().then((ks) => Promise.all(ks.map((k) => caches.delete(k)))));
+            } catch { /* reload anyway */ }
+            Promise.all(jobs).then(done, done);
+            window.setTimeout(done, 4000);
+          }}
+            style={{ minHeight: 64, minWidth: 220, fontSize: 20, fontWeight: 700, borderRadius: 16, border: '2px solid #00B7FF', background: '#101010', color: '#e6edf7', display: 'block', margin: '0 auto' }}>
+            Clear old copy &amp; reload
           </button>
         </div>
       </main>
     );
   }
 }
+
+// Boot reached JS: cancel the index.html watchdog (it only fires
+// when the entry graph never evaluates — stale SW / dead chunk).
+try {
+  const w = window as unknown as { __mti6BootWatchdog?: number };
+  if (w.__mti6BootWatchdog) window.clearTimeout(w.__mti6BootWatchdog);
+} catch { /* watchdog is best-effort */ }
+
+// Stale-shell chunk failure (owner white screen Dec 25 2026): a
+// lazy chunk hash from an old deploy 404s after an update. Reload
+// once to pick up the fresh shell; sessionStorage guard stops loops.
+// New deploy took over this tab (autoUpdate SW claimed it): the
+// running page is the old build and its lazy chunk hashes may
+// already 404. Reload once into the fresh shell. First install
+// (no prior controller) never reloads.
+try {
+  if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+    let swReloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (swReloaded) return;
+      swReloaded = true;
+      window.location.reload();
+    });
+  }
+} catch { /* preloadError + watchdog still guard */ }
+
+window.addEventListener('vite:preloadError', (event) => {
+  try {
+    if (sessionStorage.getItem('mti6_chunk_reload') === '1') return;
+    sessionStorage.setItem('mti6_chunk_reload', '1');
+    event.preventDefault();
+    window.location.reload();
+  } catch { /* boundary fallback still shows */ }
+});
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

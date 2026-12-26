@@ -24,9 +24,24 @@
   [headers.values]
     Cache-Control = "no-cache"
 
-# Everything else (HTML, CSS, JS modules, icons) can be cached normally by
-# the browser/CDN — the service worker itself is what keeps the app's own
-# offline copy fresh, independent of HTTP caching.
+# White-screen fix (owner Dec 25 2026): the HTML shell must always
+# revalidate so a phone never boots an old shell pointing at chunk
+# hashes a newer deploy deleted; hashed assets are immutable.
+[[headers]]
+  for = "/"
+  [headers.values]
+    Cache-Control = "no-cache, must-revalidate"
+
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "no-cache, must-revalidate"
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
 [[headers]]
   for = "/*"
   [headers.values]

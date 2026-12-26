@@ -11,14 +11,80 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="GTADWIY Cockpit" />
+  <!-- White-screen guard (owner Dec 25 2026): the shell paints
+       dark with a loading note before any JS arrives, so a stale
+       service-worker shell or a dead chunk hash can never present
+       as a blank white page. Eye Comfort day keeps its cream. -->
+  <style>
+    html, body { margin: 0; min-height: 100%; background: #050505; color: #e6edf7; }
+    #mti6-boot { min-height: 100dvh; display: grid; place-items: center; text-align: center;
+      padding: 24px; font-family: system-ui, sans-serif; }
+    #mti6-boot h1 { font-size: 30px; margin: 0 0 12px; }
+    #mti6-boot p { font-size: 19px; line-height: 1.5; margin: 0 0 20px; }
+    #mti6-boot button { min-height: 68px; min-width: 240px; font-size: 21px; font-weight: 700;
+      border-radius: 16px; border: 2px solid #00B7FF; background: #101010; color: #e6edf7;
+      display: block; margin: 0 auto 14px; padding: 12px 20px; }
+  </style>
+  <script>
+    try {
+      var ec = window.localStorage.getItem('mti6_eye_comfort_v1');
+      var hr = new Date().getHours();
+      if (ec === 'day' || (ec === 'auto' && hr >= 7 && hr < 19)) {
+        document.documentElement.style.background = '#FFF8EC';
+        document.documentElement.style.color = '#1E242B';
+      }
+    } catch (e) { /* dark default stands */ }
+  </script>
 
   <link rel="icon" href="./icons/icon-192.png" type="image/png" />
   <link rel="icon" href="./icons/icon-192.png" type="image/png" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
 </head>
 <body>
-  <div id="root"></div>
+  <div id="root">
+    <div id="mti6-boot" role="status">
+      <div>
+        <h1>MTI6</h1>
+        <p>Loading your cockpit…</p>
+      </div>
+    </div>
+  </div>
   <noscript>This app needs JavaScript enabled to run.</noscript>
+  <script>
+    // Boot watchdog: if React has not replaced the loading note
+    // within 15s, the entry graph failed (stale cache / dead
+    // chunk). Offer one-tap recovery instead of a stuck screen.
+    // Saved device data (localStorage/IndexedDB) is never touched.
+    window.__mti6BootWatchdog = window.setTimeout(function () {
+      var boot = document.getElementById('mti6-boot');
+      if (!boot) return;
+      boot.innerHTML =
+        '<div><h1>MTI6 needs a fresh start</h1>' +
+        '<p>The cockpit did not finish loading — usually an old saved copy after an update. ' +
+        'Your saved data on this device is safe.</p>' +
+        '<button type="button" id="mti6-boot-reload">Reload MTI6</button>' +
+        '<button type="button" id="mti6-boot-clear">Clear old copy &amp; reload</button></div>';
+      document.getElementById('mti6-boot-reload').onclick = function () { window.location.reload(); };
+      document.getElementById('mti6-boot-clear').onclick = function () {
+        var done = function () { window.location.reload(); };
+        var jobs = [];
+        try {
+          if ('serviceWorker' in navigator) {
+            jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) {
+              return Promise.all(rs.map(function (r) { return r.unregister(); }));
+            }));
+          }
+          if (window.caches) {
+            jobs.push(caches.keys().then(function (ks) {
+              return Promise.all(ks.map(function (k) { return caches.delete(k); }));
+            }));
+          }
+        } catch (e) { /* fall through to reload */ }
+        Promise.all(jobs).then(done, done);
+        window.setTimeout(done, 4000);
+      };
+    }, 15000);
+  </script>
   <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>
