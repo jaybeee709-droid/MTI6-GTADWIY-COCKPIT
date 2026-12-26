@@ -9,7 +9,13 @@
  * zooms, double-tap zooms a step and at the top step enters
  * Free-Roam. Honesty: exchange/currency places are DISCOVERED
  * city-level; prices/rates live only inside the zoom windows from
- * wired keyless feeds, else NO_DATA — never invented here. */
+ * wired keyless feeds, else NO_DATA — never invented here.
+ * Owner Dec 25 19:16/19:20: the 58 past crypto WORK screens sit
+ * around the globe too, on the OUTER side of everything (outside
+ * the exchange orbit), NO lines to the globe (exchanges keep
+ * theirs), in their original familiar chip look with just a
+ * little futuristic glow. Tap one -> that work screen zooms up
+ * (WorkspaceDetail, lazy). Phone: top/bottom scrollable arcs. */
 import React, {
   Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState,
 } from 'react';
@@ -18,9 +24,13 @@ import {
   nextZoomStep, saveOneMap, type ExchangePlace,
 } from '../one-map';
 import { COUNTRY_CURRENCIES, type CountryCurrency } from '../country-currencies';
+import { CRYPTO_WORKSPACES } from '../crypto-workspaces-data';
+import { categoryForWorkspace } from '../crypto-categories';
 
 const ExchangeZoomWindow = lazy(() => import('./ExchangeZoomWindow'));
 const CountryZoomWindow = lazy(() => import('./CountryZoomWindow'));
+const WorkspaceDetail = lazy(() => import('../screens/CryptoWorkspaces-detail')
+  .then((m) => ({ default: m.WorkspaceDetail })));
 
 const normLon = (lon: number): number => ((lon + 540) % 360) - 180;
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
@@ -89,6 +99,40 @@ function orbitAnchors(
   return out;
 }
 
+/* Outer perimeter anchors for the 58 work-screen chips (desktop):
+ * equal spacing around a rounded-rect frame OUTSIDE the exchange
+ * orbit ellipse (its corners are empty), starting top-centre.
+ * No lines connect these to the globe. */
+function perimeterAnchors(w: number, h: number, n: number): Array<{ x: number; y: number }> {
+  const mx = 42; const my = 27;
+  const x0 = mx; const x1 = Math.max(mx + 1, w - mx);
+  const y0 = my; const y1 = Math.max(my + 1, h - my);
+  const segs = [
+    { from: { x: w / 2, y: y0 }, to: { x: x1, y: y0 } },
+    { from: { x: x1, y: y0 }, to: { x: x1, y: y1 } },
+    { from: { x: x1, y: y1 }, to: { x: x0, y: y1 } },
+    { from: { x: x0, y: y1 }, to: { x: x0, y: y0 } },
+    { from: { x: x0, y: y0 }, to: { x: w / 2, y: y0 } },
+  ].map((sg) => ({ ...sg, len: Math.hypot(sg.to.x - sg.from.x, sg.to.y - sg.from.y) }));
+  const total = segs.reduce((a, sg) => a + sg.len, 0) || 1;
+  const out: Array<{ x: number; y: number }> = [];
+  for (let i = 0; i < n; i += 1) {
+    let d = ((i + 0.5) / n) * total;
+    for (const sg of segs) {
+      if (d <= sg.len || sg === segs[segs.length - 1]) {
+        const f = sg.len > 0 ? clamp(d / sg.len, 0, 1) : 0;
+        out.push({
+          x: sg.from.x + (sg.to.x - sg.from.x) * f,
+          y: sg.from.y + (sg.to.y - sg.from.y) * f,
+        });
+        break;
+      }
+      d -= sg.len;
+    }
+  }
+  return out;
+}
+
 type Layer = 'exchanges' | 'currencies' | 'both';
 
 export function OneMapCryptoGlobe({ onFreeRoam, onClose }: {
@@ -101,6 +145,7 @@ export function OneMapCryptoGlobe({ onFreeRoam, onClose }: {
   const [zoom, setZoom] = useState(clamp(initial.zoom || 1, 1, 6.5));
   const [selected, setSelected] = useState<ExchangePlace | null>(null);
   const [selectedCountry, setSelectedCountry] = useState<CountryCurrency | null>(null);
+  const [selectedWork, setSelectedWork] = useState<string | null>(null);
   const [layer, setLayer] = useState<Layer>('both');
   const [size, setSize] = useState({ w: 960, h: 640 });
 
@@ -121,7 +166,11 @@ export function OneMapCryptoGlobe({ onFreeRoam, onClose }: {
   const cx = size.w / 2;
   const cy = size.h / 2;
   const ringRx = Math.max(60, size.w / 2 - chipHalfW - 3);
-  const ringRy = Math.max(60, size.h / 2 - chipHalfH - 5);
+  /* Phone: work-screen arcs scroll along top/bottom outside
+   * everything, so the exchange ring insets vertically; the
+   * globe is width-limited on phone and stays super big. */
+  const workRailH = phone ? 56 : 0;
+  const ringRy = Math.max(60, size.h / 2 - chipHalfH - 5 - workRailH);
   /* R0: ~0.44 of the smaller stage side, but never so big that a
    * ring toggle's inner edge crosses the globe rim. */
   const R0 = Math.max(70, Math.min(
@@ -171,13 +220,13 @@ export function OneMapCryptoGlobe({ onFreeRoam, onClose }: {
    * under Eye Comfort, and under prefers-reduced-motion. */
   useEffect(() => {
     const id = window.setInterval(() => {
-      if (drag.current || selected || selectedCountry) return;
+      if (drag.current || selected || selectedCountry || selectedWork) return;
       if (document.documentElement.hasAttribute('data-eye-comfort')) return;
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       setRotation((r) => normLon(r + 0.35));
     }, 60);
     return () => window.clearInterval(id);
-  }, [selected, selectedCountry]);
+  }, [selected, selectedCountry, selectedWork]);
 
   const centreLabel = useCallback((): string => {
     const { rotation: lon, centreLat: lat } = stateRef.current;
@@ -342,6 +391,49 @@ export function OneMapCryptoGlobe({ onFreeRoam, onClose }: {
     );
   };
 
+  /* Crypto work-screen chip: original CryptoGlobe58 look (dark
+   * pill, category-accent border, mono, star, short title) with
+   * just a little futuristic glow on the edge. NO line to globe. */
+  const workAnchors = useMemo(
+    () => perimeterAnchors(size.w, size.h, CRYPTO_WORKSPACES.length),
+    [size.w, size.h],
+  );
+  const workChip = (w: (typeof CRYPTO_WORKSPACES)[number], style: React.CSSProperties) => {
+    const cat = categoryForWorkspace(w.id);
+    const accent = cat?.accent ?? '#00B7FF';
+    const active = selectedWork === w.id;
+    return (
+      <button key={w.id} type="button" data-work-screen={w.id}
+        onPointerDown={(ev) => ev.stopPropagation()}
+        onClick={(ev) => { ev.stopPropagation(); setSelectedWork(w.id); }}
+        aria-label={`${w.title} crypto work screen${cat ? `, ${cat.label}` : ''}`}
+        title={`${w.title}${cat ? ` — ${cat.label}` : ''}`}
+        style={{
+          minWidth: 44, minHeight: 44, padding: 0, background: 'transparent',
+          border: 'none', cursor: 'pointer', flex: '0 0 auto',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          ...style,
+        }}>
+        <span style={{
+          display: 'block', maxWidth: phone ? 92 : 78, padding: '3px 7px',
+          borderRadius: 999, textAlign: 'center', lineHeight: 1.15,
+          fontFamily: 'ui-monospace, monospace', fontSize: phone ? 9.5 : 8.5,
+          fontWeight: 700, color: active ? '#050505' : 'var(--mti6-text,#fff)',
+          background: active
+            ? 'linear-gradient(135deg,#8B5CFF,#00B7FF)'
+            : 'linear-gradient(160deg, rgba(16,24,44,.94), rgba(5,5,5,.92))',
+          border: `1px solid ${accent}`,
+          boxShadow: `0 0 7px ${accent}66, inset 0 0 6px ${accent}33`,
+          backdropFilter: 'blur(3px)',
+        }}>
+          <span style={{ color: active ? '#050505' : accent }}>★</span>{' '}
+          {w.title.replace(/ Center| Command Center/g, '')}
+        </span>
+      </button>
+    );
+  };
+  const selWork = CRYPTO_WORKSPACES.find((w) => w.id === selectedWork) ?? null;
+
   const layerBtn = (value: Layer, label: string) => (
     <button key={value} type="button" aria-pressed={layer === value}
       onClick={() => setLayer(value)}
@@ -394,7 +486,7 @@ export function OneMapCryptoGlobe({ onFreeRoam, onClose }: {
             color: 'var(--mti6-muted,#a9bfd6)', flex: '1 1 120px', minWidth: 0,
           }}>
             Drag to spin · double-tap zooms (top step → Free-Roam) · tap a ring
-            name or a currency · centre {centreLat.toFixed(1)}°,{' '}
+            name, a currency, or an outer ★ work screen · centre {centreLat.toFixed(1)}°,{' '}
             {normLon(rotation).toFixed(1)}° · zoom {zoom.toFixed(1)}×
           </p>
           <div className="flex gap-1.5 shrink-0" role="group" aria-label="Globe layer">
@@ -461,7 +553,7 @@ export function OneMapCryptoGlobe({ onFreeRoam, onClose }: {
         {/* Lines: globe surface point -> stationary orbit toggle
             (visible side only; clickable) */}
         {showExchanges && (
-          <svg className="absolute inset-0 w-full h-full"
+          <svg data-testid="exchange-lines" className="absolute inset-0 w-full h-full"
             style={{ pointerEvents: 'none', zIndex: 10, opacity: ringOpacity }}
             viewBox={`0 0 ${size.w} ${size.h}`} preserveAspectRatio="none" aria-hidden={false}>
             {ordered.map((e) => {
@@ -547,18 +639,55 @@ export function OneMapCryptoGlobe({ onFreeRoam, onClose }: {
           </div>
         )}
 
-        {/* Big zoom buttons in the empty corners (+ top, − bottom) */}
+        {/* 58 crypto WORK screens on the OUTER side of everything,
+            stationary while the globe spins, NO lines to the globe.
+            Desktop: perimeter frame around the exchange orbit.
+            Phone: scrollable arcs along the top and bottom. */}
+        <div data-testid="work-screen-toggles" className="absolute inset-0"
+          style={{ pointerEvents: 'none', zIndex: 25 }}
+          aria-label="Crypto work screens around the globe">
+          {phone ? (
+            <>
+              {[0, 1].map((half) => (
+                <div key={half}
+                  className="absolute inset-x-0 flex items-center gap-1 px-1"
+                  style={{
+                    [half === 0 ? 'top' : 'bottom']: 2, height: workRailH - 4,
+                    overflowX: 'auto', overflowY: 'hidden', pointerEvents: 'auto',
+                    scrollbarWidth: 'thin', WebkitOverflowScrolling: 'touch',
+                  } as React.CSSProperties}
+                  aria-label={half === 0
+                    ? 'Crypto work screens, first half, scroll sideways'
+                    : 'Crypto work screens, second half, scroll sideways'}>
+                  {CRYPTO_WORKSPACES
+                    .slice(half * 29, half * 29 + 29)
+                    .map((w) => workChip(w, {}))}
+                </div>
+              ))}
+            </>
+          ) : (
+            CRYPTO_WORKSPACES.map((w, i) => {
+              const a = workAnchors[i] ?? { x: cx, y: 27 };
+              return workChip(w, {
+                position: 'absolute', left: a.x, top: a.y,
+                transform: 'translate(-50%,-50%)', pointerEvents: 'auto',
+              });
+            })
+          )}
+        </div>
+
+        {/* Big zoom buttons, right-middle clear of the outer frame */}
         <button type="button" onClick={zoomInStep} aria-label="Zoom in"
           className="absolute rounded-full border font-black text-3xl"
           style={{
-            right: 10, top: 10, zIndex: 30, minWidth: 56, minHeight: 56,
+            right: 8, top: 'calc(50% - 62px)', zIndex: 30, minWidth: 56, minHeight: 56,
             background: 'rgba(4,18,38,.92)', borderColor: '#00CFFF',
             color: 'var(--mti6-text,#fff)',
           }}>+</button>
         <button type="button" onClick={zoomOutStep} aria-label="Zoom out"
           className="absolute rounded-full border font-black text-3xl"
           style={{
-            right: 10, bottom: 10, zIndex: 30, minWidth: 56, minHeight: 56,
+            right: 8, top: 'calc(50% + 6px)', zIndex: 30, minWidth: 56, minHeight: 56,
             background: 'rgba(4,18,38,.92)', borderColor: 'rgba(0,207,255,.6)',
             color: 'var(--mti6-text,#fff)',
           }}>−</button>
@@ -566,6 +695,7 @@ export function OneMapCryptoGlobe({ onFreeRoam, onClose }: {
 
       <footer className="px-3 py-1.5 text-[11px] sm:text-xs shrink-0"
         style={{ color: 'var(--mti6-muted,#a9bfd6)', background: 'rgba(2,10,24,.92)' }}>
+        Outer ★ chips are your 58 crypto work screens (tap to open; no lines).
         Exchange and currency places are DISCOVERED city-level public locations —
         not verified street addresses. Prices/rates show only from a wired keyless
         feed inside the zoom windows, else NO_DATA / NOT_CONNECTED. UNKNOWN is
@@ -602,6 +732,49 @@ export function OneMapCryptoGlobe({ onFreeRoam, onClose }: {
             onClose={() => setSelectedCountry(null)}
           />
         </Suspense>
+      )}
+      {selWork && (
+        <div className="fixed inset-0 z-[96] flex items-center justify-center p-2 sm:p-4"
+          style={{ background: 'rgba(0,0,0,.72)' }}
+          role="dialog" aria-modal="true" aria-label={`${selWork.title} work screen`}
+          onClick={(e) => { if (e.target === e.currentTarget) setSelectedWork(null); }}>
+          <div className="flex w-full max-w-5xl flex-col overflow-hidden"
+            style={{
+              maxHeight: '92dvh', borderRadius: 16, background: '#0b0b0b',
+              border: '1px solid rgba(139,92,255,.6)',
+              boxShadow: '0 0 60px rgba(139,92,255,.35)',
+              color: 'var(--mti6-text,#fff)',
+            }}>
+            <div className="flex items-center gap-2 p-2.5"
+              style={{ borderBottom: '1px solid rgba(255,255,255,.12)' }}>
+              <span style={{
+                fontFamily: 'ui-monospace, monospace', fontSize: 13, fontWeight: 800,
+              }}>
+                ★ {selWork.title}
+              </span>
+              <span style={{
+                fontFamily: 'ui-monospace, monospace', fontSize: 10,
+                color: 'var(--mti6-muted,#a9bfd6)',
+              }}>
+                {categoryForWorkspace(selWork.id)?.label ?? ''} · CRYPTO WORK SCREEN
+              </span>
+              <button type="button" onClick={() => setSelectedWork(null)}
+                aria-label={`Close ${selWork.title}`}
+                className="ml-auto rounded-xl border font-black text-2xl"
+                style={{
+                  minWidth: 56, minHeight: 56, borderColor: 'rgba(139,92,255,.6)',
+                  background: 'rgba(4,18,38,.9)', color: 'var(--mti6-text,#fff)',
+                }}>✕</button>
+            </div>
+            <div className="overflow-y-auto p-3">
+              <Suspense fallback={<p role="status" style={{ fontSize: 20, fontWeight: 800 }}>⏳ Loading {selWork.title}…</p>}>
+                <WorkspaceDetail id={selWork.id}
+                  onBack={() => setSelectedWork(null)}
+                  onOpen={(id) => setSelectedWork(id)} />
+              </Suspense>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
