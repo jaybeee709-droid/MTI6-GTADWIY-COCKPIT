@@ -1020,7 +1020,7 @@ export function OneMapCryptoGlobe({ onFreeRoam, onClose, onFixedTime }: {
                     ? '🏙️ Streets map — © OpenStreetMap contributors, dated map data'
                     : satLayer === 'sst'
                       ? '🌊 Ocean surface temperature from NASA satellites — near-live data picture, not live video'
-                      : '🌎 NEAR-LIVE Earth photo from NASA satellites — about 10 minutes behind, Americas view, not live video'}
+                      : '🌎 NEAR-LIVE Earth photo from NASA satellites — a new picture every 10 minutes, about 40 minutes behind, Americas view, not live video'}
               </p>
               <p className="text-xs" style={{ color: '#a9bfd6' }}>
                 {centreLabel()} · {centreLat.toFixed(2)}°, {normLon(rotation).toFixed(2)}° · zoom {zoom.toFixed(1)}×
