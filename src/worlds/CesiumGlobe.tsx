@@ -1,6 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {loadEarth} from '../ultra-hd-earth';
-import {ANIMAL_COUNT,GLOBE_BOTS,NPC_COUNT,VEHICLE_COUNT,fetchWeatherSky,mountCesium,WEATHER_SKY_NOT_CONNECTED_LABEL,type GlobeHandle,type WeatherSkyPaintPlan} from '../cesium-viewer';
+import {ANIMAL_COUNT,GLOBE_BOTS,NPC_COUNT,SIM_AIRCRAFT_COUNT,SIM_BOAT_COUNT,VEHICLE_COUNT,SHIP_LIVE_LABEL,fetchWeatherSky,mountCesium,WEATHER_SKY_NOT_CONNECTED_LABEL,type GlobeHandle,type LiveAircraftRecord,type WeatherSkyPaintPlan} from '../cesium-viewer';
 import {loadIonToken,fetchServerIonToken} from '../ion-token';
 import {getSessionToken} from '../identity/session';
 import {QUALITY_MODES,loadQMode,saveQMode} from '../cesium-yahawah';
@@ -28,6 +28,7 @@ export const CesiumGlobe:React.FC<{surface:string;autoOpen?:boolean;height?:numb
  const [tok,setTok]=useState(loadIonToken),[cmd,setCmd]=useState(''),[chat,setChat]=useState(false),[live,setLive]=useState(false);
  const [failed,setFailed]=useState(false);
  const [sky,setSky]=useState(WEATHER_SKY_NOT_CONNECTED_LABEL);
+ const [vehicles,setVehicles]=useState('🚗✈️🚢 vehicle models SIM · live planes tap · live boats NOT_CONNECTED');
  const skyPlan=useRef<WeatherSkyPaintPlan|null>(null);
  const [msg,setMsg]=useState(autoOpen?'Loading free Earth…':'NOT_CONNECTED — tap OPEN (free)');
  /* Non-explicit autoOpen application: free tier only, no token.
@@ -106,6 +107,48 @@ export const CesiumGlobe:React.FC<{surface:string;autoOpen?:boolean;height?:numb
   if(r.plan&&!g.current)await open();
   if(g.current&&(r.plan||hadPaint)){const applied=g.current.setWeatherSky(r.plan);
    if(r.plan)setSky(`${r.label} · painted: ${applied.join('+')||'none'}`);}};
+ /* Live planes: ONE tap = ONE flights.nearby gateway query
+  * (adsb.lol keyless, no polling). Real positions paint as
+  * realistic aircraft models with per-record LIVE/DELAYED/
+  * STALE/NO_DATA truth from measured seen-age; errors show
+  * none, 429 is a hard stop message. */
+ const livePlanes=async()=>{const s=loadEarth();
+  setVehicles('✈️ reading adsb.lol…');
+  try{
+   const res=await fetch('/api/mti6',{method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({action:'flights.nearby',
+     payload:{lat:s.lat,lon:s.lng,dist:25}})});
+   const env=await res.json().catch(()=>null) as
+    {ok?:boolean;data?:{aircraft?:unknown[]};
+     error?:{code?:string}}|null;
+   if(!env||!env.ok){const code=env?.error?.code??'UPSTREAM_ERROR';
+    setVehicles(code==='RATE_LIMITED'
+     ?'✈️ RATE_LIMITED — wait, tap again later; none shown'
+     :`✈️ ERROR (${code}) — none shown`);return;}
+   const records:LiveAircraftRecord[]=[];
+   for(const raw of env.data?.aircraft??[]){
+    if(!raw||typeof raw!=='object')continue;
+    const a=raw as Record<string,unknown>;
+    if(typeof a.lat!=='number'||typeof a.lon!=='number'
+     ||typeof a.hex!=='string')continue;
+    records.push({hex:a.hex,
+     callsign:typeof a.callsign==='string'?a.callsign:'UNKNOWN',
+     lat:a.lat,lon:a.lon,
+     altFt:a.alt==='ground'?'ground'
+      :typeof a.alt==='number'?a.alt:null,
+     speedKt:typeof a.speed==='number'?a.speed:null,
+     headingDeg:typeof a.heading==='number'?a.heading:null,
+     seenAgeSec:typeof a.seenAgeSec==='number'?a.seenAgeSec:null,
+     type:typeof a.type==='string'?a.type:null,
+     reg:typeof a.reg==='string'?a.reg:null});}
+   if(!g.current)await open();
+   setVehicles(g.current?g.current.setLiveAircraft(records)
+    :'✈️ Earth NOT_CONNECTED — aircraft not painted, NO_DATA');
+  }catch{setVehicles('✈️ ERROR (NETWORK) — none shown');}};
+ /* Boats: no AIS gateway leg exists yet — say so plainly, show
+  * zero fake live boats. SIM boats in scene stay labelled SIM. */
+ const boats=()=>{setVehicles(SHIP_LIVE_LABEL);};
  const runCmd=(raw:string)=>{const q=raw.toLowerCase();setCmd('');
   for(const t of['CINEMATIC_8K','ULTRA_HD','AUTO','CLEAR','HD'])
    if(q.includes(t==='CINEMATIC_8K'?'cinematic':t==='ULTRA_HD'?'ultra':t.toLowerCase())||(t==='CINEMATIC_8K'&&q.includes('8k')))return pickTier(t);
@@ -143,6 +186,8 @@ export const CesiumGlobe:React.FC<{surface:string;autoOpen?:boolean;height?:numb
    <button aria-pressed={bots} style={chip(bots)} onClick={()=>{setBots(!bots);g.current?.setBots(!bots);}}>🤖 BOTS {bots?'ON':'OFF'}</button>
    <button aria-pressed={anim} style={chip(anim)} onClick={()=>{setAnim(!anim);g.current?.setAnimation(!anim);}}>🎬 ANIM {anim?'ON':'OFF'}</button>
    <button style={{...chip(false),minHeight:64,fontSize:17}} onClick={weatherSky}>🌦 WEATHER SKY</button>
+   <button style={{...chip(false),minHeight:64,fontSize:17}} onClick={livePlanes}>✈️ LIVE PLANES</button>
+   <button style={{...chip(false),minHeight:64,fontSize:17}} onClick={boats}>🚢 BOATS</button>
   </div>
   <RealityBubblePanel onPick={(p)=>void pickBubble(p)}
    onSize={(scale,profile)=>{/* Slider: live resize only —
@@ -150,8 +195,9 @@ export const CesiumGlobe:React.FC<{surface:string;autoOpen?:boolean;height?:numb
     if(g.current){const plan=g.current.applyBubble(profile,bubbleSurface());
      setMsg(`💠 Bubble ${Math.round(scale*100)}% · ${plan.label}`);}
     else setMsg(`💠 Bubble size ${Math.round(scale*100)}% saved — tap OPEN 3D GLOBE`);}}/>
-  <div aria-live="polite" style={{fontSize:15}}>{msg} · {GLOBE_BOTS.length} bots · {NPC_COUNT} people SIM · {ANIMAL_COUNT} animals SIM · {VEHICLE_COUNT} vehicles SIM · sky/water local · NASA GIBS · © OpenStreetMap</div>
+  <div aria-live="polite" style={{fontSize:15}}>{msg} · {GLOBE_BOTS.length} bots · {NPC_COUNT} people SIM · {ANIMAL_COUNT} animals SIM · {VEHICLE_COUNT} road + {SIM_AIRCRAFT_COUNT} air + {SIM_BOAT_COUNT} water vehicle models SIM · sky/water local · NASA GIBS · © OpenStreetMap</div>
   <div aria-live="polite" style={{fontSize:15}}>{sky}</div>
+  <div aria-live="polite" style={{fontSize:15}}>{vehicles}</div>
   {/* STAR oval pill, side, lights when live: 💬 text · 🎤 voice */}
   <div style={{position:'absolute',right:10,top:'42%',display:'grid',gap:6,justifyItems:'center',
    background:'#8B5CFF',borderRadius:999,padding:'14px 10px',fontWeight:800,

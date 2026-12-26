@@ -10,8 +10,10 @@
  * - PEOPLE and ANIMALS in the scene are LOCAL SIMULATION, labelled
  *   SIM — never real people or real animals tracked live. Real-face
  *   avatar APIs and wildlife data are candidates, NOT_CONNECTED.
- * - SOCKETS (WebSocket) are only for live moving things later
- *   (ships/planes) — candidate, not connected, never claimed.
+ * - LIVE PLANES ride HTTPS (adsb.lol gateway, tap query) as
+ *   realistic aircraft models with measured-age truth. Live
+ *   BOATS are NOT_CONNECTED (no AIS leg; AISStream DEAD).
+ *   SOCKETS (WebSocket) stay candidate for pushed streams.
  * - WIRELESS is Daniel's device only (GPS/compass position, owner
  *   tap) — it places YOU, it does not paint the world.
  * - RPC is crypto-chain reading. It does NOT make maps look real
@@ -132,9 +134,9 @@ export const REALISM_PROVIDERS:RealismProvider[]=[
   attribution:'Provider named at signup; none connected',
   tapOnly:true,datedNotLive:true,simulated:false}),
  P({id:'vehicles-sim',element:'VEHICLES',rank:2,
-  provider:'Simulated vehicles circling in Cesium scene',
+  provider:'Simulated realistic vehicle models in Cesium scene (car/truck/bus/boat/ship/plane/helicopter parts, true-metre dims, LOD)',
   transport:'LOCAL_SIM',state:'WIRED_LOCAL_SIM',
-  truth:'SIMULATED traffic dots so roads feel alive — never real cars, never tracking. Parked cars in Google mesh are dated photo texture.',
+  truth:'SIMULATED vehicle models so roads/water/sky feel alive — never real cars, boats or planes, never tracking. Parked cars in Google mesh are dated photo texture. Live traffic NOT_CONNECTED.',
   fallback:'No moving vehicles',attribution:'MTI6 local simulation',
   tapOnly:false,datedNotLive:true,simulated:true}),
  P({id:'panoramax-street',element:'STREET_LEVEL',rank:1,
@@ -156,11 +158,17 @@ export const REALISM_PROVIDERS:RealismProvider[]=[
   truth:'Wireless device sensors place YOU and your heading in Free-Roam/Drone, owner tap + permission only; they do not paint buildings/water/sky.',
   fallback:'Saved One Map pin',attribution:'Device sensors, permission-gated',
   tapOnly:true,datedNotLive:true,simulated:false}),
- P({id:'live-moving-sockets',element:'LIVE_MOVING',rank:1,
-  provider:'Live ships/planes streams (AIS/ADS-B class)',
+ P({id:'live-aircraft-adsb',element:'LIVE_MOVING',rank:1,
+  provider:'adsb.lol aircraft via gateway flights.nearby (keyless HTTPS, tap query)',
+  transport:'HTTPS_API',state:'RECORDED_LIVE_PAINTED_ON_TAP',
+  truth:'Real aircraft positions painted as realistic plane models on tap only, no polling. Per-record LIVE/DELAYED/STALE/NO_DATA from measured seen-age; dead-reckoned position labelled ESTIMATED. Route never invented (not in ADS-B).',
+  fallback:'SIM plane models, labelled SIM',
+  attribution:'adsb.lol',tapOnly:true,datedNotLive:true,simulated:false}),
+ P({id:'live-moving-sockets',element:'LIVE_MOVING',rank:2,
+  provider:'Live ships AIS / pushed streams (WebSocket class)',
   transport:'WEBSOCKET_LIVE',state:'CANDIDATE_NOT_CONNECTED',
-  truth:'This is where SOCKETS belong: live moving things pushed over WebSocket. Candidate only — AISStream is DEAD (shuts down 2026-12-31, do not get); nothing connected, no live ship/plane claimed.',
-  fallback:'Simulated vehicles/birds, labelled SIM',
+  truth:'Live boats NOT_CONNECTED — no AIS gateway leg yet. Candidate Digitraffic AIS (keyless, Finland/Baltic). AISStream is DEAD (shuts down 2026-12-31, do not get); no live ship claimed, zero fake boats shown.',
+  fallback:'SIM boat/ship models, labelled SIM',
   attribution:'Provider named at signup; none connected',
   tapOnly:true,datedNotLive:true,simulated:false}),
  P({id:'rpc-not-scenery',element:'LIVE_MOVING',rank:9,

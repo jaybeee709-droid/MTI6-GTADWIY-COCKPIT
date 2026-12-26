@@ -39,11 +39,18 @@ export {fetchWeatherSky,planWeatherSky,WEATHER_SKY_NOT_CONNECTED_LABEL,type Weat
 export {TILE_SECTIONS,planTileSections} from './world-tile-sections';
 import {paintAmbientTiles,type AmbientPaintHandle} from './ambient-tile-renderer';
 export {planAmbientTiles,AMBIENT_SIMULATED_LABEL} from './ambient-tile-renderer';
+import {paintVehicleModels,planLiveAircraft,planLiveShips,planSimVehicles,
+ type LiveAircraftRecord,type LiveShipRecord,type VehiclePaintHandle}
+ from './vehicle-realistic-models';
+export {SHIP_LIVE_LABEL,VEHICLE_MODELS,planLiveAircraft,planSimVehicles,
+ type LiveAircraftRecord,type LiveShipRecord} from './vehicle-realistic-models';
 export const GLOBE_BOTS=['STAR',...CANONICAL_TRIBE,...APPROVED_ANGELS];
 export const NPC_COUNT=24; /* simulated life, never real people */
 export const ANIMAL_COUNT=20; /* 12 birds + 8 critters, SIM only,
  * never a real animal claimed there (freeroam-drone-realism.ts) */
-export const VEHICLE_COUNT=8; /* simulated traffic, never real cars */
+export const VEHICLE_COUNT=8; /* SIM road models, never real cars */
+export const SIM_AIRCRAFT_COUNT=3; /* 2 planes + 1 helicopter, SIM */
+export const SIM_BOAT_COUNT=5; /* 4 boats + 1 ship, SIM; live AIS NOT_CONNECTED */
 export interface GlobeHandle{destroy:()=>void;flyTo:(lat:number,lng:number,altKm:number)=>void;
  setTier:(id:string,token:string,scaleOverride?:number)=>Promise<string>;setBots:(on:boolean)=>void;setAnimation:(on:boolean)=>void;
  setWeatherSky:(plan:WeatherSkyPaintPlan|null)=>string[];
@@ -51,7 +58,13 @@ export interface GlobeHandle{destroy:()=>void;flyTo:(lat:number,lng:number,altKm
  applyBubble:(profile:BubbleProfile,surface:BubbleSurface)=>BubblePlan;
  /* Ambient tile renderer: SIMULATED grass/bugs/birds/animals/people
   * points, tier-capped, altitude-banded; null tier = off. */
- setAmbientTiles:(tier:GraphicsTier|null,mode:'MAP'|'DRONE'|'FREE_ROAM')=>string[];}
+ setAmbientTiles:(tier:GraphicsTier|null,mode:'MAP'|'DRONE'|'FREE_ROAM')=>string[];
+ /* Realistic vehicle models: SIM showcase always labelled SIM;
+  * live aircraft only from caller-fetched flights.nearby records
+  * (tap query, no polling here); live ships ready for an AIS leg
+  * that does not exist yet — empty records = honest NOT_CONNECTED. */
+ setLiveAircraft:(records:LiveAircraftRecord[])=>string;
+ setLiveShips:(records:LiveShipRecord[])=>string;}
 export async function mountCesium(el:HTMLElement,lat:number,lng:number):Promise<GlobeHandle>{
  const C=await loadCesium();
  const mk=(l:typeof FREE_LAYERS[number])=>new C.ImageryLayer(new C.UrlTemplateImageryProvider(
@@ -85,6 +98,24 @@ export async function mountCesium(el:HTMLElement,lat:number,lng:number):Promise<
    tier:ambientCfg.tier,mode:ambientCfg.mode,googleLoaded:googleOn});
   ambient.setShow(botsOn);
   return[...ambient.applied,ambient.label];};
+ /* Vehicle models (vehicle-realistic-models.ts): composite 3D
+  * car/truck/bus/boat/ship/plane/helicopter parts, SIM labelled.
+  * Live aircraft paint only from fetched ADS-B records. */
+ let simVehicles:VehiclePaintHandle|null=null;
+ let livePlanes:VehiclePaintHandle|null=null;
+ let liveShips:VehiclePaintHandle|null=null;
+ const simAnchors:{id:string;ring:number;alt:number;speed:number}[]=[];
+ const applySimVehicles=()=>{simVehicles?.clear();simAnchors.length=0;
+  const plan=planSimVehicles({lat:anchor.lat,lng:anchor.lng,
+   tier:'HIGH',cameraAltM:viewer.camera.positionCartographic.height});
+  simVehicles=paintVehicleModels(C,viewer,plan.instances,plan.label);
+  plan.instances.forEach((inst,idx)=>{simAnchors.push({id:inst.id,
+   ring:Math.hypot(inst.lat-anchor.lat,inst.lng-anchor.lng),
+   alt:inst.altM,speed:inst.kind==='plane'?0.045
+    :inst.kind==='helicopter'?0.03:inst.kind==='boat'
+    ||inst.kind==='ship'?0.012:0.03});
+   void idx;});
+  simVehicles.setShow(botsOn);};
  const renderMode=()=>{viewer.scene.requestRenderMode=!googleOn&&!(animOn&&botsOn);};
  /* Reality Bubble: adaptive focus — SSE/scale/cache/preload follow
   * camera height + measured fps. One tileset, one SSE: the plan
@@ -131,11 +162,10 @@ export async function mountCesium(el:HTMLElement,lat:number,lng:number):Promise<
    life.push(viewer.entities.add({show:botsOn,position:C.Cartesian3.fromDegrees(ln+Math.cos(a)*r,la+Math.sin(a)*r,alt),
     point:{pixelSize:bird?8:10,color:bird?C.Color.WHITE:C.Color.ORANGE,outlineColor:C.Color.BLACK,outlineWidth:1,disableDepthTestDistance:1e7},
     label:{text:bird?'🐦 SIM':'🦌 SIM',font:'11px sans-serif',fillColor:C.Color.WHITE,outlineColor:C.Color.BLACK,outlineWidth:2,style:C.LabelStyle.FILL_AND_OUTLINE,pixelOffset:new C.Cartesian2(0,-14),disableDepthTestDistance:1e7}}));}
-  for(let i=0;i<VEHICLE_COUNT;i++){const a=i/VEHICLE_COUNT*6.283;
-   lifeAnchors.push({la,ln,alt:20,kind:'vehicle',r:0.008});
-   life.push(viewer.entities.add({show:botsOn,position:C.Cartesian3.fromDegrees(ln+Math.cos(a)*0.008,la+Math.sin(a)*0.008,20),
-    point:{pixelSize:11,color:C.Color.YELLOW,outlineColor:C.Color.BLACK,outlineWidth:1,disableDepthTestDistance:1e7},
-    label:{text:'🚗 SIM',font:'11px sans-serif',fillColor:C.Color.WHITE,outlineColor:C.Color.BLACK,outlineWidth:2,style:C.LabelStyle.FILL_AND_OUTLINE,pixelOffset:new C.Cartesian2(0,-14),disableDepthTestDistance:1e7}}));}};
+  /* 🚗 SIM road models + 🚢 SIM boats + ✈️ SIM planes: composite
+   * realistic parts (vehicle-realistic-models.ts), labelled SIM,
+   * never real traffic/boats/aircraft. */
+  applySimVehicles();};
  const flyTo=(la:number,ln:number,altKm:number)=>{place(la,ln);
   viewer.camera.flyTo({destination:C.Cartesian3.fromDegrees(ln,la,Math.max(altKm,2)*1000),duration:1.6});};
  flyTo(lat,lng,9000);
@@ -156,6 +186,10 @@ export async function mountCesium(el:HTMLElement,lat:number,lng:number):Promise<
     b.position=C.Cartesian3.fromDegrees(a.ln+Math.cos(ang)*a.r,a.la+Math.sin(ang)*a.r,
      a.alt+(a.kind==='bird'?Math.sin(t*0.7+i)*18:0));}});
   ambient?.update(t); /* bug flutter / bird drift, SIMULATED */
+  if(simVehicles)simAnchors.forEach((a,i)=>{const ang=t*a.speed+i*2.399963;
+   simVehicles!.updateInstance(a.id,
+    anchor.lat+Math.sin(ang)*a.ring,anchor.lng+Math.cos(ang)*a.ring,
+    a.alt,((ang*180/Math.PI)+90)%360);});
   bots.forEach((b,i)=>{const a=anchors[i];if(!a)return;
    if(a.npc){const st=strollAt(i,t);
     b.position=C.Cartesian3.fromDegrees(a.ln+st.dLng,a.la+st.dLat,a.alt+st.bob);}
@@ -163,19 +197,30 @@ export async function mountCesium(el:HTMLElement,lat:number,lng:number):Promise<
  viewer.scene.preUpdate.addEventListener(tick);
  viewer.camera.moveEnd.addEventListener(()=>{const c=viewer.camera.positionCartographic;
   saveEarth({...loadEarth(),lat:C.Math.toDegrees(c.latitude),lng:C.Math.toDegrees(c.longitude),altKm:c.height/1000});
-  if(ambientCfg)applyAmbient(); /* altitude bands: bugs<120m, grass<300m */});
+  if(ambientCfg)applyAmbient(); /* altitude bands: bugs<120m, grass<300m */
+  applySimVehicles(); /* vehicle LOD follows camera height */});
  return{applyBubble:(profile,surface)=>{const plan=planBubble({profile,surface,
    sizeScale:loadBubblePrefs().sizeScale,
    altitudeM:viewer.camera.positionCartographic.height,fps:fpsSeen});
   bubble={profile,surface,plan};frames=0;adaptAt=performance.now();
   applyPlan(plan);return plan;},
   sectionPlan:(tier,mode)=>planTileSections({altitudeM:viewer.camera.positionCartographic.height,tier,mode,googleLoaded:googleOn,online:navigator.onLine}),
-  destroy:()=>{ambient?.clear();ambient=null;ambientCfg=null;skyPaint?.clear();skyPaint=null;skyPlan=null;try{viewer.scene.preUpdate.removeEventListener(tick);}catch{/*noop*/}
+  destroy:()=>{simVehicles?.clear();simVehicles=null;livePlanes?.clear();livePlanes=null;liveShips?.clear();liveShips=null;ambient?.clear();ambient=null;ambientCfg=null;skyPaint?.clear();skyPaint=null;skyPlan=null;try{viewer.scene.preUpdate.removeEventListener(tick);}catch{/*noop*/}
    try{viewer.destroy();}catch{/*noop*/}},flyTo,
-  setBots:(on)=>{botsOn=on;bots.forEach(b=>b.show=on);life.forEach(b=>b.show=on);ambient?.setShow(on);renderMode();},
+  setBots:(on)=>{botsOn=on;bots.forEach(b=>b.show=on);life.forEach(b=>b.show=on);ambient?.setShow(on);simVehicles?.setShow(on);renderMode();},
   setAnimation:(on)=>{animOn=on;renderMode();},
   setWeatherSky:(plan)=>{skyPlan=plan;return applySky();},
   setAmbientTiles:(tier,mode)=>{ambientCfg=tier?{tier,mode}:null;return applyAmbient();},
+  setLiveAircraft:(records)=>{livePlanes?.clear();
+   const plan=planLiveAircraft(records,{tier:'HIGH',
+    cameraAltM:viewer.camera.positionCartographic.height});
+   livePlanes=paintVehicleModels(C,viewer,plan.instances,plan.label);
+   return plan.label;},
+  setLiveShips:(records)=>{liveShips?.clear();
+   const plan=planLiveShips(records,{tier:'HIGH',
+    cameraAltM:viewer.camera.positionCartographic.height});
+   liveShips=paintVehicleModels(C,viewer,plan.instances,plan.label);
+   return plan.label;},
   setTier:async(id,token,scaleOverride)=>{const q=loadQuota();
    const altKm=viewer.camera.positionCartographic.height/1000;
    const m=resolveQMode(id==='3D'?'CLEAR':id,altKm,q,!!token),sse=m.sse;
