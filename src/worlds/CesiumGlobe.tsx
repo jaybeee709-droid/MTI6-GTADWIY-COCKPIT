@@ -7,6 +7,8 @@ import {QUALITY_MODES,loadQMode,saveQMode} from '../cesium-yahawah';
 import {IonTokenField} from '../IonTokenField';
 import {MapQualitySelector} from './MapQualitySelector';
 import {effectiveQuality,loadMapQualityPrefs,mapQualityById} from '../map-quality-modes';
+import {RealityBubblePanel} from './RealityBubblePanel';
+import {builtinProfile,type BubbleProfile,type BubbleSurface} from '../reality-bubble';
 /* One CesiumJS Earth every map surface: 3D/HD/Ultra, STAR team +
  * simulated NPCs, free layers, ion owner tap, STAR pill commands.
  * autoOpen (owner Dec 25: "menus/panels but no map"): entry surfaces
@@ -71,18 +73,37 @@ export const CesiumGlobe:React.FC<{surface:string;autoOpen?:boolean;height?:numb
     ?'Stored Cesium token is preview-only — HD free here'
     :'Stored Cesium token unavailable — HD free, paste box below still works');}
   await applyTier(t,tk);};
+ /* Reality Bubble tap = explicit quality tap: photoreal inner
+  * bubble via the same quota-guarded ULTRA path (stored preview
+  * token fetched, never re-pasted), then adaptive bubble plan on
+  * top. No token/quota -> honest HD free, bubble still adapts. */
+ const bubbleSurface=():BubbleSurface=>/drone/i.test(surface)?'DRONE'
+  :/roam|gtadwiy|game/i.test(surface)?'FREE_ROAM'
+  :/crypto/i.test(surface)?'CRYPTO_WORLD'
+  :/earn/i.test(surface)?'EARNINGS_WORLD'
+  :/globe/i.test(surface)?'WORLD_GLOBE':'WORLD_MAP';
+ const pickBubble=async(profile:BubbleProfile)=>{explicit.current=true;
+  if(!g.current){setMsg(`💠 ${profile.name} saved — tap OPEN 3D GLOBE, bubble ready`);return;}
+  let tk=tok.trim();
+  if(!tk){const r=await fetchServerIonToken(getSessionToken());
+   if(r.state==='OK'){tk=r.token;setTok(tk);}}
+  setTier('ULTRA_HD');saveQMode('ULTRA_HD');
+  await applyTier('ULTRA_HD',tk);
+  const plan=g.current.applyBubble(profile,bubbleSurface());
+  setMsg(`💠 ${plan.label} — max detail around you, adaptive 3D beyond`);};
  useEffect(()=>{if(autoOpen&&!autoStarted.current){autoStarted.current=true;void open();}},
   // eslint-disable-next-line react-hooks/exhaustive-deps
   []);
  const runCmd=(raw:string)=>{const q=raw.toLowerCase();setCmd('');
   for(const t of['CINEMATIC_8K','ULTRA_HD','AUTO','CLEAR','HD'])
    if(q.includes(t==='CINEMATIC_8K'?'cinematic':t==='ULTRA_HD'?'ultra':t.toLowerCase())||(t==='CINEMATIC_8K'&&q.includes('8k')))return pickTier(t);
+  if(q.includes('bubble')||q.includes('reality')){void pickBubble(builtinProfile('reality-bubble'));return;}
   if(q.includes('bot')){const v=!q.includes('off');setBots(v);g.current?.setBots(v);setMsg(`⭐ bots ${v?'ON':'OFF'}`);return;}
   if(q.includes('anim')||q.includes('wave')||q.includes('walk')){const v=!q.includes('off');setAnim(v);g.current?.setAnimation(v);setMsg(`⭐ animation ${v?'ON — bots bob, people stroll':'OFF'}`);return;}
   const P:Record<string,[number,number]>={bronx:[40.84,-73.86],miami:[25.76,-80.19],dallas:[32.78,-96.8],london:[51.51,-0.13],tokyo:[35.68,139.65]};
   const hit=Object.keys(P).find(k=>q.includes(k));
   if(hit){g.current?.flyTo(P[hit][0],P[hit][1],60);setMsg(`⭐ flying ${hit}`);return;}
-  setMsg('⭐ try: auto · clear · hd · ultra · cinematic 8k · bots off · anim off · fly Miami');};
+  setMsg('⭐ try: bubble · auto · clear · hd · ultra · cinematic 8k · bots off · fly Miami');};
  const voice=()=>{const R=(window as any).SpeechRecognition||(window as any).webkitSpeechRecognition;
   if(!R){setMsg('⭐ voice NO_DATA — tap 💬 type');setChat(true);return;}
   const r=new R();setLive(true);setMsg('⭐ listening…');
@@ -110,6 +131,7 @@ export const CesiumGlobe:React.FC<{surface:string;autoOpen?:boolean;height?:numb
    <button aria-pressed={bots} style={chip(bots)} onClick={()=>{setBots(!bots);g.current?.setBots(!bots);}}>🤖 BOTS {bots?'ON':'OFF'}</button>
    <button aria-pressed={anim} style={chip(anim)} onClick={()=>{setAnim(!anim);g.current?.setAnimation(!anim);}}>🎬 ANIM {anim?'ON':'OFF'}</button>
   </div>
+  <RealityBubblePanel onPick={(p)=>void pickBubble(p)}/>
   <div aria-live="polite" style={{fontSize:15}}>{msg} · {GLOBE_BOTS.length} bots · {NPC_COUNT} people SIM · {ANIMAL_COUNT} animals SIM · {VEHICLE_COUNT} vehicles SIM · sky/water local · NASA GIBS · © OpenStreetMap</div>
   {/* STAR oval pill, side, lights when live: 💬 text · 🎤 voice */}
   <div style={{position:'absolute',right:10,top:'42%',display:'grid',gap:6,justifyItems:'center',
