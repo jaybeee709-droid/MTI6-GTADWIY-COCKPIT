@@ -1,7 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import {
-  AZ_CATALOG, AZ_WEARABLES, AZ_CUSTOM_OPTIONS, AZ_PART_LABEL, AZ_TRUTH, azByLetter, azItem,
-  defaultOptions, hexToHue, hslToHex, makeBuild, loadAzPrefs, partsForItem, sanitizeColor, saveAzPrefs,
+  AZ_CATALOG, AZ_MATERIALS, AZ_MATERIAL_GROUP_LABEL, AZ_WEARABLES, AZ_CUSTOM_OPTIONS, AZ_PART_LABEL,
+  AZ_TRUTH, azByLetter, azItem, azMaterial, defaultOptions, hexToHue, hslToHex, makeBuild,
+  loadAzPrefs, materialPreview, partsForItem, sanitizeColor, saveAzPrefs,
+  type AzMaterialGroup,
   type AzBuild, type AzMode, type AzOptionGroup, type AzPart, type AzPlace,
 } from '../az-custom-studio';
 import { CUSTOM_SHOPS, SHOPS_TRUTH, botCustomize, fakeWallet, makeOwnBrand, orderDelivery, type DeliveryKind } from '../custom-shops';
@@ -17,6 +19,9 @@ export function AzCustomStudioPanel() {
   const [options, setOptions] = useState(defaultOptions());
   const [builds, setBuilds] = useState<AzBuild[]>(() => loadAzPrefs().builds);
   const [partColors, setPartColors] = useState<Partial<Record<AzPart, string>>>({});
+  const [partMaterials, setPartMaterials] = useState<Partial<Record<AzPart, string>>>({});
+  const [sat, setSat] = useState(90);
+  const [light, setLight] = useState(55);
   const [part, setPart] = useState<AzPart>('body');
   const [recentColors, setRecentColors] = useState<string[]>(() => loadAzPrefs().recentColors);
   const [favoriteColors, setFavoriteColors] = useState<string[]>(() => loadAzPrefs().favoriteColors);
@@ -34,7 +39,8 @@ export function AzCustomStudioPanel() {
     () => (mode === 'WEAR' ? AZ_WEARABLES : azByLetter(letter).filter((i) => i.mode === mode)),
     [letter, mode]);
   const item = azItem(itemId);
-  const draft = item ? makeBuild(item.id, place, options, undefined, partColors) : null;
+  const draft = item ? makeBuild(item.id, place, options, undefined, partColors, partMaterials) : null;
+  const activeMaterial = partMaterials[part] ?? 'gloss-paint';
   const activeColor = partColors[part] ?? '#00b7ff';
   const paintPart = (raw: string) => {
     const c = sanitizeColor(raw); if (!c) return;
@@ -102,7 +108,7 @@ export function AzCustomStudioPanel() {
             ))}
           </div>
           <div className="mt-4 rounded-xl border border-fuchsia-400/30 p-3">
-            <p className="font-black">🎨 ANY COLOR, ANY PART — same at map shops + home</p>
+            <p className="font-black">🎨 ANY COLOR, ANY PART — top · chop · underneath · interior · lights, map shops + home</p>
             <p className="text-xs text-slate-300">{AZ_TRUTH.color}</p>
             <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Pick a part to color">
               {partsForItem(item).map((pt) => (
@@ -139,6 +145,38 @@ export function AzCustomStudioPanel() {
                 const next = { ...partColors }; delete next[part]; setPartColors(next);
               }}>Clear part</button>
             </div>
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <div aria-hidden="true" className="min-h-[72px] min-w-[120px] rounded-2xl border-2 border-white/50"
+                style={{ background: materialPreview(activeMaterial, activeColor) }} />
+              <label className="min-w-[150px] flex-1 text-xs font-bold uppercase text-slate-300">Bright / dull
+                <input type="range" min={0} max={100} value={sat} aria-label="Saturation slide bar"
+                  onChange={(e) => { setSat(Number(e.target.value)); paintPart(hslToHex(hexToHue(activeColor), Number(e.target.value), light)); }}
+                  className="mt-3 min-h-[44px] w-full" />
+              </label>
+              <label className="min-w-[150px] flex-1 text-xs font-bold uppercase text-slate-300">Light / dark
+                <input type="range" min={5} max={95} value={light} aria-label="Lightness slide bar"
+                  onChange={(e) => { setLight(Number(e.target.value)); paintPart(hslToHex(hexToHue(activeColor), sat, Number(e.target.value))); }}
+                  className="mt-3 min-h-[44px] w-full" />
+              </label>
+            </div>
+            <p className="mt-4 font-black">🧰 ADVANCED COLOR BOX — wraps · carbon · metals · wood, every part</p>
+            <p className="text-xs text-slate-300">{AZ_TRUTH.materials} Now on: {AZ_PART_LABEL[part]} = {azMaterial(activeMaterial)?.label} {activeColor}</p>
+            {(Object.keys(AZ_MATERIAL_GROUP_LABEL) as AzMaterialGroup[]).map((g) => (
+              <div key={g} className="mt-2">
+                <p className="text-xs font-black uppercase text-slate-300">{AZ_MATERIAL_GROUP_LABEL[g]}</p>
+                <div className="mt-1 flex flex-wrap gap-2" role="group" aria-label={`${AZ_MATERIAL_GROUP_LABEL[g]} materials`}>
+                  {AZ_MATERIALS.filter((m) => m.group === g).map((m) => (
+                    <button key={m.id} aria-pressed={activeMaterial === m.id}
+                      onClick={() => setPartMaterials({ ...partMaterials, [part]: m.id })}
+                      className={`${btn} ${activeMaterial === m.id ? 'bg-fuchsia-500 text-black' : 'bg-slate-800'}`}>
+                      <span aria-hidden="true" className="mr-2 inline-block h-5 w-8 rounded border border-white/60 align-middle"
+                        style={{ background: materialPreview(m.id, activeColor) }} />
+                      {m.label}{m.credits ? ` · ${m.credits.toLocaleString()}` : ''}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
             {(recentColors.length > 0 || favoriteColors.length > 0) && (
               <div className="mt-2 flex flex-wrap items-center gap-2" aria-label="Recent and favorite colors">
                 <span className="text-xs font-bold text-slate-300">Recent ⭐:</span>
@@ -161,7 +199,7 @@ export function AzCustomStudioPanel() {
           <p className="font-black">My builds ({builds.length})</p>
           <ul className="mt-1 space-y-1 text-sm text-slate-200">
             {builds.slice(0, 8).map((b) => (
-              <li key={b.id}>{b.place === 'HOME' ? '🏠' : '🏪'} {b.name} — {b.options.paint} · {Object.entries(b.partColors).map(([pt, c]) => `${pt} ${c}`).join(', ') || b.options.wheels} · {b.credits.toLocaleString()} credits</li>
+              <li key={b.id}>{b.place === 'HOME' ? '🏠' : '🏪'} {b.name} — {b.options.paint} · {[...Object.entries(b.partColors).map(([pt, c]) => `${pt} ${c}`), ...Object.entries(b.partMaterials).map(([pt, m]) => `${pt} ${azMaterial(m)?.label ?? m}`)].join(', ') || b.options.wheels} · {b.credits.toLocaleString()} credits</li>
             ))}
           </ul>
         </div>

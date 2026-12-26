@@ -95,6 +95,40 @@ check('delivery refuses unknown shop + overspend, real order still gated',
   shops.orderDelivery(colored, 'internet', { kind: 'HERE' }, shops.fakeWallet(10)).ok === false &&
   shops.realPurchase().reason === 'OWNER_GATE' &&
   /wherever you are/.test(shops.SHOPS_TRUTH.delivery));
+/* Advanced color box: wraps/carbon/metals/wood every part (owner Dec 26) */
+check('materials cover wraps carbon metals wood interior glow paint',
+  ['WRAP', 'CARBON', 'METAL', 'WOOD', 'INTERIOR', 'GLOW', 'PAINT'].every((g) =>
+    m.AZ_MATERIALS.some((x) => x.group === g)) && m.AZ_MATERIALS.length >= 28);
+check('every part incl top chop underneath interior lights',
+  ['body', 'top', 'chop', 'underneath', 'interior', 'lights'].every((pt) =>
+    m.partsForItem(azItem('ride-c')).includes(pt)) &&
+  m.partsForItem(azItem('float-b')).includes('underneath') &&
+  m.partsForItem(azItem('fly-p')).includes('top'));
+const matBuild = makeBuild('ride-c', 'DEALER', defaultOptions(), undefined,
+  { top: '#111111', underneath: '#ffd700', interior: '#8b5a2b', chop: '#ff0000', lights: '#00ffff' },
+  { top: 'carbon-fiber', underneath: 'metal-gold', interior: 'wood-walnut',
+    chop: 'wrap-shift', lights: 'glow-neon', body: 'bogus-material', wheels: 'gloss-paint' });
+check('material per part saved, bogus + plain gloss dropped',
+  matBuild.partMaterials.top === 'carbon-fiber' &&
+  matBuild.partMaterials.underneath === 'metal-gold' &&
+  matBuild.partMaterials.interior === 'wood-walnut' &&
+  matBuild.partMaterials.chop === 'wrap-shift' &&
+  !('body' in matBuild.partMaterials) && !('wheels' in matBuild.partMaterials));
+check('material credits recomputed, junk never trusted on sanitize',
+  matBuild.credits === buildCredits(azItem('ride-c'), matBuild.options,
+    matBuild.partColors, matBuild.partMaterials) &&
+  matBuild.credits > colored.credits &&
+  sanitizeAzPrefs({ builds: [{ itemId: 'ride-c', credits: 1,
+    partMaterials: { top: 'metal-chrome', body: 'nope' } }] }).builds[0].credits ===
+    buildCredits(azItem('ride-c'), defaultOptions(), {}, { top: 'metal-chrome' }));
+check('material preview patterns differ carbon/wood/metal/wrap/glow',
+  new Set(['carbon-fiber', 'wood-walnut', 'metal-gold', 'wrap-shift', 'glow-neon']
+    .map((id) => m.materialPreview(id, '#ff0000'))).size === 5 &&
+  /repeating-conic/.test(m.materialPreview('carbon-fiber', '#ff0000')));
+check('panel: advanced color box + material groups + sat/light slides',
+  panel.includes('ADVANCED COLOR BOX') && panel.includes('wraps · carbon · metals · wood') &&
+  panel.includes('Saturation slide bar') && panel.includes('Lightness slide bar') &&
+  panel.includes('top · chop · underneath · interior · lights'));
 check('panel: color picker + hue slide + part buttons + order-deliver present',
   panel.includes('ANY COLOR, ANY PART') && panel.includes('type="color"') &&
   panel.includes('Hue slide bar') && panel.includes('ORDER + DELIVER TO ME') &&

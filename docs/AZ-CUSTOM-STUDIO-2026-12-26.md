@@ -48,3 +48,18 @@ vehicle/aircraft/boat positions stay with their live feeds.
   🏠 home garage, or 🗺️ a picked map place. In-game SIMULATED delivery,
   fake game credits only, overspend refused, real orders still gated
   (OWNER_GATE, execution DISABLED).
+
+## Advanced color box — wraps, carbon, metals, wood (Dec 26)
+
+- 🧰 Every part gets color AND material: body, 🔝 top/roof, ✂️ chop top,
+  ⬇️ underneath/chassis, accent, wheels, 💺 interior, 💡 lights, extras
+  (hull/sails/underneath on boats, top/underneath/livery on flyers).
+- Materials (30): paint (gloss/matte/pearl/candy), 🎁 wraps (gloss,
+  matte, chrome, color-shift, camo, carbon-look), ⬛ carbon (fiber,
+  forged, colored), 🥇 metals (chrome, brushed steel, gold, copper,
+  rose gold, black chrome), 🪵 wood (walnut, oak, bamboo, ebony),
+  interior (leather, quilted, suede, velvet), glow/glass (neon, tint,
+  crystal). Material + any-color combine with a live pattern preview.
+- Bright/dull + light/dark slide bars join the rainbow hue slide, so
+  the exact shade is findable. Material credits per part, junk
+  materials rejected, credits recomputed on load. Game credits only.

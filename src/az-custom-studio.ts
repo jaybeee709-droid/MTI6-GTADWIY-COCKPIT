@@ -83,23 +83,25 @@ export interface AzBuild {
   id: string; itemId: string; place: AzPlace;
   options: Record<AzOptionGroup, string>; name: string; credits: number;
   partColors: Partial<Record<AzPart, string>>; // any-color per part, hex only
+  partMaterials: Partial<Record<AzPart, string>>; // wrap/carbon/metal/wood per part
 }
 
 /* Any color, any part (owner Dec 26): full color picker in custom shops
  * on the map AND at home — same tools both places. Hex colors only,
  * junk rejected. Parts cover ride/fly/float/wear. */
-export type AzPart = 'body' | 'accent' | 'wheels' | 'interior' | 'lights'
-  | 'extras' | 'hull' | 'sails' | 'livery' | 'wearable';
+export type AzPart = 'body' | 'top' | 'chop' | 'underneath' | 'accent' | 'wheels'
+  | 'interior' | 'lights' | 'extras' | 'hull' | 'sails' | 'livery' | 'wearable';
 export const AZ_PART_LABEL: Record<AzPart, string> = {
-  body: '🎨 Body / Paint', accent: '✨ Accent / Trim', wheels: '🛞 Wheels / Rims',
+  body: '🎨 Body / Paint', top: '🔝 Top / Roof', chop: '✂️ Chop Top',
+  underneath: '⬇️ Underneath / Chassis', accent: '✨ Accent / Trim', wheels: '🛞 Wheels / Rims',
   interior: '💺 Interior', lights: '💡 Lights / Underglow', extras: '🔩 Extras',
   hull: '⛵ Hull', sails: '⛵ Sails', livery: '✈️ Livery / Stripes', wearable: '👑 Fabric / Metal',
 };
 export function partsForItem(item: AzItem): AzPart[] {
   if (item.mode === 'WEAR') return ['wearable', 'accent', 'extras'];
-  if (item.mode === 'FLOAT') return ['hull', 'sails', 'body', 'accent', 'interior', 'lights', 'extras'];
-  if (item.mode === 'FLY') return ['body', 'livery', 'accent', 'interior', 'lights', 'extras'];
-  return ['body', 'accent', 'wheels', 'interior', 'lights', 'extras'];
+  if (item.mode === 'FLOAT') return ['hull', 'top', 'underneath', 'sails', 'body', 'accent', 'interior', 'lights', 'extras'];
+  if (item.mode === 'FLY') return ['body', 'top', 'underneath', 'livery', 'accent', 'interior', 'lights', 'extras'];
+  return ['body', 'top', 'chop', 'underneath', 'accent', 'wheels', 'interior', 'lights', 'extras'];
 }
 export const PART_COLOR_CREDITS = 120; // game credits per custom-painted part
 export function sanitizeColor(raw: unknown): string | null {
@@ -153,7 +155,74 @@ export const AZ_TRUTH = {
   dealer: 'Auto-body dealer = in-game shop in Free-Roam. Home = your garage/wardrobe at home in Free-Roam. Same customizer both places.',
   live: 'Catalog + customizer are local game content. Real vehicle/boat/aircraft positions stay with their live feeds, never faked here.',
   color: 'Any color on any part: full picker + hue slide + hex, same in map custom shops and at home. Custom part colors cost game credits each.',
+  materials: 'Advanced color box: wraps, carbon, metals, wood, leather, glow on every part — top, chop, underneath, interior, lights. Material + color combine, game credits per part.',
 } as const;
+
+/* Advanced color box materials (owner Dec 26): wraps, carbon, metals,
+ * wood and more on EVERY part — top, underneath, interior, chop, lights.
+ * Material + any-color combine; preview is a CSS pattern, game only. */
+export type AzMaterialGroup = 'PAINT' | 'WRAP' | 'CARBON' | 'METAL' | 'WOOD' | 'INTERIOR' | 'GLOW';
+export interface AzMaterial { id: string; label: string; group: AzMaterialGroup; credits: number }
+const MAT = (id: string, label: string, group: AzMaterialGroup, credits: number): AzMaterial =>
+  ({ id, label, group, credits });
+export const AZ_MATERIALS: AzMaterial[] = [
+  MAT('gloss-paint', 'Gloss Paint', 'PAINT', 0), MAT('matte-paint', 'Matte Paint', 'PAINT', 150),
+  MAT('pearl-paint', 'Pearl Paint', 'PAINT', 350), MAT('candy-paint', 'Candy Paint', 'PAINT', 450),
+  MAT('wrap-gloss', 'Gloss Wrap', 'WRAP', 400), MAT('wrap-matte', 'Matte Wrap', 'WRAP', 400),
+  MAT('wrap-chrome', 'Chrome Wrap', 'WRAP', 900), MAT('wrap-shift', 'Color-Shift Wrap', 'WRAP', 1100),
+  MAT('wrap-camo', 'Camo Wrap', 'WRAP', 650), MAT('wrap-carbon-look', 'Carbon-Look Wrap', 'WRAP', 700),
+  MAT('carbon-fiber', 'Carbon Fiber', 'CARBON', 1200), MAT('forged-carbon', 'Forged Carbon', 'CARBON', 1800),
+  MAT('carbon-colored', 'Colored Carbon', 'CARBON', 1500),
+  MAT('metal-chrome', 'Chrome Metal', 'METAL', 1000), MAT('metal-brushed', 'Brushed Steel', 'METAL', 800),
+  MAT('metal-gold', 'Gold Metal', 'METAL', 2500), MAT('metal-copper', 'Copper Metal', 'METAL', 1400),
+  MAT('metal-rose', 'Rose Gold Metal', 'METAL', 2200), MAT('metal-black-chrome', 'Black Chrome', 'METAL', 1300),
+  MAT('wood-walnut', 'Walnut Wood', 'WOOD', 900), MAT('wood-oak', 'Oak Wood', 'WOOD', 750),
+  MAT('wood-bamboo', 'Bamboo Wood', 'WOOD', 600), MAT('wood-ebony', 'Ebony Wood', 'WOOD', 1100),
+  MAT('int-leather', 'Leather', 'INTERIOR', 500), MAT('int-quilted', 'Quilted Leather', 'INTERIOR', 850),
+  MAT('int-suede', 'Suede / Alcantara-style', 'INTERIOR', 700), MAT('int-velvet', 'Velvet', 'INTERIOR', 650),
+  MAT('glow-neon', 'Neon Glow', 'GLOW', 550), MAT('glow-tint', 'Tinted Glass', 'GLOW', 300),
+  MAT('glow-crystal', 'Crystal / Iced', 'GLOW', 2000),
+];
+export const AZ_MATERIAL_GROUP_LABEL: Record<AzMaterialGroup, string> = {
+  PAINT: '🎨 Paint', WRAP: '🎁 Wraps', CARBON: '⬛ Carbon', METAL: '🥇 Metals',
+  WOOD: '🪵 Wood', INTERIOR: '💺 Interior', GLOW: '💡 Glow / Glass',
+};
+export function azMaterial(id: unknown): AzMaterial | null {
+  return AZ_MATERIALS.find((m) => m.id === id) ?? null;
+}
+export function sanitizePartMaterials(raw: unknown): Partial<Record<AzPart, string>> {
+  const out: Partial<Record<AzPart, string>> = {};
+  if (raw && typeof raw === 'object') {
+    for (const part of Object.keys(AZ_PART_LABEL) as AzPart[]) {
+      const m = azMaterial((raw as Record<string, unknown>)[part]);
+      if (m && m.id !== 'gloss-paint') out[part] = m.id;
+    }
+  }
+  return out;
+}
+export function partMaterialCredits(partMaterials?: Partial<Record<AzPart, string>>): number {
+  return Object.values(sanitizePartMaterials(partMaterials))
+    .reduce((sum, id) => sum + (azMaterial(id)?.credits ?? 0), 0);
+}
+/* CSS preview pattern for material + chosen color (advanced color box). */
+export function materialPreview(materialId: string, color: string): string {
+  const c = sanitizeColor(color) ?? '#00b7ff';
+  const m = azMaterial(materialId);
+  if (!m) return c;
+  switch (m.group) {
+    case 'CARBON': return `repeating-conic-gradient(#111 0% 25%, ${c} 0% 50%) 0 0/14px 14px`;
+    case 'WOOD': return `repeating-linear-gradient(93deg, ${c} 0 10px, #6b4423 10px 13px, ${c} 13px 24px)`;
+    case 'METAL': return `linear-gradient(135deg, #ffffff 0%, ${c} 35%, #222222 55%, ${c} 75%, #ffffff 100%)`;
+    case 'WRAP': return m.id === 'wrap-shift'
+      ? `linear-gradient(120deg, ${c}, #8b5cff, #00b7ff, ${c})`
+      : m.id === 'wrap-camo'
+        ? `radial-gradient(circle at 25% 30%, ${c} 22%, transparent 23%), radial-gradient(circle at 70% 65%, #2e4a22 26%, transparent 27%), #556b2f`
+        : `linear-gradient(160deg, #ffffff55, transparent 45%), ${c}`;
+    case 'INTERIOR': return `radial-gradient(circle at 50% 40%, ${c}, #00000088 130%)`;
+    case 'GLOW': return `radial-gradient(circle, #ffffff 0%, ${c} 45%, #000000 110%)`;
+    default: return `linear-gradient(160deg, #ffffff66, transparent 50%), ${c}`;
+  }
+}
 
 export function azByLetter(letter: string): AzItem[] {
   const L = (letter || '').toUpperCase();
@@ -171,24 +240,28 @@ const OPTION_CREDITS: Record<string, number> = {
   Leather: 500, 'Neon Underglow': 450, 'Lift Kit': 750, 'Sound System': 550,
 };
 export function buildCredits(item: AzItem, options: Record<AzOptionGroup, string>,
-  partColors?: Partial<Record<AzPart, string>>): number {
+  partColors?: Partial<Record<AzPart, string>>,
+  partMaterials?: Partial<Record<AzPart, string>>): number {
   let total = item.baseCredits;
   for (const v of Object.values(options)) total += OPTION_CREDITS[v] ?? 0;
   total += Object.keys(sanitizePartColors(partColors)).length * PART_COLOR_CREDITS;
+  total += partMaterialCredits(partMaterials);
   return total;
 }
 export function makeBuild(itemId: string, place: AzPlace,
   options: Record<AzOptionGroup, string>, name?: string,
-  partColors?: Partial<Record<AzPart, string>>): AzBuild | null {
+  partColors?: Partial<Record<AzPart, string>>,
+  partMaterials?: Partial<Record<AzPart, string>>): AzBuild | null {
   const item = azItem(itemId);
   if (!item) return null;
   const clean = sanitizeOptions(options);
   const colors = sanitizePartColors(partColors);
+  const materials = sanitizePartMaterials(partMaterials);
   return {
     id: `build-${itemId}-${Date.now().toString(36)}`, itemId,
     place: place === 'HOME' ? 'HOME' : 'DEALER', options: clean,
     name: (name || `${item.name} Custom`).slice(0, 48),
-    credits: buildCredits(item, clean, colors), partColors: colors,
+    credits: buildCredits(item, clean, colors, materials), partColors: colors, partMaterials: materials,
   };
 }
 export function sanitizeOptions(raw: unknown): Record<AzOptionGroup, string> {
@@ -214,12 +287,13 @@ export function sanitizeAzPrefs(raw: unknown): AzPrefs {
       if (!item) continue;
       const options = sanitizeOptions(rec.options);
       const partColors = sanitizePartColors(rec.partColors);
+      const partMaterials = sanitizePartMaterials(rec.partMaterials);
       builds.push({
         id: typeof rec.id === 'string' ? rec.id.slice(0, 64) : `build-${item.id}`,
         itemId: item.id, place: rec.place === 'HOME' ? 'HOME' : 'DEALER', options,
         name: typeof rec.name === 'string' ? rec.name.slice(0, 48) : `${item.name} Custom`,
-        credits: buildCredits(item, options, partColors), // recomputed, junk never trusted
-        partColors,
+        credits: buildCredits(item, options, partColors, partMaterials), // recomputed, junk never trusted
+        partColors, partMaterials,
       });
     }
   }
