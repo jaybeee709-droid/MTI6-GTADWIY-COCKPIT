@@ -25,10 +25,11 @@ check('google buildings key stored preview only tap only; windy not connected',
   m.realismProvider('google-photoreal-buildings').state === 'KEY_STORED_PREVIEW_ONLY'
   && m.realismProvider('google-photoreal-buildings').tapOnly
   && m.realismProvider('windy-weather').truth.includes('not connected'));
-check('sky/water local wired, openweather data not painted, violations empty',
+check('sky/water local wired, openweather painted on tap only, violations empty',
   m.realismProvider('cesium-sky-sun-moon').state === 'WIRED_LOCAL'
   && m.realismProvider('cesium-water-effect').state === 'WIRED_LOCAL'
-  && m.realismProvider('openweather-sky-data').state === 'RECORDED_LIVE_NOT_PAINTED'
+  && m.realismProvider('openweather-sky-data').state === 'RECORDED_LIVE_PAINTED_ON_TAP'
+  && m.realismProvider('openweather-sky-data').tapOnly === true
   && m.realismViolations().length === 0 && m.REALISM_CAN_EXECUTE === false);
 check('drone + free-roam photoreal decision, sim life, no transport lie',
   ['DRONE','FREE_ROAM'].every(mode => {

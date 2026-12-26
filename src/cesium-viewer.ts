@@ -34,6 +34,8 @@ import {poseAt,strollAt} from './bot-animation';
 import {planTileSections,type GraphicsTier,type SectionPlan} from './world-tile-sections';
 import {planBubble,type BubblePlan,type BubbleProfile,type BubbleSurface} from './reality-bubble';
 export {BUBBLE_ZONES,BUILTIN_PROFILES} from './reality-bubble';
+import {paintCesiumWeatherSky,type WeatherSkyPaintHandle,type WeatherSkyPaintPlan} from './weather-sky-paint';
+export {fetchWeatherSky,planWeatherSky,WEATHER_SKY_NOT_CONNECTED_LABEL,type WeatherSkyPaintPlan} from './weather-sky-paint';
 export {TILE_SECTIONS,planTileSections} from './world-tile-sections';
 export const GLOBE_BOTS=['STAR',...CANONICAL_TRIBE,...APPROVED_ANGELS];
 export const NPC_COUNT=24; /* simulated life, never real people */
@@ -42,6 +44,7 @@ export const ANIMAL_COUNT=20; /* 12 birds + 8 critters, SIM only,
 export const VEHICLE_COUNT=8; /* simulated traffic, never real cars */
 export interface GlobeHandle{destroy:()=>void;flyTo:(lat:number,lng:number,altKm:number)=>void;
  setTier:(id:string,token:string,scaleOverride?:number)=>Promise<string>;setBots:(on:boolean)=>void;setAnimation:(on:boolean)=>void;
+ setWeatherSky:(plan:WeatherSkyPaintPlan|null)=>string[];
  sectionPlan:(tier:GraphicsTier,mode:'MAP'|'DRONE'|'FREE_ROAM')=>SectionPlan;
  applyBubble:(profile:BubbleProfile,surface:BubbleSurface)=>BubblePlan;}
 export async function mountCesium(el:HTMLElement,lat:number,lng:number):Promise<GlobeHandle>{
@@ -61,6 +64,10 @@ export async function mountCesium(el:HTMLElement,lat:number,lng:number):Promise<
  const bots:Any[]=[],anchors:{la:number,ln:number,alt:number,npc:boolean}[]=[];
  const life:Any[]=[],lifeAnchors:{la:number,ln:number,alt:number,kind:string,r:number}[]=[];
  let botsOn=true,animOn=true,googleOn=false,google:any=null,buildings:any=null,ultra:Promise<void>|null=null,ultraTok='';
+ /* Weather sky paint (weather-sky-paint.ts): plan only from
+  * OpenWeather gateway data; null = local clear sky, NO_DATA. */
+ let skyPlan:WeatherSkyPaintPlan|null=null,skyPaint:WeatherSkyPaintHandle|null=null,anchor={lat,lng};
+ const applySky=()=>{skyPaint?.clear();skyPaint=paintCesiumWeatherSky(C,viewer,skyPlan,anchor);return skyPaint.applied;};
  const renderMode=()=>{viewer.scene.requestRenderMode=!googleOn&&!(animOn&&botsOn);};
  /* Reality Bubble: adaptive focus — SSE/scale/cache/preload follow
   * camera height + measured fps. One tileset, one SSE: the plan
@@ -84,7 +91,7 @@ export async function mountCesium(el:HTMLElement,lat:number,lng:number):Promise<
   viewer.scene.globe.show=true;
   try{viewer.terrainProvider=new C.EllipsoidTerrainProvider();}catch{/*noop*/}
   try{C.Ion.defaultAccessToken='';}catch{/*noop*/}};
- const place=(la:number,ln:number)=>{bots.forEach(b=>viewer.entities.remove(b));bots.length=0;anchors.length=0;
+ const place=(la:number,ln:number)=>{anchor={lat:la,lng:ln};if(skyPlan)applySky();bots.forEach(b=>viewer.entities.remove(b));bots.length=0;anchors.length=0;
   life.forEach(b=>viewer.entities.remove(b));life.length=0;lifeAnchors.length=0;
   GLOBE_BOTS.forEach((n,i)=>{const a=i/GLOBE_BOTS.length*6.283,r=i?0.02:0;
    anchors.push({la:la+Math.sin(a)*r,ln:ln+Math.cos(a)*r,alt:60,npc:false});
@@ -140,10 +147,11 @@ export async function mountCesium(el:HTMLElement,lat:number,lng:number):Promise<
   bubble={profile,surface,plan};frames=0;adaptAt=performance.now();
   applyPlan(plan);return plan;},
   sectionPlan:(tier,mode)=>planTileSections({altitudeM:viewer.camera.positionCartographic.height,tier,mode,googleLoaded:googleOn,online:navigator.onLine}),
-  destroy:()=>{try{viewer.scene.preUpdate.removeEventListener(tick);}catch{/*noop*/}
+  destroy:()=>{skyPaint?.clear();skyPaint=null;skyPlan=null;try{viewer.scene.preUpdate.removeEventListener(tick);}catch{/*noop*/}
    try{viewer.destroy();}catch{/*noop*/}},flyTo,
   setBots:(on)=>{botsOn=on;bots.forEach(b=>b.show=on);life.forEach(b=>b.show=on);renderMode();},
   setAnimation:(on)=>{animOn=on;renderMode();},
+  setWeatherSky:(plan)=>{skyPlan=plan;return applySky();},
   setTier:async(id,token,scaleOverride)=>{const q=loadQuota();
    const altKm=viewer.camera.positionCartographic.height/1000;
    const m=resolveQMode(id==='3D'?'CLEAR':id,altKm,q,!!token),sse=m.sse;
@@ -158,6 +166,7 @@ export async function mountCesium(el:HTMLElement,lat:number,lng:number):Promise<
     sc.fog.enabled=m.id==='CLEAR';sc.fog.density=.0001;
     sc.globe.enableLighting=m.google;sc.globe.atmosphereLightIntensity=m.google?12:8;
     sc.globe.showWaterEffect=true;}catch{/*noop*/}
+   if(skyPlan)applySky(); /* weather fog/atmosphere win over tier sky */
    const tag=id==='AUTO'?`AUTO→${m.label}`:m.label;
    if(!m.google){teardown();return`${tag} SSE${sse} free`;}
    if(!token){teardown();return`${tag} needs token — HD free`;}

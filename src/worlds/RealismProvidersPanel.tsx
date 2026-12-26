@@ -20,7 +20,7 @@ const STATE_LABEL: Record<string, string> = {
   WIRED_FREE: 'WIRED FREE',
   WIRED_LOCAL: 'WIRED LOCAL',
   WIRED_LOCAL_SIM: 'SIM — not real life',
-  RECORDED_LIVE_NOT_PAINTED: 'DATA RECORDED LIVE (dated) — not painted yet',
+  RECORDED_LIVE_PAINTED_ON_TAP: 'PAINTED ON TAP — WEATHER SKY, dated data, never invented',
   KEY_STORED_NOT_WIRED: 'KEY STORED — not connected',
   CANDIDATE_NOT_CONNECTED: 'NOT_CONNECTED — candidate',
   OWNER_TAP_ONLY: 'OWNER TAP ONLY',

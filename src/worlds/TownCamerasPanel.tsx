@@ -15,6 +15,7 @@ import { approachTick, bypass, type Approach } from '../town-approach';
 import { COUNTRY_SOURCE_LEGS, COUNTRY_SOURCE_QUEUE, countryCoverage, countrySourceCounts } from '../country-sources-data';
 import { SAT_PROVIDERS, geoSectorForLongitude, satCounts } from '../satellite-live-feed-census';
 import { HOOKUP_TYPES, hookupCounts } from '../provider-hookup-types';
+import { SECTOR_LEGS, sectorLegCounts } from '../keyless-satellite-sectors';
 
 const btn: React.CSSProperties = { minHeight: 56, borderRadius: 14, padding: '12px 16px', fontSize: 17, fontWeight: 700, border: '1px solid rgba(255,255,255,.25)', background: '#101820', color: '#fff', cursor: 'pointer', textAlign: 'left' };
 const card: React.CSSProperties = { border: '1px solid rgba(255,255,255,.16)', borderRadius: 18, padding: 16, background: '#0D1218' };
@@ -108,6 +109,15 @@ export function TownCamerasPanel() {
             Hookup types a provider can connect by: {hookupCounts().total} ({hookupCounts().present} present seam ·
             {' '}{hookupCounts().partial} partial · {hookupCounts().missingGated} missing/gated) —{' '}
             {HOOKUP_TYPES.map((h) => h.name).join(' · ')}.
+          </p>
+          <p style={{ fontSize: 14, opacity: .85 }} data-testid="keyless-satellite-sectors">
+            Keyless sector legs: {sectorLegCounts().plannerReady} planner-ready not connected ·{' '}
+            {sectorLegCounts().alreadyWired} already wired · {sectorLegCounts().verifySlots} verify-id slots
+            (NO_DATA, no guessed layer) —{' '}
+            {SECTOR_LEGS.filter((l) => l.state === 'PLANNER_READY_NOT_CONNECTED')
+              .map((l) => l.label).join(' · ')}.
+            {' '}GOES-West/Himawari via NASA GIBS, Meteosat via EUMETView, no key/account;
+            dated stills, never live; planner builds the request, viewer tap sends it.
           </p>
           <p style={{ fontSize: 14, opacity: .85 }}>
             Free get-next: {SAT_PROVIDERS.filter((p) => p.verdict === 'GET_FREE' && p.state === 'NOT_CONNECTED')

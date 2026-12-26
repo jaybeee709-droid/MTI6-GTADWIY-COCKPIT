@@ -26,7 +26,7 @@ export type RealismTransport='HTTPS_TILES_API'|'HTTPS_API'
  |'LOCAL_CESIUMJS'|'LOCAL_SIM'|'WEBSOCKET_LIVE'|'DEVICE_WIRELESS'
  |'RPC_NOT_FOR_MAPS';
 export type RealismState='KEY_STORED_PREVIEW_ONLY'|'WIRED_FREE'
- |'WIRED_LOCAL'|'WIRED_LOCAL_SIM'|'RECORDED_LIVE_NOT_PAINTED'
+ |'WIRED_LOCAL'|'WIRED_LOCAL_SIM'|'RECORDED_LIVE_PAINTED_ON_TAP'
  |'KEY_STORED_NOT_WIRED'|'CANDIDATE_NOT_CONNECTED'
  |'OWNER_TAP_ONLY'|'NOT_USED_FOR_SCENERY';
 export interface RealismProvider{id:string;element:RealismElement;
@@ -95,10 +95,10 @@ export const REALISM_PROVIDERS:RealismProvider[]=[
   tapOnly:false,datedNotLive:true,simulated:false}),
  P({id:'openweather-sky-data',element:'WEATHER_CLOUDS',rank:1,
   provider:'OpenWeather current weather (gateway, free tier only)',
-  transport:'HTTPS_API',state:'RECORDED_LIVE_NOT_PAINTED',
-  truth:'Real measured weather data recorded LIVE via gateway 2026-12-18 (dated, not remeasured); not yet painted as clouds/rain in the scene — data held honest until wired. One Call card tier never enabled.',
+  transport:'HTTPS_API',state:'RECORDED_LIVE_PAINTED_ON_TAP',
+  truth:'Real measured weather data recorded LIVE via gateway 2026-12-18 (dated, not remeasured); painted on owner tap only (WEATHER SKY, weather-sky-paint.ts): fog/cloud/precip sky from the reported condition, dated/stale/NOT_CONNECTED/NO_DATA labelled, never invented. One Call card tier never enabled.',
   fallback:'Local fog/sky only, weather NO_DATA',
-  attribution:'OpenWeather',tapOnly:false,datedNotLive:true,simulated:false}),
+  attribution:'OpenWeather',tapOnly:true,datedNotLive:true,simulated:false}),
  P({id:'windy-weather',element:'WEATHER_CLOUDS',rank:3,
   provider:'Windy weather layers',transport:'HTTPS_API',
   state:'KEY_STORED_NOT_WIRED',

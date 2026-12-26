@@ -1,6 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {loadEarth} from '../ultra-hd-earth';
-import {ANIMAL_COUNT,GLOBE_BOTS,NPC_COUNT,VEHICLE_COUNT,mountCesium,type GlobeHandle} from '../cesium-viewer';
+import {ANIMAL_COUNT,GLOBE_BOTS,NPC_COUNT,VEHICLE_COUNT,fetchWeatherSky,mountCesium,WEATHER_SKY_NOT_CONNECTED_LABEL,type GlobeHandle,type WeatherSkyPaintPlan} from '../cesium-viewer';
 import {loadIonToken,fetchServerIonToken} from '../ion-token';
 import {getSessionToken} from '../identity/session';
 import {QUALITY_MODES,loadQMode,saveQMode} from '../cesium-yahawah';
@@ -27,6 +27,8 @@ export const CesiumGlobe:React.FC<{surface:string;autoOpen?:boolean;height?:numb
  const [on,setOn]=useState(false),[tier,setTier]=useState(()=>autoOpen?entryTier(loadQMode()):loadQMode()),[bots,setBots]=useState(true),[anim,setAnim]=useState(true);
  const [tok,setTok]=useState(loadIonToken),[cmd,setCmd]=useState(''),[chat,setChat]=useState(false),[live,setLive]=useState(false);
  const [failed,setFailed]=useState(false);
+ const [sky,setSky]=useState(WEATHER_SKY_NOT_CONNECTED_LABEL);
+ const skyPlan=useRef<WeatherSkyPaintPlan|null>(null);
  const [msg,setMsg]=useState(autoOpen?'Loading free Earth…':'NOT_CONNECTED — tap OPEN (free)');
  /* Non-explicit autoOpen application: free tier only, no token.
   * Every other surface (and any explicit tap here) is unchanged. */
@@ -49,6 +51,7 @@ export const CesiumGlobe:React.FC<{surface:string;autoOpen?:boolean;height?:numb
   try{if(ref.current)ref.current.innerHTML='';
    g.current=await mountCesium(ref.current!,s.lat,s.lng);g.current.setBots(bots);g.current.setAnimation(anim);
    const[gt,gtk]=guarded(tier,tok.trim());await applyTier(gt,gtk);
+   if(skyPlan.current)g.current.setWeatherSky(skyPlan.current);
   }catch{setFailed(true);setMsg('🌐 EARTH NOT_CONNECTED — CDN unreachable, NO_DATA');}
   busy.current=false;};
  const inflight=useRef('');
@@ -94,6 +97,15 @@ export const CesiumGlobe:React.FC<{surface:string;autoOpen?:boolean;height?:numb
  useEffect(()=>{if(autoOpen&&!autoStarted.current){autoStarted.current=true;void open();}},
   // eslint-disable-next-line react-hooks/exhaustive-deps
   []);
+ /* Weather sky: ONE tap = ONE openweather.current gateway read
+  * (free tier, One Call never used, no auto-poll). Paint only
+  * if data returns; NOT_CONNECTED/NO_DATA stay labelled. */
+ const weatherSky=async()=>{const s=loadEarth();setSky('🌦 SKY reading OpenWeather…');
+  const r=await fetchWeatherSky(s.lat,s.lng,{sessionToken:getSessionToken()});
+  const hadPaint=!!skyPlan.current;skyPlan.current=r.plan;setSky(r.label);
+  if(r.plan&&!g.current)await open();
+  if(g.current&&(r.plan||hadPaint)){const applied=g.current.setWeatherSky(r.plan);
+   if(r.plan)setSky(`${r.label} · painted: ${applied.join('+')||'none'}`);}};
  const runCmd=(raw:string)=>{const q=raw.toLowerCase();setCmd('');
   for(const t of['CINEMATIC_8K','ULTRA_HD','AUTO','CLEAR','HD'])
    if(q.includes(t==='CINEMATIC_8K'?'cinematic':t==='ULTRA_HD'?'ultra':t.toLowerCase())||(t==='CINEMATIC_8K'&&q.includes('8k')))return pickTier(t);
@@ -130,9 +142,11 @@ export const CesiumGlobe:React.FC<{surface:string;autoOpen?:boolean;height?:numb
    <MapQualitySelector onPick={(q)=>{void pickTier(mapQualityById(q).qMode);}} />
    <button aria-pressed={bots} style={chip(bots)} onClick={()=>{setBots(!bots);g.current?.setBots(!bots);}}>🤖 BOTS {bots?'ON':'OFF'}</button>
    <button aria-pressed={anim} style={chip(anim)} onClick={()=>{setAnim(!anim);g.current?.setAnimation(!anim);}}>🎬 ANIM {anim?'ON':'OFF'}</button>
+   <button style={{...chip(false),minHeight:64,fontSize:17}} onClick={weatherSky}>🌦 WEATHER SKY</button>
   </div>
   <RealityBubblePanel onPick={(p)=>void pickBubble(p)}/>
   <div aria-live="polite" style={{fontSize:15}}>{msg} · {GLOBE_BOTS.length} bots · {NPC_COUNT} people SIM · {ANIMAL_COUNT} animals SIM · {VEHICLE_COUNT} vehicles SIM · sky/water local · NASA GIBS · © OpenStreetMap</div>
+  <div aria-live="polite" style={{fontSize:15}}>{sky}</div>
   {/* STAR oval pill, side, lights when live: 💬 text · 🎤 voice */}
   <div style={{position:'absolute',right:10,top:'42%',display:'grid',gap:6,justifyItems:'center',
    background:'#8B5CFF',borderRadius:999,padding:'14px 10px',fontWeight:800,
