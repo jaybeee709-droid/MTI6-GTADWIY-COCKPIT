@@ -5,12 +5,14 @@
  * CFTC RED List) are catalogued NO_LINK_NO_ROUTE. CAN_EXECUTE=false.
  * Settlement only on verified price at expiry; no feed = VOID, never
  * invented. Payout math honest: house edge + break-even shown. */
+import { COIN_CATALOG } from './coin-catalog-data';
 export const FT_CAN_EXECUTE = false;
 export type FtClass = 'crypto'|'stock'|'etf'|'index'|'fx'|'commodity'|'bond';
 export interface FtAsset { symbol: string; name: string; cls: FtClass; feed: 'crypto-chain'|'finnhub'|'frankfurter-daily'|'NO_DATA'; note: string }
 const A = (symbol: string, name: string, cls: FtClass, feed: FtAsset['feed'], note = ''): FtAsset => ({ symbol, name, cls, feed, note });
 export const FT_ASSETS: FtAsset[] = [
-  ...['BTC','ETH','SOL','DOGE','XRP','LTC','ADA'].map((s) => A(s, s, 'crypto', 'crypto-chain', 'keyless chain, source+time')),
+  ...COIN_CATALOG.filter((c) => c.priceLeg === 'keyless-chain' && c.status !== 'AVOID_SCAM' && c.cat !== 'stablecoin')
+    .map((c) => A(c.symbol, c.name, 'crypto', 'crypto-chain', 'keyless chain, source+time' + (c.flags ? ' · ' + c.flags : ''))),
   ...[['AAPL','Apple'],['MSFT','Microsoft'],['NVDA','NVIDIA'],['AMZN','Amazon'],['GOOGL','Alphabet'],['META','Meta'],['TSLA','Tesla']]
     .map(([s,n]) => A(s, n, 'stock', 'finnhub', 'Finnhub gateway, delay labelled')),
   // ETFs incl crypto spot, index, sector, bond, commodity (owner: ETF too)

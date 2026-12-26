@@ -15,6 +15,9 @@ import {
 } from '../markets-unified-data';
 import { paperFill, type TaxLot } from '../stocks-world-data';
 import { STOCK_DERIVATIVES, derivKindLabel } from '../stock-derivatives-data';
+import { COIN_CATALOG, COIN_CATEGORIES, coinCounts } from '../coin-catalog-data';
+import { fetchCoinMarket, fmtUsd, type CoinMarket } from '../coin-market-data';
+import { KEYLESS_LEG_NOTES, checkPhishingDomain, fetchCisaKev, fetchForex, fetchTreasuryRates, type LegResult } from '../keyless-data-legs';
 import { gatewayPost } from '../star-client';
 import { PROFIT_PIPELINE, pipelineEstimate } from '../profit-pipeline-data';
 import { CASHOUT_NOTE, CASHOUT_ROUTES, PINNED_FINANCE_TABS } from '../cashout-center-data';
@@ -46,6 +49,11 @@ export function MarketsWorld({ onFreeRoam }: { onFreeRoam?: () => void }) {
   const [alerts, setAlerts] = useState<Alert[]>(() => load('mti6_markets_alerts_v1', []));
   const [corr, setCorr] = useState<string>('Correlation not run yet — tap RUN: BTC history (CoinGecko→Coinbase) vs SPY history (licensed leg owed).');
   const [derivFilter, setDerivFilter] = useState('all');
+  const [coinCat, setCoinCat] = useState('all');
+  const [coinMkt, setCoinMkt] = useState<Map<string, CoinMarket>>(new Map());
+  const [coinNote, setCoinNote] = useState('Tap LOAD LIVE COIN DATA — keyless batch price/mcap/volume for every coin that has a leg.');
+  const [legs, setLegs] = useState<LegResult[]>([]);
+  const [phish, setPhish] = useState('');
   const [profitInput, setProfitInput] = useState('100');
 
   const prices = useMemo(() => Object.fromEntries(
@@ -200,6 +208,58 @@ export function MarketsWorld({ onFreeRoam }: { onFreeRoam?: () => void }) {
           a.download = 'mti6-tax-lots-unified.csv'; a.click();
         }}>⬇ EXPORT UNIFIED TAX LOTS CSV</button>
         <p>Recorded lots: {load<unknown[]>('mti6_tax_lots_v1', []).length} · empty is honest until trades settle.</p>
+      </section>
+
+      <section style={card} aria-label="Coin catalog">
+        <h2>🪙 Coin catalog — {COIN_CATALOG.length} coins, nothing missing</h2>
+        <p>Counts per category, never summed: {COIN_CATEGORIES.map((c) => `${c.label} ${coinCounts()[c.id]}`).join(' · ')}.
+          Tap a coin to add it to your watchlist + paper. Prices keyless chain or NO_DATA, never $0.
+          ⚠️ flags = illiquid/scam/distressed — DISCOVERED is not VERIFIED. AVOID_SCAM shown as warnings only, never routed.</p>
+        <button type="button" style={big} onClick={() => { setCoinNote('Fetching keyless batch…');
+          void fetchCoinMarket().then(({ rows, note }) => { setCoinMkt(rows); setCoinNote(note); }); }}>
+          📡 LOAD LIVE COIN DATA (keyless)</button>
+        <p role="status">{coinNote}</p>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          {['all', ...COIN_CATEGORIES.map((c) => c.id)].map((k) => (
+            <button key={k} type="button" style={big} aria-pressed={coinCat === k}
+              onClick={() => setCoinCat(k)}>{k === 'all' ? 'ALL COINS' : COIN_CATEGORIES.find((c) => c.id === k)?.label}</button>))}
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+          {COIN_CATALOG.filter((c) => coinCat === 'all' || c.cat === coinCat).map((c) => (
+            <button key={c.symbol} type="button" style={big} disabled={c.status === 'AVOID_SCAM'}
+              aria-label={`${c.symbol} ${c.name} ${c.status} ${c.flags}`}
+              onClick={() => {
+                const w = { symbol: c.symbol, kind: 'crypto' as const, name: c.name };
+                setWatch((prev) => { const next = prev.some((x) => x.symbol === c.symbol && x.kind === 'crypto') ? prev : [...prev, w]; save('mti6_markets_watchlist_v1', next); return next; });
+                void fetchQuote(w);
+              }}>
+              {c.symbol} · {c.name}{c.status !== 'CATALOGUED' ? ` ⚠️ ${c.status}` : ''}
+              {coinMkt.get(c.symbol) ? ` · ${fmtUsd(coinMkt.get(c.symbol)!.price)} · mcap ${fmtUsd(coinMkt.get(c.symbol)!.marketCap)} · vol ${fmtUsd(coinMkt.get(c.symbol)!.volume24h)}` : c.priceLeg === 'NO_DATA' ? ' · NO_DATA' : ''}
+            </button>))}
+        </div>
+      </section>
+
+      <section style={card} aria-label="Easy keyless data legs">
+        <h2>📡 Easy keyless data — tap to fetch</h2>
+        <p>Treasury rates · forex · CISA exploited vulns · phishing check. Official/public keyless,
+          source+date labelled, NO_DATA honest. Nothing signed up, no keys.</p>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          <button type="button" style={big} onClick={() => void fetchTreasuryRates().then((r) => setLegs((p) => [r, ...p])).catch(() => setLegs((p) => [{ title: '🏛️ Treasury', lines: ['NO_DATA — leg did not answer'], source: 'Treasury Fiscal Data' }, ...p]))}>🏛️ TREASURY RATES</button>
+          <button type="button" style={big} onClick={() => void fetchForex().then((r) => setLegs((p) => [r, ...p])).catch(() => setLegs((p) => [{ title: '💱 Forex', lines: ['NO_DATA — leg did not answer'], source: 'Frankfurter/ECB' }, ...p]))}>💱 FOREX RATES</button>
+          <button type="button" style={big} onClick={() => void fetchCisaKev().then((r) => setLegs((p) => [r, ...p])).catch(() => setLegs((p) => [{ title: '🛡️ CISA KEV', lines: ['NO_DATA — leg did not answer'], source: 'CISA' }, ...p]))}>🛡️ CISA KEV</button>
+        </div>
+        <label style={{ display: 'block', marginTop: 12 }}>Check a crypto site domain before connecting a wallet
+          <input aria-label="Domain to check" value={phish} onChange={(e) => setPhish(e.target.value)}
+            placeholder="example.com" style={{ minHeight: 56, width: '100%', fontSize: 18, borderRadius: 12, padding: '0 14px', background: '#0B1526', color: '#FFF2D9', border: '1px solid #00B7FF', boxSizing: 'border-box' }} />
+        </label>
+        <button type="button" style={{ ...big, marginTop: 8 }} onClick={() => void checkPhishingDomain(phish).then((r) => setLegs((p) => [r, ...p])).catch(() => setLegs((p) => [{ title: '🎣 Phishing check', lines: ['NO_DATA — list did not answer'], source: 'MetaMask eth-phishing-detect' }, ...p]))}>🎣 CHECK DOMAIN</button>
+        {legs.map((l, i) => (
+          <article key={i} style={{ borderTop: '1px solid #00CFFF33', padding: '10px 0' }}>
+            <strong>{l.title}</strong>
+            {l.lines.map((x) => <div key={x}>{x}</div>)}
+            <div>Source: {l.source}</div>
+          </article>))}
+        {KEYLESS_LEG_NOTES.map((n) => <p key={n}>• {n}</p>)}
       </section>
 
       <section style={card} aria-label="Stock derivatives in crypto">

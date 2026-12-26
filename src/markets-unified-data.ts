@@ -6,6 +6,7 @@
  * verified prices only, UNKNOWN/NO_DATA never $0, source+delay
  * labelled, no fabricated correlation/heatmap cells. */
 import { STOCK_SCREENS, TRIBES, taxCsv, type PaperTrade, type TaxLot } from './stocks-world-data';
+import { COIN_CATALOG } from './coin-catalog-data';
 
 export const MARKETS_CAN_EXECUTE = false;
 export type AssetClass = 'crypto' | 'stock';
@@ -24,17 +25,9 @@ export const DEFAULT_UNIFIED_WATCH: WatchItem[] = [
   { symbol: 'SPY', kind: 'stock', name: 'S&P 500 ETF' },
   { symbol: 'QQQ', kind: 'stock', name: 'Nasdaq-100 ETF' },
 ];
-export const CRYPTO_SEARCH_UNIVERSE: WatchItem[] = [
-  ...DEFAULT_UNIFIED_WATCH.filter((w) => w.kind === 'crypto'),
-  { symbol: 'XRP', kind: 'crypto', name: 'XRP' },
-  { symbol: 'DOGE', kind: 'crypto', name: 'Dogecoin' },
-  { symbol: 'ADA', kind: 'crypto', name: 'Cardano' },
-  { symbol: 'LINK', kind: 'crypto', name: 'Chainlink' },
-  { symbol: 'AVAX', kind: 'crypto', name: 'Avalanche' },
-  { symbol: 'DOT', kind: 'crypto', name: 'Polkadot' },
-  { symbol: 'MATIC', kind: 'crypto', name: 'Polygon' },
-  { symbol: 'UNI', kind: 'crypto', name: 'Uniswap' },
-];
+export const CRYPTO_SEARCH_UNIVERSE: WatchItem[] =
+  COIN_CATALOG.filter((c) => c.status !== 'AVOID_SCAM')
+    .map((c) => ({ symbol: c.symbol, kind: 'crypto' as const, name: c.name }));
 export const STOCK_SEARCH_UNIVERSE: WatchItem[] = [
   ...DEFAULT_UNIFIED_WATCH.filter((w) => w.kind === 'stock'),
   { symbol: 'MSFT', kind: 'stock', name: 'Microsoft' },

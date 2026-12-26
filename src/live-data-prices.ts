@@ -22,13 +22,24 @@ export const PRICE_CHAIN = [
 ];
 
 const COINGECKO_IDS: Record<string, string> = {
-  BTC: 'bitcoin',
-  ETH: 'ethereum',
-  SOL: 'solana',
-  DOGE: 'dogecoin',
-  XRP: 'ripple',
-  LTC: 'litecoin',
-  ADA: 'cardano',
+  BTC: 'bitcoin', ETH: 'ethereum', SOL: 'solana', DOGE: 'dogecoin',
+  XRP: 'ripple', LTC: 'litecoin', ADA: 'cardano',
+  /* coin catalog expansion Dec 25: identity anchors unlock the
+   * keyed CoinGecko leg AND keyless DefiLlama Coins leg. */
+  USDT: 'tether', USDC: 'usd-coin', BNB: 'binancecoin', TRX: 'tron',
+  HYPE: 'hyperliquid', ZEC: 'zcash', XMR: 'monero', LINK: 'chainlink',
+  XLM: 'stellar', BCH: 'bitcoin-cash', NEAR: 'near', UNI: 'uniswap',
+  AVAX: 'avalanche-2', SUI: 'sui', HBAR: 'hedera-hashgraph',
+  TAO: 'bittensor', SHIB: 'shiba-inu', PEPE: 'pepe', DOT: 'polkadot',
+  ALGO: 'algorand', ICP: 'internet-computer', ETC: 'ethereum-classic',
+  ATOM: 'cosmos', APT: 'aptos', ARB: 'arbitrum', OP: 'optimism',
+  POL: 'polygon-ecosystem-token', AAVE: 'aave', DAI: 'dai',
+  WLD: 'worldcoin-wld', RENDER: 'render-token', IMX: 'immutable-x',
+  PAXG: 'pax-gold', XAUT: 'tether-gold', ONDO: 'ondo-finance',
+  QNT: 'quant-network', ENA: 'ethena', CRO: 'crypto-com-chain',
+  OKB: 'okb', VET: 'vechain', FIL: 'filecoin', INJ: 'injective-protocol',
+  STX: 'blockstack', KAS: 'kaspa', BONK: 'bonk', WIF: 'dogwifcoin',
+  JUP: 'jupiter-exchange-solana', PYTH: 'pyth-network',
 };
 
 const COINPAPRIKA_IDS: Record<string, string> = {
@@ -114,6 +125,11 @@ function pctFromOpen(last: number | null, open: number | null): number | null {
 const KRAKEN_PAIRS: Record<string, string> = {
   BTC: 'XBTUSD', ETH: 'ETHUSD', SOL: 'SOLUSD', XRP: 'XRPUSD',
   DOGE: 'DOGEUSD', LTC: 'LTCUSD', ADA: 'ADAUSD',
+  LINK: 'LINKUSD', AVAX: 'AVAXUSD', DOT: 'DOTUSD', UNI: 'UNIUSD',
+  NEAR: 'NEARUSD', ATOM: 'ATOMUSD', XLM: 'XLMUSD', BCH: 'BCHUSD',
+  ETC: 'ETCUSD', ALGO: 'ALGOUSD', FIL: 'FILUSD', AAVE: 'AAVEUSD',
+  SHIB: 'SHIBUSD', PEPE: 'PEPEUSD', TAO: 'TAOUSD', SUI: 'SUIUSD',
+  HBAR: 'HBARUSD', ZEC: 'ZECUSD', DASH: 'DASHUSD',
 };
 
 async function priceFromKraken(sym: string): Promise<PriceValue | null> {
