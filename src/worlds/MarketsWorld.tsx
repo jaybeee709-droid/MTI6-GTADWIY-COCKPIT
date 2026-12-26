@@ -123,6 +123,10 @@ export function MarketsWorld({ onFreeRoam }: { onFreeRoam?: () => void }) {
       <button type="button" style={{ ...big, fontSize: 20, width: '100%' }} onClick={() => setGlobe(true)}>
         🌐 OPEN MARKETS GLOBE — CRYPTO / STOCKS / BOTH
       </button>
+      <button type="button" style={{ ...big, fontSize: 20, width: '100%', marginTop: 8, borderColor: '#57E389' }}
+        onClick={() => document.getElementById('fixed-time-arena')?.scrollIntoView({ behavior: 'smooth' })}>
+        ⏱️ PAPER FIXED-TIME — HIGHER / LOWER · stocks · crypto · everything
+      </button>
 
       <section style={card} aria-label="Unified search watchlist portfolio">
         <h2>🔎 One search · ⭐ one watchlist · 💼 one portfolio</h2>
@@ -341,11 +345,15 @@ export function MarketsWorld({ onFreeRoam }: { onFreeRoam?: () => void }) {
           <p key={r.route}>{r.intermediaries} parties · <strong>{r.route}</strong> — {r.note}</p>))}
       </section>
 
-      <Suspense fallback={<p role="status">⏳ Loading fixed-time arena…</p>}><FixedTimeArenaPanel /></Suspense>
+      <div id="fixed-time-arena"><Suspense fallback={<p role="status">⏳ Loading fixed-time arena…</p>}><FixedTimeArenaPanel /></Suspense></div>
 
       {globe && (
         <Suspense fallback={<p role="status" style={{ fontSize: 22 }}>⏳ Loading Markets Globe…</p>}>
           <OneMapCryptoGlobe onClose={() => setGlobe(false)}
+            onFixedTime={() => {
+              setGlobe(false);
+              window.setTimeout(() => document.getElementById('fixed-time-arena')?.scrollIntoView({ behavior: 'smooth' }), 350);
+            }}
             onFreeRoam={(lat, lon, label) => {
               /* Zoom all the way down lands AT the place (owner
                * Dec 26): carry coords like OneMapOverlay does,

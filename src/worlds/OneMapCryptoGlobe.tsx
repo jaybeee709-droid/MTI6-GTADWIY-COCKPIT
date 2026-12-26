@@ -165,9 +165,10 @@ function perimeterAnchors(w: number, h: number, n: number): Array<{ x: number; y
 
 type Layer = 'exchanges' | 'currencies' | 'both';
 
-export function OneMapCryptoGlobe({ onFreeRoam, onClose }: {
+export function OneMapCryptoGlobe({ onFreeRoam, onClose, onFixedTime }: {
   onFreeRoam: (lat: number, lon: number, label: string) => void;
   onClose: () => void;
+  onFixedTime?: () => void;
 }) {
   const initial = useMemo(loadOneMap, []);
   const [rotation, setRotation] = useState(initial.lon); // centre longitude
@@ -719,6 +720,7 @@ export function OneMapCryptoGlobe({ onFreeRoam, onClose }: {
                 ['📡 Live Activity', () => { setSatMode(true); void loadMovement(); }],
                 ['🎮 Free-Roam', () => goPlace(false)],
                 ['🚁 Drone', () => goPlace(true)],
+                ...(onFixedTime ? [['⏱️ Fixed-Time', onFixedTime] as [string, () => void]] : []),
               ] as Array<[string, () => void]>).map(([label, fn]) => (
                 <button key={label} type="button" onClick={fn}
                   style={{
