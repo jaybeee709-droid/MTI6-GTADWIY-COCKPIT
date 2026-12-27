@@ -39,7 +39,7 @@ export default function GtadwiyCard() {
             </View>
           ))}
           <Text style={styles.note}>
-            Interiors NOT_CONNECTED · STAR/Tribe panel presence only · shopping NOT_CONNECTED, no purchasing.
+            Simulated interiors/shops/travel/avatars/city built in game; real versions NOT_CONNECTED, no real purchasing.
             Checkpoints are local-recorded on web; empty means empty.
           </Text>
           <Text style={styles.note}>

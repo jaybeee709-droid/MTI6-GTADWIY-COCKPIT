@@ -150,21 +150,23 @@ export const GTADWIY_DISTRICTS: GtadwiyDistrict[] = [
   },
 ];
 
-// Planned systems are construction sites, never claimed built.
+// Owner Dec 27 "Fix this": the five former construction sites are
+// BUILT as labelled simulation (src/yahawah-built-systems.ts +
+// BuiltSystemsPanel). The real-world versions stay NOT_CONNECTED.
 export interface GtadwiyConstructionSite {
   id: string;
   label: string;
-  state: 'CONSTRUCTION';
+  state: 'BUILT_SIMULATED';
   connection: 'NOT_CONNECTED';
   note: string;
 }
 
 export const GTADWIY_CONSTRUCTION_SITES: GtadwiyConstructionSite[] = [
-  { id: 'interiors-3d', label: '3D Building Interiors', state: 'CONSTRUCTION', connection: 'NOT_CONNECTED', note: 'Enterable panels are recorded cockpit screens today; 3D interiors have no recorded data.' },
-  { id: 'shopping-interiors', label: 'Shopping Interiors', state: 'CONSTRUCTION', connection: 'NOT_CONNECTED', note: "No merchant links recorded; no purchasing in Yahawah's World, ever." },
-  { id: 'simulated-travel', label: 'Simulated Travel', state: 'CONSTRUCTION', connection: 'NOT_CONNECTED', note: 'Movement modes are navigation over recorded places, not simulated travel.' },
-  { id: 'avatar-presence', label: 'Avatar Presence', state: 'CONSTRUCTION', connection: 'NOT_CONNECTED', note: 'STAR/Tribe presence is panel presence; no simulated avatars walk the city.' },
-  { id: 'photoreal-city', label: 'Photoreal City', state: 'CONSTRUCTION', connection: 'NOT_CONNECTED', note: 'Skyline is conceptual CSS art, labelled conceptual — never photorealistic.' },
+  { id: 'interiors-3d', label: '3D Building Interiors', state: 'BUILT_SIMULATED', connection: 'NOT_CONNECTED', note: 'Built simulated: walk rooms/floors/stairs in Built now panel. Real interior data NOT_CONNECTED.' },
+  { id: 'shopping-interiors', label: 'Shopping Interiors', state: 'BUILT_SIMULATED', connection: 'NOT_CONNECTED', note: 'Built simulated: enter shops, fake-credit buying, in-game delivery. No real merchant or money, ever in game.' },
+  { id: 'simulated-travel', label: 'Simulated Travel', state: 'BUILT_SIMULATED', connection: 'NOT_CONNECTED', note: 'Built simulated: fly/walk/drive/teleport/zoom journeys between named places. No real trip.' },
+  { id: 'avatar-presence', label: 'Avatar Presence', state: 'BUILT_SIMULATED', connection: 'NOT_CONNECTED', note: 'Built simulated: STAR/worker avatars walk the simulated city, labelled SIM. Live telemetry NOT_CONNECTED.' },
+  { id: 'photoreal-city', label: 'Photoreal City', state: 'BUILT_SIMULATED', connection: 'NOT_CONNECTED', note: 'Built simulated: day/sunset/night realistic skyline tiers. Never called photoreal; provider imagery gated.' },
 ];
 
 export function gtadwiyDistrictCensus() {

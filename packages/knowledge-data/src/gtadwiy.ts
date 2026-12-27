@@ -103,9 +103,9 @@ export type GtadwiyMenuItem = (typeof GTADWIY_MENU)[number];
 
 export const GTADWIY_HONESTY = {
   art: 'CONCEPTUAL ART — stylized skyline, not photorealistic imagery',
-  interiors: 'NOT_CONNECTED — no recorded interior data yet',
-  presence: 'Panel presence only — no simulated avatars',
-  shopping: "NOT_CONNECTED — no merchant links recorded; no purchasing in Yahawah's World",
+  interiors: 'SIMULATED interiors built and walkable; real interior data NOT_CONNECTED',
+  presence: 'SIMULATED avatars walk the city, labelled SIM; live telemetry NOT_CONNECTED',
+  shopping: "SIMULATED shops + global catalog built, fake credits only; real merchant links NOT_CONNECTED, no real purchasing in Yahawah's World",
   checkpoints: 'Local-recorded saved state only — empty means empty',
 } as const;
 

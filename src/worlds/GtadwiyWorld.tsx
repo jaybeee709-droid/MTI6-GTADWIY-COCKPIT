@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useMemo, useState } from 'react';
-import { ArrowLeft, Building2, Gamepad2, MapPin, Play, Save, Settings as SettingsIcon, ShoppingBag, Sparkles } from 'lucide-react';
+import { ArrowLeft, Building2, Gamepad2, MapPin, Play, Save, Settings as SettingsIcon, Sparkles } from 'lucide-react';
 import { BotNameplatesPanel } from './BotNameplatesPanel';
 import { NycFreeRoamPanel } from './NycFreeRoamPanel';
 import { CameraProximityPopups } from './TownCamerasPanel';
@@ -10,6 +10,7 @@ const LandscapePrefsPanel = lazy(() => import('../components/LandscapeTiles').th
 const TalkingBotsPanel = lazy(() => import('./TalkingBotsPanel'));
 const FreeRoamTalkPanel = lazy(() => import('./FreeRoamTalkPanel'));
 const StoryTimePanel = lazy(() => import('./StoryTimePanel'));
+const BuiltSystemsPanel = lazy(() => import('./BuiltSystemsPanel').then((m) => ({ default: m.BuiltSystemsPanel })));
 const MessengerPanel = lazy(() => import('./MessengerPanel'));
 const DroneFloorPanel = lazy(() => import('./DroneFloorPanel'));
 const EnterableBuildingPanel = lazy(() => import('./EnterableBuildingPanel').then((m) => ({ default: m.EnterableBuildingPanel })));
@@ -35,7 +36,6 @@ import {
   type GtadwiyPlace,
 } from '../gtadwiy';
 import {
-  GTADWIY_CONSTRUCTION_SITES,
   GTADWIY_DEPTH_HONESTY,
   GTADWIY_DISTRICTS,
   gtadwiyDistrictCensus,
@@ -250,7 +250,7 @@ export function GtadwiyWorld({ onExit, onNavigate }: { onExit: () => void; onNav
               <MapQualitySelector />
             </div>
             {entry && (
-              <div role="status" className="mb-3 rounded-xl border-2 border-[#32D74B] bg-black/70 p-4 text-left">
+              <div role="status" className="mb-3 rounded-xl border-2 border-[#FFC94D] bg-black/70 p-4 text-left">
                 <p className="text-lg font-extrabold">🧭 YOU ARE HERE — {entry.label}</p>
                 <p className="text-sm text-white/80">Character spawned in Free-Roam at {entry.lat.toFixed(4)}, {entry.lon.toFixed(4)} (One Map pin). Arrows on the GPS map guide you back; 🗺️ MAPS on the map edge returns to any map, same place. Bots mimic people slightly-not-them in roam.</p>
               </div>
@@ -328,7 +328,7 @@ export function GtadwiyWorld({ onExit, onNavigate }: { onExit: () => void; onNav
                     </button>
                   ))}
                 </div>
-                <p className="mt-2 text-[11px] text-slate-400">Navigation modes over recorded places — not simulated travel. Cities-alive markers render recorded data only; none recorded yet, so none render.</p>
+                <p className="mt-2 text-[11px] text-slate-400">Navigation modes over recorded places. Simulated travel journeys are built below in Built now → Simulated Travel. Cities-alive markers render recorded data only.</p>
               </section>
 
               <section className="rounded-xl border border-slate-600/60 bg-black/60 p-4 sm:col-span-2">
@@ -349,7 +349,7 @@ export function GtadwiyWorld({ onExit, onNavigate }: { onExit: () => void; onNav
                 <h4 className="text-sm font-bold text-cyan-200">Districts — recorded cockpit data</h4>
                 <p className="mt-1 text-[11px] text-slate-400">
                   {census.districts} districts · {census.buildings} buildings (the {census.buildings} recorded cockpit screens) ·{' '}
-                  {census.recordedPanels} recorded interior panels · 3D interiors NOT_CONNECTED. {GTADWIY_DEPTH_HONESTY.districts}.
+                  {census.recordedPanels} recorded interior panels · simulated 3D interiors BUILT below · real 3D interiors NOT_CONNECTED. {GTADWIY_DEPTH_HONESTY.districts}.
                 </p>
                 <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
                   {GTADWIY_DISTRICTS.map((d) => (
@@ -390,7 +390,7 @@ export function GtadwiyWorld({ onExit, onNavigate }: { onExit: () => void; onNav
                     >
                       {bd.label}
                       <span className="block text-[10px] font-normal uppercase tracking-wider text-amber-300">
-                        interior panel RECORDED · 3D NOT_CONNECTED{progress.enteredBuildings[bd.worldId] ? ' · entered (recorded)' : ''}
+                        interior panel RECORDED · simulated 3D interior BUILT below · real 3D NOT_CONNECTED{progress.enteredBuildings[bd.worldId] ? ' · entered (recorded)' : ''}
                       </span>
                     </button>
                   ))}
@@ -400,7 +400,7 @@ export function GtadwiyWorld({ onExit, onNavigate }: { onExit: () => void; onNav
                     <p className="font-bold text-[#FFC94D]">{panelBuilding.label} — interior panel</p>
                     <p className="mt-1">{panelBuilding.recordedDesc}</p>
                     <p className="mt-1 text-[11px] text-slate-400">
-                      Recorded cockpit screen “{panelBuilding.worldId}” is the interior panel. 3D interior NOT_CONNECTED — no recorded interior data.
+                      Recorded cockpit screen “{panelBuilding.worldId}” is the interior panel. Simulated 3D interior is built below (Built now panel); real recorded interior data stays NOT_CONNECTED.
                     </p>
                     {onNavigate && panelBuilding.worldId !== 'gtadwiy' && (
                       <button type="button" className={`${btn} mt-2`} onClick={() => onNavigate(panelBuilding.worldId)}>
@@ -443,23 +443,9 @@ export function GtadwiyWorld({ onExit, onNavigate }: { onExit: () => void; onNav
                 </ul>
               </section>
 
-              <section className="rounded-xl border border-amber-500/40 bg-black/60 p-4 sm:col-span-2">
-                <h4 className="text-sm font-bold text-amber-300">Construction sites — planned, not built</h4>
-                <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                  {GTADWIY_CONSTRUCTION_SITES.map((site) => (
-                    <div key={site.id} className="min-h-[44px] rounded-xl border border-slate-600 px-3 py-2 text-xs text-slate-200">
-                      <span className="font-bold">{site.label}</span>
-                      <span className="block text-[10px] font-semibold uppercase tracking-wider text-amber-300">{site.state} · {site.connection}</span>
-                      <span className="mt-1 block text-slate-400">{site.note}</span>
-                    </div>
-                  ))}
-                </div>
-              </section>
-
-              <section className="rounded-xl border border-slate-600/60 bg-black/60 p-4 sm:col-span-2">
-                <h4 className="flex items-center gap-2 text-sm font-bold text-[#FFC94D]"><ShoppingBag className="h-4 w-4" /> Global shopping</h4>
-                <p className="mt-2 text-xs text-slate-300">{GTADWIY_HONESTY.shopping}. When real merchant links are recorded, they open externally — Yahawah's World never executes a purchase.</p>
-              </section>
+              <Suspense fallback={<p className="text-xs text-slate-400">Loading built systems…</p>}>
+                <BuiltSystemsPanel />
+              </Suspense>
             </div>
 
             <button type="button" className={`${btn} mt-4`} onClick={() => setStage('menu')}>

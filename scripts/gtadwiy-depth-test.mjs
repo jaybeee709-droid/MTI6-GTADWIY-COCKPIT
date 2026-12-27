@@ -17,9 +17,9 @@ check('every building interior panel RECORDED, 3D NOT_CONNECTED (0 connected)',
 check('district worldIds match recorded WORLDS registry exactly',
   M.GTADWIY_DISTRICTS.flatMap((d) => d.buildings.map((b) => b.worldId))
     .every((id) => types.includes(`id: '${id}'`)));
-check('construction sites all CONSTRUCTION + NOT_CONNECTED, shopping named',
+check('former construction sites BUILT_SIMULATED + real NOT_CONNECTED, shopping named (Dec 27 fix)',
   M.GTADWIY_CONSTRUCTION_SITES.length === 5
-  && M.GTADWIY_CONSTRUCTION_SITES.every((s) => s.state === 'CONSTRUCTION' && s.connection === 'NOT_CONNECTED')
+  && M.GTADWIY_CONSTRUCTION_SITES.every((s) => s.state === 'BUILT_SIMULATED' && s.connection === 'NOT_CONNECTED')
   && M.GTADWIY_CONSTRUCTION_SITES.some((s) => s.id === 'shopping-interiors'));
 
 const empty = M.loadGtadwiyProgress(localStorage);
@@ -71,11 +71,11 @@ const cleaned = M.loadGtadwiyProgress(localStorage);
 check('foreign/corrupt progress filtered, never fabricated',
   Object.keys(cleaned.visitedDistricts).length === 0 && cleaned.starViews === 0);
 
-check('web UI: districts/quests/STAR/construction sections, 44px, no green/red',
+check('web UI: districts/quests/STAR/built-systems sections, 44px, no green/red',
   world.includes('Districts — recorded cockpit data')
   && world.includes('Checkpoint quests — recorded action only')
   && world.includes('STAR roaming')
-  && world.includes('Construction sites — planned, not built')
+  && world.includes('BuiltSystemsPanel') && !world.includes('Construction sites — planned, not built')
   && world.includes('min-h-[44px]')
   && !/#32D74B|#FF3B30|text-green|text-red/.test(world));
 check('mobile parity: same registry, progress NOT_CONNECTED stated, 44px',
