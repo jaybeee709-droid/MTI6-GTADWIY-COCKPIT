@@ -44,7 +44,7 @@ export const ACTION_TIERS = {
   "nasa.apod": "keyed", "nws.forecast": "keyless", "openmeteo.current": "keyless",
   "usgs.quakes": "keyless", "defillama.chains": "keyless", "opensky.states": "keyless",
   "mta.gtfsRt": "keyless", "osrm.route": "keyless",
-  "universal.status": "status", "universal.route": "keyed", "universal.probe": "keyed",
+  "universal.status": "status", "universal.route": "keyed", "universal.probe": "keyed", "cameras.nsw": "keyed",
   "paper.arenaStatus": "status", "paper.arenaStart": "owner", "paper.arenaTick": "owner",
   "memory.status": "status", "memory.load": "owner",
   "memory.save": "owner", "memory.clear": "owner",
@@ -150,6 +150,7 @@ export const PROVIDER_BUDGETS = {
   deepgram:     { perDay: 50, reservePerDay: 0, perIpPerDay: 10, perMinute: 5, providerCap: null },
   cartesia:     { perDay: 50, reservePerDay: 0, perIpPerDay: 10, perMinute: 5, providerCap: null },
   nasaApod:     { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 5, providerCap: null },
+  transportNsw: { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 5, providerCap: null },
   paperArena:   { perDay: 50, reservePerDay: 10, perIpPerDay: 10, perMinute: 2, providerCap: null },
 };
 
@@ -184,7 +185,7 @@ export const ACTION_PROVIDER = {
   "bots.tick": "botsTick", "paper.arenaStart": "paperArena",
   "simli.faces": "simli", "tavus.replicas": "tavus", "anam.avatars": "anam",
   "elevenlabs.voices": "elevenlabs", "deepgram.projects": "deepgram",
-  "cartesia.voices": "cartesia", "nasa.apod": "nasaApod",
+  "cartesia.voices": "cartesia", "nasa.apod": "nasaApod", "cameras.nsw": "transportNsw",
   // cesium.status / flash.status / session.policy: status tier,
   // provider null on purpose (no upstream burn; explicit tier stops a future
   // enforce flip from treating them as keyed burn actions).

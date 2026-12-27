@@ -46,10 +46,10 @@ export const UNIVERSAL_ACTION_MAP = {
   "globe-geography:Cesium ion": ["cesium.status", "STATUS", {}],
   "globe-geography:NASA api.nasa.gov": ["nasa.apod", "READ", {}],
   "globe-geography:OpenStreetMap": ["osm.geocode", "READ", { q: "New York" }],
-  "globe-geography:Mapbox": ["mapbox.geocodeTemporary", "READ", { q: "New York" }],
+  "globe-geography:Mapbox": ["mapbox.geocodeTemporary", "READ", { query: "New York", limit: 1 }],
   "globe-geography:Geoapify": ["geo.geocode", "READ", { q: "New York" }],
   "cities-freeroam-drone:Cesium ion": ["cesium.status", "STATUS", {}],
-  "aircraft:adsb.lol": ["flights.nearby", "KEYLESS", { ...NYC, radiusNm: 25 }],
+  "aircraft:adsb.lol": ["flights.nearby", "KEYLESS", { ...NYC, dist: 25 }],
   "aircraft:OpenSky Network": ["opensky.states", "KEYLESS", { lamin: 40.4, lomin: -74.3, lamax: 41.0, lomax: -73.7 }],
   "transit:Transitland": ["transit.stopsNear", "READ", { ...NYC, radius: 500, limit: 1 }],
   "transit:MTA GTFS Realtime": ["mta.gtfsRt", "KEYLESS", { feed: "subway-1234567" }],
@@ -88,7 +88,7 @@ export const UNIVERSAL_ACTION_MAP = {
   "infrastructure:MTI6 gateway": ["gateway.status", "STATUS", {}],
   "infrastructure:GitHub": ["github.repoIntel", "READ", {}],
   "infrastructure:Cloudflare DoH": ["dns.lookup", "KEYLESS", { name: "example.com", type: "A" }],
-  "news-civic:The Guardian": ["guardian.search", "READ", { q: "technology", limit: 1 }],
+  "news-civic:The Guardian": ["guardian.search", "READ", { q: "technology", pageSize: 1 }],
   "news-civic:GNews": ["gnews.topHeadlines", "READ", { limit: 1 }],
   "news-civic:Congress.gov": ["congress.bills", "READ", { limit: 1 }],
   "news-civic:CourtListener": ["courtlistener.search", "READ", { q: "technology", limit: 1 }],
@@ -207,6 +207,43 @@ export async function handleCatalogLeg(action, payload, apiKey, fetchImpl) {
   const r = await callUpstream(source, url, headers, fetchImpl, envName);
   if (r.error) return r.error;
   return catalog(source, provider, pick(r.data), envName);
+}
+
+
+/* Transport for NSW live traffic cameras: GeoJSON metadata +
+ * still-image URLs (CC BY 4.0, attribution carried). Stills are
+ * dated snapshots, never live video. Key server-side only. */
+export async function handleNswCameras(payload, apiKey, fetchImpl) {
+  if (unknownKey(payload, new Set(["limit"])))
+    return fail("INVALID_REQUEST", "limit only.", 400, "transport-nsw");
+  const limit = payload.limit === undefined ? 5 : payload.limit;
+  if (!Number.isInteger(limit) || limit < 1 || limit > 20)
+    return fail("INVALID_REQUEST", "limit must be an integer 1-20.", 400, "transport-nsw");
+  if (!apiKey)
+    return fail("NOT_CONFIGURED", "Transport for NSW key not in Netlify (MTI6_NSW_API_KEY); NOT_CONNECTED.", 503, "transport-nsw");
+  const r = await callUpstream("transport-nsw",
+    "https://api.transport.nsw.gov.au/v1/live/cameras",
+    { Authorization: `apikey ${apiKey}`, Accept: "application/json" },
+    fetchImpl, "MTI6_NSW_API_KEY");
+  if (r.error) return r.error;
+  const feats = r.data?.features;
+  if (!Array.isArray(feats))
+    return fail("UPSTREAM_ERROR", "TfNSW cameras GeoJSON shape mismatch; NO_DATA.", 502, "transport-nsw");
+  const results = feats.filter(isPlainObject).slice(0, limit).map((f) => {
+    const p = isPlainObject(f.properties) ? f.properties : {};
+    const coords = Array.isArray(f.geometry?.coordinates) ? f.geometry.coordinates : [];
+    const href = typeof p.href === "string" && p.href.startsWith("https://") ? p.href : null;
+    return { id: p.id ?? null, title: typeof p.title === "string" ? p.title.slice(0, 160) : null,
+      view: typeof p.view === "string" ? p.view.slice(0, 160) : null,
+      imageUrl: href, lon: Number.isFinite(coords[0]) ? coords[0] : null,
+      lat: Number.isFinite(coords[1]) ? coords[1] : null, media: "STILL" };
+  });
+  return envelope(true, "transport-nsw", {
+    provider: "Transport for NSW", state: results.length ? "RESULTS" : "NO_DATA",
+    count: feats.length, results, connectionTested: today(), execution: "DISABLED",
+    attribution: "Transport for NSW Open Data (CC BY 4.0)",
+    note: "Camera still-image metadata; dated stills, never live video.",
+  }, null, 200);
 }
 
 export async function handleNasaApod(payload, apiKey, fetchImpl) {

@@ -3,6 +3,7 @@ import { LANES1_4_CONSUMERS } from '../../lanes1-4-keyless-consumers';
 import { LANES5_8_SOURCES } from '../../lanes5-8-index';
 import { awesomeSelfHostedCounts } from '../../awesome-selfhosted-triage';
 import { WALLET_WATCH_ONLY_ROWS } from '../../wallet-watch-only-plan';
+import { DATED_PROBES_2026_12_27, DATED_PROBE_COUNTS } from '../../dated-probes-2026-12-27';
 
 const LANES = [
   '1 Voice/avatar catalog probes — KEY_STORED, catalog only, no inference',
@@ -36,6 +37,15 @@ export function TwentyLanesPanel() {
         Self-hosted candidates {awesomeSelfHostedCounts().candidates} ({awesomeSelfHostedCounts().dedupedNew} new, {awesomeSelfHostedCounts().duplicatesExcluded} duplicates).
         Wallet rows {WALLET_WATCH_ONLY_ROWS.length}, watch-only. Listed is not connected; dated probe proves connection.
       </p>
+      <p>
+        Dated probes 2026-12-27: {DATED_PROBE_COUNTS.connectionTested} connection-tested of {DATED_PROBE_COUNTS.total}
+        {' '}(1 answered empty, 1 key rejected, 1 not configured, 1 upstream error, 2 no action yet).
+        Connection-tested is not LIVE.
+      </p>
+      <ul>
+        {DATED_PROBES_2026_12_27.filter((r) => r.state !== 'CONNECTION_TESTED')
+          .map((r) => <li key={r.id}>{r.provider}: {r.state} — {r.next}</li>)}
+      </ul>
       <ol>{LANES.map((lane) => <li key={lane}>{lane}</li>)}</ol>
     </section>
   );

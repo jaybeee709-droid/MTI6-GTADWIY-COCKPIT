@@ -50,12 +50,12 @@ check('no network/secrets/deepseek in plan module; no key in consumers',
   && !cons.LANES1_4_CONSUMERS.some((r) => /deepseek/i.test(r.id + r.provider))
   && !/(sk-[A-Za-z0-9]{8,}|api[_-]?key\s*[:=]\s*['"][A-Za-z0-9]{12,})/i
     .test(planSrc + consSrc));
-check('status-only: TfNSW KEY_STORED no action/env invented; TomTom not connected',
+check('TfNSW cameras.nsw wired KEY_STORED; TomTom status-only not connected',
   (() => {
     const nsw = plan.lanes14ProbeById('transport-nsw');
     const tom = plan.lanes14ProbeById('tomtom-traffic');
-    return nsw.action === null && nsw.envName === null
-      && nsw.recordedState === 'KEY_STORED_NO_GATEWAY_ACTION'
+    return nsw.action === 'cameras.nsw' && nsw.envName === 'MTI6_NSW_API_KEY'
+      && nsw.recordedState === 'KEY_STORED_NOT_CONNECTED'
       && tom.action === null
       && tom.recordedState === 'NOT_CONNECTED_NO_GATEWAY_ACTION';
   })());
@@ -111,7 +111,7 @@ check('NOT_CONFIGURED / AUTH_REJECTED / source+shape mismatch / status-only',
   && plan.classifyLanes14Probe('gnews-headlines', { httpStatus: 200,
     measuredAt: dated, envelope: { ok: true, source: 'gnews',
       data: { nope: 1 } } }).state === 'SHAPE_MISMATCH'
-  && plan.classifyLanes14Probe('transport-nsw', okCatalog).state
+  && plan.classifyLanes14Probe('tomtom-traffic', okCatalog).state
     === 'NOT_MEASURED_NO_ACTION'
   && plan.classifyLanes14Probe('nope', okCatalog).state === 'UNKNOWN_ID');
 

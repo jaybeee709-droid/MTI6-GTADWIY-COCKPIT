@@ -186,7 +186,7 @@ import { handleOracleFreshness } from "./mti6-oracle-freshness.mjs";
 import { handlePaperArena } from "./mti6-paper-arena.mjs";
 import { handleCloudMemory, makeCloudMemoryStore } from "./mti6-cloud-memory.mjs";
 import { getStore } from "@netlify/blobs";
-import { handleCatalogLeg, handleNasaApod, handleKeylessLeg, universalRoute, universalProbe, universalStatus } from "./mti6-proxy-universal.mjs";
+import { handleCatalogLeg, handleNasaApod, handleNswCameras, handleKeylessLeg, universalRoute, universalProbe, universalStatus } from "./mti6-proxy-universal.mjs";
 
 const STAR_DEFAULT_BASE_URL = "https://openrouter.ai/api/v1";
 // v244 (2026-11-25): v242's default google/gemma-4-31b-it:free
@@ -616,7 +616,7 @@ function readUniversalKeys() {
   return { simli: pick(env.MTI6_SIMLI_API_KEY), tavus: pick(env.MTI6_TAVUS_API_KEY),
     anam: pick(env.MTI6_ANAM_API_KEY), elevenlabs: pick(env.MTI6_ELEVENLABS_API_KEY),
     deepgram: pick(env.MTI6_DEEPGRAM_API_KEY), cartesia: pick(env.MTI6_CARTESIA_API_KEY),
-    nasaApod: pick(env.MTI6_NASA_API_KEY) };
+    nasaApod: pick(env.MTI6_NASA_API_KEY), nsw: pick(env.MTI6_NSW_API_KEY) };
 }
 
 function readTwitchKeys() {
@@ -816,11 +816,11 @@ const gatewayHandler = async (req) => {
         simli: readUniversalKeys().simli !== null, tavus: readUniversalKeys().tavus !== null,
         anam: readUniversalKeys().anam !== null, elevenlabs: readUniversalKeys().elevenlabs !== null,
         deepgram: readUniversalKeys().deepgram !== null, cartesia: readUniversalKeys().cartesia !== null,
-        nasaApod: readUniversalKeys().nasaApod !== null
+        nasaApod: readUniversalKeys().nasaApod !== null, nsw: readUniversalKeys().nsw !== null
       };
       return envelope(true, "gateway", {
         providers: ["transitland", "star", "coingecko", "geoapify", "locationiq", "adsb.lol", "nycdot", "gdacs", "caltrans", "maryland", "louisiana", "utah", "windy", "twitch", "frankfurter", "alchemy", "etherscan", "github", "jupiter", "helius", "coinmarketcap", "lifi", "relay", "openaq", "nasa-firms", "groq", "openweather", "dexpaprika", "alphavantage", "finnhub", "serpapi", "sovereign", "acquisition", "netlify-blobs", "cloudflare-doh", "openstreetmap", "arrowspace", "coinbase", "assemblyai", "mapbox", "nvidia", "guardian", "cesium", "edenai", "ollama", "nyt", "openchargemap", "nrel", "nps", "gnews", "fred"],
-        actions: ["gateway.status", "gateway.ping", "transit.stopsNear", "transit.departures", "star.chat", "star.providers", "market.prices", "geo.geocode", "flights.nearby", "cameras.nyc", "disasters.gdacs", "cameras.california", "cameras.maryland", "cameras.louisiana", "cameras.utah", "cameras.windy", "streams.twitch", "crypto.simplePrice", "crypto.coinMarkets", "crypto.coin", "crypto.marketChart", "crypto.search", "appLock.status", "appLock.verify", "browser.fetch", "fx.rates", "onchain.nativeBalance", "github.repoIntel", "solana.jupiterQuote", "solana.balance", "solana.tokenAccounts", "solana.networkStatus", "rpc.federation", "cmc.keyInfo", "cmc.quotesLatest", "cmc.listingsLatest", "cmc.globalMetrics", "lifi.quote", "relay.quote", "openaq.locations", "nasa.firmsArea", "groq.chat", "openweather.current", "dexpaprika.token", "alphavantage.quote", "finnhub.quote", "finnhub.wsSnapshot", "serpapi.search", "sovereign.permissions", "sovereign.route", "sovereign.health", "sovereign.cache", "sovereign.prices", "acquisition.priority", "acquisition.vault", "acquisition.harvesters", "acquisition.archive", "acquisition.policy", "acquisition.cache", "acquisition.refresh", "bots.tick", "bots.serverStatus", "bots.serverRuns", "dns.lookup", "osm.geocode", "osm.reverse", "arrowspace.search", "coinbase.viewOnly", "lifi.earnVaults", "assemblyai.transcribe", "mapbox.geocodeTemporary", "nvidia.chat", "flash.status", "session.policy", "oracle.freshness", "paper.arenaStart", "paper.arenaStatus", "paper.arenaTick", "memory.status", "memory.save", "memory.load", "memory.clear", "guardian.search", "cesium.status", "cesium.token", "edenai.models", "ollama.models", "nyt.topStories", "openchargemap.poi", "nrel.stations", "nps.parks", "gnews.topHeadlines", "fred.series", "eia.prices", "ridb.facilities", "congress.bills", "courtlistener.search", "usda.counts", "census.population", "simli.faces", "tavus.replicas", "anam.avatars", "elevenlabs.voices", "deepgram.projects", "cartesia.voices", "nasa.apod", "nws.forecast", "openmeteo.current", "usgs.quakes", "defillama.chains", "opensky.states", "mta.gtfsRt", "osrm.route", "universal.status", "universal.route", "universal.probe"],
+        actions: ["gateway.status", "gateway.ping", "transit.stopsNear", "transit.departures", "star.chat", "star.providers", "market.prices", "geo.geocode", "flights.nearby", "cameras.nyc", "disasters.gdacs", "cameras.california", "cameras.maryland", "cameras.louisiana", "cameras.utah", "cameras.windy", "streams.twitch", "crypto.simplePrice", "crypto.coinMarkets", "crypto.coin", "crypto.marketChart", "crypto.search", "appLock.status", "appLock.verify", "browser.fetch", "fx.rates", "onchain.nativeBalance", "github.repoIntel", "solana.jupiterQuote", "solana.balance", "solana.tokenAccounts", "solana.networkStatus", "rpc.federation", "cmc.keyInfo", "cmc.quotesLatest", "cmc.listingsLatest", "cmc.globalMetrics", "lifi.quote", "relay.quote", "openaq.locations", "nasa.firmsArea", "groq.chat", "openweather.current", "dexpaprika.token", "alphavantage.quote", "finnhub.quote", "finnhub.wsSnapshot", "serpapi.search", "sovereign.permissions", "sovereign.route", "sovereign.health", "sovereign.cache", "sovereign.prices", "acquisition.priority", "acquisition.vault", "acquisition.harvesters", "acquisition.archive", "acquisition.policy", "acquisition.cache", "acquisition.refresh", "bots.tick", "bots.serverStatus", "bots.serverRuns", "dns.lookup", "osm.geocode", "osm.reverse", "arrowspace.search", "coinbase.viewOnly", "lifi.earnVaults", "assemblyai.transcribe", "mapbox.geocodeTemporary", "nvidia.chat", "flash.status", "session.policy", "oracle.freshness", "paper.arenaStart", "paper.arenaStatus", "paper.arenaTick", "memory.status", "memory.save", "memory.load", "memory.clear", "guardian.search", "cesium.status", "cesium.token", "edenai.models", "ollama.models", "nyt.topStories", "openchargemap.poi", "nrel.stations", "nps.parks", "gnews.topHeadlines", "fred.series", "eia.prices", "ridb.facilities", "congress.bills", "courtlistener.search", "usda.counts", "census.population", "simli.faces", "tavus.replicas", "anam.avatars", "elevenlabs.voices", "deepgram.projects", "cartesia.voices", "nasa.apod", "nws.forecast", "openmeteo.current", "usgs.quakes", "defillama.chains", "opensky.states", "mta.gtfsRt", "osrm.route", "universal.status", "universal.route", "universal.probe", "cameras.nsw"],
         providersConfigured: __providersConfigured,
         // Provider truth (2026-12-19): configured is PRESENCE
         // only — a key in Netlify or a keyless leg wired in code.
@@ -1293,6 +1293,10 @@ const gatewayHandler = async (req) => {
         "anam.avatars": keys.anam, "elevenlabs.voices": keys.elevenlabs,
         "deepgram.projects": keys.deepgram, "cartesia.voices": keys.cartesia }[action];
       return handleCatalogLeg(action, payload, key);
+    }
+    case "cameras.nsw": {
+      const payload = body.payload === undefined ? {} : body.payload;
+      return handleNswCameras(payload, readUniversalKeys().nsw);
     }
     case "nasa.apod": {
       const payload = body.payload === undefined ? {} : body.payload;
