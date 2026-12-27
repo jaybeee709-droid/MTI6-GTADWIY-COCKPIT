@@ -3,11 +3,22 @@
 # Phase 1 unified React app: Netlify builds the app (npm run build)
 # and publishes the Vite output (dist/). Before this, Netlify served
 # the repo root statically with no build step, so the React shell
-# could never deploy. The /api/mti6 gateway rewrite below is
-# unchanged — the proxy function still deploys from netlify/functions.
+# could never deploy.
+#
+# Functions directory (2026-12-26 env-limit fix): only the two real
+# modern functions deploy, from netlify/entry. The ~38 supporting
+# modules in netlify/functions/ are bundled source, NOT functions;
+# when that directory was the functions directory they deployed in
+# Lambda compatibility mode and the whole site env hit AWS
+# Lambda's 4 KB environment-variable cap, failing Deploy Preview
+# after the Dec 26 API keys were stored. Modern functions have no
+# such cap. No dashboard settings/secrets/scopes changed.
 [build]
   command = "npm run build"
   publish = "dist"
+
+[functions]
+  directory = "netlify/entry"
 
 # The service worker file (sw.js) must never be served from a stale cache —
 # if a browser or CDN caches an old copy of sw.js, the app can get stuck on
@@ -47,10 +58,8 @@
   [headers.values]
     X-Content-Type-Options = "nosniff"
 
-# Phase 1 gateway: clean same-origin path for the MTI6 gateway.
-# This is a rewrite (status 200), not a browser redirect, so the
-# frontend keeps calling /api/mti6 while Netlify serves the Function.
-[[redirects]]
-  from = "/api/mti6"
-  to = "/.netlify/functions/mti6-proxy"
-  status = 200
+# The gateway serves /api/mti6 directly via config.path in
+# netlify/entry/mti6-proxy.mjs (2026-12-26). The old [[redirects]]
+# rewrite to /.netlify/functions/mti6-proxy was removed: with
+# config.path the function serves only at its configured path, so
+# the rewrite target no longer exists.
