@@ -60,6 +60,11 @@ export const ACTION_TIERS = {
   "openfda.enforcement": "keyless", "loc.search": "keyless",
   "sunrise.times": "keyless", "usgs.volcanoes": "keyless",
   "swpc.kp": "keyless", "grants.search": "keyless",
+  // Get2 lane B 2026-12-27 keyless legs.
+  "dbpedia.lookup": "keyless", "musicbrainz.artists": "keyless",
+  "openfoodfacts.product": "keyless", "bls.series": "keyless",
+  "fcc.block": "keyless", "census.geocode": "keyless",
+  "wikidata.search": "keyless", "tvmaze.shows": "keyless",
   "paper.arenaStatus": "status", "paper.arenaStart": "owner", "paper.arenaTick": "owner",
   "memory.status": "status", "memory.load": "owner",
   "memory.save": "owner", "memory.clear": "owner",
@@ -215,6 +220,17 @@ export const PROVIDER_BUDGETS = {
   usgsVolcanoes: { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 3, providerCap: null },
   noaaSwpc:     { perDay: 200, reservePerDay: 0, perIpPerDay: 40, perMinute: 5, providerCap: null },
   grantsGov:    { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 3, providerCap: null },
+  // Get2 lane B keyless: internal guardrails far below provider
+  // guidance (MusicBrainz 1/sec; Open Food Facts product reads
+  // 15/min/IP; BLS unregistered 25/day; TVmaze 20/10s/IP).
+  dbpedia:      { perDay: 200, reservePerDay: 0, perIpPerDay: 40, perMinute: 5, providerCap: null },
+  musicbrainz:  { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 2, providerCap: "1 call/sec, meaningful User-Agent" },
+  openFoodFacts:{ perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 3, providerCap: "product reads 15/min/IP" },
+  blsPublic:    { perDay: 10, reservePerDay: 0, perIpPerDay: 3, perMinute: 1, providerCap: "unregistered 25 queries/day" },
+  fccGeo:       { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 3, providerCap: null },
+  censusGeocoder:{ perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 3, providerCap: null },
+  wikidata:     { perDay: 200, reservePerDay: 0, perIpPerDay: 40, perMinute: 5, providerCap: null },
+  tvmaze:       { perDay: 200, reservePerDay: 0, perIpPerDay: 40, perMinute: 5, providerCap: "at least 20 calls/10s/IP" },
 };
 
 export const ACTION_PROVIDER = {
@@ -266,6 +282,10 @@ export const ACTION_PROVIDER = {
   "openfda.enforcement": "openfda", "loc.search": "libraryOfCongress",
   "sunrise.times": "sunriseSunset", "usgs.volcanoes": "usgsVolcanoes",
   "swpc.kp": "noaaSwpc", "grants.search": "grantsGov",
+  "dbpedia.lookup": "dbpedia", "musicbrainz.artists": "musicbrainz",
+  "openfoodfacts.product": "openFoodFacts", "bls.series": "blsPublic",
+  "fcc.block": "fccGeo", "census.geocode": "censusGeocoder",
+  "wikidata.search": "wikidata", "tvmaze.shows": "tvmaze",
   // cesium.status / flash.status / session.policy: status tier,
   // provider null on purpose (no upstream burn; explicit tier stops a future
   // enforce flip from treating them as keyed burn actions).

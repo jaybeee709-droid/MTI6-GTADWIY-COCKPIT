@@ -22,8 +22,11 @@
  * hop inside the action (fallback is named in the matrix for a
  * caller-level decision, never auto-hopped). Absent = null,
  * never 0; reported 0 stays 0. Bodies normalized field-by-field.
- * State: CONFIGURED_UNTESTED until a dated Deploy Preview probe
- * is recorded. Never CONNECTED/LIVE/STAR-authorized here. */
+ * State: dated Deploy Preview probe 2026-12-27 ~10:01 EST —
+ * 6 legs CONNECTION_TESTED (that date/leg only);
+ * commons.search + loc.search UPSTREAM_ERROR (gateway 502,
+ * not retried, not connection-tested). Success here does not
+ * claim CONNECTED/LIVE/STAR routing. */
 import { envelope, fail, isPlainObject, unknownKey, UPSTREAM_TIMEOUT_MS } from "./mti6-proxy-shared.mjs";
 
 export const KEYLESS_GET_B_ACTIONS = [
@@ -63,8 +66,15 @@ const httpsUrl = (v) => {
 };
 
 function done(source, provider, fields) {
+  /* Commons + LOC answered 502 UPSTREAM_ERROR on the dated
+   * probe; a later success is not retroactively tested. */
+  const tested = source !== "wikimedia-commons"
+    && source !== "library-of-congress";
   return envelope(true, source, {
-    provider, connection: "CONFIGURED_UNTESTED",
+    provider,
+    connection: tested ? "CONNECTION_TESTED" : "UPSTREAM_ERROR_DATED",
+    ...(tested ? { connectionTested: "2026-12-27" }
+      : { upstreamErrorAt: "2026-12-27" }),
     execution: "DISABLED", ...fields,
   }, null, 200);
 }

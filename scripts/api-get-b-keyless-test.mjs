@@ -2,7 +2,8 @@
  * Normalization, absent=null (reported 0 stays 0), per-item
  * licence/rights, attribution, 429 hard stop (one call, no
  * fallback hop), validation before upstream, wiring pins,
- * CONFIGURED_UNTESTED honesty, skipped duplicates/key-required/
+ * dated CONNECTION_TESTED (6) / UPSTREAM_ERROR 502 (commons,
+ * loc) honesty, skipped duplicates/key-required/
  * deferred named, execution disabled. */
 import { buildSync } from 'esbuild';
 import { readFileSync } from 'node:fs';
@@ -35,8 +36,9 @@ const body = async (r) => r.json();
     { title: 'File:Unknown.jpg', imageinfo: [{}] },
   ] } });
   const b = await body(await handleKeylessGetBLeg('commons.search', { query: 'bridge' }, f));
-  check('commons licence/artist carried, absent height/licence null',
-    b.data.connection === 'CONFIGURED_UNTESTED' && b.data.execution === 'DISABLED'
+  check('commons licence/artist carried, absent height/licence null; later success stays UPSTREAM_ERROR_DATED 2026-12-27, not retro-tested',
+    b.data.connection === 'UPSTREAM_ERROR_DATED' && b.data.upstreamErrorAt === '2026-12-27'
+    && b.data.execution === 'DISABLED'
     && b.data.reportedTotal === 42 && b.data.rows[0].licence === 'CC BY-SA 4.0'
     && b.data.rows[0].artist === 'Jane Doe' && b.data.rows[0].height === null
     && b.data.rows[1].licence === null && b.data.licence === null
@@ -49,8 +51,9 @@ const body = async (r) => r.json();
     width: null, height: 600 }] });
   const ob = await body(await handleKeylessGetBLeg('openverse.images',
     { query: 'cat', licenseType: 'commercial' }, g));
-  check('openverse attribution/licence carried, width null, anon page cap in URL',
-    ob.data.rows[0].attribution.includes('CC BY 2.0') && ob.data.rows[0].width === null
+  check('openverse attribution/licence carried, width null, anon page cap in URL, CONNECTION_TESTED dated',
+    ob.data.connection === 'CONNECTION_TESTED' && ob.data.connectionTested === '2026-12-27'
+    && ob.data.rows[0].attribution.includes('CC BY 2.0') && ob.data.rows[0].width === null
     && g.calls[0].url.includes('license_type=commercial')
     && /does not verify/.test(ob.data.note));
   const badF = fixture(200, {});
@@ -154,10 +157,14 @@ const body = async (r) => r.json();
   const out = buildSync({ entryPoints: [`${root}src/api-get-b-keyless.ts`],
     bundle: true, format: 'esm', write: false }).outputFiles[0].text;
   const m = await import(`data:text/javascript,${encodeURIComponent(out)}`);
-  check('registry clean, skipped named, execution disabled',
+  check('registry clean: 6 CONNECTION_TESTED + commons/loc UPSTREAM_ERROR, skipped named, execution disabled',
     m.apiGetBProblems().length === 0 && m.API_GET_B_CAN_EXECUTE === false
     && keylessGetBCanExecute() === false
-    && m.API_GET_B_LEGS.every((l) => l.state === 'CONFIGURED_UNTESTED' && l.fallback)
+    && m.API_GET_B_COUNTS.connectionTested === 6
+    && m.API_GET_B_COUNTS.upstreamError === 2
+    && m.API_GET_B_LEGS.every((l) => l.fallback
+      && (['commons.search', 'loc.search'].includes(l.action)
+        ? l.state === 'UPSTREAM_ERROR' : l.state === 'CONNECTION_TESTED'))
     && m.API_GET_B_SKIPPED.map((s) => s.provider).join()
       === 'Frankfurter,USAspending,REST Countries,CDC Socrata (data.cdc.gov)');
 }

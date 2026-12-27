@@ -19,7 +19,7 @@ const find = (domain, provider) =>
 check('validator clean', m.acquisitionProblems().length === 0,
   m.acquisitionProblems().join('; '));
 check('all 24 domains + every census row queued; counts sum',
-  c.domains === 24 && c.censusRows === 134
+  c.domains === 24 && c.censusRows === 141
   && Object.values(c.byAction).reduce((a, b) => a + b, 0) === c.total
   && Object.values(c.byState).reduce((a, b) => a + b, 0) === c.total,
   JSON.stringify(c));
@@ -33,10 +33,11 @@ check('KEY_STORED queues dated probe, not connected (Cesium/GNews/Simli)',
 check('recorded-live queues recheck only (CoinGecko/Groq)',
   find('crypto-market', 'CoinGecko').action === 'RECHECK_DATED'
   && find('ai-reasoning', 'Groq').action === 'RECHECK_DATED');
-check('connection-tested 2026-12-27 queues recheck only, never LIVE (18 legs); semantic scholar RATE_LIMITED 1 queues later recheck only',
-  c.byState.CONNECTION_TESTED === 18 && c.byState.RATE_LIMITED === 1
+check('connection-tested 2026-12-27 queues recheck only, never LIVE (23 legs); RATE_LIMITED 1 + UPSTREAM_ERROR 2 queue later recheck only, not retried',
+  c.byState.CONNECTION_TESTED === 23 && c.byState.RATE_LIMITED === 1
+  && c.byState.UPSTREAM_ERROR === 2
   && c.byState.WIRED_KEYLESS_UNTESTED === 10
-  && q.filter((e) => e.state === 'CONNECTION_TESTED' || e.state === 'RATE_LIMITED')
+  && q.filter((e) => ['CONNECTION_TESTED', 'RATE_LIMITED', 'UPSTREAM_ERROR'].includes(e.state))
     .every((e) => e.action === 'RECHECK_DATED'));
 check('dead/skip/gated never signup (Ready Player Me/AISStream/NewsAPI/Claude/OpenAI)',
   find('avatars-expressions', 'Ready Player Me').action === 'DEAD_OR_SKIP'

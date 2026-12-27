@@ -13,7 +13,9 @@
  * Get-C 2026-12-27: 43 candidates licence-verified and
  * imported to the seed (SELF_HOSTED_FREE, still NOT installed,
  * host decision owed); they now read ALREADY_SEEDED_DEDUPE
- * here, leaving 30 fresh UNKNOWN_TRIAGE candidates.
+ * here. Get2-C 2026-12-27 licence-verified 19 more, leaving
+ * 11 fresh UNKNOWN_TRIAGE candidates (core/enterprise/
+ * personal-use caveats or licence unverified).
  * Execution DISABLED. DeepSeek absent. Main FROZEN, PR #1 HOLD. */
 import { PROVIDER_REGISTRY_SEED, PROVIDER_TARGET, providerRegistryCounts }
   from './provider-registry-2100.ts';

@@ -86,3 +86,11 @@ rows (was 127), WIRED_KEYLESS_UNTESTED 17 (was 10).
 
 Tests: `scripts/api-get-b-keyless-test.mjs` (fixtures, no
 network), plus updated census/matrix/proper-connection pins.
+
+## Update — dated probe 2026-12-27 ~10:01 EST
+
+Supersedes the CONFIGURED_UNTESTED state above: 6 legs
+CONNECTION_TESTED (openverse/openfda/sunrise/usgs.volcanoes/
+swpc/grants), commons.search + loc.search UPSTREAM_ERROR
+(gateway 502, not retried). Never LIVE/STAR-authorized.
+Detail: `docs/DATED-PROBES-GET-B-2026-12-27.md`.

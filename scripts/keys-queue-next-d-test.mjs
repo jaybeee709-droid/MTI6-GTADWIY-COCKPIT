@@ -2,7 +2,7 @@
  * base 07cd126): exact 19-entry queue (10 cards + 9 named no-card), one card at a time,
  * email-only-or-skip, NYT do-not-retry; 24 deduped providers
  * with official-docs evidence; Get-C self-hosted import
- * then moves seed 794 -> 837, +7 get-B census rows = 844 integrated, shortfall 1256, sums to 2100. No key values anywhere.
+ * then moves seed 794 -> 837, +7 get-B census rows = 904 integrated, shortfall 1196, sums to 2100. No key values anywhere.
  * Execution DISABLED. */
 import { buildSync } from 'esbuild';
 let pass = 0, fail = 0;
@@ -88,15 +88,15 @@ check('24 verified additions: 23 KEYLESS_VERIFIED + 1 free-registration',
   && adds.filter((a) => a[3] === 'KEYLESS_VERIFIED').length === 23
   && adds.filter((a) => a[3] === 'FREE_REGISTRATION_CANDIDATE').length === 1
   && adds.every((a) => /^https:\/\//.test(a[8])));
-check('seed 794 + 43 get-C + 7 get-B census rows = 844, shortfall 1256, sums to 2100',
-  c.seedUnique === 844 && c.shortfall === 1256
+check('seed 794 + 43 get-C + 7 get-B census rows = 904, shortfall 1196, sums to 2100',
+  c.seedUnique === 904 && c.shortfall === 1196
   && c.seedUnique + c.shortfall === c.target && c.target === 2100,
   JSON.stringify({ seed: c.seedUnique, shortfall: c.shortfall }));
-check('breakdowns sum: relations 224+620, free classes, UNKNOWN 210 (202 + 7 get-B + Openverse dedupe)',
-  c.byRelation.FALLBACK === 224 && c.byRelation.COMPLEMENT === 620
-  && Object.values(c.byFree).reduce((a, b) => a + b, 0) === 844
-  && c.byFree.KEYLESS_VERIFIED === 47
-  && c.byFree.UNKNOWN_TRIAGE === 210);
+check('breakdowns sum: relations 246+658, free classes, UNKNOWN 217 (202 + 7 get-B + Openverse dedupe)',
+  c.byRelation.FALLBACK === 246 && c.byRelation.COMPLEMENT === 658
+  && Object.values(c.byFree).reduce((a, b) => a + b, 0) === 904
+  && c.byFree.KEYLESS_VERIFIED === 74
+  && c.byFree.UNKNOWN_TRIAGE === 217);
 check('additions deduped in seed with evidence source, validator clean',
   adds.every((a) => m.PROVIDER_REGISTRY_SEED.some((p) =>
     (p.name === a[0] || p.name.startsWith(`${a[0]} (`))
@@ -105,5 +105,5 @@ check('additions deduped in seed with evidence source, validator clean',
   && m.providerRegistryProblems().length === 0
   && m.providerRegistryCanExecute() === false);
 
-console.log(`keys-queue-next-d: ${pass} pass, ${fail} fail; queue=19 cards=10 noCard=9 presence=81/92 seed=844 shortfall=1256 additions=24`);
+console.log(`keys-queue-next-d: ${pass} pass, ${fail} fail; queue=19 cards=10 noCard=9 presence=81/92 seed=904 shortfall=1196 additions=24`);
 process.exit(fail ? 1 : 0);

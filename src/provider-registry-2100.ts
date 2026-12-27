@@ -343,6 +343,90 @@ for (const row of VERIFIED_SELFHOSTED_GET_C_2026_12_27) {
   });
 }
 
+/* 8 — Get2-C next batch (2026-12-27): 52 licence/free-access
+ * verified unique providers deduped vs the 844 seed by
+ * normalized id in add(): 19 remaining awesome-selfhosted
+ * candidates with clean open licences (SELF_HOSTED_FREE, not
+ * installed, host decision owed) + 27 keyless public APIs
+ * (KEYLESS_VERIFIED) + 6 free-registration APIs
+ * (FREE_REGISTRATION_CANDIDATE, no account created).
+ * Evidence per row: licence or free-access basis in the
+ * connection text + official repo/docs URL in source,
+ * web-checked 2026-12-27. Skipped honestly and left
+ * UNKNOWN_TRIAGE: Mattermost, Rocket.Chat, Outline,
+ * Joplin Server, Invoice Ninja, Portainer, Dokploy,
+ * Netdata, Stirling PDF, OwnTracks, PhotoPrism (core/
+ * enterprise/personal-use/proprietary-folder caveats or
+ * licence not verified this pass). Listing connects and
+ * installs nothing; execution DISABLED. Seed 844 + 52 =
+ * 896, shortfall 1,204. */
+/* name|function|connection|freeClass|lane|relation|group|next|evidence */
+export const VERIFIED_GET2_C_2026_12_27: string[] = [
+  'Matrix Synapse|Self-hosted Matrix homeserver for federated chat|Self-hosted install (AGPL-3.0), not installed, host decision owed, own-instance auth, no licence fee|SELF_HOSTED_FREE|Bots|FALLBACK|chat|Zulip|https://github.com/element-hq/synapse',
+  'BigBlueButton|Self-hosted virtual classroom and webinar server|Self-hosted install (LGPL-3.0), not installed, host decision owed, own-instance auth, no licence fee|SELF_HOSTED_FREE|Bots|FALLBACK|video-calls|Jitsi Meet|https://github.com/bigbluebutton/bigbluebutton',
+  'Standard Notes|Self-hosted encrypted notes sync server|Self-hosted install (AGPL-3.0 app, GPL-3.0 sync server), not installed, host decision owed, premium editors excluded, no licence fee|SELF_HOSTED_FREE|Bots|FALLBACK|notes|HedgeDoc|https://github.com/standardnotes/app',
+  'Plane|Self-hosted project and issue tracker|Self-hosted install (AGPL-3.0 Community Edition), not installed, host decision owed, commercial features excluded, no licence fee|SELF_HOSTED_FREE|Bots|FALLBACK|tasks|OpenProject|https://github.com/makeplane/plane',
+  'OpenProject|Self-hosted project management suite|Self-hosted install (GPL-3.0), not installed, host decision owed, enterprise add-ons excluded, no licence fee|SELF_HOSTED_FREE|Bots|FALLBACK|tasks|Taiga|https://github.com/opf/openproject',
+  'Taiga|Self-hosted agile project management|Self-hosted install (MPL-2.0 backend, AGPL-3.0 frontend), not installed, host decision owed, no licence fee|SELF_HOSTED_FREE|Bots|FALLBACK|tasks||https://github.com/taigaio/taiga-back',
+  'ERPNext|Self-hosted ERP for inventory and accounting records|Self-hosted install (GPL-3.0), not installed, host decision owed, records only and no payment execution, no licence fee|SELF_HOSTED_FREE|Earnings|COMPLEMENT|erp||https://github.com/frappe/erpnext',
+  'Firefly III|Self-hosted personal finance manager for owner records|Self-hosted install (AGPL-3.0), not installed, host decision owed, records only and no money movement, no licence fee|SELF_HOSTED_FREE|Earnings|FALLBACK|budget|Actual Budget|https://github.com/firefly-iii/firefly-iii',
+  'Actual Budget|Local-first budgeting app with optional sync server|Self-hosted install (MIT), not installed, host decision owed, records only and no money movement, no licence fee|SELF_HOSTED_FREE|Earnings|FALLBACK|budget||https://github.com/actualbudget/actual',
+  'Flarum|Lightweight self-hosted forum software|Self-hosted install (MIT), not installed, host decision owed, no licence fee|SELF_HOSTED_FREE|World Globe|FALLBACK|forum|Discourse|https://github.com/flarum/flarum',
+  'Coolify|Self-hosted deployment platform for owner apps|Self-hosted install (Apache-2.0), not installed, host decision owed, no licence fee|SELF_HOSTED_FREE|Bots|COMPLEMENT|paas||https://github.com/coollabsio/coolify',
+  'Zabbix|Self-hosted infrastructure monitoring platform|Self-hosted install (AGPL-3.0), not installed, host decision owed, no licence fee|SELF_HOSTED_FREE|Guardian|FALLBACK|metrics||https://github.com/zabbix/zabbix',
+  'Linkwarden|Self-hosted bookmark and web archive manager|Self-hosted install (AGPL-3.0), not installed, host decision owed, no licence fee|SELF_HOSTED_FREE|Bots|FALLBACK|bookmarks|Karakeep|https://github.com/linkwarden/linkwarden',
+  'Karakeep|Self-hosted bookmark manager with AI tagging|Self-hosted install (AGPL-3.0), not installed, host decision owed, no licence fee|SELF_HOSTED_FREE|Bots|FALLBACK|bookmarks||https://github.com/karakeep-app/karakeep',
+  'LanguageTool|Self-hosted grammar and style checker|Self-hosted install (LGPL-2.1), not installed, host decision owed, no licence fee|SELF_HOSTED_FREE|Bots|COMPLEMENT|grammar||https://github.com/languagetool-org/languagetool',
+  'Huginn|Self-hosted agent automation for web tasks|Self-hosted install (MIT), not installed, host decision owed, no licence fee|SELF_HOSTED_FREE|Bots|FALLBACK|automation|Node-RED|https://github.com/huginn/huginn',
+  'RSSHub|Self-hosted RSS generator for public sources|Self-hosted install (AGPL-3.0), not installed, host decision owed, public sources only, no licence fee|SELF_HOSTED_FREE|Bots|COMPLEMENT|rss-bridge||https://github.com/DIYgod/RSSHub',
+  'Dawarich|Self-hosted location history map for owner data|Self-hosted install (AGPL-3.0), not installed, host decision owed, owner data only, no licence fee|SELF_HOSTED_FREE|World Globe|COMPLEMENT|location-history||https://github.com/Freika/dawarich',
+  'Piwigo|Self-hosted photo gallery|Self-hosted install (GPL-2.0), not installed, host decision owed, no licence fee|SELF_HOSTED_FREE|World Globe|FALLBACK|photos|Immich|https://github.com/Piwigo/Piwigo',
+  'DOAJ|Searches open-access journals and articles with metadata|Public REST API, free unauthenticated search, data CC BY-SA, keys only for publisher submissions|KEYLESS_VERIFIED|Bots|COMPLEMENT|scholarly-index||https://doaj.org/docs/api/',
+  'DBpedia|Serves structured linked data extracted from Wikipedia|Public Lookup and SPARQL endpoints, no key required for reads|KEYLESS_VERIFIED|Bots|FALLBACK|knowledge-graph|Wikidata|https://www.dbpedia.org/resources/lookup/',
+  'UK Police|Serves UK police forces, neighbourhoods and street-level crime data|Public REST API, no key required|KEYLESS_VERIFIED|Guardian|COMPLEMENT|public-safety-data||https://data.police.uk/docs/',
+  'Entur|Serves Norway public transport journey planning, stops and geocoding|Public APIs free with no key, ET-Client-Name header required|KEYLESS_VERIFIED|World Globe|COMPLEMENT|transit-norway||https://developer.entur.org/',
+  'Chicago Data Portal|Serves City of Chicago open datasets through Socrata queries|Public SODA REST API, anonymous reads throttled, optional free app token raises limits|KEYLESS_VERIFIED|World Globe|COMPLEMENT|city-open-data||https://data.cityofchicago.org/',
+  'Treasury Fiscal Data|Serves United States federal debt, cash, receipts and rates data|Public REST API, official docs state no account, registration or token required|KEYLESS_VERIFIED|Earnings|COMPLEMENT|fiscal-data||https://fiscaldata.treasury.gov/api-documentation/',
+  'FDIC BankFind|Serves United States insured bank, branch and failure records|Public API queries and bulk files without a key|KEYLESS_VERIFIED|Earnings|COMPLEMENT|bank-directory||https://banks.data.fdic.gov/docs/',
+  'CFPB Consumer Complaints|Searches consumer complaints about financial products by company and issue|Public API, keyless reads|KEYLESS_VERIFIED|Guardian|COMPLEMENT|consumer-complaints||https://www.consumerfinance.gov/data-research/consumer-complaints/',
+  'GDELT|Serves global news events, mentions and tone extracted from worldwide media|Free public files and DOC API, no key or account, citation required|KEYLESS_VERIFIED|Bots|COMPLEMENT|news-events||https://www.gdeltproject.org/',
+  'Common Crawl|Indexes petabytes of public web crawl captures for lookup and research|CDX index API free to access or download for anybody, no key|KEYLESS_VERIFIED|Bots|COMPLEMENT|web-archive-index||https://www.commoncrawl.org/cdxj-index',
+  'Chess.com|Serves public chess player, game, club and tournament data|Read-only Published-Data REST API, public data only, no key, serial requests|KEYLESS_VERIFIED|Yahawah\'s World Game|FALLBACK|chess-data|Lichess|https://support.chess.com/en/articles/9650547-what-is-the-pubapi-and-how-do-i-use-it',
+  'Lichess|Serves public chess users, games, broadcasts and daily puzzles|Public API, no key for public reads, identifying User-Agent and one request at a time|KEYLESS_VERIFIED|Yahawah\'s World Game|FALLBACK|chess-data||https://lichess.org/api',
+  'OpenDota|Serves Dota 2 match, player and hero analytics|Public REST API, keyless tier with published rate limits|KEYLESS_VERIFIED|Yahawah\'s World Game|COMPLEMENT|esports-data||https://docs.opendota.com/',
+  'AniList|Serves anime and manga metadata and airing schedules|Public GraphQL API, no key for reads, OAuth only for user lists, rate limited|KEYLESS_VERIFIED|World Globe|FALLBACK|anime-metadata|Kitsu|https://docs.anilist.co/',
+  'Kitsu|Serves anime and manga discovery metadata|Public JSON API, no key for public reads, OAuth only for user libraries|KEYLESS_VERIFIED|World Globe|FALLBACK|anime-metadata||https://kitsu.app/',
+  'MangaDex|Serves manga metadata, chapters and cover art|Public REST API, no auth for public reads, real User-Agent required, rate limited|KEYLESS_VERIFIED|World Globe|COMPLEMENT|manga-metadata||https://api.mangadex.org/docs/',
+  'Open Trivia Database|Serves trivia questions by category and difficulty|Public REST API, free with no key, questions CC BY-SA|KEYLESS_VERIFIED|Yahawah\'s World Game|COMPLEMENT|trivia||https://opentdb.com/api_config.php',
+  'JokeAPI|Serves categorised jokes with content filters|Public REST API, free with no key, about 120 requests per minute|KEYLESS_VERIFIED|Bots|COMPLEMENT|jokes||https://sv443.net/jokeapi/v2/',
+  'Dog CEO|Serves dog images by breed from an open collection|Public REST API, free and open source, no key|KEYLESS_VERIFIED|World Globe|COMPLEMENT|animal-images||https://dog.ceo/dog-api/',
+  'Agify|Estimates age statistically associated with a first name|Public REST API, keyless free tier with daily limit, estimate never fact|KEYLESS_VERIFIED|Bots|COMPLEMENT|name-estimates||https://agify.io/',
+  'Genderize|Estimates gender statistically associated with a first name|Public REST API, keyless free tier with daily limit, estimate never fact|KEYLESS_VERIFIED|Bots|COMPLEMENT|name-estimates||https://genderize.io/',
+  'Nationalize|Estimates likely nationality statistically associated with a first name|Public REST API, keyless free tier with daily limit, estimate never fact|KEYLESS_VERIFIED|Bots|COMPLEMENT|name-estimates||https://nationalize.io/',
+  'CoinLore|Serves cryptocurrency tickers, global stats and exchange data for observation only|Public REST API, free with no key or registration, self-throttle about one request per second|KEYLESS_VERIFIED|Crypto World|FALLBACK|crypto-market-data|CoinPaprika|https://www.coinlore.com/cryptocurrency-data-api',
+  'Advice Slip|Serves random one-line advice slips|Public REST API, no key required|KEYLESS_VERIFIED|Bots|COMPLEMENT|advice||https://api.adviceslip.com/',
+  'Scryfall|Serves Magic card data, images and search|Public REST API, free with no key, published rate limits|KEYLESS_VERIFIED|Yahawah\'s World Game|COMPLEMENT|card-game-data||https://scryfall.com/docs/api',
+  'Free Dictionary API|Serves English word definitions, phonetics and examples|Public REST API, free and open source, no key|KEYLESS_VERIFIED|Bots|FALLBACK|dictionary|Datamuse|https://dictionaryapi.dev/',
+  'Tatoeba|Serves example sentences and translations across many languages|Public API, free with no key per provider documentation listing|KEYLESS_VERIFIED|Bots|COMPLEMENT|example-sentences||https://tatoeba.org/en/downloads',
+  'Companies House|Serves United Kingdom company register profiles, officers and filings|REST API free of charge with free registration key, 600 requests per five minutes, no account created|FREE_REGISTRATION_CANDIDATE|Earnings|COMPLEMENT|company-register||https://developer.company-information.service.gov.uk/get-started',
+  'GovInfo|Serves official United States government publications and metadata|REST API with free api.data.gov registration key, no account created|FREE_REGISTRATION_CANDIDATE|Guardian|COMPLEMENT|civic-records||https://www.govinfo.gov/features/api',
+  'Regulations.gov|Serves United States rulemaking documents, dockets and comments|REST API with free api.data.gov registration key, read use only and no commenting, no account created|FREE_REGISTRATION_CANDIDATE|Guardian|COMPLEMENT|civic-records||https://open.gsa.gov/api/regulationsgov',
+  'UCDP|Serves organised violence and georeferenced conflict event data since 1989|REST API with free access token issued on request since 2025, 5000 requests per day, no token requested|FREE_REGISTRATION_CANDIDATE|Guardian|COMPLEMENT|conflict-data||https://ucdp.uu.se/apidocs/',
+  'RAWG|Serves video game metadata, ratings and screenshots|REST API with free registration key on freemium tier, no account created|FREE_REGISTRATION_CANDIDATE|Yahawah\'s World Game|COMPLEMENT|game-metadata||https://rawg.io/apidocs',
+  'OMDb|Serves movie and television metadata by title or identifier|REST API with free registration key, no account created|FREE_REGISTRATION_CANDIDATE|World Globe|FALLBACK|screen-metadata|TVmaze|https://www.omdbapi.com/',
+];
+for (const row of VERIFIED_GET2_C_2026_12_27) {
+  const [name, fn, conn, free, lane, relation, group, next, evidence] =
+    row.split('|');
+  add({
+    name, function: fn, connectionMethod: conn,
+    freeAccess: free as FreeAccessClass, lane,
+    relation: relation as 'FALLBACK' | 'COMPLEMENT',
+    fallbackGroup: group, nextProvider: next || null,
+    source: `get2-c-verified-2026-12-27 ${evidence}`,
+  });
+}
+
 export const PROVIDER_REGISTRY_SEED: Provider2100[] =
   [...rows.values()].sort((a, b) => a.name.localeCompare(b.name));
 

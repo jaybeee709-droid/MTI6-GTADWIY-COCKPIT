@@ -29,8 +29,8 @@ check('every master row covered exactly once',
 check('every census family + orphan covered exactly once',
   counts.censusFamiliesCovered === census.GATEWAY_ACTION_CENSUS.length
   && counts.orphansCovered === census.GATEWAY_CENSUS_ORPHANS.length);
-check('every gateway action covered exactly once (149)',
-  counts.gatewayActionsCovered === 149
+check('every gateway action covered exactly once (157)',
+  counts.gatewayActionsCovered === 157
   && counts.gatewayActionsCovered === census.GATEWAY_CENSUS_COUNTS.actions);
 check('counts derived sum to total',
   Object.values(counts.byStatus).reduce((a, b) => a + b, 0) === counts.total
@@ -78,31 +78,39 @@ check('Dec 26 evening pinned sets: 10 KEY_STORED, NYT/RIDB blocked NC, NASA FIRM
   && /phone/.test(byId.get('gateway.ridb').statusBasis)
   && byId.get('gateway.nasa').status === 'RECORDED_LIVE'
   && /api\.nasa\.gov key verified present/.test(byId.get('gateway.nasa').statusBasis));
-check('counts sum: 19 recorded + 18 connection-tested + 1 rate-limited + 24 key-stored + 14 configured + 10 wired-keyless + 10 local + 38 NC = 134 (next lane C promoted + get lane B 7 new rows 2026-12-27)',
-  counts.total === 134 && counts.byStatus.RECORDED_LIVE === 19
-  && counts.byStatus.CONNECTION_TESTED === 18
+check('counts sum: 19 recorded + 23 connection-tested + 1 rate-limited + 2 upstream-error + 24 key-stored + 14 configured + 10 wired-keyless + 10 local + 38 NC = 141 (get lane B promoted + get2 lane B 7 rows 2026-12-27 ~10:01 EST)',
+  counts.total === 141 && counts.byStatus.RECORDED_LIVE === 19
+  && counts.byStatus.CONNECTION_TESTED === 23
   && counts.byStatus.RATE_LIMITED === 1
+  && counts.byStatus.UPSTREAM_ERROR === 2
   && counts.byStatus.KEY_STORED === 24 && counts.byStatus.CONFIGURED_UNTESTED === 14
   && counts.byStatus.WIRED_KEYLESS_UNTESTED === 10
   && counts.byStatus.LOCAL_ONLY === 10 && counts.byStatus.NOT_CONNECTED === 38);
-check('connection-tested set is exactly the 18 dated 2026-12-27 matrix rows, never LIVE/STAR',
+check('connection-tested set is exactly the 23 dated 2026-12-27 matrix rows, never LIVE/STAR',
   rows.filter((r) => r.status === 'CONNECTION_TESTED').map((r) => r.id).sort().join()
   === ['gateway.archive','gateway.arxiv','gateway.crossref','gateway.defillama','gateway.digitraffic',
-    'gateway.edgar','gateway.europepmc','gateway.gbif','gateway.inaturalist','gateway.nyc','gateway.nws',
-    'gateway.openalex','gateway.openlibrary','gateway.openmeteo','gateway.osm','gateway.pubmed',
-    'gateway.usaspending','gateway.usgs'].sort().join()
+    'gateway.edgar','gateway.europepmc','gateway.gbif','gateway.grants','gateway.inaturalist','gateway.nyc','gateway.nws',
+    'gateway.openalex','gateway.openfda','gateway.openlibrary','gateway.openmeteo','gateway.openverse','gateway.osm','gateway.pubmed',
+    'gateway.sunrise','gateway.swpc','gateway.usaspending','gateway.usgs'].sort().join()
   && rows.filter((r) => r.status === 'CONNECTION_TESTED')
     .every((r) => /2026-12-27/.test(r.statusBasis) && /not LIVE/i.test(r.statusBasis)
       && r.liveClaim === false));
-check('next lane C + get lane B: semanticscholar RATE_LIMITED 429 hard stop, nasa row RECORDED_LIVE with eonet dated leg note, wired-keyless left = opensky/mta/osrm + 7 get-B rows (usgs volcano joins existing CT row)',
+check('next lane C + get lane B: semanticscholar RATE_LIMITED 429, commons/loc UPSTREAM_ERROR 502 not retried, nasa RECORDED_LIVE eonet note, wired-keyless left = opensky/mta/osrm + 7 get2-B rows (usgs volcano/census geocode join existing rows)',
   byId.get('gateway.semanticscholar').status === 'RATE_LIMITED'
   && /429/.test(byId.get('gateway.semanticscholar').statusBasis)
   && /not connection-tested/i.test(byId.get('gateway.semanticscholar').statusBasis)
   && byId.get('gateway.semanticscholar').liveClaim === false
   && byId.get('gateway.nasa').status === 'RECORDED_LIVE'
   && /nasa\.eonet CONNECTION_TESTED 2026-12-27 ~09:25 EST/.test(byId.get('gateway.nasa').statusBasis)
+  && ['gateway.commons', 'gateway.loc'].every((id) =>
+    byId.get(id).status === 'UPSTREAM_ERROR'
+    && /502/.test(byId.get(id).statusBasis)
+    && /not retried/.test(byId.get(id).statusBasis)
+    && /not connection-tested/i.test(byId.get(id).statusBasis)
+    && byId.get(id).liveClaim === false)
+  && /usgs\.volcanoes answered 2026-12-27 ~10:01 EST/.test(byId.get('gateway.usgs').statusBasis)
   && rows.filter((r) => r.status === 'WIRED_KEYLESS_UNTESTED').map((r) => r.id).sort().join()
-    === 'gateway.commons,gateway.grants,gateway.loc,gateway.mta,gateway.openfda,gateway.opensky,gateway.openverse,gateway.osrm,gateway.sunrise,gateway.swpc');
+    === 'gateway.bls,gateway.dbpedia,gateway.fcc,gateway.mta,gateway.musicbrainz,gateway.openfoodfacts,gateway.opensky,gateway.osrm,gateway.tvmaze,gateway.wikidata');
 check('fred row stays KEY_STORED (keyed leg untested) with fred.csv dated note; cameras basis carries Seattle LOCATION_ONLY',
   byId.get('gateway.fred').status === 'KEY_STORED'
   && /fred\.csv CONNECTION_TESTED 2026-12-27/.test(byId.get('gateway.fred').statusBasis)
