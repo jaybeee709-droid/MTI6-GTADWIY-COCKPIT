@@ -34,6 +34,7 @@ import { GuardianApprovalsPanel } from './GuardianApprovalsPanel';
 import { WorldCameraRegistryPanel } from './WorldCameraRegistryPanel';
 import { LiveVideoPanel } from './LiveVideoPanel';
 import { WirelessConnectorsPanel } from './WirelessConnectorsPanel';
+import { UniversalConnectorAcquisitionPanel } from './UniversalConnectorAcquisitionPanel';
 import { universalProbe, universalRoute, type UniversalRouteResult } from '../../universal-runtime-connect';
 import {
   GUARDIAN_PROVIDERS, guardianWorldSummary,
@@ -475,6 +476,7 @@ export function FunctionHooksPanel() {
       </div>
       <GuardianKeylessWorld />
       <UniversalRuntimeConnect />
+      <UniversalConnectorAcquisitionPanel />
       <MasterUniversalRegistry />
       <GuardianApprovalsPanel />
       <ProperConnectionCensus />
