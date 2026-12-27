@@ -6,6 +6,7 @@ import { CameraProximityPopups } from './TownCamerasPanel';
 import { FreeRoamDepthPanel } from './FreeRoamDepthPanel';
 import { RoamMiniMap } from './RoamMiniMap';
 import { MapQualitySelector } from './MapQualitySelector';
+const LandscapePrefsPanel = lazy(() => import('../components/LandscapeTiles').then((m) => ({ default: m.LandscapePrefsPanel })));
 const TalkingBotsPanel = lazy(() => import('./TalkingBotsPanel'));
 const MessengerPanel = lazy(() => import('./MessengerPanel'));
 const DroneFloorPanel = lazy(() => import('./DroneFloorPanel'));
@@ -208,9 +209,12 @@ export function GtadwiyWorld({ onExit, onNavigate }: { onExit: () => void; onNav
         )}
 
         {stage === 'settings' && (
-          <div className="mt-6 w-full max-w-md rounded-xl border border-slate-600/60 bg-black/60 p-4 text-left text-sm text-slate-200">
+          <div className="mt-6 w-full max-w-3xl rounded-xl border border-slate-600/60 bg-black/60 p-4 text-left text-sm text-slate-200">
             <h3 className="font-bold tracking-widest text-cyan-200">SETTINGS</h3>
             <p className="mt-2 text-xs text-slate-400">Shell settings only. World data comes from the World Engine; GTADWIY adds no separate data.</p>
+            {/* Photo setup on the game menu too (owner Dec 26):
+                same six landscape sections as entry/Settings. */}
+            <div className="mt-4 text-white"><Suspense fallback={<div>🖼️ Landscape setup loading…</div>}><LandscapePrefsPanel /></Suspense></div>
             <button
               type="button"
               className={`${btn} mt-3`}

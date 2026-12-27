@@ -57,7 +57,7 @@
   for = "/*"
   [headers.values]
     X-Content-Type-Options = "nosniff"
-    Content-Security-Policy = "frame-src https://www.youtube-nocookie.com https://player.twitch.tv"
+    Content-Security-Policy = "frame-src https://www.youtube-nocookie.com https://player.twitch.tv https://www.facebook.com https://www.instagram.com https://player.kick.com https://platform.twitter.com https://www.tiktok.com https://rumble.com"
 
 # The gateway serves /api/mti6 directly via config.path in
 # netlify/entry/mti6-proxy.mjs (2026-12-26). The old [[redirects]]

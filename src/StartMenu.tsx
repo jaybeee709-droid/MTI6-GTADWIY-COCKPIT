@@ -1,7 +1,8 @@
-import React,{useEffect,useState} from 'react';
+import React,{useState} from 'react';
 import {Mti6LogoWater} from './Mti6LogoWater';
 import {LogoSplash} from './LogoSplash';
-import {PLACE_TILES,TILE_TIMING,YAHAWAH_TITLE,changePins,checkPin,pinIsSet,pinOptional,setPinOptional,setupPins,tileAt,tileDelay,validPin} from './yahawah-entry';
+import {YAHAWAH_TITLE,changePins,checkPin,pinIsSet,pinOptional,setPinOptional,setupPins,validPin} from './yahawah-entry';
+import {LandscapeTiles} from './components/LandscapeTiles';
 /** MTI6 start menu (after owner sign-in): 6 live-pic tiles staggered,
  * MTI6 logo top-center, START enters. PIN is OPTIONAL (accessibility,
  * owner ruling Dec 21 2026): huge ENTER WITHOUT PIN bypass, remembered.
@@ -14,16 +15,12 @@ const bigBlue:React.CSSProperties={...big,border:'4px solid #00B7FF',background:
 const inp:React.CSSProperties={minHeight:64,fontSize:28,textAlign:'center',letterSpacing:6,width:280,
  borderRadius:14,border:'3px solid #00B7FF',background:'#101010',color:'#fff'};
 export const LiveTiles:React.FC<{yahawah?:boolean;onePlace?:string}>=({yahawah,onePlace})=>{
- const [step,setStep]=useState(0);
- useEffect(()=>{const t=setInterval(()=>setStep(s=>s+1),TILE_TIMING.staggerMs);return()=>clearInterval(t);},[]);
+ /* Six moving HD landscape sections (owner Dec 26): cities,
+  * countryside, islands, wild water, monuments, Bible places —
+  * generated SIMULATED artwork, customizable in Settings/game. */
  return(<div style={{position:'relative',background:'#050505',color:'#fff'}}>
-  <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:0,border:0}}>
-   {Array.from({length:6},(_,i)=>{const t=onePlace?{place:onePlace,kind:'custom'}:tileAt(i,Math.floor((step*TILE_TIMING.staggerMs-tileDelay(i))/TILE_TIMING.changeMs)+ (step*TILE_TIMING.staggerMs>=tileDelay(i)?1:0));
-    return(<div key={i} style={{minHeight:150,border:0,margin:0,padding:12,display:'flex',flexDirection:'column',justifyContent:'flex-end',
-     background:`linear-gradient(160deg,hsl(${205+i*22} 75% 16%),hsl(${205+i*22} 85% 38%))`}}>
-     <strong style={{fontSize:20,textShadow:'2px 2px 0 #000'}}>{t.place}</strong>
-     <span style={{fontSize:14}}>{t.kind} · live-pic slot NO_DATA · 6s clip</span></div>);})}
-  </div>
+  <LandscapeTiles/>
+  {onePlace&&<div style={{padding:'4px 12px',fontSize:15}}>📍 {onePlace}</div>}
   <div style={{position:'absolute',top:10,left:0,right:0,textAlign:'center',pointerEvents:'none'}}>
    {yahawah?(<><div style={{fontSize:44,fontWeight:900,fontStyle:'italic',color:'#00B7FF',
      textShadow:'3px 3px 0 #003a8c,-2px -2px 0 #001a4d',letterSpacing:2}}>{YAHAWAH_TITLE.main}</div>

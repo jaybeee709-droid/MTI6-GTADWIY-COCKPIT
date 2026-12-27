@@ -9,6 +9,10 @@ import {
 import { loadAssignments } from '../principal-assignments';
 import { ThemedWorkspaces, type ShowTarget } from './ThemedWorkspaces';
 import { LivingWorld2Panel } from './LivingWorld2Panel';
+import {
+  loadAlerts, loadQueue, loadRecords, markAlertsRead, ninePmSummary, toggleLit,
+  type CompletedRecord, type LivingAlert, type QueueItem,
+} from '../living-world-alerts';
 
 export interface LivingWorldProps {
   activeLayers: string[];
@@ -37,6 +41,29 @@ export const LivingWorldLayer: React.FC<LivingWorldProps> = (props) => {
    * wider screens start expanded. Toggle works at every size. */
   const [collapsed, setCollapsed] = React.useState<boolean>(
     () => typeof window !== 'undefined' && window.matchMedia?.('(max-width: 639px)').matches);
+  const [size, setSize] = React.useState<'normal' | 'large' | 'full'>('normal');
+  const [tab, setTab] = React.useState<'world' | 'alerts' | 'queue' | 'records'>('world');
+  const [alerts, setAlerts] = React.useState<LivingAlert[]>(loadAlerts);
+  const [queue, setQueue] = React.useState<QueueItem[]>(loadQueue);
+  const [records, setRecords] = React.useState<CompletedRecord[]>(loadRecords);
+  const panelRef = React.useRef<HTMLElement | null>(null);
+  React.useEffect(() => {
+    const refresh = () => { setAlerts(loadAlerts()); setQueue(loadQueue()); setRecords(loadRecords()); };
+    window.addEventListener('mti6-living-alerts', refresh);
+    const id = window.setInterval(refresh, 30000);
+    return () => { window.removeEventListener('mti6-living-alerts', refresh); window.clearInterval(id); };
+  }, []);
+  const lit = toggleLit(alerts, props.confirmedActiveAlert === true);
+  const unread = alerts.filter((a) => !a.read).length;
+  const nine = ninePmSummary(records, queue);
+  const openPanel = (next: typeof tab) => {
+    setTab(next); setCollapsed(false);
+    if (next === 'alerts') { markAlertsRead(); setAlerts(loadAlerts()); }
+  };
+  const goFullscreen = () => {
+    setSize('full');
+    try { void panelRef.current?.requestFullscreen?.(); } catch { /* CSS full still applies */ }
+  };
   const lastActiveRef = React.useRef(Date.now());
   const pillRef = React.useRef<HTMLButtonElement | null>(null);
   const wasExpanded = React.useRef(false);
@@ -120,20 +147,30 @@ export const LivingWorldLayer: React.FC<LivingWorldProps> = (props) => {
   const spaces = livingWorkspaces({ ...props, presence });
   if (collapsed) {
     return (
-      <button ref={pillRef} type="button" onClick={() => setCollapsed(false)} aria-expanded={false}
-        aria-controls="mti6-living-world-panel"
-        aria-label="Expand Living World panel"
-        className="absolute left-[calc(0.5rem+env(safe-area-inset-left))] z-40 flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#8B5CFF]/60 bg-[#050505]/90 px-3 font-mono text-[10px] font-bold text-white shadow-[0_0_18px_rgba(139,92,255,.35)] backdrop-blur"
-        style={{ bottom: 'calc(3.5rem + env(safe-area-inset-bottom))' }}>
-        🌍 LIVING WORLD <span aria-hidden>▸</span>
+      <button ref={pillRef} type="button" onClick={() => openPanel(lit ? 'alerts' : 'world')}
+        aria-expanded={false} aria-controls="mti6-living-world-panel"
+        aria-label={lit ? `Open Living World — ${unread} unread alert${unread === 1 ? '' : 's'}` : 'Open Living World'}
+        className="absolute left-0 z-40 flex min-h-[120px] w-[44px] flex-col items-center justify-center gap-1 rounded-r-2xl border border-l-0 font-mono text-[11px] font-black text-white backdrop-blur"
+        style={{ top: '38%', writingMode: 'vertical-rl',
+          borderColor: lit ? '#FFD479' : 'rgba(139,92,255,.6)',
+          background: lit ? 'rgba(122,74,18,.94)' : 'rgba(5,5,5,.9)',
+          boxShadow: lit ? '0 0 30px #FFD479, 0 0 12px #FFB020' : '0 0 18px rgba(139,92,255,.35)' }}>
+        🌍 LIVING WORLD {lit ? `🔔 ${unread || '!'}` : '▸'}
       </button>
     );
   }
   return (
-    <section id="mti6-living-world-panel" aria-label="Living World layer"
+    <section ref={panelRef} id="mti6-living-world-panel" aria-label="Living World layer"
       onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setCollapsed(true); } }}
-      style={{ bottom: 'calc(3.5rem + env(safe-area-inset-bottom))' }}
-      className="absolute left-[calc(0.5rem+env(safe-area-inset-left))] z-40 max-h-[72dvh] w-[min(330px,84vw)] md:w-[min(440px,54vw)] xl:w-[min(500px,42vw)] overflow-y-auto rounded-2xl border border-[#8B5CFF]/45 bg-[#050505]/90 p-2.5 shadow-[0_0_26px_rgba(139,92,255,.3)] backdrop-blur">
+      style={size === 'full'
+        ? { inset: 0 }
+        : { bottom: 'calc(3.5rem + env(safe-area-inset-bottom))' }}
+      className={`absolute left-[calc(0.5rem+env(safe-area-inset-left))] z-40 overflow-y-auto border bg-[#050505]/94 p-2.5 backdrop-blur ${
+        size === 'full'
+          ? 'left-0 max-h-[100dvh] w-full rounded-none border-[#FFD479]/60'
+          : size === 'large'
+            ? 'max-h-[88dvh] w-[min(720px,94vw)] rounded-2xl border-[#8B5CFF]/45 shadow-[0_0_26px_rgba(139,92,255,.3)]'
+            : 'max-h-[72dvh] w-[min(420px,88vw)] md:w-[min(520px,60vw)] rounded-2xl border-[#8B5CFF]/45 shadow-[0_0_26px_rgba(139,92,255,.3)]'}`}>
       <div className="flex flex-wrap items-center gap-1.5">
         <button type="button" onClick={() => setCollapsed(true)} aria-expanded={true}
           aria-label="Collapse Living World panel to pill"
@@ -153,6 +190,68 @@ export const LivingWorldLayer: React.FC<LivingWorldProps> = (props) => {
           ))}
         </span>
       </div>
+      <div className="mt-1.5 flex flex-wrap gap-1" role="group" aria-label="Living World sections and size">
+        {([['world', '🌍 WORLD'], ['alerts', `🔔 ALERTS${unread ? ` (${unread})` : ''}`],
+           ['queue', `⏳ QUEUE (${queue.length})`], ['records', `📒 RECORDS (${records.length})`]] as const).map(([id, label]) => (
+          <button key={id} type="button" aria-pressed={tab === id} onClick={() => openPanel(id)}
+            className={`min-h-[44px] rounded-md border px-2 font-mono text-[11px] font-black ${tab === id ? 'border-[#FFD479] bg-[#FFD479]/25 text-white' : 'border-white/20 text-[#B8B8B8]'}`}>
+            {label}
+          </button>
+        ))}
+        <span className="ml-auto flex gap-1">
+          <button type="button" aria-label="Normal size" onClick={() => setSize('normal')}
+            className="min-h-[44px] rounded-md border border-white/20 px-2 font-mono text-[11px] font-bold text-white">▭</button>
+          <button type="button" aria-label="Zoom bigger" onClick={() => setSize('large')}
+            className="min-h-[44px] rounded-md border border-white/20 px-2 font-mono text-[11px] font-bold text-white">⛶ BIGGER</button>
+          <button type="button" aria-label="Full screen" onClick={goFullscreen}
+            className="min-h-[44px] rounded-md border border-[#FFD479]/60 px-2 font-mono text-[11px] font-bold text-white">FULL</button>
+        </span>
+      </div>
+      {tab === 'alerts' && (
+        <div aria-label="Alerts" className="mt-2 space-y-1.5">
+          {nine.due && (
+            <div className="rounded-lg border border-[#FFD479]/60 bg-[#FFD479]/10 p-2">
+              <p className="font-mono text-[11px] font-black text-[#FFD479]">🕘 9PM PROFIT / LOSS + PLAN</p>
+              {nine.lines.map((l) => <p key={l} className="font-mono text-[11px] leading-snug text-white">{l}</p>)}
+              {nine.plan.map((l) => <p key={l} className="font-mono text-[11px] leading-snug text-[#d7f3ff]">→ {l}</p>)}
+            </div>
+          )}
+          {alerts.length === 0
+            ? <p className="font-mono text-[11px] text-[#B8B8B8]">No alerts recorded. Big profits, 9pm list, and bot results light the edge toggle when they land — never invented.</p>
+            : alerts.slice(0, 20).map((a) => (
+              <p key={a.id} className="font-mono text-[11px] leading-snug text-white">
+                {a.kind === 'BIG_PROFIT' ? '💰' : a.kind === 'NINE_PM' ? '🕘' : a.kind === 'BOT_RESULT' ? '🤖' : '🔔'}{' '}
+                <b>{a.title}</b> — {a.detail}
+                <span className="text-[#B8B8B8]"> · {new Date(a.at).toLocaleString()}</span>
+              </p>
+            ))}
+        </div>
+      )}
+      {tab === 'queue' && (
+        <div aria-label="Queue" className="mt-2 space-y-1.5">
+          {queue.length === 0
+            ? <p className="font-mono text-[11px] text-[#B8B8B8]">Queue empty — nothing loading, downloading, or waiting. Work appears here when it is really queued.</p>
+            : queue.map((q) => (
+              <p key={q.id} className="font-mono text-[11px] leading-snug text-white">
+                [{q.state}] <b>{q.label}</b> — {q.detail}
+                <span className="text-[#B8B8B8]"> · since {new Date(q.at).toLocaleTimeString()}</span>
+              </p>
+            ))}
+        </div>
+      )}
+      {tab === 'records' && (
+        <div aria-label="Records" className="mt-2 space-y-1.5">
+          {records.length === 0
+            ? <p className="font-mono text-[11px] text-[#B8B8B8]">NO_DATA — no completed records yet on this device.</p>
+            : records.slice(0, 30).map((r) => (
+              <p key={r.id} className="font-mono text-[11px] leading-snug text-white">
+                ✅ <b>{r.label}</b> — {r.detail}
+                {r.amount !== null ? ` · recorded ${r.amount >= 0 ? '+' : ''}${r.amount}` : ''}
+                <span className="text-[#B8B8B8]"> · {new Date(r.at).toLocaleString()}</span>
+              </p>
+            ))}
+        </div>
+      )}
       <form className="mt-2 flex gap-1.5" onSubmit={(e) => { e.preventDefault(); runCommand(command); }}>
         <button type="button" onClick={summonVoice} aria-label="Voice summon STAR"
           className={`flex min-h-[44px] shrink-0 items-center rounded-lg border px-2 font-mono text-[10px] font-bold text-white ${voice === 'listening' ? 'border-[#00B7FF] bg-[#00B7FF]/30' : 'border-[#8B5CFF]/60 bg-[#8B5CFF]/20'}`}>

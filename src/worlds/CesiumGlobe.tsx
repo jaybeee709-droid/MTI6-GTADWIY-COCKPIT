@@ -21,7 +21,7 @@ const chip=(on:boolean):React.CSSProperties=>({fontSize:16,padding:'10px 14px',m
 const row:React.CSSProperties={display:'flex',flexWrap:'wrap',gap:8,alignItems:'center'};
 const inp:React.CSSProperties={minHeight:56,fontSize:16,flex:1,borderRadius:999,padding:'0 16px'};
 const entryTier=(t:string)=>t==='ULTRA_HD'||t==='CINEMATIC_8K'?'HD':t;
-export const CesiumGlobe:React.FC<{surface:string;autoOpen?:boolean;height?:number}>=({surface,autoOpen,height=420})=>{
+export const CesiumGlobe:React.FC<{surface:string;autoOpen?:boolean;height?:number|string}>=({surface,autoOpen,height='min(78dvh,900px)'})=>{
  const ref=useRef<HTMLDivElement>(null),g=useRef<GlobeHandle|null>(null),busy=useRef(false);
  const explicit=useRef(false),autoStarted=useRef(false);
  const [on,setOn]=useState(false),[tier,setTier]=useState(()=>autoOpen?entryTier(loadQMode()):loadQMode()),[bots,setBots]=useState(true),[anim,setAnim]=useState(true);
