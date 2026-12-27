@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import {
   PROVIDER_IMPORT_LANES, PROVIDER_REGISTRY_SEED,
   VERIFIED_ADDITIONS_2026_12_27, VERIFIED_GET2_C_2026_12_27,
+  VERIFIED_GET3_C_2026_12_27,
   VERIFIED_SELFHOSTED_GET_C_2026_12_27,
   providerRegistryCounts,
 } from '../../provider-registry-2100';
@@ -62,6 +63,14 @@ export function ProviderRegistry2100Panel() {
         candidates with no account created); seed 844 to{' '}
         {c.seedUnique}, shortfall {c.shortfall}. Caveat
         candidates stay UNKNOWN_TRIAGE.
+      </p>
+      <p style={{ fontSize: 16, margin: '0 0 12px' }}>
+        Get3-C next batch (2026-12-27):{' '}
+        {VERIFIED_GET3_C_2026_12_27.length} licence/free-access
+        verified providers added (42 SELF_HOSTED_FREE not
+        installed, 14 KEYLESS_VERIFIED); seed 904 to{' '}
+        {c.seedUnique}, shortfall {c.shortfall}. Caveat and
+        unverified candidates stay UNKNOWN_TRIAGE.
       </p>
       <p style={{ fontSize: 16, margin: '0 0 12px' }}>
         Keys queue, one card at a time, email-only-or-skip,

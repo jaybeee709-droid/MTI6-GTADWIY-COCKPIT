@@ -19,8 +19,10 @@
  * parameters only. 429/402 = hard stop, no retry, no fallback
  * hop inside the action. Absent = null, never 0; reported 0
  * stays 0. Bodies normalized field-by-field, never echoed.
- * State: CONFIGURED_UNTESTED until a dated Deploy Preview
- * probe is recorded. Never CONNECTED/LIVE/STAR-authorized. */
+ * State: CONNECTION_TESTED 2026-12-27 ~17:22 EST (dated
+ * Deploy Preview probes, all 8 legs ok RESULTS; record in
+ * src/dated-probes-get2b-2026-12-27.ts). That date/leg only:
+ * never CONNECTED/LIVE/STAR-authorized. */
 import { envelope, fail, isPlainObject, unknownKey, UPSTREAM_TIMEOUT_MS } from "./mti6-proxy-shared.mjs";
 
 export const KEYLESS_GET2_B_ACTIONS = [
@@ -64,7 +66,7 @@ const strList = (v, max = 8) => Array.isArray(v)
 
 function done(source, provider, fields) {
   return envelope(true, source, {
-    provider, connection: "CONFIGURED_UNTESTED",
+    provider, connection: "CONNECTION_TESTED",
     execution: "DISABLED", ...fields,
   }, null, 200);
 }

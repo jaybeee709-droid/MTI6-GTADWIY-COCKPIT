@@ -18,9 +18,9 @@ const legOf = (domain, provider) =>
 
 check('validator clean', m.masterRegistryProblems().length === 0,
   m.masterRegistryProblems().join('; '));
-check('24 domains, all 13 main screens covered, 141 census rows placed (get2 lane B +7 new rows, 2026-12-27)',
+check('24 domains, all 13 main screens covered, 146 census rows placed (get3 lane B +5 new rows, 2026-12-27)',
   c.domains === 24 && c.screensCovered === 13 && c.screensTotal === 13
-  && c.censusRows === 141, JSON.stringify(c));
+  && c.censusRows === 146, JSON.stringify(c));
 check('byState sums to chain legs; candidates are the majority honestly',
   Object.values(c.byState).reduce((a, b) => a + b, 0) === c.chainLegs
   && c.candidates > 0, JSON.stringify(c.byState));

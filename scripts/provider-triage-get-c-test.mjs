@@ -1,7 +1,7 @@
 /* Get-C provider triage import (2026-12-27): 43 awesome-selfhosted
  * candidates licence-verified (web check vs project repos/licence
- * listings) and imported SELF_HOSTED_FREE; seed 794 -> 837 via get-C, then +7 get-B census rows = 904 integrated,
- * shortfall 1196, sums to 2100. None installed; host decision
+ * listings) and imported SELF_HOSTED_FREE; seed 794 -> 837 via get-C, then +7 get-B census rows, +52 get2-C, +8 get2-B, +56 get3-C = 966 integrated,
+ * shortfall 1134, sums to 2100. None installed; host decision
  * owed; remaining 11 candidates after get2-C UNKNOWN_TRIAGE. Execution DISABLED. */
 import { buildSync } from 'esbuild';
 let pass = 0, fail = 0;
@@ -22,18 +22,18 @@ const seedByName = new Map(m.PROVIDER_REGISTRY_SEED.map((p) => [p.name, p]));
 
 check('43 additions, all unique names', rows.length === 43
   && new Set(names).size === 43);
-check('seed 904 (837 get-C + 7 get-B census rows) + shortfall 1196 = 2100 target',
-  c.seedUnique === 904 && c.shortfall === 1196 && c.target === 2100
+check('seed 966 (837 get-C + 7 get-B + 52 get2-C + 8 get2-B + 56 get3-C) + shortfall 1134 = 2100 target',
+  c.seedUnique === 966 && c.shortfall === 1134 && c.target === 2100
   && c.seedUnique + c.shortfall === 2100,
   JSON.stringify({ seed: c.seedUnique, shortfall: c.shortfall }));
-check('breakdowns sum to 904 (free, relation, lane)',
-  Object.values(c.byFree).reduce((a, b) => a + b, 0) === 904
-  && Object.values(c.byRelation).reduce((a, b) => a + b, 0) === 904
-  && Object.values(c.byLane).reduce((a, b) => a + b, 0) === 904);
-check('relations: FALLBACK 246 + COMPLEMENT 658 = 904 (after get2-C +52)',
-  c.byRelation.FALLBACK === 246 && c.byRelation.COMPLEMENT === 658);
-check('SELF_HOSTED_FREE 242 (180 + 43 + 19 get2-C), UNKNOWN_TRIAGE 217 (202 + 7 get-B census rows + Openverse deduped into census-named row)',
-  c.byFree.SELF_HOSTED_FREE === 242 && c.byFree.UNKNOWN_TRIAGE === 217);
+check('breakdowns sum to 966 (free, relation, lane)',
+  Object.values(c.byFree).reduce((a, b) => a + b, 0) === 966
+  && Object.values(c.byRelation).reduce((a, b) => a + b, 0) === 966
+  && Object.values(c.byLane).reduce((a, b) => a + b, 0) === 966);
+check('relations: FALLBACK 279 + COMPLEMENT 687 = 966 (after get2-C +52 and get3-C +56)',
+  c.byRelation.FALLBACK === 279 && c.byRelation.COMPLEMENT === 687);
+check('SELF_HOSTED_FREE 284 (180 + 43 + 19 get2-C + 42 get3-C), UNKNOWN_TRIAGE 223 (202 + 7 get-B census rows + Openverse deduped into census-named row)',
+  c.byFree.SELF_HOSTED_FREE === 284 && c.byFree.UNKNOWN_TRIAGE === 223);
 check('every addition seeded once, SELF_HOSTED_FREE, evidence URL in source',
   names.every((n) => {
     const p = seedByName.get(n);
@@ -57,13 +57,13 @@ const shc = sh.awesomeSelfHostedCounts();
 check('self-hosted census: 91 total, 11 fresh UNKNOWN, 80 dedupe, 0 installed',
   shc.candidates === 91 && shc.dedupedNew === 11
   && shc.duplicatesExcluded === 80 && shc.installed === 0
-  && shc.projectedSeedIfTriaged === 915
-  && shc.shortfallAfterProjection === 1185);
+  && shc.projectedSeedIfTriaged === 977
+  && shc.shortfallAfterProjection === 1123);
 check('validators clean, execution disabled, no excluded provider',
   m.providerRegistryProblems().length === 0
   && sh.awesomeSelfHostedProblems().length === 0
   && m.providerRegistryCanExecute() === false
   && !names.some((n) => /deepseek/i.test(n)));
 
-console.log(`provider-triage-get-c: ${pass} pass, ${fail} fail; seed=904 shortfall=1196 additions=43 remaining-candidates=11 UNKNOWN_TRIAGE`);
+console.log(`provider-triage-get-c: ${pass} pass, ${fail} fail; seed=966 shortfall=1134 additions=43 remaining-candidates=11 UNKNOWN_TRIAGE`);
 process.exit(fail ? 1 : 0);

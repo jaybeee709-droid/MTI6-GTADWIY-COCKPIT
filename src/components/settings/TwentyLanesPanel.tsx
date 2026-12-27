@@ -11,6 +11,7 @@ import { DATED_PROBES_NEXT_C_2026_12_27, DATED_PROBES_NEXT_C_COUNTS } from '../.
 import { API_GET_B_LEGS, API_GET_B_SKIPPED } from '../../api-get-b-keyless';
 import { DATED_PROBES_GET_B_2026_12_27, DATED_PROBES_GET_B_COUNTS } from '../../dated-probes-get-b-2026-12-27';
 import { API_GET2_B_LEGS, API_GET2_B_SKIPPED } from '../../api-get2-b-keyless';
+import { API_GET3_B_LEGS, API_GET3_B_SKIPPED } from '../../api-get3-b-keyless';
 
 const LANES = [
   '1 Voice/avatar catalog probes — KEY_STORED, catalog only, no inference',
@@ -102,9 +103,16 @@ export function TwentyLanesPanel() {
       </ul>
       <p>
         Get2 lane B keyless gateway legs 2026-12-27: {API_GET2_B_LEGS.length} wired
-        {' '}({API_GET2_B_LEGS.map((l) => l.action).join(', ')}) — CONFIGURED_UNTESTED,
-        dated Deploy Preview probe owed per leg, not connected/live, not STAR routing.
+        {' '}({API_GET2_B_LEGS.map((l) => l.action).join(', ')}) — CONNECTION_TESTED
+        2026-12-27 ~17:22 EST on Deploy Preview (all 8 ok RESULTS, dated only),
+        not LIVE, not STAR routing.
         Skipped: {API_GET2_B_SKIPPED.map((s) => s.provider).join(', ')} (key-required / duplicates).
+      </p>
+      <p>
+        Get3 lane B keyless gateway legs 2026-12-27: {API_GET3_B_LEGS.length} wired
+        {' '}({API_GET3_B_LEGS.map((l) => l.action).join(', ')}) — CONFIGURED_UNTESTED,
+        dated Deploy Preview probe owed per leg, not connected/live, not STAR routing.
+        Skipped: {API_GET3_B_SKIPPED.map((s) => s.provider).join(', ')} (duplicates / key-required / licence / privacy).
       </p>
       <p>Fifty lanes 1-10 follow-ups (Anam recheck, Mapbox presence, OpenSky retry, TomTom leg wired no key, Simli empty, keyless probe plans, FRED CSV consumer) — none LIVE, execution disabled:</p>
       <ul>

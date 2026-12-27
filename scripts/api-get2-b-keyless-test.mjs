@@ -1,8 +1,9 @@
 /* API get2 lane B keyless legs: fixture-only (no network).
  * Normalization, absent=null (reported 0 stays 0), licence/
  * attribution, 429/503 hard stop (one call, no fallback hop),
- * validation before upstream, wiring pins, CONFIGURED_UNTESTED
- * honesty, skipped named, execution disabled. */
+ * validation before upstream, wiring pins, CONNECTION_TESTED
+ * 2026-12-27 ~17:22 EST honesty (dated only, never LIVE/STAR),
+ * skipped named, execution disabled. */
 import { buildSync } from 'esbuild';
 import { readFileSync } from 'node:fs';
 import { handleKeylessGet2BLeg, KEYLESS_GET2_B_ACTIONS, keylessGet2BCanExecute }
@@ -31,7 +32,7 @@ const body = async (r) => r.json();
   ] });
   const b = await body(await handleKeylessGet2BLeg('dbpedia.lookup', { query: 'Berlin' }, f));
   check('dbpedia rows, absent comment/refCount null, CC BY-SA named',
-    b.data.connection === 'CONFIGURED_UNTESTED' && b.data.execution === 'DISABLED'
+    b.data.connection === 'CONNECTION_TESTED' && b.data.execution === 'DISABLED'
     && b.data.rows[0].label === 'Berlin' && b.data.rows[1].comment === null
     && b.data.rows[1].refCount === null && /CC BY-SA/.test(b.data.licence)
     && f.calls[0].url.includes('lookup.dbpedia.org/api/search'));
@@ -169,7 +170,8 @@ const body = async (r) => r.json();
   check('registry clean, skipped named, execution disabled',
     m.apiGet2BProblems().length === 0 && m.API_GET2_B_CAN_EXECUTE === false
     && keylessGet2BCanExecute() === false
-    && m.API_GET2_B_LEGS.every((l) => l.state === 'CONFIGURED_UNTESTED' && l.fallback)
+    && m.API_GET2_B_LEGS.every((l) => l.state === 'CONNECTION_TESTED' && /2026-12-27/.test(l.probeOwed) && l.fallback)
+    && m.API_GET2_B_COUNTS.connectionTested === 8 && m.API_GET2_B_COUNTS.total === 8
     && m.API_GET2_B_SKIPPED.map((s) => s.provider).join()
       === 'REST Countries,Nominatim / USGS water / NOAA / GBIF,BLS API v2 registered tier');
 }

@@ -15,7 +15,12 @@
  * host decision owed); they now read ALREADY_SEEDED_DEDUPE
  * here. Get2-C 2026-12-27 licence-verified 19 more, leaving
  * 11 fresh UNKNOWN_TRIAGE candidates (core/enterprise/
- * personal-use caveats or licence unverified).
+ * personal-use caveats or licence unverified). Get3-C
+ * 2026-12-27 licence-verified 42 further self-hosted
+ * providers outside this census plus 14 keyless APIs
+ * (VERIFIED_GET3_C_2026_12_27), seed 904 to 966 integrated; the 11
+ * census candidates still stay UNKNOWN_TRIAGE, projection
+ * only 966 + 11 = 977, projected shortfall 1,123.
  * Execution DISABLED. DeepSeek absent. Main FROZEN, PR #1 HOLD. */
 import { PROVIDER_REGISTRY_SEED, PROVIDER_TARGET, providerRegistryCounts }
   from './provider-registry-2100.ts';

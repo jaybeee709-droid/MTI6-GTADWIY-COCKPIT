@@ -29,8 +29,13 @@
  * (projected 907, shortfall 1,193 — projection only). public-apis, APIs.guru
  * and Mobility hold parsers/plans with ZERO stored provider
  * rows in-repo, so they contribute 0 candidates and 0 verified
- * until an authorized bounded import runs. Seed is 896,
- * shortfall 1,204 (896 + 1,204 = 2,100). Listing connects/installs nothing, creates
+ * until an authorized bounded import runs. Get3-C
+ * (2026-12-27) licence-verified 42 more self-hosted plus
+ * 14 keyless APIs (VERIFIED_GET3_C_2026_12_27) against the
+ * integrated 904 seed. Seed is 966 integrated, shortfall 1,134
+ * (966 + 1,134 = 2,100); 11 candidates remain
+ * UNKNOWN_TRIAGE (projected 971, shortfall 1,129 —
+ * projection only). Listing connects/installs nothing, creates
  * no account, reads no key value, spends nothing.
  * Execution DISABLED, main FROZEN, PR #1 HOLD, DeepSeek absent. */
 import {

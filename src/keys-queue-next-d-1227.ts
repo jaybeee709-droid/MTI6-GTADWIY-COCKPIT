@@ -1,5 +1,8 @@
-/* Keys queue — Lane D (Dec 27, 2026; base development
- * f817772 per parent, superseding the 07cd126 queue).
+/* Keys queue — Lane D (Dec 27, 2026; refreshed at live
+ * development 9cccf45 in Get3 Lane D, queue unchanged;
+ * originally f817772, superseding the 07cd126 queue).
+ * Refresh record + save checklist:
+ * docs/KEYS-QUEUE-SAVE-GET3-2026-12-27.md.
  * Preparation only for the parent/browser lane: this module
  * creates no account, reads no key value, spends no credit,
  * and opens no browser. Env NAMES only, never values.

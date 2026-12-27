@@ -427,6 +427,94 @@ for (const row of VERIFIED_GET2_C_2026_12_27) {
   });
 }
 
+/* 9 — Get3-C next batch (2026-12-27): 56 licence/free-access
+ * verified unique providers deduped vs the 904 seed by
+ * normalized id in add(): 42 self-hosted open-source
+ * (SELF_HOSTED_FREE, not installed, host decision owed,
+ * enterprise/proprietary folders and paid features excluded
+ * where named) + 14 keyless public APIs (KEYLESS_VERIFIED,
+ * quotas/terms in each connection text). Evidence per row:
+ * licence or free-access basis in the connection text +
+ * official repo/docs URL in source, web-checked 2026-12-27.
+ * Skipped honestly: Beszel, Bugzilla, Lychee, Domoticz,
+ * ioBroker, Pelias, Tegola, Windmill and Leantime (licence
+ * not verified to a clean single basis this pass) and the
+ * 11 prior caveat candidates, all left UNKNOWN_TRIAGE and
+ * unseeded. Dead/skipped providers never re-added; DeepSeek
+ * excluded. Listing connects and installs nothing; no
+ * account created; execution DISABLED. Seed 904 + 56 get3-C + 6 census-derived get3-B rows = 966,
+ * shortfall 1,134. */
+/* name|function|connection|freeClass|lane|relation|group|next|evidence */
+export const VERIFIED_GET3_C_2026_12_27: string[] = [
+  'Zitadel|Self-hosted identity platform with OpenID Connect and SAML sign-in|Self-hosted install (AGPL-3.0), not installed, host decision owed, own-instance auth, no licence fee|SELF_HOSTED_FREE|Guardian|FALLBACK|identity|Keycloak|https://github.com/zitadel/zitadel',
+  'Weaviate|Self-hosted vector database for semantic and hybrid search|Self-hosted install (BSD-3-Clause outside the wl enterprise folder, enterprise features excluded), not installed, host decision owed, no licence fee|SELF_HOSTED_FREE|Bots|FALLBACK|vector-db|Qdrant|https://github.com/weaviate/weaviate',
+  'Milvus|Self-hosted vector database for embedding similarity search at scale|Self-hosted install (Apache-2.0), not installed, host decision owed, no licence fee|SELF_HOSTED_FREE|Bots|FALLBACK|vector-db|Weaviate|https://github.com/milvus-io/milvus',
+  'AnythingLLM|Self-hosted AI workspace for chatting with owner documents|Self-hosted install (MIT), not installed, host decision owed, model provider keys are separate and none stored here, no licence fee|SELF_HOSTED_FREE|Angels|FALLBACK|ai-chat-ui|LibreChat|https://github.com/Mintplex-Labs/anything-llm',
+  'Langflow|Self-hosted visual builder for AI agent and retrieval workflows|Self-hosted install (MIT), not installed, host decision owed, no licence fee|SELF_HOSTED_FREE|Angels|FALLBACK|ai-workflow-builder|Flowise open-source components|https://github.com/langflow-ai/langflow',
+  'Metabase|Self-hosted business intelligence dashboards over owner databases|Self-hosted install (AGPL-3.0 open-source edition, commercial enterprise features excluded), not installed, host decision owed, no licence fee|SELF_HOSTED_FREE|Bots|FALLBACK|bi-dashboards|Redash|https://github.com/metabase/metabase',
+  'Redash|Self-hosted SQL query sharing and dashboard server|Self-hosted install (BSD-2-Clause), not installed, host decision owed, no licence fee|SELF_HOSTED_FREE|Bots|FALLBACK|bi-dashboards||https://github.com/getredash/redash',
+  'JupyterLab|Self-hosted notebook interface for code, data and documents|Self-hosted install (BSD-3-Clause), not installed, host decision owed, own-instance auth, no licence fee|SELF_HOSTED_FREE|Bots|COMPLEMENT|notebooks||https://github.com/jupyterlab/jupyterlab',
+  'Gogs|Lightweight self-hosted git service with issues and pull requests|Self-hosted install (MIT), not installed, host decision owed, no licence fee|SELF_HOSTED_FREE|Bots|FALLBACK|git-hosting|Gitea|https://github.com/gogs/gogs',
+  'Woodpecker CI|Self-hosted continuous integration server running container pipelines|Self-hosted install (Apache-2.0), not installed, host decision owed, no licence fee|SELF_HOSTED_FREE|Bots|FALLBACK|ci|Jenkins|https://github.com/woodpecker-ci/woodpecker',
+  'Jenkins|Self-hosted automation server for build, test and deployment pipelines|Self-hosted install (MIT), not installed, host decision owed, no licence fee|SELF_HOSTED_FREE|Bots|FALLBACK|ci||https://github.com/jenkinsci/jenkins',
+  'Apache APISIX|Self-hosted cloud-native API gateway for routing and traffic control|Self-hosted install (Apache-2.0), not installed, host decision owed, no licence fee|SELF_HOSTED_FREE|Guardian|FALLBACK|api-gateway|Envoy Proxy|https://github.com/apache/apisix',
+  'Falco|Self-hosted runtime security monitor for owner Linux hosts and containers|Self-hosted install (Apache-2.0), not installed, host decision owed, owner hosts only, no licence fee|SELF_HOSTED_FREE|Guardian|COMPLEMENT|runtime-security||https://github.com/falcosecurity/falco',
+  'GlitchTip|Self-hosted error, performance and uptime tracking server|Self-hosted install (MIT), not installed, host decision owed, no licence fee|SELF_HOSTED_FREE|Guardian|FALLBACK|error-tracking|Sentry|https://glitchtip.com/',
+  'Gatus|Self-hosted endpoint health monitor with status pages and alerts|Self-hosted install (Apache-2.0), not installed, host decision owed, no licence fee|SELF_HOSTED_FREE|Guardian|FALLBACK|uptime|Uptime Kuma|https://github.com/TwiN/gatus',
+  'Monica|Self-hosted personal relationship manager for owner contacts and notes|Self-hosted install (AGPL-3.0), not installed, host decision owed, owner data only, no licence fee|SELF_HOSTED_FREE|Bots|COMPLEMENT|personal-crm||https://github.com/monicahq/monica',
+  'Grocy|Self-hosted household manager for groceries, stock and chores|Self-hosted install (MIT), not installed, host decision owed, no licence fee|SELF_HOSTED_FREE|Bots|COMPLEMENT|household-erp||https://github.com/grocy/grocy',
+  'Mealie|Self-hosted recipe manager and meal planner with shopping lists|Self-hosted install (AGPL-3.0), not installed, host decision owed, no licence fee|SELF_HOSTED_FREE|World Globe|COMPLEMENT|recipes||https://github.com/mealie-recipes/mealie',
+  'WeKan|Self-hosted kanban boards with swimlanes and work-in-progress limits|Self-hosted install (MIT), not installed, host decision owed, no licence fee|SELF_HOSTED_FREE|Bots|FALLBACK|kanban|Kanboard|https://github.com/wekan/wekan',
+  'Kanboard|Minimal self-hosted kanban project board in maintenance mode|Self-hosted install (MIT), not installed, host decision owed, maintenance mode noted, no licence fee|SELF_HOSTED_FREE|Bots|FALLBACK|kanban||https://github.com/kanboard/kanboard',
+  'Redmine|Self-hosted project management and issue tracking server|Self-hosted install (GPL-2.0-or-later), not installed, host decision owed, no licence fee|SELF_HOSTED_FREE|Bots|FALLBACK|tasks|OpenProject|https://github.com/redmine/redmine',
+  'Zammad|Self-hosted helpdesk and support ticketing system|Self-hosted install (AGPL-3.0), not installed, host decision owed, no licence fee|SELF_HOSTED_FREE|Bots|FALLBACK|helpdesk|FreeScout|https://github.com/zammad/zammad',
+  'FreeScout|Self-hosted shared inbox and lightweight helpdesk|Self-hosted install (AGPL-3.0), not installed, host decision owed, no licence fee|SELF_HOSTED_FREE|Bots|FALLBACK|helpdesk||https://github.com/freescout-help-desk/freescout',
+  'Chatwoot|Self-hosted omnichannel customer support inbox|Self-hosted install (MIT core, enterprise folder excluded), not installed, host decision owed, no licence fee|SELF_HOSTED_FREE|Bots|COMPLEMENT|support-inbox||https://github.com/chatwoot/chatwoot',
+  'Mautic|Self-hosted marketing automation for campaigns and segments|Self-hosted install (GPL-3.0), not installed, host decision owed, no sending authorized by listing, no licence fee|SELF_HOSTED_FREE|Earnings|COMPLEMENT|marketing-automation||https://github.com/mautic/mautic',
+  'Listmonk|Self-hosted newsletter and mailing list manager|Self-hosted install (AGPL-3.0), not installed, host decision owed, sending provider separate and no sending authorized, no licence fee|SELF_HOSTED_FREE|Bots|COMPLEMENT|newsletter||https://github.com/knadh/listmonk',
+  'Stalwart Mail Server|Self-hosted mail server with JMAP, IMAP, SMTP, CalDAV and CardDAV|Self-hosted install (AGPL-3.0), not installed, host decision owed, no licence fee|SELF_HOSTED_FREE|Guardian|COMPLEMENT|mail-server||https://github.com/stalwartlabs/mail-server',
+  'Seafile|Self-hosted file sync and sharing server for owner files|Self-hosted install (AGPL-3.0 server, Apache-2.0 Seahub), not installed, host decision owed, no licence fee|SELF_HOSTED_FREE|Bots|FALLBACK|files|Nextcloud|https://github.com/haiwen/seafile',
+  'Shlink|Self-hosted URL shortener with visit statistics on an owner domain|Self-hosted install (MIT), not installed, host decision owed, no licence fee|SELF_HOSTED_FREE|Bots|FALLBACK|link-shortener||https://github.com/shlinkio/shlink',
+  'Umami|Self-hosted privacy-focused website analytics without cookies by default|Self-hosted install (MIT), not installed, host decision owed, owner sites only, no licence fee|SELF_HOSTED_FREE|Bots|FALLBACK|web-analytics|Matomo|https://github.com/umami-software/umami',
+  'Matomo|Self-hosted web analytics platform with owner-held visitor data|Self-hosted install (GPL-3.0, paid plugins excluded), not installed, host decision owed, owner sites only, no licence fee|SELF_HOSTED_FREE|Bots|FALLBACK|web-analytics||https://github.com/matomo-org/matomo',
+  'Funkwhale|Self-hosted federated music server for owner and community libraries|Self-hosted install (AGPL-3.0), not installed, host decision owed, owner-owned media only, no licence fee|SELF_HOSTED_FREE|World Globe|FALLBACK|music-server|Ampache|https://dev.funkwhale.audio/funkwhale/funkwhale',
+  'Ampache|Self-hosted audio and video streaming server for an owner library|Self-hosted install (AGPL-3.0), not installed, host decision owed, owner-owned media only, no licence fee|SELF_HOSTED_FREE|World Globe|FALLBACK|music-server|Koel|https://github.com/ampache/ampache',
+  'Koel|Self-hosted personal music streaming server with a web player|Self-hosted install (MIT, paid mobile apps excluded), not installed, host decision owed, owner-owned media only, no licence fee|SELF_HOSTED_FREE|World Globe|FALLBACK|music-server|Navidrome|https://github.com/koel/koel',
+  'Logseq|Local-first outliner for linked notes and journals in plain files|Self-hosted install (AGPL-3.0), not installed, host decision owed, owner data only, no licence fee|SELF_HOSTED_FREE|Bots|COMPLEMENT|knowledge-notes||https://github.com/logseq/logseq',
+  'AppFlowy|Self-hosted workspace for documents, wikis and task boards|Self-hosted install (AGPL-3.0), not installed, host decision owed, no licence fee|SELF_HOSTED_FREE|Bots|FALLBACK|notes-workspace|Docmost|https://github.com/AppFlowy-IO/AppFlowy',
+  'Docmost|Self-hosted collaborative wiki and documentation workspace|Self-hosted install (AGPL-3.0), not installed, host decision owed, no licence fee|SELF_HOSTED_FREE|Bots|FALLBACK|wiki|BookStack|https://github.com/docmost/docmost',
+  'DokuWiki|Self-hosted wiki engine storing pages as plain text files|Self-hosted install (GPL-2.0), not installed, host decision owed, no licence fee|SELF_HOSTED_FREE|Bots|FALLBACK|wiki|Wiki.js|https://github.com/dokuwiki/dokuwiki',
+  'Trilium Notes|Self-hosted hierarchical note-taking server for personal knowledge bases|Self-hosted install (AGPL-3.0), not installed, host decision owed, owner data only, no licence fee|SELF_HOSTED_FREE|Bots|COMPLEMENT|knowledge-base||https://github.com/TriliumNext/Trilium',
+  'Passbolt|Self-hosted team password manager built on OpenPGP|Self-hosted install (AGPL-3.0 Community Edition, subscription Pro features excluded), not installed, host decision owed, no licence fee|SELF_HOSTED_FREE|Guardian|FALLBACK|passwords|Vaultwarden|https://github.com/passbolt/passbolt_api',
+  'openHAB|Self-hosted home automation hub for owner devices and rules|Self-hosted install (EPL-2.0), not installed, host decision owed, owner devices only, no licence fee|SELF_HOSTED_FREE|Bots|FALLBACK|home-automation|Home Assistant|https://github.com/openhab/openhab-core',
+  'Planka|Self-hosted realtime kanban board for workgroups|Self-hosted install (AGPL-3.0), not installed, host decision owed, no licence fee|SELF_HOSTED_FREE|Bots|FALLBACK|kanban|WeKan|https://github.com/plankanban/planka',
+  'OpenF1|Serves Formula 1 session timing, laps, positions and car telemetry since 2023|Public REST API, historical data free with no key at 3 requests per second and 30 per minute, live data and commercial use excluded|KEYLESS_VERIFIED|World Globe|FALLBACK|f1-data|Jolpica F1|https://openf1.org/',
+  'Jolpica F1|Serves Formula 1 results, standings and calendars since 1950 in Ergast format|Public REST API, free with no key at 4 requests per second and 500 per hour, custom User-Agent required, non-commercial terms|KEYLESS_VERIFIED|World Globe|FALLBACK|f1-data||https://github.com/jolpica/jolpica-f1',
+  'Launch Library 2|Serves rocket launch schedules, agencies, spacecraft and missions|Public REST API, free tier 15 requests per hour with no key, higher limits need a separate account not created|KEYLESS_VERIFIED|World Globe|COMPLEMENT|space-launches||https://thespacedevs.com/llapi',
+  'ChEMBL|Serves curated bioactive molecules, targets and bioactivity measurements|Public REST API, free with no key, data CC BY-SA 3.0|KEYLESS_VERIFIED|Bots|COMPLEMENT|life-science-data||https://chembl.gitbook.io/chembl-interface-documentation',
+  'RCSB PDB|Serves experimental macromolecular structure metadata and search|Public data and search APIs, free with no key|KEYLESS_VERIFIED|Bots|COMPLEMENT|life-science-data||https://www.rcsb.org/docs/programmatic-access',
+  'AlphaFold Protein Structure Database|Serves predicted protein structures with per-residue confidence by accession|Public REST API, free with no key, data CC BY 4.0 and predictions labelled as predictions|KEYLESS_VERIFIED|Bots|COMPLEMENT|life-science-data||https://alphafold.ebi.ac.uk/',
+  'Open Targets Platform|Serves gene and disease associations, evidence scores and known drugs|Public GraphQL API, free with no key, data CC0 1.0|KEYLESS_VERIFIED|Bots|COMPLEMENT|life-science-data||https://platform-docs.opentargets.org/',
+  'Catalogue of Life ChecklistBank|Searches the global species checklist and taxonomic datasets by name|Public REST API, no key needed to read public datasets, Catalogue of Life content CC BY 4.0|KEYLESS_VERIFIED|World Globe|COMPLEMENT|taxonomy||https://www.checklistbank.org/',
+  'WoRMS|Serves authoritative marine species names, synonyms and classification|Public REST API, free with no key or account, citation of register and retrieval date required|KEYLESS_VERIFIED|World Globe|COMPLEMENT|taxonomy||https://www.marinespecies.org/',
+  'LibriVox|Serves public-domain audiobook catalogue metadata and download links|Public API, free with no key required|KEYLESS_VERIFIED|World Globe|COMPLEMENT|audiobooks-catalogue||https://librivox.org/api/info',
+  'PoetryDB|Serves public-domain poems searchable by title, author and lines|Public REST API, free with no key required|KEYLESS_VERIFIED|Bots|COMPLEMENT|poetry||https://poetrydb.org/',
+  'ECB Data Portal|Serves euro-area policy rates, inflation, money and reference exchange rates|Public SDMX REST API, free with no key, attribution to the ECB required|KEYLESS_VERIFIED|Earnings|COMPLEMENT|official-statistics||https://data.ecb.europa.eu/',
+  'Bank of England Database|Serves United Kingdom interest rates, SONIA, gilt yields and monetary series|Public parameterised CSV and XML downloads, free with no key, Open Government Licence v3 with attribution|KEYLESS_VERIFIED|Earnings|COMPLEMENT|official-statistics||https://www.bankofengland.co.uk/boeapps/database/',
+  'JSONPlaceholder|Serves fake posts, users, comments and todos for testing and prototypes|Public REST API, free with no key, writes are simulated and never persisted, test data only|KEYLESS_VERIFIED|Bots|COMPLEMENT|mock-data||https://jsonplaceholder.typicode.com/',
+];
+for (const row of VERIFIED_GET3_C_2026_12_27) {
+  const [name, fn, conn, free, lane, relation, group, next, evidence] =
+    row.split('|');
+  add({
+    name, function: fn, connectionMethod: conn,
+    freeAccess: free as FreeAccessClass, lane,
+    relation: relation as 'FALLBACK' | 'COMPLEMENT',
+    fallbackGroup: group, nextProvider: next || null,
+    source: `get3-c-verified-2026-12-27 ${evidence}`,
+  });
+}
+
 export const PROVIDER_REGISTRY_SEED: Provider2100[] =
   [...rows.values()].sort((a, b) => a.name.localeCompare(b.name));
 

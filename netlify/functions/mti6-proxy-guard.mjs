@@ -65,6 +65,11 @@ export const ACTION_TIERS = {
   "openfoodfacts.product": "keyless", "bls.series": "keyless",
   "fcc.block": "keyless", "census.geocode": "keyless",
   "wikidata.search": "keyless", "tvmaze.shows": "keyless",
+  // Get3 lane B 2026-12-27 keyless legs.
+  "nager.holidays": "keyless", "openmeteo.airQuality": "keyless",
+  "openmeteo.geocode": "keyless", "coinpaprika.ticker": "keyless",
+  "pokeapi.pokemon": "keyless", "datamuse.words": "keyless",
+  "jokeapi.joke": "keyless", "openlibrary.isbn": "keyless",
   "paper.arenaStatus": "status", "paper.arenaStart": "owner", "paper.arenaTick": "owner",
   "memory.status": "status", "memory.load": "owner",
   "memory.save": "owner", "memory.clear": "owner",
@@ -231,6 +236,15 @@ export const PROVIDER_BUDGETS = {
   censusGeocoder:{ perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 3, providerCap: null },
   wikidata:     { perDay: 200, reservePerDay: 0, perIpPerDay: 40, perMinute: 5, providerCap: null },
   tvmaze:       { perDay: 200, reservePerDay: 0, perIpPerDay: 40, perMinute: 5, providerCap: "at least 20 calls/10s/IP" },
+  // Get3 lane B keyless: far below guidance (CoinPaprika free
+  // 20k/month/IP + 10/s; Datamuse 100k/day; JokeAPI 120/min;
+  // Open-Meteo free 10k/day; Open Library ~1-3/s).
+  nagerDate:    { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 3, providerCap: null },
+  openMeteo:    { perDay: 200, reservePerDay: 0, perIpPerDay: 40, perMinute: 5, providerCap: "free non-commercial 10k/day" },
+  coinPaprika:  { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 3, providerCap: "free 20,000/month/IP, 10/s" },
+  pokeApi:      { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 3, providerCap: "fair-use cache policy" },
+  datamuse:     { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 3, providerCap: "100,000/day guidance" },
+  jokeApi:      { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 3, providerCap: "120 requests/min" },
 };
 
 export const ACTION_PROVIDER = {
@@ -286,6 +300,10 @@ export const ACTION_PROVIDER = {
   "openfoodfacts.product": "openFoodFacts", "bls.series": "blsPublic",
   "fcc.block": "fccGeo", "census.geocode": "censusGeocoder",
   "wikidata.search": "wikidata", "tvmaze.shows": "tvmaze",
+  "nager.holidays": "nagerDate", "openmeteo.airQuality": "openMeteo",
+  "openmeteo.geocode": "openMeteo", "coinpaprika.ticker": "coinPaprika",
+  "pokeapi.pokemon": "pokeApi", "datamuse.words": "datamuse",
+  "jokeapi.joke": "jokeApi", "openlibrary.isbn": "openLibrary",
   // cesium.status / flash.status / session.policy: status tier,
   // provider null on purpose (no upstream burn; explicit tier stops a future
   // enforce flip from treating them as keyed burn actions).
