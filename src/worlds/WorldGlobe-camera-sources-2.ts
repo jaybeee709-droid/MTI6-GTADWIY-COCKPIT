@@ -481,6 +481,23 @@ export const fetchCarsMa = async (centre: CameraCentre) => fetchCars(centre,'htt
 
 export const fetchCarsNe = async (centre: CameraCentre) => fetchCars(centre,'https://netg.carsprogram.org/cameras_v1/api/cameras', 'cam-ne', 'CARS-NE', 'Nebraska', [-104.1, 39.9, -95.3, 43.0]);
 
+export const fetchToronto = async (centre: CameraCentre) =>
+  fetchArcGis(centre,
+    'https://gis.toronto.ca/arcgis/rest/services/cot_geospatial2/FeatureServer/3/query',
+    '1=1', 'REC_ID,MAINROAD,CROSSROAD,IMAGEURL,LATITUDE,LONGITUDE',
+    [-79.7, 43.5, -79.1, 43.9],
+    (a, lon, lat) => {
+      const imageUrl = str(a.IMAGEURL);
+      const la = typeof a.LATITUDE === 'number' ? a.LATITUDE : lat;
+      const lo = typeof a.LONGITUDE === 'number' ? a.LONGITUDE : lon;
+      if (!imageUrl || la === null || lo === null) return null;
+      const main = str(a.MAINROAD); const cross = str(a.CROSSROAD);
+      return { id: `cam-toronto-${String(a.REC_ID ?? `${la}-${lo}`)}`,
+        label: [main, cross].filter(Boolean).join(' / ') || 'TORONTO CAMERA',
+        lat: la, lon: lo, area: 'Toronto', imageUrl, source: 'TORONTO',
+        detail: 'City of Toronto open data — still', openLabel: null };
+    });
+
 export const fetchFor = (s: CameraSource, centre: CameraCentre): Promise<CameraFetchResult> => {
   switch (s.id) {
     case 'nycdot': return fetchNycdot(centre);
@@ -510,5 +527,6 @@ export const fetchFor = (s: CameraSource, centre: CameraCentre): Promise<CameraF
     case 'carsks': return fetchCarsKs(centre);
     case 'carsma': return fetchCarsMa(centre);
     case 'carsne': return fetchCarsNe(centre);
+    case 'toronto': return fetchToronto(centre);
   }
 };

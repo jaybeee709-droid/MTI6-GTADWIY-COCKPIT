@@ -298,7 +298,7 @@ export interface CameraRecord {
   lon: number;
   area: string | null;
   imageUrl: string;
-  source: 'NYCDOT' | 'CALTRANS' | 'GDOT' | 'TFL' | 'FL511' | 'KYTC' | 'OR-TRIPCHECK' | 'IADOT' | 'IDOT' | 'WSDOT-ARC' | 'MODOT' | 'MD-CHART' | 'ATD' | 'MCTX' | 'MTO' | 'NZTA' | 'TXDOT' | 'CDOT' | 'HI-DOT' | 'LA-511' | 'UT-IBI' | 'CARS-MN' | 'CARS-IN' | 'CARS-KS' | 'CARS-MA' | 'CARS-NE' | 'WINDY';
+  source: 'NYCDOT' | 'CALTRANS' | 'GDOT' | 'TFL' | 'FL511' | 'KYTC' | 'OR-TRIPCHECK' | 'IADOT' | 'IDOT' | 'WSDOT-ARC' | 'MODOT' | 'MD-CHART' | 'ATD' | 'MCTX' | 'MTO' | 'NZTA' | 'TXDOT' | 'CDOT' | 'HI-DOT' | 'LA-511' | 'UT-IBI' | 'CARS-MN' | 'CARS-IN' | 'CARS-KS' | 'CARS-MA' | 'CARS-NE' | 'WINDY' | 'TORONTO';
   detail: string | null;
   // When set, the snapshot block shows a link with this label
   // instead of an inline image — used for video feeds

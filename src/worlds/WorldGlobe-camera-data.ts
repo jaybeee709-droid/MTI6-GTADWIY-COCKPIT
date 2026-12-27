@@ -11,7 +11,7 @@ export const CAMERA_MAX_DIST_M = 50000;
 
 export const MAX_CAMERA_MARKERS = 40;
 
-export const CAMERA_SOURCES: { id: 'nycdot' | 'caltrans' | 'gdot' | 'tfl' | 'fl511' | 'kytc' | 'ortrip' | 'iadot' | 'idot' | 'wsdotarc' | 'modot' | 'mdchart' | 'atd' | 'mctx' | 'mto' | 'nzta' | 'txdot' | 'cdot' | 'hidot' | 'la511' | 'utibi' | 'carsmn' | 'carsin' | 'carsks' | 'carsma' | 'carsne' | 'windy'; label: string; bbox: [number, number, number, number] }[] = [
+export const CAMERA_SOURCES: { id: 'nycdot' | 'caltrans' | 'gdot' | 'tfl' | 'fl511' | 'kytc' | 'ortrip' | 'iadot' | 'idot' | 'wsdotarc' | 'modot' | 'mdchart' | 'atd' | 'mctx' | 'mto' | 'nzta' | 'txdot' | 'cdot' | 'hidot' | 'la511' | 'utibi' | 'carsmn' | 'carsin' | 'carsks' | 'carsma' | 'carsne' | 'windy' | 'toronto'; label: string; bbox: [number, number, number, number] }[] = [
   { id: 'nycdot', label: 'NYCDOT', bbox: [-74.35, 40.45, -73.65, 40.95] },
   // v251 (F6) — Windy webcams cover the whole world (the
   // worldwide bbox always covers the centre), via the
@@ -43,10 +43,11 @@ export const CAMERA_SOURCES: { id: 'nycdot' | 'caltrans' | 'gdot' | 'tfl' | 'fl5
   { id: 'carsks', label: 'CARS-KS', bbox: [-102.1, 36.9, -94.6, 40.0] },
   { id: 'carsma', label: 'CARS-MA', bbox: [-73.5, 41.2, -69.9, 42.9] },
   { id: 'carsne', label: 'CARS-NE', bbox: [-104.1, 39.9, -95.3, 43.0] },
+  { id: 'toronto', label: 'TORONTO', bbox: [-79.7, 43.5, -79.1, 43.9] },
 ];
 
 export const CAMERA_COVERAGE_LINE =
-  'NYC + CA + GA + FL + KY + OR + IA + IL + WA + MO + MD + TX + CO + HI + LA + UT + MN + IN + KS + MA + NE + LONDON + ONTARIO + NZ + WINDY (WORLDWIDE)';
+  'NYC + CA + GA + FL + KY + OR + IA + IL + WA + MO + MD + TX + CO + HI + LA + UT + MN + IN + KS + MA + NE + LONDON + ONTARIO + TORONTO + NZ + WINDY (WORLDWIDE)';
 
 /** One camera source from the registry. */
 export type CameraSource = (typeof CAMERA_SOURCES)[number];

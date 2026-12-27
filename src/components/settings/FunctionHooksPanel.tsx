@@ -31,6 +31,7 @@ import {
   MASTER_API_DOMAINS, MASTER_PROTECTIONS, masterRegistryCounts,
 } from '../../master-universal-api-registry';
 import { GuardianApprovalsPanel } from './GuardianApprovalsPanel';
+import { WorldCameraRegistryPanel } from './WorldCameraRegistryPanel';
 import {
   GUARDIAN_PROVIDERS, guardianWorldSummary,
 } from '../../guardian-keyless-world';
@@ -419,6 +420,7 @@ export function FunctionHooksPanel() {
       <ProperConnectionCensus />
       <DexCexScreenFunctions />
       <UniversalBotExpressionPanel />
+      <WorldCameraRegistryPanel />
     </section>
   );
 }
