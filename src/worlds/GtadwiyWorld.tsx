@@ -262,7 +262,7 @@ export function GtadwiyWorld({ onExit, onNavigate }: { onExit: () => void; onNav
             <div className="mt-4"><Suspense fallback={<div>🗣️ Talking bots loading…</div>}><TalkingBotsPanel context="FREE ROAM" /><MessengerPanel context="FREE ROAM" /></Suspense></div>
             <div className="mt-4"><FreeRoamDepthPanel /></div>
             <div className="mt-4"><CameraProximityPopups /></div>
-            <div className="mt-4"><Suspense fallback={<div>🌐 Free-Roam Earth loading…</div>}><CesiumGlobe surface="FREE-ROAM + DRONE — EARTH" autoOpen height={520} /></Suspense></div>
+            <div className="mt-4"><Suspense fallback={<div>🌐 Free-Roam Earth loading…</div>}><CesiumGlobe surface="FREE-ROAM + DRONE — EARTH" autoOpen height="min(78dvh,900px)" /></Suspense></div>
             <div className="mt-4"><Suspense fallback={<div>🎬 Realism providers loading…</div>}><RealismProvidersPanel /></Suspense></div>
             <div className="mt-4"><Suspense fallback={<div>🚁 Drone loading…</div>}><DroneFloorPanel /></Suspense></div>
             <div className="mt-4"><Suspense fallback={<div>🚪 Enterable buildings loading…</div>}><EnterableBuildingPanel placeLabel={place.label} /></Suspense></div>

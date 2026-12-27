@@ -119,10 +119,10 @@ export function saveLandscapePrefs(p: LandscapePrefs): LandscapePrefs {
 
 /** Six tiles always: enabled sections first (Daniel's order),
  *  remaining sections fill so the wall is never short. */
+/* OFF removes a section from the wall (owner Dec 26 fill):
+ * enabled order is tile order, max six, never refilled. */
 export function sixTiles(prefs: LandscapePrefs): LandscapeSection[] {
-  const chosen = prefs.enabled.map(landscapeSection);
-  const rest = LANDSCAPE_SECTIONS.filter((s) => !prefs.enabled.includes(s.id));
-  return [...chosen, ...rest].slice(0, 6);
+  return prefs.enabled.map(landscapeSection).slice(0, 6);
 }
 
 export const LANDSCAPE_TRUTH =

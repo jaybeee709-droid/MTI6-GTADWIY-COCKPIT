@@ -194,7 +194,7 @@ export const EarningsWorld: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
         <h2 style={{fontSize:28,margin:0}}>🧭 Earnings GPS — Big Map</h2>
         <p style={{fontSize:17,opacity:.9,margin:0}}>All live feeds + satellite providers + live movements on the Earnings map: satellite Earth (NASA GIBS dated imagery, never claimed live), camera places pop up as you move, town cameras country → state → town. Same layers in Drone / Free Roam and every mode.</p>
         <UniversalMapEdgeBar surface="earnings-world" />
-        <CesiumGlobe surface="EARNINGS WORLD" autoOpen height={820}/>
+        <CesiumGlobe surface="EARNINGS WORLD" autoOpen height="min(82dvh,980px)"/>
         <CameraProximityPopups />
         <TownCamerasPanel />
       </section>

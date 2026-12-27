@@ -37,6 +37,7 @@ import { SocialLiveFeedsPanel } from './SocialLiveFeedsPanel';
 import { WirelessConnectorsPanel } from './WirelessConnectorsPanel';
 import { UniversalConnectorAcquisitionPanel } from './UniversalConnectorAcquisitionPanel';
 import { Keyless420Panel } from './Keyless420Panel';
+import { ProviderRegistry2100Panel } from './ProviderRegistry2100Panel';
 import { universalProbe, universalRoute, type UniversalRouteResult } from '../../universal-runtime-connect';
 import {
   GUARDIAN_PROVIDERS, guardianWorldSummary,
@@ -480,6 +481,7 @@ export function FunctionHooksPanel() {
       <UniversalRuntimeConnect />
       <UniversalConnectorAcquisitionPanel />
       <Keyless420Panel />
+      <ProviderRegistry2100Panel />
       <MasterUniversalRegistry />
       <GuardianApprovalsPanel />
       <ProperConnectionCensus />

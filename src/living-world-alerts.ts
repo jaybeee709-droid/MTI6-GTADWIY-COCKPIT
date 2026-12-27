@@ -120,3 +120,24 @@ export function ninePmSummary(
   plan.push('Better tomorrow: finish one queue item fully, record the result, then roll to the next.');
   return { due: ninePmDue(now), lines, plan, profitTotal };
 }
+
+/** Producer wiring (owner Dec 26 fill): real completions write
+ * queue -> record -> alert. Amount only when a real record
+ * carries one; null stays NO_DATA, never invented. */
+export function recordBotResult(label: string, detail: string,
+  amount: number | null = null): CompletedRecord | null {
+  const item = pushQueue({ label, state: 'RUNNING', detail });
+  return completeQueueItem(item.id, detail, amount);
+}
+/** Write tonight's 9pm alert once, so the toggle can light for
+ * it and un-light when read — never lit permanently. */
+export function ensureNinePmAlert(now = new Date()): LivingAlert | null {
+  if (!ninePmDue(now)) return null;
+  const alerts = loadAlerts();
+  if (alerts.some((a) => a.kind === 'NINE_PM' && sameDay(new Date(a.at), now)))
+    return null;
+  const s = ninePmSummary(loadRecords(), loadQueue(), now);
+  return pushAlert({ kind: 'NINE_PM',
+    title: '9pm profit/loss list + tomorrow plan',
+    detail: [...s.lines, ...s.plan].join(' · ') });
+}

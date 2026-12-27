@@ -71,6 +71,13 @@ export const LandscapeTiles: React.FC<{ compact?: boolean }> = ({ compact }) => 
                   {MOVER[m]}
                 </span>
               ))}
+              {/* SIMULATED stays on-tile even when labels are off. */}
+              {!prefs.labels && (
+                <div style={{ position: 'relative', color: '#fff', fontSize: 11,
+                  fontWeight: 800, letterSpacing: 1, textShadow: '1px 1px 0 #000' }}>
+                  SIMULATED
+                </div>
+              )}
               {prefs.labels && (
                 <div style={{ position: 'relative', color: '#fff' }}>
                   <strong style={{ fontSize: compact ? 16 : 21, textShadow: '2px 2px 0 #000' }}>

@@ -10,7 +10,7 @@ import { loadAssignments } from '../principal-assignments';
 import { ThemedWorkspaces, type ShowTarget } from './ThemedWorkspaces';
 import { LivingWorld2Panel } from './LivingWorld2Panel';
 import {
-  loadAlerts, loadQueue, loadRecords, markAlertsRead, ninePmSummary, toggleLit,
+  ensureNinePmAlert, loadAlerts, loadQueue, loadRecords, markAlertsRead, ninePmSummary, toggleLit,
   type CompletedRecord, type LivingAlert, type QueueItem,
 } from '../living-world-alerts';
 
@@ -48,7 +48,8 @@ export const LivingWorldLayer: React.FC<LivingWorldProps> = (props) => {
   const [records, setRecords] = React.useState<CompletedRecord[]>(loadRecords);
   const panelRef = React.useRef<HTMLElement | null>(null);
   React.useEffect(() => {
-    const refresh = () => { setAlerts(loadAlerts()); setQueue(loadQueue()); setRecords(loadRecords()); };
+    ensureNinePmAlert(); // 9pm producer: writes tonight's list once
+    const refresh = () => { ensureNinePmAlert(); setAlerts(loadAlerts()); setQueue(loadQueue()); setRecords(loadRecords()); };
     window.addEventListener('mti6-living-alerts', refresh);
     const id = window.setInterval(refresh, 30000);
     return () => { window.removeEventListener('mti6-living-alerts', refresh); window.clearInterval(id); };
