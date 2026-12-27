@@ -36,6 +36,7 @@ import { LiveVideoPanel } from './LiveVideoPanel';
 import { SocialLiveFeedsPanel } from './SocialLiveFeedsPanel';
 import { WirelessConnectorsPanel } from './WirelessConnectorsPanel';
 import { UniversalConnectorAcquisitionPanel } from './UniversalConnectorAcquisitionPanel';
+import { Keyless420Panel } from './Keyless420Panel';
 import { universalProbe, universalRoute, type UniversalRouteResult } from '../../universal-runtime-connect';
 import {
   GUARDIAN_PROVIDERS, guardianWorldSummary,
@@ -478,6 +479,7 @@ export function FunctionHooksPanel() {
       <GuardianKeylessWorld />
       <UniversalRuntimeConnect />
       <UniversalConnectorAcquisitionPanel />
+      <Keyless420Panel />
       <MasterUniversalRegistry />
       <GuardianApprovalsPanel />
       <ProperConnectionCensus />
