@@ -41,6 +41,9 @@ import { ProviderRegistry2100Panel } from './ProviderRegistry2100Panel';
 import { DiscoveryStacPanel } from './DiscoveryStacPanel';
 import { TileSectionsPanel } from './TileSectionsPanel';
 import { TwentyLanesPanel } from './TwentyLanesPanel';
+import { FiftyBLanesPanel } from './FiftyBLanesPanel';
+import { FiftyDLanesPanel } from './FiftyDLanesPanel';
+import { FiftyELanesPanel } from './FiftyELanesPanel';
 import { universalProbe, universalRoute, type UniversalRouteResult } from '../../universal-runtime-connect';
 import {
   GUARDIAN_PROVIDERS, guardianWorldSummary,
@@ -498,6 +501,9 @@ export function FunctionHooksPanel() {
       <WorldCameraRegistryPanel />
       <TileSectionsPanel />
       <TwentyLanesPanel />
+      <FiftyBLanesPanel />
+      <FiftyDLanesPanel />
+      <FiftyELanesPanel />
     </section>
   );
 }

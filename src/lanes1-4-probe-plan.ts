@@ -39,7 +39,8 @@ export type Lanes14RecordedState =
   | 'RECORDED_LIVE_NOT_REMEASURED'
   | 'CONFIGURED_UNTESTED'
   | 'UNKNOWN_NOT_REMEASURED'
-  | 'NOT_CONNECTED_NO_GATEWAY_ACTION';
+  | 'NOT_CONNECTED_NO_GATEWAY_ACTION'
+  | 'NOT_CONNECTED_NO_KEY';
 
 export type Lanes14ShapeKind =
   | 'array' | 'nonNegInt' | 'positiveNumber' | 'finiteNumber'
@@ -250,11 +251,12 @@ export const LANES1_4_PROBES: Lanes14Probe[] = [
     quotaCaution: 'Free key; limit 1 EV-charging POI read; 429 hard stop.',
     note: 'KEY_STORED 2026-12-26 evening; supersedes stale NOT_CONNECTED probe row. Availability is as reported, never guaranteed.' }),
   P({ id: 'tomtom-traffic', lane: 2, category: 'traffic',
-    provider: 'TomTom Traffic', action: null, access: 'STATUS_ONLY',
-    recordedState: 'NOT_CONNECTED_NO_GATEWAY_ACTION',
-    payload: null, expectedSource: null, shape: [],
-    quotaCaution: 'No account/key/action; nothing to probe, no signup authorized here.',
-    note: 'Registry state CANDIDATE_NOT_CONNECTED. OSRM/Mapbox legs serve routing meanwhile; no traffic claim is made.' }),
+    provider: 'TomTom Traffic', action: 'tomtom.flow', access: 'READ_ONLY',
+    recordedState: 'NOT_CONNECTED_NO_KEY', envName: 'MTI6_TOMTOM_API_KEY',
+    payload: { lat: 40.71, lon: -74.01 }, expectedSource: 'tomtom',
+    shape: [S('currentSpeedKmh', 'finiteNumber')],
+    quotaCaution: 'Leg wired 2026-12-27 (fifty lane 4); no account/key on record, answers NOT_CONFIGURED until owner places MTI6_TOMTOM_API_KEY. No signup authorized here.',
+    note: 'Wired is not connected; dated probe owed after key placement. OSRM routing carries meanwhile; no traffic claim until measured.' }),
 ];
 
 export function lanes14ProbeById(id: string): Lanes14Probe | null {

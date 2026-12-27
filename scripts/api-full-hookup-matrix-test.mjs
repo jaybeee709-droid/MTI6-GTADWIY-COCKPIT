@@ -29,8 +29,8 @@ check('every master row covered exactly once',
 check('every census family + orphan covered exactly once',
   counts.censusFamiliesCovered === census.GATEWAY_ACTION_CENSUS.length
   && counts.orphansCovered === census.GATEWAY_CENSUS_ORPHANS.length);
-check('every gateway action covered exactly once (99)',
-  counts.gatewayActionsCovered === 116
+check('every gateway action covered exactly once (118)',
+  counts.gatewayActionsCovered === 118
   && counts.gatewayActionsCovered === census.GATEWAY_CENSUS_COUNTS.actions);
 check('counts derived sum to total',
   Object.values(counts.byStatus).reduce((a, b) => a + b, 0) === counts.total
@@ -78,11 +78,11 @@ check('Dec 26 evening pinned sets: 10 KEY_STORED, NYT/RIDB blocked NC, NASA FIRM
   && /phone/.test(byId.get('gateway.ridb').statusBasis)
   && byId.get('gateway.nasa').status === 'RECORDED_LIVE'
   && /api\.nasa\.gov key verified present/.test(byId.get('gateway.nasa').statusBasis));
-check('counts sum: 19 recorded + 24 key-stored + 15 configured + 7 wired-keyless + 10 local + 37 NC = 112',
-  counts.total === 112 && counts.byStatus.RECORDED_LIVE === 19
+check('counts sum: 19 recorded + 24 key-stored + 15 configured + 7 wired-keyless + 10 local + 38 NC = 113 (tomtom row 2026-12-27)',
+  counts.total === 113 && counts.byStatus.RECORDED_LIVE === 19
   && counts.byStatus.KEY_STORED === 24 && counts.byStatus.CONFIGURED_UNTESTED === 15
   && counts.byStatus.WIRED_KEYLESS_UNTESTED === 7
-  && counts.byStatus.LOCAL_ONLY === 10 && counts.byStatus.NOT_CONNECTED === 37);
+  && counts.byStatus.LOCAL_ONLY === 10 && counts.byStatus.NOT_CONNECTED === 38);
 check('open items stay NOT_CONNECTED (SerpApi/Coinbase/Uphold/Tailscale/Relay/browser)',
   ['gateway.serpapi', 'gateway.coinbase', 'orphan.uphold',
     'orphan.tailscale', 'gateway.relay', 'gateway.browser']

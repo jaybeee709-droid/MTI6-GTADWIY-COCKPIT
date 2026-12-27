@@ -54,6 +54,7 @@ export const UNIVERSAL_ACTION_MAP = {
   "transit:Transitland": ["transit.stopsNear", "READ", { ...NYC, radius: 500, limit: 1 }],
   "transit:MTA GTFS Realtime": ["mta.gtfsRt", "KEYLESS", { feed: "subway-1234567" }],
   "traffic:OSRM": ["osrm.route", "KEYLESS", { fromLat: 40.71, fromLon: -74.01, toLat: 40.78, toLon: -73.97 }],
+  "traffic:TomTom Traffic": ["tomtom.flow", "READ", { lat: 40.71, lon: -74.01 }],
   "cameras:NYCDOT / Caltrans cameras": ["cameras.nyc", "KEYLESS", {}],
   "cameras:Windy webcams": ["cameras.windy", "READ", { ...NYC, radiusKm: 10, limit: 1 }],
   "weather-environment:OpenWeather": ["openweather.current", "READ", { ...NYC, units: "metric" }],
@@ -243,6 +244,45 @@ export async function handleNswCameras(payload, apiKey, fetchImpl) {
     count: feats.length, results, connectionTested: today(), execution: "DISABLED",
     attribution: "Transport for NSW Open Data (CC BY 4.0)",
     note: "Camera still-image metadata; dated stills, never live video.",
+  }, null, 200);
+}
+
+/* TomTom Traffic flow segment (fifty lane 4, 2026-12-27):
+ * read-only current/free-flow speed at one point. No account/
+ * key on record, so this answers NOT_CONFIGURED until
+ * MTI6_TOMTOM_API_KEY is placed in Netlify (owner step).
+ * Wired is not connected; a dated probe is still owed. Key is
+ * server-side only (query param upstream, never echoed). */
+export async function handleTomTomFlow(payload, apiKey, fetchImpl) {
+  if (unknownKey(payload, new Set(["lat", "lon"])))
+    return fail("INVALID_REQUEST", "lat/lon only.", 400, "tomtom");
+  const lat = payload.lat, lon = payload.lon;
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)
+    || Math.abs(lat) > 90 || Math.abs(lon) > 180)
+    return fail("INVALID_REQUEST", "lat/lon must be finite coordinates.", 400, "tomtom");
+  if (!apiKey)
+    return fail("NOT_CONFIGURED", "TomTom key not in Netlify (MTI6_TOMTOM_API_KEY); NOT_CONNECTED, no traffic claim.", 503, "tomtom");
+  const r = await callUpstream("tomtom",
+    `https://api.tomtom.com/traffic/services/4/flowSegmentData/absolute/10/json?point=${lat},${lon}&key=${encodeURIComponent(apiKey)}`,
+    {}, fetchImpl, "MTI6_TOMTOM_API_KEY");
+  if (r.error) return r.error;
+  const f = isPlainObject(r.data) && isPlainObject(r.data.flowSegmentData)
+    ? r.data.flowSegmentData : null;
+  const numOrNull = (v) => (Number.isFinite(v) ? v : null);
+  if (!f || (numOrNull(f.currentSpeed) === null && numOrNull(f.freeFlowSpeed) === null))
+    return fail("UPSTREAM_ERROR", "TomTom flow shape mismatch; NO_DATA, speeds never invented.", 502, "tomtom");
+  return envelope(true, "tomtom", {
+    provider: "TomTom Traffic", state: "RESULTS",
+    roadClass: typeof f.frc === "string" ? f.frc : null,
+    currentSpeedKmh: numOrNull(f.currentSpeed),
+    freeFlowSpeedKmh: numOrNull(f.freeFlowSpeed),
+    currentTravelTimeSec: numOrNull(f.currentTravelTime),
+    freeFlowTravelTimeSec: numOrNull(f.freeFlowTravelTime),
+    confidence: numOrNull(f.confidence),
+    roadClosure: typeof f.roadClosure === "boolean" ? f.roadClosure : null,
+    connectionTested: today(), execution: "DISABLED",
+    attribution: "TomTom Traffic",
+    note: "Flow segment speeds as reported (km/h); missing stays null, never 0. Dated connection test for this leg only; not LIVE, not STAR routing.",
   }, null, 200);
 }
 
