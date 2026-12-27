@@ -133,4 +133,29 @@ check('viewer wired: setAmbientTiles on handle, moveEnd band refresh, default ME
   && viewer.includes('if(ambientCfg)applyAmbient(); /* altitude bands')
   && viewer.includes('saveData') && viewer.includes('prefers-reduced-motion')
   && !/eyJ[A-Za-z0-9_-]{20,}/.test(viewer));
+check('expanded kinds render at ground HIGH, all SIM labelled',
+  ground.counts.shrub === 180 && ground.counts.signal === 36
+  && ground.counts.snow === 600 && ground.counts.smoke === 30
+  && ground.counts.traffic === 72 && ground.counts.window === 240
+  && ground.counts.furniture === 48 && ground.counts.reed === 120
+  && ground.instances.every(x => x.label === 'SIM'));
+check('flowers render only with landcover proof, still SIMULATED',
+  (() => { const g = m.planAmbientTiles({ lat: 40.7, lng: -74, altitudeM: 60,
+      tier: 'HIGH', mode: 'FREE_ROAM', landcover: 'GRASSLAND' });
+    const u = m.planAmbientTiles({ lat: 40.7, lng: -74, altitudeM: 60,
+      tier: 'HIGH', mode: 'FREE_ROAM', landcover: 'URBAN' });
+    return g.counts.flower === 2000 && u.counts.flower === 0
+      && g.instances.filter(x => x.kind === 'flower')
+        .every(x => x.truth === 'SIMULATED_AMBIENT'); })());
+check('smoke rises, traffic flows, leaf falls — motion bounded',
+  (() => { const smoke = ground.instances.find(x => x.kind === 'smoke');
+    const traffic = ground.instances.find(x => x.kind === 'traffic');
+    const leaf = ground.instances.find(x => x.kind === 'leaf');
+    const alts = [0, 3, 7].map(t => m.ambientMotionAt(smoke, t).dAltM);
+    return Math.max(...alts) > Math.min(...alts)
+      && [0, 2, 5].every(t => Math.abs(m.ambientMotionAt(traffic, t).dLat) <= 0.0025)
+      && m.ambientMotionAt(leaf, 1).dAltM <= 6; })());
+check('LOW + MAP: expanded ground kinds off too',
+  low.counts.shrub === 0 && low.counts.traffic === 0 && low.counts.window === 0
+  && at(60, 'HIGH', 'MAP').counts.traffic === 0);
 finish(report);

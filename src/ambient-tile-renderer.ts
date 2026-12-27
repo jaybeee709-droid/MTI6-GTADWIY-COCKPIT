@@ -5,7 +5,7 @@
  * NO credits, NO network. TRUTH: every instance here is SIMULATED
  * ambient decoration — never a real live bug, bird, animal, or
  * person at that place. The on-screen label says so whenever any
- * ambient instance is shown. Flowers/crops stay OFF: their
+ * ambient instance is shown. Flowers/crops stay OFF without caller landcover proof: their
  * landcover leg is CANDIDATE_NOT_CONNECTED, so nothing blooms on a
  * parking lot. Density caps per graphics tier and altitude bands
  * (bugs <=120m, grass <=300m) are enforced here again even if a
@@ -23,7 +23,9 @@ import {planTileSections,scatterForTile,tileSection,
 export const AMBIENT_CAN_EXECUTE=false as const;
 export const AMBIENT_SIMULATED_LABEL=
  'SIMULATED ambient — grass/bugs/birds/animals/people are not real live';
-export type AmbientKind='grass'|'bug'|'bird'|'animal'|'person';
+export type AmbientKind='grass'|'bug'|'bird'|'animal'|'person'
+ |'flower'|'shrub'|'leaf'|'furniture'|'signal'|'snow'|'puddle'
+ |'smoke'|'flag'|'playground'|'cactus'|'reed'|'traffic'|'window';
 export interface AmbientInstance{sectionId:string;kind:AmbientKind;
  lat:number;lng:number;altM:number;scale:number;rot:number;
  pixelSize:number;color:[number,number,number,number];
@@ -39,7 +41,11 @@ export interface AmbientInput{lat:number;lng:number;altitudeM:number;
   * per-kind caps below + capped animation, whatever the tier. */
  dataSaving?:boolean;
  /* Reduced motion: instances shown, flutter/flap/sway stilled. */
- reducedMotion?:boolean}
+ reducedMotion?:boolean;
+ /* Caller-supplied landcover proof for flowers/crops. Without it
+  * flowers never render (ESA leg CANDIDATE_NOT_CONNECTED); with
+  * GRASSLAND/CROPLAND/PARK the scatter is still SIMULATED. */
+ landcover?:'GRASSLAND'|'CROPLAND'|'PARK'|'URBAN'|'UNKNOWN'}
 export interface AmbientPlan{instances:AmbientInstance[];
  counts:Record<AmbientKind,number>;total:number;
  skipped:{id:string;reason:string}[];label:string;
@@ -49,15 +55,37 @@ export interface AmbientPlan{instances:AmbientInstance[];
  * simulated sections render; baked mesh, dated imagery, live-feed
  * candidates, and not-connected landcover never spawn instances. */
 const KIND:Record<string,AmbientKind>={'grass-ground-cover':'grass',
- 'bugs-insects':'bug','birds':'bird','animals':'animal','people':'person'};
+ 'bugs-insects':'bug','birds':'bird','animals':'animal','people':'person',
+ 'flowers-crops':'flower','shrubs-hedges':'shrub',
+ 'fallen-leaves-petals':'leaf','street-furniture':'furniture',
+ 'traffic-signals':'signal','snow-ice':'snow',
+ 'puddles-wet-ground':'puddle','smoke-steam':'smoke',
+ 'flags-banners-storefronts':'flag','playgrounds-sports':'playground',
+ 'desert-dunes-cactus':'cactus','wetlands-reeds':'reed',
+ 'moving-vehicles-sim':'traffic','windows-glass-glow':'window'};
 const SPAN_DEG:Record<AmbientKind,number>={grass:0.002,bug:0.0012,
- bird:0.012,animal:0.004,person:0.004}; /* ~130m ground .. ~1.3km birds */
+ bird:0.012,animal:0.004,person:0.004,flower:0.002,shrub:0.003,
+ leaf:0.0015,furniture:0.004,signal:0.004,snow:0.003,puddle:0.003,
+ smoke:0.006,flag:0.004,playground:0.004,cactus:0.005,reed:0.003,
+ traffic:0.008,window:0.004}; /* ~130m ground .. ~1.3km birds */
 const BASE_ALT:Record<AmbientKind,number>={grass:1,bug:3,bird:90,
- animal:2,person:2};
-const PIXEL:Record<AmbientKind,number>={grass:3,bug:4,bird:7,animal:9,person:8};
+ animal:2,person:2,flower:1,shrub:2,leaf:4,furniture:2,signal:6,
+ snow:1,puddle:1,smoke:35,flag:8,playground:2,cactus:2,reed:2,
+ traffic:2,window:14};
+const PIXEL:Record<AmbientKind,number>={grass:3,bug:4,bird:7,animal:9,
+ person:8,flower:4,shrub:7,leaf:3,furniture:6,signal:7,snow:3,
+ puddle:8,smoke:12,flag:6,playground:8,cactus:7,reed:5,traffic:9,
+ window:5};
 const COLOR:Record<AmbientKind,[number,number,number,number]>={
  grass:[0.25,0.65,0.25,0.9],bug:[1,0.85,0.3,0.95],
- bird:[1,1,1,0.95],animal:[1,0.55,0.15,0.95],person:[0.3,0.9,1,0.95]};
+ bird:[1,1,1,0.95],animal:[1,0.55,0.15,0.95],person:[0.3,0.9,1,0.95],
+ flower:[1,0.45,0.75,0.95],shrub:[0.12,0.42,0.18,0.95],
+ leaf:[0.95,0.6,0.2,0.9],furniture:[0.65,0.5,0.35,0.95],
+ signal:[1,0.25,0.2,0.98],snow:[0.97,0.98,1,0.85],
+ puddle:[0.55,0.75,0.95,0.7],smoke:[0.85,0.85,0.88,0.55],
+ flag:[0.9,0.3,0.5,0.95],playground:[1,0.8,0.2,0.95],
+ cactus:[0.2,0.6,0.35,0.95],reed:[0.45,0.65,0.3,0.92],
+ traffic:[1,0.9,0.4,0.97],window:[1,0.8,0.45,0.9]};
 /* Grass shade ramp: dry yellow-green -> fresh -> deep shade green,
  * picked per tuft so a field reads patchy, not flat paint. */
 const GRASS_RAMP:[number,number,number][]=
@@ -80,12 +108,14 @@ function shadedColor(kind:AmbientKind,shade:number,fade:number)
  * so a Galaxy-class phone steps down instead of dying. LOW keeps
  * only the planner's capped ambient people (grass/bugs/flowers 0). */
 export const AMBIENT_TOTAL_CAP:Record<GraphicsTier,number>=
- {LOW:16,MEDIUM:2600,HIGH:10500,ULTRA:26000};
+ {LOW:16,MEDIUM:3400,HIGH:13000,ULTRA:32000};
 /* Data Saving: one hard ceiling for every tier. Ambient is local
  * (no data either way) — this is the battery/perf step-down, and
  * the label names it instead of silently thinning the field. */
 export const AMBIENT_DATA_SAVING_CAP:Record<AmbientKind,number>&{total:number}=
- {total:600,grass:420,bug:12,bird:8,animal:6,person:24};
+ {total:900,grass:420,bug:12,bird:8,animal:6,person:24,flower:60,
+  shrub:40,leaf:10,furniture:8,signal:8,snow:80,puddle:12,smoke:6,
+  flag:10,playground:6,cactus:10,reed:24,traffic:16,window:40};
 /* Rendered-point budget: tuft blades are extra points, so blade
  * clusters render only for the first tufts up to this cap; the
  * rest stay single shaded points. Animated (sway/flutter/flap)
@@ -99,7 +129,9 @@ export const AMBIENT_DATA_SAVING_ANIMATED_CAP=48;
 const TUFT_BLADES:Record<GraphicsTier,number>=
  {LOW:1,MEDIUM:3,HIGH:4,ULTRA:6};
 const emptyCounts=():Record<AmbientKind,number>=>
- ({grass:0,bug:0,bird:0,animal:0,person:0});
+ ({grass:0,bug:0,bird:0,animal:0,person:0,flower:0,shrub:0,leaf:0,
+  furniture:0,signal:0,snow:0,puddle:0,smoke:0,flag:0,playground:0,
+  cactus:0,reed:0,traffic:0,window:0});
 export function planAmbientTiles(i:AmbientInput):AmbientPlan{
  const plan=planTileSections({altitudeM:i.altitudeM,tier:i.tier,
   mode:i.mode,googleLoaded:!!i.googleLoaded,online:false});
@@ -112,8 +144,12 @@ export function planAmbientTiles(i:AmbientInput):AmbientPlan{
  for(const a of plan.active){
   const kind=KIND[a.id];if(!kind)continue; /* not ambient-rendered */
   const s=tileSection(a.id);
+  const flowerOk=a.id==='flowers-crops'
+   &&(i.landcover==='GRASSLAND'||i.landcover==='CROPLAND'
+    ||i.landcover==='PARK');
   if(!s||s.truth!=='SIMULATED_AMBIENT'
-   ||(s.state!=='PROCEDURAL_CANDIDATE'&&s.state!=='WIRED_LOCAL')){
+   ||(s.state!=='PROCEDURAL_CANDIDATE'&&s.state!=='WIRED_LOCAL'
+    &&!flowerOk)){
    skipped.push({id:a.id,reason:`state ${s?.state??'unknown'} not renderable`});
    continue;}
   /* Altitude band re-checked here: bugs <=120m, grass <=300m. */
@@ -151,7 +187,9 @@ export function planAmbientTiles(i:AmbientInput):AmbientPlan{
    counts[kind]++;}}
  /* Flowers are planner-active near ground but must not render
   * until landcover is wired — name that skip honestly. */
- if(plan.active.some(a=>a.id==='flowers-crops'))
+ if(plan.active.some(a=>a.id==='flowers-crops')
+  &&!(i.landcover==='GRASSLAND'||i.landcover==='CROPLAND'
+   ||i.landcover==='PARK'))
   skipped.push({id:'flowers-crops',
    reason:'landcover CANDIDATE_NOT_CONNECTED — not rendered'});
  const flags=[dataSaving?'Data Saving cap on':null,
@@ -208,6 +246,35 @@ export function ambientMotionAt(inst:AmbientInstance,tSeconds:number,
   return{dLat:lean*gust*0.000012,dLng:lean*gust*0.000008,
    dAltM:0,pixelScale:1+0.12*gust*Math.sin(t*1.9+ph),
    flap:0,gliding:false};}
+ if(inst.kind==='smoke'){
+  /* Puffs rise, expand, drift downwind, loop via phase. */
+  const cyc=((t*0.07+ph)%1+1)%1;
+  return{dLat:cyc*0.0006,dLng:cyc*0.0009,dAltM:cyc*26,
+   pixelScale:0.7+cyc*1.1,flap:0,gliding:false};}
+ if(inst.kind==='leaf'){
+  const cyc=((t*0.12+ph)%1+1)%1;
+  return{dLat:Math.sin(t*1.1+ph)*0.00008+cyc*0.0002,
+   dLng:Math.cos(t*0.9+ph)*0.00008+cyc*0.00025,
+   dAltM:6-cyc*6,pixelScale:1+0.3*Math.sin(t*3+ph),
+   flap:Math.abs(Math.sin(t*2.2+ph)),gliding:false};}
+ if(inst.kind==='traffic'){
+  /* Simulated flow along the instance heading, wrapping in-tile. */
+  const cyc=((t*0.05*(0.7+inst.shade)+ph)%1+1)%1-0.5;
+  return{dLat:Math.sin(inst.rot)*cyc*0.004,
+   dLng:Math.cos(inst.rot)*cyc*0.004,dAltM:0,
+   pixelScale:1,flap:0,gliding:false};}
+ if(inst.kind==='flag'){
+  return{dLat:0,dLng:0,dAltM:Math.sin(t*2.4+ph)*0.4,
+   pixelScale:1+0.25*Math.sin(t*3.1+ph),flap:0,gliding:false};}
+ if(inst.kind==='signal'){
+  /* Simulated cycle pulse; colour state is not real signal state. */
+  const cyc=((t/9+ph)%1+1)%1;
+  return{dLat:0,dLng:0,dAltM:0,
+   pixelScale:cyc<0.45?1.25:cyc<0.55?1.1:0.85,flap:0,gliding:false};}
+ if(inst.kind==='window'){
+  return{dLat:0,dLng:0,dAltM:0,
+   pixelScale:0.92+0.16*(0.5+0.5*Math.sin(t*0.4+ph)),
+   flap:0,gliding:false};}
  return{...STILL};}
 export interface AmbientPaintHandle{applied:string[];label:string;
  total:number;counts:Record<AmbientKind,number>;
@@ -254,7 +321,9 @@ export function paintAmbientTiles(C:any,viewer:any,i:AmbientInput)
       outlineColor:C.Color.BLACK,outlineWidth:0,
       disableDepthTestDistance:0});
      tuftPoints++;pointCount++;}}
-   if((inst.kind==='bug'||inst.kind==='bird'||inst.kind==='grass')
+   if((inst.kind==='bug'||inst.kind==='bird'||inst.kind==='grass'
+    ||inst.kind==='smoke'||inst.kind==='leaf'||inst.kind==='traffic'
+    ||inst.kind==='flag'||inst.kind==='signal'||inst.kind==='window')
     &&movers.length<animCap)movers.push({pt,inst});}
   labelEnt=viewer.entities.add({position:C.Cartesian3.fromDegrees(i.lng,i.lat,40),
    label:{text:plan.label,font:'bold 12px sans-serif',
@@ -269,7 +338,10 @@ export function paintAmbientTiles(C:any,viewer:any,i:AmbientInput)
  return{applied:[`SIMULATED ambient points x${pointCount} `
    +`(${plan.total} instances: grass tufts ${plan.counts.grass}, `
    +`bugs ${plan.counts.bug}, birds ${plan.counts.bird}, `
-   +`animals ${plan.counts.animal}, people ${plan.counts.person}`
+   +`animals ${plan.counts.animal}, people ${plan.counts.person}, `
+   +`flowers ${plan.counts.flower}, shrubs ${plan.counts.shrub}, `
+   +`traffic-sim ${plan.counts.traffic}, windows ${plan.counts.window}, `
+   +`smoke ${plan.counts.smoke}, signals-sim ${plan.counts.signal}`
    +`${plan.dataSaving?', Data Saving cap':''})`],
   label:plan.label,total:plan.total,counts:plan.counts,
   /* Bugs flutter, birds flap/glide, capped grass subset sways;
@@ -301,6 +373,12 @@ export function ambientViolations():string[]{
    v.push(`${tier}: grass without tuft blades`);
   if(p.instances.some(x=>(x.kind==='bug'||x.kind==='bird')&&x.wingHz<=0))
    v.push(`${tier}: bug/bird without wingbeat`);}
+ const fl=planAmbientTiles({lat:40.7,lng:-74,altitudeM:60,tier:'HIGH',
+  mode:'FREE_ROAM',landcover:'GRASSLAND'});
+ if(!fl.counts.flower)v.push('flowers missing with GRASSLAND landcover');
+ const flUrban=planAmbientTiles({lat:40.7,lng:-74,altitudeM:60,tier:'HIGH',
+  mode:'FREE_ROAM',landcover:'URBAN'});
+ if(flUrban.counts.flower)v.push('flowers rendered on URBAN landcover');
  const low=planAmbientTiles({lat:40.7,lng:-74,altitudeM:60,tier:'LOW',mode:'FREE_ROAM'});
  if(low.counts.grass||low.counts.bug)v.push('LOW: grass/bugs not off');
  const high=planAmbientTiles({lat:40.7,lng:-74,altitudeM:500,tier:'HIGH',mode:'FREE_ROAM'});
@@ -319,12 +397,12 @@ export function ambientViolations():string[]{
    v.push(`${tier}: Data Saving not named in SIM label`);}
  /* Motion stays bounded + reduced motion is exactly still. */
  const p=planAmbientTiles({lat:40.7,lng:-74,altitudeM:60,tier:'HIGH',mode:'FREE_ROAM'});
- for(const inst of p.instances.filter(x=>x.kind!=='animal'&&x.kind!=='person')
-   .slice(0,60)){
+  for(const inst of p.instances.filter(x=>x.kind!=='animal'&&x.kind!=='person')
+   .slice(0,400)){
   for(const t of[0,1.3,7.7,42]){
    const mo=ambientMotionAt(inst,t);
-   if(Math.abs(mo.dLat)>0.002||Math.abs(mo.dLng)>0.002
-    ||Math.abs(mo.dAltM)>12||mo.pixelScale<0.8||mo.pixelScale>1.6
+   if(Math.abs(mo.dLat)>0.0025||Math.abs(mo.dLng)>0.0025
+    ||Math.abs(mo.dAltM)>30||mo.pixelScale<0.6||mo.pixelScale>1.9
     ||mo.flap<0||mo.flap>1)
     v.push(`${inst.kind}: motion out of bounds at t=${t}`);
    const still=ambientMotionAt(inst,t,true);

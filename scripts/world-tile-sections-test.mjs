@@ -52,4 +52,20 @@ check('scatter deterministic per tile, differs per tile, unit square',
 check('viewer wired: sectionPlan on handle, registry re-exported, no secret',
   viewer.includes('sectionPlan') && viewer.includes("from './world-tile-sections'")
   && !/eyJ[A-Za-z0-9_-]{20,}/.test(viewer));
+const cnt = m.tileSectionCounts();
+check('expanded to 40 sections, counts sum to total both ways',
+  cnt.total === 40 && m.TILE_SECTIONS.length === 40
+  && Object.values(cnt.byState).reduce((a,b)=>a+b,0) === 40
+  && Object.values(cnt.byTruth).reduce((a,b)=>a+b,0) === 40
+  && Object.values(cnt.byGroup).reduce((a,b)=>a+b,0) === 40
+  && new Set(ids).size === 40);
+check('new sections present: shrubs signals snow smoke traffic-sim windows',
+  ['shrubs-hedges','traffic-signals','snow-ice','smoke-steam',
+   'moving-vehicles-sim','windows-glass-glow','sidewalks-crosswalks',
+   'bridges-tunnels','airports-runways','rail-tracks-stations',
+   'night-stars-moon','power-lines-poles'].every(id => ids.includes(id)));
+check('simulated traffic/signals never impersonate live feeds',
+  m.tileSection('moving-vehicles-sim').truth === 'SIMULATED_AMBIENT'
+  && m.tileSection('traffic-signals').truth === 'SIMULATED_AMBIENT'
+  && m.tileSection('power-lines-poles').state === 'CANDIDATE_NOT_CONNECTED');
 finish(report);

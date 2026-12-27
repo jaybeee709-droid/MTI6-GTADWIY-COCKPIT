@@ -59,3 +59,40 @@ UNMEASURED until preview.
 4. Landcover (ESA WorldCover) licence check, then flower/crop and
    animal placement polygons.
 5. Galaxy/tablet perf measure per tier; adjust caps from evidence.
+
+## Expanded 16 -> 40 (2026-12-27, owner go-ahead)
+
+Daniel asked how many tile sections there were (16) and said build up
+all sections. Now **40 sections**, visible in Settings -> Function
+Hooks -> "World tile sections — all 40" with search + tier plan.
+
+Counts (sum to 40 both ways): by state 8 WIRED_LOCAL + 6 WIRED_FREE +
+9 BAKED_WHEN_GOOGLE_LOADED + 14 PROCEDURAL_CANDIDATE (simulated) +
+3 CANDIDATE_NOT_CONNECTED; by truth 22 SIMULATED_AMBIENT + 9
+BAKED_DATED + 8 REAL_DATED + 1 REAL_LIVE_CANDIDATE
+(trains/boats/planes, still NOT_CONNECTED). Groups: Transport 10,
+Vegetation 7, Built/street 7, Water/sky/terrain 7, Ground life 5,
+Light/detail 4.
+
+New sections: shrubs/hedges, fallen leaves/petals, sidewalks/
+crosswalks, benches/bins/bus stops, traffic lights (simulated cycle,
+never real signal state), power lines/poles (candidate, nothing
+drawn), bridges/tunnels, beaches/shoreline, snow/ice (simulated
+season), puddles/wet ground, smoke/steam (simulated, never a real
+fire/plume), flags/banners/storefront glow (no brand/logo claim),
+construction/cranes (baked dated), playgrounds/sports, farms/barns/
+irrigation, ports/cranes/containers, airports/runways, rail
+tracks/stations, mountains/glaciers, desert/dunes/cactus, wetlands/
+reeds, night stars/moon, moving vehicles (SIMULATED traffic — real
+traffic feed stays NOT_CONNECTED and is never impersonated), windows/
+glass glow (simulated occupancy pattern).
+
+Renderer: shrubs, leaves, furniture, signals, snow, puddles, smoke
+(rises/drifts), flags (flutter), playgrounds, cactus, reeds,
+simulated traffic (flows), window glow now instance in the ambient
+tile renderer under the same tier/Data Saving/reduced-motion caps,
+all SIM-labelled. Flowers/crops render only with caller landcover
+proof (GRASSLAND/CROPLAND/PARK); without it they stay off and the
+skip names CANDIDATE_NOT_CONNECTED — ESA WorldCover leg still not
+wired. LOW tier and MAP mode spawn none of the new ground kinds.
+Galaxy rendered proof UNMEASURED.
