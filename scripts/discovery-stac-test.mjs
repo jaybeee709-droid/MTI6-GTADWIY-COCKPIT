@@ -46,9 +46,10 @@ check('DefiLlama keyless live but licence-restricted, observation only',
 check('Overture ODbL share-alike recorded, complement not fallback',
   /ODbL/.test(byId('overture-maps').licence)
   && byId('overture-maps').relation === 'COMPLEMENT');
-check('UNVERIFIED entries check first (AWS registry, EUMETSAT, 3 STAC roots)',
+check('UNVERIFIED entries check first (AWS registry, EUMETSAT STAC root)',
   m.guardianValidate(byId('aws-open-data')) === 'UNVERIFIED_CHECK_FIRST'
-  && m.STAC_22.filter((e) => e.access === 'UNVERIFIED').length === 3);
+  && m.STAC_22.filter((e) => e.access === 'UNVERIFIED').length === 1
+  && m.STAC_22.find((e) => e.n === 16).sourceUrl === 'https://stac.dataspace.copernicus.eu/v1/');
 check('router: complements before fallbacks per lane',
   (() => { const r = m.routeDiscovery('Transit');
     return r.length >= 2 && r[0].relation === 'COMPLEMENT'; })());

@@ -43,8 +43,8 @@ licence ambiguity; per-feed/per-collection/per-dataset terms.
 
 Status honesty (42 total): 38 NOT_CONNECTED, 3 wired keyless
 untested (OpenStreetMap, World Bank, Crossref), 1 recorded live
-dated (DefiLlama, observation only). Access: 15 keyless, 18 free
-download, 3 free sign-up, 1 restricted, 5 unverified = 42. A
+dated (DefiLlama, observation only). Access: 17 keyless, 18 free
+download, 3 free sign-up, 1 restricted, 3 unverified = 42. A
 catalog listing is never a live feed.
 
 ## STAC registry (22 = 12 + 10)
@@ -58,8 +58,9 @@ Atmosphere / Climate / Emergency / Land / Marine products.
 10 STAC API/catalog roots: Planetary Computer, NASA CMR, Element 84
 Earth Search, Copernicus Data Space, USGS Landsat, Overture Maps,
 STAC Index, Digital Earth Africa, Brazil Data Cube (INPE),
-EUMETSAT Data Store. Last three marked UNVERIFIED (root/access not
-verified in this lane) rather than guessed.
+EUMETSAT (no public native STAC root verified; via NASA CMR,
+UNVERIFIED). Copernicus root is stac.dataspace.copernicus.eu/v1
+(legacy catalogue root deprecated 2025-11-17).
 
 All 22 NOT_CONNECTED: master indexes link upstream catalogs; the
 datasets inside are not downloaded, imported, or connected. Dated
@@ -90,6 +91,6 @@ keys to Netlify secrets only.
    lane; feeds are complements, not fallbacks.
 3. Overture theme download plan (storage/compute decision) for
    Free-Roam buildings/roads; no VPS purchase authorized.
-4. Verify the 3 UNVERIFIED STAC roots.
+4. Verify EUMETSAT access tier + DE Africa collections endpoint.
 5. Save newest head leg by leg (Drive/OneDrive/emails) — not done
    in this lane, not "all saved".
