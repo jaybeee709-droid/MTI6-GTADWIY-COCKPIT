@@ -6,7 +6,7 @@
   "scripts": {
     "start": "vite",
     "dev": "vite",
-    "build": "tsc && vite build",
+    "build": "NODE_OPTIONS=--max-old-space-size=4096 tsc && NODE_OPTIONS=--max-old-space-size=4096 vite build",
     "preview": "vite preview",
     "test:f4": "node scripts/f4-work-ledger-test.mjs",
     "prebuild": "node scripts/build-logo-icons.mjs && node scripts/build-walletconnect.mjs",
