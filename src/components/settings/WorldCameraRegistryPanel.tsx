@@ -7,9 +7,9 @@ import {
 } from '../../world-camera-registry';
 
 const stateWord = (s: string) =>
-  s === 'WIRED_MAP' ? 'ON MAP — STILLS'
+  s === 'WIRED_MAP' ? 'ON MAP'
   : s === 'WIRED_GATEWAY' ? 'WIRED — GATEWAY'
-  : s === 'RECORDED_LIVE_DATED' ? 'TESTED LIVE (DATED)'
+  : s === 'RECORDED_LIVE_DATED' ? 'SNAPSHOT TESTED (DATED)'
   : s === 'KEY_STORED_NOT_TESTED' ? 'KEY STORED — NOT TESTED'
   : s === 'CANDIDATE_FREE' ? 'FREE — NEXT TO WIRE'
   : s === 'LINK_OUT' ? 'LINK OUT ONLY'

@@ -32,6 +32,7 @@ import {
 } from '../../master-universal-api-registry';
 import { GuardianApprovalsPanel } from './GuardianApprovalsPanel';
 import { WorldCameraRegistryPanel } from './WorldCameraRegistryPanel';
+import { LiveVideoPanel } from './LiveVideoPanel';
 import { universalProbe, universalRoute, type UniversalRouteResult } from '../../universal-runtime-connect';
 import {
   GUARDIAN_PROVIDERS, guardianWorldSummary,
@@ -478,6 +479,7 @@ export function FunctionHooksPanel() {
       <ProperConnectionCensus />
       <DexCexScreenFunctions />
       <UniversalBotExpressionPanel />
+      <LiveVideoPanel />
       <WorldCameraRegistryPanel />
     </section>
   );

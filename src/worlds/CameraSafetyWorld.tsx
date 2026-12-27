@@ -12,6 +12,7 @@ import {
 } from '../camera-safety';
 import { TownCamerasPanel } from './TownCamerasPanel';
 import { loadTownCamSettings, saveTownCamSettings } from '../town-cameras';
+import { attachHls } from '../live-video';
 
 const btn: React.CSSProperties = { minHeight: 56, borderRadius: 14, padding: '12px 16px', fontSize: 17, fontWeight: 700, border: '1px solid rgba(255,255,255,.25)', background: '#101820', color: '#fff', cursor: 'pointer' };
 const big: React.CSSProperties = { ...btn, minHeight: 68, fontSize: 20, width: '100%' };
@@ -140,14 +141,14 @@ function FeedCard({ cam, settings, onEvent, onRemove, onToggleArm }: {
         {cam.source === 'jpeg' && playing
           ? <img ref={imgRef} src={`${cam.url}${cam.url.includes('?') ? '&' : '?'}t=${stamp}`} alt={`${cam.name} still`} style={{ width: '100%' }} onError={() => setPlaying(false)} />
           : cam.source !== 'none' && (cam.url || cam.source === 'device')
-            ? <video ref={videoRef} src={cam.source === 'hls' ? cam.url : undefined} playsInline muted controls={cam.source === 'hls'} style={{ width: '100%', maxHeight: 320 }} onPlaying={() => setPlaying(true)} onPause={() => cam.source === 'hls' && setPlaying(false)} />
+            ? <video ref={videoRef} playsInline muted controls={cam.source === 'hls'} style={{ width: '100%', maxHeight: 320 }} onPlaying={() => setPlaying(true)} onPause={() => cam.source === 'hls' && setPlaying(false)} />
             : <p style={{ padding: 20, fontSize: 17 }}>NOT_CONNECTED — add a stream address or use this device camera.</p>}
       </div>
       <p style={{ opacity: .8, fontSize: 15 }}>🤖 Bot eyes: {detect}. In Free Roam a bot mimics their general appearance, slightly not them — there for your safety.</p>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         {!playing && cam.source === 'device' && <button style={btn} onClick={startDevice}>▶ START THIS DEVICE CAMERA</button>}
         {!playing && cam.source === 'jpeg' && cam.url && <button style={btn} onClick={() => { setPlaying(true); setStamp(Date.now()); }}>▶ TEST STILL</button>}
-        {!playing && cam.source === 'hls' && cam.url && <button style={btn} onClick={() => { videoRef.current?.play().catch(() => setDetect('stream NOT_CONNECTED — could not play')); }}>▶ TEST STREAM</button>}
+        {!playing && cam.source === 'hls' && cam.url && <button style={btn} onClick={() => { if (videoRef.current) void attachHls(videoRef.current, cam.url, (s) => { setPlaying(s === 'playing'); if (s === 'error') setDetect('stream NOT_CONNECTED — could not play'); }); }}>▶ TEST STREAM</button>}
         {playing && <button style={btn} onClick={stop}>⏹ STOP</button>}
         <button style={btn} onClick={onToggleArm} aria-pressed={cam.armed}>{cam.armed ? '🛡️ ARMED' : 'ARM'}</button>
         <button style={btn} onClick={() => onEvent({ id: `ev-${Date.now()}`, cameraId: cam.id, cameraName: cam.name, ts: Date.now(), kind: 'manual', note: 'You marked this moment.', motionPct: null })}>📌 MARK MOMENT</button>

@@ -8,6 +8,7 @@ import { collectLocatedRecords } from '../gps/located';
 import { getPosition, useGpsSnapshot } from '../gps/store';
 import type { WorldGlobeCtx } from './WorldGlobe-context';
 import { WORLD_ENGINE_STATS } from '../world-engine-data';
+import { OfficialYouTubeEmbed } from '../components/LiveVideoPlayer';
 
 export function GlobePlaceIntel({ ctx }: { ctx: WorldGlobeCtx }) {
   const focusPoint = ctx.focusPoint;
@@ -141,7 +142,7 @@ export function GlobePlaceIntel({ ctx }: { ctx: WorldGlobeCtx }) {
           )}
           {ctx.selectedCamera && (
             <div>
-              <div className="font-mono text-[10px] text-white">CAMERA — SNAPSHOT</div>
+              <div className="font-mono text-[10px] text-white">{ctx.selectedCamera.openLabel ? 'CAMERA — VIDEO LINK (UNMEASURED)' : 'CAMERA — SNAPSHOT (STILL, NOT VIDEO)'}</div>
               <p className="font-mono text-[10px] leading-relaxed text-[#B8B8B8]">
                 <span className="text-white">{ctx.selectedCamera.label}</span>
                 {' '}· SOURCE: <span className="text-white">{ctx.selectedCamera.source}</span>
@@ -156,7 +157,7 @@ export function GlobePlaceIntel({ ctx }: { ctx: WorldGlobeCtx }) {
                   {ctx.selectedCamera.openLabel === 'OPEN VIDEO'
                     ? 'VIDEO FEED — OPENS IN A NEW TAB.'
                     : ctx.selectedCamera.openLabel === 'OPEN CAMERA FEED'
-                      ? 'LIVE CAMERA STREAM — OPENS IN A NEW TAB.'
+                      ? 'CAMERA FEED LINK — UNMEASURED, OPENS IN A NEW TAB.'
                       : 'SNAPSHOT OPENS IN A NEW TAB (PLAIN HTTP).'}{' '}
                   <a href={ctx.selectedCamera.imageUrl} target="_blank" rel="noreferrer" className="font-semibold text-white underline decoration-[#00B7FF] underline-offset-2">
                     {ctx.selectedCamera.openLabel ?? 'OPEN SNAPSHOT'}
@@ -201,15 +202,7 @@ export function GlobePlaceIntel({ ctx }: { ctx: WorldGlobeCtx }) {
                 {' '}· <span className="text-white">{ctx.selectedStream.place}</span>
                 {' '}· CHANNEL: <span className="text-white">{ctx.selectedStream.channel}</span>
               </p>
-              <iframe
-                key={ctx.selectedStream.videoId}
-                src={`https://www.youtube-nocookie.com/embed/${ctx.selectedStream.videoId}?autoplay=1&mute=1&rel=0`}
-                title={`Live stream — ${ctx.selectedStream.title}`}
-                loading="lazy"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-                className="mt-1 aspect-video w-full max-w-[320px] rounded border border-white/15"
-              />
+              <OfficialYouTubeEmbed videoId={ctx.selectedStream.videoId} title={ctx.selectedStream.title} channel={ctx.selectedStream.channel} />
               <p className="mt-1 font-mono text-[10px] leading-relaxed text-[#B8B8B8]">
                 PUBLIC YOUTUBE STREAM FROM THE STATIC CATALOGUE — VERIFIED LIVE + EMBEDDABLE
                 ON NOV 25, 2026; CURRENT STATE IS UNMEASURED HERE. IF THE PLAYER SHOWS

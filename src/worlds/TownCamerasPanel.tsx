@@ -16,6 +16,7 @@ import { COUNTRY_SOURCE_LEGS, COUNTRY_SOURCE_QUEUE, countryCoverage, countrySour
 import { SAT_PROVIDERS, geoSectorForLongitude, satCounts } from '../satellite-live-feed-census';
 import { HOOKUP_TYPES, hookupCounts } from '../provider-hookup-types';
 import { SECTOR_LEGS, sectorLegCounts } from '../keyless-satellite-sectors';
+import { OfficialYouTubeEmbed } from '../components/LiveVideoPlayer';
 
 const btn: React.CSSProperties = { minHeight: 56, borderRadius: 14, padding: '12px 16px', fontSize: 17, fontWeight: 700, border: '1px solid rgba(255,255,255,.25)', background: '#101820', color: '#fff', cursor: 'pointer', textAlign: 'left' };
 const card: React.CSSProperties = { border: '1px solid rgba(255,255,255,.16)', borderRadius: 18, padding: 16, background: '#0D1218' };
@@ -26,9 +27,7 @@ function StreamZoom({ s, onClose }: { s: TownStream; onClose: () => void }) {
     <div role="dialog" aria-label={`${s.title} live feed`} style={{ ...card, border: '2px solid #00B7FF' }}>
       <h3 style={{ fontSize: 24, margin: '0 0 4px' }}>📹 {s.title}</h3>
       <p style={{ fontSize: 16, opacity: .9 }}>{s.place} · {s.lat.toFixed(4)}, {s.lon.toFixed(4)} · {s.channel} · status {s.status} — player shows current state</p>
-      <iframe title={s.title} src={`https://www.youtube-nocookie.com/embed/${s.videoId}?autoplay=1&mute=1`}
-        style={{ width: '100%', aspectRatio: '16/9', border: 0, borderRadius: 14, background: '#000' }}
-        allow="autoplay; encrypted-media" allowFullScreen />
+      <OfficialYouTubeEmbed videoId={s.videoId} title={s.title} channel={s.channel} />
       <p style={{ fontSize: 15, opacity: .85 }}>🤖 Bots become everything in this live video — people slightly not them, vehicles, objects, animals, buildings. Pick bot + form in Settings → Design → Bot Lab → Become.</p>
       <button style={btn} onClick={onClose}>✕ CLOSE FEED</button>
     </div>
@@ -211,7 +210,7 @@ export function TownCamerasPanel() {
                 {traffic.map((c) => (
                   <article key={c.id} style={card}>
                     <strong>{c.label}</strong>
-                    <p style={{ margin: '4px 0', fontSize: 15 }}>{c.area ?? town.town} · {c.lat.toFixed(4)}, {c.lon.toFixed(4)} · {c.source} · NEAR-LIVE STILL</p>
+                    <p style={{ margin: '4px 0', fontSize: 15 }}>{c.area ?? town.town} · {c.lat.toFixed(4)}, {c.lon.toFixed(4)} · {c.source} · {c.openLabel ? 'VIDEO LINK — UNMEASURED, opens at source' : 'NEAR-LIVE STILL — not video'}</p>
                     {c.openLabel || !c.imageUrl.startsWith('https://')
                       ? <a href={c.imageUrl} target="_blank" rel="noreferrer" style={{ color: '#00B7FF', fontWeight: 800 }}>{c.openLabel ?? 'OPEN SNAPSHOT'} ↗</a>
                       : <img src={c.imageUrl} alt={`${c.label} camera still`} loading="lazy" style={{ width: '100%', borderRadius: 10 }} />}
