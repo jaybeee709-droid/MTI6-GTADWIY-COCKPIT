@@ -6,10 +6,11 @@
  * That is deliberate: Phase 1 records no live position and
  * tracks no device, so there is nothing worth persisting.
  *
- * - Position starts UNKNOWN and can only become KNOWN through
- *   setReferencePosition, an explicit owner-set reference for a
- *   later opt-in phase. Nothing in Phase 1 calls it, and nothing
- *   in Phase 1 reads the Geolocation API.
+ * - Position starts UNKNOWN and becomes KNOWN only through
+ *   setReferencePosition (owner-set reference) or
+ *   setDeviceOneShotPosition / requestOneShotGpsPosition
+ *   (lane 19: one owner-tapped getCurrentPosition fix fed into
+ *   this store; no watchPosition, no tracking, no persistence).
  * - Layer toggles are overlay display state, in memory only.
  * - Located records are registered in memory by adapters over
  *   real data (see located.ts). Registration validates every
@@ -74,6 +75,57 @@ export function setReferencePosition(lat: number, lon: number): string | null {
   position = { state: 'KNOWN', lat, lon, source: 'OWNER_SET', setAt: Date.now() };
   emit();
   return null;
+}
+
+/**
+ * Device one-shot fix (lane 19): record ONE owner-tapped
+ * getCurrentPosition result in memory. Validates like the
+ * reference setter; refusal leaves position unchanged.
+ */
+export function setDeviceOneShotPosition(
+  lat: number, lon: number, accuracyM?: number, at?: number,
+): string | null {
+  if (!isValidCoordinate(lat, lon)) {
+    return 'Refused — device fix is not a usable coordinate. Position unchanged.';
+  }
+  position = {
+    state: 'KNOWN', lat, lon, source: 'DEVICE_ONE_SHOT',
+    setAt: typeof at === 'number' && Number.isFinite(at) ? at : Date.now(),
+    ...(typeof accuracyM === 'number' && Number.isFinite(accuracyM) && accuracyM >= 0
+      ? { accuracyM } : {}),
+  };
+  emit();
+  return null;
+}
+
+export interface OneShotGeolocation {
+  getCurrentPosition: (
+    ok: (p: { coords: { latitude: number; longitude: number; accuracy: number };
+               timestamp: number }) => void,
+    err: (e: { code: number }) => void,
+    opts?: { enableHighAccuracy?: boolean; timeout?: number; maximumAge?: number },
+  ) => void;
+}
+
+/** Ask the device for ONE fix and feed the GPS store. Owner tap
+ *  only — callers wire this to a button, never on load. Resolves
+ *  an honest state string; denial/timeout leaves UNKNOWN. */
+export function requestOneShotGpsPosition(
+  geo?: OneShotGeolocation | null,
+): Promise<'KNOWN_DEVICE_ONE_SHOT' | 'PERMISSION_DENIED' | 'NO_FIX' | 'NOT_CONNECTED'> {
+  const g = geo ?? (typeof navigator !== 'undefined' ? navigator.geolocation : null);
+  if (!g) return Promise.resolve('NOT_CONNECTED');
+  return new Promise((resolve) => {
+    g.getCurrentPosition(
+      (p) => {
+        const err = setDeviceOneShotPosition(
+          p.coords.latitude, p.coords.longitude, p.coords.accuracy, p.timestamp);
+        resolve(err ? 'NO_FIX' : 'KNOWN_DEVICE_ONE_SHOT');
+      },
+      (e) => resolve(e.code === 1 ? 'PERMISSION_DENIED' : 'NO_FIX'),
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
+    );
+  });
 }
 
 export function clearPosition(): void {

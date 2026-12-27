@@ -351,9 +351,35 @@ export async function handleKeylessLeg(action, payload, fetchImpl) {
 }
 
 /* ---- runtime route + dated probe ---- */
-function attemptOutcome(body, http) {
+/* Status-leg false-OK guard (lane 19, 2026-12-27): several
+ * STATUS handlers answer envelope ok:true while reporting
+ * NOT_CONFIGURED / NOT_CONNECTED / STORE_UNAVAILABLE /
+ * configured:false / all providers false (cesium.status,
+ * memory.status, appLock.status, star.providers,
+ * bots.serverStatus). Presence/status reporting is not an
+ * answer and never CONNECTION_TESTED: such legs are recorded
+ * STATUS_NOT_CONNECTED and the chain walks on to a distinct
+ * provider or the honest floor. gateway.status answering is
+ * the gateway itself, so it stays OK. */
+function statusLegNotConnected(body) {
+  const d = body?.data;
+  if (!d || typeof d !== "object") return false;
+  if (d.connection === "NOT_CONNECTED") return true;
+  if (["NOT_CONFIGURED", "NOT_CONNECTED", "STORE_UNAVAILABLE"]
+      .includes(d.state)) return true;
+  if (d.configured === false) return true;
+  if (d.providers && typeof d.providers === "object"
+      && Object.values(d.providers).every((v) => v === false)) return true;
+  return false;
+}
+
+function attemptOutcome(body, http, leg) {
   const code = body?.error?.code || null;
-  if (body?.ok) return "OK";
+  if (body?.ok) {
+    if (leg?.kind === "STATUS" && statusLegNotConnected(body))
+      return "STATUS_NOT_CONNECTED";
+    return "OK";
+  }
   if (http === 429 || code === "RATE_LIMITED") return "RATE_LIMITED_HARD_STOP";
   if (http === 402 || code === "QUOTA") return "QUOTA_HARD_STOP";
   if (code === "NOT_CONFIGURED") return "NOT_CONFIGURED";
@@ -389,7 +415,7 @@ export async function universalRoute(domainId, payload, dispatch) {
     let result;
     try { result = await dispatch(leg.action, merged); }
     catch { result = { http: 502, body: { ok: false, error: { code: "DISPATCH_THROW" } } }; }
-    const outcome = attemptOutcome(result.body, result.http);
+    const outcome = attemptOutcome(result.body, result.http, leg);
     attempts.push({ provider: leg.provider, action: leg.action, kind: leg.kind,
       disposition: leg.disposition, outcome, http: result.http });
     if (outcome === "OK") {

@@ -101,18 +101,22 @@ export function App() {
     typeof window !== 'undefined'
       ? new URLSearchParams(window.location.search).get('panel')
       : null;
-  // Big logo gate: sign-in (fresh unlock) or first entry this session
-  // shows the full-screen MTI6 logo before the start menu / platform.
-  // ?panel= pop-outs never see it. StartMenu gets skipSplash so the
-  // logo shows exactly once per entry, never twice in a row.
-  if (!panelParam && !logoDone && (logoGate || !entered)) {
+  // Entry order (owner Dec 26; lane 20 audit 2026-12-27):
+  // Google/password (owner lock above) -> PIN/start menu ->
+  // big logo ~7s tap-skip -> app. The logo must NOT precede
+  // the PIN: a not-yet-entered session goes to StartMenu first
+  // (its enter() shows LogoSplash after PIN/bypass). Only an
+  // already-entered session fresh-unlocking (PIN already done
+  // this session) shows the logo gate directly here.
+  // ?panel= pop-outs never see it; logo shows once per entry.
+  if (!panelParam && !logoDone && logoGate && entered) {
     return (<Suspense fallback={<div className="min-h-screen bg-[#000]" />}>
       <LogoSplash onDone={() => setLogoDone(true)} />
     </Suspense>);
   }
   if (!entered && !panelParam) {
     return (<Suspense fallback={<div className="min-h-screen bg-[#050505]" />}>
-      <StartMenu skipSplash onEnter={() => { try { sessionStorage.setItem('mti6_entered', '1'); } catch {} shell.setActiveWorld('globe'); setEntered(true); }} />
+      <StartMenu onEnter={() => { try { sessionStorage.setItem('mti6_entered', '1'); } catch {} shell.setActiveWorld('globe'); setEntered(true); }} />
     </Suspense>);
   }
   if (panelParam === 'netlify') {

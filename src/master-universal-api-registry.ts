@@ -40,7 +40,7 @@ import { HOOKUP_TYPES } from './provider-hookup-types.ts';
 import { SCREEN_SETTINGS } from './screen-settings.ts';
 
 export type MasterProviderState =
-  | 'RECORDED_LIVE' | 'KEY_STORED' | 'CONFIGURED_UNTESTED'
+  | 'RECORDED_LIVE' | 'KEY_STORED' | 'CONFIGURED_UNTESTED' | 'WIRED_KEYLESS_UNTESTED'
   | 'LOCAL_ONLY' | 'NOT_CONNECTED' | 'CANDIDATE_NOT_CONNECTED'
   | 'DEAD_DO_NOT_GET' | 'SKIP_DELIBERATE' | 'GATED_OWNER_RULING';
 

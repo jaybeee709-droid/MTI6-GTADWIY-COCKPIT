@@ -134,7 +134,7 @@ const STATUS_ONLY_PROBE_BY_ROW: Record<string, string> = {
 function verdictFor(row: ApiHookupRow): ProperConnectionVerdict {
   if (row.status === 'RECORDED_LIVE') return 'MEASURED_BEFORE_RECHECK';
   if (row.status === 'KEY_STORED') return 'KEY_STORED_TEST_NEXT';
-  if (row.status === 'CONFIGURED_UNTESTED') return 'WIRED_UNTESTED';
+  if (row.status === 'CONFIGURED_UNTESTED' || row.status === 'WIRED_KEYLESS_UNTESTED') return 'WIRED_UNTESTED';
   if (row.status === 'LOCAL_ONLY') return 'LOCAL_ONLY';
   if (BLOCKED.has(row.id)) return 'BLOCKED_OR_GATED';
   return 'SEAM_READY_NOT_CONNECTED';
@@ -242,7 +242,7 @@ export function properConnectionCounts(
     PROPER_CONNECTION_VERDICTS.map((v) => [v, 0]),
   ) as Record<ProperConnectionVerdict, number>;
   const byStatus = {
-    RECORDED_LIVE: 0, KEY_STORED: 0, CONFIGURED_UNTESTED: 0,
+    RECORDED_LIVE: 0, KEY_STORED: 0, CONFIGURED_UNTESTED: 0, WIRED_KEYLESS_UNTESTED: 0,
     LOCAL_ONLY: 0, NOT_CONNECTED: 0,
   } as Record<HookupStatus, number>;
   const byTransport: Record<string, number> = {};

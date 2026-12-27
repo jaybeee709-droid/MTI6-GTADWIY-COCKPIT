@@ -78,9 +78,10 @@ check('Dec 26 evening pinned sets: 10 KEY_STORED, NYT/RIDB blocked NC, NASA FIRM
   && /phone/.test(byId.get('gateway.ridb').statusBasis)
   && byId.get('gateway.nasa').status === 'RECORDED_LIVE'
   && /api\.nasa\.gov key verified present/.test(byId.get('gateway.nasa').statusBasis));
-check('counts sum: 19 recorded + 24 key-stored + 22 configured + 10 local + 37 NC = 112',
+check('counts sum: 19 recorded + 24 key-stored + 15 configured + 7 wired-keyless + 10 local + 37 NC = 112',
   counts.total === 112 && counts.byStatus.RECORDED_LIVE === 19
-  && counts.byStatus.KEY_STORED === 24 && counts.byStatus.CONFIGURED_UNTESTED === 22
+  && counts.byStatus.KEY_STORED === 24 && counts.byStatus.CONFIGURED_UNTESTED === 15
+  && counts.byStatus.WIRED_KEYLESS_UNTESTED === 7
   && counts.byStatus.LOCAL_ONLY === 10 && counts.byStatus.NOT_CONNECTED === 37);
 check('open items stay NOT_CONNECTED (SerpApi/Coinbase/Uphold/Tailscale/Relay/browser)',
   ['gateway.serpapi', 'gateway.coinbase', 'orphan.uphold',

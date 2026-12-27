@@ -40,6 +40,7 @@ import { Keyless420Panel } from './Keyless420Panel';
 import { ProviderRegistry2100Panel } from './ProviderRegistry2100Panel';
 import { DiscoveryStacPanel } from './DiscoveryStacPanel';
 import { TileSectionsPanel } from './TileSectionsPanel';
+import { TwentyLanesPanel } from './TwentyLanesPanel';
 import { universalProbe, universalRoute, type UniversalRouteResult } from '../../universal-runtime-connect';
 import {
   GUARDIAN_PROVIDERS, guardianWorldSummary,
@@ -246,6 +247,7 @@ const MASTER_STATE_WORDS: Record<string, string> = {
   RECORDED_LIVE: 'WORKED BEFORE — RECHECK',
   KEY_STORED: 'KEY STORED — NOT CONNECTED',
   CONFIGURED_UNTESTED: 'WIRED — NOT TESTED',
+  WIRED_KEYLESS_UNTESTED: 'WIRED KEYLESS — NOT TESTED',
   LOCAL_ONLY: 'ON THIS DEVICE ONLY',
   NOT_CONNECTED: 'NOT CONNECTED',
   CANDIDATE_NOT_CONNECTED: 'CANDIDATE — NOT CONNECTED',
@@ -495,6 +497,7 @@ export function FunctionHooksPanel() {
       <WirelessConnectorsPanel />
       <WorldCameraRegistryPanel />
       <TileSectionsPanel />
+      <TwentyLanesPanel />
     </section>
   );
 }

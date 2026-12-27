@@ -44,6 +44,17 @@ import {paintVehicleModels,planLiveAircraft,planLiveShips,planSimVehicles,
  from './vehicle-realistic-models';
 export {SHIP_LIVE_LABEL,VEHICLE_MODELS,planLiveAircraft,planSimVehicles,
  type LiveAircraftRecord,type LiveShipRecord} from './vehicle-realistic-models';
+/* Wrapper caps (lane 20): the Cesium wrapper clamps every plan
+ * value itself — a bubble/quality plan can never push the phone
+ * past these, whatever it asks for. */
+export const CESIUM_WRAPPER_CAPS={resolutionScaleMax:1,resolutionScaleMin:.4,
+ cacheBytesMax:192*1024*1024,sseMin:2,sseMax:64} as const;
+const clampScale=(v:number)=>Number.isFinite(v)
+ ?Math.min(CESIUM_WRAPPER_CAPS.resolutionScaleMax,Math.max(CESIUM_WRAPPER_CAPS.resolutionScaleMin,v)):.75;
+const clampCache=(v:number)=>Number.isFinite(v)
+ ?Math.min(CESIUM_WRAPPER_CAPS.cacheBytesMax,Math.max(0,Math.round(v))):64*1024*1024;
+const clampSse=(v:number)=>Number.isFinite(v)
+ ?Math.min(CESIUM_WRAPPER_CAPS.sseMax,Math.max(CESIUM_WRAPPER_CAPS.sseMin,v)):16;
 export const GLOBE_BOTS=['STAR',...CANONICAL_TRIBE,...APPROVED_ANGELS];
 export const NPC_COUNT=24; /* simulated life, never real people */
 export const ANIMAL_COUNT=20; /* 12 birds + 8 critters, SIM only,
@@ -129,9 +140,9 @@ export async function mountCesium(el:HTMLElement,lat:number,lng:number):Promise<
   * via Cesium screen-space error. Never loads Google by itself. */
  let bubble:{profile:BubbleProfile;surface:BubbleSurface;plan:BubblePlan}|null=null;
  let frames=0,adaptAt=0,fpsSeen:number|null=null;
- const applyPlan=(plan:BubblePlan)=>{viewer.resolutionScale=plan.resolutionScale;
-  viewer.scene.globe.maximumScreenSpaceError=plan.sse;
-  if(google){google.maximumScreenSpaceError=plan.sse;google.cacheBytes=plan.cacheBytes;
+ const applyPlan=(plan:BubblePlan)=>{viewer.resolutionScale=clampScale(plan.resolutionScale);
+  viewer.scene.globe.maximumScreenSpaceError=clampSse(plan.sse);
+  if(google){google.maximumScreenSpaceError=clampSse(plan.sse);google.cacheBytes=clampCache(plan.cacheBytes);
    google.preloadAncestors=plan.preloadAncestors;google.preloadSiblings=plan.preloadSiblings;}
   try{viewer.shadows=plan.shadows;viewer.scene.skyAtmosphere.show=plan.atmosphere;
    viewer.scene.globe.showWaterEffect=plan.water;}catch{/*noop*/}
@@ -236,7 +247,7 @@ export async function mountCesium(el:HTMLElement,lat:number,lng:number):Promise<
    viewer.resolutionScale=typeof scaleOverride==='number'&&Number.isFinite(scaleOverride)
     ?Math.min(1,Math.max(.5,scaleOverride)):m.scale;googleOn=m.google;renderMode();
    try{viewer.scene.postProcessStages.fxaa.enabled=m.id!=='CLEAR';}catch{/*noop*/}
-   viewer.scene.globe.maximumScreenSpaceError=sse;esri.show=m.id!=='CLEAR';osm.show=m.id==='HD';
+   viewer.scene.globe.maximumScreenSpaceError=clampSse(sse);esri.show=m.id!=='CLEAR';osm.show=m.id==='HD';
    try{const sc=viewer.scene;sc.skyAtmosphere.show=true;sc.sun.show=true;sc.moon.show=true;
     sc.fog.enabled=m.id==='CLEAR';sc.fog.density=.0001;
     sc.globe.enableLighting=m.google;sc.globe.atmosphereLightIntensity=m.google?12:8;
@@ -256,9 +267,9 @@ export async function mountCesium(el:HTMLElement,lat:number,lng:number):Promise<
     /* Most-real exact tile wins alone: Google photoreal mesh only,
      * OSM Buildings never stacked under it (double buildings). */
     ultra??=(async()=>{
-     google=viewer.scene.primitives.add(await C.createGooglePhotorealistic3DTileset());google.cacheBytes=192*1024*1024;google.preloadAncestors=false;google.preloadSiblings=false;
+     google=viewer.scene.primitives.add(await C.createGooglePhotorealistic3DTileset());google.cacheBytes=clampCache(bubble?bubble.plan.cacheBytes:192*1024*1024);google.preloadAncestors=false;google.preloadSiblings=false;
      google.maximumScreenSpaceError=sse;recordRootStart(loadQuota());})();
-    await ultra;google.show=true;google.maximumScreenSpaceError=sse;
+    await ultra;google.show=true;google.maximumScreenSpaceError=clampSse(sse);
     if(buildings)buildings.show=false;
     viewer.scene.globe.show=false;
     return`${tag} CONNECTED photorealistic, quota-guarded`;

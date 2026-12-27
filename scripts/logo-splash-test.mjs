@@ -203,12 +203,14 @@ const core = coreRaw === null ? '' : stripComments(coreRaw);
 check('app-core imports LogoSplash', /import\(\s*['"]\.\/LogoSplash['"]\s*\)/.test(core));
 check('fresh unlock arms the logo gate (onUnlocked sets logoGate)',
   /onUnlocked=\{[^}]*setLogoGate\(\s*true\s*\)/.test(core));
-check('logo gate renders before start menu / platform, pop-outs skipped',
-  /!panelParam\s*&&\s*!logoDone\s*&&\s*\(\s*logoGate\s*\|\|\s*!entered\s*\)/.test(core) &&
-  core.indexOf('<LogoSplash') >= 0 &&
-  core.indexOf('<LogoSplash') < core.indexOf('<StartMenu'));
-check('app-core passes skipSplash to StartMenu (logo once per entry)',
-  /<StartMenu\s+skipSplash\b/.test(core));
+/* Entry order lane 20 (2026-12-27): password -> PIN/start ->
+ * logo -> app. Logo gate in app-core only for already-entered
+ * fresh unlock; not-entered goes to StartMenu (PIN first, its
+ * enter() shows the logo after PIN/bypass, once per entry). */
+check('logo gate only after PIN done (entered), pop-outs skipped',
+  /!panelParam\s*&&\s*!logoDone\s*&&\s*logoGate\s*&&\s*entered/.test(core));
+check('app-core does NOT skipSplash (StartMenu logo after PIN)',
+  !/<StartMenu\s+skipSplash\b/.test(core) && /<StartMenu\s+onEnter=/.test(core));
 check('StartMenu honours skipSplash (enter goes straight to onEnter)',
   /skipSplash/.test(menu) && /if\s*\(\s*skipSplash\s*\)\s*onEnter\(\s*\)/.test(menu));
 

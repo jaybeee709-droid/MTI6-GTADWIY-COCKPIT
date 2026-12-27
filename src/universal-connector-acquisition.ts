@@ -104,7 +104,8 @@ function actionFor(
     case 'RECORDED_LIVE': return 'RECHECK_DATED';
     case 'LOCAL_ONLY': return 'LOCAL_READY';
     case 'KEY_STORED': return 'DATED_PROBE';
-    case 'CONFIGURED_UNTESTED': return 'DATED_PROBE';
+    case 'CONFIGURED_UNTESTED':
+    case 'WIRED_KEYLESS_UNTESTED': return 'DATED_PROBE';
     case 'DEAD_DO_NOT_GET':
     case 'SKIP_DELIBERATE': return 'DEAD_OR_SKIP';
     case 'GATED_OWNER_RULING': return 'OWNER_RULING';

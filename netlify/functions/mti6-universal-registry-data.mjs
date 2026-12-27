@@ -313,7 +313,7 @@ export const UNIVERSAL_DOMAINS =
    ],
    [
     "OpenSky Network",
-    "CONFIGURED_UNTESTED"
+    "WIRED_KEYLESS_UNTESTED"
    ],
    [
     "airplanes.live",
@@ -385,7 +385,7 @@ export const UNIVERSAL_DOMAINS =
    ],
    [
     "MTA GTFS Realtime",
-    "CONFIGURED_UNTESTED"
+    "WIRED_KEYLESS_UNTESTED"
    ],
    [
     "Mobility Database",
@@ -437,7 +437,7 @@ export const UNIVERSAL_DOMAINS =
    ],
    [
     "OSRM",
-    "CONFIGURED_UNTESTED"
+    "WIRED_KEYLESS_UNTESTED"
    ],
    [
     "Valhalla",
@@ -489,11 +489,11 @@ export const UNIVERSAL_DOMAINS =
    ],
    [
     "NOAA/NWS",
-    "CONFIGURED_UNTESTED"
+    "WIRED_KEYLESS_UNTESTED"
    ],
    [
     "Open-Meteo",
-    "CONFIGURED_UNTESTED"
+    "WIRED_KEYLESS_UNTESTED"
    ],
    [
     "NASA FIRMS",
@@ -509,7 +509,7 @@ export const UNIVERSAL_DOMAINS =
    ],
    [
     "USGS Earthquakes",
-    "CONFIGURED_UNTESTED"
+    "WIRED_KEYLESS_UNTESTED"
    ],
    [
     "RainViewer",
@@ -645,7 +645,7 @@ export const UNIVERSAL_DOMAINS =
    ],
    [
     "DefiLlama",
-    "CONFIGURED_UNTESTED"
+    "WIRED_KEYLESS_UNTESTED"
    ],
    [
     "The Graph",

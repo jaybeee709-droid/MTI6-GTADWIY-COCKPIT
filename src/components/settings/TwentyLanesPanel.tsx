@@ -1,0 +1,43 @@
+import { LANES1_4_PROBES } from '../../lanes1-4-probe-plan';
+import { LANES1_4_CONSUMERS } from '../../lanes1-4-keyless-consumers';
+import { LANES5_8_SOURCES } from '../../lanes5-8-index';
+import { awesomeSelfHostedCounts } from '../../awesome-selfhosted-triage';
+import { WALLET_WATCH_ONLY_ROWS } from '../../wallet-watch-only-plan';
+
+const LANES = [
+  '1 Voice/avatar catalog probes — KEY_STORED, catalog only, no inference',
+  '2 News/civic/weather/aircraft/transit/traffic probes — dated test owed',
+  '3 Wikipedia/Wikidata/World Bank — keyless consumers, untested',
+  '4 Overpass/USGS Water/NOAA buoy — keyless consumers, untested',
+  '5 FRED CSV/SEC EDGAR/USAspending — NOT_CONNECTED until dated probe',
+  '6 Crossref/arXiv/OpenAlex — NOT_CONNECTED, 429 hard stop',
+  '7 NYC Open Data — keyless SoQL, licence per dataset',
+  '8 Digitraffic Marine — Finland/Baltic, attribution, NOT_CONNECTED',
+  '9 World cameras keyless stills — consumer ready, stills never live video',
+  '10 Overture Maps — buildings/places/roads, bulk refused',
+  '11 Planetary Computer STAC — dated imagery, never live',
+  '12 Mobility Database — per-feed licence triage, complements',
+  '13 Transitland Atlas — registry triage, REST key by name only',
+  '14 NASA CMR/Geofabrik — discovery, download login separate',
+  '15 public-apis triage — UNKNOWN_TRIAGE, zero verified-free claimed',
+  '16 APIs.guru triage — providers deduped, UNKNOWN_TRIAGE',
+  '17 awesome-selfhosted — candidates not installed, host needed',
+  '18 Wallets watch-only — public address needed, execution disabled',
+  '19 Routing false-OK fixed + GPS one-shot feeds store',
+  '20 PIN/logo order, Cesium caps, Living World, keyless reclassify',
+] as const;
+
+export function TwentyLanesPanel() {
+  return (
+    <section aria-label="20 lanes bot workers" style={{ border: '1px solid #355', borderRadius: 12, padding: 12, margin: '12px 0' }}>
+      <h3>20 lanes — bot workers</h3>
+      <p>
+        Probes {LANES1_4_PROBES.length} + consumers {LANES1_4_CONSUMERS.length} + keyless sources {LANES5_8_SOURCES.length}.
+        Self-hosted candidates {awesomeSelfHostedCounts().candidates} ({awesomeSelfHostedCounts().dedupedNew} new, {awesomeSelfHostedCounts().duplicatesExcluded} duplicates).
+        Wallet rows {WALLET_WATCH_ONLY_ROWS.length}, watch-only. Listed is not connected; dated probe proves connection.
+      </p>
+      <ol>{LANES.map((lane) => <li key={lane}>{lane}</li>)}</ol>
+    </section>
+  );
+}
+export default TwentyLanesPanel;

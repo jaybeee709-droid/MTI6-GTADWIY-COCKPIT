@@ -45,8 +45,8 @@ import {
 } from './gateway-action-census.ts';
 
 export const HOOKUP_STATUSES = [
-  'KEY_STORED', 'CONFIGURED_UNTESTED', 'RECORDED_LIVE',
-  'LOCAL_ONLY', 'NOT_CONNECTED',
+  'KEY_STORED', 'CONFIGURED_UNTESTED', 'WIRED_KEYLESS_UNTESTED',
+  'RECORDED_LIVE', 'LOCAL_ONLY', 'NOT_CONNECTED',
 ] as const;
 export type HookupStatus = (typeof HOOKUP_STATUSES)[number];
 
@@ -81,6 +81,9 @@ export interface ApiHookupRow {
 const REC = 'RECORDED_LIVE' as const;
 const KEY = 'KEY_STORED' as const;
 const CFG = 'CONFIGURED_UNTESTED' as const;
+/* Lane 20 reclassify: keyless legs have nothing configured —
+ * WIRED_KEYLESS_UNTESTED, never CONFIGURED (implies a key). */
+const WKU = 'WIRED_KEYLESS_UNTESTED' as const;
 const NC = 'NOT_CONNECTED' as const;
 const REC_BASIS = 'Dated measurement on record (2026-12-16/18 gateway records; six legs re-verified 2026-12-26), not remeasured here; no current live claim.';
 const REC_2026_12_26_BASIS = 'Dated gateway measurement re-verified 2026-12-26 with the stored key; not remeasured here and no current live claim.';
@@ -222,25 +225,25 @@ const FAMILY_CLS: Record<string, Cls> = {
     'Dated deepgram.projects catalog probe; no inference/credits without Daniel authorization.'),
   cartesia: C('HTTPS', 'HTTPS catalog via gateway (voices list)', 'ElevenLabs/Deepgram catalog, then browser speech', KEY, KEY_BASIS,
     'Dated cartesia.voices catalog probe; no inference/credits without Daniel authorization.'),
-  nws: C('HTTPS', 'Keyless HTTPS via gateway (points -> forecast)', 'Open-Meteo current, then NO_DATA', CFG,
+  nws: C('HTTPS', 'Keyless HTTPS via gateway (points -> forecast)', 'Open-Meteo current, then NO_DATA', WKU,
     'Keyless leg wired 2026-12-26; forecast PREDICTED, no dated measured ok in this record.',
     'Dated nws.forecast probe at a US point.'),
-  openmeteo: C('HTTPS', 'Keyless HTTPS via gateway (current conditions)', 'NOAA/NWS forecast, then NO_DATA', CFG,
+  openmeteo: C('HTTPS', 'Keyless HTTPS via gateway (current conditions)', 'NOAA/NWS forecast, then NO_DATA', WKU,
     'Keyless leg wired 2026-12-26; no dated measured ok in this record.',
     'Dated openmeteo.current probe.'),
-  usgs: C('HTTPS', 'Keyless HTTPS via gateway (significant-day feed)', 'GDACS disasters, then NO_DATA', CFG,
+  usgs: C('HTTPS', 'Keyless HTTPS via gateway (significant-day feed)', 'GDACS disasters, then NO_DATA', WKU,
     'Keyless leg wired 2026-12-26; no dated measured ok in this record.',
     'Dated usgs.quakes probe; measured zero is valid.'),
-  defillama: C('HTTPS', 'Keyless HTTPS via gateway (chains/TVL)', 'LI.FI earn vaults, then NO_DATA', CFG,
+  defillama: C('HTTPS', 'Keyless HTTPS via gateway (chains/TVL)', 'LI.FI earn vaults, then NO_DATA', WKU,
     'Keyless leg wired 2026-12-26; observation only, no dated measured ok in this record.',
     'Dated defillama.chains probe.'),
-  opensky: C('HTTPS', 'Keyless HTTPS via gateway (states bbox)', 'adsb.lol flights, then NO_DATA', CFG,
+  opensky: C('HTTPS', 'Keyless HTTPS via gateway (states bbox)', 'adsb.lol flights, then NO_DATA', WKU,
     'Keyless leg wired 2026-12-26; anonymous credit-limited, states:null is UNKNOWN not zero.',
     'Dated opensky.states probe with a small bbox.'),
-  mta: C('HTTPS', 'Keyless HTTPS protobuf via gateway (GTFS-RT)', 'Transitland stops, then NO_DATA', CFG,
+  mta: C('HTTPS', 'Keyless HTTPS protobuf via gateway (GTFS-RT)', 'Transitland stops, then NO_DATA', WKU,
     'Keyless leg wired 2026-12-26; arrivals PREDICTED, bus leg unverified/omitted.',
     'Dated mta.gtfsRt probe; feed bytes measured.'),
-  osrm: C('HTTPS', 'Keyless HTTPS via gateway (public demo router)', 'Mapbox/OSM, then NO_DATA', CFG,
+  osrm: C('HTTPS', 'Keyless HTTPS via gateway (public demo router)', 'Mapbox/OSM, then NO_DATA', WKU,
     'Keyless leg wired 2026-12-26; demo server fair use, duration PREDICTED, no live traffic.',
     'Dated osrm.route probe.'),
   universal: C('LOCAL', 'Internal gateway chaining over registry legs', 'Per-domain NO_DATA/NOT_CONNECTED floor', CFG,

@@ -5,9 +5,10 @@
  *
  * Honesty rules, locked for this module:
  * - Position starts UNKNOWN and stays UNKNOWN until the owner
- *   sets a reference position (a later, opt-in phase). There is
- *   no live GPS in Phase 1: no geolocation permission request,
- *   no watchPosition, no tracking, no background location.
+ *   sets a reference position OR taps a one-shot GPS fix
+ *   (lane 19, 2026-12-27: getCurrentPosition once, owner tap
+ *   only, fed into the in-memory store). Still no
+ *   watchPosition, no tracking, no background location.
  * - UNKNOWN is never zero and never a made-up coordinate.
  *   (0, 0) — "Null Island" — is explicitly INVALID, never a
  *   fallback. A record without a location is unlocated, not
@@ -16,17 +17,19 @@
  *   fabricated. See `Locatable` and `resolveLocation` in geo.ts.
  */
 
-/** The owner's position. Phase 1 has exactly two states. */
+/** The owner's position: UNKNOWN, or KNOWN from owner input. */
 export type GpsPosition =
   | { state: 'UNKNOWN' }
   | {
       state: 'KNOWN';
       lat: number;
       lon: number;
-      /** Phase 1: only an owner-set reference position exists.
-       * No geolocation-API source is ever recorded here. */
-      source: 'OWNER_SET';
+      /** OWNER_SET reference, or DEVICE_ONE_SHOT: one
+       * owner-tapped getCurrentPosition fix, in memory only. */
+      source: 'OWNER_SET' | 'DEVICE_ONE_SHOT';
       setAt: number;
+      /** Device fix accuracy radius in metres, when reported. */
+      accuracyM?: number;
     };
 
 export interface GeoCoordinate {

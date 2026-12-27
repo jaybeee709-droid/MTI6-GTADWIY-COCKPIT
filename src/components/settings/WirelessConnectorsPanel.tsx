@@ -10,6 +10,7 @@ import {
 import {
   requestBluetoothDevice, requestSerialPort, requestUsbDevice, startNfcScan,
 } from '../../hooks-lane-b-wireless';
+import { setDeviceOneShotPosition } from '../../gps/store';
 
 const btn: React.CSSProperties = {
   fontSize: 18, fontWeight: 700, padding: '10px 14px', margin: '4px 6px 4px 0',
@@ -52,7 +53,7 @@ export function WirelessConnectorsPanel() {
     if (!navigator.geolocation) { setMsg('GPS: no Geolocation in this browser.'); return; }
     setMsg('GPS: asking permission for ONE fix…');
     navigator.geolocation.getCurrentPosition(
-      (p) => setMsg(`GPS one shot: ${p.coords.latitude.toFixed(5)}, ${p.coords.longitude.toFixed(5)} ±${Math.round(p.coords.accuracy)} m at ${new Date(p.timestamp).toLocaleTimeString()}. No tracking.`),
+      (p) => { setDeviceOneShotPosition(p.coords.latitude, p.coords.longitude, p.coords.accuracy, p.timestamp); setMsg(`GPS one shot (saved to GPS store, in memory only): ${p.coords.latitude.toFixed(5)}, ${p.coords.longitude.toFixed(5)} ±${Math.round(p.coords.accuracy)} m at ${new Date(p.timestamp).toLocaleTimeString()}. No tracking.`); },
       (e) => setMsg(`GPS: ${e.code === 1 ? 'permission denied' : 'no fix'} — position UNKNOWN, not zero.`),
       { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
     );

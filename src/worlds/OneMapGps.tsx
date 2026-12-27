@@ -27,6 +27,7 @@ import {
   simulatedResidents, distKm, bearingDeg, compass8, projectPct,
   nextZoomStep, type GpsFilter, type OneMapPin,
 } from '../one-map';
+import { setDeviceOneShotPosition } from '../gps/store';
 import {
   GPS_CATEGORIES, gpsCategory, CATALOGS, listingLinks, INVEST_JOIN,
   TRAIN_ROUTES, FLIGHT_ROUTES, routePosition, loadHomes, saveHome,
@@ -417,6 +418,7 @@ export function OneMapGps({ onFreeRoam, onClose }: {
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const c = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+        setDeviceOneShotPosition(c.lat, c.lon, pos.coords.accuracy, pos.timestamp);
         setCentre(c);
         setPlaceLabel('My location (device GPS)');
         saveOneMap({ lat: c.lat, lon: c.lon, placeLabel: 'My location (device GPS)', map: 'gps' });

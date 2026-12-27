@@ -22,9 +22,9 @@ check('112 rows; verdicts sum to total',
   counts.total === 112
   && Object.values(counts.byVerdict).reduce((a, b) => a + b, 0) === 112,
   JSON.stringify(counts.byVerdict));
-check('statuses: 19 recorded / 24 key-stored / 22 wired-untested / 10 local / 37 not-connected (Dec 26 evening census)',
+check('statuses: 19 recorded / 24 key-stored / 15 configured + 7 wired-keyless / 10 local / 37 not-connected',
   counts.byStatus.RECORDED_LIVE === 19 && counts.byStatus.KEY_STORED === 24
-  && counts.byStatus.CONFIGURED_UNTESTED === 22
+  && counts.byStatus.CONFIGURED_UNTESTED === 15 && counts.byStatus.WIRED_KEYLESS_UNTESTED === 7
   && counts.byStatus.LOCAL_ONLY === 10
   && counts.byStatus.NOT_CONNECTED === 37,
   JSON.stringify(counts.byStatus));
