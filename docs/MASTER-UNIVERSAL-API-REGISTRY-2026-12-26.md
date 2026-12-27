@@ -80,9 +80,44 @@ decision engine. Automatic recovery testing: NOT_CONNECTED.
 
 1. Gateway handlers consume `planMasterFallback` per family
    (runtime chaining of the 20 lanes).
-2. Dated probes for the 8 KEY_STORED legs after redeploy.
+2. Dated probes for the 18 KEY_STORED matrix legs after redeploy
+   (voice/avatar/NASA api.nasa.gov legs only with Daniel
+   authorization; no inference/credits/sessions).
 3. Browser signup queue for candidates, email-only-or-skip,
    keys to their one home (Netlify serious / app box public),
    never chat/GitHub.
 4. Platform-wide emergency-pause switch + guard enforcement,
    only on Daniel's ruling.
+
+## Dec 26 evening census update (Netlify secrets, presence only)
+
+Verified in Netlify secrets 2026-12-26 evening (values never
+reported): newly KEY_STORED GNews, Simli, Anam, ElevenLabs,
+Deepgram, Cartesia, Tavus, CourtListener, OpenChargeMap, FRED;
+already present EIA, Congress.gov, Census ACS, NASA
+(api.nasa.gov), NREL, NPS, USDA QuickStats. KEY_STORED is NOT
+connected and NOT connection-tested; no inference, credits,
+sessions or STAR routing authorized for any of them.
+
+- Matrix/census rows (98): RECORDED_LIVE 19 · KEY_STORED 18
+  (was 8; +GNews, CourtListener, OpenChargeMap, FRED, EIA,
+  Congress, Census, NREL, NPS, USDA) · CONFIGURED_UNTESTED 14 ·
+  LOCAL_ONLY 10 · NOT_CONNECTED 37 (was 47). Sum = 98.
+- Voice/avatar Simli/Tavus/Anam/ElevenLabs/Deepgram/Cartesia and
+  NASA api.nasa.gov have no gateway census row; they read
+  KEY_STORED in `src/avatar-realistic-apis.ts`,
+  `src/universal-bot-expression.ts` and the master registry
+  chains. NASA FIRMS row stays RECORDED_LIVE (separate leg).
+- BLOCKED, honestly NOT_CONNECTED: NYT (developer registrations
+  closed, no account) and RIDB (phone number required at signup;
+  Daniel tap only, never bypassed).
+- Categories reflected in the master registry: voice/avatar
+  (above), free AI (Groq RECORDED_LIVE, Eden AI/Ollama
+  KEY_STORED catalog-only), blockchain RPC (public RPC
+  RECORDED_LIVE, Alchemy/Helius configured-untested legs), 3D
+  imagery (Cesium/Mapbox/NASA api.nasa.gov KEY_STORED).
+- DeepSeek excluded everywhere; Claude keys lapsed by ruling
+  (no replacement); Ready Player Me dead, do not sign up.
+- Next step for every KEY_STORED leg: dated measured read-only
+  probe after redeploy (429 hard stop); voice/avatar also need
+  Daniel authorization before any session/inference/credit use.

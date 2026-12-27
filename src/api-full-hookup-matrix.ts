@@ -19,7 +19,15 @@
  *     OpenWeather, Finnhub, Alpha Vantage and NASA FIRMS answered
  *     through the gateway with stored keys. That is a dated
  *     recorded measurement, not a current live claim.
- *  3. gateway-live-tests.ts dated 2026-12-16/18 measurements
+ *  3. Owner update 2026-12-26 evening: GNews, CourtListener,
+ *     OpenChargeMap and FRED newly KEY_STORED in Netlify secrets;
+ *     EIA, Congress.gov, Census ACS, NREL, NPS and USDA QuickStats
+ *     already present there -> KEY_STORED (not connected/tested).
+ *     NASA api.nasa.gov key also present; the gateway nasa row
+ *     stays RECORDED_LIVE for the separate NASA FIRMS leg.
+ *     NYT registrations closed / no account and RIDB phone-
+ *     required: both stay NOT_CONNECTED, honestly blocked.
+ *  4. gateway-live-tests.ts dated 2026-12-16/18 measurements
  *     for legs the master does not name (keyless feeds etc.).
  * RECORDED_LIVE means a dated measurement is on record and was
  * NOT remeasured here — never shortened to plain live/connected.
@@ -139,8 +147,9 @@ const FAMILY_CLS: Record<string, Cls> = {
   openaq: C('HTTPS', 'HTTPS REST via gateway', 'NO_DATA when unmeasured', KEY,
     'Owner update 2026-12-24: OpenAQ key stored in Netlify. KEY_STORED is not connected and not connection-tested.',
     'Dated openaq.locations probe after redeploy; do not paste a second copy in the app box.'),
-  nasa: C('HTTPS', 'HTTPS REST via gateway (NASA FIRMS)', 'NO_DATA when unmeasured', REC, REC_2026_12_26_BASIS,
-    'Re-measure nasa.firmsArea with a dated probe.'),
+  nasa: C('HTTPS', 'HTTPS REST via gateway (NASA FIRMS)', 'NO_DATA when unmeasured', REC,
+    REC_2026_12_26_BASIS + ' Separate NASA api.nasa.gov key verified present in Netlify secrets 2026-12-26 evening (KEY_STORED, no APOD gateway leg wired, not connected/tested); FIRMS recorded-live state is unchanged.',
+    'Re-measure nasa.firmsArea with a dated probe; wire + dated-test an APOD leg before any api.nasa.gov connected claim.'),
   groq: C('HTTPS', 'HTTPS inference via gateway', 'Local STAR fallback; provider output labelled as such', REC, REC_2026_12_26_BASIS,
     'Re-measure groq.chat; STAR routing still needs its own owner authorization.'),
   openweather: C('HTTPS', 'HTTPS REST via gateway (free current weather only)', 'NO_DATA; weather is never invented', REC, REC_2026_12_26_BASIS,
@@ -212,41 +221,41 @@ const FAMILY_CLS: Record<string, Cls> = {
   ollama: C('HTTPS', 'HTTPS model list via gateway (ollama.models, no inference)', 'Groq/Eden catalog legs, then NO_DATA; STAR routing not authorized', KEY, KEY_BASIS,
     'Dated ollama.models probe after redeploy; Bearer-required endpoint, measured model rows = connection evidence.'),
   nyt: C('HTTPS', 'HTTPS REST via gateway (nyt.topStories)', 'Guardian/GNews headline legs, then NO_DATA', NC,
-    'Dec 26 next batch: gateway leg + paste box wired, no key yet, NOT_CONNECTED.',
-    'Email-only signup, key in app box (default) or Netlify MTI6_NYT_API_KEY if chosen, then dated nyt.topStories probe.'),
-  openchargemap: C('HTTPS', 'HTTPS REST via gateway (openchargemap.poi)', 'NO_DATA charging points', NC,
-    'Dec 26 next batch: gateway leg + paste box wired, no key yet, NOT_CONNECTED.',
-    'Email-only signup, key in app box (default) or Netlify MTI6_OPENCHARGEMAP_API_KEY if chosen, then dated openchargemap.poi probe.'),
-  nrel: C('HTTPS', 'HTTPS REST via gateway (nrel.stations)', 'NO_DATA stations', NC,
-    'Dec 26 next batch: gateway leg + paste box wired, no key yet, NOT_CONNECTED.',
-    'Email-only signup, key in app box first or Netlify MTI6_NREL_API_KEY if chosen, then dated nrel.stations probe.'),
-  nps: C('HTTPS', 'HTTPS REST via gateway (nps.parks)', 'NO_DATA parks', NC,
-    'Dec 26 next batch: gateway leg + paste box wired, no key yet, NOT_CONNECTED.',
-    'Email-only signup, key in app box (default) or Netlify MTI6_NPS_API_KEY if chosen, then dated nps.parks probe.'),
-  gnews: C('HTTPS', 'HTTPS REST via gateway (gnews.topHeadlines)', 'Guardian/NYT headline legs, then NO_DATA', NC,
-    'Dec 26 next batch: gateway leg + paste box wired, no key yet, NOT_CONNECTED; free ~100/day.',
-    'Email-only signup, key in app box (default) or Netlify MTI6_GNEWS_API_KEY if chosen, then dated gnews.topHeadlines probe; 429 hard stop.'),
-  fred: C('HTTPS', 'HTTPS REST via gateway (fred.series)', 'NO_DATA series metadata', NC,
-    'Dec 26 next batch: gateway leg + paste box wired, no key yet, NOT_CONNECTED.',
-    'Email-only signup, key in app box (default) or Netlify MTI6_FRED_API_KEY if chosen, then dated fred.series probe.'),
-  eia: C('HTTPS', 'HTTPS REST via gateway (eia.prices)', 'NO_DATA energy prices', NC,
-    'Dec 26 get-next batch: gateway leg + paste box wired, no key yet, NOT_CONNECTED.',
-    'Email-only signup, key in app box (default) or Netlify MTI6_EIA_API_KEY if chosen, then dated eia.prices probe; 429 hard stop.'),
+    'BLOCKED 2026-12-26 evening: NYT developer registrations closed and no account exists; no key. NOT_CONNECTED, honestly blocked — do not retry signup until registrations reopen.',
+    'No probe until registrations reopen and Daniel gets an account/key (Netlify MTI6_NYT_API_KEY); Guardian/GNews legs serve headlines meanwhile.'),
+  openchargemap: C('HTTPS', 'HTTPS REST via gateway (openchargemap.poi)', 'NO_DATA charging points', KEY,
+    'Verified in Netlify secrets 2026-12-26 evening (presence only, value never reported): key stored. KEY_STORED is not connected and not connection-tested. (newly stored 2026-12-26 evening.)',
+    'Dated openchargemap.poi probe after redeploy; measured rows only, 429 hard stop; no inference/credits.'),
+  nrel: C('HTTPS', 'HTTPS REST via gateway (nrel.stations)', 'NO_DATA stations', KEY,
+    'Verified in Netlify secrets 2026-12-26 evening (presence only, value never reported): key stored. KEY_STORED is not connected and not connection-tested. (already present 2026-12-26 evening.)',
+    'Dated nrel.stations probe after redeploy; measured rows only, 429 hard stop; no inference/credits.'),
+  nps: C('HTTPS', 'HTTPS REST via gateway (nps.parks)', 'NO_DATA parks', KEY,
+    'Verified in Netlify secrets 2026-12-26 evening (presence only, value never reported): key stored. KEY_STORED is not connected and not connection-tested. (already present 2026-12-26 evening.)',
+    'Dated nps.parks probe after redeploy; measured rows only, 429 hard stop; no inference/credits.'),
+  gnews: C('HTTPS', 'HTTPS REST via gateway (gnews.topHeadlines)', 'Guardian/NYT headline legs, then NO_DATA', KEY,
+    'Verified in Netlify secrets 2026-12-26 evening (presence only, value never reported): key stored. KEY_STORED is not connected and not connection-tested. (newly stored 2026-12-26 evening.)',
+    'Dated gnews.topHeadlines probe after redeploy; measured rows only, 429 hard stop; no inference/credits.'),
+  fred: C('HTTPS', 'HTTPS REST via gateway (fred.series)', 'NO_DATA series metadata', KEY,
+    'Verified in Netlify secrets 2026-12-26 evening (presence only, value never reported): key stored. KEY_STORED is not connected and not connection-tested. (newly stored 2026-12-26 evening.)',
+    'Dated fred.series probe after redeploy; measured rows only, 429 hard stop; no inference/credits.'),
+  eia: C('HTTPS', 'HTTPS REST via gateway (eia.prices)', 'NO_DATA energy prices', KEY,
+    'Verified in Netlify secrets 2026-12-26 evening (presence only, value never reported): key stored. KEY_STORED is not connected and not connection-tested. (already present 2026-12-26 evening.)',
+    'Dated eia.prices probe after redeploy; measured rows only, 429 hard stop; no inference/credits.'),
   ridb: C('HTTPS', 'HTTPS REST via gateway (ridb.facilities)', 'NO_DATA facilities', NC,
-    'Dec 26 get-next batch: gateway leg + paste box wired, no key yet, NOT_CONNECTED.',
-    'Email-only signup, key in app box (default) or Netlify MTI6_RIDB_API_KEY if chosen, then dated ridb.facilities probe; 429 hard stop.'),
-  congress: C('HTTPS', 'HTTPS REST via gateway (congress.bills)', 'NO_DATA bills', NC,
-    'Dec 26 get-next batch: gateway leg + paste box wired, no key yet, NOT_CONNECTED.',
-    'Email-only signup, key in app box (default) or Netlify MTI6_CONGRESS_API_KEY if chosen, then dated congress.bills probe; 429 hard stop.'),
-  courtlistener: C('HTTPS', 'HTTPS REST via gateway (courtlistener.search)', 'NO_DATA cases', NC,
-    'Dec 26 get-next batch: gateway leg + paste box wired, no key yet, NOT_CONNECTED.',
-    'Email-only signup, key in app box (default) or Netlify MTI6_COURTLISTENER_API_KEY if chosen, then dated courtlistener.search probe; 429 hard stop.'),
-  usda: C('HTTPS', 'HTTPS REST via gateway (usda.counts)', 'NO_DATA counts', NC,
-    'Dec 26 get-next batch: gateway leg + paste box wired, no key yet, NOT_CONNECTED.',
-    'Email-only signup, key in app box (default) or Netlify MTI6_USDA_QUICKSTATS_API_KEY if chosen, then dated usda.counts probe; 429 hard stop.'),
-  census: C('HTTPS', 'HTTPS REST via gateway (census.population)', 'NO_DATA population', NC,
-    'Dec 26 get-next batch: gateway leg + paste box wired, no key yet, NOT_CONNECTED.',
-    'Email-only signup, key in app box (default) or Netlify MTI6_CENSUS_API_KEY if chosen, then dated census.population probe; 429 hard stop.'),
+    'BLOCKED 2026-12-26 evening: RIDB signup requires a phone number; no key obtained. NOT_CONNECTED, honestly blocked — phone step is Daniel tap only, never bypassed.',
+    'No probe until Daniel completes the phone-required signup and a key is stored (Netlify MTI6_RIDB_API_KEY); NPS leg serves parks meanwhile.'),
+  congress: C('HTTPS', 'HTTPS REST via gateway (congress.bills)', 'NO_DATA bills', KEY,
+    'Verified in Netlify secrets 2026-12-26 evening (presence only, value never reported): key stored. KEY_STORED is not connected and not connection-tested. (already present 2026-12-26 evening.)',
+    'Dated congress.bills probe after redeploy; measured rows only, 429 hard stop; no inference/credits.'),
+  courtlistener: C('HTTPS', 'HTTPS REST via gateway (courtlistener.search)', 'NO_DATA cases', KEY,
+    'Verified in Netlify secrets 2026-12-26 evening (presence only, value never reported): key stored. KEY_STORED is not connected and not connection-tested. (newly stored 2026-12-26 evening.)',
+    'Dated courtlistener.search probe after redeploy; measured rows only, 429 hard stop; no inference/credits.'),
+  usda: C('HTTPS', 'HTTPS REST via gateway (usda.counts)', 'NO_DATA counts', KEY,
+    'Verified in Netlify secrets 2026-12-26 evening (presence only, value never reported): key stored. KEY_STORED is not connected and not connection-tested. (already present 2026-12-26 evening.)',
+    'Dated usda.counts probe after redeploy; measured rows only, 429 hard stop; no inference/credits.'),
+  census: C('HTTPS', 'HTTPS REST via gateway (census.population)', 'NO_DATA population', KEY,
+    'Verified in Netlify secrets 2026-12-26 evening (presence only, value never reported): key stored. KEY_STORED is not connected and not connection-tested. (already present 2026-12-26 evening.)',
+    'Dated census.population probe after redeploy; measured rows only, 429 hard stop; no inference/credits.'),
 };
 
 /* ---- classification per census orphan (no gateway action) ---- */
@@ -381,6 +390,19 @@ export const API_FULL_HOOKUP_MATRIX: ApiHookupRow[] = buildMatrix();
 /** Owner-updated 2026-12-24 key-stored providers, pinned. */
 export const OWNER_KEY_STORED_2026_12_24 = ['DexPaprika', 'Cesium', 'Guardian', 'Mapbox', 'Eden AI', 'OpenAQ', 'Ollama'] as const;
 
+/** 2026-12-26 evening Netlify-secrets census (presence only):
+ *  newly stored GNews/CourtListener/OpenChargeMap/FRED plus
+ *  already-present EIA/Congress/Census/NREL/NPS/USDA. Voice/avatar
+ *  Simli/Tavus/Anam/ElevenLabs/Deepgram/Cartesia and NASA
+ *  api.nasa.gov are KEY_STORED in their own registries (no gateway
+ *  census row); NYT/RIDB blocked. KEY_STORED != connected. */
+export const OWNER_KEY_STORED_2026_12_26_EVENING = [
+  'gateway.gnews', 'gateway.courtlistener', 'gateway.openchargemap',
+  'gateway.fred', 'gateway.eia', 'gateway.congress', 'gateway.census',
+  'gateway.nrel', 'gateway.nps', 'gateway.usda',
+] as const;
+export const OWNER_BLOCKED_2026_12_26_EVENING = ['gateway.nyt', 'gateway.ridb'] as const;
+
 export function apiHookupCounts(rows: ApiHookupRow[] = API_FULL_HOOKUP_MATRIX) {
   const byStatus = Object.fromEntries(HOOKUP_STATUSES.map((s) => [s, 0])) as Record<HookupStatus, number>;
   const byTransport = Object.fromEntries(HOOKUP_TRANSPORTS.map((t) => [t, 0])) as Record<HookupTransport, number>;
@@ -440,6 +462,17 @@ export function validateApiFullHookupMatrix(
     const matches = rows.filter((r) => r.provider === p || r.provider.startsWith(p + ' ') || r.provider.startsWith('The ' + p + ' '));
     if (matches.length !== 1) errors.push(`${p}: expected exactly 1 row, found ${matches.length}`);
     else if (matches[0].status !== 'KEY_STORED') errors.push(`${p}: status ${matches[0].status} != KEY_STORED`);
+  }
+  for (const id of OWNER_KEY_STORED_2026_12_26_EVENING) {
+    const r = rows.find((x) => x.id === id);
+    if (!r) errors.push(`${id}: evening key-stored row missing`);
+    else if (r.status !== 'KEY_STORED') errors.push(`${id}: status ${r.status} != KEY_STORED (2026-12-26 evening census)`);
+  }
+  for (const id of OWNER_BLOCKED_2026_12_26_EVENING) {
+    const r = rows.find((x) => x.id === id);
+    if (!r) errors.push(`${id}: evening blocked row missing`);
+    else if (r.status !== 'NOT_CONNECTED' || !/BLOCKED/.test(r.statusBasis))
+      errors.push(`${id}: must stay NOT_CONNECTED with BLOCKED basis`);
   }
   const counts = apiHookupCounts(rows);
   if (Object.values(counts.byStatus).reduce((a, b) => a + b, 0) !== counts.total)

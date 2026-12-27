@@ -22,9 +22,11 @@ check('all six layers covered + layer needs documented',
 check('Ready Player Me DEAD, never in signup queue',
   rows.find(r => r.id === 'ready-player-me').state === 'DEAD'
   && !m.avatarSignupQueue().some(r => r.id === 'ready-player-me'));
-check('signup queue exact order, email-only-or-skip set',
+check('signup queue: Dec 26 evening six done (KEY_STORED, out of queue), rest exact order',
   m.avatarSignupQueue().map(r => r.id).join() ===
-  'simli,tavus,anam,elevenlabs,deepgram,cartesia,avaturn,metaperson,mixamo,d-id,heygen-liveavatar');
+  'avaturn,metaperson,mixamo,d-id,heygen-liveavatar'
+  && ['simli','tavus','anam','elevenlabs','deepgram','cartesia']
+    .every(id => rows.find(r => r.id === id).signupOrder === null));
 check('card/paid/heavy providers excluded from signup queue',
   ['hedra','azure-speech','nvidia-ace','metahuman','character-creator']
     .every(id => rows.find(r => r.id === id).signupOrder === null));
@@ -33,12 +35,16 @@ check('env var NAMES only, MTI6_ pattern, no values in source',
   && !/(sk-|api[_-]?key\s*[:=]\s*['"][A-Za-z0-9]{12,})/i.test(src));
 check('no network calls in registry module',
   !/\bfetch\s*\(|XMLHttpRequest|WebSocket/.test(src));
-check('honest states: hosted NOT_CONNECTED, local NOT_INSTALLED',
-  rows.filter(r => r.envVar).every(r => r.state === 'NOT_CONNECTED')
+check('honest states: evening six KEY_STORED, other hosted NOT_CONNECTED, local NOT_INSTALLED',
+  ['simli','tavus','anam','elevenlabs','deepgram','cartesia']
+    .every(id => rows.find(r => r.id === id).state === 'KEY_STORED')
+  && rows.filter(r => r.envVar && !['simli','tavus','anam','elevenlabs','deepgram','cartesia'].includes(r.id))
+    .every(r => r.state === 'NOT_CONNECTED')
   && rows.find(r => r.id === 'talkinghead-headtts').state === 'NOT_INSTALLED');
-check('KEY_STORED only from env name presence, never connected',
-  m.avatarProviderState(rows.find(r => r.id === 'simli'), new Set()) === 'NOT_CONNECTED'
-  && m.avatarProviderState(rows.find(r => r.id === 'simli'), new Set(['MTI6_SIMLI_API_KEY'])) === 'KEY_STORED'
+check('KEY_STORED recorded evening census, never connected, never downgraded',
+  m.avatarProviderState(rows.find(r => r.id === 'simli'), new Set()) === 'KEY_STORED'
+  && m.avatarProviderState(rows.find(r => r.id === 'avaturn'), new Set()) === 'NOT_CONNECTED'
+  && m.avatarProviderState(rows.find(r => r.id === 'avaturn'), new Set(['MTI6_AVATURN_API_KEY'])) === 'KEY_STORED'
   && m.avatarProviderState(rows.find(r => r.id === 'ready-player-me'), new Set(['MTI6_SIMLI_API_KEY'])) === 'DEAD');
 check('guard refuses inference/credits/STAR routing/execution',
   m.canRunAvatarInference() === false && m.canSpendAvatarCredits() === false

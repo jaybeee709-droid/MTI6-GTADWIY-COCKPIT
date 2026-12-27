@@ -13,13 +13,13 @@ No key values are in this document.
 | # | API | What it lights up / note | Official signup | Status |
 |---|-----|--------------------------|-----------------|--------|
 | 1 | Guardian news | registered Dec 22, key created Dec 24 — paste + TEST LIVE first, free no card | https://open-platform.theguardian.com/ | REGISTERED Dec 22, key created Dec 24 — paste into app box + TEST LIVE first (do not re-register) |
-| 2 | NASA api.nasa.gov | free key, no card | https://api.nasa.gov/ | TO GET — free, no card, owner tap |
-| 3 | NYT news | free key, no card | https://developer.nytimes.com/ | TO GET — free, no card, owner tap |
+| 2 | NASA api.nasa.gov | free key, no card | https://api.nasa.gov/ | KEY_STORED Dec 26 evening (verified present in Netlify secrets, presence only) — NOT connected/tested, no APOD leg yet; do not re-get |
+| 3 | NYT news | free key, no card | https://developer.nytimes.com/ | BLOCKED Dec 26 evening — developer registrations closed, no account; NOT_CONNECTED, do not retry until reopened |
 | 4 | YouTube Data API | free quota, no card — restrict key to this site | https://console.cloud.google.com/ | Google account + Cloud project tap, no card; restrict key to this site |
 | 5 | Mapricot geocoding/places | email-only free key, no card, 250k req/30 days | https://mapricot.com/ | TO GET — free, no card, owner tap |
 | 6 | Sparcero EU/UK stocks | email-only free key, no card, 15-min delayed labelled DELAYED | https://sparcero.com/apis/eu-uk-exchanges | TO GET — free, no card, owner tap |
-| 7 | OpenChargeMap EV | free key, no card | https://openchargemap.org/site/develop/api | TO GET — free, no card, owner tap |
-| 8 | NREL/NLR energy+EV | free key, no card | https://developer.nlr.gov/signup/ | TO GET — free, no card, owner tap |
+| 7 | OpenChargeMap EV | free key, no card | https://openchargemap.org/site/develop/api | KEY_STORED Dec 26 evening (newly stored in Netlify) — NOT connected, dated probe owed; do not re-get |
+| 8 | NREL/NLR energy+EV | free key, no card | https://developer.nlr.gov/signup/ | KEY_STORED Dec 26 evening (already present in Netlify) — NOT connected, dated probe owed; do not re-get |
 | 9 | GeoNames places username | free username (not a key), no card — enable free web services | https://www.geonames.org/login | TO GET — free, no card, owner tap |
 | 10 | Geoapify geocoding/places | free key, no card, 3k credits/day | https://www.geoapify.com/ | TO GET — free, no card, owner tap |
 | 11 | TwelveData stocks | free key, no card, 800 credits/day | https://twelvedata.com/ | TO GET — free, no card, owner tap |
@@ -27,9 +27,9 @@ No key values are in this document.
 | 13 | Transitland transit | free key, no card, non-commercial | https://www.transit.land/ | TO GET — free, no card, owner tap |
 | 14 | AirLabs flights | free key, no card, 1k/mo — waitlist first | https://airlabs.co/ | TO GET — free, no card, owner tap |
 | 15 | Windy Webcams | free key, no card, stills NEAR-LIVE never LIVE VIDEO | https://api.windy.com/ | TO GET — free, no card, owner tap |
-| 16 | EIA energy prices | free key, no card | https://www.eia.gov/opendata/ | TO GET — free, no card, owner tap |
-| 17 | NPS national parks | free key, no card | https://www.nps.gov/subjects/developer/ | TO GET — free, no card, owner tap |
-| 18 | RIDB recreation/campsites | free key, no card | https://ridb.recreation.gov/ | TO GET — free, no card, owner tap |
+| 16 | EIA energy prices | free key, no card | https://www.eia.gov/opendata/ | KEY_STORED Dec 26 evening (already present in Netlify) — NOT connected, dated probe owed; do not re-get |
+| 17 | NPS national parks | free key, no card | https://www.nps.gov/subjects/developer/ | KEY_STORED Dec 26 evening (already present in Netlify) — NOT connected, dated probe owed; do not re-get |
+| 18 | RIDB recreation/campsites | free key, no card | https://ridb.recreation.gov/ | BLOCKED Dec 26 evening — signup requires phone number; NOT_CONNECTED, Daniel tap only |
 | 19 | OpenGeocoding | email-only free key, no card, 50k/mo pauses at cap | https://opengeocoding.com/geocoding-api | TO GET — free, no card, owner tap |
 | 20 | API-SPORTS scores | free key, no card, 100/day per sport | https://api-sports.io/ | TO GET — free, no card, owner tap |
 | 21 | OpenAQ air quality | free key, no card — verification pending, no second account | https://openaq.org/ | VERIFY EXISTING — verification pending, no second account |
@@ -37,7 +37,7 @@ No key values are in this document.
 | 23 | Alchemy multi-chain RPC | free key, no card — never tap upgrade | https://www.alchemy.com/ | TO GET — free, no card, owner tap |
 | 24 | N2YO satellites | free key, no card | https://www.n2yo.com/api/ | TO GET — free, no card, owner tap |
 | 25 | AISStream ships | free key, no card — websocket feed, no REST test leg | https://aisstream.io/ | DO NOT GET — service shutting down Dec 31, 2026, new keys disabled; Digitraffic AIS is the ship leg |
-| 26 | GNews local/world news | email-only free key, no card, ~100/day | https://gnews.io/ | TO GET — free, no card, owner tap |
+| 26 | GNews local/world news | email-only free key, no card, ~100/day | https://gnews.io/ | KEY_STORED Dec 26 evening (newly stored in Netlify) — NOT connected, dated probe owed; do not re-get |
 | 27 | MediaStack news | email-only free key, no card, ~100/mo thin | https://mediastack.com/ | TO GET — free, no card, owner tap |
 
 ## Also queued (free-signup queue, src/free-signup-queue.ts)
@@ -51,7 +51,7 @@ No key values are in this document.
 - Relay — keyless quotes already; optional key only for higher limits.
 - Socket/Bungee — REQUEST ACCESS (affiliate approval); quote-only, server-side.
 - Tailscale — personal free, owner devices only, join needs owner tap.
-- FRED (economic data) — email-only candidate, paste box added Dec 26.
+- FRED (economic data) — KEY_STORED Dec 26 evening (newly stored in Netlify), NOT connected, dated probe owed; do not re-get. CourtListener likewise newly KEY_STORED; Congress.gov, Census ACS, USDA QuickStats already present KEY_STORED. Voice/avatar Simli, Tavus, Anam, ElevenLabs, Deepgram, Cartesia newly KEY_STORED — no inference/credits/sessions without Daniel authorization.
 - Cesium ion — one Community account, token already pasted Dec 22; verify, no second account.
 - OpenSky (flights OAuth), Deutsche Bahn, National Rail Darwin, OpenCorporates, TomTom — free-key candidates, email-only gate at signup.
 - Space-Track (identity fields) + Travelpayouts (affiliate) + Socket (affiliate approval) — owner ruling before tap, may fail email-only.

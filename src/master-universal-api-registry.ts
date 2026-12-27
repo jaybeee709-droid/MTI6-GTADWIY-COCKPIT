@@ -14,6 +14,18 @@
  * presented as connected. KEY_STORED is not connected.
  * RECORDED_LIVE is a dated measurement, recheck owed.
  *
+ * 2026-12-26 evening census: voice/avatar Simli, Tavus, Anam,
+ * ElevenLabs, Deepgram, Cartesia and NASA api.nasa.gov keys are
+ * KEY_STORED in Netlify secrets (presence only) — reflected as
+ * KEY_STORED legs below, still not connected, no inference/
+ * credits/sessions. GNews/CourtListener/OpenChargeMap/FRED newly
+ * stored and EIA/Congress/Census/NREL/NPS/USDA already present
+ * flow in through the census rows. NYT (registrations closed,
+ * no account) and RIDB (phone-required) stay NOT_CONNECTED
+ * blocked. Free-AI (Groq/Eden/Ollama), blockchain RPC and
+ * 3D-imagery (Cesium/Mapbox/NASA) categories keep their honest
+ * per-leg states; Claude lapsed, Ready Player Me dead.
+ *
  * This module connects nothing, fetches nothing, reads no env
  * value, creates no account, spends no credit, and authorizes
  * no execution. Financial execution DISABLED, main FROZEN,
@@ -103,6 +115,13 @@ const CENSUS_ALIAS: Record<string, string> = {
 };
 
 const SPECIAL: Record<string, { state: MasterProviderState; note: string }> = {
+  'Simli': { state: 'KEY_STORED', note: 'Key verified in Netlify secrets 2026-12-26 evening (MTI6_SIMLI_API_KEY, presence only). KEY_STORED is not connected; no session/minutes/credits without Daniel authorization + dated test.' },
+  'Tavus': { state: 'KEY_STORED', note: 'Key verified in Netlify secrets 2026-12-26 evening (MTI6_TAVUS_API_KEY, presence only). KEY_STORED is not connected; no session/minutes/credits without Daniel authorization + dated test.' },
+  'Anam': { state: 'KEY_STORED', note: 'Key verified in Netlify secrets 2026-12-26 evening (MTI6_ANAM_API_KEY, presence only). KEY_STORED is not connected; free tier watermarked/non-commercial; no session/credits without authorization + dated test.' },
+  'ElevenLabs': { state: 'KEY_STORED', note: 'Key verified in Netlify secrets 2026-12-26 evening (MTI6_ELEVENLABS_API_KEY, presence only). KEY_STORED is not connected; no inference/credits without Daniel authorization + dated test.' },
+  'Deepgram': { state: 'KEY_STORED', note: 'Key verified in Netlify secrets 2026-12-26 evening (MTI6_DEEPGRAM_API_KEY, presence only). KEY_STORED is not connected; no inference/credits without Daniel authorization + dated test.' },
+  'Cartesia': { state: 'KEY_STORED', note: 'Key verified in Netlify secrets 2026-12-26 evening (MTI6_CARTESIA_API_KEY, presence only). KEY_STORED is not connected; no inference/credits without Daniel authorization + dated test.' },
+  'NASA api.nasa.gov': { state: 'KEY_STORED', note: 'Key verified present in Netlify secrets 2026-12-26 evening (presence only); no APOD gateway leg wired yet. KEY_STORED is not connected/tested. Separate from NASA FIRMS recorded-live leg.' },
   'Ready Player Me': { state: 'DEAD_DO_NOT_GET', note: 'Shut down 2026-01-31 after acquisition; never sign up.' },
   'AISStream': { state: 'DEAD_DO_NOT_GET', note: 'Shutting down 2026-12-31; never a fallback.' },
   'NewsAPI.org': { state: 'SKIP_DELIBERATE', note: 'Deliberate skip (free tier traps); owner ruling to revisit.' },
@@ -168,7 +187,7 @@ export const MASTER_API_DOMAINS: MasterDomain[] = [
      'Whisper-compatible', 'Piper local TTS', 'Vosk', 'Azure Speech / Avatar'],
     'On-device browser speech; no-voice state labelled NO_DATA.',
     'NOT_CONNECTED',
-    'AssemblyAI key exists but its Netlify variable is empty (owner paste owed); no inference/credits without authorization.'),
+    'AssemblyAI key exists but its Netlify variable is empty (owner paste owed). ElevenLabs/Deepgram/Cartesia KEY_STORED 2026-12-26 evening, not connected; no inference/credits without authorization + dated test.'),
   D('avatars-expressions', 'Realistic avatars and expressions',
     ['bots', 'security', 'gtadwiy', 'settings'],
     ['Live Digital stage', 'Appearance Studio', 'Reality Bubble'],
@@ -178,12 +197,12 @@ export const MASTER_API_DOMAINS: MasterDomain[] = [
      'NVIDIA ACE', 'MetaHuman', 'Azure Speech / Avatar', 'Ready Player Me'],
     'Six appearance modes on-device (Arrows..Robot); 3D is styled depth, hologram in-page only.',
     'NOT_CONNECTED',
-    'Generated performances, never a photograph or proof of emotion; cloud faces are metered minutes, no session without authorization.'),
+    'Generated performances, never a photograph or proof of emotion. Simli/Tavus/Anam KEY_STORED 2026-12-26 evening, not connected; cloud faces are metered minutes, no session/credits without authorization + dated test. Ready Player Me dead.'),
   D('globe-geography', 'World Globe and geographic data',
     ['globe', 'earnings', 'crypto', 'gtadwiy', 'engine'],
     ['World Map', 'World Globe', 'Drone'],
     ['HTTPS tiles {z}/{x}/{y}', 'OGC WMTS/WMS', '3D Tiles', 'HTTPS REST'],
-    ['Cesium ion', 'NASA GIBS', 'Esri World Imagery', 'OpenStreetMap',
+    ['Cesium ion', 'NASA GIBS', 'NASA api.nasa.gov', 'Esri World Imagery', 'OpenStreetMap',
      'Mapbox', 'Geoapify', 'Overture Maps', 'Copernicus Data Space',
      'USGS', 'NASA Earthdata', 'HERE', 'TomTom', 'LocationIQ'],
     'Built-in Natural Earth geography, 2D canvas when WebGL is unavailable.',
@@ -345,7 +364,7 @@ export const MASTER_API_DOMAINS: MasterDomain[] = [
      'NPS', 'RIDB', 'EIA', 'USDA QuickStats', 'OpenChargeMap', 'NREL'],
     'Labelled stale headlines/records with date, then NO_DATA.',
     'NO_DATA',
-    'Headline/record observation only; Census/FRED-style dated data is never labelled live.'),
+    'Headline/record observation only; Census/FRED-style dated data is never labelled live. 2026-12-26 evening: GNews/CourtListener/OpenChargeMap/FRED newly KEY_STORED, EIA/Congress/NPS/USDA/NREL already present KEY_STORED (not connected); NYT registrations closed/no account and RIDB phone-required stay NOT_CONNECTED blocked.'),
   D('connection-methods', 'Universal connection methods',
     ['settings', 'operations', 'engine'], ['Function Hooks'],
     ['REST', 'HTTPS', 'WebSocket', 'WebRTC', 'GraphQL', 'JSON-RPC',

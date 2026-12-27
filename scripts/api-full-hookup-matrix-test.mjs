@@ -64,10 +64,24 @@ check('recorded-live set is exactly the dated-record legs',
 check('every RECORDED_LIVE basis says not remeasured; none claims live',
   rows.filter((r) => r.status === 'RECORDED_LIVE')
     .every((r) => /not remeasured|unmeasured/i.test(r.statusBasis) && r.liveClaim === false));
-check('KEY_STORED set: LI.FI, DexPaprika, Cesium, Guardian, Mapbox, OpenAQ, Eden AI, Ollama (Alpha live Dec 26)',
+check('KEY_STORED 18: Dec 24 eight + Dec 26 evening ten (GNews/CourtListener/OpenChargeMap/FRED new; EIA/Congress/Census/NREL/NPS/USDA already present)',
   rows.filter((r) => r.status === 'KEY_STORED').map((r) => r.id).sort().join()
-  === 'gateway.cesium,gateway.dexpaprika,gateway.edenai,gateway.guardian,gateway.lifi,gateway.mapbox,gateway.ollama,gateway.openaq',
+  === 'gateway.census,gateway.cesium,gateway.congress,gateway.courtlistener,gateway.dexpaprika,gateway.edenai,gateway.eia,gateway.fred,gateway.gnews,gateway.guardian,gateway.lifi,gateway.mapbox,gateway.nps,gateway.nrel,gateway.ollama,gateway.openaq,gateway.openchargemap,gateway.usda',
   rows.filter((r) => r.status === 'KEY_STORED').map((r) => r.id).join(','));
+check('Dec 26 evening pinned sets: 10 KEY_STORED, NYT/RIDB blocked NC, NASA FIRMS recorded-live unchanged',
+  m.OWNER_KEY_STORED_2026_12_26_EVENING.length === 10
+  && m.OWNER_KEY_STORED_2026_12_26_EVENING.every((id) => byId.get(id).status === 'KEY_STORED'
+    && /not connected/i.test(byId.get(id).statusBasis) && byId.get(id).liveClaim === false)
+  && byId.get('gateway.nyt').status === 'NOT_CONNECTED'
+  && /registrations closed/.test(byId.get('gateway.nyt').statusBasis)
+  && byId.get('gateway.ridb').status === 'NOT_CONNECTED'
+  && /phone/.test(byId.get('gateway.ridb').statusBasis)
+  && byId.get('gateway.nasa').status === 'RECORDED_LIVE'
+  && /api\.nasa\.gov key verified present/.test(byId.get('gateway.nasa').statusBasis));
+check('counts sum: 19 recorded + 18 key-stored + 14 configured + 10 local + 37 NC = 98',
+  counts.total === 98 && counts.byStatus.RECORDED_LIVE === 19
+  && counts.byStatus.KEY_STORED === 18 && counts.byStatus.CONFIGURED_UNTESTED === 14
+  && counts.byStatus.LOCAL_ONLY === 10 && counts.byStatus.NOT_CONNECTED === 37);
 check('open items stay NOT_CONNECTED (SerpApi/Coinbase/Uphold/Tailscale/Relay/browser)',
   ['gateway.serpapi', 'gateway.coinbase', 'orphan.uphold',
     'orphan.tailscale', 'gateway.relay', 'gateway.browser']

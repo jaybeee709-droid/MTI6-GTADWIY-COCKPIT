@@ -33,5 +33,9 @@ check('panel wired in settings hooks', hooks.includes('UniversalBotExpressionPan
 check('panel angel gate words', panel.includes('SECURITY-GATED') && panel.includes('Execution DISABLED'));
 check('angel figure expression prop', fig.includes("expression?: BotExpression") && fig.includes('expression brow'));
 check('doc honest states', doc.includes('KEY_STORED') && doc.includes('Execution DISABLED'));
+check('Dec 26 evening voice/avatar KEY_STORED, no inference/credits',
+  ['simli','tavus','anam','elevenlabs','deepgram','cartesia'].every(id =>
+    new RegExp(`P\\('${id}',[^\\n]*'KEY_STORED'`).test(core))
+  && core.includes('2026-12-26 evening, not connected/tested'));
 check('no secret values shape', !/sk-[A-Za-z0-9]{16,}/.test(core + panel + doc));
 finish(report());

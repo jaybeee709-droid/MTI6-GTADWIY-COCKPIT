@@ -30,6 +30,10 @@ import { UniversalBotExpressionPanel } from './UniversalBotExpressionPanel';
 import {
   MASTER_API_DOMAINS, MASTER_PROTECTIONS, masterRegistryCounts,
 } from '../../master-universal-api-registry';
+import { GuardianApprovalsPanel } from './GuardianApprovalsPanel';
+import {
+  GUARDIAN_PROVIDERS, guardianWorldSummary,
+} from '../../guardian-keyless-world';
 
 export const FUNCTION_HOOKS_STORAGE_KEY = 'mti6.function-hooks.v1';
 /** Hook toggles are local preferences; they affect no canonical state. */
@@ -106,6 +110,43 @@ const VERDICT_WORDS: Record<ProperConnectionVerdict, string> = {
   SEAM_READY_NOT_CONNECTED: 'SEAM READY — NOT CONNECTED',
   BLOCKED_OR_GATED: 'BLOCKED / LOCKED',
 };
+
+/* Guardian keyless world (Lane A): the 8 keyless Guardian legs.
+ * Read-only list — keyless is not tested live, dated imagery is
+ * not live, forecasts/trip updates are predicted. Nothing fetches
+ * from this panel; execution stays DISABLED. */
+function GuardianKeylessWorld() {
+  const s = guardianWorldSummary();
+  return (
+    <div style={{ marginTop: 32 }}>
+      <h3 style={{ fontSize: 26, margin: '0 0 8px' }}>
+        Guardian keyless world — no key needed
+      </h3>
+      <p style={{ fontSize: 18, margin: '0 0 12px' }}>
+        {s.providers} keyless legs (weather, imagery, transit, flights,
+        quakes, maps, DeFi). New legs built, not tested live yet:
+        {' '}{s.notTestedLive} ready to probe, {s.planOnly} plan-only.
+        Dated pictures are not live. Forecasts and train times are
+        predicted, not live. If a source says slow down (429), we stop
+        that leg and fall to the next one or show NO_DATA.
+      </p>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        {GUARDIAN_PROVIDERS.map((r) => (
+          <div key={r.id} style={{ border: `2px solid ${ACCENT}`,
+            borderRadius: 14, padding: 16, fontSize: 17, lineHeight: 1.45 }}>
+            <div style={{ fontSize: 21, fontWeight: 800 }}>
+              {r.label} · {r.newLegState === 'PLAN_ONLY_NOT_TESTED_LIVE'
+                ? 'PLAN ONLY — NOT TESTED LIVE' : 'BUILT — NOT TESTED LIVE'}
+            </div>
+            <div>New: {r.gapFilledHere}</div>
+            <div>Already had: {r.existingSeam}</div>
+            <div style={{ color: ACCENT }}>{r.attribution}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 function ProperConnectionCensus() {
   const [verdict, setVerdict] = useState<ProperConnectionVerdict | 'ALL'>('ALL');
@@ -372,7 +413,9 @@ export function FunctionHooksPanel() {
           <p style={{ fontSize: 20, margin: 0 }}>No hooks in this family yet.</p>
         ) : null}
       </div>
+      <GuardianKeylessWorld />
       <MasterUniversalRegistry />
+      <GuardianApprovalsPanel />
       <ProperConnectionCensus />
       <DexCexScreenFunctions />
       <UniversalBotExpressionPanel />

@@ -22,19 +22,30 @@ check('98 rows; verdicts sum to total',
   counts.total === 98
   && Object.values(counts.byVerdict).reduce((a, b) => a + b, 0) === 98,
   JSON.stringify(counts.byVerdict));
-check('statuses: 19 recorded / 8 key-stored / 14 wired-untested / 10 local / 47 not-connected',
-  counts.byStatus.RECORDED_LIVE === 19 && counts.byStatus.KEY_STORED === 8
+check('statuses: 19 recorded / 18 key-stored / 14 wired-untested / 10 local / 37 not-connected (Dec 26 evening census)',
+  counts.byStatus.RECORDED_LIVE === 19 && counts.byStatus.KEY_STORED === 18
   && counts.byStatus.CONFIGURED_UNTESTED === 14
   && counts.byStatus.LOCAL_ONLY === 10
-  && counts.byStatus.NOT_CONNECTED === 47,
+  && counts.byStatus.NOT_CONNECTED === 37,
   JSON.stringify(counts.byStatus));
 check('Alpha Vantage recorded-live (Dec 26 re-verified), not key-stored',
   byId.get('gateway.alphavantage').verdict === 'MEASURED_BEFORE_RECHECK');
-check('key-stored eight stay test-next, never connected',
+check('key-stored eighteen stay test-next, never connected',
   rows.filter((r) => r.status === 'KEY_STORED')
     .every((r) => r.verdict === 'KEY_STORED_TEST_NEXT'
       && /not connected/i.test(r.statusBasis + r.blocker))
-  && rows.filter((r) => r.status === 'KEY_STORED').length === 8);
+  && rows.filter((r) => r.status === 'KEY_STORED').length === 18);
+check('verdicts: 19 measured / 18 key-test-next / 14 wired / 10 local / 16 seam / 21 blocked = 98',
+  counts.byVerdict.MEASURED_BEFORE_RECHECK === 19
+  && counts.byVerdict.KEY_STORED_TEST_NEXT === 18
+  && counts.byVerdict.WIRED_UNTESTED === 14 && counts.byVerdict.LOCAL_ONLY === 10
+  && counts.byVerdict.SEAM_READY_NOT_CONNECTED === 16
+  && counts.byVerdict.BLOCKED_OR_GATED === 21);
+check('NYT/RIDB blocked honestly (registrations closed / phone-required)',
+  byId.get('gateway.nyt').verdict === 'BLOCKED_OR_GATED'
+  && /registrations closed/.test(byId.get('gateway.nyt').blocker)
+  && byId.get('gateway.ridb').verdict === 'BLOCKED_OR_GATED'
+  && /phone/.test(byId.get('gateway.ridb').blocker));
 check('blocked/gated rows named (phone/human/ruling/skip)',
   ['gateway.serpapi', 'gateway.nvidia', 'gateway.coinbase',
    'gateway.assemblyai', 'orphan.uphold', 'orphan.tailscale',
@@ -44,9 +55,12 @@ check('multi-leg transports only where named (Finnhub WS, Cesium local)',
   byId.get('gateway.finnhub').transports.includes('WEBSOCKET')
   && byId.get('gateway.cesium').transports.includes('LOCAL')
   && byId.get('gateway.solana').transports.includes('HTTPS'));
-check('one key home: app-box defaults vs Netlify env names',
+check('one key home: evening keys are Netlify-home, NYT blocked app-box in principle',
   byId.get('gateway.nyt').keyHome === 'APP_BOX_DEFAULT_NETLIFY_OPTIONAL'
-  && byId.get('gateway.nrel').keyHome === 'APP_BOX_OR_NETLIFY_ONE_HOME'
+  && ['gateway.nrel', 'gateway.gnews', 'gateway.openchargemap', 'gateway.nps',
+    'gateway.fred', 'gateway.eia', 'gateway.congress', 'gateway.census',
+    'gateway.usda', 'gateway.courtlistener']
+    .every((id) => byId.get(id).keyHome === 'NETLIFY_ENV_NAMES')
   && byId.get('gateway.guardian').keyHome === 'NETLIFY_ENV_NAMES'
   && byId.get('gateway.openaq').keyHome === 'NETLIFY_ENV_NAMES');
 check('every gateway row guard-tiered; 99 gateway actions covered',

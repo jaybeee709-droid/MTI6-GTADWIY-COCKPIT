@@ -3,7 +3,7 @@
 Owner direction: every function/provider hookup put together the way
 it is supposed to be, every hookup from one provider, hooked up all
 the way for proper connection. Source of truth in code:
-`src/proper-connection-census.ts`, derived from the 92-row
+`src/proper-connection-census.ts`, derived from the 98-row
 `src/api-full-hookup-matrix.ts`, 99 gateway actions / 59 families,
 62 function-master rows, 59 probe definitions, 30 hookup types.
 Visible in Settings → Function Hooks → "Every provider — proper
@@ -18,17 +18,18 @@ fallback → plain next step / blocker. This census connects nothing,
 fetches nothing, and authorizes no signup/probe/execution.
 Execution DISABLED. 429 is a hard stop. DeepSeek excluded.
 
-## Counts (sum to 92)
+## Counts (sum to 98, after Dec 26 evening census)
 
-By status: RECORDED_LIVE 19 · KEY_STORED 8 · CONFIGURED_UNTESTED 14 ·
-LOCAL_ONLY 10 · NOT_CONNECTED 47.
+By status: RECORDED_LIVE 19 · KEY_STORED 18 · CONFIGURED_UNTESTED 14 ·
+LOCAL_ONLY 10 · NOT_CONNECTED 37. (Before evening: KEY_STORED 8,
+NOT_CONNECTED 47.)
 
 By plain verdict: worked before, recheck owed 19 · key stored, test
-next 8 · wired, not tested 14 · on this device only 10 · seam ready,
-not connected 22 · blocked/locked 19.
+next 18 · wired, not tested 14 · on this device only 10 · seam ready,
+not connected 16 · blocked/locked 21.
 
 Transport legs (multi-leg rows count once per leg, so this exceeds
-92): HTTPS 63 · LOCAL 17 · WIRELESS 6 · WEBSOCKET 5 · RPC 4 ·
+98): HTTPS 69 · LOCAL 17 · WIRELESS 6 · WEBSOCKET 5 · RPC 4 ·
 GRAPHQL 3 · SSE 2 · WEBHOOK 3 · SOCKET 1.
 
 ## What changed Dec 26
@@ -37,10 +38,15 @@ GRAPHQL 3 · SSE 2 · WEBHOOK 3 · SOCKET 1.
   the gateway Dec 26 with the stored key (CoinGecko, Groq,
   OpenWeather, Finnhub, NASA FIRMS also re-verified Dec 26). Dated
   measurement, not a current live claim; recheck before relying.
-- KEY_STORED eight (key in Netlify, NOT connected, dated probe owed):
-  LI.FI, DexPaprika, Cesium (preview-restricted token; dated preview
-  ULTRA load owed), Guardian, Mapbox, OpenAQ, Eden AI (catalog may
-  answer keyless, never proves key), Ollama.
+- KEY_STORED eighteen (key in Netlify, NOT connected, dated probe
+  owed): LI.FI, DexPaprika, Cesium (preview-restricted token; dated
+  preview ULTRA load owed), Guardian, Mapbox, OpenAQ, Eden AI
+  (catalog may answer keyless, never proves key), Ollama, plus
+  Dec 26 evening GNews, CourtListener, OpenChargeMap, FRED (newly
+  stored) and EIA, Congress.gov, Census ACS, NREL, NPS, USDA
+  QuickStats (already present). Voice/avatar Simli, Tavus, Anam,
+  ElevenLabs, Deepgram, Cartesia and NASA api.nasa.gov are
+  KEY_STORED in their own registries (no gateway row here).
 - LOCAL_ONLY ten were being flattened to NOT_CONNECTED; they are now
   counted honestly as on-device only.
 - Memory gateway family guard-tiered (status=status;
@@ -58,9 +64,10 @@ GRAPHQL 3 · SSE 2 · WEBHOOK 3 · SOCKET 1.
   queue, free gateway seams, Settings roadmap, probe registries
   (Alpha/DexPaprika/LI.FI conflicts reconciled).
 
-## Blocked / locked (19) — exact next step per row in Settings
+## Blocked / locked (21) — exact next step per row in Settings
 
-Phone verification: SerpApi, NVIDIA. Human check: Relay (keyless
+Registrations closed, no account: NYT. Phone-required signup:
+RIDB. Phone verification: SerpApi, NVIDIA. Human check: Relay (keyless
 quote leg still works). Key created but Netlify variable empty:
 AssemblyAI (owner paste/save or delete-and-recreate decision).
 Existence unverified, do not create: Coinbase, Uphold. Site
@@ -73,7 +80,7 @@ load, wireless-free sensitive activation.
 
 ## Still not connected — honest remainder
 
-47 NOT_CONNECTED + 14 wired-untested rows are seams/candidates, not
+37 NOT_CONNECTED + 14 wired-untested rows are seams/candidates, not
 connections. 47 of 98 rows have no safe probe definition yet (writes,
 status-only, and gated legs must not be probed as reads). A row only
 becomes connected after its named next step plus a dated measured

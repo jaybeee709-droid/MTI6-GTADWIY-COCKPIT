@@ -3,7 +3,11 @@
 //
 // RESEARCH + SAFE SEAM ONLY. This module makes NO network calls, holds
 // NO key values (env var NAMES only), creates NO accounts, and consumes
-// NO credits. Every hosted provider below is NOT_CONNECTED until Daniel
+// NO credits. 2026-12-26 evening census: Simli, Tavus, Anam,
+// ElevenLabs, Deepgram and Cartesia keys are verified present in
+// Netlify secrets (presence only) -> KEY_STORED below, still NOT
+// connected/tested, no inference/credits/sessions. Every other
+// hosted provider is NOT_CONNECTED until Daniel
 // authorizes a signup, a key is stored in Netlify (KEY_STORED), a
 // backend leg is configured, and a connection test passes — in that
 // order. KEY_STORED is not connected. Inference / credit spend / STAR
@@ -114,9 +118,9 @@ export const AVATAR_REALISTIC_PROVIDERS: readonly AvatarProviderRow[] = [
     name: 'Simli',
     layer: 'talking-head-live',
     rank: 3,
-    state: 'NOT_CONNECTED',
+    state: 'KEY_STORED',
     signup: 'email-only',
-    signupOrder: 1,
+    signupOrder: null, // key stored 2026-12-26 evening; signup done, do not re-sign-up
     envVar: 'MTI6_SIMLI_API_KEY',
     freeTier: 'Free plan 50 min/month, 1 concurrent session, template avatars; $10 signup credit reported. Paid from $10/mo (~$0.01/min).',
     cardRequired: 'no',
@@ -130,9 +134,9 @@ export const AVATAR_REALISTIC_PROVIDERS: readonly AvatarProviderRow[] = [
     name: 'Tavus',
     layer: 'talking-head-live',
     rank: 4,
-    state: 'NOT_CONNECTED',
+    state: 'KEY_STORED',
     signup: 'email-only',
-    signupOrder: 2,
+    signupOrder: null, // key stored 2026-12-26 evening; signup done, do not re-sign-up
     envVar: 'MTI6_TAVUS_API_KEY',
     freeTier: 'Free plan 20 min/month conversational video, stock faces, 1 session, 5-min cap, API access (x-api-key). Paid from $22/mo.',
     cardRequired: 'no',
@@ -146,9 +150,9 @@ export const AVATAR_REALISTIC_PROVIDERS: readonly AvatarProviderRow[] = [
     name: 'Anam',
     layer: 'talking-head-live',
     rank: 5,
-    state: 'NOT_CONNECTED',
+    state: 'KEY_STORED',
     signup: 'email-only',
-    signupOrder: 3,
+    signupOrder: null, // key stored 2026-12-26 evening; signup done, do not re-sign-up
     envVar: 'MTI6_ANAM_API_KEY',
     freeTier: 'Free 30 min/month, 3-min sessions, API + voice cloning included, watermark.',
     cardRequired: 'no',
@@ -162,9 +166,9 @@ export const AVATAR_REALISTIC_PROVIDERS: readonly AvatarProviderRow[] = [
     name: 'ElevenLabs (voice)',
     layer: 'voice-lipsync',
     rank: 6,
-    state: 'NOT_CONNECTED',
+    state: 'KEY_STORED',
     signup: 'email-only',
-    signupOrder: 4,
+    signupOrder: null, // key stored 2026-12-26 evening; signup done, do not re-sign-up
     envVar: 'MTI6_ELEVENLABS_API_KEY',
     freeTier: 'Free 10,000 credits/month (~10 min TTS; ~20k chars on Turbo/Flash via API), API access included, no rollover.',
     cardRequired: 'no',
@@ -178,9 +182,9 @@ export const AVATAR_REALISTIC_PROVIDERS: readonly AvatarProviderRow[] = [
     name: 'Deepgram Aura (voice)',
     layer: 'voice-lipsync',
     rank: 7,
-    state: 'NOT_CONNECTED',
+    state: 'KEY_STORED',
     signup: 'email-only',
-    signupOrder: 5,
+    signupOrder: null, // key stored 2026-12-26 evening; signup done, do not re-sign-up
     envVar: 'MTI6_DEEPGRAM_API_KEY',
     freeTier: '$200 one-time credit, no card, no expiry (~6.6M Aura-2 chars).',
     cardRequired: 'no',
@@ -194,9 +198,9 @@ export const AVATAR_REALISTIC_PROVIDERS: readonly AvatarProviderRow[] = [
     name: 'Cartesia Sonic (voice)',
     layer: 'voice-lipsync',
     rank: 8,
-    state: 'NOT_CONNECTED',
+    state: 'KEY_STORED',
     signup: 'email-only',
-    signupOrder: 6,
+    signupOrder: null, // key stored 2026-12-26 evening; signup done, do not re-sign-up
     envVar: 'MTI6_CARTESIA_API_KEY',
     freeTier: 'Free 20,000 credits/month (~27 min).',
     cardRequired: 'no',
@@ -422,6 +426,9 @@ export function avatarProviderState(
   envNamesPresent: ReadonlySet<string>,
 ): AvatarProviderState {
   if (row.state === 'DEAD' || row.state === 'NOT_INSTALLED') return row.state;
+  // Recorded KEY_STORED (2026-12-26 evening census) never downgrades
+  // just because this caller did not pass the env-name set.
+  if (row.state === 'KEY_STORED') return 'KEY_STORED';
   if (row.envVar && envNamesPresent.has(row.envVar)) return 'KEY_STORED';
   return 'NOT_CONNECTED';
 }
@@ -442,7 +449,7 @@ export function avatarActionGuard(action: string): AvatarGuardVerdict {
     action,
     reason:
       'NOT_AUTHORIZED: realistic-avatar providers are registry-only ' +
-      '(NOT_CONNECTED / KEY_STORED at most). No inference, credits, ' +
+      '(KEY_STORED at most, not connected). No inference, credits, ' +
       'live sessions, or STAR routing without Daniel specific yes.',
   };
 }

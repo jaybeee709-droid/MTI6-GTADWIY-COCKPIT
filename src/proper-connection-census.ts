@@ -80,16 +80,19 @@ export interface ProperConnectionRow {
 /* Paste-box providers whose default home is the app box; the
  * gateway env NAME is read only if Daniel chooses Netlify
  * instead. One home per key, never both. */
-const APP_BOX_DEFAULT = new Set([
-  'gateway.nyt', 'gateway.openchargemap', 'gateway.nps',
-  'gateway.gnews', 'gateway.fred',
-]);
-const APP_BOX_OR_NETLIFY = new Set(['gateway.nrel']);
+/* 2026-12-26 evening: GNews/OpenChargeMap/NREL/NPS/FRED (and
+ * EIA/Congress/Census/USDA/CourtListener) keys verified present
+ * in Netlify secrets, so their one home is Netlify now — no app
+ * paste-box duplicate. NYT stays app-box-default in principle
+ * but is BLOCKED (registrations closed, no account). */
+const APP_BOX_DEFAULT = new Set(['gateway.nyt']);
+const APP_BOX_OR_NETLIFY = new Set<string>();
 
 /* Rows that must not be presented as merely waiting for a key:
  * owner ruling, human/phone step, deliberate skip, or a gated
  * capability. They stay visible with the exact blocker. */
 const BLOCKED = new Set([
+  'gateway.nyt', 'gateway.ridb',
   'gateway.browser', 'gateway.serpapi', 'gateway.nvidia',
   'gateway.coinbase', 'gateway.assemblyai', 'gateway.arrowspace',
   'orphan.uphold', 'orphan.tailscale', 'orphan.socket',
@@ -156,6 +159,7 @@ function blockerFor(row: ApiHookupRow, verdict: ProperConnectionVerdict): string
     return 'Wired in code only: no dated measured ok for this leg yet.';
   if (verdict === 'LOCAL_ONLY')
     return 'No provider blocker: on-device only, and it must never be labelled a provider connection.';
+  if (/registrations closed/i.test(text)) return 'Provider registrations closed and no account exists; blocked until they reopen — no key, no retry loop.';
   if (/phone/i.test(text)) return 'Owner phone verification is the blocker; no key until Daniel completes it.';
   if (/human|checkbox/i.test(text)) return 'Owner human check is the blocker.';
   if (/ruling|approval|affiliate/i.test(text)) return 'Owner/provider approval ruling is the blocker.';

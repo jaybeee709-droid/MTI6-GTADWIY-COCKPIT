@@ -34,6 +34,27 @@ check('key-stored legs never promoted (Cesium/Guardian/LI.FI)',
   legOf('globe-geography', 'Cesium ion').state === 'KEY_STORED'
   && legOf('news-civic', 'The Guardian').state === 'KEY_STORED'
   && legOf('defi-routing', 'LI.FI').state === 'KEY_STORED');
+check('Dec 26 evening voice/avatar KEY_STORED, not connected (Simli/Tavus/Anam/ElevenLabs/Deepgram/Cartesia)',
+  ['Simli', 'Tavus', 'Anam'].every((p) => legOf('avatars-expressions', p).state === 'KEY_STORED')
+  && ['ElevenLabs', 'Deepgram', 'Cartesia'].every((p) =>
+    legOf('voice-conversation', p).state === 'KEY_STORED'
+    && legOf('speech-io', p).state === 'KEY_STORED')
+  && legOf('globe-geography', 'NASA api.nasa.gov').state === 'KEY_STORED');
+check('Dec 26 evening census legs KEY_STORED; NYT/RIDB NC blocked; free-AI/RPC/3D categories present',
+  ['GNews', 'Congress.gov', 'CourtListener', 'NPS', 'EIA', 'USDA QuickStats', 'OpenChargeMap', 'NREL']
+    .every((p) => legOf('news-civic', p).state === 'KEY_STORED')
+  && legOf('earnings-opportunities', 'FRED').state === 'KEY_STORED'
+  && legOf('earnings-opportunities', 'Census ACS').state === 'KEY_STORED'
+  && legOf('news-civic', 'NYT').state === 'NOT_CONNECTED'
+  && /registrations closed/.test(legOf('news-civic', 'NYT').note)
+  && legOf('news-civic', 'RIDB').state === 'NOT_CONNECTED'
+  && /phone/.test(legOf('news-civic', 'RIDB').note)
+  && legOf('ai-reasoning', 'Groq').state === 'RECORDED_LIVE'
+  && legOf('ai-reasoning', 'Eden AI catalog').state === 'KEY_STORED'
+  && legOf('ai-reasoning', 'Ollama').state === 'KEY_STORED'
+  && legOf('blockchain-rpc', 'Public RPC endpoints').state === 'RECORDED_LIVE'
+  && legOf('globe-geography', 'Cesium ion').state === 'KEY_STORED'
+  && legOf('cities-freeroam-drone', 'Cesium ion').state === 'KEY_STORED');
 check('dead/skip/gated named: Ready Player Me, AISStream, NewsAPI, Claude, OpenAI',
   legOf('avatars-expressions', 'Ready Player Me').state === 'DEAD_DO_NOT_GET'
   && legOf('maritime', 'AISStream').state === 'DEAD_DO_NOT_GET'
