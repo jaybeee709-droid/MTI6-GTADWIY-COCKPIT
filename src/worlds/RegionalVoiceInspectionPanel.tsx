@@ -51,7 +51,7 @@ export function RegionalVoiceInspectionPanel() {
   };
 
   return (
-    <section aria-label="GTADWIY regional voice and universal inspection" style={{ marginTop: 16, border: '1px solid #8B5CFF', borderRadius: 16, padding: 12 }}>
+    <section aria-label="Yahawah's World regional voice and universal inspection" style={{ marginTop: 16, border: '1px solid #8B5CFF', borderRadius: 16, padding: 12 }}>
       <h4>🗣️ Regional Voice &amp; Universal Inspection — {region.region} — GAME SIMULATION</h4>
       <p>{INSPECT_HONESTY}</p>
       <p>Modules: {INSPECT_MODULES.map(([id, n]) => `${id} ${n}`).join(' · ')}</p>

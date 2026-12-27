@@ -339,7 +339,7 @@ export const MASTER_API_DOMAINS: MasterDomain[] = [
     'NOT_CONNECTED',
     'Worker runtime is design/shadow until separately authorized; money OWNER_ONLY.'),
   D('game-world', 'Game world and character systems',
-    ['gtadwiy', 'bots', 'globe'], ['GTADWIY', 'Custom shops'],
+    ['gtadwiy', 'bots', 'globe'], ["Yahawah's World", 'Custom shops'],
     ['local render', 'HTTPS REST', 'WebSocket'],
     ['Cesium ion', 'Three.js (local)', 'Babylon.js', 'Godot',
      'Inworld', 'Convai', 'Blender pipeline'],

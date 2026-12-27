@@ -5,6 +5,7 @@
  * local only — a convenience gate after owner sign-in, not a
  * replacement for the owner lock. CAN_EXECUTE=false. */
 export const ENTRY_CAN_EXECUTE=false as const;
+export const YAHAWAH_NAME="Yahawah's World" as const;
 export const YAHAWAH_TITLE={main:"YAHAWAH'S WORLD",sub:'Hell and Heaven on Earth',
  mainStyle:'graffiti-blue',subStyle:'script-red'} as const;
 /* 6 tiles, each changes every 15s, staggered so never all at once;

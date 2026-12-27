@@ -116,7 +116,7 @@ export const SCREEN_SETTINGS: readonly ScreenSettingDef[] = [
   },
   {
     id: 'gtadwiy',
-    label: 'Game GTADWIY',
+    label: "Game — Yahawah's World",
     modes: ['Explore', 'Missions', 'Checkpoints', 'Free Roam'],
     defaultMode: 'Explore',
     toggles: [

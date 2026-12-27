@@ -78,7 +78,7 @@ export const GlobeXPanel: React.FC<{
       </p>
 
       <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Globe X slices">
-        {([['layers', '🌐 Layers'], ['command', '🎛 Command'], ['gtadwiy', '🎮 GTADWIY']] as [Slice, string][]).map(([id, label]) => (
+        {([['layers', '🌐 Layers'], ['command', '🎛 Command'], ["gtadwiy", "🎮 Yahawah's World"]] as [Slice, string][]).map(([id, label]) => (
           <button key={id} type="button" role="tab" aria-selected={slice === id}
             onClick={() => setSlice(id)} className={chip(slice === id)}>{label}</button>
         ))}
@@ -209,7 +209,7 @@ export const GlobeXPanel: React.FC<{
 
       {slice === 'gtadwiy' && (
         <div className="space-y-3">
-          <p className={body}>GTADWIY Free Roam / Story — SIMULATION, fictional only. No real vehicle, person, address or emergency service is touched.</p>
+          <p className={body}>Yahawah's World Free Roam / Story — SIMULATION, fictional only. No real vehicle, person, address or emergency service is touched.</p>
           {GLOBEX_GTADWIY_GUARDRAILS.map((g) => <p key={g} className={body}>· {g}</p>)}
           <div className="flex flex-wrap gap-1.5">
             {(['mode-free-roam', 'mode-story'] as const).map((m) => (

@@ -105,7 +105,7 @@ export function botCustomize(itemId: string, instruction: string): BotCustomPlan
 }
 
 export const SHOPS_TRUTH = {
-  fakeMoney: 'Fake money = GTADWIY game credits. Earned in game, spent in game, never convertible to real money.',
+  fakeMoney: "Fake money = Yahawah's World game credits. Earned in game, spent in game, never convertible to real money.",
   realMoney: 'Real purchases are GATED: nothing in these shops can charge real money. A real buy needs Daniel specific yes for that named thing.',
   brand: 'Brand-independent: style references only, no logos. Make your own brand name/colors/crest.',
   internet: 'Internet shop is in-game online ordering delivered wherever you are — not a real-world store.',

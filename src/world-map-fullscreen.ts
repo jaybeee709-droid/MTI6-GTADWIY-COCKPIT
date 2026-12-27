@@ -40,8 +40,8 @@ export const WORLD_MAP_VIEWS: WorldMapView[] = [
   { id: 'traffic', icon: '🚦', label: 'Traffic', blurb: 'Road traffic feed NOT_CONNECTED — nothing shown, nothing faked', state: 'NOT_CONNECTED' },
   { id: 'weather', icon: '🌦️', label: 'Weather', blurb: 'Weather layer over the map (query on your tap)', state: 'WIRED' },
   { id: 'live-activity', icon: '✈️', label: 'Live Activity', blurb: 'Aircraft, cameras and streams layers — verified feeds only', state: 'WIRED' },
-  { id: 'free-roam', icon: '🎮', label: 'Free-Roam', blurb: 'GTADWIY ground-level exploration', state: 'WIRED' },
-  { id: 'drone', icon: '🚁', label: 'Drone', blurb: 'GTADWIY virtual aerial exploration', state: 'WIRED' },
+  { id: 'free-roam', icon: '🎮', label: 'Free-Roam', blurb: "Yahawah's World ground-level exploration", state: 'WIRED' },
+  { id: 'drone', icon: '🚁', label: 'Drone', blurb: "Yahawah's World virtual aerial exploration", state: 'WIRED' },
 ];
 
 export type WorldMapLayerId =

@@ -105,7 +105,7 @@ export const GTADWIY_HONESTY = {
   art: 'CONCEPTUAL ART — stylized skyline, not photorealistic imagery',
   interiors: 'NOT_CONNECTED — no recorded interior data yet',
   presence: 'Panel presence only — no simulated avatars',
-  shopping: 'NOT_CONNECTED — no merchant links recorded; no purchasing in GTADWIY',
+  shopping: "NOT_CONNECTED — no merchant links recorded; no purchasing in Yahawah's World",
   checkpoints: 'Local-recorded saved state only — empty means empty',
 } as const;
 
@@ -123,7 +123,7 @@ export interface GtadwiyBuilding {
 
 export const GTADWIY_BUILDINGS: GtadwiyBuilding[] = [
   { id: 'corner-business', label: 'Small Business', tier: 'small-interior-panel', access: 'OPEN_PANEL', interior: 'NOT_CONNECTED', note: 'Small building: single interior panel when recorded data exists.' },
-  { id: 'retail-store', label: 'Retail Store', tier: 'small-interior-panel', access: 'OPEN_PANEL', interior: 'NOT_CONNECTED', note: 'Browse via real merchant links only when recorded; no purchasing in GTADWIY.' },
+  { id: 'retail-store', label: 'Retail Store', tier: 'small-interior-panel', access: 'OPEN_PANEL', interior: 'NOT_CONNECTED', note: "Browse via real merchant links only when recorded; no purchasing in Yahawah's World." },
   { id: 'star-tower', label: 'STAR Tower', tier: 'large-lobby-floors-departments', access: 'OPEN_PANEL', interior: 'NOT_CONNECTED', note: 'Large building: lobby, floors, departments when recorded.' },
   { id: 'owner-house', label: 'Owner House', tier: 'house-knowledge-space', access: 'PERMISSION_LIMITED', interior: 'NOT_CONNECTED', note: 'Personal knowledge space, permission-limited. Exterior only until recorded + permitted.' },
   { id: 'tribe-hq', label: 'Tribe Headquarters', tier: 'tribe-headquarters', access: 'PERMISSION_LIMITED', interior: 'NOT_CONNECTED', note: 'One HQ location per Tribe principal when recorded; panel presence today.' },

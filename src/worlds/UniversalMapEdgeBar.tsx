@@ -30,7 +30,7 @@ export const UniversalMapEdgeBar: React.FC<{ surface: MapSurfaceId }> = ({ surfa
     if (id === 'live') return ['🟢 LIVE verified current', '🟡 DELAYED provider-delayed', '🟠 STALE not current',
       '⚫ NOT_CONNECTED no source', '🔴 ERROR feed failure', 'Interpolation = ESTIMATED, never observed'];
     if (id === 'data') return [me?.note ?? '', 'NO_DATA stays NO_DATA — nothing invented'];
-    if (id === 'mode') return ['🗺️ Map', '🎮 Free-Roam (GTADWIY)', '🚁 Drone (virtual, never live footage)'];
+    if (id === 'mode') return ['🗺️ Map', "🎮 Free-Roam (Yahawah's World)", '🚁 Drone (virtual, never live footage)'];
     if (id === 'settings') return ['Appearance Studio: toggle size/color/edge', 'Prefs persist between sessions'];
     return ['⛶ EXPAND hides optional panels', 'Tap again to restore'];
   };

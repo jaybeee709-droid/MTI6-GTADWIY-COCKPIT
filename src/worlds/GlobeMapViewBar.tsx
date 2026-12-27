@@ -17,7 +17,7 @@ export function GlobeMapViewBar({ ctx }: { ctx: WorldGlobeCtx }) {
         <span className="flex items-center gap-1" role="group" aria-label="World Map mode">
           <span className="text-[#B8B8B8]">MODE</span>
           <button type="button" aria-pressed="true" style={{minHeight:56}} className="px-3 rounded border border-[#00B7FF] bg-[#00B7FF]/15 text-white font-bold">🗺 MAP</button>
-          <button type="button" aria-pressed="false" aria-label="Free Roam mode — enter GTADWIY" onClick={() => ctx.onSelectWorld?.('gtadwiy')} style={{minHeight:56}} className="px-3 rounded border border-[#8B5CFF]/70 text-white font-bold hover:bg-[#8B5CFF]/20">🎮 FREE ROAM</button>
+          <button type="button" aria-pressed="false" aria-label="Free Roam mode — enter Yahawah's World" onClick={() => ctx.onSelectWorld?.('gtadwiy')} style={{minHeight:56}} className="px-3 rounded border border-[#8B5CFF]/70 text-white font-bold hover:bg-[#8B5CFF]/20">🎮 FREE ROAM</button>
         </span>
         <span className="flex items-center gap-1">
           <span className="text-[#B8B8B8]">BASE</span>

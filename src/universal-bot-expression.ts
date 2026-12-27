@@ -369,7 +369,7 @@ export const SCREEN_API_CATALOG: readonly ScreenApiRow[] = [
   { screen: 'Mission Control / Operations / Live Work', families: ['task queues', 'telemetry seams', 'audit chain'], methods: ['local', 'SSE/WebSocket candidates'], truth: 'Shadow/observe until Daniel rules runtime/enforcement' },
   { screen: 'Accounts & Finance', families: ['read-only account seams', 'Stripe candidate'], methods: ['HTTPS'], truth: 'No payment execution; money OWNER_ONLY' },
   { screen: 'Settings / Appearance / Sound & Voice', families: ['device capability', 'voice profiles', 'quality profiles'], methods: ['local prefs'], truth: 'Appearance never changes canonical data, authority or execution' },
-  { screen: 'GTADWIY Free-Roam / Drone', families: ['Cesium Earth', 'weather sky', 'live planes', 'SIM ambient'], methods: ['HTTPS tiles', 'gateway', 'local SIM'], truth: 'SIM labelled simulated; virtual drone is not live footage' },
+  { screen: "Yahawah's World Free-Roam / Drone", families: ['Cesium Earth', 'weather sky', 'live planes', 'SIM ambient'], methods: ['HTTPS tiles', 'gateway', 'local SIM'], truth: 'SIM labelled simulated; virtual drone is not live footage' },
   { screen: 'Data Analytics / Cockpit Status', families: ['gateway status', 'probe registry', 'health records'], methods: ['gateway HTTPS', 'local'], truth: 'UNMEASURED is not 0; dated live is not current live' },
 ];
 

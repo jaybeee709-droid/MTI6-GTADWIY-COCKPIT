@@ -120,7 +120,7 @@ const LABELS: Record<string, string> = {
   'crypto-workspaces': 'Crypto Workspaces',
   'money-radar': 'Money Radar',
   'opportunity-dashboard': 'Opportunity Dashboard',
-  gtadwiy: 'GTADWIY',
+  gtadwiy: "Yahawah's World",
 };
 
 /* Primary focus per screen: content leads, setup leaves. */

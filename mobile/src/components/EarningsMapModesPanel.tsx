@@ -58,7 +58,7 @@ export default function EarningsMapModesPanel({ records = [] }: { records?: Earn
         Modes: {EARNINGS_SPECIAL_MODES.map((m) => `${m.label} ${m.state}`).join(' · ')}
       </Text>
       <Text style={shellStyles.caption}>
-        🎮 Free Roam lives on the World Map Engine section (web) → GTADWIY exploration layer.
+        🎮 Free Roam lives on the World Map Engine section (web) → Yahawah's World exploration layer.
         Same Earth, different lens; unavailable layers named, never filled.
       </Text>
     </View>

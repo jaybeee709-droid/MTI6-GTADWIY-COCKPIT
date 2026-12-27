@@ -15,8 +15,8 @@ export function GtadwiyMasterPanel(){
   r.onresult=(e:any)=>{const t=e.results[0][0].transcript;const c=parseMasterVoice(t);
    log(c?`🎤 “${t}” → ${c}`:`🎤 “${t}” — no command match`,c?{...st,menu:c==='backup'?'squad':c}:st)};r.start()};
  const spawn=(c:string)=>log(`✨ Spawned ${c} (game simulation)`,{...st,spawned:[...st.spawned,c].slice(-12)});
- return <section aria-label="GTADWIY master expansion" style={{marginTop:16,border:'1px solid #FFC94D',borderRadius:16,padding:16,background:'#0a0618',color:'#fff'}}>
-  <h4 style={{fontSize:20,fontWeight:900}}>👑 GTADWIY Master — Bot Command Center</h4>
+ return <section aria-label="Yahawah's World master expansion" style={{marginTop:16,border:'1px solid #FFC94D',borderRadius:16,padding:16,background:'#0a0618',color:'#fff'}}>
+  <h4 style={{fontSize:20,fontWeight:900}}>👑 Yahawah's World Master — Bot Command Center</h4>
   <p style={{fontSize:13,color:'#cbd5e1'}}>Living-world simulation on this device. Real calls/purchases/cameras stay separate, owner-tapped. No tracking people. CAN_EXECUTE=false.</p>
   <div style={row} role="tablist" aria-label="Bot Command Center menus">{COMMAND_MENUS.map(m=>
    <button key={m.id} role="tab" aria-selected={st.menu===m.id} style={st.menu===m.id?on:btn} onClick={()=>upd({...st,menu:m.id})}>{m.label}</button>)}

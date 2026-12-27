@@ -109,7 +109,7 @@ const CARDS: UniverseCard[] = [
   },
   {
     id: 'gtadwiy',
-    label: 'GTADWIY',
+    label: "Yahawah's World",
     icon: <Gamepad2 className="h-5 w-5" />,
     accent: '#FFB020',
     headline: 'FREE ROAM',

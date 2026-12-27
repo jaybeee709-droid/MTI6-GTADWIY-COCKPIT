@@ -141,7 +141,7 @@ export const WORLDS: WorldDef[] = [
   { id: 'stocks', label: 'Stocks World', tier: 'Standard', accent: '#F5C542', icon: <TrendingUp className="h-4 w-4" /> },
   { id: 'markets', label: 'Markets World', tier: 'Standard', accent: '#00CFFF', icon: <Globe className="h-4 w-4" /> },
   { id: 'earnings', label: 'Earnings World', tier: 'Standard', accent: '#C8CFD8', icon: <DollarSign className="h-4 w-4" /> },
-  { id: 'gtadwiy', label: 'GTADWIY', tier: 'Standard', accent: '#00B7FF', icon: <Gamepad2 className="h-4 w-4" /> },
+  { id: 'gtadwiy', label: "Yahawah's World", tier: 'Standard', accent: '#00B7FF', icon: <Gamepad2 className="h-4 w-4" /> },
   { id: 'bots', label: 'Bot Operations', tier: 'Advanced', accent: '#00B7FF', icon: <Bot className="h-4 w-4" /> },
   { id: 'wallet', label: 'Urban Wallet', tier: 'Standard', accent: '#00B7FF', icon: <Wallet className="h-4 w-4" /> },
   { id: 'opportunities', label: 'Opportunities', tier: 'Standard', accent: '#8B5CFF', icon: <Compass className="h-4 w-4" /> },
@@ -223,7 +223,7 @@ export const MENU_DESC: Record<WorldId, string> = {
   stocks: '16 exchanges · 19 work screens · legal data/brokerage · paper/prepare-only · tax center',
   markets: 'Stocks + crypto together · one globe/portfolio/arena/tax · stock derivatives catalog · paper/prepare-only',
   cameras: 'Your car/body/room cameras — safety alerts, playback, officer view; nothing auto-shared',
-  gtadwiy: 'GTADWIY Free Roam — businesses, floor plans conceptual, become any bot, minimap GPS',
+  gtadwiy: "Yahawah's World Free Roam — businesses, floor plans conceptual, become any bot, minimap GPS",
 };
 
 /* Logo drawer groups (owner Dec 25 19:13): all crypto together,

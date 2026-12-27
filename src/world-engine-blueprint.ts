@@ -466,7 +466,7 @@ export const BLUEPRINT_RULES = [
   'REAL PHOTOS ONLY: verified open sources (Wikimedia Commons per-file licenses, OSM ODbL, Overture, Mapillary/Panoramax, government open data) with source, permission, capture date and verification retained. No Google Street View scraping/bulk cache/derivative models. Load by viewed area; never download the whole planet.',
   'LOCATION OFF BY DEFAULT in every preset; only Daniel turns it on.',
   'LIVE FEEDS: public/authorized cameras only, source + timestamp shown, LIVE vs SNAPSHOT vs STALE labelled. No private cameras, no face recognition, no people tracking, no scraping.',
-  'FREE ROAM IS INDEPENDENT OF GTADWIY: a World Globe operating mode, not the game.',
+  "FREE ROAM IS INDEPENDENT OF YAHAWAH'S WORLD: a World Globe operating mode, not the game.",
   'EXECUTION DISABLED: this seed moves no money, calls no API, holds no secret.',
 ] as const;
 

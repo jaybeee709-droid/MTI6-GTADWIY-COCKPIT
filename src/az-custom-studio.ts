@@ -151,7 +151,7 @@ export function hexToHue(hex: string): number {
 
 export const AZ_TRUTH = {
   trademark: 'Name-brand looks are STYLE REFERENCES ONLY: generic descriptors, no logos, no brand names on items, no counterfeit marks, not affiliated with any brand.',
-  money: 'GTADWIY game credits only. No real purchase, no real money, financial execution DISABLED.',
+  money: "Yahawah's World game credits only. No real purchase, no real money, financial execution DISABLED.",
   dealer: 'Auto-body dealer = in-game shop in Free-Roam. Home = your garage/wardrobe at home in Free-Roam. Same customizer both places.',
   live: 'Catalog + customizer are local game content. Real vehicle/boat/aircraft positions stay with their live feeds, never faked here.',
   color: 'Any color on any part: full picker + hue slide + hex, same in map custom shops and at home. Custom part colors cost game credits each.',

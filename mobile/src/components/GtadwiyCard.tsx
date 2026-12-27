@@ -15,14 +15,14 @@ export default function GtadwiyCard() {
   const [started, setStarted] = useState(false);
   return (
     <View style={styles.card}>
-      <Text style={styles.kicker}>GTADWIY · FREE ROAM LAYER</Text>
-      <Text style={styles.logo} accessibilityRole="header">GTADWIY</Text>
+      <Text style={styles.kicker}>YAHAWAH'S WORLD · FREE ROAM LAYER</Text>
+      <Text style={styles.logo} accessibilityRole="header">YAHAWAH'S WORLD</Text>
       <Text style={styles.tagline}>Grand Theft AI: Do What Is Yours</Text>
-      <Text style={styles.note}>Conceptual shell — not photorealistic imagery. World Engine is the reality layer; GTADWIY roams on top.</Text>
+      <Text style={styles.note}>Conceptual shell — not photorealistic imagery. World Engine is the reality layer; Yahawah's World roams on top.</Text>
       {!started ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="GTADWIY START"
+          accessibilityLabel="Yahawah's World START"
           onPress={() => setStarted(true)}
           style={styles.startBtn}
         >

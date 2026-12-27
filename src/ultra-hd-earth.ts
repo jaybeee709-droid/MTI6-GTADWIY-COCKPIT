@@ -103,7 +103,7 @@ export const EARTH_SURFACES: { id: EarthSurface; label: string; note: string }[]
   { id: 'WORLD', label: '🌎 World Engine', note: 'Master geographical intelligence' },
   { id: 'EARNINGS', label: '💰 Earnings World', note: 'Same Earth, economic layers' },
   { id: 'CRYPTO', label: '💱 DEX and CEX World', note: 'Same Earth, DEX panels' },
-  { id: 'FREEROAM', label: '🎮 GTADWIY Free Roam', note: 'Become STAR at street level (game world)' },
+  { id: 'FREEROAM', label: "🎮 Yahawah's World Free Roam", note: 'Become STAR at street level (game world)' },
 ];
 export interface SharedEarth {
   modeId: string; quality: QualityProfile; surface: EarthSurface;

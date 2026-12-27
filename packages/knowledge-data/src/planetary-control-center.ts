@@ -27,7 +27,7 @@ export const PCC_WORLDS: PccWorld[] = [
   { id: 'crypto', label: 'Crypto', worldId: 'crypto', note: 'Planet Crypto' },
   { id: 'bots', label: 'Bots', worldId: 'bots', note: 'Bot Operations' },
   { id: 'knowledge', label: 'Knowledge', worldId: 'knowledge', note: 'Knowledge layer' },
-  { id: 'gtadwiy', label: 'GTADWIY', worldId: 'gtadwiy', note: 'Free-roam exploration layer over the World Engine' },
+  { id: 'gtadwiy', label: "Yahawah's World", worldId: 'gtadwiy', note: 'Free-roam exploration layer over the World Engine' },
   { id: 'security', label: 'Security', worldId: 'security', note: 'Security World — 7 Angels' },
   { id: 'settings', label: 'Settings', worldId: 'settings', note: 'Settings World' },
 ];

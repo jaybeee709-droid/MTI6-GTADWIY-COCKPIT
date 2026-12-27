@@ -147,7 +147,7 @@ export default function RootNavigator() {
           options={{ title: 'Accounts & Finance' }}
         />
         <Stack.Screen name="Security" component={SecurityScreen} options={{ title: 'Security' }} />
-        <Stack.Screen name="Gtadwiy" component={GtadwiyScreen} options={{ title: 'GTADWIY' }} />
+        <Stack.Screen name="Gtadwiy" component={GtadwiyScreen} options={{ title: "Yahawah's World" }} />
         <Stack.Screen name="Knowledge" component={KnowledgeScreen} options={{ title: 'Knowledge' }} />
         <Stack.Screen
           name="UrbanWallet"

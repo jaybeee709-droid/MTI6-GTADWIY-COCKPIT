@@ -23,7 +23,7 @@ export function LivingTownPanel() {
     setS((p) => ({ ...p, ...patch, log: [line, ...p.log].slice(0, 12) }));
 
   return (
-    <section aria-label="GTADWIY living world town simulation" style={{ marginTop: 16, border: '1px solid #32D74B', borderRadius: 16, padding: 12 }}>
+    <section aria-label="Yahawah's World living town simulation" style={{ marginTop: 16, border: '1px solid #32D74B', borderRadius: 16, padding: 12 }}>
       <h4>🌍 {town.name}{s.inside ? ' (inside)' : ''} — GAME</h4>
       <p>{LIVING_HONESTY}</p>
       <div>

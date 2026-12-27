@@ -8,6 +8,8 @@ import { RoamMiniMap } from './RoamMiniMap';
 import { MapQualitySelector } from './MapQualitySelector';
 const LandscapePrefsPanel = lazy(() => import('../components/LandscapeTiles').then((m) => ({ default: m.LandscapePrefsPanel })));
 const TalkingBotsPanel = lazy(() => import('./TalkingBotsPanel'));
+const FreeRoamTalkPanel = lazy(() => import('./FreeRoamTalkPanel'));
+const StoryTimePanel = lazy(() => import('./StoryTimePanel'));
 const MessengerPanel = lazy(() => import('./MessengerPanel'));
 const DroneFloorPanel = lazy(() => import('./DroneFloorPanel'));
 const EnterableBuildingPanel = lazy(() => import('./EnterableBuildingPanel').then((m) => ({ default: m.EnterableBuildingPanel })));
@@ -57,7 +59,7 @@ import {
 // command, violet STAR/AI, gold value, amber caution, green verified
 // only (none here), red verified alerts only (none here).
 
-type Stage = 'launch' | 'menu' | 'roam' | 'checkpoints' | 'settings';
+type Stage = 'launch' | 'menu' | 'story' | 'roam' | 'checkpoints' | 'settings';
 
 const storage = (): Storage | null => {
   try {
@@ -151,17 +153,17 @@ export function GtadwiyWorld({ onExit, onNavigate }: { onExit: () => void; onNav
     <div className="relative overflow-hidden rounded-2xl border border-cyan-500/30 bg-[#000814] text-white">
       <ConceptualSkyline />
       <div className="relative z-10 mx-auto flex max-w-3xl flex-col items-center px-4 py-10 text-center">
-        <p className="text-[11px] font-bold tracking-[0.3em] text-cyan-300">GTADWIY · FREE ROAM LAYER</p>
+        <p className="text-[11px] font-bold tracking-[0.3em] text-cyan-300">YAHAWAH'S WORLD · FREE ROAM</p>
         <h2
           className="mt-2 text-5xl font-black tracking-wider text-white sm:text-6xl"
           style={{ textShadow: '0 0 24px rgba(0,183,255,0.9), 0 0 64px rgba(139,92,255,0.6)' }}
         >
-          GTADWIY
+          YAHAWAH'S WORLD
         </h2>
-        <p className="mt-1 text-sm font-semibold tracking-widest text-[#FFC94D]">Grand Theft AI: Do What Is Yours</p>
+        <p className="mt-1 text-sm font-semibold tracking-widest text-[#FFC94D]">Hell and Heaven on Earth</p>
         <p className="mt-2 text-[11px] text-slate-300">{GTADWIY_HONESTY.art}</p>
         <p className="mt-3 max-w-md text-xs leading-relaxed text-slate-300">
-          World Engine = reality layer. GTADWIY = free roam on top: real places,
+          World Engine = reality layer. Yahawah's World = free roam on top: real places,
           checkpoints, STAR + Tribe bot labels. Unrecorded things stay NOT_CONNECTED.
         </p>
 
@@ -180,7 +182,18 @@ export function GtadwiyWorld({ onExit, onNavigate }: { onExit: () => void; onNav
                 {item === 'CONTINUE' && latest ? <span className="text-[11px] font-normal text-cyan-300">({latest.label})</span> : null}
               </button>
             ))}
+            <button type="button" onClick={() => { setNotice(''); setStage('story'); }} className={btn}>
+              📖 STORY TIME
+            </button>
             {notice && <p role="status" className="pt-1 text-xs text-amber-300">{notice}</p>}
+          </div>
+        )}
+
+        {stage === 'story' && (
+          <div className="mt-6 w-full max-w-2xl">
+            <Suspense fallback={<div>📖 Story Time loading…</div>}>
+              <StoryTimePanel onFreeRoam={(note) => { setNotice(note); goRoam(place); }} />
+            </Suspense>
           </div>
         )}
 
@@ -211,7 +224,7 @@ export function GtadwiyWorld({ onExit, onNavigate }: { onExit: () => void; onNav
         {stage === 'settings' && (
           <div className="mt-6 w-full max-w-3xl rounded-xl border border-slate-600/60 bg-black/60 p-4 text-left text-sm text-slate-200">
             <h3 className="font-bold tracking-widest text-cyan-200">SETTINGS</h3>
-            <p className="mt-2 text-xs text-slate-400">Shell settings only. World data comes from the World Engine; GTADWIY adds no separate data.</p>
+            <p className="mt-2 text-xs text-slate-400">Shell settings only. World data comes from the World Engine; Yahawah's World adds no separate data.</p>
             {/* Photo setup on the game menu too (owner Dec 26):
                 same six landscape sections as entry/Settings. */}
             <div className="mt-4 text-white"><Suspense fallback={<div>🖼️ Landscape setup loading…</div>}><LandscapePrefsPanel /></Suspense></div>
@@ -221,7 +234,7 @@ export function GtadwiyWorld({ onExit, onNavigate }: { onExit: () => void; onNav
               onClick={() => {
                 clearCheckpoints(storage());
                 setCheckpoints([]);
-                setNotice('Local GTADWIY checkpoints cleared.');
+                setNotice('Local checkpoints cleared.');
               }}
             >
               Clear local checkpoints
@@ -259,6 +272,7 @@ export function GtadwiyWorld({ onExit, onNavigate }: { onExit: () => void; onNav
             </div>
             {notice && <p role="status" className="mt-2 text-xs text-amber-300">{notice}</p>}
 
+            <div className="mt-4"><Suspense fallback={<div>🚶 Free-Roam talk loading…</div>}><FreeRoamTalkPanel place={place.label} /></Suspense></div>
             <div className="mt-4"><Suspense fallback={<div>🗣️ Talking bots loading…</div>}><TalkingBotsPanel context="FREE ROAM" /><MessengerPanel context="FREE ROAM" /></Suspense></div>
             <div className="mt-4"><FreeRoamDepthPanel /></div>
             <div className="mt-4"><CameraProximityPopups /></div>
@@ -444,7 +458,7 @@ export function GtadwiyWorld({ onExit, onNavigate }: { onExit: () => void; onNav
 
               <section className="rounded-xl border border-slate-600/60 bg-black/60 p-4 sm:col-span-2">
                 <h4 className="flex items-center gap-2 text-sm font-bold text-[#FFC94D]"><ShoppingBag className="h-4 w-4" /> Global shopping</h4>
-                <p className="mt-2 text-xs text-slate-300">{GTADWIY_HONESTY.shopping}. When real merchant links are recorded, they open externally — GTADWIY never executes a purchase.</p>
+                <p className="mt-2 text-xs text-slate-300">{GTADWIY_HONESTY.shopping}. When real merchant links are recorded, they open externally — Yahawah's World never executes a purchase.</p>
               </section>
             </div>
 

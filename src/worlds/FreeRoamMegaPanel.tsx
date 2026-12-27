@@ -26,7 +26,7 @@ export function FreeRoamMegaPanel(){
   <button style={st.slowmo?on:btn} aria-pressed={st.slowmo} onClick={()=>upd({...st,slowmo:!st.slowmo})}>⏱ Bullet time {st.slowmo?'ON — slow motion':'OFF'}</button>
   <button style={btn} onClick={voice}>🎤 Voice command squad</button></div>
   {phone&&<div style={{marginTop:12,border:'2px solid #00B7FF',borderRadius:24,padding:14,background:'#000',maxWidth:420}}>
-   <b>📱 MTI6 Phone</b><div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:8,margin:'10px 0'}}>{['📞 Calls','💬 Messages','📷 Camera','🗺 Maps','🎵 Music','🏦 Bank','🛍 Shop','⚙️ Settings','🌐 Browser','📈 DEX','💰 Earnings','🤖 Bots'].map(a=><button key={a} style={{...btn,padding:6,fontSize:12}} onClick={()=>log(`📱 App: ${a}`)}>{a}</button>)}</div><p style={{fontSize:13}}>Call a bot — they join you in Free Roam / World Engine / GTADWIY:</p>
+   <b>📱 MTI6 Phone</b><div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:8,margin:'10px 0'}}>{['📞 Calls','💬 Messages','📷 Camera','🗺 Maps','🎵 Music','🏦 Bank','🛍 Shop','⚙️ Settings','🌐 Browser','📈 DEX','💰 Earnings','🤖 Bots'].map(a=><button key={a} style={{...btn,padding:6,fontSize:12}} onClick={()=>log(`📱 App: ${a}`)}>{a}</button>)}</div><p style={{fontSize:13}}>Call a bot — they join you in Free Roam / World Engine / Yahawah's World:</p>
    <div style={{display:'flex',flexWrap:'wrap',gap:6}}>{FREEROAM_CHARACTERS.map(c=><button key={c} style={st.squad.includes(c)?on:btn}
     onClick={()=>{const squad=st.squad.includes(c)?st.squad.filter(x=>x!==c):[...st.squad,c];log(`📞 ${c} ${st.squad.includes(c)?'left':'joined you in Free Roam'}`,{...st,squad})}}>📞 {c}</button>)}</div>
    <p style={{fontSize:13,marginTop:10}}>Real-world call: type number, tap call yourself.</p>

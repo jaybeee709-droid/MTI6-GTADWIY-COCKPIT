@@ -367,7 +367,7 @@ export const AVATAR_REALISTIC_PROVIDERS: readonly AvatarProviderRow[] = [
     licence: 'Unreal EULA; no AI-training use of characters/curves.',
     latency: 'Offline authoring in Unreal; runtime is a game engine, not our web app.',
     phoneFit: 'Poor: photoreal MetaHuman assets are heavy; not a Galaxy A14 web runtime.',
-    note: 'Most photoreal model source, wrong delivery vehicle for a phone-first PWA today. Revisit if/when a desktop + GTADWIY game build exists; exported/decimated meshes only.',
+    note: "Most photoreal model source, wrong delivery vehicle for a phone-first PWA today. Revisit if/when a desktop + Yahawah's World game build exists; exported/decimated meshes only.",
   },
   {
     id: 'character-creator',

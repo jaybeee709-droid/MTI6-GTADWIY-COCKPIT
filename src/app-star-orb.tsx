@@ -8,6 +8,8 @@ import { StarBrowserSurface } from './app-star-browser';
 import { isVerifiedActiveAlert, loadAngelStore } from './angel-security';
 import { loadOrbLayout, miniOrbItems, miniOrbPositions, nextOrbLayout, saveOrbLayout, ORB_LAYOUTS, type MiniOrbItem, type OrbLayout } from './orb-mini-orbs';
 import type { WorldId } from './app-types';
+import { listenOnce, type ListenHandle } from './listen-once';
+import { speakAs } from './voice-profiles';
 
 export function StarOrb({ app }: { app: AppState }) {
   const starAvatar = useStarAvatar();
@@ -48,12 +50,54 @@ export function StarOrb({ app }: { app: AppState }) {
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [miniOpen]);
+  // STAR button talk (owner Dec 26): hit Talk, just talk, STAR
+  // responds out loud. Mic opens only from Daniel's tap.
+  const [starListening, setStarListening] = useState(false);
+  const [voiceNote, setVoiceNote] = useState('');
+  const listenHandle = useRef<ListenHandle | null>(null);
+  const speakNextReply = useRef(false);
+  const spokenCount = useRef(0);
+  useEffect(() => {
+    if (!speakNextReply.current) return;
+    const last = [...starThread].reverse().find((m) => m.role === 'assistant');
+    if (last && starThread.length > spokenCount.current) {
+      speakNextReply.current = false;
+      spokenCount.current = starThread.length;
+      speakAs('STAR', last.content.slice(0, 600));
+    }
+  }, [starThread]);
+  const talkToStar = () => {
+    setStarOrbOpen(true);
+    if (starListening) { listenHandle.current?.stop(); setStarListening(false); return; }
+    setVoiceNote('🎤 Listening… just talk, STAR responds.');
+    setStarListening(true);
+    listenHandle.current = listenOnce({
+      onInterim: (t) => setStarInput(t),
+      onFinal: (t) => {
+        setStarListening(false);
+        if (!t) { setVoiceNote('Did not catch that — tap 🎤 and try again.'); return; }
+        setStarInput(t);
+        speakNextReply.current = true;
+        spokenCount.current = starThread.length;
+        setVoiceNote('');
+        sendStar(t);
+      },
+      onError: (e) => {
+        setStarListening(false);
+        setVoiceNote(e === 'DENIED' ? 'Mic blocked — allow the mic, or type.'
+          : e === 'UNSUPPORTED' ? 'No mic listening here — type to STAR.'
+          : 'Did not catch that — tap 🎤 and try again.');
+      },
+    });
+    if (!listenHandle.current) setStarListening(false);
+  };
   const miniItems = miniOrbItems({ activeWorld, alertState: urgent ? 'ACTIVE' : confirmed ? 'CONFIRMED' : 'NONE', starBusy, starOpen: starOrbOpen });
   const miniPos = miniOrbPositions(orbLayout, miniItems.length);
   const runMini = (item: MiniOrbItem) => {
     setMiniOpen(false);
     if (item.id === 'collapse') return;
     if (item.id === 'chat') { setStarOrbOpen((v) => !v); return; }
+    if (item.id === 'voice') { talkToStar(); return; }
     if (item.world) { setActiveWorld(item.world as WorldId); return; }
     if (item.prompt) { setStarOrbOpen(true); sendStar(item.prompt); }
   };
@@ -195,6 +239,14 @@ export function StarOrb({ app }: { app: AppState }) {
                 className="min-h-[44px] min-w-0 flex-1 rounded-lg border border-[#8B5CFF]/40 bg-[#050505] px-2.5 text-xs text-white outline-none placeholder:text-[#B8B8B8]/70 focus:border-[#8B5CFF]"
               />
               <button
+                type="button"
+                onClick={talkToStar}
+                aria-label="Talk to STAR — mic"
+                className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg bg-[#00B7FF] text-base text-[#04121f] transition hover:opacity-90"
+              >
+                {starListening ? '🔴' : '🎤'}
+              </button>
+              <button
                 type="submit"
                 disabled={starBusy || starInput.trim().length === 0}
                 aria-label="Send to STAR"
@@ -203,6 +255,7 @@ export function StarOrb({ app }: { app: AppState }) {
                 <Send className="h-4 w-4" />
               </button>
             </form>
+            {voiceNote && <p aria-live="polite" className="mt-2 text-[11px] text-[#00B7FF]">{voiceNote}</p>}
           </div>
         )}
 

@@ -38,8 +38,8 @@ export const MAP_DISPLAY_MODES: MapDisplayMode[] = [
   { id: 'ultra-3d', icon: '💠', label: 'Ultra 3D', axis: 'DETAIL', seam: 'Quality ladder ULTRA_3D → ULTRA HD photoreal', state: 'KEY_STORED', note: 'Highest available 3D detail and effects' },
   { id: 'ultra-8k', icon: '👑', label: '8K Ultra', axis: 'RESOLUTION', seam: 'Quality ladder ULTRA_8K → CINEMATIC 8K', state: 'KEY_STORED', note: '8K target on supported hardware only; source detail is the limit' },
   { id: 'photorealistic', icon: '🌅', label: 'Photorealistic', axis: 'PRESENTATION', seam: 'Google photoreal mesh + local sky/sun/water', state: 'KEY_STORED', note: 'Realistic lighting, textures, water, atmosphere' },
-  { id: 'drone', icon: '🚁', label: 'Drone', axis: 'CAMERA', seam: 'GTADWIY virtual drone camera', state: 'WIRED', note: 'Virtual aerial exploration — never live drone footage' },
-  { id: 'free-roam', icon: '🚶', label: 'Free-Roam', axis: 'CAMERA', seam: 'GTADWIY ground-level + Cesium Earth', state: 'WIRED', note: 'Ground-level interactive exploration' },
+  { id: 'drone', icon: '🚁', label: 'Drone', axis: 'CAMERA', seam: "Yahawah's World virtual drone camera", state: 'WIRED', note: 'Virtual aerial exploration — never live drone footage' },
+  { id: 'free-roam', icon: '🚶', label: 'Free-Roam', axis: 'CAMERA', seam: "Yahawah's World ground-level + Cesium Earth", state: 'WIRED', note: 'Ground-level interactive exploration' },
   { id: 'command', icon: '🔵', label: 'Command', axis: 'PRESENTATION', seam: 'Electric-blue intelligence styling (local)', state: 'WIRED', note: 'Local style; geography unchanged' },
 ];
 

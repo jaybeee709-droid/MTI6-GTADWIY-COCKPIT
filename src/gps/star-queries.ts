@@ -117,7 +117,7 @@ export function answerGpsQuery(raw: string): string | null {
   if (/mission/i.test(q)) {
     return (
       `${FROM_RECORDS}missions are not built yet — the Mission entity is WF-2, which is unapproved, ` +
-      `and GPS Phase 1 explicitly defers territory coverage, achievements and game missions (the GTADWIY game layer is a later phase). ` +
+      `and GPS Phase 1 explicitly defers territory coverage, achievements and game missions (the Yahawah's World game layer is a later phase). ` +
       `I cannot show, create or track missions. What Phase 1 does have: the GPS foundation (position UNKNOWN, no live GPS), the five overlay layers over records that actually carry a location — none do yet — and read-only distance queries over those records.`
     );
   }

@@ -96,7 +96,7 @@ check('slices integrity violations empty', slices.globeXSlicesViolations().lengt
   slices.globeXSlicesViolations().join(','));
 check('main selector eight entries in Daniel order',
   slices.GLOBEX_MAIN_SELECTOR.map((e) => e.label).join(',') ===
-  'World Globe,Crypto,Earnings,Bots,Encyclopedia,Accounts,Operations,GTADWIY' &&
+  "World Globe,Crypto,Earnings,Bots,Encyclopedia,Accounts,Operations,Yahawah's World" &&
   slices.GLOBEX_MAIN_SELECTOR.at(-1).world === null);
 check('layer rows: 12 toggleable, UNKNOWN counts, crypto never pins', (() => {
   const rows = slices.layerRows(slices.defaultLayerToggles(), {});

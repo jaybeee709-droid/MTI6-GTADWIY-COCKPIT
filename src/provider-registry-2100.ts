@@ -81,7 +81,7 @@ const LANE_BY_CATEGORY: Record<string, string> = {
   'Mission Control and Automation': 'Bots',
   'Databases and Storage': 'Guardian',
   'Device, Wireless and Future Robotics': 'Bots',
-  'GTADWIY Free-Roam and Drone': 'GTADWIY Game',
+  "Yahawah's World Free-Roam and Drone": "Yahawah's World Game",
   'Universal Connection Infrastructure': 'Guardian',
 };
 

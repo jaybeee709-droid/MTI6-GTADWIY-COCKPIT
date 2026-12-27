@@ -157,7 +157,7 @@ export const SCREEN_FUNCTIONS: ScreenFunction[] = ([
   ['globe','World Map','Globe, zoom, landmarks','Keyless feeds','MIXED'],
   ['crypto','DEX and CEX World','DEX58, paper, strategy','DEX/RPC keyless','LIVE_KEYLESS'],
   ['earnings','Earnings World','Earning queue, ledger','Owner accounts only','OWNER_GATED'],
-  ['gtadwiy','GTADWIY','Free roam, combat, town','Game sim; weather labelled','LOCAL_FUNCTION'],
+  ["gtadwiy","Yahawah's World",'Free roam, combat, town','Game sim; weather labelled','LOCAL_FUNCTION'],
   ['bots','Bot Operations','Roster 20, missions','Local; cloud NOT_CONNECTED','LOCAL_FUNCTION'],
   ['wallet','Urban Wallet','Watch-only wallet','RPC heads; owner gate','OWNER_GATED'],
   ['opportunities','Opportunities','Discovery queues','Keyless feeds','MIXED'],

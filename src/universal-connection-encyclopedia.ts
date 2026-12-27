@@ -3,7 +3,7 @@ export const UNIVERSAL_HIERARCHY = ['CATEGORY','SUBCATEGORY','CAPABILITY','PROVI
 export const UNIVERSAL_ENVIRONMENTS = [
  {id:'REAL',label:'Real platform',detail:'STAR/bots/servers'},
  {id:'DATA',label:'Real-world data',detail:'geo/weather/transport'},
- {id:'SIM',label:'GTADWIY simulation',detail:'Fictional pedestrians, moves, gauges, dialogue, missions'},
+ {id:'SIM',label:"Yahawah's World simulation",detail:'Fictional pedestrians, moves, gauges, dialogue, missions'},
 ] as const;
 export type UniversalType='API'|'WIRELESS'|'SOCKET'|'RPC'|'FEED'|'DATASET'|'LIBRARY'|'SERVER'|'PROTOCOL'|'DEVICE';
 export type UniversalAccess='F'|'R'|'P'|'O'|'D';

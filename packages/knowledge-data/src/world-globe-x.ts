@@ -124,8 +124,8 @@ export const GLOBEX_MODES: GlobeXMode[] = [
   { id: 'mode-command', label: 'Command Mode', purpose: '"What\'s here?" — STAR answers from recorded state and prepares next actions', state: 'PLANNED', evidence: 'STAR is he/him; commands never execute finances or move money.' },
   { id: 'mode-relationship', label: 'Relationship View', purpose: 'See how a place, business, bot, asset and opportunity connect as a chain', state: 'PLANNED', evidence: 'Edges exist only from recorded relationships with provenance.' },
   { id: 'mode-live', label: 'Live', purpose: 'Connected providers stream real change onto the Globe', state: 'NOT_CONNECTED', evidence: 'LIVE only per connected, measured provider; otherwise NOT_CONNECTED, never simulated-as-live.' },
-  { id: 'mode-free-roam', label: 'GTADWIY Free Roam', purpose: 'Roam the living world freely with companions, spawn points and checkpoints', state: 'SIMULATION', evidence: 'Gamified presentation over recorded state; labelled SIMULATION where invented for play.' },
-  { id: 'mode-story', label: 'GTADWIY Story', purpose: 'Guided missions/chapters through the world, progress from real activity only', state: 'SIMULATION', evidence: 'No fake XP, rewards or progression; story beats never invent earnings.' },
+  { id: 'mode-free-roam', label: "Yahawah's World Free Roam", purpose: 'Roam the living world freely with companions, spawn points and checkpoints', state: 'SIMULATION', evidence: 'Gamified presentation over recorded state; labelled SIMULATION where invented for play.' },
+  { id: 'mode-story', label: "Yahawah's World Story", purpose: 'Guided missions/chapters through the world, progress from real activity only', state: 'SIMULATION', evidence: 'No fake XP, rewards or progression; story beats never invent earnings.' },
   { id: 'mode-time-travel', label: 'Time Travel', purpose: 'Scrub recorded history of a place/layer backwards and forwards', state: 'PLANNED', evidence: 'Only recorded history replays; gaps read NO_DATA, forecasts read ESTIMATED.' },
   { id: 'mode-cinematic', label: 'Cinematic', purpose: 'Camera journeys: rotate, tilt to water level, circle the land', state: 'PLANNED', evidence: 'Presentation only; camera motion never implies live data.' },
 ];
@@ -315,8 +315,8 @@ export const GLOBEX_ENGINE_TREE: GlobeXEngineNode[] = [
   { id: 'engine-earnings', label: 'Earnings Engine', parent: 'engine-digital-twin', layer: 'earnings', state: 'PLANNED', note: 'Earning places where they reside; D4 pin rules.' },
   { id: 'engine-opportunity', label: 'Opportunity Engine', parent: 'engine-digital-twin', layer: 'earnings', state: 'PLANNED', note: 'Pipeline DISCOVERED → PREPARED, never EXECUTED.' },
   { id: 'engine-real-estate', label: 'Real Estate Engine', parent: 'engine-digital-twin', layer: 'real-estate', state: 'PLANNED', note: 'Recorded properties/opportunities with provenance.' },
-  { id: 'engine-free-roam', label: 'Free Roam Engine', parent: 'engine-digital-twin', layer: null, state: 'SIMULATION', note: 'GTADWIY Free Roam presentation; labelled SIMULATION.' },
-  { id: 'engine-story', label: 'Story Engine', parent: 'engine-digital-twin', layer: null, state: 'SIMULATION', note: 'GTADWIY Story chapters; progress from real activity only.' },
+  { id: 'engine-free-roam', label: 'Free Roam Engine', parent: 'engine-digital-twin', layer: null, state: 'SIMULATION', note: "Yahawah's World Free Roam presentation; labelled SIMULATION." },
+  { id: 'engine-story', label: 'Story Engine', parent: 'engine-digital-twin', layer: null, state: 'SIMULATION', note: "Yahawah's World Story chapters; progress from real activity only." },
 ];
 
 // ------------------------------------------------------- integrity

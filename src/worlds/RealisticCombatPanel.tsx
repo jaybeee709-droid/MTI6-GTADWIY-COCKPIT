@@ -20,7 +20,7 @@ export function RealisticCombatPanel() {
   const set = (patch: Partial<CombatSettings>) => setS((p) => ({ ...p, ...patch }));
 
   return (
-    <section aria-label="GTADWIY realistic combat engine game" style={{ marginTop: 16, border: '1px solid #FFB020', borderRadius: 16, padding: 12, position: 'relative' }}>
+    <section aria-label="Yahawah's World realistic combat engine game" style={{ marginTop: 16, border: '1px solid #FFB020', borderRadius: 16, padding: 12, position: 'relative' }}>
       {/* Satellite minimap preview, top-right, circular (game simulation) */}
       <div aria-label="Satellite minimap preview game simulation" style={{ position: 'absolute', top: 8, right: 8, width: 104, height: 104, borderRadius: '50%', border: '3px solid #00B7FF', background: 'radial-gradient(circle at 40% 35%, #14532d, #052e16 60%, #02120a)', overflow: 'hidden' }}>
         <span style={{ position: 'absolute', top: 2, left: '46%', color: '#fff', fontWeight: 900 }}>N</span>
@@ -29,7 +29,7 @@ export function RealisticCombatPanel() {
         <span title="In-game shop" style={{ position: 'absolute', left: '26%', top: '30%', width: 8, height: 8, borderRadius: 2, background: '#D9A441' }} />
         <span title="Mission" style={{ position: 'absolute', left: '72%', top: '24%', width: 8, height: 8, borderRadius: 2, background: '#FFB020' }} />
       </div>
-      <h4>🥊 GTADWIY Realistic Combat &amp; Cinematic Action Engine — GAME ONLY</h4>
+      <h4>🥊 Yahawah's World Realistic Combat &amp; Cinematic Action Engine — GAME ONLY</h4>
       <p style={{ maxWidth: 'calc(100% - 120px)' }}>{COMBAT_HONESTY}</p>
       <p><strong>Removed:</strong> {REMOVED_SUPERNATURAL.map(([r, g]) => `${r} → ${g}`).join(' · ')}</p>
       <div>{CHARACTERS.map((c) => (

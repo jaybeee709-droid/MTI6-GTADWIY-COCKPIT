@@ -33,7 +33,7 @@ export const MAP_SURFACES: MapSurface[] = [
     renderer: 'Earnings flat map (88dvh, edge-to-edge) + Cesium Earth',
     layers: ['Recorded opportunities (D4 pins only)', 'Earnings heatmap (verified sources only)',
       'Businesses', 'Cameras', 'Weather'],
-    note: 'Real earnings ≠ GTADWIY game earnings; amounts keep correct currency; NO_DATA stays NO_DATA.' },
+    note: "Real earnings ≠ Yahawah's World game earnings; amounts keep correct currency; NO_DATA stays NO_DATA." },
 ];
 
 export const SHARED_EDGE_TOGGLES = [

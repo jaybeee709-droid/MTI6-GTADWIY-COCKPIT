@@ -123,7 +123,7 @@ const ROUTES = [
   ['Crypto Workspaces', 'Crypto Workspaces — All 58'],
   ['Money Radar', 'MONEY RADAR'],
   ['Opportunity Dashboard', 'OPPORTUNITY DASHBOARD'],
-  ['GTADWIY', 'Grand Theft AI: Do What Is Yours'],
+  ["Yahawah's World", 'Hell and Heaven on Earth'],
   ['📹 Live Feed / Cameras', 'Live Feed / Cameras — Safety'],
   ['Stocks World', 'STOCKS WORLD GLOBE'],
   ['Markets World', 'MARKETS WORLD — STOCKS + CRYPTO TOGETHER'],

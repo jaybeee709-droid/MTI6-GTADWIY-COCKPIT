@@ -37,7 +37,7 @@ export const GLOBEX_MAIN_SELECTOR: GlobeXMainSelectorEntry[] = [
   { id: 'main-encyclopedia', label: 'Encyclopedia', world: 'encyclopedia', state: 'PLANNED', note: 'Canonical-60 backbone, expandable beneath; imported ≠ verified.' },
   { id: 'main-accounts', label: 'Accounts', world: 'accounts-finance', state: 'PLANNED', note: 'Owner accounts; secrets never shown, balances UNKNOWN without a source.' },
   { id: 'main-operations', label: 'Operations', world: 'operations', state: 'PLANNED', note: 'Recorded operations state; execution DISABLED.' },
-  { id: 'main-gtadwiy', label: 'GTADWIY', world: null, state: 'SIMULATION', note: 'Free Roam / Story on the Globe — labelled SIMULATION, fictional only.' },
+  { id: 'main-gtadwiy', label: "Yahawah's World", world: null, state: 'SIMULATION', note: 'Free Roam / Story on the Globe — labelled SIMULATION, fictional only.' },
 ];
 
 // ------------------------------------------------------- slice 1: layers
@@ -358,7 +358,7 @@ export function gtadwiyModeLines(session: GlobeXSession): string[] {
 export function globeXSlicesViolations(): string[] {
   const v: string[] = [];
   if (GLOBEX_MAIN_SELECTOR.map((e) => e.label).join(',') !==
-    'World Globe,Crypto,Earnings,Bots,Encyclopedia,Accounts,Operations,GTADWIY') v.push('main-selector');
+    "World Globe,Crypto,Earnings,Bots,Encyclopedia,Accounts,Operations,Yahawah's World") v.push('main-selector');
   if (GLOBEX_VEHICLES.length !== 7 || GLOBEX_VEHICLES.some((x) => x.state !== 'SIMULATION')) v.push('vehicles');
   if (GLOBEX_CHECKPOINT_PLACES.length !== 5) v.push('checkpoint-places');
   if (GLOBEX_CITY_SYSTEMS.some((s) => s.state === 'LIVE')) v.push('city-live');

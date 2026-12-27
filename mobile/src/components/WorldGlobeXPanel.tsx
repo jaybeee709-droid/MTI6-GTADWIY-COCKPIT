@@ -150,7 +150,7 @@ export default function WorldGlobeXPanel() {
         ).join(' · ')}
       </Text>
 
-      <Text style={styles.subhead}>GTADWIY Free Roam / Story</Text>
+      <Text style={styles.subhead}>Yahawah's World Free Roam / Story</Text>
       <Text style={styles.caption}>
         Spawn: {GLOBEX_SPAWN_KINDS.map((s) => `${s.label} (${s.state})`).join(' · ')}
       </Text>
@@ -189,7 +189,7 @@ export default function WorldGlobeXPanel() {
           .map((s) => `${s.step}: ${s.state}`).join(' → ')}
         {' '}— provenance-gated, UNKNOWN where unrecorded.
       </Text>
-      <Text style={styles.subhead}>GTADWIY vehicles + checkpoints (SIMULATION)</Text>
+      <Text style={styles.subhead}>Yahawah's World vehicles + checkpoints (SIMULATION)</Text>
       <Text style={styles.caption}>
         Spawn: {GLOBEX_VEHICLES.map((v) => v.label).join(' · ')} — fictional only.
       </Text>

@@ -322,10 +322,10 @@ export const INVENTORY_AZ_A_M: readonly InventoryAzBox[] = [
     'DESIGN_ONLY',
   ),
   box(
-    'G', 'Globe, World Map and GTADWIY World',
+    "G", "Globe, World Map and Yahawah's World",
     [
       'World Map home experience (route id globe) with layers, markers, and view modes',
-      'GTADWIY game-world design records: districts, free-roam, town, and media layers',
+      "Yahawah's World game-world design records: districts, free-roam, town, and media layers",
       'Geo data seams (geocoding, weather, fire/earth feeds) with per-feed state words',
       'Graphics modes per device (AUTO with owner override); depth is in-page, not room AR/VR',
     ],

@@ -1,4 +1,4 @@
-/* GTADWIY Story Time — new game, story + mission generator,
+/* Yahawah's World Story Time — new game, story + mission generator,
  * direction pointer, free-roam link. Fictional game story only:
  * game coins/paper rewards, no real earnings, CAN_EXECUTE=false.
  * Deterministic seeded generator: same seed = same story. */
@@ -57,10 +57,21 @@ export function completeObjective(s:StorySave):StorySave{
 export const choose=(s:StorySave,choice:string):StorySave=>
  ({...s,choices:[...s.choices,choice].slice(0,16)});
 export const storyComplete=(s:StorySave):boolean=>s.started&&s.chapter>=8;
+/** Shared platform mode for Story Time. Not started / story complete
+ *  = Free-Roam. Completing the last objective of a chapter is a
+ *  mission completion, so Daniel drops straight into Free-Roam;
+ *  earlier objectives stay in the storyline mission. */
+export type StoryWorldMode='FREE_ROAM'|'STORY_MISSION';
+export const storyWorldMode=(s:StorySave):StoryWorldMode=>
+ s.started&&!storyComplete(s)?'STORY_MISSION':'FREE_ROAM';
+export const chapterCompleted=(before:StorySave,after:StorySave):boolean=>
+ before.started&&after.chapter>before.chapter;
+export const modeAfterObjective=(before:StorySave,after:StorySave):StoryWorldMode=>
+ chapterCompleted(before,after)?'FREE_ROAM':storyWorldMode(after);
 export const STORY_RULES=[
- 'Story Time is a fictional GTADWIY game story — people/places in missions are game content',
+ "Story Time is a fictional Yahawah's World game story — people/places in missions are game content",
  'Rewards are game coins only, never real money or earnings',
- 'Free Roam anytime: story progress and direction marker wait for you',
+ 'Chapter mission complete = straight into Free-Roam; Free Roam anytime, progress waits for you',
  'Ultra-HD Earth shows the story place; imagery never live, photorealistic NOT_CONNECTED',
  'CAN_EXECUTE=false'];
 export function storyViolations():string[]{
@@ -70,5 +81,10 @@ export function storyViolations():string[]{
  if(generateStory(43).title===a.title&&JSON.stringify(generateStory(43))===JSON.stringify(a))bad.push('seed-ignored');
  let s=newSave(1,42);for(let i=0;i<24;i++)s=completeObjective(s);
  if(!storyComplete(s)||s.coins!==1800)bad.push('progression');
+ const chStart=newSave(1,42),mid=completeObjective(chStart);
+ const chEnd=completeObjective(completeObjective(mid));
+ if(modeAfterObjective(chStart,mid)!=='STORY_MISSION'
+  ||modeAfterObjective(completeObjective(mid),chEnd)!=='FREE_ROAM'
+  ||storyWorldMode(emptySave())!=='FREE_ROAM')bad.push('chapter-to-freeroam');
  if(directionLabel(0)!=='North'||directionLabel(90)!=='East')bad.push('direction');
  return bad;}

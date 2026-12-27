@@ -141,11 +141,11 @@ export const GTADWIY_DISTRICTS: GtadwiyDistrict[] = [
   },
   {
     id: 'gtadwiy-plaza',
-    label: 'GTADWIY Plaza',
+    label: "Yahawah's World Plaza",
     anchorPlaceId: 'bronx',
     theme: 'Free-roam layer over the World Engine — this place',
     buildings: [
-      b('gtadwiy', 'GTADWIY', 'Free-roam layer over World Engine — interiors NOT_CONNECTED, checkpoints local-recorded'),
+      b('gtadwiy', "Yahawah's World", 'Free-roam layer over World Engine — interiors NOT_CONNECTED, checkpoints local-recorded'),
     ],
   },
 ];
@@ -161,7 +161,7 @@ export interface GtadwiyConstructionSite {
 
 export const GTADWIY_CONSTRUCTION_SITES: GtadwiyConstructionSite[] = [
   { id: 'interiors-3d', label: '3D Building Interiors', state: 'CONSTRUCTION', connection: 'NOT_CONNECTED', note: 'Enterable panels are recorded cockpit screens today; 3D interiors have no recorded data.' },
-  { id: 'shopping-interiors', label: 'Shopping Interiors', state: 'CONSTRUCTION', connection: 'NOT_CONNECTED', note: 'No merchant links recorded; no purchasing in GTADWIY, ever.' },
+  { id: 'shopping-interiors', label: 'Shopping Interiors', state: 'CONSTRUCTION', connection: 'NOT_CONNECTED', note: "No merchant links recorded; no purchasing in Yahawah's World, ever." },
   { id: 'simulated-travel', label: 'Simulated Travel', state: 'CONSTRUCTION', connection: 'NOT_CONNECTED', note: 'Movement modes are navigation over recorded places, not simulated travel.' },
   { id: 'avatar-presence', label: 'Avatar Presence', state: 'CONSTRUCTION', connection: 'NOT_CONNECTED', note: 'STAR/Tribe presence is panel presence; no simulated avatars walk the city.' },
   { id: 'photoreal-city', label: 'Photoreal City', state: 'CONSTRUCTION', connection: 'NOT_CONNECTED', note: 'Skyline is conceptual CSS art, labelled conceptual — never photorealistic.' },
