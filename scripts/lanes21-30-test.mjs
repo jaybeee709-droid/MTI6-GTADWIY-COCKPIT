@@ -116,14 +116,14 @@ check('28 selfhosted: states sum, installed 0, verifiedFree 0',
 
 /* Lane 29 — dedupe counts */
 const d = m.lane29DedupeCounts();
-check('29 dedupe: seed 760/2100 shortfall 1340, inventories measured',
-  d.seed760 === 760 && d.seedUnique === 760 && d.target === 2100
-  && d.shortfall === 1340 && d.inventories.keyless420 === 420
+check('29 dedupe: seed 794/2100 shortfall 1306, inventories measured',
+  d.seed760 === 794 && d.seedUnique === 794 && d.target === 2100
+  && d.shortfall === 1306 && d.seedUnique + d.shortfall === 2100 && d.inventories.keyless420 === 420
   && d.verifiedFree === 0, JSON.stringify(d));
 check('29 dedupe: union <= inventories, overlaps bounded, import lanes named',
   d.unionUniqueNames <= d.inventories.seed + d.inventories.keyless420
     + d.inventories.selfHostedCandidates
-  && d.unionUniqueNames >= 760
+  && d.unionUniqueNames >= 794
   && d.overlaps.keyless420InSeed <= 420
   && d.importLanes.length === 5);
 
@@ -154,5 +154,5 @@ check('validator clean, canExecute false, no excluded provider',
   && !/deepseek/i.test(JSON.stringify(records)),
   m.lanes21to30Problems().join(';'));
 
-console.log(`lanes21-30: ${pass} pass, ${fail} fail; seed=760 shortfall=1340 queue=${q.counts.total}`);
+console.log(`lanes21-30: ${pass} pass, ${fail} fail; seed=794 shortfall=1306 queue=${q.counts.total}`);
 process.exit(fail ? 1 : 0);

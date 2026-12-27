@@ -19,7 +19,7 @@ const find = (domain, provider) =>
 check('validator clean', m.acquisitionProblems().length === 0,
   m.acquisitionProblems().join('; '));
 check('all 24 domains + every census row queued; counts sum',
-  c.domains === 24 && c.censusRows === 112
+  c.domains === 24 && c.censusRows === 127
   && Object.values(c.byAction).reduce((a, b) => a + b, 0) === c.total
   && Object.values(c.byState).reduce((a, b) => a + b, 0) === c.total,
   JSON.stringify(c));
@@ -33,6 +33,10 @@ check('KEY_STORED queues dated probe, not connected (Cesium/GNews/Simli)',
 check('recorded-live queues recheck only (CoinGecko/Groq)',
   find('crypto-market', 'CoinGecko').action === 'RECHECK_DATED'
   && find('ai-reasoning', 'Groq').action === 'RECHECK_DATED');
+check('connection-tested 2026-12-27 queues recheck only, never LIVE (12 legs)',
+  c.byState.CONNECTION_TESTED === 12
+  && q.filter((e) => e.state === 'CONNECTION_TESTED')
+    .every((e) => e.action === 'RECHECK_DATED'));
 check('dead/skip/gated never signup (Ready Player Me/AISStream/NewsAPI/Claude/OpenAI)',
   find('avatars-expressions', 'Ready Player Me').action === 'DEAD_OR_SKIP'
   && find('maritime', 'AISStream').action === 'DEAD_OR_SKIP'

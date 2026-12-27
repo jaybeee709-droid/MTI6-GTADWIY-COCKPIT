@@ -15,9 +15,9 @@ const load = async (entry) => {
 };
 
 const core = await load('src/lanes13-16-triage-core.ts');
-check('audited seed is exactly 760 at base, shortfall 1340 to 2100',
-  core.seed760Count() === 760 && core.LANES_13_16_AUDITED_SEED === 760
-  && core.LANES_13_16_TARGET - 760 === 1340);
+check('audited seed was 760; live seed 794, shortfall 1306 to 2100',
+  core.seed760Count() === 794 && core.LANES_13_16_AUDITED_SEED === 760
+  && core.LANES_13_16_TARGET - core.seed760Count() === 1306);
 check('seed dedupe recognises existing names, not new ones',
   core.alreadyInSeed760('Transitland') && core.alreadyInSeed760('Geofabrik')
   && core.alreadyInSeed760('NASA Earthdata')
@@ -210,5 +210,5 @@ check('execution disabled everywhere, no excluded provider in fixtures',
   && guru.apisGuruCanExecute() === false
   && ![a, cmr, geo, p, g].some((x) => /deepseek/i.test(JSON.stringify(x))));
 
-console.log(`lanes13-16: ${pass} pass, ${fail} fail; seed=760 shortfall=1340`);
+console.log(`lanes13-16: ${pass} pass, ${fail} fail; seed=794 shortfall=1306`);
 process.exit(fail ? 1 : 0);

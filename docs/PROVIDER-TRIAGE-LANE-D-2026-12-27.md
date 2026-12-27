@@ -1,5 +1,12 @@
 # Provider triage lane D — Dec 27, 2026
 
+> Next-D refresh (base `07cd126`): 24 verified additions
+> moved the seed 763 to **794**, shortfall **1,306**
+> (794 + 1,306 = 2,100); projection 794 + 73 = 867,
+> projected shortfall 1,233. See
+> `docs/KEYS-QUEUE-AND-TRIAGE-NEXT-D-2026-12-27.md`.
+> Counts below are the earlier 83d851c census, kept as history.
+
 Base: development `83d851c` (CI green exact head per parent;
 main `f785c45` frozen, PR #1 HOLD, execution DISABLED).
 No push/commit in this lane; integrator owns landing.

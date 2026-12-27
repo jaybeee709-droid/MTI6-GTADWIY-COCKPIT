@@ -50,6 +50,11 @@ export const ACTION_TIERS = {
   "nyc.socrata": "keyless", "digitraffic.marine": "keyless",
   "crossref.work": "keyless", "arxiv.search": "keyless",
   "openalex.work": "keyless", "fred.csv": "keyless",
+  // Next lane C 2026-12-27 keyless knowledge/nature legs.
+  "nasa.eonet": "keyless", "gbif.occurrences": "keyless",
+  "inaturalist.observations": "keyless", "openlibrary.search": "keyless",
+  "archive.search": "keyless", "europepmc.search": "keyless",
+  "pubmed.search": "keyless", "semanticscholar.search": "keyless",
   "paper.arenaStatus": "status", "paper.arenaStart": "owner", "paper.arenaTick": "owner",
   "memory.status": "status", "memory.load": "owner",
   "memory.save": "owner", "memory.clear": "owner",
@@ -183,6 +188,17 @@ export const PROVIDER_BUDGETS = {
   arxiv:        { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 2, providerCap: null },
   openalex:     { perDay: 200, reservePerDay: 0, perIpPerDay: 40, perMinute: 5, providerCap: null },
   fredCsv:      { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 3, providerCap: null },
+  // Next lane C keyless knowledge/nature: internal guardrails
+  // far below provider guidance (iNaturalist ~1/s + ~10k/day;
+  // PubMed keyless <=3/s; Semantic Scholar shared pool).
+  nasaEonet:    { perDay: 200, reservePerDay: 0, perIpPerDay: 40, perMinute: 5, providerCap: null },
+  gbif:         { perDay: 200, reservePerDay: 0, perIpPerDay: 40, perMinute: 5, providerCap: null },
+  inaturalist:  { perDay: 200, reservePerDay: 0, perIpPerDay: 40, perMinute: 5, providerCap: "~1 req/s, ~10k/day guidance" },
+  openLibrary:  { perDay: 200, reservePerDay: 0, perIpPerDay: 40, perMinute: 5, providerCap: null },
+  internetArchive: { perDay: 200, reservePerDay: 0, perIpPerDay: 40, perMinute: 5, providerCap: null },
+  europePmc:    { perDay: 200, reservePerDay: 0, perIpPerDay: 40, perMinute: 5, providerCap: null },
+  pubmed:       { perDay: 200, reservePerDay: 0, perIpPerDay: 40, perMinute: 5, providerCap: "keyless <=3 req/s" },
+  semanticScholar: { perDay: 50, reservePerDay: 0, perIpPerDay: 10, perMinute: 2, providerCap: "unauthenticated shared pool" },
 };
 
 export const ACTION_PROVIDER = {
@@ -225,6 +241,11 @@ export const ACTION_PROVIDER = {
   "cameras.finland": "finlandDigitraffic", "cameras.hongkong": "hongKongTd",
   "cameras.spain": "spainDgt", "cameras.drivebc": "driveBc",
   "cameras.ashcam": "usgsAshcam",
+  "nasa.eonet": "nasaEonet", "gbif.occurrences": "gbif",
+  "inaturalist.observations": "inaturalist",
+  "openlibrary.search": "openLibrary", "archive.search": "internetArchive",
+  "europepmc.search": "europePmc", "pubmed.search": "pubmed",
+  "semanticscholar.search": "semanticScholar",
   // cesium.status / flash.status / session.policy: status tier,
   // provider null on purpose (no upstream burn; explicit tier stops a future
   // enforce flip from treating them as keyed burn actions).

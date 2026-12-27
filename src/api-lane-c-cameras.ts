@@ -7,7 +7,7 @@
  * are never live video; CONNECTION_TESTED is that leg/date only,
  * never LIVE, never STAR routing. Execution DISABLED. */
 export type LaneCState = 'CONNECTION_TESTED' | 'BLOCKED_AGREEMENT'
-  | 'CATALOGUE_TESTED_GATEWAY_WIRED_UNTESTED' | 'LOCATION_ONLY_NO_IMAGE_FIELD'
+  | 'CONNECTION_TESTED_LOCATION_ONLY' | 'LOCATION_ONLY_NO_IMAGE_FIELD'
   | 'UPSTREAM_BLOCKED' | 'NOT_CONFIGURED' | 'AUTH_REJECTED'
   | 'MEASURED_NO_DATA' | 'UPSTREAM_ERROR';
 export interface LaneCProbe {
@@ -37,27 +37,27 @@ export const LANE_C_PREVIEW_PROBES: LaneCProbe[] = [
     'CC BY 4.0 attribution carried; stills never live video'),
 ];
 export const LANE_C_CATALOGUE_PROBES: LaneCProbe[] = [
-  R('seattle-sdot', 'cameras.seattle', 'LOCATION_ONLY_NO_IMAGE_FIELD',
+  R('seattle-sdot', 'cameras.seattle', 'CONNECTION_TESTED_LOCATION_ONLY',
     '200 GeoJSON; fields OBJECTID/LOCATION/UNITID/SERVSTAT/OWNERSHIP + Creator/Editor; NO image field',
-    'wired LOCATION_ONLY; still URL never derived; find official image publication before any still claim'),
-  R('kingcounty-cams', 'cameras.kingcounty', 'CATALOGUE_TESTED_GATEWAY_WIRED_UNTESTED',
+    'answered Deploy Preview 2026-12-27 ~08:35 EST, LOCATION_ONLY (no image field); still URL never derived; find official image publication before any still claim'),
+  R('kingcounty-cams', 'cameras.kingcounty', 'CONNECTION_TESTED',
     '200 GeoJSON; ImageURL on info.kingcounty.gov; asset/staff columns present in layer',
-    'wired with explicit public outFields only; preview probe owed'),
-  R('finland-digitraffic', 'cameras.finland', 'CATALOGUE_TESTED_GATEWAY_WIRED_UNTESTED',
+    'answered Deploy Preview 2026-12-27 ~08:35 EST; dated stills, never live video'),
+  R('finland-digitraffic', 'cameras.finland', 'CONNECTION_TESTED',
     '406 without gzip, then 200 with Accept-Encoding gzip: 811 GATHERING stations, presets inCollection, Digitraffic-User sent',
-    'wired; fetch negotiates gzip; preview probe owed'),
-  R('hongkong-td', 'cameras.hongkong', 'CATALOGUE_TESTED_GATEWAY_WIRED_UNTESTED',
+    'answered Deploy Preview 2026-12-27 ~08:35 EST; dated stills, never live video'),
+  R('hongkong-td', 'cameras.hongkong', 'CONNECTION_TESTED',
     '200 XML; 1015 images; url on tdcctv.data.one.gov.hk, 2-min snapshots',
-    'wired; No Service frame labelled unavailable in UI; preview probe owed'),
-  R('spain-dgt', 'cameras.spain', 'CATALOGUE_TESTED_GATEWAY_WIRED_UNTESTED',
+    'answered Deploy Preview 2026-12-27 ~08:35 EST; 2-min snapshots, never live video'),
+  R('spain-dgt', 'cameras.spain', 'CONNECTION_TESTED',
     '200 DATEX II XML 3.7MB; 1983 device blocks, deviceUrl on etraffic.dgt.es (parser fixed from cctvCamera guess)',
-    'wired, guard budget low (MB catalogue); preview probe owed'),
-  R('drivebc', 'cameras.drivebc', 'CATALOGUE_TESTED_GATEWAY_WIRED_UNTESTED',
+    'answered Deploy Preview 2026-12-27 ~08:35 EST; dated stills, never live video'),
+  R('drivebc', 'cameras.drivebc', 'CONNECTION_TESTED',
     '200 JSON 1.2MB; 1072 cams; location.coordinates point (parser fixed), links.imageDisplay, last_update_attempt, marked_stale',
-    'wired, stale labelled; preview probe owed'),
-  R('usgs-ashcam', 'cameras.ashcam', 'UPSTREAM_BLOCKED',
+    'answered Deploy Preview 2026-12-27 ~08:35 EST; dated stills, stale labelled, never live video'),
+  R('usgs-ashcam', 'cameras.ashcam', 'CONNECTION_TESTED',
     '403 "Your request was blocked" on volcview and AVO mirror from probe host; shape documented, parser pinned to USGS hosts',
-    'wired honestly (UPSTREAM_BLOCKED mapping, block never evaded); preview probe owed — Netlify egress may differ; not a safety source'),
+    'answered Deploy Preview 2026-12-27 ~08:35 EST (catalogue 403 from probe host superseded; block never evaded); dated stills, never live video; not a safety source'),
 ];
 /* Next steps only — no key handling in this lane. */
 export const LANE_C_NEXT_STEP_RECORDS: LaneCProbe[] = [
@@ -82,7 +82,12 @@ export const LANE_C_COUNTS = {
   catalogueProbes: LANE_C_CATALOGUE_PROBES.length,
   nextStepRecords: LANE_C_NEXT_STEP_RECORDS.length,
   gatewayActionsBefore: 118, gatewayActionsAfter: 125,
-  newKeylessLegs: 7, liveClaims: 0, execution: 'DISABLED' as const,
+  newKeylessLegs: 7,
+  previewAnswered20261227: LANE_C_CATALOGUE_PROBES.filter(
+    (r) => r.state.startsWith('CONNECTION_TESTED')).length,
+  locationOnly: LANE_C_CATALOGUE_PROBES.filter(
+    (r) => r.state === 'CONNECTION_TESTED_LOCATION_ONLY').length,
+  liveClaims: 0, execution: 'DISABLED' as const,
 };
 export function laneCProblems(): string[] {
   const p: string[] = []; const ids = new Set<string>();

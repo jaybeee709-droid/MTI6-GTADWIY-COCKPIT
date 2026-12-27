@@ -368,9 +368,10 @@ export function lanes21to30Problems(): string[] {
     if (/deepseek/i.test(r.source)) out.push('excluded provider present');
   });
   const d = lane29DedupeCounts();
-  if (d.seed760 !== 760 || d.seedUnique !== 760)
-    out.push(`seed not 760: ${d.seed760}/${d.seedUnique}`);
-  if (d.shortfall !== PROVIDER_TARGET - 760) out.push('shortfall wrong');
+  if (d.seed760 !== d.seedUnique)
+    out.push(`seed census mismatch: ${d.seed760}/${d.seedUnique}`);
+  if (d.seedUnique + d.shortfall !== PROVIDER_TARGET)
+    out.push('seed + shortfall != target');
   if (d.unionUniqueNames > d.inventories.seed + d.inventories.keyless420
       + d.inventories.selfHostedCandidates)
     out.push('union larger than inventories');

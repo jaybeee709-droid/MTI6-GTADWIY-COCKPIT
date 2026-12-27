@@ -4,8 +4,9 @@
 import { useMemo, useState } from 'react';
 import {
   PROVIDER_IMPORT_LANES, PROVIDER_REGISTRY_SEED,
-  providerRegistryCounts,
+  VERIFIED_ADDITIONS_2026_12_27, providerRegistryCounts,
 } from '../../provider-registry-2100';
+import { KEYS_QUEUE_NEXT_D } from '../../keys-queue-next-d-1227';
 
 export function ProviderRegistry2100Panel() {
   const c = providerRegistryCounts();
@@ -33,6 +34,20 @@ export function ProviderRegistry2100Panel() {
         {PROVIDER_IMPORT_LANES.map((l) => `${l.catalog} (${l.unit})`).join(' · ')}.
         Each import passes licence, quota, cost, auth and coverage
         triage and dedupes by provider before it counts.
+      </p>
+      <p style={{ fontSize: 16, margin: '0 0 12px' }}>
+        Lane D next (2026-12-27): {VERIFIED_ADDITIONS_2026_12_27.length}{' '}
+        deduped providers added with official-docs free-access
+        evidence (23 KEYLESS_VERIFIED, 1 free-registration
+        candidate); seed 763 to {c.seedUnique}, shortfall{' '}
+        {c.shortfall}. UNKNOWN_TRIAGE rows stay unverified.
+      </p>
+      <p style={{ fontSize: 16, margin: '0 0 12px' }}>
+        Keys queue, one card at a time, email-only-or-skip,
+        env names only: {KEYS_QUEUE_NEXT_D.map((e) =>
+          `${e.order}. ${e.provider} ${e.state} (${e.envName})`
+          + (e.showCard ? '' : ' — no card, do not retry')).join(' · ')}.
+        KEY_STORED is not connected; presence, then one dated probe.
       </p>
       <input aria-label="Search providers" value={query}
         onChange={(e) => setQuery(e.target.value)}

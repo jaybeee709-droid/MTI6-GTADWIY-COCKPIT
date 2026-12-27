@@ -67,11 +67,12 @@ shapes are the unmeasured ones.
 
 ## State
 
-All eight legs: **CONFIGURED_UNTESTED** until the integrator
-records a dated Deploy Preview probe after deploy (one bounded
-call per action; 429 = stop that provider). Success responses
-carry `connection: "CONFIGURED_UNTESTED"` and
-`execution: "DISABLED"`; nothing here authorizes STAR routing.
+All eight legs: **CONNECTION_TESTED 2026-12-27 ~08:35 EST** —
+answered on Deploy Preview (parent record; see
+`docs/DATED-PROBES-PREVIEW-2026-12-27.md`). Dated only: never
+LIVE, never STAR-routing authorized; 429 = stop that provider.
+Success responses carry `connection: "CONNECTION_TESTED"`,
+`connectionTested: "2026-12-27"` and `execution: "DISABLED"`.
 
 Counts after this lane: 126 gateway actions / 81 census
 families (was 118/74).

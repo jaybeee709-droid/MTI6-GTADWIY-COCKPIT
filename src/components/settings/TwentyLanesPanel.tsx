@@ -6,16 +6,17 @@ import { WALLET_WATCH_ONLY_ROWS } from '../../wallet-watch-only-plan';
 import { DATED_PROBES_2026_12_27, DATED_PROBE_COUNTS } from '../../dated-probes-2026-12-27';
 import { FIFTY_LANES_1_10 } from '../../fifty-lanes1-10';
 import { DATED_PROBES_KEYLESS_2026_12_27, DATED_PROBES_KEYLESS_COUNTS } from '../../dated-probes-keyless-2026-12-27';
+import { DATED_PROBES_PREVIEW_2026_12_27, DATED_PROBES_PREVIEW_COUNTS } from '../../dated-probes-preview-2026-12-27';
 
 const LANES = [
   '1 Voice/avatar catalog probes — KEY_STORED, catalog only, no inference',
   '2 News/civic/weather/aircraft/transit/traffic probes — dated test owed',
-  '3 Wikipedia/Wikidata/World Bank — keyless consumers, untested',
-  '4 Overpass/USGS Water/NOAA buoy — keyless consumers, untested',
-  '5 FRED CSV/SEC EDGAR/USAspending — NOT_CONNECTED until dated probe',
-  '6 Crossref/arXiv/OpenAlex — NOT_CONNECTED, 429 hard stop',
+  '3 Wikipedia/Wikidata/World Bank — CONNECTION_TESTED 2026-12-27, not LIVE',
+  '4 Overpass tested 2026-12-27; USGS Water/NOAA buoy unmeasured/no-data',
+  '5 FRED CSV/SEC EDGAR/USAspending — CONNECTION_TESTED 2026-12-27, not LIVE',
+  '6 Crossref/arXiv/OpenAlex — CONNECTION_TESTED 2026-12-27, 429 hard stop',
   '7 NYC Open Data — keyless SoQL, licence per dataset',
-  '8 Digitraffic Marine — Finland/Baltic, attribution, NOT_CONNECTED',
+  '8 Digitraffic Marine — CONNECTION_TESTED 2026-12-27, Finland/Baltic, attribution',
   '9 World cameras keyless stills — consumer ready, stills never live video',
   '10 Overture Maps — buildings/places/roads, bulk refused',
   '11 Planetary Computer STAC — dated imagery, never live',
@@ -56,6 +57,17 @@ export function TwentyLanesPanel() {
       <ul>
         {DATED_PROBES_KEYLESS_2026_12_27.filter((r) => r.state !== 'CONNECTION_TESTED')
           .map((r) => <li key={r.id}>{r.provider}: {r.state} — {r.next}</li>)}
+      </ul>
+      <p>
+        Dated Deploy Preview probes 2026-12-27 ~08:35 EST:{' '}
+        {DATED_PROBES_PREVIEW_COUNTS.connectionTested} connection-tested of{' '}
+        {DATED_PROBES_PREVIEW_COUNTS.total} ({DATED_PROBES_PREVIEW_COUNTS.database} database +{' '}
+        {DATED_PROBES_PREVIEW_COUNTS.cameras} cameras: {DATED_PROBES_PREVIEW_COUNTS.stills} stills +{' '}
+        {DATED_PROBES_PREVIEW_COUNTS.locationOnly} Seattle location-only).
+        Stills are never live video. Connection-tested is not LIVE and not STAR routing.
+      </p>
+      <ul>
+        {DATED_PROBES_PREVIEW_2026_12_27.map((r) => <li key={r.id}>{r.provider} ({r.action}): {r.state} — {r.next}</li>)}
       </ul>
       <p>Fifty lanes 1-10 follow-ups (Anam recheck, Mapbox presence, OpenSky retry, TomTom leg wired no key, Simli empty, keyless probe plans, FRED CSV consumer) — none LIVE, execution disabled:</p>
       <ul>

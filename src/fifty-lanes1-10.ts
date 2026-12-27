@@ -215,7 +215,7 @@ export const KEYLESS_PROBE_PLAN: KeylessProbeRow[] = [
     passShape: 'timeSeries parsed, provisional label, -999999 sentinel = UNKNOWN',
     hardStop: 'timeout = stays UNMEASURED (earlier probes timed out); no retry loop' }),
   K({ lane: 9, consumerId: 'noaa-ndbc-buoy', provider: 'NOAA NDBC',
-    probe: 'fetchNdbcBuoy("41001") once',
+    probe: 'fetchNdbcBuoy("44025") once (41001 met=n, 404 dated 2026-12-27)',
     passShape: 'header-driven columns, observedAt UTC carried, MM = null never 0',
     hardStop: '404/timeout = NO_DATA; stale row never relabelled current' }),
 ];

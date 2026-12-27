@@ -59,7 +59,7 @@ export const DATED_PROBES_KEYLESS_2026_12_27: KeylessProbeResult[] = [
   R('fred-csv', 'FRED public CSV (GDP)', 'direct keyless consumer endpoint',
     'TIMEOUT_UNMEASURED',
     'no answer within 25s timeout; not retried',
-    'stays UNMEASURED; keyed fred.series leg is separate'),
+    'direct probe stays TIMEOUT_UNMEASURED; gateway fred.csv answered later 2026-12-27 ~08:35 EST (dated-probes-preview record); keyed fred.series separate'),
   R('nws-forecast', 'NOAA/NWS forecast', 'gateway nws.forecast {lat 40.71, lon -74.01}',
     'CONNECTION_TESTED',
     'gateway ok, source noaa-nws, state PREDICTED, 4 periods, connectionTested 2026-12-27',

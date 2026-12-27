@@ -46,7 +46,7 @@ import {
 
 export const HOOKUP_STATUSES = [
   'KEY_STORED', 'CONFIGURED_UNTESTED', 'WIRED_KEYLESS_UNTESTED',
-  'RECORDED_LIVE', 'LOCAL_ONLY', 'NOT_CONNECTED',
+  'CONNECTION_TESTED', 'RECORDED_LIVE', 'LOCAL_ONLY', 'NOT_CONNECTED',
 ] as const;
 export type HookupStatus = (typeof HOOKUP_STATUSES)[number];
 
@@ -84,6 +84,10 @@ const CFG = 'CONFIGURED_UNTESTED' as const;
 /* Lane 20 reclassify: keyless legs have nothing configured —
  * WIRED_KEYLESS_UNTESTED, never CONFIGURED (implies a key). */
 const WKU = 'WIRED_KEYLESS_UNTESTED' as const;
+/* Dated 2026-12-27 probes: CONNECTION_TESTED is that date/leg
+ * only — never LIVE, never STAR-routing authorized. */
+const CT = 'CONNECTION_TESTED' as const;
+const CT_BASIS = 'CONNECTION_TESTED 2026-12-27 (dated probe, see dated-probes records); not LIVE, not STAR-routing authorized, recheck dated before relying.';
 const NC = 'NOT_CONNECTED' as const;
 const REC_BASIS = 'Dated measurement on record (2026-12-16/18 gateway records; six legs re-verified 2026-12-26), not remeasured here; no current live claim.';
 const REC_2026_12_26_BASIS = 'Dated gateway measurement re-verified 2026-12-26 with the stored key; not remeasured here and no current live claim.';
@@ -114,8 +118,8 @@ const FAMILY_CLS: Record<string, Cls> = {
   flights: C('HTTPS', 'HTTPS REST via gateway (adsb.lol keyless)', 'NO_DATA when unmeasured', REC, REC_BASIS,
     'Re-measure flights.nearby with a dated probe.'),
   cameras: C('HTTPS', 'HTTPS feeds via gateway (keyless state/city + keyed Windy)', 'Per-feed NO_DATA; one feed answering proves nothing about the others', REC,
-    'Windy, NYCDOT and Utah measured 2026-12-18 on record, not remeasured; Caltrans/MDOT/Louisiana legs unmeasured.',
-    'Split dated probe per feed: five keyless feeds vs the keyed Windy leg.'),
+    'Windy, NYCDOT and Utah measured 2026-12-18 on record, not remeasured. Lane C 7 keyless legs CONNECTION_TESTED 2026-12-27 ~08:35 EST on Deploy Preview: Seattle LOCATION_ONLY (no image field), King/Finland/Hong Kong/Spain/DriveBC/USGS Ashcam dated stills, never live video. One feed answering proves nothing about the others.',
+    'Recheck dated per feed; Seattle stays LOCATION_ONLY until an official image publication exists.'),
   disasters: C('HTTPS', 'HTTPS REST via gateway (GDACS keyless)', 'NO_DATA when unmeasured', REC, REC_BASIS,
     'Re-measure disasters.gdacs with a dated probe.'),
   streams: C('HTTPS', 'HTTPS REST via gateway (Twitch)', 'NO_DATA when unmeasured', REC, REC_BASIS,
@@ -151,7 +155,7 @@ const FAMILY_CLS: Record<string, Cls> = {
     'Owner update 2026-12-24: OpenAQ key stored in Netlify. KEY_STORED is not connected and not connection-tested.',
     'Dated openaq.locations probe after redeploy; do not paste a second copy in the app box.'),
   nasa: C('HTTPS', 'HTTPS REST via gateway (NASA FIRMS)', 'NO_DATA when unmeasured', REC,
-    REC_2026_12_26_BASIS + ' Separate NASA api.nasa.gov key verified present in Netlify secrets 2026-12-26 evening (KEY_STORED, no APOD gateway leg wired, not connected/tested); FIRMS recorded-live state is unchanged.',
+    REC_2026_12_26_BASIS + ' Separate NASA api.nasa.gov key verified present in Netlify secrets 2026-12-26 evening (KEY_STORED, no APOD gateway leg wired, not connected/tested); FIRMS recorded-live state is unchanged. Keyless nasa.eonet wired 2026-12-27 (next lane C) CONFIGURED_UNTESTED, dated preview probe owed; that leg is not connected/live and does not inherit FIRMS recorded state.',
     'Re-measure nasa.firmsArea with a dated probe; wire + dated-test an APOD leg before any api.nasa.gov connected claim.'),
   groq: C('HTTPS', 'HTTPS inference via gateway', 'Local STAR fallback; provider output labelled as such', REC, REC_2026_12_26_BASIS,
     'Re-measure groq.chat; STAR routing still needs its own owner authorization.'),
@@ -180,9 +184,9 @@ const FAMILY_CLS: Record<string, Cls> = {
     'Probe bots.serverStatus/serverRuns only; never probe bots.tick as a read test.'),
   dns: C('HTTPS', 'DNS-over-HTTPS JSON via gateway (Cloudflare keyless)', 'NO_DATA when unmeasured; lookup only', REC, REC_BASIS,
     'Re-measure dns.lookup with a dated probe.'),
-  osm: C('HTTPS', 'HTTPS geocode via gateway (Nominatim keyless)', 'NO_DATA; NOT_CONFIGURED until identifying contact config is set', CFG,
-    'Handler wired but gated on contact config NAME; 1 request/second policy, no bulk.',
-    'Set contact config by NAME, then dated osm.geocode probe within usage policy.'),
+  osm: C('HTTPS', 'HTTPS geocode via gateway (Nominatim keyless)', 'NO_DATA; NOT_CONFIGURED until identifying contact config is set', CT,
+    CT_BASIS + ' osm.geocode answered 2026-12-27 ~08:02 EST (2 results, New York); osm.reverse not probed. 1 request/second policy, no bulk.',
+    'Dated osm.reverse probe within usage policy; recheck geocode dated.'),
   arrowspace: C('LOCAL', 'Offline index artifact (not loaded)', 'Existing-search fallback; answers NOT_CONFIGURED', NC,
     'Dispatcher passes empty config; no key and no external call.',
     'Load the index artifact server-side, then dated arrowspace.search fixture test.'),
@@ -225,18 +229,18 @@ const FAMILY_CLS: Record<string, Cls> = {
     'Dated deepgram.projects catalog probe; no inference/credits without Daniel authorization.'),
   cartesia: C('HTTPS', 'HTTPS catalog via gateway (voices list)', 'ElevenLabs/Deepgram catalog, then browser speech', KEY, KEY_BASIS,
     'Dated cartesia.voices catalog probe; no inference/credits without Daniel authorization.'),
-  nws: C('HTTPS', 'Keyless HTTPS via gateway (points -> forecast)', 'Open-Meteo current, then NO_DATA', WKU,
-    'Keyless leg wired 2026-12-26; forecast PREDICTED, no dated measured ok in this record.',
-    'Dated nws.forecast probe at a US point.'),
-  openmeteo: C('HTTPS', 'Keyless HTTPS via gateway (current conditions)', 'NOAA/NWS forecast, then NO_DATA', WKU,
-    'Keyless leg wired 2026-12-26; no dated measured ok in this record.',
-    'Dated openmeteo.current probe.'),
-  usgs: C('HTTPS', 'Keyless HTTPS via gateway (significant-day feed)', 'GDACS disasters, then NO_DATA', WKU,
-    'Keyless leg wired 2026-12-26; no dated measured ok in this record.',
-    'Dated usgs.quakes probe; measured zero is valid.'),
-  defillama: C('HTTPS', 'Keyless HTTPS via gateway (chains/TVL)', 'LI.FI earn vaults, then NO_DATA', WKU,
-    'Keyless leg wired 2026-12-26; observation only, no dated measured ok in this record.',
-    'Dated defillama.chains probe.'),
+  nws: C('HTTPS', 'Keyless HTTPS via gateway (points -> forecast)', 'Open-Meteo current, then NO_DATA', CT,
+    CT_BASIS + ' nws.forecast answered 2026-12-27 ~08:02 EST, PREDICTED 4 periods; forecast is predicted, never observed.',
+    'Recheck dated before relying; 429 hard stop.'),
+  openmeteo: C('HTTPS', 'Keyless HTTPS via gateway (current conditions)', 'NOAA/NWS forecast, then NO_DATA', CT,
+    CT_BASIS + ' openmeteo.current answered 2026-12-27 ~08:02 EST; CC BY 4.0 attribution carried.',
+    'Recheck dated before relying; 429 hard stop.'),
+  usgs: C('HTTPS', 'Keyless HTTPS via gateway (significant-day feed)', 'GDACS disasters, then NO_DATA', CT,
+    CT_BASIS + ' usgs.quakes answered 2026-12-27 ~08:02 EST, measured count 0 (real measured zero, not UNKNOWN).',
+    'Recheck dated before relying; 429 hard stop.'),
+  defillama: C('HTTPS', 'Keyless HTTPS via gateway (chains/TVL)', 'LI.FI earn vaults, then NO_DATA', CT,
+    CT_BASIS + ' defillama.chains answered 2026-12-27 ~08:02 EST, 426 chains; observation only, TVL is not a return promise.',
+    'Recheck dated before relying; 429 hard stop.'),
   opensky: C('HTTPS', 'Keyless HTTPS via gateway (states bbox)', 'adsb.lol flights, then NO_DATA', WKU,
     'Keyless leg wired 2026-12-26; anonymous credit-limited, states:null is UNKNOWN not zero.',
     'Dated opensky.states probe with a small bbox.'),
@@ -275,8 +279,8 @@ const FAMILY_CLS: Record<string, Cls> = {
     'Verified in Netlify secrets 2026-12-26 evening (presence only, value never reported): key stored. KEY_STORED is not connected and not connection-tested. (newly stored 2026-12-26 evening.)',
     'Dated gnews.topHeadlines probe after redeploy; measured rows only, 429 hard stop; no inference/credits.'),
   fred: C('HTTPS', 'HTTPS REST via gateway (fred.series keyed + fred.csv keyless)', 'NO_DATA series metadata/points', KEY,
-    'Verified in Netlify secrets 2026-12-26 evening (presence only, value never reported): key stored. KEY_STORED is not connected and not connection-tested. (newly stored 2026-12-26 evening.) Keyless fred.csv wired 2026-12-27 CONFIGURED_UNTESTED, anonymous curl timed out.',
-    'Dated fred.series and fred.csv probes after redeploy; measured rows only, 429 hard stop; no inference/credits.'),
+    'Verified in Netlify secrets 2026-12-26 evening (presence only, value never reported): key stored. KEY_STORED is not connected and not connection-tested. (newly stored 2026-12-26 evening.) Keyless fred.csv CONNECTION_TESTED 2026-12-27 ~08:35 EST via Deploy Preview (direct CSV timed out ~08:02 same day); keyed fred.series stays KEY_STORED, not connected/tested, so this row stays KEY_STORED.',
+    'Dated fred.series probe (keyed leg untested); recheck fred.csv dated; measured rows only, 429 hard stop; no inference/credits.'),
   eia: C('HTTPS', 'HTTPS REST via gateway (eia.prices)', 'NO_DATA energy prices', KEY,
     'Verified in Netlify secrets 2026-12-26 evening (presence only, value never reported): key stored. KEY_STORED is not connected and not connection-tested. (already present 2026-12-26 evening.)',
     'Dated eia.prices probe after redeploy; measured rows only, 429 hard stop; no inference/credits.'),
@@ -295,28 +299,48 @@ const FAMILY_CLS: Record<string, Cls> = {
   tomtom: C('HTTPS', 'HTTPS REST via gateway (tomtom.flow segment speeds)', 'OSRM routing without traffic, then NO_DATA', NC,
     'Leg wired 2026-12-27 (fifty lane 4); no account/key on record, answers NOT_CONFIGURED until MTI6_TOMTOM_API_KEY is placed. Wired is not connected.',
     'Owner key placement in Netlify, presence check, then one dated tomtom.flow probe; 429 hard stop.'),
-  edgar: C('HTTPS', 'HTTPS REST via gateway (edgar.submissions, declared UA)', 'NO_DATA filings', WKU,
-    'Keyless leg wired 2026-12-27 (API lane B), CONFIGURED_UNTESTED; anonymous shape curl HTTP 200 is not the preview probe. Not connected/live.',
-    'Dated Deploy Preview edgar.submissions probe; fair access, 429 hard stop.'),
-  usaspending: C('HTTPS', 'HTTPS REST via gateway (usaspending.awards POST)', 'NO_DATA awards', WKU,
-    'Keyless leg wired 2026-12-27 CONFIGURED_UNTESTED; anonymous curl timed out 2026-12-27, no retry. Not connected/live.',
-    'Dated Deploy Preview usaspending.awards probe with bounded window; 429 hard stop.'),
-  nyc: C('HTTPS', 'HTTPS REST via gateway (nyc.socrata SODA)', 'NO_DATA rows', WKU,
-    'Keyless leg wired 2026-12-27 CONFIGURED_UNTESTED; licence per dataset, unstated = hold. Not connected/live.',
-    'Dated per-dataset Deploy Preview nyc.socrata probe; 429 hard stop.'),
-  digitraffic: C('HTTPS', 'HTTPS REST via gateway (digitraffic.marine, gzip + Digitraffic-User)', 'NO_DATA aggregate; SIM boats labelled SIM', WKU,
-    'Keyless leg wired 2026-12-27 CONFIGURED_UNTESTED; curl 406 gzip-required, handler sets gzip. CC BY 4.0, aggregate only. Not connected/live.',
-    'Dated Deploy Preview digitraffic.marine probe; 429 hard stop.'),
-  crossref: C('HTTPS', 'HTTPS REST via gateway (crossref.work)', 'NO_DATA scholarly record', WKU,
-    'Keyless leg wired 2026-12-27 CONFIGURED_UNTESTED. Not connected/live; retracted null = UNKNOWN.',
-    'Dated DOI Deploy Preview crossref.work probe; 429 hard stop, no fallback hop.'),
-  arxiv: C('HTTPS', 'HTTPS Atom via gateway (arxiv.search)', 'NO_DATA preprints', WKU,
-    'Keyless leg wired 2026-12-27 CONFIGURED_UNTESTED. Preprints not peer-reviewed. Not connected/live.',
-    'Dated Deploy Preview arxiv.search probe; 429 hard stop, no fallback hop.'),
-  openalex: C('HTTPS', 'HTTPS REST via gateway (openalex.work)', 'NO_DATA scholarly record', WKU,
-    'Keyless leg wired 2026-12-27 CONFIGURED_UNTESTED; metadata CC0. Not connected/live.',
-    'Dated Deploy Preview openalex.work probe; 429 hard stop, no fallback hop.'),
-  census: C('HTTPS', 'HTTPS REST via gateway (census.population)', 'NO_DATA population', KEY,
+  edgar: C('HTTPS', 'HTTPS REST via gateway (edgar.submissions, declared UA)', 'NO_DATA filings', CT,
+    CT_BASIS + ' Answered Deploy Preview 2026-12-27 ~08:35 EST. Keyless leg wired 2026-12-27 (API lane B), anonymous shape curl HTTP 200 is not the preview probe.',
+    'Recheck dated before relying; 429 hard stop, no fallback hop.'),
+  usaspending: C('HTTPS', 'HTTPS REST via gateway (usaspending.awards POST)', 'NO_DATA awards', CT,
+    CT_BASIS + ' Answered Deploy Preview 2026-12-27 ~08:35 EST. Keyless leg wired 2026-12-27 anonymous curl timed out 2026-12-27, no retry.',
+    'Recheck dated before relying; 429 hard stop, no fallback hop.'),
+  nyc: C('HTTPS', 'HTTPS REST via gateway (nyc.socrata SODA)', 'NO_DATA rows', CT,
+    CT_BASIS + ' Answered Deploy Preview 2026-12-27 ~08:35 EST. Keyless leg wired 2026-12-27 licence per dataset, unstated = hold.',
+    'Recheck dated before relying; 429 hard stop, no fallback hop.'),
+  digitraffic: C('HTTPS', 'HTTPS REST via gateway (digitraffic.marine, gzip + Digitraffic-User)', 'NO_DATA aggregate; SIM boats labelled SIM', CT,
+    CT_BASIS + ' Answered Deploy Preview 2026-12-27 ~08:35 EST. Keyless leg wired 2026-12-27 curl 406 gzip-required, handler sets gzip. CC BY 4.0, aggregate only.',
+    'Recheck dated before relying; 429 hard stop, no fallback hop.'),
+  crossref: C('HTTPS', 'HTTPS REST via gateway (crossref.work)', 'NO_DATA scholarly record', CT,
+    CT_BASIS + ' Answered Deploy Preview 2026-12-27 ~08:35 EST. Keyless leg wired 2026-12-27 Not connected/live; retracted null = UNKNOWN.',
+    'Recheck dated before relying; 429 hard stop, no fallback hop.'),
+  arxiv: C('HTTPS', 'HTTPS Atom via gateway (arxiv.search)', 'NO_DATA preprints', CT,
+    CT_BASIS + ' Answered Deploy Preview 2026-12-27 ~08:35 EST. Keyless leg wired 2026-12-27 Preprints not peer-reviewed.',
+    'Recheck dated before relying; 429 hard stop, no fallback hop.'),
+  openalex: C('HTTPS', 'HTTPS REST via gateway (openalex.work)', 'NO_DATA scholarly record', CT,
+    CT_BASIS + ' Answered Deploy Preview 2026-12-27 ~08:35 EST. Keyless leg wired 2026-12-27 metadata CC0.',
+    'Recheck dated before relying; 429 hard stop, no fallback hop.'),
+  gbif: C('HTTPS', 'HTTPS REST via gateway (gbif.occurrences)', 'NO_DATA occurrences', WKU,
+    'Keyless leg wired 2026-12-27 (next lane C), CONFIGURED_UNTESTED; per-dataset licence. Not connected/live.',
+    'Dated Deploy Preview gbif.occurrences probe; 429 hard stop.'),
+  inaturalist: C('HTTPS', 'HTTPS REST via gateway (inaturalist.observations)', 'NO_DATA observations; GBIF leg separate, no hop', WKU,
+    'Keyless leg wired 2026-12-27 CONFIGURED_UNTESTED; per-observation licence, observer/coords dropped. Not connected/live.',
+    'Dated Deploy Preview inaturalist.observations probe; 429 hard stop.'),
+  openlibrary: C('HTTPS', 'HTTPS REST via gateway (openlibrary.search)', 'NO_DATA catalogue rows', WKU,
+    'Keyless leg wired 2026-12-27 CONFIGURED_UNTESTED. Not connected/live.',
+    'Dated Deploy Preview openlibrary.search probe; 429 hard stop.'),
+  archive: C('HTTPS', 'HTTPS REST via gateway (archive.search metadata)', 'NO_DATA catalogue rows', WKU,
+    'Keyless leg wired 2026-12-27 CONFIGURED_UNTESTED; metadata only, per-item rights. Not connected/live.',
+    'Dated Deploy Preview archive.search probe; 429 hard stop.'),
+  europepmc: C('HTTPS', 'HTTPS REST via gateway (europepmc.search)', 'NO_DATA literature rows', WKU,
+    'Keyless leg wired 2026-12-27 CONFIGURED_UNTESTED; metadata only. Not connected/live.',
+    'Dated Deploy Preview europepmc.search probe; 429 hard stop, no fallback hop.'),
+  pubmed: C('HTTPS', 'HTTPS REST via gateway (pubmed.search E-utilities)', 'NO_DATA IDs', WKU,
+    'Keyless leg wired 2026-12-27 CONFIGURED_UNTESTED; tool sent, no email. Not connected/live.',
+    'Dated Deploy Preview pubmed.search probe; 429 hard stop, no fallback hop.'),
+  semanticscholar: C('HTTPS', 'HTTPS REST via gateway (semanticscholar.search, unauthenticated shared pool)', 'NO_DATA paper rows', WKU,
+    'Keyless leg wired 2026-12-27 CONFIGURED_UNTESTED; key optional upstream, none used. Not connected/live.',
+    'Dated Deploy Preview semanticscholar.search probe; 429 hard stop, no fallback hop.'),  census: C('HTTPS', 'HTTPS REST via gateway (census.population)', 'NO_DATA population', KEY,
     'Verified in Netlify secrets 2026-12-26 evening (presence only, value never reported): key stored. KEY_STORED is not connected and not connection-tested. (already present 2026-12-26 evening.)',
     'Dated census.population probe after redeploy; measured rows only, 429 hard stop; no inference/credits.'),
 };
@@ -500,6 +524,10 @@ export function validateApiFullHookupMatrix(
     if (r.execution !== 'DISABLED') errors.push(`${r.id}: execution not DISABLED`);
     if (r.status === 'KEY_STORED' && r.keyEnvNames.length === 0)
       errors.push(`${r.id}: KEY_STORED with no key env NAME`);
+    if (r.status === 'CONNECTION_TESTED'
+      && (!/2026-12-27/.test(r.statusBasis) || !/not LIVE/i.test(r.statusBasis)
+        || !/not STAR/i.test(r.statusBasis)))
+      errors.push(`${r.id}: CONNECTION_TESTED basis must carry date + not LIVE/STAR`);
     if (r.status === 'RECORDED_LIVE' && !/not remeasured|unmeasured/i.test(r.statusBasis))
       errors.push(`${r.id}: RECORDED_LIVE basis must say not remeasured`);
     for (const n of r.keyEnvNames)

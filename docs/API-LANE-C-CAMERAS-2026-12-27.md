@@ -33,13 +33,13 @@ WIRED_UNTESTED_IN_PREVIEW until a post-deploy dated probe.
 
 | Source | Measured shape | State |
 |---|---|---|
-| Seattle SDOT | GeoJSON, OBJECTID/LOCATION/UNITID/SERVSTAT/OWNERSHIP, **no image field** | LOCATION_ONLY_NO_IMAGE_FIELD |
-| King County | GeoJSON, ImageURL on info.kingcounty.gov; asset/staff columns in layer | CATALOGUE_TESTED, wired |
-| Finland Digitraffic | 406 without gzip → 200 with gzip, 811 GATHERING stations, presets | CATALOGUE_TESTED, wired |
-| Hong Kong TD | XML, 1015 images, tdcctv.data.one.gov.hk, 2-min | CATALOGUE_TESTED, wired |
-| Spain DGT | DATEX II 3.7 MB, 1983 `device` blocks, deviceUrl etraffic.dgt.es | CATALOGUE_TESTED, wired (parser fixed: was cctvCamera guess) |
-| DriveBC | JSON 1.2 MB, 1072 cams, location.coordinates point, marked_stale | CATALOGUE_TESTED, wired (parser fixed: was latitude/longitude fields) |
-| USGS Ashcam | 403 "Your request was blocked" (volcview + AVO mirror) | UPSTREAM_BLOCKED, wired honestly, block never evaded |
+| Seattle SDOT | GeoJSON, OBJECTID/LOCATION/UNITID/SERVSTAT/OWNERSHIP, **no image field** | CONNECTION_TESTED_LOCATION_ONLY 2026-12-27 ~08:35 EST (no image field) |
+| King County | GeoJSON, ImageURL on info.kingcounty.gov; asset/staff columns in layer | CONNECTION_TESTED 2026-12-27 ~08:35 EST Deploy Preview, dated stills never live video |
+| Finland Digitraffic | 406 without gzip → 200 with gzip, 811 GATHERING stations, presets | CONNECTION_TESTED 2026-12-27 ~08:35 EST Deploy Preview, dated stills never live video |
+| Hong Kong TD | XML, 1015 images, tdcctv.data.one.gov.hk, 2-min | CONNECTION_TESTED 2026-12-27 ~08:35 EST Deploy Preview, dated stills never live video |
+| Spain DGT | DATEX II 3.7 MB, 1983 `device` blocks, deviceUrl etraffic.dgt.es | CONNECTION_TESTED 2026-12-27 ~08:35 EST Deploy Preview, dated stills never live video (parser fixed: was cctvCamera guess) |
+| DriveBC | JSON 1.2 MB, 1072 cams, location.coordinates point, marked_stale | CONNECTION_TESTED 2026-12-27 ~08:35 EST Deploy Preview, dated stills never live video (parser fixed: was latitude/longitude fields) |
+| USGS Ashcam | 403 "Your request was blocked" (volcview + AVO mirror) | CONNECTION_TESTED 2026-12-27 ~08:35 EST Deploy Preview (catalogue 403 from probe host superseded, block never evaded), dated stills never live video |
 
 Québec 511 / Taiwan MOTC stay LINK_OUT consumers — no gateway
 still leg (clip/MJPEG embed unconfirmed / stream is not a still).

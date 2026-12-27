@@ -221,7 +221,7 @@ export const UNIVERSAL_DOMAINS =
    ],
    [
     "OpenStreetMap",
-    "CONFIGURED_UNTESTED"
+    "CONNECTION_TESTED"
    ],
    [
     "Mapbox",
@@ -489,11 +489,11 @@ export const UNIVERSAL_DOMAINS =
    ],
    [
     "NOAA/NWS",
-    "WIRED_KEYLESS_UNTESTED"
+    "CONNECTION_TESTED"
    ],
    [
     "Open-Meteo",
-    "WIRED_KEYLESS_UNTESTED"
+    "CONNECTION_TESTED"
    ],
    [
     "NASA FIRMS",
@@ -509,7 +509,7 @@ export const UNIVERSAL_DOMAINS =
    ],
    [
     "USGS Earthquakes",
-    "WIRED_KEYLESS_UNTESTED"
+    "CONNECTION_TESTED"
    ],
    [
     "RainViewer",
@@ -645,7 +645,7 @@ export const UNIVERSAL_DOMAINS =
    ],
    [
     "DefiLlama",
-    "WIRED_KEYLESS_UNTESTED"
+    "CONNECTION_TESTED"
    ],
    [
     "The Graph",

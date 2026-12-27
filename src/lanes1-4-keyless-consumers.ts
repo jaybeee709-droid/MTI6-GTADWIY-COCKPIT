@@ -33,16 +33,29 @@ export interface Lanes14ConsumerRow {
   provider: string;
   endpoint: string;
   access: 'KEYLESS';
-  state: 'CONFIGURED_UNTESTED';
+  state: 'CONNECTION_TESTED' | 'CONFIGURED_UNTESTED';
+  /** Dated probe date for CONNECTION_TESTED rows; null = untested. */
+  testedAt: '2026-12-27' | null;
   ttlMs: number;
   attribution: string;
   note: string;
   execution: 'DISABLED';
   liveClaim: false;
 }
-const C = (r: Omit<Lanes14ConsumerRow, 'access' | 'state' | 'execution'
-  | 'liveClaim'>): Lanes14ConsumerRow => ({
-  ...r, access: 'KEYLESS', state: 'CONFIGURED_UNTESTED',
+/* Dated keyless probes 2026-12-27 ~08:02 EST: Wikipedia,
+ * Wikidata, World Bank x2 and Overpass answered
+ * (CONNECTION_TESTED that date/leg only, never LIVE/STAR).
+ * USGS Water + NDBC 44025 answered on dated recheck
+ * 2026-12-27 ~08:40 EST (41001 404 met=n, default fixed). */
+const TESTED_2026_12_27 = new Set(['wikipedia-summary',
+  'wikidata-entity', 'worldbank-population', 'worldbank-country',
+  'overpass-poi', 'usgs-water-iv', 'noaa-ndbc-buoy']);
+const C = (r: Omit<Lanes14ConsumerRow, 'access' | 'state' | 'testedAt'
+  | 'execution' | 'liveClaim'>): Lanes14ConsumerRow => ({
+  ...r, access: 'KEYLESS',
+  state: TESTED_2026_12_27.has(r.id)
+    ? 'CONNECTION_TESTED' : 'CONFIGURED_UNTESTED',
+  testedAt: TESTED_2026_12_27.has(r.id) ? '2026-12-27' : null,
   execution: 'DISABLED', liveClaim: false,
 });
 
@@ -76,16 +89,20 @@ export const LANES1_4_CONSUMERS: Lanes14ConsumerRow[] = [
     endpoint: 'https://waterservices.usgs.gov/nwis/iv/',
     ttlMs: 15 * 60 * 1000,
     attribution: 'USGS, US public domain; provisional data',
-    note: 'Streamflow 00060 / gage height 00065. Provisional, subject to revision. Earlier probes timed out: UNMEASURED until a dated fetch answers.' }),
+    note: 'Streamflow 00060 / gage height 00065. Provisional, subject to revision. Dated recheck 2026-12-27: HTTP 200 CONNECTION_TESTED (dated-rechecks-2026-12-27).' }),
   C({ id: 'noaa-ndbc-buoy', lane: 4, provider: 'NOAA NDBC buoy realtime',
     endpoint: 'https://www.ndbc.noaa.gov/data/realtime2/{station}.txt',
     ttlMs: 30 * 60 * 1000,
     attribution: 'NOAA National Data Buoy Center, US public domain',
-    note: 'MM = missing in source, parsed as null never 0. Observation time is carried; a stale buoy row is never relabelled current.' }),
+    note: 'MM = missing in source, parsed as null never 0. Observation time is carried; a stale buoy row is never relabelled current. Default 44025 (met=y, dated 2026-12-27 CONNECTION_TESTED); 41001 is met=n and 404s.' }),
 ];
 
 export const LANES1_4_CONSUMER_COUNTS = {
   total: LANES1_4_CONSUMERS.length,
+  connectionTested: LANES1_4_CONSUMERS
+    .filter((r) => r.state === 'CONNECTION_TESTED').length,
+  configuredUntested: LANES1_4_CONSUMERS
+    .filter((r) => r.state === 'CONFIGURED_UNTESTED').length,
   lane3: LANES1_4_CONSUMERS.filter((r) => r.lane === 3).length,
   lane4: LANES1_4_CONSUMERS.filter((r) => r.lane === 4).length,
 } as const;
@@ -445,7 +462,7 @@ export function parseNdbcBuoy(
   };
 }
 export function fetchNdbcBuoy(
-  station = '41001',
+  station = '44025',
 ): Promise<Observation<NdbcBuoyReading>> {
   const r = row('noaa-ndbc-buoy');
   const st = station.trim().toLowerCase();
@@ -467,9 +484,11 @@ export function lanes14ConsumerProblems(
   for (const r of rows) {
     if (ids.has(r.id)) problems.push(`dup id ${r.id}`);
     ids.add(r.id);
-    if (r.access !== 'KEYLESS' || r.state !== 'CONFIGURED_UNTESTED'
+    if (r.access !== 'KEYLESS'
       || r.execution !== 'DISABLED' || r.liveClaim !== false)
       problems.push(`truth flags ${r.id}`);
+    if ((r.state === 'CONNECTION_TESTED') !== (r.testedAt === '2026-12-27'))
+      problems.push(`dated state mismatch ${r.id}`);
     if (!r.endpoint.startsWith('https://')) problems.push(`endpoint ${r.id}`);
     if (/api[-_]?key|token=/i.test(r.endpoint))
       problems.push(`key in endpoint ${r.id}`);

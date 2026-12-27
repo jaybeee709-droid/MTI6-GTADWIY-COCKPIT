@@ -118,6 +118,7 @@ const chosenButton: React.CSSProperties = { ...bigButton, background: ACCENT, co
 
 const VERDICT_WORDS: Record<ProperConnectionVerdict, string> = {
   MEASURED_BEFORE_RECHECK: 'WORKED BEFORE — RECHECK',
+  CONNECTION_TESTED_DATED_RECHECK: 'TESTED 2026-12-27 — NOT LIVE, RECHECK',
   KEY_STORED_TEST_NEXT: 'KEY STORED — TEST NEXT',
   WIRED_UNTESTED: 'WIRED — NOT TESTED',
   LOCAL_ONLY: 'ON THIS DEVICE ONLY',
@@ -177,6 +178,7 @@ function ProperConnectionCensus() {
       </h3>
       <p style={{ fontSize: 18, margin: '0 0 12px' }}>
         {c.total} rows: {c.byVerdict.MEASURED_BEFORE_RECHECK} worked before (recheck owed) ·{' '}
+        {c.byVerdict.CONNECTION_TESTED_DATED_RECHECK} connection-tested 2026-12-27 (dated only, not LIVE) ·{' '}
         {c.byVerdict.KEY_STORED_TEST_NEXT} key stored, test next · {c.byVerdict.WIRED_UNTESTED} wired, not tested ·{' '}
         {c.byVerdict.LOCAL_ONLY} on this device only · {c.byVerdict.SEAM_READY_NOT_CONNECTED} seam ready, not connected ·{' '}
         {c.byVerdict.BLOCKED_OR_GATED} blocked/locked. Key stored is not connected.
@@ -248,6 +250,7 @@ function DexCexScreenFunctions() {
 }
 const MASTER_STATE_WORDS: Record<string, string> = {
   RECORDED_LIVE: 'WORKED BEFORE — RECHECK',
+  CONNECTION_TESTED: 'TESTED 2026-12-27 — NOT LIVE, RECHECK',
   KEY_STORED: 'KEY STORED — NOT CONNECTED',
   CONFIGURED_UNTESTED: 'WIRED — NOT TESTED',
   WIRED_KEYLESS_UNTESTED: 'WIRED KEYLESS — NOT TESTED',

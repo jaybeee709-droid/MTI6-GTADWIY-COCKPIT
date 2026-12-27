@@ -35,6 +35,7 @@ import { HOOKUP_TYPES } from './provider-hookup-types.ts';
 
 export const PROPER_CONNECTION_VERDICTS = [
   'MEASURED_BEFORE_RECHECK',
+  'CONNECTION_TESTED_DATED_RECHECK',
   'KEY_STORED_TEST_NEXT',
   'WIRED_UNTESTED',
   'LOCAL_ONLY',
@@ -133,6 +134,7 @@ const STATUS_ONLY_PROBE_BY_ROW: Record<string, string> = {
 
 function verdictFor(row: ApiHookupRow): ProperConnectionVerdict {
   if (row.status === 'RECORDED_LIVE') return 'MEASURED_BEFORE_RECHECK';
+  if (row.status === 'CONNECTION_TESTED') return 'CONNECTION_TESTED_DATED_RECHECK';
   if (row.status === 'KEY_STORED') return 'KEY_STORED_TEST_NEXT';
   if (row.status === 'CONFIGURED_UNTESTED' || row.status === 'WIRED_KEYLESS_UNTESTED') return 'WIRED_UNTESTED';
   if (row.status === 'LOCAL_ONLY') return 'LOCAL_ONLY';
@@ -153,6 +155,8 @@ function blockerFor(row: ApiHookupRow, verdict: ProperConnectionVerdict): string
   const text = `${row.statusBasis} ${row.nextTest}`;
   if (verdict === 'MEASURED_BEFORE_RECHECK')
     return 'No blocker to the recorded leg; current state is unmeasured until a fresh dated recheck.';
+  if (verdict === 'CONNECTION_TESTED_DATED_RECHECK')
+    return 'Answered on the dated 2026-12-27 probe only: not LIVE, not STAR-routing authorized; recheck dated before relying.';
   if (verdict === 'KEY_STORED_TEST_NEXT')
     return 'Key stored is not connected: redeploy/presence by NAME, then one dated measured test.';
   if (verdict === 'WIRED_UNTESTED')
@@ -242,7 +246,7 @@ export function properConnectionCounts(
     PROPER_CONNECTION_VERDICTS.map((v) => [v, 0]),
   ) as Record<ProperConnectionVerdict, number>;
   const byStatus = {
-    RECORDED_LIVE: 0, KEY_STORED: 0, CONFIGURED_UNTESTED: 0, WIRED_KEYLESS_UNTESTED: 0,
+    RECORDED_LIVE: 0, CONNECTION_TESTED: 0, KEY_STORED: 0, CONFIGURED_UNTESTED: 0, WIRED_KEYLESS_UNTESTED: 0,
     LOCAL_ONLY: 0, NOT_CONNECTED: 0,
   } as Record<HookupStatus, number>;
   const byTransport: Record<string, number> = {};
@@ -296,6 +300,10 @@ export function properConnectionProblems(
       problems.push(`${r.id}: KEY_STORED basis must say not connected`);
     if (r.status === 'RECORDED_LIVE' && r.verdict !== 'MEASURED_BEFORE_RECHECK')
       problems.push(`${r.id}: recorded-live verdict promoted`);
+    if (r.status === 'CONNECTION_TESTED'
+      && (r.verdict !== 'CONNECTION_TESTED_DATED_RECHECK'
+        || !/not LIVE/i.test(r.blocker)))
+      problems.push(`${r.id}: connection-tested verdict/blocker promoted`);
     if (r.gatewayActions.length && r.guard !== 'TIERED')
       problems.push(`${r.id}: gateway action without guard tier`);
     for (const n of r.keyEnvNames)

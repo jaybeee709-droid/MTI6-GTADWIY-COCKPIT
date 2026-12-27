@@ -11,7 +11,9 @@
  * Absent/unreported figures stay null (UNKNOWN/NO_DATA, never 0);
  * upstream bodies are normalized field-by-field, never echoed.
  *
- * State: CONFIGURED_UNTESTED until the integrator records a
+ * State: CONNECTION_TESTED 2026-12-27 ~08:35 EST on Deploy
+ * Preview (dated record; never LIVE/STAR-authorized). Was
+ * CONFIGURED_UNTESTED until the integrator recorded a
  * dated Deploy Preview probe after deploy. A successful answer
  * here does not by itself claim CONNECTED/LIVE/STAR routing.
  * Anonymous shape checks 2026-12-27 (one curl each, this host):
@@ -46,7 +48,7 @@ const DOI_RE = /^10\.\d{4,9}\/\S+$/;
 
 function done(source, provider, fields) {
   return envelope(true, source, {
-    provider, connection: "CONFIGURED_UNTESTED",
+    provider, connection: "CONNECTION_TESTED", connectionTested: "2026-12-27",
     execution: "DISABLED", ...fields,
   }, null, 200);
 }

@@ -1,7 +1,7 @@
 /* Provider triage lane D (Dec 27, 2026) — consolidated census
  * toward the 2,100-provider target, offline evidence only.
  *
- * Base: development 83d851c. This module advances TRIAGE, not
+ * Base: development 07cd126 (next-D refresh). This module advances TRIAGE, not
  * the seed count: it consolidates every triage inventory
  * already in-repo (awesome-selfhosted candidates; public-apis,
  * APIs.guru and Mobility Database parsers/plans), dedupes
@@ -10,8 +10,11 @@
  * path to VERIFIED_FREE, requiring per-provider licence +
  * quota + cost + auth, each with source URL and check date.
  *
- * Honest result at this base: NO new verified evidence exists
- * offline in-repo. The 73 deduped self-hosted candidates carry
+ * Honest result: 24 deduped providers were added to the seed
+ * on 2026-12-27 with official-docs free-access evidence
+ * (VERIFIED_ADDITIONS_2026_12_27 in provider-registry-2100),
+ * moving the seed 763 to 794 and the shortfall to 1,306.
+ * The 73 deduped self-hosted candidates still carry
  * a licence NAME to verify (no source URL, no check date, no
  * quota/cost/auth evidence), so all 73 stay UNKNOWN_TRIAGE and
  * count toward 2,100 only after per-provider triage + a host
@@ -19,8 +22,8 @@
  * projection, never claimed as seeded). public-apis, APIs.guru
  * and Mobility hold parsers/plans with ZERO stored provider
  * rows in-repo, so they contribute 0 candidates and 0 verified
- * until an authorized bounded import runs. Seed stays 763,
- * shortfall 1,337. Listing connects/installs nothing, creates
+ * until an authorized bounded import runs. Seed is 794,
+ * shortfall 1,306 (794 + 1,306 = 2,100). Listing connects/installs nothing, creates
  * no account, reads no key value, spends nothing.
  * Execution DISABLED, main FROZEN, PR #1 HOLD, DeepSeek absent. */
 import {
@@ -34,7 +37,7 @@ import {
 import { assessEvidence, normProviderName, sumCounts }
   from './lanes13-16-triage-core.ts';
 
-export const LANE_D_BASE = 'development 83d851c';
+export const LANE_D_BASE = 'development 07cd126';
 export const LANE_D_DATE = '2026-12-27';
 
 export interface LaneDCandidate {

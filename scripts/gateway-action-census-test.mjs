@@ -1,4 +1,4 @@
-/* Gateway action census: 126 dispatcher actions / 81 families (API lane B keyless DB +8 actions/+7 families 2026-12-27) pinned
+/* Gateway action census: 141 dispatcher actions / 88 families (next lane C keyless knowledge +8 actions/+7 families 2026-12-27; nasa.eonet joins nasa) pinned
  * against the actual netlify/functions source, probe/signup records
  * accounted exactly once, env NAMES literal in code, no LIVE claim,
  * validator execution disabled. */
@@ -19,18 +19,18 @@ const proxy = readFileSync(`${root}netlify/functions/mti6-proxy.mjs`, 'utf8');
 const listed = [...proxy.match(/actions: \[(.*?)\]/s)[1].matchAll(/"([^"]+)"/g)].map((x) => x[1]);
 const cased = [...proxy.matchAll(/case "([^"]+)":/g)].map((x) => x[1]);
 const censusActions = census.flatMap((f) => f.actions);
-check('dispatcher allowlist = switch cases = 133 actions',
-  listed.length === 133 && cased.length === 133
+check('dispatcher allowlist = switch cases = 141 actions',
+  listed.length === 141 && cased.length === 141
   && listed.every((a) => cased.includes(a)));
 check('census actions exactly match dispatcher (no invented/missing)',
-  censusActions.length === 133
+  censusActions.length === 141
   && [...censusActions].sort().join() === [...listed].sort().join(),
   censusActions.filter((a) => !listed.includes(a)).join(','));
-check('81 families, counts derived agree',
-  m.GATEWAY_CENSUS_COUNTS.families === 81
-  && m.GATEWAY_CENSUS_COUNTS.actions === 133
+check('88 families, counts derived agree',
+  m.GATEWAY_CENSUS_COUNTS.families === 88
+  && m.GATEWAY_CENSUS_COUNTS.actions === 141
   && m.GATEWAY_CENSUS_COUNTS.keyedFamilies
-    + m.GATEWAY_CENSUS_COUNTS.keylessOrInternalFamilies === 81);
+    + m.GATEWAY_CENSUS_COUNTS.keylessOrInternalFamilies === 88);
 check('every action sits in its named family',
   census.every((f) => f.actions.every((a) => a.startsWith(`${f.family}.`))));
 
@@ -38,8 +38,8 @@ check('every action sits in its named family',
 const guard = readFileSync(`${root}netlify/functions/mti6-proxy-guard.mjs`, 'utf8');
 const tiered = [...guard.match(/ACTION_TIERS = \{(.*?)\n\};/s)[1]
   .matchAll(/"([^"]+)":/g)].map((x) => x[1]);
-check('guard tiers cover all 133 actions incl memory.* (Dec 26)',
-  tiered.length === 133
+check('guard tiers cover all 141 actions incl memory.* (Dec 26)',
+  tiered.length === 141
   && listed.every((a) => tiered.includes(a))
   && byFamily.get('memory').guardCoverage === 'TIERED'
   && census.filter((f) => f.guardCoverage === 'UNTIERED_GAP').length === 0);
@@ -62,9 +62,9 @@ check('handler modules named exist (or dispatcher-internal)',
 check('census validator clean (probe+signup accounted exactly once)',
   m.gatewayActionCensusProblems().length === 0,
   m.gatewayActionCensusProblems().join('; '));
-check('12 probe-defined families, 69 with no probe definition',
+check('12 probe-defined families, 76 with no probe definition',
   m.GATEWAY_CENSUS_COUNTS.probeDefinedFamilies === 12
-  && m.GATEWAY_CENSUS_COUNTS.noProbeFamilies === 69);
+  && m.GATEWAY_CENSUS_COUNTS.noProbeFamilies === 76);
 check('9 signup-queued families; 6 orphans with no invented action',
   m.GATEWAY_CENSUS_COUNTS.signupQueuedFamilies === 9
   && orphans.length === 6 && orphans.every((o) => o.actions.length === 0)

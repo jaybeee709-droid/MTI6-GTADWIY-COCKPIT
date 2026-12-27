@@ -29,8 +29,8 @@ check('every master row covered exactly once',
 check('every census family + orphan covered exactly once',
   counts.censusFamiliesCovered === census.GATEWAY_ACTION_CENSUS.length
   && counts.orphansCovered === census.GATEWAY_CENSUS_ORPHANS.length);
-check('every gateway action covered exactly once (133)',
-  counts.gatewayActionsCovered === 133
+check('every gateway action covered exactly once (141)',
+  counts.gatewayActionsCovered === 141
   && counts.gatewayActionsCovered === census.GATEWAY_CENSUS_COUNTS.actions);
 check('counts derived sum to total',
   Object.values(counts.byStatus).reduce((a, b) => a + b, 0) === counts.total
@@ -78,18 +78,34 @@ check('Dec 26 evening pinned sets: 10 KEY_STORED, NYT/RIDB blocked NC, NASA FIRM
   && /phone/.test(byId.get('gateway.ridb').statusBasis)
   && byId.get('gateway.nasa').status === 'RECORDED_LIVE'
   && /api\.nasa\.gov key verified present/.test(byId.get('gateway.nasa').statusBasis));
-check('counts sum: 19 recorded + 24 key-stored + 15 configured + 14 wired-keyless + 10 local + 38 NC = 120 (API lane B +7 rows 2026-12-27)',
-  counts.total === 120 && counts.byStatus.RECORDED_LIVE === 19
-  && counts.byStatus.KEY_STORED === 24 && counts.byStatus.CONFIGURED_UNTESTED === 15
-  && counts.byStatus.WIRED_KEYLESS_UNTESTED === 14
+check('counts sum: 19 recorded + 12 connection-tested + 24 key-stored + 14 configured + 10 wired-keyless + 10 local + 38 NC = 127 (dated probes + lane C 2026-12-27)',
+  counts.total === 127 && counts.byStatus.RECORDED_LIVE === 19
+  && counts.byStatus.CONNECTION_TESTED === 12
+  && counts.byStatus.KEY_STORED === 24 && counts.byStatus.CONFIGURED_UNTESTED === 14
+  && counts.byStatus.WIRED_KEYLESS_UNTESTED === 10
   && counts.byStatus.LOCAL_ONLY === 10 && counts.byStatus.NOT_CONNECTED === 38);
+check('connection-tested set is exactly the 12 dated 2026-12-27 matrix rows, never LIVE/STAR',
+  rows.filter((r) => r.status === 'CONNECTION_TESTED').map((r) => r.id).sort().join()
+  === ['gateway.arxiv','gateway.crossref','gateway.defillama','gateway.digitraffic',
+    'gateway.edgar','gateway.nyc','gateway.nws','gateway.openalex','gateway.openmeteo',
+    'gateway.osm','gateway.usaspending','gateway.usgs'].sort().join()
+  && rows.filter((r) => r.status === 'CONNECTION_TESTED')
+    .every((r) => /2026-12-27/.test(r.statusBasis) && /not LIVE/i.test(r.statusBasis)
+      && r.liveClaim === false));
+check('fred row stays KEY_STORED (keyed leg untested) with fred.csv dated note; cameras basis carries Seattle LOCATION_ONLY',
+  byId.get('gateway.fred').status === 'KEY_STORED'
+  && /fred\.csv CONNECTION_TESTED 2026-12-27/.test(byId.get('gateway.fred').statusBasis)
+  && /Seattle LOCATION_ONLY/.test(byId.get('gateway.cameras').statusBasis)
+  && /never live video/.test(byId.get('gateway.cameras').statusBasis));
 check('open items stay NOT_CONNECTED (SerpApi/Coinbase/Uphold/Tailscale/Relay/browser)',
   ['gateway.serpapi', 'gateway.coinbase', 'orphan.uphold',
     'orphan.tailscale', 'gateway.relay', 'gateway.browser']
     .every((id) => byId.get(id)?.status === 'NOT_CONNECTED'));
-check('configured-untested legs named (star/onchain/osm/sovereign/memory)',
-  ['gateway.star', 'gateway.onchain', 'gateway.osm', 'gateway.sovereign', 'gateway.memory']
-    .every((id) => byId.get(id)?.status === 'CONFIGURED_UNTESTED'));
+check('configured-untested legs named (star/onchain/sovereign/memory); osm promoted dated',
+  ['gateway.star', 'gateway.onchain', 'gateway.sovereign', 'gateway.memory']
+    .every((id) => byId.get(id)?.status === 'CONFIGURED_UNTESTED')
+  && byId.get('gateway.osm')?.status === 'CONNECTION_TESTED'
+  && /osm\.reverse not probed/.test(byId.get('gateway.osm').statusBasis));
 check('statuses only from the honest four; no plain LIVE anywhere',
   rows.every((r) => m.HOOKUP_STATUSES.includes(r.status))
   && !rows.some((r) => r.status === 'LIVE' || r.status === 'CONNECTED'));

@@ -221,6 +221,52 @@ for (const w of WIRELESS_CONNECTORS) {
   });
 }
 
+
+/* 6 — Lane D next verified additions (checked 2026-12-27
+ * against official docs/repos only; deduped vs the 763 seed
+ * by normalized id in add()). Free class is evidence-based:
+ * KEYLESS_VERIFIED = official docs state no key/auth for
+ * reads (quota/terms noted); REST Countries is the one
+ * FREE_REGISTRATION_CANDIDATE (official docs: free plan
+ * 1,000 requests/month, key required). Listing connects
+ * nothing and creates no account. */
+export const VERIFIED_ADDITIONS_2026_12_27 = [
+  ['PokeAPI', 'Serves Pokemon game data such as species, moves, abilities and items', 'Public REST API, GET only, no authentication', 'KEYLESS_VERIFIED', "Yahawah's World Game", 'COMPLEMENT', 'game-data', null, 'https://pokeapi.co/v2'],
+  ['MusicBrainz', 'Serves open music metadata for artists, releases and recordings', 'Public REST API, no key for reads, meaningful User-Agent, max one call per second', 'KEYLESS_VERIFIED', 'Bots', 'COMPLEMENT', 'music-metadata', null, 'https://wiki.musicbrainz.org/MusicBrainz_API'],
+  ['The Metropolitan Museum of Art', 'Serves Open Access artwork records and public-domain images', 'Public REST API, no registration or key, limit 80 requests per second', 'KEYLESS_VERIFIED', 'World Globe', 'COMPLEMENT', 'museum-collections', null, 'https://metmuseum.github.io/'],
+  ['Art Institute of Chicago', 'Serves museum artwork, artist and exhibition records with IIIF images', 'Public REST API, open-data service, anonymous throttling applies', 'KEYLESS_VERIFIED', 'World Globe', 'COMPLEMENT', 'museum-collections', null, 'https://api.artic.edu/docs/'],
+  ['openFDA', 'Serves FDA drug, device and food enforcement and adverse-event data', 'Public REST API, key optional for light use and free for higher limits', 'KEYLESS_VERIFIED', 'Guardian', 'COMPLEMENT', 'health-safety-data', null, 'https://open.fda.gov/apis/device/510k/how-to-use-the-endpoint'],
+  ['Open Food Facts', 'Serves crowd-sourced food product ingredients and nutrition by barcode', 'Public REST API, reads need no authentication, custom User-Agent and read rate limits apply', 'KEYLESS_VERIFIED', 'World Globe', 'COMPLEMENT', 'food-products', null, 'https://openfoodfacts.github.io/documentation/docs/Product-Opener/api/'],
+  ['REST Countries', 'Serves country reference data such as capitals, currencies, languages and borders', 'REST API with bearer key, official free plan 1000 requests per month', 'FREE_REGISTRATION_CANDIDATE', 'World Globe', 'COMPLEMENT', 'country-reference', null, 'https://restcountries.com/docs'],
+  ['Openverse', 'Searches openly licensed images and audio with licence and attribution fields', 'Public REST API, anonymous tier rate-limited, optional free registration for higher limits', 'KEYLESS_VERIFIED', 'World Globe', 'COMPLEMENT', 'open-media-search', null, 'https://docs.openverse.org/terms_of_service.html'],
+  ['ClinicalTrials.gov', 'Serves public clinical study records searchable by condition and status', 'Public REST API for publicly available study records', 'KEYLESS_VERIFIED', 'Guardian', 'COMPLEMENT', 'health-research-data', null, 'https://clinicaltrials.gov/data-api/api'],
+  ['Federal Register', 'Serves United States rules, notices and presidential documents since 1994', 'Public REST API, official docs state no API keys are needed', 'KEYLESS_VERIFIED', 'Guardian', 'COMPLEMENT', 'civic-records', null, 'https://www.federalregister.gov/reader-aids/developer-resources/rest-api'],
+  ['UniProt', 'Serves protein sequence and function knowledge across UniProt databases', 'Public REST API, freely available open access with no login requirement', 'KEYLESS_VERIFIED', 'Bots', 'COMPLEMENT', 'life-science-data', null, 'https://www.uniprot.org/api-documentation'],
+  ['Ensembl', 'Serves genome annotation, sequence and variant data across species', 'Public REST API with published rate limits, no key for public server', 'KEYLESS_VERIFIED', 'Bots', 'COMPLEMENT', 'life-science-data', null, 'https://github.com/Ensembl/ensembl-rest/wiki'],
+  ['Eurostat', 'Serves European Union statistics datasets and metadata', 'Public REST API, official docs state free of charge programmatic access', 'KEYLESS_VERIFIED', 'Earnings', 'COMPLEMENT', 'official-statistics', null, 'https://ec.europa.eu/eurostat/web/user-guides/data-browser/api-data-access/api-introduction'],
+  ['GeoNet', 'Serves New Zealand earthquake, volcano and hazard monitoring data', 'Public API and downloads, official docs state data and images freely available', 'KEYLESS_VERIFIED', 'Guardian', 'FALLBACK', 'earthquake-feeds', 'USGS', 'https://data.geonet.org.nz/'],
+  ['Hacker News', 'Serves public Hacker News stories, comments, jobs and polls in near real time', 'Official public API via Firebase, currently no rate limit stated', 'KEYLESS_VERIFIED', 'Bots', 'COMPLEMENT', 'tech-news', null, 'https://github.com/HackerNews/API'],
+  ['Stack Exchange', 'Serves questions and answers across Stack Exchange sites including Stack Overflow', 'Public REST API, keyless quota 300 per day per IP, free key raises quota', 'KEYLESS_VERIFIED', 'Bots', 'COMPLEMENT', 'qa-knowledge', null, 'https://api.stackexchange.com/docs'],
+  ['npm Registry', 'Serves JavaScript package metadata, versions and search for the public registry', 'Public registry REST API for package reads, token only for publishing or private packages', 'KEYLESS_VERIFIED', 'Bots', 'COMPLEMENT', 'package-registries', null, 'https://github.com/npm/registry/blob/main/docs/REGISTRY-API.md'],
+  ['PyPI', 'Serves Python project and release metadata for published packages', 'Public JSON and index APIs for project metadata reads', 'KEYLESS_VERIFIED', 'Bots', 'COMPLEMENT', 'package-registries', null, 'https://docs.pypi.org/api/json/'],
+  ['TVmaze', 'Serves television show, episode, cast and schedule metadata', 'Public REST API, free public access at least 20 calls per 10 seconds per IP', 'KEYLESS_VERIFIED', 'World Globe', 'COMPLEMENT', 'tv-metadata', null, 'https://www.tvmaze.com/api/plans'],
+  ['Datamuse', 'Finds words by meaning, sound, spelling pattern and association', 'Public REST API free up to 100000 requests per day, key required from early 2027 per official notice', 'KEYLESS_VERIFIED', 'Bots', 'COMPLEMENT', 'word-tools', null, 'https://www.datamuse.com/api/'],
+  ['Open Brewery DB', 'Serves brewery, cidery, brewpub and bottle shop records with locations', 'Public REST API, no sign-ups or API keys per official site', 'KEYLESS_VERIFIED', 'World Globe', 'COMPLEMENT', 'places-directory', null, 'https://www.openbrewerydb.org/documentation'],
+  ['NHTSA vPIC', 'Decodes vehicle identification numbers and serves manufacturer and model data', 'Public vehicle API, data freely used by the public per official catalog', 'KEYLESS_VERIFIED', 'World Globe', 'COMPLEMENT', 'vehicle-data', null, 'https://catalog.data.gov/dataset/nhtsa-product-information-catalog-and-vehicle-listing-vpic-vehicle-api-json'],
+  ['MET Norway', 'Serves global point weather forecasts and related meteorological products', 'Public REST API free including commercial use under CC BY 4.0, identifying User-Agent and terms acceptance required', 'KEYLESS_VERIFIED', 'World Globe', 'FALLBACK', 'weather-forecast', 'Open-Meteo', 'https://api.met.no/doc/FAQ'],
+  ['Bright Sky', 'Serves German Weather Service open weather observations, forecasts, radar and alerts as JSON', 'Public REST API free for all purposes, no API key required, DWD terms apply', 'KEYLESS_VERIFIED', 'World Globe', 'FALLBACK', 'weather-forecast', 'MET Norway', 'https://brightsky.dev/'],
+] as const;
+for (const [name, fn, conn, free, lane, relation, group, next, evidence]
+  of VERIFIED_ADDITIONS_2026_12_27) {
+  add({
+    name, function: fn, connectionMethod: conn,
+    freeAccess: free as FreeAccessClass, lane,
+    relation: relation as 'FALLBACK' | 'COMPLEMENT',
+    fallbackGroup: group, nextProvider: next,
+    source: `next-d-verified-2026-12-27 ${evidence}`,
+  });
+}
+
 export const PROVIDER_REGISTRY_SEED: Provider2100[] =
   [...rows.values()].sort((a, b) => a.name.localeCompare(b.name));
 

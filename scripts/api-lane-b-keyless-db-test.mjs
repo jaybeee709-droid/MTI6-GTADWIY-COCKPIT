@@ -1,7 +1,7 @@
 /* API lane B keyless DB legs: fixture-only (no network).
  * Normalization, absent=null, 429 hard stop (one call, no
  * fallback hop), validation before upstream, wiring pins,
- * CONFIGURED_UNTESTED honesty, execution disabled. */
+ * CONNECTION_TESTED 2026-12-27 honesty, execution disabled. */
 import { buildSync } from 'esbuild';
 import { readFileSync } from 'node:fs';
 import { handleKeylessDbLeg, KEYLESS_DB_ACTIONS, keylessDbCanExecute }
@@ -31,8 +31,9 @@ const body = async (r) => r.json();
       filingDate: ['2026-11-01'], reportDate: [''], primaryDocument: ['a.htm'] } } });
   const r = await handleKeylessDbLeg('edgar.submissions', { cik: 320193, limit: 5 }, f);
   const b = await body(r);
-  check('edgar fixture ok, CONFIGURED_UNTESTED, empty reportDate null',
-    r.status === 200 && b.data.connection === 'CONFIGURED_UNTESTED'
+  check('edgar fixture ok, CONNECTION_TESTED dated, empty reportDate null',
+    r.status === 200 && b.data.connection === 'CONNECTION_TESTED'
+    && b.data.connectionTested === '2026-12-27'
     && b.data.execution === 'DISABLED' && b.data.filings[0].reportDate === null
     && b.data.cik === '0000320193'
     && f.calls[0].url === 'https://data.sec.gov/submissions/CIK0000320193.json'
@@ -146,7 +147,8 @@ const body = async (r) => r.json();
   check('registry validator clean, execution disabled',
     m.apiLaneBProblems().length === 0 && m.API_LANE_B_CAN_EXECUTE === false
     && keylessDbCanExecute() === false
-    && m.API_LANE_B_LEGS.every((l) => l.state === 'CONFIGURED_UNTESTED'));
+    && m.API_LANE_B_LEGS.every((l) => l.state === 'CONNECTION_TESTED')
+    && m.API_LANE_B_TESTED_AT === '2026-12-27');
 }
 console.log(`\n${pass}/${pass + fail} api-lane-b-keyless-db checks passed`);
 process.exit(fail ? 1 : 0);

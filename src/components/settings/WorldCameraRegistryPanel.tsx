@@ -10,6 +10,7 @@ const stateWord = (s: string) =>
   s === 'WIRED_MAP' ? 'ON MAP'
   : s === 'WIRED_GATEWAY' ? 'WIRED — GATEWAY'
   : s === 'RECORDED_LIVE_DATED' ? 'SNAPSHOT TESTED (DATED)'
+  : s === 'CONNECTION_TESTED_DATED' ? 'TESTED 2026-12-27 — STILLS, NOT LIVE'
   : s === 'KEY_STORED_NOT_TESTED' ? 'KEY STORED — NOT TESTED'
   : s === 'CANDIDATE_FREE' ? 'FREE — NEXT TO WIRE'
   : s === 'LINK_OUT' ? 'LINK OUT ONLY'
@@ -25,7 +26,7 @@ export function WorldCameraRegistryPanel() {
       <h3>📹 World cameras — free + authorized</h3>
       <p>
         {counts.total} sources · {counts.wiredMapLegs} on map ·{' '}
-        {counts.candidates} free next · {counts.linkOut} link-out ·{' '}
+        {counts.connectionTestedDated} tested 2026-12-27 (dated stills, {counts.locationOnly} location-only) · {counts.candidates} free next · {counts.linkOut} link-out ·{' '}
         {counts.blocked} blocked (gate until unblocked, not bad).
         Still is still — never called live video.
       </p>
