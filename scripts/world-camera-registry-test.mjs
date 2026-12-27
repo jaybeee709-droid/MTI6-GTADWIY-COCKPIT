@@ -32,5 +32,10 @@ check('panel mounted', hooks.includes('WorldCameraRegistryPanel') && panel.inclu
 check('panel honest words', panel.includes('BLOCKED — GATE') && panel.includes('Still is still'));
 check('doc honest', doc.includes('Blocked is a gate') && doc.includes('never labelled live video'));
 check('no secret names', !/MTI6_[A-Z_]+_API_KEY/.test(reg));
+for (const id of ['ohio-ohgo','nc-drivenc','az511','idaho511','alaska511','seattle-sdot','kingcounty-cams','nvroads','wi511','pa511','tn-smartway','sweden-trafikverket','austria-asfinag','korea-molit','quebec511','manitoba511','nasa-iss-youtube','usgs-volcano-youtube','feratel-partner','panomax-partner','surfline-cams'])
+  check(`all-cameras ${id}`, reg.includes(`'${id}'`));
+check('us coverage all states', reg.includes('US_CAMERA_COVERAGE') && reg.includes("WY:'NO_OFFICIAL_FREE_API'") && reg.includes("PR:'NO_OFFICIAL_FREE_API'"));
+check('world coverage + youtube yes', reg.includes('WORLD_CAMERA_COVERAGE') && reg.includes('YouTube:') && panel.includes('official embeds only'));
+check('private excluded', reg.includes('Private/enforcement') || doc.includes('Private/enforcement'));
 console.log(`world-camera-registry: ${pass}/${pass + fail}`);
 process.exit(fail ? 1 : 0);

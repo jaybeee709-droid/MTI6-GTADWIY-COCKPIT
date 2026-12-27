@@ -3,7 +3,7 @@
  * Blocked = gate until unblocked, not a failure. */
 import { useMemo, useState } from 'react';
 import {
-  WORLD_CAMERA_REGISTRY, WORLD_CAMERA_RULES, searchWorldCameras, worldCameraCounts,
+  WORLD_CAMERA_REGISTRY, WORLD_CAMERA_RULES, US_CAMERA_COVERAGE, WORLD_CAMERA_COVERAGE, searchWorldCameras, worldCameraCounts,
 } from '../../world-camera-registry';
 
 const stateWord = (s: string) =>
@@ -45,6 +45,11 @@ export function WorldCameraRegistryPanel() {
           </li>
         ))}
       </ul>
+      <h4>Every US state accounted for</h4>
+      <p>{Object.entries(US_CAMERA_COVERAGE).map(([k,v])=>`${k}: ${v}`).join(' · ')}</p>
+      <h4>World coverage</h4>
+      <ul>{Object.entries(WORLD_CAMERA_COVERAGE).map(([k,v])=><li key={k}><strong>{k}</strong> — {v}</li>)}</ul>
+      <p>YouTube: YES — official embeds only, click-to-load, owner embedding on, UNMEASURED until player shows. Private/enforcement cameras excluded.</p>
       <ul>{WORLD_CAMERA_RULES.map((r) => <li key={r}>{r}</li>)}</ul>
     </section>
   );

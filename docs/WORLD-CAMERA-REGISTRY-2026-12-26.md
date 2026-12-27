@@ -38,3 +38,7 @@ timestamp with every frame; no source = GAP.
    DriveBC.
 3. Free-key stills: Singapore LTA, NSW, Queensland, Norway DATEX.
 4. Dated re-tests of wired legs; TfL available-flag check.
+
+
+## All cameras expansion (owner Dec 26 21:29 EST)
+Countries, states, cities, towns, highways, streets, business public — every US state + DC/PR in US_CAMERA_COVERAGE, world regions in WORLD_CAMERA_COVERAGE. New free candidates: Ohio (public domain), NC, AZ, ID, AK, Seattle, King County, Sweden CC0, Austria, Korea, Taiwan keyless, Quebec, Alberta, Manitoba, NB, NL, Yukon. Blocked gates: NV keys paused, WI/PA/TN/VA/DE/Houston agreements, Scotland/Wales, feratel/Panomax partner approval (free). NO_OFFICIAL_FREE_API states/regions named honestly — public map is not a licence, undocumented backends excluded. YouTube: YES official embeds click-to-load youtube-nocookie, NASA ISS/USGS/explore.org/Cornell seeded, IDs resolved from owner only, UNMEASURED until player shows. Business: Windy free wired, EarthCam/Skyline/Surfline commercial link-out, Webcamtaxi discovery only. Private/enforcement/Insecam-style excluded always. Blocked is a gate, still never labelled live video.
