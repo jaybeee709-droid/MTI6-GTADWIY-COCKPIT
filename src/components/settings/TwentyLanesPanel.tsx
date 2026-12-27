@@ -5,6 +5,7 @@ import { awesomeSelfHostedCounts } from '../../awesome-selfhosted-triage';
 import { WALLET_WATCH_ONLY_ROWS } from '../../wallet-watch-only-plan';
 import { DATED_PROBES_2026_12_27, DATED_PROBE_COUNTS } from '../../dated-probes-2026-12-27';
 import { FIFTY_LANES_1_10 } from '../../fifty-lanes1-10';
+import { DATED_PROBES_KEYLESS_2026_12_27, DATED_PROBES_KEYLESS_COUNTS } from '../../dated-probes-keyless-2026-12-27';
 
 const LANES = [
   '1 Voice/avatar catalog probes — KEY_STORED, catalog only, no inference',
@@ -45,6 +46,15 @@ export function TwentyLanesPanel() {
       </p>
       <ul>
         {DATED_PROBES_2026_12_27.filter((r) => r.state !== 'CONNECTION_TESTED')
+          .map((r) => <li key={r.id}>{r.provider}: {r.state} — {r.next}</li>)}
+      </ul>
+      <p>
+        Dated keyless probes 2026-12-27: {DATED_PROBES_KEYLESS_COUNTS.connectionTested} connection-tested of {DATED_PROBES_KEYLESS_COUNTS.total}
+        {' '}({DATED_PROBES_KEYLESS_COUNTS.direct} direct consumers + {DATED_PROBES_KEYLESS_COUNTS.gateway} gateway legs; USGS Water fetch failed, NDBC 404, FRED CSV timeout — unmeasured/no-data, not zero).
+        Connection-tested is not LIVE and not STAR routing.
+      </p>
+      <ul>
+        {DATED_PROBES_KEYLESS_2026_12_27.filter((r) => r.state !== 'CONNECTION_TESTED')
           .map((r) => <li key={r.id}>{r.provider}: {r.state} — {r.next}</li>)}
       </ul>
       <p>Fifty lanes 1-10 follow-ups (Anam recheck, Mapbox presence, OpenSky retry, TomTom leg wired no key, Simli empty, keyless probe plans, FRED CSV consumer) — none LIVE, execution disabled:</p>

@@ -13,7 +13,8 @@ untouched. Execution DISABLED. No secrets/accounts/credits.
   camera freshness (stills, never live video), Overture themes.
   See FIFTY-LANES-11-20-2026-12-27.md.
 - Lanes 21–30: discovery triage refresh (760/2,100, shortfall
-  1,340; UNKNOWN_TRIAGE), acquisition queue 246.
+  1,340; UNKNOWN_TRIAGE), acquisition queue 247 (measured
+  `lane30AcquisitionRefresh()` at 83d851c; lane D count fix).
 - Lanes 31–40: keyless depth parsers/planners (Wikipedia/
   Wikidata, World Bank, Overpass, USGS Water, NOAA, NWS,
   Open-Meteo, quakes/EONET, DefiLlama observation, MTA).

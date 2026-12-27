@@ -98,7 +98,7 @@ const guard = readFileSync(`${root}netlify/functions/mti6-proxy-guard.mjs`, 'utf
 check('tomtom wired: dispatch, presence, action list, guard tier/budget',
   proxy.includes('case "tomtom.flow"')
   && proxy.includes('tomtom: readUniversalKeys().tomtom !== null')
-  && proxy.includes('"tomtom.flow"]')
+  && proxy.includes('"tomtom.flow",') /* list continues: API lane B actions follow */
   && guard.includes('"tomtom.flow": "keyed"')
   && guard.includes('"tomtom.flow": "tomtom"')
   && uni.UNIVERSAL_ACTION_MAP['traffic:TomTom Traffic'][0] === 'tomtom.flow');

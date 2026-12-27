@@ -100,6 +100,8 @@ export const UNIVERSAL_ACTION_MAP = {
   "news-civic:NREL": ["nrel.stations", "READ", { limit: 1 }],
   "connection-methods:MTI6 gateway": ["gateway.status", "STATUS", {}],
   "connection-methods:STAR provider routing": ["star.providers", "STATUS", {}],
+  "maritime:Digitraffic Marine (keyless)": ["digitraffic.marine", "KEYLESS", { endpoint: "port-calls" }],
+  "earnings-opportunities:SEC EDGAR": ["edgar.submissions", "KEYLESS", { cik: 320193, limit: 1 }],
 };
 
 /* Inference/session legs: present, never auto-run. */

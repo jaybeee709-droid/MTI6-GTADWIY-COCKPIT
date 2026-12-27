@@ -45,6 +45,11 @@ export const ACTION_TIERS = {
   "usgs.quakes": "keyless", "defillama.chains": "keyless", "opensky.states": "keyless",
   "mta.gtfsRt": "keyless", "osrm.route": "keyless",
   "universal.status": "status", "universal.route": "keyed", "universal.probe": "keyed", "cameras.nsw": "keyed", "tomtom.flow": "keyed",
+  // API lane B 2026-12-27 keyless database legs.
+  "edgar.submissions": "keyless", "usaspending.awards": "keyless",
+  "nyc.socrata": "keyless", "digitraffic.marine": "keyless",
+  "crossref.work": "keyless", "arxiv.search": "keyless",
+  "openalex.work": "keyless", "fred.csv": "keyless",
   "paper.arenaStatus": "status", "paper.arenaStart": "owner", "paper.arenaTick": "owner",
   "memory.status": "status", "memory.load": "owner",
   "memory.save": "owner", "memory.clear": "owner",
@@ -74,6 +79,10 @@ export const ACTION_TIERS = {
   "cameras.nyc": "keyless", "cameras.california": "keyless",
   "cameras.maryland": "keyless", "cameras.louisiana": "keyless",
   "cameras.utah": "keyless", "dns.lookup": "keyless",
+  "cameras.seattle": "keyless", "cameras.kingcounty": "keyless",
+  "cameras.finland": "keyless", "cameras.hongkong": "keyless",
+  "cameras.spain": "keyless", "cameras.drivebc": "keyless",
+  "cameras.ashcam": "keyless",
 };
 // Everything else allowlisted (flights/cameras/fx/dns/disasters) = keyless.
 
@@ -152,7 +161,28 @@ export const PROVIDER_BUDGETS = {
   nasaApod:     { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 5, providerCap: null },
   transportNsw: { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 5, providerCap: null },
   tomtom:       { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 5, providerCap: null },
+  // Lane C keyless camera catalogues: internal guardrails only,
+  // provider caps UNMEASURED; Spain/DriveBC catalogues are MBs.
+  seattleSdot:  { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 5, providerCap: null },
+  kingCounty:   { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 5, providerCap: null },
+  finlandDigitraffic: { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 5, providerCap: null },
+  hongKongTd:   { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 5, providerCap: null },
+  spainDgt:     { perDay: 50, reservePerDay: 0, perIpPerDay: 10, perMinute: 2, providerCap: null },
+  driveBc:      { perDay: 50, reservePerDay: 0, perIpPerDay: 10, perMinute: 2, providerCap: null },
+  usgsAshcam:   { perDay: 50, reservePerDay: 0, perIpPerDay: 10, perMinute: 2, providerCap: null },
   paperArena:   { perDay: 50, reservePerDay: 10, perIpPerDay: 10, perMinute: 2, providerCap: null },
+  // API lane B keyless DB: internal guardrails only, far below
+  // provider fair-access (SEC <=10 req/s; arXiv asks <=1/3s;
+  // Socrata anonymous shared pool). providerCap null=UNMEASURED
+  // except SEC fair-access rule. Observe mode denies nothing.
+  secEdgar:     { perDay: 200, reservePerDay: 0, perIpPerDay: 40, perMinute: 5, providerCap: "SEC fair access <=10 req/s" },
+  usaspending:  { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 3, providerCap: null },
+  nycSocrata:   { perDay: 200, reservePerDay: 0, perIpPerDay: 40, perMinute: 5, providerCap: null },
+  digitraffic:  { perDay: 200, reservePerDay: 0, perIpPerDay: 40, perMinute: 5, providerCap: null },
+  crossref:     { perDay: 200, reservePerDay: 0, perIpPerDay: 40, perMinute: 5, providerCap: null },
+  arxiv:        { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 2, providerCap: null },
+  openalex:     { perDay: 200, reservePerDay: 0, perIpPerDay: 40, perMinute: 5, providerCap: null },
+  fredCsv:      { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 3, providerCap: null },
 };
 
 export const ACTION_PROVIDER = {
@@ -187,6 +217,14 @@ export const ACTION_PROVIDER = {
   "simli.faces": "simli", "tavus.replicas": "tavus", "anam.avatars": "anam",
   "elevenlabs.voices": "elevenlabs", "deepgram.projects": "deepgram",
   "cartesia.voices": "cartesia", "nasa.apod": "nasaApod", "cameras.nsw": "transportNsw", "tomtom.flow": "tomtom",
+  "edgar.submissions": "secEdgar", "usaspending.awards": "usaspending",
+  "nyc.socrata": "nycSocrata", "digitraffic.marine": "digitraffic",
+  "crossref.work": "crossref", "arxiv.search": "arxiv",
+  "openalex.work": "openalex", "fred.csv": "fredCsv",
+  "cameras.seattle": "seattleSdot", "cameras.kingcounty": "kingCounty",
+  "cameras.finland": "finlandDigitraffic", "cameras.hongkong": "hongKongTd",
+  "cameras.spain": "spainDgt", "cameras.drivebc": "driveBc",
+  "cameras.ashcam": "usgsAshcam",
   // cesium.status / flash.status / session.policy: status tier,
   // provider null on purpose (no upstream burn; explicit tier stops a future
   // enforce flip from treating them as keyed burn actions).

@@ -55,7 +55,7 @@ const tw = cam.parseLane9Xml('taiwan-motc',
   '<CCTVList><CCTV><CCTVID>N1</CCTVID><PositionLat>25</PositionLat><PositionLon>121.5</PositionLon><VideoStreamURL>https://cctvn.freeway.gov.tw/abs2mjpg/bmjpg?camera=1</VideoStreamURL></CCTV></CCTVList>');
 check('taiwan MJPEG link-out, no derived still', tw.length === 1 && tw[0].imageUrl === null && tw[0].linkUrl.includes('bmjpg'));
 const es = cam.parseLane9Xml('spain-dgt',
-  '<x><cctvCamera id="ES1"><latitude>40.4</latitude><longitude>-3.7</longitude><url>https://etraffic.dgt.es/cam.jpg</url></cctvCamera></x>');
+  '<x><ns2:device id="ES1"><ns2:typeOfDevice>camera</ns2:typeOfDevice><loc:roadName>A-1</loc:roadName><loc:latitude>40.4</loc:latitude><loc:longitude>-3.7</loc:longitude><fse:deviceUrl>https://etraffic.dgt.es/cam.jpg</fse:deviceUrl></ns2:device></x>');
 check('spain DATEX still pinned', es.length === 1 && es[0].imageUrl.includes('etraffic.dgt.es'));
 check('cap enforced', cam.parseLane9Json('drivebc', Array.from({ length: 100 }, (_, i) =>
   ({ id: i, location: { latitude: 49, longitude: -123 }, links: { imageDisplay: `/images/${i}.jpg` } })), 999).length === 40);

@@ -25,18 +25,18 @@ const S = (s: Lane9Source): Lane9Source => s;
 export const LANE9_SOURCES: Lane9Source[] = [
   S({ id: 'seattle-sdot', label: 'Seattle SDOT traffic cameras', media: 'STILL',
     state: 'CONSUMER_READY_UNTESTED', access: 'KEYLESS',
-    catalogueUrl: 'https://services.arcgis.com/ZOyb2t4B0UYuYNYH/arcgis/rest/services/SDOT_Traffic_Cameras/FeatureServer/0/query?where=1%3D1&outFields=*&f=geojson',
+    catalogueUrl: 'https://services.arcgis.com/ZOyb2t4B0UYuYNYH/arcgis/rest/services/SDOT_Traffic_Cameras/FeatureServer/0/query?where=1%3D1&outFields=OBJECTID%2CLOCATION%2CUNITID%2CSERVSTAT%2COWNERSHIP&f=geojson',
     docsUrl: 'https://data.seattle.gov/d/arwg-tb5h', licence: 'PDDL (Seattle GIS)',
     attribution: 'SDOT / WSDOT', refresh: 'minutes', imageHosts: [],
-    note: 'ArcGIS GeoJSON catalogue; image field name UNVERIFIED — parser accepts imageurl/url fields, drops rows without an https image on an official host once pinned by probe.' }),
+    note: 'Dated probe 2026-12-27: layer fields OBJECTID/LOCATION/UNITID/SERVSTAT/OWNERSHIP, NO image field — LOCATION_ONLY, still URL never derived. Creator/Editor staff fields never fetched.' }),
   S({ id: 'kingcounty-cams', label: 'King County traffic cameras', media: 'STILL',
     state: 'CONSUMER_READY_UNTESTED', access: 'KEYLESS',
-    catalogueUrl: 'https://gismaps.kingcounty.gov/arcgis/rest/services/RoadAlerts/KingCo_Traffic_Cameras/MapServer/4/query?where=1%3D1&outFields=*&f=geojson',
+    catalogueUrl: 'https://gismaps.kingcounty.gov/arcgis/rest/services/RoadAlerts/KingCo_Traffic_Cameras/MapServer/4/query?where=1%3D1&outFields=OBJECTID%2CLocation%2CImageURL%2CCurrentStatus&f=geojson',
     docsUrl: 'https://gismaps.kingcounty.gov/arcgis/rest/services/RoadAlerts/KingCo_Traffic_Cameras/MapServer',
     licence: 'Public ArcGIS service; King County copyright text — attribution required',
     attribution: 'King County Roads Services', refresh: 'minutes',
     imageHosts: ['info.kingcounty.gov'],
-    note: 'Layer 4 = ZL 9-11 (fullest). Explicit outFields owed at probe time: layer may carry asset/staff columns that must never be fetched. WSDOT-owned rows dedupe against wsdotarc map leg.' }),
+    note: 'Layer 4. Dated probe 2026-12-27: ImageURL on info.kingcounty.gov confirmed; explicit public outFields only (asset/staff columns never fetched).' }),
   S({ id: 'quebec511', label: 'Québec 511 cameras', media: 'LINK_OUT',
     state: 'CONSUMER_READY_UNTESTED', access: 'KEYLESS',
     catalogueUrl: 'https://ws.mapserver.transports.gouv.qc.ca/swtq?service=wfs&version=2.0.0&request=getfeature&typename=ms:infos_cameras&srsname=EPSG:4326&outputformat=geojson',
@@ -59,7 +59,7 @@ export const LANE9_SOURCES: Lane9Source[] = [
     attribution: 'Source: Fintraffic / digitraffic.fi, license CC BY 4.0',
     refresh: '~10 min', imageHosts: ['weathercam.digitraffic.fi'],
     headers: { 'Digitraffic-User': 'MTI6-GTADWIY-COCKPIT' },
-    note: 'GeoJSON stations; keep only collectionStatus/state gathering + preset inCollection. One preset = one still.' }),
+    note: 'GeoJSON stations (811 GATHERING, dated probe 2026-12-27); gzip Accept-Encoding required upstream (406 without); keep gathering + inCollection presets. One preset = one still.' }),
   S({ id: 'hongkong-td', label: 'Hong Kong traffic snapshots', media: 'STILL',
     state: 'CONSUMER_READY_UNTESTED', access: 'KEYLESS',
     catalogueUrl: 'https://static.data.gov.hk/td/traffic-snapshot-images/code/Traffic_Camera_Locations_En.xml',
@@ -74,7 +74,7 @@ export const LANE9_SOURCES: Lane9Source[] = [
     licence: 'CC BY (NAP listing)', attribution: 'DGT (nap.dgt.es)',
     refresh: 'hourly per NAP record (excl. Catalonia/Basque)',
     imageHosts: ['etraffic.dgt.es'],
-    note: 'DATEX II v3.7 DevicePublication XML. Image host pin from NAP-listed stills; re-verify at probe.' }),
+    note: 'DATEX II v3.7 device blocks (1983 devices, dated probe 2026-12-27): deviceUrl on etraffic.dgt.es, latitude/longitude, roadName/province. capturedAt UNKNOWN.' }),
   S({ id: 'drivebc', label: 'DriveBC webcams', media: 'STILL',
     state: 'CONSUMER_READY_UNTESTED', access: 'KEYLESS',
     catalogueUrl: 'https://www.drivebc.ca/api/webcams/',
@@ -82,7 +82,7 @@ export const LANE9_SOURCES: Lane9Source[] = [
     licence: 'Open Government Licence – British Columbia',
     attribution: 'DriveBC. Contains information licensed under the Open Government Licence – British Columbia',
     refresh: 'minutes', imageHosts: ['www.drivebc.ca'],
-    note: 'JSON catalogue with links.imageDisplay + last_update_attempt (stale cams labelled by age, never dropped silently or called live).' }),
+    note: 'JSON catalogue (1072 cams, dated probe 2026-12-27): location.coordinates GeoJSON point, links.imageDisplay, last_update_attempt, marked_stale labelled by age, never called live.' }),
   S({ id: 'usgs-ashcam', label: 'USGS Ashcam volcano stills', media: 'STILL',
     state: 'CONSUMER_READY_UNTESTED', access: 'KEYLESS',
     catalogueUrl: 'https://volcview.wr.usgs.gov/ashcam-api/webcamApi/webcams',
@@ -177,12 +177,12 @@ export function parseLane9GeoJson(id: Lane9Id, payload: unknown,
     const cid = str(props.id) || str(props.ID) || str(props.OBJECTID)
       || String(num(props.OBJECTID) ?? '') || str(props.name);
     if (!cid) continue;
-    const imgRaw = str(props.imageurl) || str(props.IMAGEURL) || str(props.imageUrl)
-      || str(props.url) || str(props.URL);
+    const imgRaw = str(props.ImageURL) || str(props.imageurl) || str(props.IMAGEURL)
+      || str(props.imageUrl) || str(props.url) || str(props.URL);
     const linkRaw = str(props.lien) || str(props.link) || str(props.viewerUrl)
       || (s.media === 'LINK_OUT' ? imgRaw : '');
     rows.push(mk(s, { id: cid, lat, lon,
-      name: str(props.name) || str(props.NAME) || str(props.description) || cid,
+      name: str(props.Location) || str(props.LOCATION) || str(props.name) || str(props.NAME) || str(props.description) || cid,
       imageUrl: s.media === 'STILL' ? pinnedImage(s, imgRaw) : null,
       linkUrl: linkRaw.startsWith('https://') ? linkRaw : null }));
   }
@@ -200,13 +200,14 @@ export function parseLane9Json(id: 'drivebc' | 'usgs-ashcam', payload: unknown,
     const r = asObj(raw);
     if (id === 'drivebc') {
       const loc = asObj(r.location); const links = asObj(r.links);
-      const lat = num(loc.latitude) ?? num(r.latitude);
-      const lon = num(loc.longitude) ?? num(r.longitude);
+      const coords = Array.isArray(loc.coordinates) ? loc.coordinates : [];
+      const lat = num(coords[1]) ?? num(loc.latitude) ?? num(r.latitude);
+      const lon = num(coords[0]) ?? num(loc.longitude) ?? num(r.longitude);
       const cid = String(num(r.id) ?? str(r.id));
       if (lat === null || lon === null || !cid) continue;
       const rel = str(links.imageDisplay) || str(links.image);
       rows.push(mk(s, { id: cid, lat, lon, name: str(r.name) || cid,
-        imageUrl: pinnedImage(s, rel.startsWith('/') ? `https://www.drivebc.ca${rel}` : rel),
+        imageUrl: pinnedImage(s, rel.startsWith('/') ? `https://www.drivebc.ca${rel.split('?')[0]}` : rel),
         capturedAt: str(r.last_update_attempt) || null }));
     } else {
       if (r.hasImages === false) continue;
@@ -255,12 +256,14 @@ export function parseLane9Xml(id: 'hongkong-td' | 'taiwan-motc' | 'spain-dgt',
         imageUrl: null, linkUrl: stream.startsWith('https://') ? stream : null }));
     }
   } else {
-    for (const b of blocks(xml, 'cctvCamera')) {
+    for (const b of blocks(xml, 'device')) {
+      if (tag(b, 'typeOfDevice') !== 'camera') continue;
       const lat = num(tag(b, 'latitude')); const lon = num(tag(b, 'longitude'));
-      const url = tag(b, 'url') || tag(b, 'imageUrl') || tag(b, 'stillImageUrl');
-      const cid = (b.match(/id="([^"]+)"/)?.[1] ?? '') || url;
+      const url = tag(b, 'deviceUrl') || tag(b, 'url');
+      const cid = (b.match(/\bid="([^"]+)"/)?.[1] ?? '') || url;
       if (!cid || lat === null || lon === null) continue;
-      rows.push(mk(s, { id: cid, lat, lon, name: tag(b, 'name') || cid,
+      rows.push(mk(s, { id: cid, lat, lon,
+        name: [tag(b, 'roadName'), tag(b, 'province')].filter(Boolean).join(' ') || cid,
         imageUrl: pinnedImage(s, url) }));
     }
   }
