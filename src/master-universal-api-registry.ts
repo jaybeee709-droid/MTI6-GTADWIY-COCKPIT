@@ -7,7 +7,7 @@
  * per provider -> Guardian fallback decision.
  *
  * It derives provider state from the proper-connection census
- * (98 rows) instead of restating it, and folds in the 20 API
+ * (112 rows) instead of restating it, and folds in the 20 API
  * fallback lanes + 30 hookup types by reference. A provider
  * named here with no census row is a CANDIDATE_NOT_CONNECTED:
  * listed so the fallback order is decided before signup, never
@@ -112,15 +112,15 @@ const CENSUS_ALIAS: Record<string, string> = {
   'CourtListener': 'gateway.courtlistener', 'NPS': 'gateway.nps',
   'RIDB': 'gateway.ridb', 'OpenChargeMap': 'gateway.openchargemap',
   'NREL': 'gateway.nrel',
+  'Simli': 'gateway.simli', 'Tavus': 'gateway.tavus', 'Anam': 'gateway.anam',
+  'ElevenLabs': 'gateway.elevenlabs', 'Deepgram': 'gateway.deepgram',
+  'Cartesia': 'gateway.cartesia', 'NOAA/NWS': 'gateway.nws',
+  'Open-Meteo': 'gateway.openmeteo', 'USGS Earthquakes': 'gateway.usgs',
+  'DefiLlama': 'gateway.defillama', 'OpenSky Network': 'gateway.opensky',
+  'MTA GTFS Realtime': 'gateway.mta', 'OSRM': 'gateway.osrm',
 };
 
 const SPECIAL: Record<string, { state: MasterProviderState; note: string }> = {
-  'Simli': { state: 'KEY_STORED', note: 'Key verified in Netlify secrets 2026-12-26 evening (MTI6_SIMLI_API_KEY, presence only). KEY_STORED is not connected; no session/minutes/credits without Daniel authorization + dated test.' },
-  'Tavus': { state: 'KEY_STORED', note: 'Key verified in Netlify secrets 2026-12-26 evening (MTI6_TAVUS_API_KEY, presence only). KEY_STORED is not connected; no session/minutes/credits without Daniel authorization + dated test.' },
-  'Anam': { state: 'KEY_STORED', note: 'Key verified in Netlify secrets 2026-12-26 evening (MTI6_ANAM_API_KEY, presence only). KEY_STORED is not connected; free tier watermarked/non-commercial; no session/credits without authorization + dated test.' },
-  'ElevenLabs': { state: 'KEY_STORED', note: 'Key verified in Netlify secrets 2026-12-26 evening (MTI6_ELEVENLABS_API_KEY, presence only). KEY_STORED is not connected; no inference/credits without Daniel authorization + dated test.' },
-  'Deepgram': { state: 'KEY_STORED', note: 'Key verified in Netlify secrets 2026-12-26 evening (MTI6_DEEPGRAM_API_KEY, presence only). KEY_STORED is not connected; no inference/credits without Daniel authorization + dated test.' },
-  'Cartesia': { state: 'KEY_STORED', note: 'Key verified in Netlify secrets 2026-12-26 evening (MTI6_CARTESIA_API_KEY, presence only). KEY_STORED is not connected; no inference/credits without Daniel authorization + dated test.' },
   'NASA api.nasa.gov': { state: 'KEY_STORED', note: 'Key verified present in Netlify secrets 2026-12-26 evening (presence only); no APOD gateway leg wired yet. KEY_STORED is not connected/tested. Separate from NASA FIRMS recorded-live leg.' },
   'Ready Player Me': { state: 'DEAD_DO_NOT_GET', note: 'Shut down 2026-01-31 after acquisition; never sign up.' },
   'AISStream': { state: 'DEAD_DO_NOT_GET', note: 'Shutting down 2026-12-31; never a fallback.' },
@@ -410,6 +410,13 @@ const ROW_DOMAIN: Record<string, string> = {
   'gateway.congress': 'news-civic', 'gateway.courtlistener': 'news-civic',
   'gateway.usda': 'news-civic', 'gateway.census': 'earnings-opportunities',
   'gateway.memory': 'bot-operations',
+  'gateway.simli': 'avatars-expressions', 'gateway.tavus': 'avatars-expressions',
+  'gateway.anam': 'avatars-expressions', 'gateway.elevenlabs': 'voice-conversation',
+  'gateway.deepgram': 'voice-conversation', 'gateway.cartesia': 'voice-conversation',
+  'gateway.nws': 'weather-environment', 'gateway.openmeteo': 'weather-environment',
+  'gateway.usgs': 'weather-environment', 'gateway.defillama': 'defi-routing',
+  'gateway.opensky': 'aircraft', 'gateway.mta': 'transit',
+  'gateway.osrm': 'traffic', 'gateway.universal': 'connection-methods',
   'orphan.uphold': 'wallets-finance', 'orphan.tailscale': 'guardian-security',
   'orphan.socket': 'defi-routing', 'orphan.newsapi': 'search-knowledge',
   'orphan.dune': 'search-knowledge', 'orphan.wireless-free': 'connection-methods',

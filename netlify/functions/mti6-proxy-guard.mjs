@@ -31,7 +31,7 @@ export const ACTION_TIERS = {
   "gateway.status": "status",
   "browser.fetch": "owner", "bots.tick": "owner", "acquisition.refresh": "owner",
   "groq.chat": "inference", "star.chat": "inference", "assemblyai.transcribe": "inference",
-  "mapbox.geocodeTemporary": "keyed", "nvidia.chat": "keyed",
+  "mapbox.geocodeTemporary": "keyed", "nvidia.chat": "inference",
   "flash.status": "status", "session.policy": "status", "oracle.freshness": "status",
   "guardian.search": "keyed", "cesium.status": "status", "cesium.token": "owner",
   "edenai.models": "keyed", "ollama.models": "keyed",
@@ -39,6 +39,12 @@ export const ACTION_TIERS = {
   "nps.parks": "keyed", "gnews.topHeadlines": "keyed", "fred.series": "keyed",
   "eia.prices": "keyed", "ridb.facilities": "keyed", "congress.bills": "keyed",
   "courtlistener.search": "keyed", "usda.counts": "keyed", "census.population": "keyed",
+  "simli.faces": "keyed", "tavus.replicas": "keyed", "anam.avatars": "keyed",
+  "elevenlabs.voices": "keyed", "deepgram.projects": "keyed", "cartesia.voices": "keyed",
+  "nasa.apod": "keyed", "nws.forecast": "keyless", "openmeteo.current": "keyless",
+  "usgs.quakes": "keyless", "defillama.chains": "keyless", "opensky.states": "keyless",
+  "mta.gtfsRt": "keyless", "osrm.route": "keyless",
+  "universal.status": "status", "universal.route": "keyed", "universal.probe": "keyed",
   "paper.arenaStatus": "status", "paper.arenaStart": "owner", "paper.arenaTick": "owner",
   "memory.status": "status", "memory.load": "owner",
   "memory.save": "owner", "memory.clear": "owner",
@@ -137,6 +143,13 @@ export const PROVIDER_BUDGETS = {
   // paper.arenaStart: store load/create only, NO CoinGecko fetch
   // (arenaTick carries the coingecko budget); own bucket so a
   // CoinGecko circuit can never block starting the board.
+  simli:        { perDay: 50, reservePerDay: 0, perIpPerDay: 10, perMinute: 5, providerCap: null },
+  tavus:        { perDay: 50, reservePerDay: 0, perIpPerDay: 10, perMinute: 5, providerCap: null },
+  anam:         { perDay: 50, reservePerDay: 0, perIpPerDay: 10, perMinute: 5, providerCap: null },
+  elevenlabs:   { perDay: 50, reservePerDay: 0, perIpPerDay: 10, perMinute: 5, providerCap: null },
+  deepgram:     { perDay: 50, reservePerDay: 0, perIpPerDay: 10, perMinute: 5, providerCap: null },
+  cartesia:     { perDay: 50, reservePerDay: 0, perIpPerDay: 10, perMinute: 5, providerCap: null },
+  nasaApod:     { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 5, providerCap: null },
   paperArena:   { perDay: 50, reservePerDay: 10, perIpPerDay: 10, perMinute: 2, providerCap: null },
 };
 
@@ -169,6 +182,9 @@ export const ACTION_PROVIDER = {
   // (no budget, no 429 circuit). Observe-only metering today.
   "sovereign.prices": "sovereign", "rpc.federation": "rpcFederation",
   "bots.tick": "botsTick", "paper.arenaStart": "paperArena",
+  "simli.faces": "simli", "tavus.replicas": "tavus", "anam.avatars": "anam",
+  "elevenlabs.voices": "elevenlabs", "deepgram.projects": "deepgram",
+  "cartesia.voices": "cartesia", "nasa.apod": "nasaApod",
   // cesium.status / flash.status / session.policy: status tier,
   // provider null on purpose (no upstream burn; explicit tier stops a future
   // enforce flip from treating them as keyed burn actions).

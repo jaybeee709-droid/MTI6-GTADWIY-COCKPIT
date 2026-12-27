@@ -103,7 +103,7 @@ import { ACTION_TIERS, ACTION_PROVIDER, PROVIDER_BUDGETS } from "../netlify/func
 test("Slice A: 5 formerly-unmapped actions have explicit tier/provider/budget", () => {
   assert.equal(ACTION_TIERS["assemblyai.transcribe"], "inference");
   assert.equal(ACTION_TIERS["mapbox.geocodeTemporary"], "keyed");
-  assert.equal(ACTION_TIERS["nvidia.chat"], "keyed");
+  assert.equal(ACTION_TIERS["nvidia.chat"], "inference");
   assert.equal(ACTION_TIERS["flash.status"], "status");
   assert.equal(ACTION_TIERS["session.policy"], "status");
   assert.equal(ACTION_PROVIDER["assemblyai.transcribe"], "assemblyai");

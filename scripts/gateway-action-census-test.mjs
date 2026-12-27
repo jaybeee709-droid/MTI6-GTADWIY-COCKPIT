@@ -1,4 +1,4 @@
-/* Gateway action census: 99 dispatcher actions / 59 families pinned
+/* Gateway action census: 116 dispatcher actions / 73 families pinned
  * against the actual netlify/functions source, probe/signup records
  * accounted exactly once, env NAMES literal in code, no LIVE claim,
  * validator execution disabled. */
@@ -19,18 +19,18 @@ const proxy = readFileSync(`${root}netlify/functions/mti6-proxy.mjs`, 'utf8');
 const listed = [...proxy.match(/actions: \[(.*?)\]/s)[1].matchAll(/"([^"]+)"/g)].map((x) => x[1]);
 const cased = [...proxy.matchAll(/case "([^"]+)":/g)].map((x) => x[1]);
 const censusActions = census.flatMap((f) => f.actions);
-check('dispatcher allowlist = switch cases = 99 actions',
-  listed.length === 99 && cased.length === 99
+check('dispatcher allowlist = switch cases = 116 actions',
+  listed.length === 116 && cased.length === 116
   && listed.every((a) => cased.includes(a)));
 check('census actions exactly match dispatcher (no invented/missing)',
-  censusActions.length === 99
+  censusActions.length === 116
   && [...censusActions].sort().join() === [...listed].sort().join(),
   censusActions.filter((a) => !listed.includes(a)).join(','));
-check('59 families, counts derived agree',
-  m.GATEWAY_CENSUS_COUNTS.families === 59
-  && m.GATEWAY_CENSUS_COUNTS.actions === 99
+check('73 families, counts derived agree',
+  m.GATEWAY_CENSUS_COUNTS.families === 73
+  && m.GATEWAY_CENSUS_COUNTS.actions === 116
   && m.GATEWAY_CENSUS_COUNTS.keyedFamilies
-    + m.GATEWAY_CENSUS_COUNTS.keylessOrInternalFamilies === 59);
+    + m.GATEWAY_CENSUS_COUNTS.keylessOrInternalFamilies === 73);
 check('every action sits in its named family',
   census.every((f) => f.actions.every((a) => a.startsWith(`${f.family}.`))));
 
@@ -38,8 +38,8 @@ check('every action sits in its named family',
 const guard = readFileSync(`${root}netlify/functions/mti6-proxy-guard.mjs`, 'utf8');
 const tiered = [...guard.match(/ACTION_TIERS = \{(.*?)\n\};/s)[1]
   .matchAll(/"([^"]+)":/g)].map((x) => x[1]);
-check('guard tiers cover all 99 actions incl memory.* (Dec 26)',
-  tiered.length === 99
+check('guard tiers cover all 116 actions incl memory.* (Dec 26)',
+  tiered.length === 116
   && listed.every((a) => tiered.includes(a))
   && byFamily.get('memory').guardCoverage === 'TIERED'
   && census.filter((f) => f.guardCoverage === 'UNTIERED_GAP').length === 0);
@@ -62,9 +62,9 @@ check('handler modules named exist (or dispatcher-internal)',
 check('census validator clean (probe+signup accounted exactly once)',
   m.gatewayActionCensusProblems().length === 0,
   m.gatewayActionCensusProblems().join('; '));
-check('12 probe-defined families, 47 with no probe definition',
+check('12 probe-defined families, 61 with no probe definition',
   m.GATEWAY_CENSUS_COUNTS.probeDefinedFamilies === 12
-  && m.GATEWAY_CENSUS_COUNTS.noProbeFamilies === 47);
+  && m.GATEWAY_CENSUS_COUNTS.noProbeFamilies === 61);
 check('9 signup-queued families; 6 orphans with no invented action',
   m.GATEWAY_CENSUS_COUNTS.signupQueuedFamilies === 9
   && orphans.length === 6 && orphans.every((o) => o.actions.length === 0)

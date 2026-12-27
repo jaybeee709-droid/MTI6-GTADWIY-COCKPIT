@@ -3,11 +3,11 @@
  *
  * Manually verified against the code:
  *  - netlify/functions/mti6-proxy.mjs dispatcher allowlist +
- *    switch (93 actions, 53 families; the two lists agree;
+ *    switch (116 actions, 73 families; the two lists agree;
  *    cesium.token + 6 API legs added 2026-12-26),
  *    its literal env reads, and each handler module it imports;
  *  - netlify/functions/mti6-proxy-guard.mjs ACTION_TIERS
- *    (93 tiered; memory.status=status and memory.load/save/clear
+ *    (116 tiered; memory.status=status and memory.load/save/clear
  *    =owner, wired Dec 26 so no gateway action is untiered);
  *  - src/next-fn-gateway-probes.ts (14 probe definitions) and
  *    src/free-signup-queue.ts (14 signup items), cross-referenced
@@ -180,9 +180,9 @@ export const GATEWAY_ACTION_CENSUS: GatewayFamilyCensus[] = [
     keyEnvNames: ['MTI6_OPENAQ_API_KEY', 'MTI6_OPENAQ_KEY'],
     access: 'READ_ONLY', readOnly: true,
     probeIds: ['openaq'], signupIds: ['openaq'] }),
-  F({ family: 'nasa', actions: ['nasa.firmsArea'],
+  F({ family: 'nasa', actions: ['nasa.firmsArea', 'nasa.apod'],
     handler: 'mti6-proxy-freequeue.mjs', provider: 'NASA FIRMS',
-    keyEnvNames: ['MTI6_NASA_FIRMS_MAP_KEY'],
+    keyEnvNames: ['MTI6_NASA_FIRMS_MAP_KEY', 'MTI6_NASA_API_KEY'],
     access: 'READ_ONLY', readOnly: true, probeIds: ['nasa-firms'] }),
   F({ family: 'groq', actions: ['groq.chat'],
     handler: 'mti6-proxy-newapis.mjs', provider: 'Groq',
@@ -394,6 +394,40 @@ export const GATEWAY_ACTION_CENSUS: GatewayFamilyCensus[] = [
     keyEnvNames: [], access: 'LOCAL_STATE_WRITE',
     readOnly: false, localWrite: true, guardCoverage: 'TIERED',
     extraSteps: ['Guard tiered Dec 26: memory.status=status; memory.load/save/clear=owner. memory.save/clear are writes, so probe memory.status/load only.'] }),
+  /* Universal Runtime Connect (2026-12-26 evening): catalog legs
+   * for voice/avatar keys stored that evening (no inference/
+   * session/credits), keyless world legs, and the universal
+   * status/route/probe chaining actions. */
+  F({ family: 'simli', actions: ['simli.faces'], handler: 'mti6-proxy-universal.mjs',
+    provider: 'Simli', keyEnvNames: ['MTI6_SIMLI_API_KEY'], access: 'READ_ONLY', readOnly: true }),
+  F({ family: 'tavus', actions: ['tavus.replicas'], handler: 'mti6-proxy-universal.mjs',
+    provider: 'Tavus', keyEnvNames: ['MTI6_TAVUS_API_KEY'], access: 'READ_ONLY', readOnly: true }),
+  F({ family: 'anam', actions: ['anam.avatars'], handler: 'mti6-proxy-universal.mjs',
+    provider: 'Anam', keyEnvNames: ['MTI6_ANAM_API_KEY'], access: 'READ_ONLY', readOnly: true }),
+  F({ family: 'elevenlabs', actions: ['elevenlabs.voices'], handler: 'mti6-proxy-universal.mjs',
+    provider: 'ElevenLabs', keyEnvNames: ['MTI6_ELEVENLABS_API_KEY'], access: 'READ_ONLY', readOnly: true }),
+  F({ family: 'deepgram', actions: ['deepgram.projects'], handler: 'mti6-proxy-universal.mjs',
+    provider: 'Deepgram', keyEnvNames: ['MTI6_DEEPGRAM_API_KEY'], access: 'READ_ONLY', readOnly: true }),
+  F({ family: 'cartesia', actions: ['cartesia.voices'], handler: 'mti6-proxy-universal.mjs',
+    provider: 'Cartesia', keyEnvNames: ['MTI6_CARTESIA_API_KEY'], access: 'READ_ONLY', readOnly: true }),
+  F({ family: 'nws', actions: ['nws.forecast'], handler: 'mti6-proxy-universal.mjs',
+    provider: 'NOAA/NWS', keyEnvNames: [], access: 'READ_ONLY', readOnly: true }),
+  F({ family: 'openmeteo', actions: ['openmeteo.current'], handler: 'mti6-proxy-universal.mjs',
+    provider: 'Open-Meteo', keyEnvNames: [], access: 'READ_ONLY', readOnly: true }),
+  F({ family: 'usgs', actions: ['usgs.quakes'], handler: 'mti6-proxy-universal.mjs',
+    provider: 'USGS Earthquakes', keyEnvNames: [], access: 'READ_ONLY', readOnly: true }),
+  F({ family: 'defillama', actions: ['defillama.chains'], handler: 'mti6-proxy-universal.mjs',
+    provider: 'DefiLlama', keyEnvNames: [], access: 'READ_ONLY', readOnly: true }),
+  F({ family: 'opensky', actions: ['opensky.states'], handler: 'mti6-proxy-universal.mjs',
+    provider: 'OpenSky Network', keyEnvNames: [], access: 'READ_ONLY', readOnly: true }),
+  F({ family: 'mta', actions: ['mta.gtfsRt'], handler: 'mti6-proxy-universal.mjs',
+    provider: 'MTA GTFS Realtime', keyEnvNames: [], access: 'READ_ONLY', readOnly: true }),
+  F({ family: 'osrm', actions: ['osrm.route'], handler: 'mti6-proxy-universal.mjs',
+    provider: 'OSRM', keyEnvNames: [], access: 'READ_ONLY', readOnly: true }),
+  F({ family: 'universal', actions: ['universal.status', 'universal.route', 'universal.probe'],
+    handler: 'mti6-proxy-universal.mjs', provider: 'MTI6 universal runtime (internal)',
+    keyEnvNames: [], access: 'READ_ONLY', readOnly: true,
+    extraSteps: ['Walks registry chains through existing gateway actions only; inference/session/write legs never auto-run; 429/QUOTA hard-stops that provider.'] }),
 ];
 
 /* Probe/signup entries with NO gateway action family: named so

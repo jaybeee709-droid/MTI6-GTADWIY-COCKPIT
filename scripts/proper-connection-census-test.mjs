@@ -18,13 +18,13 @@ const byId = new Map(rows.map((r) => [r.id, r]));
 
 check('validator clean', m.properConnectionProblems().length === 0,
   m.properConnectionProblems().join('; '));
-check('98 rows; verdicts sum to total',
-  counts.total === 98
-  && Object.values(counts.byVerdict).reduce((a, b) => a + b, 0) === 98,
+check('112 rows; verdicts sum to total',
+  counts.total === 112
+  && Object.values(counts.byVerdict).reduce((a, b) => a + b, 0) === 112,
   JSON.stringify(counts.byVerdict));
-check('statuses: 19 recorded / 18 key-stored / 14 wired-untested / 10 local / 37 not-connected (Dec 26 evening census)',
-  counts.byStatus.RECORDED_LIVE === 19 && counts.byStatus.KEY_STORED === 18
-  && counts.byStatus.CONFIGURED_UNTESTED === 14
+check('statuses: 19 recorded / 24 key-stored / 22 wired-untested / 10 local / 37 not-connected (Dec 26 evening census)',
+  counts.byStatus.RECORDED_LIVE === 19 && counts.byStatus.KEY_STORED === 24
+  && counts.byStatus.CONFIGURED_UNTESTED === 22
   && counts.byStatus.LOCAL_ONLY === 10
   && counts.byStatus.NOT_CONNECTED === 37,
   JSON.stringify(counts.byStatus));
@@ -34,11 +34,11 @@ check('key-stored eighteen stay test-next, never connected',
   rows.filter((r) => r.status === 'KEY_STORED')
     .every((r) => r.verdict === 'KEY_STORED_TEST_NEXT'
       && /not connected/i.test(r.statusBasis + r.blocker))
-  && rows.filter((r) => r.status === 'KEY_STORED').length === 18);
-check('verdicts: 19 measured / 18 key-test-next / 14 wired / 10 local / 16 seam / 21 blocked = 98',
+  && rows.filter((r) => r.status === 'KEY_STORED').length === 24);
+check('verdicts: 19 measured / 24 key-test-next / 22 wired / 10 local / 16 seam / 21 blocked = 112',
   counts.byVerdict.MEASURED_BEFORE_RECHECK === 19
-  && counts.byVerdict.KEY_STORED_TEST_NEXT === 18
-  && counts.byVerdict.WIRED_UNTESTED === 14 && counts.byVerdict.LOCAL_ONLY === 10
+  && counts.byVerdict.KEY_STORED_TEST_NEXT === 24
+  && counts.byVerdict.WIRED_UNTESTED === 22 && counts.byVerdict.LOCAL_ONLY === 10
   && counts.byVerdict.SEAM_READY_NOT_CONNECTED === 16
   && counts.byVerdict.BLOCKED_OR_GATED === 21);
 check('NYT/RIDB blocked honestly (registrations closed / phone-required)',
@@ -66,9 +66,9 @@ check('one key home: evening keys are Netlify-home, NYT blocked app-box in princ
 check('every gateway row guard-tiered; 99 gateway actions covered',
   rows.filter((r) => r.gatewayActions.length)
     .every((r) => r.guard === 'TIERED')
-  && counts.gatewayActions === 99);
+  && counts.gatewayActions === 116);
 check('probe definitions counted honestly (with + without = total)',
-  counts.rowsWithProbe + counts.rowsWithoutProbe === 98
+  counts.rowsWithProbe + counts.rowsWithoutProbe === 112
   && counts.probeDefinitions === 59);
 check('no live claim, execution DISABLED, cannot execute',
   rows.every((r) => r.liveClaim === false && r.execution === 'DISABLED')

@@ -32,6 +32,7 @@ import {
 } from '../../master-universal-api-registry';
 import { GuardianApprovalsPanel } from './GuardianApprovalsPanel';
 import { WorldCameraRegistryPanel } from './WorldCameraRegistryPanel';
+import { universalProbe, universalRoute, type UniversalRouteResult } from '../../universal-runtime-connect';
 import {
   GUARDIAN_PROVIDERS, guardianWorldSummary,
 } from '../../guardian-keyless-world';
@@ -299,6 +300,62 @@ function MasterUniversalRegistry() {
   );
 }
 
+function UniversalRuntimeConnect() {
+  const [domain, setDomain] = useState(MASTER_API_DOMAINS[0].id);
+  const [result, setResult] = useState<UniversalRouteResult | null>(null);
+  const [busy, setBusy] = useState(false);
+  const run = async (probe: boolean) => {
+    setBusy(true);
+    try { setResult(probe ? await universalProbe(domain) : await universalRoute(domain)); }
+    finally { setBusy(false); }
+  };
+  return (
+    <section aria-label="Universal runtime connect" style={{ marginTop: 32 }}>
+      <h3 style={{ fontSize: 26, margin: '0 0 8px' }}>
+        Universal runtime — providers connect through the gateway, fallback behind each
+      </h3>
+      <p style={{ fontSize: 18, margin: '0 0 12px' }}>
+        Pick an area, tap once. The gateway tries each provider in order
+        (read/catalog only — no inference, sessions or credits) and names who
+        answered, or says NO DATA / NOT CONNECTED plain. Key stored is not
+        connected until a dated test answers.
+      </p>
+      <select aria-label="Universal capability area" value={domain}
+        onChange={(e) => setDomain(e.target.value)}
+        style={{ width: '100%', minHeight: 60, fontSize: 20, borderRadius: 14,
+          border: `2px solid ${ACCENT}`, background: BG, color: WHITE,
+          padding: '12px 16px', marginBottom: 12, boxSizing: 'border-box' }}>
+        {MASTER_API_DOMAINS.map((d) => (
+          <option key={d.id} value={d.id}>{d.label}</option>
+        ))}
+      </select>
+      <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+        <button type="button" disabled={busy} onClick={() => run(true)}
+          style={{ ...bigButton, flex: '1 1 200px' }}>
+          {busy ? 'Testing…' : 'Dated test'}
+        </button>
+        <button type="button" disabled={busy} onClick={() => run(false)}
+          style={{ ...bigButton, flex: '1 1 200px' }}>
+          {busy ? 'Routing…' : 'Route read'}
+        </button>
+      </div>
+      {result ? (
+        <div aria-live="polite" style={{ border: `2px solid ${ACCENT}`,
+          borderRadius: 14, padding: 16, fontSize: 17, lineHeight: 1.45, marginTop: 12 }}>
+          <div style={{ fontSize: 21, fontWeight: 800 }}>
+            {result.answeredBy
+              ? `Answered by ${result.answeredBy} (${result.dated})`
+              : `No provider answered — ${result.floor ?? 'NOT_CONNECTED'} (${result.dated})`}
+          </div>
+          <div>{result.attempts.map((a) =>
+            `${a.provider}: ${a.outcome.replace(/_/g, ' ')}`).join(' → ')}</div>
+          <div><em>{result.note}</em></div>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
 export function FunctionHooksPanel() {
   const [choices, setChoices] = useState<FunctionHooksState>(() => loadFunctionHooks());
   const [category, setCategory] = useState<HookCategory>(HOOK_CATEGORIES[0]);
@@ -415,6 +472,7 @@ export function FunctionHooksPanel() {
         ) : null}
       </div>
       <GuardianKeylessWorld />
+      <UniversalRuntimeConnect />
       <MasterUniversalRegistry />
       <GuardianApprovalsPanel />
       <ProperConnectionCensus />

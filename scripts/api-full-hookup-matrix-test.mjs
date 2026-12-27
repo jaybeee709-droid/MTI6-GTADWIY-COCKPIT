@@ -30,7 +30,7 @@ check('every census family + orphan covered exactly once',
   counts.censusFamiliesCovered === census.GATEWAY_ACTION_CENSUS.length
   && counts.orphansCovered === census.GATEWAY_CENSUS_ORPHANS.length);
 check('every gateway action covered exactly once (99)',
-  counts.gatewayActionsCovered === 99
+  counts.gatewayActionsCovered === 116
   && counts.gatewayActionsCovered === census.GATEWAY_CENSUS_COUNTS.actions);
 check('counts derived sum to total',
   Object.values(counts.byStatus).reduce((a, b) => a + b, 0) === counts.total
@@ -64,9 +64,9 @@ check('recorded-live set is exactly the dated-record legs',
 check('every RECORDED_LIVE basis says not remeasured; none claims live',
   rows.filter((r) => r.status === 'RECORDED_LIVE')
     .every((r) => /not remeasured|unmeasured/i.test(r.statusBasis) && r.liveClaim === false));
-check('KEY_STORED 18: Dec 24 eight + Dec 26 evening ten (GNews/CourtListener/OpenChargeMap/FRED new; EIA/Congress/Census/NREL/NPS/USDA already present)',
+check('KEY_STORED 24: Dec 24 eight + Dec 26 evening ten + voice/avatar six catalog legs (Simli/Tavus/Anam/ElevenLabs/Deepgram/Cartesia)',
   rows.filter((r) => r.status === 'KEY_STORED').map((r) => r.id).sort().join()
-  === 'gateway.census,gateway.cesium,gateway.congress,gateway.courtlistener,gateway.dexpaprika,gateway.edenai,gateway.eia,gateway.fred,gateway.gnews,gateway.guardian,gateway.lifi,gateway.mapbox,gateway.nps,gateway.nrel,gateway.ollama,gateway.openaq,gateway.openchargemap,gateway.usda',
+  === 'gateway.anam,gateway.cartesia,gateway.census,gateway.cesium,gateway.congress,gateway.courtlistener,gateway.deepgram,gateway.dexpaprika,gateway.edenai,gateway.eia,gateway.elevenlabs,gateway.fred,gateway.gnews,gateway.guardian,gateway.lifi,gateway.mapbox,gateway.nps,gateway.nrel,gateway.ollama,gateway.openaq,gateway.openchargemap,gateway.simli,gateway.tavus,gateway.usda',
   rows.filter((r) => r.status === 'KEY_STORED').map((r) => r.id).join(','));
 check('Dec 26 evening pinned sets: 10 KEY_STORED, NYT/RIDB blocked NC, NASA FIRMS recorded-live unchanged',
   m.OWNER_KEY_STORED_2026_12_26_EVENING.length === 10
@@ -78,9 +78,9 @@ check('Dec 26 evening pinned sets: 10 KEY_STORED, NYT/RIDB blocked NC, NASA FIRM
   && /phone/.test(byId.get('gateway.ridb').statusBasis)
   && byId.get('gateway.nasa').status === 'RECORDED_LIVE'
   && /api\.nasa\.gov key verified present/.test(byId.get('gateway.nasa').statusBasis));
-check('counts sum: 19 recorded + 18 key-stored + 14 configured + 10 local + 37 NC = 98',
-  counts.total === 98 && counts.byStatus.RECORDED_LIVE === 19
-  && counts.byStatus.KEY_STORED === 18 && counts.byStatus.CONFIGURED_UNTESTED === 14
+check('counts sum: 19 recorded + 24 key-stored + 22 configured + 10 local + 37 NC = 112',
+  counts.total === 112 && counts.byStatus.RECORDED_LIVE === 19
+  && counts.byStatus.KEY_STORED === 24 && counts.byStatus.CONFIGURED_UNTESTED === 22
   && counts.byStatus.LOCAL_ONLY === 10 && counts.byStatus.NOT_CONNECTED === 37);
 check('open items stay NOT_CONNECTED (SerpApi/Coinbase/Uphold/Tailscale/Relay/browser)',
   ['gateway.serpapi', 'gateway.coinbase', 'orphan.uphold',
