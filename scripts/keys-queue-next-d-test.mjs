@@ -1,8 +1,8 @@
 /* Keys queue + verified additions, Lane D next (2026-12-27,
- * base 07cd126): exact 9-entry queue, one card at a time,
+ * base 07cd126): exact 19-entry queue (10 cards + 9 named no-card), one card at a time,
  * email-only-or-skip, NYT do-not-retry; 24 deduped providers
- * with official-docs evidence move seed 763 -> 794,
- * shortfall 1306, sums to 2100. No key values anywhere.
+ * with official-docs evidence; Get-C self-hosted import
+ * then moves seed 794 -> 837, +7 get-B census rows = 844 integrated, shortfall 1256, sums to 2100. No key values anywhere.
  * Execution DISABLED. */
 import { buildSync } from 'esbuild';
 let pass = 0, fail = 0;
@@ -17,28 +17,59 @@ const load = async (entry) => {
 const k = await load('src/keys-queue-next-d-1227.ts');
 const q = k.KEYS_QUEUE_NEXT_D;
 const expect = [
-  ['anam', 'AUTH_REJECTED', 'MTI6_ANAM_API_KEY'],
-  ['mapbox', 'NOT_CONFIGURED', 'MTI6_MAPBOX_PUBLIC_TOKEN'],
-  ['assemblyai', 'NOT_CONNECTED', 'MTI6_ASSEMBLYAI_API_KEY'],
-  ['tomtom', 'NOT_CONFIGURED', 'MTI6_TOMTOM_API_KEY'],
-  ['relay', 'BLOCKED_HUMAN_CHECKBOX', 'MTI6_RELAY_API_KEY'],
-  ['nvidia', 'BLOCKED_PHONE', 'MTI6_NVIDIA_API_KEY'],
-  ['serpapi', 'BLOCKED_PHONE', 'MTI6_SERPAPI_API_KEY'],
-  ['ridb', 'BLOCKED_PHONE', 'MTI6_RIDB_API_KEY'],
-  ['nyt', 'CLOSED_DO_NOT_RETRY', 'MTI6_NYT_API_KEY'],
+  ['anam', 'AUTH_REJECTED', 'MTI6_ANAM_API_KEY', true, true],
+  ['mapbox', 'NOT_CONFIGURED', 'MTI6_MAPBOX_PUBLIC_TOKEN', false, true],
+  ['assemblyai', 'NOT_CONNECTED', 'MTI6_ASSEMBLYAI_API_KEY', false, true],
+  ['tomtom', 'NOT_CONFIGURED', 'MTI6_TOMTOM_API_KEY', false, true],
+  ['relay', 'BLOCKED_HUMAN_CHECKBOX', 'MTI6_RELAY_API_KEY', false, true],
+  ['nvidia', 'BLOCKED_PHONE', 'MTI6_NVIDIA_API_KEY', false, true],
+  ['serpapi', 'BLOCKED_PHONE', 'MTI6_SERPAPI_API_KEY', false, true],
+  ['ridb', 'BLOCKED_PHONE', 'MTI6_RIDB_API_KEY', false, true],
+  ['finnhub-ws-relay', 'NOT_CONFIGURED', 'MTI6_WS_RELAY_TOKEN', false, true],
+  ['tailscale', 'NOT_CONNECTED', null, null, true],
+  ['coinbase', 'NOT_CONFIGURED', 'MTI6_COINBASE_CDP_API_KEY_NAME', false, false],
+  ['arrowspace', 'NOT_CONFIGURED', null, false, false],
+  ['socket', 'REQUEST_ACCESS', 'MTI6_SOCKET_API_KEY', null, false],
+  ['uphold', 'UNVERIFIED_EXISTENCE', null, null, false],
+  ['locationiq', 'VALIDITY_UNVERIFIED', 'MTI6_LOCATIONIQ_KEY', true, false],
+  ['cesium-production', 'PRODUCTION_GATED', 'MTI6_CESIUM_ION_TOKEN', true, false],
+  ['newsapi', 'SKIP_NOT_FREE', null, null, false],
+  ['dune', 'SKIP_NOT_FREE', null, null, false],
+  ['nyt', 'CLOSED_DO_NOT_RETRY', 'MTI6_NYT_API_KEY', false, false],
 ];
-check('queue exact: 9 entries in order with states and env names',
-  q.length === 9 && expect.every(([id, state, env], i) =>
+check('queue exact: 19 entries in card order, states, env names, presence, showCard',
+  q.length === 19 && expect.every(([id, state, env, pres, card], i) =>
     q[i].id === id && q[i].state === state && q[i].envName === env
+    && q[i].presence === pres && q[i].showCard === card
     && q[i].order === i + 1),
-  JSON.stringify(q.map((e) => [e.id, e.state, e.envName])));
-check('one card at a time: 8 cards, NYT never shows a card',
-  k.keysQueueCounts().cardsToShow === 8
-  && q[8].showCard === false && q[8].gate === 'DO_NOT_RETRY'
-  && q.slice(0, 8).every((e) => e.showCard === true));
-check('email-only-or-skip + stop conditions on every card entry',
-  q.slice(0, 8).every((e) => e.stopConditions.length >= 4
+  JSON.stringify(q.map((e) => [e.id, e.state, e.envName, e.presence, e.showCard])));
+check('one card at a time: 10 cards first, 9 named no-card, NYT last do-not-retry',
+  k.keysQueueCounts().cardsToShow === 10
+  && k.keysQueueCounts().noCard === 9
+  && q.slice(0, 10).every((e) => e.showCard === true)
+  && q.slice(10).every((e) => e.showCard === false)
+  && q[18].gate === 'DO_NOT_RETRY');
+check('presence census: 81 present + 11 absent = 92, absent all queued false, Anam present-but-rejected',
+  k.KEYS_QUEUE_PRESENCE_CENSUS.present === 81
+  && k.KEYS_QUEUE_PRESENCE_CENSUS.absent === 11
+  && k.KEYS_QUEUE_PRESENCE_CENSUS.providersTotal === 92
+  && k.KEYS_QUEUE_PRESENCE_CENSUS.absentKeys.every((key) =>
+    q.some((e) => e.gatewayKey === key && e.presence === false))
+  && q[0].presence === true && q[0].state === 'AUTH_REJECTED'
+  && k.keysQueueCounts().presenceFalse === 11
+  && k.keysQueueCounts().presenceTrue === 3
+  && k.keysQueueCounts().presenceUnmeasured === 5);
+check('every entry names free terms, fallback, env names canonical-first',
+  q.every((e) => e.freeTerms.length > 20 && e.fallback.length > 10
+    && (e.envName === null ? e.envNames.length === 0
+      : e.envNames[0] === e.envName))
+  && q[6].envNames.includes('MTI6_SERPAPI_KEY')
+  && q[8].envNames.includes('MTI6_WS_RELAY_URL')
+  && q[10].envNames.length === 8);
+check('email-only-or-skip + card/phone/ID stops on every card entry',
+  q.slice(0, 10).every((e) => e.stopConditions.length >= 4
     && e.stopConditions.some((s) => /card or payment/.test(s))
+    && e.stopConditions.some((s) => /phone number or ID/.test(s))
     && e.stopConditions.some((s) => /429/.test(s)))
   && /[Ee]mail-only-or-skip/.test(q[3].action)
   && q.slice(5, 8).every((e) => /skip unless Daniel/.test(e.action)));
@@ -57,21 +88,22 @@ check('24 verified additions: 23 KEYLESS_VERIFIED + 1 free-registration',
   && adds.filter((a) => a[3] === 'KEYLESS_VERIFIED').length === 23
   && adds.filter((a) => a[3] === 'FREE_REGISTRATION_CANDIDATE').length === 1
   && adds.every((a) => /^https:\/\//.test(a[8])));
-check('seed 763 + 24 = 794, shortfall 1306, sums to 2100',
-  c.seedUnique === 794 && c.shortfall === 1306
+check('seed 794 + 43 get-C + 7 get-B census rows = 844, shortfall 1256, sums to 2100',
+  c.seedUnique === 844 && c.shortfall === 1256
   && c.seedUnique + c.shortfall === c.target && c.target === 2100,
   JSON.stringify({ seed: c.seedUnique, shortfall: c.shortfall }));
-check('breakdowns sum: relations 202+592, free classes, UNKNOWN 202 kept',
-  c.byRelation.FALLBACK === 202 && c.byRelation.COMPLEMENT === 592
-  && Object.values(c.byFree).reduce((a, b) => a + b, 0) === 794
-  && c.byFree.KEYLESS_VERIFIED === 48
-  && c.byFree.UNKNOWN_TRIAGE === 202);
+check('breakdowns sum: relations 224+620, free classes, UNKNOWN 210 (202 + 7 get-B + Openverse dedupe)',
+  c.byRelation.FALLBACK === 224 && c.byRelation.COMPLEMENT === 620
+  && Object.values(c.byFree).reduce((a, b) => a + b, 0) === 844
+  && c.byFree.KEYLESS_VERIFIED === 47
+  && c.byFree.UNKNOWN_TRIAGE === 210);
 check('additions deduped in seed with evidence source, validator clean',
   adds.every((a) => m.PROVIDER_REGISTRY_SEED.some((p) =>
-    p.name === a[0] && p.source.includes('next-d-verified-2026-12-27')
+    (p.name === a[0] || p.name.startsWith(`${a[0]} (`))
+    && p.source.includes('next-d-verified-2026-12-27')
     && p.execution === 'DISABLED'))
   && m.providerRegistryProblems().length === 0
   && m.providerRegistryCanExecute() === false);
 
-console.log(`keys-queue-next-d: ${pass} pass, ${fail} fail; queue=9 cards=8 seed=794 shortfall=1306 additions=24`);
+console.log(`keys-queue-next-d: ${pass} pass, ${fail} fail; queue=19 cards=10 noCard=9 presence=81/92 seed=844 shortfall=1256 additions=24`);
 process.exit(fail ? 1 : 0);

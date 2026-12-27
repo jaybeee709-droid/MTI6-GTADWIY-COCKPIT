@@ -1,7 +1,8 @@
 /* API next lane C keyless knowledge/nature legs: fixture-only
  * (no network). Normalization, absent=null, privacy drops,
  * 429 hard stop (one call, no fallback hop), validation before
- * upstream, wiring pins, CONFIGURED_UNTESTED honesty,
+ * upstream, wiring pins, dated CONNECTION_TESTED / Semantic
+ * Scholar RATE_LIMITED 429 honesty (2026-12-27 ~09:25 EST),
  * ReliefWeb skipped (pre-approved appname), execution disabled. */
 import { buildSync } from 'esbuild';
 import { readFileSync } from 'node:fs';
@@ -33,8 +34,9 @@ const body = async (r) => r.json();
   ] });
   const r = await handleKeylessKnowledgeLeg('nasa.eonet', { limit: 5 }, f);
   const b = await body(r);
-  check('eonet ok CONFIGURED_UNTESTED, polygon lat/lon null, closed null',
-    r.status === 200 && b.data.connection === 'CONFIGURED_UNTESTED'
+  check('eonet ok CONNECTION_TESTED dated, polygon lat/lon null, closed null',
+    r.status === 200 && b.data.connection === 'CONNECTION_TESTED'
+    && b.data.connectionTested === '2026-12-27'
     && b.data.execution === 'DISABLED' && b.data.events[0].lat === 40
     && b.data.events[1].lat === null && b.data.events[1].magnitudeValue === null
     && b.data.events[0].closed === null
@@ -98,9 +100,11 @@ const body = async (r) => r.json();
   const h = fixture(200, { total: 4, data: [{ paperId: 'p1', title: 'P', year: null,
     citationCount: 0, externalIds: { DOI: '10.2/y' }, venue: 'V', publicationTypes: ['JournalArticle'] }] });
   const sb = await body(await handleKeylessKnowledgeLeg('semanticscholar.search', { query: 'trees' }, h));
-  check('semanticscholar year null, citedBy 0 is reported 0 (not absent)',
+  check('semanticscholar year null, citedBy 0 is reported 0 (not absent); success stays RATE_LIMITED_DATED, never retro-tested',
     sb.data.rows[0].year === null && sb.data.rows[0].citedByCount === 0
-    && sb.data.rows[0].doi === '10.2/y');
+    && sb.data.rows[0].doi === '10.2/y'
+    && sb.data.connection === 'RATE_LIMITED_DATED'
+    && sb.data.rateLimitedAt === '2026-12-27');
   const badF = fixture(200, {});
   const bad = await handleKeylessKnowledgeLeg('pubmed.search', { query: '  ' }, badF);
   check('empty query refused before upstream', bad.status === 400 && badF.calls.length === 0);
@@ -132,7 +136,13 @@ const body = async (r) => r.json();
   check('registry clean, ReliefWeb skipped named, execution disabled',
     m.apiNextCProblems().length === 0 && m.API_NEXT_C_CAN_EXECUTE === false
     && keylessKnowledgeCanExecute() === false
-    && m.API_NEXT_C_LEGS.every((l) => l.state === 'CONFIGURED_UNTESTED')
+    && m.API_NEXT_C_COUNTS.total === 8
+    && m.API_NEXT_C_COUNTS.connectionTested === 7
+    && m.API_NEXT_C_COUNTS.rateLimited === 1
+    && m.API_NEXT_C_COUNTS.connectionTested + m.API_NEXT_C_COUNTS.rateLimited === 8
+    && m.API_NEXT_C_TESTED_AT === '2026-12-27'
+    && m.API_NEXT_C_LEGS.filter((l) => l.state === 'CONNECTION_TESTED').length === 7
+    && m.API_NEXT_C_LEGS.find((l) => l.action === 'semanticscholar.search').state === 'RATE_LIMITED'
     && m.API_NEXT_C_SKIPPED[0].provider === 'ReliefWeb'
     && /appname/.test(m.API_NEXT_C_SKIPPED[0].reason));
 }

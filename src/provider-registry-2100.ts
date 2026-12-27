@@ -267,6 +267,82 @@ for (const [name, fn, conn, free, lane, relation, group, next, evidence]
   });
 }
 
+
+/* 7 — Get-C triage import (2026-12-27): 43 awesome-selfhosted
+ * candidates already recorded in src/awesome-selfhosted-triage.ts,
+ * licence-checked 2026-12-27 against project repos/licence
+ * listings (web verification), deduped vs the 794 seed by
+ * normalized id in add(). Evidence per row: licence name +
+ * official repo URL in source. Cost: no licence fee to
+ * self-host (owner hardware/host cost is separate and NOT
+ * authorized); auth: own-instance accounts; quota: set by the
+ * owner host, no vendor quota. Listing installs/connects
+ * nothing; every row still needs a host decision by Daniel
+ * before any install. Remaining self-hosted candidates stay
+ * UNKNOWN_TRIAGE. Seed 794 + 43 = 837 at get-C; integrated
+ * with get-B's 7 new census rows seeding via source 3, the
+ * derived seed is 844, shortfall 1,256. */
+/* name|function|licence|lane|relation|group|next|evidence */
+export const VERIFIED_SELFHOSTED_GET_C_2026_12_27: string[] = [
+  'Nextcloud|Self-hosted files, calendar and contacts sync for owner data|AGPL-3.0|Bots|COMPLEMENT|files||https://github.com/nextcloud/server',
+  'Immich|Self-hosted photo backup and timeline for owner pictures|AGPL-3.0|World Globe|COMPLEMENT|photos||https://github.com/immich-app/immich',
+  'Jellyfin|Self-hosted media server for owner-owned video and music|GPL-2.0|World Globe|COMPLEMENT|media-server||https://github.com/jellyfin/jellyfin',
+  'Navidrome|Self-hosted music streaming server for an owner library|GPL-3.0|World Globe|COMPLEMENT|music-server||https://github.com/navidrome/navidrome',
+  'Audiobookshelf|Self-hosted audiobook and podcast server|GPL-3.0|World Globe|COMPLEMENT|audiobooks||https://github.com/advplyr/audiobookshelf',
+  'Kavita|Self-hosted ebook and comic reader server|GPL-3.0|World Globe|COMPLEMENT|ebooks|Komga|https://github.com/Kareadita/Kavita',
+  'Paperless-ngx|Self-hosted document archive with OCR search|GPL-3.0|Bots|COMPLEMENT|documents||https://github.com/paperless-ngx/paperless-ngx',
+  'Vaultwarden|Self-hosted password vault server compatible with Bitwarden clients|AGPL-3.0|Guardian|COMPLEMENT|passwords||https://github.com/dani-garcia/vaultwarden',
+  'Forgejo|Self-hosted git forge for code and issues|GPL-3.0-or-later|Bots|FALLBACK|git-hosting|Gitea|https://codeberg.org/forgejo/forgejo',
+  'Gitea|Lightweight self-hosted git service|MIT|Bots|FALLBACK|git-hosting||https://github.com/go-gitea/gitea',
+  'Frigate|Self-hosted network video recorder for owner cameras only|MIT|Guardian|COMPLEMENT|camera-nvr||https://github.com/blakeblackshear/frigate',
+  'Syncthing|Peer-to-peer file sync between owner devices|MPL-2.0|Bots|COMPLEMENT|sync||https://github.com/syncthing/syncthing',
+  'Headscale|Self-hosted coordination server for WireGuard mesh clients|BSD-3-Clause|Guardian|COMPLEMENT|vpn||https://github.com/juanfont/headscale',
+  'Pi-hole|Self-hosted DNS sinkhole for ad and tracker blocking|EUPL-1.2|Guardian|FALLBACK|dns-filter|AdGuard Home|https://github.com/pi-hole/pi-hole',
+  'AdGuard Home|Self-hosted DNS filtering and DHCP server|GPL-3.0|Guardian|FALLBACK|dns-filter||https://github.com/AdguardTeam/AdGuardHome',
+  'Zulip|Self-hosted threaded team chat server|Apache-2.0|Bots|FALLBACK|chat||https://github.com/zulip/zulip',
+  'Mastodon|Self-hosted federated microblogging server|AGPL-3.0|World Globe|COMPLEMENT|fediverse||https://github.com/mastodon/mastodon',
+  'Lemmy|Self-hosted federated link aggregator|AGPL-3.0|World Globe|COMPLEMENT|fediverse||https://github.com/LemmyNet/lemmy',
+  'PeerTube|Self-hosted federated video hosting|AGPL-3.0|World Globe|COMPLEMENT|video-hosting||https://framagit.org/framasoft/peertube/peertube',
+  'Owncast|Self-hosted live stream server for owner broadcasts|MIT|World Globe|COMPLEMENT|live-stream||https://github.com/owncast/owncast',
+  'BookStack|Self-hosted documentation wiki|MIT|Bots|FALLBACK|wiki|Wiki.js|https://github.com/BookStackApp/BookStack',
+  'Wiki.js|Self-hosted wiki with git storage|AGPL-3.0|Bots|FALLBACK|wiki||https://github.com/requarks/wiki',
+  'HedgeDoc|Self-hosted collaborative markdown notes|AGPL-3.0|Bots|FALLBACK|notes||https://github.com/hedgedoc/hedgedoc',
+  'Vikunja|Self-hosted task and project manager|AGPL-3.0|Bots|FALLBACK|tasks||https://github.com/go-vikunja/vikunja',
+  'Ghost|Self-hosted publishing and newsletter platform|MIT|World Globe|FALLBACK|blog|WordPress|https://github.com/TryGhost/Ghost',
+  'WordPress|Self-hosted website and blog platform|GPL-2.0-or-later|World Globe|FALLBACK|blog||https://github.com/WordPress/WordPress',
+  'Discourse|Self-hosted discussion forum platform|GPL-2.0|World Globe|FALLBACK|forum||https://github.com/discourse/discourse',
+  'Nginx Proxy Manager|Self-hosted reverse proxy admin panel|MIT|Guardian|FALLBACK|proxy||https://github.com/NginxProxyManager/nginx-proxy-manager',
+  'Uptime Kuma|Self-hosted uptime monitor with status pages|MIT|Guardian|FALLBACK|uptime||https://github.com/louislam/uptime-kuma',
+  'CrowdSec|Self-hosted intrusion detection with shared blocklists|MIT|Guardian|COMPLEMENT|intrusion||https://github.com/crowdsecurity/crowdsec',
+  'Garage|Self-hosted geo-distributed S3-compatible storage|AGPL-3.0|Guardian|FALLBACK|object-storage||https://garagehq.deuxfleurs.fr',
+  'MariaDB|Self-hosted relational database server|GPL-2.0|Bots|FALLBACK|sql-db||https://github.com/MariaDB/server',
+  'LibreChat|Self-hosted multi-provider AI chat interface|MIT|Angels|FALLBACK|ai-chat-ui||https://github.com/danny-avila/LibreChat',
+  'SearXNG|Self-hosted privacy-respecting metasearch engine|AGPL-3.0|Bots|COMPLEMENT|metasearch||https://github.com/searxng/searxng',
+  'FreshRSS|Self-hosted RSS feed aggregator|AGPL-3.0|Bots|FALLBACK|rss|Miniflux|https://github.com/FreshRSS/FreshRSS',
+  'Miniflux|Minimal self-hosted RSS reader|Apache-2.0|Bots|FALLBACK|rss||https://github.com/miniflux/v2',
+  'Wallabag|Self-hosted read-it-later article archive|MIT|Bots|FALLBACK|read-later||https://github.com/wallabag/wallabag',
+  'LibreTranslate|Self-hosted machine translation API|AGPL-3.0|Bots|COMPLEMENT|translation||https://github.com/LibreTranslate/LibreTranslate',
+  'Penpot|Self-hosted design and prototyping platform|MPL-2.0|Bots|COMPLEMENT|design||https://github.com/penpot/penpot',
+  'Excalidraw|Self-hosted collaborative whiteboard|MIT|Bots|COMPLEMENT|whiteboard||https://github.com/excalidraw/excalidraw',
+  'Traccar|Self-hosted GPS tracking server for owner devices only|Apache-2.0|World Globe|COMPLEMENT|gps-tracking||https://github.com/traccar/traccar',
+  'Komga|Self-hosted comics and manga server|MIT|World Globe|FALLBACK|ebooks|Calibre-Web|https://github.com/gotson/komga',
+  'Calibre-Web|Self-hosted ebook library web interface|GPL-3.0|World Globe|FALLBACK|ebooks||https://github.com/janeczku/calibre-web',
+];
+for (const row of VERIFIED_SELFHOSTED_GET_C_2026_12_27) {
+  const [name, fn, licence, lane, relation, group, next, evidence] =
+    row.split('|');
+  add({
+    name, function: fn,
+    connectionMethod: `Self-hosted install (${licence}), not installed, `
+      + 'host decision owed; own-instance auth, quota set by owner '
+      + 'host, no licence fee',
+    freeAccess: 'SELF_HOSTED_FREE', lane,
+    relation: relation as 'FALLBACK' | 'COMPLEMENT',
+    fallbackGroup: group, nextProvider: next || null,
+    source: `get-c-awesome-selfhosted-verified-2026-12-27 ${evidence}`,
+  });
+}
+
 export const PROVIDER_REGISTRY_SEED: Provider2100[] =
   [...rows.values()].sort((a, b) => a.name.localeCompare(b.name));
 

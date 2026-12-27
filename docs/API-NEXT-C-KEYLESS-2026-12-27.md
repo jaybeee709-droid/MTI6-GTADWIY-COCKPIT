@@ -33,10 +33,10 @@ Handler: `netlify/functions/mti6-proxy-keyless-knowledge.mjs`
 (`handleKeylessKnowledgeLeg`), dispatched in `mti6-proxy.mjs`,
 guard tier `keyless` + per-provider budget in
 `mti6-proxy-guard.mjs`, census families + hookup-matrix rows
-(`WIRED_KEYLESS_UNTESTED`; `nasa.eonet` joins the existing `nasa`
-family), registry `src/api-next-c-keyless.ts`. The Settings
-FunctionHooks panel renders the proper-connection census, so the
-new rows appear there as WIRED KEYLESS — NOT TESTED.
+(`nasa.eonet` joins the existing `nasa` family), registry
+`src/api-next-c-keyless.ts`. The Settings FunctionHooks panel
+renders the proper-connection census (dated-tested / rate-
+limited verdicts after the 2026-12-27 ~09:25 EST probe).
 
 | Action | Upstream | Notes |
 |---|---|---|
@@ -56,19 +56,23 @@ fields only (upstream body never echoed).
 
 ## State
 
-All eight legs: **CONFIGURED_UNTESTED** until the integrator
-records a dated Deploy Preview probe after deploy (one bounded
-call per action; 429 = stop that provider). Success responses
-carry `connection: "CONFIGURED_UNTESTED"` and
-`execution: "DISABLED"`; nothing here authorizes STAR routing.
-No leg is claimed connected/live. No anonymous curl shape check
-was run from this lane, so upstream shapes rest on the existing
-browser-tier parsers + official docs until the preview probe.
+Dated Deploy Preview probe 2026-12-27 ~09:25 EST (parent
+record; `docs/DATED-PROBES-NEXT-C-2026-12-27.md`): 7 legs
+**CONNECTION_TESTED** (EONET, GBIF, iNaturalist, Open Library,
+Internet Archive, Europe PMC, PubMed) — dated only, never
+LIVE, never STAR-routing authorized. `semanticscholar.search`
+answered **RATE_LIMITED** (upstream 429): hard stop, not
+retried, no fallback hop, not connection-tested; later dated
+recheck only. Success responses carry
+`connection: "CONNECTION_TESTED"` + `connectionTested:
+"2026-12-27"` (Semantic Scholar: `RATE_LIMITED_DATED` +
+`rateLimitedAt`) and `execution: "DISABLED"`.
 
-Counts after this lane: **141 gateway actions / 88 census
-families** (was 133/81; +8 actions, +7 families — `nasa.eonet`
-joins existing `nasa`). Hookup matrix: 127 rows (was 120),
-WIRED_KEYLESS_UNTESTED 21 (was 14).
+Counts after promotion (derived in code): gateway census
+unchanged **141 actions / 88 families**; hookup matrix 127
+rows = 19 RECORDED_LIVE + 18 CONNECTION_TESTED + 1
+RATE_LIMITED + 24 KEY_STORED + 14 CONFIGURED_UNTESTED + 3
+WIRED_KEYLESS_UNTESTED + 10 LOCAL_ONLY + 38 NOT_CONNECTED.
 
 Tests: `scripts/api-next-c-keyless-test.mjs` (fixtures, no
 network), plus updated census/matrix/proper-connection pins.

@@ -19,8 +19,10 @@
  * echoed. Observer identity, precise occurrence coordinates and
  * photos are dropped (GBIF/iNaturalist).
  *
- * State: CONFIGURED_UNTESTED until the integrator records a dated
- * Deploy Preview probe after deploy. Success here does not claim
+ * State: dated Deploy Preview probe 2026-12-27 ~09:25 EST —
+ * 7 legs CONNECTION_TESTED (that date/leg only); Semantic
+ * Scholar RATE_LIMITED (upstream 429, hard stop, not retried,
+ * not connection-tested). Success here does not claim
  * CONNECTED/LIVE/STAR routing. */
 import { envelope, fail, isPlainObject, unknownKey, UPSTREAM_TIMEOUT_MS } from "./mti6-proxy-shared.mjs";
 
@@ -58,8 +60,14 @@ const radiusOf = (v) =>
     : typeof v === "number" && v >= 1 && v <= 50 ? v : null;
 
 function done(source, provider, fields) {
+  /* Semantic Scholar was RATE_LIMITED 429 on the dated probe;
+   * a later success is not retroactively connection-tested. */
+  const tested = source !== "semantic-scholar";
   return envelope(true, source, {
-    provider, connection: "CONFIGURED_UNTESTED",
+    provider,
+    connection: tested ? "CONNECTION_TESTED" : "RATE_LIMITED_DATED",
+    ...(tested ? { connectionTested: "2026-12-27" }
+      : { rateLimitedAt: "2026-12-27" }),
     execution: "DISABLED", ...fields,
   }, null, 200);
 }

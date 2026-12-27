@@ -102,7 +102,9 @@ function actionFor(
 ): AcquisitionAction {
   switch (leg.state) {
     case 'RECORDED_LIVE':
-    case 'CONNECTION_TESTED': return 'RECHECK_DATED';
+    case 'CONNECTION_TESTED':
+    /* 429 hard stop: later dated recheck only, never a retry. */
+    case 'RATE_LIMITED': return 'RECHECK_DATED';
     case 'LOCAL_ONLY': return 'LOCAL_READY';
     case 'KEY_STORED': return 'DATED_PROBE';
     case 'CONFIGURED_UNTESTED':

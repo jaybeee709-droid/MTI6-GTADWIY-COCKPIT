@@ -10,6 +10,10 @@
  * Dedupe is computed against the live 2,100 seed + 420 catalog
  * by normalized name: a candidate already seeded is excluded
  * from the projected gain, never double-counted.
+ * Get-C 2026-12-27: 43 candidates licence-verified and
+ * imported to the seed (SELF_HOSTED_FREE, still NOT installed,
+ * host decision owed); they now read ALREADY_SEEDED_DEDUPE
+ * here, leaving 30 fresh UNKNOWN_TRIAGE candidates.
  * Execution DISABLED. DeepSeek absent. Main FROZEN, PR #1 HOLD. */
 import { PROVIDER_REGISTRY_SEED, PROVIDER_TARGET, providerRegistryCounts }
   from './provider-registry-2100.ts';

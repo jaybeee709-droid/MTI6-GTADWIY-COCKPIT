@@ -55,6 +55,11 @@ export const ACTION_TIERS = {
   "inaturalist.observations": "keyless", "openlibrary.search": "keyless",
   "archive.search": "keyless", "europepmc.search": "keyless",
   "pubmed.search": "keyless", "semanticscholar.search": "keyless",
+  // Get lane B 2026-12-27 keyless legs.
+  "commons.search": "keyless", "openverse.images": "keyless",
+  "openfda.enforcement": "keyless", "loc.search": "keyless",
+  "sunrise.times": "keyless", "usgs.volcanoes": "keyless",
+  "swpc.kp": "keyless", "grants.search": "keyless",
   "paper.arenaStatus": "status", "paper.arenaStart": "owner", "paper.arenaTick": "owner",
   "memory.status": "status", "memory.load": "owner",
   "memory.save": "owner", "memory.clear": "owner",
@@ -199,6 +204,17 @@ export const PROVIDER_BUDGETS = {
   europePmc:    { perDay: 200, reservePerDay: 0, perIpPerDay: 40, perMinute: 5, providerCap: null },
   pubmed:       { perDay: 200, reservePerDay: 0, perIpPerDay: 40, perMinute: 5, providerCap: "keyless <=3 req/s" },
   semanticScholar: { perDay: 50, reservePerDay: 0, perIpPerDay: 10, perMinute: 2, providerCap: "unauthenticated shared pool" },
+  // Get lane B keyless: internal guardrails far below provider
+  // guidance (Openverse anon 20/min+200/day headers; openFDA
+  // no-key 240/min+1000/day/IP; LOC JSON 20/min).
+  wikimediaCommons: { perDay: 200, reservePerDay: 0, perIpPerDay: 40, perMinute: 5, providerCap: null },
+  openverse:    { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 3, providerCap: "anonymous 20/min, 200/day (headers)" },
+  openfda:      { perDay: 200, reservePerDay: 0, perIpPerDay: 40, perMinute: 5, providerCap: "no-key 240/min, 1000/day/IP" },
+  libraryOfCongress: { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 3, providerCap: "JSON API 20/min" },
+  sunriseSunset: { perDay: 200, reservePerDay: 0, perIpPerDay: 40, perMinute: 5, providerCap: null },
+  usgsVolcanoes: { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 3, providerCap: null },
+  noaaSwpc:     { perDay: 200, reservePerDay: 0, perIpPerDay: 40, perMinute: 5, providerCap: null },
+  grantsGov:    { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 3, providerCap: null },
 };
 
 export const ACTION_PROVIDER = {
@@ -246,6 +262,10 @@ export const ACTION_PROVIDER = {
   "openlibrary.search": "openLibrary", "archive.search": "internetArchive",
   "europepmc.search": "europePmc", "pubmed.search": "pubmed",
   "semanticscholar.search": "semanticScholar",
+  "commons.search": "wikimediaCommons", "openverse.images": "openverse",
+  "openfda.enforcement": "openfda", "loc.search": "libraryOfCongress",
+  "sunrise.times": "sunriseSunset", "usgs.volcanoes": "usgsVolcanoes",
+  "swpc.kp": "noaaSwpc", "grants.search": "grantsGov",
   // cesium.status / flash.status / session.policy: status tier,
   // provider null on purpose (no upstream burn; explicit tier stops a future
   // enforce flip from treating them as keyed burn actions).

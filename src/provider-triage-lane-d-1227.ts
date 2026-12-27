@@ -14,16 +14,20 @@
  * on 2026-12-27 with official-docs free-access evidence
  * (VERIFIED_ADDITIONS_2026_12_27 in provider-registry-2100),
  * moving the seed 763 to 794 and the shortfall to 1,306.
- * The 73 deduped self-hosted candidates still carry
+ * Get-C (2026-12-27) then licence-verified and imported 43
+ * of those candidates (VERIFIED_SELFHOSTED_GET_C_2026_12_27),
+ * moving the seed 794 to 837, shortfall 1,263 (837 + 1,263 =
+ * 2,100); installed still 0, host decision still owed. The
+ * remaining 30 deduped self-hosted candidates still carry
  * a licence NAME to verify (no source URL, no check date, no
- * quota/cost/auth evidence), so all 73 stay UNKNOWN_TRIAGE and
+ * quota/cost/auth evidence), so all 30 stay UNKNOWN_TRIAGE and
  * count toward 2,100 only after per-provider triage + a host
- * decision by Daniel (projected 836, shortfall 1,264 — a
+ * decision by Daniel (projected 867, shortfall 1,233 — a
  * projection, never claimed as seeded). public-apis, APIs.guru
  * and Mobility hold parsers/plans with ZERO stored provider
  * rows in-repo, so they contribute 0 candidates and 0 verified
- * until an authorized bounded import runs. Seed is 794,
- * shortfall 1,306 (794 + 1,306 = 2,100). Listing connects/installs nothing, creates
+ * until an authorized bounded import runs. Seed is 837,
+ * shortfall 1,263 (837 + 1,263 = 2,100). Listing connects/installs nothing, creates
  * no account, reads no key value, spends nothing.
  * Execution DISABLED, main FROZEN, PR #1 HOLD, DeepSeek absent. */
 import {

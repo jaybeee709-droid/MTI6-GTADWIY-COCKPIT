@@ -4,9 +4,12 @@
 import { useMemo, useState } from 'react';
 import {
   PROVIDER_IMPORT_LANES, PROVIDER_REGISTRY_SEED,
-  VERIFIED_ADDITIONS_2026_12_27, providerRegistryCounts,
+  VERIFIED_ADDITIONS_2026_12_27, VERIFIED_SELFHOSTED_GET_C_2026_12_27,
+  providerRegistryCounts,
 } from '../../provider-registry-2100';
-import { KEYS_QUEUE_NEXT_D } from '../../keys-queue-next-d-1227';
+import {
+  KEYS_QUEUE_NEXT_D, KEYS_QUEUE_PRESENCE_CENSUS,
+} from '../../keys-queue-next-d-1227';
 
 export function ProviderRegistry2100Panel() {
   const c = providerRegistryCounts();
@@ -43,10 +46,27 @@ export function ProviderRegistry2100Panel() {
         {c.shortfall}. UNKNOWN_TRIAGE rows stay unverified.
       </p>
       <p style={{ fontSize: 16, margin: '0 0 12px' }}>
+        Get-C triage import (2026-12-27):{' '}
+        {VERIFIED_SELFHOSTED_GET_C_2026_12_27.length} awesome-selfhosted
+        providers licence-verified and added as SELF_HOSTED_FREE
+        (seed 794 to {c.seedUnique}, shortfall {c.shortfall});
+        none installed, host decision still owed, remaining
+        self-hosted candidates stay UNKNOWN_TRIAGE.
+      </p>
+      <p style={{ fontSize: 16, margin: '0 0 12px' }}>
         Keys queue, one card at a time, email-only-or-skip,
-        env names only: {KEYS_QUEUE_NEXT_D.map((e) =>
-          `${e.order}. ${e.provider} ${e.state} (${e.envName})`
-          + (e.showCard ? '' : ' — no card, do not retry')).join(' · ')}.
+        env names only (gateway presence{' '}
+        {KEYS_QUEUE_PRESENCE_CENSUS.present}/
+        {KEYS_QUEUE_PRESENCE_CENSUS.providersTotal} present,{' '}
+        {KEYS_QUEUE_PRESENCE_CENSUS.absent} absent, measured{' '}
+        {KEYS_QUEUE_PRESENCE_CENSUS.measuredAt}; presence is
+        not validity — Anam present yet AUTH_REJECTED):{' '}
+        {KEYS_QUEUE_NEXT_D.map((e) =>
+          `${e.order}. ${e.provider} ${e.state} `
+          + `(${e.envNames.join('/') || 'no env leg'}; presence `
+          + `${e.presence === null ? 'unmeasured' : e.presence}; `
+          + `fallback: ${e.fallback})`
+          + (e.showCard ? '' : ' — no card')).join(' · ')}.
         KEY_STORED is not connected; presence, then one dated probe.
       </p>
       <input aria-label="Search providers" value={query}

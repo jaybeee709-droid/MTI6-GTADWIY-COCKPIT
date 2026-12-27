@@ -18,12 +18,13 @@ const byId = new Map(rows.map((r) => [r.id, r]));
 
 check('validator clean', m.properConnectionProblems().length === 0,
   m.properConnectionProblems().join('; '));
-check('127 rows; verdicts sum to total',
-  counts.total === 127
-  && Object.values(counts.byVerdict).reduce((a, b) => a + b, 0) === 127,
+check('134 rows; verdicts sum to total',
+  counts.total === 134
+  && Object.values(counts.byVerdict).reduce((a, b) => a + b, 0) === 134,
   JSON.stringify(counts.byVerdict));
-check('statuses: 19 recorded / 12 connection-tested / 24 key-stored / 14 configured + 10 wired-keyless / 10 local / 38 not-connected = 127',
-  counts.byStatus.RECORDED_LIVE === 19 && counts.byStatus.CONNECTION_TESTED === 12
+check('statuses: 19 recorded / 18 connection-tested / 1 rate-limited / 24 key-stored / 14 configured + 10 wired-keyless / 10 local / 38 not-connected = 134',
+  counts.byStatus.RECORDED_LIVE === 19 && counts.byStatus.CONNECTION_TESTED === 18
+  && counts.byStatus.RATE_LIMITED === 1
   && counts.byStatus.KEY_STORED === 24
   && counts.byStatus.CONFIGURED_UNTESTED === 14 && counts.byStatus.WIRED_KEYLESS_UNTESTED === 10
   && counts.byStatus.LOCAL_ONLY === 10
@@ -36,9 +37,10 @@ check('key-stored eighteen stay test-next, never connected',
     .every((r) => r.verdict === 'KEY_STORED_TEST_NEXT'
       && /not connected/i.test(r.statusBasis + r.blocker))
   && rows.filter((r) => r.status === 'KEY_STORED').length === 24);
-check('verdicts: 19 measured / 12 tested-dated / 24 key-test-next / 24 wired / 10 local / 17 seam / 21 blocked = 127',
+check('verdicts: 19 measured / 18 tested-dated / 1 rate-limited / 24 key-test-next / 24 wired / 10 local / 17 seam / 21 blocked = 134',
   counts.byVerdict.MEASURED_BEFORE_RECHECK === 19
-  && counts.byVerdict.CONNECTION_TESTED_DATED_RECHECK === 12
+  && counts.byVerdict.CONNECTION_TESTED_DATED_RECHECK === 18
+  && counts.byVerdict.RATE_LIMITED_HARD_STOP === 1
   && counts.byVerdict.KEY_STORED_TEST_NEXT === 24
   && counts.byVerdict.WIRED_UNTESTED === 24 && counts.byVerdict.LOCAL_ONLY === 10
   && counts.byVerdict.SEAM_READY_NOT_CONNECTED === 17
@@ -46,6 +48,14 @@ check('verdicts: 19 measured / 12 tested-dated / 24 key-test-next / 24 wired / 1
   && rows.filter((r) => r.status === 'CONNECTION_TESTED')
     .every((r) => r.verdict === 'CONNECTION_TESTED_DATED_RECHECK'
       && /not LIVE/i.test(r.blocker) && r.liveClaim === false));
+check('semanticscholar rate-limited hard stop, never tested/live',
+  byId.get('gateway.semanticscholar').verdict === 'RATE_LIMITED_HARD_STOP'
+  && /429/.test(byId.get('gateway.semanticscholar').blocker)
+  && /not connection-tested/i.test(byId.get('gateway.semanticscholar').blocker)
+  && byId.get('gateway.semanticscholar').liveClaim === false
+  && ['gateway.gbif','gateway.inaturalist','gateway.openlibrary',
+    'gateway.archive','gateway.europepmc','gateway.pubmed']
+    .every((id) => byId.get(id).verdict === 'CONNECTION_TESTED_DATED_RECHECK'));
 check('NYT/RIDB blocked honestly (registrations closed / phone-required)',
   byId.get('gateway.nyt').verdict === 'BLOCKED_OR_GATED'
   && /registrations closed/.test(byId.get('gateway.nyt').blocker)
@@ -68,12 +78,12 @@ check('one key home: evening keys are Netlify-home, NYT blocked app-box in princ
     .every((id) => byId.get(id).keyHome === 'NETLIFY_ENV_NAMES')
   && byId.get('gateway.guardian').keyHome === 'NETLIFY_ENV_NAMES'
   && byId.get('gateway.openaq').keyHome === 'NETLIFY_ENV_NAMES');
-check('every gateway row guard-tiered; 141 gateway actions covered',
+check('every gateway row guard-tiered; 149 gateway actions covered',
   rows.filter((r) => r.gatewayActions.length)
     .every((r) => r.guard === 'TIERED')
-  && counts.gatewayActions === 141);
+  && counts.gatewayActions === 149);
 check('probe definitions counted honestly (with + without = total)',
-  counts.rowsWithProbe + counts.rowsWithoutProbe === 127
+  counts.rowsWithProbe + counts.rowsWithoutProbe === 134
   && counts.probeDefinitions === 59);
 check('no live claim, execution DISABLED, cannot execute',
   rows.every((r) => r.liveClaim === false && r.execution === 'DISABLED')

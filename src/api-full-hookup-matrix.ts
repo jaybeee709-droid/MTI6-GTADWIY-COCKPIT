@@ -46,7 +46,8 @@ import {
 
 export const HOOKUP_STATUSES = [
   'KEY_STORED', 'CONFIGURED_UNTESTED', 'WIRED_KEYLESS_UNTESTED',
-  'CONNECTION_TESTED', 'RECORDED_LIVE', 'LOCAL_ONLY', 'NOT_CONNECTED',
+  'CONNECTION_TESTED', 'RATE_LIMITED', 'RECORDED_LIVE',
+  'LOCAL_ONLY', 'NOT_CONNECTED',
 ] as const;
 export type HookupStatus = (typeof HOOKUP_STATUSES)[number];
 
@@ -88,6 +89,7 @@ const WKU = 'WIRED_KEYLESS_UNTESTED' as const;
  * only — never LIVE, never STAR-routing authorized. */
 const CT = 'CONNECTION_TESTED' as const;
 const CT_BASIS = 'CONNECTION_TESTED 2026-12-27 (dated probe, see dated-probes records); not LIVE, not STAR-routing authorized, recheck dated before relying.';
+const RL = 'RATE_LIMITED' as const;
 const NC = 'NOT_CONNECTED' as const;
 const REC_BASIS = 'Dated measurement on record (2026-12-16/18 gateway records; six legs re-verified 2026-12-26), not remeasured here; no current live claim.';
 const REC_2026_12_26_BASIS = 'Dated gateway measurement re-verified 2026-12-26 with the stored key; not remeasured here and no current live claim.';
@@ -155,7 +157,7 @@ const FAMILY_CLS: Record<string, Cls> = {
     'Owner update 2026-12-24: OpenAQ key stored in Netlify. KEY_STORED is not connected and not connection-tested.',
     'Dated openaq.locations probe after redeploy; do not paste a second copy in the app box.'),
   nasa: C('HTTPS', 'HTTPS REST via gateway (NASA FIRMS)', 'NO_DATA when unmeasured', REC,
-    REC_2026_12_26_BASIS + ' Separate NASA api.nasa.gov key verified present in Netlify secrets 2026-12-26 evening (KEY_STORED, no APOD gateway leg wired, not connected/tested); FIRMS recorded-live state is unchanged. Keyless nasa.eonet wired 2026-12-27 (next lane C) CONFIGURED_UNTESTED, dated preview probe owed; that leg is not connected/live and does not inherit FIRMS recorded state.',
+    REC_2026_12_26_BASIS + ' Separate NASA api.nasa.gov key verified present in Netlify secrets 2026-12-26 evening (KEY_STORED, no APOD gateway leg wired, not connected/tested); FIRMS recorded-live state is unchanged. Keyless nasa.eonet CONNECTION_TESTED 2026-12-27 ~09:25 EST on Deploy Preview (next lane C, dated only, not LIVE/STAR-authorized); that leg does not inherit FIRMS recorded state and this row stays RECORDED_LIVE for FIRMS.',
     'Re-measure nasa.firmsArea with a dated probe; wire + dated-test an APOD leg before any api.nasa.gov connected claim.'),
   groq: C('HTTPS', 'HTTPS inference via gateway', 'Local STAR fallback; provider output labelled as such', REC, REC_2026_12_26_BASIS,
     'Re-measure groq.chat; STAR routing still needs its own owner authorization.'),
@@ -235,9 +237,9 @@ const FAMILY_CLS: Record<string, Cls> = {
   openmeteo: C('HTTPS', 'Keyless HTTPS via gateway (current conditions)', 'NOAA/NWS forecast, then NO_DATA', CT,
     CT_BASIS + ' openmeteo.current answered 2026-12-27 ~08:02 EST; CC BY 4.0 attribution carried.',
     'Recheck dated before relying; 429 hard stop.'),
-  usgs: C('HTTPS', 'Keyless HTTPS via gateway (significant-day feed)', 'GDACS disasters, then NO_DATA', CT,
-    CT_BASIS + ' usgs.quakes answered 2026-12-27 ~08:02 EST, measured count 0 (real measured zero, not UNKNOWN).',
-    'Recheck dated before relying; 429 hard stop.'),
+  usgs: C('HTTPS', 'Keyless HTTPS via gateway (usgs.quakes significant-day + usgs.volcanoes HANS elevated)', 'GDACS disasters, then NO_DATA', CT,
+    CT_BASIS + ' usgs.quakes answered 2026-12-27 ~08:02 EST, measured count 0 (real measured zero, not UNKNOWN). usgs.volcanoes wired 2026-12-27 (get lane B) CONFIGURED_UNTESTED, probe owed; elevated-only, empty = measured zero.',
+    'Dated usgs.volcanoes preview probe; recheck quakes dated; 429 hard stop.'),
   defillama: C('HTTPS', 'Keyless HTTPS via gateway (chains/TVL)', 'LI.FI earn vaults, then NO_DATA', CT,
     CT_BASIS + ' defillama.chains answered 2026-12-27 ~08:02 EST, 426 chains; observation only, TVL is not a return promise.',
     'Recheck dated before relying; 429 hard stop.'),
@@ -320,27 +322,49 @@ const FAMILY_CLS: Record<string, Cls> = {
   openalex: C('HTTPS', 'HTTPS REST via gateway (openalex.work)', 'NO_DATA scholarly record', CT,
     CT_BASIS + ' Answered Deploy Preview 2026-12-27 ~08:35 EST. Keyless leg wired 2026-12-27 metadata CC0.',
     'Recheck dated before relying; 429 hard stop, no fallback hop.'),
-  gbif: C('HTTPS', 'HTTPS REST via gateway (gbif.occurrences)', 'NO_DATA occurrences', WKU,
-    'Keyless leg wired 2026-12-27 (next lane C), CONFIGURED_UNTESTED; per-dataset licence. Not connected/live.',
-    'Dated Deploy Preview gbif.occurrences probe; 429 hard stop.'),
-  inaturalist: C('HTTPS', 'HTTPS REST via gateway (inaturalist.observations)', 'NO_DATA observations; GBIF leg separate, no hop', WKU,
-    'Keyless leg wired 2026-12-27 CONFIGURED_UNTESTED; per-observation licence, observer/coords dropped. Not connected/live.',
-    'Dated Deploy Preview inaturalist.observations probe; 429 hard stop.'),
-  openlibrary: C('HTTPS', 'HTTPS REST via gateway (openlibrary.search)', 'NO_DATA catalogue rows', WKU,
-    'Keyless leg wired 2026-12-27 CONFIGURED_UNTESTED. Not connected/live.',
-    'Dated Deploy Preview openlibrary.search probe; 429 hard stop.'),
-  archive: C('HTTPS', 'HTTPS REST via gateway (archive.search metadata)', 'NO_DATA catalogue rows', WKU,
-    'Keyless leg wired 2026-12-27 CONFIGURED_UNTESTED; metadata only, per-item rights. Not connected/live.',
-    'Dated Deploy Preview archive.search probe; 429 hard stop.'),
-  europepmc: C('HTTPS', 'HTTPS REST via gateway (europepmc.search)', 'NO_DATA literature rows', WKU,
-    'Keyless leg wired 2026-12-27 CONFIGURED_UNTESTED; metadata only. Not connected/live.',
-    'Dated Deploy Preview europepmc.search probe; 429 hard stop, no fallback hop.'),
-  pubmed: C('HTTPS', 'HTTPS REST via gateway (pubmed.search E-utilities)', 'NO_DATA IDs', WKU,
-    'Keyless leg wired 2026-12-27 CONFIGURED_UNTESTED; tool sent, no email. Not connected/live.',
-    'Dated Deploy Preview pubmed.search probe; 429 hard stop, no fallback hop.'),
-  semanticscholar: C('HTTPS', 'HTTPS REST via gateway (semanticscholar.search, unauthenticated shared pool)', 'NO_DATA paper rows', WKU,
-    'Keyless leg wired 2026-12-27 CONFIGURED_UNTESTED; key optional upstream, none used. Not connected/live.',
-    'Dated Deploy Preview semanticscholar.search probe; 429 hard stop, no fallback hop.'),  census: C('HTTPS', 'HTTPS REST via gateway (census.population)', 'NO_DATA population', KEY,
+  gbif: C('HTTPS', 'HTTPS REST via gateway (gbif.occurrences)', 'NO_DATA occurrences', CT,
+    CT_BASIS + ' Answered Deploy Preview 2026-12-27 ~09:25 EST (next lane C). Per-dataset licence, coordinates/recorder dropped.',
+    'Recheck dated before relying; 429 hard stop, no fallback hop.'),
+  inaturalist: C('HTTPS', 'HTTPS REST via gateway (inaturalist.observations)', 'NO_DATA observations; GBIF leg separate, no hop', CT,
+    CT_BASIS + ' Answered Deploy Preview 2026-12-27 ~09:25 EST (next lane C). Per-observation licence; observer/coords/photos dropped.',
+    'Recheck dated before relying; 429 hard stop, no fallback hop.'),
+  openlibrary: C('HTTPS', 'HTTPS REST via gateway (openlibrary.search)', 'NO_DATA catalogue rows', CT,
+    CT_BASIS + ' Answered Deploy Preview 2026-12-27 ~09:25 EST (next lane C). Catalogue metadata only.',
+    'Recheck dated before relying; 429 hard stop, no fallback hop.'),
+  archive: C('HTTPS', 'HTTPS REST via gateway (archive.search metadata)', 'NO_DATA catalogue rows', CT,
+    CT_BASIS + ' Answered Deploy Preview 2026-12-27 ~09:25 EST (next lane C). Metadata only, per-item rights.',
+    'Recheck dated before relying; 429 hard stop, no fallback hop.'),
+  europepmc: C('HTTPS', 'HTTPS REST via gateway (europepmc.search)', 'NO_DATA literature rows', CT,
+    CT_BASIS + ' Answered Deploy Preview 2026-12-27 ~09:25 EST (next lane C). Metadata only, per-article licence; not medical advice.',
+    'Recheck dated before relying; 429 hard stop, no fallback hop.'),
+  pubmed: C('HTTPS', 'HTTPS REST via gateway (pubmed.search E-utilities)', 'NO_DATA IDs', CT,
+    CT_BASIS + ' Answered Deploy Preview 2026-12-27 ~09:25 EST (next lane C). IDs/count only; tool sent, no email; not medical advice.',
+    'Recheck dated before relying; 429 hard stop, no fallback hop.'),
+  semanticscholar: C('HTTPS', 'HTTPS REST via gateway (semanticscholar.search, unauthenticated shared pool)', 'NO_DATA paper rows', RL,
+    'RATE_LIMITED 2026-12-27 ~09:25 EST on Deploy Preview: upstream 429, hard stop, not retried, no fallback hop; not connection-tested, not LIVE, not STAR-routing authorized. Keyless leg wired 2026-12-27 (next lane C), unauthenticated shared pool, key optional upstream, none used.',
+    'Later dated semanticscholar.search recheck only; 429 hard stop, no fallback hop.'),
+  commons: C('HTTPS', 'HTTPS REST via gateway (commons.search MediaWiki)', 'Openverse leg, then NO_DATA media rows', WKU,
+    'Keyless leg wired 2026-12-27 (get lane B), CONFIGURED_UNTESTED; per-file licence/artist. Not connected/live.',
+    'Dated Deploy Preview commons.search probe; 429 hard stop.'),
+  openverse: C('HTTPS', 'HTTPS REST via gateway (openverse.images anonymous)', 'Wikimedia Commons leg, then NO_DATA media rows', WKU,
+    'Keyless leg wired 2026-12-27 CONFIGURED_UNTESTED; anonymous tier, per-work licence as reported not verified. Not connected/live.',
+    'Dated Deploy Preview openverse.images probe; 429 hard stop.'),
+  openfda: C('HTTPS', 'HTTPS REST via gateway (openfda.enforcement, no key)', 'NO_DATA enforcement rows; no substitute verdict', WKU,
+    'Keyless leg wired 2026-12-27 CONFIGURED_UNTESTED; official no-key limits published beside key-required line, probe settles it. Not medical advice, not connected/live.',
+    'Dated Deploy Preview openfda.enforcement no-key probe; 429 hard stop.'),
+  loc: C('HTTPS', 'HTTPS REST via gateway (loc.search JSON API)', 'Internet Archive/Open Library legs, then NO_DATA catalogue rows', WKU,
+    'Keyless leg wired 2026-12-27 CONFIGURED_UNTESTED; official no key/auth, per-item rights. Not connected/live.',
+    'Dated Deploy Preview loc.search probe; 429 hard stop.'),
+  sunrise: C('HTTPS', 'HTTPS REST via gateway (sunrise.times)', 'NO_DATA sun times (no local calc seam yet)', WKU,
+    'Keyless leg wired 2026-12-27 CONFIGURED_UNTESTED; attribution link required. Not connected/live.',
+    'Dated Deploy Preview sunrise.times probe; 429 hard stop.'),
+  swpc: C('HTTPS', 'HTTPS JSON via gateway (swpc.kp planetary K-index)', 'NO_DATA Kp rows', WKU,
+    'Keyless leg wired 2026-12-27 CONFIGURED_UNTESTED; recent Kp preliminary. Not connected/live.',
+    'Dated Deploy Preview swpc.kp probe; 429 hard stop.'),
+  grants: C('HTTPS', 'HTTPS POST via gateway (grants.search search2)', 'USAspending awards (different data), then NO_DATA grant rows', WKU,
+    'Keyless leg wired 2026-12-27 CONFIGURED_UNTESTED; official authentication not required for search2; eligibility/amount UNKNOWN. Not connected/live.',
+    'Dated Deploy Preview grants.search probe; 429 hard stop.'),
+  census: C('HTTPS', 'HTTPS REST via gateway (census.population)', 'NO_DATA population', KEY,
     'Verified in Netlify secrets 2026-12-26 evening (presence only, value never reported): key stored. KEY_STORED is not connected and not connection-tested. (already present 2026-12-26 evening.)',
     'Dated census.population probe after redeploy; measured rows only, 429 hard stop; no inference/credits.'),
 };
@@ -528,6 +552,11 @@ export function validateApiFullHookupMatrix(
       && (!/2026-12-27/.test(r.statusBasis) || !/not LIVE/i.test(r.statusBasis)
         || !/not STAR/i.test(r.statusBasis)))
       errors.push(`${r.id}: CONNECTION_TESTED basis must carry date + not LIVE/STAR`);
+    if (r.status === 'RATE_LIMITED'
+      && (!/2026-12-27/.test(r.statusBasis) || !/429/.test(r.statusBasis)
+        || !/not LIVE/i.test(r.statusBasis)
+        || !/not connection-tested/i.test(r.statusBasis)))
+      errors.push(`${r.id}: RATE_LIMITED basis must carry date + 429 + not LIVE/not connection-tested`);
     if (r.status === 'RECORDED_LIVE' && !/not remeasured|unmeasured/i.test(r.statusBasis))
       errors.push(`${r.id}: RECORDED_LIVE basis must say not remeasured`);
     for (const n of r.keyEnvNames)

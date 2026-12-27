@@ -7,6 +7,8 @@ import { DATED_PROBES_2026_12_27, DATED_PROBE_COUNTS } from '../../dated-probes-
 import { FIFTY_LANES_1_10 } from '../../fifty-lanes1-10';
 import { DATED_PROBES_KEYLESS_2026_12_27, DATED_PROBES_KEYLESS_COUNTS } from '../../dated-probes-keyless-2026-12-27';
 import { DATED_PROBES_PREVIEW_2026_12_27, DATED_PROBES_PREVIEW_COUNTS } from '../../dated-probes-preview-2026-12-27';
+import { DATED_PROBES_NEXT_C_2026_12_27, DATED_PROBES_NEXT_C_COUNTS } from '../../dated-probes-next-c-2026-12-27';
+import { API_GET_B_LEGS, API_GET_B_SKIPPED } from '../../api-get-b-keyless';
 
 const LANES = [
   '1 Voice/avatar catalog probes — KEY_STORED, catalog only, no inference',
@@ -69,6 +71,24 @@ export function TwentyLanesPanel() {
       <ul>
         {DATED_PROBES_PREVIEW_2026_12_27.map((r) => <li key={r.id}>{r.provider} ({r.action}): {r.state} — {r.next}</li>)}
       </ul>
+      <p>
+        Dated next-lane-C keyless probes 2026-12-27 ~09:25 EST:{' '}
+        {DATED_PROBES_NEXT_C_COUNTS.connectionTested} connection-tested of{' '}
+        {DATED_PROBES_NEXT_C_COUNTS.total} (EONET/GBIF/iNaturalist/Open
+        Library/Internet Archive/Europe PMC/PubMed);{' '}
+        {DATED_PROBES_NEXT_C_COUNTS.rateLimited} rate-limited 429 hard stop
+        (Semantic Scholar, not retried, not connection-tested).
+        Connection-tested is not LIVE and not STAR routing.
+      </p>
+      <ul>
+        {DATED_PROBES_NEXT_C_2026_12_27.map((r) => <li key={r.id}>{r.provider} ({r.action}): {r.state} — {r.next}</li>)}
+      </ul>
+      <p>
+        Get lane B keyless gateway legs 2026-12-27: {API_GET_B_LEGS.length} wired
+        {' '}({API_GET_B_LEGS.map((l) => l.action).join(', ')}) — CONFIGURED_UNTESTED,
+        dated Deploy Preview probe owed per leg, not connected/live, not STAR routing.
+        Skipped: {API_GET_B_SKIPPED.map((s) => s.provider).join(', ')} (duplicates / key-required / per-dataset licence).
+      </p>
       <p>Fifty lanes 1-10 follow-ups (Anam recheck, Mapbox presence, OpenSky retry, TomTom leg wired no key, Simli empty, keyless probe plans, FRED CSV consumer) — none LIVE, execution disabled:</p>
       <ul>
         {FIFTY_LANES_1_10.map((r) => <li key={r.id}>{r.lane}. {r.provider}: {r.state} — {r.next}</li>)}
