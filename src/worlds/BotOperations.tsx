@@ -60,6 +60,7 @@ import { StarCommandWorkersPanel } from './StarCommandWorkersPanel';
 import { BotOpsDepthPanel } from './BotOpsDepthPanel';
 import { StarPcConsoleSection } from './BotOperations-starpc';
 import { FreeBrainLadderSection } from './BotOperations-freebrain';
+import { UnlimitedWorkersSection } from './BotOperations-unlimited';
 
 export const BotOperations: FC = () => {
   const ops = useBotOperationsState();
@@ -68,6 +69,7 @@ export const BotOperations: FC = () => {
       <BotOpsHeader ops={ops} />
       <StarPcConsoleSection />
       <FreeBrainLadderSection />
+      <UnlimitedWorkersSection />
       <BotCapabilityBoard />
       <StarCommandPanel />
       <BotPresenceBoard />
