@@ -29,8 +29,8 @@ check('every master row covered exactly once',
 check('every census family + orphan covered exactly once',
   counts.censusFamiliesCovered === census.GATEWAY_ACTION_CENSUS.length
   && counts.orphansCovered === census.GATEWAY_CENSUS_ORPHANS.length);
-check('every gateway action covered exactly once (165)',
-  counts.gatewayActionsCovered === 165
+check('every gateway action covered exactly once (166)',
+  counts.gatewayActionsCovered === 166
   && counts.gatewayActionsCovered === census.GATEWAY_CENSUS_COUNTS.actions);
 check('counts derived sum to total',
   Object.values(counts.byStatus).reduce((a, b) => a + b, 0) === counts.total
@@ -64,9 +64,9 @@ check('recorded-live set is exactly the dated-record legs',
 check('every RECORDED_LIVE basis says not remeasured; none claims live',
   rows.filter((r) => r.status === 'RECORDED_LIVE')
     .every((r) => /not remeasured|unmeasured/i.test(r.statusBasis) && r.liveClaim === false));
-check('KEY_STORED 24: Dec 24 eight + Dec 26 evening ten + voice/avatar six catalog legs (Simli/Tavus/Anam/ElevenLabs/Deepgram/Cartesia)',
+check('KEY_STORED 25: Dec 24 eight + Dec 26 evening ten + voice/avatar six catalog legs + Hugging Face Dec 28',
   rows.filter((r) => r.status === 'KEY_STORED').map((r) => r.id).sort().join()
-  === 'gateway.anam,gateway.cartesia,gateway.census,gateway.cesium,gateway.congress,gateway.courtlistener,gateway.deepgram,gateway.dexpaprika,gateway.edenai,gateway.eia,gateway.elevenlabs,gateway.fred,gateway.gnews,gateway.guardian,gateway.lifi,gateway.mapbox,gateway.nps,gateway.nrel,gateway.ollama,gateway.openaq,gateway.openchargemap,gateway.simli,gateway.tavus,gateway.usda',
+  === 'gateway.anam,gateway.cartesia,gateway.census,gateway.cesium,gateway.congress,gateway.courtlistener,gateway.deepgram,gateway.dexpaprika,gateway.edenai,gateway.eia,gateway.elevenlabs,gateway.fred,gateway.gnews,gateway.guardian,gateway.huggingface,gateway.lifi,gateway.mapbox,gateway.nps,gateway.nrel,gateway.ollama,gateway.openaq,gateway.openchargemap,gateway.simli,gateway.tavus,gateway.usda',
   rows.filter((r) => r.status === 'KEY_STORED').map((r) => r.id).join(','));
 check('Dec 26 evening pinned sets: 10 KEY_STORED, NYT/RIDB blocked NC, NASA FIRMS recorded-live unchanged',
   m.OWNER_KEY_STORED_2026_12_26_EVENING.length === 10
@@ -78,12 +78,12 @@ check('Dec 26 evening pinned sets: 10 KEY_STORED, NYT/RIDB blocked NC, NASA FIRM
   && /phone/.test(byId.get('gateway.ridb').statusBasis)
   && byId.get('gateway.nasa').status === 'RECORDED_LIVE'
   && /api\.nasa\.gov key verified present/.test(byId.get('gateway.nasa').statusBasis));
-check('counts sum: 19 recorded + 30 connection-tested + 1 rate-limited + 2 upstream-error + 24 key-stored + 14 configured + 8 wired-keyless + 10 local + 38 NC = 146 (get2-B 7 promoted ~17:22 EST + get3 lane B +5 rows 2026-12-27)',
-  counts.total === 146 && counts.byStatus.RECORDED_LIVE === 19
+check('counts sum: 19 recorded + 30 connection-tested + 1 rate-limited + 2 upstream-error + 25 key-stored + 14 configured + 8 wired-keyless + 10 local + 38 NC = 147 (huggingface.models Dec 28; get2-B 7 promoted ~17:22 EST + get3 lane B +5 rows 2026-12-27)',
+  counts.total === 147 && counts.byStatus.RECORDED_LIVE === 19
   && counts.byStatus.CONNECTION_TESTED === 30
   && counts.byStatus.RATE_LIMITED === 1
   && counts.byStatus.UPSTREAM_ERROR === 2
-  && counts.byStatus.KEY_STORED === 24 && counts.byStatus.CONFIGURED_UNTESTED === 14
+  && counts.byStatus.KEY_STORED === 25 && counts.byStatus.CONFIGURED_UNTESTED === 14
   && counts.byStatus.WIRED_KEYLESS_UNTESTED === 8
   && counts.byStatus.LOCAL_ONLY === 10 && counts.byStatus.NOT_CONNECTED === 38);
 check('connection-tested set is exactly the 30 dated 2026-12-27 matrix rows, never LIVE/STAR',

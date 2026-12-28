@@ -764,6 +764,46 @@ export async function handleOllamaModels(payload, apiKey, fetchImpl) {
   }, null, 200);
 }
 
+/** huggingface.models — Hugging Face Inference Providers
+ *  OpenAI-compatible model catalog (GET router.huggingface.co
+ *  /v1/models, Bearer token from MTI6_HUGGINGFACE_API_KEY,
+ *  stored in Netlify 2026-12-28 from Daniel's existing
+ *  Danieljrich169@gmail.com account). Catalog observation
+ *  only: NO inference call, no credits spent, STAR routing
+ *  NOT authorized. The catalog may answer a subset keyless,
+ *  so a 200 proves the catalog answered, NOT the token:
+ *  keyProven stays false and the leg stays KEY_STORED until
+ *  a dated authenticated probe. DeepSeek models excluded. */
+export async function handleHuggingFaceModels(payload, apiKey, fetchImpl) {
+  const v = validatePayload("huggingface", "huggingface.models", payload, ["limit"]);
+  if (v.error) return v.error;
+  const limit = payload.limit === undefined ? 20 : payload.limit;
+  if (!isIntInRange(limit, 1, 50)) {
+    return fail("huggingface", "INVALID_REQUEST",
+      "limit must be an integer from 1 to 50.", 400);
+  }
+  if (!apiKey) return notConfigured("huggingface", "MTI6_HUGGINGFACE_API_KEY", "Hugging Face");
+  const result = await callJson("huggingface", "https://router.huggingface.co/v1/models", {
+    headers: { Accept: "application/json", Authorization: "Bearer " + apiKey },
+  }, fetchImpl, "Hugging Face", "MTI6_HUGGINGFACE_API_KEY");
+  if (result.error) return result.error;
+  const rows = Array.isArray(result.data.data) ? result.data.data
+    : Array.isArray(result.data.models) ? result.data.models : null;
+  if (rows === null) {
+    return fail("huggingface", "UPSTREAM_ERROR",
+      "Hugging Face returned an unexpected catalog shape; no models are invented.", 502);
+  }
+  const names = modelNames(rows, ["id", "name", "model"]);
+  return envelope(true, "huggingface", {
+    state: names.length > 0 ? "RESULTS" : "NO_DATA",
+    total: names.length,
+    models: names.slice(0, limit),
+    keyProven: false,
+    connection: "KEY_STORED_NOT_TESTED",
+    note: "Hugging Face Inference Providers catalog observation only; no inference, no credits spent, STAR routing not authorized. Catalog may answer keyless, so this does not prove the stored token. DeepSeek models are excluded.",
+  }, null, 200);
+}
+
 /* ---- Dec 26 next batch: NYT/OpenChargeMap/NREL/NPS/GNews/FRED ----
  * Endpoints + auth shape verified from the paste-box TEST LIVE
  * definitions in src/api-keys.ts (same official read-only URLs).

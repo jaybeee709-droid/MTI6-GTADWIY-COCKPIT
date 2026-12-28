@@ -23,7 +23,7 @@ check('counts derived and consistent',
     === probes.length
   && M.API_HOOKUP_COUNTS.needsCallerInput === 2
   && M.API_HOOKUP_COUNTS.conflictingRecords === 0
-  && M.API_HOOKUP_COUNTS.keyStoredNotConnected === 8);
+  && M.API_HOOKUP_COUNTS.keyStoredNotConnected === 9);
 check('guardian runnable, cesium presence status-only',
   byId.guardian.action === 'guardian.search' && byId.guardian.access === 'READ_ONLY'
   && byId.cesium.action === null && byId.cesium.access === 'STATUS_ONLY');

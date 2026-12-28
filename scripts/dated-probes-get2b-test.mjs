@@ -46,12 +46,12 @@ const matrix = await loadBundled(
   'src/api-full-hookup-matrix.ts', 'api-full-hookup-matrix');
 const counts = matrix.apiHookupCounts();
 const byId = new Map(matrix.API_FULL_HOOKUP_MATRIX.map((r) => [r.id, r]));
-check('matrix 146 = 19+30+1+2+24+14+8+10+38 integrated; census stays KEY_STORED',
-  counts.total === 146 && counts.byStatus.RECORDED_LIVE === 19
+check('matrix 147 = 19+30+1+2+25+14+8+10+38 (huggingface Dec 28) integrated; census stays KEY_STORED',
+  counts.total === 147 && counts.byStatus.RECORDED_LIVE === 19
   && counts.byStatus.CONNECTION_TESTED === 30
   && counts.byStatus.RATE_LIMITED === 1
   && counts.byStatus.UPSTREAM_ERROR === 2
-  && counts.byStatus.KEY_STORED === 24
+  && counts.byStatus.KEY_STORED === 25
   && counts.byStatus.CONFIGURED_UNTESTED === 14
   && counts.byStatus.WIRED_KEYLESS_UNTESTED === 8
   && counts.byStatus.LOCAL_ONLY === 10

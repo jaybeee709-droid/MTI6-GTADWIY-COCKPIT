@@ -3,11 +3,11 @@
  *
  * Manually verified against the code:
  *  - netlify/functions/mti6-proxy.mjs dispatcher allowlist +
- *    switch (165 actions, 107 families after get3 lane B keyless 2026-12-27; the two lists agree;
+ *    switch (166 actions, 108 families after huggingface.models 2026-12-28; the two lists agree;
  *    cesium.token + 6 API legs added 2026-12-26),
  *    its literal env reads, and each handler module it imports;
  *  - netlify/functions/mti6-proxy-guard.mjs ACTION_TIERS
- *    (165 tiered; memory.status=status and memory.load/save/clear
+ *    (166 tiered; memory.status=status and memory.load/save/clear
  *    =owner, wired Dec 26 so no gateway action is untiered);
  *  - src/next-fn-gateway-probes.ts (14 probe definitions) and
  *    src/free-signup-queue.ts (14 signup items), cross-referenced
@@ -345,6 +345,12 @@ export const GATEWAY_ACTION_CENSUS: GatewayFamilyCensus[] = [
     keyEnvNames: ['MTI6_OLLAMA_API_KEY'],
     access: 'READ_ONLY', readOnly: true,
     extraSteps: ['Key stored in Netlify 2026-12-24 (Danieljrich169 account), KEY_STORED not connection-tested. ollama.com/api/tags requires the Bearer key, so a dated measured 200 is the connection test. No inference/credits; DeepSeek models excluded.'] }),
+  F({ family: 'huggingface', actions: ['huggingface.models'],
+    handler: 'mti6-proxy-newapis.mjs',
+    provider: 'Hugging Face Inference Providers (model catalog observation; no inference)',
+    keyEnvNames: ['MTI6_HUGGINGFACE_API_KEY'],
+    access: 'READ_ONLY', readOnly: true,
+    extraSteps: ['Fine-grained Inference token stored in Netlify 2026-12-28 from existing Danieljrich169@gmail.com account @Daniel57930 (all emails checked first, no duplicate), KEY_STORED not connection-tested. Router catalog may answer keyless, so huggingface.models never proves the token; no inference/credits, STAR routing needs its own ruling. DeepSeek models excluded.'] }),
   F({ family: 'nyt', actions: ['nyt.topStories'],
     handler: 'mti6-proxy-newapis.mjs', provider: 'NYT Top Stories (headline observation)',
     keyEnvNames: ['MTI6_NYT_API_KEY'], access: 'READ_ONLY', readOnly: true,

@@ -19,7 +19,7 @@ const find = (domain, provider) =>
 check('validator clean', m.acquisitionProblems().length === 0,
   m.acquisitionProblems().join('; '));
 check('all 24 domains + every census row queued; counts sum',
-  c.domains === 24 && c.censusRows === 146
+  c.domains === 24 && c.censusRows === 147
   && Object.values(c.byAction).reduce((a, b) => a + b, 0) === c.total
   && Object.values(c.byState).reduce((a, b) => a + b, 0) === c.total,
   JSON.stringify(c));

@@ -17,7 +17,7 @@ import { loadBundled, makeChecks } from './workforce-test-helpers.mjs';
 import {
   handleGroqChat, handleOpenWeatherCurrent, handleDexPaprikaToken,
   handleAlphaVantageQuote, handleFinnhubQuote, handleSerpApiSearch,
-  handleGuardianSearch, handleCesiumStatus, handleCesiumToken, handleEdenAiModels, handleOllamaModels,
+  handleGuardianSearch, handleCesiumStatus, handleCesiumToken, handleEdenAiModels, handleOllamaModels, handleHuggingFaceModels,
   handleNytTopStories, handleOpenChargeMapPoi, handleNrelStations, handleNpsParks,
   handleGNewsTopHeadlines, handleFredSeries, handleEiaPrices, handleRidbFacilities,
   handleCongressBills, handleCourtListenerSearch, handleUsdaCounts, handleCensusPopulation, GROQ_MODELS,
@@ -445,6 +445,21 @@ check('ollama model list read, excluded models filtered, key proven on rows',
   ollama.status === 200 && ollama.json.data.models.join() === 'gpt-oss:120b'
   && ollama.json.data.keyProven === true
   && ollama.json.data.connection === 'KEY_STORED_NOT_TESTED');
+const hfNoKey = await body(await handleHuggingFaceModels({}, null, countingFetch));
+check('huggingface no key -> NOT_CONFIGURED naming env, nothing upstream',
+  hfNoKey.status === 503 && hfNoKey.json.error.message.includes('MTI6_HUGGINGFACE_API_KEY'));
+const hfCap = {};
+const hf = await body(await handleHuggingFaceModels({ limit: 3 }, 'test-key',
+  jsonFetch({ data: [{ id: 'Qwen/Qwen3-8B' }, { id: 'deepseek-ai/DeepSeek-V3' }] }, hfCap)));
+check('huggingface catalog read, Bearer header, excluded models filtered, token not proven, no inference',
+  hf.status === 200 && hf.json.data.models.join() === 'Qwen/Qwen3-8B'
+  && hf.json.data.keyProven === false
+  && hf.json.data.connection === 'KEY_STORED_NOT_TESTED'
+  && hfCap.url === 'https://router.huggingface.co/v1/models'
+  && hfCap.init.headers.Authorization === 'Bearer test-key'
+  && !JSON.stringify(hf.json).includes('test-key'));
+const hfBad = await body(await handleHuggingFaceModels({ limit: 99 }, 'k', countingFetch));
+check('huggingface bad limit refused before upstream', hfBad.status === 400);
 const ollamaBad = await body(await handleOllamaModels({ limit: 99 }, 'k', countingFetch));
 check('ollama bad limit refused before upstream', ollamaBad.status === 400);
 

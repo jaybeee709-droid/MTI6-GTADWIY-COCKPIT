@@ -34,6 +34,7 @@ const NYC = { lat: 40.71, lon: -74.01 };
 export const UNIVERSAL_ACTION_MAP = {
   "ai-reasoning:Eden AI catalog": ["edenai.models", "CATALOG", {}],
   "ai-reasoning:Ollama": ["ollama.models", "CATALOG", {}],
+  "ai-reasoning:Hugging Face Inference": ["huggingface.models", "CATALOG", {}],
   "voice-conversation:ElevenLabs": ["elevenlabs.voices", "CATALOG", {}],
   "voice-conversation:Deepgram": ["deepgram.projects", "CATALOG", {}],
   "voice-conversation:Cartesia": ["cartesia.voices", "CATALOG", {}],

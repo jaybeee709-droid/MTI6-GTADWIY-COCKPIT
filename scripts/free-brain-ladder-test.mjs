@@ -28,9 +28,9 @@ check('16 brains, unique ids, states sum to total', () => {
   const by = (s) => states.filter((x) => x === s).length;
   assert.equal(by('LOCAL_READY'), 1);
   assert.equal(by('RECORDED_LIVE_RECHECK'), 1);
-  assert.equal(by('KEY_STORED'), 2);
+  assert.equal(by('KEY_STORED'), 3);
   assert.equal(by('CONFIGURED_UNTESTED'), 2);
-  assert.equal(by('NOT_CONNECTED'), 7);
+  assert.equal(by('NOT_CONNECTED'), 6);
   assert.equal(by('GATED'), 1);
   assert.equal(by('EXCLUDED'), 2);
 });
