@@ -142,6 +142,7 @@ export const PROVIDER_BUDGETS = {
   nvidia:       { perDay: 50, reservePerDay: 0, perIpPerDay: 10, perMinute: 5, providerCap: null },
   edenai:       { perDay: 50, reservePerDay: 0, perIpPerDay: 10, perMinute: 5, providerCap: null },
   ollama:       { perDay: 50, reservePerDay: 0, perIpPerDay: 10, perMinute: 5, providerCap: null },
+  huggingface:  { perDay: 50, reservePerDay: 0, perIpPerDay: 10, perMinute: 5, providerCap: null },
   nyt:          { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 5, providerCap: null },
   openchargemap:{ perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 5, providerCap: null },
   nrel:         { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 5, providerCap: null },

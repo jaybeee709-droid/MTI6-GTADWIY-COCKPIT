@@ -45,7 +45,7 @@ export const UNIVERSAL_DOMAINS =
    ],
    [
     "Hugging Face",
-    "CANDIDATE_NOT_CONNECTED"
+    "KEY_STORED"
    ],
    [
     "OpenAI",

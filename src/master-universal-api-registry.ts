@@ -70,7 +70,7 @@ export interface MasterDomain {
  * here and absent from SPECIAL are candidates, not connections. */
 const CENSUS_ALIAS: Record<string, string> = {
   'Groq': 'gateway.groq', 'Ollama': 'gateway.ollama',
-  'Eden AI catalog': 'gateway.edenai',
+  'Eden AI catalog': 'gateway.edenai', 'Hugging Face': 'gateway.huggingface',
   'OpenRouter': 'gateway.star', 'STAR provider routing': 'gateway.star',
   'Local STAR fallback': 'master.ai.local-fallback',
   'Speech / voice AI seam': 'master.ai.speech-seam',
@@ -402,7 +402,7 @@ const ROW_DOMAIN: Record<string, string> = {
   'gateway.flash': 'guardian-security', 'gateway.session': 'guardian-security',
   'gateway.oracle': 'defi-routing', 'gateway.paper': 'bot-operations',
   'gateway.guardian': 'news-civic', 'gateway.cesium': 'globe-geography',
-  'gateway.edenai': 'ai-reasoning', 'gateway.ollama': 'ai-reasoning',
+  'gateway.edenai': 'ai-reasoning', 'gateway.ollama': 'ai-reasoning', 'gateway.huggingface': 'ai-reasoning',
   'gateway.nyt': 'news-civic', 'gateway.openchargemap': 'news-civic',
   'gateway.nrel': 'news-civic', 'gateway.nps': 'news-civic',
   'gateway.gnews': 'news-civic', 'gateway.fred': 'earnings-opportunities',
