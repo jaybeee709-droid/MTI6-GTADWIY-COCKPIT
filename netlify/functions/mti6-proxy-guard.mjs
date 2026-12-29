@@ -104,6 +104,8 @@ export const ACTION_TIERS = {
   "openmeteo.geocode": "keyless", "coinpaprika.ticker": "keyless",
   "pokeapi.pokemon": "keyless", "datamuse.words": "keyless",
   "jokeapi.joke": "keyless", "openlibrary.isbn": "keyless",
+  // Research Dec28-29 keyless legs (owner Dec 29).
+  "trifecta.sentiment": "keyless", "bis.rates": "keyless", "commodityorigins.index": "keyless", "fxtrusts.headlines": "keyless", "austin.cameras": "keyless", "iceland.webcams": "keyless", "carpathian.threats": "keyless", "scamblocklist.check": "keyless", "shadowwhisperer.check": "keyless", "epss.score": "keyless", "osv.query": "keyless", "hibp.breaches": "keyless", "hibp.range": "keyless", "cameras.singapore": "keyless", "cameras.calgary": "keyless", "cameras.livetrafficcam": "keyless", "cameras.quebec": "keyless", "cameras.taiwan": "keyless",
   "paper.arenaStatus": "status", "paper.arenaStart": "owner", "paper.arenaTick": "owner",
   "memory.status": "status", "memory.load": "owner",
   "memory.save": "owner", "memory.clear": "owner",
@@ -313,6 +315,25 @@ export const PROVIDER_BUDGETS = {
   // sovereign.route: local route-plan only (no upstream burn),
   // own bucket so it can never eat the sovereign.prices budget.
   sovereignRoute:{ perDay: 500, reservePerDay: 0, perIpPerDay: 100, perMinute: 20, providerCap: null },
+  // Research Dec28-29 keyless: internal guardrails far below
+  // provider guidance; whole-list security reads lowest.
+  trifectaSignals:{ perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 3, providerCap: null },
+  bisData:      { perDay: 50, reservePerDay: 0, perIpPerDay: 10, perMinute: 2, providerCap: null },
+  commodityOrigins:{ perDay: 24, reservePerDay: 0, perIpPerDay: 6, perMinute: 1, providerCap: null },
+  fxTrusts:     { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 3, providerCap: "30/min 500/day reported" },
+  austinOpenData:{ perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 3, providerCap: null },
+  vegagerdin:   { perDay: 24, reservePerDay: 0, perIpPerDay: 6, perMinute: 1, providerCap: null },
+  carpathian:   { perDay: 24, reservePerDay: 0, perIpPerDay: 6, perMinute: 1, providerCap: null },
+  scamBlocklist:{ perDay: 24, reservePerDay: 0, perIpPerDay: 6, perMinute: 1, providerCap: null },
+  shadowWhisperer:{ perDay: 24, reservePerDay: 0, perIpPerDay: 6, perMinute: 1, providerCap: null },
+  firstEpss:    { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 3, providerCap: null },
+  osvDev:       { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 3, providerCap: null },
+  hibp:         { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 3, providerCap: null },
+  dataGovSg:    { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 3, providerCap: null },
+  openCalgary:  { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 3, providerCap: null },
+  liveTrafficCam:{ perDay: 50, reservePerDay: 0, perIpPerDay: 10, perMinute: 2, providerCap: null },
+  quebec511:    { perDay: 50, reservePerDay: 0, perIpPerDay: 10, perMinute: 2, providerCap: null },
+  taiwanMotc:   { perDay: 24, reservePerDay: 0, perIpPerDay: 6, perMinute: 1, providerCap: null },
 };
 
 export const ACTION_PROVIDER = {
@@ -392,6 +413,7 @@ export const ACTION_PROVIDER = {
   "defillama.chains": "defillama", "opensky.states": "opensky",
   "mta.gtfsRt": "mtaGtfsRt", "osrm.route": "osrm",
   "arrowspace.search": "arrowspace", "sovereign.route": "sovereignRoute",
+  "trifecta.sentiment": "trifectaSignals", "bis.rates": "bisData", "commodityorigins.index": "commodityOrigins", "fxtrusts.headlines": "fxTrusts", "austin.cameras": "austinOpenData", "iceland.webcams": "vegagerdin", "carpathian.threats": "carpathian", "scamblocklist.check": "scamBlocklist", "shadowwhisperer.check": "shadowWhisperer", "epss.score": "firstEpss", "osv.query": "osvDev", "hibp.breaches": "hibp", "hibp.range": "hibp", "cameras.singapore": "dataGovSg", "cameras.calgary": "openCalgary", "cameras.livetrafficcam": "liveTrafficCam", "cameras.quebec": "quebec511", "cameras.taiwan": "taiwanMotc",
   // cesium.status / flash.status / session.policy: status tier,
   // provider null on purpose (no upstream burn; explicit tier stops a future
   // enforce flip from treating them as keyed burn actions).

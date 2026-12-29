@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import {
   WORLD_CAMERA_REGISTRY, WORLD_CAMERA_RULES, US_CAMERA_COVERAGE, WORLD_CAMERA_COVERAGE, searchWorldCameras, worldCameraCounts,
 } from '../../world-camera-registry';
+import { WORLD_CAM_ROWS, WORLD_CAM_REGION_NAMES, worldCamCounts, worldCamPickerId } from '../../research2928-worldcams';
 
 const stateWord = (s: string) =>
   s === 'WIRED_MAP' ? 'ON MAP'
@@ -46,6 +47,29 @@ export function WorldCameraRegistryPanel() {
           </li>
         ))}
       </ul>
+      <h4>Whole-world traffic cameras (owner Dec 29)</h4>
+      <p>
+        {worldCamCounts().total} country rows ({worldCamCounts().spine} spine + {worldCamCounts().supplemental} supplemental):
+        {' '}{Object.entries(worldCamCounts().byClass).map(([k, v]) => `${k} ${v}`).join(', ')}.
+        Whole-world is NOT done: {worldCamCounts().gapCountries.length} NO_DATA gap countries named below, faded keyed/agreement rows inert until owner tap.
+        Picker id worldcam:&lt;country&gt; attaches at country level in country-state-town picker; map pins carry class/label/licence, image only for NEAR-LIVE stills.
+      </p>
+      <ul>
+        {Object.entries(worldCamCounts().byRegion).map(([r, g]) => (
+          <li key={r}><strong>{WORLD_CAM_REGION_NAMES[r as keyof typeof WORLD_CAM_REGION_NAMES]}</strong> {g.total}:
+            {' '}{Object.entries(g.byClass).map(([k, v]) => `${k} ${v}`).join(', ')}</li>
+        ))}
+      </ul>
+      <ul>
+        {WORLD_CAM_ROWS.filter((r) => r.cls !== 'NO_DATA_GAP').map((r) => (
+          <li key={r.country} style={r.cls === 'KEYED_OR_AGREEMENT_FADED' ? { opacity: 0.65 } : undefined}>
+            <strong>{r.country}</strong> [{worldCamPickerId(r.country)}] {r.cls} · {r.label} · {r.provider} · {r.licence}
+            {r.action ? ` · ${r.action}` : ''} — {r.note}
+            {r.url !== 'UNKNOWN' ? <> <a href={r.url} target="_blank" rel="noreferrer">Official</a></> : null}
+          </li>
+        ))}
+      </ul>
+      <p>NO_DATA gap countries ({worldCamCounts().gapCountries.length}): {worldCamCounts().gapCountries.join(', ')}.</p>
       <h4>Every US state accounted for</h4>
       <p>{Object.entries(US_CAMERA_COVERAGE).map(([k,v])=>`${k}: ${v}`).join(' · ')}</p>
       <h4>World coverage</h4>

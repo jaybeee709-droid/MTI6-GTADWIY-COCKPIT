@@ -29,8 +29,8 @@ check('every master row covered exactly once',
 check('every census family + orphan covered exactly once',
   counts.censusFamiliesCovered === census.GATEWAY_ACTION_CENSUS.length
   && counts.orphansCovered === census.GATEWAY_CENSUS_ORPHANS.length);
-check('every gateway action covered exactly once (166)',
-  counts.gatewayActionsCovered === 166
+check('every gateway action covered exactly once (184)',
+  counts.gatewayActionsCovered === 184
   && counts.gatewayActionsCovered === census.GATEWAY_CENSUS_COUNTS.actions);
 check('counts derived sum to total',
   Object.values(counts.byStatus).reduce((a, b) => a + b, 0) === counts.total
@@ -78,13 +78,13 @@ check('Dec 26 evening pinned sets: 10 KEY_STORED, NYT/RIDB blocked NC, NASA FIRM
   && /phone/.test(byId.get('gateway.ridb').statusBasis)
   && byId.get('gateway.nasa').status === 'RECORDED_LIVE'
   && /api\.nasa\.gov key verified present/.test(byId.get('gateway.nasa').statusBasis));
-check('counts sum: 19 recorded + 30 connection-tested + 1 rate-limited + 2 upstream-error + 25 key-stored + 14 configured + 8 wired-keyless + 10 local + 38 NC = 147 (huggingface.models Dec 28; get2-B 7 promoted ~17:22 EST + get3 lane B +5 rows 2026-12-27)',
-  counts.total === 147 && counts.byStatus.RECORDED_LIVE === 19
+check('counts sum: 19 recorded + 30 connection-tested + 1 rate-limited + 2 upstream-error + 25 key-stored + 14 configured + 20 wired-keyless + 10 local + 38 NC = 159 (huggingface.models Dec 28; get2-B 7 promoted ~17:22 EST + get3 lane B +5 rows 2026-12-27)',
+  counts.total === 159 && counts.byStatus.RECORDED_LIVE === 19
   && counts.byStatus.CONNECTION_TESTED === 30
   && counts.byStatus.RATE_LIMITED === 1
   && counts.byStatus.UPSTREAM_ERROR === 2
   && counts.byStatus.KEY_STORED === 25 && counts.byStatus.CONFIGURED_UNTESTED === 14
-  && counts.byStatus.WIRED_KEYLESS_UNTESTED === 8
+  && counts.byStatus.WIRED_KEYLESS_UNTESTED === 20
   && counts.byStatus.LOCAL_ONLY === 10 && counts.byStatus.NOT_CONNECTED === 38);
 check('connection-tested set is exactly the 30 dated 2026-12-27 matrix rows, never LIVE/STAR',
   rows.filter((r) => r.status === 'CONNECTION_TESTED').map((r) => r.id).sort().join()
@@ -95,7 +95,7 @@ check('connection-tested set is exactly the 30 dated 2026-12-27 matrix rows, nev
   && rows.filter((r) => r.status === 'CONNECTION_TESTED')
     .every((r) => /2026-12-27/.test(r.statusBasis) && /not LIVE/i.test(r.statusBasis)
       && r.liveClaim === false));
-check('next lane C + get/get2/get3 lane B: semanticscholar RATE_LIMITED 429, commons/loc UPSTREAM_ERROR 502 not retried, nasa RECORDED_LIVE eonet note, wired-keyless left = opensky/mta/osrm + 5 get3-B rows (get2-B 7 promoted ~17:22 EST; census geocode leg note in KEY_STORED census row)',
+check('next lane C + get/get2/get3 lane B: semanticscholar RATE_LIMITED 429, commons/loc UPSTREAM_ERROR 502 not retried, nasa RECORDED_LIVE eonet note, wired-keyless left = opensky/mta/osrm + 5 get3-B + 12 research Dec28-29 rows (get2-B 7 promoted ~17:22 EST; census geocode leg note in KEY_STORED census row)',
   byId.get('gateway.semanticscholar').status === 'RATE_LIMITED'
   && /429/.test(byId.get('gateway.semanticscholar').statusBasis)
   && /not connection-tested/i.test(byId.get('gateway.semanticscholar').statusBasis)
@@ -110,7 +110,7 @@ check('next lane C + get/get2/get3 lane B: semanticscholar RATE_LIMITED 429, com
     && byId.get(id).liveClaim === false)
   && /usgs\.volcanoes answered 2026-12-27 ~10:01 EST/.test(byId.get('gateway.usgs').statusBasis)
   && rows.filter((r) => r.status === 'WIRED_KEYLESS_UNTESTED').map((r) => r.id).sort().join()
-    === 'gateway.coinpaprika,gateway.datamuse,gateway.jokeapi,gateway.mta,gateway.nager,gateway.opensky,gateway.osrm,gateway.pokeapi'
+    === 'gateway.austin,gateway.bis,gateway.carpathian,gateway.coinpaprika,gateway.commodityorigins,gateway.datamuse,gateway.epss,gateway.fxtrusts,gateway.hibp,gateway.iceland,gateway.jokeapi,gateway.mta,gateway.nager,gateway.opensky,gateway.osrm,gateway.osv,gateway.pokeapi,gateway.scamblocklist,gateway.shadowwhisperer,gateway.trifecta'
   && byId.get('gateway.census').status === 'KEY_STORED'
   && /census\.geocode CONNECTION_TESTED 2026-12-27 ~17:22 EST/.test(byId.get('gateway.census').statusBasis)
   && ['gateway.dbpedia','gateway.musicbrainz','gateway.openfoodfacts','gateway.bls','gateway.fcc','gateway.wikidata','gateway.tvmaze']

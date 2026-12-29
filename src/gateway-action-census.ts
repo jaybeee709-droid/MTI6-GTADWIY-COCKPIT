@@ -3,11 +3,11 @@
  *
  * Manually verified against the code:
  *  - netlify/functions/mti6-proxy.mjs dispatcher allowlist +
- *    switch (166 actions, 108 families after huggingface.models 2026-12-28; the two lists agree;
+ *    switch (184 actions, 120 families after research Dec28-29 build 2026-12-29; the two lists agree;
  *    cesium.token + 6 API legs added 2026-12-26),
  *    its literal env reads, and each handler module it imports;
  *  - netlify/functions/mti6-proxy-guard.mjs ACTION_TIERS
- *    (166 tiered; memory.status=status and memory.load/save/clear
+ *    (184 tiered; memory.status=status and memory.load/save/clear
  *    =owner, wired Dec 26 so no gateway action is untiered);
  *  - src/next-fn-gateway-probes.ts (14 probe definitions) and
  *    src/free-signup-queue.ts (14 signup items), cross-referenced
@@ -103,13 +103,16 @@ export const GATEWAY_ACTION_CENSUS: GatewayFamilyCensus[] = [
     actions: ['cameras.nyc', 'cameras.california', 'cameras.maryland',
       'cameras.louisiana', 'cameras.utah', 'cameras.windy', 'cameras.nsw',
       'cameras.seattle', 'cameras.kingcounty', 'cameras.finland',
-      'cameras.hongkong', 'cameras.spain', 'cameras.drivebc', 'cameras.ashcam'],
-    handler: 'mti6-proxy-cameras.mjs + mti6-proxy-windy-twitch.mjs + mti6-proxy-universal.mjs + mti6-proxy-cameras-keyless.mjs',
+      'cameras.hongkong', 'cameras.spain', 'cameras.drivebc', 'cameras.ashcam',
+      'cameras.singapore', 'cameras.calgary', 'cameras.livetrafficcam',
+      'cameras.quebec', 'cameras.taiwan'],
+    handler: 'mti6-proxy-cameras.mjs + mti6-proxy-windy-twitch.mjs + mti6-proxy-universal.mjs + mti6-proxy-cameras-keyless.mjs + mti6-proxy-research2928-worldcams.mjs',
     provider: 'NYCDOT / Caltrans / MDOT SHA / Louisiana (Baton Rouge, St. George) / UDOT keyless feeds; Windy webcams keyed; Transport for NSW keyed stills; Lane C keyless Seattle (locations only) / King County / Finland / Hong Kong / Spain / DriveBC / USGS Ashcam stills',
     keyEnvNames: ['MTI6_WINDY_API_KEY', 'MTI6_NSW_API_KEY'], access: 'READ_ONLY', readOnly: true,
     extraSteps: ['Split probe: five keyless state/city feeds vs the keyed Windy leg; one answering proves nothing about the others.',
       'cameras.nsw wired 2026-12-27, KEY_STORED on record, dated probe owed; stills never live video.',
-      'Lane C 7 keyless legs CONNECTION_TESTED 2026-12-27 ~08:35 EST on Deploy Preview; Seattle LOCATION_ONLY (no image field), King/Finland/Hong Kong/Spain/DriveBC/Ashcam dated stills never live video; not LIVE/STAR-authorized.'] }),
+      'Lane C 7 keyless legs CONNECTION_TESTED 2026-12-27 ~08:35 EST on Deploy Preview; Seattle LOCATION_ONLY (no image field), King/Finland/Hong Kong/Spain/DriveBC/Ashcam dated stills never live video; not LIVE/STAR-authorized.',
+      'Lane E world traffic 2026-12-29: cameras.singapore/calgary/livetrafficcam/quebec/taiwan CONFIGURED_UNTESTED, dated probes owed; coverage 179 rows wired 10/catalog 14/faded 10/gap 145, whole-world not claimed.'] }),
   F({ family: 'disasters', actions: ['disasters.gdacs'],
     handler: 'mti6-proxy-flights.mjs', provider: 'GDACS (keyless)',
     keyEnvNames: [], access: 'READ_ONLY', readOnly: true }),
@@ -548,6 +551,42 @@ export const GATEWAY_ACTION_CENSUS: GatewayFamilyCensus[] = [
   F({ family: 'jokeapi', actions: ['jokeapi.joke'], handler: 'mti6-proxy-keyless-get3b.mjs',
     provider: 'JokeAPI safe joke (keyless)', keyEnvNames: [], access: 'READ_ONLY', readOnly: true,
     extraSteps: ['Wired 2026-12-27 CONFIGURED_UNTESTED; dated preview probe owed. Safe-mode + blacklist fixed, Dark not offered, 120/min upstream.'] }),
+  F({ family: 'trifecta', actions: ['trifecta.sentiment'], handler: 'mti6-proxy-research2928-markets.mjs',
+    provider: 'Trifecta Signals sentiment (keyless, credit link)', keyEnvNames: [], access: 'READ_ONLY', readOnly: true,
+    extraSteps: ['Wired 2026-12-29 CONFIGURED_UNTESTED; DELAYED daily-close never LIVE, asOf always; dated preview probe owed.'] }),
+  F({ family: 'bis', actions: ['bis.rates'], handler: 'mti6-proxy-research2928-markets.mjs',
+    provider: 'BIS Data Portal WS_XRU/WS_EER (keyless official)', keyEnvNames: [], access: 'READ_ONLY', readOnly: true,
+    extraSteps: ['Wired 2026-12-29 CONFIGURED_UNTESTED; REFERENCE_DELAYED never LIVE, cite BIS; CSV headers probe-owed.'] }),
+  F({ family: 'commodityorigins', actions: ['commodityorigins.index'], handler: 'mti6-proxy-research2928-markets.mjs',
+    provider: 'Commodity Origins index (keyless, CC BY 4.0 derived)', keyEnvNames: [], access: 'READ_ONLY', readOnly: true,
+    extraSteps: ['Wired 2026-12-29 CONFIGURED_UNTESTED; monthly reference, per-source licence preserved or null; probe owed.'] }),
+  F({ family: 'fxtrusts', actions: ['fxtrusts.headlines'], handler: 'mti6-proxy-research2928-markets.mjs',
+    provider: 'FxTrusts market news (keyless headlines link-only)', keyEnvNames: [], access: 'READ_ONLY', readOnly: true,
+    extraSteps: ['Wired 2026-12-29 CONFIGURED_UNTESTED; headline/link only, sentiment is not price; probe owed.'] }),
+  F({ family: 'austin', actions: ['austin.cameras'], handler: 'mti6-proxy-research2928-cameras.mjs',
+    provider: 'City of Austin traffic cameras (keyless Socrata, public domain)', keyEnvNames: [], access: 'READ_ONLY', readOnly: true,
+    extraSteps: ['Wired 2026-12-29 CONFIGURED_UNTESTED; NEAR-LIVE stills metadata, attribution City of Austin; Hong Kong/Caltrans already wired as cameras.hongkong/cameras.california, not duplicated. Probe owed.'] }),
+  F({ family: 'iceland', actions: ['iceland.webcams'], handler: 'mti6-proxy-research2928-cameras.mjs',
+    provider: 'Iceland Vegagerdin road webcams (keyless)', keyEnvNames: [], access: 'READ_ONLY', readOnly: true,
+    extraSteps: ['Wired 2026-12-29 CONFIGURED_UNTESTED; NEAR-LIVE stills metadata only, licence CC BY secondary-reported CONFIRM before redistribution, Icelandic credit; probe owed.'] }),
+  F({ family: 'carpathian', actions: ['carpathian.threats'], handler: 'mti6-proxy-research2928-security.mjs',
+    provider: 'Carpathian threat feeds (keyless, CC BY 4.0)', keyEnvNames: [], access: 'READ_ONLY', readOnly: true,
+    extraSteps: ['Wired 2026-12-29 CONFIGURED_UNTESTED; alert-only never sole block; paths.csv layout probe-owed.'] }),
+  F({ family: 'scamblocklist', actions: ['scamblocklist.check'], handler: 'mti6-proxy-research2928-security.mjs',
+    provider: 'Scam Blocklist (keyless, MIT)', keyEnvNames: [], access: 'READ_ONLY', readOnly: true,
+    extraSteps: ['Wired 2026-12-29 CONFIGURED_UNTESTED; warn-tier, NOT_LISTED never means safe; probe owed.'] }),
+  F({ family: 'shadowwhisperer', actions: ['shadowwhisperer.check'], handler: 'mti6-proxy-research2928-security.mjs',
+    provider: 'ShadowWhisperer BlockLists Scam/Malware (keyless, Unlicense)', keyEnvNames: [], access: 'READ_ONLY', readOnly: true,
+    extraSteps: ['Wired 2026-12-29 CONFIGURED_UNTESTED; Scam/Malware categories only, alert-only; probe owed.'] }),
+  F({ family: 'epss', actions: ['epss.score'], handler: 'mti6-proxy-research2928-security.mjs',
+    provider: 'FIRST EPSS exploit probability (keyless)', keyEnvNames: [], access: 'READ_ONLY', readOnly: true,
+    extraSteps: ['Wired 2026-12-29 CONFIGURED_UNTESTED; probability is not exploited, pair with CISA KEV; probe owed.'] }),
+  F({ family: 'osv', actions: ['osv.query'], handler: 'mti6-proxy-research2928-security.mjs',
+    provider: 'OSV.dev package vulnerabilities (keyless)', keyEnvNames: [], access: 'READ_ONLY', readOnly: true,
+    extraSteps: ['Wired 2026-12-29 CONFIGURED_UNTESTED; clean result is NO_DATA not proof safe; probe owed.'] }),
+  F({ family: 'hibp', actions: ['hibp.breaches', 'hibp.range'], handler: 'mti6-proxy-research2928-security.mjs',
+    provider: 'Have I Been Pwned breaches + Pwned Passwords range (keyless)', keyEnvNames: [], access: 'READ_ONLY', readOnly: true,
+    extraSteps: ['Wired 2026-12-29 CONFIGURED_UNTESTED; range takes 5-char SHA-1 prefix only, never full password/hash; probe owed.'] }),
   F({ family: 'universal', actions: ['universal.status', 'universal.route', 'universal.probe'],
     handler: 'mti6-proxy-universal.mjs', provider: 'MTI6 universal runtime (internal)',
     keyEnvNames: [], access: 'READ_ONLY', readOnly: true,

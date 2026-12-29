@@ -12,6 +12,10 @@ import { API_GET_B_LEGS, API_GET_B_SKIPPED } from '../../api-get-b-keyless';
 import { DATED_PROBES_GET_B_2026_12_27, DATED_PROBES_GET_B_COUNTS } from '../../dated-probes-get-b-2026-12-27';
 import { API_GET2_B_LEGS, API_GET2_B_SKIPPED } from '../../api-get2-b-keyless';
 import { API_GET3_B_LEGS, API_GET3_B_SKIPPED } from '../../api-get3-b-keyless';
+import { RESEARCH2928_MARKETS_LEGS, RESEARCH2928_MARKETS_CATALOG_ONLY } from '../../research2928-markets';
+import { RESEARCH2928_CAMERAS_LEGS, RESEARCH2928_CAMERAS_ALREADY_PRESENT } from '../../research2928-cameras';
+import { RESEARCH2928_SECURITY_LEGS, RESEARCH2928_WARNINGS } from '../../research2928-security';
+import { RESEARCH2928_CATALOG, research2928CountsByCategory } from '../../research2928-catalog';
 
 const LANES = [
   '1 Voice/avatar catalog probes — KEY_STORED, catalog only, no inference',
@@ -114,6 +118,35 @@ export function TwentyLanesPanel() {
         dated Deploy Preview probe owed per leg, not connected/live, not STAR routing.
         Skipped: {API_GET3_B_SKIPPED.map((s) => s.provider).join(', ')} (duplicates / key-required / licence / privacy).
       </p>
+      <h4>Research Dec 28-29 build (owner Dec 29)</h4>
+      <p>
+        Markets keyless {RESEARCH2928_MARKETS_LEGS.length} wired CONFIGURED_UNTESTED
+        {' '}({RESEARCH2928_MARKETS_LEGS.map((l) => `${l.action} ${l.freshness}`).join(', ')});
+        Trifecta DELAYED daily-close never LIVE with credit link, BIS REFERENCE_DELAYED cite BIS.
+        Catalog-only: {RESEARCH2928_MARKETS_CATALOG_ONLY.map((l) => l.provider).join(', ')} (SCHEDULE, internal only, no republishing, faded/inert).
+      </p>
+      <p>
+        Cameras {RESEARCH2928_CAMERAS_LEGS.length} new NEAR-LIVE stills legs
+        {' '}({RESEARCH2928_CAMERAS_LEGS.map((l) => l.action).join(', ')}), CONFIGURED_UNTESTED;
+        already present, not duplicated: {RESEARCH2928_CAMERAS_ALREADY_PRESENT.map((l) => l.provider).join(', ')}.
+        Stills are never live video; Iceland licence-confirm before redistribution.
+      </p>
+      <p>
+        Security keyless {RESEARCH2928_SECURITY_LEGS.length} alert-only legs
+        {' '}({RESEARCH2928_SECURITY_LEGS.map((l) => l.action).join(', ')}), never sole block authority;
+        {' '}{RESEARCH2928_WARNINGS.length} dated warnings Dec 27-29 below. Dated probe owed per leg; not connected/live.
+      </p>
+      <ul>
+        {RESEARCH2928_WARNINGS.map((w) => <li key={w.id}>{w.severity} {w.title} ({w.dated}, {w.status}) — {w.action}</li>)}
+      </ul>
+      <p>
+        Catalog {RESEARCH2928_CATALOG.length} faded/inert, wired 0
+        {' '}({Object.entries(research2928CountsByCategory()).map(([k, v]) => `${k} ${v}`).join(', ')});
+        owner-tap, verify-first and ruling-pending items stay NOT_CONNECTED until owner tap/ruling. Tap explains: truth + next step per row.
+      </p>
+      <ul style={{ opacity: 0.75 }}>
+        {RESEARCH2928_CATALOG.map((e) => <li key={e.id}>{e.name}: {e.category} / {e.state} — {e.truth} Next: {e.nextStep}</li>)}
+      </ul>
       <p>Fifty lanes 1-10 follow-ups (Anam recheck, Mapbox presence, OpenSky retry, TomTom leg wired no key, Simli empty, keyless probe plans, FRED CSV consumer) — none LIVE, execution disabled:</p>
       <ul>
         {FIFTY_LANES_1_10.map((r) => <li key={r.id}>{r.lane}. {r.provider}: {r.state} — {r.next}</li>)}
