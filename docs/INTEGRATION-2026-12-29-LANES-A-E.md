@@ -115,3 +115,15 @@ TwentyLanesPanel, 3 count tests). Merged measured counts:
 (34 wired-keyless-untested), 753 sweep suites. Research legs
 stay CONFIGURED_UNTESTED — promotions still 0, routing
 authorized still [].
+
+## Held: .github CI files (integration permission)
+
+Lane C's `.github/dependabot.yml` +
+`.github/workflows/work-ledger.yml` +
+`.github/workflows/workforce-ci.yml` (permissions contents:read,
+npm ci) could not push through the GitHub connector snapshot:
+`403 Resource not accessible by integration` on tree creation,
+twice (full set, then .github-only). The other 78 files landed.
+These 3 stay held for Daniel/parent to land via a route with
+workflows permission; nothing else in this integration depends
+on them.
