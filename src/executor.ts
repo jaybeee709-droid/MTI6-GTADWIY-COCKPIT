@@ -97,7 +97,9 @@ export function executorHalted(): boolean {
   try {
     return localStorage.getItem(HALT_KEY) === '1';
   } catch {
-    return false;
+    // Lane C: storage error fails CLOSED. A halt that cannot be read
+    // is treated as halted, never silently un-halted.
+    return true;
   }
 }
 

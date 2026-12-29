@@ -2,6 +2,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { decide, createMemoryStore, noteUpstream429 } from "../netlify/functions/mti6-proxy-guard.mjs";
+import { createHmac } from "node:crypto";
+import { mintOwnerSession } from "../netlify/functions/mti6-bot-security.mjs";
+// Lane C: full gateway.status requires a verified owner session.
+process.env.MTI6_OWNER_SESSION_SECRET = "s".repeat(40);
+const __ownerToken = mintOwnerSession(process.env.MTI6_OWNER_SESSION_SECRET, Date.now(),
+  (secret, msg) => createHmac("sha256", secret).update(msg).digest("hex")).token;
+const __ownerHeaders = { "content-type": "application/json", authorization: "Bearer " + __ownerToken };
 
 const now = Date.UTC(2026, 11, 18, 12, 0, 0);
 const base = { ipHash: "ip1", now };
@@ -154,7 +161,7 @@ test("Slice A: ratecap deny commits nothing; circuit never shortened; prune boun
 test("Slice A dispatcher: outcome health recorded after dispatch, guard observe", async () => {
   const handler = (await import("../netlify/functions/mti6-proxy.mjs")).default;
   const req = (action, payload) => new Request("http://x/api/mti6", {
-    method: "POST", headers: { "content-type": "application/json" },
+    method: "POST", headers: __ownerHeaders,
     body: JSON.stringify({ action, payload }),
   });
   const r1 = await handler(req("nvidia.chat", { messages: [{ role: "user", content: "hi" }] }));
@@ -270,7 +277,7 @@ test("hardening: NOT_CONNECTED stays distinct from NOT_CONFIGURED", () => {
 test("hardening: dispatcher malformed envelope + provider truth", async () => {
   const handler = (await import("../netlify/functions/mti6-proxy.mjs")).default;
   const post = (body) => handler(new Request("http://x/api/mti6", {
-    method: "POST", headers: { "content-type": "application/json" },
+    method: "POST", headers: __ownerHeaders,
     body: typeof body === "string" ? body : JSON.stringify(body),
   }));
   assert.equal((await post([1, 2])).status, 400); // body not an object
@@ -461,7 +468,7 @@ test("gating: durable snapshot excludes per-IP keys; restore merges max only", (
 test("gating dispatcher: env ratecap denies, enforce w/o verifier degrades, off preserved", async () => {
   const handler = (await import("../netlify/functions/mti6-proxy.mjs")).default;
   const post = (action, payload = {}) => handler(new Request("http://x/api/mti6", {
-    method: "POST", headers: { "content-type": "application/json" },
+    method: "POST", headers: __ownerHeaders,
     body: JSON.stringify({ action, payload }),
   }));
   const saved = { mode: process.env.MTI6_GATEWAY_AUTH_MODE,
@@ -499,6 +506,141 @@ test("gating dispatcher: env ratecap denies, enforce w/o verifier degrades, off 
         ["MTI6_CONTROL_PLANE_URL", saved.cp],
         ["VITE_MTI6_CONTROL_PLANE_URL", saved.vcp]]) {
       if (v === undefined) delete process.env[k]; else process.env[k] = v;
+    }
+  }
+});
+
+// --- Lane E 2026-12-29: app edge gate + cron-secret tick gate.
+// Preview private to humans (Basic), cron secret unlocks ONLY
+// POST bots.tick trigger muse-cron, function re-verifies both.
+import { createEdgeGate, config as edgeConfig }
+  from "../netlify/edge-functions/mti6-edge-gate.js";
+
+const EDGE_ENV = { MTI6_EDGE_GATE_USER: "owner-test",
+  MTI6_EDGE_GATE_PASSWORD: "edge-pass-test",
+  MTI6_BOT_TICK_CRON_SECRET: "cron-secret-test-0123456789abcdef" };
+const edgeGate = createEdgeGate((n) => EDGE_ENV[n] ?? null);
+function edgeCtx() {
+  const seen = { req: null };
+  return { seen, next: async (r) => { seen.req = r;
+    return new Response("origin", { status: 200 }); } };
+}
+const basic = "Basic " + Buffer.from("owner-test:edge-pass-test").toString("base64");
+const tickReq = (headers = {}, payload = { trigger: "muse-cron" },
+    action = "bots.tick") => new Request("https://x.invalid/api/mti6", {
+  method: "POST", headers: { "content-type": "application/json", ...headers },
+  body: JSON.stringify({ action, payload }) });
+
+test("laneE edge: config fails closed on /*", () => {
+  assert.deepEqual(edgeConfig, { path: "/*", onError: "fail" });
+});
+
+test("laneE edge: unarmed passes through, spoofed edge-owner stripped", async () => {
+  const gate = createEdgeGate(() => null);
+  const ctx = edgeCtx();
+  const res = await gate(new Request("https://x.invalid/", {
+    headers: { "x-mti6-edge-owner": "1" } }), ctx);
+  assert.equal(res.status, 200);
+  assert.equal(ctx.seen.req.headers.get("x-mti6-edge-owner"), null);
+});
+
+test("laneE edge: armed preview is private; Basic owner passes marked", async () => {
+  const anon = await edgeGate(new Request("https://x.invalid/"), edgeCtx());
+  assert.equal(anon.status, 401);
+  assert.match(anon.headers.get("www-authenticate"), /Basic realm="MTI6"/);
+  const wrong = await edgeGate(new Request("https://x.invalid/", {
+    headers: { authorization: "Basic " +
+      Buffer.from("owner-test:nope").toString("base64") } }), edgeCtx());
+  assert.equal(wrong.status, 401);
+  const ctx = edgeCtx();
+  const ok = await edgeGate(new Request("https://x.invalid/", {
+    headers: { authorization: basic,
+      "x-mti6-cron-secret": "cron-secret-test-0123456789abcdef" } }), ctx);
+  assert.equal(ok.status, 200);
+  assert.equal(ctx.seen.req.headers.get("x-mti6-edge-owner"), "1");
+  assert.equal(ctx.seen.req.headers.get("x-mti6-cron-secret"), null);
+});
+
+test("laneE edge: cron secret is API-tick-only, never app/other action", async () => {
+  const ctx = edgeCtx();
+  const ok = await edgeGate(tickReq(
+    { "x-mti6-cron-secret": "cron-secret-test-0123456789abcdef",
+      "x-mti6-edge-owner": "1" }), ctx);
+  assert.equal(ok.status, 200);
+  assert.equal(ctx.seen.req.headers.get("x-mti6-edge-owner"), null,
+    "cron is not marked human owner");
+  assert.equal(ctx.seen.req.headers.get("x-mti6-cron-secret"),
+    "cron-secret-test-0123456789abcdef", "kept for function re-verification");
+  // Same secret on the app, another action, wrong trigger, or
+  // wrong secret: all 401 (BOT-TICK-401 stays diagnosable JSON).
+  for (const req of [
+    new Request("https://x.invalid/", {
+      headers: { "x-mti6-cron-secret": "cron-secret-test-0123456789abcdef" } }),
+    tickReq({ "x-mti6-cron-secret": "cron-secret-test-0123456789abcdef" }, {}, "gateway.status"),
+    tickReq({ "x-mti6-cron-secret": "cron-secret-test-0123456789abcdef" }, { trigger: "app" }),
+    tickReq({ "x-mti6-cron-secret": "wrong" }),
+    tickReq({}),
+  ]) {
+    const r = await edgeGate(req, edgeCtx());
+    assert.equal(r.status, 401);
+  }
+  const api401 = await edgeGate(tickReq({}), edgeCtx());
+  assert.equal((await api401.json()).error.code, "AUTH_REQUIRED");
+});
+
+test("laneE dispatcher: armed tick gate 401s public, admits cron/edge-owner in ratecap", async () => {
+  const handler = (await import("../netlify/functions/mti6-proxy.mjs")).default;
+  const post = (payload, headers = {}) => handler(new Request(
+    "http://x/api/mti6", { method: "POST",
+      headers: { "content-type": "application/json", ...headers },
+      body: JSON.stringify({ action: "bots.tick", payload }) }));
+  const keys = ["MTI6_GATEWAY_AUTH_MODE", "MTI6_GATEWAY_GUARD",
+    "MTI6_EDGE_GATE_USER", "MTI6_EDGE_GATE_PASSWORD",
+    "MTI6_BOT_TICK_CRON_SECRET", "MTI6_CONTROL_PLANE_URL",
+    "VITE_MTI6_CONTROL_PLANE_URL"];
+  const saved = Object.fromEntries(keys.map((k) => [k, process.env[k]]));
+  try {
+    process.env.MTI6_GATEWAY_AUTH_MODE = "ratecap";
+    delete process.env.MTI6_GATEWAY_GUARD;
+    delete process.env.MTI6_CONTROL_PLANE_URL;
+    delete process.env.VITE_MTI6_CONTROL_PLANE_URL;
+    Object.assign(process.env, EDGE_ENV);
+    // Public tick in ratecap: owner-gated now, not just capped.
+    const pub = await post({ trigger: "muse-cron" });
+    assert.equal(pub.status, 401);
+    assert.equal((await pub.json()).error.code, "AUTH_REQUIRED");
+    // Cron secret with the app trigger is out of scope.
+    assert.equal((await post({ trigger: "app" },
+      { "x-mti6-cron-secret": "cron-secret-test-0123456789abcdef" })).status, 401);
+    // Cron secret + muse-cron: passes the gate (store may answer
+    // STORE_UNAVAILABLE locally; anything but the 401 gate).
+    const cron = await post({ trigger: "muse-cron" },
+      { "x-mti6-cron-secret": "cron-secret-test-0123456789abcdef" });
+    assert.notEqual(cron.status, 401);
+    // Edge-owner mark (edge credentials configured): app tick ok.
+    const app = await post({ trigger: "app" },
+      { "x-mti6-edge-owner": "1" });
+    assert.notEqual(app.status, 401);
+    // Spoof attempt: edge credentials NOT configured here, so
+    // the mark alone must not authorize (cron secret still armed).
+    delete process.env.MTI6_EDGE_GATE_USER;
+    delete process.env.MTI6_EDGE_GATE_PASSWORD;
+    assert.equal((await post({ trigger: "app" },
+      { "x-mti6-edge-owner": "1" })).status, 401);
+    // Status reports presence only, never values.
+    const st = await (await handler(new Request("http://x/api/mti6", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ action: "gateway.status", payload: {} }),
+    }))).json();
+    assert.equal(st.data.tickGate.armed, true);
+    assert.equal(st.data.tickGate.cronSecretConfigured, true);
+    assert.equal(st.data.tickGate.edgeGateConfigured, false);
+    assert.ok(!JSON.stringify(st.data.tickGate)
+      .includes("cron-secret-test-0123456789abcdef"));
+  } finally {
+    for (const k of keys) {
+      if (saved[k] === undefined) delete process.env[k];
+      else process.env[k] = saved[k];
     }
   }
 });

@@ -53,11 +53,26 @@
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
 
+# Lane C Phase-1 headers (2026-12-29): additive hardening only.
+# Strict script/connect CSP is Phase 2 report-only first (~809 hosts
+# referenced; enforcing blind would break maps/cameras/embeds).
+# frame-ancestors 'none' + X-Frame-Options DENY assume Daniel never
+# embeds the cockpit in another page — confirm before deploy.
 [[headers]]
   for = "/*"
   [headers.values]
     X-Content-Type-Options = "nosniff"
-    Content-Security-Policy = "frame-src https://www.youtube-nocookie.com https://player.twitch.tv https://www.facebook.com https://www.instagram.com https://player.kick.com https://platform.twitter.com https://www.tiktok.com https://rumble.com"
+    Strict-Transport-Security = "max-age=31536000; includeSubDomains"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(self), microphone=(self), geolocation=(self), payment=(), usb=(), serial=(), bluetooth=()"
+    Cross-Origin-Opener-Policy = "same-origin-allow-popups"
+    X-Frame-Options = "DENY"
+    Content-Security-Policy = "frame-src https://www.youtube-nocookie.com https://player.twitch.tv https://www.facebook.com https://www.instagram.com https://player.kick.com https://platform.twitter.com https://www.tiktok.com https://rumble.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; manifest-src 'self'"
+
+# Public preview must not be search-indexed (findable by link only).
+[context.deploy-preview]
+  [context.deploy-preview.headers]
+    X-Robots-Tag = "noindex"
 
 # The gateway serves /api/mti6 directly via config.path in
 # netlify/entry/mti6-proxy.mjs (2026-12-26). The old [[redirects]]

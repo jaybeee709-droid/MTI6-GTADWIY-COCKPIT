@@ -11,7 +11,7 @@ import { recordLesson } from './bot-lessons';
 import { getSessionToken } from './identity/session';
 
 export interface StarMessage {
-  role: 'system' | 'user' | 'assistant';
+  role: 'user' | 'assistant'; // Lane C: server owns the system prompt
   content: string;
 }
 
@@ -218,11 +218,12 @@ function recordStarFailureLesson(
 
 export async function starChat(
   messages: StarMessage[],
+  context?: string,
 ): Promise<StarChatResult> {
   const started = nowMs();
   let data: { reply?: string; model?: string; provider?: string } | null;
   try {
-    data = (await gatewayPost('star.chat', { messages })) as {
+    data = (await gatewayPost('star.chat', context ? { messages, context } : { messages })) as {
       reply?: string;
       model?: string;
       provider?: string;

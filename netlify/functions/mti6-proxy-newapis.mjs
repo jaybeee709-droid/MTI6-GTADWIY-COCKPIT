@@ -1,4 +1,5 @@
 import { envelope, isPlainObject, unknownKey, isIntInRange, isFiniteNumber, UPSTREAM_TIMEOUT_MS } from "./mti6-proxy-shared.mjs";
+import { sanitizeChatMessages } from "./mti6-bot-security.mjs";
 
 // MTI6 proxy — new free-API gateway legs (2026-12-16, Lane 2
 // GATEWAY-ACTIONS-NEW-APIS): groq.chat, openweather.current,
@@ -143,7 +144,7 @@ export const GROQ_MODELS = [
   "llama-3.1-8b-instant",
 ];
 const GROQ_DEFAULT_MODEL = "openai/gpt-oss-20b";
-const GROQ_ROLES = new Set(["system", "user", "assistant"]);
+const GROQ_ROLES = new Set(["user", "assistant"]); // Lane C: client system refused
 
 /** groq.chat — one bounded chat completion. Inference only:
  *  no tools, no streaming, no function calls are accepted. */
@@ -160,7 +161,7 @@ export async function handleGroqChat(payload, apiKey, fetchImpl) {
         !GROQ_ROLES.has(m.role) || typeof m.content !== "string" ||
         m.content.length < 1 || m.content.length > 8000) {
       return fail("groq", "INVALID_REQUEST",
-        "each message needs role system|user|assistant and content of 1 to 8000 characters.", 400);
+        "each message needs role user|assistant (client system refused) and content of 1 to 8000 characters.", 400);
     }
     totalChars += m.content.length;
   }
@@ -189,7 +190,7 @@ export async function handleGroqChat(payload, apiKey, fetchImpl) {
     headers: { Accept: "application/json", "Content-Type": "application/json", Authorization: "Bearer " + apiKey },
     body: JSON.stringify({
       model,
-      messages: messages.map((m) => ({ role: m.role, content: m.content })),
+      messages: sanitizeChatMessages(messages, { maxMessages: 20, maxChars: 8000, maxTotal: 24000 }).messages,
       max_completion_tokens: maxTokens,
       ...(temperature !== undefined ? { temperature } : {}),
     }),

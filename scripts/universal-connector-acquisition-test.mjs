@@ -19,7 +19,7 @@ const find = (domain, provider) =>
 check('validator clean', m.acquisitionProblems().length === 0,
   m.acquisitionProblems().join('; '));
 check('all 24 domains + every census row queued; counts sum',
-  c.domains === 24 && c.censusRows === 147
+  c.domains === 24 && c.censusRows === 161
   && Object.values(c.byAction).reduce((a, b) => a + b, 0) === c.total
   && Object.values(c.byState).reduce((a, b) => a + b, 0) === c.total,
   JSON.stringify(c));
@@ -36,7 +36,7 @@ check('recorded-live queues recheck only (CoinGecko/Groq)',
 check('connection-tested 2026-12-27 queues recheck only, never LIVE (30 rows); RATE_LIMITED 1 + UPSTREAM_ERROR 2 queue later recheck only, not retried',
   c.byState.CONNECTION_TESTED === 30 && c.byState.RATE_LIMITED === 1
   && c.byState.UPSTREAM_ERROR === 2
-  && c.byState.WIRED_KEYLESS_UNTESTED === 8
+  && c.byState.WIRED_KEYLESS_UNTESTED === 22
   && q.filter((e) => ['CONNECTION_TESTED', 'RATE_LIMITED', 'UPSTREAM_ERROR'].includes(e.state))
     .every((e) => e.action === 'RECHECK_DATED'));
 check('dead/skip/gated never signup (Ready Player Me/AISStream/NewsAPI/Claude/OpenAI)',

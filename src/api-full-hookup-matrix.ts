@@ -404,6 +404,48 @@ const FAMILY_CLS: Record<string, Cls> = {
   jokeapi: C('HTTPS', 'HTTPS REST via gateway (jokeapi.joke safe-mode)', 'NO_DATA joke', WKU,
     'Keyless leg wired 2026-12-27 (get3 lane B), CONFIGURED_UNTESTED; safe-mode + blacklist fixed, Dark not offered. Not connected/live.',
     'Dated Deploy Preview jokeapi.joke probe; 429 hard stop.'),
+  ecb: C('HTTPS', 'HTTPS via gateway (ecb.fxRate)', 'fx.rates (Frankfurter) named, then NO_DATA', WKU,
+    'Keyless leg wired 2026-12-29 (get3-C), CONFIGURED_UNTESTED; direct upstream probe 2026-12-29 HTTP 200 keyless is not gateway promotion. Reference rate not tradable quote; direct probe 2026-12-29 HTTP 200. Not connected/live.',
+    'Dated Deploy Preview ecb.fxRate probe; 429/402 hard stop.'),
+  boe: C('HTTPS', 'HTTPS via gateway (boe.series)', 'fred.csv / fx.rates named, then NO_DATA', WKU,
+    'Keyless leg wired 2026-12-29 (get3-C), CONFIGURED_UNTESTED; direct upstream probe 2026-12-29 HTTP 200 keyless is not gateway promotion. CSV series; empty cell=null; direct probe 2026-12-29 HTTP 200. Not connected/live.',
+    'Dated Deploy Preview boe.series probe; 429/402 hard stop.'),
+  launchlibrary: C('HTTPS', 'HTTPS via gateway (launchlibrary.upcoming)', 'NO_DATA launch rows', WKU,
+    'Keyless leg wired 2026-12-29 (get3-C), CONFIGURED_UNTESTED; direct upstream probe 2026-12-29 HTTP 200 keyless is not gateway promotion. NET scheduled can slip; unauth pool tight, budget 20/day; direct probe 2026-12-29 HTTP 200. Not connected/live.',
+    'Dated Deploy Preview launchlibrary.upcoming probe; 429/402 hard stop.'),
+  openf1: C('HTTPS', 'HTTPS via gateway (openf1.sessions)', 'jolpica.results named, then NO_DATA', WKU,
+    'Keyless leg wired 2026-12-29 (get3-C), CONFIGURED_UNTESTED; direct upstream probe 2026-12-29 HTTP 200 keyless is not gateway promotion. Historical 2023-2025 only, never live timing; direct probe 2026-12-29 HTTP 200. Not connected/live.',
+    'Dated Deploy Preview openf1.sessions probe; 429/402 hard stop.'),
+  jolpica: C('HTTPS', 'HTTPS via gateway (jolpica.results)', 'openf1.sessions named, then NO_DATA', WKU,
+    'Keyless leg wired 2026-12-29 (get3-C), CONFIGURED_UNTESTED; direct upstream probe 2026-12-29 HTTP 200 keyless is not gateway promotion. Ergast successor archive; absent points=null; direct probe 2026-12-29 HTTP 200. Not connected/live.',
+    'Dated Deploy Preview jolpica.results probe; 429/402 hard stop.'),
+  worms: C('HTTPS', 'HTTPS via gateway (worms.taxon)', 'gbif.occurrences named, then NO_DATA', WKU,
+    'Keyless leg wired 2026-12-29 (get3-C), CONFIGURED_UNTESTED; direct upstream probe 2026-12-29 HTTP 200 keyless is not gateway promotion. CC BY cite WoRMS; direct probe 2026-12-29 HTTP 200. Not connected/live.',
+    'Dated Deploy Preview worms.taxon probe; 429/402 hard stop.'),
+  chembl: C('HTTPS', 'HTTPS via gateway (chembl.molecule)', 'NO_DATA molecule row', WKU,
+    'Keyless leg wired 2026-12-29 (get3-C), CONFIGURED_UNTESTED; direct upstream probe 2026-12-29 HTTP 200 keyless is not gateway promotion. CC BY-SA 3.0; research data not medical advice; direct probe 2026-12-29 HTTP 200. Not connected/live.',
+    'Dated Deploy Preview chembl.molecule probe; 429/402 hard stop.'),
+  rcsb: C('HTTPS', 'HTTPS via gateway (rcsb.entry)', 'alphafold.prediction named, then NO_DATA', WKU,
+    'Keyless leg wired 2026-12-29 (get3-C), CONFIGURED_UNTESTED; direct upstream probe 2026-12-29 HTTP 200 keyless is not gateway promotion. CC0 experimental structure; direct probe 2026-12-29 HTTP 200. Not connected/live.',
+    'Dated Deploy Preview rcsb.entry probe; 429/402 hard stop.'),
+  alphafold: C('HTTPS', 'HTTPS via gateway (alphafold.prediction)', 'rcsb.entry named, then NO_DATA', WKU,
+    'Keyless leg wired 2026-12-29 (get3-C), CONFIGURED_UNTESTED; direct upstream probe 2026-12-29 HTTP 200 keyless is not gateway promotion. CC BY 4.0 PREDICTED model never experimental; direct probe 2026-12-29 HTTP 200. Not connected/live.',
+    'Dated Deploy Preview alphafold.prediction probe; 429/402 hard stop.'),
+  opentargets: C('GRAPHQL', 'GRAPHQL via gateway (opentargets.target)', 'europepmc.search named, then NO_DATA', WKU,
+    'Keyless leg wired 2026-12-29 (get3-C), CONFIGURED_UNTESTED; direct upstream probe 2026-12-29 HTTP 200 keyless is not gateway promotion. Server-fixed GraphQL only; not clinical advice; direct probe 2026-12-29 HTTP 200. Not connected/live.',
+    'Dated Deploy Preview opentargets.target probe; 429/402 hard stop.'),
+  checklistbank: C('HTTPS', 'HTTPS via gateway (checklistbank.datasets)', 'gbif.occurrences named, then NO_DATA', WKU,
+    'Keyless leg wired 2026-12-29 (get3-C), CONFIGURED_UNTESTED; direct upstream probe 2026-12-29 HTTP 200 keyless is not gateway promotion. Per-dataset licence null=UNKNOWN; direct probe 2026-12-29 HTTP 200. Not connected/live.',
+    'Dated Deploy Preview checklistbank.datasets probe; 429/402 hard stop.'),
+  librivox: C('HTTPS', 'HTTPS via gateway (librivox.audiobooks)', 'archive.search / openlibrary.search named, then NO_DATA', WKU,
+    'Keyless leg wired 2026-12-29 (get3-C), CONFIGURED_UNTESTED; direct upstream probe 2026-12-29 HTTP 200 keyless is not gateway promotion. Public-domain recordings, metadata only; direct probe 2026-12-29 HTTP 200. Not connected/live.',
+    'Dated Deploy Preview librivox.audiobooks probe; 429/402 hard stop.'),
+  poetrydb: C('HTTPS', 'HTTPS via gateway (poetrydb.poem)', 'NO_DATA poem rows', WKU,
+    'Keyless leg wired 2026-12-29 (get3-C), CONFIGURED_UNTESTED; direct upstream probe 2026-12-29 HTTP 200 keyless is not gateway promotion. Per-poem rights UNKNOWN, lines capped; direct probe 2026-12-29 HTTP 200. Not connected/live.',
+    'Dated Deploy Preview poetrydb.poem probe; 429/402 hard stop.'),
+  jsonplaceholder: C('HTTPS', 'HTTPS via gateway (jsonplaceholder.post)', 'NO_DATA; test plumbing only', WKU,
+    'Keyless leg wired 2026-12-29 (get3-C), CONFIGURED_UNTESTED; direct upstream probe 2026-12-29 HTTP 200 keyless is not gateway promotion. TEST ONLY forever, never promoted/provider/STAR data; direct probe 2026-12-29 HTTP 200 fake. Not connected/live.',
+    'Dated Deploy Preview jsonplaceholder.post probe; 429/402 hard stop.'),
   trifecta: C('HTTPS', 'HTTPS REST via gateway (trifecta.sentiment)', 'NO_DATA rows; alert/catalog honesty per registry', WKU,
     'Keyless leg wired 2026-12-29 (research Dec28-29 build), CONFIGURED_UNTESTED, not connected/live.',
     'Dated Deploy Preview trifecta.sentiment probe; 429 hard stop.'),
@@ -625,16 +667,16 @@ export function validateApiFullHookupMatrix(
     if (r.status === 'KEY_STORED' && r.keyEnvNames.length === 0)
       errors.push(`${r.id}: KEY_STORED with no key env NAME`);
     if (r.status === 'CONNECTION_TESTED'
-      && (!/2026-12-27/.test(r.statusBasis) || !/not LIVE/i.test(r.statusBasis)
+      && (!/20\d\d-\d\d-\d\d/.test(r.statusBasis) || !/not LIVE/i.test(r.statusBasis)
         || !/not STAR/i.test(r.statusBasis)))
       errors.push(`${r.id}: CONNECTION_TESTED basis must carry date + not LIVE/STAR`);
     if (r.status === 'RATE_LIMITED'
-      && (!/2026-12-27/.test(r.statusBasis) || !/429/.test(r.statusBasis)
+      && (!/20\d\d-\d\d-\d\d/.test(r.statusBasis) || !/429/.test(r.statusBasis)
         || !/not LIVE/i.test(r.statusBasis)
         || !/not connection-tested/i.test(r.statusBasis)))
       errors.push(`${r.id}: RATE_LIMITED basis must carry date + 429 + not LIVE/not connection-tested`);
     if (r.status === 'UPSTREAM_ERROR'
-      && (!/2026-12-27/.test(r.statusBasis) || !/502/.test(r.statusBasis)
+      && (!/20\d\d-\d\d-\d\d/.test(r.statusBasis) || !/502/.test(r.statusBasis)
         || !/not retried/.test(r.statusBasis)
         || !/not LIVE/i.test(r.statusBasis)
         || !/not connection-tested/i.test(r.statusBasis)))

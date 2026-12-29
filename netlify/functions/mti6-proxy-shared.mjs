@@ -19,8 +19,14 @@ export function envelope(ok, source, data, error, status) {
   return Response.json(body, { status });
 }
 
-export function fail(code, message, status, source) {
-  return envelope(false, source || "gateway", null, { code, message }, status);
+export function fail(code, message, status, source, extra) {
+  // extra (e.g. { retryAfter }) rides on the error object so the
+  // dispatcher can open the guard circuit for the provider's own
+  // stated wait; never carries secrets or upstream bodies.
+  const error = { code, message };
+  if (extra && typeof extra === "object")
+    for (const k of Object.keys(extra)) if (extra[k] != null) error[k] = extra[k];
+  return envelope(false, source || "gateway", null, error, status);
 }
 
 export function isPlainObject(v) {

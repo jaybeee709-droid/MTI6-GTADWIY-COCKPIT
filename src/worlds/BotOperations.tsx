@@ -61,6 +61,7 @@ import { BotOpsDepthPanel } from './BotOpsDepthPanel';
 import { StarPcConsoleSection } from './BotOperations-starpc';
 import { FreeBrainLadderSection } from './BotOperations-freebrain';
 import { UnlimitedWorkersSection } from './BotOperations-unlimited';
+import { BotChatScreen } from './BotChatScreen';
 
 export const BotOperations: FC = () => {
   const ops = useBotOperationsState();
@@ -68,6 +69,7 @@ export const BotOperations: FC = () => {
     <div className="min-h-screen bg-[#050505] text-white p-4 md:p-6 space-y-5" style={SPACE_BG}>
       <BotOpsHeader ops={ops} />
       <StarPcConsoleSection />
+      <BotChatScreen activeWorkers={ops.runningIds.length} />
       <FreeBrainLadderSection />
       <UnlimitedWorkersSection />
       <BotCapabilityBoard />

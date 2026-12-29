@@ -13,6 +13,11 @@
  * canonical MTI6_<PROVIDER>_API_KEY env names with _KEY alias
  * fallback, and client seams NOT_CONNECTED until tested. */
 import { readFileSync } from 'node:fs';
+import { createHmac } from 'node:crypto';
+import { mintOwnerSession } from '../netlify/functions/mti6-bot-security.mjs';
+process.env.MTI6_OWNER_SESSION_SECRET = 's'.repeat(40);
+const __ownerToken = mintOwnerSession(process.env.MTI6_OWNER_SESSION_SECRET, Date.now(),
+  (secret, msg) => createHmac('sha256', secret).update(msg).digest('hex')).token;
 import { loadBundled, makeChecks } from './workforce-test-helpers.mjs';
 import {
   handleGroqChat, handleOpenWeatherCurrent, handleDexPaprikaToken,
@@ -371,7 +376,7 @@ check('newapis module: no execution surface, no key logging, no One Call/pro hos
     const handler = (await import('../netlify/functions/mti6-proxy.mjs')).default;
     const call = async (action, payload = {}) => {
       const r = await handler(new Request('http://x/api/mti6', {
-        method: 'POST', headers: { 'content-type': 'application/json' },
+        method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + __ownerToken },
         body: JSON.stringify({ action, payload }),
       }));
       return { status: r.status, json: await r.json() };

@@ -148,8 +148,8 @@
 // The Google step of the lock is client-side (Google Identity
 // Services email vs the owner's address) and never touches this file.
 
-import { createHash, timingSafeEqual } from "node:crypto";
-import { envelope, fail, isPlainObject, unknownKey, MAX_BODY_BYTES, validSecretBaseUrl } from "./mti6-proxy-shared.mjs";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { envelope, fail, isPlainObject, unknownKey, MAX_BODY_BYTES, validSecretBaseUrl, parseRetryAfterMs } from "./mti6-proxy-shared.mjs";
 import { handleTransit } from "./mti6-proxy-transit.mjs";
 import { handleStarChat } from "./mti6-proxy-star.mjs";
 import { handleMarketPrices, handleSimplePrice, handleCoinMarkets, handleCoin, handleMarketChart, handleSearch, handleGeocode } from "./mti6-proxy-pipelines.mjs";
@@ -193,6 +193,10 @@ import { handleKeylessKnowledgeLeg } from "./mti6-proxy-keyless-knowledge.mjs";
 import { handleKeylessGetBLeg } from "./mti6-proxy-keyless-getb.mjs";
 import { handleKeylessGet2BLeg } from "./mti6-proxy-keyless-get2b.mjs";
 import { handleKeylessGet3BLeg } from "./mti6-proxy-keyless-get3b.mjs";
+import { handleKeylessGet3CLeg } from "./mti6-proxy-keyless-get3c.mjs";
+import { parseBotHalt, haltForAction, ownerWriteDecision, resolveOwnerWritesMode,
+  originContentTypeDecision, mintOwnerSession, verifyOwnerSession,
+  auditRecord } from "./mti6-bot-security.mjs";
 import { handleResearch2928MarketsLeg } from "./mti6-proxy-research2928-markets.mjs";
 import { handleResearch2928CamerasLeg } from "./mti6-proxy-research2928-cameras.mjs";
 import { handleResearch2928SecurityLeg } from "./mti6-proxy-research2928-security.mjs";
@@ -301,6 +305,38 @@ function guardMode() {
   const env = typeof process !== "undefined" && process.env ? process.env : {};
   return resolveGuardMode(env);
 }
+// Lane E edge/tick gate (2026-12-29): env NAMES only, values in
+// Netlify Functions scope, never logged/echoed. The edge gate
+// (netlify/edge-functions/mti6-edge-gate.js) makes the preview
+// private to humans (Basic) and admits the cron secret for
+// POST bots.tick trigger "muse-cron" only. This function
+// re-verifies both legs (defense in depth): a valid cron header
+// counts as owner for the guard (reserve budget, no per-IP cap;
+// provider hard budget + tick lock/cooldown/cap still apply),
+// and x-mti6-edge-owner counts only when the edge credentials
+// are configured here too — the edge strips inbound copies on
+// /*, so an unconfigured deployment can never be spoofed by
+// sending the header directly. When the cron secret is armed,
+// bots.tick without cron/edge-owner/owner-session is 401 in
+// every guard mode (arming the secret is the intent; the guard
+// kill switch does not reopen the tick). Unarmed = legacy
+// ratecap-budget-only tick, reported honestly in gateway.status.
+function readEdgeTickEnv() {
+  const env = typeof process !== "undefined" && process.env ? process.env : {};
+  const pick = (v) => (typeof v === "string" && v.length > 0 ? v : null);
+  return {
+    edgeUser: pick(env.MTI6_EDGE_GATE_USER),
+    edgePassword: pick(env.MTI6_EDGE_GATE_PASSWORD),
+    cronSecret: (() => { const v = pick(env.MTI6_BOT_TICK_CRON_SECRET); return v !== null && v.length >= 32 ? v : null; })(),
+  };
+}
+function secretHeaderEqual(presented, expected) {
+  if (typeof presented !== "string" || presented.length === 0 ||
+      typeof expected !== "string" || expected.length === 0) return false;
+  const a = createHash("sha256").update(presented, "utf8").digest();
+  const b = createHash("sha256").update(expected, "utf8").digest();
+  return timingSafeEqual(a, b);
+}
 // WS relay consumer config (lane01): Netlify env only, never browser.
 // Absent until Railway deploy tap + secure env placement; leg answers
 // NOT_CONFIGURED, CCC stays NOT_CONNECTED, finnhub.quote fallback DELAYED.
@@ -310,6 +346,68 @@ function readWsRelayConfig() {
   return { url: pick(env.MTI6_WS_RELAY_URL), token: pick(env.MTI6_WS_RELAY_TOKEN) };
 }
 const appLockThrottle = { failures: 0, lockedUntil: 0 };
+// Lane C: per-IP-hash appLock buckets (global bucket above stays as a
+// backstop, raised so one attacker cannot lock Daniel out alone).
+const appLockByIp = new Map();
+// Lane C audit: hash-chained structured log lines for security
+// decisions (halt/owner-write/injection/status-projection). In-memory
+// chain per warm instance + Netlify function logs; durable Blobs audit
+// append is owed (race-safe append not faked here). No raw prompts,
+// passwords, tokens, or IPs — action/code/band only.
+let __auditPrevHash = "GENESIS";
+function securityAudit(action, result, reason) {
+  try {
+    const rec = auditRecord({ at: Date.now(), actor: { kind: "gateway" },
+      action, target: { kind: "gateway" }, result, reason,
+      inputs: {}, outputs: {}, prevHash: __auditPrevHash },
+      (x) => createHash("sha256").update(x, "utf8").digest("hex"));
+    __auditPrevHash = rec.hash;
+    console.log(JSON.stringify({ source: "mti6-security-audit", ...rec }));
+  } catch { /* audit never breaks dispatch */ }
+}
+function envOf() { return typeof process !== "undefined" && process.env ? process.env : {}; }
+function ownerSessionSecret() {
+  const v = envOf().MTI6_OWNER_SESSION_SECRET;
+  return typeof v === "string" && v.length >= 32 ? v : null;
+}
+const __hmacHex = (secret, msg) => createHmac("sha256", secret).update(msg, "utf8").digest("hex");
+const __timingEqHex = (a, b) => {
+  const ba = Buffer.from(String(a), "hex"), bb = Buffer.from(String(b), "hex");
+  return ba.length === bb.length && ba.length > 0 && timingSafeEqual(ba, bb);
+};
+function localOwnerSessionVerified(req) {
+  const auth = req && req.headers ? (req.headers.get("Authorization") || "") : "";
+  const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
+  return verifyOwnerSession(ownerSessionSecret(), token, Date.now(), __hmacHex, __timingEqHex);
+}
+// Integration 2026-12-29 (Lanes C+E unified): ONE cron secret env
+// name everywhere — MTI6_BOT_TICK_CRON_SECRET (edge gate, this
+// function, cron secret store). Lane C's MTI6_BOT_TICK_SECRET name
+// is retired; do not set it. Owner writes are "armed" only when a
+// verification path exists: owner-session secret (>=32), cron
+// secret (>=32), edge-gate credentials, or a Control Plane
+// verifier. Before any of those is armed, owner writes pass
+// through in observe-unarmed mode (audited WOULD_DENY, reported in
+// gateway.status) so a bare deploy cannot lock Daniel out of
+// bots.tick/paper/browser/cesium/coinbase before the secret step.
+// Arming any path flips the default to enforce; explicit
+// MTI6_OWNER_WRITES_MODE=observe remains the documented escape,
+// explicit =enforce enforces even unarmed (owner's choice).
+function ownerWritesArmed() {
+  const et = readEdgeTickEnv();
+  return ownerSessionSecret() !== null || et.cronSecret !== null ||
+    (et.edgeUser !== null && et.edgePassword !== null) ||
+    validControlPlaneUrl(readControlPlaneUrl()) !== null;
+}
+function cronSecretVerified(req) {
+  const expected = envOf().MTI6_BOT_TICK_CRON_SECRET;
+  if (typeof expected !== "string" || expected.length < 32) return false;
+  const given = req && req.headers ? (req.headers.get("x-mti6-cron-secret") || "") : "";
+  if (!given) return false;
+  const a = createHash("sha256").update(given, "utf8").digest();
+  const b = createHash("sha256").update(expected, "utf8").digest();
+  return timingSafeEqual(a, b);
+}
 async function requireControlPlaneAuth(req) {
   if (!CONTROL_PLANE_AUTH_ENFORCED) {
     return { enforced: false, allowed: true, decision: "ALLOW_UNENFORCED", reason: "U25(c) identity not provisioned" };
@@ -723,6 +821,24 @@ const gatewayHandler = async (req) => {
   if (req.method !== "POST") {
     return fail("METHOD_NOT_ALLOWED", "POST required.", 405);
   }
+  // Lane C: origin + content-type gate before body parse/budget burn.
+  {
+    let __host = null;
+    try { __host = new URL(req.url).host; } catch { __host = null; }
+    const __allowedOrigins = String(envOf().MTI6_ALLOWED_ORIGINS || "")
+      .split(",").map((x) => x.trim()).filter(Boolean);
+    const __oc = originContentTypeDecision({
+      contentType: req.headers.get("content-type"),
+      origin: req.headers.get("origin"),
+      host: req.headers.get("host") || __host,
+      secFetchSite: req.headers.get("sec-fetch-site"),
+      allowedOrigins: __allowedOrigins,
+    });
+    if (!__oc.allowed) {
+      securityAudit("ORIGIN_GATE", "DENIED", __oc.code);
+      return fail(__oc.code, __oc.reason, __oc.http);
+    }
+  }
 
   let raw;
   try {
@@ -791,18 +907,56 @@ const gatewayHandler = async (req) => {
   // (public caps in ratecap; 401 on burn/owner tiers only in
   // enforce). Never deny here on verification failure alone.
   const __ownerVerifierConfigured = validControlPlaneUrl(readControlPlaneUrl()) !== null;
-  let __ownerVerified = false;
-  if (__guardMode !== "off" && __ownerVerifierConfigured &&
+  let __ownerVerified = localOwnerSessionVerified(req);
+  if (!__ownerVerified && __guardMode !== "off" && __ownerVerifierConfigured &&
       __authHeader.startsWith("Bearer ") && __authHeader.length > 7) {
     try {
       __ownerVerified = (await requireOwnerSessionForBrowserFetch(req)).allowed === true;
     } catch { __ownerVerified = false; }
   }
+  // Lane E tick gate (see readEdgeTickEnv): classify the caller
+  // for bots.tick only; other actions keep existing semantics
+  // (edge Basic already gated the human, ratecap caps the rest).
+  let __tickAuth = "none";
+  if (action === "bots.tick") {
+    const __et = readEdgeTickEnv();
+    const __trigger = body.payload && typeof body.payload.trigger === "string"
+      ? body.payload.trigger : "manual";
+    const __cronOk = __trigger === "muse-cron" && secretHeaderEqual(
+      req && req.headers ? req.headers.get("x-mti6-cron-secret") : null,
+      __et.cronSecret);
+    const __edgeOwnerOk = __et.edgeUser !== null && __et.edgePassword !== null &&
+      req && req.headers && req.headers.get("x-mti6-edge-owner") === "1";
+    if (__cronOk) __tickAuth = "cron";
+    else if (__edgeOwnerOk) __tickAuth = "edge-owner";
+    else if (__ownerVerified) __tickAuth = "owner-session";
+    if (__tickAuth !== "none") __ownerVerified = true;
+    // No second 401 here: the Lane C owner-write gate below is the
+    // single denial point, so unarmed/observe pass-through and the
+    // audit trail stay in one place.
+  }
+  // Lane C kill switch + owner-write fail-close, BEFORE guard budget
+  // burn: a halted/unauthorized call spends no provider quota.
+  const __botHalt = parseBotHalt(envOf().MTI6_BOT_HALT);
+  const __halt = haltForAction(__botHalt, action);
+  if (!__halt.allowed) {
+    securityAudit("HALT_REFUSAL", "DENIED", action + ":" + __halt.scope);
+    return fail("HALTED", "Kill switch HALTED (" + __halt.scope + "). Nothing was called or executed. Resume is owner-only (MTI6_BOT_HALT).", 503);
+  }
+  const __ownerWritesArmed = ownerWritesArmed();
+  const __ownerWritesMode = resolveOwnerWritesMode(envOf(), __ownerWritesArmed);
+  const __write = ownerWriteDecision({ action, ownerVerified: __ownerVerified,
+    cronVerified: __tickAuth === "cron", mode: __ownerWritesMode });
+  if (!__write.allowed) {
+    securityAudit("OWNER_WRITE_REFUSAL", "DENIED", action);
+    return fail(__write.code, __write.reason, __write.http);
+  }
+  if (__write.wouldDeny) securityAudit("OWNER_WRITE_OBSERVE", "WOULD_DENY", action + ":" + __write.code);
   if (__guardMode !== "off") await ensureGuardRestored();
   const __guard = guardDecide({ action, ipHash: __ipHash, ownerVerified: __ownerVerified, ownerVerifierConfigured: __ownerVerifierConfigured, mode: __guardMode, store: guardStore });
   if (__guard.alerts && __guard.alerts.length) lastGuardAlerts = __guard.alerts;
   const __dispatchStarted = Date.now();
-  console.log(JSON.stringify({ source: "mti6-proxy", guard: true, mode: __guard.mode || __guardMode, degraded: __guard.degraded === true, action, decision: __guard.decision, provider: __guard.provider, alerts: __guard.alerts }));
+  console.log(JSON.stringify({ source: "mti6-proxy", guard: true, mode: __guard.mode || __guardMode, degraded: __guard.degraded === true, action, decision: __guard.decision, provider: __guard.provider, alerts: __guard.alerts, ...(action === "bots.tick" ? { tickAuth: __tickAuth } : {}) }));
   if (!__guard.allowed) {
     const __err = { code: __guard.code || "RATE_LIMITED", message: "Gateway guard limit reached." };
     if (Number.isFinite(__guard.retryAfterSec) && __guard.retryAfterSec > 0)
@@ -826,6 +980,25 @@ const gatewayHandler = async (req) => {
   switch (action) {
     case "gateway.status": {
       const star = readStarConfig();
+      // Lane C status gating: unverified callers get a minimal
+      // projection (presence booleans + guard/halt mode only) — no
+      // meters, circuits, quota alerts, action inventory, or notes
+      // (the attacker map). Full status needs a verified owner.
+      if (!__ownerVerified) {
+        securityAudit("STATUS_PROJECTION", "MINIMAL", "gateway.status");
+        return envelope(true, "gateway", {
+          projection: "public-minimal",
+          star: { configured: star.configured },
+          appLock: { configured: isAppLockConfigured() },
+          guard: { mode: guardMode(), observeOnly: guardMode() === "observe" },
+          botHalt: { halted: __botHalt.halted, valid: __botHalt.valid },
+          ownerWrites: { mode: __ownerWritesMode, armed: __ownerWritesArmed },
+          tickGate: (() => { const et = readEdgeTickEnv(); return { armed: et.cronSecret !== null, cronSecretConfigured: et.cronSecret !== null, edgeGateConfigured: et.edgeUser !== null && et.edgePassword !== null, cronScope: "bots.tick trigger muse-cron only", envNames: ["MTI6_EDGE_GATE_USER", "MTI6_EDGE_GATE_PASSWORD", "MTI6_BOT_TICK_CRON_SECRET"] }; })(),
+          ownerSession: { configured: ownerSessionSecret() !== null },
+          execution: "DISABLED",
+          note: "Minimal status for unverified callers. Full status requires a verified owner session.",
+        }, null, 200);
+      }
       // Lane01: flush first (fail-open) so FULL durable evidence is
       // current; this status call itself is recorded after dispatch.
       await outcomeMeter.flush();
@@ -905,11 +1078,15 @@ const gatewayHandler = async (req) => {
         fccGeo: true, censusGeocoder: true, wikidata: true, tvmaze: true,
         nagerDate: true, openMeteoAir: true, openMeteoGeocode: true,
         coinPaprika: true, pokeApi: true, datamuse: true, jokeApi: true,
-        openLibraryIsbn: true
+        openLibraryIsbn: true,
+        ecb: true, bankOfEngland: true, launchLibrary: true, openF1: true,
+        jolpica: true, worms: true, chembl: true, rcsbPdb: true,
+        alphafold: true, openTargets: true, checklistBank: true,
+        librivox: true, poetryDb: true, jsonPlaceholderTest: true
       };
       return envelope(true, "gateway", {
         providers: ["transitland", "star", "coingecko", "geoapify", "locationiq", "adsb.lol", "nycdot", "gdacs", "caltrans", "maryland", "louisiana", "utah", "windy", "twitch", "frankfurter", "alchemy", "etherscan", "github", "jupiter", "helius", "coinmarketcap", "lifi", "relay", "openaq", "nasa-firms", "groq", "openweather", "dexpaprika", "alphavantage", "finnhub", "serpapi", "sovereign", "acquisition", "netlify-blobs", "cloudflare-doh", "openstreetmap", "arrowspace", "coinbase", "assemblyai", "mapbox", "nvidia", "guardian", "cesium", "edenai", "ollama", "huggingface", "nyt", "openchargemap", "nrel", "nps", "gnews", "fred"],
-        actions: ["gateway.status", "gateway.ping", "transit.stopsNear", "transit.departures", "star.chat", "star.providers", "market.prices", "geo.geocode", "flights.nearby", "cameras.nyc", "disasters.gdacs", "cameras.california", "cameras.maryland", "cameras.louisiana", "cameras.utah", "cameras.windy", "streams.twitch", "crypto.simplePrice", "crypto.coinMarkets", "crypto.coin", "crypto.marketChart", "crypto.search", "appLock.status", "appLock.verify", "browser.fetch", "fx.rates", "onchain.nativeBalance", "github.repoIntel", "solana.jupiterQuote", "solana.balance", "solana.tokenAccounts", "solana.networkStatus", "rpc.federation", "cmc.keyInfo", "cmc.quotesLatest", "cmc.listingsLatest", "cmc.globalMetrics", "lifi.quote", "relay.quote", "openaq.locations", "nasa.firmsArea", "groq.chat", "openweather.current", "dexpaprika.token", "alphavantage.quote", "finnhub.quote", "finnhub.wsSnapshot", "serpapi.search", "sovereign.permissions", "sovereign.route", "sovereign.health", "sovereign.cache", "sovereign.prices", "acquisition.priority", "acquisition.vault", "acquisition.harvesters", "acquisition.archive", "acquisition.policy", "acquisition.cache", "acquisition.refresh", "bots.tick", "bots.serverStatus", "bots.serverRuns", "dns.lookup", "osm.geocode", "osm.reverse", "arrowspace.search", "coinbase.viewOnly", "lifi.earnVaults", "assemblyai.transcribe", "mapbox.geocodeTemporary", "nvidia.chat", "flash.status", "session.policy", "oracle.freshness", "paper.arenaStart", "paper.arenaStatus", "paper.arenaTick", "memory.status", "memory.save", "memory.load", "memory.clear", "guardian.search", "cesium.status", "cesium.token", "edenai.models", "ollama.models", "huggingface.models", "nyt.topStories", "openchargemap.poi", "nrel.stations", "nps.parks", "gnews.topHeadlines", "fred.series", "eia.prices", "ridb.facilities", "congress.bills", "courtlistener.search", "usda.counts", "census.population", "simli.faces", "tavus.replicas", "anam.avatars", "elevenlabs.voices", "deepgram.projects", "cartesia.voices", "nasa.apod", "nws.forecast", "openmeteo.current", "usgs.quakes", "defillama.chains", "opensky.states", "mta.gtfsRt", "osrm.route", "universal.status", "universal.route", "universal.probe", "cameras.nsw", "tomtom.flow", "edgar.submissions", "usaspending.awards", "nyc.socrata", "digitraffic.marine", "crossref.work", "arxiv.search", "openalex.work", "fred.csv", "cameras.seattle", "cameras.kingcounty", "cameras.finland", "cameras.hongkong", "cameras.spain", "cameras.drivebc", "cameras.ashcam", "nasa.eonet", "gbif.occurrences", "inaturalist.observations", "openlibrary.search", "archive.search", "europepmc.search", "pubmed.search", "semanticscholar.search", "commons.search", "openverse.images", "openfda.enforcement", "loc.search", "sunrise.times", "usgs.volcanoes", "swpc.kp", "grants.search", "dbpedia.lookup", "musicbrainz.artists", "openfoodfacts.product", "bls.series", "fcc.block", "census.geocode", "wikidata.search", "tvmaze.shows", "nager.holidays", "openmeteo.airQuality", "openmeteo.geocode", "coinpaprika.ticker", "pokeapi.pokemon", "datamuse.words", "jokeapi.joke", "openlibrary.isbn", "trifecta.sentiment", "bis.rates", "commodityorigins.index", "fxtrusts.headlines", "austin.cameras", "iceland.webcams", "carpathian.threats", "scamblocklist.check", "shadowwhisperer.check", "epss.score", "osv.query", "hibp.breaches", "hibp.range", "cameras.singapore", "cameras.calgary", "cameras.livetrafficcam", "cameras.quebec", "cameras.taiwan"],
+        actions: ["gateway.status", "gateway.ping", "transit.stopsNear", "transit.departures", "star.chat", "star.providers", "market.prices", "geo.geocode", "flights.nearby", "cameras.nyc", "disasters.gdacs", "cameras.california", "cameras.maryland", "cameras.louisiana", "cameras.utah", "cameras.windy", "streams.twitch", "crypto.simplePrice", "crypto.coinMarkets", "crypto.coin", "crypto.marketChart", "crypto.search", "appLock.status", "appLock.verify", "browser.fetch", "fx.rates", "onchain.nativeBalance", "github.repoIntel", "solana.jupiterQuote", "solana.balance", "solana.tokenAccounts", "solana.networkStatus", "rpc.federation", "cmc.keyInfo", "cmc.quotesLatest", "cmc.listingsLatest", "cmc.globalMetrics", "lifi.quote", "relay.quote", "openaq.locations", "nasa.firmsArea", "groq.chat", "openweather.current", "dexpaprika.token", "alphavantage.quote", "finnhub.quote", "finnhub.wsSnapshot", "serpapi.search", "sovereign.permissions", "sovereign.route", "sovereign.health", "sovereign.cache", "sovereign.prices", "acquisition.priority", "acquisition.vault", "acquisition.harvesters", "acquisition.archive", "acquisition.policy", "acquisition.cache", "acquisition.refresh", "bots.tick", "bots.serverStatus", "bots.serverRuns", "dns.lookup", "osm.geocode", "osm.reverse", "arrowspace.search", "coinbase.viewOnly", "lifi.earnVaults", "assemblyai.transcribe", "mapbox.geocodeTemporary", "nvidia.chat", "flash.status", "session.policy", "oracle.freshness", "paper.arenaStart", "paper.arenaStatus", "paper.arenaTick", "memory.status", "memory.save", "memory.load", "memory.clear", "guardian.search", "cesium.status", "cesium.token", "edenai.models", "ollama.models", "huggingface.models", "nyt.topStories", "openchargemap.poi", "nrel.stations", "nps.parks", "gnews.topHeadlines", "fred.series", "eia.prices", "ridb.facilities", "congress.bills", "courtlistener.search", "usda.counts", "census.population", "simli.faces", "tavus.replicas", "anam.avatars", "elevenlabs.voices", "deepgram.projects", "cartesia.voices", "nasa.apod", "nws.forecast", "openmeteo.current", "usgs.quakes", "defillama.chains", "opensky.states", "mta.gtfsRt", "osrm.route", "universal.status", "universal.route", "universal.probe", "cameras.nsw", "tomtom.flow", "edgar.submissions", "usaspending.awards", "nyc.socrata", "digitraffic.marine", "crossref.work", "arxiv.search", "openalex.work", "fred.csv", "cameras.seattle", "cameras.kingcounty", "cameras.finland", "cameras.hongkong", "cameras.spain", "cameras.drivebc", "cameras.ashcam", "nasa.eonet", "gbif.occurrences", "inaturalist.observations", "openlibrary.search", "archive.search", "europepmc.search", "pubmed.search", "semanticscholar.search", "commons.search", "openverse.images", "openfda.enforcement", "loc.search", "sunrise.times", "usgs.volcanoes", "swpc.kp", "grants.search", "dbpedia.lookup", "musicbrainz.artists", "openfoodfacts.product", "bls.series", "fcc.block", "census.geocode", "wikidata.search", "tvmaze.shows", "nager.holidays", "openmeteo.airQuality", "openmeteo.geocode", "coinpaprika.ticker", "pokeapi.pokemon", "datamuse.words", "jokeapi.joke", "openlibrary.isbn", "ecb.fxRate", "boe.series", "launchlibrary.upcoming", "openf1.sessions", "jolpica.results", "worms.taxon", "chembl.molecule", "rcsb.entry", "alphafold.prediction", "opentargets.target", "checklistbank.datasets", "librivox.audiobooks", "poetrydb.poem", "jsonplaceholder.post", "trifecta.sentiment", "bis.rates", "commodityorigins.index", "fxtrusts.headlines", "austin.cameras", "iceland.webcams", "carpathian.threats", "scamblocklist.check", "shadowwhisperer.check", "epss.score", "osv.query", "hibp.breaches", "hibp.range", "cameras.singapore", "cameras.calgary", "cameras.livetrafficcam", "cameras.quebec", "cameras.taiwan"],
         providersConfigured: __providersConfigured,
         // Provider truth (2026-12-19): configured is PRESENCE
         // only — a key in Netlify or a keyless leg wired in code.
@@ -930,7 +1107,10 @@ const gatewayHandler = async (req) => {
             "dbpedia", "musicbrainz", "openFoodFacts", "blsPublic",
             "fccGeo", "censusGeocoder", "wikidata", "tvmaze",
             "nagerDate", "openMeteoAir", "openMeteoGeocode", "coinPaprika",
-            "pokeApi", "datamuse", "jokeApi", "openLibraryIsbn"].includes(name);
+            "pokeApi", "datamuse", "jokeApi", "openLibraryIsbn",
+            "ecb", "bankOfEngland", "launchLibrary", "openF1", "jolpica",
+            "worms", "chembl", "rcsbPdb", "alphafold", "openTargets",
+            "checklistBank", "librivox", "poetryDb", "jsonPlaceholderTest"].includes(name);
           return [name, {
             configured,
             basis: keyless ? "KEYLESS_WIRED" : configured ? "ENV_PRESENCE_ONLY" : "ENV_ABSENT",
@@ -952,8 +1132,8 @@ const gatewayHandler = async (req) => {
             meterStatus: outcomeMeter.status(), totals: __totals,
             actionProvider: ACTION_PROVIDER, guardMode: guardMode() })),
           note: "FULL derived per provider, never hand-labelled; FULL_ENFORCED 0 under observe ruling. FULL_OBSERVE needs dated fresh OK outcome + durable shard row + known credit weight + failover proof or single-leg waiver." },
-        guard: { mode: guardMode(), observeOnly: guardMode() === "observe", authEnforced: guardMode() === "enforce" && validControlPlaneUrl(readControlPlaneUrl()) !== null, ownerVerifierConfigured: validControlPlaneUrl(readControlPlaneUrl()) !== null, durable: { state: guardDurableState, restored: guardRestored, lastPersistAt: guardLastPersistAt ? new Date(guardLastPersistAt).toISOString() : null, truth: "BEST_EFFORT_SNAPSHOT_NOT_HARD_GLOBAL_CAP" }, decisionVocabulary: ["ALLOW", "ALLOW_ALWAYS", "ALLOW_GUARD_OFF", "ALLOW_GUARD_STORE_UNAVAILABLE", "OBSERVE_WOULD_DENY:*", "ENFORCE_UNAVAILABLE_RATECAP", "DENY_OWNER_ONLY", "DENY_UNAUTHENTICATED_BURN_TIER", "DENY_PROVIDER_CIRCUIT_OPEN", "DENY_PROVIDER_QUOTA_CIRCUIT_OPEN", "DENY_IP_RATE", "DENY_PROVIDER_BUDGET", "DENY_PROVIDER_IP_BUDGET", "DENY_PROVIDER_RATE"], quotaAlerts: lastGuardAlerts, note: "MTI6_GATEWAY_AUTH_MODE=off|observe|ratecap|enforce honored (unset/invalid=observe; MTI6_GATEWAY_GUARD=off kill switch). Observe denies nothing. Ratecap enforces provider budgets/per-IP caps/429+402 circuits; owner-tier actions are budget-capped but never auth-denied in ratecap (owner session is opportunistic today, Daniel must not be locked out). Enforce additionally requires a verified owner session for owner/inference/keyed/quote tiers and degrades to ratecap when no Control Plane verifier is configured. Budgets cover universal.route/probe fan-out and all keyless burn actions; multi-leg actions count once per gateway call (universal inner legs count again under their own provider). Provider day counters + circuits persist best-effort via Blobs snapshot (per-IP keys never persisted) — not a hard global cap." },
-        note: "Providers sit behind the proxy as Capability Router providers; configured means the server's Netlify variable exists (presence only, never a value). CoinGecko is keyed-only via MTI6_COINGECKO_API_KEY or COINGECKO_API_KEY (Demo plan, 10,000 credits/month; no keyless fallback). STAR chat is available when star.configured is true; otherwise STAR remains in demo mode. Powered by CoinGecko. fx.rates is Frankfurter keyless ECB daily reference (not a tradable quote). onchain.nativeBalance is read-only public-address balance via Alchemy/Etherscan; no signing or broadcasting exists. github.repoIntel is fixed-repo development read-only observation; bots propose Build Queue changes, no commit/merge/main action exists. solana.jupiterQuote is Jupiter keyless quote-only: no taker is ever sent, no transaction is returned, execution is disabled. solana.balance / solana.tokenAccounts / solana.networkStatus are Helius read-only Solana observation (public address only, MTI6_HELIUS_API_KEY server-side); no signing or broadcasting exists. cmc.keyInfo/quotesLatest/listingsLatest/globalMetrics are CoinMarketCap Basic read-only market observation (MTI6_CMC_API_KEY server-side; NOT_CONFIGURED until the key is placed in Netlify, AUTH_REJECTED if CMC refuses it). lifi.quote / relay.quote are LI.FI + Relay QUOTE-ONLY route pricing (MTI6_LIFI_API_KEY / MTI6_RELAY_API_KEY server-side; NOT_CONFIGURED until Daniel places the keys; upstream transactionRequest/steps are dropped and never returned, execution DISABLED). openaq.locations is OpenAQ station metadata (MTI6_OPENAQ_API_KEY server-side, NOT_CONFIGURED until placed). nasa.firmsArea is NASA FIRMS active-fire detection counts (MTI6_NASA_FIRMS_MAP_KEY server-side in the upstream URL path, never logged, NOT_CONFIGURED until placed). sovereign.permissions/route/health/cache/prices are the Sovereign Data Federation layer (gateway cache + measured health + permission matrix + super-fallback price lanes CoinGecko -> CMC -> DefiLlama -> CoinPaprika -> labelled stale cache -> NO_DATA, any lane 429 HARD STOPS with no rotation (stale cache or RATE_LIMITED only); EXECUTE/SIGN/BROADCAST forbidden for every role). acquisition.priority/vault/harvesters/archive/policy/cache/refresh are the Data Acquisition Federation + compliant crawler (priority queue, key-vault NAMES only, lawful harvesters, archive/cache/refresh policy; lawful only, no scraping people, no paywall/CAPTCHA bypass). bots.tick/serverStatus/serverRuns are the server bot runtime (Netlify Function + Blobs): STAR/Tribe DEX practice + research ticks, execution DISABLED; the Netlify schedule fires only on published production, preview ticks are driven via bots.tick. dns.lookup is Cloudflare DNS-over-HTTPS keyless via the gateway (fixed upstream, validated hostname + A/AAAA/CNAME/MX/TXT only; identity evidence, never verification). groq.chat is Groq free-plan inference only (MTI6_GROQ_API_KEY server-side, NOT_CONFIGURED until placed; no tools/autonomous action, STAR routing needs its own ruling). openweather.current is OpenWeather FREE current weather only (MTI6_OPENWEATHER_API_KEY, alias MTI6_OPENWEATHER_KEY; One Call is never called). dexpaprika.token is DexPaprika DEX quote observation (MTI6_DEXPAPRIKA_API_KEY, alias MTI6_DEXPAPRIKA_KEY; no keyless fallback, execution DISABLED). alphavantage.quote / finnhub.quote are free-tier stock quote observation (MTI6_ALPHA_VANTAGE_API_KEY read first, MTI6_ALPHAVANTAGE_API_KEY / MTI6_ALPHAVANTAGE_KEY fallback aliases; MTI6_FINNHUB_API_KEY, _KEY alias accepted; Alpha Vantage 25 requests/day quota reported honestly, never a trade). serpapi.search is SerpApi free SERP read (MTI6_SERPAPI_API_KEY, alias MTI6_SERPAPI_KEY; 250 searches/month hard stop). Those six answer NOT_CONFIGURED until Daniel places the keys; configured booleans are presence only, never values. osm.geocode/osm.reverse are OpenStreetMap Nominatim keyless reads (max 1 request/second app-wide, identifying User-Agent via MTI6_OSM_CONTACT, cached, attribution © OpenStreetMap contributors; NOT_CONFIGURED until the contact is set in Netlify, no autocomplete/bulk; openstreetmap presence is the contact identifier only, not a live probe). lifi.earnVaults is LI.FI Earn vault APY/TVL read-only discovery (MTI6_LIFI_API_KEY server-side, no wallet, sortBy=tvl, Composer/deposit parked, execution DISABLED; LIVE only on validated vault rows, quote separately unproven). arrowspace.search is the ArrowSpace spectral-search seam (offline lambda-tau index artifact only, never in the client bundle; NOT_CONFIGURED with existing-search fallback until the artifact is loaded server-side, state NOT_CONNECTED/UNMEASURED; no key, no external call). assemblyai.transcribe/mapbox.geocodeTemporary/nvidia.chat NOT_CONNECTED until keys via secure tap plus one genuine dated call; Mapbox temporary-no-store attribution, NVIDIA prototype only. finnhub.wsSnapshot is the server-side WS relay consumer (MTI6_WS_RELAY_URL/MTI6_WS_RELAY_TOKEN Netlify only; NOT_CONFIGURED/NOT_CONNECTED until relay deployed on Railway and a snapshot measured; finnhub.quote REST fallback DELAYED; execution DISABLED). guardian.search is Guardian Open Platform headline observation (MTI6_GUARDIAN_API_KEY server-side, NOT_CONFIGURED until placed; fixed HTTPS upstream, key never echoed). cesium.status is Cesium ion token PRESENCE ONLY (MTI6_CESIUM_ION_TOKEN boolean, no upstream probe); cesium.token hands the URL-restricted client token only to a valid owner session in the deploy-preview context (stored 2026-12-24, preview-origin restricted; other contexts refuse honestly); NOT_CONNECTED until a dated measured load test. edenai.models/ollama.models/huggingface.models are model-catalog observation only (MTI6_EDENAI_API_KEY / MTI6_OLLAMA_API_KEY stored 2026-12-24, MTI6_HUGGINGFACE_API_KEY stored 2026-12-28 from existing Danieljrich169@gmail.com account, KEY_STORED not connection-tested; catalogs may answer keyless so a 200 does not prove Eden/Hugging Face tokens; no inference, no credits, STAR routing not authorized; DeepSeek models excluded). nyt.topStories/openchargemap.poi/nrel.stations/nps.parks/gnews.topHeadlines/fred.series are Dec 26 read-only legs (MTI6_NYT_API_KEY / MTI6_OPENCHARGEMAP_API_KEY / MTI6_NREL_API_KEY / MTI6_NPS_API_KEY / MTI6_GNEWS_API_KEY / MTI6_FRED_API_KEY server-side if Netlify placement is chosen, app box default, one home per key; no key yet, NOT_CONNECTED, NOT_CONFIGURED until placed, 429 hard stop). eia.prices/ridb.facilities/congress.bills/courtlistener.search/usda.counts/census.population are Dec 26 get-next read-only legs (MTI6_EIA_API_KEY / MTI6_RIDB_API_KEY / MTI6_CONGRESS_API_KEY / MTI6_COURTLISTENER_API_KEY / MTI6_USDA_QUICKSTATS_API_KEY / MTI6_CENSUS_API_KEY server-side if Netlify placement is chosen, app box default, one home per key; no key yet, NOT_CONNECTED, NOT_CONFIGURED until placed, 429 hard stop). edgar.submissions/usaspending.awards/nyc.socrata/digitraffic.marine/crossref.work/arxiv.search/openalex.work/fred.csv are API lane B 2026-12-27 keyless database reads (CONNECTION_TESTED 2026-12-27 ~08:35 EST on Deploy Preview, dated only, never LIVE/STAR-authorized; EDGAR declared User-Agent fair access, Digitraffic-User + gzip + CC BY 4.0 attribution, NYC licence per dataset unstated=hold, scholarly cited-by per-provider and preprints not peer-reviewed, FRED CSV per-series licence; one upstream call per action, 429 hard stop with no retry/fallback hop, absent=null never 0, execution DISABLED). nasa.eonet/gbif.occurrences/inaturalist.observations/openlibrary.search/archive.search/europepmc.search/pubmed.search/semanticscholar.search are next lane C 2026-12-27 keyless knowledge/nature reads (7 CONNECTION_TESTED 2026-12-27 ~09:25 EST on Deploy Preview, dated only, never LIVE/STAR-authorized; semanticscholar.search RATE_LIMITED upstream 429 hard stop, not retried, not connection-tested; ReliefWeb skipped, pre-approved appname required since 2025-11-01; per-record/dataset/article licence carried or null=UNKNOWN, observer/coords/photos dropped, Semantic Scholar unauthenticated shared pool, PubMed tool sent with no email; one upstream call per action, 429 hard stop, absent=null never 0, execution DISABLED). commons.search/openverse.images/openfda.enforcement/loc.search/sunrise.times/usgs.volcanoes/swpc.kp/grants.search are get lane B 2026-12-27 keyless reads (CONFIGURED_UNTESTED until a dated Deploy Preview probe; Frankfurter fx.rates + USAspending duplicates skipped, REST Countries v5 key-required skipped, CDC Socrata deferred per-dataset licence; per-file/work/item licence carried or null=UNKNOWN, Sunrise-Sunset attribution link required, openFDA no key used under its published no-key limits, Grants.gov search2 authentication not required with eligibility/amount null=UNKNOWN, USGS elevated-only empty=measured zero, SWPC Kp preliminary; one upstream call per action, 429 hard stop, absent=null never 0, execution DISABLED). dbpedia.lookup/musicbrainz.artists/openfoodfacts.product/bls.series/fcc.block/census.geocode/wikidata.search/tvmaze.shows are get2 lane B 2026-12-27 keyless reads (CONFIGURED_UNTESTED until a dated Deploy Preview probe; DBpedia CC BY-SA, MusicBrainz core CC0 with 1 call/sec + meaningful User-Agent and 503 hard stop, Open Food Facts ODbL with custom User-Agent, BLS unregistered v1 only at 25 queries/day with v2 registration tier skipped, FCC block + Census Geocoder US federal public domain with NO_DATA/NO_MATCH never guessed, Wikidata CC0, TVmaze CC BY-SA with per-show url attribution; REST Countries key-required and Nominatim/USGS-water/NOAA/GBIF duplicates skipped; one upstream call per action, 429 hard stop, absent=null never 0, execution DISABLED). nager.holidays/openmeteo.airQuality/openmeteo.geocode/coinpaprika.ticker/pokeapi.pokemon/datamuse.words/jokeapi.joke/openlibrary.isbn are get3 lane B 2026-12-27 keyless reads (CONFIGURED_UNTESTED until a dated Deploy Preview probe; Nager private/non-profit free with commercial sponsorship term, Open-Meteo CC BY 4.0 non-commercial modelled CAMS + GeoNames geocoding, CoinPaprika free personal-use observation only, PokeAPI fair-use metadata with game IP not licensed, Datamuse keyless today with reported 2027-02-01 key change, JokeAPI safe-mode fixed with Dark not offered, Open Library ISBN edition metadata with cover rights UNKNOWN; Frankfurter/LOC duplicates and REST Countries/exchangerate.host key-required skipped; one upstream call per action, 429/402 hard stop, absent=null never 0, execution DISABLED). Research Dec28-29 legs trifecta.sentiment (DELAYED daily-close, credit link, never LIVE), bis.rates (REFERENCE_DELAYED, cite BIS), commodityorigins.index (monthly CC BY derived), fxtrusts.headlines (headline/link only), austin.cameras + iceland.webcams (NEAR-LIVE stills metadata, Iceland licence-confirm), carpathian.threats/scamblocklist.check/shadowwhisperer.check/epss.score/osv.query/hibp.breaches/hibp.range (keyless alert-only, never sole block; hibp.range 5-char prefix only), cameras.singapore/calgary/livetrafficcam/quebec/taiwan world traffic (NEAR-LIVE stills/location-only, 145 NO_DATA gap countries named, whole-world not claimed) are CONFIGURED_UNTESTED until dated Deploy Preview probes; Waypoint SCHEDULE catalog-only no republishing; execution DISABLED."      }, null, 200);
+        guard: { tickGate: (() => { const et = readEdgeTickEnv(); return { armed: et.cronSecret !== null, cronSecretConfigured: et.cronSecret !== null, edgeGateConfigured: et.edgeUser !== null && et.edgePassword !== null, cronScope: "bots.tick trigger muse-cron only", envNames: ["MTI6_EDGE_GATE_USER", "MTI6_EDGE_GATE_PASSWORD", "MTI6_BOT_TICK_CRON_SECRET"] }; })(), ownerWrites: { mode: __ownerWritesMode, armed: __ownerWritesArmed }, mode: guardMode(), observeOnly: guardMode() === "observe", authEnforced: guardMode() === "enforce" && validControlPlaneUrl(readControlPlaneUrl()) !== null, ownerVerifierConfigured: validControlPlaneUrl(readControlPlaneUrl()) !== null, durable: { state: guardDurableState, restored: guardRestored, lastPersistAt: guardLastPersistAt ? new Date(guardLastPersistAt).toISOString() : null, truth: "BEST_EFFORT_SNAPSHOT_NOT_HARD_GLOBAL_CAP" }, decisionVocabulary: ["ALLOW", "ALLOW_ALWAYS", "ALLOW_GUARD_OFF", "ALLOW_GUARD_STORE_UNAVAILABLE", "OBSERVE_WOULD_DENY:*", "ENFORCE_UNAVAILABLE_RATECAP", "DENY_OWNER_ONLY", "DENY_UNAUTHENTICATED_BURN_TIER", "DENY_PROVIDER_CIRCUIT_OPEN", "DENY_PROVIDER_QUOTA_CIRCUIT_OPEN", "DENY_IP_RATE", "DENY_PROVIDER_BUDGET", "DENY_PROVIDER_IP_BUDGET", "DENY_PROVIDER_RATE"], quotaAlerts: lastGuardAlerts, note: "MTI6_GATEWAY_AUTH_MODE=off|observe|ratecap|enforce honored (unset/invalid=observe; MTI6_GATEWAY_GUARD=off kill switch). Observe denies nothing. Ratecap enforces provider budgets/per-IP caps/429+402 circuits; owner-tier actions are budget-capped but never auth-denied in ratecap (owner session is opportunistic today, Daniel must not be locked out). Enforce additionally requires a verified owner session for owner/inference/keyed/quote tiers and degrades to ratecap when no Control Plane verifier is configured. Budgets cover universal.route/probe fan-out and all keyless burn actions; multi-leg actions count once per gateway call (universal inner legs count again under their own provider). Provider day counters + circuits persist best-effort via Blobs snapshot (per-IP keys never persisted) — not a hard global cap." },
+        note: "Providers sit behind the proxy as Capability Router providers; configured means the server's Netlify variable exists (presence only, never a value). CoinGecko is keyed-only via MTI6_COINGECKO_API_KEY or COINGECKO_API_KEY (Demo plan, 10,000 credits/month; no keyless fallback). STAR chat is available when star.configured is true; otherwise STAR remains in demo mode. Powered by CoinGecko. fx.rates is Frankfurter keyless ECB daily reference (not a tradable quote). onchain.nativeBalance is read-only public-address balance via Alchemy/Etherscan; no signing or broadcasting exists. github.repoIntel is fixed-repo development read-only observation; bots propose Build Queue changes, no commit/merge/main action exists. solana.jupiterQuote is Jupiter keyless quote-only: no taker is ever sent, no transaction is returned, execution is disabled. solana.balance / solana.tokenAccounts / solana.networkStatus are Helius read-only Solana observation (public address only, MTI6_HELIUS_API_KEY server-side); no signing or broadcasting exists. cmc.keyInfo/quotesLatest/listingsLatest/globalMetrics are CoinMarketCap Basic read-only market observation (MTI6_CMC_API_KEY server-side; NOT_CONFIGURED until the key is placed in Netlify, AUTH_REJECTED if CMC refuses it). lifi.quote / relay.quote are LI.FI + Relay QUOTE-ONLY route pricing (MTI6_LIFI_API_KEY / MTI6_RELAY_API_KEY server-side; NOT_CONFIGURED until Daniel places the keys; upstream transactionRequest/steps are dropped and never returned, execution DISABLED). openaq.locations is OpenAQ station metadata (MTI6_OPENAQ_API_KEY server-side, NOT_CONFIGURED until placed). nasa.firmsArea is NASA FIRMS active-fire detection counts (MTI6_NASA_FIRMS_MAP_KEY server-side in the upstream URL path, never logged, NOT_CONFIGURED until placed). sovereign.permissions/route/health/cache/prices are the Sovereign Data Federation layer (gateway cache + measured health + permission matrix + super-fallback price lanes CoinGecko -> CMC -> DefiLlama -> CoinPaprika -> labelled stale cache -> NO_DATA, any lane 429 HARD STOPS with no rotation (stale cache or RATE_LIMITED only); EXECUTE/SIGN/BROADCAST forbidden for every role). acquisition.priority/vault/harvesters/archive/policy/cache/refresh are the Data Acquisition Federation + compliant crawler (priority queue, key-vault NAMES only, lawful harvesters, archive/cache/refresh policy; lawful only, no scraping people, no paywall/CAPTCHA bypass). bots.tick/serverStatus/serverRuns are the server bot runtime (Netlify Function + Blobs): STAR/Tribe DEX practice + research ticks, execution DISABLED; the Netlify schedule fires only on published production, preview ticks are driven via bots.tick. dns.lookup is Cloudflare DNS-over-HTTPS keyless via the gateway (fixed upstream, validated hostname + A/AAAA/CNAME/MX/TXT only; identity evidence, never verification). groq.chat is Groq free-plan inference only (MTI6_GROQ_API_KEY server-side, NOT_CONFIGURED until placed; no tools/autonomous action, STAR routing needs its own ruling). openweather.current is OpenWeather FREE current weather only (MTI6_OPENWEATHER_API_KEY, alias MTI6_OPENWEATHER_KEY; One Call is never called). dexpaprika.token is DexPaprika DEX quote observation (MTI6_DEXPAPRIKA_API_KEY, alias MTI6_DEXPAPRIKA_KEY; no keyless fallback, execution DISABLED). alphavantage.quote / finnhub.quote are free-tier stock quote observation (MTI6_ALPHA_VANTAGE_API_KEY read first, MTI6_ALPHAVANTAGE_API_KEY / MTI6_ALPHAVANTAGE_KEY fallback aliases; MTI6_FINNHUB_API_KEY, _KEY alias accepted; Alpha Vantage 25 requests/day quota reported honestly, never a trade). serpapi.search is SerpApi free SERP read (MTI6_SERPAPI_API_KEY, alias MTI6_SERPAPI_KEY; 250 searches/month hard stop). Those six answer NOT_CONFIGURED until Daniel places the keys; configured booleans are presence only, never values. osm.geocode/osm.reverse are OpenStreetMap Nominatim keyless reads (max 1 request/second app-wide, identifying User-Agent via MTI6_OSM_CONTACT, cached, attribution © OpenStreetMap contributors; NOT_CONFIGURED until the contact is set in Netlify, no autocomplete/bulk; openstreetmap presence is the contact identifier only, not a live probe). lifi.earnVaults is LI.FI Earn vault APY/TVL read-only discovery (MTI6_LIFI_API_KEY server-side, no wallet, sortBy=tvl, Composer/deposit parked, execution DISABLED; LIVE only on validated vault rows, quote separately unproven). arrowspace.search is the ArrowSpace spectral-search seam (offline lambda-tau index artifact only, never in the client bundle; NOT_CONFIGURED with existing-search fallback until the artifact is loaded server-side, state NOT_CONNECTED/UNMEASURED; no key, no external call). assemblyai.transcribe/mapbox.geocodeTemporary/nvidia.chat NOT_CONNECTED until keys via secure tap plus one genuine dated call; Mapbox temporary-no-store attribution, NVIDIA prototype only. finnhub.wsSnapshot is the server-side WS relay consumer (MTI6_WS_RELAY_URL/MTI6_WS_RELAY_TOKEN Netlify only; NOT_CONFIGURED/NOT_CONNECTED until relay deployed on Railway and a snapshot measured; finnhub.quote REST fallback DELAYED; execution DISABLED). guardian.search is Guardian Open Platform headline observation (MTI6_GUARDIAN_API_KEY server-side, NOT_CONFIGURED until placed; fixed HTTPS upstream, key never echoed). cesium.status is Cesium ion token PRESENCE ONLY (MTI6_CESIUM_ION_TOKEN boolean, no upstream probe); cesium.token hands the URL-restricted client token only to a valid owner session in the deploy-preview context (stored 2026-12-24, preview-origin restricted; other contexts refuse honestly); NOT_CONNECTED until a dated measured load test. edenai.models/ollama.models/huggingface.models are model-catalog observation only (MTI6_EDENAI_API_KEY / MTI6_OLLAMA_API_KEY stored 2026-12-24, MTI6_HUGGINGFACE_API_KEY stored 2026-12-28 from existing Danieljrich169@gmail.com account, KEY_STORED not connection-tested; catalogs may answer keyless so a 200 does not prove Eden/Hugging Face tokens; no inference, no credits, STAR routing not authorized; DeepSeek models excluded). nyt.topStories/openchargemap.poi/nrel.stations/nps.parks/gnews.topHeadlines/fred.series are Dec 26 read-only legs (MTI6_NYT_API_KEY / MTI6_OPENCHARGEMAP_API_KEY / MTI6_NREL_API_KEY / MTI6_NPS_API_KEY / MTI6_GNEWS_API_KEY / MTI6_FRED_API_KEY server-side if Netlify placement is chosen, app box default, one home per key; no key yet, NOT_CONNECTED, NOT_CONFIGURED until placed, 429 hard stop). eia.prices/ridb.facilities/congress.bills/courtlistener.search/usda.counts/census.population are Dec 26 get-next read-only legs (MTI6_EIA_API_KEY / MTI6_RIDB_API_KEY / MTI6_CONGRESS_API_KEY / MTI6_COURTLISTENER_API_KEY / MTI6_USDA_QUICKSTATS_API_KEY / MTI6_CENSUS_API_KEY server-side if Netlify placement is chosen, app box default, one home per key; no key yet, NOT_CONNECTED, NOT_CONFIGURED until placed, 429 hard stop). edgar.submissions/usaspending.awards/nyc.socrata/digitraffic.marine/crossref.work/arxiv.search/openalex.work/fred.csv are API lane B 2026-12-27 keyless database reads (CONNECTION_TESTED 2026-12-27 ~08:35 EST on Deploy Preview, dated only, never LIVE/STAR-authorized; EDGAR declared User-Agent fair access, Digitraffic-User + gzip + CC BY 4.0 attribution, NYC licence per dataset unstated=hold, scholarly cited-by per-provider and preprints not peer-reviewed, FRED CSV per-series licence; one upstream call per action, 429 hard stop with no retry/fallback hop, absent=null never 0, execution DISABLED). nasa.eonet/gbif.occurrences/inaturalist.observations/openlibrary.search/archive.search/europepmc.search/pubmed.search/semanticscholar.search are next lane C 2026-12-27 keyless knowledge/nature reads (7 CONNECTION_TESTED 2026-12-27 ~09:25 EST on Deploy Preview, dated only, never LIVE/STAR-authorized; semanticscholar.search RATE_LIMITED upstream 429 hard stop, not retried, not connection-tested; ReliefWeb skipped, pre-approved appname required since 2025-11-01; per-record/dataset/article licence carried or null=UNKNOWN, observer/coords/photos dropped, Semantic Scholar unauthenticated shared pool, PubMed tool sent with no email; one upstream call per action, 429 hard stop, absent=null never 0, execution DISABLED). commons.search/openverse.images/openfda.enforcement/loc.search/sunrise.times/usgs.volcanoes/swpc.kp/grants.search are get lane B 2026-12-27 keyless reads (CONFIGURED_UNTESTED until a dated Deploy Preview probe; Frankfurter fx.rates + USAspending duplicates skipped, REST Countries v5 key-required skipped, CDC Socrata deferred per-dataset licence; per-file/work/item licence carried or null=UNKNOWN, Sunrise-Sunset attribution link required, openFDA no key used under its published no-key limits, Grants.gov search2 authentication not required with eligibility/amount null=UNKNOWN, USGS elevated-only empty=measured zero, SWPC Kp preliminary; one upstream call per action, 429 hard stop, absent=null never 0, execution DISABLED). dbpedia.lookup/musicbrainz.artists/openfoodfacts.product/bls.series/fcc.block/census.geocode/wikidata.search/tvmaze.shows are get2 lane B 2026-12-27 keyless reads (CONFIGURED_UNTESTED until a dated Deploy Preview probe; DBpedia CC BY-SA, MusicBrainz core CC0 with 1 call/sec + meaningful User-Agent and 503 hard stop, Open Food Facts ODbL with custom User-Agent, BLS unregistered v1 only at 25 queries/day with v2 registration tier skipped, FCC block + Census Geocoder US federal public domain with NO_DATA/NO_MATCH never guessed, Wikidata CC0, TVmaze CC BY-SA with per-show url attribution; REST Countries key-required and Nominatim/USGS-water/NOAA/GBIF duplicates skipped; one upstream call per action, 429 hard stop, absent=null never 0, execution DISABLED). nager.holidays/openmeteo.airQuality/openmeteo.geocode/coinpaprika.ticker/pokeapi.pokemon/datamuse.words/jokeapi.joke/openlibrary.isbn are get3 lane B 2026-12-27 keyless reads (CONFIGURED_UNTESTED until a dated Deploy Preview probe; Nager private/non-profit free with commercial sponsorship term, Open-Meteo CC BY 4.0 non-commercial modelled CAMS + GeoNames geocoding, CoinPaprika free personal-use observation only, PokeAPI fair-use metadata with game IP not licensed, Datamuse keyless today with reported 2027-02-01 key change, JokeAPI safe-mode fixed with Dark not offered, Open Library ISBN edition metadata with cover rights UNKNOWN; Frankfurter/LOC duplicates and REST Countries/exchangerate.host key-required skipped; one upstream call per action, 429/402 hard stop, absent=null never 0, execution DISABLED). ecb.fxRate/boe.series/launchlibrary.upcoming/openf1.sessions/jolpica.results/worms.taxon/chembl.molecule/rcsb.entry/alphafold.prediction/opentargets.target/checklistbank.datasets/librivox.audiobooks/poetrydb.poem are get3-C 2026-12-29 keyless reads (direct upstream probes HTTP 200 keyless that date, CONFIGURED_UNTESTED until dated Deploy Preview gateway probe; OpenF1 historical 2023-2025 only never live timing, AlphaFold predicted never experimental, Open Targets server-fixed GraphQL only, per-dataset/per-poem licence null=UNKNOWN; 429/402 hard stop, absent=null never 0, execution DISABLED). jsonplaceholder.post is TEST ONLY fake data, never a provider or CONNECTION_TESTED."      }, null, 200);
     }
     case "flash.status": {
       // Durable $10 gate status only. Tap issuance/authorize NOT
@@ -995,23 +1175,38 @@ const gatewayHandler = async (req) => {
       // in-memory counter (best-effort across warm instances): after
       // 5 failures, each further attempt waits and then refuses.
       const now = Date.now();
-      if (appLockThrottle.lockedUntil > now) {
+      const __lockBucket = appLockByIp.get(__ipHash) || { failures: 0, lockedUntil: 0 };
+      if (__lockBucket.lockedUntil > now || appLockThrottle.lockedUntil > now) {
         return envelope(true, "appLock", { ok: false }, null, 200);
       }
       const payload = body.payload === undefined ? {} : body.payload;
       const checked = validateAppLockVerify(payload);
       if (checked.error) return checked.error;
       const ok = verifyAppLockPassword(checked.password);
-      if (ok) { appLockThrottle.failures = 0; }
+      if (ok) { appLockThrottle.failures = 0; appLockByIp.delete(__ipHash); }
       else {
+        __lockBucket.failures += 1;
+        if (__lockBucket.failures >= 5) {
+          __lockBucket.lockedUntil = now + 60_000;
+          __lockBucket.failures = 0;
+        }
+        if (appLockByIp.size > 512) appLockByIp.clear();
+        appLockByIp.set(__ipHash, __lockBucket);
         appLockThrottle.failures += 1;
-        if (appLockThrottle.failures >= 5) {
+        if (appLockThrottle.failures >= 25) {
           appLockThrottle.lockedUntil = now + 60_000;
           appLockThrottle.failures = 0;
         }
         await new Promise((r) => setTimeout(r, 750));
       }
-      return envelope(true, "appLock", { ok }, null, 200);
+      // Lane C session: on success, mint a 30-min owner session when
+      // MTI6_OWNER_SESSION_SECRET is set; otherwise ok only (honest —
+      // no session exists to present, owner writes stay refused).
+      const __minted = ok ? mintOwnerSession(ownerSessionSecret(), now, __hmacHex) : null;
+      if (ok) securityAudit("OWNER_SESSION_MINT", __minted ? "MINTED" : "NO_SECRET", "appLock.verify");
+      return envelope(true, "appLock", __minted
+        ? { ok, sessionToken: __minted.token, sessionExpiresAtMs: __minted.expiresAtMs }
+        : { ok }, null, 200);
     }
     case "transit.stopsNear":
     case "transit.departures": {
@@ -1356,7 +1551,7 @@ const gatewayHandler = async (req) => {
     }
     case "coinbase.viewOnly": {
       const payload = body.payload === undefined ? {} : body.payload;
-      return handleCoinbaseViewOnly(payload, readCoinbaseEnv());
+      return handleCoinbaseViewOnly(payload, readCoinbaseEnv(), { ownerVerified: __ownerVerified });
     }
     case "assemblyai.transcribe": { const payload=body.payload===undefined?{}:body.payload; return handleAssemblyAiTranscribe(payload, readAssemblyAiEnv()); }
     case "mapbox.geocodeTemporary": { const payload=body.payload===undefined?{}:body.payload; return handleMapboxGeocode(payload, readMapboxNvidia().mapbox); }
@@ -1452,6 +1647,16 @@ const gatewayHandler = async (req) => {
       const payload = body.payload === undefined ? {} : body.payload;
       return handleKeylessGet3BLeg(action, payload);
     }
+    case "ecb.fxRate": case "boe.series":
+    case "launchlibrary.upcoming": case "openf1.sessions":
+    case "jolpica.results": case "worms.taxon":
+    case "chembl.molecule": case "rcsb.entry":
+    case "alphafold.prediction": case "opentargets.target":
+    case "checklistbank.datasets": case "librivox.audiobooks":
+    case "poetrydb.poem": case "jsonplaceholder.post": {
+      const payload = body.payload === undefined ? {} : body.payload;
+      return handleKeylessGet3CLeg(action, payload);
+    }
     case "trifecta.sentiment": case "bis.rates":
     case "commodityorigins.index": case "fxtrusts.headlines": {
       const payload = body.payload === undefined ? {} : body.payload;
@@ -1486,7 +1691,7 @@ const gatewayHandler = async (req) => {
         // Authorization header is deliberately NOT forwarded:
         // inner legs stay unverified public-tier in ratecap.
         const res = await gatewayHandler(new Request("https://mti6.internal/api/mti6", {
-          method: "POST", headers: { "Content-Type": "application/json", "x-nf-client-connection-ip": __ipRaw },
+          method: "POST", headers: { "Content-Type": "application/json", Origin: "https://mti6.internal", "x-nf-client-connection-ip": __ipRaw },
           body: JSON.stringify({ action: legAction, payload: legPayload }),
         }));
         let parsed = null;
@@ -1519,8 +1724,11 @@ const gatewayHandler = async (req) => {
         ? __body.error.code : null;
       const __ra = __body && __body.error
         ? (__body.error.retryAfterSec ?? __body.error.retryAfter) : null;
-      const __raNum = Number(__ra);
-      if (Number.isFinite(__raNum) && __raNum > 0) __retryAfterSec = __raNum;
+      // Retry-After may be delta-seconds OR an HTTP-date
+      // (RFC 9110); Number() alone silently dropped the date
+      // form and the circuit fell back to the default cooldown.
+      const __raMs = parseRetryAfterMs(__ra);
+      if (__raMs !== null && __raMs > 0) __retryAfterSec = Math.ceil(__raMs / 1000);
     } catch { /* non-JSON response: outcome from status only */ }
     const __isRateLimited = __response.status === 429 || __code === "RATE_LIMITED";
     // 402 quota/payment is a hard stop exactly like 429: open

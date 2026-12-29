@@ -472,8 +472,7 @@ export function getAuditLog(): AuditEntry[] {
 }
 
 export function clearAuditLog(): boolean {
-  // Cleared in place, not reassigned — see the STATE NOTE at the top
-  // of this file.
-  auditLog.length = 0;
-  return true;
+  // Lane C: audit is append-only. Clearing is REFUSED (returns false,
+  // log untouched) — same rule as the tool-router grant log.
+  return false;
 }

@@ -36,8 +36,8 @@ const body = async (r) => r.json();
     { title: 'File:Unknown.jpg', imageinfo: [{}] },
   ] } });
   const b = await body(await handleKeylessGetBLeg('commons.search', { query: 'bridge' }, f));
-  check('commons licence/artist carried, absent height/licence null; later success stays UPSTREAM_ERROR_DATED 2026-12-27, not retro-tested',
-    b.data.connection === 'UPSTREAM_ERROR_DATED' && b.data.upstreamErrorAt === '2026-12-27'
+  check('commons licence/artist carried, absent height/licence null; later success CONFIGURED_UNTESTED with upstreamErrorAt 2026-12-27, not retro-tested',
+    b.data.connection === 'CONFIGURED_UNTESTED' && b.data.upstreamErrorAt === '2026-12-27'
     && b.data.execution === 'DISABLED'
     && b.data.reportedTotal === 42 && b.data.rows[0].licence === 'CC BY-SA 4.0'
     && b.data.rows[0].artist === 'Jane Doe' && b.data.rows[0].height === null

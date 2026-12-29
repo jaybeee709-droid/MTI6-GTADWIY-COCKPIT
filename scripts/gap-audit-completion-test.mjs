@@ -37,12 +37,12 @@ const verdict = m.gapAuditVerdict({
 });
 console.log('gap-audit counts:', JSON.stringify(verdict.counts));
 
-check('screens 25 unique, home globe, derived from WORLDS',
-  snap.screenIds.length === 25 && new Set(snap.screenIds).size === 25
+check('screens 28 unique, home globe, derived from WORLDS (measured integration 2026-12-29)',
+  snap.screenIds.length === 28 && new Set(snap.screenIds).size === 28
   && snap.screenIds[0] === 'globe');
-check('mobile 25/25 bijection via explicit map (4 renamed ids), device UNMEASURED',
+check('mobile 25/28 mapped via explicit map (4 renamed ids, cameras/stocks/markets gaps named), device UNMEASURED',
   snap.mobileSectionIds.length === 25
-  && verdict.counts.mobileParity === '25/25'
+  && verdict.counts.mobileParity === '25/28'
   && verdict.counts.mobileDeviceProof === 'UNMEASURED'
   && m.WEB_TO_MOBILE_SECTION.crypto === 'crypto-world'
   && m.WEB_TO_MOBILE_SECTION.bots === 'bot-ops'
@@ -84,8 +84,8 @@ check('DEX 58 unique, partition 53+2+3+0, parked flips exact, never collapsed li
   && snap.dexPartition.gatedOrNoFeed === 3
   && snap.dexPartition.noLiveLeg === 0
   && snap.dexParkedFlipIds.join() === 'ai-compute,modular,cex-intelligence');
-check('sweep 646 discovered',
-  verdict.counts.sweepAtBase === 440 && sweep === 646
+check('sweep 753 discovered (measured integration 2026-12-29)',
+  verdict.counts.sweepAtBase === 440 && sweep === 753
   && read('scripts/run-all-tests.mjs').includes("f !== 'run-all-tests.mjs'"));
 check('violations empty on measured snapshot; UNMEASURED sweep/candidates are null not zero',
   verdict.violations.length === 0

@@ -12,6 +12,7 @@ import { API_GET_B_LEGS, API_GET_B_SKIPPED } from '../../api-get-b-keyless';
 import { DATED_PROBES_GET_B_2026_12_27, DATED_PROBES_GET_B_COUNTS } from '../../dated-probes-get-b-2026-12-27';
 import { API_GET2_B_LEGS, API_GET2_B_SKIPPED } from '../../api-get2-b-keyless';
 import { API_GET3_B_LEGS, API_GET3_B_SKIPPED } from '../../api-get3-b-keyless';
+import { API_GET3_C_LEGS } from '../../api-get3-c-keyless';
 import { RESEARCH2928_MARKETS_LEGS, RESEARCH2928_MARKETS_CATALOG_ONLY } from '../../research2928-markets';
 import { RESEARCH2928_CAMERAS_LEGS, RESEARCH2928_CAMERAS_ALREADY_PRESENT } from '../../research2928-cameras';
 import { RESEARCH2928_SECURITY_LEGS, RESEARCH2928_WARNINGS } from '../../research2928-security';
@@ -117,6 +118,14 @@ export function TwentyLanesPanel() {
         {' '}({API_GET3_B_LEGS.map((l) => l.action).join(', ')}) — CONFIGURED_UNTESTED,
         dated Deploy Preview probe owed per leg, not connected/live, not STAR routing.
         Skipped: {API_GET3_B_SKIPPED.map((s) => s.provider).join(', ')} (duplicates / key-required / licence / privacy).
+      </p>
+      <p>
+        Get3-C keyless gateway legs 2026-12-29: {API_GET3_C_LEGS.length} wired
+        {' '}({API_GET3_C_LEGS.map((l) => l.action).join(', ')}) — CONFIGURED_UNTESTED
+        (jsonplaceholder.post TEST ONLY, never promoted), dated Deploy Preview
+        probe owed per real leg, not connected/live, not STAR routing.
+        Lane A promotion probe attempt 2026-12-29: preview gateway HTTP 401,
+        0 promoted; commons direct upstream ok, LOC direct timeout.
       </p>
       <h4>Research Dec 28-29 build (owner Dec 29)</h4>
       <p>

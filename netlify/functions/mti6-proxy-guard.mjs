@@ -104,6 +104,8 @@ export const ACTION_TIERS = {
   "openmeteo.geocode": "keyless", "coinpaprika.ticker": "keyless",
   "pokeapi.pokemon": "keyless", "datamuse.words": "keyless",
   "jokeapi.joke": "keyless", "openlibrary.isbn": "keyless",
+  // Get3-C 2026-12-29 keyless legs (jsonplaceholder TEST ONLY).
+  "ecb.fxRate": "keyless", "boe.series": "keyless", "launchlibrary.upcoming": "keyless", "openf1.sessions": "keyless", "jolpica.results": "keyless", "worms.taxon": "keyless", "chembl.molecule": "keyless", "rcsb.entry": "keyless", "alphafold.prediction": "keyless", "opentargets.target": "keyless", "checklistbank.datasets": "keyless", "librivox.audiobooks": "keyless", "poetrydb.poem": "keyless", "jsonplaceholder.post": "keyless",
   // Research Dec28-29 keyless legs (owner Dec 29).
   "trifecta.sentiment": "keyless", "bis.rates": "keyless", "commodityorigins.index": "keyless", "fxtrusts.headlines": "keyless", "austin.cameras": "keyless", "iceland.webcams": "keyless", "carpathian.threats": "keyless", "scamblocklist.check": "keyless", "shadowwhisperer.check": "keyless", "epss.score": "keyless", "osv.query": "keyless", "hibp.breaches": "keyless", "hibp.range": "keyless", "cameras.singapore": "keyless", "cameras.calgary": "keyless", "cameras.livetrafficcam": "keyless", "cameras.quebec": "keyless", "cameras.taiwan": "keyless",
   "paper.arenaStatus": "status", "paper.arenaStart": "owner", "paper.arenaTick": "owner",
@@ -315,6 +317,22 @@ export const PROVIDER_BUDGETS = {
   // sovereign.route: local route-plan only (no upstream burn),
   // own bucket so it can never eat the sovereign.prices budget.
   sovereignRoute:{ perDay: 500, reservePerDay: 0, perIpPerDay: 100, perMinute: 20, providerCap: null },
+  // Get3-C 2026-12-29 keyless: internal guardrails, providerCap
+  // null = UNMEASURED (launchlibrary unauth pool known tight).
+  ecb: { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 3, providerCap: null },
+  bankOfEngland: { perDay: 50, reservePerDay: 0, perIpPerDay: 10, perMinute: 2, providerCap: null },
+  launchLibrary: { perDay: 20, reservePerDay: 0, perIpPerDay: 5, perMinute: 1, providerCap: null },
+  openF1: { perDay: 50, reservePerDay: 0, perIpPerDay: 10, perMinute: 2, providerCap: null },
+  jolpica: { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 3, providerCap: null },
+  worms: { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 3, providerCap: null },
+  chembl: { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 3, providerCap: null },
+  rcsbPdb: { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 3, providerCap: null },
+  alphafold: { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 3, providerCap: null },
+  openTargets: { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 3, providerCap: null },
+  checklistBank: { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 3, providerCap: null },
+  librivox: { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 3, providerCap: null },
+  poetryDb: { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 3, providerCap: null },
+  jsonPlaceholderTest: { perDay: 20, reservePerDay: 0, perIpPerDay: 5, perMinute: 2, providerCap: null },
   // Research Dec28-29 keyless: internal guardrails far below
   // provider guidance; whole-list security reads lowest.
   trifectaSignals:{ perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 3, providerCap: null },
@@ -413,6 +431,7 @@ export const ACTION_PROVIDER = {
   "defillama.chains": "defillama", "opensky.states": "opensky",
   "mta.gtfsRt": "mtaGtfsRt", "osrm.route": "osrm",
   "arrowspace.search": "arrowspace", "sovereign.route": "sovereignRoute",
+  "ecb.fxRate": "ecb", "boe.series": "bankOfEngland", "launchlibrary.upcoming": "launchLibrary", "openf1.sessions": "openF1", "jolpica.results": "jolpica", "worms.taxon": "worms", "chembl.molecule": "chembl", "rcsb.entry": "rcsbPdb", "alphafold.prediction": "alphafold", "opentargets.target": "openTargets", "checklistbank.datasets": "checklistBank", "librivox.audiobooks": "librivox", "poetrydb.poem": "poetryDb", "jsonplaceholder.post": "jsonPlaceholderTest",
   "trifecta.sentiment": "trifectaSignals", "bis.rates": "bisData", "commodityorigins.index": "commodityOrigins", "fxtrusts.headlines": "fxTrusts", "austin.cameras": "austinOpenData", "iceland.webcams": "vegagerdin", "carpathian.threats": "carpathian", "scamblocklist.check": "scamBlocklist", "shadowwhisperer.check": "shadowWhisperer", "epss.score": "firstEpss", "osv.query": "osvDev", "hibp.breaches": "hibp", "hibp.range": "hibp", "cameras.singapore": "dataGovSg", "cameras.calgary": "openCalgary", "cameras.livetrafficcam": "liveTrafficCam", "cameras.quebec": "quebec511", "cameras.taiwan": "taiwanMotc",
   // cesium.status / flash.status / session.policy: status tier,
   // provider null on purpose (no upstream burn; explicit tier stops a future

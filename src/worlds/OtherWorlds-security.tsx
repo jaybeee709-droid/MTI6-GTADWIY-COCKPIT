@@ -212,8 +212,9 @@ export const SecurityWorld: React.FC = () => {
         <div className="flex items-center gap-2 mb-3">
           <AlertOctagon className="h-5 w-5 text-[#FFB020]" />
           <h3 className="text-sm font-bold uppercase tracking-wider text-[#FFB020]">
-            Emergency Kill Switches
+            Emergency Kill Switches — NOT_WIRED
           </h3>
+          <div className="text-[11px] text-[#B8B8B8]">These switches are not wired to any halt state yet (server kill switch: MTI6_BOT_HALT). Toggling changes nothing outside this panel.</div>
         </div>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           {[
@@ -237,7 +238,7 @@ export const SecurityWorld: React.FC = () => {
                   }`}
                 >
                   <Power className="h-3.5 w-3.5" />
-                  {engaged ? 'ENGAGED' : 'ARMED'}
+                  {engaged ? 'ENGAGED (NOT_WIRED)' : 'ARMED (NOT_WIRED)'}
                 </button>
               </div>
             );
@@ -261,7 +262,7 @@ export const SecurityWorld: React.FC = () => {
           </div>
         )}
         {tab === 'Audit Logs' && (
-          <div className="text-[#B8B8B8]">Audit logs: NO_DATA — no log entries are claimed in this build.</div>
+          <div className="text-[#B8B8B8]">Server audit: NOT_CONNECTED (gateway security decisions log to Netlify function logs, hash-chained per instance). Local hash-chained audit trail exists on this device (Settings/Bot Operations views); its count is not claimed here.</div>
         )}
         {tab === 'Bot Permissions' && (
           <div className="flex items-center gap-2 text-[#B8B8B8]">

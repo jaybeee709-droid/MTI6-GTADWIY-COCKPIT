@@ -31,7 +31,7 @@ export const PaperDexArenaPanel: React.FC = () => {
   useEffect(() => {
     let live = true;
     fetch('/api/mti6', { method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ action: 'paper.arenaTick', payload: {} }) })
+      body: JSON.stringify({ action: 'paper.arenaStatus', payload: {} }) }) // Lane C: mount is a read; arenaTick is an owner write
       .then((r) => r.json()).then((j) => { if (live) setServer(j?.data ?? null); })
       .catch(() => { if (live) setServer({ status: 'UNREACHABLE' }); });
     return () => { live = false; };

@@ -1,3 +1,4 @@
+import { getSessionToken } from './identity/session';
 /* Server bot runtime client (2026-12-12, Daniel: "Server bots
  * now"). The bots run server-side in a Netlify Function
  * (STAR supervising ALL 12 Tribe principals + 12 workers): DEX practice
@@ -115,9 +116,12 @@ export interface ServerBotStatus {
 
 async function gateway<T>(action: string, payload: Record<string, unknown>): Promise<T | null> {
   try {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    const token = getSessionToken(); // Lane C: bots.tick is an owner write
+    if (token) headers['Authorization'] = `Bearer ${token}`;
     const res = await fetch('/api/mti6', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers,
       body: JSON.stringify({ action, payload }),
     });
     const body = await res.json();

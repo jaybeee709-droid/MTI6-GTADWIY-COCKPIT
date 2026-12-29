@@ -1,4 +1,5 @@
 import { envelope, isPlainObject, unknownKey, UPSTREAM_TIMEOUT_MS } from "./mti6-proxy-shared.mjs";
+import { sanitizeChatMessages } from "./mti6-bot-security.mjs";
 // Mapbox temporary geocode + NVIDIA prototype chat seams.
 // Truth: NOT_CONNECTED until env presence + one genuine dated call.
 // Keys server-side only, never logged/echoed. No card/phone/paid path.
@@ -38,13 +39,13 @@ export async function handleNvidiaChat(payload,key,fetchImpl=fetch){
   if(typeof model!=="string"||/deepseek/i.test(model)||!NVIDIA_MODELS.includes(model))return fail("nvidia","MODEL_REFUSED","Model not allowlisted.",400);
   if(!Array.isArray(payload.messages)||payload.messages.length<1||payload.messages.length>20)return fail("nvidia","INVALID_REQUEST","messages 1-20.",400);
   let total=0;
-  for(const m of payload.messages){if(!isPlainObject(m)||unknownKey(m,new Set(["role","content"]))||!["system","user","assistant"].includes(m.role)||typeof m.content!=="string"||!m.content.trim()||m.content.length>8000)return fail("nvidia","INVALID_REQUEST","Each message role/content bounded.",400);total+=m.content.length;}
+  for(const m of payload.messages){if(!isPlainObject(m)||unknownKey(m,new Set(["role","content"]))||!["user","assistant"].includes(m.role)||typeof m.content!=="string"||!m.content.trim()||m.content.length>8000)return fail("nvidia","INVALID_REQUEST","Each message role/content bounded.",400);total+=m.content.length;}
   if(total>NVIDIA_MAX_TOTAL_CONTENT)return fail("nvidia","INVALID_REQUEST","Total message content exceeds 24000 chars.",400);
   const maxTokens=payload.maxTokens===undefined?256:payload.maxTokens;
   if(!Number.isInteger(maxTokens)||maxTokens<1||maxTokens>256)return fail("nvidia","INVALID_REQUEST","maxTokens 1-256.",400);
   const apiKey=typeof key==="string"?key.trim():"";
   if(!apiKey)return fail("nvidia","NOT_CONFIGURED","No NVIDIA key configured (MTI6_NVIDIA_API_KEY). NOT_CONNECTED, prototype only.",503);
-  let r;try{r=await fetchImpl("https://integrate.api.nvidia.com/v1/chat/completions",{method:"POST",headers:{Authorization:"Bearer "+apiKey,"Content-Type":"application/json"},body:JSON.stringify({model,messages:payload.messages,max_tokens:maxTokens,stream:false,temperature:0}),signal:timeoutSignal()});}catch{return fail("nvidia","UPSTREAM_ERROR","NVIDIA could not be reached.",502);}
+  let r;try{r=await fetchImpl("https://integrate.api.nvidia.com/v1/chat/completions",{method:"POST",headers:{Authorization:"Bearer "+apiKey,"Content-Type":"application/json"},body:JSON.stringify({model,messages:sanitizeChatMessages(payload.messages,{maxMessages:20,maxChars:8000,maxTotal:24000}).messages,max_tokens:maxTokens,stream:false,temperature:0}),signal:timeoutSignal()});}catch{return fail("nvidia","UPSTREAM_ERROR","NVIDIA could not be reached.",502);}
   if(r.status===429||r.status===402)return fail("nvidia","QUOTA","NVIDIA quota; hard stop.",r.status,retryAfterOf(r));
   if(r.status===401||r.status===403)return fail("nvidia","AUTH_REJECTED","NVIDIA rejected key.",r.status);
   if(r.status===404)return fail("nvidia","NOT_FOUND","NVIDIA model/endpoint not found.",404);

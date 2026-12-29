@@ -518,7 +518,7 @@ export function useStarChat(args: {
       .filter((m) => m.kind === 'chat')
       .slice(-10)
       .map((m) => ({ role: m.role, content: m.content }));
-    starChat([{ role: 'system', content: buildStarSystemPrompt() }, ...history])
+    starChat(history, buildStarSystemPrompt()) // Lane C: context is labelled data, never system role
       .then(({ reply, model, provider, ms }) => {
         setStarModel(model);
         // v247 direction #8 — the measured provider + round-trip

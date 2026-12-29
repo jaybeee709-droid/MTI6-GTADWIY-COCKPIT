@@ -3,6 +3,7 @@
   "exports": {
     "./acquisition-queue": "./src/acquisition-queue.ts",
     "./agi-districts": "./src/agi-districts.ts",
+    "./angel-hack-detection": "./src/angel-hack-detection.ts",
     "./angel-oversight-detectors": "./src/angel-oversight-detectors.ts",
     "./angel-registry": "./src/angel-registry.ts",
     "./angel-security-model": "./src/angel-security-model.ts",

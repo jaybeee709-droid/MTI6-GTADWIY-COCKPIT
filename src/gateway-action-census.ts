@@ -3,11 +3,14 @@
  *
  * Manually verified against the code:
  *  - netlify/functions/mti6-proxy.mjs dispatcher allowlist +
- *    switch (184 actions, 120 families after research Dec28-29 build 2026-12-29; the two lists agree;
+ *    switch (198 actions, 134 families after get3-C +14/+14 and research Dec28-29 +18/+12 merged 2026-12-29; was 166/108 at e4800cd; the two lists agree;
  *    cesium.token + 6 API legs added 2026-12-26),
  *    its literal env reads, and each handler module it imports;
  *  - netlify/functions/mti6-proxy-guard.mjs ACTION_TIERS
- *    (184 tiered; memory.status=status and memory.load/save/clear
+ *    (198 tiered; memory.status=status and memory.load/save/clear
+ *    cesium.token + 6 API legs added 2026-12-26),
+ *    its literal env reads, and each handler module it imports;
+ *  - netlify/functions/mti6-proxy-guard.mjs ACTION_TIERS
  *    =owner, wired Dec 26 so no gateway action is untiered);
  *  - src/next-fn-gateway-probes.ts (14 probe definitions) and
  *    src/free-signup-queue.ts (14 signup items), cross-referenced
@@ -551,6 +554,48 @@ export const GATEWAY_ACTION_CENSUS: GatewayFamilyCensus[] = [
   F({ family: 'jokeapi', actions: ['jokeapi.joke'], handler: 'mti6-proxy-keyless-get3b.mjs',
     provider: 'JokeAPI safe joke (keyless)', keyEnvNames: [], access: 'READ_ONLY', readOnly: true,
     extraSteps: ['Wired 2026-12-27 CONFIGURED_UNTESTED; dated preview probe owed. Safe-mode + blacklist fixed, Dark not offered, 120/min upstream.'] }),
+  F({ family: 'ecb', actions: ['ecb.fxRate'], handler: 'mti6-proxy-keyless-get3c.mjs',
+    provider: 'ECB euro reference FX (keyless)', keyEnvNames: [], access: 'READ_ONLY', readOnly: true,
+    extraSteps: ['Wired 2026-12-29 (get3-C) CONFIGURED_UNTESTED; dated Deploy Preview gateway probe owed. Reference rate not tradable quote; direct probe 2026-12-29 HTTP 200.'] }),
+  F({ family: 'boe', actions: ['boe.series'], handler: 'mti6-proxy-keyless-get3c.mjs',
+    provider: 'Bank of England IADB series (keyless)', keyEnvNames: [], access: 'READ_ONLY', readOnly: true,
+    extraSteps: ['Wired 2026-12-29 (get3-C) CONFIGURED_UNTESTED; dated Deploy Preview gateway probe owed. CSV series; empty cell=null; direct probe 2026-12-29 HTTP 200.'] }),
+  F({ family: 'launchlibrary', actions: ['launchlibrary.upcoming'], handler: 'mti6-proxy-keyless-get3c.mjs',
+    provider: 'Launch Library 2 upcoming (keyless)', keyEnvNames: [], access: 'READ_ONLY', readOnly: true,
+    extraSteps: ['Wired 2026-12-29 (get3-C) CONFIGURED_UNTESTED; dated Deploy Preview gateway probe owed. NET scheduled can slip; unauth pool tight, budget 20/day; direct probe 2026-12-29 HTTP 200.'] }),
+  F({ family: 'openf1', actions: ['openf1.sessions'], handler: 'mti6-proxy-keyless-get3c.mjs',
+    provider: 'OpenF1 historical sessions (keyless)', keyEnvNames: [], access: 'READ_ONLY', readOnly: true,
+    extraSteps: ['Wired 2026-12-29 (get3-C) CONFIGURED_UNTESTED; dated Deploy Preview gateway probe owed. Historical 2023-2025 only, never live timing; direct probe 2026-12-29 HTTP 200.'] }),
+  F({ family: 'jolpica', actions: ['jolpica.results'], handler: 'mti6-proxy-keyless-get3c.mjs',
+    provider: 'Jolpica F1 results archive (keyless)', keyEnvNames: [], access: 'READ_ONLY', readOnly: true,
+    extraSteps: ['Wired 2026-12-29 (get3-C) CONFIGURED_UNTESTED; dated Deploy Preview gateway probe owed. Ergast successor archive; absent points=null; direct probe 2026-12-29 HTTP 200.'] }),
+  F({ family: 'worms', actions: ['worms.taxon'], handler: 'mti6-proxy-keyless-get3c.mjs',
+    provider: 'WoRMS taxon register (keyless)', keyEnvNames: [], access: 'READ_ONLY', readOnly: true,
+    extraSteps: ['Wired 2026-12-29 (get3-C) CONFIGURED_UNTESTED; dated Deploy Preview gateway probe owed. CC BY cite WoRMS; direct probe 2026-12-29 HTTP 200.'] }),
+  F({ family: 'chembl', actions: ['chembl.molecule'], handler: 'mti6-proxy-keyless-get3c.mjs',
+    provider: 'ChEMBL molecule (keyless)', keyEnvNames: [], access: 'READ_ONLY', readOnly: true,
+    extraSteps: ['Wired 2026-12-29 (get3-C) CONFIGURED_UNTESTED; dated Deploy Preview gateway probe owed. CC BY-SA 3.0; research data not medical advice; direct probe 2026-12-29 HTTP 200.'] }),
+  F({ family: 'rcsb', actions: ['rcsb.entry'], handler: 'mti6-proxy-keyless-get3c.mjs',
+    provider: 'RCSB PDB entry (keyless)', keyEnvNames: [], access: 'READ_ONLY', readOnly: true,
+    extraSteps: ['Wired 2026-12-29 (get3-C) CONFIGURED_UNTESTED; dated Deploy Preview gateway probe owed. CC0 experimental structure; direct probe 2026-12-29 HTTP 200.'] }),
+  F({ family: 'alphafold', actions: ['alphafold.prediction'], handler: 'mti6-proxy-keyless-get3c.mjs',
+    provider: 'AlphaFold prediction (keyless)', keyEnvNames: [], access: 'READ_ONLY', readOnly: true,
+    extraSteps: ['Wired 2026-12-29 (get3-C) CONFIGURED_UNTESTED; dated Deploy Preview gateway probe owed. CC BY 4.0 PREDICTED model never experimental; direct probe 2026-12-29 HTTP 200.'] }),
+  F({ family: 'opentargets', actions: ['opentargets.target'], handler: 'mti6-proxy-keyless-get3c.mjs',
+    provider: 'Open Targets target (keyless GraphQL)', keyEnvNames: [], access: 'READ_ONLY', readOnly: true,
+    extraSteps: ['Wired 2026-12-29 (get3-C) CONFIGURED_UNTESTED; dated Deploy Preview gateway probe owed. Server-fixed GraphQL only; not clinical advice; direct probe 2026-12-29 HTTP 200.'] }),
+  F({ family: 'checklistbank', actions: ['checklistbank.datasets'], handler: 'mti6-proxy-keyless-get3c.mjs',
+    provider: 'ChecklistBank datasets (keyless)', keyEnvNames: [], access: 'READ_ONLY', readOnly: true,
+    extraSteps: ['Wired 2026-12-29 (get3-C) CONFIGURED_UNTESTED; dated Deploy Preview gateway probe owed. Per-dataset licence null=UNKNOWN; direct probe 2026-12-29 HTTP 200.'] }),
+  F({ family: 'librivox', actions: ['librivox.audiobooks'], handler: 'mti6-proxy-keyless-get3c.mjs',
+    provider: 'LibriVox audiobooks metadata (keyless)', keyEnvNames: [], access: 'READ_ONLY', readOnly: true,
+    extraSteps: ['Wired 2026-12-29 (get3-C) CONFIGURED_UNTESTED; dated Deploy Preview gateway probe owed. Public-domain recordings, metadata only; direct probe 2026-12-29 HTTP 200.'] }),
+  F({ family: 'poetrydb', actions: ['poetrydb.poem'], handler: 'mti6-proxy-keyless-get3c.mjs',
+    provider: 'PoetryDB poem (keyless)', keyEnvNames: [], access: 'READ_ONLY', readOnly: true,
+    extraSteps: ['Wired 2026-12-29 (get3-C) CONFIGURED_UNTESTED; dated Deploy Preview gateway probe owed. Per-poem rights UNKNOWN, lines capped; direct probe 2026-12-29 HTTP 200.'] }),
+  F({ family: 'jsonplaceholder', actions: ['jsonplaceholder.post'], handler: 'mti6-proxy-keyless-get3c.mjs',
+    provider: 'JSONPlaceholder TEST ONLY fake post', keyEnvNames: [], access: 'READ_ONLY', readOnly: true,
+    extraSteps: ['Wired 2026-12-29 (get3-C) CONFIGURED_UNTESTED; dated Deploy Preview gateway probe owed. TEST ONLY forever, never promoted/provider/STAR data; direct probe 2026-12-29 HTTP 200 fake.'] }),
   F({ family: 'trifecta', actions: ['trifecta.sentiment'], handler: 'mti6-proxy-research2928-markets.mjs',
     provider: 'Trifecta Signals sentiment (keyless, credit link)', keyEnvNames: [], access: 'READ_ONLY', readOnly: true,
     extraSteps: ['Wired 2026-12-29 CONFIGURED_UNTESTED; DELAYED daily-close never LIVE, asOf always; dated preview probe owed.'] }),

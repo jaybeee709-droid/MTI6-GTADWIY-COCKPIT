@@ -11,6 +11,7 @@ import {
 import { type AppearanceSettings } from '../appearance';
 import { DevicesPanel } from './DevicesPanel';
 import { OwnerLockPanel } from './OwnerLockPanel';
+import { PersonalSessionPanel } from './PersonalSessionPanel';
 import { AppearanceStudio } from './OtherWorlds-appearance';
 import { DailyVictoryPanel } from '../DailyVictoryPanel';
 import { MissionControlPanel } from './MissionControlPanel';
@@ -250,6 +251,10 @@ export const SettingsWorld: React.FC<{
             Devices panel it gates. Read-only: the password is set via
             the Secure Vault form, never here. */}
         <OwnerLockPanel />
+        {/* Lane D (2026-12-29): sealed Owner Personal Session vault
+            shell under the owner lock it depends on. No inputs or
+            values until lock activation + encrypted store. */}
+        <PersonalSessionPanel />
       </div>
     </div>
   );

@@ -72,7 +72,10 @@ function done(source, provider, fields) {
     && source !== "library-of-congress";
   return envelope(true, source, {
     provider,
-    connection: tested ? "CONNECTION_TESTED" : "UPSTREAM_ERROR_DATED",
+    // Commons/LOC success after their dated 502 is CONFIGURED_
+    // UNTESTED until a dated Deploy Preview gateway probe record
+    // promotes them; never retroactively CONNECTION_TESTED.
+    connection: tested ? "CONNECTION_TESTED" : "CONFIGURED_UNTESTED",
     ...(tested ? { connectionTested: "2026-12-27" }
       : { upstreamErrorAt: "2026-12-27" }),
     execution: "DISABLED", ...fields,
@@ -92,10 +95,13 @@ async function call(source, url, fetchImpl, init = {}) {
   } catch {
     return { error: fail("UPSTREAM_ERROR", `${source} unreachable/timeout; NO_DATA, never invented, no retry.`, 502, source) };
   }
+  const retryAfter = res.headers && typeof res.headers.get === "function"
+    ? res.headers.get("retry-after") : null;
+  const extra = retryAfter ? { retryAfter } : undefined;
   if (res.status === 429)
-    return { error: fail("RATE_LIMITED", `${source} rate limited; hard stop, no retry, no fallback hop.`, 429, source) };
+    return { error: fail("RATE_LIMITED", `${source} rate limited; hard stop, no retry, no fallback hop.`, 429, source, extra) };
   if (res.status === 402)
-    return { error: fail("QUOTA", `${source} quota/payment required; hard stop, no retry.`, 402, source) };
+    return { error: fail("QUOTA", `${source} quota/payment required; hard stop, no retry.`, 402, source, extra) };
   if (res.status === 404)
     return { error: fail("NOT_FOUND", `${source} found nothing for that request; NO_DATA.`, 404, source) };
   if (!res.ok)
@@ -248,7 +254,11 @@ async function loc(payload, fetchImpl) {
   const format = payload.format === undefined ? "photos" : payload.format;
   if (!query || limit === null || !["photos", "maps", "books"].includes(format))
     return bad("library-of-congress", "query 1-200 chars, limit 1-20, format photos|maps|books.");
-  const p = new URLSearchParams({ q: query, fo: "json", c: String(limit), sp: "1" });
+  // at=results,pagination: LOC documented field slimming. Direct
+  // checks 2026-12-29 timed out >20s with and without it (gateway
+  // timeout is 10s), so LOC stays UPSTREAM_ERROR until a dated
+  // gateway probe answers; slimming only shrinks a success body.
+  const p = new URLSearchParams({ q: query, fo: "json", c: String(limit), sp: "1", at: "results,pagination" });
   const r = await call("library-of-congress",
     `https://www.loc.gov/${format}/?${p}`, fetchImpl);
   if (r.error) return r.error;

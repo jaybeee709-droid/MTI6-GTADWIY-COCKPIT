@@ -1,4 +1,5 @@
 import { envelope, isPlainObject, unknownKey } from "./mti6-proxy-shared.mjs";
+import { sanitizeChatWithContext } from "./mti6-bot-security.mjs";
 
 // MTI6 proxy — STAR chat (OpenRouter / Anthropic / Gemini). Split from netlify/functions/mti6-proxy.mjs (v264,
 // move-only refactor): behavior unchanged. The entry file keeps the
@@ -51,7 +52,11 @@ export const GEMINI_BACKOFF_MS = [500, 1500];
 const STAR_TIMEOUT_MS = 30000;
 const STAR_MAX_MESSAGES = 12;
 const STAR_MAX_CONTENT_CHARS = 2000;
-const STAR_ROLES = new Set(["system", "user", "assistant"]);
+// Lane C 2026-12-29: client system role REFUSED (prompt-injection hole:
+// any gateway caller could set STAR's system prompt). The only system
+// message is the server preamble in mti6-bot-security.mjs; recorded
+// platform state arrives as payload.context, a labelled data block.
+const STAR_ROLES = new Set(["user", "assistant"]);
 
 // ------------------------------------------------------------------
 // STAR chat (star.chat) — same discipline as the transit actions:
@@ -79,30 +84,15 @@ function validateStarChat(payload) {
   if (!isPlainObject(payload)) {
     return { error: starFail("INVALID_REQUEST", "star.chat payload must be an object.", 400) };
   }
-  const bad = unknownKey(payload, new Set(["messages"]));
+  const bad = unknownKey(payload, new Set(["messages", "context"]));
   if (bad) {
-    return { error: starFail("INVALID_REQUEST", "Unknown parameter \"" + bad + "\" for star.chat.", 400) };
+    return { error: starFail("INVALID_REQUEST", "Unknown parameter for star.chat (name never echoed).", 400) };
   }
-  const messages = payload.messages;
-  if (!Array.isArray(messages) || messages.length < 1 || messages.length > STAR_MAX_MESSAGES) {
-    return { error: starFail("INVALID_REQUEST", "messages must be an array of 1 to " + STAR_MAX_MESSAGES + " entries.", 400) };
-  }
-  for (const m of messages) {
-    if (!isPlainObject(m)) {
-      return { error: starFail("INVALID_REQUEST", "Each message must be an object.", 400) };
-    }
-    const badKey = unknownKey(m, new Set(["role", "content"]));
-    if (badKey) {
-      return { error: starFail("INVALID_REQUEST", "Unknown message field \"" + badKey + "\".", 400) };
-    }
-    if (typeof m.role !== "string" || !STAR_ROLES.has(m.role)) {
-      return { error: starFail("INVALID_REQUEST", "Message role must be system, user, or assistant.", 400) };
-    }
-    if (typeof m.content !== "string" || m.content.length < 1 || m.content.length > STAR_MAX_CONTENT_CHARS) {
-      return { error: starFail("INVALID_REQUEST", "Message content must be a string of 1 to " + STAR_MAX_CONTENT_CHARS + " characters.", 400) };
-    }
-  }
-  return { messages: messages.map((m) => ({ role: m.role, content: m.content })) };
+  const clean = sanitizeChatWithContext(payload.messages, payload.context, {
+    maxMessages: STAR_MAX_MESSAGES, maxChars: STAR_MAX_CONTENT_CHARS, maxTotal: 12000, maxContext: 16000,
+  });
+  if (clean.error) return { error: starFail("INVALID_REQUEST", clean.error, 400) };
+  return { messages: clean.messages, injection: clean.injection };
 }
 
 // Provider calls return a plain result, never a Response, so the

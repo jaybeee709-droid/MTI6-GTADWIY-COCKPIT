@@ -317,9 +317,17 @@ export async function verifyPassword(password: string): Promise<boolean> {
   if (typeof password !== 'string' || password.length === 0 || password.length > 1024) return false;
   try {
     const data = (await gateway('appLock.verify', { password })) as {
-      ok?: unknown;
+      ok?: unknown; sessionToken?: unknown; sessionExpiresAtMs?: unknown;
     } | null;
-    return data?.ok === true;
+    if (data?.ok !== true) return false;
+    // Lane C: hold the minted owner session in memory only (never
+    // storage) so gateway owner writes/status can verify Daniel.
+    if (typeof data.sessionToken === 'string' &&
+        typeof data.sessionExpiresAtMs === 'number') {
+      setSessionToken({ token: data.sessionToken, sessionId: 'owner-lock',
+        sub: 'owner', expiresAtMs: data.sessionExpiresAtMs });
+    }
+    return true;
   } catch {
     return false;
   }
