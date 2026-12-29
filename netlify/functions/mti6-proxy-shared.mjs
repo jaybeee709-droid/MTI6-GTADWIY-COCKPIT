@@ -121,3 +121,70 @@ export function validSecretBaseUrl(raw, { allowLoopbackHttp = false } = {}) {
   if (isPrivateOrReservedHost(url.hostname)) return null;
   return url.href.replace(/\/+$/, "");
 }
+
+// --- Cache + dedupe + Retry-After helpers (2026-12-29) ----------
+// Shared so every gateway module judges freshness, bounds its
+// in-memory cache, collapses concurrent identical upstream work,
+// and reads Retry-After the same way. Pure/in-memory only: a cold
+// start is EMPTY, nothing here persists or invents a value.
+
+// Retry-After is either delta-seconds or an HTTP-date (RFC 9110).
+// Returns ms to wait (>= 0, capped at maxMs), or null when the
+// header is absent/unparseable — callers then use their own
+// default cooldown, never a guessed provider instruction.
+export function parseRetryAfterMs(value, nowMs = Date.now(), maxMs = 86400000) {
+  if (value === null || value === undefined) return null;
+  const raw = String(value).trim();
+  if (!raw) return null;
+  const cap = Number.isFinite(maxMs) && maxMs > 0 ? maxMs : 86400000;
+  if (/^\d+$/.test(raw)) return Math.min(Number(raw) * 1000, cap);
+  const at = Date.parse(raw);
+  if (!Number.isFinite(at)) return null;
+  const now = Number.isFinite(nowMs) ? nowMs : Date.now();
+  return Math.min(Math.max(at - now, 0), cap);
+}
+
+// Freshness decision for an entry stamped { at } (epoch ms):
+// FRESH inside ttlMs, STALE_EMERGENCY inside staleMs (labelled,
+// emergency only), EXPIRED beyond, EMPTY when absent/malformed.
+export function ttlCacheDecision(entry, nowMs, { ttlMs = 0, staleMs = 0 } = {}) {
+  if (!entry || !Number.isFinite(entry.at)) return { state: "EMPTY", ageMs: null, serve: false };
+  const ageMs = (Number.isFinite(nowMs) ? nowMs : Date.now()) - entry.at;
+  if (ttlMs > 0 && ageMs <= ttlMs) return { state: "FRESH", ageMs, serve: true };
+  if (staleMs > 0 && ageMs <= staleMs) return { state: "STALE_EMERGENCY", ageMs, serve: true };
+  return { state: "EXPIRED", ageMs, serve: false };
+}
+
+// Bounded LRU-ish set: re-setting a key refreshes its position;
+// oldest entries evict first so a warm instance cannot grow a
+// cache without limit. Returns the evicted count.
+export function setBoundedCacheEntry(map, key, entry, maxEntries = 256) {
+  if (map.has(key)) map.delete(key);
+  map.set(key, entry);
+  const max = Number.isInteger(maxEntries) && maxEntries > 0 ? maxEntries : 256;
+  let evicted = 0;
+  while (map.size > max) { map.delete(map.keys().next().value); evicted++; }
+  return evicted;
+}
+
+// In-flight dedupe: concurrent callers with the same key share
+// one execution; later callers (after settle) run fresh. `joined`
+// tells a caller it shared another caller's work — e.g. so it can
+// clone a shared Response body before consuming it. Failures are
+// shared by joiners but never cached past settle.
+export function createInflightDedupe() {
+  const inflight = new Map();
+  return {
+    run(key, fn) {
+      const existing = inflight.get(key);
+      if (existing) return { promise: existing, joined: true };
+      const promise = (async () => fn())();
+      inflight.set(key, promise);
+      const done = () => { if (inflight.get(key) === promise) inflight.delete(key); };
+      promise.then(done, done);
+      return { promise, joined: false };
+    },
+    clear() { inflight.clear(); },
+    get size() { return inflight.size; },
+  };
+}

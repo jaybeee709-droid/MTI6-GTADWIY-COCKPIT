@@ -1,4 +1,5 @@
-import { envelope, isPlainObject, unknownKey, UPSTREAM_TIMEOUT_MS } from "./mti6-proxy-shared.mjs";
+import { envelope, isPlainObject, unknownKey, UPSTREAM_TIMEOUT_MS,
+  parseRetryAfterMs, ttlCacheDecision, setBoundedCacheEntry, createInflightDedupe } from "./mti6-proxy-shared.mjs";
 
 // MTI6 proxy — Sovereign Data Federation (2026-12-13).
 // Gateway cache + health + permission + super fallback over the
@@ -1641,16 +1642,12 @@ const cache = new Map(); // key -> { at, value, lane }
 const health = new Map(); // provider -> { state, latencyMs, at, detail }
 
 function recordHealth(provider, state, latencyMs, detail) {
-  health.set(provider, { state, latencyMs: num(latencyMs), at: new Date().toISOString(), detail });
+  setBoundedCacheEntry(health, provider,
+    { state, latencyMs: num(latencyMs), at: new Date().toISOString(), detail }, 128);
 }
 
 function cacheDecisionFor(categoryId, entry, now) {
-  const policy = cachePolicy(categoryId);
-  if (!entry) return { state: "EMPTY", ageMs: null, serve: false };
-  const ageMs = now - entry.at;
-  if (policy.ttlMs > 0 && ageMs <= policy.ttlMs) return { state: "FRESH", ageMs, serve: true };
-  if (policy.staleMs > 0 && ageMs <= policy.staleMs) return { state: "STALE_EMERGENCY", ageMs, serve: true };
-  return { state: "EXPIRED", ageMs, serve: false };
+  return ttlCacheDecision(entry, now, cachePolicy(categoryId));
 }
 
 function planRoute(category, disabled, role) {
@@ -1788,7 +1785,8 @@ async function timedFetch(url, headers, fetchImpl) {
     try { data = await res.json(); } catch { data = null; }
     let retryAfter = null;
     try { retryAfter = res.headers && res.headers.get ? res.headers.get("retry-after") : null; } catch { retryAfter = null; }
-    return { status: res.status, data, latencyMs: Date.now() - started, retryAfter };
+    return { status: res.status, data, latencyMs: Date.now() - started, retryAfter,
+      retryAfterMs: parseRetryAfterMs(retryAfter) };
   } catch {
     return { status: 0, data: null, latencyMs: Date.now() - started };
   } finally {
@@ -1801,7 +1799,7 @@ async function laneCoinGecko(symbols, key, fetchImpl) {
   const ids = symbols.map((s) => SYMBOLS[s].gecko).join(",");
   const r = await timedFetch("https://api.coingecko.com/api/v3/simple/price?ids=" + ids + "&vs_currencies=usd&include_24hr_change=true",
     { "x-cg-demo-api-key": key }, fetchImpl);
-  if (r.status === 429) return { provider: "CoinGecko", state: "RATE_LIMITED", prices: {}, latencyMs: r.latencyMs, retryAfter: r.retryAfter, detail: "Rate limit." };
+  if (r.status === 429) return { provider: "CoinGecko", state: "RATE_LIMITED", prices: {}, latencyMs: r.latencyMs, retryAfter: r.retryAfter, retryAfterMs: r.retryAfterMs, detail: "Rate limit." };
   if (r.status !== 200 || !isPlainObject(r.data)) return { provider: "CoinGecko", state: "UNREACHABLE", prices: {}, latencyMs: r.latencyMs, detail: "HTTP " + r.status + "." };
   const prices = {};
   for (const s of symbols) {
@@ -1815,7 +1813,7 @@ async function laneCoinMarketCap(symbols, key, fetchImpl) {
   if (!key) return { provider: "CoinMarketCap Basic", state: "NOT_CONNECTED", prices: {}, detail: "No CMC key configured (MTI6_CMC_API_KEY)." };
   const r = await timedFetch("https://pro-api.coinmarketcap.com/v1/cryptocurrency/quotes/latest?symbol=" + symbols.join(",") + "&convert=USD",
     { "X-CMC_PRO_API_KEY": key }, fetchImpl);
-  if (r.status === 429) return { provider: "CoinMarketCap Basic", state: "RATE_LIMITED", prices: {}, latencyMs: r.latencyMs, retryAfter: r.retryAfter, detail: "Rate/credit limit." };
+  if (r.status === 429) return { provider: "CoinMarketCap Basic", state: "RATE_LIMITED", prices: {}, latencyMs: r.latencyMs, retryAfter: r.retryAfter, retryAfterMs: r.retryAfterMs, detail: "Rate/credit limit." };
   const data = isPlainObject(r.data) && isPlainObject(r.data.data) ? r.data.data : null;
   if (r.status !== 200 || !data) return { provider: "CoinMarketCap Basic", state: "UNREACHABLE", prices: {}, latencyMs: r.latencyMs, detail: "HTTP " + r.status + "." };
   const prices = {};
@@ -1831,7 +1829,7 @@ async function laneDefiLlama(symbols, fetchImpl) {
   const keys = symbols.map((s) => "coingecko:" + SYMBOLS[s].gecko).join(",");
   const r = await timedFetch("https://coins.llama.fi/prices/current/" + keys, {}, fetchImpl);
   const coins = isPlainObject(r.data) && isPlainObject(r.data.coins) ? r.data.coins : null;
-  if (r.status === 429) return { provider: "DefiLlama Coins", state: "RATE_LIMITED", prices: {}, latencyMs: r.latencyMs, retryAfter: r.retryAfter, detail: "Rate limit." };
+  if (r.status === 429) return { provider: "DefiLlama Coins", state: "RATE_LIMITED", prices: {}, latencyMs: r.latencyMs, retryAfter: r.retryAfter, retryAfterMs: r.retryAfterMs, detail: "Rate limit." };
   if (r.status !== 200 || !coins) return { provider: "DefiLlama Coins", state: "UNREACHABLE", prices: {}, latencyMs: r.latencyMs, detail: "HTTP " + r.status + "." };
   const prices = {};
   for (const s of symbols) {
@@ -1850,7 +1848,7 @@ async function laneCoinPaprika(symbols, fetchImpl) {
     const r = await timedFetch("https://api.coinpaprika.com/v1/tickers/" + SYMBOLS[s].paprika, {}, fetchImpl);
     latencyMs = r.latencyMs;
     // 429 mid-loop: stop calling further symbols at once.
-    if (r.status === 429) return { provider: "CoinPaprika", state: "RATE_LIMITED", prices: {}, latencyMs, retryAfter: r.retryAfter, detail: "Rate limit." };
+    if (r.status === 429) return { provider: "CoinPaprika", state: "RATE_LIMITED", prices: {}, latencyMs, retryAfter: r.retryAfter, retryAfterMs: r.retryAfterMs, detail: "Rate limit." };
     const usd = isPlainObject(r.data) && isPlainObject(r.data.quotes) && isPlainObject(r.data.quotes.USD) ? r.data.quotes.USD : null;
     if (r.status === 200 && usd && num(usd.price) !== null) {
       prices[s] = { priceUsd: usd.price, change24hPct: num(usd.percent_change_24h) };
@@ -1888,6 +1886,21 @@ export async function handleSovereignPrices(payload, keys, fetchImpl) {
       note: "FRESH gateway cache inside TTL; lane named. Not a tradable quote.",
     }, null, 200);
   }
+  // Concurrent identical requests share one lane execution (one
+  // upstream burn, one 429 hard stop); joiners clone the Response
+  // so each caller owns its body. Disabled set + key presence are
+  // part of the identity — different routing never joins.
+  const dedupeKey = cacheKey + "|disabled=" + [...disabled].sort().join(",")
+    + "|keys=" + (keys && keys.coingecko ? "cg" : "-") + (keys && keys.coinmarketcap ? "cmc" : "-");
+  const { promise, joined } = pricesInflight.run(dedupeKey, () =>
+    executeSovereignPrices({ wanted, cacheKey, cached, decision, disabled, keys, fetchImpl }));
+  const res = await promise;
+  return joined && typeof res.clone === "function" ? res.clone() : res;
+}
+
+const pricesInflight = createInflightDedupe();
+
+async function executeSovereignPrices({ wanted, cacheKey, cached, decision, disabled, keys, fetchImpl }) {
   const lanes = [
     () => laneCoinGecko(wanted, keys && keys.coingecko, fetchImpl),
     () => laneCoinMarketCap(wanted, keys && keys.coinmarketcap, fetchImpl),
@@ -1910,19 +1923,24 @@ export async function handleSovereignPrices(payload, keys, fetchImpl) {
       if (decision.state === "STALE_EMERGENCY" && cached) {
         return envelope(true, "sovereign", {
           prices: cached.value, lane: cached.lane, cache: decision, attempts,
-          rateLimited: { provider: result.provider, hardStop: true },
+          rateLimited: { provider: result.provider, hardStop: true,
+            ...(result.retryAfterMs != null ? { retryAfterMs: result.retryAfterMs } : {}) },
           note: result.provider + " 429 hard stop; no later lane called. Labelled STALE emergency cache served with its age. Never presented as live.",
         }, null, 200);
       }
       const err = { code: "RATE_LIMITED",
         message: result.provider + " rate limit reached (429) — hard stop, no fallback rotation in this request. UNKNOWN, never zero.",
         attempts, hardStop: true };
-      if (result.retryAfter) err.retryAfter = result.retryAfter;
+      // Normalise delta-seconds and HTTP-date alike to seconds.
+      if (result.retryAfterMs != null) {
+        err.retryAfter = String(Math.ceil(result.retryAfterMs / 1000));
+        err.retryAfterMs = result.retryAfterMs;
+      } else if (result.retryAfter) err.retryAfter = result.retryAfter;
       return envelope(false, "sovereign", null, err, 429);
     }
     if (Object.keys(result.prices).length > 0) {
       const missing = wanted.filter((s) => !result.prices[s]);
-      cache.set(cacheKey, { at: Date.now(), value: result.prices, lane: result.provider });
+      setBoundedCacheEntry(cache, cacheKey, { at: Date.now(), value: result.prices, lane: result.provider }, 128);
       return envelope(true, "sovereign", {
         prices: result.prices, missing, lane: result.provider,
         cache: { state: "MISS_SERVED_LIVE", ageMs: 0, serve: true }, attempts,
@@ -1944,4 +1962,4 @@ export async function handleSovereignPrices(payload, keys, fetchImpl) {
 }
 
 /* Test-only reset so mocked suites start from EMPTY/UNMEASURED. */
-export function __resetSovereignState() { cache.clear(); health.clear(); }
+export function __resetSovereignState() { cache.clear(); health.clear(); pricesInflight.clear(); }

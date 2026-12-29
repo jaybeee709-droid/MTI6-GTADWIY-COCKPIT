@@ -4,6 +4,7 @@ import {
   runServerBotTick, readServerBotStatus,
   handleBotsTick, handleBotsServerStatus, handleBotsServerRuns,
   TRIBE_PRINCIPALS, MIN_TICK_INTERVAL_MS, API_DISCOVERY_CATALOG,
+  TICK_LOCK_KEY, TICK_BUDGET_LABEL, TICK_UPSTREAM_CALL_CAP,
   practiceEvidenceSummary, summarizePracticeHistory,
 } from '../netlify/functions/mti6-bot-runtime-core.mjs';
 
@@ -14,15 +15,29 @@ function check(name, cond) {
 
 function memStore() {
   const m = new Map();
+  const etags = new Map();
+  let seq = 0;
+  const put = (k, v) => { m.set(k, structuredClone(v)); etags.set(k, 'etag-' + (++seq)); };
   return {
     async getJSON(k) { return m.has(k) ? structuredClone(m.get(k)) : null; },
-    async setJSON(k, v) { m.set(k, structuredClone(v)); },
+    async setJSON(k, v) { put(k, v); },
+    // Conditional-write primitives mirroring the Blobs adapter.
+    async getJSONWithEtag(k) {
+      return m.has(k) ? { value: structuredClone(m.get(k)), etag: etags.get(k) } : null;
+    },
+    async setJSONIfAbsent(k, v) { if (m.has(k)) return false; put(k, v); return true; },
+    async setJSONIfMatch(k, v, etag) {
+      if (!m.has(k) || etags.get(k) !== etag) return false; put(k, v); return true;
+    },
+    async delete(k) { m.delete(k); etags.delete(k); },
     _map: m,
   };
 }
 
 let quoteOut = '57838594';
+let upstreamFetchCount = 0;
 const fetchImpl = async (url) => {
+  upstreamFetchCount += 1;
   const u = String(url);
   if (u.includes('api.jup.ag')) {
     return Response.json({ outAmount: quoteOut, inAmount: '1000000000', otherAmountThreshold: '57549401', slippageBps: 50, router: 'metis', mode: 'ultra', routePlan: [{}] });
@@ -189,6 +204,72 @@ check('empty history per-principal zeros are measured counts, quote UNKNOWN',
   summarizePracticeHistory([]).byPrincipal.every((x) => x.tasks === 0 && x.lastTickIndex === null)
   && summarizePracticeHistory([]).lessonCandidateSummary.length === 0
   && summarizePracticeHistory([]).kindCoverage.recorded.length === 0);
+
+
+/* tick lock + cooldown + upstream budget label */
+check('budget label is gateway botsTick label', TICK_BUDGET_LABEL === 'botsTick' && TICK_UPSTREAM_CALL_CAP === 24);
+check('tick1 upstream calls counted against budget label, by host, within cap',
+  r1.run.upstreamBudget.label === 'botsTick'
+  && r1.run.upstreamBudget.upstreamCalls > 0
+  && r1.run.upstreamBudget.upstreamCalls <= TICK_UPSTREAM_CALL_CAP
+  && Object.values(r1.run.upstreamBudget.byHost).reduce((a, b) => a + b, 0) === r1.run.upstreamBudget.upstreamCalls
+  && r1.upstreamCalls === r1.run.upstreamBudget.upstreamCalls);
+check('durable cumulative budget total = tick1 + tick2 counted calls',
+  store._map.get('runtime').state.budget.label === 'botsTick'
+  && store._map.get('runtime').state.budget.upstreamCallsTotal
+     === r1.run.upstreamBudget.upstreamCalls + r2.run.upstreamBudget.upstreamCalls
+  && store._map.get('runtime').state.budget.lastTickUpstreamCalls === r2.run.upstreamBudget.upstreamCalls);
+check('status exposes counted budget total',
+  status2.upstreamBudget.label === 'botsTick'
+  && status2.upstreamBudget.upstreamCallsTotal === store._map.get('runtime').state.budget.upstreamCallsTotal);
+check('lock released after clean tick', !store._map.has(TICK_LOCK_KEY));
+check('too-soon tick burned zero upstream calls',
+  rSoon.upstreamCalls === 0 && rSoon.budgetLabel === 'botsTick');
+
+{
+  // Concurrent ticks: exactly one runs, the other is LOCKED and
+  // burns nothing; total upstream = one tick's counted calls.
+  const concStore = memStore();
+  const before = upstreamFetchCount;
+  const [a, b] = await Promise.all([
+    runServerBotTick({ store: concStore, trigger: 'app', deployContext: 'test', deps: deps(t0) }),
+    runServerBotTick({ store: concStore, trigger: 'manual', deployContext: 'test', deps: deps(t0) }),
+  ]);
+  const ran = [a, b].filter((r) => r.ran);
+  const refused = [a, b].filter((r) => !r.ran);
+  check('concurrent ticks: exactly one ran, other LOCKED, zero burn',
+    ran.length === 1 && refused.length === 1
+    && refused[0].reason === 'LOCKED' && refused[0].upstreamCalls === 0
+    && upstreamFetchCount - before === ran[0].run.upstreamBudget.upstreamCalls
+    && concStore._map.get('runtime').state.tickCount === 1);
+}
+{
+  // Unexpired durable lock held by another instance: LOCKED.
+  const heldStore = memStore();
+  await heldStore.setJSON(TICK_LOCK_KEY, { ownerId: 'other-instance', trigger: 'app', acquiredAt: t0, expiresAt: t0 + MIN_TICK_INTERVAL_MS, budgetLabel: 'botsTick' });
+  const before = upstreamFetchCount;
+  const held = await runServerBotTick({ store: heldStore, trigger: 'app', deployContext: 'test', deps: deps(t0 + 1000) });
+  check('unexpired lock held elsewhere: LOCKED, zero upstream, lock untouched',
+    held.ran === false && held.reason === 'LOCKED' && held.upstreamCalls === 0
+    && upstreamFetchCount === before
+    && heldStore._map.get(TICK_LOCK_KEY).ownerId === 'other-instance');
+  // Expired lock: atomic CAS takeover, tick runs.
+  const took = await runServerBotTick({ store: heldStore, trigger: 'app', deployContext: 'test', deps: deps(t0 + MIN_TICK_INTERVAL_MS + 1000) });
+  check('expired lock taken over, tick ran and released lock',
+    took.ran === true && took.run.tickIndex === 1 && !heldStore._map.has(TICK_LOCK_KEY));
+}
+{
+  // Plain getJSON/setJSON store (no conditional primitives):
+  // claim-then-verify fallback still ticks and frees the lock.
+  const m = new Map();
+  const plain = {
+    async getJSON(k) { return m.has(k) ? structuredClone(m.get(k)) : null; },
+    async setJSON(k, v) { m.set(k, structuredClone(v)); },
+  };
+  const r = await runServerBotTick({ store: plain, trigger: 'manual', deployContext: 'test', deps: deps(t0) });
+  check('plain-store fallback tick runs, lock tombstoned expired',
+    r.ran === true && m.get(TICK_LOCK_KEY).expiresAt === 0);
+}
 
 console.log(`server-bot-runtime: ${passed}/${passed + failed} checks passed`);
 if (failed > 0) process.exit(1);

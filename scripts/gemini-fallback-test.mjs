@@ -1,7 +1,7 @@
 // Gemini fallback harness: bounded 503 retry/backoff, lite-model
 // fallback, honest model/attempt reporting, whole-leg budget.
 // Fake fetch/clock/sleep only — no network, no key, no quota.
-import { callGemini, handleStarChat, GEMINI_MODELS, GEMINI_MAX_ATTEMPTS, GEMINI_BUDGET_MS } from '../netlify/functions/mti6-proxy-star.mjs';
+import { callGemini, handleStarChat, GEMINI_MODELS, GEMINI_MAX_ATTEMPTS, GEMINI_BUDGET_MS, STAR_MAX_TOKENS } from '../netlify/functions/mti6-proxy-star.mjs';
 
 let passed = 0, failed = 0;
 const check = (name, cond) => { if (cond) { passed++; console.log('PASS', name); } else { failed++; console.log('FAIL', name); } };
@@ -12,7 +12,9 @@ const errRes = (status) => ({ ok: false, status, json: async () => ({ error: { c
 // Scripted fetch: pops responses, records requested models.
 function scripted(responses) {
   const models = [];
-  const fetchImpl = async (url) => {
+  const bodies = [];
+  const fetchImpl = async (url, init) => {
+    bodies.push(init && init.body ? JSON.parse(init.body) : null);
     const m = /\/models\/([^:]+):generateContent/.exec(url);
     models.push(m ? m[1] : 'UNKNOWN');
     if (!responses.length) throw new Error('unscripted fetch');
@@ -20,7 +22,7 @@ function scripted(responses) {
     if (r instanceof Error) throw r;
     return r;
   };
-  return { fetchImpl, models };
+  return { fetchImpl, models, bodies };
 }
 function fakeClock() {
   let t = 0; const sleeps = [];
@@ -117,6 +119,91 @@ check('leg budget bounded', GEMINI_BUDGET_MS > 0 && GEMINI_BUDGET_MS <= 20000);
       res.status === 429 && body.ok === false
       && body.error.code === 'RATE_LIMITED' && body.error.provider === 'openrouter'
       && body.error.retryAfter === '60' && urls.length === 1);
+  } finally { globalThis.fetch = realFetch; }
+}
+
+
+// 10 max_tokens cap on EVERY provider leg (one shared cap)
+check('STAR_MAX_TOKENS bounded', STAR_MAX_TOKENS === 1024);
+{
+  const bodies = [];
+  const realFetch = globalThis.fetch;
+  // OpenRouter success: cap in body
+  globalThis.fetch = async (url, init) => { bodies.push(JSON.parse(init.body));
+    return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: 'hi' } }], model: 'm' }) }; };
+  try {
+    const res = await handleStarChat({ messages: msgs },
+      { openrouter: 'k1', anthropic: 'k2', gemini: 'k3' },
+      { baseUrl: 'https://openrouter.example/v1', model: 'm' });
+    check('openrouter leg sends max_tokens cap', res.status === 200 && bodies[0].max_tokens === STAR_MAX_TOKENS);
+  } finally { globalThis.fetch = realFetch; }
+}
+{
+  const bodies = [];
+  const realFetch = globalThis.fetch;
+  // OpenRouter 500 rotates; Anthropic answers with cap in body
+  globalThis.fetch = async (url, init) => { bodies.push(JSON.parse(init.body));
+    if (String(url).includes('anthropic')) {
+      return { ok: true, status: 200, json: async () => ({ content: [{ type: 'text', text: 'hi' }], model: 'claude' }) };
+    }
+    return errRes(500); };
+  try {
+    const res = await handleStarChat({ messages: msgs },
+      { openrouter: 'k1', anthropic: 'k2', gemini: 'k3' },
+      { baseUrl: 'https://openrouter.example/v1', model: 'm' });
+    const body = await res.json();
+    check('anthropic leg sends max_tokens cap', body.data.provider === 'anthropic' && bodies[1].max_tokens === STAR_MAX_TOKENS);
+  } finally { globalThis.fetch = realFetch; }
+}
+{
+  const { fetchImpl, bodies } = scripted([okRes('GEMINI OK')]);
+  const c = fakeClock();
+  const r = await callGemini('test-key', msgs, { fetchImpl, ...c });
+  check('gemini leg sends maxOutputTokens cap', r.ok && bodies[0].generationConfig.maxOutputTokens === STAR_MAX_TOKENS);
+}
+
+// 11 402 HARD STOP: Gemini leg never rotates to fallback model
+{
+  const { fetchImpl, models } = scripted([errRes(402), okRes('GEMINI OK', 'gemini-3.5-flash-lite')]);
+  const c = fakeClock();
+  const r = await callGemini('test-key', msgs, { fetchImpl, ...c });
+  check('gemini 402 hard stops: 1 attempt, fallback model never called',
+    !r.ok && r.status === 402 && r.attempts === 1 && c.sleeps.length === 0
+    && models.join(',') === 'gemini-3.8-flash');
+}
+
+// 12 chain 402 hard stop: OpenRouter 402 never rotates
+{
+  const urls = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => { urls.push(String(url)); return errRes(402); };
+  try {
+    const res = await handleStarChat({ messages: msgs },
+      { openrouter: 'k1', anthropic: 'k2', gemini: 'k3' },
+      { baseUrl: 'https://openrouter.example/v1', model: 'm' });
+    const body = await res.json();
+    check('star chain 402 hard stop PAYMENT_REQUIRED, one upstream call',
+      res.status === 402 && body.ok === false
+      && body.error.code === 'PAYMENT_REQUIRED' && body.error.provider === 'openrouter'
+      && body.error.upstreamStatus === 402 && urls.length === 1);
+  } finally { globalThis.fetch = realFetch; }
+}
+
+// 13 chain 402 hard stop at Anthropic: Gemini never called
+{
+  const urls = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => { urls.push(String(url));
+    return String(url).includes('anthropic') ? errRes(402) : errRes(500); };
+  try {
+    const res = await handleStarChat({ messages: msgs },
+      { openrouter: 'k1', anthropic: 'k2', gemini: 'k3' },
+      { baseUrl: 'https://openrouter.example/v1', model: 'm' });
+    const body = await res.json();
+    check('anthropic 402 hard stop, gemini never called',
+      res.status === 402 && body.error.code === 'PAYMENT_REQUIRED'
+      && body.error.provider === 'anthropic' && urls.length === 2
+      && !urls.some((u) => u.includes('generativelanguage')));
   } finally { globalThis.fetch = realFetch; }
 }
 

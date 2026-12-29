@@ -32,6 +32,39 @@ export const MIN_TICK_INTERVAL_MS = 5 * 60 * 1000;
 export const HISTORY_CAP = 48;
 export const SCHEDULE_CRON = "*/15 * * * *";
 
+/* Tick lock + cooldown + upstream budget accounting.
+ * - LOCK: one tick at a time, across instances. The durable
+ *   lock record ("tick-lock") is claimed atomically when the
+ *   store offers conditional writes (Netlify Blobs onlyIfNew /
+ *   onlyIfMatch via mti6-bot-runtime-store.mjs); plain
+ *   getJSON/setJSON stores fall back to claim-then-verify. An
+ *   in-process flag additionally serializes ticks inside one
+ *   warm instance before any await. Without this, two
+ *   concurrent bots.tick calls both read the same prevState,
+ *   both run all 12 tasks, collide on tickIndex, and double
+ *   the upstream burn.
+ * - COOLDOWN: MIN_TICK_INTERVAL_MS from the last tick START,
+ *   checked before acquiring the lock and again under it (a
+ *   tick may have completed between the first read and the
+ *   claim). A tick that fails before persisting keeps its lock
+ *   until expiry, so a crash cannot be retried into an
+ *   immediate second upstream burn.
+ * - BUDGET LABEL: every attempted upstream fetch inside a tick
+ *   (research runners, Jupiter quote, keyless discovery probes;
+ *   cache hits and queued free-key candidates attempt nothing
+ *   and count 0) is counted against the gateway budget label
+ *   "botsTick" — the same label ACTION_PROVIDER maps bots.tick
+ *   to — with a hard per-tick cap and a durable cumulative
+ *   total in the runtime state. The gateway guard meters the
+ *   bots.tick call itself once; this is the measured internal
+ *   count it cannot see. */
+export const TICK_LOCK_KEY = "tick-lock";
+export const TICK_LOCK_TTL_MS = MIN_TICK_INTERVAL_MS;
+export const TICK_BUDGET_LABEL = "botsTick";
+// Structural maximum is 12 research runners + 12 discovery
+// probes; the cap makes that a hard bound, not an assumption.
+export const TICK_UPSTREAM_CALL_CAP = 24;
+
 const SOL_MINT = "So11111111111111111111111111111111111111112";
 const USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
 
@@ -506,34 +539,165 @@ export function summarizePracticeHistory(history) {
   };
 }
 
-/* One server tick. store: { getJSON(key), setJSON(key, value) }.
+let tickInFlight = false; // in-process lock, set before any await
+
+function lockOwnerId(deps) {
+  if (typeof deps.lockOwnerId === "string" && deps.lockOwnerId.length > 0) return deps.lockOwnerId;
+  try { return globalThis.crypto.randomUUID(); }
+  catch { return `tick-${Date.now()}-${Math.random().toString(36).slice(2)}`; }
+}
+function lockUnexpired(lock, now) {
+  return Boolean(lock && typeof lock.expiresAt === "number" && lock.expiresAt > now);
+}
+
+/* Claim the durable tick lock. Returns { acquired, lock } where
+ * lock is the current holder's record when not acquired. */
+async function acquireTickLock(store, { ownerId, trigger, now }) {
+  const mine = {
+    ownerId, trigger,
+    acquiredAt: now, expiresAt: now + TICK_LOCK_TTL_MS,
+    budgetLabel: TICK_BUDGET_LABEL,
+  };
+  if (typeof store.setJSONIfAbsent === "function") {
+    if (await store.setJSONIfAbsent(TICK_LOCK_KEY, mine)) return { acquired: true, lock: mine };
+    // Key exists: take over only an EXPIRED lock, atomically by
+    // etag compare-and-swap. Without CAS an expired lock stays
+    // held rather than risking deleting a fresh holder's lock.
+    if (typeof store.getJSONWithEtag === "function" && typeof store.setJSONIfMatch === "function") {
+      const entry = await store.getJSONWithEtag(TICK_LOCK_KEY);
+      if (entry && entry.etag && !lockUnexpired(entry.value, now)) {
+        if (await store.setJSONIfMatch(TICK_LOCK_KEY, mine, entry.etag)) {
+          return { acquired: true, lock: mine };
+        }
+      }
+      return { acquired: false, lock: entry?.value ?? null };
+    }
+    return { acquired: false, lock: await store.getJSON(TICK_LOCK_KEY) };
+  }
+  // Plain-store fallback (tests / legacy adapters): refuse an
+  // unexpired holder, else claim-then-verify ownership.
+  const existing = await store.getJSON(TICK_LOCK_KEY);
+  if (lockUnexpired(existing, now) && existing.ownerId !== ownerId) {
+    return { acquired: false, lock: existing };
+  }
+  await store.setJSON(TICK_LOCK_KEY, mine);
+  const verify = await store.getJSON(TICK_LOCK_KEY);
+  if (verify && verify.ownerId === ownerId) return { acquired: true, lock: mine };
+  return { acquired: false, lock: verify ?? null };
+}
+
+async function releaseTickLock(store, ownerId) {
+  try {
+    const current = await store.getJSON(TICK_LOCK_KEY);
+    if (!current || current.ownerId !== ownerId) return; // not ours anymore
+    if (typeof store.delete === "function") await store.delete(TICK_LOCK_KEY);
+    else await store.setJSON(TICK_LOCK_KEY, { ownerId, releasedAt: Date.now(), expiresAt: 0 });
+  } catch { /* lock expires on its own; release is best-effort */ }
+}
+
+/* Counting fetch: every ATTEMPTED upstream call is charged to
+ * the tick budget label before it is made (a failed attempt
+ * still burned provider budget), labelled by host. Past the
+ * per-tick cap the call is refused locally and the task records
+ * NO_DATA — nothing is silently fetched off-budget. */
+function countingFetch(deps, budget) {
+  const inner = deps.fetchImpl ?? globalThis.fetch;
+  return async (url, init) => {
+    if (budget.upstreamCalls >= TICK_UPSTREAM_CALL_CAP) {
+      budget.capRefusals += 1;
+      throw new Error(`tick upstream call cap (${TICK_UPSTREAM_CALL_CAP}) reached for budget label ${TICK_BUDGET_LABEL}`);
+    }
+    budget.upstreamCalls += 1;
+    let host = "UNKNOWN";
+    try { host = new URL(String(url)).hostname; } catch { /* keep UNKNOWN */ }
+    budget.byHost[host] = (budget.byHost[host] ?? 0) + 1;
+    return inner(url, init);
+  };
+}
+
+/* One server tick. store: { getJSON(key), setJSON(key, value) }
+ * plus optional conditional-write primitives for the atomic
+ * lock claim (see mti6-bot-runtime-store.mjs).
  * deps: { fetchImpl, coingeckoKey, now, sleep } for tests. */
-export async function runServerBotTick({ store, trigger, deployContext, deps = {} }) {
-  const now = deps.now ?? Date.now();
-  const prevRecord = await readRuntimeRecord(store);
-  const prevState = prevRecord?.state ?? null;
-  if (prevState && typeof prevState.lastRunAt === "number" && now - prevState.lastRunAt < MIN_TICK_INTERVAL_MS) {
+export async function runServerBotTick(args) {
+  // In-process lock first, synchronously: a second tick in the
+  // same warm instance is refused before any store read or
+  // upstream call. Cross-instance exclusion is the durable lock.
+  if (tickInFlight) {
     return {
-      ran: false,
-      reason: "TOO_SOON",
-      lastRunAt: new Date(prevState.lastRunAt).toISOString(),
-      nextAllowedAt: new Date(prevState.lastRunAt + MIN_TICK_INTERVAL_MS).toISOString(),
-      tickCount: prevState.tickCount ?? 0,
+      ran: false, reason: "LOCKED",
+      budgetLabel: TICK_BUDGET_LABEL, upstreamCalls: 0,
+      note: "A server bot tick is already running in this instance; no upstream calls were made.",
     };
   }
+  tickInFlight = true;
+  try {
+    return await runTickUnderLock(args);
+  } finally {
+    tickInFlight = false;
+  }
+}
+
+function tooSoon(prevState) {
+  return {
+    ran: false,
+    reason: "TOO_SOON",
+    lastRunAt: new Date(prevState.lastRunAt).toISOString(),
+    nextAllowedAt: new Date(prevState.lastRunAt + MIN_TICK_INTERVAL_MS).toISOString(),
+    tickCount: prevState.tickCount ?? 0,
+    budgetLabel: TICK_BUDGET_LABEL, upstreamCalls: 0,
+  };
+}
+function inCooldown(state, now) {
+  return Boolean(state && typeof state.lastRunAt === "number"
+    && now - state.lastRunAt < MIN_TICK_INTERVAL_MS);
+}
+
+async function runTickUnderLock({ store, trigger, deployContext, deps = {} }) {
+  const now = deps.now ?? Date.now();
+  let prevRecord = await readRuntimeRecord(store);
+  let prevState = prevRecord?.state ?? null;
+  if (inCooldown(prevState, now)) return tooSoon(prevState);
+  const ownerId = lockOwnerId(deps);
+  const claim = await acquireTickLock(store, { ownerId, trigger, now });
+  if (!claim.acquired) {
+    return {
+      ran: false, reason: "LOCKED",
+      lockExpiresAt: claim.lock && typeof claim.lock.expiresAt === "number"
+        ? new Date(claim.lock.expiresAt).toISOString() : null,
+      tickCount: prevState?.tickCount ?? 0,
+      budgetLabel: TICK_BUDGET_LABEL, upstreamCalls: 0,
+      note: "Another server bot tick holds the tick lock; no upstream calls were made.",
+    };
+  }
+  // Release only on a clean exit (persisted tick, or cooldown
+  // found under the lock with nothing burned). A failed tick
+  // keeps the lock until expiry as its cooldown tombstone.
+  let releaseOnExit = false;
+  try {
+  // Re-read under the lock: a tick may have completed between
+  // the first read and the claim.
+  prevRecord = await readRuntimeRecord(store);
+  prevState = prevRecord?.state ?? null;
+  if (inCooldown(prevState, now)) {
+    releaseOnExit = true;
+    return tooSoon(prevState);
+  }
+  const budget = { label: TICK_BUDGET_LABEL, upstreamCalls: 0, cap: TICK_UPSTREAM_CALL_CAP, capRefusals: 0, byHost: {} };
+  const tickDeps = { ...deps, fetchImpl: countingFetch(deps, budget) };
   const tickIndex = (prevState?.tickCount ?? 0) + 1;
   const startedAt = new Date(now).toISOString();
   const tasks = await Promise.all(TRIBE_PRINCIPALS.map(async (principal, i) => {
     const { kind, label } = TASK_KINDS[(i + tickIndex) % TASK_KINDS.length];
     let outcome;
     try {
-      outcome = await RUNNERS[kind](deps);
+      outcome = await RUNNERS[kind](tickDeps);
     } catch {
       outcome = { state: "NO_DATA", evidence: "Task failed server-side this tick; nothing invented." };
     }
     const candidate = API_DISCOVERY_CATALOG[(i % 3) * 12 + ((Math.floor(i / 3) + (tickIndex - 1) * 4) % 12)]; // 4/domain/tick, full 36 over 3 ticks
     let apiDiscovery;
-    try { apiDiscovery = await apiDiscoveryTask(deps, candidate); }
+    try { apiDiscovery = await apiDiscoveryTask(tickDeps, candidate); }
     catch { apiDiscovery = { candidateId: candidate.id, domain: candidate.domain, provider: candidate.provider, costClass: candidate.costClass, supervisor: "STAR", state: "NO_DATA", acquisitionState: "KEYLESS_PROBE_FAILED", evidence: "API discovery task failed server-side; nothing invented.", execution: "DISABLED" }; }
     const harvester = harvesterAssignmentFor(principal, tickIndex);
     const task = {
@@ -599,6 +763,11 @@ export async function runServerBotTick({ store, trigger, deployContext, deps = {
       execution: "DISABLED",
     },
     practiceEvidenceSummary: practiceEvidenceSummary(tasks, prevState?.lastQuoteUsdc ?? null),
+    upstreamBudget: {
+      ...budget,
+      note: "Every attempted upstream fetch in this tick counted against the botsTick budget label (by host); cache hits and queued free-key candidates attempt nothing and count 0. Hard per-tick cap enforced before the call.",
+      execution: "DISABLED",
+    },
     workers,
     startedAt,
     finishedAt,
@@ -614,11 +783,27 @@ export async function runServerBotTick({ store, trigger, deployContext, deps = {
       lastRunAt: now,
       lastTrigger: trigger,
       lastQuoteUsdc: quoteTask?.quoteUsdc ?? prevState?.lastQuoteUsdc ?? null,
+      budget: {
+        label: TICK_BUDGET_LABEL,
+        lastTickUpstreamCalls: budget.upstreamCalls,
+        // Cumulative counted upstream calls under the label.
+        // Legacy state without a total starts from this tick's
+        // measured count — earlier uncounted calls stay UNKNOWN,
+        // never backfilled as zero-history.
+        upstreamCallsTotal: (typeof prevState?.budget?.upstreamCallsTotal === "number"
+          ? prevState.budget.upstreamCallsTotal : 0) + budget.upstreamCalls,
+        upstreamCallsTotalSince: typeof prevState?.budget?.upstreamCallsTotalSince === "string"
+          ? prevState.budget.upstreamCallsTotalSince : startedAt,
+      },
     },
     latest: run,
     history: nextHistory,
   });
-  return { ran: true, run };
+  releaseOnExit = true;
+  return { ran: true, run, budgetLabel: TICK_BUDGET_LABEL, upstreamCalls: budget.upstreamCalls };
+  } finally {
+    if (releaseOnExit) await releaseTickLock(store, ownerId);
+  }
 }
 
 export async function readServerBotStatus({ store, now = Date.now() }) {
@@ -634,6 +819,7 @@ export async function readServerBotStatus({ store, now = Date.now() }) {
       tickCount: 0,
       enabledBots: ENABLED_BOTS,
       practiceEvidence: summarizePracticeHistory([]),
+      upstreamBudget: { label: TICK_BUDGET_LABEL, upstreamCallsTotal: null, lastTickUpstreamCalls: null, cap: TICK_UPSTREAM_CALL_CAP },
       lastRunAt: null,
       latest: null,
       execution: "DISABLED",
@@ -651,6 +837,14 @@ export async function readServerBotStatus({ store, now = Date.now() }) {
     lastRunAt: new Date(state.lastRunAt).toISOString(),
     lastTrigger: state.lastTrigger ?? "UNKNOWN",
     nextAllowedAt: new Date(state.lastRunAt + MIN_TICK_INTERVAL_MS).toISOString(),
+    // null = UNKNOWN for records predating budget counting.
+    upstreamBudget: {
+      label: TICK_BUDGET_LABEL,
+      upstreamCallsTotal: typeof state.budget?.upstreamCallsTotal === "number" ? state.budget.upstreamCallsTotal : null,
+      upstreamCallsTotalSince: state.budget?.upstreamCallsTotalSince ?? null,
+      lastTickUpstreamCalls: typeof state.budget?.lastTickUpstreamCalls === "number" ? state.budget.lastTickUpstreamCalls : null,
+      cap: TICK_UPSTREAM_CALL_CAP,
+    },
     latest,
     execution: "DISABLED",
   };

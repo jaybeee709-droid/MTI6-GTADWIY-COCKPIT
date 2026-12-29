@@ -48,6 +48,10 @@ export default async () => {
     ran: result.ran,
     tickIndex: result.run?.tickIndex ?? null,
     reason: result.reason ?? null,
+    // Upstream calls counted against the botsTick budget label
+    // (0 when the tick was LOCKED / TOO_SOON and burned nothing).
+    budgetLabel: result.budgetLabel ?? null,
+    upstreamCalls: result.upstreamCalls ?? null,
   }));
 };
 

@@ -23,7 +23,11 @@ import { envelope, isPlainObject, unknownKey } from "./mti6-proxy-shared.mjs";
 const ANTHROPIC_BASE_URL = "https://api.anthropic.com/v1";
 const ANTHROPIC_VERSION = "2026-10-21";
 const ANTHROPIC_MODEL = "claude-sonnet-5-5";
-const ANTHROPIC_MAX_TOKENS = 1024;
+// One output cap for EVERY STAR provider leg (OpenRouter
+// max_tokens, Anthropic max_tokens, Gemini maxOutputTokens) so
+// no leg can bill an unbounded completion if the chain rotates.
+export const STAR_MAX_TOKENS = 1024;
+const ANTHROPIC_MAX_TOKENS = STAR_MAX_TOKENS;
 const GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta";
 const GEMINI_MODEL = "gemini-3.8-flash";
 // 2026-12-11 AI Studio check: free-tier quota was NOT exhausted
@@ -34,7 +38,7 @@ const GEMINI_MODEL = "gemini-3.8-flash";
 // change is involved; every attempt is counted and reported.
 const GEMINI_FALLBACK_MODEL = "gemini-3.5-flash-lite";
 export const GEMINI_MODELS = [GEMINI_MODEL, GEMINI_FALLBACK_MODEL];
-const GEMINI_MAX_OUTPUT_TOKENS = 1024;
+const GEMINI_MAX_OUTPUT_TOKENS = STAR_MAX_TOKENS;
 // Bounded Gemini leg: per-attempt timeout, whole-leg deadline
 // (backoff included), and a hard attempt cap per model. Only
 // 503 (capacity) is retried on the same model; any other
@@ -123,7 +127,7 @@ async function callStar(config, messages) {
         Authorization: "Bearer " + config.apiKey,
         "X-Title": "MTI6 STAR"
       },
-      body: JSON.stringify({ model: config.model, messages })
+      body: JSON.stringify({ model: config.model, messages, max_tokens: STAR_MAX_TOKENS })
     });
   } catch {
     return { ok: false, status: null };
@@ -329,8 +333,13 @@ export async function callGemini(apiKey, messages, opts = {}) {
       if (result.ok) return { ...result, attempts, modelFallback: m > 0 };
       lastStatus = result.status;
       // 429 HARD STOP (Lane A 2026-12-26): no same-model retry and
-      // no fallback-model rotation after a rate limit.
-      if (result.status === 429) return { ok: false, status: 429, attempts, retryAfter: result.retryAfter ?? null };
+      // no fallback-model rotation after a rate limit. 402 is the
+      // same hard stop: payment required must not rotate to the
+      // fallback model (or, in the chain, another provider) and
+      // quietly spend elsewhere / mask a billing failure.
+      if (result.status === 429 || result.status === 402) {
+        return { ok: false, status: result.status, attempts, retryAfter: result.retryAfter ?? null };
+      }
       const retryable = result.status === 503 && attempt < GEMINI_MAX_ATTEMPTS[m] - 1;
       if (!retryable) break;
       const backoff = GEMINI_BACKOFF_MS[Math.min(attempt, GEMINI_BACKOFF_MS.length - 1)];
@@ -347,9 +356,12 @@ export async function callGemini(apiKey, messages, opts = {}) {
 // the best conversational model for STAR — then Gemini
 // (GEMINI_API_KEY) as the second fallback. A provider failure
 // (network, 401, 5xx, invalid response) falls through to
-// the next configured provider — EXCEPT 429: a rate limit is a
-// HARD STOP for the whole chain (Lane A 2026-12-26), returned
-// as RATE_LIMITED with no rotation to the next provider/model;
+// the next configured provider — EXCEPT 429 and 402: a rate
+// limit (Lane A 2026-12-26) and payment-required are HARD
+// STOPs for the whole chain, returned as RATE_LIMITED /
+// PAYMENT_REQUIRED with no rotation to the next provider/model
+// (rotating on 402 would spend on another account and mask the
+// billing failure);
 // a provider with no key is
 // skipped, not attempted. If every configured provider fails,
 // the honest UPSTREAM_ERROR (upstream status only, no body) is
@@ -367,6 +379,19 @@ function rateLimitedStop(provider, result) {
   return starFail("RATE_LIMITED",
     "STAR provider " + provider + " rate limit reached (429) — hard stop, no fallback rotation in this request. Retry later.",
     429, extra);
+}
+function paymentRequiredStop(provider, result) {
+  const extra = { upstreamStatus: 402, provider };
+  if (result && result.retryAfter) extra.retryAfter = result.retryAfter;
+  return starFail("PAYMENT_REQUIRED",
+    "STAR provider " + provider + " payment required (402) — hard stop, no fallback rotation in this request. Check that provider's billing/credits.",
+    402, extra);
+}
+// 429/402 hard-stop envelope for a provider leg, or null to rotate.
+function hardStop(provider, result) {
+  if (result.status === 429) return rateLimitedStop(provider, result);
+  if (result.status === 402) return paymentRequiredStop(provider, result);
+  return null;
 }
 export async function handleStarChat(payload, keys, config) {
   const validated = validateStarChat(payload);
@@ -388,7 +413,8 @@ export async function handleStarChat(payload, keys, config) {
       return envelope(true, "star", { reply: result.reply, model: result.model, provider: "openrouter" }, null, 200);
     }
     lastStatus = result.status;
-    if (result.status === 429) return rateLimitedStop("openrouter", result);
+    const stopOpenrouter = hardStop("openrouter", result);
+    if (stopOpenrouter) return stopOpenrouter;
   }
   if (keys.anthropic) {
     const result = await callAnthropic(keys.anthropic, validated.messages);
@@ -396,7 +422,8 @@ export async function handleStarChat(payload, keys, config) {
       return envelope(true, "star", { reply: result.reply, model: result.model, provider: "anthropic" }, null, 200);
     }
     lastStatus = result.status;
-    if (result.status === 429) return rateLimitedStop("anthropic", result);
+    const stopAnthropic = hardStop("anthropic", result);
+    if (stopAnthropic) return stopAnthropic;
   }
   if (keys.gemini) {
     const result = await callGemini(keys.gemini, validated.messages);
@@ -404,7 +431,8 @@ export async function handleStarChat(payload, keys, config) {
       return envelope(true, "star", { reply: result.reply, model: result.model, provider: "gemini", attempts: result.attempts, modelFallback: result.modelFallback }, null, 200);
     }
     lastStatus = result.status;
-    if (result.status === 429) return rateLimitedStop("gemini", result);
+    const stopGemini = hardStop("gemini", result);
+    if (stopGemini) return stopGemini;
   }
   const extra = typeof lastStatus === "number" ? { upstreamStatus: lastStatus } : undefined;
   return starFail("UPSTREAM_ERROR", "The STAR AI provider returned an unexpected error.", 502, extra);

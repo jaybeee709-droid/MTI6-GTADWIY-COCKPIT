@@ -127,13 +127,48 @@ interface CacheEntry {
 }
 
 const cache = new Map<string, CacheEntry>();
-const inflight = new Map<string, Promise<CacheEntry | null>>();
+
+/* Negative cache (2026-12-29): a measured NO_DATA / NOT_CONFIGURED
+ * answer is remembered briefly so remounts/polls do not re-storm a
+ * dead or unconfigured leg. Short TTLs only — NO_DATA may heal in
+ * seconds, NOT_CONFIGURED only when a key is placed, so it may sit
+ * a little longer; neither is ever served as a value. A fetcher
+ * names its code by returning { negative: 'NO_DATA' | 'NOT_CONFIGURED' }
+ * (optionally negativeTtlMs, e.g. from Retry-After, capped 15 min);
+ * a plain null/throw is a measured failure and negative-caches as
+ * NO_DATA. Success clears the entry at once. */
+export const NEGATIVE_CACHE_TTL_MS = { NO_DATA: 15_000, NOT_CONFIGURED: 60_000 } as const;
+export type NegativeCode = keyof typeof NEGATIVE_CACHE_TTL_MS;
+export type GovernedResult<T> =
+  | { value: T; source: string; note?: string }
+  | { negative: NegativeCode; note?: string; negativeTtlMs?: number }
+  | null;
+
+interface NegativeEntry { code: NegativeCode; note?: string; at: number; ttlMs: number }
+const negativeCache = new Map<string, NegativeEntry>();
+const MAX_NEGATIVE_ENTRIES = 256;
+
+function rememberNegative(key: string, code: NegativeCode, note?: string, ttlMs?: number): NegativeEntry {
+  const ttl = Math.min(
+    typeof ttlMs === 'number' && Number.isFinite(ttlMs) && ttlMs > 0 ? ttlMs : NEGATIVE_CACHE_TTL_MS[code],
+    15 * 60 * 1000);
+  const entry: NegativeEntry = { code, note, at: Date.now(), ttlMs: ttl };
+  if (negativeCache.has(key)) negativeCache.delete(key);
+  negativeCache.set(key, entry);
+  while (negativeCache.size > MAX_NEGATIVE_ENTRIES) {
+    negativeCache.delete(negativeCache.keys().next().value as string);
+  }
+  return entry;
+}
+
+interface FlightOutcome { entry: CacheEntry | null; negative: NegativeEntry | null }
+const inflight = new Map<string, Promise<FlightOutcome>>();
 
 export async function governed<T>(
   key: string,
   ttlMs: number,
   chain: string[],
-  fetcher: () => Promise<{ value: T; source: string; note?: string } | null>,
+  fetcher: () => Promise<GovernedResult<T>>,
 ): Promise<Observation<T>> {
   const hit = cache.get(key) as CacheEntry | undefined;
   if (hit && Date.now() - hit.fetchedAt < ttlMs) {
@@ -148,12 +183,25 @@ export async function governed<T>(
     recordProvenance(key, obs);
     return obs;
   }
-  let flight = inflight.get(key) as Promise<CacheEntry | null> | undefined;
+  const neg = negativeCache.get(key);
+  if (neg && Date.now() - neg.at < neg.ttlMs) {
+    const retryInSec = Math.max(1, Math.ceil((neg.at + neg.ttlMs - Date.now()) / 1000));
+    const negNote = `${neg.code} negative-cached — no new call until ~${retryInSec}s; `
+      + (neg.note ?? 'last measured answer had no usable data.');
+    const obs: Observation<T> = hit
+      ? { value: hit.value as T, status: 'STALE', source: hit.source, fetchedAt: hit.fetchedAt, chain,
+          note: `Refetch held by negative cache. ${negNote} Showing the last known value, labelled STALE.` }
+      : noData<T>(chain, negNote);
+    recordProvenance(key, obs);
+    return obs;
+  }
+  if (neg) negativeCache.delete(key);
+  let flight = inflight.get(key);
   if (!flight) {
-    flight = (async () => {
+    flight = (async (): Promise<FlightOutcome> => {
       try {
         const result = await fetcher();
-        if (result) {
+        if (result && 'value' in result) {
           const entry: CacheEntry = {
             value: result.value,
             source: result.source,
@@ -161,17 +209,21 @@ export async function governed<T>(
             note: result.note,
           };
           cache.set(key, entry);
-          return entry;
+          negativeCache.delete(key);
+          return { entry, negative: null };
+        }
+        if (result && 'negative' in result) {
+          return { entry: null, negative: rememberNegative(key, result.negative, result.note, result.negativeTtlMs) };
         }
       } catch {
         /* fall through to last-known / NO_DATA */
       }
-      return null;
+      return { entry: null, negative: rememberNegative(key, 'NO_DATA') };
     })();
     inflight.set(key, flight);
     flight.finally(() => inflight.delete(key));
   }
-  const entry = await flight;
+  const { entry, negative } = await flight;
   if (entry) {
     const obs: Observation<T> = {
       value: entry.value as T,
@@ -196,7 +248,9 @@ export async function governed<T>(
     recordProvenance(key, obs);
     return obs;
   }
-  const obs = noData<T>(chain, 'Every source in the chain failed or is unreachable. Nothing is invented.');
+  const obs = noData<T>(chain, negative && negative.code === 'NOT_CONFIGURED'
+    ? `NOT_CONFIGURED — ${negative.note ?? 'a required key/config is not placed server-side; nothing was called upstream.'}`
+    : 'Every source in the chain failed or is unreachable (NO_DATA, negative-cached briefly). Nothing is invented.');
   recordProvenance(key, obs);
   return obs;
 }
@@ -309,12 +363,12 @@ export async function governedCoinGecko<T>(
   key: string,
   ttlMs: number,
   chain: string[],
-  fetcher: () => Promise<{ value: T; source: string; note?: string } | null>,
+  fetcher: () => Promise<GovernedResult<T>>,
   /* Dec 26: when CoinGecko quota/window is full, the keyless fallback
    * chain still runs (it never touches CoinGecko) instead of the
    * governor blocking every provider. Only CoinGecko-sourced LIVE
    * answers count against the CoinGecko ledger. */
-  fallbackFetcher?: () => Promise<{ value: T; source: string; note?: string } | null>,
+  fallbackFetcher?: () => Promise<GovernedResult<T>>,
 ): Promise<Observation<T>> {
   const now = Date.now();
   const month = coinGeckoMonthKey(new Date(now));
@@ -400,8 +454,18 @@ const hostCooldownUntil = new Map<string, number>();
 export function hostCoolingDown(url: string): boolean {
   try { return (hostCooldownUntil.get(new URL(url).hostname) ?? 0) > Date.now(); } catch { return false; }
 }
+/* Retry-After is delta-seconds OR an HTTP-date (RFC 9110); both
+ * parse here. Absent/unparseable/past -> null (caller defaults). */
+export function parseRetryAfterMs(value: string | null | undefined, nowMs = Date.now()): number | null {
+  if (!value) return null;
+  const raw = value.trim();
+  if (/^\d+$/.test(raw)) return Number(raw) * 1000;
+  const at = Date.parse(raw);
+  return Number.isFinite(at) ? Math.max(at - nowMs, 0) : null;
+}
 function note429(url: string, res: Response): void {
-  try { const ra = Number(res.headers.get('retry-after')); const secs = Number.isFinite(ra) && ra > 0 ? Math.min(ra, 900) : 60;
+  try { const ms = parseRetryAfterMs(res.headers.get('retry-after'));
+    const secs = ms !== null && ms > 0 ? Math.min(ms / 1000, 900) : 60;
     hostCooldownUntil.set(new URL(url).hostname, Date.now() + secs * 1000); } catch { /* ignore */ }
 }
 export async function fetchJson(url: string, timeoutMs = 12000): Promise<unknown> {
@@ -432,6 +496,7 @@ export async function fetchJson(url: string, timeoutMs = 12000): Promise<unknown
  * value instead of JSON (Blockstream Esplora's tip height). Same
  * timeout discipline, same archive rule, no JSON assumption. */
 export async function fetchText(url: string, timeoutMs = 12000): Promise<string> {
+  if (hostCoolingDown(url)) throw new Error('HTTP 429 cooldown');
   if (typeof fetch !== 'function') throw new Error('fetch unavailable');
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -461,6 +526,7 @@ export function num(v: unknown): number | null {
 /** POST sibling of fetchJson — same timeout discipline and the
  * same Raw Archive record, for GraphQL endpoints. */
 export async function fetchJsonPost(url: string, body: unknown, timeoutMs = 15000): Promise<unknown> {
+  if (hostCoolingDown(url)) throw new Error('HTTP 429 cooldown');
   if (typeof fetch !== 'function') throw new Error('fetch unavailable');
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);

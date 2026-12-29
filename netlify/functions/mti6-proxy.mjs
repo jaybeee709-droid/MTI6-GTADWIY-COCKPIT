@@ -162,7 +162,7 @@ import { handleFxRates, handleNativeBalance } from "./mti6-proxy-fx-onchain.mjs"
 import { handleDnsLookup } from "./mti6-proxy-dns.mjs";
 import { handleOsmGeocode, handleOsmReverse } from "./mti6-proxy-osm.mjs";
 import { handleArrowSpaceSearch } from "./mti6-proxy-arrowspace.mjs";
-import { decide as guardDecide, createMemoryStore as createGuardStore, noteUpstream429, ACTION_PROVIDER } from "./mti6-proxy-guard.mjs";
+import { decide as guardDecide, createMemoryStore as createGuardStore, noteUpstream429, noteUpstream402, resolveGuardMode, ACTION_PROVIDER } from "./mti6-proxy-guard.mjs";
 import { createBudgetStore, metersStatus } from "./mti6-proxy-meters.mjs";
 import { handleCoinbaseViewOnly, readCoinbaseConfig } from "./mti6-proxy-coinbase.mjs";
 import { handleLifiEarnVaults } from "./mti6-proxy-lifi-earn.mjs";
@@ -228,13 +228,57 @@ const STAR_DEFAULT_MODEL = "nvidia/nemotron-3.5-lightning:free";
 // before it is settled.
 const CONTROL_PLANE_AUTH_ENFORCED = false;
 
-// Gateway guard (2026-12-18, Daniel tap): OBSERVE MODE ONLY.
-// MTI6_GATEWAY_AUTH_MODE is honored only for "off"/"observe";
-// "ratecap"/"enforce" are clamped to "observe" until a separate
-// Daniel tap, so nobody — Daniel included — can be locked out by
-// this wiring. Kill switch: MTI6_GATEWAY_GUARD=off. Decisions are
-// logged (action/decision/provider/alerts only; never token or IP).
+// Gateway guard (observe 2026-12-18; ratecap/enforce unclamped
+// 2026-12-29, Daniel "do necessary API gating").
+// MTI6_GATEWAY_AUTH_MODE=off|observe|ratecap|enforce is honored
+// as set in Netlify; unset/invalid defaults to "observe" (a
+// default ratecap would cap Daniel at public per-IP limits while
+// the client does not reliably present an owner session — flip
+// the env var to arm it). Kill switch: MTI6_GATEWAY_GUARD=off
+// (or MTI6_GATEWAY_AUTH_MODE=off). Enforce degrades to ratecap
+// when no owner verifier (Control Plane URL) is configured, so
+// nobody — Daniel included — can be locked out by a bare env
+// flip. Decisions are logged (action/decision/provider/alerts
+// only; never token or IP).
 const guardStore = createGuardStore();
+// Durable budget seam (2026-12-29): decide() is synchronous over
+// per-instance memory; the dispatcher best-effort merge-restores
+// a Blobs snapshot once per warm instance and re-persists it
+// throttled (provider day counters + circuits only — per-IP
+// keys are never persisted). Every failure is fail-open to
+// per-instance counting; this is best-effort, NOT a hard global
+// cap (concurrent instances diverge, last writer wins).
+const GUARD_SNAPSHOT_KEY = "guard-snapshot-v1";
+const GUARD_PERSIST_THROTTLE_MS = 30000;
+let guardRestorePromise = null;
+let guardDurableState = "PER_INSTANCE_ONLY"; // -> BEST_EFFORT_BLOBS once a read/write lands
+let guardRestored = false;
+let guardLastPersistAt = 0;
+function guardBlobsStore() {
+  return getStore({ name: "mti6-gateway-guard", consistency: "strong" });
+}
+async function ensureGuardRestored() {
+  if (!guardRestorePromise) {
+    guardRestorePromise = (async () => {
+      try {
+        const snap = await guardBlobsStore().get(GUARD_SNAPSHOT_KEY, { type: "json" });
+        if (snap) guardRestored = guardStore.restore(snap).restored;
+        guardDurableState = "BEST_EFFORT_BLOBS";
+      } catch { guardDurableState = "PER_INSTANCE_ONLY"; /* fail-open */ }
+    })();
+  }
+  return guardRestorePromise;
+}
+async function persistGuardSnapshot(force = false) {
+  const nowMs = Date.now();
+  if (!force && nowMs - guardLastPersistAt < GUARD_PERSIST_THROTTLE_MS) return;
+  guardLastPersistAt = nowMs;
+  try {
+    await guardBlobsStore().setJSON(GUARD_SNAPSHOT_KEY,
+      guardStore.snapshot({ durableOnly: true, now: nowMs }));
+    guardDurableState = "BEST_EFFORT_BLOBS";
+  } catch { guardDurableState = "PER_INSTANCE_ONLY"; /* fail-open */ }
+}
 const budgetStore = createBudgetStore();
 // Slice B/C (lane03): outcome metering + durable per-instance shards +
 // derived FULL. Observe only: fail-open, denies nothing, auth NOT
@@ -251,8 +295,7 @@ const outcomeMeter = createOutcomeMeter({
 let lastGuardAlerts = [];
 function guardMode() {
   const env = typeof process !== "undefined" && process.env ? process.env : {};
-  if (env.MTI6_GATEWAY_GUARD === "off") return "off";
-  return env.MTI6_GATEWAY_AUTH_MODE === "off" ? "off" : "observe";
+  return resolveGuardMode(env);
 }
 // WS relay consumer config (lane01): Netlify env only, never browser.
 // Absent until Railway deploy tap + secure env placement; leg answers
@@ -728,18 +771,40 @@ const gatewayHandler = async (req) => {
   console.log(JSON.stringify({ source: "mti6-proxy", shadow: true, action, authPresent: __authHeader.startsWith("Bearer ") && __authHeader.length > 7, authEnforced: CONTROL_PLANE_AUTH_ENFORCED, decision: authGate.decision }));
   if (!authGate.allowed) return fail(authGate.code || "AUTH_REQUIRED", "Control Plane authentication failed.", 401);
 
-  // Gateway guard, observe only: measure + log would-deny decisions,
-  // deny nothing. ipHash is a truncated hash; raw IP never logged.
+  // Gateway guard: mode from MTI6_GATEWAY_AUTH_MODE (default
+  // observe; ratecap/enforce honored when set; off = kill
+  // switch). ipHash is a truncated hash; raw IP never logged.
   const __ipRaw = (req && req.headers && (req.headers.get("x-nf-client-connection-ip") || (req.headers.get("x-forwarded-for") || "").split(",")[0].trim())) || "unknown";
   // Salted when MTI6_GATEWAY_IP_SALT is set (server env only);
-  // hash is per-instance memory only, never logged or persisted.
+  // hash is per-instance memory only, never logged or persisted
+  // (durable guard snapshots exclude per-IP keys by construction).
   const __ipSalt = (typeof process !== "undefined" && process.env && process.env.MTI6_GATEWAY_IP_SALT) || "";
   const __ipHash = createHash("sha256").update(__ipSalt + ":" + __ipRaw).digest("hex").slice(0, 16);
-  const __guard = guardDecide({ action, ipHash: __ipHash, ownerVerified: false, ownerVerifierConfigured: validControlPlaneUrl(readControlPlaneUrl()) !== null, mode: guardMode(), store: guardStore });
+  const __guardMode = guardMode();
+  // Owner verification is opportunistic: only when the client
+  // presents a bearer session AND a Control Plane verifier is
+  // configured. A missing/invalid session is simply unverified
+  // (public caps in ratecap; 401 on burn/owner tiers only in
+  // enforce). Never deny here on verification failure alone.
+  const __ownerVerifierConfigured = validControlPlaneUrl(readControlPlaneUrl()) !== null;
+  let __ownerVerified = false;
+  if (__guardMode !== "off" && __ownerVerifierConfigured &&
+      __authHeader.startsWith("Bearer ") && __authHeader.length > 7) {
+    try {
+      __ownerVerified = (await requireOwnerSessionForBrowserFetch(req)).allowed === true;
+    } catch { __ownerVerified = false; }
+  }
+  if (__guardMode !== "off") await ensureGuardRestored();
+  const __guard = guardDecide({ action, ipHash: __ipHash, ownerVerified: __ownerVerified, ownerVerifierConfigured: __ownerVerifierConfigured, mode: __guardMode, store: guardStore });
   if (__guard.alerts && __guard.alerts.length) lastGuardAlerts = __guard.alerts;
   const __dispatchStarted = Date.now();
-  console.log(JSON.stringify({ source: "mti6-proxy", guard: true, mode: guardMode(), action, decision: __guard.decision, provider: __guard.provider, alerts: __guard.alerts }));
-  if (!__guard.allowed) return fail(__guard.code || "RATE_LIMITED", "Gateway guard limit reached.", __guard.http || 429);
+  console.log(JSON.stringify({ source: "mti6-proxy", guard: true, mode: __guard.mode || __guardMode, degraded: __guard.degraded === true, action, decision: __guard.decision, provider: __guard.provider, alerts: __guard.alerts }));
+  if (!__guard.allowed) {
+    const __err = { code: __guard.code || "RATE_LIMITED", message: "Gateway guard limit reached." };
+    if (Number.isFinite(__guard.retryAfterSec) && __guard.retryAfterSec > 0)
+      __err.retryAfterSec = __guard.retryAfterSec;
+    return envelope(false, "gateway", null, __err, __guard.http || 429);
+  }
 
   // Explicit allowlist. Anything not listed here is rejected before
   // any upstream code could run. Transitland v1 admits exactly two
@@ -747,9 +812,10 @@ const gatewayHandler = async (req) => {
   // transit.departures. transit.routes / transit.route /
   // transit.operators and any Routing Platform action are NOT
   // allowlisted in v1.
-  // Slice A: dispatch wrapped so outcome health + upstream-429
-  // circuit wiring see the real result (lane11/12 H1/H2). Observe
-  // mode still denies nothing: the circuit only reports would-deny.
+  // Slice A: dispatch wrapped so outcome health + upstream
+  // 429/402 circuit wiring see the real result (lane11/12 H1/H2).
+  // In observe the circuit only reports would-deny; in
+  // ratecap/enforce an open circuit denies before dispatch.
   let __response;
   try {
     __response = await (async () => {
@@ -882,7 +948,7 @@ const gatewayHandler = async (req) => {
             meterStatus: outcomeMeter.status(), totals: __totals,
             actionProvider: ACTION_PROVIDER, guardMode: guardMode() })),
           note: "FULL derived per provider, never hand-labelled; FULL_ENFORCED 0 under observe ruling. FULL_OBSERVE needs dated fresh OK outcome + durable shard row + known credit weight + failover proof or single-leg waiver." },
-        guard: { mode: guardMode(), observeOnly: true, decisionVocabulary: ["ALLOW", "ALLOW_ALWAYS", "ALLOW_GUARD_OFF", "ALLOW_GUARD_STORE_UNAVAILABLE", "OBSERVE_WOULD_DENY:*"], quotaAlerts: lastGuardAlerts, note: "Observe mode denies nothing; ratecap/enforce need a separate Daniel tap. Auth still NOT enforced. Budgets (incl. sovereign.prices/rpc.federation/bots.tick/paper.arenaStart, Lane A 2026-12-26) meter attempted/would-deny per warm instance only — not a hard cap, not global; multi-leg actions count once per gateway call, internal lanes not separately metered." },
+        guard: { mode: guardMode(), observeOnly: guardMode() === "observe", authEnforced: guardMode() === "enforce" && validControlPlaneUrl(readControlPlaneUrl()) !== null, ownerVerifierConfigured: validControlPlaneUrl(readControlPlaneUrl()) !== null, durable: { state: guardDurableState, restored: guardRestored, lastPersistAt: guardLastPersistAt ? new Date(guardLastPersistAt).toISOString() : null, truth: "BEST_EFFORT_SNAPSHOT_NOT_HARD_GLOBAL_CAP" }, decisionVocabulary: ["ALLOW", "ALLOW_ALWAYS", "ALLOW_GUARD_OFF", "ALLOW_GUARD_STORE_UNAVAILABLE", "OBSERVE_WOULD_DENY:*", "ENFORCE_UNAVAILABLE_RATECAP", "DENY_OWNER_ONLY", "DENY_UNAUTHENTICATED_BURN_TIER", "DENY_PROVIDER_CIRCUIT_OPEN", "DENY_PROVIDER_QUOTA_CIRCUIT_OPEN", "DENY_IP_RATE", "DENY_PROVIDER_BUDGET", "DENY_PROVIDER_IP_BUDGET", "DENY_PROVIDER_RATE"], quotaAlerts: lastGuardAlerts, note: "MTI6_GATEWAY_AUTH_MODE=off|observe|ratecap|enforce honored (unset/invalid=observe; MTI6_GATEWAY_GUARD=off kill switch). Observe denies nothing. Ratecap enforces provider budgets/per-IP caps/429+402 circuits; owner-tier actions are budget-capped but never auth-denied in ratecap (owner session is opportunistic today, Daniel must not be locked out). Enforce additionally requires a verified owner session for owner/inference/keyed/quote tiers and degrades to ratecap when no Control Plane verifier is configured. Budgets cover universal.route/probe fan-out and all keyless burn actions; multi-leg actions count once per gateway call (universal inner legs count again under their own provider). Provider day counters + circuits persist best-effort via Blobs snapshot (per-IP keys never persisted) — not a hard global cap." },
         note: "Providers sit behind the proxy as Capability Router providers; configured means the server's Netlify variable exists (presence only, never a value). CoinGecko is keyed-only via MTI6_COINGECKO_API_KEY or COINGECKO_API_KEY (Demo plan, 10,000 credits/month; no keyless fallback). STAR chat is available when star.configured is true; otherwise STAR remains in demo mode. Powered by CoinGecko. fx.rates is Frankfurter keyless ECB daily reference (not a tradable quote). onchain.nativeBalance is read-only public-address balance via Alchemy/Etherscan; no signing or broadcasting exists. github.repoIntel is fixed-repo development read-only observation; bots propose Build Queue changes, no commit/merge/main action exists. solana.jupiterQuote is Jupiter keyless quote-only: no taker is ever sent, no transaction is returned, execution is disabled. solana.balance / solana.tokenAccounts / solana.networkStatus are Helius read-only Solana observation (public address only, MTI6_HELIUS_API_KEY server-side); no signing or broadcasting exists. cmc.keyInfo/quotesLatest/listingsLatest/globalMetrics are CoinMarketCap Basic read-only market observation (MTI6_CMC_API_KEY server-side; NOT_CONFIGURED until the key is placed in Netlify, AUTH_REJECTED if CMC refuses it). lifi.quote / relay.quote are LI.FI + Relay QUOTE-ONLY route pricing (MTI6_LIFI_API_KEY / MTI6_RELAY_API_KEY server-side; NOT_CONFIGURED until Daniel places the keys; upstream transactionRequest/steps are dropped and never returned, execution DISABLED). openaq.locations is OpenAQ station metadata (MTI6_OPENAQ_API_KEY server-side, NOT_CONFIGURED until placed). nasa.firmsArea is NASA FIRMS active-fire detection counts (MTI6_NASA_FIRMS_MAP_KEY server-side in the upstream URL path, never logged, NOT_CONFIGURED until placed). sovereign.permissions/route/health/cache/prices are the Sovereign Data Federation layer (gateway cache + measured health + permission matrix + super-fallback price lanes CoinGecko -> CMC -> DefiLlama -> CoinPaprika -> labelled stale cache -> NO_DATA, any lane 429 HARD STOPS with no rotation (stale cache or RATE_LIMITED only); EXECUTE/SIGN/BROADCAST forbidden for every role). acquisition.priority/vault/harvesters/archive/policy/cache/refresh are the Data Acquisition Federation + compliant crawler (priority queue, key-vault NAMES only, lawful harvesters, archive/cache/refresh policy; lawful only, no scraping people, no paywall/CAPTCHA bypass). bots.tick/serverStatus/serverRuns are the server bot runtime (Netlify Function + Blobs): STAR/Tribe DEX practice + research ticks, execution DISABLED; the Netlify schedule fires only on published production, preview ticks are driven via bots.tick. dns.lookup is Cloudflare DNS-over-HTTPS keyless via the gateway (fixed upstream, validated hostname + A/AAAA/CNAME/MX/TXT only; identity evidence, never verification). groq.chat is Groq free-plan inference only (MTI6_GROQ_API_KEY server-side, NOT_CONFIGURED until placed; no tools/autonomous action, STAR routing needs its own ruling). openweather.current is OpenWeather FREE current weather only (MTI6_OPENWEATHER_API_KEY, alias MTI6_OPENWEATHER_KEY; One Call is never called). dexpaprika.token is DexPaprika DEX quote observation (MTI6_DEXPAPRIKA_API_KEY, alias MTI6_DEXPAPRIKA_KEY; no keyless fallback, execution DISABLED). alphavantage.quote / finnhub.quote are free-tier stock quote observation (MTI6_ALPHA_VANTAGE_API_KEY read first, MTI6_ALPHAVANTAGE_API_KEY / MTI6_ALPHAVANTAGE_KEY fallback aliases; MTI6_FINNHUB_API_KEY, _KEY alias accepted; Alpha Vantage 25 requests/day quota reported honestly, never a trade). serpapi.search is SerpApi free SERP read (MTI6_SERPAPI_API_KEY, alias MTI6_SERPAPI_KEY; 250 searches/month hard stop). Those six answer NOT_CONFIGURED until Daniel places the keys; configured booleans are presence only, never values. osm.geocode/osm.reverse are OpenStreetMap Nominatim keyless reads (max 1 request/second app-wide, identifying User-Agent via MTI6_OSM_CONTACT, cached, attribution © OpenStreetMap contributors; NOT_CONFIGURED until the contact is set in Netlify, no autocomplete/bulk; openstreetmap presence is the contact identifier only, not a live probe). lifi.earnVaults is LI.FI Earn vault APY/TVL read-only discovery (MTI6_LIFI_API_KEY server-side, no wallet, sortBy=tvl, Composer/deposit parked, execution DISABLED; LIVE only on validated vault rows, quote separately unproven). arrowspace.search is the ArrowSpace spectral-search seam (offline lambda-tau index artifact only, never in the client bundle; NOT_CONFIGURED with existing-search fallback until the artifact is loaded server-side, state NOT_CONNECTED/UNMEASURED; no key, no external call). assemblyai.transcribe/mapbox.geocodeTemporary/nvidia.chat NOT_CONNECTED until keys via secure tap plus one genuine dated call; Mapbox temporary-no-store attribution, NVIDIA prototype only. finnhub.wsSnapshot is the server-side WS relay consumer (MTI6_WS_RELAY_URL/MTI6_WS_RELAY_TOKEN Netlify only; NOT_CONFIGURED/NOT_CONNECTED until relay deployed on Railway and a snapshot measured; finnhub.quote REST fallback DELAYED; execution DISABLED). guardian.search is Guardian Open Platform headline observation (MTI6_GUARDIAN_API_KEY server-side, NOT_CONFIGURED until placed; fixed HTTPS upstream, key never echoed). cesium.status is Cesium ion token PRESENCE ONLY (MTI6_CESIUM_ION_TOKEN boolean, no upstream probe); cesium.token hands the URL-restricted client token only to a valid owner session in the deploy-preview context (stored 2026-12-24, preview-origin restricted; other contexts refuse honestly); NOT_CONNECTED until a dated measured load test. edenai.models/ollama.models/huggingface.models are model-catalog observation only (MTI6_EDENAI_API_KEY / MTI6_OLLAMA_API_KEY stored 2026-12-24, MTI6_HUGGINGFACE_API_KEY stored 2026-12-28 from existing Danieljrich169@gmail.com account, KEY_STORED not connection-tested; catalogs may answer keyless so a 200 does not prove Eden/Hugging Face tokens; no inference, no credits, STAR routing not authorized; DeepSeek models excluded). nyt.topStories/openchargemap.poi/nrel.stations/nps.parks/gnews.topHeadlines/fred.series are Dec 26 read-only legs (MTI6_NYT_API_KEY / MTI6_OPENCHARGEMAP_API_KEY / MTI6_NREL_API_KEY / MTI6_NPS_API_KEY / MTI6_GNEWS_API_KEY / MTI6_FRED_API_KEY server-side if Netlify placement is chosen, app box default, one home per key; no key yet, NOT_CONNECTED, NOT_CONFIGURED until placed, 429 hard stop). eia.prices/ridb.facilities/congress.bills/courtlistener.search/usda.counts/census.population are Dec 26 get-next read-only legs (MTI6_EIA_API_KEY / MTI6_RIDB_API_KEY / MTI6_CONGRESS_API_KEY / MTI6_COURTLISTENER_API_KEY / MTI6_USDA_QUICKSTATS_API_KEY / MTI6_CENSUS_API_KEY server-side if Netlify placement is chosen, app box default, one home per key; no key yet, NOT_CONNECTED, NOT_CONFIGURED until placed, 429 hard stop). edgar.submissions/usaspending.awards/nyc.socrata/digitraffic.marine/crossref.work/arxiv.search/openalex.work/fred.csv are API lane B 2026-12-27 keyless database reads (CONNECTION_TESTED 2026-12-27 ~08:35 EST on Deploy Preview, dated only, never LIVE/STAR-authorized; EDGAR declared User-Agent fair access, Digitraffic-User + gzip + CC BY 4.0 attribution, NYC licence per dataset unstated=hold, scholarly cited-by per-provider and preprints not peer-reviewed, FRED CSV per-series licence; one upstream call per action, 429 hard stop with no retry/fallback hop, absent=null never 0, execution DISABLED). nasa.eonet/gbif.occurrences/inaturalist.observations/openlibrary.search/archive.search/europepmc.search/pubmed.search/semanticscholar.search are next lane C 2026-12-27 keyless knowledge/nature reads (7 CONNECTION_TESTED 2026-12-27 ~09:25 EST on Deploy Preview, dated only, never LIVE/STAR-authorized; semanticscholar.search RATE_LIMITED upstream 429 hard stop, not retried, not connection-tested; ReliefWeb skipped, pre-approved appname required since 2025-11-01; per-record/dataset/article licence carried or null=UNKNOWN, observer/coords/photos dropped, Semantic Scholar unauthenticated shared pool, PubMed tool sent with no email; one upstream call per action, 429 hard stop, absent=null never 0, execution DISABLED). commons.search/openverse.images/openfda.enforcement/loc.search/sunrise.times/usgs.volcanoes/swpc.kp/grants.search are get lane B 2026-12-27 keyless reads (CONFIGURED_UNTESTED until a dated Deploy Preview probe; Frankfurter fx.rates + USAspending duplicates skipped, REST Countries v5 key-required skipped, CDC Socrata deferred per-dataset licence; per-file/work/item licence carried or null=UNKNOWN, Sunrise-Sunset attribution link required, openFDA no key used under its published no-key limits, Grants.gov search2 authentication not required with eligibility/amount null=UNKNOWN, USGS elevated-only empty=measured zero, SWPC Kp preliminary; one upstream call per action, 429 hard stop, absent=null never 0, execution DISABLED). dbpedia.lookup/musicbrainz.artists/openfoodfacts.product/bls.series/fcc.block/census.geocode/wikidata.search/tvmaze.shows are get2 lane B 2026-12-27 keyless reads (CONFIGURED_UNTESTED until a dated Deploy Preview probe; DBpedia CC BY-SA, MusicBrainz core CC0 with 1 call/sec + meaningful User-Agent and 503 hard stop, Open Food Facts ODbL with custom User-Agent, BLS unregistered v1 only at 25 queries/day with v2 registration tier skipped, FCC block + Census Geocoder US federal public domain with NO_DATA/NO_MATCH never guessed, Wikidata CC0, TVmaze CC BY-SA with per-show url attribution; REST Countries key-required and Nominatim/USGS-water/NOAA/GBIF duplicates skipped; one upstream call per action, 429 hard stop, absent=null never 0, execution DISABLED). nager.holidays/openmeteo.airQuality/openmeteo.geocode/coinpaprika.ticker/pokeapi.pokemon/datamuse.words/jokeapi.joke/openlibrary.isbn are get3 lane B 2026-12-27 keyless reads (CONFIGURED_UNTESTED until a dated Deploy Preview probe; Nager private/non-profit free with commercial sponsorship term, Open-Meteo CC BY 4.0 non-commercial modelled CAMS + GeoNames geocoding, CoinPaprika free personal-use observation only, PokeAPI fair-use metadata with game IP not licensed, Datamuse keyless today with reported 2027-02-01 key change, JokeAPI safe-mode fixed with Dark not offered, Open Library ISBN edition metadata with cover rights UNKNOWN; Frankfurter/LOC duplicates and REST Countries/exchangerate.host key-required skipped; one upstream call per action, 429/402 hard stop, absent=null never 0, execution DISABLED)."      }, null, 200);
     }
     case "flash.status": {
@@ -1388,8 +1454,14 @@ const gatewayHandler = async (req) => {
     case "universal.probe": {
       const payload = body.payload === undefined ? {} : body.payload;
       const dispatch = async (legAction, legPayload) => {
+        // Forward the client IP (internal request only, never
+        // logged/persisted raw) so inner legs are guard-counted
+        // against the real per-IP caps instead of one shared
+        // "unknown" bucket for every universal caller. The
+        // Authorization header is deliberately NOT forwarded:
+        // inner legs stay unverified public-tier in ratecap.
         const res = await gatewayHandler(new Request("https://mti6.internal/api/mti6", {
-          method: "POST", headers: { "Content-Type": "application/json" },
+          method: "POST", headers: { "Content-Type": "application/json", "x-nf-client-connection-ip": __ipRaw },
           body: JSON.stringify({ action: legAction, payload: legPayload }),
         }));
         let parsed = null;
@@ -1426,16 +1498,30 @@ const gatewayHandler = async (req) => {
       if (Number.isFinite(__raNum) && __raNum > 0) __retryAfterSec = __raNum;
     } catch { /* non-JSON response: outcome from status only */ }
     const __isRateLimited = __response.status === 429 || __code === "RATE_LIMITED";
-    if (__isRateLimited && __guard.provider)
+    // 402 quota/payment is a hard stop exactly like 429: open
+    // the provider circuit, no retry, no key rotation. Handlers
+    // that map an upstream 402 to a generic error never surface
+    // it here — those legs stay uncircuited until they report
+    // QUOTA/402 honestly (handler files are outside this package).
+    const __isQuota = __response.status === 402 || __code === "QUOTA";
+    if (__isQuota && __guard.provider)
+      noteUpstream402(guardStore, __guard.provider, __retryAfterSec ?? undefined);
+    else if (__isRateLimited && __guard.provider)
       noteUpstream429(guardStore, __guard.provider, __retryAfterSec ?? undefined);
     budgetStore.recordHealth({ action, provider: __guard.provider,
       decision: __guard.decision, mode: guardMode(),
-      outcome: __response.ok ? "OK" : __isRateLimited ? "RATE_LIMITED"
+      outcome: __response.ok ? "OK" : __isQuota ? "QUOTA_HARD_STOP"
+        : __isRateLimited ? "RATE_LIMITED"
         : __code === "NOT_CONFIGURED" ? "NOT_CONFIGURED"
         : __code === "NOT_CONNECTED" ? "NOT_CONNECTED"
         : __response.status === 400 ? "INVALID" : "UPSTREAM_ERROR",
       http: __response.status, errorCode: __code,
       latencyMs: Date.now() - __dispatchStarted });
+    // Best-effort durable budget snapshot: throttled, forced
+    // when a circuit just opened so the hard stop survives a
+    // cold start. Fail-open inside; never breaks dispatch.
+    if (__guardMode !== "off")
+      await persistGuardSnapshot(__isQuota || __isRateLimited);
     // Slice B outcome metering + auth-observe (presence only, no token).
     try {
       outcomeMeter.record({ action, provider: __guard.provider, http: __response.status,

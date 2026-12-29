@@ -1,28 +1,62 @@
-// MTI6 gateway guard — WIRED IN OBSERVE MODE (2026-12-18, Daniel tap).
+// MTI6 gateway guard — API gating (observe 2026-12-18; ratecap/
+// enforce unclamped 2026-12-29, Daniel "do necessary API gating").
 // Pure decision module: no env reads, no network, no secrets. The
-// dispatcher clamps mode to off|observe until a separate Daniel tap
-// authorizes ratecap/enforce, so this wiring denies nothing.
+// dispatcher resolves mode from MTI6_GATEWAY_AUTH_MODE via
+// resolveGuardMode(): off|observe|ratecap|enforce are all honored,
+// unset/invalid defaults to "observe", and MTI6_GATEWAY_GUARD=off
+// is the kill switch. Default is deliberately NOT ratecap: the
+// owner session is not reliably presented by the client today, so
+// a default flip would cap Daniel himself at public per-IP limits
+// (e.g. star.chat 20/day/IP, keyed tier 20/min aggregate). Flip
+// with MTI6_GATEWAY_AUTH_MODE=ratecap in Netlify when ready.
 //
 // Owner-safe invariants (tested):
 //  1. mode "off"/"observe" never denies.
 //  2. mode "enforce" with no owner verifier configured NEVER denies
-//     all traffic (that would lock Daniel out — today's
-//     requireControlPlaneAuth denies every token as
-//     DENY_NOT_PROVISIONED). It degrades to "ratecap" and reports
-//     ENFORCE_UNAVAILABLE_RATECAP so status stays truthful.
+//     all traffic (that would lock Daniel out). It degrades to
+//     "ratecap" and reports ENFORCE_UNAVAILABLE_RATECAP /
+//     degraded:true so status stays truthful.
 //  3. gateway.ping / appLock.status / appLock.verify are never
 //     budget-blocked (appLock keeps its own failure throttle), so
 //     Daniel can always reach the lock and diagnose.
 //  4. A verified owner bypasses per-IP rate caps and may spend the
 //     provider reserve, but never the provider hard budget.
-//  5. Upstream 429 opens a per-provider circuit: no retries, callers
-//     serve STALE/NO_DATA. Respect Retry-After when supplied.
-// Honest limit: the default store is per-warm-instance memory, so
-// global caps are best-effort until a durable store (Netlify Blobs,
-// already used by server bots) is injected. Never label this a hard
-// cap in UI/status until then.
+//  5. Owner-tier actions require ownerVerified ONLY in enforce.
+//     In ratecap they are budget/rate capped like everything else
+//     but never auth-denied: ownerVerified is opportunistic today
+//     (only when the client presents a session the Control Plane
+//     verifies), so auth-denying owner tier in ratecap would lock
+//     Daniel out of bots.tick / memory.* / paper.*. Handlers that
+//     must fail closed regardless (browser.fetch, cesium.token,
+//     coinbase.viewOnly, cloud-memory write proof) keep their own
+//     checks in every mode.
+//  6. Upstream 429 AND 402 (quota/payment) open a per-provider
+//     circuit: hard stop, no retries, callers serve STALE/NO_DATA.
+//     Respect Retry-After when supplied. A 402 circuit denies as
+//     QUOTA/402, a 429 circuit as RATE_LIMITED/429.
+// Honest limit: decide() is synchronous over per-warm-instance
+// memory. The dispatcher best-effort persists a durable snapshot
+// (provider day counters + circuits only; per-IP keys are NEVER
+// persisted) to Netlify Blobs and merge-restores it on cold start,
+// so caps survive restarts approximately — concurrent instances
+// still diverge and last-writer wins. Best-effort, never label
+// this a hard global cap in UI/status.
 
 export const GUARD_MODES = ["off", "observe", "ratecap", "enforce"];
+
+// Mode resolution (pure; dispatcher passes process.env). Kill
+// switch MTI6_GATEWAY_GUARD=off wins over everything. A valid
+// MTI6_GATEWAY_AUTH_MODE (off|observe|ratecap|enforce) is honored
+// as-is; unset or invalid falls back to "observe" — a typo can
+// never arm enforce, and the default never caps Daniel as public
+// traffic (see header). "off" via either variable is preserved.
+export function resolveGuardMode(env = {}) {
+  const e = env && typeof env === "object" ? env : {};
+  if (e.MTI6_GATEWAY_GUARD === "off") return "off";
+  const m = typeof e.MTI6_GATEWAY_AUTH_MODE === "string"
+    ? e.MTI6_GATEWAY_AUTH_MODE.trim().toLowerCase() : "";
+  return GUARD_MODES.includes(m) ? m : "observe";
+}
 
 // Tier per action. Unknown actions: dispatcher allowlist rejects them
 // before the guard matters; guard treats unknown as keyed-read.
@@ -150,11 +184,10 @@ export const PROVIDER_BUDGETS = {
   gnews:        { perDay: 50, reservePerDay: 0, perIpPerDay: 10, perMinute: 2, providerCap: "~100/day free (paste-box record)" },
   fred:         { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 5, providerCap: null },
   // Lane A 2026-12-26 burn-budget gaps. Internal guardrails only
-  // (providerCap null = UNMEASURED). OBSERVE CAVEAT: dispatcher
-  // clamps mode to off|observe, so these budgets deny NOTHING
-  // today — they meter attempted/would-deny per warm instance
-  // and arm the 429 circuit label; ratecap/enforce still needs
-  // a separate Daniel tap. Multi-leg actions count ONCE per
+  // (providerCap null = UNMEASURED). In observe (the default)
+  // these budgets meter attempted/would-deny and deny nothing;
+  // in ratecap/enforce (MTI6_GATEWAY_AUTH_MODE, unclamped
+  // 2026-12-29) they deny. Multi-leg actions count ONCE per
   // gateway call, not per internal upstream leg.
   eia:          { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 5, providerCap: null },
   ridb:         { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 5, providerCap: null },
@@ -246,6 +279,40 @@ export const PROVIDER_BUDGETS = {
   pokeApi:      { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 3, providerCap: "fair-use cache policy" },
   datamuse:     { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 3, providerCap: "100,000/day guidance" },
   jokeApi:      { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 3, providerCap: "120 requests/min" },
+  // API gating 2026-12-29: universal route/probe fan out into
+  // inner gateway legs (each inner leg is guard-counted again
+  // under its own provider). The outer budget caps fan-out
+  // itself; probe is a dated walk, so it is tighter than route.
+  universalRoute:{ perDay: 200, reservePerDay: 20, perIpPerDay: 40, perMinute: 10, providerCap: null },
+  universalProbe:{ perDay: 50, reservePerDay: 10, perIpPerDay: 10, perMinute: 2, providerCap: null },
+  // API gating 2026-12-29: keyless burn actions that previously
+  // had NO provider budget/circuit (tier IP cap only). Internal
+  // guardrails only, providerCap null = UNMEASURED except where
+  // the handler itself records fair-use terms. Multi-fetch
+  // actions (nws 2 calls, louisiana 2, utah 2-step) count once
+  // per gateway call, not per upstream leg.
+  adsbLol:      { perDay: 500, reservePerDay: 0, perIpPerDay: 100, perMinute: 20, providerCap: null },
+  nycDot:       { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 3, providerCap: null },
+  gdacs:        { perDay: 200, reservePerDay: 0, perIpPerDay: 40, perMinute: 5, providerCap: null },
+  caltrans:     { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 3, providerCap: null },
+  marylandChart:{ perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 3, providerCap: null },
+  louisiana511: { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 3, providerCap: null },
+  udot:         { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 3, providerCap: null },
+  frankfurter:  { perDay: 200, reservePerDay: 0, perIpPerDay: 40, perMinute: 5, providerCap: null },
+  cloudflareDoh:{ perDay: 500, reservePerDay: 0, perIpPerDay: 100, perMinute: 20, providerCap: null },
+  noaaNws:      { perDay: 200, reservePerDay: 0, perIpPerDay: 40, perMinute: 5, providerCap: null },
+  usgsQuakes:   { perDay: 200, reservePerDay: 0, perIpPerDay: 40, perMinute: 5, providerCap: null },
+  defillama:    { perDay: 200, reservePerDay: 0, perIpPerDay: 40, perMinute: 5, providerCap: null },
+  opensky:      { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 3, providerCap: null },
+  mtaGtfsRt:    { perDay: 200, reservePerDay: 0, perIpPerDay: 40, perMinute: 5, providerCap: null },
+  osrm:         { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 3, providerCap: "public demo routing server, fair use" },
+  // arrowspace.search: offline index compute (no upstream call;
+  // NOT_CONFIGURED until the artifact loads) — budgeted so a
+  // loaded index cannot be hammered for free compute.
+  arrowspace:   { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 5, providerCap: null },
+  // sovereign.route: local route-plan only (no upstream burn),
+  // own bucket so it can never eat the sovereign.prices budget.
+  sovereignRoute:{ perDay: 500, reservePerDay: 0, perIpPerDay: 100, perMinute: 20, providerCap: null },
 };
 
 export const ACTION_PROVIDER = {
@@ -305,6 +372,26 @@ export const ACTION_PROVIDER = {
   "openmeteo.geocode": "openMeteo", "coinpaprika.ticker": "coinPaprika",
   "pokeapi.pokemon": "pokeApi", "datamuse.words": "datamuse",
   "jokeapi.joke": "jokeApi", "openlibrary.isbn": "openLibrary",
+  // API gating 2026-12-29: universal fan-out + formerly
+  // providerless keyless burn actions. openmeteo.current shares
+  // the existing openMeteo bucket with airQuality/geocode (same
+  // upstream). cameras.nyc is BLOCKED_AGREEMENT (refuses before
+  // any fetch today); its budget arms if/when the agreement
+  // signs. Local-only actions (star.providers, sovereign.*
+  // status reads, acquisition.*, bots.server*, memory.status,
+  // flash/session/oracle/paper status, cesium.status) stay
+  // providerless on purpose: tier IP caps still gate them in
+  // ratecap/enforce, and there is no upstream burn to circuit.
+  "universal.route": "universalRoute", "universal.probe": "universalProbe",
+  "flights.nearby": "adsbLol", "cameras.nyc": "nycDot",
+  "disasters.gdacs": "gdacs", "cameras.california": "caltrans",
+  "cameras.maryland": "marylandChart", "cameras.louisiana": "louisiana511",
+  "cameras.utah": "udot", "fx.rates": "frankfurter",
+  "dns.lookup": "cloudflareDoh", "nws.forecast": "noaaNws",
+  "openmeteo.current": "openMeteo", "usgs.quakes": "usgsQuakes",
+  "defillama.chains": "defillama", "opensky.states": "opensky",
+  "mta.gtfsRt": "mtaGtfsRt", "osrm.route": "osrm",
+  "arrowspace.search": "arrowspace", "sovereign.route": "sovereignRoute",
   // cesium.status / flash.status / session.policy: status tier,
   // provider null on purpose (no upstream burn; explicit tier stops a future
   // enforce flip from treating them as keyed burn actions).
@@ -313,17 +400,80 @@ export const ACTION_PROVIDER = {
 const TIER_PER_IP_PER_MINUTE = { status: 10, keyless: 60, keyed: 20, quote: 10, inference: 5, owner: 30 };
 export const ALERT_THRESHOLDS = [0.5, 0.75, 0.9, 1.0];
 
+// Durable-snapshot key discipline: only provider day counters
+// (prov:/attempted:/woulddeny:) and alert markers may leave the
+// instance. Per-IP keys (ip:/provip:/provmin:) contain the hashed
+// client IP and are NEVER persisted — per-IP caps stay
+// per-instance by design.
+const DURABLE_COUNT_PREFIXES = ["prov:", "attempted:", "woulddeny:"];
+const isDurableCountKey = (k) => typeof k === "string" && k.length <= 128 &&
+  DURABLE_COUNT_PREFIXES.some((p) => k.startsWith(p));
+
 export function createMemoryStore() {
   const counts = new Map(); const circuits = new Map(); const alerted = new Set();
-  return {
+  const store = {
     incr(key) { const v = (counts.get(key) || 0) + 1; counts.set(key, v); return v; },
     get(key) { return counts.get(key) || 0; },
-    openCircuit(provider, untilMs) {
-      // Never shorten an existing longer circuit (lane12 V4).
-      if ((circuits.get(provider) || 0) < untilMs) circuits.set(provider, untilMs);
+    openCircuit(provider, untilMs, cause = 429) {
+      // Never shorten an existing longer circuit (lane12 V4);
+      // the longer circuit's cause (429 vs 402) is the one kept.
+      const cur = circuits.get(provider);
+      if (!cur || cur.until < untilMs)
+        circuits.set(provider, { until: untilMs, cause: cause === 402 ? 402 : 429 });
     },
-    circuitUntil(provider) { return circuits.get(provider) || 0; },
+    circuitUntil(provider) { return circuits.get(provider)?.until || 0; },
+    circuitCause(provider) { return circuits.get(provider)?.cause || null; },
     markAlerted(key) { if (alerted.has(key)) return false; alerted.add(key); return true; },
+    // Snapshot for best-effort durable persistence (dispatcher
+    // writes this to Netlify Blobs, throttled). durableOnly
+    // filters to keys safe to persist (see above).
+    snapshot({ durableOnly = true, now = Date.now() } = {}) {
+      const out = { v: 1, savedAt: new Date(now).toISOString(),
+        counts: {}, circuits: {}, alerted: [] };
+      for (const [k, v] of counts)
+        if (!durableOnly || isDurableCountKey(k)) out.counts[k] = v;
+      for (const [p, c] of circuits) out.circuits[p] = { until: c.until, cause: c.cause };
+      for (const k of alerted)
+        if (!durableOnly || (typeof k === "string" && k.startsWith("alert:") && k.length <= 128))
+          out.alerted.push(k);
+      return out;
+    },
+    // Merge-restore a snapshot: counters and circuits only ever
+    // move UP (max), so a stale/rolled-back snapshot can never
+    // reset a budget or close a circuit. Malformed entries are
+    // dropped, unknown providers ignored, per-IP keys refused
+    // even if a snapshot somehow contains them.
+    restore(snap, now = Date.now()) {
+      const result = { restored: false, counts: 0, circuits: 0, alerted: 0 };
+      if (!snap || typeof snap !== "object" || Array.isArray(snap) || snap.v !== 1)
+        return result;
+      const at = Number.isFinite(now) ? now : Date.now();
+      if (snap.counts && typeof snap.counts === "object" && !Array.isArray(snap.counts)) {
+        for (const [k, v] of Object.entries(snap.counts)) {
+          if (!isDurableCountKey(k)) continue;
+          if (!Number.isFinite(v) || v < 0 || v > 10000000) continue;
+          if (v > (counts.get(k) || 0)) { counts.set(k, Math.floor(v)); result.counts++; }
+        }
+      }
+      if (snap.circuits && typeof snap.circuits === "object" && !Array.isArray(snap.circuits)) {
+        for (const [p, c] of Object.entries(snap.circuits)) {
+          if (!Object.prototype.hasOwnProperty.call(PROVIDER_BUDGETS, p)) continue;
+          const until = c && typeof c === "object" ? c.until : c;
+          if (!Number.isFinite(until) || until <= at || until > at + 7 * 86400000) continue;
+          store.openCircuit(p, until, c && c.cause === 402 ? 402 : 429);
+          result.circuits++;
+        }
+      }
+      if (Array.isArray(snap.alerted)) {
+        for (const k of snap.alerted.slice(0, 10000)) {
+          if (typeof k === "string" && k.startsWith("alert:") && k.length <= 128 &&
+              !alerted.has(k)) { alerted.add(k); result.alerted++; }
+        }
+      }
+      store.prune(at);
+      result.restored = result.counts > 0 || result.circuits > 0 || result.alerted > 0;
+      return result;
+    },
     // Bound per-instance growth: drop minute/day/alert keys older
     // than 2 days. Keys are ip:/provmin:…:<minute> or …:YYYY-MM-DD.
     prune(now = Date.now()) {
@@ -338,11 +488,12 @@ export function createMemoryStore() {
           : /^\d+$/.test(tail) ? Number(tail) < minMinute : false;
         if (stale) { counts.delete(key); alerted.delete(key); dropped++; }
       }
-      for (const [p, until] of circuits) if (until < now - 86400000) circuits.delete(p);
+      for (const [p, c] of circuits) if (c.until < now - 86400000) circuits.delete(p);
       return dropped;
     },
     size() { return counts.size + alerted.size + circuits.size; },
   };
+  return store;
 }
 
 const dayKey = (now) => new Date(now).toISOString().slice(0, 10);
@@ -425,21 +576,32 @@ export function decide(input = {}) {
   const deny = (code, http, decision, retryAfterSec) => {
     if (mode === "observe") {
       store.incr(wouldDenyK); commit();
-      return { allowed: true, decision: "OBSERVE_WOULD_DENY:" + decision, tier, provider, alerts };
+      return { allowed: true, decision: "OBSERVE_WOULD_DENY:" + decision, tier, provider, alerts, mode, degraded };
     }
-    return { allowed: false, code, http, decision, tier, provider, alerts, retryAfterSec };
+    return { allowed: false, code, http, decision, tier, provider, alerts, retryAfterSec, mode, degraded };
   };
 
+  // Owner tier: auth-required ONLY in enforce (with a verifier;
+  // enforce without one already degraded to ratecap above). In
+  // ratecap owner actions keep their budgets/rate caps but are
+  // never auth-denied — ownerVerified is opportunistic today and
+  // Daniel must not be locked out of his own bots/memory/paper.
   if (mode === "enforce" && tier === "owner" && !ownerVerified)
     return deny("AUTH_REQUIRED", 401, "DENY_OWNER_ONLY");
   if (mode === "enforce" && (tier === "inference" || tier === "keyed" || tier === "quote") && !ownerVerified)
     return deny("AUTH_REQUIRED", 401, "DENY_UNAUTHENTICATED_BURN_TIER");
 
-  // Upstream-429 circuit (all modes except off; observe only
+  // Upstream 429/402 circuit (all modes except off; observe only
   // reports — circuit observed, not protective until ratecap).
-  if (provider && store.circuitUntil(provider) > now)
-    return deny("RATE_LIMITED", 429, "DENY_PROVIDER_CIRCUIT_OPEN",
-      Math.ceil((store.circuitUntil(provider) - now) / 1000));
+  // A 402-opened circuit denies as QUOTA/402 hard stop.
+  if (provider && store.circuitUntil(provider) > now) {
+    const retry = Math.ceil((store.circuitUntil(provider) - now) / 1000);
+    const cause = typeof store.circuitCause === "function"
+      ? store.circuitCause(provider) : 429;
+    if (cause === 402)
+      return deny("QUOTA", 402, "DENY_PROVIDER_QUOTA_CIRCUIT_OPEN", retry);
+    return deny("RATE_LIMITED", 429, "DENY_PROVIDER_CIRCUIT_OPEN", retry);
+  }
 
   if (!ownerVerified) {
     const cap = TIER_PER_IP_PER_MINUTE[tier] ?? 20;
@@ -474,22 +636,37 @@ export function decide(input = {}) {
   }
   commit();
 
-  return { allowed: true, tier, provider, alerts,
+  return { allowed: true, tier, provider, alerts, mode, degraded,
     decision: degraded ? "ENFORCE_UNAVAILABLE_RATECAP" : "ALLOW" };
 }
 
-// Call on upstream 429: open circuit, never retry in-loop.
-export function noteUpstream429(store, provider, retryAfterSec, now = Date.now()) {
+// Call on upstream 429/402 hard stop: open the provider
+// circuit, never retry in-loop, never rotate to another key.
+// 429 defaults to a 15-minute circuit (label STALE); 402
+// quota/payment defaults to 1 hour (label QUOTA_HARD_STOP) —
+// quota rarely resets in minutes. Retry-After wins when the
+// upstream supplies one, capped at 24h either way.
+export function noteUpstreamHardStop(store, provider, httpStatus, retryAfterSec, now = Date.now()) {
+  const cause = httpStatus === 402 ? 402 : 429;
   const wait = Number.isFinite(retryAfterSec) && retryAfterSec > 0
-    ? Math.min(retryAfterSec, 86400) : 900;
+    ? Math.min(retryAfterSec, 86400) : (cause === 402 ? 3600 : 900);
   const at = Number.isFinite(now) ? now : Date.now();
+  const label = cause === 402 ? "QUOTA_HARD_STOP" : "STALE";
   // Only a known provider name may open a circuit key; anything
   // else is a no-op (no unbounded circuit-map growth).
   if (!store || typeof store.openCircuit !== "function" ||
       typeof provider !== "string" ||
       !Object.prototype.hasOwnProperty.call(PROVIDER_BUDGETS, provider)) {
-    return { provider: null, circuitOpenSec: 0, label: "STALE" };
+    return { provider: null, circuitOpenSec: 0, label, httpStatus: cause };
   }
-  store.openCircuit(provider, at + wait * 1000);
-  return { provider, circuitOpenSec: wait, label: "STALE" };
+  store.openCircuit(provider, at + wait * 1000, cause);
+  return { provider, circuitOpenSec: wait, label, httpStatus: cause };
+}
+
+export function noteUpstream429(store, provider, retryAfterSec, now = Date.now()) {
+  return noteUpstreamHardStop(store, provider, 429, retryAfterSec, now);
+}
+
+export function noteUpstream402(store, provider, retryAfterSec, now = Date.now()) {
+  return noteUpstreamHardStop(store, provider, 402, retryAfterSec, now);
 }

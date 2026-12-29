@@ -329,3 +329,176 @@ test("Lane A 2026-12-26: burn budgets sovereign/bots/rpc/paper + get-next legs",
   assert.equal(ro.allowed, true);
   assert.match(ro.decision, /OBSERVE_WOULD_DENY:DENY_PROVIDER_CIRCUIT_OPEN/);
 });
+
+// --- API gating 2026-12-29: ratecap/enforce unclamped, 402
+// circuit hard stop, owner tier in ratecap, universal + keyless
+// burn budgets, durable snapshot seam. Default stays observe so
+// Daniel is never capped as public traffic by a bare deploy.
+import { resolveGuardMode, noteUpstream402, noteUpstreamHardStop } from "../netlify/functions/mti6-proxy-guard.mjs";
+
+test("gating: resolveGuardMode honors ratecap/enforce, default observe, off preserved", () => {
+  assert.equal(resolveGuardMode({}), "observe");
+  assert.equal(resolveGuardMode({ MTI6_GATEWAY_AUTH_MODE: "ratecap" }), "ratecap");
+  assert.equal(resolveGuardMode({ MTI6_GATEWAY_AUTH_MODE: "enforce" }), "enforce");
+  assert.equal(resolveGuardMode({ MTI6_GATEWAY_AUTH_MODE: "observe" }), "observe");
+  assert.equal(resolveGuardMode({ MTI6_GATEWAY_AUTH_MODE: "off" }), "off");
+  assert.equal(resolveGuardMode({ MTI6_GATEWAY_AUTH_MODE: "ratecap", MTI6_GATEWAY_GUARD: "off" }), "off");
+  assert.equal(resolveGuardMode({ MTI6_GATEWAY_AUTH_MODE: "ENFORCE!!" }), "observe"); // typo never arms enforce
+  assert.equal(resolveGuardMode({ MTI6_GATEWAY_AUTH_MODE: " RateCap " }), "ratecap");
+  assert.equal(resolveGuardMode(null), "observe");
+});
+
+test("gating: owner tier budget-capped in ratecap, auth-denied only in enforce+verifier", () => {
+  const s = createMemoryStore();
+  // ratecap: Daniel unverified still reaches owner actions.
+  const r = decide({ ...base, action: "bots.tick", mode: "ratecap", store: s });
+  assert.equal(r.allowed, true); assert.equal(r.mode, "ratecap"); assert.equal(r.degraded, false);
+  // enforce + verifier: owner tier requires ownerVerified.
+  const e = decide({ ...base, action: "bots.tick", mode: "enforce",
+    ownerVerifierConfigured: true, store: createMemoryStore() });
+  assert.equal(e.allowed, false); assert.equal(e.http, 401);
+  assert.equal(e.decision, "DENY_OWNER_ONLY");
+  // enforce WITHOUT verifier degrades to ratecap: no lockout.
+  const d = decide({ ...base, action: "bots.tick", mode: "enforce",
+    ownerVerifierConfigured: false, store: createMemoryStore() });
+  assert.equal(d.allowed, true); assert.equal(d.mode, "ratecap"); assert.equal(d.degraded, true);
+  assert.equal(d.decision, "ENFORCE_UNAVAILABLE_RATECAP");
+  // Owner budget still caps in ratecap (botsTick perMinute 2).
+  const s2 = createMemoryStore(); let denied = 0;
+  for (let i = 0; i < 5; i++)
+    if (!decide({ ...base, action: "bots.tick", mode: "ratecap", store: s2 }).allowed) denied++;
+  assert.ok(denied >= 1);
+});
+
+test("gating: upstream 402 opens QUOTA circuit hard stop like 429", () => {
+  const s = createMemoryStore();
+  const n = noteUpstream402(s, "coinmarketcap", undefined, now);
+  assert.equal(n.label, "QUOTA_HARD_STOP"); assert.equal(n.circuitOpenSec, 3600);
+  assert.equal(n.httpStatus, 402);
+  assert.equal(s.circuitCause("coinmarketcap"), 402);
+  const r = decide({ ...base, action: "cmc.quotesLatest", mode: "ratecap", store: s });
+  assert.equal(r.allowed, false); assert.equal(r.http, 402); assert.equal(r.code, "QUOTA");
+  assert.equal(r.decision, "DENY_PROVIDER_QUOTA_CIRCUIT_OPEN");
+  assert.equal(r.retryAfterSec, 3600);
+  // Observe reports would-deny, denies nothing.
+  const o = decide({ ...base, action: "cmc.quotesLatest", mode: "observe", store: s });
+  assert.equal(o.allowed, true);
+  assert.match(o.decision, /OBSERVE_WOULD_DENY:DENY_PROVIDER_QUOTA_CIRCUIT_OPEN/);
+  // Retry-After respected; a shorter 429 never shortens a 402 circuit.
+  const s2 = createMemoryStore();
+  assert.equal(noteUpstream402(s2, "groq", 120, now).circuitOpenSec, 120);
+  noteUpstream429(s2, "groq", 60, now);
+  assert.equal(s2.circuitUntil("groq"), now + 120000);
+  assert.equal(s2.circuitCause("groq"), 402);
+  // Unknown provider is a no-op; generalized entry agrees.
+  assert.equal(noteUpstream402(s2, "evil", 60, now).provider, null);
+  assert.equal(noteUpstreamHardStop(s2, "groq", 402, 30, now).label, "QUOTA_HARD_STOP");
+});
+
+test("gating: universal fan-out + keyless burn actions all budgeted", () => {
+  const want = { "universal.route": "universalRoute", "universal.probe": "universalProbe",
+    "flights.nearby": "adsbLol", "cameras.nyc": "nycDot", "disasters.gdacs": "gdacs",
+    "cameras.california": "caltrans", "cameras.maryland": "marylandChart",
+    "cameras.louisiana": "louisiana511", "cameras.utah": "udot", "fx.rates": "frankfurter",
+    "dns.lookup": "cloudflareDoh", "nws.forecast": "noaaNws",
+    "openmeteo.current": "openMeteo", "usgs.quakes": "usgsQuakes",
+    "defillama.chains": "defillama", "opensky.states": "opensky",
+    "mta.gtfsRt": "mtaGtfsRt", "osrm.route": "osrm",
+    "arrowspace.search": "arrowspace", "sovereign.route": "sovereignRoute" };
+  for (const [action, provider] of Object.entries(want)) {
+    assert.equal(ACTION_PROVIDER[action], provider, action);
+    assert.ok(PROVIDER_BUDGETS[provider].perDay > 0, provider);
+    assert.ok(PROVIDER_BUDGETS[provider].perMinute > 0, provider);
+    assert.ok(PROVIDER_BUDGETS[provider].perIpPerDay > 0, provider);
+  }
+  // Probe tighter than route; ratecap actually denies past cap.
+  assert.ok(PROVIDER_BUDGETS.universalProbe.perDay < PROVIDER_BUDGETS.universalRoute.perDay);
+  const s = createMemoryStore(); let denied = 0;
+  for (let i = 0; i < 10; i++)
+    if (!decide({ action: "universal.probe", ipHash: "ip" + i, now,
+      mode: "ratecap", store: s }).allowed) denied++;
+  assert.ok(denied >= 1, "universal.probe per-minute cap denies in ratecap");
+  // 402 circuit arms for the new providers too.
+  const s2 = createMemoryStore();
+  noteUpstream402(s2, "osrm", 60, now);
+  const r = decide({ ...base, action: "osrm.route", mode: "ratecap", store: s2 });
+  assert.equal(r.allowed, false); assert.equal(r.http, 402);
+});
+
+test("gating: durable snapshot excludes per-IP keys; restore merges max only", () => {
+  const s = createMemoryStore();
+  decide({ ...base, action: "alphavantage.quote", mode: "ratecap", store: s });
+  noteUpstream402(s, "groq", 600, now);
+  const snap = s.snapshot({ durableOnly: true, now });
+  const keys = Object.keys(snap.counts);
+  assert.ok(keys.some((k) => k.startsWith("prov:alphavantage:")));
+  assert.ok(!keys.some((k) => k.startsWith("ip:") || k.startsWith("provip:") || k.startsWith("provmin:")),
+    "per-IP keys never persisted: " + keys.join(","));
+  assert.equal(snap.circuits.groq.cause, 402);
+  // Restore into a fresh instance: budget + circuit survive.
+  const s2 = createMemoryStore();
+  const res = s2.restore(snap, now);
+  assert.equal(res.restored, true);
+  const day = new Date(now).toISOString().slice(0, 10);
+  assert.equal(s2.get(`prov:alphavantage:${day}`), 1);
+  assert.equal(s2.circuitCause("groq"), 402);
+  // A stale snapshot can never roll a counter back.
+  s2.restore({ v: 1, counts: { [`prov:alphavantage:${day}`]: 0 }, circuits: {}, alerted: [] }, now);
+  assert.equal(s2.get(`prov:alphavantage:${day}`), 1);
+  // Malformed / hostile snapshots are dropped, per-IP refused.
+  const s3 = createMemoryStore();
+  assert.equal(s3.restore(null, now).restored, false);
+  assert.equal(s3.restore({ v: 2, counts: {} }, now).restored, false);
+  const hostile = s3.restore({ v: 1,
+    counts: { "ip:abc:keyed:1": 999, "provip:groq:abc:2026-12-18": 999,
+      [`prov:groq:${day}`]: "x", [`prov:groq:${day}x`]: -5 },
+    circuits: { evil: { until: now + 60000, cause: 402 }, groq: { until: now - 1, cause: 402 } },
+    alerted: ["alert:groq:" + day + ":0.5", 42] }, now);
+  assert.equal(s3.size(), 1); // only the valid alert marker landed
+  assert.equal(hostile.circuits, 0);
+});
+
+test("gating dispatcher: env ratecap denies, enforce w/o verifier degrades, off preserved", async () => {
+  const handler = (await import("../netlify/functions/mti6-proxy.mjs")).default;
+  const post = (action, payload = {}) => handler(new Request("http://x/api/mti6", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ action, payload }),
+  }));
+  const saved = { mode: process.env.MTI6_GATEWAY_AUTH_MODE,
+    guard: process.env.MTI6_GATEWAY_GUARD,
+    cp: process.env.MTI6_CONTROL_PLANE_URL, vcp: process.env.VITE_MTI6_CONTROL_PLANE_URL };
+  try {
+    delete process.env.MTI6_GATEWAY_GUARD;
+    delete process.env.MTI6_CONTROL_PLANE_URL;
+    delete process.env.VITE_MTI6_CONTROL_PLANE_URL;
+    process.env.MTI6_GATEWAY_AUTH_MODE = "ratecap";
+    // Parked serpapi budget 0 now actually denies (was observe).
+    const denied = await post("serpapi.search", { q: "x" });
+    assert.equal(denied.status, 429);
+    assert.equal((await denied.json()).error.code, "QUOTA_EXHAUSTED");
+    // Always-allow still reaches Daniel in ratecap.
+    assert.equal((await post("gateway.ping")).status, 200);
+    const st = await (await post("gateway.status")).json();
+    assert.equal(st.data.guard.mode, "ratecap");
+    assert.equal(st.data.guard.observeOnly, false);
+    assert.equal(st.data.guard.authEnforced, false);
+    assert.ok(st.data.guard.durable.truth.includes("NOT_HARD_GLOBAL_CAP"));
+    // Enforce with no verifier configured degrades to ratecap:
+    // groq.chat is NOT auth-denied (handler answers on its own).
+    process.env.MTI6_GATEWAY_AUTH_MODE = "enforce";
+    const degraded = await post("groq.chat", { messages: [{ role: "user", content: "hi" }] });
+    assert.notEqual(degraded.status, 401);
+    // Kill switch preserved.
+    process.env.MTI6_GATEWAY_AUTH_MODE = "ratecap";
+    process.env.MTI6_GATEWAY_GUARD = "off";
+    const off = await post("serpapi.search", { q: "x" });
+    assert.notEqual(off.status, 429);
+  } finally {
+    for (const [k, v] of [["MTI6_GATEWAY_AUTH_MODE", saved.mode],
+        ["MTI6_GATEWAY_GUARD", saved.guard],
+        ["MTI6_CONTROL_PLANE_URL", saved.cp],
+        ["VITE_MTI6_CONTROL_PLANE_URL", saved.vcp]]) {
+      if (v === undefined) delete process.env[k]; else process.env[k] = v;
+    }
+  }
+});
