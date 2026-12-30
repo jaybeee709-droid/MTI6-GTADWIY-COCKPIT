@@ -4,7 +4,7 @@ import {
   runServerBotTick, readServerBotStatus,
   handleBotsTick, handleBotsServerStatus, handleBotsServerRuns,
   TRIBE_PRINCIPALS, MIN_TICK_INTERVAL_MS, API_DISCOVERY_CATALOG,
-  TICK_LOCK_KEY, TICK_BUDGET_LABEL, TICK_UPSTREAM_CALL_CAP,
+  TICK_LOCK_KEY, TICK_LOCK_TTL_MS, TICK_FAILURE_KEY, TICK_BUDGET_LABEL, TICK_UPSTREAM_CALL_CAP,
   practiceEvidenceSummary, summarizePracticeHistory,
 } from '../netlify/functions/mti6-bot-runtime-core.mjs';
 
@@ -251,6 +251,9 @@ check('too-soon tick burned zero upstream calls',
   const held = await runServerBotTick({ store: heldStore, trigger: 'app', deployContext: 'test', deps: deps(t0 + 1000) });
   check('unexpired lock held elsewhere: LOCKED, zero upstream, lock untouched',
     held.ran === false && held.reason === 'LOCKED' && held.upstreamCalls === 0
+    && held.lockHolderTrigger === 'app'
+    && held.lockAcquiredAt === new Date(t0).toISOString()
+    && held.lockExpiresAt === new Date(t0 + MIN_TICK_INTERVAL_MS).toISOString()
     && upstreamFetchCount === before
     && heldStore._map.get(TICK_LOCK_KEY).ownerId === 'other-instance');
   // Expired lock: atomic CAS takeover, tick runs.
@@ -271,5 +274,39 @@ check('too-soon tick burned zero upstream calls',
     r.ran === true && m.get(TICK_LOCK_KEY).expiresAt === 0);
 }
 
+{ 
+  check('lock TTL 90s, shorter than cooldown', TICK_LOCK_TTL_MS === 90_000 && TICK_LOCK_TTL_MS < MIN_TICK_INTERVAL_MS);
+  // Failure before/without persisting runtime: marker persisted,
+  // lock RELEASED, cooldown from lastAttemptAt, sanitized error.
+  const failStore = memStore();
+  let failRuntime = true;
+  const origSet = failStore.setJSON.bind(failStore);
+  failStore.setJSON = async (k, v) => {
+    if (k === 'runtime' && failRuntime) throw new Error('persist boom ' + 'x'.repeat(48));
+    return origSet(k, v);
+  };
+  let resF = await handleBotsTick({ trigger: 'muse-cron' }, { storeFactory: () => failStore, deployContext: 'test', deps: deps(t0) });
+  const bodyF = await resF.json();
+  check('failed tick: TICK_FAILED carries sanitized error, no token leak',
+    resF.status === 502 && bodyF.error.code === 'TICK_FAILED'
+    && /persist boom/.test(bodyF.error.message) && !/x{32}/.test(bodyF.error.message));
+  check('failed tick: lock released, failure marker persisted',
+    !failStore._map.has(TICK_LOCK_KEY)
+    && failStore._map.get(TICK_FAILURE_KEY)?.lastAttemptAt === t0
+    && /persist boom/.test(failStore._map.get(TICK_FAILURE_KEY)?.error?.message ?? ''));
+  const beforeF = upstreamFetchCount;
+  const soonF = await runServerBotTick({ store: failStore, trigger: 'muse-cron', deployContext: 'test', deps: deps(t0 + 60_000) });
+  check('failure cooldown: TOO_SOON from lastAttemptAt, zero burn',
+    soonF.ran === false && soonF.reason === 'TOO_SOON' && soonF.upstreamCalls === 0
+    && soonF.lastAttemptAt === new Date(t0).toISOString()
+    && soonF.nextAllowedAt === new Date(t0 + MIN_TICK_INTERVAL_MS).toISOString()
+    && upstreamFetchCount === beforeF);
+  failRuntime = false;
+  const afterF = await runServerBotTick({ store: failStore, trigger: 'muse-cron', deployContext: 'test', deps: deps(t0 + MIN_TICK_INTERVAL_MS + 1000) });
+  check('after failure cooldown tick runs and releases lock',
+    afterF.ran === true && afterF.run.tickIndex === 1 && !failStore._map.has(TICK_LOCK_KEY));
+  const stF = await readServerBotStatus({ store: failStore, now: t0 + MIN_TICK_INTERVAL_MS + 2000 });
+  check('status exposes lastFailure honestly', stF.lastFailure?.trigger === 'muse-cron' && /persist boom/.test(stF.lastFailure?.error?.message ?? ''));
+}
 console.log(`server-bot-runtime: ${passed}/${passed + failed} checks passed`);
 if (failed > 0) process.exit(1);
