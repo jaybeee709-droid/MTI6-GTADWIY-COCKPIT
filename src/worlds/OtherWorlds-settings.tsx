@@ -12,6 +12,7 @@ import { type AppearanceSettings } from '../appearance';
 import { DevicesPanel } from './DevicesPanel';
 import { OwnerLockPanel } from './OwnerLockPanel';
 import { PersonalSessionPanel } from './PersonalSessionPanel';
+import { SecureCredentialsPanel } from './SecureCredentialsPanel';
 import { AppearanceStudio } from './OtherWorlds-appearance';
 import { DailyVictoryPanel } from '../DailyVictoryPanel';
 import { MissionControlPanel } from './MissionControlPanel';
@@ -255,6 +256,7 @@ export const SettingsWorld: React.FC<{
             shell under the owner lock it depends on. No inputs or
             values until lock activation + encrypted store. */}
         <PersonalSessionPanel />
+        <SecureCredentialsPanel />
       </div>
     </div>
   );
