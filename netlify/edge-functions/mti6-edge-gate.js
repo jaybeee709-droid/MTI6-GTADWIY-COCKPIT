@@ -22,12 +22,13 @@
 // function only; inbound copies are ALWAYS stripped, set to "1"
 // only after Basic auth succeeds).
 //
-// Arming: the gate is armed only when BOTH edge user and
-// password are set (set them in the Deploy Previews context to
-// keep production untouched). Unarmed = pass-through (honest
-// NOT private; gateway.status reports presence booleans), so a
-// bare deploy can never lock Daniel out before the env step.
-// Env changes for edge functions take effect on redeploy.
+// Arming: BOTH edge user and password must be visible to the
+// edge runtime (Netlify UI/CLI/API, Functions scope, correct
+// deploy context; netlify.toml vars never reach edge runtime).
+// Unarmed on a public host FAILS CLOSED with Basic 401: a
+// platform-public flip can never silently expose the app if
+// env scope/context is wrong. Localhost only passes through
+// for development. Env changes require a redeploy.
 //
 // Trust boundary: the function trusts x-mti6-edge-owner only
 // when the edge credentials are configured, and this function
@@ -105,10 +106,11 @@ export function createEdgeGate(envReader = readEnv) {
     const isApi = url.pathname === "/api/mti6";
 
     if (!user || !password) {
-      // Unarmed: pass through, but never forward a spoofed
-      // edge-owner claim. Cron header is kept: the function
-      // verifies it on its own when its secret is armed.
-      return forward(req, context, () => {});
+      const host = url.hostname.toLowerCase();
+      if (host === "localhost" || host === "127.0.0.1" || host === "::1") {
+        return forward(req, context, () => {});
+      }
+      return unauthorized(isApi);
     }
 
     // Machine path first: cron secret, API only, tick only.

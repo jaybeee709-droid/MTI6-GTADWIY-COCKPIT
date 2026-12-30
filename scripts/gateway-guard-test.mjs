@@ -535,10 +535,13 @@ test("laneE edge: config fails closed on /*", () => {
   assert.deepEqual(edgeConfig, { path: "/*", onError: "fail" });
 });
 
-test("laneE edge: unarmed passes through, spoofed edge-owner stripped", async () => {
+test("laneE edge: unarmed public host fails closed; localhost passes stripped", async () => {
   const gate = createEdgeGate(() => null);
+  const pub = await gate(new Request("https://x.invalid/"), edgeCtx());
+  assert.equal(pub.status, 401);
+  assert.match(pub.headers.get("www-authenticate"), /Basic realm="MTI6"/);
   const ctx = edgeCtx();
-  const res = await gate(new Request("https://x.invalid/", {
+  const res = await gate(new Request("http://localhost/", {
     headers: { "x-mti6-edge-owner": "1" } }), ctx);
   assert.equal(res.status, 200);
   assert.equal(ctx.seen.req.headers.get("x-mti6-edge-owner"), null);
