@@ -61,6 +61,7 @@ import { BotOpsDepthPanel } from './BotOpsDepthPanel';
 import { StarPcConsoleSection } from './BotOperations-starpc';
 import { FreeBrainLadderSection } from './BotOperations-freebrain';
 import { SecureCredentialsPanel } from './SecureCredentialsPanel';
+import { PrivateMultiCloudPanel } from './PrivateMultiCloudPanel';
 import { UnlimitedWorkersSection } from './BotOperations-unlimited';
 import { BotChatScreen } from './BotChatScreen';
 
@@ -73,6 +74,7 @@ export const BotOperations: FC = () => {
       <BotChatScreen activeWorkers={ops.runningIds.length} />
       <FreeBrainLadderSection />
       <SecureCredentialsPanel />
+      <PrivateMultiCloudPanel />
       <UnlimitedWorkersSection />
       <BotCapabilityBoard />
       <StarCommandPanel />

@@ -18,7 +18,7 @@ const CREDS: Cred[] = [
   // Platform secrets (Netlify env, secret-marked)
   { name: 'Edge Gate user', env: 'MTI6_EDGE_GATE_USER', where: 'Netlify env', status: 'KEY_STORED', note: 'Non-secret username; gate armed Dec 29' },
   { name: 'Edge Gate password', env: 'MTI6_EDGE_GATE_PASSWORD', where: 'Netlify env (secret)', status: 'KEY_STORED', note: 'Preview private; value never shown' },
-  { name: 'Bot Tick cron secret', env: 'MTI6_BOT_TICK_CRON_SECRET', where: 'Netlify env (secret) + Secure Vault', status: 'BLOCKED', note: 'Deploy Previews rotated Dec 29; vault copy must match — tick 401 until matched' },
+  { name: 'Bot Tick cron secret', env: 'MTI6_BOT_TICK_CRON_SECRET', where: 'Netlify env (secret) + Secure Vault', status: 'CONNECTION_TESTED', note: 'Matched Dec 29; tick 200 count 1648, gate verified' },
   { name: 'Owner Session secret', env: 'MTI6_OWNER_SESSION_SECRET', where: 'Netlify env (secret)', status: 'KEY_STORED', note: 'Seals Personal Session' },
   { name: 'Gateway auth mode', env: 'MTI6_GATEWAY_AUTH_MODE', where: 'Netlify env', status: 'KEY_STORED', note: 'ratecap armed Dec 29 (non-secret flag)' },
   // Brains
