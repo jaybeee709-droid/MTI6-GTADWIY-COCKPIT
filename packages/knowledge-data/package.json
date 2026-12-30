@@ -61,6 +61,7 @@
     "./earnings-world": "./src/earnings-world.ts",
     "./encyclopedia-core": "./src/encyclopedia-core.ts",
     "./encyclopedia-data": "./src/encyclopedia-data.ts",
+    "./encyclopedia-depth2": "./src/encyclopedia-depth2.ts",
     "./encyclopedia-evidence": "./src/encyclopedia-evidence.ts",
     "./encyclopedia-evidence-depth": "./src/encyclopedia-evidence-depth.ts",
     "./encyclopedia-explorer": "./src/encyclopedia-explorer.ts",

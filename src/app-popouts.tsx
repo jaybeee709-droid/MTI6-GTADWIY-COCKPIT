@@ -191,7 +191,10 @@ export function OwnerLockScreen({
 
   const submitPassword = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (busy || unreachable) return;
+    if (busy) return;
+    // Owner Dec 29: unreachable disabled the password box so it
+    // would not type at all on the phone. Typing is never gated;
+    // submit makes a fresh verify attempt (gateway may answer now).
     setBusy(true);
     setPasswordError(null);
     const ok = await verifyPassword(password);
@@ -210,8 +213,8 @@ export function OwnerLockScreen({
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#050505] p-4 text-white">
-      <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#101010] p-6">
+    <div className="flex min-h-[100dvh] w-full max-w-full items-start justify-center overflow-x-clip overflow-y-auto bg-[#050505] p-3 text-white sm:items-center sm:p-4">
+      <div className="w-full min-w-0 max-w-[min(28rem,100%)] rounded-2xl border border-white/10 bg-[#101010] p-4 sm:p-6">
         <div className="mb-3 flex justify-center"><Mti6LogoWater size={168} /></div>
         <div className="mb-1 flex items-center gap-2">
           <LockKeyhole className="h-5 w-5 text-[#00B7FF]" />
@@ -270,8 +273,8 @@ export function OwnerLockScreen({
               <p className="mb-2 pl-7 text-xs text-[#B8B8B8]">
                 Sign in with the owner&rsquo;s Google account ({OWNER_EMAIL}).
               </p>
-              <div className="pl-7">
-                <div ref={googleBtnRef} />
+              <div className="min-w-0 max-w-full overflow-hidden sm:pl-7">
+                <div ref={googleBtnRef} className="min-w-0 max-w-full" />
                 {gisState === 'loading' && (
                   <p className="text-xs text-[#B8B8B8]">Loading Google sign-in…</p>
                 )}
@@ -301,20 +304,27 @@ export function OwnerLockScreen({
           {passwordOk ? (
             <p className="pl-7 text-xs text-[#32D74B]">App password accepted.</p>
           ) : (
-            <form onSubmit={submitPassword} className="pl-7">
+            <form onSubmit={submitPassword} className="min-w-0 max-w-full sm:pl-7">
+              <label htmlFor="mti6-app-password" className="sr-only">App password</label>
               <input
+                id="mti6-app-password"
+                name="app-password"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter the app password"
                 autoComplete="current-password"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                enterKeyHint="go"
                 aria-label="App password"
-                disabled={busy || unreachable}
-                className="mb-2 min-h-[44px] w-full rounded-lg border border-white/15 bg-[#0A0A0A] px-3 py-2 text-sm text-white placeholder:text-[#9A9A9A] focus:border-[#00B7FF] disabled:opacity-50"
+                disabled={busy}
+                className="mb-2 box-border min-h-[48px] w-full min-w-0 max-w-full rounded-lg border border-white/15 bg-[#0A0A0A] px-3 py-2 text-base text-white placeholder:text-[#9A9A9A] focus:border-[#00B7FF] disabled:opacity-50"
               />
               <button
                 type="submit"
-                disabled={busy || unreachable || password.length === 0}
+                disabled={busy || password.length === 0}
                 className="min-h-[44px] w-full rounded-lg bg-[#00B7FF] px-3 py-2 text-sm font-semibold text-black hover:bg-[#33C5FF] disabled:opacity-50"
               >
                 {busy ? 'Checking…' : 'Unlock'}
