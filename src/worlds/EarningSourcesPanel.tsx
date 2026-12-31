@@ -15,6 +15,82 @@ import {
   earningSourcesSummary, type EarningCategory, type EarningSource,
 } from '../earning-sources';
 import { earningCatalogueDepth } from '../earning-catalogue-depth';
+import {
+  EARNINGS_WORLD_CATALOG, EARNINGS_WORLD_CATALOG_CATEGORIES,
+  EARNINGS_WORLD_CATALOG_PAYOUT_LABEL, earningsWorldCatalogCounts,
+  filterEarningsWorldCatalog, type EarningsWorldCatalogCategory,
+} from '../earnings-world-catalog-wiring';
+
+/* Dec31 sweeps wired into this existing panel (Daniel: apps/
+ * websites earn-from in Earnings World): 202 catalogued sources,
+ * searchable, filterable by the canonical 20, counts per
+ * category, trap + payout + D4 + PREPARED shown, official link
+ * out. Connected/live honestly 0, no earnings/balances claimed.
+ * Colour law: amber watch, cyan link, gold value; green is
+ * profits-only (none claimed), red confirmed-only (none here). */
+const SweepCatalogSection: React.FC = () => {
+  const counts = earningsWorldCatalogCounts();
+  const [cat, setCat] = useState<EarningsWorldCatalogCategory | 'ALL'>('ALL');
+  const [query, setQuery] = useState('');
+  const [shownCount, setShownCount] = useState(40);
+  const filtered = filterEarningsWorldCatalog(EARNINGS_WORLD_CATALOG, cat, query);
+  const visible = filtered.slice(0, shownCount);
+  return (
+    <div className={card} aria-label="Dec31 earning sweep catalog">
+      <h4 className="text-xs font-semibold text-white">
+        Apps &amp; websites you can earn from — {counts.total} catalogued
+        (sweep 1: {counts.sweep1} · sweep 2: {counts.sweep2})
+      </h4>
+      <p className="mt-1 text-xs leading-relaxed text-[#B8B8B8]">
+        Every canonical category filled. All rows <span className="text-[#FFB020]">CATALOG /
+        NOT_CONNECTED</span> — connected 0, live 0, no earnings or balances claimed.
+        Bots prepare up to <span className="text-[#FFB020]">PREPARED</span>; you approve
+        and join yourself via the official link. Profits only.
+      </p>
+      <input type="search" value={query} aria-label="Search earning catalog"
+        placeholder="Search name, category, trap…"
+        onChange={(e) => { setQuery(e.target.value); setShownCount(40); }}
+        className="mt-3 min-h-[44px] w-full rounded bg-[#050505] px-3 text-xs text-white border border-white/15" />
+      <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Filter sweep catalog by category">
+        <button type="button" onClick={() => { setCat('ALL'); setShownCount(40); }}
+          className={`${chipBtn} ${cat === 'ALL' ? 'border-[#D9A441] text-[#D9A441]' : 'border-white/15 text-[#B8B8B8]'}`}>
+          All 20 · {counts.total}
+        </button>
+        {EARNINGS_WORLD_CATALOG_CATEGORIES.map((c) => (
+          <button key={c} type="button" onClick={() => { setCat(c); setShownCount(40); }}
+            className={`${chipBtn} ${cat === c ? 'border-[#D9A441] text-[#D9A441]' : 'border-white/15 text-[#B8B8B8]'}`}>
+            {c} · {counts.byCategory[c] ?? 0}
+          </button>
+        ))}
+      </div>
+      <p className="mt-2 text-[11px] text-[#B8B8B8]">{filtered.length} shown by filter/search.</p>
+      <ul className="mt-2 space-y-3">
+        {visible.map((r) => (
+          <li key={`${r.sweep}-${r.id}`} className="border-t border-white/10 pt-2">
+            <p className="flex flex-wrap items-center gap-2">
+              <span className="text-sm font-semibold text-white">{r.name}</span>
+              <span className="rounded-full border border-[#8B5CFF]/50 px-2 py-0.5 text-[10px] font-semibold text-[#8B5CFF]">{r.category}</span>
+              <span className="rounded-full border border-[#FFB020]/50 px-2 py-0.5 text-[10px] font-semibold text-[#FFB020]">{r.state} · PREPARED ceiling</span>
+              <span className="text-[11px] text-[#B8B8B8]">{r.costClass} · D4 {r.pinRule}</span>
+            </p>
+            <p className="mt-1 text-[11px] leading-relaxed text-[#FFB020]">⚠ Trap: {r.note}</p>
+            <p className="text-[11px] text-[#D9A441]">{EARNINGS_WORLD_CATALOG_PAYOUT_LABEL}</p>
+            <a href={r.sourceUrl} target="_blank" rel="noreferrer"
+              className="mt-1 inline-flex min-h-[44px] items-center rounded-full border border-[#00B7FF]/60 px-4 py-2 text-xs font-semibold text-[#00B7FF]">
+              Official site ↗
+            </a>
+          </li>
+        ))}
+      </ul>
+      {filtered.length > visible.length ? (
+        <button type="button" onClick={() => setShownCount((n) => n + 40)}
+          className="mt-3 min-h-[44px] rounded-full border border-white/20 px-4 py-2 text-xs font-semibold text-white">
+          Show more ({filtered.length - visible.length} remaining)
+        </button>
+      ) : null}
+    </div>
+  );
+};
 
 const card = 'rounded-2xl border border-white/10 bg-[#101010] p-4';
 const chipBtn = 'min-h-[44px] rounded-full border px-3 py-2 text-[11px] font-semibold';
@@ -125,6 +201,8 @@ export const EarningSourcesPanel: React.FC = () => {
           ))}
         </ol>
       </div>
+
+      <SweepCatalogSection />
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {shown.map((s) => (
