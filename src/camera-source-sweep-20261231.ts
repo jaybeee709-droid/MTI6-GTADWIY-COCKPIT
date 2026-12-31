@@ -1,0 +1,1442 @@
+/* Camera source sweep 2026-12-31 (Daniel: keep sweeping). Lawful official
+ * public sources only, URLs verbatim from search results, verified by region
+ * workers AF/AS/EU/OC/NA/SA. Builds on camera-gap-hunts (129 NO_DATA_GAP
+ * countries, 21 hunts) + WORLD_CAM_ROWS 179 — integrator dedupes vs those
+ * registries before wiring; CATALOG is not connection, stills NEAR-LIVE at
+ * best. Private/enforcement/credential cameras refused (excluded in sweep:
+ * e.g. Mexico City C5, closed CCTV networks). Execution DISABLED. */
+export const CAMERA_SOURCE_SWEEP_20261231_EXECUTION = 'DISABLED' as const;
+export type CameraSweepHookup = 'HLS' | 'RTSP' | 'WMS_WMTS' | 'HTTPS_STILLS' | 'LINK_OUT';
+export interface CameraSweepSource { id:string; name:string; country:string; region:'AF'|'AS'|'EU'|'OC'|'NA'|'SA'; category:string; hookup:CameraSweepHookup; authClass:string; costClass:string; officialUrl:string; lawfulNote:string; state:'CATALOG'; rateLimit:'UNKNOWN'; limitLeft:'UNKNOWN'; fallback:string[]; canExecute:false; }
+export const CAMERA_SOURCE_SWEEP_20261231: CameraSweepSource[] = [
+ {
+  "id": "camsweep-001",
+  "name": "SANRAL i-TRAFFIC",
+  "country": "South Africa",
+  "region": "AF",
+  "category": "traffic",
+  "hookup": "HTTPS_STILLS",
+  "authClass": "A",
+  "costClass": "FREE_KEYLESS",
+  "officialUrl": "https://www.i-traffic.co.za/region/WesternCape",
+  "lawfulNote": "SANRAL free traveller public camera images",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-002",
+  "name": "SANParks Webcams",
+  "country": "South Africa",
+  "region": "AF",
+  "category": "park",
+  "hookup": "HTTPS_STILLS",
+  "authClass": "A",
+  "costClass": "FREE_KEYLESS",
+  "officialUrl": "https://www.sanparks.org/travel/webcams/overview",
+  "lawfulNote": "Official national parks webcams",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-003",
+  "name": "LASTMA Traffic Updates",
+  "country": "Nigeria",
+  "region": "AF",
+  "category": "traffic",
+  "hookup": "LINK_OUT",
+  "authClass": "A",
+  "costClass": "FREE_KEYLESS",
+  "officialUrl": "https://lastmahq.com/",
+  "lawfulNote": "Lagos traffic authority public updates",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-004",
+  "name": "ADM Trafic",
+  "country": "Morocco",
+  "region": "AF",
+  "category": "traffic",
+  "hookup": "LINK_OUT",
+  "authClass": "A",
+  "costClass": "FREE_KEYLESS",
+  "officialUrl": "http://admtrafic.ma",
+  "lawfulNote": "Autoroutes du Maroc toll-station webcams",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-005",
+  "name": "Mauritius ODE Real Time Observations",
+  "country": "Mauritius",
+  "region": "AF",
+  "category": "weather",
+  "hookup": "LINK_OUT",
+  "authClass": "A",
+  "costClass": "FREE_KEYLESS",
+  "officialUrl": "https://ode.govmu.org/real-time-observations",
+  "lawfulNote": "Govmu live observations/webcams portal",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-006",
+  "name": "Kenya Wildlife Service KenyaLIVE",
+  "country": "Kenya",
+  "region": "AF",
+  "category": "park",
+  "hookup": "LINK_OUT",
+  "authClass": "A",
+  "costClass": "FREE_KEYLESS",
+  "officialUrl": "https://kws.go.ke/live-from-kenya-bringing-the-wild-to-the-world/",
+  "lawfulNote": "Official KWS live safari streams",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-007",
+  "name": "NaMATA Live Traffic Map",
+  "country": "Kenya",
+  "region": "AF",
+  "category": "transit",
+  "hookup": "LINK_OUT",
+  "authClass": "B",
+  "costClass": "UNKNOWN",
+  "officialUrl": "https://namata.go.ke/live-traffic-map/",
+  "lawfulNote": "Nairobi transport authority; verify feed before wiring",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-008",
+  "name": "NEXCO Central Traffic Information",
+  "country": "Japan",
+  "region": "AS",
+  "category": "traffic",
+  "hookup": "LINK_OUT",
+  "authClass": "A",
+  "costClass": "FREE_KEYLESS",
+  "officialUrl": "http://www.c-nexco.co.jp/en/jam/",
+  "lawfulNote": "Expressway realtime traffic info",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-009",
+  "name": "MLIT Disaster Prevention Portal Live Cams",
+  "country": "Japan",
+  "region": "AS",
+  "category": "traffic",
+  "hookup": "LINK_OUT",
+  "authClass": "A",
+  "costClass": "FREE_KEYLESS",
+  "officialUrl": "https://www.mlit.go.jp/river/bousai/bousai-portal/en/helpful04/index.html",
+  "lawfulNote": "MLIT links regional live road cams",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-010",
+  "name": "LTA OneMotoring Traffic Cameras",
+  "country": "Singapore",
+  "region": "AS",
+  "category": "traffic",
+  "hookup": "HTTPS_STILLS",
+  "authClass": "A",
+  "costClass": "FREE_KEYLESS",
+  "officialUrl": "https://onemotoring.lta.gov.sg/content/onemotoring/home/driving/traffic_information/traffic-cameras.html",
+  "lawfulNote": "LTA public expressway camera images",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-011",
+  "name": "Hong Kong TD Traffic Snapshot Images",
+  "country": "Hong Kong",
+  "region": "AS",
+  "category": "traffic",
+  "hookup": "HTTPS_STILLS",
+  "authClass": "A",
+  "costClass": "FREE_WITH_ATTRIBUTION",
+  "officialUrl": "https://data.gov.hk/en-data/dataset/hk-td-tis_2-traffic-snapshot-images",
+  "lawfulNote": "Open data JPEG 2min reuse with acknowledgement",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-012",
+  "name": "Hong Kong Observatory Weather Photos",
+  "country": "Hong Kong",
+  "region": "AS",
+  "category": "weather",
+  "hookup": "HTTPS_STILLS",
+  "authClass": "A",
+  "costClass": "FREE_KEYLESS",
+  "officialUrl": "https://www.hko.gov.hk/en/Whats-New/108630/Hong-Kong-Observatory-Launches-Real-Time-Weather-Photos-Taken-at-Cheung-Sha",
+  "lawfulNote": "HKO weather photos 5min",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-013",
+  "name": "Macau DSAT Realtime Traffic",
+  "country": "Macau",
+  "region": "AS",
+  "category": "traffic",
+  "hookup": "HLS",
+  "authClass": "A",
+  "costClass": "FREE_KEYLESS",
+  "officialUrl": "https://www.dsat.gov.mo/realtime_core4.aspx?lang=en&cam_id=107",
+  "lawfulNote": "Transport Bureau public realtime images",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-014",
+  "name": "Seoul TOPIS Seoul Live",
+  "country": "South Korea",
+  "region": "AS",
+  "category": "traffic",
+  "hookup": "HLS",
+  "authClass": "A",
+  "costClass": "FREE_KEYLESS",
+  "officialUrl": "https://world.seoul.go.kr/news-events/multimedia/seoul-live",
+  "lawfulNote": "Seoul TOPIS live traffic streaming page",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-015",
+  "name": "Seoul Smartway",
+  "country": "South Korea",
+  "region": "AS",
+  "category": "traffic",
+  "hookup": "LINK_OUT",
+  "authClass": "A",
+  "costClass": "FREE_KEYLESS",
+  "officialUrl": "http://smartway.seoul.go.kr/",
+  "lawfulNote": "Urban expressway realtime video service",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-016",
+  "name": "Korea Expressway Corporation Roadplus",
+  "country": "South Korea",
+  "region": "AS",
+  "category": "traffic",
+  "hookup": "LINK_OUT",
+  "authClass": "A",
+  "costClass": "FREE_KEYLESS",
+  "officialUrl": "https://www.roadplus.co.kr",
+  "lawfulNote": "Official expressway CCTV service",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-017",
+  "name": "MOLIT CCTV Video Data",
+  "country": "South Korea",
+  "region": "AS",
+  "category": "traffic",
+  "hookup": "LINK_OUT",
+  "authClass": "B",
+  "costClass": "FREE_KEY_REQUIRED",
+  "officialUrl": "https://www.data.go.kr/data/15040466/openapi.do",
+  "lawfulNote": "Public data CCTV API; key terms verify",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-018",
+  "name": "Taiwan Freeway Bureau 1968",
+  "country": "Taiwan",
+  "region": "AS",
+  "category": "traffic",
+  "hookup": "HTTPS_STILLS",
+  "authClass": "A",
+  "costClass": "FREE_KEYLESS",
+  "officialUrl": "https://www.freeway.gov.tw/english/Publish.aspx?cnid=1130&p=29740",
+  "lawfulNote": "Freeway realtime CCTV service",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-019",
+  "name": "Taitung Jinlun Bridge Live Camera",
+  "country": "Taiwan",
+  "region": "AS",
+  "category": "tourist",
+  "hookup": "LINK_OUT",
+  "authClass": "A",
+  "costClass": "FREE_KEYLESS",
+  "officialUrl": "https://tour.taitung.gov.tw/en/media/live-camera/67",
+  "lawfulNote": "County tourism scenic live camera",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-020",
+  "name": "Indonesia BPJT Toll CCTV",
+  "country": "Indonesia",
+  "region": "AS",
+  "category": "traffic",
+  "hookup": "LINK_OUT",
+  "authClass": "A",
+  "costClass": "FREE_KEYLESS",
+  "officialUrl": "https://bpjt.pu.go.id/cctv/cctv_inframe",
+  "lawfulNote": "Toll regulator public CCTV page",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-021",
+  "name": "Indonesia RTTMC Live CCTV",
+  "country": "Indonesia",
+  "region": "AS",
+  "category": "traffic",
+  "hookup": "LINK_OUT",
+  "authClass": "A",
+  "costClass": "FREE_KEYLESS",
+  "officialUrl": "https://rttmc.dephub.go.id/rttmc/livecctv",
+  "lawfulNote": "Land transport public live CCTV",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-022",
+  "name": "Indonesia Bina Marga CCTV",
+  "country": "Indonesia",
+  "region": "AS",
+  "category": "traffic",
+  "hookup": "LINK_OUT",
+  "authClass": "A",
+  "costClass": "FREE_KEYLESS",
+  "officialUrl": "https://binamarga.pu.go.id/mudik",
+  "lawfulNote": "Highways public toll CCTV",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-023",
+  "name": "Ho Chi Minh City DOT Traffic Cameras",
+  "country": "Vietnam",
+  "region": "AS",
+  "category": "traffic",
+  "hookup": "HTTPS_STILLS",
+  "authClass": "A",
+  "costClass": "FREE_KEYLESS",
+  "officialUrl": "http://giaothong.hochiminhcity.gov.vn/map.aspx",
+  "lawfulNote": "City DOT released camera data",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-024",
+  "name": "Istanbul IBB Cameras",
+  "country": "Türkiye",
+  "region": "AS",
+  "category": "city",
+  "hookup": "HLS",
+  "authClass": "A",
+  "costClass": "FREE_KEYLESS",
+  "officialUrl": "https://kamerayayin.ibb.istanbul/turistikcam/sarachane.stream/playlist.m3u8",
+  "lawfulNote": "Municipal public HLS tourist camera",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-025",
+  "name": "National Highways Live Travel Updates",
+  "country": "United Kingdom",
+  "region": "EU",
+  "category": "traffic",
+  "hookup": "LINK_OUT",
+  "authClass": "A",
+  "costClass": "UNKNOWN",
+  "officialUrl": "https://nationalhighways.co.uk/roads-and-travel/live-travel-updates/",
+  "lawfulNote": "Official England traffic camera service; terms verify",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-026",
+  "name": "TfL Live Traffic Cameras",
+  "country": "United Kingdom",
+  "region": "EU",
+  "category": "city",
+  "hookup": "HTTPS_STILLS",
+  "authClass": "A",
+  "costClass": "UNKNOWN",
+  "officialUrl": "https://data.london.gov.uk/dataset/tfl-live-traffic-cameras-2kmnd/",
+  "lawfulNote": "London Datastore images 3min",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-027",
+  "name": "Traffic Scotland",
+  "country": "United Kingdom",
+  "region": "EU",
+  "category": "traffic",
+  "hookup": "LINK_OUT",
+  "authClass": "A",
+  "costClass": "UNKNOWN",
+  "officialUrl": "https://www.traffic.gov.scot/traffic-information",
+  "lawfulNote": "Official live traffic cameras",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-028",
+  "name": "Traffic Wales CCTV Camera Service",
+  "country": "United Kingdom",
+  "region": "EU",
+  "category": "traffic",
+  "hookup": "HTTPS_STILLS",
+  "authClass": "B",
+  "costClass": "UNKNOWN",
+  "officialUrl": "http://traffic.wales/cctv-camera-service",
+  "lawfulNote": "Welsh Govt stills 5min; reuse restricted apply",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-029",
+  "name": "Bison Futé Traffic Maps",
+  "country": "France",
+  "region": "EU",
+  "category": "traffic",
+  "hookup": "LINK_OUT",
+  "authClass": "A",
+  "costClass": "UNKNOWN",
+  "officialUrl": "https://www3.bison-fute.gouv.fr/france,10547,langen.html",
+  "lawfulNote": "French state camera layer link-out",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-030",
+  "name": "DGT National Access Point Cameras",
+  "country": "Spain",
+  "region": "EU",
+  "category": "traffic",
+  "hookup": "HTTPS_STILLS",
+  "authClass": "A",
+  "costClass": "UNKNOWN",
+  "officialUrl": "https://nap.dgt.es/en/dataset?tags=camaras",
+  "lawfulNote": "Official DGT camera datasets",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-031",
+  "name": "Madrid Real-Time Cameras via DGT NAP",
+  "country": "Spain",
+  "region": "EU",
+  "category": "city",
+  "hookup": "HTTPS_STILLS",
+  "authClass": "A",
+  "costClass": "FREE_WITH_ATTRIBUTION",
+  "officialUrl": "https://nap.dgt.es/en/dataset?res_format=KML&organization=ayuntamiento-de-madrid&_tags_limit=0&license_id=cc-by",
+  "lawfulNote": "CC BY image 10min attribution",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-032",
+  "name": "Fintraffic Digitraffic Road Weather Cameras",
+  "country": "Finland",
+  "region": "EU",
+  "category": "weather",
+  "hookup": "HTTPS_STILLS",
+  "authClass": "A",
+  "costClass": "FREE_WITH_ATTRIBUTION",
+  "officialUrl": "https://www.digitraffic.fi/en/road-traffic/",
+  "lawfulNote": "CC BY 4.0 470+ road weather cams 10min",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-033",
+  "name": "Statens vegvesen Webkamera DATEX API",
+  "country": "Norway",
+  "region": "EU",
+  "category": "traffic",
+  "hookup": "WMS_WMTS",
+  "authClass": "B",
+  "costClass": "FREE_KEY_REQUIRED",
+  "officialUrl": "https://dataut.vegvesen.no/en/api/3/action/package_show?id=webkamera-oppdateringer-api",
+  "lawfulNote": "NLOD DATEX/WMS registration required",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-034",
+  "name": "ASFINAG Webcams",
+  "country": "Austria",
+  "region": "EU",
+  "category": "traffic",
+  "hookup": "LINK_OUT",
+  "authClass": "A",
+  "costClass": "UNKNOWN",
+  "officialUrl": "https://www.asfinag.at/en/traffic-road-safety/webcams/",
+  "lawfulNote": "1000+ public webcams; redistribution consent check",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-035",
+  "name": "FEDRO ASTRA Mobility Data",
+  "country": "Switzerland",
+  "region": "EU",
+  "category": "traffic",
+  "hookup": "LINK_OUT",
+  "authClass": "A",
+  "costClass": "UNKNOWN",
+  "officialUrl": "https://www.astra.admin.ch/en/mobility-data",
+  "lawfulNote": "Federal roads camera/traffic platform terms verify",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-036",
+  "name": "Flanders Traffic Information",
+  "country": "Belgium",
+  "region": "EU",
+  "category": "traffic",
+  "hookup": "LINK_OUT",
+  "authClass": "A",
+  "costClass": "UNKNOWN",
+  "officialUrl": "https://www.vlaanderen.be/en/mobility/traffic-information-about-roads-in-flanders-brussels-wallonia-and-abroad",
+  "lawfulNote": "Flemish live map camera footage",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-037",
+  "name": "CITA Luxembourg Motorway Cameras",
+  "country": "Luxembourg",
+  "region": "EU",
+  "category": "traffic",
+  "hookup": "LINK_OUT",
+  "authClass": "A",
+  "costClass": "UNKNOWN",
+  "officialUrl": "https://www.cita.lu/en/faq.html",
+  "lawfulNote": "National road webcams public info",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-038",
+  "name": "Transport Infrastructure Ireland eMOS",
+  "country": "Ireland",
+  "region": "EU",
+  "category": "traffic",
+  "hookup": "LINK_OUT",
+  "authClass": "A",
+  "costClass": "UNKNOWN",
+  "officialUrl": "https://www.tii.ie/roads-tolling/projects-and-improvements/emos/",
+  "lawfulNote": "TII Traffic dissemination official",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-039",
+  "name": "Met Office WOW Webcams",
+  "country": "United Kingdom",
+  "region": "EU",
+  "category": "weather",
+  "hookup": "LINK_OUT",
+  "authClass": "A",
+  "costClass": "UNKNOWN",
+  "officialUrl": "https://wow.metoffice.gov.uk/support/webcams",
+  "lawfulNote": "Public contributor webcams; rights per site verify",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-040",
+  "name": "Transport for NSW Live Traffic Cameras",
+  "country": "Australia",
+  "region": "OC",
+  "category": "traffic",
+  "hookup": "HTTPS_STILLS",
+  "authClass": "A",
+  "costClass": "FREE_WITH_ATTRIBUTION",
+  "officialUrl": "https://opendata.transport.nsw.gov.au/data/organization/transport-opendata-hub?_res_format_limit=0&license_id=cc-by&tags=live+traffic",
+  "lawfulNote": "CC BY GeoJSON image URLs attribution",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-041",
+  "name": "QLDTraffic Web Cameras",
+  "country": "Australia",
+  "region": "OC",
+  "category": "traffic",
+  "hookup": "HTTPS_STILLS",
+  "authClass": "A",
+  "costClass": "UNKNOWN",
+  "officialUrl": "https://qldtraffic.qld.gov.au/more/",
+  "lawfulNote": "Queensland near-real-time web cameras",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-042",
+  "name": "Tasmania Transport Traffic Cameras",
+  "country": "Australia",
+  "region": "OC",
+  "category": "traffic",
+  "hookup": "LINK_OUT",
+  "authClass": "A",
+  "costClass": "UNKNOWN",
+  "officialUrl": "https://www.transport.tas.gov.au/managing_the_roads/traffic-cameras",
+  "lawfulNote": "Live feeds stated no recording",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-043",
+  "name": "VicTraffic",
+  "country": "Australia",
+  "region": "OC",
+  "category": "traffic",
+  "hookup": "LINK_OUT",
+  "authClass": "A",
+  "costClass": "UNKNOWN",
+  "officialUrl": "https://transport.vic.gov.au/road-and-active-transport/victraffic",
+  "lawfulNote": "Victoria realtime cameras service",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-044",
+  "name": "NZTA Journey Planner Traffic Cameras",
+  "country": "New Zealand",
+  "region": "OC",
+  "category": "traffic",
+  "hookup": "LINK_OUT",
+  "authClass": "A",
+  "costClass": "UNKNOWN",
+  "officialUrl": "https://www.journeys.nzta.govt.nz/regions/west-coast",
+  "lawfulNote": "NZTA regional traffic cameras",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-045",
+  "name": "NZTA Traffic and Travel APIs Cameras",
+  "country": "New Zealand",
+  "region": "OC",
+  "category": "traffic",
+  "hookup": "HTTPS_STILLS",
+  "authClass": "A",
+  "costClass": "UNKNOWN",
+  "officialUrl": "https://nzta.govt.nz/about-us/our-data-and-official-information/use-our-data/about-the-apis",
+  "lawfulNote": "Static images 100+ cameras API",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-046",
+  "name": "DOC Royal Cam",
+  "country": "New Zealand",
+  "region": "OC",
+  "category": "park",
+  "hookup": "LINK_OUT",
+  "authClass": "A",
+  "costClass": "UNKNOWN",
+  "officialUrl": "https://www.doc.govt.nz/news/media-releases/2026-media-releases",
+  "lawfulNote": "Conservation live albatross nest broadcast",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-047",
+  "name": "Ontario 511",
+  "country": "Canada",
+  "region": "NA",
+  "category": "traffic",
+  "hookup": "HTTPS_STILLS",
+  "authClass": "A",
+  "costClass": "FREE_KEYLESS",
+  "officialUrl": "https://511on.ca:443/about/faq",
+  "lawfulNote": "900+ highway cameras; API key for API",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-048",
+  "name": "DriveBC HighwayCams",
+  "country": "Canada",
+  "region": "NA",
+  "category": "traffic",
+  "hookup": "HTTPS_STILLS",
+  "authClass": "A",
+  "costClass": "FREE_KEYLESS",
+  "officialUrl": "https://www.drivebc.ca/cameras",
+  "lawfulNote": "BC highway stills",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-049",
+  "name": "Manitoba 511",
+  "country": "Canada",
+  "region": "NA",
+  "category": "traffic",
+  "hookup": "HTTPS_STILLS",
+  "authClass": "A",
+  "costClass": "FREE_KEYLESS",
+  "officialUrl": "https://manitoba511.ca/about/mobileapp/",
+  "lawfulNote": "Highway cameras 15min capture",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-050",
+  "name": "Nova Scotia Highway Cameras",
+  "country": "Canada",
+  "region": "NA",
+  "category": "traffic",
+  "hookup": "HTTPS_STILLS",
+  "authClass": "A",
+  "costClass": "FREE_KEYLESS",
+  "officialUrl": "https://novascotia.ca/tran/cameras/all.asp",
+  "lawfulNote": "Provincial highway camera list",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-051",
+  "name": "New Brunswick 511",
+  "country": "Canada",
+  "region": "NA",
+  "category": "traffic",
+  "hookup": "HTTPS_STILLS",
+  "authClass": "A",
+  "costClass": "FREE_KEYLESS",
+  "officialUrl": "https://511.gnb.ca/about/faq",
+  "lawfulNote": "Public 511 images; developer key API",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-052",
+  "name": "PEI Webcams 511",
+  "country": "Canada",
+  "region": "NA",
+  "category": "tourist",
+  "hookup": "LINK_OUT",
+  "authClass": "A",
+  "costClass": "FREE_KEYLESS",
+  "officialUrl": "https://www.princeedwardisland.ca/en/islandcam",
+  "lawfulNote": "Road bridge city public cams",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-053",
+  "name": "Alberta 511",
+  "country": "Canada",
+  "region": "NA",
+  "category": "traffic",
+  "hookup": "HTTPS_STILLS",
+  "authClass": "A",
+  "costClass": "FREE_KEYLESS",
+  "officialUrl": "https://511.alberta.ca/faq",
+  "lawfulNote": "Official traffic camera images",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-054",
+  "name": "Toronto Traffic Monitoring Cameras",
+  "country": "Canada",
+  "region": "NA",
+  "category": "city",
+  "hookup": "HTTPS_STILLS",
+  "authClass": "A",
+  "costClass": "FREE_KEYLESS",
+  "officialUrl": "https://www.toronto.ca/services-payments/streets-parking-transportation/traffic-management/pavement-markings/traffic-monitoring-cameras/",
+  "lawfulNote": "Stills 2-3min anonymous not stored",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-055",
+  "name": "Open Calgary Traffic Cameras",
+  "country": "Canada",
+  "region": "NA",
+  "category": "city",
+  "hookup": "HTTPS_STILLS",
+  "authClass": "A",
+  "costClass": "FREE_KEYLESS",
+  "officialUrl": "https://data.calgary.ca/browse?tags=traffic&todal-content-name=&page=3",
+  "lawfulNote": "Monitoring not enforcement not recorded",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-056",
+  "name": "Ottawa Traffic Map Open Data",
+  "country": "Canada",
+  "region": "NA",
+  "category": "city",
+  "hookup": "HTTPS_STILLS",
+  "authClass": "A",
+  "costClass": "FREE_KEYLESS",
+  "officialUrl": "https://traffic.ottawa.ca/en/traffic-map-data-lists-and-resources/about",
+  "lawfulNote": "275 cameras; certificate key image API",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-057",
+  "name": "Panama Canal Authority Web Cameras",
+  "country": "Panama",
+  "region": "NA",
+  "category": "port",
+  "hookup": "HTTPS_STILLS",
+  "authClass": "A",
+  "costClass": "FREE_KEYLESS",
+  "officialUrl": "https://pancanal.com/en/",
+  "lawfulNote": "Official lock webcams refreshed stills",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-058",
+  "name": "OVSICORI-UNA Volcano Cameras",
+  "country": "Costa Rica",
+  "region": "NA",
+  "category": "weather",
+  "hookup": "HTTPS_STILLS",
+  "authClass": "A",
+  "costClass": "FREE_KEYLESS",
+  "officialUrl": "https://www.ovsicori.una.ac.cr/sistemas/camaras-volcanes/",
+  "lawfulNote": "Observatory volcano images",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-059",
+  "name": "CENAPRED Popocatépetl Monitoring",
+  "country": "Mexico",
+  "region": "NA",
+  "category": "weather",
+  "hookup": "LINK_OUT",
+  "authClass": "A",
+  "costClass": "FREE_KEYLESS",
+  "officialUrl": "https://www.cenapred.gob.mx/reportesVolcanesMX/Procesos?tipoProceso=detallesUltimoReporteVolcan",
+  "lawfulNote": "Official volcano reports/images; C5 excluded",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-060",
+  "name": "NPS Yellowstone Webcams",
+  "country": "USA",
+  "region": "NA",
+  "category": "park",
+  "hookup": "LINK_OUT",
+  "authClass": "A",
+  "costClass": "FREE_KEYLESS",
+  "officialUrl": "https://www.nps.gov/yell/learn/photosmultimedia/webcams.htm",
+  "lawfulNote": "Old Faithful livestream + park cams",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-061",
+  "name": "SERNAGEOMIN RNVV",
+  "country": "Chile",
+  "region": "SA",
+  "category": "weather",
+  "hookup": "LINK_OUT",
+  "authClass": "A",
+  "costClass": "FREE_KEYLESS",
+  "officialUrl": "https://rnvv.sernageomin.cl/rnvv",
+  "lawfulNote": "43 volcanoes realtime; per-volcano verify",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-062",
+  "name": "ESO Observatory Webcams",
+  "country": "Chile",
+  "region": "SA",
+  "category": "tourist",
+  "hookup": "HTTPS_STILLS",
+  "authClass": "A",
+  "costClass": "FREE_KEYLESS",
+  "officialUrl": "https://www.eso.org/public/outreach/webcams/",
+  "lawfulNote": "Paranal La Silla Chajnantor embed allowed",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-063",
+  "name": "Servicio Geológico Colombiano Nevado del Ruiz",
+  "country": "Colombia",
+  "region": "SA",
+  "category": "weather",
+  "hookup": "LINK_OUT",
+  "authClass": "A",
+  "costClass": "FREE_KEYLESS",
+  "officialUrl": "https://www2.sgc.gov.co/Noticias/Paginas/Ahora-los-colombianos-podran-ver-en-vivo-la-actividad-del-volcan-Nevado-del-Ruiz.aspx",
+  "lawfulNote": "24/7 public volcano camera",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-064",
+  "name": "IGP CENVUL",
+  "country": "Peru",
+  "region": "SA",
+  "category": "weather",
+  "hookup": "HTTPS_STILLS",
+  "authClass": "A",
+  "costClass": "FREE_KEYLESS",
+  "officialUrl": "https://cenvul.igp.gob.pe/ultima-informacion",
+  "lawfulNote": "13 volcanoes lahar photos freely viewable",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-065",
+  "name": "São Paulo City Cameras Prefeitura",
+  "country": "Brazil",
+  "region": "SA",
+  "category": "city",
+  "hookup": "LINK_OUT",
+  "authClass": "A",
+  "costClass": "UNKNOWN",
+  "officialUrl": "https://www.citycameras.prefeitura.sp.gov.br/home",
+  "lawfulNote": "Municipal public program; terms verify",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-066",
+  "name": "CET-SP Cameras",
+  "country": "Brazil",
+  "region": "SA",
+  "category": "traffic",
+  "hookup": "LINK_OUT",
+  "authClass": "A",
+  "costClass": "UNKNOWN",
+  "officialUrl": "http://cameras.cetsp.com.br/",
+  "lawfulNote": "Sao Paulo traffic camera portal",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-067",
+  "name": "DER-SP Online Cameras",
+  "country": "Brazil",
+  "region": "SA",
+  "category": "traffic",
+  "hookup": "HTTPS_STILLS",
+  "authClass": "A",
+  "costClass": "FREE_KEYLESS",
+  "officialUrl": "http://www.der.sp.gov.br/WebSite/Servicos/ServicosOnline/CamerasOnlineMapa.aspx",
+  "lawfulNote": "State highway cameras 90sec",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ },
+ {
+  "id": "camsweep-068",
+  "name": "Ecovias Road Condition Cameras",
+  "country": "Brazil",
+  "region": "SA",
+  "category": "traffic",
+  "hookup": "HTTPS_STILLS",
+  "authClass": "A",
+  "costClass": "FREE_KEYLESS",
+  "officialUrl": "https://www.ecovias.com.br/condicoes-da-via#condition-camera",
+  "lawfulNote": "Concessionaire public driver cameras",
+  "state": "CATALOG",
+  "rateLimit": "UNKNOWN",
+  "limitLeft": "UNKNOWN",
+  "fallback": [
+   "official portal LINK_OUT (view at source)",
+   "catalog row only, UNMEASURED",
+   "NO_DATA"
+  ],
+  "canExecute": false
+ }
+];
+export const cameraSweepCounts = () => { const by=(k:string)=>CAMERA_SOURCE_SWEEP_20261231.reduce((m:any,r:any)=>(m[r[k]]=(m[r[k]]||0)+1,m),{}); return { total:CAMERA_SOURCE_SWEEP_20261231.length, byRegion:by('region'), byCategory:by('category'), byHookup:by('hookup'), countries:new Set(CAMERA_SOURCE_SWEEP_20261231.map(r=>r.country)).size, connected:0, live:0 }; };
+export const cameraSweepProblems = () => { const p:string[]=[]; const ids=new Set<string>(); for (const r of CAMERA_SOURCE_SWEEP_20261231){ if(ids.has(r.id))p.push('dup '+r.id); ids.add(r.id); if(!/^https?:\/\//.test(r.officialUrl))p.push('url '+r.id); if(r.fallback[r.fallback.length-1]!=='NO_DATA')p.push('fallback '+r.id); if(r.canExecute!==false)p.push('exec '+r.id); if(!r.lawfulNote)p.push('note '+r.id);} return p; };
