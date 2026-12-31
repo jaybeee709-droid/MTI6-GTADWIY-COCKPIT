@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
+const VerticalWorldPanel = lazy(() => import('./VerticalWorldPanel').then((m) => ({ default: m.VerticalWorldPanel })));
 import { KEYLESS_FEEDS, fetchAllKeylessFeeds, type FeedReading } from './live-feeds-keyless';
 import { RPC_CHAINS, FEATURE_API_MAP, catalogCounts, fetchAllRpcChains, type RpcReading } from './rpc-api-catalog';
 import { LiveConnectionsPanel } from './LiveConnectionsPanel';
@@ -73,6 +74,7 @@ export function LiveFeedsPanel({ onClose }: { onClose: () => void }) {
           </article>
         ))}
       </div>
+      <Suspense fallback={null}><VerticalWorldPanel /></Suspense>
       <ApiAcquisitionPanel />
       <LiveConnectionsPanel />
     </section>

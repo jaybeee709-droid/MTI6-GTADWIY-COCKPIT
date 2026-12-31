@@ -29,7 +29,8 @@
  * Existing importers keep importing from './BotOperations' — the public
  * API is unchanged: the only export is BotOperations.
  */
-import type { FC } from 'react';
+import { Suspense, lazy, type FC } from 'react';
+const CamerasPicsLiveFeedsPanel = lazy(() => import('../CamerasPicsLiveFeedsPanel').then((m) => ({ default: m.CamerasPicsLiveFeedsPanel })));
 import { SPACE_BG } from '../space-bg';
 import { useBotOperationsState } from './BotOperations-core';
 import { BotOpsHeader } from './BotOperations-header';
@@ -101,6 +102,7 @@ export const BotOperations: FC = () => {
       <Registries2Section ops={ops} />
       <CandidateDiscoverySection />
       <BotKnowledgeSection />
+      <Suspense fallback={null}><CamerasPicsLiveFeedsPanel variant="botops" /></Suspense>
     </div>
   );
 };

@@ -1,4 +1,5 @@
-import React,{useState} from 'react';
+import React,{Suspense,lazy,useState} from 'react';
+const CamerasPicsLiveFeedsPanel=lazy(()=>import('./CamerasPicsLiveFeedsPanel').then(m=>({default:m.CamerasPicsLiveFeedsPanel})));
 import {IonTokenField} from './IonTokenField';
 import {changePins,pinIsSet,pinOptional,setPinOptional,setupPins,validPin} from './yahawah-entry';
 import {QUALITY_MODES,loadQMode,saveQMode} from './cesium-yahawah';
@@ -93,4 +94,5 @@ export const SettingsBoxes:React.FC=()=>(
    {API_PROVIDERS.map(p=><ApiKeyRow key={p.id} p={p}/>)}
   </section>
   <QualityBox/>
+  <Suspense fallback={null}><CamerasPicsLiveFeedsPanel variant="settings"/></Suspense>
  </div>);

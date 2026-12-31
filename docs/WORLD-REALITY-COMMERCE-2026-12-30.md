@@ -1,0 +1,5 @@
+# World Reality Engine + Commerce (2026-12-30)
+Base c4fbd33, remote 0a300e0. Already-in reused: transport layers, vehicle models, vertical layers, interiors pipeline, angel QA streaming, store-ordering.
+Built: vehicles 15 categories panel NO_DATA privacy-stripped; buildings 12 fields interior VERIFIED/RECONSTRUCTED/FICTIONAL mapped REAL_PUBLIC/BOT_BUILT/NO_DATA; modes Live Earth/Free Roam/Story/Drone; predictive/speed streaming; Angel pre-render+monitor RQ5-gated; commerce LIVE_TRACKING/SIMULATION/REAL_TRANSACTION separate, prepare-only, official link, owner approval, payment DISABLED; sources 8 = wired1+catalog2+faded4+do-not-get1 (Google Places billing), tracker 10, Angel coverage register.
+Owed: renderer paint/popup in scene, merchant provider connections (partner/keyed owner taps), delivery tracking authorized provider, coverage register population per town, RQ5, device check, full sweep.
+Transit: 56 rows=1 index+55 authorities, wired1+catalog1+faded54, coverage 50 places+6 gap scopes, design law MTI6 look only.
