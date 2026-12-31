@@ -4,6 +4,12 @@
  * into the app. Bots see existence/status only. Statuses are recorded
  * states (Dec 29, 2026 probes/records), not live browser verification. */
 import { useMemo, useState, type FC } from 'react';
+import { HOOKUP_METHODS_A } from '../hookup-methods-a';
+import { HOOKUP_METHODS_B } from '../hookup-methods-b';
+import { HOOKUP_METHODS_C } from '../hookup-methods-c';
+import { HOOKUP_METHODS_D } from '../hookup-methods-d';
+import { HOOKUP_METHODS_E } from '../hookup-methods-e';
+import { HOOKUP_METHODS_F } from '../hookup-methods-f';
 
 type CredStatus =
   | 'CONNECTION_TESTED' // dated probe answered (Dec 29); promotion may pend
@@ -66,6 +72,25 @@ const BADGE: Record<CredStatus, string> = {
   PUBLIC_ID: 'text-white/70 border-white/30',
 };
 
+/* Hookups / Universal Connector — every connection method, names/state
+ * only, masked, no secret values, no input. Row shapes differ per lane
+ * file; normalized here safely. Fallback ends honest NO_DATA. */
+interface HookupRow { id: string; name: string; state: string; auth: string; fallback: string; note: string }
+const HOOKUPS: HookupRow[] = [
+  ...HOOKUP_METHODS_A.map(r => ({ id: r.id, name: r.name, state: r.recordedState,
+    auth: `auth class ${r.authClasses.join('/')}`, fallback: r.fallbackOrder.join(' → '), note: r.plain })),
+  ...HOOKUP_METHODS_B.map(r => ({ id: r.id, name: r.name, state: r.state,
+    auth: r.auth.join(', '), fallback: r.fallback.join(' → '), note: r.plain })),
+  ...HOOKUP_METHODS_C.map(r => ({ id: r.id, name: r.label, state: r.state,
+    auth: r.authClass, fallback: r.fallback.join(' → '), note: r.intendedUse })),
+  ...HOOKUP_METHODS_D.map(r => ({ id: r.id, name: r.label, state: r.state,
+    auth: 'see gate — secrets server-side only', fallback: r.fallback.join(' → '), note: r.intendedUse })),
+  ...HOOKUP_METHODS_E.map(r => ({ id: r.id, name: r.name, state: r.state,
+    auth: r.auth, fallback: r.fallback.join(' → '), note: `${r.plain} · ${r.where} · ${r.gate}` })),
+  ...HOOKUP_METHODS_F.map(r => ({ id: r.id, name: r.name, state: r.state,
+    auth: r.auth, fallback: r.fallback.join(' → '), note: `${r.plain} · ${r.where} · ${r.gate}` })),
+];
+
 export const SecureCredentialsPanel: FC = () => {
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState<'ALL' | CredStatus>('ALL');
@@ -112,6 +137,27 @@ export const SecureCredentialsPanel: FC = () => {
         ))}
         {rows.length === 0 && <li className="py-3 text-sm text-white/50">No credentials match.</li>}
       </ul>
+      <div className="border-t border-[#8B5CFF]/30 pt-3">
+        <h3 className="font-bold">🔌 Hookups / Universal Connector</h3>
+        <p className="text-xs text-white/50">
+          {HOOKUPS.length} connection methods. Names and state only, masked —
+          no secret values, nothing to type here. Fallback ends honest NO_DATA,
+          never fabricated data. Execution disabled.
+        </p>
+        <ul className="divide-y divide-white/10">
+          {HOOKUPS.filter(h => (h.name + h.id + h.state + h.auth + h.note).toLowerCase().includes(q.toLowerCase())).map(h => (
+            <li key={h.id} className="py-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <span className="font-semibold">{h.name}</span>
+              <code className="text-xs text-white/60">{h.id}</code>
+              <span className="text-white/40" aria-label="value hidden">••••••••</span>
+              <span className="rounded border border-[#00B7FF]/40 px-1.5 py-0.5 text-[11px] text-[#00B7FF]">{h.state}</span>
+              <span className="text-xs text-white/50">{h.auth}</span>
+              <span className="w-full text-xs text-white/60">{h.note}</span>
+              <span className="w-full text-xs text-white/50">Fallback: {h.fallback}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
   );
 };
