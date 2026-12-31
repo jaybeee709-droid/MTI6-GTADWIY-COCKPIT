@@ -20,6 +20,7 @@ import {
   EARNINGS_WORLD_CATALOG_PAYOUT_LABEL, earningsWorldCatalogCounts,
   filterEarningsWorldCatalog, type EarningsWorldCatalogCategory,
 } from '../earnings-world-catalog-wiring';
+import { CircleIcon, CircleSelectorRow } from '../components/CircleIconSelector';
 
 /* Dec31 sweeps wired into this existing panel (Daniel: apps/
  * websites earn-from in Earnings World): 202 catalogued sources,
@@ -33,6 +34,7 @@ const SweepCatalogSection: React.FC = () => {
   const [cat, setCat] = useState<EarningsWorldCatalogCategory | 'ALL'>('ALL');
   const [query, setQuery] = useState('');
   const [shownCount, setShownCount] = useState(40);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const filtered = filterEarningsWorldCatalog(EARNINGS_WORLD_CATALOG, cat, query);
   const visible = filtered.slice(0, shownCount);
   return (
@@ -67,12 +69,12 @@ const SweepCatalogSection: React.FC = () => {
       <ul className="mt-2 space-y-3">
         {visible.map((r) => (
           <li key={`${r.sweep}-${r.id}`} className="border-t border-white/10 pt-2">
-            <p className="flex flex-wrap items-center gap-2">
-              <span className="text-sm font-semibold text-white">{r.name}</span>
-              <span className="rounded-full border border-[#8B5CFF]/50 px-2 py-0.5 text-[10px] font-semibold text-[#8B5CFF]">{r.category}</span>
-              <span className="rounded-full border border-[#FFB020]/50 px-2 py-0.5 text-[10px] font-semibold text-[#FFB020]">{r.state} · PREPARED ceiling</span>
-              <span className="text-[11px] text-[#B8B8B8]">{r.costClass} · D4 {r.pinRule}</span>
-            </p>
+            <CircleSelectorRow name={r.name}
+              subtitle={`${r.category} · ${r.state} · PREPARED ceiling`}
+              meta={<span className="text-[#FFB020]">{r.costClass}<br />D4 {r.pinRule}</span>}
+              selected={selectedId === `${r.sweep}-${r.id}`}
+              onSelect={() => setSelectedId(`${r.sweep}-${r.id}`)}
+              ariaLabel={`${r.name} ${r.category} ${r.state}`} />
             <p className="mt-1 text-[11px] leading-relaxed text-[#FFB020]">⚠ Trap: {r.note}</p>
             <p className="text-[11px] text-[#D9A441]">{EARNINGS_WORLD_CATALOG_PAYOUT_LABEL}</p>
             <a href={r.sourceUrl} target="_blank" rel="noreferrer"
@@ -209,6 +211,7 @@ export const EarningSourcesPanel: React.FC = () => {
           <button key={s.id} type="button" onClick={() => setSelected(s)}
             className="min-h-[44px] rounded-2xl border border-white/10 bg-[#101010] p-4 text-left">
             <p className="flex flex-wrap items-center gap-2">
+              <CircleIcon name={s.name} selected={selected?.id === s.id} />
               <span className="text-sm font-semibold text-white">{s.name}</span>
               <span className="rounded-full border border-[#8B5CFF]/50 px-2 py-0.5 text-[10px] font-semibold text-[#8B5CFF]">
                 {EARNING_CATEGORY_LABELS[s.category]}

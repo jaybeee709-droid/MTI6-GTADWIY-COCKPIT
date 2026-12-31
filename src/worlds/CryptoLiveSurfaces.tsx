@@ -51,6 +51,7 @@ import {
   type Observation,
 } from '../live-data';
 import { ProvenanceChip } from '../ProvenanceChip';
+import { CircleSelectorRow } from '../components/CircleIconSelector';
 
 /* ---- shared shell ------------------------------------------------- */
 
@@ -111,6 +112,7 @@ const Row: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 
 export const StablecoinsPanel: React.FC = () => {
   const [limit, setLimit] = useState(10);
+  const [selected, setSelected] = useState<string | null>(null);
   const { obs, refresh, loading } = useObservation(() => fetchStablecoins(), []);
   const all = obs.value ?? [];
   return (
@@ -133,16 +135,16 @@ export const StablecoinsPanel: React.FC = () => {
       ) : (
         <div className="space-y-1.5">
           {all.slice(0, limit).map((s, i) => (
-            <Row key={`${s.symbol}-${i}`}>
-              <span className="min-w-0">
-                <span className="font-semibold text-white">{s.symbol}</span>{' '}
-                <span className="text-[#B8B8B8]">{s.name}</span>
-              </span>
-              <span className="flex flex-wrap items-center gap-3">
+            <div key={`${s.symbol}-${i}`} className="rounded-lg bg-[#151515] px-3 py-1">
+            <CircleSelectorRow name={s.name} symbol={s.symbol}
+              subtitle={`${s.symbol} · stablecoin · CEX/DEX asset`}
+              selected={selected === `${s.symbol}-${i}`}
+              onSelect={() => setSelected(`${s.symbol}-${i}`)}
+              meta={<span className="text-white">{s.price === null ? 'NO_DATA' : fmtUsd(s.price)}</span>} />
+              <span className="flex flex-wrap items-center gap-3 pb-2 pl-[60px] font-mono text-[11px]">
                 <span className="text-[#B8B8B8]">
                   CIRC {s.circulatingUsd === null ? 'NO_DATA' : fmtUsd(s.circulatingUsd)}
                 </span>
-                <span className="text-white">{s.price === null ? 'NO_DATA' : fmtUsd(s.price)}</span>
                 <span
                   className={
                     s.pegDeviationPct === null
@@ -155,7 +157,7 @@ export const StablecoinsPanel: React.FC = () => {
                   PEG {s.pegDeviationPct === null ? 'NO_DATA' : `${s.pegDeviationPct.toFixed(3)}%`}
                 </span>
               </span>
-            </Row>
+            </div>
           ))}
         </div>
       )}
@@ -180,6 +182,7 @@ export const StablecoinsPanel: React.FC = () => {
 /* ---- 2. Perp funding ---------------------------------------------- */
 
 export const PerpFundingPanel: React.FC = () => {
+  const [selected, setSelected] = useState<string | null>(null);
   const { obs, refresh, loading } = useObservation(() => fetchPerpFunding(), []);
   const rows = (obs.value ?? []).slice(0, 12);
   return (
@@ -197,21 +200,21 @@ export const PerpFundingPanel: React.FC = () => {
       ) : (
         <div className="space-y-1.5">
           {rows.map((p) => (
-            <Row key={p.coin}>
-              <span className="font-semibold text-white">{p.coin}</span>
-              <span className="flex flex-wrap items-center gap-3">
+            <div key={p.coin} className="rounded-lg bg-[#151515] px-3 py-1">
+            <CircleSelectorRow name={p.coin} symbol={p.coin}
+              subtitle="perpetual · DEX asset"
+              selected={selected === p.coin}
+              onSelect={() => setSelected(p.coin)}
+              meta={<span className={p.fundingPct8h >= 0 ? 'text-[#32D74B]' : 'text-[#FFB020]'}>{p.fundingPct8h >= 0 ? '+' : ''}{p.fundingPct8h.toFixed(4)}% / 8h</span>} />
+              <span className="flex flex-wrap items-center gap-3 pb-2 pl-[60px] font-mono text-[11px]">
                 <span className="text-[#B8B8B8]">
                   OI {p.openInterest === null ? 'NO_DATA' : fmtUsd(p.openInterest)}
                 </span>
                 <span className="text-[#B8B8B8]">
                   MARK {p.markPrice === null ? 'NO_DATA' : fmtUsd(p.markPrice)}
                 </span>
-                <span className={p.fundingPct8h >= 0 ? 'text-[#32D74B]' : 'text-[#FFB020]'}>
-                  {p.fundingPct8h >= 0 ? '+' : ''}
-                  {p.fundingPct8h.toFixed(4)}% / 8h
-                </span>
               </span>
-            </Row>
+            </div>
           ))}
         </div>
       )}

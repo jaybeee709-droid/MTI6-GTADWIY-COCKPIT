@@ -13,6 +13,7 @@ import { ASSET_UNIVERSE, NFT_COLLECTIONS, NFT_RULES, ingredientsFor } from '../a
 import { RESEARCH_DEPARTMENTS, RESEARCH_FLOW, RESEARCH_RULES } from '../research-workforce-data';
 import { availabilityStyle, feedAvailability, feedWired } from '../asset-availability';
 import { LEARNING_RULES, lessonsFromTrades, strategyScorecards } from '../bot-learning-data';
+import { CircleIcon } from '../components/CircleIconSelector';
 
 const big: React.CSSProperties = { minHeight: 56, padding: '12px 16px', borderRadius: 12, border: '1px solid #00CFFF88', background: 'rgba(16,24,44,.94)', color: '#FFF2D9', fontSize: 16, cursor: 'pointer' };
 const card: React.CSSProperties = { border: '1px solid #00CFFF44', borderRadius: 16, padding: 16, margin: '14px 0', background: 'rgba(7,13,26,.92)' };
@@ -116,12 +117,17 @@ export function FixedTimeArenaPanel() {
                 aria-label={`${a.symbol} ${a.cls} ${wired ? 'wired in, working' : 'faded, needs feed or signup'}`}
                 style={{
                   ...big, flex: '0 0 auto', textAlign: 'left',
-                  outline: asset.symbol === a.symbol && asset.cls === a.cls ? '3px solid #00FFC8' : 'none',
+                  outline: asset.symbol === a.symbol && asset.cls === a.cls ? '3px solid #8B5CFF' : 'none',
                   ...availabilityStyle(wired),
                 }}
                 onClick={() => { if (wired) setAsset(a); setStatus(`${a.symbol} ${a.name} · ${a.cls} · ${reason} ${a.note}`); }}>
-                <span style={{ display: 'block', fontWeight: 900 }}>{wired ? '●' : '◐'} {a.symbol} · {a.cls}</span>
-                <span style={{ display: 'block', fontSize: 13 }}>{wired ? '● wired — full operations' : '◐ faded OFF — tap why'}</span>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <CircleIcon name={a.name} symbol={a.symbol} selected={asset.symbol === a.symbol && asset.cls === a.cls} />
+                  <span>
+                    <span style={{ display: 'block', fontWeight: 900 }}>{a.name}</span>
+                    <span style={{ display: 'block', fontSize: 13 }}>{a.symbol} · {a.cls} · {wired ? 'wired — full operations' : 'faded OFF — tap why'}</span>
+                  </span>
+                </span>
               </button>
             );
           })}
