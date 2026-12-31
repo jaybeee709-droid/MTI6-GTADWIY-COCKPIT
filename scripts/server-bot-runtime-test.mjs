@@ -310,7 +310,7 @@ check('too-soon tick burned zero upstream calls',
   check('status exposes lastFailure honestly', stF.lastFailure?.trigger === 'muse-cron' && /persist boom/.test(stF.lastFailure?.error?.message ?? ''));
 }
 /* deadline budget + attempt marker + LOCKED visibility (Dec 31) */
-check('deadline 8s, inside lock TTL and cooldown', TICK_DEADLINE_MS === 8_000 && TICK_DEADLINE_MS < TICK_LOCK_TTL_MS);
+check('deadline 5s hunt2, inside lock TTL and cooldown', TICK_DEADLINE_MS === 5_000 && TICK_DEADLINE_MS < TICK_LOCK_TTL_MS);
 {
   // Slow upstream: tick must persist a PARTIAL run at the
   // deadline instead of being killed with nothing recorded.
@@ -387,6 +387,80 @@ check('deadline 8s, inside lock TTL and cooldown', TICK_DEADLINE_MS === 8_000 &&
     && locked.lastFailure?.trigger === 'muse-cron'
     && locked.lastAttempt?.state === 'COMPLETED'
     && locked.upstreamCalls === 0);
+}
+
+{
+  // Hunt 2: marker plain-write THROWS every time (lock conditional
+  // write lands, marker never does — the live evidence shape).
+  // Tick must still run, markerError surfaced, and a concurrent
+  // loser's LOCKED must show the lock-embedded attempt.
+  const base = memStore();
+  const store2 = { ...base,
+    async setJSON(k, v) { if (k === TICK_ATTEMPT_KEY) throw new Error('marker write refused'); return base.setJSON(k, v); },
+    _map: base._map };
+  const winner = runServerBotTick({ store: store2, trigger: 'muse-cron', deployContext: 'test',
+    deps: { ...deps(t0), lockOwnerId: 'winner-hunt2' } });
+  // Loser in a separate "instance": tickInFlight is module-level,
+  // so probe LOCKED via a pre-seeded lock instead below.
+  const w = await winner;
+  check('hunt2 marker-throws: tick still ran, markerError surfaced, no marker key',
+    w.ran === true && w.markerError?.message === 'marker write refused'
+    && !base._map.has(TICK_ATTEMPT_KEY) && base._map.get('runtime').state.tickCount === 1);
+  const lockOnly = memStore();
+  await lockOnly.setJSON(TICK_LOCK_KEY, { ownerId: 'winner-hunt2', trigger: 'muse-cron',
+    acquiredAt: t0, expiresAt: t0 + TICK_LOCK_TTL_MS, budgetLabel: 'botsTick',
+    attempt: { lastAttemptAt: t0, trigger: 'muse-cron', ownerId: 'winner-hunt2', tickIndex: 1649, state: 'RUNNING', execution: 'DISABLED' } });
+  const locked2 = await runServerBotTick({ store: lockOnly, trigger: 'muse-cron', deployContext: 'test', deps: deps(t0 + 1000) });
+  check('hunt2 LOCKED lastAttempt from lock-embedded attempt when marker absent',
+    locked2.reason === 'LOCKED' && locked2.lastAttempt?.state === 'RUNNING'
+    && locked2.lastAttempt?.tickIndex === 1649 && locked2.lockOwnerId === 'winner-hunt2');
+}
+{
+  // Hunt 2: marker write HANGS forever — timeout race must let
+  // the tick finish and persist instead of dying silently.
+  const base = memStore();
+  const store3 = { ...base,
+    async setJSON(k, v) { if (k === TICK_ATTEMPT_KEY) return new Promise(() => {}); return base.setJSON(k, v); },
+    _map: base._map };
+  const started = Date.now();
+  const r = await runServerBotTick({ store: store3, trigger: 'muse-cron', deployContext: 'test',
+    deps: { ...deps(t0), markerTimeoutMs: 30 } });
+  check('hunt2 marker-hangs: tick persisted, timeout surfaced, bounded time',
+    r.ran === true && /timed out/.test(r.markerError?.message ?? '')
+    && base._map.get('runtime').state.tickCount === 1 && Date.now() - started < 2000);
+}
+{
+  // Hunt 2: expired lock with recent embedded attempt (killed
+  // winner, marker never landed) anchors cooldown: TOO_SOON,
+  // no takeover burn inside the window.
+  const store4 = memStore();
+  await store4.setJSON(TICK_LOCK_KEY, { ownerId: 'killed-winner', trigger: 'muse-cron',
+    acquiredAt: t0, expiresAt: t0 + TICK_LOCK_TTL_MS, budgetLabel: 'botsTick',
+    attempt: { lastAttemptAt: t0, trigger: 'muse-cron', ownerId: 'killed-winner', tickIndex: 1649, state: 'RUNNING', execution: 'DISABLED' } });
+  const soon = await runServerBotTick({ store: store4, trigger: 'muse-cron', deployContext: 'test', deps: deps(t0 + 2 * 60_000) });
+  check('hunt2 expired-lock attempt anchors cooldown TOO_SOON zero burn',
+    soon.ran === false && soon.reason === 'TOO_SOON' && soon.upstreamCalls === 0
+    && soon.lastAttempt?.tickIndex === 1649);
+  const after = await runServerBotTick({ store: store4, trigger: 'muse-cron', deployContext: 'test', deps: deps(t0 + 6 * 60_000) });
+  check('hunt2 after cooldown, takeover tick runs and advances count',
+    after.ran === true && after.run.tickIndex === 1);
+}
+{
+  // Hunt 2: runtime persist HANGS — must surface as failure
+  // marker + released lock + thrown error, not silent kill.
+  const base = memStore();
+  const store5 = { ...base,
+    async setJSON(k, v) { if (k === 'runtime') return new Promise(() => {}); return base.setJSON(k, v); },
+    _map: base._map };
+  let threw = null;
+  try {
+    await runServerBotTick({ store: store5, trigger: 'muse-cron', deployContext: 'test',
+      deps: { ...deps(t0), persistTimeoutMs: 30 } });
+  } catch (e) { threw = e; }
+  check('hunt2 persist-hangs: throws, failure marker written, lock released',
+    /runtime persist failed/.test(threw?.message ?? '')
+    && base._map.get(TICK_FAILURE_KEY)?.lastAttemptAt === t0
+    && !base._map.has(TICK_LOCK_KEY));
 }
 console.log(`server-bot-runtime: ${passed}/${passed + failed} checks passed`);
 if (failed > 0) process.exit(1);

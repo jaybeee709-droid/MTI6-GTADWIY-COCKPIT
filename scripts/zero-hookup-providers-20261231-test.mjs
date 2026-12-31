@@ -1,0 +1,18 @@
+import { ZERO_HOOKUP_PROVIDERS_20261231 as rows, ZERO_HOOKUP_REFUSED, zeroHookupCounts, zeroHookupProblems, zeroHookupCanExecute } from '../src/zero-hookup-providers-20261231.ts';
+let pass = 0, fail = 0;
+const ok = (c, m) => { if (c) { pass++; console.log('PASS:', m); } else { fail++; console.log('FAIL:', m); } };
+const counts = zeroHookupCounts();
+console.log(JSON.stringify(counts));
+ok(rows.length === 79, '79 providers');
+ok(counts.hookupsCovered === 79, '79 of 82 zero hookups covered');
+ok(ZERO_HOOKUP_REFUSED.length === 3, '3 refused remain telnet/ftp-plain/gopher');
+ok(rows.every(r => !ZERO_HOOKUP_REFUSED.includes(r.hookup)), 'refused never covered');
+ok(zeroHookupProblems().length === 0, 'validator clean: ' + zeroHookupProblems().join(';'));
+ok(rows.every(r => r.fallbacks[r.fallbacks.length-1] === 'NO_DATA'), 'fallback ends NO_DATA');
+ok(rows.every(r => /^https:\/\//.test(r.officialUrl)), 'all https official urls');
+ok(rows.filter(r => r.state === 'SELF_HOSTED').length > 50, 'majority self-hosted deploy paths, not connected claims');
+ok(rows.find(r => r.hookup === 'F:tor-onion').note.includes('NEVER-fetch'), 'tor never-fetch gate');
+ok(rows.filter(r => /wallet|eip-1193|lightning/.test(r.hookup)).every(r => /never sign|never pay/.test(r.note)), 'wallet bots-never-sign');
+ok(zeroHookupCanExecute() === false && counts.execution === 'DISABLED', 'execution disabled');
+console.log(`zero-hookup-providers: ${pass} pass, ${fail} fail`);
+process.exit(fail ? 1 : 0);

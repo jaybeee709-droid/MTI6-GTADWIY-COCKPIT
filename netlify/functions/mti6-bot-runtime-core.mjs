@@ -75,7 +75,23 @@ export const TICK_FAILURE_KEY = "tick-failure";
  * NO_DATA) well inside the function limit, and writes an
  * attempt marker at claim time so even a killed winner leaves
  * evidence + a cooldown anchor instead of silence. */
-export const TICK_DEADLINE_MS = 8 * 1000;
+export const TICK_DEADLINE_MS = 5 * 1000;
+/* Dec 31 hunt 2: after the deadline fix the preview still showed
+ * LOCKED, tickCount frozen, lastAttempt/lastFailure null, lock
+ * acquired ~1s before each response (incl. off-schedule). The
+ * lock (conditional write) lands; the separate attempt marker
+ * (plain setJSON, best-effort, after 3 re-reads) never appeared.
+ * So: attempt evidence now rides INSIDE the lock record (the
+ * proven write), the marker is written immediately after claim
+ * with a timeout race, losers re-read attempt/failure fresh
+ * after a failed claim, an expired lock's embedded attempt
+ * anchors cooldown, and the runtime persist is timeout-raced so
+ * a hanging plain write surfaces as TICK_FAILED + failure
+ * marker instead of a silent function kill. Deadline 8s -> 5s
+ * leaves headroom for import/guard/reads/persist inside the
+ * sync function limit. */
+export const TICK_MARKER_TIMEOUT_MS = 1500;
+export const TICK_PERSIST_TIMEOUT_MS = 3000;
 export const TICK_ATTEMPT_KEY = "tick-attempt";
 export const TICK_BUDGET_LABEL = "botsTick";
 // Structural maximum is 12 research runners + 12 discovery
@@ -569,11 +585,15 @@ function lockUnexpired(lock, now) {
 
 /* Claim the durable tick lock. Returns { acquired, lock } where
  * lock is the current holder's record when not acquired. */
-async function acquireTickLock(store, { ownerId, trigger, now }) {
+async function acquireTickLock(store, { ownerId, trigger, now, tickIndex = null }) {
   const mine = {
     ownerId, trigger,
     acquiredAt: now, expiresAt: now + TICK_LOCK_TTL_MS,
     budgetLabel: TICK_BUDGET_LABEL,
+    // Attempt evidence in the claim write itself: if this holder
+    // is killed before/without the separate marker landing, the
+    // lock record still proves who attempted, when, which tick.
+    attempt: { lastAttemptAt: now, trigger, ownerId, tickIndex, state: "RUNNING", execution: "DISABLED" },
   };
   if (typeof store.setJSONIfAbsent === "function") {
     if (await store.setJSONIfAbsent(TICK_LOCK_KEY, mine)) return { acquired: true, lock: mine };
@@ -632,6 +652,32 @@ async function readTickAttempt(store) {
     const a = await store.getJSON(TICK_ATTEMPT_KEY);
     return a && typeof a.lastAttemptAt === "number" ? a : null;
   } catch { return null; }
+}
+function lockAttempt(lock) {
+  const a = lock?.attempt;
+  return a && typeof a.lastAttemptAt === "number" ? a : null;
+}
+async function readTickLock(store) {
+  try { return await store.getJSON(TICK_LOCK_KEY); } catch { return null; }
+}
+/* Timeout-raced store write: a hanging plain setJSON must not
+ * eat the function budget and die silently. Resolves
+ * { ok, error } — never throws. */
+async function writeWithTimeout(store, key, value, timeoutMs) {
+  let timer = null;
+  try {
+    await Promise.race([
+      store.setJSON(key, value),
+      new Promise((_, reject) => {
+        // Not unref'd: this timer is the only thing that can
+        // settle the race when the write hangs.
+        timer = setTimeout(() => reject(new Error(`store write ${key} timed out after ${timeoutMs}ms`)), timeoutMs);
+      }),
+    ]);
+    return { ok: true, error: null };
+  } catch (err) {
+    return { ok: false, error: sanitizeTickError(err) };
+  } finally { if (timer) clearTimeout(timer); }
 }
 function attemptView(attempt) {
   return attempt ? {
@@ -740,9 +786,27 @@ async function runTickUnderLock({ store, trigger, deployContext, deps = {} }) {
   let prevFailure = await readTickFailure(store);
   let prevAttempt = await readTickAttempt(store);
   if (inCooldown(prevState, now, prevFailure, prevAttempt)) return tooSoon(prevState, prevFailure, prevAttempt);
+  // Killed winner whose marker never landed: its expired lock
+  // still carries the attempt. Anchor cooldown on it instead of
+  // immediately re-burning upstream on takeover.
+  const priorLock = await readTickLock(store);
+  const priorAttempt = lockAttempt(priorLock);
+  if (priorAttempt && !lockUnexpired(priorLock, now)
+      && inCooldown(prevState, now, prevFailure, priorAttempt)) {
+    return tooSoon(prevState, prevFailure, priorAttempt);
+  }
   const ownerId = lockOwnerId(deps);
-  const claim = await acquireTickLock(store, { ownerId, trigger, now });
+  const claim = await acquireTickLock(store, {
+    ownerId, trigger, now, tickIndex: (prevState?.tickCount ?? 0) + 1,
+  });
   if (!claim.acquired) {
+    // Fresh re-read AFTER the failed claim: pre-claim reads are
+    // stale by exactly the winner's claim->marker window, which
+    // is how lastAttempt stayed null. Lock-embedded attempt is
+    // the fallback when the separate marker never landed.
+    const freshFailure = await readTickFailure(store);
+    const freshAttempt = await readTickAttempt(store);
+    const shownAttempt = freshAttempt ?? lockAttempt(claim.lock);
     return {
       ran: false, reason: "LOCKED",
       lockHolderTrigger: typeof claim.lock?.trigger === "string" ? claim.lock.trigger : null,
@@ -755,8 +819,8 @@ async function runTickUnderLock({ store, trigger, deployContext, deps = {} }) {
         ? new Date(claim.lock.acquiredAt).toISOString() : null,
       lockExpiresAt: claim.lock && typeof claim.lock.expiresAt === "number"
         ? new Date(claim.lock.expiresAt).toISOString() : null,
-      lastFailure: failureView(prevFailure),
-      lastAttempt: attemptView(prevAttempt),
+      lastFailure: failureView(freshFailure ?? prevFailure),
+      lastAttempt: attemptView(shownAttempt),
       tickCount: prevState?.tickCount ?? 0,
       budgetLabel: TICK_BUDGET_LABEL, upstreamCalls: 0,
       note: "Another server bot tick holds the tick lock; no upstream calls were made.",
@@ -767,13 +831,27 @@ async function runTickUnderLock({ store, trigger, deployContext, deps = {} }) {
   // failure marker that carries the cooldown). Only a holder
   // killed outright leaves the lock, and its 90s TTL bounds it.
   let releaseOnExit = false;
+  let markerError = null;
   try {
+  // Attempt marker FIRST, immediately after claim (before the
+  // re-reads), timeout-raced and never silently swallowed: a
+  // hanging/failing plain write is recorded on the run, and the
+  // lock-embedded attempt covers evidence either way.
+  const earlyMarker = await writeWithTimeout(store, TICK_ATTEMPT_KEY, {
+    lastAttemptAt: now, trigger, ownerId,
+    tickIndex: (prevState?.tickCount ?? 0) + 1,
+    state: "RUNNING", execution: "DISABLED",
+  }, typeof deps.markerTimeoutMs === "number" ? deps.markerTimeoutMs : TICK_MARKER_TIMEOUT_MS);
+  if (!earlyMarker.ok) markerError = earlyMarker.error;
   // Re-read under the lock: a tick may have completed between
   // the first read and the claim.
   prevRecord = await readRuntimeRecord(store);
   prevState = prevRecord?.state ?? null;
   prevFailure = await readTickFailure(store);
   prevAttempt = await readTickAttempt(store);
+  // Ignore OUR OWN early marker (written right after claim,
+  // above): it must not anchor our own cooldown — self-lock.
+  if (prevAttempt?.ownerId === ownerId) prevAttempt = null;
   if (inCooldown(prevState, now, prevFailure, prevAttempt)) {
     releaseOnExit = true;
     return tooSoon(prevState, prevFailure, prevAttempt);
@@ -782,17 +860,10 @@ async function runTickUnderLock({ store, trigger, deployContext, deps = {} }) {
   const tickDeps = { ...deps, fetchImpl: countingFetch(deps, budget) };
   const tickIndex = (prevState?.tickCount ?? 0) + 1;
   const startedAt = new Date(now).toISOString();
-  // Attempt marker at claim time, before any upstream call: if
-  // this holder is killed outright, the marker (lastAttemptAt +
-  // trigger + tickIndex) is the evidence and cooldown anchor
-  // the next caller reads. Best-effort — a marker write failure
-  // must not stop the tick itself.
-  try {
-    await store.setJSON(TICK_ATTEMPT_KEY, {
-      lastAttemptAt: now, trigger, ownerId, tickIndex,
-      state: "RUNNING", execution: "DISABLED",
-    });
-  } catch { /* marker best-effort; lock TTL still bounds retry */ }
+  // (Attempt marker already written right after claim, above,
+  // and embedded in the lock record; tickIndex here matches it
+  // unless a tick completed between claim and re-read, in which
+  // case the cooldown check above already returned TOO_SOON.)
   const deadlineMs = typeof deps.tickDeadlineMs === "number" && deps.tickDeadlineMs > 0
     ? deps.tickDeadlineMs : TICK_DEADLINE_MS;
   const settledTasks = new Array(TRIBE_PRINCIPALS.length).fill(null);
@@ -933,7 +1004,7 @@ async function runTickUnderLock({ store, trigger, deployContext, deps = {} }) {
   };
   const nextHistory = [run, ...(prevRecord?.history ?? [])].slice(0, HISTORY_CAP);
   const quoteTask = tasks.find((t) => t.kind === "DEX_PRACTICE_QUOTE");
-  await store.setJSON("runtime", {
+  const persist = await writeWithTimeout(store, "runtime", {
     state: {
       tickCount: tickIndex,
       lastRunAt: now,
@@ -955,31 +1026,31 @@ async function runTickUnderLock({ store, trigger, deployContext, deps = {} }) {
     },
     latest: run,
     history: nextHistory,
-  });
+  }, typeof deps.persistTimeoutMs === "number" ? deps.persistTimeoutMs : TICK_PERSIST_TIMEOUT_MS);
+  if (!persist.ok) {
+    throw new Error(`runtime persist failed (${persist.error.name}: ${persist.error.message})`);
+  }
   // Close the attempt marker so status/LOCKED readers see how
   // this attempt ended (COMPLETED vs PARTIAL_DEADLINE).
-  try {
-    await store.setJSON(TICK_ATTEMPT_KEY, {
-      lastAttemptAt: now, trigger, ownerId, tickIndex,
-      state: partial ? "PARTIAL_DEADLINE" : "COMPLETED",
-      deadlineExceededTasks: deadlineTaskCount,
-      execution: "DISABLED",
-    });
-  } catch { /* marker best-effort */ }
+  const closeMarker = await writeWithTimeout(store, TICK_ATTEMPT_KEY, {
+    lastAttemptAt: now, trigger, ownerId, tickIndex,
+    state: partial ? "PARTIAL_DEADLINE" : "COMPLETED",
+    deadlineExceededTasks: deadlineTaskCount,
+    execution: "DISABLED",
+  }, typeof deps.markerTimeoutMs === "number" ? deps.markerTimeoutMs : TICK_MARKER_TIMEOUT_MS);
+  if (!closeMarker.ok && !markerError) markerError = closeMarker.error;
   releaseOnExit = true;
-  return { ran: true, partial, run, budgetLabel: TICK_BUDGET_LABEL, upstreamCalls: budget.upstreamCalls };
+  return { ran: true, partial, run, markerError, budgetLabel: TICK_BUDGET_LABEL, upstreamCalls: budget.upstreamCalls };
   } catch (err) {
     // Persist a small failure/cooldown marker (separate key, so
     // it lands even when the big runtime record write is what
     // failed), then release the lock and rethrow for TICK_FAILED.
-    try {
-      await store.setJSON(TICK_FAILURE_KEY, {
-        lastAttemptAt: now, trigger,
-        tickCount: prevState?.tickCount ?? 0,
-        error: sanitizeTickError(err),
-        execution: "DISABLED",
-      });
-    } catch { /* marker best-effort; lock TTL still bounds retry */ }
+    await writeWithTimeout(store, TICK_FAILURE_KEY, {
+      lastAttemptAt: now, trigger,
+      tickCount: prevState?.tickCount ?? 0,
+      error: sanitizeTickError(err),
+      execution: "DISABLED",
+    }, typeof deps.markerTimeoutMs === "number" ? deps.markerTimeoutMs : TICK_MARKER_TIMEOUT_MS);
     releaseOnExit = true;
     throw err;
   } finally {
