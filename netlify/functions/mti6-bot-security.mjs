@@ -12,6 +12,30 @@
 
 export const HALT_SCOPES = ["all", "star", "tribe", "workers", "tools", "executor"];
 
+// Client IP for per-IP caps (Dec 31 security lane): Netlify sets
+// x-nf-client-connection-ip itself, so that header is trusted.
+// x-forwarded-for is client-spoofable (an attacker rotates it to
+// dodge per-IP caps), so it is honored ONLY when the owner sets
+// MTI6_TRUST_XFF=1 (a trusted proxy in front that overwrites XFF).
+// Anything unparseable collapses to "unknown" — one shared bucket,
+// never a fresh identity per request.
+const IPV4 = /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/;
+const IPV6 = /^[0-9a-fA-F:]{2,45}$/;
+export function isValidIp(v) {
+  if (typeof v !== "string") return false;
+  const s = v.trim();
+  return IPV4.test(s) || (s.includes(":") && IPV6.test(s));
+}
+export function resolveClientIp(getHeader, env = {}) {
+  const nf = typeof getHeader === "function" ? getHeader("x-nf-client-connection-ip") : null;
+  if (isValidIp(nf)) return nf.trim();
+  if (env && env.MTI6_TRUST_XFF === "1" && typeof getHeader === "function") {
+    const first = String(getHeader("x-forwarded-for") || "").split(",")[0].trim();
+    if (isValidIp(first)) return first;
+  }
+  return "unknown";
+}
+
 // MTI6_BOT_HALT=off|all|star,tribe,workers,tools,executor (comma list).
 // Unknown token => halt "all" bots (fail closed) but never the gateway:
 // gateway.ping/appLock/gateway.status are outside this module by design.

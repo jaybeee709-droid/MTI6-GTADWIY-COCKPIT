@@ -630,15 +630,19 @@ test("laneE dispatcher: armed tick gate 401s public, admits cron/edge-owner in r
     delete process.env.MTI6_EDGE_GATE_PASSWORD;
     assert.equal((await post({ trigger: "app" },
       { "x-mti6-edge-owner": "1" })).status, 401);
-    // Status reports presence only, never values.
+    // Dec 31 trim: unverified status is public-minimal — no tickGate
+    // recon (armed/env names/cron scope), never values. tickGate now
+    // lives only in owner-verified full status (guard.tickGate).
     const st = await (await handler(new Request("http://x/api/mti6", {
       method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ action: "gateway.status", payload: {} }),
     }))).json();
-    assert.equal(st.data.tickGate.armed, true);
-    assert.equal(st.data.tickGate.cronSecretConfigured, true);
-    assert.equal(st.data.tickGate.edgeGateConfigured, false);
-    assert.ok(!JSON.stringify(st.data.tickGate)
+    assert.equal(st.data.projection, "public-minimal");
+    assert.equal(st.data.tickGate, undefined);
+    assert.equal(st.data.guard, undefined);
+    assert.equal(st.data.botHalt, undefined);
+    assert.equal(st.data.ownerWrites, undefined);
+    assert.ok(!JSON.stringify(st.data)
       .includes("cron-secret-test-0123456789abcdef"));
   } finally {
     for (const k of keys) {

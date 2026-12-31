@@ -1,0 +1,21 @@
+import { readFileSync } from 'node:fs';
+const src = readFileSync(new URL('../src/api-keys-wallets-together-queue.ts', import.meta.url), 'utf8');
+const doc = readFileSync(new URL('../docs/API-KEYS-WALLETS-TOGETHER-2026-12-31.md', import.meta.url), 'utf8');
+let pass = 0, fail = 0;
+const ok = (c, name) => { c ? pass++ : fail++; if (!c) console.log('FAIL', name); };
+const ids = [...src.matchAll(/I\((\d+), '([a-z0-9-]+)'/g)].map(m => [Number(m[1]), m[2]]);
+ok(ids.length === 12, '12 rows');
+ok(ids.every(([n], i) => n === i + 1), 'order 1..12 sequential');
+ok(new Set(ids.map(([, id]) => id)).size === 12, 'ids unique');
+const expected = ['nvidia-direct','oracle-mti6','sambanova','anam-replacement','mapbox-pk','assemblyai-paste','tomtom','relay-checkbox','flyitalyadsb','together-ai-decision','wallet-rabby-evm','wallet-phantom-solana'];
+ok(JSON.stringify(ids.map(([, id]) => id)) === JSON.stringify(expected), 'queue order exact');
+for (const env of ['MTI6_NVIDIA_API_KEY','MTI6_SAMBANOVA_API_KEY','MTI6_ANAM_API_KEY','MTI6_MAPBOX_PUBLIC_TOKEN','MTI6_ASSEMBLYAI_API_KEY','MTI6_TOMTOM_API_KEY','MTI6_RELAY_API_KEY','MTI6_FLYITALYADSB_API_KEY','MTI6_TOGETHER_API_KEY'])
+  ok(src.includes(env) && doc.includes(env), 'env name in src+doc ' + env);
+ok((src.match(/execution: 'DISABLED'/g) || []).length >= 1 && src.includes("execution: 'DISABLED' as const"), 'execution DISABLED');
+ok(!/sk-[A-Za-z0-9]{16,}|nvapi-[A-Za-z0-9]|-----BEGIN|seed phrase is|recovery phrase is/i.test(src + doc), 'no secret-like values');
+ok(src.includes('CHECK_EXISTING_FIRST') && src.includes('DECISION_PENDING') && src.includes('SCREEN_UP_DANIEL_TAP'), 'honest states present');
+ok(/never sign/.test(src) && /PUBLIC watch address only/.test(src), 'wallet boundary in registry');
+ok(doc.includes('EXECUTE is not enabled') && doc.includes('Daniel approves and signs'), 'wallet boundary in doc');
+ok(doc.includes('429/402') && doc.includes('CONNECTION_TESTED'), 'hard-stop + proof law in doc');
+console.log(`api-keys-wallets-together-queue: ${pass} pass, ${fail} fail`);
+process.exit(fail ? 1 : 0);

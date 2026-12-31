@@ -196,7 +196,7 @@ import { handleKeylessGet3BLeg } from "./mti6-proxy-keyless-get3b.mjs";
 import { handleKeylessGet3CLeg } from "./mti6-proxy-keyless-get3c.mjs";
 import { parseBotHalt, haltForAction, ownerWriteDecision, resolveOwnerWritesMode,
   originContentTypeDecision, mintOwnerSession, verifyOwnerSession,
-  auditRecord } from "./mti6-bot-security.mjs";
+  auditRecord, resolveClientIp } from "./mti6-bot-security.mjs";
 import { handleResearch2928MarketsLeg } from "./mti6-proxy-research2928-markets.mjs";
 import { handleResearch2928CamerasLeg } from "./mti6-proxy-research2928-cameras.mjs";
 import { handleResearch2928SecurityLeg } from "./mti6-proxy-research2928-security.mjs";
@@ -353,10 +353,14 @@ const appLockThrottle = { failures: 0, lockedUntil: 0 };
 // backstop, raised so one attacker cannot lock Daniel out alone).
 const appLockByIp = new Map();
 // Lane C audit: hash-chained structured log lines for security
-// decisions (halt/owner-write/injection/status-projection). In-memory
-// chain per warm instance + Netlify function logs; durable Blobs audit
-// append is owed (race-safe append not faked here). No raw prompts,
-// passwords, tokens, or IPs — action/code/band only.
+// decisions (halt/owner-write/injection/status-projection). Chain
+// head is per warm instance; Dec 31 durability seam: each record is
+// also appended best-effort to Blobs under its own hash key
+// (audit/<hash>) — append-only by construction, no read-modify-write
+// race, prevHash links records across instances. Fire-and-forget:
+// audit never breaks or delays dispatch; a failed append leaves the
+// log line as evidence. MTI6_AUDIT_BLOBS=off disables the append.
+// No raw prompts, passwords, tokens, or IPs — action/code/band only.
 let __auditPrevHash = "GENESIS";
 function securityAudit(action, result, reason) {
   try {
@@ -366,6 +370,13 @@ function securityAudit(action, result, reason) {
       (x) => createHash("sha256").update(x, "utf8").digest("hex"));
     __auditPrevHash = rec.hash;
     console.log(JSON.stringify({ source: "mti6-security-audit", ...rec }));
+    if (envOf().MTI6_AUDIT_BLOBS !== "off") {
+      try {
+        const p = getStore({ name: "mti6-security-audit", consistency: "strong" })
+          .setJSON("audit/" + rec.hash, rec);
+        if (p && typeof p.catch === "function") p.catch(() => {});
+      } catch { /* Blobs unavailable (local/test): log line stands */ }
+    }
   } catch { /* audit never breaks dispatch */ }
 }
 function envOf() { return typeof process !== "undefined" && process.env ? process.env : {}; }
@@ -897,7 +908,10 @@ const gatewayHandler = async (req) => {
   // Gateway guard: mode from MTI6_GATEWAY_AUTH_MODE (default
   // observe; ratecap/enforce honored when set; off = kill
   // switch). ipHash is a truncated hash; raw IP never logged.
-  const __ipRaw = (req && req.headers && (req.headers.get("x-nf-client-connection-ip") || (req.headers.get("x-forwarded-for") || "").split(",")[0].trim())) || "unknown";
+  // Dec 31: XFF is spoofable — trusted only with MTI6_TRUST_XFF=1;
+  // Netlify's own connection-ip header is the default source.
+  const __ipRaw = resolveClientIp(
+    req && req.headers ? (h) => req.headers.get(h) : null, envOf());
   // Salted when MTI6_GATEWAY_IP_SALT is set (server env only);
   // hash is per-instance memory only, never logged or persisted
   // (durable guard snapshots exclude per-IP keys by construction).
@@ -983,21 +997,17 @@ const gatewayHandler = async (req) => {
   switch (action) {
     case "gateway.status": {
       const star = readStarConfig();
-      // Lane C status gating: unverified callers get a minimal
-      // projection (presence booleans + guard/halt mode only) — no
-      // meters, circuits, quota alerts, action inventory, or notes
-      // (the attacker map). Full status needs a verified owner.
+      // Lane C status gating, trimmed Dec 31: unverified callers get
+      // ONLY projection + star.configured (the one field the client
+      // STAR panel reads) + execution. Guard/halt/owner-write/tick-
+      // gate/app-lock presence was attacker recon (which defenses
+      // are armed, env names, cron scope) and now lives only in the
+      // owner-verified full status below (guard.tickGate etc.).
       if (!__ownerVerified) {
         securityAudit("STATUS_PROJECTION", "MINIMAL", "gateway.status");
         return envelope(true, "gateway", {
           projection: "public-minimal",
           star: { configured: star.configured },
-          appLock: { configured: isAppLockConfigured() },
-          guard: { mode: guardMode(), observeOnly: guardMode() === "observe" },
-          botHalt: { halted: __botHalt.halted, valid: __botHalt.valid },
-          ownerWrites: { mode: __ownerWritesMode, armed: __ownerWritesArmed },
-          tickGate: (() => { const et = readEdgeTickEnv(); return { armed: et.cronSecret !== null, cronSecretConfigured: et.cronSecret !== null, edgeGateConfigured: et.edgeUser !== null && et.edgePassword !== null, cronScope: "bots.tick trigger muse-cron only", envNames: ["MTI6_EDGE_GATE_USER", "MTI6_EDGE_GATE_PASSWORD", "MTI6_BOT_TICK_CRON_SECRET"] }; })(),
-          ownerSession: { configured: ownerSessionSecret() !== null },
           execution: "DISABLED",
           note: "Minimal status for unverified callers. Full status requires a verified owner session.",
         }, null, 200);

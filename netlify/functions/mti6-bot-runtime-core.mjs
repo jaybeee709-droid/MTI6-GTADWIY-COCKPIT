@@ -65,6 +65,18 @@ export const SCHEDULE_CRON = "*/15 * * * *";
 export const TICK_LOCK_KEY = "tick-lock";
 export const TICK_LOCK_TTL_MS = 90 * 1000;
 export const TICK_FAILURE_KEY = "tick-failure";
+/* Deadline + attempt marker (2026-12-31, tick frozen at 1648):
+ * the lock winner was being killed outright (prime suspect:
+ * sync function timeout — 12 principals x 2 fetches with 10s
+ * upstream timeouts) before persisting or writing the failure
+ * marker, so every later caller saw only LOCKED and the count
+ * never moved. The tick now races its tasks against an 8s
+ * deadline and persists a partial run (unfinished tasks honest
+ * NO_DATA) well inside the function limit, and writes an
+ * attempt marker at claim time so even a killed winner leaves
+ * evidence + a cooldown anchor instead of silence. */
+export const TICK_DEADLINE_MS = 8 * 1000;
+export const TICK_ATTEMPT_KEY = "tick-attempt";
 export const TICK_BUDGET_LABEL = "botsTick";
 // Structural maximum is 12 research runners + 12 discovery
 // probes; the cap makes that a hard bound, not an assumption.
@@ -615,6 +627,25 @@ async function readTickFailure(store) {
     return f && typeof f.lastAttemptAt === "number" ? f : null;
   } catch { return null; }
 }
+async function readTickAttempt(store) {
+  try {
+    const a = await store.getJSON(TICK_ATTEMPT_KEY);
+    return a && typeof a.lastAttemptAt === "number" ? a : null;
+  } catch { return null; }
+}
+function attemptView(attempt) {
+  return attempt ? {
+    at: new Date(attempt.lastAttemptAt).toISOString(),
+    trigger: attempt.trigger ?? null,
+    state: attempt.state ?? "UNKNOWN",
+    tickIndex: typeof attempt.tickIndex === "number" ? attempt.tickIndex : null,
+  } : null;
+}
+function failureView(failure) {
+  return failure
+    ? { at: new Date(failure.lastAttemptAt).toISOString(), trigger: failure.trigger ?? null, error: failure.error ?? null }
+    : null;
+}
 
 /* Counting fetch: every ATTEMPTED upstream call is charged to
  * the tick budget label before it is made (a failed attempt
@@ -624,6 +655,13 @@ async function readTickFailure(store) {
 function countingFetch(deps, budget) {
   const inner = deps.fetchImpl ?? globalThis.fetch;
   return async (url, init) => {
+    if (budget.closed) {
+      // Deadline passed and the (partial) run is being persisted:
+      // a still-running background task must not start new
+      // upstream calls that the persisted record cannot count.
+      budget.capRefusals += 1;
+      throw new Error(`tick deadline passed; no new upstream calls for budget label ${TICK_BUDGET_LABEL}`);
+    }
     if (budget.upstreamCalls >= TICK_UPSTREAM_CALL_CAP) {
       budget.capRefusals += 1;
       throw new Error(`tick upstream call cap (${TICK_UPSTREAM_CALL_CAP}) reached for budget label ${TICK_BUDGET_LABEL}`);
@@ -647,7 +685,8 @@ export async function runServerBotTick(args) {
   if (tickInFlight) {
     return {
       ran: false, reason: "LOCKED",
-      lockHolderTrigger: null, lockAcquiredAt: null, lockExpiresAt: null,
+      lockHolderTrigger: null, lockOwnerId: null, lockAcquiredAt: null, lockExpiresAt: null,
+      lastFailure: null, lastAttempt: null,
       budgetLabel: TICK_BUDGET_LABEL, upstreamCalls: 0,
       note: "A server bot tick is already running in this instance; no upstream calls were made.",
     };
@@ -660,30 +699,37 @@ export async function runServerBotTick(args) {
   }
 }
 
-function cooldownAnchor(state, failure) {
+function cooldownAnchor(state, failure, attempt = null) {
   const run = typeof state?.lastRunAt === "number" ? state.lastRunAt : 0;
-  const attempt = Math.max(
+  const attempted = Math.max(
     typeof state?.lastAttemptAt === "number" ? state.lastAttemptAt : 0,
-    typeof failure?.lastAttemptAt === "number" ? failure.lastAttemptAt : 0);
-  return Math.max(run, attempt);
+    typeof failure?.lastAttemptAt === "number" ? failure.lastAttemptAt : 0,
+    // A killed winner's claim-time marker anchors the cooldown
+    // too, so its death cannot be retried into an immediate
+    // second upstream burn.
+    typeof attempt?.lastAttemptAt === "number" ? attempt.lastAttemptAt : 0);
+  return Math.max(run, attempted);
 }
-function tooSoon(prevState, failure = null) {
-  const anchor = cooldownAnchor(prevState, failure);
+function tooSoon(prevState, failure = null, attempt = null) {
+  const anchor = cooldownAnchor(prevState, failure, attempt);
+  const lastAttemptAt = Math.max(
+    typeof failure?.lastAttemptAt === "number" ? failure.lastAttemptAt : 0,
+    typeof attempt?.lastAttemptAt === "number" ? attempt.lastAttemptAt : 0,
+    typeof prevState?.lastAttemptAt === "number" ? prevState.lastAttemptAt : 0);
   return {
     ran: false,
     reason: "TOO_SOON",
     lastRunAt: typeof prevState?.lastRunAt === "number" ? new Date(prevState.lastRunAt).toISOString() : null,
-    lastAttemptAt: typeof failure?.lastAttemptAt === "number"
-      ? new Date(failure.lastAttemptAt).toISOString()
-      : (typeof prevState?.lastAttemptAt === "number" ? new Date(prevState.lastAttemptAt).toISOString() : null),
-    lastFailure: failure ? { at: new Date(failure.lastAttemptAt).toISOString(), trigger: failure.trigger ?? null, error: failure.error ?? null } : null,
+    lastAttemptAt: lastAttemptAt > 0 ? new Date(lastAttemptAt).toISOString() : null,
+    lastFailure: failureView(failure),
+    lastAttempt: attemptView(attempt),
     nextAllowedAt: new Date(anchor + MIN_TICK_INTERVAL_MS).toISOString(),
     tickCount: prevState?.tickCount ?? 0,
     budgetLabel: TICK_BUDGET_LABEL, upstreamCalls: 0,
   };
 }
-function inCooldown(state, now, failure = null) {
-  const anchor = cooldownAnchor(state, failure);
+function inCooldown(state, now, failure = null, attempt = null) {
+  const anchor = cooldownAnchor(state, failure, attempt);
   return anchor > 0 && now - anchor < MIN_TICK_INTERVAL_MS;
 }
 
@@ -692,17 +738,25 @@ async function runTickUnderLock({ store, trigger, deployContext, deps = {} }) {
   let prevRecord = await readRuntimeRecord(store);
   let prevState = prevRecord?.state ?? null;
   let prevFailure = await readTickFailure(store);
-  if (inCooldown(prevState, now, prevFailure)) return tooSoon(prevState, prevFailure);
+  let prevAttempt = await readTickAttempt(store);
+  if (inCooldown(prevState, now, prevFailure, prevAttempt)) return tooSoon(prevState, prevFailure, prevAttempt);
   const ownerId = lockOwnerId(deps);
   const claim = await acquireTickLock(store, { ownerId, trigger, now });
   if (!claim.acquired) {
     return {
       ran: false, reason: "LOCKED",
       lockHolderTrigger: typeof claim.lock?.trigger === "string" ? claim.lock.trigger : null,
+      // Non-secret holder instance id + sanitized last failure /
+      // attempt, so the cron-scoped caller (which cannot call
+      // bots.serverStatus) can see who holds the lock and how
+      // the last attempt ended instead of silence.
+      lockOwnerId: typeof claim.lock?.ownerId === "string" ? claim.lock.ownerId : null,
       lockAcquiredAt: claim.lock && typeof claim.lock.acquiredAt === "number"
         ? new Date(claim.lock.acquiredAt).toISOString() : null,
       lockExpiresAt: claim.lock && typeof claim.lock.expiresAt === "number"
         ? new Date(claim.lock.expiresAt).toISOString() : null,
+      lastFailure: failureView(prevFailure),
+      lastAttempt: attemptView(prevAttempt),
       tickCount: prevState?.tickCount ?? 0,
       budgetLabel: TICK_BUDGET_LABEL, upstreamCalls: 0,
       note: "Another server bot tick holds the tick lock; no upstream calls were made.",
@@ -719,15 +773,30 @@ async function runTickUnderLock({ store, trigger, deployContext, deps = {} }) {
   prevRecord = await readRuntimeRecord(store);
   prevState = prevRecord?.state ?? null;
   prevFailure = await readTickFailure(store);
-  if (inCooldown(prevState, now, prevFailure)) {
+  prevAttempt = await readTickAttempt(store);
+  if (inCooldown(prevState, now, prevFailure, prevAttempt)) {
     releaseOnExit = true;
-    return tooSoon(prevState, prevFailure);
+    return tooSoon(prevState, prevFailure, prevAttempt);
   }
-  const budget = { label: TICK_BUDGET_LABEL, upstreamCalls: 0, cap: TICK_UPSTREAM_CALL_CAP, capRefusals: 0, byHost: {} };
+  const budget = { label: TICK_BUDGET_LABEL, upstreamCalls: 0, cap: TICK_UPSTREAM_CALL_CAP, capRefusals: 0, byHost: {}, closed: false };
   const tickDeps = { ...deps, fetchImpl: countingFetch(deps, budget) };
   const tickIndex = (prevState?.tickCount ?? 0) + 1;
   const startedAt = new Date(now).toISOString();
-  const tasks = await Promise.all(TRIBE_PRINCIPALS.map(async (principal, i) => {
+  // Attempt marker at claim time, before any upstream call: if
+  // this holder is killed outright, the marker (lastAttemptAt +
+  // trigger + tickIndex) is the evidence and cooldown anchor
+  // the next caller reads. Best-effort — a marker write failure
+  // must not stop the tick itself.
+  try {
+    await store.setJSON(TICK_ATTEMPT_KEY, {
+      lastAttemptAt: now, trigger, ownerId, tickIndex,
+      state: "RUNNING", execution: "DISABLED",
+    });
+  } catch { /* marker best-effort; lock TTL still bounds retry */ }
+  const deadlineMs = typeof deps.tickDeadlineMs === "number" && deps.tickDeadlineMs > 0
+    ? deps.tickDeadlineMs : TICK_DEADLINE_MS;
+  const settledTasks = new Array(TRIBE_PRINCIPALS.length).fill(null);
+  const taskPromises = TRIBE_PRINCIPALS.map(async (principal, i) => {
     const { kind, label } = TASK_KINDS[(i + tickIndex) % TASK_KINDS.length];
     let outcome;
     try {
@@ -768,8 +837,49 @@ async function runTickUnderLock({ store, trigger, deployContext, deps = {} }) {
         task.practiceNote = "Practice only: first quote on record, no comparison yet — WOULD_SKIP. No order placed.";
       }
     }
+    settledTasks[i] = task;
     return task;
-  }));
+  });
+  // Deadline race: persist what finished, record the rest as
+  // honest NO_DATA, and close the budget so background tasks
+  // cannot start uncounted upstream calls after the persist.
+  let deadlineTimer = null;
+  const deadlineHit = await Promise.race([
+    Promise.all(taskPromises).then(() => false),
+    new Promise((resolve) => {
+      deadlineTimer = setTimeout(() => resolve(true), deadlineMs);
+      if (typeof deadlineTimer.unref === "function") deadlineTimer.unref();
+    }),
+  ]);
+  if (deadlineTimer) clearTimeout(deadlineTimer);
+  budget.closed = true;
+  const deadlineTaskCount = settledTasks.filter((t) => t === null).length;
+  const partial = deadlineHit && deadlineTaskCount > 0;
+  const tasks = settledTasks.map((task, i) => {
+    if (task) return task;
+    const principal = TRIBE_PRINCIPALS[i];
+    const { kind, label } = TASK_KINDS[(i + tickIndex) % TASK_KINDS.length];
+    const candidate = API_DISCOVERY_CATALOG[(i % 3) * 12 + ((Math.floor(i / 3) + (tickIndex - 1) * 4) % 12)];
+    const harvester = harvesterAssignmentFor(principal, tickIndex);
+    const apiDiscovery = {
+      candidateId: candidate.id, domain: candidate.domain, provider: candidate.provider,
+      costClass: candidate.costClass, supervisor: "STAR", state: "NO_DATA",
+      acquisitionState: "DEADLINE_EXCEEDED",
+      evidence: `Tick deadline (${deadlineMs}ms) passed before this task finished; recorded NO_DATA, nothing invented.`,
+      execution: "DISABLED",
+    };
+    return {
+      principal, workerId: `${principal}-W${tickIndex}`, kind, label,
+      state: "NO_DATA", deadlineExceeded: true,
+      evidence: `Tick deadline (${deadlineMs}ms) passed before ${kind} finished; unfinished work recorded NO_DATA, never claimed done.`,
+      apiDiscovery, harvester, collectionPolicy: LAWFUL_COLLECTION_POLICY,
+      recordedTask: { supervisor: "STAR", principal, workerId: `${principal}-W${tickIndex}`,
+        harvestLaneId: harvester.laneId, categoryId: harvester.categoryId,
+        outcomeState: "NO_DATA", acquisitionState: "DEADLINE_EXCEEDED",
+        policyId: LAWFUL_COLLECTION_POLICY.id, execution: "DISABLED" },
+      execution: "DISABLED",
+    };
+  });
   const workers = tasks.map((t) => ({ workerId: t.workerId, principal: t.principal, kind: t.kind, state: t.state, execution: "DISABLED" }));
   const finishedAt = new Date(deps.now ?? Date.now()).toISOString();
   const run = {
@@ -811,9 +921,15 @@ async function runTickUnderLock({ store, trigger, deployContext, deps = {} }) {
     workers,
     startedAt,
     finishedAt,
+    partial,
+    deadlineMs,
+    deadlineExceededTasks: deadlineTaskCount,
+    completedTasks: tasks.length - deadlineTaskCount,
     tasks,
     execution: "DISABLED",
-    note: "Server-side practice/research + API discovery/acquisition tick supervised by STAR. Bots observed, probed keyless APIs and queued free-key acquisition; nothing signed, sent, swapped, or earned.",
+    note: partial
+      ? `PARTIAL tick: deadline (${deadlineMs}ms) passed with ${deadlineTaskCount} of ${tasks.length} tasks unfinished, recorded NO_DATA; finished tasks are the observations in their records. Nothing signed, sent, swapped, or earned.`
+      : "Server-side practice/research + API discovery/acquisition tick supervised by STAR. Bots observed, probed keyless APIs and queued free-key acquisition; nothing signed, sent, swapped, or earned.",
   };
   const nextHistory = [run, ...(prevRecord?.history ?? [])].slice(0, HISTORY_CAP);
   const quoteTask = tasks.find((t) => t.kind === "DEX_PRACTICE_QUOTE");
@@ -840,8 +956,18 @@ async function runTickUnderLock({ store, trigger, deployContext, deps = {} }) {
     latest: run,
     history: nextHistory,
   });
+  // Close the attempt marker so status/LOCKED readers see how
+  // this attempt ended (COMPLETED vs PARTIAL_DEADLINE).
+  try {
+    await store.setJSON(TICK_ATTEMPT_KEY, {
+      lastAttemptAt: now, trigger, ownerId, tickIndex,
+      state: partial ? "PARTIAL_DEADLINE" : "COMPLETED",
+      deadlineExceededTasks: deadlineTaskCount,
+      execution: "DISABLED",
+    });
+  } catch { /* marker best-effort */ }
   releaseOnExit = true;
-  return { ran: true, run, budgetLabel: TICK_BUDGET_LABEL, upstreamCalls: budget.upstreamCalls };
+  return { ran: true, partial, run, budgetLabel: TICK_BUDGET_LABEL, upstreamCalls: budget.upstreamCalls };
   } catch (err) {
     // Persist a small failure/cooldown marker (separate key, so
     // it lands even when the big runtime record write is what
@@ -864,9 +990,9 @@ async function runTickUnderLock({ store, trigger, deployContext, deps = {} }) {
 export async function readServerBotStatus({ store, now = Date.now() }) {
   const record = await readRuntimeRecord(store);
   const failure = await readTickFailure(store);
-  const lastFailure = failure
-    ? { at: new Date(failure.lastAttemptAt).toISOString(), trigger: failure.trigger ?? null, error: failure.error ?? null }
-    : null;
+  const attempt = await readTickAttempt(store);
+  const lastFailure = failureView(failure);
+  const lastAttempt = attemptView(attempt);
   const state = record?.state ?? null;
   const latest = record?.latest ?? null;
   if (!state || !latest) {
@@ -877,6 +1003,7 @@ export async function readServerBotStatus({ store, now = Date.now() }) {
       scheduleNote: "Netlify scheduled functions fire only on the published production deploy. Deploy Preview ticks are driven by bots.tick (Muse scheduled worker / manual) until a production or VPS ruling.",
       tickCount: 0,
       lastFailure,
+      lastAttempt,
       enabledBots: ENABLED_BOTS,
       practiceEvidence: summarizePracticeHistory([]),
       upstreamBudget: { label: TICK_BUDGET_LABEL, upstreamCallsTotal: null, lastTickUpstreamCalls: null, cap: TICK_UPSTREAM_CALL_CAP },
@@ -893,6 +1020,7 @@ export async function readServerBotStatus({ store, now = Date.now() }) {
     scheduleNote: "Netlify scheduled functions fire only on the published production deploy. Deploy Preview ticks are driven by bots.tick (Muse scheduled worker / manual) until a production or VPS ruling.",
     tickCount: state.tickCount,
     lastFailure,
+    lastAttempt,
     enabledBots: ENABLED_BOTS,
     practiceEvidence: summarizePracticeHistory(record?.history ?? []),
     lastRunAt: new Date(state.lastRunAt).toISOString(),

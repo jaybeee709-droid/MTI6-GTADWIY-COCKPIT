@@ -5,6 +5,7 @@ import {
   handleBotsTick, handleBotsServerStatus, handleBotsServerRuns,
   TRIBE_PRINCIPALS, MIN_TICK_INTERVAL_MS, API_DISCOVERY_CATALOG,
   TICK_LOCK_KEY, TICK_LOCK_TTL_MS, TICK_FAILURE_KEY, TICK_BUDGET_LABEL, TICK_UPSTREAM_CALL_CAP,
+  TICK_DEADLINE_MS, TICK_ATTEMPT_KEY,
   practiceEvidenceSummary, summarizePracticeHistory,
 } from '../netlify/functions/mti6-bot-runtime-core.mjs';
 
@@ -307,6 +308,85 @@ check('too-soon tick burned zero upstream calls',
     afterF.ran === true && afterF.run.tickIndex === 1 && !failStore._map.has(TICK_LOCK_KEY));
   const stF = await readServerBotStatus({ store: failStore, now: t0 + MIN_TICK_INTERVAL_MS + 2000 });
   check('status exposes lastFailure honestly', stF.lastFailure?.trigger === 'muse-cron' && /persist boom/.test(stF.lastFailure?.error?.message ?? ''));
+}
+/* deadline budget + attempt marker + LOCKED visibility (Dec 31) */
+check('deadline 8s, inside lock TTL and cooldown', TICK_DEADLINE_MS === 8_000 && TICK_DEADLINE_MS < TICK_LOCK_TTL_MS);
+{
+  // Slow upstream: tick must persist a PARTIAL run at the
+  // deadline instead of being killed with nothing recorded.
+  const slowStore = memStore();
+  const slowFetch = async (url) => {
+    await new Promise((r) => setTimeout(r, 300));
+    return fetchImpl(url);
+  };
+  const started = Date.now();
+  const slow = await runServerBotTick({
+    store: slowStore, trigger: 'muse-cron', deployContext: 'test',
+    deps: { fetchImpl: slowFetch, coingeckoKey: 'test-key-not-real', now: t0, tickDeadlineMs: 50 },
+  });
+  const elapsed = Date.now() - started;
+  check('deadline-partial: ran, partial, persisted before slow upstream finished',
+    slow.ran === true && slow.partial === true && slow.run.partial === true
+    && slow.run.tickIndex === 1 && elapsed < 300
+    && slowStore._map.get('runtime').state.tickCount === 1);
+  check('deadline-partial: unfinished tasks honest NO_DATA, counts add up',
+    slow.run.tasks.length === 12
+    && slow.run.deadlineExceededTasks > 0
+    && slow.run.completedTasks + slow.run.deadlineExceededTasks === 12
+    && slow.run.tasks.filter((t) => t.deadlineExceeded)
+      .every((t) => t.state === 'NO_DATA' && t.apiDiscovery.acquisitionState === 'DEADLINE_EXCEEDED'
+        && /NO_DATA/.test(t.evidence) && t.execution === 'DISABLED')
+    && /PARTIAL tick/.test(slow.run.note));
+  check('attempt marker closed as PARTIAL_DEADLINE with trigger+tickIndex',
+    slowStore._map.get(TICK_ATTEMPT_KEY)?.state === 'PARTIAL_DEADLINE'
+    && slowStore._map.get(TICK_ATTEMPT_KEY)?.trigger === 'muse-cron'
+    && slowStore._map.get(TICK_ATTEMPT_KEY)?.lastAttemptAt === t0
+    && slowStore._map.get(TICK_ATTEMPT_KEY)?.tickIndex === 1
+    && !slowStore._map.has(TICK_LOCK_KEY));
+  const stSlow = await readServerBotStatus({ store: slowStore, now: t0 + 1000 });
+  check('status exposes lastAttempt PARTIAL_DEADLINE',
+    stSlow.lastAttempt?.state === 'PARTIAL_DEADLINE' && stSlow.lastAttempt?.trigger === 'muse-cron');
+  // Let background tasks settle; budget was closed at deadline,
+  // so no discovery fetches may start after the persist.
+  const callsAtPersist = slow.run.upstreamBudget.upstreamCalls;
+  await new Promise((r) => setTimeout(r, 700));
+  check('budget closed at deadline: background tasks burned nothing after persist',
+    slowStore._map.get('runtime').state.budget.lastTickUpstreamCalls === callsAtPersist);
+}
+{
+  // Normal tick: attempt marker COMPLETED.
+  const okStore = memStore();
+  const ok = await runServerBotTick({ store: okStore, trigger: 'app', deployContext: 'test', deps: deps(t0) });
+  check('attempt marker COMPLETED on clean tick, partial false',
+    ok.ran === true && ok.partial === false && ok.run.deadlineExceededTasks === 0
+    && okStore._map.get(TICK_ATTEMPT_KEY)?.state === 'COMPLETED'
+    && okStore._map.get(TICK_ATTEMPT_KEY)?.lastAttemptAt === t0);
+}
+{
+  // LOCKED response carries owner id + sanitized lastFailure +
+  // lastAttempt for the cron-scoped caller.
+  const lockStore = memStore();
+  await lockStore.setJSON(TICK_LOCK_KEY, { ownerId: 'winner-instance-1', trigger: 'muse-cron', acquiredAt: t0, expiresAt: t0 + TICK_LOCK_TTL_MS, budgetLabel: 'botsTick' });
+  await lockStore.setJSON(TICK_FAILURE_KEY, { lastAttemptAt: t0 - 10 * 60_000, trigger: 'muse-cron', error: { name: 'Error', message: 'boom [redacted]' }, execution: 'DISABLED' });
+  await lockStore.setJSON(TICK_ATTEMPT_KEY, { lastAttemptAt: t0, trigger: 'muse-cron', ownerId: 'winner-instance-1', tickIndex: 1649, state: 'RUNNING', execution: 'DISABLED' });
+  // Attempt marker at t0 anchors cooldown, so probe just after
+  // the cooldown window but while... lock would be expired then;
+  // instead probe inside cooldown first for TOO_SOON visibility,
+  // then a fresh lock for LOCKED fields.
+  const soonA = await runServerBotTick({ store: lockStore, trigger: 'muse-cron', deployContext: 'test', deps: deps(t0 + 60_000) });
+  check('killed-winner attempt marker anchors cooldown: TOO_SOON, zero burn, marker visible',
+    soonA.ran === false && soonA.reason === 'TOO_SOON' && soonA.upstreamCalls === 0
+    && soonA.lastAttempt?.state === 'RUNNING' && soonA.lastAttempt?.tickIndex === 1649
+    && soonA.lastFailure?.error?.message === 'boom [redacted]');
+  await lockStore.setJSON(TICK_ATTEMPT_KEY, { lastAttemptAt: t0 - 10 * 60_000, trigger: 'muse-cron', ownerId: 'old', tickIndex: 1648, state: 'COMPLETED', execution: 'DISABLED' });
+  const locked = await runServerBotTick({ store: lockStore, trigger: 'muse-cron', deployContext: 'test', deps: deps(t0 + 1000) });
+  check('LOCKED carries lockOwnerId + lastFailure + lastAttempt',
+    locked.ran === false && locked.reason === 'LOCKED'
+    && locked.lockOwnerId === 'winner-instance-1'
+    && locked.lockHolderTrigger === 'muse-cron'
+    && locked.lastFailure?.trigger === 'muse-cron'
+    && locked.lastAttempt?.state === 'COMPLETED'
+    && locked.upstreamCalls === 0);
 }
 console.log(`server-bot-runtime: ${passed}/${passed + failed} checks passed`);
 if (failed > 0) process.exit(1);
