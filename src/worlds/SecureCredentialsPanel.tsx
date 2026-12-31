@@ -4,12 +4,10 @@
  * into the app. Bots see existence/status only. Statuses are recorded
  * states (Dec 29, 2026 probes/records), not live browser verification. */
 import { useMemo, useState, type FC } from 'react';
-import { HOOKUP_METHODS_A } from '../hookup-methods-a';
-import { HOOKUP_METHODS_B } from '../hookup-methods-b';
-import { HOOKUP_METHODS_C } from '../hookup-methods-c';
-import { HOOKUP_METHODS_D } from '../hookup-methods-d';
-import { HOOKUP_METHODS_E } from '../hookup-methods-e';
-import { HOOKUP_METHODS_F } from '../hookup-methods-f';
+import {
+  HOOKUP_CATEGORIES, HOOKUP_RUNTIME_ROWS, HARD_STOP_RULE, QUOTA_GUARD_NOTE,
+  hookupCategoryCounts,
+} from '../hookup-categories-runtime';
 
 type CredStatus =
   | 'CONNECTION_TESTED' // dated probe answered (Dec 29); promotion may pend
@@ -72,24 +70,12 @@ const BADGE: Record<CredStatus, string> = {
   PUBLIC_ID: 'text-white/70 border-white/30',
 };
 
-/* Hookups / Universal Connector — every connection method, names/state
- * only, masked, no secret values, no input. Row shapes differ per lane
- * file; normalized here safely. Fallback ends honest NO_DATA. */
-interface HookupRow { id: string; name: string; state: string; auth: string; fallback: string; note: string }
-const HOOKUPS: HookupRow[] = [
-  ...HOOKUP_METHODS_A.map(r => ({ id: r.id, name: r.name, state: r.recordedState,
-    auth: `auth class ${r.authClasses.join('/')}`, fallback: r.fallbackOrder.join(' → '), note: r.plain })),
-  ...HOOKUP_METHODS_B.map(r => ({ id: r.id, name: r.name, state: r.state,
-    auth: r.auth.join(', '), fallback: r.fallback.join(' → '), note: r.plain })),
-  ...HOOKUP_METHODS_C.map(r => ({ id: r.id, name: r.label, state: r.state,
-    auth: r.authClass, fallback: r.fallback.join(' → '), note: r.intendedUse })),
-  ...HOOKUP_METHODS_D.map(r => ({ id: r.id, name: r.label, state: r.state,
-    auth: 'see gate — secrets server-side only', fallback: r.fallback.join(' → '), note: r.intendedUse })),
-  ...HOOKUP_METHODS_E.map(r => ({ id: r.id, name: r.name, state: r.state,
-    auth: r.auth, fallback: r.fallback.join(' → '), note: `${r.plain} · ${r.where} · ${r.gate}` })),
-  ...HOOKUP_METHODS_F.map(r => ({ id: r.id, name: r.name, state: r.state,
-    auth: r.auth, fallback: r.fallback.join(' → '), note: `${r.plain} · ${r.where} · ${r.gate}` })),
-];
+/* Hookups / Universal Connector — all 113 methods grouped by the 14
+ * categories in hookup-categories-runtime, with provider name/examples,
+ * runtime state, recorded rate limit, limit-left UNKNOWN until measured
+ * (unmeasured is never zero), last probe UNKNOWN unless evidenced.
+ * Names/status only, masked, no secret values, no input. */
+const HOOKUP_COUNTS = hookupCategoryCounts();
 
 export const SecureCredentialsPanel: FC = () => {
   const [q, setQ] = useState('');
@@ -140,23 +126,45 @@ export const SecureCredentialsPanel: FC = () => {
       <div className="border-t border-[#8B5CFF]/30 pt-3">
         <h3 className="font-bold">🔌 Hookups / Universal Connector</h3>
         <p className="text-xs text-white/50">
-          {HOOKUPS.length} connection methods. Names and state only, masked —
-          no secret values, nothing to type here. Fallback ends honest NO_DATA,
-          never fabricated data. Execution disabled.
+          {HOOKUP_COUNTS.total} connection methods in {HOOKUP_CATEGORIES.length} categories.
+          Provider, runtime state and rate limit shown per hookup; limit left is
+          UNKNOWN until a dated probe or dashboard reading measures it — never
+          invented, never zero for unmeasured. Masked, no secret values, nothing
+          to type here. Fallback ends honest NO_DATA. Execution disabled.
         </p>
-        <ul className="divide-y divide-white/10">
-          {HOOKUPS.filter(h => (h.name + h.id + h.state + h.auth + h.note).toLowerCase().includes(q.toLowerCase())).map(h => (
-            <li key={h.id} className="py-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <span className="font-semibold">{h.name}</span>
-              <code className="text-xs text-white/60">{h.id}</code>
-              <span className="text-white/40" aria-label="value hidden">••••••••</span>
-              <span className="rounded border border-[#00B7FF]/40 px-1.5 py-0.5 text-[11px] text-[#00B7FF]">{h.state}</span>
-              <span className="text-xs text-white/50">{h.auth}</span>
-              <span className="w-full text-xs text-white/60">{h.note}</span>
-              <span className="w-full text-xs text-white/50">Fallback: {h.fallback}</span>
-            </li>
-          ))}
-        </ul>
+        <p className="text-xs text-white/50">{HARD_STOP_RULE}</p>
+        <p className="text-xs text-white/50">{QUOTA_GUARD_NOTE}</p>
+        {HOOKUP_CATEGORIES.map(cat => {
+          const catRows = HOOKUP_RUNTIME_ROWS.filter(r => r.category === cat.id &&
+            (r.name + r.id + r.categoryLabel + r.providerName + r.providerExamples.join(' ') +
+             r.runtimeState + r.rateLimit + r.limitLeft + r.lastProbe)
+              .toLowerCase().includes(q.toLowerCase()));
+          if (catRows.length === 0) return null;
+          return (
+            <div key={cat.id} className="pt-2">
+              <h4 className="text-sm font-bold">
+                {cat.label} <span className="text-white/50">({HOOKUP_COUNTS.byCategory[cat.id]})</span>
+              </h4>
+              <ul className="divide-y divide-white/10">
+                {catRows.map(r => (
+                  <li key={r.key} className="py-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                    <span className="font-semibold">{r.name}</span>
+                    <code className="text-xs text-white/60">{r.key}</code>
+                    <span className="text-white/40" aria-label="value hidden">••••••••</span>
+                    <span className="rounded border border-[#00B7FF]/40 px-1.5 py-0.5 text-[11px] text-[#00B7FF]">{r.runtimeState}</span>
+                    <span className="w-full text-xs text-white/60">
+                      Provider: {r.providerName}
+                      {r.providerExamples.length > 1 && <> · Examples: {r.providerExamples.join(', ')}</>}
+                    </span>
+                    <span className="w-full text-xs text-white/50">
+                      Rate limit: {r.rateLimit} · Limit left: {r.limitLeft} · Last probe: {r.lastProbe}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          );
+        })}
       </div>
     </section>
   );
