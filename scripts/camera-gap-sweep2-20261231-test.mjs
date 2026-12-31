@@ -1,0 +1,12 @@
+import * as M from '../src/camera-gap-sweep2-20261231.ts';
+let pass=0,fail=0;const ok=(c,m)=>{c?pass++:fail++;console.log((c?'PASS':'FAIL')+': '+m)};
+const c=M.cameraGapSweep2Counts();console.log(JSON.stringify(c));
+ok(M.cameraGapSweep2Problems().length===0,'validator clean: gap-only, dedupe vs sweep68, fallback NO_DATA');
+ok(c.total>=50,`50+ rows (${c.total})`);
+ok(c.countries>=45,`45+ gap countries (${c.countries})`);
+ok(c.gapRemainingBefore===122&&c.gapRemainingAfter===122-c.countries,'gap 122 -> remaining honest');
+ok(['AF','AS','EU','OC','NA','SA','AN'].every(r=>c.byRegion[r]>0),'all regions incl AN filled');
+ok(c.connected===0&&c.live===0,'connected/live 0 honest');
+ok(M.CAMERA_GAP_SWEEP2_20261231.every(r=>r.costClass!=='FREE'),'no blanket FREE');
+ok(M.CAMERA_GAP_SWEEP2_CAN_EXECUTE===false,'execution DISABLED');
+console.log(`${pass} pass, ${fail} fail`);process.exit(fail?1:0);
