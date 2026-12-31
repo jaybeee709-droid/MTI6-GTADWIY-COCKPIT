@@ -46,6 +46,7 @@ import type { WorldId } from '../app-types';
 // Pop/pin rule single home (shared web + mobile/tablet).
 import { togglePin as sharedTogglePin } from '../parity-surface';
 import { CesiumGlobe } from './CesiumGlobe';
+import { GlobeEdgeScreens } from '../components/GlobeEdgeScreens';
 
 type PopSize = 'S' | 'M' | 'L' | 'XL';
 const SIZE_CLASS: Record<PopSize, string> = {
@@ -393,6 +394,12 @@ export const CryptoGlobe58: React.FC<{ onOpenWorld?: (id: WorldId) => void }> = 
             ALL 58 SHOWN — {category === 'all' ? 'NO CATEGORY FILTER' : `${visible.length} IN THE SELECTED CATEGORY, THE REST DIMMED`}.
           </p>
         </div>
+      </div>
+
+      {/* Daniel Dec 31: 15 unique DEX/CEX dashboards + Earnings as
+          tappable twinkling-star screens around the globe edge. */}
+      <div className="mt-3">
+        <GlobeEdgeScreens onOpenEarnings={() => onOpenWorld?.('earnings')} />
       </div>
 
       {/* Center pop: selected screen large over the sphere */}

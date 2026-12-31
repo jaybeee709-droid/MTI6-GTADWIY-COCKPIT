@@ -1,0 +1,35 @@
+import { execSync } from 'node:child_process';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+const out = join(mkdtempSync(join(tmpdir(), 'moneyways-')), 'm.mjs');
+execSync(`npx --yes esbuild src/money-ways-per-screen-20261231.ts --bundle --format=esm --outfile=${out}`, { stdio: 'pipe' });
+const m = await import(out);
+let pass = 0, fail = 0;
+const ok = (c, name) => { if (c) pass++; else { fail++; console.log('FAIL', name); } };
+const c = m.moneyWaysPerScreenCounts();
+const rows = m.MONEY_WAYS_PER_SCREEN;
+ok(m.validateMoneyWaysPerScreen().length === 0, 'validator clean ' + m.validateMoneyWaysPerScreen());
+ok(c.total === 21, 'total 21 got ' + c.total);
+ok(c.screens === 16, '16 screens (15 unique + Earnings World) got ' + c.screens);
+ok(c.canExecute === false && c.execution === 'DISABLED', 'execution disabled');
+ok(c.profitsOnly === true, 'profits-only every row');
+ok(rows.every(r => r.payout === 'UNKNOWN' && r.profit === 'UNKNOWN'), 'payout/profit UNKNOWN all');
+ok(rows.every(r => r.fallback.includes('NO_DATA')), 'fallback NO_DATA all');
+ok(rows.every(r => r.canExecute === false), 'canExecute false all');
+ok(rows.every(r => r.howMoneyMade.length >= 40), 'plain how-money-made all');
+ok(rows.every(r => r.danielStep.length > 0), 'daniel step named or none all');
+ok(rows.every(r => r.envNames.every(e => /^MTI6_[A-Z0-9_]+$/.test(e))), 'env names only');
+for (const need of ['dex.swap','dex.arbitrage','dex.yield','dex.liquidity','cex.spot','perps.funding','paper.fixed-time','paper.arena','earnings.ventures','news.driven','alerts.watch','wallet.watch','gate.execution']) {
+  ok(rows.some(r => r.id === need), 'money way present ' + need);
+}
+ok(rows.find(r => r.id === 'earnings.ventures').screenId === 'earnings-world', 'earnings 466 on Earnings World screen');
+ok(rows.find(r => r.id === 'earnings.ventures').moneyWay.includes('466'), 'earnings 466 named');
+ok(c.missingLeg === 4, 'missing legs 4 got ' + c.missingLeg);
+ok(c.gatedDisabled === 1, 'execution gate row');
+ok(c.runsToday >= 9, 'runs today ' + c.runsToday);
+const src = readFileSync('src/money-ways-per-screen-20261231.ts', 'utf8');
+ok(!/\bsk-[A-Za-z0-9]{16,}|0x[a-fA-F0-9]{64}/.test(src), 'no secret values');
+ok(!/guaranteed profit|100% win|risk-free/i.test(src.replace(/guaranteed\|risk-free\|100% win/g, '')), 'no fake claims');
+console.log(`money-ways-per-screen: ${pass} pass, ${fail} fail`, JSON.stringify(c));
+process.exit(fail ? 1 : 0);

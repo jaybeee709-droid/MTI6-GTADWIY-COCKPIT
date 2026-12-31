@@ -52,6 +52,7 @@ import {
 } from '../live-data';
 import { ProvenanceChip } from '../ProvenanceChip';
 import { CircleSelectorRow } from '../components/CircleIconSelector';
+import { UniqueDexCexDashboards } from '../components/UniqueDexCexDashboards';
 
 /* ---- shared shell ------------------------------------------------- */
 
@@ -553,6 +554,7 @@ export const CryptoLiveSurfaces: React.FC = () => (
         source, status, fetch time and fallback chain.
       </p>
     </div>
+    <UniqueDexCexDashboards />
     <StablecoinsPanel />
     <PerpFundingPanel />
     <PendleMarketsPanel />
