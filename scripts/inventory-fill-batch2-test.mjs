@@ -1,0 +1,18 @@
+import { build } from 'esbuild';
+import assert from 'node:assert';
+const out = await build({ entryPoints: ['src/inventory-fill-batch2.ts'], bundle: true, write: false, format: 'esm', platform: 'node', logLevel: 'silent' });
+const m = await import('data:text/javascript;base64,' + Buffer.from(out.outputFiles[0].text).toString('base64'));
+let pass = 0; const t = (name, fn) => { fn(); pass++; console.log('ok', name); };
+const c = m.inventoryFillBatch2Counts();
+const row = (id) => m.INVENTORY_FILL2_ROWS.find(r => r.id === id);
+t('all batch1 lists + extras present', () => assert.ok(c.lists === c.batch1Lists + c.extraLists && c.extraLists === 3));
+t('uc-profiles 14 -> 226 named', () => { const r = row('uc-profiles'); assert.equal(r.beforeCount, 14); assert.equal(r.afterCount, 226); assert.equal(r.filledWith.length, 226); });
+t('hookups 113 named in method-fetchers', () => { const r = row('method-fetchers'); assert.equal(r.afterCount, 113); assert.equal(r.filledWith.length, 113); });
+t('providers seed/shortfall derived', () => assert.ok(c.providerSeed > 900 && c.providerShortfall > 1000));
+t('cameras gap named, no new feeds claimed', () => { assert.equal(c.cameraGapCountries, 129); assert.ok(row('cameras-countries').stillThin.join(' ').includes('129')); });
+t('transport/vehicles/buildings filled', () => assert.ok(row('transport-layers-feeds').filledWith.length > 7 && c.vehicleCategories === 15 && c.enterableCategories === 21));
+t('encyclopedia 2784 by level', () => { assert.equal(c.encyclopedia, 2784); assert.ok(row('encyclopedia').filledWith.length >= 5); });
+t('before/after honest, still-thin named', () => assert.ok(m.INVENTORY_FILL2_ROWS.every(r => r.huntOwed.length >= 15)));
+t('validator clean', () => assert.deepEqual(m.inventoryFillBatch2Problems(), []));
+t('execution disabled', () => { assert.equal(m.INVENTORY_FILL_BATCH2_EXECUTION, 'DISABLED'); assert.equal(m.inventoryFillBatch2CanExecute(), false); });
+console.log(`inventory-fill-batch2: ${pass} pass, 0 fail`, JSON.stringify(c));
