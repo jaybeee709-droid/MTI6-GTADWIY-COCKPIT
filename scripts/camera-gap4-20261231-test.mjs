@@ -1,0 +1,12 @@
+import * as M from '../src/camera-gap4-20261231.ts';
+let pass=0,fail=0;const ok=(c,m)=>{c?pass++:fail++;console.log((c?'PASS':'FAIL')+': '+m)};
+const c=M.cameraGap4Counts();console.log(JSON.stringify(c));
+ok(M.cameraGap4Problems().length===0,'validator clean: remaining-gap-only, dedupe sweep68+gap2+gap3, fallback NO_DATA');
+ok(c.gapRemainingBefore===57,'gap before 57');
+ok(c.countries===4,'4 gap countries named source');
+ok(c.gapRemainingAfter===53,'gap 57 -> 53 honest');
+ok(c.trafficGapClosed===0,'traffic gap closed 0 honest');
+ok(c.connected===0&&c.live===0,'connected/live 0 honest');
+ok(M.CAMERA_GAP4_20261231.every(r=>r.costClass!=='FREE'),'no blanket FREE');
+ok(M.CAMERA_GAP4_CAN_EXECUTE===false,'execution DISABLED');
+console.log(`${pass} pass, ${fail} fail`);process.exit(fail?1:0);
