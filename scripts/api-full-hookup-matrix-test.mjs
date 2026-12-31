@@ -29,8 +29,8 @@ check('every master row covered exactly once',
 check('every census family + orphan covered exactly once',
   counts.censusFamiliesCovered === census.GATEWAY_ACTION_CENSUS.length
   && counts.orphansCovered === census.GATEWAY_CENSUS_ORPHANS.length);
-check('every gateway action covered exactly once (198)',
-  counts.gatewayActionsCovered === 198
+check('every gateway action covered exactly once (207)',
+  counts.gatewayActionsCovered === 207
   && counts.gatewayActionsCovered === census.GATEWAY_CENSUS_COUNTS.actions);
 check('counts derived sum to total',
   Object.values(counts.byStatus).reduce((a, b) => a + b, 0) === counts.total
@@ -78,13 +78,13 @@ check('Dec 26 evening pinned sets: 10 KEY_STORED, NYT/RIDB blocked NC, NASA FIRM
   && /phone/.test(byId.get('gateway.ridb').statusBasis)
   && byId.get('gateway.nasa').status === 'RECORDED_LIVE'
   && /api\.nasa\.gov key verified present/.test(byId.get('gateway.nasa').statusBasis));
-check('counts sum: 19 recorded + 30 connection-tested + 1 rate-limited + 2 upstream-error + 25 key-stored + 14 configured + 34 wired-keyless + 10 local + 38 NC = 173 (get3-C +14 and research Dec28-29 +12 rows, merged 2026-12-29; was 147 at e4800cd)',
-  counts.total === 173 && counts.byStatus.RECORDED_LIVE === 19
+check('counts sum: 19 recorded + 30 connection-tested + 1 rate-limited + 2 upstream-error + 25 key-stored + 14 configured + 40 wired-keyless + 10 local + 38 NC = 179 (research Dec30 +6 rows; was 173)',
+  counts.total === 179 && counts.byStatus.RECORDED_LIVE === 19
   && counts.byStatus.CONNECTION_TESTED === 30
   && counts.byStatus.RATE_LIMITED === 1
   && counts.byStatus.UPSTREAM_ERROR === 2
   && counts.byStatus.KEY_STORED === 25 && counts.byStatus.CONFIGURED_UNTESTED === 14
-  && counts.byStatus.WIRED_KEYLESS_UNTESTED === 34
+  && counts.byStatus.WIRED_KEYLESS_UNTESTED === 40
   && counts.byStatus.LOCAL_ONLY === 10 && counts.byStatus.NOT_CONNECTED === 38);
 check('connection-tested set is exactly the 30 dated 2026-12-27 matrix rows, never LIVE/STAR',
   rows.filter((r) => r.status === 'CONNECTION_TESTED').map((r) => r.id).sort().join()
@@ -110,7 +110,7 @@ check('next lane C + get/get2/get3 lane B: semanticscholar RATE_LIMITED 429, com
     && byId.get(id).liveClaim === false)
   && /usgs\.volcanoes answered 2026-12-27 ~10:01 EST/.test(byId.get('gateway.usgs').statusBasis)
   && rows.filter((r) => r.status === 'WIRED_KEYLESS_UNTESTED').map((r) => r.id).sort().join()
-    === 'gateway.alphafold,gateway.austin,gateway.bis,gateway.boe,gateway.carpathian,gateway.checklistbank,gateway.chembl,gateway.coinpaprika,gateway.commodityorigins,gateway.datamuse,gateway.ecb,gateway.epss,gateway.fxtrusts,gateway.hibp,gateway.iceland,gateway.jokeapi,gateway.jolpica,gateway.jsonplaceholder,gateway.launchlibrary,gateway.librivox,gateway.mta,gateway.nager,gateway.openf1,gateway.opensky,gateway.opentargets,gateway.osrm,gateway.osv,gateway.poetrydb,gateway.pokeapi,gateway.rcsb,gateway.scamblocklist,gateway.shadowwhisperer,gateway.trifecta,gateway.worms'
+    === 'gateway.allratestoday,gateway.alphafold,gateway.alterlab,gateway.austin,gateway.bis,gateway.boe,gateway.carpathian,gateway.checklistbank,gateway.chembl,gateway.coinpaprika,gateway.commodityorigins,gateway.datamuse,gateway.dryscout,gateway.ecb,gateway.envstreams,gateway.epss,gateway.fxtrusts,gateway.hibp,gateway.iceland,gateway.jokeapi,gateway.jolpica,gateway.jsonplaceholder,gateway.launchlibrary,gateway.librivox,gateway.mta,gateway.nager,gateway.openf1,gateway.opensky,gateway.opentargets,gateway.osrm,gateway.osv,gateway.phishfeed,gateway.pocketworld,gateway.poetrydb,gateway.pokeapi,gateway.rcsb,gateway.scamblocklist,gateway.shadowwhisperer,gateway.trifecta,gateway.worms'
   && byId.get('gateway.census').status === 'KEY_STORED'
   && /census\.geocode CONNECTION_TESTED 2026-12-27 ~17:22 EST/.test(byId.get('gateway.census').statusBasis)
   && ['gateway.dbpedia','gateway.musicbrainz','gateway.openfoodfacts','gateway.bls','gateway.fcc','gateway.wikidata','gateway.tvmaze']

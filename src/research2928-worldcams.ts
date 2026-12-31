@@ -44,7 +44,8 @@ export const EXISTING_CAMERA_ACTIONS = [
 ] as const;
 export const WORLDCAMS_NEW_ACTIONS = [
   'cameras.singapore', 'cameras.calgary', 'cameras.livetrafficcam',
-  'cameras.quebec', 'cameras.taiwan',
+  'cameras.quebec', 'cameras.taiwan', 'cameras.medellin',
+  'cameras.ottawa', 'cameras.norway',
 ] as const;
 
 /* Spine: "Country|REGION;..." exactly the 177 geo countries. */
@@ -82,7 +83,7 @@ const OV: Ov[] = [
   ['New Zealand', 'W', 'NZTA Waka Kotahi', 'https://nzta.govt.nz/about-us/our-data-and-official-information/use-our-data/about-the-apis', 'NZTA API terms — re-read before republication', 'S', 'Map stills wired; licence review owed.'],
   ['Iceland', 'W', 'Vegagerðin (IRCA)', 'https://www.vegagerdin.is/', 'CC BY 4.0 reported — licence-confirm owed (Lane B)', 'S', 'Lane B iceland.webcams Dec 29; not rebuilt here.', 'iceland.webcams'],
   ['Taiwan', 'W', 'MOTC Freeway Bureau', 'https://data.gov.tw/', 'Open Government Data License Taiwan v1.0', 'L', 'New cameras.taiwan: catalogue metadata + MJPEG link-out only, stream never embedded as still.', 'cameras.taiwan'],
-  ['Norway', 'K', 'Statens vegvesen DATEX CCTV', 'https://data.norge.no/en/data-services/0ea48c82-baa4-3fbf-b8f2-ddb1b8acf3d9/traffic-information', 'NLOD 2.0', 'S', 'Free account/key owner-tap queue; 401 keyless measured by third parties.'],
+  ['Norway', 'W', 'Statens vegvesen OGC API Features CCTV', 'https://ogckart-sn1.atlas.vegvesen.no/ogc/features/v1/collections/datex_3_1:CctvSimple_v2/items', 'NLOD 2.0', 'S', 'Promoted faded->wired keyless CONFIGURED_UNTESTED Dec 29 2026 (cameras.norway); dated probe must confirm no-auth public access, 401/403 = revert faded. Stills only.', 'cameras.norway'],
   ['Sweden', 'K', 'Trafikverket', 'https://api.trafikinfo.trafikverket.se/', 'CC0 1.0', 'S', 'Free key owner-tap queue.'],
   ['Austria', 'K', 'ASFINAG', 'https://contentportal.asfinag.at/about', 'CC BY 4.0 + ASFINAG supplementary terms', 'S', 'Free account; confirm webcam package terms before embedding.'],
   ['Denmark', 'K', 'Vejdirektoratet NAP (Dataudveksleren)', 'https://nap.vd.dk', 'CC BY 4.0 traffic reports; camera distribution credentialed', 'S', 'No public webcam layer on trafikkort; NAP service account owner-tap queue.'],
@@ -93,7 +94,7 @@ const OV: Ov[] = [
   ['South Korea', 'K', 'MOLIT / ITS open API', 'https://www.data.go.kr/data/15040466/openapi.do', 'Public Nuri Type 1 (attribution)', 'H', 'Free service key owner-tap queue; HLS only if official record supplies it.'],
   ['Australia', 'K', 'Transport for NSW / QLDTraffic', 'https://opendata.transport.nsw.gov.au/data/dataset/?tags=live+traffic', 'CC BY 4.0', 'S', 'NSW key stored, dated probe owed (cameras.nsw existing); QLD register-by-email; VIC key; WA public cameras decommissioned reported; SA/NT/ACT none verified.', 'cameras.nsw'],
   ['Ireland', 'C', 'Transport Infrastructure Ireland', 'https://data.tii.ie/', 'CC BY 4.0 datasets', 'L', 'Traffic map cameras exist; documented camera API not verified (undocumented map GraphQL not wired — reachable is not licensed).'],
-  ['Croatia', 'C', 'HAK / Hrvatske ceste via NPT', 'https://www.promet-info.hr/en/datasets', 'HC Open Licence; HAK licence UNVERIFIED', 'L', 'HAK/HC Cameras GeoJSON+DATEX listed on national access point; distribution URL/terms probe owed before wiring.'],
+  ['Croatia', 'K', 'HAK / Hrvatske ceste via NPT', 'https://www.promet-info.hr/en/datasets', 'HC Open Licence; HAK free licence', 'S', 'Reclassified catalog->faded Dec 29 2026: datasets state basic+bearer auth; owner-tap queue, never keyless.'],
   ['Luxembourg', 'C', 'CITA Administration des ponts et chaussées', 'https://data.public.lu/en/datasets/cita-cameras-autoroute/', 'CC0 camera locations; pictures © CITA linked only', 'M', 'Location catalogue CC0; image reuse not licensed — link out.'],
   ['France', 'C', 'Bison Futé / DIR', 'https://www.data.gouv.fr/fr/datasets/evenements-routiers-sur-le-reseau-routier-national-non-concede/', 'Licence Ouverte 2.0 (events/flow)', 'L', 'Open DATEX events/flow verified; no open camera-image dataset verified. Toll concessionaires separate.'],
   ['Germany', 'C', 'Autobahn GmbH des Bundes', 'https://autobahn.api.bund.dev/', 'Licence not stated — do not republish', 'N', 'Keyless API answers, webcam lists EMPTY_UPSTREAM on roads probed; empty is not zero forever.'],
@@ -130,6 +131,22 @@ const OV: Ov[] = [
   ['Kenya', 'G', 'NTSA', 'https://ntsa.go.ke/services/our-services', 'Enforcement systems, no public catalog', 'N', 'Enforcement cameras excluded on purpose.'],
   ['Russia', 'G', 'UNKNOWN', 'UNKNOWN', 'UNVERIFIED', 'N', 'No official open camera API verified.'],
   ['Cyprus', 'G', 'Traffic4Cyprus NAP', 'https://traffic4cyprus.org.cy', 'CC BY 4.0 road events reported', 'N', 'Events verified by third parties; camera dataset not verified.'],
+  ['Colombia', 'W', 'Alcaldía de Medellín SIMM via datos.gov.co', 'https://www.datos.gov.co/Transporte/C%C3%A1maras-cctv-movilidad-simm/6ic8-r398', 'Open licence Ley 1712 de 2014', 'M', 'New cameras.medellin location metadata CONFIGURED_UNTESTED Dec 29 2026, schema probe owed; stills link-out, enforcement excluded.', 'cameras.medellin'],
+  ['Brazil', 'C', 'COR-Rio / CET-SP', 'https://cor.rio/', 'UNVERIFIED', 'L', 'Catalog Dec 29 2026: app/portal viewing only, no keyless API/licence; link out.'],
+  ['Chile', 'C', 'UOCT / MTT', 'https://www.subtrans.gob.cl/', 'Agreement-restricted TV use', 'L', 'Catalog Dec 29 2026: CCTV shared under MTT-ANATEL TV agreement; no public API.'],
+  ['Uruguay', 'C', 'Montevideo CGM / MTOP', 'https://montevideo.gub.uy/tipo/area-tematica/movilidad/gestion-de-la-movilidad/camaras-de-monitoreo-del-transito', 'UNVERIFIED, recordings by request', 'M', 'Catalog Dec 29 2026: 239 cameras listed, no live public images/API.'],
+  ['Puerto Rico', 'C', 'ACT / DTOP ITS', 'https://its.act.pr.gov/es/TrafficControlSystem.aspx', 'UNVERIFIED', 'L', 'Catalog Dec 29 2026: reachable stills not hotlinked, reachable is not licensed.'],
+  ['Morocco', 'C', 'ADM Trafic', 'https://admtrafic.ma', 'UNVERIFIED', 'L', 'Catalog Dec 29 2026: toll-plaza webcams per app listing; confirm web access + terms before embed.'],
+  ['Indonesia', 'C', 'BPJT / Bina Marga / Travoy', 'https://bpjt.pu.go.id/cctv/cctv_inframe', 'UNVERIFIED', 'L', 'Catalog Dec 29 2026: official toll CCTV pages, link-out only.'],
+  ['Israel', 'C', 'Netivei Israel', 'https://www.iroads.co.il', 'UNVERIFIED', 'L', 'Catalog Dec 29 2026: public viewing reported 2021, current terms owed.'],
+  ['Malaysia', 'C', 'LLM / PLUS', 'https://www.plus.com.my/', 'UNVERIFIED', 'L', 'Catalog Dec 29 2026: live feeds on llm.gov.my/apps, no open feed.'],
+  ['Thailand', 'C', 'Department of Highways / EXAT', 'https://www.doh.go.th', 'UNVERIFIED', 'L', 'Catalog Dec 29 2026: public CCTV pages, no documented API/licence.'],
+  ['Vietnam', 'C', 'HCMC Traffic Management Centre', 'https://giaothong.hochiminhcity.gov.vn', 'UNVERIFIED', 'L', 'Catalog Dec 29 2026: portal stills, licence/API unverified.'],
+  ['Hungary', 'C', 'Magyar Közút / Útinform', 'https://utinform.hu/en', 'UNVERIFIED stills', 'L', 'Catalog Dec 29 2026: portal stills link-out until image terms confirmed.'],
+  ['Moldova', 'C', 'Border Police', 'https://border.gov.md/camere-web', 'UNVERIFIED', 'L', 'Catalog Dec 29 2026: border webcams link-out.'],
+  ['Bosnia and Herz.', 'C', 'BIHAMK', 'https://bihamk.ba/spi/kamere', 'UNVERIFIED', 'L', 'Catalog Dec 29 2026: road/border cameras link-out.'],
+  ['Serbia', 'C', 'AMSS', 'https://www.amss.org.rs/na-putu/stanje-na-putu/strana/kamere', 'UNVERIFIED', 'L', 'Catalog Dec 29 2026: public camera page link-out.'],
+  ['Montenegro', 'C', 'Monteput / MUP', 'https://monteput.me/live-stream/', 'UNVERIFIED', 'L', 'Catalog Dec 29 2026: motorway/border cameras link-out, never live video claim.'],
 ];
 const CLS: Record<string, WorldCamClass> = {
   W: 'WIRED_KEYLESS', C: 'CATALOG_OFFICIAL_LINK',

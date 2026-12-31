@@ -107,7 +107,9 @@ export const ACTION_TIERS = {
   // Get3-C 2026-12-29 keyless legs (jsonplaceholder TEST ONLY).
   "ecb.fxRate": "keyless", "boe.series": "keyless", "launchlibrary.upcoming": "keyless", "openf1.sessions": "keyless", "jolpica.results": "keyless", "worms.taxon": "keyless", "chembl.molecule": "keyless", "rcsb.entry": "keyless", "alphafold.prediction": "keyless", "opentargets.target": "keyless", "checklistbank.datasets": "keyless", "librivox.audiobooks": "keyless", "poetrydb.poem": "keyless", "jsonplaceholder.post": "keyless",
   // Research Dec28-29 keyless legs (owner Dec 29).
-  "trifecta.sentiment": "keyless", "bis.rates": "keyless", "commodityorigins.index": "keyless", "fxtrusts.headlines": "keyless", "austin.cameras": "keyless", "iceland.webcams": "keyless", "carpathian.threats": "keyless", "scamblocklist.check": "keyless", "shadowwhisperer.check": "keyless", "epss.score": "keyless", "osv.query": "keyless", "hibp.breaches": "keyless", "hibp.range": "keyless", "cameras.singapore": "keyless", "cameras.calgary": "keyless", "cameras.livetrafficcam": "keyless", "cameras.quebec": "keyless", "cameras.taiwan": "keyless",
+  "trifecta.sentiment": "keyless", "bis.rates": "keyless", "commodityorigins.index": "keyless", "fxtrusts.headlines": "keyless", "austin.cameras": "keyless", "iceland.webcams": "keyless", "carpathian.threats": "keyless", "scamblocklist.check": "keyless", "shadowwhisperer.check": "keyless", "epss.score": "keyless", "osv.query": "keyless", "hibp.breaches": "keyless", "hibp.range": "keyless", "cameras.singapore": "keyless", "cameras.calgary": "keyless", "cameras.livetrafficcam": "keyless", "cameras.quebec": "keyless", "cameras.taiwan": "keyless", "cameras.medellin": "keyless", "cameras.ottawa": "keyless", "cameras.norway": "keyless",
+  // Research Dec30 keyless legs (owner Dec 30).
+  "allratestoday.ecb": "keyless", "pocketworld.earth": "keyless", "envstreams.licensed": "keyless", "dryscout.flood": "keyless", "alterlab.headlines": "keyless", "phishfeed.check": "keyless",
   "paper.arenaStatus": "status", "paper.arenaStart": "owner", "paper.arenaTick": "owner",
   "memory.status": "status", "memory.load": "owner",
   "memory.save": "owner", "memory.clear": "owner",
@@ -352,6 +354,15 @@ export const PROVIDER_BUDGETS = {
   liveTrafficCam:{ perDay: 50, reservePerDay: 0, perIpPerDay: 10, perMinute: 2, providerCap: null },
   quebec511:    { perDay: 50, reservePerDay: 0, perIpPerDay: 10, perMinute: 2, providerCap: null },
   taiwanMotc:   { perDay: 24, reservePerDay: 0, perIpPerDay: 6, perMinute: 1, providerCap: null },
+  datosGovCo:   { perDay: 24, reservePerDay: 0, perIpPerDay: 6, perMinute: 1, providerCap: null },
+  ottawaOpenData:{ perDay: 24, reservePerDay: 0, perIpPerDay: 6, perMinute: 1, providerCap: null },
+  statensVegvesen:{ perDay: 24, reservePerDay: 0, perIpPerDay: 6, perMinute: 1, providerCap: null },
+  allRatesToday:{ perDay: 24, reservePerDay: 0, perIpPerDay: 6, perMinute: 1, providerCap: "1/min/IP upstream; cache 1h+" },
+  pocketWorld:  { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 3, providerCap: "300/60s/IP upstream" },
+  envStreams:   { perDay: 24, reservePerDay: 0, perIpPerDay: 6, perMinute: 1, providerCap: null },
+  dryScout:     { perDay: 24, reservePerDay: 0, perIpPerDay: 6, perMinute: 1, providerCap: null },
+  alterLab:     { perDay: 50, reservePerDay: 0, perIpPerDay: 10, perMinute: 2, providerCap: "60/hr/IP upstream" },
+  phishFeed:    { perDay: 24, reservePerDay: 0, perIpPerDay: 6, perMinute: 1, providerCap: null },
 };
 
 export const ACTION_PROVIDER = {
@@ -432,7 +443,8 @@ export const ACTION_PROVIDER = {
   "mta.gtfsRt": "mtaGtfsRt", "osrm.route": "osrm",
   "arrowspace.search": "arrowspace", "sovereign.route": "sovereignRoute",
   "ecb.fxRate": "ecb", "boe.series": "bankOfEngland", "launchlibrary.upcoming": "launchLibrary", "openf1.sessions": "openF1", "jolpica.results": "jolpica", "worms.taxon": "worms", "chembl.molecule": "chembl", "rcsb.entry": "rcsbPdb", "alphafold.prediction": "alphafold", "opentargets.target": "openTargets", "checklistbank.datasets": "checklistBank", "librivox.audiobooks": "librivox", "poetrydb.poem": "poetryDb", "jsonplaceholder.post": "jsonPlaceholderTest",
-  "trifecta.sentiment": "trifectaSignals", "bis.rates": "bisData", "commodityorigins.index": "commodityOrigins", "fxtrusts.headlines": "fxTrusts", "austin.cameras": "austinOpenData", "iceland.webcams": "vegagerdin", "carpathian.threats": "carpathian", "scamblocklist.check": "scamBlocklist", "shadowwhisperer.check": "shadowWhisperer", "epss.score": "firstEpss", "osv.query": "osvDev", "hibp.breaches": "hibp", "hibp.range": "hibp", "cameras.singapore": "dataGovSg", "cameras.calgary": "openCalgary", "cameras.livetrafficcam": "liveTrafficCam", "cameras.quebec": "quebec511", "cameras.taiwan": "taiwanMotc",
+  "trifecta.sentiment": "trifectaSignals", "bis.rates": "bisData", "commodityorigins.index": "commodityOrigins", "fxtrusts.headlines": "fxTrusts", "austin.cameras": "austinOpenData", "iceland.webcams": "vegagerdin", "carpathian.threats": "carpathian", "scamblocklist.check": "scamBlocklist", "shadowwhisperer.check": "shadowWhisperer", "epss.score": "firstEpss", "osv.query": "osvDev", "hibp.breaches": "hibp", "hibp.range": "hibp", "cameras.singapore": "dataGovSg", "cameras.calgary": "openCalgary", "cameras.livetrafficcam": "liveTrafficCam", "cameras.quebec": "quebec511", "cameras.taiwan": "taiwanMotc", "cameras.medellin": "datosGovCo", "cameras.ottawa": "ottawaOpenData", "cameras.norway": "statensVegvesen",
+  "allratestoday.ecb": "allRatesToday", "pocketworld.earth": "pocketWorld", "envstreams.licensed": "envStreams", "dryscout.flood": "dryScout", "alterlab.headlines": "alterLab", "phishfeed.check": "phishFeed",
   // cesium.status / flash.status / session.policy: status tier,
   // provider null on purpose (no upstream burn; explicit tier stops a future
   // enforce flip from treating them as keyed burn actions).

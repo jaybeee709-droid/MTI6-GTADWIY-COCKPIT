@@ -36,34 +36,36 @@ const byId = Object.fromEntries(tests.map((t) => [t.id, t]));
 const read = (p) => readFileSync(path.join(WORKTREE, p), 'utf8');
 
 check('validator clean', M.gatewayLiveTestProblems().length === 0);
-check('counts 28 = 7 live + 10 configured-untested + 1 validity-unverified + 10 not-connected',
+/* Sweep triage 2026-12-29 recount from src/gateway-live-tests.ts (wave-2 measured 2026-12-18 promotions): 28 = 15 live + 7 configured-untested + 1 validity-unverified + 5 not-connected. */
+check('counts 28 = 15 live + 7 configured-untested + 1 validity-unverified + 5 not-connected',
   M.GATEWAY_LIVE_TEST_COUNTS.total === 28
-  && M.GATEWAY_LIVE_TEST_COUNTS.liveVerified === 7
-  && M.GATEWAY_LIVE_TEST_COUNTS.configuredUntested === 10
+  && M.GATEWAY_LIVE_TEST_COUNTS.liveVerified === 15
+  && M.GATEWAY_LIVE_TEST_COUNTS.configuredUntested === 7
   && M.GATEWAY_LIVE_TEST_COUNTS.validityUnverified === 1
-  && M.GATEWAY_LIVE_TEST_COUNTS.notConnected === 10);
-check('live set: coingecko/cmc/nasa-firms/solana-public/fx/dns/rpc-federation, all dated 2026-12-16',
-  ['coingecko', 'coinmarketcap', 'nasa-firms', 'solana-public-rpc',
-   'frankfurter-fx', 'cloudflare-dns', 'rpc-federation']
+  && M.GATEWAY_LIVE_TEST_COUNTS.notConnected === 5);
+check('live set 15: rpc-federation dated 2026-12-16, other 14 dated 2026-12-18 wave-2',
+  byId['rpc-federation'].recordedState === 'LIVE_VERIFIED'
+  && byId['rpc-federation'].lastProbeDate === '2026-12-16'
+  && ['coingecko', 'coinmarketcap', 'nasa-firms', 'solana-public-rpc',
+   'frankfurter-fx', 'cloudflare-dns', 'geoapify', 'windy', 'twitch',
+   'transitland', 'alphavantage', 'finnhub', 'groq', 'openweather']
     .every((id) => byId[id].recordedState === 'LIVE_VERIFIED'
-      && byId[id].lastProbeDate === '2026-12-16'));
+      && byId[id].lastProbeDate === '2026-12-18'));
 check('configured-untested set exact, none claims a probe date',
-  ['alchemy', 'etherscan', 'helius', 'geoapify', 'windy', 'twitch',
-   'transitland', 'gemini', 'reown', 'star-openrouter']
+  ['alchemy', 'etherscan', 'helius', 'gemini', 'reown',
+   'star-openrouter', 'lifi']
     .every((id) => byId[id].recordedState === 'CONFIGURED_UNTESTED'
       && byId[id].lastProbeDate === null));
 check('locationiq validity UNVERIFIED, key-stored rung only',
   byId.locationiq.recordedState === 'VALIDITY_UNVERIFIED'
   && byId.locationiq.ladderStage === 'KEY_STORED'
-  && /revoked/.test(byId.locationiq.note));
-check('not-connected set exact (lifi/openaq/relay/groq + queue rest)',
-  ['lifi', 'openaq', 'relay', 'groq', 'openweather', 'dexpaprika',
-   'alphavantage', 'finnhub', 'serpapi', 'socket']
+  && /UNMEASURED/.test(byId.locationiq.note));
+check('not-connected set exact 5 (openaq/relay/dexpaprika/serpapi/socket)',
+  ['openaq', 'relay', 'dexpaprika', 'serpapi', 'socket']
     .every((id) => byId[id].recordedState === 'NOT_CONNECTED'
       && byId[id].ladderStage === 'NOT_CONNECTED'));
-check('no gateway action invented: null for reown/groq/queue, real for wired legs',
-  ['reown', 'groq', 'openweather', 'dexpaprika', 'alphavantage',
-   'finnhub', 'serpapi', 'socket'].every((id) => byId[id].gatewayAction === null)
+check('no gateway action invented: null only reown/socket, real for wired legs',
+  ['reown', 'socket'].every((id) => byId[id].gatewayAction === null)
   && byId.lifi.gatewayAction === 'lifi.quote'
   && byId.relay.gatewayAction === 'relay.quote'
   && byId.openaq.gatewayAction === 'openaq.locations');

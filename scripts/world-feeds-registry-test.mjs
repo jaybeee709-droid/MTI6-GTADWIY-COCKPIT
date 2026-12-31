@@ -48,4 +48,4 @@ if(H){
   ok(H.PROVIDER_HOOKUPS.every(x=>x.status!=='LIVE'),'registry never LIVE');
   ok(panel.includes('PROVIDER HOOKUPS')&&panel.includes('aria-pressed'),'panel hookups section');
 }
-console.log(`world-feeds ${n}/${n}`);
+console.log(`world-feeds ${n}/${n} checks passed`);

@@ -41,4 +41,4 @@ t(catalog.includes('High Brand') && catalog.includes('Independent') && s.include
 t([["'armor', '--mti6-bot-armor'"],["'cape', '--mti6-bot-cape'"],["'crownColor', '--mti6-bot-crown'"],["'crownJewel', '--mti6-bot-crown-jewel'"],["'outfitColor', '--mti6-bot-outfit'"],["'outfitAccent', '--mti6-bot-outfit-accent'"]].every(([m])=>lab.includes(m)),'labVars maps ornate/catalog colours to figure vars');
 t(s.includes('Realistic shaded bodies') && s.includes('dimensional skin') && s.includes('const Ground'),'realistic shading + ground shadow Dec 22');
 t(s.includes('layered brown iris') && s.includes('fabric folds') && s.includes('gold end beads'),'detailed eyes, fabric folds, braid beads');
-console.log(`bot-bodies ${n-fail}/${n}`); process.exit(fail?1:0);
+console.log(`bot-bodies ${n-fail}/${n} checks passed`); process.exit(fail?1:0);

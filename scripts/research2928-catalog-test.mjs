@@ -96,8 +96,8 @@ check('geocodio 2500/day 403 no charge',
   bodyOf('geocodio').includes('2,500') && bodyOf('geocodio').includes('403'));
 check('counterapi 1000/day V1 deprecated Aug 2026',
   bodyOf('counterapi').includes('1,000') && bodyOf('counterapi').includes('Aug 2026'));
-check('alltick identity/display unverified',
-  bodyOf('alltick').includes('IDENTITY_UNVERIFIED') && bodyOf('alltick').includes('DISPLAY_RIGHTS_UNVERIFIED'));
+check('alltick AVOID display/redistribution Dec29 verified',
+  bodyOf('alltick').includes('AVOID_DISPLAY_REDISTRIBUTION') && bodyOf('alltick').includes('REDISTRIBUTION_NOT_PERMITTED'));
 check('trees $0.10/GB $5 ID/tax + third-party traffic',
   bodyOf('trees-app').includes('$0.10/GB') && bodyOf('trees-app').includes('ID_TAX_AT_PAYOUT_POSSIBLE')
   && bodyOf('trees-app').includes('IP_CARRIES_THIRD_PARTY_TRAFFIC'));
@@ -112,8 +112,10 @@ check('injective approved not launched', bodyOf('injective-frontier').includes('
 check('blink testnet only', bodyOf('blink-testnet').includes('TESTNET_ONLY'));
 check('scex not trading', bodyOf('scex-vietnam').includes('NOT_TRADING'));
 check('cbif 9.55% expenses', bodyOf('cbif-etf').includes('9.55%'));
-check('spur/spdi approved not trading',
-  bodyOf('spur-etf').includes('APPROVED_NOT_TRADING') && bodyOf('spdi-etf').includes('APPROVED_NOT_TRADING'));
+check('spur/spdi now trading elsewhere Dec30, total expenses, screening UNKNOWN, no MTI6 feed',
+  bodyOf('spur-etf').includes('TRADING_ELSEWHERE_NO_MTI6_FEED') && bodyOf('spur-etf').includes('0.49%')
+  && bodyOf('spdi-etf').includes('TRADING_ELSEWHERE_NO_MTI6_FEED') && bodyOf('spdi-etf').includes('0.62%')
+  && bodyOf('spur-etf').includes('SCREENING_BASIS_UNKNOWN'));
 
 // Derived-count + validator code present (not hand-typed totals in code).
 check('derived counts function', src.includes('research2928CountsByCategory'));

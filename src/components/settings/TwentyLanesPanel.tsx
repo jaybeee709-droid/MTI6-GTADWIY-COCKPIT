@@ -17,6 +17,10 @@ import { RESEARCH2928_MARKETS_LEGS, RESEARCH2928_MARKETS_CATALOG_ONLY } from '..
 import { RESEARCH2928_CAMERAS_LEGS, RESEARCH2928_CAMERAS_ALREADY_PRESENT } from '../../research2928-cameras';
 import { RESEARCH2928_SECURITY_LEGS, RESEARCH2928_WARNINGS } from '../../research2928-security';
 import { RESEARCH2928_CATALOG, research2928CountsByCategory } from '../../research2928-catalog';
+import { RESEARCH30_LEGS, RESEARCH30_CATALOG as RESEARCH30_LEGS_CATALOG } from '../../research30-legs';
+import { RESEARCH30_TAP_QUEUE, RESEARCH30_DRIVEBC_ALREADY_IN } from '../../research30-cameras';
+import { RESEARCH30_CATALOG as RESEARCH30_CATALOG30 } from '../../research30-catalog';
+import { RESEARCH30_WARNINGS } from '../../research30-warnings';
 
 const LANES = [
   '1 Voice/avatar catalog probes — KEY_STORED, catalog only, no inference',
@@ -155,6 +159,33 @@ export function TwentyLanesPanel() {
       </p>
       <ul style={{ opacity: 0.75 }}>
         {RESEARCH2928_CATALOG.map((e) => <li key={e.id}>{e.name}: {e.category} / {e.state} — {e.truth} Next: {e.nextStep}</li>)}
+      </ul>
+      <h4>Research Dec 30 build (owner Dec 30, repo-first duplicate check)</h4>
+      <p>
+        Keyless {RESEARCH30_LEGS.length} wired CONFIGURED_UNTESTED
+        {' '}({RESEARCH30_LEGS.map((l) => l.action).join(', ')}); AllRatesToday REFERENCE_DAILY
+        attribution link required, PocketWorld simulated/stale surfaced never blanket LIVE,
+        env-streams licensed 5/24 only, DryScout historical, AlterLab link-out, phish-feed
+        corroborating warn-only. Dated probe owed per leg; not connected/live.
+        Catalog-faded legs {RESEARCH30_LEGS_CATALOG.length} (Noozra key+card, OAIO licence
+        UNKNOWN, zachlagden mixed-licence, Windy leg, 19 unlicensed env sources), inert.
+      </p>
+      <p>
+        DriveBC already in, not duplicated: {RESEARCH30_DRIVEBC_ALREADY_IN.action} CONNECTION_TESTED
+        2026-12-27, NEAR-LIVE stills. Owner-tap queue {RESEARCH30_TAP_QUEUE.length} faded/inert
+        ({RESEARCH30_TAP_QUEUE.map((e) => e.provider).join(', ')}); no signup started, secure
+        destination named before any owner screen.
+      </p>
+      <p>
+        Catalog {RESEARCH30_CATALOG30.length} faded/inert, wired 0; SPUR/SPDI now trading
+        elsewhere (total 0.49%/0.62%, screening UNKNOWN) updated in Dec28-29 catalog, no MTI6 feed.
+      </p>
+      <ul style={{ opacity: 0.75 }}>
+        {RESEARCH30_CATALOG30.map((e) => <li key={e.id}>{e.name}: {e.category} — {e.truth}</li>)}
+      </ul>
+      <p>Warnings/AVOID {RESEARCH30_WARNINGS.length} dated Dec 29-30, not us — only if you hold it:</p>
+      <ul>
+        {RESEARCH30_WARNINGS.map((w) => <li key={w.id}>{w.category} {w.lead} {w.truth}</li>)}
       </ul>
       <p>Fifty lanes 1-10 follow-ups (Anam recheck, Mapbox presence, OpenSky retry, TomTom leg wired no key, Simli empty, keyless probe plans, FRED CSV consumer) — none LIVE, execution disabled:</p>
       <ul>

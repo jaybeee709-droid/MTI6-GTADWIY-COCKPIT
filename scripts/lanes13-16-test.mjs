@@ -4,6 +4,7 @@
  * audited 760 seed, UNKNOWN_TRIAGE until per-provider
  * licence/quota/cost/auth evidence, execution DISABLED.
  * Fixtures only — no network, no account, no key, no scrape. */
+/* Sweep triage 2026-12-29 recount: seed 999 (966 + 27 Dec28-29 catalog rows, all COMPLEMENT; UNKNOWN_TRIAGE 223 -> 248, SELF_HOSTED_FREE 284 and FALLBACK 279 unchanged), shortfall 1101, projection 1010/1090. Recounted via providerRegistryCounts() at 676d4b0. */
 import { buildSync } from 'esbuild';
 let pass = 0, fail = 0;
 const check = (n, ok, d = '') => { console.log(`${ok ? 'PASS' : 'FAIL'} ${n}${ok || !d ? '' : ` — ${d}`}`); ok ? pass++ : fail++; };
@@ -15,9 +16,9 @@ const load = async (entry) => {
 };
 
 const core = await load('src/lanes13-16-triage-core.ts');
-check('audited seed was 760; live seed 966, shortfall 1134 to 2100',
-  core.seed760Count() === 966 && core.LANES_13_16_AUDITED_SEED === 760
-  && core.LANES_13_16_TARGET - core.seed760Count() === 1134);
+check('audited seed was 760; live seed 999, shortfall 1101 to 2100',
+  core.seed760Count() === 999 && core.LANES_13_16_AUDITED_SEED === 760
+  && core.LANES_13_16_TARGET - core.seed760Count() === 1101);
 check('seed dedupe recognises existing names, not new ones',
   core.alreadyInSeed760('Transitland') && core.alreadyInSeed760('Geofabrik')
   && core.alreadyInSeed760('NASA Earthdata')
@@ -210,5 +211,5 @@ check('execution disabled everywhere, no excluded provider in fixtures',
   && guru.apisGuruCanExecute() === false
   && ![a, cmr, geo, p, g].some((x) => /deepseek/i.test(JSON.stringify(x))));
 
-console.log(`lanes13-16: ${pass} pass, ${fail} fail; seed=966 shortfall=1134`);
+console.log(`lanes13-16: ${pass} pass, ${fail} fail; seed=999 shortfall=1101`);
 process.exit(fail ? 1 : 0);

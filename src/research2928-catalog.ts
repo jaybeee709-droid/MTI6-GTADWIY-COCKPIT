@@ -92,11 +92,11 @@ export const RESEARCH2928_CATALOG: readonly Research2928Entry[] = [
     state: 'VERIFY_FIRST_NOT_CONNECTED',
     truth:
       'Announced Dec 15; owner-tap demo token, free tier reported as 10 demo instruments at 10/min. Identity, provenance and display rights are unverified, paid tiers are USDT-denominated, and the domain picture is split. Never labelled LIVE, and never labelled anything above NOT_CONNECTED while untested.',
-    flags: ['IDENTITY_UNVERIFIED', 'DISPLAY_RIGHTS_UNVERIFIED', 'PROVENANCE_UNVERIFIED', 'NEVER_LIVE_UNTESTED', 'DISCOVERED_NOT_VERIFIED'],
+    flags: ['AVOID_DISPLAY_REDISTRIBUTION', 'REDISTRIBUTION_NOT_PERMITTED', 'INFORMATIONAL_ONLY', 'LEGAL_ENTITY_UNNAMED', 'NEVER_LIVE_UNTESTED', 'DISCOVERED_NOT_VERIFIED'],
     officialUrl: 'https://alltick.co',
     sourceUrl: 'UNKNOWN',
     nextStep:
-      'Verify operator identity and display/redistribution rights from primary sources first; only then may the owner decide on a demo-token tap. No tap, no key, no feed label before that.',
+      'AVOID for display/redistribution (verified Dec 29 2026, terms-prep): written display licence naming legal counterparty first; no demo tap for a display feed.',
   },
 
   // ---- Ruling-pending earning: no walkthrough, no signup -----------
@@ -255,7 +255,7 @@ export const RESEARCH2928_CATALOG: readonly Research2928Entry[] = [
     category: 'FADED_INERT_CATALOG',
     state: 'FADED_INERT_CATALOG_ONLY',
     truth:
-      'First licensed Vietnam exchange, licence 01/GP-BTC Dec 24 announced Dec 28, 16 assets. Trading NOT started, Vietnam-only pilot, no US access evidenced. Not trading means not a market MTI6 can show prices from.',
+      'First licensed Vietnam exchange, licence 01/GP-BTC Dec 24 announced Dec 28, 16 assets. Trading NOT started, Vietnam-only pilot, no US access evidenced; BTC start planned Jan 5 2027 reported Dec 30, still NOT trading. Not a market MTI6 can show prices from.',
     flags: ['NOT_TRADING', 'VIETNAM_ONLY_PILOT', 'NO_US_ACCESS_EVIDENCED', 'DISCOVERED_NOT_VERIFIED'],
     officialUrl: 'UNKNOWN',
     sourceUrl: 'UNKNOWN',
@@ -294,8 +294,8 @@ export const RESEARCH2928_CATALOG: readonly Research2928Entry[] = [
     category: 'FADED_INERT_CATALOG',
     state: 'FADED_INERT_CATALOG_ONLY',
     truth:
-      'NYSE Arca approval reported Dec 28; NOT yet trading. Approved-not-trading catalog record; no price exists to show (UNKNOWN, never zero).',
-    flags: ['APPROVED_NOT_TRADING', 'DISCOVERED_NOT_VERIFIED'],
+      'Now trading elsewhere: inception Dec 28 2026 NYSE Arca reported Dec 30; total expense 0.49% (total, never management-only); screening basis UNKNOWN, not labelled verified Sharia-compliant; no MTI6 feed wired, price UNKNOWN never zero, faded/inert.',
+    flags: ['TRADING_ELSEWHERE_NO_MTI6_FEED', 'SCREENING_BASIS_UNKNOWN', 'DISCOVERED_NOT_VERIFIED'],
     officialUrl: 'UNKNOWN',
     sourceUrl: 'UNKNOWN',
     nextStep: 'Catalog only until verified trading start and a wired feed both exist.',
@@ -307,8 +307,8 @@ export const RESEARCH2928_CATALOG: readonly Research2928Entry[] = [
     category: 'FADED_INERT_CATALOG',
     state: 'FADED_INERT_CATALOG_ONLY',
     truth:
-      'NYSE Arca approval reported Dec 28; NOT yet trading. Approved-not-trading catalog record; no price exists to show (UNKNOWN, never zero).',
-    flags: ['APPROVED_NOT_TRADING', 'DISCOVERED_NOT_VERIFIED'],
+      'Now trading elsewhere: inception Dec 28 2026 NYSE Arca reported Dec 30; total expense 0.62% (total, never management-only); screening basis UNKNOWN, not labelled verified Sharia-compliant; no MTI6 feed wired, price UNKNOWN never zero, faded/inert.',
+    flags: ['TRADING_ELSEWHERE_NO_MTI6_FEED', 'SCREENING_BASIS_UNKNOWN', 'DISCOVERED_NOT_VERIFIED'],
     officialUrl: 'UNKNOWN',
     sourceUrl: 'UNKNOWN',
     nextStep: 'Catalog only until verified trading start and a wired feed both exist.',

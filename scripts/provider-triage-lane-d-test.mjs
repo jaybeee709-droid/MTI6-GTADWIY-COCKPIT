@@ -3,6 +3,7 @@
  * 11 deduped self-hosted candidates after get2-C UNKNOWN_TRIAGE, 0 verified;
  * public-apis/APIs.guru/Mobility stored rows 0. Sums checked.
  * Execution DISABLED. */
+/* Sweep triage 2026-12-29 recount: seed 999 (966 + 27 Dec28-29 catalog rows, all COMPLEMENT; UNKNOWN_TRIAGE 223 -> 248, SELF_HOSTED_FREE 284 and FALLBACK 279 unchanged), shortfall 1101, projection 1010/1090. Recounted via providerRegistryCounts() at 676d4b0. */
 import { buildSync } from 'esbuild';
 let pass = 0, fail = 0;
 const check = (n, ok, d = '') => { console.log(`${ok ? 'PASS' : 'FAIL'} ${n}${ok || !d ? '' : ` — ${d}`}`); ok ? pass++ : fail++; };
@@ -20,16 +21,16 @@ const sum = (r) => Object.values(r).reduce((a, b) => a + b, 0);
 check('validator clean (seed + selfhosted + lane D sums)',
   m.laneDTriageProblems().length === 0,
   m.laneDTriageProblems().slice(0, 5).join('; '));
-check('seed 966 + shortfall 1134 = 2100 target',
-  c.seedUnique === 966 && c.shortfall === 1134 && c.target === 2100,
+check('seed 999 + shortfall 1101 = 2100 target',
+  c.seedUnique === 999 && c.shortfall === 1101 && c.target === 2100,
   JSON.stringify({ seed: c.seedUnique, shortfall: c.shortfall }));
-check('seed breakdowns sum: free classes and relations = 966',
-  sum(c.seedByFree) === 966 && sum(c.seedByRelation) === 966
+check('seed breakdowns sum: free classes and relations = 999',
+  sum(c.seedByFree) === 999 && sum(c.seedByRelation) === 999
   && c.seedByRelation.FALLBACK === 279
-  && c.seedByRelation.COMPLEMENT === 687
+  && c.seedByRelation.COMPLEMENT === 720
   && c.seedByFree.SELF_HOSTED_FREE === 284);
-check('seed UNKNOWN_TRIAGE 223, KEYLESS_VERIFIED 88 never claimed free/verified',
-  c.seedByFree.UNKNOWN_TRIAGE === 223
+check('seed UNKNOWN_TRIAGE 254, KEYLESS_VERIFIED 88 never claimed free/verified',
+  c.seedByFree.UNKNOWN_TRIAGE === 254
   && c.seedByFree.KEYLESS_VERIFIED === 88);
 check('candidates sum: 11 UNKNOWN_TRIAGE + 0 verified + 80 dedupe = 91',
   c.candidatesNewUnknownTriage === 11
@@ -42,9 +43,9 @@ check('every candidate UNKNOWN_TRIAGE, 4 evidence legs missing, not counting now
   && m.LANE_D_CANDIDATES.every((x) => x.freeStatus === 'UNKNOWN_TRIAGE'
     && x.verifiedFree === false && x.missingEvidence.length === 4
     && x.countsToward2100Now === false && x.installed === false));
-check('projection only: 966 + 11 = 977, projected shortfall 1123, sums to 2100',
-  c.projectedSeedIfTriaged === 977
-  && c.shortfallAfterProjection === 1123
+check('projection only: 999 + 11 = 1010, projected shortfall 1090, sums to 2100',
+  c.projectedSeedIfTriaged === 1010
+  && c.shortfallAfterProjection === 1090
   && c.projectedSeedIfTriaged + c.shortfallAfterProjection === 2100
   && c.selfHostedProjectionAgrees === true);
 check('byHost and byLane sum to 11 candidates',
@@ -58,5 +59,5 @@ check('execution disabled everywhere',
   m.laneDCanExecute() === false && c.execution === 'DISABLED'
   && m.LANE_D_CANDIDATES.every((x) => x.execution === 'DISABLED'));
 
-console.log(`provider-triage-lane-d: ${pass} pass, ${fail} fail; seed=966 shortfall=1134 candidates=11 UNKNOWN_TRIAGE verified=0 projected=977`);
+console.log(`provider-triage-lane-d: ${pass} pass, ${fail} fail; seed=999 shortfall=1101 candidates=11 UNKNOWN_TRIAGE verified=0 projected=1010`);
 process.exit(fail ? 1 : 0);

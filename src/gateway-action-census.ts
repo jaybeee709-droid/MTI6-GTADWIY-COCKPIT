@@ -3,11 +3,11 @@
  *
  * Manually verified against the code:
  *  - netlify/functions/mti6-proxy.mjs dispatcher allowlist +
- *    switch (198 actions, 134 families after get3-C +14/+14 and research Dec28-29 +18/+12 merged 2026-12-29; was 166/108 at e4800cd; the two lists agree;
+ *    switch (207 actions, 140 families after get3-C +14/+14 and research Dec28-29 +18/+12 merged 2026-12-29; was 166/108 at e4800cd; the two lists agree;
  *    cesium.token + 6 API legs added 2026-12-26),
  *    its literal env reads, and each handler module it imports;
  *  - netlify/functions/mti6-proxy-guard.mjs ACTION_TIERS
- *    (198 tiered; memory.status=status and memory.load/save/clear
+ *    (207 tiered; memory.status=status and memory.load/save/clear
  *    cesium.token + 6 API legs added 2026-12-26),
  *    its literal env reads, and each handler module it imports;
  *  - netlify/functions/mti6-proxy-guard.mjs ACTION_TIERS
@@ -108,14 +108,40 @@ export const GATEWAY_ACTION_CENSUS: GatewayFamilyCensus[] = [
       'cameras.seattle', 'cameras.kingcounty', 'cameras.finland',
       'cameras.hongkong', 'cameras.spain', 'cameras.drivebc', 'cameras.ashcam',
       'cameras.singapore', 'cameras.calgary', 'cameras.livetrafficcam',
-      'cameras.quebec', 'cameras.taiwan'],
+      'cameras.quebec', 'cameras.taiwan', 'cameras.medellin',
+      'cameras.ottawa', 'cameras.norway'],
     handler: 'mti6-proxy-cameras.mjs + mti6-proxy-windy-twitch.mjs + mti6-proxy-universal.mjs + mti6-proxy-cameras-keyless.mjs + mti6-proxy-research2928-worldcams.mjs',
     provider: 'NYCDOT / Caltrans / MDOT SHA / Louisiana (Baton Rouge, St. George) / UDOT keyless feeds; Windy webcams keyed; Transport for NSW keyed stills; Lane C keyless Seattle (locations only) / King County / Finland / Hong Kong / Spain / DriveBC / USGS Ashcam stills',
     keyEnvNames: ['MTI6_WINDY_API_KEY', 'MTI6_NSW_API_KEY'], access: 'READ_ONLY', readOnly: true,
     extraSteps: ['Split probe: five keyless state/city feeds vs the keyed Windy leg; one answering proves nothing about the others.',
       'cameras.nsw wired 2026-12-27, KEY_STORED on record, dated probe owed; stills never live video.',
       'Lane C 7 keyless legs CONNECTION_TESTED 2026-12-27 ~08:35 EST on Deploy Preview; Seattle LOCATION_ONLY (no image field), King/Finland/Hong Kong/Spain/DriveBC/Ashcam dated stills never live video; not LIVE/STAR-authorized.',
-      'Lane E world traffic 2026-12-29: cameras.singapore/calgary/livetrafficcam/quebec/taiwan CONFIGURED_UNTESTED, dated probes owed; coverage 179 rows wired 10/catalog 14/faded 10/gap 145, whole-world not claimed.'] }),
+      'Lane E world traffic 2026-12-29: cameras.singapore/calgary/livetrafficcam/quebec/taiwan CONFIGURED_UNTESTED, dated probes owed; coverage 179 rows wired 10/catalog 14/faded 10/gap 145, whole-world not claimed.',
+      'Keep-going Dec 29 2026: cameras.medellin/ottawa/norway CONFIGURED_UNTESTED, dated probes owed; coverage 179 = wired 12 + catalog 28 + faded 10 + gap 129, whole-world NOT done. Upstream probes 18 legs: 14 OK / 4 fail / 0 CONNECTION_TESTED (preview 401); CI GREEN exact 6d77152 + 676d4b0.'] }),
+  F({ family: 'allratestoday', actions: ['allratestoday.ecb'],
+    handler: 'mti6-proxy-research30.mjs', provider: 'AllRatesToday ECB reference (attribution link, REFERENCE_DAILY)',
+    keyEnvNames: [], access: 'READ_ONLY', readOnly: true,
+    extraSteps: ['Research Dec30 2026 CONFIGURED_UNTESTED, dated Deploy Preview probe owed; not connected/live.'] }),
+  F({ family: 'pocketworld', actions: ['pocketworld.earth'],
+    handler: 'mti6-proxy-research30.mjs', provider: 'PocketWorld aggregator fallback (simulated/stale surfaced)',
+    keyEnvNames: [], access: 'READ_ONLY', readOnly: true,
+    extraSteps: ['Research Dec30 2026 CONFIGURED_UNTESTED, dated Deploy Preview probe owed; not connected/live.'] }),
+  F({ family: 'envstreams', actions: ['envstreams.licensed'],
+    handler: 'mti6-proxy-research30.mjs', provider: 'Live Environment Streams licensed 5/24 subset only',
+    keyEnvNames: [], access: 'READ_ONLY', readOnly: true,
+    extraSteps: ['Research Dec30 2026 CONFIGURED_UNTESTED, dated Deploy Preview probe owed; not connected/live.'] }),
+  F({ family: 'dryscout', actions: ['dryscout.flood'],
+    handler: 'mti6-proxy-research30.mjs', provider: 'DryScout historical flood calendar 2016-2025 CC BY',
+    keyEnvNames: [], access: 'READ_ONLY', readOnly: true,
+    extraSteps: ['Research Dec30 2026 CONFIGURED_UNTESTED, dated Deploy Preview probe owed; not connected/live.'] }),
+  F({ family: 'alterlab', actions: ['alterlab.headlines'],
+    handler: 'mti6-proxy-research30.mjs', provider: 'AlterLab headlines link-out (News via AlterLab)',
+    keyEnvNames: [], access: 'READ_ONLY', readOnly: true,
+    extraSteps: ['Research Dec30 2026 CONFIGURED_UNTESTED, dated Deploy Preview probe owed; not connected/live.'] }),
+  F({ family: 'phishfeed', actions: ['phishfeed.check'],
+    handler: 'mti6-proxy-research30.mjs', provider: 'jaym2026 phish-feed corroborating warn-tier',
+    keyEnvNames: [], access: 'READ_ONLY', readOnly: true,
+    extraSteps: ['Research Dec30 2026 CONFIGURED_UNTESTED, dated Deploy Preview probe owed; not connected/live.'] }),
   F({ family: 'disasters', actions: ['disasters.gdacs'],
     handler: 'mti6-proxy-flights.mjs', provider: 'GDACS (keyless)',
     keyEnvNames: [], access: 'READ_ONLY', readOnly: true }),

@@ -4,6 +4,7 @@
  * acquisition-queue refresh. Fixtures only — no network, no
  * account, no key, no install, no scrape. No verified-free
  * without complete sourced evidence; counts must sum. */
+/* Sweep triage 2026-12-29 recount: seed 999 (966 + 27 Dec28-29 catalog rows, all COMPLEMENT; UNKNOWN_TRIAGE 223 -> 248, SELF_HOSTED_FREE 284 and FALLBACK 279 unchanged), shortfall 1101, projection 1010/1090. Recounted via providerRegistryCounts() at 676d4b0. */
 import { buildSync } from 'esbuild';
 let pass = 0, fail = 0;
 const check = (n, ok, d = '') => { console.log(`${ok ? 'PASS' : 'FAIL'} ${n}${ok || !d ? '' : ` — ${d}`}`); ok ? pass++ : fail++; };
@@ -116,14 +117,14 @@ check('28 selfhosted: states sum, installed 0, verifiedFree 0',
 
 /* Lane 29 — dedupe counts */
 const d = m.lane29DedupeCounts();
-check('29 dedupe: seed 966/2100 shortfall 1134, inventories measured',
-  d.seed760 === 966 && d.seedUnique === 966 && d.target === 2100
-  && d.shortfall === 1134 && d.seedUnique + d.shortfall === 2100 && d.inventories.keyless420 === 420
+check('29 dedupe: seed 999/2100 shortfall 1101, inventories measured',
+  d.seed760 === 999 && d.seedUnique === 999 && d.target === 2100
+  && d.shortfall === 1101 && d.seedUnique + d.shortfall === 2100 && d.inventories.keyless420 === 420
   && d.verifiedFree === 0, JSON.stringify(d));
 check('29 dedupe: union <= inventories, overlaps bounded, import lanes named',
   d.unionUniqueNames <= d.inventories.seed + d.inventories.keyless420
     + d.inventories.selfHostedCandidates
-  && d.unionUniqueNames >= 966
+  && d.unionUniqueNames >= 999
   && d.overlaps.keyless420InSeed <= 420
   && d.importLanes.length === 5);
 
@@ -154,5 +155,5 @@ check('validator clean, canExecute false, no excluded provider',
   && !/deepseek/i.test(JSON.stringify(records)),
   m.lanes21to30Problems().join(';'));
 
-console.log(`lanes21-30: ${pass} pass, ${fail} fail; seed=966 shortfall=1134 queue=${q.counts.total}`);
+console.log(`lanes21-30: ${pass} pass, ${fail} fail; seed=999 shortfall=1101 queue=${q.counts.total}`);
 process.exit(fail ? 1 : 0);

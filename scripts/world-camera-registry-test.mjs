@@ -37,5 +37,5 @@ for (const id of ['ohio-ohgo','nc-drivenc','az511','idaho511','alaska511','seatt
 check('us coverage all states', reg.includes('US_CAMERA_COVERAGE') && reg.includes("WY:'NO_OFFICIAL_FREE_API'") && reg.includes("PR:'NO_OFFICIAL_FREE_API'"));
 check('world coverage + youtube yes', reg.includes('WORLD_CAMERA_COVERAGE') && reg.includes('YouTube:') && panel.includes('official embeds only'));
 check('private excluded', reg.includes('Private/enforcement') || doc.includes('Private/enforcement'));
-console.log(`world-camera-registry: ${pass}/${pass + fail}`);
+console.log(`world-camera-registry: ${pass}/${pass + fail} checks passed`);
 process.exit(fail ? 1 : 0);

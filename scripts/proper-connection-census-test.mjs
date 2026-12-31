@@ -18,15 +18,15 @@ const byId = new Map(rows.map((r) => [r.id, r]));
 
 check('validator clean', m.properConnectionProblems().length === 0,
   m.properConnectionProblems().join('; '));
-check('173 rows; verdicts sum to total',
-  counts.total === 173
-  && Object.values(counts.byVerdict).reduce((a, b) => a + b, 0) === 173,
+check('179 rows; verdicts sum to total',
+  counts.total === 179
+  && Object.values(counts.byVerdict).reduce((a, b) => a + b, 0) === 179,
   JSON.stringify(counts.byVerdict));
-check('statuses: 19 recorded / 30 connection-tested / 1 rate-limited / 2 upstream-error / 25 key-stored / 14 configured + 34 wired-keyless / 10 local / 38 not-connected = 173',
+check('statuses: 19 recorded / 30 connection-tested / 1 rate-limited / 2 upstream-error / 25 key-stored / 14 configured + 40 wired-keyless / 10 local / 38 not-connected = 179',
   counts.byStatus.RECORDED_LIVE === 19 && counts.byStatus.CONNECTION_TESTED === 30
   && counts.byStatus.RATE_LIMITED === 1 && counts.byStatus.UPSTREAM_ERROR === 2
   && counts.byStatus.KEY_STORED === 25
-  && counts.byStatus.CONFIGURED_UNTESTED === 14 && counts.byStatus.WIRED_KEYLESS_UNTESTED === 34
+  && counts.byStatus.CONFIGURED_UNTESTED === 14 && counts.byStatus.WIRED_KEYLESS_UNTESTED === 40
   && counts.byStatus.LOCAL_ONLY === 10
   && counts.byStatus.NOT_CONNECTED === 38,
   JSON.stringify(counts.byStatus));
@@ -37,13 +37,13 @@ check('key-stored eighteen stay test-next, never connected',
     .every((r) => r.verdict === 'KEY_STORED_TEST_NEXT'
       && /not connected/i.test(r.statusBasis + r.blocker))
   && rows.filter((r) => r.status === 'KEY_STORED').length === 25);
-check('verdicts: 19 measured / 30 tested-dated / 1 rate-limited / 2 upstream-error / 25 key-test-next / 48 wired / 10 local / 17 seam / 21 blocked = 173',
+check('verdicts: 19 measured / 30 tested-dated / 1 rate-limited / 2 upstream-error / 25 key-test-next / 54 wired / 10 local / 17 seam / 21 blocked = 179',
   counts.byVerdict.MEASURED_BEFORE_RECHECK === 19
   && counts.byVerdict.CONNECTION_TESTED_DATED_RECHECK === 30
   && counts.byVerdict.RATE_LIMITED_HARD_STOP === 1
   && counts.byVerdict.UPSTREAM_ERROR_NOT_TESTED === 2
   && counts.byVerdict.KEY_STORED_TEST_NEXT === 25
-  && counts.byVerdict.WIRED_UNTESTED === 48 && counts.byVerdict.LOCAL_ONLY === 10
+  && counts.byVerdict.WIRED_UNTESTED === 54 && counts.byVerdict.LOCAL_ONLY === 10
   && counts.byVerdict.SEAM_READY_NOT_CONNECTED === 17
   && counts.byVerdict.BLOCKED_OR_GATED === 21
   && rows.filter((r) => r.status === 'CONNECTION_TESTED')
@@ -93,12 +93,12 @@ check('one key home: evening keys are Netlify-home, NYT blocked app-box in princ
     .every((id) => byId.get(id).keyHome === 'NETLIFY_ENV_NAMES')
   && byId.get('gateway.guardian').keyHome === 'NETLIFY_ENV_NAMES'
   && byId.get('gateway.openaq').keyHome === 'NETLIFY_ENV_NAMES');
-check('every gateway row guard-tiered; 198 gateway actions covered',
+check('every gateway row guard-tiered; 207 gateway actions covered',
   rows.filter((r) => r.gatewayActions.length)
     .every((r) => r.guard === 'TIERED')
-  && counts.gatewayActions === 198);
+  && counts.gatewayActions === 207);
 check('probe definitions counted honestly (with + without = total)',
-  counts.rowsWithProbe + counts.rowsWithoutProbe === 173
+  counts.rowsWithProbe + counts.rowsWithoutProbe === 179
   && counts.probeDefinitions === 60);
 check('no live claim, execution DISABLED, cannot execute',
   rows.every((r) => r.liveClaim === false && r.execution === 'DISABLED')
