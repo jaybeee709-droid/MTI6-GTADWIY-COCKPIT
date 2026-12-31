@@ -11,6 +11,7 @@ import { type AppState } from './app-core';
 import { WORLD_ENGINE_STATS } from './world-engine-data';
 import { SearchField } from './app-search-field';
 import { CacheCircleButton } from './CacheCircleButton';
+import { SidebarIconRow } from './components/SettingsIconRows';
 // Sidebar PAPER scoreboard (Daniel 2026-12-19): lazy so the entry
 // bundle stays inside budget; only fetched when the drawer opens.
 const SidebarScoreboard = React.lazy(() => import('./SidebarScoreboard')
@@ -246,15 +247,9 @@ export function AppTopBar({ app }: { app: AppState }) {
                   {g.ids.map((id) => WORLDS.find((w) => w.id === id)!).map((w) => {
                     const active = activeWorld === w.id;
                     return (
-                      <button key={w.id} type="button" onClick={() => selectFromMenu(w.id)}
-                        aria-current={active ? 'page' : undefined}
-                        className={`flex min-h-[60px] items-center gap-3 rounded-xl border px-4 py-3 text-left transition ${active ? 'border-[#00B7FF] bg-[#00B7FF]/10' : 'border-white/10 bg-[#101010] hover:border-[#00B7FF]/50'}`}>
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-[#151515] [&>svg]:h-5 [&>svg]:w-5" style={{ color: w.accent }}>{w.icon}</span>
-                        <span className="min-w-0">
-                          <span className="block text-[16px] font-bold text-white">{w.label}</span>
-                          <span className="block text-[12px] leading-snug text-[#B8B8B8]">{MENU_DESC[w.id]}</span>
-                        </span>
-                      </button>
+                      <SidebarIconRow key={w.id} name={w.label}
+                        subtitle={MENU_DESC[w.id]} selected={active}
+                        onClick={() => selectFromMenu(w.id)} />
                     );
                   })}
                 </div>

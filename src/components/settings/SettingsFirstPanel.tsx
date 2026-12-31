@@ -8,9 +8,12 @@ import {
   type SettingsControl,
 } from '../../settings-first';
 import { Badge, ProgressRing, ScrollSelector, ToggleSwitch } from '../../screens/shared';
+import { SETTINGS_GROUPS } from '../../settings-sidebar-icons';
+import { SettingsFeatureRow, SettingsIconGroup } from '../SettingsIconRows';
 
 export const SettingsFirstPanel: React.FC = () => {
   const [groupId, setGroupId] = useState<string>('all');
+  const [settingsRow, setSettingsRow] = useState<string>('');
   const [on, setOn] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(SETTINGS_FIRST.flatMap((g) => g.controls)
       .map((c) => [c.id, !!c.defaultOn])));
@@ -75,6 +78,23 @@ export const SettingsFirstPanel: React.FC = () => {
 
   return (
     <div className="space-y-4">
+      {/* Icon settings list (Daniel Dec 31): icon + name + chevron
+          grouped rows + feature pill row, design only, honest
+          states, no personal/banking populated. */}
+      <SettingsFeatureRow name="Secure Credentials"
+        subtitle="Names and status only, never values"
+        pill="Names only"
+        onClick={() => setSettingsRow('keys')} />
+      {SETTINGS_GROUPS.map((g) => (
+        <SettingsIconGroup key={g.id} group={g} onRow={setSettingsRow} />
+      ))}
+      {settingsRow ? (
+        <p role="status" className="text-xs text-[#B8B8B8]">
+          Selected: {SETTINGS_GROUPS.flatMap((g) => g.rows)
+            .find((r) => r.id === settingsRow)?.name ?? settingsRow}
+          {' '}— controls below, honest state shown on the row.
+        </p>
+      ) : null}
       <div className="mti6-clean-card flex items-center gap-4 p-4">
         <ProgressRing percent={xpPct} label="Mission XP enabled" />
         <div className="min-w-0">
