@@ -5,7 +5,7 @@ import {
   handleBotsTick, handleBotsServerStatus, handleBotsServerRuns,
   TRIBE_PRINCIPALS, MIN_TICK_INTERVAL_MS, API_DISCOVERY_CATALOG,
   TICK_LOCK_KEY, TICK_LOCK_TTL_MS, TICK_FAILURE_KEY, TICK_BUDGET_LABEL, TICK_UPSTREAM_CALL_CAP,
-  TICK_DEADLINE_MS, TICK_ATTEMPT_KEY,
+  TICK_DEADLINE_MS, TICK_ATTEMPT_KEY, TICK_TOTAL_BUDGET_MS,
   practiceEvidenceSummary, summarizePracticeHistory,
 } from '../netlify/functions/mti6-bot-runtime-core.mjs';
 
@@ -337,15 +337,15 @@ check('deadline 5s hunt2, inside lock TTL and cooldown', TICK_DEADLINE_MS === 5_
       .every((t) => t.state === 'NO_DATA' && t.apiDiscovery.acquisitionState === 'DEADLINE_EXCEEDED'
         && /NO_DATA/.test(t.evidence) && t.execution === 'DISABLED')
     && /PARTIAL tick/.test(slow.run.note));
-  check('attempt marker closed as PARTIAL_DEADLINE with trigger+tickIndex',
-    slowStore._map.get(TICK_ATTEMPT_KEY)?.state === 'PARTIAL_DEADLINE'
-    && slowStore._map.get(TICK_ATTEMPT_KEY)?.trigger === 'muse-cron'
-    && slowStore._map.get(TICK_ATTEMPT_KEY)?.lastAttemptAt === t0
-    && slowStore._map.get(TICK_ATTEMPT_KEY)?.tickIndex === 1
+  check('hunt3 no attempt-marker write; checkpoint overwritten by partial run',
+    !slowStore._map.has(TICK_ATTEMPT_KEY)
+    && slowStore._map.get('runtime').latest.state === undefined
+    && slowStore._map.get('runtime').latest.partial === true
+    && slowStore._map.get('runtime').history.length === 1
     && !slowStore._map.has(TICK_LOCK_KEY));
   const stSlow = await readServerBotStatus({ store: slowStore, now: t0 + 1000 });
-  check('status exposes lastAttempt PARTIAL_DEADLINE',
-    stSlow.lastAttempt?.state === 'PARTIAL_DEADLINE' && stSlow.lastAttempt?.trigger === 'muse-cron');
+  check('status latest is the partial run (marker evidence dropped)',
+    stSlow.latest?.partial === true && stSlow.lastAttempt === null);
   // Let background tasks settle; budget was closed at deadline,
   // so no discovery fetches may start after the persist.
   const callsAtPersist = slow.run.upstreamBudget.upstreamCalls;
@@ -357,10 +357,13 @@ check('deadline 5s hunt2, inside lock TTL and cooldown', TICK_DEADLINE_MS === 5_
   // Normal tick: attempt marker COMPLETED.
   const okStore = memStore();
   const ok = await runServerBotTick({ store: okStore, trigger: 'app', deployContext: 'test', deps: deps(t0) });
-  check('attempt marker COMPLETED on clean tick, partial false',
+  check('hunt3 clean tick: partial false, no attempt-marker write, diagnostics present',
     ok.ran === true && ok.partial === false && ok.run.deadlineExceededTasks === 0
-    && okStore._map.get(TICK_ATTEMPT_KEY)?.state === 'COMPLETED'
-    && okStore._map.get(TICK_ATTEMPT_KEY)?.lastAttemptAt === t0);
+    && !okStore._map.has(TICK_ATTEMPT_KEY) && ok.markerError === null
+    && ok.budgetMs === TICK_TOTAL_BUDGET_MS && ok.deadlineMs > 0
+    && ok.phaseMs.reads !== null && ok.phaseMs.claim !== null
+    && ok.phaseMs.checkpoint !== null && ok.phaseMs.tasks !== null
+    && ok.phaseMs.persist !== null);
 }
 {
   // LOCKED response carries owner id + sanitized lastFailure +
@@ -403,8 +406,8 @@ check('deadline 5s hunt2, inside lock TTL and cooldown', TICK_DEADLINE_MS === 5_
   // Loser in a separate "instance": tickInFlight is module-level,
   // so probe LOCKED via a pre-seeded lock instead below.
   const w = await winner;
-  check('hunt2 marker-throws: tick still ran, markerError surfaced, no marker key',
-    w.ran === true && w.markerError?.message === 'marker write refused'
+  check('hunt3 marker-throws store: tick ran, marker never written, no marker key',
+    w.ran === true && w.markerError === null
     && !base._map.has(TICK_ATTEMPT_KEY) && base._map.get('runtime').state.tickCount === 1);
   const lockOnly = memStore();
   await lockOnly.setJSON(TICK_LOCK_KEY, { ownerId: 'winner-hunt2', trigger: 'muse-cron',
@@ -425,8 +428,8 @@ check('deadline 5s hunt2, inside lock TTL and cooldown', TICK_DEADLINE_MS === 5_
   const started = Date.now();
   const r = await runServerBotTick({ store: store3, trigger: 'muse-cron', deployContext: 'test',
     deps: { ...deps(t0), markerTimeoutMs: 30 } });
-  check('hunt2 marker-hangs: tick persisted, timeout surfaced, bounded time',
-    r.ran === true && /timed out/.test(r.markerError?.message ?? '')
+  check('hunt3 marker-hangs store: tick persisted fast, marker never written',
+    r.ran === true && r.markerError === null && !base._map.has(TICK_ATTEMPT_KEY)
     && base._map.get('runtime').state.tickCount === 1 && Date.now() - started < 2000);
 }
 {
@@ -461,6 +464,126 @@ check('deadline 5s hunt2, inside lock TTL and cooldown', TICK_DEADLINE_MS === 5_
     /runtime persist failed/.test(threw?.message ?? '')
     && base._map.get(TICK_FAILURE_KEY)?.lastAttemptAt === t0
     && !base._map.has(TICK_LOCK_KEY));
+}
+/* hunt 3: end-to-end budget + checkpoint + stale recovery */
+check('hunt3 total budget 8s, deadline cap inside it',
+  TICK_TOTAL_BUDGET_MS === 8000 && TICK_DEADLINE_MS < TICK_TOTAL_BUDGET_MS);
+{
+  // Hanging getJSON on runtime pre-read: throws within budget,
+  // no lock taken, no upstream burned.
+  const base = memStore();
+  const hangStore = { ...base,
+    async getJSON(k) { if (k === 'runtime') return new Promise(() => {}); return base.getJSON(k); },
+    _map: base._map };
+  const before = upstreamFetchCount;
+  const started = Date.now();
+  let threw = null;
+  try {
+    await runServerBotTick({ store: hangStore, trigger: 'muse-cron', deployContext: 'test',
+      deps: { ...deps(t0), tickBudgetMs: 200 } });
+  } catch (e) { threw = e; }
+  check('hunt3 hanging runtime pre-read: throws in budget, no lock, zero upstream',
+    /store read runtime timed out/.test(threw?.message ?? '')
+    && Date.now() - started < 2000
+    && !base._map.has(TICK_LOCK_KEY) && upstreamFetchCount === before);
+  const resH = await handleBotsTick({ trigger: 'muse-cron' },
+    { storeFactory: () => hangStore, deployContext: 'test', deps: { ...deps(t0), tickBudgetMs: 200 } });
+  const bodyH = await resH.json();
+  check('hunt3 hanging pre-read surfaces TICK_FAILED sanitized',
+    resH.status === 502 && bodyH.error.code === 'TICK_FAILED'
+    && /timed out/.test(bodyH.error.message));
+}
+{
+  // Hanging task fetch: checkpoint persisted BEFORE tasks (count
+  // already moved when first fetch starts), final partial
+  // persist, deadlineExceededTasks > 0, elapsed <= budget.
+  const cpStore = memStore();
+  let countAtFirstFetch = null;
+  const hangFetch = async () => {
+    if (countAtFirstFetch === null) {
+      countAtFirstFetch = cpStore._map.get('runtime')?.state?.tickCount ?? null;
+    }
+    return new Promise(() => {});
+  };
+  const started = Date.now();
+  const r = await runServerBotTick({ store: cpStore, trigger: 'muse-cron', deployContext: 'test',
+    deps: { fetchImpl: hangFetch, coingeckoKey: null, now: t0, tickBudgetMs: 3000 } });
+  const elapsed = Date.now() - started;
+  check('hunt3 checkpoint before tasks: count moved at first fetch',
+    countAtFirstFetch === 1);
+  check('hunt3 hanging tasks: partial persisted, deadline tasks NO_DATA, in budget',
+    r.ran === true && r.partial === true && r.run.deadlineExceededTasks === 12
+    && r.run.completedTasks === 0
+    && r.run.tasks.every((t) => t.state === 'NO_DATA' && t.deadlineExceeded)
+    && cpStore._map.get('runtime').state.tickCount === 1
+    && cpStore._map.get('runtime').history.length === 1
+    && elapsed <= 3000 && r.budgetMs === 3000 && r.deadlineMs >= 500);
+}
+{
+  // Winner killed after checkpoint: pre-seeded RUNNING_CHECKPOINT
+  // tick 5, attempt RUNNING tick 5 aged > TTL, expired lock,
+  // state tickCount 5. Next tick past cooldown runs tick 6,
+  // tick 5 finalized PARTIAL_STALE, recovery recorded.
+  const staleStore = memStore();
+  const checkpoint5 = {
+    id: 'server-tick-5', tickIndex: 5, trigger: 'muse-cron', supervisor: 'STAR',
+    state: 'RUNNING_CHECKPOINT', partial: true,
+    startedAt: new Date(t0).toISOString(), finishedAt: null,
+    tasks: TRIBE_PRINCIPALS.map((principal) => ({
+      principal, workerId: `${principal}-W5`, kind: 'DEX_PRACTICE_QUOTE',
+      label: 'checkpoint', state: 'NO_DATA', evidence: 'checkpoint', execution: 'DISABLED',
+    })),
+    execution: 'DISABLED',
+  };
+  await staleStore.setJSON('runtime', {
+    state: { tickCount: 5, lastRunAt: t0, lastAttemptAt: t0, lastTrigger: 'muse-cron', lastQuoteUsdc: null },
+    latest: checkpoint5, history: [checkpoint5],
+  });
+  await staleStore.setJSON(TICK_LOCK_KEY, { ownerId: 'killed-winner', trigger: 'muse-cron',
+    acquiredAt: t0, expiresAt: t0 + TICK_LOCK_TTL_MS, budgetLabel: 'botsTick',
+    attempt: { lastAttemptAt: t0, trigger: 'muse-cron', ownerId: 'killed-winner', tickIndex: 5, state: 'RUNNING', execution: 'DISABLED' } });
+  // Within cooldown: TOO_SOON + staleAttempt diagnostic, no burn.
+  const beforeS = upstreamFetchCount;
+  const soonS = await runServerBotTick({ store: staleStore, trigger: 'muse-cron', deployContext: 'test', deps: deps(t0 + 2 * 60_000) });
+  check('hunt3 stale attempt within cooldown: TOO_SOON + staleAttempt, zero burn',
+    soonS.ran === false && soonS.reason === 'TOO_SOON' && soonS.upstreamCalls === 0
+    && soonS.staleAttempt?.tickIndex === 5 && soonS.staleAttempt?.ageMs === 2 * 60_000
+    && soonS.lockAgeMs === 2 * 60_000 && upstreamFetchCount === beforeS);
+  const rec = await runServerBotTick({ store: staleStore, trigger: 'muse-cron', deployContext: 'test', deps: deps(t0 + 6 * 60_000) });
+  const histS = staleStore._map.get('runtime').history;
+  check('hunt3 stale recovery: tick 6 ran, tick 5 PARTIAL_STALE, recovery recorded',
+    rec.ran === true && rec.run.tickIndex === 6
+    && rec.recoveredStaleAttempt?.tickIndex === 5
+    && rec.recoveredStaleAttempt?.ageMs === 6 * 60_000
+    && rec.run.recoveredStaleAttempt?.tickIndex === 5
+    && histS.length === 2 && histS[0].tickIndex === 6
+    && histS[1].tickIndex === 5 && histS[1].state === 'PARTIAL_STALE'
+    && histS[1].tasks.every((t) => t.state === 'NO_DATA')
+    && staleStore._map.get('runtime').state.tickCount === 6
+    && !staleStore._map.has(TICK_LOCK_KEY));
+}
+{
+  // Duplicate caller: LOCKED carries lockAgeMs + attempt view,
+  // upstream 0. Winner path writes no tick-attempt key at all.
+  const dupStore = memStore();
+  await dupStore.setJSON(TICK_LOCK_KEY, { ownerId: 'winner-dup', trigger: 'muse-cron',
+    acquiredAt: t0, expiresAt: t0 + TICK_LOCK_TTL_MS, budgetLabel: 'botsTick',
+    attempt: { lastAttemptAt: t0, trigger: 'muse-cron', ownerId: 'winner-dup', tickIndex: 1649, state: 'RUNNING', execution: 'DISABLED' } });
+  const beforeD = upstreamFetchCount;
+  const dup = await runServerBotTick({ store: dupStore, trigger: 'muse-cron', deployContext: 'test', deps: deps(t0 + 10_000) });
+  check('hunt3 duplicate caller LOCKED: lockAgeMs + attempt, zero upstream',
+    dup.ran === false && dup.reason === 'LOCKED' && dup.upstreamCalls === 0
+    && dup.lockAgeMs === 10_000 && dup.lastAttempt?.tickIndex === 1649
+    && dup.budgetMs === TICK_TOTAL_BUDGET_MS && upstreamFetchCount === beforeD);
+  const writeKeys = [];
+  const base = memStore();
+  const counting = { ...base,
+    async setJSON(k, v) { writeKeys.push(k); return base.setJSON(k, v); },
+    _map: base._map };
+  const w = await runServerBotTick({ store: counting, trigger: 'app', deployContext: 'test', deps: deps(t0) });
+  check('hunt3 winner path: zero tick-attempt writes, checkpoint+final runtime writes',
+    w.ran === true && !writeKeys.includes(TICK_ATTEMPT_KEY)
+    && writeKeys.filter((k) => k === 'runtime').length === 2);
 }
 console.log(`server-bot-runtime: ${passed}/${passed + failed} checks passed`);
 if (failed > 0) process.exit(1);
