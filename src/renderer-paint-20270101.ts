@@ -143,6 +143,7 @@ export interface AnWiringRow {
 }
 
 const AN_WIRING_OF = {
+  WIRED: 'WIRED',
   PANEL_CHAIN: 'PANEL_CHAIN',
   INVENTORY_ONLY: 'INVENTORY_ONLY',
   UNIMPORTED: 'UNWIRED',

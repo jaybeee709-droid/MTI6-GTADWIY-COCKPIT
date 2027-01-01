@@ -12,8 +12,8 @@ ok(counts.profilesTotal === 376 && counts.profilesSeed === 14 && counts.profiles
   'profiles 376 = seed 14 + batch 362');
 ok(counts.sweepProviders === 128 && counts.sections === 12, 'sweep 128 / 12 sections');
 ok(counts.providerAssignments === 490, `assignments 362+128=490 (${counts.providerAssignments})`);
-ok(counts.gatewayActions === 207 && counts.gatewayFamilies === 140, 'gateway 207/140');
-ok(counts.probeFamiliesCovered === 140 && counts.probeFamiliesRemaining === 0, 'probes 140/140');
+ok(counts.gatewayActions === 227 && counts.gatewayFamilies === 158, 'gateway 227/158');
+ok(counts.probeFamiliesCovered === 158 && counts.probeFamiliesRemaining === 0, 'probes 158/158');
 ok(mod.MATRIX_HOOKUP_ROWS.length === 113
   && new Set(mod.MATRIX_HOOKUP_ROWS.map(r => r.key)).size === 113, 'per-hookup rows 113 unique');
 ok(counts.hookupsWithProviders + counts.hookupsZeroProviders === 113, 'with+zero hookups reconcile');

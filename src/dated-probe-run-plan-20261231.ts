@@ -71,7 +71,7 @@ export const DATED_PROBE_GATED_FAMILIES = GATEWAY_PROBE_DEFINITIONS_BATCH1
 export function datedProbeRunPlanProblems(): string[] {
   const p: string[] = [];
   const c = DATED_PROBE_RUN_PLAN;
-  if (c.familiesCovered !== 140 || c.familiesRemaining !== 0) p.push('coverage');
+  if (c.familiesCovered !== 158 || c.familiesRemaining !== 0) p.push('coverage');
   if (DATED_PROBE_READY_FAMILIES.length !== c.readyForDatedProbe) p.push('ready count');
   if (DATED_PROBE_KEY_PRESENCE_FAMILIES.length !== c.keyPresenceFirst) p.push('key-presence count');
   if (DATED_PROBE_GATED_FAMILIES.length !== c.gatedExcluded) p.push('gated count');

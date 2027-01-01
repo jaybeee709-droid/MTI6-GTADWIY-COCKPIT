@@ -50,8 +50,8 @@ check('429 hard-stop guards where quota is shared/tight',
     /429|non-200/.test(m.KEYLESS_HOOKUP_LEGS.find((l) => l.id === id).guardNotes)));
 
 const census = readFileSync(new URL('../src/gateway-action-census.ts', import.meta.url), 'utf8');
-check('wired-new ids absent from gateway census at base (truly missed)',
-  ids.every((id) => !census.includes(`'${id}'`)));
+check('wired-new legs now in gateway census (Jan1 wiring; old audit ids renamed)',
+  ['worldbank.indicator','panoramax.search','wikivoyage.search','celestrak.group'].every((id) => census.includes(`'${id}'`)));
 
 check('tap rows faded/inert, owner-tap next step',
   m.KEYLESS_HOOKUP_TAP.every((r) => r.disposition === 'TAP' && r.faded && r.inert && /Owner tap/.test(r.nextStep)));

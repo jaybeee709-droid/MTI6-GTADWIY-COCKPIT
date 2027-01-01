@@ -1,0 +1,12 @@
+import { readFileSync } from 'node:fs';
+let pass = 0, fail = 0;
+const check = (n, ok) => { console.log(ok ? 'ok' : 'FAIL', n); ok ? pass++ : fail++; };
+const panel = readFileSync('src/RendererPaintPanel.tsx', 'utf8');
+const live = readFileSync('src/LiveFeedsPanel.tsx', 'utf8');
+check('lazy mounted in LiveFeedsPanel', /lazy\(\(\) => import\('\.\/RendererPaintPanel'\)\)/.test(live));
+check('no fetch in panel', !/fetch\(/.test(panel));
+check('angel loader never called', !/angelQa\(|RENDERER_PAINT_LAZY_LOADERS/.test(panel));
+check('data-renderer hooks', panel.includes('data-renderer="paint-panel"') && panel.includes('paint-${s.id}'));
+check('RQ5 + NO_DATA honesty', /RQ5/.test(panel) && /NO_DATA/.test(panel));
+console.log(`renderer-paint-panel: ${pass} pass, ${fail} fail`);
+if (fail) process.exit(1);

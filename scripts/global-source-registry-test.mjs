@@ -22,13 +22,13 @@ const check = (n, ok, d = '') => {
 const NOW = 1_800_000_000_000;
 
 /* --- repo-first audit: counts measured, not restated --- */
-check('census still 207 actions / 140 families / 6 orphans, clean',
-  GATEWAY_CENSUS_COUNTS.actions === 207
-  && GATEWAY_CENSUS_COUNTS.families === 140
+check('census still 227 actions / 158 families / 6 orphans, clean',
+  GATEWAY_CENSUS_COUNTS.actions === 227
+  && GATEWAY_CENSUS_COUNTS.families === 158
   && GATEWAY_CENSUS_COUNTS.orphans === 6
   && gatewayActionCensusProblems().length === 0);
-check('matrix still 179 rows, validator clean',
-  apiHookupCounts().total === 179
+check('matrix still 197 rows, validator clean',
+  apiHookupCounts().total === 197
   && validateApiFullHookupMatrix().length === 0,
   validateApiFullHookupMatrix().join('; '));
 check('discovery catalogs 20 + STAC 22 = 42; registered sources 21',

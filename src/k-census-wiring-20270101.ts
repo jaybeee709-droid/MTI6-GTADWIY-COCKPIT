@@ -8,12 +8,12 @@
  * silently counted as wired; UNKNOWN is never zero.
  *
  * Pins under audit (claimed before this recount):
- *   gateway census 207 actions / 140 families
+ *   gateway census 227 actions / 158 families (wired 2027-01-01; was 207/140)
  *     (src/gateway-action-census.ts header; dispatcher
  *     netlify/functions/mti6-proxy.mjs allowlist+switch;
  *     guard netlify/functions/mti6-proxy-guard.mjs
  *     ACTION_TIERS)
- *   hookup matrix 179 rows (src/api-full-hookup-matrix.ts)
+ *   hookup matrix 197 rows (was 179) (src/api-full-hookup-matrix.ts)
  *     NOTE: a different 179 exists for world-camera coverage
  *     (12 wired + 28 catalog + 10 faded + 129 gap, see
  *     src/gateway-action-census.ts cameras extraSteps).
@@ -39,7 +39,7 @@ export const K_CENSUS_WIRING_DATE = '2027-01-01' as const;
 export const K_CENSUS_WIRING_CAN_EXECUTE = false as const;
 
 export const K_CENSUS_WIRING_PINS = {
-  censusActions: 207, censusFamilies: 140, matrixRows: 179,
+  censusActions: 227, censusFamilies: 158, matrixRows: 197,
   kLegs: 15, jan1Legs: 5,
 } as const;
 
@@ -157,9 +157,9 @@ export function buildKCensusWiringRecount(input: {
       gaps.push('dispatcher membership UNKNOWN (list not supplied)');
     if (inGuard === null)
       gaps.push('guard membership UNKNOWN (list not supplied)');
-    gaps.push('no netlify/functions handler wired for this leg; '
+    gaps.push('handler mti6-proxy-keyless20270101.mjs wired 2027-01-01; '
       + 'dated Deploy Preview probe owed before any '
-      + 'CONNECTION_TESTED claim');
+      + 'CONNECTION_TESTED gateway claim');
     return {
       action, origin, prefix: prefixOf(action),
       state: 'CONFIGURED_UNTESTED', inCensus,
@@ -176,7 +176,7 @@ export function buildKCensusWiringRecount(input: {
     ...K_GATEWAY_HANDLERS.map((h) => leg(h.action, 'K_HANDLER',
       'src/k-gateway-handlers.ts K_GATEWAY_HANDLERS + '
       + 'src/k-census-rows.ts K_CENSUS_ROWS (design only, '
-      + 'replay header: absent from census 207/140)')),
+      + 'wired 2027-01-01 into census 227/158)')),
     ...RESEARCH20270101_LEGS.map((l) => leg(l.id, 'JAN1_RESEARCH',
       'src/research-20270101.ts RESEARCH20270101_LEGS '
       + '(CONFIGURED_UNTESTED, no endpoint probed)')),

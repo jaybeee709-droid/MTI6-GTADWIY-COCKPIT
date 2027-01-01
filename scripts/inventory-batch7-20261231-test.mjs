@@ -11,7 +11,7 @@ t('earning 466 news 7',()=>{assert.equal(byId['b7-earning-catalog'].afterCount,4
 t('camera gap 53',()=>assert.equal(byId['b7-camera-gap'].afterCount,53));
 t('towns landed 49 pending 59',()=>{assert.equal(byId['b7-towns'].afterCount,49);assert.equal(c.townsWithPending,59)});
 t('hookups 110/113 zero 3',()=>{assert.equal(byId['b7-hookups-matrix'].afterCount,110);assert.equal(c.hookupsTotal,113);assert.equal(c.hookupsZero,3)});
-t('gateway 207/140 probes 140 ready 85',()=>{assert.equal(c.gatewayActions,207);assert.equal(c.gatewayFamilies,140);assert.equal(c.probeFamiliesCovered,140);assert.equal(c.probeReady,85)});
+t('gateway 227/158 probes 158 ready 103',()=>{assert.equal(c.gatewayActions,227);assert.equal(c.gatewayFamilies,158);assert.equal(c.probeFamiliesCovered,158);assert.equal(c.probeReady,103)});
 t('tick UNKNOWN null',()=>assert.equal(byId['b7-tick-live-proof'].afterCount,null));
 t('denominators separate + NO_DATA',()=>assert.ok(rows.every(r=>r.denominator&&r.fallback.endsWith('NO_DATA'))));
 t('thin named hunt',()=>assert.ok(rows.filter(r=>r.state==='THIN').every(r=>r.stillThin.length&&r.huntOwed)));

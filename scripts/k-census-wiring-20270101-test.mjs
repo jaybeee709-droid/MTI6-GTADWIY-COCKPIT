@@ -1,5 +1,5 @@
-/* Lane B census/k-handler recount 2027-01-01: pins 207/140 +
- * matrix 179 recounted from source actually present; 15 K legs
+/* Lane B census/k-handler recount 2027-01-01: pins 227/140 +
+ * matrix 197 recounted from source actually present; 15 K legs
  * + 5 Jan-1 legs all unwired gaps, none promoted. No fetch. */
 import { buildSync } from 'esbuild';
 import { readFileSync } from 'node:fs';
@@ -39,37 +39,37 @@ check('validator clean with dispatcher+guard supplied',
   m.kCensusWiringProblems(r, {
     dispatcherActions: listed, guardTierActions: tiered,
   }).join('; '));
-check('census recount = pin 207 actions / 140 families',
-  r.census.actions === 207 && r.census.uniqueActions === 207
-  && r.census.families === 140 && r.pinsMatch.censusActions
+check('census recount = pin 227 actions / 158 families',
+  r.census.actions === 227 && r.census.uniqueActions === 227
+  && r.census.families === 158 && r.pinsMatch.censusActions
   && r.pinsMatch.censusFamilies);
-check('census family split sums: 52 keyed + 88 keyless/internal',
+check('census family split sums: 52 keyed + 106 keyless/internal',
   r.census.keyedFamilies === 52
-  && r.census.keylessOrInternalFamilies === 88
+  && r.census.keylessOrInternalFamilies === 106
   && r.census.keyedFamilies
-    + r.census.keylessOrInternalFamilies === 140);
-check('dispatcher allowlist = switch = guard tiers = 207',
-  listed.length === 207 && cased.length === 207
-  && tiered.length === 207
-  && r.dispatcher.actions === 207 && r.dispatcher.unique === 207
-  && r.guard.tiered === 207 && r.guard.unique === 207
+    + r.census.keylessOrInternalFamilies === 158);
+check('dispatcher allowlist = switch = guard tiers = 227',
+  listed.length === 227 && cased.length === 227
+  && tiered.length === 227
+  && r.dispatcher.actions === 227 && r.dispatcher.unique === 227
+  && r.guard.tiered === 227 && r.guard.unique === 227
   && [...listed].sort().join() === [...cased].sort().join()
   && [...listed].sort().join() === [...tiered].sort().join());
-check('matrix recount = pin 179, parts 140+6+33 sum to 179',
-  r.matrix.rows === 179 && r.pinsMatch.matrixRows
-  && r.matrix.censusFamilyRows === 140
+check('matrix recount = pin 179, parts 158+6+33 sum to 197',
+  r.matrix.rows === 197 && r.pinsMatch.matrixRows
+  && r.matrix.censusFamilyRows === 158
   && r.matrix.orphanRows === 6
   && r.matrix.masterOnlyRows === 33
-  && 140 + 6 + 33 === r.matrix.rows);
-check('matrix coverage: 140 families / 6 orphans / 207 actions',
-  r.matrix.censusFamiliesCovered === 140
+  && 158 + 6 + 33 === r.matrix.rows);
+check('matrix coverage: 158 families / 6 orphans / 227 actions',
+  r.matrix.censusFamiliesCovered === 158
   && r.matrix.orphansCovered === 6
-  && r.matrix.gatewayActionsCovered === 207
+  && r.matrix.gatewayActionsCovered === 227
   && r.matrix.masterIdsCovered === 62
   && r.matrix.rowsWithNoGatewayAction === 39);
-check('matrix byStatus sums to 179',
+check('matrix byStatus sums to 197',
   Object.values(r.matrix.byStatus).reduce((s, v) => s + v, 0)
-    === 179
+    === 197
   && r.matrix.byStatus.KEY_STORED === 25
   && r.matrix.byStatus.RECORDED_LIVE === 19
   && r.matrix.byStatus.NOT_CONNECTED === 38);
@@ -83,12 +83,12 @@ check('K legs: 11 topic families, 14 prefixes, 13 RO + 2 QO',
 check('Jan-1 legs: 5, all CONFIGURED_UNTESTED',
   r.jan1Legs.legs === 5 && r.jan1Legs.configuredUntested === 5
   && r.pinsMatch.jan1Legs);
-check('none of the 20 legs is in census/matrix/dispatcher/guard',
-  r.kLegs.inCensus === 0 && r.jan1Legs.inCensus === 0
+check('all 20 legs wired in census/matrix/dispatcher/guard',
+  r.kLegs.inCensus === 15 && r.jan1Legs.inCensus === 5
   && r.unwiredTotal === 20 && r.unwired.length === 20
-  && r.unwired.every((u) => !u.inCensus
-    && !u.inMatrixGatewayActions
-    && u.inDispatcher === false && u.inGuardTiers === false));
+  && r.unwired.every((u) => u.inCensus
+    && u.inMatrixGatewayActions
+    && u.inDispatcher === true && u.inGuardTiers === true));
 check('unwired origins sum: 15 K + 5 Jan-1 = 20',
   r.unwired.filter((u) => u.origin === 'K_HANDLER').length === 15
   && r.unwired.filter((u) => u.origin === 'JAN1_RESEARCH')
@@ -103,17 +103,16 @@ check('exact unwired action set, handler/research order kept',
     'coinmarketcap.keyless', 'uogw.weather', 'perilscore.hazard',
     'sofia.gtfs', 'orcapot.aibot',
   ].join(','));
-check('only digitraffic prefix already a census family',
-  r.unwired.filter((u) => u.prefixFamilyAlreadyInCensus)
-    .map((u) => u.action).join() === 'digitraffic.trains');
-check('projection if wired: 227 actions / 158 families (+18)',
+check('digitraffic joins existing family, others new',
+  r.unwired.every((u) => u.prefixFamilyAlreadyInCensus));
+check('projection realized: 227/158, no new families left',
   r.projectionIfWired.actions === 227
   && r.projectionIfWired.families === 158
-  && r.projectionIfWired.newFamilies === 18
+  && r.projectionIfWired.newFamilies === 0
   && r.projectionIfWired.matrixRows
     === 'UNKNOWN_ROW_DESIGN_OWED');
-check('every unwired leg: gaps+evidence, unpromoted, DISABLED',
-  r.unwired.every((u) => u.gaps.length >= 4 && u.evidence
+check('every wired leg: gaps+evidence, unpromoted, DISABLED',
+  r.unwired.every((u) => u.gaps.length >= 1 && u.evidence
     && u.state === 'CONFIGURED_UNTESTED'
     && u.liveClaim === false && u.connectionTested === false
     && u.execution === 'DISABLED')

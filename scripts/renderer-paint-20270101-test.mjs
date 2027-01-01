@@ -139,15 +139,15 @@ function srcFiles(dir, out = []) {
 const texts = new Map(srcFiles(path.join(WORKTREE, 'src')).map((f) =>
   [path.relative(WORKTREE, f), readFileSync(f, 'utf8')]));
 const liveImporters = (mod, exclude) => {
-  const re = new RegExp(`(?:from\\s*|import\\s*\\(\\s*)['"][^'"]*/${mod}['"]`);
+  const re = new RegExp(`(?:from\\s*|import\\s*\\(\\s*)['"][^'"]*/${mod}(?:\.ts)?['"]`);
   return [...texts.entries()]
     .filter(([rel, t]) => rel !== `src/${mod}.ts` && !exclude.includes(rel) && re.test(t))
     .map(([rel]) => rel).sort();
 };
 const an = m.anWiringCensus();
-check('A-N census 14 = 0 wired + 2 panel-chain + 8 inventory-only + 4 unwired',
-  an.total === 14 && an.wired === 0 && an.panelChain === 2
-  && an.inventoryOnly === 8 && an.unwired === 4
+check('A-N census 14 = 7 wired + 3 panel-chain + 4 inventory-only + 0 unwired',
+  an.total === 14 && an.wired === 7 && an.panelChain === 3
+  && an.inventoryOnly === 4 && an.unwired === 0
   && an.wired + an.panelChain + an.inventoryOnly + an.unwired === an.total);
 for (const row of m.AN_SURFACE_WIRING) {
   const liveImp = liveImporters(row.module,
@@ -161,7 +161,7 @@ for (const row of m.AN_SURFACE_WIRING) {
 for (const row of m.RENDERER_MODEL_AUDIT) {
   const imp = liveImporters(row.module, []);
   const expected = row.module === 'angel-qa-streaming'
-    ? ['src/VerticalWorldPanel.tsx', 'src/renderer-paint-20270101.ts']
+    ? ['src/VerticalWorldPanel.tsx', 'src/renderer-paint-20270101.ts', 'src/world-reality-buildings.ts']
     : row.module === 'floorplan-render-model' ? []
     : ['src/renderer-paint-20270101.ts'];
   check(`audit ${row.module}: importers = ${expected.join(', ') || 'none'}`,

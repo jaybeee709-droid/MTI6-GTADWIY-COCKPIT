@@ -10,6 +10,7 @@
  * Execution DISABLED; pure data, imports nothing. */
 
 export type AnConsumerStatus =
+  | 'WIRED' // lazy surface panel imports it
   | 'UNIMPORTED' // no src/ importer at all: dead until wired
   | 'PANEL_CHAIN' // imported by a module a rendered panel imports
   | 'INVENTORY_ONLY'; // only platform-inventory-completeness imports it
@@ -27,65 +28,65 @@ export interface AnModuleConsumer {
   owed: string;
 }
 
-export const AN_CONSUMERS_AUDIT_DATE = '2026-12-30';
-export const AN_CONSUMERS_AUDIT_HEAD = '4bac5fd';
+export const AN_CONSUMERS_AUDIT_DATE = '2027-01-01';
+export const AN_CONSUMERS_AUDIT_HEAD = '632d458+nextbuild';
 export const AN_CONSUMERS_CAN_EXECUTE = false;
 
 export const AN_MODULE_CONSUMERS: readonly AnModuleConsumer[] = [
-  { lane: 'A', module: 'world-engine-modes', commit: '0bd7fc8', status: 'UNIMPORTED',
-    importers: [],
+  { lane: 'A', module: 'world-engine-modes', commit: '0bd7fc8', status: 'WIRED',
+    importers: ['src/components/settings/AnSurfacePanel.tsx'],
     chain: 'mentioned as text in miss-nothing-checklist, vertical-world-layers, world-reality-buildings; imported by none',
     owed: 'globe mode picker / VerticalWorldPanel import of WORLD_ENGINE_MODES + census' },
   { lane: 'B', module: 'world-camera-engine', commit: 'dc5070d', status: 'PANEL_CHAIN',
-    importers: ['src/cameras-pics-livefeeds.ts', 'src/cameras-place-picker.ts'],
+    importers: ['src/camera-gap-hunts.ts', 'src/cameras-pics-livefeeds.ts', 'src/cameras-place-picker.ts', 'src/components/settings/AnSurfacePanel.tsx', 'src/world-camera-network.ts'],
     chain: 'cameras-pics-livefeeds -> CamerasPicsLiveFeedsPanel (SettingsBoxes lazy); cameras-place-picker -> CamerasPlacePicker (lazy in that panel)',
     owed: '' },
-  { lane: 'C', module: 'world-geo-entity', commit: 'ba96c48', status: 'UNIMPORTED',
-    importers: [],
+  { lane: 'C', module: 'world-geo-entity', commit: 'ba96c48', status: 'INVENTORY_ONLY',
+    importers: ['src/components/settings/AnSurfacePanel.tsx', 'src/global-source-registry.ts'],
     chain: 'mentioned as text in global-source-registry, global-database-categories, world-camera-network, global-databases, miss-nothing-checklist; imported by none',
     owed: 'globe pipeline validator consumer (freshness gate before globe render)' },
-  { lane: 'D', module: 'dex-cex-operational-areas', commit: 'ca2c870', status: 'INVENTORY_ONLY',
-    importers: ['src/global-news-dexdb.ts', 'src/platform-inventory-completeness.ts'],
+  { lane: 'D', module: 'dex-cex-operational-areas', commit: 'ca2c870', status: 'WIRED',
+    importers: ['src/components/settings/AnSurfacePanel.tsx', 'src/global-news-dexdb.ts', 'src/platform-inventory-completeness.ts'],
     chain: 'platform-inventory-completeness -> VerticalWorldPanel (LiveFeedsPanel lazy); global-news-dexdb importer is itself UNIMPORTED, so that leg reaches nothing',
     owed: 'DEX/CEX World surface import of the 35 areas (today only a summary count is shown)' },
-  { lane: 'E', module: 'global-source-registry', commit: '362c6d6', status: 'UNIMPORTED',
-    importers: [],
+  { lane: 'E', module: 'global-source-registry', commit: '362c6d6', status: 'INVENTORY_ONLY',
+    importers: ['src/components/settings/AnSurfacePanel.tsx'],
     chain: 'mentioned as text in global-database-categories, miss-nothing-checklist; imported by none',
     owed: 'registry panel / gateway census consumer of the schema+validator' },
-  { lane: 'F', module: 'global-database-categories', commit: 'fadbc1a', status: 'INVENTORY_ONLY',
-    importers: ['src/platform-inventory-completeness.ts'],
+  { lane: 'F', module: 'global-database-categories', commit: 'fadbc1a', status: 'WIRED',
+    importers: ['src/components/settings/AnSurfacePanel.tsx', 'src/global-databases.ts', 'src/platform-inventory-completeness.ts'],
     chain: 'platform-inventory-completeness -> VerticalWorldPanel (LiveFeedsPanel lazy); only globalDbCounts() is consumed',
     owed: 'database-categories browser surface (86 rows never rendered)' },
   { lane: 'G', module: 'world-camera-network', commit: '4e4e012', status: 'PANEL_CHAIN',
-    importers: ['src/cameras-pics-livefeeds.ts'],
+    importers: ['src/camera-gap-hunts.ts', 'src/cameras-pics-livefeeds.ts', 'src/components/settings/AnSurfacePanel.tsx'],
     chain: 'cameras-pics-livefeeds -> CamerasPicsLiveFeedsPanel (SettingsBoxes lazy); only MEDIA_KINDS/MediaKind consumed',
     owed: 'per-camera hierarchy + media-library records still unrendered' },
-  { lane: 'H', module: 'global-news-dexdb', commit: '5d9a10e', status: 'UNIMPORTED',
-    importers: [],
+  { lane: 'H', module: 'global-news-dexdb', commit: '5d9a10e', status: 'WIRED',
+    importers: ['src/components/settings/AnSurfacePanel.tsx'],
     chain: 'mentioned as text in miss-nothing-checklist only; its own import of Lane D reaches no surface',
     owed: 'news panel + DEX/CEX database surface import' },
-  { lane: 'I', module: 'universal-connector-registry', commit: '50343a1', status: 'INVENTORY_ONLY',
-    importers: ['src/connector-consumers.ts', 'src/hookup-categories-runtime.ts', 'src/inventory-fill-batch2.ts', 'src/platform-inventory-completeness.ts'],
+  { lane: 'I', module: 'universal-connector-registry', commit: '50343a1', status: 'PANEL_CHAIN',
+    importers: ['src/components/settings/AnSurfacePanel.tsx', 'src/connector-consumers.ts', 'src/connector-everything-matrix.ts', 'src/connector-matrix-recount-20261231.ts', 'src/connector-matrix-recount2-20261231.ts', 'src/connector-profiles-batch1.ts', 'src/connector-profiles-batch10.ts', 'src/connector-profiles-batch11.ts', 'src/connector-profiles-batch12.ts', 'src/connector-profiles-batch13.ts', 'src/connector-profiles-batch14.ts', 'src/connector-profiles-batch15.ts', 'src/connector-profiles-batch2.ts', 'src/connector-profiles-batch3.ts', 'src/connector-profiles-batch4.ts', 'src/connector-profiles-batch5.ts', 'src/connector-profiles-batch6.ts', 'src/connector-profiles-batch7.ts', 'src/connector-profiles-batch8.ts', 'src/connector-profiles-batch9.ts', 'src/connector-profiles-seed-batch-20261231.ts', 'src/earning-apps-sweep-20261231.ts', 'src/earning-source-sweep-20261231.ts', 'src/earning-source-sweep2-20261231.ts', 'src/earning-websites-sweep-20261231.ts', 'src/fallback-feeds-20261231.ts', 'src/hookup-categories-runtime.ts', 'src/inventory-fill-batch2.ts', 'src/platform-inventory-completeness.ts', 'src/provider-sweep-20261231.ts', 'src/provider-sweep10-20261231.ts', 'src/provider-sweep11-20270101.ts', 'src/provider-sweep12-20270101.ts', 'src/provider-sweep2-20261231.ts', 'src/provider-sweep3-thin-20261231.ts', 'src/provider-sweep4-20261231.ts', 'src/provider-sweep5-20261231.ts', 'src/provider-sweep6-20261231.ts', 'src/provider-sweep7-20261231.ts', 'src/provider-sweep8-20261231.ts', 'src/provider-sweep9-20261231.ts'],
     chain: 'platform-inventory-completeness -> VerticalWorldPanel (LiveFeedsPanel lazy); connector-consumers map (Bot28) derived; c27 hookup-categories-runtime + inventory-fill-batch2 also import (regenerated 2027-01-01 replay), profiles still unrendered',
     owed: 'connector registry surface (20 categories/profiles unrendered)' },
   { lane: 'J', module: 'master-fallback-engine', commit: '6a8edac', status: 'INVENTORY_ONLY',
-    importers: ['src/platform-inventory-completeness.ts'],
+    importers: ['src/components/settings/AnSurfacePanel.tsx', 'src/platform-inventory-completeness.ts'],
     chain: 'platform-inventory-completeness -> VerticalWorldPanel (LiveFeedsPanel lazy); only masterFallbackCounts() consumed; fallback/router logic called by nothing',
     owed: 'wire fallback selection into gateway/router path (grants stay owner-gated)' },
-  { lane: 'K', module: 'keyless-hookups-20261230', commit: 'b91f474', status: 'INVENTORY_ONLY',
-    importers: ['src/platform-inventory-completeness.ts'],
+  { lane: 'K', module: 'keyless-hookups-20261230', commit: 'b91f474', status: 'WIRED',
+    importers: ['src/components/settings/AnSurfacePanel.tsx', 'src/platform-inventory-completeness.ts'],
     chain: 'platform-inventory-completeness -> VerticalWorldPanel (LiveFeedsPanel lazy); only keylessHookupCounts() consumed',
     owed: 'census/matrix/panel rows the module exports are not yet consumed' },
   { lane: 'L', module: 'method-fetchers', commit: '796eeef', status: 'INVENTORY_ONLY',
-    importers: ['src/platform-inventory-completeness.ts'],
+    importers: ['src/components/settings/AnSurfacePanel.tsx', 'src/platform-inventory-completeness.ts'],
     chain: 'platform-inventory-completeness -> VerticalWorldPanel (LiveFeedsPanel lazy); only methodFetcherCounts() consumed; no parser is called by product code',
     owed: 'call parsers from the fetch/import path (RSS/GeoJSON/GTFS/STAC/...)' },
-  { lane: 'M', module: 'global-databases', commit: '10ea3f8', status: 'INVENTORY_ONLY',
-    importers: ['src/platform-inventory-completeness.ts'],
+  { lane: 'M', module: 'global-databases', commit: '10ea3f8', status: 'WIRED',
+    importers: ['src/components/settings/AnSurfacePanel.tsx', 'src/platform-inventory-completeness.ts'],
     chain: 'platform-inventory-completeness -> VerticalWorldPanel (LiveFeedsPanel lazy); only globalDatabaseCounts() consumed',
     owed: 'global-databases browser surface (105 rows unrendered)' },
-  { lane: 'N', module: 'miss-nothing-checklist', commit: 'dc6758e', status: 'INVENTORY_ONLY',
-    importers: ['src/platform-inventory-completeness.ts'],
+  { lane: 'N', module: 'miss-nothing-checklist', commit: 'dc6758e', status: 'WIRED',
+    importers: ['src/components/settings/AnSurfacePanel.tsx', 'src/platform-inventory-completeness.ts'],
     chain: 'platform-inventory-completeness -> VerticalWorldPanel (LiveFeedsPanel lazy); missNothingCensus + OWNER_TAP_QUEUE consumed',
     owed: 'full 589-row checklist surface (only census + tap queue shown)' },
 ];
@@ -94,6 +95,7 @@ export function anConsumersCensus() {
   const by = (s: AnConsumerStatus) => AN_MODULE_CONSUMERS.filter((x) => x.status === s).length;
   return {
     total: AN_MODULE_CONSUMERS.length,
+    wired: by('WIRED'),
     unimported: by('UNIMPORTED'),
     panelChain: by('PANEL_CHAIN'),
     inventoryOnly: by('INVENTORY_ONLY'),
@@ -107,7 +109,7 @@ export function anConsumersViolations(): string[] {
   const v: string[] = [];
   const c = anConsumersCensus();
   if (c.total !== 14) v.push(`total ${c.total} != 14 lanes A-N`);
-  if (c.unimported + c.panelChain + c.inventoryOnly !== c.total) v.push('status parts do not sum to total');
+  if (c.wired + c.unimported + c.panelChain + c.inventoryOnly !== c.total) v.push('status parts do not sum to total');
   const lanes = AN_MODULE_CONSUMERS.map((x) => x.lane).join('');
   if (lanes !== 'ABCDEFGHIJKLMN') v.push(`lanes out of order/missing: ${lanes}`);
   for (const x of AN_MODULE_CONSUMERS) {

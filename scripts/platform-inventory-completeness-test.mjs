@@ -39,11 +39,11 @@ check('providers 2100 = 88 wired + 775 catalog + 131 faded + 1101 gap + 5 avoid'
   JSON.stringify(byId('providers-2100').parts)
     === JSON.stringify({ wired: 88, catalog: 775, faded: 131, gap: 1101, avoid: 5 }),
   JSON.stringify(byId('providers-2100').parts));
-check('gateway 140 families / 207 actions in denominator',
-  byId('gateway-families').total === 140
-  && byId('gateway-families').denominator.includes('207'));
-check('matrix 179 and proper census 179 are separate denominators',
-  byId('hookup-matrix').total === 179 && byId('proper-census').total === 179
+check('gateway 158 families / 227 actions in denominator',
+  byId('gateway-families').total === 158
+  && byId('gateway-families').denominator.includes('227'));
+check('matrix 197 and proper census 197 are separate denominators',
+  byId('hookup-matrix').total === 197 && byId('proper-census').total === 197
   && byId('proper-census').denominator.includes('Do NOT add'));
 check('cameras 179 = 12 wired + 28 catalog + 10 faded + 129 gap',
   JSON.stringify(byId('cameras-countries').parts)

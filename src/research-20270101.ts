@@ -53,7 +53,7 @@ export const RESEARCH20270101_LEGS: readonly KeylessLeg20270101[] = [
     licence: 'CC BY 4.0 secondary-indicated; official reuse terms unread (captcha) — verification owed before redistribution claim',
     rateLimit: 'UNKNOWN, none published; self-cap >=30s per feed, cache static',
     freshness: 'CONFIGURED_UNTESTED realtime surface vehicles only; metro absent from realtime = timetable/NO_DATA, never interpolated live',
-    attribution: 'Transit data: Urban Mobility Centre Sofia, CC BY 4.0, via sofiatraffic.bg. Surface vehicles only.',
+    attribution: 'Transit data: Urban Mobility Centre Sofia, CC BY 4.0 secondary-indicated (catalogue CC BY-SA conflict; official terms unread captcha, no redistribution claim), via sofiatraffic.bg. Surface vehicles only.',
     risks: 'Realtime protobuf alerts/trip-updates/vehicle-positions + static zip; no delay field, no calendar.txt (secondary); access tiers may tighten',
     sourceUrl: 'https://www.sofiatraffic.bg/en/info-center/gtfs-danni' }),
   leg({ id: 'orcapot.aibot', name: 'ORCAPOT AI-bot IP feed (alert-only)',

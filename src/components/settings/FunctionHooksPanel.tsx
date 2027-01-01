@@ -13,7 +13,8 @@
  * run anything — execution stays DISABLED. MISSING hooks
  * stay visible, disabled, and labelled NOT BUILT, and are
  * forced off on load and save. */
-import { useMemo, useState } from 'react';
+import { Suspense, lazy, useMemo, useState } from 'react';
+const AnSurfacePanel = lazy(() => import('./AnSurfacePanel'));
 import {
   FUNCTION_HOOKS_AUDIT,
   HOOK_CATEGORIES,
@@ -510,6 +511,7 @@ export function FunctionHooksPanel() {
       <WorldCameraRegistryPanel />
       <TileSectionsPanel />
       <TwentyLanesPanel />
+      <Suspense fallback={null}><AnSurfacePanel /></Suspense>
       <FiftyBLanesPanel />
       <FiftyDLanesPanel />
       <FiftyELanesPanel />

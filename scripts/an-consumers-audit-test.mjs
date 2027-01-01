@@ -26,8 +26,8 @@ const texts = new Map(files.map((f) => [path.relative(WORKTREE, f), readFileSync
 
 /** Real importers: static `from '.../mod'` or dynamic `import('.../mod')`. */
 function liveImporters(mod) {
-  const re = new RegExp(`(?:from\\s*|import\\s*\\(\\s*)['"][^'"]*/${mod}['"]`);
-  const reSameDir = new RegExp(`(?:from\\s*|import\\s*\\(\\s*)['"]\\./${mod}['"]`);
+  const re = new RegExp(`(?:from\\s*|import\\s*\\(\\s*)['"][^'"]*/${mod}(?:\.ts)?['"]`);
+  const reSameDir = new RegExp(`(?:from\\s*|import\\s*\\(\\s*)['"]\\./${mod}(?:\.ts)?['"]`);
   return [...texts.entries()]
     .filter(([rel, t]) => rel !== `src/${mod}.ts` && rel !== 'src/an-consumers-audit.ts' && (re.test(t) || reSameDir.test(t)))
     .map(([rel]) => rel)
@@ -36,13 +36,11 @@ function liveImporters(mod) {
 
 check('14 modules, lanes A-N in order', AN_MODULE_CONSUMERS.length === 14 &&
   AN_MODULE_CONSUMERS.map((x) => x.lane).join('') === 'ABCDEFGHIJKLMN');
-check('census 14 = 4 unimported + 2 panel-chain + 8 inventory-only', (() => {
+check('census 14 = 7 wired + 0 unimported + 3 panel-chain + 4 inventory-only', (() => {
   const c = anConsumersCensus();
-  return c.total === 14 && c.unimported === 4 && c.panelChain === 2 && c.inventoryOnly === 8;
+  return c.total === 14 && c.wired === 7 && c.unimported === 0 && c.panelChain === 3 && c.inventoryOnly === 4;
 })());
-check('unimported = A world-engine-modes, C world-geo-entity, E global-source-registry, H global-news-dexdb',
-  AN_UNIMPORTED_MODULES.join('|') ===
-  'world-engine-modes|world-geo-entity|global-source-registry|global-news-dexdb');
+check('unimported = none', AN_UNIMPORTED_MODULES.length === 0);
 check('no internal violations', anConsumersViolations().length === 0);
 check('every audited module file exists', AN_MODULE_CONSUMERS.every((x) =>
   existsSync(path.join(WORKTREE, 'src', `${x.module}.ts`))));

@@ -5,8 +5,8 @@
  *   113 hookups / 14 categories (hookup-categories-runtime)
  *   376 profiles = seed 14 + batch1 93 + batch2 119 + batch3 150
  *   128 provider-sweep rows / 12 sections
- *   gateway census 207 actions / 140 families
- *   probe definitions 140/140 families DEFINED_NOT_RUN
+ *   gateway census 227 actions / 158 families
+ *   probe definitions 158/158 families DEFINED_NOT_RUN
  * Seed-14 profiles carry a connection FAMILY, not a 113 hookup key,
  * so they count in profile/category totals and are honestly NOT
  * assigned to a hookup row (never guessed). Per-hookup provider
@@ -221,10 +221,10 @@ export function connectorEverythingMatrixProblems(): string[] {
   if (MATRIX_HOOKUP_CATEGORY_ROWS
     .reduce((n, r) => n + r.providerAssignments, 0) !== c.providerAssignments)
     out.push('category assignment sum != total assignments');
-  if (c.gatewayActions !== 207 || c.gatewayFamilies !== 140)
-    out.push(`gateway:${c.gatewayActions}/${c.gatewayFamilies}!=207/140`);
-  if (c.probeFamiliesCovered !== 140 || c.probeFamiliesRemaining !== 0)
-    out.push('probes != 140/140');
+  if (c.gatewayActions !== 227 || c.gatewayFamilies !== 158)
+    out.push(`gateway:${c.gatewayActions}/${c.gatewayFamilies}!=227/158`);
+  if (c.probeFamiliesCovered !== 158 || c.probeFamiliesRemaining !== 0)
+    out.push('probes != 158/158');
   for (const r of MATRIX_HOOKUP_ROWS) {
     if (r.limitLeft !== 'UNKNOWN') out.push(`limitLeft:${r.key}`);
     if (r.fallbacks[r.fallbacks.length - 1] !== 'NO_DATA')

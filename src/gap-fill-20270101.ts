@@ -35,7 +35,7 @@ export const SWEEP_STALE_PIN_830 = {
  * run-all-tests header rule. Never pin an exact suite count in a
  * lane file; recount at integration. */
 export const SUITE_SWEEP = {
-  discoveredAtBase: 930, stalePin: 794,
+  discoveredAtBase: 938, stalePin: 938,
   stalePinIn: 'src/gap-audit-completion.ts (sweepSuitesDiscovered)',
 } as const;
 
@@ -145,7 +145,7 @@ export const PROPERTY_GAP = {
     'Government housing/land notices + local classifieds for customary-tenure entities (Oceania notes) — official link only, terms re-read before any wiring',
     'NZ/French-overseas portal sections for Niue/Wallis and Futuna (fill notes) — official section link, DISCOVERED until terms read',
   ],
-  meGapDiscrepancy: 'base Middle East gap 2 vs property-me-fill gapBefore 3',
+  meGapDiscrepancy: 'RESOLVED scope difference: ME fill 17 incl Palestine unmapped outside 326; gapBefore 3 = Yemen+Syria (base gap 2 in 54/70) + Palestine unmapped fill; unmappedFilled 9 + unmappedGap 21 = 30',
 } as const;
 
 export function gapFill20270101Counts() {

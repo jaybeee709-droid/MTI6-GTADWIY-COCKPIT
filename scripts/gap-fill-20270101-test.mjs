@@ -34,11 +34,11 @@ check('stale 830 = sweeps1-7 subtotal only',
  * one); gap-audit 794 pin still present and stale. */
 const discovered = readdirSync('scripts').filter((f) => /-tests?\.mjs$/.test(f)
   && f !== 'run-all-tests.mjs').length;
-check(`suites discovered ${discovered} >= 930 at base (drifts as lanes land)`,
+check(`suites discovered ${discovered} >= 938 at base (drifts as lanes land)`,
   discovered >= m.SUITE_SWEEP.discoveredAtBase);
-check('gap-audit stale pin 794 still in source (integrator re-pins)',
+check('gap-audit pin re-pinned 938 = discovered',
   readFileSync(m.SUITE_SWEEP.stalePinIn.split(' ')[0], 'utf8')
-    .includes('sweepSuitesDiscovered !== 794'));
+    .includes('sweepSuitesDiscovered !== 938') && discovered === 938);
 
 /* Bundle: ceilings match bundle-budget.mjs, config shape as audited. */
 const budget = readFileSync('scripts/bundle-budget.mjs', 'utf8');
@@ -51,8 +51,8 @@ for (const [env, kb] of [['MTI6_BUDGET_ENTRY_GZIP_KB', 665],
 const vite = readFileSync('vite.config.ts', 'utf8');
 check('vite: hash grouping %24 + minChunkSize 320000 as audited',
   /group-\$\{h % 24\}/.test(vite) && /experimentalMinChunkSize: 320000/.test(vite));
-check('vite: no vendor-react leaf yet (trim step 1 unshipped)',
-  !/return 'vendor-react'/.test(vite));
+check('vite: vendor-react leaf shipped (trim step 1)',
+  /return 'vendor-react'/.test(vite));
 check('trim steps ranked safe-first, vendor leaf before minChunkSize',
   m.BUNDLE_TRIM_STEPS[0].id === 'vendor-react-leaf'
   && m.BUNDLE_TRIM_STEPS.findIndex((s) => s.id === 'lower-min-chunk-size-stepwise') > 0);

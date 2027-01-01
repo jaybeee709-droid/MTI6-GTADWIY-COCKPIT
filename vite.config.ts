@@ -63,6 +63,12 @@ const isEntryReachable = (id: string, getModuleInfo: any, seen = new Set<string>
   return result;
 };
 const lazyGroupChunk = (id: string, { getModuleInfo }: any) => {
+  // Bundle trim step 1 (Jan 1 2027): react leaf chunk, jsx can
+  // never be hash-group-hosted in a circular SCC again.
+  if (id.includes('/node_modules/react/')
+      || id.includes('/node_modules/react-dom/')
+      || id.includes('/node_modules/scheduler/')
+      || id.includes('commonjsHelpers')) return 'vendor-react';
   // Leaf registry must init before circular lazy groups spread it.
   if (id.includes('principal-registry') || id.includes('angel-registry')) return 'core-registry';
   const base = id.split('/').pop()?.replace(/\.(tsx?|jsx?)$/, '');
@@ -294,10 +300,7 @@ export default defineConfig({
         // Lane L: deterministic lazy-chunk names so the PWA
         // precache can exclude world chunks (runtime-cached
         // instead) while the entry stays precached.
-        // Lane 12 perf pass 2 evaluated manualChunks vendor
-        // split (entry 4514 -> 3903 kB + vendor 608 kB) and
-        // rejected it: route-smoke loads the entry as a
-        // self-contained bundle, and precache total is unchanged.
+        // Vendor split step 1 Jan1 2027: vendor-react leaf in lazyGroupChunk; mount safety, not size trim.
         chunkFileNames: 'assets/world-[name]-[hash].js',
         manualChunks: lazyGroupChunk,
         // Wave-3 lane 4 (bundle budget): merge sub-6 KB chunks

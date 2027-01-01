@@ -53,10 +53,10 @@ check('audit connectors 47 = 1 KEYLESS_LIVE GitHub + 46 NOT_CONNECTED',
   && hookups.hookupsCounts().connectorsKeylessLive === 1
   && hookups.hookupsCounts().connectorsNotConnected === 46
   && hookups.CONNECTORS.find((c) => c.status === 'KEYLESS_LIVE').id === 'github');
-check('audit gateway 207 actions / 140 families',
-  audit('gateway-census').count === 207
-  && gateway.GATEWAY_CENSUS_COUNTS.actions === 207
-  && gateway.GATEWAY_CENSUS_COUNTS.families === 140);
+check('audit gateway 227 actions / 158 families',
+  audit('gateway-census').count === 227
+  && gateway.GATEWAY_CENSUS_COUNTS.actions === 227
+  && gateway.GATEWAY_CENSUS_COUNTS.families === 158);
 check('audit plan 19 rows; every evidence path exists; all DO_NOT_REBUILD',
   audit('wireless-socket-rpc-https-plan').count === 19
   && plan.WIRELESS_SOCKET_RPC_HTTPS_PLAN.length === 19

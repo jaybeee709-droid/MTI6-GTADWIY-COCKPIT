@@ -124,8 +124,8 @@ check('guarded rule covers root module only (LAZY_GROUP_ROOTS.has(base))',
 check('experimentalMinChunkSize present (value reported, not asserted)',
   /experimentalMinChunkSize:\s*(\d+)/.test(vite),
   `experimentalMinChunkSize=${vite.match(/experimentalMinChunkSize:\s*(\d+)/)?.[1]}`);
-check('no dedicated vendor/react manual chunk rule',
-  !/return '(vendor|react|jsx)[^']*'/.test(vite));
+check('vendor-react leaf rule precedes core-registry (trim step 1)',
+  /return 'vendor-react'/.test(vite) && vite.indexOf("return 'vendor-react'") < vite.indexOf("return 'core-registry'"));
 
 /* ---- 4. Real dist: cycles, jsx provider, boot closure ---- */
 const distAssets = path.join(ROOT, 'dist', 'assets');

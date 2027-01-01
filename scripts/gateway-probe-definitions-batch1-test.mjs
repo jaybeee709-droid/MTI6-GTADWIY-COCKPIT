@@ -6,19 +6,19 @@ let pass = 0; const t = (name, fn) => { fn(); pass++; console.log('ok', name); }
 const c = m.GATEWAY_PROBE_BATCH1_COUNTS;
 const defs = m.GATEWAY_PROBE_DEFINITIONS_BATCH1;
 
-t('census totals derived 207/140', () => {
-  assert.equal(c.actionsTotal, 207); assert.equal(c.familiesTotal, 140);
+t('census totals derived 227/140', () => {
+  assert.equal(c.actionsTotal, 227); assert.equal(c.familiesTotal, 158);
 });
 t('existing coverage 14 definitions / 12 families', () => {
   assert.equal(c.existingDefinitions, 14); assert.equal(c.existingFamiliesCovered, 12);
 });
-t('batch1 defines all 128 uncovered, none remaining', () => {
-  assert.equal(c.batch1Defined, 128); assert.equal(defs.length, 128);
-  assert.equal(c.familiesCoveredAfterBatch1, 140); assert.equal(c.familiesRemaining, 0);
+t('batch1 defines all 146 uncovered, none remaining', () => {
+  assert.equal(c.batch1Defined, 146); assert.equal(defs.length, 146);
+  assert.equal(c.familiesCoveredAfterBatch1, 158); assert.equal(c.familiesRemaining, 0);
 });
 t('no overlap with existing 12, no duplicates', () => {
   const fams = defs.map(d => d.family);
-  assert.equal(new Set(fams).size, 128);
+  assert.equal(new Set(fams).size, 146);
   for (const f of ['crypto','cmc','lifi','openaq','nasa','groq','openweather','dexpaprika','alphavantage','finnhub','serpapi','coinbase'])
     assert.ok(!fams.includes(f), f);
 });
@@ -44,7 +44,7 @@ t('run gates honest: refused/job/inference/fixture gated, counts reconcile', () 
   assert.equal(by.assemblyai, 'GENUINE_CALL_AUTHORIZATION_REQUIRED');
   assert.equal(by.nvidia, 'INFERENCE_AUTHORIZATION_REQUIRED');
   assert.equal(by.session, 'FIXTURE_ONLY'); assert.equal(by.oracle, 'FIXTURE_ONLY');
-  assert.equal(c.readyForDatedProbe + c.keyPresenceFirst + c.gatedNotRunnable, 128);
+  assert.equal(c.readyForDatedProbe + c.keyPresenceFirst + c.gatedNotRunnable, 146);
   assert.ok(c.readyForDatedProbe > 0 && c.keyPresenceFirst > 0 && c.gatedNotRunnable >= 5);
 });
 t('cost/auth derived: keyed UNKNOWN+KEY_REQUIRED, keyless named classes', () => {

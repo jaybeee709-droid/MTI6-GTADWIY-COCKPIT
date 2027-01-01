@@ -75,7 +75,7 @@ export function inventoryBatch7Problems(rows=INVENTORY_BATCH7_ROWS):string[]{
  if(townsLanded!==49)out.push('townsLanded!=49:'+townsLanded);
  if(townsWithPending!==59)out.push('townsPending!=59');
  if(mx.hookupsWithProviders!==110||mx.hookupsZeroProviders!==3)out.push('matrix!=110/3');
- if(probe.actionsTotal!==207||probe.familiesTotal!==140||probe.familiesCovered!==140)out.push('gateway!=207/140');
+ if(probe.actionsTotal!==227||probe.familiesTotal!==158||probe.familiesCovered!==158)out.push('gateway!=227/158');
  if(inventoryBatch7CanExecute()!==false)out.push('execution');
  return out;
 }

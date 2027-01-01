@@ -9,15 +9,15 @@ const m = await import('data:text/javascript;base64,' +
 let pass = 0; const t = (n, fn) => { fn(); pass++; console.log('ok', n); };
 const c = m.DATED_PROBE_RUN_PLAN;
 
-t('coverage 140/140, 207 actions, remaining 0', () => {
-  assert.equal(c.familiesTotal, 140); assert.equal(c.actionsTotal, 207);
-  assert.equal(c.familiesCovered, 140); assert.equal(c.familiesRemaining, 0);
+t('coverage 158/158, 227 actions, remaining 0', () => {
+  assert.equal(c.familiesTotal, 158); assert.equal(c.actionsTotal, 227);
+  assert.equal(c.familiesCovered, 158); assert.equal(c.familiesRemaining, 0);
 });
-t('phases 85 ready / 38 key-presence / 5 gated / 12 existing reconcile', () => {
-  assert.equal(c.readyForDatedProbe, 85); assert.equal(c.keyPresenceFirst, 38);
+t('phases 103 ready / 38 key-presence / 5 gated / 12 existing reconcile', () => {
+  assert.equal(c.readyForDatedProbe, 103); assert.equal(c.keyPresenceFirst, 38);
   assert.equal(c.gatedExcluded, 5); assert.equal(c.existingFamiliesCovered, 12);
-  assert.equal(85 + 38 + 5 + 12, 140);
-  assert.equal(m.DATED_PROBE_READY_FAMILIES.length, 85);
+  assert.equal(103 + 38 + 5 + 12, 158);
+  assert.equal(m.DATED_PROBE_READY_FAMILIES.length, 103);
   assert.equal(m.DATED_PROBE_KEY_PRESENCE_FAMILIES.length, 38);
   assert.equal(m.DATED_PROBE_GATED_FAMILIES.length, 5);
 });
@@ -42,18 +42,18 @@ t('promotion rules: CONNECTION_TESTED eligible, never LIVE', () => {
   assert.ok(c.promotionRules.some((r) => r.includes('CONNECTION_TESTED eligible, never LIVE')));
   assert.ok(c.promotionRules.some((r) => r.includes('keyProven false')));
 });
-t('runner dry-run default: zero network, queued 85', () => {
+t('runner dry-run default: zero network, queued 103', () => {
   const stdout = execFileSync('node', ['scripts/dated-probe-runner.mjs'],
     { encoding: 'utf8', env: { ...process.env, MTI6_PROBE_EDGE_USER: '', MTI6_PROBE_EDGE_PASSWORD: '' } });
   const r = JSON.parse(stdout);
   assert.equal(r.mode, 'DRY_RUN_ZERO_NETWORK');
-  assert.equal(r.queuedThisRun, 85); assert.equal(r.gatedExcluded, 5);
+  assert.equal(r.queuedThisRun, 103); assert.equal(r.gatedExcluded, 5);
   assert.equal(r.keyPresenceFirst, 38);
 });
-t('runner dry-run key-presence phase separate: queued 123', () => {
+t('runner dry-run key-presence phase separate: queued 141', () => {
   const stdout = execFileSync('node',
     ['scripts/dated-probe-runner.mjs', '--include-key-presence'], { encoding: 'utf8' });
-  assert.equal(JSON.parse(stdout).queuedThisRun, 123);
+  assert.equal(JSON.parse(stdout).queuedThisRun, 141);
 });
 t('runner live without auth env stops before network', () => {
   let code = 0, stderr = '';
@@ -71,4 +71,4 @@ t('runner source: no secret printing, hard stop break', () => {
   assert.ok(s.includes("live: false"));
 });
 console.log(`dated-probe-run-plan: ${pass} pass, 0 fail`,
-  JSON.stringify({ ready: 85, keyPresence: 38, gated: 5, covered: '140/140' }));
+  JSON.stringify({ ready: 103, keyPresence: 38, gated: 5, covered: '158/158' }));

@@ -6,7 +6,7 @@
  * wireless-live leg list is its own 14-chain / 35-leg denominator),
  * HTTPS keyless feeds (32 + 26 wireless tap feeds), the connector
  * catalog (47 = 1 keyless-live GitHub + 46 NOT_CONNECTED), and the
- * gateway census (207 actions / 140 families). See ALREADY_IN.
+ * gateway census (227 actions / 158 families). See ALREADY_IN.
  *
  * What was missing, and what this module adds, is the one profile
  * shape every provider is described in before anything connects:
@@ -48,7 +48,7 @@ export const ALREADY_IN: AlreadyIn[] = [
   A('connector-catalog', 'Connector catalog, NOT_CONNECTED default (GitHub the one KEYLESS_LIVE)',
     'src/hookups-full.ts', 47, '47 connectors = 1 KEYLESS_LIVE (GitHub) + 46 NOT_CONNECTED'),
   A('gateway-census', 'Gateway dispatcher action census pinned to netlify/functions source',
-    'src/gateway-action-census.ts', 207, '207 actions / 140 families'),
+    'src/gateway-action-census.ts', 227, '227 actions / 158 families'),
   A('wireless-socket-rpc-https-plan', 'Wireless/sockets/RPC/HTTPS-GraphQL seam plan rows, all NOT_CONNECTED/UNMEASURED',
     'src/wireless-socket-rpc-https-plan.ts', 19, '19 plan rows (wireless 9, sockets 6, RPC 2, HTTPS/GraphQL 2)'),
   A('connector-acquisition-queue', 'Universal connector acquisition queue derived from master registry + census (this registry does not duplicate the queue)',

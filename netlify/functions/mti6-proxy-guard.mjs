@@ -110,6 +110,7 @@ export const ACTION_TIERS = {
   "trifecta.sentiment": "keyless", "bis.rates": "keyless", "commodityorigins.index": "keyless", "fxtrusts.headlines": "keyless", "austin.cameras": "keyless", "iceland.webcams": "keyless", "carpathian.threats": "keyless", "scamblocklist.check": "keyless", "shadowwhisperer.check": "keyless", "epss.score": "keyless", "osv.query": "keyless", "hibp.breaches": "keyless", "hibp.range": "keyless", "cameras.singapore": "keyless", "cameras.calgary": "keyless", "cameras.livetrafficcam": "keyless", "cameras.quebec": "keyless", "cameras.taiwan": "keyless", "cameras.medellin": "keyless", "cameras.ottawa": "keyless", "cameras.norway": "keyless",
   // Research Dec30 keyless legs (owner Dec 30).
   "allratestoday.ecb": "keyless", "pocketworld.earth": "keyless", "envstreams.licensed": "keyless", "dryscout.flood": "keyless", "alterlab.headlines": "keyless", "phishfeed.check": "keyless",
+  "worldbank.indicator": "keyless", "unesco.indicator": "keyless", "who.indicator": "keyless", "cdc.dataset": "keyless", "gdelt.articles": "keyless", "panoramax.search": "keyless", "overture.catalog": "keyless", "copernicus.stac": "keyless", "digitraffic.trains": "keyless", "wikivoyage.search": "keyless", "celestrak.group": "keyless", "dexscreener.search": "quote", "geckoterminal.trending": "quote", "rss.feed": "keyless", "rss.parse": "keyless", "coinmarketcap.keyless": "quote", "uogw.weather": "keyless", "perilscore.hazard": "keyless", "sofia.gtfs": "keyless", "orcapot.aibot": "keyless",
   "paper.arenaStatus": "status", "paper.arenaStart": "owner", "paper.arenaTick": "owner",
   "memory.status": "status", "memory.load": "owner",
   "memory.save": "owner", "memory.clear": "owner",
@@ -363,6 +364,24 @@ export const PROVIDER_BUDGETS = {
   dryScout:     { perDay: 24, reservePerDay: 0, perIpPerDay: 6, perMinute: 1, providerCap: null },
   alterLab:     { perDay: 50, reservePerDay: 0, perIpPerDay: 10, perMinute: 2, providerCap: "60/hr/IP upstream" },
   phishFeed:    { perDay: 24, reservePerDay: 0, perIpPerDay: 6, perMinute: 1, providerCap: null },
+  worldBank: { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 5, providerCap: null },
+  unescoUis: { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 5, providerCap: null },
+  whoGho: { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 5, providerCap: null },
+  cdcSocrata: { perDay: 50, reservePerDay: 0, perIpPerDay: 10, perMinute: 3, providerCap: null },
+  gdelt: { perDay: 50, reservePerDay: 0, perIpPerDay: 10, perMinute: 3, providerCap: null },
+  panoramax: { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 5, providerCap: null },
+  overtureMaps: { perDay: 50, reservePerDay: 0, perIpPerDay: 10, perMinute: 2, providerCap: null },
+  copernicusStac: { perDay: 50, reservePerDay: 0, perIpPerDay: 10, perMinute: 3, providerCap: null },
+  wikivoyage: { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 5, providerCap: null },
+  celestrak: { perDay: 50, reservePerDay: 0, perIpPerDay: 10, perMinute: 2, providerCap: null },
+  dexScreener: { perDay: 200, reservePerDay: 0, perIpPerDay: 40, perMinute: 10, providerCap: null },
+  geckoTerminal: { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 5, providerCap: null },
+  rssFeed: { perDay: 50, reservePerDay: 0, perIpPerDay: 10, perMinute: 3, providerCap: null },
+  cmcKeyless: { perDay: 50, reservePerDay: 0, perIpPerDay: 10, perMinute: 2, providerCap: null },
+  uogw: { perDay: 20, reservePerDay: 0, perIpPerDay: 5, perMinute: 1, providerCap: null },
+  perilScore: { perDay: 100, reservePerDay: 0, perIpPerDay: 20, perMinute: 3, providerCap: null },
+  sofiaGtfs: { perDay: 200, reservePerDay: 0, perIpPerDay: 40, perMinute: 2, providerCap: null },
+  orcapot: { perDay: 20, reservePerDay: 0, perIpPerDay: 5, perMinute: 1, providerCap: null },
 };
 
 export const ACTION_PROVIDER = {
@@ -445,6 +464,7 @@ export const ACTION_PROVIDER = {
   "ecb.fxRate": "ecb", "boe.series": "bankOfEngland", "launchlibrary.upcoming": "launchLibrary", "openf1.sessions": "openF1", "jolpica.results": "jolpica", "worms.taxon": "worms", "chembl.molecule": "chembl", "rcsb.entry": "rcsbPdb", "alphafold.prediction": "alphafold", "opentargets.target": "openTargets", "checklistbank.datasets": "checklistBank", "librivox.audiobooks": "librivox", "poetrydb.poem": "poetryDb", "jsonplaceholder.post": "jsonPlaceholderTest",
   "trifecta.sentiment": "trifectaSignals", "bis.rates": "bisData", "commodityorigins.index": "commodityOrigins", "fxtrusts.headlines": "fxTrusts", "austin.cameras": "austinOpenData", "iceland.webcams": "vegagerdin", "carpathian.threats": "carpathian", "scamblocklist.check": "scamBlocklist", "shadowwhisperer.check": "shadowWhisperer", "epss.score": "firstEpss", "osv.query": "osvDev", "hibp.breaches": "hibp", "hibp.range": "hibp", "cameras.singapore": "dataGovSg", "cameras.calgary": "openCalgary", "cameras.livetrafficcam": "liveTrafficCam", "cameras.quebec": "quebec511", "cameras.taiwan": "taiwanMotc", "cameras.medellin": "datosGovCo", "cameras.ottawa": "ottawaOpenData", "cameras.norway": "statensVegvesen",
   "allratestoday.ecb": "allRatesToday", "pocketworld.earth": "pocketWorld", "envstreams.licensed": "envStreams", "dryscout.flood": "dryScout", "alterlab.headlines": "alterLab", "phishfeed.check": "phishFeed",
+  "worldbank.indicator": "worldBank", "unesco.indicator": "unescoUis", "who.indicator": "whoGho", "cdc.dataset": "cdcSocrata", "gdelt.articles": "gdelt", "panoramax.search": "panoramax", "overture.catalog": "overtureMaps", "copernicus.stac": "copernicusStac", "digitraffic.trains": "digitraffic", "wikivoyage.search": "wikivoyage", "celestrak.group": "celestrak", "dexscreener.search": "dexScreener", "geckoterminal.trending": "geckoTerminal", "rss.feed": "rssFeed", "coinmarketcap.keyless": "cmcKeyless", "uogw.weather": "uogw", "perilscore.hazard": "perilScore", "sofia.gtfs": "sofiaGtfs", "orcapot.aibot": "orcapot", // rss.parse providerless local
   // cesium.status / flash.status / session.policy: status tier,
   // provider null on purpose (no upstream burn; explicit tier stops a future
   // enforce flip from treating them as keyed burn actions).
