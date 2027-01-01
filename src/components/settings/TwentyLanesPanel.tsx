@@ -21,6 +21,7 @@ import { RESEARCH30_LEGS, RESEARCH30_CATALOG as RESEARCH30_LEGS_CATALOG } from '
 import { RESEARCH30_TAP_QUEUE, RESEARCH30_DRIVEBC_ALREADY_IN } from '../../research30-cameras';
 import { RESEARCH30_CATALOG as RESEARCH30_CATALOG30 } from '../../research30-catalog';
 import { RESEARCH30_WARNINGS } from '../../research30-warnings';
+import { RESEARCH20270101_LEGS, RESEARCH20270101_CATALOG, RESEARCH20270101_WARNINGS, RESEARCH20270101_TAP_QUEUE } from '../../research-20270101';
 
 const LANES = [
   '1 Voice/avatar catalog probes — KEY_STORED, catalog only, no inference',
@@ -186,6 +187,15 @@ export function TwentyLanesPanel() {
       <p>Warnings/AVOID {RESEARCH30_WARNINGS.length} dated Dec 29-30, not us — only if you hold it:</p>
       <ul>
         {RESEARCH30_WARNINGS.map((w) => <li key={w.id}>{w.category} {w.lead} {w.truth}</li>)}
+      </ul>
+      <p>Jan 1 research: {RESEARCH20270101_LEGS.length} keyless legs CONFIGURED_UNTESTED (dated probe owed, none LIVE), catalog {RESEARCH20270101_CATALOG.length} faded/inert, tap queue {RESEARCH20270101_TAP_QUEUE.length} ({RESEARCH20270101_TAP_QUEUE.map((e) => e.provider).join(', ')}), no signup started:</p>
+      <ul style={{ opacity: 0.75 }}>
+        {RESEARCH20270101_LEGS.map((l) => <li key={l.id}>{l.name}: {l.state} — {l.freshness}</li>)}
+        {RESEARCH20270101_CATALOG.map((e) => <li key={e.id}>{e.name}: {e.kind} — {e.truth}</li>)}
+      </ul>
+      <p>Warnings/AVOID {RESEARCH20270101_WARNINGS.length} dated Jan 1, not us — only if you hold it:</p>
+      <ul>
+        {RESEARCH20270101_WARNINGS.map((w) => <li key={w.id}>{w.category} {w.lead} {w.truth}</li>)}
       </ul>
       <p>Fifty lanes 1-10 follow-ups (Anam recheck, Mapbox presence, OpenSky retry, TomTom leg wired no key, Simli empty, keyless probe plans, FRED CSV consumer) — none LIVE, execution disabled:</p>
       <ul>
