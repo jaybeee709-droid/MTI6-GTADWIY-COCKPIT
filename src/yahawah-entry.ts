@@ -71,7 +71,7 @@ interface PinRec{salt:string;entry:string;admin:string}
 const hex=(b:ArrayBuffer)=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
 export async function hashPin(salt:string,pin:string){
  return hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+':'+pin)));}
-const load=():PinRec|null=>{try{return JSON.parse(localStorage.getItem(KEY)??'null');}catch{return null;}};
+const load=():PinRec|null=>{try{const r=JSON.parse(localStorage.getItem(KEY)??'null');return r&&typeof r.salt==='string'&&typeof r.entry==='string'&&typeof r.admin==='string'?r:null;}catch{return null;}};
 export const pinIsSet=()=>!!load();
 /* PIN is OPTIONAL (owner ruling Dec 21, 2026, accessibility): owner lock
  * (Google + app password) is the authority; the PIN is convenience only.

@@ -118,6 +118,7 @@ export function OwnerLockScreen({
   // server-side itself before minting a session — the proxy check
   // alone is not enough to mint.
   const passwordForMintRef = useRef<string>('');
+  const mintStartedRef = useRef(false);
 
   useEffect(() => {
     if (!clientId || googleRenderedRef.current) return;
@@ -157,7 +158,7 @@ export function OwnerLockScreen({
     return () => {
       live = false;
     };
-  }, [clientId]);
+  }, [clientId, googleDone]);
 
   // Both steps passed in this tab: mint the Control Plane session
   // (when one is configured), then mark the session unlocked and
@@ -167,13 +168,16 @@ export function OwnerLockScreen({
   // CONTROL_PLANE_NOT_CONFIGURED and the ceremony proceeds on the
   // legacy path.
   useEffect(() => {
-    if (!(googleDone && passwordOk)) return;
+    if (!(googleDone && passwordOk) || mintStartedRef.current) return;
+    mintStartedRef.current = true;
     let live = true;
     void (async () => {
       const mint = await mintControlPlaneSession(passwordForMintRef.current);
       passwordForMintRef.current = '';
       if (!live) return;
       if (!mint.ok && mint.reason !== 'CONTROL_PLANE_NOT_CONFIGURED') {
+        mintStartedRef.current = false;
+        googleRenderedRef.current = false;
         setGoogleDone(false);
         setPasswordOk(false);
         setGoogleError(

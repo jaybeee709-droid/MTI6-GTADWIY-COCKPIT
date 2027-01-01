@@ -75,12 +75,10 @@ class RootErrorBoundary extends React.Component<{ children: React.ReactNode; com
   }
 }
 
-// Boot reached JS: cancel the index.html watchdog (it only fires
-// when the entry graph never evaluates — stale SW / dead chunk).
-try {
-  const w = window as unknown as { __mti6BootWatchdog?: number };
-  if (w.__mti6BootWatchdog) window.clearTimeout(w.__mti6BootWatchdog);
-} catch { /* watchdog is best-effort */ }
+// Watchdog cancels only after React actually mounts (owner Jan 1
+// 2027): cancelling when this module merely evaluates left a hung
+// or blank first render with no recovery. Mount proof below also
+// resets the one-shot chunk-reload guard for the next deploy.
 
 // Stale-shell chunk failure (owner white screen Dec 25 2026): a
 // lazy chunk hash from an old deploy 404s after an update. Reload
@@ -119,3 +117,14 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
     </RootErrorBoundary>
   </React.StrictMode>
 );
+
+try {
+  requestAnimationFrame(() => setTimeout(() => {
+    const root = document.getElementById('root');
+    if (root && !document.getElementById('mti6-boot') && root.childElementCount > 0) {
+      const w = window as unknown as { __mti6BootWatchdog?: number };
+      if (w.__mti6BootWatchdog) window.clearTimeout(w.__mti6BootWatchdog);
+      try { sessionStorage.removeItem('mti6_chunk_reload'); } catch { /* guard resets next session */ }
+    }
+  }, 0));
+} catch { /* watchdog stays armed as recovery */ }

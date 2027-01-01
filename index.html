@@ -16,7 +16,7 @@
        service-worker shell or a dead chunk hash can never present
        as a blank white page. Eye Comfort day keeps its cream. -->
   <style>
-    html, body { margin: 0; min-height: 100%; background: #050505; color: #e6edf7; }
+    html, body { margin: 0; min-height: 100%; background: var(--mti6-boot-bg, #050505); color: var(--mti6-boot-fg, #e6edf7); }
     #mti6-boot { min-height: 100dvh; display: grid; place-items: center; text-align: center;
       padding: 24px; font-family: system-ui, sans-serif; }
     #mti6-boot h1 { font-size: 30px; margin: 0 0 12px; }
@@ -30,8 +30,8 @@
       var ec = window.localStorage.getItem('mti6_eye_comfort_v1');
       var hr = new Date().getHours();
       if (ec === 'day' || (ec === 'auto' && hr >= 7 && hr < 19)) {
-        document.documentElement.style.background = '#FFF8EC';
-        document.documentElement.style.color = '#1E242B';
+        document.documentElement.style.setProperty('--mti6-boot-bg', '#FFF8EC');
+        document.documentElement.style.setProperty('--mti6-boot-fg', '#1E242B');
       }
     } catch (e) { /* dark default stands */ }
   </script>

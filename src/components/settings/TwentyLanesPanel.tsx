@@ -22,6 +22,7 @@ import { RESEARCH30_TAP_QUEUE, RESEARCH30_DRIVEBC_ALREADY_IN } from '../../resea
 import { RESEARCH30_CATALOG as RESEARCH30_CATALOG30 } from '../../research30-catalog';
 import { RESEARCH30_WARNINGS } from '../../research30-warnings';
 import { RESEARCH20270101_LEGS, RESEARCH20270101_CATALOG, RESEARCH20270101_WARNINGS, RESEARCH20270101_TAP_QUEUE } from '../../research-20270101';
+import { PROBE_LEDGER20270101, PROBE_LEDGER20270101_COUNTS } from '../../probe-ledger-20270101';
 
 const LANES = [
   '1 Voice/avatar catalog probes — KEY_STORED, catalog only, no inference',
@@ -188,8 +189,9 @@ export function TwentyLanesPanel() {
       <ul>
         {RESEARCH30_WARNINGS.map((w) => <li key={w.id}>{w.category} {w.lead} {w.truth}</li>)}
       </ul>
-      <p>Jan 1 research: {RESEARCH20270101_LEGS.length} keyless legs CONFIGURED_UNTESTED (dated probe owed, none LIVE), catalog {RESEARCH20270101_CATALOG.length} faded/inert, tap queue {RESEARCH20270101_TAP_QUEUE.length} ({RESEARCH20270101_TAP_QUEUE.map((e) => e.provider).join(', ')}), no signup started:</p>
+      <p>Jan 1 research: {RESEARCH20270101_LEGS.length} keyless legs, dated probe 2027-01-01: {PROBE_LEDGER20270101_COUNTS.connectionTested} CONNECTION_TESTED + {PROBE_LEDGER20270101_COUNTS.fail} FAIL (CoinMarketCap 429 hard stop, no retry) = {PROBE_LEDGER20270101_COUNTS.total}, none LIVE, catalog {RESEARCH20270101_CATALOG.length} faded/inert, tap queue {RESEARCH20270101_TAP_QUEUE.length} ({RESEARCH20270101_TAP_QUEUE.map((e) => e.provider).join(', ')}), no signup started:</p>
       <ul style={{ opacity: 0.75 }}>
+        {PROBE_LEDGER20270101.map((p) => <li key={p.id}>{p.id}: {p.state} HTTP {p.httpStatus} — {p.shapeNote}</li>)}
         {RESEARCH20270101_LEGS.map((l) => <li key={l.id}>{l.name}: {l.state} — {l.freshness}</li>)}
         {RESEARCH20270101_CATALOG.map((e) => <li key={e.id}>{e.name}: {e.kind} — {e.truth}</li>)}
       </ul>

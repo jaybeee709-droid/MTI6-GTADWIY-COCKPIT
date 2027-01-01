@@ -12,7 +12,7 @@ const box:React.CSSProperties={border:'3px solid #00B7FF',borderRadius:16,paddin
  display:'grid',gap:12,background:'#050505',color:'#fff'};
 const btn=(bg:string,bd:string):React.CSSProperties=>({minHeight:72,padding:'14px 26px',borderRadius:999,
  border:`4px solid ${bd}`,background:bg,color:'#fff',fontSize:24,fontWeight:900,cursor:'pointer',touchAction:'manipulation'});
-const inp:React.CSSProperties={minHeight:76,fontSize:30,textAlign:'center',letterSpacing:8,width:'min(92vw,420px)',
+const inp:React.CSSProperties={minHeight:76,fontSize:30,textAlign:'center',letterSpacing:8,width:'min(100%,420px)',boxSizing:'border-box',
  borderRadius:16,border:'4px solid #00B7FF',background:'#101010',color:'#fff'};
 const API_QUEUE:[string,string,string][]=[
  ['511NY traffic','application already sent — check, do not re-apply','https://511ny.org/']];
@@ -49,13 +49,13 @@ const PinBox:React.FC=()=>{
  const clean=(v:string)=>v.replace(/[^A-Za-z0-9]/g,'').slice(0,6);
  const field=(label:string,v:string,f:(s:string)=>void)=>(
   <label style={{display:'grid',gap:6,fontSize:21}}>{label}
-   <input aria-label={label} type="password" autoComplete="off" style={inp} value={v}
+   <input aria-label={label} type="text" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="go" placeholder="6 letters/numbers" style={inp} value={v}
     onChange={e=>f(clean(e.target.value))}/></label>);
- const submit=async()=>{const r=set?await changePins(a,b,c):await setupPins(a,b);
+ const submit=async()=>{try{const r=set?await changePins(a,b,c):await setupPins(a,b);
   if(r==='OK'){setPinOptional(false);setOpt(false);setSet(true);
    setMsg('✅ PINs saved — START will ask for entry PIN');}
   else setMsg(set?'Admin PIN wrong, or PINs invalid':'Use two DIFFERENT 6-character PINs');
-  setA('');setB('');setC('');};
+  }catch{setMsg('PIN could not be saved on this device — ENTER WITHOUT PIN still works.');}setA('');setB('');setC('');};
  const ready=set?validPin(a)&&validPin(b)&&validPin(c):validPin(a)&&validPin(b)&&a!==b;
  return(<section aria-label="Start PIN settings" style={box}>
   <strong style={{fontSize:26}}>🔢 Start PIN {opt?'— OFF (bypass on)':set?'— ON':'— not set'}</strong>

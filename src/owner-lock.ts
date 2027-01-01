@@ -423,9 +423,12 @@ export async function mintControlPlaneSession(
   }
   const expectedSub = verifiedGoogleToken.sub;
   let res: Response;
+  const mintController = typeof AbortController === 'function' ? new AbortController() : null;
+  const mintTimer = mintController ? setTimeout(() => mintController.abort(), GATEWAY_TIMEOUT_MS) : null;
   try {
     res = await fetch(config.url, {
       method: 'POST',
+      ...(mintController ? { signal: mintController.signal } : {}),
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         action: 'auth.mint',
@@ -438,6 +441,8 @@ export async function mintControlPlaneSession(
     // cannot be replayed into a later ceremony.
     verifiedGoogleToken = null;
     return { ok: false, reason: 'CONTROL_PLANE_UNREACHABLE' };
+  } finally {
+    if (mintTimer) clearTimeout(mintTimer);
   }
   verifiedGoogleToken = null;
   const env = (await res.json().catch(() => null)) as {
@@ -622,7 +627,7 @@ export function renderGoogleButton(
     callback: (resp) => {
       // The GIS callback is synchronous; verification is async (JWKS
       // fetch). The caller gets the verified result, never a decode.
-      void verifyGoogleIdToken(resp?.credential).then(onVerified);
+      void verifyGoogleIdToken(resp?.credential).then(onVerified).catch(() => onVerified({ ok: false, reason: 'VERIFY_FAILED' }));
     },
   });
   // 360px fit (preview gate): the lock card leaves only 250px for

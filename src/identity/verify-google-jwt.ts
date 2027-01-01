@@ -176,9 +176,17 @@ function parseMaxAge(cacheControl: string | null): number {
 }
 
 async function defaultFetchJwks(url: string): Promise<JwksFetchResult> {
-  const res = await fetch(url, {
-    headers: { Accept: 'application/json' },
-  });
+  const controller = typeof AbortController === 'function' ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), 10_000) : null;
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      headers: { Accept: 'application/json' },
+      ...(controller ? { signal: controller.signal } : {}),
+    });
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
   if (!res.ok) {
     throw new Error(`JWKS fetch failed with HTTP ${res.status}.`);
   }

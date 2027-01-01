@@ -35,6 +35,42 @@ export type AppState = ReturnType<typeof useAppShellState> &
   ReturnType<typeof useStarChat> &
   ReturnType<typeof useAppSearch>;
 
+/* Entry loading (owner Jan 1 2027 white screen after email sign-in):
+ * StartMenu/LogoSplash are lazy chunks; the old bare bg-[#050505]
+ * fallback is remapped to cream by Eye Comfort day, so a slow/dead
+ * chunk read as a blank white screen with no way out. Inline dark
+ * styles (never remapped), plain words, and after 8s one-tap
+ * Reload / Clear old copy & reload. Saved data never touched. */
+export function EntryLoading({ label }: { label: string }) {
+  const [stuck, setStuck] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setStuck(true), 8000); return () => clearTimeout(t); }, []);
+  const btn = { minHeight: 68, width: 'min(92vw,420px)', fontSize: 21, fontWeight: 800, borderRadius: 16,
+    border: '3px solid #00B7FF', background: '#101010', color: '#fff', cursor: 'pointer' } as const;
+  const clearOld = () => {
+    const done = () => window.location.reload();
+    const jobs: Promise<unknown>[] = [];
+    try {
+      if ('serviceWorker' in navigator) jobs.push(navigator.serviceWorker.getRegistrations().then((rs) => Promise.all(rs.map((r) => r.unregister()))));
+      if (window.caches) jobs.push(caches.keys().then((ks) => Promise.all(ks.map((k) => caches.delete(k)))));
+    } catch { /* reload anyway */ }
+    Promise.all(jobs).then(done, done);
+    window.setTimeout(done, 4000);
+  };
+  return (
+    <main role="status" aria-label={label} style={{ minHeight: '100dvh', background: '#050505', color: '#fff',
+      display: 'grid', placeItems: 'center', textAlign: 'center', padding: 24 }}>
+      <div style={{ display: 'grid', gap: 16, justifyItems: 'center' }}>
+        <div style={{ fontSize: 34, fontWeight: 900, color: '#00B7FF' }}>MTI6</div>
+        <p style={{ fontSize: 20, margin: 0 }}>{stuck ? 'This is taking too long — usually an old saved copy after an update. Your saved data is safe.' : label}</p>
+        {stuck && <>
+          <button type="button" style={btn} onClick={() => window.location.reload()}>Reload MTI6</button>
+          <button type="button" style={btn} onClick={clearOld}>Clear old copy &amp; reload</button>
+        </>}
+      </div>
+    </main>
+  );
+}
+
 export function App() {
   const shell = useAppShellState();
   const star = useStarChat({ setStarOrbOpen: shell.setStarOrbOpen, onCryptoRoute: () => shell.setActiveWorld('globe') });
@@ -58,6 +94,8 @@ export function App() {
   const [liveFeedsOpen, setLiveFeedsOpen] = useState(false);
   const [catalogOpen, setCatalogOpen] = useState(false);
   const [oneMap, setOneMap] = useState<null | 'selector' | 'crypto' | 'gps'>(null);
+  useEffect(() => { if (app.lockState === 'locked' || app.lockState === 'checking') {
+    void import('./StartMenu').catch(() => {}); void import('./LogoSplash').catch(() => {}); } }, [app.lockState]);
   useEffect(() => { const h = (e: Event) => setOneMap(((e as CustomEvent).detail === 'gps' ? 'gps' : 'selector') as typeof oneMap);
     window.addEventListener('mti6:open-onemap', h); return () => window.removeEventListener('mti6:open-onemap', h); }, []);
   const [entered, setEntered] = useState(() => { try { return sessionStorage.getItem('mti6_entered') === '1'; } catch { return false; } });
@@ -110,12 +148,12 @@ export function App() {
   // this session) shows the logo gate directly here.
   // ?panel= pop-outs never see it; logo shows once per entry.
   if (!panelParam && !logoDone && logoGate && entered) {
-    return (<Suspense fallback={<div className="min-h-screen bg-[#000]" />}>
+    return (<Suspense fallback={<EntryLoading label="Opening MTI6…" />}>
       <LogoSplash onDone={() => setLogoDone(true)} />
     </Suspense>);
   }
   if (!entered && !panelParam) {
-    return (<Suspense fallback={<div className="min-h-screen bg-[#050505]" />}>
+    return (<Suspense fallback={<EntryLoading label="Opening your start screen…" />}>
       <StartMenu onEnter={() => { try { sessionStorage.setItem('mti6_entered', '1'); } catch {} shell.setActiveWorld('globe'); setEntered(true); }} />
     </Suspense>);
   }
