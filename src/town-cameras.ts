@@ -35,9 +35,29 @@ export function parsePlace(place: string): { town: string; country: string } {
 }
 const ALIAS: Record<string, string> = {
   'United States of America': 'USA', 'United States': 'USA', 'UK': 'United Kingdom',
-  'Türkiye': 'Turkey', 'New York City': 'New York',
+  'Türkiye': 'Turkey',
 };
 export const canonCountry = (c: string) => ALIAS[c] ?? c;
+/* Town alias (NYC lane Jan 2): stream town 'New York' and exchange
+ * town 'New York City' were duplicate picker nodes (state '' vs
+ * 'New York'); canonical town is New York City, merged below. */
+const TOWN_ALIAS: Record<string, string> = { 'New York': 'New York City' };
+export const canonTown = (t: string, country: string) =>
+  country === 'USA' ? (TOWN_ALIAS[t] ?? t) : t;
+/* NYC borough/neighbourhood picker nodes (owner Jan 2: whole NYC
+ * + 14th St Union Square). Catalog centroids, labelled catalog;
+ * Harlem is a Manhattan neighbourhood, Union Square a Manhattan
+ * place node — neither claimed a borough. Counts derive from
+ * picker items; cameras NYCDOT/511NY stay BLOCKED faded. */
+export const NYC_PICKER_NODES: TownPlace[] = [
+  { id: 'usa:bronx', town: 'Bronx', state: 'New York', country: 'USA', lat: 40.8448, lon: -73.8648, assignedBy: 'catalog' },
+  { id: 'usa:queens', town: 'Queens', state: 'New York', country: 'USA', lat: 40.7282, lon: -73.7949, assignedBy: 'catalog' },
+  { id: 'usa:brooklyn', town: 'Brooklyn', state: 'New York', country: 'USA', lat: 40.6782, lon: -73.9442, assignedBy: 'catalog' },
+  { id: 'usa:manhattan', town: 'Manhattan', state: 'New York', country: 'USA', lat: 40.7831, lon: -73.9712, assignedBy: 'catalog' },
+  { id: 'usa:harlem', town: 'Harlem', state: 'New York', country: 'USA', lat: 40.8116, lon: -73.9465, assignedBy: 'catalog' },
+  { id: 'usa:staten-island', town: 'Staten Island', state: 'New York', country: 'USA', lat: 40.5795, lon: -74.1502, assignedBy: 'catalog' },
+  { id: 'usa:union-square-14th-st', town: 'Union Square / 14th St', state: 'New York', country: 'USA', lat: 40.7359, lon: -73.9911, assignedBy: 'catalog' },
+];
 
 function inRing(lon: number, lat: number, ring: number[]): boolean {
   let inside = false;
@@ -64,7 +84,15 @@ function nearestFeature(geo: WorldGeoData, lat: number, lon: number, maxKm = 600
  * stream towns + exchange towns (catalog state/country). */
 export function buildTowns(geo: WorldGeoData | null): TownPlace[] {
   const out = new Map<string, TownPlace>();
-  const add = (t: TownPlace) => { if (!out.has(t.id)) out.set(t.id, t); };
+  const add = (raw: TownPlace) => {
+    const town = canonTown(raw.town, raw.country);
+    const t = { ...raw, town, id: `${slug(raw.country)}:${slug(town)}` };
+    const prev = out.get(t.id);
+    if (!prev) { out.set(t.id, t); return; }
+    /* Merge duplicates: fill missing state, keep first coords. */
+    if (!prev.state && t.state) out.set(t.id, { ...prev, state: t.state });
+  };
+  for (const n of NYC_PICKER_NODES) add(n);
   for (const s of LIVE_STREAMS) {
     const { town, country } = parsePlace(s.place);
     add({ id: `${slug(country)}:${slug(town)}`, town, state: '', country: canonCountry(country), lat: s.lat, lon: s.lon, assignedBy: 'catalog' });
@@ -113,7 +141,7 @@ export const searchTowns = (towns: TownPlace[], q: string): TownPlace[] => {
 /* Every catalogued stream camera in/near the town (exact place). */
 export function streamsForTown(town: TownPlace, radiusKm = 40): TownStream[] {
   return LIVE_STREAMS
-    .filter((s) => parsePlace(s.place).town === town.town || distKm(town, s) <= radiusKm)
+    .filter((s) => canonTown(parsePlace(s.place).town, canonCountry(parsePlace(s.place).country)) === town.town || distKm(town, s) <= radiusKm)
     .map((s) => ({ ...s, status: 'UNMEASURED' as const }))
     .sort((a, b) => distKm(town, a) - distKm(town, b));
 }
