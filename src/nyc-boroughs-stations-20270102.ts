@@ -51,17 +51,18 @@ export const BOROUGH_IDS: readonly BoroughId[] = [
 export interface BoroughNode {
   id: BoroughId; name: string; county: string;
   population: Unknown; areaSqMi: Unknown;
-  neighbourhoodUniverse: Unknown; neighbourhoodSourceNeeded: string;
+  neighbourhoodUniverse: number; // official NTA total, see nyc-neighborhood-universe-20270102.ts
+  neighbourhoodSourceNeeded: string;
   neighbourhoodsNamed: readonly string[]; // starter set, NOT complete
   note: string;
 }
 const NBHD_SOURCE =
-  'NYC Open Data neighbourhood / NTA layer (dated pull, licence recorded)';
+  'NYC Open Data 9nt8-h7nd 2020 NTAs v26d, rows updated 2026-12-28, pulled 2027-01-02; full picker in nyc-neighborhood-universe-20270102.ts';
 
 export const BOROUGHS: readonly BoroughNode[] = [
   { id: 'bronx', name: 'Bronx', county: 'Bronx County',
     population: UNKNOWN, areaSqMi: UNKNOWN,
-    neighbourhoodUniverse: UNKNOWN, neighbourhoodSourceNeeded: NBHD_SOURCE,
+    neighbourhoodUniverse: 50, neighbourhoodSourceNeeded: NBHD_SOURCE,
     neighbourhoodsNamed: ['Mott Haven', 'Hunts Point', 'Melrose',
       'Fordham', 'Kingsbridge', 'Riverdale', 'Norwood', 'Wakefield',
       'Pelham Bay', 'Throggs Neck', 'Parkchester', 'Tremont',
@@ -69,7 +70,7 @@ export const BOROUGHS: readonly BoroughNode[] = [
     note: 'Pattern borough for town end-to-end; neighbourhood set is starter-named only.' },
   { id: 'queens', name: 'Queens', county: 'Queens County',
     population: UNKNOWN, areaSqMi: UNKNOWN,
-    neighbourhoodUniverse: UNKNOWN, neighbourhoodSourceNeeded: NBHD_SOURCE,
+    neighbourhoodUniverse: 82, neighbourhoodSourceNeeded: NBHD_SOURCE,
     neighbourhoodsNamed: ['Astoria', 'Long Island City', 'Sunnyside',
       'Woodside', 'Jackson Heights', 'Elmhurst', 'Corona', 'Flushing',
       'Bayside', 'Douglaston', 'Forest Hills', 'Rego Park',
@@ -78,7 +79,7 @@ export const BOROUGHS: readonly BoroughNode[] = [
     note: 'Includes Rockaway peninsula; JFK/LGA airport nodes are catalog gaps below, not invented here.' },
   { id: 'brooklyn', name: 'Brooklyn', county: 'Kings County',
     population: UNKNOWN, areaSqMi: UNKNOWN,
-    neighbourhoodUniverse: UNKNOWN, neighbourhoodSourceNeeded: NBHD_SOURCE,
+    neighbourhoodUniverse: 69, neighbourhoodSourceNeeded: NBHD_SOURCE,
     neighbourhoodsNamed: ['Williamsburg', 'Greenpoint', 'Bushwick',
       'Bedford-Stuyvesant', 'Crown Heights', 'Flatbush', 'Bay Ridge',
       'Bensonhurst', 'Sunset Park', 'Park Slope', 'Brooklyn Heights',
@@ -88,7 +89,7 @@ export const BOROUGHS: readonly BoroughNode[] = [
     note: 'Starter-named only; no neighbourhood claimed exhaustive.' },
   { id: 'manhattan', name: 'Manhattan', county: 'New York County',
     population: UNKNOWN, areaSqMi: UNKNOWN,
-    neighbourhoodUniverse: UNKNOWN, neighbourhoodSourceNeeded: NBHD_SOURCE,
+    neighbourhoodUniverse: 38, neighbourhoodSourceNeeded: NBHD_SOURCE,
     neighbourhoodsNamed: ['Inwood', 'Washington Heights', 'Harlem',
       'Morningside Heights', 'Upper West Side', 'Upper East Side',
       'Midtown', 'Hell\u2019s Kitchen', 'Murray Hill', 'Gramercy',
@@ -98,7 +99,7 @@ export const BOROUGHS: readonly BoroughNode[] = [
     note: 'Harlem is a Manhattan neighbourhood, not a sixth borough.' },
   { id: 'staten-island', name: 'Staten Island', county: 'Richmond County',
     population: UNKNOWN, areaSqMi: UNKNOWN,
-    neighbourhoodUniverse: UNKNOWN, neighbourhoodSourceNeeded: NBHD_SOURCE,
+    neighbourhoodUniverse: 23, neighbourhoodSourceNeeded: NBHD_SOURCE,
     neighbourhoodsNamed: ['St. George', 'New Brighton', 'West Brighton',
       'Port Richmond', 'Stapleton', 'Rosebank', 'Grymes Hill',
       'Dongan Hills', 'South Beach', 'Midland Beach', 'New Dorp',

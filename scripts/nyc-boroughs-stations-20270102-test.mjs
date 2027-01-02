@@ -14,7 +14,7 @@ check('all 5 boroughs incl Staten Island, counties, figures UNKNOWN', () => {
   assert.ok(si.neighbourhoodsNamed.includes('St. George'));
   assert.ok(si.neighbourhoodsNamed.includes('Tottenville'));
   assert.ok(m.BOROUGHS.every(b => b.population === 'UNKNOWN'
-    && b.neighbourhoodUniverse === 'UNKNOWN'
+    && b.neighbourhoodUniverse >= 23
     && b.neighbourhoodsNamed.length >= 15));
   assert.equal(new Set(m.BOROUGHS.flatMap(b => b.neighbourhoodsNamed)).size,
     m.BOROUGHS.reduce((a, b) => a + b.neighbourhoodsNamed.length, 0));

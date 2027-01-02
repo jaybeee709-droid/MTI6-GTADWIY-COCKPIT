@@ -115,3 +115,18 @@ lands — the gap is named, never faked. Registry rows:
 `src/town-build-status-20270102.ts`.
 
 History method: docs/PLACE-HISTORY-METHOD.md (1950s-now decade buckets, archives credited).
+
+## NYC neighbourhood universe (2027-01-02)
+
+Yes, far more than the 94 starter names (15 Bronx + 20 Queens +
+20 Brooklyn + 20 Manhattan + 19 Staten Island). Official
+denominator: NYC DCP 2020 NTAs (Open Data 9nt8-h7nd v26d, rows
+updated 2026-12-28, pulled 2027-01-02) = 262 areas = 197
+residential + 65 special (40 park + 14 cemetery + 8 other +
+2 airport + 1 Rikers). By borough: Manhattan 38, Bronx 50,
+Brooklyn 69, Queens 82, Staten Island 23. Community districts:
+59 = 12+12+18+14+3. Starter 94 alias-resolve to 108 NTAs;
+89 residential NTAs were missing. All 262 are picker nodes
+(USA > New York > New York City > borough > NTA) in
+`src/nyc-neighborhood-universe-20270102.ts`; DCP NTAs approximate
+neighbourhoods, local aliases kept findable, never summed.
