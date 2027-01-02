@@ -80,7 +80,7 @@ export function AuthorizedHlsPlayer({ url, title, source, stillUrl }: {
         <button type="button" style={btn} onClick={() => void start()}>▶ Play authorized HLS — {title}</button>
       )}
       {state === 'error' && stillUrl && (
-        <img src={stillUrl} alt={`${title} still (stream unavailable)`}
+        <img decoding="async" src={stillUrl} alt={`${title} still (stream unavailable)`}
           style={{ width: '100%', borderRadius: 14 }} />
       )}
       {state === 'error' && (

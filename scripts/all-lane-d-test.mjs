@@ -88,4 +88,4 @@ const denied = await m.requestRoomArSession({
 ok(denied.ok === false && denied.refusal === 'SESSION_REQUEST_FAILED' && denied.session === null, 'browser denial reported, not retried');
 ok(denied.fallback.label.includes('not room AR'), 'denial falls back to labelled in-page hologram');
 
-console.log(`all-lane-d room-hologram-ar ${n}/${n}`);
+console.log(`all-lane-d room-hologram-ar ${n}/${n} passed`);

@@ -139,7 +139,7 @@ function FeedCard({ cam, settings, onEvent, onRemove, onToggleArm }: {
       <p style={{ margin: '4px 0', opacity: .85 }}>{cam.kind}{cam.place ? ` · ${cam.place}` : ''} · {streamLabel(cam, playing, stamp)} · {armed ? '🛡️ ARMED' : 'disarmed'}</p>
       <div style={{ background: '#000', borderRadius: 14, minHeight: 180, display: 'grid', placeItems: 'center', overflow: 'hidden' }}>
         {cam.source === 'jpeg' && playing
-          ? <img ref={imgRef} src={`${cam.url}${cam.url.includes('?') ? '&' : '?'}t=${stamp}`} alt={`${cam.name} still`} style={{ width: '100%' }} onError={() => setPlaying(false)} />
+          ? <img decoding="async" ref={imgRef} src={`${cam.url}${cam.url.includes('?') ? '&' : '?'}t=${stamp}`} alt={`${cam.name} still`} style={{ width: '100%' }} onError={() => setPlaying(false)} />
           : cam.source !== 'none' && (cam.url || cam.source === 'device')
             ? <video ref={videoRef} playsInline muted controls={cam.source === 'hls'} style={{ width: '100%', maxHeight: 320 }} onPlaying={() => setPlaying(true)} onPause={() => cam.source === 'hls' && setPlaying(false)} />
             : <p style={{ padding: 20, fontSize: 17 }}>NOT_CONNECTED — add a stream address or use this device camera.</p>}

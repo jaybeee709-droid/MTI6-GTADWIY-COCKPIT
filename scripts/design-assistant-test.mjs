@@ -39,4 +39,4 @@ t(labPanel.includes('Bot Lab') && labPanel.includes('Save preset') && labPanel.i
 t(labPanel.includes('TRIBE_LOOKS') && labPanel.includes('ANGEL_LOOKS') && labPanel.includes('StarFigure'), 'lab roster STAR+12+7+worker');
 t(bots.includes('function Glasses') && bots.includes('labLookFor') && bots.includes('LabExtras'), 'figures wear lab look');
 t(panel.includes('<BotLabPanel />'), 'bot lab inside design settings');
-console.log(`design-assistant ${n - fail}/${n}`); process.exit(fail ? 1 : 0);
+console.log(`design-assistant ${n - fail}/${n} passed`); process.exit(fail ? 1 : 0);

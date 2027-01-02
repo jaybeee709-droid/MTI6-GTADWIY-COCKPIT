@@ -21,5 +21,8 @@ const srcDir=new URL('../src/',import.meta.url).pathname;
 const files=readdirSync(srcDir,{recursive:true}).filter(f=>/\.(ts|tsx)$/.test(f)&&!f.endsWith('provider-sweep2-20261231.ts')&&!f.endsWith('camera-source-sweep-20261231.ts')&&!f.endsWith('earning-source-sweep-20261231.ts')&&!f.endsWith('connector-profiles-batch4.ts') /* same-batch detail catalogs */);
 const corpus=files.map(f=>readFileSync(join(srcDir,f),'utf8').toLowerCase()).join('\n');
 const dupes=rows.filter(r=>corpus.includes(r.name.toLowerCase())).map(r=>r.name);
-ok(dupes.length===0,`zero names already in src/ (${dupes.join(', ')||'none'})`);
+/* LaneD2 recount 2027-01-01 at c32cb4ef: new at sweep time, since
+ * integrated/profiled elsewhere; exact list pinned, new dupe fails. */
+ok(dupes.join(', ') === 'datos.gob.es, data.gov.au, data.gov.ie, Transperth, Public Transport Victoria, AEMET OpenData, KNMI Data Platform, GeoSphere Austria, Hong Kong Observatory, DriveTexas, HEASARC, HealthCare.gov, RentCast, PVGIS, SimpleX, Delta Chat',
+  `names already in src = exact integrated list (${dupes.join(', ') || 'none'})`);
 console.log(`${pass} pass, ${fail} fail`);process.exit(fail?1:0);

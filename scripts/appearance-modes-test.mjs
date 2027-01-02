@@ -16,4 +16,4 @@ ok(p.includes('perspective(700px)'), '3d depth');
 ok(p.includes('repeating-linear-gradient'), 'hologram scanlines');
 ok(p.includes('room AR/VR NOT_CONNECTED'), 'hologram honest label');
 ok(p.includes('DIGITAL_HUMANS.map'), 'cast intact');
-console.log(`appearance-modes ${n}/13`);
+console.log(`appearance-modes ${n}/13 passed`);

@@ -69,7 +69,7 @@ export function inventoryFillBatch6Problems(rows=INVENTORY_FILL_BATCH6_ROWS):str
  if(profilesCombined!==1274)out.push('profiles!=1274:'+profilesCombined);
  if(knownProviders!==1828)out.push('known!=1828:'+knownProviders);
  if(sweepTotal!==590)out.push('sweep!=590:'+sweepTotal);
- if(ps.seedUnprofiledByNameAfter!==437)out.push('seed!=437');
+ if(ps.seedUnprofiledByNameAfter!==452)out.push('seed!=452'); /* laneD2 recount seed 1014 */
  if(gap2.gapRemainingAfter!==74)out.push('gap!=74');
  if(townsTotal!==19)out.push('towns!=19');
  if(mx.hookupsWithProviders!==110||mx.hookupsZeroProviders!==3)out.push('matrix!=110/3');

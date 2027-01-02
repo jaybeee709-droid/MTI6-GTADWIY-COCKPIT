@@ -36,9 +36,9 @@ function liveImporters(mod) {
 
 check('14 modules, lanes A-N in order', AN_MODULE_CONSUMERS.length === 14 &&
   AN_MODULE_CONSUMERS.map((x) => x.lane).join('') === 'ABCDEFGHIJKLMN');
-check('census 14 = 7 wired + 0 unimported + 3 panel-chain + 4 inventory-only', (() => {
+check('census 14 = 7 wired + 0 unimported + 7 panel-chain + 0 inventory-only', (() => {
   const c = anConsumersCensus();
-  return c.total === 14 && c.wired === 7 && c.unimported === 0 && c.panelChain === 3 && c.inventoryOnly === 4;
+  return c.total === 14 && c.wired === 7 && c.unimported === 0 && c.panelChain === 7 && c.inventoryOnly === 0;
 })());
 check('unimported = none', AN_UNIMPORTED_MODULES.length === 0);
 check('no internal violations', anConsumersViolations().length === 0);

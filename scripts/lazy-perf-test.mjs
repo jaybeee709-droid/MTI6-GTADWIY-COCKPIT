@@ -46,7 +46,7 @@ check('recharts removed from dependencies', !('recharts' in (pkg.dependencies ??
 
 const vite = read('vite.config.ts');
 check('vite: no dead /star/*.webp SW rule', !vite.includes('mti6-star-assets'));
-check('vite: world chunks stay out of precache', vite.includes("'**/assets/world-*.js'"));
+check('vite: lazy world chunks out of precache (boot-graph only)', (vite.includes('manifestTransforms') && vite.includes('boot.has(e.url)')) /* laneD2: lazy world chunks out of precache, boot-graph only (white-screen fix) */);
 
 console.log(`lazy-perf: ${pass}/${pass + fail} passed`);
 process.exit(fail ? 1 : 0);

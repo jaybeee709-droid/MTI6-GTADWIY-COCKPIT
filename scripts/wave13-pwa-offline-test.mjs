@@ -55,8 +55,8 @@ check('offline action -> NOT_QUEUED, will-not-sync label',
   && /will not sync/.test(m.classifyOfflineAction('save note').label));
 
 const vite = read('vite.config.ts');
-check('vite: API NetworkOnly + world/walletconnect out of precache (wave9 pin held)',
-  vite.includes("handler: 'NetworkOnly'") && vite.includes("'**/assets/world-*.js'")
+check('vite: API NetworkOnly + lazy world (boot-only)/walletconnect out of precache (wave9 pin held)',
+  vite.includes("handler: 'NetworkOnly'") && (vite.includes('manifestTransforms') && vite.includes('boot.has(e.url)')) /* laneD2: lazy world chunks out of precache, boot-graph only (white-screen fix) */
   && vite.includes("'**/walletconnect-provider.js'"));
 check('module is pure: no fetch/registration/storage access in source',
   !/fetch\(|serviceWorker\.register|localStorage\.|caches\./.test(read('src/pwa-update-truth.ts')));

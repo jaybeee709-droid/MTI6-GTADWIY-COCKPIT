@@ -129,18 +129,22 @@ check('search chrome: mic/scope/close/detail targets 44px',
 /* ---- perf: lazy stream iframes, guards stay ---- */
 const layerPanels = read('src/worlds/GlobeLayerPanels-2.tsx');
 const placeIntel = read('src/worlds/GlobePlaceIntel.tsx');
+const liveVideo = read('src/components/LiveVideoPlayer.tsx'); // laneD2: YouTube embed componentised
 check('Twitch + YouTube stream iframes load lazily (user-selected, offscreen-capable)',
-  layerPanels.includes('loading="lazy"') && placeIntel.includes('loading="lazy"'));
+  layerPanels.includes('loading="lazy"') && liveVideo.includes('loading="lazy"') &&
+  placeIntel.includes('<OfficialYouTubeEmbed'));
 check('stream iframes keep titles (a11y) and autoplay/muted contract',
   layerPanels.includes('title={`Twitch — ${ctx.selectedTwitch.channel}`}') &&
-  placeIntel.includes('title={`Live stream — ${ctx.selectedStream.title}`}'));
+  liveVideo.includes('<iframe title={title}') &&
+  placeIntel.includes('title={ctx.selectedStream.title}'));
 const vite = read('vite.config.ts');
-check('perf guards: world+walletconnect chunks out of precache, no sourcemaps',
-  vite.includes("'**/assets/world-*.js'") && vite.includes("'**/walletconnect-provider.js'") &&
+check('perf guards: lazy world (boot-only)+walletconnect out of precache, no sourcemaps',
+  (vite.includes('manifestTransforms') && vite.includes('boot.has(e.url)')) /* laneD2: lazy world chunks out of precache, boot-graph only (white-screen fix) */ && vite.includes("'**/walletconnect-provider.js'") &&
   vite.includes('sourcemap: false'));
 check('every <img> still decodes async or is eager chrome with async decode',
-  ['src/app-star-orb.tsx', 'src/worlds/BotEmbodiment.tsx',
+  ['src/app-star-orb.tsx',
     'src/worlds/GlobePlaceIntel.tsx', 'src/worlds/OtherWorlds-appearance-panels.tsx']
-    .every((f) => read(f).includes('decoding="async"')));
+    .every((f) => read(f).includes('decoding="async"')) &&
+  !read('src/worlds/BotEmbodiment.tsx').includes('<img')); // bot face is SVG now
 
 finish(report());

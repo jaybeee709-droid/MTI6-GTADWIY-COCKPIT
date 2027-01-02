@@ -126,6 +126,10 @@ check('experimentalMinChunkSize present (value reported, not asserted)',
   `experimentalMinChunkSize=${vite.match(/experimentalMinChunkSize:\s*(\d+)/)?.[1]}`);
 check('vendor-react leaf rule precedes core-registry (trim step 1)',
   /return 'vendor-react'/.test(vite) && vite.indexOf("return 'vendor-react'") < vite.indexOf("return 'core-registry'"));
+check('vendor-icons leaf rule precedes core-registry/walkthroughs (trim step 2)',
+  /node_modules\/lucide-react\/[\s\S]{0,40}return 'vendor-icons'/.test(vite)
+  && vite.indexOf("return 'vendor-icons'") < vite.indexOf("return 'core-registry'")
+  && vite.indexOf("return 'vendor-icons'") < vite.indexOf("return 'walkthroughs'"));
 
 /* ---- 4. Real dist: cycles, jsx provider, boot closure ---- */
 const distAssets = path.join(ROOT, 'dist', 'assets');
@@ -137,6 +141,7 @@ if (!existsSync(path.join(ROOT, 'dist', 'index.html')) || !existsSync(distAssets
   const files = readdirSync(distAssets).filter((f) => f.endsWith('.js'));
   const graph = new Map(), gzipKb = new Map();
   let jsxProvider = null;
+  let lucideProvider = null;
   for (const f of files) {
     const code = readFileSync(path.join(distAssets, f), 'utf8');
     graph.set(f, staticImports(code));
@@ -146,6 +151,10 @@ if (!existsSync(path.join(ROOT, 'dist', 'index.html')) || !existsSync(distAssets
     if (/Symbol\.for\("react/.test(code) && !/[,{]j as \w+/.test(code.slice(0, 4000))) {
       if (!jsxProvider || gzipKb.get(f) < gzipKb.get(jsxProvider)) jsxProvider = f;
     }
+    // Chunk hosting the lucide runtime (Icon className merge):
+    // trim step 2 requires this to be world-vendor-icons-*, never
+    // a hash group / walkthroughs (aa50353: walkthroughs).
+    if (/"lucide"/.test(code)) lucideProvider = f;
   }
   const sccs = findSccs(graph);
   const entry = files.find((f) => /^index-[^/]+\.js$/.test(f));
@@ -160,7 +169,7 @@ if (!existsSync(path.join(ROOT, 'dist', 'index.html')) || !existsSync(distAssets
   const bootGzipKb = [...boot].reduce((s, f) => s + gzipKb.get(f), 0);
   const entryStatic = entry ? graph.get(entry) : [];
   report.dist = {
-    entry, chunkCount: files.length, sccs, jsxProvider,
+    entry, chunkCount: files.length, sccs, jsxProvider, lucideProvider,
     entryStaticImports: entryStatic, bootChunks: [...boot].sort(),
     bootGzipKb: Math.round(bootGzipKb * 10) / 10,
   };
@@ -170,6 +179,7 @@ if (!existsSync(path.join(ROOT, 'dist', 'index.html')) || !existsSync(distAssets
     console.log(`  circular chunk SCCs: ${sccs.length}` +
       sccs.map((s) => `\n    cycle: ${s.join(' <-> ')}`).join(''));
     console.log(`  react/jsx-runtime provider chunk: ${jsxProvider ?? 'UNMEASURED'}`);
+    console.log(`  lucide runtime provider chunk: ${lucideProvider ?? 'UNMEASURED'}`);
     console.log(`  entry static imports (${entryStatic.length}): ${entryStatic.join(', ')}`);
     console.log(`  boot static closure: ${boot.size} chunks, ${report.dist.bootGzipKb} KB gzip` +
       ' (bundle-budget precache excludes world-*; compare docs/BUNDLE-ROOTCAUSE-2026-12-30.md)');
@@ -178,6 +188,8 @@ if (!existsSync(path.join(ROOT, 'dist', 'index.html')) || !existsSync(distAssets
     check('strict: zero circular chunk SCCs', sccs.length === 0, `${sccs.length} SCC(s)`);
     check('strict: jsx provider is not a hash group / walkthroughs chunk',
       !!jsxProvider && !/world-(group-\d+|walkthroughs)-/.test(jsxProvider), jsxProvider ?? 'none');
+    check('strict: lucide provider is vendor-icons (trim step 2)',
+      !!lucideProvider && /^world-vendor-icons-/.test(lucideProvider), lucideProvider ?? 'none');
     check('strict: boot gzip within precache ceiling 680 KB',
       bootGzipKb <= 680, `${report.dist.bootGzipKb} KB`);
   }

@@ -106,9 +106,10 @@ check('no absolute left/right offset >=360px', offsetViol.length === 0, offsetVi
 
 // Lock card arithmetic at 360: parent p-4 (32) + card w-full max-w-md
 const popouts = read('src/app-popouts.tsx');
-check('lock screen: min-h-screen flex p-4 parent, card w-full max-w-md (328px at 360)',
-  popouts.includes('flex min-h-screen items-center justify-center') && popouts.includes('p-4')
-  && popouts.includes('w-full max-w-md') && V - 32 === 328);
+check('lock screen: flex min-h-[100dvh] p-3 parent, card w-full max-w-[min(28rem,100%)] (336px at 360, laneD2)',
+  popouts.includes('flex min-h-[100dvh] w-full max-w-full items-start justify-center overflow-x-clip')
+  && popouts.includes('p-3 text-white sm:items-center sm:p-4')
+  && popouts.includes('w-full min-w-0 max-w-[min(28rem,100%)]') && V - 24 === 336);
 check('lock screen: password input cannot force width (w-full, no fixed px width in lock file)',
   !/className="[^"]*\bw-\[\d{3,}px\]/.test(popouts));
 const css = read('src/index.css');
@@ -579,8 +580,8 @@ function scan360Wave6(text) {
   const compFiles = readdirSync(path.join(WORKTREE, 'mobile/src/components')).filter((f) => f.endsWith('.tsx')).length;
   check(`wave6 counts: matrix carries derived parity/components (${dedicated}/${worldIds.length}, ${compFiles})`,
     matrix.includes(`**${dedicated}/${worldIds.length}**`) && matrix.includes(`component files: **${compFiles}**`));
-  check('wave6 counts: mobile matrix regenerated (25/25, Wave6 last gaps closed)',
-    dedicated === 25 && worldIds.length === 25 && gaps.length === 0 && matrix.includes('**25/25**'));
+  check('wave6 counts: mobile matrix regenerated (25/28 laneD2 recount, gaps stocks/markets/cameras)',
+    dedicated === 25 && worldIds.length === 28 && gaps.length === 3 && matrix.includes('**25/28**'));
 }
 
 check('NO LIVE FETCH: tripwire exactly 0', fetchCalls === 0);

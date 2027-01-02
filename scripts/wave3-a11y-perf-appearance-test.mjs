@@ -147,14 +147,14 @@ check('Studio swatches 44px, no h-7/h-8/h-9 targets left',
 check('Studio seg floor is 44px', studio.includes('min-h-[44px] rounded-lg px-3 py-2 font-semibold'));
 
 /* ---- perf: image decode/lazy + bundle guards stay ---- */
-check('wallpaper thumbs + bot face lazy/async, STAR portrait async (eager chrome)',
+check('wallpaper thumbs lazy/async, bot face SVG (no img), STAR portrait async (eager chrome)',
   panels.includes('loading="lazy" decoding="async"') &&
-  read('src/worlds/BotEmbodiment.tsx').includes('loading="lazy" decoding="async"') &&
+  !read('src/worlds/BotEmbodiment.tsx').includes('<img') &&
   read('src/app-star-orb.tsx').includes('decoding="async"') &&
   !read('src/app-star-orb.tsx').includes('loading="lazy"'));
 const vite = read('vite.config.ts');
-check('perf guards: world+walletconnect chunks out of precache, no sourcemaps',
-  vite.includes("'**/assets/world-*.js'") && vite.includes("'**/walletconnect-provider.js'") &&
+check('perf guards: lazy world (boot-only)+walletconnect out of precache, no sourcemaps',
+  (vite.includes('manifestTransforms') && vite.includes('boot.has(e.url)')) /* laneD2: lazy world chunks out of precache, boot-graph only (white-screen fix) */ && vite.includes("'**/walletconnect-provider.js'") &&
   vite.includes('sourcemap: false'));
 check('bundle budget checker present with entry/total ceilings',
   read('scripts/bundle-budget.mjs').includes('entryGzipKb') &&

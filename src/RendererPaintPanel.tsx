@@ -1,10 +1,13 @@
-import { useMemo, useState } from 'react';
+import { Suspense, lazy, useMemo, useState } from 'react';
 import { buildRendererPaintPlan, RENDERER_MODES, type RendererMode } from './renderer-paint-20270101';
+const MapMarkerPaintPanel = lazy(() => import('./MapMarkerPaintPanel'));
 
 /* Panel paint (Jan1 2027): transport/swim/interiors sections
  * labelled by mode; no fetch, no fabricated records — absent
  * thunk = LAZY_NOT_LOADED, empty = NO_DATA. Angel QA card is
- * RQ5-gated, loader never called. Map-marker paint owed. */
+ * RQ5-gated, loader never called. Map-marker paint + interiors
+ * thunk: lazy MapMarkerPaintPanel below (Lane B); globe-engine
+ * marker paint still owed. */
 export default function RendererPaintPanel({ initialMode = 'LiveEarth' }: { initialMode?: RendererMode }) {
   const [mode, setMode] = useState<RendererMode>(initialMode);
   const plan = useMemo(() => buildRendererPaintPlan({ mode }), [mode]);
@@ -32,8 +35,9 @@ export default function RendererPaintPanel({ initialMode = 'LiveEarth' }: { init
           <div style={{ fontSize: 14 }}>{s.label}{s.reason ? ` · ${s.reason}` : ''}</div>
         </div>
       ))}
+      <Suspense fallback={null}><MapMarkerPaintPanel mode={mode} /></Suspense>
       <p style={{ fontSize: 13, color: '#FFB020' }}>
-        Panel paint only; map-engine marker paint owed. Story never gets real transport.
+        Map markers + interiors load on tap below; globe-engine marker paint owed. Story never gets real transport.
         Angel QA PLANNED_NOT_ACTIVATED — owner RQ5 ruling. Execution DISABLED.
       </p>
     </section>

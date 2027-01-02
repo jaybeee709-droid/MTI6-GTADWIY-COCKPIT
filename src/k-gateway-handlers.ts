@@ -328,7 +328,7 @@ export function buildKRequest(
       if (!/^[A-Z0-9_]{3,60}$/.test(i)) return bad('indicator code');
       if (c && !/^[A-Z]{3}$/.test(c)) return bad('country ISO3');
       const filter = c
-        ? `?$filter=${enc(`SpatialDimension eq '${c}'`)}` : '';
+        ? `?$filter=${enc(`SpatialDim eq '${c}'`)}` : '';
       return get(`https://ghoapi.azureedge.net/api/${i}${filter}`);
     }
     case 'cdc.dataset': {

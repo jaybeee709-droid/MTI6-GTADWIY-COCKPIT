@@ -5,11 +5,11 @@ let pass=0,fail=0;const t=(n,f)=>{try{f();pass++;console.log('PASS',n)}catch(e){
 const c=m.matrixRecount2Counts();
 t('validator clean',()=>assert.deepEqual(m.matrixRecount2Problems(),[]));
 t('113 hookups split',()=>assert.equal(c.hookupsWithProviders+c.hookupsZeroProviders,113));
-t('profiles 2465',()=>assert.equal(c.profilesTotal,2465));
+t('profiles 2480 (laneD2 recount)',()=>assert.equal(c.profilesTotal,2480));
 t('sweep 830',()=>assert.equal(c.sweepProviders,830));
 t('earning 466 news 7 separate',()=>{assert.equal(c.earningCatalog,466);assert.equal(c.newsSources,7)});
 t('zerohook 79 refused 3',()=>{assert.equal(c.zeroHookupProviders,79);assert.equal(c.refusedRemaining.length,3)});
-t('assignments = profiles+sweep+zerohook',()=>assert.equal(c.providerAssignments,(2465-14)+830+79));
+t('assignments = profiles+sweep+zerohook',()=>assert.equal(c.providerAssignments,(2480-14)+830+79));
 t('assignments sum rows',()=>assert.equal(c.providerAssignments,m.MATRIX_RECOUNT2_ROWS.reduce((n,r)=>n+r.providerCount,0)));
 t('zero named hunt/refused',()=>assert.ok(m.MATRIX_RECOUNT2_ROWS.filter(r=>r.providerCount===0).every(r=>r.huntOwed)));
 t('fallback NO_DATA limitLeft UNKNOWN',()=>assert.ok(m.MATRIX_RECOUNT2_ROWS.every(r=>r.fallbacks[r.fallbacks.length-1]==='NO_DATA'&&r.limitLeft==='UNKNOWN')));

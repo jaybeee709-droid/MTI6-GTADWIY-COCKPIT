@@ -69,6 +69,19 @@ const lazyGroupChunk = (id: string, { getModuleInfo }: any) => {
       || id.includes('/node_modules/react-dom/')
       || id.includes('/node_modules/scheduler/')
       || id.includes('commonjsHelpers')) return 'vendor-react';
+  // Bundle trim step 2 (Jan 1 2027): lucide leaf chunk. Measured
+  // on aa50353 dist: the lucide runtime (Icon/createLucideIcon)
+  // was parked in world-walkthroughs and the entry static-imported
+  // 78 symbols from that "lazy" chunk, dragging walkthroughs into
+  // the boot closure. lucide-react imports only react, so this
+  // chunk's sole static edge is vendor-icons -> vendor-react: a
+  // true leaf that cannot join a circular SCC. Scoped fixture
+  // (2 icons, same manualChunks + minChunkSize 320000): 3.1 KB
+  // vendor-icons, tree-shaking preserved, manual chunk not merged
+  // away. Full-build delta UNMEASURED here — integrator build +
+  // bundle-budget/rootcause/smoke owed (docs/BUNDLE-TRIM-STEP2-
+  // 2027-01-01.md). Ceilings not raised.
+  if (id.includes('/node_modules/lucide-react/')) return 'vendor-icons';
   // Leaf registry must init before circular lazy groups spread it.
   if (id.includes('principal-registry') || id.includes('angel-registry')) return 'core-registry';
   const base = id.split('/').pop()?.replace(/\.(tsx?|jsx?)$/, '');

@@ -16,7 +16,7 @@ const sections = [...read('mobile/src/data/sections.ts')
   .matchAll(/id: '([a-z-]+)',\s*\n\s*title:/g)].map((m) => m[1]);
 const screens = readdirSync(new URL('../mobile/src/screens', import.meta.url))
   .filter((f) => f.endsWith('.tsx'));
-check('25 web worlds', worlds.length === 25, `${worlds.length}`);
+check('28 web worlds (laneD2 recount c32cb4ef; mobile parity 25/28, gaps stocks/markets/cameras)', worlds.length === 28, `${worlds.length}`);
 check('25 unique mobile sections (bijection pinned by mobile-parity-matrix --check)',
   sections.length === 25 && new Set(sections).size === 25);
 check('26 screen files = 25 sections + Sections deck', screens.length === 26, `${screens.length}`);

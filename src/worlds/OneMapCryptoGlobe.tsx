@@ -614,6 +614,12 @@ export function OneMapCryptoGlobe({ onFreeRoam, onClose, onFixedTime }: {
     );
   };
   const selWork = CRYPTO_WORKSPACES.find((w) => w.id === selectedWork) ?? null;
+  useEffect(() => { // laneD2 a11y: aria-modal work screen closes on Escape
+    if (!selWork) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setSelectedWork(null); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selWork]);
 
   const layerBtn = (value: Layer, label: string) => (
     <button key={value} type="button" aria-pressed={layer === value}
@@ -995,7 +1001,7 @@ export function OneMapCryptoGlobe({ onFreeRoam, onClose, onFixedTime }: {
             onWheel={onWheel} onDoubleClick={zoomInStep}
             aria-label="Satellite view of the land. Drag to move, double-tap to zoom down.">
             {satTiles.map((t) => (
-              <img key={t.key} src={t.url} alt="" draggable={false}
+              <img decoding="async" key={t.key} src={t.url} alt="" draggable={false}
                 style={{ position: 'absolute', left: t.left, top: t.top, width: t.size, height: t.size }} />
             ))}
             {/* Live movement dots (approx equirect offset from centre) */}

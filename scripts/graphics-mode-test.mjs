@@ -22,4 +22,4 @@ ok(m.includes('window.innerWidth') && m.includes('viewportClass'), 'live viewpor
 ok(m.includes("widthPx <= 640 ? 'PHONE'") && m.includes("widthPx <= 1024 ? 'TABLET'"), 'phone tablet breakpoints');
 ok(p.includes("addEventListener('resize'") && p.includes("addEventListener('orientationchange'"), 'settings auto re-pick');
 ok(s.includes("loadGraphicsControl() === 'AUTO'") && s.includes("addEventListener('resize'"), 'stage auto re-pick manual sticks');
-console.log(`graphics-mode ${n}/14`);
+console.log(`graphics-mode ${n}/14 passed`);

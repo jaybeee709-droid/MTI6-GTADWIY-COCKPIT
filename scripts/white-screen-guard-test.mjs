@@ -15,7 +15,7 @@ const main = read('src/main.tsx');
 const vite = read('vite.config.ts');
 const netlify = read('netlify.toml');
 
-check('index paints dark before JS', /html, body \{[^}]*background: #050505/.test(html));
+check('index paints dark before JS (CSS-var fallback #050505, laneD2)', /html, body \{[^}]*background: var\(--mti6-boot-bg, #050505\)/.test(html));
 check('index boot loading note inside root', html.includes('id="mti6-boot"') && html.includes('Loading your cockpit'));
 check('index watchdog 15s', html.includes('__mti6BootWatchdog') && html.includes('15000'));
 check('watchdog recovery reload + clear old copy', html.includes('mti6-boot-reload') && html.includes('mti6-boot-clear'));

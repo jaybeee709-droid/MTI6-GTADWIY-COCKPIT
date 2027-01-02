@@ -7,11 +7,11 @@ t('validator clean no overlap batch1-5',()=>assert.deepEqual(m.inventoryFillBatc
 t('9 lists',()=>assert.equal(rows.length,9));
 t('profiles 1274 known 1828',()=>{assert.equal(byId['b6-connector-profiles'].afterCount,1274);assert.equal(c.knownProviders,1828);assert.equal(c.knownUnprofiled,554)});
 t('sweep 590',()=>assert.equal(byId['b6-provider-sweep'].afterCount,590));
-t('seed remaining 437',()=>assert.equal(byId['b6-seed-remainder'].afterCount,437));
+t('seed remaining 452 (laneD2 recount)',()=>assert.equal(byId['b6-seed-remainder'].afterCount,452));
 t('camera gap 74',()=>assert.equal(byId['b6-camera-gap'].afterCount,74));
 t('towns 19 with Bronx',()=>assert.equal(byId['b6-towns'].afterCount,19));
 t('matrix 110/113 zero 3',()=>{assert.equal(byId['b6-matrix-recount'].afterCount,110);assert.equal(c.hookupsZero,3)});
-t('keys prep 7 probe ready 85',()=>{assert.equal(byId['b6-keys-tap-prep'].afterCount,7);assert.equal(byId['b6-probe-runner'].afterCount,85)});
+t('keys prep 7 probe ready 103 (laneD2 recount)',()=>{assert.equal(byId['b6-keys-tap-prep'].afterCount,7);assert.equal(byId['b6-probe-runner'].afterCount,103)});
 t('tick UNKNOWN null',()=>assert.equal(byId['b6-tick-live-proof'].afterCount,null));
 t('denominators + NO_DATA',()=>assert.ok(rows.every(r=>r.denominator&&r.fallback.endsWith('NO_DATA'))));
 t('thin named hunt',()=>assert.ok(rows.filter(r=>r.state==='THIN').every(r=>r.stillThin.length&&r.huntOwed)));

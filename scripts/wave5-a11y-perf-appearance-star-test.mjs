@@ -218,8 +218,8 @@ check('bundle budget: precache JS/CSS ceiling (shell install weight, measured-on
   budget.includes('precacheJsCssGzipKb') &&
   budget.includes('MTI6_BUDGET_PRECACHE_JS_CSS_GZIP_KB'));
 const vite = read('vite.config.ts');
-check('perf guards stay: world+walletconnect out of precache, no sourcemaps',
-  vite.includes("'**/assets/world-*.js'") &&
+check('perf guards stay: lazy world (boot-only)+walletconnect out of precache, no sourcemaps',
+  (vite.includes('manifestTransforms') && vite.includes('boot.has(e.url)')) /* laneD2: lazy world chunks out of precache, boot-graph only (white-screen fix) */ &&
   vite.includes("'**/walletconnect-provider.js'") &&
   vite.includes('sourcemap: false'));
 

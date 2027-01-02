@@ -49,4 +49,4 @@ const toml = readFileSync(new URL('../netlify.toml', import.meta.url), 'utf8');
 ok(toml.includes('frame-src https://www.youtube-nocookie.com https://player.twitch.tv'), 'CSP frame-src');
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 ok(pkg.dependencies['hls.js'] === '1.5.20', 'hls.js pinned');
-console.log(`live-video ${n}/${n}`);
+console.log(`live-video ${n}/${n} passed`);

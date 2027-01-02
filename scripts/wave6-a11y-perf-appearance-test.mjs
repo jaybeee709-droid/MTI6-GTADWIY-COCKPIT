@@ -280,8 +280,8 @@ check('bundle budget: precache excludes SW itself; largest world chunk + count c
   budget.includes('worldChunkCount') &&
   budget.includes('MTI6_BUDGET_LARGEST_WORLD_CHUNK_GZIP_KB'));
 const vite = read('vite.config.ts');
-check('perf guards stay: world+walletconnect out of precache, no sourcemaps, es2022',
-  vite.includes("'**/assets/world-*.js'") &&
+check('perf guards stay: lazy world (boot-only)+walletconnect out of precache, no sourcemaps, es2022',
+  (vite.includes('manifestTransforms') && vite.includes('boot.has(e.url)')) /* laneD2: lazy world chunks out of precache, boot-graph only (white-screen fix) */ &&
   vite.includes("'**/walletconnect-provider.js'") &&
   vite.includes('sourcemap: false') && vite.includes("target: 'es2022'"));
 

@@ -8,8 +8,8 @@ const mod=await loadBundled('src/connector-profiles-batch11.ts','connector-profi
 const rows=mod.CONNECTOR_PROFILES_BATCH11;
 const counts=mod.connectorProfilesBatch11Counts();
 console.log(JSON.stringify(counts));
-ok(counts.priorProfiles===2465,'prior 2465');
-ok(counts.combinedProfiles===2465+rows.length,'combined 2465+batch11');
+ok(counts.priorProfiles===2480,'prior 2480 (laneD2 recount +15 seed)');
+ok(counts.combinedProfiles===2480+rows.length,'combined 2480+batch11');
 ok(counts.sweep8Names===121,'sweep8 121');
 ok(rows.length+counts.skippedDuplicates===121,'sweep8 reconciles');
 ok(counts.sweepTotal===951,'sweep total 951');

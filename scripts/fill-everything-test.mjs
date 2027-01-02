@@ -26,7 +26,9 @@ check('free-class counts sum to seed; UNKNOWN_TRIAGE never claimed free',
   Object.values(c.byFree).reduce((a, b) => a + b, 0) === c.seedUnique
   && reg.PROVIDER_REGISTRY_SEED.every((p) => p.freeAccess !== 'KEYLESS_VERIFIED'
     || p.source.includes('keyless-420')
-    || p.source.includes('next-d-verified-2026-12-27')));
+    || p.source.includes('next-d-verified-2026-12-27')
+    || p.source.includes('get2-c-verified-2026-12-27')
+    || p.source.includes('get3-c-verified-2026-12-27'))); // laneD2: dated verified batches only
 check('every provider: one-sentence function, method, lane, group',
   reg.PROVIDER_REGISTRY_SEED.every((p) =>
     p.function.endsWith('.') && (p.function.match(/\./g) ?? []).length === 1

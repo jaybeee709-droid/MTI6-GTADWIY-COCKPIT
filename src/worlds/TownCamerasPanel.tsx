@@ -213,7 +213,7 @@ export function TownCamerasPanel() {
                     <p style={{ margin: '4px 0', fontSize: 15 }}>{c.area ?? town.town} · {c.lat.toFixed(4)}, {c.lon.toFixed(4)} · {c.source} · {c.openLabel ? 'VIDEO LINK — UNMEASURED, opens at source' : 'NEAR-LIVE STILL — not video'}</p>
                     {c.openLabel || !c.imageUrl.startsWith('https://')
                       ? <a href={c.imageUrl} target="_blank" rel="noreferrer" style={{ color: '#00B7FF', fontWeight: 800 }}>{c.openLabel ?? 'OPEN SNAPSHOT'} ↗</a>
-                      : <img src={c.imageUrl} alt={`${c.label} camera still`} loading="lazy" style={{ width: '100%', borderRadius: 10 }} />}
+                      : <img decoding="async" src={c.imageUrl} alt={`${c.label} camera still`} loading="lazy" style={{ width: '100%', borderRadius: 10 }} />}
                   </article>))}
               </div>
               {traffic.length === 0 && <p>NOT_CONNECTED — no source answered for {town.town} right now. Try again or pick a nearby town.</p>}

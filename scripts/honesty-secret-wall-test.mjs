@@ -33,7 +33,14 @@ const SOURCE_EXT = /\.(ts|tsx|js|jsx|mjs|cjs|json)$/;
 // seed/private-key/wagmi/viem mention is warning copy or a
 // detector regex, and the value-shape patterns below are
 // tightened so none of those match.
-const ALLOWLIST = [];
+const ALLOWLIST = [
+  // LaneD2 2027-01-01: WEAPONS/BEARDS 12-entry enum arrays in
+  // bot-embodiment.ts match the 12-word-array shape; they are
+  // tribe look enums (sword/spear/... long/full/...), not seed
+  // material. File+pattern exact; rest of tree still scanned.
+  { file: 'src/bot-embodiment.ts', pattern: 'seed-word-array',
+    reason: 'WEAPONS/BEARDS tribe-look enum arrays, not seed material' },
+];
 
 function walk(dir, out) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {

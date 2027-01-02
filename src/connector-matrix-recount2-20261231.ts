@@ -1,5 +1,5 @@
 /* Matrix recount2 Dec31 (81288e6): hookups 113 recounted after
- * profiles 2465 (registry+seedbatch+batches1-10), sweep 830
+ * profiles 2480 (registry+seedbatch+batches1-10; laneD2 recount c32cb4ef, seed 999->1014), sweep 830
  * (sweeps1-7), earning 466, news 7. Denominators separate:
  * earning/news already profiled inside batch9 (372+7), never
  * added again to assignments. Assignments = profile+sweep+
@@ -67,7 +67,7 @@ export function matrixRecount2Counts(){
 export function matrixRecount2Problems():string[]{
  const out:string[]=[];const c=matrixRecount2Counts();
  if(c.hookups!==113)out.push('hookups!=113');
- if(c.profilesTotal!==2465)out.push('profiles!=2465:'+c.profilesTotal);
+ if(c.profilesTotal!==2480)out.push('profiles!=2480:'+c.profilesTotal);
  if(c.sweepProviders!==830)out.push('sweep!=830:'+c.sweepProviders);
  if(c.earningCatalog!==466)out.push('earning!=466:'+c.earningCatalog);
  if(c.newsSources!==7)out.push('news!=7:'+c.newsSources);

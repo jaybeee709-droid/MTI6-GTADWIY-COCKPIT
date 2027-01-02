@@ -66,7 +66,7 @@ export function AppTopBar({ app }: { app: AppState }) {
             {/* MTI6 writing lives in the CENTRE of the globe
                 mark itself (Daniel 2026-12-13) — no separate
                 top-left wordmark beside it. */}
-            <img src="./logo-512.webp" alt="" width={48} height={48} className="h-11 w-11 shrink-0 rounded-full md:h-12 md:w-12" draggable={false} />
+            <img decoding="async" src="./logo-512.webp" alt="" width={48} height={48} className="h-11 w-11 shrink-0 rounded-full md:h-12 md:w-12" draggable={false} />
           </button>
 
           {/* 1b — world clock + weather (owner spec 2026-11-24):

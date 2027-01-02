@@ -76,5 +76,5 @@ for (const src of [inv, ind, set, panel]) {
 }
 ok(inv.includes('canExecute: false') || inv.includes('canExecute:false'), 'execution gated inventory');
 ok(set.includes("execution: 'DISABLED'") || set.includes('DISABLED'), 'execution disabled settings');
-console.log(`trading-risk-integration ${pass}/${pass + fail}`);
+console.log(`trading-risk-integration ${pass}/${pass + fail} passed`);
 process.exit(fail ? 1 : 0);

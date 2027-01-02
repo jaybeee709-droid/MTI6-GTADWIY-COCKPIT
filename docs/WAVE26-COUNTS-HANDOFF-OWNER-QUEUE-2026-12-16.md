@@ -1,5 +1,10 @@
 # Wave 26 — Counts re-derive, handoff, owner queue (2026-12-16)
 
+> **2027-01-01 laneD2 recount (c32cb4ef):** Web screens **28**; mobile
+> **25 sections** (4 tab + 21 stack), parity **25/28**, gaps stocks,
+> markets, cameras; device proof UNMEASURED here. Wave26 values above
+> are history where they differ.
+
 Base: `a237276` (Waves 10–13 integration, sweep 289). This wave
 adds documentation and one derivation test only. It changes no
 screen, route, registry, provider, or execution state.

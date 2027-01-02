@@ -30,7 +30,7 @@ for (let n = 1; n <= 3; n++) {
 }
 check('registry 91/82 derived', reg === 91 && wired === 82);
 const worlds = read('src/app-types.tsx').split('export const WORLDS')[1].split('export const MENU_WORLD_IDS')[0];
-check('screens 25 derived', [...worlds.matchAll(/\{ id: '([a-z-]+)', label:/g)].length === 25);
+check('screens 28 derived (laneD2 recount c32cb4ef)', [...worlds.matchAll(/\{ id: '([a-z-]+)', label:/g)].length === 28);
 // CCC seed rows derived (R({ id: in seed block) — docs drift guard
 const ccc = read('src/connection-control-center.ts');
 const seed = ccc.split('CONNECTION_SEED: ConnectionRow[] = [')[1].split('\n];')[0];

@@ -4,7 +4,7 @@
  * with official-docs evidence; Get-C self-hosted import
  * then moves seed 794 -> 837, +7 get-B census rows, +52 get2-C, +8 get2-B, +56 get3-C = 966 integrated, shortfall 1134, sums to 2100. No key values anywhere.
  * Execution DISABLED. */
-/* Sweep triage 2026-12-29 recount: seed 999 (966 + 27 Dec28-29 catalog rows, all COMPLEMENT; UNKNOWN_TRIAGE 223 -> 248, SELF_HOSTED_FREE 284 and FALLBACK 279 unchanged), shortfall 1101, projection 1010/1090. Recounted via providerRegistryCounts() at 676d4b0. */
+/* Sweep triage 2026-12-29 recount: seed 999 (966 + 27 Dec28-29 catalog rows, all COMPLEMENT; UNKNOWN_TRIAGE 223 -> 248, SELF_HOSTED_FREE 284 and FALLBACK 279 unchanged), shortfall 1101, projection 1010/1090. Recounted via providerRegistryCounts() at 676d4b0. LaneD2 recount 2027-01-01 at c32cb4ef: seed 1014 (+15 COMPLEMENT, UNKNOWN_TRIAGE 268, KEYLESS_VERIFIED 89 (2 verified rows un-shadowed from census placeholders)), shortfall 1086, projection 1025/1075. */
 import { buildSync } from 'esbuild';
 let pass = 0, fail = 0;
 const check = (n, ok, d = '') => { console.log(`${ok ? 'PASS' : 'FAIL'} ${n}${ok || !d ? '' : ` — ${d}`}`); ok ? pass++ : fail++; };
@@ -89,15 +89,15 @@ check('24 verified additions: 23 KEYLESS_VERIFIED + 1 free-registration',
   && adds.filter((a) => a[3] === 'KEYLESS_VERIFIED').length === 23
   && adds.filter((a) => a[3] === 'FREE_REGISTRATION_CANDIDATE').length === 1
   && adds.every((a) => /^https:\/\//.test(a[8])));
-check('seed 794 + 43 get-C + 7 get-B + 52 get2-C + 8 get2-B + 56 get3-C + 27 Dec28-29 catalog = 999, shortfall 1101, sums to 2100',
-  c.seedUnique === 999 && c.shortfall === 1101
+check('seed 794 + 43 get-C + 7 get-B + 52 get2-C + 8 get2-B + 56 get3-C + 27 Dec28-29 catalog = 1014, shortfall 1086, sums to 2100',
+  c.seedUnique === 1014 && c.shortfall === 1086
   && c.seedUnique + c.shortfall === c.target && c.target === 2100,
   JSON.stringify({ seed: c.seedUnique, shortfall: c.shortfall }));
-check('breakdowns sum: relations 279+720, free classes, UNKNOWN 254 (202 + 7 get-B + Openverse dedupe)',
-  c.byRelation.FALLBACK === 279 && c.byRelation.COMPLEMENT === 720
-  && Object.values(c.byFree).reduce((a, b) => a + b, 0) === 999
-  && c.byFree.KEYLESS_VERIFIED === 88
-  && c.byFree.UNKNOWN_TRIAGE === 254);
+check('breakdowns sum: relations 279+735, free classes, UNKNOWN 268 (202 + 7 get-B + Openverse dedupe)',
+  c.byRelation.FALLBACK === 279 && c.byRelation.COMPLEMENT === 735
+  && Object.values(c.byFree).reduce((a, b) => a + b, 0) === 1014
+  && c.byFree.KEYLESS_VERIFIED === 89
+  && c.byFree.UNKNOWN_TRIAGE === 268);
 check('additions deduped in seed with evidence source, validator clean',
   adds.every((a) => m.PROVIDER_REGISTRY_SEED.some((p) =>
     (p.name === a[0] || p.name.startsWith(`${a[0]} (`))
@@ -106,5 +106,5 @@ check('additions deduped in seed with evidence source, validator clean',
   && m.providerRegistryProblems().length === 0
   && m.providerRegistryCanExecute() === false);
 
-console.log(`keys-queue-next-d: ${pass} pass, ${fail} fail; queue=19 cards=10 noCard=9 presence=81/92 seed=999 shortfall=1101 additions=24`);
+console.log(`keys-queue-next-d: ${pass} pass, ${fail} fail; queue=19 cards=10 noCard=9 presence=81/92 seed=1014 shortfall=1086 additions=24`);
 process.exit(fail ? 1 : 0);

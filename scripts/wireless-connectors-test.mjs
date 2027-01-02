@@ -58,4 +58,4 @@ ok(panel.includes('Write stays DISABLED') || panel.includes('write stays DISABLE
 const hooks = readFileSync(new URL('../src/components/settings/FunctionHooksPanel.tsx', import.meta.url), 'utf8');
 ok(hooks.includes('<WirelessConnectorsPanel />'), 'mounted in Function Hooks');
 
-console.log(`wireless-connectors ${n}/${n}`);
+console.log(`wireless-connectors ${n}/${n} passed`);

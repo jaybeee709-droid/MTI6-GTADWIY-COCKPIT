@@ -34,11 +34,11 @@ check('stale 830 = sweeps1-7 subtotal only',
  * one); gap-audit 794 pin still present and stale. */
 const discovered = readdirSync('scripts').filter((f) => /-tests?\.mjs$/.test(f)
   && f !== 'run-all-tests.mjs').length;
-check(`suites discovered ${discovered} >= 938 at base (drifts as lanes land)`,
+check(`suites discovered ${discovered} >= 941 at base (drifts as lanes land)`,
   discovered >= m.SUITE_SWEEP.discoveredAtBase);
-check('gap-audit pin re-pinned 938 = discovered',
+check('gap-audit pin re-pinned 941 = discovered',
   readFileSync(m.SUITE_SWEEP.stalePinIn.split(' ')[0], 'utf8')
-    .includes('sweepSuitesDiscovered !== 938') && discovered === 938);
+    .includes('sweepSuitesDiscovered !== 941') && discovered === 941);
 
 /* Bundle: ceilings match bundle-budget.mjs, config shape as audited. */
 const budget = readFileSync('scripts/bundle-budget.mjs', 'utf8');

@@ -5,7 +5,7 @@
  * lines from vendored Natural Earth (countries + US states),
  * electric blue; satellite picture is dated, movement layers
  * are labelled LIVE / NEAR-LIVE / NO_DATA in their panels. */
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { getWorldGeo } from '../world-data';
 import { MapQualitySelector } from './MapQualitySelector';
 
@@ -41,6 +41,12 @@ const LandmaskSvg: React.FC<{ className?: string }> = ({ className }) => {
 
 export const RoamMiniMap: React.FC<{ placeLabel: string }> = ({ placeLabel }) => {
   const [big, setBig] = useState(false);
+  useEffect(() => { // laneD2 a11y: aria-modal big map closes on Escape
+    if (!big) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setBig(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [big]);
   const openOneMap = (detail: 'selector' | 'gps') => {
     setBig(false);
     window.dispatchEvent(new CustomEvent('mti6:open-onemap', { detail }));

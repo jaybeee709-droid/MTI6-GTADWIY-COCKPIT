@@ -35,7 +35,7 @@ export const Mti6LogoWater: React.FC<{ size?: number; animated?: boolean }> = ({
   return (
     <span className="mlw" style={{ width: size, maxWidth: '86vw' }} role="img" aria-label="MTI6 logo">
       {flow && <><i className="halo" /><i className="cur" /><i className="cur2" /></>}
-      <img src="./logo-768.webp" srcSet="./logo-512.webp 512w, ./logo-768.webp 768w"
+      <img decoding="async" src="./logo-768.webp" srcSet="./logo-512.webp 512w, ./logo-768.webp 768w"
         sizes={`${size}px`} width={size} height={size} alt="" draggable={false} />
     </span>
   );

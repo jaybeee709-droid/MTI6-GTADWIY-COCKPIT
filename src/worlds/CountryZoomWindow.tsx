@@ -162,6 +162,11 @@ const P: React.CSSProperties = { fontSize: 17, lineHeight: 1.5, margin: '6px 0' 
 export default function CountryZoomWindow({ country, onClose }: { country: CountryCurrency; onClose: () => void }) {
   const [d, setD] = useState<Data>(EMPTY);
   const [loading, setLoading] = useState(true);
+  useEffect(() => { // laneD2 a11y: aria-modal dialog closes on Escape
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
   useEffect(() => {
     let live = true; setLoading(true); setD(EMPTY);
     load(country).then((v) => { if (live) { setD(v); setLoading(false); } });

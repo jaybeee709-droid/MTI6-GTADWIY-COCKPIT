@@ -53,13 +53,13 @@ const sections = [...sectionsSrc.matchAll(/id: '([a-z-]+)',\s*\n\s*title: '[^']+
   .map(m => ({ id: m[1], kind: m[2] }));
 const tabs = sections.filter(s => s.kind === 'tab').length;
 const dedicated = worldIds.filter(id => sections.some(s => s.id === (ALIAS[id] ?? id)));
-check('derived screens 25, mobile 25 sections (4+21), parity 25/25',
-  worldIds.length === 25 && sections.length === 25 && tabs === 4 &&
+check('derived screens 28, mobile 25 sections (4+21), parity 25/28 (laneD2 recount c32cb4ef)',
+  worldIds.length === 28 && sections.length === 25 && tabs === 4 &&
   dedicated.length === 25,
   `screens=${worldIds.length} sections=${sections.length} tabs=${tabs} parity=${dedicated.length}/${worldIds.length}`);
 check('doc carries screens/mobile derived set + device UNMEASURED',
-  doc.includes('Web screens **25**') && doc.includes('**25 sections**') &&
-  doc.includes('**25/25**') && doc.includes('UNMEASURED here'));
+  doc.includes('Web screens **28**') && doc.includes('**25 sections**') &&
+  doc.includes('**25/28**') && doc.includes('UNMEASURED here'));
 
 // DEX58: partition source + doc line form, never collapsed.
 const immersive = read('src/dex58-immersive.ts');

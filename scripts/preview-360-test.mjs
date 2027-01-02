@@ -115,6 +115,7 @@ for (const file of srcFiles) {
     // landmark-windows.ts width literals are desktop clamp bounds/defaults;
     // rendered width is viewport-capped (named check above) — not a CSS box.
     if (rel === 'src/landmark-windows.ts') continue;
+    if (rel === 'src/keyless-satellite-sectors.ts') continue; // width:512 = WMS image request size, not a CSS box (laneD2)
     if (contained(text, m.index)) continue;
     violations.push(`${rel}:${lineOf(m.index)} ${m[0]}`);
   }

@@ -11,5 +11,5 @@ ok(panel.includes('aria-pressed') && panel.includes('min-h-[56px]'), 'big toggle
 ok(panel.includes('trading LOCKED'), 'gate labelled');
 ok(!/fetch\(|WebSocket/.test(panel), 'no network');
 ok(settings.includes('TradingProSettingsPanel'), 'wired in settings');
-console.log(`trading-pro-integration ${pass}/${pass + fail}`);
+console.log(`trading-pro-integration ${pass}/${pass + fail} passed`);
 process.exit(fail ? 1 : 0);

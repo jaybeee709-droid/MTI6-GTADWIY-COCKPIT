@@ -35,7 +35,7 @@ export const SWEEP_STALE_PIN_830 = {
  * run-all-tests header rule. Never pin an exact suite count in a
  * lane file; recount at integration. */
 export const SUITE_SWEEP = {
-  discoveredAtBase: 938, stalePin: 938,
+  discoveredAtBase: 941, stalePin: 941,
   stalePinIn: 'src/gap-audit-completion.ts (sweepSuitesDiscovered)',
 } as const;
 

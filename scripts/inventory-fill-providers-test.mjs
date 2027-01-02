@@ -1,5 +1,5 @@
 /* Bot21/30 inventory fill providers (2026-12-30): fixture-only,
- * no network. Pins seed 999/2100 shortfall 1101, 42 keyless
+ * no network. Pins seed 1014/2100 shortfall 1086 (laneD2 recount c32cb4ef), 42 keyless
  * candidates deduped vs seed, hunt quotas summing to shortfall,
  * tap/gap faded, seed-ready rows, execution off. */
 import { buildSync } from 'esbuild';
@@ -17,19 +17,19 @@ const reg = await load('src/provider-registry-2100.ts');
 check('validator clean', m.inventoryFillProblems().length === 0,
   m.inventoryFillProblems().join('; '));
 const c = m.inventoryFillCounts();
-check('seed 999 + shortfall 1101 = target 2100, 5 import lanes',
-  c.seedUnique === 999 && c.shortfall === 1101 && c.target === 2100
+check('seed 1014 + shortfall 1086 = target 2100, 5 import lanes',
+  c.seedUnique === 1014 && c.shortfall === 1086 && c.target === 2100
   && c.importLanes === 5, JSON.stringify(c));
-check('42 candidates, projected 1041, remaining 1059',
-  c.candidates === 42 && c.projectedIfAllCandidatesPass === 1041
-  && c.remainingAfterCandidates === 1059);
+check('42 candidates, projected 1056, remaining 1044',
+  c.candidates === 42 && c.projectedIfAllCandidatesPass === 1056
+  && c.remainingAfterCandidates === 1044);
 check('canExecute false everywhere', c.canExecute === false
   && m.INVENTORY_FILL_CAN_EXECUTE === false
   && m.INVENTORY_FILL_CANDIDATES.every((x) => x.canExecute === false));
 
 const seedIds = new Set(reg.PROVIDER_REGISTRY_SEED.map((p) => p.id));
-check('seed itself 999 unique ids', seedIds.size === 999
-  && reg.PROVIDER_REGISTRY_SEED.length === 999);
+check('seed itself 1014 unique ids', seedIds.size === 1014
+  && reg.PROVIDER_REGISTRY_SEED.length === 1014);
 check('every candidate deduped vs seed (normalized id absent)',
   m.INVENTORY_FILL_CANDIDATES.every((x) => !seedIds.has(x.id)
     && x.id === m.inventoryFillNorm(x.name)));
@@ -58,12 +58,12 @@ check('relations only FALLBACK/COMPLEMENT, groups named',
     ['FALLBACK', 'COMPLEMENT'].includes(x.relation) && x.fallbackGroup
     && x.lane && x.connectionMethod));
 
-check('hunt plan 10 lanes, quotas sum to shortfall 1101',
-  c.huntLanes === 10 && c.quotaTotal === 1101
+check('hunt plan 10 lanes, quotas sum to shortfall 1086',
+  c.huntLanes === 10 && c.quotaTotal === 1086
   && m.INVENTORY_FILL_HUNT_PLAN.reduce((s, l) => s + l.quota, 0) === c.shortfall);
 check('hunt quotas pinned per lane',
   m.INVENTORY_FILL_HUNT_PLAN.map((l) => l.quota).join(',')
-    === '260,180,140,150,120,90,45,40,40,36');
+    === '245,180,140,150,120,90,45,40,40,36');
 check('every hunt lane keyless filter + dedupe key + batch + evidence + stop rule',
   m.INVENTORY_FILL_HUNT_PLAN.every((l) => l.keylessFilter && l.dedupeKey
     && l.batch && l.evidenceFields && /429/.test(l.stopRule)

@@ -351,7 +351,7 @@ export const StarPcConsoleSection: FC = () => {
               </div>
             </div>
 
-            <div className="mt-3 max-h-[540px] overflow-auto px-4 sm:px-5">
+            <div className="mt-3 max-h-[540px] overflow-x-auto overflow-y-auto px-4 sm:px-5">
               <table className="w-full min-w-[680px] border-collapse text-left text-sm">
                 <thead>
                   <tr className="border-b border-white/20 text-white/60">

@@ -177,7 +177,7 @@ export function DroneFloorPanel() {
         }}
       >
         {tiles.map((t) => (
-          <img key={t.key} src={t.url} alt="" draggable={false} onError={() => setTileFail((v) => v + 1)}
+          <img decoding="async" key={t.key} src={t.url} alt="" draggable={false} onError={() => setTileFail((v) => v + 1)}
             style={{
               position: 'absolute', width: 256, height: 256,
               left: `calc(50% + ${t.dx * 256 - 128}px)`,

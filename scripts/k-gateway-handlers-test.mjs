@@ -76,7 +76,7 @@ check('unesco/who urls (OData filter encoded)',
     .startsWith('https://api.uis.unesco.org/api/public/data/indicators?')
   && url('who.indicator', { indicator: 'WHOSIS_000001', country: 'USA' })
     === 'https://ghoapi.azureedge.net/api/WHOSIS_000001'
-      + '?$filter=SpatialDimension%20eq%20\'USA\'');
+      + '?$filter=SpatialDim%20eq%20\'USA\'');
 check('cdc fail-closed: no allowlist = denied, allowlisted = url',
   M.buildKRequest('cdc.dataset', { dataset: 'abcd-1234' }).error
     === 'NOT_ALLOWLISTED'

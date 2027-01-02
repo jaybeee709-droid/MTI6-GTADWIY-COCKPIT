@@ -1,5 +1,9 @@
 # Mobile parity matrix (derived from code)
 
+> **2027-01-01 laneD2 recount (c32cb4ef):** Dedicated parity: **25/28**
+> web worlds · gap: **3** (stocks, markets, cameras) · component files: **66**.
+> Wave6 25/25 values above are history where they differ.
+
 Regenerate: `node scripts/mobile-parity-matrix.mjs > docs/MOBILE-PARITY-MATRIX-2026-12-15.md`
 Guard: `node scripts/mobile-parity-matrix.mjs --check`
 

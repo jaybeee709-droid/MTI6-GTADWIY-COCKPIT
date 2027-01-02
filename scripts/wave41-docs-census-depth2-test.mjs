@@ -36,9 +36,9 @@ check('living banner sweep derived or within pending-lane window, floor at base'
   && ['DERIVED_MATCH', 'PENDING_INTEGRATION'].includes(
     m.classifyCountClaim({ claimed: bannerSweep, derived: suites.length, pendingLaneSuites: 5 }).state),
   `banner=${bannerSweep} derived=${suites.length}`);
-check('structural invariants in banner: 84+7, 91/82, 25/25, DEX58 partition, no collapsed live claim',
+check('structural invariants in banner: 84+7, 91/82, 25/28, DEX58 partition, no collapsed live claim',
   banner.includes('84 keyless + 7 keyed') && banner.includes('91 entries / 82 wired')
-  && banner.includes('parity 25/25') && banner.includes('53 live-leg + 2 structured + 3 gated/no-feed shell + 0 no-live-leg = 58')
+  && banner.includes('parity 25/28') && banner.includes('53 live-leg + 2 structured + 3 gated/no-feed shell + 0 no-live-leg = 58')
   && !banner.includes('58/58 live') && !banner.includes('56/58'));
 
 const walk = (dir, exts) => {

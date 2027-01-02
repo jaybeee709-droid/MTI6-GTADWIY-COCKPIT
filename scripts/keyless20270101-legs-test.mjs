@@ -43,4 +43,91 @@ await t('sofia binary entity count no positions', async () => {
   const r = await unwrap(await handleKeyless20270101Leg('sofia.gtfs', {}, f));
   assert.equal(r.body.data.rows[0].entityCount, 2); assert.equal(r.body.data.rows[0].positionsDecoded, false);
 });
+/* Lane J 2027-01-01 Lane A shape-gap fixtures (zero network;
+ * dated upstream recheck owed, no LIVE claim). */
+const capRes = (data, seen) => async (url) => { seen.url = String(url);
+  return { ok: true, status: 200, text: async () => JSON.stringify(data) }; };
+await t('who SpatialDim filter (not SpatialDimension), OData value[] rows', async () => {
+  const seen = {};
+  const r = await unwrap(await handleKeyless20270101Leg('who.indicator',
+    { indicator: 'WHOSIS_000001', country: 'USA' },
+    capRes({ value: [{ SpatialDim: 'USA', TimeDim: 2021, NumericValue: null },
+      { SpatialDim: 'USA', TimeDim: 2020, NumericValue: 0 }] }, seen)));
+  assert.ok(seen.url.includes("$filter=SpatialDim%20eq%20'USA'"), seen.url);
+  assert.ok(!seen.url.includes('SpatialDimension'), seen.url);
+  assert.equal(r.body.data.count, 2);
+  assert.equal(r.body.data.rows[0].NumericValue, null);
+  assert.equal(r.body.data.rows[1].NumericValue, 0);
+  assert.ok(/dated recheck owed/.test(r.body.data.probeStatus));
+});
+await t('unesco records[] rows (Lane A: was 1 empty row)', async () => {
+  const r = await unwrap(await handleKeyless20270101Leg('unesco.indicator',
+    { indicator: 'CR.1', geoUnit: 'USA' },
+    jsonRes({ hints: [], records: [{ indicatorId: 'CR.1', geoUnit: 'USA', year: 2022, value: null },
+      { indicatorId: 'CR.1', geoUnit: 'USA', year: 2021, value: 0 }], indicatorMetadata: [] })));
+  assert.equal(r.body.data.count, 2);
+  assert.equal(r.body.data.rows[0].value, null);
+  assert.equal(r.body.data.rows[1].value, 0);
+  assert.equal(r.body.data.rows[0].geoUnit, 'USA');
+});
+await t('wikivoyage query.search[] rows (was {batchcomplete} only)', async () => {
+  const r = await unwrap(await handleKeyless20270101Leg('wikivoyage.search',
+    { query: 'Bronx', limit: 5 },
+    jsonRes({ batchcomplete: '', continue: { sroffset: 5 },
+      query: { searchinfo: { totalhits: 2 }, search: [
+        { ns: 0, title: 'Bronx', pageid: 123, snippet: null },
+        { ns: 0, title: 'South Bronx', pageid: 124, snippet: 'x' }] } })));
+  assert.equal(r.body.data.count, 2);
+  assert.equal(r.body.data.rows[0].title, 'Bronx');
+  assert.equal(r.body.data.rows[0].snippet, null);
+  assert.ok(!('batchcomplete' in r.body.data.rows[0]));
+  const empty = await unwrap(await handleKeyless20270101Leg('wikivoyage.search',
+    { query: 'zzzz', limit: 5 }, jsonRes({ batchcomplete: '', query: { search: [] } })));
+  assert.equal(empty.body.data.state, 'NO_DATA'); assert.equal(empty.body.data.count, 0);
+  const badShape = await handleKeyless20270101Leg('wikivoyage.search',
+    { query: 'Bronx', limit: 5 }, jsonRes({ batchcomplete: '' }));
+  assert.equal(badShape.status, 502);
+});
+await t('panoramax nested properties/geometry flattened, licence kept', async () => {
+  const r = await unwrap(await handleKeyless20270101Leg('panoramax.search',
+    { bbox: '2.35,48.85,2.36,48.86', limit: 5 },
+    jsonRes({ features: [{ id: 'pic1', type: 'Feature', collection: 'col1', stac_version: '1.0.0',
+      geometry: { type: 'Point', coordinates: [2.3522, 48.8566] },
+      properties: { datetime: '2026-01-01T00:00:00Z', license: 'CC-BY-SA-4.0', 'geovisio:producer': null },
+      assets: { hd: { href: 'https://example.invalid/hd.jpg' } },
+      links: [{ rel: 'self', href: 'https://example.invalid/' }] }], links: [] })));
+  const row = r.body.data.rows[0];
+  assert.equal(r.body.data.count, 1);
+  assert.equal(row.id, 'pic1');
+  assert.equal(row['properties.license'], 'CC-BY-SA-4.0');
+  assert.equal(row['properties.datetime'], '2026-01-01T00:00:00Z');
+  assert.equal(row['properties.geovisio:producer'], null);
+  assert.equal(row['geometry.coordinates.0'], 2.3522);
+  assert.equal(row['geometry.coordinates.1'], 48.8566);
+  assert.ok(Object.keys(row).length <= 56);
+});
+await t('geckoterminal nested attributes/relationships flattened, bounded', async () => {
+  const attrs = { name: 'WETH / USDC', address: '0xabc', base_token_price_usd: '3000.5',
+    reserve_in_usd: '123456.7', fdv_usd: null, market_cap_usd: '0',
+    price_change_percentage: { h1: '0.1', h24: '-2.5' },
+    volume_usd: { h24: '999.9' }, transactions: { h24: { buys: 10, sells: 0 } } };
+  for (let i = 0; i < 40; i++) attrs['junk' + i] = 'x'.repeat(400);
+  const r = await unwrap(await handleKeyless20270101Leg('geckoterminal.trending',
+    { network: 'base' },
+    jsonRes({ data: [{ id: 'base_0xabc', type: 'pool', attributes: attrs,
+      relationships: { base_token: { data: { id: 'base_0xdef', type: 'token' } },
+        dex: { data: { id: 'uniswap-v3-base', type: 'dex' } } } }] })));
+  const row = r.body.data.rows[0];
+  assert.equal(row.id, 'base_0xabc');
+  assert.equal(row['attributes.name'], 'WETH / USDC');
+  assert.equal(row['attributes.reserve_in_usd'], '123456.7');
+  assert.equal(row['attributes.fdv_usd'], null);
+  assert.equal(row['attributes.market_cap_usd'], '0');
+  assert.equal(row['attributes.price_change_percentage.h24'], '-2.5');
+  assert.equal(row['attributes.volume_usd.h24'], '999.9');
+  assert.equal(row['attributes.transactions.h24.sells'], 0);
+  assert.equal(row['relationships.base_token.data.id'], 'base_0xdef');
+  assert.ok(Object.keys(row).length <= 56, String(Object.keys(row).length));
+  assert.ok(Object.values(row).every((v) => typeof v !== 'string' || v.length <= 300));
+});
 console.log(`keyless20270101-legs: ${pass} pass, 0 fail`);

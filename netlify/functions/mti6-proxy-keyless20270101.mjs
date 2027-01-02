@@ -27,17 +27,46 @@ function scalarRow(x){const o={};if(!isPlainObject(x))return o;
     else if(typeof v==="number"&&Number.isFinite(v))o[k]=v;
     else if(typeof v==="boolean"||v===null)o[k]=v;}
   return o;}
-function rowsOf(data,max=50){
+/* Lane J 2027-01-01: panoramax/geckoterminal nest the useful
+ * fields (properties/attributes) one+ levels down; scalarRow
+ * dropped them (Lane A probe: id/type only). Flatten nested
+ * plain objects to dotted keys, bounded: <=56 keys/row, depth
+ * <=3, strings sliced, absent stays absent, null preserved.
+ * Preferred nests first so licence/name/reserve survive the cap
+ * ahead of assets/links bulk. Fixture-verified only; dated
+ * upstream recheck owed, never LIVE. */
+function nestedScalarRow(x){
+  const o={};if(!isPlainObject(x))return o;
+  const put=(k,v)=>{if(Object.keys(o).length>=56)return;
+    if(typeof v==="string")o[k]=v.slice(0,300);
+    else if(typeof v==="number"&&Number.isFinite(v))o[k]=v;
+    else if(typeof v==="boolean"||v===null)o[k]=v;};
+  const walk=(prefix,obj,depth)=>{
+    for(const[k,v]of Object.entries(obj).slice(0,24)){
+      if(Object.keys(o).length>=56)return;
+      const key=prefix?`${prefix}.${k}`:k;
+      if(isPlainObject(v)){if(depth<3)walk(key,v,depth+1);}
+      else if(Array.isArray(v)){if(v.length<=4&&v.every(e=>typeof e==="number"&&Number.isFinite(e)))
+        v.forEach((e,i)=>put(`${key}.${i}`,e));}
+      else put(key,v);}};
+  for(const[k,v]of Object.entries(x).slice(0,24))if(!isPlainObject(v)&&!Array.isArray(v))put(k,v);
+  const pref=["properties","attributes","geometry","relationships"];
+  for(const k of [...pref,...Object.keys(x).filter(k=>!pref.includes(k))]){
+    if(isPlainObject(x[k]))walk(k,x[k],1);
+    else if(Array.isArray(x[k])&&x[k].length<=4&&x[k].every(e=>typeof e==="number"&&Number.isFinite(e)))
+      x[k].forEach((e,i)=>put(`${k}.${i}`,e));}
+  return o;}
+function rowsOf(data,max=50,rowFn=scalarRow){
   let a=null;
   if(Array.isArray(data)&&Array.isArray(data[1]))a=data[1];
   else if(Array.isArray(data))a=data;
   else if(isPlainObject(data)){
-    for(const k of ["results","data","items","articles","features","pairs","collections","links","rows"])
+    for(const k of ["results","data","items","articles","features","pairs","collections","links","rows","records","value"])
       if(Array.isArray(data[k])){a=data[k];break;}
     if(!a&&Array.isArray(data[1]))a=data[1];
   }
   if(!a)return null;
-  return a.slice(0,max).map(x=>isPlainObject(x)?scalarRow(x):{value:typeof x==="string"?x.slice(0,300):x});
+  return a.slice(0,max).map(x=>isPlainObject(x)?rowFn(x):{value:typeof x==="string"?x.slice(0,300):x});
 }
 async function call(source,url,fetchImpl,{text=false,binary=false,method="GET",body=null,headers={}}={}){
   const f=fetchImpl||fetch;let res;
@@ -59,15 +88,15 @@ async function call(source,url,fetchImpl,{text=false,binary=false,method="GET",b
 }
 const META={
  "worldbank.indicator":{p:"World Bank Open Data",lic:"CC BY 4.0 most indicators, per-indicator terms",fr:"ANNUAL_SERIES_LAG_NOT_LIVE"},
- "unesco.indicator":{p:"UNESCO UIS",lic:"UIS terms, attribution",fr:"PERIODIC_STATS_NOT_LIVE"},
- "who.indicator":{p:"WHO GHO",lic:"WHO data terms, attribution; never medical advice",fr:"ESTIMATES_WITH_UNCERTAINTY_NOT_LIVE"},
+ "unesco.indicator":{p:"UNESCO UIS",lic:"UIS terms, attribution",fr:"PERIODIC_STATS_NOT_LIVE",probe:"UPSTREAM_OK_HANDLER_SHAPE_GAP_2027-01-01 records[]; fix fixture-only, dated recheck owed, never LIVE"},
+ "who.indicator":{p:"WHO GHO",lic:"WHO data terms, attribution; never medical advice",fr:"ESTIMATES_WITH_UNCERTAINTY_NOT_LIVE",probe:"FAIL_400_DIRECT_2027-01-01 SpatialDimension; SpatialDim fix fixture-only, dated recheck owed, never LIVE"},
  "cdc.dataset":{p:"CDC Socrata",lic:"Per-dataset terms per allowlist entry",fr:"PER_DATASET_CADENCE_NOT_LIVE"},
  "gdelt.articles":{p:"GDELT",lic:"GDELT terms; article rights with publishers, link-out",fr:"MACHINE_INDEXED_MENTIONS_NOT_VERIFIED"},
  "panoramax.search":{p:"Panoramax",lic:"Per-picture licence as reported, null=UNKNOWN",fr:"CROWDSOURCED_IMAGERY_PATCHY_NOT_LIVE"},
  "overture.catalog":{p:"Overture Maps",lic:"Per-theme ODbL/CDLA, catalog names it; discovery only",fr:"CATALOG_RELEASE_NOT_LIVE"},
  "copernicus.stac":{p:"Copernicus Data Space",lic:"Copernicus free/open, ESA/EU attribution; metadata only",fr:"SCENE_METADATA_NOT_LIVE_VIEW"},
  "digitraffic.trains":{p:"Digitraffic/Fintraffic",lic:"CC BY 4.0",fr:"CONFIGURED_UNTESTED_UPSTREAM_TIMESTAMPS_NEVER_LIVE"},
- "wikivoyage.search":{p:"Wikivoyage",lic:"CC BY-SA 3.0 share-alike",fr:"COMMUNITY_GUIDE_MAY_BE_STALE"},
+ "wikivoyage.search":{p:"Wikivoyage",lic:"CC BY-SA 3.0 share-alike",fr:"COMMUNITY_GUIDE_MAY_BE_STALE",probe:"UPSTREAM_OK_HANDLER_SHAPE_GAP_2027-01-01 query.search[]; fix fixture-only, dated recheck owed, never LIVE"},
  "celestrak.group":{p:"CelesTrak/NORAD",lic:"Free with attribution; do not hammer",fr:"EPOCH_ELEMENTS_NOT_LIVE_POSITION"},
  "dexscreener.search":{p:"DexScreener",lic:"API terms, QUOTE_ONLY observation; thin/manipulable pools",fr:"QUOTE_OBSERVATION_RETRIEVAL_TIME"},
  "geckoterminal.trending":{p:"GeckoTerminal",lic:"Terms, QUOTE_ONLY; trending is not quality/safety",fr:"QUOTE_OBSERVATION_RETRIEVAL_TIME"},
@@ -159,7 +188,7 @@ export async function handleKeyless20270101Leg(action,payload={},fetchImpl,deps=
      const i=str(p.indicator,80),g=str(p.geoUnit,20);return i&&g&&`https://api.uis.unesco.org/api/public/data/indicators?indicator=${encodeURIComponent(i)}&geoUnit=${encodeURIComponent(g)}`;}},
    "who.indicator":{keys:["indicator","country"],url:p=>{
      if(!/^[A-Za-z0-9_]{3,60}$/.test(p.indicator||"")||!/^[A-Z]{3}$/.test(p.country||""))return null;
-     return `https://ghoapi.azureedge.net/api/${p.indicator}?$filter=${encodeURIComponent(`SpatialDimension eq '${p.country}'`)}`;}},
+     return `https://ghoapi.azureedge.net/api/${p.indicator}?$filter=${encodeURIComponent(`SpatialDim eq '${p.country}'`)}`;}},
    "gdelt.articles":{keys:["query","limit"],url:p=>{const q=str(p.query,200),n=lim(p.limit,25,50);
      return q&&n&&`https://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent(q)}&mode=artlist&maxrecords=${n}&format=json`;}},
    "panoramax.search":{keys:["bbox","limit"],url:p=>{const n=lim(p.limit,25,50);
@@ -197,8 +226,13 @@ export async function handleKeyless20270101Leg(action,payload={},fetchImpl,deps=
   const url=s.url(payload); if(!url)return bad(src,"invalid params");
   const r=await call(src,url,fetchImpl,{headers:s.headers||{}});
   if(r.error)return r.error;
-  let rows=rowsOf(r.data,50);
-  if(!rows&&isPlainObject(r.data))rows=[scalarRow(r.data)];
+  let rows;
+  if(action==="wikivoyage.search"){
+    const a=isPlainObject(r.data)&&isPlainObject(r.data.query)?r.data.query.search:null;
+    rows=Array.isArray(a)?a.slice(0,50).map(x=>isPlainObject(x)?scalarRow(x):{value:null}):null;
+  }else rows=rowsOf(r.data,50,
+    (action==="panoramax.search"||action==="geckoterminal.trending")?nestedScalarRow:scalarRow);
+  if(!rows&&action!=="wikivoyage.search"&&isPlainObject(r.data))rows=[scalarRow(r.data)];
   if(!rows)return shape(src);
   const extra={};
   if(action==="uogw.weather"&&isPlainObject(r.data))extra.dateUtc=str(r.data.date_utc,40);

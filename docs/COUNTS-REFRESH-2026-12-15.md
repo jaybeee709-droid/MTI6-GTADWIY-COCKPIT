@@ -1,5 +1,13 @@
 # Counts Refresh — 2026-12-15 (Lane 33 docs2)
 
+> **2027-01-01 laneD2 sweep recount (base c32cb4ef, owed/integrate; derived
+> `node scripts/count-truth-derivation.mjs`):** web screens **28**; mobile
+> 25 sections (4 tab + 21 stack), parity 25/28, gaps stocks, markets, cameras;
+> sweep **941 runner-discovered suites** (828 passed / 112 failed /
+> 1 skipped-unmeasured route-smoke no-dist at recount; discovered is not
+> passed); API panel **84 keyless + 7 keyed seams**; registry 91 entries /
+> 82 wired. Older banners below are history where they differ.
+
 "> **2026-12-19 docs-truth banner (base `3377120`, development;
 > main `f785c45` frozen, PR #1 HOLD): counts re-derived from
 > code, `node scripts/count-truth-derivation.mjs`.** Current:

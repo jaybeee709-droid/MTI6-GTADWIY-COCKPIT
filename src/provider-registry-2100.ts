@@ -95,12 +95,24 @@ function add(p: Omit<Provider2100, 'id' | 'execution'>): void {
     return;
   }
   /* Merge, never duplicate: a genuine fallback chain position and
-   * a named next provider win over a complement listing. */
+   * a named next provider win over a complement listing. A dated
+   * verified row also wins over an UNKNOWN_TRIAGE placeholder
+   * (laneD2 2027-01-01: census 'GDELT (keyless)' shadowed the
+   * get2-c KEYLESS_VERIFIED row, downgrading it to UNKNOWN). */
   if (existing.relation !== 'FALLBACK' && p.relation === 'FALLBACK') {
     existing.relation = 'FALLBACK';
     existing.fallbackGroup = p.fallbackGroup;
     existing.nextProvider = p.nextProvider;
     existing.lane = p.lane;
+  }
+  if (existing.freeAccess === 'UNKNOWN_TRIAGE'
+    && /-verified-/.test(p.source) && p.freeAccess !== 'UNKNOWN_TRIAGE') {
+    existing.name = p.name;
+    existing.function = oneSentence(p.function);
+    existing.connectionMethod = p.connectionMethod;
+    existing.freeAccess = p.freeAccess;
+    existing.lane = p.lane;
+    existing.fallbackGroup = p.fallbackGroup;
   }
   if (!existing.source.includes(p.source)) existing.source += ` + ${p.source}`;
 }

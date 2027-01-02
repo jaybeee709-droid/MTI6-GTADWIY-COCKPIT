@@ -8,7 +8,7 @@ check('loader map A-N exactly once', lanes.join('') === 'ABCDEFGHIJKLMN');
 check('no static A-N import in panel', !/^import .*from '\.\.\/\.\.\/(world-|global-|dex-|universal-|master-|keyless-|method-|miss-)/m.test(panel));
 check('lazy after TwentyLanesPanel', hooks.indexOf('<TwentyLanesPanel />') < hooks.indexOf('<AnSurfacePanel />')
   && /lazy\(\(\) => import\('\.\/AnSurfacePanel'\)\)/.test(hooks));
-check('C/E/J/L inventory-only labelled', ['C', 'E', 'J', 'L'].every((l) => panel.includes(`${l}: 'INVENTORY_ONLY'`)));
-check('counts sum 14', panel.includes('7 wired + 3 panel-chain + 4 inventory-only + 0 unwired = 14'));
+check('C/E/J/L panel-chain runtime labelled', ['C', 'E', 'J', 'L'].every((l) => panel.includes(`${l}: 'PANEL_CHAIN'`)) && panel.includes("import('./CeejlRuntimePanel')"));
+check('counts sum 14', panel.includes('7 wired + 7 panel-chain + 0 inventory-only + 0 unwired = 14'));
 console.log(`an-surface-panel: ${pass} pass, ${fail} fail`);
 if (fail) process.exit(1);

@@ -12,4 +12,4 @@ ok(s.manifestConnected===0,'manifest none connected');
 ok(s.gated.length===4&&s.waitingOwner.length===9,'gated/waiting honest');
 ok(m.canExecuteAllLanes()===false,'exec false');
 assert.deepEqual(m.allLanesProblems(),[]); n++;
-console.log(`all-lanes-integration ${n}/${n}`);
+console.log(`all-lanes-integration ${n}/${n} passed`);

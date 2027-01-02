@@ -14,4 +14,4 @@ ok(panel.includes('room AR/VR NOT_CONNECTED'), 'hologram honest');
 ok(panel.includes('not a photoreal 3D model'), '3d honest');
 ok(settings.includes('AppearanceModesSettingsPanel'), 'wired into Settings');
 ok(settings.lastIndexOf('<AppearanceModesSettingsPanel />') > settings.indexOf("tab === 'Appearance Studio'"), 'inside Appearance Studio tab');
-console.log(`settings-appearance-modes ${n}/10`);
+console.log(`settings-appearance-modes ${n}/10 passed`);

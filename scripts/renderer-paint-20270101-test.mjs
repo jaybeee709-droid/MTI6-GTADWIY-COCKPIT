@@ -145,9 +145,9 @@ const liveImporters = (mod, exclude) => {
     .map(([rel]) => rel).sort();
 };
 const an = m.anWiringCensus();
-check('A-N census 14 = 7 wired + 3 panel-chain + 4 inventory-only + 0 unwired',
-  an.total === 14 && an.wired === 7 && an.panelChain === 3
-  && an.inventoryOnly === 4 && an.unwired === 0
+check('A-N census 14 = 7 wired + 7 panel-chain + 0 inventory-only + 0 unwired',
+  an.total === 14 && an.wired === 7 && an.panelChain === 7
+  && an.inventoryOnly === 0 && an.unwired === 0
   && an.wired + an.panelChain + an.inventoryOnly + an.unwired === an.total);
 for (const row of m.AN_SURFACE_WIRING) {
   const liveImp = liveImporters(row.module,
@@ -157,13 +157,23 @@ for (const row of m.AN_SURFACE_WIRING) {
     `live=${liveImp} table=${row.importers}`);
 }
 
-/* Renderer-model audit pinned: only this module lazy-imports them. */
+/* Renderer-model audit pinned to live grep. Lane B (aa50353)
+ * wired the owed paint: map-marker-paint lazy-imports transport
+ * paint+popup, interiors-thunk lazy-imports interiors render.
+ * Lane K (c32cb4ef): globe-marker-paint type-imports transport
+ * paint (globe seam), swim-thunk lazy-imports swim scene.
+ * Exact-match pin moves with the wiring, never loosened. */
+const EXPECTED_IMPORTERS = {
+  'transport-paint-model': ['src/globe-marker-paint.ts', 'src/map-marker-paint.ts', 'src/renderer-paint-20270101.ts'],
+  'transport-popup-model': ['src/map-marker-paint.ts', 'src/renderer-paint-20270101.ts'],
+  'swim-scene-model': ['src/renderer-paint-20270101.ts', 'src/swim-thunk.ts'],
+  'interiors-render-model': ['src/interiors-thunk.ts', 'src/renderer-paint-20270101.ts'],
+  'floorplan-render-model': [],
+  'angel-qa-streaming': ['src/VerticalWorldPanel.tsx', 'src/renderer-paint-20270101.ts', 'src/world-reality-buildings.ts'],
+};
 for (const row of m.RENDERER_MODEL_AUDIT) {
   const imp = liveImporters(row.module, []);
-  const expected = row.module === 'angel-qa-streaming'
-    ? ['src/VerticalWorldPanel.tsx', 'src/renderer-paint-20270101.ts', 'src/world-reality-buildings.ts']
-    : row.module === 'floorplan-render-model' ? []
-    : ['src/renderer-paint-20270101.ts'];
+  const expected = EXPECTED_IMPORTERS[row.module] ?? ['src/renderer-paint-20270101.ts'];
   check(`audit ${row.module}: importers = ${expected.join(', ') || 'none'}`,
     JSON.stringify(imp) === JSON.stringify(expected.sort()),
     `live=${imp}`);

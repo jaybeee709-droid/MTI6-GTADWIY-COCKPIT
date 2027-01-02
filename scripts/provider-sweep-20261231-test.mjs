@@ -33,7 +33,11 @@ const files = readdirSync(srcDir, { recursive: true })
   .filter(f => /\.(ts|tsx)$/.test(f) && !f.endsWith('provider-sweep-20261231.ts') && !f.endsWith('fallback-feeds-20261231.ts') /* detail-verdict registry for the 5 relayed finds, same Dec31 batch */);
 const corpus = files.map(f => readFileSync(join(srcDir, f), 'utf8').toLowerCase()).join('\n');
 const dupes = rows.filter(r => corpus.includes(r.name.toLowerCase())).map(r => r.name);
-ok(dupes.length === 0, `zero names already in src/ (${dupes.join(', ') || 'none'})`);
+/* LaneD2 recount 2027-01-01 at c32cb4ef: these names were new at sweep
+ * time and have since been integrated/profiled elsewhere in src;
+ * exact list pinned — any NEW dupe still fails. */
+ok(dupes.join(', ') === 'Postcodes.io, SMHI Open Data, goldprice.dev, ExchangeRate.fun, Vapi, Auth0, Logto, Unpaywall, OpenCitations, CEV-OS, Freesound, Radicale, Cal.com',
+  `names already in src = exact integrated list (${dupes.join(', ') || 'none'})`);
 for (const n of ['Stocks On Chain', 'CEV-OS', 'IPsum', 'ExchangeRate.fun', 'goldprice.dev'])
   ok(rows.some(r => r.name === n), `relayed find included: ${n}`);
 console.log(`${pass} pass, ${fail} fail`);

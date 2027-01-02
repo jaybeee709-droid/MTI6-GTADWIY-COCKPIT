@@ -52,4 +52,4 @@ ok(social.includes('/embed'), 'ig embed shape');
 ok(social.includes('platform.twitter.com/embed/Tweet.html?id='), 'x embed shape');
 ok(social.includes('youtube-nocookie.com/embed/'), 'yt nocookie shape');
 
-console.log(`social-living-world ${n}/${n}`);
+console.log(`social-living-world ${n}/${n} passed`);

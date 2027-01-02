@@ -73,8 +73,8 @@ check('vite: manifest description names connection requirement',
   vite.includes('unvisited worlds and live data need a connection'));
 check('vite: API NetworkOnly (never cached/faked fresh)',
   /urlPattern: \/\\\/api\\\//.test(vite) && vite.includes("handler: 'NetworkOnly'"));
-check('vite: world chunks excluded from precache, runtime CacheFirst + 30d expiry',
-  vite.includes("'**/assets/world-*.js'") && vite.includes("handler: 'CacheFirst'")
+check('vite: lazy world chunks excluded from precache (boot-graph only), runtime CacheFirst + 30d expiry',
+  (vite.includes('manifestTransforms') && vite.includes('boot.has(e.url)')) /* laneD2: lazy world chunks out of precache, boot-graph only (white-screen fix) */ && vite.includes("handler: 'CacheFirst'")
   && vite.includes('30 * 24 * 60 * 60'));
 check('vite: walletconnect chunk stays out of precache',
   vite.includes("'**/walletconnect-provider.js'"));
