@@ -1,4 +1,4 @@
-/* Gateway action census: 227 dispatcher actions / 158 families (get3-C +14/+14 and research Dec28-29 +18/+12, merged 2026-12-29; was 166/108 at e4800cd) pinned
+/* Gateway action census: 229 dispatcher actions / 160 families (get3-C +14/+14 and research Dec28-29 +18/+12, merged 2026-12-29; was 166/108 at e4800cd) pinned
  * against the actual netlify/functions source, probe/signup records
  * accounted exactly once, env NAMES literal in code, no LIVE claim,
  * validator execution disabled. */
@@ -19,18 +19,18 @@ const proxy = readFileSync(`${root}netlify/functions/mti6-proxy.mjs`, 'utf8');
 const listed = [...proxy.match(/actions: \[(.*?)\]/s)[1].matchAll(/"([^"]+)"/g)].map((x) => x[1]);
 const cased = [...proxy.matchAll(/case "([^"]+)":/g)].map((x) => x[1]);
 const censusActions = census.flatMap((f) => f.actions);
-check('dispatcher allowlist = switch cases = 227 actions',
-  listed.length === 227 && cased.length === 227
+check('dispatcher allowlist = switch cases = 229 actions',
+  listed.length === 229 && cased.length === 229
   && listed.every((a) => cased.includes(a)));
 check('census actions exactly match dispatcher (no invented/missing)',
-  censusActions.length === 227
+  censusActions.length === 229
   && [...censusActions].sort().join() === [...listed].sort().join(),
   censusActions.filter((a) => !listed.includes(a)).join(','));
-check('158 families, counts derived agree',
-  m.GATEWAY_CENSUS_COUNTS.families === 158
-  && m.GATEWAY_CENSUS_COUNTS.actions === 227
+check('160 families, counts derived agree',
+  m.GATEWAY_CENSUS_COUNTS.families === 160
+  && m.GATEWAY_CENSUS_COUNTS.actions === 229
   && m.GATEWAY_CENSUS_COUNTS.keyedFamilies
-    + m.GATEWAY_CENSUS_COUNTS.keylessOrInternalFamilies === 158);
+    + m.GATEWAY_CENSUS_COUNTS.keylessOrInternalFamilies === 160);
 check('every action sits in its named family',
   census.every((f) => f.actions.every((a) => a.startsWith(`${f.family}.`))));
 
@@ -38,8 +38,8 @@ check('every action sits in its named family',
 const guard = readFileSync(`${root}netlify/functions/mti6-proxy-guard.mjs`, 'utf8');
 const tiered = [...guard.match(/ACTION_TIERS = \{(.*?)\n\};/s)[1]
   .matchAll(/"([^"]+)":/g)].map((x) => x[1]);
-check('guard tiers cover all 227 actions incl memory.* (Dec 26)',
-  tiered.length === 227
+check('guard tiers cover all 229 actions incl memory.* (Dec 26)',
+  tiered.length === 229
   && listed.every((a) => tiered.includes(a))
   && byFamily.get('memory').guardCoverage === 'TIERED'
   && census.filter((f) => f.guardCoverage === 'UNTIERED_GAP').length === 0);
@@ -62,9 +62,9 @@ check('handler modules named exist (or dispatcher-internal)',
 check('census validator clean (probe+signup accounted exactly once)',
   m.gatewayActionCensusProblems().length === 0,
   m.gatewayActionCensusProblems().join('; '));
-check('12 probe-defined families, 146 with no probe definition',
+check('12 probe-defined families, 148 with no probe definition',
   m.GATEWAY_CENSUS_COUNTS.probeDefinedFamilies === 12
-  && m.GATEWAY_CENSUS_COUNTS.noProbeFamilies === 146);
+  && m.GATEWAY_CENSUS_COUNTS.noProbeFamilies === 148);
 check('9 signup-queued families; 6 orphans with no invented action',
   m.GATEWAY_CENSUS_COUNTS.signupQueuedFamilies === 9
   && orphans.length === 6 && orphans.every((o) => o.actions.length === 0)

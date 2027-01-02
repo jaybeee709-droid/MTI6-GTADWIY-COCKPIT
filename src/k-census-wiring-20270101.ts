@@ -39,7 +39,7 @@ export const K_CENSUS_WIRING_DATE = '2027-01-01' as const;
 export const K_CENSUS_WIRING_CAN_EXECUTE = false as const;
 
 export const K_CENSUS_WIRING_PINS = {
-  censusActions: 227, censusFamilies: 158, matrixRows: 197,
+  censusActions: 229, censusFamilies: 160, matrixRows: 199,
   kLegs: 15, jan1Legs: 5,
 } as const;
 

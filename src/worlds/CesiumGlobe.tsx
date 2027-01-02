@@ -146,6 +146,39 @@ export const CesiumGlobe:React.FC<{surface:string;autoOpen?:boolean;height?:numb
    setVehicles(g.current?g.current.setLiveAircraft(records)
     :'✈️ Earth NOT_CONNECTED — aircraft not painted, NO_DATA');
   }catch{setVehicles('✈️ ERROR (NETWORK) — none shown');}};
+ /* Transport markers: ONE tap = ONE flights.nearby query, then
+  * the lazy globe-transport-markers consumer builds the paint
+  * plan and calls setTransportMarkers (globe-marker-paint seam).
+  * Double-paint: exclusive owner, last tap wins — markers clear
+  * LIVE PLANES models and vice versa (cesium-viewer enforces).
+  * Story surfaces refuse real transport; failed query clears
+  * markers to NO_DATA instead of leaving stale paint. */
+ const transportMarkers=async()=>{const s=loadEarth();
+  setVehicles('🛰 reading adsb.lol for globe markers…');
+  try{
+   const res=await fetch('/api/mti6',{method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({action:'flights.nearby',
+     payload:{lat:s.lat,lon:s.lng,dist:25}})});
+   const env=await res.json().catch(()=>null) as
+    {ok?:boolean;data?:{aircraft?:unknown[];fetchedAt?:string;
+     attribution?:string};error?:{code?:string}}|null;
+   const consumer=await import('../globe-transport-markers-consumer');
+   if(!env||!env.ok){const code=env?.error?.code??'UPSTREAM_ERROR';
+    if(g.current){const r=await consumer.paintGlobeTransportMarkers(
+     {globe:g.current,surface,records:null,nowMs:Date.now()});
+     setVehicles(`🛰 ${code==='RATE_LIMITED'?'RATE_LIMITED — wait, tap again later; ':''}${r.label}`);}
+    else setVehicles(`🛰 ERROR (${code}) — markers NO_DATA, none shown`);
+    return;}
+   const fetchedAtMs=env.data?.fetchedAt?Date.parse(env.data.fetchedAt):Date.now();
+   const records=await consumer.gatewayRowsToRecords(
+    env.data?.aircraft??[],fetchedAtMs);
+   if(!g.current)await open();
+   if(!g.current){setVehicles('🛰 Earth NOT_CONNECTED — markers not painted, NO_DATA');return;}
+   const r=await consumer.paintGlobeTransportMarkers(
+    {globe:g.current,surface,records,nowMs:Date.now()});
+   setVehicles(`🛰 ${r.label} · ${env.data?.attribution??'adsb.lol'}`);
+  }catch{setVehicles('🛰 ERROR (NETWORK) — markers NO_DATA, none shown');}};
  /* Boats: no AIS gateway leg exists yet — say so plainly, show
   * zero fake live boats. SIM boats in scene stay labelled SIM. */
  const boats=()=>{setVehicles(SHIP_LIVE_LABEL);};
@@ -187,6 +220,7 @@ export const CesiumGlobe:React.FC<{surface:string;autoOpen?:boolean;height?:numb
    <button aria-pressed={anim} style={chip(anim)} onClick={()=>{setAnim(!anim);g.current?.setAnimation(!anim);}}>🎬 ANIM {anim?'ON':'OFF'}</button>
    <button style={{...chip(false),minHeight:64,fontSize:17}} onClick={weatherSky}>🌦 WEATHER SKY</button>
    <button style={{...chip(false),minHeight:64,fontSize:17}} onClick={livePlanes}>✈️ LIVE PLANES</button>
+   <button style={{...chip(false),minHeight:64,fontSize:17}} onClick={transportMarkers}>🛰 TRANSPORT MARKERS</button>
    <button style={{...chip(false),minHeight:64,fontSize:17}} onClick={boats}>🚢 BOATS</button>
   </div>
   <RealityBubblePanel onPick={(p)=>void pickBubble(p)}

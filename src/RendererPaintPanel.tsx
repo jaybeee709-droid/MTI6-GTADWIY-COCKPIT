@@ -1,5 +1,7 @@
 import { Suspense, lazy, useMemo, useState } from 'react';
 import { buildRendererPaintPlan, RENDERER_MODES, type RendererMode } from './renderer-paint-20270101';
+import type { Footprint } from './interiors-realism-pipeline';
+import type { PlaceType } from './drone-floorplans';
 const MapMarkerPaintPanel = lazy(() => import('./MapMarkerPaintPanel'));
 
 /* Panel paint (Jan1 2027): transport/swim/interiors sections
@@ -8,7 +10,10 @@ const MapMarkerPaintPanel = lazy(() => import('./MapMarkerPaintPanel'));
  * RQ5-gated, loader never called. Map-marker paint + interiors
  * thunk: lazy MapMarkerPaintPanel below (Lane B); globe-engine
  * marker paint still owed. */
-export default function RendererPaintPanel({ initialMode = 'LiveEarth' }: { initialMode?: RendererMode }) {
+export default function RendererPaintPanel({ initialMode = 'LiveEarth', centerLat, centerLon, interiorType, interiorFootprint = null }: {
+  initialMode?: RendererMode; centerLat?: number; centerLon?: number;
+  interiorType?: PlaceType; interiorFootprint?: Footprint | null;
+}) {
   const [mode, setMode] = useState<RendererMode>(initialMode);
   const plan = useMemo(() => buildRendererPaintPlan({ mode }), [mode]);
   const sections = [plan.transport, plan.swim, plan.interiors, plan.angelQa];
@@ -35,7 +40,7 @@ export default function RendererPaintPanel({ initialMode = 'LiveEarth' }: { init
           <div style={{ fontSize: 14 }}>{s.label}{s.reason ? ` · ${s.reason}` : ''}</div>
         </div>
       ))}
-      <Suspense fallback={null}><MapMarkerPaintPanel mode={mode} /></Suspense>
+      <Suspense fallback={null}><MapMarkerPaintPanel mode={mode} centerLat={centerLat} centerLon={centerLon} interiorType={interiorType} interiorFootprint={interiorFootprint} /></Suspense>
       <p style={{ fontSize: 13, color: '#FFB020' }}>
         Map markers + interiors load on tap below; globe-engine marker paint owed. Story never gets real transport.
         Angel QA PLANNED_NOT_ACTIVATED — owner RQ5 ruling. Execution DISABLED.

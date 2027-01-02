@@ -75,7 +75,15 @@ export interface GlobeHandle{destroy:()=>void;flyTo:(lat:number,lng:number,altKm
   * (tap query, no polling here); live ships ready for an AIS leg
   * that does not exist yet — empty records = honest NOT_CONNECTED. */
  setLiveAircraft:(records:LiveAircraftRecord[])=>string;
- setLiveShips:(records:LiveShipRecord[])=>string;}
+ setLiveShips:(records:LiveShipRecord[])=>string;
+ /* Globe transport markers (globe-marker-paint seam, Lane B
+  * cycle3): plan from transport-paint-model, mode law inside
+  * (Story refused + cleared). DOUBLE-PAINT DECISION: exclusive
+  * owner, last tap wins — painting markers clears live aircraft/
+  * ship models and vice versa, so one observed vehicle never
+  * paints twice. SIM showcase untouched. Module lazy-loaded on
+  * first call; null plan clears markers, returns NO_DATA label. */
+ setTransportMarkers:(mode:string,plan:import('./transport-paint-model').TransportPaintPlan|null)=>Promise<string>;}
 export async function mountCesium(el:HTMLElement,lat:number,lng:number):Promise<GlobeHandle>{
  const C=await loadCesium();
  const mk=(l:typeof FREE_LAYERS[number])=>new C.ImageryLayer(new C.UrlTemplateImageryProvider(
@@ -121,6 +129,11 @@ export async function mountCesium(el:HTMLElement,lat:number,lng:number):Promise<
  let simVehicles:VehiclePaintHandle|null=null;
  let livePlanes:VehiclePaintHandle|null=null;
  let liveShips:VehiclePaintHandle|null=null;
+ /* Transport markers handle (type-only import: painter module
+  * itself loads lazily in setTransportMarkers, never bundled
+  * into this chunk). Token drops superseded async paints. */
+ let globeMarkers:import('./globe-marker-paint').GlobeMarkerPaintHandle|null=null;
+ let markerPaintToken=0;
  const simAnchors:{id:string;ring:number;alt:number;speed:number}[]=[];
  const applySimVehicles=()=>{simVehicles?.clear();simAnchors.length=0;
   const plan=planSimVehicles({lat:anchor.lat,lng:anchor.lng,
@@ -222,22 +235,33 @@ export async function mountCesium(el:HTMLElement,lat:number,lng:number):Promise<
   bubble={profile,surface,plan};frames=0;adaptAt=performance.now();
   applyPlan(plan);return plan;},
   sectionPlan:(tier,mode)=>planTileSections({altitudeM:viewer.camera.positionCartographic.height,tier,mode,googleLoaded:googleOn,online:navigator.onLine}),
-  destroy:()=>{simVehicles?.clear();simVehicles=null;livePlanes?.clear();livePlanes=null;liveShips?.clear();liveShips=null;ambient?.clear();ambient=null;ambientCfg=null;skyPaint?.clear();skyPaint=null;skyPlan=null;try{viewer.scene.preUpdate.removeEventListener(tick);}catch{/*noop*/}
+  destroy:()=>{markerPaintToken++;globeMarkers?.clear();globeMarkers=null;simVehicles?.clear();simVehicles=null;livePlanes?.clear();livePlanes=null;liveShips?.clear();liveShips=null;ambient?.clear();ambient=null;ambientCfg=null;skyPaint?.clear();skyPaint=null;skyPlan=null;try{viewer.scene.preUpdate.removeEventListener(tick);}catch{/*noop*/}
    try{viewer.destroy();}catch{/*noop*/}},flyTo,
   setBots:(on)=>{botsOn=on;bots.forEach(b=>b.show=on);life.forEach(b=>b.show=on);ambient?.setShow(on);simVehicles?.setShow(on);renderMode();},
   setAnimation:(on)=>{animOn=on;renderMode();},
   setWeatherSky:(plan)=>{skyPlan=plan;return applySky();},
   setAmbientTiles:(tier,mode)=>{ambientCfg=tier?{tier,mode}:null;return applyAmbient();},
-  setLiveAircraft:(records)=>{livePlanes?.clear();
+  setLiveAircraft:(records)=>{markerPaintToken++;globeMarkers?.clear();globeMarkers=null;livePlanes?.clear();
    const plan=planLiveAircraft(records,{tier:'HIGH',
     cameraAltM:viewer.camera.positionCartographic.height});
    livePlanes=paintVehicleModels(C,viewer,plan.instances,plan.label);
    return plan.label;},
-  setLiveShips:(records)=>{liveShips?.clear();
+  setLiveShips:(records)=>{markerPaintToken++;globeMarkers?.clear();globeMarkers=null;liveShips?.clear();
    const plan=planLiveShips(records,{tier:'HIGH',
     cameraAltM:viewer.camera.positionCartographic.height});
    liveShips=paintVehicleModels(C,viewer,plan.instances,plan.label);
    return plan.label;},
+  setTransportMarkers:async(mode,plan)=>{
+   const token=++markerPaintToken;
+   const gm=await import('./globe-marker-paint');
+   if(token!==markerPaintToken)return'Globe markers superseded — newer paint owns the layer';
+   globeMarkers?.clear();globeMarkers=null;
+   const paint=gm.buildGlobeMarkerPaint({mode,plan});
+   /* Exclusive owner: real markers replace live model paint. */
+   if(paint.state==='PAINT_READY'){livePlanes?.clear();livePlanes=null;liveShips?.clear();liveShips=null;}
+   globeMarkers=gm.paintGlobeMarkers(C,viewer,paint);
+   return globeMarkers.label+(paint.state==='PAINT_READY'
+    ?' · markers own this layer, 3D models cleared (no double-paint)':'');},
   setTier:async(id,token,scaleOverride)=>{const q=loadQuota();
    const altKm=viewer.camera.positionCartographic.height/1000;
    const m=resolveQMode(id==='3D'?'CLEAR':id,altKm,q,!!token),sse=m.sse;

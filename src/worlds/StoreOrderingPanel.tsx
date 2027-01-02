@@ -1,4 +1,8 @@
-import React,{useState} from 'react';
+import React,{Suspense,lazy,useState} from 'react';
+/* Commerce merchant seams (Lane B cycle3): lazy — loads only
+ * when a store detail opens; catalog/delivery/fees NO_DATA,
+ * official-link fallback, payment DISABLED, simulation never buys. */
+const CommerceSeamsPanel=lazy(()=>import('../CommerceSeamsPanel'));
 import {REAL_STORES,loadCart,saveCart,addToCart,prepareOrder,type CartItem} from '../store-ordering';
 import {PlaceEarningsPanel} from './PlaceEarningsPanel';
 import {PlaceMoneyLine} from './PlaceMoneyLine';
@@ -39,5 +43,6 @@ export function StoreOrderingPanel(){
    </div>
    {prepared===store.id&&<p style={{fontSize:14,color:'#fcd34d',marginTop:10}}>
     PREPARED — {order.items.reduce((a,i)=>a+i.qty,0)} item(s). Total NO_DATA. {order.note} Delivery status: {order.deliveryStatus}.</p>}
+   <Suspense fallback={null}><CommerceSeamsPanel storeId={store.id} lines={order.items.map(i=>({label:i.label,qty:i.qty}))}/></Suspense>
   </div>}
  </section>;}
