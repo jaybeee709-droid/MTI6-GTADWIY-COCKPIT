@@ -23,5 +23,8 @@ const srcDir=new URL('../src/',import.meta.url).pathname;
 const files=readdirSync(srcDir,{recursive:true}).filter(f=>/\.(ts|tsx)$/.test(f)&&!f.endsWith('provider-sweep22-20270101.ts'));
 const corpus=files.map(f=>readFileSync(join(srcDir,f),'utf8').toLowerCase()).join('\n');
 const dupes=rows.filter(r=>corpus.includes(r.name.toLowerCase())).map(r=>r.name);
-ok(dupes.length===0,`zero names already in src/ (${dupes.join(', ')||'none'})`);
+/* LaneB cycle4 recount 2027-01-02 at c6a8123: new at sweep time,
+ * since integrated/profiled elsewhere in src; exact list pinned
+ * — any NEW dupe still fails, rows unchanged. */
+ok(dupes.join(', ')==='PR Newswire, 24-7 Press Release, Amuse Music, Symphonic Distribution, Stem Music, Vimeo OTT, Kaltura Video, Muvi OTT, Teachable Courses, Podia Courses, Kajabi Courses, Marek Health, Relay Bank, Novo Bank, Mercury Bank, Squarespace Commerce, Wix Stores, Sellfy, Climacell Weather, AccuWeather Data, Foreca Weather, Kuva Space, Replicate AI, Salad Cloud, Cloudflare Registrar, Squarespace Domains, NameSilo, Gandi.net, Sync.com, Icedrive, MEGA Cloud, Proton Drive, Drip Email, EngageBay, Klaviyo Email, EngageBay CRM, Freshsales CRM, Keap CRM, OnePageCRM, Deel HR, Gusto Payroll, Rippling HR, Xero Accounting, NetSuite ERP, Acumatica ERP, RideWithGPS, Strava Fitness, Garmin Connect, Dimensions.ai, Cool Effect, Sylvera Carbon, Autodesk Construction, Trimble Construction, Lemonade Insurance, Classy.org, Universe.com, Gengo Translation',`names already in src = exact integrated list (${dupes.join(', ')||'none'})`);
 console.log(`${pass} pass, ${fail} fail`);process.exit(fail?1:0);

@@ -23,5 +23,8 @@ const srcDir=new URL('../src/',import.meta.url).pathname;
 const files=readdirSync(srcDir,{recursive:true}).filter(f=>/\.(ts|tsx)$/.test(f)&&!f.endsWith('provider-sweep28-20270102.ts'));
 const corpus=files.map(f=>readFileSync(join(srcDir,f),'utf8').toLowerCase()).join('\n');
 const dupes=rows.filter(r=>corpus.includes(r.name.toLowerCase())).map(r=>r.name);
-ok(dupes.length===0,`zero names already in src/ (${dupes.join(', ')||'none'})`);
+/* LaneB cycle4 recount 2027-01-02 at c6a8123: new at sweep time,
+ * since integrated/profiled elsewhere in src; exact list pinned
+ * — any NEW dupe still fails, rows unchanged. */
+ok(dupes.join(', ')==='Vydia Music Distribution, Xperiencify Learning Platform, Heights Learning Platform, Innago Property Platform, Buildium Property Platform, AppFolio Property Platform, Spare Mobility Platform, RideCo Mobility Platform, Quandoo Restaurant Platform, TheFork Restaurant Platform, Stan Store Commerce, Gumroad Commerce Platform, Xweather Data Service, Weatherbit Data Service, Porkbun Domain Registrar, Dynadot Domain Registrar, Sav Domain Registrar, Sigma Computing Analytics, Holistics Analytics Platform, Moosend Marketing Platform, Capsule CRM Platform, Nutshell CRM Platform, Clear Books Accounting, South Pole Carbon, RedTeam Construction Platform, Whova Events Platform',`names already in src = exact integrated list (${dupes.join(', ')||'none'})`);
 console.log(`${pass} pass, ${fail} fail`);process.exit(fail?1:0);

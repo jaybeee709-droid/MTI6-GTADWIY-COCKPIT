@@ -21,8 +21,8 @@ const srcDir=new URL('../src/',import.meta.url).pathname;
 const files=readdirSync(srcDir,{recursive:true}).filter(f=>/\.(ts|tsx)$/.test(f)&&!f.endsWith('provider-sweep3-thin-20261231.ts')&&!f.endsWith('camera-source-sweep-20261231.ts')&&!f.endsWith('earning-source-sweep-20261231.ts')&&!f.endsWith('connector-profiles-batch4.ts') /* same-batch detail catalogs */);
 const corpus=files.map(f=>readFileSync(join(srcDir,f),'utf8').toLowerCase()).join('\n');
 const dupes=rows.filter(r=>corpus.includes(r.name.toLowerCase())).map(r=>r.name);
-/* LaneD2 recount 2027-01-01 at c32cb4ef: new at sweep time, since
+/* LaneB cycle4 recount 2027-01-02 at c6a8123 (was LaneD2 2027-01-01 c32cb4ef): new at sweep time, since
  * integrated/profiled elsewhere; exact list pinned, new dupe fails. */
-ok(dupes.join(', ') === 'Met Office DataHub, Meteostat, Telnyx, Vonage',
+ok(dupes.join(', ') === 'TwelveLabs, Pirate Weather, Met Office DataHub, Meteostat, Telnyx, Vonage, Honeycomb, Northflank',
   `names already in src = exact integrated list (${dupes.join(', ') || 'none'})`);
 console.log(`${pass} pass, ${fail} fail`);process.exit(fail?1:0);

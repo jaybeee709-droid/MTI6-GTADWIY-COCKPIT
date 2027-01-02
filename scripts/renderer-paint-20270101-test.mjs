@@ -164,7 +164,7 @@ for (const row of m.AN_SURFACE_WIRING) {
  * paint (globe seam), swim-thunk lazy-imports swim scene.
  * Exact-match pin moves with the wiring, never loosened. */
 const EXPECTED_IMPORTERS = {
-  'transport-paint-model': ['src/globe-marker-paint.ts', 'src/map-marker-paint.ts', 'src/renderer-paint-20270101.ts'],
+  'transport-paint-model': ['src/cesium-viewer.ts', 'src/globe-marker-paint.ts', 'src/globe-transport-markers-consumer.ts', 'src/map-marker-paint.ts', 'src/renderer-paint-20270101.ts'], // LaneB cycle4 2027-01-02 c6a8123: cesium-viewer + globe-transport-markers-consumer wired since
   'transport-popup-model': ['src/map-marker-paint.ts', 'src/renderer-paint-20270101.ts'],
   'swim-scene-model': ['src/renderer-paint-20270101.ts', 'src/swim-thunk.ts'],
   'interiors-render-model': ['src/interiors-thunk.ts', 'src/renderer-paint-20270101.ts'],

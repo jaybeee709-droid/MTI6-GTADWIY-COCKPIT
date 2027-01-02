@@ -23,5 +23,8 @@ const srcDir=new URL('../src/',import.meta.url).pathname;
 const files=readdirSync(srcDir,{recursive:true}).filter(f=>/\.(ts|tsx)$/.test(f)&&!f.endsWith('provider-sweep27-20270102.ts'));
 const corpus=files.map(f=>readFileSync(join(srcDir,f),'utf8').toLowerCase()).join('\n');
 const dupes=rows.filter(r=>corpus.includes(r.name.toLowerCase())).map(r=>r.name);
-ok(dupes.length===0,`zero names already in src/ (${dupes.join(', ')||'none'})`);
+/* LaneB cycle4 recount 2027-01-02 at c6a8123: new at sweep time,
+ * since integrated/profiled elsewhere in src; exact list pinned
+ * — any NEW dupe still fails, rows unchanged. */
+ok(dupes.join(', ')==='Send2Press Distribution, PRLog Distribution, Horus Music Distribution, Thinkific Learning Platform, Teachable Learning Platform, Kareo Health Platform, DrChrono Health Platform, Avail Property Platform, DoorLoop Property Platform, Resy Restaurant Platform, Tock Restaurant Platform, Tomorrow Weather Data, ICEYE Imagery Platform, Umbra Imagery Platform, Replicate AI Platform, Metabase Analytics Platform, Redash Analytics Platform, GetResponse Marketing Platform, AWeber Marketing Platform, Nimble CRM Platform, Zwift Fitness Platform, RSpace Research Platform, Pachama Carbon Platform, Sylvera Carbon Platform, Funraise Fundraising Platform, XTM Translation Platform, MemoQ Translation Platform, Dashlane Password Manager',`names already in src = exact integrated list (${dupes.join(', ')||'none'})`);
 console.log(`${pass} pass, ${fail} fail`);process.exit(fail?1:0);

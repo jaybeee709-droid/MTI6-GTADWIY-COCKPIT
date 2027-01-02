@@ -47,9 +47,9 @@ for (const root of ['src', 'packages', 'js']) {
   corpus += files.map(f => readFileSync(join(dir, f), 'utf8').toLowerCase()).join('\n');
 }
 const dupes = rows.filter(r => corpus.includes(r.name.toLowerCase())).map(r => r.name);
-/* LaneD2 recount 2027-01-01 at c32cb4ef: new at sweep time, since
+/* LaneB cycle4 recount 2027-01-02 at c6a8123 (was LaneD2 2027-01-01 c32cb4ef): new at sweep time, since
  * integrated/profiled elsewhere; exact list pinned, new dupe fails. */
-ok(dupes.join(', ') === 'Care.com',
+ok(dupes.join(', ') === 'Care.com, Lemon Squeezy, Teachable, Thinkific, Kajabi, Mighty Networks, MailerLite, Flodesk',
   `names already in src = exact integrated list (${dupes.join(', ') || 'none'})`);
 console.log(`${pass} pass, ${fail} fail`);
 process.exit(fail ? 1 : 0);

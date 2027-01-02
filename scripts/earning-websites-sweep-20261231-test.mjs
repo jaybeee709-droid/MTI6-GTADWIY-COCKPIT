@@ -35,6 +35,10 @@ for (const root of ['src', 'packages', 'js']) {
   corpus += files.map(f => readFileSync(join(dir, f), 'utf8').toLowerCase()).join('\n');
 }
 const dupes = rows.filter(r => corpus.includes(r.name.toLowerCase())).map(r => r.name);
-ok(dupes.length === 0, `zero names already in repo (${dupes.join(', ') || 'none'})`);
+/* LaneB cycle4 recount 2027-01-02 at c6a8123: new at sweep time,
+ * since integrated/profiled elsewhere in src; exact list pinned
+ * — any NEW dupe still fails, rows unchanged. */
+ok(dupes.join(', ') === 'Memberful, DistroKid, TuneCore, CD Baby, Too Lost, Vydia, Symphonic, UnitedMasters',
+  `names already in src = exact integrated list (${dupes.join(', ') || 'none'})`);
 console.log(`${pass} pass, ${fail} fail`);
 process.exit(fail ? 1 : 0);

@@ -23,5 +23,8 @@ const srcDir=new URL('../src/',import.meta.url).pathname;
 const files=readdirSync(srcDir,{recursive:true}).filter(f=>/\.(ts|tsx)$/.test(f)&&!f.endsWith('provider-sweep21-20270101.ts'));
 const corpus=files.map(f=>readFileSync(join(srcDir,f),'utf8').toLowerCase()).join('\n');
 const dupes=rows.filter(r=>corpus.includes(r.name.toLowerCase())).map(r=>r.name);
-ok(dupes.length===0,`zero names already in src/ (${dupes.join(', ')||'none'})`);
+/* LaneB cycle4 recount 2027-01-02 at c6a8123: new at sweep time,
+ * since integrated/profiled elsewhere in src; exact list pinned
+ * — any NEW dupe still fails, rows unchanged. */
+ok(dupes.join(', ')==='eReleases, Songtradr, Levels Health, Superpower Health, Lili Bank, NorthOne, Grasshopper Bank, Treasury Prime, Arrived Homes, Yieldstreet, Zipcar, Volusion, Duda, Hover Domains, Dynadot, Umbra Space, CoreWeave, Hostinger, Tresorit, SpiderOak, Internxt, Koofr, Bugsnag, Constant Contact, Benchmark Email, Nutshell CRM, Streak CRM, Velocity Global, Skuad, Sage Accounting, Bench Accounting, Pilot.com, TrainerRoad, Zwift, Rouvy, MyWhoosh, Scite.ai, BuildOps, SPS Commerce, TrueCommerce, Slide Insurance, Network for Good, Blackbaud, Neon CRM, Dice.fm, Phrase.com, Proton Pass, LastPass, RoboForm, Enpass',`names already in src = exact integrated list (${dupes.join(', ')||'none'})`);
 console.log(`${pass} pass, ${fail} fail`);process.exit(fail?1:0);

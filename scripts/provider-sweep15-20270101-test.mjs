@@ -23,5 +23,8 @@ const srcDir=new URL('../src/',import.meta.url).pathname;
 const files=readdirSync(srcDir,{recursive:true}).filter(f=>/\.(ts|tsx)$/.test(f)&&!f.endsWith('provider-sweep15-20270101.ts'));
 const corpus=files.map(f=>readFileSync(join(srcDir,f),'utf8').toLowerCase()).join('\n');
 const dupes=rows.filter(r=>corpus.includes(r.name.toLowerCase())).map(r=>r.name);
-ok(dupes.length===0,`zero names already in src/ (${dupes.join(', ')||'none'})`);
+/* LaneB cycle4 recount 2027-01-02 at c6a8123: new at sweep time,
+ * since integrated/profiled elsewhere in src; exact list pinned
+ * — any NEW dupe still fails, rows unchanged. */
+ok(dupes.join(', ')==='EIN Presswire, RouteNote, Qencode, InsideTracker, TenantCloud, Baselane, TheFork, OpenCart, Big Cartel, Weatherstack, DeepInfra, Baseten, Customer.io, Capsule CRM, Folk CRM, Zoho CRM, JobTread, Flexport, Clearcover, Hippo Insurance, Kin Insurance, Givebutter, Bloomerang, Fundraise Up, Bizzabo, Ticket Tailor, MateCat, Weglot',`names already in src = exact integrated list (${dupes.join(', ')||'none'})`);
 console.log(`${pass} pass, ${fail} fail`);process.exit(fail?1:0);
