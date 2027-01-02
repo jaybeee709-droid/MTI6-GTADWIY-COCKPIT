@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useState } from 'react';
 const VerticalWorldPanel = lazy(() => import('./VerticalWorldPanel').then((m) => ({ default: m.VerticalWorldPanel })));
 const ExteriorSearchPanel = lazy(() => import('./ExteriorSearchPanel'));
 const RendererPaintPanel = lazy(() => import('./RendererPaintPanel'));
+const TownBuildPanel = lazy(() => import('./TownBuildPanel'));
 import { KEYLESS_FEEDS, fetchAllKeylessFeeds, type FeedReading } from './live-feeds-keyless';
 import { RPC_CHAINS, FEATURE_API_MAP, catalogCounts, fetchAllRpcChains, type RpcReading } from './rpc-api-catalog';
 import { LiveConnectionsPanel } from './LiveConnectionsPanel';
@@ -79,6 +80,7 @@ export function LiveFeedsPanel({ onClose }: { onClose: () => void }) {
       <Suspense fallback={null}><VerticalWorldPanel /></Suspense>
       <Suspense fallback={null}><RendererPaintPanel initialMode="LiveEarth" /></Suspense>
       <Suspense fallback={null}><ExteriorSearchPanel /></Suspense>
+      <Suspense fallback={null}><TownBuildPanel /></Suspense>
       <ApiAcquisitionPanel />
       <LiveConnectionsPanel />
     </section>

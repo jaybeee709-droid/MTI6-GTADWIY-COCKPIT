@@ -36,9 +36,9 @@ const discovered = readdirSync('scripts').filter((f) => /-tests?\.mjs$/.test(f)
   && f !== 'run-all-tests.mjs').length;
 check(`suites discovered ${discovered} >= base pin (drifts as lanes land)`,
   discovered >= m.SUITE_SWEEP.discoveredAtBase);
-check('gap-audit pin re-pinned 1062 = discovered (cycle5+step4 integrator recount)',
+check('gap-audit pin re-pinned 1091 = discovered (scaleup replay recount)',
   readFileSync(m.SUITE_SWEEP.stalePinIn.split(' ')[0], 'utf8')
-    .includes('sweepSuitesDiscovered !== 1062') && discovered === 1062);
+    .includes('sweepSuitesDiscovered !== 1091') && discovered === 1091);
 
 /* Bundle: ceilings match bundle-budget.mjs, config shape as audited. */
 const budget = readFileSync('scripts/bundle-budget.mjs', 'utf8');

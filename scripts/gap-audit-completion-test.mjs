@@ -84,8 +84,8 @@ check('DEX 58 unique, partition 53+2+3+0, parked flips exact, never collapsed li
   && snap.dexPartition.gatedOrNoFeed === 3
   && snap.dexPartition.noLiveLeg === 0
   && snap.dexParkedFlipIds.join() === 'ai-compute,modular,cex-intelligence');
-check('sweep 1073 discovered (NYC lane recount)',
-  verdict.counts.sweepAtBase === 440 && sweep === 1073
+check('sweep 1091 discovered (scaleup replay recount)',
+  verdict.counts.sweepAtBase === 440 && sweep === 1091
   && read('scripts/run-all-tests.mjs').includes("f !== 'run-all-tests.mjs'"));
 check('violations empty on measured snapshot; UNMEASURED sweep/candidates are null not zero',
   verdict.violations.length === 0
