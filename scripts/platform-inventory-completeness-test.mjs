@@ -18,7 +18,7 @@ const m = await loadBundled('src/platform-inventory-completeness.ts',
   'platform-inventory-completeness');
 const byId = (id) => m.PLATFORM_INVENTORY_LISTS.find((l) => l.id === id);
 const sum = (l) => l.parts.wired + l.parts.catalog + l.parts.faded
-  + l.parts.gap + l.parts.avoid;
+  + l.parts.discovered + l.parts.gap + l.parts.avoid;
 
 check('validator clean', m.platformInventoryProblems().length === 0,
   m.platformInventoryProblems().join(';'));
@@ -35,9 +35,9 @@ check('30 lists: 27 derived + 3 cited', c.lists === 30 && c.derived === 27
 check('ways 35 = 20 bright + 15 faded', byId('screen-ways').total === 35
   && byId('screen-ways').parts.wired === 20
   && byId('screen-ways').parts.faded === 15);
-check('providers 2100 = 89 wired + 791 catalog + 131 faded + 1084 gap + 5 avoid (seed 1016, Jan2 recount)',
+check('providers 2100 = 89 wired + 791 catalog + 131 faded + 1084 discovered + 0 gap + 5 avoid (cycle8 fold, seed 2100)',
   JSON.stringify(byId('providers-2100').parts)
-    === JSON.stringify({ wired: 89, catalog: 791, faded: 131, gap: 1084, avoid: 5 }),
+    === JSON.stringify({ wired: 89, catalog: 791, faded: 131, discovered: 1084, gap: 0, avoid: 5 }),
   JSON.stringify(byId('providers-2100').parts));
 check('gateway 160 families / 229 actions in denominator',
   byId('gateway-families').total === 160
@@ -47,7 +47,7 @@ check('matrix 199 and proper census 199 are separate denominators',
   && byId('proper-census').denominator.includes('Do NOT add'));
 check('cameras 179 = 12 wired + 28 catalog + 10 faded + 129 gap',
   JSON.stringify(byId('cameras-countries').parts)
-    === JSON.stringify({ wired: 12, catalog: 28, faded: 10, gap: 129, avoid: 0 }));
+    === JSON.stringify({ wired: 12, catalog: 28, faded: 10, discovered: 0, gap: 129, avoid: 0 }));
 check('databases 105 = 20/35/28/22 across 22 categories, 8 zero-wired named',
   byId('databases-rows').total === 105 && byId('databases-rows').thin.length === 8);
 check('miss-nothing 589 = 78/278/110/95/28', byId('miss-nothing').total === 589
@@ -59,7 +59,7 @@ check('bots roster 12 Tribes + 7 Angels + 3 worker names = 22',
   byId('bots-roster').total === 22);
 check('UC profiles 14 = 4 bright + 5 catalog + 3 faded + 2 traps',
   JSON.stringify(byId('uc-profiles').parts)
-    === JSON.stringify({ wired: 4, catalog: 5, faded: 3, gap: 0, avoid: 2 }));
+    === JSON.stringify({ wired: 4, catalog: 5, faded: 3, discovered: 0, gap: 0, avoid: 2 }));
 check('coin 127, asset 21, dex areas 35 wired 0',
   byId('coin-catalog').total === 127 && byId('asset-universe').total === 21
   && byId('dex-cex-areas').total === 35 && byId('dex-cex-areas').parts.wired === 0);

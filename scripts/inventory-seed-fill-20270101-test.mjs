@@ -22,13 +22,15 @@ check('execution DISABLED, connected/live 0',
 check('stale pin 88+775+131+1101+5 sums to 2100, labelled superseded',
   Object.values(m.SEED_FILL_STALE_PIN.parts).reduce((s, n) => s + n, 0) === 2100
   && /NEVER quote/.test(m.SEED_FILL_STALE_PIN.verdict));
-check('derived seed 1016 + shortfall 1084 = target 2100',
-  c.seedUnique === 1016 && c.shortfallBefore === 1084 && c.target === 2100
-  && c.seedUnique + c.shortfallBefore === c.target);
-check('parts before 89+791+131+1084+5 = 2100',
+check('folded seed 2100 = base 1016 + discovered 1084, shortfall 0 (cycle8)',
+  c.seedUnique === 2100 && c.baseSeedUnique === 1016
+  && c.discovered === 1084 && c.shortfallBefore === 1084
+  && c.shortfallAfter === 0 && c.target === 2100
+  && c.baseSeedUnique + c.discovered === c.target);
+check('parts before fold 89+791+131+0disc+1084gap+5 = 2100',
   c.partsBefore.wired === 89 && c.partsBefore.catalog === 791
-  && c.partsBefore.faded === 131 && c.partsBefore.gap === 1084
-  && c.partsBefore.avoid === 5
+  && c.partsBefore.faded === 131 && c.partsBefore.discovered === 0
+  && c.partsBefore.gap === 1084 && c.partsBefore.avoid === 5
   && Object.values(c.partsBefore).reduce((s, n) => s + n, 0) === 2100);
 
 /* Pool: sweeps 1430 + candidates 42 gross, 6 duplicates dropped. */
@@ -37,14 +39,14 @@ check('gross pool 1472 = sweeps 1430 + candidates 42',
 check('duplicates dropped 6, pool unique 1466',
   c.duplicatesDropped === 6 && c.poolUnique === 1466
   && c.poolUnique + c.duplicatesDropped === c.grossPool);
-check('pool ids unique, none in seed, all DISCOVERED faded/inert',
+check('pool ids unique, filled in seed as DISCOVERED, surplus out, all faded/inert',
   new Set(m.SEED_FILL_POOL.map((r) => r.id)).size === c.poolUnique
   && m.SEED_FILL_POOL.every((r) => r.state === 'DISCOVERED' && r.faded
     && r.inert && r.canExecute === false
     && r.sourceUrl.startsWith('https://')));
 
 /* Fill: whole gap, surplus named beyond target, keyless-first. */
-check('filled 1084 = whole gap, surplus 382 beyond target',
+check('filled 1084 = folded DISCOVERED in seed, surplus 382 beyond target',
   c.filled === 1084 && c.surplus === 382
   && c.filled + c.surplus === c.poolUnique
   && c.shortfallAfter === 0 && c.totalAfter === 2100);
@@ -70,8 +72,8 @@ check('every B/C fill row names owner tap, every A row dated probe',
     .every((r) => /dated probe/.test(r.nextStep)));
 
 /* Inventories: 30 lists, thin named, dispositions sum. */
-check('30 lists, 22 thin, 17 gapped',
-  inv.lists === 30 && inv.thinLists === 22 && inv.gapLists === 17);
+check('30 lists, 22 thin, 16 gapped (providers gap closed cycle8)',
+  inv.lists === 30 && inv.thinLists === 22 && inv.gapLists === 16);
 check('dispositions 4 filled + 1 accounted-thin + 3 no-gap + 4 owner-gated + 18 no-fill = 30',
   inv.filledFromExisting === 4 && inv.accountedThinNamed === 1
   && inv.accountedNoGap === 3 && inv.ownerGated === 4
@@ -81,7 +83,7 @@ check('dispositions 4 filled + 1 accounted-thin + 3 no-gap + 4 owner-gated + 18 
 const row = (id) => m.INVENTORY_SEED_FILL_ROWS.find((r) => r.listId === id);
 check('every list parts sum to its total, denominators not summed',
   m.INVENTORY_SEED_FILL_ROWS.every((r) =>
-    r.parts.wired + r.parts.catalog + r.parts.faded + r.parts.gap
+    r.parts.wired + r.parts.catalog + r.parts.faded + r.parts.discovered + r.parts.gap
       + r.parts.avoid === r.total)
   && !('totalGap' in inv) && !('owedTotal' in inv));
 check('providers-2100 fill derived 1084 from sweeps/candidates',

@@ -26,9 +26,10 @@ export function ProviderRegistry2100Panel() {
       </h3>
       <p style={{ fontSize: 18, margin: '0 0 12px' }}>
         Target {c.target} unique real providers. In the registry today:{' '}
-        {c.seedUnique} unique providers seeded from every in-platform
-        registry, {c.shortfall} still to import and triage — not
-        claimed yet. Fallback alternatives:{' '}
+        {c.seedUnique} unique providers (base {c.baseSeedUnique} seeded
+        from every in-platform registry + {c.discovered} DISCOVERED
+        folded in, faded/inert and not claimed free or connected),{' '}
+        {c.shortfall} still to import. Fallback alternatives:{' '}
         {c.byRelation.FALLBACK ?? 0}; complementary providers:{' '}
         {c.byRelation.COMPLEMENT ?? 0}. Free status is verified per
         provider; UNKNOWN_TRIAGE means not checked yet, never free

@@ -1,7 +1,8 @@
 /* Bot21/30 inventory fill providers (2026-12-30): fixture-only,
- * no network. Pins seed 1016/2100 shortfall 1084 (Jan2 cycle5 LaneA recount at 306a6c9; was 1014/1086 at c32cb4ef), 42 keyless
- * candidates deduped vs seed, hunt quotas summing to shortfall,
- * tap/gap faded, seed-ready rows, execution off. */
+ * no network. Cycle8 fold pins: seed 2100 = base 1016 + 1084
+ * DISCOVERED, shortfall 0; 42 candidates (40 in seed as
+ * DISCOVERED), hunt quotas retired pre-fold targets summing
+ * 1084, tap/gap faded, execution off. */
 import { buildSync } from 'esbuild';
 let pass = 0, fail = 0;
 const check = (n, ok, d = '') => { console.log(`${ok ? 'PASS' : 'FAIL'} ${n}${ok || !d ? '' : ` — ${d}`}`); ok ? pass++ : fail++; };
@@ -14,28 +15,31 @@ const load = async (entry) => {
 const m = await load('src/inventory-fill-providers.ts');
 const reg = await load('src/provider-registry-2100.ts');
 
-/* Jan2 cycle7 integrator trimmed largest hunt quota 245->243:
- * quotas sum 1084 = shortfall, validator clean. */
-check('validator clean, hunt quotas 1084 = shortfall 1084',
+check('validator clean, fold shortfall 0, hunt quotas retired sum 1084',
   m.inventoryFillProblems().length === 0,
   m.inventoryFillProblems().join('; '));
 const c = m.inventoryFillCounts();
-check('seed 1016 + shortfall 1084 = target 2100, 5 import lanes',
-  c.seedUnique === 1016 && c.shortfall === 1084 && c.target === 2100
+check('seed 2100 = base 1016 + discovered 1084, shortfall 0, 5 import lanes',
+  c.seedUnique === 2100 && c.baseSeedUnique === 1016
+  && c.discovered === 1084 && c.shortfall === 0 && c.target === 2100
   && c.importLanes === 5, JSON.stringify(c));
-check('42 candidates, projected 1058, remaining 1042',
-  c.candidates === 42 && c.projectedIfAllCandidatesPass === 1058
-  && c.remainingAfterCandidates === 1042);
+check('42 candidates, 40 in seed as DISCOVERED, projected 2100, remaining 0',
+  c.candidates === 42 && c.candidatesInSeed === 40
+  && c.projectedIfAllCandidatesPass === 2100
+  && c.remainingAfterCandidates === 0);
 check('canExecute false everywhere', c.canExecute === false
   && m.INVENTORY_FILL_CAN_EXECUTE === false
   && m.INVENTORY_FILL_CANDIDATES.every((x) => x.canExecute === false));
 
 const seedIds = new Set(reg.PROVIDER_REGISTRY_SEED.map((p) => p.id));
-check('seed itself 1016 unique ids', seedIds.size === 1016
-  && reg.PROVIDER_REGISTRY_SEED.length === 1016);
-check('every candidate deduped vs seed (normalized id absent)',
-  m.INVENTORY_FILL_CANDIDATES.every((x) => !seedIds.has(x.id)
-    && x.id === m.inventoryFillNorm(x.name)));
+check('seed itself 2100 unique ids (base 1016 + discovered 1084)',
+  seedIds.size === 2100 && reg.PROVIDER_REGISTRY_SEED.length === 2100);
+check('in-seed candidates are DISCOVERED class only, ids normalized',
+  m.INVENTORY_FILL_CANDIDATES.every((x) =>
+    x.id === m.inventoryFillNorm(x.name)
+    && (!seedIds.has(x.id)
+      || reg.PROVIDER_REGISTRY_SEED.find((p) => p.id === x.id)
+        .freeAccess === 'DISCOVERED')));
 check('candidate ids/names unique',
   new Set(m.INVENTORY_FILL_CANDIDATES.map((x) => x.id)).size === 42
   && new Set(m.INVENTORY_FILL_CANDIDATES.map((x) => x.name)).size === 42);
@@ -61,9 +65,9 @@ check('relations only FALLBACK/COMPLEMENT, groups named',
     ['FALLBACK', 'COMPLEMENT'].includes(x.relation) && x.fallbackGroup
     && x.lane && x.connectionMethod));
 
-check('hunt plan 10 lanes, quotas sum 1084 = shortfall 1084',
+check('hunt plan 10 lanes, retired quotas sum 1084, shortfall 0',
   c.huntLanes === 10 && c.quotaTotal === 1084
-  && c.quotaTotal === c.shortfall
+  && c.shortfall === 0
   && m.INVENTORY_FILL_HUNT_PLAN.reduce((s, l) => s + l.quota, 0) === c.quotaTotal);
 check('hunt quotas pinned per lane',
   m.INVENTORY_FILL_HUNT_PLAN.map((l) => l.quota).join(',')
@@ -75,10 +79,13 @@ check('every hunt lane keyless filter + dedupe key + batch + evidence + stop rul
 check('hunt units are providers, not endpoints/datasets/feeds',
   m.INVENTORY_FILL_HUNT_PLAN.every((l) => /distinct/.test(l.unit)));
 
-check('tap 8 keyed rows faded/inert, owner-tap next step, none in seed/candidates',
+check('tap 8 keyed rows faded/inert, owner-tap next step, in-seed ones DISCOVERED only',
   c.tap === 8 && m.INVENTORY_FILL_TAP.every((r) =>
     r.disposition === 'TAP' && r.faded && r.inert && /Owner tap/.test(r.nextStep)
-    && !seedIds.has(m.inventoryFillNorm(r.name))
+    && (!seedIds.has(m.inventoryFillNorm(r.name))
+      || reg.PROVIDER_REGISTRY_SEED
+        .find((p) => p.id === m.inventoryFillNorm(r.name))
+        .freeAccess === 'DISCOVERED')
     && !m.INVENTORY_FILL_CANDIDATES.some((x) => x.name === r.name)));
 check('gap 4 UNKNOWN-licence rows faded/inert, never candidates',
   c.gap === 4 && m.INVENTORY_FILL_GAP.every((r) =>
@@ -90,12 +97,11 @@ check('keyed met services are tap, keyless met services are candidates',
   && ['SMHI Open Data', 'GeoSphere Austria Data Hub', 'ECCC GeoMet']
     .every((n) => m.INVENTORY_FILL_CANDIDATES.some((x) => x.name === n)));
 
-check('seed-ready rows = candidates, KEYLESS_CANDIDATE, DISABLED, sourced',
+check('seed rows = candidates, DISCOVERED, DISABLED, sourced',
   m.INVENTORY_FILL_SEED_ROWS.length === 42
   && m.INVENTORY_FILL_SEED_ROWS.every((r) =>
-    r.freeAccess === 'KEYLESS_CANDIDATE' && r.execution === 'DISABLED'
-    && r.source.startsWith('inventory-fill-2026-12-30 https://')
-    && !seedIds.has(r.id)));
+    r.freeAccess === 'DISCOVERED' && r.execution === 'DISABLED'
+    && r.source.startsWith('inventory-fill-2026-12-30 https://')));
 
 console.log(`inventory-fill-providers: ${pass} pass, ${fail} fail; seed=${c.seedUnique} candidates=${c.candidates} quota=${c.quotaTotal} tap=${c.tap} gap=${c.gap}`);
 process.exit(fail ? 1 : 0);

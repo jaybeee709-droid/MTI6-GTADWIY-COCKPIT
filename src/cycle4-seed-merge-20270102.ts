@@ -1,20 +1,18 @@
-/* Jan2 2027 cycle4 Lane A: seed DISCOVERED merge.
+/* Jan2 2027 cycle4 Lane A seed merge, folded cycle8 Lane A.
  *
- * Performs the merge cycle3 audited as owed, as a pure derived
- * module: PROVIDER_REGISTRY_SEED (1,016 unique) + SEED_FILL_ROWS
- * (1,084 DISCOVERED) = 2,100 merged, parts 89 wired + 791
- * catalog + 131 faded + 1,084 discovered + 5 avoid, gap 0.
+ * Cycle4 performed the merge as a pure derived module and named
+ * PIN_DELTAS_FOR_INTEGRATOR; cycle8 implemented those deltas:
+ * provider-registry-2100 now folds the ranked DISCOVERED pool
+ * (base 1,016 + discovered 1,084 = 2,100, shortfall 0) under a
+ * DISCOVERED freeAccess class, so wired/catalog never inflate.
+ * This module now VERIFIES the fold in the registry itself and
+ * checks the frozen sweep snapshot against the live sweeps.
  * Surplus 382 (B237 + C145) stays BEYOND the 2,100, sequenced
  * into the owner-tap queue after the 316 filled B rows:
  * 316 + 237 + 145 = 698 taps owed, series never summed into
- * the target. Every merged DISCOVERED row stays faded/inert,
+ * the target. Every DISCOVERED row stays faded/inert,
  * connected 0, live 0, execution DISABLED; no signup, key,
- * wallet or trade is performed or implied by listing a row.
- *
- * NO shared registry/pin edits here: provider-registry-2100,
- * platform-inventory-completeness and inventory-seed-fill are
- * read-only inputs. PIN_DELTAS_FOR_INTEGRATOR names the exact
- * shared-file changes that fold this merge into the seed. */
+ * wallet or trade is performed or implied by listing a row. */
 import {
   PROVIDER_REGISTRY_SEED, PROVIDER_TARGET, providerRegistryCounts,
 } from './provider-registry-2100.ts';
@@ -22,28 +20,45 @@ import {
   SEED_FILL_ROWS, SEED_FILL_SURPLUS, seedFillCounts, seedFillNorm,
   type SeedFillRow,
 } from './inventory-seed-fill-20270101.ts';
+import {
+  DISCOVERED_POOL_RANKED, INVENTORY_FILL_CANDIDATES, AUTH_RANK,
+  type SeedFillAuth,
+} from './provider-discovered-pool-20270102.ts';
+import { PROVIDER_SWEEP_20261231 } from './provider-sweep-20261231.ts';
+import { PROVIDER_SWEEP2_20261231 } from './provider-sweep2-20261231.ts';
+import { PROVIDER_SWEEP3_THIN_20261231 } from './provider-sweep3-thin-20261231.ts';
+import { PROVIDER_SWEEP4_20261231 } from './provider-sweep4-20261231.ts';
+import { PROVIDER_SWEEP5_20261231 } from './provider-sweep5-20261231.ts';
+import { PROVIDER_SWEEP6_20261231 } from './provider-sweep6-20261231.ts';
+import { PROVIDER_SWEEP7_20261231 } from './provider-sweep7-20261231.ts';
+import { PROVIDER_SWEEP8_20261231 } from './provider-sweep8-20261231.ts';
+import { PROVIDER_SWEEP9_20261231 } from './provider-sweep9-20261231.ts';
+import { PROVIDER_SWEEP10_20261231 } from './provider-sweep10-20261231.ts';
+import { PROVIDER_SWEEP11_20270101 } from './provider-sweep11-20270101.ts';
+import { PROVIDER_SWEEP12_20270101 } from './provider-sweep12-20270101.ts';
 
 export const CYCLE4_SEED_MERGE_DATE = '2027-01-02' as const;
 export const CYCLE4_SEED_MERGE_EXECUTION = 'DISABLED' as const;
 export function cycle4SeedMergeCanExecute(): false { return false; }
 
-/* Dedupe rules, in application order. The merge below is the
- * executable form of this list; the validator re-checks each. */
+/* Dedupe rules, in application order. The fold in
+ * provider-registry-2100 is the executable form; the validator
+ * below re-checks each against the folded seed. */
 export const SEED_MERGE_DEDUPE_RULES = [
-  'R1 identity is the registry normalized id: lowercase, parenthetical stripped, non-alphanumeric collapsed (seedFillNorm, same key provider-registry-2100 dedupes on); a fill row whose id != norm(name) is refused, never re-keyed silently',
-  'R2 seed wins: existing seed rows are admitted first and verbatim; a DISCOVERED row colliding with a seed id is dropped and recorded, never overwriting seed truth (freeAccess/lane/relation)',
-  'R3 first wins inside the fill: fill rows are admitted in their keyless-first ranked order (A, F, G, B, C; stable by source order); a later same-id row is dropped and recorded',
+  'R1 identity is the registry normalized id: lowercase, parenthetical stripped, non-alphanumeric collapsed (seedFillNorm, same key provider-registry-2100 dedupes on); a pool row whose id != norm(name) is refused, never re-keyed silently',
+  'R2 base seed wins: base rows are admitted first and verbatim; a DISCOVERED pool row colliding with a base id is skipped, never overwriting base truth (freeAccess/lane/relation)',
+  'R3 first wins inside the pool: pool rows are ranked keyless-first (A, F, G, B, C; stable by source order); a later same-id row is dropped and recorded',
   'R4 excluded names never merge: empty id and /deepseek/ ids are refused outright, matching provider-registry-2100',
-  'R5 surplus never merges: SURPLUS_BEYOND_TARGET rows are disjoint from the merged 2,100 by construction and are only sequenced into the owner-tap queue',
-  'R6 DISCOVERED stays DISCOVERED: merging changes membership, not state — faded/inert, no wired/catalog inflation, A rows still owe a dated probe, B/C rows still owe the owner tap one by one',
+  'R5 surplus never merges: SURPLUS_BEYOND_TARGET rows are disjoint from the folded 2,100 and are only sequenced into the owner-tap queue',
+  'R6 DISCOVERED stays DISCOVERED: folding changes membership, not state — faded/inert, own freeAccess class, no wired/catalog inflation, A rows still owe a dated probe, B/C rows still owe the owner tap one by one',
 ] as const;
 
 export interface MergedSeedRow {
   id: string;
   name: string;
   origin: 'SEED' | 'DISCOVERED_FILL';
-  /** Seed rows keep their own freeAccess truth; fill rows are
-   *  DISCOVERED only, never upgraded by the merge. */
+  /** Base rows keep their own freeAccess truth; folded rows
+   *  are DISCOVERED only, never upgraded by the fold. */
   state: string;
   authClass: SeedFillRow['authClass'] | null;
   section: string;
@@ -62,50 +77,91 @@ export interface MergeCollision {
   reason: 'SEED_WINS' | 'FILL_DUPLICATE' | 'EXCLUDED' | 'ID_NAME_MISMATCH';
 }
 
-const merged = new Map<string, MergedSeedRow>();
-const collisions: MergeCollision[] = [];
+const poolById = new Map(DISCOVERED_POOL_RANKED.map((r) => [r.id, r]));
 
-for (const p of PROVIDER_REGISTRY_SEED) {
-  merged.set(p.id, {
-    id: p.id, name: p.name, origin: 'SEED', state: p.freeAccess,
-    authClass: null, section: p.lane,
-    connectionMethod: p.connectionMethod, sourceUrl: null,
-    sourceFile: 'src/provider-registry-2100.ts',
-    nextStep: 'Existing seed row; state unchanged by merge',
-    faded: false, inert: false, canExecute: false,
-    execution: 'DISABLED',
-  });
-}
-for (const r of SEED_FILL_ROWS) {
-  if (!r.id || /deepseek/.test(r.id)) {
-    collisions.push({ id: r.id, name: r.name, reason: 'EXCLUDED' });
-    continue;
-  }
-  if (r.id !== seedFillNorm(r.name)) {
-    collisions.push({ id: r.id, name: r.name, reason: 'ID_NAME_MISMATCH' });
-    continue;
-  }
-  const existing = merged.get(r.id);
-  if (existing) {
-    collisions.push({
-      id: r.id, name: r.name,
-      reason: existing.origin === 'SEED' ? 'SEED_WINS' : 'FILL_DUPLICATE',
-    });
-    continue;
-  }
-  merged.set(r.id, {
-    id: r.id, name: r.name, origin: 'DISCOVERED_FILL',
-    state: 'DISCOVERED', authClass: r.authClass, section: r.section,
-    connectionMethod: r.hookupMethod, sourceUrl: r.sourceUrl,
-    sourceFile: r.sourceFile, nextStep: r.nextStep,
-    faded: true, inert: true, canExecute: false,
-    execution: 'DISABLED',
-  });
-}
+/** The folded 2,100 as it sits in the registry seed. */
+export const MERGED_SEED_2100: MergedSeedRow[] = PROVIDER_REGISTRY_SEED.map((p) => {
+  const pool = p.freeAccess === 'DISCOVERED' ? poolById.get(p.id) : undefined;
+  return {
+    id: p.id, name: p.name,
+    origin: p.freeAccess === 'DISCOVERED' ? 'DISCOVERED_FILL' as const : 'SEED' as const,
+    state: p.freeAccess,
+    authClass: pool?.authClass ?? null,
+    section: p.lane,
+    connectionMethod: p.connectionMethod,
+    sourceUrl: pool?.sourceUrl ?? null,
+    sourceFile: pool?.sourceFile ?? 'src/provider-registry-2100.ts',
+    nextStep: pool?.nextStep ?? 'Existing base seed row; state unchanged by fold',
+    faded: p.freeAccess === 'DISCOVERED',
+    inert: p.freeAccess === 'DISCOVERED',
+    canExecute: false as const,
+    execution: 'DISABLED' as const,
+  };
+});
 
-/** The merged 2,100: seed order first, then fill ranked order. */
-export const MERGED_SEED_2100: MergedSeedRow[] = [...merged.values()];
-export const SEED_MERGE_COLLISIONS: MergeCollision[] = collisions;
+/* Collisions the fold had to refuse, re-derived: pool rows
+ * whose id sits in the seed under a non-DISCOVERED class
+ * (base wins), plus excluded/mismatched pool rows. */
+export const SEED_MERGE_COLLISIONS: MergeCollision[] = DISCOVERED_POOL_RANKED
+  .flatMap((r): MergeCollision[] => {
+    if (!r.id || /deepseek/.test(r.id))
+      return [{ id: r.id, name: r.name, reason: 'EXCLUDED' }];
+    if (r.id !== seedFillNorm(r.name))
+      return [{ id: r.id, name: r.name, reason: 'ID_NAME_MISMATCH' }];
+    const inSeed = PROVIDER_REGISTRY_SEED.find((p) => p.id === r.id);
+    if (inSeed && inSeed.freeAccess !== 'DISCOVERED')
+      return [{ id: r.id, name: r.name, reason: 'SEED_WINS' }];
+    return [];
+  });
+
+/* Snapshot drift check: re-derive the ranked pool from the
+ * live sweeps 1-12 + candidates and compare id sequence and
+ * row fields against the frozen snapshot pool the registry
+ * folded. Any drift fails the validator; regenerating
+ * provider-discovered-rows-20270102 is then owed. */
+interface SweepLike {
+  name: string; section: string; hookupMethod: string;
+  authClass: string; costClass: string; sourceUrl: string;
+}
+const LIVE_SWEEPS: Array<[string, readonly SweepLike[]]> = [
+  ['src/provider-sweep-20261231.ts', PROVIDER_SWEEP_20261231],
+  ['src/provider-sweep2-20261231.ts', PROVIDER_SWEEP2_20261231],
+  ['src/provider-sweep3-thin-20261231.ts', PROVIDER_SWEEP3_THIN_20261231],
+  ['src/provider-sweep4-20261231.ts', PROVIDER_SWEEP4_20261231],
+  ['src/provider-sweep5-20261231.ts', PROVIDER_SWEEP5_20261231],
+  ['src/provider-sweep6-20261231.ts', PROVIDER_SWEEP6_20261231],
+  ['src/provider-sweep7-20261231.ts', PROVIDER_SWEEP7_20261231],
+  ['src/provider-sweep8-20261231.ts', PROVIDER_SWEEP8_20261231],
+  ['src/provider-sweep9-20261231.ts', PROVIDER_SWEEP9_20261231],
+  ['src/provider-sweep10-20261231.ts', PROVIDER_SWEEP10_20261231],
+  ['src/provider-sweep11-20270101.ts', PROVIDER_SWEEP11_20270101],
+  ['src/provider-sweep12-20270101.ts', PROVIDER_SWEEP12_20270101],
+];
+function liveRankedPoolIds(): string[] {
+  const seen = new Set<string>();
+  const rows: Array<{ id: string; auth: SeedFillAuth; order: number }> = [];
+  let order = 0;
+  const offer = (id: string, auth: SeedFillAuth) => {
+    if (seen.has(id) || /deepseek/.test(id)) return;
+    seen.add(id);
+    rows.push({ id, auth, order: order++ });
+  };
+  for (const [, sweep] of LIVE_SWEEPS)
+    for (const r of sweep) offer(seedFillNorm(r.name), r.authClass as SeedFillAuth);
+  for (const c of INVENTORY_FILL_CANDIDATES) offer(c.id, 'A');
+  return rows
+    .sort((a, b) => AUTH_RANK[a.auth] - AUTH_RANK[b.auth] || a.order - b.order)
+    .map((r) => r.id);
+}
+export const SNAPSHOT_DRIFT_IDS: string[] = (() => {
+  const live = liveRankedPoolIds();
+  const snap = DISCOVERED_POOL_RANKED.map((r) => r.id);
+  const drift: string[] = [];
+  if (live.length !== snap.length) drift.push(`length:${live.length}!=${snap.length}`);
+  for (let i = 0; i < Math.min(live.length, snap.length); i += 1)
+    if (live[i] !== snap[i]) drift.push(`rank${i}:${live[i]}!=${snap[i]}`);
+  return drift;
+})();
 
 /* Owner-tap queue, sequenced row by row: filled B inside the
  * target first, then surplus B, then surplus C last. Sequence
@@ -150,21 +206,25 @@ export function cycle4SeedMergeCounts() {
   }
   const queueByRank = [1, 2, 3].map(
     (rank) => OWNER_TAP_QUEUE_SEQUENCED.filter((q) => q.rank === rank).length);
+  const seedIds = new Set(PROVIDER_REGISTRY_SEED.map((p) => p.id));
   return {
     target: PROVIDER_TARGET,
-    seedUnique: seed.seedUnique, // 1016
-    shortfallBefore: seed.shortfall, // 1084
+    baseSeedUnique: seed.baseSeedUnique, // 1016
+    seedUnique: seed.seedUnique, // 2100 folded
+    shortfallBefore: fill.shortfallBefore, // 1084 gap closed
+    shortfallAfter: seed.shortfall, // 0
     filledDiscovered: fill.filled, // 1084 = A371+F119+G278+B316
     mergedTotal: MERGED_SEED_2100.length, // 2100
     mergedUniqueIds: new Set(MERGED_SEED_2100.map((r) => r.id)).size,
     byOrigin, discoveredByAuth,
     collisions: SEED_MERGE_COLLISIONS.length,
+    snapshotDrift: SNAPSHOT_DRIFT_IDS.length,
     partsAfterMerge: fill.partsAfter, // 89+791+131+1084disc+0gap+5
     partsAfterSum: Object.values(fill.partsAfter).reduce((s, n) => s + n, 0),
     surplus: fill.surplus, // 382 = B237+C145, beyond target
     surplusByAuth: fill.byAuthSurplus,
     surplusInMerged: SEED_FILL_SURPLUS
-      .filter((r) => merged.has(r.id)).length,
+      .filter((r) => seedIds.has(r.id)).length,
     tapQueueTotal: OWNER_TAP_QUEUE_SEQUENCED.length, // 698
     tapQueueByRank: queueByRank, // [316, 237, 145]
     connected: 0, live: 0,
@@ -173,57 +233,66 @@ export function cycle4SeedMergeCounts() {
   };
 }
 
-/* Exact shared-file deltas for the integrator fold. Derived
- * values, so they cannot drift from the merge above. */
+/* PIN_DELTAS as implemented cycle8 Lane A (Jan2 2027). Items
+ * 1-4 done in this lane; item 5 (downstream stale pins) is
+ * the integrator's re-pin pass, never by editing assertions
+ * to match a wrong count. */
 const c0 = cycle4SeedMergeCounts();
 export const PIN_DELTAS_FOR_INTEGRATOR = [
   {
     file: 'src/provider-registry-2100.ts',
-    change: 'Fold MERGED_SEED_2100 DISCOVERED_FILL rows into the seed build (add() loop or import this module)',
-    from: `seedUnique ${c0.seedUnique}, shortfall ${c0.shortfallBefore}`,
-    to: `seedUnique ${c0.mergedTotal}, shortfall 0`,
-    warning: 'Mapping DISCOVERED to UNKNOWN_TRIAGE inflates byFree.UNKNOWN_TRIAGE 270 -> 1354 and the catalog bucket; add a DISCOVERED freeAccess class instead so wired/catalog never inflate',
+    status: 'IMPLEMENTED_CYCLE8',
+    change: 'DISCOVERED freeAccess class added; ranked pool folded in add() loop (pool extracted to provider-discovered-pool-20270102 + frozen sweep snapshot, sweeps import registry-dependent profile batches so direct import is circular)',
+    from: `seedUnique ${c0.baseSeedUnique}, shortfall ${c0.shortfallBefore}`,
+    to: `seedUnique ${c0.seedUnique} (base ${c0.baseSeedUnique} + discovered ${c0.filledDiscovered}), shortfall ${c0.shortfallAfter}`,
+    warning: 'UNKNOWN_TRIAGE stays 270 and catalog stays 791; DISCOVERED is its own bucket, wired/catalog never inflate',
   },
   {
     file: 'src/platform-inventory-completeness.ts',
-    change: 'providers-2100 parts gain a discovered bucket (parts shape P(...) has none today)',
+    status: 'IMPLEMENTED_CYCLE8',
+    change: 'InventoryParts gains discovered bucket; providers-2100 parts derive it from byFree.DISCOVERED',
     from: 'wired 89 + catalog 791 + faded 131 + gap 1084 + avoid 5 = 2100',
     to: 'wired 89 + catalog 791 + faded 131 + discovered 1084 + gap 0 + avoid 5 = 2100',
-    warning: 'Denominator text "Seed 1016 unique + shortfall 1084" is derived and follows automatically once the seed folds',
+    warning: 'Denominator derives from registry counts and follows automatically',
   },
   {
     file: 'src/inventory-seed-fill-20270101.ts',
-    change: 'After the fold its pool dedupes against the enlarged seed: the 1084 filled ids drop as duplicates',
-    from: 'grossPool 1472, duplicatesDropped 6, poolUnique 1466, filled 1084, surplus 382',
-    to: 'duplicatesDropped 1090, poolUnique 382, filled 0, surplus 382 (shortfall already 0)',
-    warning: 'Retire or re-point the fill module at the surplus queue in the same integrator edit, or its counts read as a regression',
+    status: 'IMPLEMENTED_CYCLE8',
+    change: 'Re-pointed at folded registry: filled = pool rows in seed as DISCOVERED, surplus = pool rows beyond target; pool construction extracted to provider-discovered-pool-20270102',
+    from: 'grossPool 1472, duplicatesDropped 6, poolUnique 1466, filled 1084, surplus 382 (pre-fold, merge owed)',
+    to: 'grossPool 1472, duplicatesDropped 6, poolUnique 1466, filled 1084 in-seed DISCOVERED, surplus 382 beyond target, shortfallAfter 0',
+    warning: 'Counts read as folded truth; surplus queue is the owner-tap series, never summed into the 2,100',
   },
   {
     file: 'src/cycle3-seed-gaps-20270102.ts',
-    change: 'SEED_MERGE_AUDIT flips once folded; header comments still cite the stale 1014/1086/380 series',
+    status: 'IMPLEMENTED_CYCLE8',
+    change: 'SEED_MERGE_AUDIT flipped to folded; stale 1014/1086/380 comments corrected to 1016/1084/382',
     from: 'mergedIntoSeed 0, mergeRemainsRows 1084, consumerImports 0',
-    to: 'mergedIntoSeed 1084, mergeRemainsRows 0, consumerImports >= 1',
-    warning: 'cycle3Problems() asserts mergedIntoSeed === 0 and will fail by design after the fold; update it with the fold',
+    to: 'mergedIntoSeed 1084, mergeRemainsRows 0, consumerImports 2',
+    warning: 'cycle3Problems() now asserts the fold; camera/property hunts unchanged',
   },
   {
-    file: 'scripts/*-test.mjs (stale pins, already failing at base c6a8123)',
-    change: 'Tests pinning seedUnique 1014 / shortfall 1086 / filled 1086 / surplus 380 predate the seed growing to 1016',
-    from: '1014 / 1086 / 380 in inventory-fill-providers, inventory-seed-fill-20270101 (15/25 at base), keys-queue-next-d, lanes21-30, provider-triage-get-c/get2-c/get3-c/lane-d tests',
-    to: '1016 / 1084 / 382 now; 2100 / 0 after the fold',
-    warning: 'Pre-existing at c6a8123, not caused by this lane; re-pin in the integrator pass, never by editing assertions to match a wrong count',
+    file: 'scripts/*-test.mjs + downstream seed-count pins',
+    status: 'OWED_INTEGRATOR',
+    change: 'Tests/modules pinning seedUnique 1016 / shortfall 1084 / hunt quotas = shortfall predate the fold; scoped tests for the four folded modules + inventory-fill-providers re-pinned cycle8',
+    from: '1016 / 1084 in downstream pins (keys-queue-next-d, lanes21-30, provider-triage-get-c/get2-c/get3-c/lane-d, inventory-fill-batch2, awesome-selfhosted-triage projections)',
+    to: '2100 seed (base 1016 + discovered 1084) / shortfall 0; projections that add candidates to the seed must not double-count DISCOVERED rows',
+    warning: 'Re-pin in the integrator pass with full build/smoke + bundle check (registry lazy chunk now carries the 182KB sweep snapshot); never edit assertions to match a wrong count',
   },
 ] as const;
 
 export function cycle4SeedMergeProblems(): string[] {
   const p: string[] = [];
   const c = cycle4SeedMergeCounts();
-  if (c.seedUnique + c.filledDiscovered !== c.target)
-    p.push('seed + filled != target');
+  if (c.baseSeedUnique + c.filledDiscovered !== c.target)
+    p.push('base seed + filled != target');
+  if (c.seedUnique !== c.target || c.shortfallAfter !== 0)
+    p.push('folded seed != target or shortfall not 0');
   if (c.mergedTotal !== c.target || c.mergedUniqueIds !== c.target)
     p.push('merged total/unique != 2100');
-  if (c.byOrigin.SEED !== c.seedUnique
+  if (c.byOrigin.SEED !== c.baseSeedUnique
     || c.byOrigin.DISCOVERED_FILL !== c.filledDiscovered)
-    p.push('merged origin parts do not sum to seed/filled');
+    p.push('merged origin parts do not sum to base/filled');
   if (c.partsAfterSum !== c.target || c.partsAfterMerge.gap !== 0
     || c.partsAfterMerge.discovered !== c.filledDiscovered)
     p.push('parts after merge do not sum / gap not closed by discovered');
@@ -232,6 +301,8 @@ export function cycle4SeedMergeProblems(): string[] {
   if (c.collisions !== 0)
     p.push(`merge collisions recorded: ${SEED_MERGE_COLLISIONS
       .map((x) => `${x.id}:${x.reason}`).join(', ')}`);
+  if (c.snapshotDrift !== 0)
+    p.push(`sweep snapshot drift vs live sweeps: ${SNAPSHOT_DRIFT_IDS.slice(0, 5).join(', ')}`);
   if (c.surplusInMerged !== 0) p.push('surplus leaked into merged target');
   if ((c.surplusByAuth.B ?? 0) + (c.surplusByAuth.C ?? 0) !== c.surplus)
     p.push('surplus parts do not sum');
@@ -249,7 +320,7 @@ export function cycle4SeedMergeProblems(): string[] {
       p.push(`${r.id} execution not disabled`);
     if (/deepseek/.test(r.id)) p.push('excluded provider merged');
     if (r.origin === 'DISCOVERED_FILL'
-      && (r.state !== 'DISCOVERED' || !r.faded || !r.inert))
+      && (r.state !== 'DISCOVERED' || !r.faded || !r.inert || !r.authClass))
       p.push(`${r.id} discovered row not faded/inert DISCOVERED`);
     if (r.sourceUrl && (!r.sourceUrl.startsWith('https://')
       || /[?&](api[_-]?key|token|secret|password)=/i.test(r.sourceUrl)))

@@ -422,6 +422,8 @@ export const FREE_ACCESS_TO_ACCESS:
   UNKNOWN_TRIAGE: 'UNVERIFIED',
   DEAD_OR_SKIP: 'RESTRICTED',
   OWNER_RULING: 'UNVERIFIED',
+  /* Cycle8 fold: DISCOVERED is untriaged, never keyless/free. */
+  DISCOVERED: 'UNVERIFIED',
 };
 
 /** api-registry cost class -> AccessClass. FREEMIUM/PAID are

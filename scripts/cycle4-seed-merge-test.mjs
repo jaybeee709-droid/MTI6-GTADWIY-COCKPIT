@@ -5,8 +5,10 @@ const c = m.cycle4SeedMergeCounts();
 console.log(JSON.stringify(c));
 check('validator clean', m.cycle4SeedMergeProblems().length === 0,
   m.cycle4SeedMergeProblems().join('; '));
-check('merge 1016 seed + 1084 discovered = 2100 unique, 0 collisions',
-  c.seedUnique === 1016 && c.filledDiscovered === 1084
+check('fold base1016 + 1084 discovered = seed2100 unique, shortfall0, 0 collisions, 0 snapshot drift',
+  c.baseSeedUnique === 1016 && c.seedUnique === 2100
+  && c.shortfallBefore === 1084 && c.shortfallAfter === 0
+  && c.snapshotDrift === 0 && c.filledDiscovered === 1084
   && c.mergedTotal === 2100 && c.mergedUniqueIds === 2100
   && c.byOrigin.SEED === 1016 && c.byOrigin.DISCOVERED_FILL === 1084
   && c.collisions === 0 && m.SEED_MERGE_COLLISIONS.length === 0);
@@ -38,9 +40,12 @@ check('tap queue sequenced 316 filled-B + 237 surplus-B + 145 surplus-C = 698',
   && m.OWNER_TAP_QUEUE_SEQUENCED[316].rank === 2
   && m.OWNER_TAP_QUEUE_SEQUENCED[553].rank === 3
   && m.OWNER_TAP_QUEUE_SEQUENCED[697].authClass === 'C');
-check('dedupe rules R1-R6 named, pin deltas cover 5 shared files',
+check('dedupe rules R1-R6 named, pin deltas 4 implemented + 1 owed integrator',
   m.SEED_MERGE_DEDUPE_RULES.length === 6
   && m.PIN_DELTAS_FOR_INTEGRATOR.length === 5
+  && m.PIN_DELTAS_FOR_INTEGRATOR.slice(0, 4)
+    .every((d) => d.status === 'IMPLEMENTED_CYCLE8')
+  && m.PIN_DELTAS_FOR_INTEGRATOR[4].status === 'OWED_INTEGRATOR'
   && m.PIN_DELTAS_FOR_INTEGRATOR[0].file === 'src/provider-registry-2100.ts'
   && /2100/.test(m.PIN_DELTAS_FOR_INTEGRATOR[0].to));
 check('connected/live 0, execution DISABLED, canExecute false',

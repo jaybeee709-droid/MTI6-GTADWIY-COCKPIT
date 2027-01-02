@@ -13,41 +13,45 @@ export const CYCLE3_DATE = '2027-01-02' as const;
 export const CYCLE3_EXECUTION = 'DISABLED' as const;
 
 /* ---- Seed merge audit (derived, never re-typed) ----
- * At base b21f7fa the Jan1 fill is NOT merged: seed is still
- * 1,014 unique, every fill id is disjoint from the seed, and
- * no src consumer imports inventory-seed-fill-20270101
- * (grep audit Jan2: 0 consumers). Merge remains a shared-file
- * integrator edit, owed separately. */
+ * Cycle8 fold (Jan2 2027): the fill IS merged. Seed is 2,100
+ * unique = base 1,016 + 1,084 DISCOVERED folded into
+ * provider-registry-2100 (own freeAccess class, wired/catalog
+ * never inflated); every filled id sits in the seed as
+ * DISCOVERED, surplus 382 stays beyond target. Consumers of
+ * the fill module: this audit + cycle4-seed-merge (2). */
 const fill = seedFillCounts();
 const seedIds = new Set(PROVIDER_REGISTRY_SEED.map((p) => p.id));
+const registryCounts = providerRegistryCounts();
 export const SEED_MERGE_AUDIT = {
   target: fill.target,
-  seedUnique: providerRegistryCounts().seedUnique,
-  partsBefore: fill.partsBefore, // 89+789+131+1086+5 = 2100
-  partsAfterFill: fill.partsAfter, // 89+789+131+1086disc+0+5
+  seedUnique: registryCounts.seedUnique, // 2100 folded
+  baseSeedUnique: registryCounts.baseSeedUnique, // 1016
+  partsBefore: fill.partsBefore, // 89+791+131+0disc+1084gap+5 = 2100
+  partsAfterFill: fill.partsAfter, // 89+791+131+1084disc+0gap+5
   filledDiscovered: fill.filled,
-  filledByAuth: fill.byAuthFilled, // A371 F119 G278 B318
+  filledByAuth: fill.byAuthFilled, // A371 F119 G278 B316
   mergedIntoSeed: SEED_FILL_ROWS.filter((r) => seedIds.has(r.id)).length,
-  mergeRemainsRows: fill.filled,
-  consumerImports: 0,
+  mergeRemainsRows: fill.filled
+    - SEED_FILL_ROWS.filter((r) => seedIds.has(r.id)).length,
+  consumerImports: 2, // cycle3-seed-gaps + cycle4-seed-merge
   mergeStepsOwed: [
-    'Integrator folds 1086 DISCOVERED rows into provider-registry-2100 seed (shared edit, re-pin seedUnique 1014->2100, shortfall 1086->0)',
-    'Re-pin platform-inventory-completeness providers-2100 parts (gap 1086->0, discovered bucket named, never inflates wired/catalog)',
-    'Wire a consumer (panel/registry view) — today 0 src imports of the fill module, rows are inert data',
+    'DONE cycle8: 1084 DISCOVERED rows folded into provider-registry-2100 seed (seedUnique 1016->2100, shortfall 1084->0, DISCOVERED freeAccess class)',
+    'DONE cycle8: platform-inventory-completeness providers-2100 parts gain discovered bucket (gap 1084->0, discovered 1084, wired/catalog unchanged)',
+    'Panel/registry view reads the folded seed via ProviderRegistry2100Panel; DISCOVERED rows stay faded/inert until triaged',
     'A371 keyless: dated probe each before any bright/wired claim; F119+G278 catalog/manual link-out only',
-    'B318 filled: owner tap one by one, secure paste Netlify env NAME only, dated TEST LIVE; skip hard captcha/charge/ID',
+    'B316 filled: owner tap one by one, secure paste Netlify env NAME only, dated TEST LIVE; skip hard captcha/charge/ID',
   ],
 } as const;
 
-/* Surplus 380 is BEYOND the 2,100 target (never counted in
- * it) and owner-tap only: B235 free-key + C145 OAuth. Queue
- * order: filled B318 first (inside target), then surplus
- * B235, then surplus C145 last. Total owner-tap owed across
- * both series = 318+235+145 = 698, series never summed into
+/* Surplus 382 is BEYOND the 2,100 target (never counted in
+ * it) and owner-tap only: B237 free-key + C145 OAuth. Queue
+ * order: filled B316 first (inside target), then surplus
+ * B237, then surplus C145 last. Total owner-tap owed across
+ * both series = 316+237+145 = 698, series never summed into
  * the 2,100. */
 export const SURPLUS_TAP_QUEUE = {
   surplusTotal: fill.surplus,
-  surplusByAuth: fill.byAuthSurplus, // B235 + C145 = 380
+  surplusByAuth: fill.byAuthSurplus, // B237 + C145 = 382
   surplusInTarget: 0,
   queueOrder: [
     { rank: 1, series: 'FILLED_GAP', authClass: 'B', rows: fill.byAuthFilled.B ?? 0 },
@@ -113,6 +117,7 @@ export function cycle3Counts() {
       partsBeforeSum: Object.values(SEED_MERGE_AUDIT.partsBefore).reduce((s, n) => s + n, 0),
       partsAfterSum: Object.values(SEED_MERGE_AUDIT.partsAfterFill).reduce((s, n) => s + n, 0),
       seedUnique: SEED_MERGE_AUDIT.seedUnique,
+      baseSeedUnique: SEED_MERGE_AUDIT.baseSeedUnique,
       filledDiscovered: SEED_MERGE_AUDIT.filledDiscovered,
       mergedIntoSeed: SEED_MERGE_AUDIT.mergedIntoSeed,
       mergeRemainsRows: SEED_MERGE_AUDIT.mergeRemainsRows,
@@ -133,10 +138,15 @@ export function cycle3Problems(): string[] {
   const c = cycle3Counts();
   if (c.seed.partsBeforeSum !== 2100 || c.seed.partsAfterSum !== 2100)
     p.push('seed parts do not sum to 2100');
-  if (c.seed.seedUnique + c.seed.filledDiscovered !== 2100)
-    p.push('seed + filled != 2100');
-  if (c.seed.mergedIntoSeed !== 0)
-    p.push('fill claimed merged but audit says merge owed — re-audit');
+  if (c.seed.baseSeedUnique + c.seed.filledDiscovered !== 2100)
+    p.push('base seed + filled != 2100');
+  if (c.seed.seedUnique !== 2100)
+    p.push('folded seedUnique != 2100');
+  if (c.seed.mergedIntoSeed !== c.seed.filledDiscovered
+    || c.seed.mergeRemainsRows !== 0)
+    p.push('fold incomplete: mergedIntoSeed != filled or remains != 0');
+  if (SEED_MERGE_AUDIT.consumerImports < 1)
+    p.push('fill module has no consumer');
   if ((c.seed.surplusParts.B ?? 0) + (c.seed.surplusParts.C ?? 0) !== c.seed.surplus)
     p.push('surplus parts do not sum');
   if (SURPLUS_TAP_QUEUE.queueOrder.reduce((s, q) => s + q.rows, 0)

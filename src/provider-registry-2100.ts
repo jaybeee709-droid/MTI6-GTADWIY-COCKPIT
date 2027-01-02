@@ -7,20 +7,24 @@
  * TRUTH: this module seeds the registry from every provider
  * already named in-repo (420 keyless catalog deduped, master
  * registry chains, proper census, world cameras, social/live
- * photo platforms, wireless connectors) and records the exact
- * catalog-import queue that fills the rest. Seed count is
- * computed, never restated by hand. Until an import row is
- * triaged (licence/quota/cost/auth/coverage verified per
- * provider), its free status is UNKNOWN_TRIAGE — never claimed
- * free, never claimed connected. Listing connects nothing,
- * creates no account, spends no credit. Execution DISABLED.
- * DeepSeek REVOKED/absent. Main FROZEN, PR #1 HOLD. */
+ * photo platforms, wireless connectors, verified batches) and,
+ * since the Jan2 2027 cycle8 PIN_DELTAS fold, the ranked
+ * DISCOVERED pool (sweeps 1-12 snapshot + keyless candidates)
+ * filling the seed to the 2,100 target. Seed count is
+ * computed, never restated by hand. DISCOVERED rows are
+ * faded/inert: not triaged (licence/quota/cost/auth/coverage
+ * unverified), never claimed free, never claimed connected,
+ * and counted in their own bucket so wired/catalog never
+ * inflate. Listing connects nothing, creates no account,
+ * spends no credit. Execution DISABLED. DeepSeek
+ * REVOKED/absent. Main FROZEN, PR #1 HOLD. */
 import { KEYLESS_420 } from './keyless-420-registry.ts';
 import { MASTER_API_DOMAINS } from './master-universal-api-registry.ts';
 import { PROPER_CONNECTION_CENSUS } from './proper-connection-census.ts';
 import { WORLD_CAMERA_REGISTRY } from './world-camera-registry.ts';
 import { LIVE_PHOTO_SOURCES, SOCIAL_PLATFORMS } from './social-live-feeds.ts';
 import { WIRELESS_CONNECTORS } from './wireless-connectors.ts';
+import { DISCOVERED_POOL_RANKED } from './provider-discovered-pool-20270102.ts';
 
 export const PROVIDER_TARGET = 2100;
 
@@ -28,7 +32,12 @@ export type FreeAccessClass =
   | 'KEYLESS_VERIFIED' | 'KEYLESS_CANDIDATE' | 'SELF_HOSTED_FREE'
   | 'FREE_REGISTRATION_KEY_STORED' | 'FREE_REGISTRATION_CANDIDATE'
   | 'FREE_ACCOUNT_EMBED' | 'LOCAL_DEVICE' | 'NEEDS_BRIDGE_OR_HUB'
-  | 'APPROVAL_GATED' | 'UNKNOWN_TRIAGE' | 'DEAD_OR_SKIP' | 'OWNER_RULING';
+  | 'APPROVAL_GATED' | 'UNKNOWN_TRIAGE' | 'DEAD_OR_SKIP' | 'OWNER_RULING'
+  /* Cycle8 fold: DISCOVERED is its own class, never UNKNOWN_TRIAGE
+   * (that would inflate the catalog bucket). Faded/inert, not
+   * verified, not free-claimed, not connected; A rows owe a dated
+   * probe, B/C rows the owner tap one by one. */
+  | 'DISCOVERED';
 
 export interface Provider2100 {
   /** Dedupe key: normalized provider name. One row per provider. */
@@ -527,6 +536,36 @@ for (const row of VERIFIED_GET3_C_2026_12_27) {
   });
 }
 
+
+/* 10 — Cycle8 DISCOVERED fold (Jan2 2027, PIN_DELTAS item 1):
+ * base seed above (1,016 unique) + first ranked pool rows up
+ * to the 2,100 target = 1,084 DISCOVERED (A371 F119 G278
+ * B316, keyless-first; no C inside the target). Pool rows
+ * colliding with a base id are skipped, never overwriting
+ * base truth; surplus pool rows (382 = B237 + C145) stay
+ * beyond the target, owner-tap only, and are NOT added here.
+ * DISCOVERED never inflates wired/catalog. */
+export const PROVIDER_BASE_SEED_UNIQUE = rows.size;
+let discoveredFolded = 0;
+for (const r of DISCOVERED_POOL_RANKED) {
+  if (rows.size >= PROVIDER_TARGET) break;
+  if (rows.has(r.id)) continue;
+  add({
+    name: r.name,
+    function: r.fn
+      ?? `Discovered ${r.section} provider awaiting licence, quota, cost, auth and coverage triage`,
+    connectionMethod: r.hookupMethod,
+    freeAccess: 'DISCOVERED',
+    lane: r.section,
+    relation: 'COMPLEMENT',
+    fallbackGroup: `discovered:${r.authClass}`,
+    nextProvider: null,
+    source: `discovered-fold-20270102 auth-${r.authClass} ${r.sourceFile} ${r.sourceUrl}`,
+  });
+  discoveredFolded += 1;
+}
+export const PROVIDER_DISCOVERED_FOLDED = discoveredFolded;
+
 export const PROVIDER_REGISTRY_SEED: Provider2100[] =
   [...rows.values()].sort((a, b) => a.name.localeCompare(b.name));
 
@@ -578,6 +617,8 @@ export function providerRegistryCounts() {
   return {
     target: PROVIDER_TARGET,
     seedUnique: unique,
+    baseSeedUnique: PROVIDER_BASE_SEED_UNIQUE,
+    discovered: byFree.DISCOVERED ?? 0,
     shortfall: Math.max(0, PROVIDER_TARGET - unique),
     importLanes: PROVIDER_IMPORT_LANES.length,
     byLane, byFree, byRelation,
@@ -596,7 +637,16 @@ export function providerRegistryProblems(): string[] {
       out.push(`function not one sentence: ${p.name}`);
     if (/deepseek/i.test(p.name)) out.push('excluded provider present');
     if (p.execution !== 'DISABLED') out.push(`execution not disabled: ${p.name}`);
+    if (p.freeAccess === 'DISCOVERED'
+      && !p.source.startsWith('discovered-fold-20270102 '))
+      out.push(`discovered row without fold source: ${p.name}`);
   }
+  const c = providerRegistryCounts();
+  if (c.baseSeedUnique + c.discovered !== c.seedUnique)
+    out.push('base + discovered != seedUnique');
+  if (c.discovered !== PROVIDER_DISCOVERED_FOLDED)
+    out.push('discovered count != folded count');
+  if (c.seedUnique > PROVIDER_TARGET) out.push('seed exceeds target');
   return out;
 }
 

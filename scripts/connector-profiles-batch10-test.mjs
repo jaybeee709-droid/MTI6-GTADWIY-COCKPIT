@@ -8,13 +8,13 @@ const mod=await loadBundled('src/connector-profiles-batch10.ts','connector-profi
 const rows=mod.CONNECTOR_PROFILES_BATCH10;
 const counts=mod.connectorProfilesBatch10Counts();
 console.log(JSON.stringify(counts));
-ok(counts.priorProfiles===2202,'prior 2202');
-ok(counts.combinedProfiles===2202+rows.length,'combined 2202+batch10');
+ok(counts.priorProfiles===2177,'prior 2177 post-fold measured');
+ok(counts.combinedProfiles===2177+rows.length,'combined 2177+batch10');
 ok(counts.sweep7Names===133,'sweep7 133');
 ok(counts.bySource['src/provider-sweep7-20261231.ts']+counts.skippedDuplicates===133,'sweep7 reconciles');
-ok(counts.providerSeed===1014,'seed 1014 (laneD2 recount)');
-ok(counts.seedProfiledByNameBefore+counts.seedUnprofiledByNameBefore===1014,'seed before reconciles');
-ok(counts.seedProfiledByNameAfter+counts.seedUnprofiledByNameAfter===1014,'seed after reconciles');
+ok(counts.providerSeed===2100,'seed 2100 post-fold');
+ok(counts.seedProfiledByNameBefore+counts.seedUnprofiledByNameBefore===2100,'seed before reconciles 2100 (1482/618)');
+ok(counts.seedProfiledByNameAfter+counts.seedUnprofiledByNameAfter===2100,'seed after reconciles 2100 (2093/7)');
 ok(counts.seedUnprofiledByNameAfter<counts.seedUnprofiledByNameBefore,'seed remaining shrinks');
 ok(new Set(rows.map(r=>r.id)).size===rows.length,'ids unique');
 ok(new Set(rows.map(r=>r.name.toLowerCase())).size===rows.length,'names unique');

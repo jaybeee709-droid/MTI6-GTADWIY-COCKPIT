@@ -9,7 +9,7 @@
  * from the registry that already owns it (imported below) or, where
  * importing would drag React/heavy state into a data module, cites
  * the owning file and the test pins the cited count against that
- * file. Parts (wired/catalog/faded/gap/avoid) must sum to each
+ * file. Parts (wired/catalog/faded/discovered/gap/avoid) must sum to each
  * list total — validator-enforced. Denominators that overlap
  * (e.g. hookup matrix 179 vs proper census 179, databases 105 vs
  * 86) are named as separate denominators and NEVER summed across
@@ -48,7 +48,11 @@ export const PLATFORM_INVENTORY_DATE = '2026-12-30' as const;
 export const PLATFORM_INVENTORY_CAN_EXECUTE = false as const;
 
 export interface InventoryParts {
-  wired: number; catalog: number; faded: number; gap: number; avoid: number;
+  wired: number; catalog: number; faded: number;
+  /* Cycle8: DISCOVERED is its own bucket (providers-2100 fold);
+   * 0 for every list that does not record discovered rows.
+   * Never folded into wired/catalog. */
+  discovered: number; gap: number; avoid: number;
 }
 export interface InventoryList {
   id: string;
@@ -66,8 +70,9 @@ export interface InventoryList {
   huntOwed: string;
 }
 
-const P = (wired = 0, catalog = 0, faded = 0, gap = 0, avoid = 0): InventoryParts =>
-  ({ wired, catalog, faded, gap, avoid });
+const P = (wired = 0, catalog = 0, faded = 0, gap = 0, avoid = 0,
+  discovered = 0): InventoryParts =>
+  ({ wired, catalog, faded, discovered, gap, avoid });
 const n = (rec: Record<string, number>, ...keys: string[]) =>
   keys.reduce((s, k) => s + (rec[k] ?? 0), 0);
 
@@ -138,10 +143,11 @@ function buildLists(): InventoryList[] {
       parts: P(n(prov.byFree, 'KEYLESS_VERIFIED'),
         n(prov.byFree, 'KEYLESS_CANDIDATE', 'SELF_HOSTED_FREE', 'UNKNOWN_TRIAGE', 'FREE_ACCOUNT_EMBED', 'LOCAL_DEVICE'),
         n(prov.byFree, 'FREE_REGISTRATION_CANDIDATE', 'FREE_REGISTRATION_KEY_STORED', 'OWNER_RULING', 'NEEDS_BRIDGE_OR_HUB', 'APPROVAL_GATED'),
-        prov.shortfall, n(prov.byFree, 'DEAD_OR_SKIP')),
-      denominator: `Seed ${prov.seedUnique} unique + shortfall ${prov.shortfall} = target ${prov.target}. UNKNOWN_TRIAGE is catalog, never claimed free/connected.`,
-      thin: [`shortfall ${prov.shortfall}`, 'Universal connection methods lane: 2 seed rows'],
-      huntOwed: `Fill only via the ${PROVIDER_IMPORT_LANES.length} named import lanes (${PROVIDER_IMPORT_LANES.map((l) => l.catalog).join('; ')}), triaged per provider.` },
+        prov.shortfall, n(prov.byFree, 'DEAD_OR_SKIP'),
+        n(prov.byFree, 'DISCOVERED')),
+      denominator: `Seed ${prov.seedUnique} unique (base ${prov.baseSeedUnique} + DISCOVERED ${prov.discovered} folded cycle8) + shortfall ${prov.shortfall} = target ${prov.target}. DISCOVERED is faded/inert, never wired/catalog, never claimed free/connected; UNKNOWN_TRIAGE is catalog, never claimed free/connected.`,
+      thin: [`DISCOVERED ${prov.discovered} awaiting triage/probe/owner tap`, 'Universal connection methods lane: 2 seed rows'],
+      huntOwed: `Triage DISCOVERED rows per provider (licence/quota/cost/auth/coverage): A dated probe, B/C owner tap one by one; import lanes (${PROVIDER_IMPORT_LANES.map((l) => l.catalog).join('; ')}) now feed surplus beyond target, never double-counted.` },
     { id: 'keyless-420', label: 'Keyless-420 registry', source: 'src/keyless-420-registry.ts',
       derivation: 'DERIVED', total: k420.total,
       parts: P(k420.byPlatform.WIRED_KEYLESS_CONSUMER ?? 0,
@@ -380,7 +386,7 @@ export function platformInventoryProblems(
   for (const l of lists) {
     if (ids.has(l.id)) bad.push(`dup:${l.id}`);
     ids.add(l.id);
-    const sum = l.parts.wired + l.parts.catalog + l.parts.faded + l.parts.gap + l.parts.avoid;
+    const sum = l.parts.wired + l.parts.catalog + l.parts.faded + l.parts.discovered + l.parts.gap + l.parts.avoid;
     if (sum !== l.total) bad.push(`parts-sum:${l.id}:${sum}!=${l.total}`);
     if (l.total <= 0) bad.push(`empty-list:${l.id}`);
     if (!l.source.startsWith('src/')) bad.push(`source:${l.id}`);

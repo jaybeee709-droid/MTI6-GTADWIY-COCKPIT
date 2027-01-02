@@ -8,6 +8,14 @@
  * this module are derived, never re-typed; the stale pin is
  * recorded only so nobody quotes it as current.
  *
+ * CYCLE8 FOLD (Jan2 2027): the fill below is now folded into
+ * provider-registry-2100 as freeAccess DISCOVERED (seed 2,100 =
+ * base 1,016 + discovered 1,084, shortfall/gap 0). This module
+ * is re-pointed, not retired: SEED_FILL_ROWS = pool rows now
+ * in the seed as DISCOVERED, SEED_FILL_SURPLUS = pool rows
+ * beyond the target (382, owner-tap only). Counts read as
+ * folded truth, never as a regression.
+ *
  * FILL, from existing registries / research queue only — no new
  * names invented, no signup, no key, no probe, no fetch:
  * provider sweeps 1-12 (1,430 rows) + the 42 keyless candidates
@@ -21,9 +29,8 @@
  * live 0, execution DISABLED. DISCOVERED is not verified, not
  * free-claimed, not connected; B/C rows still need the owner's
  * tap one by one, A rows a dated probe, licence UNKNOWN stays
- * a gap. Integrator note: merging these rows into
- * provider-registry-2100's seed is a shared-file edit, owed
- * separately; this disjoint module is the seed-ready fill.
+ * a gap. Cycle8: these rows are folded into
+ * provider-registry-2100's seed as DISCOVERED (see above).
  *
  * INVENTORIES: all 30 platform lists get a row derived from
  * platform-inventory-completeness (parts sum per list, thin[]
@@ -40,19 +47,11 @@ import {
 import {
   PROVIDER_REGISTRY_SEED, PROVIDER_TARGET, providerRegistryCounts,
 } from './provider-registry-2100.ts';
-import { INVENTORY_FILL_CANDIDATES } from './inventory-fill-providers.ts';
-import { PROVIDER_SWEEP_20261231 } from './provider-sweep-20261231.ts';
-import { PROVIDER_SWEEP2_20261231 } from './provider-sweep2-20261231.ts';
-import { PROVIDER_SWEEP3_THIN_20261231 } from './provider-sweep3-thin-20261231.ts';
-import { PROVIDER_SWEEP4_20261231 } from './provider-sweep4-20261231.ts';
-import { PROVIDER_SWEEP5_20261231 } from './provider-sweep5-20261231.ts';
-import { PROVIDER_SWEEP6_20261231 } from './provider-sweep6-20261231.ts';
-import { PROVIDER_SWEEP7_20261231 } from './provider-sweep7-20261231.ts';
-import { PROVIDER_SWEEP8_20261231 } from './provider-sweep8-20261231.ts';
-import { PROVIDER_SWEEP9_20261231 } from './provider-sweep9-20261231.ts';
-import { PROVIDER_SWEEP10_20261231 } from './provider-sweep10-20261231.ts';
-import { PROVIDER_SWEEP11_20270101 } from './provider-sweep11-20270101.ts';
-import { PROVIDER_SWEEP12_20270101 } from './provider-sweep12-20270101.ts';
+import {
+  DISCOVERED_POOL_RANKED, discoveredPoolCounts, seedFillNorm,
+  AUTH_RANK, type SeedFillAuth, type DiscoveredPoolRow,
+} from './provider-discovered-pool-20270102.ts';
+export { seedFillNorm, type SeedFillAuth };
 import { connectorProfilesBatch15Counts } from './connector-profiles-batch15.ts';
 import { cameraGap4Counts } from './camera-gap4-20261231.ts';
 import { DATED_PROBE_RUN_PLAN } from './dated-probe-run-plan-20261231.ts';
@@ -69,127 +68,43 @@ export const SEED_FILL_STALE_PIN = {
     + 'NEVER quote as current — seed grew 999 -> 1014 in-repo',
 } as const;
 
-/* Same normalization as provider-registry-2100's dedupe key. */
-export const seedFillNorm = (s: string): string =>
-  s.toLowerCase().replace(/\(.*?\)/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
-
-export type SeedFillAuth = 'A' | 'B' | 'C' | 'F' | 'G';
-/** Keyless first, catalog/manual next, owner-tap last. */
-const AUTH_RANK: Record<SeedFillAuth, number> =
-  { A: 0, F: 1, G: 2, B: 3, C: 4 };
-const NEXT_STEP: Record<SeedFillAuth, string> = {
-  A: 'Wire keyless, then dated probe; 429 = hard stop, quota steps down never charges',
-  F: 'Repository/catalog discovery only, never bright as live data',
-  G: 'Manual import / official link-out only; freshness is the import date',
-  B: 'Owner tap only: free signup one by one, secure paste to Netlify env NAME only, dated TEST LIVE; skip on hard captcha/charge/ID',
-  C: 'Owner tap only: OAuth authorize on the provider screen, dated read probe; stored is not connected',
-};
-
-export interface SeedFillRow {
-  id: string; name: string; section: string;
-  hookupMethod: string; authClass: SeedFillAuth; costClass: string;
-  sourceUrl: string;
-  /** Owning in-repo registry file this row was taken from. */
-  sourceFile: string;
-  origin: 'provider-sweep' | 'inventory-fill-candidates';
+export interface SeedFillRow extends DiscoveredPoolRow {
   disposition: 'FILLED_GAP' | 'SURPLUS_BEYOND_TARGET';
-  state: 'DISCOVERED';
-  nextStep: string;
-  faded: true; inert: true; canExecute: false;
 }
 
-interface SweepLike {
-  name: string; section: string; hookupMethod: string;
-  authClass: string; costClass: string; sourceUrl: string;
-}
-const SWEEPS: Array<[string, readonly SweepLike[]]> = [
-  ['src/provider-sweep-20261231.ts', PROVIDER_SWEEP_20261231],
-  ['src/provider-sweep2-20261231.ts', PROVIDER_SWEEP2_20261231],
-  ['src/provider-sweep3-thin-20261231.ts', PROVIDER_SWEEP3_THIN_20261231],
-  ['src/provider-sweep4-20261231.ts', PROVIDER_SWEEP4_20261231],
-  ['src/provider-sweep5-20261231.ts', PROVIDER_SWEEP5_20261231],
-  ['src/provider-sweep6-20261231.ts', PROVIDER_SWEEP6_20261231],
-  ['src/provider-sweep7-20261231.ts', PROVIDER_SWEEP7_20261231],
-  ['src/provider-sweep8-20261231.ts', PROVIDER_SWEEP8_20261231],
-  ['src/provider-sweep9-20261231.ts', PROVIDER_SWEEP9_20261231],
-  ['src/provider-sweep10-20261231.ts', PROVIDER_SWEEP10_20261231],
-  ['src/provider-sweep11-20270101.ts', PROVIDER_SWEEP11_20270101],
-  ['src/provider-sweep12-20270101.ts', PROVIDER_SWEEP12_20270101],
-];
-
-const seedIds = new Set(PROVIDER_REGISTRY_SEED.map((p) => p.id));
+const seedById = new Map(PROVIDER_REGISTRY_SEED.map((x) => [x.id, x]));
 const seedCounts = providerRegistryCounts();
+const poolCounts = discoveredPoolCounts();
+const grossPool = poolCounts.grossPool;
+const duplicatesDropped = poolCounts.duplicatesDropped;
 
-type PoolRow = Omit<SeedFillRow, 'disposition'> & { order: number };
-const pool: PoolRow[] = [];
-const seen = new Set<string>(seedIds);
-let grossPool = 0;
-let duplicatesDropped = 0;
-let order = 0;
-function offer(row: Omit<PoolRow, 'order'>): void {
-  grossPool += 1;
-  if (seen.has(row.id) || /deepseek/.test(row.id)) {
-    duplicatesDropped += 1;
-    return;
-  }
-  seen.add(row.id);
-  pool.push({ ...row, order: order++ });
-}
-for (const [sourceFile, rows] of SWEEPS) {
-  for (const r of rows) {
-    offer({
-      id: seedFillNorm(r.name), name: r.name, section: r.section,
-      hookupMethod: r.hookupMethod,
-      authClass: r.authClass as SeedFillAuth, costClass: r.costClass,
-      sourceUrl: r.sourceUrl, sourceFile, origin: 'provider-sweep',
-      state: 'DISCOVERED',
-      nextStep: NEXT_STEP[r.authClass as SeedFillAuth] ?? NEXT_STEP.G,
-      faded: true, inert: true, canExecute: false,
-    });
-  }
-}
-for (const c of INVENTORY_FILL_CANDIDATES) {
-  offer({
-    id: c.id, name: c.name, section: c.lane,
-    hookupMethod: c.connectionMethod, authClass: 'A',
-    costClass: 'FREE_KEYLESS_CANDIDATE_UNTESTED',
-    sourceUrl: c.evidence,
-    sourceFile: 'src/inventory-fill-providers.ts',
-    origin: 'inventory-fill-candidates', state: 'DISCOVERED',
-    nextStep: NEXT_STEP.A, faded: true, inert: true, canExecute: false,
-  });
-}
-
-/* Keyless-first fill; stable within an auth class by registry
- * order, so the selection is reproducible and auditable. */
-const ranked = [...pool].sort((a, b) =>
-  AUTH_RANK[a.authClass] - AUTH_RANK[b.authClass] || a.order - b.order);
-const fillCount = Math.min(seedCounts.shortfall, ranked.length);
-export const SEED_FILL_POOL: SeedFillRow[] = ranked.map((r, i) => {
-  const { order: _order, ...row } = r;
-  return {
-    ...row,
-    disposition: i < fillCount ? 'FILLED_GAP' : 'SURPLUS_BEYOND_TARGET',
-  };
-});
+/* Folded disposition, derived from the registry itself: a pool
+ * row is FILLED_GAP iff it sits in the seed as DISCOVERED. */
+export const SEED_FILL_POOL: SeedFillRow[] = DISCOVERED_POOL_RANKED.map((r) => ({
+  ...r,
+  disposition: seedById.get(r.id)?.freeAccess === 'DISCOVERED'
+    ? 'FILLED_GAP' as const : 'SURPLUS_BEYOND_TARGET' as const,
+}));
 export const SEED_FILL_ROWS: SeedFillRow[] =
   SEED_FILL_POOL.filter((r) => r.disposition === 'FILLED_GAP');
 export const SEED_FILL_SURPLUS: SeedFillRow[] =
   SEED_FILL_POOL.filter((r) => r.disposition === 'SURPLUS_BEYOND_TARGET');
 
-/* Parts before/after, derived from the platform inventory's
- * providers-2100 list so the two modules cannot drift apart.
- * DISCOVERED is its own bucket: it never inflates wired/catalog. */
+/* Parts before/after the cycle8 fold, derived from the
+ * platform inventory's providers-2100 list so the modules
+ * cannot drift: before = discovered bucket shown as gap,
+ * after = the folded list verbatim. DISCOVERED is its own
+ * bucket: it never inflates wired/catalog. */
 const provList = PLATFORM_INVENTORY_LISTS
   .find((l) => l.id === 'providers-2100');
-export const SEED_FILL_PARTS_BEFORE = { ...provList!.parts };
-export const SEED_FILL_PARTS_AFTER = {
-  wired: SEED_FILL_PARTS_BEFORE.wired,
-  catalog: SEED_FILL_PARTS_BEFORE.catalog,
-  faded: SEED_FILL_PARTS_BEFORE.faded,
-  discovered: SEED_FILL_ROWS.length,
-  gap: Math.max(0, SEED_FILL_PARTS_BEFORE.gap - SEED_FILL_ROWS.length),
-  avoid: SEED_FILL_PARTS_BEFORE.avoid,
+export const SEED_FILL_PARTS_AFTER = { ...provList!.parts };
+export const SEED_FILL_PARTS_BEFORE = {
+  wired: SEED_FILL_PARTS_AFTER.wired,
+  catalog: SEED_FILL_PARTS_AFTER.catalog,
+  faded: SEED_FILL_PARTS_AFTER.faded,
+  discovered: 0,
+  gap: SEED_FILL_PARTS_AFTER.gap + SEED_FILL_PARTS_AFTER.discovered,
+  avoid: SEED_FILL_PARTS_AFTER.avoid,
 };
 
 const countBy = (rows: SeedFillRow[], k: (r: SeedFillRow) => string) =>
@@ -202,11 +117,13 @@ export function seedFillCounts() {
   return {
     target: PROVIDER_TARGET,
     seedUnique: seedCounts.seedUnique,
-    shortfallBefore: seedCounts.shortfall,
+    baseSeedUnique: seedCounts.baseSeedUnique,
+    discovered: seedCounts.discovered,
+    shortfallBefore: seedCounts.discovered,
     grossPool, duplicatesDropped, poolUnique: SEED_FILL_POOL.length,
     filled: SEED_FILL_ROWS.length, surplus: SEED_FILL_SURPLUS.length,
-    shortfallAfter: Math.max(0, seedCounts.shortfall - SEED_FILL_ROWS.length),
-    totalAfter: seedCounts.seedUnique + SEED_FILL_ROWS.length,
+    shortfallAfter: seedCounts.shortfall,
+    totalAfter: seedCounts.seedUnique,
     byAuthFilled,
     byAuthSurplus: countBy(SEED_FILL_SURPLUS, (r) => r.authClass),
     byOriginFilled: countBy(SEED_FILL_ROWS, (r) => r.origin),
@@ -227,7 +144,7 @@ export type InventorySeedFillDisposition =
 
 export interface InventorySeedFillRow {
   listId: string; label: string; source: string; total: number;
-  parts: { wired: number; catalog: number; faded: number; gap: number; avoid: number };
+  parts: { wired: number; catalog: number; faded: number; discovered: number; gap: number; avoid: number };
   thin: string[]; huntOwed: string;
   disposition: InventorySeedFillDisposition;
   /** Registry that already fills (part of) this list, if any. */
@@ -250,7 +167,7 @@ const FILL_MAP: Record<string,
   'providers-2100': ['FILLED_FROM_EXISTING',
     'src/provider-sweep*-20261231/20270101.ts + src/inventory-fill-providers.ts',
     fill.filled,
-    `Gap ${fill.shortfallBefore} filled DISCOVERED keyless-first from sweeps/candidates deduped vs seed; surplus ${fill.surplus} beyond target named, not counted; connected/live 0, integrator merge into seed owed`],
+    `Gap ${fill.shortfallBefore} folded DISCOVERED keyless-first into provider-registry-2100 (cycle8); surplus ${fill.surplus} beyond target named, not counted; connected/live 0, triage/probe/owner-tap owed per row`],
   'uc-profiles': ['FILLED_FROM_EXISTING',
     'src/connector-profiles-batch1..15.ts + seed batch',
     profiles.combinedProfiles,
@@ -314,14 +231,16 @@ export function seedFillProblems(): string[] {
   const p: string[] = [...platformInventoryProblems()
     .map((x) => `platform-inventory: ${x}`)];
   const c = seedFillCounts();
-  if (c.seedUnique + c.shortfallBefore !== c.target)
-    p.push('seed + shortfall != target');
+  if (c.baseSeedUnique + c.shortfallBefore !== c.target)
+    p.push('base seed + folded discovered != target');
+  if (c.seedUnique !== c.target || c.shortfallAfter !== 0)
+    p.push('folded seed != target or shortfall not 0');
   if (c.filled + c.surplus !== c.poolUnique)
     p.push('filled + surplus != pool');
   if (c.poolUnique + c.duplicatesDropped !== c.grossPool)
     p.push('pool + duplicates != gross pool');
-  if (c.filled !== Math.min(c.shortfallBefore, c.poolUnique))
-    p.push('filled is not the whole fillable gap');
+  if (c.filled !== c.discovered)
+    p.push('filled != registry DISCOVERED count');
   if (c.totalAfter + c.shortfallAfter !== c.target)
     p.push('totalAfter + shortfallAfter != target');
   const sumBefore = Object.values(c.partsBefore).reduce((s, n) => s + n, 0);
@@ -334,7 +253,12 @@ export function seedFillProblems(): string[] {
   for (const r of SEED_FILL_POOL) {
     if (ids.has(r.id)) p.push(`duplicate pool row ${r.id}`);
     ids.add(r.id);
-    if (seedIds.has(r.id)) p.push(`pool row already in seed: ${r.name}`);
+    const inSeed = seedById.get(r.id);
+    if (r.disposition === 'FILLED_GAP'
+      && inSeed?.freeAccess !== 'DISCOVERED')
+      p.push(`filled row not DISCOVERED in seed: ${r.name}`);
+    if (r.disposition === 'SURPLUS_BEYOND_TARGET' && inSeed)
+      p.push(`surplus row leaked into seed: ${r.name}`);
     if (r.id !== seedFillNorm(r.name)) p.push(`${r.name} id not normalized`);
     if (/deepseek/i.test(r.name)) p.push('excluded provider present');
     if (!r.sourceUrl.startsWith('https://'))
@@ -363,7 +287,7 @@ export function seedFillProblems(): string[] {
     const l = listById.get(r.listId);
     if (!l) { p.push(`unknown list ${r.listId}`); continue; }
     const sum = r.parts.wired + r.parts.catalog + r.parts.faded
-      + r.parts.gap + r.parts.avoid;
+      + r.parts.discovered + r.parts.gap + r.parts.avoid;
     if (sum !== r.total || r.total !== l.total)
       p.push(`${r.listId} parts do not sum to total`);
     if (r.thin.join('|') !== l.thin.join('|'))

@@ -9,10 +9,11 @@ check('seed parts 89+791+131+1084+5=2100, after discovered1084 gap0 sum2100',
   && m.SEED_MERGE_AUDIT.partsBefore.wired === 89
   && m.SEED_MERGE_AUDIT.partsAfterFill.discovered === 1084
   && m.SEED_MERGE_AUDIT.partsAfterFill.gap === 0);
-check('merge NOT done: seed1016 + filled1084=2100, merged0, remains1084, consumers0',
-  c.seed.seedUnique === 1016 && c.seed.filledDiscovered === 1084
-  && c.seed.mergedIntoSeed === 0 && c.seed.mergeRemainsRows === 1084
-  && m.SEED_MERGE_AUDIT.consumerImports === 0
+check('fold DONE cycle8: base1016 + filled1084 = seed2100, merged1084, remains0, consumers2',
+  c.seed.baseSeedUnique === 1016 && c.seed.seedUnique === 2100
+  && c.seed.filledDiscovered === 1084
+  && c.seed.mergedIntoSeed === 1084 && c.seed.mergeRemainsRows === 0
+  && m.SEED_MERGE_AUDIT.consumerImports === 2
   && m.SEED_MERGE_AUDIT.mergeStepsOwed.length === 5);
 check('surplus 382 = B237+C145 owner-tap only, beyond target',
   c.seed.surplus === 382 && c.seed.surplusParts.B === 237
