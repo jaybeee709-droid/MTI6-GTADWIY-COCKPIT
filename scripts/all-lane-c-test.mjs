@@ -25,7 +25,7 @@ check('truth: styled depth is not photoreal, no live feed, no canonical/executio
   assert.ok(appearance.includes('photoreal3dModel: false'));
   assert.ok(appearance.includes("GraphicsControl = 'AUTO' | 'MANUAL'"));
   assert.ok(cesium.includes('createGooglePhotorealistic3DTileset'));
-  assert.ok(cesium.includes('cacheBytes=192*1024*1024')); // ULTRA cache cap mirrors this
+  assert.ok(cesium.includes('cacheBytesMax:192*1024*1024')); // ULTRA cache cap mirrors this
 });
 
 check('budgets: monotonic per tier, preload off, chains end at ARROWS', () => {

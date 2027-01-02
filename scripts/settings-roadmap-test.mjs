@@ -88,8 +88,8 @@ check('health/privacy sensitive owner-only',
 const settings = readFileSync(path.join(WORKTREE, 'src/worlds/OtherWorlds-settings.tsx'), 'utf8');
 const panel = readFileSync(path.join(WORKTREE, 'src/worlds/SettingsRoadmapPanel.tsx'), 'utf8');
 const shared = readFileSync(path.join(WORKTREE, 'src/screens/shared.tsx'), 'utf8');
-check('Settings: Roadmap first/default tab, scrollable selector, toggles',
-  settings.includes("'Roadmap',") && settings.includes("useState<SettingsTab>('Roadmap')")
+check('Settings: Roadmap first tab, Screen Settings default, scrollable selector, toggles',
+  settings.includes("'Roadmap',") && settings.includes("useState<SettingsTab>('Screen Settings')")
   && settings.includes('ScrollSelector') && settings.includes('ToggleSwitch')
   && settings.includes('SettingsRoadmapPanel'));
 check('panel: progress ring, phase selector, disabled gated toggles, 95/95 text',

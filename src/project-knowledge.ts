@@ -469,8 +469,8 @@ export function projectKnowledgeSummary(now = Date.now()): ProjectKnowledgeSumma
 }
 
 /** Distilled text block for STAR / Bot Memory context. Current records only. */
-export function projectKnowledgeText(): string {
-  const active = getCurrentProjectKnowledge();
+export function projectKnowledgeText(now = Date.now()): string {
+  const active = getCurrentProjectKnowledge(now);
   if (active.length === 0) {
     return 'Project knowledge: no current distilled records. Older records may be STALE or SUPERSEDED history. This is a curated store, not a live inbox or Drive connection.';
   }

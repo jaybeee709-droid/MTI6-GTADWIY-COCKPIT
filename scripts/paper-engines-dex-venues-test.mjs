@@ -22,7 +22,7 @@ check('markets panel engines+venues', mw.includes('Paper engines') && mw.include
 check('paper real faded honest', mw.includes('paper simulated · real faded OFF'));
 const core = readFileSync('src/app-core.tsx', 'utf8');
 const settings = readFileSync('src/worlds/OtherWorlds-settings.tsx', 'utf8');
-check('MAPS/GPS top-right only Free-Roam/Drone', core.includes("activeWorld === 'gtadwiy'") && core.includes('ONLY in Free-Roam/Drone'));
+check('MAPS/GPS top-right only Free-Roam/Drone', core.includes("activeWorld === 'gtadwiy'") && core.includes('MAPS/GPS ON the map edge in Free-Roam/Drone, never screen top-right'));
 check('MAPS switch view label', core.includes('MAPS: switch map view'));
 check('GPS guide label', core.includes('GPS: guide and navigate to places'));
 check('huge 64px targets', core.includes('min-h-[64px] min-w-[64px]'));

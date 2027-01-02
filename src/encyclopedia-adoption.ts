@@ -81,7 +81,7 @@ export const ENCYCLOPEDIA_ADOPTION = {
   execution: 'DISABLED',
   canExecute: false,
   truthState: 'UNVERIFIED',
-  world: 'Crypto World',
+  world: 'DEX and CEX World',
   taxonomyLaw:
     'Crypto = DEX and CEX World; non-crypto money-making = Earnings. ' +
     'Nothing is relabeled across that line, and Earnings items ' +
@@ -242,7 +242,7 @@ export interface NavNode {
   gapLabel: string | null;
   favorite: boolean;
   truthState: 'UNVERIFIED';
-  world: 'Crypto World';
+  world: 'DEX and CEX World';
   visibleChildren: NavNode[];
 }
 
@@ -293,7 +293,7 @@ function navNode(
     gapLabel,
     favorite: opts.favorites.includes(entry.id),
     truthState: 'UNVERIFIED',
-    world: 'Crypto World',
+    world: 'DEX and CEX World',
     visibleChildren:
       childrenState === 'EXPANDED'
         ? children.map((c) => navNode(c, opts))

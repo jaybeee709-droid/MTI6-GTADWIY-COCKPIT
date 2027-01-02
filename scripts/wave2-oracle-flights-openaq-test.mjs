@@ -41,7 +41,7 @@ check('guard: oracle.freshness status tier, no provider burn', () => {
 check('dispatcher wires oracle.freshness + lists it', () => {
   const src = readFileSync(new URL('../netlify/functions/mti6-proxy.mjs', import.meta.url), 'utf8');
   assert.ok(src.includes('case "oracle.freshness"'));
-  assert.ok(src.includes('"oracle.freshness", "paper.arenaStart", "paper.arenaStatus", "paper.arenaTick"]'));
+  assert.ok(src.includes('"oracle.freshness", "paper.arenaStart", "paper.arenaStatus", "paper.arenaTick", "memory.status"'));
 });
 check('flights: hex/callsign sanitized, fetchedAt+truth present (static)', () => {
   const src = readFileSync(new URL('../netlify/functions/mti6-proxy-flights.mjs', import.meta.url), 'utf8');

@@ -2,7 +2,7 @@
  * expandable nav, Standard/Advanced/All, per-level scrollable
  * selectors, search filter, favorites, zoom panel,
  * DISCOVERED_BUT_UNCLASSIFIED bucket, dead-end gaps, strict
- * Crypto World vs Earnings taxonomy. Census independently
+ * DEX and CEX World vs Earnings taxonomy. Census independently
  * recounted from the frozen index bundle. */
 import { loadBundled, makeChecks, finish } from './workforce-test-helpers.mjs';
 const A = await loadBundled('src/encyclopedia-adoption.ts', 'encyclopedia-adoption');
@@ -17,7 +17,7 @@ check('validator clean, contract-ready not wired, execution disabled',
   && A.ENCYCLOPEDIA_ADOPTION.affectsCanonical === false
   && A.ENCYCLOPEDIA_ADOPTION.execution === 'DISABLED'
   && A.ENCYCLOPEDIA_ADOPTION.canExecute === false
-  && A.ENCYCLOPEDIA_ADOPTION.world === 'Crypto World');
+  && A.ENCYCLOPEDIA_ADOPTION.world === 'DEX and CEX World');
 
 check('census 2784 = 28/60/334/404/1014/944, independently recounted', (() => {
   const levels = ['FAMILY', 'MAJOR_ACTIVITY', 'TYPE', 'STRATEGY', 'ACTION', 'SUB_ACTION'];
@@ -101,7 +101,7 @@ check('expandable nav: 28 roots, expand reveals recorded children', (() => {
     .find((n) => n.id === deepPath[0]);
   return roots.length === 28
     && roots.every((n) => n.level === 'FAMILY' && n.truthState === 'UNVERIFIED'
-      && n.world === 'Crypto World')
+      && n.world === 'DEX and CEX World')
     && fam.childrenState === 'COLLAPSED' && fam.expandable
     && fam.visibleChildren.length === 0
     && expanded.childrenState === 'EXPANDED'
@@ -220,7 +220,7 @@ check('zoom on dead end shows gap, invents no children', (() => {
     && z.childrenPreview.length === 0 && /NO_DATA/.test(z.gapLabel);
 })());
 
-check('taxonomy strict: crypto=Crypto World, non-crypto=Earnings', (() => {
+check('taxonomy strict: crypto=DEX and CEX World, non-crypto=Earnings', (() => {
   const crypto = A.classifyDiscoveredItem(
     { id: 'a', label: 'a', kind: 'crypto', pathIds: deepPath });
   const partial = A.classifyDiscoveredItem(
@@ -228,9 +228,9 @@ check('taxonomy strict: crypto=Crypto World, non-crypto=Earnings', (() => {
   const earn = A.classifyDiscoveredItem(
     { id: 'c', label: 'c', kind: 'non-crypto-money', pathIds: deepPath });
   const other = A.classifyDiscoveredItem({ id: 'd', label: 'd', kind: 'other' });
-  return crypto.placement === 'Crypto World' && crypto.encyclopediaEligible
+  return crypto.placement === 'DEX and CEX World' && crypto.encyclopediaEligible
     && crypto.complete && crypto.classifiedDepth === 6 && crypto.bucket === null
-    && partial.placement === 'Crypto World' && !partial.complete
+    && partial.placement === 'DEX and CEX World' && !partial.complete
     && partial.classifiedDepth === 2
     && earn.placement === 'Earnings' && !earn.encyclopediaEligible
     && other.placement === 'NOT_APPLICABLE' && !other.encyclopediaEligible;

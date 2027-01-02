@@ -44,7 +44,10 @@
 import { NO_DATA, agencyFeed } from './transport-live-layers';
 
 export const WORLD_REALITY_TRANSIT_CAN_EXECUTE = false as const;
-export const CAN_EXECUTE = false as const;
+/* Canonical CAN_EXECUTE lives in wallet-pipeline (single definition,
+ * honesty-gates pin); re-exported here, never redefined. */
+export { CAN_EXECUTE } from './wallet-pipeline';
+import { CAN_EXECUTE } from './wallet-pipeline';
 export const WORLD_REALITY_TRANSIT_DATE = '2026-12-30' as const;
 export const WORLD_REALITY_TRANSIT_CHECKED_FILES = [
   'src/transport-live-layers.ts',

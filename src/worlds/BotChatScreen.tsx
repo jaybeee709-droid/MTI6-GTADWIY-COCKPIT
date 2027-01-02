@@ -74,7 +74,7 @@ export const BotChatScreen: React.FC<{
       onClick={() => update(setCallMode(state, mode))}
       className={`${target} rounded-full border px-3 text-sm ` +
         (planned
-          ? 'cursor-not-allowed border-white/10 text-white/40'
+          ? 'cursor-not-allowed border-white/10 text-white/60'
           : state.callMode === mode
             ? 'border-violet-400 bg-violet-500/20 text-white'
             : 'border-white/15 text-white/75')}>
@@ -119,11 +119,11 @@ export const BotChatScreen: React.FC<{
           className="flex gap-2 overflow-x-auto pb-1 md:max-h-[560px] md:w-56 md:flex-col md:overflow-y-auto md:overflow-x-hidden">
           {selectorBtn(botChatBot('star'))}
           {BOT_CHAT_TRIBE.map(selectorBtn)}
-          <p className="shrink-0 px-1 pt-2 text-[11px] uppercase tracking-widest text-white/45">
+          <p className="shrink-0 px-1 pt-2 text-[11px] uppercase tracking-widest text-white/60">
             Workers — dynamic pool, no fixed roster
           </p>
           {selectorBtn(BOT_CHAT_WORKERS)}
-          <p className="shrink-0 px-1 pt-2 text-[11px] uppercase tracking-widest text-white/45">
+          <p className="shrink-0 px-1 pt-2 text-[11px] uppercase tracking-widest text-white/60">
             Angels — separate registry, never Tribe
           </p>
           {BOT_CHAT_ANGELS.map(selectorBtn)}
@@ -223,7 +223,7 @@ export const BotChatScreen: React.FC<{
               Message {inGroup ? 'group' : active.name}
             </label>
             <button type="button" disabled title="Attach — PLANNED, not wired"
-              className={`${target} cursor-not-allowed rounded-xl border border-white/10 px-3 text-sm text-white/40`}>
+              className={`${target} cursor-not-allowed rounded-xl border border-white/10 px-3 text-sm text-white/60`}>
               Attach · PLANNED
             </button>
             <textarea id="bot-chat-input" value={draft} rows={2}
@@ -237,14 +237,14 @@ export const BotChatScreen: React.FC<{
               placeholder={`Message ${inGroup ? 'the group' : active.name} — saved as PREPARED (Enter sends, Shift+Enter new line)`}
               className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-sm" />
             <button type="button" disabled title={BOT_CHAT_TRUTH.voice}
-              className={`${target} cursor-not-allowed rounded-xl border border-white/10 px-3 text-sm text-white/40`}>
+              className={`${target} cursor-not-allowed rounded-xl border border-white/10 px-3 text-sm text-white/60`}>
               Mic · PLANNED
             </button>
             <button type="submit" className={`${target} rounded-xl bg-violet-600 px-4 text-sm font-semibold`}>
               Prepare
             </button>
           </form>
-          <p className="mt-1 text-[11px] text-white/45">{BOT_CHAT_TRUTH.voice}</p>
+          <p className="mt-1 text-[11px] text-white/60">{BOT_CHAT_TRUTH.voice}</p>
         </div>
       </div>
     </section>

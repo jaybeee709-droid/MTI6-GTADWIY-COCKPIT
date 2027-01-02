@@ -17,9 +17,8 @@ const disc = readFileSync(`${root}src/discovery-stac-registry.ts`, 'utf8');
 /* Lane 9 */
 check('9 sources, validator clean', cam.LANE9_SOURCES.length === 9 && cam.lane9Problems().length === 0, cam.lane9Problems().join(';'));
 check('all keyless untested, execution off', cam.LANE9_SOURCES.every((s) => s.access === 'KEYLESS' && s.state === 'CONSUMER_READY_UNTESTED') && cam.LANE9_CAN_EXECUTE === false);
-check('8 ids mirror registry candidates, ashcam is the new one',
-  cam.LANE9_SOURCES.filter((s) => s.id !== 'usgs-ashcam').every((s) => reg.includes(`'${s.id}'`))
-  && !reg.includes('usgs-ashcam'));
+check('9 ids mirror registry candidates incl ashcam (integrated since Dec 27)',
+  cam.LANE9_SOURCES.every((s) => reg.includes(`'${s.id}'`)));
 check('quebec+taiwan link-out, rest still', cam.LANE9_SOURCES.filter((s) => s.media === 'LINK_OUT').map((s) => s.id).join() === 'quebec511,taiwan-motc');
 const fin = cam.parseLane9GeoJson('finland-digitraffic', { features: [
   { geometry: { coordinates: [24.9, 60.1] }, properties: { name: 'A', collectionStatus: 'GATHERING',

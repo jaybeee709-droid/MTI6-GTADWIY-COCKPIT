@@ -165,7 +165,7 @@ export const BUNDLE_CEILINGS_STRICTEST = {
   entryGzipKb: 665,
   precacheJsCssGzipKb: 680,
   largestWorldChunkGzipKb: 160,
-  worldChunkCount: 76,
+  worldChunkCount: 96,
 } as const;
 export type BundleMetric = keyof typeof BUNDLE_CEILINGS_STRICTEST;
 

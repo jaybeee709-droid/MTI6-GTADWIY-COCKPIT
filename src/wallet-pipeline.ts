@@ -679,7 +679,7 @@ export function prepareRevokeIntent(read: AllowanceRead): RevokePrepare | null {
     executable: false, canExecute: false,
     network: read.network, tokenContract: read.tokenContract,
     spenderAddress: read.spenderAddress, spenderLabel: read.spenderLabel,
-    note:'PREPARE only: owner reviews and signs approve(spender, 0) in his own wallet.',
+    note:'PREPARE only: owner reviews and signs approve(spender, 0) in his own wallet; MTI6 never signs or broadcasts.',
   };
 }
 

@@ -46,14 +46,14 @@ const matrix = await loadBundled(
   'src/api-full-hookup-matrix.ts', 'api-full-hookup-matrix');
 const counts = matrix.apiHookupCounts();
 const byId = new Map(matrix.API_FULL_HOOKUP_MATRIX.map((r) => [r.id, r]));
-check('matrix 161 = 19+30+1+2+25+14+22+10+38 (get3-C Dec 29) integrated; census stays KEY_STORED',
-  counts.total === 161 && counts.byStatus.RECORDED_LIVE === 19
+check('matrix 199 = 19+30+2+2+25+14+59+10+38 (recount 2027-01-02) integrated; census stays KEY_STORED',
+  counts.total === 199 && counts.byStatus.RECORDED_LIVE === 19
   && counts.byStatus.CONNECTION_TESTED === 30
-  && counts.byStatus.RATE_LIMITED === 1
+  && counts.byStatus.RATE_LIMITED === 2
   && counts.byStatus.UPSTREAM_ERROR === 2
   && counts.byStatus.KEY_STORED === 25
   && counts.byStatus.CONFIGURED_UNTESTED === 14
-  && counts.byStatus.WIRED_KEYLESS_UNTESTED === 22
+  && counts.byStatus.WIRED_KEYLESS_UNTESTED === 59
   && counts.byStatus.LOCAL_ONLY === 10
   && counts.byStatus.NOT_CONNECTED === 38
   && byId.get('gateway.census').status === 'KEY_STORED'

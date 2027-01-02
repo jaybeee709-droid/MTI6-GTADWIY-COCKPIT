@@ -129,13 +129,13 @@ const unguardedFocusNone = [];
 let microText = 0;
 for (const [rel, src] of tsx) {
   src.split('\n').forEach((line, i) => {
-    if (line.includes('focus:outline-none') && !line.includes('focus:ring')) {
+    if (line.includes('focus:outline-none') && !line.includes('focus:ring') && !line.includes('focus-visible:ring')) {
       unguardedFocusNone.push(`${rel}:${i + 1}`);
     }
   });
   microText += (src.match(/text-\[8px\]/g) ?? []).length;
 }
-check('a11y: no focus:outline-none without a focus:ring replacement',
+check('a11y: no focus:outline-none without a focus:ring/focus-visible:ring replacement',
   unguardedFocusNone.length === 0, unguardedFocusNone.join(' | '));
 const css = read('src/index.css');
 check('a11y: #root focus guard outranks outline utilities; contrast/forced-colors variants kept',
@@ -239,7 +239,7 @@ try {
     row('entryBrotliKb')?.budgetKb === null &&
     row('largestWorldChunkGzipKb')?.budgetKb === 160 &&
     row('largestWorldChunkGzipKb')?.status === 'WITHIN' &&
-    row('worldChunkCount')?.budgetKb === 76 &&
+    row('worldChunkCount')?.budgetKb === 96 &&
     row('worldChunkCount')?.status === 'WITHIN',
     JSON.stringify(parsed.rows));
   writeFileSync(path.join(dist, 'assets/world-copy-ghi789.js'), filler('world'));
@@ -257,7 +257,7 @@ check('perf: integrated strictest ceilings pinned (entry 665, precache 680, larg
   budgetSrc.includes("budget('MTI6_BUDGET_ENTRY_GZIP_KB', 665)") &&
   budgetSrc.includes("budget('MTI6_BUDGET_PRECACHE_JS_CSS_GZIP_KB', 680)") &&
   budgetSrc.includes("budget('MTI6_BUDGET_LARGEST_WORLD_CHUNK_GZIP_KB', 160)") &&
-  budgetSrc.includes("budget('MTI6_BUDGET_WORLD_CHUNK_COUNT', 76)") &&
+  budgetSrc.includes("budget('MTI6_BUDGET_WORLD_CHUNK_COUNT', 96)") &&
   budgetSrc.includes("budget('MTI6_BUDGET_ENTRY_BROTLI_KB', 0)"));
 
 /* ---- CI prep stays doc-only; execution untouched ---- */

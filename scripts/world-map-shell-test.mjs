@@ -9,7 +9,7 @@ const engine = readFileSync('src/worlds/WorldMapEngine-core.tsx', 'utf8');
 
 const appCore = readFileSync('src/app-core.tsx', 'utf8');
 check('globe full-screen shell h-dvh, main p-0 max-w-none, globe h-full min-h-0',
-  appCore.includes("'h-dvh overflow-hidden'") && appCore.includes('max-w-none flex-1 min-h-0 p-0')
+  appCore.includes("'h-dvh overflow-hidden'") && appCore.includes('absolute inset-0 z-0 w-full max-w-none p-0')
   && core.includes('relative h-full min-h-0') && !core.includes('min-h-[540px]')
   && core.includes('absolute inset-0'));
 check('edge toggles top/bottom + named left/right tabs',
@@ -59,8 +59,9 @@ check('chat fade backdrop restore', orb.includes('backdrop-blur-[6px]'));
 check('safe-area globe top/bottom controls', core.includes('env(safe-area-inset-top)') && core.includes('env(safe-area-inset-bottom)'));
 const living = readFileSync('src/worlds/LivingWorldLayer.tsx', 'utf8');
 check('living panel collapsed pill on phone + QUEUED not DONE',
-  living.includes('(max-width: 639px)') && living.includes('Expand Living World panel')
-  && living.includes('rounded-full') && living.includes('setWork(plan)')
+  living.includes('(max-width: 639px)') && living.includes("'Open Living World'")
+  && living.includes('rounded-r-2xl') && living.includes('aria-controls="mti6-living-world-panel"')
+  && living.includes('setWork(plan)')
   && !living.includes("state: 'DONE' as const"));
 const css = readFileSync('src/index.css', 'utf8');
 check('coarse-pointer inputs 16px + focus-visible ring',

@@ -61,7 +61,9 @@ check('retry re-attempts mount into a cleared container',
 
 /* Globe home overlay */
 check('CesiumGlobe map-first: viewport above controls row',
-  cesium.indexOf('height:420') >= 0 && cesium.indexOf('height:420') < cesium.indexOf('OPEN 3D GLOBE'));
+  cesium.indexOf("{(on||autoOpen)&&<div style={{height,") >= 0
+  && cesium.indexOf("{(on||autoOpen)&&<div style={{height,") < cesium.indexOf("'🌐 OPEN 3D GLOBE'")
+  && cesium.includes("height='min(78dvh,900px)'"));
 check('WorldGlobe-core: CesiumGlobe lazy (no static import), Suspense fallback null',
   /React\.lazy\(\(\) => import\('\.\/CesiumGlobe'\)/.test(core)
   && !/import \{ CesiumGlobe \}/.test(core)
@@ -116,7 +118,7 @@ check('WorldEngineMapPanel: map immediately under header, before descriptive par
   engine.indexOf('WORLD ENGINE MAP —') < engine.indexOf('<CesiumGlobe surface="WORLD MAP ENGINE" autoOpen/>')
   && engine.indexOf('<CesiumGlobe surface="WORLD MAP ENGINE" autoOpen/>') < engine.indexOf('The one master world map'));
 check('EarningsWorld: own Cesium autoOpen',
-  earnings.includes('<CesiumGlobe surface="EARNINGS WORLD" autoOpen/>'));
+  earnings.includes('<CesiumGlobe surface="EARNINGS WORLD" autoOpen height="min(82dvh,980px)"/>'));
 
 console.log(`\nworldmap-entry: ${pass} pass, ${fail} fail`);
 process.exit(fail ? 1 : 0);

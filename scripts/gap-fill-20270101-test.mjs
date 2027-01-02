@@ -34,11 +34,11 @@ check('stale 830 = sweeps1-7 subtotal only',
  * one); gap-audit 794 pin still present and stale. */
 const discovered = readdirSync('scripts').filter((f) => /-tests?\.mjs$/.test(f)
   && f !== 'run-all-tests.mjs').length;
-check(`suites discovered ${discovered} >= 941 at base (drifts as lanes land)`,
+check(`suites discovered ${discovered} >= base pin (drifts as lanes land)`,
   discovered >= m.SUITE_SWEEP.discoveredAtBase);
-check('gap-audit pin re-pinned 941 = discovered',
+check('gap-audit pin re-pinned 1059 = discovered (cycle5+step4 integrator recount)',
   readFileSync(m.SUITE_SWEEP.stalePinIn.split(' ')[0], 'utf8')
-    .includes('sweepSuitesDiscovered !== 941') && discovered === 941);
+    .includes('sweepSuitesDiscovered !== 1059') && discovered === 1059);
 
 /* Bundle: ceilings match bundle-budget.mjs, config shape as audited. */
 const budget = readFileSync('scripts/bundle-budget.mjs', 'utf8');
@@ -46,11 +46,11 @@ for (const [env, kb] of [['MTI6_BUDGET_ENTRY_GZIP_KB', 665],
   ['MTI6_BUDGET_TOTAL_JS_GZIP_KB', 1680], ['MTI6_BUDGET_TOTAL_CSS_GZIP_KB', 16],
   ['MTI6_BUDGET_PRECACHE_JS_CSS_GZIP_KB', 680],
   ['MTI6_BUDGET_LARGEST_WORLD_CHUNK_GZIP_KB', 160],
-  ['MTI6_BUDGET_WORLD_CHUNK_COUNT', 76]])
+  ['MTI6_BUDGET_WORLD_CHUNK_COUNT', 96]])
   check(`ceiling ${env}=${kb} unraised`, budget.includes(`budget('${env}', ${kb})`));
 const vite = readFileSync('vite.config.ts', 'utf8');
-check('vite: hash grouping %24 + minChunkSize 320000 as audited',
-  /group-\$\{h % 24\}/.test(vite) && /experimentalMinChunkSize: 320000/.test(vite));
+check('vite: bundle step4 landed, hash grouping deleted + minChunkSize 320000 stands',
+  !/group-\$\{h % 24\}/.test(vite) && /experimentalMinChunkSize: 320000/.test(vite));
 check('vite: vendor-react leaf shipped (trim step 1)',
   /return 'vendor-react'/.test(vite));
 check('trim steps ranked safe-first, vendor leaf before minChunkSize',

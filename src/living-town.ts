@@ -6,8 +6,8 @@
 // Inheritance is game-only; real assets never transfer here. CAN_EXECUTE=false.
 export const LIVING_CAN_EXECUTE = false as const;
 export const LIVING_HONESTY =
-  'GAME SIMULATION: fiction…' +
-  'not measured. No trackin…';
+  'GAME SIMULATION: fictional town, simulated gauges — not measured. ' +
+  'No tracking people; real feeds NOT_CONNECTED / NO_DATA until wired. Execution DISABLED';
 
 // 1. World gauges (8) — simulated 0-100 dials, derived from town state, labelled SIMULATED.
 export const GAUGES = [
@@ -40,22 +40,22 @@ export function tickTown(s: TownState, seed: number): TownState {
 
 // 2. Town entry (6 fictional towns, districts, local rules).
 export const TOWNS = [
-  { id: 'harbor-city', name: 'Harbor City', districts: ['Docks', 'Old Town', 'Market Row', 'Heights'], rule: 'Boats yield in the chann…' },
-  { id: 'crown-heights-game', name: 'Crown Heights (game)', districts: ['Crown Plaza', 'Bot Row', 'Gardens'], rule: 'Bots greet at the plaza;…' },
-  { id: 'desert-junction', name: 'Desert Junction', districts: ['Depot', 'Strip', 'Oasis'], rule: 'Carry water; dust storms…' },
-  { id: 'pine-valley', name: 'Pine Valley', districts: ['Mill', 'Lakefront', 'Cabins'], rule: 'Slow near the lake; wild…' },
-  { id: 'neon-district', name: 'Neon District', districts: ['Arcade Row', 'Clubs', 'Garages'], rule: 'Street races only on clo…' },
+  { id: 'harbor-city', name: 'Harbor City', districts: ['Docks', 'Old Town', 'Market Row', 'Heights'], rule: 'Boats yield in the channel; harbor patrol is game only.' },
+  { id: 'crown-heights-game', name: 'Crown Heights (game)', districts: ['Crown Plaza', 'Bot Row', 'Gardens'], rule: 'Bots greet at the plaza; game district, not a real place.' },
+  { id: 'desert-junction', name: 'Desert Junction', districts: ['Depot', 'Strip', 'Oasis'], rule: 'Carry water; dust storms slow game traffic.' },
+  { id: 'pine-valley', name: 'Pine Valley', districts: ['Mill', 'Lakefront', 'Cabins'], rule: 'Slow near the lake; wildlife crossings in game.' },
+  { id: 'neon-district', name: 'Neon District', districts: ['Arcade Row', 'Clubs', 'Garages'], rule: 'Street races only on closed game streets.' },
   { id: 'farm-belt', name: 'Farm Belt', districts: ['Silos', 'Fairgrounds', 'Homesteads'], rule: 'Tractors have right of way.' },
 ] as const; // 6 towns, 20 districts total (4+3+3+3+3+4)
 export const TOWN_ENTRY_STEPS = ['Approach town sign', 'Welcome banner + local rule', 'Gauges load for this town',
-  'Pedestrians/traffic/poli…', 'Minimap districts unlock', 'Intelligence brief from STAR'] as const; // 6
+  'Pedestrians, traffic and police load as game simulation', 'Minimap districts unlock', 'Intelligence brief from STAR'] as const; // 6
 
 // 3. Pedestrians — invented NPCs, routines, click-only description.
 export const PEDESTRIAN_ROUTINES = ['Commute', 'Shopping', 'Park walk', 'Work shift', 'School run (game)',
   'Cafe sit', 'Jogging', 'Dog walk (game)', 'Market browsing', 'Bus wait'] as const; // 10
 export const PEDESTRIAN_RULE =
-  'Pedestrians are fictiona…' +
-  'No identity, face, name,…';
+  'Pedestrians are fictional NPCs, click-only description (clothing colours). ' +
+  'No identity, face, name, GPS or tracking — no tracking people.';
 export function pedestrianCard(seed: number) {
   const colours = ['red jacket', 'blue coat', 'green hoodie', 'gold scarf', 'black cap', 'white sneakers'];
   const routine = PEDESTRIAN_ROUTINES[Math.abs(seed) % PEDESTRIAN_ROUTINES.length];
@@ -67,14 +67,14 @@ export const POLICE_UNITS = ['Patrol car', 'Foot patrol', 'Motorcycle unit', 'Ha
 export const POLICE_SERVICES = ['Report (game)', 'Escort request (game)', 'Traffic direction', 'Road closure notice',
   'Lost-and-found (game)', 'Station tour'] as const; // 6
 export const POLICE_RULE =
-  'Game police only. Heat r…' +
-  'Real emergency: call you…';
+  'Game police only. Heat rises in game only; the game never dials or reports. ' +
+  'Real emergency: call your local emergency number yourself.';
 
 // 5. Traffic.
 export const TRAFFIC_KINDS = ['Cars', 'Taxis', 'Buses', 'Trucks', 'Motorcycles', 'Bicycles', 'Delivery vans', 'Emergency vehicles'] as const; // 8
-export const TRAFFIC_RULES = ['Signals cycle green/amber/red', 'Congestion follows traff…',
-  'Emergency vehicles get r…', 'Bots drive to game traff…',
-  'Blocked road reroutes tr…'] as const; // 5
+export const TRAFFIC_RULES = ['Signals cycle green/amber/red', 'Congestion follows traffic density (game)',
+  'Emergency vehicles get right of way (game)', 'Bots drive to game traffic rules',
+  'Blocked road reroutes traffic (game)'] as const; // 5
 export function trafficLabel(density: number) {
   return density < 25 ? 'Free flowing' : density < 55 ? 'Moderate' : density < 80 ? 'Heavy' : 'Gridlock (game)';
 }
@@ -83,48 +83,48 @@ export function trafficLabel(density: number) {
 export const WEATHER_MODES = [
   { id: 'clear', name: '☀️ Clear', severity: 5, effect: 'Full visibility, normal grip' },
   { id: 'cloudy', name: '☁️ Cloudy', severity: 15, effect: 'Flat light, normal grip' },
-  { id: 'rain', name: '🌧️ Rain', severity: 45, effect: 'Wet roads, longer brakin…' },
-  { id: 'storm', name: '⛈️ Storm', severity: 80, effect: 'Poor visibility, traffic…' },
-  { id: 'snow', name: '❄️ Snow', severity: 65, effect: 'Slippery roads, slow tra…' },
-  { id: 'fog', name: '🌫️ Fog', severity: 55, effect: 'Short sight lines, …' },
-  { id: 'heat', name: '🥵 Heatwave', severity: 40, effect: 'Shade seeking, econ…' },
+  { id: 'rain', name: '🌧️ Rain', severity: 45, effect: 'Wet roads, longer braking (game)' },
+  { id: 'storm', name: '⛈️ Storm', severity: 80, effect: 'Poor visibility, traffic slows (game)' },
+  { id: 'snow', name: '❄️ Snow', severity: 65, effect: 'Slippery roads, slow traffic (game)' },
+  { id: 'fog', name: '🌫️ Fog', severity: 55, effect: 'Short sight lines, slow down (game)' },
+  { id: 'heat', name: '🥵 Heatwave', severity: 40, effect: 'Shade seeking, economy dips (game)' },
   { id: 'wind', name: '💨 Windy', severity: 35, effect: 'Dust/debris, boats caution' },
 ] as const; // 8
 export const WEATHER_FEED =
-  'Game weather is simulate…' +
-  '(Live Feeds); otherwise …';
+  'Game weather is simulated. Real weather is LIVE only with a measured timestamp ' +
+  'from a wired feed (Live Feeds); otherwise NOT_CONNECTED — never invented.';
 
 // 7. Inheritance — game legacy only.
 export const INHERITANCE_KINDS = ['Game houses', 'Game businesses', 'Game vehicles', 'Game coins',
   'Bot team leadership (game)', 'Titles & crowns (game)', 'Saved creations', 'Combo/move library'] as const; // 8
-export const INHERITANCE_STEPS = ['Choose heir (character o…', 'List game estate', 'STAR reads the will (game)',
-  'Owner confirms in game', 'Estate transfers in…', 'Audit log entry'] as const; // 6
+export const INHERITANCE_STEPS = ['Choose heir (character only)', 'List game estate', 'STAR reads the will (game)',
+  'Owner confirms in game', 'Estate transfers in game only', 'Audit log entry'] as const; // 6
 export const INHERITANCE_RULE =
-  'Inheritance is fictional…' +
-  'real estate planning is …';
+  'Inheritance is fictional game legacy only. Real money, property, accounts ' +
+  'never transfer here; real estate planning is outside MTI6.';
 
 // 8. World intelligence — events/news/signals, honest freshness.
-export const INTELLIGENCE_KINDS = ['Town events', 'Weather alerts (gam…', 'Traffic incidents (game)',
-  'Market mood (game)', 'Bot field reports', 'News categories (pinned,…', 'Investment signals (pape…',
+export const INTELLIGENCE_KINDS = ['Town events', 'Weather alerts (game)', 'Traffic incidents (game)',
+  'Market mood (game)', 'Bot field reports', 'News categories (pinned, dated)', 'Investment signals (paper only)',
   'Emergency notices (game)'] as const; // 8
 export const INTELLIGENCE_RULE =
-  'Intelligence is labelled…' +
-  'Bots report what they di…';
+  'Intelligence is labelled by source and freshness; UNKNOWN never zero, ' +
+  'NO_DATA where no source answers. Bots report what they did, never invented events.';
 
 // Living modes (density of simulation) — owner picks.
 export const LIVING_TOWN_MODES = [
-  { id: 'quiet', name: 'Quiet', note: 'Few pedestrians/traffic,…' },
-  { id: 'normal', name: 'Normal', note: 'Full routines, sign…' },
+  { id: 'quiet', name: 'Quiet', note: 'Few pedestrians and traffic, calm gauges' },
+  { id: 'normal', name: 'Normal', note: 'Full routines, signals cycle, normal density' },
   { id: 'busy', name: 'Busy', note: 'Crowds, heavy traffic, events' },
-  { id: 'festival', name: 'Festival', note: 'Celebration: mood high, …' },
-  { id: 'emergency', name: 'Emergency drill (game)', note: 'Crews active, police dir…' },
+  { id: 'festival', name: 'Festival', note: 'Celebration: mood high, crowds in game streets' },
+  { id: 'emergency', name: 'Emergency drill (game)', note: 'Crews active, police direct game traffic' },
 ] as const; // 5
 
 export const LIVING_STORE_KEY = 'mti6_living_town_v1';
 export const DEFAULT_TOWN: TownState = {
   townId: 'harbor-city', inside: false, weatherId: 'clear', modeId: 'normal', heir: 'JUDAH',
   gauges: { mood: 62, safety: 74, traffic: 38, weather: 5, economy: 55, crime: 22, emergency: 18, heat: 0 },
-  log: ['Living World ready. Pick…'],
+  log: ['Living World ready. Pick a town (game simulation).'],
 };
 export function loadTown(): TownState {
   try {

@@ -25,27 +25,25 @@ check('registry validates clean (incl. read-site cross-check)',
 check('every seam NOT_CONNECTED + execution DISABLED',
   API_LIVE_PREP_SEAMS.every((s) => s.seamState === 'NOT_CONNECTED' && s.execution === 'DISABLED')
   && summary.seamState === 'NOT_CONNECTED' && summary.execution === 'DISABLED');
-check('group census: 4 owner-pending, 16 stored, 4 keyless, 12 registry, 15 proposed, 7 no-seam-yet = 58',
-  summary.total === 58
-  && summary.byGroup['owner-key-pending'] === 4
-  && summary.byGroup['stored-recorded'] === 16
+check('group census: 13 owner-pending, 41 stored, 4 keyless, 12 registry, 15 proposed, 1 no-seam-yet = 86 (recount 2027-01-02, +Cesium +26 gateway seams)',
+  summary.total === 86
+  && summary.byGroup['owner-key-pending'] === 13
+  && summary.byGroup['stored-recorded'] === 41
   && summary.byGroup['keyless-recorded'] === 4
   && summary.byGroup['registry-candidate'] === 12
   && summary.byGroup['proposed-candidate'] === 15
-  && summary.byGroup['no-seam-yet'] === 7,
+  && summary.byGroup['no-seam-yet'] === 1,
   JSON.stringify(summary));
 
 // Daniel's five, exact names, exact order, wired read sites.
 check('owner-first five exact Netlify names in order',
   OWNER_FIRST_ENV_NAMES.join(',') ===
   'MTI6_COINGECKO_API_KEY,MTI6_CMC_API_KEY,MTI6_NASA_FIRMS_MAP_KEY,VITE_MTI6_REOWN_PROJECT_ID,MTI6_LOCATIONIQ_KEY');
-check('owner-first five EXACT_READ_BY_CODE; verified names KEY_STORED, NASA still owner-pending',
-  OWNER_FIRST_ENV_NAMES.every((n) => seamByEnvName(n)?.envNameState === 'EXACT_READ_BY_CODE')
-  && ['MTI6_COINGECKO_API_KEY','MTI6_CMC_API_KEY','VITE_MTI6_REOWN_PROJECT_ID','MTI6_LOCATIONIQ_KEY']
-    .every((n) => { const s = seamByEnvName(n);
-      return s.group === 'stored-recorded' && s.ownerStep === null
-        && s.recordedState.includes('KEY_STORED'); })
-  && seamByEnvName('MTI6_NASA_FIRMS_MAP_KEY').group === 'owner-key-pending');
+check('owner-first five EXACT_READ_BY_CODE, all stored-recorded (NASA placed 2026-12-16)',
+  OWNER_FIRST_ENV_NAMES.every((n) => seamByEnvName(n)?.envNameState === 'EXACT_READ_BY_CODE'
+    && seamByEnvName(n).group === 'stored-recorded' && seamByEnvName(n).ownerStep === null)
+  && ['VITE_MTI6_REOWN_PROJECT_ID']
+    .every((n) => seamByEnvName(n).recordedState.includes('KEY_STORED')));
 check('CoinGecko legacy alias is recorded, never a placement target',
   seamByEnvName('COINGECKO_API_KEY') === null
   && seamByEnvName('MTI6_COINGECKO_API_KEY').recordedState.includes('falls back to COINGECKO_API_KEY')
@@ -56,11 +54,14 @@ check('CMC exact code name, not older doc name',
 check('LocationIQ revoked tokens never reused; Reown is public ID only',
   seamByEnvName('MTI6_LOCATIONIQ_KEY').recordedState.includes('validity UNVERIFIED')
   && seamByEnvName('VITE_MTI6_REOWN_PROJECT_ID').surface === 'client-public-id');
-check('remaining wired pending: LI.FI/Relay quote-only, OpenAQ; Helius KEY_STORED',
-  ['MTI6_LIFI_API_KEY', 'MTI6_RELAY_API_KEY'].every(
-    (n) => seamByEnvName(n).quoteOnly && seamByEnvName(n).group === 'owner-key-pending')
+check('remaining wired pending: Relay quote-only, OpenAQ; LI.FI/Helius stored-recorded',
+  seamByEnvName('MTI6_RELAY_API_KEY').quoteOnly
+  && seamByEnvName('MTI6_RELAY_API_KEY').group === 'owner-key-pending'
   && seamByEnvName('MTI6_OPENAQ_API_KEY').group === 'owner-key-pending'
-  && seamByEnvName('MTI6_HELIUS_API_KEY').group === 'stored-recorded');
+  && seamByEnvName('MTI6_LIFI_API_KEY').group === 'stored-recorded'
+  && seamByEnvName('MTI6_HELIUS_API_KEY').group === 'stored-recorded'
+  && seamByEnvName('MTI6_ALPHA_VANTAGE_API_KEY').envName === 'MTI6_ALPHA_VANTAGE_API_KEY'
+  && seamByEnvName('MTI6_CESIUM_ION_TOKEN').group === 'stored-recorded');
 
 // Stored != connected; Anthropic lapse ruling preserved.
 check('stored-recorded seams keep NOT_CONNECTED label (KEY_STORED ceiling)',
@@ -80,11 +81,13 @@ check('proposed + no-seam-yet names are PROPOSED_NOT_READ, owner told not to pla
     .filter((s) => s.group === 'proposed-candidate' || s.group === 'no-seam-yet')
     .every((s) => s.envNameState === 'PROPOSED_NOT_READ'
       && s.ownerStep.includes('Do NOT place a key yet')));
-check('no-seam-yet seven now have paper seams (OpenWeather/NewsAPI/SerpApi/DexPaprika/Groq/AlphaVantage/Finnhub)',
-  ['MTI6_OPENWEATHER_API_KEY', 'MTI6_NEWSAPI_API_KEY', 'MTI6_SERPAPI_API_KEY',
-   'MTI6_DEXPAPRIKA_API_KEY', 'MTI6_GROQ_API_KEY', 'MTI6_ALPHAVANTAGE_API_KEY',
-   'MTI6_FINNHUB_API_KEY'].every(
-    (n) => seamByEnvName(n)?.group === 'no-seam-yet'));
+check('former no-seam-yet seven now exact groups; only NewsAPI remains no-seam-yet',
+  ['MTI6_OPENWEATHER_API_KEY', 'MTI6_GROQ_API_KEY', 'MTI6_FINNHUB_API_KEY']
+    .every((n) => seamByEnvName(n)?.group === 'stored-recorded')
+  && ['MTI6_SERPAPI_API_KEY', 'MTI6_DEXPAPRIKA_API_KEY']
+    .every((n) => seamByEnvName(n)?.group === 'owner-key-pending')
+  && seamByEnvName('MTI6_ALPHAVANTAGE_API_KEY')?.group === 'stored-recorded'
+  && seamByEnvName('MTI6_NEWSAPI_API_KEY')?.group === 'no-seam-yet');
 check('gateway queue aliases resolve to canonical seam, never a second account',
   ['MTI6_OPENWEATHER_KEY', 'MTI6_SERPAPI_KEY', 'MTI6_DEXPAPRIKA_KEY',
    'MTI6_ALPHAVANTAGE_KEY', 'MTI6_FINNHUB_KEY', 'MTI6_OPENAQ_KEY'].every(
@@ -103,7 +106,7 @@ const queue = ownerQueue();
 check('owner queue: Daniel five first, then wired pending, then confirmations; no candidates',
   queue.slice(0, 5).map((s) => s.envName).join(',') === OWNER_FIRST_ENV_NAMES.join(',')
   && queue.every((s) => s.group === 'owner-key-pending' || s.group === 'stored-recorded')
-  && queue.length === 5 + 3,
+  && queue.length === 5 + 13,
   queue.map((s) => s.id).join(','));
 check('readiness with no evidence promotes nothing',
   (() => { const v = seamReadiness('coingecko'); return !v.mayLabelLive && v.nextStep === 'key-placed'; })());

@@ -103,7 +103,7 @@ export const SecureCredentialsPanel: FC = () => {
         </p>
       </header>
       <div className="flex flex-wrap gap-2">
-        <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search name or env var…"
+        <input value={q} onChange={e => setQ(e.target.value)} aria-label="Search credentials by name or env var" placeholder="Search name or env var…"
           className="min-w-0 flex-1 rounded-lg bg-white/5 border border-white/15 px-3 py-2 text-base" />
         {(['ALL','CONNECTION_TESTED','KEY_STORED','NOT_STORED','BLOCKED','PUBLIC_ID'] as const).map(s => (
           <button key={s} onClick={() => setFilter(s)}
@@ -115,7 +115,7 @@ export const SecureCredentialsPanel: FC = () => {
           <li key={c.name} className="py-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <span className="font-semibold">{c.name}</span>
             <code className="text-xs text-white/60">{c.env}</code>
-            <span className="text-white/40" aria-label="value hidden">••••••••</span>
+            <span className="text-white/60" aria-label="value hidden">••••••••</span>
             <span className={`rounded border px-1.5 py-0.5 text-[11px] ${BADGE[c.status]}`}>{c.status}</span>
             <span className="text-xs text-white/50">{c.where}</span>
             <span className="w-full text-xs text-white/60">{c.note}</span>
@@ -150,7 +150,7 @@ export const SecureCredentialsPanel: FC = () => {
                   <li key={r.key} className="py-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
                     <span className="font-semibold">{r.name}</span>
                     <code className="text-xs text-white/60">{r.key}</code>
-                    <span className="text-white/40" aria-label="value hidden">••••••••</span>
+                    <span className="text-white/60" aria-label="value hidden">••••••••</span>
                     <span className="rounded border border-[#00B7FF]/40 px-1.5 py-0.5 text-[11px] text-[#00B7FF]">{r.runtimeState}</span>
                     <span className="w-full text-xs text-white/60">
                       Provider: {r.providerName}

@@ -24,7 +24,7 @@ import { CRYPTO_CATEGORIES, categoryForWorkspace } from './crypto-categories';
 import { WORKSPACE_COVERAGE } from './workspace-coverage-data';
 
 export const CRYPTO_TAXONOMY = {
-  crypto: 'Crypto World',
+  crypto: 'DEX and CEX World',
   nonCryptoMoney: 'Earnings',
   law: 'Crypto = DEX and CEX World; non-crypto money-making = Earnings. Nothing is relabeled across that line.',
 } as const;
@@ -62,7 +62,7 @@ export interface WorkspaceObservationBrief {
   /** Observation only. Never true, on any workspace, ever. */
   canExecute: false;
   execution: 'DISABLED';
-  taxonomyWorld: 'Crypto World';
+  taxonomyWorld: 'DEX and CEX World';
   dataState: ObservationDataState;
   dataStateNote: string;
   majors: string[];
@@ -163,7 +163,7 @@ export function workspaceObservationBrief(id: string): WorkspaceObservationBrief
     frame: w.frame,
     canExecute: false,
     execution: 'DISABLED',
-    taxonomyWorld: 'Crypto World',
+    taxonomyWorld: 'DEX and CEX World',
     dataState: state,
     dataStateNote: note,
     majors, secondaryMajors, families, entityKinds, costClasses, riskDimensions,
@@ -361,14 +361,14 @@ export function cryptoWorkspaceDepthViolations(): string[] {
   if (census.byGroup.reduce((n, g) => n + g.count, 0) !== 58) bad.push('group-sum!=58');
   if (census.byCategory.reduce((n, c) => n + c.count, 0) !== 58) bad.push('category-sum!=58');
   if (census.executionDisabled !== 58) bad.push(`execution-disabled:${census.executionDisabled}!=58`);
-  if (taxonomyWorldFor('crypto') !== 'Crypto World') bad.push('taxonomy-crypto');
+  if (taxonomyWorldFor('crypto') !== 'DEX and CEX World') bad.push('taxonomy-crypto');
   if (taxonomyWorldFor('non-crypto-money') !== 'Earnings') bad.push('taxonomy-earnings');
   for (const w of CRYPTO_WORKSPACES) {
     const brief = workspaceObservationBrief(w.id);
     if (!brief) { bad.push(`${w.id}:no-brief`); continue; }
     if (brief.canExecute !== false || brief.execution !== 'DISABLED') bad.push(`${w.id}:execution-not-disabled`);
     if (brief.ladderTop === 'EXECUTE') bad.push(`${w.id}:ladder-execute`);
-    if (brief.taxonomyWorld !== 'Crypto World') bad.push(`${w.id}:taxonomy`);
+    if (brief.taxonomyWorld !== 'DEX and CEX World') bad.push(`${w.id}:taxonomy`);
     if (!brief.categoryId) bad.push(`${w.id}:uncategorized`);
     if (brief.checks.length !== 6) bad.push(`${w.id}:checks-${brief.checks.length}`);
     if (w.gated && brief.dataState !== 'OWNER_GATED') bad.push(`${w.id}:gated-state`);

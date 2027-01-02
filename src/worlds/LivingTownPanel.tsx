@@ -24,7 +24,7 @@ export function LivingTownPanel() {
 
   return (
     <section aria-label="Yahawah's World living town simulation" style={{ marginTop: 16, border: '1px solid #32D74B', borderRadius: 16, padding: 12 }}>
-      <h4>🌍 {town.name}{s.inside ? ' (inside)' : ''} — GAME</h4>
+      <h4>🌍 {town.name}{s.inside ? ' (inside)' : ''} — GAME SIMULATION</h4>
       <p>{LIVING_HONESTY}</p>
       <div>
         {LIVING_TOWN_MODES.map((m) => (
@@ -55,7 +55,7 @@ export function LivingTownPanel() {
         {TOWNS.map((t) => (
           <button key={t.id} style={btn} aria-pressed={s.townId === t.id}
             onClick={() => say(`Welcome to ${t.name}. ${t.rule}`,
-              { townId: t.id, inside: true })}>🚪 {t.name}</button>))}
+              { townId: t.id, inside: true })}>🚪 Enter {t.name}</button>))}
         <button style={btn} onClick={() => say(`Left ${town.name}.`, { inside: false })}>Leave</button>
         <p>{town.name} districts: {town.districts.join(' · ')}. Rule: {town.rule}</p>
       </div>}
@@ -104,7 +104,7 @@ export function LivingTownPanel() {
             onClick={() => say(`Heir (game): ${c}`, { heir: c })}>Heir: {c}</button>))}
         </div>
         <button style={btn} onClick={() => say(`Will PREPARED (game): ${s.heir}`)}>
-          📜 Will (game)</button>
+          📜 Prepare will (game)</button>
         <p>{INHERITANCE_RULE}</p>
       </div>}
 

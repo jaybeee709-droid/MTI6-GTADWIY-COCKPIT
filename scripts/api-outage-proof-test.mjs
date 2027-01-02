@@ -76,11 +76,21 @@ globalThis.fetch = async (url) => {
   return { ok: true, status: 200, json: async () => debridgePayload };
 };
 
+const realNow = Date.now;
+let nowOffset = 0;
+Date.now = () => realNow() + nowOffset;
 let obs = await fetchBridgeQuote();
 check('both lanes down -> NO_DATA with the full chain named, nothing invented',
   obs.status === 'NO_DATA' && obs.value === null && obs.source === null
   && JSON.stringify(obs.chain) === JSON.stringify(BRIDGE_QUOTE_CHAIN));
 
+/* Negative cache (2026-12-29): NO_DATA held 15s, no re-storm. */
+const callsAfterDown = seen.length;
+obs = await fetchBridgeQuote();
+check('repeat inside negative TTL -> NO_DATA held, zero new provider calls',
+  obs.status === 'NO_DATA' && /negative-cached/.test(obs.note)
+  && seen.length === callsAfterDown);
+nowOffset += 16_000; // past the 15s NO_DATA negative TTL
 mode = 'across-down';
 obs = await fetchBridgeQuote();
 check('Across down -> deBridge fallback serves, labelled, fee/fill null',
@@ -93,6 +103,7 @@ const callsBefore = seen.length;
 obs = await fetchBridgeQuote();
 check('repeat inside TTL -> CACHED, zero new provider calls (governor)',
   obs.status === 'CACHED' && obs.source === 'deBridge DLN' && seen.length === callsBefore);
+Date.now = realNow;
 
 // --- registry reconciliation ---
 const reg = await loadBundled('packages/knowledge-data/src/api-registry-core.ts', 'api-registry-core-outage');

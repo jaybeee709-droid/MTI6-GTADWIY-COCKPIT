@@ -68,8 +68,9 @@ const mobilePanel = read('mobile/src/components/GlobeViewModesPanel.tsx');
 const mobileScreen = read('mobile/src/screens/GlobeScreen.tsx');
 const pkg = JSON.parse(read('packages/knowledge-data/package.json'));
 
-check('web orb: far-right, 44px+, dialog, future no-op guard',
-  orb.includes('right-[calc(') && orb.includes('min-h-[44px]') &&
+check('web orb: left map edge, 44px+, dialog, future no-op guard',
+  orb.includes('left-[calc(0.5rem+env(safe-area-inset-left))]') && orb.includes('h-14 w-14')
+  && orb.includes('min-h-[44px]') &&
   orb.includes('role="dialog"') && orb.includes('canApplyGlobeMode') &&
   orb.includes('does not change the map') && !orb.includes('text-[8px]'));
 check('orb mounted in WorldGlobe core', core.includes('<GlobeViewModeOrb ctx={ctx} />'));

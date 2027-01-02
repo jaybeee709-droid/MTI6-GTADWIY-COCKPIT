@@ -559,6 +559,15 @@ export function OneMapGps({ onFreeRoam, onClose }: {
           background: 'linear-gradient(160deg,#06283d 0%,#07304a 45%,#0a3d2e 100%)',
           touchAction: 'manipulation',
         }}
+        onKeyDown={(e) => {
+          if (e.key !== 'Enter' && e.key !== ' ') return;
+          e.preventDefault();
+          openPin({
+            lat: centre.lat, lon: centre.lon, kind: 'pin',
+            label: `Pinned place ${centre.lat.toFixed(5)}, ${centre.lon.toFixed(5)}`,
+            detail: 'Precise pin you dropped on the GPS map (keyboard, map centre)',
+          });
+        }}
         onClick={onMapTap}>
         {zoom <= 6.5 && continents.map(([lat, lon], i) => {
           const p = project(lat, lon);

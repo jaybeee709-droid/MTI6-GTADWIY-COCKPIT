@@ -38,7 +38,7 @@ check('rail labelled + aria-current, phone search expanded/controls',
   topbar.includes('aria-label="Screens"') && topbar.includes("aria-current={active ? 'page' : undefined}") &&
   topbar.includes('aria-controls="mti6-phone-search"'));
 check('drawer footer/screen targets 44px, no 9px drawer text',
-  topbar.includes('flex min-h-[44px] items-center gap-2 rounded-lg') &&
+  topbar.includes('flex min-h-[44px] shrink-0 items-center gap-2 rounded-xl') &&
   !topbar.includes('text-[9px]'));
 
 const overlays = read('src/app-overlays.tsx');

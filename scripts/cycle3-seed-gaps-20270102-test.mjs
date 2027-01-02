@@ -9,7 +9,7 @@ check('seed parts 89+791+131+1084+5=2100, after discovered1084 gap0 sum2100',
   && m.SEED_MERGE_AUDIT.partsBefore.wired === 89
   && m.SEED_MERGE_AUDIT.partsAfterFill.discovered === 1084
   && m.SEED_MERGE_AUDIT.partsAfterFill.gap === 0);
-check('merge NOT done: seed1016 + filled1084=2100, merged0, remains1086, consumers0',
+check('merge NOT done: seed1016 + filled1084=2100, merged0, remains1084, consumers0',
   c.seed.seedUnique === 1016 && c.seed.filledDiscovered === 1084
   && c.seed.mergedIntoSeed === 0 && c.seed.mergeRemainsRows === 1084
   && m.SEED_MERGE_AUDIT.consumerImports === 0

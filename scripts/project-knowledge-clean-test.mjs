@@ -41,6 +41,7 @@ check('panel honest NOT_CONNECTED rows', panel.includes('Gmail:') && panel.inclu
 check('panel current default + latest 5', panel.includes("useState<StatusFilter>('CURRENT')") && panel.includes('slice(0, 5)'));
 check('panel filters/search/collapsed sections', panel.includes('Search project knowledge') && panel.includes('<details') && panel.includes('SKIPPED / EXCLUDED'));
 check('panel no green ACTIVE badge', !panel.includes("r.status === 'ACTIVE'") && !panel.includes('bg-[#32D74B]/15 text-[#32D74B]'));
-check('STAR text current-only', m.projectKnowledgeText().includes('98139e8c') && !m.projectKnowledgeText().includes('Backup v230'));
+check('STAR text current-only', m.projectKnowledgeText(now).includes('98139e8c') && !m.projectKnowledgeText(now).includes('Backup v230')
+  && !m.projectKnowledgeText(Date.parse('2027-06-01T00:00:00Z')).includes('Backup v230'));
 
 finish(report());

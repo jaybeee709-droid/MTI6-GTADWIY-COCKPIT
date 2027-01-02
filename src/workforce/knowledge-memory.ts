@@ -25,6 +25,9 @@
  * verification. A second registration for the same thing (same
  * thingKind + same thingRef) is refused as a duplicate.
  *
+ * Census reconciled: 2,784 encyclopedia records + 50 canonical entities = 2,834
+ * knowledge records (all UNVERIFIED until promoted per record class).
+ *
  * Verification pipeline — VERIFIED (checked against stated
  * source, match recorded, evidence attached, verification itself
  * auditable/chained), UNVERIFIED (default for every record; 0 of

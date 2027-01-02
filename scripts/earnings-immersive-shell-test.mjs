@@ -123,10 +123,10 @@ check('UI: no green/red status classes rendered (colour law)',
 check('UI: Track B/C seams exposed',
   ui.includes('renderScreenContent') && ui.includes('mergeEarningsScreens'));
 const world = readFileSync('src/worlds/EarningsWorld.tsx', 'utf8');
-check('EarningsWorld mounts shell first, D4 map + hub kept below',
-  world.indexOf('EarningsImmersiveShell records') > 0
-  && world.indexOf('EarningsImmersiveShell records')
-    < world.indexOf('EarningsWorldMap records')
+check('EarningsWorld mounts enlarged map first (owner Dec 26), shell + hub kept below',
+  world.indexOf('EarningsWorldMap records') > 0
+  && world.indexOf('EarningsWorldMap records')
+    < world.indexOf('EarningsImmersiveShell records')
   && world.includes('EarningsSitemapPanel')
   && world.includes('UniversalDashboardPanel'));
 

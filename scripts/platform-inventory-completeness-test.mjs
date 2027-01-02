@@ -35,15 +35,15 @@ check('30 lists: 27 derived + 3 cited', c.lists === 30 && c.derived === 27
 check('ways 35 = 20 bright + 15 faded', byId('screen-ways').total === 35
   && byId('screen-ways').parts.wired === 20
   && byId('screen-ways').parts.faded === 15);
-check('providers 2100 = 88 wired + 775 catalog + 131 faded + 1101 gap + 5 avoid',
+check('providers 2100 = 89 wired + 791 catalog + 131 faded + 1084 gap + 5 avoid (seed 1016, Jan2 recount)',
   JSON.stringify(byId('providers-2100').parts)
-    === JSON.stringify({ wired: 88, catalog: 775, faded: 131, gap: 1101, avoid: 5 }),
+    === JSON.stringify({ wired: 89, catalog: 791, faded: 131, gap: 1084, avoid: 5 }),
   JSON.stringify(byId('providers-2100').parts));
-check('gateway 158 families / 227 actions in denominator',
-  byId('gateway-families').total === 158
-  && byId('gateway-families').denominator.includes('227'));
-check('matrix 197 and proper census 197 are separate denominators',
-  byId('hookup-matrix').total === 197 && byId('proper-census').total === 197
+check('gateway 160 families / 229 actions in denominator',
+  byId('gateway-families').total === 160
+  && byId('gateway-families').denominator.includes('229')) ;
+check('matrix 199 and proper census 199 are separate denominators',
+  byId('hookup-matrix').total === 199 && byId('proper-census').total === 199
   && byId('proper-census').denominator.includes('Do NOT add'));
 check('cameras 179 = 12 wired + 28 catalog + 10 faded + 129 gap',
   JSON.stringify(byId('cameras-countries').parts)
@@ -63,8 +63,8 @@ check('UC profiles 14 = 4 bright + 5 catalog + 3 faded + 2 traps',
 check('coin 127, asset 21, dex areas 35 wired 0',
   byId('coin-catalog').total === 127 && byId('asset-universe').total === 21
   && byId('dex-cex-areas').total === 35 && byId('dex-cex-areas').parts.wired === 0);
-check('acquisition 312, master legs 212, keyless-420 dup named',
-  byId('acquisition-queue').total === 312
+check('acquisition 332, master legs 212, keyless-420 dup named',
+  byId('acquisition-queue').total === 332
   && byId('master-chain-legs').total === 212
   && byId('keyless-420').thin.join(' ').includes('duplicate'));
 
@@ -101,15 +101,21 @@ walk(path.join(ROOT, 'src'));
 const importersOf = (needle, self) => srcFiles.filter((f) =>
   !f.endsWith(self) && !f.endsWith('platform-inventory-completeness.ts')
   && readFileSync(f, 'utf8').includes(needle));
-check('UC registry: no importing consumer (checklist cites as string only)',
-  importersOf("from './universal-connector-registry'", 'x')
-    .concat(importersOf('from "../universal-connector-registry"', 'x'))
-    .concat(importersOf("from '../../universal-connector-registry'", 'x'))
-    .length === 0);
-check('method parsers + fallback engine: built, no consumer',
-  importersOf('method-fetchers', 'method-fetchers.ts').length === 0
-  && importersOf('master-fallback-engine', 'master-fallback-engine.ts')
-    .filter((f) => !f.endsWith('miss-nothing-checklist.ts')).length === 0);
+const ucImporters = srcFiles.filter((f) =>
+  !f.endsWith('platform-inventory-completeness.ts')
+  && /from\s+['"](?:\.\/|\.\.\/|\.\.\/\.\.\/)universal-connector-registry(?:\.ts)?['"]/
+    .test(readFileSync(f, 'utf8')));
+check('UC registry: exactly 80 importing consumers (recount 2027-01-02; profiles/sweeps/runtime)',
+  ucImporters.length === 80, ucImporters.join(','));
+const realImporters = (name) => srcFiles.filter((f) =>
+  !f.endsWith(`${name}.ts`) && !f.endsWith('platform-inventory-completeness.ts')
+  && new RegExp(`(?:from\\s+|import\\()['"][^'"]*${name}(?:\\.ts)?['"]`)
+    .test(readFileSync(f, 'utf8'))).map((f) => f.split('/src/')[1]).sort();
+check('method parsers + fallback engine: panel-chain consumers only (an-ceejl + AnSurfacePanel)',
+  JSON.stringify(realImporters('method-fetchers'))
+    === JSON.stringify(['an-ceejl-runtime-consumers.ts', 'components/settings/AnSurfacePanel.tsx'])
+  && JSON.stringify(realImporters('master-fallback-engine'))
+    === JSON.stringify(['an-ceejl-runtime-consumers.ts', 'components/settings/AnSurfacePanel.tsx']));
 const hooks = readFileSync(
   path.join(ROOT, 'src/components/settings/FunctionHooksPanel.tsx'), 'utf8');
 check('acquisition panel + runtime seam consumed by FunctionHooksPanel',

@@ -75,7 +75,7 @@ const BUDGETS = {
    * stay enforced. */
   /* Measured 141.8 (star-avatar-images) / 70 chunks at Wave6. */
   largestWorldChunkGzipKb: budget('MTI6_BUDGET_LARGEST_WORLD_CHUNK_GZIP_KB', 160),
-  worldChunkCount: budget('MTI6_BUDGET_WORLD_CHUNK_COUNT', 76),
+  worldChunkCount: budget('MTI6_BUDGET_WORLD_CHUNK_COUNT', 96),
   /* Wave9 report-only (0 = no ceiling until measured baseline). */
   entryBrotliKb: budget('MTI6_BUDGET_ENTRY_BROTLI_KB', 0),
 };

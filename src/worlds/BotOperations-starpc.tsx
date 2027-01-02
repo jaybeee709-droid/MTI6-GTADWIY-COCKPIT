@@ -274,11 +274,11 @@ export const StarPcConsoleSection: FC = () => {
                       value={draft}
                       onChange={(event) => setDraft(event.target.value)}
                       placeholder={`Ask STAR to prepare a ${selected.title} job…`}
-                      className="min-h-[56px] flex-1 rounded-2xl border border-white/25 bg-[#101010] px-4 text-base text-white placeholder:text-white/45 focus:border-[#00B7FF] focus:outline-none"
+                      className="min-h-[56px] flex-1 rounded-2xl border border-white/25 bg-[#101010] px-4 text-base text-white placeholder:text-white/60 focus:border-[#00B7FF] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00B7FF]"
                     />
                     <button
                       type="submit"
-                      className="min-h-[56px] shrink-0 rounded-2xl bg-[#8B5CFF] px-6 text-base font-black text-white hover:bg-[#7a4bf0] focus:outline-none focus:ring-2 focus:ring-[#00B7FF]"
+                      className="min-h-[56px] shrink-0 rounded-2xl bg-[#8B5CFF] px-6 text-base font-black text-[#050505] hover:bg-[#7a4bf0] focus:outline-none focus:ring-2 focus:ring-[#00B7FF]"
                     >
                       Prepare
                     </button>

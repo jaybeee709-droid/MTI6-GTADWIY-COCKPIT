@@ -32,7 +32,7 @@ check('bot lab become select', labPanel.includes('Become — everything in live 
 check('figures form branch all bots', (figures.match(/FormFigure name=/g) ?? []).length >= 4 && figures.includes('SIMULATED'));
 check('huge targets', panel.includes('minHeight: 56'));
 check('no lecture copy', !/never tracking|no tracking people/i.test(panel));
-check('earnings big GPS map + live/satellite/movement', earnings.includes('Earnings GPS — Big Map') && earnings.includes('height={640}') && earnings.includes('CameraProximityPopups') && earnings.includes('TownCamerasPanel'));
+check('earnings big GPS map + live/satellite/movement', earnings.includes('Earnings GPS — Big Map') && earnings.includes('height="min(82dvh,980px)"') && earnings.includes('CameraProximityPopups') && earnings.includes('TownCamerasPanel'));
 check('movement layers traffic people animals fish', ['trafficLayer','peopleLayer','animalsLayer','fishLayer'].every((k)=>core.includes(k)) && core.includes('FISH_CAMS') && core.includes('wildlifeStreams'));
 check('town feed assembly + next prefetch', core.includes('assembleTown') && panel.includes('Bots assembled') && panel.includes('Next town prefetch'));
 console.log(`town-cameras: ${pass}/${pass + fail}`);

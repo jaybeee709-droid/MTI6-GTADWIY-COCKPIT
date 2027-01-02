@@ -27,7 +27,8 @@
 export type KeySeamSurface =
   | 'server-only'
   | 'client-public-id'
-  | 'owner-lock-not-a-provider';
+  | 'owner-lock-not-a-provider'
+  | 'infra-not-a-provider';
 
 export interface ApiKeySeam {
   /** Env variable NAME only. Never a value. */
@@ -111,6 +112,52 @@ export const API_KEY_SEAMS: ApiKeySeam[] = [
   seam('MTI6_TWITCH_CLIENT_ID', 'Twitch', 'server-only', PROXY, true),
   seam('MTI6_TWITCH_CLIENT_SECRET', 'Twitch', 'server-only', PROXY, false),
   seam('TRANSITLAND_API_KEY', 'Transitland', 'server-only', PROXY, true),
+  // Gateway legs added since base e2056f6 (recount 2027-01-02
+  // cycle5 laneB: proxy env names grep vs inventory; names only,
+  // stored UNKNOWN, KEY_STORED ceiling, none registry-recorded).
+  seam('COINBASE_CDP_API_KEY_NAME', 'Coinbase CDP (key name, alias)', 'server-only', PROXY, false),
+  seam('COINBASE_CDP_API_PRIVATE_KEY', 'Coinbase CDP (alias name)', 'server-only', PROXY, false),
+  seam('COINBASE_PORTFOLIO_UUID', 'Coinbase (portfolio ID, alias)', 'server-only', PROXY, false),
+  seam('COINBASE_VIEW_ONLY', 'Coinbase (view-only flag, alias)', 'server-only', PROXY, false),
+  seam('MTI6_ANAM_API_KEY', 'Anam', 'server-only', PROXY, false),
+  seam('MTI6_ASSEMBLYAI_API_KEY', 'AssemblyAI', 'server-only', PROXY, false),
+  seam('MTI6_CARTESIA_API_KEY', 'Cartesia', 'server-only', PROXY, false),
+  seam('MTI6_CENSUS_API_KEY', 'US Census ACS', 'server-only', PROXY, false),
+  seam('MTI6_COINBASE_CDP_API_KEY_NAME', 'Coinbase CDP (key name)', 'server-only', PROXY, false),
+  seam('MTI6_COINBASE_CDP_API_PRIVATE_KEY', 'Coinbase CDP', 'server-only', PROXY, false),
+  seam('MTI6_COINBASE_PORTFOLIO_UUID', 'Coinbase (portfolio ID)', 'server-only', PROXY, false),
+  seam('MTI6_COINBASE_VIEW_ONLY', 'Coinbase (view-only flag)', 'server-only', PROXY, false),
+  seam('MTI6_CONGRESS_API_KEY', 'Congress.gov', 'server-only', PROXY, false),
+  seam('MTI6_COURTLISTENER_API_KEY', 'CourtListener', 'server-only', PROXY, false),
+  seam('MTI6_DEEPGRAM_API_KEY', 'Deepgram', 'server-only', PROXY, false),
+  seam('MTI6_EDENAI_API_KEY', 'Eden AI', 'server-only', PROXY, false),
+  seam('MTI6_EIA_API_KEY', 'EIA energy', 'server-only', PROXY, false),
+  seam('MTI6_ELEVENLABS_API_KEY', 'ElevenLabs', 'server-only', PROXY, false),
+  seam('MTI6_FRED_API_KEY', 'FRED', 'server-only', PROXY, false),
+  seam('MTI6_GNEWS_API_KEY', 'GNews', 'server-only', PROXY, false),
+  seam('MTI6_HUGGINGFACE_API_KEY', 'Hugging Face', 'server-only', PROXY, false),
+  seam('MTI6_MAPBOX_PUBLIC_TOKEN', 'Mapbox (public token, server-read)', 'server-only', PROXY, false),
+  seam('MTI6_NASA_API_KEY', 'NASA api.nasa.gov', 'server-only', PROXY, false),
+  seam('MTI6_NPS_API_KEY', 'NPS', 'server-only', PROXY, false),
+  seam('MTI6_NREL_API_KEY', 'NREL', 'server-only', PROXY, false),
+  seam('MTI6_NSW_API_KEY', 'NSW (Australia)', 'server-only', PROXY, false),
+  seam('MTI6_NVIDIA_API_KEY', 'NVIDIA', 'server-only', PROXY, false),
+  seam('MTI6_NYT_API_KEY', 'NYT', 'server-only', PROXY, false),
+  seam('MTI6_OLLAMA_API_KEY', 'Ollama', 'server-only', PROXY, false),
+  seam('MTI6_OPENCHARGEMAP_API_KEY', 'OpenChargeMap', 'server-only', PROXY, false),
+  seam('MTI6_OSM_CONTACT', 'OpenStreetMap (contact config, not a key)', 'server-only', PROXY, false),
+  seam('MTI6_OSM_REFERER', 'OpenStreetMap (referer config, not a key)', 'server-only', PROXY, false),
+  seam('MTI6_RIDB_API_KEY', 'RIDB', 'server-only', PROXY, false),
+  seam('MTI6_SIMLI_API_KEY', 'Simli', 'server-only', PROXY, false),
+  seam('MTI6_TAVUS_API_KEY', 'Tavus', 'server-only', PROXY, false),
+  seam('MTI6_TOMTOM_API_KEY', 'TomTom', 'server-only', PROXY, false),
+  seam('MTI6_USDA_API_KEY', 'USDA', 'server-only', PROXY, false),
+  seam('MTI6_USDA_QUICKSTATS_API_KEY', 'USDA QuickStats', 'server-only', PROXY, false),
+  // Infra names the proxy reads — not provider keys.
+  seam('MTI6_BOT_TICK_CRON_SECRET', 'Bot-tick cron secret (infra, not a provider)', 'infra-not-a-provider', PROXY, false),
+  seam('MTI6_EDGE_GATE_PASSWORD', 'Edge gate password (infra, not a provider)', 'infra-not-a-provider', PROXY, false),
+  seam('MTI6_EDGE_GATE_USER', 'Edge gate user (infra, not a provider)', 'infra-not-a-provider', PROXY, false),
+  seam('MTI6_GATEWAY_IP_SALT', 'Gateway IP salt (infra, not a provider)', 'infra-not-a-provider', PROXY, false),
   // Owner lock — read by the proxy, but NOT provider keys and
   // never counted as provider seams.
   seam('MTI6_APP_LOCK_HASH', 'Owner lock (not a provider)', 'owner-lock-not-a-provider', PROXY, false),
@@ -122,7 +169,8 @@ export const API_KEY_SEAMS: ApiKeySeam[] = [
 
 /** Provider seams only — owner-lock names excluded. Derived. */
 export const PROVIDER_KEY_SEAMS: ApiKeySeam[] = API_KEY_SEAMS.filter(
-  (s) => s.surface !== 'owner-lock-not-a-provider',
+  (s) => s.surface !== 'owner-lock-not-a-provider'
+    && s.surface !== 'infra-not-a-provider',
 );
 
 /** Seams the proxy reads that the api-registry catalogs do not
@@ -138,6 +186,7 @@ export interface ApiKeySeamSummary {
   serverOnly: number;
   clientPublicIds: number;
   ownerLockNames: number;
+  infraNames: number;
   registryRecorded: number;
   registryGaps: number;
   storedState: 'UNKNOWN';
@@ -147,13 +196,15 @@ export interface ApiKeySeamSummary {
 export function summarizeApiKeySeams(
   seams: ApiKeySeam[] = API_KEY_SEAMS,
 ): ApiKeySeamSummary {
-  const provider = seams.filter((s) => s.surface !== 'owner-lock-not-a-provider');
+  const provider = seams.filter((s) => s.surface !== 'owner-lock-not-a-provider'
+    && s.surface !== 'infra-not-a-provider');
   return {
     totalNames: seams.length,
     providerSeams: provider.length,
     serverOnly: seams.filter((s) => s.surface === 'server-only').length,
     clientPublicIds: seams.filter((s) => s.surface === 'client-public-id').length,
     ownerLockNames: seams.filter((s) => s.surface === 'owner-lock-not-a-provider').length,
+    infraNames: seams.filter((s) => s.surface === 'infra-not-a-provider').length,
     registryRecorded: provider.filter((s) => s.registryRecorded).length,
     registryGaps: provider.filter((s) => !s.registryRecorded).length,
     storedState: 'UNKNOWN',

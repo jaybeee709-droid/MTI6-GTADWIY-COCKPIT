@@ -12,7 +12,7 @@ check('5 layers, 7 taxonomy, 11 tokens',
   && B.BLUEPRINT.tokens11.join(' ') ===
   '#050505 #101010 #151515 #00B7FF #0080FF #8B5CFF #FF3B30 #32D74B #FFFFFF #B8B8B8 #C8CFD8');
 check('crypto vs earnings strict, unknown unclassified',
-  B.classifyMoney('crypto') === 'Crypto World'
+  B.classifyMoney('crypto') === 'DEX and CEX World'
   && B.classifyMoney('non-crypto-money') === 'Earnings'
   && B.classifyMoney('unknown') === 'DISCOVERED_BUT_UNCLASSIFIED'
   && B.classifyDiscovered(['a', null]) === 'DISCOVERED_BUT_UNCLASSIFIED');

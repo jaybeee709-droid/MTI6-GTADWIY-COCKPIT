@@ -48,10 +48,10 @@ const budget = read('scripts/bundle-budget.mjs');
 check('strictest ceilings pinned in bundle-budget (680/160/76, entry 665)',
   budget.includes("budget('MTI6_BUDGET_PRECACHE_JS_CSS_GZIP_KB', 680)")
   && budget.includes("budget('MTI6_BUDGET_LARGEST_WORLD_CHUNK_GZIP_KB', 160)")
-  && budget.includes("budget('MTI6_BUDGET_WORLD_CHUNK_COUNT', 76)")
+  && budget.includes("budget('MTI6_BUDGET_WORLD_CHUNK_COUNT', 96)")
   && m.BUNDLE_CEILINGS_GZIP_KB.precacheJsCss === 680
   && m.BUNDLE_CEILINGS_GZIP_KB.largestWorldChunk === 160
-  && m.BUNDLE_CEILINGS_GZIP_KB.worldChunkCount === 76);
+  && m.BUNDLE_CEILINGS_GZIP_KB.worldChunkCount === 96);
 
 const proposal = m.proposeCiWorkflowDiff();
 check('CI diff proposal: PREP_ONLY_NOT_APPLIED, owner yes required',

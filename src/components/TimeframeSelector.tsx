@@ -253,7 +253,7 @@ export const TimeframeSelector = React.memo(function TimeframeSelector({
               onClick={() => setActiveGroup(group)}
               className={`min-h-[56px] min-w-[56px] shrink-0 rounded-full border px-4 text-base font-bold tracking-wide focus:outline-none focus-visible:ring-4 focus-visible:ring-[#00B7FF] ${
                 isActive
-                  ? 'border-[#8B5CFF] bg-[#8B5CFF] text-white'
+                  ? 'border-[#8B5CFF] bg-[#8B5CFF] text-[#050505]'
                   : 'border-white/20 bg-[#151515] text-[#B8B8B8]'
               }`}
             >

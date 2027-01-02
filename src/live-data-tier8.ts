@@ -327,6 +327,7 @@ export function fetchNasaImageSearch(query = 'moon'): Promise<Observation<NasaIm
 }
 
 /* ---------------- NASA POWER daily ---------------- */
+/* Solar resource is a dated measurement, not a site survey or a yield promise. */
 
 export interface NasaPowerDay {
   /** YYYYMMDD as reported. */

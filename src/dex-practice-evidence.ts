@@ -194,7 +194,7 @@ export function practiceEvidenceDepth(
     gapOnlyWorkspaces: workspaces
       .filter((w) => w.outcomes > 0 && w.byState.OBSERVED === 0)
       .map((w) => w.workspaceId),
-    note:'Qualitative depth bands from distinct recorded kinds/states only — no score, winrate, ranking or return.',
+    note:'Qualitative depth bands from distinct recorded kinds/states only — no score, winrate, ranking or return. PREPARE cap stands; execution DISABLED.',
     execution: 'DISABLED',
   };
 }

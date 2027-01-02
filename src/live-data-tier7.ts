@@ -45,8 +45,8 @@
  * Lido contract address in meta. FEMA rows arrive one per
  * designated area, so identical disaster+state rows are deduped
  * and both counts are carried. Lido APR is a variable rate the
- * source reports — never a promised or guaranteed return, and
- * nothing here stakes, prepares, signs, or executes anything.
+ * source reports — not a promised, guaranteed, or earned return,
+ * and nothing is staked, prepared, signed, or executed here.
  *
  * Cost classes are EXACT — never a blanket "FREE KEYLESS": all
  * six are FREE_WITH_LIMITS (fair-use / polite-pool limits apply

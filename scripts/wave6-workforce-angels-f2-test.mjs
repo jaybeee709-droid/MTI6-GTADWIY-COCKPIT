@@ -130,7 +130,7 @@ check('mobile encyclopedia importer set+symbols == pin (6, incl mobile STAR)',
     === JSON.stringify(surf.KNOWLEDGE_MOBILE_IMPORTERS.map(key).sort()),
   encyclopediaImports(mobileFiles).map(key).join(' ; '));
 const pkgFiles = walk('packages/knowledge-data/src').filter((f) => /\.ts$/.test(f));
-check('package-internal encyclopedia importer set+symbols == pin (16)',
+check('package-internal encyclopedia importer set+symbols == pin (18)',
   JSON.stringify(encyclopediaImports(pkgFiles).map(key).sort())
     === JSON.stringify(surf.KNOWLEDGE_PACKAGE_INTERNAL_IMPORTERS.map(key).sort()),
   encyclopediaImports(pkgFiles).map(key).join(' ; '));
@@ -159,7 +159,7 @@ check('F2-OPEN-1 still OPEN, enforcement OFF, remainder exactly the two src impo
   ev.state === 'OPEN' && ev.enforcement === 'OFF'
   && JSON.stringify([...ev.remainder].sort())
     === JSON.stringify(['src/mission-executors.ts', 'src/worker-runtime-core.ts'])
-  && ev.mobileImporters === 6 && ev.packageInternalImporters === 16
+  && ev.mobileImporters === 6 && ev.packageInternalImporters === 18
   && JSON.stringify(ev.mobileStarImporters) === JSON.stringify(['mobile/src/star/localBrain.ts'])
   && ev.gatedCensusQueryExists === false);
 check('classify normalizes ./, //, backslash, leading / (pin cannot be evaded by path spelling)',

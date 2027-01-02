@@ -141,7 +141,7 @@ check('snapshot counts derived at efa9b50: 50 items, 44.0/51.0 all, 59.5/68.9 ac
   && o.actionable.denominator === 37
   && o.actionable.percentDoneOnly === 59.5 && o.actionable.percentWeighted === 68.9
   && R.ROADMAP_SNAPSHOT.base === 'efa9b50' && R.ROADMAP_SNAPSHOT.pushed === false
-  && R.FREE_SIGNUP_PROGRESS.every((q) => q.keyInNetlify === false)
+  && R.FREE_SIGNUP_PROGRESS.map((q) => q.keyInNetlify).join(',') === 'true,true,true,true,false,true' // Dec 26 stored keys; SerpApi phone-blocked
   && R.WALLET_KEY_RULE.seedPhrase === 'NEVER'
   && R.ROADMAP_NEXT_STEPS.length === 7);
 check('purity: repeated calls equal, roadmap data unmutated',

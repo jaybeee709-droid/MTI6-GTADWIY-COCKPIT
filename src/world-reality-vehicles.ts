@@ -37,7 +37,10 @@ import {
 import { vehicleModel, type VehicleKind } from './vehicle-realistic-models';
 
 export const WORLD_REALITY_VEHICLES_CAN_EXECUTE = false as const;
-export const CAN_EXECUTE = false as const;
+/* Canonical CAN_EXECUTE lives in wallet-pipeline (single definition,
+ * honesty-gates pin); re-exported here, never redefined. */
+export { CAN_EXECUTE } from './wallet-pipeline';
+import { CAN_EXECUTE } from './wallet-pipeline';
 export const WORLD_REALITY_VEHICLES_DATE = '2026-12-30' as const;
 export { NO_DATA };
 

@@ -228,7 +228,7 @@ function GlobalShop({ buy }: { buy: (i: { id: string; name: string; kind: string
   return (
     <div className="mt-3">
       <p className="text-[11px] text-slate-400">{all.length} items A–Z ride/fly/float/wear. Fake credits, delivered wherever you are in game. No merchant links recorded; real orders gated.</p>
-      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search the world catalog…"
+      <input value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search the world catalog" placeholder="Search the world catalog…"
         className="mt-2 min-h-[44px] w-full rounded-xl border border-slate-600 bg-slate-900 px-3 text-sm text-white" />
       <div className="mt-2 grid gap-2 sm:grid-cols-2">
         {shown.map((item) => (

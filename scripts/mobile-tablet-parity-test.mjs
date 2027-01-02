@@ -299,7 +299,7 @@ check('tab bar AT labels on all 5 tabs + 44px item floor',
 
 // --- Web responsive ---
 check('web living panel widens on tablet, grid collapses on tiny phone',
-  read('src/worlds/LivingWorldLayer.tsx').includes('md:w-[min(440px,54vw)]') &&
+  read('src/worlds/LivingWorldLayer.tsx').includes('md:w-[min(520px,60vw)]') &&
   read('src/worlds/LivingWorldLayer.tsx').includes('min-[420px]:grid-cols-2'));
 check('web talk stage widens on tablet',
   read('src/worlds/BotTalkFullScreen.tsx').includes('md:max-w-3xl'));

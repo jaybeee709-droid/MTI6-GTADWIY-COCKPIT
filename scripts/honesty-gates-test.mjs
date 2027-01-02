@@ -186,12 +186,15 @@ const trueFlags = scan([...srcFiles, ...pkgFiles],
   /CAN_EXECUTE\s*=\s*true|canExecute\s*:\s*true|executable\s*:\s*true|execution\s*:\s*'ENABLED'|EXECUTE_STATE\s*=\s*'ENABLED'|executionEnabled\s*:\s*true/);
 check('no enabled execution flag anywhere in src+packages',
   trueFlags.length === 0, trueFlags.join(' | '));
-// No canExecuteTransaction() implementation exists to flip: the
-// name appears only in comments pinning it false.
+// Every canExecuteTransaction() definition is a false pin:
+// typed `: false` and returning false (21 at recount 2027-01-02);
+// none can be flipped without breaking its own type + this scan.
 const canExecTx = scan([...srcFiles, ...pkgFiles],
   /function\s+canExecuteTransaction|canExecuteTransaction\s*=\s*\(|canExecuteTransaction\s*:\s*\(/);
-check('no canExecuteTransaction implementation defined (comment-pinned false only)',
-  canExecTx.length === 0, canExecTx.join(' | '));
+check('every canExecuteTransaction definition is typed : false (21 pinned)',
+  canExecTx.length === 21
+  && canExecTx.every((h) => /canExecuteTransaction\(\): false/.test(h)),
+  canExecTx.join(' | '));
 
 // Structured-bridge readiness registry: execution DISABLED on
 // every band (no execute/send/swap surface enabled there).

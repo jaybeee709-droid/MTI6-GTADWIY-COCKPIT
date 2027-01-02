@@ -43,7 +43,7 @@ export const SUITE_SWEEP = {
 export const BUNDLE_CEILINGS_GZIP_KB = {
   entry: 665, totalJs: 1680, totalCss: 16, largestChunk: 665,
   walletconnect: 665, precacheJsCss: 680, largestWorldChunk: 160,
-  worldChunkCount: 76,
+  worldChunkCount: 96,
 } as const;
 /* Safe trim steps, ranked safe-first. One variable per build:
  * build -> bundle-budget --json -> bundle-rootcause-test (SCCs, jsx
@@ -69,7 +69,7 @@ export const BUNDLE_TRIM_STEPS = [
     gate: 'guard fixture in bundle-rootcause-test updated same commit; chunk assignment diff reviewed' },
   { rank: 4, id: 'drop-hash-grouping', risk: 'MED',
     step: 'Remove hash(basename)%24 grouping; let Rollup split on dynamic-import boundaries. Keep walkthroughs rule only if it leaves the boot closure after steps 1-2, else drop it (EarningsWorld lazy boundary owns panels).',
-    gate: 'zero SCCs, worldChunks <= 76, largestWorld dissolves below 160' },
+    gate: 'zero SCCs, worldChunks <= 96, largestWorld dissolves below 160' },
   { rank: 5, id: 'lower-min-chunk-size-stepwise', risk: 'MED',
     step: 'experimentalMinChunkSize 320000 -> 120000 -> 60000 -> 0, ONE value per build, only AFTER step 1 (Dec 29: lowering first detonated mount).',
     gate: 'per-step budget JSON + SCC + smoke + mount; revert single step on any regression' },

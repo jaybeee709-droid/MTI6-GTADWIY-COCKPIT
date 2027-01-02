@@ -139,12 +139,12 @@ export const BotPresenceBoard: React.FC = () => {
               : p.kind === 'ANGEL' ? <AngelFigure angelId={p.id} size={58} />
               : <TribeFigure principalId={p.id} size={60} />}
             <span className="block font-mono text-[10px] font-bold text-white">{p.name}</span>
-            <span className="block font-mono text-[8px] text-[#B8B8B8]">
+            <span className="block font-mono text-[10px] text-[#B8B8B8]">
               {p.kind === 'STAR' ? 'he/him · Daniel’s portrait · supervisor'
                 : p.kind === 'ANGEL' ? 'Angel · separate registry'
                 : assignments[p.id]?.currentRole ? `assignment: ${assignments[p.id]?.currentRole}` : 'UNASSIGNED'}
             </span>
-            <span className={`mt-1 inline-block rounded border px-1.5 py-0.5 font-mono text-[8px] font-bold ${STATE_STYLE[p.state]}`}>
+            <span className={`mt-1 inline-block rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold ${STATE_STYLE[p.state]}`}>
               {p.state} · {p.label}
             </span>
           </div>
@@ -221,7 +221,7 @@ export const BotPresenceBoard: React.FC = () => {
               <tr key={row.id}>
                 <td className="border-b border-white/10 p-2 text-[10px] font-bold text-white">{row.capability}</td>
                 <td className="border-b border-white/10 p-2">
-                  <span className={`inline-block rounded border px-1.5 py-0.5 font-mono text-[8px] font-bold ${STATE_STYLE[row.state]}`}>
+                  <span className={`inline-block rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold ${STATE_STYLE[row.state]}`}>
                     {row.state}
                   </span>
                 </td>

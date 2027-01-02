@@ -21,7 +21,7 @@ const { CRYPTO_WORKSPACES } = await loadBundled('src/crypto-workspaces-data.ts',
 
 const { check, report } = makeChecks('Crypto workspace depth');
 
-check('taxonomy: crypto = Crypto World', taxonomyWorldFor('crypto') === 'Crypto World');
+check('taxonomy: crypto = Crypto World', taxonomyWorldFor('crypto') === 'DEX and CEX World');
 check('taxonomy: non-crypto money = Earnings', taxonomyWorldFor('non-crypto-money') === 'Earnings');
 check('taxonomy law names both sides', /DEX and CEX World/.test(CRYPTO_TAXONOMY.law) && /Earnings/.test(CRYPTO_TAXONOMY.law));
 
@@ -31,7 +31,7 @@ check('every brief execution DISABLED + canExecute false',
   briefs.every((b) => b.execution === 'DISABLED' && b.canExecute === false));
 check('no ladder top is EXECUTE', briefs.every((b) => b.ladderTop !== 'EXECUTE'));
 check('every brief in Crypto World with a category',
-  briefs.every((b) => b.taxonomyWorld === 'Crypto World' && b.categoryId && b.categoryLabel));
+  briefs.every((b) => b.taxonomyWorld === 'DEX and CEX World' && b.categoryId && b.categoryLabel));
 check('every brief has 6 checklist rows incl. ladder + taxonomy',
   briefs.every((b) => b.checks.length === 6
     && b.checks.some((c) => c.id === 'ladder' && /DISABLED/.test(c.detail))

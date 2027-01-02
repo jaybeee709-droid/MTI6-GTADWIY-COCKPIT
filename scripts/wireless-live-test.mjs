@@ -12,6 +12,6 @@ c('honest labels',s.includes('NO_DATA')&&s.includes('CAN_EXECUTE=false'));
 c('20 sockets',(l.match(/url: 'wss:\/\//g)||[]).length===20);
 c('panel 56px tap',p.includes('minHeight: 56')&&p.includes('TEST LIVE')&&p.includes('MovementLayerBar'));
 c('one-map layers shared',o.includes('layers: string[]')&&o.includes('ONE_MAP_EVENT'));
-c('earnings map bigger + layers',e.includes('68dvh')&&e.includes('<MovementLayerBar'));
+c('earnings map bigger + layers',e.includes('min(88dvh,980px)')&&e.includes('<MovementLayerBar'));
 c('no keys',!/api[_-]?key\s*[:=]\s*['"][A-Za-z0-9]/.test(s+p));
 console.log(`\n${pass}/${pass+fail}`);process.exit(fail?1:0);

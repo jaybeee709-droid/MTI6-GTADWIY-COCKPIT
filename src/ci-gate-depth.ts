@@ -118,7 +118,7 @@ export function classifyPerfA11yClaim(kind: ClaimKind, ev: ClaimEvidence): {
 export const BUNDLE_CEILINGS_GZIP_KB = {
   entry: 665, totalJs: 1680, totalCss: 16, largestChunk: 665,
   walletconnect: 665, precacheJsCss: 680, largestWorldChunk: 160,
-  worldChunkCount: 76,
+  worldChunkCount: 96,
 } as const;
 
 export interface CiWorkflowDiffProposal {

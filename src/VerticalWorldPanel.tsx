@@ -52,7 +52,7 @@ export function VerticalWorldPanel() {
       </div>
       <div data-renderer="swim-indicator" aria-label="Swim dive character indicator" style={{ ...card, borderColor: 'rgba(139,92,255,.5)', background: 'rgba(139,92,255,.06)', marginBottom: 12 }}>
         <strong>🤿 Swim / dive character — </strong>
-        <span style={{ background: '#8B5CFF', color: '#fff', borderRadius: 999, padding: '2px 12px', fontWeight: 800 }}>{swimMode(swim.state).label}</span>
+        <span style={{ background: '#8B5CFF', color: '#050505', borderRadius: 999, padding: '2px 12px', fontWeight: 800 }}>{swimMode(swim.state).label}</span>
         <span style={{ color: '#B8B8B8' }}> {swim.context} · speed ×{swimMode(swim.state).speed} · {swimMode(swim.state).breathesAir ? 'breathes air' : 'breath meter on'}</span>
         <div style={{ display: 'grid', gap: 6, marginTop: 10, maxWidth: 520 }}>
           <label style={{ fontSize: 12 }}>Depth {swim.depth} m / {swimMode(swim.state).depthMax} m<div style={{ height: 10, borderRadius: 6, background: 'rgba(255,255,255,.12)' }}><div style={{ height: 10, borderRadius: 6, background: '#8B5CFF', width: `${swimMode(swim.state).depthMax ? Math.min(100, (swim.depth / swimMode(swim.state).depthMax) * 100) : 0}%` }} /></div></label>

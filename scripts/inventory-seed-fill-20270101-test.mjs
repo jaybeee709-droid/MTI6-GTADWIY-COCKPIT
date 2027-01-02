@@ -1,6 +1,6 @@
 /* Lane G inventory fill + provider seed gap (2027-01-01, base
  * c32cb4ef): recounts the derived fill against the owning
- * registries. Pins the base recount (seed 1014, gap 1086 — the
+ * registries. Pins the Jan2 recount at 306a6c9 (seed 1016, gap 1084, filled 1084, surplus 382 — the
  * quoted 999/1101 pin is stale), pool dedupe, keyless-first
  * selection, parts summing to 2100 before/after, and all 30
  * inventory lists with thin named. Read-only; no network. */
@@ -22,12 +22,12 @@ check('execution DISABLED, connected/live 0',
 check('stale pin 88+775+131+1101+5 sums to 2100, labelled superseded',
   Object.values(m.SEED_FILL_STALE_PIN.parts).reduce((s, n) => s + n, 0) === 2100
   && /NEVER quote/.test(m.SEED_FILL_STALE_PIN.verdict));
-check('derived seed 1014 + shortfall 1086 = target 2100',
-  c.seedUnique === 1014 && c.shortfallBefore === 1086 && c.target === 2100
+check('derived seed 1016 + shortfall 1084 = target 2100',
+  c.seedUnique === 1016 && c.shortfallBefore === 1084 && c.target === 2100
   && c.seedUnique + c.shortfallBefore === c.target);
-check('parts before 89+789+131+1086+5 (D2 un-shadow +2 wired) = 2100',
-  c.partsBefore.wired === 89 && c.partsBefore.catalog === 789
-  && c.partsBefore.faded === 131 && c.partsBefore.gap === 1086
+check('parts before 89+791+131+1084+5 = 2100',
+  c.partsBefore.wired === 89 && c.partsBefore.catalog === 791
+  && c.partsBefore.faded === 131 && c.partsBefore.gap === 1084
   && c.partsBefore.avoid === 5
   && Object.values(c.partsBefore).reduce((s, n) => s + n, 0) === 2100);
 
@@ -44,25 +44,25 @@ check('pool ids unique, none in seed, all DISCOVERED faded/inert',
     && r.sourceUrl.startsWith('https://')));
 
 /* Fill: whole gap, surplus named beyond target, keyless-first. */
-check('filled 1086 = whole gap, surplus 380 beyond target',
-  c.filled === 1086 && c.surplus === 380
+check('filled 1084 = whole gap, surplus 382 beyond target',
+  c.filled === 1084 && c.surplus === 382
   && c.filled + c.surplus === c.poolUnique
   && c.shortfallAfter === 0 && c.totalAfter === 2100);
-check('parts after: discovered 1086, gap 0, sum 2100, wired unchanged',
-  c.partsAfter.discovered === 1086 && c.partsAfter.gap === 0
+check('parts after: discovered 1084, gap 0, sum 2100, wired unchanged',
+  c.partsAfter.discovered === 1084 && c.partsAfter.gap === 0
   && c.partsAfter.wired === c.partsBefore.wired
   && Object.values(c.partsAfter).reduce((s, n) => s + n, 0) === 2100);
-check('filled by auth A371 F119 G278 B318, no OAuth C in fill',
+check('filled by auth A371 F119 G278 B316, no OAuth C in fill',
   c.byAuthFilled.A === 371 && c.byAuthFilled.F === 119
-  && c.byAuthFilled.G === 278 && c.byAuthFilled.B === 318
+  && c.byAuthFilled.G === 278 && c.byAuthFilled.B === 316
   && !c.byAuthFilled.C
   && c.keylessFilled + c.catalogManualFilled + c.ownerTapOwedFilled === c.filled);
-check('surplus is owner-tap only: B235 + C145 = 380',
-  c.byAuthSurplus.B === 235 && c.byAuthSurplus.C === 145
+check('surplus is owner-tap only: B237 + C145 = 382',
+  c.byAuthSurplus.B === 237 && c.byAuthSurplus.C === 145
   && Object.keys(c.byAuthSurplus).length === 2);
 check('candidates in fill: 36 new (6 dupes dropped), sweeps carry rest',
   c.byOriginFilled['inventory-fill-candidates'] === 36
-  && c.byOriginFilled['provider-sweep'] === 1050);
+  && c.byOriginFilled['provider-sweep'] === 1048);
 check('every B/C fill row names owner tap, every A row dated probe',
   m.SEED_FILL_ROWS.filter((r) => r.authClass === 'B' || r.authClass === 'C')
     .every((r) => /Owner tap only/.test(r.nextStep))
@@ -84,9 +84,9 @@ check('every list parts sum to its total, denominators not summed',
     r.parts.wired + r.parts.catalog + r.parts.faded + r.parts.gap
       + r.parts.avoid === r.total)
   && !('totalGap' in inv) && !('owedTotal' in inv));
-check('providers-2100 fill derived 1086 from sweeps/candidates',
+check('providers-2100 fill derived 1084 from sweeps/candidates',
   row('providers-2100').disposition === 'FILLED_FROM_EXISTING'
-  && row('providers-2100').fillCount === 1086);
+  && row('providers-2100').fillCount === 1084);
 check('uc-profiles fill: 3080 profiles derived from batches 1-15 (header pin 3065 stale)',
   row('uc-profiles').fillCount === 3080
   && /own denominator/.test(row('uc-profiles').fillTruth));

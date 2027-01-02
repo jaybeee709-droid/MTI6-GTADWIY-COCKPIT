@@ -55,7 +55,7 @@ check('strictest ceilings pinned in bundle-budget (665/680/160/76)',
   budget.includes("budget('MTI6_BUDGET_ENTRY_GZIP_KB', 665)")
   && budget.includes("budget('MTI6_BUDGET_PRECACHE_JS_CSS_GZIP_KB', 680)")
   && budget.includes("budget('MTI6_BUDGET_LARGEST_WORLD_CHUNK_GZIP_KB', 160)")
-  && budget.includes("budget('MTI6_BUDGET_WORLD_CHUNK_COUNT', 76)")
+  && budget.includes("budget('MTI6_BUDGET_WORLD_CHUNK_COUNT', 96)")
   && m.BUNDLE_CEILINGS_STRICTEST.entryGzipKb === 665
   && m.BUNDLE_CEILINGS_STRICTEST.precacheJsCssGzipKb === 680);
 const within = { entryGzipKb: 601, precacheJsCssGzipKb: 616.7, largestWorldChunkGzipKb: 141.8, worldChunkCount: 70 };

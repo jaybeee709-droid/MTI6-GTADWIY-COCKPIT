@@ -94,6 +94,6 @@ check('invalid persisted records dropped, bogus health reset', bad.dropped===1 &
 check('corrupt storage -> fresh sim, dropped counted', m.parseStarFailover('{nope',0).dropped===1);
 check('paused tick preserves queue', (()=>{const s=m.tickStarFailover({...sim5,paused:true},5000);return s.lastOutcome==='PAUSED' && s.queue[0].stepIndex===1;})());
 check('empty queue NO_DATA not invented', m.tickStarFailover(m.newStarFailoverSim(),0).lastOutcome==='NO_DATA');
-check('UI star failover section honest labels', ui.includes('STAR Automatic Failover') && ui.includes('No extra accounts') && ui.includes('mti6_star_failover_sim_v1'));
+check('UI star failover section honest labels', ui.includes('STAR Automatic Failover') && ui.includes('No extra accounts') && ui.includes('loadStarFailover') && ui.includes('saveStarFailover') && m.STAR_FAILOVER_STORAGE_KEY === 'mti6_star_failover_sim_v1');
 
 console.log(`\ncloud-continuity: ${pass} pass, ${fail} fail`); process.exit(fail?1:0);

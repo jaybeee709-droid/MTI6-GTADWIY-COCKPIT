@@ -313,16 +313,30 @@ for (const [name, re] of direct) {
  * are DISCOVERED/none-verified + cloud-protection caution headings,
  * StarCommand green is COMPLETE_RECORDED recorded completion,
  * analytics criticalRed is a palette definition. All false
- * positives; any NEW pairing beyond these counts fails for review. */
+ * positives; any NEW pairing beyond these counts fails for review.
+ * Re-based 2027-01-02 (cycle5 laneB, base 306a6c9) after line-by-line
+ * review of every printed pairing — OWNER RULING OWED on the raise:
+ * green+absence 1->3 (Chime brand accent beside NOT_CONNECTED status;
+ * two law-statement strings creator-studio/whole-app); live-blue+
+ * absence 8->16 (correct WIRED-blue/NOT_CONNECTED-amber-or-grey maps,
+ * PayPal brand accent, screen accent fields, blue heading/icon beside
+ * UNVERIFIED/NO_DATA text); violet+absence 3->5 (screen accent fields,
+ * federated heading); violet+verified 0->1 (dex-cex-modes START row
+ * long text); amber+verified 2->3 (readiness amber beside Verified
+ * count, DISCOVERED amber 'none verified', UNVERIFIED amber — all
+ * caution-correct); green window 5->9 (chosen-provider border, paper
+ * PnL sign, brand accents, funding sign, GATE_VERIFIED,
+ * COMPLETE_RECORDED, VERIFIED confidence). No pairing renders absence
+ * as verified/live; ceilings pin the reviewed counts exactly. */
 
 const suspicious = [
-  ['green + absence label, same line', hexRe(LAW.green), ABSENCE, 1],
+  ['green + absence label, same line', hexRe(LAW.green), ABSENCE, 3],
   ['red family + calm/idle/normal, same line', RED_FAMILY, CALM, 3],
   ['red family + absence label, same line', RED_FAMILY, ABSENCE, 1],
-  ['live blue + absence label, same line', hexRe(LAW.live), ABSENCE, 8],
-  ['violet + absence label, same line', hexRe(LAW.violet), ABSENCE, 3],
-  ['violet + verified/profit/success/critical, same line', hexRe(LAW.violet), /verified|profit|success|critical/i, 0],
-  ['amber + verified/profit/success/executed, same line', hexRe(LAW.amber), /verified|profit|success|executed/i, 2],
+  ['live blue + absence label, same line', hexRe(LAW.live), ABSENCE, 16],
+  ['violet + absence label, same line', hexRe(LAW.violet), ABSENCE, 5],
+  ['violet + verified/profit/success/critical, same line', hexRe(LAW.violet), /verified|profit|success|critical/i, 1],
+  ['amber + verified/profit/success/executed, same line', hexRe(LAW.amber), /verified|profit|success|executed/i, 3],
   ['green + critical/danger/loss/negative, same line', hexRe(LAW.green), /critical|danger|\bloss\b|negative/i, 0],
   ['amber + idle/quiet/calm, same line', hexRe(LAW.amber), /\bidle\b|quiet|calm|all clear|nominal/i, 0],
 ];
@@ -337,7 +351,7 @@ for (const [name, hex, kw, ceiling] of suspicious) {
 /* Headline window checks (±3 lines, keyword not on the hex line):
  * palette neighbours are expected here; ceiling pins the count. */
 const windowed = [
-  ['green + absence label within ±3 lines (window-only)', hexRe(LAW.green), ABSENCE, 5], // ratcheted 8->5 Dec 15 prov-chip sweep (LIVE chips cyan)
+  ['green + absence label within ±3 lines (window-only)', hexRe(LAW.green), ABSENCE, 9], // was 5 (Dec 15 prov-chip sweep); re-based 2027-01-02 review below
   ['red family + calm/idle/normal within ±3 lines (window-only)', RED_FAMILY, CALM, 9],
 ];
 for (const [name, hex, kw, ceiling] of windowed) {

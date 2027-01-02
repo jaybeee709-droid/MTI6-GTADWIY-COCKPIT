@@ -50,9 +50,9 @@ check('row counts derived from owning list, parts sum to total',
 check('owedUnits = derived gap, UNKNOWN (null) never zero when ungapped',
   m.INVENTORY_LISTS_FILL_ROWS.every((r) =>
     r.gap > 0 ? r.owedUnits === r.gap : r.owedUnits === null));
-check('spot owed: cameras 129, connector-catalog 46, key-seams 25',
+check('spot owed: cameras 129, connector-catalog 46, key-seams 63 (recount 2027-01-02)',
   [['cameras-countries', 129], ['connector-catalog', 46],
-   ['key-seams', 25], ['acquisition-queue', 93]]
+   ['key-seams', 63], ['acquisition-queue', 93]]
     .every(([id, n]) => m.INVENTORY_LISTS_FILL_ROWS
       .find((r) => r.listId === id)?.owedUnits === n));
 check('thin-ungapped owed UNKNOWN: screens, encyclopedia, tool-router',

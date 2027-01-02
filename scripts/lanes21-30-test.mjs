@@ -4,7 +4,7 @@
  * acquisition-queue refresh. Fixtures only — no network, no
  * account, no key, no install, no scrape. No verified-free
  * without complete sourced evidence; counts must sum. */
-/* Sweep triage 2026-12-29 recount: seed 999 (966 + 27 Dec28-29 catalog rows, all COMPLEMENT; UNKNOWN_TRIAGE 223 -> 248, SELF_HOSTED_FREE 284 and FALLBACK 279 unchanged), shortfall 1101, projection 1010/1090. Recounted via providerRegistryCounts() at 676d4b0. LaneD2 recount 2027-01-01 at c32cb4ef: seed 1014 (+15 COMPLEMENT, UNKNOWN_TRIAGE 270, KEYLESS_VERIFIED 87), shortfall 1086, projection 1025/1075. */
+/* Sweep triage 2026-12-29 recount: seed 999 (966 + 27 Dec28-29 catalog rows, all COMPLEMENT; UNKNOWN_TRIAGE 223 -> 248, SELF_HOSTED_FREE 284 and FALLBACK 279 unchanged), shortfall 1101, projection 1010/1090. Recounted via providerRegistryCounts() at 676d4b0. LaneD2 recount 2027-01-01 at c32cb4ef: seed 1014 (+15 COMPLEMENT, UNKNOWN_TRIAGE 270, KEYLESS_VERIFIED 87), shortfall 1086, projection 1025/1075. Jan2 cycle5 LaneA recount at 306a6c9: seed 1016 (+2 UNKNOWN_TRIAGE 268->270, COMPLEMENT 735->737 since the 1014 pin), shortfall 1084, filled DISCOVERED 1084, surplus 382 (B237+C145), tap 698; 1016+1084=2100. */
 import { buildSync } from 'esbuild';
 let pass = 0, fail = 0;
 const check = (n, ok, d = '') => { console.log(`${ok ? 'PASS' : 'FAIL'} ${n}${ok || !d ? '' : ` — ${d}`}`); ok ? pass++ : fail++; };
@@ -117,14 +117,14 @@ check('28 selfhosted: states sum, installed 0, verifiedFree 0',
 
 /* Lane 29 — dedupe counts */
 const d = m.lane29DedupeCounts();
-check('29 dedupe: seed 1014/2100 shortfall 1086, inventories measured',
-  d.seed760 === 1014 && d.seedUnique === 1014 && d.target === 2100
-  && d.shortfall === 1086 && d.seedUnique + d.shortfall === 2100 && d.inventories.keyless420 === 420
+check('29 dedupe: seed 1016/2100 shortfall 1084, inventories measured',
+  d.seed760 === 1016 && d.seedUnique === 1016 && d.target === 2100
+  && d.shortfall === 1084 && d.seedUnique + d.shortfall === 2100 && d.inventories.keyless420 === 420
   && d.verifiedFree === 0, JSON.stringify(d));
 check('29 dedupe: union <= inventories, overlaps bounded, import lanes named',
   d.unionUniqueNames <= d.inventories.seed + d.inventories.keyless420
     + d.inventories.selfHostedCandidates
-  && d.unionUniqueNames >= 1014
+  && d.unionUniqueNames >= 1016
   && d.overlaps.keyless420InSeed <= 420
   && d.importLanes.length === 5);
 
@@ -155,5 +155,5 @@ check('validator clean, canExecute false, no excluded provider',
   && !/deepseek/i.test(JSON.stringify(records)),
   m.lanes21to30Problems().join(';'));
 
-console.log(`lanes21-30: ${pass} pass, ${fail} fail; seed=1014 shortfall=1086 queue=${q.counts.total}`);
+console.log(`lanes21-30: ${pass} pass, ${fail} fail; seed=1016 shortfall=1084 queue=${q.counts.total}`);
 process.exit(fail ? 1 : 0);

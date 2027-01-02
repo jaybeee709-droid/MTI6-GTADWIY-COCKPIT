@@ -95,7 +95,7 @@ export const BotCapabilityBoard: React.FC = () => {
             className={`shrink-0 rounded-xl border p-2 text-center ${presenter === p.id ? 'border-[#00B7FF] bg-[#00B7FF]/10' : 'border-white/10 bg-[#151515]'}`}>
             <TribeFigure principalId={p.id} size={68} />
             <span className="block font-mono text-[10px] font-bold text-white">{p.displayName}</span>
-            <span className="block font-mono text-[8px] text-[#B8B8B8]">
+            <span className="block font-mono text-[10px] text-[#B8B8B8]">
               {rows.find((r) => r.botId === p.id)?.assignment.replace('Role: ', '') ?? 'UNASSIGNED'}
             </span>
           </button>
@@ -104,7 +104,7 @@ export const BotCapabilityBoard: React.FC = () => {
           <div key={id} className="shrink-0 rounded-xl border border-white/10 bg-[#0b0b12] p-2 text-center">
             <AngelFigure angelId={id} size={62} />
             <span className="block font-mono text-[10px] font-bold text-white">{id.replace('angel-', '').toUpperCase()}</span>
-            <span className="block font-mono text-[8px] text-[#B8B8B8]">Angel · separate registry</span>
+            <span className="block font-mono text-[10px] text-[#B8B8B8]">Angel · separate registry</span>
           </div>
         ))}
       </div>
@@ -150,7 +150,7 @@ export const BotCapabilityBoard: React.FC = () => {
                 {CAPABILITY_DOMAINS.map((d) => (
                   <td key={d} className="border-b border-white/10 p-1.5 align-top">
                     <span title={r.cells[d].note}
-                      className={`inline-block rounded border px-1.5 py-0.5 font-mono text-[8px] font-bold ${STATE_STYLE[r.cells[d].state]}`}>
+                      className={`inline-block rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold ${STATE_STYLE[r.cells[d].state]}`}>
                       {r.cells[d].state}
                     </span>
                   </td>

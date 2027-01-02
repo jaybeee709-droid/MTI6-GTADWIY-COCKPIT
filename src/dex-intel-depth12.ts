@@ -191,7 +191,7 @@ export function dexIntelDepth12Packet(
     },
     canExecuteProofs,
     violations,
-    note: 'Depth-12 evidence packet only: prior packet carried whole, canExecute false.',
+    note: 'Depth-12 evidence packet only: depth-11 assumed Wave28 parallel pick, recheck at integration; prior packet carried whole, canExecute false.',
   };
 }
 

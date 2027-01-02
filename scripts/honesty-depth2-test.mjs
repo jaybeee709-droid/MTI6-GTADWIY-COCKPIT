@@ -30,19 +30,20 @@ installLocalStorageShim();
 
 const { check, report } = makeChecks('Honesty depth 2');
 
-/* --- Screens: WORLDS = 25, labels match smoke ROUTES ------------- */
+/* --- Screens: WORLDS = 28, labels match smoke ROUTES ------------- */
 const appTypes = readFileSync(path.join(WORKTREE, 'src/app-types.tsx'), 'utf8');
 const worldsBlock = appTypes.slice(appTypes.indexOf('export const WORLDS'));
-const worldEntries = [...worldsBlock.matchAll(/\{\s*id:\s*'([^']+)',\s*label:\s*'([^']+)'/g)]
-  .map((m) => ({ id: m[1], label: m[2] }));
-check('WORLDS has 25 screens', worldEntries.length === 25, `got ${worldEntries.length}`);
-check('WORLDS ids unique', new Set(worldEntries.map((w) => w.id)).size === 25);
-check('WORLDS labels unique', new Set(worldEntries.map((w) => w.label)).size === 25);
+const worldsOnly = worldsBlock.slice(0, worldsBlock.indexOf('\n];'));
+const worldEntries = [...worldsOnly.matchAll(/\{\s*id:\s*'([^']+)',\s*label:\s*(?:'([^']+)'|"([^"]+)")/g)]
+  .map((m) => ({ id: m[1], label: m[2] ?? m[3] }));
+check('WORLDS has 28 screens (recount 2027-01-02 cycle5 laneB)', worldEntries.length === 28, `got ${worldEntries.length}`);
+check('WORLDS ids unique', new Set(worldEntries.map((w) => w.id)).size === 28);
+check('WORLDS labels unique', new Set(worldEntries.map((w) => w.label)).size === 28);
 check('GTADWIY is a real screen', worldEntries.some((w) => w.id === 'gtadwiy'));
 const smoke = readFileSync(path.join(WORKTREE, 'scripts/route-smoke-test.mjs'), 'utf8');
 const routesBlock = smoke.slice(smoke.indexOf('const ROUTES = ['), smoke.indexOf('];', smoke.indexOf('const ROUTES = [')));
-const routeLabels = [...routesBlock.matchAll(/\[\s*'([^']+)'\s*,/g)].map((m) => m[1]);
-check('smoke ROUTES = 25', routeLabels.length === 25, `got ${routeLabels.length}`);
+const routeLabels = [...routesBlock.matchAll(/\[\s*(?:'([^']+)'|"([^"]+)")\s*,/g)].map((m) => m[1] ?? m[2]);
+check('smoke ROUTES = 28', routeLabels.length === 28, `got ${routeLabels.length}`);
 check('smoke labels match WORLDS labels exactly',
   JSON.stringify([...routeLabels].sort()) === JSON.stringify(worldEntries.map((w) => w.label).sort()));
 
@@ -203,7 +204,7 @@ const ALLOWLIST = new Set([
 const STALE = [
   { id: 'dex58-stale', re: /\b(5[0-24-79]|4\d)\/58\b/ }, // truth 53/58 live-leg (+58/58 bots)
   { id: 'modes-stale', re: /\bMODES (?:[0-9]|[12][0-9]|3[02-9])\b/ },
-  { id: 'api-stale', re: /\b(6\d|7\d|8[0-35-9]) (?:keyless|providers)\b/ }, // truth 84 keyless + 7 keyed
+  { id: 'api-stale', re: /(?<![\d-])\b(6\d|7\d|8[0-35-9]) (?:keyless|providers)\b/ }, // truth 84 keyless + 7 keyed; (?<![\d-]) excludes line refs like :10-80 keyless
   { id: 'encyc-stale', re: /\b2,[0-6]\d\d\b(?=[^\n]*(?:records|UNVERIFIED|encyclopedia))/i },
   { id: 'screens-stale', re: /\b2[0-46-9] screens\b/ },
 ];

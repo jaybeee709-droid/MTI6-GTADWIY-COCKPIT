@@ -17,52 +17,19 @@ const stripLucideKeys = {
   },
 };
 
-// Bundle trim (Dec 19, 2026): ~30 small lazy panels/screens each
-// paid per-chunk gzip dictionary + import boilerplate, and
-// experimentalMinChunkSize merged the smallest into the entry
-// (measured: 20000 totalJs +6.1 KB vs 120000; 300000 entry
-// 774.2 OVER, total worse). Group ONLY lazy-root modules (never
-// statically reachable from the entry; heavy screens
-// Cockpit/CryptoMarket/MoneyRadar/BotProfile and big worlds +
-// avatar images keep their own chunks) into 24 deterministic
-// world-group chunks sharing gzip dictionaries; shared deps
-// stay rollup-managed (entry may statically import a group for
-// shared code, same as the pre-existing shared world chunks,
-// runtime-cached CacheFirst). Loading one panel also loads its
-// group-mates' code — no feature change. Measured with
-// landmarks+freeroam: totalJs 1711 -> ~1587, entry ~586,
-// largest world ~140, CSS 15.6 (cssCodeSplit below).
-const LAZY_GROUP_ROOTS = new Set([
-  'BrowserCommandCenter', 'CloudOperations', 'LandmarkWindows', 'DesignSettingsPanel', 'AssistantAppPanel', 'LiveFeedsPanel', 'UniversalCatalogPanel',
-  'PaperStandingsPanel', 'SidebarScoreboard', 'StarAssistOverlay',
-  'StarSearchOverlay', 'StrategyBox', 'ToolboxPanel', 'VoicePanel',
-  'ImmersiveCommandPanel', 'PaymentMoneyWalletSummaryPanel',
-  'ScreenControlsPanel', 'InventoryDashboardPanel',
-  'ConnectionControlCenterPanel', 'FlashLoanPanel',
-  'Gener8WalkthroughPanel', 'NetlifyPanel', 'PaperDexArenaPanel',
-  'TopCashbackWalkthroughPanel', 'TribeArenaPanel', 'UrbanWallet',
-  'AccountsFinanceScreen', 'DataAnalyticsScreen', 'OperationsScreen', 'OpportunityDashboardScreen',
-  'BotPracticePanel', 'WorldEngineMapPanel', 'GtadwiyWorld', // Dec 21 GPS/town-media trim
-  'TalkingBotsPanel',
-  'MessengerPanel', // Dec 22 realistic talking bots trim
-]);
-const entryReachableMemo = new Map<string, boolean>();
-const isEntryReachable = (id: string, getModuleInfo: any, seen = new Set<string>()): boolean => {
-  const memo = entryReachableMemo.get(id);
-  if (memo !== undefined) return memo;
-  if (seen.has(id)) return false;
-  seen.add(id);
-  const info = getModuleInfo(id);
-  let result = !!info?.isEntry;
-  if (!result && info) {
-    for (const importer of info.importers ?? []) {
-      if (isEntryReachable(importer, getModuleInfo, seen)) { result = true; break; }
-    }
-  }
-  entryReachableMemo.set(id, result);
-  return result;
-};
-const lazyGroupChunk = (id: string, { getModuleInfo }: any) => {
+// Bundle trim step 4 (Jan 2 2027, docs/BUNDLE-STEP45-SWEEP-
+// 2027-01-02.md): the Dec 19 hash grouping of lazy roots into
+// 24 world-group chunks and its entry-reachability guard are
+// deleted together (one variable; deleting either alone is
+// the mount-break / dead-guard shape the audit test forbids).
+// Rollup now splits lazy roots on dynamic-import boundaries
+// and manages shared chunks itself. Kept, in order: the
+// vendor-react and vendor-icons leaves (steps 1-2), the
+// core-registry leaf, and the walkthroughs rule (its boot-
+// closure fate is a separate measured decision, not folded
+// in here). Ceilings never raised; step 5 lowers
+// experimentalMinChunkSize stepwise only after this passes.
+const manualChunkRules = (id: string) => {
   // Bundle trim step 1 (Jan 1 2027): react leaf chunk, jsx can
   // never be hash-group-hosted in a circular SCC again.
   if (id.includes('/node_modules/react/')
@@ -82,18 +49,12 @@ const lazyGroupChunk = (id: string, { getModuleInfo }: any) => {
   // bundle-budget/rootcause/smoke owed (docs/BUNDLE-TRIM-STEP2-
   // 2027-01-01.md). Ceilings not raised.
   if (id.includes('/node_modules/lucide-react/')) return 'vendor-icons';
-  // Leaf registry must init before circular lazy groups spread it.
+  // Leaf registry must init before lazy chunks spread it.
   if (id.includes('principal-registry') || id.includes('angel-registry')) return 'core-registry';
   const base = id.split('/').pop()?.replace(/\.(tsx?|jsx?)$/, '');
   // Dec 22: 18 walkthrough panels ~80% identical template; isolating
   // them lets repeats compress within gzip window (measured -8.8 KB).
   if (base && /WalkthroughPanel$/.test(base) && id.includes('/src/')) return 'walkthroughs';
-  if (base && LAZY_GROUP_ROOTS.has(base) && id.includes('/src/')
-      && !isEntryReachable(id, getModuleInfo)) {
-    let h = 0;
-    for (const c of base) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-    return `group-${h % 24}`;
-  }
   return undefined;
 };
 
@@ -313,9 +274,9 @@ export default defineConfig({
         // Lane L: deterministic lazy-chunk names so the PWA
         // precache can exclude world chunks (runtime-cached
         // instead) while the entry stays precached.
-        // Vendor split step 1 Jan1 2027: vendor-react leaf in lazyGroupChunk; mount safety, not size trim.
+        // Vendor split step 1 Jan1 2027: vendor-react leaf in manualChunkRules; mount safety, not size trim.
         chunkFileNames: 'assets/world-[name]-[hash].js',
-        manualChunks: lazyGroupChunk,
+        manualChunks: manualChunkRules,
         // Wave-3 lane 4 (bundle budget): merge sub-6 KB chunks
         // into their importers. At 960fc1a, 78 world chunks
         // included single-icon / tiny shared chunks (terminal,
@@ -330,7 +291,20 @@ export default defineConfig({
         // paid for the boards (labels alone 1681.1 OVER at 14000;
         // cumulative 1679.5/1680 WITHIN at 60000). Re-measure
         // before raising more; budget never raised silently.
-        experimentalMinChunkSize: 320000, // Dec 20 ultra-hd lane: 240000->320000 trim, ceiling never raised.
+        // Step 5 ladder MEASURED Jan 2 2027 (cycle4 lane C, base
+        // c6a8123, one build per rung, ceilings never raised):
+        // 320000 entry 642.9 boot 781.7 worldChunks 86 totalJs
+        // 2658.9; 120000 entry 643.0 boot 781.8 chunks 88 total
+        // 2662.1; 60000 entry 614.9 boot 753.8 chunks 94 total
+        // 2667.1; removed entry 565.5 boot 704.3 chunks 218 total
+        // 2720.9 (gzip KB). Every rung breaches worldChunks 76
+        // (step 4 alone: 86), and lowering only raises count +
+        // totalJs, so the ladder stops here at 320000 pending an
+        // owner ceiling ruling -- never a silent raise. SCCs
+        // 2 -> 0 and largestWorld 273.2 -> 159.5 (WITHIN 160) at
+        // step 4; walkthroughs still in boot closure (separate
+        // decision). Full table in the step45 audit test header.
+        experimentalMinChunkSize: 320000,
       },
     },
   },

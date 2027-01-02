@@ -267,7 +267,7 @@ export const TAP_ROUTES: TapRoute[] = [
     title: 'Galaxy counter-tap (phone-to-terminal NFC)',
     flow: 'Tap the Galaxy phone on a shop terminal like a bank card',
     status: 'NOT_CONNECTED',
-    note:'PLANNED / NOT_CONNECTED — honest state: phone NFC card emulation for crypto needs a crypto-card issuer route (a card product backed by the wallet).',
+    note:'PLANNED / NOT_CONNECTED — honest state: phone NFC card emulation for crypto needs a crypto-card issuer route (a card product backed by the wallet); availability is never faked.',
   },
   {
     id: 'crypto-card',

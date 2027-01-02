@@ -366,7 +366,7 @@ export const MeaningStarsLayer: React.FC = () => {
                 );
               })}
             </div>
-            <p className="font-mono text-[8px] leading-relaxed text-[#B8B8B8]">
+            <p className="font-mono text-[10px] leading-relaxed text-[#B8B8B8]">
               Layout is display-only (stable placement, not geography;
               distance is not strength). {POSITIONAL_HUB_LABEL} Violet lines join RECORDED
               constellations only — EXAMPLE_STRUCTURE is never drawn as
@@ -416,7 +416,7 @@ export const MeaningStarsLayer: React.FC = () => {
             )}
             {overlaps.map((o) => (
               <p key={`${o.aId}-${o.bId}`}
-                className="font-mono text-[8px] leading-relaxed text-[#e6dcff]">
+                className="font-mono text-[10px] leading-relaxed text-[#e6dcff]">
                 ✦ {o.line}
               </p>
             ))}
@@ -452,12 +452,12 @@ export const MeaningStarsLayer: React.FC = () => {
                 RECORDED RELATIONSHIPS · {selectedRelations.state}
               </p>
               {selectedRelations.lines.map((l) => (
-                <p key={l} className="font-mono text-[8px] leading-relaxed text-[#e6dcff]">
+                <p key={l} className="font-mono text-[10px] leading-relaxed text-[#e6dcff]">
                   ✦ {l}
                 </p>
               ))}
               {selectedNeighbours && (
-                <p className="font-mono text-[8px] leading-relaxed text-[#e6dcff]">
+                <p className="font-mono text-[10px] leading-relaxed text-[#e6dcff]">
                   RECORDED NEIGHBOURS · {selectedNeighbours.state}
                   {selectedNeighbours.state === 'NO_DATA'
                     ? ' — no recorded edge; no neighbour is suggested.'
@@ -465,7 +465,7 @@ export const MeaningStarsLayer: React.FC = () => {
                 </p>
               )}
               {selectedNeighbours?.neighbours.map((n) => (
-                <p key={n.starId} className="font-mono text-[8px] leading-relaxed text-[#e6dcff]">
+                <p key={n.starId} className="font-mono text-[10px] leading-relaxed text-[#e6dcff]">
                   ✦ {n.line}
                 </p>
               ))}
@@ -597,7 +597,7 @@ export const MeaningStarsLayer: React.FC = () => {
             </p>
           </div>
 
-          <p className="flex flex-wrap gap-x-2 gap-y-1 font-mono text-[8px] text-[#B8B8B8]">
+          <p className="flex flex-wrap gap-x-2 gap-y-1 font-mono text-[10px] text-[#B8B8B8]">
             {MEANING_STAR_COLOURS.map((c) => (
               <span key={c.meaning}>
                 <span style={{ color: c.fill }}>★</span> {c.label.toUpperCase()}

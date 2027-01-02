@@ -220,7 +220,7 @@ export function dexIntelDepth10Packet(
     },
     canExecuteProofs,
     violations,
-    note: 'Depth-10 evidence packet only: prior packet carried whole, canExecute false.',
+    note: 'Depth-10 evidence packet only: depth-9 recorded as not in base a237276, recheck at integration; prior packet carried whole, canExecute false.',
   };
 }
 

@@ -41,6 +41,11 @@ let obs = await fetchUngate('rwa');
 check('payload down -> NO_DATA, source/fetchedAt null, nothing invented',
   obs.status === 'NO_DATA' && obs.value === null && obs.source === null && obs.fetchedAt === null);
 
+// Negative cache (2026-12-29) holds NO_DATA 15s: advance past it.
+const realNow0 = Date.now;
+let nowOffset = 16_000;
+Date.now = () => realNow0() + nowOffset;
+
 // One shared fetch serves every kind + index.
 mode = 'up';
 const before = protocolsCalls();
@@ -85,7 +90,7 @@ check('identity composite carries llama + snapshot rows, legs named in note',
   && ident.status === 'CACHED' && ident.fetchedAt === rwa.fetchedAt);
 
 // Past TTL + provider down: STALE with original fetchedAt + caveat kept.
-const realNow = Date.now;
+const realNow = realNow0;
 const t0 = rwa.fetchedAt;
 Date.now = () => t0 + 601_000;
 mode = 'down';
