@@ -105,7 +105,7 @@ export interface InventoryFillHuntLane {
 const STOP = 'Skip to next on key/account/captcha/charge/ID demand, 429, or UNKNOWN licence; never evade, never duplicate-account around quota';
 const EVIDENCE = 'name, one-sentence function, method, auth class, licence + attribution, quota/limits, coverage, evidence URL, probe date/result';
 export const INVENTORY_FILL_HUNT_PLAN: InventoryFillHuntLane[] = [
-  { id: 'hunt-mobility-database', catalog: 'Mobility Database', unit: 'distinct transit agency / feed provider', quota: 245, /* laneD2 2027-01-01: seed 999->1014, shortfall 1101->1086, largest quota -15 */
+  { id: 'hunt-mobility-database', catalog: 'Mobility Database', unit: 'distinct transit agency / feed provider', quota: 243, /* Jan2 cycle7 integrator: seed 1014->1016, shortfall 1086->1084, largest quota -2 */
     keylessFilter: 'authentication_type = none only; GTFS/GTFS-RT/GBFS feed URL public', dedupeKey: 'normalized agency name + country (feed ids are not providers)',
     batch: '50 agencies per batch, one country at a time', evidenceFields: EVIDENCE, stopRule: STOP },
   { id: 'hunt-apis-guru', catalog: 'APIs.guru OpenAPI Directory', unit: 'distinct provider domain', quota: 180,

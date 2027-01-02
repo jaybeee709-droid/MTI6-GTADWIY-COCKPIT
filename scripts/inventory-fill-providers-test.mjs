@@ -14,13 +14,10 @@ const load = async (entry) => {
 const m = await load('src/inventory-fill-providers.ts');
 const reg = await load('src/provider-registry-2100.ts');
 
-/* Source hunt quotas still sum 1086 (stale by 2 vs shortfall 1084):
- * validator names exactly that; integrator trims 2 from a hunt quota
- * in src/inventory-fill-providers.ts (shared file, not edited here),
- * then this pin flips back to validator-clean / quota === shortfall. */
-check('validator names only stale hunt quotas 1086 != shortfall 1084',
-  m.inventoryFillProblems().length === 1
-  && m.inventoryFillProblems()[0] === 'hunt quotas 1086 != shortfall 1084',
+/* Jan2 cycle7 integrator trimmed largest hunt quota 245->243:
+ * quotas sum 1084 = shortfall, validator clean. */
+check('validator clean, hunt quotas 1084 = shortfall 1084',
+  m.inventoryFillProblems().length === 0,
   m.inventoryFillProblems().join('; '));
 const c = m.inventoryFillCounts();
 check('seed 1016 + shortfall 1084 = target 2100, 5 import lanes',
@@ -64,13 +61,13 @@ check('relations only FALLBACK/COMPLEMENT, groups named',
     ['FALLBACK', 'COMPLEMENT'].includes(x.relation) && x.fallbackGroup
     && x.lane && x.connectionMethod));
 
-check('hunt plan 10 lanes, quotas sum 1086 = shortfall 1084 + 2 stale (trim owed in source)',
-  c.huntLanes === 10 && c.quotaTotal === 1086
-  && c.quotaTotal === c.shortfall + 2
+check('hunt plan 10 lanes, quotas sum 1084 = shortfall 1084',
+  c.huntLanes === 10 && c.quotaTotal === 1084
+  && c.quotaTotal === c.shortfall
   && m.INVENTORY_FILL_HUNT_PLAN.reduce((s, l) => s + l.quota, 0) === c.quotaTotal);
 check('hunt quotas pinned per lane',
   m.INVENTORY_FILL_HUNT_PLAN.map((l) => l.quota).join(',')
-    === '245,180,140,150,120,90,45,40,40,36');
+    === '243,180,140,150,120,90,45,40,40,36');
 check('every hunt lane keyless filter + dedupe key + batch + evidence + stop rule',
   m.INVENTORY_FILL_HUNT_PLAN.every((l) => l.keylessFilter && l.dedupeKey
     && l.batch && l.evidenceFields && /429/.test(l.stopRule)
